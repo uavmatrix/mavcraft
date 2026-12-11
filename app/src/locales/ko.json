@@ -1577,6 +1577,7 @@
     "state": "상태",
     "stop": "정지",
     "swap": "지도와 영상 전환",
+    "swapHint": "메인 화면과 전환 (또는 패널 더블클릭)",
     "toggleHud": "HUD 켜기/끄기",
     "urlHelp": "rtsp, udp 또는 http(MJPEG) URL",
     "waiting": "영상 대기 중…",

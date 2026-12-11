@@ -342,6 +342,9 @@ export function addTrafficLayer(map: L.Map, opts: TrafficOptions) {
     const best = nearest(e);
     const id = best?.t.icao ?? null;
     map.getContainer().style.cursor = id && opts.selectable ? "pointer" : "";
+    // Aircraft are drawn on a canvas, not as elements: tell double-click handlers (swap views) one is under the pointer.
+    if (id) map.getContainer().dataset.overTarget = "";
+    else delete map.getContainer().dataset.overTarget;
     if (id !== hover) {
       hover = id;
       draw();
@@ -370,6 +373,7 @@ export function addTrafficLayer(map: L.Map, opts: TrafficOptions) {
   };
   const onOut = () => {
     tip.style.display = "none";
+    delete map.getContainer().dataset.overTarget;
     if (hover) {
       hover = null;
       draw();
@@ -415,6 +419,7 @@ export function addTrafficLayer(map: L.Map, opts: TrafficOptions) {
       map.off("mousemove", onMove);
       map.off("mouseout", onOut);
       map.off("click", onClick);
+      delete map.getContainer().dataset.overTarget;
       canvas.remove();
       tip.remove();
     },

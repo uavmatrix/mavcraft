@@ -1537,6 +1537,7 @@
     "state": "Estado",
     "stop": "Parar",
     "swap": "Trocar mapa e vídeo",
+    "swapHint": "Trocar com a vista principal (ou clique duplo no painel)",
     "toggleHud": "Alternar HUD",
     "urlHelp": "URL rtsp, udp ou http (MJPEG)",
     "waiting": "Aguardando vídeo…",

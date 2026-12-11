@@ -1577,6 +1577,7 @@
     "state": "Status",
     "stop": "Stopp",
     "swap": "Karte und Video tauschen",
+    "swapHint": "Mit der Hauptansicht tauschen (oder Doppelklick auf das Feld)",
     "toggleHud": "HUD ein-/ausschalten",
     "urlHelp": "rtsp-, udp- oder http-URL (MJPEG)",
     "waiting": "Warte auf Video…",

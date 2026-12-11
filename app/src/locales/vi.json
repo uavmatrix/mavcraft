@@ -1577,6 +1577,7 @@
     "state": "Trạng thái",
     "stop": "Dừng",
     "swap": "Đổi bản đồ và video",
+    "swapHint": "Đổi với chế độ xem chính (hoặc nhấp đúp vào bảng)",
     "toggleHud": "Bật/tắt HUD",
     "urlHelp": "URL rtsp, udp hoặc http (MJPEG)",
     "waiting": "Đang chờ video…",

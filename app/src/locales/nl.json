@@ -1537,6 +1537,7 @@
     "state": "Status",
     "stop": "Stoppen",
     "swap": "Kaart en video wisselen",
+    "swapHint": "Wisselen met de hoofdweergave (of dubbelklik op het paneel)",
     "toggleHud": "HUD aan- of uitzetten",
     "urlHelp": "rtsp-, udp- of http-URL (MJPEG)",
     "waiting": "Wachten op video…",

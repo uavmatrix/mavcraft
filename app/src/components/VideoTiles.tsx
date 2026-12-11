@@ -1,5 +1,6 @@
 // Extra video streams as floating tiles over the Fly view: drag by the title
 // bar, resize from the corner (16:9), record, open in a window, or close.
+import { swapsOnDoubleClick } from "../lib/swapView";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleDot, ExternalLink, Maximize2, Minus, Square, X } from "lucide-react";
@@ -135,7 +136,7 @@ function Tile({
         className="flex items-center gap-1 ps-2 pe-1 border-b border-line/60 cursor-grab active:cursor-grabbing select-none touch-none"
         style={{ height: BAR_H }}
         onPointerDown={onDrag}
-        onDoubleClick={() => !demo && makeMain(tile.url)}
+        onDoubleClick={(e) => !demo && swapsOnDoubleClick(e.target) && makeMain(tile.url)}
         title={demo ? undefined : t("video.tileHint")}
       >
         {demo ? (
@@ -172,11 +173,13 @@ function Tile({
           </>
         )}
       </div>
-      <div className="relative" style={{ height: (placed.w * 9) / 16 }}>
+      {/* Double-click the picture too (not its controls) to make it the main video. */}
+      <div className="relative" style={{ height: (placed.w * 9) / 16 }} onDoubleClick={(e) => !demo && swapsOnDoubleClick(e.target) && makeMain(tile.url)}>
         <VideoView url={tile.url} hud="off" compact primary={false} />
         <div
           className="absolute end-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 touch-none"
           title={t("video.resize")}
+          data-no-swap
           onPointerDown={onResize}
           style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.35) 50%)" }}
         />

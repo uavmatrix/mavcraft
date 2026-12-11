@@ -1537,6 +1537,7 @@
     "state": "Durum",
     "stop": "Durdur",
     "swap": "Harita ve videoyu değiştir",
+    "swapHint": "Ana görünümle değiştir (veya panele çift tıkla)",
     "toggleHud": "HUD'u aç/kapat",
     "urlHelp": "rtsp, udp veya http (MJPEG) URL'si",
     "waiting": "Video bekleniyor…",

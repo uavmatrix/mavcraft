@@ -1577,6 +1577,7 @@
     "state": "Keadaan",
     "stop": "Henti",
     "swap": "Tukar peta dan video",
+    "swapHint": "Tukar dengan paparan utama (atau klik dua kali panel)",
     "toggleHud": "Tukar HUD",
     "urlHelp": "URL rtsp, udp atau http (MJPEG)",
     "waiting": "Menunggu video…",

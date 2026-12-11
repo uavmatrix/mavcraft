@@ -1577,6 +1577,7 @@
     "state": "Tila",
     "stop": "Pysäytä",
     "swap": "Vaihda kartta ja video",
+    "swapHint": "Vaihda päänäkymän kanssa (tai kaksoisnapsauta paneelia)",
     "toggleHud": "Näytä tai piilota HUD",
     "urlHelp": "rtsp-, udp- tai http-osoite (MJPEG)",
     "waiting": "Odotetaan videota…",

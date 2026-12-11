@@ -1577,6 +1577,7 @@
     "state": "状態",
     "stop": "停止",
     "swap": "地図と映像を入れ替え",
+    "swapHint": "メインビューと入れ替え（パネルをダブルクリックでも可）",
     "toggleHud": "HUD の切り替え",
     "urlHelp": "rtsp、udp、または http (MJPEG) の URL",
     "waiting": "映像を待機中…",
