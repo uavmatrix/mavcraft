@@ -12,6 +12,7 @@ import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
+import { fillTextCentred } from "../lib/canvasText";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
 import { FIXED, VALUE_PREFIX, currentHudVehicle, hudBoxes, layoutFor, place, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
@@ -550,7 +551,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.font = font(12, 600);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
+    fillTextCentred(c, String(Math.round(sm.hdg) % 360).padStart(3, "0") + "°", cx, tapeY - 0.5 * s);
     end();
   }
 
@@ -751,7 +752,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.textBaseline = "middle";
     c.font = font(11, 600);
     c.fillStyle = WHITE;
-    c.fillText(valueText(tel, k, L) ?? `${userLabel(k, L)} —`, b.x + b.w / 2, b.y + b.h / 2 + 0.5 * s);
+    fillTextCentred(c, valueText(tel, k, L) ?? `${userLabel(k, L)} —`, b.x + b.w / 2, b.y + b.h / 2);
     end();
   }
   c.textBaseline = "alphabetic";
@@ -952,7 +953,7 @@ function depthTape(
     c.stroke();
     if (isMajor) {
       c.textAlign = "right";
-      c.fillText(String(Math.round(v)), edge - 11 * s, y);
+      fillTextCentred(c, String(Math.round(v)), edge - 11 * s, y);
     }
   }
   // The surface line.
@@ -1011,7 +1012,7 @@ function depthTape(
   c.fillStyle = WHITE;
   c.font = font(12.5, 600);
   c.textBaseline = "middle";
-  c.fillText(Math.max(0, depth).toFixed(1), x, cy + 0.5 * s);
+  fillTextCentred(c, Math.max(0, depth).toFixed(1), x, cy);
   c.fillStyle = SOFT;
   c.font = font(9);
   c.fillText(unitOf("alt", u), x, top + th + 9 * s);
@@ -1120,7 +1121,7 @@ function tape(
     c.stroke();
     if (isMajor) {
       c.textAlign = side === "left" ? "right" : "left";
-      c.fillText(String(Math.round(v)), side === "left" ? edge - 11 * s : edge + 11 * s, y);
+      fillTextCentred(c, String(Math.round(v)), side === "left" ? edge - 11 * s : edge + 11 * s, y);
     }
   }
   if (target !== null) {
@@ -1155,7 +1156,7 @@ function tape(
   c.fillStyle = WHITE;
   c.font = font(12, 600);
   c.textAlign = "center";
-  c.fillText(value.toFixed(Math.abs(value) >= 1000 ? 0 : 1), x, cy + 0.5 * s);
+  fillTextCentred(c, value.toFixed(Math.abs(value) >= 1000 ? 0 : 1), x, cy);
   // unit under the tape
   if (unit) {
     c.fillStyle = SOFT;
