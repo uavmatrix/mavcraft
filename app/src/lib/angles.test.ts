@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approachDeg360, approachRad, unwrapDeg, wrap180, wrapPi } from "./angles";
+import { approachDeg360, approachRad, unwrapDeg, wrap180, wrap360, wrapCrossing, wrapPi, isCompassLogField, logWrapCrossing } from "./angles";
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -39,5 +39,34 @@ describe("angle wrapping", () => {
     expect(unwrapDeg(361, 350)).toBe(350);
     expect(unwrapDeg(-5, 355)).toBe(-5);
     expect(unwrapDeg(720, 10)).toBe(730);
+  });
+
+  it("shows a compass heading 0..360 whatever the autopilot sends", () => {
+    expect(wrap360(-170)).toBe(190);
+    expect(wrap360(-180)).toBe(180);
+    expect(wrap360(360)).toBe(0);
+    expect(wrap360(725)).toBe(5);
+    expect(wrap360(-1e-12)).toBeLessThan(360);
+  });
+
+  it("finds where a heading graph crosses north", () => {
+    // 350 -> 10: leaves at the top halfway, comes back at the bottom.
+    expect(wrapCrossing(350, 10)).toEqual({ frac: 0.5, out: 360, in: 0 });
+    // 10 -> 350: leaves at the bottom a quarter of the way.
+    expect(wrapCrossing(5, 345)).toEqual({ frac: 0.25, out: 0, in: 360 });
+    // A real turn from 90 to 270 does not wrap.
+    expect(wrapCrossing(90, 200)).toBeNull();
+    expect(wrapCrossing(100, 120)).toBeNull();
+  });
+
+  it("knows which log fields are compass angles", () => {
+    expect(isCompassLogField("Yaw")).toBe(true);
+    expect(isCompassLogField("DesYaw")).toBe(true);
+    expect(isCompassLogField("GCrs")).toBe(true);
+    expect(isCompassLogField("Roll")).toBe(false);
+    expect(isCompassLogField("YawRate")).toBe(false);
+    // Radians (PX4 logs) never count as a wrap.
+    expect(logWrapCrossing(3.1, -3.1)).toBeNull();
+    expect(logWrapCrossing(358, 2)).not.toBeNull();
   });
 });

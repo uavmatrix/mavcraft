@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import type { Telemetry } from "./core";
 import { prefs, toDisplay, unitOf, type Dim } from "./units";
 import { STATUS_FIELDS, knownMav } from "./status";
+import { wrap360 } from "./angles";
 
 export interface Field {
   key: string;
@@ -24,6 +25,8 @@ export interface Field {
   scale?: number;
   /** Raw values that mean "not available" (UINT16_MAX for an unused cell). */
   invalid?: number[];
+  /** A compass angle: always shown 0..360, and graphs break the line where it wraps past north. */
+  wrap?: boolean;
 }
 
 export const FIELDS: Field[] = [
@@ -32,7 +35,7 @@ export const FIELDS: Field[] = [
   { key: "alt_rel", unit: "m", dim: "alt", decimals: 1, min: 0, max: 150, bad: "high", warn: 110, crit: 120, get: (t) => t.alt_rel },
   { key: "alt_msl", unit: "m", dim: "alt", decimals: 0, min: 0, max: 3000, bad: "none", get: (t) => t.alt_msl },
   { key: "climb", unit: "m/s", dim: "vspeed", decimals: 1, min: -10, max: 10, bad: "both", warn: 5, crit: 8, get: (t) => t.climb },
-  { key: "heading", unit: "°", decimals: 0, min: 0, max: 360, bad: "none", get: (t) => t.heading },
+  { key: "heading", unit: "°", decimals: 0, min: 0, max: 360, bad: "none", wrap: true, get: (t) => wrap360(t.heading) },
   { key: "throttle", unit: "%", decimals: 0, min: 0, max: 100, bad: "high", warn: 80, crit: 95, get: (t) => t.throttle },
   { key: "battery_voltage", unit: "V", decimals: 2, min: 10, max: 26, bad: "low", get: (t) => t.battery_voltage },
   { key: "battery_remaining", unit: "%", decimals: 0, min: 0, max: 100, bad: "low", warn: 30, crit: 15, get: (t) => t.battery_remaining },
@@ -136,9 +139,10 @@ export function baseField(k: string): Field | null {
 }
 
 /** A raw MAVLink value in the field's unit (SI for fields with a `dim`); NaN when it means "none". */
-export function scaleRaw(f: Pick<Field, "scale" | "invalid">, raw: number): number {
+export function scaleRaw(f: Pick<Field, "scale" | "invalid" | "wrap">, raw: number): number {
   if (!isFinite(raw) || f.invalid?.includes(raw)) return NaN;
-  return f.scale === undefined ? raw : raw * f.scale;
+  const v = f.scale === undefined ? raw : raw * f.scale;
+  return f.wrap ? wrap360(v) : v;
 }
 
 /** A raw MAVLink value as `field(k)` shows it: scaled and in the user's units. */

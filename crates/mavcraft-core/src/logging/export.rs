@@ -85,7 +85,7 @@ gps_hdop,dist_home_m,wp,wp_dist_m,vibe_x,vibe_y,vibe_z,rssi,remrssi"
             t.alt_rel,
             t.roll.to_degrees(),
             t.pitch.to_degrees(),
-            t.yaw.to_degrees(),
+            t.yaw.to_degrees().rem_euclid(360.0),
             t.heading,
             t.groundspeed,
             t.airspeed,

@@ -500,7 +500,8 @@ impl VehicleState {
             MavMessage::VFR_HUD(v) => {
                 t.airspeed = v.airspeed;
                 t.groundspeed = v.groundspeed;
-                t.heading = v.heading as f32;
+                // Some autopilots send -180..180; show 0..360 everywhere.
+                t.heading = (v.heading as f32).rem_euclid(360.0);
                 t.throttle = v.throttle;
                 t.alt_msl = v.alt;
                 t.climb = v.climb;
@@ -511,7 +512,7 @@ impl VehicleState {
                 t.alt_rel = p.relative_alt as f32 / 1000.0;
                 t.has_position = p.lat != 0 || p.lon != 0;
                 if p.hdg != u16::MAX {
-                    t.heading = p.hdg as f32 / 100.0;
+                    t.heading = (p.hdg as f32 / 100.0).rem_euclid(360.0);
                 }
                 if t.has_home {
                     t.dist_to_home = haversine_m(t.lat, t.lon, t.home_lat, t.home_lon) as f32;
@@ -611,8 +612,9 @@ impl VehicleState {
             }
             MavMessage::NAV_CONTROLLER_OUTPUT(n) => {
                 t.wp_dist = n.wp_dist as f32;
-                t.nav_bearing = n.nav_bearing as f32;
-                t.target_bearing = n.target_bearing as f32;
+                // ArduPlane sends these as -180..180.
+                t.nav_bearing = (n.nav_bearing as f32).rem_euclid(360.0);
+                t.target_bearing = (n.target_bearing as f32).rem_euclid(360.0);
                 t.has_nav = true;
                 t.alt_error = n.alt_error;
                 t.xtrack_error = n.xtrack_error;
@@ -921,6 +923,30 @@ mod tests {
         );
         v.apply(1, &with_id(2, 8));
         assert_eq!(v.telemetry.nav_command, 0, "another plan, same length");
+    }
+
+    #[test]
+    fn heading_and_bearings_are_0_to_360() {
+        use mavlink::dialects::ardupilotmega::{NAV_CONTROLLER_OUTPUT_DATA, VFR_HUD_DATA};
+        let mut v = VehicleState::new();
+        v.apply(
+            0,
+            &MavMessage::VFR_HUD(VFR_HUD_DATA {
+                heading: -170,
+                ..Default::default()
+            }),
+        );
+        assert_eq!(v.telemetry.heading, 190.0);
+        v.apply(
+            1,
+            &MavMessage::NAV_CONTROLLER_OUTPUT(NAV_CONTROLLER_OUTPUT_DATA {
+                nav_bearing: -90,
+                target_bearing: -1,
+                ..Default::default()
+            }),
+        );
+        assert_eq!(v.telemetry.nav_bearing, 270.0);
+        assert_eq!(v.telemetry.target_bearing, 359.0);
     }
 
     #[test]

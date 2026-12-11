@@ -9,6 +9,7 @@
 import type { Telemetry } from "./core";
 import type { Field } from "./fields";
 import { heartbeatAge } from "./staleness";
+import { wrap360 } from "./angles";
 
 export const GROUPS = ["flight", "attitude", "nav", "gps", "battery", "power", "rcin", "rcout", "esc", "imu", "sensors", "ekf", "link", "system", "script", "mavlink"] as const;
 export type StatusGroup = (typeof GROUPS)[number];
@@ -30,7 +31,7 @@ const rcOut = Array.from({ length: 16 }, (_, i) =>
 );
 
 export const STATUS_FIELDS: Field[] = [
-  def({ key: "yaw", label: L("yaw"), unit: "°", decimals: 1, max: 360, get: (t) => ((t.yaw * DEG) % 360 + 360) % 360 }),
+  def({ key: "yaw", label: L("yaw"), unit: "°", decimals: 1, max: 360, wrap: true, get: (t) => wrap360(t.yaw * DEG) }),
   def({ key: "rollspeed", label: L("rollRate"), unit: "°/s", decimals: 1, min: -180, max: 180, get: (t) => t.rollspeed * DEG }),
   def({ key: "pitchspeed", label: L("pitchRate"), unit: "°/s", decimals: 1, min: -180, max: 180, get: (t) => t.pitchspeed * DEG }),
   def({ key: "yawspeed", label: L("yawRate"), unit: "°/s", decimals: 1, min: -180, max: 180, get: (t) => t.yawspeed * DEG }),
@@ -38,10 +39,10 @@ export const STATUS_FIELDS: Field[] = [
   def({ key: "ssa", label: L("ssa"), unit: "°", decimals: 1, min: -20, max: 20, get: (t) => t.ssa }),
   def({ key: "lat", label: L("lat"), unit: "°", decimals: 7, min: -90, max: 90, get: (t) => (t.has_position ? t.lat : NaN) }),
   def({ key: "lon", label: L("lon"), unit: "°", decimals: 7, min: -180, max: 180, get: (t) => (t.has_position ? t.lon : NaN) }),
-  def({ key: "cog", label: L("cog"), unit: "°", decimals: 0, max: 360, get: (t) => (t.has_cog ? t.cog : NaN) }),
+  def({ key: "cog", label: L("cog"), unit: "°", decimals: 0, max: 360, wrap: true, get: (t) => (t.has_cog ? wrap360(t.cog) : NaN) }),
   def({ key: "wp_current", label: L("wpCurrent"), unit: "", decimals: 0, get: (t) => t.wp_current }),
-  def({ key: "nav_bearing", label: L("navBearing"), unit: "°", decimals: 0, max: 360, get: (t) => (t.has_nav ? t.nav_bearing : NaN) }),
-  def({ key: "target_bearing", label: L("targetBearing"), unit: "°", decimals: 0, max: 360, get: (t) => (t.has_nav ? t.target_bearing : NaN) }),
+  def({ key: "nav_bearing", label: L("navBearing"), unit: "°", decimals: 0, max: 360, wrap: true, get: (t) => (t.has_nav ? wrap360(t.nav_bearing) : NaN) }),
+  def({ key: "target_bearing", label: L("targetBearing"), unit: "°", decimals: 0, max: 360, wrap: true, get: (t) => (t.has_nav ? wrap360(t.target_bearing) : NaN) }),
   def({ key: "alt_error", label: L("altError"), unit: "m", dim: "alt", decimals: 1, min: -20, max: 20, get: (t) => (t.has_nav ? t.alt_error : NaN) }),
   def({ key: "xtrack_error", label: L("xtrackError"), unit: "m", dim: "dist", decimals: 1, min: -50, max: 50, get: (t) => (t.has_nav ? t.xtrack_error : NaN) }),
   def({ key: "home_alt", label: L("homeAlt"), unit: "m", dim: "alt", decimals: 1, max: 3000, get: (t) => (t.has_home ? t.home_alt : NaN) }),
@@ -153,7 +154,7 @@ export const TEXT_ROWS: TextRow[] = [
 // ---------------------------------------------------------------- known MAVLink fields
 
 /** What a known raw field means. `group` places it in the Status view. */
-export type Known = Pick<Field, "unit" | "decimals"> & Partial<Pick<Field, "label" | "dim" | "scale" | "invalid" | "min" | "max" | "bad" | "warn" | "crit">> & { group: StatusGroup };
+export type Known = Pick<Field, "unit" | "decimals"> & Partial<Pick<Field, "label" | "dim" | "scale" | "invalid" | "min" | "max" | "bad" | "warn" | "crit" | "wrap">> & { group: StatusGroup };
 
 const k = (group: StatusGroup, label: string, unit: string, o: Partial<Known> & { vars?: Record<string, unknown> } = {}): Known => {
   const { vars, ...rest } = o;
@@ -171,13 +172,13 @@ const FIXED: Record<string, Record<string, Known>> = {
   AHRS2: {
     roll: k("attitude", "ahrs2Roll", "°", { scale: DEG, decimals: 1 }),
     pitch: k("attitude", "ahrs2Pitch", "°", { scale: DEG, decimals: 1 }),
-    yaw: k("attitude", "ahrs2Yaw", "°", { scale: DEG, decimals: 1 }),
+    yaw: k("attitude", "ahrs2Yaw", "°", { scale: DEG, decimals: 1, max: 360, wrap: true }),
     altitude: k("attitude", "ahrs2Alt", "m", { dim: "alt", decimals: 1 }),
     lat: k("attitude", "ahrs2Lat", "°", { scale: 1e-7, decimals: 7 }),
     lng: k("attitude", "ahrs2Lng", "°", { scale: 1e-7, decimals: 7 }),
   },
   WIND: {
-    direction: k("nav", "windDir", "°", { decimals: 0 }),
+    direction: k("nav", "windDir", "°", { decimals: 0, max: 360, wrap: true }),
     speed: k("nav", "windSpeed", "m/s", { dim: "speed", decimals: 1 }),
     speed_z: k("nav", "windZ", "m/s", { dim: "vspeed", decimals: 1 }),
   },
@@ -199,7 +200,7 @@ const FIXED: Record<string, Record<string, Known>> = {
     h_acc: k("gps", "hAcc", "m", { scale: 0.001, decimals: 2, invalid: [0] }),
     v_acc: k("gps", "vAcc", "m", { scale: 0.001, decimals: 2, invalid: [0] }),
     vel_acc: k("gps", "velAcc", "m/s", { scale: 0.001, decimals: 2, invalid: [0] }),
-    yaw: k("gps", "gpsYaw", "°", { scale: 0.01, decimals: 1, invalid: [0, 65535] }),
+    yaw: k("gps", "gpsYaw", "°", { scale: 0.01, decimals: 1, invalid: [0, 65535], max: 360, wrap: true }),
   },
   GPS2_RAW: {
     fix_type: k("gps", "gps2Fix", "", { decimals: 0 }),
