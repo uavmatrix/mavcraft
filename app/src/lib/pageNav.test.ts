@@ -1,6 +1,8 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { backHome, keepInPageWindow, splitForPageWindow, usePageNav } from "./pageNav";
 import type { PageRef } from "./pageWindows";
+import { useCal } from "./calibration";
+import { answer, useConfirm } from "./safety";
 
 const logs: PageRef = { view: "tools", page: "logs" };
 const tuning: PageRef = { view: "setup", page: "tuning" };
@@ -30,12 +32,26 @@ describe("splitForPageWindow", () => {
 });
 
 describe("keepInPageWindow", () => {
-  beforeEach(() => backHome());
-  it("opens Review in the Logs window and comes back with the Logs button", () => {
+  beforeEach(() => backHome(logs));
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  it("opens Review in the Logs window and comes back with the Logs button", async () => {
     expect(keepInPageWindow({ store: "tools", patch: { page: "review" } }, logs)).toBeNull();
     expect(keepInPageWindow({ store: "app", patch: { view: "tools" } }, logs)).toBeNull();
+    await settle();
     expect(usePageNav.getState().shown).toEqual({ view: "tools", page: "review" });
     keepInPageWindow({ store: "tools", patch: { page: "logs" } }, logs);
+    await settle();
     expect(usePageNav.getState().shown).toBeNull();
+  });
+  it("asks before leaving a Setup page with a calibration running, and stays when told to", async () => {
+    useCal.getState().set({ mag: { ...useCal.getState().mag, running: true } });
+    useConfirm.setState({ pending: null });
+    keepInPageWindow({ store: "tools", patch: { page: "logs" } }, tuning);
+    await settle();
+    expect(useConfirm.getState().pending).toBeTruthy();
+    answer(false);
+    await settle();
+    expect(usePageNav.getState().shown).toBeNull();
+    useCal.getState().set({ mag: { ...useCal.getState().mag, running: false } });
   });
 });

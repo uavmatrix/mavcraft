@@ -14,6 +14,7 @@
 // Anything else (the Fly or Plan view, a drawer) still goes to the main
 // window.
 import { create } from "zustand";
+import { cancelCalibration, currentCal } from "./calCancel";
 import type { MainUi } from "./popout";
 import { parsePageKey, type PageRef } from "./pageWindows";
 import { isSetupPage } from "./setupPages";
@@ -34,8 +35,22 @@ export const shownPage = (home: PageRef, shown: PageRef | null): PageRef => show
 
 export const samePage = (a: PageRef, b: PageRef) => a.view === b.view && (a.view === "params" || a.page === (b as typeof a).page);
 
+/**
+ * Leaving a Setup page while a calibration runs there would take away its
+ * Cancel button and Esc: ask first, as leaving Setup in the main window does
+ * (lib/calCancel.ts). False when the operator chose to stay.
+ */
+async function mayLeave(from: PageRef, to: PageRef): Promise<boolean> {
+  if (from.view !== "setup" || samePage(from, to) || !currentCal()) return true;
+  return cancelCalibration(true);
+}
+
 /** Go back to the page the window was opened for. */
-export const backHome = () => usePageNav.setState({ shown: null, paramFilter: null });
+export async function backHome(home: PageRef) {
+  const { shown } = usePageNav.getState();
+  if (shown && !(await mayLeave(shown, home))) return;
+  usePageNav.setState({ shown: null, paramFilter: null });
+}
 
 interface Split {
   /** The page to show in this window, or null to leave it. */
@@ -107,10 +122,15 @@ export function keepInPageWindow(msg: MainUi, home: PageRef): MainUi | null {
     queueMicrotask(() => (toolsAsked = null));
   }
   if (go) {
-    usePageNav.setState({
-      shown: samePage(go, home) ? null : go,
-      paramFilter: paramFilter ?? (go.view === "params" ? s.paramFilter : null),
-      seq: s.seq + 1,
+    const to = go;
+    void mayLeave(current, to).then((ok) => {
+      if (!ok) return;
+      const now = usePageNav.getState();
+      usePageNav.setState({
+        shown: samePage(to, home) ? null : to,
+        paramFilter: paramFilter ?? (to.view === "params" ? now.paramFilter : null),
+        seq: now.seq + 1,
+      });
     });
   }
   return rest;

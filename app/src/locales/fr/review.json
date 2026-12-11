@@ -106,7 +106,8 @@
     "unknown_format": "Ce n'est pas un journal DataFlash (.bin) ni ULog (.ulg).",
     "empty": "Le journal ne contient aucun message lisible.",
     "io": "Impossible de lire le journal.",
-    "none": "Ouvrez d'abord un journal."
+    "none": "Ouvrez d'abord un journal.",
+    "stale": "Une autre fenêtre a ouvert un journal, celui-ci a donc été fermé."
   },
   "status": {
     "pass": "RÉUSSI",

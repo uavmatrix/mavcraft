@@ -106,7 +106,8 @@
     "unknown_format": "Dies ist kein DataFlash-Protokoll (.bin) und kein ULog (.ulg).",
     "empty": "Das Protokoll enthält keine lesbaren Nachrichten.",
     "io": "Das Protokoll konnte nicht gelesen werden.",
-    "none": "Öffne zuerst ein Protokoll."
+    "none": "Öffne zuerst ein Protokoll.",
+    "stale": "Ein anderes Fenster hat ein Log geöffnet, daher wurde dieses geschlossen."
   },
   "status": {
     "pass": "BESTANDEN",

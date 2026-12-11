@@ -106,7 +106,8 @@
     "unknown_format": "Bu bir DataFlash (.bin) ya da ULog (.ulg) kaydı değil.",
     "empty": "Kayıtta okunabilir mesaj yok.",
     "io": "Kayıt okunamadı.",
-    "none": "Önce bir kayıt aç."
+    "none": "Önce bir kayıt aç.",
+    "stale": "Başka bir pencere bir günlük açtı, bu yüzden bu kapatıldı."
   },
   "status": {
     "pass": "PASS",

@@ -106,7 +106,8 @@
     "unknown_format": "Tämä ei ole DataFlash (.bin) eikä ULog (.ulg) -loki.",
     "empty": "Lokissa ei ole luettavia viestejä.",
     "io": "Lokia ei voitu lukea.",
-    "none": "Avaa ensin loki."
+    "none": "Avaa ensin loki.",
+    "stale": "Toinen ikkuna avasi lokin, joten tämä suljettiin."
   },
   "status": {
     "pass": "OK",

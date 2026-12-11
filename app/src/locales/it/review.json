@@ -106,7 +106,8 @@
     "unknown_format": "Questo non è un log DataFlash (.bin) o ULog (.ulg).",
     "empty": "Il log non contiene messaggi leggibili.",
     "io": "Impossibile leggere il log.",
-    "none": "Apri prima un log."
+    "none": "Apri prima un log.",
+    "stale": "Un'altra finestra ha aperto un log, quindi questo è stato chiuso."
   },
   "status": {
     "pass": "PASS",

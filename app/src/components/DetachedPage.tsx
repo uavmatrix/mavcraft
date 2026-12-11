@@ -44,7 +44,7 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
     <PopoutShell className="bg-bg text-fg overflow-hidden isolate flex flex-col" data-page-window={home.view === "params" ? "params" : `${home.view}:${home.page}`}>
       {away && (
         <div className="h-8 shrink-0 flex items-center gap-2 px-2 border-b border-line bg-panel text-[12px]" data-page-shown={page.view === "params" ? "params" : `${page.view}:${page.page}`}>
-          <button className="btn btn-ghost h-6 px-2" onClick={backHome} title={t("pageWindow.backTip")}>
+          <button className="btn btn-ghost h-6 px-2" onClick={() => void backHome(home)} title={t("pageWindow.backTip")}>
             <ArrowLeft size={13} aria-hidden /> {pageTitle(home)}
           </button>
           <span className="text-dim">/</span>

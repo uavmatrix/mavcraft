@@ -43,9 +43,13 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   // is sent to the main window (lib/windowBridge.ts), so a page window keeps its own.
   const sharedQ = useApp((s) => s.paramFilter);
   const [ownQ, setOwnQ] = useState(filter ?? "");
+  // A link's filter searches every parameter, not only the group picked before.
   useEffect(() => {
-    if (filter !== undefined) setOwnQ(filter);
+    if (filter === undefined) return;
+    setOwnQ(filter);
+    setGroup(null);
   }, [filter, filterSeq]);
+
   const q = windowed ? ownQ : sharedQ;
   const setQ = (v: string) => (windowed ? setOwnQ(v) : useApp.getState().set({ paramFilter: v }));
   const [edits, setEdits] = useState<Record<string, string>>({});

@@ -106,7 +106,8 @@
     "unknown_format": "Este no es un registro DataFlash (.bin) ni ULog (.ulg).",
     "empty": "El registro no tiene mensajes legibles.",
     "io": "No se pudo leer el registro.",
-    "none": "Abre primero un registro."
+    "none": "Abre primero un registro.",
+    "stale": "Otra ventana abrió un registro, así que este se cerró."
   },
   "status": {
     "pass": "PASS",
