@@ -98,6 +98,7 @@ export const logsApi = {
       afterFlight: s.afterFlight,
       keepUnarmed: s.keepUnarmed,
       csv: s.csv,
+      maxAgeDays: s.maxAgeDays,
     }),
   list: () => invoke<LogFile[]>("logs_list"),
   pickDir: () => invoke<string | null>("logs_pick_dir"),
@@ -153,6 +154,9 @@ export function replayPos(): number {
 
 // ---------------------------------------------------------------- settings
 
+/** When telemetry is recorded: every session, only sessions where the vehicle armed, or never. */
+export type RecordMode = "always" | "armed" | "off";
+
 export interface LogSettings {
   enabled: boolean;
   dir: string | null;
@@ -162,22 +166,43 @@ export interface LogSettings {
   keepUnarmed: boolean;
   /** Also write a CSV of the telemetry next to each .tlog. */
   csv: boolean;
+  /** Delete telemetry logs older than this many days; 0 keeps them. */
+  maxAgeDays: number;
 }
 
-const LOG_DEFAULTS: LogSettings = { enabled: true, dir: null, afterFlight: true, keepUnarmed: false, csv: false };
+const LOG_DEFAULTS: LogSettings = { enabled: true, dir: null, afterFlight: true, keepUnarmed: true, csv: false, maxAgeDays: 0 };
 
 export function logSettings(): LogSettings {
   try {
     const raw = localStorage.getItem("mavcraft.logs");
-    if (raw) return { ...LOG_DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<LogSettings> & { v?: number };
+      // Before the recording choice existed, sessions that never armed were
+      // deleted by default, so bench sessions left no log at all. Settings
+      // saved then record everything from now on; turning it off stays off.
+      if (!saved.v) saved.keepUnarmed = true;
+      return { ...LOG_DEFAULTS, ...saved };
+    }
   } catch {
     /* storage unavailable */
   }
   return LOG_DEFAULTS;
 }
 
+/** The recording choice the settings amount to. */
+export function recordMode(s: Pick<LogSettings, "enabled" | "keepUnarmed">): RecordMode {
+  return !s.enabled ? "off" : s.keepUnarmed ? "always" : "armed";
+}
+
+/** Settings for a recording choice. */
+export function forRecordMode(m: RecordMode): Pick<LogSettings, "enabled" | "keepUnarmed"> {
+  return m === "off" ? { enabled: false, keepUnarmed: logSettings().keepUnarmed } : { enabled: true, keepUnarmed: m === "always" };
+}
+
+export const MAX_AGE_CHOICES = [0, 7, 30, 90, 365];
+
 export async function configureLogging(p: Partial<LogSettings>) {
-  const s = { ...logSettings(), ...p };
+  const s = { ...logSettings(), ...p, v: 2 };
   try {
     localStorage.setItem("mavcraft.logs", JSON.stringify(s));
   } catch {

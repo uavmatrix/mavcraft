@@ -1,0 +1,695 @@
+//! Telemetry logs (`.tlog`, what MavCraft and other ground stations record)
+//! in Log review. Every MAVLink message becomes a "message" with its numeric
+//! fields, like a DataFlash message, so the graphs, map, timeline and report
+//! work the same. Times are seconds from the first frame; the frames carry
+//! wall-clock time, so the log has a UTC start without GPS.
+//!
+//! Messages from the vehicle's autopilot use the plain name (`ATTITUDE`);
+//! the same message from another sender (a gimbal, a second vehicle, the GCS)
+//! gets its sender in the key (`ATTITUDE[1:154]`) and an instance number, so
+//! presets pick the autopilot's first.
+
+use std::collections::{BTreeMap, HashMap};
+
+use mavlink::dialects::ardupilotmega::{MavMessage, MavModeFlag};
+use mavlink::Message as _;
+use serde_json::Value;
+
+use super::{Column, Event, FieldInfo, ModeSpan, MsgInfo, ReviewError, Track, Trigger};
+use crate::autopilot::{self, Firmware, VehicleClass};
+use crate::logging::replay::find_vehicle;
+use crate::logging::Tlog;
+
+/// One sender's stream of one message.
+struct Group {
+    key: String,
+    name: String,
+    instance: Option<u32>,
+    /// Indexes into `Tlog::frames`.
+    frames: Vec<u32>,
+    fields: Vec<String>,
+}
+
+pub struct TlogLog {
+    pub(crate) log: Tlog,
+    sysid: u8,
+    compid: u8,
+    groups: Vec<Group>,
+    by_key: HashMap<String, usize>,
+}
+
+/// Units of common fields, as MAVLink sends them (no scaling is applied, so
+/// the numbers match the inspector and other ground stations).
+fn unit(msg: &str, field: &str) -> Option<&'static str> {
+    Some(match (msg, field) {
+        ("ATTITUDE", "roll" | "pitch" | "yaw") => "rad",
+        ("ATTITUDE", "rollspeed" | "pitchspeed" | "yawspeed") => "rad/s",
+        ("GLOBAL_POSITION_INT", "lat" | "lon") => "degE7",
+        ("GLOBAL_POSITION_INT", "alt" | "relative_alt") => "mm",
+        ("GLOBAL_POSITION_INT", "vx" | "vy" | "vz") => "cm/s",
+        ("GLOBAL_POSITION_INT", "hdg") => "cdeg",
+        ("GPS_RAW_INT" | "GPS2_RAW", "lat" | "lon") => "degE7",
+        ("GPS_RAW_INT" | "GPS2_RAW", "alt") => "mm",
+        ("GPS_RAW_INT" | "GPS2_RAW", "eph" | "epv") => "cm",
+        ("GPS_RAW_INT" | "GPS2_RAW", "vel") => "cm/s",
+        ("VFR_HUD", "airspeed" | "groundspeed" | "climb") => "m/s",
+        ("VFR_HUD", "alt") => "m",
+        ("VFR_HUD", "heading") => "deg",
+        ("VFR_HUD", "throttle") => "%",
+        ("SYS_STATUS", "voltage_battery") => "mV",
+        ("SYS_STATUS", "current_battery") => "cA",
+        ("SYS_STATUS", "battery_remaining") => "%",
+        ("BATTERY_STATUS", "current_battery") => "cA",
+        ("BATTERY_STATUS", "battery_remaining") => "%",
+        ("VIBRATION", "vibration_x" | "vibration_y" | "vibration_z") => "m/s/s",
+        ("SERVO_OUTPUT_RAW", _) if field.starts_with("servo") => "us",
+        ("RC_CHANNELS", _) if field.starts_with("chan") && field.ends_with("_raw") => "us",
+        ("NAV_CONTROLLER_OUTPUT", "nav_roll" | "nav_pitch") => "deg",
+        ("NAV_CONTROLLER_OUTPUT", "wp_dist") => "m",
+        ("WIND", "direction") => "deg",
+        ("WIND", "speed" | "speed_z") => "m/s",
+        _ => return None,
+    })
+}
+
+/// Numeric fields of a decoded message: numbers, booleans, bit flags,
+/// arrays (`voltages[0]`...) and the enums worth graphing.
+fn numeric_fields(msg: &MavMessage) -> Vec<(String, f64)> {
+    let mut out = Vec::new();
+    let v = serde_json::to_value(msg).unwrap_or_default();
+    if let Some(obj) = v.as_object() {
+        for (k, val) in obj {
+            if k == "type" {
+                continue;
+            }
+            match val {
+                Value::Number(n) => {
+                    if let Some(x) = n.as_f64() {
+                        out.push((k.clone(), x));
+                    }
+                }
+                Value::Bool(b) => out.push((k.clone(), f64::from(u8::from(*b)))),
+                Value::Object(o) => {
+                    if let Some(x) = o.get("bits").and_then(Value::as_f64) {
+                        out.push((k.clone(), x));
+                    }
+                }
+                Value::Array(a) if a.len() <= 32 && a.iter().all(Value::is_number) => {
+                    for (i, x) in a.iter().enumerate() {
+                        out.push((format!("{k}[{i}]"), x.as_f64().unwrap_or(f64::NAN)));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    // Enums serialise as names; these are the ones people graph.
+    let mut e = |k: &str, x: u32| out.push((k.to_string(), f64::from(x)));
+    match msg {
+        MavMessage::HEARTBEAT(h) => {
+            e("type", h.mavtype as u32);
+            e("autopilot", h.autopilot as u32);
+            e("system_status", h.system_status as u32);
+        }
+        MavMessage::GPS_RAW_INT(g) => e("fix_type", g.fix_type as u32),
+        MavMessage::GPS2_RAW(g) => e("fix_type", g.fix_type as u32),
+        MavMessage::STATUSTEXT(s) => e("severity", s.severity as u32),
+        MavMessage::EXTENDED_SYS_STATE(s) => {
+            e("vtol_state", s.vtol_state as u32);
+            e("landed_state", s.landed_state as u32);
+        }
+        MavMessage::BATTERY_STATUS(b) => e("charge_state", b.charge_state as u32),
+        MavMessage::MISSION_CURRENT(m) => e("mission_state", m.mission_state as u32),
+        _ => {}
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out.dedup_by(|a, b| a.0 == b.0);
+    out
+}
+
+fn text_of(s: &mavlink::dialects::ardupilotmega::STATUSTEXT_DATA) -> String {
+    s.text
+        .to_str()
+        .unwrap_or("")
+        .trim_end_matches('\0')
+        .trim()
+        .to_string()
+}
+
+impl TlogLog {
+    pub fn index(data: Vec<u8>) -> Result<Self, ReviewError> {
+        let log = Tlog::from_bytes(data);
+        if log.frames.is_empty() {
+            return Err(ReviewError::Empty);
+        }
+        let (sysid, compid) = find_vehicle(&log).unwrap_or((log.frames[0].sysid, 1));
+        // (sysid, compid, msgid) -> group
+        let mut seen: BTreeMap<(u8, u8, u32), usize> = BTreeMap::new();
+        let mut groups: Vec<Group> = Vec::new();
+        for (i, f) in log.frames.iter().enumerate() {
+            let k = (f.sysid, f.compid, f.msgid);
+            let gi = match seen.get(&k) {
+                Some(&g) => g,
+                None => {
+                    // The first frame names the message and lists its fields.
+                    let Some((_, msg)) = log.decode(f) else {
+                        continue;
+                    };
+                    let name = msg.message_name().to_string();
+                    let fields: Vec<String> =
+                        numeric_fields(&msg).into_iter().map(|(n, _)| n).collect();
+                    let primary = f.sysid == sysid && f.compid == compid;
+                    groups.push(Group {
+                        key: if primary {
+                            name.clone()
+                        } else {
+                            format!("{name}[{}:{}]", f.sysid, f.compid)
+                        },
+                        name,
+                        instance: (!primary)
+                            .then_some(u32::from(f.sysid) << 8 | u32::from(f.compid)),
+                        frames: Vec::new(),
+                        fields,
+                    });
+                    seen.insert(k, groups.len() - 1);
+                    groups.len() - 1
+                }
+            };
+            groups[gi].frames.push(i as u32);
+        }
+        groups.retain(|g| !g.fields.is_empty());
+        if groups.is_empty() {
+            return Err(ReviewError::Empty);
+        }
+        groups.sort_by(|a, b| a.name.cmp(&b.name).then(a.instance.cmp(&b.instance)));
+        let by_key = groups
+            .iter()
+            .enumerate()
+            .map(|(i, g)| (g.key.clone(), i))
+            .collect();
+        Ok(Self {
+            log,
+            sysid,
+            compid,
+            groups,
+            by_key,
+        })
+    }
+
+    fn t(&self, t_us: u64) -> f64 {
+        t_us.saturating_sub(self.log.start_us()) as f64 / 1e6
+    }
+
+    pub fn messages(&self) -> Vec<MsgInfo> {
+        let dur = self.duration_s();
+        self.groups
+            .iter()
+            .map(|g| {
+                let span = match (g.frames.first(), g.frames.last()) {
+                    (Some(&a), Some(&b)) => {
+                        self.t(self.log.frames[b as usize].t_us)
+                            - self.t(self.log.frames[a as usize].t_us)
+                    }
+                    _ => 0.0,
+                };
+                MsgInfo {
+                    key: g.key.clone(),
+                    name: g.name.clone(),
+                    instance: g.instance,
+                    fields: g
+                        .fields
+                        .iter()
+                        .map(|f| FieldInfo {
+                            name: f.clone(),
+                            unit: unit(&g.name, f).map(str::to_string),
+                        })
+                        .collect(),
+                    count: g.frames.len(),
+                    rate_hz: if span > 0.0 {
+                        g.frames.len() as f64 / span
+                    } else if dur > 0.0 {
+                        g.frames.len() as f64 / dur
+                    } else {
+                        0.0
+                    },
+                }
+            })
+            .collect()
+    }
+
+    pub fn duration_s(&self) -> f64 {
+        self.t(self.log.end_us())
+    }
+
+    pub fn start_utc_us(&self) -> Option<u64> {
+        Some(self.log.start_us()).filter(|&t| t > 0)
+    }
+
+    fn vehicle_msgs(&self, ids: &[u32]) -> impl Iterator<Item = (f64, MavMessage)> + '_ {
+        let ids = ids.to_vec();
+        self.log
+            .frames
+            .iter()
+            .filter(move |f| {
+                f.sysid == self.sysid
+                    && ids.contains(&f.msgid)
+                    // STATUSTEXT may come from any component of the vehicle.
+                    && (f.compid == self.compid || f.msgid == 253)
+            })
+            .filter_map(|f| Some((self.t(f.t_us), self.log.decode(f)?.1)))
+    }
+
+    fn heartbeat(&self) -> Option<(Firmware, VehicleClass)> {
+        self.vehicle_msgs(&[0]).find_map(|(_, m)| match m {
+            MavMessage::HEARTBEAT(h) => Some((
+                Firmware::from_autopilot(h.autopilot),
+                VehicleClass::from_mav_type(h.mavtype),
+            )),
+            _ => None,
+        })
+    }
+
+    pub fn vehicle(&self) -> VehicleClass {
+        self.heartbeat().map(|h| h.1).unwrap_or(VehicleClass::Other)
+    }
+
+    /// "ArduCopter V4.6.2 (abc123)" from the banner the autopilot sends on
+    /// connect, else AUTOPILOT_VERSION, else the autopilot's name.
+    pub fn firmware(&self) -> String {
+        for (_, m) in self.vehicle_msgs(&[253]) {
+            if let MavMessage::STATUSTEXT(s) = m {
+                let t = text_of(&s);
+                if (t.starts_with("Ardu") || t.starts_with("PX4")) && t.contains(" v")
+                    || t.contains(" V")
+                {
+                    return t;
+                }
+            }
+        }
+        let fw = self.heartbeat().map(|h| h.0);
+        let name = match fw {
+            Some(Firmware::ArduPilot) => "ArduPilot",
+            Some(Firmware::Px4) => "PX4",
+            _ => "",
+        };
+        for (_, m) in self.vehicle_msgs(&[148]) {
+            if let MavMessage::AUTOPILOT_VERSION(v) = m {
+                let s = v.flight_sw_version;
+                return format!(
+                    "{name} {}.{}.{}",
+                    s >> 24,
+                    (s >> 16) & 0xff,
+                    (s >> 8) & 0xff
+                )
+                .trim()
+                .to_string();
+            }
+        }
+        name.to_string()
+    }
+
+    /// The last value each parameter had (PARAM_VALUE from the vehicle).
+    pub fn params(&self) -> Vec<(String, f64)> {
+        let mut last: BTreeMap<String, f64> = BTreeMap::new();
+        for (_, m) in self.vehicle_msgs(&[22]) {
+            if let MavMessage::PARAM_VALUE(p) = m {
+                let name = crate::camera_def::id_text(&p.param_id[..]);
+                if !name.is_empty() {
+                    last.insert(name, f64::from(p.param_value));
+                }
+            }
+        }
+        last.into_iter().collect()
+    }
+
+    /// Events, mode spans and armed stretches.
+    pub fn timeline(&self) -> (Vec<Event>, Vec<ModeSpan>, Vec<[f64; 2]>) {
+        let (fw, class) = self
+            .heartbeat()
+            .unwrap_or((Firmware::Generic, VehicleClass::Other));
+        let end = self.duration_s();
+        let mut events = Vec::new();
+        let mut modes: Vec<ModeSpan> = Vec::new();
+        let mut armed: Vec<[f64; 2]> = Vec::new();
+        let mut armed_since: Option<f64> = None;
+        for (t, m) in self.vehicle_msgs(&[0, 253]) {
+            match m {
+                MavMessage::HEARTBEAT(h) => {
+                    let name = autopilot::mode_name(fw, class, h.custom_mode).to_string();
+                    if modes.last().is_none_or(|m| m.name != name) {
+                        if let Some(l) = modes.last_mut() {
+                            l.t1 = t;
+                        }
+                        modes.push(ModeSpan {
+                            t0: t,
+                            t1: end,
+                            name,
+                        });
+                    }
+                    let a = h
+                        .base_mode
+                        .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
+                    match (a, armed_since) {
+                        (true, None) => {
+                            armed_since = Some(t);
+                            events.push(Event::Armed { t });
+                        }
+                        (false, Some(t0)) => {
+                            armed.push([t0, t]);
+                            armed_since = None;
+                            events.push(Event::Disarmed { t });
+                        }
+                        _ => {}
+                    }
+                }
+                MavMessage::STATUSTEXT(s) => {
+                    let text = text_of(&s);
+                    if !text.is_empty() {
+                        events.push(Event::Text {
+                            t,
+                            level: s.severity as u8,
+                            text,
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+        if let Some(t0) = armed_since {
+            armed.push([t0, end]);
+        }
+        (events, modes, armed)
+    }
+
+    /// The vehicle's path from GLOBAL_POSITION_INT, else GPS_RAW_INT.
+    pub fn track(&self) -> Track {
+        let mut tr = Track::default();
+        for id in [33u32, 24] {
+            for (t, m) in self.vehicle_msgs(&[id]) {
+                let (lat, lon, alt) = match m {
+                    MavMessage::GLOBAL_POSITION_INT(p) => (p.lat, p.lon, p.alt),
+                    MavMessage::GPS_RAW_INT(g) if g.fix_type as u32 >= 2 => (g.lat, g.lon, g.alt),
+                    _ => continue,
+                };
+                if lat == 0 && lon == 0 {
+                    continue;
+                }
+                tr.t.push(t);
+                tr.lat.push(f64::from(lat) / 1e7);
+                tr.lon.push(f64::from(lon) / 1e7);
+                tr.alt.push(f64::from(alt) / 1e3);
+            }
+            if !tr.is_empty() {
+                break;
+            }
+        }
+        tr
+    }
+
+    /// Camera shots the vehicle reported (CAMERA_FEEDBACK, CAMERA_IMAGE_CAPTURED).
+    pub fn triggers(&self) -> Vec<Trigger> {
+        let mut out = Vec::new();
+        for (t, m) in self.vehicle_msgs(&[180]) {
+            if let MavMessage::CAMERA_FEEDBACK(c) = m {
+                out.push(Trigger {
+                    t,
+                    lat: f64::from(c.lat) / 1e7,
+                    lon: f64::from(c.lng) / 1e7,
+                    alt: f64::from(c.alt_msl),
+                    yaw: Some(f64::from(c.yaw)),
+                });
+            }
+        }
+        if out.is_empty() {
+            // Any component: the camera reports its own captures.
+            for f in self
+                .log
+                .frames
+                .iter()
+                .filter(|f| f.sysid == self.sysid && f.msgid == 263)
+            {
+                if let Some((_, MavMessage::CAMERA_IMAGE_CAPTURED(c))) = self.log.decode(f) {
+                    out.push(Trigger {
+                        t: self.t(f.t_us),
+                        lat: f64::from(c.lat) / 1e7,
+                        lon: f64::from(c.lon) / 1e7,
+                        alt: f64::from(c.alt) / 1e3,
+                        yaw: None,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    pub fn column(&self, key: &str, field: &str) -> Option<Column> {
+        let g = &self.groups[*self.by_key.get(key)?];
+        if !g.fields.iter().any(|f| f == field) {
+            return None;
+        }
+        let mut c = Column {
+            t: Vec::with_capacity(g.frames.len()),
+            v: Vec::with_capacity(g.frames.len()),
+        };
+        for &i in &g.frames {
+            let f = &self.log.frames[i as usize];
+            let Some((_, msg)) = self.log.decode(f) else {
+                continue;
+            };
+            if let Some((_, v)) = numeric_fields(&msg).into_iter().find(|(n, _)| n == field) {
+                c.t.push(self.t(f.t_us));
+                c.v.push(v);
+            }
+        }
+        Some(c)
+    }
+}
+
+/// Whether `data` looks like a `.tlog`: a plausible timestamp followed by a
+/// MAVLink frame start.
+pub fn looks_like(data: &[u8]) -> bool {
+    if data.len() < 16 {
+        return false;
+    }
+    let t = u64::from_be_bytes(data[..8].try_into().unwrap());
+    (946_684_800_000_000..4_102_444_800_000_000).contains(&t) && matches!(data[8], 0xFE | 0xFD)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{analysis, Format, ReviewLog};
+    use crate::logging::tlog::encode;
+    use mavlink::dialects::ardupilotmega::*;
+    use mavlink::MavHeader;
+    use std::path::PathBuf;
+
+    const T0: u64 = 1_765_400_000_000_000;
+
+    fn frame(out: &mut Vec<u8>, t_us: u64, sys: u8, comp: u8, msg: MavMessage) {
+        out.extend_from_slice(&t_us.to_be_bytes());
+        out.extend_from_slice(&encode(
+            MavHeader {
+                system_id: sys.into(),
+                component_id: comp,
+                sequence: 0,
+            },
+            &msg,
+        ));
+    }
+
+    fn hb(armed: bool, mode: u32) -> MavMessage {
+        MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+            custom_mode: mode,
+            mavtype: MavType::MAV_TYPE_QUADROTOR,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            base_mode: if armed {
+                MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED
+                    | MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED
+            } else {
+                MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED
+            },
+            system_status: MavState::MAV_STATE_ACTIVE,
+            mavlink_version: 3,
+        })
+    }
+
+    /// 60 s of a copter: disarmed 10 s, armed in LOITER (5) for 40 s, then disarmed.
+    fn sample() -> Vec<u8> {
+        let mut d = Vec::new();
+        let mut text = [0u8; 50];
+        text[..23].copy_from_slice(b"ArduCopter V4.6.2 (abc)");
+        frame(
+            &mut d,
+            T0,
+            1,
+            1,
+            MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                severity: MavSeverity::MAV_SEVERITY_INFO,
+                text: text.into(),
+                ..Default::default()
+            }),
+        );
+        for i in 0..600u64 {
+            let t = T0 + 1000 + i * 100_000;
+            let armed = (100..500).contains(&i);
+            if i == 50 {
+                // A gimbal on the same vehicle also sends ATTITUDE.
+                frame(
+                    &mut d,
+                    t,
+                    1,
+                    154,
+                    MavMessage::ATTITUDE(ATTITUDE_DATA::default()),
+                );
+                let mut id = [0u8; 16];
+                id[..7].copy_from_slice(b"RTL_ALT");
+                frame(
+                    &mut d,
+                    t,
+                    1,
+                    1,
+                    MavMessage::PARAM_VALUE(PARAM_VALUE_DATA {
+                        param_value: 1500.0,
+                        param_id: id.into(),
+                        param_type: MavParamType::MAV_PARAM_TYPE_REAL32,
+                        param_count: 1,
+                        param_index: 0,
+                    }),
+                );
+            }
+            if i % 10 == 0 {
+                frame(&mut d, t, 1, 1, hb(armed, if armed { 5 } else { 0 }));
+                // The GCS's own heartbeat must not be taken for the vehicle.
+                frame(
+                    &mut d,
+                    t,
+                    255,
+                    190,
+                    MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                        mavtype: MavType::MAV_TYPE_GCS,
+                        autopilot: MavAutopilot::MAV_AUTOPILOT_INVALID,
+                        ..Default::default()
+                    }),
+                );
+            }
+            frame(
+                &mut d,
+                t,
+                1,
+                1,
+                MavMessage::ATTITUDE(ATTITUDE_DATA {
+                    time_boot_ms: i as u32 * 100,
+                    roll: i as f32 * 0.001,
+                    ..Default::default()
+                }),
+            );
+            frame(
+                &mut d,
+                t,
+                1,
+                1,
+                MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                    lat: 600_000_000 + i as i32 * 100,
+                    lon: 100_000_000,
+                    alt: 100_000,
+                    ..Default::default()
+                }),
+            );
+            frame(
+                &mut d,
+                t,
+                1,
+                1,
+                MavMessage::VIBRATION(VIBRATION_DATA {
+                    vibration_x: 5.0,
+                    vibration_y: 6.0,
+                    vibration_z: if (300..320).contains(&i) { 45.0 } else { 8.0 },
+                    ..Default::default()
+                }),
+            );
+            frame(
+                &mut d,
+                t,
+                1,
+                1,
+                MavMessage::GPS_RAW_INT(GPS_RAW_INT_DATA {
+                    fix_type: GpsFixType::GPS_FIX_TYPE_3D_FIX,
+                    eph: 80,
+                    satellites_visible: 14,
+                    lat: 600_000_000,
+                    lon: 100_000_000,
+                    ..Default::default()
+                }),
+            );
+        }
+        d
+    }
+
+    #[test]
+    fn a_tlog_opens_in_log_review() {
+        let log = ReviewLog::from_bytes(PathBuf::from("flight.tlog"), sample()).unwrap();
+        let info = log.info();
+        assert_eq!(info.format, Format::Tlog);
+        assert_eq!(info.firmware, "ArduCopter V4.6.2 (abc)");
+        assert_eq!(info.vehicle, crate::autopilot::VehicleClass::Copter);
+        assert_eq!(info.start_utc_us, Some(T0));
+        assert!((info.duration_s - 59.9).abs() < 0.1, "{}", info.duration_s);
+        assert_eq!(info.params, 1);
+        assert_eq!(log.param("RTL_ALT"), Some(1500.0));
+
+        // The autopilot's ATTITUDE has the plain key, the gimbal's its sender.
+        let att = info.messages.iter().find(|m| m.key == "ATTITUDE").unwrap();
+        assert_eq!(att.count, 600);
+        assert!((att.rate_hz - 10.0).abs() < 0.1);
+        assert!(att
+            .fields
+            .iter()
+            .any(|f| f.name == "roll" && f.unit.as_deref() == Some("rad")));
+        assert!(info
+            .messages
+            .iter()
+            .any(|m| m.key == "ATTITUDE[1:154]" && m.instance.is_some()));
+        // No GCS heartbeat stream mixed into the vehicle's.
+        assert!(info.messages.iter().any(|m| m.key == "HEARTBEAT[255:190]"));
+
+        let roll = log.column("ATTITUDE", "roll").unwrap();
+        assert_eq!(roll.v.len(), 600);
+        assert!((roll.v[100] - 0.1).abs() < 1e-6);
+        let fix = log.column("GPS_RAW_INT", "fix_type").unwrap();
+        assert_eq!(fix.v[0], 3.0);
+
+        // One armed stretch, in LOITER.
+        assert_eq!(info.armed.len(), 1);
+        assert!((info.armed[0][0] - 10.0).abs() < 0.01 && (info.armed[0][1] - 50.0).abs() < 0.01);
+        assert!(info.modes.iter().any(|m| m.name == "LOITER"));
+        assert!(info.events.iter().any(|e| matches!(e, super::super::Event::Text { text, .. } if text.starts_with("ArduCopter"))));
+        assert_eq!(log.track().len(), 600);
+        assert!(info.stats.distance_m > 0.0);
+
+        let report = analysis::analyze(&log);
+        let get = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap();
+        assert_eq!(get("vibration").status, analysis::Status::Warn);
+        assert_eq!(get("gps").status, analysis::Status::Pass);
+    }
+
+    #[test]
+    fn summary_of_a_tlog() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-sum-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("f.tlog");
+        std::fs::write(&p, sample()).unwrap();
+        let s = super::super::summary(&p).unwrap();
+        assert_eq!(s.format, Format::Tlog);
+        assert!((s.flight_s - 40.0).abs() < 0.1);
+        assert!(!s.track.is_empty() && s.track.len() <= 151);
+        assert_eq!(s.report, analysis::Status::Warn);
+        assert_eq!(s.worst, Some("vibration"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn not_a_tlog() {
+        assert!(!super::looks_like(b"hello world, not a tlog at all"));
+        assert!(super::looks_like(&sample()));
+    }
+}

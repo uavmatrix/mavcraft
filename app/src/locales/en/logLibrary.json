@@ -1,0 +1,80 @@
+{
+  "filter": {
+    "all": "All",
+    "recorded": "Recorded",
+    "downloaded": "Downloaded",
+    "vehicle": "On the vehicle"
+  },
+  "search": "Search name, vehicle…",
+  "view": {
+    "table": "Table",
+    "cards": "Flight cards"
+  },
+  "viewTip": "Show logs as a table or as flight cards",
+  "openFile": "Open file…",
+  "showFolder": "Show folder",
+  "show": "Show",
+  "showInFolder": "Show in folder",
+  "recording": "Recording",
+  "recordingNow": "Recording",
+  "waiting": "Recording starts when a vehicle sends data",
+  "notRecording": "Telemetry recording is off",
+  "recordError": "Recording stopped: {{error}}",
+  "deleteAfter_one": "Delete after {{count}} day",
+  "deleteAfter_other": "Delete after {{count}} days",
+  "settingsTitle": "Recording settings",
+  "recordHelp": "Every link is saved as a .tlog. Only when armed deletes sessions where the vehicle never armed.",
+  "usage": "Logs use {{used}} · {{free}} free",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "col": {
+    "time": "Time",
+    "type": "Type",
+    "vehicle": "Vehicle",
+    "length": "Length",
+    "armed": "Armed",
+    "size": "Size",
+    "notes": "Notes"
+  },
+  "review": "Review",
+  "replay": "Replay",
+  "replayTip": "Play the flight back on the Fly view, as if live",
+  "more": "More",
+  "delete": "Delete",
+  "deleteConfirm": "Delete for good?",
+  "deleted": "Deleted {{name}}",
+  "bench": "Bench · not armed",
+  "bookmarks_one": "{{count}} bookmark",
+  "bookmarks_other": "{{count}} bookmarks",
+  "reportOk": "Report OK",
+  "report": {
+    "warn": "{{check}}: warning",
+    "fail": "{{check}}: FAIL"
+  },
+  "unreadable": "Can't read",
+  "noTrack": "No position in this log",
+  "hideBench_one": "Hide bench sessions ({{count}})",
+  "hideBench_other": "Hide bench sessions ({{count}})",
+  "hint": "Double-click a log to review it. Drop a .bin, .ulg or .tlog on the window to open it.",
+  "noMatch": "No logs match the search.",
+  "empty": {
+    "title": "No logs yet",
+    "body": "Telemetry from every connection is recorded here, and logs you download from a vehicle land in the same folder. Connect a vehicle, or open a log file from elsewhere."
+  },
+  "vehicleHelp": "Logs stored on the connected vehicle. Downloads go to the logs folder and show up under All.",
+  "vehicleClass": {
+    "copter": "Copter",
+    "plane": "Plane",
+    "rover": "Rover",
+    "boat": "Boat",
+    "sub": "Sub",
+    "heli": "Helicopter",
+    "vtol": "VTOL",
+    "tracker": "Antenna tracker",
+    "blimp": "Blimp",
+    "other": "Vehicle"
+  },
+  "back": "Logs",
+  "backTip": "Back to all logs",
+  "clearSearch": "Clear search"
+}

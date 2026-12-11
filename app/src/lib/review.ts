@@ -39,7 +39,7 @@ export interface ModeSpan {
 export interface LogInfo {
   path: string;
   name: string;
-  format: "dataflash" | "ulog";
+  format: "dataflash" | "ulog" | "tlog";
   size: number;
   firmware: string;
   vehicle: string;
@@ -192,6 +192,7 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
     fields: [
       [["ATT"], ["Roll", "DesRoll", "Pitch", "DesPitch"], "left"],
       [["vehicle_attitude"], [], "left"],
+      [["ATTITUDE"], ["roll", "pitch"], "left"],
     ],
   },
   {
@@ -199,6 +200,7 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
     fields: [
       [["VIBE"], ["VibeX", "VibeY", "VibeZ"], "left"],
       [["vehicle_imu_status"], ["accel_vibration_metric"], "left"],
+      [["VIBRATION"], ["vibration_x", "vibration_y", "vibration_z"], "left"],
     ],
   },
   {
@@ -208,6 +210,8 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
       [["BAT", "CURR"], ["Curr"], "right"],
       [["battery_status"], ["voltage_v"], "left"],
       [["battery_status"], ["current_a"], "right"],
+      [["SYS_STATUS"], ["voltage_battery"], "left"],
+      [["SYS_STATUS"], ["current_battery"], "right"],
     ],
   },
   {
@@ -217,6 +221,8 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
       [["GPS"], ["HDop"], "right"],
       [["vehicle_gps_position", "sensor_gps"], ["satellites_used"], "left"],
       [["vehicle_gps_position", "sensor_gps"], ["eph"], "right"],
+      [["GPS_RAW_INT"], ["satellites_visible"], "left"],
+      [["GPS_RAW_INT"], ["eph"], "right"],
     ],
   },
   {
@@ -224,6 +230,7 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
     fields: [
       [["CTUN"], ["Alt", "DAlt", "BAlt"], "left"],
       [["vehicle_local_position"], ["z"], "left"],
+      [["VFR_HUD"], ["alt"], "left"],
     ],
   },
   {
@@ -232,6 +239,7 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
       [["RCOU"], ["C1", "C2", "C3", "C4"], "left"],
       [["actuator_motors"], ["control[0]", "control[1]", "control[2]", "control[3]"], "left"],
       [["actuator_outputs"], ["output[0]", "output[1]", "output[2]", "output[3]"], "left"],
+      [["SERVO_OUTPUT_RAW"], ["servo1_raw", "servo2_raw", "servo3_raw", "servo4_raw"], "left"],
     ],
   },
   {
@@ -239,6 +247,7 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
     fields: [
       [["XKF4", "NKF4"], ["SV", "SP", "SH", "SM"], "left"],
       [["estimator_status"], ["vel_test_ratio", "pos_test_ratio", "hgt_test_ratio", "mag_test_ratio"], "left"],
+      [["EKF_STATUS_REPORT"], ["velocity_variance", "pos_horiz_variance", "pos_vert_variance", "compass_variance"], "left"],
     ],
   },
   {
@@ -246,6 +255,7 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
     fields: [
       [["MAG"], ["MagX", "MagY", "MagZ"], "left"],
       [["vehicle_magnetometer"], ["magnetometer_ga[0]", "magnetometer_ga[1]", "magnetometer_ga[2]"], "left"],
+      [["RAW_IMU"], ["xmag", "ymag", "zmag"], "left"],
     ],
   },
 ];

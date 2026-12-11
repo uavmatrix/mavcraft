@@ -1,16 +1,16 @@
-// Onboard logs: list, download (selected or newest), erase, and the
-// download-after-landing option.
+// Logs on the connected vehicle: list, download (selected or newest), erase.
+// Shown on the Logs page under "On the vehicle".
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Download, FolderOpen, LineChart, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Download, LineChart, RefreshCw, Trash2 } from "lucide-react";
 import { run } from "../../lib/actions";
-import { inTauri } from "../../lib/core";
 import { openLog } from "../../lib/review";
-import { fmtBytes, frac, openTools, setAutoLogs, setLogDir, tools, useTools, type LogEntry, type LogSettings } from "../../lib/tools";
-import { Bar, fmtTime, Header, NeedVehicle, useHasVehicle } from "./common";
+import { refreshLibrary } from "../../lib/logLibrary";
+import { fmtBytes, frac, openTools, tools, useTools, type LogEntry } from "../../lib/tools";
+import { Bar, fmtTime, NeedVehicle, useHasVehicle } from "./common";
 import { useVehicle } from "../../lib/store";
 
-export function LogsPage() {
+export function VehicleLogs() {
   const { t } = useTranslation();
   const has = useHasVehicle();
   // ArduPilot ignores log requests while armed: list again once disarmed.
@@ -42,6 +42,7 @@ export function LogsPage() {
     s.set({ logs: cleared });
     await run(tools.logDownload(ids));
     setBusy(false);
+    void refreshLibrary();
   };
 
   const total = list?.reduce((a, l) => a + l.size, 0) ?? 0;
@@ -49,7 +50,8 @@ export function LogsPage() {
 
   return (
     <div>
-      <Header title={t("tools.pages.logs")}>
+      <div className="flex items-center gap-2 px-3 h-9 border-b border-line">
+        <span className="text-[11.5px] text-dim me-auto">{t("logLibrary.vehicleHelp")}</span>
         {has && (
           <>
             <button className="btn btn-ghost" title={t("tools.files.refresh")} onClick={refresh} disabled={busy || armedAp}>
@@ -73,9 +75,7 @@ export function LogsPage() {
             )}
           </>
         )}
-      </Header>
-
-      <AutoSettings />
+      </div>
 
       {!has ? (
         <NeedVehicle />
@@ -167,44 +167,4 @@ function toggle(s: Set<number>, id: number) {
   if (n.has(id)) n.delete(id);
   else n.add(id);
   return n;
-}
-
-/** Download after landing, and where logs go. */
-function AutoSettings() {
-  const { t } = useTranslation();
-  const auto = useTools((s) => s.autoLogs);
-  const [cfg, setCfg] = useState<LogSettings | null>(null);
-  useEffect(() => {
-    if (inTauri) void tools.logSettings().then(setCfg);
-  }, []);
-  return (
-    <div className="px-3 py-2 border-b border-line flex flex-col gap-1.5">
-      <label className="flex items-center gap-2 text-[12px] cursor-pointer">
-        <input type="checkbox" className="accent-(--primary)" checked={auto} onChange={(e) => void setAutoLogs(e.target.checked)} />
-        <span>{t("tools.logs.auto")}</span>
-        <span className="text-[10.5px] text-dim">{t("tools.logs.autoHelp")}</span>
-      </label>
-      <div className="flex items-center gap-2 text-[11px] text-dim">
-        <span>{t("tools.logs.folder")}</span>
-        <button className="num text-muted hover:text-fg truncate max-w-[420px]" title={cfg?.dir} onClick={() => cfg && run(tools.reveal(cfg.dir))}>
-          {cfg?.dir ?? "–"}
-        </button>
-        <button
-          className="btn btn-ghost h-6 px-1.5 text-[11px]"
-          onClick={async () => {
-            const d = await run(tools.logPickDir());
-            if (d) setCfg(await setLogDir(d));
-          }}
-        >
-          <FolderOpen size={12} />
-          {t("tools.logs.change")}
-        </button>
-        {cfg?.custom && (
-          <button className="btn btn-ghost h-6 px-1.5 text-[11px]" onClick={async () => setCfg(await setLogDir(""))}>
-            {t("tools.logs.reset")}
-          </button>
-        )}
-      </div>
-    </div>
-  );
 }

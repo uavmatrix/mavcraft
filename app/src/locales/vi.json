@@ -2389,8 +2389,6 @@
     },
     "afterFlight": "Lưu nhật ký sau mỗi chuyến bay",
     "afterFlightHelp": "Kết thúc nhật ký mỗi khi disarm, để mỗi chuyến bay là một tệp riêng.",
-    "keepUnarmed": "Lưu nhật ký ngay cả khi phương tiện chưa từng arm",
-    "keepUnarmedHelp": "Tắt sẽ xóa các nhật ký mà phương tiện chưa từng arm.",
     "csv": "Lưu nhật ký CSV dữ liệu telemetry",
     "csvHelp": "Cũng ghi một tệp .csv cạnh mỗi tệp .tlog."
   },

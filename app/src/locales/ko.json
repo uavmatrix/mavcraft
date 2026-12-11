@@ -2389,8 +2389,6 @@
     },
     "afterFlight": "비행마다 로그 저장",
     "afterFlightHelp": "무장 해제할 때마다 로그를 마무리하여 비행마다 별도 파일이 되게 합니다.",
-    "keepUnarmed": "기체가 무장하지 않았더라도 로그 저장",
-    "keepUnarmedHelp": "끄면 기체가 한 번도 무장하지 않은 로그를 삭제합니다.",
     "csv": "텔레메트리 데이터의 CSV 로그 저장",
     "csvHelp": "각 .tlog 옆에 .csv 파일도 함께 씁니다."
   },

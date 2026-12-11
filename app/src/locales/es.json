@@ -2340,8 +2340,6 @@
     },
     "afterFlight": "Guardar el registro tras cada vuelo",
     "afterFlightHelp": "Cierra el registro en cada desarme, para que cada vuelo sea un archivo propio.",
-    "keepUnarmed": "Guardar registros aunque el vehículo no se haya armado",
-    "keepUnarmedHelp": "Si está desactivado, elimina los registros en los que el vehículo nunca se armó.",
     "csv": "Guardar registro CSV de los datos de telemetría",
     "csvHelp": "Escribe también un .csv junto a cada .tlog."
   },

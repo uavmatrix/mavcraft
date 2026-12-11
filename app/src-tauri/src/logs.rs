@@ -10,7 +10,8 @@ use std::time::Duration;
 use mavcraft_core::logging::export::{self, Format};
 use mavcraft_core::logging::media::{find_recordings, Recording};
 use mavcraft_core::logging::{
-    list_logs, LogFile, LogOptions, LogStatus, OpEntry, ReplayInfo, ReplayState, Tlog,
+    library, list_logs, LibraryFile, LogFile, LogOptions, LogStatus, OpEntry, ReplayInfo,
+    ReplayState, Tlog,
 };
 use mavcraft_core::Gcs;
 use mavcraft_video::playback::Mp4Source;
@@ -74,11 +75,13 @@ pub fn logs_configure(
     after_flight: bool,
     keep_unarmed: bool,
     csv: bool,
+    max_age_days: Option<u32>,
 ) -> LogStatus {
     let opts = LogOptions {
         after_flight,
         keep_unarmed,
         csv,
+        max_age_days: max_age_days.unwrap_or(0),
     };
     state.gcs.configure_logging(
         enabled,
@@ -94,6 +97,49 @@ pub async fn logs_list(state: State<'_, AppState>) -> CmdResult<Vec<LogFile>> {
     tauri::async_runtime::spawn_blocking(move || dir.map(|d| list_logs(&d)).unwrap_or_default())
         .await
         .map_err(io_err)
+}
+
+/// The folders logs live in: recorded telemetry, then onboard downloads.
+fn log_dirs(app: &AppHandle, state: &AppState) -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = state.gcs.log_dir().into_iter().collect();
+    if let Some(t) = app.try_state::<crate::tools::ToolsState>() {
+        dirs.push(t.download_dir());
+    }
+    dirs
+}
+
+/// Every log on this computer (recorded and downloaded), newest first.
+#[tauri::command]
+pub async fn logs_library(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> CmdResult<Vec<LibraryFile>> {
+    let dirs = log_dirs(&app, &state);
+    tauri::async_runtime::spawn_blocking(move || library(&dirs))
+        .await
+        .map_err(io_err)
+}
+
+/// Delete a log from the logs folders, with a tlog's operator log and CSV.
+/// Only `.tlog`, `.bin` and `.ulg` files directly inside a logs folder.
+#[tauri::command]
+pub fn logs_delete(app: AppHandle, state: State<'_, AppState>, path: String) -> CmdResult<()> {
+    let p = PathBuf::from(&path);
+    let canon = |d: &Path| std::fs::canonicalize(d).unwrap_or_else(|_| d.to_path_buf());
+    let parent = p.parent().map(canon);
+    let inside = log_dirs(&app, &state)
+        .iter()
+        .any(|d| Some(canon(d)) == parent);
+    if !inside || mavcraft_core::logging::LogKind::of(&p).is_none() {
+        return Err(io_err("not a log in the logs folder"));
+    }
+    std::fs::remove_file(&p).map_err(io_err)?;
+    if mavcraft_core::logging::LogKind::of(&p) == Some(mavcraft_core::logging::LogKind::Tlog) {
+        let _ = std::fs::remove_file(mavcraft_core::logging::oplog::ops_path(&p));
+        let _ = std::fs::remove_file(p.with_extension("csv"));
+    }
+    log::info!("deleted log {}", p.display());
+    Ok(())
 }
 
 #[tauri::command]

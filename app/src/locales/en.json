@@ -2660,7 +2660,7 @@
   "logs": {
     "recording": "Recording",
     "telemetryLog": "Telemetry log",
-    "telemetryLogHelp": "Every message on the link goes to a .tlog file, from the first message after connecting. Mission Planner and QGroundControl can open it.",
+    "telemetryLogHelp": "Every message on the link goes to a .tlog file, from the first message after connecting. Only when armed deletes sessions where the vehicle never armed. Log review, Mission Planner and QGroundControl can open it.",
     "waiting": "Starts when a vehicle sends data",
     "off": "Not logging",
     "folder": "Folder",
@@ -2729,8 +2729,16 @@
     },
     "afterFlight": "Save log after each flight",
     "afterFlightHelp": "Finish the log at each disarm, so every flight is its own file.",
-    "keepUnarmed": "Save logs even if vehicle was not armed",
-    "keepUnarmedHelp": "Off deletes logs in which the vehicle never armed.",
+    "record": {
+      "always": "Always",
+      "armed": "Only when armed",
+      "off": "Off"
+    },
+    "maxAge": "Delete old logs",
+    "maxAgeHelp": "Telemetry logs older than this are deleted. Logs downloaded from the vehicle are kept.",
+    "never": "Never",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
     "csv": "Save CSV log of telemetry data",
     "csvHelp": "Also writes a .csv next to each .tlog."
   },

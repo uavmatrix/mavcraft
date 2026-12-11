@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex};
 
 use mavcraft_core::review::analysis::{self, Report};
 use mavcraft_core::review::geotag::{self, Mode, Photo, Preview, Written};
-use mavcraft_core::review::{export, Decimated, LogInfo, ReviewError, ReviewLog, Track};
+use mavcraft_core::review::{
+    export, summary, Decimated, LogInfo, LogSummary, ReviewError, ReviewLog, Track,
+};
 use serde::Deserialize;
 use tauri::State;
 
@@ -19,6 +21,9 @@ pub(crate) struct ReviewState {
     log: Mutex<Option<Arc<ReviewLog>>>,
     photos: Mutex<Vec<Photo>>,
     preview: Mutex<Option<Preview>>,
+    /// Summaries for the Logs page by (path, size, modified), so a log is
+    /// read once until it changes.
+    summaries: Mutex<std::collections::HashMap<(String, u64, u128), LogSummary>>,
 }
 
 impl From<ReviewError> for CmdError {
@@ -56,15 +61,32 @@ async fn off_thread<T: Send + 'static>(
 
 /// Pick a log file; None if the dialog was cancelled.
 #[tauri::command]
-pub async fn review_pick(dir: Option<String>) -> Option<String> {
-    let mut d =
-        rfd::AsyncFileDialog::new().add_filter("Flight logs", &["bin", "BIN", "ulg", "ULG"]);
-    if let Some(dir) = dir.filter(|d| !d.is_empty()) {
+pub async fn review_pick(
+    state: State<'_, crate::AppState>,
+    dir: Option<String>,
+) -> CmdResult<Option<String>> {
+    let mut d = rfd::AsyncFileDialog::new()
+        .add_filter(
+            "Flight logs (.bin, .ulg, .tlog)",
+            &["bin", "BIN", "ulg", "ULG", "tlog", "TLOG"],
+        )
+        .add_filter("All files", &["*"]);
+    // Start where the logs are: the folder last opened from, else the log folder.
+    let start = dir
+        .filter(|d| !d.is_empty() && std::path::Path::new(d).is_dir())
+        .map(PathBuf::from)
+        .or_else(|| {
+            state
+                .gcs
+                .log_dir()
+                .filter(|d| std::fs::create_dir_all(d).is_ok())
+        });
+    if let Some(dir) = start {
         d = d.set_directory(dir);
     }
-    d.pick_file()
+    Ok(d.pick_file()
         .await
-        .map(|f| f.path().to_string_lossy().to_string())
+        .map(|f| f.path().to_string_lossy().to_string()))
 }
 
 #[tauri::command]
@@ -74,6 +96,29 @@ pub async fn review_open(state: State<'_, ReviewState>, path: String) -> CmdResu
     *state.log.lock().map_err(io_err)? = Some(Arc::new(log));
     *state.preview.lock().map_err(io_err)? = None;
     Ok(info)
+}
+
+/// A log summed up for the Logs page (vehicle, flight time, track, report).
+#[tauri::command]
+pub async fn review_summary(state: State<'_, ReviewState>, path: String) -> CmdResult<LogSummary> {
+    let meta = std::fs::metadata(&path).map_err(io_err)?;
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_micros())
+        .unwrap_or(0);
+    let key = (path.clone(), meta.len(), modified);
+    if let Some(s) = state.summaries.lock().map_err(io_err)?.get(&key) {
+        return Ok(s.clone());
+    }
+    let s = off_thread(move || Ok(summary(&PathBuf::from(path))?)).await?;
+    let mut cache = state.summaries.lock().map_err(io_err)?;
+    if cache.len() > 500 {
+        cache.clear();
+    }
+    cache.insert(key, s.clone());
+    Ok(s)
 }
 
 #[tauri::command]

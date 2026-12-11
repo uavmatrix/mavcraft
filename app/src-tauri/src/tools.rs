@@ -183,6 +183,13 @@ pub fn setup(app: &AppHandle, gcs: Gcs) {
     });
 }
 
+impl ToolsState {
+    /// Where onboard logs are downloaded to.
+    pub(crate) fn download_dir(&self) -> PathBuf {
+        logs_dir(&self.app, &self.auto.lock().unwrap().dir)
+    }
+}
+
 /// Documents/<Product>/Logs, unless the user picked a folder.
 fn logs_dir(app: &AppHandle, custom: &str) -> PathBuf {
     if !custom.is_empty() {
