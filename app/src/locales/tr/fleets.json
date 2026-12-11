@@ -38,5 +38,9 @@
   "fileWrongKind": "Bu dosya bir filo dosyası değil.",
   "fileTooNew": "Bu filo dosyası daha yeni bir sürümden. Açmak için uygulamayı güncelleyin.",
   "fileEmpty": "Bu filo dosyasında hiç bağlantı yok.",
-  "fileTooBig": "Bu filo dosyasında {{max}} bağlantıdan fazlası var. Bir filo en fazla {{max}} bağlantı alır."
+  "fileTooBig": "Bu filo dosyasında {{max}} bağlantıdan fazlası var. Bir filo en fazla {{max}} bağlantı alır.",
+  "pausedForReplay_one": "Günlük oynatılırken {{count}} canlı bağlantınız duraklatıldı. Oynatmayı kapattığınızda geri gelir.",
+  "pausedForReplay_other": "Günlük oynatılırken {{count}} canlı bağlantınız duraklatıldı. Oynatmayı kapattığınızda geri gelirler.",
+  "backAfterReplay_one": "Oynatma kapatıldı: {{count}} bağlantı yeniden bağlandı",
+  "backAfterReplay_other": "Oynatma kapatıldı: {{count}} bağlantı yeniden bağlandı"
 }

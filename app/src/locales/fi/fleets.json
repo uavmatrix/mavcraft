@@ -38,5 +38,9 @@
   "fileWrongKind": "Tiedosto ei ole laivuetiedosto.",
   "fileTooNew": "Laivuetiedosto on uudemmasta versiosta. Päivitä sovellus avataksesi sen.",
   "fileEmpty": "Laivuetiedostossa ei ole yhteyksiä.",
-  "fileTooBig": "Laivastotiedostossa on yli {{max}} yhteyttä. Laivastoon mahtuu enintään {{max}}."
+  "fileTooBig": "Laivastotiedostossa on yli {{max}} yhteyttä. Laivastoon mahtuu enintään {{max}}.",
+  "pausedForReplay_one": "{{count}} live-yhteys on tauolla lokin toiston ajan. Se palaa, kun suljet toiston.",
+  "pausedForReplay_other": "{{count}} live-yhteyttä on tauolla lokin toiston ajan. Ne palaavat, kun suljet toiston.",
+  "backAfterReplay_one": "Toisto suljettu: {{count}} yhteys yhdistetty uudelleen",
+  "backAfterReplay_other": "Toisto suljettu: {{count}} yhteyttä yhdistetty uudelleen"
 }

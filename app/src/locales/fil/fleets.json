@@ -38,5 +38,9 @@
   "fileWrongKind": "Hindi fleet file ang file na iyon.",
   "fileTooNew": "Mas bagong bersyon ang fleet file na iyon. I-update ang app para mabuksan ito.",
   "fileEmpty": "Walang link ang fleet file na iyon.",
-  "fileTooBig": "Ang fleet file na iyon ay may higit sa {{max}} na link. Hanggang {{max}} lang ang kaya ng isang fleet."
+  "fileTooBig": "Ang fleet file na iyon ay may higit sa {{max}} na link. Hanggang {{max}} lang ang kaya ng isang fleet.",
+  "pausedForReplay_one": "Naka-pause ang {{count}} live link mo habang nagpe-play ang log. Babalik ito pag isinara mo ang replay.",
+  "pausedForReplay_other": "Naka-pause ang {{count}} live link mo habang nagpe-play ang log. Babalik ang mga ito pag isinara mo ang replay.",
+  "backAfterReplay_one": "Sarado na ang replay: {{count}} link ang muling nakakonekta",
+  "backAfterReplay_other": "Sarado na ang replay: {{count}} link ang muling nakakonekta"
 }

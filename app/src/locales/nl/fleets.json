@@ -38,5 +38,9 @@
   "fileWrongKind": "Dat bestand is geen vlootbestand.",
   "fileTooNew": "Dat vlootbestand is van een nieuwere versie. Werk de app bij om het te openen.",
   "fileEmpty": "Dat vlootbestand bevat geen verbindingen.",
-  "fileTooBig": "Dit vlootbestand heeft meer dan {{max}} verbindingen. Een vloot bevat er hoogstens {{max}}."
+  "fileTooBig": "Dit vlootbestand heeft meer dan {{max}} verbindingen. Een vloot bevat er hoogstens {{max}}.",
+  "pausedForReplay_one": "Je {{count}} live verbinding is gepauzeerd terwijl het log speelt. Ze komt terug als je de weergave sluit.",
+  "pausedForReplay_other": "Je {{count}} live verbindingen zijn gepauzeerd terwijl het log speelt. Ze komen terug als je de weergave sluit.",
+  "backAfterReplay_one": "Weergave gesloten: {{count}} verbinding opnieuw verbonden",
+  "backAfterReplay_other": "Weergave gesloten: {{count}} verbindingen opnieuw verbonden"
 }

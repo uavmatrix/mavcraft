@@ -15,6 +15,7 @@ import { makeMain } from "../lib/video";
 import { UAVLINK_PREFIX, droneBrand, droneName, shortId, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { UavlinkDetails } from "./UavcastLink";
 import { forgetOpenLinks } from "../lib/savedFleets";
+import { closeReplay, useLogs } from "../lib/logs";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
 import { formatBytes, hlLinkFor, hlState, isHighLatency, setHighLatency, totalBytes, useHighLatency } from "../lib/highLatency";
 import type { HighLatencyLink } from "../lib/core";
@@ -104,6 +105,8 @@ export function ConnectionSummary({ links }: { links: string[] }) {
         )}
       </div>
       <button className="btn btn-danger h-7" onClick={() => void guard({ kind: "disconnect" }, () => {
+          // During a log replay this ends the replay, and the live links come back.
+          if (useLogs.getState().replay) return closeReplay();
           forgetOpenLinks();
           return run(core.disconnect());
         })}>

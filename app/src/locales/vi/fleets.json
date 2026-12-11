@@ -30,5 +30,9 @@
   "fileWrongKind": "Tệp này không phải tệp đội.",
   "fileTooNew": "Tệp đội này được tạo bởi phiên bản mới hơn. Hãy cập nhật ứng dụng để mở.",
   "fileEmpty": "Tệp đội này không có liên kết nào.",
-  "fileTooBig": "Tệp đội bay này có hơn {{max}} liên kết. Một đội bay chứa tối đa {{max}}."
+  "fileTooBig": "Tệp đội bay này có hơn {{max}} liên kết. Một đội bay chứa tối đa {{max}}.",
+  "pausedForReplay_one": "{{count}} kết nối trực tiếp đang tạm dừng khi phát nhật ký. Chúng sẽ trở lại khi bạn đóng phát lại.",
+  "pausedForReplay_other": "{{count}} kết nối trực tiếp đang tạm dừng khi phát nhật ký. Chúng sẽ trở lại khi bạn đóng phát lại.",
+  "backAfterReplay_one": "Đã đóng phát lại: kết nối lại {{count}} liên kết",
+  "backAfterReplay_other": "Đã đóng phát lại: kết nối lại {{count}} liên kết"
 }
