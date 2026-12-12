@@ -1,7 +1,7 @@
 // Sends an action button's command. Availability and the confirmation level
 // are checked again here, at the moment of sending, against the vehicle on the
 // link now: the vehicle may have changed since the button was drawn.
-import { armedSoon, openArmFirst } from "./armFirst";
+import { armedSoon, openArmFirst, waitsForArming } from "./armFirst";
 import i18n from "../i18n";
 import { core } from "./core";
 import { run } from "./actions";
@@ -184,11 +184,13 @@ async function sendOne(b: ActionButton, a: ButtonAction, confirmedWith: Confirm,
       // Takeoff and Start mission do nothing while disarmed. A sequence that
       // just armed it may not show it yet: wait a moment, then check
       // everything again (vehicle, rules, stop) before sending or asking.
-      const needsArm = a.type === "takeoff" || a.type === "mission";
+      // A mode that waits for arming (TAKEOFF, AUTO, MISSION) asks the same way.
+      const waits = a.type === "mode" ? waitsForArming(useApp.getState().profile?.commands, a.mode) : null;
+      const needsArm = a.type === "takeoff" || a.type === "mission" || waits !== null;
       const armed = needsArm ? await armedSoon() : true;
       const why = blockedNow(b, a, vehicle, stopped);
       if (why) return useApp.getState().toast("warn", `${i18n.t("gadget.btn.notSent")}: ${why}`);
-      if (!armed) return openArmFirst(a.type === "takeoff" ? { intent: "takeoff", alt: a.alt } : { intent: "mission" });
+      if (!armed) return openArmFirst(a.type === "takeoff" ? { intent: "takeoff", alt: a.alt } : a.type === "mode" && waits ? { intent: waits, mode: a.mode } : { intent: "mission" });
       accepted = await command(a);
     },
     covered,

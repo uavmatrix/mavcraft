@@ -9,7 +9,10 @@ import i18n from "../i18n";
 import { core } from "./core";
 import { waitsForArming, type ArmIntent } from "./armIntent";
 import { errorText, run } from "./actions";
-import { guard } from "./safety";
+import { guard, refuseViewOnly } from "./safety";
+import { runQuietRows, useFleet, vehicleName } from "./fleet";
+import type { ActionKind } from "./fleetPlan";
+import type { FleetAction } from "./core";
 import { useApp } from "./store";
 
 export { waitsForArming, type ArmIntent } from "./armIntent";
@@ -29,15 +32,44 @@ interface ArmFirstState {
   busy: boolean;
   /** Why the last try failed, in the vehicle's words when it gave them. */
   error: string | null;
+  /** The ask was for the active vehicle (direct commands); otherwise fleet jobs. */
+  forActive: boolean;
 }
 
-export const useArmFirst = create<ArmFirstState>(() => ({ ask: null, busy: false, error: null }));
+export const useArmFirst = create<ArmFirstState>(() => ({ ask: null, busy: false, error: null, forActive: true }));
 
-/** Open the "Needs arming first" dialog. */
-export function openArmFirst(a: Omit<ArmFirstAsk, "alt" | "sysid"> & { alt?: number }) {
+/**
+ * Open the "Needs arming first" dialog, for the active vehicle unless `sysid`
+ * names another vehicle of the fleet.
+ */
+export function openArmFirst(a: Omit<ArmFirstAsk, "alt" | "sysid"> & { alt?: number; sysid?: number }) {
   const s = useApp.getState();
-  if (!s.t) return;
-  useArmFirst.setState({ ask: { alt: s.settings.takeoffAlt, ...a, sysid: s.t.sysid }, busy: false, error: null });
+  const sysid = a.sysid ?? s.t?.sysid;
+  if (!sysid) return;
+  useArmFirst.setState({ ask: { alt: s.settings.takeoffAlt, ...a, sysid }, busy: false, error: null, forActive: s.t?.sysid === sysid });
+}
+
+/** Whether `sysid` is the vehicle on the link (the active one): its commands go the direct way. */
+export function isActive(sysid: number): boolean {
+  return useApp.getState().t?.sysid === sysid;
+}
+
+/**
+ * What arming would start when `action` goes to one disarmed fleet vehicle
+ * (Takeoff, Start mission, or a mode that waits for arming), or null.
+ * Every way to command a vehicle (drawer, right-click menu, Ctrl+K, buttons)
+ * comes here or through `changeMode`, so they all ask the same way.
+ */
+export function armFirstFor(action: ActionKind, sysid: number, mode?: string): ArmIntent | null {
+  const v = useFleet.getState().vehicles.find((x) => x.sysid === sysid);
+  const active = isActive(sysid);
+  const armed = active ? (useApp.getState().t?.armed ?? v?.armed) : v?.armed;
+  if (armed !== false) return null;
+  const cmds = active ? (useApp.getState().profile?.commands ?? v?.commands) : v?.commands;
+  if (action === "takeoff") return cmds?.takeoff || (v?.class === "plane" && v.vtol === "unknown") ? "takeoff" : null;
+  if (action === "startMission") return cmds?.mission ? "mission" : null;
+  if (action === "mode" && mode) return waitsForArming(cmds, mode);
+  return null;
 }
 
 export function closeArmFirst() {
@@ -107,6 +139,7 @@ export async function armFirstGo(): Promise<boolean> {
   const a = st.ask;
   if (!a || st.busy) return false;
   useArmFirst.setState({ busy: true, error: null });
+  if (!st.forActive) return armFirstFleet(a);
   try {
     const sent =
       a.intent === "takeoff"
@@ -126,14 +159,47 @@ export async function armFirstGo(): Promise<boolean> {
 }
 
 /**
+ * Another vehicle of the fleet: its own fleet Takeoff (which arms first) or
+ * Fly mission, as one job. A failure keeps the dialog open with its reason.
+ */
+async function armFirstFleet(a: ArmFirstAsk): Promise<boolean> {
+  if (refuseViewOnly()) {
+    useArmFirst.setState({ busy: false });
+    return false;
+  }
+  const action: FleetAction = a.intent === "takeoff" ? { kind: "takeoff", alt: a.alt, alts: [[a.sysid, a.alt]] } : { kind: "flyMission", alt: a.alt, alts: [[a.sysid, a.alt]] };
+  try {
+    const rows = await runQuietRows(action.kind, action, [a.sysid]);
+    const row = rows[a.sysid];
+    if (row?.state === "done") {
+      closeArmFirst();
+      useApp.getState().toast("ok", `${vehicleName(a.sysid)}: ${i18n.t(a.intent === "takeoff" ? "armFirst.done.takeoff" : "armFirst.done.mission", { alt: a.alt })}`);
+      return true;
+    }
+    useArmFirst.setState({ busy: false, error: row ? String(i18n.t(row.text.key, { ...row.text.vars })) : i18n.t("errors.rejected") });
+  } catch (e) {
+    useArmFirst.setState({ busy: false, error: errorText(e) });
+  }
+  return false;
+}
+
+/**
  * "Only switch mode": what the operator asked for, then a clear note that
  * nothing will happen until the vehicle is armed.
  */
 export async function armFirstOnlyMode(): Promise<boolean> {
-  const a = useArmFirst.getState().ask;
+  const { ask: a, forActive } = useArmFirst.getState();
   if (!a?.mode) return false;
   const mode = a.mode;
   closeArmFirst();
+  if (!forActive) {
+    // A fleet mode job: if the vehicle is still disarmed it says so (fleet.note.waitsForArming).
+    if (refuseViewOnly()) return false;
+    const rows = await runQuietRows("mode", { kind: "mode", mode }, [a.sysid]).catch((e) => (useApp.getState().toast("error", errorText(e)), null));
+    const row = rows?.[a.sysid];
+    if (row && row.state !== "done") useApp.getState().toast("error", `${vehicleName(a.sysid)}: ${i18n.t(row.text.key, { ...row.text.vars })}`);
+    return row?.state === "done";
+  }
   let accepted = false;
   await guard({ kind: "mode", mode }, async () => (accepted = (await run(core.setMode(mode).then(() => true))) === true));
   if (accepted && disarmed()) noteDisarmedMode(mode);

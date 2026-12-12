@@ -5277,6 +5277,7 @@
       "failing_other": "{{count}} arming checks failing",
       "ok": "No failing arming checks reported",
       "unknown": "Arming checks not reported yet",
+      "fleetWarning": "Latest message from the vehicle",
       "more": "+{{count}} more",
       "preflight_one": "Preflight checklist: {{count}} item open",
       "preflight_other": "Preflight checklist: {{count}} items open",

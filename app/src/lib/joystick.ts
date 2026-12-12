@@ -5,7 +5,9 @@ import { listen } from "@tauri-apps/api/event";
 import { useMemo } from "react";
 import { create } from "zustand";
 import i18n from "../i18n";
-import { inTauri, type VehicleProfile } from "./core";
+import { inTauri, type VehicleCommands, type VehicleProfile } from "./core";
+import { waitsForArming, type ArmIntent } from "./armIntent";
+import { openArmFirst } from "./armFirst";
 import { errorText } from "./actions";
 import { useApp } from "./store";
 import { paramValue } from "./paramNames";
@@ -193,6 +195,14 @@ const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
 let bridged = false;
 
+/** What arming would start after a joystick button's action, when the vehicle is disarmed; else null. */
+export function joyArmIntent(a: Action, ok: boolean, code: string | null, cmds: VehicleCommands | null | undefined, armed: boolean | null): ArmIntent | null {
+  if (armed !== false) return null;
+  if (a.type === "mode") return ok ? waitsForArming(cmds, a.mode) : null;
+  if (a.type === "start_mission") return ok || code === "not_armed" ? "mission" : null;
+  return null;
+}
+
 /** Follow the engine's status and report stops and failed button actions. Call once. */
 export async function startJoyBridge() {
   if (bridged || !inTauri) return;
@@ -209,8 +219,12 @@ export async function startJoyBridge() {
       if (!was?.enabled && status.enabled) app.toast("ok", t("joystick.started"));
       const note = handoverNote(was, status);
       if (note) app.toast(note.tone, note.text);
-    } else if (!e.ok) {
-      app.toast("error", `${actionLabel(e.action)}: ${errorText({ code: e.code ?? "io", detail: e.detail })}`);
+    } else {
+      // A button that set TAKEOFF/AUTO/MISSION, or started the mission, on a
+      // disarmed vehicle: the same "Needs arming first" dialog as everywhere.
+      const intent = joyArmIntent(e.action, e.ok, e.code, app.profile?.commands, app.t ? app.t.armed : null);
+      if (intent) openArmFirst({ intent, mode: e.action.type === "mode" ? e.action.mode : undefined });
+      else if (!e.ok) app.toast("error", `${actionLabel(e.action)}: ${errorText({ code: e.code ?? "io", detail: e.detail })}`);
     }
   });
   try {

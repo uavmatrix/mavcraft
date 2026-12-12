@@ -4,9 +4,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpToLine, Droplet, VolumeX } from "lucide-react";
-import { core } from "../lib/core";
-import { run } from "../lib/actions";
-import { guard } from "../lib/safety";
+import { changeMode } from "../lib/armFirst";
 import { useApp } from "../lib/store";
 import { useBlocker } from "../lib/placement";
 import { fmtClock, leakMuted, muteLeak, subOf, useLeak } from "../lib/sub";
@@ -34,7 +32,7 @@ export function LeakBanner() {
           {surfacing && <> · {t("sub.surfacing")}</>}
         </span>
         {!surfacing && (
-          <button className="h-7 px-3 rounded-md bg-white text-[#c62828] font-semibold flex items-center gap-1.5 hover:bg-white/90" onClick={() => void guard({ kind: "mode", mode: "SURFACE" }, () => run(core.setMode("SURFACE")))}>
+          <button className="h-7 px-3 rounded-md bg-white text-[#c62828] font-semibold flex items-center gap-1.5 hover:bg-white/90" onClick={() => void changeMode("SURFACE")}>
             <ArrowUpToLine size={14} />
             {t("sub.surfaceNow")}
           </button>
