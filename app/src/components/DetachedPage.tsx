@@ -16,6 +16,8 @@ import { useApp } from "../lib/store";
 import { ParamsView } from "../views/ParamsView";
 import { SetupView } from "../views/SetupView";
 import { ToolsView } from "../views/ToolsView";
+import { SLIM } from "../lib/slimToasts";
+import { AlarmStrip } from "./AlarmStrip";
 import { FleetPanel } from "./FleetPanel";
 import { Messages } from "./Messages";
 import { PopoutShell } from "./WindowShell";
@@ -75,6 +77,8 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
           <SetupView only={page.page} />
         )}
       </div>
+      {/* Small panel windows: alarms under the rows instead of pop-ups over them. */}
+      {SLIM && <AlarmStrip />}
     </PopoutShell>
   );
 }
