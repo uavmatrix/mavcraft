@@ -11,6 +11,7 @@ import { useAutopilotChecks, useHealth, type ChecksGroup, type ChecksItem } from
 import { openSetup } from "../views/SetupView";
 import { Fold } from "./Fold";
 import { setFold } from "../lib/folds";
+import { usePreflight } from "../lib/preflight";
 
 /** Red "Can't arm · N" chip while the vehicle is disarmed and refuses to arm; opens Preflight. */
 export function ArmChecksChip() {
@@ -37,6 +38,8 @@ export function ArmChecksChip() {
 /** Opens the Preflight drawer with Autopilot checks expanded and scrolled into view. */
 function openAutopilotChecks(showDrawer: (d: "preflight") => void) {
   const key = "preflight.autopilot";
+  // The checklist editor hides the checks, so leave it first.
+  usePreflight.getState().set({ editing: false });
   setFold(key, true);
   showDrawer("preflight");
   let tries = 0;
