@@ -63,6 +63,9 @@ export async function loadKeyState(provider: AiProvider): Promise<void> {
 export async function saveKey(provider: AiProvider, value: string): Promise<"keychain" | "session"> {
   const where = await aiCore.keySet(provider, value);
   useAiKeys.setState((s) => ({ saved: { ...s.saved, [provider]: value.trim() !== "" }, where }));
+  // Saving a key is the user choosing to use it: turn the assistant on, so
+  // its tab shows in the right rail. Removing a key leaves the switch alone.
+  if (value.trim() && !useAiPrefs.getState().enabled) useAiPrefs.getState().set({ enabled: true });
   return where;
 }
 
