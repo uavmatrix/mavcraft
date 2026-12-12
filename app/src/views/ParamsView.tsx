@@ -1,5 +1,6 @@
 // Full parameter list: groups on the left, a filterable table on the right.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { rowWindow } from "../lib/rowWindow";
 import { useTranslation } from "react-i18next";
 import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search } from "lucide-react";
 import { core, type Param } from "../lib/core";
@@ -166,6 +167,35 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
     if (!file.values.size) useApp.getState().toast("warn", t("paramDocs.fileEmpty", { name: r[0] }));
     else setCompare({ name: r[0], file });
   };
+  // Only the rows in view (and some either side) are rendered: all of them at
+  // once made the page slow to open.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ top: 0, h: 0, rowH: 0 });
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const row = el.querySelector<HTMLElement>("tbody tr[data-row]");
+      const rowH = row?.offsetHeight ?? 0;
+      setView((v) => (v.top === el.scrollTop && v.h === el.clientHeight && (!rowH || v.rowH === rowH) ? v : { top: el.scrollTop, h: el.clientHeight, rowH: rowH || v.rowH }));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    measure();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const ro = new ResizeObserver(onScroll);
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+    };
+  }, [all.length > 0, compare]);
+  const rowH = view.rowH || 25;
+  const win = rowWindow(view.top, view.h, rowH, rows.length);
   const resettable = (n: string) => defaults[n] !== undefined && params[n] && !sameValue(defaults[n], params[n].value);
   const toReset = [...selected].filter(resettable);
   const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.name));
@@ -279,7 +309,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
             {all.length === 0 ? (
               <p className="p-4 text-sm text-dim">{vehicle ? t("params.waiting") : t("params.notLoaded")}</p>
             ) : (
-              <div className="flex-1 overflow-y-auto">
+              <div ref={scroller} className="flex-1 overflow-y-auto">
                 <table className="w-full border-collapse text-[11.5px]">
                   <thead className="sticky top-0 bg-bg z-10">
                     <tr className="text-start text-[10.5px] text-dim">
@@ -312,7 +342,8 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((p) => {
+                    {win.start > 0 && <tr aria-hidden style={{ height: win.start * rowH }} />}
+                    {rows.slice(win.start, win.end).map((p) => {
                       const edited = edits[p.name] !== undefined && Number(edits[p.name]) !== p.value;
                       const def = defaults[p.name];
                       const mod = isModified(p);
@@ -321,13 +352,10 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
                       return (
                         <tr
                           key={p.name}
+                          data-row
                           className={`${focus === p.name ? "bg-primary/15" : mod ? "bg-warn/13 hover:bg-warn/20" : selected.has(p.name) ? "bg-raised/70" : "hover:bg-raised/60"} cursor-default`}
                           onClick={(e) => {
                             if (!(e.target as HTMLElement).closest("input,select,button")) setFocus(focus === p.name ? null : p.name);
-                          }}
-                          style={{
-                            contentVisibility: "auto",
-                            containIntrinsicSize: "24px",
                           }}
                         >
                           <td className={`ps-3 py-0.5 border-b border-line/40 ${mod ? "shadow-[inset_2px_0_0_var(--warn)]" : ""}`}>
@@ -414,6 +442,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
                         </tr>
                       );
                     })}
+                    {win.end < rows.length && <tr aria-hidden style={{ height: (rows.length - win.end) * rowH }} />}
                   </tbody>
                 </table>
               </div>

@@ -15,6 +15,7 @@ import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition } from "../lib/mission";
 import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
+import { syncTrail } from "../lib/trailLine";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
 import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
@@ -347,10 +348,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         trail.setLatLngs(live.trail);
         lastTrailLen = n;
       } else if (n !== lastTrailLen) {
-        // Append new points; rebuild only when the trail was cleared or trimmed.
-        if (n > lastTrailLen) for (let i = lastTrailLen; i < n; i++) trail.addLatLng(live.trail[i]);
-        else trail.setLatLngs(live.trail);
-        lastTrailLen = n;
+        // Append new points in one go; rebuild only when the trail was cleared or trimmed.
+        lastTrailLen = syncTrail(trail, live.trail, lastTrailLen, L.latLng);
       }
     };
     const frame = () => {
