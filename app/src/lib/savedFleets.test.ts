@@ -16,6 +16,7 @@ import * as safety from "./safety";
 import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { forgetDrone } from "./uavlink";
+import { simLinks } from "./simLinks";
 import {
   cleanLinks,
   deleteFleet,
@@ -144,6 +145,27 @@ describe("log replay", () => {
     expect(useApp.getState().connected).toBe(true);
     expect(useSavedFleets.getState().lastOpen).toEqual(live);
     expect(useSavedFleets.getState().beforeReplay).toEqual([]);
+  });
+
+  it("brings a simulator's link back pinned to its own simulator", async () => {
+    const sim = "tcpout:127.0.0.1:5760";
+    simLinks.set(sim, 7);
+    try {
+      useApp.getState().set({ connected: true });
+      core.linkInfo.mockResolvedValueOnce({ connected: true, demo: false, links: [sim, live[0]], url: sim });
+      await keepLinksForReplay();
+      noteOpenLinks([replay], true, false);
+      core.linkInfo.mockResolvedValueOnce({ connected: false, demo: false, links: [], url: null });
+      core.linkInfo.mockResolvedValue({ connected: true, demo: false, links: [sim, live[0]], url: sim });
+      core.connect.mockResolvedValue(undefined);
+      core.addLink.mockResolvedValue(undefined);
+      await reopenAfterReplay(0);
+      // Never as a link for "the first vehicle heard": only simulator 7 may join there.
+      expect(core.connect).toHaveBeenCalledWith(sim, false, 7);
+      expect(core.addLink).toHaveBeenCalledWith(live[0], true);
+    } finally {
+      simLinks.delete(sim);
+    }
   });
 
   it("keeps a drone that doesn't answer for next start", async () => {

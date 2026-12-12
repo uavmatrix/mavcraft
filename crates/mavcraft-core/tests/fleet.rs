@@ -1018,8 +1018,8 @@ fn pinned_link_takes_only_its_vehicle(paired: &[u8], port: u16) {
     let (gcs, _events) = gcs();
     gcs.set_paired(paired.iter().copied());
     let url = udp(port).to_url();
-    gcs.pin_link(&url, Some(5));
-    gcs.connect(&udp(port)).unwrap();
+    gcs.connect_pinned(&udp(port), Some(5)).unwrap();
+    assert!(gcs.fleet().is_empty());
     // Other senders arrive first: a remembered id and an unknown one.
     let _real = sim(port, 3, 0);
     let _other = sim(port, 7, 1);
@@ -1032,6 +1032,8 @@ fn pinned_link_takes_only_its_vehicle(paired: &[u8], port: u16) {
     sleep(Duration::from_millis(1500));
     let ids: Vec<u8> = gcs.fleet().iter().map(|v| v.sysid).collect();
     assert_eq!(ids, vec![5]);
+    assert!(gcs.fleet()[0].sim);
+    let _ = url;
     assert!(
         gcs.pairing().candidates.is_empty(),
         "{:?}",
@@ -1103,4 +1105,59 @@ fn a_real_vehicle_with_a_stopped_simulators_id_waits_to_be_added() {
     sleep(Duration::from_millis(1000));
     assert!(gcs.fleet().iter().all(|v| v.sysid != 5));
     assert!(!gcs.paired().contains(&5));
+}
+
+#[test]
+fn a_reserved_simulator_id_never_joins_on_another_link() {
+    // Nothing paired: the first vehicle heard would normally join. The
+    // simulator's link is pinned to id 5 but its simulator isn't up yet.
+    let (gcs, _events) = gcs();
+    gcs.connect(&udp(14946)).unwrap();
+    gcs.pin_link(&udp(14947).to_url(), Some(5));
+    gcs.add_link(&udp(14947)).unwrap();
+    let _real = sim(14946, 5, 0);
+    wait_until("vehicle 5 offered", Duration::from_secs(5), || {
+        gcs.pairing().candidates.iter().any(|c| c.sysid == 5)
+    });
+    sleep(Duration::from_millis(800));
+    assert!(gcs.fleet().is_empty());
+    assert!(gcs.paired().is_empty());
+}
+
+#[test]
+fn stopping_the_only_simulator_does_not_reopen_first_vehicle_joins() {
+    // Nothing paired; a simulator joins on its pinned link, then stops.
+    let (gcs, _events) = gcs();
+    gcs.connect_pinned(&udp(14948), Some(5)).unwrap();
+    let s = sim(14948, 5, 0);
+    wait_until("simulator joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 5)
+    });
+    gcs.add_link(&udp(14949)).unwrap();
+    gcs.remove_link(&udp(14948).to_url()).unwrap();
+    drop(s);
+    wait_until("simulator gone", Duration::from_secs(10), || {
+        gcs.fleet().is_empty()
+    });
+    // A real vehicle on the other open link waits for the user.
+    let _real = sim(14949, 5, 1);
+    wait_until("vehicle 5 offered", Duration::from_secs(5), || {
+        gcs.pairing().candidates.iter().any(|c| c.sysid == 5)
+    });
+    sleep(Duration::from_millis(800));
+    assert!(gcs.fleet().is_empty());
+    assert!(gcs.paired().is_empty());
+}
+
+#[test]
+fn disconnect_takes_simulator_pins_away() {
+    let (gcs, _events) = gcs();
+    gcs.connect_pinned(&udp(14950), Some(5)).unwrap();
+    gcs.disconnect();
+    // The same address opened again as a plain link: its first vehicle joins.
+    gcs.connect(&udp(14950)).unwrap();
+    let _a = sim(14950, 6, 0);
+    wait_until("vehicle 6 joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 6 && !v.sim)
+    });
 }

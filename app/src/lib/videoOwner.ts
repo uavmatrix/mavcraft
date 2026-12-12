@@ -101,7 +101,7 @@ export function videoOwner(url: string, o: { ignorePick?: boolean } = {}): Video
   }
   // Only one vehicle: a stream with nothing else to go by is its camera.
   // Never a built-in simulator: it has no camera, so a stream is a real drone's.
-  if (vehicles.length === 1 && !/^demo:/i.test(url) && !isSimLink(vehicles[0].link)) return ofVehicle(vehicles[0].sysid, "only");
+  if (vehicles.length === 1 && !/^demo:/i.test(url) && !vehicles[0].sim && !isSimLink(vehicles[0].link)) return ofVehicle(vehicles[0].sysid, "only");
   return null;
 }
 

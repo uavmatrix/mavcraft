@@ -226,8 +226,16 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
     let mut out = Vec::new();
     for (n, (instance, sysid)) in free.into_iter().zip(sysids).enumerate() {
         emit("launch", 0, 0, n as u8 + 1);
-        // One folder per frame and instance: parameters stay between runs.
-        let work = data.join(format!("{}-{}", safe(&opts.model), instance));
+        // One folder per frame, instance and system id: parameters stay
+        // between runs. A saved MAV_SYSID would win over the defaults file,
+        // so a simulator given another id (a real drone has its usual one)
+        // gets a folder of its own and always talks with the id it was given.
+        let folder = if sysid == instance + 1 {
+            format!("{}-{}", safe(&opts.model), instance)
+        } else {
+            format!("{}-{}-id{}", safe(&opts.model), instance, sysid)
+        };
+        let work = data.join(folder);
         // Spaced by instance number, so a second batch doesn't land on the first.
         let proc =
             sitl::launch(&binary, &opts, instance, instance, sysid, &work).map_err(fw_err)?;

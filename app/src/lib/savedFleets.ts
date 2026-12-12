@@ -197,14 +197,16 @@ async function openLinks(links: string[], mine: number): Promise<string[]> {
       // Picked by the user: vehicles heard there join the fleet by themselves.
       // With the main link down, the first that opens becomes the main one.
       const main = !useApp.getState().connected;
+      // A simulator's link (back after a replay) takes its own simulator only.
+      const sim = simLinks.get(u);
       try {
         if (main) {
-          await core.connect(u, true);
+          await (sim === undefined ? core.connect(u, true) : core.connect(u, false, sim));
           if (mine !== session) break;
           useApp.getState().set({ connected: true, linkUrl: u, demo: false });
           rememberLink(u);
         } else {
-          await core.addLink(u, true);
+          await (sim === undefined ? core.addLink(u, true) : core.addLink(u, false, sim));
         }
       } catch (e) {
         failed.push(u);

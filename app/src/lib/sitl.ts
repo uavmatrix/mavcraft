@@ -116,7 +116,7 @@ export async function startSimBridge() {
   try {
     const [info, running] = await Promise.all([simCore.info(), simCore.list()]);
     useSim.getState().set({ info, running });
-    for (const r of running) simLinks.add(r.url);
+    for (const r of running) simLinks.set(r.url, r.sysid);
     await listen<SimProgress>("sitl-progress", (e) => useSim.getState().set({ progress: e.payload }));
   } catch {
     bridged = false;
@@ -160,10 +160,11 @@ export { isSimLink };
 export function realVehicleIds(): number[] {
   const s = useApp.getState().settings;
   const f = useFleet.getState();
-  const ids = new Set<number>(s.paired);
+  // The ground station's own id is no vehicle's either.
+  const ids = new Set<number>([...s.paired, s.gcsSysid]);
   for (const k of Object.keys(s.vehicleMeta ?? {})) ids.add(Number(k));
   for (const v of Object.values(s.videoVehicle ?? {})) ids.add(v);
-  for (const v of f.vehicles) if (!isSimLink(v.link)) ids.add(v.sysid);
+  for (const v of f.vehicles) if (!v.sim && !isSimLink(v.link)) ids.add(v.sysid);
   for (const c of f.pairing.candidates) if (!isSimLink(c.link)) ids.add(c.sysid);
   return [...ids].filter((n) => Number.isInteger(n) && n >= 1 && n <= 250).sort((a, b) => a - b);
 }
@@ -198,7 +199,7 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
       binary: p.useBinary ? p.binary : null,
       avoidSysids: realVehicleIds(),
     });
-    for (const s of started) simLinks.add(s.url);
+    for (const s of started) simLinks.set(s.url, s.sysid);
     setSimHome(home.lat, home.lon);
     const [first, ...rest] = started;
     // Decided now, not before the download: the links may have changed meanwhile.
@@ -310,7 +311,7 @@ export async function restartSim(instance: number): Promise<boolean> {
     await core.removeLink(r.url).catch(() => {});
     try {
       const again = await simCore.restart(instance);
-      simLinks.add(again.url);
+      simLinks.set(again.url, again.sysid);
       if (useApp.getState().connected) await core.addLink(again.url, false, again.sysid);
       else await core.connect(again.url, false, again.sysid);
     } catch (e) {

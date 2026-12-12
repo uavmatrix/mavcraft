@@ -891,6 +891,8 @@ export interface FleetVehicle {
   commands: VehicleCommands;
   active: boolean;
   link: string;
+  /** A built-in simulator (its link is pinned to it). */
+  sim?: boolean;
   health: LinkHealth;
   /** Heard only over a high latency (satellite) link now. */
   high_latency: boolean;

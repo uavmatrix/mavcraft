@@ -58,7 +58,7 @@ describe("built-in simulator identity", () => {
       vehicles: [vehicle(20, "udpin:0.0.0.0:14550"), vehicle(2, "tcpout:127.0.0.1:5770")],
       pairing: { candidates: [{ sysid: 30, link: "udpin:0.0.0.0:14550" } as never], free_sysid: 2, taken_sysids: [] },
     });
-    simLinks.add("tcpout:127.0.0.1:5770");
+    simLinks.set("tcpout:127.0.0.1:5770", 2);
     // 2 is a running simulator, not a real drone.
     expect(realVehicleIds()).toEqual([1, 3, 4, 9, 12, 20, 30]);
   });
@@ -75,21 +75,27 @@ describe("built-in simulator identity", () => {
   });
 
   it("names a simulator 'Sim n', never after a real drone or a link", () => {
-    simLinks.add("tcpout:127.0.0.1:5760");
-    simLinks.add("tcpout:127.0.0.1:5790");
-    useFleet.setState({ vehicles: [vehicle(5, "tcpout:127.0.0.1:5760"), vehicle(6, "tcpout:127.0.0.1:5790")] });
+    simLinks.set("tcpout:127.0.0.1:5760", 5);
+    useFleet.setState({ vehicles: [vehicle(5, "tcpout:127.0.0.1:5760"), { ...vehicle(6, "tcpout:127.0.0.1:5790"), sim: true }, vehicle(1, "tcpout:127.0.0.1:5770")] });
     expect(vehicleName(5)).toBe("Sim 1");
+    // A pop-out window knows it from the core's flag.
     expect(vehicleName(6)).toBe("Sim 4");
     expect(simNumber("tcpout:127.0.0.1:5790")).toBe(4);
-    // The same address typed in by the user is not a simulator the app started.
-    expect(simNumber("tcpout:127.0.0.1:5800")).toBeNull();
+    // The same address typed in by the user is not a simulator: its own name stays.
+    expect(vehicleName(1)).toBe("DF3");
   });
 
   it("never gives a real drone's video to a simulator", () => {
-    simLinks.add("tcpout:127.0.0.1:5760");
-    useFleet.setState({ vehicles: [vehicle(5, "tcpout:127.0.0.1:5760")] });
+    useFleet.setState({ vehicles: [{ ...vehicle(5, "tcpout:127.0.0.1:5760"), sim: true }] });
     expect(videoOwner("udp://0.0.0.0:5600")).toBeNull();
     useFleet.setState({ vehicles: [vehicle(1, "udpin:0.0.0.0:14550")] });
     expect(videoOwner("udp://0.0.0.0:5600")?.sysid).toBe(1);
+  });
+});
+
+describe("a configured ground station id", () => {
+  it("is never given to a simulator", () => {
+    useApp.getState().setSettings({ gcsSysid: 2 });
+    expect(realVehicleIds()).toEqual([1, 2, 3, 4]);
   });
 });

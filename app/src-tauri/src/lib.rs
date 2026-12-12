@@ -202,8 +202,6 @@ async fn connect(
     if adopt.unwrap_or(false) {
         state.gcs.expect_vehicle_on(&cfg.to_url());
     }
-    // A simulator's link: only its own vehicle may ever join there.
-    state.gcs.pin_link(&cfg.to_url(), only_sysid);
     demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
@@ -217,7 +215,8 @@ async fn connect(
         let wait = if rebooted { 3000 } else { 400 };
         tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
     }
-    blocking(&state.gcs, move |g| g.connect(&cfg)).await
+    // A simulator's link: only its own vehicle may ever join there.
+    blocking(&state.gcs, move |g| g.connect_pinned(&cfg, only_sysid)).await
 }
 
 #[derive(Serialize)]
