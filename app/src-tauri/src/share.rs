@@ -202,7 +202,7 @@ fn run(
 
             if opts_now.show.position {
                 for v in &fleet {
-                    if v.has_position {
+                    if v.has_position && !hides_home(v, &opts_now.show) {
                         add_track_point(tracks.entry(v.sysid).or_default(), [v.lat, v.lon]);
                     }
                 }
@@ -337,6 +337,17 @@ impl From<&FleetVehicle> for Seen {
                 .then_some([v.home_lat, v.home_lon]),
         }
     }
+}
+
+/// With home hidden, the track leaves out the area around home, so it doesn't
+/// start (or end) on the doorstep. The live position still shows a vehicle
+/// standing there; the drawer says so.
+const HOME_PRIVACY_M: f64 = 150.0;
+
+pub fn hides_home(v: &Seen, show: &Show) -> bool {
+    !show.home
+        && v.home
+            .is_some_and(|h| distance_m(h, [v.lat, v.lon]) < HOME_PRIVACY_M)
 }
 
 fn gps_text(fix: u8) -> &'static str {
@@ -642,6 +653,21 @@ mod tests {
         assert_eq!(m.missions[0].id, 1);
         opts.show.mission = false;
         assert!(missions(&opts, &mut ids).missions.is_empty());
+    }
+
+    #[test]
+    fn track_leaves_out_home_unless_shown() {
+        let mut v = vehicle(1);
+        v.home = Some([59.0, 10.0]);
+        v.lat = 59.0005;
+        v.lon = 10.0;
+        let mut show = Show::default();
+        assert!(hides_home(&v, &show), "55 m from home");
+        v.lat = 59.01;
+        assert!(!hides_home(&v, &show), "1.1 km from home");
+        v.lat = 59.0005;
+        show.home = true;
+        assert!(!hides_home(&v, &show));
     }
 
     #[test]

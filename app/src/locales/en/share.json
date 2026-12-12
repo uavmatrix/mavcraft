@@ -43,7 +43,7 @@
     "mission": "Mission and fence",
     "missionHelp": "The mission and geofence shown on your map, and the waypoint being flown.",
     "home": "Home position",
-    "homeHelp": "Off by default: home is often where someone lives."
+    "homeHelp": "Off by default: home is often where someone lives. The track also leaves out the area around home, but a vehicle standing there still shows where it is."
   },
   "expires": "Link ends after",
   "hours_one": "{{count}} hour",
