@@ -23,6 +23,7 @@ url = "2"
 tokio.workspace = true
 log = { workspace = true, features = ["std"] }
 mavcraft-core = { path = "../../crates/mavcraft-core" }
+mavcraft-share = { path = "../../crates/mavcraft-share" }
 mavcraft-sim = { path = "../../crates/mavcraft-sim" }
 mavcraft-video = { path = "../../crates/mavcraft-video" }
 mavcraft-firmware = { path = "../../crates/mavcraft-firmware" }

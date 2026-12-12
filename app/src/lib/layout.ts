@@ -14,7 +14,7 @@ import { isStaleLinkVideo, tidyLinkVideo } from "./uavlink";
 
 const KEY = "mavcraft.layout";
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
-const DRAWERS: DrawerId[] = ["link", "sim", "vehicle", "outputs", "preflight", "safety", "alerts", "video", "map", "status", "logs", "app", "help"];
+const DRAWERS: DrawerId[] = ["link", "sim", "vehicle", "outputs", "preflight", "safety", "alerts", "video", "map", "status", "share", "logs", "app", "help"];
 /** How often the main window notes which windows are open, ms. */
 const WINDOW_POLL_MS = 2000;
 

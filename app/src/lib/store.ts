@@ -44,7 +44,7 @@ export const live: {
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, fitTo: null, mapCenter: null, planCenter: null };
 
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
-export type DrawerId = "link" | "sim" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "status" | "logs" | "app" | "help";
+export type DrawerId = "link" | "sim" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "status" | "share" | "logs" | "app" | "help";
 /** App drawers open from the left rail; flight drawers from the right one. */
 export type DrawerSide = "left" | "right";
 // Connections opens on the right like the flight drawers, but has no rail tab:
