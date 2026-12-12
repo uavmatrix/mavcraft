@@ -59,6 +59,20 @@ pub struct Saved {
     pub secret: String,
     pub token: String,
     pub expires_at: u64,
+    /// For registering the link again if the relay lost it (older saves lack these).
+    #[serde(default = "default_idle")]
+    pub end_after_idle: u64,
+    #[serde(default = "default_viewers")]
+    pub max_viewers: u32,
+    #[serde(default)]
+    pub client: String,
+}
+
+fn default_idle() -> u64 {
+    600
+}
+fn default_viewers() -> u32 {
+    25
 }
 
 /// Why a share is over.
@@ -115,6 +129,9 @@ struct Inner {
     secret: Secret,
     keys: Keys,
     token: String,
+    end_after_idle: u64,
+    max_viewers: u32,
+    client: String,
     status: Mutex<Status>,
     outbox: Mutex<Outbox>,
     wake: Condvar,
@@ -157,36 +174,64 @@ fn http_error(status: u16) -> Error {
     }
 }
 
+/// Registers a link with the relay; returns when it ends (unix seconds).
+fn register(
+    relay: &str,
+    channel: &str,
+    token: &str,
+    expires_in: u64,
+    end_after_idle: u64,
+    max_viewers: u32,
+    client: &str,
+) -> Result<u64, Error> {
+    let body = serde_json::json!({
+        "id": channel,
+        "token": token,
+        "expiresIn": expires_in,
+        "endAfterIdle": end_after_idle,
+        "maxViewers": max_viewers,
+        "client": client,
+    });
+    let mut res = agent()
+        .post(format!("{relay}/api/v1/shares"))
+        .header("Content-Type", "application/json")
+        .send(body.to_string())
+        .map_err(|e| Error::Relay(e.to_string()))?;
+    if res.status().as_u16() != 201 {
+        return Err(http_error(res.status().as_u16()));
+    }
+    let reply: ExpiresReply = serde_json::from_reader(res.body_mut().as_reader())
+        .map_err(|e| Error::Relay(e.to_string()))?;
+    Ok(reply.expires_at)
+}
+
 impl Share {
     /// Makes a new link and registers it with the relay.
     pub fn create(cfg: &Config) -> Result<Share, Error> {
         let secret = Secret::generate()?;
         let keys = secret.derive();
         let token = publish_token()?;
-        let body = serde_json::json!({
-            "id": keys.channel,
-            "token": token,
-            "expiresIn": cfg.expires_in.clamp(60, MAX_LIFETIME_S),
-            "endAfterIdle": cfg.end_after_idle,
-            "maxViewers": cfg.max_viewers,
-            "client": cfg.client,
-        });
-        let mut res = agent()
-            .post(format!("{}/api/v1/shares", cfg.relay))
-            .header("Content-Type", "application/json")
-            .send(body.to_string())
-            .map_err(|e| Error::Relay(e.to_string()))?;
-        if res.status().as_u16() != 201 {
-            return Err(http_error(res.status().as_u16()));
-        }
-        let reply: ExpiresReply = serde_json::from_reader(res.body_mut().as_reader())
-            .map_err(|e| Error::Relay(e.to_string()))?;
+        let expires_at = register(
+            &cfg.relay,
+            &keys.channel,
+            &token,
+            cfg.expires_in.clamp(60, MAX_LIFETIME_S),
+            cfg.end_after_idle,
+            cfg.max_viewers,
+            &cfg.client,
+        )?;
         Ok(Share::run(
-            cfg.relay.clone(),
+            Saved {
+                relay: cfg.relay.clone(),
+                secret: secret.as_str().to_string(),
+                token,
+                expires_at,
+                end_after_idle: cfg.end_after_idle,
+                max_viewers: cfg.max_viewers,
+                client: cfg.client.clone(),
+            },
             secret,
             keys,
-            token,
-            reply.expires_at,
         ))
     }
 
@@ -198,23 +243,20 @@ impl Share {
         if saved.expires_at <= now_s() {
             return Err(Error::Gone);
         }
-        Ok(Share::run(
-            saved.relay.clone(),
-            secret,
-            keys,
-            saved.token.clone(),
-            saved.expires_at,
-        ))
+        Ok(Share::run(saved.clone(), secret, keys))
     }
 
-    fn run(relay: String, secret: Secret, keys: Keys, token: String, expires_at: u64) -> Share {
+    fn run(saved: Saved, secret: Secret, keys: Keys) -> Share {
         let inner = Arc::new(Inner {
-            relay,
+            relay: saved.relay,
             secret,
             keys,
-            token,
+            token: saved.token,
+            end_after_idle: saved.end_after_idle,
+            max_viewers: saved.max_viewers,
+            client: saved.client,
             status: Mutex::new(Status {
-                expires_at,
+                expires_at: saved.expires_at,
                 ..Default::default()
             }),
             outbox: Mutex::new(Outbox::default()),
@@ -240,6 +282,9 @@ impl Share {
             secret: self.inner.secret.as_str().to_string(),
             token: self.inner.token.clone(),
             expires_at: self.status().expires_at,
+            end_after_idle: self.inner.end_after_idle,
+            max_viewers: self.inner.max_viewers,
+            client: self.inner.client.clone(),
         }
     }
 
@@ -471,6 +516,34 @@ enum FromRelay {
     Ended,
 }
 
+/// The relay doesn't know the link. If it wasn't stopped or out of time,
+/// register the same id and token again for the time left. A relay that
+/// ended it on purpose refuses (409, the id stays spent), which ends it here.
+fn register_again(inner: &Inner) -> Result<(), Error> {
+    let left = inner
+        .status
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .expires_at
+        .saturating_sub(now_s());
+    if left < 60 {
+        return Err(Error::Gone);
+    }
+    match register(
+        &inner.relay,
+        &inner.keys.channel,
+        &inner.token,
+        left,
+        inner.end_after_idle,
+        inner.max_viewers,
+        &inner.client,
+    ) {
+        Ok(_) => Ok(()),
+        Err(Error::Relay(e)) if e == "HTTP 409" => Err(Error::Gone),
+        Err(e) => Err(e),
+    }
+}
+
 fn publish_loop(inner: Arc<Inner>) {
     let mut backoff = Duration::from_secs(1);
     while !inner.stop.load(Ordering::SeqCst) {
@@ -499,10 +572,18 @@ fn publish_loop(inner: Arc<Inner>) {
                     }
                 }
             }
-            Err(Error::Gone) => {
-                finish(&inner, Ended::Gone);
-                break;
-            }
+            Err(Error::Gone) => match register_again(&inner) {
+                // The relay had lost it (restart without its saved state): same link, same key.
+                Ok(()) => {
+                    log::info!("share: the relay had lost the link; registered it again");
+                    continue;
+                }
+                Err(Error::Gone) => {
+                    finish(&inner, Ended::Gone);
+                    break;
+                }
+                Err(e) => set_problem(&inner, e.to_string()),
+            },
             Err(e) => {
                 log::info!("share: can't reach the relay: {e}");
                 set_problem(&inner, e.to_string());

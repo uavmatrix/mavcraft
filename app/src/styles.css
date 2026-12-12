@@ -409,6 +409,13 @@ input, select, textarea { user-select: text; }
 .drawer-chip-badge[data-level="warn"] { background: var(--warn); color: oklch(0.2 0.05 80); }
 .drawer-chip-badge[data-level="error"] { background: var(--bad); color: #fff; }
 .drawer-chip-badge[data-level="ok"] { top: 6px; right: 6px; width: 6px; height: 6px; background: var(--ok); }
+.drawer-chip-count {
+  position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
+  display: grid; place-items: center; font: 700 9.5px/1 Inter, system-ui, sans-serif; font-style: normal;
+  background: var(--bad); color: #fff; box-shadow: 0 0 0 1.5px var(--raised); pointer-events: none;
+}
+.drawer-chip-count[data-none] { top: 5px; right: 5px; min-width: 7px; width: 7px; height: 7px; padding: 0; }
+.drawer-rail-track[data-open] .drawer-chip-count { box-shadow: 0 0 0 1.5px var(--panel); }
 .drawer-tip {
   position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
   display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px;
