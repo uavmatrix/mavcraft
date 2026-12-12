@@ -398,7 +398,7 @@ function JoyChip() {
                   className="btn h-7 px-2 text-xs"
                   onClick={() => {
                     setOpen(false);
-                    void guard({ kind: "mode", mode: m }, () => run(core.setMode(m)));
+                    void changeMode(m);
                   }}
                 >
                   {t("joystick.ignored.switchTo", { mode: t(`mode.${m}`, { defaultValue: m }) })}
