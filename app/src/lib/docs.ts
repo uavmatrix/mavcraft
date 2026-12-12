@@ -22,3 +22,6 @@ export const DRAWER_DOCS: Partial<Record<DrawerId, string>> = {
 export function drawerDocUrl(id: DrawerId): string | undefined {
   return DRAWER_DOCS[id];
 }
+
+/** The AI assistant's guide page. */
+export const AI_DOCS = `${GUIDE}/ai-assistant`;

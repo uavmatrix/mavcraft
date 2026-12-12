@@ -1,0 +1,258 @@
+// The AI assistant drawer (right rail). Ask about parameters, settings and
+// messages; answers can carry suggestion cards. A parameter card's button
+// stages the value in the Params page, where the page's own Write button is
+// the only way it reaches the vehicle. The assistant itself never sends
+// anything to the flight controller (lib/ai).
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ArrowRight, Check, ExternalLink, Loader2, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
+import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
+import { applySetting, openSetting, stageInParams } from "../lib/ai/apply";
+import { vehicleKey } from "../lib/ai/context";
+import { loadKeyState, modelOf, ready, useAiKeys, useAiPrefs } from "../lib/ai/settings";
+import type { Proposal } from "../lib/ai/tools";
+import { useApp } from "../lib/store";
+import { revealSetting } from "../lib/settingsIndex";
+import { Markdown } from "./Markdown";
+
+export function AssistantDrawer() {
+  const { t } = useTranslation();
+  const prefs = useAiPrefs();
+  const keys = useAiKeys((s) => s.saved);
+  const items = useChat((s) => s.items);
+  const busy = useChat((s) => s.busy);
+  const [q, setQ] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => void loadKeyState(prefs.provider), [prefs.provider]);
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [items.length, busy]);
+  const ok = ready(prefs, keys);
+  const openSettings = () => {
+    useApp.getState().showDrawer("app");
+    revealSetting(t("ai.section"));
+  };
+  const submit = (text = q) => {
+    if (!text.trim() || busy || !ok) return;
+    setQ("");
+    void ask(text);
+  };
+
+  if (!prefs.enabled || !ok) {
+    return (
+      <div className="p-4 flex flex-col gap-3 text-sm" data-ai-off>
+        <Sparkles size={22} className="text-primary" />
+        <b>{prefs.enabled ? t("ai.needKey") : t("ai.off")}</b>
+        <p className="text-muted text-xs leading-relaxed">{t("ai.offHelp")}</p>
+        <button className="btn btn-primary self-start" onClick={openSettings}>
+          <Settings2 size={13} />
+          {t("ai.openSettings")}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full" data-ai-drawer>
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60 text-[11px] text-dim">
+        <span className="truncate" title={modelOf(prefs)}>
+          {t(`ai.providers.${prefs.provider}`)} · <span className="num">{modelOf(prefs)}</span>
+        </span>
+        <button className="btn btn-ghost h-6 px-1.5 ms-auto text-[11px]" disabled={!items.length} onClick={clearChat} title={t("ai.clear")}>
+          <RotateCcw size={12} />
+          {t("ai.clear")}
+        </button>
+      </div>
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 flex flex-col gap-3">
+        {!items.length && (
+          <div className="flex flex-col gap-1.5" data-ai-examples>
+            {(["one", "two", "three", "four"] as const).map((k) => (
+              <button key={k} className="text-start text-xs text-muted border border-line rounded-lg px-2.5 py-1.5 hover:text-fg hover:bg-raised" onClick={() => submit(t(`ai.examples.${k}`))}>
+                {t(`ai.examples.${k}`)}
+              </button>
+            ))}
+          </div>
+        )}
+        {items.map((it) => (it.role === "user" ? <UserBubble key={it.id} text={it.text} /> : <Answer key={it.id} item={it} />))}
+        {busy && (
+          <div className="flex items-center gap-2 text-xs text-dim" data-ai-busy>
+            <Loader2 size={13} className="animate-spin" />
+            {t("ai.thinking")}
+          </div>
+        )}
+      </div>
+      <div className="border-t border-line p-2.5 flex flex-col gap-2">
+        <div className="flex items-end gap-1.5 rounded-lg border border-line bg-bg px-2 py-1.5 focus-within:border-primary/60">
+          <textarea
+            className="flex-1 bg-transparent resize-none outline-none text-sm max-h-28 min-h-[20px]"
+            rows={Math.min(4, Math.max(1, q.split("\n").length))}
+            placeholder={t("ai.placeholder")}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+            data-ai-input
+          />
+          {busy ? (
+            <button className="btn btn-ghost h-7 w-7 p-0" title={t("ai.stop")} aria-label={t("ai.stop")} onClick={stopAsking}>
+              <Square size={13} />
+            </button>
+          ) : (
+            <button className="btn btn-ghost h-7 w-7 p-0 text-primary" title={t("ai.send")} aria-label={t("ai.send")} disabled={!q.trim()} onClick={() => submit()}>
+              <Send size={14} />
+            </button>
+          )}
+        </div>
+        <div className="flex items-start gap-1.5 text-[10.5px] text-dim leading-snug" data-ai-guard>
+          <ShieldCheck size={12} className="text-ok shrink-0 mt-px" />
+          {t("ai.guard")}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UserBubble({ text }: { text: string }) {
+  return <div className="self-end max-w-[85%] rounded-[10px_10px_2px_10px] border border-line bg-raised px-2.5 py-1.5 text-sm whitespace-pre-wrap">{text}</div>;
+}
+
+function Answer({ item }: { item: ChatItem }) {
+  const { t } = useTranslation();
+  const params = item.proposals.filter((p) => p.kind === "param");
+  return (
+    <div className="flex flex-col gap-2" data-ai-answer>
+      {item.looked.length > 0 && (
+        <div className="flex items-center gap-1.5 text-[10.5px] text-dim num">
+          <Search size={11} />
+          {t("ai.looked")}: {item.looked.join(" · ")}
+        </div>
+      )}
+      {item.text && (
+        <div className="text-sm leading-relaxed text-fg/90">
+          <Markdown text={item.text} />
+        </div>
+      )}
+      {item.error && (
+        <div className="text-xs rounded-md border border-bad/40 bg-bad/10 text-bad px-2.5 py-1.5" data-ai-error>
+          {t(item.error.key)}
+          {item.error.detail && <small className="block text-[10.5px] text-dim mt-0.5 break-words">{item.error.detail}</small>}
+        </div>
+      )}
+      {params.length > 0 && <ParamCard proposals={params as Extract<Proposal, { kind: "param" }>[]} />}
+      {item.proposals.map((p, i) => (p.kind === "setting" ? <SettingCard key={i} p={p} /> : p.kind === "open" ? <OpenCard key={i} p={p} /> : null))}
+    </div>
+  );
+}
+
+function ParamCard({ proposals }: { proposals: Extract<Proposal, { kind: "param" }>[] }) {
+  const { t } = useTranslation();
+  const [staged, setStaged] = useState(false);
+  const [gone, setGone] = useState(false);
+  // Checked against one vehicle: it can't be staged once another is shown.
+  const here = useApp((s) => vehicleKey(s));
+  const sameVehicle = proposals.every((p) => p.vehicle === here);
+  if (gone) return null;
+  const warnings = [...new Set(proposals.flatMap((p) => p.warnings))];
+  return (
+    <div className="rounded-[9px] border border-primary/45 bg-primary/5 overflow-hidden" data-ai-card="param">
+      <div className="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-primary/25 text-[10.5px] font-semibold tracking-[.06em] uppercase text-primary">
+        <SlidersHorizontal size={12} />
+        {t("ai.card.param")}
+      </div>
+      {proposals.map((p) => (
+        <div key={p.name} className="px-2.5 py-1.5 border-b border-primary/15 last:border-b-0">
+          <div className="flex items-center gap-2">
+            <span className="num font-semibold text-[12.5px]">{p.name}</span>
+            <span className="ms-auto flex items-center gap-1.5 num text-[12px]">
+              <span className="text-dim line-through">{fmt(p.from, p.fromLabel)}</span>
+              <ArrowRight size={12} />
+              <span className="rounded border border-ok/50 bg-ok/15 px-1">{fmt(p.to, p.toLabel)}</span>
+            </span>
+          </div>
+          <div className="text-[11px] text-dim mt-0.5">
+            {[p.desc, p.unit, p.reboot ? t("ai.card.reboot") : null].filter(Boolean).join(" · ")}
+          </div>
+          {p.why && <div className="text-[11.5px] text-muted mt-0.5">{p.why}</div>}
+        </div>
+      ))}
+      {warnings.map((w) => (
+        <div key={w} className="flex gap-1.5 px-2.5 py-1.5 bg-warn/8 border-t border-warn/25 text-warn text-[11.5px] leading-snug">
+          <TriangleAlert size={13} className="shrink-0 mt-px" />
+          {t(`ai.warn.${w}`, { defaultValue: w })}
+        </div>
+      ))}
+      <div className="flex items-center gap-1.5 px-2.5 py-2 border-t border-primary/20">
+        <button
+          className={`btn h-7 px-2 text-xs ${staged ? "" : "btn-primary"}`}
+          disabled={!sameVehicle}
+          onClick={() => {
+            if (stageInParams(proposals)) setStaged(true);
+          }}
+          data-ai-stage
+        >
+          {staged ? <Check size={12} /> : <ExternalLink size={12} />}
+          {staged ? t("ai.card.staged") : proposals.length > 1 ? t("ai.card.stageAll", { count: proposals.length }) : t("ai.card.stage")}
+        </button>
+        {!staged && (
+          <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => setGone(true)}>
+            {t("ai.card.dismiss")}
+          </button>
+        )}
+        <span className="ms-auto text-[10.5px] text-dim" data-ai-other-vehicle={sameVehicle ? undefined : ""}>
+          {sameVehicle ? t("ai.card.youWrite") : t("ai.card.otherVehicle")}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function SettingCard({ p }: { p: Extract<Proposal, { kind: "setting" }> }) {
+  const { t } = useTranslation();
+  const [done, setDone] = useState(false);
+  return (
+    <div className="rounded-[9px] border border-line bg-raised/40 px-2.5 py-2 flex flex-col gap-1" data-ai-card="setting">
+      <div className="text-[10.5px] font-semibold tracking-[.06em] uppercase text-dim">{t("ai.card.setting")}</div>
+      <div className="flex items-center gap-2 num text-[12px]">
+        <span className="font-semibold">{p.key}</span>
+        <span className="ms-auto text-dim line-through">{String(p.from ?? "—")}</span>
+        <ArrowRight size={12} />
+        <span className="rounded border border-ok/50 bg-ok/15 px-1">{String(p.to)}</span>
+      </div>
+      {p.why && <div className="text-[11.5px] text-muted">{p.why}</div>}
+      <div className="flex gap-1.5 pt-1">
+        <button
+          className={`btn h-7 px-2 text-xs ${done ? "" : "btn-primary"}`}
+          disabled={done}
+          onClick={() => {
+            applySetting(p);
+            setDone(true);
+          }}
+        >
+          {done && <Check size={12} />}
+          {done ? t("ai.card.applied") : t("ai.card.apply")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function OpenCard({ p }: { p: Extract<Proposal, { kind: "open" }> }) {
+  const { t } = useTranslation();
+  return (
+    <button className="self-start btn h-7 px-2 text-xs" onClick={() => openSetting(p)} data-ai-card="open">
+      <ExternalLink size={12} />
+      {t("ai.card.openDrawer", { drawer: t(`drawer.${p.drawer}`) })} › {p.label}
+    </button>
+  );
+}
+
+function fmt(v: number | null, label?: string): string {
+  if (v === null) return "—";
+  const n = Number.isInteger(v) ? String(v) : String(+v.toPrecision(7));
+  return label && label !== n ? `${n} · ${label}` : n;
+}

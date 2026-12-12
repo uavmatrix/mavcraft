@@ -25,6 +25,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 #[cfg(desktop)]
 use tauri_plugin_window_state::StateFlags;
 
+mod ai;
 mod airspace;
 mod cot;
 mod demo;
@@ -2422,6 +2423,10 @@ pub fn run() {
             airspace::airspace_remove_import,
             airspace::airspace_clear_cache,
             rtk::rtk_has_password,
+            ai::ai_key_saved,
+            ai::ai_key_set,
+            ai::ai_chat,
+            ai::ai_models,
             map3d::map3d_key_get,
             map3d::map3d_key_set,
             rtk::rtk_sourcetable,
