@@ -1,6 +1,6 @@
 // Shown when Add vehicle opens with a vehicle already connected (swarm mode)
-// and says the mode is alpha. The backdrop is data-modal so the drawer stays open. Not shown in Demo mode, and never
-// hides the safety text. "Do not show again" is saved in lib/swarmAlpha.ts.
+// and says the mode is alpha. Not shown in Demo mode, and never hides the safety
+// text. The backdrop is data-modal so the drawer under it stays open. "Do not show again" is saved in lib/swarmAlpha.ts.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlaskConical } from "lucide-react";
