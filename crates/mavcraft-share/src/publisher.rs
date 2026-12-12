@@ -4,6 +4,7 @@
 //! The only things that come back from the relay are the viewer count, the
 //! expiry time and "this share has ended". Nothing a viewer does reaches here.
 
+use std::collections::VecDeque;
 use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -90,6 +91,23 @@ struct Outbox {
     state: Option<Vec<u8>>,
     mission: Option<Vec<u8>>,
     track: Option<Vec<u8>>,
+    video_config: Option<Vec<u8>>,
+    /// Sealed video frames in order. Bounded: when the link falls behind,
+    /// the queue is dropped and nothing goes out until the next key frame.
+    video: VecDeque<Vec<u8>>,
+    video_need_key: bool,
+}
+
+/// Video frames waiting at most (about three seconds at 25 fps).
+const VIDEO_QUEUE: usize = 75;
+
+impl Outbox {
+    fn empty(&self) -> bool {
+        self.state.is_none()
+            && self.mission.is_none()
+            && self.track.is_none()
+            && self.video.is_empty()
+    }
 }
 
 struct Inner {
@@ -248,6 +266,26 @@ impl Share {
             Kind::State => o.state = Some(frame),
             Kind::Mission => o.mission = Some(frame),
             Kind::Track => o.track = Some(frame),
+            Kind::VideoConfig => o.video_config = Some(frame),
+            Kind::VideoKey => {
+                o.video_need_key = false;
+                if o.video.len() >= VIDEO_QUEUE {
+                    o.video.clear();
+                }
+                o.video.push_back(frame);
+            }
+            Kind::VideoDelta => {
+                if o.video_need_key {
+                    return Ok(());
+                }
+                if o.video.len() >= VIDEO_QUEUE {
+                    // Behind: drop what waits and pick up at the next key frame.
+                    o.video.clear();
+                    o.video_need_key = true;
+                    return Ok(());
+                }
+                o.video.push_back(frame);
+            }
         }
         self.inner.wake.notify_all();
         Ok(())
@@ -265,6 +303,32 @@ impl Share {
             Kind::Mission,
             &serde_json::to_vec(f).map_err(|e| Error::Relay(e.to_string()))?,
         )
+    }
+
+    /// The video decoder setup, as JSON: `{codec, description, width, height}`
+    /// (`description` is the AVC decoder record as a list of bytes).
+    pub fn send_video_config(&self, json: &[u8]) -> Result<(), Error> {
+        self.put(Kind::VideoConfig, json)
+    }
+
+    /// One encoded video frame (H.264, AVC format) with its time in µs.
+    pub fn send_video(&self, key: bool, timestamp_us: i64, data: &[u8]) -> Result<(), Error> {
+        let mut plain = Vec::with_capacity(8 + data.len());
+        plain.extend_from_slice(&timestamp_us.to_le_bytes());
+        plain.extend_from_slice(data);
+        self.put(
+            if key {
+                Kind::VideoKey
+            } else {
+                Kind::VideoDelta
+            },
+            &plain,
+        )
+    }
+
+    /// Someone is watching: video is only worth encoding then.
+    pub fn watched(&self) -> bool {
+        self.status().viewers > 0
     }
 
     pub fn send_track(&self, f: &TrackFrame) -> Result<(), Error> {
@@ -384,10 +448,10 @@ fn connect(inner: &Inner) -> Result<Socket, Error> {
     })?;
     // Short reads from here on, so the loop can also send.
     match ws.get_ref() {
-        MaybeTlsStream::Plain(s) => s.set_read_timeout(Some(Duration::from_millis(50))).ok(),
+        MaybeTlsStream::Plain(s) => s.set_read_timeout(Some(Duration::from_millis(15))).ok(),
         MaybeTlsStream::Rustls(s) => s
             .sock
-            .set_read_timeout(Some(Duration::from_millis(50)))
+            .set_read_timeout(Some(Duration::from_millis(15)))
             .ok(),
         _ => None,
     };
@@ -462,6 +526,7 @@ fn session(inner: &Inner, mut ws: Socket) -> Result<(), Error> {
     // it may have lost them: resend the newest of each kind once.
     let mut sent_mission: Option<Vec<u8>> = None;
     let mut sent_track: Option<Vec<u8>> = None;
+    let mut sent_video_config: Option<Vec<u8>> = None;
     loop {
         if inner.stop.load(Ordering::SeqCst) {
             let _ = ws.close(None);
@@ -480,24 +545,33 @@ fn session(inner: &Inner, mut ws: Socket) -> Result<(), Error> {
             return Ok(());
         }
         // Outgoing.
-        let (state, mission, track) = {
+        let (state, mission, track, video_config, video) = {
             let mut o = inner.outbox.lock().unwrap_or_else(|e| e.into_inner());
-            if o.state.is_none() && o.mission.is_none() && o.track.is_none() {
+            if o.empty() {
                 o = inner
                     .wake
                     .wait_timeout(o, Duration::from_millis(100))
                     .unwrap_or_else(|e| e.into_inner())
                     .0;
             }
-            (o.state.take(), o.mission.clone(), o.track.clone())
+            let video: Vec<Vec<u8>> = o.video.drain(..).collect();
+            (
+                o.state.take(),
+                o.mission.clone(),
+                o.track.clone(),
+                o.video_config.clone(),
+                video,
+            )
         };
         for f in [
             state,
             take_new(&mut sent_mission, mission),
             take_new(&mut sent_track, track),
+            take_new(&mut sent_video_config, video_config),
         ]
         .into_iter()
         .flatten()
+        .chain(video)
         {
             ws.send(Message::Binary(f.into()))
                 .map_err(|e| Error::Relay(e.to_string()))?;

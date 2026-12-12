@@ -20,6 +20,7 @@ use mavcraft_share::{
     SharedVehicle, Show, StateFrame, Status, TrackFrame,
 };
 use serde::{Deserialize, Serialize};
+use tauri::ipc::{InvokeBody, Request};
 use tauri::State;
 
 use crate::{AppState, CmdError, CmdResult};
@@ -61,6 +62,8 @@ pub struct Opts {
     /// By system id.
     pub meta: HashMap<u8, Meta>,
     pub missions: Vec<UiMission>,
+    /// The main video is shared too (the UI encodes and pushes it).
+    pub video: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -193,6 +196,7 @@ fn run(
                     .map(|d| d.as_millis() as u64)
                     .unwrap_or(0),
                 title: opts_now.title.clone(),
+                video: opts_now.video,
                 vehicles: fleet
                     .iter()
                     .map(|v| shared_vehicle(v, ids.of(v.sysid), &opts_now))
@@ -587,6 +591,32 @@ pub fn share_update(share: State<'_, ShareState>, opts: Opts) {
         r.rev.fetch_add(1, Ordering::SeqCst);
         keep_now(r);
     }
+}
+
+/// One piece of the shared video from the UI's encoder, in the HUD output's
+/// wire form: byte 0 is 0 (decoder config JSON) or 1 (key flag, i64 LE
+/// timestamp in µs, AVC data). Dropped when video is off or nobody watches.
+#[tauri::command]
+pub fn share_video_push(share: State<'_, ShareState>, request: Request<'_>) -> CmdResult<()> {
+    let InvokeBody::Raw(b) = request.body() else {
+        return Err(crate::io_err("expected a binary body"));
+    };
+    let s = {
+        let slot = share.0.lock().unwrap();
+        match slot.as_ref() {
+            Some(r) if r.opts.lock().unwrap().video => r.share.clone(),
+            _ => return Ok(()),
+        }
+    };
+    let res = match b.first() {
+        Some(0) if b.len() > 1 => s.send_video_config(&b[1..]),
+        Some(1) if b.len() > 10 => {
+            let ts = i64::from_le_bytes(b[2..10].try_into().unwrap());
+            s.send_video(b[1] == 1, ts, &b[10..])
+        }
+        _ => return Err(crate::io_err("bad video data")),
+    };
+    res.map_err(share_err)
 }
 
 #[tauri::command]

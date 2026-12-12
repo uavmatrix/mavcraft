@@ -2460,6 +2460,7 @@ pub fn run() {
             share::share_extend,
             share::share_update,
             share::share_status,
+            share::share_video_push,
             tools::remote_log_start,
             tools::remote_log_stop,
             tools::remote_log_status,
