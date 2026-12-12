@@ -216,6 +216,23 @@ impl Fleet {
         self.paired.contains(&sysid) || self.trusted.contains(&sysid)
     }
 
+    /// A vehicle can't be given this id: this ground station (default or set
+    /// in Advanced link settings), one in the fleet (heard or not, as a
+    /// remembered pairing comes back with it), or one heard anywhere, uses it.
+    fn sysid_taken(&self, sysid: u8) -> bool {
+        sysid == 0
+            || sysid == GCS_SYSID
+            || sysid == crate::gcs::our_sysid()
+            || self.is_paired(sysid)
+            || self.vehicles.contains_key(&sysid)
+            || self.candidates.keys().any(|(s, _)| *s == sysid)
+    }
+
+    /// The lowest id `sysid_taken` allows (1-250), or 0 when every one is taken.
+    pub(crate) fn free_sysid(&self) -> u8 {
+        (1..=250).find(|&s| !self.sysid_taken(s)).unwrap_or(0)
+    }
+
     /// The user added this link for a vehicle and it is still waiting for one.
     fn adopting(&self, url: &str) -> bool {
         self.adopt.get(url).is_some_and(|t| Instant::now() < *t)
@@ -589,6 +606,10 @@ pub const ADOPT_FOR: Duration = Duration::from_secs(600);
 #[derive(Debug, Clone, Serialize)]
 pub struct PairingState {
     pub candidates: Vec<PairCandidate>,
+    /// The lowest system id a vehicle can be given to fix a clash: no vehicle
+    /// in the fleet, remembered pairing or vehicle heard uses it. 0 when none
+    /// is free.
+    pub free_sysid: u8,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -734,6 +755,8 @@ impl Gcs {
         let mut recovered = None;
         let mut paired_now = false;
         let mut new_candidate = false;
+        // The same vehicle found on a second link: (link used, link ignored).
+        let mut two_links: Option<(String, String)> = None;
         {
             let mut f = self.inner.fleet.lock().unwrap();
             if f.ignored.contains(&sysid) {
@@ -786,6 +809,14 @@ impl Gcs {
                     if let Some(gone) = gone {
                         log::info!(target: "mavcraft::link",
                             "vehicle {sysid}: the same vehicle on two links, not an id clash");
+                        let ignored = if gone == src.id {
+                            Some(src.url.clone())
+                        } else {
+                            f.candidates.get(&(sysid, gone)).map(|c| c.link_url.clone())
+                        };
+                        if let (Some(e), Some(ignored)) = (f.vehicles.get(&sysid), ignored) {
+                            two_links = Some((e.link_url.clone(), ignored));
+                        }
                         if f.candidates.remove(&(sysid, gone)).is_some() {
                             new_candidate = true;
                         }
@@ -930,6 +961,13 @@ impl Gcs {
         let active = self.inner.target_sys.load(Ordering::SeqCst);
         if new_candidate {
             self.emit(CoreEvent::PairingChanged);
+        }
+        if let Some((used, ignored)) = two_links {
+            self.emit(CoreEvent::SameVehicleTwoLinks {
+                sysid,
+                used,
+                ignored,
+            });
         }
         if let Some((firmware, class, link, conn)) = joined {
             if paired_now {
@@ -1367,6 +1405,7 @@ impl Gcs {
     pub fn pairing(&self) -> PairingState {
         let f = self.inner.fleet.lock().unwrap();
         PairingState {
+            free_sysid: f.free_sysid(),
             candidates: f
                 .candidates
                 .iter()
@@ -1531,15 +1570,12 @@ impl Gcs {
     }
 
     fn reassign(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<u64, Error> {
-        if new_sysid == 0 || new_sysid == GCS_SYSID {
+        if new_sysid == 0 || new_sysid == GCS_SYSID || new_sysid == crate::gcs::our_sysid() {
             return Err(Error::Rejected(format!("system id {new_sysid}")));
         }
         let (target, link_id) = {
             let f = self.inner.fleet.lock().unwrap();
-            if f.is_paired(new_sysid)
-                || f.vehicles.contains_key(&new_sysid)
-                || f.candidates.keys().any(|(s, _)| *s == new_sysid)
-            {
+            if f.sysid_taken(new_sysid) {
                 return Err(Error::SysidClash(new_sysid));
             }
             let ((_, link_id), c) = f

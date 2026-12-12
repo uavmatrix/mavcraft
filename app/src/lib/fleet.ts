@@ -129,7 +129,7 @@ export const useFleet = create<FleetStore>((set) => ({
   jobs: {},
   dialog: null,
   addDrone: false,
-  pairing: { candidates: [] },
+  pairing: { candidates: [], free_sysid: 0 },
   hidden: [],
   switching: null,
   links: [],
@@ -570,6 +570,9 @@ function maybeReport(job: Job) {
 
 // ------------------------------------------------------------------ pairing
 
+/** "Two streams from the same drone" notes already shown this session. */
+const twoLinksTold = new Set<string>();
+
 export async function refreshPairing() {
   const p = await core.pairingState().catch(() => null);
   if (p) useFleet.getState().set({ pairing: p });
@@ -724,6 +727,8 @@ async function onEvent(e: CoreEvent) {
       break;
     }
     case "fleetJoined":
+      // Its id is taken now: the free id offered on a clash changes.
+      void refreshPairing();
       if (f.vehicles.length >= 1) {
         const name = s.settings.vehicleMeta[e.sysid]?.name ?? `${t(`vehicleClass.${e.class}`)} ${e.sysid}`;
         s.toast("ok", t("fleet.joined", { name, sysid: e.sysid, link: linkLabel(e.link) }));
@@ -753,6 +758,14 @@ async function onEvent(e: CoreEvent) {
     case "pairingChanged":
       await refreshPairing();
       break;
+    case "sameVehicleTwoLinks": {
+      // Once per drone and pair of links this session: a note, not a clash.
+      const k = `${e.sysid}|${e.used}|${e.ignored}`;
+      if (twoLinksTold.has(k)) break;
+      twoLinksTold.add(k);
+      s.toast("info", t("fleet.twoLinks", { name: vehicleName(e.sysid), used: linkLabel(e.used), ignored: linkLabel(e.ignored) }), { sysid: e.sysid });
+      break;
+    }
     case "linkAdded":
       s.toast("ok", t("fleet.linkAdded", { url: linkLabel(e.url) }));
       void refreshLinks();

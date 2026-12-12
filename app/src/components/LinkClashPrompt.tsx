@@ -6,26 +6,23 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { core, type PairCandidate } from "../lib/core";
-import { run } from "../lib/actions";
+import { errorText } from "../lib/actions";
 import { jobCounts, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
-import { droneName, uavlinkId } from "../lib/uavlink";
+import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 
 const key = (c: { sysid: number; link: string }) => `${c.sysid}@${c.link}`;
-
-/** The lowest system id no vehicle uses or is heard with (1-250). */
-export function freeSysid(used: Iterable<number>): number {
-  const taken = new Set(used);
-  for (let i = 1; i <= 250; i++) if (!taken.has(i)) return i;
-  return 250;
-}
 
 export function LinkClashPrompt() {
   const { t } = useTranslation();
   const candidates = useFleet((f) => f.pairing.candidates);
   const vehicles = useFleet((f) => f.vehicles);
+  // Picked by the core: also skips remembered vehicles that aren't heard now.
+  const free = useFleet((f) => f.pairing.free_sysid);
   const jobs = useFleet((f) => f.jobs);
   const [later, setLater] = useState<string[]>([]);
   const [job, setJob] = useState<{ key: string; id: number; to: number } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const clash = candidates.find((c: PairCandidate) => c.direct && c.clash && !later.includes(key(c)));
   const shown = job ? candidates.find((c) => key(c) === job.key) ?? null : clash ?? null;
   const running = job ? jobs[job.id] : undefined;
@@ -50,12 +47,36 @@ export function LinkClashPrompt() {
   const link = c?.link ?? job!.key.slice(job!.key.indexOf("@") + 1);
   const sysid = c?.sysid ?? Number(job!.key.split("@")[0]);
   const name = droneName(uavlinkId(link));
-  const to = job?.to ?? freeSysid([...vehicles.map((v) => v.sysid), ...candidates.map((x) => x.sysid)]);
+  const to = job?.to ?? free;
   const other = vehicles.find((v) => v.sysid === sysid);
-  const otherName = other ? vehicleName(other.sysid) : t("top.sysid", { id: sysid });
+  // The drone already in the fleet goes by its own direct link's name: a name
+  // given to the system id may belong to the other drone (the one asking now),
+  // which read "Df3 has system ID 1, like DF3".
+  const otherName = !other
+    ? t("top.sysid", { id: sysid })
+    : isUavlink(other.link) && other.link !== link
+      ? droneName(uavlinkId(other.link))
+      : vehicleName(other.sysid);
   const notNow = () => {
     if (c) setLater([...later, key(c)]);
     setJob(null);
+    setError(null);
+  };
+  const fix = async () => {
+    if (!c || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const id = await core.linkReassign(c.sysid, c.link, to);
+      registerJob(id, "reassign", t("pair.reassignLabel", { from: c.sysid, to }), [c.sysid]);
+      setJob({ key: key(c), id, to });
+    } catch (e) {
+      // Shown in the dialog, next to the button that was pressed.
+      setError(errorText(e));
+      void refreshPairing();
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -72,11 +93,20 @@ export function LinkClashPrompt() {
         </div>
         <div className="px-4 py-3 flex flex-col gap-2.5 text-[12.5px]">
           <p>{t("uavlink.clash.why")}</p>
-          <p className="text-muted">{t("uavlink.clash.what", { name, to })}</p>
+          {to ? (
+            <p className="text-muted">{t("uavlink.clash.what", { name, to })}</p>
+          ) : (
+            <p className="text-warn">{t("uavlink.clash.noFree", { name })}</p>
+          )}
           {c?.armed && !job && (
             <p className="text-warn flex gap-1.5">
               <TriangleAlert size={13} className="mt-[2px] shrink-0" />
               {t("uavlink.clash.armed", { name })}
+            </p>
+          )}
+          {error && !job && (
+            <p className="text-bad" role="alert">
+              {t("uavlink.clash.notStarted", { error })}
             </p>
           )}
           {job && (
@@ -98,17 +128,9 @@ export function LinkClashPrompt() {
           <button className="btn h-8" onClick={notNow}>
             {job ? t("uavlink.clash.close") : t("uavlink.clash.notNow")}
           </button>
-          {!job && c && (
-            <button
-              className="btn btn-primary h-8"
-              disabled={c.armed}
-              onClick={async () => {
-                const id = await run(core.linkReassign(c.sysid, c.link, to));
-                if (id === undefined) return;
-                registerJob(id, "reassign", t("pair.reassignLabel", { from: c.sysid, to }), [c.sysid]);
-                setJob({ key: key(c), id, to });
-              }}
-            >
+          {!job && c && to > 0 && (
+            <button className="btn btn-primary h-8 flex items-center gap-1.5" disabled={c.armed || sending} onClick={() => void fix()}>
+              {sending && <Loader2 size={13} className="animate-spin" />}
               {t("uavlink.clash.fix", { to })}
             </button>
           )}

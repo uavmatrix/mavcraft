@@ -1002,6 +1002,8 @@ export interface PairCandidate {
 /** New vehicles heard that are not in the fleet: each waits for the user to add it. */
 export interface PairingState {
   candidates: PairCandidate[];
+  /** The lowest id free to give a vehicle on a clash (none in the fleet, remembered or heard uses it); 0 when none is. */
+  free_sysid: number;
 }
 
 export type ForgetOutcome = { kind: "closedLink"; url: string } | { kind: "muted" };
@@ -1017,6 +1019,7 @@ export type CoreEvent =
   | { type: "fleetPaired"; sysid: number; firmware: Firmware; class: VehicleClass; link: string; remember: boolean }
   | { type: "fleetUnpaired"; sysid: number }
   | { type: "pairingChanged" }
+  | { type: "sameVehicleTwoLinks"; sysid: number; used: string; ignored: string }
   | { type: "activeVehicle"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
   | ({ type: "fleetJob" } & FleetJobEvent)
   | { type: "linkClosed"; url: string; reason: string | null }

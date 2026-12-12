@@ -217,8 +217,8 @@ fn switch_active_vehicle_and_forget() {
 #[test]
 fn new_vehicles_wait_to_be_added_and_id_clash() {
     let (gcs, _events) = gcs();
-    // Vehicle 1 was paired in an earlier session.
-    gcs.set_paired([1]);
+    // Vehicles 1 and 2 were paired in an earlier session; 2 isn't heard now.
+    gcs.set_paired([1, 2]);
     gcs.connect(&udp(14830)).unwrap();
     gcs.add_link(&udp(14831)).unwrap();
     gcs.add_link(&udp(14832)).unwrap();
@@ -243,6 +243,13 @@ fn new_vehicles_wait_to_be_added_and_id_clash() {
         .candidates
         .iter()
         .any(|c| c.sysid == 1 && c.clash && !c.can_add));
+    // The free id for a clash skips the remembered vehicle 2 (not heard now)
+    // and the new vehicle 4: giving the clashing vehicle 2 is refused.
+    assert_eq!(p.free_sysid, 3);
+    assert!(matches!(
+        gcs.pair_reassign(1, "udpin:127.0.0.1:14832", 2),
+        Err(Error::SysidClash(2))
+    ));
     // Commands never reach unpaired ids: vehicle 4 is not in the fleet.
     assert!(matches!(gcs.set_active(4), Err(Error::UnknownVehicle(4))));
 
@@ -963,7 +970,7 @@ impl Drop for Fanout {
 
 #[test]
 fn same_vehicle_on_two_links_is_not_an_id_clash() {
-    let (gcs, _events) = gcs();
+    let (gcs, events) = gcs();
     gcs.set_paired([3]);
     gcs.connect(&udp(14970)).unwrap();
     gcs.add_link(&udp(14971)).unwrap();
@@ -988,6 +995,12 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
         sleep(Duration::from_millis(50));
     }
     assert_eq!(gcs.fleet().len(), 1);
+    // The user is told once that it comes in on two links.
+    let told = events.lock().unwrap().iter().any(|e| {
+        matches!(e, CoreEvent::SameVehicleTwoLinks { sysid: 3, used, ignored }
+            if used != ignored && [used, ignored].iter().all(|u| u.contains("1497")))
+    });
+    assert!(told, "no SameVehicleTwoLinks event");
 
     // A different vehicle with the same id on a third link is still a clash.
     gcs.add_link(&udp(14973)).unwrap();
