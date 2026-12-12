@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("./speech", () => ({ beep: vi.fn(), say: vi.fn() }));
+vi.mock("./windowBridge", () => ({ shareToast: vi.fn() }));
+
+import { useMessageLog, useMessagePrefs } from "./messageLog";
+import { TOAST_LINE_TTL, useApp } from "./store";
+import { autopilotGroup, popAutopilot } from "./actions";
+
+const fleet = (sysid: number, text: string, severity = 3) => ({ severity, text: `David PI5: ${text}`, t_ms: 0, from: { sysid, text } });
+
+beforeEach(() => {
+  useMessagePrefs.getState().set({ silenced: [], muted: [], autopilotPopupFrom: "info" });
+  useMessageLog.setState({ app: [] });
+  useApp.setState({ toasts: [], t: null });
+});
+
+describe("autopilotGroup", () => {
+  it("folds one vehicle's texts by topic", () => {
+    expect(autopilotGroup(fleet(5, "PreArm: Compass not calibrated"), 5)).toEqual({ key: "ap:5:prearm", title: "David PI5 · PreArm", line: "Compass not calibrated" });
+    expect(autopilotGroup({ severity: 4, text: "Mode change to RTL failed: requires position", t_ms: 0 }, 1)).toEqual({ key: "ap:1:", title: "", line: "Mode change to RTL failed: requires position" });
+  });
+});
+
+describe("grouped pop-ups", () => {
+  it("show PreArm checks from one vehicle as lines of one card", () => {
+    for (const x of ["Compass not calibrated", "Battery 1 unhealthy", "Fences enabled, but none selected", "Waiting for RC"]) popAutopilot(fleet(5, `PreArm: ${x}`));
+    // Repeats refresh their line instead of adding one.
+    popAutopilot(fleet(5, "PreArm: Compass not calibrated"));
+    const { toasts } = useApp.getState();
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0].title).toBe("David PI5 · PreArm");
+    expect(toasts[0].lines?.map((l) => l.text)).toEqual(["Compass not calibrated", "Battery 1 unhealthy", "Fences enabled, but none selected", "Waiting for RC"]);
+  });
+
+  it("keep vehicles apart and drop lines that stopped repeating", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_800_000_000_000);
+    useMessagePrefs.getState().set({ critSec: 0 });
+    popAutopilot(fleet(5, "PreArm: Compass not calibrated"));
+    popAutopilot(fleet(6, "PreArm: Compass not calibrated"));
+    expect(useApp.getState().toasts).toHaveLength(2);
+    vi.setSystemTime(1_800_000_000_000 + TOAST_LINE_TTL + 1);
+    popAutopilot(fleet(5, "PreArm: Waiting for RC"));
+    expect(useApp.getState().toasts[0].lines?.map((l) => l.text)).toEqual(["Waiting for RC"]);
+    useMessagePrefs.getState().set({ critSec: 7 });
+    vi.useRealTimers();
+  });
+
+  it("silencing one line keeps the others", () => {
+    popAutopilot(fleet(5, "PreArm: Compass not calibrated"));
+    popAutopilot(fleet(5, "PreArm: Waiting for RC"));
+    useApp.getState().dropToastLines((raw) => raw === "PreArm: Waiting for RC");
+    expect(useApp.getState().toasts[0].lines?.map((l) => l.text)).toEqual(["Compass not calibrated"]);
+    useApp.getState().dropToastLines(() => true);
+    expect(useApp.getState().toasts).toHaveLength(0);
+  });
+
+  it("keeps a bounded stack", () => {
+    for (let i = 0; i < 20; i++) useApp.getState().toast("warn", `Thing ${i}`);
+    expect(useApp.getState().toasts.length).toBeLessThanOrEqual(8);
+    expect(useApp.getState().toasts.at(-1)?.text).toBe("Thing 19");
+  });
+});

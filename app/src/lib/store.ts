@@ -538,7 +538,29 @@ export interface Toast {
   severity: number;
   /** An autopilot text (its pop-ups follow the autopilot setting). */
   autopilot?: boolean;
+  /** Texts folded into one card (one vehicle's "PreArm: …" checks): its key and heading. */
+  group?: string;
+  title?: string;
+  /** The card's texts in arrival order; one that stops repeating drops out. */
+  lines?: ToastLine[];
 }
+
+/** One text inside a grouped pop-up. */
+export interface ToastLine {
+  text: string;
+  raw: string;
+  item?: number;
+  severity: number;
+  /** Last seen, ms. */
+  at: number;
+}
+
+/** A grouped text not sent again for this long is no longer current (ArduPilot repeats failing checks every 30 s). */
+export const TOAST_LINE_TTL = 40_000;
+/** Pop-ups kept, newest last; the Fly view shows the last TOAST_VISIBLE of them and "+N more". */
+const TOAST_KEEP = 8;
+export const TOAST_VISIBLE = 3;
+const KIND_OF = (sev: number): Toast["kind"] => (sev <= 3 ? "error" : sev === 4 ? "warn" : "info");
 
 export interface ToastOptions {
   /** Its message in the log already (an autopilot text); otherwise warnings and errors are logged here. */
@@ -551,6 +573,8 @@ export interface ToastOptions {
   raw?: string;
   /** MAVLink severity, when finer than the kind (an autopilot emergency vs error). */
   severity?: number;
+  /** Fold into one card with other texts of this key: the card's heading and this text's line. */
+  group?: { key: string; title: string; line: string };
 }
 
 export interface AppStore {
@@ -645,6 +669,8 @@ export interface AppStore {
   setSettings: (p: Partial<Settings>) => void;
   toast: (kind: Toast["kind"], text: string, o?: ToastOptions) => void;
   dismissToast: (id: number) => void;
+  /** Take texts out of the pop-ups (a grouped card keeps its other lines). */
+  dropToastLines: (match: (raw: string, sysid: number | null) => boolean) => void;
   /** Open a drawer on its own side, or close it if it is already open. */
   openDrawer: (d: DrawerId) => void;
   /** Open a drawer on its own side (no toggle). */
@@ -737,14 +763,40 @@ export const useApp = create<AppStore>((set, get) => ({
     const pops = popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || mustPopUp(severity, raw, sysid);
     // Silenced for a while: listed above, but no pop-up.
     if (!pops || isMuted(raw) || findSilence(raw, sysid)) return;
-    // The same text while it is still up: count it instead of stacking a copy.
-    const same = get().toasts.find((x) => x.kind === kind && x.text === text);
+    const g = o?.group;
+    // The same text (or group) while it is still up: update it instead of stacking a copy.
+    const same = g ? get().toasts.find((x) => x.group === g.key) : get().toasts.find((x) => !x.group && x.kind === kind && x.text === text);
     const id = same ? same.id : ++toastId;
-    const next: Toast = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, ...(o?.source === "autopilot" ? { autopilot: true } : {}) };
-    set({ toasts: same ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.slice(-3), next] });
+    let next: Toast;
+    if (g) {
+      // One card per vehicle and kind of text: a repeat refreshes its line in
+      // place, a new text adds a line, a text not repeated lately drops out.
+      const now = Date.now();
+      const line: ToastLine = { text: g.line, raw, item, severity, at: now };
+      const old = (same?.lines ?? []).filter((l) => l.raw === raw || now - l.at < TOAST_LINE_TTL);
+      const at = old.findIndex((l) => l.raw === raw);
+      const lines = at >= 0 ? old.map((l, i) => (i === at ? line : l)) : [...old, line];
+      const worst = Math.min(...lines.map((l) => l.severity));
+      next = { id, kind: KIND_OF(worst), text: g.title || g.line, count: (same?.count ?? 0) + 1, item, raw, sysid, severity: worst, group: g.key, title: g.title, lines, ...(o?.source === "autopilot" ? { autopilot: true } : {}) };
+    } else {
+      next = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, ...(o?.source === "autopilot" ? { autopilot: true } : {}) };
+    }
+    set({ toasts: same ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.slice(1 - TOAST_KEEP), next] });
     clearTimeout(toastTimers.get(id));
-    const secs = toastSeconds(kind);
+    const secs = toastSeconds(next.kind);
     if (secs > 0) toastTimers.set(id, setTimeout(() => get().dismissToast(id), secs * 1000));
+  },
+  dropToastLines: (match) => {
+    for (const x of get().toasts) {
+      if (!x.lines) {
+        if (match(x.raw, x.sysid)) get().dismissToast(x.id);
+        continue;
+      }
+      const lines = x.lines.filter((l) => !match(l.raw, x.sysid));
+      if (lines.length === x.lines.length) continue;
+      if (!lines.length) get().dismissToast(x.id);
+      else set({ toasts: get().toasts.map((y) => (y.id === x.id ? { ...y, lines, kind: KIND_OF(Math.min(...lines.map((l) => l.severity))) } : y)) });
+    }
   },
   dismissToast: (id) => {
     clearTimeout(toastTimers.get(id));
