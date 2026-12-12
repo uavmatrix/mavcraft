@@ -1,3 +1,4 @@
+import { save2d, saved2d, viewKey } from "../lib/flyMapView";
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
 import { isMobile, isPhone } from "../lib/platform";
@@ -128,7 +129,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   const mapRef = useRef<L.Map | null>(null);
   const missionLayer = useRef<L.LayerGroup | null>(null);
   const traffic = useRef<ReturnType<typeof addTrafficLayer> | null>(null);
-  const [follow, setFollow] = useState(!editable);
+  // Coming back from another page: the Fly map as it was left (Plan starts afresh).
+  const [restore] = useState(() => (editable ? null : saved2d(viewKey(windowed))));
+  const [follow, setFollow] = useState(restore ? restore.follow : !editable);
   const followRef = useRef(follow);
   followRef.current = follow;
   const { t } = useTranslation();
@@ -138,7 +141,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   });
   const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
   const [problem, setProblem] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(16);
+  const [zoom, setZoom] = useState(restore?.zoom ?? 16);
   const readout = useRef<HTMLDivElement>(null);
   const buttons = useRef<HTMLDivElement>(null);
   useBlocker("mapButtons", buttons);
@@ -153,14 +156,16 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const t0 = live.t;
     const start: [number, number] = t0?.has_position ? [t0.lat, t0.lon] : [59.9118, 10.7509];
     // No +/- buttons: scroll, pinch and double-click zoom.
-    const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(start, 16);
+    const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(restore?.center ?? start, restore?.zoom ?? 16, { animate: false });
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
     const st = useApp.getState().settings;
     traffic.current = addTrafficLayer(map, { show: st.adsbShow, labels: st.adsbLabels, selectable: !editable });
-    const ghost = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
+    // Back from another page during a replay: draw its whole-flight track at once (lastGhost below skips the refit).
+    const ghost = L.polyline(restore ? live.ghost : [], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
     const trail = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.7 }).addTo(map);
-    let lastGhost: [number, number][] = [];
+    // A ghost track already framed before the user left is drawn above but not framed again.
+    let lastGhost: [number, number][] = restore ? live.ghost : [];
     let lastTrailRev = live.trailRev;
     const vehicle = L.marker(start, {
       icon: activeIcon("arrow", useApp.getState().settings.vehicleIconStyle, ACTIVE_COLOR, vehicleIconSize(0)),
@@ -169,7 +174,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       zIndexOffset: 1000,
     });
     if (!editable) vehicle.on("contextmenu", activeMenu).on("click", activeClick);
-    const fleet = editable ? null : fleetLayer(map, () => setFollow(true));
+    const fleet = editable ? null : fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : undefined);
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
     const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
@@ -189,7 +194,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const home = L.marker(start, { icon: homeIcon, interactive: false });
     let shown = false;
     // "est": centred on a last known spot without a fix; "fix": on a real fix.
-    let centered: "" | "est" | "fix" = "";
+    let centered: "" | "est" | "fix" = restore?.centered ?? "";
+    // After a restore, a follow that has to catch up with a vehicle that moved
+    // while the map was away jumps there instead of gliding.
+    let snapFollow = !!restore;
     let lastNote = "";
     let lastTrailLen = 0;
     let lastLat = NaN;
@@ -278,8 +286,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         } else if (followRef.current && centered && !fleet?.followsOther() && !fleet?.fitsAll()) {
           // Follow in steps: only re-centre when the vehicle leaves the middle
           // 60% of the view, so the map isn't nudged on every pixel of movement.
-          if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, { animate: true, duration: 0.4 });
+          if (!map.getBounds().pad(-0.2).contains(pos)) map.panTo(pos, snapFollow ? { animate: false } : { animate: true, duration: 0.4 });
         }
+        snapFollow = false;
       }
       const app = useApp.getState();
       const icon = frameIcon(tel.class, tel.mav_type, app.profile?.kind.vtol);
@@ -369,6 +378,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     ro.observe(el.current!);
     return () => {
       cancelAnimationFrame(raf);
+      if (!editable) {
+        const c = map.getCenter();
+        save2d(viewKey(windowed), { center: [c.lat, c.lng], zoom: map.getZoom(), follow: followRef.current, centered, fleetFitted: fleet?.fitted() ?? false });
+      }
       geofence();
       airspace();
       ground?.();

@@ -23,15 +23,19 @@ interface Entry {
 }
 
 /** Attach the fleet layer; returns `frame` (call every animation frame) and `remove`. */
-export function fleetLayer(map: L.Map, followActive: () => void) {
+export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fitted: boolean }) {
   const group = L.layerGroup().addTo(map);
   const entries = new Map<number, Entry>();
   let rev = -1;
   let selKey = "";
   let cfgKey = "";
   let meta: unknown = null;
-  let follow: number | null = null;
-  let fitted = false;
+  // Restored (the Fly map came back from another page): already following
+  // whatever the fleet follows, so the map isn't moved to it again.
+  let follow: number | null = restore ? useFleet.getState().follow : null;
+  let fitted = restore?.fitted ?? false;
+  // The first move after a restore catches up at once instead of gliding.
+  let snap = !!restore;
   let lastFit = 0;
   // A pan is caught by FlyMap's dragstart; zooming by hand ends "fit all" here.
   const byHand = () => {
@@ -168,8 +172,9 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
         else e.trail.setLatLngs(tr);
         e.trailLen = tr.length;
       }
-      if (follow === v.sysid && !map.getBounds().pad(-0.2).contains([spot.lat, spot.lon])) map.panTo([spot.lat, spot.lon], { animate: true, duration: 0.4 });
+      if (follow === v.sysid && !map.getBounds().pad(-0.2).contains([spot.lat, spot.lon])) map.panTo([spot.lat, spot.lon], snap ? { animate: false } : { animate: true, duration: 0.4 });
     }
+    snap = false;
     if (!fleet && group.hasLayer(activeRing)) group.removeLayer(activeRing);
     for (const [sysid, e] of entries) {
       if (seen.has(sysid)) continue;
@@ -206,7 +211,7 @@ export function fleetLayer(map: L.Map, followActive: () => void) {
     const best = map.getBoundsZoom(bounds, false, pad.tl.add(pad.br));
     if (!inside || best >= map.getZoom() + 2) {
       lastFit = now;
-      map.fitBounds(bounds, { ...opts, animate: true, duration: 0.5 });
+      map.fitBounds(bounds, snap ? { ...opts, animate: false } : { ...opts, animate: true, duration: 0.5 });
     }
   };
 
