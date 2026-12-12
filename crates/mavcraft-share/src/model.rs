@@ -66,6 +66,11 @@ pub struct SharedVehicle {
     /// Climb rate, m/s.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub climb: Option<f32>,
+    /// Roll and pitch, degrees (the viewer's HUD).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roll: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pitch: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

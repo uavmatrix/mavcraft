@@ -4,7 +4,7 @@
 // with Video on and someone is watching; otherwise nothing is encoded or sent.
 //
 // Wire form (inside the sealed frames, so the relay never sees it):
-// - config: JSON { v: 2, streams: [{ name, color, codec, description, width, height } | null, …] },
+// - config: JSON { v: 2, streams: [{ name, color, vehicle, codec, description, width, height } | null, …] },
 //   by stream number; sent before every key frame of any stream.
 // - frame: [timestamp µs i64 LE][stream u8][AVC data].
 import { invoke } from "@tauri-apps/api/core";
@@ -178,6 +178,8 @@ function start(url: string, stream: number, config: VideoEncoderConfig, fps: num
         configs[stream] = {
           name: sourceName(url).text,
           color: owner?.color ?? null,
+          // The core turns this into the share's own vehicle number.
+          sysid: owner?.sysid ?? null,
           codec: dc.codec,
           description: Array.from(desc),
           width: dc.codedWidth ?? w,
