@@ -47,7 +47,8 @@ export function FlyView() {
   const poppedOut = s.detached.includes(s.settings.videoUrl);
   const realVideo = s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
   // The demo shows its synthetic camera while no real video is on.
-  const demoCam = s.demo && !replaying && !realVideo;
+  // Not while the main stream is out with the HUD: the panel leaves the view then, demo or not.
+  const demoCam = s.demo && !replaying && !realVideo && !mainPanelOut(s);
   const mainUrl = demoCam ? DEMO_CAMERA : s.settings.videoUrl;
   const videoOn = replaying ? !!rec : realVideo || demoCam;
   // The HUD is in a window of its own: the HUD window, or the main stream's window with the HUD over it.

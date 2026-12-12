@@ -1,7 +1,7 @@
 // Never lose the HUD. When the HUD (or the main stream with the HUD over it)
 // pops out into its own window, the main window hides its own copy. That is only
 // safe while the window can be seen and answers, so:
-// - each pop-out that shows the HUD sends a heartbeat to the main window; if it
+// - each pop-out whose HUD is mounted sends a heartbeat to the main window; if it
 //   stops (the window hung or its webview crashed), the HUD comes back in the
 //   main window at once, with a message, and goes away again if beats resume;
 // - a window that ends up on no monitor (one unplugged, or a restart on fewer
@@ -10,7 +10,7 @@
 // The Rail's "HUD out" chip brings it back by hand.
 import i18n from "../i18n";
 import { useApp } from "./store";
-import { workerClock } from "./hudOutput";
+import { workerClock } from "./workerClock";
 import { HUD_LABEL, mainPanelOut, videoWindowLabel } from "./video";
 
 export const HUD_ALIVE = "mavcraft://hud-alive";
@@ -129,12 +129,42 @@ export async function startHudGuard() {
   });
 }
 
-/** A pop-out that shows the HUD: tell the main window it is alive, from a worker clock so a background window keeps beating. */
-export async function startHudHeartbeat() {
-  const { emitTo } = await import("@tauri-apps/api/event");
-  const { getCurrentWindow } = await import("@tauri-apps/api/window");
-  const label = getCurrentWindow().label;
-  const beat = () => void emitTo("main", HUD_ALIVE, label).catch(() => {});
-  beat();
-  workerClock(BEAT_MS, beat);
+let holders = 0;
+let stopBeat: (() => void) | null = null;
+
+/**
+ * A pop-out's HUD is on screen: tell the main window it is alive, from a worker
+ * clock so a background window keeps beating. Held by the mounted HUD itself
+ * (components/Hud.tsx), so beats stop when an error screen replaces it and the
+ * main window takes the HUD back. Returns the release.
+ */
+export function holdHudHeartbeat(): () => void {
+  holders++;
+  if (holders === 1) {
+    let stopped = false;
+    let stopClock: (() => void) | null = null;
+    stopBeat = () => {
+      stopped = true;
+      stopClock?.();
+    };
+    void (async () => {
+      const { emitTo } = await import("@tauri-apps/api/event");
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      if (stopped) return;
+      const label = getCurrentWindow().label;
+      const beat = () => void emitTo("main", HUD_ALIVE, label).catch(() => {});
+      beat();
+      stopClock = workerClock(BEAT_MS, beat);
+    })().catch(() => {});
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holders--;
+    if (holders === 0) {
+      stopBeat?.();
+      stopBeat = null;
+    }
+  };
 }

@@ -31,7 +31,7 @@ import { pageWindowTitle, parsePageKey } from "./lib/pageWindows";
 import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
 import { startSubWatch } from "./lib/sub";
-import { startHudGuard, startHudHeartbeat } from "./lib/hudGuard";
+import { startHudGuard } from "./lib/hudGuard";
 
 startPlatform();
 startUiScale();
@@ -62,8 +62,6 @@ if (inTauri) {
   void startLoiterBridge(POPOUT);
   // Phone/tablet: opening and saving files isn't there yet; say so instead of doing nothing.
   if (isMobile) void listen("dialog-unsupported", () => useApp.getState().toast("info", i18n.t("mobile.noFiles")));
-  // Windows that can show the HUD tell the main window they are alive (lib/hudGuard.ts).
-  if (inTauri && (WINDOW.kind === "video" || WINDOW.kind === "hud")) void startHudHeartbeat().catch(() => {});
   // Only the main window watches the board and checks for updates.
   if (!POPOUT) {
     void serveMapWindow();

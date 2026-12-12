@@ -23,6 +23,12 @@ import { CONTROLS_H, controlsFit, floorDepth, subModeLabel, subOf } from "../lib
 import type { SubTelemetry } from "../lib/core";
 import { SubHudControls } from "./SubHudControls";
 import { hudWindowShown } from "../lib/video";
+import { holdHudHeartbeat } from "../lib/hudGuard";
+import { WINDOW } from "../lib/popout";
+import { inTauri } from "../lib/core";
+
+/** Windows whose HUD the main window counts on (lib/hudGuard.ts). */
+const BEATS = inTauri && (WINDOW.kind === "video" || WINDOW.kind === "hud");
 
 // Synthetic terrain behind the HUD: CesiumJS loads only once it is turned on.
 const SynthView = lazy(() => import("./map3d/SynthView"));
@@ -94,6 +100,8 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
   // Names of every value the HUD can show: the listed ones and those placed by a layout.
   const user = useMemo(() => [...new Set([...listed, ...Object.values(layouts ?? {}).flatMap((l) => l?.values ?? [])])], [listed, layouts]);
   const detached = useApp(hudWindowShown);
+  // In the HUD's own window or a video window, a mounted HUD tells the main window it is on screen (lib/hudGuard.ts).
+  useEffect(() => (BEATS && !sample ? holdHudHeartbeat() : undefined), [sample]);
   // With no video under it, the HUD can show the terrain ahead instead of its plain sky and ground (not in the layout editor).
   const synth = useSynth((p) => p.behindHud) && !transparent && !vehicle && !sample;
   const terrainOn = useRef(false);

@@ -347,12 +347,12 @@ export function videoWindowHasHud(url: string, st: Pick<Settings, "videoWindowHu
 /** Streams that keep their own HUD choice; older ones are forgotten. */
 const HUD_FOR_MAX = 20;
 
-/** Show or hide the HUD in `url`'s own window. Also the start for windows with no choice of their own. */
-export function setVideoWindowHud(url: string, on: boolean) {
+/** Show or hide the HUD in `url`'s own window. By hand (`asDefault`) it is also the start for windows with no choice of their own. */
+export function setVideoWindowHud(url: string, on: boolean, asDefault = true) {
   const st = useApp.getState();
   const rest = Object.entries(st.settings.videoWindowHudFor ?? {}).filter(([u]) => u !== url);
   const kept = Object.fromEntries([...rest.slice(-(HUD_FOR_MAX - 1)), [url, on]]);
-  st.setSettings({ videoWindowHud: on, videoWindowHudFor: kept });
+  st.setSettings(asDefault ? { videoWindowHud: on, videoWindowHudFor: kept } : { videoWindowHudFor: kept });
 }
 
 /**
@@ -400,7 +400,9 @@ export const detachVideo = mainOnly("detachVideo", detachVideoHere);
 
 async function detachVideoHere(url: string, hud?: boolean) {
   const s = useApp.getState();
-  if (typeof hud === "boolean") setVideoWindowHud(url, hud);
+  // Each window keeps the look it opened with, so a later default can't change it or its restore.
+  if (typeof hud === "boolean") setVideoWindowHud(url, hud, false);
+  else if (s.settings.videoWindowHudFor?.[url] === undefined) setVideoWindowHud(url, videoWindowHasHud(url), false);
   if (s.detached.includes(url)) return focusDetached(url);
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const label = videoWindowLabel(url);

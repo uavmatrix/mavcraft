@@ -168,6 +168,16 @@ describe("popping out the Fly panel", () => {
     expect(mainPanelOut(useApp.getState())).toBe(false);
   });
 
+  it("a window opened without a choice keeps the look it opened with", async () => {
+    await detachVideo("rtsp://tile", undefined);
+    expect(useApp.getState().settings.videoWindowHudFor["rtsp://tile"]).toBe(false);
+    useApp.getState().setSettings({ hudOverVideo: "full" });
+    await detachMainPanel();
+    // The panel's pop-out doesn't change the other window, nor the default for new ones.
+    expect(videoWindowHasHud("rtsp://tile")).toBe(false);
+    expect(useApp.getState().settings.videoWindowHud).toBe(false);
+  });
+
   it("keeps each window's choice, and the last one for new windows", () => {
     setVideoWindowHud("rtsp://a", true);
     setVideoWindowHud("rtsp://b", false);
