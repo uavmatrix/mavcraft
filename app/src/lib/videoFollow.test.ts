@@ -31,6 +31,8 @@ beforeEach(() => {
     settings: { ...DEFAULT_SETTINGS, videoUrl: camA, videoAutoStart: true, uavcastDrones: [{ id: dfA, name: "", boardName: "DF1" }, { id: dfB, name: "", boardName: "DF3" }, { id: dfC, name: "", boardName: "PI5" }] },
     videoSenders: {},
     videoSources: [],
+    detached: [],
+    recording: {},
   } as never);
   useUavlink.setState({ links: [link(dfA, [camA]), link(dfB, [camB1, camB2]), link(dfC, [])] });
   useFleet.setState({ vehicles: [vehicle(1, `uavlink:${dfA}`, true), vehicle(2, `uavlink:${dfB}`), vehicle(3, `uavlink:${dfC}`)] });
@@ -94,5 +96,67 @@ describe("the main video follows the active vehicle", () => {
     useLogs.setState({ replay: {} } as never);
     setActive(2);
     expect(main()).toBe(camA);
+  });
+
+  it("skips a camera open in its own window and leaves a main stream in one alone", () => {
+    useApp.setState({ detached: [camB1] } as never);
+    setActive(2);
+    expect(main()).toBe(camB2);
+    setActive(1);
+    useApp.setState({ detached: [camB2] } as never);
+    useApp.getState().setSettings({ videoUrl: camB2 });
+    setActive(3);
+    setActive(1);
+    expect(main()).toBe(camB2);
+  });
+
+  it("never replaces a capture device, even one tied to a vehicle", () => {
+    const cap = "capture:abc";
+    useApp.getState().setSettings({ videoUrl: cap, videoVehicle: { [cap]: 1 } });
+    setActive(2);
+    expect(main()).toBe(cap);
+  });
+
+  it("doesn't split a recording", () => {
+    useApp.setState({ recording: { [camA]: { since: 1, path: "x" } } } as never);
+    setActive(2);
+    expect(main()).toBe(camA);
+  });
+
+  it("remembers a camera after it has left the recent list", () => {
+    const own = "rtsp://192.168.1.20/cam";
+    useFleet.setState({ vehicles: [vehicle(1, `uavlink:${dfA}`, true), vehicle(4, "tcpout:192.168.1.20:5760")] });
+    setActive(4);
+    useApp.getState().setSettings({ videoUrl: own, recentVideo: [] });
+    setActive(1);
+    expect(main()).toBe(camA);
+    setActive(4);
+    expect(main()).toBe(own);
+  });
+
+  it("switches once the new vehicle's cameras turn up, unless the user picked a stream first", () => {
+    useUavlink.setState({ links: [link(dfA, [camA]), link(dfB, [])] });
+    setActive(2);
+    expect(main()).toBe(camA);
+    useUavlink.setState({ links: [link(dfA, [camA]), link(dfB, [camB1])] });
+    expect(main()).toBe(camB1);
+
+    setActive(1);
+    useUavlink.setState({ links: [link(dfA, [camA]), link(dfB, [])] });
+    setActive(2);
+    useApp.getState().setSettings({ videoUrl: "rtsp://10.9.9.9/cam" });
+    useUavlink.setState({ links: [link(dfA, [camA]), link(dfB, [camB1])] });
+    expect(main()).toBe("rtsp://10.9.9.9/cam");
+  });
+
+  it("notes the main camera when its vehicle joins later", () => {
+    useFleet.setState({ vehicles: [vehicle(3, `uavlink:${dfC}`, true)] });
+    useApp.getState().setSettings({ videoUrl: camB2 });
+    useFleet.setState({ vehicles: [vehicle(3, `uavlink:${dfC}`, true), vehicle(2, `uavlink:${dfB}`)] });
+    useFleet.setState({ vehicles: [vehicle(1, `uavlink:${dfA}`), vehicle(2, `uavlink:${dfB}`, true), vehicle(3, `uavlink:${dfC}`)] });
+    setActive(1);
+    expect(main()).toBe(camA);
+    setActive(2);
+    expect(main()).toBe(camB2);
   });
 });
