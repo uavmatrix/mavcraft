@@ -11,13 +11,13 @@
 
 **A fast, modern, open-source ground control station for ArduPilot and PX4.**
 
-A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux.
+A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux, and as an app on Android phones and tablets.
 Rust core, Tauri shell, React interface.
 
 [![CI](https://github.com/uavmatrix/mavcraft/actions/workflows/ci.yml/badge.svg)](https://github.com/uavmatrix/mavcraft/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/uavmatrix/mavcraft?include_prereleases&sort=semver&label=release&color=ff7a00)](https://github.com/uavmatrix/mavcraft/releases)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-555)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-555)
 ![Autopilots](https://img.shields.io/badge/autopilots-ArduPilot%20%7C%20PX4-555)
 
 [Download](https://github.com/uavmatrix/mavcraft/releases/latest) ·
@@ -87,8 +87,9 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 | Windows 10 and 11 (x64) | `.exe` installer from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
 | macOS (Apple silicon and Intel, one universal app) | `.dmg` from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
 | Linux (x64) | `.AppImage` or `.deb` from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
+| Android (phones and tablets) | `.apk` from the [MavCraft page on the UAVmatrix Store](https://uavmatrix.com/mavcraft) |
 
-Installed apps update themselves from the [UAVmatrix Store](https://uavmatrix.com/products). Update notices are quiet, and an update never installs while a vehicle is armed.
+Installed desktop apps update themselves from the [UAVmatrix Store](https://uavmatrix.com/products). Update notices are quiet, and an update never installs while a vehicle is armed.
 
 Pre-releases (tags like `v0.3.0-beta.1`) go to the beta channel.
 
