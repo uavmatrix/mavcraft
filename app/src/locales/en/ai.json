@@ -3,7 +3,7 @@
   "safety": "It never sends commands to the flight controller.",
   "safetyMore": "It reads and suggests. A change reaches the vehicle only when you press Write yourself, the same as any change you make.",
   "enable": "Assistant",
-  "enableHelp": "Off by default. Nothing is sent anywhere while it is off.",
+  "enableHelp": "Off by default; saving a key turns it on. Open it from the sparkle tab at the bottom of the right rail. Nothing is sent anywhere while it is off.",
   "provider": "Provider",
   "providers": { "anthropic": "Anthropic", "openai": "OpenAI", "custom": "Own server" },
   "providerHelp": {
