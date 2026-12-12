@@ -10,6 +10,11 @@ import type { AiContext } from "./tools";
 import { APP_SETTINGS } from "./tools";
 import type { AiShare } from "./settings";
 
+/** Which vehicle, on which link, the app is showing now (null when none). */
+export function vehicleKey(s: { t: { sysid: number; compid: number } | null; linkUrl?: string | null } = useApp.getState()): string | null {
+  return s.t ? `${s.linkUrl ?? ""}#${s.t.sysid}:${s.t.compid}` : null;
+}
+
 export function snapshot(share: AiShare): AiContext {
   const s = useApp.getState();
   const t = s.t;
@@ -19,6 +24,7 @@ export function snapshot(share: AiShare): AiContext {
   return {
     vehicle: t
       ? {
+          id: vehicleKey(s) ?? "",
           sysid: t.sysid,
           firmware: t.firmware,
           flavor: t.flavor,

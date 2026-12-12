@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, Check, ExternalLink, Loader2, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
 import { applySetting, openSetting, stageInParams } from "../lib/ai/apply";
+import { vehicleKey } from "../lib/ai/context";
 import { loadKeyState, modelOf, ready, useAiKeys, useAiPrefs } from "../lib/ai/settings";
 import type { Proposal } from "../lib/ai/tools";
 import { useApp } from "../lib/store";
@@ -152,7 +153,9 @@ function ParamCard({ proposals }: { proposals: Extract<Proposal, { kind: "param"
   const { t } = useTranslation();
   const [staged, setStaged] = useState(false);
   const [gone, setGone] = useState(false);
-  const vehicle = useApp((s) => !!s.t);
+  // Checked against one vehicle: it can't be staged once another is shown.
+  const here = useApp((s) => vehicleKey(s));
+  const sameVehicle = proposals.every((p) => p.vehicle === here);
   if (gone) return null;
   const warnings = [...new Set(proposals.flatMap((p) => p.warnings))];
   return (
@@ -186,10 +189,9 @@ function ParamCard({ proposals }: { proposals: Extract<Proposal, { kind: "param"
       <div className="flex items-center gap-1.5 px-2.5 py-2 border-t border-primary/20">
         <button
           className={`btn h-7 px-2 text-xs ${staged ? "" : "btn-primary"}`}
-          disabled={!vehicle}
+          disabled={!sameVehicle}
           onClick={() => {
-            stageInParams(proposals);
-            setStaged(true);
+            if (stageInParams(proposals)) setStaged(true);
           }}
           data-ai-stage
         >
@@ -201,7 +203,9 @@ function ParamCard({ proposals }: { proposals: Extract<Proposal, { kind: "param"
             {t("ai.card.dismiss")}
           </button>
         )}
-        <span className="ms-auto text-[10.5px] text-dim">{t("ai.card.youWrite")}</span>
+        <span className="ms-auto text-[10.5px] text-dim" data-ai-other-vehicle={sameVehicle ? undefined : ""}>
+          {sameVehicle ? t("ai.card.youWrite") : t("ai.card.otherVehicle")}
+        </span>
       </div>
     </div>
   );

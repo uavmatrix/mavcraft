@@ -68,6 +68,7 @@
     "stageAll": "Review {{count}} in Params",
     "staged": "Staged in Params",
     "youWrite": "You press Write",
+      "otherVehicle": "For another vehicle: ask again",
     "apply": "Apply",
     "applied": "Applied",
     "dismiss": "Dismiss",
@@ -83,6 +84,7 @@
   "stagedHint": "Filled in by the assistant. Press Write to send it to the vehicle, or Esc to drop it.",
   "unstage": "Drop this staged value",
   "err": {
+    "keyDelete": "The system keychain refused to delete the key, so it is still saved.",
     "noKey": "No API key saved for this provider. Add one in App settings › AI assistant.",
     "auth": "The provider refused the API key.",
     "rateLimited": "The provider says you are asking too fast or are out of credit. Try again in a moment.",

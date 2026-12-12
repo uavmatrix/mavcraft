@@ -11,13 +11,13 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     params[p.name] = p;
   const docs: Docs = {
     SERIAL0_BAUD: { g: "SERIAL", t: "e", s: "Serial0 baud rate", v: { "57": "57600", "115": "115200", "921": "921600" }, r: 1 },
-    SERIAL0_PROTOCOL: { g: "SERIAL", t: "e", s: "Console protocol selection", v: { "-1": "None", "1": "MAVLink1", "2": "MAVLink2", "5": "GPS" } },
+    SERIAL0_PROTOCOL: { g: "SERIAL", t: "e", s: "Console protocol selection", v: { "-1": "None", "1": "MAVLink1", "2": "MAVLink2", "5": "GPS", "43": "MAVLink High Latency" } },
     RTL_ALT: { g: "RTL", t: "i", s: "RTL Altitude", u: "cm", min: 30, max: 300000 },
     INS_ACCOFFS_X: { g: "INS", t: "f", s: "Accelerometer offsets", cal: 1 },
     STAT_RUNTIME: { g: "STAT", t: "i", s: "Total run time", ro: 1 },
   };
   return {
-    vehicle: { sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: "Copter-4.6", board: null },
+    vehicle: { id: "udp#1:1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: "Copter-4.6", board: null },
     params,
     defaults: { RTL_ALT: 1500 },
     docs,
@@ -65,10 +65,41 @@ describe("assistant tools", () => {
     expect(runTool("propose_param_change", { name: "RTL_ALT", value: 1500, why: "" }, ctx()).proposal).toBeUndefined();
   });
 
-  it("falls back to ArduPilot's baud codes without docs", () => {
-    const r = runTool("propose_param_change", { name: "SERIAL1_BAUD", value: 57600, why: "" }, ctx({ docs: null }));
+  it("falls back to ArduPilot's baud codes when a port has no docs", () => {
+    const r = runTool("propose_param_change", { name: "SERIAL1_BAUD", value: 57600, why: "" }, ctx({ docs: {} }));
     expect(r.isError).toBe(true);
     expect(JSON.stringify(r.content)).toContain("57 (57600)");
+  });
+
+  it("proposes nothing it can't check, and binds a proposal to its vehicle", () => {
+    // Docs not loaded yet: no proposal.
+    expect(runTool("propose_param_change", { name: "RTL_ALT", value: 2000, why: "" }, ctx({ docs: null })).isError).toBe(true);
+    // Whole-number parameters stay whole even without docs for them.
+    expect(runTool("propose_param_change", { name: "STAT_RUNTIME", value: 1.5, why: "" }, ctx({ docs: {} })).isError).toBe(true);
+    expect(runTool("propose_param_change", { name: "SERIAL1_BAUD", value: "", why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_param_change", { name: "rtl_alt", value: 2000, why: "" }, ctx()).proposal).toMatchObject({ name: "RTL_ALT", vehicle: "udp#1:1" });
+  });
+
+  it("finds mixed-case parameter names", () => {
+    const c = ctx({ docs: {} });
+    c.params.Sf_RtSpeed = param("Sf_RtSpeed", 5, 9);
+    const f = runTool("find_params", { query: "rtspeed" }, c).content as { params: { name: string }[] };
+    expect(f.params.map((p) => p.name)).toEqual(["Sf_RtSpeed"]);
+    expect(runTool("param_details", { name: "SF_RTSPEED" }, c).content).toMatchObject({ name: "Sf_RtSpeed", value: 5 });
+    expect(runTool("propose_param_change", { name: "sf_rtspeed", value: 8, why: "" }, c).proposal).toMatchObject({ name: "Sf_RtSpeed", to: 8 });
+  });
+
+  it("treats MAVLink High Latency (43) as MAVLink", () => {
+    const c = ctx();
+    c.params.SERIAL1_PROTOCOL = param("SERIAL1_PROTOCOL", 43);
+    expect(runTool("propose_param_change", { name: "SERIAL1_PROTOCOL", value: -1, why: "" }, c).proposal).toMatchObject({ warnings: ["mavlinkOff"] });
+    expect(runTool("propose_param_change", { name: "SERIAL0_PROTOCOL", value: 43, why: "" }, ctx()).proposal).toMatchObject({ warnings: ["usbPort"] });
+  });
+
+  it("takes only true or false for on/off settings", () => {
+    expect(runTool("propose_setting_change", { key: "mapDark", value: 1, why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_setting_change", { key: "mapDark", value: "on", why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_setting_change", { key: "mapDark", value: "true", why: "" }, ctx()).proposal).toMatchObject({ to: true });
   });
 
   it("reads params, docs and serial ports", () => {

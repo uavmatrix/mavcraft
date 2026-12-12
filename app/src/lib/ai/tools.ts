@@ -9,13 +9,15 @@
 import type { Param, StatusText, Telemetry } from "../core";
 import { docFor, valueLabel, valueList, bitList, type Doc, type Docs } from "../paramDocs";
 import { checkValue } from "../px4";
-import { BAUDS, baudRate, PROTOCOLS, portRows, setBits } from "../serialPorts";
+import { BAUDS, baudRate, isMavlink, PROTOCOLS, portRows, setBits } from "../serialPorts";
 import type { DrawerId, Settings } from "../store";
 import type { AiShare } from "./settings";
 
 /** Everything a tool may look at, copied out of the stores (context.ts). */
 export interface AiContext {
   vehicle: {
+    /** Which vehicle on which link (context.vehicleKey); a proposal is bound to it. */
+    id: string;
     sysid: number;
     firmware: string | null;
     flavor?: string;
@@ -40,6 +42,8 @@ export interface AiContext {
 export type Proposal =
   | {
       kind: "param";
+      /** The vehicle it was checked against; it can't be staged on another. */
+      vehicle: string;
       name: string;
       from: number | null;
       to: number;
@@ -192,6 +196,15 @@ function allowedValues(name: string, doc: Doc | undefined): { v: number; label: 
   return [];
 }
 
+/** The parameter's stored spelling: exact, else in any case (ACFLY uses mixed case). */
+function paramName(ctx: AiContext, raw: unknown): string {
+  const s = String(raw ?? "").trim();
+  if (ctx.params[s]) return s;
+  const u = s.toUpperCase();
+  if (ctx.params[u]) return u;
+  return Object.keys(ctx.params).find((n) => n.toUpperCase() === u) ?? u;
+}
+
 function upper(s: unknown): string {
   return String(s ?? "")
     .trim()
@@ -216,7 +229,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       const words = String(input.query ?? "").trim().toLowerCase();
       const limit = Math.min(Number(input.limit) || 30, MAX_RESULTS);
       const names = Object.keys(ctx.params).sort();
-      const byName = names.filter((n) => n.includes(q));
+      const byName = names.filter((n) => n.toUpperCase().includes(q));
       const byDoc =
         words.length > 2
           ? names.filter((n) => !byName.includes(n) && `${docOf(n)?.s ?? ""} ${docOf(n)?.l ?? ""}`.toLowerCase().includes(words))
@@ -226,7 +239,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
     }
 
     case "param_details": {
-      const n = upper(input.name);
+      const n = paramName(ctx, input.name);
       const p = ctx.params[n];
       if (!p) return { content: { error: `${n} is not a parameter on this vehicle` }, isError: true };
       const doc = docOf(n);
@@ -305,7 +318,10 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       const d = APP_SETTINGS[key];
       if (!d) return { content: { error: `${key} is not a setting you can propose; use show_setting instead` }, isError: true };
       let v = input.value as string | number | boolean;
-      if (d.type === "bool") v = v === true || v === "true";
+      if (d.type === "bool") {
+        if (v !== true && v !== false && v !== "true" && v !== "false") return { content: { error: "value must be true or false" }, isError: true };
+        v = v === true || v === "true";
+      }
       if (d.type === "number") {
         v = Number(v);
         if (!Number.isFinite(v) || v < d.min || v > d.max) return { content: { error: `value must be a number from ${d.min} to ${d.max}` }, isError: true };
@@ -326,12 +342,18 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
 }
 
 function proposeParam(input: Record<string, unknown>, ctx: AiContext): ToolResult {
-  const name = upper(input.name);
+  const name = paramName(ctx, input.name);
   const p = ctx.params[name];
-  if (!p) return { content: { error: `${name} is not a parameter on this vehicle; use find_params` }, isError: true };
+  if (!p || !ctx.vehicle) return { content: { error: `${name} is not a parameter on this vehicle; use find_params` }, isError: true };
+  // Without the vehicle's parameter documentation the value can't be checked
+  // (range, options, read-only), so nothing is proposed until it has loaded.
+  if (!ctx.docs && (ctx.vehicle.firmware === "ardupilot" || ctx.vehicle.firmware === "px4"))
+    return { content: { error: "the parameter documentation for this vehicle has not loaded yet, so the value can't be checked; ask the user to try again in a moment" }, isError: true };
   const doc = docFor(ctx.docs, name);
-  const to = Number(input.value);
+  const to = typeof input.value === "string" && input.value.trim() === "" ? NaN : Number(input.value);
   if (!Number.isFinite(to)) return { content: { error: "value must be a number" }, isError: true };
+  // The parameter's own MAVLink type says whole numbers, with or without docs.
+  if (p.ptype !== 9 && p.ptype !== 10 && !Number.isInteger(to)) return { content: { error: `${name} takes whole numbers` }, isError: true };
   if (doc?.ro) return { content: { error: `${name} is read-only; the vehicle refuses writes` }, isError: true };
   const allowed = allowedValues(name, doc);
   if (allowed.length && !doc?.b && !allowed.some((o) => Math.abs(o.v - to) < 1e-6)) {
@@ -354,9 +376,10 @@ function proposeParam(input: Record<string, unknown>, ctx: AiContext): ToolResul
   if (doc?.cal) warnings.push("calibration");
   const m = /^SERIAL(\d+)_(BAUD|PROTOCOL)$/.exec(name);
   if (m && m[1] === "0") warnings.push("usbPort");
-  if (m && m[2] === "PROTOCOL" && (p.value === 1 || p.value === 2) && to !== 1 && to !== 2) warnings.push("mavlinkOff");
+  if (m && m[2] === "PROTOCOL" && isMavlink(p.value) && !isMavlink(to)) warnings.push("mavlinkOff");
   const proposal: Proposal = {
     kind: "param",
+    vehicle: ctx.vehicle.id,
     name,
     from: p.value,
     to,

@@ -4,6 +4,7 @@ import { rowWindow } from "../lib/rowWindow";
 import { useTranslation } from "react-i18next";
 import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search, Sparkles, X } from "lucide-react";
 import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
+import { vehicleKey } from "../lib/ai/context";
 import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -75,10 +76,26 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   // only Write sends them, like a typed edit.
   const staged = useParamStage((s) => s.pending);
   const fromAssistant = useParamStage((s) => s.fromAssistant);
+  const vkey = useApp((s) => vehicleKey(s));
   useEffect(() => {
-    const got = takeStaged();
-    if (Object.keys(got).length) setEdits((e) => ({ ...e, ...Object.fromEntries(Object.entries(got).map(([k, v]) => [k, String(v)])) }));
-  }, [staged]);
+    // Only values checked against this vehicle; takeStaged drops the rest.
+    const got = takeStaged(vkey);
+    if (!Object.keys(got).length) return;
+    setEdits((e) => ({ ...e, ...Object.fromEntries(Object.entries(got).map(([k, v]) => [k, String(v)])) }));
+    // Another group would hide the staged rows that Write still includes.
+    setGroup(null);
+  }, [staged, vkey]);
+  // A suggestion was checked against one vehicle: it leaves the edits when that vehicle goes.
+  useEffect(() => {
+    const other = Object.entries(useParamStage.getState().fromAssistant).filter(([, v]) => v !== vkey);
+    if (!other.length) return;
+    setEdits((e) => {
+      const next = { ...e };
+      for (const [name] of other) delete next[name];
+      return next;
+    });
+    for (const [name] of other) forgetStaged(name);
+  }, [vkey]);
   // Drop the "from assistant" mark once its edit is written or discarded.
   // Only names already seen in edits count: the staged value lands one
   // render after it is taken.

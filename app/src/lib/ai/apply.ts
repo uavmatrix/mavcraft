@@ -4,18 +4,22 @@
 // A MavCraft setting changes this computer's settings, never the vehicle.
 import { revealSetting } from "../settingsIndex";
 import { useApp } from "../store";
+import { vehicleKey } from "./context";
 import { stageParam } from "./stage";
 import type { Proposal } from "./tools";
 
 /** Stage parameter proposals in the Params page and open it on them. */
-export function stageInParams(ps: Proposal[]) {
-  const params = ps.filter((p): p is Extract<Proposal, { kind: "param" }> => p.kind === "param");
-  if (!params.length) return;
-  for (const p of params) stageParam(p.name, p.to);
+export function stageInParams(ps: Proposal[]): boolean {
+  // Only suggestions checked against the vehicle shown now.
+  const here = vehicleKey();
+  const params = ps.filter((p): p is Extract<Proposal, { kind: "param" }> => p.kind === "param" && p.vehicle === here);
+  if (!params.length) return false;
+  for (const p of params) stageParam(p.name, p.to, p.vehicle);
   const s = useApp.getState();
   const filter = params.length === 1 ? params[0].name : commonPrefix(params.map((p) => p.name));
   // An unpinned assistant drawer would cover the page's Write button.
   s.set({ view: "params", paramFilter: filter, ...(s.drawerPinned ? {} : { drawer: null }) });
+  return true;
 }
 
 /** Apply a MavCraft setting the user accepted. */

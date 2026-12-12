@@ -24,10 +24,10 @@ import type { AiContext } from "./tools";
 
 function ctx(): AiContext {
   return {
-    vehicle: { sysid: 1, firmware: "ardupilot", class: "copter", armed: true, mode: "LOITER", release: null, board: null },
+    vehicle: { id: "udp#1:1", sysid: 1, firmware: "ardupilot", class: "copter", armed: true, mode: "LOITER", release: null, board: null },
     params: { SERIAL0_BAUD: { name: "SERIAL0_BAUD", value: 115, ptype: 4, index: 0 } },
     defaults: {},
-    docs: null,
+    docs: {},
     messages: [],
     telemetry: null,
     settings: {},
@@ -74,11 +74,24 @@ describe("assistant conversation", () => {
   });
 
   it("staging puts the value in the Params page's edits, still unsent", () => {
-    stageInParams([{ kind: "param", name: "SERIAL0_BAUD", from: 115, to: 57, reboot: true, why: "", warnings: [] }]);
+    useApp.setState({ t: { sysid: 1, compid: 1 } as never, linkUrl: "udp" });
+    expect(stageInParams([{ kind: "param", vehicle: "udp#1:1", name: "SERIAL0_BAUD", from: 115, to: 57, reboot: true, why: "", warnings: [] }])).toBe(true);
     expect(useApp.getState().view).toBe("params");
     expect(useApp.getState().paramFilter).toBe("SERIAL0_BAUD");
-    expect(takeStaged()).toEqual({ SERIAL0_BAUD: 57 });
+    expect(takeStaged("udp#1:1")).toEqual({ SERIAL0_BAUD: 57 });
     expect(calls).toEqual([]);
+  });
+
+  it("a suggestion checked against one vehicle is never staged on another", () => {
+    useApp.setState({ t: { sysid: 2, compid: 1 } as never, linkUrl: "udp" });
+    expect(stageInParams([{ kind: "param", vehicle: "udp#1:1", name: "SERIAL0_BAUD", from: 115, to: 57, reboot: true, why: "", warnings: [] }])).toBe(false);
+    expect(useParamStage.getState().pending).toEqual({});
+    // Staged for vehicle 1, then the Params page shows vehicle 2: dropped, not taken.
+    useApp.setState({ t: { sysid: 1, compid: 1 } as never });
+    stageInParams([{ kind: "param", vehicle: "udp#1:1", name: "SERIAL0_BAUD", from: 115, to: 57, reboot: true, why: "", warnings: [] }]);
+    expect(takeStaged("udp#2:1")).toEqual({});
+    expect(useParamStage.getState().fromAssistant).toEqual({});
+    useApp.setState({ t: null });
   });
 
   it("stops after MAX_ROUNDS and leaves a valid history", async () => {

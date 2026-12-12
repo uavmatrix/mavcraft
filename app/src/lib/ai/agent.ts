@@ -10,6 +10,8 @@ import { systemPrompt } from "./prompt";
 import { modelOf, shareOf, useAiPrefs, type AiProvider } from "./settings";
 import { runTool, toolsFor, type AiContext, type Proposal } from "./tools";
 import { snapshot } from "./context";
+import { loadArduPilotDocs, useParamDocs } from "../paramDocs";
+import { loadPx4Meta, usePx4Meta } from "../px4";
 
 /** At most this many tool rounds per question. */
 export const MAX_ROUNDS = 8;
@@ -29,7 +31,7 @@ interface ChatStore {
   items: ChatItem[];
   turns: Turn[];
   busy: boolean;
-  /** Provider and model the conversation was held with (a switch starts afresh). */
+  /** Provider, model, server and sharing the conversation was held under (a change starts afresh). */
   with: string | null;
   set: (p: Partial<ChatStore>) => void;
 }
@@ -50,6 +52,31 @@ export function clearChat() {
 export function stopAsking() {
   generation++;
   useChat.setState({ busy: false });
+}
+
+type Prefs = ReturnType<typeof useAiPrefs.getState>;
+
+/** What the provider history was sent under: a change of any part starts a new history. */
+function consentKey(p: Prefs): string {
+  const share = shareOf(p);
+  return JSON.stringify([p.enabled, p.provider, modelOf(p), p.baseUrls?.[p.provider] ?? "", share.params, share.settings, share.messages, share.telemetry]);
+}
+
+// Turning the assistant off, or changing what it may read or where it sends,
+// stops a question in progress: nothing more is sent under the old consent.
+useAiPrefs.subscribe((p, prev) => {
+  if (consentKey(p) !== consentKey(prev) && useChat.getState().busy) stopAsking();
+});
+
+/** The active vehicle's parameter docs, so proposals can be checked against them. */
+async function loadDocs(): Promise<void> {
+  const t = useApp.getState().t;
+  try {
+    if (t?.firmware === "ardupilot" && !useParamDocs.getState().params) await loadArduPilotDocs(`${t.sysid}:ardupilot`);
+    else if (t?.firmware === "px4" && !usePx4Meta.getState().params) await loadPx4Meta();
+  } catch {
+    // Without docs the tools refuse to propose; they still answer.
+  }
 }
 
 function errorOf(e: unknown): { key: string; detail?: string } {
@@ -79,6 +106,8 @@ export async function converse(
   let text = "";
   let stop = "done";
   for (let round = 0; round <= MAX_ROUNDS; round++) {
+    // Checked before every send, so a cancel also stops further tool results going out.
+    if (cancelled()) break;
     const c = ctx();
     const tools = toolsFor(c.share);
     const body = buildBody(provider, model, systemPrompt(c, meta.language, meta.view), turns, tools);
@@ -111,7 +140,7 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
   const provider = prefs.provider;
   const model = modelOf(prefs);
   const share = shareOf(prefs);
-  const key = `${provider}:${model}`;
+  const key = consentKey(prefs);
   const st = useChat.getState();
   const history = st.with === key ? st.turns : [];
   const gen = ++generation;
@@ -122,6 +151,8 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
     items: [...st.items, { id: nextId++, role: "user", text: q, looked: [], proposals: [] }],
   });
   try {
+    await loadDocs();
+    if (gen !== generation) return;
     const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view }, () => gen !== generation);
     if (gen !== generation) return;
     const item: ChatItem = { id: nextId++, role: "assistant", text: r.text, looked: r.looked, proposals: r.proposals };

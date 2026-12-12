@@ -88,12 +88,16 @@ pub async fn ai_key_set(provider: String, value: String) -> CmdResult<crate::rtk
         session.remove(&provider);
         let e = entry(&provider);
         if value.is_empty() {
-            if let Some(e) = e {
-                let _ = e.delete_credential();
-            }
-            return crate::rtk::Stored::Keychain;
+            // A key that is still in the keychain would be used again, so a
+            // refused delete is an error, not "removed".
+            return match e.map(|e| e.delete_credential()) {
+                None | Some(Ok(())) | Some(Err(keyring::Error::NoEntry)) => {
+                    Ok(crate::rtk::Stored::Keychain)
+                }
+                Some(Err(e)) => Err(err("keyDelete", e)),
+            };
         }
-        match e.map(|e| e.set_password(&value)) {
+        Ok(match e.map(|e| e.set_password(&value)) {
             Some(Ok(())) => crate::rtk::Stored::Keychain,
             other => {
                 if let Some(Err(err)) = other {
@@ -102,10 +106,10 @@ pub async fn ai_key_set(provider: String, value: String) -> CmdResult<crate::rtk
                 session.insert(provider, value);
                 crate::rtk::Stored::Session
             }
-        }
+        })
     })
     .await
-    .map_err(io_err)
+    .map_err(io_err)?
 }
 
 /// The provider's base URL, checked: http(s) only, no credentials in it.

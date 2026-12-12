@@ -20,6 +20,17 @@ export function AiSection() {
   const saved = useAiKeys((s) => s.saved[provider]);
   const where = useAiKeys((s) => s.where);
   const [key, setKey] = useState("");
+  const [keyErr, setKeyErr] = useState<string | null>(null);
+  const storeKey = async (value: string) => {
+    setKeyErr(null);
+    try {
+      await saveKey(provider, value);
+      setKey("");
+    } catch (e) {
+      const o = (e ?? {}) as { code?: string; detail?: string };
+      setKeyErr(t(`ai.err.${o.code ?? "other"}`, { defaultValue: t("ai.err.other") }) + (o.detail ? ` (${o.detail})` : ""));
+    }
+  };
   const [models, setModels] = useState<string[]>([]);
   const [test, setTest] = useState<{ ok: boolean; text: string } | "busy" | null>(null);
   const share = shareOf(p);
@@ -28,6 +39,7 @@ export function AiSection() {
     void loadKeyState(provider);
     setModels([]);
     setTest(null);
+    setKeyErr(null);
   }, [provider]);
 
   const runTest = async () => {
@@ -100,18 +112,23 @@ export function AiSection() {
             placeholder={saved ? "••••••••••••" : t("ai.keyPlaceholder")}
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && key.trim() && void saveKey(provider, key).then(() => setKey(""))}
+            onKeyDown={(e) => e.key === "Enter" && key.trim() && void storeKey(key)}
             data-ai-key
           />
-          <button className="btn h-7 px-2 text-xs" disabled={!key.trim() || !inTauri} onClick={() => void saveKey(provider, key).then(() => setKey(""))}>
+          <button className="btn h-7 px-2 text-xs" disabled={!key.trim() || !inTauri} onClick={() => void storeKey(key)}>
             {t("ai.keySave")}
           </button>
           {saved && (
-            <button className="btn btn-ghost h-7 px-1.5 text-xs text-bad" title={t("ai.keyRemove")} aria-label={t("ai.keyRemove")} onClick={() => void saveKey(provider, "")}>
+            <button className="btn btn-ghost h-7 px-1.5 text-xs text-bad" title={t("ai.keyRemove")} aria-label={t("ai.keyRemove")} onClick={() => void storeKey("")}>
               <X size={13} />
             </button>
           )}
         </div>
+        {keyErr && (
+          <em className="not-italic block text-[10.5px] text-bad mt-1" data-ai-key-error>
+            {keyErr}
+          </em>
+        )}
         <em className="not-italic text-[10.5px] text-dim flex items-center gap-1 mt-1">
           <KeyRound size={11} />
           {where === "session" ? t("ai.keySession") : t("ai.keyHelp")}
