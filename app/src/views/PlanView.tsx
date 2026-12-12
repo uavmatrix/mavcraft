@@ -5,6 +5,7 @@ import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
@@ -77,7 +78,22 @@ function Px4Needs() {
 
 export function PlanView() {
   const { t } = useTranslation();
-  const s = useApp();
+  // Only what this view reads: the whole store would re-render the mission table on every telemetry tick.
+  const s = useApp(
+    useShallow((a) => ({
+      mission: a.mission,
+      params: a.params,
+      profile: a.profile,
+      selectedWp: a.selectedWp,
+      set: a.set,
+      setSettings: a.setSettings,
+      settings: a.settings,
+      toast: a.toast,
+      vehicleSeen: a.vehicleSeen,
+    })),
+  );
+  const firmware = useApp((a) => a.t?.firmware);
+  const vehicleClass = useApp((a) => a.t?.class);
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`); // re-render on a unit change
   const items = s.mission;
   const writing = usePlanOnVehicle((w) => w.writing != null);
@@ -243,9 +259,9 @@ export function PlanView() {
   const vtol = s.profile?.kind.vtol === "yes";
   // Climb and descent rates for the ETA column: the vehicle's own when one is connected.
   const rates = useMemo(() => {
-    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? s.t?.firmware : "ardupilot", s.vehicleSeen ? s.t?.class : "copter", s.vehicleSeen && vtol).model;
+    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? firmware : "ardupilot", s.vehicleSeen ? vehicleClass : "copter", s.vehicleSeen && vtol).model;
     return { up: m.up, down: m.down };
-  }, [s.vehicleSeen, s.params, s.t?.firmware, s.t?.class, vtol]);
+  }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
   const L = useMemo(() => legs(items, s.settings.planSpeed, rates), [items, s.settings.planSpeed, rates]);
   const statsOpen = useEnergy((e) => e.open);
   const primary = sel.length ? items[sel[sel.length - 1]] : undefined;

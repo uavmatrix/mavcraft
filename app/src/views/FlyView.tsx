@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
@@ -39,7 +40,20 @@ import { ORDER, PlacementScope, VERTICAL, settle, useBlocker, useFloating, usePl
 
 export function FlyView() {
   const { t } = useTranslation();
-  const s = useApp();
+  // Only what this view reads: subscribing to the whole store re-rendered the
+  // view and everything under it (map, video, Messages) on every telemetry tick.
+  const s = useApp(
+    useShallow((a) => ({
+      demo: a.demo,
+      detached: a.detached,
+      settings: a.settings,
+      hudStale: a.hudStale,
+      hudDetached: a.hudDetached,
+      mapDetached: a.mapDetached,
+      recording: a.recording,
+      setSettings: a.setSettings,
+    })),
+  );
   // Replaying a log shows its recordings instead of live video.
   const replaying = useLogs((l) => !!l.replay);
   const rec = useReplayRecording();
@@ -68,7 +82,7 @@ export function FlyView() {
   const fleetShown = useFleetShown() && !replaying;
   // The Fleet card on the view: not while it is in its own window or minimized into the navigation.
   const fleetCard = fleetShown && !isPhone && !fleetOut && !s.settings.minimized.includes("fleetPanel");
-  const armed = s.t?.armed ?? false;
+  const armed = useApp((a) => a.t?.armed ?? false);
   // Everything floating over the view is placed by lib/placement.ts.
   const root = useRef<HTMLDivElement>(null);
   usePlacementRoot(root, logH);

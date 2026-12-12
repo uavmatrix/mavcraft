@@ -7,6 +7,7 @@ import { fleetLive, makeActive, select, useFleet, vehicleColor } from "../lib/fl
 import { live, useApp } from "../lib/store";
 import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
+import { syncTrail } from "../lib/trailLine";
 import { mapSpot, spotNoteKey } from "../lib/mapSpot";
 import i18n from "../i18n";
 import { unwrapDeg } from "../lib/angles";
@@ -167,11 +168,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
       updateLines(el, lines && !silent ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
       syncTip(e.marker, cfg.hlTooltip, v);
       const tr = fleetLive.trails[v.sysid] ?? [];
-      if (tr.length !== e.trailLen) {
-        if (tr.length > e.trailLen && e.trailLen > 0) for (let i = e.trailLen; i < tr.length; i++) e.trail.addLatLng(tr[i]);
-        else e.trail.setLatLngs(tr);
-        e.trailLen = tr.length;
-      }
+      if (tr.length !== e.trailLen) e.trailLen = syncTrail(e.trail, tr, e.trailLen, L.latLng);
       if (follow === v.sysid && !map.getBounds().pad(-0.2).contains([spot.lat, spot.lon])) map.panTo([spot.lat, spot.lon], snap ? { animate: false } : { animate: true, duration: 0.4 });
     }
     snap = false;
