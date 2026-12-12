@@ -151,7 +151,8 @@ export function airspaceLayer(map: L.Map) {
     if (my !== seq) return;
     drawAirspace(sp);
     drawAirports(ap);
-    if (p.airports) ensureAirports();
+    // The airport list also tells which countries' airspace to fetch.
+    if (p.airports || p.show) ensureAirports();
   };
 
   const later = () => {

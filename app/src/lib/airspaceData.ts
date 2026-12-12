@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { inTauri } from "./core";
+import { fleetLive } from "./fleet";
 import type { Airport, Airspace } from "./airspace";
 
 export type Bbox = [number, number, number, number];
@@ -15,11 +16,16 @@ export interface AirspaceStatus {
   hasKey: boolean;
   fetching: boolean;
   updatingAirports: boolean;
-  /** "key": openAIP refused the key; anything else is a network or server error. */
+  /** Why the last openAIP fetch failed: "key" (openAIP says the key is
+   *  missing or unknown), "blocked" (openAIP refused the request itself),
+   *  "rate", "offline", "server", "data" or "other". */
+  errorKind?: string | null;
+  /** The HTTP status and openAIP's message, or the network error. */
   lastError: string | null;
   airports?: number;
   airports_updated?: number | null;
-  cells?: number;
+  /** openAIP countries kept. */
+  countries?: number;
   openaip_airspace?: number;
   imported?: { name: string; count: number }[];
 }
@@ -37,7 +43,7 @@ let preview: { airspace: Airspace[]; airports: Airport[] } = { airspace: [], air
 /** Browser preview and tests: answer queries from this data. */
 export function setPreviewData(airspace: Airspace[], airports: Airport[]) {
   preview = { airspace, airports };
-  useAirspaceData.setState((s) => ({ rev: s.rev + 1, status: { loaded: true, hasKey: true, fetching: false, updatingAirports: false, lastError: null, airports: airports.length, cells: 1, openaip_airspace: airspace.length, imported: [] } }));
+  useAirspaceData.setState((s) => ({ rev: s.rev + 1, status: { loaded: true, hasKey: true, fetching: false, updatingAirports: false, lastError: null, airports: airports.length, countries: 1, openaip_airspace: airspace.length, imported: [] } }));
 }
 
 const touches = (a: Bbox, b: Bbox) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
@@ -63,7 +69,9 @@ export function startAirspaceData() {
 export async function queryAirspace(bbox: Bbox, fetch: boolean): Promise<Airspace[]> {
   if (!inTauri) return preview.airspace.filter((a) => touches(a.bbox, bbox));
   startAirspaceData();
-  return invoke<Airspace[]>("airspace_query", { bbox, fetch }).catch(() => []);
+  // Each vehicle's country is fetched too, even off screen.
+  const points = fetch ? fleetLive.vehicles.filter((v) => v.lat || v.lon).map((v) => [v.lat, v.lon]) : [];
+  return invoke<Airspace[]>("airspace_query", { bbox, fetch, points }).catch(() => []);
 }
 
 export async function queryAirports(bbox: Bbox, minRank: number): Promise<Airport[]> {
