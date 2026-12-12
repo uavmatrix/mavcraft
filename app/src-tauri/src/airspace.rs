@@ -34,6 +34,10 @@ pub struct AirspaceState {
     /// Countries that failed recently, so a bad key or no network isn't
     /// retried on every map move: country → (unix seconds, retry after s).
     failed: Mutex<HashMap<String, (u64, u64)>>,
+    /// No openAIP fetch at all before this (unix seconds): set by failures
+    /// that would hit every country alike (key, blocked, rate limit,
+    /// offline), cleared when the key is saved.
+    hold_until: Mutex<u64>,
     agent_name: Mutex<String>,
 }
 
@@ -145,19 +149,16 @@ pub struct StatusOut {
 #[tauri::command]
 pub fn airspace_status(st: State<'_, AirspaceState>) -> StatusOut {
     let d = db(&st);
+    // One lock, released before the fields below are built.
+    let err = st.last_error.lock().unwrap().clone();
     StatusOut {
         loaded: d.is_some(),
         status: d.map(|d| d.status()),
         has_key: key(&st).is_some(),
         fetching: st.fetching.load(Ordering::SeqCst),
         updating_airports: st.updating_airports.load(Ordering::SeqCst),
-        error_kind: st.last_error.lock().unwrap().as_ref().map(|e| e.kind),
-        last_error: st
-            .last_error
-            .lock()
-            .unwrap()
-            .as_ref()
-            .map(|e| e.detail.clone()),
+        error_kind: err.as_ref().map(|e| e.kind),
+        last_error: err.map(|e| e.detail),
     }
 }
 
@@ -170,6 +171,7 @@ pub async fn airspace_set_key(app: AppHandle, key: String) -> CmdResult<&'static
         *st.session_key.lock().unwrap() = None;
         *st.last_error.lock().unwrap() = None;
         st.failed.lock().unwrap().clear();
+        *st.hold_until.lock().unwrap() = 0;
         let e = entry();
         if key.is_empty() {
             if let Some(e) = e {
@@ -221,6 +223,9 @@ fn start_fetch(
     points: &[[f64; 2]],
 ) {
     let t = now();
+    if t < *st.hold_until.lock().unwrap() {
+        return;
+    }
     let wanted = d.countries_for(bbox, points, MAX_COUNTRIES);
     let countries: Vec<_> = {
         let failed = st.failed.lock().unwrap();
@@ -273,6 +278,10 @@ fn start_fetch(
                     let wait = if e.kind == "offline" { 120 } else { 600 };
                     st.failed.lock().unwrap().insert(c, (now(), wait));
                     let stop = e.stops_all();
+                    if stop {
+                        // Every other country would fail the same way now.
+                        *st.hold_until.lock().unwrap() = now() + wait;
+                    }
                     *st.last_error.lock().unwrap() = Some(e);
                     let _ = app.emit(EVENT, ());
                     if stop {
@@ -390,6 +399,7 @@ pub fn airspace_clear_cache(app: AppHandle, st: State<'_, AirspaceState>) {
     if let Some(d) = db(&st) {
         d.clear_openaip();
         st.failed.lock().unwrap().clear();
+        *st.hold_until.lock().unwrap() = 0;
         *st.last_error.lock().unwrap() = None;
         let _ = app.emit(EVENT, ());
     }

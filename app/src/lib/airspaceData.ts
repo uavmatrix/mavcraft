@@ -81,11 +81,14 @@ export async function queryAirports(bbox: Bbox, minRank: number): Promise<Airpor
   return invoke<Airport[]>("airports_query", { bbox, minRank }).catch(() => []);
 }
 
-let autoAirports = false;
-/** Download the airport list once per run when there is none yet. */
-export function ensureAirports() {
+let airportTry = { at: 0, wait: 0 };
+/** Download the airport list when there is none yet. A failed download
+ *  (no internet) is tried again later, waiting longer each time (1 min to
+ *  30 min), since airspace needs the list to know the countries in view. */
+export function ensureAirports(now = Date.now()) {
   const st = useAirspaceData.getState().status;
-  if (autoAirports || !inTauri || !st?.loaded || st.updatingAirports || (st.airports ?? 0) > 0) return;
-  autoAirports = true;
+  if (!inTauri || !st?.loaded || st.updatingAirports || (st.airports ?? 0) > 0) return;
+  if (now - airportTry.at < airportTry.wait) return;
+  airportTry = { at: now, wait: Math.min(Math.max(airportTry.wait * 2, 60_000), 30 * 60_000) };
   void invoke("airports_update").catch(() => {});
 }
