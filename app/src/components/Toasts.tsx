@@ -64,7 +64,7 @@ export function Toasts() {
     </button>
   );
   const more = hidden > 0 && (
-    <button className="pointer-events-auto px-2 py-0.5 rounded-full bg-panel border border-line text-muted hover:text-fg text-[0.85em] shadow-lg num" onClick={() => setAll(true)}>
+    <button type="button" className="pointer-events-auto px-2 py-0.5 rounded-full bg-panel border border-line text-muted hover:text-fg text-[0.85em] shadow-lg num" onClick={() => setAll(true)}>
       {t("messages.morePopups", { count: hidden })}
     </button>
   );
@@ -89,25 +89,34 @@ export function Toasts() {
                 {close(x)}
               </div>
               <ul className="mt-0.5 ps-[1.1em]">
-                {list.map((l) => (
-                  <li
-                    key={l.raw}
-                    className={`flex items-center gap-1.5 leading-snug py-px text-muted ${!POPOUT && l.item !== undefined ? "cursor-pointer hover:text-fg" : ""}`}
-                    title={!POPOUT && l.item !== undefined ? `${t("messages.openInMessages")} · ${t("silence.rightClick")}` : t("silence.rightClick")}
-                    onClick={!POPOUT && l.item !== undefined ? () => open(x.id, l.item!) : undefined}
-                    onContextMenu={(e) => silence(e, x, l.raw, l.severity)}
-                  >
-                    <span className={`w-[0.3em] h-[0.3em] rounded-full shrink-0 ${DOT[l.severity <= 3 ? "error" : l.severity === 4 ? "warn" : "info"]}`} />
-                    <span className="truncate">{l.text}</span>
-                  </li>
-                ))}
+                {list.map((l) => {
+                  const go = !POPOUT && l.item !== undefined;
+                  return (
+                    <li key={l.raw} onContextMenu={(e) => silence(e, x, l.raw, l.severity)}>
+                      <button
+                        type="button"
+                        disabled={!go}
+                        className={`w-full flex items-center gap-1.5 leading-snug py-px text-start text-muted ${go ? "hover:text-fg" : "cursor-default"}`}
+                        title={go ? `${t("messages.openInMessages")} · ${t("silence.rightClick")}` : t("silence.rightClick")}
+                        onClick={go ? () => open(x.id, l.item!) : undefined}
+                      >
+                        <span className={`w-[0.3em] h-[0.3em] rounded-full shrink-0 ${DOT[l.severity <= 3 ? "error" : l.severity === 4 ? "warn" : "info"]}`} />
+                        <span className="truncate">{l.text}</span>
+                      </button>
+                    </li>
+                  );
+                })}
                 {rest.length > 0 && (
-                  <li
-                    className={`py-px text-dim text-[0.9em] ${!POPOUT && rest[0].item !== undefined ? "cursor-pointer hover:text-fg" : ""}`}
-                    title={!POPOUT ? t("messages.openInMessages") : undefined}
-                    onClick={!POPOUT && rest[0].item !== undefined ? () => open(x.id, rest[0].item!) : undefined}
-                  >
-                    {t("messages.moreLines", { count: rest.length })}
+                  <li>
+                    <button
+                      type="button"
+                      disabled={POPOUT || rest[0].item === undefined}
+                      className="py-px text-dim text-[0.9em] enabled:hover:text-fg"
+                      title={!POPOUT ? t("messages.openInMessages") : undefined}
+                      onClick={() => rest[0].item !== undefined && open(x.id, rest[0].item)}
+                    >
+                      {t("messages.moreLines", { count: rest.length })}
+                    </button>
                   </li>
                 )}
               </ul>
@@ -126,7 +135,7 @@ export function Toasts() {
             title={linked ? `${t("messages.openInMessages")} · ${t("silence.rightClick")}` : t("silence.rightClick")}
             role={linked ? "button" : undefined}
             onClick={linked ? () => open(x.id, item!) : undefined}
-            onContextMenu={(e) => silence(e, x, x.raw, x.severity)}
+            onContextMenu={(e) => (lines ? silence(e, x, lines[0].raw, lines[0].severity) : silence(e, x, x.raw, x.severity))}
           >
             <i className={`w-[0.5em] h-[0.5em] rounded-full shrink-0 ${DOT[x.kind]}`} />
             {head && <span className="text-muted shrink-0">{head}</span>}

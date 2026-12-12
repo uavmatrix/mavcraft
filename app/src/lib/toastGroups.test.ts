@@ -42,7 +42,7 @@ describe("grouped pop-ups", () => {
     expect(useApp.getState().toasts).toHaveLength(2);
     vi.setSystemTime(1_800_000_000_000 + TOAST_LINE_TTL + 1);
     popAutopilot(fleet(5, "PreArm: Waiting for RC"));
-    expect(useApp.getState().toasts[0].lines?.map((l) => l.text)).toEqual(["Waiting for RC"]);
+    expect(useApp.getState().toasts.find((x) => x.group === "ap:5:prearm")?.lines?.map((l) => l.text)).toEqual(["Waiting for RC"]);
     useMessagePrefs.getState().set({ critSec: 7 });
     vi.useRealTimers();
   });
@@ -54,6 +54,37 @@ describe("grouped pop-ups", () => {
     expect(useApp.getState().toasts[0].lines?.map((l) => l.text)).toEqual(["Compass not calibrated"]);
     useApp.getState().dropToastLines(() => true);
     expect(useApp.getState().toasts).toHaveLength(0);
+  });
+
+  it("drop lines that stop repeating even when nothing else arrives", () => {
+    vi.useFakeTimers();
+    useMessagePrefs.getState().set({ critSec: 0 });
+    popAutopilot(fleet(5, "PreArm: Compass not calibrated"));
+    vi.advanceTimersByTime(20_000);
+    popAutopilot(fleet(5, "PreArm: Waiting for RC"));
+    vi.advanceTimersByTime(TOAST_LINE_TTL - 20_000 + 100);
+    expect(useApp.getState().toasts[0].lines?.map((l) => l.text)).toEqual(["Waiting for RC"]);
+    vi.advanceTimersByTime(TOAST_LINE_TTL);
+    expect(useApp.getState().toasts).toHaveLength(0);
+    useMessagePrefs.getState().set({ critSec: 7 });
+    vi.useRealTimers();
+  });
+
+  it("bring a group to the front when it gains a text, not on a repeat", () => {
+    popAutopilot(fleet(5, "PreArm: Compass not calibrated"));
+    useApp.getState().toast("warn", "Something else");
+    popAutopilot(fleet(5, "PreArm: Compass not calibrated"));
+    expect(useApp.getState().toasts.at(-1)?.text).toBe("Something else");
+    popAutopilot(fleet(5, "PreArm: Waiting for RC"));
+    expect(useApp.getState().toasts.at(-1)?.group).toBe("ap:5:prearm");
+  });
+
+  it("silence the text that is left after a line is taken out", () => {
+    popAutopilot(fleet(5, "PreArm: Compass not calibrated", 3));
+    popAutopilot(fleet(5, "PreArm: Waiting for RC", 2));
+    useApp.getState().dropToastLines((raw) => raw === "PreArm: Waiting for RC");
+    const x = useApp.getState().toasts[0];
+    expect([x.raw, x.severity]).toEqual(["PreArm: Compass not calibrated", 3]);
   });
 
   it("keeps a bounded stack", () => {

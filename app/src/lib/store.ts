@@ -681,6 +681,36 @@ export interface AppStore {
 
 let toastId = 0;
 const toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
+const pruneTimers = new Map<number, ReturnType<typeof setTimeout>>();
+
+/** A grouped card after its lines changed: kind, severity and the text its menu silences follow the lines left. */
+function withLines(x: Toast, lines: ToastLine[]): Toast {
+  const worst = Math.min(...lines.map((l) => l.severity));
+  const last = lines.reduce((a, b) => (b.at >= a.at ? b : a));
+  return { ...x, lines, kind: KIND_OF(worst), severity: worst, raw: last.raw, item: last.item };
+}
+
+/** Drop a grouped card's lines when they stop repeating, even if nothing else arrives (pop-ups that stay until closed too). */
+function pruneLater(id: number) {
+  clearTimeout(pruneTimers.get(id));
+  const x = useApp.getState().toasts.find((y) => y.id === id);
+  if (!x?.lines?.length) return;
+  const due = Math.min(...x.lines.map((l) => l.at)) + TOAST_LINE_TTL - Date.now();
+  pruneTimers.set(
+    id,
+    setTimeout(() => {
+      pruneTimers.delete(id);
+      const s = useApp.getState();
+      const cur = s.toasts.find((y) => y.id === id);
+      if (!cur?.lines) return;
+      const now = Date.now();
+      const lines = cur.lines.filter((l) => now - l.at < TOAST_LINE_TTL);
+      if (!lines.length) return s.dismissToast(id);
+      if (lines.length !== cur.lines.length) useApp.setState({ toasts: s.toasts.map((y) => (y.id === id ? withLines(y, lines) : y)) });
+      pruneLater(id);
+    }, Math.max(0, due) + 50),
+  );
+}
 
 export const useApp = create<AppStore>((set, get) => ({
   connected: false,
@@ -781,7 +811,11 @@ export const useApp = create<AppStore>((set, get) => ({
     } else {
       next = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, ...(o?.source === "autopilot" ? { autopilot: true } : {}) };
     }
-    set({ toasts: same ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.slice(1 - TOAST_KEEP), next] });
+    // A group that gains a text or gets worse comes to the front of the stack again
+    // (a repeat keeps its place, so the stack doesn't shuffle every 30 s).
+    const promote = !!same && !!g && (next.lines!.length > (same.lines?.length ?? 0) || next.severity < same.severity || !same.lines?.some((l) => l.raw === raw));
+    set({ toasts: same && !promote ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.filter((x) => x.id !== id).slice(1 - TOAST_KEEP), next] });
+    if (g) pruneLater(id);
     clearTimeout(toastTimers.get(id));
     const secs = toastSeconds(next.kind);
     if (secs > 0) toastTimers.set(id, setTimeout(() => get().dismissToast(id), secs * 1000));
@@ -795,12 +829,14 @@ export const useApp = create<AppStore>((set, get) => ({
       const lines = x.lines.filter((l) => !match(l.raw, x.sysid));
       if (lines.length === x.lines.length) continue;
       if (!lines.length) get().dismissToast(x.id);
-      else set({ toasts: get().toasts.map((y) => (y.id === x.id ? { ...y, lines, kind: KIND_OF(Math.min(...lines.map((l) => l.severity))) } : y)) });
+      else set({ toasts: get().toasts.map((y) => (y.id === x.id ? withLines(y, lines) : y)) });
     }
   },
   dismissToast: (id) => {
     clearTimeout(toastTimers.get(id));
     toastTimers.delete(id);
+    clearTimeout(pruneTimers.get(id));
+    pruneTimers.delete(id);
     set({ toasts: get().toasts.filter((t) => t.id !== id) });
   },
   openDrawer: (d) => {
