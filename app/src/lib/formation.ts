@@ -46,6 +46,20 @@ export function formationOf(list: FormationStatus[], sysid: number): { status: F
   return null;
 }
 
+/**
+ * Every wingman flying in a formation now, with its leader (sysid and the
+ * name `nameOf` gives it): for `PlanOptions.wingmen`, so a group command
+ * goes to the leader and its wingmen follow.
+ */
+export function formationWingmen(nameOf: (sysid: number) => string, list = useFormation.getState().list): Record<number, { leader: number; name: string }> {
+  const out: Record<number, { leader: number; name: string }> = {};
+  for (const s of list) {
+    if (!isRunning(s) || s.leader === null) continue;
+    for (const w of s.wingmen) if (w.state !== "dropped") out[w.sysid] = { leader: s.leader, name: nameOf(s.leader) };
+  }
+  return out;
+}
+
 let timer: ReturnType<typeof setInterval> | null = null;
 let bridged = false;
 
@@ -161,6 +175,8 @@ export function leaveText(l: FormationLeave): { key: string; vars?: Record<strin
       return { key: "formation.leave.error", vars: { detail: l.detail } };
     case "joinedOther":
       return { key: "formation.leave.joinedOther", vars: { n: l.leader } };
+    case "otherCommand":
+      return l.command ? { key: "formation.leave.otherCommandNamed", vars: { command: l.command } } : { key: "formation.leave.otherCommand" };
     default:
       return { key: `formation.leave.${l.reason}` };
   }

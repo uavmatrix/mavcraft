@@ -25,9 +25,9 @@
   "altStep": "Korkeuskerrokset",
   "altStepShort": "Kerrokset",
   "altStepHelp": "Jokainen siipimies lentää tämän verran edellistä korkeammalla, joten kaksi ei ole samalla korkeudella (0–20 m)",
-  "wingmen": "Siipimiehet · {{n}} / {{total}} voi liittyä",
+  "wingmen": "Siipimiehet · {{n}} / {{total}} valittuna voi liittyä",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Siipimiehet vaihtavat Guided-tilaan ja seuraavat johtajan sijaintia ja suuntaa; lennä johtajaa normaalisti (ohjaustikut, lentosuunnitelma tai Lennä kohteeseen). Siipimies poistuu muodostelmasta, kun sen tila vaihtuu tai lähetät sille toisen komennon, kuten Paluu. Pysäytys saa siipimiehet pitämään paikkansa. Jos johtaja katoaa tai disarmoituu, kaikki siipimiehet pysähtyvät paikalleen. Muut muodostelmat lentävät edelleen; tähän lisäämäsi siipimies poistuu muodostelmasta, jossa se oli.",
+  "how": "Siipimiehet siirtyvät Guided-tilaan ja seuraavat johtajan sijaintia ja suuntaa; lennä johtajaa normaalisti (ohjaustikut, lentosuunnitelma tai Lennä kohteeseen). Ryhmälle lähetetyt Lennä kohteeseen, Lentosuunnitelma, Pito, korkeus ja nopeus menevät johtajalle, ja siipimiehet seuraavat sitä. Paluu, Lasku ja tilat menevät jokaiselle kulkuneuvolle, ja siipimies poistuu muodostelmasta, kun sen tila vaihtuu tai kun lähetät sille oman komennon. Lentokoneet lentävät pisteeseen paikkansa edessä ja nopeuttavat tai hidastavat pitääkseen sen. Pysäytys jättää siipimiehet paikalleen. Jos johtaja menetetään tai se purkaa aseistuksen, kaikki siipimiehet pitävät paikkansa. Muut muodostelmat jatkavat lentoa; tähän lisäämäsi siipimies poistuu muodostelmasta, jossa se oli.",
   "slide_one": "Liu'uta aloittaaksesi 1 siipimiehen kanssa",
   "slide_other": "Liu'uta aloittaaksesi {{count}} siipimiehen kanssa",
   "release": "Vapauta aloittaaksesi",
@@ -47,7 +47,7 @@
     "leaderLost": "Päättyi: johtaja menetettiin. Siipimiehille annettiin ohje pitää paikkansa.",
     "leaderDisarmed": "Päättyi: johtaja disarmoitui. Siipimiehille annettiin ohje pitää paikkansa.",
     "leaderChanged": "Päättyi: johtajan ID kuuluu nyt toiselle kulkuneuvolle. Siipimiehille annettiin ohje pitää paikkansa.",
-    "noWingmen": "Päättyi: siipimiehiä ei ole jäljellä."
+    "noWingmen": "Päättyi: kaikki siipimiehet poistuivat muodostelmasta (syy on kunkin vieressä)."
   },
   "leave": {
     "notFlying": "Ei lennossa",
@@ -63,7 +63,8 @@
     "removed": "Poistettu, pitää paikkansa",
     "error": "Poistui: {{detail}}",
     "leadsFormation": "Johtaa omaa muodostelmaansa",
-    "joinedOther": "Poistui: siirtyi kohteen {{n}} muodostelmaan"
+    "joinedOther": "Poistui: siirtyi kohteen {{n}} muodostelmaan",
+    "otherCommandNamed": "Poistui: lähetit sille {{command}}"
   },
   "notHeard": "Ei kuulu",
   "leaderHelp": "Lentämäsi ajoneuvo; muut pitävät paikkansa sen ympärillä. Useita muodostelmia voi lentää samanaikaisesti, kukin omalla johtajallaan.",
@@ -76,5 +77,8 @@
   "replaces": "Se johtaa jo muodostelmaa: käynnistys korvaa sen.",
   "leaderLeaves": "Se lähtee kohteen {{leader}} muodostelmasta johtamaan tätä.",
   "movesFrom": "poistuu kohteen {{leader}} muodostelmasta",
-  "editHelp": "Näytä tai piilota tämän muodostelman muoto ja väli"
+  "editHelp": "Näytä tai piilota tämän muodostelman muoto ja väli",
+  "pickHelp": "Valitse kulkuneuvot, jotka lentävät tässä muodostelmassa",
+  "routed": "Ryhmälle lähetetyt Lennä kohteeseen, Lentosuunnitelma, Pito, korkeus ja nopeus menevät kohteeseen {{leader}}; sen siipimiehet seuraavat.",
+  "planes": "Lentokoneet eivät voi pysähtyä paikalleen: ne lentävät pisteeseen paikkansa edessä ja muuttavat nopeutta pitääkseen sen."
 }

@@ -2810,7 +2810,8 @@
       "missionCurrent": "Missie voortzetten vanaf item",
       "jumpTag": "Spring naar tag",
       "uploadMission": "Missie uploaden",
-      "flyMission": "Missie vliegen"
+      "flyMission": "Missie vliegen",
+      "followMe": "Volg mij"
     },
     "impact": {
       "arm": "Scherpt in {{mode}}",
@@ -2853,7 +2854,8 @@
       "disarmed": "Ontwapend",
       "noPosition": "Geen positie",
       "atItem": "Al bij dat item",
-      "noMission": "Geen missie voor dit voertuig"
+      "noMission": "Geen missie voor dit voertuig",
+      "followsLeader": "Volgt {{leader}} in formatie"
     },
     "warn": {
       "linkLost": "Verbinding {{s}} s geleden verloren; de opdracht komt mogelijk niet aan",

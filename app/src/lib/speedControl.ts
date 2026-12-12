@@ -4,7 +4,8 @@ import { create } from "zustand";
 import { setFold } from "./folds";
 import i18n from "../i18n";
 import type { FleetVehicle } from "./core";
-import { runPlan, useFleet } from "./fleet";
+import { runPlan, useFleet, vehicleName } from "./fleet";
+import { formationWingmen } from "./formation";
 import { planAction } from "./fleetPlan";
 import { mapTargets } from "./mapTools";
 import { guarded } from "./safety";
@@ -30,7 +31,7 @@ export async function changeSpeed(ms: number, targets: number[] = mapTargets()):
     return false;
   }
   const vs = useFleet.getState().vehicles.filter((v) => targets.includes(v.sysid));
-  const plan = planAction("changeSpeed", vs, { speed: ms });
+  const plan = planAction("changeSpeed", vs, { speed: ms, wingmen: formationWingmen(vehicleName) });
   if (plan.sends === 0) {
     const r = plan.rows.find((x) => x.skip);
     s.toast("info", r?.skip ? i18n.t(r.skip.key, { ...r.skip.vars }) : i18n.t(vs.length ? "fleet.preview.nothing" : "mapMenu.noVehicle"));

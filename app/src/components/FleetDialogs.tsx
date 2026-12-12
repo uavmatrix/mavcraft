@@ -65,7 +65,7 @@ import { followingSysid, useFollow } from "../lib/follow";
 import { HealthDot, fleetModes } from "./FleetPanel";
 import { VehicleLabelMenu } from "./VehicleLabelSettings";
 import { FormationOverlay } from "./FormationPanel";
-import { formationOf, openFormation, useFormation } from "../lib/formation";
+import { formationOf, formationWingmen, openFormation, useFormation } from "../lib/formation";
 import { firmwareKey } from "../lib/acfly";
 import { linkLabel } from "../lib/linkLabel";
 
@@ -480,10 +480,12 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   const [stagger, setStagger] = useState(opts.stagger ?? true);
   const [flyAlt, setFlyAlt] = useState<number | null>(opts.flyAlt ?? null);
   const [formation, setFormation] = useState(opts.formation ?? true);
+  const formations = useFormation((f) => f.list);
   const [busy, setBusy] = useState(false);
   const vehicles = all.filter((v) => targets.includes(v.sysid));
   const known = Object.fromEntries(Object.entries(modes).filter(([, l]) => l.length));
   const plan = planAction(action, vehicles, {
+    wingmen: formationWingmen(vehicleName, formations),
     ...opts,
     flyAlt,
     formation,

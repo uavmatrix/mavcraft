@@ -2864,7 +2864,8 @@
       "missionCurrent": "Jatka tehtävää kohteesta",
       "jumpTag": "Hyppää tunnisteeseen",
       "uploadMission": "Lähetä tehtävä",
-      "flyMission": "Lennä tehtävä"
+      "flyMission": "Lennä tehtävä",
+      "followMe": "Seuraa minua"
     },
     "impact": {
       "arm": "Lukituksen poisto tilassa {{mode}}",
@@ -2911,7 +2912,8 @@
       "atItem": "Jo tuossa kohteessa",
       "unsupported": "Kulkuneuvon tyyppi ei vielä tiedossa: vain lukitus on sallittu",
       "notForVehicle": "Ei koske tätä kulkuneuvoa",
-      "noMission": "Tälle kulkuneuvolle ei ole tehtävää"
+      "noMission": "Tälle kulkuneuvolle ei ole tehtävää",
+      "followsLeader": "Seuraa johtajaa {{leader}} muodostelmassa"
     },
     "warn": {
       "linkLost": "Yhteys katkesi {{s}} s sitten; komento ei ehkä saavu",

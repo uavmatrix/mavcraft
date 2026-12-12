@@ -2864,7 +2864,8 @@
       "missionCurrent": "Poursuivre la mission depuis l'élément",
       "jumpTag": "Aller au repère",
       "uploadMission": "Envoyer la mission",
-      "flyMission": "Lancer la mission"
+      "flyMission": "Lancer la mission",
+      "followMe": "Suis-moi"
     },
     "impact": {
       "arm": "Armé en {{mode}}",
@@ -2911,7 +2912,8 @@
       "atItem": "Déjà à cet élément",
       "unsupported": "Type de véhicule inconnu pour l'instant : seul le désarmement est autorisé",
       "notForVehicle": "Ne s'applique pas à ce véhicule",
-      "noMission": "Pas de mission pour ce véhicule"
+      "noMission": "Pas de mission pour ce véhicule",
+      "followsLeader": "Suit {{leader}} en formation"
     },
     "warn": {
       "linkLost": "Liaison perdue il y a {{s}} s ; la commande peut ne pas arriver",

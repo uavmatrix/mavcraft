@@ -25,9 +25,9 @@
   "altStep": "Mga layer ng taas",
   "altStepShort": "Mga layer",
   "altStepHelp": "Ang bawat wingman ay lilipad nang ganito kataas kaysa sa nasa unahan nito, para walang dalawang magkapareho ng taas (0 hanggang 20 m)",
-  "wingmen": "Wingman · {{n}} sa {{total}} ang puwedeng sumali",
+  "wingmen": "Wingman · {{n}} sa {{total}} na may tsek ang puwedeng sumali",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Lumilipat sa Guided ang mga wingman at sinusundan ang posisyon at heading ng lider; paliparin ang lider gaya ng dati (sticks, mission o Fly to). Aalis sa formation ang isang wingman kapag nagbago ang mode nito o nagpadala ka rito ng ibang utos, gaya ng Return. Pinananatili ng Stop ang mga wingman sa kanilang kinaroroonan. Kapag nawala ang lider o na-disarm, hahawak sa puwesto ang bawat wingman. Patuloy na lumilipad ang ibang formation; ang wingman na idinagdag mo rito ay aalis sa dating formation nito.",
+  "how": "Lumilipat sa Guided ang mga wingman at sinusundan ang posisyon at heading ng lider; paliparin ang lider gaya ng dati (sticks, mission o Fly to). Ang Fly to, Mission, Hold, altitude at bilis na ipinadala sa grupo ay mapupunta sa lider, at susundan ito ng mga wingman. Ang Return, Land at mga mode ay mapupunta sa bawat sasakyan, at aalis sa formation ang wingman kapag nagbago ang mode nito o nagpadala ka rito ng sarili nitong command. Ang mga eroplano ay lumilipad sa puntong nasa unahan ng puwesto nila at bumibilis o bumabagal para manatili roon. Ang Stop ay nagpapahinto sa mga wingman sa kinaroroonan nila. Kung mawala ang lider o madisarm, hahawak ang bawat wingman. Patuloy na lumilipad ang ibang formation; ang wingman na idinagdag mo rito ay aalis sa formation na kinabibilangan nito.",
   "slide_one": "I-slide para magsimula sa 1 wingman",
   "slide_other": "I-slide para magsimula sa {{count}} wingman",
   "release": "Bitawan para magsimula",
@@ -47,7 +47,7 @@
     "leaderLost": "Natapos: nawala ang leader. Pinahinto ang mga wingman.",
     "leaderDisarmed": "Natapos: na-disarm ang leader. Pinahinto ang mga wingman.",
     "leaderChanged": "Natapos: ang ID ng leader ay pag-aari na ng ibang sasakyan. Pinahinto ang mga wingman.",
-    "noWingmen": "Natapos: wala nang natirang wingman."
+    "noWingmen": "Natapos: umalis sa formation ang lahat ng wingman (nasa tabi ng bawat isa ang dahilan)."
   },
   "leave": {
     "notFlying": "Hindi lumilipad",
@@ -63,7 +63,8 @@
     "removed": "Inalis, nananatili",
     "error": "Umalis: {{detail}}",
     "leadsFormation": "Namumuno sa sarili nitong formation",
-    "joinedOther": "Umalis: inilipat sa formation ni {{n}}"
+    "joinedOther": "Umalis: inilipat sa formation ni {{n}}",
+    "otherCommandNamed": "Umalis: nagpadala ka sa kanya ng {{command}}"
   },
   "notHeard": "Hindi naririnig",
   "leaderHelp": "Ang sasakyang pinalilipad mo; nananatili sa kani-kanilang puwesto ang iba sa paligid nito. Maaaring lumipad nang sabay ang ilang formation, bawat isa ay may sariling lider.",
@@ -76,5 +77,8 @@
   "replaces": "Pinamumunuan na nito ang isang formation: papalitan ng pagsisimula ang iyon.",
   "leaderLeaves": "Aalis ito sa formation ni {{leader}} para pamunuan ang isang ito.",
   "movesFrom": "aalis sa formation ni {{leader}}",
-  "editHelp": "Ipakita o itago ang hugis at pagitan ng formation na ito"
+  "editHelp": "Ipakita o itago ang hugis at pagitan ng formation na ito",
+  "pickHelp": "Lagyan ng tsek ang mga sasakyang lilipad sa formation na ito",
+  "routed": "Ang Fly to, Mission, Hold, altitude at bilis na ipinadala sa grupo ay mapupunta kay {{leader}}; susundan siya ng mga wingman niya.",
+  "planes": "Hindi maaaring huminto sa puwesto ang mga eroplano: lumilipad sila sa puntong nasa unahan nito at binabago ang bilis para manatili roon."
 }

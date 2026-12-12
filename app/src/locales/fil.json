@@ -2864,7 +2864,8 @@
       "missionCurrent": "Ituloy ang misyon mula sa item",
       "jumpTag": "Tumalon sa tag",
       "uploadMission": "I-upload ang misyon",
-      "flyMission": "Lipad ang misyon"
+      "flyMission": "Lipad ang misyon",
+      "followMe": "Sundan ako"
     },
     "impact": {
       "arm": "Mag-a-arm sa {{mode}}",
@@ -2911,7 +2912,8 @@
       "atItem": "Nasa item na iyon na",
       "unsupported": "Hindi pa kilala ang uri ng sasakyan: disarm lang ang pinapayagan",
       "notForVehicle": "Hindi naaangkop sa sasakyang ito",
-      "noMission": "Walang misyon para sa sasakyang ito"
+      "noMission": "Walang misyon para sa sasakyang ito",
+      "followsLeader": "Sumusunod kay {{leader}} sa formation"
     },
     "warn": {
       "linkLost": "Nawala ang link {{s}} s ang nakalipas; maaaring hindi dumating ang command",

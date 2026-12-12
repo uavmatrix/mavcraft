@@ -25,9 +25,9 @@
   "altStep": "Couches d'altitude",
   "altStepShort": "Couches",
   "altStepHelp": "Chaque ailier vole à cette hauteur de plus que le précédent, pour qu'aucun ne partage une altitude (0 à 20 m)",
-  "wingmen": "Ailiers · {{n}} sur {{total}} peuvent rejoindre",
+  "wingmen": "Ailiers · {{n}} sur {{total}} cochés peuvent rejoindre",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Les wingmen passent en Guided et suivent la position et le cap du leader ; pilotez le leader comme d'habitude (manche, mission ou Aller à). Un wingman quitte la formation quand son mode change ou que vous lui envoyez une autre commande, comme Retour. Stop fait maintenir leur position aux wingmen. Si le leader est perdu ou désarmé, tous les wingmen se maintiennent sur place. Les autres formations continuent de voler ; un wingman ajouté ici quitte celle où il se trouvait.",
+  "how": "Les ailiers passent en Guided et suivent la position et le cap du leader ; pilotez le leader comme d'habitude (manche, mission ou Aller à). Aller à, Mission, Maintien, altitude et vitesse envoyés au groupe vont au leader, et les ailiers le suivent. Retour, Atterrissage et les modes vont à chaque véhicule, et un ailier quitte la formation quand son mode change ou quand vous lui envoyez une commande propre. Les avions volent vers un point situé devant leur place et accélèrent ou ralentissent pour s'y maintenir. Stop laisse les ailiers sur place. Si le leader est perdu ou désarmé, tous les ailiers maintiennent leur position. Les autres formations continuent de voler ; un ailier ajouté ici quitte celle où il se trouvait.",
   "slide_one": "Glisser pour démarrer avec 1 ailier",
   "slide_other": "Glisser pour démarrer avec {{count}} ailiers",
   "release": "Relâcher pour démarrer",
@@ -47,7 +47,7 @@
     "leaderLost": "Terminée : le leader a été perdu. Les ailiers ont reçu l'ordre de se maintenir.",
     "leaderDisarmed": "Terminée : le leader a été désarmé. Les ailiers ont reçu l'ordre de se maintenir.",
     "leaderChanged": "Terminée : l'ID du leader appartient maintenant à un autre véhicule. Les ailiers ont reçu l'ordre de se maintenir.",
-    "noWingmen": "Terminée : plus aucun ailier."
+    "noWingmen": "Terminée : tous les ailiers ont quitté la formation (la raison est indiquée à côté de chacun)."
   },
   "leave": {
     "notFlying": "Pas en vol",
@@ -63,7 +63,8 @@
     "removed": "Retiré, maintien",
     "error": "Sorti : {{detail}}",
     "leadsFormation": "Dirige sa propre formation",
-    "joinedOther": "Quitté : rejoint la formation de {{n}}"
+    "joinedOther": "Quitté : rejoint la formation de {{n}}",
+    "otherCommandNamed": "Sorti : vous lui avez envoyé {{command}}"
   },
   "notHeard": "Non reçu",
   "leaderHelp": "Le véhicule que vous pilotez ; les autres gardent leur place autour de lui. Plusieurs formations peuvent voler en même temps, chacune avec son propre leader.",
@@ -76,5 +77,8 @@
   "replaces": "Il dirige déjà une formation : le démarrage remplace celle-ci.",
   "leaderLeaves": "Il quitte la formation de {{leader}} pour diriger celle-ci.",
   "movesFrom": "quitte celle de {{leader}}",
-  "editHelp": "Afficher ou masquer la forme et l'espacement de cette formation"
+  "editHelp": "Afficher ou masquer la forme et l'espacement de cette formation",
+  "pickHelp": "Cochez les véhicules qui volent dans cette formation",
+  "routed": "Aller à, Mission, Maintien, altitude et vitesse envoyés au groupe vont à {{leader}} ; ses ailiers le suivent.",
+  "planes": "Les avions ne peuvent pas s'arrêter à leur place : ils volent vers un point situé devant elle et changent de vitesse pour s'y maintenir."
 }

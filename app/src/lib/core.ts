@@ -1261,7 +1261,8 @@ export interface FormationSettings {
   altStep: number;
 }
 export type FormationLeave =
-  | { reason: "notFlying" | "cantFollow" | "noPosition" | "otherCommand" | "disarmed" | "vehicleLost" | "vehicleChanged" | "removed" | "leadsFormation" }
+  | { reason: "otherCommand"; command: string }
+  | { reason: "notFlying" | "cantFollow" | "noPosition" | "disarmed" | "vehicleLost" | "vehicleChanged" | "removed" | "leadsFormation" }
   | { reason: "joinedOther"; leader: number }
   | { reason: "tooFar"; metres: number }
   | { reason: "modeChanged"; mode: string }

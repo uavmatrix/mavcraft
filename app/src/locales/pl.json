@@ -2824,7 +2824,8 @@
       "missionCurrent": "Kontynuuj misję od elementu",
       "jumpTag": "Skocz do znacznika",
       "uploadMission": "Wyślij misję",
-      "flyMission": "Leć misją"
+      "flyMission": "Leć misją",
+      "followMe": "Podążaj za mną"
     },
     "impact": {
       "arm": "Uzbraja się w {{mode}}",
@@ -2867,7 +2868,8 @@
       "disarmed": "Rozbrojony",
       "noPosition": "Brak pozycji",
       "atItem": "Już przy tym elemencie",
-      "noMission": "Brak misji dla tego pojazdu"
+      "noMission": "Brak misji dla tego pojazdu",
+      "followsLeader": "Podąża za {{leader}} w formacji"
     },
     "warn": {
       "linkLost": "Łącze utracone {{s}} s temu; polecenie może nie dotrzeć",

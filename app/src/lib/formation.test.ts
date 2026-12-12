@@ -35,7 +35,8 @@ describe("settings and reasons", () => {
 
   it("says why a wingman left", () => {
     expect(leaveText({ reason: "tooFar", metres: 1200 })).toEqual({ key: "formation.leave.tooFar", vars: { m: 1200 } });
-    expect(leaveText({ reason: "otherCommand" }).key).toBe("formation.leave.otherCommand");
+    expect(leaveText({ reason: "otherCommand", command: "" }).key).toBe("formation.leave.otherCommand");
+    expect(leaveText({ reason: "otherCommand", command: "flyTo" })).toEqual({ key: "formation.leave.otherCommandNamed", vars: { command: "flyTo" } });
   });
 });
 
