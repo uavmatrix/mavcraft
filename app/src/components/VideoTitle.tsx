@@ -11,6 +11,7 @@ import { useApp } from "../lib/store";
 import { useUavlink } from "../lib/uavlink";
 import { mapColor, videoOwner } from "../lib/videoOwner";
 import { sourceName } from "../lib/video";
+import { cameraFor } from "../lib/videoFollow";
 import { SourceName } from "./SourceName";
 
 /** The active vehicle (the HUD's), or null. */
@@ -46,18 +47,27 @@ export function HudOtherChip({ url }: { url: string }) {
   useNames();
   const active = useActive();
   useApp((s) => s.videoSenders[url]?.shown);
+  useApp((s) => s.videoSources);
+  useApp((s) => s.settings.videoTiles);
   useFleet((s) => s.vehicles.length);
   const owner = videoOwner(url);
-  if (active === null || !owner?.sysid || owner.sysid === active) return null;
+  // From another vehicle: one in the fleet, or a direct link's drone not in it now.
+  if (active === null || !owner || owner.sysid === active) return null;
   const video = owner.sysid;
+  // The video would have followed the HUD if the active vehicle had a camera.
+  const noCam = !cameraFor(active);
+  const help = [t("videoName.hudOtherHelp2", { hud: vehicleName(active), video: owner.name })];
+  if (noCam) help.push(t("videoName.noCameraHelp", { hud: vehicleName(active) }));
+  if (video) help.push(t("videoName.hudOtherClick", { video: owner.name }));
   return (
     <button
-      className="shrink-0 inline-flex items-center gap-1.5 h-5 px-1.5 rounded-sm border border-warn/40 bg-warn/10 text-[10.5px] text-white/85 hover:bg-warn/20"
-      title={t("videoName.hudOtherHelp", { hud: vehicleName(active), video: vehicleName(video) })}
-      onClick={() => void makeActive(video)}
+      className={`shrink-0 inline-flex items-center gap-1.5 h-5 px-1.5 rounded-sm border border-warn/40 bg-warn/10 text-[10.5px] text-white/85 ${video ? "hover:bg-warn/20" : "cursor-default"}`}
+      title={help.join(" ")}
+      onClick={() => video && void makeActive(video)}
     >
       <span className="text-warn">{t("videoName.hud")}</span>
       <VehicleTag sysid={active} />
+      {noCam && <span className="text-white/60">· {t("videoName.noCamera")}</span>}
     </button>
   );
 }

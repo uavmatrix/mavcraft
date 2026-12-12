@@ -73,8 +73,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ...e("alerts", ["warnRules.title"], { "warnRules.title": "warning manager custom alert rule threshold rpm temperature speak condition" }),
   ...e(
     "video",
-    ["video.source", "video.sources", "video.display", "video.decoding", "video.storage", "video.autoStart", "video.mainView", "video.hudOverlay", "video.aspect", "video.lowLatency", "video.decoderPriority", "video.recordFormat", "video.maxStorage", "video.autoDelete"],
-    { "video.recordFormat": "recording mp4 mkv", "video.lowLatency": "latency delay", "video.hudOverlay": "hud overlay" },
+    ["video.source", "video.sources", "video.display", "video.decoding", "video.storage", "video.autoStart", "video.mainView", "video.hudOverlay", "video.followActive", "video.aspect", "video.lowLatency", "video.decoderPriority", "video.recordFormat", "video.maxStorage", "video.autoDelete"],
+    { "video.recordFormat": "recording mp4 mkv", "video.lowLatency": "latency delay", "video.hudOverlay": "hud overlay", "video.followActive": "camera switch vehicle follow" },
   ),
   ...e(
     "video",

@@ -465,6 +465,16 @@ function VideoDrawer() {
           ))}
         </div>
       </Row>
+      <Row label={t("video.followActive")} help={t("video.followActiveHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.videoFollowsActive} onClick={() => s.setSettings({ videoFollowsActive: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.videoFollowsActive} onClick={() => s.setSettings({ videoFollowsActive: false })}>
+            {t("common.off")}
+          </button>
+        </div>
+      </Row>
       <Row label={t("video.mainView")}>
         <div className="seg">
           {(["map", "video"] as const).map((m) => (

@@ -14,7 +14,10 @@
     "address": "Sent from this vehicle's address",
     "only": "The only vehicle connected"
   },
-  "hudOtherHelp": "The HUD shows {{hud}}, the active vehicle, over video from {{video}}. Click to make {{video}} active.",
   "url": "Address",
-  "hud": "HUD"
+  "hud": "HUD",
+  "hudOtherHelp2": "The HUD shows {{hud}}, the active vehicle, over video from {{video}}.",
+  "hudOtherClick": "Click to make {{video}} active.",
+  "noCameraHelp": "{{hud}} has no camera, so the video stays on the last one.",
+  "noCamera": "no camera"
 }
