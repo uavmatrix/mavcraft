@@ -1,4 +1,5 @@
 import { save2d, saved2d, viewKey } from "../lib/flyMapView";
+import { limitZoom } from "./mapZoomLimit";
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
 import { isMobile, isPhone } from "../lib/platform";
@@ -156,7 +157,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const t0 = live.t;
     const start: [number, number] = t0?.has_position ? [t0.lat, t0.lon] : [59.9118, 10.7509];
     // No +/- buttons: scroll, pinch and double-click zoom.
-    const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView(restore?.center ?? start, restore?.zoom ?? 16, { animate: false });
+    const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true });
+    limitZoom(map);
+    map.setView(restore?.center ?? start, Math.max(restore?.zoom ?? 16, map.getMinZoom()), { animate: false });
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
     const st = useApp.getState().settings;
