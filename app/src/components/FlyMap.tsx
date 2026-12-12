@@ -5,6 +5,7 @@ import { limitZoom } from "./mapZoomLimit";
 import { isMobile, isPhone } from "../lib/platform";
 import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
+import { guardCanvas } from "../lib/canvasGuard";
 import { View3DBar } from "./View3DBar";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,6 +55,9 @@ import i18n from "../i18n";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
 import { vehicleIconSize } from "../lib/fleet";
+
+// A redraw that reaches a canvas renderer after its map was removed must not throw (lib/canvasGuard.ts).
+guardCanvas(L.Canvas.prototype);
 
 /** Time constant of the marker's easing towards each fix and heading, ms. */
 const SMOOTH_MS = 120;
