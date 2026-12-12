@@ -1,5 +1,7 @@
 // Right-edge tabs and the drawers they open. Every setting in the app lives in
 // one tab, one section and one control: at most three clicks.
+import { drawerDocUrl } from "../lib/docs";
+import { ReadMore } from "./ReadMore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguagePicker } from "./LanguagePicker";
@@ -304,6 +306,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         <div className="flex-1">
           <small className="block text-[10px] text-dim">{t(drawer === "status" ? "status.live" : "drawer.settings")}</small>
           <b key={drawer} className="drawer-body block text-[14px]">{t(`drawer.${drawer}`)}</b>
+          {drawerDocUrl(drawer) && <ReadMore url={drawerDocUrl(drawer)!} />}
         </div>
         {folds && (
           <>
