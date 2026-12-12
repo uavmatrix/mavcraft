@@ -43,3 +43,6 @@ export function chooseSimHome(i: SimHomeInputs): SimHome {
   if (validPos(i.lastDroneHome)) return { lat: i.lastDroneHome.lat, lon: i.lastDroneHome.lon, from: "lastDrone" };
   return { ...DEFAULT_SIM_HOME, from: "town" };
 }
+
+/** Longitude into [-180, 180): the map lets you pan past ±180°. */
+export const wrapLon = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SIM_HOME, chooseSimHome } from "./simHome";
+import { DEFAULT_SIM_HOME, chooseSimHome, wrapLon } from "./simHome";
 
 const none = { lat: 0, lon: 0, from: "" };
 const DRONE = { lat: 60.1, lon: 11.1 };
@@ -23,5 +23,14 @@ describe("chooseSimHome", () => {
   it("falls back to a fixed town", () => {
     expect(chooseSimHome({ saved: none })).toEqual({ ...DEFAULT_SIM_HOME, from: "town" });
     expect(chooseSimHome({ saved: none, droneHome: { lat: 0, lon: 0 }, lastDroneHome: { lat: 95, lon: 0 } }).from).toBe("town");
+  });
+});
+
+describe("wrapLon", () => {
+  it("wraps longitudes picked past ±180°", () => {
+    expect(wrapLon(181)).toBeCloseTo(-179);
+    expect(wrapLon(-181)).toBeCloseTo(179);
+    expect(wrapLon(540)).toBeCloseTo(-180);
+    expect(wrapLon(10.75)).toBeCloseTo(10.75);
   });
 });

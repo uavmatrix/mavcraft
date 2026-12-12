@@ -16,7 +16,7 @@ import { forgetOpenLinks, simLinks } from "./savedFleets";
 import { useApp } from "./store";
 import { groundElevation } from "./offline";
 import { goView } from "./calCancel";
-import { chooseSimHome, validPos, type SimHome, type SimHomeFrom } from "./simHome";
+import { chooseSimHome, validPos, wrapLon, type SimHome, type SimHomeFrom } from "./simHome";
 
 export type SimClass = "multirotor" | "plane" | "vtol" | "heli" | "rover" | "sub";
 export type SimProgram = "copter" | "heli" | "plane" | "rover" | "sub";
@@ -139,10 +139,15 @@ export function classAvailable(info: SimInfo | null, c: SimClass, useBinary: boo
   return framesOf(info, c).some((f) => info.programs.includes(f.program));
 }
 
+/** Real drones in contact now with a home (not simulators, not lost, not demo mode). */
+function liveDrones() {
+  if (useApp.getState().demo) return [];
+  return fleetLive.vehicles.filter((v) => v.has_home && v.health !== "lost" && !isSimLink(v.link) && validPos({ lat: v.home_lat, lon: v.home_lon }));
+}
+
 /** Home of the connected real drone (the active one first), not a simulator's. */
 function liveDroneHome(): { lat: number; lon: number } | null {
-  if (useApp.getState().demo) return null;
-  const vs = fleetLive.vehicles.filter((v) => v.has_home && !isSimLink(v.link) && validPos({ lat: v.home_lat, lon: v.home_lon }));
+  const vs = liveDrones();
   const v = vs.find((x) => x.active) ?? vs[0];
   return v ? { lat: v.home_lat, lon: v.home_lon } : null;
 }
@@ -162,16 +167,30 @@ export function simHome(): SimHome {
 }
 
 let tracking = false;
-/** Remember the connected drone's home, so the simulator can start there after a restart. */
+/**
+ * Remember the home of the drone connected last, so the simulator can start
+ * there after a restart. A drone that joins later takes over from the ones
+ * already connected; the remembered one is followed while it stays in contact.
+ */
 export function trackDroneHome() {
   if (tracking) return;
   tracking = true;
+  const seen = new Set<string>();
+  let latest: string | null = null;
   const check = () => {
-    const h = liveDroneHome();
-    if (!h) return;
+    const vs = liveDrones();
+    const key = (v: (typeof vs)[number]) => `${v.sysid}@${v.link}`;
+    for (const v of vs) {
+      if (!seen.has(key(v))) latest = key(v);
+    }
+    // Drones out of contact can join again later as "new".
+    for (const k of [...seen]) if (!vs.some((v) => key(v) === k)) seen.delete(k);
+    for (const v of vs) seen.add(key(v));
+    const v = vs.find((x) => key(x) === latest);
+    if (!v) return;
     const p = useSimPrefs.getState();
-    const lat = round7(h.lat);
-    const lon = round7(h.lon);
+    const lat = round7(v.home_lat);
+    const lon = round7(v.home_lon);
     if (lat !== p.droneLat || lon !== p.droneLon) p.set({ droneLat: lat, droneLon: lon });
   };
   setInterval(check, 5000);
@@ -180,7 +199,8 @@ export function trackDroneHome() {
 
 /** Set the home: picked by the user unless said otherwise. */
 export function setSimHome(lat: number, lon: number, from: "picked" | "plan" = "picked") {
-  useSimPrefs.getState().set({ lat: round7(lat), lon: round7(lon), homeFrom: from });
+  // The map lets you pan past ±180°: wrap, or the spot would be refused as invalid.
+  useSimPrefs.getState().set({ lat: round7(lat), lon: round7(wrapLon(lon)), homeFrom: from });
 }
 
 /** Forget the picked spot: the home follows the drone again. */
