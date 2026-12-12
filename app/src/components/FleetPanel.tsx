@@ -33,7 +33,6 @@ import { FormationBars } from "./FormationPanel";
 import { openFormation } from "../lib/formation";
 import { ConfirmButton } from "./VehicleActions";
 import { HelpTip } from "./HelpTip";
-import { freeSysid } from "./LinkClashPrompt";
 import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 
 export function HealthDot({ v, size = 7 }: { v: Pick<FleetVehicle, "health" | "age_ms">; size?: number }) {
@@ -270,12 +269,12 @@ function NewVehicles() {
 function NewVehicleRow({ c }: { c: PairCandidate }) {
   const { t } = useTranslation();
   const vehicles = useFleet((f) => f.vehicles);
-  const candidates = useFleet((f) => f.pairing.candidates);
   const jobs = useFleet((f) => f.jobs);
   const [job, setJob] = useState<{ id: number; to: number } | null>(null);
   const flying = vehicles.some((v) => v.armed);
   const other = c.clash ? vehicles.find((v) => v.sysid === c.sysid) : undefined;
-  const to = job?.to ?? freeSysid([...vehicles.map((v) => v.sysid), ...candidates.map((x) => x.sysid)]);
+  const free = useFleet((f) => f.pairing.free_sysid);
+  const to = job?.to ?? free;
   const counts = job && jobs[job.id] ? jobCounts(jobs[job.id]) : null;
   const add = () => void pairAdd(c.sysid, c.link);
   return (
@@ -302,7 +301,7 @@ function NewVehicleRow({ c }: { c: PairCandidate }) {
         ) : (
           <button
             className="btn h-6 px-2 text-[11px] gap-1"
-            disabled={c.armed}
+            disabled={c.armed || !to}
             title={c.armed ? t("pair.armedNoId") : t("pair.giveIdHelp", { to })}
             onClick={async () => {
               const id = await run(core.pairReassign(c.sysid, c.link, to));

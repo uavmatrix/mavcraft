@@ -129,7 +129,7 @@ export const useFleet = create<FleetStore>((set) => ({
   jobs: {},
   dialog: null,
   addDrone: false,
-  pairing: { candidates: [] },
+  pairing: { candidates: [], free_sysid: 0 },
   hidden: [],
   switching: null,
   links: [],

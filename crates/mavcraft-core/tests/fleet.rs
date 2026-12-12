@@ -217,8 +217,8 @@ fn switch_active_vehicle_and_forget() {
 #[test]
 fn new_vehicles_wait_to_be_added_and_id_clash() {
     let (gcs, _events) = gcs();
-    // Vehicle 1 was paired in an earlier session.
-    gcs.set_paired([1]);
+    // Vehicles 1 and 2 were paired in an earlier session; 2 isn't heard now.
+    gcs.set_paired([1, 2]);
     gcs.connect(&udp(14830)).unwrap();
     gcs.add_link(&udp(14831)).unwrap();
     gcs.add_link(&udp(14832)).unwrap();
@@ -243,6 +243,13 @@ fn new_vehicles_wait_to_be_added_and_id_clash() {
         .candidates
         .iter()
         .any(|c| c.sysid == 1 && c.clash && !c.can_add));
+    // The free id for a clash skips the remembered vehicle 2 (not heard now)
+    // and the new vehicle 4: giving the clashing vehicle 2 is refused.
+    assert_eq!(p.free_sysid, 3);
+    assert!(matches!(
+        gcs.pair_reassign(1, "udpin:127.0.0.1:14832", 2),
+        Err(Error::SysidClash(2))
+    ));
     // Commands never reach unpaired ids: vehicle 4 is not in the fleet.
     assert!(matches!(gcs.set_active(4), Err(Error::UnknownVehicle(4))));
 

@@ -216,6 +216,21 @@ impl Fleet {
         self.paired.contains(&sysid) || self.trusted.contains(&sysid)
     }
 
+    /// A vehicle can't be given this id: one in the fleet (heard or not, as a
+    /// remembered pairing comes back with it), or one heard anywhere, uses it.
+    fn sysid_taken(&self, sysid: u8) -> bool {
+        sysid == 0
+            || sysid == GCS_SYSID
+            || self.is_paired(sysid)
+            || self.vehicles.contains_key(&sysid)
+            || self.candidates.keys().any(|(s, _)| *s == sysid)
+    }
+
+    /// The lowest id `sysid_taken` allows (1-250), or 0 when every one is taken.
+    pub(crate) fn free_sysid(&self) -> u8 {
+        (1..=250).find(|&s| !self.sysid_taken(s)).unwrap_or(0)
+    }
+
     /// The user added this link for a vehicle and it is still waiting for one.
     fn adopting(&self, url: &str) -> bool {
         self.adopt.get(url).is_some_and(|t| Instant::now() < *t)
@@ -589,6 +604,10 @@ pub const ADOPT_FOR: Duration = Duration::from_secs(600);
 #[derive(Debug, Clone, Serialize)]
 pub struct PairingState {
     pub candidates: Vec<PairCandidate>,
+    /// The lowest system id a vehicle can be given to fix a clash: no vehicle
+    /// in the fleet, remembered pairing or vehicle heard uses it. 0 when none
+    /// is free.
+    pub free_sysid: u8,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1367,6 +1386,7 @@ impl Gcs {
     pub fn pairing(&self) -> PairingState {
         let f = self.inner.fleet.lock().unwrap();
         PairingState {
+            free_sysid: f.free_sysid(),
             candidates: f
                 .candidates
                 .iter()
@@ -1536,10 +1556,7 @@ impl Gcs {
         }
         let (target, link_id) = {
             let f = self.inner.fleet.lock().unwrap();
-            if f.is_paired(new_sysid)
-                || f.vehicles.contains_key(&new_sysid)
-                || f.candidates.keys().any(|(s, _)| *s == new_sysid)
-            {
+            if f.sysid_taken(new_sysid) {
                 return Err(Error::SysidClash(new_sysid));
             }
             let ((_, link_id), c) = f
