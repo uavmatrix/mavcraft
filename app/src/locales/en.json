@@ -2080,7 +2080,7 @@
     "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
     "armed": "Not while the vehicle is armed. Disarm it first.",
     "view_only": "View only: this device doesn't change the vehicle. Ask the pilot.",
-    "not_armed": "Arm the vehicle first (slide to arm), then take off.",
+    "not_armed": "Not armed, so nothing was sent. Use Arm and take off to arm it and take off in one slide.",
     "bad_key": "The signing key must be 64 hex digits, not all zero.",
     "unsupported_vehicle": "The vehicle type isn't known yet, so commands are blocked (disarm still works)",
     "not_for_vehicle": "Doesn't apply to this vehicle",
@@ -3509,7 +3509,12 @@
       "climbTo": "Climbs from {{from}} m to {{alt}} m here, then holds",
       "descendTo": "Descends from {{from}} m to {{alt}} m here, then holds",
       "speedAir": "Airspeed to {{to}}",
-      "speedGround": "Ground speed to {{to}}"
+      "speedGround": "Ground speed to {{to}}",
+      "flyMission": "Arms, takes off to {{alt}} m, then flies its mission ({{mode}})",
+      "flyMissionArmed": "Takes off to {{alt}} m, then flies its mission ({{mode}})",
+      "flyMissionOwn": "Arms and starts its mission in {{mode}}",
+      "flyMissionOwnArmed": "Starts its mission in {{mode}}",
+      "flyMissionInAir": "{{from}} → {{to}}: flies its mission"
     },
     "skip": {
       "alreadyArmed": "Already armed",
@@ -3542,7 +3547,6 @@
       "manualInAir": "Manual mode in the air: needs a pilot on the sticks",
       "disarmedRtl": "Disarmed: only the mode changes",
       "landAway": "Lands {{dist}} from home",
-      "missionOnGround": "On the ground: it starts when armed (and throttle raised for some setups)",
       "sameHome": "Same home as {{other}}; the stagger keeps them apart in altitude only",
       "far": "More than 1 km away",
       "toGuided": "Switches from {{mode}} to Guided",
@@ -3557,7 +3561,13 @@
       "toHold": "Switches from {{mode}} to Hold",
       "leavesMission": "Leaves its mission ({{mode}} → Guided); Start mission picks it up again",
       "lowAlt": "Only {{alt}} m above home",
-      "speedMode": "Not taken in {{mode}} (use Auto or Guided)"
+      "speedMode": "Not taken in {{mode}} (use Auto or Guided)",
+      "waitsForArming": {
+        "takeoff": "Disarmed: {{mode}} does nothing until it is armed",
+        "mission": "Disarmed: it waits on the ground in {{mode}} until it is armed"
+      },
+      "prearm": "Won't arm now: {{text}}",
+      "missionOnBoard": "Flies the mission already on the vehicle"
     },
     "preview": {
       "sub": "Check what happens to each vehicle before you send it.",
@@ -3662,7 +3672,11 @@
       "sysid": "{{name}} {{from}} → {{to}}",
       "param": "{{name}} {{from}} → {{to}}",
       "noAltParam": "No return altitude parameter; uses its own setting",
-      "noAck": "Sent; this message has no acknowledgement"
+      "noAck": "Sent; this message has no acknowledgement",
+      "waitsForArming": {
+        "takeoff": "In {{mode}}, but disarmed: nothing happens until it is armed",
+        "mission": "In {{mode}}, but disarmed: it waits on the ground until it is armed"
+      }
     },
     "menu": {
       "showOnMap": "Show on map",
@@ -5240,5 +5254,55 @@
     "status_other": "Sending {{count}} vehicles to {{target}} · {{sent}} events",
     "sendError": "Could not send: {{error}}",
     "error": "Could not start Cursor-on-Target: {{error}}"
+  },
+  "armFirst": {
+    "title": "Needs arming first",
+    "body": {
+      "takeoffMode": "{{mode}} does nothing while {{name}} is disarmed. Arm it and take off to {{alt}} m in one slide.",
+      "takeoff": "{{name}} is disarmed, so a takeoff would do nothing. Arm it and take off to {{alt}} m in one slide.",
+      "missionMode": "{{name}} sits on the ground in {{mode}} until it is armed. Arm it and start the mission in one slide.",
+      "mission": "{{name}} is disarmed, so the mission would not start. Arm it and start the mission in one slide."
+    },
+    "slide": {
+      "takeoff": "Slide to arm and take off to {{alt}} m",
+      "mission": "Slide to arm and start the mission"
+    },
+    "release": "Release to arm",
+    "refused": "The vehicle refused",
+    "onlyMode": "Only switch to {{mode}}",
+    "onlyModeTip": "Change the mode without arming. Nothing happens until the vehicle is armed.",
+    "checks": {
+      "failing_zero": "The vehicle says it can't arm right now",
+      "failing_one": "{{count}} arming check failing",
+      "failing_other": "{{count}} arming checks failing",
+      "ok": "No failing arming checks reported",
+      "unknown": "Arming checks not reported yet",
+      "more": "+{{count}} more",
+      "preflight_one": "Preflight checklist: {{count}} item open",
+      "preflight_other": "Preflight checklist: {{count}} items open",
+      "warnings_one": "No failing arming checks, {{count}} warning",
+      "warnings_other": "No failing arming checks, {{count}} warnings"
+    },
+    "done": {
+      "takeoff": "Armed, taking off to {{alt}} m",
+      "mission": "Armed, mission started"
+    },
+    "disarmedMode": "{{mode}} selected, but the vehicle is disarmed: nothing happens until it is armed.",
+    "disarmedModeFleet": "{{name}} is in {{mode}} but disarmed: nothing happens until it is armed.",
+    "button": {
+      "takeoff": "Arm and take off {{alt}} m",
+      "mission": "Arm and start mission"
+    },
+    "buttonTip": "The vehicle is disarmed: one slide arms it first, with its arming checks in view",
+    "fleet": {
+      "takeoff_one": "{{mode}} does nothing on {{count}} disarmed vehicle until it is armed.",
+      "takeoff_other": "{{mode}} does nothing on {{count}} disarmed vehicles until they are armed.",
+      "mission_one": "The mission won't start on {{count}} disarmed vehicle until it is armed.",
+      "mission_other": "The mission won't start on {{count}} disarmed vehicles until they are armed.",
+      "switch": {
+        "takeoff": "Arm and take off instead",
+        "mission": "Arm and fly the mission instead"
+      }
+    }
   }
 }

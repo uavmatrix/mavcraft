@@ -36,7 +36,8 @@
         "AVOID_ADSB"
       ],
       "supported": true,
-      "takeoff": "guided_nav_takeoff"
+      "takeoff": "guided_nav_takeoff",
+      "takeoff_mode": null
     },
     "firmware": "ardupilot",
     "modes": [
@@ -115,7 +116,8 @@
         "AVOID_ADSB"
       ],
       "supported": true,
-      "takeoff": "guided_nav_takeoff"
+      "takeoff": "guided_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "ardupilot",
     "modes": [
@@ -183,7 +185,8 @@
         "AVOID_ADSB"
       ],
       "supported": true,
-      "takeoff": "plane_takeoff_mode"
+      "takeoff": "plane_takeoff_mode",
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "ardupilot",
     "modes": [
@@ -250,7 +253,8 @@
         "AVOID_ADSB"
       ],
       "supported": true,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "ardupilot",
     "modes": [
@@ -312,7 +316,8 @@
         "FOLLOW"
       ],
       "supported": true,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "ardupilot",
     "modes": [
@@ -363,7 +368,8 @@
         "FOLLOW"
       ],
       "supported": true,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "ardupilot",
     "modes": [
@@ -403,7 +409,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": true,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "ardupilot",
     "modes": [
@@ -438,7 +445,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "ardupilot",
     "modes": [],
@@ -472,7 +480,8 @@
       "speed": "ground",
       "speed_modes": [],
       "supported": true,
-      "takeoff": "px4_nav_takeoff"
+      "takeoff": "px4_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "px4",
     "modes": [
@@ -526,7 +535,8 @@
       "speed": "air",
       "speed_modes": [],
       "supported": true,
-      "takeoff": "px4_nav_takeoff"
+      "takeoff": "px4_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "px4",
     "modes": [
@@ -584,7 +594,8 @@
       "speed": "air",
       "speed_modes": [],
       "supported": true,
-      "takeoff": "px4_nav_takeoff"
+      "takeoff": "px4_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "px4",
     "modes": [
@@ -642,7 +653,8 @@
       "speed": "air",
       "speed_modes": [],
       "supported": true,
-      "takeoff": "px4_nav_takeoff"
+      "takeoff": "px4_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "px4",
     "modes": [
@@ -683,7 +695,8 @@
       "speed": "ground",
       "speed_modes": [],
       "supported": true,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "px4",
     "modes": [
@@ -724,7 +737,8 @@
       "speed": "ground",
       "speed_modes": [],
       "supported": true,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": "TAKEOFF"
     },
     "firmware": "px4",
     "modes": [
@@ -765,7 +779,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "px4",
     "modes": [],
@@ -788,7 +803,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "px4",
     "modes": [],
@@ -811,7 +827,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "generic",
     "modes": [],
@@ -834,7 +851,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "generic",
     "modes": [],
@@ -857,7 +875,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "generic",
     "modes": [],
@@ -880,7 +899,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "generic",
     "modes": [],
@@ -903,7 +923,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "generic",
     "modes": [],
@@ -926,7 +947,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "generic",
     "modes": [],
@@ -949,7 +971,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "generic",
     "modes": [],
@@ -972,7 +995,8 @@
       "speed": null,
       "speed_modes": [],
       "supported": false,
-      "takeoff": null
+      "takeoff": null,
+      "takeoff_mode": null
     },
     "firmware": "generic",
     "modes": [],

@@ -1,9 +1,9 @@
 // Arm/disarm, takeoff, return, land, mission start and flight modes.
+import { changeMode, missionOrArm, takeoffOrArm } from "../lib/armFirst";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
-import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { Row } from "./ParamControls";
 import { Fold } from "./Fold";
@@ -73,12 +73,25 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           />
           {armPrompt && <ArmPrompt onArm={() => doArm(true)} />}
         </div>
-        <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
-          {t("actions.takeoff", { alt })}
-        </ConfirmButton>
-        <ConfirmButton disabled={off(cmds?.mission)} className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
-          {t("actions.startMission")}
-        </ConfirmButton>
+        {/* Disarmed: the button opens "Needs arming first" (arm and take off in one slide), never a takeoff that does nothing. */}
+        {armed ? (
+          <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
+            {t("actions.takeoff", { alt })}
+          </ConfirmButton>
+        ) : (
+          <button className="btn" disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t("armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
+            {t("armFirst.button.takeoff", { alt })}
+          </button>
+        )}
+        {armed ? (
+          <ConfirmButton disabled={off(cmds?.mission)} className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
+            {t("actions.startMission")}
+          </ConfirmButton>
+        ) : (
+          <button className="btn" disabled={off(cmds?.mission)} title={t("armFirst.buttonTip")} onClick={() => void missionOrArm()} data-arm-mission>
+            {t("armFirst.button.mission")}
+          </button>
+        )}
         <button className="btn" disabled={off(cmds?.rtl)} onClick={() => run(core.rtl())}>
           {t("actions.rtl")}
         </button>
@@ -130,7 +143,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             value={tel?.mode ?? ""}
             onChange={(e) => {
               const mode = e.target.value;
-              if (mode !== tel?.mode) void guard({ kind: "mode", mode }, () => run(core.setMode(mode)));
+              if (mode !== tel?.mode) void changeMode(mode);
             }}
           >
             {!s.modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
@@ -147,7 +160,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           <button
             key={m.name}
             disabled={disabled}
-            onClick={() => tel?.mode !== m.name && void guard({ kind: "mode", mode: m.name }, () => run(core.setMode(m.name)))}
+            onClick={() => tel?.mode !== m.name && void changeMode(m.name)}
             className={`h-6 rounded-[5px] text-[11px] font-medium border ${tel?.mode === m.name ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-110"}`}
           >
             {t(`mode.${m.name}`, { defaultValue: m.name })}

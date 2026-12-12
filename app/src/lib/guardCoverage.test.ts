@@ -13,7 +13,7 @@ const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts
   eager: true,
 }) as Record<string, string>;
 
-const RISKY = /\bcore\.(arm|setMode|takeoff|startMission|missionStartNow|missionContinueAt|compassMotStart|followStart|formationStart|cameraFormat|flightRelease|goAround)\(|\bscripting\.restart\(/;
+const RISKY = /\bcore\.(arm|armAndTakeoff|armAndStartMission|setMode|takeoff|startMission|missionStartNow|missionContinueAt|compassMotStart|followStart|formationStart|cameraFormat|flightRelease|goAround)\(|\bscripting\.restart\(/;
 
 /**
  * Calls checked another way, each with how. The count must match, so a new

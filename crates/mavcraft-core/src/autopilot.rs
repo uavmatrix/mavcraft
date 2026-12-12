@@ -585,6 +585,10 @@ impl Kind {
             hold: hold_mode(self.firmware, self.class),
             mission: auto_mode(self.firmware, self.class),
             takeoff: takeoff_method(*self),
+            takeoff_mode: self
+                .supported()
+                .then(|| self.mode("TAKEOFF").map(|m| m.name))
+                .flatten(),
             aux_functions: self.supported() && self.firmware == Firmware::ArduPilot,
             follow: follow_method(*self),
             orbit: orbit_method(*self),
@@ -596,6 +600,24 @@ impl Kind {
             loiter_radius: loiter_radius(*self),
         }
     }
+}
+
+/// Whether switching vehicle `k` to `mode` while it is disarmed on the ground
+/// changes nothing you can see: its TAKEOFF mode and its mission mode
+/// (AUTO, PX4 MISSION) start only once it is armed. `Some("takeoff")` or
+/// `Some("mission")` names what "arm and …" should do instead.
+pub fn waits_for_arming(k: Kind, mode: &str) -> Option<&'static str> {
+    let c = k.commands();
+    if !c.supported {
+        return None;
+    }
+    if c.takeoff_mode.is_some_and(|m| m.eq_ignore_ascii_case(mode)) {
+        return Some("takeoff");
+    }
+    if c.mission.is_some_and(|m| m.eq_ignore_ascii_case(mode)) {
+        return Some("mission");
+    }
+    None
 }
 
 /// Whether MAV_CMD_DO_MOTOR_TEST numbers motors the multicopter way (the
@@ -696,6 +718,11 @@ pub struct Commands {
     pub hold: Option<&'static str>,
     pub mission: Option<&'static str>,
     pub takeoff: Option<Takeoff>,
+    /// The vehicle's own TAKEOFF mode, when it has one (ArduPlane, QuadPlane,
+    /// PX4). Like `mission`, it does nothing while the vehicle is disarmed:
+    /// the UI offers "Arm and take off" instead of a mode change that
+    /// silently waits on the ground. See [`waits_for_arming`].
+    pub takeoff_mode: Option<&'static str>,
     /// RC aux functions (MAV_CMD_DO_AUX_FUNCTION) exist (ArduPilot only).
     pub aux_functions: bool,
     /// How follow-me steers this vehicle, or `None` when it can't follow.
@@ -1804,6 +1831,27 @@ mod tests {
             on_disk, text,
             "run with UPDATE_FIXTURES=1 to refresh the UI fixture"
         );
+    }
+
+    #[test]
+    fn modes_that_wait_for_arming() {
+        let plane = kind(Firmware::ArduPilot, VehicleClass::Plane, Vtol::No);
+        assert_eq!(plane.commands().takeoff_mode, Some("TAKEOFF"));
+        assert_eq!(waits_for_arming(plane, "TAKEOFF"), Some("takeoff"));
+        assert_eq!(waits_for_arming(plane, "AUTO"), Some("mission"));
+        assert_eq!(waits_for_arming(plane, "LOITER"), None);
+        let copter = kind(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No);
+        assert_eq!(copter.commands().takeoff_mode, None);
+        assert_eq!(waits_for_arming(copter, "AUTO"), Some("mission"));
+        assert_eq!(waits_for_arming(copter, "GUIDED"), None);
+        let px4 = kind(Firmware::Px4, VehicleClass::Copter, Vtol::No);
+        assert_eq!(waits_for_arming(px4, "TAKEOFF"), Some("takeoff"));
+        assert_eq!(waits_for_arming(px4, "MISSION"), Some("mission"));
+        // Never for a vehicle we don't command.
+        let generic = kind(Firmware::Generic, VehicleClass::Copter, Vtol::No);
+        assert_eq!(waits_for_arming(generic, "AUTO"), None);
+        let rover = kind(Firmware::ArduPilot, VehicleClass::Rover, Vtol::No);
+        assert_eq!(rover.commands().takeoff_mode, None);
     }
 
     #[test]

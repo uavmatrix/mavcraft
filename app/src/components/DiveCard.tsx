@@ -4,12 +4,11 @@
 // pressure. Lives in a gadget frame, so the layout manager places it and it
 // can be locked and popped out. Every control goes through the core
 // (lib/sub.ts, lib/payload.ts); nothing here speaks MAVLink.
+import { changeMode } from "../lib/armFirst";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpToLine, Camera, ExternalLink, Lock, LockOpen, Minus, Palette, Plus, Sun, Trash2, Waves } from "lucide-react";
 import { core } from "../lib/core";
-import { run } from "../lib/actions";
-import { guard } from "../lib/safety";
 import { pick, refOf, send, stream, usePayload, watchPayload } from "../lib/payload";
 import type { GadgetCfg } from "../lib/store";
 import { useApp } from "../lib/store";
@@ -242,7 +241,7 @@ function ModeSection() {
   const modes = useApp((s) => s.modes);
   const have = new Set(modes.map((m) => m.name));
   const set = (m: string) => {
-    if (m !== mode) void guard({ kind: "mode", mode: m }, () => run(core.setMode(m)));
+    if (m !== mode) void changeMode(m);
   };
   return (
     <div className={sec}>

@@ -480,11 +480,12 @@ fn every_vehicle_type_gets_its_own_numbers() {
             }
         }
 
-        // Takeoff. ArduPilot ignores it while disarmed, so it is refused
-        // before anything is sent; armed, it goes out.
+        // Takeoff. ArduPilot ignores it while disarmed and PX4 accepts it but
+        // stays on the ground, so it is refused before anything is sent;
+        // armed, it goes out.
         fake.clear();
         let plane_takeoff = c.name == "plane";
-        if !px4_fw && (c.takeoff_guided.is_some() || plane_takeoff) {
+        if px4_fw || c.takeoff_guided.is_some() || plane_takeoff {
             assert!(
                 matches!(gcs.takeoff(10.0), Err(Error::NotArmed)),
                 "{}: takeoff while disarmed",

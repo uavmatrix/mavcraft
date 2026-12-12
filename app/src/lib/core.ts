@@ -23,6 +23,8 @@ export interface VehicleCommands {
   hold: string | null;
   mission: string | null;
   takeoff: "guided_nav_takeoff" | "px4_nav_takeoff" | "plane_takeoff_mode" | null;
+  /** The vehicle's own TAKEOFF mode, when it has one; does nothing while disarmed. */
+  takeoff_mode: string | null;
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
@@ -1391,6 +1393,10 @@ export const core = {
   vehicleProfile: () => invoke<VehicleProfile>("vehicle_profile"),
   setMode: (mode: string) => invoke<void>("set_mode", { mode }),
   takeoff: (alt: number) => invoke<void>("takeoff", { alt }),
+  /** Arm if needed, then take off: the one slide for a disarmed vehicle. */
+  armAndTakeoff: (alt: number) => invoke<void>("arm_and_takeoff", { alt }),
+  /** Arm if needed, then start the mission. */
+  armAndStartMission: () => invoke<void>("arm_and_start_mission"),
   rtl: () => invoke<void>("rtl"),
   land: () => invoke<void>("land"),
   /** Abort landing: climb to `climbTo` m above home (0 = the landing's own abort altitude) and fly it again. */

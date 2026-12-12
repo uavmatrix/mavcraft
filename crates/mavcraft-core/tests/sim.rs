@@ -168,6 +168,36 @@ fn udp_full_flight() {
     assert!(!gcs.is_connected());
 }
 
+/// One slide for a disarmed vehicle: arm, then take off (or start the
+/// mission). A refused arm comes back with the vehicle's reason and nothing
+/// else is sent.
+#[test]
+fn arm_and_takeoff_from_disarmed() {
+    let (_sim, gcs, _events) = setup(14681, false);
+    wait_until("position", Duration::from_secs(5), || {
+        let t = gcs.telemetry();
+        t.has_home && t.has_position
+    });
+    // The simulator won't arm in RTL; its reason is what comes back.
+    gcs.set_mode("RTL").unwrap();
+    match gcs.arm_and_start_mission() {
+        Err(mavcraft_core::Error::Rejected(why)) => {
+            assert!(why.contains("Mode not armable"), "{why}")
+        }
+        other => panic!("expected the vehicle's refusal, got {other:?}"),
+    }
+    assert!(!gcs.telemetry().armed);
+    // Takeoff goes to GUIDED first, so it arms and climbs from any mode.
+    gcs.arm_and_takeoff(8.0).unwrap();
+    assert!(gcs.telemetry().armed);
+    assert_eq!(gcs.telemetry().mode, "GUIDED");
+    wait_until("climb", Duration::from_secs(15), || {
+        gcs.telemetry().alt_rel > 4.0
+    });
+    // Already armed: it is just a takeoff (no second arm, no refusal).
+    gcs.arm_and_takeoff(8.0).unwrap();
+}
+
 #[test]
 fn tcp_connect_and_modes() {
     let (_sim, gcs, _events) = setup(15761, true);

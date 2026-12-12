@@ -266,3 +266,15 @@ describe("toggles, sequences and rules", () => {
     expect(condText({ v: "relay:2", op: "eq", x: 1 })).toBe("relay 2 is on");
   });
 });
+
+describe("takeoff and mission buttons on a disarmed vehicle", () => {
+  it("ask to arm first instead of sending a takeoff that does nothing", async () => {
+    const { useArmFirst, closeArmFirst } = await import("./armFirst");
+    closeArmFirst();
+    vehicle(profile("ardupilot", "copter"), false);
+    expect(await sendButton(btn({ type: "takeoff", alt: 12 }), "slide")).toBe(false);
+    expect(sent()).toEqual([]);
+    expect(useArmFirst.getState().ask).toMatchObject({ intent: "takeoff", alt: 12 });
+    closeArmFirst();
+  });
+});

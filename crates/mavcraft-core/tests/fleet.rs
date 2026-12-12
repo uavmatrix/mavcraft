@@ -7,6 +7,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use mavcraft_core::fleet::{FleetAction, FleetStep, ForgetOutcome};
+use mavcraft_core::mission::{MissionItem, FRAME_GLOBAL};
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
 use mavcraft_sim::{fleet_home, Sim, SimOptions};
 
@@ -164,6 +165,100 @@ fn fleet_flight_with_staggered_rtl() {
     let r = wait_job(&events, job, 3, Duration::from_secs(10));
     assert!(r.values().all(|s| s == "done"), "{r:?}");
     assert!(gcs.fleet().iter().all(|v| v.mode == "BRAKE"));
+}
+
+/// TAKEOFF or AUTO on a disarmed vehicle is accepted but does nothing: the
+/// job says so. A refused arm carries the vehicle's own reason.
+#[test]
+fn disarmed_mode_change_and_arm_refusal_are_explained() {
+    let (_sims, gcs, events) = fleet3(14980);
+    let failure = |job: u64| {
+        events.lock().unwrap().iter().find_map(|e| match e {
+            CoreEvent::FleetJob(j) if j.job == job => match &j.step {
+                FleetStep::Failed { reason, detail } => Some((reason.clone(), detail.clone())),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    // AUTO without a mission is refused, with the vehicle's reason.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "AUTO".into(),
+            },
+            vec![2],
+        )
+        .unwrap();
+    wait_job(&events, job, 1, Duration::from_secs(10));
+    let (reason, detail) = failure(job).expect("AUTO without a mission fails");
+    assert_eq!(reason, "rejected");
+    assert!(
+        detail.as_deref().is_some_and(|d| d.contains("no mission")),
+        "{detail:?}"
+    );
+
+    // With a mission it is accepted, but a disarmed copter just sits in AUTO.
+    gcs.set_active(1).unwrap();
+    wait_until("home", Duration::from_secs(5), || gcs.telemetry().has_home);
+    let t = gcs.telemetry();
+    let mut items = vec![
+        MissionItem {
+            frame: FRAME_GLOBAL,
+            ..MissionItem::waypoint(0, t.home_lat, t.home_lon, 0.0)
+        },
+        MissionItem::waypoint(1, t.home_lat + 0.0003, t.home_lon, 15.0),
+    ];
+    mavcraft_core::mission::renumber(&mut items);
+    gcs.mission_upload(&items).unwrap();
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "AUTO".into(),
+            },
+            vec![1],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(10));
+    assert_eq!(r[&1], "done");
+    let notes: Vec<String> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            CoreEvent::FleetJob(j) if j.job == job => match &j.step {
+                FleetStep::Note { code } => Some(code.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(notes, vec!["waitsForArming.mission".to_string()]);
+
+    // A mode that works disarmed gets no such note.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "LOITER".into(),
+            },
+            vec![3],
+        )
+        .unwrap();
+    wait_job(&events, job, 1, Duration::from_secs(10));
+    assert!(!events.lock().unwrap().iter().any(|e| matches!(e,
+        CoreEvent::FleetJob(j) if j.job == job && matches!(j.step, FleetStep::Note { .. }))));
+
+    // The simulator refuses to arm in AUTO, saying why: that reason is the failure.
+    let job = gcs.fleet_run(FleetAction::Arm, vec![1]).unwrap();
+    wait_job(&events, job, 1, Duration::from_secs(10));
+    let (reason, detail) = failure(job).expect("arm in AUTO fails");
+    assert_eq!(reason, "rejected");
+    assert!(
+        detail
+            .as_deref()
+            .is_some_and(|d| d.contains("Mode not armable")),
+        "{detail:?}"
+    );
 }
 
 #[test]

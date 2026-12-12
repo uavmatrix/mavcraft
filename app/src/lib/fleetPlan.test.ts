@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
-import { fmtDist, holdMode, landMode, maxCircleSpeed, planAction, rtlMode } from "./fleetPlan";
+import { armFirstOffer, fmtDist, holdMode, landMode, maxCircleSpeed, planAction, rtlMode } from "./fleetPlan";
 // Written by the core's own tests from its per-vehicle tables (autopilot.rs).
 import table from "./vehicleCommands.fixture.json";
 
@@ -384,6 +384,62 @@ describe("change speed", () => {
       expect(planAction("changeSpeed", [v], { speed: 8 }).rows[0].warnings).toEqual([]);
     const plane = planAction("changeSpeed", [veh(3, { class: "plane", armed: true, mode: "RTL" })], { speed: 18 });
     expect(plane.rows[0].warnings.map((w) => w.key)).toContain("fleet.warn.speedMode");
+  });
+});
+
+describe("modes that wait for arming", () => {
+  const keys = (p: ReturnType<typeof planAction>, sysid: number) => p.rows.find((r) => r.sysid === sysid)!.warnings.map((w) => w.key);
+
+  it("warns that TAKEOFF does nothing on a disarmed plane and offers arm and take off", () => {
+    const vs = [veh(1, { class: "plane", mode: "MANUAL" }), veh(2, { class: "plane", mode: "MANUAL", armed: true }), veh(3, { mode: "STABILIZE" })];
+    const p = planAction("mode", vs, { mode: "TAKEOFF" });
+    expect(keys(p, 1)).toContain("fleet.warn.waitsForArming.takeoff");
+    expect(keys(p, 2)).not.toContain("fleet.warn.waitsForArming.takeoff");
+    expect(armFirstOffer(p, vs, "TAKEOFF")).toEqual({ intent: "takeoff", count: 1 });
+  });
+
+  it("warns for AUTO on a disarmed copter, not for LOITER", () => {
+    const vs = [veh(1, { mode: "STABILIZE" })];
+    expect(keys(planAction("mode", vs, { mode: "AUTO" }), 1)).toContain("fleet.warn.waitsForArming.mission");
+    expect(armFirstOffer(planAction("mode", vs, { mode: "AUTO" }), vs, "AUTO")).toEqual({ intent: "mission", count: 1 });
+    const loiter = planAction("mode", [veh(1, { mode: "STABILIZE" })], { mode: "LOITER" });
+    expect(keys(loiter, 1)).toEqual([]);
+    expect(armFirstOffer(loiter, vs, "LOITER")).toBeNull();
+  });
+
+  it("knows PX4's TAKEOFF and MISSION", () => {
+    const vs = [veh(1, { firmware: "px4", mode: "POSCTL" })];
+    expect(armFirstOffer(planAction("mode", vs, { mode: "TAKEOFF" }), vs, "TAKEOFF")?.intent).toBe("takeoff");
+    expect(armFirstOffer(planAction("mode", vs, { mode: "MISSION" }), vs, "MISSION")?.intent).toBe("mission");
+  });
+
+  it("offers arm and fly for Start mission on disarmed vehicles", () => {
+    const vs = [veh(1), veh(2, { armed: true })];
+    const p = planAction("startMission", vs);
+    expect(keys(p, 1)).toContain("fleet.warn.waitsForArming.mission");
+    expect(armFirstOffer(p, vs, "")).toEqual({ intent: "mission", count: 1 });
+  });
+
+  it("shows a refused arming check before arm and takeoff", () => {
+    const vs = [veh(1, { warning: "PreArm: Battery 1 unhealthy" }), veh(2, { warning: "EKF3 IMU0 origin set" })];
+    const p = planAction("takeoff", vs, { takeoffAlt: 10 });
+    expect(p.rows[0].warnings).toContainEqual({ key: "fleet.warn.prearm", vars: { text: "PreArm: Battery 1 unhealthy" } });
+    expect(keys(p, 2)).not.toContain("fleet.warn.prearm");
+  });
+
+  it("Fly mission arms, takes off and flies; a plane uses its mission's own takeoff", () => {
+    const vs = [veh(1), veh(2, { class: "plane" }), veh(3, { class: "rover" }), veh(4, { airborne: true, armed: true, mode: "AUTO" })];
+    const p = planAction("flyMission", vs, { takeoffAlt: 15, takeoffStep: 3, gap: 4 });
+    expect(p.rows[0].impact).toEqual({ key: "fleet.impact.flyMission", vars: { alt: 15, mode: "AUTO" } });
+    expect(p.rows[1].impact?.key).toBe("fleet.impact.flyMissionOwn");
+    expect(p.rows[2].impact?.key).toBe("fleet.impact.flyMissionOwn");
+    expect(p.rows[3].skip?.key).toBe("fleet.skip.alreadyInMode");
+    expect(p.risky).toBe(true);
+    expect(p.action).toEqual({ kind: "flyMission", alt: 15, alts: [[1, 15]] });
+    // Spaced start and the takeoff step, as for a fleet Takeoff.
+    expect(p.gap).toBe(4);
+    const two = planAction("flyMission", [veh(1), veh(2)], { takeoffAlt: 15, takeoffStep: 3 });
+    expect(two.rows.map((r) => r.alt)).toEqual([15, 18]);
   });
 });
 
