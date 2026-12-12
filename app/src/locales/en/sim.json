@@ -1,4 +1,5 @@
 {
+  "vehicleName": "Sim {{n}}",
   "planFailed": "Could not upload the plan to the simulator",
   "button": "Simulator",
   "buttonHelp": "Start ArduPilot SITL: the real autopilot flying a simulated vehicle on this computer",

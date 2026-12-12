@@ -182,6 +182,13 @@ pub(crate) struct Fleet {
     /// URL, until when: the first vehicle heard there joins by itself. Any
     /// later new vehicle on that link waits for the user to add it.
     adopt: BTreeMap<String, Instant>,
+    /// Links that carry one known vehicle only (the built-in simulators), by
+    /// URL: that system id joins there by itself, and no other vehicle heard
+    /// on the link ever joins or is offered, even one with a remembered id.
+    pinned: BTreeMap<String, u8>,
+    /// A vehicle (a simulator too) has joined since this connection opened:
+    /// the "first vehicle heard joins" rule is used up, even after it left.
+    joined_once: bool,
     /// Vehicles unpaired by the user, with the link they were on: a direct
     /// link does not add them back by itself.
     unpaired_on: BTreeSet<(u8, u32)>,
@@ -243,10 +250,12 @@ impl Fleet {
         let paired = std::mem::take(&mut self.paired);
         let trusted = std::mem::take(&mut self.trusted);
         let adopt = std::mem::take(&mut self.adopt);
+        let pinned = std::mem::take(&mut self.pinned);
         *self = Fleet {
             paired,
             trusted,
             adopt,
+            pinned,
             ..Default::default()
         };
     }
@@ -290,6 +299,8 @@ pub struct FleetVehicle {
     pub active: bool,
     /// The link it is heard on (URL).
     pub link: String,
+    /// A built-in simulator: its link is pinned to it (`Gcs::pin_link`).
+    pub sim: bool,
     pub health: LinkHealth,
     /// Heard only over a high latency (satellite) link now.
     pub high_latency: bool,
@@ -781,6 +792,7 @@ impl Gcs {
         let mut text = None;
         let mut recovered = None;
         let mut paired_now = false;
+        let mut sim_joined = false;
         let mut new_candidate = false;
         // The same vehicle found on a second link: (link used, link ignored).
         let mut two_links: Option<(String, String)> = None;
@@ -859,24 +871,42 @@ impl Gcs {
             });
             if !f.vehicles.contains_key(&sysid) || foreign {
                 if let MavMessage::HEARTBEAT(h) = msg {
-                    let is_vehicle = autopilot::is_vehicle_heartbeat(h.autopilot, h.mavtype);
+                    // A link pinned to one vehicle (a simulator) never brings
+                    // in another: anything else heard there is ignored.
+                    let pin = f.pinned.get(&src.url).copied();
+                    let is_vehicle = autopilot::is_vehicle_heartbeat(h.autopilot, h.mavtype)
+                        && pin.is_none_or(|p| p == sysid);
                     // With nothing paired yet, the first vehicle pairs itself
                     // (single-vehicle use works as before). After that a new
                     // vehicle joins by itself only as the first one on a link
                     // the user just added for it (Add vehicle, Connect) or on
                     // a UAVcast direct link; any other new id waits for the
                     // user to add it.
-                    let auto = f.paired.is_empty() && f.trusted.is_empty() && f.vehicles.is_empty();
+                    let auto = f.paired.is_empty()
+                        && f.trusted.is_empty()
+                        && f.vehicles.is_empty()
+                        && !f.joined_once;
+                    // A running simulator's id heard on another link is
+                    // another vehicle: it never joins by itself, and waits
+                    // for the user like any new one.
+                    let sim_elsewhere = !f.paired.contains(&sysid)
+                        && f.pinned.iter().any(|(u, p)| *p == sysid && *u != src.url);
                     let free = !foreign && !f.vehicles.contains_key(&sysid);
                     let direct = is_direct_link(&src.url)
                         && free
                         && !f.unpaired_on.contains(&(sysid, src.id));
                     let adopted = free && f.adopting(&src.url);
-                    if is_vehicle && (auto || direct || adopted) {
+                    if is_vehicle && pin == Some(sysid) && free {
+                        // A simulator: trusted for this session only. Its id
+                        // is never remembered, so a real vehicle that has it
+                        // later doesn't join by itself.
+                        f.trusted.insert(sysid);
+                        sim_joined = true;
+                    } else if is_vehicle && !sim_elsewhere && (auto || direct || adopted) {
                         f.paired.insert(sysid);
                         paired_now = true;
                     }
-                    if is_vehicle && (foreign || !f.is_paired(sysid)) {
+                    if is_vehicle && (foreign || !f.is_paired(sysid) || sim_elsewhere) {
                         let fresh = !f.candidates.contains_key(&(sysid, src.id));
                         let c = f.candidates.entry((sysid, src.id)).or_insert(Candidate {
                             firmware: Firmware::from_autopilot(h.autopilot),
@@ -928,6 +958,7 @@ impl Gcs {
                             },
                         );
                         joined = Some((fw, class, src.url.clone(), src.conn.clone()));
+                        f.joined_once = true;
                         // The link has its vehicle: later new ones there wait
                         // for the user.
                         f.adopt.remove(&src.url);
@@ -997,13 +1028,13 @@ impl Gcs {
             });
         }
         if let Some((firmware, class, link, conn)) = joined {
-            if paired_now {
+            if paired_now || sim_joined {
                 self.emit(CoreEvent::FleetPaired {
                     sysid,
                     firmware,
                     class,
                     link: link.clone(),
-                    remember: true,
+                    remember: paired_now,
                 });
             }
             self.emit(CoreEvent::FleetJoined {
@@ -1191,6 +1222,7 @@ impl Gcs {
         let active = self.inner.target_sys.load(Ordering::SeqCst);
         let named_age = self.latest_max_age();
         let mut f = self.inner.fleet.lock().unwrap();
+        let pinned = f.pinned.clone();
         f.vehicles
             .iter_mut()
             .map(|(sys, e)| {
@@ -1208,6 +1240,7 @@ impl Gcs {
                     commands: kind.commands(),
                     active: *sys == active,
                     link: e.link_url.clone(),
+                    sim: pinned.get(&e.link_url) == Some(sys),
                     health: e.health,
                     age_ms: e.route_age().as_millis() as u64,
                     high_latency: e.on_hl(),
@@ -1444,6 +1477,28 @@ impl Gcs {
         f.adopt.insert(url.to_string(), Instant::now() + ADOPT_FOR);
     }
 
+    /// This link carries one vehicle only, `sysid` (a built-in simulator on
+    /// loopback): it joins by itself, and nothing else heard on the link
+    /// joins or shows up to be added. `None` takes the pin away. Call it
+    /// before opening the link.
+    pub fn pin_link(&self, url: &str, sysid: Option<u8>) {
+        let mut f = self.inner.fleet.lock().unwrap();
+        match sysid {
+            Some(s) => {
+                f.pinned.insert(url.to_string(), s);
+            }
+            None => {
+                // Its simulator's trust ends with it (unless another link
+                // is pinned to the same id).
+                if let Some(s) = f.pinned.remove(url) {
+                    if !f.pinned.values().any(|p| *p == s) {
+                        f.trusted.remove(&s);
+                    }
+                }
+            }
+        }
+    }
+
     pub fn pairing(&self) -> PairingState {
         let f = self.inner.fleet.lock().unwrap();
         PairingState {
@@ -1521,6 +1576,7 @@ impl Gcs {
         f.paired.insert(sysid);
         f.ignored.remove(&sysid);
         f.unpaired_on.remove(&key);
+        f.joined_once = true;
         f.vehicles.insert(
             sysid,
             Entry {

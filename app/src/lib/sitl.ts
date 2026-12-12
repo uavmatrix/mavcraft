@@ -12,7 +12,8 @@ import { errorText } from "./actions";
 import { definePrefs } from "./prefs";
 import { guarded, guardLinkChange } from "./safety";
 import { fleetLive, jobLabel, registerJob, useFleet } from "./fleet";
-import { forgetOpenLinks, simLinks } from "./savedFleets";
+import { forgetOpenLinks } from "./savedFleets";
+import { isSimLink, simLinks } from "./simLinks";
 import { useApp } from "./store";
 import { groundElevation } from "./offline";
 import { goView } from "./calCancel";
@@ -122,7 +123,7 @@ export async function startSimBridge() {
   try {
     const [info, running] = await Promise.all([simCore.info(), simCore.list()]);
     useSim.getState().set({ info, running });
-    for (const r of running) simLinks.add(r.url);
+    for (const r of running) simLinks.set(r.url, r.sysid);
     await listen<SimProgress>("sitl-progress", (e) => useSim.getState().set({ progress: e.payload }));
   } catch {
     bridged = false;
@@ -212,7 +213,25 @@ export type { SimHomeFrom };
 const round7 = (v: number) => Math.round(v * 1e7) / 1e7;
 
 /** Running simulators' links. */
-export const isSimLink = (url: string | null | undefined) => !!url && simLinks.has(url);
+export { isSimLink };
+
+/**
+ * System ids of real vehicles this app knows: in the fleet or offered now,
+ * remembered as paired, given a name or colour, or picked as a video's
+ * vehicle. No simulator gets one of them: names, colours and video picks are
+ * kept by system id, so a simulator with a real drone's id would look like it.
+ */
+export function realVehicleIds(): number[] {
+  const s = useApp.getState().settings;
+  const f = useFleet.getState();
+  // The ground station's own id is no vehicle's either.
+  const ids = new Set<number>([...s.paired, s.gcsSysid]);
+  for (const k of Object.keys(s.vehicleMeta ?? {})) ids.add(Number(k));
+  for (const v of Object.values(s.videoVehicle ?? {})) ids.add(v);
+  for (const v of f.vehicles) if (!v.sim && !isSimLink(v.link)) ids.add(v.sysid);
+  for (const c of f.pairing.candidates) if (!isSimLink(c.link)) ids.add(c.sysid);
+  return [...ids].filter((n) => Number.isInteger(n) && n >= 1 && n <= 250).sort((a, b) => a - b);
+}
 
 /**
  * Start the simulator with the saved options (count vehicles) and connect to
@@ -242,18 +261,20 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
       extra: p.extra,
       channel: p.channel,
       binary: p.useBinary ? p.binary : null,
+      avoidSysids: realVehicleIds(),
     });
-    for (const s of started) simLinks.add(s.url);
+    for (const s of started) simLinks.set(s.url, s.sysid);
     const [first, ...rest] = started;
     // Decided now, not before the download: the links may have changed meanwhile.
     const app = useApp.getState();
-    if (app.connected && isSimLink(app.linkUrl)) await core.addLink(first.url, true);
+    // Each link takes its own simulator only (by system id), never another sender.
+    if (app.connected && isSimLink(app.linkUrl)) await core.addLink(first.url, false, first.sysid);
     else {
       const replace = async () => {
         // A simulator replaces the link set: next start doesn't reopen it.
         forgetOpenLinks();
         if (useApp.getState().connected) await core.disconnect().catch(() => {});
-        await core.connect(first.url, true);
+        await core.connect(first.url, false, first.sysid);
       };
       const ok = app.connected ? await guardLinkChange(replace) : (await replace(), true);
       if (!ok) {
@@ -266,7 +287,7 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
         return false;
       }
     }
-    for (const s of rest) await core.addLink(s.url, true);
+    for (const s of rest) await core.addLink(s.url, false, s.sysid);
     useSim.getState().set({ running: await simCore.list(), planToFly: null });
     useApp.getState().toast("ok", i18n.t("sim.started", { count: started.length }));
   } catch (e) {
@@ -353,9 +374,9 @@ export async function restartSim(instance: number): Promise<boolean> {
     await core.removeLink(r.url).catch(() => {});
     try {
       const again = await simCore.restart(instance);
-      simLinks.add(again.url);
-      if (useApp.getState().connected) await core.addLink(again.url, true);
-      else await core.connect(again.url, true);
+      simLinks.set(again.url, again.sysid);
+      if (useApp.getState().connected) await core.addLink(again.url, false, again.sysid);
+      else await core.connect(again.url, false, again.sysid);
     } catch (e) {
       useApp.getState().toast("error", errorText(e));
     }
