@@ -20,6 +20,7 @@ import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
+import { save3d, saved3d, viewKey } from "../../lib/flyMapView";
 
 const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
 
@@ -81,9 +82,12 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       if (c) live.planCenter = [c.lat, c.lon];
     };
     const offMoveEnd = editable ? scene.widget.scene.camera.moveEnd.addEventListener(publishCentre) : undefined;
-    // Start where the 2D map was looking (or the vehicle).
+    // Back from another page: the Fly camera exactly as it was left.
+    const restore = editable ? null : saved3d(viewKey(windowed));
+    if (restore) scene.restoreView(restore);
+    // Else start where the 2D map was looking (or the vehicle).
     const tel = live.t;
-    const c = tel?.has_position ? { lat: tel.lat, lon: tel.lon } : live.mapCenter ? { lat: live.mapCenter[0], lon: live.mapCenter[1] } : null;
+    const c = restore ? null : tel?.has_position ? { lat: tel.lat, lon: tel.lon } : live.mapCenter ? { lat: live.mapCenter[0], lon: live.mapCenter[1] } : null;
     // On the Plan map the route is framed instead, once it is drawn.
     if (c && !(editable && useApp.getState().mission.length > 1)) void groundElevation(c.lat, c.lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute([c], g ?? 0));
 
@@ -128,6 +132,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     return () => {
       cancelAnimationFrame(raf);
       offMoveEnd?.();
+      // Kept only when the page is left; switching 3D off forgets it, so 3D
+      // next opens where the 2D map is looking.
+      if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);
       scene.destroy();
       sceneRef.current = null;
       if (editable) useLowLegs.setState({ legs: [] });

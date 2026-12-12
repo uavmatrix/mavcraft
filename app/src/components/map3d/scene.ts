@@ -57,6 +57,7 @@ import { awsTerrain } from "./awsTerrain";
 import { fmtNum, unitOf } from "../../lib/units";
 import i18n from "../../i18n";
 import { geoidHeight } from "./geoid";
+import type { View3D } from "../../lib/flyMapView";
 import { dragMetres, drawHeight, frame } from "./terrainMath";
 import type { Vec3 } from "../../lib/synthView";
 
@@ -199,6 +200,8 @@ export class Scene3D {
   private profile: Profile | null = null;
   private camera: Camera3D = "follow";
   private steering = false;
+  /** A restored follow angle and distance, applied when the follow camera next picks up the vehicle. */
+  private pendingFollow: View3D["follow"] = null;
   private lastVeh: { lat: number; lon: number; alt: number; hdg: number } | null = null;
   private groundUnderVehicle: number | null = null;
   private drag: { seq: number; startY: number; mpp: number; shift: boolean; moved: boolean; dz: number; at?: { lat: number; lon: number } } | null = null;
@@ -625,6 +628,30 @@ export class Scene3D {
     this.widget.scene.requestRender();
   }
 
+  /** The camera as it is now, to put back later with restoreView(). */
+  saveView(): View3D {
+    const cam = this.widget.scene.camera;
+    const p = cam.positionWC;
+    const following = this.camera === "follow" && !cam.transform.equals(Matrix4.IDENTITY);
+    return {
+      position: [p.x, p.y, p.z],
+      heading: cam.heading,
+      pitch: cam.pitch,
+      roll: cam.roll,
+      follow: following ? { heading: cam.heading, pitch: cam.pitch, range: Cartesian3.magnitude(cam.position) } : this.pendingFollow,
+    };
+  }
+
+  /** Put the camera back exactly where saveView() found it, with no flight. */
+  restoreView(v: View3D) {
+    const cam = this.widget.scene.camera;
+    cam.lookAtTransform(Matrix4.IDENTITY);
+    cam.setView({ destination: new Cartesian3(v.position[0], v.position[1], v.position[2]), orientation: { heading: v.heading, pitch: v.pitch, roll: v.roll } });
+    this.pendingFollow = v.follow;
+    this.steering = false;
+    this.widget.scene.requestRender();
+  }
+
   // ---------------------------------------------------------------- live
 
   setCamera(mode: Camera3D) {
@@ -716,7 +743,9 @@ export class Scene3D {
     // Follow: keep the user's angle and distance, move with the vehicle.
     if (!this.steering || cam.transform.equals(Matrix4.IDENTITY)) {
       this.steering = true;
-      cam.lookAt(at, new HeadingPitchRange(cam.heading, CMath.toRadians(-30), 900));
+      const p = this.pendingFollow;
+      this.pendingFollow = null;
+      cam.lookAt(at, p ? new HeadingPitchRange(p.heading, p.pitch, p.range) : new HeadingPitchRange(cam.heading, CMath.toRadians(-30), 900));
       return;
     }
     const range = Cartesian3.magnitude(cam.position);
