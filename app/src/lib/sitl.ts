@@ -13,9 +13,10 @@ import { definePrefs } from "./prefs";
 import { guarded, guardLinkChange } from "./safety";
 import { fleetLive, jobLabel, registerJob, useFleet } from "./fleet";
 import { forgetOpenLinks, simLinks } from "./savedFleets";
-import { live, useApp } from "./store";
+import { useApp } from "./store";
 import { groundElevation } from "./offline";
 import { goView } from "./calCancel";
+import { chooseSimHome, validPos, type SimHome, type SimHomeFrom } from "./simHome";
 
 export type SimClass = "multirotor" | "plane" | "vtol" | "heli" | "rover" | "sub";
 export type SimProgram = "copter" | "heli" | "plane" | "rover" | "sub";
@@ -68,9 +69,14 @@ export const useSimPrefs = definePrefs("sim", {
   /** A SITL the user built; empty: download ArduPilot's. */
   binary: "",
   useBinary: false,
-  /** Home; NaN-free: 0,0 means "not picked yet" (the map centre is used). */
+  /** Saved home; 0,0 means none. `homeFrom` says how it was set (see simHome()). */
   lat: 0,
   lon: 0,
+  /** "picked" (pin, map menu) or "plan" (Fly in simulator); "" = automatic (older versions saved here too). */
+  homeFrom: "" as "" | "picked" | "plan",
+  /** Home of the last real drone connected (not a simulator); 0,0 = none yet. */
+  droneLat: 0,
+  droneLon: 0,
 });
 
 interface SimState {
@@ -110,6 +116,7 @@ export const simCore = {
 let bridged = false;
 /** Load what this computer can run and listen for download progress. Safe to call often. */
 export async function startSimBridge() {
+  trackDroneHome();
   if (bridged) return;
   bridged = true;
   try {
@@ -132,19 +139,56 @@ export function classAvailable(info: SimInfo | null, c: SimClass, useBinary: boo
   return framesOf(info, c).some((f) => info.programs.includes(f.program));
 }
 
-/** Where the home pin is: the picked spot, else the Fly map's centre, else the vehicle. */
-export function simHome(): { lat: number; lon: number } {
-  const p = useSimPrefs.getState();
-  if (p.lat !== 0 || p.lon !== 0) return { lat: p.lat, lon: p.lon };
-  if (live.mapCenter) return { lat: live.mapCenter[0], lon: live.mapCenter[1] };
-  const t = useApp.getState().t;
-  if (t && (t.lat !== 0 || t.lon !== 0)) return { lat: t.lat, lon: t.lon };
-  return { lat: 0, lon: 0 };
+/** Home of the connected real drone (the active one first), not a simulator's. */
+function liveDroneHome(): { lat: number; lon: number } | null {
+  if (useApp.getState().demo) return null;
+  const vs = fleetLive.vehicles.filter((v) => v.has_home && !isSimLink(v.link) && validPos({ lat: v.home_lat, lon: v.home_lon }));
+  const v = vs.find((x) => x.active) ?? vs[0];
+  return v ? { lat: v.home_lat, lon: v.home_lon } : null;
 }
 
-export function setSimHome(lat: number, lon: number) {
-  useSimPrefs.getState().set({ lat: round7(lat), lon: round7(lon) });
+/**
+ * Where the simulator starts. A spot the user picked (pin, map menu, plan)
+ * wins; otherwise the connected drone's home, then the home of the last drone
+ * connected (kept between runs), then a fixed town. See lib/simHome.ts.
+ */
+export function simHome(): SimHome {
+  const p = useSimPrefs.getState();
+  return chooseSimHome({
+    saved: { lat: p.lat, lon: p.lon, from: p.homeFrom },
+    droneHome: liveDroneHome(),
+    lastDroneHome: { lat: p.droneLat, lon: p.droneLon },
+  });
 }
+
+let tracking = false;
+/** Remember the connected drone's home, so the simulator can start there after a restart. */
+export function trackDroneHome() {
+  if (tracking) return;
+  tracking = true;
+  const check = () => {
+    const h = liveDroneHome();
+    if (!h) return;
+    const p = useSimPrefs.getState();
+    const lat = round7(h.lat);
+    const lon = round7(h.lon);
+    if (lat !== p.droneLat || lon !== p.droneLon) p.set({ droneLat: lat, droneLon: lon });
+  };
+  setInterval(check, 5000);
+  check();
+}
+
+/** Set the home: picked by the user unless said otherwise. */
+export function setSimHome(lat: number, lon: number, from: "picked" | "plan" = "picked") {
+  useSimPrefs.getState().set({ lat: round7(lat), lon: round7(lon), homeFrom: from });
+}
+
+/** Forget the picked spot: the home follows the drone again. */
+export function autoSimHome() {
+  useSimPrefs.getState().set({ homeFrom: "" });
+}
+
+export type { SimHomeFrom };
 const round7 = (v: number) => Math.round(v * 1e7) / 1e7;
 
 /** Running simulators' links. */
@@ -180,7 +224,6 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
       binary: p.useBinary ? p.binary : null,
     });
     for (const s of started) simLinks.add(s.url);
-    setSimHome(home.lat, home.lon);
     const [first, ...rest] = started;
     // Decided now, not before the download: the links may have changed meanwhile.
     const app = useApp.getState();
@@ -303,7 +346,7 @@ export async function restartSim(instance: number): Promise<boolean> {
 /** Plan › Fly in simulator: home the sim at the plan's start and open the drawer. */
 export async function flyPlanInSim(items: MissionItem[]) {
   const pos = items.find((it, i) => (i === 0 || it.command === 16 || it.command === 22) && (it.x !== 0 || it.y !== 0));
-  if (pos) setSimHome(pos.x, pos.y);
+  if (pos) setSimHome(pos.x, pos.y, "plan");
   useSim.getState().set({ planToFly: items });
   if (!(await goView("fly"))) return;
   useApp.getState().showDrawer("sim");
