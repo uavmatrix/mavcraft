@@ -61,3 +61,47 @@ describe("wantVideo", () => {
     expect(wantVideo(false, true, 3)).toBe(false);
   });
 });
+
+import { pickStreams, streamPlan } from "./shareVideo";
+
+describe("shared video streams", () => {
+  it("shares what is on screen, main first, at most three", () => {
+    expect(pickStreams(["main", "t1"], ["t1", "main", "pop", "x"])).toEqual(["main", "t1", "pop"]);
+    expect(pickStreams(["gone"], ["a"])).toEqual(["a"]);
+    expect(pickStreams([], [])).toEqual([]);
+  });
+  it("one stream at 720p, more at 480p within ~2 Mbit/s", () => {
+    expect(streamPlan(1).height).toBe(720);
+    expect(streamPlan(3).height).toBe(480);
+    expect(streamPlan(3).kbps * 3).toBeLessThanOrEqual(2000);
+  });
+});
+
+import { autoStep, qualityLevel } from "./shareVideo";
+
+describe("share video quality", () => {
+  it("maps picks to steps and keeps the relay limit", () => {
+    expect(qualityLevel("high")).toBe(0);
+    expect(qualityLevel("auto")).toBe(1);
+    expect(qualityLevel("low")).toBe(2);
+    expect(streamPlan(1, 0).height).toBe(1080);
+    expect(streamPlan(3, 0).kbps * 3).toBeLessThanOrEqual(3600);
+    expect(streamPlan(1, 9).height).toBe(360);
+  });
+  it("auto steps down when behind and back up after a calm while", () => {
+    expect(autoStep(1, true, 4)).toEqual({ level: 2, good: 0 });
+    expect(autoStep(3, true, 0).level).toBe(3);
+    let s = { level: 3, good: 0 };
+    for (let i = 0; i < 15; i++) s = autoStep(s.level, false, s.good);
+    expect(s.level).toBe(2);
+    expect(autoStep(1, false, 20).level).toBe(1);
+  });
+});
+
+import { describe as describeStream } from "./shareVideo";
+
+describe("shared stream names", () => {
+  it("never sends a raw URL as a name", () => {
+    expect(describeStream("rtsp://user:secret@10.0.0.5/live?token=abc", 1).name).toBe("Camera 2");
+  });
+});

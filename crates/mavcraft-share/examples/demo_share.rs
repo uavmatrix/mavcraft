@@ -87,6 +87,8 @@ fn main() {
                 lon: Some(lon),
                 heading: Some(((a.to_degrees() + 180.0).rem_euclid(360.0)) as f32),
                 alt: Some(50.0 - 5.0 * i as f32),
+                roll: Some((t * 0.7).sin() as f32 * 15.0),
+                pitch: Some((t * 0.5).cos() as f32 * 5.0),
                 speed: Some(10.0 - 0.4 * i as f32),
                 climb: Some(0.0),
                 mode: Some("Auto".into()),

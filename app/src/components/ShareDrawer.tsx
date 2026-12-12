@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Check, Clock, Copy, Eye, Lock, Plus, RefreshCw, Share2, Square, Users } from "lucide-react";
 import qrcode from "qrcode-generator";
 import { Row, SectionTitle } from "./ParamControls";
+import { SHARE_QUALITIES } from "../lib/shareVideo";
 import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
 import {
@@ -58,6 +59,13 @@ export function ShareDrawer() {
   const error = useShare((s) => s.error);
   const vehicles = useFleet((s) => s.vehicles);
   const [copied, setCopied] = useState(false);
+  // Flashes the end time for a moment after +1 hour.
+  const [extended, setExtended] = useState(false);
+  const addHour = () =>
+    void extendShare(3600).then(() => {
+      setExtended(true);
+      setTimeout(() => setExtended(false), 2500);
+    });
   const sharing = isSharing(info);
   useTick(1000);
   useEffect(() => startShareBridge(), []);
@@ -116,11 +124,20 @@ export function ShareDrawer() {
               {!info.status.live && info.status.problem && <p className="text-[11px] text-warn mt-1">{t("share.cantReach")}</p>}
             </div>
           </div>
-          <div className="flex gap-1.5 mt-3">
-            <button className="btn h-[26px] px-2 text-xs" disabled={busy} onClick={() => void extendShare(3600)}>
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            <button className="btn h-[26px] px-2 text-xs" disabled={busy} onClick={addHour} data-testid="share-add-hour">
               <Plus size={12} />
               {t("share.addHour")}
             </button>
+            <span
+              className={`self-center text-[11px] num whitespace-nowrap transition-colors ${extended ? "text-ok font-semibold" : "text-dim"}`}
+              data-testid="share-ends"
+            >
+              {t("share.endsAt", {
+                time: new Date(info.status.expiresAt * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                left: timeLeft(info.status.expiresAt),
+              })}
+            </span>
             <button className="btn h-[26px] px-2 text-xs" disabled={busy} title={t("share.newLinkHelp")} onClick={() => void startShare()}>
               <RefreshCw size={12} />
               {t("share.newLink")}
@@ -190,6 +207,17 @@ export function ShareDrawer() {
           <small className="block text-[11px] text-dim">{t("share.what.videoHelp")}</small>
         </span>
       </label>
+      {p.video && (
+        <Row label={t("share.quality")} help={t("share.qualityHelp")}>
+          <div className="seg">
+            {SHARE_QUALITIES.map((q) => (
+              <button key={q} data-on={p.quality === q} onClick={() => p.set({ quality: q })} data-testid={`share-quality-${q}`}>
+                {t(`share.qualities.${q}`)}
+              </button>
+            ))}
+          </div>
+        </Row>
+      )}
 
       <SectionTitle>{t("share.expires")}</SectionTitle>
       <div className="px-3 pb-2">

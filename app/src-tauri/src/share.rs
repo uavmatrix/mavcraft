@@ -95,6 +95,8 @@ struct Running {
     rev: Arc<std::sync::atomic::AtomicU64>,
     stop: Arc<AtomicBool>,
     keep: bool,
+    /// Per-share vehicle numbers, also for naming the drone a video comes from.
+    ids: Arc<Mutex<Ids>>,
 }
 
 impl Drop for Running {
@@ -175,15 +177,16 @@ fn run(
     opts: Arc<Mutex<Opts>>,
     rev: Arc<std::sync::atomic::AtomicU64>,
     stop: Arc<AtomicBool>,
+    shared_ids: Arc<Mutex<Ids>>,
 ) {
     crate::diag::supervised("share-pump", move || {
-        let mut ids = Ids::default();
         let mut tracks: HashMap<u8, Vec<[f64; 2]>> = HashMap::new();
         let mut sent_rev = u64::MAX;
         let mut last_track = Instant::now() - TRACK_EVERY;
         while !stop.load(Ordering::SeqCst) && !share.is_ended() {
             let started = Instant::now();
             let opts_now = opts.lock().unwrap().clone();
+            let mut ids = shared_ids.lock().unwrap();
             let fleet: Vec<Seen> = gcs
                 .fleet()
                 .iter()
@@ -235,6 +238,7 @@ fn run(
                 sent_rev = r;
                 let _ = share.send_mission(&missions(&opts_now, &mut ids));
             }
+            drop(ids);
             let spent = started.elapsed();
             if spent < STATE_EVERY {
                 std::thread::sleep(STATE_EVERY - spent);
@@ -330,6 +334,9 @@ pub struct Seen {
     pub alt_rel: f32,
     pub groundspeed: f32,
     pub climb: f32,
+    /// Degrees.
+    pub roll: f32,
+    pub pitch: f32,
     pub mode: String,
     pub armed: bool,
     pub battery_remaining: i8,
@@ -353,6 +360,8 @@ impl From<&FleetVehicle> for Seen {
             alt_rel: v.alt_rel,
             groundspeed: v.groundspeed,
             climb: v.climb,
+            roll: v.roll.to_degrees(),
+            pitch: v.pitch.to_degrees(),
             mode: v.mode.clone(),
             armed: v.armed,
             battery_remaining: v.battery_remaining,
@@ -419,6 +428,8 @@ pub fn shared_vehicle(v: &Seen, id: u16, opts: &Opts) -> SharedVehicle {
         out.alt = Some(v.alt_rel);
         out.speed = Some(v.groundspeed);
         out.climb = Some(v.climb);
+        out.roll = Some(v.roll);
+        out.pitch = Some(v.pitch);
     }
     if s.status {
         out.mode = Some(v.mode.clone());
@@ -467,8 +478,16 @@ fn start_running(gcs: Gcs, share: Share, opts: Opts, keep: bool) -> Running {
         rev: Arc::new(std::sync::atomic::AtomicU64::new(0)),
         stop: Arc::new(AtomicBool::new(false)),
         keep,
+        ids: Arc::new(Mutex::new(Ids::default())),
     };
-    run(gcs, share, r.opts.clone(), r.rev.clone(), r.stop.clone());
+    run(
+        gcs,
+        share,
+        r.opts.clone(),
+        r.rev.clone(),
+        r.stop.clone(),
+        r.ids.clone(),
+    );
     r
 }
 
@@ -601,15 +620,17 @@ pub fn share_video_push(share: State<'_, ShareState>, request: Request<'_>) -> C
     let InvokeBody::Raw(b) = request.body() else {
         return Err(crate::io_err("expected a binary body"));
     };
-    let s = {
+    let (s, ids) = {
         let slot = share.0.lock().unwrap();
         match slot.as_ref() {
-            Some(r) if r.opts.lock().unwrap().video => r.share.clone(),
+            Some(r) if r.opts.lock().unwrap().video => (r.share.clone(), r.ids.clone()),
             _ => return Ok(()),
         }
     };
     let res = match b.first() {
-        Some(0) if b.len() > 1 => s.send_video_config(&b[1..]),
+        Some(0) if b.len() > 1 => {
+            s.send_video_config(&video_config_for_viewers(&b[1..], &mut ids.lock().unwrap()))
+        }
         Some(1) if b.len() > 10 => {
             let ts = i64::from_le_bytes(b[2..10].try_into().unwrap());
             s.send_video(b[1] == 1, ts, &b[10..])
@@ -617,6 +638,25 @@ pub fn share_video_push(share: State<'_, ShareState>, request: Request<'_>) -> C
         _ => return Err(crate::io_err("bad video data")),
     };
     res.map_err(share_err)
+}
+
+/// The UI names each stream's vehicle by MAVLink system id (`sysid`); the
+/// viewer gets the share's own vehicle number (`vehicle`) instead, so it can
+/// match cameras to drones without learning system ids.
+pub fn video_config_for_viewers(json: &[u8], ids: &mut Ids) -> Vec<u8> {
+    let Ok(mut v) = serde_json::from_slice::<serde_json::Value>(json) else {
+        return json.to_vec();
+    };
+    if let Some(streams) = v.get_mut("streams").and_then(|s| s.as_array_mut()) {
+        for st in streams.iter_mut().filter_map(|s| s.as_object_mut()) {
+            if let Some(sysid) = st.remove("sysid").and_then(|x| x.as_u64()) {
+                if let Ok(sysid) = u8::try_from(sysid) {
+                    st.insert("vehicle".into(), ids.of(sysid).into());
+                }
+            }
+        }
+    }
+    serde_json::to_vec(&v).unwrap_or_else(|_| json.to_vec())
 }
 
 #[tauri::command]
@@ -645,6 +685,20 @@ mod tests {
         assert_eq!(frame(VehicleClass::Plane, Vtol::Yes, 1), "vtol");
         assert_eq!(frame(VehicleClass::Plane, Vtol::No, 1), "plane");
         assert_eq!(frame(VehicleClass::Other, Vtol::No, 0), "arrow");
+    }
+
+    #[test]
+    fn video_configs_name_vehicles_by_share_number() {
+        let mut ids = Ids::default();
+        ids.of(9);
+        let out = video_config_for_viewers(
+            br#"{"v":2,"streams":[{"name":"DF3","sysid":42},null,{"name":"x"}]}"#,
+            &mut ids,
+        );
+        let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(v["streams"][0]["vehicle"], 2);
+        assert!(v["streams"][0].get("sysid").is_none());
+        assert!(v["streams"][2].get("vehicle").is_none());
     }
 
     #[test]

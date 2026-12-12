@@ -40,9 +40,9 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
   const spec = parseCapture(url);
   // The primary feed is what the HUD output and the shared view send.
   useEffect(() => {
-    if (!primary) return;
-    setHudVideoSource(url, () => video.current);
-    return () => setHudVideoSource(url, null);
+    const get = () => video.current;
+    setHudVideoSource(url, get, !!primary);
+    return () => setHudVideoSource(url, null, !!primary, get);
   }, [url, primary]);
 
   // Open the device; on failure or unplug, try again every few seconds and

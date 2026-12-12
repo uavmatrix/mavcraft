@@ -1,79 +1,186 @@
-// The shared video: the main video view's picture, encoded to H.264 here
-// (WebCodecs) and handed to the core, which seals it with the link's key and
-// sends it over the share's socket. Runs only while sharing with Video on and
-// someone is watching; otherwise nothing is encoded or sent.
+// The shared video: every video view on screen (up to three), each encoded to
+// H.264 here (WebCodecs) and handed to the core, which seals it with the
+// link's key and sends it over the share's socket. Runs only while sharing
+// with Video on and someone is watching; otherwise nothing is encoded or sent.
+//
+// Wire form (inside the sealed frames, so the relay never sees it):
+// - config: JSON { v: 2, streams: [{ name, color, vehicle, codec, description, width, height } | null, …] },
+//   by stream number; sent before every key frame of any stream.
+// - frame: [timestamp µs i64 LE][stream u8][AVC data].
 import { invoke } from "@tauri-apps/api/core";
-import { fitRect, picture, pickEncoder, sourceSize, wireConfig, wireFrame } from "./hudOutput";
+import { fitRect, pictureOf, pickEncoder, sourceSize, videoViewUrls, wireFrame } from "./hudOutput";
+import { shownStreams, sourceName } from "./video";
+import { videoOwner } from "./videoOwner";
 import { workerClock } from "./workerClock";
 
-export const SHARE_VIDEO = {
-  width: 1280,
-  height: 720,
-  fps: 20,
-  kbps: 1000,
-} as const;
+/** At most this many streams go out at once. */
+export const SHARE_MAX_STREAMS = 3;
 
-/** Whether the encoder should run now. */
+/** Picked in the Share drawer. */
+export type ShareQuality = "auto" | "low" | "medium" | "high";
+export const SHARE_QUALITIES: ShareQuality[] = ["auto", "low", "medium", "high"];
+
+/** Quality steps, best first; Auto moves between `medium` (1) and `minimal` (3). */
+const LEVELS = {
+  one: [
+    { width: 1920, height: 1080, fps: 25, kbps: 2500 },
+    { width: 1280, height: 720, fps: 20, kbps: 1000 },
+    { width: 854, height: 480, fps: 15, kbps: 500 },
+    { width: 640, height: 360, fps: 10, kbps: 250 },
+  ],
+  many: [
+    { width: 1280, height: 720, fps: 20, kbps: 1100 },
+    { width: 854, height: 480, fps: 15, kbps: 650 },
+    { width: 640, height: 360, fps: 12, kbps: 300 },
+    { width: 426, height: 240, fps: 10, kbps: 150 },
+  ],
+};
+export const AUTO_BEST = 1;
+export const AUTO_WORST = 3;
+
+/** The step a quality starts at. */
+export function qualityLevel(q: ShareQuality): number {
+  return q === "high" ? 0 : q === "low" ? 2 : 1;
+}
+
+export interface StreamPlan {
+  width: number;
+  height: number;
+  fps: number;
+  kbps: number;
+}
+
+/** Size and rate per stream at a quality step: with more streams each is
+ * smaller, so the total stays within the relay's limits (~4 Mbit/s). */
+export function streamPlan(count: number, level = 1): StreamPlan {
+  const steps = count <= 1 ? LEVELS.one : LEVELS.many;
+  return steps[Math.max(0, Math.min(steps.length - 1, level))];
+}
+
+/** Auto: one step down when the upload fell behind since the last check
+ * (video dropped, or a long queue), one step up after `upAfter` good checks. */
+export function autoStep(level: number, behind: boolean, goodChecks: number, upAfter = 15): { level: number; good: number } {
+  if (behind) return { level: Math.min(AUTO_WORST, level + 1), good: 0 };
+  const good = goodChecks + 1;
+  if (good >= upAfter && level > AUTO_BEST) return { level: level - 1, good: 0 };
+  return { level, good };
+}
+
+/** Whether the encoders should run now. */
 export function wantVideo(sharing: boolean, videoOn: boolean, viewers: number): boolean {
   return sharing && videoOn && viewers > 0;
 }
 
+/** Which streams to share: the ones on screen, main first, at most three. */
+export function pickStreams(shown: string[], onScreen: string[], max = SHARE_MAX_STREAMS): string[] {
+  const set = new Set(onScreen);
+  const out: string[] = [];
+  for (const u of [...shown, ...onScreen]) if (set.has(u) && !out.includes(u)) out.push(u);
+  return out.slice(0, max);
+}
+
+/** The config message for the core: [0, JSON…]. */
+export function wireConfigs(streams: (object | null)[]): Uint8Array {
+  const json = new TextEncoder().encode(JSON.stringify({ v: 2, streams }));
+  const out = new Uint8Array(1 + json.length);
+  out.set(json, 1);
+  return out;
+}
+
 const push = (b: Uint8Array) => invoke("share_video_push", b);
 
-let stop: (() => void) | null = null;
-let starting = false;
-let wanted = false;
-let forceKey = false;
+interface Run {
+  url: string;
+  stop: () => void;
+  key: () => void;
+}
 
-/** Start or stop the encoder to match `want`. Safe to call often. */
+let runs: Run[] = [];
+let runLevel = -1;
+let level = 1;
+
+/** The quality step to send at (Auto changes it as the upload copes). */
+export function setShareVideoLevel(l: number) {
+  level = l;
+}
+export function shareVideoLevel(): number {
+  return level;
+}
+let wanted = false;
+let starting = false;
+let inFlight = 0;
+/** Decoder setup per stream number; all of it goes out before each key frame. */
+let configs: (object | null)[] = [];
+
+const send = (b: Uint8Array) => {
+  inFlight++;
+  void push(b)
+    .catch(() => {})
+    .finally(() => inFlight--);
+};
+
+function stopAll() {
+  for (const r of runs) r.stop();
+  runs = [];
+  configs = [];
+}
+
+/** Start, stop or change the encoders to match `want` and the streams on screen. Safe to call often. */
 export async function syncShareVideo(want: boolean) {
   wanted = want;
-  if (!want) {
-    stop?.();
-    stop = null;
-    return;
-  }
-  if (stop || starting) return;
+  if (!want) return stopAll();
+  if (starting) return;
+  const urls = pickStreams(shownStreams(), videoViewUrls());
+  if (runLevel === level && urls.length === runs.length && urls.every((u, i) => runs[i].url === u)) return;
+  stopAll();
+  if (!urls.length) return;
   starting = true;
   try {
-    const { width, height, fps, kbps } = SHARE_VIDEO;
-    const enc = await pickEncoder(width, height, fps, kbps);
+    runLevel = level;
+    const plan = streamPlan(urls.length, level);
+    const enc = await pickEncoder(plan.width, plan.height, plan.fps, plan.kbps);
     // Video may have been turned off, or the last viewer left, meanwhile.
-    if (enc && wanted && !stop) {
-      const own = run(enc.config, () => {
-        if (stop === own) stop = null;
+    if (!enc || !wanted || runs.length) return;
+    configs = urls.map(() => null);
+    runs = urls.map((url, i) => {
+      const run: Run = start(url, i, enc.config, plan.fps, () => {
+        // An encoder failed: drop it; the next sync starts everything again.
+        runs = runs.filter((r) => r !== run);
       });
-      stop = own;
-    }
+      return run;
+    });
   } finally {
     starting = false;
   }
 }
 
-/** A new viewer joined: send a key frame now instead of at the next interval. */
+/** A new viewer joined: send key frames now instead of at the next interval. */
 export function shareVideoKeyFrame() {
-  forceKey = true;
+  for (const r of runs) r.key();
 }
 
-/** Encode at the set rate until the returned function is called, or an error
- * ends the run (then everything is released and `ended` is called). */
-function run(config: VideoEncoderConfig, ended: () => void): () => void {
+/** How viewers see a stream: its MavCraft name (never a raw URL, which can
+ * hold passwords or tokens), its vehicle's colour and system id. */
+export function describe(url: string, stream: number): { name: string; color: string | null; sysid: number | null } {
+  const { text, named } = sourceName(url);
+  const owner = videoOwner(url);
+  return {
+    name: named ? text : `Camera ${stream + 1}`,
+    color: owner?.color ?? null,
+    // The core turns this into the share's own vehicle number.
+    sysid: owner?.sysid ?? null,
+  };
+}
+
+function start(url: string, stream: number, config: VideoEncoderConfig, fps: number, ended: () => void): Run {
   const { width: w, height: h } = config;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d", { alpha: false })!;
   let closed = false;
-  let inFlight = 0;
-  // The decoder setup goes out before every key frame: cheap, and a viewer
-  // (or a core that dropped an earlier copy) can always start decoding.
-  let config_: Uint8Array | null = null;
-  const send = (b: Uint8Array) => {
-    inFlight++;
-    void push(b)
-      .catch(() => {})
-      .finally(() => inFlight--);
-  };
+  let forceKey = false;
+  let decoder: { codec: string; description: number[]; width: number; height: number } | null = null;
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
       if (closed) return;
@@ -81,26 +188,30 @@ function run(config: VideoEncoderConfig, ended: () => void): () => void {
       if (dc?.description) {
         const d = dc.description;
         const desc = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d);
-        config_ = wireConfig(dc.codec, desc, dc.codedWidth ?? w, dc.codedHeight ?? h);
+        decoder = { codec: dc.codec, description: Array.from(desc), width: dc.codedWidth ?? w, height: dc.codedHeight ?? h };
       }
-      if (!config_) return;
-      if (chunk.type === "key") send(config_);
-      const data = new Uint8Array(chunk.byteLength);
-      chunk.copyTo(data);
+      if (!decoder) return;
+      if (chunk.type === "key") {
+        // Name and vehicle are looked up again at each key frame, so renames follow.
+        configs[stream] = { ...describe(url, stream), ...decoder };
+        send(wireConfigs(configs));
+      }
+      const data = new Uint8Array(1 + chunk.byteLength);
+      data[0] = stream;
+      chunk.copyTo(data.subarray(1));
       send(wireFrame(chunk.type === "key", chunk.timestamp, data));
     },
-    // Start over on the next sync with a fresh encoder.
     error: () => fail(),
   });
   encoder.configure(config);
-  const gop = SHARE_VIDEO.fps * 2;
+  const gop = fps * 2;
   let n = 0;
   let hadPicture = false;
   const tick = () => {
     if (closed || encoder.state !== "configured") return;
-    if (encoder.encodeQueueSize > 2 || inFlight > 6) return;
-    const pic = picture();
-    // No stream: send nothing; the viewer says it's waiting. Start again on a key frame.
+    if (encoder.encodeQueueSize > 2 || inFlight > 6 * runs.length) return;
+    const pic = pictureOf(url);
+    // No picture: send nothing; the viewer says it's waiting. Start again on a key frame.
     if (!pic) {
       hadPicture = false;
       return;
@@ -114,9 +225,7 @@ function run(config: VideoEncoderConfig, ended: () => void): () => void {
     hadPicture = true;
     forceKey = false;
     try {
-      const frame = new VideoFrame(canvas, {
-        timestamp: Math.round(performance.now() * 1000),
-      });
+      const frame = new VideoFrame(canvas, { timestamp: Math.round(performance.now() * 1000) });
       try {
         encoder.encode(frame, { keyFrame: key });
       } finally {
@@ -128,7 +237,7 @@ function run(config: VideoEncoderConfig, ended: () => void): () => void {
     }
     n = key ? 1 : n + 1;
   };
-  const stopClock = workerClock(Math.round(1000 / SHARE_VIDEO.fps), tick);
+  const stopClock = workerClock(Math.round(1000 / fps), tick);
   const release = () => {
     if (closed) return;
     closed = true;
@@ -139,5 +248,5 @@ function run(config: VideoEncoderConfig, ended: () => void): () => void {
     release();
     ended();
   }
-  return release;
+  return { url, stop: release, key: () => (forceKey = true) };
 }
