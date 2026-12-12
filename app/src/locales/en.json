@@ -5268,7 +5268,9 @@
       "unknown": "Arming checks not reported yet",
       "more": "+{{count}} more",
       "preflight_one": "Preflight checklist: {{count}} item open",
-      "preflight_other": "Preflight checklist: {{count}} items open"
+      "preflight_other": "Preflight checklist: {{count}} items open",
+      "warnings_one": "No failing arming checks, {{count}} warning",
+      "warnings_other": "No failing arming checks, {{count}} warnings"
     },
     "done": {
       "takeoff": "Armed, taking off to {{alt}} m",

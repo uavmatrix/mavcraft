@@ -84,7 +84,7 @@ const ok = () => true as const;
 const sent = (p: Promise<true | undefined>) => p.then((r) => r === true);
 
 /** Sends the action to the vehicle on the link at the moment it is called. */
-async function command(a: ButtonAction): Promise<boolean> {
+function command(a: ButtonAction): Promise<boolean> {
   const s = useApp.getState();
   switch (a.type) {
     case "rtl":
@@ -96,12 +96,10 @@ async function command(a: ButtonAction): Promise<boolean> {
       const mode = s.profile?.commands.hold;
       return mode ? sent(run(core.setMode(mode).then(ok))) : Promise.resolve(false);
     }
-    // Disarmed: these would be accepted and then do nothing. Ask "arm and …" instead.
+    // Disarmed, these are asked about in sendOne ("arm and …") and never get here.
     case "mission":
-      if (!(await armedSoon())) return (openArmFirst({ intent: "mission" }), false);
       return sent(run(core.startMission().then(ok), "actions.missionStarted"));
     case "takeoff":
-      if (!(await armedSoon())) return (openArmFirst({ intent: "takeoff", alt: a.alt }), false);
       return sent(run(core.takeoff(a.alt).then(ok), "actions.takingOff", { alt: a.alt }));
     case "speed": {
       // Only the active vehicle: a button acts on the vehicle on the link.
@@ -183,8 +181,14 @@ async function sendOne(b: ActionButton, a: ButtonAction, confirmedWith: Confirm,
   await guard(
     safetyAction(a, ctx, s.t?.relay_on ?? 0),
     async () => {
+      // Takeoff and Start mission do nothing while disarmed. A sequence that
+      // just armed it may not show it yet: wait a moment, then check
+      // everything again (vehicle, rules, stop) before sending or asking.
+      const needsArm = a.type === "takeoff" || a.type === "mission";
+      const armed = needsArm ? await armedSoon() : true;
       const why = blockedNow(b, a, vehicle, stopped);
       if (why) return useApp.getState().toast("warn", `${i18n.t("gadget.btn.notSent")}: ${why}`);
+      if (!armed) return openArmFirst(a.type === "takeoff" ? { intent: "takeoff", alt: a.alt } : { intent: "mission" });
       accepted = await command(a);
     },
     covered,

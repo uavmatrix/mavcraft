@@ -113,7 +113,7 @@ export function maxCircleSpeed(radius: number) {
 }
 
 /** Commands that can start vehicles one after another (spaced start). */
-export const SPACED: ActionKind[] = ["takeoff", "startMission"];
+export const SPACED: ActionKind[] = ["takeoff", "startMission", "flyMission"];
 /** Longest gap between vehicles, s (the core clamps to the same). */
 export const MAX_GAP = 120;
 
@@ -290,8 +290,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         else if (v.airborne && v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
         else if (v.airborne) row.impact = m("fleet.impact.flyMissionInAir", { from: v.mode, to: mode });
         else if (v.commands.takeoff && v.commands.takeoff !== "plane_takeoff_mode") {
-          row.alt = takeoffAlt;
-          row.impact = m(v.armed ? "fleet.impact.flyMissionArmed" : "fleet.impact.flyMission", { alt: takeoffAlt, mode });
+          // Same vertical spacing as a fleet Takeoff.
+          row.alt = takeoffAlt + takeoffOrder.indexOf(v) * (o.takeoffStep ?? 0);
+          row.impact = m(v.armed ? "fleet.impact.flyMissionArmed" : "fleet.impact.flyMission", { alt: row.alt, mode });
         } else row.impact = m(v.armed ? "fleet.impact.flyMissionOwnArmed" : "fleet.impact.flyMissionOwn", { mode });
         if (row.impact) warnings.push(m("fleet.warn.missionOnBoard"));
         break;

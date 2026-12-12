@@ -24,10 +24,12 @@ export function ArmFirstDialog() {
   const armed = useApp((s) => s.t?.armed ?? false);
   const setSettings = useApp((s) => s.setSettings);
 
-  // Another vehicle became active, or this one was armed some other way: the question is moot.
+  // Another vehicle became active, or this one was armed some other way: the
+  // question is moot. Not while a refusal is shown: arming may have worked and
+  // the takeoff been refused, and that must stay on screen.
   useEffect(() => {
-    if (ask && !busy && (sysid !== ask.sysid || armed)) closeArmFirst();
-  }, [ask, busy, sysid, armed]);
+    if (ask && !busy && (sysid !== ask.sysid || (armed && !error))) closeArmFirst();
+  }, [ask, busy, sysid, armed, error]);
 
   useEffect(() => {
     if (!ask) return;
@@ -122,18 +124,21 @@ function ArmingChecks() {
   const { t } = useTranslation();
   const v = useAutopilotChecks();
   const list = useChecklist();
-  const items = v ? v.groups.flatMap((g) => g.items).filter((i) => i.level === "error") : [];
-  const blocked = v?.canArm === false || items.length > 0;
+  // Errors first; warnings too (PX4 reports some refusals, "GPS fix too low", as warnings).
+  const all = v ? v.groups.flatMap((g) => g.items) : [];
+  const items = [...all.filter((i) => i.level === "error"), ...all.filter((i) => i.level !== "error")];
+  const errors = all.filter((i) => i.level === "error").length;
+  const blocked = v?.canArm === false || errors > 0;
   return (
     <div className="mx-4 mb-2 rounded-md border border-line bg-raised/60 px-2.5 py-2 text-[12px]" data-arm-checks>
-      <div className={`flex items-center gap-1.5 font-semibold ${blocked ? "text-bad" : "text-ok"}`}>
+      <div className={`flex items-center gap-1.5 font-semibold ${blocked ? "text-bad" : items.length ? "text-warn" : "text-ok"}`}>
         {blocked ? <CircleAlert size={13} /> : <CircleCheck size={13} />}
-        {blocked ? t("armFirst.checks.failing", { count: items.length }) : t(v ? "armFirst.checks.ok" : "armFirst.checks.unknown")}
+        {blocked ? t("armFirst.checks.failing", { count: errors }) : t(v ? (items.length ? "armFirst.checks.warnings" : "armFirst.checks.ok") : "armFirst.checks.unknown", { count: items.length })}
       </div>
       {items.length > 0 && (
         <ul className="mt-1 space-y-0.5">
           {items.slice(0, MAX_CHECKS).map((i, n) => (
-            <li key={n} className="text-[11.5px] text-muted">
+            <li key={n} className={`text-[11.5px] ${i.level === "error" ? "text-muted" : "text-warn"}`}>
               {i.text}
             </li>
           ))}

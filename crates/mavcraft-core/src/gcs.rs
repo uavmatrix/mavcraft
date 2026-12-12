@@ -1902,7 +1902,12 @@ impl Gcs {
             Some(Takeoff::Px4NavTakeoff) => {
                 // PX4 accepts NAV_TAKEOFF while disarmed and then just sits in
                 // TAKEOFF on the ground: refuse instead of failing silently.
+                let target = self.target();
                 self.wait_armed()?;
+                // Another vehicle made active meanwhile: send it nothing.
+                if self.target() != target {
+                    return Err(Error::VehicleChanged);
+                }
                 let t = self.telemetry();
                 self.command_long(
                     MavCmd::MAV_CMD_NAV_TAKEOFF,
@@ -1961,9 +1966,15 @@ impl Gcs {
     /// Armed, or [`Error::NotArmed`]. Right after an arm command the
     /// heartbeat may not show it yet: give it a moment.
     fn wait_armed(&self) -> Result<(), Error> {
+        // Over a satellite link the next report can take much longer.
+        let wait = if self.on_high_latency() {
+            crate::high_latency::CONFIRM_TIMEOUT
+        } else {
+            Duration::from_millis(2500)
+        };
         let t0 = Instant::now();
         while !self.telemetry().armed {
-            if t0.elapsed() > Duration::from_millis(2500) {
+            if t0.elapsed() > wait {
                 return Err(Error::NotArmed);
             }
             thread::sleep(Duration::from_millis(50));
@@ -1981,24 +1992,41 @@ impl Gcs {
         let kind = self.vehicle_kind_vtol()?;
         let method = autopilot::takeoff_method(kind)
             .ok_or_else(|| Error::NotForVehicle("takeoff".into()))?;
-        if method == Takeoff::PlaneTakeoffMode {
-            // Checked before arming: never arm a plane whose height can't be set.
-            plane_takeoff_alt(alt)?;
-            self.param(PLANE_TAKEOFF_ALT)
-                .ok_or_else(|| Error::UnknownParam(PLANE_TAKEOFF_ALT.into()))?;
-        }
+        // Everything below is for this vehicle: a switch to another one
+        // between steps cancels the rest before anything more is sent.
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let target = self.require_vehicle()?;
-        if method == Takeoff::GuidedNavTakeoff
-            && !self.telemetry().mode.eq_ignore_ascii_case("GUIDED")
-        {
-            self.set_mode_on(kind, "GUIDED")?;
+        let still = || {
+            if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
+                Err(Error::VehicleChanged)
+            } else {
+                Ok(())
+            }
+        };
+        match method {
+            Takeoff::PlaneTakeoffMode => {
+                // The height is written (and confirmed) before arming: a plane
+                // is never armed by a takeoff whose height couldn't be set.
+                let alt = plane_takeoff_alt(alt)?;
+                let have = self
+                    .param(PLANE_TAKEOFF_ALT)
+                    .ok_or_else(|| Error::UnknownParam(PLANE_TAKEOFF_ALT.into()))?;
+                if (have - alt).abs() >= 0.5 {
+                    self.set_param(PLANE_TAKEOFF_ALT, alt)?;
+                }
+            }
+            Takeoff::GuidedNavTakeoff => {
+                if !self.telemetry().mode.eq_ignore_ascii_case("GUIDED") {
+                    self.set_mode_on(kind, "GUIDED")?;
+                }
+            }
+            Takeoff::Px4NavTakeoff => {}
         }
+        still()?;
         if !self.telemetry().armed {
             self.arm(true, false)?;
         }
-        if self.target() != target {
-            return Err(Error::VehicleChanged);
-        }
+        still()?;
         self.takeoff(alt)
     }
 
@@ -2008,12 +2036,13 @@ impl Gcs {
         let kind = self.require_kind()?;
         autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let target = self.require_vehicle()?;
         if !self.telemetry().armed {
             self.arm(true, false)?;
             self.wait_armed()?;
         }
-        if self.target() != target {
+        if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
             return Err(Error::VehicleChanged);
         }
         self.start_mission()

@@ -429,12 +429,16 @@ describe("modes that wait for arming", () => {
 
   it("Fly mission arms, takes off and flies; a plane uses its mission's own takeoff", () => {
     const vs = [veh(1), veh(2, { class: "plane" }), veh(3, { class: "rover" }), veh(4, { airborne: true, armed: true, mode: "AUTO" })];
-    const p = planAction("flyMission", vs, { takeoffAlt: 15 });
+    const p = planAction("flyMission", vs, { takeoffAlt: 15, takeoffStep: 3, gap: 4 });
     expect(p.rows[0].impact).toEqual({ key: "fleet.impact.flyMission", vars: { alt: 15, mode: "AUTO" } });
     expect(p.rows[1].impact?.key).toBe("fleet.impact.flyMissionOwn");
     expect(p.rows[2].impact?.key).toBe("fleet.impact.flyMissionOwn");
     expect(p.rows[3].skip?.key).toBe("fleet.skip.alreadyInMode");
     expect(p.risky).toBe(true);
     expect(p.action).toEqual({ kind: "flyMission", alt: 15, alts: [[1, 15]] });
+    // Spaced start and the takeoff step, as for a fleet Takeoff.
+    expect(p.gap).toBe(4);
+    const two = planAction("flyMission", [veh(1), veh(2)], { takeoffAlt: 15, takeoffStep: 3 });
+    expect(two.rows.map((r) => r.alt)).toEqual([15, 18]);
   });
 });
