@@ -241,7 +241,10 @@ export function startShareBridge() {
     void syncShareVideo(wantVideo(isSharing(info), p.video, info?.status.viewers ?? 0));
   });
   setInterval(() => {
-    if (!useShare.getState().info?.active) return;
+    // Streams opened or closed since: start or stop their encoders.
+    const info = useShare.getState().info;
+    void syncShareVideo(wantVideo(isSharing(info), useSharePrefs.getState().video, info?.status.viewers ?? 0));
+    if (!info?.active) return;
     void shareCore
       .status()
       .then((info) => useShare.getState().set({ info: info.active ? info : null }))

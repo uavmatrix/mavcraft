@@ -156,10 +156,39 @@ export type Picture = HTMLCanvasElement | HTMLVideoElement;
 /** The main stream's picture: the decoded stream's canvas or the demo camera. */
 let source: { url: string; get: () => Picture | null } | null = null;
 
-/** The main video view registers where its picture is; `get` null when the view goes. */
-export function setHudVideoSource(url: string, get: (() => Picture | null) | null) {
-  if (get) source = { url, get };
-  else if (source?.url === url) source = null;
+/** Every video view on screen, by URL (a stream can be shown in more than one place). */
+const allSources = new Map<string, Set<() => Picture | null>>();
+
+/** Video views register where their picture is; `get` null when the view goes.
+ * The main view (`primary`) is also what the HUD output sends. */
+export function setHudVideoSource(url: string, get: (() => Picture | null) | null, primary = true, own?: () => Picture | null) {
+  if (get) {
+    if (primary) source = { url, get };
+    const set = allSources.get(url) ?? new Set();
+    set.add(get);
+    allSources.set(url, set);
+  } else {
+    if (primary && source?.url === url) source = null;
+    if (own) {
+      const set = allSources.get(url);
+      set?.delete(own);
+      if (set && !set.size) allSources.delete(url);
+    }
+  }
+}
+
+/** The picture of a stream shown anywhere, if it has one to draw now. */
+export function pictureOf(url: string): Picture | null {
+  for (const get of allSources.get(url) ?? []) {
+    const el = drawable(get());
+    if (el) return el;
+  }
+  return null;
+}
+
+/** URLs with a video view on screen. */
+export function videoViewUrls(): string[] {
+  return [...allSources.keys()];
 }
 
 export function sourceSize(el: Picture): [number, number] {
@@ -169,7 +198,10 @@ export function sourceSize(el: Picture): [number, number] {
 
 /** The source's element when it has a picture to draw. */
 export function picture(): Picture | null {
-  const el = source?.get() ?? null;
+  return drawable(source?.get() ?? null);
+}
+
+function drawable(el: Picture | null): Picture | null {
   if (!el) return null;
   const [w, h] = sourceSize(el);
   if (w <= 1 || h <= 1) return null;

@@ -67,10 +67,10 @@ export function VideoView(props: Props) {
 function DemoStream({ url, hud, compact = false, primary = true }: Props) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!primary) return;
     // The footage, or the synthetic view that stands in for it (it comes before the HUD's canvas).
-    setHudVideoSource(url, () => box.current?.querySelector<HTMLVideoElement | HTMLCanvasElement>("video, canvas") ?? null);
-    return () => setHudVideoSource(url, null);
+    const get = () => box.current?.querySelector<HTMLVideoElement | HTMLCanvasElement>("video, canvas") ?? null;
+    setHudVideoSource(url, get, primary);
+    return () => setHudVideoSource(url, null, primary, get);
   }, [url, primary]);
   // The second demo camera is a fixed part of the demo: no stream menu for it.
   return (
@@ -254,9 +254,10 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   const playingRef = useRef(false);
   playingRef.current = status.code === "video.playing";
   useEffect(() => {
-    if (!primary || away || isMjpeg) return;
-    setHudVideoSource(url, () => (playingRef.current ? canvas.current : null));
-    return () => setHudVideoSource(url, null);
+    if (away || isMjpeg) return;
+    const get = () => (playingRef.current ? canvas.current : null);
+    setHudVideoSource(url, get, primary);
+    return () => setHudVideoSource(url, null, primary, get);
   }, [url, primary, away, isMjpeg]);
 
   // A sender picked here or in another window switches the running stream.

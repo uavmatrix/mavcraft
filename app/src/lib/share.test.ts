@@ -61,3 +61,18 @@ describe("wantVideo", () => {
     expect(wantVideo(false, true, 3)).toBe(false);
   });
 });
+
+import { pickStreams, streamPlan } from "./shareVideo";
+
+describe("shared video streams", () => {
+  it("shares what is on screen, main first, at most three", () => {
+    expect(pickStreams(["main", "t1"], ["t1", "main", "pop", "x"])).toEqual(["main", "t1", "pop"]);
+    expect(pickStreams(["gone"], ["a"])).toEqual(["a"]);
+    expect(pickStreams([], [])).toEqual([]);
+  });
+  it("one stream at 720p, more at 480p within ~2 Mbit/s", () => {
+    expect(streamPlan(1).height).toBe(720);
+    expect(streamPlan(3).height).toBe(480);
+    expect(streamPlan(3).kbps * 3).toBeLessThanOrEqual(2000);
+  });
+});
