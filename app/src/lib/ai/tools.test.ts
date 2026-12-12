@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { APP_SETTINGS, TOOLS, runTool, toolsFor, type AiContext } from "./tools";
+import type { Param } from "../core";
+import type { Docs } from "../paramDocs";
+
+const param = (name: string, value: number, ptype = 4): Param => ({ name, value, ptype, index: 0 });
+
+function ctx(over: Partial<AiContext> = {}): AiContext {
+  const params: Record<string, Param> = {};
+  for (const p of [param("SERIAL0_BAUD", 115), param("SERIAL0_PROTOCOL", 2), param("SERIAL1_BAUD", 57), param("SERIAL1_PROTOCOL", 2), param("RTL_ALT", 1500), param("INS_ACCOFFS_X", 0.1, 9), param("STAT_RUNTIME", 100)])
+    params[p.name] = p;
+  const docs: Docs = {
+    SERIAL0_BAUD: { g: "SERIAL", t: "e", s: "Serial0 baud rate", v: { "57": "57600", "115": "115200", "921": "921600" }, r: 1 },
+    SERIAL0_PROTOCOL: { g: "SERIAL", t: "e", s: "Console protocol selection", v: { "-1": "None", "1": "MAVLink1", "2": "MAVLink2", "5": "GPS" } },
+    RTL_ALT: { g: "RTL", t: "i", s: "RTL Altitude", u: "cm", min: 30, max: 300000 },
+    INS_ACCOFFS_X: { g: "INS", t: "f", s: "Accelerometer offsets", cal: 1 },
+    STAT_RUNTIME: { g: "STAT", t: "i", s: "Total run time", ro: 1 },
+  };
+  return {
+    vehicle: { sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: "Copter-4.6", board: null },
+    params,
+    defaults: { RTL_ALT: 1500 },
+    docs,
+    messages: [{ severity: 3, text: "PreArm: Compass not calibrated", t_ms: 1 }],
+    telemetry: null,
+    settings: { theme: "dark", takeoffAlt: 10 },
+    settingsIndex: [{ drawer: "map", label: "Dark map" }],
+    share: { params: true, settings: true, messages: true, telemetry: false },
+    ...over,
+  };
+}
+
+describe("assistant tools", () => {
+  it("only reads or proposes", () => {
+    for (const t of TOOLS) expect(["read", "propose"]).toContain(t.kind);
+    // No tool is named like an action on the vehicle.
+    for (const t of TOOLS) expect(t.name).not.toMatch(/write|send|set_param|arm|mode|takeoff|land|mission|command|upload|reboot|calibrat/i);
+  });
+
+  it("refuses 57000 baud and points at 57 (57600)", () => {
+    const r = runTool("propose_param_change", { name: "serial0_baud", value: 57000, why: "" }, ctx());
+    expect(r.isError).toBe(true);
+    expect(r.proposal).toBeUndefined();
+    expect(JSON.stringify(r.content)).toContain("closest by name: 57 (57600)");
+  });
+
+  it("proposes 57 with the USB port and reboot noted, and changes nothing", () => {
+    const c = ctx();
+    const before = JSON.stringify(c);
+    const r = runTool("propose_param_change", { name: "SERIAL0_BAUD", value: 57, why: "match the radio" }, Object.freeze(c));
+    expect(r.isError).toBeFalsy();
+    expect(r.proposal).toMatchObject({ kind: "param", name: "SERIAL0_BAUD", from: 115, to: 57, fromLabel: "115200", toLabel: "57600", reboot: true, warnings: ["usbPort"] });
+    expect(JSON.stringify(c)).toBe(before);
+  });
+
+  it("checks ranges, read-only, calibration, armed and MAVLink-off", () => {
+    expect(runTool("propose_param_change", { name: "RTL_ALT", value: 5, why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_param_change", { name: "RTL_ALT", value: 2000.5, why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_param_change", { name: "STAT_RUNTIME", value: 0, why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_param_change", { name: "NOPE", value: 1, why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_param_change", { name: "INS_ACCOFFS_X", value: 0, why: "" }, ctx()).proposal).toMatchObject({ warnings: ["calibration"] });
+    const armed = ctx({ vehicle: { ...ctx().vehicle!, armed: true } });
+    expect(runTool("propose_param_change", { name: "RTL_ALT", value: 2000, why: "" }, armed).proposal).toMatchObject({ warnings: ["armed"] });
+    expect(runTool("propose_param_change", { name: "SERIAL0_PROTOCOL", value: 5, why: "" }, ctx()).proposal).toMatchObject({ warnings: ["usbPort", "mavlinkOff"] });
+    expect(runTool("propose_param_change", { name: "RTL_ALT", value: 1500, why: "" }, ctx()).proposal).toBeUndefined();
+  });
+
+  it("falls back to ArduPilot's baud codes without docs", () => {
+    const r = runTool("propose_param_change", { name: "SERIAL1_BAUD", value: 57600, why: "" }, ctx({ docs: null }));
+    expect(r.isError).toBe(true);
+    expect(JSON.stringify(r.content)).toContain("57 (57600)");
+  });
+
+  it("reads params, docs and serial ports", () => {
+    const f = runTool("find_params", { query: "serial0" }, ctx()).content as { params: { name: string }[] };
+    expect(f.params.map((p) => p.name)).toEqual(["SERIAL0_BAUD", "SERIAL0_PROTOCOL"]);
+    const byDoc = runTool("find_params", { query: "accelerometer" }, ctx()).content as { params: { name: string }[] };
+    expect(byDoc.params.map((p) => p.name)).toEqual(["INS_ACCOFFS_X"]);
+    expect(runTool("param_details", { name: "SERIAL0_BAUD" }, ctx()).content).toMatchObject({ value: 115, valueName: "115200", rebootRequired: true });
+    const ports = runTool("serial_ports", {}, ctx()).content as { port: string; baudRate: number; protocolName: string }[];
+    expect(ports[0]).toMatchObject({ port: "SERIAL0", baudRate: 115200, protocolName: "MAVLink2" });
+  });
+
+  it("follows the share switches", () => {
+    const share = { params: false, settings: false, messages: false, telemetry: false };
+    expect(toolsFor(share).map((t) => t.name).sort()).toEqual(["get_vehicle", "show_setting"]);
+    expect(runTool("find_params", { query: "SERIAL" }, ctx({ share })).isError).toBe(true);
+    expect(runTool("live_telemetry", {}, ctx()).isError).toBe(true);
+    expect(runTool("recent_messages", {}, ctx()).content).toEqual([{ severity: 3, text: "PreArm: Compass not calibrated", detail: undefined }]);
+  });
+
+  it("proposes only listed app settings, with checked values", () => {
+    expect(runTool("propose_setting_change", { key: "theme", value: "light", why: "" }, ctx()).proposal).toMatchObject({ kind: "setting", key: "theme", from: "dark", to: "light" });
+    expect(runTool("propose_setting_change", { key: "theme", value: "pink", why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_setting_change", { key: "takeoffAlt", value: 9000, why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("propose_setting_change", { key: "lastLink", value: "tcp:1.2.3.4:5760", why: "" }, ctx()).isError).toBe(true);
+    expect(Object.keys(APP_SETTINGS)).not.toContain("lastLink");
+    expect(runTool("show_setting", { label: "dark map" }, ctx()).proposal).toEqual({ kind: "open", drawer: "map", label: "Dark map" });
+  });
+
+  it("refuses tools that don't exist", () => {
+    for (const name of ["set_param", "arm", "send_mavlink", "upload_mission"]) expect(runTool(name, { name: "SERIAL0_BAUD", value: 57 }, ctx()).isError).toBe(true);
+  });
+});

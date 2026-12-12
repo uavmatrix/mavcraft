@@ -1,0 +1,54 @@
+// The assistant's code may only reach the app shell through `aiCore` (one
+// request to the language model provider, the model list and the API key).
+// It must never import the vehicle bridge (`core`) or anything that sends to
+// the vehicle. This reads the source, so a future edit that wires a tool to
+// the vehicle fails here before it can ship.
+import { describe, expect, it } from "vitest";
+
+const sources = import.meta.glob(["./*.ts", "!./*.test.ts", "../../components/AssistantDrawer.tsx", "../../components/settings/AiSection.tsx"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+const shell = import.meta.glob("../../../src-tauri/src/ai.rs", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const files = Object.keys(sources);
+const src = (f: string) => sources[f];
+
+/** Modules that send to the vehicle or wrap something that does. */
+const FORBIDDEN = ["safety", "actions", "fleet", "fleetMission", "joystick", "mission", "missionSync", "calibration", "outputs", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
+
+describe("the assistant can't reach the flight controller", () => {
+  it("checks the assistant's files", () => expect(files.length).toBeGreaterThanOrEqual(10));
+
+  it("imports only aiCore (and types) from the core bridge", () => {
+    for (const f of files) {
+      const s = src(f);
+      for (const m of s.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s+from\s+"([^"]+)"/g)) {
+        const [, typeOnly, names, from] = m;
+        if (!/\/core$/.test(from)) continue;
+        const values = names
+          .split(",")
+          .map((n) => n.trim())
+          .filter((n) => n && !n.startsWith("type ") && !typeOnly);
+        for (const v of values) expect([`aiCore`, `inTauri`], `${f} imports ${v} from ${from}`).toContain(v);
+      }
+      expect(s, `${f} uses core.`).not.toMatch(/\bcore\.[a-zA-Z]/);
+      expect(s, `${f} calls invoke`).not.toMatch(/\binvoke\s*[<(]/);
+    }
+  });
+
+  it("imports nothing that sends to the vehicle", () => {
+    for (const f of files) {
+      for (const m of src(f).matchAll(/from\s+"([^"]+)"/g)) {
+        const mod = m[1].split("/").pop()!;
+        expect(FORBIDDEN, `${f} imports ${m[1]}`).not.toContain(mod);
+        expect(m[1], `${f} imports ${m[1]}`).not.toMatch(/@tauri-apps/);
+      }
+    }
+  });
+
+  it("the shell side has no vehicle access either", () => {
+    const rs = Object.values(shell)[0].split("#[cfg(test)]")[0];
+    for (const w of ["mavcraft_core", "mavlink", "Gcs", "AppState", "tauri::State", "set_param"]) expect(rs).not.toContain(w);
+  });
+});

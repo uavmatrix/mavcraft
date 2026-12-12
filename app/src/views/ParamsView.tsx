@@ -2,7 +2,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { rowWindow } from "../lib/rowWindow";
 import { useTranslation } from "react-i18next";
-import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search } from "lucide-react";
+import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search, Sparkles, X } from "lucide-react";
+import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
 import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -10,7 +11,7 @@ import { checkValue, loadPx4Meta, unitLabel, usePx4Meta } from "../lib/px4";
 import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
-import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueList, type Doc, type Docs } from "../lib/paramDocs";
+import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueLabel, valueList, type Doc, type Docs } from "../lib/paramDocs";
 import { parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
 import { ParamDetails } from "../components/params/ParamDetails";
 import { ParamCompare } from "../components/params/ParamCompare";
@@ -70,6 +71,17 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   const q = windowed ? ownQ : sharedQ;
   const setQ = (v: string) => (windowed ? setOwnQ(v) : useApp.getState().set({ paramFilter: v }));
   const [edits, setEdits] = useState<Record<string, string>>({});
+  // Values the user staged from an assistant card arrive as unsaved edits;
+  // only Write sends them, like a typed edit.
+  const staged = useParamStage((s) => s.pending);
+  const fromAssistant = useParamStage((s) => s.fromAssistant);
+  useEffect(() => {
+    const got = takeStaged();
+    if (Object.keys(got).length) setEdits((e) => ({ ...e, ...Object.fromEntries(Object.entries(got).map(([k, v]) => [k, String(v)])) }));
+  }, [staged]);
+  useEffect(() => {
+    for (const name of Object.keys(fromAssistant)) if (edits[name] === undefined) forgetStaged(name);
+  }, [edits, fromAssistant]);
   const defaults = useApp((s) => s.paramDefaults);
   const changed = useApp((s) => s.paramsChanged);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -373,6 +385,22 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
                           <td className="px-3 py-0.5 border-b border-line/40">
                             {m?.ro ? (
                               <span className="num text-muted inline-block w-[130px] text-end pe-2">{fmtParam(p)}</span>
+                            ) : m?.v && !m.b && edited ? (
+                              <span className="inline-flex items-center gap-1 h-[22px] w-[130px] rounded-[5px] border border-warn text-warn num px-2 justify-end" data-staged>
+                                {edits[p.name]}
+                                {valueLabel(m, Number(edits[p.name])) && <span className="text-[10.5px] text-dim truncate">· {valueLabel(m, Number(edits[p.name]))}</span>}
+                                <button
+                                  className="ms-auto h-4 w-4 grid place-items-center text-dim hover:text-fg"
+                                  title={t("ai.unstage")}
+                                  onClick={() => {
+                                    const next = { ...edits };
+                                    delete next[p.name];
+                                    setEdits(next);
+                                  }}
+                                >
+                                  <X size={11} />
+                                </button>
+                              </span>
                             ) : m?.v && !m.b ? (
                               <EnumCell meta={m} value={p.value} onPick={(v) => void write(p.name, v)} />
                             ) : (
@@ -405,6 +433,12 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
                           </td>
                           <td className="px-3 py-0.5 border-b border-line/40 num text-dim">
                             <span className="inline-flex items-center gap-1.5">
+                              {edited && fromAssistant[p.name] && (
+                                <span className="inline-flex items-center gap-1 rounded-[4px] border border-primary/50 text-primary px-1.5 text-[10.5px] font-sans" title={t("ai.stagedHint")} data-from-assistant>
+                                  <Sparkles size={10} />
+                                  {t("ai.staged")}
+                                </span>
+                              )}
                               <span className="w-[86px] text-end">{def === undefined ? "—" : fmtParam({ ...p, value: def })}</span>
                               {canReset && (
                                 <button

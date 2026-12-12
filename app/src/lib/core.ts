@@ -1315,6 +1315,20 @@ export interface UavLink {
   error: string | null;
 }
 
+/**
+ * The AI assistant's only calls into the app shell: one request to the
+ * language model provider the user picked, the models it offers, and the
+ * user's own API key (saved in the OS keychain, never read back). None of
+ * them reach the vehicle; lib/ai only imports this, never `core`
+ * (lib/ai/noVehicleAccess.test.ts checks it).
+ */
+export const aiCore = {
+  chat: (provider: string, baseUrl: string, body: unknown) => invoke<unknown>("ai_chat", { provider, baseUrl, body }),
+  models: (provider: string, baseUrl: string) => invoke<string[]>("ai_models", { provider, baseUrl }),
+  keySaved: (provider: string) => invoke<boolean>("ai_key_saved", { provider }),
+  keySet: (provider: string, value: string) => invoke<"keychain" | "session">("ai_key_set", { provider, value }),
+};
+
 export const core = {
   uavlinkInfo: () => invoke<{ links: UavLink[] }>("uavlink_info"),
   uavlinkMyId: () => invoke<string>("uavlink_my_id"),

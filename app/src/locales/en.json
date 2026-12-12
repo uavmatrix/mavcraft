@@ -93,6 +93,7 @@
     "preflight": "Preflight",
     "help": "Help",
     "share": "Share",
+    "assistant": "Assistant",
     "state": {
       "notConnected": "Not connected",
       "linkLost": "Vehicle lost",
@@ -815,6 +816,7 @@
     "teleShow": "Show telemetry strip",
     "teleHide": "Hide telemetry strip",
     "kw": {
+      "assistant": "ai assistant chat ask claude openai gpt ollama llm help",
       "sim": "sitl simulator simulation software in the loop swarm test mission",
       "vehicle": "vehicle arm disarm takeoff mode health sensors reboot",
       "safety": "failsafe battery fence rtl geofence arming",

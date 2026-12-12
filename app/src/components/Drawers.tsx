@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguagePicker } from "./LanguagePicker";
 import { isSharing, useShare } from "../lib/share";
-import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, Share2, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
+import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, Share2, ShieldCheck, Sparkles, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { ResizeGrip } from "./ResizeGrip";
@@ -41,6 +41,9 @@ import { packStates, tabStates, unpackStates, type TabIssue, type TabState, type
 import type { TFunction } from "i18next";
 import { FileTypesSection } from "./FileTypesSection";
 import { UpdatesSection } from "./UpdatesSection";
+import { AiSection } from "./settings/AiSection";
+import { AssistantDrawer } from "./AssistantDrawer";
+import { useAiPrefs } from "../lib/ai/settings";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
 import { ScaleRow } from "./settings/ScaleRow";
@@ -62,6 +65,7 @@ const FLIGHT_TABS: Tab[] = [
   { id: "map", icon: MapIcon, key: "drawer.map" },
   { id: "status", icon: TableProperties, key: "drawer.status" },
   { id: "share", icon: Share2, key: "drawer.share" },
+  { id: "assistant", icon: Sparkles, key: "drawer.assistant" },
 ];
 
 /** App drawers, in the left navigation under the views (see APP_DRAWERS in the store). */
@@ -87,6 +91,8 @@ export function DrawerTabs() {
   const drawer = useApp((s) => s.drawer);
   const open = useApp((s) => s.openDrawer);
   const states = useTabStates();
+  // The assistant's tab shows once the user turned it on (App › AI assistant).
+  const aiOn = useAiPrefs((s) => s.enabled);
   // Stop above the replay bar and the Plan view's mission dock.
   const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   // Name (and state) of the hovered or focused tab, shown beside the rail.
@@ -109,7 +115,7 @@ export function DrawerTabs() {
     >
       {/* Centred when it fits; scrolls instead of clipping on short windows. */}
       <div className="drawer-rail pointer-events-auto my-auto shrink-0">
-        {FLIGHT_TABS.map(({ id, icon: Icon, key }) => {
+        {FLIGHT_TABS.filter((tab) => tab.id !== "assistant" || aiOn || drawer === "assistant").map(({ id, icon: Icon, key }) => {
           const on = drawer === id;
           const st = states[id];
           const label = t(key);
@@ -245,7 +251,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [drawer, pinned, set, left]);
   // Right-side settings drawers fold their sections (not the live Status drawer).
-  const folds = !!drawer && drawerSide(drawer) === "right" && drawer !== "status" && drawer !== "share";
+  const folds = !!drawer && drawerSide(drawer) === "right" && drawer !== "status" && drawer !== "share" && drawer !== "assistant";
   const commitWidth = (w: number) => {
     setLiveWidth(null);
     if (w !== savedWidth) setSettings(left ? { appDrawerWidth: w } : { drawerWidth: w });
@@ -304,7 +310,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       </div>
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
-          <small className="block text-[10px] text-dim">{t(drawer === "status" ? "status.live" : "drawer.settings")}</small>
+          <small className="block text-[10px] text-dim">{t(drawer === "status" ? "status.live" : drawer === "assistant" ? "ai.rail" : "drawer.settings")}</small>
           <b key={drawer} className="drawer-body block text-[14px]">{t(`drawer.${drawer}`)}</b>
           {drawerDocUrl(drawer) && <ReadMore url={drawerDocUrl(drawer)!} />}
         </div>
@@ -329,7 +335,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
           <X size={14} />
         </button>
       </div>
-      <div key={drawer} className={`drawer-body flex-1 min-h-0 ${drawer === "status" ? "overflow-hidden" : "overflow-y-auto"}`}>
+      <div key={drawer} className={`drawer-body flex-1 min-h-0 ${drawer === "status" || drawer === "assistant" ? "overflow-hidden" : "overflow-y-auto"}`}>
         <DrawerIssues id={drawer} />
         <FoldScope.Provider value={folds ? drawer : null}>
         {drawer === "link" && <LinkDrawer />}
@@ -343,6 +349,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         {drawer === "map" && <MapDrawer />}
         {drawer === "status" && <StatusDrawer />}
         {drawer === "share" && <ShareDrawer />}
+        {drawer === "assistant" && <AssistantDrawer />}
         {drawer === "logs" && <LogsDrawer />}
         {drawer === "app" && <AppDrawer />}
         {drawer === "help" && <HelpDrawer />}
@@ -777,6 +784,7 @@ function AppDrawer() {
         <LanguagePicker />
       </Row>
       <UnitsSection />
+      <AiSection />
       <UpdatesSection />
       <FileTypesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>

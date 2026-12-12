@@ -1,0 +1,136 @@
+// The assistant's conversation: send the question, run the tools the model
+// asks for on a fresh snapshot, and loop until it answers. Tools only read
+// or propose (tools.ts); proposals become cards the user may act on.
+import { create } from "zustand";
+import { aiCore } from "../core";
+import i18n from "../../i18n";
+import { useApp } from "../store";
+import { buildBody, parseAnswer, type Turn } from "./providers";
+import { systemPrompt } from "./prompt";
+import { modelOf, shareOf, useAiPrefs, type AiProvider } from "./settings";
+import { runTool, toolsFor, type AiContext, type Proposal } from "./tools";
+import { snapshot } from "./context";
+
+/** At most this many tool rounds per question. */
+export const MAX_ROUNDS = 8;
+
+export interface ChatItem {
+  id: number;
+  role: "user" | "assistant";
+  text: string;
+  /** Tools the assistant looked at for this answer (shown small). */
+  looked: string[];
+  proposals: Proposal[];
+  /** i18n key of an error, and the provider's words. */
+  error?: { key: string; detail?: string };
+}
+
+interface ChatStore {
+  items: ChatItem[];
+  turns: Turn[];
+  busy: boolean;
+  /** Provider and model the conversation was held with (a switch starts afresh). */
+  with: string | null;
+  set: (p: Partial<ChatStore>) => void;
+}
+
+export const useChat = create<ChatStore>((set) => ({ items: [], turns: [], busy: false, with: null, set: (p) => set(p) }));
+
+let nextId = 1;
+let generation = 0;
+
+/** Something that sends one request; aiCore.chat in the app, a fake in tests. */
+export type Send = (provider: AiProvider, baseUrl: string, body: unknown) => Promise<unknown>;
+
+export function clearChat() {
+  generation++;
+  useChat.setState({ items: [], turns: [], busy: false, with: null });
+}
+
+export function stopAsking() {
+  generation++;
+  useChat.setState({ busy: false });
+}
+
+function errorOf(e: unknown): { key: string; detail?: string } {
+  const o = (e ?? {}) as { code?: string; detail?: string; message?: string };
+  const known = ["noKey", "auth", "rateLimited", "offline", "server", "notFound", "noServer", "badUrl", "badAnswer"];
+  return { key: `ai.err.${known.includes(o.code ?? "") ? o.code : "other"}`, detail: o.detail ?? o.message ?? (typeof e === "string" ? e : undefined) };
+}
+
+/**
+ * The model loop on its own, for tests: returns the new turns, the answer
+ * text, tools used and proposals.
+ */
+export async function converse(
+  provider: AiProvider,
+  model: string,
+  baseUrl: string,
+  history: Turn[],
+  question: string,
+  ctx: () => AiContext,
+  send: Send,
+  meta: { language: string; view: string },
+  cancelled: () => boolean = () => false,
+): Promise<{ turns: Turn[]; text: string; looked: string[]; proposals: Proposal[]; stop: string }> {
+  const turns: Turn[] = [...history, { role: "user", text: question }];
+  const looked: string[] = [];
+  const proposals: Proposal[] = [];
+  let text = "";
+  let stop = "done";
+  for (let round = 0; round <= MAX_ROUNDS; round++) {
+    const c = ctx();
+    const tools = toolsFor(c.share);
+    const body = buildBody(provider, model, systemPrompt(c, meta.language, meta.view), turns, tools);
+    const a = parseAnswer(provider, await send(provider, baseUrl, body));
+    if (cancelled()) break;
+    turns.push({ role: "assistant", text: a.text, calls: a.calls, raw: a.raw });
+    if (a.text) text = text ? `${text}\n\n${a.text}` : a.text;
+    stop = a.stop;
+    if (!a.calls.length || round === MAX_ROUNDS) break;
+    const results = a.calls.map((call) => {
+      // A tool the model wasn't offered is refused like an unknown one.
+      const r = tools.some((t) => t.name === call.name) ? runTool(call.name, call.input, c) : { content: { error: `no tool named ${call.name}` }, isError: true };
+      if (!looked.includes(call.name)) looked.push(call.name);
+      if (r.proposal) proposals.push(r.proposal);
+      return { id: call.id, content: JSON.stringify(r.content ?? null), isError: r.isError };
+    });
+    turns.push({ role: "tool", results });
+  }
+  // A last request for tools that never ran gets an answer, so the next question is valid.
+  const last = turns[turns.length - 1];
+  if (last.role === "assistant" && last.calls.length) turns.push({ role: "tool", results: last.calls.map((c) => ({ id: c.id, content: JSON.stringify({ error: "stopped" }), isError: true })) });
+  return { turns, text, looked, proposals, stop };
+}
+
+/** Ask the assistant from the UI. */
+export async function ask(question: string, send: Send = aiCore.chat as Send): Promise<void> {
+  const q = question.trim();
+  if (!q || useChat.getState().busy) return;
+  const prefs = useAiPrefs.getState();
+  const provider = prefs.provider;
+  const model = modelOf(prefs);
+  const share = shareOf(prefs);
+  const key = `${provider}:${model}`;
+  const st = useChat.getState();
+  const history = st.with === key ? st.turns : [];
+  const gen = ++generation;
+  useChat.setState({
+    busy: true,
+    with: key,
+    turns: history,
+    items: [...st.items, { id: nextId++, role: "user", text: q, looked: [], proposals: [] }],
+  });
+  try {
+    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view }, () => gen !== generation);
+    if (gen !== generation) return;
+    const item: ChatItem = { id: nextId++, role: "assistant", text: r.text, looked: r.looked, proposals: r.proposals };
+    if (r.stop === "refusal") item.error = { key: "ai.err.refusal" };
+    else if (r.stop === "length") item.error = { key: "ai.err.length" };
+    else if (!r.text && !r.proposals.length) item.error = { key: "ai.err.empty" };
+    useChat.setState((s) => ({ busy: false, turns: r.turns, items: [...s.items, item] }));
+  } catch (e) {
+    if (gen !== generation) return;
+    useChat.setState((s) => ({ busy: false, items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: [], proposals: [], error: errorOf(e) }] }));
+  }
+}
