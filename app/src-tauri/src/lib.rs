@@ -195,12 +195,15 @@ async fn connect(
     state: State<'_, AppState>,
     url: String,
     adopt: Option<bool>,
+    only_sysid: Option<u8>,
 ) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
     // The user picked this link for a vehicle: the first one heard joins by itself.
     if adopt.unwrap_or(false) {
         state.gcs.expect_vehicle_on(&cfg.to_url());
     }
+    // A simulator's link: only its own vehicle may ever join there.
+    state.gcs.pin_link(&cfg.to_url(), only_sysid);
     demo::end(&state);
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();

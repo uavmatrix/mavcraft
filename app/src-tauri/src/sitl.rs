@@ -118,6 +118,10 @@ pub struct StartRequest {
     channel: Channel,
     /// A SITL binary the user built, instead of the download.
     binary: Option<String>,
+    /// System ids of real vehicles the app knows (heard, remembered, named):
+    /// no simulator gets one of them.
+    #[serde(default)]
+    avoid_sysids: Vec<u8>,
 }
 
 fn dirs(app: &AppHandle) -> (PathBuf, PathBuf) {
@@ -199,12 +203,13 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
         }
     };
     // Free instance numbers: each one has its own ports and system id.
-    let used: Vec<u8> = {
+    let (used, mut avoid): (Vec<u8>, Vec<u8>) = {
         let mut run = state.running.lock().unwrap();
         // Forget simulators that have exited.
         run.retain_mut(|r| r.proc.alive());
-        run.iter().map(|r| r.proc.instance).collect()
+        run.iter().map(|r| (r.proc.instance, r.proc.sysid)).unzip()
     };
+    avoid.extend(req.avoid_sysids.iter().copied());
     let free: Vec<u8> = (0..MAX_INSTANCES)
         .filter(|i| !used.contains(i))
         .take(count as usize)
@@ -214,14 +219,18 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
             "at most {MAX_INSTANCES} simulators can run at once"
         )));
     }
+    let sysids = sitl::pick_sysids(&free, &avoid);
+    if sysids.len() < free.len() {
+        return Err(io_err("no free system id left for a simulator"));
+    }
     let mut out = Vec::new();
-    for (n, instance) in free.into_iter().enumerate() {
+    for (n, (instance, sysid)) in free.into_iter().zip(sysids).enumerate() {
         emit("launch", 0, 0, n as u8 + 1);
         // One folder per frame and instance: parameters stay between runs.
         let work = data.join(format!("{}-{}", safe(&opts.model), instance));
         // Spaced by instance number, so a second batch doesn't land on the first.
-        let proc = sitl::launch(&binary, &opts, instance, instance, instance + 1, &work)
-            .map_err(fw_err)?;
+        let proc =
+            sitl::launch(&binary, &opts, instance, instance, sysid, &work).map_err(fw_err)?;
         out.push(Running {
             proc,
             version: version.clone(),

@@ -20,6 +20,7 @@ import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks } from "./savedFleets";
 import { linkName } from "./linkNames";
+import { simNumber } from "./simLinks";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
 import { fmtUnit } from "./units";
@@ -171,6 +172,9 @@ export function vehicleName(sysid: number) {
   if (meta?.name) return meta.name;
   const all = useFleet.getState().vehicles;
   const v = all.find((x) => x.sysid === sysid);
+  // A built-in simulator is "Sim 2", never a name given to a link or a real drone.
+  const sim = simNumber(v?.link);
+  if (sim !== null) return t("sim.vehicleName", { n: sim });
   // The only vehicle on a link the user named ("Acme") goes by that name.
   if (v?.link && all.filter((x) => x.link === v.link).length === 1) {
     const n = linkName(v.link);
@@ -738,7 +742,8 @@ async function onEvent(e: CoreEvent) {
       // Its id is taken now: the free id offered on a clash changes.
       void refreshPairing();
       if (f.vehicles.length >= 1) {
-        const name = s.settings.vehicleMeta[e.sysid]?.name ?? `${t(`vehicleClass.${e.class}`)} ${e.sysid}`;
+        const sim = simNumber(e.link);
+        const name = s.settings.vehicleMeta[e.sysid]?.name ?? (sim !== null ? t("sim.vehicleName", { n: sim }) : `${t(`vehicleClass.${e.class}`)} ${e.sysid}`);
         s.toast("ok", t("fleet.joined", { name, sysid: e.sysid, link: linkLabel(e.link) }));
       }
       break;

@@ -10,6 +10,7 @@ import { guardLinkChange } from "./safety";
 import { useApp } from "./store";
 import { UAVLINK_PREFIX, isUavlink, parseConnectId, rememberDrone, uavlinkId } from "./uavlink";
 import { cleanLinkName, linkName, linkNamesFor, setLinkName } from "./linkNames";
+import { simLinks } from "./simLinks";
 
 /** Most links one fleet may hold; a file with more is refused. */
 export const MAX_FLEET_LINKS = 32;
@@ -42,7 +43,7 @@ export const useSavedFleets = definePrefs("fleets", {
 
 /** A replay of a recorded log, not a live link. */
 /** Links of simulators the app started (lib/sitl.ts); kept out of "last time". */
-export const simLinks = new Set<string>();
+export { simLinks };
 
 export const isReplayLink = (url: string) => url.startsWith("replay:");
 

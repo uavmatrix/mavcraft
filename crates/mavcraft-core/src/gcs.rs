@@ -615,6 +615,7 @@ impl Gcs {
     /// Close one link by URL. Vehicles only heard on it leave the fleet; if the
     /// active vehicle was one of them, another vehicle becomes active.
     pub fn remove_link(&self, url: &str) -> Result<(), Error> {
+        self.pin_link(url, None);
         let primary = self.link_url().as_deref() == Some(url);
         if primary {
             let next = {
