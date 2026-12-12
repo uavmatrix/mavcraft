@@ -334,7 +334,7 @@ function CameraButton({ cams, all }: { cams: string[]; all: string[] }) {
       </button>
       {open &&
         createPortal(
-          <div ref={menuRef} role="menu" style={style} className="fixed z-[3000] min-w-32 rounded-md border border-line bg-panel shadow-lg py-1">
+          <div ref={menuRef} role="menu" style={style} onPointerDown={(e) => e.stopPropagation()} className="fixed z-[3000] min-w-32 rounded-md border border-line bg-panel shadow-lg py-1">
             {cams.map((u) => (
               <button
                 key={u}
@@ -370,7 +370,7 @@ function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: str
       </button>
       {open &&
         createPortal(
-        <div ref={menuRef} role="menu" style={style} className="fixed z-[3000] min-w-44 rounded-md border border-line bg-panel shadow-lg py-1">
+        <div ref={menuRef} role="menu" style={style} onPointerDown={(e) => e.stopPropagation()} className="fixed z-[3000] min-w-44 rounded-md border border-line bg-panel shadow-lg py-1">
           <button
             role="menuitem"
             className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
@@ -562,13 +562,20 @@ function useAnchoredMenu(open: boolean, onClose: () => void, anchor: RefObject<H
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useLayoutEffect(() => {
-    const a = anchor.current?.getBoundingClientRect();
     const m = menuRef.current;
+    const a = anchor.current?.getBoundingClientRect();
     if (!open || !a || !m) return;
-    const below = a.bottom + 4;
-    const top = below + m.offsetHeight <= window.innerHeight - 8 ? below : Math.max(8, a.top - 4 - m.offsetHeight);
-    const left = Math.max(8, Math.min(a.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 8));
+    // Under the interface-scale CSS zoom, rects are in screen pixels but top/left are
+    // in unzoomed units: convert the anchor and the window into the menu's units.
+    const z = Number(document.documentElement.style.zoom) || 1;
+    const vw = window.innerWidth / z;
+    const vh = window.innerHeight / z;
+    const below = a.bottom / z + 4;
+    const top = below + m.offsetHeight <= vh - 8 ? below : Math.max(8, a.top / z - 4 - m.offsetHeight);
+    const left = Math.max(8, Math.min(a.right / z - m.offsetWidth, vw - m.offsetWidth - 8));
     setStyle({ top, left });
+    // Keyboard users land on the first item, without scrolling the list under it.
+    m.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
   }, [open, anchor]);
   useEffect(() => {
     if (!open) return;
@@ -578,14 +585,20 @@ function useAnchoredMenu(open: boolean, onClose: () => void, anchor: RefObject<H
       if (anchor.current?.contains(el) || menuRef.current?.contains(el)) return;
       close();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // Capture, so Escape closes only the menu: it never reaches the drawer's Escape handler.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      close();
+      anchor.current?.focus();
+    };
     window.addEventListener("pointerdown", down, true);
-    window.addEventListener("keydown", key);
+    window.addEventListener("keydown", key, true);
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
     return () => {
       window.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("keydown", key);
+      window.removeEventListener("keydown", key, true);
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
     };
