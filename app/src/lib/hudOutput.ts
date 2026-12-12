@@ -185,7 +185,7 @@ const push = (b: Uint8Array) => invoke("hud_out_push", b);
  * stop while the window is in the background or minimised, which would
  * stall the output.
  */
-function workerClock(ms: number, tick: () => void): () => void {
+export function workerClock(ms: number, tick: () => void): () => void {
   const src = "let id;onmessage=(e)=>{clearInterval(id);if(e.data>0)id=setInterval(()=>postMessage(0),e.data)}";
   try {
     const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));

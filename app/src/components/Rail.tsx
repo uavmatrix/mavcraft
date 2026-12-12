@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Activity, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
+import { Activity, AppWindow, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
 import { goView } from "../lib/calCancel";
 import { APP_TABS, stateText, useTabStates } from "./Drawers";
 import branding from "../branding.json";
-import { setMinimized, sourceName } from "../lib/video";
+import { bringHudBack, hudOut, setMinimized, sourceName } from "../lib/video";
 import { openPageMenu, parsePageKey, usePageWindows, type PageKey } from "../lib/pageWindows";
 import { useFleetShown } from "../lib/fleet";
 import { fleetPoppedOut } from "../lib/fleetWindow";
@@ -58,6 +58,7 @@ export function Rail() {
           </span>
         </button>
       ))}
+      <HudOutChip />
       <MinimizedChips />
       <span className="flex-1" />
       <AppTabs />
@@ -292,6 +293,29 @@ function HiddenList({ chips, tip }: { chips: Chip[]; tip: (c: Chip) => string })
           </div>,
           document.body,
         )}
+    </div>
+  );
+}
+
+/**
+ * While the HUD is in a window of its own (with the video or alone) the Fly view
+ * has no HUD: this chip says so, and one click brings it back here.
+ */
+function HudOutChip() {
+  const { t } = useTranslation();
+  const onFly = useApp((s) => s.view === "fly");
+  const out = useApp(hudOut);
+  if (!onFly || !out) return null;
+  const tip = t("video.hudOutTip");
+  return (
+    <div data-hud-out className="self-stretch flex flex-col items-center pt-1.5 mt-0.5 border-t border-line mx-1.5">
+      <button onClick={() => void bringHudBack()} className={`group relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight ${CHIP}`} title={tip} aria-label={tip}>
+        <span className="flex flex-col items-center gap-0.5 max-w-[38px]">
+          <AppWindow size={16} strokeWidth={1.8} />
+          <span className="truncate max-w-full">{t("video.chipHudOut")}</span>
+        </span>
+        <Maximize2 size={9} strokeWidth={2.4} className="absolute top-[3px] end-[3px] hidden group-hover:block group-focus-visible:block" aria-hidden />
+      </button>
     </div>
   );
 }

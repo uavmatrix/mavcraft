@@ -22,6 +22,7 @@ import { mapColor } from "../lib/videoOwner";
 import { CONTROLS_H, controlsFit, floorDepth, subModeLabel, subOf } from "../lib/sub";
 import type { SubTelemetry } from "../lib/core";
 import { SubHudControls } from "./SubHudControls";
+import { hudWindowShown } from "../lib/video";
 
 // Synthetic terrain behind the HUD: CesiumJS loads only once it is turned on.
 const SynthView = lazy(() => import("./map3d/SynthView"));
@@ -92,7 +93,7 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
   const layouts = useApp((s) => s.settings.hudLayouts);
   // Names of every value the HUD can show: the listed ones and those placed by a layout.
   const user = useMemo(() => [...new Set([...listed, ...Object.values(layouts ?? {}).flatMap((l) => l?.values ?? [])])], [listed, layouts]);
-  const detached = useApp((s) => s.hudDetached);
+  const detached = useApp(hudWindowShown);
   // With no video under it, the HUD can show the terrain ahead instead of its plain sky and ground (not in the layout editor).
   const synth = useSynth((p) => p.behindHud) && !transparent && !vehicle && !sample;
   const terrainOn = useRef(false);

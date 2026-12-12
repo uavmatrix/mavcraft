@@ -2,13 +2,14 @@
 // auto-detection.
 import i18n from "../i18n";
 import { core, type VideoSource } from "./core";
-import { useApp } from "./store";
+import { useApp, type AppStore, type Settings } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
 import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
 import { videoTitle } from "./videoOwner";
 import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
 import { isSynthView, SYNTH_VIEW } from "./synthView";
+import { noteHudWindow } from "./hudGuard";
 
 /** Set once the user stops video, so auto-detect doesn't start it again this session. */
 let userStopped = false;
@@ -33,7 +34,7 @@ function showVideoUnderHudHere(url: string) {
   const s = useApp.getState();
   const wasOff = !(s.settings.videoAutoStart && !!s.settings.videoUrl);
   makeMain(url);
-  if (wasOff && s.settings.hudOverVideo === "off" && !s.hudDetached) s.setSettings({ hudOverVideo: "full" });
+  if (wasOff && s.settings.hudOverVideo === "off" && !hudWindowShown(s)) s.setSettings({ hudOverVideo: "full" });
 }
 
 export const showVideoUnderHud = mainOnly("showVideoUnderHud", showVideoUnderHudHere);
@@ -338,12 +339,68 @@ export function videoWindowUrl(label: string): string | null {
   }
 }
 
-/** Show `url` in its own window, with the HUD. The main window shows a placeholder until it closes.
+/** Whether `url`'s own window shows the HUD over it: its own choice, else the last one made. */
+export function videoWindowHasHud(url: string, st: Pick<Settings, "videoWindowHud" | "videoWindowHudFor"> = useApp.getState().settings): boolean {
+  return st.videoWindowHudFor?.[url] ?? st.videoWindowHud;
+}
+
+/** Streams that keep their own HUD choice; older ones are forgotten. */
+const HUD_FOR_MAX = 20;
+
+/** Show or hide the HUD in `url`'s own window. Also the start for windows with no choice of their own. */
+export function setVideoWindowHud(url: string, on: boolean) {
+  const st = useApp.getState();
+  const rest = Object.entries(st.settings.videoWindowHudFor ?? {}).filter(([u]) => u !== url);
+  const kept = Object.fromEntries([...rest.slice(-(HUD_FOR_MAX - 1)), [url, on]]);
+  st.setSettings({ videoWindowHud: on, videoWindowHudFor: kept });
+}
+
+/**
+ * The Fly view's main panel in its own window: the video with the HUD over it.
+ * While that window shows the HUD, the panel (and the separate HUD panel) leave
+ * the main view completely (`mainPanelOut`), and come back when it closes.
+ * "Open HUD in a window" in the right-click menu still pops out the HUD alone.
+ */
+export function detachMainPanel() {
+  const url = useApp.getState().settings.videoUrl;
+  if (!url) return;
+  return detachVideo(url, true);
+}
+
+/** The main stream is in its own window with the HUD over it: the Fly panel would only repeat it.
+ *  Not while that window has stopped answering (lib/hudGuard.ts): the HUD is never lost. */
+export function mainPanelOut(s: Pick<AppStore, "detached" | "settings" | "hudStale">): boolean {
+  const url = s.settings.videoUrl;
+  return (
+    !!url && s.settings.videoAutoStart && s.detached.includes(url) && videoWindowHasHud(url, s.settings) && !(s.hudStale ?? []).includes(videoWindowLabel(url))
+  );
+}
+
+/** The HUD window is open and answering, so the HUD in this window steps aside. */
+export function hudWindowShown(s: Pick<AppStore, "hudDetached" | "hudStale">): boolean {
+  return s.hudDetached && !(s.hudStale ?? []).includes(HUD_LABEL);
+}
+
+/** The HUD is out in a window that answers: the HUD window, or the main stream's window with the HUD over it. */
+export function hudOut(s: Pick<AppStore, "hudDetached" | "hudStale" | "detached" | "settings">): boolean {
+  return hudWindowShown(s) || mainPanelOut(s);
+}
+
+/** Bring the HUD back into the main window: close whichever window has it. */
+export async function bringHudBack() {
+  const s = useApp.getState();
+  if (mainPanelOut(s)) await attachVideo(s.settings.videoUrl);
+  if (s.hudDetached) await attachHud();
+}
+
+/** Show `url` in its own window. `hud` sets whether the HUD shows over it there (missing: as last time).
+ *  The main window shows a placeholder until it closes.
  *  From a pop-out, the main window opens it (it keeps track of its stream windows). */
 export const detachVideo = mainOnly("detachVideo", detachVideoHere);
 
-async function detachVideoHere(url: string) {
+async function detachVideoHere(url: string, hud?: boolean) {
   const s = useApp.getState();
+  if (typeof hud === "boolean") setVideoWindowHud(url, hud);
   if (s.detached.includes(url)) return focusDetached(url);
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const label = videoWindowLabel(url);
@@ -359,6 +416,7 @@ async function detachVideoHere(url: string) {
     minHeight: 180,
   });
   detachedWindows.set(url, label);
+  noteHudWindow(label);
   s.set({ detached: [...s.detached, url] });
   const back = () => {
     detachedWindows.delete(url);
@@ -521,10 +579,19 @@ async function detachHudHere() {
   });
   // The HUD leaves this window's views while its own window is open, and comes back when that closes.
   useApp.getState().set({ hudDetached: true });
+  noteHudWindow(HUD_LABEL);
   const back = () => useApp.getState().set({ hudDetached: false });
   void w.once("tauri://destroyed", back);
   void w.once("tauri://error", (e) => {
     back();
     useApp.getState().toast("error", String(e.payload));
   });
+}
+
+/** Close the HUD's own window, so the HUD shows here again. */
+export async function attachHud() {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const w = await WebviewWindow.getByLabel(HUD_LABEL).catch(() => null);
+  if (w) await w.close().catch(() => {});
+  else useApp.getState().set({ hudDetached: false });
 }
