@@ -14,7 +14,8 @@ export function stageInParams(ps: Proposal[]) {
   for (const p of params) stageParam(p.name, p.to);
   const s = useApp.getState();
   const filter = params.length === 1 ? params[0].name : commonPrefix(params.map((p) => p.name));
-  s.set({ view: "params", paramFilter: filter });
+  // An unpinned assistant drawer would cover the page's Write button.
+  s.set({ view: "params", paramFilter: filter, ...(s.drawerPinned ? {} : { drawer: null }) });
 }
 
 /** Apply a MavCraft setting the user accepted. */

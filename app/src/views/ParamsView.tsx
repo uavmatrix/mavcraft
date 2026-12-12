@@ -79,8 +79,15 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
     const got = takeStaged();
     if (Object.keys(got).length) setEdits((e) => ({ ...e, ...Object.fromEntries(Object.entries(got).map(([k, v]) => [k, String(v)])) }));
   }, [staged]);
+  // Drop the "from assistant" mark once its edit is written or discarded.
+  // Only names already seen in edits count: the staged value lands one
+  // render after it is taken.
+  const seenStaged = useRef(new Set<string>());
   useEffect(() => {
-    for (const name of Object.keys(fromAssistant)) if (edits[name] === undefined) forgetStaged(name);
+    for (const name of Object.keys(fromAssistant)) {
+      if (edits[name] !== undefined) seenStaged.current.add(name);
+      else if (seenStaged.current.delete(name)) forgetStaged(name);
+    }
   }, [edits, fromAssistant]);
   const defaults = useApp((s) => s.paramDefaults);
   const changed = useApp((s) => s.paramsChanged);
@@ -434,7 +441,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
                           <td className="px-3 py-0.5 border-b border-line/40 num text-dim">
                             <span className="inline-flex items-center gap-1.5">
                               {edited && fromAssistant[p.name] && (
-                                <span className="inline-flex items-center gap-1 rounded-[4px] border border-primary/50 text-primary px-1.5 text-[10.5px] font-sans" title={t("ai.stagedHint")} data-from-assistant>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] border border-primary/50 text-primary px-1.5 text-[10.5px] font-sans" title={t("ai.stagedHint")} data-from-assistant>
                                   <Sparkles size={10} />
                                   {t("ai.staged")}
                                 </span>
