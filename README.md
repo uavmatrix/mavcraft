@@ -29,7 +29,7 @@ Rust core, Tauri shell, React interface.
 [Request a feature](https://github.com/uavmatrix/mavcraft/issues/new?template=feature_request.yml) ·
 [Contributing](CONTRIBUTING.md)
 
-<img src="docs/screenshots/fly.jpg" alt="Fly view: four copters flying a mission over Oslo, with HUD, fleet panel, two camera streams and ADS-B traffic" width="100%" />
+<img src="docs/screenshots/fly.jpg" alt="Fly view: four copters flying a mission over a mountain village, with the HUD over the main camera, the fleet panel, a second camera and an airspace label on the map" width="100%" />
 
 </div>
 
@@ -71,12 +71,20 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/plan.jpg" alt="Plan view with mission table" /></td>
-    <td width="50%"><img src="docs/screenshots/adsb.jpg" alt="ADS-B traffic around the fleet" /></td>
+    <td width="50%"><img src="docs/screenshots/plan.jpg" alt="Plan view with a terrain profile, legs below clearance and an airspace check on the mission" /></td>
+    <td width="50%"><img src="docs/screenshots/map-3d.jpg" alt="3D map with terrain, the mission in the air and a gimbal camera window" /></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/camera.jpg" alt="Full-screen camera with the HUD, the map in the corner and a second camera" /></td>
-    <td width="50%"><img src="docs/screenshots/setup.jpg" alt="Radio calibration in Setup" /></td>
+    <td width="50%"><img src="docs/screenshots/camera.jpg" alt="HUD over the live camera, with the map in the corner and a second camera" /></td>
+    <td width="50%"><img src="docs/screenshots/share.jpg" alt="Read-only share link in a browser: live map, every vehicle, HUD and camera" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/gadgets.jpg" alt="Fly view gadgets: speed gauge, smart battery card and a live graph" /></td>
+    <td width="50%"><img src="docs/screenshots/simulator.jpg" alt="Built-in ArduPilot simulator: pick a frame, set home on the map and start a swarm" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/setup.jpg" alt="Accelerometer calibration in Setup" /></td>
+    <td width="50%"><img src="docs/screenshots/params.jpg" alt="Parameter list with groups, docs, defaults and units" /></td>
   </tr>
 </table>
 
