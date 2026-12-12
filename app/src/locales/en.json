@@ -3319,8 +3319,11 @@
     },
     "ignored": {
       "short": "{{mode}} ignores sticks",
-      "text": "The joystick is sending, but in {{mode}} the autopilot flies by itself and ignores the sticks (or only nudges). To fly with the joystick, switch to {{modes}}.",
-      "textNoModes": "The joystick is sending, but in {{mode}} the autopilot flies by itself and ignores the sticks (or only nudges). Switch to a manual mode to fly with the joystick.",
+      "shortNudge": "{{mode}}: sticks only nudge",
+      "text": "The joystick is sending, but in {{mode}} the autopilot flies by itself and ignores the sticks.",
+      "nudge": "The joystick is sending, but in {{mode}} the autopilot flies by itself: the sticks only nudge it (stick mixing).",
+      "useModes": "To fly with the joystick, switch to {{modes}}.",
+      "useManual": "Switch to a manual mode to fly with the joystick.",
       "switchTo": "Switch to {{mode}}"
     }
   },

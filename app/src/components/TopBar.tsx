@@ -11,6 +11,7 @@ import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
 import { startDemoMode, stopDemoMode } from "../lib/demo";
 import { joy, joyTakeOver, joyWaitText, sticksIgnored, useJoy } from "../lib/joystick";
+import { paramValue } from "../lib/paramNames";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { openSetup } from "../views/SetupView";
 import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
@@ -320,13 +321,16 @@ function JoyChip() {
   const fleetShown = useFleetShown();
   const profile = useApp((s) => s.profile);
   const mode = useApp((s) => s.t?.mode);
+  const stickMixing = useApp((s) => paramValue(s.params, "STICK_MIXING", "ardupilot"));
   const active = useFleet((s) => s.vehicles.find((v) => v.active)?.sysid ?? null);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const waiting = st?.enabled ? st.waiting : null;
   // Sending, but the vehicle's mode flies it by itself: say so, or the
-  // joystick looks broken (the overrides arrive and are ignored).
-  const ignored = st?.enabled && !waiting && st.vehicle != null && (active == null || active === st.vehicle) ? sticksIgnored(profile, mode) : null;
+  // joystick looks broken (the overrides arrive and are ignored). Not while
+  // input is paused (no focus): that has its own explanation.
+  const ignored =
+    st?.enabled && !waiting && !st.focus_paused && st.vehicle != null && (active == null || active === st.vehicle) ? sticksIgnored(profile, mode, stickMixing) : null;
   const panel = !!waiting || !!ignored;
   useEffect(() => {
     if (!panel) setOpen(false);
@@ -347,9 +351,11 @@ function JoyChip() {
   const why = waiting ? joyWaitText(waiting, st.vehicle) : "";
   const modeName = ignored ? t(`mode.${ignored.mode}`, { defaultValue: ignored.mode }) : "";
   const ignoredText = ignored
-    ? ignored.use.length
-      ? t("joystick.ignored.text", { mode: modeName, modes: ignored.use.map((m) => t(`mode.${m}`, { defaultValue: m })).join(", ") })
-      : t("joystick.ignored.textNoModes", { mode: modeName })
+    ? `${t(ignored.nudge ? "joystick.ignored.nudge" : "joystick.ignored.text", { mode: modeName })} ${
+        ignored.use.length
+          ? t("joystick.ignored.useModes", { modes: ignored.use.map((m) => t(`mode.${m}`, { defaultValue: m })).join(", ") })
+          : t("joystick.ignored.useManual")
+      }`
     : "";
   const warn = !!waiting || st.focus_paused || !!ignored;
   const cls = lost ? "bg-bad/15 text-bad" : warn ? "bg-warn/20 text-warn" : "bg-primary text-primary-fg";
@@ -380,7 +386,7 @@ function JoyChip() {
         {t("joystick.chip")}
         {lost ? ` · ${t("joystick.chipStopped")}` : name ? <span className="font-normal max-w-[140px] truncate">→ {name}</span> : null}
         {waiting && <span className="font-normal">· {t("joystick.chipWaitShort")}</span>}
-        {ignored && <span className="font-normal">· {t("joystick.ignored.short", { mode: modeName })}</span>}
+        {ignored && <span className="font-normal">· {t(ignored.nudge ? "joystick.ignored.shortNudge" : "joystick.ignored.short", { mode: modeName })}</span>}
       </button>
       {open && ignored && (
         <div className="absolute end-0 top-full mt-1.5 w-[300px] panel p-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50 text-start">

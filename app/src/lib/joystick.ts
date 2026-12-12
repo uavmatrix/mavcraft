@@ -286,15 +286,19 @@ export async function joyToggle() {
 /**
  * ArduPilot modes in which the autopilot flies itself: RC override still
  * arrives (the vehicle's RC channels follow the sticks) but the stick input is
- * ignored, or at most nudges it. Seen in the field as "the joystick does
- * nothing" (Plane in GUIDED, RTL or TAKEOFF after Fly to / Return).
+ * ignored, or with ArduPlane's stick mixing only nudges it. Seen in the field
+ * as "the joystick does nothing" (Plane in GUIDED, RTL or TAKEOFF after Fly to
+ * / Return). ArduSub's SURFACE is left out: it still steers forward and sideways.
  */
 const AP_SELF_FLYING: Record<"copter" | "plane" | "rover" | "sub", readonly string[]> = {
   copter: ["AUTO", "GUIDED", "GUIDED_NOGPS", "RTL", "SMART_RTL", "AUTO_RTL", "BRAKE", "THROW", "AVOID_ADSB", "FOLLOW", "AUTOROTATE"],
   plane: ["AUTO", "GUIDED", "RTL", "LOITER", "CIRCLE", "TAKEOFF", "AVOID_ADSB", "THERMAL", "QLAND", "QRTL", "LOITER_ALT_QLAND"],
   rover: ["AUTO", "GUIDED", "RTL", "SMART_RTL", "HOLD", "LOITER", "FOLLOW", "DOCK", "CIRCLE"],
-  sub: ["AUTO", "GUIDED", "CIRCLE", "SURFACE", "MOTOR_DETECT"],
+  sub: ["AUTO", "GUIDED", "CIRCLE", "MOTOR_DETECT"],
 };
+
+/** ArduPlane's VTOL modes (the core's QUADPLANE_HOVER_MODES): known from the name, before Q_ENABLE loads. */
+const PLANE_HOVER_MODES: readonly string[] = ["QSTABILIZE", "QHOVER", "QLOITER", "QLAND", "QRTL", "QAUTOTUNE", "QACRO", "LOITER_ALT_QLAND"];
 
 /** Modes to fly with the sticks instead, best first. */
 const AP_STICK_MODES: Record<"copter" | "plane" | "planeHover" | "rover" | "sub", readonly string[]> = {
@@ -307,18 +311,27 @@ const AP_STICK_MODES: Record<"copter" | "plane" | "planeHover" | "rover" | "sub"
 
 /**
  * Whether the vehicle's flight mode ignores the joystick's sticks, and which
- * of its modes would take them. Null when the sticks fly it (or it can't be
- * told: PX4 hands over to Position mode by itself when the sticks move).
+ * of its modes would take them. `nudge`: a fixed-wing auto mode with
+ * STICK_MIXING on (its default), where the sticks only nudge the autopilot.
+ * `stickMixing` is ArduPlane's STICK_MIXING (unknown counts as its default,
+ * on). Null when the sticks fly it (or it can't be told: PX4 hands over to
+ * Position mode by itself when the sticks move).
  */
-export function sticksIgnored(p: Pick<VehicleProfile, "kind" | "modes"> | null | undefined, mode: string | null | undefined): { mode: string; use: string[] } | null {
+export function sticksIgnored(
+  p: Pick<VehicleProfile, "kind" | "modes"> | null | undefined,
+  mode: string | null | undefined,
+  stickMixing?: number,
+): { mode: string; use: string[]; nudge: boolean } | null {
   if (!p || !mode || p.kind.firmware !== "ardupilot") return null;
   const cls = p.kind.class === "boat" ? "rover" : p.kind.class;
   if (cls === "other") return null;
   if (!AP_SELF_FLYING[cls].includes(mode)) return null;
-  const hover = cls === "plane" && p.kind.vtol === "yes" && mode.startsWith("Q");
+  const hover = cls === "plane" && PLANE_HOVER_MODES.includes(mode);
+  // STICK_MIXING: 0 off, 1 FBW, 2 direct (old), 3 VTOL yaw only.
+  const nudge = cls === "plane" && !hover && (stickMixing === undefined || stickMixing === 1 || stickMixing === 2);
   const offered = new Set(p.modes.map((m) => m.name));
   const use = AP_STICK_MODES[hover ? "planeHover" : cls].filter((m) => offered.has(m));
-  return { mode, use };
+  return { mode, use, nudge };
 }
 
 /** "Axis 3" / "Button 7", with the system's name when it has one. */

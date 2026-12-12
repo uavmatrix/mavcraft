@@ -12,8 +12,15 @@ const PLANE = ["MANUAL", "FBWA", "CRUISE", "GUIDED", "RTL", "TAKEOFF", "AUTO", "
 describe("sticksIgnored", () => {
   it("says a plane in GUIDED, RTL or TAKEOFF ignores the sticks and offers FBWA, CRUISE, MANUAL", () => {
     for (const m of ["GUIDED", "RTL", "TAKEOFF", "AUTO"]) {
-      expect(sticksIgnored(prof("plane", PLANE), m)).toEqual({ mode: m, use: ["FBWA", "CRUISE", "MANUAL"] });
+      expect(sticksIgnored(prof("plane", PLANE), m, 0)).toEqual({ mode: m, use: ["FBWA", "CRUISE", "MANUAL"], nudge: false });
     }
+  });
+
+  it("says the sticks only nudge a plane in an auto mode with stick mixing on (its default)", () => {
+    expect(sticksIgnored(prof("plane", PLANE), "GUIDED")?.nudge).toBe(true);
+    expect(sticksIgnored(prof("plane", PLANE), "AUTO", 1)?.nudge).toBe(true);
+    expect(sticksIgnored(prof("plane", PLANE), "AUTO", 3)?.nudge).toBe(false);
+    expect(sticksIgnored(prof("copter", ["LOITER", "GUIDED"]), "GUIDED", 1)?.nudge).toBe(false);
   });
 
   it("is quiet in modes the sticks fly", () => {
@@ -23,8 +30,15 @@ describe("sticksIgnored", () => {
 
   it("offers hover modes to a QuadPlane in a Q mode, and only modes the vehicle has", () => {
     expect(sticksIgnored(prof("plane", PLANE, "ardupilot", "yes"), "QRTL")?.use).toEqual(["QLOITER", "QHOVER", "QSTABILIZE"]);
+    // Known from the mode name, before Q_ENABLE has loaded.
+    expect(sticksIgnored(prof("plane", PLANE, "ardupilot", "unknown"), "QRTL")).toMatchObject({ use: ["QLOITER", "QHOVER", "QSTABILIZE"], nudge: false });
+    expect(sticksIgnored(prof("plane", [...PLANE, "LOITER_ALT_QLAND"], "ardupilot", "unknown"), "LOITER_ALT_QLAND")?.use).toEqual(["QLOITER", "QHOVER", "QSTABILIZE"]);
     expect(sticksIgnored(prof("copter", ["STABILIZE", "GUIDED"]), "GUIDED")?.use).toEqual(["STABILIZE"]);
     expect(sticksIgnored(prof("boat", ["MANUAL", "HOLD"]), "HOLD")?.use).toEqual(["MANUAL"]);
+  });
+
+  it("leaves ArduSub's SURFACE alone (it still steers)", () => {
+    expect(sticksIgnored(prof("sub", ["MANUAL", "SURFACE"]), "SURFACE")).toBeNull();
   });
 
   it("says nothing for PX4 (sticks take over by themselves) or unknown vehicles", () => {
