@@ -216,11 +216,13 @@ impl Fleet {
         self.paired.contains(&sysid) || self.trusted.contains(&sysid)
     }
 
-    /// A vehicle can't be given this id: one in the fleet (heard or not, as a
+    /// A vehicle can't be given this id: this ground station (default or set
+    /// in Advanced link settings), one in the fleet (heard or not, as a
     /// remembered pairing comes back with it), or one heard anywhere, uses it.
     fn sysid_taken(&self, sysid: u8) -> bool {
         sysid == 0
             || sysid == GCS_SYSID
+            || sysid == crate::gcs::our_sysid()
             || self.is_paired(sysid)
             || self.vehicles.contains_key(&sysid)
             || self.candidates.keys().any(|(s, _)| *s == sysid)
@@ -1551,7 +1553,7 @@ impl Gcs {
     }
 
     fn reassign(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<u64, Error> {
-        if new_sysid == 0 || new_sysid == GCS_SYSID {
+        if new_sysid == 0 || new_sysid == GCS_SYSID || new_sysid == crate::gcs::our_sysid() {
             return Err(Error::Rejected(format!("system id {new_sysid}")));
         }
         let (target, link_id) = {

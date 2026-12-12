@@ -724,6 +724,8 @@ async function onEvent(e: CoreEvent) {
       break;
     }
     case "fleetJoined":
+      // Its id is taken now: the free id offered on a clash changes.
+      void refreshPairing();
       if (f.vehicles.length >= 1) {
         const name = s.settings.vehicleMeta[e.sysid]?.name ?? `${t(`vehicleClass.${e.class}`)} ${e.sysid}`;
         s.toast("ok", t("fleet.joined", { name, sysid: e.sysid, link: linkLabel(e.link) }));
