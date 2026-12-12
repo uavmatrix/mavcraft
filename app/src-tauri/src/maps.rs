@@ -182,6 +182,14 @@ pub async fn tiles_stored(
     blocking(move || s.stored_in(&layer, z, (x0, x1), (y0, y1))).await
 }
 
+/// Fetch tiles the store lacks in the background, at low priority (the
+/// area around vehicles the map isn't showing, so jumping there is instant).
+/// At most 400 tiles per call.
+#[tauri::command]
+pub fn tiles_warm(maps: State<'_, Maps>, tiles: Vec<TileId>) {
+    maps.store.warm(tiles.into_iter().take(400).collect());
+}
+
 #[derive(Serialize)]
 pub struct TilesStatus {
     /// Whether tile servers answer: false right after one could not be
