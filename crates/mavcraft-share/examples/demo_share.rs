@@ -71,6 +71,7 @@ fn main() {
                 id: i as u16 + 1,
                 name: name.into(),
                 kind: "copter".into(),
+                frame: if i == 0 { "quad" } else { "hexa" }.into(),
                 color: color.into(),
                 lat: Some(lat),
                 lon: Some(lon),
@@ -85,7 +86,8 @@ fn main() {
                 link: Some("ok".into()),
                 wp: Some(3 - i as u16),
                 wp_dist: Some(114.0 - 38.0 * i as f32),
-                home: None,
+                // DEMO_HOME=1: home right under the vehicle (checks drawing order).
+                home: std::env::var("DEMO_HOME").ok().map(|_| [lat, lon]),
             });
         }
         let now = SystemTime::now()
