@@ -1,5 +1,6 @@
 // A stream in its own window (opened from "Open video in a window"): just the
-// video, and a small toolbar in a strip above it. Right-click opens the same
+// video (with the HUD over it when popped out from the Fly panel with its HUD),
+// and a small toolbar in a strip above it. Right-click opens the same
 // video menu as in the main window. H or the eye button shows the HUD over it
 // (remembered for the next video window), F or a double-click toggles full screen.
 import { useCallback, useEffect } from "react";
@@ -9,7 +10,7 @@ import { useApp } from "../lib/store";
 import { inTauri } from "../lib/core";
 import { startFleetBridge } from "../lib/fleet";
 import { watchUavlinks } from "../lib/uavlink";
-import { canRecord, toggleRecording } from "../lib/video";
+import { canRecord, setVideoWindowHud, toggleRecording, videoWindowHasHud } from "../lib/video";
 import { VideoView } from "./VideoView";
 import { useWindowTitle, VideoTitle } from "./VideoTitle";
 import { PopoutShell, toggleFullscreen } from "./WindowShell";
@@ -17,10 +18,10 @@ import { PopoutShell, toggleFullscreen } from "./WindowShell";
 export function DetachedVideo({ url }: { url: string }) {
   const { t } = useTranslation();
   const hud = useApp((s) => s.settings.hudOverVideo);
-  const setSettings = useApp((s) => s.setSettings);
   const recording = useApp((s) => !!s.recording[url]);
-  const hudOn = useApp((s) => s.settings.videoWindowHud);
-  const setHudOn = (on: boolean) => setSettings({ videoWindowHud: on });
+  // This window's own HUD choice (set when the Fly panel popped out with its HUD), else the last one made.
+  const hudOn = useApp((s) => videoWindowHasHud(url, s.settings));
+  const setHudOn = (on: boolean) => setVideoWindowHud(url, on);
   // The fleet and direct links, read only, so the video and the HUD chip can name their vehicles here too.
   useEffect(() => {
     if (!inTauri) return;
@@ -34,10 +35,9 @@ export function DetachedVideo({ url }: { url: string }) {
   // H is the video window's HUD, not the main window's HUD setting.
   const claimKey = useCallback((e: KeyboardEvent) => {
     if (e.key !== "h" && e.key !== "H") return false;
-    const st = useApp.getState();
-    st.setSettings({ videoWindowHud: !st.settings.videoWindowHud });
+    setVideoWindowHud(url, !videoWindowHasHud(url));
     return true;
-  }, []);
+  }, [url]);
 
   const btn = "btn h-7 w-7 p-0 bg-black/55 border-white/15 text-white";
   return (

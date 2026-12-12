@@ -16,7 +16,7 @@ import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
 import { HudTitle, VideoTitle } from "../components/VideoTitle";
-import { canRecord, DEMO_CAMERA, detachHud, detachVideo, setMinimized, toggleRecording } from "../lib/video";
+import { canRecord, DEMO_CAMERA, detachHud, detachMainPanel, hudOut as hudOutOf, hudWindowShown, mainPanelOut, setMinimized, toggleRecording } from "../lib/video";
 import { AddCameraButton } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
@@ -47,15 +47,18 @@ export function FlyView() {
   const poppedOut = s.detached.includes(s.settings.videoUrl);
   const realVideo = s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
   // The demo shows its synthetic camera while no real video is on.
-  const demoCam = s.demo && !replaying && !realVideo;
+  // Not while the main stream is out with the HUD: the panel leaves the view then, demo or not.
+  const demoCam = s.demo && !replaying && !realVideo && !mainPanelOut(s);
   const mainUrl = demoCam ? DEMO_CAMERA : s.settings.videoUrl;
   const videoOn = replaying ? !!rec : realVideo || demoCam;
+  // The HUD is in a window of its own: the HUD window, or the main stream's window with the HUD over it.
+  const hudAway = hudWindowShown(s) || (!replaying && mainPanelOut(s));
   // The map open in its own window: video (or the HUD) takes the whole view,
   // and the map comes back where it was when that window closes.
   const mapOut = s.mapDetached;
   const videoMain = videoOn && (mapOut || s.settings.mainView === "video");
   // No video: the HUD can still swap with the map (desktop; a phone keeps the map).
-  const hudMain = !videoOn && !mapOut && !isMobile && !s.hudDetached && s.settings.mainView === "video";
+  const hudMain = !videoOn && !mapOut && !isMobile && !hudAway && s.settings.mainView === "video";
   const bigPanel = videoMain || hudMain;
   const swap = () => s.setSettings({ mainView: bigPanel ? "map" : "video" });
   const hudMode = s.settings.hudOverVideo;
@@ -90,7 +93,7 @@ export function FlyView() {
   // and the panel, so a swap keeps the stream playing and the map's tiles and view.
   const [mapHost] = useState(newHost);
   const [videoHost] = useState(newHost);
-  const panelShown = !s.settings.minimized.includes("mainPanel") && !(mapOut || (s.hudDetached && !videoOn));
+  const panelShown = !s.settings.minimized.includes("mainPanel") && !(mapOut || (hudAway && !videoOn));
   const mapAt: Where = mapOut ? null : !bigPanel ? "main" : panelShown ? "panel" : null;
   const videoAt: Where = !videoOn ? null : videoMain ? "main" : panelShown ? "panel" : null;
   return (
@@ -121,7 +124,7 @@ export function FlyView() {
 
       {/* main video / HUD panel: drag to move, corner to resize */}
       {/* With the map in its own window this panel would only repeat the main view, so it steps aside. */}
-      <MainPanel bottom={logH} hudGone={mapOut || (s.hudDetached && !videoOn)}>
+      <MainPanel bottom={logH} hudGone={mapOut || (hudAway && !videoOn)}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
           {/* Double-click (not on a control) swaps it with the main view. */}
@@ -172,7 +175,12 @@ export function FlyView() {
               </button>
             )}
             {isMobile ? null : videoOn && !replaying && !demoCam ? (
-              <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detach")} onClick={() => void detachVideo(s.settings.videoUrl)}>
+              // Pops the panel out: the video with the HUD over it, in one window.
+              <button
+                className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white"
+                title={t("video.detachWithHud")}
+                onClick={() => void detachMainPanel()}
+              >
                 <ExternalLink size={12} />
               </button>
             ) : (
@@ -189,7 +197,7 @@ export function FlyView() {
         </MainPanel>
       )}
       {videoOn && hudMode === "off" && (
-        <MainPanel bottom={logH} which="hudPanel" freeHeight hudGone={s.hudDetached}>
+        <MainPanel bottom={logH} which="hudPanel" freeHeight hudGone={hudWindowShown(s)}>
           <div className="panel overflow-hidden relative h-full" onContextMenu={openVideoMenu}>
             <div className="absolute inset-x-0 bottom-0 top-7">
               <Hud mode="full" />
@@ -300,7 +308,7 @@ function SwapSlot({
 /** The HUD filling the view while the map is in its own window and there is no video. */
 function HudInPlace({ inset }: { inset: number }) {
   const { t } = useTranslation();
-  const hudOut = useApp((s) => s.hudDetached);
+  const hudOut = useApp(hudOutOf);
   if (hudOut)
     return (
       <div className="absolute inset-0 grid place-items-center bg-bg text-muted text-sm">

@@ -31,6 +31,7 @@ import { pageWindowTitle, parsePageKey } from "./lib/pageWindows";
 import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
 import { startSubWatch } from "./lib/sub";
+import { startHudGuard } from "./lib/hudGuard";
 
 startPlatform();
 startUiScale();
@@ -67,6 +68,8 @@ if (inTauri) {
     void watchBoard();
     // A phone or tablet has one window; its updates open the Store's APK in the browser.
     if (!isMobile) void restoreWindows();
+    // The HUD is never lost to a window that hung or sits on no monitor.
+    if (!isMobile && inTauri) void startHudGuard().catch(() => {});
     void startUpdateChecks();
     void refreshDiag();
   }

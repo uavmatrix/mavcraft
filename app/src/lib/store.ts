@@ -160,6 +160,9 @@ export interface Settings {
   videoLowLatency: boolean;
   /** A stream in its own window shows the HUD over it (off: just the video; the eye button or H turns it on). */
   videoWindowHud: boolean;
+  /** Per stream (by URL): its own window shows the HUD over it. Set when the Fly panel pops out with its HUD;
+   *  missing = `videoWindowHud`. Kept so a window restored on start looks as it did. */
+  videoWindowHudFor: Record<string, boolean>;
   /** Display aspect ratio (width / height) per stream URL; missing = from the stream. */
   videoAspect: Record<string, number>;
   /** Streams (by URL) that show the live stats overlay: fps, resolution, bitrate, loss and so on. Off by default. */
@@ -362,6 +365,7 @@ export const DEFAULT_SETTINGS: Settings = {
   videoDecoder: "auto",
   videoLowLatency: true,
   videoWindowHud: false,
+  videoWindowHudFor: {},
   videoAspect: {},
   videoNames: {},
   videoVehicle: {},
@@ -605,6 +609,8 @@ export interface AppStore {
   addCamera: { x: number; y: number } | null;
   /** The HUD is open in its own window, so the HUD in this window steps aside. */
   hudDetached: boolean;
+  /** Windows showing the HUD (by label) that stopped answering: the HUD shows here again (lib/hudGuard.ts). */
+  hudStale: string[];
   /** The Fly map is open in its own window, so the Fly view shows video or the HUD in its place. */
   mapDetached: boolean;
   /** Found cameras the user waved away this session (not offered again). */
@@ -732,6 +738,7 @@ export const useApp = create<AppStore>((set, get) => ({
   detached: [],
   addCamera: null,
   hudDetached: false,
+  hudStale: [],
   mapDetached: false,
   videoDismissed: [],
   version: null,

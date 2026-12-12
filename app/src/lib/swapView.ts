@@ -1,6 +1,7 @@
 // Double-click to swap the Fly view's main view and its panel (map <-> video or HUD).
 import { isMobile } from "./platform";
 import { useApp } from "./store";
+import { hudWindowShown } from "./video";
 
 /**
  * What a double-click on the map, video or HUD must leave alone: controls, markers, menus, tap to aim.
@@ -22,5 +23,5 @@ export function swapsOnDoubleClick(target: EventTarget | null): boolean {
  */
 export function canSwapView(s = useApp.getState()): boolean {
   if (s.settings.videoAutoStart && !!s.settings.videoUrl) return true;
-  return !isMobile && !s.mapDetached && !s.hudDetached;
+  return !isMobile && !s.mapDetached && !hudWindowShown(s);
 }

@@ -207,6 +207,8 @@ export function VideoMenu() {
   // In a stream's own window the stream is already out: offer to close the window instead.
   const ownWindow = WINDOW.kind === "video" && !!target && target === WINDOW.url;
   const full = shown.length >= MAX_STREAMS;
+  // The Fly panel's stream (main window only): pops out with the HUD, or as video alone.
+  const mainWithHud = !POPOUT && !!target && target === current;
   // The stream showing now, then recent ones, then what detection found.
   const recent = [...(current ? [current] : []), ...recentSources().filter((u) => u !== current)].filter(
     (u) => !s.videoSources.some((v) => v.url === u),
@@ -278,9 +280,17 @@ export function VideoMenu() {
           {t("video.closeWindow")}
         </Item>
       ) : (
-        <Item icon={ExternalLink} disabled={!target} onClick={() => (target && void detachVideo(target), close())}>
-          {t("video.detach")}
-        </Item>
+        <>
+          {/* The main stream pops out with the HUD over it, or as video alone. */}
+          {mainWithHud && target && (
+            <Item icon={ExternalLink} onClick={() => (void detachVideo(target, true), close())}>
+              {t("video.detachWithHud")}
+            </Item>
+          )}
+          <Item icon={ExternalLink} disabled={!target} onClick={() => (target && void detachVideo(target, mainWithHud ? false : undefined), close())}>
+            {t(mainWithHud ? "video.detachVideoOnly" : "video.detach")}
+          </Item>
+        </>
       )}
       {WINDOW.kind === "hud" ? (
         <Item icon={LogIn} onClick={() => (void closeThisWindow(), close())}>

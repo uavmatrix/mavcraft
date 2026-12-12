@@ -14,7 +14,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 
 import { useApp } from "./store";
-import { detectVideo, offeredCamera, showVideoUnderHud, openSenderWindow, removeVideoTile, senderOf, senderUrl, sourceName } from "./video";
+import { detachMainPanel, detachVideo, detectVideo, mainPanelOut, offeredCamera, setVideoWindowHud, showVideoUnderHud, videoWindowHasHud, openSenderWindow, removeVideoTile, senderOf, senderUrl, sourceName } from "./video";
 
 const cam = (url: string) => ({ url, kind: "rtsp", name: url } as never);
 
@@ -135,5 +135,56 @@ describe("Show from the HUD panel", () => {
     await showVideoUnderHud("rtsp://other");
     expect(useApp.getState().settings.hudOverVideo).toBe("off");
     expect(useApp.getState().settings.videoUrl).toBe("rtsp://other");
+  });
+});
+
+describe("popping out the Fly panel", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    useApp.getState().setSettings({ videoAutoStart: true, videoUrl: "rtsp://main", videoWindowHud: false, videoWindowHudFor: {} } as never);
+    useApp.setState({ detached: [] } as never);
+  });
+
+  it("opens the video with the HUD over it when the panel shows the HUD", async () => {
+    useApp.getState().setSettings({ hudOverVideo: "full" });
+    await detachMainPanel();
+    const s = useApp.getState();
+    expect(s.detached).toContain("rtsp://main");
+    expect(videoWindowHasHud("rtsp://main")).toBe(true);
+    // The panel steps aside: its window shows the same thing.
+    expect(mainPanelOut(s)).toBe(true);
+  });
+
+  it("takes the HUD along even when the panel shows it in a panel of its own", async () => {
+    useApp.getState().setSettings({ hudOverVideo: "off" });
+    await detachMainPanel();
+    expect(videoWindowHasHud("rtsp://main")).toBe(true);
+    expect(mainPanelOut(useApp.getState())).toBe(true);
+  });
+
+  it("video only leaves the HUD in the main view", async () => {
+    await detachVideo("rtsp://main", false);
+    expect(useApp.getState().detached).toContain("rtsp://main");
+    expect(mainPanelOut(useApp.getState())).toBe(false);
+  });
+
+  it("a window opened without a choice keeps the look it opened with", async () => {
+    await detachVideo("rtsp://tile", undefined);
+    expect(useApp.getState().settings.videoWindowHudFor["rtsp://tile"]).toBe(false);
+    useApp.getState().setSettings({ hudOverVideo: "full" });
+    await detachMainPanel();
+    // The panel's pop-out doesn't change the other window, nor the default for new ones.
+    expect(videoWindowHasHud("rtsp://tile")).toBe(false);
+    expect(useApp.getState().settings.videoWindowHud).toBe(false);
+  });
+
+  it("keeps each window's choice, and the last one for new windows", () => {
+    setVideoWindowHud("rtsp://a", true);
+    setVideoWindowHud("rtsp://b", false);
+    expect(videoWindowHasHud("rtsp://a")).toBe(true);
+    expect(videoWindowHasHud("rtsp://b")).toBe(false);
+    expect(videoWindowHasHud("rtsp://new")).toBe(false);
+    for (let i = 0; i < 30; i++) setVideoWindowHud(`rtsp://${i}`, true);
+    expect(Object.keys(useApp.getState().settings.videoWindowHudFor)).toHaveLength(20);
   });
 });
