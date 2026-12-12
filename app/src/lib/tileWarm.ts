@@ -76,7 +76,10 @@ export function warmTilesFor(layers: { base: Layer; overlay: Layer | null }, lat
     const s = Math.sin((Math.max(-85.05, Math.min(85.05, lat)) * Math.PI) / 180);
     const cx = ((lon + 180) / 360) * world * k;
     const cy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * world * k;
-    return (t.x + 0.5 - cx) ** 2 + (t.y + 0.5 - cy) ** 2;
+    // Shortest way round: tiles wrap at the date line.
+    const n = 2 ** t.z;
+    const dx = Math.abs(t.x + 0.5 - cx);
+    return Math.min(dx, n - dx) ** 2 + (t.y + 0.5 - cy) ** 2;
   };
   sharp.sort((a, b) => c(a) - c(b));
   return [...backdrop, ...sharp].slice(0, WARM_MAX_PER_VEHICLE);

@@ -432,7 +432,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // Fetch the map around every other vehicle ahead (low priority, only
     // tiles not stored yet), so clicking one far away shows its map at once.
     const layers = { base: m.base, overlay: m.overlay };
-    const warmed = new Map<number, string>();
+    // Per vehicle: what was warmed and when. Asked again after a minute, in
+    // case that pass ran while offline (tiles already stored cost nothing).
+    const warmed = new Map<number, { key: string; at: number }>();
     const warm = () => {
       if (document.hidden) return;
       const view = map.getBounds();
@@ -443,8 +445,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         if (!v.has_position || view.contains([v.lat, v.lon])) continue;
         const key = warmKey(layers, v.lat, v.lon, zoom);
         // The rest on the next round.
-        if (warmed.get(v.sysid) === key || tiles.length >= 300) continue;
-        warmed.set(v.sysid, key);
+        const last = warmed.get(v.sysid);
+        const now = performance.now();
+        if ((last?.key === key && now - last.at < 60_000) || tiles.length >= 300) continue;
+        warmed.set(v.sysid, { key, at: now });
         tiles.push(...warmTilesFor(layers, v.lat, v.lon, zoom, size.x, size.y));
       }
       if (tiles.length) void tilesApi.warm(tiles).catch(() => {});

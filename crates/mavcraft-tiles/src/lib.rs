@@ -258,29 +258,88 @@ impl Gate {
         }
     }
 
+    #[cfg(test)]
     fn enter(&self, lane: Lane) -> GateGuard<'_> {
+        self.enter_as(&Ticket::new(lane))
+    }
+
+    /// Wait for a connection. The ticket can be moved to the browse lane
+    /// meanwhile with [`Gate::promote`].
+    fn enter_as(&self, t: &Ticket) -> GateGuard<'_> {
         let mut s = self.st.lock().unwrap();
-        s.next += 1;
-        // Browse tickets all rank above background ones.
-        let ticket = match lane {
-            Lane::Browse => (1 << 63) | s.next,
-            Lane::Background => s.next,
-        };
-        let floor = if lane == Lane::Background {
-            self.reserve
+        let lane = if t.browse.load(Ordering::SeqCst) {
+            Lane::Browse
         } else {
-            0
+            Lane::Background
         };
+        let ticket = Self::issue(&mut s, lane);
+        t.waiting.store(ticket, Ordering::SeqCst);
         s.waiting.insert(ticket);
-        while !(s.free > floor && s.waiting.last() == Some(&ticket)) {
+        loop {
+            // Re-read: a promotion swaps the ticket while this one waits.
+            let ticket = t.waiting.load(Ordering::SeqCst);
+            let floor = if ticket & BROWSE_BIT == 0 {
+                self.reserve
+            } else {
+                0
+            };
+            if s.free > floor && s.waiting.last() == Some(&ticket) {
+                s.waiting.remove(&ticket);
+                break;
+            }
             s = self.cv.wait(s).unwrap();
         }
-        s.waiting.remove(&ticket);
+        t.waiting.store(0, Ordering::SeqCst);
         s.free -= 1;
         drop(s);
         // The next in line may fit in a connection that is still free.
         self.cv.notify_all();
         GateGuard(self)
+    }
+
+    fn issue(s: &mut GateState, lane: Lane) -> u64 {
+        s.next += 1;
+        // Browse tickets all rank above background ones.
+        match lane {
+            Lane::Browse => BROWSE_BIT | s.next,
+            Lane::Background => s.next,
+        }
+    }
+
+    /// Move a waiting (or about to wait) background request to the front of
+    /// the browse lane: the map now wants the tile it is fetching.
+    fn promote(&self, t: &Ticket) {
+        t.browse.store(true, Ordering::SeqCst);
+        let mut s = self.st.lock().unwrap();
+        let old = t.waiting.load(Ordering::SeqCst);
+        if old != 0 && old & BROWSE_BIT == 0 && s.waiting.remove(&old) {
+            let new = Self::issue(&mut s, Lane::Browse);
+            t.waiting.store(new, Ordering::SeqCst);
+            s.waiting.insert(new);
+            drop(s);
+            self.cv.notify_all();
+        }
+    }
+}
+
+/// Marks browse tickets, which rank above every background one.
+const BROWSE_BIT: u64 = 1 << 63;
+
+/// A request's place at the gate.
+#[derive(Default)]
+struct Ticket {
+    /// Wants the browse lane.
+    browse: AtomicBool,
+    /// The ticket while waiting, else 0.
+    waiting: AtomicU64,
+}
+
+impl Ticket {
+    #[cfg(test)]
+    fn new(lane: Lane) -> Self {
+        let t = Ticket::default();
+        t.browse.store(lane == Lane::Browse, Ordering::SeqCst);
+        t
     }
 }
 
@@ -299,6 +358,9 @@ impl Drop for GateGuard<'_> {
 struct Flight {
     done: Mutex<Option<Option<MemTile>>>,
     cv: Condvar,
+    /// Its place at the gate, so the map asking for a tile being warmed
+    /// moves it to the browse lane.
+    ticket: Ticket,
 }
 
 /// Work for the background threads.
@@ -543,13 +605,19 @@ impl TileStore {
             }
         };
         if !mine {
+            if lane == Lane::Browse {
+                self.gate.promote(&flight.ticket);
+            }
             let mut d = flight.done.lock().unwrap();
             while d.is_none() {
                 d = flight.cv.wait(d).unwrap();
             }
             return d.clone().flatten();
         }
-        let got = self.fetch_store_now(id, url, row, lane);
+        if lane == Lane::Browse {
+            flight.ticket.browse.store(true, Ordering::SeqCst);
+        }
+        let got = self.fetch_store_now(id, url, row, &flight.ticket);
         self.inflight.lock().unwrap().remove(id);
         *flight.done.lock().unwrap() = Some(got.clone());
         flight.cv.notify_all();
@@ -561,11 +629,11 @@ impl TileStore {
         id: &TileId,
         url: &str,
         row: Option<Row>,
-        lane: Lane,
+        ticket: &Ticket,
     ) -> Option<MemTile> {
         let t = now();
         let fetched = {
-            let _g = self.gate.enter(lane);
+            let _g = self.gate.enter_as(ticket);
             // The server may have failed for another request while this one waited.
             if !self.reachable(Some(url)) {
                 Fetch::Failed
@@ -615,7 +683,9 @@ impl TileStore {
     /// vehicle, before the user jumps to it). Tiles already stored, even
     /// stale ones, are left alone. Newest calls go first.
     pub fn warm(self: &Arc<Self>, ids: Vec<TileId>) {
-        for id in ids {
+        // Workers take the newest job first: queue backwards so the first
+        // tiles (the centre) go first.
+        for id in ids.into_iter().rev() {
             self.queue(Job::Warm(id));
         }
     }
@@ -1841,5 +1911,32 @@ mod tests {
         }
         // Newest browse first, background last.
         assert_eq!(*order.lock().unwrap(), vec![2, 1, 0]);
+    }
+
+    #[test]
+    fn promoted_background_request_goes_before_browse() {
+        let g = Arc::new(Gate::new(1));
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let first = g.enter(Lane::Browse);
+        let bg = Arc::new(Ticket::new(Lane::Background));
+        let mut hs = Vec::new();
+        for i in 0..2 {
+            let (g2, order, bg) = (g.clone(), order.clone(), bg.clone());
+            hs.push(std::thread::spawn(move || {
+                let _x = if i == 0 {
+                    g2.enter_as(&bg)
+                } else {
+                    g2.enter(Lane::Browse)
+                };
+                order.lock().unwrap().push(i);
+            }));
+            assert!(wait_until(|| g.st.lock().unwrap().waiting.len() == i + 1));
+        }
+        g.promote(&bg);
+        drop(first);
+        for h in hs {
+            h.join().unwrap();
+        }
+        assert_eq!(*order.lock().unwrap(), vec![0, 1]);
     }
 }

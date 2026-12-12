@@ -62,3 +62,14 @@ describe("warmKey", () => {
     expect(warmKey(l, OSLO[0], OSLO[1], 16)).not.toBe(warmKey(l, OSLO[0] + 0.1, OSLO[1], 16));
   });
 });
+
+describe("warmTilesFor at the date line", () => {
+  it("ranks tiles across the line as close to the centre", () => {
+    const t = warmTilesFor({ base: osm, overlay: null }, 0, 179.999, 16, 1024, 512);
+    const sharp = t.filter((x) => x.z === 16);
+    // The four nearest: two each side of the line.
+    const near = sharp.slice(0, 4).map((x) => x.x);
+    expect(near).toContain(0);
+    expect(near).toContain(65535);
+  });
+});
