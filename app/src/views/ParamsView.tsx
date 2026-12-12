@@ -47,6 +47,9 @@ export function nameMatches(name: string, query: string): boolean {
     .some((q) => names.some((n) => n.includes(q)));
 }
 
+/** Height of one parameter row, px: the same for editable, drop-down and read-only rows. */
+const ROW_H = 27;
+
 export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?: boolean; filter?: string; filterSeq?: number } = {}) {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
@@ -170,16 +173,14 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   // Only the rows in view (and some either side) are rendered: all of them at
   // once made the page slow to open.
   const scroller = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ top: 0, h: 0, rowH: 0 });
+  const [view, setView] = useState({ top: 0, h: 0 });
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
     let raf = 0;
     const measure = () => {
       raf = 0;
-      const row = el.querySelector<HTMLElement>("tbody tr[data-row]");
-      const rowH = row?.offsetHeight ?? 0;
-      setView((v) => (v.top === el.scrollTop && v.h === el.clientHeight && (!rowH || v.rowH === rowH) ? v : { top: el.scrollTop, h: el.clientHeight, rowH: rowH || v.rowH }));
+      setView((v) => (v.top === el.scrollTop && v.h === el.clientHeight ? v : { top: el.scrollTop, h: el.clientHeight }));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure);
@@ -194,7 +195,8 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
       ro.disconnect();
     };
   }, [all.length > 0, compare]);
-  const rowH = view.rowH || 25;
+  // Every row is ROW_H tall (set on the row), so the spacers stand in for exactly the rows left out.
+  const rowH = ROW_H;
   const win = rowWindow(view.top, view.h, rowH, rows.length);
   const resettable = (n: string) => defaults[n] !== undefined && params[n] && !sameValue(defaults[n], params[n].value);
   const toReset = [...selected].filter(resettable);
@@ -353,6 +355,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
                         <tr
                           key={p.name}
                           data-row
+                          style={{ height: ROW_H }}
                           className={`${focus === p.name ? "bg-primary/15" : mod ? "bg-warn/13 hover:bg-warn/20" : selected.has(p.name) ? "bg-raised/70" : "hover:bg-raised/60"} cursor-default`}
                           onClick={(e) => {
                             if (!(e.target as HTMLElement).closest("input,select,button")) setFocus(focus === p.name ? null : p.name);
