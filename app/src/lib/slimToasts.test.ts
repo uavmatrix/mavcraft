@@ -27,4 +27,12 @@ describe("slim pop-out windows", () => {
     expect(keepInSlim(3, "Arm refused: throttle not low", "command")).toBe(true);
     expect(keepInSlim(3, "Could not switch vehicle")).toBe(true);
   });
+
+  it("keep alarms their producer flags, in any language", () => {
+    // Link lost (fleet) is severity 4 and not in the safety words.
+    expect(keepInSlim(4, "Egeland: link lost", "app", true)).toBe(true);
+    // A French low-battery alert.
+    expect(keepInSlim(4, "Batterie faible, 20 pour cent", "alert", true)).toBe(true);
+    expect(keepInSlim(4, "Batterie faible, 20 pour cent", "alert")).toBe(false);
+  });
 });

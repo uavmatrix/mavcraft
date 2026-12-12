@@ -19,11 +19,13 @@ export const isSlimWindow = (w: WindowInfo): boolean => w.kind === "page" && SLI
 export const SLIM = isSlimWindow(WINDOW);
 
 /**
- * Does a pop-up still show in a slim window? Safety alarms always; other
+ * Does a pop-up still show in a slim window? Safety alarms always (flagged
+ * by their producer, or recognised by isSafety); other
  * errors only when the app raised them (a refused command from this window),
  * not autopilot texts or alert rules, which the rows and Messages list.
  */
-export function keepInSlim(severity: number, text: string, source: Source = "app"): boolean {
-  if (isSafety(severity, text)) return true;
+export function keepInSlim(severity: number, text: string, source: Source = "app", alarm = false): boolean {
+  // `alarm`: the producer says it is one (link lost, battery, alert rules), in any language.
+  if (alarm || isSafety(severity, text)) return true;
   return severity <= 3 && (source === "app" || source === "command");
 }

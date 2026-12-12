@@ -107,8 +107,10 @@ export function fire(f: Firing) {
     // Info is below what the panel collects on its own, so add its row here.
     const item = r.severity === "info" ? useMessageLog.getState().add({ severity: SEVERITY_MAV.info, text, raw, source: "alert", sysid: f.sysid }).id : undefined;
     const severity = SEVERITY_MAV[r.severity];
-    useApp.getState().toast(kind, text, { source: "alert", sysid: f.sysid, item, raw, severity });
-    if (!quiet) shareToast(kind, text, { raw, sysid: f.sysid, severity });
+    // A user's warning or critical rule is an alarm, whatever it says.
+    const alarm = r.severity !== "info";
+    useApp.getState().toast(kind, text, { source: "alert", sysid: f.sysid, item, raw, severity, alarm });
+    if (!quiet) shareToast(kind, text, { raw, sysid: f.sysid, severity, alarm });
   }
 }
 
