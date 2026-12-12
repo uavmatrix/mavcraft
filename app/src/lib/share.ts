@@ -41,6 +41,8 @@ export interface ShareOpts {
   missions: { sysid: number; points: MissionPoint[]; fences: ShareFence[] }[];
   /** Share the main video too. */
   video: boolean;
+  /** MavCraft's map is dark: the viewer's map follows. */
+  mapDark: boolean;
 }
 
 export type ShareEnded = "stopped" | "expired" | "gone";
@@ -53,6 +55,8 @@ export interface ShareStatus {
   problem: string | null;
   /** Times queued video was dropped because the upload was too slow. */
   videoDrops?: number;
+  /** Video the relay dropped over its rate. */
+  relayVideoDrops?: number;
   /** Video frames waiting to go out. */
   videoQueue?: number;
 }
@@ -156,6 +160,7 @@ export function buildOpts(): ShareOpts {
     meta,
     missions,
     video: p.video,
+    mapDark: useApp.getState().settings.mapDark,
   };
 }
 
@@ -244,6 +249,7 @@ export function startShareBridge() {
   });
   let quality: ShareQuality | null = null;
   let drops = 0;
+  let relayDrops = 0;
   let good = 0;
   useSharePrefs.subscribe((p) => {
     if (p.quality !== quality) {
@@ -263,10 +269,14 @@ export function startShareBridge() {
     const st = info?.status;
     if (st) {
       const d = st.videoDrops ?? 0;
-      // The core dropped queued video: every stream starts again at a key frame.
-      if (d > drops) shareVideoKeyFrame();
-      const behind = d > drops || (st.videoQueue ?? 0) > 30;
+      const r = st.relayVideoDrops ?? 0;
+      // Video was dropped here or at the relay: every stream starts again at a
+      // key frame (viewers skip a camera's frames after a gap until one comes).
+      const dropped = d > drops || r > relayDrops;
+      if (dropped) shareVideoKeyFrame();
+      const behind = dropped || (st.videoQueue ?? 0) > 30;
       drops = d;
+      relayDrops = r;
       if (useSharePrefs.getState().quality === "auto" && st.viewers > 0) {
         const next = autoStep(shareVideoLevel(), behind, good);
         good = next.good;

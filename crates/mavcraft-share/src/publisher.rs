@@ -102,6 +102,8 @@ pub struct Status {
     pub video_drops: u64,
     /// Video frames waiting to go out right now.
     pub video_queue: u32,
+    /// Video frames the relay dropped because they went over its rate (its count).
+    pub relay_video_drops: u64,
 }
 
 #[derive(Default)]
@@ -536,6 +538,10 @@ enum FromRelay {
     Expires {
         at: u64,
     },
+    /// The relay dropped video over its rate; `n` counts up for this connection.
+    VideoDropped {
+        n: u64,
+    },
     Ended,
 }
 
@@ -626,6 +632,8 @@ fn publish_loop(inner: Arc<Inner>) {
 
 fn session(inner: &Inner, mut ws: Socket) -> Result<(), Error> {
     let mut last_ping = Instant::now();
+    // The relay's count of dropped video on this connection.
+    let mut relay_seen = 0u64;
     // The relay replays its own copies to new viewers, but after a reconnect
     // it may have lost them: resend the newest of each kind once.
     let mut sent_mission: Option<Vec<u8>> = None;
@@ -702,6 +710,12 @@ fn session(inner: &Inner, mut ws: Socket) -> Result<(), Error> {
                             .lock()
                             .unwrap_or_else(|e| e.into_inner())
                             .expires_at = at
+                    }
+                    Ok(FromRelay::VideoDropped { n }) => {
+                        let mut st = inner.status.lock().unwrap_or_else(|e| e.into_inner());
+                        // Counted per connection; this one started at zero.
+                        st.relay_video_drops += n.saturating_sub(relay_seen);
+                        relay_seen = n;
                     }
                     Ok(FromRelay::Ended) => {
                         finish(inner, Ended::Gone);

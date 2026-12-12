@@ -51,7 +51,7 @@ describe("share", () => {
   });
 });
 
-import { wantVideo } from "./shareVideo";
+import { framePayload, wantVideo, wireConfigs } from "./shareVideo";
 
 describe("wantVideo", () => {
   it("encodes only while sharing, with Video on, and someone watching", () => {
@@ -103,5 +103,21 @@ import { describe as describeStream } from "./shareVideo";
 describe("shared stream names", () => {
   it("never sends a raw URL as a name", () => {
     expect(describeStream("rtsp://user:secret@10.0.0.5/live?token=abc", 1).name).toBe("Camera 2");
+  });
+});
+
+describe("shared video framing (v3)", () => {
+  it("numbers frames little-endian after the stream byte, with the AVC data after", () => {
+    const d = framePayload(2, 0x1234, 3, (avc) => avc.set([7, 8, 9]));
+    expect(Array.from(d)).toEqual([2, 0x34, 0x12, 7, 8, 9]);
+  });
+  it("wraps the 16-bit number", () => {
+    expect(Array.from(framePayload(0, 0xffff, 0, () => {}))).toEqual([0, 0xff, 0xff]);
+    expect(Array.from(framePayload(0, (0xffff + 1) & 0xffff, 0, () => {}))).toEqual([0, 0, 0]);
+  });
+  it("marks the config as v3", () => {
+    const b = wireConfigs([null]);
+    expect(b[0]).toBe(0);
+    expect(JSON.parse(new TextDecoder().decode(b.subarray(1)))).toEqual({ v: 3, streams: [null] });
   });
 });

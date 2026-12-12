@@ -112,6 +112,7 @@ fn main() {
                 title: "Survey at the harbour".into(),
                 vehicles,
                 video: video.is_some(),
+                map: std::env::var("DEMO_MAP").ok(),
             })
             .ok();
         if n % 20 == 0 {
