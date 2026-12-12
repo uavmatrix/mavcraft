@@ -20,6 +20,7 @@ import {
   Radio,
   RotateCcw,
   Settings2,
+  ShieldAlert,
   SlidersHorizontal,
   TriangleAlert,
   Unlink,
@@ -54,7 +55,7 @@ import {
   type JobRow,
 } from "../lib/fleet";
 import { ICON_SIZES } from "../lib/iconSize";
-import { MAX_GAP, SPACED, planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
+import { MAX_GAP, SPACED, armFirstOffer, planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
 import { HelpTip } from "./HelpTip";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
@@ -497,6 +498,8 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
     modes: known,
   });
   const gone = targets.length - vehicles.length;
+  // TAKEOFF / AUTO / Start mission on disarmed vehicles: offer "arm and …" instead.
+  const offer = armFirstOffer(plan, vehicles, mode);
   const skipped = plan.rows.filter((r) => !r.impact).length;
   const warned = plan.rows.filter((r) => r.impact && r.warnings.length).length;
   const label = action === "mode" ? t("fleet.action.modeTo", { mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "…" }) : t(`fleet.action.${action}`);
@@ -634,6 +637,22 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
         </div>
       )}
 
+      {offer && (
+        <div className="mx-4 mt-2.5 rounded-md border border-warn/50 bg-warn/10 px-3 py-2 text-[12px] flex items-center gap-3" data-arm-first-offer>
+          <ShieldAlert size={15} className="text-warn shrink-0" aria-hidden />
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-warn">{t("armFirst.title")}</div>
+            <div className="text-muted">{t(`armFirst.fleet.${offer.intent}`, { count: offer.count, mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "" })}</div>
+          </div>
+          <button
+            className="btn btn-primary shrink-0"
+            onClick={() => useFleet.getState().set({ dialog: { kind: "preview", action: offer.intent === "takeoff" ? "takeoff" : "flyMission", targets, opts } })}
+          >
+            {t(`armFirst.fleet.switch.${offer.intent}`)}
+          </button>
+        </div>
+      )}
+
       <div className="overflow-y-auto flex-1 min-h-0">
         {plan.rows.map((r) => (
           <div key={r.sysid} className={`flex items-start gap-2.5 px-4 py-2 border-b border-line/50 ${r.impact ? "" : "opacity-60"}`}>
@@ -742,7 +761,8 @@ export function JobRows({ job, nameOf = vehicleName }: { job: Job; nameOf?: (sys
             </div>
             {r.goal && r.state !== "failed" && r.state !== "skipped" && <div className="text-[11px] text-dim">{tm(r.goal)}</div>}
             {r.notes.map((n, i) => (
-              <div key={i} className="text-[11px] text-dim">
+              // "Disarmed: nothing happens until it is armed" must not read like a footnote.
+              <div key={i} className={`text-[11px] ${n.key.startsWith("fleet.note.waitsForArming") ? "text-warn font-medium" : "text-dim"}`}>
                 {tm(n)}
               </div>
             ))}

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
 import { isPhone as phone } from "../lib/platform";
 import { ChevronDown, Command, Eye, FlaskConical, Play, Plug, Square, Unplug } from "lucide-react";
 import { startSimBridge, stopSim, useSim } from "../lib/sitl";
-import { core } from "../lib/core";
 import { run } from "../lib/actions";
-import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
 import { startDemoMode, stopDemoMode } from "../lib/demo";
@@ -463,7 +462,7 @@ function ModePicker({ mode }: { mode: string }) {
                 key={m.name}
                 onClick={() => {
                   setOpen(false);
-                  if (m.name !== mode) void guard({ kind: "mode", mode: m.name }, () => run(core.setMode(m.name)));
+                  if (m.name !== mode) void changeMode(m.name);
                 }}
                 className={`h-7 rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
               >

@@ -476,9 +476,14 @@ function applyJobEvent(e: FleetJobEvent) {
       onLoiterParam(e.sysid, e.name, e.from);
       break;
     }
-    case "note":
-      row.notes.push({ key: `fleet.note.${e.code}` });
+    case "note": {
+      const mode = job.action?.kind === "mode" ? job.action.mode : "";
+      const m = mode ? t(`mode.${mode}`, { defaultValue: mode }) : "";
+      row.notes.push({ key: `fleet.note.${e.code}`, vars: { mode: m } });
+      // Accepted, but a disarmed vehicle does nothing: say it where it is seen, also when the job runs quietly.
+      if (e.code.startsWith("waitsForArming")) useApp.getState().toast("warn", t("armFirst.disarmedModeFleet", { name: vehicleName(e.sysid), mode: m }), { sysid: e.sysid });
       break;
+    }
     case "done":
       // A radius change the vehicle took: the circle moves to it.
       if (job.action?.kind === "orbit" && job.action.adjust && f.orbits[e.sysid]) {

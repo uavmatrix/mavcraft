@@ -665,6 +665,18 @@ async fn takeoff(state: State<'_, AppState>, alt: f32) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.takeoff(alt)).await
 }
 
+/// Arm (if needed) and take off: one confirmed action for a disarmed vehicle.
+#[tauri::command]
+async fn arm_and_takeoff(state: State<'_, AppState>, alt: f32) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.arm_and_takeoff(alt)).await
+}
+
+/// Arm (if needed) and start the mission.
+#[tauri::command]
+async fn arm_and_start_mission(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.arm_and_start_mission()).await
+}
+
 #[tauri::command]
 async fn rtl(state: State<'_, AppState>) -> CmdResult<()> {
     blocking(&state.gcs, |g| g.return_to_launch()).await
@@ -2216,6 +2228,8 @@ pub fn run() {
             set_mode,
             set_view_only,
             takeoff,
+            arm_and_takeoff,
+            arm_and_start_mission,
             rtl,
             land,
             go_around,

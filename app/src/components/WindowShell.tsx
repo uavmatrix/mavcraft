@@ -22,6 +22,7 @@ import { ShortcutsDialog } from "./ShortcutsDialog";
 import { goView } from "../lib/calCancel";
 import { AddCameraMenu } from "./AddCamera";
 import { CommandPalette, swapView, toggleHud } from "./CommandPalette";
+import { ArmFirstDialog } from "./ArmFirstDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FleetOverlays } from "./FleetDialogs";
 import { HudEditor } from "./HudEditor";
@@ -51,6 +52,7 @@ export function SharedOverlays() {
       <CommandPalette />
       <ShortcutsDialog />
       <ConfirmDialog />
+      <ArmFirstDialog />
       <Toasts />
     </>
   );

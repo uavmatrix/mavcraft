@@ -21,7 +21,7 @@ use crate::autopilot::{
     self, same_vehicle, Commands, Firmware, FlightMode, Kind, Land, Orbit, OrbitMethod, Takeoff,
     VehicleClass, Vtol,
 };
-use crate::gcs::{CoreEvent, Gcs, LinkRef, GCS_SYSID};
+use crate::gcs::{refusal_reason, CoreEvent, Gcs, LinkRef, GCS_SYSID};
 use crate::link::Connection;
 use crate::logging::OpKind;
 use crate::mission::{MissionItem, MissionType};
@@ -1051,6 +1051,7 @@ impl Gcs {
                 | MavMessage::MISSION_REQUEST_INT(_)
                 | MavMessage::MISSION_REQUEST(_)
                 | MavMessage::MISSION_ACK(_)
+                | MavMessage::STATUSTEXT(_)
         ) {
             let mut subs = self.inner.fleet_subs.lock().unwrap();
             if !subs.is_empty() {
@@ -2205,7 +2206,12 @@ impl Gcs {
                     Error::Rejected(r) => (
                         "rejected",
                         self.warning_since(sys, started).or_else(|| {
-                            Some(r.trim_start_matches("MAV_RESULT_").to_ascii_lowercase())
+                            // The vehicle's own words as it said them; a bare
+                            // result code as a short word ("denied").
+                            Some(match r.strip_prefix("MAV_RESULT_") {
+                                Some(code) => code.to_ascii_lowercase(),
+                                None => r.clone(),
+                            })
                         }),
                     ),
                     Error::MissionRejected(r, _, why) => (
@@ -2329,6 +2335,19 @@ impl Gcs {
                     return Ok(Outcome::Skipped("alreadyInMode"));
                 }
                 self.mode_to(job, &v, mode)?;
+                // TAKEOFF or AUTO on a disarmed vehicle: accepted, but nothing
+                // happens until it is armed. Say so rather than look done.
+                if let Some(what) = autopilot::waits_for_arming(v.kind, mode) {
+                    if !self.fleet_tel(sys).is_some_and(|t| t.armed) {
+                        self.step(
+                            job,
+                            sys,
+                            FleetStep::Note {
+                                code: format!("waitsForArming.{what}"),
+                            },
+                        );
+                    }
+                }
             }
             FleetAction::Rtl { alts } => {
                 let m = autopilot::rtl_mode(v.fw, v.class)
@@ -3064,6 +3083,17 @@ impl Gcs {
         what: &str,
     ) -> Result<(), Error> {
         let sub = self.fleet_subscribe();
+        // What the vehicle says while answering: a refusal usually comes with
+        // its reason ("PreArm: …", "Mode change to AUTO failed: …").
+        let mut said: Vec<(u8, String)> = Vec::new();
+        let mut joiner = crate::state::TextJoiner::default();
+        let mut hear = |m: &MavMessage, said: &mut Vec<(u8, String)>| {
+            if let MavMessage::STATUSTEXT(t) = m {
+                if let Some(text) = joiner.push(t) {
+                    said.push((t.severity as u8, text));
+                }
+            }
+        };
         for attempt in 0..v.attempts() {
             if !self.is_current(job, v.sys) {
                 return Err(Error::Cancelled);
@@ -3095,34 +3125,54 @@ impl Gcs {
             .map_err(crate::view_only::io_err)?;
             let ack = wait_fleet(&sub, v.sys, Some(v.link_id), v.ack_wait(), |m| match m {
                 MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
-                _ => None,
-            });
-            match ack {
-                Some(MavResult::MAV_RESULT_ACCEPTED) => return Ok(()),
-                Some(MavResult::MAV_RESULT_IN_PROGRESS) => {
-                    let fin = wait_fleet(
-                        &sub,
-                        v.sys,
-                        Some(v.link_id),
-                        Duration::from_secs(5),
-                        |m| match m {
-                            MavMessage::COMMAND_ACK(a)
-                                if a.command == cmd
-                                    && a.result != MavResult::MAV_RESULT_IN_PROGRESS =>
-                            {
-                                Some(a.result)
-                            }
-                            _ => None,
-                        },
-                    );
-                    return match fin {
-                        Some(MavResult::MAV_RESULT_ACCEPTED) | None => Ok(()),
-                        Some(r) => Err(Error::Rejected(format!("{r:?}"))),
-                    };
+                m => {
+                    hear(m, &mut said);
+                    None
                 }
-                Some(r) => return Err(Error::Rejected(format!("{r:?}"))),
-                None => continue,
+            });
+            let result =
+                match ack {
+                    Some(MavResult::MAV_RESULT_ACCEPTED) => return Ok(()),
+                    Some(MavResult::MAV_RESULT_IN_PROGRESS) => {
+                        let fin =
+                            wait_fleet(&sub, v.sys, Some(v.link_id), Duration::from_secs(5), |m| {
+                                match m {
+                                    MavMessage::COMMAND_ACK(a)
+                                        if a.command == cmd
+                                            && a.result != MavResult::MAV_RESULT_IN_PROGRESS =>
+                                    {
+                                        Some(a.result)
+                                    }
+                                    m => {
+                                        hear(m, &mut said);
+                                        None
+                                    }
+                                }
+                            });
+                        match fin {
+                            Some(MavResult::MAV_RESULT_ACCEPTED) | None => return Ok(()),
+                            Some(r) => r,
+                        }
+                    }
+                    Some(r) => r,
+                    None => continue,
+                };
+            // The reason often comes just after the ACK.
+            if refusal_reason(&said, &[]).is_none() {
+                wait_fleet(
+                    &sub,
+                    v.sys,
+                    Some(v.link_id),
+                    Duration::from_millis(500),
+                    |m| {
+                        hear(m, &mut said);
+                        refusal_reason(&said, &[]).map(|_| ())
+                    },
+                );
             }
+            return Err(Error::Rejected(
+                refusal_reason(&said, &[]).unwrap_or_else(|| format!("{result:?}")),
+            ));
         }
         Err(Error::Timeout("command"))
     }

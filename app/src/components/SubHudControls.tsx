@@ -3,12 +3,10 @@
 // leak probe, tether turns and hull temperature bottom right. Only on a big
 // HUD (the main view); the small panel stays a plain HUD, and the Dive card
 // gadget carries the same controls anywhere.
+import { changeMode } from "../lib/armFirst";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpToLine, Droplet, Minus, Plus, RotateCw, Sun, Thermometer } from "lucide-react";
-import { core } from "../lib/core";
-import { run } from "../lib/actions";
-import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { fmtNum, unitOf, useUnits } from "../lib/units";
 import { SUB_BAR_MODES, controlsFit, fmtTurns, pct, press, subModeLabel, subOf } from "../lib/sub";
@@ -110,7 +108,7 @@ function ModeBar() {
   const have = new Set(modes.map((m) => m.name));
   const shown = SUB_BAR_MODES.filter((m) => have.has(m));
   const set = (m: string) => {
-    if (m !== mode) void guard({ kind: "mode", mode: m }, () => run(core.setMode(m)));
+    if (m !== mode) void changeMode(m);
   };
   return (
     <div className={`${card} flex items-center overflow-hidden text-[12px] mx-auto`} role="group" aria-label={t("sub.modes")}>

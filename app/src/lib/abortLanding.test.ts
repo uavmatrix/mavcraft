@@ -10,6 +10,7 @@ const plane: VehicleCommands = {
   hold: "LOITER",
   mission: "AUTO",
   takeoff: null,
+  takeoff_mode: "TAKEOFF",
   aux_functions: true,
   follow: null,
   orbit: null,

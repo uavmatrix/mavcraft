@@ -1,0 +1,150 @@
+// "Needs arming first": shown when Takeoff, or TAKEOFF / AUTO / MISSION, is
+// picked for a disarmed vehicle. One slide arms and takes off (or starts the
+// mission); the arming checks are in view before the slide, and a refusal
+// stays on screen in the vehicle's own words. Logic in lib/armFirst.ts.
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { CircleAlert, CircleCheck, ShieldAlert, X } from "lucide-react";
+import { armFirstGo, armFirstOnlyMode, closeArmFirst, useArmFirst } from "../lib/armFirst";
+import { useAutopilotChecks } from "../lib/autopilotChecks";
+import { useChecklist } from "../lib/preflight";
+import { vehicleName } from "../lib/fleet";
+import { useApp } from "../lib/store";
+import { SlideToConfirm } from "./SlideToConfirm";
+
+/** At most this many arming check lines; the rest are counted. */
+const MAX_CHECKS = 6;
+
+export function ArmFirstDialog() {
+  const { t } = useTranslation();
+  const ask = useArmFirst((a) => a.ask);
+  const busy = useArmFirst((a) => a.busy);
+  const error = useArmFirst((a) => a.error);
+  const sysid = useApp((s) => s.t?.sysid ?? null);
+  const armed = useApp((s) => s.t?.armed ?? false);
+  const setSettings = useApp((s) => s.setSettings);
+
+  // Another vehicle became active, or this one was armed some other way: the question is moot.
+  useEffect(() => {
+    if (ask && !busy && (sysid !== ask.sysid || armed)) closeArmFirst();
+  }, [ask, busy, sysid, armed]);
+
+  useEffect(() => {
+    if (!ask) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !useArmFirst.getState().busy) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeArmFirst();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [ask]);
+
+  if (!ask) return null;
+  const mode = ask.mode ? t(`mode.${ask.mode}`, { defaultValue: ask.mode }) : "";
+  const name = vehicleName(ask.sysid);
+  const vars = { mode, name, alt: ask.alt };
+  const body = ask.mode ? `armFirst.body.${ask.intent}Mode` : `armFirst.body.${ask.intent}`;
+  return (
+    <div className="fixed inset-0 z-3000 bg-black/45 grid place-items-center p-4" onMouseDown={() => !busy && closeArmFirst()}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="armfirst-title" className="panel bg-panel shadow-2xl w-full max-w-[420px]" onMouseDown={(e) => e.stopPropagation()} data-arm-first>
+        <div className="flex items-start gap-2.5 px-4 pt-3.5 pb-2">
+          <ShieldAlert size={16} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <div id="armfirst-title" className="text-[14px] font-semibold">
+              {t("armFirst.title")}
+            </div>
+            <p className="text-[12px] text-muted mt-1">{t(body, vars)}</p>
+          </div>
+          <button className="btn btn-ghost h-6 w-6 p-0 grid place-items-center shrink-0" aria-label={t("common.close")} disabled={busy} onClick={closeArmFirst}>
+            <X size={13} />
+          </button>
+        </div>
+
+        {ask.intent === "takeoff" && (
+          <label className="flex items-center gap-2 px-4 pb-2 text-[12px]">
+            {t("actions.takeoffAlt")}
+            <input
+              type="number"
+              className="input h-6 w-16 num text-end text-[12px]"
+              value={ask.alt}
+              min={1}
+              disabled={busy}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (!Number.isFinite(n) || n < 0) return;
+                useArmFirst.setState({ ask: { ...ask, alt: n } });
+                setSettings({ takeoffAlt: n });
+              }}
+            />
+            <span className="text-[11px] text-dim">m</span>
+          </label>
+        )}
+
+        <ArmingChecks />
+
+        {error && (
+          <div className="mx-4 mb-2 rounded-md border border-bad/50 bg-bad/10 px-2.5 py-2 text-[12px]" role="alert" data-arm-first-error>
+            <div className="font-semibold text-bad">{t("armFirst.refused")}</div>
+            <div className="mt-0.5">{error}</div>
+          </div>
+        )}
+
+        <div className="px-4 pb-3.5 pt-1 flex flex-col gap-2">
+          <SlideToConfirm
+            label={t(ask.intent === "takeoff" ? "armFirst.slide.takeoff" : "armFirst.slide.mission", vars)}
+            releaseLabel={t("armFirst.release")}
+            tone="primary"
+            busy={busy}
+            disabled={busy || (ask.intent === "takeoff" && !(ask.alt >= 1))}
+            onConfirm={() => void armFirstGo()}
+          />
+          <div className="flex justify-end gap-2">
+            {ask.mode && (
+              <button className="btn" disabled={busy} onClick={() => void armFirstOnlyMode()} title={t("armFirst.onlyModeTip")}>
+                {t("armFirst.onlyMode", { mode })}
+              </button>
+            )}
+            <button className="btn" disabled={busy} onClick={closeArmFirst}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What the autopilot and the preflight checklist say about arming right now. */
+function ArmingChecks() {
+  const { t } = useTranslation();
+  const v = useAutopilotChecks();
+  const list = useChecklist();
+  const items = v ? v.groups.flatMap((g) => g.items).filter((i) => i.level === "error") : [];
+  const blocked = v?.canArm === false || items.length > 0;
+  return (
+    <div className="mx-4 mb-2 rounded-md border border-line bg-raised/60 px-2.5 py-2 text-[12px]" data-arm-checks>
+      <div className={`flex items-center gap-1.5 font-semibold ${blocked ? "text-bad" : "text-ok"}`}>
+        {blocked ? <CircleAlert size={13} /> : <CircleCheck size={13} />}
+        {blocked ? t("armFirst.checks.failing", { count: items.length }) : t(v ? "armFirst.checks.ok" : "armFirst.checks.unknown")}
+      </div>
+      {items.length > 0 && (
+        <ul className="mt-1 space-y-0.5">
+          {items.slice(0, MAX_CHECKS).map((i, n) => (
+            <li key={n} className="text-[11.5px] text-muted">
+              {i.text}
+            </li>
+          ))}
+          {items.length > MAX_CHECKS && <li className="text-[11px] text-dim">{t("armFirst.checks.more", { count: items.length - MAX_CHECKS })}</li>}
+        </ul>
+      )}
+      {list.failing.length > 0 && (
+        <div className="mt-1.5 text-[11.5px] text-warn line-clamp-2" title={list.failing.join("\n")}>
+          {t("armFirst.checks.preflight", { count: list.failing.length })}: {list.failing.join(" · ")}
+        </div>
+      )}
+    </div>
+  );
+}

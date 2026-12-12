@@ -3,6 +3,7 @@
 import type { FleetAction, FleetVehicle } from "./core";
 import { speedTakesEffect, validSpeed } from "./speed";
 import { fmtUnit } from "./units";
+import { waitsForArming, type ArmIntent } from "./armIntent";
 
 export type ActionKind = FleetAction["kind"];
 
@@ -117,7 +118,7 @@ export const SPACED: ActionKind[] = ["takeoff", "startMission"];
 export const MAX_GAP = 120;
 
 /** Commands that send a vehicle somewhere (they need a slide while armed). */
-export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "continue", "changeAlt", "flyTo", "orbit", "setHome", "missionCurrent", "jumpTag", "roi"];
+export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "flyMission", "mode", "rtl", "land", "startMission", "continue", "changeAlt", "flyTo", "orbit", "setHome", "missionCurrent", "jumpTag", "roi"];
 
 const m = (key: string, vars?: Msg["vars"]): Msg => ({ key, vars });
 
@@ -135,13 +136,20 @@ export function haversine(a: [number, number], b: [number, number]) {
   return 2 * r * Math.asin(Math.sqrt(h));
 }
 
+/** A vehicle text about why it won't arm ("PreArm: …", "Arm: …"). */
+const PREARM = /^(pre-?arm|arm)\b/i;
+
 function commonWarnings(v: FleetVehicle, kind: ActionKind): Msg[] {
   const w: Msg[] = [];
   if (v.health === "lost") w.push(m("fleet.warn.linkLost", { s: Math.round(v.age_ms / 1000) }));
   else if (v.health === "stale") w.push(m("fleet.warn.linkStale", { s: Math.round(v.age_ms / 1000) }));
-  if ((kind === "arm" || kind === "takeoff" || kind === "startMission") && !v.armed) {
+  if ((kind === "arm" || kind === "takeoff" || kind === "startMission" || kind === "flyMission") && !v.armed) {
     if (v.gps_fix < 3) w.push(m("fleet.warn.noGps"));
     if (v.battery_remaining >= 0 && v.battery_remaining < 30) w.push(m("fleet.warn.lowBattery", { pct: v.battery_remaining }));
+  }
+  // Arming checks it is failing now, in its own words, before anything is sent.
+  if ((kind === "arm" || kind === "takeoff" || kind === "flyMission") && !v.armed && v.warning && PREARM.test(v.warning)) {
+    w.push(m("fleet.warn.prearm", { text: v.warning }));
   }
   return w;
 }
@@ -219,6 +227,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         else {
           row.impact = m("fleet.impact.mode", { from: v.mode, to });
           if (v.airborne && MANUAL.includes(to)) warnings.push(m("fleet.warn.manualInAir"));
+          // TAKEOFF or AUTO on a disarmed vehicle: accepted, then nothing happens.
+          const waits = v.armed ? null : waitsForArming(v.commands, to);
+          if (waits) warnings.push(m(`fleet.warn.waitsForArming.${waits}`, { mode: to }));
         }
         break;
       }
@@ -268,8 +279,21 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         else if (v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
         else {
           row.impact = m("fleet.impact.mission", { from: v.mode, to: mode });
-          if (!v.armed) warnings.push(m("fleet.warn.missionOnGround"));
+          if (!v.armed) warnings.push(m("fleet.warn.waitsForArming.mission", { mode }));
         }
+        break;
+      }
+      case "flyMission": {
+        // Arm, take off (a fixed-wing uses its mission's own takeoff), fly the mission on board.
+        const mode = autoMode(v);
+        if (!mode) skip("fleet.skip.notForVehicle");
+        else if (v.airborne && v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
+        else if (v.airborne) row.impact = m("fleet.impact.flyMissionInAir", { from: v.mode, to: mode });
+        else if (v.commands.takeoff && v.commands.takeoff !== "plane_takeoff_mode") {
+          row.alt = takeoffAlt;
+          row.impact = m(v.armed ? "fleet.impact.flyMissionArmed" : "fleet.impact.flyMission", { alt: takeoffAlt, mode });
+        } else row.impact = m(v.armed ? "fleet.impact.flyMissionOwnArmed" : "fleet.impact.flyMissionOwn", { mode });
+        if (row.impact) warnings.push(m("fleet.warn.missionOnBoard"));
         break;
       }
       case "hold": {
@@ -445,6 +469,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
     case "takeoff":
       action = { kind, alt: takeoffAlt, alts: sending.map((r) => [r.sysid, r.alt ?? takeoffAlt]) };
       break;
+    case "flyMission":
+      action = { kind, alt: takeoffAlt, alts: sending.filter((r) => r.alt !== undefined).map((r) => [r.sysid, r.alt!]) };
+      break;
     case "rtl":
       action = { kind, alts: sending.filter((r) => r.alt !== undefined).map((r) => [r.sysid, r.alt!]) };
       break;
@@ -498,6 +525,30 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   const anyArmed = vehicles.some((v) => rows.find((r) => r.sysid === v.sysid)?.impact && v.armed);
   const risky = kind === "hold" || kind === "pause" ? false : ["setHome", "roi", "missionCurrent", "jumpTag"].includes(kind) ? anyArmed : MOVES.includes(kind);
   return { kind, rows, sends: sending.length, risky, action, gap };
+}
+
+/**
+ * A mode change (or Start mission) that does nothing to the disarmed vehicles
+ * it goes to (TAKEOFF, AUTO): what "arm and …" should be offered instead, and
+ * for how many of them.
+ */
+export function armFirstOffer(plan: Plan, vehicles: FleetVehicle[], mode: string): { intent: ArmIntent; count: number } | null {
+  if (plan.kind === "startMission") {
+    const count = plan.rows.filter((r) => r.impact && vehicles.find((x) => x.sysid === r.sysid)?.armed === false).length;
+    return count ? { intent: "mission", count } : null;
+  }
+  if (plan.kind !== "mode") return null;
+  let intent: ArmIntent | null = null;
+  let count = 0;
+  for (const r of plan.rows) {
+    const v = vehicles.find((x) => x.sysid === r.sysid);
+    if (!r.impact || !v || v.armed) continue;
+    const w = waitsForArming(v.commands, mode);
+    if (!w) continue;
+    intent ??= w;
+    if (w === intent) count++;
+  }
+  return intent ? { intent, count } : null;
 }
 
 /**

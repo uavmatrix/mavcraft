@@ -1,6 +1,7 @@
 // Sends an action button's command. Availability and the confirmation level
 // are checked again here, at the moment of sending, against the vehicle on the
 // link now: the vehicle may have changed since the button was drawn.
+import { armedSoon, openArmFirst } from "./armFirst";
 import i18n from "../i18n";
 import { core } from "./core";
 import { run } from "./actions";
@@ -83,7 +84,7 @@ const ok = () => true as const;
 const sent = (p: Promise<true | undefined>) => p.then((r) => r === true);
 
 /** Sends the action to the vehicle on the link at the moment it is called. */
-function command(a: ButtonAction): Promise<boolean> {
+async function command(a: ButtonAction): Promise<boolean> {
   const s = useApp.getState();
   switch (a.type) {
     case "rtl":
@@ -95,9 +96,12 @@ function command(a: ButtonAction): Promise<boolean> {
       const mode = s.profile?.commands.hold;
       return mode ? sent(run(core.setMode(mode).then(ok))) : Promise.resolve(false);
     }
+    // Disarmed: these would be accepted and then do nothing. Ask "arm and …" instead.
     case "mission":
+      if (!(await armedSoon())) return (openArmFirst({ intent: "mission" }), false);
       return sent(run(core.startMission().then(ok), "actions.missionStarted"));
     case "takeoff":
+      if (!(await armedSoon())) return (openArmFirst({ intent: "takeoff", alt: a.alt }), false);
       return sent(run(core.takeoff(a.alt).then(ok), "actions.takingOff", { alt: a.alt }));
     case "speed": {
       // Only the active vehicle: a button acts on the vehicle on the link.

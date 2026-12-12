@@ -9,6 +9,7 @@
 //
 // Live values are painted straight into the DOM four times a second, so
 // telemetry never re-renders the palette.
+import { changeMode, takeoffOrArm, missionOrArm } from "../lib/armFirst";
 import { canSwapView } from "../lib/swapView";
 import { openAddDrone, stopAll, useFleet, vehicleName } from "../lib/fleet";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -838,12 +839,12 @@ function buildItems(
   out.push(
     veh("arm", t("actions.arm"), { kind: "arm" }, () => (shouldArmNow() ? void guard({ kind: "arm" }, () => run(core.arm(true), "actions.armed")) : s.set({ drawer: "vehicle" }))),
     veh("disarm", t("actions.disarm"), { kind: "disarm" }, () => void guard({ kind: "disarm" }, () => run(core.arm(false), "actions.disarmed"))),
-    veh("takeoff", t("actions.takeoff", { alt: settings.takeoffAlt }), { kind: "takeoff", alt: settings.takeoffAlt }, () => void guard({ kind: "takeoff", alt: settings.takeoffAlt }, () => run(core.takeoff(settings.takeoffAlt)))),
+    veh("takeoff", t("actions.takeoff", { alt: settings.takeoffAlt }), { kind: "takeoff", alt: settings.takeoffAlt }, () => void takeoffOrArm(settings.takeoffAlt)),
     veh("rtl", t("actions.rtl"), { kind: "rtl" }, () => void guard({ kind: "rtl" }, () => run(core.rtl())), "rtl return home"),
     veh("land", t("actions.land"), { kind: "land" }, () => void guard({ kind: "land" }, () => run(core.land())), "land down"),
     veh("hold", t("palette.hold"), { kind: "hold" }, () => mapCommand("hold", {}), "hold brake pause loiter stop"),
     veh("speed", t("speed.change"), undefined, () => openSpeed(), "speed change airspeed groundspeed cruise faster slower velocity"),
-    veh("mission", t("actions.startMission"), { kind: "mission" }, () => void guard({ kind: "mission" }, () => run(core.startMission())), "auto mission start"),
+    veh("mission", t("actions.startMission"), { kind: "mission" }, () => void missionOrArm(), "auto mission start"),
     veh("tools.safetyOff", t("tools.vehicle.safetyOff"), { kind: "safetyOff" }, () => void guard({ kind: "safetyOff" }, () => run(tools.setSafety(false), "tools.vehicle.safetyIsOff")), "safety switch"),
     veh("tools.safetyOn", t("tools.vehicle.safetyOn"), undefined, () => void run(tools.setSafety(true), "tools.vehicle.safetyIsOn"), "safety switch"),
   );
@@ -856,7 +857,7 @@ function buildItems(
       keywords: `mode ${m.name}`,
       vehicle: true,
       action: { kind: "mode", mode: m.name },
-      run: () => void guard({ kind: "mode", mode: m.name }, () => run(core.setMode(m.name))),
+      run: () => void changeMode(m.name),
     });
   }
 
@@ -993,7 +994,7 @@ function commandItem(t: TFunction, c: Command, params: Record<string, Param>, by
       return byId.get(`mode.${c.mode}`) ?? null;
     case "takeoff": {
       const alt = fromDisplay("alt", c.alt);
-      return { ...base, label: t("palette.cmd.takeoff", { alt: c.alt, unit: unitOf("alt") }), action: { kind: "takeoff", alt }, run: () => void guard({ kind: "takeoff", alt }, () => run(core.takeoff(alt))) };
+      return { ...base, label: t("palette.cmd.takeoff", { alt: c.alt, unit: unitOf("alt") }), action: { kind: "takeoff", alt }, run: () => void takeoffOrArm(alt) };
     }
     case "alt": {
       const alt = fromDisplay("alt", c.alt);

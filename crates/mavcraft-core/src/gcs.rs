@@ -1900,6 +1900,9 @@ impl Gcs {
         let kind = self.vehicle_kind_vtol()?;
         match autopilot::takeoff_method(kind) {
             Some(Takeoff::Px4NavTakeoff) => {
+                // PX4 accepts NAV_TAKEOFF while disarmed and then just sits in
+                // TAKEOFF on the ground: refuse instead of failing silently.
+                self.wait_armed()?;
                 let t = self.telemetry();
                 self.command_long(
                     MavCmd::MAV_CMD_NAV_TAKEOFF,
@@ -1916,15 +1919,8 @@ impl Gcs {
             }
             Some(Takeoff::GuidedNavTakeoff) => {
                 // ArduPilot refuses NAV_TAKEOFF while disarmed and says nothing
-                // about why; tell the user to arm first instead. Right after an
-                // arm command the heartbeat may not show it yet: give it a moment.
-                let t0 = std::time::Instant::now();
-                while !self.telemetry().armed {
-                    if t0.elapsed() > std::time::Duration::from_millis(2500) {
-                        return Err(Error::NotArmed);
-                    }
-                    std::thread::sleep(std::time::Duration::from_millis(50));
-                }
+                // about why; tell the user to arm first instead.
+                self.wait_armed()?;
                 if !self.telemetry().mode.eq_ignore_ascii_case("GUIDED") {
                     self.set_mode_on(kind, "GUIDED")?;
                 }
@@ -1939,13 +1935,7 @@ impl Gcs {
                 // Same rule as the copter: arm first. TAKEOFF mode on an armed
                 // plane starts the run (or waits for the hand launch) at once.
                 let target = self.target();
-                let t0 = std::time::Instant::now();
-                while !self.telemetry().armed {
-                    if t0.elapsed() > std::time::Duration::from_millis(2500) {
-                        return Err(Error::NotArmed);
-                    }
-                    std::thread::sleep(std::time::Duration::from_millis(50));
-                }
+                self.wait_armed()?;
                 // Another vehicle made active meanwhile: send it nothing.
                 if self.target() != target {
                     return Err(Error::VehicleChanged);
@@ -1966,6 +1956,67 @@ impl Gcs {
             }
             None => Err(Error::NotForVehicle("takeoff".into())),
         }
+    }
+
+    /// Armed, or [`Error::NotArmed`]. Right after an arm command the
+    /// heartbeat may not show it yet: give it a moment.
+    fn wait_armed(&self) -> Result<(), Error> {
+        let t0 = Instant::now();
+        while !self.telemetry().armed {
+            if t0.elapsed() > Duration::from_millis(2500) {
+                return Err(Error::NotArmed);
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        Ok(())
+    }
+
+    /// Arm (if needed), then take off to `alt`: the one confirmed action for
+    /// a disarmed vehicle, so Takeoff never "does nothing". A vehicle that
+    /// can't take off on command is never armed by it. A copter (or
+    /// QuadPlane) is put in GUIDED before arming, since it takes off from
+    /// there; if the arm is refused the vehicle's reason comes back
+    /// ("PreArm: …"), and nothing else is sent.
+    pub fn arm_and_takeoff(&self, alt: f32) -> Result<(), Error> {
+        let kind = self.vehicle_kind_vtol()?;
+        let method = autopilot::takeoff_method(kind)
+            .ok_or_else(|| Error::NotForVehicle("takeoff".into()))?;
+        if method == Takeoff::PlaneTakeoffMode {
+            // Checked before arming: never arm a plane whose height can't be set.
+            plane_takeoff_alt(alt)?;
+            self.param(PLANE_TAKEOFF_ALT)
+                .ok_or_else(|| Error::UnknownParam(PLANE_TAKEOFF_ALT.into()))?;
+        }
+        let target = self.require_vehicle()?;
+        if method == Takeoff::GuidedNavTakeoff
+            && !self.telemetry().mode.eq_ignore_ascii_case("GUIDED")
+        {
+            self.set_mode_on(kind, "GUIDED")?;
+        }
+        if !self.telemetry().armed {
+            self.arm(true, false)?;
+        }
+        if self.target() != target {
+            return Err(Error::VehicleChanged);
+        }
+        self.takeoff(alt)
+    }
+
+    /// Arm (if needed), then start the mission: AUTO (PX4 MISSION) on a
+    /// disarmed vehicle otherwise waits on the ground for someone to arm it.
+    pub fn arm_and_start_mission(&self) -> Result<(), Error> {
+        let kind = self.require_kind()?;
+        autopilot::auto_mode(kind.firmware, kind.class)
+            .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
+        let target = self.require_vehicle()?;
+        if !self.telemetry().armed {
+            self.arm(true, false)?;
+            self.wait_armed()?;
+        }
+        if self.target() != target {
+            return Err(Error::VehicleChanged);
+        }
+        self.start_mission()
     }
 
     pub fn return_to_launch(&self) -> Result<(), Error> {
