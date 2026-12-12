@@ -58,6 +58,8 @@ export interface Job {
   label: string;
   action?: FleetAction;
   rows: Record<number, JobRow>;
+  /** Names for rows whose system id doesn't say which drone (two drones on one id). */
+  names?: Record<number, string>;
   started: number;
   /** Summary toast shown. */
   reported?: boolean;
@@ -130,7 +132,7 @@ export const useFleet = create<FleetStore>((set) => ({
   jobs: {},
   dialog: null,
   addDrone: false,
-  pairing: { candidates: [], free_sysid: 0 },
+  pairing: { candidates: [], free_sysid: 0, taken_sysids: [] },
   hidden: [],
   switching: null,
   links: [],
@@ -431,11 +433,11 @@ export async function stopAll() {
 
 const pendingEvents: Record<number, FleetJobEvent[]> = {};
 
-export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction) {
+export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>) {
   const now = Date.now();
   const rows: Record<number, JobRow> = {};
   for (const s of targets) rows[s] = { sysid: s, state: "pending", text: { key: "fleet.step.pending" }, notes: [], attempt: 0, started: now };
-  const jobs = { ...useFleet.getState().jobs, [id]: { id, kind, label, action, rows, started: now } };
+  const jobs = { ...useFleet.getState().jobs, [id]: { id, kind, label, action, rows, names, started: now } };
   useFleet.getState().set({ jobs });
   for (const e of pendingEvents[id] ?? []) applyJobEvent(e);
   delete pendingEvents[id];
@@ -568,7 +570,7 @@ function maybeReport(job: Job) {
   const kind = c.failed ? "error" : c.done ? "ok" : "info";
   let text = t("fleet.summary", { label: job.label, done: c.done, total: c.total });
   if (c.skipped) text += ` · ${t("fleet.summarySkipped", { n: c.skipped })}`;
-  if (firstFail) text += ` · ${vehicleName(firstFail.sysid)}: ${t(firstFail.text.key, firstFail.text.vars)}`;
+  if (firstFail) text += ` · ${job.names?.[firstFail.sysid] ?? vehicleName(firstFail.sysid)}: ${t(firstFail.text.key, firstFail.text.vars)}`;
   // The open progress view already says it; the toast is for when it is closed.
   const d = useFleet.getState().dialog;
   if (!(d?.kind === "job" && d.id === job.id) || c.failed) s.toast(kind, text);

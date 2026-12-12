@@ -34,6 +34,18 @@ export function fmtParam(p: Param) {
  * `windowed`: in a page window (lib/pageWindows.ts), where the filter is this window's own.
  * `filter`: a filter a link in that window asked for (lib/pageNav.ts), applied again on each new `filterSeq`.
  */
+/**
+ * The search matches this name (or its alias). Case is ignored, since some
+ * autopilots (ACFLY: "Lk_SysId") use mixed case; "A|B" matches either.
+ */
+export function nameMatches(name: string, query: string): boolean {
+  const names = [name, paramAlias(name)?.name].filter((n): n is string => !!n).map((n) => n.toUpperCase());
+  return query
+    .split("|")
+    .filter(Boolean)
+    .some((q) => names.some((n) => n.includes(q)));
+}
+
 export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?: boolean; filter?: string; filterSeq?: number } = {}) {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
@@ -121,7 +133,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   const rows = all.filter(
     (p) =>
       (!group || (group === MODIFIED ? isModified(p) : groupOf(p.name) === group)) &&
-      (!query || p.name.includes(query) || !!paramAlias(p.name)?.name.includes(query) || (words.length > 2 && searchText(docOf(p.name)).includes(words))),
+      (!query || nameMatches(p.name, query) || (words.length > 2 && searchText(docOf(p.name)).includes(words))),
   );
   /** Write one value after checking it against the metadata. */
   const write = async (name: string, v: number) => {
