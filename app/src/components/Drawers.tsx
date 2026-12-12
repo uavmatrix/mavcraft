@@ -4,49 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguagePicker } from "./LanguagePicker";
 import { isSharing, useShare } from "../lib/share";
-import {
-  Bell,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  CircleHelp,
-  ListChecks,
-  Map as MapIcon,
-  OctagonAlert,
-  TriangleAlert,
-  Pin,
-  PinOff,
-  Plane,
-  ScrollText,
-  Settings,
-  Share2,
-  ShieldCheck,
-  SlidersHorizontal,
-  TableProperties,
-  Video,
-  X,
-} from "lucide-react";
+import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, Share2, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { ResizeGrip } from "./ResizeGrip";
 import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
 import { SourceName } from "./SourceName";
-import {
-  ASPECTS,
-  detectVideo,
-  findCaptureDevices,
-  setAspect,
-  showVideo,
-  stopVideo,
-} from "../lib/video";
+import { ASPECTS, detectVideo, findCaptureDevices, setAspect, showVideo, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useBlocker } from "../lib/placement";
-import {
-  drawerSide,
-  useApp,
-  type DrawerId,
-  type DrawerSide,
-} from "../lib/store";
+import { drawerSide, useApp, type DrawerId, type DrawerSide } from "../lib/store";
 import { usePlanDockH } from "../lib/planDock";
 import { FailsafeSettings } from "./Failsafe";
 import { LogsDrawer } from "./LogsDrawer";
@@ -67,14 +35,7 @@ import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
 import { freshPrearm, useChecklist } from "../lib/preflight";
 import { useAlerts } from "../lib/alerts";
-import {
-  packStates,
-  tabStates,
-  unpackStates,
-  type TabIssue,
-  type TabState,
-  type TabStates,
-} from "../lib/tabState";
+import { packStates, tabStates, unpackStates, type TabIssue, type TabState, type TabStates } from "../lib/tabState";
 import type { TFunction } from "i18next";
 import { FileTypesSection } from "./FileTypesSection";
 import { UpdatesSection } from "./UpdatesSection";
@@ -112,10 +73,7 @@ export const APP_TABS: Tab[] = [
 // its own presses and Escape, so the drawer under it must stay open.
 export function inModal(target: EventTarget | null): boolean {
   const el = target as { closest?: (sel: string) => unknown } | null;
-  return (
-    typeof el?.closest === "function" &&
-    !!el.closest('[aria-modal="true"], [data-modal]')
-  );
+  return typeof el?.closest === "function" && !!el.closest('[aria-modal="true"], [data-modal]');
 }
 
 /**
@@ -128,28 +86,13 @@ export function DrawerTabs() {
   const open = useApp((s) => s.openDrawer);
   const states = useTabStates();
   // Stop above the replay bar and the Plan view's mission dock.
-  const bottomH =
-    useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
+  const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   // Name (and state) of the hovered or focused tab, shown beside the rail.
-  const [tip, setTip] = useState<{
-    id: DrawerId;
-    label: string;
-    y: number;
-    x: number;
-  } | null>(null);
-  const showTip = (
-    e: { currentTarget: HTMLElement },
-    id: DrawerId,
-    label: string,
-  ) => {
+  const [tip, setTip] = useState<{ id: DrawerId; label: string; y: number; x: number } | null>(null);
+  const showTip = (e: { currentTarget: HTMLElement }, id: DrawerId, label: string) => {
     const chip = e.currentTarget.getBoundingClientRect();
     const rail = e.currentTarget.parentElement!.getBoundingClientRect();
-    setTip({
-      id,
-      label,
-      y: chip.top + chip.height / 2,
-      x: window.innerWidth - rail.left + 8,
-    });
+    setTip({ id, label, y: chip.top + chip.height / 2, x: window.innerWidth - rail.left + 8 });
   };
   const tipState = tip ? states[tip.id] : undefined;
   // The track is wider than the rail so the rail's shadow is not clipped; the extra
@@ -197,9 +140,7 @@ export function DrawerTabs() {
       {tip && (
         <div className="drawer-tip" style={{ top: tip.y, right: tip.x }}>
           {tip.label}
-          {tipState && (
-            <small data-level={tipState.level}>{stateText(t, tipState)}</small>
-          )}
+          {tipState && <small data-level={tipState.level}>{stateText(t, tipState)}</small>}
         </div>
       )}
     </div>
@@ -213,12 +154,7 @@ function ShareCount() {
   if (!isSharing(info) || !info) return null;
   const n = info.status.viewers;
   return (
-    <i
-      className="drawer-chip-count"
-      data-none={n === 0 || undefined}
-      title={t("share.watching", { count: n })}
-      data-testid="share-rail-count"
-    >
+    <i className="drawer-chip-count" data-none={n === 0 || undefined} title={t("share.watching", { count: n })} data-testid="share-rail-count">
       {n > 0 ? (n > 99 ? "99+" : n) : ""}
     </i>
   );
@@ -227,45 +163,27 @@ function ShareCount() {
 /** Warning and error state for every tab (see lib/tabState). Re-renders only when a state changes. */
 /** One issue as a sentence, e.g. "Sensor fault: compass 2". */
 export const issueText = (t: TFunction, i: TabIssue) =>
-  t(`drawer.state.${i.key}`, {
-    ...i.vars,
-    ...(i.vars?.sensor ? { sensor: t(`drawer.sensor.${i.vars.sensor}`) } : {}),
-  });
+  t(`drawer.state.${i.key}`, { ...i.vars, ...(i.vars?.sensor ? { sensor: t(`drawer.sensor.${i.vars.sensor}`) } : {}) });
 
 /** The worst issue, plus how many more there are. */
-export const stateText = (t: TFunction, s: TabState) =>
-  issueText(t, s.issues[0]) +
-  (s.issues.length > 1 ? ` (+${s.issues.length - 1})` : "");
+export const stateText = (t: TFunction, s: TabState) => issueText(t, s.issues[0]) + (s.issues.length > 1 ? ` (+${s.issues.length - 1})` : "");
 
 export function useTabStates(): TabStates {
   const c = useChecklist();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
   const alertPrefs = useAlerts();
   const log = useLogs((l) => l.status);
-  const logs = log
-    ? {
-        enabled: log.enabled,
-        error: log.error ?? null,
-        freeBytes: log.free_bytes ?? null,
-      }
-    : null;
+  const logs = log ? { enabled: log.enabled, error: log.error ?? null, freeBytes: log.free_bytes ?? null } : null;
   const packed = useApp((s) =>
     packStates(
       tabStates({
         connected: s.connected,
         vehicleLost: s.vehicleLost,
         t: s.t,
-        preflight:
-          s.t && !s.t.armed
-            ? { complete: c.complete, failing: c.failing }
-            : null,
+        preflight: s.t && !s.t.armed ? { complete: c.complete, failing: c.failing } : null,
         prearmText: freshPrearm(),
         crashed,
-        video: {
-          state: s.videoState,
-          detail: s.videoDetail,
-          recordFailed: s.recordFailed,
-        },
+        video: { state: s.videoState, detail: s.videoDetail, recordFailed: s.recordFailed },
         logs,
         alertPrefs,
       }),
@@ -277,8 +195,7 @@ export function useTabStates(): TabStates {
 export const DRAWER_MIN = 280;
 export const DRAWER_MAX = 720;
 export const DRAWER_DEFAULT = 340;
-const clampWidth = (w: number) =>
-  Math.round(Math.min(DRAWER_MAX, Math.max(DRAWER_MIN, w)));
+const clampWidth = (w: number) => Math.round(Math.min(DRAWER_MAX, Math.max(DRAWER_MIN, w)));
 
 export function Drawer({ side }: { side: DrawerSide }) {
   const { t } = useTranslation();
@@ -288,12 +205,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
   const set = useApp((s) => s.set);
   const close = () => set(left ? { appDrawer: null } : { drawer: null });
   const setSettings = useApp((s) => s.setSettings);
-  const savedWidth = useApp((s) =>
-    clampWidth(
-      (left ? s.settings.appDrawerWidth : s.settings.drawerWidth) ??
-        DRAWER_DEFAULT,
-    ),
-  );
+  const savedWidth = useApp((s) => clampWidth((left ? s.settings.appDrawerWidth : s.settings.drawerWidth) ?? DRAWER_DEFAULT));
   // While dragging, the width follows the pointer; it is saved when the drag ends.
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const drag = useRef<{ x: number; w: number; last: number } | null>(null);
@@ -304,17 +216,10 @@ export function Drawer({ side }: { side: DrawerSide }) {
   // Dragging towards the map widens the drawer.
   const grow = left ? 1 : -1;
   // Stop above the replay bar and the Plan view's mission dock.
-  const bottomH =
-    useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
+  const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (
-        e.key === "Escape" &&
-        !pinned &&
-        !useApp.getState().paletteOpen &&
-        !inModal(e.target)
-      )
-        set(left ? { appDrawer: null } : { drawer: null });
+      if (e.key === "Escape" && !pinned && !useApp.getState().paletteOpen && !inModal(e.target)) set(left ? { appDrawer: null } : { drawer: null });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -328,8 +233,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       const target = e.target instanceof Node ? e.target : null;
       if (!el || (target && el.contains(target))) return;
       // The tab rails open and switch drawers themselves.
-      if (e.target instanceof Element && e.target.closest("[data-drawer-tabs]"))
-        return;
+      if (e.target instanceof Element && e.target.closest("[data-drawer-tabs]")) return;
       // A modal dialog over the drawer (such as the swarm alpha notice that Add vehicle
       // opens) is not "outside": pressing its buttons must keep the drawer and its form.
       if (inModal(e.target)) return;
@@ -339,15 +243,10 @@ export function Drawer({ side }: { side: DrawerSide }) {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [drawer, pinned, set, left]);
   // Right-side settings drawers fold their sections (not the live Status drawer).
-  const folds =
-    !!drawer &&
-    drawerSide(drawer) === "right" &&
-    drawer !== "status" &&
-    drawer !== "share";
+  const folds = !!drawer && drawerSide(drawer) === "right" && drawer !== "status" && drawer !== "share";
   const commitWidth = (w: number) => {
     setLiveWidth(null);
-    if (w !== savedWidth)
-      setSettings(left ? { appDrawerWidth: w } : { drawerWidth: w });
+    if (w !== savedWidth) setSettings(left ? { appDrawerWidth: w } : { drawerWidth: w });
   };
   if (!drawer) return null;
   return (
@@ -356,9 +255,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       data-side={side}
       style={{ bottom: bottomH, width }}
       className={`drawer-panel absolute top-[38px] bg-panel border-line z-30 flex flex-col ${
-        left
-          ? "start-[52px] border-e shadow-[24px_0_48px_rgba(0,0,0,.45)]"
-          : "end-(--rail-w) border-s shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
+        left ? "start-[52px] border-e shadow-[24px_0_48px_rgba(0,0,0,.45)]" : "end-(--rail-w) border-s shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
       }`}
     >
       {/* Drag the inner edge to resize. Double-click resets; arrow keys step it. */}
@@ -380,9 +277,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         }}
         onPointerMove={(e) => {
           if (!drag.current) return;
-          const w = clampWidth(
-            drag.current.w + grow * (e.clientX - drag.current.x),
-          );
+          const w = clampWidth(drag.current.w + grow * (e.clientX - drag.current.x));
           drag.current.last = w;
           setLiveWidth(w);
         }}
@@ -400,38 +295,22 @@ export function Drawer({ side }: { side: DrawerSide }) {
         onKeyDown={(e) => {
           if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
           e.preventDefault();
-          commitWidth(
-            clampWidth(width + grow * (e.key === "ArrowRight" ? 16 : -16)),
-          );
+          commitWidth(clampWidth(width + grow * (e.key === "ArrowRight" ? 16 : -16)));
         }}
       >
         <ResizeGrip />
       </div>
       <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
         <div className="flex-1">
-          <small className="block text-[10px] text-dim">
-            {t(drawer === "status" ? "status.live" : "drawer.settings")}
-          </small>
-          <b key={drawer} className="drawer-body block text-[14px]">
-            {t(`drawer.${drawer}`)}
-          </b>
+          <small className="block text-[10px] text-dim">{t(drawer === "status" ? "status.live" : "drawer.settings")}</small>
+          <b key={drawer} className="drawer-body block text-[14px]">{t(`drawer.${drawer}`)}</b>
         </div>
         {folds && (
           <>
-            <button
-              className="btn btn-ghost h-6 w-6 p-0"
-              title={t("drawer.collapseAll")}
-              aria-label={t("drawer.collapseAll")}
-              onClick={() => setAllFolds(drawer, false)}
-            >
+            <button className="btn btn-ghost h-6 w-6 p-0" title={t("drawer.collapseAll")} aria-label={t("drawer.collapseAll")} onClick={() => setAllFolds(drawer, false)}>
               <ChevronsDownUp size={13} />
             </button>
-            <button
-              className="btn btn-ghost h-6 w-6 p-0"
-              title={t("drawer.expandAll")}
-              aria-label={t("drawer.expandAll")}
-              onClick={() => setAllFolds(drawer, true)}
-            >
+            <button className="btn btn-ghost h-6 w-6 p-0" title={t("drawer.expandAll")} aria-label={t("drawer.expandAll")} onClick={() => setAllFolds(drawer, true)}>
               <ChevronsUpDown size={13} />
             </button>
           </>
@@ -439,40 +318,31 @@ export function Drawer({ side }: { side: DrawerSide }) {
         <button
           className="btn btn-ghost h-6 w-6 p-0"
           title={t(pinned ? "drawer.unpin" : "drawer.pin")}
-          onClick={() =>
-            set(left ? { appDrawerPinned: !pinned } : { drawerPinned: !pinned })
-          }
+          onClick={() => set(left ? { appDrawerPinned: !pinned } : { drawerPinned: !pinned })}
         >
           {pinned ? <PinOff size={13} /> : <Pin size={13} />}
         </button>
-        <button
-          className="btn btn-ghost h-6 w-6 p-0"
-          title={t("common.close")}
-          onClick={close}
-        >
+        <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.close")} onClick={close}>
           <X size={14} />
         </button>
       </div>
-      <div
-        key={drawer}
-        className={`drawer-body flex-1 min-h-0 ${drawer === "status" ? "overflow-hidden" : "overflow-y-auto"}`}
-      >
+      <div key={drawer} className={`drawer-body flex-1 min-h-0 ${drawer === "status" ? "overflow-hidden" : "overflow-y-auto"}`}>
         <DrawerIssues id={drawer} />
         <FoldScope.Provider value={folds ? drawer : null}>
-          {drawer === "link" && <LinkDrawer />}
-          {drawer === "sim" && <SimDrawer />}
-          {drawer === "vehicle" && <VehicleActions />}
-          {drawer === "outputs" && <OutputsDrawer />}
-          {drawer === "preflight" && <PreflightDrawer />}
-          {drawer === "safety" && <SafetyDrawer />}
-          {drawer === "alerts" && <AlertsDrawer />}
-          {drawer === "video" && <VideoDrawer />}
-          {drawer === "map" && <MapDrawer />}
-          {drawer === "status" && <StatusDrawer />}
-          {drawer === "share" && <ShareDrawer />}
-          {drawer === "logs" && <LogsDrawer />}
-          {drawer === "app" && <AppDrawer />}
-          {drawer === "help" && <HelpDrawer />}
+        {drawer === "link" && <LinkDrawer />}
+        {drawer === "sim" && <SimDrawer />}
+        {drawer === "vehicle" && <VehicleActions />}
+        {drawer === "outputs" && <OutputsDrawer />}
+        {drawer === "preflight" && <PreflightDrawer />}
+        {drawer === "safety" && <SafetyDrawer />}
+        {drawer === "alerts" && <AlertsDrawer />}
+        {drawer === "video" && <VideoDrawer />}
+        {drawer === "map" && <MapDrawer />}
+        {drawer === "status" && <StatusDrawer />}
+        {drawer === "share" && <ShareDrawer />}
+        {drawer === "logs" && <LogsDrawer />}
+        {drawer === "app" && <AppDrawer />}
+        {drawer === "help" && <HelpDrawer />}
         </FoldScope.Provider>
       </div>
     </aside>
@@ -499,27 +369,15 @@ function DrawerIssues({ id }: { id: DrawerId }) {
   const issues = st?.issues.filter((i) => i.level !== "ok") ?? [];
   if (!issues.length) return null;
   return (
-    <ul
-      role="status"
-      aria-label={t("drawer.issues")}
-      className="drawer-issues"
-      data-level={st!.level}
-    >
+    <ul role="status" aria-label={t("drawer.issues")} className="drawer-issues" data-level={st!.level}>
       {issues.map((i, n) => {
         const act = ISSUE_ACTIONS[i.key];
         return (
           <li key={n} data-level={i.level}>
-            {i.level === "error" ? (
-              <OctagonAlert size={14} />
-            ) : (
-              <TriangleAlert size={14} />
-            )}
+            {i.level === "error" ? <OctagonAlert size={14} /> : <TriangleAlert size={14} />}
             <span className="flex-1 min-w-0">{issueText(t, i)}</span>
             {act && act.to !== id && (
-              <button
-                className="drawer-issue-act"
-                onClick={() => showDrawer(act.to)}
-              >
+              <button className="drawer-issue-act" onClick={() => showDrawer(act.to)}>
                 {t(act.key)}
               </button>
             )}
@@ -539,10 +397,7 @@ function SafetyDrawer() {
     <div>
       <FailsafeSettings />
       <div className="px-3 py-3">
-        <button
-          className="btn w-full"
-          onClick={() => set({ view: "params", drawer: null })}
-        >
+        <button className="btn w-full" onClick={() => set({ view: "params", drawer: null })}>
           {t("params.showAll")}
         </button>
       </div>
@@ -560,219 +415,129 @@ function VideoDrawer() {
   const st = s.settings;
   return (
     <div>
-      <Fold
-        id="source"
-        defaultOpen
-        title={t("video.source")}
-        summary={t(s.videoState, { codec: s.videoDetail })}
-      >
-        <div className="px-3 pb-1">
-          <input
-            className="input w-full num"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="rtsp://… · udp://0.0.0.0:5600 · http://…/mjpg"
-          />
-          <p className="text-[10.5px] text-dim mt-1">{t("video.urlHelp")}</p>
-        </div>
-        <div className="px-3 py-2 flex gap-2">
+      <Fold id="source" defaultOpen title={t("video.source")} summary={t(s.videoState, { codec: s.videoDetail })}>
+      <div className="px-3 pb-1">
+        <input className="input w-full num" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="rtsp://… · udp://0.0.0.0:5600 · http://…/mjpg" />
+        <p className="text-[10.5px] text-dim mt-1">{t("video.urlHelp")}</p>
+      </div>
+      <div className="px-3 py-2 flex gap-2">
+        <button
+          className="btn btn-primary flex-1"
+          // Show the stream in its usual place: the main view is the user's
+          // own choice (Main view below, or the swap button).
+          onClick={() => showVideo(url)}
+        >
+          {t("video.show")}
+        </button>
+        <button className="btn flex-1" disabled={!s.settings.videoAutoStart} onClick={stopVideo}>
+          {t("video.stop")}
+        </button>
+      </div>
+      <Row label={t("video.state")}>
+        <span className="text-xs text-muted">{t(s.videoState, { codec: s.videoDetail })}</span>
+      </Row>
+      </Fold>
+      <Fold id="sources" title={t("video.sources")} summary={t("fold.found", { count: s.videoSources.length })}>
+      {s.videoSources.length === 0 && <p className="px-3 text-xs text-dim">{s.videoDetecting ? t("video.detecting") : t("video.noneFound")}</p>}
+      {s.videoSources.map((v) => (
+        <div key={v.url} className="flex items-center gap-2 px-3 py-1 border-b border-line/60">
+          <SourceName url={v.url} className="flex-1 text-xs" />
+          <span className="text-[10px] text-dim">{v.kind === "uavcast" ? linkCameraBrand(v.url) : t(`video.kind.${v.kind}`)}</span>
           <button
-            className="btn btn-primary flex-1"
-            // Show the stream in its usual place: the main view is the user's
-            // own choice (Main view below, or the swap button).
-            onClick={() => showVideo(url)}
+            className="btn h-6"
+            onClick={() => {
+              setUrl(v.url);
+              showVideo(v.url);
+            }}
           >
             {t("video.show")}
           </button>
-          <button
-            className="btn flex-1"
-            disabled={!s.settings.videoAutoStart}
-            onClick={stopVideo}
-          >
-            {t("video.stop")}
+        </div>
+      ))}
+      <div className="px-3 py-2">
+        <button className="btn w-full" disabled={s.videoDetecting} onClick={() => void detectVideo(false)}>
+          {s.videoDetecting ? t("video.detecting") : t("video.detect")}
+        </button>
+        <button className="btn w-full mt-1.5" onClick={() => void findCaptureDevices()} title={t("video.capture.findHelp")}>
+          {t("video.capture.find")}
+        </button>
+      </div>
+      <Row label={t("video.autoStart")} help={t("video.autoStartHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.videoAuto} onClick={() => s.setSettings({ videoAuto: true })}>
+            {t("common.on")}
+          </button>
+          <button data-on={!s.settings.videoAuto} onClick={() => s.setSettings({ videoAuto: false })}>
+            {t("common.off")}
           </button>
         </div>
-        <Row label={t("video.state")}>
-          <span className="text-xs text-muted">
-            {t(s.videoState, { codec: s.videoDetail })}
-          </span>
-        </Row>
+      </Row>
       </Fold>
-      <Fold
-        id="sources"
-        title={t("video.sources")}
-        summary={t("fold.found", { count: s.videoSources.length })}
-      >
-        {s.videoSources.length === 0 && (
-          <p className="px-3 text-xs text-dim">
-            {s.videoDetecting ? t("video.detecting") : t("video.noneFound")}
-          </p>
-        )}
-        {s.videoSources.map((v) => (
-          <div
-            key={v.url}
-            className="flex items-center gap-2 px-3 py-1 border-b border-line/60"
-          >
-            <SourceName url={v.url} className="flex-1 text-xs" />
-            <span className="text-[10px] text-dim">
-              {v.kind === "uavcast"
-                ? linkCameraBrand(v.url)
-                : t(`video.kind.${v.kind}`)}
-            </span>
-            <button
-              className="btn h-6"
-              onClick={() => {
-                setUrl(v.url);
-                showVideo(v.url);
-              }}
-            >
-              {t("video.show")}
+      <Fold id="display" title={t("video.display")} summary={`${t(`video.hud.${st.hudOverVideo}`)} · ${t(`video.main.${st.mainView}`)}`}>
+      <Row label={t("video.hudOverlay")} help={t("video.hudOverlayHelp")}>
+        <div className="seg">
+          {hudModes.map((m) => (
+            <button key={m} data-on={s.settings.hudOverVideo === m} onClick={() => s.setSettings({ hudOverVideo: m })}>
+              {t(`video.hud.${m}`)}
             </button>
-          </div>
-        ))}
-        <div className="px-3 py-2">
-          <button
-            className="btn w-full"
-            disabled={s.videoDetecting}
-            onClick={() => void detectVideo(false)}
-          >
-            {s.videoDetecting ? t("video.detecting") : t("video.detect")}
+          ))}
+        </div>
+      </Row>
+      <Row label={t("video.followActive")} help={t("video.followActiveHelp")}>
+        <div className="seg">
+          <button data-on={s.settings.videoFollowsActive} onClick={() => s.setSettings({ videoFollowsActive: true })}>
+            {t("common.on")}
           </button>
-          <button
-            className="btn w-full mt-1.5"
-            onClick={() => void findCaptureDevices()}
-            title={t("video.capture.findHelp")}
-          >
-            {t("video.capture.find")}
+          <button data-on={!s.settings.videoFollowsActive} onClick={() => s.setSettings({ videoFollowsActive: false })}>
+            {t("common.off")}
           </button>
         </div>
-        <Row label={t("video.autoStart")} help={t("video.autoStartHelp")}>
-          <div className="seg">
-            <button
-              data-on={s.settings.videoAuto}
-              onClick={() => s.setSettings({ videoAuto: true })}
-            >
-              {t("common.on")}
+      </Row>
+      <Row label={t("video.mainView")}>
+        <div className="seg">
+          {(["map", "video"] as const).map((m) => (
+            <button key={m} data-on={s.settings.mainView === m} onClick={() => s.setSettings({ mainView: m })}>
+              {t(`video.main.${m}`)}
             </button>
-            <button
-              data-on={!s.settings.videoAuto}
-              onClick={() => s.setSettings({ videoAuto: false })}
-            >
-              {t("common.off")}
-            </button>
-          </div>
-        </Row>
+          ))}
+        </div>
+      </Row>
+      <AspectRow url={s.settings.videoUrl} />
       </Fold>
-      <Fold
-        id="display"
-        title={t("video.display")}
-        summary={`${t(`video.hud.${st.hudOverVideo}`)} · ${t(`video.main.${st.mainView}`)}`}
-      >
-        <Row label={t("video.hudOverlay")} help={t("video.hudOverlayHelp")}>
-          <div className="seg">
-            {hudModes.map((m) => (
-              <button
-                key={m}
-                data-on={s.settings.hudOverVideo === m}
-                onClick={() => s.setSettings({ hudOverVideo: m })}
-              >
-                {t(`video.hud.${m}`)}
-              </button>
-            ))}
-          </div>
-        </Row>
-        <Row label={t("video.followActive")} help={t("video.followActiveHelp")}>
-          <div className="seg">
-            <button
-              data-on={s.settings.videoFollowsActive}
-              onClick={() => s.setSettings({ videoFollowsActive: true })}
-            >
-              {t("common.on")}
-            </button>
-            <button
-              data-on={!s.settings.videoFollowsActive}
-              onClick={() => s.setSettings({ videoFollowsActive: false })}
-            >
-              {t("common.off")}
-            </button>
-          </div>
-        </Row>
-        <Row label={t("video.mainView")}>
-          <div className="seg">
-            {(["map", "video"] as const).map((m) => (
-              <button
-                key={m}
-                data-on={s.settings.mainView === m}
-                onClick={() => s.setSettings({ mainView: m })}
-              >
-                {t(`video.main.${m}`)}
-              </button>
-            ))}
-          </div>
-        </Row>
-        <AspectRow url={s.settings.videoUrl} />
+      <Fold id="decoding" title={t("video.decoding")} summary={t(`video.decoder.${st.videoDecoder}`)}>
+      <DecoderRow />
+      <Row label={t("video.lowLatency")} help={t("video.lowLatencyHelp")}>
+        <OnOff on={s.settings.videoLowLatency} set={(v) => s.setSettings({ videoLowLatency: v })} />
+      </Row>
       </Fold>
-      <Fold
-        id="decoding"
-        title={t("video.decoding")}
-        summary={t(`video.decoder.${st.videoDecoder}`)}
-      >
-        <DecoderRow />
-        <Row label={t("video.lowLatency")} help={t("video.lowLatencyHelp")}>
-          <OnOff
-            on={s.settings.videoLowLatency}
-            set={(v) => s.setSettings({ videoLowLatency: v })}
-          />
-        </Row>
-      </Fold>
-      <Fold
-        id="storage"
-        title={t("video.storage")}
-        summary={[
-          st.recordFormat.toUpperCase(),
-          st.recordAutoDelete ? `${st.recordMaxGB} GB` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      >
-        <Row
-          label={t("video.recordFormat")}
-          help={t(`video.formatHelp.${s.settings.recordFormat}`)}
-        >
-          <div className="seg">
-            {(["mp4", "mov", "mkv"] as const).map((f) => (
-              <button
-                key={f}
-                data-on={s.settings.recordFormat === f}
-                onClick={() => s.setSettings({ recordFormat: f })}
-              >
-                {f.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </Row>
-        <Row label={t("video.autoDelete")} help={t("video.autoDeleteHelp")}>
-          <OnOff
-            on={s.settings.recordAutoDelete}
-            set={(v) => s.setSettings({ recordAutoDelete: v })}
-          />
-        </Row>
-        <Row label={t("video.maxStorage")}>
-          <input
-            className="input w-20 num text-end"
-            type="number"
-            min={1}
-            step={1}
-            disabled={!s.settings.recordAutoDelete}
-            value={s.settings.recordMaxGB}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (Number.isFinite(v) && v > 0)
-                s.setSettings({ recordMaxGB: v });
-            }}
-          />
-          <span className="text-xs text-dim">GB</span>
-        </Row>
+      <Fold id="storage" title={t("video.storage")} summary={[st.recordFormat.toUpperCase(), st.recordAutoDelete ? `${st.recordMaxGB} GB` : null].filter(Boolean).join(" · ")}>
+      <Row label={t("video.recordFormat")} help={t(`video.formatHelp.${s.settings.recordFormat}`)}>
+        <div className="seg">
+          {(["mp4", "mov", "mkv"] as const).map((f) => (
+            <button key={f} data-on={s.settings.recordFormat === f} onClick={() => s.setSettings({ recordFormat: f })}>
+              {f.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("video.autoDelete")} help={t("video.autoDeleteHelp")}>
+        <OnOff on={s.settings.recordAutoDelete} set={(v) => s.setSettings({ recordAutoDelete: v })} />
+      </Row>
+      <Row label={t("video.maxStorage")}>
+        <input
+          className="input w-20 num text-end"
+          type="number"
+          min={1}
+          step={1}
+          disabled={!s.settings.recordAutoDelete}
+          value={s.settings.recordMaxGB}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            if (Number.isFinite(v) && v > 0) s.setSettings({ recordMaxGB: v });
+          }}
+        />
+        <span className="text-xs text-dim">GB</span>
+      </Row>
       </Fold>
       <HudOutputSection />
     </div>
@@ -798,33 +563,17 @@ function DecoderRow() {
   const { t } = useTranslation();
   const pref = useApp((s) => s.settings.videoDecoder);
   const setSettings = useApp((s) => s.setSettings);
-  const [avail, setAvail] = useState<{
-    hardware: boolean;
-    software: boolean;
-  } | null>(null);
+  const [avail, setAvail] = useState<{ hardware: boolean; software: boolean } | null>(null);
   useEffect(() => {
     void decoderSupport().then(setAvail);
   }, []);
-  const options = (["auto", "software", "hardware"] as const).filter(
-    (o) => o === "auto" || o === pref || avail?.[o],
-  );
+  const options = (["auto", "software", "hardware"] as const).filter((o) => o === "auto" || o === pref || avail?.[o]);
   return (
-    <Row
-      label={t("video.decoderPriority")}
-      help={t("video.decoderHelp", { gpu: hardwareDecoderName() })}
-    >
-      <select
-        className="input w-48"
-        value={pref}
-        onChange={(e) =>
-          setSettings({ videoDecoder: e.target.value as typeof pref })
-        }
-      >
+    <Row label={t("video.decoderPriority")} help={t("video.decoderHelp", { gpu: hardwareDecoderName() })}>
+      <select className="input w-48" value={pref} onChange={(e) => setSettings({ videoDecoder: e.target.value as typeof pref })}>
         {options.map((o) => (
           <option key={o} value={o}>
-            {o === "hardware"
-              ? t("video.decoder.hardwareNamed", { gpu: hardwareDecoderName() })
-              : t(`video.decoder.${o}`)}
+            {o === "hardware" ? t("video.decoder.hardwareNamed", { gpu: hardwareDecoderName() }) : t(`video.decoder.${o}`)}
           </option>
         ))}
       </select>
@@ -855,11 +604,7 @@ function AspectRow({ url }: { url: string }) {
           {t("video.aspectAuto")}
         </button>
         {ASPECTS.map((a) => (
-          <button
-            key={a.id}
-            data-on={!!cur && Math.abs(cur - a.r) < 0.001}
-            onClick={() => put(a.r)}
-          >
+          <button key={a.id} data-on={!!cur && Math.abs(cur - a.r) < 0.001} onClick={() => put(a.r)}>
             {a.id}
           </button>
         ))}
@@ -876,17 +621,7 @@ function AspectRow({ url }: { url: string }) {
   );
 }
 
-function CommitInput({
-  value,
-  onCommit,
-  className,
-  numeric,
-}: {
-  value: string;
-  onCommit: (v: string) => void;
-  className: string;
-  numeric?: boolean;
-}) {
+function CommitInput({ value, onCommit, className, numeric }: { value: string; onCommit: (v: string) => void; className: string; numeric?: boolean }) {
   const [v, setV] = useState(value);
   useEffect(() => setV(value), [value]);
   return (
@@ -896,9 +631,7 @@ function CommitInput({
       inputMode={numeric ? "numeric" : undefined}
       onChange={(e) => setV(e.target.value)}
       onBlur={() => v !== value && onCommit(v)}
-      onKeyDown={(e) =>
-        e.key === "Enter" && (e.target as HTMLInputElement).blur()
-      }
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
     />
   );
 }
@@ -923,59 +656,25 @@ export function AdsbSettings() {
   if (src === "sbs") {
     state = sbs?.state ?? "connecting";
     status = t("adsb.sbs.off");
-    if (sbs?.state === "connecting")
-      status = t("adsb.sbs.connecting", { endpoint: sbs.endpoint });
-    else if (sbs?.state === "connected")
-      status = t("adsb.sbs.connected", {
-        endpoint: sbs.endpoint,
-        messages: sbs.messages.toLocaleString(),
-      });
-    else if (sbs?.state === "error")
-      status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
+    if (sbs?.state === "connecting") status = t("adsb.sbs.connecting", { endpoint: sbs.endpoint });
+    else if (sbs?.state === "connected") status = t("adsb.sbs.connected", { endpoint: sbs.endpoint, messages: sbs.messages.toLocaleString() });
+    else if (sbs?.state === "error") status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
   } else if (provider) {
     const n = net && net.state !== "off" ? net : null;
-    state =
-      !n || n.state === "noCentre"
-        ? "connecting"
-        : n.state === "ok"
-          ? "connected"
-          : "error";
+    state = !n || n.state === "noCentre" ? "connecting" : n.state === "ok" ? "connected" : "error";
     status = t("adsb.net.waiting");
-    if (n?.state === "ok")
-      status = t("adsb.net.ok", { count: n.aircraft, s: provider.interval });
-    else if (n?.state === "error")
-      status = t("adsb.net.error", { error: n.error, s: n.retry_s });
-    else if (n?.state === "limited")
-      status = t("adsb.net.limited", { s: n.retry_s });
+    if (n?.state === "ok") status = t("adsb.net.ok", { count: n.aircraft, s: provider.interval });
+    else if (n?.state === "error") status = t("adsb.net.error", { error: n.error, s: n.retry_s });
+    else if (n?.state === "limited") status = t("adsb.net.limited", { s: n.retry_s });
   }
-  const dot =
-    state === "connected"
-      ? "bg-ok"
-      : state === "error"
-        ? "bg-bad"
-        : state === "connecting"
-          ? "bg-warn"
-          : "bg-line";
+  const dot = state === "connected" ? "bg-ok" : state === "error" ? "bg-bad" : state === "connecting" ? "bg-warn" : "bg-line";
   return (
-    <Fold
-      id="adsb"
-      title={t("adsb.title")}
-      summary={
-        src === "off"
-          ? t("adsb.sources.off")
-          : src === "sbs"
-            ? t("adsb.sources.sbs")
-            : (provider?.name ?? "")
-      }
-    >
+    <Fold id="adsb" title={t("adsb.title")} summary={src === "off" ? t("adsb.sources.off") : src === "sbs" ? t("adsb.sources.sbs") : (provider?.name ?? "")}>
       <Row label={t("adsb.show")} help={t("adsb.count", { count })}>
         <OnOff on={st.adsbShow} set={(v) => setSettings({ adsbShow: v })} />
       </Row>
       <div className="px-3 py-2 border-b border-line/60">
-        <button
-          className={`btn w-full ${demo ? "btn-primary" : ""}`}
-          onClick={() => void toggleDemo()}
-        >
+        <button className={`btn w-full ${demo ? "btn-primary" : ""}`} onClick={() => void toggleDemo()}>
           {t(demo ? "adsb.demo.stop" : "adsb.demo.show")}
         </button>
         <p className="text-[10.5px] text-dim mt-1">{t("adsb.demo.help")}</p>
@@ -984,13 +683,7 @@ export function AdsbSettings() {
         <OnOff on={st.adsbLabels} set={(v) => setSettings({ adsbLabels: v })} />
       </Row>
       <Row label={t("adsb.sourceLabel")} help={t("adsb.sourceHelp")}>
-        <select
-          className="input h-7 w-44"
-          value={src}
-          onChange={(e) =>
-            setSettings({ adsbSource: e.target.value as AdsbSource })
-          }
-        >
+        <select className="input h-7 w-44" value={src} onChange={(e) => setSettings({ adsbSource: e.target.value as AdsbSource })}>
           <option value="off">{t("adsb.sources.off")}</option>
           <option value="sbs">{t("adsb.sources.sbs")}</option>
           {(Object.keys(NET_PROVIDERS) as NetProvider[]).map((k) => (
@@ -1003,21 +696,10 @@ export function AdsbSettings() {
       {src === "sbs" && (
         <>
           <Row label={t("adsb.host")} help={t("adsb.sbsHelp")}>
-            <CommitInput
-              className="input w-36 num"
-              value={st.adsbHost}
-              onCommit={(v) => v.trim() && setSettings({ adsbHost: v.trim() })}
-            />
+            <CommitInput className="input w-36 num" value={st.adsbHost} onCommit={(v) => v.trim() && setSettings({ adsbHost: v.trim() })} />
           </Row>
           <Row label={t("adsb.port")}>
-            <CommitInput
-              className="input w-20 num text-end"
-              numeric
-              value={String(st.adsbPort)}
-              onCommit={(v) =>
-                setSettings({ adsbPort: num(v, 1, 65535, st.adsbPort) })
-              }
-            />
+            <CommitInput className="input w-20 num text-end" numeric value={String(st.adsbPort)} onCommit={(v) => setSettings({ adsbPort: num(v, 1, 65535, st.adsbPort) })} />
           </Row>
         </>
       )}
@@ -1026,19 +708,11 @@ export function AdsbSettings() {
           <div className="mx-3 my-2 flex gap-2 rounded-md border border-warn/40 bg-warn/10 px-2.5 py-2 text-[11px] leading-snug">
             <TriangleAlert size={14} className="shrink-0 mt-px text-warn" />
             <span>
-              <b className="font-semibold">{t("adsb.net.noticeTitle")}</b>{" "}
-              {t("adsb.net.notice")}
+              <b className="font-semibold">{t("adsb.net.noticeTitle")}</b> {t("adsb.net.notice")}
             </span>
           </div>
           <Row label={t("adsb.net.radius")} help={t("adsb.net.radiusHelp")}>
-            <CommitInput
-              className="input w-16 num text-end"
-              numeric
-              value={String(st.adsbRadiusKm)}
-              onCommit={(v) =>
-                setSettings({ adsbRadiusKm: num(v, 2, 460, st.adsbRadiusKm) })
-              }
-            />
+            <CommitInput className="input w-16 num text-end" numeric value={String(st.adsbRadiusKm)} onCommit={(v) => setSettings({ adsbRadiusKm: num(v, 2, 460, st.adsbRadiusKm) })} />
             <span className="text-xs text-dim">km</span>
           </Row>
         </>
@@ -1054,10 +728,7 @@ export function AdsbSettings() {
       {provider && (
         <p className="px-3 py-1.5 border-b border-line/60 text-[10.5px] text-dim">
           {t("adsb.net.dataFrom")}{" "}
-          <button
-            className="underline decoration-dotted hover:text-fg"
-            onClick={() => void openExternal(provider.url)}
-          >
+          <button className="underline decoration-dotted hover:text-fg" onClick={() => void openExternal(provider.url)}>
             {provider.name}
           </button>
           {" · "}
@@ -1066,43 +737,15 @@ export function AdsbSettings() {
       )}
       <SectionTitle>{t("adsb.proximity")}</SectionTitle>
       <Row label={t("adsb.warnWithin")}>
-        <CommitInput
-          className="input w-16 num text-end"
-          numeric
-          value={String(st.adsbWarnDist)}
-          onCommit={(v) =>
-            setSettings({ adsbWarnDist: num(v, 50, 50_000, st.adsbWarnDist) })
-          }
-        />
+        <CommitInput className="input w-16 num text-end" numeric value={String(st.adsbWarnDist)} onCommit={(v) => setSettings({ adsbWarnDist: num(v, 50, 50_000, st.adsbWarnDist) })} />
         <span className="text-xs text-dim">m</span>
-        <CommitInput
-          className="input w-14 num text-end"
-          numeric
-          value={String(st.adsbWarnAlt)}
-          onCommit={(v) =>
-            setSettings({ adsbWarnAlt: num(v, 10, 10_000, st.adsbWarnAlt) })
-          }
-        />
+        <CommitInput className="input w-14 num text-end" numeric value={String(st.adsbWarnAlt)} onCommit={(v) => setSettings({ adsbWarnAlt: num(v, 10, 10_000, st.adsbWarnAlt) })} />
         <span className="text-xs text-dim">{t("adsb.mVert")}</span>
       </Row>
       <Row label={t("adsb.advWithin")} help={t("adsb.proximityHelp")}>
-        <CommitInput
-          className="input w-16 num text-end"
-          numeric
-          value={String(st.adsbAdvDist)}
-          onCommit={(v) =>
-            setSettings({ adsbAdvDist: num(v, 50, 100_000, st.adsbAdvDist) })
-          }
-        />
+        <CommitInput className="input w-16 num text-end" numeric value={String(st.adsbAdvDist)} onCommit={(v) => setSettings({ adsbAdvDist: num(v, 50, 100_000, st.adsbAdvDist) })} />
         <span className="text-xs text-dim">m</span>
-        <CommitInput
-          className="input w-14 num text-end"
-          numeric
-          value={String(st.adsbAdvAlt)}
-          onCommit={(v) =>
-            setSettings({ adsbAdvAlt: num(v, 10, 10_000, st.adsbAdvAlt) })
-          }
-        />
+        <CommitInput className="input w-14 num text-end" numeric value={String(st.adsbAdvAlt)} onCommit={(v) => setSettings({ adsbAdvAlt: num(v, 10, 10_000, st.adsbAdvAlt) })} />
         <span className="text-xs text-dim">{t("adsb.mVert")}</span>
       </Row>
     </Fold>
@@ -1120,11 +763,7 @@ function AppDrawer() {
       <Row label={t("app.theme")}>
         <div className="seg">
           {(["dark", "light"] as const).map((m) => (
-            <button
-              key={m}
-              data-on={s.settings.theme === m}
-              onClick={() => s.setSettings({ theme: m })}
-            >
+            <button key={m} data-on={s.settings.theme === m} onClick={() => s.setSettings({ theme: m })}>
               {t(`app.themes.${m}`)}
             </button>
           ))}
@@ -1143,9 +782,7 @@ function AppDrawer() {
         <Wordmark full className="text-sm" />
       </div>
       <p className="px-3 text-xs text-muted leading-relaxed">
-        {s.version
-          ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}`
-          : ""}
+        {s.version ? `${s.version.version}${s.version.git ? ` (${s.version.git})` : ""}` : ""}
         <br />
         {t("app.license")}
         <br />

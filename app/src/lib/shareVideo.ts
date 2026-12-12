@@ -3,14 +3,7 @@
 // sends it over the share's socket. Runs only while sharing with Video on and
 // someone is watching; otherwise nothing is encoded or sent.
 import { invoke } from "@tauri-apps/api/core";
-import {
-  fitRect,
-  picture,
-  pickEncoder,
-  sourceSize,
-  wireConfig,
-  wireFrame,
-} from "./hudOutput";
+import { fitRect, picture, pickEncoder, sourceSize, wireConfig, wireFrame } from "./hudOutput";
 import { workerClock } from "./workerClock";
 
 export const SHARE_VIDEO = {
@@ -21,11 +14,7 @@ export const SHARE_VIDEO = {
 } as const;
 
 /** Whether the encoder should run now. */
-export function wantVideo(
-  sharing: boolean,
-  videoOn: boolean,
-  viewers: number,
-): boolean {
+export function wantVideo(sharing: boolean, videoOn: boolean, viewers: number): boolean {
   return sharing && videoOn && viewers > 0;
 }
 
@@ -91,15 +80,8 @@ function run(config: VideoEncoderConfig, ended: () => void): () => void {
       const dc = meta?.decoderConfig;
       if (dc?.description) {
         const d = dc.description;
-        const desc = ArrayBuffer.isView(d)
-          ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength)
-          : new Uint8Array(d);
-        config_ = wireConfig(
-          dc.codec,
-          desc,
-          dc.codedWidth ?? w,
-          dc.codedHeight ?? h,
-        );
+        const desc = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d);
+        config_ = wireConfig(dc.codec, desc, dc.codedWidth ?? w, dc.codedHeight ?? h);
       }
       if (!config_) return;
       if (chunk.type === "key") send(config_);

@@ -32,10 +32,7 @@ export const useHudOutPrefs = definePrefs("hudOut", {
   udpTarget: "127.0.0.1:5700",
   record: false,
 });
-export type HudOutPrefs = Omit<
-  ReturnType<typeof useHudOutPrefs.getState>,
-  "set" | "reset"
->;
+export type HudOutPrefs = Omit<ReturnType<typeof useHudOutPrefs.getState>, "set" | "reset">;
 
 export interface HudOutStatus {
   frames: number;
@@ -88,18 +85,11 @@ export const useHudOut = create<Runtime>()(() => ({
 // ---------------------------------------------------------------- pure helpers
 
 /** Output size for a source of `srcW`×`srcH` at `height` lines: even numbers, 16:9 without a source. */
-export function outputSize(
-  srcW: number,
-  srcH: number,
-  height: number,
-): { w: number; h: number } {
+export function outputSize(srcW: number, srcH: number, height: number): { w: number; h: number } {
   const aspect = srcW > 0 && srcH > 0 ? srcW / srcH : 16 / 9;
   const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
   // A very wide source would make a huge frame: cap the width at 16:9.
-  return {
-    w: even(Math.min(height * aspect, (height * 16) / 9)),
-    h: even(height),
-  };
+  return { w: even(Math.min(height * aspect, (height * 16) / 9)), h: even(height) };
 }
 
 /** Where a `srcW`×`srcH` picture goes inside `w`×`h`, letterboxed. */
@@ -118,17 +108,10 @@ export function encoderCodecs(w: number, h: number): string[] {
 }
 
 /** RTSP links other apps open: this computer, then its network addresses when shared. */
-export function rtspUrls(
-  port: number,
-  path: string,
-  lan: boolean,
-  addresses: string[],
-): string[] {
+export function rtspUrls(port: number, path: string, lan: boolean, addresses: string[]): string[] {
   const p = path.replace(/^\/+|\/+$/g, "");
   const hosts = lan && addresses.length ? addresses : ["127.0.0.1"];
-  return hosts.map(
-    (h) => `rtsp://${h.includes(":") ? `[${h}]` : h}:${port}/${p}`,
-  );
+  return hosts.map((h) => `rtsp://${h.includes(":") ? `[${h}]` : h}:${port}/${p}`);
 }
 
 /** `host:port` with a port in range. */
@@ -138,17 +121,10 @@ export function validTarget(s: string): boolean {
 }
 
 /** What `hud_out_start` gets. */
-export function startOptions(
-  p: HudOutPrefs,
-  tap: string | null,
-  recordFormat: string,
-  maxMb: number | null,
-) {
+export function startOptions(p: HudOutPrefs, tap: string | null, recordFormat: string, maxMb: number | null) {
   return {
     udp: p.udp ? p.udpTarget.trim() : null,
-    rtsp: p.rtsp
-      ? { port: p.rtspPort, lan: p.rtspLan, path: p.rtspPath }
-      : null,
+    rtsp: p.rtsp ? { port: p.rtspPort, lan: p.rtspLan, path: p.rtspPath } : null,
     record: p.record ? recordFormat : null,
     maxMb: p.record ? maxMb : null,
     tap,
@@ -156,39 +132,19 @@ export function startOptions(
 }
 
 /** A decoder config in the video channel's binary form (byte 0 = 0, then JSON). */
-export function wireConfig(
-  codec: string,
-  description: Uint8Array,
-  width: number,
-  height: number,
-): Uint8Array {
-  const json = new TextEncoder().encode(
-    JSON.stringify({
-      codec,
-      description: Array.from(description),
-      width,
-      height,
-    }),
-  );
+export function wireConfig(codec: string, description: Uint8Array, width: number, height: number): Uint8Array {
+  const json = new TextEncoder().encode(JSON.stringify({ codec, description: Array.from(description), width, height }));
   const out = new Uint8Array(1 + json.length);
   out.set(json, 1);
   return out;
 }
 
 /** An encoded frame in the video channel's binary form: [1, key, ts µs i64 LE, data…]. */
-export function wireFrame(
-  key: boolean,
-  timestampUs: number,
-  data: Uint8Array,
-): Uint8Array {
+export function wireFrame(key: boolean, timestampUs: number, data: Uint8Array): Uint8Array {
   const out = new Uint8Array(10 + data.byteLength);
   out[0] = 1;
   out[1] = key ? 1 : 0;
-  new DataView(out.buffer).setBigInt64(
-    2,
-    BigInt(Math.round(timestampUs)),
-    true,
-  );
+  new DataView(out.buffer).setBigInt64(2, BigInt(Math.round(timestampUs)), true);
   out.set(data, 10);
   return out;
 }
@@ -201,10 +157,7 @@ export type Picture = HTMLCanvasElement | HTMLVideoElement;
 let source: { url: string; get: () => Picture | null } | null = null;
 
 /** The main video view registers where its picture is; `get` null when the view goes. */
-export function setHudVideoSource(
-  url: string,
-  get: (() => Picture | null) | null,
-) {
+export function setHudVideoSource(url: string, get: (() => Picture | null) | null) {
   if (get) source = { url, get };
   else if (source?.url === url) source = null;
 }
@@ -228,12 +181,8 @@ export function picture(): Picture | null {
 
 const push = (b: Uint8Array) => invoke("hud_out_push", b);
 
-export async function pickEncoder(
-  w: number,
-  h: number,
-  fps: number,
-  kbps: number,
-): Promise<{ config: VideoEncoderConfig; hardware: boolean } | null> {
+
+export async function pickEncoder(w: number, h: number, fps: number, kbps: number): Promise<{ config: VideoEncoderConfig; hardware: boolean } | null> {
   if (typeof VideoEncoder === "undefined") return null;
   for (const hw of ["prefer-hardware", "no-preference"] as const) {
     for (const codec of encoderCodecs(w, h)) {
@@ -268,18 +217,15 @@ export async function startHudOutput() {
   const p = useHudOutPrefs.getState();
   const app = useApp.getState();
   if (!p.rtsp && !p.udp && !p.record) return fail(i18n.t("hudOut.nothingOn"));
-  if (p.udp && !validTarget(p.udpTarget))
-    return fail(i18n.t("hudOut.badTarget"));
+  if (p.udp && !validTarget(p.udpTarget)) return fail(i18n.t("hudOut.badTarget"));
   let tap: string | null = null;
   if (p.content === "video") {
     tap = source?.url ?? null;
-    if (!tap || !canRecord(tap))
-      return fail(i18n.t("hudOut.videoOnlyNeedsStream"));
+    if (!tap || !canRecord(tap)) return fail(i18n.t("hudOut.videoOnlyNeedsStream"));
   }
   useHudOut.setState({ starting: true, error: null });
   const { recordFormat, recordAutoDelete, recordMaxGB } = app.settings;
-  const maxMb =
-    recordAutoDelete && recordMaxGB > 0 ? Math.round(recordMaxGB * 1024) : null;
+  const maxMb = recordAutoDelete && recordMaxGB > 0 ? Math.round(recordMaxGB * 1024) : null;
   try {
     let stopEnc: (() => void) | null = null;
     let encoder: "hardware" | "software" | null = null;
@@ -290,39 +236,21 @@ export async function startHudOutput() {
       const enc = await pickEncoder(w, h, p.fps, p.kbps);
       if (!enc) return fail(i18n.t("hudOut.noEncoder"));
       encoder = enc.hardware ? "hardware" : "software";
-      await invoke("hud_out_start", {
-        opts: startOptions(p, null, recordFormat, maxMb),
-      });
+      await invoke("hud_out_start", { opts: startOptions(p, null, recordFormat, maxMb) });
       stopEnc = runEncoder(enc.config, p);
     } else {
-      await invoke("hud_out_start", {
-        opts: startOptions(p, tap, recordFormat, maxMb),
-      });
+      await invoke("hud_out_start", { opts: startOptions(p, tap, recordFormat, maxMb) });
     }
     stopEngine = stopEnc;
-    const addresses =
-      p.rtsp && p.rtspLan
-        ? await invoke<string[]>("hud_out_addresses").catch(() => [])
-        : [];
-    useHudOut.setState({
-      running: true,
-      starting: false,
-      since: Date.now(),
-      content: p.content,
-      encoder,
-      addresses,
-      status: null,
-      kbps: 0,
-      fps: 0,
-    });
+    const addresses = p.rtsp && p.rtspLan ? await invoke<string[]>("hud_out_addresses").catch(() => []) : [];
+    useHudOut.setState({ running: true, starting: false, since: Date.now(), content: p.content, encoder, addresses, status: null, kbps: 0, fps: 0 });
     pollStatus();
   } catch (e) {
     stopEngine?.();
     stopEngine = null;
     void invoke("hud_out_stop").catch(() => {});
     const err = e as { code?: string; detail?: string } | string;
-    if (typeof err === "object" && err.code === "hudOut.noStream")
-      return fail(i18n.t("hudOut.videoOnlyNeedsStream"));
+    if (typeof err === "object" && err.code === "hudOut.noStream") return fail(i18n.t("hudOut.videoOnlyNeedsStream"));
     fail(typeof err === "string" ? err : (err.detail ?? err.code ?? String(e)));
   }
 }
@@ -344,20 +272,8 @@ export async function stopHudOutput() {
   stopEngine = null;
   if (statusTimer) clearInterval(statusTimer);
   statusTimer = null;
-  useHudOut.setState({
-    running: false,
-    starting: false,
-    status: null,
-    encoder: null,
-    content: null,
-    kbps: 0,
-    fps: 0,
-    skipped: 0,
-    noVideo: false,
-  });
-  const saved = await invoke<string[]>("hud_out_stop").catch(
-    () => [] as string[],
-  );
+  useHudOut.setState({ running: false, starting: false, status: null, encoder: null, content: null, kbps: 0, fps: 0, skipped: 0, noVideo: false });
+  const saved = await invoke<string[]>("hud_out_stop").catch(() => [] as string[]);
   for (const s of saved) recordingSaved(s);
 }
 
@@ -365,9 +281,7 @@ function pollStatus() {
   let last: { at: number; bytes: number; frames: number } | null = null;
   let sourceGone = 0;
   statusTimer = setInterval(async () => {
-    const st = await invoke<HudOutStatus | null>("hud_out_status").catch(
-      () => null,
-    );
+    const st = await invoke<HudOutStatus | null>("hud_out_status").catch(() => null);
     const rt = useHudOut.getState();
     if (!rt.running) return;
     // A recording that failed stopped saving: say so instead of carrying on.
@@ -395,12 +309,7 @@ function pollStatus() {
 let skippedLastSecond = 0;
 
 /** The demo's "simulated" tag, drawn where the on-screen HUD shows it. */
-export function drawDemoTag(
-  c: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  text: string,
-) {
+export function drawDemoTag(c: CanvasRenderingContext2D, w: number, h: number, text: string) {
   const s = Math.min(w / 560, h / 360);
   c.save();
   c.font = `700 ${Math.round(9.5 * s * 10) / 10}px Inter, system-ui, sans-serif`;
@@ -443,9 +352,7 @@ function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
       .catch((e: { detail?: string; code?: string } | string) => {
         if (closed) return;
         closed = true;
-        stopWithError(
-          typeof e === "string" ? e : (e?.detail ?? e?.code ?? String(e)),
-        );
+        stopWithError(typeof e === "string" ? e : (e?.detail ?? e?.code ?? String(e)));
       })
       .finally(() => inFlight--);
   };
@@ -455,15 +362,11 @@ function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
       const dc = meta?.decoderConfig;
       if (dc?.description) {
         const d = dc.description;
-        const desc = ArrayBuffer.isView(d)
-          ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength)
-          : new Uint8Array(d);
+        const desc = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d);
         const key = `${dc.codec}:${desc.join(",")}`;
         if (key !== configSent) {
           configSent = key;
-          send(
-            wireConfig(dc.codec, desc, dc.codedWidth ?? w, dc.codedHeight ?? h),
-          );
+          send(wireConfig(dc.codec, desc, dc.codedWidth ?? w, dc.codedHeight ?? h));
         }
       }
       if (!configSent) return;
@@ -502,16 +405,13 @@ function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
       ctx.drawImage(video, r.x, r.y, r.w, r.h);
     }
     const noVideo = p.content === "videoHud" && !video;
-    if (useHudOut.getState().noVideo !== noVideo)
-      useHudOut.setState({ noVideo });
+    if (useHudOut.getState().noVideo !== noVideo) useHudOut.setState({ noVideo });
     // Without video (HUD only, or the stream is down) the HUD gets its sky and ground.
     paint(ctx, w, h, now, p.hudMode, !!video, labels, { clear: false });
     // A simulated vehicle is never sent out as a real one.
     if (useApp.getState().demo) drawDemoTag(ctx, w, h, demoLabel);
     try {
-      const frame = new VideoFrame(canvas, {
-        timestamp: Math.round(now * 1000),
-      });
+      const frame = new VideoFrame(canvas, { timestamp: Math.round(now * 1000) });
       try {
         encoder.encode(frame, { keyFrame: n % gop === 0 });
       } finally {

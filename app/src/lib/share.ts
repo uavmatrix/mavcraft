@@ -96,12 +96,7 @@ export const useShare = create<ShareState>((set) => ({
 }));
 
 const shareCore = {
-  start: (req: {
-    opts: ShareOpts;
-    expiresIn: number;
-    maxViewers: number;
-    keep: boolean;
-  }) => invoke<ShareInfo>("share_start", { req }),
+  start: (req: { opts: ShareOpts; expiresIn: number; maxViewers: number; keep: boolean }) => invoke<ShareInfo>("share_start", { req }),
   resume: () => invoke<ShareInfo>("share_resume"),
   stop: () => invoke<void>("share_stop"),
   extend: (secs: number) => invoke<ShareInfo>("share_extend", { secs }),
@@ -113,13 +108,7 @@ const shareCore = {
  * (home on ArduPilot) is left out, so a mission never gives home away. */
 export function missionPoints(items: MissionItem[]): MissionPoint[] {
   return items
-    .filter(
-      (it, i) =>
-        i > 0 &&
-        isNavWithPosition(it) &&
-        Number.isFinite(it.x) &&
-        Number.isFinite(it.y),
-    )
+    .filter((it, i) => i > 0 && isNavWithPosition(it) && Number.isFinite(it.x) && Number.isFinite(it.y))
     .map((it) => ({ seq: it.seq, lat: it.x, lon: it.y, alt: it.z }));
 }
 
@@ -128,16 +117,10 @@ export function fenceRings(zones: FenceZone[]): ShareFence[] {
   return zones
     .filter((z) => z.points.length > 0)
     .map((z) => {
-      if (z.kind === "polygon")
-        return {
-          inclusion: z.inclusion,
-          ring: z.points.map((p) => [p.lat, p.lon] as [number, number]),
-        };
+      if (z.kind === "polygon") return { inclusion: z.inclusion, ring: z.points.map((p) => [p.lat, p.lon] as [number, number]) };
       const c = z.points[0];
       const dLat = z.radius / 111_320;
-      const dLon =
-        z.radius /
-        (111_320 * Math.max(Math.cos((c.lat * Math.PI) / 180), 0.01));
+      const dLon = z.radius / (111_320 * Math.max(Math.cos((c.lat * Math.PI) / 180), 0.01));
       const ring: [number, number][] = [];
       for (let i = 0; i < 36; i++) {
         const a = (i / 36) * 2 * Math.PI;
@@ -152,28 +135,17 @@ export function buildOpts(): ShareOpts {
   const p = useSharePrefs.getState();
   const fleet = useFleet.getState().vehicles;
   const meta: ShareOpts["meta"] = {};
-  for (const v of fleet)
-    meta[v.sysid] = {
-      name: vehicleName(v.sysid),
-      color: vehicleColor(v.sysid),
-    };
+  for (const v of fleet) meta[v.sysid] = { name: vehicleName(v.sysid), color: vehicleColor(v.sysid) };
   const active = activeNow();
   const missions: ShareOpts["missions"] = [];
   if (active !== null) {
     const points = missionPoints(useApp.getState().mission);
     const fences = fenceRings(useGeo.getState().zones);
-    if (points.length || fences.length)
-      missions.push({ sysid: active, points, fences });
+    if (points.length || fences.length) missions.push({ sysid: active, points, fences });
   }
   return {
     title: p.title.trim().slice(0, 80),
-    show: {
-      position: p.position,
-      flight: p.flight,
-      status: p.status,
-      mission: p.mission,
-      home: p.home,
-    },
+    show: { position: p.position, flight: p.flight, status: p.status, mission: p.mission, home: p.home },
     vehicles: p.all ? [] : p.vehicles,
     meta,
     missions,
@@ -215,14 +187,7 @@ async function run<T>(f: () => Promise<T>): Promise<T | null> {
 
 export async function startShare() {
   const p = useSharePrefs.getState();
-  const info = await run(() =>
-    shareCore.start({
-      opts: buildOpts(),
-      expiresIn: p.hours * 3600,
-      maxViewers: p.maxViewers,
-      keep: p.keep,
-    }),
-  );
+  const info = await run(() => shareCore.start({ opts: buildOpts(), expiresIn: p.hours * 3600, maxViewers: p.maxViewers, keep: p.keep }));
   if (info) useShare.getState().set({ info });
 }
 
@@ -269,23 +234,17 @@ export function startShareBridge() {
     const n = isSharing(s.info) ? (s.info?.status.viewers ?? 0) : 0;
     if (n > viewers) shareVideoKeyFrame();
     viewers = n;
-    void syncShareVideo(
-      wantVideo(isSharing(s.info), useSharePrefs.getState().video, n),
-    );
+    void syncShareVideo(wantVideo(isSharing(s.info), useSharePrefs.getState().video, n));
   });
   useSharePrefs.subscribe((p) => {
     const info = useShare.getState().info;
-    void syncShareVideo(
-      wantVideo(isSharing(info), p.video, info?.status.viewers ?? 0),
-    );
+    void syncShareVideo(wantVideo(isSharing(info), p.video, info?.status.viewers ?? 0));
   });
   setInterval(() => {
     if (!useShare.getState().info?.active) return;
     void shareCore
       .status()
-      .then((info) =>
-        useShare.getState().set({ info: info.active ? info : null }),
-      )
+      .then((info) => useShare.getState().set({ info: info.active ? info : null }))
       .catch(() => {});
     pushOpts();
   }, 2000);
