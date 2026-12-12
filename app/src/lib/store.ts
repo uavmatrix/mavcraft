@@ -151,6 +151,8 @@ export interface Settings {
    * so the HUD, drawers and flight buttons follow the pick together.
    */
   hudPinned: boolean;
+  /** The main video switches to the active vehicle's camera when another vehicle becomes active (lib/videoFollow.ts). */
+  videoFollowsActive: boolean;
   /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
   videoDecoder: VideoDecoderPref;
   /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
@@ -380,6 +382,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hudPanel: null,
   fleetPanel: null,
   hudPinned: false,
+  videoFollowsActive: true,
   planOpen: true,
   planH: 300,
   planSpeed: 10,

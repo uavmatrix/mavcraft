@@ -29,6 +29,7 @@ import { startEnergyLearning } from "./lib/energyLearn";
 import { startWarnRules } from "./lib/warnRulesBridge";
 import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
+import { startVideoFollow } from "./lib/videoFollow";
 import { BetaNotice } from "./components/BetaNotice";
 import { AppRoot } from "./lib/planDock";
 import { startOpenedFiles } from "./lib/openedFiles";
@@ -81,6 +82,8 @@ export function App() {
   // The battery logbook notes every smart pack seen and counts its flights.
   useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
   useEffect(() => startMissionResume(), []);
+  // The video under the HUD follows the active vehicle to its camera.
+  useEffect(() => startVideoFollow(), []);
   // Logs and missions opened from Explorer/Finder ("Open with MavCraft").
   useEffect(() => {
     if (inTauri) void startOpenedFiles();
