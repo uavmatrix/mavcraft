@@ -210,9 +210,19 @@ export function FlightGadget({
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => fit.current(Math.ceil(el.scrollWidth) + 2 * PAD + 2));
+    // Resize the gadget on the next frame, not inside the observer: resizing
+    // it there changes the observed row again in the same frame, which the
+    // webview reports as a "ResizeObserver loop" error.
+    let raf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => fit.current(Math.ceil(el.scrollWidth) + 2 * PAD + 2));
+    });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   const save = (next: BarEntry[]) => setEntries(group, next);
@@ -323,7 +333,7 @@ export function FlightGadget({
 
   return (
     <div className="h-full flex items-center" style={{ padding: PAD }}>
-      <div ref={row} className="flex items-center gap-1" data-flight-row role="toolbar" aria-label={t("flightStrip.label")}>
+      <div ref={row} className="flex flex-none items-center gap-1" data-flight-row role="toolbar" aria-label={t("flightStrip.label")}>
         {visible.length === 0 && !edit && (
           // Nothing to show now: a quiet label keeps the gadget there to right-click.
           <span className="inline-flex items-center gap-1.5 h-[26px] px-2 text-[11px] text-dim" title={t("flightBar.emptyHint")}>
