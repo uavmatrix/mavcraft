@@ -1,4 +1,4 @@
-// Where the "Read more" links in the drawers point: the MavCraft GCS guide on
+// Where the "Read more" links in the drawers point: the MavCraft guide on
 // the UAVmatrix docs site. One entry per drawer; drawers without a guide page
 // show no link.
 import type { DrawerId } from "./store";
