@@ -229,6 +229,7 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
         ),
         E::TrafficAlert(_)
         | E::PairingChanged
+        | E::SameVehicleTwoLinks { .. }
         | E::ParamProgress { .. }
         | E::ParamDefaults
         | E::ParamChanged { .. }

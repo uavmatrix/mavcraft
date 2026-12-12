@@ -570,6 +570,9 @@ function maybeReport(job: Job) {
 
 // ------------------------------------------------------------------ pairing
 
+/** "Two streams from the same drone" notes already shown this session. */
+const twoLinksTold = new Set<string>();
+
 export async function refreshPairing() {
   const p = await core.pairingState().catch(() => null);
   if (p) useFleet.getState().set({ pairing: p });
@@ -755,6 +758,14 @@ async function onEvent(e: CoreEvent) {
     case "pairingChanged":
       await refreshPairing();
       break;
+    case "sameVehicleTwoLinks": {
+      // Once per drone and pair of links this session: a note, not a clash.
+      const k = `${e.sysid}|${e.used}|${e.ignored}`;
+      if (twoLinksTold.has(k)) break;
+      twoLinksTold.add(k);
+      s.toast("info", t("fleet.twoLinks", { name: vehicleName(e.sysid), used: linkLabel(e.used), ignored: linkLabel(e.ignored) }), { sysid: e.sysid });
+      break;
+    }
     case "linkAdded":
       s.toast("ok", t("fleet.linkAdded", { url: linkLabel(e.url) }));
       void refreshLinks();

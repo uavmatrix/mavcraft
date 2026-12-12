@@ -1019,6 +1019,7 @@ export type CoreEvent =
   | { type: "fleetPaired"; sysid: number; firmware: Firmware; class: VehicleClass; link: string; remember: boolean }
   | { type: "fleetUnpaired"; sysid: number }
   | { type: "pairingChanged" }
+  | { type: "sameVehicleTwoLinks"; sysid: number; used: string; ignored: string }
   | { type: "activeVehicle"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
   | ({ type: "fleetJob" } & FleetJobEvent)
   | { type: "linkClosed"; url: string; reason: string | null }

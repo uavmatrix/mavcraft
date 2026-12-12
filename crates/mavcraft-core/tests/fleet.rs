@@ -970,7 +970,7 @@ impl Drop for Fanout {
 
 #[test]
 fn same_vehicle_on_two_links_is_not_an_id_clash() {
-    let (gcs, _events) = gcs();
+    let (gcs, events) = gcs();
     gcs.set_paired([3]);
     gcs.connect(&udp(14970)).unwrap();
     gcs.add_link(&udp(14971)).unwrap();
@@ -995,6 +995,12 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
         sleep(Duration::from_millis(50));
     }
     assert_eq!(gcs.fleet().len(), 1);
+    // The user is told once that it comes in on two links.
+    let told = events.lock().unwrap().iter().any(|e| {
+        matches!(e, CoreEvent::SameVehicleTwoLinks { sysid: 3, used, ignored }
+            if used != ignored && [used, ignored].iter().all(|u| u.contains("1497")))
+    });
+    assert!(told, "no SameVehicleTwoLinks event");
 
     // A different vehicle with the same id on a third link is still a clash.
     gcs.add_link(&udp(14973)).unwrap();

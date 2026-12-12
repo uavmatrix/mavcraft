@@ -755,6 +755,8 @@ impl Gcs {
         let mut recovered = None;
         let mut paired_now = false;
         let mut new_candidate = false;
+        // The same vehicle found on a second link: (link used, link ignored).
+        let mut two_links: Option<(String, String)> = None;
         {
             let mut f = self.inner.fleet.lock().unwrap();
             if f.ignored.contains(&sysid) {
@@ -807,6 +809,14 @@ impl Gcs {
                     if let Some(gone) = gone {
                         log::info!(target: "mavcraft::link",
                             "vehicle {sysid}: the same vehicle on two links, not an id clash");
+                        let ignored = if gone == src.id {
+                            Some(src.url.clone())
+                        } else {
+                            f.candidates.get(&(sysid, gone)).map(|c| c.link_url.clone())
+                        };
+                        if let (Some(e), Some(ignored)) = (f.vehicles.get(&sysid), ignored) {
+                            two_links = Some((e.link_url.clone(), ignored));
+                        }
                         if f.candidates.remove(&(sysid, gone)).is_some() {
                             new_candidate = true;
                         }
@@ -951,6 +961,13 @@ impl Gcs {
         let active = self.inner.target_sys.load(Ordering::SeqCst);
         if new_candidate {
             self.emit(CoreEvent::PairingChanged);
+        }
+        if let Some((used, ignored)) = two_links {
+            self.emit(CoreEvent::SameVehicleTwoLinks {
+                sysid,
+                used,
+                ignored,
+            });
         }
         if let Some((firmware, class, link, conn)) = joined {
             if paired_now {

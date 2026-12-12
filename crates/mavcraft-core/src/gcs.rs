@@ -106,6 +106,14 @@ pub enum CoreEvent {
     },
     /// The Pair window opened or closed, or the unpaired vehicles changed; read `pairing`.
     PairingChanged,
+    /// A fleet vehicle is also heard on a second link (the drone sends to both,
+    /// such as a UAVcast direct link plus a UDP destination). Not an id clash:
+    /// `used` stays its link and the copy on `ignored` is left out.
+    SameVehicleTwoLinks {
+        sysid: u8,
+        used: String,
+        ignored: String,
+    },
     /// A vehicle left the fleet (its link closed, or the user disconnected it).
     FleetLeft {
         sysid: u8,
