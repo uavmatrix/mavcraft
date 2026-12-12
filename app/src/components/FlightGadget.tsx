@@ -606,10 +606,12 @@ function ShowField({ show, onChange }: { show: Show; onChange: (s: Show) => void
 
 /**
  * Width reserved for a built-in's live value or step face, in ch (the mono digit width):
- * sign, up to four digits and a unit, so the gadget keeps its size when the sign flips.
+ * a sign, up to four integer digits, a decimal place, a space and the longest unit
+ * in its display units ("km/h", "mph", "ft"), so the gadget keeps its size when the sign
+ * flips or a value grows.
  */
 function valueMinCh(b: Builtin): string {
-  return `${b === "speed" ? 9 : 7}ch`;
+  return `${b === "speed" ? 12 : 11}ch`;
 }
 
 /** "+10 m", "−2 m/s": the face of a step button, in the display unit. */
