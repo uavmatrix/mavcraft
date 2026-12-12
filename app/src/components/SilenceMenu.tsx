@@ -38,7 +38,7 @@ const close = () => useMenu.setState({ menu: null });
 function dismissShown(text: string, sysid: number | null) {
   const s = useApp.getState();
   const k = silenceKey(text);
-  for (const x of s.toasts) if (silenceKey(x.raw) === k && (sysid === null || x.sysid === sysid)) s.dismissToast(x.id);
+  s.dropToastLines((raw, from) => silenceKey(raw) === k && (sysid === null || from === sysid));
 }
 
 export function SilenceMenu() {

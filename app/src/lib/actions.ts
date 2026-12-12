@@ -97,7 +97,21 @@ export function popAutopilot(m: StatusText) {
   if (isMuted(text)) return;
   const kind = m.severity <= 3 ? "error" : m.severity === 4 ? "warn" : "info";
   const it = logItemFor(m);
-  s.toast(kind, m.text, { item: it?.id, source: "autopilot", popupFrom: useMessagePrefs.getState().autopilotPopupFrom, raw: text, sysid: it?.sysid ?? m.from?.sysid ?? null, severity: m.severity });
+  const sysid = it?.sysid ?? m.from?.sysid ?? null;
+  s.toast(kind, m.text, { item: it?.id, source: "autopilot", popupFrom: useMessagePrefs.getState().autopilotPopupFrom, raw: text, sysid, severity: m.severity, group: autopilotGroup(m, sysid) });
+}
+
+/**
+ * Which card an autopilot text folds into: one per vehicle and topic, so
+ * "PreArm: Compass not calibrated", "PreArm: Waiting for RC"… from one drone
+ * are lines of one "David PI5 · PreArm" card instead of a growing stack.
+ */
+export function autopilotGroup(m: StatusText, sysid: number | null): { key: string; title: string; line: string } {
+  const own = m.from ? m.from.text : m.text;
+  const who = m.from && m.text.endsWith(own) ? m.text.slice(0, m.text.length - own.length).replace(/:\s*$/, "") : "";
+  const topic = /^([A-Za-z][\w-]*(?: [\w-]+)?):\s+(\S.*)$/s.exec(own);
+  const title = [who, topic?.[1]].filter(Boolean).join(" · ");
+  return { key: `ap:${sysid ?? "-"}:${(topic?.[1] ?? "").toLowerCase()}`, title, line: topic ? topic[2] : own };
 }
 
 let profileTurn = 0;

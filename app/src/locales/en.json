@@ -671,6 +671,9 @@
       "noGpsHelp": "No 3D fix ({{sats}} satellites). Return, Loiter and Auto need one."
     },
     "openInMessages": "Open in Messages",
+    "moreLines": "+{{count}} more",
+    "morePopups_one": "+{{count}} more pop-up",
+    "morePopups_other": "+{{count}} more pop-ups",
     "settingsPane": {
       "popups": "Pop-up messages",
       "position": "Position",

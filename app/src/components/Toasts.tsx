@@ -1,8 +1,8 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { useBlocker } from "../lib/placement";
-import { useApp } from "../lib/store";
+import { TOAST_VISIBLE, useApp, type Toast } from "../lib/store";
 import { useMessageLog, useMessagePrefs, type TextSize, type ToastPos } from "../lib/messageLog";
 import { POPOUT } from "../lib/popout";
 import { goView } from "../lib/calCancel";
@@ -21,6 +21,8 @@ const PLACE: Record<ToastPos, string> = {
   bottom: "bottom-3 start-1/2 -translate-x-1/2 items-center",
   "bottom-right": "bottom-3 items-end",
 };
+/** Lines a grouped card shows before "+N more". */
+const LINES = 4;
 export const TOAST_PX: Record<TextSize, number> = { s: 11, m: 12, l: 14, xl: 16 };
 
 export function Toasts() {
@@ -45,35 +47,105 @@ export function Toasts() {
     // The Messages panel is in the Fly view of the main window.
     void goView("fly").then((ok) => ok && useMessageLog.getState().goTo(item));
   };
+  const [all, setAll] = useState(false);
+  const hidden = all ? 0 : Math.max(0, toasts.length - TOAST_VISIBLE);
+  const shown = hidden ? toasts.slice(hidden) : toasts;
+  const silence = (e: React.MouseEvent, x: Toast, raw: string, severity: number) => openSilenceMenu(e, { text: raw, sysid: x.sysid, severity, autopilot: !!x.autopilot });
+  const close = (x: Toast) => (
+    <button
+      className="text-dim hover:text-fg shrink-0"
+      aria-label={t("common.close")}
+      onClick={(e) => {
+        e.stopPropagation();
+        dismiss(x.id);
+      }}
+    >
+      <X size={12} />
+    </button>
+  );
+  const more = hidden > 0 && (
+    <button type="button" className="pointer-events-auto px-2 py-0.5 rounded-full bg-panel border border-line text-muted hover:text-fg text-[0.85em] shadow-lg num" onClick={() => setAll(true)}>
+      {t("messages.morePopups", { count: hidden })}
+    </button>
+  );
+  const top = pos.startsWith("top");
   return (
-    <div ref={box} className={`fixed z-1500 flex flex-col gap-1.5 pointer-events-none ${PLACE[pos]}`} style={{ fontSize: TOAST_PX[size], ...lift, ...side }}>
-      {toasts.map((x) => {
-        const linked = !POPOUT && x.item !== undefined;
+    <div ref={box} className={`fixed z-1500 flex flex-col gap-1.5 pointer-events-none ${PLACE[pos]}`} style={{ fontSize: TOAST_PX[size], ...lift, ...side }} onMouseLeave={() => all && setAll(false)}>
+      {!top && more}
+      {shown.map((x) => {
+        const card = `pointer-events-auto max-w-[min(560px,80vw)] bg-panel border ${TONE[x.kind]} rounded-lg shadow-xl`;
+        const lines = x.lines;
+        if (lines && lines.length > 1) {
+          // One vehicle's texts of one kind ("PreArm: …") as lines of one card.
+          const extra = lines.length - LINES;
+          const list = extra > 0 ? lines.slice(0, LINES - 1) : lines;
+          const rest = extra > 0 ? lines.slice(LINES - 1) : [];
+          return (
+            <div key={x.id} className={`${card} px-3 py-1.5 min-w-[240px]`} onContextMenu={(e) => silence(e, x, x.raw, x.severity)}>
+              <div className="flex items-center gap-2">
+                <i className={`w-[0.5em] h-[0.5em] rounded-full shrink-0 ${DOT[x.kind]}`} />
+                <span className="flex-1 font-medium truncate">{x.title || t("messages.source.autopilot")}</span>
+                <span className="px-1 rounded-sm bg-raised text-muted text-[0.85em] num">{lines.length}</span>
+                {close(x)}
+              </div>
+              <ul className="mt-0.5 ps-[1.1em]">
+                {list.map((l) => {
+                  const go = !POPOUT && l.item !== undefined;
+                  return (
+                    <li key={l.raw} onContextMenu={(e) => silence(e, x, l.raw, l.severity)}>
+                      <button
+                        type="button"
+                        disabled={!go}
+                        className={`w-full flex items-center gap-1.5 leading-snug py-px text-start text-muted ${go ? "hover:text-fg" : "cursor-default"}`}
+                        title={go ? `${t("messages.openInMessages")} · ${t("silence.rightClick")}` : t("silence.rightClick")}
+                        onClick={go ? () => open(x.id, l.item!) : undefined}
+                      >
+                        <span className={`w-[0.3em] h-[0.3em] rounded-full shrink-0 ${DOT[l.severity <= 3 ? "error" : l.severity === 4 ? "warn" : "info"]}`} />
+                        <span className="truncate">{l.text}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+                {rest.length > 0 && (
+                  <li>
+                    <button
+                      type="button"
+                      disabled={POPOUT || rest[0].item === undefined}
+                      className="py-px text-dim text-[0.9em] enabled:hover:text-fg"
+                      title={!POPOUT ? t("messages.openInMessages") : undefined}
+                      onClick={() => rest[0].item !== undefined && open(x.id, rest[0].item)}
+                    >
+                      {t("messages.moreLines", { count: rest.length })}
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+          );
+        }
+        const item = lines ? lines[0].item : x.item;
+        const linked = !POPOUT && item !== undefined;
+        // A grouped card with one text reads "David PI5 · PreArm  Compass not calibrated".
+        const head = lines ? x.title : "";
+        const text = lines ? lines[0].text : x.text;
         return (
           <div
             key={x.id}
-            className={`pointer-events-auto flex items-center gap-2 max-w-[min(560px,80vw)] bg-panel border ${TONE[x.kind]} rounded-lg px-3 py-1.5 shadow-xl ${linked ? "cursor-pointer hover:bg-raised" : ""}`}
+            className={`${card} flex items-center gap-2 px-3 py-1.5 ${linked ? "cursor-pointer hover:bg-raised" : ""}`}
             title={linked ? `${t("messages.openInMessages")} · ${t("silence.rightClick")}` : t("silence.rightClick")}
             role={linked ? "button" : undefined}
-            onClick={linked ? () => open(x.id, x.item!) : undefined}
-            onContextMenu={(e) => openSilenceMenu(e, { text: x.raw, sysid: x.sysid, severity: x.severity, autopilot: !!x.autopilot })}
+            onClick={linked ? () => open(x.id, item!) : undefined}
+            onContextMenu={(e) => (lines ? silence(e, x, lines[0].raw, lines[0].severity) : silence(e, x, x.raw, x.severity))}
           >
             <i className={`w-[0.5em] h-[0.5em] rounded-full shrink-0 ${DOT[x.kind]}`} />
-            <span className="flex-1">{x.text}</span>
-            {x.count > 1 && <span className="px-1 rounded-sm bg-raised text-muted text-[0.85em] num">×{x.count}</span>}
-            <button
-              className="text-dim hover:text-fg"
-              aria-label={t("common.close")}
-              onClick={(e) => {
-                e.stopPropagation();
-                dismiss(x.id);
-              }}
-            >
-              <X size={12} />
-            </button>
+            {head && <span className="text-muted shrink-0">{head}</span>}
+            <span className="flex-1">{text}</span>
+            {!lines && x.count > 1 && <span className="px-1 rounded-sm bg-raised text-muted text-[0.85em] num">×{x.count}</span>}
+            {close(x)}
           </div>
         );
       })}
+      {top && more}
     </div>
   );
 }
