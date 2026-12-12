@@ -83,6 +83,7 @@ fn answers_terrain_requests() {
     assert_eq!(s.requests, 1);
     assert_eq!(s.vehicles.len(), 1);
     assert_eq!(s.vehicles[0].pending, 3);
+    assert!(s.vehicles[0].asked_ms.is_some_and(|ms| ms < 2000));
 
     // On: one block per requested bit, with the source's heights.
     gcs.set_terrain_source(Some(Arc::new(Flat(584.4))));
@@ -161,4 +162,50 @@ fn answers_terrain_requests() {
         sleep(Duration::from_millis(20));
     }
     assert_eq!(gcs.terrain_status().vehicles[0].loaded, 3);
+}
+
+/// ArduPilot waiting for its SD card reports blocks pending but never asks:
+/// the status must show that it never asked.
+#[test]
+fn a_vehicle_that_reports_but_never_asks() {
+    let port = 14792;
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.set_terrain_source(Some(Arc::new(Flat(10.0))));
+    gcs.connect(&LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port,
+    })
+    .unwrap();
+    let mut v = mavlink::connect::<MavMessage>(&format!("udpout:127.0.0.1:{port}")).unwrap();
+    v.set_protocol_version(mavlink::MavlinkVersion::V2);
+    let me = MavHeader {
+        system_id: 1,
+        component_id: 1,
+        sequence: 0,
+    };
+    let t = Instant::now();
+    while gcs.target().0 != 1 {
+        assert!(t.elapsed() < Duration::from_secs(5), "vehicle not found");
+        v.send(&me, &hb()).unwrap();
+        sleep(Duration::from_millis(100));
+    }
+    // Nine grids still waiting for the SD card: 9 x 56 blocks pending.
+    let report = MavMessage::TERRAIN_REPORT(TERRAIN_REPORT_DATA {
+        lat: REQ.lat,
+        lon: REQ.lon,
+        pending: 504,
+        ..Default::default()
+    });
+    let t = Instant::now();
+    while gcs.terrain_status().vehicles.is_empty() {
+        assert!(t.elapsed() < Duration::from_secs(2), "report not kept");
+        v.send(&me, &report).unwrap();
+        sleep(Duration::from_millis(50));
+    }
+    sleep(Duration::from_millis(300));
+    let s = gcs.terrain_status();
+    let r = &s.vehicles[0];
+    assert_eq!((r.pending, r.loaded, r.asked_ms), (504, 0, None));
+    assert!(r.seen_ms >= 300, "{}", r.seen_ms);
+    assert_eq!(s.requests, 0);
 }

@@ -50,6 +50,11 @@ const SCALE: f64 = 0.011_131_884_502_145_034;
 /// the vehicle repeats a request until its blocks arrive.
 const REPEAT: Duration = Duration::from_millis(1500);
 
+/// A vehicle silent about terrain this long starts afresh when heard again
+/// (reconnected, rebooted, or another vehicle with its id): its old request
+/// and first-heard times say nothing about the new session.
+const GONE: Duration = Duration::from_secs(10);
+
 /// The grid point `row` north and `col` east of the corner, in degrees.
 pub fn grid_point(lat_e7: i32, lon_e7: i32, spacing: u16, row: u32, col: u32) -> (f64, f64) {
     let north = row as f64 * spacing as f64;
@@ -139,6 +144,12 @@ pub struct VehicleTerrain {
     pub current_height: Option<f32>,
     /// Milliseconds since this report.
     pub age_ms: u64,
+    /// Milliseconds since this vehicle last sent a `TERRAIN_REQUEST`, None if
+    /// it never did. ArduPilot asks nothing while it waits for its SD card,
+    /// so reports with blocks pending and no requests point there.
+    pub asked_ms: Option<u64>,
+    /// Milliseconds since this vehicle was first heard about terrain.
+    pub seen_ms: u64,
 }
 
 /// A place the vehicle was asked about with `TERRAIN_CHECK`, and its answer.
@@ -187,7 +198,28 @@ struct Counters {
     last_request: Option<Instant>,
     last_failure: Option<Instant>,
     reports: HashMap<u8, (Instant, TERRAIN_REPORT_DATA)>,
+    /// Last `TERRAIN_REQUEST` and first terrain message, by system id.
+    asked: HashMap<u8, Instant>,
+    first: HashMap<u8, Instant>,
     checks: Vec<(i32, i32, Option<f32>)>,
+}
+
+impl Counters {
+    /// A terrain message from `sysid`: start its session times afresh if it
+    /// was gone, before this message is recorded.
+    fn heard(&mut self, sysid: u8) {
+        let last = [
+            self.reports.get(&sysid).map(|(t, _)| *t),
+            self.asked.get(&sysid).copied(),
+        ]
+        .into_iter()
+        .flatten()
+        .max();
+        if last.is_none_or(|t| t.elapsed() >= GONE) {
+            self.asked.remove(&sysid);
+            self.first.insert(sysid, Instant::now());
+        }
+    }
 }
 
 /// Answers terrain requests from every vehicle on every link, on a thread
@@ -229,6 +261,8 @@ impl Server {
             let mut c = self.counters.lock().unwrap();
             c.requests += 1;
             c.last_request = Some(Instant::now());
+            c.heard(sysid);
+            c.asked.insert(sysid, Instant::now());
             // A vehicle that asks is listed even before its first report.
             c.reports.entry(sysid).or_insert_with(|| {
                 (
@@ -283,6 +317,7 @@ impl Server {
             }
             return;
         }
+        c.heard(sysid);
         c.reports.insert(sysid, (Instant::now(), r.clone()));
     }
 
@@ -319,6 +354,11 @@ impl Server {
                     terrain_height: known.then_some(r.terrain_height),
                     current_height: known.then_some(r.current_height),
                     age_ms: t.elapsed().as_millis() as u64,
+                    asked_ms: ms(c.asked.get(&sysid).copied()),
+                    seen_ms: c
+                        .first
+                        .get(&sysid)
+                        .map_or(0, |t| t.elapsed().as_millis() as u64),
                 }
             })
             .collect();
@@ -451,6 +491,28 @@ mod tests {
         assert!((d.data[1] - 240).abs() <= 1, "{:?}", d.data);
         assert!((d.data[4] - 230).abs() <= 1, "{:?}", d.data);
         assert!((d.data[15] - 310).abs() <= 1, "{:?}", d.data);
+    }
+
+    #[test]
+    fn a_vehicle_heard_again_after_a_gap_starts_afresh() {
+        let s = Server::default();
+        let r = TERRAIN_REPORT_DATA {
+            pending: 504,
+            ..Default::default()
+        };
+        s.report(1, &r);
+        // Pretend all of that was a minute ago (an earlier connection).
+        {
+            let mut c = s.counters.lock().unwrap();
+            let old = Instant::now() - Duration::from_secs(60);
+            c.first.insert(1, old);
+            c.asked.insert(1, old);
+            c.reports.get_mut(&1).unwrap().0 = old;
+        }
+        s.report(1, &r);
+        let v = &s.status().vehicles[0];
+        assert_eq!(v.asked_ms, None);
+        assert!(v.seen_ms < 1000, "{}", v.seen_ms);
     }
 
     #[test]
