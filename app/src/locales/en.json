@@ -5269,6 +5269,7 @@
     },
     "release": "Release to arm",
     "refused": "The vehicle refused",
+    "switchFailed": "Couldn't switch to {{name}}, so nothing was sent.",
     "onlyMode": "Only switch to {{mode}}",
     "onlyModeTip": "Change the mode without arming. Nothing happens until the vehicle is armed.",
     "checks": {

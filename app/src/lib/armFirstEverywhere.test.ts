@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { FleetVehicle, Telemetry, VehicleCommands, VehicleProfile } from "./core";
 import { armFirstFor, armFirstGo, closeArmFirst, useArmFirst } from "./armFirst";
-import { openPreview, useFleet } from "./fleet";
+import { openPreview, resetActiveSwitch, useFleet } from "./fleet";
 import { joyArmIntent } from "./joystick";
 import { useApp } from "./store";
 import table from "./vehicleCommands.fixture.json";
@@ -40,6 +40,7 @@ beforeEach(() => {
   invoke.mockReset();
   invoke.mockImplementation(async () => undefined);
   closeArmFirst();
+  resetActiveSwitch();
   useFleet.setState({ vehicles: [], dialog: null, menu: null, jobs: {} });
   // Vehicle 1 is active (a copter); vehicle 2 is another fleet vehicle (a plane).
   const profile = { kind: { firmware: "ardupilot", class: "copter", vtol: "no" }, commands: cmds("copter"), modes: [] } as unknown as VehicleProfile;
@@ -86,18 +87,31 @@ describe("vehicle right-click menu and Fleet panel", () => {
     expect(useFleet.getState().dialog).toMatchObject({ kind: "preview", action: "mode" });
   });
 
-  it("the slide for another fleet vehicle runs a fleet takeoff job for it", async () => {
+  it("the slide for another fleet vehicle makes it active, then arms and takes off in one command", async () => {
     useFleet.setState({ vehicles: [fleetVehicle(1, "copter"), fleetVehicle(2, "plane")] });
-    invoke.mockImplementation(async (cmd: unknown) => (cmd === "fleet_run" ? 7 : undefined));
+    const plane = { kind: { firmware: "ardupilot", class: "plane", vtol: "no" }, commands: cmds("plane"), modes: [] } as unknown as VehicleProfile;
+    invoke.mockImplementation(async (cmd: unknown) => {
+      // The core switches; the app's telemetry follows a moment later.
+      if (cmd === "set_active") setTimeout(() => useApp.setState({ profile: plane, t: { sysid: 2, armed: false, mode: "MANUAL" } as Telemetry }), 20);
+      return null;
+    });
     openPreview("mode", [2], { mode: "TAKEOFF" }, "menu");
-    const go = armFirstGo();
-    await vi.waitFor(() => expect(invoke.mock.calls.some((c) => c[0] === "fleet_run")).toBe(true));
-    const call = invoke.mock.calls.find((c) => c[0] === "fleet_run")!;
-    expect(call[1]).toMatchObject({ action: { kind: "takeoff" }, targets: [2] });
-    // Finish the job as done.
-    useFleet.setState({ jobs: { 7: { ...useFleet.getState().jobs[7], rows: { 2: { sysid: 2, state: "done", text: { key: "fleet.step.done" }, notes: [], attempt: 1, started: 0 } } } } as never });
-    expect(await go).toBe(true);
+    expect(await armFirstGo()).toBe(true);
+    const cmdsSent = invoke.mock.calls.map((c) => c[0]).filter((c) => !String(c).startsWith("plugin:"));
+    expect(cmdsSent).toEqual(["set_active", "arm_and_takeoff"]);
     expect(useArmFirst.getState().ask).toBeNull();
+  });
+
+  it("if the switch doesn't happen nothing is sent and the dialog says why", async () => {
+    useFleet.setState({ vehicles: [fleetVehicle(1, "copter"), fleetVehicle(3, "plane")] });
+    invoke.mockImplementation(async (cmd: unknown) => {
+      if (cmd === "set_active") throw { code: "unknown_vehicle" };
+      return null;
+    });
+    openPreview("mode", [3], { mode: "TAKEOFF" }, "menu");
+    expect(await armFirstGo()).toBe(false);
+    expect(invoke.mock.calls.map((c) => c[0])).not.toContain("arm_and_takeoff");
+    expect(useArmFirst.getState().error).toBeTruthy();
   });
 });
 
@@ -108,6 +122,8 @@ describe("joystick buttons", () => {
     expect(joyArmIntent({ type: "mode", mode: "AUTO" }, true, null, plane, false)).toBe("mission");
     expect(joyArmIntent({ type: "start_mission" }, true, null, plane, false)).toBe("mission");
     expect(joyArmIntent({ type: "start_mission" }, false, "not_armed", plane, false)).toBe("mission");
+    // The engine holds these back while disarmed and answers not_armed.
+    expect(joyArmIntent({ type: "mode", mode: "AUTO" }, false, "not_armed", plane, false)).toBe("mission");
   });
   it("not when armed, refused, or another mode", () => {
     expect(joyArmIntent({ type: "mode", mode: "TAKEOFF" }, true, null, plane, true)).toBeNull();

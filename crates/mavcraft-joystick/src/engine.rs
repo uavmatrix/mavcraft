@@ -1015,6 +1015,13 @@ impl Joystick {
         let c = |cmd: MavCmd, p: [f32; 7]| g.command_long(cmd, p);
         let r = match &a {
             Action::None | Action::DisableJoystick | Action::RelayToggle { .. } => Ok(()),
+            // TAKEOFF / AUTO / Start mission on a disarmed vehicle would
+            // do nothing (and a copter in AUTO then can't be armed): not
+            // sent; the app asks "Needs arming first" on `not_armed`.
+            Action::Mode { mode } if arm_first(g, Some(mode)) => {
+                Err(mavcraft_core::Error::NotArmed)
+            }
+            Action::StartMission if arm_first(g, None) => Err(mavcraft_core::Error::NotArmed),
             Action::Mode { mode } => g.set_mode(mode),
             Action::Arm => g.arm(true, false),
             Action::Disarm => g.arm(false, false),
@@ -1093,6 +1100,18 @@ impl Joystick {
             code,
             detail,
         });
+    }
+}
+
+/// Disarmed, and `mode` (or Start mission when `None`) waits for arming.
+fn arm_first(g: &Gcs, mode: Option<&str>) -> bool {
+    if g.telemetry().armed {
+        return false;
+    }
+    let kind = g.vehicle_kind();
+    match mode {
+        Some(m) => mavcraft_core::autopilot::waits_for_arming(kind, m).is_some(),
+        None => kind.commands().mission.is_some(),
     }
 }
 

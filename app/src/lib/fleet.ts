@@ -542,29 +542,23 @@ const ENDED: RowState[] = ["done", "skipped", "failed"];
  * each vehicle's end state once all have ended (or "failed" after `timeoutMs`).
  */
 export async function runQuiet(kind: Job["kind"], action: FleetAction, targets: number[], timeoutMs = 60_000): Promise<Record<number, RowState>> {
-  const rows = await runQuietRows(kind, action, targets, timeoutMs);
-  return Object.fromEntries(targets.map((s) => [s, rows[s].state])) as Record<number, RowState>;
-}
-
-/** `runQuiet`, with each vehicle's whole row (its text says why it failed). */
-export async function runQuietRows(kind: Job["kind"], action: FleetAction, targets: number[], timeoutMs = 60_000): Promise<Record<number, JobRow>> {
   const id = await core.fleetRun(action, targets);
   registerJob(id, kind, jobLabel(action), targets, action);
   return new Promise((resolve) => {
     const result = () => {
       const job = useFleet.getState().jobs[id];
-      return Object.fromEntries(targets.map((s) => [s, job?.rows[s] ?? { sysid: s, state: "pending", text: { key: "fleet.step.pending" }, notes: [], attempt: 0, started: Date.now() }])) as Record<number, JobRow>;
+      return Object.fromEntries(targets.map((s) => [s, job?.rows[s]?.state ?? "pending"])) as Record<number, RowState>;
     };
     let unsub = () => {};
     const timer = setTimeout(() => {
       unsub();
       const r = result();
-      for (const s of targets) if (!ENDED.includes(r[s].state)) r[s] = { ...r[s], state: "failed", text: { key: "fleet.fail.timeout", vars: { detail: "" } } };
+      for (const s of targets) if (!ENDED.includes(r[s])) r[s] = "failed";
       resolve(r);
     }, timeoutMs);
     const check = () => {
       const r = result();
-      if (!targets.every((s) => ENDED.includes(r[s].state))) return;
+      if (!targets.every((s) => ENDED.includes(r[s]))) return;
       clearTimeout(timer);
       unsub();
       resolve(r);

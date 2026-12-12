@@ -9,10 +9,9 @@ import i18n from "../i18n";
 import { core } from "./core";
 import { waitsForArming, type ArmIntent } from "./armIntent";
 import { errorText, run } from "./actions";
-import { guard, refuseViewOnly } from "./safety";
-import { runQuietRows, useFleet, vehicleName } from "./fleet";
+import { guard } from "./safety";
+import { makeActive, useFleet, vehicleName } from "./fleet";
 import type { ActionKind } from "./fleetPlan";
-import type { FleetAction } from "./core";
 import { useApp } from "./store";
 
 export { waitsForArming, type ArmIntent } from "./armIntent";
@@ -139,7 +138,7 @@ export async function armFirstGo(): Promise<boolean> {
   const a = st.ask;
   if (!a || st.busy) return false;
   useArmFirst.setState({ busy: true, error: null });
-  if (!st.forActive) return armFirstFleet(a);
+  if (!(await toTarget(a))) return false;
   try {
     const sent =
       a.intent === "takeoff"
@@ -158,29 +157,33 @@ export async function armFirstGo(): Promise<boolean> {
   }
 }
 
+/** Resolves true once the app's telemetry is for `sysid` (false after `ms`). */
+function activeSoon(sysid: number, ms = 3000): Promise<boolean> {
+  if (isActive(sysid)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => (unsub(), resolve(isActive(sysid))), ms);
+    const unsub = useApp.subscribe((s) => {
+      if (s.t?.sysid !== sysid) return;
+      clearTimeout(timer);
+      unsub();
+      resolve(true);
+    });
+  });
+}
+
 /**
- * Another vehicle of the fleet: its own fleet Takeoff (which arms first) or
- * Fly mission, as one job. A failure keeps the dialog open with its reason.
+ * Another vehicle of the fleet: make it the active one first, so the slide
+ * runs the very same checked commands as for the active vehicle (one
+ * arm-and-takeoff / arm-and-start-mission, its own armed and link state in
+ * the safety guard). False, with the reason in the dialog, when it can't be.
  */
-async function armFirstFleet(a: ArmFirstAsk): Promise<boolean> {
-  if (refuseViewOnly()) {
-    useArmFirst.setState({ busy: false });
-    return false;
-  }
-  const action: FleetAction = a.intent === "takeoff" ? { kind: "takeoff", alt: a.alt, alts: [[a.sysid, a.alt]] } : { kind: "flyMission", alt: a.alt, alts: [[a.sysid, a.alt]] };
-  try {
-    const rows = await runQuietRows(action.kind, action, [a.sysid]);
-    const row = rows[a.sysid];
-    if (row?.state === "done") {
-      closeArmFirst();
-      useApp.getState().toast("ok", `${vehicleName(a.sysid)}: ${i18n.t(a.intent === "takeoff" ? "armFirst.done.takeoff" : "armFirst.done.mission", { alt: a.alt })}`);
-      return true;
-    }
-    useArmFirst.setState({ busy: false, error: row ? String(i18n.t(row.text.key, { ...row.text.vars })) : i18n.t("errors.rejected") });
-  } catch (e) {
-    useArmFirst.setState({ busy: false, error: errorText(e) });
-  }
-  return false;
+async function toTarget(a: ArmFirstAsk): Promise<boolean> {
+  if (useArmFirst.getState().forActive || isActive(a.sysid)) return true;
+  // The core switches at once; the telemetry the guard and the dialog read follows a moment later.
+  const ok = (await makeActive(a.sysid)) && (await activeSoon(a.sysid));
+  if (ok) useArmFirst.setState({ forActive: true });
+  else useArmFirst.setState({ busy: false, error: i18n.t("armFirst.switchFailed", { name: vehicleName(a.sysid) }) });
+  return ok;
 }
 
 /**
@@ -188,18 +191,11 @@ async function armFirstFleet(a: ArmFirstAsk): Promise<boolean> {
  * nothing will happen until the vehicle is armed.
  */
 export async function armFirstOnlyMode(): Promise<boolean> {
-  const { ask: a, forActive } = useArmFirst.getState();
+  const a = useArmFirst.getState().ask;
   if (!a?.mode) return false;
   const mode = a.mode;
+  if (!(await toTarget(a))) return false;
   closeArmFirst();
-  if (!forActive) {
-    // A fleet mode job: if the vehicle is still disarmed it says so (fleet.note.waitsForArming).
-    if (refuseViewOnly()) return false;
-    const rows = await runQuietRows("mode", { kind: "mode", mode }, [a.sysid]).catch((e) => (useApp.getState().toast("error", errorText(e)), null));
-    const row = rows?.[a.sysid];
-    if (row && row.state !== "done") useApp.getState().toast("error", `${vehicleName(a.sysid)}: ${i18n.t(row.text.key, { ...row.text.vars })}`);
-    return row?.state === "done";
-  }
   let accepted = false;
   await guard({ kind: "mode", mode }, async () => (accepted = (await run(core.setMode(mode).then(() => true))) === true));
   if (accepted && disarmed()) noteDisarmedMode(mode);

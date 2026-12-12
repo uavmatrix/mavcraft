@@ -198,7 +198,8 @@ let bridged = false;
 /** What arming would start after a joystick button's action, when the vehicle is disarmed; else null. */
 export function joyArmIntent(a: Action, ok: boolean, code: string | null, cmds: VehicleCommands | null | undefined, armed: boolean | null): ArmIntent | null {
   if (armed !== false) return null;
-  if (a.type === "mode") return ok ? waitsForArming(cmds, a.mode) : null;
+  // The engine doesn't send these while disarmed: it answers `not_armed`.
+  if (a.type === "mode") return ok || code === "not_armed" ? waitsForArming(cmds, a.mode) : null;
   if (a.type === "start_mission") return ok || code === "not_armed" ? "mission" : null;
   return null;
 }
