@@ -598,6 +598,30 @@ pub enum ForgetOutcome {
     Muted,
 }
 
+/// The parameters an autopilot keeps its own system id in, its own name first.
+/// ArduPilot's SYSID_THISMAV is found as MAV_SYSID on 4.7 through its alias.
+/// PX4 autopilots: PX4 itself, then ACFLY (which says PX4 in its HEARTBEAT and
+/// reads Lk_SysId at boot).
+pub(crate) fn sysid_param_names(fw: Firmware) -> &'static [&'static str] {
+    match fw {
+        Firmware::ArduPilot => &["SYSID_THISMAV"],
+        Firmware::Px4 => &["MAV_SYS_ID", ACFLY_SYSID],
+        _ => &["SYSID_THISMAV", "MAV_SYS_ID", ACFLY_SYSID],
+    }
+}
+
+/// ACFLY's system id setting.
+pub(crate) const ACFLY_SYSID: &str = "Lk_SysId";
+
+/// After a restart for a new id, the old id heard again from this long on
+/// means the new one didn't stick (a restart takes a few seconds; until then
+/// the last messages from before it may still arrive).
+const OLD_ID_BACK_AFTER: Duration = Duration::from_secs(12);
+
+/// A vehicle given a new id by hand counts as moved once its old id has
+/// been quiet this long on its link.
+const MOVED_QUIET: Duration = Duration::from_secs(3);
+
 /// How long a link the user added waits for its vehicle to join by itself.
 pub const ADOPT_FOR: Duration = Duration::from_secs(600);
 
@@ -610,6 +634,9 @@ pub struct PairingState {
     /// in the fleet, remembered pairing or vehicle heard uses it. 0 when none
     /// is free.
     pub free_sysid: u8,
+    /// Every id a vehicle can't be given now (see `free_sysid`), for checking
+    /// an id the user types.
+    pub taken_sysids: Vec<u8>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1421,6 +1448,7 @@ impl Gcs {
         let f = self.inner.fleet.lock().unwrap();
         PairingState {
             free_sysid: f.free_sysid(),
+            taken_sysids: (1..=250).filter(|&s| f.sysid_taken(s)).collect(),
             candidates: f
                 .candidates
                 .iter()
@@ -1454,48 +1482,73 @@ impl Gcs {
     /// Add a new vehicle that was heard (the user said yes to it) to the fleet.
     /// Only a vehicle still being heard can be added.
     pub fn pair_add(&self, sysid: u8, link: &str) -> Result<(), Error> {
-        let (fw, class, url, conn, link_id) = {
+        let added = {
             let mut f = self.inner.fleet.lock().unwrap();
-            let key = f
-                .candidates
-                .iter()
-                .find(|((s, _), c)| *s == sysid && c.link_url == link)
-                .map(|(k, _)| *k)
-                .ok_or(Error::UnknownVehicle(sysid))?;
-            if f.vehicles.contains_key(&sysid) {
-                return Err(Error::SysidClash(sysid));
-            }
-            if f.candidates[&key].last_seen.elapsed() > LOST_AFTER {
-                return Err(Error::UnknownVehicle(sysid));
-            }
-            let c = f.candidates.remove(&key).unwrap();
-            f.adopt.remove(&c.link_url);
-            f.paired.insert(sysid);
-            f.ignored.remove(&sysid);
-            f.unpaired_on.remove(&key);
-            f.vehicles.insert(
-                sysid,
-                Entry {
-                    compid: 1,
-                    firmware: c.firmware,
-                    class: c.class,
-                    link_id: key.1,
-                    link_url: c.link_url.clone(),
-                    conn: c.conn.clone(),
-                    state: VehicleState::new(),
-                    last_seen: c.last_seen,
-                    health: LinkHealth::Ok,
-                    params: None,
-                    warning: None,
-                    paused: None,
-                    hl_primary: self.is_hl_link(&c.link_url),
-                    hl: None,
-                    left_url: None,
-                },
-            );
-            (c.firmware, c.class, c.link_url, c.conn, key.1)
+            self.pair_add_locked(&mut f, sysid, link)?
         };
-        let _ = link_id;
+        let conn = added.3.clone();
+        self.announce_added(sysid, added);
+        if self.inner.target_sys.load(Ordering::SeqCst) == 0 {
+            let _ = self.set_active(sysid);
+        } else {
+            self.request_streams_on(&conn, sysid, 1, false);
+        }
+        Ok(())
+    }
+
+    /// The fleet part of `pair_add`: the candidate heard on `link` becomes
+    /// the fleet's vehicle `sysid`. Nothing is announced yet.
+    fn pair_add_locked(
+        &self,
+        f: &mut Fleet,
+        sysid: u8,
+        link: &str,
+    ) -> Result<(Firmware, VehicleClass, String, Arc<Connection>), Error> {
+        let key = f
+            .candidates
+            .iter()
+            .find(|((s, _), c)| *s == sysid && c.link_url == link)
+            .map(|(k, _)| *k)
+            .ok_or(Error::UnknownVehicle(sysid))?;
+        if f.vehicles.contains_key(&sysid) {
+            return Err(Error::SysidClash(sysid));
+        }
+        if f.candidates[&key].last_seen.elapsed() > LOST_AFTER {
+            return Err(Error::UnknownVehicle(sysid));
+        }
+        let c = f.candidates.remove(&key).unwrap();
+        f.adopt.remove(&c.link_url);
+        f.paired.insert(sysid);
+        f.ignored.remove(&sysid);
+        f.unpaired_on.remove(&key);
+        f.vehicles.insert(
+            sysid,
+            Entry {
+                compid: 1,
+                firmware: c.firmware,
+                class: c.class,
+                link_id: key.1,
+                link_url: c.link_url.clone(),
+                conn: c.conn.clone(),
+                state: VehicleState::new(),
+                last_seen: c.last_seen,
+                health: LinkHealth::Ok,
+                params: None,
+                warning: None,
+                paused: None,
+                hl_primary: self.is_hl_link(&c.link_url),
+                hl: None,
+                left_url: None,
+            },
+        );
+        Ok((c.firmware, c.class, c.link_url, c.conn))
+    }
+
+    fn announce_added(
+        &self,
+        sysid: u8,
+        (fw, class, url, _): (Firmware, VehicleClass, String, Arc<Connection>),
+    ) {
         self.op(OpKind::Command {
             command: format!("PAIR #{sysid}"),
             params: Vec::new(),
@@ -1515,12 +1568,6 @@ impl Gcs {
             link: url,
         });
         self.emit(CoreEvent::PairingChanged);
-        if self.inner.target_sys.load(Ordering::SeqCst) == 0 {
-            let _ = self.set_active(sysid);
-        } else {
-            self.request_streams_on(&conn, sysid, 1, false);
-        }
-        Ok(())
     }
 
     /// Pair vehicles without the window, for this session only (the
@@ -1588,33 +1635,51 @@ impl Gcs {
         if new_sysid == 0 || new_sysid == GCS_SYSID || new_sysid == crate::gcs::our_sysid() {
             return Err(Error::Rejected(format!("system id {new_sysid}")));
         }
+        // The vehicle in the fleet with this id may be the one to change
+        // (either of two clashing drones can get the new id).
+        let in_fleet = self
+            .fleet()
+            .into_iter()
+            .find(|v| v.sysid == sysid && v.link == link);
         let (target, link_id) = {
             let f = self.inner.fleet.lock().unwrap();
             if f.sysid_taken(new_sysid) {
                 return Err(Error::SysidClash(new_sysid));
             }
-            let ((_, link_id), c) = f
+            let found = f
                 .candidates
                 .iter()
                 .find(|((s, _), c)| *s == sysid && c.link_url == link)
-                .ok_or(Error::UnknownVehicle(sysid))?;
+                .map(|((_, l), c)| (*l, c.firmware, c.class, c.armed, Arc::downgrade(&c.conn)))
+                .or_else(|| {
+                    let e = f.vehicles.get(&sysid).filter(|e| e.link_url == link)?;
+                    let armed = in_fleet.as_ref().is_some_and(|v| v.armed);
+                    Some((
+                        e.link_id,
+                        e.firmware,
+                        e.class,
+                        armed,
+                        Arc::downgrade(&e.conn),
+                    ))
+                });
+            let (link_id, fw, class, armed, conn) = found.ok_or(Error::UnknownVehicle(sysid))?;
             // Never reboot a vehicle that may be flying.
-            if c.armed {
+            if armed {
                 return Err(Error::Armed);
             }
             (
                 Target {
                     sys: sysid,
                     comp: 1,
-                    link_id: *link_id,
-                    fw: c.firmware,
-                    class: c.class,
+                    link_id,
+                    fw,
+                    class,
                     // Only parameters are written here, never a mode or a command.
-                    kind: Kind::new(c.firmware, c.class, 0, None),
-                    conn: Arc::downgrade(&c.conn),
+                    kind: Kind::new(fw, class, 0, None),
+                    conn,
                     slow: false,
                 },
-                *link_id,
+                link_id,
             )
         };
         let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
@@ -1624,14 +1689,7 @@ impl Gcs {
             let r = me.reassign_inner(job, &target, new_sysid, link_id);
             match &r {
                 Ok(()) => {
-                    // The old id is gone with the reboot: drop it from the list.
-                    me.inner
-                        .fleet
-                        .lock()
-                        .unwrap()
-                        .candidates
-                        .remove(&(sysid, link_id));
-                    me.emit(CoreEvent::PairingChanged);
+                    me.after_reassign(sysid, link_id, new_sysid);
                     me.step(job, sysid, FleetStep::Done)
                 }
                 Err(e) => me.step(
@@ -1660,6 +1718,158 @@ impl Gcs {
         Ok(job)
     }
 
+    /// A vehicle now speaks with `new_sysid` on `link_id` instead of `sysid`.
+    /// Drop the old id there (from the fleet too, if it was the fleet's
+    /// vehicle), add the vehicle under its new id, and let the drone that
+    /// clashed with it, if any, take the old id in the fleet.
+    fn after_reassign(&self, sysid: u8, link_id: u32, new_sysid: u8) {
+        let (was_fleet, new_url, other_url) = {
+            let mut f = self.inner.fleet.lock().unwrap();
+            f.candidates.remove(&(sysid, link_id));
+            let was_fleet = f.vehicles.get(&sysid).is_some_and(|e| e.link_id == link_id);
+            if was_fleet {
+                // Nothing still queued for the old id may reach the drone
+                // that takes it next.
+                f.current_job.remove(&sysid);
+                f.vehicles.remove(&sysid);
+            }
+            let new_url = f
+                .candidates
+                .get(&(new_sysid, link_id))
+                .map(|c| c.link_url.clone());
+            let other_url = if was_fleet {
+                f.candidates
+                    .iter()
+                    .find(|((s, _), _)| *s == sysid)
+                    .map(|(_, c)| c.link_url.clone())
+            } else {
+                None
+            };
+            (was_fleet, new_url, other_url)
+        };
+        if was_fleet {
+            self.emit(CoreEvent::FleetLeft { sysid });
+            if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+                self.activate_next(sysid);
+            }
+        }
+        // Errors here only mean it joined by itself already.
+        if let Some(url) = new_url {
+            let _ = self.pair_add(new_sysid, &url);
+        }
+        if let Some(url) = other_url {
+            let _ = self.pair_add(sysid, &url);
+        }
+        self.emit(CoreEvent::PairingChanged);
+    }
+
+    /// Put the drone heard with `sysid` on `link` in the fleet in place of
+    /// the vehicle that has that id now (two drones with one id: the user
+    /// wants to work on the other one, e.g. to change its id by hand). The
+    /// vehicle it replaces stays heard as a clash. Refused while either is
+    /// armed.
+    pub fn pair_swap(&self, sysid: u8, link: &str) -> Result<(), Error> {
+        if self.fleet().iter().any(|v| v.sysid == sysid && v.armed) {
+            return Err(Error::Armed);
+        }
+        {
+            // Check before touching anything: the drone is heard now, disarmed.
+            let f = self.inner.fleet.lock().unwrap();
+            let c = f
+                .candidates
+                .iter()
+                .find(|((s, _), c)| *s == sysid && c.link_url == link)
+                .map(|(_, c)| c)
+                .ok_or(Error::UnknownVehicle(sysid))?;
+            if c.armed {
+                return Err(Error::Armed);
+            }
+            if c.last_seen.elapsed() > LOST_AFTER {
+                return Err(Error::UnknownVehicle(sysid));
+            }
+        }
+        // The active vehicle's state and parameters are the old drone's: let
+        // go of them first so nothing is parked on the new drone's entry.
+        let was_active = self.inner.target_sys.load(Ordering::SeqCst) == sysid;
+        if was_active {
+            self.release_active(sysid);
+        }
+        // Replace under one lock; on failure the old vehicle stays.
+        let added = {
+            let mut f = self.inner.fleet.lock().unwrap();
+            let old = f.vehicles.remove(&sysid);
+            match self.pair_add_locked(&mut f, sysid, link) {
+                Ok(a) => {
+                    f.current_job.remove(&sysid);
+                    Ok(a)
+                }
+                Err(e) => {
+                    if let Some(old) = old {
+                        f.vehicles.insert(sysid, old);
+                    }
+                    Err(e)
+                }
+            }
+        };
+        match added {
+            Ok(a) => {
+                let conn = a.3.clone();
+                self.emit(CoreEvent::FleetLeft { sysid });
+                self.announce_added(sysid, a);
+                if was_active || self.inner.target_sys.load(Ordering::SeqCst) == 0 {
+                    let _ = self.set_active(sysid);
+                } else {
+                    self.request_streams_on(&conn, sysid, 1, false);
+                }
+                Ok(())
+            }
+            Err(e) => {
+                if was_active {
+                    let _ = self.set_active(sysid);
+                }
+                Err(e)
+            }
+        }
+    }
+
+    /// No active vehicle for now (its drone is being replaced in the fleet).
+    fn release_active(&self, old: u8) {
+        self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+        self.inner.target_sys.store(0, Ordering::SeqCst);
+        *self.inner.state.lock().unwrap() = VehicleState::new();
+        *self.inner.params.lock().unwrap() = ParamStore::default();
+        self.inner.subs.lock().unwrap().clear();
+        self.emit(CoreEvent::VehicleLost { sysid: old });
+    }
+
+    /// The fleet's vehicle `sysid` on `link` was given `new_sysid` by hand
+    /// (Parameters, then a restart): once it is heard there with the new id
+    /// and the old id has gone quiet, move it over as an automatic change
+    /// would, so a drone that clashed with it can take the old id.
+    pub fn pair_moved(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<(), Error> {
+        let link_id = {
+            let f = self.inner.fleet.lock().unwrap();
+            let e = f
+                .vehicles
+                .get(&sysid)
+                .filter(|e| e.link_url == link)
+                .ok_or(Error::UnknownVehicle(sysid))?;
+            if e.last_seen.elapsed() < MOVED_QUIET {
+                return Err(Error::Rejected(format!("system id {sysid} is still heard")));
+            }
+            let heard = f
+                .candidates
+                .get(&(new_sysid, e.link_id))
+                .is_some_and(|c| c.last_seen.elapsed() < LOST_AFTER);
+            if !heard {
+                return Err(Error::UnknownVehicle(new_sysid));
+            }
+            e.link_id
+        };
+        self.after_reassign(sysid, link_id, new_sysid);
+        Ok(())
+    }
+
     fn reassign_inner(
         &self,
         job: u64,
@@ -1667,11 +1877,6 @@ impl Gcs {
         new_sysid: u8,
         link_id: u32,
     ) -> Result<(), Error> {
-        let asked = if v.fw == Firmware::Px4 {
-            "MAV_SYS_ID"
-        } else {
-            "SYSID_THISMAV"
-        };
         self.step(
             job,
             v.sys,
@@ -1680,9 +1885,12 @@ impl Gcs {
                 attempt: 1,
             },
         );
-        // SYSID_THISMAV is MAV_SYSID from ArduPilot 4.7: write whichever the vehicle has.
-        let found = self
-            .find_param_on(v, asked)
+        // Each autopilot names its id setting differently (SYSID_THISMAV is
+        // MAV_SYSID from ArduPilot 4.7, found through its alias): ask for each
+        // name this firmware may use, its own first, and write the one it has.
+        let found = sysid_param_names(v.fw)
+            .iter()
+            .find_map(|n| self.find_param_on(v, n))
             .ok_or(Error::Timeout("parameter read"))?;
         let (name, ptype, current) = (found.name.as_str(), found.ptype, found.value);
         let sub = self.fleet_subscribe();
@@ -1693,7 +1901,9 @@ impl Gcs {
         // new one at the reboot. So listen for both ids, on this link only.
         let mut live = false;
         let mut ok = false;
+        let mut attempts = 0u8;
         for attempt in 0..3u8 {
+            attempts = attempt + 1;
             if attempt > 0 {
                 self.step(
                     job,
@@ -1741,6 +1951,20 @@ impl Gcs {
         if !ok {
             return Err(Error::Timeout("parameter write"));
         }
+        // Some autopilots (ACFLY) echo what was sent whether it was kept or
+        // not: read it back before restarting, unless the new id is live.
+        if !live {
+            // A late echo of a resent write would pass for the answer: let
+            // echoes still on the way arrive before asking.
+            thread::sleep(Duration::from_millis(if attempts > 1 { 2000 } else { 300 }));
+            // No answer: don't restart a drone whose id may not have changed.
+            let back = self
+                .find_param_on(v, name)
+                .ok_or(Error::Timeout("parameter read-back"))?;
+            if (back.value - new_sysid as f64).abs() > 0.5 {
+                return Err(Error::Rejected(format!("{name} stayed {}", back.value)));
+            }
+        }
         self.step(
             job,
             v.sys,
@@ -1785,10 +2009,29 @@ impl Gcs {
                 what: "newId".into(),
             },
         );
-        let end = Instant::now() + Duration::from_secs(60);
+        let rebooted = Instant::now();
+        let end = rebooted + Duration::from_secs(60);
         while Instant::now() < end {
             {
                 let f = self.inner.fleet.lock().unwrap();
+                // Back after the restart with the old id: the setting didn't
+                // stick. Say so instead of waiting out the minute.
+                let old_back = !live
+                    && rebooted.elapsed() > OLD_ID_BACK_AFTER
+                    && (f
+                        .candidates
+                        .get(&(v.sys, link_id))
+                        .is_some_and(|c| c.last_seen.elapsed() < Duration::from_secs(1))
+                        || f.vehicles.get(&v.sys).is_some_and(|e| {
+                            e.link_id == link_id && e.last_seen.elapsed() < Duration::from_secs(1)
+                        }))
+                    && !f.candidates.contains_key(&(new_sysid, link_id));
+                if old_back {
+                    return Err(Error::Rejected(format!(
+                        "it restarted and still uses id {}; set {name} to {new_sysid} on it and restart it",
+                        v.sys
+                    )));
+                }
                 let joined = f
                     .vehicles
                     .get(&new_sysid)

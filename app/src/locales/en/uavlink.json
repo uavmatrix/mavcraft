@@ -55,17 +55,29 @@
   "addLocalHelp": "Each vehicle needs its own link. Vehicles you already have stay connected, and the vehicle heard on the new link joins by itself. Other new vehicles show in the Fleet list for you to add.",
   "clash": {
     "title": "Two vehicles use the same ID",
-    "sub": "{{name}} has system ID {{sysid}}, like {{other}}.",
+    "sub": "{{name}} and {{other}} both have system ID {{sysid}}.",
     "why": "MAVLink tells vehicles apart by their system ID, so MavCraft can't show or fly both until one changes.",
-    "what": "MavCraft can give {{name}} ID {{to}}: it sets the ID on the vehicle and restarts its autopilot, which takes about half a minute. The vehicle must be disarmed.",
+    "what": "MavCraft can give {{name}} ID {{to}}: it sets the ID on the drone and restarts its autopilot, which takes about half a minute. The drone must be disarmed.",
     "armed": "{{name}} is armed. Land and disarm it first.",
     "fix": "Give it ID {{to}}",
     "notNow": "Not now",
     "close": "Close",
     "working": "Giving {{name}} ID {{to}}…",
     "done": "{{name}} is now ID {{to}} and joins the fleet.",
-    "failed": "The ID didn't change. Try again, or set SYSID_THISMAV on the vehicle.",
+    "failed": "The ID didn't change.",
     "notStarted": "Couldn't start: {{error}}",
-    "noFree": "Every system ID from 1 to 250 is taken in the fleet, so MavCraft can't pick a free one for {{name}}. Remove a vehicle you no longer use first."
+    "noFree": "Every system ID from 1 to 250 is taken in the fleet, so MavCraft can't pick a free one for {{name}}. Remove a vehicle you no longer use first.",
+    "which": "Which drone gets a new ID?",
+    "newcomer": "not shown now",
+    "inFleet": "in the fleet now",
+    "armedShort": "Armed",
+    "newId": "New ID",
+    "idFree": "free",
+    "idRange": "Use 1 to 250",
+    "idTaken": "{{id}} is taken",
+    "manual": "Change it manually",
+    "manualHelp": "Show {{name}} in the fleet and open Parameters at its ID setting",
+    "chip": "Same ID as {{other}}",
+    "chipHelp": "This drone has system ID {{sysid}}, like {{other}}, so MavCraft can't show it. Click to fix."
   }
 }

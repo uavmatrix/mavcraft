@@ -2183,6 +2183,8 @@ pub fn run() {
             fleet::pair_add,
             fleet::pair_reassign,
             fleet::link_reassign,
+            fleet::pair_swap,
+            fleet::pair_moved,
             fleet::unpair,
             fleet::start_demo_fleet,
             demo::start_demo_mode,

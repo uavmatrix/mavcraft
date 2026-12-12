@@ -267,13 +267,7 @@ fn new_vehicles_wait_to_be_added_and_id_clash() {
     let job = gcs.pair_reassign(1, "udpin:127.0.0.1:14832", 7).unwrap();
     let r = wait_job(&events, job, 1, Duration::from_secs(30));
     assert_eq!(r[&1], "done", "{r:?}");
-    wait_until("new id can be added", Duration::from_secs(3), || {
-        gcs.pairing()
-            .candidates
-            .iter()
-            .any(|c| c.sysid == 7 && c.can_add)
-    });
-    gcs.pair_add(7, "udpin:127.0.0.1:14832").unwrap();
+    // The user asked for it: it joins the fleet under its new id.
     wait_until("three in the fleet", Duration::from_secs(3), || {
         gcs.fleet().len() == 3
     });
@@ -371,12 +365,15 @@ fn id_clash_fix_on_ardupilot_47() {
         .fleet()
         .iter()
         .any(|v| v.sysid == 1 && v.link == "udpin:127.0.0.1:14865"));
-    wait_until("new id can be added", Duration::from_secs(3), || {
-        gcs.pairing()
-            .candidates
-            .iter()
-            .any(|c| c.sysid == 3 && c.can_add && !c.clash)
-    });
+    wait_until(
+        "in the fleet with the new id",
+        Duration::from_secs(3),
+        || {
+            gcs.fleet()
+                .iter()
+                .any(|v| v.sysid == 3 && v.link == "udpin:127.0.0.1:14866")
+        },
+    );
 }
 
 /// Distance in metres between two points (small distances).

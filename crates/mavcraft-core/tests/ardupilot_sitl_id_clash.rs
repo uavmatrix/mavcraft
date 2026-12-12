@@ -125,15 +125,8 @@ fn ardupilot_id_clash_sitl() {
     let r = end(&steps.lock().unwrap()).unwrap();
     assert!(r.is_ok(), "id change failed: {r:?}");
 
-    // The new id is heard on the second link only; copter 1 stays on the first.
-    wait_until("id 3 can be added", Duration::from_secs(30), || {
-        gcs.pairing()
-            .candidates
-            .iter()
-            .any(|c| c.sysid == 3 && c.link == url_b && c.can_add && !c.clash)
-    });
-    gcs.pair_add(3, &url_b).unwrap();
-    wait_until("both in the fleet", Duration::from_secs(10), || {
+    // The new id joins on the second link only; copter 1 stays on the first.
+    wait_until("both in the fleet", Duration::from_secs(30), || {
         let f = gcs.fleet();
         f.iter()
             .any(|v| v.sysid == 1 && v.link == format!("udpin:127.0.0.1:{PORT}"))

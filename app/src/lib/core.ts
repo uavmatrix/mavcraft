@@ -1004,6 +1004,8 @@ export interface PairingState {
   candidates: PairCandidate[];
   /** The lowest id free to give a vehicle on a clash (none in the fleet, remembered or heard uses it); 0 when none is. */
   free_sysid: number;
+  /** Every id a vehicle can't be given now. */
+  taken_sysids: number[];
 }
 
 export type ForgetOutcome = { kind: "closedLink"; url: string } | { kind: "muted" };
@@ -1366,6 +1368,10 @@ export const core = {
   pairReassign: (sysid: number, link: string, newSysid: number) => invoke<number>("pair_reassign", { sysid, link, newSysid }),
   /** Fix a system id clash on a UAVcast direct link, without the Pair window. Refused while that drone is armed. */
   linkReassign: (sysid: number, link: string, newSysid: number) => invoke<number>("link_reassign", { sysid, link, newSysid }),
+  /** Put the drone on `link` in the fleet in place of the vehicle with the same id. */
+  pairSwap: (sysid: number, link: string) => invoke<void>("pair_swap", { sysid, link }),
+  /** The fleet's vehicle on `link` now speaks as `newSysid` (changed by hand): move it. */
+  pairMoved: (sysid: number, link: string, newSysid: number) => invoke<void>("pair_moved", { sysid, link, newSysid }),
   unpair: (sysid: number) => invoke<void>("unpair", { sysid }),
   disconnect: () => invoke<void>("disconnect"),
   linkInfo: () => invoke<LinkInfo>("link_info"),

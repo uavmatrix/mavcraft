@@ -21,6 +21,7 @@ import { linkAddress, linkText } from "../lib/linkLabel";
 import { formatBytes, hlLinkFor, hlState, isHighLatency, setHighLatency, totalBytes, useHighLatency } from "../lib/highLatency";
 import type { HighLatencyLink } from "../lib/core";
 import { firmwareKey } from "../lib/acfly";
+import { openClash } from "./LinkClashPrompt";
 
 type Tone = "ok" | "warn" | "bad";
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
@@ -185,6 +186,11 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   const { t } = useTranslation();
   const vehicles = useFleet((f) => f.vehicles);
   const on = vehicles.filter((v) => v.link === url);
+  // A drone heard here with the id of a fleet vehicle on another link: it
+  // isn't shown, so the row says so until the clash is fixed.
+  const clash = useFleet((f) => f.pairing.candidates.find((c) => c.link === url && c.clash));
+  const clashWith = clash ? vehicles.find((v) => v.sysid === clash.sysid && v.link !== url) : undefined;
+  const clashName = clashWith ? (isUavlink(clashWith.link) ? droneName(clashWith.link.slice(UAVLINK_PREFIX.length)) : vehicleName(clashWith.sysid)) : "";
   const isUav = isUavlink(url);
   const id = isUav ? url.slice(UAVLINK_PREFIX.length) : null;
   const uav = useUavLinkFor(id);
@@ -261,7 +267,28 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
                 · {formatBytes(totalBytes(satLink))}
               </span>
             )}
-            {sum?.noTelemetry && !(lead && lead.health !== "ok") && (
+            {clash && (
+              <span
+                role="button"
+                tabIndex={0}
+                className="shrink-0 px-1 rounded-sm bg-warn/15 text-warn font-semibold cursor-pointer hover:bg-warn/25"
+                title={t("uavlink.clash.chipHelp", { sysid: clash.sysid, other: clashName })}
+                data-clash-chip
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openClash(clash);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.stopPropagation();
+                    openClash(clash);
+                  }
+                }}
+              >
+                {t("uavlink.clash.chip", { other: clashName })}
+              </span>
+            )}
+            {sum?.noTelemetry && !clash && !(lead && lead.health !== "ok") && (
               <span className="shrink-0 text-warn" data-no-telemetry>
                 · {t("uavlink.noTelemetry")}
               </span>
