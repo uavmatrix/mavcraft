@@ -206,22 +206,22 @@ pub fn plane_lead(leader_heading: f32, slot: &Target) -> Target {
 
 /// The airspeed (m/s) for a plane wingman `behind` metres behind its slot
 /// while the leader flies at `leader` m/s: faster when behind, slower when
-/// ahead, within `PLANE_SPEED_SPAN` of the leader and the wingman's own
-/// `min`..`max` (its AIRSPEED_MIN/MAX, when known).
+/// ahead, within `PLANE_SPEED_SPAN` of the leader. The wingman's own limits
+/// (`min`..`max`, its airspeed min/max when known) come last and win, the
+/// minimum above all, so it never stalls or overspeeds to keep up.
 pub fn plane_speed(leader: f32, behind: f64, min: Option<f32>, max: Option<f32>) -> f32 {
     let want = leader + PLANE_SPEED_GAIN * behind as f32;
-    let mut lo = (leader - PLANE_SPEED_SPAN).max(1.0);
-    let mut hi = leader + PLANE_SPEED_SPAN;
-    if let Some(m) = min.filter(|m| m.is_finite() && *m > 0.0) {
-        lo = lo.max(m);
-    }
+    let mut v = want.clamp(
+        (leader - PLANE_SPEED_SPAN).max(1.0),
+        leader + PLANE_SPEED_SPAN,
+    );
     if let Some(m) = max.filter(|m| m.is_finite() && *m > 0.0) {
-        hi = hi.min(m);
+        v = v.min(m);
     }
-    if hi < lo {
-        return lo;
+    if let Some(m) = min.filter(|m| m.is_finite() && *m > 0.0) {
+        v = v.max(m);
     }
-    want.clamp(lo, hi)
+    v
 }
 
 /// Why a wingman left the formation.
@@ -366,6 +366,9 @@ mod tests {
         );
         assert_eq!(plane_speed(20.0, -10_000.0, Some(15.0), None), 15.0);
         assert_eq!(plane_speed(20.0, 10_000.0, None, Some(25.0)), 25.0);
+        // A leader faster than the wingman can fly: its own maximum wins.
+        assert_eq!(plane_speed(40.0, 0.0, Some(15.0), Some(25.0)), 25.0);
+        assert_eq!(plane_speed(8.0, 0.0, Some(15.0), Some(25.0)), 15.0);
         // A broken min > max still gives the safe (higher) speed.
         assert_eq!(plane_speed(20.0, 0.0, Some(30.0), Some(22.0)), 30.0);
     }

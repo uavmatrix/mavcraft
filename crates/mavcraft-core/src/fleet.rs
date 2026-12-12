@@ -204,6 +204,9 @@ pub(crate) struct Fleet {
     /// Formation flight reads it to tell a wingman's own new orders (it
     /// leaves) from a camera trigger (it stays).
     pub(crate) last_command: BTreeMap<u8, LastCommand>,
+    /// The newest command for each vehicle that steered it (kept apart, so
+    /// a camera trigger right after Fly to doesn't hide the Fly to).
+    pub(crate) last_steer: BTreeMap<u8, LastCommand>,
     /// Vehicles heard on more than one link (the same vehicle, not a clash).
     mirrors: crate::mirror::Mirrors,
 }
@@ -2151,6 +2154,9 @@ impl Gcs {
             };
             for s in &targets {
                 f.current_job.insert(*s, job);
+                if last.steers {
+                    f.last_steer.insert(*s, last.clone());
+                }
                 f.last_command.insert(*s, last.clone());
             }
         }

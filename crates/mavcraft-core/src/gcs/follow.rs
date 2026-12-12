@@ -172,14 +172,13 @@ impl Gcs {
             let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
             let mut f = self.inner.fleet.lock().unwrap();
             f.current_job.insert(sysid, job);
-            f.last_command.insert(
-                sysid,
-                fleet::LastCommand {
-                    job,
-                    kind: "followMe",
-                    steers: true,
-                },
-            );
+            let last = fleet::LastCommand {
+                job,
+                kind: "followMe",
+                steers: true,
+            };
+            f.last_steer.insert(sysid, last.clone());
+            f.last_command.insert(sysid, last);
         }
         if how.method == FollowMethod::PositionTarget || v.fw == autopilot::Firmware::ArduPilot {
             if let Err(e) = self.follow_mode(&v, how.mode) {

@@ -415,14 +415,13 @@ impl Gcs {
                 if let Some(l) = l {
                     l.job = job;
                     f.current_job.insert(w.sysid, job);
-                    f.last_command.insert(
-                        w.sysid,
-                        fleet::LastCommand {
-                            job,
-                            kind: "formation",
-                            steers: true,
-                        },
-                    );
+                    let last = fleet::LastCommand {
+                        job,
+                        kind: "formation",
+                        steers: true,
+                    };
+                    f.last_steer.insert(w.sysid, last.clone());
+                    f.last_command.insert(w.sysid, last);
                 }
             }
         }
@@ -525,16 +524,20 @@ impl Gcs {
     }
 
     /// Give a plane wingman its own cruise speed back once the formation
-    /// stops setting it.
+    /// stops setting it, if its id still belongs to the same vehicle.
     fn formation_cruise(&self, l: &Live) {
         if let (Some(p), Some(_)) = (l.plane, l.last_speed) {
-            if let Some(c) = p.cruise {
+            let same = self
+                .fleet_target(l.v.sys)
+                .is_ok_and(|now| same_vehicle(now.kind, l.v.kind));
+            if let Some(c) = p.cruise.filter(|_| same) {
                 self.formation_speed(&l.v, c);
             }
         }
     }
 
-    /// Read a plane's airspeed limits by their 4.5+ names, else the old ones.
+    /// Read a plane's airspeed limits: ArduPilot by the 4.5+ names, else the
+    /// old ones; PX4 by its FW_AIRSPD_* names.
     fn plane_speeds(&self, v: &Target) -> PlaneSpeeds {
         let read = |names: &[(&str, f64)]| {
             names.iter().find_map(|(n, scale)| {
@@ -543,6 +546,13 @@ impl Gcs {
                     .filter(|x| x.is_finite() && *x > 0.0)
             })
         };
+        if v.fw == autopilot::Firmware::Px4 {
+            return PlaneSpeeds {
+                min: read(&[("FW_AIRSPD_MIN", 1.0)]),
+                max: read(&[("FW_AIRSPD_MAX", 1.0)]),
+                cruise: read(&[("FW_AIRSPD_TRIM", 1.0)]),
+            };
+        }
         PlaneSpeeds {
             min: read(&[("AIRSPEED_MIN", 1.0), ("ARSPD_FBW_MIN", 1.0)]),
             max: read(&[("AIRSPEED_MAX", 1.0), ("ARSPD_FBW_MAX", 1.0)]),
@@ -559,6 +569,13 @@ impl Gcs {
             return Some(why);
         }
         let f = self.inner.fleet.lock().unwrap();
+        // A steering command sent after it joined wins, even if a camera
+        // trigger or the like came after that.
+        if let Some(c) = f.last_steer.get(&w.v.sys).filter(|c| c.job > w.job) {
+            return Some(Leave::OtherCommand {
+                command: c.kind.to_string(),
+            });
+        }
         let now = f.current_job.get(&w.v.sys).copied();
         match f.last_command.get(&w.v.sys) {
             Some(c) if Some(c.job) == now && !c.steers => {
@@ -590,7 +607,17 @@ impl Gcs {
                 .map(|l| {
                     l.as_ref().map(|l| {
                         s.spawn(|| {
-                            let speeds = l.plane.map(|_| self.plane_speeds(&l.v));
+                            // Stopped, taken out or given another command
+                            // meanwhile: don't switch it; the first tick
+                            // drops it with the reason.
+                            let gone = || {
+                                stop.load(Ordering::SeqCst)
+                                    || !self.is_current(l.job, l.v.sys)
+                                    || sh.remove.lock().unwrap().contains_key(&l.v.sys)
+                            };
+                            if gone() {
+                                return Ok(None);
+                            }
                             let r = if l.how.method == FollowMethod::PositionTarget
                                 || l.v.fw == autopilot::Firmware::ArduPilot
                             {
@@ -598,7 +625,9 @@ impl Gcs {
                             } else {
                                 Ok(())
                             };
-                            r.map(|()| speeds)
+                            // Its limits after the switch, so reading them
+                            // doesn't hold it up.
+                            r.map(|()| l.plane.map(|_| self.plane_speeds(&l.v)))
                         })
                     })
                 })

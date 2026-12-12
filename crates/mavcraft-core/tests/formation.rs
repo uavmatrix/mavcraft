@@ -205,6 +205,8 @@ fn wingmen_keep_their_slots_and_leave_on_other_commands() {
     let before = *changes.lock().unwrap();
     gcs.fleet_run(FleetAction::Rtl { alts: Vec::new() }, vec![3])
         .unwrap();
+    // A camera trigger right after doesn't hide the Return.
+    let _ = gcs.fleet_run(FleetAction::TriggerCamera, vec![3]);
     wait_until("#3 left", Duration::from_secs(5), || {
         gcs.formation_status(1).wingmen.iter().any(|w| {
             w.sysid == 3
