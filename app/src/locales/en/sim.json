@@ -1,4 +1,5 @@
 {
+  "vehicleName": "Sim {{n}}",
   "planFailed": "Could not upload the plan to the simulator",
   "button": "Simulator",
   "buttonHelp": "Start ArduPilot SITL: the real autopilot flying a simulated vehicle on this computer",
@@ -7,8 +8,16 @@
   "badgeHelp": "Simulated vehicles (ArduPilot SITL) are running. Click to open the Simulator.",
   "intro": "Runs the real ArduPilot code on this computer with a simulated airframe. Plan a mission and fly it here first.",
   "home": "Home",
-  "homeNone": "not picked",
   "homeHint": "Drag the orange pin on the map, or right-click the map › Simulate here",
+  "homeFrom": {
+    "picked": "Picked by you on the map",
+    "plan": "From the plan's home",
+    "drone": "The connected drone's home",
+    "lastDrone": "Home of the last drone you connected",
+    "town": "Default spot (no drone connected yet)"
+  },
+  "homeAuto": "Use the drone's home",
+  "homeAutoHint": "Forget the picked spot: start at the home of the connected drone, or the last one you connected",
   "pin": "Simulator home · drag me",
   "vehicle": "Vehicle",
   "class": {

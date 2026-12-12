@@ -195,6 +195,7 @@ async fn connect(
     state: State<'_, AppState>,
     url: String,
     adopt: Option<bool>,
+    only_sysid: Option<u8>,
 ) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
     // The user picked this link for a vehicle: the first one heard joins by itself.
@@ -214,7 +215,8 @@ async fn connect(
         let wait = if rebooted { 3000 } else { 400 };
         tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
     }
-    blocking(&state.gcs, move |g| g.connect(&cfg)).await
+    // A simulator's link: only its own vehicle may ever join there.
+    blocking(&state.gcs, move |g| g.connect_pinned(&cfg, only_sysid)).await
 }
 
 #[derive(Serialize)]

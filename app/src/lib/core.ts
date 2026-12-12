@@ -893,6 +893,8 @@ export interface FleetVehicle {
   commands: VehicleCommands;
   active: boolean;
   link: string;
+  /** A built-in simulator (its link is pinned to it). */
+  sim?: boolean;
   health: LinkHealth;
   /** Heard only over a high latency (satellite) link now. */
   high_latency: boolean;
@@ -1318,7 +1320,8 @@ export const core = {
   uavlinkOpenDashboard: (id: string, title?: string) => invoke<void>("uavlink_open_dashboard", { id, title }),
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
   /** `adopt`: the user picked this link for a vehicle, so the first vehicle heard there joins the fleet by itself. */
-  connect: (url: string, adopt = false) => invoke<void>("connect", { url, adopt }),
+  /** `onlySysid`: a built-in simulator's link, where only that vehicle may ever join. */
+  connect: (url: string, adopt = false, onlySysid?: number) => invoke<void>("connect", { url, adopt, onlySysid }),
   videoDetect: (playing?: string) => invoke<VideoSource[]>("video_detect", { playing }),
   appVersion: () => invoke<{ version: string; git: string }>("app_version"),
   /** Open an https or mailto link outside the app. */
@@ -1355,7 +1358,8 @@ export const core = {
   /** A simulated balloon or rocket flight, `speed` flight seconds per second. */
   startDemoFlight: (kind: FlightKind, speed: number) => invoke<void>("start_demo_flight", { kind, speed }),
   /** `adopt`: added for a vehicle (Add vehicle), so the first vehicle heard there joins the fleet by itself; any later new one waits to be added. */
-  addLink: (url: string, adopt = false) => invoke<void>("add_link", { url, adopt }),
+  /** `onlySysid`: a built-in simulator's link, where only that vehicle may ever join. */
+  addLink: (url: string, adopt = false, onlySysid?: number) => invoke<void>("add_link", { url, adopt, onlySysid }),
   removeLink: (url: string) => invoke<void>("remove_link", { url }),
   fleetList: () => invoke<FleetVehicle[]>("fleet_list"),
   setActive: (sysid: number) => invoke<void>("set_active", { sysid }),

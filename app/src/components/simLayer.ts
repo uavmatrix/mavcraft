@@ -24,6 +24,7 @@ export function simLayer(map: L.Map) {
   const heading = L.polyline([], { color: COLOR, weight: 2, opacity: 0.9, interactive: false });
   group.addLayer(heading).addLayer(pin);
   let dragging = false;
+  let last: { lat: number; lon: number } | null = null;
 
   const place = (lat: number, lon: number) => {
     pin.setLatLng([lat, lon]);
@@ -40,24 +41,18 @@ export function simLayer(map: L.Map) {
   const sync = () => {
     const open = useApp.getState().drawer === "sim";
     if (!open) {
+      last = null;
       group.remove();
       return;
     }
     if (!map.hasLayer(group)) group.addTo(map);
     if (dragging) return;
-    const saved = useSimPrefs.getState();
-    if (saved.lat === 0 && saved.lon === 0) {
-      // Nothing picked yet: start from the vehicle or this map's centre and remember it.
-      const fb = simHome();
-      const c = map.getCenter();
-      if (fb.lat !== 0 || fb.lon !== 0) setSimHome(fb.lat, fb.lon);
-      else setSimHome(c.lat, c.lng);
-      return;
-    }
-    const h = { lat: saved.lat, lon: saved.lon };
+    const h = simHome();
+    const moved = !last || last.lat !== h.lat || last.lon !== h.lon;
+    last = h;
     place(h.lat, h.lon);
-    // Opened, or moved from elsewhere (Plan, the map menu): bring the pin into view.
-    if (!map.getBounds().pad(-0.05).contains([h.lat, h.lon])) map.setView([h.lat, h.lon], Math.max(map.getZoom(), 15), { animate: false });
+    // Opened, or moved from elsewhere (Plan, the map menu, the vehicle's home): bring the pin into view.
+    if (moved && !map.getBounds().pad(-0.05).contains([h.lat, h.lon])) map.setView([h.lat, h.lon], Math.max(map.getZoom(), 15), { animate: false });
   };
   pin.on("dragstart", () => (dragging = true));
   pin.on("drag", () => {
@@ -72,6 +67,11 @@ export function simLayer(map: L.Map) {
   map.on("zoomend", sync);
   const un1 = useApp.subscribe((s, p) => {
     if (s.drawer !== p.drawer) sync();
+    // Not picked: the pin follows the drone's home (it arrives a little after connecting).
+    else if (s.drawer === "sim" && !dragging && s.t !== p.t && last) {
+      const h = simHome();
+      if (h.lat !== last.lat || h.lon !== last.lon) sync();
+    }
   });
   const un2 = useSimPrefs.subscribe(sync);
   sync();

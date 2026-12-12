@@ -2,7 +2,8 @@
 // (filter, Add vehicle) and one compact row per open link. Built to stay calm
 // with many vehicles: two short lines per link, actions as icon buttons, and
 // only a row that needs you (approval code, error) grows.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Usb, Video, X } from "lucide-react";
@@ -317,11 +318,13 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
 function CameraButton({ cams, all }: { cams: string[]; all: string[] }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, () => setOpen(false));
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const { menuRef, style } = useAnchoredMenu(open, () => setOpen(false), btnRef);
   const label = (u: string) => t("uavlink.showCamera", { n: all.indexOf(u) + 1 });
   return (
-    <span className="relative" ref={ref}>
+    <span className="relative">
       <button
+        ref={btnRef}
         className="btn btn-ghost h-6 w-8 px-0 gap-0.5 text-muted"
         title={cams.length === 1 ? label(cams[0]) : t("connections.cameras")}
         onClick={() => (cams.length === 1 ? makeMain(cams[0]) : setOpen((o) => !o))}
@@ -329,23 +332,26 @@ function CameraButton({ cams, all }: { cams: string[]; all: string[] }) {
         <Video size={13} />
         {cams.length > 1 && <span className="text-[9px] font-semibold">{cams.length}</span>}
       </button>
-      {open && (
-        <div className="absolute end-0 top-full mt-1 z-20 min-w-32 rounded-md border border-line bg-panel shadow-lg py-1">
-          {cams.map((u) => (
-            <button
-              key={u}
-              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
-              onClick={() => {
-                makeMain(u);
-                setOpen(false);
-              }}
-            >
-              <Video size={12} className="text-dim" />
-              {label(u)}
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div ref={menuRef} role="menu" style={style} onPointerDown={(e) => e.stopPropagation()} className="fixed z-[3000] min-w-32 rounded-md border border-line bg-panel shadow-lg py-1">
+            {cams.map((u) => (
+              <button
+                key={u}
+                role="menuitem"
+                className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
+                onClick={() => {
+                  makeMain(u);
+                  setOpen(false);
+                }}
+              >
+                <Video size={12} className="text-dim" />
+                {label(u)}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </span>
   );
 }
@@ -355,14 +361,16 @@ function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: str
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const ref = useDismiss(open, () => setOpen(false));
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const { menuRef, style } = useAnchoredMenu(open, () => setOpen(false), btnRef);
   return (
-    <span className="relative" ref={ref}>
-      <button className="btn btn-ghost h-6 w-6 p-0 text-muted" title={t("connections.more")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <span className="relative">
+      <button ref={btnRef} className="btn btn-ghost h-6 w-6 p-0 text-muted" title={t("connections.more")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <MoreHorizontal size={13} />
       </button>
-      {open && (
-        <div role="menu" className="absolute end-0 top-full mt-1 z-20 min-w-44 rounded-md border border-line bg-panel shadow-lg py-1">
+      {open &&
+        createPortal(
+        <div ref={menuRef} role="menu" style={style} onPointerDown={(e) => e.stopPropagation()} className="fixed z-[3000] min-w-44 rounded-md border border-line bg-panel shadow-lg py-1">
           <button
             role="menuitem"
             className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
@@ -421,8 +429,9 @@ function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: str
               {t("fleet.links.remove")}
             </button>
           )}
-        </div>
-      )}
+        </div>,
+        document.body,
+        )}
     </span>
   );
 }
@@ -541,23 +550,58 @@ function VehicleFacts({ v }: { v: FleetVehicle }) {
 }
 
 /** Close a small menu on a click outside it or Escape. */
-function useDismiss(open: boolean, onClose: () => void) {
-  const ref = useRef<HTMLSpanElement>(null);
+/**
+ * A dropdown under `anchor`, drawn on the body in a portal so the scrolling
+ * list it sits in can't clip it. It opens below the anchor, flips up when there
+ * is no room, and stays inside the window. It closes on an outside press, Escape,
+ * or when anything scrolls or the window resizes (so it never drifts off its anchor).
+ */
+function useAnchoredMenu(open: boolean, onClose: () => void, anchor: RefObject<HTMLElement | null>) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  useLayoutEffect(() => {
+    const m = menuRef.current;
+    const a = anchor.current?.getBoundingClientRect();
+    if (!open || !a || !m) return;
+    // Under the interface-scale CSS zoom, rects are in screen pixels but top/left are
+    // in unzoomed units: convert the anchor and the window into the menu's units.
+    const z = Number(document.documentElement.style.zoom) || 1;
+    const vw = window.innerWidth / z;
+    const vh = window.innerHeight / z;
+    const below = a.bottom / z + 4;
+    const top = below + m.offsetHeight <= vh - 8 ? below : Math.max(8, a.top / z - 4 - m.offsetHeight);
+    const left = Math.max(8, Math.min(a.right / z - m.offsetWidth, vw - m.offsetWidth - 8));
+    setStyle({ top, left });
+    // Keyboard users land on the first item, without scrolling the list under it.
+    m.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
+  }, [open, anchor]);
   useEffect(() => {
-    const close = () => closeRef.current();
     if (!open) return;
+    const close = () => closeRef.current();
     const down = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close();
+      const el = e.target as Node;
+      if (anchor.current?.contains(el) || menuRef.current?.contains(el)) return;
+      close();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // Capture, so Escape closes only the menu: it never reaches the drawer's Escape handler.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      close();
+      anchor.current?.focus();
+    };
     window.addEventListener("pointerdown", down, true);
-    window.addEventListener("keydown", key);
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
     return () => {
       window.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("keydown", key);
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
     };
-  }, [open]);
-  return ref;
+  }, [open, anchor]);
+  return { menuRef, style };
 }

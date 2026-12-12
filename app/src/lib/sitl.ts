@@ -12,10 +12,12 @@ import { errorText } from "./actions";
 import { definePrefs } from "./prefs";
 import { guarded, guardLinkChange } from "./safety";
 import { fleetLive, jobLabel, registerJob, useFleet } from "./fleet";
-import { forgetOpenLinks, simLinks } from "./savedFleets";
-import { live, useApp } from "./store";
+import { forgetOpenLinks } from "./savedFleets";
+import { isSimLink, simLinks } from "./simLinks";
+import { useApp } from "./store";
 import { groundElevation } from "./offline";
 import { goView } from "./calCancel";
+import { chooseSimHome, validPos, wrapLon, type SimHome, type SimHomeFrom } from "./simHome";
 
 export type SimClass = "multirotor" | "plane" | "vtol" | "heli" | "rover" | "sub";
 export type SimProgram = "copter" | "heli" | "plane" | "rover" | "sub";
@@ -68,9 +70,14 @@ export const useSimPrefs = definePrefs("sim", {
   /** A SITL the user built; empty: download ArduPilot's. */
   binary: "",
   useBinary: false,
-  /** Home; NaN-free: 0,0 means "not picked yet" (the map centre is used). */
+  /** Saved home; 0,0 means none. `homeFrom` says how it was set (see simHome()). */
   lat: 0,
   lon: 0,
+  /** "picked" (pin, map menu) or "plan" (Fly in simulator); "" = automatic (older versions saved here too). */
+  homeFrom: "" as "" | "picked" | "plan",
+  /** Home of the last real drone connected (not a simulator); 0,0 = none yet. */
+  droneLat: 0,
+  droneLon: 0,
 });
 
 interface SimState {
@@ -110,12 +117,13 @@ export const simCore = {
 let bridged = false;
 /** Load what this computer can run and listen for download progress. Safe to call often. */
 export async function startSimBridge() {
+  trackDroneHome();
   if (bridged) return;
   bridged = true;
   try {
     const [info, running] = await Promise.all([simCore.info(), simCore.list()]);
     useSim.getState().set({ info, running });
-    for (const r of running) simLinks.add(r.url);
+    for (const r of running) simLinks.set(r.url, r.sysid);
     await listen<SimProgress>("sitl-progress", (e) => useSim.getState().set({ progress: e.payload }));
   } catch {
     bridged = false;
@@ -132,23 +140,98 @@ export function classAvailable(info: SimInfo | null, c: SimClass, useBinary: boo
   return framesOf(info, c).some((f) => info.programs.includes(f.program));
 }
 
-/** Where the home pin is: the picked spot, else the Fly map's centre, else the vehicle. */
-export function simHome(): { lat: number; lon: number } {
-  const p = useSimPrefs.getState();
-  if (p.lat !== 0 || p.lon !== 0) return { lat: p.lat, lon: p.lon };
-  if (live.mapCenter) return { lat: live.mapCenter[0], lon: live.mapCenter[1] };
-  const t = useApp.getState().t;
-  if (t && (t.lat !== 0 || t.lon !== 0)) return { lat: t.lat, lon: t.lon };
-  return { lat: 0, lon: 0 };
+/** Real drones in contact now with a home (not simulators, not lost, not demo mode). */
+function liveDrones() {
+  if (useApp.getState().demo) return [];
+  return fleetLive.vehicles.filter((v) => v.has_home && v.health !== "lost" && !isSimLink(v.link) && validPos({ lat: v.home_lat, lon: v.home_lon }));
 }
 
-export function setSimHome(lat: number, lon: number) {
-  useSimPrefs.getState().set({ lat: round7(lat), lon: round7(lon) });
+/** Home of the connected real drone (the active one first), not a simulator's. */
+function liveDroneHome(): { lat: number; lon: number } | null {
+  const vs = liveDrones();
+  const v = vs.find((x) => x.active) ?? vs[0];
+  return v ? { lat: v.home_lat, lon: v.home_lon } : null;
 }
+
+/**
+ * Where the simulator starts. A spot the user picked (pin, map menu, plan)
+ * wins; otherwise the connected drone's home, then the home of the last drone
+ * connected (kept between runs), then a fixed town. See lib/simHome.ts.
+ */
+export function simHome(): SimHome {
+  const p = useSimPrefs.getState();
+  return chooseSimHome({
+    saved: { lat: p.lat, lon: p.lon, from: p.homeFrom },
+    droneHome: liveDroneHome(),
+    lastDroneHome: { lat: p.droneLat, lon: p.droneLon },
+  });
+}
+
+let tracking = false;
+/**
+ * Remember the home of the drone connected last, so the simulator can start
+ * there after a restart. A drone that joins later takes over from the ones
+ * already connected; the remembered one is followed while it stays in contact.
+ */
+export function trackDroneHome() {
+  if (tracking) return;
+  tracking = true;
+  const seen = new Set<string>();
+  let latest: string | null = null;
+  const check = () => {
+    const vs = liveDrones();
+    const key = (v: (typeof vs)[number]) => `${v.sysid}@${v.link}`;
+    for (const v of vs) {
+      if (!seen.has(key(v))) latest = key(v);
+    }
+    // Drones out of contact can join again later as "new".
+    for (const k of [...seen]) if (!vs.some((v) => key(v) === k)) seen.delete(k);
+    for (const v of vs) seen.add(key(v));
+    const v = vs.find((x) => key(x) === latest);
+    if (!v) return;
+    const p = useSimPrefs.getState();
+    const lat = round7(v.home_lat);
+    const lon = round7(v.home_lon);
+    if (lat !== p.droneLat || lon !== p.droneLon) p.set({ droneLat: lat, droneLon: lon });
+  };
+  setInterval(check, 5000);
+  check();
+}
+
+/** Set the home: picked by the user unless said otherwise. */
+export function setSimHome(lat: number, lon: number, from: "picked" | "plan" = "picked") {
+  // The map lets you pan past ±180°: wrap, or the spot would be refused as invalid.
+  useSimPrefs.getState().set({ lat: round7(lat), lon: round7(wrapLon(lon)), homeFrom: from });
+}
+
+/** Forget the picked spot: the home follows the drone again. */
+export function autoSimHome() {
+  useSimPrefs.getState().set({ homeFrom: "" });
+}
+
+export type { SimHomeFrom };
 const round7 = (v: number) => Math.round(v * 1e7) / 1e7;
 
 /** Running simulators' links. */
-export const isSimLink = (url: string | null | undefined) => !!url && simLinks.has(url);
+export { isSimLink };
+
+/**
+ * System ids of real vehicles this app knows: in the fleet or offered now,
+ * remembered as paired, given a name or colour, or picked as a video's
+ * vehicle. No simulator gets one of them: names, colours and video picks are
+ * kept by system id, so a simulator with a real drone's id would look like it.
+ */
+export function realVehicleIds(): number[] {
+  const s = useApp.getState().settings;
+  const f = useFleet.getState();
+  // The ground station's own id is no vehicle's either.
+  const ids = new Set<number>([...s.paired, s.gcsSysid]);
+  for (const k of Object.keys(s.vehicleMeta ?? {})) ids.add(Number(k));
+  for (const v of Object.values(s.videoVehicle ?? {})) ids.add(v);
+  for (const v of f.vehicles) if (!v.sim && !isSimLink(v.link)) ids.add(v.sysid);
+  for (const c of f.pairing.candidates) if (!isSimLink(c.link)) ids.add(c.sysid);
+  return [...ids].filter((n) => Number.isInteger(n) && n >= 1 && n <= 250).sort((a, b) => a - b);
+}
 
 /**
  * Start the simulator with the saved options (count vehicles) and connect to
@@ -178,19 +261,20 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
       extra: p.extra,
       channel: p.channel,
       binary: p.useBinary ? p.binary : null,
+      avoidSysids: realVehicleIds(),
     });
-    for (const s of started) simLinks.add(s.url);
-    setSimHome(home.lat, home.lon);
+    for (const s of started) simLinks.set(s.url, s.sysid);
     const [first, ...rest] = started;
     // Decided now, not before the download: the links may have changed meanwhile.
     const app = useApp.getState();
-    if (app.connected && isSimLink(app.linkUrl)) await core.addLink(first.url, true);
+    // Each link takes its own simulator only (by system id), never another sender.
+    if (app.connected && isSimLink(app.linkUrl)) await core.addLink(first.url, false, first.sysid);
     else {
       const replace = async () => {
         // A simulator replaces the link set: next start doesn't reopen it.
         forgetOpenLinks();
         if (useApp.getState().connected) await core.disconnect().catch(() => {});
-        await core.connect(first.url, true);
+        await core.connect(first.url, false, first.sysid);
       };
       const ok = app.connected ? await guardLinkChange(replace) : (await replace(), true);
       if (!ok) {
@@ -203,7 +287,7 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
         return false;
       }
     }
-    for (const s of rest) await core.addLink(s.url, true);
+    for (const s of rest) await core.addLink(s.url, false, s.sysid);
     useSim.getState().set({ running: await simCore.list(), planToFly: null });
     useApp.getState().toast("ok", i18n.t("sim.started", { count: started.length }));
   } catch (e) {
@@ -290,9 +374,9 @@ export async function restartSim(instance: number): Promise<boolean> {
     await core.removeLink(r.url).catch(() => {});
     try {
       const again = await simCore.restart(instance);
-      simLinks.add(again.url);
-      if (useApp.getState().connected) await core.addLink(again.url, true);
-      else await core.connect(again.url, true);
+      simLinks.set(again.url, again.sysid);
+      if (useApp.getState().connected) await core.addLink(again.url, false, again.sysid);
+      else await core.connect(again.url, false, again.sysid);
     } catch (e) {
       useApp.getState().toast("error", errorText(e));
     }
@@ -303,7 +387,7 @@ export async function restartSim(instance: number): Promise<boolean> {
 /** Plan › Fly in simulator: home the sim at the plan's start and open the drawer. */
 export async function flyPlanInSim(items: MissionItem[]) {
   const pos = items.find((it, i) => (i === 0 || it.command === 16 || it.command === 22) && (it.x !== 0 || it.y !== 0));
-  if (pos) setSimHome(pos.x, pos.y);
+  if (pos) setSimHome(pos.x, pos.y, "plan");
   useSim.getState().set({ planToFly: items });
   if (!(await goView("fly"))) return;
   useApp.getState().showDrawer("sim");

@@ -55,12 +55,15 @@ pub async fn add_link(
     state: State<'_, AppState>,
     url: String,
     adopt: Option<bool>,
+    only_sysid: Option<u8>,
 ) -> CmdResult<()> {
     let cfg = LinkConfig::parse(&url)?;
     // Added for a vehicle (Add vehicle): the first one heard there joins by itself.
     if adopt.unwrap_or(false) {
         state.gcs.expect_vehicle_on(&cfg.to_url());
     }
+    // A simulator's link: only its own vehicle may ever join there.
+    state.gcs.pin_link(&cfg.to_url(), only_sysid);
     blocking(&state.gcs, move |g| g.add_link(&cfg)).await
 }
 

@@ -11,6 +11,7 @@ import { HelpTip } from "./HelpTip";
 import {
   SIM_CLASSES,
   SIM_SPEEDS,
+  autoSimHome,
   classAvailable,
   framesOf,
   progressText,
@@ -27,6 +28,7 @@ import {
   type SimInstance,
 } from "../lib/sitl";
 import { vehicleColor } from "../lib/fleet";
+import { useApp } from "../lib/store";
 
 const GLYPH: Record<SimClass, AirframeGlyph> = {
   multirotor: "quadX",
@@ -54,9 +56,11 @@ export function SimDrawer() {
   }, []);
   const frame = info?.frames.find((f) => f.model === p.model);
   const cls: SimClass = frame?.class ?? "multirotor";
-  const home = simHome();
+  // Re-render when the automatic home moves (the drone's home arrives); a string so telemetry ticks don't.
+  const homeKey = useApp(() => JSON.stringify(simHome()));
+  const home = useMemo(() => JSON.parse(homeKey) as ReturnType<typeof simHome>, [homeKey]);
   const prebuilt = !!info && info.programs.length > 0;
-  const canStart = !!info && classAvailable(info, cls, p.useBinary) && (!p.useBinary || p.binary.trim() !== "") && (home.lat !== 0 || home.lon !== 0);
+  const canStart = !!info && classAvailable(info, cls, p.useBinary) && (!p.useBinary || p.binary.trim() !== "");
   const pickClass = (c: SimClass) => {
     const first = framesOf(info, c)[0];
     if (first) p.set({ model: first.model });
@@ -71,7 +75,15 @@ export function SimDrawer() {
         <MapPin size={15} className="text-primary mt-[1px] shrink-0" />
         <div className="min-w-0">
           <b>{t("sim.home")}</b>{" "}
-          <span className="num text-muted">{home.lat !== 0 || home.lon !== 0 ? `${home.lat.toFixed(6)}, ${home.lon.toFixed(6)}` : t("sim.homeNone")}</span>
+          <span className="num text-muted">{`${home.lat.toFixed(6)}, ${home.lon.toFixed(6)}`}</span>
+          <div className="text-[11px] mt-0.5 flex items-center gap-1.5 flex-wrap" data-testid="sim-home-from">
+            <span className="text-muted">{t(`sim.homeFrom.${home.from}`)}</span>
+            {(home.from === "picked" || home.from === "plan") && (
+              <button className="text-primary hover:underline" onClick={autoSimHome} title={t("sim.homeAutoHint")}>
+                {t("sim.homeAuto")}
+              </button>
+            )}
+          </div>
           <div className="text-dim text-[11px]">{t("sim.homeHint")}</div>
         </div>
       </div>
