@@ -13,6 +13,7 @@
   "howTo": "Scan with a phone, or send the link in any chat. Anyone with the link can watch until it ends.",
   "cantReach": "Can't reach the share server. Still trying; viewers see the last update.",
   "addHour": "+1 hour",
+  "endsAt": "Ends {{time}} · {{left}} left",
   "newLink": "New link",
   "newLinkHelp": "End this link and make a new one. Anyone with the old link stops seeing the view.",
   "stop": "Stop sharing",

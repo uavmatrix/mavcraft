@@ -59,6 +59,13 @@ export function ShareDrawer() {
   const error = useShare((s) => s.error);
   const vehicles = useFleet((s) => s.vehicles);
   const [copied, setCopied] = useState(false);
+  // Flashes the end time for a moment after +1 hour.
+  const [extended, setExtended] = useState(false);
+  const addHour = () =>
+    void extendShare(3600).then(() => {
+      setExtended(true);
+      setTimeout(() => setExtended(false), 2500);
+    });
   const sharing = isSharing(info);
   useTick(1000);
   useEffect(() => startShareBridge(), []);
@@ -117,11 +124,20 @@ export function ShareDrawer() {
               {!info.status.live && info.status.problem && <p className="text-[11px] text-warn mt-1">{t("share.cantReach")}</p>}
             </div>
           </div>
-          <div className="flex gap-1.5 mt-3">
-            <button className="btn h-[26px] px-2 text-xs" disabled={busy} onClick={() => void extendShare(3600)}>
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            <button className="btn h-[26px] px-2 text-xs" disabled={busy} onClick={addHour} data-testid="share-add-hour">
               <Plus size={12} />
               {t("share.addHour")}
             </button>
+            <span
+              className={`self-center text-[11px] num whitespace-nowrap transition-colors ${extended ? "text-ok font-semibold" : "text-dim"}`}
+              data-testid="share-ends"
+            >
+              {t("share.endsAt", {
+                time: new Date(info.status.expiresAt * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                left: timeLeft(info.status.expiresAt),
+              })}
+            </span>
             <button className="btn h-[26px] px-2 text-xs" disabled={busy} title={t("share.newLinkHelp")} onClick={() => void startShare()}>
               <RefreshCw size={12} />
               {t("share.newLink")}
