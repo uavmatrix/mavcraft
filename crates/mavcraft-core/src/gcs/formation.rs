@@ -420,8 +420,8 @@ impl Gcs {
                         kind: "formation",
                         steers: true,
                     };
-                    f.last_steer.insert(w.sysid, last.clone());
-                    f.last_command.insert(w.sysid, last);
+                    f.side_job.remove(&w.sysid);
+                    f.last_steer.insert(w.sysid, last);
                 }
             }
         }
@@ -560,34 +560,22 @@ impl Gcs {
         }
     }
 
-    /// Superseded by a newer fleet job: follow it if it doesn't steer the
-    /// vehicle (camera, gimbal...), else say which command took it out.
-    fn formation_superseded(&self, sh: &FormationShared, w: &mut Live) -> Option<Leave> {
+    /// Superseded by a newer steering job (commands that don't steer never
+    /// supersede it): say which command took it out.
+    fn formation_superseded(&self, sh: &FormationShared, w: &Live) -> Leave {
         // Another formation takes a wingman by marking it here first and
         // then superseding its job.
         if let Some(why) = sh.remove.lock().unwrap().remove(&w.v.sys) {
-            return Some(why);
+            return why;
         }
         let f = self.inner.fleet.lock().unwrap();
-        // A steering command sent after it joined wins, even if a camera
-        // trigger or the like came after that.
-        if let Some(c) = f.last_steer.get(&w.v.sys).filter(|c| c.job > w.job) {
-            return Some(Leave::OtherCommand {
-                command: c.kind.to_string(),
-            });
-        }
-        let now = f.current_job.get(&w.v.sys).copied();
-        match f.last_command.get(&w.v.sys) {
-            Some(c) if Some(c.job) == now && !c.steers => {
-                w.job = c.job;
-                None
-            }
-            Some(c) if Some(c.job) == now => Some(Leave::OtherCommand {
-                command: c.kind.to_string(),
-            }),
-            _ => Some(Leave::OtherCommand {
-                command: String::new(),
-            }),
+        Leave::OtherCommand {
+            command: f
+                .last_steer
+                .get(&w.v.sys)
+                .filter(|c| c.job > w.job)
+                .map(|c| c.kind.to_string())
+                .unwrap_or_default(),
         }
     }
 
@@ -737,10 +725,9 @@ impl Gcs {
                     }
                 }
                 if !self.is_current(w.job, sys) {
-                    if let Some(why) = self.formation_superseded(sh, w) {
-                        self.formation_drop(sh, l, sys, why);
-                        continue;
-                    }
+                    let why = self.formation_superseded(sh, w);
+                    self.formation_drop(sh, l, sys, why);
+                    continue;
                 }
                 if !tel.armed {
                     self.formation_drop(sh, l, sys, Leave::Disarmed);

@@ -177,8 +177,8 @@ impl Gcs {
                 kind: "followMe",
                 steers: true,
             };
-            f.last_steer.insert(sysid, last.clone());
-            f.last_command.insert(sysid, last);
+            f.side_job.remove(&sysid);
+            f.last_steer.insert(sysid, last);
         }
         if how.method == FollowMethod::PositionTarget || v.fw == autopilot::Firmware::ArduPilot {
             if let Err(e) = self.follow_mode(&v, how.mode) {

@@ -169,7 +169,7 @@ fn is_direct_link(url: &str) -> bool {
     url.starts_with(crate::uavlink::PREFIX)
 }
 
-/// The newest fleet command sent to a vehicle (see `Fleet::last_command`).
+/// A steering command sent to a vehicle (see `Fleet::last_steer`).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct LastCommand {
     pub job: u64,
@@ -198,14 +198,16 @@ pub(crate) struct Fleet {
     /// Vehicles the user disconnected on a shared link; ignored until reconnecting.
     ignored: BTreeSet<u8>,
     /// The newest fleet command for each vehicle; older ones stop at the next step.
+    /// Only commands that steer (`FleetAction::steers`), formation and
+    /// follow-me set it, so a camera trigger never cancels a Return that is
+    /// still being sent, nor takes a wingman out of its formation.
     pub(crate) current_job: BTreeMap<u8, u64>,
-    /// What the newest fleet command for each vehicle was: its job id, its
-    /// kind ("flyTo") and whether it takes over where the vehicle goes.
-    /// Formation flight reads it to tell a wingman's own new orders (it
-    /// leaves) from a camera trigger (it stays).
-    pub(crate) last_command: BTreeMap<u8, LastCommand>,
-    /// The newest command for each vehicle that steered it (kept apart, so
-    /// a camera trigger right after Fly to doesn't hide the Fly to).
+    /// The newest command that doesn't steer (camera, gimbal, home, mission
+    /// upload...), per vehicle. It runs beside `current_job`: a newer one
+    /// supersedes it, and so does a newer steering command.
+    pub(crate) side_job: BTreeMap<u8, u64>,
+    /// The newest steering command for each vehicle: formation flight names
+    /// it when a wingman leaves ("Left: you sent it Fly to").
     pub(crate) last_steer: BTreeMap<u8, LastCommand>,
     /// Vehicles heard on more than one link (the same vehicle, not a clash).
     mirrors: crate::mirror::Mirrors,
@@ -1661,6 +1663,7 @@ impl Gcs {
                 f.unpaired_on.insert((sysid, e.link_id));
             }
             f.current_job.remove(&sysid);
+            f.side_job.remove(&sysid);
             was
         };
         if !was {
@@ -1800,6 +1803,7 @@ impl Gcs {
                 // Nothing still queued for the old id may reach the drone
                 // that takes it next.
                 f.current_job.remove(&sysid);
+                f.side_job.remove(&sysid);
                 f.vehicles.remove(&sysid);
             }
             let new_url = f
@@ -1870,6 +1874,8 @@ impl Gcs {
             match self.pair_add_locked(&mut f, sysid, link) {
                 Ok(a) => {
                     f.current_job.remove(&sysid);
+                    f.side_job.remove(&sysid);
+                    f.side_job.remove(&sysid);
                     Ok(a)
                 }
                 Err(e) => {
@@ -2153,11 +2159,13 @@ impl Gcs {
                 steers: action.steers(),
             };
             for s in &targets {
-                f.current_job.insert(*s, job);
                 if last.steers {
+                    f.current_job.insert(*s, job);
+                    f.side_job.remove(s);
                     f.last_steer.insert(*s, last.clone());
+                } else {
+                    f.side_job.insert(*s, job);
                 }
-                f.last_command.insert(*s, last.clone());
             }
         }
         let gap = if gap_s.is_finite() {
@@ -2208,7 +2216,8 @@ impl Gcs {
     }
 
     pub(crate) fn is_current(&self, job: u64, sys: u8) -> bool {
-        self.inner.fleet.lock().unwrap().current_job.get(&sys) == Some(&job)
+        let f = self.inner.fleet.lock().unwrap();
+        f.current_job.get(&sys) == Some(&job) || f.side_job.get(&sys) == Some(&job)
     }
 
     pub(crate) fn fleet_target(&self, sys: u8) -> Result<Target, Error> {
