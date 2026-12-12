@@ -30,9 +30,12 @@ impl Gcs {
             }
             MavMessage::TERRAIN_REPORT(r) => self.inner.terrain.report(hdr.system_id as u8, r),
             // Read at connect and after every write, so a change made here
-            // (or by another GCS) takes effect at once, no reboot.
+            // (or by another GCS) takes effect at once, no reboot. Only from
+            // the tracked vehicle's autopilot on a link it uses: another
+            // system reusing its id must not turn its terrain off.
             MavMessage::PARAM_VALUE(p)
-                if crate::params::id_str(&p.param_id) == "TERRAIN_ENABLE" =>
+                if crate::params::id_str(&p.param_id) == "TERRAIN_ENABLE"
+                    && self.is_vehicle_autopilot(hdr, src) =>
             {
                 self.inner
                     .terrain
@@ -40,6 +43,16 @@ impl Gcs {
             }
             _ => {}
         }
+    }
+
+    /// The message comes from the autopilot of a tracked vehicle, over a
+    /// link that vehicle uses.
+    fn is_vehicle_autopilot(&self, hdr: &MavHeader, src: &LinkRef) -> bool {
+        let fleet = self.inner.fleet.lock().unwrap();
+        fleet
+            .vehicles
+            .get(&(hdr.system_id as u8))
+            .is_some_and(|e| e.compid == hdr.component_id && e.heard_on(src.id))
     }
 
     /// Answer the vehicles' terrain requests from `source`, or stop with

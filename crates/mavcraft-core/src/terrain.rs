@@ -184,6 +184,8 @@ pub struct Status {
 
 struct Job {
     link: u32,
+    /// The vehicle that asked: its answers are dropped once it turns terrain off.
+    sysid: u8,
     conn: Arc<Connection>,
     req: TERRAIN_REQUEST_DATA,
     /// Shows the answers in the MAVLink inspector.
@@ -289,6 +291,7 @@ impl Server {
         let mut tx = self.tx.lock().unwrap();
         let mut job = Job {
             link,
+            sysid,
             conn,
             req,
             tap,
@@ -314,6 +317,10 @@ impl Server {
     /// the vehicle's own state.
     pub(crate) fn report(&self, sysid: u8, r: &TERRAIN_REPORT_DATA) {
         let mut c = self.counters.lock().unwrap();
+        // Terrain off: its reports carry stale state, checks included.
+        if c.off.contains(&sysid) {
+            return;
+        }
         if let Some(chk) = c
             .checks
             .iter_mut()
@@ -323,9 +330,6 @@ impl Server {
             if r.pending == 0 || r.terrain_height != 0.0 {
                 chk.2 = Some(r.terrain_height);
             }
-            return;
-        }
-        if c.off.contains(&sysid) {
             return;
         }
         c.heard(sysid);
@@ -427,6 +431,11 @@ fn serve(
         let Some(src) = source.lock().unwrap().clone() else {
             continue;
         };
+        let off = |c: &Arc<Mutex<Counters>>| c.lock().unwrap().off.contains(&job.sysid);
+        // Turned terrain off while this request waited.
+        if off(&counters) {
+            continue;
+        }
         recent.retain(|_, t| t.elapsed() < REPEAT);
         let r = &job.req;
         for bit in requested(r.mask) {
@@ -435,6 +444,8 @@ fn serve(
                 continue;
             }
             match terrain_data(r, bit, src.as_ref()) {
+                // Or while the elevation lookup ran (it may download a tile).
+                Some(_) if off(&counters) => break,
                 Some(d) => {
                     let m = MavMessage::TERRAIN_DATA(d);
                     job.tap.tx(&job.conn, &m);
@@ -551,11 +562,15 @@ mod tests {
         s.report(1, &r);
         s.report(2, &r);
         s.vehicle_enabled(1, false);
-        // ArduPilot keeps reporting the old pending count: ignored.
+        // ArduPilot keeps reporting the old pending count: ignored, also
+        // where it matches a checked place.
+        s.checking(r.lat, r.lon);
         s.report(1, &r);
+        assert_eq!(s.status().checks[0].terrain_height, None);
         let v: Vec<_> = s.status().vehicles.iter().map(|v| v.sysid).collect();
         assert_eq!(v, vec![2]);
         // Turned back on: listed again from its next report, afresh.
+        s.clear_checks();
         s.vehicle_enabled(1, true);
         s.report(1, &r);
         let st = s.status();

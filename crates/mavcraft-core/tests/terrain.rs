@@ -218,6 +218,16 @@ fn a_vehicle_that_reports_but_never_asks() {
         param_id: "TERRAIN_ENABLE".into(),
         param_type: MavParamType::MAV_PARAM_TYPE_INT8,
     });
+    // From another component of that system id (not its autopilot): ignored.
+    let other = MavHeader {
+        component_id: 154,
+        ..me
+    };
+    v.send(&other, &off).unwrap();
+    sleep(Duration::from_millis(300));
+    v.send(&me, &report).unwrap();
+    sleep(Duration::from_millis(100));
+    assert_eq!(gcs.terrain_status().vehicles.len(), 1);
     v.send(&me, &off).unwrap();
     let t = Instant::now();
     while !gcs.terrain_status().vehicles.is_empty() {
