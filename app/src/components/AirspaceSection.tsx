@@ -69,7 +69,17 @@ export function AirspaceSection() {
   };
 
   const err = st?.lastError;
-  const keyState = !st?.hasKey ? t("airspace.noKey") : err === "key" ? t("airspace.keyRefused") : err ? t("airspace.fetchFailed", { error: err }) : st.fetching ? t("airspace.fetching") : t("airspace.keyOk");
+  // Plain words for what went wrong and what to do, then openAIP's own reason.
+  const why = err ? `${t(`airspace.err.${st?.errorKind ?? "other"}`, { defaultValue: t("airspace.err.other") })} (${err})` : "";
+  const keyState = !st?.hasKey
+    ? t("airspace.noKey")
+    : err
+      ? why
+      : st.fetching
+        ? t("airspace.fetching")
+        : !st.airports
+          ? t("airspace.needAirports")
+          : t("airspace.keyOk");
   // With nothing to draw, the class, height and fill options below change
   // nothing on the map; say why right where they are.
   const files = st?.imported?.reduce((n, f) => n + f.count, 0) ?? 0;
@@ -153,9 +163,9 @@ export function AirspaceSection() {
           openaip.net
         </button>
       </p>
-      <Row label={t("airspace.autoFetch")} help={t("airspace.autoFetchHelp", { cells: st?.cells ?? 0, count: st?.openaip_airspace ?? 0 })}>
+      <Row label={t("airspace.autoFetch")} help={t("airspace.autoFetchHelp", { countries: st?.countries ?? 0, count: st?.openaip_airspace ?? 0 })}>
         <OnOff on={p.autoFetch} set={(v) => p.set({ autoFetch: v })} />
-        <button className="btn btn-ghost h-7 w-7 p-0" title={t("airspace.clearCache")} disabled={!st?.cells} onClick={() => inTauri && void invoke("airspace_clear_cache")}>
+        <button className="btn btn-ghost h-7 w-7 p-0" title={t("airspace.clearCache")} disabled={!st?.countries} onClick={() => inTauri && void invoke("airspace_clear_cache")}>
           <Trash2 size={13} />
         </button>
       </Row>

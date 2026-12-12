@@ -2,10 +2,12 @@
 //!
 //! Layout under the store's folder:
 //! - `airports.json`: the OurAirports list, as parsed.
-//! - `openaip/<lat>_<lon>.json`: openAIP airspace for one 2°×2° cell, with
-//!   when it was fetched. Cells are fetched as the map shows them and are
-//!   kept for offline use; older than [`MAX_AGE_S`] they are fetched again
-//!   when online.
+//! - `openaip/<country>.json`: openAIP airspace for one country ("NO.json"),
+//!   with when it was fetched. Countries are fetched as the map shows them
+//!   (worked out from the airports in view, see [`AirspaceDb::countries_for`])
+//!   and kept for offline use; older than [`MAX_AGE_S`] they are fetched
+//!   again when online. openAIP no longer answers area queries, so the map's
+//!   area is matched here. Files from the old 2°×2° cells are removed.
 //! - `openair/<name>.json`: an imported OpenAir file, as parsed.
 
 use std::collections::{HashMap, HashSet};
@@ -15,19 +17,22 @@ use std::sync::RwLock;
 
 use serde::{Deserialize, Serialize};
 
+use super::openaip::FetchError;
 use super::{bbox_overlap, openaip, openair, ourairports, Airport, Airspace};
 
-/// Cell size in degrees.
-pub const CELL: f64 = 2.0;
 /// One AIRAC cycle: airspace changes every 28 days.
 pub const MAX_AGE_S: u64 = 28 * 24 * 3600;
-/// Pages fetched for one cell at most (1000 items each).
-const MAX_PAGES: u32 = 20;
-
-pub type CellKey = (i32, i32);
+/// Pages fetched for one country at most (1000 items each; the US has the most).
+const MAX_PAGES: u32 = 60;
+/// Degrees around the view whose airports still count, so airspace from the
+/// country next door shows up before its border is in view.
+const MARGIN_DEG: f64 = 0.5;
+/// How far (degrees) a vehicle or an empty view looks for an airport to
+/// tell its country, over sea or wilderness.
+const NEAR_DEG: f64 = 3.0;
 
 #[derive(Serialize, Deserialize)]
-struct Cell {
+struct Country {
     fetched: u64,
     items: Vec<Airspace>,
 }
@@ -50,8 +55,8 @@ pub struct Status {
     pub airports: usize,
     /// Unix seconds of the last airport download.
     pub airports_updated: Option<u64>,
-    /// openAIP cells kept, and the airspace in them.
-    pub cells: usize,
+    /// openAIP countries kept, and the airspace in them.
+    pub countries: usize,
     pub openaip_airspace: usize,
     pub imported: Vec<ImportedInfo>,
 }
@@ -66,7 +71,7 @@ pub struct ImportedInfo {
 struct Inner {
     airports: Vec<Airport>,
     airports_updated: Option<u64>,
-    cells: HashMap<CellKey, Cell>,
+    countries: HashMap<String, Country>,
     imported: Vec<Imported>,
 }
 
@@ -109,32 +114,15 @@ fn safe_name(name: &str) -> String {
     }
 }
 
-pub fn cell_of(lat: f64, lon: f64) -> CellKey {
-    ((lat / CELL).floor() as i32, (lon / CELL).floor() as i32)
-}
-
-pub fn cell_bbox(k: CellKey) -> [f64; 4] {
-    let (s, w) = (k.0 as f64 * CELL, k.1 as f64 * CELL);
-    [s, w, s + CELL, w + CELL]
-}
-
-/// The cells under `[s, w, n, e]`, nearest the middle first, at most `max`.
-pub fn cells_for(b: &[f64; 4], max: usize) -> Vec<CellKey> {
-    let s = b[0].clamp(-89.999, 89.999);
-    let n = b[2].clamp(-89.999, 89.999);
-    let w = b[1].clamp(-179.999, 179.999);
-    let e = b[3].clamp(-179.999, 179.999);
-    let (a, z) = (cell_of(s, w), cell_of(n, e));
-    let mid = cell_of((s + n) / 2.0, (w + e) / 2.0);
-    let mut out = Vec::new();
-    for la in a.0..=z.0 {
-        for lo in a.1..=z.1 {
-            out.push((la, lo));
-        }
+/// Squared distance in degrees, with longitude shrunk by latitude.
+fn dist2(lat: f64, lon: f64, a: &Airport) -> f64 {
+    let k = lat.to_radians().cos().max(0.05);
+    let mut dlon = (a.lon - lon).abs();
+    if dlon > 180.0 {
+        dlon = 360.0 - dlon;
     }
-    out.sort_by_key(|k| (k.0 - mid.0).abs().max((k.1 - mid.1).abs()));
-    out.truncate(max);
-    out
+    let dlat = a.lat - lat;
+    dlat * dlat + (dlon * k) * (dlon * k)
 }
 
 impl AirspaceDb {
@@ -148,17 +136,14 @@ impl AirspaceDb {
         if let Ok(rd) = fs::read_dir(dir.join("openaip")) {
             for e in rd.flatten() {
                 let p = e.path();
-                let Some(stem) = p.file_stem().and_then(|s| s.to_str()) else {
+                let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                if !openaip::is_country(stem) {
+                    // A 2°x2° cell from before openAIP stopped area queries.
+                    let _ = fs::remove_file(&p);
                     continue;
-                };
-                let Some((la, lo)) = stem.split_once('_') else {
-                    continue;
-                };
-                let (Ok(la), Ok(lo)) = (la.parse(), lo.parse()) else {
-                    continue;
-                };
-                if let Some(c) = read_json::<Cell>(&p) {
-                    inner.cells.insert((la, lo), c);
+                }
+                if let Some(c) = read_json::<Country>(&p) {
+                    inner.countries.insert(stem.to_string(), c);
                 }
             }
         }
@@ -182,8 +167,8 @@ impl AirspaceDb {
         Status {
             airports: g.airports.len(),
             airports_updated: g.airports_updated,
-            cells: g.cells.len(),
-            openaip_airspace: g.cells.values().map(|c| c.items.len()).sum(),
+            countries: g.countries.len(),
+            openaip_airspace: g.countries.values().map(|c| c.items.len()).sum(),
             imported: g
                 .imported
                 .iter()
@@ -241,38 +226,97 @@ impl AirspaceDb {
             .retain(|i| i.name != name);
     }
 
-    /// Forget every openAIP cell (they are fetched again when shown).
+    /// Forget every openAIP country (they are fetched again when shown).
     pub fn clear_openaip(&self) {
         let _ = fs::remove_dir_all(self.dir.join("openaip"));
-        self.inner.write().unwrap().cells.clear();
+        self.inner.write().unwrap().countries.clear();
     }
 
-    /// Cells under `bbox` that are missing or older than [`MAX_AGE_S`].
-    pub fn stale_cells(&self, bbox: &[f64; 4], now: u64, max: usize) -> Vec<CellKey> {
+    /// The countries whose airspace the map needs: every country with an
+    /// airport in the view (or just around it), plus the country under each
+    /// of `points` (the vehicles), nearest the middle of the view first, at
+    /// most `max`. Over open sea the nearest airport's country counts. Empty
+    /// until the airport list is downloaded.
+    pub fn countries_for(&self, bbox: &[f64; 4], points: &[[f64; 2]], max: usize) -> Vec<String> {
         let g = self.inner.read().unwrap();
-        cells_for(bbox, max)
-            .into_iter()
-            .filter(|k| {
-                g.cells
-                    .get(k)
+        let (clat, clon) = ((bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0);
+        let wide = [
+            bbox[0] - MARGIN_DEG,
+            bbox[1] - MARGIN_DEG,
+            bbox[2] + MARGIN_DEG,
+            bbox[3] + MARGIN_DEG,
+        ];
+        let mut ranked: Vec<(String, f64)> = Vec::new();
+        let put = |ranked: &mut Vec<(String, f64)>, cc: &str, d: f64| {
+            if !openaip::is_country(cc) {
+                return;
+            }
+            match ranked.iter_mut().find(|(c, _)| c == cc) {
+                Some(r) => r.1 = r.1.min(d),
+                None => ranked.push((cc.to_string(), d)),
+            }
+        };
+        let nearest = |lat: f64, lon: f64| {
+            g.airports
+                .iter()
+                .map(|a| (dist2(lat, lon, a), a))
+                .filter(|(d, _)| *d <= NEAR_DEG * NEAR_DEG)
+                .min_by(|x, y| x.0.total_cmp(&y.0))
+                .map(|(_, a)| a)
+        };
+        // Vehicles first: their airspace matters most.
+        for p in points {
+            if let Some(a) = nearest(p[0], p[1]) {
+                put(&mut ranked, &a.country, -1.0);
+            }
+        }
+        for a in &g.airports {
+            if bbox_overlap(&[a.lat, a.lon, a.lat, a.lon], &wide) {
+                put(&mut ranked, &a.country, dist2(clat, clon, a));
+            }
+        }
+        if ranked.iter().all(|r| r.1 < 0.0) {
+            if let Some(a) = nearest(clat, clon) {
+                put(&mut ranked, &a.country, dist2(clat, clon, a));
+            }
+        }
+        ranked.sort_by(|x, y| x.1.total_cmp(&y.1));
+        ranked.into_iter().take(max).map(|(c, _)| c).collect()
+    }
+
+    /// Of `countries`, those missing or older than [`MAX_AGE_S`].
+    pub fn stale_countries(&self, countries: &[String], now: u64) -> Vec<String> {
+        let g = self.inner.read().unwrap();
+        countries
+            .iter()
+            .filter(|c| {
+                g.countries
+                    .get(c.as_str())
                     .is_none_or(|c| now.saturating_sub(c.fetched) > MAX_AGE_S)
             })
+            .cloned()
             .collect()
     }
 
-    /// Fetch one cell from openAIP with `get(url)` (which adds the API key)
-    /// and keep it. Returns the airspace count.
-    pub fn fetch_cell(
+    /// Fetch one country from openAIP with `get(url)` (which adds the API
+    /// key) and keep it. Returns the airspace count. On failure what was
+    /// kept before stays.
+    pub fn fetch_country(
         &self,
-        key: CellKey,
+        country: &str,
         now: u64,
-        get: &mut dyn FnMut(&str) -> Result<Vec<u8>, String>,
-    ) -> Result<usize, String> {
-        let bbox = cell_bbox(key);
+        get: &mut dyn FnMut(&str) -> Result<Vec<u8>, FetchError>,
+    ) -> Result<usize, FetchError> {
+        if !openaip::is_country(country) {
+            return Err(FetchError::new(
+                "other",
+                format!("bad country code {country:?}"),
+            ));
+        }
         let mut items = Vec::new();
         let mut page = 1;
         loop {
-            let (mut got, pages) = openaip::parse_page(&get(&openaip::url(&bbox, page))?)?;
+            let (mut got, pages) = openaip::parse_page(&get(&openaip::url(country, page))?)?;
             items.append(&mut got);
             if page >= pages.min(MAX_PAGES) {
                 break;
@@ -280,16 +324,17 @@ impl AirspaceDb {
             page += 1;
         }
         let n = items.len();
-        let cell = Cell {
+        let rec = Country {
             fetched: now,
             items,
         };
-        let p = self
-            .dir
-            .join("openaip")
-            .join(format!("{}_{}.json", key.0, key.1));
-        write_json(&p, &cell).map_err(|e| e.to_string())?;
-        self.inner.write().unwrap().cells.insert(key, cell);
+        let p = self.dir.join("openaip").join(format!("{country}.json"));
+        write_json(&p, &rec).map_err(|e| FetchError::new("other", format!("saving: {e}")))?;
+        self.inner
+            .write()
+            .unwrap()
+            .countries
+            .insert(country.to_string(), rec);
         Ok(n)
     }
 
@@ -298,21 +343,12 @@ impl AirspaceDb {
         let g = self.inner.read().unwrap();
         let mut seen = HashSet::new();
         let mut out = Vec::new();
-        // Only cells that are kept can hold anything, so walk those rather
-        // than every cell under a (possibly huge) box.
-        let (a, z) = (cell_of(bbox[0], bbox[1]), cell_of(bbox[2], bbox[3]));
-        let mut keys: Vec<_> = g
-            .cells
-            .keys()
-            .filter(|k| (a.0..=z.0).contains(&k.0) && (a.1..=z.1).contains(&k.1))
-            .collect();
+        let mut keys: Vec<_> = g.countries.keys().collect();
         keys.sort();
         for k in keys {
-            if let Some(c) = g.cells.get(k) {
-                for a in &c.items {
-                    if a.touches(bbox) && seen.insert(a.id.as_str()) {
-                        out.push(a.clone());
-                    }
+            for a in &g.countries[k].items {
+                if a.touches(bbox) && seen.insert(a.id.as_str()) {
+                    out.push(a.clone());
                 }
             }
         }
@@ -354,56 +390,96 @@ mod tests {
       "lowerLimit":{"value":0,"unit":1,"referenceDatum":0},"upperLimit":{"value":95,"unit":6,"referenceDatum":2},
       "geometry":{"type":"Polygon","coordinates":[[[10.7,59.9],[10.8,59.9],[10.8,60.0],[10.7,59.9]]]}}]}"#;
 
+    const AIRPORTS: &str = "\"ident\",\"type\",\"name\",\"latitude_deg\",\"longitude_deg\",\"elevation_ft\",\"iso_country\",\"iata_code\"
+\"ENGM\",\"large_airport\",\"Gardermoen\",60.19,11.10,681,\"NO\",\"OSL\"
+\"ENKJ\",\"small_airport\",\"Kjeller\",59.97,11.03,354,\"NO\",\"\"
+\"ESKM\",\"small_airport\",\"Mora\",60.96,14.51,634,\"SE\",\"\"
+\"EKCH\",\"large_airport\",\"Kastrup\",55.62,12.65,17,\"DK\",\"CPH\"
+";
+
     #[test]
-    fn cells_cover_the_box_middle_first() {
-        assert_eq!(cell_of(59.9, 10.7), (29, 5));
-        assert_eq!(cell_of(-0.5, -0.5), (-1, -1));
-        let c = cells_for(&[59.0, 9.0, 61.0, 13.0], 99);
-        assert_eq!(c.len(), 2 * 3);
-        assert_eq!(c[0], cell_of(60.0, 11.0));
-        assert_eq!(cells_for(&[50.0, 0.0, 70.0, 30.0], 4).len(), 4);
-        assert_eq!(cell_bbox((29, 5)), [58.0, 10.0, 60.0, 12.0]);
+    fn countries_come_from_airports_in_view_and_vehicles() {
+        let dir = tmp("countries");
+        let db = AirspaceDb::open(&dir);
+        let oslo = [59.8, 10.5, 60.3, 11.3];
+        assert!(
+            db.countries_for(&oslo, &[], 4).is_empty(),
+            "no airports yet"
+        );
+        db.set_airports_csv(AIRPORTS, 1).unwrap();
+        assert_eq!(db.countries_for(&oslo, &[], 4), vec!["NO"]);
+        // Wide enough to reach Mora: Norway (nearer the middle) first.
+        assert_eq!(
+            db.countries_for(&[59.5, 10.0, 61.0, 14.6], &[], 4),
+            vec!["NO", "SE"]
+        );
+        // A vehicle in Denmark adds Denmark, ahead of the view.
+        assert_eq!(
+            db.countries_for(&oslo, &[[55.7, 12.5]], 4),
+            vec!["DK", "NO"]
+        );
+        assert_eq!(db.countries_for(&oslo, &[[55.7, 12.5]], 1), vec!["DK"]);
+        // Over the sea, the nearest airport's country.
+        assert_eq!(
+            db.countries_for(&[56.4, 11.4, 56.6, 11.6], &[], 4),
+            vec!["DK"]
+        );
+        // Mid-Atlantic: nothing near.
+        assert!(db
+            .countries_for(&[40.0, -40.0, 40.1, -39.9], &[], 4)
+            .is_empty());
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]
-    fn fetches_keeps_and_reloads_cells() {
-        let dir = tmp("cells");
+    fn fetches_keeps_and_reloads_countries() {
+        let dir = tmp("keep");
+        // A cell file from the old area fetches is cleaned up.
+        fs::create_dir_all(dir.join("openaip")).unwrap();
+        fs::write(dir.join("openaip").join("29_5.json"), "{}").unwrap();
         let db = AirspaceDb::open(&dir);
+        assert!(!dir.join("openaip").join("29_5.json").exists());
         let view = [59.8, 10.5, 60.1, 11.0];
         let now = 1_000_000_000;
-        let stale = db.stale_cells(&view, now, 16);
-        assert_eq!(stale, vec![(29, 5), (30, 5)]);
+        let want = vec!["NO".to_string(), "SE".to_string()];
+        assert_eq!(db.stale_countries(&want, now), want);
         let mut urls = Vec::new();
         let mut get = |u: &str| {
             urls.push(u.to_string());
             Ok(OPENAIP.as_bytes().to_vec())
         };
-        for k in stale {
-            db.fetch_cell(k, now, &mut get).unwrap();
+        for c in &want {
+            db.fetch_country(c, now, &mut get).unwrap();
         }
-        assert_eq!(urls.len(), 2);
-        // The same airspace from two cells is listed once.
-        let a = db.airspace_in(&view);
-        assert_eq!(a.len(), 1);
-        assert!(db.stale_cells(&view, now + 60, 16).is_empty());
-        assert_eq!(db.stale_cells(&view, now + MAX_AGE_S + 1, 16).len(), 2);
+        assert!(urls[0].contains("country=NO") && urls[1].contains("country=SE"));
+        // The same airspace from two countries is listed once.
+        assert_eq!(db.airspace_in(&view).len(), 1);
+        assert!(db.airspace_in(&[0.0, 0.0, 1.0, 1.0]).is_empty());
+        assert!(db.stale_countries(&want, now + 60).is_empty());
+        assert_eq!(db.stale_countries(&want, now + MAX_AGE_S + 1).len(), 2);
 
         let again = AirspaceDb::open(&dir);
-        assert_eq!(again.status().cells, 2);
+        assert_eq!(again.status().countries, 2);
         assert_eq!(again.airspace_in(&view).len(), 1);
         again.clear_openaip();
         assert!(again.airspace_in(&view).is_empty());
-        assert_eq!(AirspaceDb::open(&dir).status().cells, 0);
+        assert_eq!(AirspaceDb::open(&dir).status().countries, 0);
         let _ = fs::remove_dir_all(dir);
     }
 
     #[test]
-    fn a_failed_page_keeps_nothing() {
+    fn a_failed_page_keeps_what_was_there() {
         let dir = tmp("fail");
         let db = AirspaceDb::open(&dir);
-        let mut get = |_: &str| Err::<Vec<u8>, _>("HTTP 401".to_string());
-        assert_eq!(db.fetch_cell((29, 5), 1, &mut get).unwrap_err(), "HTTP 401");
-        assert_eq!(db.status().cells, 0);
+        let mut ok = |_: &str| Ok(OPENAIP.as_bytes().to_vec());
+        db.fetch_country("NO", 1, &mut ok).unwrap();
+        let mut get = |_: &str| Err(FetchError::new("rate", "HTTP 429"));
+        assert_eq!(
+            db.fetch_country("NO", 2, &mut get).unwrap_err().kind,
+            "rate"
+        );
+        assert_eq!(db.status().openaip_airspace, 1, "cached data stays");
+        assert!(db.fetch_country("../x", 1, &mut ok).is_err());
         let _ = fs::remove_dir_all(dir);
     }
 

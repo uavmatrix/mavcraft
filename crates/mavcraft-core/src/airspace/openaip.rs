@@ -1,8 +1,11 @@
 //! openAIP airspace (<https://www.openaip.net>, data CC BY-NC 4.0).
 //!
 //! The core API needs a free API key from the user's own openAIP account.
-//! Airspace is fetched per bounding box, a page at a time.
+//! Airspace is fetched per country, a page at a time: openAIP stopped
+//! answering area (`bbox`, `pos`/`dist`) queries from apps in October 2026,
+//! with a bare 403, so the map's area is matched on this side.
 
+use serde::Serialize;
 use serde_json::Value;
 
 use super::{category_of, Airspace, Datum, Limit};
@@ -11,12 +14,96 @@ pub const API: &str = "https://api.core.openaip.net/api/airspaces";
 /// Items per page the API allows.
 pub const PAGE: u32 = 1000;
 
-/// The URL for one page of airspace touching `[s, w, n, e]`.
-pub fn url(bbox: &[f64; 4], page: u32) -> String {
-    format!(
-        "{API}?bbox={:.4},{:.4},{:.4},{:.4}&limit={PAGE}&page={page}",
-        bbox[1], bbox[0], bbox[3], bbox[2]
-    )
+/// The URL for one page of a country's airspace (`country`: ISO 3166-1
+/// alpha-2, "NO").
+pub fn url(country: &str, page: u32) -> String {
+    format!("{API}?country={country}&limit={PAGE}&page={page}")
+}
+
+/// Whether `s` is a country code the API takes: two ASCII capitals.
+pub fn is_country(s: &str) -> bool {
+    s.len() == 2 && s.bytes().all(|b| b.is_ascii_uppercase())
+}
+
+/// Why fetching from openAIP failed. `kind` is what the settings drawer
+/// explains in plain words; `detail` is the HTTP status and openAIP's own
+/// message, shown with it and written to the log.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct FetchError {
+    /// "key": openAIP said the key is missing or unknown. "blocked": openAIP
+    /// refused the request itself (not the key). "rate": too many requests.
+    /// "offline": no answer at all. "server": openAIP had a problem (5xx).
+    /// "data": an answer that could not be read. "other": anything else.
+    pub kind: &'static str,
+    pub detail: String,
+}
+
+impl FetchError {
+    pub fn new(kind: &'static str, detail: impl Into<String>) -> Self {
+        FetchError {
+            kind,
+            detail: detail.into(),
+        }
+    }
+
+    /// No answer: DNS, connect, TLS or timeout.
+    pub fn offline(detail: impl Into<String>) -> Self {
+        Self::new("offline", detail)
+    }
+
+    /// Whether to stop fetching other countries (they would fail the same way).
+    pub fn stops_all(&self) -> bool {
+        matches!(self.kind, "key" | "blocked" | "rate" | "offline")
+    }
+}
+
+impl std::fmt::Display for FetchError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.kind, self.detail)
+    }
+}
+
+/// What a failed answer means.
+///
+/// openAIP answers a missing key with 403 `auth/forbidden` and an unknown
+/// key with 404 "Failed to load user permissions"; a request it blocks
+/// outright (such as the old area queries) gets a bare HTML 403, which is
+/// not about the key at all, so only openAIP's own words blame the key.
+pub fn http_error(code: u16, reason: &str, body: &[u8]) -> FetchError {
+    let v: Option<Value> = serde_json::from_slice(body).ok();
+    let field = |k: &str| {
+        v.as_ref()
+            .and_then(|v| v.get(k))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    };
+    let message = field("message");
+    let api_code = field("code").unwrap_or("");
+    let status = if reason.is_empty() {
+        format!("HTTP {code}")
+    } else {
+        format!("HTTP {code} {reason}")
+    };
+    let detail = match message {
+        Some(m) => format!("{status}: {}", m.chars().take(160).collect::<String>()),
+        None => status,
+    };
+    let kind = if code == 401
+        || api_code.starts_with("auth/")
+        || (code == 404 && message.is_some_and(|m| m.contains("user permissions")))
+    {
+        "key"
+    } else if code == 429 {
+        "rate"
+    } else if code == 403 {
+        "blocked"
+    } else if code >= 500 {
+        "server"
+    } else {
+        "other"
+    };
+    FetchError::new(kind, detail)
 }
 
 /// openAIP `type` numbers to the short names pilots use. `None`: left out
@@ -108,12 +195,13 @@ fn polygons(geom: &Value) -> Vec<Vec<Vec<[f64; 2]>>> {
 }
 
 /// One page of the API's answer: its airspace and how many pages there are.
-pub fn parse_page(body: &[u8]) -> Result<(Vec<Airspace>, u32), String> {
-    let v: Value = serde_json::from_slice(body).map_err(|e| e.to_string())?;
+pub fn parse_page(body: &[u8]) -> Result<(Vec<Airspace>, u32), FetchError> {
+    let bad = |e: String| FetchError::new("data", format!("openAIP's answer: {e}"));
+    let v: Value = serde_json::from_slice(body).map_err(|e| bad(e.to_string()))?;
     let items = v
         .get("items")
         .and_then(Value::as_array)
-        .ok_or("no items in the answer")?;
+        .ok_or_else(|| bad("no items".into()))?;
     let pages = v.get("totalPages").and_then(Value::as_u64).unwrap_or(1) as u32;
     let mut out = Vec::new();
     for it in items {
@@ -203,11 +291,43 @@ mod tests {
     }
 
     #[test]
-    fn url_is_west_south_east_north() {
-        let u = url(&[59.0, 10.0, 61.0, 12.0], 2);
+    fn url_asks_for_a_country_not_an_area() {
+        let u = url("NO", 2);
         assert!(
-            u.ends_with("?bbox=10.0000,59.0000,12.0000,61.0000&limit=1000&page=2"),
+            u.ends_with("/airspaces?country=NO&limit=1000&page=2"),
             "{u}"
         );
+        assert!(!u.contains("bbox"));
+        assert!(is_country("NO") && !is_country("no") && !is_country("NOR"));
+        assert!(!is_country("../"));
+    }
+
+    #[test]
+    fn tells_a_refused_key_from_other_errors() {
+        // What openAIP sends (checked 12 Dec 2026).
+        let no_key = br#"{"message":"No authenticated user found. Verify user first!","status":403,"code":"auth/forbidden"}"#;
+        let bad_key = br#"{"message":"Failed to load user permissions. Not Found","status":404,"code":"app/not-found"}"#;
+        let e = http_error(403, "Forbidden", no_key);
+        assert_eq!(e.kind, "key");
+        assert_eq!(
+            e.detail,
+            "HTTP 403 Forbidden: No authenticated user found. Verify user first!"
+        );
+        assert_eq!(http_error(404, "Not Found", bad_key).kind, "key");
+        assert_eq!(http_error(401, "Unauthorized", b"").kind, "key");
+
+        // A blocked request is not the key's fault.
+        let html = b"<html><head><title>403 Forbidden</title></head></html>";
+        let e = http_error(403, "Forbidden", html);
+        assert_eq!(
+            (e.kind, e.detail.as_str()),
+            ("blocked", "HTTP 403 Forbidden")
+        );
+        assert_eq!(http_error(429, "Too Many Requests", b"").kind, "rate");
+        let e = http_error(502, "", b"");
+        assert_eq!((e.kind, e.detail.as_str()), ("server", "HTTP 502"));
+        assert_eq!(http_error(404, "Not Found", b"").kind, "other");
+        assert!(!e.stops_all() && http_error(429, "", b"").stops_all());
+        assert_eq!(parse_page(b"<html>").unwrap_err().kind, "data");
     }
 }

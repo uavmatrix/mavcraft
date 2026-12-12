@@ -1,5 +1,5 @@
 //! Airports and airspace for the map: area queries, the openAIP key in the
-//! OS keychain, background fetches of openAIP areas, the OurAirports
+//! OS keychain, background fetches of openAIP countries, the OurAirports
 //! download and OpenAir imports. The data and its parsing live in
 //! `mavcraft_core::airspace`.
 
@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use mavcraft_core::airspace::openaip::{self, FetchError};
 use mavcraft_core::airspace::store::{AirspaceDb, Status};
 use mavcraft_core::airspace::{ourairports, Airport, Airspace};
 use serde::Serialize;
@@ -18,8 +19,8 @@ use crate::{io_err, CmdResult};
 // Under the app identifier, like the NTRIP passwords (see rtk.rs).
 const SERVICE: &str = "com.uavmatrix.oxide.openaip";
 const ACCOUNT: &str = "api-key";
-/// openAIP cells fetched for one view at most.
-const MAX_CELLS: usize = 9;
+/// openAIP countries fetched for one view (and its vehicles) at most.
+const MAX_COUNTRIES: usize = 4;
 const EVENT: &str = "airspace:changed";
 
 #[derive(Default)]
@@ -29,10 +30,14 @@ pub struct AirspaceState {
     session_key: Mutex<Option<String>>,
     fetching: AtomicBool,
     updating_airports: AtomicBool,
-    last_error: Mutex<Option<String>>,
-    /// Cells that failed recently, so a bad key or no network isn't retried
-    /// on every map move: cell → unix seconds.
-    failed: Mutex<HashMap<(i32, i32), u64>>,
+    last_error: Mutex<Option<FetchError>>,
+    /// Countries that failed recently, so a bad key or no network isn't
+    /// retried on every map move: country → (unix seconds, retry after s).
+    failed: Mutex<HashMap<String, (u64, u64)>>,
+    /// No openAIP fetch at all before this (unix seconds): set by failures
+    /// that would hit every country alike (key, blocked, rate limit,
+    /// offline), cleared when the key is saved.
+    hold_until: Mutex<u64>,
     agent_name: Mutex<String>,
 }
 
@@ -71,24 +76,32 @@ fn get(
     url: &str,
     api_key: Option<&str>,
     limit: u64,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, FetchError> {
     let mut req = agent.get(url);
     if let Some(k) = api_key {
         req = req.header("x-openaip-api-key", k);
     }
-    let mut resp = req.call().map_err(|e| e.to_string())?;
-    let code = resp.status().as_u16();
-    if code == 401 || code == 403 {
-        return Err("key".into());
-    }
-    if code != 200 {
-        return Err(format!("HTTP {code}"));
+    let mut resp = req.call().map_err(|e| FetchError::offline(e.to_string()))?;
+    let status = resp.status();
+    if status.as_u16() != 200 {
+        // openAIP explains itself in a small JSON body; keep a little of it.
+        let body = resp
+            .body_mut()
+            .with_config()
+            .limit(16 * 1024)
+            .read_to_vec()
+            .unwrap_or_default();
+        return Err(openaip::http_error(
+            status.as_u16(),
+            status.canonical_reason().unwrap_or(""),
+            &body,
+        ));
     }
     resp.body_mut()
         .with_config()
         .limit(limit)
         .read_to_vec()
-        .map_err(|e| e.to_string())
+        .map_err(|e| FetchError::offline(format!("reading the answer: {e}")))
 }
 
 /// Open the store in the background (the airport list is ~10 MB of JSON)
@@ -126,20 +139,26 @@ pub struct StatusOut {
     has_key: bool,
     fetching: bool,
     updating_airports: bool,
-    /// "key" for a refused key, else a network or server error.
+    /// What went wrong last: "key", "blocked", "rate", "offline", "server",
+    /// "data" or "other" (see `FetchError`).
+    error_kind: Option<&'static str>,
+    /// The HTTP status and openAIP's message, or the network error.
     last_error: Option<String>,
 }
 
 #[tauri::command]
 pub fn airspace_status(st: State<'_, AirspaceState>) -> StatusOut {
     let d = db(&st);
+    // One lock, released before the fields below are built.
+    let err = st.last_error.lock().unwrap().clone();
     StatusOut {
         loaded: d.is_some(),
         status: d.map(|d| d.status()),
         has_key: key(&st).is_some(),
         fetching: st.fetching.load(Ordering::SeqCst),
         updating_airports: st.updating_airports.load(Ordering::SeqCst),
-        last_error: st.last_error.lock().unwrap().clone(),
+        error_kind: err.as_ref().map(|e| e.kind),
+        last_error: err.map(|e| e.detail),
     }
 }
 
@@ -152,6 +171,7 @@ pub async fn airspace_set_key(app: AppHandle, key: String) -> CmdResult<&'static
         *st.session_key.lock().unwrap() = None;
         *st.last_error.lock().unwrap() = None;
         st.failed.lock().unwrap().clear();
+        *st.hold_until.lock().unwrap() = 0;
         let e = entry();
         if key.is_empty() {
             if let Some(e) = e {
@@ -176,34 +196,49 @@ pub async fn airspace_set_key(app: AppHandle, key: String) -> CmdResult<&'static
     .map_err(io_err)
 }
 
-/// Airspace touching `bbox` (`[s, w, n, e]`). With `fetch`, missing or old
-/// openAIP areas under it are fetched in the background; `airspace:changed`
-/// fires as each arrives.
+/// Airspace touching `bbox` (`[s, w, n, e]`). With `fetch`, the openAIP
+/// countries the view needs (and those under `points`, the vehicles'
+/// `[lat, lon]`) are fetched in the background when missing or old;
+/// `airspace:changed` fires as each arrives.
 #[tauri::command]
 pub fn airspace_query(
     app: AppHandle,
     st: State<'_, AirspaceState>,
     bbox: [f64; 4],
     fetch: bool,
+    points: Option<Vec<[f64; 2]>>,
 ) -> Vec<Airspace> {
     let Some(d) = db(&st) else { return vec![] };
     if fetch {
-        start_fetch(&app, &st, &d, &bbox);
+        start_fetch(&app, &st, &d, &bbox, points.as_deref().unwrap_or(&[]));
     }
     d.airspace_in(&bbox)
 }
 
-fn start_fetch(app: &AppHandle, st: &AirspaceState, d: &Arc<AirspaceDb>, bbox: &[f64; 4]) {
+fn start_fetch(
+    app: &AppHandle,
+    st: &AirspaceState,
+    d: &Arc<AirspaceDb>,
+    bbox: &[f64; 4],
+    points: &[[f64; 2]],
+) {
     let t = now();
-    let cells: Vec<_> = {
+    if t < *st.hold_until.lock().unwrap() {
+        return;
+    }
+    let wanted = d.countries_for(bbox, points, MAX_COUNTRIES);
+    let countries: Vec<_> = {
         let failed = st.failed.lock().unwrap();
-        d.stale_cells(bbox, t, MAX_CELLS)
+        d.stale_countries(&wanted, t)
             .into_iter()
-            // A failed cell waits 10 minutes before another try.
-            .filter(|k| failed.get(k).is_none_or(|at| t.saturating_sub(*at) > 600))
+            .filter(|c| {
+                failed
+                    .get(c)
+                    .is_none_or(|(at, wait)| t.saturating_sub(*at) > *wait)
+            })
             .collect()
     };
-    if cells.is_empty() {
+    if countries.is_empty() {
         return;
     }
     let Some(api_key) = key(st) else { return };
@@ -226,18 +261,27 @@ fn start_fetch(app: &AppHandle, st: &AirspaceState, d: &Arc<AirspaceDb>, bbox: &
         let _done = Done(app.clone());
         let st = app.state::<AirspaceState>();
         let agent = agent(&st, 60);
-        for k in cells {
+        for c in countries {
             let mut fetch = |url: &str| get(&agent, url, Some(&api_key), 64 * 1024 * 1024);
-            match d.fetch_cell(k, now(), &mut fetch) {
+            match d.fetch_country(&c, now(), &mut fetch) {
                 Ok(n) => {
-                    log::info!("openAIP airspace for cell {k:?}: {n}");
+                    log::info!("openAIP airspace for {c}: {n}");
+                    st.failed.lock().unwrap().remove(&c);
                     *st.last_error.lock().unwrap() = None;
                     let _ = app.emit(EVENT, ());
                 }
                 Err(e) => {
-                    log::warn!("openAIP airspace for cell {k:?}: {e}");
-                    st.failed.lock().unwrap().insert(k, now());
-                    let stop = e == "key";
+                    // The key itself is never logged, only what openAIP said.
+                    log::warn!("openAIP airspace for {c}: {} ({})", e.detail, e.kind);
+                    // No network: try again soon. Anything else: in 10 minutes
+                    // (or when the key is saved again).
+                    let wait = if e.kind == "offline" { 120 } else { 600 };
+                    st.failed.lock().unwrap().insert(c, (now(), wait));
+                    let stop = e.stops_all();
+                    if stop {
+                        // Every other country would fail the same way now.
+                        *st.hold_until.lock().unwrap() = now() + wait;
+                    }
                     *st.last_error.lock().unwrap() = Some(e);
                     let _ = app.emit(EVENT, ());
                     if stop {
@@ -269,6 +313,7 @@ pub async fn airports_update(app: AppHandle) -> CmdResult<usize> {
         }
         let _ = app.emit(EVENT, ());
         let out = get(&agent(&st, 180), ourairports::URL, None, 64 * 1024 * 1024)
+            .map_err(|e| e.detail)
             .and_then(|b| String::from_utf8(b).map_err(|e| e.to_string()))
             .and_then(|csv| d.set_airports_csv(&csv, now()));
         st.updating_airports.store(false, Ordering::SeqCst);
@@ -348,12 +393,13 @@ pub fn airspace_remove_import(app: AppHandle, st: State<'_, AirspaceState>, name
     }
 }
 
-/// Forget the openAIP areas kept on disk; they are fetched again when shown.
+/// Forget the openAIP countries kept on disk; they are fetched again when shown.
 #[tauri::command]
 pub fn airspace_clear_cache(app: AppHandle, st: State<'_, AirspaceState>) {
     if let Some(d) = db(&st) {
         d.clear_openaip();
         st.failed.lock().unwrap().clear();
+        *st.hold_until.lock().unwrap() = 0;
         *st.last_error.lock().unwrap() = None;
         let _ = app.emit(EVENT, ());
     }
