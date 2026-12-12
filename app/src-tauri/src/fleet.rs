@@ -139,6 +139,16 @@ pub async fn pair_swap(state: State<'_, AppState>, sysid: u8, link: String) -> C
 }
 
 #[tauri::command]
+pub async fn pair_moved(
+    state: State<'_, AppState>,
+    sysid: u8,
+    link: String,
+    new_sysid: u8,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.pair_moved(sysid, &link, new_sysid)).await
+}
+
+#[tauri::command]
 pub async fn unpair(state: State<'_, AppState>, sysid: u8) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.unpair(sysid)).await
 }

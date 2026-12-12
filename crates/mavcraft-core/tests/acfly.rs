@@ -464,3 +464,23 @@ fn the_clashing_drone_can_be_swapped_into_the_fleet() {
             .any(|c| c.sysid == 1 && c.clash && c.link == url(14956))
     });
 }
+
+#[test]
+fn an_id_changed_by_hand_moves_the_drone_over() {
+    let (gcs, _events, _a, b) = two_on_id_1(14960, Behaviour::default());
+    // Change it manually: the second board goes in the fleet as id 1...
+    gcs.pair_swap(1, &url(14961)).unwrap();
+    // ...the user sets Lk_SysId to 6 in Parameters and restarts it.
+    b.params.lock().unwrap().get_mut("Lk_SysId").unwrap().0 = 6.0;
+    b.sysid.store(6, Ordering::SeqCst);
+    // Not while its old id may still be heard.
+    assert!(gcs.pair_moved(1, &url(14961), 6).is_err());
+    wait_until("moved", Duration::from_secs(15), || {
+        gcs.pair_moved(1, &url(14961), 6).is_ok()
+    });
+    wait_until("both in the fleet", Duration::from_secs(5), || {
+        let f = gcs.fleet();
+        f.iter().any(|v| v.sysid == 6 && v.link == url(14961))
+            && f.iter().any(|v| v.sysid == 1 && v.link == url(14960))
+    });
+}

@@ -1370,6 +1370,8 @@ export const core = {
   linkReassign: (sysid: number, link: string, newSysid: number) => invoke<number>("link_reassign", { sysid, link, newSysid }),
   /** Put the drone on `link` in the fleet in place of the vehicle with the same id. */
   pairSwap: (sysid: number, link: string) => invoke<void>("pair_swap", { sysid, link }),
+  /** The fleet's vehicle on `link` now speaks as `newSysid` (changed by hand): move it. */
+  pairMoved: (sysid: number, link: string, newSysid: number) => invoke<void>("pair_moved", { sysid, link, newSysid }),
   unpair: (sysid: number) => invoke<void>("unpair", { sysid }),
   disconnect: () => invoke<void>("disconnect"),
   linkInfo: () => invoke<LinkInfo>("link_info"),

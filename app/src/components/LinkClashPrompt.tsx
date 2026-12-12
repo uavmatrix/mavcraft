@@ -17,7 +17,7 @@ import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 export const clashKey = (c: { sysid: number; link: string }) => `${c.sysid}@${c.link}`;
 
 /** Clashes the user put off, and the one they asked to see again. */
-export const useClashPrompt = create<{ later: string[]; open: string | null }>(() => ({ later: [], open: null }));
+export const useClashPrompt = create<{ later: string[]; open: string | null; watch: { sysid: number; link: string } | null }>(() => ({ later: [], open: null, watch: null }));
 
 /** Show the dialog for this clash again (from a link row's chip). */
 export function openClash(c: { sysid: number; link: string }) {
@@ -44,14 +44,15 @@ export function LinkClashPrompt() {
   const free = useFleet((f) => f.pairing.free_sysid);
   const taken = useFleet((f) => f.pairing.taken_sysids);
   const jobs = useFleet((f) => f.jobs);
-  const { later, open } = useClashPrompt();
+  const { later, open, watch } = useClashPrompt();
   const [job, setJob] = useState<{ key: string; id: number; to: number; name: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Which of the two gets the new id: the newcomer (false) or the fleet's vehicle (true).
   const [pickFleet, setPickFleet] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
-  const asked = open ? candidates.find((c) => c.direct && c.clash && clashKey(c) === open) : undefined;
+  // Asked for from a link row: any link type. Asking by itself: direct links only.
+  const asked = open ? candidates.find((c) => c.clash && clashKey(c) === open) : undefined;
   const clash = asked ?? candidates.find((c: PairCandidate) => c.direct && c.clash && !later.includes(clashKey(c)));
   const shown = job ? (candidates.find((c) => clashKey(c) === job.key) ?? null) : (clash ?? null);
   const running = job ? jobs[job.id] : undefined;
@@ -64,6 +65,28 @@ export function LinkClashPrompt() {
     const timer = window.setInterval(() => void refreshPairing(), 2000);
     return () => window.clearInterval(timer);
   }, [shown, job]);
+
+  // Changed by hand: once that drone speaks with a new id on its link and the
+  // old id is quiet, the core moves it over, so the other drone can join.
+  useEffect(() => {
+    if (!watch) return;
+    const timer = window.setInterval(() => void refreshPairing(), 2000);
+    return () => window.clearInterval(timer);
+  }, [watch]);
+  useEffect(() => {
+    if (!watch) return;
+    const own = vehicles.find((v) => v.sysid === watch.sysid && v.link === watch.link);
+    if (!own) {
+      useClashPrompt.setState({ watch: null });
+      return;
+    }
+    const moved = candidates.find((x) => x.link === watch.link && x.sysid !== watch.sysid && !x.clash);
+    if (!moved || own.health === "ok") return;
+    void core
+      .pairMoved(watch.sysid, watch.link, moved.sysid)
+      .then(() => useClashPrompt.setState({ watch: null }))
+      .catch(() => undefined);
+  }, [watch, vehicles, candidates]);
 
   // A new clash starts with the newcomer picked and the suggested id.
   useEffect(() => {
@@ -103,7 +126,7 @@ export function LinkClashPrompt() {
     setSending(true);
     setError(null);
     try {
-      const id = await core.linkReassign(sysid, pick.link, to);
+      const id = await core.pairReassign(sysid, pick.link, to);
       registerJob(id, "reassign", t("pair.reassignLabel", { from: sysid, to }), [sysid], undefined, { [sysid]: pick.name });
       setJob({ key: clashKey(c), id, to, name: pick.name });
     } catch (e) {
@@ -124,6 +147,9 @@ export function LinkClashPrompt() {
       if (!pickFleet) await core.pairSwap(sysid, link);
       await core.setActive(sysid).catch(() => undefined);
       close();
+      // After a swap the other drone is the clash: don't pop up over Parameters.
+      if (other) useClashPrompt.setState((s) => ({ later: [...new Set([...s.later, clashKey({ sysid, link: other.link })])] }));
+      useClashPrompt.setState({ watch: { sysid, link: pick.link } });
       useApp.getState().set({ view: "params", paramFilter: sysidParamFilter(pick.firmware) });
     } catch (e) {
       setError(errorText(e));
