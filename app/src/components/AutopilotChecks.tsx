@@ -10,6 +10,7 @@ import { core } from "../lib/core";
 import { useAutopilotChecks, useHealth, type ChecksGroup, type ChecksItem } from "../lib/autopilotChecks";
 import { openSetup } from "../views/SetupView";
 import { Fold } from "./Fold";
+import { setFold } from "../lib/folds";
 
 /** Red "Can't arm · N" chip while the vehicle is disarmed and refuses to arm; opens Preflight. */
 export function ArmChecksChip() {
@@ -25,12 +26,26 @@ export function ArmChecksChip() {
       data-drawer-tabs
       className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-bad/15 text-bad text-xs font-semibold whitespace-nowrap hover:bg-bad/25"
       title={`${t("checks.chipTitle")}${first ? `\n${first}` : ""}`}
-      onClick={() => showDrawer("preflight")}
+      onClick={() => openAutopilotChecks(showDrawer)}
     >
       <i className="w-1.5 h-1.5 rounded-full bg-bad" />
       {v.errors ? t("checks.chip", { count: v.errors }) : t("checks.chipNoDetail")}
     </button>
   );
+}
+
+/** Opens the Preflight drawer with Autopilot checks expanded and scrolled into view. */
+function openAutopilotChecks(showDrawer: (d: "preflight") => void) {
+  const key = "preflight.autopilot";
+  setFold(key, true);
+  showDrawer("preflight");
+  let tries = 0;
+  const step = () => {
+    const el = document.querySelector<HTMLElement>(`[data-fold="${key}"]`);
+    if (el) el.scrollIntoView({ block: "start", behavior: "smooth" });
+    else if (++tries < 40) setTimeout(step, 30);
+  };
+  setTimeout(step, 30);
 }
 
 /** The Autopilot checks section of the Preflight drawer. */
