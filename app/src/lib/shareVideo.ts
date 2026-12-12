@@ -33,10 +33,12 @@ const push = (b: Uint8Array) => invoke("share_video_push", b);
 
 let stop: (() => void) | null = null;
 let starting = false;
+let wanted = false;
 let forceKey = false;
 
 /** Start or stop the encoder to match `want`. Safe to call often. */
 export async function syncShareVideo(want: boolean) {
+  wanted = want;
   if (!want) {
     stop?.();
     stop = null;
@@ -47,7 +49,13 @@ export async function syncShareVideo(want: boolean) {
   try {
     const { width, height, fps, kbps } = SHARE_VIDEO;
     const enc = await pickEncoder(width, height, fps, kbps);
-    if (enc) stop = run(enc.config);
+    // Video may have been turned off, or the last viewer left, meanwhile.
+    if (enc && wanted && !stop) {
+      const own = run(enc.config, () => {
+        if (stop === own) stop = null;
+      });
+      stop = own;
+    }
   } finally {
     starting = false;
   }
@@ -58,7 +66,9 @@ export function shareVideoKeyFrame() {
   forceKey = true;
 }
 
-function run(config: VideoEncoderConfig): () => void {
+/** Encode at the set rate until the returned function is called, or an error
+ * ends the run (then everything is released and `ended` is called). */
+function run(config: VideoEncoderConfig, ended: () => void): () => void {
   const { width: w, height: h } = config;
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -66,7 +76,9 @@ function run(config: VideoEncoderConfig): () => void {
   const ctx = canvas.getContext("2d", { alpha: false })!;
   let closed = false;
   let inFlight = 0;
-  let configSent = "";
+  // The decoder setup goes out before every key frame: cheap, and a viewer
+  // (or a core that dropped an earlier copy) can always start decoding.
+  let config_: Uint8Array | null = null;
   const send = (b: Uint8Array) => {
     inFlight++;
     void push(b)
@@ -82,24 +94,21 @@ function run(config: VideoEncoderConfig): () => void {
         const desc = ArrayBuffer.isView(d)
           ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength)
           : new Uint8Array(d);
-        const key = `${dc.codec}:${desc.join(",")}`;
-        if (key !== configSent) {
-          configSent = key;
-          send(
-            wireConfig(dc.codec, desc, dc.codedWidth ?? w, dc.codedHeight ?? h),
-          );
-        }
+        config_ = wireConfig(
+          dc.codec,
+          desc,
+          dc.codedWidth ?? w,
+          dc.codedHeight ?? h,
+        );
       }
-      if (!configSent) return;
+      if (!config_) return;
+      if (chunk.type === "key") send(config_);
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
       send(wireFrame(chunk.type === "key", chunk.timestamp, data));
     },
-    error: () => {
-      // Start over on the next sync with a fresh encoder.
-      closed = true;
-      stop = null;
-    },
+    // Start over on the next sync with a fresh encoder.
+    error: () => fail(),
   });
   encoder.configure(config);
   const gop = SHARE_VIDEO.fps * 2;
@@ -132,16 +141,21 @@ function run(config: VideoEncoderConfig): () => void {
         frame.close();
       }
     } catch {
-      closed = true;
-      stop = null;
+      fail();
       return;
     }
     n = key ? 1 : n + 1;
   };
   const stopClock = workerClock(Math.round(1000 / SHARE_VIDEO.fps), tick);
-  return () => {
+  const release = () => {
+    if (closed) return;
     closed = true;
     stopClock();
     if (encoder.state !== "closed") encoder.close();
   };
+  function fail() {
+    release();
+    ended();
+  }
+  return release;
 }
