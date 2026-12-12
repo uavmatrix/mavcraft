@@ -2864,7 +2864,8 @@
       "missionCurrent": "Lanjutkan misi dari item",
       "jumpTag": "Lompat ke tag",
       "uploadMission": "Unggah misi",
-      "flyMission": "Terbangkan misi"
+      "flyMission": "Terbangkan misi",
+      "followMe": "Ikuti saya"
     },
     "impact": {
       "arm": "Arm dalam {{mode}}",
@@ -2911,7 +2912,8 @@
       "atItem": "Sudah di item itu",
       "unsupported": "Jenis kendaraan belum diketahui: hanya disarm yang diizinkan",
       "notForVehicle": "Tidak berlaku untuk kendaraan ini",
-      "noMission": "Tidak ada misi untuk kendaraan ini"
+      "noMission": "Tidak ada misi untuk kendaraan ini",
+      "followsLeader": "Mengikuti {{leader}} dalam formasi"
     },
     "warn": {
       "linkLost": "Tautan hilang {{s}} dtk lalu; perintah mungkin tidak sampai",

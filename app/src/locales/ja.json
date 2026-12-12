@@ -2864,7 +2864,8 @@
       "missionCurrent": "項目からミッションを続行",
       "jumpTag": "タグへジャンプ",
       "uploadMission": "ミッションをアップロード",
-      "flyMission": "ミッションを飛行"
+      "flyMission": "ミッションを飛行",
+      "followMe": "ついてくる"
     },
     "impact": {
       "arm": "{{mode}} でアームします",
@@ -2911,7 +2912,8 @@
       "atItem": "既にその項目の位置にいます",
       "unsupported": "機体の種類がまだ不明です: ディスアームのみ許可されています",
       "notForVehicle": "この機体には適用されません",
-      "noMission": "この機体にはミッションがありません"
+      "noMission": "この機体にはミッションがありません",
+      "followsLeader": "編隊で {{leader}} に追従"
     },
     "warn": {
       "linkLost": "{{s}} 秒前にリンクを喪失。コマンドが届かない可能性があります",

@@ -25,9 +25,9 @@
   "altStep": "Các tầng độ cao",
   "altStepShort": "Tầng",
   "altStepHelp": "Mỗi wingman bay cao hơn chiếc trước đó bấy nhiêu, để không chiếc nào cùng độ cao (0 đến 20 m)",
-  "wingmen": "Wingman · {{n}} trên {{total}} có thể tham gia",
+  "wingmen": "Wingman · {{n}} trên {{total}} được chọn có thể tham gia",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingman chuyển sang Guided và bám theo vị trí cùng hướng của leader; bay leader như bình thường (cần điều khiển, nhiệm vụ hoặc Bay đến). Một wingman rời đội hình khi chế độ của nó thay đổi hoặc bạn gửi cho nó lệnh khác, chẳng hạn Quay về. Stop khiến các wingman giữ nguyên vị trí. Nếu mất leader hoặc leader bị disarm, mọi wingman sẽ giữ vị trí. Các đội hình khác vẫn tiếp tục bay; wingman bạn thêm vào đây sẽ rời đội hình cũ của nó.",
+  "how": "Wingman chuyển sang Guided và bám theo vị trí cùng hướng của leader; bay leader như bình thường (cần điều khiển, nhiệm vụ hoặc Bay đến). Lệnh Bay đến, Nhiệm vụ, Giữ, độ cao và tốc độ gửi cho cả nhóm sẽ chuyển tới leader, và các wingman bám theo. Lệnh Về nhà, Hạ cánh và chế độ bay được gửi tới từng phương tiện, còn wingman sẽ rời đội hình khi chế độ của nó thay đổi hoặc khi bạn gửi cho nó một lệnh riêng. Máy bay bay tới một điểm phía trước vị trí của mình và tăng hoặc giảm tốc để giữ vị trí đó. Dừng khiến các wingman giữ nguyên tại chỗ. Nếu mất leader hoặc leader bị hủy kích hoạt, mọi wingman sẽ giữ nguyên. Các đội hình khác vẫn tiếp tục bay; wingman được thêm vào đây sẽ rời đội hình mà nó đang ở.",
   "slide_one": "Trượt để bắt đầu với 1 wingman",
   "slide_other": "Trượt để bắt đầu với {{count}} wingman",
   "release": "Thả để bắt đầu",
@@ -47,7 +47,7 @@
     "leaderLost": "Kết thúc: mất leader. Wingman được lệnh giữ vị trí.",
     "leaderDisarmed": "Kết thúc: leader đã bị disarm. Wingman được lệnh giữ vị trí.",
     "leaderChanged": "Kết thúc: ID của leader giờ thuộc phương tiện khác. Wingman được lệnh giữ vị trí.",
-    "noWingmen": "Kết thúc: không còn wingman nào."
+    "noWingmen": "Kết thúc: mọi wingman đã rời đội hình (lý do được ghi cạnh từng chiếc)."
   },
   "leave": {
     "notFlying": "Không bay",
@@ -63,7 +63,8 @@
     "removed": "Đã đưa ra, đang giữ",
     "error": "Rời đội: {{detail}}",
     "leadsFormation": "Dẫn đầu đội hình riêng",
-    "joinedOther": "Đã rời: chuyển sang đội hình của {{n}}"
+    "joinedOther": "Đã rời: chuyển sang đội hình của {{n}}",
+    "otherCommandNamed": "Rời đội: bạn đã gửi cho nó {{command}}"
   },
   "notHeard": "Không nhận được",
   "leaderHelp": "Phương tiện bạn đang bay; các phương tiện khác giữ vị trí quanh nó. Nhiều đội hình có thể bay cùng lúc, mỗi đội có một đầu đàn riêng.",
@@ -76,5 +77,8 @@
   "replaces": "Nó đã dẫn đầu một đội hình: bắt đầu sẽ thay thế đội hình đó.",
   "leaderLeaves": "Nó rời đội hình của {{leader}} để dẫn đầu đội hình này.",
   "movesFrom": "rời đội hình của {{leader}}",
-  "editHelp": "Hiện hoặc ẩn hình dạng và khoảng cách của đội hình này"
+  "editHelp": "Hiện hoặc ẩn hình dạng và khoảng cách của đội hình này",
+  "pickHelp": "Chọn các phương tiện sẽ bay trong đội hình này",
+  "routed": "Lệnh Bay đến, Nhiệm vụ, Giữ, độ cao và tốc độ gửi cho nhóm sẽ chuyển tới {{leader}}; các wingman của nó sẽ bám theo.",
+  "planes": "Máy bay không thể dừng đúng vị trí: chúng bay tới một điểm phía trước và thay đổi tốc độ để giữ vị trí đó."
 }

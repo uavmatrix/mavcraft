@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ChevronRight, Crown, Shapes, Square, X } from "lucide-react";
 import type { FleetVehicle, FormationShape, FormationStatus, FormationWing } from "../lib/core";
-import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
+import { select, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import {
   ALT_STEP,
   GAP,
@@ -123,9 +123,20 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
   const activeSys = vehicles.find((v) => v.active)?.sysid;
   const [leader, setLeader] = useState<number>(() => leader0 ?? (activeSys !== undefined && targets.includes(activeSys) ? activeSys : targets[0]));
   const [busy, setBusy] = useState(false);
+  // Every vehicle can be ticked in or out; the ones it was opened for start ticked.
+  const pool = [...new Set([...targets, ...vehicles.map((v) => v.sysid)])];
+  const [picked, setPicked] = useState<Set<number>>(() => new Set(targets));
   const close = () => useFormation.getState().set({ dialog: null });
   const byId = (s: number) => vehicles.find((v) => v.sysid === s);
-  const wingmen = targets.filter((s) => s !== leader);
+  const candidates = pool.filter((s) => s !== leader);
+  const wingmen = candidates.filter((s) => picked.has(s));
+  const toggle = (s: number) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(s)) n.delete(s);
+      else n.add(s);
+      return n;
+    });
   const lv = byId(leader);
   const leaderWhy = lv ? (lv.armed && (lv.airborne || lv.class === "rover" || lv.class === "boat") ? null : "notFlying") : "vehicleLost";
   const list = useFormation((f) => f.list);
@@ -160,8 +171,17 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
             <span className="text-muted">{t("formation.leader")}</span>
             <HelpTip text={t("formation.leaderHelp")} />
             <span className="flex-1" />
-            <select className="input h-7 w-44" value={leader} onChange={(e) => setLeader(Number(e.target.value))}>
-              {targets.map((s) => (
+            <select
+              className="input h-7 w-44"
+              value={leader}
+              onChange={(e) => {
+                const l = Number(e.target.value);
+                // The old leader becomes a ticked wingman, like the others it was opened with.
+                setPicked((p) => new Set([...p, leader]));
+                setLeader(l);
+              }}
+            >
+              {pool.map((s) => (
                 <option key={s} value={s}>
                   {vehicleName(s)}
                 </option>
@@ -179,18 +199,21 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
           </div>
 
           <div className="rounded-md border border-line/70">
-            <div className="px-2.5 h-7 flex items-center text-[10.5px] uppercase tracking-wider font-semibold text-dim border-b border-line/60">
+            <div className="px-2.5 h-7 flex items-center gap-1.5 text-[10.5px] uppercase tracking-wider font-semibold text-dim border-b border-line/60">
               {t("formation.wingmen", { n: ready.length, total: wingmen.length })}
+              <HelpTip text={t("formation.pickHelp")} />
             </div>
-            {wingmen.map((s) => {
+            {candidates.map((s) => {
+              const on = picked.has(s);
               const no = why(s);
               const n = ready.indexOf(s) + 1;
               const from = elsewhere(s);
               return (
-                <div key={s} className="flex items-center gap-2 px-2.5 h-7 text-[12px] border-b border-line/40 last:border-0">
+                <label key={s} className="flex items-center gap-2 px-2.5 h-7 text-[12px] border-b border-line/40 last:border-0 cursor-pointer hover:bg-raised/60" data-wingman={s}>
+                  <input type="checkbox" className="accent-primary" checked={on} onChange={() => toggle(s)} />
                   <i className="w-2 h-2 rounded-full shrink-0" style={{ background: vehicleColor(s) }} />
-                  <span className={`flex-1 truncate ${no ? "text-dim" : ""}`}>{vehicleName(s)}</span>
-                  {no ? (
+                  <span className={`flex-1 truncate ${no || !on ? "text-dim" : ""}`}>{vehicleName(s)}</span>
+                  {!on ? null : no ? (
                     <span className="text-[11px] text-warn">{t(no === "vehicleLost" ? "formation.notHeard" : `formation.leave.${no}`)}</span>
                   ) : (
                     <span className="text-[11px] text-dim num">
@@ -198,10 +221,11 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
                       {t("formation.layer", { n, m: Math.min(100, settings.altStep * n) })}
                     </span>
                   )}
-                </div>
+                </label>
               );
             })}
           </div>
+          {ready.some((s) => byId(s)?.class === "plane") && <p className="text-[11px] text-muted">{t("formation.planes")}</p>}
           <p className="text-[11px] text-dim">{t("formation.how")}</p>
         </div>
         <div className="px-4 pb-4 pt-1">
@@ -214,7 +238,14 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
               setBusy(true);
               void startFormation(leader, wingmen, settings).then((st) => {
                 setBusy(false);
-                if (st) close();
+                if (!st) return;
+                close();
+                // From now on the group's commands go to the leader: pick it,
+                // so the next Fly to plainly goes to it.
+                if (isRunning(st)) {
+                  const sel = useFleet.getState().selection;
+                  if (!(sel.length === 1 && sel[0] === leader)) select(leader, false);
+                }
               });
             }}
           />
@@ -229,6 +260,7 @@ function wingText(w: FormationWing, t: TFunction) {
   if (w.state === "inSlot") return w.offBy !== null && w.offBy > 5 ? t("formation.state.moving", { m: Math.round(w.offBy) }) : t("formation.state.inSlot");
   const l = leaveText(w);
   const vars = { ...(l.vars ?? {}) };
+  if (typeof vars.command === "string") vars.command = t(`fleet.action.${vars.command}`, { defaultValue: vars.command });
   if (typeof vars.mode === "string") vars.mode = t(`mode.${vars.mode}`, { defaultValue: vars.mode });
   if (w.reason === "joinedOther") vars.n = vehicleName(w.leader);
   return t(l.key, { ...vars });
@@ -291,6 +323,7 @@ function FormationBar({ status, many }: { status: FormationStatus; many: boolean
             ? t(`formation.stopped.${status.reason}`)
             : null}
       </div>
+      {running && !status.waiting && <div className="text-[10.5px] text-dim">{t("formation.routed", { leader: vehicleName(leader) })}</div>}
       {running && editing && (
         <>
           <ShapePicker compact value={shape} n={status.wingmen.length} onPick={(s) => changeFormation(leader, { shape: s })} />

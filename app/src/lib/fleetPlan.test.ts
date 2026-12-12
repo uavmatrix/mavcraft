@@ -386,3 +386,32 @@ describe("change speed", () => {
     expect(plane.rows[0].warnings.map((w) => w.key)).toContain("fleet.warn.speedMode");
   });
 });
+
+describe("commands to a formation", () => {
+  const air = (sysid: number, p: Partial<FleetVehicle> = {}) => veh(sysid, { class: "plane", armed: true, airborne: true, mode: "GUIDED", alt_rel: 100, ...p });
+  const wingmen = { 2: { leader: 1, name: "DF3" }, 3: { leader: 1, name: "DF3" } };
+  const pt = { lat: 59.95, lon: 10.75 };
+
+  it("sends Fly to for the whole group to the leader only; its wingmen follow", () => {
+    const plan = planAction("flyTo", [air(1), air(2, { lat: 59.901 }), air(3, { lat: 59.902 }), air(4)], { point: pt, flyAlt: 120, wingmen });
+    expect(plan.rows.map((r) => r.skip?.key ?? r.impact?.key)).toEqual(["fleet.impact.flyTo", "fleet.skip.followsLeader", "fleet.skip.followsLeader", "fleet.impact.flyTo"]);
+    expect(plan.rows[1].skip?.vars).toEqual({ leader: "DF3" });
+    expect(plan.sends).toBe(2);
+    if (plan.action.kind !== "flyTo") throw new Error("kind");
+    // The group centre is worked out without the wingmen, so the leader goes
+    // near the point and not off to the side by its place in the shape.
+    expect(plan.action.points?.map((p) => p[0])).toEqual([1, 4]);
+  });
+
+  it("still sends a wingman its own command when its leader isn't in the group", () => {
+    const plan = planAction("flyTo", [air(2), air(4)], { point: pt, flyAlt: 120, wingmen });
+    expect(plan.rows.every((r) => r.impact?.key === "fleet.impact.flyTo")).toBe(true);
+  });
+
+  it("sends Return and Land to every vehicle", () => {
+    for (const kind of ["rtl", "land"] as const) {
+      const plan = planAction(kind, [air(1), air(2), air(3)], { wingmen });
+      expect(plan.rows.some((r) => r.skip?.key === "fleet.skip.followsLeader")).toBe(false);
+    }
+  });
+});

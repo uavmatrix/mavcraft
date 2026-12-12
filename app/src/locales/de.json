@@ -2864,7 +2864,8 @@
       "missionCurrent": "Mission ab Element fortsetzen",
       "jumpTag": "Zu Marke springen",
       "uploadMission": "Mission hochladen",
-      "flyMission": "Mission fliegen"
+      "flyMission": "Mission fliegen",
+      "followMe": "Folge mir"
     },
     "impact": {
       "arm": "Wird in {{mode}} scharf geschaltet",
@@ -2911,7 +2912,8 @@
       "atItem": "Bereits bei diesem Element",
       "unsupported": "Fahrzeugtyp noch nicht bekannt: nur Entwaffnen ist erlaubt",
       "notForVehicle": "Gilt nicht für dieses Fahrzeug",
-      "noMission": "Keine Mission für dieses Fahrzeug"
+      "noMission": "Keine Mission für dieses Fahrzeug",
+      "followsLeader": "Folgt {{leader}} in der Formation"
     },
     "warn": {
       "linkLost": "Verbindung vor {{s}} s verloren; der Befehl kommt eventuell nicht an",

@@ -2810,7 +2810,8 @@
       "missionCurrent": "Continuar misión desde el elemento",
       "jumpTag": "Saltar a la etiqueta",
       "uploadMission": "Subir misión",
-      "flyMission": "Volar misión"
+      "flyMission": "Volar misión",
+      "followMe": "Sígueme"
     },
     "impact": {
       "arm": "Se arma en {{mode}}",
@@ -2853,7 +2854,8 @@
       "disarmed": "Desarmado",
       "noPosition": "Sin posición",
       "atItem": "Ya está en ese elemento",
-      "noMission": "Sin misión para este vehículo"
+      "noMission": "Sin misión para este vehículo",
+      "followsLeader": "Sigue a {{leader}} en formación"
     },
     "warn": {
       "linkLost": "Enlace perdido hace {{s}} s; el comando puede no llegar",

@@ -2817,7 +2817,8 @@
       "missionCurrent": "從項目繼續任務",
       "jumpTag": "跳至標籤",
       "uploadMission": "上傳任務",
-      "flyMission": "執行任務"
+      "flyMission": "執行任務",
+      "followMe": "跟隨我"
     },
     "impact": {
       "arm": "以 {{mode}} 模式解鎖",
@@ -2860,7 +2861,8 @@
       "disarmed": "已上鎖",
       "noPosition": "沒有位置",
       "atItem": "已在該項目",
-      "noMission": "此載具沒有任務"
+      "noMission": "此載具沒有任務",
+      "followsLeader": "編隊中跟隨 {{leader}}"
     },
     "warn": {
       "linkLost": "連線已遺失 {{s}} 秒；指令可能無法送達",

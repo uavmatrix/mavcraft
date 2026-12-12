@@ -25,9 +25,9 @@
   "altStep": "Livelli di quota",
   "altStepShort": "Livelli",
   "altStepHelp": "Ogni gregario vola questa quota più in alto del precedente, così nessuno condivide la quota (da 0 a 20 m)",
-  "wingmen": "Gregari · {{n}} di {{total}} possono unirsi",
+  "wingmen": "Gregari · {{n}} di {{total}} selezionati possono unirsi",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "I wingman passano in Guided e seguono posizione e rotta del leader; pilota il leader come al solito (stick, missione o Vola a). Un wingman lascia la formazione quando cambia modalità o gli invii un altro comando, come Rientra. Stop fa restare fermi i wingman nella loro posizione. Se il leader si perde o viene disarmato, tutti i wingman restano in posizione. Le altre formazioni continuano a volare; un wingman aggiunto qui lascia quella in cui si trovava.",
+  "how": "I gregari passano in Guided e seguono posizione e rotta del leader; pilota il leader come al solito (stick, missione o Vola a). Vola a, Missione, Mantieni, quota e velocità inviati all'intero gruppo vanno al leader, e i gregari lo seguono. Rientro, Atterraggio e modalità vanno a ogni velivolo, e un gregario lascia la formazione quando cambia modalità o gli invii un comando proprio. Gli aerei volano verso un punto davanti alla loro posizione e accelerano o rallentano per mantenerla. Ferma lascia i gregari in attesa dove si trovano. Se il leader viene perso o disarmato, tutti i gregari restano in attesa. Le altre formazioni continuano a volare; un gregario aggiunto qui lascia quella in cui si trovava.",
   "slide_one": "Scorri per iniziare con 1 gregario",
   "slide_other": "Scorri per iniziare con {{count}} gregari",
   "release": "Rilascia per iniziare",
@@ -47,7 +47,7 @@
     "leaderLost": "Terminata: il leader è stato perso. Ai gregari è stato ordinato di restare in attesa.",
     "leaderDisarmed": "Terminata: il leader è stato disarmato. Ai gregari è stato ordinato di restare in attesa.",
     "leaderChanged": "Terminata: l'ID del leader ora appartiene a un altro veicolo. Ai gregari è stato ordinato di restare in attesa.",
-    "noWingmen": "Terminata: non ci sono più gregari."
+    "noWingmen": "Terminata: tutti i gregari hanno lasciato la formazione (il motivo è accanto a ciascuno)."
   },
   "leave": {
     "notFlying": "Non in volo",
@@ -63,7 +63,8 @@
     "removed": "Rimosso, in attesa",
     "error": "Uscito: {{detail}}",
     "leadsFormation": "Guida una propria formazione",
-    "joinedOther": "Lasciata: spostato nella formazione di {{n}}"
+    "joinedOther": "Lasciata: spostato nella formazione di {{n}}",
+    "otherCommandNamed": "Uscito: gli hai inviato {{command}}"
   },
   "notHeard": "Non ricevuto",
   "leaderHelp": "Il veicolo che pilotate; gli altri mantengono le proprie posizioni intorno a esso. Più formazioni possono volare contemporaneamente, ciascuna con il proprio leader.",
@@ -76,5 +77,8 @@
   "replaces": "Guida già una formazione: avviarne una nuova sostituisce quella.",
   "leaderLeaves": "Lascia la formazione di {{leader}} per guidare questa.",
   "movesFrom": "lascia quella di {{leader}}",
-  "editHelp": "Mostra o nascondi la forma e la distanza di questa formazione"
+  "editHelp": "Mostra o nascondi la forma e la distanza di questa formazione",
+  "pickHelp": "Seleziona i veicoli che volano in questa formazione",
+  "routed": "Vola a, Missione, Mantieni, quota e velocità inviati al gruppo vanno a {{leader}}; i suoi gregari lo seguono.",
+  "planes": "Gli aerei non possono fermarsi nella loro posizione: volano verso un punto davanti ad essa e cambiano velocità per mantenerla."
 }

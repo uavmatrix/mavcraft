@@ -165,6 +165,65 @@ pub fn target(leader: &Pose, wingman: &Pose, i: usize, n: usize, s: &Settings) -
     }
 }
 
+// ------------------------------------------------------------ fixed-wing
+
+/// A plane can't stop on its slot: in Guided it circles any point it
+/// reaches. So a plane wingman is sent a point this far ahead of its slot,
+/// along the leader's heading, which moves on before the plane gets there,
+/// and its airspeed is set to close the gap along the leader's track.
+pub const PLANE_LEAD: f64 = 300.0;
+/// Below this leader ground speed (m/s) a plane wingman can't keep a slot
+/// (the leader hovers or circles slowly): it circles its slot instead, at
+/// its own cruise speed.
+pub const PLANE_MIN_LEADER_SPEED: f32 = 6.0;
+/// Airspeed per metre behind the slot, (m/s)/m.
+pub const PLANE_SPEED_GAIN: f32 = 0.08;
+/// A plane wingman flies at most this much slower or faster than the leader.
+pub const PLANE_SPEED_SPAN: f32 = 8.0;
+
+/// Metres the wingman is behind its slot, measured along the leader's
+/// heading (negative: ahead of it).
+pub fn behind_slot(leader_heading: f32, wingman: (f64, f64), slot: (f64, f64)) -> f64 {
+    let d = geo::distance(wingman.0, wingman.1, slot.0, slot.1);
+    if d < 0.01 {
+        return 0.0;
+    }
+    let b = geo::bearing(wingman.0, wingman.1, slot.0, slot.1);
+    d * (b - leader_heading as f64).to_radians().cos()
+}
+
+/// The point a plane wingman is sent: `PLANE_LEAD` ahead of its slot along
+/// the leader's heading, at the slot's height.
+pub fn plane_lead(leader_heading: f32, slot: &Target) -> Target {
+    let (lat, lon) = geo::offset(slot.lat, slot.lon, leader_heading as f64, PLANE_LEAD);
+    Target {
+        lat,
+        lon,
+        height: slot.height,
+        yaw: None,
+    }
+}
+
+/// The airspeed (m/s) for a plane wingman `behind` metres behind its slot
+/// while the leader flies at `leader` m/s: faster when behind, slower when
+/// ahead, within `PLANE_SPEED_SPAN` of the leader and the wingman's own
+/// `min`..`max` (its AIRSPEED_MIN/MAX, when known).
+pub fn plane_speed(leader: f32, behind: f64, min: Option<f32>, max: Option<f32>) -> f32 {
+    let want = leader + PLANE_SPEED_GAIN * behind as f32;
+    let mut lo = (leader - PLANE_SPEED_SPAN).max(1.0);
+    let mut hi = leader + PLANE_SPEED_SPAN;
+    if let Some(m) = min.filter(|m| m.is_finite() && *m > 0.0) {
+        lo = lo.max(m);
+    }
+    if let Some(m) = max.filter(|m| m.is_finite() && *m > 0.0) {
+        hi = hi.min(m);
+    }
+    if hi < lo {
+        return lo;
+    }
+    want.clamp(lo, hi)
+}
+
 /// Why a wingman left the formation.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "reason", rename_all = "camelCase")]
@@ -183,8 +242,12 @@ pub enum Leave {
     ModeChanged {
         mode: String,
     },
-    /// Another command was sent to it (RTL, Land...).
-    OtherCommand,
+    /// You sent it a command of its own that takes over where it goes
+    /// (Fly to, Return, Land, a mode...): `command` is the fleet command's
+    /// kind ("flyTo"), as the app names it.
+    OtherCommand {
+        command: String,
+    },
     Disarmed,
     VehicleLost,
     VehicleChanged,
@@ -279,6 +342,49 @@ impl Status {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plane_speeds_up_when_behind_and_slows_when_ahead() {
+        // Leader flying north; wingman 50 m south of its slot = 50 m behind.
+        let slot = (60.0, 10.0);
+        let (blat, blon) = geo::offset(slot.0, slot.1, 180.0, 50.0);
+        let b = behind_slot(0.0, (blat, blon), slot);
+        assert!((b - 50.0).abs() < 0.5, "{b}");
+        let (alat, alon) = geo::offset(slot.0, slot.1, 0.0, 40.0);
+        assert!((behind_slot(0.0, (alat, alon), slot) + 40.0).abs() < 0.5);
+        // Beside the slot: not behind at all.
+        let (slat, slon) = geo::offset(slot.0, slot.1, 90.0, 30.0);
+        assert!(behind_slot(0.0, (slat, slon), slot).abs() < 0.5);
+
+        assert!(plane_speed(20.0, 50.0, None, None) > 20.0);
+        assert!(plane_speed(20.0, -50.0, None, None) < 20.0);
+        assert_eq!(plane_speed(20.0, 0.0, None, None), 20.0);
+        // Never further than the span from the leader, nor outside min/max.
+        assert_eq!(
+            plane_speed(20.0, 10_000.0, None, None),
+            20.0 + PLANE_SPEED_SPAN
+        );
+        assert_eq!(plane_speed(20.0, -10_000.0, Some(15.0), None), 15.0);
+        assert_eq!(plane_speed(20.0, 10_000.0, None, Some(25.0)), 25.0);
+        // A broken min > max still gives the safe (higher) speed.
+        assert_eq!(plane_speed(20.0, 0.0, Some(30.0), Some(22.0)), 30.0);
+    }
+
+    #[test]
+    fn plane_lead_is_ahead_of_the_slot_on_the_leaders_heading() {
+        let slot = Target {
+            lat: 60.0,
+            lon: 10.0,
+            height: 80.0,
+            yaw: Some(90.0),
+        };
+        let p = plane_lead(90.0, &slot);
+        assert!((geo::distance(slot.lat, slot.lon, p.lat, p.lon) - PLANE_LEAD).abs() < 1.0);
+        let b = geo::bearing(slot.lat, slot.lon, p.lat, p.lon);
+        assert!((b - 90.0).abs() < 0.5, "{b}");
+        assert_eq!(p.height, 80.0);
+        assert_eq!(p.yaw, None);
+    }
 
     fn pose(lat: f64, lon: f64, alt_msl: f32, alt_rel: f32, heading: f32) -> Pose {
         Pose {

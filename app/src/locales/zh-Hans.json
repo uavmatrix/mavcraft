@@ -2817,7 +2817,8 @@
       "missionCurrent": "从项目继续任务",
       "jumpTag": "跳转到标签",
       "uploadMission": "上传任务",
-      "flyMission": "执行任务"
+      "flyMission": "执行任务",
+      "followMe": "跟随我"
     },
     "impact": {
       "arm": "以 {{mode}} 解锁",
@@ -2860,7 +2861,8 @@
       "disarmed": "已上锁",
       "noPosition": "无位置",
       "atItem": "已位于该项目",
-      "noMission": "此飞行器没有任务"
+      "noMission": "此飞行器没有任务",
+      "followsLeader": "编队中跟随 {{leader}}"
     },
     "warn": {
       "linkLost": "链路已丢失 {{s}} s;指令可能无法送达",

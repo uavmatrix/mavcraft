@@ -169,6 +169,14 @@ fn is_direct_link(url: &str) -> bool {
     url.starts_with(crate::uavlink::PREFIX)
 }
 
+/// The newest fleet command sent to a vehicle (see `Fleet::last_command`).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct LastCommand {
+    pub job: u64,
+    pub kind: &'static str,
+    pub steers: bool,
+}
+
 #[derive(Default)]
 pub(crate) struct Fleet {
     /// Paired vehicles that are being heard, by system id.
@@ -191,6 +199,11 @@ pub(crate) struct Fleet {
     ignored: BTreeSet<u8>,
     /// The newest fleet command for each vehicle; older ones stop at the next step.
     pub(crate) current_job: BTreeMap<u8, u64>,
+    /// What the newest fleet command for each vehicle was: its job id, its
+    /// kind ("flyTo") and whether it takes over where the vehicle goes.
+    /// Formation flight reads it to tell a wingman's own new orders (it
+    /// leaves) from a camera trigger (it stays).
+    pub(crate) last_command: BTreeMap<u8, LastCommand>,
     /// Vehicles heard on more than one link (the same vehicle, not a clash).
     mirrors: crate::mirror::Mirrors,
 }
@@ -509,6 +522,59 @@ pub enum FleetAction {
 }
 
 impl FleetAction {
+    /// The command's kind as the app names it (its serde tag, "flyTo").
+    pub fn kind(&self) -> &'static str {
+        match self {
+            FleetAction::Arm => "arm",
+            FleetAction::Disarm => "disarm",
+            FleetAction::Takeoff { .. } => "takeoff",
+            FleetAction::Mode { .. } => "mode",
+            FleetAction::Rtl { .. } => "rtl",
+            FleetAction::Land => "land",
+            FleetAction::StartMission => "startMission",
+            FleetAction::Hold => "hold",
+            FleetAction::Pause => "pause",
+            FleetAction::Continue => "continue",
+            FleetAction::ChangeAlt { .. } => "changeAlt",
+            FleetAction::FlyTo { .. } => "flyTo",
+            FleetAction::Orbit { .. } => "orbit",
+            FleetAction::Roi { .. } => "roi",
+            FleetAction::RoiNone => "roiNone",
+            FleetAction::TriggerCamera => "triggerCamera",
+            FleetAction::SetHome { .. } => "setHome",
+            FleetAction::SetOrigin { .. } => "setOrigin",
+            FleetAction::Gimbal { .. } => "gimbal",
+            FleetAction::MissionCurrent { .. } => "missionCurrent",
+            FleetAction::JumpTag { .. } => "jumpTag",
+            FleetAction::LoiterRadius { .. } => "loiterRadius",
+            FleetAction::ChangeSpeed { .. } => "changeSpeed",
+            FleetAction::UploadMission { .. } => "uploadMission",
+            FleetAction::FlyMission { .. } => "flyMission",
+        }
+    }
+
+    /// The command takes over where the vehicle goes (a new mode, a point to
+    /// fly to, disarm). A wingman sent one leaves its formation. Camera,
+    /// gimbal, home, mission edits, loiter radius and speed don't: the
+    /// formation keeps flying it (and keeps setting a plane's speed).
+    pub fn steers(&self) -> bool {
+        !matches!(
+            self,
+            FleetAction::Arm
+                | FleetAction::Roi { .. }
+                | FleetAction::RoiNone
+                | FleetAction::TriggerCamera
+                | FleetAction::SetHome { .. }
+                | FleetAction::SetOrigin { .. }
+                | FleetAction::Gimbal { .. }
+                | FleetAction::MissionCurrent { .. }
+                | FleetAction::JumpTag { .. }
+                | FleetAction::LoiterRadius { .. }
+                | FleetAction::ChangeSpeed { .. }
+                | FleetAction::UploadMission { .. }
+        )
+    }
+
     fn name(&self) -> String {
         match self {
             FleetAction::Arm => "ARM".into(),
@@ -2078,8 +2144,14 @@ impl Gcs {
         let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
         {
             let mut f = self.inner.fleet.lock().unwrap();
+            let last = LastCommand {
+                job,
+                kind: action.kind(),
+                steers: action.steers(),
+            };
             for s in &targets {
                 f.current_job.insert(*s, job);
+                f.last_command.insert(*s, last.clone());
             }
         }
         let gap = if gap_s.is_finite() {
@@ -3443,7 +3515,7 @@ impl Gcs {
     }
 
     /// Read a parameter by name from a fleet member: (type, raw value decoded).
-    fn read_param_from(&self, v: &Target, name: &str) -> Option<(u8, f64)> {
+    pub(crate) fn read_param_from(&self, v: &Target, name: &str) -> Option<(u8, f64)> {
         if v.slow {
             return None;
         }

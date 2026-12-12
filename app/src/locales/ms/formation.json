@@ -25,9 +25,9 @@
   "altStep": "Lapisan ketinggian",
   "altStepShort": "Lapisan",
   "altStepHelp": "Setiap wingman terbang setinggi ini lebih tinggi daripada yang sebelumnya, supaya tiada dua yang berkongsi ketinggian (0 hingga 20 m)",
-  "wingmen": "Wingman · {{n}} daripada {{total}} boleh menyertai",
+  "wingmen": "Wingman · {{n}} daripada {{total}} yang ditanda boleh menyertai",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingman bertukar kepada Guided dan mengikut kedudukan serta heading ketua; terbangkan ketua seperti biasa (kayu kawalan, misi atau Terbang ke). Wingman keluar daripada formasi apabila moden bertukar atau anda menghantar arahan lain, seperti Pulang. Stop membuatkan wingman kekal di kedudukan masing-masing. Jika ketua hilang atau dinyahaktifkan, setiap wingman kekal di tempatnya. Formasi lain terus terbang; wingman yang anda tambah di sini keluar daripada formasi asalnya.",
+  "how": "Wingman bertukar kepada Guided dan mengikut kedudukan serta heading ketua; terbangkan ketua seperti biasa (kayu kawalan, misi atau Terbang ke). Terbang ke, Misi, Tahan, ketinggian dan kelajuan yang dihantar kepada kumpulan akan pergi kepada ketua, dan wingman akan mengikutinya. Kembali, Mendarat dan mod pergi kepada setiap kenderaan, dan wingman keluar daripada formasi apabila modnya berubah atau anda menghantar arahan sendiri kepadanya. Kapal terbang terbang ke satu titik di hadapan kedudukannya dan memecut atau memperlahankan untuk mengekalkannya. Berhenti membiarkan wingman kekal di tempatnya. Jika ketua hilang atau dinyahsenjatakan, semua wingman akan menahan. Formasi lain terus terbang; wingman yang anda tambah di sini akan keluar daripada formasi asalnya.",
   "slide_one": "Leret untuk mula dengan 1 wingman",
   "slide_other": "Leret untuk mula dengan {{count}} wingman",
   "release": "Lepaskan untuk mula",
@@ -47,7 +47,7 @@
     "leaderLost": "Tamat: pemimpin hilang. Wingman diarahkan kekal di tempat.",
     "leaderDisarmed": "Tamat: pemimpin dinyahbedil. Wingman diarahkan kekal di tempat.",
     "leaderChanged": "Tamat: ID pemimpin kini milik kenderaan lain. Wingman diarahkan kekal di tempat.",
-    "noWingmen": "Tamat: tiada wingman lagi."
+    "noWingmen": "Tamat: semua wingman keluar daripada formasi (sebab berada di sebelah setiap satu)."
   },
   "leave": {
     "notFlying": "Tidak terbang",
@@ -63,7 +63,8 @@
     "removed": "Dikeluarkan, kekal di tempat",
     "error": "Keluar: {{detail}}",
     "leadsFormation": "Mengetuai formasinya sendiri",
-    "joinedOther": "Keluar: dipindahkan ke formasi {{n}}"
+    "joinedOther": "Keluar: dipindahkan ke formasi {{n}}",
+    "otherCommandNamed": "Keluar: anda menghantar {{command}} kepadanya"
   },
   "notHeard": "Tidak kedengaran",
   "leaderHelp": "Kenderaan yang anda terbangkan; yang lain kekal di kedudukan masing-masing di sekelilingnya. Beberapa formasi boleh terbang serentak, setiap satu dengan ketuanya sendiri.",
@@ -76,5 +77,8 @@
   "replaces": "Ia sudah mengetuai formasi: memulakan akan menggantikan formasi itu.",
   "leaderLeaves": "Ia meninggalkan formasi {{leader}} untuk mengetuai yang ini.",
   "movesFrom": "keluar dari formasi {{leader}}",
-  "editHelp": "Tunjuk atau sembunyikan bentuk dan jarak formasi ini"
+  "editHelp": "Tunjuk atau sembunyikan bentuk dan jarak formasi ini",
+  "pickHelp": "Tanda kenderaan yang terbang dalam formasi ini",
+  "routed": "Terbang ke, Misi, Tahan, ketinggian dan kelajuan yang dihantar kepada kumpulan akan pergi kepada {{leader}}; wingman-wingmannya mengikut.",
+  "planes": "Kapal terbang tidak boleh berhenti di kedudukannya: ia terbang ke satu titik di hadapannya dan menukar kelajuan untuk mengekalkannya."
 }

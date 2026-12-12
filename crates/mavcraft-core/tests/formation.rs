@@ -192,15 +192,27 @@ fn wingmen_keep_their_slots_and_leave_on_other_commands() {
         }
     });
 
+    // A camera trigger to the whole group doesn't steer anyone: the
+    // wingmen stay in the formation.
+    let _ = gcs.fleet_run(FleetAction::TriggerCamera, vec![1, 2, 3]);
+    sleep(Duration::from_secs(1));
+    assert!(
+        in_slot(&gcs, 2) && in_slot(&gcs, 3),
+        "a camera trigger took a wingman out"
+    );
+
     // Return sent to one wingman: it leaves and flies home, untouched.
     let before = *changes.lock().unwrap();
     gcs.fleet_run(FleetAction::Rtl { alts: Vec::new() }, vec![3])
         .unwrap();
     wait_until("#3 left", Duration::from_secs(5), || {
-        gcs.formation_status(1)
-            .wingmen
-            .iter()
-            .any(|w| w.sysid == 3 && w.state == WingState::Dropped(Leave::OtherCommand))
+        gcs.formation_status(1).wingmen.iter().any(|w| {
+            w.sysid == 3
+                && w.state
+                    == WingState::Dropped(Leave::OtherCommand {
+                        command: "rtl".into(),
+                    })
+        })
     });
     assert!(*changes.lock().unwrap() > before);
     sleep(Duration::from_secs(1));

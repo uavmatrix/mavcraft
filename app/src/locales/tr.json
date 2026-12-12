@@ -2810,7 +2810,8 @@
       "missionCurrent": "Görevi şu öğeden devam ettir",
       "jumpTag": "Etikete atla",
       "uploadMission": "Görevi yükle",
-      "flyMission": "Görevi uçur"
+      "flyMission": "Görevi uçur",
+      "followMe": "Beni takip et"
     },
     "impact": {
       "arm": "{{mode}} modunda kilidi açar",
@@ -2853,7 +2854,8 @@
       "disarmed": "Kilitli",
       "noPosition": "Konum yok",
       "atItem": "Zaten bu öğede",
-      "noMission": "Bu araç için görev yok"
+      "noMission": "Bu araç için görev yok",
+      "followsLeader": "Formasyonda {{leader}} aracını takip ediyor"
     },
     "warn": {
       "linkLost": "Bağlantı {{s}} sn önce kayboldu; komut ulaşmayabilir",

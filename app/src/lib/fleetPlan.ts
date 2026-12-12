@@ -91,6 +91,31 @@ export interface PlanOptions {
   /** Orbit here: radius (m), direction, speed (m/s; 0 = the vehicle's own), and
    * `adjust` when only the radius of a running orbit changes. Altitude is `flyAlt`. */
   orbit?: OrbitOptions;
+  /**
+   * Wingmen flying in a formation now: wingman sysid → its leader's sysid and
+   * name. A command in `TO_LEADER` sent to a group that holds the leader goes
+   * to the leader only, and its wingmen follow it.
+   */
+  wingmen?: Record<number, { leader: number; name: string }>;
+}
+
+/**
+ * Commands that move the group: sent to a selection with a formation leader
+ * in it, they go to the leader and its wingmen stay in formation. Return,
+ * Land, modes and Disarm still go to every vehicle (each returns or lands
+ * on its own), which takes a wingman out of the formation.
+ */
+export const TO_LEADER: ActionKind[] = ["flyTo", "changeAlt", "orbit", "hold", "pause", "continue", "startMission", "changeSpeed", "loiterRadius"];
+
+/** The wingmen in `vehicles` whose leader is in `vehicles` too, for `kind`. */
+export function followingLeader(kind: ActionKind, vehicles: FleetVehicle[], wingmen: PlanOptions["wingmen"]): Map<number, string> {
+  const out = new Map<number, string>();
+  if (!wingmen || !TO_LEADER.includes(kind)) return out;
+  for (const v of vehicles) {
+    const w = wingmen[v.sysid];
+    if (w && vehicles.some((x) => x.sysid === w.leader)) out.set(v.sysid, w.name);
+  }
+  return out;
 }
 
 export interface OrbitOptions {
@@ -162,7 +187,13 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   const rtlBase = Math.max(o.rtlBase ?? 30, rtlTop);
   const rtlStep = o.rtlStep ?? 5;
   const pt = o.point ?? { lat: 0, lon: 0 };
-  const flyPoints = flyToPoints(vehicles, pt, o.formation ?? true, o.flyAlt ?? null);
+  const follows = followingLeader(kind, vehicles, o.wingmen);
+  const flyPoints = flyToPoints(
+    vehicles.filter((v) => !follows.has(v.sysid)),
+    pt,
+    o.formation ?? true,
+    o.flyAlt ?? null,
+  );
 
   for (const v of sorted) {
     const warnings = commonWarnings(v, kind);
@@ -172,6 +203,13 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
     // command means something different per vehicle type.
     if (!v.commands?.supported && kind !== "disarm") {
       skip("fleet.skip.unsupported");
+      rows.push(row);
+      continue;
+    }
+    // A wingman whose leader gets this command follows the leader instead.
+    const leaderName = follows.get(v.sysid);
+    if (leaderName !== undefined) {
+      skip("fleet.skip.followsLeader", { leader: leaderName });
       rows.push(row);
       continue;
     }

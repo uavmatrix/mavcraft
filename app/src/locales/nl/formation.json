@@ -25,9 +25,9 @@
   "altStep": "Hoogtelagen",
   "altStepShort": "Lagen",
   "altStepHelp": "Elke wingman vliegt zoveel hoger dan de vorige, zodat geen twee op dezelfde hoogte zitten (0 tot 20 m)",
-  "wingmen": "Wingmen · {{n}} van {{total}} kunnen aansluiten",
+  "wingmen": "Wingmen · {{n}} van {{total}} aangevinkt kunnen aansluiten",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingmen schakelen over naar Guided en volgen de positie en koers van de leader; vlieg de leader zoals gewoonlijk (sticks, missie of Naar). Een wingman verlaat de formatie wanneer de modus verandert of je een ander commando stuurt, zoals Terugkeren. Stop laat de wingmen op hun plek blijven. Als de leader verloren gaat of ontwapend wordt, blijven alle wingmen stilhouden. Andere formaties blijven vliegen; een wingman die je hier toevoegt, verlaat de formatie waarin hij zat.",
+  "how": "Wingmen schakelen over naar Guided en volgen de positie en koers van de leader; vlieg de leader zoals gewoonlijk (sticks, missie of Naar). Naar, Missie, Vasthouden, hoogte en snelheid die naar de hele groep worden gestuurd, gaan naar de leader, en de wingmen volgen die. Terug, Landen en modi gaan naar elk voertuig, en een wingman verlaat de formatie wanneer zijn modus verandert of je hem een eigen commando stuurt. Vliegtuigen vliegen naar een punt vóór hun plek en versnellen of vertragen om die positie te houden. Stop laat de wingmen op hun plek wachten. Als de leader verloren gaat of ontwapend wordt, wachten alle wingmen. Andere formaties blijven vliegen; een wingman die je hier toevoegt, verlaat de formatie waarin hij zat.",
   "slide_one": "Schuif om te starten met 1 wingman",
   "slide_other": "Schuif om te starten met {{count}} wingmen",
   "release": "Laat los om te starten",
@@ -47,7 +47,7 @@
     "leaderLost": "Beëindigd: de leider ging verloren. Wingmen kregen het commando om te wachten.",
     "leaderDisarmed": "Beëindigd: de leider is ontwapend. Wingmen kregen het commando om te wachten.",
     "leaderChanged": "Beëindigd: het ID van de leider hoort nu bij een ander voertuig. Wingmen kregen het commando om te wachten.",
-    "noWingmen": "Beëindigd: er zijn geen wingmen meer."
+    "noWingmen": "Beëindigd: alle wingmen hebben de formatie verlaten (de reden staat naast elk)."
   },
   "leave": {
     "notFlying": "Vliegt niet",
@@ -63,7 +63,8 @@
     "removed": "Eruit gehaald, wacht",
     "error": "Verlaten: {{detail}}",
     "leadsFormation": "Leidt zijn eigen formatie",
-    "joinedOther": "Verlaten: verplaatst naar de formatie van {{n}}"
+    "joinedOther": "Verlaten: verplaatst naar de formatie van {{n}}",
+    "otherCommandNamed": "Verlaten: je hebt {{command}} naar hem gestuurd"
   },
   "notHeard": "Niet gehoord",
   "leaderHelp": "Het voertuig dat je vliegt; de andere blijven rond het voertuig op hun plek. Meerdere formaties kunnen tegelijk vliegen, elk met een eigen leider.",
@@ -76,5 +77,8 @@
   "replaces": "Het leidt al een formatie: starten vervangt die.",
   "leaderLeaves": "Het verlaat de formatie van {{leader}} om deze te leiden.",
   "movesFrom": "verlaat die van {{leader}}",
-  "editHelp": "De vorm en afstand van deze formatie tonen of verbergen"
+  "editHelp": "De vorm en afstand van deze formatie tonen of verbergen",
+  "pickHelp": "Vink de voertuigen aan die in deze formatie vliegen",
+  "routed": "Naar, Missie, Vasthouden, hoogte en snelheid die naar de groep worden gestuurd, gaan naar {{leader}}; zijn wingmen volgen.",
+  "planes": "Vliegtuigen kunnen niet stilhouden op hun plek: ze vliegen naar een punt ervoor en wijzigen hun snelheid om die positie te houden."
 }
