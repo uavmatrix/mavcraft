@@ -1395,6 +1395,12 @@ export const core = {
   paramDocs: () => invoke<{ key: string; source: "online" | "cache" | "bundled"; params: string } | null>("param_docs"),
   jsonSave: (name: string, text: string) => invoke<boolean>("json_save", { name, text }),
   jsonOpen: () => invoke<string | null>("json_open"),
+  /** Pick a fleet file: its path (to save back to) and text, or null when cancelled. */
+  fleetFileOpen: () => invoke<{ path: string; text: string } | null>("fleet_file_open"),
+  /** Save a fleet file through a dialog that starts at `path` when given; the file written, or null. */
+  fleetFileSaveAs: (name: string, path: string | null, text: string) => invoke<string | null>("fleet_file_save_as", { name, path, text }),
+  /** Overwrite the fleet file at `path` (must already be a fleet file) without a dialog. */
+  fleetFileWrite: (path: string, text: string) => invoke<void>("fleet_file_write", { path, text }),
   missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),
   missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<MissionWritten>("mission_upload", { items, kind }),
   missionClear: (kind: MissionKind = "mission") => invoke<void>("mission_clear", { kind }),

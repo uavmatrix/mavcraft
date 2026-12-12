@@ -4,6 +4,9 @@ const core = vi.hoisted(() => ({
   addLink: vi.fn(),
   connect: vi.fn(),
   disconnect: vi.fn(),
+  fleetFileOpen: vi.fn(),
+  fleetFileSaveAs: vi.fn(),
+  fleetFileWrite: vi.fn(),
   linkInfo: vi.fn(),
 }));
 vi.mock("./core", () => ({ core, inTauri: false, isCoreError: () => false, onCoreEvent: vi.fn(), subscribeTelemetry: vi.fn() }));
@@ -15,7 +18,12 @@ import { useFleet } from "./fleet";
 import { forgetDrone } from "./uavlink";
 import {
   cleanLinks,
+  deleteFleet,
+  exportFleet,
+  fleetChanges,
   fleetFromFile,
+  importFleet,
+  writeFleetFile,
   fleetToFile,
   forgetOpenLinks,
   holdOpenLinks,
@@ -293,8 +301,84 @@ describe("connection names in fleets", () => {
     useApp.getState().setSettings({ linkNames: {} });
     core.connect.mockResolvedValue(undefined);
     core.linkInfo.mockResolvedValue({ links: ["udp:14550"], connected: true, demo: false });
-    const f = saveFleet("Named", ["udp:14550"], [], { "udp:14550": "Plane" })!;
+    const f = saveFleet("Named", ["udp:14550"], { drones: [], names: { "udp:14550": "Plane" } })!;
     await openFleet(f);
     expect(useApp.getState().settings.linkNames).toEqual({ "udp:14550": "Plane" });
+  });
+});
+
+describe("updating a fleet after changes", () => {
+  const openIt = async (links: string[]) => {
+    const f = saveFleet("DF Fleet", links)!;
+    core.connect.mockResolvedValue(undefined);
+    core.addLink.mockResolvedValue(undefined);
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, links });
+    await openFleet(f);
+    return f;
+  };
+
+  it("remembers the fleet that is open until the user leaves its links", async () => {
+    const f = await openIt(["udp:14550"]);
+    expect(useSavedFleets.getState().loadedId).toBe(f.id);
+    forgetOpenLinks();
+    expect(useSavedFleets.getState().loadedId).toBe("");
+  });
+
+  it("overwrites the picked fleet by id, renamed or not, and keeps it open", async () => {
+    const f = await openIt(["udp:14550"]);
+    saveFleet("Other", ["udp:9000"]);
+    const up = saveFleet("DF Fleet v2", ["udp:14550", `uavlink:${a}`], { id: f.id })!;
+    expect(up.id).toBe(f.id);
+    const { fleets, loadedId } = useSavedFleets.getState();
+    expect(fleets.map((x) => x.name).sort()).toEqual(["DF Fleet v2", "Other"]);
+    expect(loadedId).toBe(f.id);
+    expect(fleetChanges(f, up.links)).toEqual({ added: [`uavlink:${a}`], removed: [] });
+  });
+
+  it("renaming onto another fleet's name replaces that fleet, so names stay unique", () => {
+    const one = saveFleet("One", ["udp:1"])!;
+    saveFleet("Two", ["udp:2"]);
+    saveFleet("two", ["udp:3"], { id: one.id });
+    const { fleets } = useSavedFleets.getState();
+    expect(fleets).toHaveLength(1);
+    expect(fleets[0]).toMatchObject({ id: one.id, name: "two", links: ["udp:3"] });
+  });
+
+  it("deleting the open fleet forgets it is open", async () => {
+    const f = await openIt(["udp:14550"]);
+    deleteFleet(f.id);
+    expect(useSavedFleets.getState().loadedId).toBe("");
+  });
+
+  it("a fleet opened from a file remembers it, and Update writes it back", async () => {
+    const text = JSON.stringify(fleetToFile({ name: "DF Fleet", links: ["udp:14550"], drones: [] }));
+    core.fleetFileOpen.mockResolvedValue({ path: "C:\\fleets\\DF Fleet.json", text });
+    const f = (await importFleet())!;
+    expect(f.file).toBe("C:\\fleets\\DF Fleet.json");
+    // Opening the same file again refreshes that fleet instead of adding "DF Fleet (2)".
+    await importFleet();
+    expect(useSavedFleets.getState().fleets).toHaveLength(1);
+    const up = saveFleet(f.name, ["udp:14550", "udp:14551"], { id: f.id })!;
+    expect(up.file).toBe(f.file);
+    core.fleetFileWrite.mockResolvedValue(undefined);
+    expect(await writeFleetFile(up)).toBe(true);
+    const [path, written] = core.fleetFileWrite.mock.calls[0];
+    expect(path).toBe(f.file);
+    expect(fleetFromFile(written).links).toEqual(["udp:14550", "udp:14551"]);
+  });
+
+  it("a file that can't be written is reported, the fleet stays saved", async () => {
+    const f = saveFleet("X", ["udp:1"], { file: "/gone/x.json" })!;
+    core.fleetFileWrite.mockRejectedValue(new Error("not found"));
+    expect(await writeFleetFile(f)).toBe(false);
+    expect(useSavedFleets.getState().fleets[0].file).toBe("/gone/x.json");
+  });
+
+  it("Save to file starts at the fleet's file and remembers where it went", async () => {
+    const f = saveFleet("DF Fleet", ["udp:1"], { file: "/old/DF Fleet.json" })!;
+    core.fleetFileSaveAs.mockResolvedValue("/new/df.json");
+    expect(await exportFleet(f)).toBe("/new/df.json");
+    expect(core.fleetFileSaveAs.mock.calls[0][1]).toBe("/old/DF Fleet.json");
+    expect(useSavedFleets.getState().fleets[0].file).toBe("/new/df.json");
   });
 });

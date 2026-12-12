@@ -26,12 +26,16 @@ export interface SavedFleet {
   names?: Record<string, string>;
   /** ms since epoch. */
   saved: number;
+  /** The file it was opened from or last saved to on this computer; Update writes it too. */
+  file?: string;
 }
 
 export const useSavedFleets = definePrefs("fleets", {
   /** Every link open when the app last ran, main link first. */
   lastOpen: [] as string[],
   fleets: [] as SavedFleet[],
+  /** The saved fleet opened last, while its links are still the ones in use: Save offers to update it. */
+  loadedId: "",
   /** Links that were open when a log replay started; they reopen when it ends. */
   beforeReplay: [] as string[],
 });
@@ -103,7 +107,7 @@ export function noteOpenLinks(links: string[], connected: boolean, demo: boolean
 export function forgetOpenLinks() {
   session++;
   pending = [];
-  useSavedFleets.getState().set({ lastOpen: [], beforeReplay: [] });
+  useSavedFleets.getState().set({ lastOpen: [], beforeReplay: [], loadedId: "" });
 }
 
 // ---------------------------------------------------------------- log replay
@@ -271,7 +275,7 @@ export function uniqueFleetName(name: string, fleets: SavedFleet[]): string {
   }
 }
 
-function dronesFor(links: string[]): SavedFleet["drones"] {
+export function dronesFor(links: string[]): SavedFleet["drones"] {
   const known = useApp.getState().settings.uavcastDrones;
   return links.filter(isUavlink).map((u) => {
     const id = uavlinkId(u);
@@ -279,21 +283,61 @@ function dronesFor(links: string[]): SavedFleet["drones"] {
   });
 }
 
-/** Save `links` under `name`; a fleet with the same name is replaced. */
-export function saveFleet(name: string, links: string[], drones?: SavedFleet["drones"], names?: SavedFleet["names"]): SavedFleet | null {
+/** The saved fleet `name` would replace (same name, any case), other than `except`. */
+export function fleetNamed(name: string, fleets: SavedFleet[], except?: string): SavedFleet | undefined {
+  const n = name.trim().toLowerCase();
+  return fleets.find((f) => f.id !== except && f.name.toLowerCase() === n);
+}
+
+export interface SaveOptions {
+  drones?: SavedFleet["drones"];
+  names?: SavedFleet["names"];
+  /** Overwrite this saved fleet (it may get a new name too). */
+  id?: string;
+  /** The file it now lives in. */
+  file?: string;
+}
+
+/**
+ * Save `links` under `name`. With `id`, that fleet is overwritten (and renamed
+ * to `name`); otherwise a fleet with the same name is replaced. Another fleet
+ * that already has the new name is replaced too, so names stay unique.
+ */
+export function saveFleet(name: string, links: string[], opts: SaveOptions = {}): SavedFleet | null {
   const clean = cleanLinks(links);
   const n = name.trim().slice(0, 60);
   if (!clean.length || !n) return null;
   const { fleets } = useSavedFleets.getState();
-  const old = fleets.find((f) => f.name.toLowerCase() === n.toLowerCase());
-  const fleet: SavedFleet = { id: old?.id ?? newId(), name: n, links: clean, drones: drones ?? dronesFor(clean), names: names ?? linkNamesFor(clean), saved: Date.now() };
-  useSavedFleets.getState().set({ fleets: [fleet, ...fleets.filter((f) => f.id !== fleet.id)] });
+  const target = opts.id ? fleets.find((f) => f.id === opts.id) : undefined;
+  const same = fleetNamed(n, fleets, target?.id);
+  const old = target ?? same;
+  const fleet: SavedFleet = {
+    id: old?.id ?? newId(),
+    name: n,
+    links: clean,
+    drones: opts.drones ?? dronesFor(clean),
+    names: opts.names ?? linkNamesFor(clean),
+    saved: Date.now(),
+  };
+  const file = opts.file ?? old?.file;
+  if (file) fleet.file = file;
+  const gone = new Set([fleet.id, same?.id]);
+  useSavedFleets.getState().set({ fleets: [fleet, ...fleets.filter((f) => !gone.has(f.id))] });
+  // The fleet that replaced the open one by name is the open one now.
+  const { loadedId } = useSavedFleets.getState();
+  if (same && loadedId === same.id && same.id !== fleet.id) useSavedFleets.getState().set({ loadedId: fleet.id });
   return fleet;
 }
 
 export function deleteFleet(id: string) {
-  const { fleets } = useSavedFleets.getState();
-  useSavedFleets.getState().set({ fleets: fleets.filter((f) => f.id !== id) });
+  const { fleets, loadedId } = useSavedFleets.getState();
+  useSavedFleets.getState().set({ fleets: fleets.filter((f) => f.id !== id), ...(loadedId === id ? { loadedId: "" } : {}) });
+}
+
+/** What saving `links` over `fleet` changes: links added and removed. */
+export function fleetChanges(fleet: Pick<SavedFleet, "links">, links: string[]): { added: string[]; removed: string[] } {
+  const clean = cleanLinks(links);
+  return { added: clean.filter((u) => !fleet.links.includes(u)), removed: fleet.links.filter((u) => !clean.includes(u)) };
 }
 
 function newId() {
@@ -319,6 +363,8 @@ export async function openFleet(fleet: SavedFleet) {
 
 async function openAll(fleet: SavedFleet) {
   forgetOpenLinks();
+  // Until the user leaves these links, Save offers to update this fleet.
+  useSavedFleets.getState().set({ loadedId: fleet.id });
   const mine = session;
   for (const d of fleet.drones) if (d.name) rememberDrone(d.id, d.name);
   applyLinkNames(fleet.names);
@@ -389,26 +435,64 @@ export function fleetFromFile(text: string): Pick<SavedFleet, "name" | "links" |
   return { name, links, drones, ...(Object.keys(names).length ? { names } : {}) };
 }
 
-const fileName = (name: string) => `${name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "fleet"}.json`;
+export const fileName = (name: string) => `${name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "fleet"}.json`;
 
-export async function exportFleet(f: Pick<SavedFleet, "name" | "links" | "drones" | "names">) {
+const fileText = (f: Pick<SavedFleet, "name" | "links" | "drones" | "names">) => JSON.stringify(fleetToFile(f), null, 2);
+
+/** The last part of a file path, for messages: "DF Fleet.json". */
+export const baseName = (path: string) => path.split(/[\\/]/).pop() || path;
+
+/**
+ * Save a fleet to a file through the save dialog, which starts at the file it
+ * came from (pick it to overwrite it; the system asks first). A saved fleet
+ * remembers the file, so its next Update writes there too. Returns the path.
+ */
+export async function exportFleet(f: Pick<SavedFleet, "name" | "links" | "drones" | "names"> & { id?: string; file?: string }): Promise<string | null> {
   try {
-    const ok = await core.jsonSave(fileName(f.name), JSON.stringify(fleetToFile(f), null, 2));
-    if (ok) useApp.getState().toast("ok", i18n.t("fleets.exported", { name: f.name }));
+    const path = await core.fleetFileSaveAs(fileName(f.name), f.file ?? null, fileText(f));
+    if (!path) return null;
+    if (f.id) {
+      const { fleets } = useSavedFleets.getState();
+      useSavedFleets.getState().set({ fleets: fleets.map((x) => (x.id === f.id ? { ...x, file: path } : x)) });
+    }
+    useApp.getState().toast("ok", i18n.t("fleets.exported", { name: f.name, file: baseName(path) }));
+    return path;
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
+    return null;
   }
 }
 
-/** Pick a fleet file and add it to the saved fleets. */
+/**
+ * Write a saved fleet back to the file it came from. Returns false (and says
+ * why) when that file can't be written; the fleet in the app is saved anyway.
+ */
+export async function writeFleetFile(f: SavedFleet): Promise<boolean> {
+  if (!f.file) return false;
+  try {
+    await core.fleetFileWrite(f.file, fileText(f));
+    return true;
+  } catch (e) {
+    useApp.getState().toast("warn", i18n.t("fleets.fileWriteFailed", { file: baseName(f.file), error: errorText(e) }));
+    return false;
+  }
+}
+
+/**
+ * Pick a fleet file and add it to the saved fleets. Opening the same file again
+ * refreshes the fleet that came from it instead of adding a copy.
+ */
 export async function importFleet(): Promise<SavedFleet | null> {
   try {
-    const text = await core.jsonOpen();
-    if (text == null) return null;
-    const f = fleetFromFile(text);
+    const picked = await core.fleetFileOpen();
+    if (picked == null) return null;
+    const f = fleetFromFile(picked.text);
     for (const d of f.drones) if (d.name) rememberDrone(d.id, d.name);
     applyLinkNames(f.names);
-    const saved = saveFleet(uniqueFleetName(f.name, useSavedFleets.getState().fleets), f.links, f.drones, f.names);
+    const { fleets } = useSavedFleets.getState();
+    const from = fleets.find((x) => x.file === picked.path);
+    const name = from && !fleetNamed(f.name, fleets, from.id) ? f.name : uniqueFleetName(f.name, fleets.filter((x) => x.id !== from?.id));
+    const saved = saveFleet(name, f.links, { drones: f.drones, names: f.names, id: from?.id, file: picked.path });
     if (saved) useApp.getState().toast("ok", i18n.t("fleets.imported", { name: saved.name, count: saved.links.length }));
     return saved;
   } catch (e) {

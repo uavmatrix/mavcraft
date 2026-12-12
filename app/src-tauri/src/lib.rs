@@ -1016,6 +1016,81 @@ async fn json_open() -> CmdResult<Option<String>> {
     String::from_utf8(bytes).map(Some).map_err(io_err)
 }
 
+/// A fleet file picked through the open dialog: where it is and what it holds.
+#[derive(serde::Serialize)]
+struct PickedFile {
+    path: String,
+    text: String,
+}
+
+/// Pick a fleet file; returns its path (to save it back later) and its text.
+#[tauri::command]
+async fn fleet_file_open() -> CmdResult<Option<PickedFile>> {
+    let Some(file) = crate::dialog::AsyncFileDialog::new()
+        .add_filter("JSON", &["json"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let path = file.path().display().to_string();
+    let text = String::from_utf8(file.read().await).map_err(io_err)?;
+    Ok(Some(PickedFile { path, text }))
+}
+
+/// Save a fleet file through a save dialog. With `path` (where the fleet was
+/// opened from or last saved), the dialog starts in that folder with that file
+/// name, so picking it again overwrites it after the system's own question.
+/// Returns the file written, or None when cancelled.
+#[tauri::command]
+async fn fleet_file_save_as(
+    name: String,
+    path: Option<String>,
+    text: String,
+) -> CmdResult<Option<String>> {
+    if !is_fleet_file(&text) {
+        return Err(io_err("not a fleet file"));
+    }
+    let mut dlg = crate::dialog::AsyncFileDialog::new().add_filter("JSON", &["json"]);
+    let old = path.as_deref().map(std::path::Path::new);
+    match old.and_then(|p| Some((p.parent()?, p.file_name()?))) {
+        Some((dir, file)) if dir.is_dir() => {
+            dlg = dlg.set_directory(dir).set_file_name(file.to_string_lossy())
+        }
+        _ => dlg = dlg.set_file_name(&name),
+    }
+    let Some(file) = dlg.save_file().await else {
+        return Ok(None);
+    };
+    file.write(text.as_bytes()).await.map_err(io_err)?;
+    Ok(Some(file.path().display().to_string()))
+}
+
+/// Write a fleet back to the file it was opened from or last saved to, without
+/// a dialog. Only ever replaces an existing fleet file with another fleet file,
+/// so a wrong path can't touch anything else.
+#[tauri::command]
+async fn fleet_file_write(path: String, text: String) -> CmdResult<()> {
+    let p = std::path::PathBuf::from(&path);
+    let json = p
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("json"));
+    if !json || !is_fleet_file(&text) {
+        return Err(io_err("not a fleet file"));
+    }
+    let old = std::fs::read_to_string(&p).map_err(io_err)?;
+    if !is_fleet_file(&old) {
+        return Err(io_err("that file is no longer a fleet file"));
+    }
+    std::fs::write(&p, text).map_err(io_err)
+}
+
+/// A MavCraft fleet file: JSON with `"format": "mavcraft-fleet"`.
+fn is_fleet_file(text: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(text)
+        .is_ok_and(|v| v.get("format").and_then(|f| f.as_str()) == Some("mavcraft-fleet"))
+}
+
 // ------------------------------------------------------------------ setup and calibration
 
 #[tauri::command]
@@ -2165,6 +2240,9 @@ pub fn run() {
             text_export,
             diag::diag_export_log,
             json_open,
+            fleet_file_open,
+            fleet_file_save_as,
+            fleet_file_write,
             video_start,
             video_stop,
             video_record,
