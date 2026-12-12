@@ -43,6 +43,7 @@ mod notch;
 mod open_files;
 mod review;
 mod rtk;
+mod share;
 mod shell;
 mod sik;
 mod sitl;
@@ -1956,6 +1957,7 @@ pub fn run() {
         .manage(sik::SikState::default())
         .manage(sitl::SitlState::default())
         .manage(cot::CotState::default())
+        .manage(share::ShareState::default())
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
         })
@@ -2452,6 +2454,12 @@ pub fn run() {
             tools::set_safety,
             cot::cot_set,
             cot::cot_status,
+            share::share_start,
+            share::share_resume,
+            share::share_stop,
+            share::share_extend,
+            share::share_update,
+            share::share_status,
             tools::remote_log_start,
             tools::remote_log_stop,
             tools::remote_log_status,

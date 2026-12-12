@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguagePicker } from "./LanguagePicker";
-import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
+import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, Share2, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { ResizeGrip } from "./ResizeGrip";
@@ -43,6 +43,7 @@ import { UnitsSection } from "./settings/UnitsSection";
 import { ScaleRow } from "./settings/ScaleRow";
 import { HelpDrawer } from "./HelpDrawer";
 import { StatusDrawer } from "./StatusDrawer";
+import { ShareDrawer } from "./ShareDrawer";
 import { linkCameraBrand } from "../lib/uavlink";
 
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
@@ -57,6 +58,7 @@ const FLIGHT_TABS: Tab[] = [
   { id: "video", icon: Video, key: "drawer.video" },
   { id: "map", icon: MapIcon, key: "drawer.map" },
   { id: "status", icon: TableProperties, key: "drawer.status" },
+  { id: "share", icon: Share2, key: "drawer.share" },
 ];
 
 /** App drawers, in the left navigation under the views (see APP_DRAWERS in the store). */
@@ -226,7 +228,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [drawer, pinned, set, left]);
   // Right-side settings drawers fold their sections (not the live Status drawer).
-  const folds = !!drawer && drawerSide(drawer) === "right" && drawer !== "status";
+  const folds = !!drawer && drawerSide(drawer) === "right" && drawer !== "status" && drawer !== "share";
   const commitWidth = (w: number) => {
     setLiveWidth(null);
     if (w !== savedWidth) setSettings(left ? { appDrawerWidth: w } : { drawerWidth: w });
@@ -322,6 +324,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         {drawer === "video" && <VideoDrawer />}
         {drawer === "map" && <MapDrawer />}
         {drawer === "status" && <StatusDrawer />}
+        {drawer === "share" && <ShareDrawer />}
         {drawer === "logs" && <LogsDrawer />}
         {drawer === "app" && <AppDrawer />}
         {drawer === "help" && <HelpDrawer />}

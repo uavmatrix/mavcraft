@@ -1,0 +1,124 @@
+//! Shares two simulated copters flying a square, for trying the viewer page.
+//!
+//! MAVCRAFT_SHARE_RELAY=http://127.0.0.1:8080 cargo run -p mavcraft-share --example demo_share -- 120
+
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use mavcraft_share::model::*;
+use mavcraft_share::{relay_url, Config, Share};
+
+fn main() {
+    let secs: u64 = std::env::args()
+        .nth(1)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(60);
+    let share = Share::create(&Config {
+        relay: relay_url(),
+        expires_in: 4 * 3600,
+        end_after_idle: 120,
+        max_viewers: 25,
+        client: "MavCraft/0.0.0-demo (linux)".into(),
+    })
+    .expect("create share");
+    println!("{}", share.link());
+    let (lat0, lon0) = (59.9105, 10.7522);
+    let square = [(0.0, 0.0), (0.0012, 0.0), (0.0012, 0.0024), (0.0, 0.0024)];
+    let mission = MissionFrame {
+        missions: vec![SharedMission {
+            id: 1,
+            points: square
+                .iter()
+                .enumerate()
+                .map(|(i, (a, b))| MissionPoint {
+                    seq: i as u16 + 1,
+                    lat: lat0 + a,
+                    lon: lon0 + b,
+                    alt: 50.0,
+                })
+                .collect(),
+            fences: vec![Fence {
+                inclusion: true,
+                ring: vec![
+                    [lat0 - 0.0006, lon0 - 0.0012],
+                    [lat0 + 0.0018, lon0 - 0.0012],
+                    [lat0 + 0.0018, lon0 + 0.0036],
+                    [lat0 - 0.0006, lon0 + 0.0036],
+                ],
+            }],
+        }],
+    };
+    let mut tracks: Vec<Vec<[f64; 2]>> = vec![vec![], vec![]];
+    let start = std::time::Instant::now();
+    let mut n = 0u64;
+    while start.elapsed().as_secs() < secs && !share.is_ended() {
+        let t = start.elapsed().as_secs_f64();
+        let mut vehicles = vec![];
+        for (i, (name, color, phase)) in
+            [("Copter 1", "#ff7a1f", 0.0), ("Copter 2", "#4f8dff", 1.7)]
+                .into_iter()
+                .enumerate()
+        {
+            let a = t / 25.0 + phase;
+            let (lat, lon) = (
+                lat0 + 0.0006 + 0.0006 * a.sin(),
+                lon0 + 0.0012 + 0.0012 * a.cos(),
+            );
+            tracks[i].push([lat, lon]);
+            if tracks[i].len() > 300 {
+                tracks[i].remove(0);
+            }
+            vehicles.push(SharedVehicle {
+                id: i as u16 + 1,
+                name: name.into(),
+                kind: "copter".into(),
+                color: color.into(),
+                lat: Some(lat),
+                lon: Some(lon),
+                heading: Some(((a.to_degrees() + 180.0).rem_euclid(360.0)) as f32),
+                alt: Some(50.0 - 5.0 * i as f32),
+                speed: Some(10.0 - 0.4 * i as f32),
+                climb: Some(0.0),
+                mode: Some("Auto".into()),
+                armed: Some(true),
+                battery: Some(47 + 20 * i as u8),
+                gps: Some("rtk".into()),
+                link: Some("ok".into()),
+                wp: Some(3 - i as u16),
+                wp_dist: Some(114.0 - 38.0 * i as f32),
+                home: None,
+            });
+        }
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        share
+            .send_state(&StateFrame {
+                t: now,
+                title: "Survey at the harbour".into(),
+                vehicles,
+            })
+            .ok();
+        if n % 20 == 0 {
+            share.send_mission(&mission).ok();
+            share
+                .send_track(&TrackFrame {
+                    tracks: tracks
+                        .iter()
+                        .enumerate()
+                        .map(|(i, p)| SharedTrack {
+                            id: i as u16 + 1,
+                            points: p.clone(),
+                        })
+                        .collect(),
+                })
+                .ok();
+            eprintln!("status: {:?}", share.status());
+        }
+        n += 1;
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    if !share.is_ended() {
+        share.stop().ok();
+    }
+}

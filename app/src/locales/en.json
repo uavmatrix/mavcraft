@@ -91,6 +91,7 @@
     "logs": "Logs",
     "preflight": "Preflight",
     "help": "Help",
+    "share": "Share",
     "state": {
       "notConnected": "Not connected",
       "linkLost": "Vehicle lost",
