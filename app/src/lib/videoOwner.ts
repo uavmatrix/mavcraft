@@ -13,6 +13,7 @@ import { droneName, useUavlink, UAVLINK_PREFIX } from "./uavlink";
 import { cleanLinkName } from "./linkNames";
 import { parseCapture } from "./capture";
 import { isSynthView } from "./synthView";
+import { isSimLink } from "./simLinks";
 
 export type OwnerHow = "user" | "link" | "address" | "only";
 
@@ -99,7 +100,8 @@ export function videoOwner(url: string, o: { ignorePick?: boolean } = {}): Video
     if (on.length === 1) return ofVehicle(on[0].sysid, "address");
   }
   // Only one vehicle: a stream with nothing else to go by is its camera.
-  if (vehicles.length === 1 && !/^demo:/i.test(url)) return ofVehicle(vehicles[0].sysid, "only");
+  // Never a built-in simulator: it has no camera, so a stream is a real drone's.
+  if (vehicles.length === 1 && !/^demo:/i.test(url) && !vehicles[0].sim && !isSimLink(vehicles[0].link)) return ofVehicle(vehicles[0].sysid, "only");
   return null;
 }
 

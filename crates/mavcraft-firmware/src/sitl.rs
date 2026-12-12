@@ -778,6 +778,28 @@ pub fn tcp_port(instance: u8) -> u16 {
     5760 + 10 * instance as u16
 }
 
+/// System ids for `instances` new simulators. Each gets its usual id
+/// (instance + 1) unless a real vehicle the app knows uses it (`avoid`: heard,
+/// remembered, named, ...); then the lowest id nobody uses. A simulator must
+/// never look like a real drone: names, colours and video picks are kept by
+/// system id. Fewer ids than instances when 1..=250 runs out.
+pub fn pick_sysids(instances: &[u8], avoid: &[u8]) -> Vec<u8> {
+    let mut taken: Vec<u8> = avoid.to_vec();
+    let mut out = Vec::new();
+    for &i in instances {
+        let usual = i.saturating_add(1);
+        let id = if usual <= 250 && !taken.contains(&usual) {
+            Some(usual)
+        } else {
+            (1..=250u8).find(|s| !taken.contains(s))
+        };
+        let Some(id) = id else { break };
+        taken.push(id);
+        out.push(id);
+    }
+    out
+}
+
 /// Home of the vehicle `index` of a swarm: a row 5 m apart, to the right of
 /// the heading, so they don't start on top of each other.
 pub fn swarm_home(lat: f64, lon: f64, heading: f64, index: u8) -> (f64, f64) {
@@ -1084,6 +1106,21 @@ fn is_listening(line: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sim_ids_never_take_a_real_vehicles_id() {
+        use super::pick_sysids;
+        // Nothing to avoid: instance n is id n + 1, as before.
+        assert_eq!(pick_sysids(&[0, 1, 2, 3], &[]), vec![1, 2, 3, 4]);
+        // Real drones with ids 1, 3 and 4: the sims go around them.
+        assert_eq!(pick_sysids(&[0, 1, 2, 3], &[1, 3, 4]), vec![2, 5, 6, 7]);
+        // A second batch keeps clear of the first batch's ids too.
+        assert_eq!(pick_sysids(&[4, 5], &[1, 2, 3, 4, 5]), vec![6, 7]);
+        // Never 0 and never above 250; stops when none are left.
+        let all: Vec<u8> = (1..=250).collect();
+        assert!(pick_sysids(&[0], &all).is_empty());
+        assert_eq!(pick_sysids(&[250], &[]), vec![1]);
+    }
+
     use super::*;
 
     #[test]

@@ -10,6 +10,7 @@ import { guardLinkChange } from "./safety";
 import { useApp } from "./store";
 import { UAVLINK_PREFIX, isUavlink, parseConnectId, rememberDrone, uavlinkId } from "./uavlink";
 import { cleanLinkName, linkName, linkNamesFor, setLinkName } from "./linkNames";
+import { simLinks } from "./simLinks";
 
 /** Most links one fleet may hold; a file with more is refused. */
 export const MAX_FLEET_LINKS = 32;
@@ -42,7 +43,7 @@ export const useSavedFleets = definePrefs("fleets", {
 
 /** A replay of a recorded log, not a live link. */
 /** Links of simulators the app started (lib/sitl.ts); kept out of "last time". */
-export const simLinks = new Set<string>();
+export { simLinks };
 
 export const isReplayLink = (url: string) => url.startsWith("replay:");
 
@@ -196,14 +197,16 @@ async function openLinks(links: string[], mine: number): Promise<string[]> {
       // Picked by the user: vehicles heard there join the fleet by themselves.
       // With the main link down, the first that opens becomes the main one.
       const main = !useApp.getState().connected;
+      // A simulator's link (back after a replay) takes its own simulator only.
+      const sim = simLinks.get(u);
       try {
         if (main) {
-          await core.connect(u, true);
+          await (sim === undefined ? core.connect(u, true) : core.connect(u, false, sim));
           if (mine !== session) break;
           useApp.getState().set({ connected: true, linkUrl: u, demo: false });
           rememberLink(u);
         } else {
-          await core.addLink(u, true);
+          await (sim === undefined ? core.addLink(u, true) : core.addLink(u, false, sim));
         }
       } catch (e) {
         failed.push(u);
