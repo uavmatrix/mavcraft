@@ -8,7 +8,7 @@ import { Loader2, TriangleAlert } from "lucide-react";
 import { core, type PairCandidate } from "../lib/core";
 import { errorText } from "../lib/actions";
 import { jobCounts, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
-import { droneName, uavlinkId } from "../lib/uavlink";
+import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 
 const key = (c: { sysid: number; link: string }) => `${c.sysid}@${c.link}`;
 
@@ -49,7 +49,14 @@ export function LinkClashPrompt() {
   const name = droneName(uavlinkId(link));
   const to = job?.to ?? free;
   const other = vehicles.find((v) => v.sysid === sysid);
-  const otherName = other ? vehicleName(other.sysid) : t("top.sysid", { id: sysid });
+  // The drone already in the fleet goes by its own direct link's name: a name
+  // given to the system id may belong to the other drone (the one asking now),
+  // which read "Df3 has system ID 1, like DF3".
+  const otherName = !other
+    ? t("top.sysid", { id: sysid })
+    : isUavlink(other.link) && other.link !== link
+      ? droneName(uavlinkId(other.link))
+      : vehicleName(other.sysid);
   const notNow = () => {
     if (c) setLater([...later, key(c)]);
     setJob(null);
