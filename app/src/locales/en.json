@@ -3316,6 +3316,12 @@
       "now": "Joystick now drives {{name}}",
       "waiting": "Joystick moved to {{name}}: {{why}}",
       "left": "{{name}} is back on its RC transmitter."
+    },
+    "ignored": {
+      "short": "{{mode}} ignores sticks",
+      "text": "The joystick is sending, but in {{mode}} the autopilot flies by itself and ignores the sticks (or only nudges). To fly with the joystick, switch to {{modes}}.",
+      "textNoModes": "The joystick is sending, but in {{mode}} the autopilot flies by itself and ignores the sticks (or only nudges). Switch to a manual mode to fly with the joystick.",
+      "switchTo": "Switch to {{mode}}"
     }
   },
   "groundStation": {

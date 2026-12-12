@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useMemo } from "react";
 import { create } from "zustand";
 import i18n from "../i18n";
-import { inTauri } from "./core";
+import { inTauri, type VehicleProfile } from "./core";
 import { errorText } from "./actions";
 import { useApp } from "./store";
 import { paramValue } from "./paramNames";
@@ -282,6 +282,44 @@ export async function joyToggle() {
 }
 
 // ---------------------------------------------------------------- pure helpers
+
+/**
+ * ArduPilot modes in which the autopilot flies itself: RC override still
+ * arrives (the vehicle's RC channels follow the sticks) but the stick input is
+ * ignored, or at most nudges it. Seen in the field as "the joystick does
+ * nothing" (Plane in GUIDED, RTL or TAKEOFF after Fly to / Return).
+ */
+const AP_SELF_FLYING: Record<"copter" | "plane" | "rover" | "sub", readonly string[]> = {
+  copter: ["AUTO", "GUIDED", "GUIDED_NOGPS", "RTL", "SMART_RTL", "AUTO_RTL", "BRAKE", "THROW", "AVOID_ADSB", "FOLLOW", "AUTOROTATE"],
+  plane: ["AUTO", "GUIDED", "RTL", "LOITER", "CIRCLE", "TAKEOFF", "AVOID_ADSB", "THERMAL", "QLAND", "QRTL", "LOITER_ALT_QLAND"],
+  rover: ["AUTO", "GUIDED", "RTL", "SMART_RTL", "HOLD", "LOITER", "FOLLOW", "DOCK", "CIRCLE"],
+  sub: ["AUTO", "GUIDED", "CIRCLE", "SURFACE", "MOTOR_DETECT"],
+};
+
+/** Modes to fly with the sticks instead, best first. */
+const AP_STICK_MODES: Record<"copter" | "plane" | "planeHover" | "rover" | "sub", readonly string[]> = {
+  copter: ["LOITER", "ALT_HOLD", "STABILIZE"],
+  plane: ["FBWA", "CRUISE", "MANUAL"],
+  planeHover: ["QLOITER", "QHOVER", "QSTABILIZE"],
+  rover: ["MANUAL", "STEERING", "ACRO"],
+  sub: ["MANUAL", "STABILIZE", "ALT_HOLD"],
+};
+
+/**
+ * Whether the vehicle's flight mode ignores the joystick's sticks, and which
+ * of its modes would take them. Null when the sticks fly it (or it can't be
+ * told: PX4 hands over to Position mode by itself when the sticks move).
+ */
+export function sticksIgnored(p: Pick<VehicleProfile, "kind" | "modes"> | null | undefined, mode: string | null | undefined): { mode: string; use: string[] } | null {
+  if (!p || !mode || p.kind.firmware !== "ardupilot") return null;
+  const cls = p.kind.class === "boat" ? "rover" : p.kind.class;
+  if (cls === "other") return null;
+  if (!AP_SELF_FLYING[cls].includes(mode)) return null;
+  const hover = cls === "plane" && p.kind.vtol === "yes" && mode.startsWith("Q");
+  const offered = new Set(p.modes.map((m) => m.name));
+  const use = AP_STICK_MODES[hover ? "planeHover" : cls].filter((m) => offered.has(m));
+  return { mode, use };
+}
 
 /** "Axis 3" / "Button 7", with the system's name when it has one. */
 export function inputLabel(id: string, p: Pick<Profile, "axes" | "button_ids">, sysLabel?: string): string {
