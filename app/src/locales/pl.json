@@ -1704,7 +1704,8 @@
     "armed": "Niedostępne, gdy pojazd jest uzbrojony. Najpierw go rozbrój.",
     "not_armed": "Najpierw uzbrój pojazd (przesuń, aby uzbroić), a potem wystartuj.",
     "bad_key": "Klucz podpisu musi mieć 64 cyfry szesnastkowe i nie może składać się z samych zer.",
-    "mavlink_port": "Ten port przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie."
+    "mavlink_port": "Ten port przenosi MAVLink. Otwarcie przerwie łącze, które przez niego biegnie.",
+    "vehicle_moved": "Joystick przeszedł do innego pojazdu. Przesuń ponownie dla niego"
   },
   "field": {
     "airspeed": "Prędkość powietrzna",
@@ -2562,7 +2563,7 @@
       "user": "zatrzymano",
       "button": "Joystick zatrzymany przyciskiem",
       "device_lost": "Joystick odłączony: sterowanie wróciło do nadajnika RC",
-      "link_lost": "Zmieniono łącze: joystick zatrzymany",
+      "link_lost": "Łącze zamknięte: joystick zatrzymany",
       "replay": "Uruchomiono odtwarzanie: joystick zatrzymany",
       "shutdown": "aplikacja zamknięta"
     },
@@ -2699,6 +2700,25 @@
       "rate": "Prędkość",
       "rateValue": "{{n}}°/s przy pełnym wychyleniu",
       "clash": "{{axes}} steruje też kanałem RC. Ustaw ten kanał na brak, inaczej drążek poruszy też pojazdem."
+    },
+    "chipTitleVehicle": "Joystick steruje {{name}}: kliknij, aby otworzyć stronę Joystick",
+    "chipWaiting": "Joystick włączony, jeszcze nie steruje: {{why}}",
+    "chipWaitShort": "czeka",
+    "drives": "steruje {{name}}",
+    "openPage": "Strona Joystick",
+    "wait": {
+      "armed_needs_confirm": "{{name}} jest uzbrojony. Przesuń, aby przejąć sterowanie",
+      "sticks_off": "wycentruj drążki, aby sterować {{name}}",
+      "throttle_high": "ustaw gaz na dół lub środek, aby sterować {{name}}",
+      "unsupported_vehicle": "typ {{name}} jest nieznany, więc nie można nim sterować",
+      "my_gcs": "{{name}} przyjmuje RC override tylko od ID stacji {{id}} (SYSID_MYGCS)",
+      "other": "nie może jeszcze sterować {{name}}",
+      "params_loading": "czekam na parametry {{name}}"
+    },
+    "handover": {
+      "now": "Joystick steruje teraz {{name}}",
+      "waiting": "Joystick przeniesiony do {{name}}: {{why}}",
+      "left": "{{name}} wraca do swojej aparatury RC."
     }
   },
   "groundStation": {

@@ -1692,7 +1692,8 @@
     "armed": "No mientras el vehículo está armado. Desármalo primero.",
     "not_armed": "Arma primero el vehículo (desliza para armar) y luego despega.",
     "bad_key": "La clave de firma debe tener 64 dígitos hexadecimales y no puede ser todo ceros.",
-    "mavlink_port": "Ese puerto lleva MAVLink. Abrirlo cortaría el enlace que pasa por él."
+    "mavlink_port": "Ese puerto lleva MAVLink. Abrirlo cortaría el enlace que pasa por él.",
+    "vehicle_moved": "El joystick pasó a otro vehículo. Desliza de nuevo para ese"
   },
   "field": {
     "airspeed": "Velocidad aerodinámica",
@@ -2548,7 +2549,7 @@
       "user": "detenido",
       "button": "Joystick detenido por su botón",
       "device_lost": "Joystick desconectado: el control volvió al transmisor RC",
-      "link_lost": "El enlace cambió: joystick detenido",
+      "link_lost": "Enlace cerrado: joystick detenido",
       "replay": "Reproducción iniciada: joystick detenido",
       "shutdown": "app cerrada"
     },
@@ -2685,6 +2686,25 @@
       "rate": "Velocidad",
       "rateValue": "{{n}}°/s con la palanca al máximo",
       "clash": "{{axes}} también controla un canal RC. Ponlo en ninguno, o la palanca moverá también el vehículo."
+    },
+    "chipTitleVehicle": "El joystick controla {{name}}: clic para la página Joystick",
+    "chipWaiting": "Joystick activo, aún sin controlar: {{why}}",
+    "chipWaitShort": "esperando",
+    "drives": "controla {{name}}",
+    "openPage": "Página Joystick",
+    "wait": {
+      "armed_needs_confirm": "{{name}} está armado. Desliza para tomar el control",
+      "sticks_off": "centra los sticks para controlar {{name}}",
+      "throttle_high": "pon el acelerador abajo o al centro para controlar {{name}}",
+      "unsupported_vehicle": "no se conoce el tipo de {{name}}, así que no se puede controlar",
+      "my_gcs": "{{name}} solo acepta RC override del ID de estación {{id}} (SYSID_MYGCS)",
+      "other": "aún no puede controlar {{name}}",
+      "params_loading": "esperando los parámetros de {{name}}"
+    },
+    "handover": {
+      "now": "El joystick ahora controla {{name}}",
+      "waiting": "Joystick movido a {{name}}: {{why}}",
+      "left": "{{name}} vuelve a su emisora RC."
     }
   },
   "groundStation": {

@@ -1744,7 +1744,8 @@
     "unsupported_vehicle": "Kulkuneuvon tyyppiä ei vielä tunneta, joten komennot on estetty (lukitus toimii yhä)",
     "not_for_vehicle": "Ei koske tätä kulkuneuvoa",
     "vehicle_changed": "Kulkuneuvon tyyppi vaihtui, joten komento pysäytettiin",
-    "mavlink_port": "Tämä portti kuljettaa MAVLinkiä. Sen avaaminen katkaisi sen kautta kulkevan yhteyden."
+    "mavlink_port": "Tämä portti kuljettaa MAVLinkiä. Sen avaaminen katkaisi sen kautta kulkevan yhteyden.",
+    "vehicle_moved": "Ohjain siirtyi toiseen kulkuneuvoon. Liu'uta uudelleen sille"
   },
   "field": {
     "airspeed": "Ilmanopeus",
@@ -2601,7 +2602,7 @@
       "user": "pysäytetty",
       "button": "Ohjain pysäytetty sen painikkeella",
       "device_lost": "Ohjain irrotettu: ohjaus palasi RC-lähettimelle",
-      "link_lost": "Yhteys muuttui: ohjain pysäytetty",
+      "link_lost": "Yhteys suljettu: ohjain pysäytetty",
       "replay": "Toisto alkoi: ohjain pysäytetty",
       "shutdown": "sovellus suljettu",
       "vehicle_changed": "Kulkuneuvon tyyppi muuttui: ohjain pysäytetty"
@@ -2739,6 +2740,25 @@
       "rate": "Nopeus",
       "rateValue": "{{n}}°/s täydellä sauvalla",
       "clash": "{{axes}} ohjaa myös RC-kanavaa. Aseta se kanava arvoon ei mitään, tai sauva liikuttaa myös kulkuneuvoa."
+    },
+    "chipTitleVehicle": "Ohjain ohjaa kohdetta {{name}}: avaa Ohjain-sivu",
+    "chipWaiting": "Ohjain päällä, ei vielä ohjaa: {{why}}",
+    "chipWaitShort": "odottaa",
+    "drives": "ohjaa: {{name}}",
+    "openPage": "Ohjain-sivu",
+    "wait": {
+      "armed_needs_confirm": "{{name}} on viritetty. Liu'uta ottaaksesi ohjauksen",
+      "sticks_off": "keskitä sauvat ohjataksesi kohdetta {{name}}",
+      "throttle_high": "laske kaasu alas tai keskelle ohjataksesi kohdetta {{name}}",
+      "unsupported_vehicle": "kohteen {{name}} tyyppiä ei tunneta, joten sitä ei voi ohjata",
+      "my_gcs": "{{name}} hyväksyy RC overriden vain asematunnukselta {{id}} (SYSID_MYGCS)",
+      "other": "ei voi vielä ohjata kohdetta {{name}}",
+      "params_loading": "odotetaan kohteen {{name}} parametreja"
+    },
+    "handover": {
+      "now": "Ohjain ohjaa nyt kohdetta {{name}}",
+      "waiting": "Ohjain siirtyi kohteeseen {{name}}: {{why}}",
+      "left": "{{name}} on taas oman RC-lähettimensä varassa."
     }
   },
   "groundStation": {

@@ -2403,6 +2403,7 @@ pub fn run() {
             joystick::joy_delete_profile,
             joystick::joy_select,
             joystick::joy_enable,
+            joystick::joy_take_over,
             joystick::joy_disable,
             joystick::joy_virtual,
             joystick::joy_virtual_enable,

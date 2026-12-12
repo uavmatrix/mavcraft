@@ -1744,7 +1744,8 @@
     "unsupported_vehicle": "Chưa nhận diện được loại phương tiện, nên lệnh bị chặn (disarm vẫn hoạt động)",
     "not_for_vehicle": "Không áp dụng cho phương tiện này",
     "vehicle_changed": "Phương tiện đã đổi loại, nên lệnh đã bị dừng",
-    "mavlink_port": "Cổng đó mang MAVLink. Mở nó sẽ làm đứt kết nối chạy qua cổng này."
+    "mavlink_port": "Cổng đó mang MAVLink. Mở nó sẽ làm đứt kết nối chạy qua cổng này.",
+    "vehicle_moved": "Joystick đã chuyển sang phương tiện khác. Trượt lại cho phương tiện đó"
   },
   "field": {
     "airspeed": "Tốc độ không khí",
@@ -2601,7 +2602,7 @@
       "user": "đã dừng",
       "button": "Cần điều khiển đã dừng bởi nút của nó",
       "device_lost": "Đã rút cần điều khiển: quyền điều khiển trả lại bộ phát RC",
-      "link_lost": "Kết nối đã thay đổi: cần điều khiển đã dừng",
+      "link_lost": "Đã đóng liên kết: joystick đã dừng",
       "replay": "Đã bắt đầu phát lại: cần điều khiển đã dừng",
       "shutdown": "đã đóng ứng dụng",
       "vehicle_changed": "Phương tiện đã đổi loại: cần điều khiển đã dừng"
@@ -2739,6 +2740,25 @@
       "rate": "Tốc độ",
       "rateValue": "{{n}}°/s khi cần gạt đẩy hết",
       "clash": "{{axes}} cũng điều khiển một kênh RC. Hãy đặt kênh đó thành không, nếu không cần gạt sẽ làm phương tiện di chuyển luôn."
+    },
+    "chipTitleVehicle": "Joystick đang điều khiển {{name}}: bấm để mở trang Joystick",
+    "chipWaiting": "Joystick bật, chưa điều khiển: {{why}}",
+    "chipWaitShort": "đang chờ",
+    "drives": "điều khiển {{name}}",
+    "openPage": "Trang Joystick",
+    "wait": {
+      "armed_needs_confirm": "{{name}} đang arm. Trượt để nhận quyền điều khiển",
+      "sticks_off": "đưa cần về giữa để điều khiển {{name}}",
+      "throttle_high": "đưa ga về thấp hoặc giữa để điều khiển {{name}}",
+      "unsupported_vehicle": "chưa biết loại của {{name}} nên không thể điều khiển",
+      "my_gcs": "{{name}} chỉ nhận RC override từ ID trạm {{id}} (SYSID_MYGCS)",
+      "other": "chưa thể điều khiển {{name}}",
+      "params_loading": "đang chờ tham số của {{name}}"
+    },
+    "handover": {
+      "now": "Joystick giờ điều khiển {{name}}",
+      "waiting": "Joystick chuyển sang {{name}}: {{why}}",
+      "left": "{{name}} trở lại bộ phát RC của nó."
     }
   },
   "groundStation": {

@@ -1700,7 +1700,8 @@
     "armed": "載具解鎖時無法執行。請先上鎖。",
     "not_armed": "請先解鎖載具（滑動以解鎖），再起飛。",
     "bad_key": "簽章金鑰必須是 64 個十六進位數字，且不能全為零。",
-    "mavlink_port": "該連接埠承載 MAVLink，開啟會切斷經過它的連線。"
+    "mavlink_port": "該連接埠承載 MAVLink，開啟會切斷經過它的連線。",
+    "vehicle_moved": "搖桿已切換到另一架載具。請為它重新滑動"
   },
   "field": {
     "airspeed": "空速",
@@ -2555,7 +2556,7 @@
       "user": "已停止",
       "button": "搖桿已由其按鈕停止",
       "device_lost": "搖桿已拔除：控制權已交還給 RC 遙控器",
-      "link_lost": "連線已變更：搖桿已停止",
+      "link_lost": "鏈路已關閉：搖桿已停止",
       "replay": "重播已開始：搖桿已停止",
       "shutdown": "應用程式已關閉"
     },
@@ -2692,6 +2693,25 @@
       "rate": "速度",
       "rateValue": "滿桿時 {{n}}°/s",
       "clash": "{{axes}} 同時控制一個 RC 通道。請將該通道設為無，否則搖桿也會移動飛行器。"
+    },
+    "chipTitleVehicle": "搖桿正在控制 {{name}}：點擊開啟搖桿頁面",
+    "chipWaiting": "搖桿已開啟，但尚未控制：{{why}}",
+    "chipWaitShort": "等待中",
+    "drives": "控制 {{name}}",
+    "openPage": "搖桿頁面",
+    "wait": {
+      "armed_needs_confirm": "{{name}} 已解鎖。滑動以接管控制",
+      "sticks_off": "將搖桿回中以控制 {{name}}",
+      "throttle_high": "將油門置於最低或中位以控制 {{name}}",
+      "unsupported_vehicle": "{{name}} 的類型未知，無法控制",
+      "my_gcs": "{{name}} 僅接受地面站 ID {{id}} 的 RC 覆寫 (SYSID_MYGCS)",
+      "other": "暫時無法控制 {{name}}",
+      "params_loading": "正在等待 {{name}} 的參數"
+    },
+    "handover": {
+      "now": "搖桿現在控制 {{name}}",
+      "waiting": "搖桿已切換到 {{name}}：{{why}}",
+      "left": "{{name}} 已交還給其遙控器。"
     }
   },
   "groundStation": {

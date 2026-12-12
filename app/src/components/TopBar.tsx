@@ -10,7 +10,8 @@ import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { setRecording } from "../lib/video";
 import { startDemoMode, stopDemoMode } from "../lib/demo";
-import { useJoy } from "../lib/joystick";
+import { joy, joyTakeOver, joyWaitText, useJoy } from "../lib/joystick";
+import { SlideToConfirm } from "./SlideToConfirm";
 import { openSetup } from "../views/SetupView";
 import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
 import { TerrainChip } from "./TerrainChip";
@@ -307,32 +308,81 @@ function RtkChip() {
   );
 }
 
-/** Shows while the joystick is sending (or just stopped on its own); opens the Joystick page. */
+/**
+ * Shows while the joystick is on (or just stopped on its own), with the
+ * vehicle it drives. Waiting before driving a newly active vehicle, it turns
+ * amber and opens a small panel that says why (slide to take an armed vehicle
+ * over); otherwise it opens the Joystick page.
+ */
 function JoyChip() {
   const { t } = useTranslation();
   const st = useJoy((s) => s.status);
+  const fleetShown = useFleetShown();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const waiting = st?.enabled ? st.waiting : null;
+  useEffect(() => {
+    if (!waiting) setOpen(false);
+  }, [waiting]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [open]);
   if (!st) return null;
   const lost = !st.enabled && st.stopped && !["user", "shutdown"].includes(st.stopped);
   if (!st.enabled && !lost) return null;
-  const cls = lost
-    ? "bg-bad/15 text-bad"
-    : st.focus_paused
-      ? "bg-warn/20 text-warn"
-      : "bg-primary text-primary-fg";
+  // Named whenever there is more than one vehicle to drive.
+  const name = st.enabled && st.vehicle && fleetShown ? vehicleName(st.vehicle) : null;
+  const why = waiting ? joyWaitText(waiting, st.vehicle) : "";
+  const warn = !!waiting || st.focus_paused;
+  const cls = lost ? "bg-bad/15 text-bad" : warn ? "bg-warn/20 text-warn" : "bg-primary text-primary-fg";
+  const title = lost
+    ? t(`joystick.stopped.${st.stopped}`)
+    : waiting
+      ? t("joystick.chipWaiting", { why })
+      : st.focus_paused
+        ? t("joystick.chipPaused")
+        : name
+          ? t("joystick.chipTitleVehicle", { name })
+          : t("joystick.chipTitle");
   return (
-    <button
-      className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num hover:brightness-110 ${cls}`}
-      title={lost ? t(`joystick.stopped.${st.stopped}`) : st.focus_paused ? t("joystick.chipPaused") : t("joystick.chipTitle")}
-      onClick={() => {
-        // Seen: the red chip has done its job.
-        if (lost) useJoy.setState({ status: { ...st, stopped: null } });
-        openSetup("joystick");
-      }}
-    >
-      <i className={`w-1.5 h-1.5 rounded-full ${lost ? "bg-bad" : st.focus_paused ? "bg-warn" : "bg-primary-fg animate-pulse"}`} />
-      {t("joystick.chip")}
-      {lost ? ` · ${t("joystick.chipStopped")}` : ""}
-    </button>
+    <div ref={box} className="relative">
+      <button
+        className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num hover:brightness-110 ${cls}`}
+        title={title}
+        onClick={() => {
+          if (waiting) return setOpen((o) => !o);
+          // Seen: the red chip has done its job.
+          if (lost) useJoy.setState({ status: { ...st, stopped: null } });
+          openSetup("joystick");
+        }}
+      >
+        <i className={`w-1.5 h-1.5 rounded-full ${lost ? "bg-bad" : warn ? "bg-warn" : "bg-primary-fg animate-pulse"}`} />
+        {t("joystick.chip")}
+        {lost ? ` · ${t("joystick.chipStopped")}` : name ? <span className="font-normal max-w-[140px] truncate">→ {name}</span> : null}
+        {waiting && <span className="font-normal">· {t("joystick.chipWaitShort")}</span>}
+      </button>
+      {open && waiting && st.vehicle && (
+        <div className="absolute end-0 top-full mt-1.5 w-[300px] panel p-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50 text-start">
+          <p className="text-[12px] text-fg mb-2">{t("joystick.chipWaiting", { why })}</p>
+          {waiting.code === "armed_needs_confirm" && (
+            <SlideToConfirm key={st.vehicle} label={t("joystick.slideTakeControl")} releaseLabel={t("joystick.releaseTakeControl")} tone="danger" onConfirm={() => void joyTakeOver(st.vehicle!)} />
+          )}
+          <div className="flex justify-between mt-2">
+            <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => openSetup("joystick")}>
+              {t("joystick.openPage")}
+            </button>
+            <button className="btn btn-danger h-7 px-2 text-xs" onClick={() => void run(joy.disable())}>
+              {t("joystick.disable")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

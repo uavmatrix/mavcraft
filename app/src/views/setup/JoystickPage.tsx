@@ -23,6 +23,8 @@ import {
   inputLabel,
   joy,
   joyEnable,
+  joyTakeOver,
+  joyWaitText,
   stickMode,
   STICK_MODES,
   useJoy,
@@ -39,6 +41,7 @@ import {
   type Source,
 } from "../../lib/joystick";
 import { SlideToConfirm } from "../../components/SlideToConfirm";
+import { useFleetShown, vehicleName } from "../../lib/fleet";
 import { SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
 import { paramValue } from "../../lib/paramNames";
@@ -222,9 +225,11 @@ function Header({ api, profile }: { api: LiveApi; profile: Profile | null }) {
   const st = api.snap?.status ?? stored;
   const confirmArmed = useJoy((s) => s.confirmArmed);
   const armed = useVehicle((v) => v.armed, false);
+  const fleetShown = useFleetShown();
   const devices = api.snap?.devices ?? [];
   const on = !!st?.enabled;
-  const tone = on ? (st?.focus_paused ? "warn" : "on") : st?.stopped && st.stopped !== "user" ? "bad" : "off";
+  const waiting = on ? st?.waiting : null;
+  const tone = on ? (st?.focus_paused || waiting ? "warn" : "on") : st?.stopped && st.stopped !== "user" ? "bad" : "off";
   return (
     <div className="mx-3 mb-3 rounded-lg border border-line bg-panel p-2.5 flex flex-wrap items-center gap-2">
       <select
@@ -249,9 +254,12 @@ function Header({ api, profile }: { api: LiveApi; profile: Profile | null }) {
       >
         <i className={`w-1.5 h-1.5 rounded-full ${tone === "on" ? "bg-primary-fg animate-pulse" : tone === "warn" ? "bg-warn" : tone === "bad" ? "bg-bad" : "bg-dim"}`} />
         {on
-          ? st?.focus_paused
-            ? t("joystick.paused")
-            : t("joystick.sending", { output: t(`joystick.output.${st?.output ?? "auto"}`), hz: profile?.rate_hz ?? 25 })
+          ? waiting
+            ? t("joystick.chipWaiting", { why: joyWaitText(waiting, st?.vehicle) })
+            : st?.focus_paused
+              ? t("joystick.paused")
+              : t("joystick.sending", { output: t(`joystick.output.${st?.output ?? "auto"}`), hz: profile?.rate_hz ?? 25 }) +
+                (st?.vehicle && fleetShown ? ` · ${t("joystick.drives", { name: vehicleName(st.vehicle) })}` : "")
           : st?.stopped && st.stopped !== "user"
             ? t(`joystick.stopped.${st.stopped}`)
             : st?.device && !st.connected
@@ -269,6 +277,14 @@ function Header({ api, profile }: { api: LiveApi; profile: Profile | null }) {
         <button className="btn btn-primary h-8 px-4 font-semibold" disabled={!st?.connected} onClick={() => void joyEnable(false)}>
           {t("joystick.enable")}
         </button>
+      )}
+      {waiting?.code === "armed_needs_confirm" && (
+        <div className="basis-full flex items-center gap-2 pt-1">
+          <span className="text-[11.5px] text-warn flex-1">{t("joystick.armedWarn")}</span>
+          <div className="w-[260px]">
+            <SlideToConfirm key={st?.vehicle ?? 0} label={t("joystick.slideTakeControl")} releaseLabel={t("joystick.releaseTakeControl")} tone="danger" onConfirm={() => void joyTakeOver(st?.vehicle ?? 0)} />
+          </div>
+        </div>
       )}
       {confirmArmed === "device" && !on && (
         <div className="basis-full flex items-center gap-2 pt-1">

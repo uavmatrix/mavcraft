@@ -1744,7 +1744,8 @@
     "unsupported_vehicle": "Le type de véhicule n'est pas encore connu, les commandes sont donc bloquées (le désarmement reste possible)",
     "not_for_vehicle": "Ne s'applique pas à ce véhicule",
     "vehicle_changed": "Le type de véhicule a changé, la commande a donc été arrêtée",
-    "mavlink_port": "Ce port transporte du MAVLink. L'ouvrir couperait la liaison qui y passe."
+    "mavlink_port": "Ce port transporte du MAVLink. L'ouvrir couperait la liaison qui y passe.",
+    "vehicle_moved": "Le joystick est passé à un autre véhicule. Glissez à nouveau pour celui-ci"
   },
   "field": {
     "airspeed": "Vitesse air",
@@ -2601,7 +2602,7 @@
       "user": "arrêtée",
       "button": "Manette arrêtée par son bouton",
       "device_lost": "Manette débranchée : le contrôle revient à l'émetteur RC",
-      "link_lost": "Liaison modifiée : manette arrêtée",
+      "link_lost": "Liaison fermée : joystick arrêté",
       "replay": "Rejeu démarré : manette arrêtée",
       "shutdown": "application fermée",
       "vehicle_changed": "Le véhicule a changé de type : manette arrêtée"
@@ -2739,6 +2740,25 @@
       "rate": "Vitesse",
       "rateValue": "{{n}}°/s à plein manche",
       "clash": "{{axes}} pilote aussi un canal RC. Réglez ce canal sur aucune, sinon le manche déplace aussi le véhicule."
+    },
+    "chipTitleVehicle": "Le joystick pilote {{name}} : cliquez pour la page Joystick",
+    "chipWaiting": "Joystick actif, ne pilote pas encore : {{why}}",
+    "chipWaitShort": "en attente",
+    "drives": "pilote {{name}}",
+    "openPage": "Page Joystick",
+    "wait": {
+      "armed_needs_confirm": "{{name}} est armé. Glissez pour prendre le contrôle",
+      "sticks_off": "centrez les manches pour piloter {{name}}",
+      "throttle_high": "mettez les gaz en bas ou au centre pour piloter {{name}}",
+      "unsupported_vehicle": "le type de {{name}} est inconnu, il ne peut pas être piloté",
+      "my_gcs": "{{name}} n'accepte le RC override que de l'ID de station {{id}} (SYSID_MYGCS)",
+      "other": "il ne peut pas encore piloter {{name}}",
+      "params_loading": "attente des paramètres de {{name}}"
+    },
+    "handover": {
+      "now": "Le joystick pilote maintenant {{name}}",
+      "waiting": "Joystick passé à {{name}} : {{why}}",
+      "left": "{{name}} revient à sa radiocommande."
     }
   },
   "groundStation": {

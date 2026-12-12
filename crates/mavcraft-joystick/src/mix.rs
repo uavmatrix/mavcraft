@@ -4,7 +4,8 @@
 use std::collections::HashMap;
 
 use mavcraft_core::mavlink::dialects::ardupilotmega::{
-    MavMessage, MANUAL_CONTROL_DATA, RC_CHANNELS_OVERRIDE_DATA,
+    GimbalManagerFlags, MavMessage, GIMBAL_MANAGER_SET_PITCHYAW_DATA, MANUAL_CONTROL_DATA,
+    RC_CHANNELS_OVERRIDE_DATA,
 };
 
 use crate::profile::{AxisCal, ChannelMap, Profile, Source, CHANNELS};
@@ -192,6 +193,22 @@ pub fn rc_override(pwm: &[Option<u16>; CHANNELS], sys: u8, comp: u8) -> MavMessa
 /// RC_CHANNELS_OVERRIDE with every channel 0: stop overriding.
 pub fn release(sys: u8, comp: u8) -> MavMessage {
     rc_override(&[None; CHANNELS], sys, comp)
+}
+
+/// Stop every gimbal of a vehicle's gimbal manager (the autopilot) turning:
+/// rates zero, no angle. For a vehicle that is no longer the active one,
+/// whose gimbals the payload code no longer tracks.
+pub fn gimbal_stop(sys: u8, comp: u8) -> MavMessage {
+    MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(GIMBAL_MANAGER_SET_PITCHYAW_DATA {
+        flags: GimbalManagerFlags::empty(),
+        pitch: f32::NAN,
+        yaw: f32::NAN,
+        pitch_rate: 0.0,
+        yaw_rate: 0.0,
+        target_system: sys,
+        target_component: comp,
+        gimbal_device_id: 0,
+    })
 }
 
 /// MANUAL_CONTROL from channel values (RC order: 1 roll, 2 pitch, 3 throttle,

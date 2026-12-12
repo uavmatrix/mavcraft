@@ -303,3 +303,114 @@ fn gimbal_follows_its_axes_and_buttons() {
     r.dev.set("pad", "b0", 0.0);
     r.joy.shutdown();
 }
+
+/// Two simulators on their own links; the joystick follows the active one.
+#[test]
+fn follows_the_active_vehicle_safely() {
+    use mavcraft_core::fleet::FleetAction;
+    use mavcraft_sim::{fleet_home, SimOptions};
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.pair_trusted(&[1, 2]);
+    let udp = |port: u16| LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port,
+    };
+    gcs.connect(&udp(14691)).unwrap();
+    gcs.add_link(&udp(14692)).unwrap();
+    let sim = |port: u16, sysid: u8| {
+        Sim::start_with(
+            &format!("udpout:127.0.0.1:{port}"),
+            SimOptions {
+                sysid,
+                home: fleet_home(sysid as usize - 1),
+                px4: false,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+    };
+    let _sims = [sim(14691, 1), sim(14692, 2)];
+    wait_until("two vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+    gcs.set_active(1).unwrap();
+    wait_until("vehicle 1 type", Duration::from_secs(5), || {
+        gcs.target().0 == 1 && gcs.vehicle_kind().supported()
+    });
+    let dev = FakeDevices::default();
+    pad(&dev);
+    let joy = Joystick::with_backend(gcs.clone(), None, Arc::new(|_| {}), dev.factory(false));
+    joy.select(Some("pad".into()));
+    let mut p = joy.profile("pad");
+    for (ch, axis) in ["a0", "a1", "a2", "a3"].into_iter().enumerate() {
+        p.channels[ch].source = Source::Axis { input: axis.into() };
+    }
+    // Channel 6 too: the simulator's own sticks wander, its channel 6 rests
+    // at 1000, so anything else there came from the joystick.
+    p.channels[5].source = Source::Axis { input: "a0".into() };
+    joy.set_profile("pad", p);
+    wait_until("device", Duration::from_secs(2), || joy.status().connected);
+    joy.enable(false).unwrap();
+    assert_eq!(joy.status().vehicle, Some(1));
+
+    // Vehicle 2 is armed: moving to it waits for a confirmation, and its
+    // sticks stay untouched meanwhile.
+    gcs.fleet_run(FleetAction::Arm, vec![2]).unwrap();
+    wait_until("vehicle 2 armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().any(|v| v.sysid == 2 && v.armed)
+    });
+    dev.set("pad", "a0", 1.0);
+    gcs.set_active(2).unwrap();
+    wait_until("waits for confirmation", Duration::from_secs(2), || {
+        joy.status().waiting == Some(JoyError::ArmedNeedsConfirm)
+    });
+    let st = joy.status();
+    assert!(st.enabled, "stays on, never stops");
+    assert_eq!(st.vehicle, Some(2));
+    sleep(Duration::from_millis(500));
+    let rc = gcs.telemetry().rc;
+    assert_eq!(rc[5], 1000, "nothing sent before confirming: {rc:?}");
+    // A confirmation for another vehicle is refused.
+    assert_eq!(joy.take_over(1), Err(JoyError::VehicleMoved));
+    joy.take_over(2).unwrap();
+    // Confirmed, but the roll stick is still pushed: waits for centre.
+    wait_until("waits for centred sticks", Duration::from_secs(2), || {
+        joy.status().waiting == Some(JoyError::SticksOff)
+    });
+    dev.set("pad", "a0", 0.0);
+    wait_until("drives vehicle 2", Duration::from_secs(2), || {
+        joy.status().waiting.is_none()
+    });
+    dev.set("pad", "a0", 1.0);
+    wait_until(
+        "the joystick reaches vehicle 2",
+        Duration::from_secs(5),
+        || gcs.telemetry().rc[5] > 1800,
+    );
+    dev.set("pad", "a0", 0.0);
+
+    // Back to the disarmed vehicle 1: no confirmation needed.
+    gcs.set_active(1).unwrap();
+    wait_until("drives vehicle 1", Duration::from_secs(2), || {
+        let s = joy.status();
+        s.vehicle == Some(1) && s.waiting.is_none()
+    });
+    // And to vehicle 2 again: it was flown with the joystick and is still
+    // armed, so no new confirmation.
+    gcs.set_active(2).unwrap();
+    wait_until("drives vehicle 2 again", Duration::from_secs(2), || {
+        let s = joy.status();
+        s.vehicle == Some(2) && s.waiting.is_none()
+    });
+    assert!(joy.status().enabled);
+
+    // Closing the driven vehicle's link makes vehicle 1 active on its own:
+    // that is not the user's choice, so the joystick stops.
+    let link = gcs.fleet().into_iter().find(|v| v.sysid == 2).unwrap().link;
+    gcs.remove_link(&link).unwrap();
+    wait_until("link lost", Duration::from_secs(3), || {
+        joy.status().stopped == Some(StopReason::LinkLost)
+    });
+    assert_eq!(gcs.target().0, 1);
+    joy.shutdown();
+}

@@ -1744,7 +1744,8 @@
     "unsupported_vehicle": "Jenis kenderaan belum diketahui, jadi arahan disekat (nyahdiarm masih berfungsi)",
     "not_for_vehicle": "Tidak terpakai untuk kenderaan ini",
     "vehicle_changed": "Kenderaan bertukar jenis, jadi arahan dihentikan",
-    "mavlink_port": "Port itu membawa MAVLink. Membukanya akan memutuskan pautan yang berjalan di atasnya."
+    "mavlink_port": "Port itu membawa MAVLink. Membukanya akan memutuskan pautan yang berjalan di atasnya.",
+    "vehicle_moved": "Joystick beralih ke kenderaan lain. Leret semula untuk kenderaan itu"
   },
   "field": {
     "airspeed": "Kelajuan udara",
@@ -2601,7 +2602,7 @@
       "user": "dihentikan",
       "button": "Alat kawalan dihentikan oleh butangnya",
       "device_lost": "Alat kawalan dicabut: kawalan kembali kepada pemancar RC",
-      "link_lost": "Pautan bertukar: alat kawalan dihentikan",
+      "link_lost": "Pautan ditutup: joystick berhenti",
       "replay": "Main semula bermula: alat kawalan dihentikan",
       "shutdown": "aplikasi ditutup",
       "vehicle_changed": "Kenderaan bertukar jenis: alat kawalan dihentikan"
@@ -2739,6 +2740,25 @@
       "rate": "Kelajuan",
       "rateValue": "{{n}}°/s pada kayu penuh",
       "clash": "{{axes}} juga memacu saluran RC. Tetapkan saluran itu kepada tiada, atau kayu akan menggerakkan kenderaan juga."
+    },
+    "chipTitleVehicle": "Joystick mengawal {{name}}: klik untuk halaman Joystick",
+    "chipWaiting": "Joystick hidup, belum mengawal: {{why}}",
+    "chipWaitShort": "menunggu",
+    "drives": "mengawal {{name}}",
+    "openPage": "Halaman Joystick",
+    "wait": {
+      "armed_needs_confirm": "{{name}} sudah armed. Leret untuk mengambil kawalan",
+      "sticks_off": "tengahkan kayu bedik untuk mengawal {{name}}",
+      "throttle_high": "turunkan pendikit ke bawah atau tengah untuk mengawal {{name}}",
+      "unsupported_vehicle": "jenis {{name}} tidak diketahui, jadi tidak boleh dikawal",
+      "my_gcs": "{{name}} hanya menerima RC override daripada ID stesen {{id}} (SYSID_MYGCS)",
+      "other": "belum boleh mengawal {{name}}",
+      "params_loading": "menunggu parameter {{name}}"
+    },
+    "handover": {
+      "now": "Joystick kini mengawal {{name}}",
+      "waiting": "Joystick beralih ke {{name}}: {{why}}",
+      "left": "{{name}} kembali pada pemancar RC sendiri."
     }
   },
   "groundStation": {
