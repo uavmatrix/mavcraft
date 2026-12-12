@@ -29,6 +29,15 @@ impl Gcs {
                 );
             }
             MavMessage::TERRAIN_REPORT(r) => self.inner.terrain.report(hdr.system_id as u8, r),
+            // Read at connect and after every write, so a change made here
+            // (or by another GCS) takes effect at once, no reboot.
+            MavMessage::PARAM_VALUE(p)
+                if crate::params::id_str(&p.param_id) == "TERRAIN_ENABLE" =>
+            {
+                self.inner
+                    .terrain
+                    .vehicle_enabled(hdr.system_id as u8, p.param_value != 0.0);
+            }
             _ => {}
         }
     }

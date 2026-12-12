@@ -19,7 +19,7 @@
 //! pending and loaded, the ground under it); `TERRAIN_CHECK` asks it to load
 //! and report one place, which warms its cache before a terrain mission.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -202,6 +202,10 @@ struct Counters {
     asked: HashMap<u8, Instant>,
     first: HashMap<u8, Instant>,
     checks: Vec<(i32, i32, Option<f32>)>,
+    /// Vehicles whose `TERRAIN_ENABLE` is 0. ArduPilot keeps sending
+    /// `TERRAIN_REPORT`s then, with whatever it had pending when terrain
+    /// was turned off, so those reports say nothing and are ignored.
+    off: HashSet<u8>,
 }
 
 impl Counters {
@@ -259,6 +263,10 @@ impl Server {
     ) {
         {
             let mut c = self.counters.lock().unwrap();
+            // Terrain off on the vehicle: nothing to serve or expect.
+            if c.off.contains(&sysid) {
+                return;
+            }
             c.requests += 1;
             c.last_request = Some(Instant::now());
             c.heard(sysid);
@@ -317,8 +325,26 @@ impl Server {
             }
             return;
         }
+        if c.off.contains(&sysid) {
+            return;
+        }
         c.heard(sysid);
         c.reports.insert(sysid, (Instant::now(), r.clone()));
+    }
+
+    /// The vehicle's `TERRAIN_ENABLE` (from the parameter list, or a change
+    /// read back after a write). Off: forget its terrain state and stop
+    /// serving it; on again: it starts afresh with its next report, as
+    /// ArduPilot follows the parameter live, without a reboot.
+    pub(crate) fn vehicle_enabled(&self, sysid: u8, on: bool) {
+        let mut c = self.counters.lock().unwrap();
+        if on {
+            c.off.remove(&sysid);
+        } else if c.off.insert(sysid) {
+            c.reports.remove(&sysid);
+            c.asked.remove(&sysid);
+            c.first.remove(&sysid);
+        }
     }
 
     /// Forget the places checked before (a new mission).
@@ -513,6 +539,29 @@ mod tests {
         let v = &s.status().vehicles[0];
         assert_eq!(v.asked_ms, None);
         assert!(v.seen_ms < 1000, "{}", v.seen_ms);
+    }
+
+    #[test]
+    fn terrain_enable_0_drops_the_vehicle_and_its_stale_reports() {
+        let s = Server::default();
+        let r = TERRAIN_REPORT_DATA {
+            pending: 504,
+            ..Default::default()
+        };
+        s.report(1, &r);
+        s.report(2, &r);
+        s.vehicle_enabled(1, false);
+        // ArduPilot keeps reporting the old pending count: ignored.
+        s.report(1, &r);
+        let v: Vec<_> = s.status().vehicles.iter().map(|v| v.sysid).collect();
+        assert_eq!(v, vec![2]);
+        // Turned back on: listed again from its next report, afresh.
+        s.vehicle_enabled(1, true);
+        s.report(1, &r);
+        let st = s.status();
+        let v1 = st.vehicles.iter().find(|v| v.sysid == 1).unwrap();
+        assert_eq!((v1.pending, v1.asked_ms), (504, None));
+        assert!(v1.seen_ms < 1000, "{}", v1.seen_ms);
     }
 
     #[test]
