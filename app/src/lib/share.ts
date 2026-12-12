@@ -10,6 +10,7 @@ import { activeNow, useFleet, vehicleColor, vehicleName } from "./fleet";
 import { useGeo, type FenceZone } from "./geofence";
 import { isNavWithPosition } from "./mission";
 import { definePrefs } from "./prefs";
+import { shareVideoKeyFrame, syncShareVideo, wantVideo } from "./shareVideo";
 import { useApp } from "./store";
 
 export interface ShareShow {
@@ -38,6 +39,8 @@ export interface ShareOpts {
   vehicles: number[];
   meta: Record<number, { name: string; color: string }>;
   missions: { sysid: number; points: MissionPoint[]; fences: ShareFence[] }[];
+  /** Share the main video too. */
+  video: boolean;
 }
 
 export type ShareEnded = "stopped" | "expired" | "gone";
@@ -74,6 +77,8 @@ export const useSharePrefs = definePrefs("share", {
   /** Share every vehicle; else only `vehicles`. */
   all: true,
   vehicles: [] as number[],
+  /** Off by default: video uses the uplink, about 1 Mbit/s while someone watches. */
+  video: false,
 });
 
 interface ShareState {
@@ -144,6 +149,7 @@ export function buildOpts(): ShareOpts {
     vehicles: p.all ? [] : p.vehicles,
     meta,
     missions,
+    video: p.video,
   };
 }
 
@@ -222,6 +228,18 @@ export function startShareBridge() {
       }
     })
     .catch(() => {});
+  // Video runs only while someone watches; a new viewer gets a key frame at once.
+  let viewers = 0;
+  useShare.subscribe((s) => {
+    const n = isSharing(s.info) ? (s.info?.status.viewers ?? 0) : 0;
+    if (n > viewers) shareVideoKeyFrame();
+    viewers = n;
+    void syncShareVideo(wantVideo(isSharing(s.info), useSharePrefs.getState().video, n));
+  });
+  useSharePrefs.subscribe((p) => {
+    const info = useShare.getState().info;
+    void syncShareVideo(wantVideo(isSharing(info), p.video, info?.status.viewers ?? 0));
+  });
   setInterval(() => {
     if (!useShare.getState().info?.active) return;
     void shareCore

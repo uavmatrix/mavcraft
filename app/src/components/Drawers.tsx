@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguagePicker } from "./LanguagePicker";
+import { isSharing, useShare } from "../lib/share";
 import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, Share2, ShieldCheck, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
@@ -130,6 +131,7 @@ export function DrawerTabs() {
                   {st.level !== "ok" && "!"}
                 </i>
               )}
+              {id === "share" && <ShareCount />}
               <Icon size={16} strokeWidth={1.8} />
             </button>
           );
@@ -142,6 +144,19 @@ export function DrawerTabs() {
         </div>
       )}
     </div>
+  );
+}
+
+/** On the Share tab while sharing: how many people are watching (a dot with nobody yet). */
+function ShareCount() {
+  const { t } = useTranslation();
+  const info = useShare((s) => s.info);
+  if (!isSharing(info) || !info) return null;
+  const n = info.status.viewers;
+  return (
+    <i className="drawer-chip-count" data-none={n === 0 || undefined} title={t("share.watching", { count: n })} data-testid="share-rail-count">
+      {n > 0 ? (n > 99 ? "99+" : n) : ""}
+    </i>
   );
 }
 

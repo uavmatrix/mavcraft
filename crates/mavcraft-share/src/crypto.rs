@@ -40,6 +40,13 @@ pub enum Kind {
     Mission = 2,
     /// Recent tracks, every few seconds.
     Track = 3,
+    /// Video decoder setup (codec, size, AVC description), when it changes.
+    VideoConfig = 4,
+    /// A video frame that needs the ones before it.
+    VideoDelta = 5,
+    /// A video key frame. Told apart from deltas in clear so the relay can
+    /// let a viewer who fell behind skip to the next one.
+    VideoKey = 6,
 }
 
 impl Kind {
@@ -48,6 +55,9 @@ impl Kind {
             1 => Some(Kind::State),
             2 => Some(Kind::Mission),
             3 => Some(Kind::Track),
+            4 => Some(Kind::VideoConfig),
+            5 => Some(Kind::VideoDelta),
+            6 => Some(Kind::VideoKey),
             _ => None,
         }
     }

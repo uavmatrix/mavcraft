@@ -1,6 +1,11 @@
 //! Shares two simulated copters flying a square, for trying the viewer page.
 //!
 //! MAVCRAFT_SHARE_RELAY=http://127.0.0.1:8080 cargo run -p mavcraft-share --example demo_share -- 120
+//!
+//! DEMO_VIDEO=<file> also shares video, replayed in a loop while someone
+//! watches. The file is JSON lines: first `{"codec","description","width",
+//! "height"}`, then `{"key":bool,"ts":µs,"data":[bytes]}` per frame (made with
+//! WebCodecs' VideoEncoder, AVC format).
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -21,6 +26,11 @@ fn main() {
     })
     .expect("create share");
     println!("{}", share.link());
+    let video = std::env::var("DEMO_VIDEO").ok();
+    if let Some(path) = video.clone() {
+        let share = share.clone();
+        std::thread::spawn(move || replay_video(&share, &path));
+    }
     let (lat0, lon0) = (59.9105, 10.7522);
     let square = [(0.0, 0.0), (0.0012, 0.0), (0.0012, 0.0024), (0.0, 0.0024)];
     let mission = MissionFrame {
@@ -99,6 +109,7 @@ fn main() {
                 t: now,
                 title: "Survey at the harbour".into(),
                 vehicles,
+                video: video.is_some(),
             })
             .ok();
         if n % 20 == 0 {
@@ -122,5 +133,36 @@ fn main() {
     }
     if !share.is_ended() {
         share.stop().ok();
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct DemoFrame {
+    key: bool,
+    ts: i64,
+    data: Vec<u8>,
+}
+
+fn replay_video(share: &Share, path: &str) {
+    let text = std::fs::read_to_string(path).expect("read DEMO_VIDEO");
+    let mut lines = text.lines();
+    let config = lines.next().expect("config line").to_string();
+    let frames: Vec<DemoFrame> = lines.filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let span = frames.last().map(|f| f.ts + 50_000).unwrap_or(1);
+    let mut lap = 0i64;
+    while !share.is_ended() {
+        if !share.watched() {
+            std::thread::sleep(Duration::from_millis(200));
+            continue;
+        }
+        share.send_video_config(config.as_bytes()).ok();
+        for f in &frames {
+            if share.is_ended() {
+                return;
+            }
+            share.send_video(f.key, f.ts + lap * span, &f.data).ok();
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        lap += 1;
     }
 }

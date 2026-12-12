@@ -151,7 +151,7 @@ export function wireFrame(key: boolean, timestampUs: number, data: Uint8Array): 
 
 // ---------------------------------------------------------------- video source
 
-type Picture = HTMLCanvasElement | HTMLVideoElement;
+export type Picture = HTMLCanvasElement | HTMLVideoElement;
 
 /** The main stream's picture: the decoded stream's canvas or the demo camera. */
 let source: { url: string; get: () => Picture | null } | null = null;
@@ -162,13 +162,13 @@ export function setHudVideoSource(url: string, get: (() => Picture | null) | nul
   else if (source?.url === url) source = null;
 }
 
-function sourceSize(el: Picture): [number, number] {
+export function sourceSize(el: Picture): [number, number] {
   if (el instanceof HTMLVideoElement) return [el.videoWidth, el.videoHeight];
   return [el.width, el.height];
 }
 
 /** The source's element when it has a picture to draw. */
-function picture(): Picture | null {
+export function picture(): Picture | null {
   const el = source?.get() ?? null;
   if (!el) return null;
   const [w, h] = sourceSize(el);
@@ -182,7 +182,7 @@ function picture(): Picture | null {
 const push = (b: Uint8Array) => invoke("hud_out_push", b);
 
 
-async function pickEncoder(w: number, h: number, fps: number, kbps: number): Promise<{ config: VideoEncoderConfig; hardware: boolean } | null> {
+export async function pickEncoder(w: number, h: number, fps: number, kbps: number): Promise<{ config: VideoEncoderConfig; hardware: boolean } | null> {
   if (typeof VideoEncoder === "undefined") return null;
   for (const hw of ["prefer-hardware", "no-preference"] as const) {
     for (const codec of encoderCodecs(w, h)) {

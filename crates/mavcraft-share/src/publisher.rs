@@ -4,6 +4,7 @@
 //! The only things that come back from the relay are the viewer count, the
 //! expiry time and "this share has ended". Nothing a viewer does reaches here.
 
+use std::collections::VecDeque;
 use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -58,6 +59,20 @@ pub struct Saved {
     pub secret: String,
     pub token: String,
     pub expires_at: u64,
+    /// For registering the link again if the relay lost it (older saves lack these).
+    #[serde(default = "default_idle")]
+    pub end_after_idle: u64,
+    #[serde(default = "default_viewers")]
+    pub max_viewers: u32,
+    #[serde(default)]
+    pub client: String,
+}
+
+fn default_idle() -> u64 {
+    600
+}
+fn default_viewers() -> u32 {
+    25
 }
 
 /// Why a share is over.
@@ -90,6 +105,23 @@ struct Outbox {
     state: Option<Vec<u8>>,
     mission: Option<Vec<u8>>,
     track: Option<Vec<u8>>,
+    video_config: Option<Vec<u8>>,
+    /// Sealed video frames in order. Bounded: when the link falls behind,
+    /// the queue is dropped and nothing goes out until the next key frame.
+    video: VecDeque<Vec<u8>>,
+    video_need_key: bool,
+}
+
+/// Video frames waiting at most (about three seconds at 25 fps).
+const VIDEO_QUEUE: usize = 75;
+
+impl Outbox {
+    fn empty(&self) -> bool {
+        self.state.is_none()
+            && self.mission.is_none()
+            && self.track.is_none()
+            && self.video.is_empty()
+    }
 }
 
 struct Inner {
@@ -97,6 +129,9 @@ struct Inner {
     secret: Secret,
     keys: Keys,
     token: String,
+    end_after_idle: u64,
+    max_viewers: u32,
+    client: String,
     status: Mutex<Status>,
     outbox: Mutex<Outbox>,
     wake: Condvar,
@@ -139,36 +174,64 @@ fn http_error(status: u16) -> Error {
     }
 }
 
+/// Registers a link with the relay; returns when it ends (unix seconds).
+fn register(
+    relay: &str,
+    channel: &str,
+    token: &str,
+    expires_in: u64,
+    end_after_idle: u64,
+    max_viewers: u32,
+    client: &str,
+) -> Result<u64, Error> {
+    let body = serde_json::json!({
+        "id": channel,
+        "token": token,
+        "expiresIn": expires_in,
+        "endAfterIdle": end_after_idle,
+        "maxViewers": max_viewers,
+        "client": client,
+    });
+    let mut res = agent()
+        .post(format!("{relay}/api/v1/shares"))
+        .header("Content-Type", "application/json")
+        .send(body.to_string())
+        .map_err(|e| Error::Relay(e.to_string()))?;
+    if res.status().as_u16() != 201 {
+        return Err(http_error(res.status().as_u16()));
+    }
+    let reply: ExpiresReply = serde_json::from_reader(res.body_mut().as_reader())
+        .map_err(|e| Error::Relay(e.to_string()))?;
+    Ok(reply.expires_at)
+}
+
 impl Share {
     /// Makes a new link and registers it with the relay.
     pub fn create(cfg: &Config) -> Result<Share, Error> {
         let secret = Secret::generate()?;
         let keys = secret.derive();
         let token = publish_token()?;
-        let body = serde_json::json!({
-            "id": keys.channel,
-            "token": token,
-            "expiresIn": cfg.expires_in.clamp(60, MAX_LIFETIME_S),
-            "endAfterIdle": cfg.end_after_idle,
-            "maxViewers": cfg.max_viewers,
-            "client": cfg.client,
-        });
-        let mut res = agent()
-            .post(format!("{}/api/v1/shares", cfg.relay))
-            .header("Content-Type", "application/json")
-            .send(body.to_string())
-            .map_err(|e| Error::Relay(e.to_string()))?;
-        if res.status().as_u16() != 201 {
-            return Err(http_error(res.status().as_u16()));
-        }
-        let reply: ExpiresReply = serde_json::from_reader(res.body_mut().as_reader())
-            .map_err(|e| Error::Relay(e.to_string()))?;
+        let expires_at = register(
+            &cfg.relay,
+            &keys.channel,
+            &token,
+            cfg.expires_in.clamp(60, MAX_LIFETIME_S),
+            cfg.end_after_idle,
+            cfg.max_viewers,
+            &cfg.client,
+        )?;
         Ok(Share::run(
-            cfg.relay.clone(),
+            Saved {
+                relay: cfg.relay.clone(),
+                secret: secret.as_str().to_string(),
+                token,
+                expires_at,
+                end_after_idle: cfg.end_after_idle,
+                max_viewers: cfg.max_viewers,
+                client: cfg.client.clone(),
+            },
             secret,
             keys,
-            token,
-            reply.expires_at,
         ))
     }
 
@@ -180,23 +243,20 @@ impl Share {
         if saved.expires_at <= now_s() {
             return Err(Error::Gone);
         }
-        Ok(Share::run(
-            saved.relay.clone(),
-            secret,
-            keys,
-            saved.token.clone(),
-            saved.expires_at,
-        ))
+        Ok(Share::run(saved.clone(), secret, keys))
     }
 
-    fn run(relay: String, secret: Secret, keys: Keys, token: String, expires_at: u64) -> Share {
+    fn run(saved: Saved, secret: Secret, keys: Keys) -> Share {
         let inner = Arc::new(Inner {
-            relay,
+            relay: saved.relay,
             secret,
             keys,
-            token,
+            token: saved.token,
+            end_after_idle: saved.end_after_idle,
+            max_viewers: saved.max_viewers,
+            client: saved.client,
             status: Mutex::new(Status {
-                expires_at,
+                expires_at: saved.expires_at,
                 ..Default::default()
             }),
             outbox: Mutex::new(Outbox::default()),
@@ -222,6 +282,9 @@ impl Share {
             secret: self.inner.secret.as_str().to_string(),
             token: self.inner.token.clone(),
             expires_at: self.status().expires_at,
+            end_after_idle: self.inner.end_after_idle,
+            max_viewers: self.inner.max_viewers,
+            client: self.inner.client.clone(),
         }
     }
 
@@ -248,6 +311,26 @@ impl Share {
             Kind::State => o.state = Some(frame),
             Kind::Mission => o.mission = Some(frame),
             Kind::Track => o.track = Some(frame),
+            Kind::VideoConfig => o.video_config = Some(frame),
+            Kind::VideoKey => {
+                o.video_need_key = false;
+                if o.video.len() >= VIDEO_QUEUE {
+                    o.video.clear();
+                }
+                o.video.push_back(frame);
+            }
+            Kind::VideoDelta => {
+                if o.video_need_key {
+                    return Ok(());
+                }
+                if o.video.len() >= VIDEO_QUEUE {
+                    // Behind: drop what waits and pick up at the next key frame.
+                    o.video.clear();
+                    o.video_need_key = true;
+                    return Ok(());
+                }
+                o.video.push_back(frame);
+            }
         }
         self.inner.wake.notify_all();
         Ok(())
@@ -265,6 +348,32 @@ impl Share {
             Kind::Mission,
             &serde_json::to_vec(f).map_err(|e| Error::Relay(e.to_string()))?,
         )
+    }
+
+    /// The video decoder setup, as JSON: `{codec, description, width, height}`
+    /// (`description` is the AVC decoder record as a list of bytes).
+    pub fn send_video_config(&self, json: &[u8]) -> Result<(), Error> {
+        self.put(Kind::VideoConfig, json)
+    }
+
+    /// One encoded video frame (H.264, AVC format) with its time in µs.
+    pub fn send_video(&self, key: bool, timestamp_us: i64, data: &[u8]) -> Result<(), Error> {
+        let mut plain = Vec::with_capacity(8 + data.len());
+        plain.extend_from_slice(&timestamp_us.to_le_bytes());
+        plain.extend_from_slice(data);
+        self.put(
+            if key {
+                Kind::VideoKey
+            } else {
+                Kind::VideoDelta
+            },
+            &plain,
+        )
+    }
+
+    /// Someone is watching: video is only worth encoding then.
+    pub fn watched(&self) -> bool {
+        self.status().viewers > 0
     }
 
     pub fn send_track(&self, f: &TrackFrame) -> Result<(), Error> {
@@ -384,10 +493,10 @@ fn connect(inner: &Inner) -> Result<Socket, Error> {
     })?;
     // Short reads from here on, so the loop can also send.
     match ws.get_ref() {
-        MaybeTlsStream::Plain(s) => s.set_read_timeout(Some(Duration::from_millis(50))).ok(),
+        MaybeTlsStream::Plain(s) => s.set_read_timeout(Some(Duration::from_millis(15))).ok(),
         MaybeTlsStream::Rustls(s) => s
             .sock
-            .set_read_timeout(Some(Duration::from_millis(50)))
+            .set_read_timeout(Some(Duration::from_millis(15)))
             .ok(),
         _ => None,
     };
@@ -405,6 +514,34 @@ enum FromRelay {
         at: u64,
     },
     Ended,
+}
+
+/// The relay doesn't know the link. If it wasn't stopped or out of time,
+/// register the same id and token again for the time left. A relay that
+/// ended it on purpose refuses (409, the id stays spent), which ends it here.
+fn register_again(inner: &Inner) -> Result<(), Error> {
+    let left = inner
+        .status
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .expires_at
+        .saturating_sub(now_s());
+    if left < 60 {
+        return Err(Error::Gone);
+    }
+    match register(
+        &inner.relay,
+        &inner.keys.channel,
+        &inner.token,
+        left,
+        inner.end_after_idle,
+        inner.max_viewers,
+        &inner.client,
+    ) {
+        Ok(_) => Ok(()),
+        Err(Error::Relay(e)) if e == "HTTP 409" => Err(Error::Gone),
+        Err(e) => Err(e),
+    }
 }
 
 fn publish_loop(inner: Arc<Inner>) {
@@ -435,10 +572,18 @@ fn publish_loop(inner: Arc<Inner>) {
                     }
                 }
             }
-            Err(Error::Gone) => {
-                finish(&inner, Ended::Gone);
-                break;
-            }
+            Err(Error::Gone) => match register_again(&inner) {
+                // The relay had lost it (restart without its saved state): same link, same key.
+                Ok(()) => {
+                    log::info!("share: the relay had lost the link; registered it again");
+                    continue;
+                }
+                Err(Error::Gone) => {
+                    finish(&inner, Ended::Gone);
+                    break;
+                }
+                Err(e) => set_problem(&inner, e.to_string()),
+            },
             Err(e) => {
                 log::info!("share: can't reach the relay: {e}");
                 set_problem(&inner, e.to_string());
@@ -462,6 +607,7 @@ fn session(inner: &Inner, mut ws: Socket) -> Result<(), Error> {
     // it may have lost them: resend the newest of each kind once.
     let mut sent_mission: Option<Vec<u8>> = None;
     let mut sent_track: Option<Vec<u8>> = None;
+    let mut sent_video_config: Option<Vec<u8>> = None;
     loop {
         if inner.stop.load(Ordering::SeqCst) {
             let _ = ws.close(None);
@@ -480,24 +626,33 @@ fn session(inner: &Inner, mut ws: Socket) -> Result<(), Error> {
             return Ok(());
         }
         // Outgoing.
-        let (state, mission, track) = {
+        let (state, mission, track, video_config, video) = {
             let mut o = inner.outbox.lock().unwrap_or_else(|e| e.into_inner());
-            if o.state.is_none() && o.mission.is_none() && o.track.is_none() {
+            if o.empty() {
                 o = inner
                     .wake
                     .wait_timeout(o, Duration::from_millis(100))
                     .unwrap_or_else(|e| e.into_inner())
                     .0;
             }
-            (o.state.take(), o.mission.clone(), o.track.clone())
+            let video: Vec<Vec<u8>> = o.video.drain(..).collect();
+            (
+                o.state.take(),
+                o.mission.clone(),
+                o.track.clone(),
+                o.video_config.clone(),
+                video,
+            )
         };
         for f in [
             state,
             take_new(&mut sent_mission, mission),
             take_new(&mut sent_track, track),
+            take_new(&mut sent_video_config, video_config),
         ]
         .into_iter()
         .flatten()
+        .chain(video)
         {
             ws.send(Message::Binary(f.into()))
                 .map_err(|e| Error::Relay(e.to_string()))?;

@@ -13,6 +13,7 @@ import { SourceName } from "./SourceName";
 import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { Hud } from "./Hud";
+import { setHudVideoSource } from "../lib/hudOutput";
 
 /** Seconds between attempts to open a device that is missing, busy or was unplugged. */
 const RETRY_S = 3;
@@ -37,6 +38,12 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
   const statsOn = useApp((s) => s.settings.videoStats.includes(url));
   const [stats, setStats] = useState<StreamStats | null>(null);
   const spec = parseCapture(url);
+  // The primary feed is what the HUD output and the shared view send.
+  useEffect(() => {
+    if (!primary) return;
+    setHudVideoSource(url, () => video.current);
+    return () => setHudVideoSource(url, null);
+  }, [url, primary]);
 
   // Open the device; on failure or unplug, try again every few seconds and
   // as soon as a device is plugged in.

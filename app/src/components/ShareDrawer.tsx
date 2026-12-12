@@ -183,6 +183,14 @@ export function ShareDrawer() {
         </label>
       ))}
 
+      <label className="flex items-start gap-2 px-3 py-1.5 border-b border-line/60 text-sm cursor-pointer">
+        <input type="checkbox" className="mt-0.5" checked={p.video} onChange={(e) => p.set({ video: e.target.checked })} data-testid="share-video" />
+        <span>
+          {t("share.what.video")}
+          <small className="block text-[11px] text-dim">{t("share.what.videoHelp")}</small>
+        </span>
+      </label>
+
       <SectionTitle>{t("share.expires")}</SectionTitle>
       <div className="px-3 pb-2">
         <div className="seg" aria-disabled={sharing || undefined}>

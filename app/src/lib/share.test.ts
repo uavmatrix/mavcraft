@@ -50,3 +50,14 @@ describe("share", () => {
     expect(isSharing(null)).toBe(false);
   });
 });
+
+import { wantVideo } from "./shareVideo";
+
+describe("wantVideo", () => {
+  it("encodes only while sharing, with Video on, and someone watching", () => {
+    expect(wantVideo(true, true, 1)).toBe(true);
+    expect(wantVideo(true, true, 0)).toBe(false);
+    expect(wantVideo(true, false, 3)).toBe(false);
+    expect(wantVideo(false, true, 3)).toBe(false);
+  });
+});

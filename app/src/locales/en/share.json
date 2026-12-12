@@ -43,6 +43,8 @@
     "mission": "Mission and fence",
     "missionHelp": "The mission and geofence shown on your map, and the waypoint being flown.",
     "home": "Home position",
+    "video": "Video",
+    "videoHelp": "The main video view, about 720p. Sent only while someone is watching, about 1 Mbit/s of your upload. Also encrypted.",
     "homeHelp": "Off by default: home is often where someone lives. The track also leaves out the area around home, but a vehicle standing there still shows where it is."
   },
   "expires": "Link ends after",

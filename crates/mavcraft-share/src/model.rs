@@ -96,6 +96,13 @@ pub struct StateFrame {
     pub t: u64,
     pub title: String,
     pub vehicles: Vec<SharedVehicle>,
+    /// Video is shared: the viewer shows a video tile (frames are kinds 4-6).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub video: bool,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
