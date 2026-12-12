@@ -6,6 +6,7 @@ import { create } from "zustand";
 import { inTauri } from "./core";
 import { allLayers, ELEVATION_LAYER, terrarium, type Bounds, type ImportedSet, type SetLayer } from "./maps";
 import { useApp } from "./store";
+import type { WarmTile } from "./tileWarm";
 
 /** Provider id of a set that holds only elevation (the map's terms forbade keeping the map). */
 export const TERRAIN_ONLY = "elevation";
@@ -133,6 +134,8 @@ export const tiles = {
   stored: (layer: string, z: number, x0: number, x1: number, y0: number, y1: number) => invoke<[number, number][]>("tiles_stored", { layer, z, x0, x1, y0, y1 }),
   /** Tile servers answering (false right after one could not be reached, null before any request), and a counter that changes whenever tiles are stored or removed. */
   status: () => invoke<{ online: boolean | null; rev: number }>("tiles_status"),
+  /** Fetch tiles the store lacks in the background, at low priority (at most 400 a call). */
+  warm: (list: WarmTile[]) => invoke<void>("tiles_warm", { tiles: list }),
 };
 
 // ------------------------------------------------------------ network

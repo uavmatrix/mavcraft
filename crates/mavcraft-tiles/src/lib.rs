@@ -59,7 +59,7 @@ const BROWSE_CONNECTIONS: usize = 6;
 /// Parallel requests while downloading a set.
 const DOWNLOAD_CONNECTIONS: usize = 4;
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize)]
 pub struct TileId {
     pub layer: String,
     pub z: u8,
@@ -197,6 +197,15 @@ fn layer_zoom(l: &SetLayer, z: u8) -> Option<u8> {
     }
 }
 
+/// A background worker: runs jobs until the store is gone or it sits idle.
+fn background(store: std::sync::Weak<TileStore>) {
+    loop {
+        let Some(s) = store.upgrade() else { return };
+        let Some(job) = s.next_job() else { return };
+        s.run_job(job);
+    }
+}
+
 fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -204,26 +213,133 @@ fn now() -> i64 {
         .unwrap_or(0)
 }
 
-/// A counting gate that limits parallel requests to tile servers.
+/// Which queue a request to a tile server waits in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Lane {
+    /// A tile the map is showing now. Newest first: after a jump across the
+    /// world the new view's tiles go ahead of the old view's, which the map
+    /// has already given up on.
+    Browse,
+    /// Revalidating stale tiles and warming tiles around other vehicles. Runs
+    /// only while nothing in the browse lane waits, and leaves
+    /// [`BROWSE_RESERVED`] connections free for it.
+    Background,
+}
+
+/// Connections the background lane never takes, so the map always has some.
+const BROWSE_RESERVED: usize = 2;
+
+/// A counting gate that limits parallel requests to tile servers and lets
+/// the newest browse request through first.
 struct Gate {
-    free: Mutex<usize>,
+    st: Mutex<GateState>,
     cv: Condvar,
+    /// Connections the background lane leaves free.
+    reserve: usize,
+}
+
+struct GateState {
+    free: usize,
+    next: u64,
+    /// Tickets of waiting requests; the highest goes next.
+    waiting: std::collections::BTreeSet<u64>,
 }
 
 impl Gate {
     fn new(n: usize) -> Self {
         Gate {
-            free: Mutex::new(n),
+            st: Mutex::new(GateState {
+                free: n,
+                next: 0,
+                waiting: Default::default(),
+            }),
             cv: Condvar::new(),
+            reserve: BROWSE_RESERVED.min(n.saturating_sub(1)),
         }
     }
-    fn enter(&self) -> GateGuard<'_> {
-        let mut f = self.free.lock().unwrap();
-        while *f == 0 {
-            f = self.cv.wait(f).unwrap();
+
+    #[cfg(test)]
+    fn enter(&self, lane: Lane) -> GateGuard<'_> {
+        self.enter_as(&Ticket::new(lane))
+    }
+
+    /// Wait for a connection. The ticket can be moved to the browse lane
+    /// meanwhile with [`Gate::promote`].
+    fn enter_as(&self, t: &Ticket) -> GateGuard<'_> {
+        let mut s = self.st.lock().unwrap();
+        let lane = if t.browse.load(Ordering::SeqCst) {
+            Lane::Browse
+        } else {
+            Lane::Background
+        };
+        let ticket = Self::issue(&mut s, lane);
+        t.waiting.store(ticket, Ordering::SeqCst);
+        s.waiting.insert(ticket);
+        loop {
+            // Re-read: a promotion swaps the ticket while this one waits.
+            let ticket = t.waiting.load(Ordering::SeqCst);
+            let floor = if ticket & BROWSE_BIT == 0 {
+                self.reserve
+            } else {
+                0
+            };
+            if s.free > floor && s.waiting.last() == Some(&ticket) {
+                s.waiting.remove(&ticket);
+                break;
+            }
+            s = self.cv.wait(s).unwrap();
         }
-        *f -= 1;
+        t.waiting.store(0, Ordering::SeqCst);
+        s.free -= 1;
+        drop(s);
+        // The next in line may fit in a connection that is still free.
+        self.cv.notify_all();
         GateGuard(self)
+    }
+
+    fn issue(s: &mut GateState, lane: Lane) -> u64 {
+        s.next += 1;
+        // Browse tickets all rank above background ones.
+        match lane {
+            Lane::Browse => BROWSE_BIT | s.next,
+            Lane::Background => s.next,
+        }
+    }
+
+    /// Move a waiting (or about to wait) background request to the front of
+    /// the browse lane: the map now wants the tile it is fetching.
+    fn promote(&self, t: &Ticket) {
+        t.browse.store(true, Ordering::SeqCst);
+        let mut s = self.st.lock().unwrap();
+        let old = t.waiting.load(Ordering::SeqCst);
+        if old != 0 && old & BROWSE_BIT == 0 && s.waiting.remove(&old) {
+            let new = Self::issue(&mut s, Lane::Browse);
+            t.waiting.store(new, Ordering::SeqCst);
+            s.waiting.insert(new);
+            drop(s);
+            self.cv.notify_all();
+        }
+    }
+}
+
+/// Marks browse tickets, which rank above every background one.
+const BROWSE_BIT: u64 = 1 << 63;
+
+/// A request's place at the gate.
+#[derive(Default)]
+struct Ticket {
+    /// Wants the browse lane.
+    browse: AtomicBool,
+    /// The ticket while waiting, else 0.
+    waiting: AtomicU64,
+}
+
+impl Ticket {
+    #[cfg(test)]
+    fn new(lane: Lane) -> Self {
+        let t = Ticket::default();
+        t.browse.store(lane == Lane::Browse, Ordering::SeqCst);
+        t
     }
 }
 
@@ -231,10 +347,43 @@ struct GateGuard<'a>(&'a Gate);
 
 impl Drop for GateGuard<'_> {
     fn drop(&mut self) {
-        *self.0.free.lock().unwrap() += 1;
-        self.0.cv.notify_one();
+        self.0.st.lock().unwrap().free += 1;
+        self.0.cv.notify_all();
     }
 }
+
+/// A fetch in progress, so two requests for the same tile (the backdrop and
+/// the sharp layer share low zooms) make one request to the server.
+#[derive(Default)]
+struct Flight {
+    done: Mutex<Option<Option<MemTile>>>,
+    cv: Condvar,
+    /// Its place at the gate, so the map asking for a tile being warmed
+    /// moves it to the browse lane.
+    ticket: Ticket,
+}
+
+/// Work for the background threads.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+enum Job {
+    /// Revalidate a stale tile the map was just given.
+    Refresh(TileId),
+    /// Fetch a tile the store doesn't have yet, if it still doesn't.
+    Warm(TileId),
+}
+
+#[derive(Default)]
+struct Background {
+    /// Newest last; workers take from the end.
+    queue: Vec<Job>,
+    queued: HashSet<Job>,
+    workers: usize,
+}
+
+/// Background worker threads.
+const BG_WORKERS: usize = 2;
+/// Queued background jobs beyond this are dropped, oldest first.
+const BG_QUEUE: usize = 4000;
 
 enum Fetch {
     Got {
@@ -266,6 +415,11 @@ pub struct TileStore {
     layers: RwLock<HashMap<String, String>>,
     agent: ureq::Agent,
     gate: Gate,
+    /// Tiles being fetched right now.
+    inflight: Mutex<HashMap<TileId, Arc<Flight>>>,
+    /// Revalidation and warming, off the map's path.
+    bg: Mutex<Background>,
+    bg_cv: Condvar,
     disk_limit: AtomicU64,
     mem_limit: AtomicU64,
     /// Running estimate of the browsing cache size; exact after each trim.
@@ -348,6 +502,9 @@ impl TileStore {
             layers: Default::default(),
             agent,
             gate: Gate::new(BROWSE_CONNECTIONS),
+            inflight: Default::default(),
+            bg: Default::default(),
+            bg_cv: Condvar::new(),
             disk_limit: AtomicU64::new(1024 << 20),
             mem_limit: AtomicU64::new(128 << 20),
             cache_bytes: AtomicI64::new(bytes),
@@ -399,37 +556,90 @@ impl TileStore {
         }
     }
 
-    /// A tile for the map: memory, then disk, then the tile server. Expired
-    /// tiles are revalidated when online and served stale when not.
-    pub fn tile(&self, id: &TileId) -> Option<MemTile> {
+    /// A tile for the map: memory, then disk, then the tile server. A cached
+    /// tile is served at once even when it has expired; expired tiles are
+    /// revalidated in the background when the server can be reached, so a
+    /// place seen before shows straight away.
+    pub fn tile(self: &Arc<Self>, id: &TileId) -> Option<MemTile> {
         let t = now();
         let url = self.url_for(id);
         let online = self.reachable(url.as_deref());
         let cached = self.mem.lock().unwrap().get(id);
-        if let Some(c) = &cached {
-            if c.expires > t || !online {
-                return cached;
+        if let Some(c) = cached {
+            if c.expires <= t && online {
+                self.queue(Job::Refresh(id.clone()));
             }
+            return Some(c);
         }
-        let row = self.row(id);
-        if let Some(r) = &row {
-            if r.expires > t || !online {
-                if t - r.accessed > 600 {
-                    let _ = self.db.lock().unwrap().execute(
-                        "UPDATE tiles SET accessed = ?1 WHERE id = ?2",
-                        params![t, r.id],
-                    );
-                }
-                return Some(self.remember(id, r.data.clone(), &r.ctype, r.expires));
+        if let Some(r) = self.row(id) {
+            if t - r.accessed > 600 {
+                let _ = self.db.lock().unwrap().execute(
+                    "UPDATE tiles SET accessed = ?1 WHERE id = ?2",
+                    params![t, r.id],
+                );
             }
+            if r.expires <= t && online {
+                self.queue(Job::Refresh(id.clone()));
+            }
+            return Some(self.remember(id, r.data, &r.ctype, r.expires));
         }
-        let url = url?;
         if !online {
             return None;
         }
+        self.fetch_store(id, &url?, None, Lane::Browse)
+    }
+
+    /// Fetch `id` from its server into the store (revalidating `row` when
+    /// given) and return it. Waits for a fetch of the same tile already under
+    /// way instead of making a second request.
+    fn fetch_store(&self, id: &TileId, url: &str, row: Option<Row>, lane: Lane) -> Option<MemTile> {
+        let (flight, mine) = {
+            let mut f = self.inflight.lock().unwrap();
+            match f.get(id) {
+                Some(x) => (x.clone(), false),
+                None => {
+                    let x = Arc::new(Flight::default());
+                    f.insert(id.clone(), x.clone());
+                    (x, true)
+                }
+            }
+        };
+        if !mine {
+            if lane == Lane::Browse {
+                self.gate.promote(&flight.ticket);
+            }
+            let mut d = flight.done.lock().unwrap();
+            while d.is_none() {
+                d = flight.cv.wait(d).unwrap();
+            }
+            return d.clone().flatten();
+        }
+        if lane == Lane::Browse {
+            flight.ticket.browse.store(true, Ordering::SeqCst);
+        }
+        let got = self.fetch_store_now(id, url, row, &flight.ticket);
+        self.inflight.lock().unwrap().remove(id);
+        *flight.done.lock().unwrap() = Some(got.clone());
+        flight.cv.notify_all();
+        got
+    }
+
+    fn fetch_store_now(
+        &self,
+        id: &TileId,
+        url: &str,
+        row: Option<Row>,
+        ticket: &Ticket,
+    ) -> Option<MemTile> {
+        let t = now();
         let fetched = {
-            let _g = self.gate.enter();
-            self.fetch(&url, row.as_ref().and_then(|r| r.etag.as_deref()))
+            let _g = self.gate.enter_as(ticket);
+            // The server may have failed for another request while this one waited.
+            if !self.reachable(Some(url)) {
+                Fetch::Failed
+            } else {
+                self.fetch(url, row.as_ref().and_then(|r| r.etag.as_deref()))
+            }
         };
         match fetched {
             Fetch::Got {
@@ -442,10 +652,12 @@ impl TileStore {
                 let res = self.upsert(id, &data, &ctype, expires, etag.as_deref());
                 if res.is_ok() {
                     let grew = size - row.as_ref().map(|r| r.data.len() as i64).unwrap_or(0);
-                    self.cache_bytes.fetch_add(grew, Ordering::Relaxed);
-                    if self.inserts.fetch_add(1, Ordering::Relaxed) % 64 == 63
-                        || self.cache_bytes.load(Ordering::Relaxed) as u64
-                            > self.disk_limit.load(Ordering::Relaxed)
+                    let total = self.cache_bytes.fetch_add(grew, Ordering::Relaxed) + grew;
+                    // Trimming scans the whole cache with the database locked,
+                    // which stalls every tile behind it: only when over the
+                    // limit, and now and then to correct the running estimate.
+                    if total as u64 > self.disk_limit.load(Ordering::Relaxed)
+                        || self.inserts.fetch_add(1, Ordering::Relaxed) % 1024 == 1023
                     {
                         let _ = self.trim();
                     }
@@ -464,6 +676,87 @@ impl TileStore {
                 row.map(|r| self.remember(id, r.data, &r.ctype, t + 60))
             }
         }
+    }
+
+    /// Fetch tiles the store doesn't have yet in the background, so the map
+    /// shows them at once when it gets there (the area around another
+    /// vehicle, before the user jumps to it). Tiles already stored, even
+    /// stale ones, are left alone. Newest calls go first.
+    pub fn warm(self: &Arc<Self>, ids: Vec<TileId>) {
+        // Workers take the newest job first: queue backwards so the first
+        // tiles (the centre) go first.
+        for id in ids.into_iter().rev() {
+            self.queue(Job::Warm(id));
+        }
+    }
+
+    fn queue(self: &Arc<Self>, job: Job) {
+        let mut bg = self.bg.lock().unwrap();
+        if !bg.queued.insert(job.clone()) {
+            return;
+        }
+        bg.queue.push(job);
+        if bg.queue.len() > BG_QUEUE {
+            let old = bg.queue.remove(0);
+            bg.queued.remove(&old);
+        }
+        if bg.workers < BG_WORKERS {
+            bg.workers += 1;
+            let me = Arc::downgrade(self);
+            std::thread::Builder::new()
+                .name("tiles-bg".into())
+                .spawn(move || background(me))
+                .ok();
+        }
+        drop(bg);
+        self.bg_cv.notify_one();
+    }
+
+    /// The next background job, or None once idle for a while.
+    fn next_job(&self) -> Option<Job> {
+        let mut bg = self.bg.lock().unwrap();
+        loop {
+            if let Some(j) = bg.queue.pop() {
+                bg.queued.remove(&j);
+                return Some(j);
+            }
+            let (g, to) = self
+                .bg_cv
+                .wait_timeout(bg, Duration::from_secs(20))
+                .unwrap();
+            bg = g;
+            if to.timed_out() && bg.queue.is_empty() {
+                bg.workers -= 1;
+                return None;
+            }
+        }
+    }
+
+    fn run_job(&self, job: Job) {
+        let (id, refresh) = match job {
+            Job::Refresh(id) => (id, true),
+            Job::Warm(id) => (id, false),
+        };
+        let Some(url) = self.url_for(&id) else { return };
+        if !self.reachable(Some(&url)) {
+            return;
+        }
+        if !refresh && (self.mem.lock().unwrap().contains(&id) || self.tile_rowid(&id).is_some()) {
+            return;
+        }
+        let row = if refresh {
+            match self.row(&id) {
+                // Refreshed meanwhile: bring the memory copy up to date.
+                Some(r) if r.expires > now() => {
+                    self.remember(&id, r.data, &r.ctype, r.expires);
+                    return;
+                }
+                r => r,
+            }
+        } else {
+            None
+        };
+        self.fetch_store(&id, &url, row, Lane::Background);
     }
 
     fn remember(&self, id: &TileId, data: Vec<u8>, ctype: &str, expires: i64) -> MemTile {
@@ -1218,10 +1511,10 @@ fn ttl(cache_control: Option<&str>) -> i64 {
 mod tests {
     use super::*;
 
-    fn store() -> (TileStore, tempdir::Dir) {
+    fn store() -> (Arc<TileStore>, tempdir::Dir) {
         let d = tempdir::Dir::new();
         let s = TileStore::open(&d.0.join("tiles.db"), "mavcraft-test").unwrap();
-        (s, d)
+        (Arc::new(s), d)
     }
 
     mod tempdir {
@@ -1460,7 +1753,7 @@ mod tests {
         s.export(&[set], &pack).unwrap();
 
         let d2 = d.0.join("other.db");
-        let s2 = TileStore::open(&d2, "t").unwrap();
+        let s2 = Arc::new(TileStore::open(&d2, "t").unwrap());
         let ids = s2.import(&pack).unwrap();
         assert_eq!(ids.len(), 1);
         let info = &s2.sets().unwrap()[0];
@@ -1493,5 +1786,157 @@ mod tests {
         let t = s2.tile(&tid(key, 1, 0, 1)).unwrap();
         assert_eq!(&*t.ctype, "image/jpeg");
         assert!(s2.import(&d.0.join("tiles.db")).is_err());
+    }
+
+    /// A tile server on localhost that counts requests per path and answers
+    /// each after `delay`.
+    fn server(delay: Duration) -> (String, Arc<Mutex<HashMap<String, u32>>>) {
+        use std::io::{Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        let hits: Arc<Mutex<HashMap<String, u32>>> = Default::default();
+        let h = hits.clone();
+        std::thread::spawn(move || {
+            for c in l.incoming() {
+                let Ok(mut c) = c else { continue };
+                let h = h.clone();
+                std::thread::spawn(move || {
+                    let mut buf = [0u8; 2048];
+                    let n = c.read(&mut buf).unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]).to_string();
+                    let path = req.split(' ').nth(1).unwrap_or("").to_string();
+                    *h.lock().unwrap().entry(path.clone()).or_default() += 1;
+                    std::thread::sleep(delay);
+                    let body = format!("tile {path}");
+                    let _ = write!(
+                        c,
+                        "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nCache-Control: max-age=86400\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                });
+            }
+        });
+        (base, hits)
+    }
+
+    fn wait_until(mut f: impl FnMut() -> bool) -> bool {
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_secs(10) {
+            if f() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        false
+    }
+
+    #[test]
+    fn stale_tile_is_served_at_once_and_refreshed_behind() {
+        let (s, _d) = store();
+        let (base, hits) = server(Duration::from_millis(300));
+        s.register(vec![LayerUrl {
+            key: "a".into(),
+            url: Some(format!("{base}/{{z}}/{{x}}/{{y}}.png")),
+        }]);
+        let id = tid("a", 3, 1, 2);
+        s.upsert(&id, b"old", "image/png", now() - 10, None)
+            .unwrap();
+        let t0 = Instant::now();
+        let t = s.tile(&id).unwrap();
+        // The cached copy, without waiting for the slow server.
+        assert_eq!(&**t.data, b"old");
+        assert!(t0.elapsed() < Duration::from_millis(200));
+        assert!(wait_until(|| s
+            .row(&id)
+            .is_some_and(|r| r.data == b"tile /3/1/2.png")));
+        assert_eq!(&**s.tile(&id).unwrap().data, b"tile /3/1/2.png");
+        assert_eq!(hits.lock().unwrap().get("/3/1/2.png"), Some(&1));
+    }
+
+    #[test]
+    fn same_tile_is_fetched_once() {
+        let (s, _d) = store();
+        let (base, hits) = server(Duration::from_millis(200));
+        s.register(vec![LayerUrl {
+            key: "a".into(),
+            url: Some(format!("{base}/{{z}}/{{x}}/{{y}}.png")),
+        }]);
+        let id = tid("a", 4, 5, 6);
+        let got: Vec<_> = std::thread::scope(|sc| {
+            let hs: Vec<_> = (0..4).map(|_| sc.spawn(|| s.tile(&id))).collect();
+            hs.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        assert!(got
+            .iter()
+            .all(|t| t.as_ref().is_some_and(|t| &**t.data == b"tile /4/5/6.png")));
+        assert_eq!(hits.lock().unwrap().get("/4/5/6.png"), Some(&1));
+    }
+
+    #[test]
+    fn warm_fetches_only_missing_tiles() {
+        let (s, _d) = store();
+        let (base, hits) = server(Duration::ZERO);
+        s.register(vec![LayerUrl {
+            key: "a".into(),
+            url: Some(format!("{base}/{{z}}/{{x}}/{{y}}.png")),
+        }]);
+        let have = tid("a", 5, 1, 1);
+        // Stale but stored: warming leaves it alone.
+        s.upsert(&have, b"x", "image/png", now() - 10, None)
+            .unwrap();
+        s.warm(vec![have.clone(), tid("a", 5, 2, 1), tid("a", 5, 3, 1)]);
+        assert!(wait_until(|| s.tile_rowid(&tid("a", 5, 2, 1)).is_some()
+            && s.tile_rowid(&tid("a", 5, 3, 1)).is_some()));
+        assert_eq!(hits.lock().unwrap().get("/5/1/1.png"), None);
+    }
+
+    #[test]
+    fn gate_lets_newest_browse_request_through_first() {
+        let g = Arc::new(Gate::new(1));
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let first = g.enter(Lane::Browse);
+        let mut hs = Vec::new();
+        for (i, lane) in [(0, Lane::Background), (1, Lane::Browse), (2, Lane::Browse)] {
+            let (g2, order) = (g.clone(), order.clone());
+            hs.push(std::thread::spawn(move || {
+                let _x = g2.enter(lane);
+                order.lock().unwrap().push(i);
+            }));
+            // Queue them in this order.
+            assert!(wait_until(|| g.st.lock().unwrap().waiting.len() == i + 1));
+        }
+        drop(first);
+        for h in hs {
+            h.join().unwrap();
+        }
+        // Newest browse first, background last.
+        assert_eq!(*order.lock().unwrap(), vec![2, 1, 0]);
+    }
+
+    #[test]
+    fn promoted_background_request_goes_before_browse() {
+        let g = Arc::new(Gate::new(1));
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let first = g.enter(Lane::Browse);
+        let bg = Arc::new(Ticket::new(Lane::Background));
+        let mut hs = Vec::new();
+        for i in 0..2 {
+            let (g2, order, bg) = (g.clone(), order.clone(), bg.clone());
+            hs.push(std::thread::spawn(move || {
+                let _x = if i == 0 {
+                    g2.enter_as(&bg)
+                } else {
+                    g2.enter(Lane::Browse)
+                };
+                order.lock().unwrap().push(i);
+            }));
+            assert!(wait_until(|| g.st.lock().unwrap().waiting.len() == i + 1));
+        }
+        g.promote(&bg);
+        drop(first);
+        for h in hs {
+            h.join().unwrap();
+        }
+        assert_eq!(*order.lock().unwrap(), vec![0, 1]);
     }
 }

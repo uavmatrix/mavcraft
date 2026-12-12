@@ -12,12 +12,13 @@ import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition } from "../lib/mission";
 import { addWaypointAt } from "../lib/planClick";
-import { groundElevation, importedSets, mapView, tileBase, useOffline } from "../lib/offline";
+import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
 import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
-import { fitFleet, useFleet, useFleetShown } from "../lib/fleet";
+import { fitFleet, fleetLive, useFleet, useFleetShown } from "../lib/fleet";
+import { backdropOf, warmKey, warmTilesFor, type WarmTile } from "../lib/tileWarm";
 import { activeClick, activeMenu, fleetLayer } from "./fleetLayer";
 import { vehicleLabelLayer } from "./vehicleLabelLayer";
 import { windLayer } from "./windLayer";
@@ -415,7 +416,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // A coarse copy of the same map underneath: few tiles, loaded fast and
     // usually cached, so zooming or panning shows a blurry map instead of
     // empty edges while the sharp tiles arrive.
-    const backdrop = tileLayer(m.base, { maxNativeZoom: Math.min(11, m.base.maxNativeZoom), keepBuffer: 8, zIndex: 0, className: `mvx-backdrop ${dark}` });
+    const backdrop = tileLayer(backdropOf(m.base), { keepBuffer: 8, zIndex: 0, className: `mvx-backdrop ${dark}` });
     const layer = tileLayer(m.base, {
       attribution: m.attribution,
       zIndex: 1,
@@ -428,7 +429,33 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     backdrop.addTo(map);
     layer.addTo(map);
     overlay?.addTo(map);
+    // Fetch the map around every other vehicle ahead (low priority, only
+    // tiles not stored yet), so clicking one far away shows its map at once.
+    const layers = { base: m.base, overlay: m.overlay };
+    // Per vehicle: what was warmed and when. Asked again after a minute, in
+    // case that pass ran while offline (tiles already stored cost nothing).
+    const warmed = new Map<number, { key: string; at: number }>();
+    const warm = () => {
+      if (document.hidden) return;
+      const view = map.getBounds();
+      const size = map.getSize();
+      const zoom = map.getZoom();
+      const tiles: WarmTile[] = [];
+      for (const v of fleetLive.vehicles) {
+        if (!v.has_position || view.contains([v.lat, v.lon])) continue;
+        const key = warmKey(layers, v.lat, v.lon, zoom);
+        // The rest on the next round.
+        const last = warmed.get(v.sysid);
+        const now = performance.now();
+        if ((last?.key === key && now - last.at < 60_000) || tiles.length >= 300) continue;
+        warmed.set(v.sysid, { key, at: now });
+        tiles.push(...warmTilesFor(layers, v.lat, v.lon, zoom, size.x, size.y));
+      }
+      if (tiles.length) void tilesApi.warm(tiles).catch(() => {});
+    };
+    const warmTimer = inTauri ? window.setInterval(warm, 3000) : 0;
     return () => {
+      clearInterval(warmTimer);
       backdrop.remove();
       layer.remove();
       overlay?.remove();

@@ -2381,6 +2381,7 @@ pub fn run() {
             maps::tiles_coverage,
             maps::tiles_stored,
             maps::tiles_status,
+            maps::tiles_warm,
             maps::tiles_set_create,
             maps::tiles_set_update,
             maps::tiles_set_download,

@@ -44,6 +44,11 @@ impl MemCache {
         Some(tile.clone())
     }
 
+    /// Whether the tile is held, without counting as a use.
+    pub fn contains(&self, id: &TileId) -> bool {
+        self.map.contains_key(id)
+    }
+
     pub fn put(&mut self, id: TileId, tile: MemTile) {
         let size = tile.data.len();
         if size > self.limit {
