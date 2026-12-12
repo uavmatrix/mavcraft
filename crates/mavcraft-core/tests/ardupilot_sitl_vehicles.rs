@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use mavcraft_core::autopilot::{VehicleClass, Vtol};
+use mavcraft_core::autopilot::{Takeoff, VehicleClass, Vtol};
 use mavcraft_core::servo::Release;
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
 
@@ -174,7 +174,9 @@ fn ardupilot_plane_sitl() {
     assert_eq!(k.vtol, Vtol::No, "Q_ENABLE {:?}", gcs.param("Q_ENABLE"));
     let c = k.commands();
     assert_eq!(c.rtl, Some("RTL"));
-    assert_eq!(c.takeoff, None);
+    // Takeoff on a fixed wing is TAKEOFF mode at TKOFF_ALT, never NAV_TAKEOFF
+    // (flown in ardupilot_sitl_plane_takeoff.rs).
+    assert_eq!(c.takeoff, Some(Takeoff::PlaneTakeoffMode));
     // No Q modes on a plain plane.
     assert!(gcs
         .available_modes()
@@ -194,9 +196,15 @@ fn ardupilot_plane_sitl() {
         Err(Error::UnknownMode(_))
     ));
     assert!(matches!(gcs.set_mode("QLAND"), Err(Error::UnknownMode(_))));
-    // Fixed wing: no takeoff command, no Copter aux function, no motor test.
-    assert!(matches!(gcs.takeoff(30.0), Err(Error::NotForVehicle(_))));
+    // Fixed wing: takeoff wants the plane armed first and never arms it
+    // itself; no Copter aux function, no motor test.
+    assert!(matches!(gcs.takeoff(30.0), Err(Error::NotArmed)));
     assert!(!gcs.telemetry().armed, "a refused takeoff must not arm");
+    assert_eq!(
+        gcs.telemetry().mode,
+        "RTL",
+        "a refused takeoff must not change mode"
+    );
     assert!(matches!(
         gcs.aux_function(2, 2),
         Err(Error::NotForVehicle(_))
