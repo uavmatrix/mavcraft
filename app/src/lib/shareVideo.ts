@@ -87,6 +87,18 @@ export function wireConfigs(streams: (object | null)[]): Uint8Array {
   return out;
 }
 
+/** A frame's bytes after the timestamp: [stream][frame number u16 LE][AVC].
+ * A gap in a stream's numbers tells the viewer a frame was dropped on the way,
+ * so it waits for that camera's next key frame instead of showing garbage. */
+export function framePayload(stream: number, seq: number, length: number, fill: (avc: Uint8Array) => void): Uint8Array {
+  const data = new Uint8Array(3 + length);
+  data[0] = stream;
+  data[1] = seq & 0xff;
+  data[2] = (seq >> 8) & 0xff;
+  fill(data.subarray(3));
+  return data;
+}
+
 const push = (b: Uint8Array) => invoke("share_video_push", b);
 
 interface Run {
@@ -197,14 +209,8 @@ function start(url: string, stream: number, config: VideoEncoderConfig, fps: num
         configs[stream] = { ...describe(url, stream), ...decoder };
         send(wireConfigs(configs));
       }
-      // [stream][frame number u16 LE][AVC]: a gap tells the viewer a frame was
-      // dropped on the way, so it waits for a key frame instead of showing garbage.
-      const data = new Uint8Array(3 + chunk.byteLength);
-      data[0] = stream;
-      data[1] = seq & 0xff;
-      data[2] = (seq >> 8) & 0xff;
+      const data = framePayload(stream, seq, chunk.byteLength, (out) => chunk.copyTo(out));
       seq = (seq + 1) & 0xffff;
-      chunk.copyTo(data.subarray(3));
       send(wireFrame(chunk.type === "key", chunk.timestamp, data));
     },
     error: () => fail(),
