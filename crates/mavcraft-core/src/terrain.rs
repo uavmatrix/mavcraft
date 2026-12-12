@@ -139,6 +139,12 @@ pub struct VehicleTerrain {
     pub current_height: Option<f32>,
     /// Milliseconds since this report.
     pub age_ms: u64,
+    /// Milliseconds since this vehicle last sent a `TERRAIN_REQUEST`, None if
+    /// it never did. ArduPilot asks nothing while it waits for its SD card,
+    /// so reports with blocks pending and no requests point there.
+    pub asked_ms: Option<u64>,
+    /// Milliseconds since this vehicle was first heard about terrain.
+    pub seen_ms: u64,
 }
 
 /// A place the vehicle was asked about with `TERRAIN_CHECK`, and its answer.
@@ -187,6 +193,9 @@ struct Counters {
     last_request: Option<Instant>,
     last_failure: Option<Instant>,
     reports: HashMap<u8, (Instant, TERRAIN_REPORT_DATA)>,
+    /// Last `TERRAIN_REQUEST` and first terrain message, by system id.
+    asked: HashMap<u8, Instant>,
+    first: HashMap<u8, Instant>,
     checks: Vec<(i32, i32, Option<f32>)>,
 }
 
@@ -229,6 +238,8 @@ impl Server {
             let mut c = self.counters.lock().unwrap();
             c.requests += 1;
             c.last_request = Some(Instant::now());
+            c.asked.insert(sysid, Instant::now());
+            c.first.entry(sysid).or_insert_with(Instant::now);
             // A vehicle that asks is listed even before its first report.
             c.reports.entry(sysid).or_insert_with(|| {
                 (
@@ -283,6 +294,7 @@ impl Server {
             }
             return;
         }
+        c.first.entry(sysid).or_insert_with(Instant::now);
         c.reports.insert(sysid, (Instant::now(), r.clone()));
     }
 
@@ -319,6 +331,11 @@ impl Server {
                     terrain_height: known.then_some(r.terrain_height),
                     current_height: known.then_some(r.current_height),
                     age_ms: t.elapsed().as_millis() as u64,
+                    asked_ms: ms(c.asked.get(&sysid).copied()),
+                    seen_ms: c
+                        .first
+                        .get(&sysid)
+                        .map_or(0, |t| t.elapsed().as_millis() as u64),
                 }
             })
             .collect();

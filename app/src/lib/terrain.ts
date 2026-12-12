@@ -15,6 +15,10 @@ export type VehicleTerrain = {
   terrain_height: number | null;
   current_height: number | null;
   age_ms: number;
+  /** Since this vehicle last asked for terrain (TERRAIN_REQUEST); null if it never did. */
+  asked_ms: number | null;
+  /** Since this vehicle was first heard about terrain. */
+  seen_ms: number;
 };
 
 export type TerrainCheck = { lat: number; lon: number; terrain_height: number | null };
@@ -36,8 +40,10 @@ export const useTerrain = create<{ status: TerrainStatus | null }>(() => ({ stat
 const FAIL_RECENT_MS = 10_000;
 /** A report older than this is stale (the vehicle went quiet or away). */
 const STALE_MS = 10_000;
+/** Blocks pending, none loaded and no request for this long: the vehicle isn't asking. */
+const NOT_ASKING_MS = 10_000;
 
-export type ChipWhy = "loading" | "noData" | "off";
+export type ChipWhy = "loading" | "noData" | "off" | "notAsking";
 export type TerrainChip = { show: false } | { show: true; tone: "warn" | "bad"; why: ChipWhy; pending: number; loaded: number };
 
 /** What the top bar shows for vehicle `sysid`: nothing once its terrain is loaded. */
@@ -45,7 +51,11 @@ export function terrainChip(s: TerrainStatus | null, sysid: number | undefined):
   const v = s?.vehicles.find((x) => x.sysid === sysid);
   if (!s || !v || v.age_ms > STALE_MS || v.pending === 0) return { show: false };
   const failing = s.last_failure_ms !== null && s.last_failure_ms < FAIL_RECENT_MS;
-  const why: ChipWhy = !s.enabled ? "off" : failing ? "noData" : "loading";
+  // ArduPilot asks nothing while it waits to read its own SD card, so its
+  // report shows whole grids pending (56 blocks each) and nothing loaded
+  // however long we wait. Sending more can't help: say where the problem is.
+  const notAsking = v.loaded === 0 && v.seen_ms >= NOT_ASKING_MS && (v.asked_ms === null || v.asked_ms >= NOT_ASKING_MS);
+  const why: ChipWhy = notAsking ? "notAsking" : !s.enabled ? "off" : failing ? "noData" : "loading";
   return { show: true, tone: why === "loading" ? "warn" : "bad", why, pending: v.pending, loaded: v.loaded };
 }
 

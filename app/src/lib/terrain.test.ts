@@ -8,7 +8,7 @@ const base: TerrainStatus = {
   blocks_failed: 0,
   last_request_ms: 200,
   last_failure_ms: null,
-  vehicles: [{ sysid: 1, pending: 16, loaded: 40, spacing: 100, terrain_height: null, current_height: null, age_ms: 300 }],
+  vehicles: [{ sysid: 1, pending: 16, loaded: 40, spacing: 100, terrain_height: null, current_height: null, age_ms: 300, asked_ms: 400, seen_ms: 60_000 }],
   checks: [],
 };
 const v = (over: Partial<TerrainStatus["vehicles"][0]>) => ({ ...base, vehicles: [{ ...base.vehicles[0], ...over }] });
@@ -27,6 +27,17 @@ describe("terrain chip", () => {
     expect(terrainChip({ ...base, blocks_failed: 4, last_failure_ms: 1500 }, 1)).toMatchObject({ tone: "bad", why: "noData" });
     // An old failure no longer counts.
     expect(terrainChip({ ...base, blocks_failed: 4, last_failure_ms: 60_000 }, 1)).toMatchObject({ why: "loading" });
+  });
+  it("says when the vehicle waits for its SD card and never asks", () => {
+    const sd = v({ pending: 504, loaded: 0, asked_ms: null });
+    expect(terrainChip(sd, 1)).toEqual({ show: true, tone: "bad", why: "notAsking", pending: 504, loaded: 0 });
+    // Asked long ago and stopped: same thing.
+    expect(terrainChip(v({ pending: 504, loaded: 0, asked_ms: 30_000 }), 1)).toMatchObject({ why: "notAsking" });
+    // Just connected: give it time to ask first.
+    expect(terrainChip(v({ pending: 504, loaded: 0, asked_ms: null, seen_ms: 3000 }), 1)).toMatchObject({ why: "loading" });
+    // Asking now, or something loaded: a normal download.
+    expect(terrainChip(v({ pending: 504, loaded: 0, asked_ms: 1500 }), 1)).toMatchObject({ why: "loading" });
+    expect(terrainChip(v({ pending: 16, loaded: 40, asked_ms: null }), 1)).toMatchObject({ why: "loading" });
   });
   it("turns red when serving is off and the vehicle waits", () => {
     expect(terrainChip({ ...base, enabled: false }, 1)).toMatchObject({ tone: "bad", why: "off" });

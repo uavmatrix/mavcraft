@@ -405,7 +405,8 @@
     "why": {
       "loading": "The vehicle is loading terrain data from the ground station.",
       "noData": "No ground height for this area: connect to the internet, or download an offline area with elevation.",
-      "off": "The vehicle is waiting for terrain data, but sending terrain is off (Map drawer)."
+      "off": "The vehicle is waiting for terrain data, but sending terrain is off (Map drawer).",
+      "notAsking": "The vehicle isn't asking for terrain data. ArduPilot does this while it waits to read its own SD card: check that the flight controller has a working SD card (FAT32, not full), then reboot it. If you don't use terrain, set TERRAIN_ENABLE to 0."
     }
   },
   "map": {
