@@ -287,12 +287,38 @@ pub fn kind(class: VehicleClass, vtol: Vtol, mav_type: u32) -> &'static str {
     }
 }
 
+/// The map icon, the same choice as `frameIcon()` in the app's
+/// components/vehicleIcon.ts (MAV_TYPE tells the frame apart).
+pub fn frame(class: VehicleClass, vtol: Vtol, mav_type: u32) -> &'static str {
+    match class {
+        VehicleClass::Copter => match mav_type {
+            3 | 4 => "heli",
+            15 => "tri",
+            13 => "hexa",
+            14 | 29 | 35 => "octo",
+            _ => "quad",
+        },
+        VehicleClass::Plane if vtol == Vtol::Yes || (19..=25).contains(&mav_type) => "vtol",
+        VehicleClass::Plane => "plane",
+        VehicleClass::Rover => "rover",
+        VehicleClass::Boat => "boat",
+        VehicleClass::Sub => "sub",
+        VehicleClass::Other => match mav_type {
+            8 => "balloon",
+            9 => "rocket",
+            7 => "airship",
+            _ => "arrow",
+        },
+    }
+}
+
 /// The parts of a fleet vehicle a share may use. Built from `FleetVehicle`;
 /// kept separate so the choice of what leaves the app is easy to test.
 #[derive(Debug, Clone, Default)]
 pub struct Seen {
     pub sysid: u8,
     pub kind: &'static str,
+    pub frame: &'static str,
     pub has_position: bool,
     pub lat: f64,
     pub lon: f64,
@@ -315,6 +341,7 @@ impl From<&FleetVehicle> for Seen {
         Seen {
             sysid: v.sysid,
             kind: kind(v.class, v.vtol, v.mav_type),
+            frame: frame(v.class, v.vtol, v.mav_type),
             has_position: v.has_position && v.lat.is_finite() && v.lon.is_finite(),
             lat: v.lat,
             lon: v.lon,
@@ -372,6 +399,7 @@ pub fn shared_vehicle(v: &Seen, id: u16, opts: &Opts) -> SharedVehicle {
             .filter(|n| !n.trim().is_empty())
             .unwrap_or_else(|| format!("Vehicle {id}")),
         kind: v.kind.into(),
+        frame: v.frame.into(),
         color: meta
             .map(|m| m.color.clone())
             .filter(|c| valid_color(c))
@@ -577,6 +605,16 @@ mod tests {
             link: "ok",
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn frames_match_the_app_map_icons() {
+        assert_eq!(frame(VehicleClass::Copter, Vtol::No, 2), "quad");
+        assert_eq!(frame(VehicleClass::Copter, Vtol::No, 13), "hexa");
+        assert_eq!(frame(VehicleClass::Copter, Vtol::No, 4), "heli");
+        assert_eq!(frame(VehicleClass::Plane, Vtol::Yes, 1), "vtol");
+        assert_eq!(frame(VehicleClass::Plane, Vtol::No, 1), "plane");
+        assert_eq!(frame(VehicleClass::Other, Vtol::No, 0), "arrow");
     }
 
     #[test]

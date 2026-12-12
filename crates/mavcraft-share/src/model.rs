@@ -43,6 +43,11 @@ pub struct SharedVehicle {
     pub name: String,
     /// `copter`, `plane`, `vtol`, `heli`, `rover`, `boat`, `sub`, `other`.
     pub kind: String,
+    /// The map icon, as MavCraft draws it: `quad`, `tri`, `hexa`, `octo`,
+    /// `heli`, `plane`, `vtol`, `rover`, `boat`, `sub`, `balloon`, `rocket`,
+    /// `airship` or `arrow`. Older viewers use `kind`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub frame: String,
     /// Map colour, `#rrggbb`.
     pub color: String,
     #[serde(skip_serializing_if = "Option::is_none")]
