@@ -6,6 +6,7 @@ import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
 import { findSilence, mustPopUp } from "./silence";
+import { keepInSlim, SLIM } from "./slimToasts";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
@@ -581,6 +582,8 @@ export interface ToastOptions {
   severity?: number;
   /** Fold into one card with other texts of this key: the card's heading and this text's line. */
   group?: { key: string; title: string; line: string };
+  /** A safety alarm whatever its words or language (battery, link lost, alert rules): shown in the slim Fleet/Messages windows too. */
+  alarm?: boolean;
 }
 
 export interface AppStore {
@@ -799,7 +802,10 @@ export const useApp = create<AppStore>((set, get) => ({
     const pops = popsUp(severity, o?.popupFrom ?? prefs.popupFrom) || mustPopUp(severity, raw, sysid);
     // Silenced for a while: listed above, but no pop-up.
     if (!pops || isMuted(raw) || findSilence(raw, sysid)) return;
-    const g = o?.group;
+    // The Fleet and Messages windows: only alarms, in a strip under their rows (lib/slimToasts.ts).
+    if (SLIM && !keepInSlim(severity, raw, o?.source, o?.alarm)) return;
+    // Not grouped in the slim windows: each alarm sorts, opens and closes on its own there.
+    const g = SLIM ? undefined : o?.group;
     // The same text (or group) while it is still up: update it instead of stacking a copy.
     const same = g ? get().toasts.find((x) => x.group === g.key) : get().toasts.find((x) => !x.group && x.kind === kind && x.text === text);
     const id = same ? same.id : ++toastId;

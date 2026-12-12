@@ -5,6 +5,7 @@ import { useBlocker } from "../lib/placement";
 import { TOAST_VISIBLE, useApp, type Toast } from "../lib/store";
 import { useMessageLog, useMessagePrefs, type TextSize, type ToastPos } from "../lib/messageLog";
 import { POPOUT } from "../lib/popout";
+import { SLIM } from "../lib/slimToasts";
 import { goView } from "../lib/calCancel";
 import { useLogHeight } from "./Messages";
 import { openSilenceMenu } from "./SilenceMenu";
@@ -68,6 +69,8 @@ export function Toasts() {
       {t("messages.morePopups", { count: hidden })}
     </button>
   );
+  // The Fleet and Messages windows show their alarms in a strip under the rows (AlarmStrip).
+  if (SLIM) return null;
   const top = pos.startsWith("top");
   return (
     <div ref={box} className={`fixed z-1500 flex flex-col gap-1.5 pointer-events-none ${PLACE[pos]}`} style={{ fontSize: TOAST_PX[size], ...lift, ...side }} onMouseLeave={() => all && setAll(false)}>

@@ -143,7 +143,7 @@ export async function startWindowBridge() {
     await listen<SharedToast>(TOAST, (e) => {
       const { kind, text, ...o } = e.payload;
       // With its vehicle, matching text and severity, so silencing it here covers only that vehicle.
-      useApp.getState().toast(kind, text, { source: "alert", sysid: o.sysid ?? null, ...(o.raw ? { raw: o.raw } : {}), ...(o.severity !== undefined ? { severity: o.severity } : {}) });
+      useApp.getState().toast(kind, text, { source: "alert", sysid: o.sysid ?? null, ...(o.raw ? { raw: o.raw } : {}), ...(o.severity !== undefined ? { severity: o.severity } : {}), ...(o.alarm ? { alarm: true } : {}) });
     });
   } else {
     await listen<RunInMain>(RUN_IN_MAIN, (e) => void runMainCommand(e.payload).catch((err) => useApp.getState().toast("error", String(err))));
@@ -156,7 +156,7 @@ export async function startWindowBridge() {
   await startFleetPickSync();
 }
 
-type SharedToast = { kind: "info" | "ok" | "warn" | "error"; text: string; raw?: string; sysid?: number | null; severity?: number };
+type SharedToast = { kind: "info" | "ok" | "warn" | "error"; text: string; raw?: string; sysid?: number | null; severity?: number; alarm?: boolean };
 
 /** Main window: show an alert toast in every pop-out too. */
 export function shareToast(kind: SharedToast["kind"], text: string, o: Omit<SharedToast, "kind" | "text"> = {}) {

@@ -748,7 +748,7 @@ async function onEvent(e: CoreEvent) {
       forgetModes(e.sysid);
       break;
     case "fleetLink":
-      if (e.health === "lost") s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }), { sysid: e.sysid });
+      if (e.health === "lost") s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }), { sysid: e.sysid, alarm: true });
       else if (e.health === "ok" && f.vehicles.find((v) => v.sysid === e.sysid)?.health === "lost") s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
       break;
     case "fleetStatusText": {
