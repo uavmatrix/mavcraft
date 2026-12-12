@@ -110,7 +110,7 @@ export function SaveFleetButton() {
   const toFile = async () => {
     const name = form.name.trim() || picked?.name || defaultFleetName(fleets);
     const cleaned = cleanLinks(links);
-    const draft = { name, links: cleaned, drones: dronesFor(cleaned), names: linkNamesFor(cleaned), file: picked?.file };
+    const draft = { name, links: cleaned, drones: dronesFor(cleaned), names: linkNamesFor(cleaned), id: picked?.id, file: picked?.file };
     if (await exportFleet(draft)) close();
   };
   return (

@@ -7,6 +7,7 @@ import { core, onDemoEnded } from "./core";
 import { autoDetect, errorText, rememberLink } from "./actions";
 import { live, useApp } from "./store";
 import { linkLabel } from "./linkLabel";
+import { forgetLoadedFleet } from "./savedFleets";
 
 /** Set while a simulator starts, so its link opening doesn't clear the demo flag. */
 let starting = false;
@@ -33,6 +34,7 @@ export async function startSim(start: () => Promise<void>, okKey = "demo.started
   const s = useApp.getState();
   starting = true;
   try {
+    forgetLoadedFleet();
     if (s.connected) await core.disconnect().catch(() => {});
     await start();
     useApp.getState().set({ demo: true, connected: true });

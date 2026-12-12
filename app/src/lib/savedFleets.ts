@@ -103,6 +103,11 @@ export function noteOpenLinks(links: string[], connected: boolean, demo: boolean
   useSavedFleets.getState().set({ lastOpen: clean });
 }
 
+/** Other links replace the open fleet's (Find vehicle, a simulator): Save no longer offers to update it. */
+export function forgetLoadedFleet() {
+  if (useSavedFleets.getState().loadedId) useSavedFleets.getState().set({ loadedId: "" });
+}
+
 /** The user disconnected or switched link: start with nothing extra next time, and stop any reopen. */
 export function forgetOpenLinks() {
   session++;
@@ -363,8 +368,6 @@ export async function openFleet(fleet: SavedFleet) {
 
 async function openAll(fleet: SavedFleet) {
   forgetOpenLinks();
-  // Until the user leaves these links, Save offers to update this fleet.
-  useSavedFleets.getState().set({ loadedId: fleet.id });
   const mine = session;
   for (const d of fleet.drones) if (d.name) rememberDrone(d.id, d.name);
   applyLinkNames(fleet.names);
@@ -372,6 +375,8 @@ async function openAll(fleet: SavedFleet) {
   useApp.getState().set({ connected: false });
   const failed = await openLinks(fleet.links, mine);
   if (mine !== session) return;
+  // Until the user leaves these links, Save offers to update this fleet.
+  if (failed.length < fleet.links.length) useSavedFleets.getState().set({ loadedId: fleet.id });
   const info = await core.linkInfo().catch(() => null);
   if (mine !== session) return;
   if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo);

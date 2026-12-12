@@ -23,6 +23,7 @@ import { UavcastConnect, UavlinkLabel } from "./UavcastLink";
 import { ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
+import { forgetLoadedFleet } from "../lib/savedFleets";
 
 type ConnectTab = "nearby" | "uavcast";
 
@@ -147,6 +148,7 @@ function FindVehicle() {
         disabled={s.searching}
         onClick={() =>
           void guardLinkChange(async () => {
+            forgetLoadedFleet();
             if (useApp.getState().connected) await core.disconnect().catch(() => {});
             useApp.getState().set({ connected: false });
             await autoDetect();

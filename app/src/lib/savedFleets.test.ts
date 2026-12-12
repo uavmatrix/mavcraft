@@ -344,6 +344,14 @@ describe("updating a fleet after changes", () => {
     expect(fleets[0]).toMatchObject({ id: one.id, name: "two", links: ["udp:3"] });
   });
 
+  it("a fleet whose links all fail to open is not marked open", async () => {
+    const f = saveFleet("Dead", ["udp:1"])!;
+    core.connect.mockRejectedValue(new Error("no"));
+    core.linkInfo.mockResolvedValue({ connected: false, demo: false, links: [] });
+    await openFleet(f);
+    expect(useSavedFleets.getState().loadedId).toBe("");
+  });
+
   it("deleting the open fleet forgets it is open", async () => {
     const f = await openIt(["udp:14550"]);
     deleteFleet(f.id);
