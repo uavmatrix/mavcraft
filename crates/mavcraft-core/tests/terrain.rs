@@ -208,4 +208,36 @@ fn a_vehicle_that_reports_but_never_asks() {
     assert_eq!((r.pending, r.loaded, r.asked_ms), (504, 0, None));
     assert!(r.seen_ms >= 300, "{}", r.seen_ms);
     assert_eq!(s.requests, 0);
+
+    // The user sets TERRAIN_ENABLE=0. ArduPilot follows it live but keeps
+    // reporting the old pending count; the vehicle drops out all the same.
+    let off = MavMessage::PARAM_VALUE(PARAM_VALUE_DATA {
+        param_value: 0.0,
+        param_count: 1000,
+        param_index: 42,
+        param_id: "TERRAIN_ENABLE".into(),
+        param_type: MavParamType::MAV_PARAM_TYPE_INT8,
+    });
+    // From another component of that system id (not its autopilot): ignored.
+    let other = MavHeader {
+        component_id: 154,
+        ..me
+    };
+    v.send(&other, &off).unwrap();
+    sleep(Duration::from_millis(300));
+    v.send(&me, &report).unwrap();
+    sleep(Duration::from_millis(100));
+    assert_eq!(gcs.terrain_status().vehicles.len(), 1);
+    v.send(&me, &off).unwrap();
+    let t = Instant::now();
+    while !gcs.terrain_status().vehicles.is_empty() {
+        assert!(t.elapsed() < Duration::from_secs(2), "still listed");
+        sleep(Duration::from_millis(50));
+    }
+    for _ in 0..5 {
+        v.send(&me, &report).unwrap();
+        sleep(Duration::from_millis(50));
+    }
+    sleep(Duration::from_millis(200));
+    assert!(gcs.terrain_status().vehicles.is_empty());
 }
