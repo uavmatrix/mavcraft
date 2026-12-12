@@ -25,9 +25,9 @@
   "altStep": "Yükseklik katmanları",
   "altStepShort": "Katmanlar",
   "altStepHelp": "Her wingman, bir öncekinden bu kadar yüksekte uçar; böylece hiçbir ikisi aynı yükseklikte olmaz (0 ile 20 m arası)",
-  "wingmen": "Wingmen · {{total}} içinden {{n}} katılabilir",
+  "wingmen": "Wingmen · işaretli {{n}} / {{total}} katılabilir",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingmen, Guided moduna geçer ve liderin konumunu ve yönünü takip eder; lideri her zamanki gibi uçurun (kumandalar, görev veya Şuraya uç). Bir wingman, modu değiştiğinde veya ona Return gibi başka bir komut gönderdiğinizde formasyondan ayrılır. Stop, wingmen'in bulundukları yerde beklemesini sağlar. Lider kaybedilir ya da silahsızlandırılırsa tüm wingmen beklemeye geçer. Diğer formasyonlar uçmaya devam eder; buraya eklediğiniz bir wingman, önceki formasyonundan ayrılır.",
+  "how": "Wingmen, Guided moduna geçer ve liderin konumunu ve yönünü takip eder; lideri her zamanki gibi uçurun (kumandalar, görev veya Şuraya uç). Tüm gruba gönderilen Şuraya uç, Görev, Beklet, irtifa ve hız komutları lidere gider ve wingmen onu takip eder. Dönüş, İniş ve modlar her araca gider; bir wingman modu değiştiğinde ya da ona kendi komutunuzu gönderdiğinizde formasyondan ayrılır. Uçaklar yerlerinin biraz önündeki bir noktaya uçar ve bunu korumak için hızlanır veya yavaşlar. Durdur, wingmen'leri bulundukları yerde bekletir. Lider kaybedilir ya da silahsızlandırılırsa tüm wingmen'ler bekler. Diğer formasyonlar uçmaya devam eder; buraya eklediğiniz bir wingman önceki formasyonundan ayrılır.",
   "slide_one": "1 wingman ile başlamak için kaydır",
   "slide_other": "{{count}} wingman ile başlamak için kaydır",
   "release": "Başlamak için bırak",
@@ -47,7 +47,7 @@
     "leaderLost": "Sona erdi: lider kaybedildi. Wingmen'lere bekleme komutu verildi.",
     "leaderDisarmed": "Sona erdi: lider silahsızlandı. Wingmen'lere bekleme komutu verildi.",
     "leaderChanged": "Sona erdi: liderin ID'si artık başka bir araca ait. Wingmen'lere bekleme komutu verildi.",
-    "noWingmen": "Sona erdi: kalan wingman yok."
+    "noWingmen": "Sona erdi: her wingman formasyondan ayrıldı (nedeni her birinin yanında)."
   },
   "leave": {
     "notFlying": "Uçuşta değil",
@@ -63,7 +63,8 @@
     "removed": "Çıkarıldı, bekliyor",
     "error": "Ayrıldı: {{detail}}",
     "leadsFormation": "Kendi formasyonuna öncülük ediyor",
-    "joinedOther": "Ayrıldı: {{n}} formasyonuna taşındı"
+    "joinedOther": "Ayrıldı: {{n}} formasyonuna taşındı",
+    "otherCommandNamed": "Ayrıldı: ona {{command}} komutu gönderdiniz"
   },
   "notHeard": "Duyulmuyor",
   "leaderHelp": "Uçurduğunuz araç; diğerleri etrafındaki yerlerini korur. Birden fazla formasyon aynı anda uçabilir, her birinin kendi lideri vardır.",
@@ -76,5 +77,8 @@
   "replaces": "Zaten bir formasyona öncülük ediyor: başlatmak onun yerine geçer.",
   "leaderLeaves": "Bunu yönetmek için {{leader}} formasyonundan ayrılır.",
   "movesFrom": "{{leader}} formasyonundan ayrılır",
-  "editHelp": "Bu formasyonun şeklini ve aralığını göster veya gizle"
+  "editHelp": "Bu formasyonun şeklini ve aralığını göster veya gizle",
+  "pickHelp": "Bu formasyonda uçacak araçları işaretleyin",
+  "routed": "Gruba gönderilen Şuraya uç, Görev, Beklet, irtifa ve hız komutları {{leader}} aracına gider; wingmen'leri onu takip eder.",
+  "planes": "Uçaklar yerlerinde duramaz: yerlerinin önündeki bir noktaya uçarlar ve bunu korumak için hızlarını değiştirirler."
 }

@@ -170,12 +170,15 @@ impl Gcs {
         // Supersede any fleet command still running on this vehicle.
         {
             let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
-            self.inner
-                .fleet
-                .lock()
-                .unwrap()
-                .current_job
-                .insert(sysid, job);
+            let mut f = self.inner.fleet.lock().unwrap();
+            f.current_job.insert(sysid, job);
+            let last = fleet::LastCommand {
+                job,
+                kind: "followMe",
+                steers: true,
+            };
+            f.side_job.remove(&sysid);
+            f.last_steer.insert(sysid, last);
         }
         if how.method == FollowMethod::PositionTarget || v.fw == autopilot::Firmware::ArduPilot {
             if let Err(e) = self.follow_mode(&v, how.mode) {

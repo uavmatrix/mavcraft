@@ -25,9 +25,9 @@
   "altStep": "Camadas de altura",
   "altStepShort": "Camadas",
   "altStepHelp": "Cada wingman voa esta altura acima do anterior, para que nenhum compartilhe a altura (0 a 20 m)",
-  "wingmen": "Wingmen · {{n}} de {{total}} podem entrar",
+  "wingmen": "Wingmen · {{n}} de {{total}} marcados podem entrar",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Os wingmen mudam para Guided e seguem a posição e o rumo do líder; pilote o líder normalmente (manches, missão ou Ir para). Um wingman deixa a formação quando o modo dele muda ou você envia outro comando, como Retornar. Parar faz os wingmen manterem a posição atual. Se o líder for perdido ou desarmar, todos os wingmen mantêm posição. As outras formações continuam voando; um wingman que você adicionar aqui deixa a formação em que estava.",
+  "how": "Os wingmen mudam para Guided e seguem a posição e o rumo do líder; pilote o líder normalmente (manches, missão ou Ir para). Ir para, Missão, Manter, altitude e velocidade enviados ao grupo vão para o líder, e os wingmen o seguem. Retornar, Pousar e os modos vão para cada veículo, e um wingman deixa a formação quando o modo dele muda ou quando você envia um comando próprio. Os aviões voam até um ponto à frente da posição deles e aceleram ou desaceleram para mantê-la. Parar deixa os wingmen parados onde estão. Se o líder for perdido ou desarmar, todos os wingmen ficam parados. As outras formações continuam voando; um wingman adicionado aqui deixa a formação em que estava.",
   "slide_one": "Deslize para iniciar com 1 wingman",
   "slide_other": "Deslize para iniciar com {{count}} wingmen",
   "release": "Solte para iniciar",
@@ -47,7 +47,7 @@
     "leaderLost": "Encerrada: o líder foi perdido. Os wingmen receberam ordem de permanecer parados.",
     "leaderDisarmed": "Encerrada: o líder foi desarmado. Os wingmen receberam ordem de permanecer parados.",
     "leaderChanged": "Encerrada: o ID do líder agora pertence a outro veículo. Os wingmen receberam ordem de permanecer parados.",
-    "noWingmen": "Encerrada: não há mais wingmen."
+    "noWingmen": "Encerrada: todos os wingmen deixaram a formação (o motivo está ao lado de cada um)."
   },
   "leave": {
     "notFlying": "Não está voando",
@@ -63,7 +63,8 @@
     "removed": "Retirado, mantendo",
     "error": "Saiu: {{detail}}",
     "leadsFormation": "Lidera a própria formação",
-    "joinedOther": "Saiu: movido para a formação de {{n}}"
+    "joinedOther": "Saiu: movido para a formação de {{n}}",
+    "otherCommandNamed": "Saiu: você enviou a ele {{command}}"
   },
   "notHeard": "Sem sinal",
   "leaderHelp": "O veículo que você pilota; os outros mantêm suas posições ao redor dele. Várias formações podem voar ao mesmo tempo, cada uma com seu próprio líder.",
@@ -76,5 +77,8 @@
   "replaces": "Ele já lidera uma formação: iniciar substitui essa.",
   "leaderLeaves": "Ele deixa a formação de {{leader}} para liderar esta.",
   "movesFrom": "sai da formação de {{leader}}",
-  "editHelp": "Mostrar ou ocultar a forma e o espaçamento desta formação"
+  "editHelp": "Mostrar ou ocultar a forma e o espaçamento desta formação",
+  "pickHelp": "Marque os veículos que voam nesta formação",
+  "routed": "Ir para, Missão, Manter, altitude e velocidade enviados ao grupo vão para {{leader}}; os wingmen dele o seguem.",
+  "planes": "Aviões não podem parar na própria posição: eles voam até um ponto à frente dela e mudam a velocidade para mantê-la."
 }

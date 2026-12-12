@@ -25,9 +25,9 @@
   "altStep": "Capas de altura",
   "altStepShort": "Capas",
   "altStepHelp": "Cada escolta vuela esta cantidad más alto que el anterior, para que no compartan altura (0 a 20 m)",
-  "wingmen": "Escoltas · {{n}} de {{total}} pueden unirse",
+  "wingmen": "Escoltas · {{n}} de {{total}} marcados pueden unirse",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Los wingmen cambian a Guided y siguen la posición y el rumbo del líder; vuela al líder como de costumbre (palancas, misión o Ir a). Un wingman abandona la formación cuando cambia su modo o le envías otro comando, como Regresar. Parar hace que los wingmen mantengan su posición. Si se pierde el líder o se desarma, todos los wingmen se mantienen. Las demás formaciones siguen volando; un wingman que añadas aquí abandona la formación en la que estaba.",
+  "how": "Los escoltas cambian a Guided y siguen la posición y el rumbo del líder; vuela al líder como de costumbre (palancas, misión o Ir a). Ir a, Misión, Mantener, altitud y velocidad enviados a todo el grupo van al líder, y los escoltas lo siguen. Regresar, Aterrizar y los modos van a cada vehículo, y un escolta abandona la formación cuando cambia su modo o le envías un comando propio. Los aviones vuelan a un punto delante de su puesto y aceleran o frenan para mantenerlo. Detener deja a los escoltas en su lugar. Si se pierde el líder o se desarma, todos los escoltas se mantienen. Las demás formaciones siguen volando; un escolta que añadas aquí abandona la que tuviera.",
   "slide_one": "Desliza para empezar con 1 escolta",
   "slide_other": "Desliza para empezar con {{count}} escoltas",
   "release": "Suelta para empezar",
@@ -47,7 +47,7 @@
     "leaderLost": "Terminada: se perdió el líder. Se ordenó a los escoltas mantenerse.",
     "leaderDisarmed": "Terminada: el líder se desarmó. Se ordenó a los escoltas mantenerse.",
     "leaderChanged": "Terminada: el ID del líder ahora pertenece a otro vehículo. Se ordenó a los escoltas mantenerse.",
-    "noWingmen": "Terminada: no quedan escoltas."
+    "noWingmen": "Terminada: todos los escoltas abandonaron la formación (el motivo está junto a cada uno)."
   },
   "leave": {
     "notFlying": "No está volando",
@@ -63,7 +63,8 @@
     "removed": "Sacado, manteniéndose",
     "error": "Salió: {{detail}}",
     "leadsFormation": "Lidera su propia formación",
-    "joinedOther": "Salió: pasó a la formación de {{n}}"
+    "joinedOther": "Salió: pasó a la formación de {{n}}",
+    "otherCommandNamed": "Salió: le enviaste {{command}}"
   },
   "notHeard": "Sin señal",
   "leaderHelp": "El vehículo que pilotas; los demás mantienen sus posiciones alrededor de él. Varias formaciones pueden volar a la vez, cada una con su propio líder.",
@@ -76,5 +77,8 @@
   "replaces": "Ya lidera una formación: al iniciar, se reemplaza esa.",
   "leaderLeaves": "Deja la formación de {{leader}} para liderar esta.",
   "movesFrom": "sale de la formación de {{leader}}",
-  "editHelp": "Mostrar u ocultar la forma y la separación de esta formación"
+  "editHelp": "Mostrar u ocultar la forma y la separación de esta formación",
+  "pickHelp": "Marca los vehículos que vuelan en esta formación",
+  "routed": "Ir a, Misión, Mantener, altitud y velocidad enviados al grupo van a {{leader}}; sus escoltas lo siguen.",
+  "planes": "Los aviones no pueden detenerse en su sitio: vuelan a un punto delante de él y cambian de velocidad para mantenerlo."
 }

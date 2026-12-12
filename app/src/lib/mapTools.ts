@@ -5,7 +5,8 @@ import { onSavedElsewhere } from "./prefs";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { core } from "./core";
-import { openPreview, runPlan, useFleet } from "./fleet";
+import { openPreview, runPlan, useFleet, vehicleName } from "./fleet";
+import { formationWingmen } from "./formation";
 import { MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS, planAction, type ActionKind, type PlanOptions } from "./fleetPlan";
 import { guarded } from "./safety";
 import { live, useApp } from "./store";
@@ -312,7 +313,7 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false)
     return;
   }
   const vs = useFleet.getState().vehicles.filter((v) => targets.includes(v.sysid));
-  const plan = planAction(kind, vs, opts);
+  const plan = planAction(kind, vs, { wingmen: formationWingmen(vehicleName), ...opts });
   if (preview || plan.risky) {
     openPreview(kind, targets, opts, "map");
     return;

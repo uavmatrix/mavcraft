@@ -2864,7 +2864,8 @@
       "missionCurrent": "Tiếp tục nhiệm vụ từ mục",
       "jumpTag": "Nhảy tới thẻ",
       "uploadMission": "Tải lên nhiệm vụ",
-      "flyMission": "Bay nhiệm vụ"
+      "flyMission": "Bay nhiệm vụ",
+      "followMe": "Theo tôi"
     },
     "impact": {
       "arm": "Arm ở {{mode}}",
@@ -2911,7 +2912,8 @@
       "atItem": "Đã ở mục đó",
       "unsupported": "Chưa biết loại phương tiện: chỉ cho phép disarm",
       "notForVehicle": "Không áp dụng cho phương tiện này",
-      "noMission": "Không có nhiệm vụ cho phương tiện này"
+      "noMission": "Không có nhiệm vụ cho phương tiện này",
+      "followsLeader": "Bám theo {{leader}} trong đội hình"
     },
     "warn": {
       "linkLost": "Mất kết nối {{s}} s trước; lệnh có thể không tới nơi",

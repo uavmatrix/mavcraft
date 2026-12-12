@@ -25,9 +25,9 @@
   "altStep": "Lapisan ketinggian",
   "altStepShort": "Lapisan",
   "altStepHelp": "Setiap wingman terbang setinggi ini lebih tinggi dari wingman sebelumnya, sehingga tidak ada yang berbagi ketinggian (0 sampai 20 m)",
-  "wingmen": "Wingman · {{n}} dari {{total}} dapat bergabung",
+  "wingmen": "Wingman · {{n}} dari {{total}} yang dicentang dapat bergabung",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingman beralih ke Guided dan mengikuti posisi serta heading pemimpin; terbangkan pemimpin seperti biasa (stik, misi, atau Terbang ke). Wingman keluar dari formasi saat modenya berubah atau Anda mengirim perintah lain, seperti Kembali. Stop membuat wingman tetap di tempatnya. Jika pemimpin hilang atau disarm, semua wingman berhenti di tempat. Formasi lain tetap terbang; wingman yang Anda tambahkan di sini keluar dari formasi sebelumnya.",
+  "how": "Wingman beralih ke Guided dan mengikuti posisi serta heading pemimpin; terbangkan pemimpin seperti biasa (stik, misi, atau Terbang ke). Terbang ke, Misi, Tahan, ketinggian, dan kecepatan yang dikirim ke seluruh grup akan diteruskan ke pemimpin, dan wingman mengikutinya. Kembali, Mendarat, dan mode dikirim ke setiap wahana, dan wingman keluar dari formasi saat modenya berubah atau Anda mengirimkan perintah tersendiri kepadanya. Pesawat terbang ke titik di depan posisinya dan menambah atau mengurangi kecepatan untuk mempertahankannya. Berhenti membuat wingman tetap di tempatnya. Jika pemimpin hilang atau di-disarm, setiap wingman akan menahan posisi. Formasi lain tetap terbang; wingman yang Anda tambahkan di sini akan keluar dari formasi asalnya.",
   "slide_one": "Geser untuk mulai dengan 1 wingman",
   "slide_other": "Geser untuk mulai dengan {{count}} wingman",
   "release": "Lepaskan untuk mulai",
@@ -47,7 +47,7 @@
     "leaderLost": "Selesai: pemimpin hilang. Wingman diminta bertahan.",
     "leaderDisarmed": "Selesai: pemimpin di-disarm. Wingman diminta bertahan.",
     "leaderChanged": "Selesai: ID pemimpin sekarang milik kendaraan lain. Wingman diminta bertahan.",
-    "noWingmen": "Selesai: tidak ada wingman tersisa."
+    "noWingmen": "Selesai: semua wingman keluar dari formasi (alasannya ada di samping masing-masing)."
   },
   "leave": {
     "notFlying": "Tidak terbang",
@@ -63,7 +63,8 @@
     "removed": "Dikeluarkan, bertahan",
     "error": "Keluar: {{detail}}",
     "leadsFormation": "Memimpin formasinya sendiri",
-    "joinedOther": "Keluar: pindah ke formasi {{n}}"
+    "joinedOther": "Keluar: pindah ke formasi {{n}}",
+    "otherCommandNamed": "Keluar: Anda mengirimkan {{command}}"
   },
   "notHeard": "Tidak terdengar",
   "leaderHelp": "Kendaraan yang Anda terbangkan; yang lain tetap di posisinya mengelilinginya. Beberapa formasi bisa terbang bersamaan, masing-masing dengan pemimpinnya sendiri.",
@@ -76,5 +77,8 @@
   "replaces": "Sudah memimpin formasi: memulai akan menggantikan formasi itu.",
   "leaderLeaves": "Ia meninggalkan formasi {{leader}} untuk memimpin formasi ini.",
   "movesFrom": "keluar dari formasi {{leader}}",
-  "editHelp": "Tampilkan atau sembunyikan bentuk dan jarak formasi ini"
+  "editHelp": "Tampilkan atau sembunyikan bentuk dan jarak formasi ini",
+  "pickHelp": "Centang wahana yang terbang dalam formasi ini",
+  "routed": "Terbang ke, Misi, Tahan, ketinggian, dan kecepatan yang dikirim ke grup akan diteruskan ke {{leader}}; wingman-nya mengikuti.",
+  "planes": "Pesawat tidak bisa berhenti di posisinya: mereka terbang ke titik di depannya dan mengubah kecepatan untuk mempertahankannya."
 }

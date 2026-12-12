@@ -25,9 +25,9 @@
   "altStep": "Höhenstufen",
   "altStepShort": "Stufen",
   "altStepHelp": "Jeder Rottenflieger fliegt diesen Betrag höher als der vorige, damit keine zwei auf gleicher Höhe sind (0 bis 20 m)",
-  "wingmen": "Rottenflieger · {{n}} von {{total}} können beitreten",
+  "wingmen": "Rottenflieger · {{n}} von {{total}} angehakt können beitreten",
   "layer": "#{{n}} · +{{m}} m",
-  "how": "Wingmen wechseln in Guided und folgen der Position und Richtung des Leitfahrzeugs. Fliege das Leitfahrzeug wie gewohnt (Sticks, Mission oder Anfliegen). Ein Wingman verlässt die Formation, wenn sich sein Modus ändert oder du ihm einen anderen Befehl sendest, etwa Rückkehr. Stopp lässt die Wingmen an ihrer Position halten. Wenn das Leitfahrzeug verloren geht oder entwaffnet wird, halten alle Wingmen. Andere Formationen fliegen weiter; ein hier hinzugefügter Wingman verlässt die Formation, in der er war.",
+  "how": "Die Wingmen wechseln in Guided und folgen der Position und Richtung des Leitfahrzeugs. Fliege das Leitfahrzeug wie gewohnt (Sticks, Mission oder Anfliegen). Anfliegen, Mission, Halten, Höhe und Geschwindigkeit, die an die ganze Gruppe gesendet werden, gehen an das Leitfahrzeug, und die Wingmen folgen ihm. Rückkehr, Landung und Modi gehen an jedes Fahrzeug, und ein Wingman verlässt die Formation, wenn sein Modus wechselt oder du ihm einen eigenen Befehl sendest. Flugzeuge fliegen einen Punkt vor ihrem Platz an und werden schneller oder langsamer, um ihn zu halten. Stopp lässt die Wingmen an ihrer Stelle halten. Wenn das Leitfahrzeug verloren geht oder entwaffnet wird, halten alle Wingmen. Andere Formationen fliegen weiter; ein Wingman, den du hier hinzufügst, verlässt die Formation, in der er war.",
   "slide_one": "Zum Starten mit 1 Rottenflieger schieben",
   "slide_other": "Zum Starten mit {{count}} Rottenfliegern schieben",
   "release": "Zum Starten loslassen",
@@ -47,7 +47,7 @@
     "leaderLost": "Beendet: Das Leitfahrzeug ging verloren. Die Rottenflieger wurden angewiesen zu halten.",
     "leaderDisarmed": "Beendet: Das Leitfahrzeug wurde entwaffnet. Die Rottenflieger wurden angewiesen zu halten.",
     "leaderChanged": "Beendet: Die ID des Leitfahrzeugs gehört jetzt zu einem anderen Fahrzeug. Die Rottenflieger wurden angewiesen zu halten.",
-    "noWingmen": "Beendet: keine Rottenflieger mehr."
+    "noWingmen": "Beendet: alle Wingmen haben die Formation verlassen (der Grund steht jeweils daneben)."
   },
   "leave": {
     "notFlying": "Fliegt nicht",
@@ -63,7 +63,8 @@
     "removed": "Herausgenommen, hält",
     "error": "Ausgetreten: {{detail}}",
     "leadsFormation": "Führt eine eigene Formation",
-    "joinedOther": "Verlassen: in die Formation von {{n}} gewechselt"
+    "joinedOther": "Verlassen: in die Formation von {{n}} gewechselt",
+    "otherCommandNamed": "Ausgetreten: du hast ihm {{command}} gesendet"
   },
   "notHeard": "Nicht empfangen",
   "leaderHelp": "Das Fahrzeug, das du fliegst; die anderen behalten ihre Plätze um es herum. Mehrere Formationen können gleichzeitig fliegen, jede mit eigenem Leitfahrzeug.",
@@ -76,5 +77,8 @@
   "replaces": "Es führt bereits eine Formation: Der Start ersetzt diese.",
   "leaderLeaves": "Es verlässt die Formation von {{leader}}, um diese anzuführen.",
   "movesFrom": "verlässt {{leader}}s",
-  "editHelp": "Form und Abstand dieser Formation ein- oder ausblenden"
+  "editHelp": "Form und Abstand dieser Formation ein- oder ausblenden",
+  "pickHelp": "Hake die Fahrzeuge an, die in dieser Formation fliegen",
+  "routed": "Anfliegen, Mission, Halten, Höhe und Geschwindigkeit, die an die Gruppe gesendet werden, gehen an {{leader}}; seine Wingmen folgen.",
+  "planes": "Flugzeuge können nicht an ihrer Stelle anhalten: Sie fliegen einen Punkt davor an und ändern die Geschwindigkeit, um ihn zu halten."
 }

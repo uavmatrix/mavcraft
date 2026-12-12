@@ -2864,7 +2864,8 @@
       "missionCurrent": "Teruskan misi dari item",
       "jumpTag": "Lompat ke tag",
       "uploadMission": "Muat naik misi",
-      "flyMission": "Terbang misi"
+      "flyMission": "Terbang misi",
+      "followMe": "Ikut saya"
     },
     "impact": {
       "arm": "ARM dalam {{mode}}",
@@ -2911,7 +2912,8 @@
       "atItem": "Sudah di item itu",
       "unsupported": "Jenis kenderaan belum diketahui: hanya nyahdiarm dibenarkan",
       "notForVehicle": "Tidak terpakai untuk kenderaan ini",
-      "noMission": "Tiada misi untuk kenderaan ini"
+      "noMission": "Tiada misi untuk kenderaan ini",
+      "followsLeader": "Mengikuti {{leader}} dalam formasi"
     },
     "warn": {
       "linkLost": "Pautan hilang {{s}} s lalu; arahan mungkin tidak sampai",

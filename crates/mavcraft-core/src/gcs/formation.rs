@@ -10,8 +10,16 @@
 //! - Wingmen must be armed and flying to join; nothing here arms or takes off.
 //! - Each wingman flies its own altitude layer above the leader.
 //! - A wingman leaves the formation, and is never pulled back, when its mode
-//!   changes, another command is sent to it (RTL, Land...), it disarms or
-//!   goes quiet. It then keeps doing what it was last told.
+//!   changes, a command of its own that steers it is sent to it (Fly to,
+//!   RTL, Land...; `FleetAction::steers`), it disarms or goes quiet. It then
+//!   keeps doing what it was last told. A camera trigger, gimbal or other
+//!   command that doesn't steer leaves it in the formation.
+//! - Planes can't stop on a slot (in Guided they circle any point they
+//!   reach). A plane wingman is sent a point `PLANE_LEAD` ahead of its slot,
+//!   so it flies along with the leader, and its airspeed (DO_CHANGE_SPEED) is
+//!   set from the leader's and how far it is behind its slot. When it leaves
+//!   or the formation stops, it gets its own cruise speed back. While the
+//!   leader is too slow for a plane to keep station it circles its slot.
 //! - While the leader is on the ground, wingmen hold where they are.
 //! - If the leader goes quiet, disarms or changes kind, every wingman is told
 //!   to hold (its `Commands::hold` mode) and the formation stops.
@@ -35,6 +43,7 @@ use crate::geo;
 use crate::logging::OpKind;
 use crate::state::Telemetry;
 use crate::Error;
+use mavlink::dialects::ardupilotmega::*;
 
 /// A running formation loop; dropping it stops the thread.
 pub(crate) struct FormationRun {
@@ -90,10 +99,24 @@ const MODE_GRACE: Duration = Duration::from_secs(3);
 const VEHICLE_QUIET: Duration = Duration::from_secs(3);
 const TICK: Duration = Duration::from_millis(200);
 
+/// A plane wingman's airspeed limits, read from it when it joins (m/s).
+#[derive(Default, Clone, Copy)]
+struct PlaneSpeeds {
+    min: Option<f32>,
+    max: Option<f32>,
+    cruise: Option<f32>,
+}
+
 /// What the loop keeps for one wingman.
 struct Live {
     v: Target,
     how: Follow,
+    /// The fleet job that is flying it now; a newer one that steers it
+    /// takes it out of the formation.
+    job: u64,
+    /// Fixed-wing: flown by speed and a point ahead of the slot.
+    plane: Option<PlaneSpeeds>,
+    last_speed: Option<(Instant, f32)>,
     /// Its place in the shape (0 = first slot).
     slot: usize,
     last_sent: Option<(Instant, follow::Target)>,
@@ -297,10 +320,15 @@ impl Gcs {
                 if !tel.has_position {
                     return Err(Leave::NoPosition);
                 }
+                let plane =
+                    (v.class == VehicleClass::Plane && how.circles).then(PlaneSpeeds::default);
                 Ok((
                     Live {
                         v,
                         how,
+                        job: 0,
+                        plane,
+                        last_speed: None,
                         slot: 0,
                         last_sent: None,
                         seen_mode: false,
@@ -383,9 +411,17 @@ impl Gcs {
         let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
         {
             let mut f = self.inner.fleet.lock().unwrap();
-            for (w, l) in status.wingmen.iter().zip(&live) {
-                if l.is_some() {
+            for (w, l) in status.wingmen.iter().zip(live.iter_mut()) {
+                if let Some(l) = l {
+                    l.job = job;
                     f.current_job.insert(w.sysid, job);
+                    let last = fleet::LastCommand {
+                        job,
+                        kind: "formation",
+                        steers: true,
+                    };
+                    f.side_job.remove(&w.sysid);
+                    f.last_steer.insert(w.sysid, last);
                 }
             }
         }
@@ -406,7 +442,7 @@ impl Gcs {
         let sh = shared.clone();
         let thread = thread::Builder::new()
             .name(format!("formation-{leader}"))
-            .spawn(move || me.formation_loop(&sh, lv, job, n, live, s))
+            .spawn(move || me.formation_loop(&sh, lv, n, live, s))
             .map_err(crate::view_only::io_err)?;
         self.inner.formations.lock().unwrap().insert(
             leader,
@@ -431,7 +467,9 @@ impl Gcs {
 
     fn formation_drop(&self, sh: &FormationShared, live: &mut Option<Live>, sys: u8, why: Leave) {
         log::info!("formation: #{sys} left: {why:?}");
-        *live = None;
+        if let Some(l) = live.take() {
+            self.formation_cruise(&l);
+        }
         Self::formation_wing(sh, sys, |w| w.state = WingState::Dropped(why));
         self.emit(super::CoreEvent::FormationChanged);
     }
@@ -444,6 +482,9 @@ impl Gcs {
         reason: StopReason,
     ) {
         let hold = !matches!(reason, StopReason::User | StopReason::NoWingmen);
+        for l in live.iter().flatten() {
+            self.formation_cruise(l);
+        }
         if hold {
             // Every wingman at once: a hold that waits for each in turn
             // would leave the last one flying on for seconds.
@@ -463,30 +504,118 @@ impl Gcs {
         self.emit(super::CoreEvent::FormationChanged);
     }
 
+    /// Set a plane wingman's airspeed (fire and forget: the next tick sends
+    /// it again if it changed).
+    fn formation_speed(&self, v: &Target, speed: f32) {
+        let Ok(conn) = v.conn() else { return };
+        let _ = self.tx(
+            &conn,
+            &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                // Airspeed; param3 -1 leaves the throttle alone.
+                param1: autopilot::SpeedType::Air.param(),
+                param2: speed,
+                param3: -1.0,
+                command: MavCmd::MAV_CMD_DO_CHANGE_SPEED,
+                target_system: v.sys,
+                target_component: v.comp,
+                ..Default::default()
+            }),
+        );
+    }
+
+    /// Give a plane wingman its own cruise speed back once the formation
+    /// stops setting it, if its id still belongs to the same vehicle.
+    fn formation_cruise(&self, l: &Live) {
+        if let (Some(p), Some(_)) = (l.plane, l.last_speed) {
+            let same = self
+                .fleet_target(l.v.sys)
+                .is_ok_and(|now| same_vehicle(now.kind, l.v.kind));
+            if let Some(c) = p.cruise.filter(|_| same) {
+                self.formation_speed(&l.v, c);
+            }
+        }
+    }
+
+    /// Read a plane's airspeed limits: ArduPilot by the 4.5+ names, else the
+    /// old ones; PX4 by its FW_AIRSPD_* names.
+    fn plane_speeds(&self, v: &Target) -> PlaneSpeeds {
+        let read = |names: &[(&str, f64)]| {
+            names.iter().find_map(|(n, scale)| {
+                self.read_param_from(v, n)
+                    .map(|(_, x)| (x * scale) as f32)
+                    .filter(|x| x.is_finite() && *x > 0.0)
+            })
+        };
+        if v.fw == autopilot::Firmware::Px4 {
+            return PlaneSpeeds {
+                min: read(&[("FW_AIRSPD_MIN", 1.0)]),
+                max: read(&[("FW_AIRSPD_MAX", 1.0)]),
+                cruise: read(&[("FW_AIRSPD_TRIM", 1.0)]),
+            };
+        }
+        PlaneSpeeds {
+            min: read(&[("AIRSPEED_MIN", 1.0), ("ARSPD_FBW_MIN", 1.0)]),
+            max: read(&[("AIRSPEED_MAX", 1.0), ("ARSPD_FBW_MAX", 1.0)]),
+            cruise: read(&[("AIRSPEED_CRUISE", 1.0), ("TRIM_ARSPD_CM", 0.01)]),
+        }
+    }
+
+    /// Superseded by a newer steering job (commands that don't steer never
+    /// supersede it): say which command took it out.
+    fn formation_superseded(&self, sh: &FormationShared, w: &Live) -> Leave {
+        // Another formation takes a wingman by marking it here first and
+        // then superseding its job.
+        if let Some(why) = sh.remove.lock().unwrap().remove(&w.v.sys) {
+            return why;
+        }
+        let f = self.inner.fleet.lock().unwrap();
+        Leave::OtherCommand {
+            command: f
+                .last_steer
+                .get(&w.v.sys)
+                .filter(|c| c.job > w.job)
+                .map(|c| c.kind.to_string())
+                .unwrap_or_default(),
+        }
+    }
+
     fn formation_loop(
         &self,
         sh: &FormationShared,
         lv: Target,
-        job: u64,
         n: usize,
         mut live: Vec<Option<Live>>,
         stop: Arc<AtomicBool>,
     ) {
         let leader = lv.sys;
         // Switch the wingmen to the mode they follow in, all at once.
-        let switched: Vec<Option<Result<(), Error>>> = thread::scope(|s| {
+        let switched: Vec<Option<Result<Option<PlaneSpeeds>, Error>>> = thread::scope(|s| {
             let hs: Vec<_> = live
                 .iter()
                 .map(|l| {
                     l.as_ref().map(|l| {
                         s.spawn(|| {
-                            if l.how.method == FollowMethod::PositionTarget
+                            // Stopped, taken out or given another command
+                            // meanwhile: don't switch it; the first tick
+                            // drops it with the reason.
+                            let gone = || {
+                                stop.load(Ordering::SeqCst)
+                                    || !self.is_current(l.job, l.v.sys)
+                                    || sh.remove.lock().unwrap().contains_key(&l.v.sys)
+                            };
+                            if gone() {
+                                return Ok(None);
+                            }
+                            let r = if l.how.method == FollowMethod::PositionTarget
                                 || l.v.fw == autopilot::Firmware::ArduPilot
                             {
                                 self.follow_mode(&l.v, l.how.mode)
                             } else {
                                 Ok(())
-                            }
+                            };
+                            // Its limits after the switch, so reading them
+                            // doesn't hold it up.
+                            r.map(|()| l.plane.map(|_| self.plane_speeds(&l.v)))
                         })
                     })
                 })
@@ -507,8 +636,17 @@ impl Gcs {
             let Some(r) = r else { continue };
             let sys = l.as_ref().map(|l| l.v.sys).unwrap_or(0);
             match r {
-                Ok(()) => {
+                Ok(speeds) => {
                     let l = l.as_mut().expect("joining wingman");
+                    if let Some(p) = speeds {
+                        log::info!(
+                            "formation: plane #{sys} airspeed min {:?} max {:?} cruise {:?}",
+                            p.min,
+                            p.max,
+                            p.cruise
+                        );
+                        l.plane = Some(p);
+                    }
                     l.seen_mode = l.v.fw == autopilot::Firmware::ArduPilot;
                     l.joined = Instant::now();
                     Self::formation_wing(sh, sys, |w| w.state = WingState::InSlot);
@@ -526,7 +664,7 @@ impl Gcs {
         while !stop.load(Ordering::SeqCst) {
             thread::sleep(TICK);
             if stop.load(Ordering::SeqCst) {
-                return;
+                break;
             }
             if live.iter().all(|l| l.is_none()) {
                 return self.formation_end(sh, leader, &mut live, StopReason::NoWingmen);
@@ -586,16 +724,8 @@ impl Gcs {
                         continue;
                     }
                 }
-                if !self.is_current(job, sys) {
-                    // Another formation takes a wingman by marking it here
-                    // first and then superseding its job; if the job changed
-                    // after `removed` was taken, that mark says why.
-                    let why = sh
-                        .remove
-                        .lock()
-                        .unwrap()
-                        .remove(&sys)
-                        .unwrap_or(Leave::OtherCommand);
+                if !self.is_current(w.job, sys) {
+                    let why = self.formation_superseded(sh, w);
                     self.formation_drop(sh, l, sys, why);
                     continue;
                 }
@@ -621,6 +751,42 @@ impl Gcs {
                 if waiting {
                     continue;
                 }
+                // A plane flies at a point ahead of its slot, at the speed
+                // that closes the gap; with a slow leader it circles the slot.
+                let slot_t = t;
+                let mut t = t;
+                if let Some(p) = w.plane {
+                    let lspeed = if ltel.airspeed > 1.0 {
+                        ltel.airspeed
+                    } else {
+                        ltel.groundspeed
+                    };
+                    let speed = if ltel.groundspeed >= formation::PLANE_MIN_LEADER_SPEED {
+                        t = formation::plane_lead(lp.heading, &slot_t);
+                        let behind = formation::behind_slot(
+                            lp.heading,
+                            (tel.lat, tel.lon),
+                            (slot_t.lat, slot_t.lon),
+                        );
+                        Some(formation::plane_speed(lspeed, behind, p.min, p.max))
+                    } else {
+                        p.cruise
+                    };
+                    if let Some(sp) = speed {
+                        let send = match w.last_speed {
+                            None => true,
+                            Some((at, prev)) => {
+                                at.elapsed() >= Duration::from_secs(1)
+                                    && ((prev - sp).abs() >= 0.5
+                                        || at.elapsed() >= Duration::from_secs(5))
+                            }
+                        };
+                        if send {
+                            self.formation_speed(&w.v, sp);
+                            w.last_speed = Some((Instant::now(), sp));
+                        }
+                    }
+                }
                 let due = match (w.how.method, &w.last_sent) {
                     (_, None) => true,
                     (FollowMethod::PositionTarget, Some(_)) => true,
@@ -635,7 +801,6 @@ impl Gcs {
                     continue;
                 }
                 // Only multicopters turn to the leader's heading.
-                let mut t = t;
                 if w.how.circles || ground_vehicle(w.v.class) {
                     t.yaw = None;
                 }
@@ -651,9 +816,13 @@ impl Gcs {
                     continue;
                 }
                 w.last_sent = Some((Instant::now(), t));
-                Self::formation_wing(sh, sys, |wg| wg.target = Some(t));
+                Self::formation_wing(sh, sys, |wg| wg.target = Some(slot_t));
                 sh.status.lock().unwrap().sent += 1;
             }
+        }
+        // Stopped: planes get their own cruise speed back.
+        for l in live.iter().flatten() {
+            self.formation_cruise(l);
         }
     }
 }

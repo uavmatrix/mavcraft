@@ -355,7 +355,7 @@ fn ardupilot_formation_sitl() {
             w.sysid == 3
                 && matches!(
                     w.state,
-                    WingState::Dropped(Leave::OtherCommand | Leave::ModeChanged { .. })
+                    WingState::Dropped(Leave::OtherCommand { .. } | Leave::ModeChanged { .. })
                 )
         })
     });

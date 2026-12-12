@@ -169,6 +169,14 @@ fn is_direct_link(url: &str) -> bool {
     url.starts_with(crate::uavlink::PREFIX)
 }
 
+/// A steering command sent to a vehicle (see `Fleet::last_steer`).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct LastCommand {
+    pub job: u64,
+    pub kind: &'static str,
+    pub steers: bool,
+}
+
 #[derive(Default)]
 pub(crate) struct Fleet {
     /// Paired vehicles that are being heard, by system id.
@@ -197,7 +205,17 @@ pub(crate) struct Fleet {
     /// Vehicles the user disconnected on a shared link; ignored until reconnecting.
     ignored: BTreeSet<u8>,
     /// The newest fleet command for each vehicle; older ones stop at the next step.
+    /// Only commands that steer (`FleetAction::steers`), formation and
+    /// follow-me set it, so a camera trigger never cancels a Return that is
+    /// still being sent, nor takes a wingman out of its formation.
     pub(crate) current_job: BTreeMap<u8, u64>,
+    /// The newest command that doesn't steer (camera, gimbal, home, mission
+    /// upload...), per vehicle. It runs beside `current_job`: a newer one
+    /// supersedes it, and so does a newer steering command.
+    pub(crate) side_job: BTreeMap<u8, u64>,
+    /// The newest steering command for each vehicle: formation flight names
+    /// it when a wingman leaves ("Left: you sent it Fly to").
+    pub(crate) last_steer: BTreeMap<u8, LastCommand>,
     /// Vehicles heard on more than one link (the same vehicle, not a clash).
     mirrors: crate::mirror::Mirrors,
 }
@@ -520,6 +538,59 @@ pub enum FleetAction {
 }
 
 impl FleetAction {
+    /// The command's kind as the app names it (its serde tag, "flyTo").
+    pub fn kind(&self) -> &'static str {
+        match self {
+            FleetAction::Arm => "arm",
+            FleetAction::Disarm => "disarm",
+            FleetAction::Takeoff { .. } => "takeoff",
+            FleetAction::Mode { .. } => "mode",
+            FleetAction::Rtl { .. } => "rtl",
+            FleetAction::Land => "land",
+            FleetAction::StartMission => "startMission",
+            FleetAction::Hold => "hold",
+            FleetAction::Pause => "pause",
+            FleetAction::Continue => "continue",
+            FleetAction::ChangeAlt { .. } => "changeAlt",
+            FleetAction::FlyTo { .. } => "flyTo",
+            FleetAction::Orbit { .. } => "orbit",
+            FleetAction::Roi { .. } => "roi",
+            FleetAction::RoiNone => "roiNone",
+            FleetAction::TriggerCamera => "triggerCamera",
+            FleetAction::SetHome { .. } => "setHome",
+            FleetAction::SetOrigin { .. } => "setOrigin",
+            FleetAction::Gimbal { .. } => "gimbal",
+            FleetAction::MissionCurrent { .. } => "missionCurrent",
+            FleetAction::JumpTag { .. } => "jumpTag",
+            FleetAction::LoiterRadius { .. } => "loiterRadius",
+            FleetAction::ChangeSpeed { .. } => "changeSpeed",
+            FleetAction::UploadMission { .. } => "uploadMission",
+            FleetAction::FlyMission { .. } => "flyMission",
+        }
+    }
+
+    /// The command takes over where the vehicle goes (a new mode, a point to
+    /// fly to, disarm). A wingman sent one leaves its formation. Camera,
+    /// gimbal, home, mission edits, loiter radius and speed don't: the
+    /// formation keeps flying it (and keeps setting a plane's speed).
+    pub fn steers(&self) -> bool {
+        !matches!(
+            self,
+            FleetAction::Arm
+                | FleetAction::Roi { .. }
+                | FleetAction::RoiNone
+                | FleetAction::TriggerCamera
+                | FleetAction::SetHome { .. }
+                | FleetAction::SetOrigin { .. }
+                | FleetAction::Gimbal { .. }
+                | FleetAction::MissionCurrent { .. }
+                | FleetAction::JumpTag { .. }
+                | FleetAction::LoiterRadius { .. }
+                | FleetAction::ChangeSpeed { .. }
+                | FleetAction::UploadMission { .. }
+        )
+    }
+
     fn name(&self) -> String {
         match self {
             FleetAction::Arm => "ARM".into(),
@@ -1649,6 +1720,7 @@ impl Gcs {
                 f.unpaired_on.insert((sysid, e.link_id));
             }
             f.current_job.remove(&sysid);
+            f.side_job.remove(&sysid);
             was
         };
         if !was {
@@ -1788,6 +1860,7 @@ impl Gcs {
                 // Nothing still queued for the old id may reach the drone
                 // that takes it next.
                 f.current_job.remove(&sysid);
+                f.side_job.remove(&sysid);
                 f.vehicles.remove(&sysid);
             }
             let new_url = f
@@ -1858,6 +1931,8 @@ impl Gcs {
             match self.pair_add_locked(&mut f, sysid, link) {
                 Ok(a) => {
                     f.current_job.remove(&sysid);
+                    f.side_job.remove(&sysid);
+                    f.side_job.remove(&sysid);
                     Ok(a)
                 }
                 Err(e) => {
@@ -2135,8 +2210,19 @@ impl Gcs {
         let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
         {
             let mut f = self.inner.fleet.lock().unwrap();
+            let last = LastCommand {
+                job,
+                kind: action.kind(),
+                steers: action.steers(),
+            };
             for s in &targets {
-                f.current_job.insert(*s, job);
+                if last.steers {
+                    f.current_job.insert(*s, job);
+                    f.side_job.remove(s);
+                    f.last_steer.insert(*s, last.clone());
+                } else {
+                    f.side_job.insert(*s, job);
+                }
             }
         }
         let gap = if gap_s.is_finite() {
@@ -2187,7 +2273,8 @@ impl Gcs {
     }
 
     pub(crate) fn is_current(&self, job: u64, sys: u8) -> bool {
-        self.inner.fleet.lock().unwrap().current_job.get(&sys) == Some(&job)
+        let f = self.inner.fleet.lock().unwrap();
+        f.current_job.get(&sys) == Some(&job) || f.side_job.get(&sys) == Some(&job)
     }
 
     pub(crate) fn fleet_target(&self, sys: u8) -> Result<Target, Error> {
@@ -3549,7 +3636,7 @@ impl Gcs {
     }
 
     /// Read a parameter by name from a fleet member: (type, raw value decoded).
-    fn read_param_from(&self, v: &Target, name: &str) -> Option<(u8, f64)> {
+    pub(crate) fn read_param_from(&self, v: &Target, name: &str) -> Option<(u8, f64)> {
         if v.slow {
             return None;
         }
