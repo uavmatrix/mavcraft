@@ -399,7 +399,10 @@ export function FlightGadget({
                 onBlur={() => holdBuiltin(e, item, false)}
               >
                 <Icon size={13} className="shrink-0" style={{ color: on ? "#fff" : c }} />
-                <span className={label.value ? "num font-medium" : ""}>{label.text}</span>
+                {/* A live value reserves room for its sign and widest digits, so a "-" or a bigger number never resizes the row. */}
+                <span className={label.value ? "num font-medium inline-block text-end" : ""} style={label.value ? { minWidth: valueMinCh(e.builtin!) } : undefined}>
+                  {label.text}
+                </span>
               </button>,
             );
           }
@@ -599,6 +602,14 @@ function ShowField({ show, onChange }: { show: Show; onChange: (s: Show) => void
       </div>
     </div>
   );
+}
+
+/**
+ * Width reserved for a built-in's live value or step face, in ch (the mono digit width):
+ * sign, up to four digits and a unit, so the gadget keeps its size when the sign flips.
+ */
+function valueMinCh(b: Builtin): string {
+  return `${b === "speed" ? 9 : 7}ch`;
 }
 
 /** "+10 m", "−2 m/s": the face of a step button, in the display unit. */
