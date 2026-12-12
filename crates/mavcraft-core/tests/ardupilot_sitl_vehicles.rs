@@ -200,7 +200,11 @@ fn ardupilot_plane_sitl() {
     // itself; no Copter aux function, no motor test.
     assert!(matches!(gcs.takeoff(30.0), Err(Error::NotArmed)));
     assert!(!gcs.telemetry().armed, "a refused takeoff must not arm");
-    assert_eq!(gcs.telemetry().mode, "RTL", "a refused takeoff must not change mode");
+    assert_eq!(
+        gcs.telemetry().mode,
+        "RTL",
+        "a refused takeoff must not change mode"
+    );
     assert!(matches!(
         gcs.aux_function(2, 2),
         Err(Error::NotForVehicle(_))
