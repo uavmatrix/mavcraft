@@ -104,6 +104,10 @@ pub struct StateFrame {
     /// Video is shared: the viewer shows a video tile (frames are kinds 4-6).
     #[serde(default, skip_serializing_if = "is_false")]
     pub video: bool,
+    /// The sender's map look, "light" or "dark": the viewer's map follows it
+    /// until the viewer picks one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map: Option<String>,
 }
 
 fn is_false(b: &bool) -> bool {

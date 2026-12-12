@@ -4,9 +4,9 @@
 // with Video on and someone is watching; otherwise nothing is encoded or sent.
 //
 // Wire form (inside the sealed frames, so the relay never sees it):
-// - config: JSON { v: 2, streams: [{ name, color, vehicle, codec, description, width, height } | null, …] },
+// - config: JSON { v: 3, streams: [{ name, color, vehicle, codec, description, width, height } | null, …] },
 //   by stream number; sent before every key frame of any stream.
-// - frame: [timestamp µs i64 LE][stream u8][AVC data].
+// - frame: [timestamp µs i64 LE][stream u8][frame number u16 LE, per stream][AVC data].
 import { invoke } from "@tauri-apps/api/core";
 import { fitRect, pictureOf, pickEncoder, sourceSize, videoViewUrls, wireFrame } from "./hudOutput";
 import { shownStreams, sourceName } from "./video";
@@ -81,7 +81,7 @@ export function pickStreams(shown: string[], onScreen: string[], max = SHARE_MAX
 
 /** The config message for the core: [0, JSON…]. */
 export function wireConfigs(streams: (object | null)[]): Uint8Array {
-  const json = new TextEncoder().encode(JSON.stringify({ v: 2, streams }));
+  const json = new TextEncoder().encode(JSON.stringify({ v: 3, streams }));
   const out = new Uint8Array(1 + json.length);
   out.set(json, 1);
   return out;
@@ -181,6 +181,7 @@ function start(url: string, stream: number, config: VideoEncoderConfig, fps: num
   let closed = false;
   let forceKey = false;
   let decoder: { codec: string; description: number[]; width: number; height: number } | null = null;
+  let seq = 0;
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
       if (closed) return;
@@ -196,9 +197,14 @@ function start(url: string, stream: number, config: VideoEncoderConfig, fps: num
         configs[stream] = { ...describe(url, stream), ...decoder };
         send(wireConfigs(configs));
       }
-      const data = new Uint8Array(1 + chunk.byteLength);
+      // [stream][frame number u16 LE][AVC]: a gap tells the viewer a frame was
+      // dropped on the way, so it waits for a key frame instead of showing garbage.
+      const data = new Uint8Array(3 + chunk.byteLength);
       data[0] = stream;
-      chunk.copyTo(data.subarray(1));
+      data[1] = seq & 0xff;
+      data[2] = (seq >> 8) & 0xff;
+      seq = (seq + 1) & 0xffff;
+      chunk.copyTo(data.subarray(3));
       send(wireFrame(chunk.type === "key", chunk.timestamp, data));
     },
     error: () => fail(),

@@ -64,6 +64,8 @@ pub struct Opts {
     pub missions: Vec<UiMission>,
     /// The main video is shared too (the UI encodes and pushes it).
     pub video: bool,
+    /// MavCraft's map is dark (Map drawer › Dark map): the viewer's map follows.
+    pub map_dark: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -200,6 +202,7 @@ fn run(
                     .unwrap_or(0),
                 title: opts_now.title.clone(),
                 video: opts_now.video,
+                map: Some(if opts_now.map_dark { "dark" } else { "light" }.into()),
                 vehicles: fleet
                     .iter()
                     .map(|v| shared_vehicle(v, ids.of(v.sysid), &opts_now))
