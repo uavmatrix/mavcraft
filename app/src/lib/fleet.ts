@@ -25,6 +25,7 @@ import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadi
 import { fmtUnit } from "./units";
 import { linkLabel } from "./linkLabel";
 import { useLogs } from "./logs";
+import { focusMain, mainOnly } from "./popout";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -189,11 +190,16 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
   s.setSettings({ vehicleMeta: { ...s.settings.vehicleMeta, [sysid]: { ...cur, ...p } } });
 }
 
-/** Open the Connections drawer at its "Add vehicle" panel: one more vehicle next to those connected. */
-export function openAddDrone() {
+/**
+ * Open the Connections drawer at its "Add vehicle" panel: one more vehicle next to those connected.
+ * The drawer is in the main window, so a popped-out Fleet panel opens it there.
+ */
+export const openAddDrone = mainOnly("openAddDrone", () => {
   useFleet.getState().set({ addDrone: true });
   useApp.getState().showDrawer("link");
-}
+  // Asked from a pop-out: the drawer is here, so come to the front.
+  void focusMain();
+});
 
 /** True when the fleet UI is worth showing: two vehicles, or a new vehicle to add. */
 export function useFleetShown() {

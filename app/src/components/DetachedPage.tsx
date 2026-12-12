@@ -1,4 +1,4 @@
-// A Setup, Tools or Parameters page in its own window (right-click the page
+// A Setup, Tools or Parameters page (or the Fly view's Messages or Fleet panel) in its own window (right-click the page
 // in the navigation > Open in new window; lib/pageWindows.ts). The page is the
 // same component the main window shows, without the page list. Menus, the
 // palette, the confirm dialog and toasts come from the shared window shell, so
@@ -7,6 +7,8 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { inTauri } from "../lib/core";
+import { startFleetBridge } from "../lib/fleet";
+import { startFollowBridge } from "../lib/follow";
 import { startJoyBridge } from "../lib/joystick";
 import { backHome, samePage, shownPage, usePageNav } from "../lib/pageNav";
 import { pageKey, pageTitle, pageWindowTitle, type PageRef } from "../lib/pageWindows";
@@ -14,6 +16,7 @@ import { useApp } from "../lib/store";
 import { ParamsView } from "../views/ParamsView";
 import { SetupView } from "../views/SetupView";
 import { ToolsView } from "../views/ToolsView";
+import { FleetPanel } from "./FleetPanel";
 import { Messages } from "./Messages";
 import { PopoutShell } from "./WindowShell";
 
@@ -40,6 +43,13 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
     if (inTauri && page.view === "setup" && page.page === "joystick") void startJoyBridge();
   }, [page]);
 
+  // The Fleet panel watches the fleet as the Fly map window does; the main window owns pairing.
+  useEffect(() => {
+    if (!inTauri || home.view !== "fleet") return;
+    startFollowBridge(false);
+    void startFleetBridge(true).catch(() => {});
+  }, [home]);
+
   return (
     // isolate: a page's map (log review, CAN bus) keeps Leaflet's z-indexes under the menus.
     <PopoutShell className="bg-bg text-fg overflow-hidden isolate flex flex-col" data-page-window={pageKey(home)}>
@@ -55,6 +65,8 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
       <div className="relative flex-1 min-h-0">
         {page.view === "messages" ? (
           <Messages windowed />
+        ) : page.view === "fleet" ? (
+          <FleetPanel windowed />
         ) : page.view === "params" ? (
           <ParamsView windowed filter={paramFilter ?? undefined} filterSeq={filterSeq} />
         ) : page.view === "tools" ? (

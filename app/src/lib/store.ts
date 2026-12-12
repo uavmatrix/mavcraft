@@ -137,7 +137,7 @@ export interface Settings {
   recentVideo: string[];
   /** Extra video streams shown as tiles over the Fly view (the main stream is `videoUrl`). */
   videoTiles: VideoTile[];
-  /** Minimized views, kept across restarts: "mainPanel", "hudPanel" or a tile's stream URL. */
+  /** Minimized views, kept across restarts: "mainPanel", "hudPanel", "fleetPanel", "telemetry" or a tile's stream URL. */
   minimized: string[];
   /** Which view fills the main area, kept across restarts. */
   mainView: "map" | "video";
@@ -197,6 +197,8 @@ export interface Settings {
    * main panel). Its height is free; saves from before had none and keep their old shape.
    */
   hudPanel: { x: number; y: number; w: number; h?: number } | null;
+  /** The Fly view's Fleet card: position and width (null = top left, settled clear of the panels). */
+  fleetPanel: { x: number; y: number; w: number } | null;
   planOpen: boolean;
   planH: number;
   /** Cruise speed for ETA, m/s. */
@@ -376,6 +378,7 @@ export const DEFAULT_SETTINGS: Settings = {
   panelTemplates: [],
   mainPanel: null,
   hudPanel: null,
+  fleetPanel: null,
   hudPinned: false,
   planOpen: true,
   planH: 300,

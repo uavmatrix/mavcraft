@@ -9,7 +9,9 @@ import { goView } from "../lib/calCancel";
 import { APP_TABS, stateText, useTabStates } from "./Drawers";
 import branding from "../branding.json";
 import { setMinimized, sourceName } from "../lib/video";
-import { openPageMenu, parsePageKey, type PageKey } from "../lib/pageWindows";
+import { openPageMenu, parsePageKey, usePageWindows, type PageKey } from "../lib/pageWindows";
+import { useFleetShown } from "../lib/fleet";
+import { fleetPoppedOut } from "../lib/fleetWindow";
 import { useTools } from "../lib/tools";
 
 /** Right-click Setup, Params or Tools: open the page that view shows in a window of its own. */
@@ -304,6 +306,8 @@ function MinimizedChips() {
   // A camera may be recording here or in its own window.
   const recording = useApp((s) => s.recording);
   const recordingElsewhere = useApp((s) => s.recordingElsewhere);
+  const fleetOut = usePageWindows((p) => fleetPoppedOut(p.open));
+  const fleetShown = useFleetShown() && !fleetOut;
   if (!onFly || !minimized.length) return null;
   // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
   // The chip says "Cam 1"; the tooltip names the vehicle and camera ("DF3 · Camera 1").
@@ -320,6 +324,8 @@ function MinimizedChips() {
   if (minimized.includes("mainPanel")) chips.push(videoOn ? cam("mainPanel", mainUrl, 1) : { ...hud, id: "mainPanel" });
   if (minimized.includes("hudPanel")) chips.push(hud);
   if (minimized.includes("telemetry")) chips.push({ id: "telemetry", label: t("tele.chip"), short: t("tele.chipShort"), Icon: Activity });
+  // Only while the fleet is worth showing (two vehicles...), as its card is.
+  if (minimized.includes("fleetPanel") && fleetShown) chips.push({ id: "fleetPanel", label: t("fleet.title"), short: t("fleet.title"), Icon: Layers });
   tiles.forEach((v, i) => {
     if (minimized.includes(v.url)) chips.push(cam(v.url, v.url, i + (videoOn ? 2 : 1)));
   });
