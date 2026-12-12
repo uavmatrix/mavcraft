@@ -98,6 +98,10 @@ pub struct Status {
     pub ended: Option<Ended>,
     /// The last connection problem, while not live.
     pub problem: Option<String>,
+    /// Times video waiting to go out was dropped because the upload was too slow.
+    pub video_drops: u64,
+    /// Video frames waiting to go out right now.
+    pub video_queue: u32,
 }
 
 #[derive(Default)]
@@ -289,15 +293,32 @@ impl Share {
     }
 
     pub fn status(&self) -> Status {
-        self.inner
+        let mut s = self
+            .inner
             .status
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .clone()
+            .clone();
+        s.video_queue = self
+            .inner
+            .outbox
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .video
+            .len() as u32;
+        s
     }
 
     pub fn is_ended(&self) -> bool {
         self.status().ended.is_some()
+    }
+
+    fn video_dropped(&self) {
+        self.inner
+            .status
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .video_drops += 1;
     }
 
     fn put(&self, kind: Kind, plain: &[u8]) -> Result<(), Error> {
@@ -316,6 +337,7 @@ impl Share {
                 o.video_need_key = false;
                 if o.video.len() >= VIDEO_QUEUE {
                     o.video.clear();
+                    self.video_dropped();
                 }
                 o.video.push_back(frame);
             }
@@ -327,6 +349,7 @@ impl Share {
                     // Behind: drop what waits and pick up at the next key frame.
                     o.video.clear();
                     o.video_need_key = true;
+                    self.video_dropped();
                     return Ok(());
                 }
                 o.video.push_back(frame);

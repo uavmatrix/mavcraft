@@ -16,6 +16,33 @@ import { workerClock } from "./workerClock";
 /** At most this many streams go out at once. */
 export const SHARE_MAX_STREAMS = 3;
 
+/** Picked in the Share drawer. */
+export type ShareQuality = "auto" | "low" | "medium" | "high";
+export const SHARE_QUALITIES: ShareQuality[] = ["auto", "low", "medium", "high"];
+
+/** Quality steps, best first; Auto moves between `medium` (1) and `minimal` (3). */
+const LEVELS = {
+  one: [
+    { width: 1920, height: 1080, fps: 25, kbps: 2500 },
+    { width: 1280, height: 720, fps: 20, kbps: 1000 },
+    { width: 854, height: 480, fps: 15, kbps: 500 },
+    { width: 640, height: 360, fps: 10, kbps: 250 },
+  ],
+  many: [
+    { width: 1280, height: 720, fps: 20, kbps: 1100 },
+    { width: 854, height: 480, fps: 15, kbps: 650 },
+    { width: 640, height: 360, fps: 12, kbps: 300 },
+    { width: 426, height: 240, fps: 10, kbps: 150 },
+  ],
+};
+export const AUTO_BEST = 1;
+export const AUTO_WORST = 3;
+
+/** The step a quality starts at. */
+export function qualityLevel(q: ShareQuality): number {
+  return q === "high" ? 0 : q === "low" ? 2 : 1;
+}
+
 export interface StreamPlan {
   width: number;
   height: number;
@@ -23,11 +50,20 @@ export interface StreamPlan {
   kbps: number;
 }
 
-/** Size and rate per stream: one stream gets 720p; with more, each is smaller
- * so the total stays around 2 Mbit/s and within the relay's limits. */
-export function streamPlan(count: number): StreamPlan {
-  if (count <= 1) return { width: 1280, height: 720, fps: 20, kbps: 1000 };
-  return { width: 854, height: 480, fps: 15, kbps: 650 };
+/** Size and rate per stream at a quality step: with more streams each is
+ * smaller, so the total stays within the relay's limits (~4 Mbit/s). */
+export function streamPlan(count: number, level = 1): StreamPlan {
+  const steps = count <= 1 ? LEVELS.one : LEVELS.many;
+  return steps[Math.max(0, Math.min(steps.length - 1, level))];
+}
+
+/** Auto: one step down when the upload fell behind since the last check
+ * (video dropped, or a long queue), one step up after `upAfter` good checks. */
+export function autoStep(level: number, behind: boolean, goodChecks: number, upAfter = 15): { level: number; good: number } {
+  if (behind) return { level: Math.min(AUTO_WORST, level + 1), good: 0 };
+  const good = goodChecks + 1;
+  if (good >= upAfter && level > AUTO_BEST) return { level: level - 1, good: 0 };
+  return { level, good };
 }
 
 /** Whether the encoders should run now. */
@@ -60,6 +96,16 @@ interface Run {
 }
 
 let runs: Run[] = [];
+let runLevel = -1;
+let level = 1;
+
+/** The quality step to send at (Auto changes it as the upload copes). */
+export function setShareVideoLevel(l: number) {
+  level = l;
+}
+export function shareVideoLevel(): number {
+  return level;
+}
 let wanted = false;
 let starting = false;
 let inFlight = 0;
@@ -85,12 +131,13 @@ export async function syncShareVideo(want: boolean) {
   if (!want) return stopAll();
   if (starting) return;
   const urls = pickStreams(shownStreams(), videoViewUrls());
-  if (urls.length === runs.length && urls.every((u, i) => runs[i].url === u)) return;
+  if (runLevel === level && urls.length === runs.length && urls.every((u, i) => runs[i].url === u)) return;
   stopAll();
   if (!urls.length) return;
   starting = true;
   try {
-    const plan = streamPlan(urls.length);
+    runLevel = level;
+    const plan = streamPlan(urls.length, level);
     const enc = await pickEncoder(plan.width, plan.height, plan.fps, plan.kbps);
     // Video may have been turned off, or the last viewer left, meanwhile.
     if (!enc || !wanted || runs.length) return;

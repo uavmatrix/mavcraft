@@ -47,6 +47,14 @@
     "videoHelp": "Every video view on screen, up to three, named like here. One stream goes at 720p (about 1 Mbit/s of your upload), more at 480p (about 2 Mbit/s in all). Sent only while someone is watching. Also encrypted.",
     "homeHelp": "Off by default: home is often where someone lives. The track also leaves out the area around home, but a vehicle standing there still shows where it is."
   },
+  "quality": "Video quality",
+  "qualityHelp": "Auto starts at 720p and steps down by itself when your upload can't keep up, then back up when it can. Lower also uses less CPU.",
+  "qualities": {
+    "auto": "Auto",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
   "expires": "Link ends after",
   "hours_one": "{{count}} hour",
   "hours_other": "{{count}} hours",

@@ -76,3 +76,24 @@ describe("shared video streams", () => {
     expect(streamPlan(3).kbps * 3).toBeLessThanOrEqual(2000);
   });
 });
+
+import { autoStep, qualityLevel } from "./shareVideo";
+
+describe("share video quality", () => {
+  it("maps picks to steps and keeps the relay limit", () => {
+    expect(qualityLevel("high")).toBe(0);
+    expect(qualityLevel("auto")).toBe(1);
+    expect(qualityLevel("low")).toBe(2);
+    expect(streamPlan(1, 0).height).toBe(1080);
+    expect(streamPlan(3, 0).kbps * 3).toBeLessThanOrEqual(3600);
+    expect(streamPlan(1, 9).height).toBe(360);
+  });
+  it("auto steps down when behind and back up after a calm while", () => {
+    expect(autoStep(1, true, 4)).toEqual({ level: 2, good: 0 });
+    expect(autoStep(3, true, 0).level).toBe(3);
+    let s = { level: 3, good: 0 };
+    for (let i = 0; i < 15; i++) s = autoStep(s.level, false, s.good);
+    expect(s.level).toBe(2);
+    expect(autoStep(1, false, 20).level).toBe(1);
+  });
+});

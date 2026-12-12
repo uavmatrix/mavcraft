@@ -10,7 +10,7 @@ import { activeNow, useFleet, vehicleColor, vehicleName } from "./fleet";
 import { useGeo, type FenceZone } from "./geofence";
 import { isNavWithPosition } from "./mission";
 import { definePrefs } from "./prefs";
-import { shareVideoKeyFrame, syncShareVideo, wantVideo } from "./shareVideo";
+import { autoStep, qualityLevel, setShareVideoLevel, shareVideoKeyFrame, shareVideoLevel, syncShareVideo, wantVideo, type ShareQuality } from "./shareVideo";
 import { useApp } from "./store";
 
 export interface ShareShow {
@@ -51,6 +51,10 @@ export interface ShareStatus {
   expiresAt: number;
   ended: ShareEnded | null;
   problem: string | null;
+  /** Times queued video was dropped because the upload was too slow. */
+  videoDrops?: number;
+  /** Video frames waiting to go out. */
+  videoQueue?: number;
 }
 
 export interface ShareInfo {
@@ -79,6 +83,8 @@ export const useSharePrefs = definePrefs("share", {
   vehicles: [] as number[],
   /** Off by default: video uses the uplink, about 1 Mbit/s while someone watches. */
   video: false,
+  /** Auto steps down when the upload can't keep up, and back up after a while. */
+  quality: "auto" as ShareQuality,
 });
 
 interface ShareState {
@@ -236,13 +242,35 @@ export function startShareBridge() {
     viewers = n;
     void syncShareVideo(wantVideo(isSharing(s.info), useSharePrefs.getState().video, n));
   });
+  let quality: ShareQuality | null = null;
+  let drops = 0;
+  let good = 0;
   useSharePrefs.subscribe((p) => {
+    if (p.quality !== quality) {
+      quality = p.quality;
+      good = 0;
+      setShareVideoLevel(qualityLevel(p.quality));
+    }
     const info = useShare.getState().info;
     void syncShareVideo(wantVideo(isSharing(info), p.video, info?.status.viewers ?? 0));
   });
+  quality = useSharePrefs.getState().quality;
+  setShareVideoLevel(qualityLevel(quality));
   setInterval(() => {
     // Streams opened or closed since: start or stop their encoders.
     const info = useShare.getState().info;
+    // Auto quality: follow how well the upload keeps up.
+    const st = info?.status;
+    if (st) {
+      const d = st.videoDrops ?? 0;
+      const behind = d > drops || (st.videoQueue ?? 0) > 30;
+      drops = d;
+      if (useSharePrefs.getState().quality === "auto" && st.viewers > 0) {
+        const next = autoStep(shareVideoLevel(), behind, good);
+        good = next.good;
+        setShareVideoLevel(next.level);
+      }
+    }
     void syncShareVideo(wantVideo(isSharing(info), useSharePrefs.getState().video, info?.status.viewers ?? 0));
     if (!info?.active) return;
     void shareCore

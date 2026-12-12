@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Check, Clock, Copy, Eye, Lock, Plus, RefreshCw, Share2, Square, Users } from "lucide-react";
 import qrcode from "qrcode-generator";
 import { Row, SectionTitle } from "./ParamControls";
+import { SHARE_QUALITIES } from "../lib/shareVideo";
 import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
 import {
@@ -190,6 +191,17 @@ export function ShareDrawer() {
           <small className="block text-[11px] text-dim">{t("share.what.videoHelp")}</small>
         </span>
       </label>
+      {p.video && (
+        <Row label={t("share.quality")} help={t("share.qualityHelp")}>
+          <div className="seg">
+            {SHARE_QUALITIES.map((q) => (
+              <button key={q} data-on={p.quality === q} onClick={() => p.set({ quality: q })} data-testid={`share-quality-${q}`}>
+                {t(`share.qualities.${q}`)}
+              </button>
+            ))}
+          </div>
+        </Row>
+      )}
 
       <SectionTitle>{t("share.expires")}</SectionTitle>
       <div className="px-3 pb-2">
