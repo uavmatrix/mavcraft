@@ -24,15 +24,50 @@ const pickOf = (f: FleetPick): FleetPick => ({ selection: f.selection, follow: f
 export const samePick = (a: FleetPick, b: FleetPick) =>
   a.follow === b.follow && a.fitAll === b.fitAll && a.selection.length === b.selection.length && a.selection.every((x, i) => x === b.selection[i]);
 
-/** A pick from another window, as this window's store takes it: only ids it knows (when it knows any yet). */
+/**
+ * The pick the user made last, in any window. A window shows the part of it
+ * whose vehicles it knows: a vehicle that joined and is not in this window's
+ * fleet list yet is kept here and selected once the list catches up, so the
+ * windows never end up with different command targets.
+ */
+let wanted: FleetPick = { selection: [], follow: null, fitAll: true };
+
+/** The pick as a window with these vehicles shows it. */
+export const pickFor = (p: FleetPick, vehicles: readonly { sysid: number }[]): FleetPick => {
+  const here = new Set(vehicles.map((v) => v.sysid));
+  return { ...p, selection: p.selection.filter((x) => here.has(x)) };
+};
+
+/** A pick from another window: remember it, and show what this window can. */
 export function applyPick(p: FleetPick) {
   if (!p || !Array.isArray(p.selection)) return;
+  wanted = { selection: p.selection.filter((x) => typeof x === "number"), follow: typeof p.follow === "number" ? p.follow : null, fitAll: !!p.fitAll };
   const f = useFleet.getState();
-  const known = new Set(f.vehicles.map((v) => v.sysid));
-  const selection = p.selection.filter((x) => typeof x === "number" && (!known.size || known.has(x)));
-  const next = { selection, follow: typeof p.follow === "number" ? p.follow : null, fitAll: !!p.fitAll };
+  const next = pickFor(wanted, f.vehicles);
   if (!samePick(next, pickOf(f))) f.set(next);
 }
+
+/**
+ * A change in this window's fleet store. Returns the pick to send to the other
+ * windows when the user changed it here, or null. Pruning to the vehicles this
+ * window knows is not sent (another window may know them already), and a fleet
+ * list that caught up gets the wanted vehicles selected again.
+ */
+export function onFleetChange(s: FleetPick & { vehicles: readonly { sysid: number }[] }, prev: FleetPick & { vehicles: readonly { sysid: number }[] }): FleetPick | null {
+  const now = pickOf(s);
+  const want = pickFor(wanted, s.vehicles);
+  if (samePick(now, want)) return null;
+  if (s.vehicles !== prev.vehicles && samePick(pickOf(prev), pickFor(wanted, prev.vehicles))) {
+    // The list changed under a pick that was in step: show the wanted one.
+    useFleet.getState().set(want);
+    return null;
+  }
+  wanted = now;
+  return now;
+}
+
+/** For tests: forget the wanted pick. */
+export const resetWanted = (p: FleetPick = { selection: [], follow: null, fitAll: true }) => void (wanted = p);
 
 let started = false;
 
@@ -54,9 +89,13 @@ export async function startFleetPickSync() {
   });
   // Only the main window answers a new window, so it hears one pick.
   if (WINDOW.kind === "main") await listen(WANT, () => void emit(PICK, { ...pickOf(useFleet.getState()), from: me } satisfies Msg));
+  wanted = pickOf(useFleet.getState());
   useFleet.subscribe((s, prev) => {
-    if (applying || samePick(pickOf(s), pickOf(prev))) return;
-    void emit(PICK, { ...pickOf(s), from: me } satisfies Msg);
+    if (applying) return;
+    applying = true;
+    const send = onFleetChange(s, prev);
+    applying = false;
+    if (send) void emit(PICK, { ...send, from: me } satisfies Msg);
   });
   if (WINDOW.kind !== "main") await emit(WANT);
 }
