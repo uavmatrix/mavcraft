@@ -22,6 +22,7 @@ import { noteOpenLinks } from "./savedFleets";
 import { linkName } from "./linkNames";
 import { isSimLink, simNumber } from "./simLinks";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
+import { armFirstFor, openArmFirst } from "./armFirst";
 import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
 import { fmtUnit } from "./units";
 import { linkLabel } from "./linkLabel";
@@ -353,6 +354,16 @@ export async function openFor(sysid: number, go: () => void) {
 // ------------------------------------------------------------------ commands
 
 export function openPreview(action: ActionKind, targets: number[], opts: PlanOptions = {}, source?: string) {
+  // One disarmed vehicle and a command that would do nothing until it is
+  // armed: the same "Needs arming first" dialog as everywhere else.
+  if (targets.length === 1) {
+    const intent = armFirstFor(action, targets[0], opts.mode);
+    if (intent) {
+      useFleet.getState().set({ menu: null });
+      openArmFirst({ intent, mode: action === "mode" ? opts.mode : undefined, sysid: targets[0] });
+      return;
+    }
+  }
   useFleet.getState().set({ dialog: { kind: "preview", action, targets, opts, source }, menu: null });
 }
 

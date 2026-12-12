@@ -5269,6 +5269,7 @@
     },
     "release": "Release to arm",
     "refused": "The vehicle refused",
+    "switchFailed": "Couldn't switch to {{name}}, so nothing was sent.",
     "onlyMode": "Only switch to {{mode}}",
     "onlyModeTip": "Change the mode without arming. Nothing happens until the vehicle is armed.",
     "checks": {
@@ -5277,6 +5278,7 @@
       "failing_other": "{{count}} arming checks failing",
       "ok": "No failing arming checks reported",
       "unknown": "Arming checks not reported yet",
+      "fleetWarning": "Latest message from the vehicle",
       "more": "+{{count}} more",
       "preflight_one": "Preflight checklist: {{count}} item open",
       "preflight_other": "Preflight checklist: {{count}} items open",

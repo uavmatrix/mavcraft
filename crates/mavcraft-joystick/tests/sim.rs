@@ -414,3 +414,36 @@ fn follows_the_active_vehicle_safely() {
     assert_eq!(gcs.target().0, 1);
     joy.shutdown();
 }
+
+/// A button for AUTO or Start mission on a disarmed copter isn't sent (AUTO
+/// would leave it unable to arm); the app gets `not_armed` and asks to arm.
+#[test]
+fn disarmed_mission_buttons_ask_to_arm_first() {
+    let r = setup(14696, false);
+    let mut p = r.joy.profile("pad");
+    p.buttons[0].action = Action::Mode {
+        mode: "AUTO".into(),
+    };
+    r.joy.set_profile("pad", p);
+    r.joy.enable(false).unwrap();
+    let before = r.gcs.telemetry().mode.clone();
+    r.dev.set("pad", "b0", 1.0);
+    wait_until("not_armed event", Duration::from_secs(5), || {
+        r.events.lock().unwrap().iter().any(|e| {
+            matches!(
+                e,
+                JoyEvent::Action {
+                    action: Action::Mode { .. },
+                    ok: false,
+                    code: Some(c),
+                    ..
+                } if c == "not_armed"
+            )
+        })
+    });
+    r.dev.set("pad", "b0", 0.0);
+    sleep(Duration::from_millis(500));
+    assert_eq!(r.gcs.telemetry().mode, before, "mode left alone");
+    assert!(!r.gcs.telemetry().armed);
+    r.joy.shutdown();
+}

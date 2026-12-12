@@ -8,7 +8,7 @@ import { CircleAlert, CircleCheck, ShieldAlert, X } from "lucide-react";
 import { armFirstGo, armFirstOnlyMode, closeArmFirst, useArmFirst } from "../lib/armFirst";
 import { useAutopilotChecks } from "../lib/autopilotChecks";
 import { useChecklist } from "../lib/preflight";
-import { vehicleName } from "../lib/fleet";
+import { useFleet, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
 import { SlideToConfirm } from "./SlideToConfirm";
 
@@ -20,16 +20,22 @@ export function ArmFirstDialog() {
   const ask = useArmFirst((a) => a.ask);
   const busy = useArmFirst((a) => a.busy);
   const error = useArmFirst((a) => a.error);
-  const sysid = useApp((s) => s.t?.sysid ?? null);
-  const armed = useApp((s) => s.t?.armed ?? false);
+  const activeSysid = useApp((s) => s.t?.sysid ?? null);
+  const activeArmed = useApp((s) => s.t?.armed ?? false);
+  // Asked for the active vehicle when it was active; otherwise a fleet vehicle.
+  const forActive = useArmFirst((a) => a.forActive);
+  const fleetV = useFleet((f) => (ask ? f.vehicles.find((v) => v.sysid === ask.sysid) : undefined));
   const setSettings = useApp((s) => s.setSettings);
 
   // Another vehicle became active, or this one was armed some other way: the
   // question is moot. Not while a refusal is shown: arming may have worked and
   // the takeoff been refused, and that must stay on screen.
   useEffect(() => {
-    if (ask && !busy && (sysid !== ask.sysid || (armed && !error))) closeArmFirst();
-  }, [ask, busy, sysid, armed, error]);
+    if (!ask || busy) return;
+    const gone = forActive ? activeSysid !== ask.sysid : !fleetV;
+    const armed = forActive ? activeArmed : !!fleetV?.armed;
+    if (gone || (armed && !error)) closeArmFirst();
+  }, [ask, busy, forActive, activeSysid, activeArmed, fleetV, error]);
 
   useEffect(() => {
     if (!ask) return;
@@ -85,7 +91,7 @@ export function ArmFirstDialog() {
           </label>
         )}
 
-        <ArmingChecks />
+        {forActive ? <ArmingChecks /> : <FleetArmingChecks warning={fleetV?.warning} />}
 
         {error && (
           <div className="mx-4 mb-2 rounded-md border border-bad/50 bg-bad/10 px-2.5 py-2 text-[12px]" role="alert" data-arm-first-error>
@@ -150,6 +156,20 @@ function ArmingChecks() {
           {t("armFirst.checks.preflight", { count: list.failing.length })}: {list.failing.join(" · ")}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Another vehicle of the fleet: its latest PreArm/warning text, if any. */
+function FleetArmingChecks({ warning }: { warning?: string | null }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mx-4 mb-2 rounded-md border border-line bg-raised/60 px-2.5 py-2 text-[12px]" data-arm-checks>
+      <div className={`flex items-center gap-1.5 font-semibold ${warning ? "text-warn" : "text-muted"}`}>
+        {warning ? <CircleAlert size={13} /> : <CircleCheck size={13} />}
+        {t(warning ? "armFirst.checks.fleetWarning" : "armFirst.checks.unknown")}
+      </div>
+      {warning && <div className="mt-1 text-[11.5px] text-warn">{warning}</div>}
     </div>
   );
 }

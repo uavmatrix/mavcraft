@@ -10,6 +10,8 @@ import { core } from "./core";
 import { waitsForArming, type ArmIntent } from "./armIntent";
 import { errorText, run } from "./actions";
 import { guard } from "./safety";
+import { makeActive, useFleet, vehicleName } from "./fleet";
+import type { ActionKind } from "./fleetPlan";
 import { useApp } from "./store";
 
 export { waitsForArming, type ArmIntent } from "./armIntent";
@@ -29,15 +31,44 @@ interface ArmFirstState {
   busy: boolean;
   /** Why the last try failed, in the vehicle's words when it gave them. */
   error: string | null;
+  /** The ask was for the active vehicle (direct commands); otherwise fleet jobs. */
+  forActive: boolean;
 }
 
-export const useArmFirst = create<ArmFirstState>(() => ({ ask: null, busy: false, error: null }));
+export const useArmFirst = create<ArmFirstState>(() => ({ ask: null, busy: false, error: null, forActive: true }));
 
-/** Open the "Needs arming first" dialog. */
-export function openArmFirst(a: Omit<ArmFirstAsk, "alt" | "sysid"> & { alt?: number }) {
+/**
+ * Open the "Needs arming first" dialog, for the active vehicle unless `sysid`
+ * names another vehicle of the fleet.
+ */
+export function openArmFirst(a: Omit<ArmFirstAsk, "alt" | "sysid"> & { alt?: number; sysid?: number }) {
   const s = useApp.getState();
-  if (!s.t) return;
-  useArmFirst.setState({ ask: { alt: s.settings.takeoffAlt, ...a, sysid: s.t.sysid }, busy: false, error: null });
+  const sysid = a.sysid ?? s.t?.sysid;
+  if (!sysid) return;
+  useArmFirst.setState({ ask: { alt: s.settings.takeoffAlt, ...a, sysid }, busy: false, error: null, forActive: s.t?.sysid === sysid });
+}
+
+/** Whether `sysid` is the vehicle on the link (the active one): its commands go the direct way. */
+export function isActive(sysid: number): boolean {
+  return useApp.getState().t?.sysid === sysid;
+}
+
+/**
+ * What arming would start when `action` goes to one disarmed fleet vehicle
+ * (Takeoff, Start mission, or a mode that waits for arming), or null.
+ * Every way to command a vehicle (drawer, right-click menu, Ctrl+K, buttons)
+ * comes here or through `changeMode`, so they all ask the same way.
+ */
+export function armFirstFor(action: ActionKind, sysid: number, mode?: string): ArmIntent | null {
+  const v = useFleet.getState().vehicles.find((x) => x.sysid === sysid);
+  const active = isActive(sysid);
+  const armed = active ? (useApp.getState().t?.armed ?? v?.armed) : v?.armed;
+  if (armed !== false) return null;
+  const cmds = active ? (useApp.getState().profile?.commands ?? v?.commands) : v?.commands;
+  if (action === "takeoff") return cmds?.takeoff || (v?.class === "plane" && v.vtol === "unknown") ? "takeoff" : null;
+  if (action === "startMission") return cmds?.mission ? "mission" : null;
+  if (action === "mode" && mode) return waitsForArming(cmds, mode);
+  return null;
 }
 
 export function closeArmFirst() {
@@ -107,6 +138,7 @@ export async function armFirstGo(): Promise<boolean> {
   const a = st.ask;
   if (!a || st.busy) return false;
   useArmFirst.setState({ busy: true, error: null });
+  if (!(await toTarget(a))) return false;
   try {
     const sent =
       a.intent === "takeoff"
@@ -125,6 +157,35 @@ export async function armFirstGo(): Promise<boolean> {
   }
 }
 
+/** Resolves true once the app's telemetry is for `sysid` (false after `ms`). */
+function activeSoon(sysid: number, ms = 3000): Promise<boolean> {
+  if (isActive(sysid)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => (unsub(), resolve(isActive(sysid))), ms);
+    const unsub = useApp.subscribe((s) => {
+      if (s.t?.sysid !== sysid) return;
+      clearTimeout(timer);
+      unsub();
+      resolve(true);
+    });
+  });
+}
+
+/**
+ * Another vehicle of the fleet: make it the active one first, so the slide
+ * runs the very same checked commands as for the active vehicle (one
+ * arm-and-takeoff / arm-and-start-mission, its own armed and link state in
+ * the safety guard). False, with the reason in the dialog, when it can't be.
+ */
+async function toTarget(a: ArmFirstAsk): Promise<boolean> {
+  if (useArmFirst.getState().forActive || isActive(a.sysid)) return true;
+  // The core switches at once; the telemetry the guard and the dialog read follows a moment later.
+  const ok = (await makeActive(a.sysid)) && (await activeSoon(a.sysid));
+  if (ok) useArmFirst.setState({ forActive: true });
+  else useArmFirst.setState({ busy: false, error: i18n.t("armFirst.switchFailed", { name: vehicleName(a.sysid) }) });
+  return ok;
+}
+
 /**
  * "Only switch mode": what the operator asked for, then a clear note that
  * nothing will happen until the vehicle is armed.
@@ -133,6 +194,7 @@ export async function armFirstOnlyMode(): Promise<boolean> {
   const a = useArmFirst.getState().ask;
   if (!a?.mode) return false;
   const mode = a.mode;
+  if (!(await toTarget(a))) return false;
   closeArmFirst();
   let accepted = false;
   await guard({ kind: "mode", mode }, async () => (accepted = (await run(core.setMode(mode).then(() => true))) === true));

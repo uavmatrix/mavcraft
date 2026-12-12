@@ -277,4 +277,14 @@ describe("takeoff and mission buttons on a disarmed vehicle", () => {
     expect(useArmFirst.getState().ask).toMatchObject({ intent: "takeoff", alt: 12 });
     closeArmFirst();
   });
+
+  it("a TAKEOFF mode button on a disarmed plane asks the same way", async () => {
+    const { useArmFirst, closeArmFirst } = await import("./armFirst");
+    closeArmFirst();
+    vehicle(profile("ardupilot", "plane"), false);
+    expect(await sendButton(btn({ type: "mode", mode: "TAKEOFF" }, { for: "ardupilot/plane" }), "slide")).toBe(false);
+    expect(sent()).toEqual([]);
+    expect(useArmFirst.getState().ask).toMatchObject({ intent: "takeoff", mode: "TAKEOFF" });
+    closeArmFirst();
+  });
 });
