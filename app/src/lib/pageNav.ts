@@ -33,7 +33,7 @@ export const usePageNav = create<PageNavStore>(() => ({ shown: null, paramFilter
 /** The page this window shows now. */
 export const shownPage = (home: PageRef, shown: PageRef | null): PageRef => shown ?? home;
 
-export const samePage = (a: PageRef, b: PageRef) => a.view === b.view && (a.view === "params" || a.view === "messages" || a.page === (b as typeof a).page);
+export const samePage = (a: PageRef, b: PageRef) => a.view === b.view && (!("page" in a) || a.page === (b as typeof a).page);
 
 /**
  * Leaving a Setup page while a calibration runs there would take away its

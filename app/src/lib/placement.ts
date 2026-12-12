@@ -30,6 +30,7 @@ export const ORDER = {
   minimizedChips: 5,
   mainPanel: 10,
   hudPanel: 20,
+  fleetPanel: 25,
   videoTile: 30,
   teleStrip: 50,
   headingLegend: 55,

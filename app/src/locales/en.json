@@ -3703,7 +3703,10 @@
     "count_other": "{{count}} vehicles",
     "toAll_one": "the only vehicle",
     "toAll_other": "all {{count}} vehicles",
-    "fitAll": "Show the whole fleet and keep it in view"
+    "fitAll": "Show the whole fleet and keep it in view",
+    "window": "Fleet",
+    "minimize": "Minimize the fleet into the navigation",
+    "popOut": "Open the fleet in its own window"
   },
   "pair": {
     "newTitle_one": "New vehicle seen",

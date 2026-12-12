@@ -16,19 +16,24 @@ import { useApp } from "./store";
 import { isSetupPage, type SetupPage } from "./setupPages";
 import { TOOLS_PAGES, type ToolsPage } from "./tools";
 
-/** "setup:<page>", "tools:<page>", "params" or "messages" (the Fly view's Messages panel). */
+/** "setup:<page>", "tools:<page>", "params", "messages" (the Fly view's Messages panel) or "fleet" (its Fleet panel). */
 export type PageKey = string;
 
-export type PageRef = { view: "setup"; page: SetupPage } | { view: "tools"; page: ToolsPage } | { view: "params" } | { view: "messages" };
+export type PageRef = { view: "setup"; page: SetupPage } | { view: "tools"; page: ToolsPage } | { view: "params" } | { view: "messages" } | { view: "fleet" };
 
 /** The Messages panel in a window of its own; the Fly view hides its strip while it is open. */
 export const MESSAGES_PAGE: PageKey = "messages";
+/** The Fleet panel (vehicle list, group commands, Hold to stop all) in a window of its own; the Fly view hides its card while it is open. */
+export const FLEET_PAGE: PageKey = "fleet";
+
+/** Pages that are a single panel with no page list: their key is the view's name. */
+const SINGLE = ["params", "messages", "fleet"] as const;
+const isSingle = (k: string): k is (typeof SINGLE)[number] => (SINGLE as readonly string[]).includes(k);
 
 /** What a page key names, or null for one that is not (or no longer) a page. */
 export function parsePageKey(key: unknown): PageRef | null {
   if (typeof key !== "string") return null;
-  if (key === "params") return { view: "params" };
-  if (key === "messages") return { view: "messages" };
+  if (isSingle(key)) return { view: key };
   // Checked against the real page lists, so a saved or typed key never reaches a view as an unknown page.
   const [view, page, ...rest] = key.split(":");
   if (rest.length) return null;
@@ -38,7 +43,7 @@ export function parsePageKey(key: unknown): PageRef | null {
 }
 
 export function pageKey(r: PageRef): PageKey {
-  return r.view === "params" || r.view === "messages" ? r.view : `${r.view}:${r.page}`;
+  return "page" in r ? `${r.view}:${r.page}` : r.view;
 }
 
 const LABEL_PREFIX = "page-";
@@ -51,7 +56,7 @@ export function pageOfLabel(label: string): PageKey | null {
   if (!label.startsWith(LABEL_PREFIX)) return null;
   const rest = label.slice(LABEL_PREFIX.length);
   // Page ids have no "-": the first one splits the view from the page.
-  const key = rest === "params" || rest === "messages" ? rest : rest.replace("-", ":");
+  const key = isSingle(rest) ? rest : rest.replace("-", ":");
   return parsePageKey(key) ? key : null;
 }
 
@@ -59,6 +64,7 @@ export function pageOfLabel(label: string): PageKey | null {
 export function pageTitle(r: PageRef): string {
   if (r.view === "params") return i18n.t("nav.params");
   if (r.view === "messages") return i18n.t("messages.window");
+  if (r.view === "fleet") return i18n.t("fleet.window");
   if (r.view === "tools") return i18n.t(`tools.pages.${r.page}`);
   const fw = useApp.getState().t?.firmware;
   const name = i18n.t(`setup.pages.${r.page}`);
@@ -84,10 +90,10 @@ async function openPageWindowHere(key: PageKey) {
   const w = new WebviewWindow(label, {
     url: `index.html#page=${key}`,
     title: pageWindowTitle(r),
-    width: r.view === "params" ? 1100 : r.view === "messages" ? 1000 : 980,
-    height: r.view === "messages" ? 420 : 760,
-    minWidth: 480,
-    minHeight: 320,
+    width: r.view === "params" ? 1100 : r.view === "messages" ? 1000 : r.view === "fleet" ? 480 : 980,
+    height: r.view === "messages" ? 420 : r.view === "fleet" ? 560 : 760,
+    minWidth: r.view === "fleet" ? 340 : 480,
+    minHeight: r.view === "fleet" ? 240 : 320,
   });
   usePageWindows.getState().opened(key);
   void w.once("tauri://destroyed", () => usePageWindows.getState().closed(key));

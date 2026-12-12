@@ -11,6 +11,7 @@ import { ResumeCard } from "../components/ResumeCard";
 import { Hud } from "../components/Hud";
 import { usePageWindows } from "../lib/pageWindows";
 import { messagesPoppedOut } from "../lib/messageLogSync";
+import { fleetPoppedOut } from "../lib/fleetWindow";
 import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
@@ -60,7 +61,10 @@ export function FlyView() {
   const hudMode = s.settings.hudOverVideo;
   const logH = useLogHeight();
   const messagesOut = usePageWindows((p) => messagesPoppedOut(p.open));
+  const fleetOut = usePageWindows((p) => fleetPoppedOut(p.open));
   const fleetShown = useFleetShown() && !replaying;
+  // The Fleet card on the view: not while it is in its own window or minimized into the navigation.
+  const fleetCard = fleetShown && !isPhone && !fleetOut && !s.settings.minimized.includes("fleetPanel");
   const armed = s.t?.armed ?? false;
   // Everything floating over the view is placed by lib/placement.ts.
   const root = useRef<HTMLDivElement>(null);
@@ -98,10 +102,10 @@ export function FlyView() {
           {videoMain ? (
             <SwapSlot host={videoHost} onSwap={isMobile ? undefined : swap} />
           ) : mapOut ? (
-            <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} />
+            <HudInPlace inset={fleetCard ? FLEET_W + 20 : 0} />
           ) : hudMain ? (
             <SwapSlot onSwap={swap} onContextMenu={openVideoMenu}>
-              <HudInPlace inset={fleetShown ? FLEET_W + 20 : 0} />
+              <HudInPlace inset={fleetCard ? FLEET_W + 20 : 0} />
             </SwapSlot>
           ) : (
             <SwapSlot host={mapHost} />
@@ -176,16 +180,14 @@ export function FlyView() {
             )}
           </div>
         </div>
-        {/* The fleet rides under the HUD, so it moves with the panel. */}
-        {fleetShown && !isPhone && (
-          <div className="mt-2">
-            <FleetPanel />
-          </div>
-        )}
       </MainPanel>
       {/* One HUD only: over the video, or in its own panel when the overlay is off. */}
-      {/* Fleet list: rides under the main panel, or on its own while that panel is away for the map window. */}
-      {mapOut && fleetShown && <FleetCard bottom={logH} />}
+      {/* The fleet is a card of its own: moved, resized, minimized into the navigation or popped out on its own. */}
+      {fleetShown && !isPhone && !fleetOut && (
+        <MainPanel bottom={logH} which="fleetPanel">
+          <FleetPanel />
+        </MainPanel>
+      )}
       {videoOn && hudMode === "off" && (
         <MainPanel bottom={logH} which="hudPanel" freeHeight hudGone={s.hudDetached}>
           <div className="panel overflow-hidden relative h-full" onContextMenu={openVideoMenu}>
@@ -320,25 +322,8 @@ function HudInPlace({ inset }: { inset: number }) {
   );
 }
 
-/** The fleet list on its own, top left, while the main panel is away. */
-function FleetCard({ bottom }: { bottom: number }) {
-  const box = useRef<HTMLDivElement>(null);
-  const anchor = { left: 10, top: 10 };
-  const spot = useFloating("fleetCard", box, { anchor, order: ORDER.mainPanel, bias: VERTICAL });
-  return (
-    <div
-      ref={box}
-      className="absolute z-600 overflow-auto"
-      style={{ ...(spot ? { left: spot.x, top: spot.y } : anchor), width: FLEET_W, maxHeight: `calc(100% - ${bottom + 20}px)` }}
-    >
-      <PlacementScope.Provider value={false}>
-        <FleetPanel />
-      </PlacementScope.Provider>
-    </div>
-  );
-}
-
 const FLEET_W = 380;
+const FLEET_MIN_W = 320;
 
 /**
  * Top right of the Fly view (the map's corner): open the map in its own
@@ -395,7 +380,7 @@ const PANEL_MIN_H = 120;
 const OLD_HUD_ASPECT = 160 / 380;
 
 /** Default spot of each floating panel: top left. The HUD panel wants it too, so it lands under the main one. */
-const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10, y: 10, w: PANEL_W } };
+const PANEL_HOME = { mainPanel: { x: 10, y: 10, w: PANEL_W }, hudPanel: { x: 10, y: 10, w: PANEL_W }, fleetPanel: { x: 10, y: 10, w: FLEET_W } };
 
 /**
  * A floating Fly-view panel: drag handle on top, resize grip at the bottom right.
@@ -412,13 +397,15 @@ function MainPanel({
 }: {
   bottom: number;
   children: React.ReactNode;
-  which?: "mainPanel" | "hudPanel";
+  which?: "mainPanel" | "hudPanel" | "fleetPanel";
   aspect?: number;
   freeHeight?: boolean;
   /** The HUD is in its own window and nothing else is in this panel: the panel steps out of the layout. */
   hudGone?: boolean;
 }) {
   const { t } = useTranslation();
+  // The fleet's seven command buttons need more room than a video.
+  const minW = which === "fleetPanel" ? FLEET_MIN_W : PANEL_MIN_W;
   const saved = useApp((s) => s.settings[which]);
   const setSettings = useApp((s) => s.setSettings);
   const hidden = useApp((s) => s.settings.minimized.includes(which));
@@ -426,7 +413,7 @@ function MainPanel({
   type Geo = { x: number; y: number; w: number; h?: number };
   const [live, setLive] = useState<Geo | null>(null);
   const g: Geo = saved ?? PANEL_HOME[which];
-  const w = Math.max(PANEL_MIN_W, g.w);
+  const w = Math.max(minW, g.w);
   // Only a free-height panel has a height of its own; the others follow their content.
   const h0 = freeHeight ? Math.max(PANEL_MIN_H, g.h ?? (saved ? Math.round(w * OLD_HUD_ASPECT) : HUD_PANEL_H)) : undefined;
   // The layout manager keeps it inside the view and clear of everything else.
@@ -436,7 +423,7 @@ function MainPanel({
   const clamp = (x: number, y: number, w: number, fh?: number): Geo => {
     const parent = box.current?.offsetParent as HTMLElement | null;
     if (!parent) return { x, y, w, h: fh };
-    w = Math.max(PANEL_MIN_W, Math.min(w, parent.clientWidth - 8));
+    w = Math.max(minW, Math.min(w, parent.clientWidth - 8));
     if (fh !== undefined) fh = Math.max(PANEL_MIN_H, Math.min(fh, parent.clientHeight - bottom - y - 8));
     const h = box.current?.offsetHeight ?? 0;
     return {

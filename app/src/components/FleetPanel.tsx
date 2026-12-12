@@ -3,7 +3,7 @@
 // double-click makes a vehicle active, right-click opens its menu.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crown, Home, Pin, Layers, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
+import { Crown, ExternalLink, Home, Pin, Layers, Minus, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
 import { core, type FleetVehicle, type PairCandidate } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -34,6 +34,9 @@ import { openFormation } from "../lib/formation";
 import { ConfirmButton } from "./VehicleActions";
 import { HelpTip } from "./HelpTip";
 import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
+import { FLEET_PAGE, openPageWindow } from "../lib/pageWindows";
+import { isMobile } from "../lib/platform";
+import { setMinimized } from "../lib/video";
 
 export function HealthDot({ v, size = 7 }: { v: Pick<FleetVehicle, "health" | "age_ms">; size?: number }) {
   const { t } = useTranslation();
@@ -53,7 +56,11 @@ export function openMenu(e: React.MouseEvent, sysid: number) {
   useFleet.getState().set({ menu: { x: e.clientX, y: e.clientY, sysid } });
 }
 
-export function FleetPanel() {
+/**
+ * `windowed`: the panel is the whole of its own window (Fleet pop-out), so the
+ * vehicle list takes the window's height and there is nothing to minimize or pop out.
+ */
+export function FleetPanel({ windowed = false }: { windowed?: boolean }) {
   const { t } = useTranslation();
   const vehicles = useFleet((f) => f.vehicles);
   const selection = useFleet((f) => f.selection);
@@ -68,7 +75,7 @@ export function FleetPanel() {
   });
 
   return (
-    <div className="panel flex flex-col overflow-hidden" data-fleet-panel>
+    <div className={windowed ? "h-full flex flex-col overflow-hidden bg-panel" : "panel flex flex-col overflow-hidden"} data-fleet-panel>
       <div className="flex items-center gap-2 px-2.5 h-8 border-b border-line/70">
         <Layers size={13} className="text-muted" />
         <span className="text-[12px] font-semibold cursor-help" title={t("fleet.rowHelp")}>
@@ -88,10 +95,23 @@ export function FleetPanel() {
             {t("fleet.all")}
           </button>
         )}
-        <button className="btn h-[22px] px-2 text-[11px] gap-1" title={t("uavlink.addOpenHelp")} onClick={openAddDrone} data-add-drone-button>
+        <button className="btn h-[22px] px-2 text-[11px] gap-1" title={t("uavlink.addOpenHelp")} onClick={() => void openAddDrone()} data-add-drone-button>
           <Plus size={11} />
           {t("uavlink.addShort")}
         </button>
+        {!windowed && (
+          <>
+            <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("fleet.minimize")} aria-label={t("fleet.minimize")} onClick={() => setMinimized("fleetPanel", true)} data-fleet-minimize>
+              <Minus size={12} />
+            </button>
+            {/* One window on a phone or tablet. */}
+            {!isMobile && (
+              <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("fleet.popOut")} aria-label={t("fleet.popOut")} onClick={() => void openPageWindow(FLEET_PAGE)} data-fleet-popout>
+                <ExternalLink size={12} />
+              </button>
+            )}
+          </>
+        )}
       </div>
 
       {(groups.length > 0 || selection.length >= 2) && (
@@ -147,7 +167,7 @@ export function FleetPanel() {
         </div>
       )}
 
-      <div className="max-h-[260px] overflow-y-auto">
+      <div className={windowed ? "flex-1 min-h-0 overflow-y-auto" : "max-h-[260px] overflow-y-auto"}>
         {vehicles.map((v) => (
           <VehicleRow key={v.sysid} v={v} selected={selection.includes(v.sysid)} switching={switching === v.sysid} />
         ))}
