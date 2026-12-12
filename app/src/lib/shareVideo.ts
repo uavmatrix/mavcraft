@@ -159,6 +159,19 @@ export function shareVideoKeyFrame() {
   for (const r of runs) r.key();
 }
 
+/** How viewers see a stream: its MavCraft name (never a raw URL, which can
+ * hold passwords or tokens), its vehicle's colour and system id. */
+export function describe(url: string, stream: number): { name: string; color: string | null; sysid: number | null } {
+  const { text, named } = sourceName(url);
+  const owner = videoOwner(url);
+  return {
+    name: named ? text : `Camera ${stream + 1}`,
+    color: owner?.color ?? null,
+    // The core turns this into the share's own vehicle number.
+    sysid: owner?.sysid ?? null,
+  };
+}
+
 function start(url: string, stream: number, config: VideoEncoderConfig, fps: number, ended: () => void): Run {
   const { width: w, height: h } = config;
   const canvas = document.createElement("canvas");
@@ -167,6 +180,7 @@ function start(url: string, stream: number, config: VideoEncoderConfig, fps: num
   const ctx = canvas.getContext("2d", { alpha: false })!;
   let closed = false;
   let forceKey = false;
+  let decoder: { codec: string; description: number[]; width: number; height: number } | null = null;
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
       if (closed) return;
@@ -174,20 +188,14 @@ function start(url: string, stream: number, config: VideoEncoderConfig, fps: num
       if (dc?.description) {
         const d = dc.description;
         const desc = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d);
-        const owner = videoOwner(url);
-        configs[stream] = {
-          name: sourceName(url).text,
-          color: owner?.color ?? null,
-          // The core turns this into the share's own vehicle number.
-          sysid: owner?.sysid ?? null,
-          codec: dc.codec,
-          description: Array.from(desc),
-          width: dc.codedWidth ?? w,
-          height: dc.codedHeight ?? h,
-        };
+        decoder = { codec: dc.codec, description: Array.from(desc), width: dc.codedWidth ?? w, height: dc.codedHeight ?? h };
       }
-      if (!configs[stream]) return;
-      if (chunk.type === "key") send(wireConfigs(configs));
+      if (!decoder) return;
+      if (chunk.type === "key") {
+        // Name and vehicle are looked up again at each key frame, so renames follow.
+        configs[stream] = { ...describe(url, stream), ...decoder };
+        send(wireConfigs(configs));
+      }
       const data = new Uint8Array(1 + chunk.byteLength);
       data[0] = stream;
       chunk.copyTo(data.subarray(1));

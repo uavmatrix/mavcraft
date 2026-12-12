@@ -97,3 +97,11 @@ describe("share video quality", () => {
     expect(autoStep(1, false, 20).level).toBe(1);
   });
 });
+
+import { describe as describeStream } from "./shareVideo";
+
+describe("shared stream names", () => {
+  it("never sends a raw URL as a name", () => {
+    expect(describeStream("rtsp://user:secret@10.0.0.5/live?token=abc", 1).name).toBe("Camera 2");
+  });
+});

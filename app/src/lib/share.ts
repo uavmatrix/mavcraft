@@ -263,6 +263,8 @@ export function startShareBridge() {
     const st = info?.status;
     if (st) {
       const d = st.videoDrops ?? 0;
+      // The core dropped queued video: every stream starts again at a key frame.
+      if (d > drops) shareVideoKeyFrame();
       const behind = d > drops || (st.videoQueue ?? 0) > 30;
       drops = d;
       if (useSharePrefs.getState().quality === "auto" && st.viewers > 0) {
