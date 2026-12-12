@@ -2,12 +2,16 @@
 // is bright, the rest faint, and a dot follows the cursor. Click near the path
 // to put the cursor (and the graph) there. Geotagging adds the photos as dots.
 import L from "leaflet";
+import { guardCanvas } from "../../../lib/canvasGuard";
 import { useEffect, useRef } from "react";
 import { inTauri } from "../../../lib/core";
 import { resolveMap, type ResolvedLayer } from "../../../lib/maps";
 import { importedSets, tileBase, useOffline } from "../../../lib/offline";
 import { nearestOnTrack, pushZoom, trackAt, useReview, type Matched } from "../../../lib/review";
 import { useApp } from "../../../lib/store";
+
+// A redraw that reaches a canvas renderer after its map was removed must not throw (lib/canvasGuard.ts).
+guardCanvas(L.Canvas.prototype);
 
 function tileLayer(l: ResolvedLayer, opts: L.TileLayerOptions): L.TileLayer {
   const url = inTauri ? `${tileBase}${l.key}/{z}/{x}/{y}` : l.url.replace("{zoom}", "{z}");
