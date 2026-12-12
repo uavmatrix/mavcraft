@@ -66,6 +66,13 @@ export const APP_TABS: Tab[] = [
   { id: "help", icon: CircleHelp, key: "drawer.help" },
 ];
 
+// True when an event started inside an open modal dialog or its backdrop, which handles
+// its own presses and Escape, so the drawer under it must stay open.
+export function inModal(target: EventTarget | null): boolean {
+  const el = target as { closest?: (sel: string) => unknown } | null;
+  return typeof el?.closest === "function" && !!el.closest('[aria-modal="true"], [data-modal]');
+}
+
 /**
  * The right-edge rail of flight drawers. The app drawers live in the left navigation (Rail.tsx).
  * Connections also opens on the right, from the header, and has no tab here.
@@ -195,7 +202,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
   const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !pinned && !useApp.getState().paletteOpen) set(left ? { appDrawer: null } : { drawer: null });
+      if (e.key === "Escape" && !pinned && !useApp.getState().paletteOpen && !inModal(e.target)) set(left ? { appDrawer: null } : { drawer: null });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -210,6 +217,9 @@ export function Drawer({ side }: { side: DrawerSide }) {
       if (!el || (target && el.contains(target))) return;
       // The tab rails open and switch drawers themselves.
       if (e.target instanceof Element && e.target.closest("[data-drawer-tabs]")) return;
+      // A modal dialog over the drawer (such as the swarm alpha notice that Add vehicle
+      // opens) is not "outside": pressing its buttons must keep the drawer and its form.
+      if (inModal(e.target)) return;
       set(left ? { appDrawer: null } : { drawer: null });
     };
     window.addEventListener("pointerdown", onDown);

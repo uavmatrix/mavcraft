@@ -1,6 +1,6 @@
-// Shown when the Pair window opens, which is how multi-vehicle (swarm) mode
-// is turned on. It says the mode is alpha. Not shown in Demo mode, and never
-// hides the safety text. "Do not show again" is saved in lib/swarmAlpha.ts.
+// Shown when Add vehicle opens with a vehicle already connected (swarm mode)
+// and says the mode is alpha. Not shown in Demo mode, and never hides the safety
+// text. The backdrop is data-modal so the drawer under it stays open. "Do not show again" is saved in lib/swarmAlpha.ts.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlaskConical } from "lucide-react";
@@ -24,6 +24,7 @@ export function SwarmAlphaNotice() {
 
   return (
     <div
+      data-modal
       className="fixed inset-0 z-2950 bg-black/45 grid place-items-center p-4"
       onKeyDown={(e) => e.key === "Escape" && close()}
     >
