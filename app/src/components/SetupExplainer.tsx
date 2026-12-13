@@ -33,6 +33,7 @@ import {
   SlidersHorizontal,
   Wand2,
   Waves,
+  Wifi,
   Wind,
   Zap,
 } from "lucide-react";
@@ -74,6 +75,7 @@ export const SETUP_ICONS: Record<SetupPage, Icon> = {
   remoteid: Fingerprint,
   osd: MonitorPlay,
   can: Network,
+  wifi: Wifi,
   tuningInitial: Wand2,
   tuning: Gauge,
   tuningExt: Gauge,

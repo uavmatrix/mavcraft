@@ -70,4 +70,11 @@ describe("setupPageState", () => {
     expect(setupPageState("heliSwash", heli)).toEqual({ kind: "ok" });
     expect(setupPageState("tuningInitial", heli)).toEqual({ kind: "unavailable", why: "notOnHeli" });
   });
+
+  it("opens the WiFi module page only once a module was heard", () => {
+    const ctx: SetupContext = { fw: "ardupilot", cls: "copter", params: P({ SERIAL1_PROTOCOL: 2 }) };
+    expect(setupPageState("wifi", ctx)).toEqual({ kind: "unavailable", why: "noWifiModule" });
+    expect(setupPageState("wifi", { ...ctx, wifiBridge: true })).toEqual({ kind: "ok" });
+    expect(setupPageState("wifi", { ...ctx, fw: "px4", wifiBridge: true })).toEqual({ kind: "ok" });
+  });
 });

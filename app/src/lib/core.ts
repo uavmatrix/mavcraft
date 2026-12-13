@@ -374,6 +374,8 @@ export interface Telemetry {
   high_latency: boolean;
   /** HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2. */
   hl_failures: number;
+  /** A WiFi telemetry module heard on the vehicle (MavESP8266 or DroneBridge). */
+  wifi_bridge?: import("./wifiBridge").BridgeKind | null;
   /** RC input PWM per channel (µs, 0 = no signal). */
   rc: number[];
   rc_count: number;
@@ -1564,6 +1566,14 @@ export const core = {
   transponderControl: (control: import("./transponder").XpdrControl) => invoke<void>("transponder_control", { control }),
   /** Send the callsign with the transponder's setup (kept until the autopilot reboots). */
   transponderCallsign: (callsign: string) => invoke<string>("transponder_callsign", { callsign }),
+  // WiFi telemetry module (MavESP8266, DroneBridge)
+  wifiBridge: () => invoke<import("./wifiBridge").WifiBridgeView>("wifi_bridge_state"),
+  /** Read every setting from the module. */
+  wifiBridgeRead: () => invoke<import("./wifiBridge").WifiBridgeView>("wifi_bridge_read"),
+  /** Write what changed, save, and restart the module (the link through it drops). */
+  wifiBridgeWrite: (settings: import("./wifiBridge").WifiSettings) => invoke<import("./wifiBridge").WifiWriteResult>("wifi_bridge_write", { settings }),
+  /** Back to the firmware's defaults, saved, and restart. */
+  wifiBridgeReset: () => invoke<void>("wifi_bridge_reset"),
   // Remote ID
   remoteId: () => invoke<import("./remoteId").RemoteIdView>("remote_id_state"),
   /** The operator's Remote ID setup; the core sends it to vehicles with Remote ID once a second. */

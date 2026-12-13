@@ -43,6 +43,7 @@ import { TransponderPage } from "./setup/hardware/TransponderPage";
 import { RemoteIdPage } from "./setup/hardware/RemoteIdPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
+import { WifiPage } from "./setup/hardware/WifiPage";
 import { openWizard, useWizard, WizardFooter, WizardNav, WizardReview } from "./setup/Wizard";
 import { useWizardUi, WIZARD_STEPS, type WizardStep } from "../lib/setupWizard";
 import { SerialPage } from "./setup/hardware/SerialPage";
@@ -101,7 +102,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const motBusy = useCal((s) => s.mot.running);
   const cls = useApp((s) => s.t?.class);
   // Every page is listed; ones the vehicle can't use are dimmed and open an explainer.
-  const ctx = { fw, cls, params };
+  const wifiBridge = useApp((s) => !!s.t?.wifi_bridge);
+  const ctx = { fw, cls, params, wifiBridge };
   const stateOf = (p: SetupPage) => setupPageState(p, ctx);
   const linkUp = useApp((s) => s.connected);
   const connected = !!fw && Object.keys(params).length > 0;
@@ -198,7 +200,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
       ) : (
         <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 overflow-y-auto rail-pad">
-        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" || page === "serial" || page === "tracker" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuningInitial" ? "max-w-[860px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1500px]" : page === "servos" || page === "serial" || page === "tracker" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuningInitial" ? "max-w-[860px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
@@ -246,6 +248,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                 {page === "remoteid" && <RemoteIdPage />}
                 {page === "compassmot" && <CompassMotPage />}
                 {page === "osd" && <OsdPage />}
+                {page === "wifi" && <WifiPage />}
               </>
             </>
           ) : fw === "px4" ? (

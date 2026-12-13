@@ -64,6 +64,7 @@ pub mod tracker;
 pub mod transponder;
 pub mod uavlink;
 pub mod view_only;
+pub mod wifi_bridge;
 
 pub use gcs::vehicle_lock::ActiveLockInfo;
 pub use gcs::{CoreEvent, EventSink, Gcs};

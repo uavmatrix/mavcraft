@@ -30,6 +30,9 @@ name: All SITL
 #             kept; without GPS the origin set from the map is taken once.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
+#   frames:   hexa, octa, Y6, tri, octaquad and deca copters take off and
+#             land; Rover, skid-steer Rover, motorboat and sailboat drive a
+#             mission with Pause/Continue and Return home.
 #   landing:  a plane flies a landing pattern from the Plan view (Land button
 #             to DO_LAND_START, loiter down, glide slope, touchdown point) and
 #             a QuadPlane goes from Return to a VTOL landing on the point.
@@ -503,6 +506,57 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_wind plane -- --nocapture
 
+  # More frames (tests/ardupilot_sitl_frames.rs): copter frames beyond the
+  # quad fly a takeoff and landing; Rover, skid-steer Rover, motorboat and
+  # sailboat drive a mission with Pause/Continue and Return. Copter and
+  # Rover from the same tag, with all of ArduPilot's default parameter files.
+  frames:
+    name: Copter frames, Rover and boats SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-frames
+          key: ardupilot-sitl-frames-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter and Rover SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter rover
+          mkdir -p ~/sitl-frames/params
+          cp build/sitl/bin/arducopter build/sitl/bin/ardurover ~/sitl-frames/
+          cp Tools/autotest/default_params/*.parm ~/sitl-frames/params/
+
+      - name: Save the SITL binaries
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-frames
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl-frames/arducopter" ARDUPILOT_SITL_ROVER="$HOME/sitl-frames/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-frames/params"
+          cargo test -p mavcraft-core --test ardupilot_sitl_frames -- --nocapture --test-threads 1
+
   # Landing patterns flown end to end on ArduPlane and QuadPlane. Its own job
   # next to plane-rover (same cached binaries), so the run doesn't get longer.
   landing:
@@ -790,7 +844,7 @@ jobs:
   summary:
     name: SITL summary
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
-    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, landing, copter-47, px4-sih, app-smoke]
+    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, app-smoke]
     runs-on: ubuntu-22.04
     steps:
       - name: Results
@@ -803,7 +857,8 @@ jobs:
               "copter": "ArduCopter", "controls": "ArduCopter controls and joystick",
               "dronecan": "DroneCAN", "follow-tracker": "Follow-me, AntennaTracker, swarm",
               "heli": "ArduCopter heli", "sub": "ArduSub",
-              "plane-rover": "ArduPlane, QuadPlane and Rover", "landing": "Plane and QuadPlane landing",
+              "plane-rover": "ArduPlane, QuadPlane and Rover", "frames": "Copter frames, Rover and boats",
+              "landing": "Plane and QuadPlane landing",
               "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "app-smoke": "App UI smoke test",
           }
           icon = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped": "⚪"}

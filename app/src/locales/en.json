@@ -1403,6 +1403,7 @@
       "can": "DroneCAN",
       "osd": "OSD",
       "serial": "Serial ports",
+      "wifi": "WiFi module",
       "heliSwash": "Swashplate",
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor",
@@ -1660,6 +1661,7 @@
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
       "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap",
+      "wifi": "wifi wlan esp8266 esp32 mavesp8266 dronebridge telemetry module ssid password access point client station udp bridge",
       "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential",
       "tracker": "antenna tracker antennatracker pan tilt yaw pitch servo dish patch directional long range point aim ground station",
       "sub": "sub rov underwater lights gain leak depth buttons ardusub"
@@ -3380,6 +3382,41 @@
       "useModes": "To fly with the joystick, switch to {{modes}}.",
       "useManual": "Switch to a manual mode to fly with the joystick.",
       "switchTo": "Switch to {{mode}}"
+    },
+    "map": {
+      "drawing": "Drawing",
+      "fits": "Fits this device",
+      "auto": "Auto",
+      "view": {
+        "gamepad": "Gamepad",
+        "flightstick": "Flight stick",
+        "transmitter": "RC transmitter",
+        "plain": "Plain",
+        "list": "List"
+      },
+      "controller": "Controller",
+      "other": "Other inputs",
+      "bind": "+ Bind",
+      "rev": "rev",
+      "revShort": "REV",
+      "up": "up",
+      "down": "down",
+      "hold": "hold {{s}} s",
+      "gimbal": {
+        "pitch": "Gimbal tilt",
+        "yaw": "Gimbal pan"
+      },
+      "axesN": "Axes · {{n}}",
+      "buttonsN": "Buttons · {{n}}",
+      "hatN": "Hat {{n}}",
+      "drives": "Drives",
+      "vehicleRange": "Vehicle range",
+      "hint": "Press a button or move a stick on the controller, or click one in the drawing, to change what it does.",
+      "alsoMoves": "Also moves {{what}}",
+      "clear": "Clear",
+      "endPlus": "Pushed to + end",
+      "endMinus": "Pushed to − end",
+      "aux": "Aux"
     }
   },
   "groundStation": {

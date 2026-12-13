@@ -307,7 +307,11 @@ fn app_version() -> AppVersion {
 #[tauri::command]
 fn open_url(_app: tauri::AppHandle, url: String) -> Result<(), String> {
     let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
-    if !matches!(parsed.scheme(), "https" | "mailto") {
+    // Plain http only to a device on the local network (a WiFi module's
+    // own web page, such as DroneBridge's at 192.168.2.1).
+    let local_http = parsed.scheme() == "http"
+        && matches!(parsed.host(), Some(url::Host::Ipv4(ip)) if ip.is_private() || ip.is_link_local());
+    if !matches!(parsed.scheme(), "https" | "mailto") && !local_http {
         return Err("only https and mailto links can be opened".into());
     }
     #[cfg(mobile)]
@@ -1363,6 +1367,37 @@ async fn transponder_callsign(
     .await
 }
 
+// ------------------------------------------------------------------ WiFi module
+
+/// The active vehicle's WiFi telemetry module, as last heard.
+#[tauri::command]
+fn wifi_bridge_state(state: State<'_, AppState>) -> mavcraft_core::wifi_bridge::WifiBridgeView {
+    state.gcs.wifi_bridge()
+}
+
+/// Read every setting of the WiFi module.
+#[tauri::command]
+async fn wifi_bridge_read(
+    state: State<'_, AppState>,
+) -> CmdResult<mavcraft_core::wifi_bridge::WifiBridgeView> {
+    blocking(&state.gcs, |g| g.wifi_bridge_read()).await
+}
+
+/// Write the changed settings, save them and restart the module.
+#[tauri::command]
+async fn wifi_bridge_write(
+    state: State<'_, AppState>,
+    settings: mavcraft_core::wifi_bridge::WifiSettings,
+) -> CmdResult<mavcraft_core::wifi_bridge::WifiWriteResult> {
+    blocking(&state.gcs, move |g| g.wifi_bridge_write(&settings)).await
+}
+
+/// Put the WiFi module back to its firmware's defaults and restart it.
+#[tauri::command]
+async fn wifi_bridge_reset(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.wifi_bridge_reset()).await
+}
+
 // ------------------------------------------------------------------ proximity
 
 /// What the proximity sensors see around the active vehicle, and the
@@ -2403,6 +2438,10 @@ pub fn run() {
             batteries,
             payload_search,
             transponder_state,
+            wifi_bridge_state,
+            wifi_bridge_read,
+            wifi_bridge_write,
+            wifi_bridge_reset,
             serial_ports_gcs,
             transponder_control,
             transponder_callsign,

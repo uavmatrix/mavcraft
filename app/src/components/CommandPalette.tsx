@@ -884,7 +884,7 @@ function buildItems(
   // Setup and tools pages.
   out.push({ id: "setup.wizard", group: "setup", label: t("wizard.title"), crumb: t("setup.title"), keywords: t("wizard.keywords"), run: () => openWizard() });
   // Every page is listed; one the vehicle can't use says why in its crumb and sinks a little.
-  const setupCtx = { fw: s.t?.firmware, cls: s.t?.class, params: s.params };
+  const setupCtx = { fw: s.t?.firmware, cls: s.t?.class, params: s.params, wifiBridge: !!s.t?.wifi_bridge };
   for (const p of SETUP_PAGES) {
     const st = setupPageState(p, setupCtx);
     const hint = st.kind === "unavailable" ? t(`pageInfo.hint.${st.why}`) : st.kind === "off" ? t("pageInfo.hint.off") : null;

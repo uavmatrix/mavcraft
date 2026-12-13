@@ -1282,6 +1282,8 @@ impl Gcs {
             }
             gone
         };
+        // A WiFi module heard on a vehicle that left belongs to that link.
+        self.wifi_bridge_forget(&gone);
         for s in &gone {
             self.emit(CoreEvent::FleetLeft { sysid: *s });
         }
