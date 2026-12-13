@@ -102,7 +102,7 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
 
   return (
     <div className="flex-1 flex flex-col min-w-0">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-line whitespace-nowrap [&_.btn]:shrink-0">
+      <div className="flex items-center gap-2 px-3 rail-pad-3 py-2 border-b border-line whitespace-nowrap [&_.btn]:shrink-0">
         <span className="text-[12px] text-fg truncate max-w-[260px]" title={fileName}>
           {fileName}
         </span>
@@ -167,7 +167,7 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
         <p className="p-4 text-sm text-dim">{counts.changed === 0 ? t("paramDocs.noDifferences") : t("paramDocs.nothingShown")}</p>
       ) : (
         <div className="flex-1 overflow-y-auto">
-          <table className="w-full border-collapse text-[11.5px]">
+          <table className="rail-table w-full border-collapse text-[11.5px]">
             <thead className="sticky top-0 bg-bg z-10">
               <tr className="text-start text-[10.5px] text-dim">
                 <th className="font-medium ps-3 py-1.5 border-b border-line w-[30px]">

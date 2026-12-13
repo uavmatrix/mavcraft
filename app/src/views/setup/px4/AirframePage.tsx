@@ -11,6 +11,7 @@ import { SectionTitle } from "../../../components/ParamControls";
 import { FrameDiagram, FrameLegend } from "../FrameDiagram";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
+import { OrientationPicker } from "../../../components/BoardOrientation";
 
 export function Px4AirframePage() {
   const { t } = useTranslation();
@@ -122,7 +123,7 @@ export function Px4AirframePage() {
       )}
 
       <SectionTitle>{t("setup.orientation")}</SectionTitle>
-      <MetaParam name="SENS_BOARD_ROT" label={t("setup.px4.boardRotation")} />
+      <OrientationPicker name="SENS_BOARD_ROT" label={t("setup.px4.boardRotation")} px4Meta help={t("setup.rebootNeeded")} live defaultOpen />
       <MetaParam name="CA_AIRFRAME" label={t("setup.px4.mixer")} />
     </div>
   );

@@ -91,6 +91,19 @@ pub struct SharedVehicle {
     pub wp_dist: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub home: Option<[f64; 2]>,
+    /// Satellites seen (status).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sats: Option<u8>,
+    /// Battery voltage, V (status).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volts: Option<f32>,
+    /// Distance from home, m; only when home is shared too, since a distance
+    /// over time gives away where home is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_dist: Option<f32>,
+    /// Seconds since it armed, while armed (status).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flight_s: Option<u32>,
 }
 
 /// Kind 1: sent about twice a second.

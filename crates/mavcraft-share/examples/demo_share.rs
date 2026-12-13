@@ -100,6 +100,10 @@ fn main() {
                 wp_dist: Some(114.0 - 38.0 * i as f32),
                 // DEMO_HOME=1: home right under the vehicle (checks drawing order).
                 home: std::env::var("DEMO_HOME").ok().map(|_| [lat, lon]),
+                sats: Some(18 + i as u8),
+                volts: Some(15.6 - 0.3 * i as f32),
+                home_dist: None,
+                flight_s: Some(t as u32 + 60),
             });
         }
         let now = SystemTime::now()

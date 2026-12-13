@@ -25,6 +25,9 @@ name: All SITL
 #             compass, Remove; each with a reboot), and the proximity
 #             radar: a simulated obstacle sensor sees a wall, and the copter flown at it in LOITER must
 #             stop short (avoidance) with the radar showing it.
+#             Home and EKF origin: a home set on the ground stays when the
+#             copter arms, home at the vehicle, an origin the GPS set is
+#             kept; without GPS the origin set from the map is taken once.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
 #   landing:  a plane flies a landing pattern from the Plan view (Land button
@@ -214,6 +217,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_no_gps -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_home_origin -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_orbit -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_high_latency -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture

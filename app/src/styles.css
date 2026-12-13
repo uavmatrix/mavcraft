@@ -51,6 +51,9 @@
 :root {
   /* Width of the drawer tab rails at the screen edges. */
   --rail-w: 34px;
+  /* How much a page keeps clear at its end for the rail floating over it: --rail-w in the
+     main window's Setup, Params and Tools views (App.tsx), 0 in pop-out windows. */
+  --under-rail: 0px;
   --bg: oklch(0.985 0 0);
   --panel: oklch(1 0 0);
   --raised: oklch(0.96 0 0);
@@ -351,6 +354,24 @@ input, select, textarea { user-select: text; }
    Only colour, opacity and transform animate, so nothing here triggers layout on the
    map or HUD. */
 /* Track around the rail: padded so the rail's shadow is not clipped by the scroll box. */
+/* Pages run full width under the right tab rail, so their scrollbars sit at the window edge.
+   What touches the end edge keeps its content clear of the rail with these; backgrounds,
+   borders and row stripes still run under it. Unlayered, so they win over px-3/px-4. */
+.rail-pad { padding-inline-end: var(--under-rail); }
+.rail-pad-3 { padding-inline-end: calc(var(--under-rail) + 0.75rem); }
+.rail-pad-4 { padding-inline-end: calc(var(--under-rail) + 1rem); }
+.rail-end-4 { inset-inline-end: calc(var(--under-rail) + 1rem); }
+.rail-w-400 { width: calc(400px + var(--under-rail)); }
+/* Tools pages (ToolsView .rail-host, which keeps scrolling pages clear by its own padding).
+   A full-height page that keeps itself clear is marked .rail-full; any other one stops at the
+   rail, so nothing new can slip under it. The page header bleeds to the edge either way. */
+.rail-host > .absolute.inset-0:not(.rail-full) { inset-inline-end: var(--under-rail); }
+.rail-host > .rail-full > .tools-header,
+.rail-host > :not(.absolute) > .tools-header { padding-inline-end: calc(var(--under-rail) + 0.75rem); }
+.rail-host > :not(.absolute) > .tools-header { margin-inline-end: calc(var(--under-rail) * -1); }
+/* Tables keep row backgrounds and lines full width: only the last cell steps in. */
+[data-under-rail] .rail-table tr > :last-child { padding-inline-end: calc(var(--under-rail) + 0.75rem); }
+
 .drawer-rail-track { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
 .drawer-rail-track::-webkit-scrollbar { display: none; }
 .drawer-rail {

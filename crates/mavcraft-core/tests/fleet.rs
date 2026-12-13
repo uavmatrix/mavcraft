@@ -1256,3 +1256,88 @@ fn disconnect_takes_simulator_pins_away() {
         gcs.fleet().iter().any(|v| v.sysid == 6 && !v.sim)
     });
 }
+
+/// Home at the vehicle, and the EKF origin: ArduPilot keeps the origin it has
+/// (the job says so instead of claiming success), PX4 moves it, and the fleet
+/// list shows where it is.
+#[test]
+fn home_at_vehicle_and_ekf_origin() {
+    let (gcs, events) = gcs();
+    gcs.pair_trusted(&[1, 2]);
+    gcs.connect(&udp(15160)).unwrap();
+    gcs.add_link(&udp(15161)).unwrap();
+    let _ap = sim(15160, 1, 0);
+    let _px4 = Sim::start_with(
+        "udpout:127.0.0.1:15161",
+        SimOptions {
+            sysid: 2,
+            home: fleet_home(1),
+            px4: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("two vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+    let get = |sysid: u8| gcs.fleet().into_iter().find(|v| v.sysid == sysid).unwrap();
+    // Both report the origin they set from their GPS (asked for on connect).
+    wait_until("the EKF origins", Duration::from_secs(5), || {
+        gcs.fleet().iter().all(|v| v.has_origin)
+    });
+    let ap_origin = (get(1).origin_lat, get(1).origin_lon);
+
+    // Home somewhere else first, then back at the vehicle.
+    let v1 = get(1);
+    let away = (v1.lat + 40.0 / 111_320.0, v1.lon);
+    let job = gcs
+        .fleet_run(
+            FleetAction::SetHome {
+                lat: away.0,
+                lon: away.1,
+                alt: None,
+            },
+            vec![1],
+        )
+        .unwrap();
+    assert_eq!(
+        wait_job(&events, job, 1, Duration::from_secs(5))[&1],
+        "done"
+    );
+    // The job ends only once the vehicle reported the new home.
+    assert!(dist_m((get(1).home_lat, get(1).home_lon), away) < 0.5);
+    let job = gcs.fleet_run(FleetAction::SetHomeCurrent, vec![1]).unwrap();
+    assert_eq!(
+        wait_job(&events, job, 1, Duration::from_secs(5))[&1],
+        "done"
+    );
+    let v1 = get(1);
+    assert!(dist_m((v1.home_lat, v1.home_lon), (v1.lat, v1.lon)) < 1.0);
+
+    // A new origin 100 m away: ArduPilot keeps its own, PX4 moves.
+    let to =
+        |v: &mavcraft_core::fleet::FleetVehicle| (v.origin_lat + 100.0 / 111_320.0, v.origin_lon);
+    let (t1, t2) = (to(&get(1)), to(&get(2)));
+    for (sysid, t) in [(1u8, t1), (2u8, t2)] {
+        let job = gcs
+            .fleet_run(
+                FleetAction::SetOrigin {
+                    lat: t.0,
+                    lon: t.1,
+                    alt: Some(95.0),
+                },
+                vec![sysid],
+            )
+            .unwrap();
+        let r = wait_job(&events, job, 1, Duration::from_secs(10));
+        if sysid == 1 {
+            assert_eq!(r[&1], "failed:originSet");
+        } else {
+            assert_eq!(r[&2], "done");
+        }
+    }
+    assert!(dist_m((get(1).origin_lat, get(1).origin_lon), ap_origin) < 0.5);
+    let v2 = get(2);
+    assert!(dist_m((v2.origin_lat, v2.origin_lon), t2) < 0.5);
+    assert!((v2.origin_alt - 95.0).abs() < 0.01);
+}

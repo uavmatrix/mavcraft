@@ -2,6 +2,7 @@
 // but has its own parameters, so the PX4 pages find nothing there. Meanings,
 // units and limits come from ACFLY's source; the core checks every write
 // against the same limits and reads the value back (crates/mavcraft-core/src/acfly.rs).
+import { AcflyDirPicker } from "../../../components/BoardOrientation";
 import { useTranslation } from "react-i18next";
 import { useSyncExternalStore } from "react";
 import { core } from "../../../lib/core";
@@ -190,6 +191,22 @@ export function AcflyArmingPage() {
       {ACFLY_CONFIG_BITS.map((b) => (
         <BitSeg key={b.bit} name="MFunc_Configs" label={t(`acfly.cfg.${b.key}`)} bit={b.bit} off={t("common.off")} on={t("common.on")} />
       ))}
+    </div>
+  );
+}
+
+/** ACFLY board and compass directions (POfs_*_Dir, degrees of yaw) as pictures. */
+export function AcflyFramePage() {
+  const { t } = useTranslation();
+  const has = useApp((s) => "POfs_Fc_Dir" in s.params);
+  return (
+    <div>
+      <AcflyBanner />
+      <SectionTitle>{t("setup.boardOrient.board")}</SectionTitle>
+      {!has && <p className="px-3 py-2 text-sm text-dim">{t("params.notLoaded")}</p>}
+      <AcflyDirPicker name="POfs_Fc_Dir" label={t("setup.px4.boardRotation")} live />
+      <AcflyDirPicker name="POfs_Mag0_Dir" label={t("setup.compass.orientN", { n: 1 })} defaultOpen={false} />
+      <AcflyDirPicker name="POfs_Mag1_Dir" label={t("setup.compass.orientN", { n: 2 })} defaultOpen={false} />
     </div>
   );
 }
