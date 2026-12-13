@@ -523,11 +523,27 @@ fn px4_vtol_takes_off_and_lands() {
     gcs.set_mode("HOLD").unwrap();
     l.arm();
     gcs.takeoff(15.0).unwrap();
-    wait_until("climb to 12 m", Duration::from_secs(90), || {
+    let t0 = Instant::now();
+    loop {
         let t = gcs.telemetry();
         sane::check(&t);
-        t.alt_rel > 12.0
-    });
+        if t.alt_rel > 12.0 {
+            break;
+        }
+        assert!(
+            t0.elapsed() < Duration::from_secs(90),
+            "never climbed to 12 m: {} armed={} alt {:.1}; {:?}",
+            t.mode,
+            t.armed,
+            t.alt_rel,
+            gcs.status_messages()
+                .iter()
+                .rev()
+                .take(8)
+                .collect::<Vec<_>>()
+        );
+        sleep(Duration::from_millis(250));
+    }
     // Hovering where it took off.
     let v = l.v();
     assert!(from_home(&v) < 15.0, "{} m from home", from_home(&v));

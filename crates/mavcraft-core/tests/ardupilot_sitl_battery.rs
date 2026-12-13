@@ -141,6 +141,30 @@ fn ratio(gcs: &Gcs, what: impl Fn(&mavcraft_core::battery::BatteryView) -> Optio
     a / b
 }
 
+/// BATT3/BATT2 current over the next two seconds.
+fn ratio_now(gcs: &Gcs) -> f32 {
+    let (mut a, mut b) = (0.0, 0.0);
+    for _ in 0..4 {
+        let v = gcs.batteries();
+        let get = |id: u8| {
+            v.batteries
+                .iter()
+                .find(|x| x.id == id)
+                .and_then(|x| x.current)
+        };
+        if let (Some(x), Some(y)) = (get(2), get(1)) {
+            a += x;
+            b += y;
+        }
+        sleep(Duration::from_millis(500));
+    }
+    if b.abs() > 0.1 {
+        a / b
+    } else {
+        f32::NAN
+    }
+}
+
 /// Mean BATT2 − BATT3 current, A.
 fn current_gap(gcs: &Gcs) -> f32 {
     let mut sum = 0.0;
@@ -298,6 +322,16 @@ fn ardupilot_battery_sitl() {
     let r1 = ratio(&gcs, |b| b.current);
     assert!((r1 / r0 - 1.2).abs() < 0.06, "after × 1.2: {r1} (was {r0})");
     set(&gcs, "BATT3_AMP_PERVLT", apv);
+    // The vehicle has the old scale back, but BATT3's reported current takes
+    // a moment to follow; measuring the gap before that reads the × 1.2 one.
+    let t0 = Instant::now();
+    while (ratio_now(&gcs) / r0 - 1.0).abs() > 0.05 {
+        assert!(
+            t0.elapsed() < Duration::from_secs(20),
+            "BATT3 current never went back to its old scale"
+        );
+        sleep(Duration::from_millis(500));
+    }
     // Offset: current = (pin V − offset) × A/V, so +0.02 V reads 0.02 × A/V less.
     let off = gcs.param("BATT3_AMP_OFFSET").expect("BATT3_AMP_OFFSET");
     let g0 = current_gap(&gcs);

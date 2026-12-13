@@ -15,6 +15,8 @@ name: All SITL
 #             link tools: MAVLink inspector groups and rates, board info,
 #             CoT to TAK, and message signing (key installed, signed link
 #             works, unsigned and wrong-key commands ignored, key removed).
+#             And a copter flown over the UAVcast direct link (iroh, no
+#             relay): parameters, mission, takeoff and Return through it.
 #   controls: view only (nothing that changes the vehicle is sent),
 #             arm/disarm, servo, relay, aux functions, motor test, a
 #             joystick flying the copter through RC override, a survey
@@ -59,6 +61,8 @@ name: All SITL
 #   heli:     traditional helicopter setup on ArduCopter heli SITL: the
 #             swashplate servo test, collective range and direction, and the
 #             rotor speed controller's output with the motor interlock.
+#             Then it flies: arm, interlock on and rotor run-up, Takeoff,
+#             Fly to, Return to a landing at home.
 #   copter-47: the copter and controls tests again on Copter 4.7, which
 #             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...)
 #             and switches to a new MAV_SYSID at once, without a reboot.
@@ -71,6 +75,8 @@ name: All SITL
 #             Orbit, Return to a landing, the .ulg log over MAVLink), a plane
 #             (mission with takeoff, Pause/Continue, Return) and a standard
 #             VTOL (Takeoff, Land).
+#   video:    ffmpeg's test pattern as H.264/H.265 over RTP and MPEG-TS
+#             over UDP, read as the Fly view reads a camera.
 #   app-smoke: the real app over WebDriver: every view, Setup and Tools page
 #             and drawer on a copter, plane and rover, and a copter flight
 #             through the UI (app/e2e/smoke.py).
@@ -164,6 +170,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_mission_write -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_link_tools -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_uavlink -- --nocapture
 
   # Outputs, arm/disarm and the joystick on their own copter, next to the
   # flight test so the run doesn't get longer. Uses the copter job's cached
@@ -401,6 +408,7 @@ jobs:
         run: |
           export ARDUPILOT_SITL_HELI="$HOME/sitl-heli/arducopter-heli" ARDUPILOT_HELI_PARAMS="$HOME/sitl-heli/copter-heli.parm"
           cargo test -p mavcraft-core --test ardupilot_sitl_heli -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_heli_flight -- --nocapture
 
   # ArduSub (tests/ardupilot_sitl_sub.rs): the sub's readouts, the screen
   # buttons for lights and gain, Depth hold, the camera tilt and the leak
@@ -848,10 +856,29 @@ jobs:
           retention-days: 3
 
   # One table with every job's result, and red if any of them failed.
+  # Video sources (crates/mavcraft-video/tests/ffmpeg_sources.rs): ffmpeg's
+  # test pattern as H.264 and H.265 over RTP/UDP and H.264 in MPEG-TS over
+  # UDP, read the way the Fly view reads a drone's camera. No SITL needed.
+  video:
+    name: Video sources (ffmpeg)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries and ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config ffmpeg
+      - name: Stream and read
+        run: MAVCRAFT_FFMPEG=1 cargo test -p mavcraft-video --test ffmpeg_sources -- --nocapture --test-threads 1
+
   summary:
     name: SITL summary
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
-    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, app-smoke]
+    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, video, app-smoke]
     runs-on: ubuntu-22.04
     steps:
       - name: Results
@@ -866,7 +893,7 @@ jobs:
               "heli": "ArduCopter heli", "sub": "ArduSub",
               "plane-rover": "ArduPlane, QuadPlane and Rover", "frames": "Copter frames, Rover and boats",
               "landing": "Plane and QuadPlane landing",
-              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "app-smoke": "App UI smoke test",
+              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
           }
           icon = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped": "⚪"}
           needs = json.loads(os.environ["NEEDS"])
