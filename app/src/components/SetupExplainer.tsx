@@ -33,6 +33,7 @@ import {
   Wand2,
   Waves,
   Wind,
+  Umbrella,
   Zap,
 } from "lucide-react";
 import { core } from "../lib/core";
@@ -67,6 +68,7 @@ export const SETUP_ICONS: Record<SetupPage, Icon> = {
   rangefinder: ArrowDownToLine,
   flow: ScanEye,
   gimbal: Camera,
+  parachute: Umbrella,
   sub: Waves,
   transponder: Radar,
   remoteid: Fingerprint,
