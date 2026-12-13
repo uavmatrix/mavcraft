@@ -33,6 +33,7 @@ pub mod scripting;
 pub mod shell;
 mod tour;
 mod transponder;
+pub mod wifi_bridge;
 
 pub use tour::TourRole;
 mod traffic;
@@ -259,6 +260,8 @@ struct Vehicle {
     payload: payload::Payload,
     /// A MAVLink camera on its own component, with a definition file.
     cam: Option<camera::SimCamera>,
+    /// A MavESP8266 WiFi module on component 240.
+    wifi: Option<wifi_bridge::SimBridge>,
     /// The ADS-B transponder (used while ADSB_TYPE is 3 or 4).
     pub(crate) transponder: transponder::Transponder,
     /// Cruise speed from DO_CHANGE_SPEED, m/s, until the next mode change.
@@ -323,6 +326,7 @@ impl Vehicle {
             tour: None,
             payload: Default::default(),
             cam: None,
+            wifi: None,
             transponder: Default::default(),
             speed: None,
         };
@@ -942,6 +946,19 @@ impl Sim {
         self.v.lock().unwrap().cam = Some(camera::SimCamera::new(uri));
     }
 
+    /// Put a MavESP8266 WiFi module on component 240.
+    pub fn add_wifi_bridge(&self) {
+        self.v.lock().unwrap().wifi = Some(wifi_bridge::SimBridge::new());
+    }
+
+    /// A WiFi module setting: (running, saved) 32 bits, and how many times
+    /// it restarted.
+    pub fn wifi_bridge_value(&self, name: &str) -> Option<(u32, u32, u32)> {
+        let v = self.v.lock().unwrap();
+        let w = v.wifi.as_ref()?;
+        Some((w.value(name)?, w.saved(name)?, w.restarts))
+    }
+
     /// The camera's definition file.
     pub fn camera_definition() -> &'static str {
         camera::DEFINITION
@@ -1552,6 +1569,10 @@ fn tx_loop(
         for m in cam.unwrap_or_default() {
             let _ = conn.send(&camera::hdr(sysid), &m);
         }
+        let wifi = v.lock().unwrap().wifi.as_mut().map(|w| w.tick(dt));
+        for m in wifi.unwrap_or_default() {
+            let _ = conn.send(&wifi_bridge::hdr(sysid), &m);
+        }
         tick += 1;
         thread::sleep(Duration::from_secs_f32(dt));
     }
@@ -1599,6 +1620,14 @@ fn rx_loop(
                     continue;
                 }
             }
+        }
+        // The WiFi module: what is addressed to it.
+        if msg.target_component_id() == Some(wifi_bridge::COMPID) {
+            let out = v.lock().unwrap().wifi.as_mut().map(|w| w.handle(&msg));
+            for r in out.unwrap_or_default() {
+                let _ = conn.send(&wifi_bridge::hdr(sysid), &r);
+            }
+            continue;
         }
         let mut replies: Vec<MavMessage> = Vec::new();
         if let MavMessage::REMOTE_LOG_BLOCK_STATUS(d) = &msg {

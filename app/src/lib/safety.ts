@@ -84,6 +84,8 @@ export interface Ask {
   no?: string;
   /** It goes over the satellite link: the dialog says the answer is slow. */
   satellite?: boolean;
+  /** The drone it is for: the dialog shows it (icon, name, id, type). */
+  vehicle?: number;
 }
 
 /** Leaving or switching links: changes only this app, so view only allows it. */

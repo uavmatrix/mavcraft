@@ -214,15 +214,10 @@ impl Gcs {
     /// A release is refused here when CHUTE_ENABLED is 0 (ArduPilot would
     /// ignore it without a word), and fails with the vehicle's reason when it
     /// says it is landed or too low. The UI asks for a slide first: there is
-    /// no undo, and the motors stop. `sysid`: the vehicle the user confirmed
-    /// for; refused if another one is active by the time this runs.
-    pub fn parachute(&self, action: ChuteAction, sysid: Option<u8>) -> Result<(), Error> {
+    /// no undo, and the motors stop. The app pins it to the vehicle the user
+    /// confirmed for (`Gcs::for_vehicle`).
+    pub fn parachute(&self, action: ChuteAction) -> Result<(), Error> {
         self.require_chute()?;
-        if let Some(want) = sysid {
-            if self.target().0 != want {
-                return Err(Error::VehicleChanged);
-            }
-        }
         if action == ChuteAction::Release {
             // ENABLE/DISABLE change CHUTE_ENABLED without telling anyone:
             // ask the vehicle, fall back to what we have.

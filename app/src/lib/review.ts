@@ -2,7 +2,7 @@
 // map and timeline in step, the automatic report, KML/GPX export and photo
 // geotagging. The parsing and analysis are in the core (mavcraft_core::review);
 // this module holds the open log, what is graphed and the shared cursor.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { inTauri, isCoreError } from "./core";

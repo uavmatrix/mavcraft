@@ -6,7 +6,7 @@
 // over the free elevation tiles the app already uses for the terrain profile.
 // Buildings need the user's own Cesium ion token (OSM buildings) or Google
 // Maps Platform key (Photorealistic 3D Tiles, billed to the user by Google).
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";

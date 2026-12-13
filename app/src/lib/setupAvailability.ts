@@ -24,6 +24,8 @@ export type Unavailable =
   | "subOnly"
   /** The board has no CAN port. */
   | "noCanPort"
+  /** No WiFi telemetry module (ESP8266/ESP32) was heard on the vehicle. */
+  | "noWifiModule"
   /** The firmware was built without this driver. */
   | "notInFirmware"
   /** Anything else that doesn't apply to this kind of vehicle. */
@@ -49,13 +51,15 @@ export interface SetupContext {
   fw: Firmware | null | undefined;
   cls: VehicleClass | null | undefined;
   params: Params;
+  /** A WiFi telemetry module was heard on the vehicle (its own component). */
+  wifiBridge?: boolean;
 }
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
 const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
 
 /** Pages that work without a vehicle: they set up something on the ground station. */
-const GROUND_PAGES: SetupPage[] = ["joystick", "rtk"];
+const GROUND_PAGES: SetupPage[] = ["joystick", "rtk", "tracker"];
 
 /**
  * The parameter that says whether a hardware page's device is switched on, and
@@ -99,7 +103,7 @@ function switchedOff(page: HardwarePage, fw: Firmware | null | undefined, p: Par
 }
 
 /** What a Setup page is on this vehicle. */
-export function setupPageState(page: SetupPage, { fw, cls, params }: SetupContext): PageState {
+export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = false }: SetupContext): PageState {
   if (GROUND_PAGES.includes(page)) return { kind: "ok" };
   // The notch page reads ArduPilot logs, with or without a vehicle.
   if (page === "tuningNotch") return fw === "px4" ? { kind: "unavailable", why: "ardupilotOnly" } : { kind: "ok" };
@@ -120,7 +124,7 @@ export function setupPageState(page: SetupPage, { fw, cls, params }: SetupContex
   if (!isHardware(page)) return { kind: "ok" };
 
   // Airspeed on a copter or rover: the sensor is optional, the page turns it on.
-  const applies = hardwarePageApplies(page, fw, cls, params) || (page === "airspeed" && fw === "ardupilot" && params.ARSPD_TYPE !== undefined);
+  const applies = hardwarePageApplies(page, fw, cls, params, wifiBridge) || (page === "airspeed" && fw === "ardupilot" && params.ARSPD_TYPE !== undefined);
   if (applies) return switchedOff(page, fw, params) ? { kind: "off" } : { kind: "ok" };
   const why = whyNot(page, fw, cls, params);
   const goto = setupPageGoto(page, fw);
@@ -128,6 +132,7 @@ export function setupPageState(page: SetupPage, { fw, cls, params }: SetupContex
 }
 
 function whyNot(page: HardwarePage, fw: Firmware | null | undefined, cls: VehicleClass | null | undefined, p: Params): Unavailable {
+  if (page === "wifi") return "noWifiModule";
   if (page === "sub" && cls !== "sub") return "subOnly";
   // AP_Parachute is in ArduCopter and ArduPlane only.
   if (page === "parachute" && fw === "ardupilot" && cls !== "copter" && cls !== "plane") return "notForVehicle";

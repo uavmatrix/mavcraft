@@ -1404,10 +1404,12 @@
       "can": "DroneCAN",
       "osd": "OSD",
       "serial": "Serial ports",
+      "wifi": "WiFi module",
       "heliSwash": "Swashplate",
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor",
       "rtk": "RTK corrections",
+      "tracker": "Antenna tracker",
       "sub": "Sub"
     },
     "px4Later": "PX4 setup comes later",
@@ -1661,7 +1663,9 @@
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
       "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap",
+      "wifi": "wifi wlan esp8266 esp32 mavesp8266 dronebridge telemetry module ssid password access point client station udp bridge",
       "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential",
+      "tracker": "antenna tracker antennatracker pan tilt yaw pitch servo dish patch directional long range point aim ground station",
       "sub": "sub rov underwater lights gain leak depth buttons ardusub"
     },
     "px4": {
@@ -2086,6 +2090,9 @@
     "open": "Could not open the link",
     "not_connected": "Not connected",
     "no_vehicle": "No vehicle on the link yet",
+    "wrong_vehicle": "Not sent: this was meant for {{name}}, but another drone is selected now. Check the drone at the top of the page and try again.",
+    "wrong_vehicle_any": "Not sent: it was meant for another drone than the one selected now.",
+    "active_locked": "{{name}} is busy with {{what}}. Finish or cancel it before switching to another drone.",
     "timeout": "Timed out",
     "rejected": "The vehicle refused",
     "mavResult": {
@@ -3377,6 +3384,41 @@
       "useModes": "To fly with the joystick, switch to {{modes}}.",
       "useManual": "Switch to a manual mode to fly with the joystick.",
       "switchTo": "Switch to {{mode}}"
+    },
+    "map": {
+      "drawing": "Drawing",
+      "fits": "Fits this device",
+      "auto": "Auto",
+      "view": {
+        "gamepad": "Gamepad",
+        "flightstick": "Flight stick",
+        "transmitter": "RC transmitter",
+        "plain": "Plain",
+        "list": "List"
+      },
+      "controller": "Controller",
+      "other": "Other inputs",
+      "bind": "+ Bind",
+      "rev": "rev",
+      "revShort": "REV",
+      "up": "up",
+      "down": "down",
+      "hold": "hold {{s}} s",
+      "gimbal": {
+        "pitch": "Gimbal tilt",
+        "yaw": "Gimbal pan"
+      },
+      "axesN": "Axes · {{n}}",
+      "buttonsN": "Buttons · {{n}}",
+      "hatN": "Hat {{n}}",
+      "drives": "Drives",
+      "vehicleRange": "Vehicle range",
+      "hint": "Press a button or move a stick on the controller, or click one in the drawing, to change what it does.",
+      "alsoMoves": "Also moves {{what}}",
+      "clear": "Clear",
+      "endPlus": "Pushed to + end",
+      "endMinus": "Pushed to − end",
+      "aux": "Aux"
     }
   },
   "groundStation": {
@@ -4157,6 +4199,11 @@
   },
   "safety": {
     "cancel": "Cancel",
+    "onVehicle": {
+      "title": "Start {{what}} on {{name}}?",
+      "body": "Make sure {{name}} (ID {{id}}) is the drone in front of you. While it runs, MavCraft stays on {{name}}: picking another drone won't switch until you finish or cancel.",
+      "ok": "Start on {{name}}"
+    },
     "arm": {
       "title": "Arm the vehicle?",
       "body": "Motors can start spinning. Keep clear of the propellers.",

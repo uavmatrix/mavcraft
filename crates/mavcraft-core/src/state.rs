@@ -222,6 +222,8 @@ pub struct Telemetry {
     pub high_latency: bool,
     /// HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2.
     pub hl_failures: u16,
+    /// A WiFi telemetry module on the vehicle (see `wifi_bridge.rs`).
+    pub wifi_bridge: Option<crate::wifi_bridge::BridgeKind>,
 
     /// ArduSub: depth, water, lights, camera tilt, gain, leak (see `sub.rs`).
     pub sub: crate::sub::SubTelemetry,
@@ -688,7 +690,13 @@ impl VehicleState {
             MavMessage::MISSION_CURRENT(m) => {
                 // PX4 counts from the first real item; the UI keeps home in slot 0.
                 let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);
-                t.wp_current = m.seq + u16::from(px4);
+                // PX4 says seq u16::MAX while it has no valid mission (after a
+                // fence or rally upload, or a clear): no current item.
+                t.wp_current = if m.seq == u16::MAX {
+                    0
+                } else {
+                    m.seq.saturating_add(u16::from(px4))
+                };
                 t.mission_id = m.mission_id;
                 // 0 is also what a sender that leaves the field out (MAVLink 1,
                 // older autopilots, the simulator) gives, so it counts as unknown.
@@ -1067,6 +1075,24 @@ mod tests {
         );
         v.apply(1, &with_id(2, 8));
         assert_eq!(v.telemetry.nav_command, 0, "another plan, same length");
+    }
+
+    #[test]
+    fn px4_with_no_mission_has_no_current_item() {
+        // PX4 sends seq u16::MAX after a fence or rally upload or a clear;
+        // its +1 (home in slot 0) must not overflow.
+        let mut v = VehicleState::new();
+        v.telemetry.firmware = Some(crate::autopilot::Firmware::Px4);
+        let cur = |seq| {
+            MavMessage::MISSION_CURRENT(mavlink::dialects::ardupilotmega::MISSION_CURRENT_DATA {
+                seq,
+                ..Default::default()
+            })
+        };
+        v.apply(0, &cur(u16::MAX));
+        assert_eq!(v.telemetry.wp_current, 0);
+        v.apply(1, &cur(2));
+        assert_eq!(v.telemetry.wp_current, 3);
     }
 
     #[test]

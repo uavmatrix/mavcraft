@@ -33,6 +33,7 @@ mod rtk;
 mod serial_ports;
 mod terrain;
 mod tracker;
+pub mod vehicle_lock;
 
 pub use dronecan::{CanBusView, CanState};
 pub use events::{HealthStatus, MetaSource};
@@ -281,6 +282,9 @@ pub(crate) struct Inner {
     pub(crate) active_lost: AtomicBool,
     /// Bumped when the active vehicle changes, so long transactions give up.
     pub(crate) active_gen: AtomicU32,
+    /// The active vehicle can't change while held (a calibration or motor
+    /// test runs on it); see `gcs/vehicle_lock.rs`.
+    pub(crate) active_lock: Mutex<HashMap<String, vehicle_lock::ActiveLock>>,
     pub(crate) state: Mutex<VehicleState>,
     /// Texts given as the reason for a refused command, so pressing again
     /// shows the same reason rather than counting it as chatter.
@@ -307,6 +311,8 @@ pub(crate) struct Inner {
     pub(crate) payload: Mutex<crate::payload::Store>,
     /// The active vehicle's ADS-B transponder (see `transponder.rs`).
     pub(crate) transponder: Mutex<crate::transponder::Store>,
+    /// WiFi telemetry modules (MavESP8266, DroneBridge) by vehicle (see `wifi_bridge.rs`).
+    pub(crate) wifi_bridges: Mutex<crate::wifi_bridge::Store>,
     pub(crate) remote_log: Mutex<crate::remote_log::Store>,
     /// Proximity sensors around the active vehicle (see `proximity.rs`).
     pub(crate) proximity: Mutex<crate::proximity::Store>,
@@ -336,6 +342,8 @@ pub(crate) struct Inner {
     formations: Mutex<std::collections::BTreeMap<u8, formation::Formation>>,
     /// Antenna trackers heard on the links.
     pub(crate) trackers: Mutex<crate::tracker::Store>,
+    /// One servo test at a time: an ACK can't tell which axis it answers.
+    pub(crate) tracker_servo_test: Mutex<()>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
     /// Balloon and rocket flight tracking of the active vehicle.
@@ -363,6 +371,9 @@ pub(crate) struct Inner {
 #[derive(Clone)]
 pub struct Gcs {
     pub(crate) inner: Arc<Inner>,
+    /// Bound to one vehicle (`for_vehicle`): everything sent through this
+    /// handle must be for that system id, or it is refused before the wire.
+    pub(crate) expect: Option<u8>,
 }
 
 /// A subscription to every incoming message from the target vehicle.
@@ -398,6 +409,7 @@ impl Gcs {
                 job_seq: AtomicU64::new(1),
                 active_lost: AtomicBool::new(false),
                 active_gen: AtomicU32::new(0),
+                active_lock: Mutex::new(HashMap::new()),
                 state: Mutex::new(VehicleState::new()),
                 refusals: Mutex::new(Vec::new()),
                 params: Mutex::new(ParamStore::default()),
@@ -412,6 +424,7 @@ impl Gcs {
                 radio: Default::default(),
                 payload: Default::default(),
                 transponder: Default::default(),
+                wifi_bridges: Default::default(),
                 remote_log: Default::default(),
                 proximity: Default::default(),
                 battery: Default::default(),
@@ -431,6 +444,7 @@ impl Gcs {
                 follow: Default::default(),
                 formations: Default::default(),
                 trackers: Default::default(),
+                tracker_servo_test: Mutex::new(()),
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),
@@ -441,6 +455,7 @@ impl Gcs {
                 events: Mutex::new(Default::default()),
                 hl: Default::default(),
             }),
+            expect: None,
         };
         // One supervisor for all links: stream watchdog and fleet link health.
         let weak = Arc::downgrade(&g.inner);
@@ -695,6 +710,7 @@ impl Gcs {
         // Stops a reconnect loop; the UI still needs to hear the link closed.
         self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
         self.events_reset();
+        self.wifi_bridge_forget_all();
         if let Some(url) = self.inner.reconnecting.lock().unwrap().take() {
             self.emit(CoreEvent::LinkClosed { url, reason: None });
         }
@@ -1032,6 +1048,8 @@ impl Gcs {
         self.proximity_on_message(&hdr, &msg);
         // Batteries: from the autopilot or a smart battery of its own.
         self.battery_on_message(&hdr, &msg);
+        // WiFi modules: their own component.
+        self.wifi_bridge_on_message(&hdr, &msg);
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
@@ -1203,6 +1221,7 @@ impl Gcs {
             MavCmd::MAV_CMD_REQUEST_MESSAGE,
             [242.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         );
+        self.wifi_bridge_probe();
         if let Err(e) = self.fetch_params() {
             log::warn!("parameter download failed: {e}");
             return;
@@ -1379,6 +1398,7 @@ impl Gcs {
         if self.is_replaying() {
             return Err(Error::Replaying);
         }
+        self.check_expect()?;
         let t = self.target();
         if t.0 == 0 {
             Err(Error::NoVehicle)
@@ -1400,11 +1420,15 @@ impl Gcs {
         if self.view_only() && !crate::view_only::allows(msg) {
             return Err(Error::ViewOnly);
         }
+        self.check_expect()?;
         let conn = self.conn()?;
         if let Some(t) = msg.target_system_id().filter(|&t| t != 0) {
             if t != self.inner.target_sys.load(Ordering::SeqCst) {
                 return Err(Error::Cancelled);
             }
+        }
+        if !self.expect_allows(msg) {
+            return Err(Error::WrongVehicle(self.expect.unwrap_or(0)));
         }
         let held = self.hl_holds(&conn, msg);
         self.tx(&conn, msg).map_err(crate::view_only::io_err)?;
@@ -1438,6 +1462,7 @@ impl Gcs {
     pub fn telemetry(&self) -> Telemetry {
         let mut t = self.inner.state.lock().unwrap().snapshot();
         t.high_latency = self.on_high_latency();
+        t.wifi_bridge = self.wifi_bridge_kind(t.sysid);
         self.patch_replay_telemetry(&mut t);
         t
     }
@@ -2718,7 +2743,10 @@ fn supervisor_loop(weak: Weak<Inner>) {
     loop {
         thread::sleep(Duration::from_millis(100));
         let Some(inner) = weak.upgrade() else { return };
-        let g = Gcs { inner };
+        let g = Gcs {
+            inner,
+            expect: None,
+        };
         g.stream_watchdog(tick, &mut retries);
         if tick % 2 == 0 {
             g.fleet_watchdog();

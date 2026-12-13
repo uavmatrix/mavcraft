@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["serial", "battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "parachute", "sub", "transponder", "remoteid", "osd", "can"] as const;
+export const HARDWARE_PAGES = ["serial", "battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "parachute", "sub", "transponder", "remoteid", "osd", "can", "wifi"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -18,8 +18,17 @@ export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
  * firmware has: a parameter that is missing means the firmware was built
  * without that driver (or it is another vehicle type).
  */
-export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | undefined, cls: VehicleClass | null | undefined, p: Params): boolean {
+export function hardwarePageApplies(
+  page: HardwarePage,
+  fw: Firmware | null | undefined,
+  cls: VehicleClass | null | undefined,
+  p: Params,
+  /** A WiFi telemetry module was heard on the vehicle (its own component, not a parameter). */
+  wifiBridge = false,
+): boolean {
   const has = (n: string) => p[n] !== undefined;
+  // Any autopilot: the module answers for itself.
+  if (page === "wifi") return wifiBridge;
   if (fw === "px4") {
     switch (page) {
       case "battery":

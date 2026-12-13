@@ -9,6 +9,7 @@ import { useApp, useVehicle } from "../../lib/store";
 import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
 import { SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
+import { beginOnVehicle } from "../../lib/setupVehicle";
 
 /** A small drone drawn in CSS 3D, turned into `pose` and standing on a patch
  *  of ground, so which way is down is never in doubt. Orange top, grey belly,
@@ -126,6 +127,8 @@ export function AccelPage() {
   const waiting = accel.status === "running" && accel.confirmed === accel.pos;
 
   const start = async () => {
+    // Names the drone first (two or more connected) and keeps MavCraft on it until it ends.
+    if (!(await beginOnVehicle("accel"))) return;
     setCal({ accel: { status: "starting", pos: 0, confirmed: 0 } });
     const ok = await run(core.accelCalStart("full"));
     if (ok === undefined) setCal({ accel: { status: "idle", pos: 0, confirmed: 0 } });
@@ -135,9 +138,10 @@ export function AccelPage() {
     setCal({ accel: { ...accel, confirmed: accel.pos } });
     void run(core.accelCalNext(accel.pos));
   };
-  const once = async (key: string, p: Promise<void>, ok: string) => {
+  const once = async (key: "level" | "simple" | "gyro" | "baro", send: () => Promise<void>, ok: string) => {
+    if (!(await beginOnVehicle(key, false))) return;
     setBusy(key);
-    await run(p, ok);
+    await run(send(), ok);
     setBusy(null);
   };
 
@@ -250,28 +254,28 @@ export function AccelPage() {
           help={t("setup.accel.levelHelp")}
           busy={busy === "level"}
           disabled={armed || running || !!busy}
-          onClick={() => once("level", core.accelCalStart("level"), "setup.accel.levelDone")}
+          onClick={() => once("level", () => core.accelCalStart("level"), "setup.accel.levelDone")}
         />
         <QuickCal
           title={t("setup.accel.simple")}
           help={t("setup.accel.simpleHelp")}
           busy={busy === "simple"}
           disabled={armed || running || !!busy}
-          onClick={() => once("simple", core.accelCalStart("simple"), "setup.accel.done")}
+          onClick={() => once("simple", () => core.accelCalStart("simple"), "setup.accel.done")}
         />
         <QuickCal
           title={t("setup.accel.gyro")}
           help={t("setup.accel.gyroHelp")}
           busy={busy === "gyro"}
           disabled={armed || running || !!busy}
-          onClick={() => once("gyro", core.gyroCal(), "setup.accel.gyroDone")}
+          onClick={() => once("gyro", () => core.gyroCal(), "setup.accel.gyroDone")}
         />
         <QuickCal
           title={t("setup.accel.baro")}
           help={t("setup.accel.baroHelp")}
           busy={busy === "baro"}
           disabled={armed || running || !!busy}
-          onClick={() => once("baro", core.baroCal(), "setup.accel.baroDone")}
+          onClick={() => once("baro", () => core.baroCal(), "setup.accel.baroDone")}
         />
       </div>
     </div>

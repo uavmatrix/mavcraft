@@ -15,6 +15,7 @@ import { useVehicle } from "../../../lib/store";
 import { ParamSelect, SectionTitle } from "../../../components/ParamControls";
 import { Lead, Step } from "../common";
 import { fmt, Notice, Stat, StatStrip } from "./common";
+import { beginOnVehicle, releaseVehicle } from "../../../lib/setupVehicle";
 
 /** Asked once per session, like the motor test's props check. */
 let securedConfirmed = false;
@@ -33,8 +34,11 @@ export function CompassMotPage() {
     if (ok === undefined) useCal.getState().set({ mot: MOT_IDLE });
   };
   const start = async () => {
+    // Names the drone (two or more connected) and holds it; its own danger question follows.
+    if (!(await beginOnVehicle("compassMot"))) return;
     setStarting(true);
-    await guard({ kind: "compassMot" }, () => begin(core.compassMotStart()));
+    const went = await guard({ kind: "compassMot" }, () => begin(core.compassMotStart()));
+    if (!went) releaseVehicle("compassMot");
     setStarting(false);
   };
 

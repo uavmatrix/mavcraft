@@ -185,15 +185,23 @@ fn run(
         let mut tracks: HashMap<u8, Vec<[f64; 2]>> = HashMap::new();
         let mut sent_rev = u64::MAX;
         let mut last_track = Instant::now() - TRACK_EVERY;
+        let mut armed_at: HashMap<u8, Instant> = HashMap::new();
         while !stop.load(Ordering::SeqCst) && !share.is_ended() {
             let started = Instant::now();
             let opts_now = opts.lock().unwrap().clone();
             let mut ids = shared_ids.lock().unwrap();
+            let now = Instant::now();
             let fleet: Vec<Seen> = gcs
                 .fleet()
                 .iter()
+                .map(|f| {
+                    let mut v = Seen::from(f);
+                    // Every vehicle, shared or not, so a disarm while one isn't
+                    // shared still starts its next flight's time from zero.
+                    v.armed_s = armed_for(&mut armed_at, v.sysid, v.armed, now);
+                    v
+                })
                 .filter(|v| opts_now.vehicles.is_empty() || opts_now.vehicles.contains(&v.sysid))
-                .map(Seen::from)
                 .collect();
             let frame = StateFrame {
                 t: SystemTime::now()
@@ -248,6 +256,22 @@ fn run(
             }
         }
     });
+}
+
+/// Seconds `sysid` has been armed, counted from when this share first saw it
+/// armed; `None` while disarmed.
+pub fn armed_for(
+    armed_at: &mut HashMap<u8, Instant>,
+    sysid: u8,
+    armed: bool,
+    now: Instant,
+) -> Option<u32> {
+    if !armed {
+        armed_at.remove(&sysid);
+        return None;
+    }
+    let since = *armed_at.entry(sysid).or_insert(now);
+    Some(now.saturating_duration_since(since).as_secs() as u32)
 }
 
 /// Per-share vehicle numbers: 1, 2, 3 in the order vehicles are first seen.
@@ -343,11 +367,16 @@ pub struct Seen {
     pub mode: String,
     pub armed: bool,
     pub battery_remaining: i8,
+    pub battery_voltage: f32,
     pub gps_fix: u8,
+    pub gps_sats: u8,
     pub link: &'static str,
     pub wp_current: u16,
     pub wp_dist: f32,
     pub home: Option<[f64; 2]>,
+    pub dist_to_home: f32,
+    /// Seconds armed, filled in by the share loop.
+    pub armed_s: Option<u32>,
 }
 
 impl From<&FleetVehicle> for Seen {
@@ -368,7 +397,9 @@ impl From<&FleetVehicle> for Seen {
             mode: v.mode.clone(),
             armed: v.armed,
             battery_remaining: v.battery_remaining,
+            battery_voltage: v.battery_voltage,
             gps_fix: v.gps_fix,
+            gps_sats: v.gps_sats,
             link: match v.health {
                 LinkHealth::Ok => "ok",
                 LinkHealth::Stale => "slow",
@@ -378,6 +409,8 @@ impl From<&FleetVehicle> for Seen {
             wp_dist: v.wp_dist,
             home: (v.has_home && v.home_lat.is_finite() && v.home_lon.is_finite())
                 .then_some([v.home_lat, v.home_lon]),
+            dist_to_home: v.dist_to_home,
+            armed_s: None,
         }
     }
 }
@@ -440,6 +473,10 @@ pub fn shared_vehicle(v: &Seen, id: u16, opts: &Opts) -> SharedVehicle {
         out.battery = (v.battery_remaining >= 0).then_some(v.battery_remaining as u8);
         out.gps = Some(gps_text(v.gps_fix).into());
         out.link = Some(v.link.into());
+        out.sats = (v.gps_fix > 0 || v.gps_sats > 0).then_some(v.gps_sats);
+        out.volts = (v.battery_voltage.is_finite() && v.battery_voltage > 0.1)
+            .then_some((v.battery_voltage * 10.0).round() / 10.0);
+        out.flight_s = v.armed.then_some(v.armed_s).flatten();
     }
     if s.mission && v.wp_current > 0 {
         out.wp = Some(v.wp_current);
@@ -447,6 +484,9 @@ pub fn shared_vehicle(v: &Seen, id: u16, opts: &Opts) -> SharedVehicle {
     }
     if s.home {
         out.home = v.home;
+        if v.home.is_some() && v.dist_to_home.is_finite() {
+            out.home_dist = Some(v.dist_to_home.round());
+        }
     }
     out
 }
@@ -754,6 +794,48 @@ mod tests {
         assert_eq!(out.home, Some([59.0, 10.0]));
         assert_eq!(out.name, "Survey");
         assert_eq!(out.color, "#ff8a3d", "a bad colour falls back");
+    }
+
+    #[test]
+    fn home_distance_only_with_home_and_flight_time_only_while_armed() {
+        let mut v = vehicle(3);
+        v.home = Some([59.0, 10.0]);
+        v.dist_to_home = 231.6;
+        v.gps_fix = 3;
+        v.gps_sats = 14;
+        v.battery_voltage = 15.84;
+        let mut opts = Opts::default();
+        let out = shared_vehicle(&v, 1, &opts);
+        assert_eq!(
+            out.home_dist, None,
+            "a distance over time would give home away"
+        );
+        assert_eq!(
+            (out.sats, out.volts, out.flight_s),
+            (Some(14), Some(15.8), None)
+        );
+        opts.show.home = true;
+        assert_eq!(shared_vehicle(&v, 1, &opts).home_dist, Some(232.0));
+
+        let mut at = HashMap::new();
+        let t0 = Instant::now();
+        assert_eq!(armed_for(&mut at, 3, true, t0), Some(0));
+        assert_eq!(
+            armed_for(&mut at, 3, true, t0 + Duration::from_secs(75)),
+            Some(75)
+        );
+        v.armed = true;
+        v.armed_s = Some(75);
+        assert_eq!(shared_vehicle(&v, 1, &opts).flight_s, Some(75));
+        assert_eq!(
+            armed_for(&mut at, 3, false, t0 + Duration::from_secs(80)),
+            None
+        );
+        assert_eq!(
+            armed_for(&mut at, 3, true, t0 + Duration::from_secs(90)),
+            Some(0),
+            "a new flight starts again"
+        );
     }
 
     #[test]

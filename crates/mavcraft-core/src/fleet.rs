@@ -1282,6 +1282,8 @@ impl Gcs {
             }
             gone
         };
+        // A WiFi module heard on a vehicle that left belongs to that link.
+        self.wifi_bridge_forget(&gone);
         for s in &gone {
             self.emit(CoreEvent::FleetLeft { sysid: *s });
         }
@@ -1293,7 +1295,12 @@ impl Gcs {
 
     /// The active vehicle left: make the next one active, or none.
     fn activate_next(&self, old: u8) {
-        let next = {
+        // It was locked (a calibration or motor test ran on it): no other
+        // vehicle takes its place, so nothing meant for it reaches another.
+        let locked = self.drop_lock_of(old);
+        let next = if locked {
+            None
+        } else {
             let f = self.inner.fleet.lock().unwrap();
             f.vehicles.keys().copied().find(|s| *s != old)
         };
@@ -1422,12 +1429,16 @@ impl Gcs {
         {
             return Err(Error::UnknownVehicle(sysid));
         }
+        // A calibration or motor test runs on the active vehicle: stay on it.
+        self.check_switch(sysid)?;
         // The log stream follows the active vehicle; switching ends it
         // (before tx_lock below: stopping sends STOP to the old vehicle).
         self.remote_log_stop();
         // Running parameter downloads for the old vehicle give up within 250 ms.
         self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
         let tx = self.inner.tx_lock.lock().unwrap();
+        // Checked again under tx_lock, where `lock_active` checks the target.
+        self.check_switch(sysid)?;
         // Its health report and events metadata are the old vehicle's.
         self.events_reset();
         let (compid, fw, class, need_params, lost, old_comp) = {

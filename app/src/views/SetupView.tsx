@@ -9,6 +9,7 @@ import { frameLayout, modeSlot, startCalBridge, useCal } from "../lib/calibratio
 import { useApp, useVehicle } from "../lib/store";
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
+import { SetupVehicleBar } from "../components/SetupVehicleBar";
 import { frameLayoutParams, frameSetup } from "../lib/frameSetup";
 import { ardupilotStatus, armingParam, px4Status } from "../lib/setupStatus";
 import { AccelPage } from "./setup/AccelPage";
@@ -43,10 +44,13 @@ import { TransponderPage } from "./setup/hardware/TransponderPage";
 import { RemoteIdPage } from "./setup/hardware/RemoteIdPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
+import { WifiPage } from "./setup/hardware/WifiPage";
 import { openWizard, useWizard, WizardFooter, WizardNav, WizardReview } from "./setup/Wizard";
 import { useWizardUi, WIZARD_STEPS, type WizardStep } from "../lib/setupWizard";
 import { SerialPage } from "./setup/hardware/SerialPage";
 import { RtkPage } from "./setup/RtkPage";
+import { TrackerPage } from "./setup/TrackerPage";
+import { useFollow } from "../lib/follow";
 import { useRtk } from "../lib/rtk";
 import { HELI_PAGES, heliFrame, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
@@ -61,8 +65,8 @@ const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(
 const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
 
 /** Pages every vehicle has; the rest are optional hardware or heli pages (always listed, dimmed when the vehicle can't use them).
- *  RTK corrections sits with optional hardware but belongs to the ground station, so it always shows. */
-export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && p !== "rtk");
+ *  RTK corrections and the antenna tracker sit with optional hardware but belong to the ground station, so they always show. */
+export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && p !== "rtk" && p !== "tracker");
 
 const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "vehicle", pages: ["frame", "modes"] },
@@ -71,7 +75,7 @@ const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "radio", pages: ["radio", "joystick"] },
   { id: "motors", pages: ["motors", "esc"] },
   { id: "safety", pages: ["failsafe", "arming"] },
-  { id: "hardware", pages: ["rtk", ...HARDWARE_PAGES] },
+  { id: "hardware", pages: ["rtk", "tracker", ...HARDWARE_PAGES] },
   { id: "tuning", pages: [...TUNING_PAGES] },
 ];
 
@@ -99,7 +103,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const motBusy = useCal((s) => s.mot.running);
   const cls = useApp((s) => s.t?.class);
   // Every page is listed; ones the vehicle can't use are dimmed and open an explainer.
-  const ctx = { fw, cls, params };
+  const wifiBridge = useApp((s) => !!s.t?.wifi_bridge);
+  const ctx = { fw, cls, params, wifiBridge };
   const stateOf = (p: SetupPage) => setupPageState(p, ctx);
   const linkUp = useApp((s) => s.connected);
   const connected = !!fw && Object.keys(params).length > 0;
@@ -113,6 +118,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
   const rtkOn = useRtk((s) => !!s.status && s.status.state !== "off");
+  const trackerOn = useFollow((s) => s.o.trackers.some((x) => !x.lost));
   useEffect(startCalBridge, []);
   const wiz = useWizard();
   const wizOn = useWizardUi((s) => s.on) && wiz.steps.length > 0 && !only;
@@ -123,11 +129,13 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const px4Busy = px4CalBusy(px4Cal);
   const busy: Partial<Record<SetupPage, boolean>> =
     fw === "px4"
-      ? { accel: px4Busy && px4Cal.sensor !== "mag" && px4Cal.sensor !== "esc", compass: px4Busy && px4Cal.sensor === "mag", esc: px4Busy && px4Cal.sensor === "esc", joystick: joyOn, rtk: rtkOn }
-      : { accel: accelBusy, compass: magBusy, compassmot: motBusy, joystick: joyOn, rtk: rtkOn };
+      ? { accel: px4Busy && px4Cal.sensor !== "mag" && px4Cal.sensor !== "esc", compass: px4Busy && px4Cal.sensor === "mag", esc: px4Busy && px4Cal.sensor === "esc", joystick: joyOn, rtk: rtkOn, tracker: trackerOn }
+      : { accel: accelBusy, compass: magBusy, compassmot: motBusy, joystick: joyOn, rtk: rtkOn, tracker: trackerOn };
 
   return (
-    <div className="absolute inset-0 flex bg-bg">
+    <div className="absolute inset-0 flex flex-col bg-bg">
+      <SetupVehicleBar />
+      <div className="flex-1 min-h-0 flex">
       {only ? null : wizOn ? (
         <WizardNav m={wiz} page={page} />
       ) : (
@@ -193,13 +201,16 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
       ) : (
         <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 overflow-y-auto rail-pad">
-        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" || page === "serial" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuningInitial" ? "max-w-[860px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
+        <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1500px]" : page === "servos" || page === "serial" || page === "tracker" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuningInitial" ? "max-w-[860px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
           ) : page === "rtk" ? (
             // Ground station side: set up the caster or base before connecting.
             <RtkPage />
+          ) : page === "tracker" ? (
+            // Ground equipment: says how to connect one when none is heard.
+            <TrackerPage />
           ) : page === "tuningNotch" ? (
             // Works without a vehicle too: read a log, write when connected.
             <NotchPage />
@@ -239,6 +250,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                 {page === "remoteid" && <RemoteIdPage />}
                 {page === "compassmot" && <CompassMotPage />}
                 {page === "osd" && <OsdPage />}
+                {page === "wifi" && <WifiPage />}
               </>
             </>
           ) : fw === "px4" ? (
@@ -271,6 +283,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
         {wizPage && <WizardFooter m={wiz} page={wizPage} />}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -156,7 +156,7 @@ fn ardupilot_copter_parachute_sitl() {
 
     // Off: a release is refused here, before it reaches the vehicle.
     assert_eq!(gcs.param("CHUTE_ENABLED"), Some(0.0));
-    assert!(gcs.parachute(ChuteAction::Release, None).is_err());
+    assert!(gcs.parachute(ChuteAction::Release).is_err());
 
     // Switched on, the rest of CHUTE_* appears after a parameter refresh.
     gcs.set_param("CHUTE_ENABLED", 1.0).unwrap();
@@ -176,7 +176,7 @@ fn ardupilot_copter_parachute_sitl() {
     });
 
     // On the ground a copter refuses a release, and says so.
-    let refused = gcs.parachute(ChuteAction::Release, None);
+    let refused = gcs.parachute(ChuteAction::Release);
     assert!(format!("{refused:?}").contains("Landed"), "{refused:?}");
     assert!(!gcs.telemetry().chute.released);
     assert_eq!(servo9(&gcs), OFF);
@@ -234,7 +234,7 @@ fn ardupilot_copter_parachute_sitl() {
     wait_until("climb to 28 m", Duration::from_secs(60), || {
         gcs.telemetry().alt_rel > 28.0
     });
-    gcs.parachute(ChuteAction::Release, None).unwrap();
+    gcs.parachute(ChuteAction::Release).unwrap();
     wait_until("reported released", Duration::from_secs(5), || {
         gcs.telemetry().chute.released
     });

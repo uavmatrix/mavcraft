@@ -154,6 +154,15 @@ impl Gcs {
         if !self.hl_may_send(conn, msg) {
             return Ok(0);
         }
+        // Bound to one vehicle (Setup, Parameters, Tools): never to another one.
+        if !self.expect_allows(msg) {
+            log::warn!(
+                "refused {} for vehicle {:?}: not the vehicle it was meant for",
+                mavlink::Message::message_name(msg),
+                self.expect
+            );
+            return Err(crate::gcs::vehicle_lock::wrong_vehicle_write());
+        }
         // View only: the last gate before the wire, for every sender in the core.
         let view_only = self.view_only();
         if view_only && !crate::view_only::allows(msg) {

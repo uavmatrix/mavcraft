@@ -46,9 +46,10 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
   }, [page]);
 
   // The Fleet panel watches the fleet as the Fly map window does; the main window owns pairing.
+  // Setup, Parameters and Tools windows watch it too: their selector names the drone they act on.
   useEffect(() => {
-    if (!inTauri || home.view !== "fleet") return;
-    startFollowBridge(false);
+    if (!inTauri || home.view === "messages") return;
+    if (home.view === "fleet") startFollowBridge(false);
     void startFleetBridge(true).catch(() => {});
   }, [home]);
 

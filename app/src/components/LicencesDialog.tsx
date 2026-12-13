@@ -2,7 +2,7 @@
 // bundled with the installer.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../lib/vehicleInvoke";
 import { X } from "lucide-react";
 import branding from "../branding.json";
 import { inTauri } from "../lib/core";
