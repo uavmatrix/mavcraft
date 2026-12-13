@@ -213,6 +213,26 @@ describe("map commands", () => {
     expect(planAction("triggerCamera", [flying(1)]).risky).toBe(false);
     expect(planAction("gimbal", [flying(1)], { pitch: -90 }).action).toEqual({ kind: "gimbal", pitch: -90, yaw: 0 });
   });
+
+  it("home and EKF origin: ground height, at the vehicle, slide while armed", () => {
+    // The map's ground height goes with the point; none keeps home's altitude.
+    expect(planAction("setHome", [veh(1)], { point: pt, pointAlt: 87.5 }).action).toEqual({ kind: "setHome", lat: pt.lat, lon: pt.lon, alt: 87.5 });
+    expect(planAction("setOrigin", [veh(1)], { point: pt }).action).toEqual({ kind: "setOrigin", lat: pt.lat, lon: pt.lon, alt: null });
+    // Home at the vehicle needs a position estimate.
+    const cur = planAction("setHomeCurrent", [veh(1), veh(2, { has_position: false })]);
+    expect(cur.action).toEqual({ kind: "setHomeCurrent" });
+    expect(cur.rows[0].impact?.key).toBe("fleet.impact.setHomeCurrent");
+    expect(cur.rows[1].skip?.key).toBe("fleet.skip.noPosition");
+    expect(cur.risky).toBe(false);
+    expect(planAction("setHomeCurrent", [flying(1)]).risky).toBe(true);
+    // Origin: confirm while armed, and say what happens to one already set.
+    expect(planAction("setOrigin", [veh(1, { gps_fix: 0 })], { point: pt }).risky).toBe(false);
+    expect(planAction("setOrigin", [flying(1)], { point: pt }).risky).toBe(true);
+    const keys = (v: FleetVehicle) => planAction("setOrigin", [v], { point: pt }).rows[0].warnings.map((w) => w.key);
+    expect(keys(veh(1, { gps_fix: 0, has_origin: true, origin_lat: 59.9, origin_lon: 10.7 }))).toEqual(["fleet.warn.originKept"]);
+    expect(keys(veh(1, { firmware: "px4", gps_fix: 0, has_origin: true, origin_lat: 59.9, origin_lon: 10.7 }))).toEqual(["fleet.warn.originMovesPx4"]);
+    expect(keys(veh(1, { gps_fix: 0, has_origin: false }))).toEqual([]);
+  });
 });
 
 describe("a mixed fleet: every vehicle gets its own meaning", () => {

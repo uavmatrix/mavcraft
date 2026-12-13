@@ -134,6 +134,15 @@ pub struct Telemetry {
     pub has_home: bool,
     pub dist_to_home: f32,
 
+    // EKF origin (GPS_GLOBAL_ORIGIN): where the estimator's local frame
+    // starts. Set by the first good GPS fix, or by the GCS for flying
+    // without GPS. ArduPilot never moves it once set (until a reboot).
+    pub origin_lat: f64,
+    pub origin_lon: f64,
+    /// Origin above sea level, m.
+    pub origin_alt: f32,
+    pub has_origin: bool,
+
     // Navigation
     pub wp_current: u16,
     /// MAV_CMD of the mission item the vehicle is flying (`wp_current`), or
@@ -469,6 +478,7 @@ impl VehicleState {
         fin(&mut t.battery_voltage);
         fin(&mut t.battery_current);
         fin(&mut t.home_alt);
+        fin(&mut t.origin_alt);
         fin(&mut t.dist_to_home);
         fin(&mut t.wp_dist);
         fin(&mut t.nav_bearing);
@@ -664,6 +674,12 @@ impl VehicleState {
                 t.home_lon = h.longitude as f64 / 1e7;
                 t.home_alt = h.altitude as f32 / 1000.0;
                 t.has_home = true;
+            }
+            MavMessage::GPS_GLOBAL_ORIGIN(o) => {
+                t.origin_lat = o.latitude as f64 / 1e7;
+                t.origin_lon = o.longitude as f64 / 1e7;
+                t.origin_alt = o.altitude as f32 / 1000.0;
+                t.has_origin = true;
             }
             MavMessage::MISSION_CURRENT(m) => {
                 // PX4 counts from the first real item; the UI keeps home in slot 0.

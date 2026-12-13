@@ -327,6 +327,17 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false)
   if (kind === "triggerCamera") stampFootprint();
 }
 
+/**
+ * Set home or the EKF origin at a map point, at the ground height there (as a
+ * home the vehicle sets itself is where it stands). Without elevation data
+ * the core keeps home's altitude.
+ */
+export async function mapHomeCommand(kind: "setHome" | "setOrigin", point: { lat: number; lon: number }) {
+  const { groundElevation } = await import("./offline");
+  const ground = await Promise.race([groundElevation(point.lat, point.lon).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2000))]);
+  mapCommand(kind, { point, pointAlt: ground === null ? null : Math.round(ground * 10) / 10 });
+}
+
 // ------------------------------------------------------------------ orbit
 
 export const clampRadius = (r: number) => Math.round(Math.min(MAX_ORBIT_RADIUS, Math.max(MIN_ORBIT_RADIUS, r)));
