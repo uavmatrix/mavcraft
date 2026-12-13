@@ -238,8 +238,36 @@ pub(crate) struct ActiveLink {
     stop: Arc<AtomicBool>,
     pub(crate) url: String,
     threads: Vec<JoinHandle<()>>,
+    /// Unblocks the reader when the link closes.
+    waker: Option<crate::link::Waker>,
     /// Keeps a UAVcast direct link's tunnel up for as long as this link.
     pub(crate) _guard: Option<crate::uavlink::Guard>,
+}
+
+impl ActiveLink {
+    /// Tell the link's threads to stop, and get its reader out of its read.
+    fn halt(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(w) = &self.waker {
+            w.wake();
+        }
+    }
+}
+
+/// Join a link's threads, but give up on one that hasn't stopped after 3 s
+/// (it is left to finish on its own): closing a link must never hang.
+fn join_bounded(threads: Vec<JoinHandle<()>>) {
+    let until = Instant::now() + Duration::from_secs(3);
+    for t in threads {
+        while !t.is_finished() && Instant::now() < until {
+            thread::sleep(Duration::from_millis(10));
+        }
+        if t.is_finished() {
+            let _ = t.join();
+        } else {
+            log::warn!(target: "mavcraft::link", "a link thread didn't stop; left running");
+        }
+    }
 }
 
 /// Where a message came from: the link's id, URL and connection.
@@ -490,7 +518,14 @@ impl Gcs {
             return Err(Error::Armed);
         }
         let msg = MavMessage::SETUP_SIGNING(SETUP_SIGNING_DATA {
-            initial_timestamp: crate::signing::timestamp_now(),
+            // ArduPilot turns signing off only when the key AND the timestamp
+            // are zero; a zero key with a timestamp leaves it signing with
+            // an all-zero key, ignoring unsigned ground stations.
+            initial_timestamp: if key.is_some() {
+                crate::signing::timestamp_now()
+            } else {
+                0
+            },
             target_system: sys,
             target_component: comp,
             secret_key: key.unwrap_or([0; 32]),
@@ -567,7 +602,7 @@ impl Gcs {
     }
 
     fn open_link(&self, cfg: &LinkConfig) -> Result<ActiveLink, Error> {
-        let (conn, guard) = cfg.open_guarded()?;
+        let (conn, guard, waker) = cfg.open_waking()?;
         let conn = Arc::new(conn);
         let stop = Arc::new(AtomicBool::new(false));
         let url = cfg.to_url();
@@ -601,6 +636,7 @@ impl Gcs {
             stop,
             url,
             threads: vec![reader, beat],
+            waker: Some(waker),
             _guard: guard,
         })
     }
@@ -661,11 +697,9 @@ impl Gcs {
 
     /// Stop a link that was already taken out of the link list and drop its vehicles.
     fn close_link(&self, link: ActiveLink, reason: Option<String>, from_reader: bool) {
-        link.stop.store(true, Ordering::SeqCst);
+        link.halt();
         if !from_reader {
-            for t in link.threads {
-                let _ = t.join();
-            }
+            join_bounded(link.threads);
         }
         self.op_link(&link.url, false);
         self.fleet_drop_link(link.id);
@@ -719,23 +753,19 @@ impl Gcs {
             // A closed simulator link keeps no pin: a later link at the same
             // address may be anything.
             self.pin_link(&l.url, None);
-            l.stop.store(true, Ordering::SeqCst);
-            for t in l.threads {
-                let _ = t.join();
-            }
+            l.halt();
+            join_bounded(l.threads);
             self.op_link(&l.url, false);
         }
         let link = self.inner.link.lock().unwrap().take();
         if let Some(link) = link {
             self.pin_link(&link.url, None);
-            link.stop.store(true, Ordering::SeqCst);
+            link.halt();
             self.stop_replay();
             // Wake any running transaction so it gives up the link.
             self.inner.subs.lock().unwrap().clear();
-            for t in link.threads {
-                // The reader may block in a TCP read for up to its timeout.
-                let _ = t.join();
-            }
+            // The reader may block in a read for up to its timeout.
+            join_bounded(link.threads);
             self.close_log(&link.url);
             self.emit(CoreEvent::LinkClosed {
                 url: link.url,
@@ -833,11 +863,11 @@ impl Gcs {
                     if let (Some(l), Some(cfg)) = (&old, cfg) {
                         // Keep the vehicle, parameters and mission: only the
                         // transport went away. Reopen it in the background.
-                        l.stop.store(true, Ordering::SeqCst);
+                        l.halt();
                         self.close_log(&l.url);
                         self.start_reconnect(cfg, l.id, l.url.clone(), reason);
                     } else if let Some(l) = old {
-                        l.stop.store(true, Ordering::SeqCst);
+                        l.halt();
                         self.close_log(&l.url);
                         self.inner.fleet.lock().unwrap().reset();
                         self.inner.target_sys.store(0, Ordering::SeqCst);
@@ -893,7 +923,7 @@ impl Gcs {
                     let mut slot = me.inner.link.lock().unwrap();
                     if me.inner.link_gen.load(Ordering::SeqCst) != gen || slot.is_some() {
                         drop(slot);
-                        link.stop.store(true, Ordering::SeqCst);
+                        link.halt();
                         return;
                     }
                     if let Some(conn) = &link.conn {
@@ -2730,7 +2760,7 @@ impl Gcs {
 impl Drop for Inner {
     fn drop(&mut self) {
         if let Some(l) = self.link.get_mut().ok().and_then(|l| l.take()) {
-            l.stop.store(true, Ordering::SeqCst);
+            l.halt();
         }
     }
 }

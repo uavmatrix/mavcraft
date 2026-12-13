@@ -1,0 +1,272 @@
+//! Link tools against real ArduCopter SITL, checked on what goes over the
+//! wire:
+//! - MAVLink inspector: the copter's messages grouped by sender with
+//!   believable rates, and what MavCraft itself sends in its own group;
+//! - board info (AUTOPILOT_VERSION) as the firmware page shows it;
+//! - CoT to TAK: the copter sent as a Cursor-on-Target event at its position;
+//! - message signing: a key installed with SETUP_SIGNING; with the same key
+//!   MavCraft keeps flying the link (signed both ways), with no key it can
+//!   still listen but the vehicle ignores its commands, and with a wrong key
+//!   nothing is accepted. The key is removed again at the end.
+//!
+//! Runs only when `ARDUPILOT_SITL` points at `arducopter` (and
+//! `ARDUPILOT_PARAMS` at copter.parm); otherwise it skips.
+
+use std::net::UdpSocket;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use mavcraft_core::cot::{CotConfig, CotOut};
+use mavcraft_core::inspector::Inspector;
+use mavcraft_core::signing::SigningSettings;
+use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
+
+// Instance 73 (TCP 6490): clear of the other SITL tests.
+const INSTANCE: u16 = 73;
+
+fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while t.elapsed() < timeout {
+        if f() {
+            return;
+        }
+        sleep(Duration::from_millis(200));
+    }
+    panic!("timed out after {timeout:?} waiting for {what}");
+}
+
+struct Sitl {
+    child: Child,
+    dir: PathBuf,
+}
+
+impl Drop for Sitl {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn tcp() -> LinkConfig {
+    LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port: 5760 + 10 * INSTANCE,
+    }
+}
+
+/// SITL's SERIAL1. ArduPilot takes unsigned messages on SERIAL0 whenever
+/// USB is connected (always in SITL), so signing is checked here.
+fn serial1() -> LinkConfig {
+    LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port: 5762 + 10 * INSTANCE,
+    }
+}
+
+/// Open the SERIAL1 link again (signing settings apply to links opened
+/// after them).
+fn reconnect(gcs: &Gcs) {
+    gcs.disconnect();
+    sleep(Duration::from_secs(1));
+    wait_until("TCP", Duration::from_secs(30), || {
+        gcs.connect(&serial1()).is_ok()
+    });
+}
+
+/// Whether a heartbeat from the copter arrives within `secs` (the vehicle's
+/// telemetry sequence moves on).
+fn hears(gcs: &Gcs, secs: u64) -> bool {
+    let seq = gcs.telemetry().seq;
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(secs) {
+        if gcs.target().0 == 1 && gcs.telemetry().seq > seq + 5 {
+            return true;
+        }
+        sleep(Duration::from_millis(200));
+    }
+    false
+}
+
+#[test]
+fn ardupilot_link_tools_sitl() {
+    let Ok(bin) = std::env::var("ARDUPILOT_SITL") else {
+        eprintln!("ARDUPILOT_SITL not set: skipping");
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("mavcraft-sitl-link-tools-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = Command::new(bin);
+    c.current_dir(&dir)
+        .args(["--model", "+", "--speedup", "1", "-w"])
+        .arg(format!("-I{INSTANCE}"))
+        .args(["--home", "-35.363261,149.165230,584,353"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    if let Ok(p) = std::env::var("ARDUPILOT_PARAMS") {
+        c.args(["--defaults", &p]);
+    }
+    let _sitl = Sitl {
+        child: c.spawn().expect("start SITL"),
+        dir,
+    };
+
+    let events: Arc<Mutex<Vec<CoreEvent>>> = Default::default();
+    let ev = events.clone();
+    let gcs = Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e)));
+    wait_until("TCP", Duration::from_secs(30), || {
+        gcs.connect(&tcp()).is_ok()
+    });
+    wait_until("vehicle", Duration::from_secs(60), || gcs.target().0 == 1);
+    wait_until("parameters", Duration::from_secs(120), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::ParamsLoaded { .. }))
+    });
+    wait_until("position", Duration::from_secs(120), || {
+        gcs.telemetry().has_position
+    });
+
+    // Inspector: the copter's own group, with its messages at believable
+    // rates, and MavCraft's own heartbeat in the sent group.
+    let insp = Inspector::start(&gcs);
+    sleep(Duration::from_secs(6));
+    let snap = insp.snapshot(&["HEARTBEAT".to_string()]);
+    let copter = snap
+        .groups
+        .iter()
+        .find(|g| !g.out && g.sysid == 1 && g.compid == 1)
+        .unwrap_or_else(|| panic!("no group for the copter: {:#?}", snap.groups));
+    assert_eq!(
+        copter.autopilot.as_deref(),
+        Some("MAV_AUTOPILOT_ARDUPILOTMEGA"),
+        "{copter:?}"
+    );
+    assert_eq!(copter.kind, "autopilot");
+    let rate = |g: &mavcraft_core::inspector::MsgGroup, name: &str| {
+        g.messages
+            .iter()
+            .find(|m| m.name == name)
+            .map(|m| (m.hz, m.count))
+            .unwrap_or_else(|| panic!("{name} not listed: {:?}", g.messages))
+    };
+    let (hb, n) = rate(copter, "HEARTBEAT");
+    assert!((0.5..=2.0).contains(&hb), "HEARTBEAT {hb} Hz");
+    assert!(n >= 4, "{n} heartbeats in 6 s");
+    let (att, _) = rate(copter, "ATTITUDE");
+    assert!(att >= 2.0, "ATTITUDE {att} Hz");
+    let ours = snap
+        .groups
+        .iter()
+        .find(|g| g.out)
+        .unwrap_or_else(|| panic!("no group for what MavCraft sends: {:#?}", snap.groups));
+    rate(ours, "HEARTBEAT");
+    drop(insp);
+
+    // Board info, as the firmware page shows it.
+    let b = gcs.board_info().expect("AUTOPILOT_VERSION");
+    eprintln!("board info: {b:?}");
+    assert!(b.version.starts_with("4."), "{}", b.version);
+    assert!(!b.git.is_empty());
+
+    // CoT: the copter as a TAK event at its position.
+    let tak = UdpSocket::bind("127.0.0.1:0").unwrap();
+    tak.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    let cot = CotOut::start(
+        gcs.clone(),
+        CotConfig {
+            target: tak.local_addr().unwrap().to_string(),
+            callsign: "TEST".into(),
+            affiliation: 'f',
+        },
+    )
+    .expect("CoT sender");
+    let mut buf = [0u8; 4096];
+    let n = tak.recv(&mut buf).expect("a CoT event within 5 s");
+    let xml = String::from_utf8_lossy(&buf[..n]).to_string();
+    eprintln!("{xml}");
+    assert!(xml.contains("<event"), "{xml}");
+    assert!(xml.contains("TEST-1"), "callsign and uid: {xml}");
+    assert!(xml.contains("type=\"a-f-A"), "a friendly air track: {xml}");
+    let num = |attr: &str| -> f64 {
+        let i = xml.find(&format!("{attr}=\"")).unwrap() + attr.len() + 2;
+        xml[i..xml[i..].find('"').unwrap() + i].parse().unwrap()
+    };
+    let t = gcs.telemetry();
+    assert!((num("lat") - t.lat).abs() < 1e-4, "lat");
+    assert!((num("lon") - t.lon).abs() < 1e-4, "lon");
+    assert!(cot.status().sent >= 1);
+    cot.stop();
+
+    // Signing: install a key, then sign with it.
+    let key = [0x5au8; 32];
+    let hex: String = key.iter().map(|b| format!("{b:02x}")).collect();
+    let signed = |k: &str| SigningSettings {
+        enabled: true,
+        key: k.into(),
+        allow_unsigned: false,
+    };
+    gcs.send_signing_key(Some(key)).unwrap();
+    sleep(Duration::from_secs(1));
+    gcs.set_signing(&signed(&hex)).unwrap();
+    reconnect(&gcs);
+    assert!(hears(&gcs, 20), "signed link: the copter is heard");
+    assert_eq!(
+        gcs.set_param("RTL_ALT", 3000.0).unwrap(),
+        3000.0,
+        "signed link: the copter takes our writes"
+    );
+
+    // No key on our side: we still hear it, but it ignores our commands.
+    gcs.set_signing(&SigningSettings::default()).unwrap();
+    reconnect(&gcs);
+    assert!(hears(&gcs, 20), "the copter is heard without a key");
+    let r = gcs.set_param("RTL_ALT", 3500.0);
+    assert!(r.is_err(), "unsigned write must be ignored, got {r:?}");
+
+    // A wrong key: nothing it sends (signed with its key) is accepted.
+    let wrong: String = "a5".repeat(32);
+    gcs.set_signing(&signed(&wrong)).unwrap();
+    reconnect(&gcs);
+    // The copter signs once it has heard signed traffic; give it a moment,
+    // then nothing gets through either way.
+    let r = gcs.set_param("RTL_ALT", 3500.0);
+    assert!(
+        r.is_err(),
+        "write with a wrong key must be ignored, got {r:?}"
+    );
+
+    // Back to the right key, remove it from the vehicle, sign nothing.
+    // ArduPilot only takes SETUP_SIGNING on its USB port (SERIAL0 in
+    // SITL), as when the key was installed.
+    gcs.set_signing(&signed(&hex)).unwrap();
+    gcs.disconnect();
+    sleep(Duration::from_secs(1));
+    wait_until("TCP", Duration::from_secs(30), || {
+        gcs.connect(&tcp()).is_ok()
+    });
+    assert!(hears(&gcs, 20));
+    gcs.send_signing_key(None).unwrap();
+    sleep(Duration::from_secs(1));
+    gcs.set_signing(&SigningSettings::default()).unwrap();
+    reconnect(&gcs);
+    assert!(hears(&gcs, 20));
+    if gcs.param("RTL_ALT").is_none() {
+        let n = gcs
+            .fetch_params()
+            .expect("parameters over the unsigned link");
+        assert!(n > 800, "{n} parameters");
+    }
+    assert_eq!(
+        gcs.set_param("RTL_ALT", 1500.0).unwrap(),
+        1500.0,
+        "key removed: unsigned writes work again"
+    );
+    gcs.disconnect();
+}

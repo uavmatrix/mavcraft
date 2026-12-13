@@ -109,12 +109,39 @@ impl LinkConfig {
     /// Open the transport, with whatever must live as long as the link (the
     /// UAVcast direct link's tunnel). Dropping the guard closes that too.
     pub fn open_guarded(&self) -> Result<(Connection, Option<crate::uavlink::Guard>), Error> {
+        let (conn, guard, _) = self.open_waking()?;
+        Ok((conn, guard))
+    }
+
+    /// `open_guarded`, with a [`Waker`] that gets the link's reader back to
+    /// its stop flag when the link is closed.
+    pub fn open_waking(&self) -> Result<(Connection, Option<crate::uavlink::Guard>, Waker), Error> {
         match self {
             LinkConfig::Uavlink { id } => {
                 let (conn, guard) = crate::uavlink::open(id)?;
-                Ok((conn, Some(guard)))
+                Ok((conn, Some(guard), Waker(Wake::Nothing)))
             }
-            _ => Ok((self.open()?, None)),
+            LinkConfig::Tcp { host, port } => {
+                let open = || -> std::io::Result<(TcpConfig, std::net::TcpStream)> {
+                    let s = std::net::TcpStream::connect(format!("{host}:{port}"))?;
+                    s.set_read_timeout(Some(Duration::from_millis(100)))?;
+                    let wake = s.try_clone()?;
+                    Ok((TcpConfig::from_stream(s)?, wake))
+                };
+                let (cfg, wake) = open().map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
+                let conn = cfg
+                    .connect::<MavMessage>()
+                    .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
+                Ok((signed(conn), None, Waker(Wake::Tcp(wake))))
+            }
+            LinkConfig::Udp { port, .. } => {
+                let wake = match crate::signing::config() {
+                    Some(c) => Wake::UdpIn(*port, c),
+                    None => Wake::Nothing,
+                };
+                Ok((self.open()?, None, Waker(wake)))
+            }
+            _ => Ok((self.open()?, None, Waker(Wake::Nothing))),
         }
     }
 
@@ -145,12 +172,53 @@ impl LinkConfig {
             }
         }
         .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
-        let mut conn = conn;
-        {
-            use mavlink::MavConnection;
-            conn.setup_signing(crate::signing::config());
+        Ok(signed(conn))
+    }
+}
+
+/// The connection with the signing settings in force now.
+fn signed(mut conn: Connection) -> Connection {
+    use mavlink::MavConnection;
+    conn.setup_signing(crate::signing::config());
+    conn
+}
+
+/// Gets a link's reader back to its stop flag when the link closes.
+///
+/// The reader normally returns every read timeout. But with signing on,
+/// mavlink-core skips frames that fail the signature check inside one read
+/// call: while a vehicle keeps sending with another key, the read never
+/// returns and closing the link would wait forever.
+pub struct Waker(Wake);
+
+enum Wake {
+    Nothing,
+    /// Shut the socket: the read fails at once.
+    Tcp(std::net::TcpStream),
+    /// Send ourselves one frame signed with our own key, the one frame the
+    /// reader accepts.
+    UdpIn(u16, mavlink::SigningConfig),
+}
+
+impl Waker {
+    pub fn wake(&self) {
+        match &self.0 {
+            Wake::Nothing => {}
+            Wake::Tcp(s) => {
+                let _ = s.shutdown(std::net::Shutdown::Both);
+            }
+            Wake::UdpIn(port, key) => {
+                use mavlink::MavConnection;
+                let to = UdpConfig::new(format!("127.0.0.1:{port}"), UdpMode::Udpout);
+                if let Ok(mut c) = to.connect::<MavMessage>() {
+                    c.setup_signing(Some(key.clone()));
+                    let _ = c.send(
+                        &mavlink::MavHeader::default(),
+                        &MavMessage::HEARTBEAT(Default::default()),
+                    );
+                }
+            }
         }
-        Ok(conn)
     }
 }
 

@@ -467,6 +467,7 @@ impl Gcs {
             stop,
             url: url.clone(),
             threads: vec![player],
+            waker: None,
             _guard: None,
         });
         self.emit(CoreEvent::LinkOpened { url });

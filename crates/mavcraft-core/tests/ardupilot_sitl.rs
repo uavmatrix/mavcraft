@@ -226,6 +226,8 @@ fn ardupilot_copter_sitl() {
     wait_until("armed", Duration::from_secs(5), || gcs.telemetry().armed);
     // Never reboot an armed vehicle.
     assert!(matches!(gcs.reboot(), Err(Error::Armed)));
+    // ArduPilot ignores log requests while armed: refused up front.
+    assert!(matches!(gcs.log_list(), Err(Error::Armed)));
 
     gcs.takeoff(10.0).unwrap();
     wait_until("climb to 8 m", Duration::from_secs(40), || {
@@ -261,6 +263,8 @@ fn ardupilot_copter_sitl() {
         !t.armed
     });
 
+    download_flight_log(&gcs, &dir);
+
     // Clearing the mission leaves the vehicle with none.
     gcs.mission_clear().unwrap();
     assert!(gcs.mission_download().unwrap().is_empty());
@@ -286,6 +290,59 @@ fn ardupilot_copter_sitl() {
     drop(sitl);
     review_flight_log(&dir);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The vehicle's log list and download (Logs › On the vehicle): the flight's
+/// log comes over LOG_REQUEST_DATA byte for byte the same as the file SITL
+/// wrote, with the progress reaching 100%.
+fn download_flight_log(gcs: &Gcs, dir: &std::path::Path) {
+    use mavcraft_core::logs::Method;
+    use std::sync::atomic::AtomicBool;
+
+    let logs = gcs.log_list().expect("log list");
+    eprintln!("vehicle logs: {logs:?}");
+    let last = logs.iter().max_by_key(|e| e.id).expect("the flight's log");
+    assert!(last.size > 50_000, "{last:?}");
+    let disk = std::fs::read(dir.join(format!("logs/{:08}.BIN", last.id)))
+        .expect("SITL's own copy of the log");
+    assert!(disk.len() >= last.size as usize);
+
+    let get = |mavlink: bool| {
+        let mut out = std::io::Cursor::new(Vec::new());
+        let seen = Mutex::new(0u64);
+        let progress = |got: u64, total: u64| {
+            assert_eq!(total, last.size as u64);
+            *seen.lock().unwrap() = got;
+        };
+        let t0 = Instant::now();
+        let how = if mavlink {
+            gcs.log_download_mavlink(last, &mut out, &progress, &AtomicBool::new(false))
+                .map(|_| Method::Mavlink)
+        } else {
+            gcs.log_download(last, &mut out, &progress, &AtomicBool::new(false))
+        }
+        .expect("log download");
+        eprintln!(
+            "log {} ({} bytes) by {how:?} in {:?}",
+            last.id,
+            last.size,
+            t0.elapsed()
+        );
+        assert_eq!(
+            *seen.lock().unwrap(),
+            last.size as u64,
+            "progress ends at 100%"
+        );
+        (how, out.into_inner())
+    };
+    // The app's download: MAVFTP from /APM/LOGS on a board; SITL keeps its
+    // logs elsewhere, so there it falls back to LOG_REQUEST_DATA.
+    let (how, first) = get(false);
+    eprintln!("Download used {how:?}");
+    assert_eq!(first.len(), last.size as usize);
+    assert!(first == disk[..first.len()], "the copy matches SITL's file");
+    let (_, ml) = get(true);
+    assert!(ml == first, "LOG_REQUEST_DATA copy matches");
 }
 
 /// The DataFlash log SITL wrote for this flight opens in Log review and reads
