@@ -1523,7 +1523,8 @@ export const core = {
   /** Output `channel` is 1-based. */
   setServo: (channel: number, pwm: number) => invoke<void>("set_servo", { channel, pwm }),
   /** Parachute on/off for now, or release it (ArduPilot). Release only behind a slide. */
-  parachute: (action: "enable" | "disable" | "release") => invoke<void>("parachute", { action }),
+  /** `sysid`: refused unless this vehicle is still the active one. */
+  parachute: (action: "enable" | "disable" | "release", sysid?: number) => invoke<void>("parachute", { action, sysid: sysid ?? null }),
   /** Move the parachute release output and back while disarmed (no release through the autopilot). */
   parachuteTest: (holdMs: number) => invoke<ChuteOutput>("parachute_test", { holdMs }),
   /** PX4 offboard actuator `index` (1..6) to `value` in -1..1 (MAV_CMD_DO_SET_ACTUATOR). */

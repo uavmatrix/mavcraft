@@ -177,6 +177,9 @@ export function FlightGadget({
       clearB();
     };
   }, []);
+  // A confirmation begun for one vehicle never completes for another (a parachute release above all).
+  const targetKey = `${vehicles.find((v) => v.active)?.sysid ?? ""}|${ctx.targets.map((v) => v.sysid).join(",")}`;
+  useEffect(() => clearB(), [targetKey]);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   // Reordering while editing, with pointer events (HTML5 drag and drop is dead in the Windows webview).

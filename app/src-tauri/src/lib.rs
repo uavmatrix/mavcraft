@@ -1268,13 +1268,15 @@ async fn set_servo(state: State<'_, AppState>, channel: u8, pwm: u16) -> CmdResu
     blocking(&state.gcs, move |g| g.set_servo(channel, pwm)).await
 }
 
-/// Switch the parachute on or off for now, or release it (asked for with a slide).
+/// Switch the parachute on or off for now, or release it (asked for with a
+/// slide). `sysid`: the vehicle the operator confirmed for.
 #[tauri::command]
 async fn parachute(
     state: State<'_, AppState>,
     action: mavcraft_core::parachute::ChuteAction,
+    sysid: Option<u8>,
 ) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.parachute(action)).await
+    blocking(&state.gcs, move |g| g.parachute(action, sysid)).await
 }
 
 /// Ground test of the parachute release output, disarmed only.

@@ -22,7 +22,8 @@ import { loiterTargets } from "../lib/loiterRadius";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { speedLabelKey, speedNow, speedTakesEffect, validSpeed } from "../lib/speed";
 import { changeSpeed } from "../lib/speedControl";
-import { releaseParachute, parachuteShown } from "../lib/parachuteFly";
+import { releaseParachute, parachuteShown, parachuteTarget } from "../lib/parachuteFly";
+import { SlideToConfirm } from "./SlideToConfirm";
 
 /** What a control sees: the vehicles it would command (never empty). */
 export interface StripCtx {
@@ -43,6 +44,8 @@ export interface StripItem {
   /** Highlighted (a paused vehicle's Continue). */
   on?: (c: StripCtx) => boolean;
   run?: (c: StripCtx) => void;
+  /** Asked first on the strip (phones), which has no hold or slide of its own: a popover whose confirm calls `run`. */
+  confirmPanel?: (p: { ctx: StripCtx; close: () => void }) => React.ReactNode;
   panel?: (p: { ctx: StripCtx; close: () => void }) => React.ReactNode;
 }
 
@@ -118,14 +121,16 @@ export const FLIGHT_STRIP: StripItem[] = [
   {
     // The active vehicle's parachute (ArduPilot CHUTE_*), only while it is
     // armed with the parachute on and an output set. No undo, so the gadget
-    // always asks for a hold or a slide first (lib/flightBar.ts).
+    // always asks for a hold or a slide first (lib/flightBar.ts), and the
+    // strip for a slide. The release goes to the vehicle confirmed for.
     id: "parachute",
     icon: () => Umbrella,
     label: () => "hardware.chute.fly.button",
     help: () => "hardware.chute.fly.help",
     shown: (c) => parachuteShown(c.targets),
     enabled: (c) => parachuteShown(c.targets),
-    run: () => void releaseParachute(),
+    run: (c) => void releaseParachute(parachuteTarget(c.targets)),
+    confirmPanel: (p) => <ParachuteSlide {...p} />,
   },
 ];
 
@@ -154,7 +159,7 @@ export function FlightStrip() {
     };
   }, [open]);
   if (!items.length) return null;
-  const openItem = items.find((i) => i.id === open && i.panel);
+  const openItem = items.find((i) => i.id === open && (i.panel || i.confirmPanel));
   return (
     <div ref={box} className="absolute start-2.5 top-1/2 -translate-y-1/2 z-640" data-flight-strip data-action role="toolbar" aria-label={t("flightStrip.label")}>
       <div className="flex flex-col gap-1 rounded-lg border border-line bg-panel/90 p-1 shadow-[0_4px_14px_rgba(0,0,0,.35)] backdrop-blur-sm">
@@ -169,9 +174,9 @@ export function FlightStrip() {
               className={`btn h-[42px] w-[50px] flex-col gap-0.5 px-0 text-[10px] ${on ? "border-primary text-primary" : ""}`}
               disabled={!enabled}
               title={t(i.help(ctx))}
-              aria-expanded={i.panel ? open === i.id : undefined}
+              aria-expanded={i.panel || i.confirmPanel ? open === i.id : undefined}
               onClick={() => {
-                if (i.panel) setOpen(open === i.id ? null : i.id);
+                if (i.panel || i.confirmPanel) setOpen(open === i.id ? null : i.id);
                 else i.run?.(ctx);
               }}
             >
@@ -181,7 +186,32 @@ export function FlightStrip() {
           );
         })}
       </div>
-      {openItem && <div className="absolute start-full top-0 ms-1.5 rounded-lg border border-line bg-panel/95 p-2.5 shadow-[0_4px_14px_rgba(0,0,0,.35)] backdrop-blur-sm">{openItem.panel!({ ctx, close: () => setOpen(null) })}</div>}
+      {openItem && <div className="absolute start-full top-0 ms-1.5 rounded-lg border border-line bg-panel/95 p-2.5 shadow-[0_4px_14px_rgba(0,0,0,.35)] backdrop-blur-sm">{(openItem.panel ?? openItem.confirmPanel)!({ ctx, close: () => setOpen(null) })}</div>}
+    </div>
+  );
+}
+
+/** The strip's parachute release: a slide, bound to the vehicle active when it opened. */
+function ParachuteSlide({ ctx, close }: { ctx: StripCtx; close: () => void }) {
+  const { t } = useTranslation();
+  const [sysid] = useState(() => parachuteTarget(ctx.targets));
+  const now = parachuteTarget(ctx.targets);
+  // Another vehicle became active: this slide was for the first one.
+  useEffect(() => {
+    if (now !== sysid) close();
+  }, [now, sysid, close]);
+  return (
+    <div className="flex w-[220px] flex-col gap-2 text-[12px]" data-parachute-slide>
+      <span className="text-dim">{t("hardware.chute.fly.help")}</span>
+      <SlideToConfirm
+        label={t("hardware.chute.fly.slide")}
+        releaseLabel={t("hardware.chute.fly.release")}
+        tone="danger"
+        onConfirm={() => {
+          close();
+          void releaseParachute(sysid);
+        }}
+      />
     </div>
   );
 }

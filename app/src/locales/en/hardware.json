@@ -315,6 +315,8 @@
     "fly": {
       "button": "Parachute",
       "help": "Release the parachute: the motors stop and the canister opens. Slide to confirm.",
+      "slide": "Slide to release the parachute",
+      "release": "Release to fire",
       "sent": "Parachute release sent",
       "banner": "Parachute released",
       "ago": "{{t}} ago",

@@ -214,13 +214,28 @@ impl Gcs {
     /// A release is refused here when CHUTE_ENABLED is 0 (ArduPilot would
     /// ignore it without a word), and fails with the vehicle's reason when it
     /// says it is landed or too low. The UI asks for a slide first: there is
-    /// no undo, and the motors stop.
-    pub fn parachute(&self, action: ChuteAction) -> Result<(), Error> {
+    /// no undo, and the motors stop. `sysid`: the vehicle the user confirmed
+    /// for; refused if another one is active by the time this runs.
+    pub fn parachute(&self, action: ChuteAction, sysid: Option<u8>) -> Result<(), Error> {
         self.require_chute()?;
-        if action == ChuteAction::Release && self.param("CHUTE_ENABLED") != Some(1.0) {
-            return Err(Error::Rejected(
-                "the parachute is off (CHUTE_ENABLED 0)".into(),
-            ));
+        if let Some(want) = sysid {
+            if self.target().0 != want {
+                return Err(Error::VehicleChanged);
+            }
+        }
+        if action == ChuteAction::Release {
+            // ENABLE/DISABLE change CHUTE_ENABLED without telling anyone:
+            // ask the vehicle, fall back to what we have.
+            let on = self
+                .read_params_now(&["CHUTE_ENABLED".to_string()])
+                .get("CHUTE_ENABLED")
+                .copied()
+                .or_else(|| self.param("CHUTE_ENABLED"));
+            if on != Some(1.0) {
+                return Err(Error::Rejected(
+                    "the parachute is off (CHUTE_ENABLED 0)".into(),
+                ));
+            }
         }
         let sub = self.subscribe();
         self.command_long(
@@ -228,6 +243,8 @@ impl Gcs {
             [action.param(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         )?;
         if action != ChuteAction::Release {
+            // Bring our copy of CHUTE_ENABLED up to date.
+            self.read_params_now(&["CHUTE_ENABLED".to_string()]);
             return Ok(());
         }
         // ArduPilot answers ACCEPTED either way; its text says what happened.
@@ -258,75 +275,118 @@ impl Gcs {
     /// `hold_ms` and back, without releasing through the autopilot (which a
     /// copter refuses on the ground, and after which a plane won't arm until
     /// it reboots). Disarmed only. Returns the output it moved.
+    ///
+    /// Every step goes to the vehicle that was active when the test began,
+    /// even if the user picks another one meanwhile, and the function is
+    /// given back whatever happened (only if it still holds our value).
     pub fn parachute_test(&self, hold_ms: u32) -> Result<ChuteOutput, Error> {
         self.require_chute()?;
         self.require_disarmed()?;
+        let (sys, _) = self.require_vehicle()?;
+        let v = self.fleet_target(sys)?;
         let hold = Duration::from_millis(hold_ms.clamp(200, MAX_TEST_HOLD_MS) as u64);
         let out = release_output(&|n| self.param(n))?;
         let (fn_param, own, free) = match out {
-            ChuteOutput::Servo { channel, .. } => {
-                if channel > crate::servo::SERVO_COUNT {
+            ChuteOutput::Servo { channel, on, off } => {
+                if channel == 0 || channel > crate::servo::SERVO_COUNT {
                     return Err(Error::Rejected(format!(
                         "output {channel} can't be moved from here"
                     )));
                 }
+                if ![on, off].iter().all(|p| (500..=2500).contains(p)) {
+                    return Err(Error::Rejected("release PWM out of range".into()));
+                }
                 (format!("SERVO{channel}_FUNCTION"), SERVO_FUNCTION, 0.0)
             }
-            ChuteOutput::Relay { instance } => (
-                format!("RELAY{}_FUNCTION", instance + 1),
-                RELAY_FUNCTION,
-                RELAY_FUNCTION_PLAIN,
-            ),
+            ChuteOutput::Relay { instance } => {
+                if instance >= crate::servo::RELAY_COUNT {
+                    return Err(Error::Rejected("out of range".into()));
+                }
+                (
+                    format!("RELAY{}_FUNCTION", instance + 1),
+                    RELAY_FUNCTION,
+                    RELAY_FUNCTION_PLAIN,
+                )
+            }
         };
         // Before 4.5 relays have no function: switched as they are.
         let swap = self.param(&fn_param).is_some();
-        if swap {
-            self.set_param(&fn_param, free)?;
-        }
-        let moved = (|| match out {
-            ChuteOutput::Servo { channel, on, off } => {
-                self.set_servo(channel, on)?;
-                self.hold_disarmed(hold)?;
-                self.set_servo(channel, off)
+        let send = |release: bool| match out {
+            ChuteOutput::Servo { channel, on, off } => self.command_on(
+                &v,
+                MavCmd::MAV_CMD_DO_SET_SERVO,
+                [
+                    channel as f32,
+                    if release { on } else { off } as f32,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                ],
+            ),
+            ChuteOutput::Relay { instance } => self.command_on(
+                &v,
+                MavCmd::MAV_CMD_DO_SET_RELAY,
+                [
+                    instance as f32,
+                    release as u8 as f32,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                ],
+            ),
+        };
+        let armed = || {
+            self.fleet_tel(sys).map_or(Err(Error::NotConnected), |t| {
+                if t.armed {
+                    Err(Error::Armed)
+                } else {
+                    Ok(())
+                }
+            })
+        };
+        let moved = (|| {
+            if swap {
+                // Only if it is still ours; its echo may get lost even when
+                // it took effect, which the restore below copes with.
+                self.restore_param(&v, &fn_param, own, free)?;
             }
-            ChuteOutput::Relay { instance } => {
-                self.set_relay(instance, true)?;
-                self.hold_disarmed(hold)?;
-                self.set_relay(instance, false)
+            // Arming takes a moment; look again right before the pulse.
+            armed()?;
+            send(true)?;
+            let until = Instant::now() + hold;
+            while Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(50));
+                armed()?;
             }
+            send(false)
         })();
         if moved.is_err() {
             // Put it back at rest whatever went wrong.
-            let _ = match out {
-                ChuteOutput::Servo { channel, off, .. } => self.set_servo(channel, off),
-                ChuteOutput::Relay { instance } => self.set_relay(instance, false),
-            };
+            let _ = send(false);
         }
         let restored = if swap {
-            let mut r = self.set_param(&fn_param, own);
+            let mut r = self.restore_param(&v, &fn_param, free, own);
             for _ in 0..2 {
                 if r.is_ok() {
                     break;
                 }
-                r = self.set_param(&fn_param, own);
+                r = self.restore_param(&v, &fn_param, free, own);
             }
-            r.map(|_| ())
+            r
         } else {
             Ok(())
         };
+        if sys == self.target().0 {
+            // Our copy of the function parameter.
+            self.read_params_now(&[fn_param]);
+        }
         moved?;
         restored?;
         Ok(out)
-    }
-
-    /// Wait `d`, stopping (Error::Armed) if the vehicle is armed meanwhile.
-    fn hold_disarmed(&self, d: Duration) -> Result<(), Error> {
-        let until = Instant::now() + d;
-        while Instant::now() < until {
-            std::thread::sleep(Duration::from_millis(50));
-            self.require_disarmed()?;
-        }
-        Ok(())
     }
 }
 
