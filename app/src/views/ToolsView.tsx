@@ -63,7 +63,6 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
       {VEHICLE_TOOLS.has(page) && <SetupVehicleBar />}
-      <VehicleParamsGate off={!VEHICLE_TOOLS.has(page)}>
       <div className="flex-1 min-h-0 flex">
       <nav hidden={!!only} className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
@@ -91,6 +90,8 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
           );
         })}
       </nav>
+      {/* The page list stays: ground-station pages (App log, Inspector) help while a drone loads. */}
+      <VehicleParamsGate off={!VEHICLE_TOOLS.has(page)}>
       <div className="rail-host rail-pad flex-1 min-w-0 overflow-y-auto relative">
         {page === "files" && <FilesPage />}
         {page === "logs" && <LogsHome />}
@@ -103,8 +104,8 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         {page === "vehicle" && <VehicleToolsPage />}
         {page === "applog" && <AppLogPage />}
       </div>
-      </div>
       </VehicleParamsGate>
+      </div>
     </div>
   );
 }

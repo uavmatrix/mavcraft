@@ -55,7 +55,21 @@ export function nameMatches(name: string, query: string): boolean {
 /** Height of one parameter row, px: the same for editable, drop-down and read-only rows. */
 const ROW_H = 27;
 
-export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?: boolean; filter?: string; filterSeq?: number } = {}) {
+type ParamsViewProps = { windowed?: boolean; filter?: string; filterSeq?: number };
+
+export function ParamsView(props: ParamsViewProps = {}) {
+  return (
+    <div className="absolute inset-0 flex flex-col bg-bg">
+      <SetupVehicleBar />
+      {/* The whole body mounts per drone: its scroller, observers and edits start afresh. */}
+      <VehicleParamsGate>
+        <ParamsBody {...props} />
+      </VehicleParamsGate>
+    </div>
+  );
+}
+
+function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
   const progress = useApp((s) => s.paramProgress);
@@ -286,9 +300,6 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-bg">
-      <SetupVehicleBar />
-      <VehicleParamsGate>
       <div className="flex-1 min-h-0 flex relative">
       {compare ? (
         <ParamCompare
@@ -552,8 +563,6 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
         </>
       )}
       </div>
-      </VehicleParamsGate>
-    </div>
   );
 }
 

@@ -50,7 +50,8 @@ const CHUTE_PARAMS = ["CHUTE_TYPE", "CHUTE_SERVO_ON", "CHUTE_SERVO_OFF", "CHUTE_
 
 /** Read `names` (the ones a switch just added); the whole list again only if `need` didn't come. */
 async function fetchAdded(names: string[], need: string[]) {
-  if (!(await readNewParams(names, need))) await core.refreshParams().catch(() => undefined);
+  // Only for the drone it was asked of: after a switch, a refresh would hit the next one.
+  if ((await readNewParams(names, need)) === "missing") await core.refreshParams().catch(() => undefined);
 }
 
 function ApParachutePage() {

@@ -2393,6 +2393,14 @@ impl Gcs {
         self.inner.params.lock().unwrap().list()
     }
 
+    /// The vehicle whose whole parameter list is held now (none while it
+    /// downloads, or before any vehicle): what a window opened later shows.
+    pub fn params_owner(&self) -> Option<u8> {
+        let s = self.inner.params.lock().unwrap();
+        let sys = self.inner.target_sys.load(Ordering::SeqCst);
+        (sys != 0 && !s.downloading && s.total > 0 && s.len() >= s.total).then_some(sys)
+    }
+
     /// Read a few parameters by name, such as the ones a feature adds once it
     /// is switched on (`CHUTE_*` after `CHUTE_ENABLED`): far quicker than
     /// downloading the whole list again. Returns the ones the vehicle has;

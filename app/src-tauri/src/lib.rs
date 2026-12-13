@@ -729,6 +729,12 @@ fn params(state: State<'_, AppState>) -> Vec<Param> {
     state.gcs.params()
 }
 
+/// The vehicle whose complete parameter list the core holds now.
+#[tauri::command]
+fn params_owner(state: State<'_, AppState>) -> Option<u8> {
+    state.gcs.params_owner()
+}
+
 /// Read a few parameters by name (the ones a feature adds once switched on).
 #[tauri::command]
 async fn read_params(state: State<'_, AppState>, names: Vec<String>) -> CmdResult<Vec<Param>> {
@@ -2363,6 +2369,7 @@ pub fn run() {
             params,
             refresh_params,
             read_params,
+            params_owner,
             set_param,
             save_params,
             param_file_open,

@@ -1461,7 +1461,12 @@ impl Gcs {
                 .vehicles
                 .get_mut(&sysid)
                 .ok_or(Error::UnknownVehicle(sysid))?;
-            let params = e.params.take();
+            // Kept only while complete: a feature switched on meanwhile (by
+            // another GCS) adds parameters it doesn't have, so download again.
+            let params = e
+                .params
+                .take()
+                .filter(|p| p.total > 0 && p.len() >= p.total);
             let need = params.is_none();
             let mut p = params.unwrap_or_default();
             p.firmware = e.firmware;

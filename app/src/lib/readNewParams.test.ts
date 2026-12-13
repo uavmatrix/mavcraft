@@ -17,14 +17,14 @@ beforeEach(() => {
 describe("reading the parameters a switch added", () => {
   it("adds them to the page without a full download", async () => {
     invoke.mockImplementation(async (cmd) => (cmd === "read_params" ? [p("CHUTE_TYPE", 10), p("CHUTE_ALT_MIN", 10)] : undefined));
-    expect(await readNewParams(["CHUTE_TYPE", "CHUTE_ALT_MIN", "CHUTE_OPTIONS"], ["CHUTE_TYPE"])).toBe(true);
+    expect(await readNewParams(["CHUTE_TYPE", "CHUTE_ALT_MIN", "CHUTE_OPTIONS"], ["CHUTE_TYPE"])).toBe("ok");
     expect(Object.keys(useApp.getState().params).sort()).toEqual(["CHUTE_ALT_MIN", "CHUTE_ENABLED", "CHUTE_TYPE"]);
     expect(invoke.mock.calls.some((c) => c[0] === "refresh_params")).toBe(false);
   });
 
   it("says so when a needed one didn't come", async () => {
     invoke.mockImplementation(async () => []);
-    expect(await readNewParams(["CHUTE_TYPE"])).toBe(false);
+    expect(await readNewParams(["CHUTE_TYPE"])).toBe("missing");
   });
 
   it("drops them when another drone became active meanwhile", async () => {
@@ -32,7 +32,7 @@ describe("reading the parameters a switch added", () => {
       vehicleSwitches.n++;
       return [p("CHUTE_TYPE", 10)];
     });
-    expect(await readNewParams(["CHUTE_TYPE"])).toBe(false);
+    expect(await readNewParams(["CHUTE_TYPE"])).toBe("stale");
     expect(useApp.getState().params.CHUTE_TYPE).toBeUndefined();
   });
 });
