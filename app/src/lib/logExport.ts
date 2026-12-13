@@ -1,7 +1,7 @@
 // Export from the log windows: the App log (the lines shown, or the whole log
 // file) and the Messages panel (the rows shown, as text or CSV). A native save
 // dialog opens in the folder used last time.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import i18n from "../i18n";
 import { inTauri } from "./core";
 import { levelOf, type LogRow } from "./messageLog";

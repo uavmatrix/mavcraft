@@ -2,7 +2,7 @@
 // Finder, "Open with"): logs open in Log review, missions in Plan. The core
 // queues them (app/src-tauri/src/open_files.rs) and tells the main window,
 // which drains the queue here; files opened before the UI was ready wait there.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import i18n from "../i18n";

@@ -96,6 +96,38 @@ pub async fn tracker_set_position(
     .await
 }
 
+#[tauri::command]
+pub async fn tracker_read_params(
+    state: State<'_, AppState>,
+    sysid: u8,
+    names: Vec<String>,
+) -> CmdResult<std::collections::BTreeMap<String, f32>> {
+    blocking(&state.gcs, move |g| g.tracker_read_params(sysid, &names)).await
+}
+
+#[tauri::command]
+pub async fn tracker_set_param(
+    state: State<'_, AppState>,
+    sysid: u8,
+    name: String,
+    value: f32,
+) -> CmdResult<f32> {
+    blocking(&state.gcs, move |g| {
+        g.tracker_set_param(sysid, &name, value)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn tracker_test_servo(
+    state: State<'_, AppState>,
+    sysid: u8,
+    axis: String,
+    pwm: u16,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.tracker_test_servo(sysid, &axis, pwm)).await
+}
+
 // ------------------------------------------------------------ formation flight
 
 /// Every formation (running, or stopped and not yet dismissed).

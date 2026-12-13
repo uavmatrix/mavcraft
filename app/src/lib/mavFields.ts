@@ -2,7 +2,7 @@
 // of just the keys the gadgets on this window show. Nothing runs while no
 // gadget uses a raw field.
 import { useEffect, useRef } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { core, inTauri } from "./core";
 import { MAV, mavValues } from "./fields";
 

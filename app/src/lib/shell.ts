@@ -1,7 +1,7 @@
 // MAVLink shell (PX4 NSH) and serial passthrough (ArduPilot ports): a small
 // terminal model, command history and suggestions, and the store and bridge
 // for Tools > Shell. The protocol lives in the core (mavcraft_core::shell).
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { inTauri } from "./core";

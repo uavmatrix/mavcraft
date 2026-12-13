@@ -4,10 +4,13 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
 import { answer, useConfirm } from "../lib/safety";
+import { activeVehicleColor, useFleet } from "../lib/fleet";
+import { ArmedChip, VehicleIdentity } from "./SetupVehicleBar";
 
 export function ConfirmDialog() {
   const { t } = useTranslation();
   const q = useConfirm((c) => c.pending);
+  const vehicle = useFleet((f) => (q?.vehicle === undefined ? undefined : f.vehicles.find((v) => v.sysid === q.vehicle)));
   const yes = useRef<HTMLButtonElement>(null);
   const no = useRef<HTMLButtonElement>(null);
 
@@ -60,6 +63,17 @@ export function ConfirmDialog() {
             <p id="confirm-body" className="text-[12px] text-muted mt-1">
               {t(`safety.${q.key}.body`, vars)}
             </p>
+            {vehicle && (
+              <div
+                className="mt-2.5 flex items-center gap-2 px-2.5 py-2 rounded-md border"
+                style={{ borderColor: `color-mix(in oklab, ${activeVehicleColor(vehicle.sysid)} 45%, transparent)`, background: `color-mix(in oklab, ${activeVehicleColor(vehicle.sysid)} 9%, transparent)` }}
+                data-confirm-vehicle={vehicle.sysid}
+              >
+                <VehicleIdentity v={vehicle} color={activeVehicleColor(vehicle.sysid)} size={28} />
+                <span className="flex-1" />
+                <ArmedChip armed={vehicle.armed} />
+              </div>
+            )}
             {q.satellite && q.key !== "satellite" && (
               <p className="text-[12px] text-warn mt-1.5" data-satellite>
                 {t("safety.satelliteNote")}

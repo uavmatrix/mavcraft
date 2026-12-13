@@ -59,8 +59,10 @@ export const useFollow = create<{
   pop: { sysid: number; x: number; y: number } | null;
   /** The tracker popover. */
   trackerPop: { sysid: number; x: number; y: number } | null;
-  set: (p: Partial<{ pop: { sysid: number; x: number; y: number } | null; trackerPop: { sysid: number; x: number; y: number } | null }>) => void;
-}>((set) => ({ o: EMPTY, pop: null, trackerPop: null, set: (p) => set(p) }));
+  /** The tracker Setup › Antenna tracker shows (picked there or from the fleet popover). */
+  setupTracker: number | null;
+  set: (p: Partial<{ pop: { sysid: number; x: number; y: number } | null; trackerPop: { sysid: number; x: number; y: number } | null; setupTracker: number | null }>) => void;
+}>((set) => ({ o: EMPTY, pop: null, trackerPop: null, setupTracker: null, set: (p) => set(p) }));
 
 /** Something to keep an eye on: poll 4 times a second instead of once. */
 export function busy(o: FollowOverview): boolean {

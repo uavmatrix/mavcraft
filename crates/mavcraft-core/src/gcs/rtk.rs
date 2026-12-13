@@ -23,13 +23,24 @@ impl Gcs {
         let weak = Arc::downgrade(&self.inner);
         let inject: Inject = Arc::new(move |msgs: &[MavMessage]| {
             weak.upgrade()
-                .map(|inner| Gcs { inner }.rtk_send(msgs))
+                .map(|inner| {
+                    Gcs {
+                        inner,
+                        expect: None,
+                    }
+                    .rtk_send(msgs)
+                })
                 .unwrap_or(0)
         });
         let weak = Arc::downgrade(&self.inner);
         let position: Position = Arc::new(move || {
-            weak.upgrade()
-                .and_then(|inner| Gcs { inner }.rover_position())
+            weak.upgrade().and_then(|inner| {
+                Gcs {
+                    inner,
+                    expect: None,
+                }
+                .rover_position()
+            })
         });
         *slot = Some(Runner::start(
             source,

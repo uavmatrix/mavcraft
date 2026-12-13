@@ -8,6 +8,7 @@ import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, Squ
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
+import { SetupVehicleBar } from "../components/SetupVehicleBar";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
 import { AppLogPage } from "./tools/AppLogPage";
@@ -34,6 +35,9 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
   applog: ScrollText,
 };
 
+/** Pages that act on the drone (the rest are the ground station's own: firmware over USB, the radio, logs on this computer). */
+const VEHICLE_TOOLS: ReadonlySet<ToolsPage> = new Set(["files", "logs", "scripts", "shell", "vehicle"]);
+
 /** `only`: one page on its own, without the page list (a page window, lib/pageWindows.ts). */
 export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   const { t } = useTranslation();
@@ -56,7 +60,9 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   const navOn = (p: ToolsPage) => p === page || (p === "logs" && page === "review");
 
   return (
-    <div className="absolute inset-0 flex bg-bg">
+    <div className="absolute inset-0 flex flex-col bg-bg">
+      {VEHICLE_TOOLS.has(page) && <SetupVehicleBar />}
+      <div className="flex-1 min-h-0 flex">
       <nav hidden={!!only} className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
         {TOOLS_PAGES.filter((p) => p !== "review").map((p) => {
@@ -94,6 +100,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         {page === "shell" && <ShellPage />}
         {page === "vehicle" && <VehicleToolsPage />}
         {page === "applog" && <AppLogPage />}
+      </div>
       </div>
     </div>
   );

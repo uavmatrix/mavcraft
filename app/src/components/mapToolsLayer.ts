@@ -2,7 +2,7 @@
 // measure, camera footprints and the fence ring. Driven from the map's
 // animation loop like the rest of the map, so telemetry never renders React.
 import L from "leaflet";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../lib/vehicleInvoke";
 import i18n from "../i18n";
 import { inTauri } from "../lib/core";
 import { fmtDist } from "../lib/fleetPlan";

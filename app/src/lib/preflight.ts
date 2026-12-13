@@ -5,7 +5,7 @@
 import { onSavedElsewhere } from "./prefs";
 import { setFold } from "./folds";
 import { create } from "zustand";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import i18n from "../i18n";
 import type { FlightMode, HealthStatus, Param, StatusText, Telemetry } from "./core";
 import { fromPx4, useHealth } from "./autopilotChecks";

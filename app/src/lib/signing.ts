@@ -1,7 +1,7 @@
 // MAVLink 2 message signing (Mission Planner: Setup → Advanced → Signing).
 // The key is kept on this computer only and pushed to the core, which signs
 // every link opened afterwards.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";
 

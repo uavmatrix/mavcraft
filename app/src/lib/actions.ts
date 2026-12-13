@@ -13,6 +13,7 @@ import { alertText, startTrafficBridge } from "./traffic";
 import { fmtAltitude, isHighAlt } from "./flight";
 import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
 import { linkLabel } from "./linkLabel";
+import { vehicleName as vehicleLabel } from "./fleet";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -55,6 +56,25 @@ export function errorText(e: unknown): string {
       const key = `errors.mavResult.${result[1]}`;
       return i18n.exists(key) ? t(key) : t("errors.rejected");
     }
+  }
+  // Setup, Parameters and Tools: which drone a refused command was for (lib/setupVehicle.ts).
+  if (isCoreError(e) && e.code === "wrong_vehicle") {
+    const id = Number(e.detail);
+    return id > 0 ? t("errors.wrong_vehicle", { name: vehicleLabel(id) }) : t("errors.wrong_vehicle_any");
+  }
+  if (isCoreError(e) && e.code === "active_locked") {
+    // [sysid, what], as the core's JSON (the shell passes it on as text).
+    let d: unknown = e.detail;
+    if (typeof d === "string") {
+      try {
+        d = JSON.parse(d);
+      } catch {
+        d = [];
+      }
+    }
+    const [id, what] = Array.isArray(d) ? d : [];
+    const whatKey = `setupVehicle.what.${what}`;
+    return t("errors.active_locked", { name: vehicleLabel(Number(id)), what: i18n.exists(whatKey) ? t(whatKey) : String(what) });
   }
   if (isCoreError(e) && e.code === "timeout" && e.detail === "file transfer") {
     return t("ftpErrors.timeout");

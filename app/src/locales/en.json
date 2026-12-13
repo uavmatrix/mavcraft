@@ -1407,6 +1407,7 @@
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor",
       "rtk": "RTK corrections",
+      "tracker": "Antenna tracker",
       "sub": "Sub"
     },
     "px4Later": "PX4 setup comes later",
@@ -1660,6 +1661,7 @@
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
       "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap",
       "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential",
+      "tracker": "antenna tracker antennatracker pan tilt yaw pitch servo dish patch directional long range point aim ground station",
       "sub": "sub rov underwater lights gain leak depth buttons ardusub"
     },
     "px4": {
@@ -2084,6 +2086,9 @@
     "open": "Could not open the link",
     "not_connected": "Not connected",
     "no_vehicle": "No vehicle on the link yet",
+    "wrong_vehicle": "Not sent: this was meant for {{name}}, but another drone is selected now. Check the drone at the top of the page and try again.",
+    "wrong_vehicle_any": "Not sent: it was meant for another drone than the one selected now.",
+    "active_locked": "{{name}} is busy with {{what}}. Finish or cancel it before switching to another drone.",
     "timeout": "Timed out",
     "rejected": "The vehicle refused",
     "mavResult": {
@@ -4155,6 +4160,11 @@
   },
   "safety": {
     "cancel": "Cancel",
+    "onVehicle": {
+      "title": "Start {{what}} on {{name}}?",
+      "body": "Make sure {{name}} (ID {{id}}) is the drone in front of you. While it runs, MavCraft stays on {{name}}: picking another drone won't switch until you finish or cancel.",
+      "ok": "Start on {{name}}"
+    },
     "arm": {
       "title": "Arm the vehicle?",
       "body": "Motors can start spinning. Keep clear of the propellers.",

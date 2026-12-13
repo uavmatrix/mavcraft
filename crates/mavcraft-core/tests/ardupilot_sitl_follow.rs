@@ -234,6 +234,53 @@ fn ardupilot_follow_me_and_tracker_sitl() {
     // It never joins the fleet or becomes the active vehicle.
     assert!(gcs.fleet().iter().all(|v| v.sysid != 2));
     assert_eq!(gcs.target().0, 1);
+
+    // Setup › Antenna tracker: read its servo setup, write a limit, test-move.
+    let names: Vec<String> = [
+        "YAW_RANGE",
+        "PITCH_MAX",
+        "YAW2SRV_P",
+        "SERVO1_FUNCTION",
+        "SERVO2_FUNCTION",
+        "NO_SUCH_PARAM",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    let p = gcs.tracker_read_params(2, &names).unwrap();
+    eprintln!("tracker params: {p:?}");
+    // Pan and tilt on outputs 1 and 2 (the page's "Servo output" writes).
+    for (out, function) in [(1, 71.0f32), (2, 72.0)] {
+        let name = format!("SERVO{out}_FUNCTION");
+        assert!(p.contains_key(&name), "{name} read");
+        assert_eq!(gcs.tracker_set_param(2, &name, function).unwrap(), function);
+    }
+    assert!(p.contains_key("YAW_RANGE") && p.contains_key("YAW2SRV_P"));
+    assert!(!p.contains_key("NO_SUCH_PARAM"));
+    let range = p["YAW_RANGE"];
+    assert_eq!(gcs.tracker_set_param(2, "YAW_RANGE", 350.0).unwrap(), 350.0);
+    let again = gcs
+        .tracker_read_params(2, &["YAW_RANGE".to_string()])
+        .unwrap();
+    assert_eq!(again.get("YAW_RANGE"), Some(&350.0));
+    gcs.tracker_set_param(2, "YAW_RANGE", range).unwrap();
+    // Out of the safe range: refused before anything is sent.
+    assert!(gcs.tracker_test_servo(2, "yaw", 3000).is_err());
+    assert!(gcs.tracker_test_servo(2, "roll", 1500).is_err());
+    for (axis, out, pwm) in [("yaw", 0usize, 1700u16), ("pitch", 1, 1300)] {
+        gcs.tracker_test_servo(2, axis, pwm).unwrap();
+        wait_until(
+            &format!("tracker {axis} at {pwm}"),
+            Duration::from_secs(5),
+            || {
+                gcs.trackers().iter().any(|t| {
+                    t.sysid == 2
+                        && t.mode == "SERVOTEST"
+                        && t.servo_out.get(out).is_some_and(|v| v.abs_diff(pwm) <= 2)
+                })
+            },
+        );
+    }
     wait_until("params", Duration::from_secs(180), || {
         *loaded.lock().unwrap()
     });
