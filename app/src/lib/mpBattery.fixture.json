@@ -1,0 +1,28 @@
+{
+  "_source": "Facts read from Mission Planner GCSViews/ConfigurationView/ConfigBatteryMonitoring.cs and .resx (github.com/ArduPilot/MissionPlanner, master, 13 Dec 2026). Values only, no code: the sensor list (index: label), the VOLT_MULT / AMP_PERVLT pair MP writes and recognises for each sensor (cs lines 64-99), the sensor specs MP derives AttoPilot/3DR values from (lines 370-423), and the BATT_VOLT_PIN / BATT_CURR_PIN pair each HW Ver entry writes (lines 493-567).",
+  "sensors": [
+    { "index": 0, "label": "Other" },
+    { "index": 1, "label": "AttoPilot 45A", "voltMult": 4.127115, "ampPerVolt": 13.6612, "spec": { "maxVolt": 13.6, "mvPerVolt": 242.3, "maxAmps": 44.7, "mvPerAmp": 73.2 } },
+    { "index": 2, "label": "AttoPilot 90A", "voltMult": 15.70105, "ampPerVolt": 27.3224, "spec": { "maxVolt": 50, "mvPerVolt": 63.69, "maxAmps": 89.4, "mvPerAmp": 36.6 } },
+    { "index": 3, "label": "AttoPilot 180A", "voltMult": 15.70105, "ampPerVolt": 54.64481, "spec": { "maxVolt": 50, "mvPerVolt": 63.69, "maxAmps": 178.8, "mvPerAmp": 18.3 } },
+    { "index": 4, "label": "3DR Power Module", "voltMult": 10.10101, "ampPerVolt": 18.0018, "spec": { "maxVolt": 50, "mvPerVolt": 99, "maxAmps": 90, "mvPerAmp": 55.55 } },
+    { "index": 5, "label": "3DR 4 in 1 ESC", "voltMult": 12.02, "ampPerVolt": 17 },
+    { "index": 6, "label": "3DR HV Power Module APM", "voltMult": 12.02, "ampPerVolt": 24 },
+    { "index": 7, "label": "Cube HV Power Module", "voltMult": 12.02, "ampPerVolt": 39.877 },
+    { "index": 8, "label": "CUAV HV PM", "voltMult": 18, "ampPerVolt": 24 },
+    { "index": 9, "label": "Holybro Power Module", "voltMult": 18.182, "ampPerVolt": 36.364 }
+  ],
+  "boards": [
+    { "index": 0, "label": "CUAV V5/Pixhawk4 or APM1", "voltPin": 0, "currPin": 1 },
+    { "index": 1, "label": "APM2 - 2.5 non 3DR", "voltPin": 1, "currPin": 2 },
+    { "index": 2, "label": "APM2.5+/ZealotF427 - 3DR Power Module", "voltPin": 13, "currPin": 12 },
+    { "index": 3, "label": "PX4", "voltPin": 100, "currPin": 101 },
+    { "index": 4, "label": "The Cube or Pixhawk", "voltPin": 2, "currPin": 3 },
+    { "index": 5, "label": "VR Brain 4.5 - 5", "voltPin": 10, "currPin": 11 },
+    { "index": 6, "label": "VR Micro Brain 5", "voltPin": 10, "currPin": -1 },
+    { "index": 7, "label": "VR Brain 4", "voltPin": 6, "currPin": 7 },
+    { "index": 8, "label": "Cube Orange", "voltPin": 14, "currPin": 15 },
+    { "index": 9, "label": "Durandal/ZealotH743", "voltPin": 16, "currPin": 17 },
+    { "index": 10, "label": "Pixhawk 6C/Pix32 v6", "voltPin": 8, "currPin": 4 }
+  ]
+}

@@ -1,4 +1,4 @@
-//! The battery panel against real ArduCopter SITL with two batteries: the
+//! The battery panel against real ArduCopter SITL with three batteries: the
 //! first is SITL's simulated SMBus smart battery (BATT_MONITOR 7 on I2C bus
 //! 3), which reports its cells one by one and its temperature; the second is
 //! the usual analog voltage and current monitor, which knows the pack voltage
@@ -6,6 +6,14 @@
 //! spread, temperature, no cells for the analog one), that the first
 //! battery's cells reach the telemetry for gadgets and warnings, and that once
 //! the copter flies and draws current every battery has a time left.
+//!
+//! Then the battery monitor Setup page's maths against the real firmware: a
+//! third analog monitor (BATT3, the page's "Add monitor") on the same pins as
+//! BATT2 must read what BATT2 reads, and its calibration must move it the way
+//! the page works it out: VOLT_MULT × k scales the voltage by k, AMP_PERVLT ×
+//! k the current, and AMP_OFFSET + x lowers the current by x × AMP_PERVLT
+//! (the "zero current offset" button). All 16 monitors' parameters exist
+//! under the page's names (BATT … BATT9, and BATTA … BATTG from 4.7).
 //!
 //! ArduPilot 4.6 sends neither BATTERY_INFO nor SMART_BATTERY_INFO, so cycles
 //! and serial numbers are covered by the unit tests in `battery.rs`.
@@ -33,6 +41,9 @@ BATT2_MONITOR 4
 BATT2_VOLT_PIN 13
 BATT2_CURR_PIN 12
 BATT2_CAPACITY 3300
+BATT3_MONITOR 4
+BATT3_VOLT_PIN 13
+BATT3_CURR_PIN 12
 ";
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
@@ -108,7 +119,61 @@ fn connect() -> Gcs {
 
 fn two_batteries(v: &BatteriesView) -> bool {
     let has = |id: u8| v.batteries.iter().any(|b| b.id == id);
-    has(0) && has(1)
+    has(0) && has(1) && has(2)
+}
+
+/// BATT3 / BATT2 for a reading (both on the same pins): sums over a few
+/// seconds of statuses, so a changing load and the two monitors' statuses
+/// arriving at different moments even out.
+fn ratio(gcs: &Gcs, what: impl Fn(&mavcraft_core::battery::BatteryView) -> Option<f32>) -> f32 {
+    let (mut a, mut b) = (0.0, 0.0);
+    for _ in 0..15 {
+        let v = gcs.batteries();
+        let get = |id: u8| v.batteries.iter().find(|x| x.id == id).and_then(&what);
+        if let (Some(x), Some(y)) = (get(2), get(1)) {
+            a += x;
+            b += y;
+        }
+        sleep(Duration::from_millis(500));
+    }
+    assert!(b.abs() > 0.1, "no readings");
+    println!("BATT3/BATT2 = {}", a / b);
+    a / b
+}
+
+/// Mean BATT2 − BATT3 current, A.
+fn current_gap(gcs: &Gcs) -> f32 {
+    let mut sum = 0.0;
+    let mut n = 0;
+    for _ in 0..8 {
+        let v = gcs.batteries();
+        let get = |id: u8| {
+            v.batteries
+                .iter()
+                .find(|b| b.id == id)
+                .and_then(|b| b.current)
+        };
+        if let (Some(a), Some(b)) = (get(1), get(2)) {
+            sum += a - b;
+            n += 1;
+        }
+        sleep(Duration::from_millis(500));
+    }
+    assert!(n > 0, "no readings");
+    println!("BATT2 - BATT3 = {} A", sum / n as f32);
+    sum / n as f32
+}
+
+/// Set a parameter and wait until the vehicle has it.
+fn set(gcs: &Gcs, name: &str, value: f64) {
+    gcs.set_param(name, value)
+        .unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    wait_until(name, Duration::from_secs(10), || {
+        gcs.param(name)
+            .is_some_and(|v| (v - value).abs() < 1e-4 * value.abs().max(1.0))
+    });
+    // One status at the new scale.
+    sleep(Duration::from_millis(1500));
 }
 
 #[test]
@@ -153,6 +218,32 @@ fn ardupilot_battery_sitl() {
     // Its capacity comes from BATT2_CAPACITY for the estimate.
     assert_eq!(analog.capacity_mah, Some(3300.0));
 
+    // Every monitor the page offers is there, under the page's names: 9 on
+    // 4.6 (AP_BATT_MONITOR_MAX_INSTANCES), BATTA … BATTG too from 4.7.
+    for p in [
+        "BATT_MONITOR",
+        "BATT2_MONITOR",
+        "BATT9_MONITOR",
+        "BATT3_LOW_VOLT",
+        "BATT3_FS_LOW_ACT",
+        "BATT3_AMP_OFFSET",
+    ] {
+        assert!(gcs.param(p).is_some(), "{p} missing");
+    }
+    assert_eq!(
+        gcs.param("BATTA_MONITOR").is_some(),
+        gcs.param("BATTG_MONITOR").is_some(),
+        "BATTA without BATTG or the other way round"
+    );
+    // Voltage calibration: BATT3 reads what BATT2 does, then × 1.05.
+    let r0 = ratio(&gcs, |b| b.voltage);
+    assert!((r0 - 1.0).abs() < 0.01, "BATT3/BATT2 voltage {r0}");
+    let mult = gcs.param("BATT3_VOLT_MULT").expect("BATT3_VOLT_MULT");
+    set(&gcs, "BATT3_VOLT_MULT", mult * 1.05);
+    let r1 = ratio(&gcs, |b| b.voltage);
+    assert!((r1 - 1.05).abs() < 0.01, "after × 1.05: {r1}");
+    set(&gcs, "BATT3_VOLT_MULT", mult);
+
     // The first battery's cells and temperature reach the telemetry, where
     // gadgets, warning rules and the spread alert read them.
     let t = gcs.telemetry();
@@ -196,6 +287,29 @@ fn ardupilot_battery_sitl() {
         },
     );
     println!("{v:#?}");
+
+    // Current calibration while the motors draw: AMP_PERVLT × 1.2 → current × 1.2.
+    // The two monitors' statuses are read a moment apart while the load
+    // moves, so compare the change, not the raw ratio.
+    let r0 = ratio(&gcs, |b| b.current);
+    assert!((r0 - 1.0).abs() < 0.1, "BATT3/BATT2 current {r0}");
+    let apv = gcs.param("BATT3_AMP_PERVLT").expect("BATT3_AMP_PERVLT");
+    set(&gcs, "BATT3_AMP_PERVLT", apv * 1.2);
+    let r1 = ratio(&gcs, |b| b.current);
+    assert!((r1 / r0 - 1.2).abs() < 0.06, "after × 1.2: {r1} (was {r0})");
+    set(&gcs, "BATT3_AMP_PERVLT", apv);
+    // Offset: current = (pin V − offset) × A/V, so +0.02 V reads 0.02 × A/V less.
+    let off = gcs.param("BATT3_AMP_OFFSET").expect("BATT3_AMP_OFFSET");
+    let g0 = current_gap(&gcs);
+    set(&gcs, "BATT3_AMP_OFFSET", off + 0.02);
+    let g1 = current_gap(&gcs) - g0;
+    let want = 0.02 * apv as f32;
+    assert!(
+        (g1 - want).abs() < want * 0.15 + 0.1,
+        "offset +0.02 V: {g1} A less, want {want}"
+    );
+    set(&gcs, "BATT3_AMP_OFFSET", off);
+
     let analog = v.batteries.iter().find(|b| b.id == 1).unwrap();
     // The estimate matches the charge left at this draw.
     if analog.time_left_source == Some("estimate") {

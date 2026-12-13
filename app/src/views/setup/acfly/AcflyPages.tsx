@@ -63,7 +63,7 @@ function useBits(name: string): [number | undefined, (bit: number, on: boolean) 
 }
 
 /** Chips that each switch one bit of an integer parameter. */
-function BitChips({ name, label, help, bits }: { name: string; label: string; help?: string; bits: { bit: number; label: string }[] }) {
+export function BitChips({ name, label, help, bits }: { name: string; label: string; help?: string; bits: { bit: number; label: string }[] }) {
   const [value, flip] = useBits(name);
   if (value === undefined) return null;
   return (
