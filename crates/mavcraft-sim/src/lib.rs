@@ -238,6 +238,9 @@ struct Vehicle {
     sysid: u8,
     /// Home position (lat, lon, alt AMSL).
     home: (f64, f64, f32),
+    /// EKF origin (lat, lon, alt AMSL): set from the first GPS fix, which the
+    /// simulator has from the start, so it starts at home.
+    origin: Option<(f64, f64, f32)>,
     /// Guided target from DO_REPOSITION (lat, lon, alt above home).
     guided: Option<(f64, f64, f32)>,
     /// Circling (ArduCopter CIRCLE, PX4 Orbit): centre, radius (m), rate
@@ -311,6 +314,7 @@ impl Vehicle {
             pilot: None,
             sysid: opts.sysid,
             home: opts.home,
+            origin: Some(opts.home),
             guided: None,
             orbit: None,
             gps: (GpsFixType::GPS_FIX_TYPE_RTK_FIXED, 18, 70),
@@ -1065,6 +1069,7 @@ fn takes_control(msg: &MavMessage) -> bool {
             MavCmd::MAV_CMD_DO_REPOSITION
                 | MavCmd::MAV_CMD_DO_SET_ROI_LOCATION
                 | MavCmd::MAV_CMD_DO_ORBIT
+                | MavCmd::MAV_CMD_DO_SET_HOME
         ),
         _ => false,
     }
@@ -1691,6 +1696,19 @@ fn rx_loop(
                     v.guided = Some((m.lat_int as f64 / 1e7, m.lon_int as f64 / 1e7, alt));
                     v.target_alt = Some(alt);
                 }
+                // ArduPilot takes an EKF origin only while it has none; PX4
+                // moves it. Both answer with GPS_GLOBAL_ORIGIN when they take it.
+                MavMessage::SET_GPS_GLOBAL_ORIGIN(m) if m.target_system == sysid => {
+                    if v.px4 || v.origin.is_none() {
+                        let o = (
+                            m.latitude as f64 / 1e7,
+                            m.longitude as f64 / 1e7,
+                            m.altitude as f32 / 1000.0,
+                        );
+                        v.origin = Some(o);
+                        replies.push(origin_msg(o));
+                    }
+                }
                 MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(m) if m.target_system == sysid => {
                     let heading = v.yaw.to_degrees();
                     v.payload.set_pitchyaw(&m, heading);
@@ -2056,6 +2074,14 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             v.outbox.push(battery_info());
             MAV_RESULT_ACCEPTED
         }
+        // The EKF origin, once it has one (ArduPilot denies the request before).
+        MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 49 => match v.origin {
+            Some(o) => {
+                v.outbox.push(origin_msg(o));
+                MAV_RESULT_ACCEPTED
+            }
+            None => MAV_RESULT_DENIED,
+        },
         MavCmd::MAV_CMD_REQUEST_MESSAGE | MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL => {
             MAV_RESULT_ACCEPTED
         }
@@ -2427,8 +2453,13 @@ fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
             MAV_RESULT_ACCEPTED
         }
         MavCmd::MAV_CMD_DO_SET_HOME => {
-            // The simulator keeps its home altitude, so the vehicle doesn't jump.
-            v.home = (lat, lon, v.home.2);
+            // param1 = 1: where the vehicle is now. The simulator keeps its
+            // home altitude, so the vehicle doesn't jump.
+            v.home = if c.param1 == 1.0 {
+                (v.lat, v.lon, v.home.2)
+            } else {
+                (lat, lon, v.home.2)
+            };
             v.say(MavSeverity::MAV_SEVERITY_INFO, "Home set");
             MAV_RESULT_ACCEPTED
         }
@@ -2450,6 +2481,15 @@ fn param_value(
         param_index: index,
         param_id: name.into(),
         param_type: t,
+    })
+}
+
+fn origin_msg(o: (f64, f64, f32)) -> MavMessage {
+    MavMessage::GPS_GLOBAL_ORIGIN(GPS_GLOBAL_ORIGIN_DATA {
+        latitude: (o.0 * 1e7).round() as i32,
+        longitude: (o.1 * 1e7).round() as i32,
+        altitude: (o.2 * 1000.0).round() as i32,
+        ..Default::default()
     })
 }
 

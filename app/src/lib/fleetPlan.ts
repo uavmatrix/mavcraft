@@ -73,6 +73,8 @@ export interface PlanOptions {
   modes?: Record<number, string[]>;
   /** Map commands: the clicked or typed point. */
   point?: { lat: number; lon: number };
+  /** Ground height at `point` above sea level, m, when known (Set home, Set EKF origin). */
+  pointAlt?: number | null;
   /** Fly To altitude above home, m; null keeps each vehicle's altitude. */
   flyAlt?: number | null;
   /** Fly To with several vehicles: keep their offsets from the group centre. */
@@ -143,7 +145,7 @@ export const SPACED: ActionKind[] = ["takeoff", "startMission", "flyMission"];
 export const MAX_GAP = 120;
 
 /** Commands that send a vehicle somewhere (they need a slide while armed). */
-export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "flyMission", "mode", "rtl", "land", "startMission", "continue", "changeAlt", "flyTo", "orbit", "setHome", "missionCurrent", "jumpTag", "roi"];
+export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "flyMission", "mode", "rtl", "land", "startMission", "continue", "changeAlt", "flyTo", "orbit", "setHome", "setHomeCurrent", "missionCurrent", "jumpTag", "roi"];
 
 const m = (key: string, vars?: Msg["vars"]): Msg => ({ key, vars });
 
@@ -450,10 +452,28 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         if (v.armed) warnings.push(m("fleet.warn.homeArmed"));
         break;
       }
-      case "setOrigin":
-        row.impact = m("fleet.impact.setOrigin");
-        if (v.gps_fix >= 3) warnings.push(m("fleet.warn.originWithGps"));
+      case "setHomeCurrent": {
+        if (!v.has_position) {
+          skip("fleet.skip.noPosition");
+          break;
+        }
+        const d = v.has_home ? haversine([v.home_lat, v.home_lon], [v.lat, v.lon]) : null;
+        row.impact = d === null ? m("fleet.impact.setHomeCurrentNew") : m("fleet.impact.setHomeCurrent", { dist: fmtDist(d) });
+        if (v.armed) warnings.push(m("fleet.warn.homeArmed"));
         break;
+      }
+      case "setOrigin": {
+        row.impact = m("fleet.impact.setOrigin");
+        if (v.has_origin) {
+          const d = fmtDist(haversine([v.origin_lat, v.origin_lon], [pt.lat, pt.lon]));
+          // ArduPilot never moves its origin until it reboots; PX4 moves it,
+          // and the position estimate jumps with it.
+          warnings.push(v.firmware === "px4" ? m("fleet.warn.originMovesPx4", { dist: d }) : m("fleet.warn.originKept", { dist: d }));
+        }
+        if (v.gps_fix >= 3) warnings.push(m("fleet.warn.originWithGps"));
+        if (v.armed) warnings.push(m("fleet.warn.originArmed"));
+        break;
+      }
       case "missionCurrent":
       case "jumpTag": {
         const auto = v.mode === autoMode(v);
@@ -536,7 +556,10 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
       break;
     case "setHome":
     case "setOrigin":
-      action = { kind, lat: pt.lat, lon: pt.lon, alt: null };
+      // The ground height at the point when the map knows it (as the home
+      // a vehicle sets itself is where it stands); else the core keeps
+      // home's altitude.
+      action = { kind, lat: pt.lat, lon: pt.lon, alt: o.pointAlt ?? null };
       break;
     case "gimbal":
       action = { kind, pitch: o.pitch ?? 0, yaw: o.yaw ?? 0 };
@@ -562,7 +585,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   // Commands that move a vehicle need a slide, but only while one of them is armed
   // for those that are harmless on the ground (home, ROI, mission item).
   const anyArmed = vehicles.some((v) => rows.find((r) => r.sysid === v.sysid)?.impact && v.armed);
-  const risky = kind === "hold" || kind === "pause" ? false : ["setHome", "roi", "missionCurrent", "jumpTag"].includes(kind) ? anyArmed : MOVES.includes(kind);
+  const risky = kind === "hold" || kind === "pause" ? false : ["setHome", "setHomeCurrent", "setOrigin", "roi", "missionCurrent", "jumpTag"].includes(kind) ? anyArmed : MOVES.includes(kind);
   return { kind, rows, sends: sending.length, risky, action, gap };
 }
 

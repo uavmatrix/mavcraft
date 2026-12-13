@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { SharedOverlays, useTheme, useWindowKeys } from "./components/WindowShell";
 import { Drawer, DrawerTabs } from "./components/Drawers";
 import { Rail } from "./components/Rail";
@@ -31,6 +31,7 @@ import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
 import { startVideoFollow } from "./lib/videoFollow";
 import { BetaNotice } from "./components/BetaNotice";
+import { ShareVideoKeeper } from "./components/ShareVideoKeeper";
 import { AppRoot } from "./lib/planDock";
 import { startOpenedFiles } from "./lib/openedFiles";
 import i18n from "./i18n";
@@ -91,20 +92,30 @@ export function App() {
 
   // The Plan view portals its mission dock here, in front of the right tab rail.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const underRail = view === "setup" || view === "params" || view === "tools";
 
   return (
     <AppRoot.Provider value={root}>
       <div ref={setRoot} className="h-full relative">
         <Rail />
         <TopBar />
-        {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers */}
-        <main className="absolute start-[52px] end-(--rail-w) top-[38px] bottom-0 isolate" style={replaying ? { bottom: REPLAY_BAR_H } : undefined}>
+        {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers.
+            Pages run full width under the right tab rail, which floats over them; --under-rail
+            tells them how much to keep clear at the end (styles.css, .rail-pad). Fly and Plan
+            keep their floating cards clear of the rail and let only their maps run under it. */}
+        <main
+          className={`absolute start-[52px] top-[38px] bottom-0 isolate ${underRail ? "end-0" : "end-(--rail-w)"}`}
+          style={{ ...(replaying ? { bottom: REPLAY_BAR_H } : {}), ...(underRail ? { "--under-rail": "var(--rail-w)" } : {}) } as CSSProperties}
+          data-under-rail={underRail || undefined}
+        >
           {view === "fly" && <FlyView />}
           {view === "plan" && <PlanView />}
           {view === "setup" && <SetupView />}
           {view === "params" && <ParamsView />}
           {view === "tools" && <ToolsView />}
         </main>
+        {/* Off Fly, a share sending video keeps its streams running off screen. */}
+        {view !== "fly" && <ShareVideoKeeper />}
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}
         <Drawer side="left" />

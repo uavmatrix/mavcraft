@@ -160,6 +160,11 @@ pub(crate) struct Candidate {
 
 /// How long a new id clash waits before it is shown: time to find out that
 /// it is the same vehicle on a second link (see [`crate::mirror`]).
+/// Set EKF origin refused because the vehicle keeps the one it has.
+const ORIGIN_ALREADY_SET: &str = "ORIGIN_ALREADY_SET";
+const MSG_HOME_POSITION: u32 = 242;
+const MSG_GPS_GLOBAL_ORIGIN: u32 = 49;
+
 const CLASH_CHECK: Duration = Duration::from_secs(3);
 
 /// A UAVcast direct link reaches exactly one drone, chosen by its Connect ID
@@ -354,6 +359,11 @@ pub struct FleetVehicle {
     pub home_alt: f32,
     pub has_home: bool,
     pub dist_to_home: f32,
+    /// EKF origin (GPS_GLOBAL_ORIGIN), above sea level for the altitude.
+    pub origin_lat: f64,
+    pub origin_lon: f64,
+    pub origin_alt: f32,
+    pub has_origin: bool,
     pub wp_current: u16,
     pub wp_dist: f32,
     /// Map direction lines: desired heading and bearing to the waypoint
@@ -486,7 +496,10 @@ pub enum FleetAction {
         #[serde(default)]
         alt: Option<f32>,
     },
-    /// Set the EKF origin (for flying without GPS). `alt` is AMSL, none = 0.
+    /// Move home to where the vehicle is now (MAV_CMD_DO_SET_HOME param1 = 1).
+    SetHomeCurrent,
+    /// Set the EKF origin (for flying without GPS). `alt` is AMSL; none =
+    /// home's altitude, else 0. ArduPilot takes it only while it has none.
     SetOrigin {
         lat: f64,
         lon: f64,
@@ -560,6 +573,7 @@ impl FleetAction {
             FleetAction::RoiNone => "roiNone",
             FleetAction::TriggerCamera => "triggerCamera",
             FleetAction::SetHome { .. } => "setHome",
+            FleetAction::SetHomeCurrent => "setHomeCurrent",
             FleetAction::SetOrigin { .. } => "setOrigin",
             FleetAction::Gimbal { .. } => "gimbal",
             FleetAction::MissionCurrent { .. } => "missionCurrent",
@@ -583,6 +597,7 @@ impl FleetAction {
                 | FleetAction::RoiNone
                 | FleetAction::TriggerCamera
                 | FleetAction::SetHome { .. }
+                | FleetAction::SetHomeCurrent
                 | FleetAction::SetOrigin { .. }
                 | FleetAction::Gimbal { .. }
                 | FleetAction::MissionCurrent { .. }
@@ -612,6 +627,7 @@ impl FleetAction {
             FleetAction::RoiNone => "ROI_NONE".into(),
             FleetAction::TriggerCamera => "TRIGGER_CAMERA".into(),
             FleetAction::SetHome { .. } => "SET_HOME".into(),
+            FleetAction::SetHomeCurrent => "SET_HOME_CURRENT".into(),
             FleetAction::SetOrigin { .. } => "SET_ORIGIN".into(),
             FleetAction::Gimbal { .. } => "GIMBAL".into(),
             FleetAction::MissionCurrent { seq } => format!("MISSION_CURRENT {seq}"),
@@ -1129,6 +1145,13 @@ impl Gcs {
                         me.request_streams_on(&conn, sysid, comp, false);
                     }
                 }
+                // Home and the EKF origin for the map: a vehicle sends them
+                // when they change, so one that set them before we listened
+                // is asked once (the origin is answered only once it is set).
+                if let Ok(v) = me.fleet_target(sysid) {
+                    me.request_message_from(&v, MSG_HOME_POSITION);
+                    me.request_message_from(&v, MSG_GPS_GLOBAL_ORIGIN);
+                }
             });
         }
         if recovered.is_some() {
@@ -1156,6 +1179,8 @@ impl Gcs {
                 | MavMessage::MISSION_REQUEST(_)
                 | MavMessage::MISSION_ACK(_)
                 | MavMessage::STATUSTEXT(_)
+                | MavMessage::HOME_POSITION(_)
+                | MavMessage::GPS_GLOBAL_ORIGIN(_)
         ) {
             let mut subs = self.inner.fleet_subs.lock().unwrap();
             if !subs.is_empty() {
@@ -1342,6 +1367,10 @@ impl Gcs {
                     home_alt: t.home_alt,
                     has_home: t.has_home,
                     dist_to_home: t.dist_to_home,
+                    origin_lat: t.origin_lat,
+                    origin_lon: t.origin_lon,
+                    origin_alt: t.origin_alt,
+                    has_origin: t.has_origin,
                     wp_current: t.wp_current,
                     wp_dist: t.wp_dist,
                     nav_bearing: t.nav_bearing,
@@ -1699,6 +1728,12 @@ impl Gcs {
             link: url,
         });
         self.emit(CoreEvent::PairingChanged);
+        // Home and the EKF origin for the map, as for a vehicle that joins
+        // by itself.
+        if let Ok(v) = self.fleet_target(sysid) {
+            self.request_message_from(&v, MSG_HOME_POSITION);
+            self.request_message_from(&v, MSG_GPS_GLOBAL_ORIGIN);
+        }
     }
 
     /// Pair vehicles without the window, for this session only (the
@@ -2349,6 +2384,7 @@ impl Gcs {
                     thread::sleep(Duration::from_millis(300));
                 }
                 let (reason, detail) = match e {
+                    Error::Rejected(r) if r == ORIGIN_ALREADY_SET => ("originSet", None),
                     Error::Rejected(r) => (
                         "rejected",
                         self.warning_since(sys, started).or_else(|| {
@@ -2755,6 +2791,7 @@ impl Gcs {
                 } else {
                     tel.alt_msl - tel.alt_rel
                 };
+                let sub = self.fleet_subscribe();
                 self.command_int_to(
                     job,
                     &v,
@@ -2764,37 +2801,107 @@ impl Gcs {
                     (*lat, *lon, alt),
                     "home",
                 )?;
+                // The map's H and the distance to home follow the vehicle's
+                // own HOME_POSITION, so the job ends when that comes back
+                // (Mission Planner issue 2389: a home set from the map that
+                // the map never showed).
+                self.confirm_home(job, &v, &sub, (*lat, *lon), Some(alt), 1.0)?;
+            }
+            FleetAction::SetHomeCurrent => {
+                if !tel.has_position {
+                    return Err(Error::Rejected("no position estimate".into()));
+                }
+                let sub = self.fleet_subscribe();
+                // param1 = 1: where the vehicle is now (its own estimate).
+                self.command_int_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_SET_HOME,
+                    MavFrame::MAV_FRAME_GLOBAL_INT,
+                    [1.0, 0.0, 0.0, 0.0],
+                    (0.0, 0.0, 0.0),
+                    "home",
+                )?;
+                // A report near where the vehicle is: an older home (sent
+                // while the command was on its way) doesn't confirm it.
+                let now = self.fleet_tel(sys).unwrap_or(tel.clone());
+                self.confirm_home(job, &v, &sub, (now.lat, now.lon), None, 5.0)?;
             }
             FleetAction::SetOrigin { lat, lon, alt } => {
-                self.step(
-                    job,
-                    sys,
-                    FleetStep::Sending {
-                        what: "origin".into(),
-                        attempt: 1,
-                    },
-                );
-                let alt = alt.unwrap_or(0.0);
-                self.tx(
-                    &*v.conn()?,
-                    &MavMessage::SET_GPS_GLOBAL_ORIGIN(SET_GPS_GLOBAL_ORIGIN_DATA {
-                        latitude: (*lat * 1e7).round() as i32,
-                        longitude: (*lon * 1e7).round() as i32,
-                        altitude: (alt * 1000.0).round() as i32,
-                        target_system: v.sys,
-                        ..Default::default()
-                    }),
-                )
-                .map_err(crate::view_only::io_err)?;
-                // No acknowledgement exists for this message; the vehicle
-                // answers with GPS_GLOBAL_ORIGIN when it takes it.
-                self.step(
-                    job,
-                    sys,
-                    FleetStep::Note {
-                        code: "noAck".into(),
-                    },
-                );
+                // No altitude given: home's, else sea level. The UI sends the
+                // ground height at the point when it knows it.
+                let alt = alt.unwrap_or(if tel.has_home { tel.home_alt } else { 0.0 });
+                let msg = MavMessage::SET_GPS_GLOBAL_ORIGIN(SET_GPS_GLOBAL_ORIGIN_DATA {
+                    latitude: (*lat * 1e7).round() as i32,
+                    longitude: (*lon * 1e7).round() as i32,
+                    altitude: (alt * 1000.0).round() as i32,
+                    target_system: v.sys,
+                    time_usec: std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_micros() as u64)
+                        .unwrap_or(0),
+                });
+                let at = |m: &MavMessage| match m {
+                    MavMessage::GPS_GLOBAL_ORIGIN(o) => Some(
+                        haversine_m(
+                            o.latitude as f64 / 1e7,
+                            o.longitude as f64 / 1e7,
+                            *lat,
+                            *lon,
+                        ) < 1.0
+                            && (o.altitude as f32 / 1000.0 - alt).abs() < 0.5,
+                    ),
+                    _ => None,
+                };
+                // There is no acknowledgement for this message. A vehicle that
+                // takes the origin answers with GPS_GLOBAL_ORIGIN (ArduPilot
+                // and PX4 both do); asking for it covers one that doesn't.
+                let sub = self.fleet_subscribe();
+                let mut heard_other = false;
+                let mut took = false;
+                for attempt in 0..v.attempts() {
+                    if !self.is_current(job, sys) {
+                        return Err(Error::Cancelled);
+                    }
+                    self.step(
+                        job,
+                        sys,
+                        FleetStep::Sending {
+                            what: "origin".into(),
+                            attempt: attempt + 1,
+                        },
+                    );
+                    self.tx(&*v.conn()?, &msg)
+                        .map_err(crate::view_only::io_err)?;
+                    thread::sleep(Duration::from_millis(200));
+                    self.request_message_from(&v, MSG_GPS_GLOBAL_ORIGIN);
+                    match wait_fleet(&sub, sys, Some(v.link_id), v.ack_wait(), |m| {
+                        at(m).and_then(|same| {
+                            if same {
+                                Some(true)
+                            } else {
+                                heard_other = true;
+                                None
+                            }
+                        })
+                    }) {
+                        Some(_) => {
+                            took = true;
+                            break;
+                        }
+                        None if heard_other => break,
+                        None => {}
+                    }
+                }
+                if !took {
+                    // The vehicle reports another origin: it kept the one it
+                    // had (ArduPilot never moves it until reboot).
+                    if heard_other {
+                        return Err(Error::Rejected(ORIGIN_ALREADY_SET.into()));
+                    }
+                    // Nothing reported at all: not confirmed.
+                    return Err(Error::Timeout("origin"));
+                }
             }
             FleetAction::Gimbal { pitch, yaw } => {
                 let r = self.command_to(
@@ -3321,6 +3428,77 @@ impl Gcs {
             ));
         }
         Err(Error::Timeout("command"))
+    }
+
+    /// Ask one fleet vehicle for a message now (MAV_CMD_REQUEST_MESSAGE),
+    /// without waiting for its acknowledgement.
+    fn request_message_from(&self, v: &Target, id: u32) {
+        if let Ok(conn) = v.conn() {
+            let _ = self.tx(
+                &conn,
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: id as f32,
+                    command: MavCmd::MAV_CMD_REQUEST_MESSAGE,
+                    target_system: v.sys,
+                    target_component: v.comp,
+                    ..Default::default()
+                }),
+            );
+        }
+    }
+
+    /// After the vehicle accepted a new home: wait until it reports it
+    /// (HOME_POSITION within `tol` m of `at`, and at `alt` m AMSL when
+    /// given), asking for it if it doesn't send it by itself. No such report
+    /// is a timeout: the map would still show the old home.
+    fn confirm_home(
+        &self,
+        job: u64,
+        v: &Target,
+        sub: &FleetSub,
+        (lat, lon): (f64, f64),
+        alt: Option<f32>,
+        tol: f64,
+    ) -> Result<(), Error> {
+        let matches = |m: &MavMessage| match m {
+            MavMessage::HOME_POSITION(h) => {
+                (haversine_m(h.latitude as f64 / 1e7, h.longitude as f64 / 1e7, lat, lon) < tol
+                    && alt.is_none_or(|a| (h.altitude as f32 / 1000.0 - a).abs() < 0.5))
+                .then_some(())
+            }
+            _ => None,
+        };
+        self.step(
+            job,
+            v.sys,
+            FleetStep::Waiting {
+                what: "home".into(),
+            },
+        );
+        for _ in 0..3 {
+            if wait_fleet(
+                sub,
+                v.sys,
+                Some(v.link_id),
+                Duration::from_millis(700),
+                matches,
+            )
+            .is_some()
+            {
+                return Ok(());
+            }
+            self.request_message_from(v, MSG_HOME_POSITION);
+        }
+        match wait_fleet(
+            sub,
+            v.sys,
+            Some(v.link_id),
+            Duration::from_millis(700),
+            matches,
+        ) {
+            Some(()) => Ok(()),
+            None => Err(Error::Timeout("home")),
+        }
     }
 
     pub(crate) fn wait_tel(

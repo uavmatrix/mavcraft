@@ -26,11 +26,12 @@ import { OrientationPicker } from "../components/BoardOrientation";
 import { AcflyArmingPage, AcflyFramePage, AcflyModesPage } from "./setup/acfly/AcflyPages";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
 import { px4CalBusy, usePx4Cal } from "../lib/px4";
-import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "../lib/hardware";
+import { HARDWARE_PAGES, type HardwarePage } from "../lib/hardware";
+import { pageUsable, setupPageState, type PageState } from "../lib/setupAvailability";
+import { SetupExplainer, SetupOffBanner } from "../components/SetupExplainer";
 import { BasicTuningPage, ExtendedTuningPage, TUNING_PAGES, TuningGraphPage } from "./setup/tuning/TuningPages";
 import { NotchPage } from "./setup/tuning/NotchPage";
 import { InitialTunePage } from "./setup/tuning/InitialTunePage";
-import { tunePrefix } from "../lib/initialTune";
 import { BatteryPage } from "./setup/hardware/BatteryPage";
 import { ServosPage } from "./setup/hardware/ServosPage";
 import { AirspeedPage, FlowPage, RangefinderPage } from "./setup/hardware/SensorPages";
@@ -46,7 +47,7 @@ import { useWizardUi, WIZARD_STEPS, type WizardStep } from "../lib/setupWizard";
 import { SerialPage } from "./setup/hardware/SerialPage";
 import { RtkPage } from "./setup/RtkPage";
 import { useRtk } from "../lib/rtk";
-import { HELI_PAGES, heliFrame, heliPageApplies, heliStatus, type HeliPage } from "../lib/heli";
+import { HELI_PAGES, heliFrame, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
 
 import { SETUP_PAGES, type SetupPage } from "../lib/setupPages";
@@ -58,7 +59,7 @@ const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (H
 const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(p);
 const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
 
-/** Pages every vehicle has; the rest are optional hardware or heli pages, listed when the vehicle has them.
+/** Pages every vehicle has; the rest are optional hardware or heli pages (always listed, dimmed when the vehicle can't use them).
  *  RTK corrections sits with optional hardware but belongs to the ground station, so it always shows. */
 export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && p !== "rtk");
 
@@ -96,19 +97,18 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const magBusy = useCal((s) => s.mag.running);
   const motBusy = useCal((s) => s.mot.running);
   const cls = useApp((s) => s.t?.class);
-  const heli = heliFrame(fw, params);
-  // Heli firmware has no motor test or ESC calibration ("Disabled on heli").
-  // Notch setup reads ArduPilot logs; PX4 has its own filter tools.
-  const applies = (p: SetupPage) =>
-    p === "tuningNotch"
-      ? fw !== "px4"
-      : p === "tuningInitial"
-        ? tunePrefix(params, fw) !== null
-        : isHeli(p)
-        ? heliPageApplies(p, fw, params)
-        : heli && (p === "motors" || p === "esc")
-          ? false
-          : !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
+  // Every page is listed; ones the vehicle can't use are dimmed and open an explainer.
+  const ctx = { fw, cls, params };
+  const stateOf = (p: SetupPage) => setupPageState(p, ctx);
+  const linkUp = useApp((s) => s.connected);
+  const connected = !!fw && Object.keys(params).length > 0;
+  const states = Object.fromEntries(SETUP_PAGES.map((p) => [p, stateOf(p)])) as Record<SetupPage, PageState>;
+  const unusable = (p: SetupPage) => states[p].kind === "unavailable";
+  // Groups the vehicle can't use at all (heli pages on a quad) sink to the bottom.
+  const groups = connected ? [...GROUPS.filter((g) => !g.pages.every(unusable)), ...GROUPS.filter((g) => g.pages.every(unusable))] : GROUPS;
+  const st = states[page];
+  // Connected but still loading parameters: the pages say so themselves.
+  const explain = !pageUsable(st) && !(st.kind === "noVehicle" && linkUp);
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
   const rtkOn = useRtk((s) => !!s.status && s.status.state !== "off");
@@ -137,17 +137,23 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
             {t("wizard.open_wizard")}
           </button>
         )}
-        {GROUPS.map((g) => ({ ...g, pages: g.pages.filter(applies) })).map((g) => (
-          <div key={g.id} className="mb-1.5" hidden={g.pages.length === 0}>
+        {groups.map((g) => (
+          <div key={g.id} className="mb-1.5">
             <div className="px-3 pt-1.5 pb-0.5 text-[10px] text-dim">{t(`setup.groups.${g.id}`)}</div>
-            {g.pages.map((p) => (
+            {g.pages.map((p) => {
+              const ps = states[p];
+              const hint = ps.kind === "unavailable" ? t(`pageInfo.hint.${ps.why}`) : ps.kind === "off" ? t("pageInfo.hint.off") : null;
+              return (
               <div key={p} className="group relative">
               <button
+                data-setup-page={p}
+                data-state={ps.kind}
+                title={hint ?? undefined}
                 onClick={() => set({ setupPage: p })}
                 onContextMenu={(e) => openPageMenu(e, `setup:${p}`)}
                 className={`w-[calc(100%-12px)] mx-1.5 flex items-center text-start px-2 py-1 rounded text-[12px] ${
                   page === p ? "bg-raised text-fg" : "text-muted hover:text-fg"
-                }`}
+                } ${ps.kind === "unavailable" && page !== p ? "opacity-50" : ""}`}
               >
                 <span className="w-3.5 shrink-0">
                   {busy[p] ? (
@@ -159,27 +165,33 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                   ) : null}
                 </span>
                 <span className="flex-1 min-w-0 truncate">{t(fw === "px4" ? `setup.px4.pages.${p}` : `setup.pages.${p}`, { defaultValue: t(`setup.pages.${p}`) })}</span>
+                {hint && <span className="ms-1 shrink-0 max-w-[84px] truncate text-[9.5px] text-dim group-hover:hidden">{hint}</span>}
                 <span className="w-5 shrink-0" aria-hidden />
               </button>
               <PopOutButton pageKey={`setup:${p}`} active={page === p} />
               </div>
-            ))}
+              );
+            })}
           </div>
         ))}
       </nav>
       )}
       {wizOn && wizReview ? (
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto rail-pad">
           <WizardReview m={wiz} />
         </div>
-      ) : page === "can" && applies(page) && Object.keys(params).length > 0 ? (
+      ) : explain ? (
+        <div className="flex-1 min-w-0 overflow-y-auto">
+          <SetupExplainer page={page} state={st as Exclude<PageState, { kind: "ok" } | { kind: "off" }>} />
+        </div>
+      ) : page === "can" && connected ? (
         // Full width: the bus map, traffic and a side panel of its own.
         <div className="flex-1 min-w-0 relative">
           <CanPage />
         </div>
       ) : (
         <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto rail-pad">
         <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1500px]" : page === "servos" || page === "serial" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuningInitial" ? "max-w-[860px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
@@ -197,15 +209,11 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
           ) : foreignPx4(fw, params) && FOREIGN_PX4_PAGES.includes(page) ? (
             <ForeignBoardPage page={page} title={t(`setup.px4.pages.${page}`, { defaultValue: t(`setup.pages.${page}`) })} />
           ) : isHeli(page) ? (
-            !applies(page) ? (
-              <p className="p-4 text-sm text-dim">{t("heli.notHeli")}</p>
-            ) : (
-              <>
-                {page === "heliSwash" && <HeliSwashPage />}
-                {page === "heliRotor" && <HeliRotorPage />}
-                {page === "heliTail" && <HeliTailPage />}
-              </>
-            )
+            <>
+              {page === "heliSwash" && <HeliSwashPage />}
+              {page === "heliRotor" && <HeliRotorPage />}
+              {page === "heliTail" && <HeliTailPage />}
+            </>
           ) : isTuning(page) ? (
             <>
               {page === "tuningInitial" && <InitialTunePage />}
@@ -214,9 +222,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
               {page === "tuningGraph" && <TuningGraphPage />}
             </>
           ) : isHardware(page) ? (
-            !applies(page) ? (
-              <p className="p-4 text-sm text-dim">{t("hardware.notOnVehicle")}</p>
-            ) : (
+            <>
+              {st.kind === "off" && page !== "osd" && <SetupOffBanner page={page} />}
               <>
                 {page === "serial" && <SerialPage />}
                 {page === "battery" && <BatteryPage />}
@@ -231,7 +238,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                 {page === "compassmot" && <CompassMotPage />}
                 {page === "osd" && <OsdPage />}
               </>
-            )
+            </>
           ) : fw === "px4" ? (
             <>
               {page === "frame" && <Px4AirframePage />}

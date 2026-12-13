@@ -24,7 +24,7 @@ export function Bar({ value, label, onCancel }: { value: number; label?: string;
 /** Page header: title on the left, actions on the right. */
 export function Header({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 px-3 h-10 border-b border-line sticky top-0 bg-bg z-10">
+    <div className="flex items-center gap-2 tools-header px-3 h-10 border-b border-line sticky top-0 bg-bg z-10">
       <h2 className="text-[13px] font-semibold me-auto">{title}</h2>
       {children}
     </div>

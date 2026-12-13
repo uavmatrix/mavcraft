@@ -24,6 +24,7 @@ import { isSimLink, simNumber } from "./simLinks";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 import { armFirstFor, openArmFirst } from "./armFirst";
 import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
+import { homesResetOnArm, newHomeWatch, rememberHome } from "./homeWatch";
 import { fmtUnit } from "./units";
 import { linkLabel } from "./linkLabel";
 import { useLogs } from "./logs";
@@ -504,6 +505,11 @@ function applyJobEvent(e: FleetJobEvent) {
       if (job.action?.kind === "orbit" && job.action.adjust && f.orbits[e.sysid]) {
         f.set({ orbits: { ...f.orbits, [e.sysid]: { ...f.orbits[e.sysid], radius: job.action.radius } } });
       }
+      if (job.action?.kind === "setHome") rememberHome(homeWatch, e.sysid, job.action.lat, job.action.lon);
+      if (job.action?.kind === "setHomeCurrent") {
+        const v = fleetLive.vehicles.find((x) => x.sysid === e.sysid);
+        if (v?.has_position) rememberHome(homeWatch, e.sysid, v.lat, v.lon);
+      }
       row.state = "done";
       row.ended = Date.now();
       row.text = { key: "fleet.step.done", vars: { s: ((row.ended - row.started) / 1000).toFixed(1) } };
@@ -676,11 +682,20 @@ export async function refreshLinks() {
   if (info.connected && info.url !== s.linkUrl) s.set({ linkUrl: info.url });
 }
 
+/** Homes the operator set, to catch a vehicle that moves home on arming. */
+const homeWatch = newHomeWatch();
+
 function onFleet(list: FleetVehicle[]) {
   fleetLive.vehicles = list;
   fleetLive.rev++;
   // Only one window writes old loiter radii back, or two jobs would race.
   if (!watchOnly) checkLoiterRestore(list, restoreLoiterRadius);
+  // One window warns, or every window would pop the same warning.
+  if (!watchOnly) {
+    for (const sysid of homesResetOnArm(homeWatch, list, Date.now())) {
+      useApp.getState().toast("warn", i18n.t("fleet.warn.homeReset", { name: vehicleName(sysid) }), { sysid });
+    }
+  }
   for (const v of list) {
     if (!v.has_position) continue;
     const tr = (fleetLive.trails[v.sysid] ??= []);

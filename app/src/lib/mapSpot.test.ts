@@ -13,6 +13,11 @@ describe("mapSpot", () => {
   it("then to home", () => {
     expect(mapSpot({ ...base, home_lat: 60, home_lon: 11, has_home: true })).toEqual({ lat: 60, lon: 11, source: "home" });
   });
+  it("then to the EKF origin (a vehicle with no GPS at all)", () => {
+    expect(mapSpot({ ...base, origin_lat: 59.5, origin_lon: 10.5, has_origin: true })).toEqual({ lat: 59.5, lon: 10.5, source: "origin" });
+    expect(mapSpot({ ...base, home_lat: 60, home_lon: 11, has_home: true, origin_lat: 59.5, origin_lon: 10.5, has_origin: true })?.source).toBe("home");
+    expect(spotNoteKey("origin")).toBe("map.noGpsAtOrigin");
+  });
   it("places nothing without any position, or at 0,0", () => {
     expect(mapSpot(base)).toBeNull();
     expect(mapSpot({ ...base, has_home: true })).toBeNull();

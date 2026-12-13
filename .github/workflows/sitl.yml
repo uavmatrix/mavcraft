@@ -25,6 +25,9 @@ name: All SITL
 #             compass, Remove; each with a reboot), and the proximity
 #             radar: a simulated obstacle sensor sees a wall, and the copter flown at it in LOITER must
 #             stop short (avoidance) with the radar showing it.
+#             Home and EKF origin: a home set on the ground stays when the
+#             copter arms, home at the vehicle, an origin the GPS set is
+#             kept; without GPS the origin set from the map is taken once.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
 #             and commands that don't apply are refused.
 #   landing:  a plane flies a landing pattern from the Plan view (Land button
@@ -55,6 +58,11 @@ name: All SITL
 #             protocol, metadata read over MAVFTP, and the health and arming
 #             checks (turning the simulated GPS off must show decoded checks
 #             that block Hold, a refused arm that names them, and clear again).
+#             Then flights: a quad (parameters, modes, mission/fence/rally
+#             round trips, Takeoff, Change altitude, Mission, Pause/Continue,
+#             Orbit, Return to a landing, the .ulg log over MAVLink), a plane
+#             (mission with takeoff, Pause/Continue, Return) and a standard
+#             VTOL (Takeoff, Land).
 #   app-smoke: the real app over WebDriver: every view, Setup and Tools page
 #             and drawer on a copter, plane and rover, and a copter flight
 #             through the UI (app/e2e/smoke.py).
@@ -214,6 +222,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_no_gps -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_home_origin -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_orbit -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_high_latency -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
@@ -618,7 +627,7 @@ jobs:
     name: PX4 SIH
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 55
     env:
       PX4_TAG: v1.16.0
     steps:
@@ -660,7 +669,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
 
       - name: Test against PX4 SIH
-        run: PX4_SITL="$HOME/px4-sitl" cargo test -p mavcraft-core --test px4_sitl_events -- --nocapture
+        run: |
+          export PX4_SITL="$HOME/px4-sitl"
+          cargo test -p mavcraft-core --test px4_sitl_events -- --nocapture
+          # Quad, plane and VTOL each start their own PX4 on UDP 14550: one at a time.
+          cargo test -p mavcraft-core --test px4_sitl_flight -- --nocapture --test-threads 1
 
   # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
   # Xvfb) against SITL: every view, Setup page, Tools page and drawer must
