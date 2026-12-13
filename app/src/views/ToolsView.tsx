@@ -9,6 +9,7 @@ import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
 import { SetupVehicleBar } from "../components/SetupVehicleBar";
+import { VehicleParamsGate } from "../components/VehicleParamsLoading";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
 import { AppLogPage } from "./tools/AppLogPage";
@@ -89,6 +90,8 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
           );
         })}
       </nav>
+      {/* The page list stays: ground-station pages (App log, Inspector) help while a drone loads. */}
+      <VehicleParamsGate off={!VEHICLE_TOOLS.has(page)}>
       <div className="rail-host rail-pad flex-1 min-w-0 overflow-y-auto relative">
         {page === "files" && <FilesPage />}
         {page === "logs" && <LogsHome />}
@@ -101,6 +104,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         {page === "vehicle" && <VehicleToolsPage />}
         {page === "applog" && <AppLogPage />}
       </div>
+      </VehicleParamsGate>
       </div>
     </div>
   );

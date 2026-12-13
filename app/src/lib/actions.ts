@@ -3,7 +3,7 @@ import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
-import { live, useApp } from "./store";
+import { live, useApp, vehicleSwitches } from "./store";
 import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
 import { scheduleVideoDetect } from "./video";
@@ -222,8 +222,10 @@ export async function startBridge(secondary = false) {
       () => {},
     );
     void loadProfile();
-    const ps = await core.params();
-    app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])) });
+    // A window opened later missed the earlier paramsLoaded: ask whose they are.
+    const turn = vehicleSwitches.n;
+    const [ps, owner] = await Promise.all([core.params(), core.paramsOwner().catch(() => null)]);
+    if (turn === vehicleSwitches.n) app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])), paramsOf: owner });
     void loadParamDefaults();
     if (info.demo && info.vehicle) onDemoVehicle();
   }
@@ -235,6 +237,28 @@ export async function startBridge(secondary = false) {
  *  quick succession). */
 let linkEpoch = 0;
 
+/**
+ * Read a few parameters by name into the page, such as the ones a feature
+ * adds once it is switched on: a second or so instead of downloading every
+ * parameter again. "ok" when every one of `need` arrived (defaults to all of
+ * `names`), "missing" when one didn't (a full refresh may find it), and
+ * "stale" when another drone or link took over meanwhile: then nothing
+ * should follow up, as it would act on that one.
+ */
+export async function readNewParams(names: string[], need: string[] = names): Promise<"ok" | "missing" | "stale"> {
+  const epoch = linkEpoch;
+  const turn = vehicleSwitches.n;
+  const ps = await core.readParams(names).catch(() => [] as Awaited<ReturnType<typeof core.readParams>>);
+  // Another drone or link by now: these aren't for the pages shown.
+  if (epoch !== linkEpoch || turn !== vehicleSwitches.n) return "stale";
+  if (ps.length) {
+    const s = useApp.getState();
+    s.set({ params: { ...s.params, ...Object.fromEntries(ps.map((p) => [p.name, p])) } });
+  }
+  const got = new Set(ps.map((p) => p.name));
+  return need.every((n) => got.has(n)) ? "ok" : "missing";
+}
+
 async function handleEvent(e: CoreEvent) {
   const s = useApp.getState();
   switch (e.type) {
@@ -243,7 +267,7 @@ async function handleEvent(e: CoreEvent) {
       unmuteDemo();
       live.trail = [];
       // A link opened by anything but a demo ends the demo.
-      s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
+      s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramsOf: null, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
       useHealth.setState({ status: null });
       clearAutopilotTexts();
       break;
@@ -308,9 +332,11 @@ async function handleEvent(e: CoreEvent) {
       break;
     case "paramsLoaded": {
       const epoch = linkEpoch;
+      const turn = vehicleSwitches.n;
       const ps = await core.params();
-      if (epoch !== linkEpoch) break;
-      s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])) });
+      // Another vehicle became active meanwhile: these may be its (partial) list.
+      if (epoch !== linkEpoch || turn !== vehicleSwitches.n) break;
+      s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])), paramsOf: e.sysid });
       void loadParamDefaults();
       // Q_ENABLE decides whether a plane is a QuadPlane (its Land, Takeoff and Q modes).
       void loadProfile();

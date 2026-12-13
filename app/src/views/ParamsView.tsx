@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { rowWindow } from "../lib/rowWindow";
 import { useTranslation } from "react-i18next";
 import { SetupVehicleBar } from "../components/SetupVehicleBar";
+import { VehicleParamsGate } from "../components/VehicleParamsLoading";
 import { shownSysid, useShownSysid } from "../lib/fleet";
 import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search, Sparkles, X } from "lucide-react";
 import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
@@ -54,7 +55,21 @@ export function nameMatches(name: string, query: string): boolean {
 /** Height of one parameter row, px: the same for editable, drop-down and read-only rows. */
 const ROW_H = 27;
 
-export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?: boolean; filter?: string; filterSeq?: number } = {}) {
+type ParamsViewProps = { windowed?: boolean; filter?: string; filterSeq?: number };
+
+export function ParamsView(props: ParamsViewProps = {}) {
+  return (
+    <div className="absolute inset-0 flex flex-col bg-bg">
+      <SetupVehicleBar />
+      {/* The whole body mounts per drone: its scroller, observers and edits start afresh. */}
+      <VehicleParamsGate>
+        <ParamsBody {...props} />
+      </VehicleParamsGate>
+    </div>
+  );
+}
+
+function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
   const progress = useApp((s) => s.paramProgress);
@@ -285,8 +300,6 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-bg">
-      <SetupVehicleBar />
       <div className="flex-1 min-h-0 flex relative">
       {compare ? (
         <ParamCompare
@@ -550,7 +563,6 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
         </>
       )}
       </div>
-    </div>
   );
 }
 

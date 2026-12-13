@@ -11,6 +11,18 @@
   "lockedTip": "{{name}} is busy with {{what}}. Finish or cancel it first.",
   "lost": "{{name}} dropped off during {{what}}. It stopped here, and nothing meant for {{name}} goes to another drone.",
   "changed": "The selected drone changed while you were asked, so nothing was started on {{name}}.",
+  "loading": {
+    "title": "Loading parameters from {{name}}…",
+    "help": "Its settings show here once they have all arrived.",
+    "asking": "Waiting for the first ones…",
+    "count": "{{received}} of {{total}}",
+    "stalled": "No parameters from {{name}} yet",
+    "stalledHelp": "Nothing has arrived for a while. Check its link, then try again.",
+    "retry": "Try again",
+    "showAnyway": "Show page anyway"
+  },
+  "fetching": "Loading {{what}} from {{name}}…",
+  "theVehicle": "the vehicle",
   "what": {
     "accel": "the accelerometer calibration",
     "level": "the level trim",

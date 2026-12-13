@@ -1068,7 +1068,7 @@ export type CoreEvent =
   | { type: "statusTextUpdated"; old_text: string; message: StatusText }
   | ({ type: "healthChecks" } & HealthStatus)
   | { type: "paramProgress"; received: number; total: number }
-  | { type: "paramsLoaded"; count: number }
+  | { type: "paramsLoaded"; sysid: number; count: number }
   | { type: "paramDefaults" }
   | { type: "paramChanged"; name: string; value: number }
   | { type: "missionProgress"; kind?: MissionKind; op: "upload" | "download"; done: number; total: number }
@@ -1457,6 +1457,10 @@ export const core = {
   params: () => invoke<Param[]>("params"),
   paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
   refreshParams: () => invoke<number>("refresh_params"),
+  /** Read a few parameters by name: the ones a feature adds once switched on. */
+  readParams: (names: string[]) => invoke<Param[]>("read_params", { names }),
+  /** The vehicle whose complete parameters the core holds now, if any. */
+  paramsOwner: () => invoke<number | null>("params_owner"),
   /** `expect`: the drone it is for, when a batch must stay on the drone it started on (default: the one shown). */
   setParam: (name: string, value: number, expect?: number | null) => invoke<number>("set_param", { name, value, ...(expect === undefined ? {} : { expect }) }),
   /** Save the vehicle's parameters (only `names`, when given) to a .param file. */

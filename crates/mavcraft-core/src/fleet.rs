@@ -1078,6 +1078,12 @@ impl Gcs {
                         e.health = LinkHealth::Ok;
                         recovered = Some(());
                     }
+                    // Its kept parameters stay current while another vehicle
+                    // is active (a fleet-wide write, another GCS, RC tuning),
+                    // so switching back shows what it has now.
+                    if let (MavMessage::PARAM_VALUE(p), Some(ps)) = (msg, e.params.as_mut()) {
+                        ps.apply(p);
+                    }
                     if let Some(st) = e.state.apply(hdr.sequence, msg) {
                         if st.severity <= 4 {
                             e.warning = Some((now, st.text.clone()));
@@ -1455,7 +1461,12 @@ impl Gcs {
                 .vehicles
                 .get_mut(&sysid)
                 .ok_or(Error::UnknownVehicle(sysid))?;
-            let params = e.params.take();
+            // Kept only while complete: a feature switched on meanwhile (by
+            // another GCS) adds parameters it doesn't have, so download again.
+            let params = e
+                .params
+                .take()
+                .filter(|p| p.total > 0 && p.len() >= p.total);
             let need = params.is_none();
             let mut p = params.unwrap_or_default();
             p.firmware = e.firmware;
@@ -1503,6 +1514,13 @@ impl Gcs {
             firmware: fw,
             class,
         });
+        // Kept from the last time it was active: the UI reloads them from
+        // the cache at once, not after the home position request below
+        // (which waits for its answer, up to 4.5 s on a slow link).
+        if !need_params {
+            let n = self.inner.params.lock().unwrap().len();
+            self.emit(CoreEvent::ParamsLoaded { sysid, count: n });
+        }
         let me = self.clone();
         thread::spawn(move || {
             if need_params {
@@ -1513,9 +1531,6 @@ impl Gcs {
                     MavCmd::MAV_CMD_REQUEST_MESSAGE,
                     [242.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
                 );
-                // The UI reloads parameters from the cache.
-                let n = me.inner.params.lock().unwrap().len();
-                me.emit(CoreEvent::ParamsLoaded { count: n });
             }
         });
         Ok(())
