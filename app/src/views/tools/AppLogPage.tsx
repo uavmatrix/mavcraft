@@ -1,6 +1,7 @@
 // Tools > App log: the app's own log, live. Level filter, search, pause and
 // copy. Pop it out (the icon in the Tools list, or Help > Diagnostics > App log)
 // to keep it on another monitor while flying.
+import { levelRange } from "../../components/LevelRange";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDownToLine, Copy, FolderOpen, Pause, Play, Search, Trash2 } from "lucide-react";
@@ -96,13 +97,7 @@ export function AppLogPage() {
         <span className="text-[11px] text-dim num" title={t("appLog.countsTip")}>
           {t("appLog.counts", { lines: lines.length, warnings: counts.w, errors: counts.e })}
         </span>
-        <div className="seg" role="radiogroup" aria-label={t("appLog.level")}>
-          {FILTERS.map((f) => (
-            <button key={f} role="radio" aria-checked={prefs.filter === f} data-on={prefs.filter === f} onClick={() => prefs.set({ filter: f })}>
-              {t(`appLog.filters.${f}`)}
-            </button>
-          ))}
-        </div>
+        {levelRange(prefs.filter, FILTERS, (f) => t(`appLog.filters.${f}`), (f) => prefs.set({ filter: f }), { ariaLabel: t("appLog.level") })}
         <div className="relative">
           <Search size={12} className="absolute start-2 top-2 text-dim" />
           <input className="input ps-6 w-44" placeholder={t("appLog.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
