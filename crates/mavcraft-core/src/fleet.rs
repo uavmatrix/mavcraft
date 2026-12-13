@@ -1728,6 +1728,12 @@ impl Gcs {
             link: url,
         });
         self.emit(CoreEvent::PairingChanged);
+        // Home and the EKF origin for the map, as for a vehicle that joins
+        // by itself.
+        if let Ok(v) = self.fleet_target(sysid) {
+            self.request_message_from(&v, MSG_HOME_POSITION);
+            self.request_message_from(&v, MSG_GPS_GLOBAL_ORIGIN);
+        }
     }
 
     /// Pair vehicles without the window, for this session only (the
@@ -2799,9 +2805,12 @@ impl Gcs {
                 // own HOME_POSITION, so the job ends when that comes back
                 // (Mission Planner issue 2389: a home set from the map that
                 // the map never showed).
-                self.confirm_home(job, &v, &sub, Some((*lat, *lon)));
+                self.confirm_home(job, &v, &sub, (*lat, *lon), Some(alt), 1.0)?;
             }
             FleetAction::SetHomeCurrent => {
+                if !tel.has_position {
+                    return Err(Error::Rejected("no position estimate".into()));
+                }
                 let sub = self.fleet_subscribe();
                 // param1 = 1: where the vehicle is now (its own estimate).
                 self.command_int_to(
@@ -2813,7 +2822,10 @@ impl Gcs {
                     (0.0, 0.0, 0.0),
                     "home",
                 )?;
-                self.confirm_home(job, &v, &sub, None);
+                // A report near where the vehicle is: an older home (sent
+                // while the command was on its way) doesn't confirm it.
+                let now = self.fleet_tel(sys).unwrap_or(tel.clone());
+                self.confirm_home(job, &v, &sub, (now.lat, now.lon), None, 5.0)?;
             }
             FleetAction::SetOrigin { lat, lon, alt } => {
                 // No altitude given: home's, else sea level. The UI sends the
@@ -2836,7 +2848,8 @@ impl Gcs {
                             o.longitude as f64 / 1e7,
                             *lat,
                             *lon,
-                        ) < 1.0,
+                        ) < 1.0
+                            && (o.altitude as f32 / 1000.0 - alt).abs() < 0.5,
                     ),
                     _ => None,
                 };
@@ -2881,18 +2894,13 @@ impl Gcs {
                     }
                 }
                 if !took {
-                    // The vehicle reports an origin somewhere else: it kept
-                    // the one it had (ArduPilot never moves it until reboot).
+                    // The vehicle reports another origin: it kept the one it
+                    // had (ArduPilot never moves it until reboot).
                     if heard_other {
                         return Err(Error::Rejected(ORIGIN_ALREADY_SET.into()));
                     }
-                    self.step(
-                        job,
-                        sys,
-                        FleetStep::Note {
-                            code: "noAck".into(),
-                        },
-                    );
+                    // Nothing reported at all: not confirmed.
+                    return Err(Error::Timeout("origin"));
                 }
             }
             FleetAction::Gimbal { pitch, yaw } => {
@@ -3440,16 +3448,24 @@ impl Gcs {
     }
 
     /// After the vehicle accepted a new home: wait until it reports it
-    /// (HOME_POSITION, near `at` when given), asking for it if it doesn't
-    /// send it by itself. A vehicle that never does gets a note, not a
-    /// failure: it did accept the command.
-    fn confirm_home(&self, job: u64, v: &Target, sub: &FleetSub, at: Option<(f64, f64)>) {
+    /// (HOME_POSITION within `tol` m of `at`, and at `alt` m AMSL when
+    /// given), asking for it if it doesn't send it by itself. No such report
+    /// is a timeout: the map would still show the old home.
+    fn confirm_home(
+        &self,
+        job: u64,
+        v: &Target,
+        sub: &FleetSub,
+        (lat, lon): (f64, f64),
+        alt: Option<f32>,
+        tol: f64,
+    ) -> Result<(), Error> {
         let matches = |m: &MavMessage| match m {
-            MavMessage::HOME_POSITION(h) => at
-                .is_none_or(|(lat, lon)| {
-                    haversine_m(h.latitude as f64 / 1e7, h.longitude as f64 / 1e7, lat, lon) < 1.0
-                })
-                .then_some(()),
+            MavMessage::HOME_POSITION(h) => {
+                (haversine_m(h.latitude as f64 / 1e7, h.longitude as f64 / 1e7, lat, lon) < tol
+                    && alt.is_none_or(|a| (h.altitude as f32 / 1000.0 - a).abs() < 0.5))
+                .then_some(())
+            }
             _ => None,
         };
         self.step(
@@ -3469,26 +3485,19 @@ impl Gcs {
             )
             .is_some()
             {
-                return;
+                return Ok(());
             }
             self.request_message_from(v, MSG_HOME_POSITION);
         }
-        if wait_fleet(
+        match wait_fleet(
             sub,
             v.sys,
             Some(v.link_id),
             Duration::from_millis(700),
             matches,
-        )
-        .is_none()
-        {
-            self.step(
-                job,
-                v.sys,
-                FleetStep::Note {
-                    code: "homeNotShown".into(),
-                },
-            );
+        ) {
+            Some(()) => Ok(()),
+            None => Err(Error::Timeout("home")),
         }
     }
 

@@ -303,10 +303,11 @@ export function mapTargets(): number[] {
 /**
  * Send a map command. Anything that moves an armed vehicle, and anything sent
  * to several vehicles that moves them, opens the per-vehicle preview with its
- * slide; the rest is sent at once and reported in a toast.
+ * slide; the rest is sent at once and reported in a toast. `to` fixes the
+ * vehicles (taken before an await); otherwise the map's targets now.
  */
-export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false) {
-  const targets = mapTargets();
+export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false, to?: number[]) {
+  const targets = to ?? mapTargets();
   const s = useApp.getState();
   if (!targets.length) {
     s.toast("info", t("mapMenu.noVehicle"));
@@ -333,9 +334,12 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false)
  * the core keeps home's altitude.
  */
 export async function mapHomeCommand(kind: "setHome" | "setOrigin", point: { lat: number; lon: number }) {
+  // The vehicles the menu showed: a selection changed during the lookup
+  // doesn't change who gets it.
+  const targets = mapTargets();
   const { groundElevation } = await import("./offline");
   const ground = await Promise.race([groundElevation(point.lat, point.lon).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2000))]);
-  mapCommand(kind, { point, pointAlt: ground === null ? null : Math.round(ground * 10) / 10 });
+  mapCommand(kind, { point, pointAlt: ground === null ? null : Math.round(ground * 10) / 10 }, false, targets);
 }
 
 // ------------------------------------------------------------------ orbit

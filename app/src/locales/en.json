@@ -3696,8 +3696,7 @@
       "waitsForArming": {
         "takeoff": "In {{mode}}, but disarmed: nothing happens until it is armed",
         "mission": "In {{mode}}, but disarmed: it waits on the ground until it is armed"
-      },
-      "homeNotShown": "Accepted, but the vehicle hasn't reported the new home yet"
+      }
     },
     "menu": {
       "showOnMap": "Show on map",

@@ -1295,7 +1295,7 @@ fn home_at_vehicle_and_ekf_origin() {
             FleetAction::SetHome {
                 lat: away.0,
                 lon: away.1,
-                alt: Some(120.0),
+                alt: None,
             },
             vec![1],
         )
