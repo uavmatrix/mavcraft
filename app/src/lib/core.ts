@@ -386,8 +386,23 @@ export interface Telemetry {
   relay_present: number;
   /** ArduSub's own readouts (empty on other vehicles). */
   sub?: SubTelemetry;
+  /** Parachute released or refused, from the vehicle's text. */
+  chute?: ChuteTelemetry;
   seq: number;
 }
+
+/** ArduPilot's parachute news (core parachute.rs). */
+export interface ChuteTelemetry {
+  /** Said "Parachute: Released" and not armed since. */
+  released: boolean;
+  released_ms: number;
+  released_age_ms: number;
+  refused: "landed" | "too_low" | null;
+  refused_ms: number;
+}
+
+/** Where the parachute ground test moved the release. */
+export type ChuteOutput = { kind: "servo"; channel: number; on: number; off: number } | { kind: "relay"; instance: number };
 
 /** ArduSub: depth (m, positive down), water, bottom, lights, tilt, gain, leak. */
 export interface SubTelemetry {
@@ -1519,6 +1534,11 @@ export const core = {
   // servo, relay and aux functions
   /** Output `channel` is 1-based. */
   setServo: (channel: number, pwm: number) => invoke<void>("set_servo", { channel, pwm }),
+  /** Parachute on/off for now, or release it (ArduPilot). Release only behind a slide. */
+  /** `expect`: refused unless this vehicle is still the active one (default: the one this window shows). */
+  parachute: (action: "enable" | "disable" | "release", expect?: number) => invoke<void>("parachute", expect === undefined ? { action } : { action, expect }),
+  /** Move the parachute release output and back while disarmed (no release through the autopilot). */
+  parachuteTest: (holdMs: number) => invoke<ChuteOutput>("parachute_test", { holdMs }),
   /** PX4 offboard actuator `index` (1..6) to `value` in -1..1 (MAV_CMD_DO_SET_ACTUATOR). */
   setActuator: (index: number, value: number) => invoke<void>("set_actuator", { index, value }),
   /** `instance` is 0-based, as ArduPilot numbers relays. */
