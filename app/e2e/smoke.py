@@ -3,9 +3,10 @@ WebDriver (tauri-driver + WebKitWebDriver) against an ArduPilot SITL vehicle.
 
 It visits every view, Setup page, Tools page and drawer and fails on a UI
 crash, an uncaught error, console.error or text like "NaN"/"undefined" on
-screen. With --fly it also flies the vehicle through the UI: Guided, slide to
-arm, Takeoff, mission write and read back in the Plan view, Start mission,
-Return, landing, the onboard log list in Tools, and a replay of the
+screen. With --fly it also flies the vehicle through the UI: a parameter
+written in the Params view, Guided, slide to arm, Takeoff, Altitude in the
+flight controls, mission write and read back in the Plan view, Start
+mission, Pause and Continue in the flight controls, Return, landing, the onboard log list in Tools, and a replay of the
 flight's telemetry log that must give every live link back when it closes.
 
 Needs: Xvfb on $DISPLAY, `tauri-driver` on :4444, `npx vite` on :1420 and
@@ -14,6 +15,7 @@ the vehicle on the --url. See the app-smoke job in .github/workflows/sitl.yml.
 import argparse, json, math, os, re, sys, time
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.options import ArgOptions
 
 ap = argparse.ArgumentParser()
@@ -76,7 +78,7 @@ def shot(n):
 
 
 def T():
-    return js("const t = S.useApp.getState().t; return t && {armed: t.armed, mode: t.mode, alt: t.alt_rel, fix: t.gps_fix, wp: t.wp_current, home: t.dist_to_home, lat: t.lat, lon: t.lon, has_home: t.has_home};")
+    return js("const t = S.useApp.getState().t; return t && {armed: t.armed, mode: t.mode, alt: t.alt_rel, fix: t.gps_fix, wp: t.wp_current, home: t.dist_to_home, gs: t.groundspeed, lat: t.lat, lon: t.lon, has_home: t.has_home};")
 
 
 def drain(where):
@@ -167,6 +169,68 @@ def arm():
     step("arm (slide to arm)", False, js("return S.useApp.getState().messages.slice(-5).map(m => m.text);"))
 
 
+def param_ui(name, value):
+    """Params view: filter by name, type the value in its row and press Enter."""
+    js("S.useApp.getState().set({view: 'params'});"); time.sleep(2)
+    box = [e for e in d.find_elements(By.CSS_SELECTOR, "input[placeholder='Filter parameters']") if e.is_displayed()]
+    if not box:
+        return step(f"Params: write {name}", False, "no filter box")
+    box[0].clear(); box[0].send_keys(name); time.sleep(1.5)
+    cell = d.execute_script("""const r = [...document.querySelectorAll('tr[data-row]')].find(r => r.cells[1] && r.cells[1].innerText.trim() === arguments[0]);
+return r ? r.querySelector('input.input') : null;""", name)
+    if not cell:
+        return step(f"Params: write {name}", False, "row not found")
+    cell.send_keys(Keys.CONTROL, "a"); cell.send_keys(str(value)); cell.send_keys(Keys.ENTER)
+    time.sleep(0.6)
+    d.execute_script("const dl = document.querySelector('[role=alertdialog]'); if (dl) { const bs = dl.querySelectorAll('button'); bs[bs.length - 1].click(); }")
+    t0 = time.time(); got = None
+    while time.time() - t0 < 15:
+        got = js("const p = S.useApp.getState().params[A[0]]; return p ? p.value : null;", name)
+        if got is not None and abs(got - value) < 1e-3:
+            break
+        time.sleep(0.5)
+    step(f"Params: write {name} = {value} through its row, the vehicle reports it back", got is not None and abs(got - value) < 1e-3, got)
+
+
+def strip(id_, taps=1):
+    """A button of the Fly view's flight controls gadget (a second tap confirms Pause)."""
+    js("S.useApp.getState().set({view: 'fly'}); S.useApp.getState().closeUnpinnedDrawers();"); time.sleep(1)
+    for _ in range(taps):
+        ok = d.execute_script("const b = [...document.querySelectorAll('[data-strip=' + arguments[0] + ']')].find(b => b.offsetParent && !b.disabled); if (!b) return false; b.scrollIntoView({block: 'center'}); b.click(); return b.innerText.trim();", id_)
+        if not ok:
+            return None
+        time.sleep(0.6)
+    return ok
+
+
+def confirm_preview():
+    """The fleet command preview a flight control opens: slide (keys) or its Send button."""
+    time.sleep(1)
+    KEY = "arguments[0].focus(); arguments[0].dispatchEvent(new KeyboardEvent('keydown', {key: arguments[1], bubbles: true}));"
+    s = [e for e in d.find_elements(By.CSS_SELECTOR, "[role=slider][aria-label^='Slide to']") if e.is_displayed()]
+    if s:
+        for _ in range(5):
+            d.execute_script(KEY, s[-1], "ArrowRight"); time.sleep(0.2)
+        d.execute_script(KEY, s[-1], "Enter")
+        time.sleep(1)
+        return "slide"
+    return d.execute_script("""const b = [...document.querySelectorAll('[role=dialog] button.btn-primary, .modal button.btn-primary')].filter(b => b.offsetParent && !b.disabled).pop();
+if (!b) return null; b.click(); return b.innerText.trim();""")
+
+
+def change_alt(alt):
+    """Flight controls > Altitude: type the height and press Go to."""
+    if not strip("alt"):
+        return step(f"Altitude to {alt} m", False, "no Altitude button")
+    box = [e for e in d.find_elements(By.CSS_SELECTOR, "input[aria-label^='Target altitude above home']") if e.is_displayed()]
+    if not box:
+        return step(f"Altitude to {alt} m", False, "no altitude box")
+    box[0].send_keys(Keys.CONTROL, "a"); box[0].send_keys(str(alt)); time.sleep(0.4)
+    click_text("Go to")
+    how = confirm_preview()
+    step(f"Flight controls: Altitude to {alt} m climbs there", wait(lambda t: abs(t["alt"] - alt) < 1.0, 40), (how, T()))
+
+
 def offset(lat, lon, n, e):
     return lat + n / 111320.0, lon + e / (111320.0 * math.cos(math.radians(lat)))
 
@@ -214,13 +278,26 @@ try:
     step("every view, page and drawer renders without errors", not R["errors"], R["errors"][:5])
 
     if a.fly and a.kind == "copter":
+        rtl_alt = js("const p = S.useApp.getState().params.RTL_ALT; return p ? p.value : null;")
+        param_ui("RTL_ALT", 2500)
+        param_ui("RTL_ALT", rtl_alt)
         wait(lambda t: t["fix"] >= 3 and t["has_home"], 120, 2)
         mode("Guided")
         arm()
         vehicle_drawer(); press("Takeoff")
         step("Takeoff climbs to 8 m", wait(lambda t: t["alt"] > 8, 60), T())
+        change_alt(15)
         mission([(60, 0), (60, 60), (0, 60)], 20)
         vehicle_drawer(); press("Start mission")
+        step("Start mission flies to waypoint 2", wait(lambda t: t["wp"] >= 2 and t["gs"] > 2, 90), T())
+        how = strip("pause", 2), confirm_preview()
+        step("Flight controls: Pause stops the copter", wait(lambda t: t["gs"] < 0.5, 20), (how, T()))
+        wp = T()["wp"]
+        time.sleep(3)
+        step("it stays stopped while paused", T()["gs"] < 0.5 and T()["wp"] == wp, T())
+        # Paused, the same button says Continue (one tap, then its preview).
+        how = strip("continue"), confirm_preview()
+        step("Flight controls: Continue flies the mission on", wait(lambda t: t["mode"] == "AUTO" and t["gs"] > 2, 20), (how, T()))
         step("Start mission flies to waypoint 3", wait(lambda t: t["wp"] >= 3, 120), T())
         vehicle_drawer(); press("RTL")
         step("Return lands and disarms near home", wait(lambda t: not t["armed"] and t["home"] < 10, 240, 2), T())

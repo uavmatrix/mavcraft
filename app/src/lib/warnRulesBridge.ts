@@ -66,16 +66,22 @@ export function ruleText(r: WarnRule): string {
   return `${fieldLabel(i18n.t, r.key)} ${CMP_SIGN[r.cmp]} ${fmtValue(thresholdShown(r), f.decimals < 0 ? -1 : f.decimals)}${f.unit ? ` ${f.unit}` : ""}`;
 }
 
+/** The vehicle the user flies, read from its full telemetry (exported for tests). */
+export const activeSample = (t: Telemetry): Sample => ({ sysid: t.sysid, active: true, armed: t.armed, read: (k) => activeValue(t, k) });
+
+/** Another fleet vehicle, read from its fleet row (exported for tests). */
+export const fleetSample = (v: FleetVehicle): Sample => ({ sysid: v.sysid, active: false, armed: v.armed, read: (k) => fleetValue(v, k) });
+
 function samples(): Sample[] {
   const out: Sample[] = [];
   const t = live.t;
   const fresh = t && performance.now() - live.at < 3000 && !useApp.getState().vehicleLost;
-  if (t && fresh) out.push({ sysid: t.sysid, active: true, armed: t.armed, read: (k) => activeValue(t, k) });
+  if (t && fresh) out.push(activeSample(t));
   for (const v of fleetLive.vehicles) {
     if (t && v.sysid === t.sysid) continue;
     // Stale rows (a lost vehicle) say nothing.
     if (v.age_ms > 3000) continue;
-    out.push({ sysid: v.sysid, active: false, armed: v.armed, read: (k) => fleetValue(v, k) });
+    out.push(fleetSample(v));
   }
   return out;
 }

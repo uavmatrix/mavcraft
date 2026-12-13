@@ -12,7 +12,10 @@
 //! its average current in the air recorded. When `MAVCRAFT_MISSION_STATS_DUMP`
 //! names a folder, that goes to `survey-flight.json` there with the mission and
 //! the vehicle's parameters; `app/src/lib/missionStats.sitl.test.ts` then checks
-//! the Plan view's predicted flight time against it.
+//! the Plan view's predicted flight time against it. When `MAVCRAFT_FLIGHT_TRACE`
+//! names a folder, the telemetry and fleet row are recorded four times a
+//! second from before arming to after landing into `flight-trace.json`;
+//! `app/src/lib/warnRules.sitl.test.ts` runs the user warning rules on it.
 //!
 //! Copter runs with `ARDUPILOT_SITL` (+ `ARDUPILOT_PARAMS`), the plane with
 //! `ARDUPILOT_SITL_PLANE` (+ `ARDUPILOT_DEFAULTS`). Without them, it skips.
@@ -185,6 +188,9 @@ fn copter_flies_a_survey_grid() {
         mavcraft_core::mission::cmd::NAV_RETURN_TO_LAUNCH
     );
 
+    let trace = std::env::var("MAVCRAFT_FLIGHT_TRACE")
+        .ok()
+        .map(|dir| Trace::start(&gcs, dir));
     gcs.set_mode("GUIDED").unwrap();
     let t0 = Instant::now();
     while gcs.arm(true, false).is_err() {
@@ -275,7 +281,51 @@ fn copter_flies_a_survey_grid() {
         std::fs::write(&path, serde_json::to_string_pretty(&out).unwrap()).unwrap();
         eprintln!("wrote {}", path.display());
     }
+    if let Some(trace) = trace {
+        // A few seconds on the ground after the disarm, as the rules see it.
+        sleep(Duration::from_secs(3));
+        trace.finish();
+    }
     gcs.disconnect();
+}
+
+/// Telemetry and the vehicle's fleet row every 250 ms (the warning rules' tick).
+struct Trace {
+    stop: Arc<std::sync::atomic::AtomicBool>,
+    thread: std::thread::JoinHandle<Vec<serde_json::Value>>,
+    dir: String,
+}
+
+impl Trace {
+    fn start(gcs: &Gcs, dir: String) -> Trace {
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (gcs, flag) = (gcs.clone(), stop.clone());
+        let thread = std::thread::spawn(move || {
+            let t0 = Instant::now();
+            let mut out = Vec::new();
+            while !flag.load(std::sync::atomic::Ordering::Relaxed) {
+                let t = gcs.telemetry();
+                let row = gcs.fleet().into_iter().find(|v| v.sysid == t.sysid);
+                out.push(serde_json::json!({
+                    "ms": t0.elapsed().as_millis() as u64,
+                    "t": t,
+                    "fleet": row,
+                }));
+                sleep(Duration::from_millis(250));
+            }
+            out
+        });
+        Trace { stop, thread, dir }
+    }
+
+    fn finish(self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        let samples = self.thread.join().unwrap();
+        std::fs::create_dir_all(&self.dir).unwrap();
+        let path = PathBuf::from(&self.dir).join("flight-trace.json");
+        std::fs::write(&path, serde_json::to_string(&samples).unwrap()).unwrap();
+        eprintln!("wrote {} ({} samples)", path.display(), samples.len());
+    }
 }
 
 #[test]

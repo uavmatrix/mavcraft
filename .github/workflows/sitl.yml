@@ -20,7 +20,8 @@ name: All SITL
 #   controls: view only (nothing that changes the vehicle is sent),
 #             arm/disarm, servo, relay, aux functions, motor test, a
 #             joystick flying the copter through RC override, a survey
-#             grid from the Plan view flown with the camera trigger, and the
+#             grid from the Plan view flown with the camera trigger (its
+#             telemetry then runs the user warning rules), and the
 #             ADS-B transponder (squawk, mode, IDENT, callsign) on the
 #             simulated Sagetech MX, terrain served to the copter
 #             (TERRAIN_REQUEST/DATA/CHECK) with a terrain-relative waypoint
@@ -229,8 +230,9 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_battery -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
-          MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts)
+          (cd app && MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" npx vitest run src/lib/warnRules.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_view_only -- --nocapture
@@ -748,8 +750,9 @@ jobs:
   # Xvfb) against SITL: every view, Setup page, Tools page and drawer must
   # render without a crash, console error or "NaN"/"undefined" on screen, on a
   # copter, a plane and a rover; and the copter is flown through the UI
-  # (Guided, slide to arm, Takeoff, mission Write/Read in Plan, Start mission,
-  # Return, landing, onboard log list). Script: app/e2e/smoke.py. Screenshots
+  # (a parameter in Params, Guided, slide to arm, Takeoff, Altitude, mission
+  # Write/Read in Plan, Start mission, Pause/Continue, Return, landing, onboard
+  # log list). Script: app/e2e/smoke.py. Screenshots
   # are uploaded only when it fails, kept 3 days.
   app-smoke:
     name: App UI smoke test (SITL)
