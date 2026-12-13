@@ -626,7 +626,10 @@
       "linesOn": "{{count}} of {{total}} on",
       "behindHudOn": "Behind the HUD",
       "behindHudOff": "Not behind the HUD"
-    }
+    },
+    "noGpsAtOrigin": "No GPS · at EKF origin",
+    "ekfOrigin": "EKF origin",
+    "ekfOriginTip": "EKF origin · {{alt}} m above sea level"
   },
   "messages": {
     "none": "No messages",
@@ -1334,6 +1337,44 @@
       "14": "Roll 180 Yaw 270"
     },
     "orientation": "Orientation",
+    "boardOrient": {
+      "board": "Board orientation",
+      "change": "Change",
+      "done": "Done",
+      "summary": "Arrow points {{arrow}} · top faces {{top}}",
+      "summaryShort": "{{arrow}} · top {{top}}",
+      "arrowOnly": "Arrow points {{arrow}}",
+      "front": "FRONT",
+      "internal": "Internal",
+      "compassHelp": "How the compass's own arrow sits on the vehicle. For a compass built into the flight controller it follows the board.",
+      "more": "Show side and standing mounts",
+      "group": {
+        "flat": "Flat, top up",
+        "flipped": "Flat, upside down",
+        "side": "On its side",
+        "standing": "Standing up"
+      },
+      "dir": {
+        "forward": "forward",
+        "back": "back",
+        "right": "right",
+        "left": "left",
+        "up": "up",
+        "down": "down",
+        "forwardRight": "forward-right",
+        "forwardLeft": "forward-left",
+        "backRight": "back-right",
+        "backLeft": "back-left",
+        "other": "at an angle"
+      },
+      "live": {
+        "title": "Live check",
+        "help": "Tilt the vehicle nose down by hand: the picture should tilt nose down too. If it tilts sideways or backwards, pick another orientation.",
+        "tilted": "Reads {{deg}}° tilted",
+        "wrongLevel": "If the vehicle is sitting level now, the orientation is wrong: the autopilot thinks it is tilted. Pick the picture that matches how the board is mounted.",
+        "reading": "Roll · pitch"
+      }
+    },
     "pages": {
       "frame": "Frame",
       "modes": "Flight modes",
@@ -3469,7 +3510,8 @@
       "changeSpeedTo": "Speed {{speed}}",
       "uploadMission": "Upload mission",
       "flyMission": "Fly mission",
-      "followMe": "Follow me"
+      "followMe": "Follow me",
+      "setHomeCurrent": "Set home at vehicle"
     },
     "impact": {
       "loiterRadius": "Circles at {{r}} m, clockwise ({{name}})",
@@ -3525,7 +3567,9 @@
       "flyMissionArmed": "Takes off to {{alt}} m, then flies its mission ({{mode}})",
       "flyMissionOwn": "Arms and starts its mission in {{mode}}",
       "flyMissionOwnArmed": "Starts its mission in {{mode}}",
-      "flyMissionInAir": "{{from}} → {{to}}: flies its mission"
+      "flyMissionInAir": "{{from}} → {{to}}: flies its mission",
+      "setHomeCurrent": "Home moves {{dist}}, to where it is now",
+      "setHomeCurrentNew": "Sets home where it is now"
     },
     "skip": {
       "alreadyArmed": "Already armed",
@@ -3578,7 +3622,11 @@
         "mission": "Disarmed: it waits on the ground in {{mode}} until it is armed"
       },
       "prearm": "Won't arm now: {{text}}",
-      "missionOnBoard": "Flies the mission already on the vehicle"
+      "missionOnBoard": "Flies the mission already on the vehicle",
+      "originKept": "Already has an EKF origin {{dist}} away; ArduPilot keeps it until it reboots",
+      "originMovesPx4": "Moves its EKF origin {{dist}}; the position estimate jumps with it",
+      "originArmed": "Armed: only set the origin on the ground",
+      "homeReset": "{{name}} moved home to where it armed, not the home you set. Return to launch comes back there; set home again from the map's right-click menu if you need it."
     },
     "preview": {
       "sub": "Check what happens to each vehicle before you send it.",
@@ -3675,7 +3723,8 @@
       "error": "Error{{detail}}",
       "unsupported": "Vehicle type not known: blocked",
       "notForVehicle": "Doesn't apply to this vehicle{{detail}}",
-      "vehicleChanged": "The vehicle changed type: stopped"
+      "vehicleChanged": "The vehicle changed type: stopped",
+      "originSet": "Kept its own EKF origin; ArduPilot sets it once per boot"
     },
     "note": {
       "rtlAlt": "Return altitude {{from}} → {{to}} m",

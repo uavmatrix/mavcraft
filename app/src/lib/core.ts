@@ -320,6 +320,11 @@ export interface Telemetry {
   home_alt: number;
   has_home: boolean;
   dist_to_home: number;
+  /** EKF origin (GPS_GLOBAL_ORIGIN); altitude above sea level, m. */
+  origin_lat: number;
+  origin_lon: number;
+  origin_alt: number;
+  has_origin: boolean;
   wp_current: number;
   /** MAV_CMD of the mission item being flown, 0 = not known. */
   nav_command: number;
@@ -942,6 +947,11 @@ export interface FleetVehicle {
   home_alt: number;
   has_home: boolean;
   dist_to_home: number;
+  /** EKF origin (GPS_GLOBAL_ORIGIN); altitude above sea level, m. */
+  origin_lat: number;
+  origin_lon: number;
+  origin_alt: number;
+  has_origin: boolean;
   wp_current: number;
   wp_dist: number;
   nav_bearing: number;
@@ -977,6 +987,8 @@ export type FleetAction =
   | { kind: "roiNone" }
   | { kind: "triggerCamera" }
   | { kind: "setHome"; lat: number; lon: number; alt: number | null }
+  /** Home where the vehicle is now. */
+  | { kind: "setHomeCurrent" }
   | { kind: "setOrigin"; lat: number; lon: number; alt: number | null }
   | { kind: "gimbal"; pitch: number; yaw: number }
   | { kind: "missionCurrent"; seq: number }

@@ -17,6 +17,7 @@ import { RadioPage } from "./tools/RadioPage";
 import { ShellPage } from "./tools/ShellPage";
 import { ReviewPage } from "./tools/ReviewPage";
 import { useReview } from "../lib/review";
+import { useApp } from "../lib/store";
 import { ScriptsPage } from "./tools/ScriptsPage";
 import { VehicleToolsPage } from "./tools/VehicleToolsPage";
 
@@ -46,6 +47,9 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
     logs: useTools((s) => Object.values(s.logs).some((l) => l.total > 0 && l.done < l.total && !l.path && !l.error)),
     firmware: useTools((s) => s.fwSearching || !!s.fw || !!s.fwDownload),
   };
+  // Lua scripts are ArduPilot's: listed on PX4 too, dimmed, and the page says why.
+  const fw = useApp((s) => s.t?.firmware);
+  const hintOf = (p: ToolsPage) => (p === "scripts" && fw && fw !== "ardupilot" ? t("pageInfo.hint.ardupilotOnly") : null);
   const reviewing = useReview((s) => !!s.info || !!s.loading);
   useEffect(() => void startToolsBridge(), []);
   // Logs and Review are one place: Review is what a log opens into.
@@ -57,6 +61,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
         {TOOLS_PAGES.filter((p) => p !== "review").map((p) => {
           const Icon = ICONS[p];
+          const hint = hintOf(p);
           return (
             <div key={p} className="group relative">
             <button
@@ -64,10 +69,12 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
               onContextMenu={(e) => openPageMenu(e, `tools:${p}`)}
               className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-start px-2 py-1 rounded text-[12px] ${
                 navOn(p) ? "bg-raised text-fg" : "text-muted hover:text-fg"
-              }`}
+              } ${hint && !navOn(p) ? "opacity-50" : ""}`}
+              title={hint ?? undefined}
             >
               <Icon size={13} strokeWidth={1.8} className={navOn(p) ? "text-primary" : ""} />
               <span className="flex-1">{t(`tools.pages.${p}`)}</span>
+              {hint && <span className="shrink-0 text-[9.5px] text-dim group-hover:hidden">{hint}</span>}
               {busy[p] && <i className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
               <span className="w-5 shrink-0" aria-hidden />
             </button>
@@ -76,7 +83,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
           );
         })}
       </nav>
-      <div className="flex-1 min-w-0 overflow-y-auto relative">
+      <div className="rail-host rail-pad flex-1 min-w-0 overflow-y-auto relative">
         {page === "files" && <FilesPage />}
         {page === "logs" && <LogsHome />}
         {page === "review" && (reviewing ? <ReviewPage /> : <LogsHome />)}

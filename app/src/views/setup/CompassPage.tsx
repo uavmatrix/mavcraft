@@ -6,7 +6,8 @@ import { core, type MagProgress, type MagReport } from "../../lib/core";
 import { run } from "../../lib/actions";
 import { fitnessGrade, magFailed, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
-import { ParamSeg, ParamSelect, SectionTitle } from "../../components/ParamControls";
+import { ParamSeg, SectionTitle } from "../../components/ParamControls";
+import { OrientationPicker } from "../../components/BoardOrientation";
 import { Lead } from "./common";
 import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
 import { compassOrder } from "../../lib/compassPriority";
@@ -105,11 +106,10 @@ export function CompassPage() {
             ]}
           />
           )}
-          <ParamSelect
+          <OrientationPicker
             name={c.orient}
             label={t("setup.compass.orientN", { n: c.id + 1 })}
-            help={hasOrder ? offsetText(params, c.ofs) : undefined}
-            options={[0, 2, 4, 6, 8, 10, 12, 14].map((v) => ({ v, label: t(`setup.orient.${v}`) }))}
+            help={hasOrder ? offsetText(params, c.ofs) : t("setup.boardOrient.compassHelp")}
           />
         </div>
       ))}
