@@ -110,7 +110,10 @@ export function fieldErrors(s: WifiSettings): Partial<Record<Field, FieldError>>
 /** Fields that differ, in page order. */
 export function changedFields(a: WifiSettings, b: WifiSettings): Field[] {
   const order: Field[] = ["mode", "ap_ssid", "ap_password", "channel", "sta_ssid", "sta_password", "sta_ip", "sta_gateway", "sta_subnet", "baud"];
-  return order.filter((f) => String(a[f]).trim() !== String(b[f]).trim());
+  // Names and passwords are compared exactly (a trailing space is a change);
+  // only addresses are trimmed.
+  const ip = new Set<Field>(["sta_ip", "sta_gateway", "sta_subnet"]);
+  return order.filter((f) => (ip.has(f) ? String(a[f]).trim() !== String(b[f]).trim() : a[f] !== b[f]));
 }
 
 /**

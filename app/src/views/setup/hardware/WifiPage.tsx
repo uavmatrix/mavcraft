@@ -3,7 +3,7 @@
 // Its own network or an existing one, the serial baud, Save (restarts the
 // module) and Reset to defaults. DroneBridge for ESP32 is shown with what it
 // reports; its WiFi name and password are set in its own web page.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
@@ -28,30 +28,43 @@ import { openExternal } from "../../../lib/help";
 import { Lead } from "../common";
 import { Notice, Stat, StatStrip } from "./common";
 
-/** Poll what the core last heard, and read the settings once it is there. */
+/**
+ * `live`: what the core last heard (polled, for the card). `read`: the
+ * settings from the last full read of this vehicle's module, the editor's
+ * baseline; it changes only when a read finishes, never from polling, so a
+ * save in progress keeps its editor.
+ */
 function useBridge() {
-  const [view, setView] = useState<WifiBridgeView | null>(null);
+  const [live, setLive] = useState<WifiBridgeView | null>(null);
+  const [read, setRead] = useState<{ view: WifiBridgeView; gen: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const sysid = useApp((s) => s.t?.sysid ?? 0);
-  const read = async () => {
+  const active = useRef(sysid);
+  active.current = sysid;
+  const gen = useRef(0);
+  const doRead = async () => {
+    const asked = active.current;
     setLoading(true);
     const v = await run(core.wifiBridgeRead());
     setLoading(false);
-    if (v) setView(v);
+    // A read that finishes after the active vehicle changed is dropped.
+    if (v && v.sysid === asked && active.current === asked) setRead({ view: v, gen: ++gen.current });
   };
   useEffect(() => {
     let alive = true;
     let wasRestarting = false;
+    setLive(null);
+    setRead(null);
     const tick = async () => {
       const v = await core.wifiBridge().catch(() => null);
-      if (!alive || !v) return;
-      setView((old) => (old && old.loaded && !v.loaded && !v.restarting ? { ...v, settings: old.settings, loaded: true } : v));
+      if (!alive || !v || v.sysid !== active.current) return;
+      setLive(v);
       // Back from a restart: read what it came back with.
-      if (wasRestarting && !v.restarting && v.kind) void read();
+      if (wasRestarting && !v.restarting && v.kind) void doRead();
       wasRestarting = v.restarting;
     };
     void tick();
-    void read();
+    void doRead();
     const id = setInterval(tick, 1000);
     return () => {
       alive = false;
@@ -59,12 +72,18 @@ function useBridge() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sysid]);
-  return { view, loading, read };
+  // The card shows the read settings while the live view has none yet (same vehicle and module only).
+  const view =
+    live && !live.settings && read && read.view.sysid === live.sysid && read.view.kind === live.kind && !live.restarting
+      ? { ...live, settings: read.view.settings }
+      : (live ?? read?.view ?? null);
+  return { view, read, loading, doRead };
 }
 
 export function WifiPage() {
   const { t } = useTranslation();
-  const { view, loading, read } = useBridge();
+  const { view, read, loading, doRead } = useBridge();
+  const base = read && view && read.view.sysid === view.sysid && read.view.kind === view.kind && !view.restarting ? read : null;
   const kind = view?.kind ?? null;
   return (
     <div>
@@ -72,10 +91,10 @@ export function WifiPage() {
       <ModuleCard view={view} />
       {kind === "drone_bridge" ? (
         <DroneBridgePanel view={view!} />
-      ) : !view?.settings ? (
+      ) : !base?.view.settings ? (
         <p className="px-3 py-2 text-[11.5px] text-dim">{loading ? t("wifi.reading") : view?.restarting ? t("wifi.restartingWait") : t("wifi.notRead")}</p>
       ) : (
-        <Editor key={JSON.stringify(view.settings)} view={view} onDone={read} />
+        <Editor key={`${base.view.sysid}:${base.gen}`} view={base.view} onDone={doRead} />
       )}
     </div>
   );

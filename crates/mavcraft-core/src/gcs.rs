@@ -698,6 +698,7 @@ impl Gcs {
         // Stops a reconnect loop; the UI still needs to hear the link closed.
         self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
         self.events_reset();
+        self.wifi_bridge_forget_all();
         if let Some(url) = self.inner.reconnecting.lock().unwrap().take() {
             self.emit(CoreEvent::LinkClosed { url, reason: None });
         }

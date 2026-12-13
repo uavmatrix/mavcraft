@@ -304,6 +304,8 @@ struct Bridge {
     lost: Option<(u8, u8)>,
     restarting: bool,
     restarted_at: Option<Instant>,
+    /// Values were set in the module's RAM but not yet saved and restarted.
+    unsaved: bool,
 }
 
 impl Bridge {
@@ -317,6 +319,7 @@ impl Bridge {
             lost: None,
             restarting: false,
             restarted_at: None,
+            unsaved: false,
         }
     }
 
@@ -453,6 +456,19 @@ impl Gcs {
         s.apply(hdr.system_id as u8, hdr.component_id, msg);
     }
 
+    /// Forget the modules of vehicles that left (their link closed).
+    pub(crate) fn wifi_bridge_forget(&self, sysids: &[u8]) {
+        let mut s = self.inner.wifi_bridges.lock().unwrap();
+        for id in sysids {
+            s.bridges.remove(id);
+        }
+    }
+
+    /// Forget every module (disconnect): nothing carries over to the next link.
+    pub(crate) fn wifi_bridge_forget_all(&self) {
+        self.inner.wifi_bridges.lock().unwrap().bridges.clear();
+    }
+
     /// The kind of WiFi module on vehicle `sysid`, if one was heard lately.
     pub fn wifi_bridge_kind(&self, sysid: u8) -> Option<BridgeKind> {
         let s = self.inner.wifi_bridges.lock().unwrap();
@@ -506,6 +522,16 @@ impl Gcs {
             }
         };
         for _ in 0..3 {
+            // Only answers to this read count, not what is cached. Values set
+            // but not saved are what the module runs now, so they read back
+            // as they are; the unsaved mark stays.
+            {
+                let mut s = self.inner.wifi_bridges.lock().unwrap();
+                if let Some(b) = s.bridges.get_mut(&sys) {
+                    b.params.clear();
+                    b.count = None;
+                }
+            }
             self.send(&MavMessage::PARAM_REQUEST_LIST(PARAM_REQUEST_LIST_DATA {
                 target_system: sys,
                 target_component: comp,
@@ -537,7 +563,7 @@ impl Gcs {
         if self.telemetry().armed {
             return Err(Error::Armed);
         }
-        let (old, subnet) = {
+        let (old, subnet, unsaved) = {
             let s = self.inner.wifi_bridges.lock().unwrap();
             let b = s
                 .bridges
@@ -549,7 +575,7 @@ impl Gcs {
                 .find(|n| b.params.contains_key(**n))
                 .copied()
                 .unwrap_or(SUBNET_NAMES[0]);
-            (b.values(), subnet)
+            (b.values(), subnet, b.unsaved)
         };
         let Some(current) = from_params(&old) else {
             return Err(Error::Timeout("WiFi module settings"));
@@ -562,8 +588,13 @@ impl Gcs {
             .collect();
         for (name, value, ptype) in &changes {
             self.wifi_bridge_set(sys, name, *value, *ptype)?;
+            let mut s = self.inner.wifi_bridges.lock().unwrap();
+            if let Some(b) = s.bridges.get_mut(&sys) {
+                b.unsaved = true;
+            }
         }
-        if changes.is_empty() {
+        // Nothing new, and nothing left unsaved by a write that failed later.
+        if changes.is_empty() && !unsaved {
             return Ok(WifiWriteResult {
                 written: vec![],
                 restarted: false,
@@ -585,25 +616,13 @@ impl Gcs {
         if self.wifi_bridge_kind(sys) != Some(BridgeKind::MavEsp) {
             return Err(Error::NotForVehicle("WiFi module setup".into()));
         }
-        self.command_long_to(
-            Some(COMPID_MAVESP),
-            MavCmd::MAV_CMD_PREFLIGHT_STORAGE,
-            [2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-        )?;
+        self.wifi_bridge_command(sys, MavCmd::MAV_CMD_PREFLIGHT_STORAGE, 2.0, 0.0)?;
         self.wifi_bridge_save_and_restart(sys)
     }
 
     fn wifi_bridge_save_and_restart(&self, sys: u8) -> Result<(), Error> {
-        self.command_long_to(
-            Some(COMPID_MAVESP),
-            MavCmd::MAV_CMD_PREFLIGHT_STORAGE,
-            [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-        )?;
-        self.command_long_to(
-            Some(COMPID_MAVESP),
-            MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
-            [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-        )?;
+        self.wifi_bridge_command(sys, MavCmd::MAV_CMD_PREFLIGHT_STORAGE, 1.0, 0.0)?;
+        self.wifi_bridge_command(sys, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, 0.0, 1.0)?;
         // What it had is gone with the restart; read again when it's back.
         let mut s = self.inner.wifi_bridges.lock().unwrap();
         if let Some(b) = s.bridges.get_mut(&sys) {
@@ -612,14 +631,52 @@ impl Gcs {
             b.lost = None;
             b.restarting = true;
             b.restarted_at = Some(Instant::now());
+            b.unsaved = false;
         }
         Ok(())
+    }
+
+    /// A command to the module on vehicle `sys` only: refused if another
+    /// vehicle became active or this one was armed since the write began
+    /// (`send` refuses a message for a vehicle that is no longer active).
+    fn wifi_bridge_command(&self, sys: u8, cmd: MavCmd, p1: f32, p2: f32) -> Result<(), Error> {
+        for attempt in 0..3u8 {
+            if self.target().0 != sys {
+                return Err(Error::Cancelled);
+            }
+            if self.telemetry().armed {
+                return Err(Error::Armed);
+            }
+            let sub = self.subscribe();
+            self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                param1: p1,
+                param2: p2,
+                command: cmd,
+                target_system: sys,
+                target_component: COMPID_MAVESP,
+                confirmation: attempt,
+                ..Default::default()
+            }))?;
+            let ack = crate::gcs::wait_for(&sub, Duration::from_millis(1500), |m| match m {
+                MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
+                _ => None,
+            });
+            match ack {
+                Some(MavResult::MAV_RESULT_ACCEPTED) => return Ok(()),
+                Some(r) => return Err(Error::Rejected(format!("{cmd:?}: {r:?}"))),
+                None => {}
+            }
+        }
+        Err(Error::Timeout("WiFi module command"))
     }
 
     /// One PARAM_SET to the module, until it echoes the value back.
     fn wifi_bridge_set(&self, sys: u8, name: &str, value: u32, ptype: u8) -> Result<(), Error> {
         let m = mask(ptype);
         for _ in 0..3 {
+            if self.telemetry().armed {
+                return Err(Error::Armed);
+            }
             {
                 let mut s = self.inner.wifi_bridges.lock().unwrap();
                 if let Some(b) = s.bridges.get_mut(&sys) {

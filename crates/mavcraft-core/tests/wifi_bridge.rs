@@ -117,6 +117,10 @@ fn finds_reads_writes_and_restarts() {
         !gcs.wifi_bridge().restarting
     });
     assert_eq!(gcs.wifi_bridge_read().unwrap().settings.unwrap(), s);
+
+    // Nothing carries over to the next link.
+    gcs.disconnect();
+    assert!(gcs.wifi_bridge_kind(1).is_none());
 }
 
 #[test]

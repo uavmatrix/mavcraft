@@ -44,6 +44,8 @@ describe("wifi module settings", () => {
   it("lists changes and what the restart affects", () => {
     expect(changedFields(base, base)).toEqual([]);
     expect(changedFields(base, { ...base, channel: 6, baud: 57600 })).toEqual(["channel", "baud"]);
+    expect(changedFields(base, { ...base, ap_ssid: "PixRacer " })).toEqual(["ap_ssid"]);
+    expect(changedFields(base, { ...base, sta_ip: " " })).toEqual([]);
     expect(afterRestart(base, { ...base, channel: 6 })).toEqual(["network"]);
     expect(afterRestart(base, { ...base, baud: 57600 })).toEqual(["baud"]);
     // Client settings don't move the link while the module stays an access point.
