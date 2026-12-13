@@ -284,7 +284,7 @@ pub(crate) struct Inner {
     pub(crate) active_gen: AtomicU32,
     /// The active vehicle can't change while held (a calibration or motor
     /// test runs on it); see `gcs/vehicle_lock.rs`.
-    pub(crate) active_lock: Mutex<Option<vehicle_lock::ActiveLock>>,
+    pub(crate) active_lock: Mutex<HashMap<String, vehicle_lock::ActiveLock>>,
     pub(crate) state: Mutex<VehicleState>,
     /// Texts given as the reason for a refused command, so pressing again
     /// shows the same reason rather than counting it as chatter.
@@ -405,7 +405,7 @@ impl Gcs {
                 job_seq: AtomicU64::new(1),
                 active_lost: AtomicBool::new(false),
                 active_gen: AtomicU32::new(0),
-                active_lock: Mutex::new(None),
+                active_lock: Mutex::new(HashMap::new()),
                 state: Mutex::new(VehicleState::new()),
                 refusals: Mutex::new(Vec::new()),
                 params: Mutex::new(ParamStore::default()),

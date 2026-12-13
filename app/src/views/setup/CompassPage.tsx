@@ -1,10 +1,10 @@
 // Compass calibration: onboard calibration with live progress per compass, a
 // sphere coverage map, fit quality and offsets; and large-vehicle calibration.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core, type MagProgress, type MagReport } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { fitnessGrade, magFailed, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
+import { fitnessGrade, magFailed, magNeedsAccept, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamSeg, ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
@@ -33,7 +33,24 @@ export function CompassPage() {
   const hasOrder = compassOrder(params) !== null;
   const ids = Array.from(new Set([...present.map((c) => c.id), ...Object.keys(mag.progress).map(Number)])).sort();
   const reports = Object.values(mag.reports);
-  const needsAccept = !mag.running && reports.length > 0 && reports.every((r) => r.status === MAG_SUCCESS) && reports.some((r) => !r.autosaved);
+  const needsAccept = magNeedsAccept(mag);
+  // Results waiting for Accept keep the drone held (lib/setupVehicle.ts), so
+  // Accept can't go to another one. Leaving the page drops them, and the hold.
+  useEffect(
+    () => () => {
+      const m = useCal.getState().mag;
+      if (magNeedsAccept(m)) useCal.getState().set({ mag: { ...m, reports: {}, progress: {} } });
+    },
+    [],
+  );
+  const accept = async () => {
+    const ok = await run(core.magCalAccept(0).then(() => true), "setup.compass.saved");
+    if (!ok) return;
+    // Saved: the results are kept on screen as saved, and the drone is let go.
+    const m = useCal.getState().mag;
+    const saved = Object.fromEntries(Object.entries(m.reports).map(([id, r]) => [id, { ...r, autosaved: true }]));
+    useCal.getState().set({ mag: { ...m, reports: saved } });
+  };
 
   const start = async () => {
     if (!(await beginOnVehicle("compass"))) return;
@@ -79,7 +96,7 @@ export function CompassPage() {
             {t("setup.compass.autosave")}
           </label>
           {needsAccept && (
-            <button className="btn btn-primary ms-auto" onClick={() => run(core.magCalAccept(0), "setup.compass.saved")}>
+            <button className="btn btn-primary ms-auto" onClick={() => void accept()}>
               {t("setup.compass.accept")}
             </button>
           )}

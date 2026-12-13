@@ -126,10 +126,10 @@ fn a_locked_drone_stays_active_until_released() {
     let (_sims, gcs) = fleet2(14935);
     // Only the active drone can be locked.
     assert!(matches!(
-        gcs.lock_active(2, "accel"),
+        gcs.lock_active(2, "accel", "w1"),
         Err(Error::WrongVehicle(2))
     ));
-    gcs.lock_active(1, "accel").unwrap();
+    gcs.lock_active(1, "accel", "w1").unwrap();
     assert_eq!(
         gcs.active_lock().map(|l| (l.sysid, l.what)),
         Some((1, "accel".to_string()))
@@ -140,12 +140,12 @@ fn a_locked_drone_stays_active_until_released() {
     }
     assert_eq!(gcs.target().0, 1);
     // Renewing is fine; switching to itself is a no-op.
-    gcs.lock_active(1, "accel").unwrap();
+    gcs.lock_active(1, "accel", "w1").unwrap();
     gcs.set_active(1).unwrap();
     // Releasing someone else's lock does nothing.
-    gcs.unlock_active(2);
+    gcs.unlock_active(2, "w1");
     assert!(gcs.set_active(2).is_err());
-    gcs.unlock_active(1);
+    gcs.unlock_active(1, "w1");
     assert!(gcs.active_lock().is_none());
     gcs.set_active(2).unwrap();
     assert_eq!(gcs.target().0, 2);
@@ -154,7 +154,7 @@ fn a_locked_drone_stays_active_until_released() {
 #[test]
 fn an_unrenewed_lock_lapses() {
     let (_sims, gcs) = fleet2(14940);
-    gcs.lock_active(1, "motorTest").unwrap();
+    gcs.lock_active(1, "motorTest", "w1").unwrap();
     assert!(gcs.set_active(2).is_err());
     // The window that held it closed: the lease runs out.
     sleep(Duration::from_millis(6300));
@@ -165,7 +165,7 @@ fn an_unrenewed_lock_lapses() {
 #[test]
 fn a_locked_drone_that_leaves_hands_over_to_no_one() {
     let (_sims, gcs) = fleet2(14945);
-    gcs.lock_active(1, "accel").unwrap();
+    gcs.lock_active(1, "accel", "w1").unwrap();
     // It left the fleet mid-calibration (forgotten here; a lost link ends the same way).
     gcs.fleet_forget(1).unwrap();
     wait_until("left", Duration::from_secs(3), || gcs.fleet().len() == 1);
@@ -176,4 +176,31 @@ fn a_locked_drone_that_leaves_hands_over_to_no_one() {
     assert!(gcs.for_vehicle(Some(1)).accel_cal_next(2).is_err());
     // Picking drone 2 by hand works.
     gcs.set_active(2).unwrap();
+}
+
+#[test]
+fn each_window_holds_its_own_lease() {
+    let (_sims, gcs) = fleet2(14950);
+    gcs.lock_active(1, "radio", "main:radio").unwrap();
+    gcs.lock_active(1, "motorTest", "page-setup-motors:motorTest")
+        .unwrap();
+    // One window lets go: the other still holds the drone.
+    gcs.unlock_active(1, "page-setup-motors:motorTest");
+    assert!(matches!(gcs.set_active(2), Err(Error::ActiveLocked(1, _))));
+    // Someone else's name releases nothing.
+    gcs.unlock_active(1, "page-setup-motors:motorTest");
+    assert!(gcs.set_active(2).is_err());
+    gcs.unlock_active(1, "main:radio");
+    gcs.set_active(2).unwrap();
+}
+
+#[test]
+fn a_drone_that_stopped_answering_cant_be_held() {
+    let (mut sims, gcs) = fleet2(14955);
+    gcs.lock_active(1, "radio", "w1").unwrap();
+    // Drone 1 goes quiet (link lost): renewing fails, so the UI's loss handling runs.
+    drop(sims.remove(0));
+    wait_until("renewal refused", Duration::from_secs(15), || {
+        gcs.lock_active(1, "radio", "w1").is_err()
+    });
 }

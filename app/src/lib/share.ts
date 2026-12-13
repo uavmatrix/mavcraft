@@ -3,7 +3,7 @@
 // link carries the key in its #fragment, so the relay only ever sees encrypted
 // frames. Viewers can't send anything back. See app/src-tauri/src/share.rs and
 // crates/mavcraft-share.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { activeNow, useFleet, vehicleColor, vehicleName } from "./fleet";

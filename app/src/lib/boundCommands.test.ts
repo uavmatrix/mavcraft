@@ -17,7 +17,18 @@ function rustBound(): Set<string> {
   return out;
 }
 
+const sources = import.meta.glob<string>("../**/*.{ts,tsx}", { eager: true, query: "?raw", import: "default" });
+
 describe("bound commands", () => {
+  it("go through the one wrapper that names the drone", () => {
+    // Calling Tauri's invoke directly would skip `expect`.
+    const direct = Object.entries(sources)
+      .filter(([path]) => !path.endsWith(".test.ts") && !path.endsWith("vehicleInvoke.ts"))
+      .filter(([, text]) => /import\s*\{[^}]*\binvoke\b[^}]*\}\s*from\s*"@tauri-apps\/api\/core"/.test(text))
+      .map(([path]) => path);
+    expect(direct).toEqual([]);
+  });
+
   it("match between the UI and the Rust commands", () => {
     expect([...rustBound()].sort()).toEqual([...BOUND_COMMANDS].sort());
   });

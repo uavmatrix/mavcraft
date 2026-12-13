@@ -1,6 +1,6 @@
 // Diagnostics: crash note, UI errors into the app log, and the support bundle.
 // Nothing here sends data anywhere; the bundle is saved where the user picks.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import { inTauri } from "./core";
 

@@ -3,7 +3,7 @@
 // page's edits into a write and its review list. The safety checks (ranges,
 // both radios matching, write order and rollback) are in mavcraft-core's
 // `sik` module; this file only prepares what the user sees.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { inTauri } from "./core";

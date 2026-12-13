@@ -80,13 +80,18 @@ pub async fn set_active(state: State<'_, AppState>, sysid: u8) -> CmdResult<()> 
 /// Keep `sysid` the active vehicle while a calibration or motor test runs on
 /// it (a lease: call again within a few seconds to keep it).
 #[tauri::command]
-pub fn lock_active(state: State<'_, AppState>, sysid: u8, what: String) -> CmdResult<()> {
-    Ok(state.gcs.lock_active(sysid, &what)?)
+pub fn lock_active(
+    state: State<'_, AppState>,
+    sysid: u8,
+    what: String,
+    owner: String,
+) -> CmdResult<()> {
+    Ok(state.gcs.lock_active(sysid, &what, &owner)?)
 }
 
 #[tauri::command]
-pub fn unlock_active(state: State<'_, AppState>, sysid: u8) {
-    state.gcs.unlock_active(sysid);
+pub fn unlock_active(state: State<'_, AppState>, sysid: u8, owner: String) {
+    state.gcs.unlock_active(sysid, &owner);
 }
 
 /// The vehicle that can't be switched away from now, and why.

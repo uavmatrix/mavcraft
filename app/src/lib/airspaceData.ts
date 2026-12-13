@@ -2,7 +2,7 @@
 // status for the Map drawer, and a "changed" counter that layers and the Plan
 // check watch to query again. In the browser preview (no Tauri) the queries
 // answer from data set with setPreviewData().
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { inTauri } from "./core";

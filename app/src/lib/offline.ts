@@ -1,6 +1,7 @@
 // The tile store in Rust, seen from the UI: layer registration, cache limits,
 // offline sets and their downloads, and ground elevation.
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { inTauri } from "./core";

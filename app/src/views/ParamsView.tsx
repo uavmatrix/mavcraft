@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { rowWindow } from "../lib/rowWindow";
 import { useTranslation } from "react-i18next";
 import { SetupVehicleBar } from "../components/SetupVehicleBar";
+import { shownSysid, useShownSysid } from "../lib/fleet";
 import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search, Sparkles, X } from "lucide-react";
 import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
 import { vehicleKey } from "../lib/ai/context";
@@ -75,7 +76,10 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   const [edits, setEdits] = useState<Record<string, string>>({});
   // Values typed for one drone never carry over to another: a switch drops them
   // (the assistant's staged values come back below if they were checked for this one).
-  const shownId = useApp((s) => s.t?.sysid);
+  // Either the drone the bar names or the one whose values are listed.
+  const shown = useShownSysid();
+  const listed = useApp((s) => s.t?.sysid);
+  const shownId = `${shown}:${listed}`;
   const firstId = useRef(shownId);
   useEffect(() => {
     if (shownId === firstId.current) return;
@@ -254,21 +258,30 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
     setSelected(next);
   };
   const resetParams = async (names: string[]) => {
+    // The whole batch goes to the drone it started on; it stops if that changes.
+    const target = shownSysid();
     let n = 0;
-    for (const name of names) if ((await run(core.setParam(name, defaults[name]))) !== undefined) n++;
+    for (const name of names) {
+      if (shownSysid() !== target) break;
+      if ((await run(core.setParam(name, defaults[name], target))) !== undefined) n++;
+    }
     setSelected(new Set());
     useApp.getState().toast("ok", t("params.resetCount", { count: n }));
   };
   const pending = Object.keys(edits).filter((k) => params[k] && Number(edits[k]) !== params[k].value && edits[k].trim() !== "");
 
   const writeAll = async () => {
+    // The whole batch goes to the drone it started on; it stops if that changes.
+    const target = shownSysid();
+    let n = 0;
     for (const name of pending) {
+      if (shownSysid() !== target) break;
       const v = Number(edits[name]);
       if (!isFinite(v) || checkValue(docOf(name), v, params[name]?.ptype)) continue;
-      await run(core.setParam(name, v));
+      if ((await run(core.setParam(name, v, target))) !== undefined) n++;
     }
     setEdits({});
-    useApp.getState().toast("ok", t("params.writtenCount", { count: pending.length }));
+    useApp.getState().toast("ok", t("params.writtenCount", { count: n }));
   };
 
   return (

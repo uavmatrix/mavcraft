@@ -11,6 +11,7 @@
 //   vehicle can't be switched. The UI holds it as a lease it renews; a window
 //   that closes or hangs lets it lapse within `LEASE`. If the locked vehicle
 //   leaves the fleet, no other vehicle is made active in its place.
+use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
@@ -64,19 +65,25 @@ impl Gcs {
         }
     }
 
-    /// The last gate before the wire: a bound handle only sends messages
-    /// addressed to its vehicle (or unaddressed ones while it is active).
+    /// The last gate before the wire: a bound handle only sends while its
+    /// vehicle is the active one, and only messages addressed to it (or
+    /// unaddressed ones).
     pub(crate) fn expect_allows(&self, msg: &MavMessage) -> bool {
         let Some(e) = self.expect else { return true };
-        match msg.target_system_id().filter(|t| *t != 0) {
-            Some(t) => t == e,
-            None => self.inner.target_sys.load(Ordering::SeqCst) == e,
+        if self.inner.target_sys.load(Ordering::SeqCst) != e {
+            return false;
         }
+        msg.target_system_id()
+            .filter(|t| *t != 0)
+            .is_none_or(|t| t == e)
     }
 
-    /// Keep `sysid` the active vehicle for `LEASE` (call again to renew).
-    /// Refused when another vehicle is active, or another vehicle holds it.
-    pub fn lock_active(&self, sysid: u8, what: &str) -> Result<(), Error> {
+    /// Keep `sysid` the active vehicle for `LEASE` on behalf of `owner` (one
+    /// window's calibration, say); call again to renew. Each owner holds its
+    /// own lease, and the vehicle stays put while any of them is live.
+    /// Refused when another vehicle is active, the active one has stopped
+    /// answering, or another vehicle is held.
+    pub fn lock_active(&self, sysid: u8, what: &str, owner: &str) -> Result<(), Error> {
         if sysid == 0 {
             return Err(Error::NoVehicle);
         }
@@ -86,29 +93,35 @@ impl Gcs {
         if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
             return Err(Error::WrongVehicle(sysid));
         }
-        let mut l = self.inner.active_lock.lock().unwrap();
-        if let Some(old) = l.as_ref().filter(|o| o.until > Instant::now()) {
-            if old.sysid != sysid {
-                return Err(Error::ActiveLocked(old.sysid, old.what.clone()));
-            }
+        // Gone quiet: whatever the lease guarded is over.
+        if self.inner.active_lost.load(Ordering::SeqCst) {
+            return Err(Error::WrongVehicle(sysid));
         }
-        *l = Some(ActiveLock {
-            sysid,
-            what: what.to_string(),
-            until: Instant::now() + LEASE,
-        });
+        let mut locks = self.inner.active_lock.lock().unwrap();
+        prune(&mut locks);
+        if let Some(other) = locks.values().find(|l| l.sysid != sysid) {
+            return Err(Error::ActiveLocked(other.sysid, other.what.clone()));
+        }
+        locks.insert(
+            owner.to_string(),
+            ActiveLock {
+                sysid,
+                what: what.to_string(),
+                until: Instant::now() + LEASE,
+            },
+        );
         Ok(())
     }
 
-    /// Let the active vehicle change again (only `sysid`'s lock is released).
-    pub fn unlock_active(&self, sysid: u8) {
-        let mut l = self.inner.active_lock.lock().unwrap();
-        if l.as_ref().is_some_and(|o| o.sysid == sysid) {
-            *l = None;
+    /// Release `owner`'s lease on `sysid`; others' leases stay.
+    pub fn unlock_active(&self, sysid: u8, owner: &str) {
+        let mut locks = self.inner.active_lock.lock().unwrap();
+        if locks.get(owner).is_some_and(|l| l.sysid == sysid) {
+            locks.remove(owner);
         }
     }
 
-    /// The lock held now, if any.
+    /// A live lease, if any.
     pub fn active_lock(&self) -> Option<ActiveLockInfo> {
         self.live_lock().map(|l| ActiveLockInfo {
             sysid: l.sysid,
@@ -117,11 +130,9 @@ impl Gcs {
     }
 
     pub(crate) fn live_lock(&self) -> Option<ActiveLock> {
-        let mut l = self.inner.active_lock.lock().unwrap();
-        if l.as_ref().is_some_and(|o| o.until <= Instant::now()) {
-            *l = None;
-        }
-        l.clone()
+        let mut locks = self.inner.active_lock.lock().unwrap();
+        prune(&mut locks);
+        locks.values().next().cloned()
     }
 
     /// Refuse switching to `to` while another vehicle is locked.
@@ -137,18 +148,21 @@ impl Gcs {
         }
     }
 
-    /// The vehicle `sysid` left: drop its lock. True when it was locked, so
+    /// The vehicle `sysid` left: drop its leases. True when it was held, so
     /// no other vehicle should be made active in its place.
     pub(crate) fn drop_lock_of(&self, sysid: u8) -> bool {
-        let mut l = self.inner.active_lock.lock().unwrap();
-        let held = l
-            .as_ref()
-            .is_some_and(|o| o.sysid == sysid && o.until > Instant::now());
-        if l.as_ref().is_some_and(|o| o.sysid == sysid) {
-            *l = None;
-        }
+        let mut locks = self.inner.active_lock.lock().unwrap();
+        prune(&mut locks);
+        let held = locks.values().any(|l| l.sysid == sysid);
+        locks.retain(|_, l| l.sysid != sysid);
         held
     }
+}
+
+/// Forget leases that ran out.
+fn prune(locks: &mut HashMap<String, ActiveLock>) {
+    let now = Instant::now();
+    locks.retain(|_, l| l.until > now);
 }
 
 const WRONG: &str = "not the vehicle it was meant for";
@@ -196,6 +210,8 @@ mod tests {
         g.inner.target_sys.store(4, Ordering::SeqCst);
         assert!(!b.expect_allows(&broadcast()));
         assert!(!b.expect_allows(&param_set(4)));
+        // Even a message addressed to the bound drone waits for it to be active again.
+        assert!(!b.expect_allows(&param_set(3)));
         assert!(matches!(b.check_expect(), Err(Error::WrongVehicle(3))));
         // An unbound handle is not affected.
         assert!(g.expect_allows(&param_set(4)));

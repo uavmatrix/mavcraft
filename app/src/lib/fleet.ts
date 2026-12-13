@@ -311,12 +311,26 @@ export function activeNow(): number | null {
 }
 
 /**
- * The drone Setup, Parameters and Tools act on in this window: the active one
- * it knows of. Vehicle-changing commands carry it (lib/boundCommands.ts), so
- * the core refuses them if another drone became active in the meantime.
+ * The drone Setup, Parameters and Tools act on in this window: the one the
+ * fleet list marks active, which is the one the selector bar names. It is the
+ * fleet list's flag, not `activeNow()`, on purpose: while a switch is under
+ * way the bar still names the old drone, so writes carry the old drone
+ * (lib/boundCommands.ts) and the core, already on the new one, refuses them
+ * rather than letting them land on a drone the screen doesn't name yet.
  */
 export function shownSysid(): number | null {
-  return activeNow() ?? (useApp.getState().t?.sysid || null);
+  return shownOf(useFleet.getState().vehicles, useApp.getState().t?.sysid);
+}
+
+function shownOf(vehicles: FleetVehicle[], tSysid: number | undefined): number | null {
+  return vehicles.find((v) => v.active)?.sysid ?? (tSysid || null);
+}
+
+/** `shownSysid()` for components: the same identity, re-rendering when it changes. */
+export function useShownSysid(): number | null {
+  const fromFleet = useFleet((f) => f.vehicles.find((v) => v.active)?.sysid ?? null);
+  const fromT = useApp((s) => s.t?.sysid);
+  return fromFleet ?? (fromT || null);
 }
 setShownVehicle(shownSysid);
 

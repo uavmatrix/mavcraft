@@ -41,6 +41,8 @@ struct Control {
 }
 
 pub(crate) struct CanRunner {
+    /// The vehicle whose CAN bus this session forwards.
+    sysid: u8,
     stop: Arc<AtomicBool>,
     bus: Arc<Mutex<Bus>>,
     ctl: Arc<Mutex<Control>>,
@@ -107,6 +109,7 @@ impl Gcs {
             .spawn(move || me.can_loop(sys, comp, gen, s2, b2, c2))
             .map_err(crate::view_only::io_err)?;
         *slot = Some(CanRunner {
+            sysid: sys,
             stop,
             bus,
             ctl,
@@ -180,8 +183,13 @@ impl Gcs {
     }
 
     fn can_handles(&self) -> Result<Handles, Error> {
+        // A handle bound to a drone only reaches that drone's CAN session.
+        self.check_expect()?;
         let slot = self.inner.can.lock().unwrap();
         let r = slot.as_ref().ok_or(Error::NotConnected)?;
+        if let Some(e) = self.expect.filter(|e| *e != r.sysid) {
+            return Err(Error::WrongVehicle(e));
+        }
         Ok((r.bus.clone(), r.ctl.clone()))
     }
 

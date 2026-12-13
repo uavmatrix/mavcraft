@@ -157,6 +157,12 @@ export function startCalBridge() {
 export const MAG_SUCCESS = 4;
 export const magFailed = (status: number) => status >= 5;
 
+/** The compass fit is done but not saved yet: it waits for Accept (autosave off). */
+export function magNeedsAccept(mag: CalStore["mag"]): boolean {
+  const reports = Object.values(mag.reports);
+  return !mag.running && reports.length > 0 && reports.every((r) => r.status === MAG_SUCCESS) && reports.some((r) => !r.autosaved);
+}
+
 /** Compass fit quality from the RMS residual (milligauss). ArduPilot's default
  *  acceptance limit (COMPASS_CAL_FIT) is 16. */
 export function fitnessGrade(fitness: number): "good" | "ok" | "poor" {

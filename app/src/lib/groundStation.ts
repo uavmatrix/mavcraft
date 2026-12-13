@@ -3,7 +3,7 @@
 // in the app settings and pushed to the core at startup and on every change.
 // Cursor-on-Target output (TAK) is started the same way.
 
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { useApp } from "./store";
 
 /** Push the saved ground station settings to the core. Forwarding errors reject. */

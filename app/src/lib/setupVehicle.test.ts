@@ -11,7 +11,7 @@ import { resetActiveSwitch, useFleet } from "./fleet";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
 import { useCal } from "./calibration";
-import { beginOnVehicle, burstOnVehicle, holdVehicle, releaseVehicle, resetHolds, shownSysid, useHold } from "./setupVehicle";
+import { beginOnVehicle, burstOnVehicle, holdVehicle, onLossEvent, releaseVehicle, resetHolds, shownSysid, stopThenRelease, useHold } from "./setupVehicle";
 
 function fleet(active: number, ids = [1, 2]) {
   useFleet.setState({ vehicles: ids.map((sysid) => ({ sysid, active: sysid === active, class: "copter", firmware: "ardupilot", mav_type: 2, vtol: "no", link: `udpin:0.0.0.0:${14549 + sysid}`, armed: false }) as FleetVehicle) });
@@ -64,14 +64,14 @@ describe("starting a calibration", () => {
     expect(q).toMatchObject({ key: "onVehicle", vehicle: 2, vars: { name: "Copter 2", id: 2 } });
     answer(true);
     expect(await go).toBe(true);
-    expect(calls("lock_active")[0]).toEqual({ sysid: 2, what: "accel" });
+    expect(calls("lock_active")[0]).toMatchObject({ sysid: 2, what: "accel", owner: expect.stringMatching(/:accel$/) });
     expect(useHold.getState().held).toEqual({ sysid: 2, kinds: ["accel"] });
     // Renewed while it runs.
     await vi.advanceTimersByTimeAsync(4100);
     expect(calls("lock_active").length).toBe(3);
     // Done: let go.
     releaseVehicle("accel");
-    expect(calls("unlock_active")[0]).toEqual({ sysid: 2 });
+    expect(calls("unlock_active")[0]).toEqual({ sysid: 2, owner: calls("lock_active")[0].owner });
     expect(useHold.getState().held).toBeNull();
   });
 
@@ -79,7 +79,7 @@ describe("starting a calibration", () => {
     fleet(1, [1]);
     expect(await beginOnVehicle("compass")).toBe(true);
     expect(useConfirm.getState().pending).toBeNull();
-    expect(calls("lock_active")[0]).toEqual({ sysid: 1, what: "compass" });
+    expect(calls("lock_active")[0]).toMatchObject({ sysid: 1, what: "compass", owner: expect.stringMatching(/:compass$/) });
   });
 
   it("starts nothing when cancelled", async () => {
@@ -143,6 +143,64 @@ describe("starting a calibration", () => {
     expect(await burstOnVehicle("motorTest", 30000)).toBe(true);
     expect(useConfirm.getState().pending).toBeNull();
     await vi.advanceTimersByTimeAsync(30100);
+    expect(useHold.getState().held).toBeNull();
+  });
+
+  it("keeps a lease per thing held: letting one go keeps the other", async () => {
+    fleet(1, [1]);
+    expect(await holdVehicle("accel")).toBe(true);
+    expect(await holdVehicle("radio")).toBe(true);
+    const owners = calls("lock_active").map((c) => c.owner as string);
+    expect(new Set(owners).size).toBe(2);
+    releaseVehicle("accel");
+    expect(calls("unlock_active")).toEqual([{ sysid: 1, owner: owners[0] }]);
+    expect(useHold.getState().held).toEqual({ sysid: 1, kinds: ["radio"] });
+    // Only the one still held is renewed.
+    invoke.mockClear();
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(calls("lock_active").map((c) => c.owner)).toEqual([owners[1]]);
+  });
+
+  it("names the loss when the drone drops off, even though the calibration resets on the same event", async () => {
+    fleet(1);
+    const go = beginOnVehicle("accel");
+    await vi.advanceTimersByTimeAsync(0);
+    answer(true);
+    await go;
+    useCal.setState({ accel: { status: "running", pos: 3, confirmed: 2 } });
+    // The calibration bridge resets first, then the loss is seen.
+    useCal.setState({ accel: { status: "idle", pos: 0, confirmed: 0 } });
+    onLossEvent({ type: "vehicleLost", sysid: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useHold.getState().lost).toMatchObject({ sysid: 1, kind: "accel" });
+    expect(useHold.getState().held).toBeNull();
+  });
+
+  it("keeps holding while compass results wait for Accept", async () => {
+    fleet(1, [1]);
+    expect(await holdVehicle("compass")).toBe(true);
+    const report = { compass_id: 0, status: 4, autosaved: false } as never;
+    useCal.setState({ mag: { running: true, progress: {}, reports: {}, autosave: false } });
+    useCal.setState({ mag: { running: false, progress: {}, reports: { 0: report }, autosave: false } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useHold.getState().held).toEqual({ sysid: 1, kinds: ["compass"] });
+    // Accepted (saved): let go.
+    useCal.setState({ mag: { running: false, progress: {}, reports: { 0: { ...(report as object), autosaved: true } as never }, autosave: false } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useHold.getState().held).toBeNull();
+  });
+
+  it("stops the motors before letting the drone go", async () => {
+    fleet(1, [1]);
+    expect(await holdVehicle("motorTest")).toBe(true);
+    const order: string[] = [];
+    invoke.mockImplementation(async (cmd) => {
+      order.push(cmd as string);
+      return undefined;
+    });
+    stopThenRelease("motorTest", () => core.motorTestStop(4));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(order).toEqual(["motor_test_stop", "unlock_active"]);
     expect(useHold.getState().held).toBeNull();
   });
 });

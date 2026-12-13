@@ -1,7 +1,7 @@
 // DFU mode (BOOT held while plugging in): the ROM bootloader of STM32 and
 // AT32 chips. Flashes blank, bricked or Betaflight boards with the
 // ArduPilot bootloader (and firmware). Protocol lives in mavcraft-firmware.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import type { Channel, FirmwareChoice } from "./tools";
 
 export interface DfuBoard {

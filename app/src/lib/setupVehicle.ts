@@ -13,12 +13,12 @@
 //   another drone.
 import { create } from "zustand";
 import i18n from "../i18n";
-import { core } from "./core";
+import { core, onCoreEvent, type CoreEvent } from "./core";
 import { errorText } from "./actions";
 import { ask } from "./safety";
 import { shownSysid, useFleet, vehicleName } from "./fleet";
 import { useApp } from "./store";
-import { MOT_IDLE, useCal } from "./calibration";
+import { MOT_IDLE, magNeedsAccept, useCal } from "./calibration";
 import { PX4_CAL_IDLE, px4CalBusy, usePx4Cal } from "./px4";
 import { useEffect } from "react";
 
@@ -37,6 +37,14 @@ export function manyVehicles(): boolean {
 /** How often a hold is renewed; the core lets it go 6 s after the last renewal. */
 const RENEW_MS = 2000;
 
+/**
+ * This window's name for its holds. Each window, and each thing in it that
+ * holds the drone, keeps its own lease in the core (`<window>:<kind>`), so one
+ * window letting go never releases what another still runs.
+ */
+const WINDOW = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const owner = (kind: HoldKind) => `${WINDOW}:${kind}`;
+
 interface HoldState {
   /** The drone held, and what holds it (in this window). */
   held: { sysid: number; kinds: HoldKind[] } | null;
@@ -48,6 +56,8 @@ interface HoldState {
 export const useHold = create<HoldState>((set) => ({ held: null, lost: null, set: (p) => set(p) }));
 
 let timer: ReturnType<typeof setInterval> | null = null;
+/** Burst holds: when each lets go after its last use. */
+const idle: Partial<Record<HoldKind, ReturnType<typeof setTimeout>>> = {};
 
 function stopTimer() {
   if (timer) clearInterval(timer);
@@ -63,57 +73,99 @@ export async function holdVehicle(kind: HoldKind): Promise<boolean> {
   if (sysid === null) return false;
   const h = useHold.getState().held;
   if (h && h.sysid !== sysid) return false;
+  startLossWatch();
   try {
-    await core.lockActive(sysid, kind);
+    await core.lockActive(sysid, kind, owner(kind));
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
     return false;
   }
-  const kinds = h ? (h.kinds.includes(kind) ? h.kinds : [...h.kinds, kind]) : [kind];
+  const now = useHold.getState().held;
+  const kinds = now ? (now.kinds.includes(kind) ? now.kinds : [...now.kinds, kind]) : [kind];
   useHold.getState().set({ held: { sysid, kinds }, lost: null });
   if (!timer) timer = setInterval(() => void renew(), RENEW_MS);
   return true;
 }
 
-/** Let the drone go for `kind`; the last one out releases it in the core. */
+/** Let the drone go for `kind`. Its lease ends in the core; others held stay. */
 export function releaseVehicle(kind: HoldKind) {
   const h = useHold.getState().held;
   if (!h || !h.kinds.includes(kind)) return;
   const kinds = h.kinds.filter((k) => k !== kind);
-  if (kinds.length > 0) {
-    useHold.getState().set({ held: { ...h, kinds } });
-    return;
-  }
-  useHold.getState().set({ held: null });
-  stopTimer();
-  void core.unlockActive(h.sysid).catch(() => {});
+  useHold.getState().set({ held: kinds.length > 0 ? { ...h, kinds } : null });
+  if (kinds.length === 0) stopTimer();
+  void core.unlockActive(h.sysid, owner(kind)).catch(() => {});
+}
+
+/**
+ * Stop what runs on the held drone (motors, outputs), then let it go: the
+ * stop goes out while the drone is still held, so it can't reach another one.
+ */
+export function stopThenRelease(kind: HoldKind, stop: () => Promise<unknown>) {
+  const h = useHold.getState().held;
+  if (!h || !h.kinds.includes(kind)) return;
+  clearTimeout(idle[kind]);
+  void stop()
+    .catch(() => {})
+    .finally(() => releaseVehicle(kind));
 }
 
 async function renew() {
   const h = useHold.getState().held;
   if (!h) return stopTimer();
-  try {
-    await core.lockActive(h.sysid, h.kinds[0]);
-  } catch {
-    // The drone dropped off (or the link closed): whatever ran on it is over.
-    vehicleLost(h.sysid, h.kinds[0]);
+  for (const kind of h.kinds) {
+    try {
+      await core.lockActive(h.sysid, kind, owner(kind));
+    } catch {
+      // The drone dropped off (or stopped answering): whatever ran on it is over.
+      if (useHold.getState().held?.sysid === h.sysid) vehicleLost(h.sysid, kind);
+      return;
+    }
   }
 }
 
 /** The held drone is gone: stop what ran on it here, and say so. */
 export function vehicleLost(sysid: number, kind: HoldKind) {
   stopTimer();
+  const h = useHold.getState().held;
   const name = vehicleName(sysid);
   useHold.getState().set({ held: null, lost: { sysid, name, kind } });
+  for (const k of h?.sysid === sysid ? h.kinds : [kind]) void core.unlockActive(sysid, owner(k)).catch(() => {});
   // Nothing more is sent for it: the calibration screens go back to the start.
   const c = useCal.getState();
   c.set({
     accel: c.accel.status === "running" || c.accel.status === "starting" ? { status: "idle", pos: 0, confirmed: 0 } : c.accel,
-    mag: c.mag.running ? { ...c.mag, running: false } : c.mag,
+    mag: c.mag.running || magNeedsAccept(c.mag) ? { ...c.mag, running: false, progress: {}, reports: {} } : c.mag,
     mot: c.mot.running ? MOT_IDLE : c.mot,
   });
   if (px4CalBusy(usePx4Cal.getState().cal)) usePx4Cal.getState().set({ ...PX4_CAL_IDLE });
   useApp.getState().toast("error", t("setupVehicle.lost", { name, what: t(`setupVehicle.what.${kind}`) }));
+}
+
+/**
+ * The core says a drone or link went away. The calibration screens reset on
+ * the same events, which would look like a normal end and let go quietly
+ * (auto-releases below wait a tick for this): record the loss first.
+ */
+export function onLossEvent(e: CoreEvent) {
+  const h = useHold.getState().held;
+  if (!h) return;
+  if (e.type === "vehicleLost" && e.sysid === h.sysid) return vehicleLost(h.sysid, h.kinds[0]);
+  if (e.type === "linkClosed") {
+    const vs = useFleet.getState().vehicles;
+    const v = vs.find((x) => x.sysid === h.sysid);
+    // The held drone's link, or the only link there is.
+    if ((v && v.link === e.url) || vs.length <= 1) vehicleLost(h.sysid, h.kinds[0]);
+  }
+}
+
+let watching = false;
+function startLossWatch() {
+  if (watching) return;
+  watching = true;
+  void onCoreEvent(onLossEvent).catch(() => {
+    watching = false;
+  });
 }
 
 /**
@@ -149,8 +201,6 @@ export function useHeldWhile(kind: HoldKind, on: boolean) {
   useEffect(() => () => releaseVehicle(kind), [kind]);
 }
 
-const idle: Partial<Record<HoldKind, ReturnType<typeof setTimeout>>> = {};
-
 /**
  * Motor tests come in short bursts: ask once, hold the drone while the page is
  * in use, and let it go `ms` after the last burst (or when the page closes).
@@ -165,14 +215,20 @@ export async function burstOnVehicle(kind: HoldKind, ms = 30000): Promise<boolea
 }
 
 // Calibrations end on the vehicle's word (done, failed, cancelled): let the drone go then.
+// A tick later, so a lost drone (same events reset these) is recorded as lost first.
+function releaseSoon(kind: HoldKind) {
+  setTimeout(() => releaseVehicle(kind), 0);
+}
 useCal.subscribe((c, was) => {
   const accelOn = (a: typeof c.accel) => a.status === "starting" || a.status === "running" || a.status === "cancelling";
-  if (accelOn(was.accel) && !accelOn(c.accel)) releaseVehicle("accel");
-  if (was.mag.running && !c.mag.running) releaseVehicle("compass");
-  if (was.mot.running && !c.mot.running) releaseVehicle("compassMot");
+  if (accelOn(was.accel) && !accelOn(c.accel)) releaseSoon("accel");
+  // Compass results waiting for Accept still belong to this drone: held until saved or dropped.
+  const magOn = (m: typeof c.mag) => m.running || magNeedsAccept(m);
+  if (magOn(was.mag) && !magOn(c.mag)) releaseSoon("compass");
+  if (was.mot.running && !c.mot.running) releaseSoon("compassMot");
 });
 usePx4Cal.subscribe((c, was) => {
-  if (px4CalBusy(was.cal) && !px4CalBusy(c.cal)) releaseVehicle("px4Cal");
+  if (px4CalBusy(was.cal) && !px4CalBusy(c.cal)) releaseSoon("px4Cal");
 });
 
 /** The drone the selector would switch to, unless something holds this one. Text of the refusal, or null. */
@@ -185,5 +241,6 @@ export function switchBlocked(): string | null {
 /** Forget holds (tests). */
 export function resetHolds() {
   stopTimer();
+  for (const k of Object.keys(idle) as HoldKind[]) clearTimeout(idle[k]);
   useHold.setState({ held: null, lost: null });
 }

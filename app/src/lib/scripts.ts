@@ -1,7 +1,7 @@
 // Lua script manager (Tools > Scripts): the vehicle's scripts folder over
 // MAVFTP, an editor buffer per open script, the scripting engine's output
 // and errors from STATUSTEXT, and ArduPilot's applet gallery.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import type { StatusText, VehicleClass } from "./core";
 import type { DirEntry } from "./tools";
