@@ -10,6 +10,7 @@ const settings = (over: Partial<Parameters<typeof keptStreams>[0]> = {}) => ({
   videoAutoStart: true,
   videoTiles: [] as { url: string; x: number; y: number; w: number }[],
   minimized: [] as string[],
+  mainView: "map" as "map" | "video",
   ...over,
 });
 const tile = (url: string) => ({ url, x: 0, y: 0, w: 320 });
@@ -25,6 +26,13 @@ describe("share video off the Fly page", () => {
     expect(keptStreams(s as never, [])).toEqual(["rtsp://b/2"]);
     expect(keptStreams(settings() as never, ["udp://0.0.0.0:5600"])).toEqual([]);
     expect(keptStreams(settings({ videoAutoStart: false }) as never, [])).toEqual([]);
+  });
+
+  it("keeps the main video when it fills the view even with the panel minimized, and no tiles on a phone", () => {
+    const s = settings({ minimized: ["mainPanel"], videoTiles: [tile("rtsp://a/1")] });
+    expect(keptStreams({ ...s, mainView: "video" } as never, [])).toEqual(["udp://0.0.0.0:5600", "rtsp://a/1"]);
+    expect(keptStreams(s as never, [], { mapDetached: true })).toEqual(["udp://0.0.0.0:5600", "rtsp://a/1"]);
+    expect(keptStreams(settings({ videoTiles: [tile("rtsp://a/1")] }) as never, [], { phone: true })).toEqual(["udp://0.0.0.0:5600"]);
   });
 
   it("only keeps streams that can be decoded with no view (not MJPEG, demo, capture or terrain)", () => {
@@ -62,6 +70,10 @@ describe("share video off the Fly page", () => {
     expect(pictureOf(url)).toBe(canvas);
     feed(new ArrayBuffer(4));
     expect(pushed).toHaveLength(1);
+    // Stats and sender notices arrive while playing and don't stop the picture.
+    status({ code: "video.stats" });
+    status({ code: "video.sources" });
+    expect(pictureOf(url)).toBe(canvas);
     status({ code: "video.stalled" });
     expect(pictureOf(url)).toBeNull();
     stop();

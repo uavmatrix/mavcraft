@@ -10,6 +10,7 @@ import { keepStream, keptStreams, type KeepIo } from "../lib/shareKeep";
 import { wantVideo } from "../lib/shareVideo";
 import { useApp } from "../lib/store";
 import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
+import { isPhone } from "../lib/platform";
 
 const io: KeepIo = {
   canvas: () => document.createElement("canvas"),
@@ -24,7 +25,7 @@ const io: KeepIo = {
 export function ShareVideoKeeper() {
   const videoOn = useSharePrefs((p) => p.video);
   const want = useShare((s) => wantVideo(isSharing(s.info), videoOn, s.info?.status.viewers ?? 0));
-  const urls = useApp((s) => (want ? keptStreams(s.settings, s.detached).join("\n") : ""));
+  const urls = useApp((s) => (want ? keptStreams(s.settings, s.detached, { mapDetached: s.mapDetached, phone: isPhone }).join("\n") : ""));
   if (!urls || !hasWebCodecs) return null;
   return (
     <>

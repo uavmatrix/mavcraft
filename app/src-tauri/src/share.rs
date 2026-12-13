@@ -190,15 +190,18 @@ fn run(
             let started = Instant::now();
             let opts_now = opts.lock().unwrap().clone();
             let mut ids = shared_ids.lock().unwrap();
+            let now = Instant::now();
             let fleet: Vec<Seen> = gcs
                 .fleet()
                 .iter()
-                .filter(|v| opts_now.vehicles.is_empty() || opts_now.vehicles.contains(&v.sysid))
                 .map(|f| {
                     let mut v = Seen::from(f);
-                    v.armed_s = armed_for(&mut armed_at, v.sysid, v.armed, Instant::now());
+                    // Every vehicle, shared or not, so a disarm while one isn't
+                    // shared still starts its next flight's time from zero.
+                    v.armed_s = armed_for(&mut armed_at, v.sysid, v.armed, now);
                     v
                 })
+                .filter(|v| opts_now.vehicles.is_empty() || opts_now.vehicles.contains(&v.sysid))
                 .collect();
             let frame = StateFrame {
                 t: SystemTime::now()
