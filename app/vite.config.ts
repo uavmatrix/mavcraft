@@ -1,7 +1,7 @@
 import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { cpSync, createReadStream, existsSync, statSync } from "node:fs";
+import { cpSync, createReadStream, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, normalize } from "node:path";
 import { createRequire } from "node:module";
 
@@ -35,8 +35,29 @@ function cesiumAssets(): Plugin {
   };
 }
 
+// index.html's "web view too old" message runs before the app bundle, so it
+// gets each locale's webviewTooOld strings written into it here.
+function webviewStrings(): Plugin {
+  return {
+    name: "webview-strings",
+    transformIndexHtml(html) {
+      const dir = join(import.meta.dirname, "src/locales");
+      const strings: Record<string, unknown> = {};
+      for (const file of readdirSync(dir)) {
+        if (extname(file) !== ".json") continue;
+        const t = JSON.parse(readFileSync(join(dir, file), "utf8")).webviewTooOld;
+        if (t) strings[file.slice(0, -".json".length)] = t;
+      }
+      if (!strings.en) throw new Error("src/locales/en.json has no webviewTooOld strings");
+      // Escaped so no string can end the inline <script>.
+      const json = JSON.stringify(strings).replace(/</g, "\\u003c");
+      return html.replace("{ /* webview-strings */ }", json);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), cesiumAssets()],
+  plugins: [react(), tailwindcss(), cesiumAssets(), webviewStrings()],
   clearScreen: false,
   server: {
     port: 1420,

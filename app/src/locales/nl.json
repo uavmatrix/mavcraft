@@ -3571,5 +3571,12 @@
       "left": "links",
       "frontLeft": "voor links"
     }
+  },
+  "webviewTooOld": {
+    "title": "De webweergave van dit apparaat is te oud",
+    "needsAndroid": "De app heeft Android System WebView {{min}} of nieuwer nodig. Dit apparaat heeft versie {{version}}.",
+    "needsWindows": "De app heeft Microsoft Edge WebView2 {{min}} of nieuwer nodig. Dit apparaat heeft versie {{version}}.",
+    "fixAndroid": "Open Google Play, zoek naar ‘Android System WebView’ en werk het bij (en Chrome), start daarna de app opnieuw.",
+    "fixWindows": "Installeer of werk de Microsoft Edge WebView2 Runtime bij en start daarna de app opnieuw."
   }
 }

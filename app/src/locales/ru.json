@@ -3587,5 +3587,12 @@
       "left": "слева",
       "frontLeft": "спереди слева"
     }
+  },
+  "webviewTooOld": {
+    "title": "Веб-просмотр на этом устройстве устарел",
+    "needsAndroid": "Приложению нужен Android System WebView {{min}} или новее. На этом устройстве версия {{version}}.",
+    "needsWindows": "Приложению нужен Microsoft Edge WebView2 {{min}} или новее. На этом устройстве версия {{version}}.",
+    "fixAndroid": "Откройте Google Play, найдите «Android System WebView» и обновите его (и Chrome), затем снова запустите приложение.",
+    "fixWindows": "Установите или обновите Microsoft Edge WebView2 Runtime, затем снова запустите приложение."
   }
 }

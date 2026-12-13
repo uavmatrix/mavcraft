@@ -4001,5 +4001,12 @@
       "left": "trái",
       "frontLeft": "trước trái"
     }
+  },
+  "webviewTooOld": {
+    "title": "Web view của thiết bị này quá cũ",
+    "needsAndroid": "Ứng dụng cần Android System WebView {{min}} trở lên. Thiết bị này có phiên bản {{version}}.",
+    "needsWindows": "Ứng dụng cần Microsoft Edge WebView2 {{min}} trở lên. Thiết bị này có phiên bản {{version}}.",
+    "fixAndroid": "Mở Google Play, tìm “Android System WebView” và cập nhật nó (cùng Chrome), rồi mở lại ứng dụng.",
+    "fixWindows": "Cài đặt hoặc cập nhật Microsoft Edge WebView2 Runtime, rồi mở lại ứng dụng."
   }
 }

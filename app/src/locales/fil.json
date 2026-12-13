@@ -4002,5 +4002,12 @@
       "left": "kaliwa",
       "frontLeft": "harap kaliwa"
     }
+  },
+  "webviewTooOld": {
+    "title": "Masyadong luma ang web view ng device na ito",
+    "needsAndroid": "Kailangan ng app ang Android System WebView {{min}} o mas bago. Bersyon {{version}} ang nasa device na ito.",
+    "needsWindows": "Kailangan ng app ang Microsoft Edge WebView2 {{min}} o mas bago. Bersyon {{version}} ang nasa device na ito.",
+    "fixAndroid": "Buksan ang Google Play, hanapin ang “Android System WebView” at i-update ito (pati ang Chrome), saka buksan muli ang app.",
+    "fixWindows": "I-install o i-update ang Microsoft Edge WebView2 Runtime, saka buksan muli ang app."
   }
 }

@@ -4001,5 +4001,12 @@
       "left": "kiri",
       "frontLeft": "hadapan kiri"
     }
+  },
+  "webviewTooOld": {
+    "title": "Paparan web peranti ini terlalu lama",
+    "needsAndroid": "Aplikasi memerlukan Android System WebView {{min}} atau lebih baharu. Peranti ini mempunyai versi {{version}}.",
+    "needsWindows": "Aplikasi memerlukan Microsoft Edge WebView2 {{min}} atau lebih baharu. Peranti ini mempunyai versi {{version}}.",
+    "fixAndroid": "Buka Google Play, cari “Android System WebView” dan kemas kininya (serta Chrome), kemudian buka semula aplikasi.",
+    "fixWindows": "Pasang atau kemas kini Microsoft Edge WebView2 Runtime, kemudian buka semula aplikasi."
   }
 }

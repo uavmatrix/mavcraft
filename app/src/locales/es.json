@@ -3571,5 +3571,12 @@
       "left": "izquierda",
       "frontLeft": "delante izquierda"
     }
+  },
+  "webviewTooOld": {
+    "title": "La vista web de este dispositivo es demasiado antigua",
+    "needsAndroid": "La app necesita Android System WebView {{min}} o posterior. Este dispositivo tiene la versión {{version}}.",
+    "needsWindows": "La app necesita Microsoft Edge WebView2 {{min}} o posterior. Este dispositivo tiene la versión {{version}}.",
+    "fixAndroid": "Abre Google Play, busca «Android System WebView» y actualízalo (y Chrome); luego vuelve a abrir la app.",
+    "fixWindows": "Instala o actualiza Microsoft Edge WebView2 Runtime y vuelve a abrir la app."
   }
 }

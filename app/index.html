@@ -15,6 +15,8 @@
       the app, so say how to fix it instead of showing a blank or broken window. Plain ES5 on
       purpose, so it parses on any webview. Android System WebView updates from Google Play;
       Windows uses the Edge WebView2 Runtime. WebKit webviews (macOS, Linux) are not checked.
+      The texts are each locale's "webviewTooOld" strings, put in by vite.config.ts
+      (webviewStrings), in the saved UI language, else the system language, else English.
     -->
     <script>
       (function () {
@@ -23,18 +25,40 @@
         var m = /Chrome\/(\d+)/.exec(ua);
         if (!m || parseInt(m[1], 10) >= MIN_CHROME) return;
         window.__unsupportedWebView = true;
+        var STRINGS = { /* webview-strings */ };
+        var RTL = { he: true };
+        function match(tag) {
+          if (!tag) return null;
+          var t = String(tag).toLowerCase().replace(/_/g, "-");
+          if (t.split("-")[0] === "zh") return /-(tw|hk|mo|hant)(-|$)/.test(t) ? "zh-Hant" : "zh-Hans";
+          for (var code in STRINGS) if (code.toLowerCase() === t) return code;
+          var primary = t.split("-")[0];
+          for (code in STRINGS) if (code.toLowerCase() === primary) return code;
+          return null;
+        }
+        var lang = null;
+        try { lang = match(localStorage.getItem("mavcraft.language")); } catch (e) {}
+        var tags = navigator.languages || [navigator.language];
+        for (var i = 0; !lang && i < tags.length; i++) lang = match(tags[i]);
+        lang = lang || "en";
+        var s = STRINGS[lang] || STRINGS.en || {};
+        var en = STRINGS.en || {};
+        function text(key) {
+          return String(s[key] || en[key] || "")
+            .replace("{{min}}", MIN_CHROME)
+            .replace("{{version}}", m[1])
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;");
+        }
         var android = /Android/.test(ua);
-        var fix = android
-          ? "Open Google Play, search for \u201cAndroid System WebView\u201d and update it (and Chrome), then start the app again."
-          : "Install or update the Microsoft Edge WebView2 Runtime, then start the app again.";
+        document.documentElement.lang = lang;
+        document.documentElement.dir = RTL[lang] ? "rtl" : "ltr";
         var root = document.getElementById("root");
         root.setAttribute("style", "min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#09090b;color:#e4e4e7;font:15px/1.5 system-ui,sans-serif;text-align:center");
         root.innerHTML =
           '<div style="max-width:28rem">' +
-          '<div style="font-size:18px;font-weight:600;color:#fafafa">This device\u2019s web view is too old</div>' +
-          '<p style="margin:8px 0 0">The app needs ' + (android ? "Android System WebView" : "Microsoft Edge WebView2") +
-          " version " + MIN_CHROME + " or newer. This device has version " + m[1] + ".</p>" +
-          '<p style="margin:8px 0 0">' + fix + "</p></div>";
+          '<div style="font-size:18px;font-weight:600;color:#fafafa">' + text("title") + "</div>" +
+          '<p style="margin:8px 0 0">' + text(android ? "needsAndroid" : "needsWindows") + "</p>" +
+          '<p style="margin:8px 0 0">' + text(android ? "fixAndroid" : "fixWindows") + "</p></div>";
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

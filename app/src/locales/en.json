@@ -5414,5 +5414,12 @@
         "mission": "Arm and fly the mission instead"
       }
     }
+  },
+  "webviewTooOld": {
+    "title": "This device’s web view is too old",
+    "needsAndroid": "The app needs Android System WebView {{min}} or newer. This device has version {{version}}.",
+    "needsWindows": "The app needs Microsoft Edge WebView2 {{min}} or newer. This device has version {{version}}.",
+    "fixAndroid": "Open Google Play, search for “Android System WebView” and update it (and Chrome), then start the app again.",
+    "fixWindows": "Install or update the Microsoft Edge WebView2 Runtime, then start the app again."
   }
 }
