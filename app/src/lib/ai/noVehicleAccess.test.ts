@@ -15,7 +15,7 @@ const files = Object.keys(sources);
 const src = (f: string) => sources[f];
 
 /** Modules that send to the vehicle or wrap something that does. */
-const FORBIDDEN = ["safety", "actions", "fleet", "fleetMission", "joystick", "missionSync", "calibration", "outputs", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
+const FORBIDDEN = ["safety", "actions", "fleet", "fleetMission", "joystick", "missionSync", "calibration", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
 
 describe("the assistant can't reach the flight controller", () => {
   it("checks the assistant's files", () => expect(files.length).toBeGreaterThanOrEqual(10));
@@ -53,6 +53,20 @@ describe("the assistant can't reach the flight controller", () => {
     expect(from.sort()).toEqual(["./core", "./geo", "./missionCommands"]);
     expect(m).toMatch(/import type \{ MissionItem \} from "\.\/core"/);
     expect(m).not.toMatch(/\bcore\.|invoke\s*[<(]/);
+  });
+
+  it("the button rules and output tables the assistant checks buttons with are plain helpers, not senders", () => {
+    const raw = import.meta.glob(["../outputs.ts", "../actionButtons.ts", "../panelRequest.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(raw)).toHaveLength(3);
+    for (const [f, m] of Object.entries(raw)) {
+      expect(m, `${f} talks to the core`).not.toMatch(/\bcore\.[a-zA-Z]|invoke\s*[<(]|@tauri-apps/);
+      for (const x of m.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s+from\s+"([^"]+)"/g)) {
+        const mod = x[3].split("/").pop()!;
+        // safety.ts is imported for its mode lists only (DANGER_MODES, SAFE_MODES), never guard().
+        if (mod === "safety") expect(x[2], `${f} imports from safety`).not.toMatch(/\bguard\b/);
+        else expect(FORBIDDEN, `${f} imports ${x[3]}`).not.toContain(mod);
+      }
+    }
   });
 
   it("the shell side has no vehicle access either", () => {

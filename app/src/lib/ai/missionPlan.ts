@@ -40,12 +40,22 @@ export interface PlanContext {
 
 export type CenterRef = "home" | "vehicle" | "map" | { lat: number; lon: number };
 
+/** What happens at a waypoint: wait there, then move a servo (a payload drop). */
+export interface PointActions {
+  /** Seconds to wait at the point before going on (copters; planes fly through). */
+  hold_s?: number;
+  /** DO_SET_SERVO right after the point: runs once the vehicle reaches it (and has held). */
+  servo?: { channel: number; pwm: number };
+}
+
+export const CMD_DO_SET_SERVO = 183;
+
 export interface MissionRequest {
   center?: CenterRef;
   /** Explicit points. */
-  waypoints?: { lat: number; lon: number; alt?: number }[];
+  waypoints?: ({ lat: number; lon: number; alt?: number } & PointActions)[];
   /** Points as metres north and east of the centre. */
-  offsets?: { north_m: number; east_m: number; alt?: number }[];
+  offsets?: ({ north_m: number; east_m: number; alt?: number } & PointActions)[];
   /** N points on a circle around the centre. */
   circle?: { radius_m: number; count: number; start_bearing_deg?: number; counter_clockwise?: boolean };
   survey?: {
@@ -92,6 +102,8 @@ export interface MissionDraft {
     max_alt_m: number | null;
     max_from_home_m: number | null;
     photos: number | null;
+    /** DO_SET_SERVO rows: channel, PWM and the waypoint number they follow. */
+    servo?: { channel: number; pwm: number; after_wp: number }[];
     survey?: { area_m2: number; lanes: number; lane_spacing_m: number; photo_every_m: number; speed_ms: number; gsd_cm?: number };
   };
   warnings: string[];
@@ -236,14 +248,14 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
     return finish(items, items.length - base.length, replace, survey, surveySummary, warnings, pc, anchor, source);
   }
 
-  let pts: { lat: number; lon: number; alt?: number }[];
+  let pts: ({ lat: number; lon: number; alt?: number } & PointActions)[];
   if (req.waypoints?.length) {
     if (!req.waypoints.every(validLL)) return { error: "a waypoint has an invalid lat/lon" };
     pts = req.waypoints;
   } else if (req.offsets?.length) {
     const f = frameAt(c!);
     if (!req.offsets.every((o) => ok(o.north_m) && ok(o.east_m))) return { error: "offsets need north_m and east_m numbers" };
-    pts = req.offsets.map((o) => ({ ...f.from({ x: o.east_m, y: o.north_m }), alt: o.alt }));
+    pts = req.offsets.map((o) => ({ ...f.from({ x: o.east_m, y: o.north_m }), alt: o.alt, hold_s: o.hold_s, servo: o.servo }));
   } else {
     const k = req.circle!;
     if (!ok(k.radius_m) || k.radius_m < 2 || k.radius_m > MAX_REACH_M) return { error: `radius_m must be 2 to ${MAX_REACH_M}` };
@@ -260,7 +272,23 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
   if (pts.length > MAX_POINTS) return { error: `at most ${MAX_POINTS} waypoints at once` };
   if (!ground) for (const p of pts) if (p.alt !== undefined && !(ok(p.alt) && altOk(p.alt))) return { error: `every point's alt must be ${ALT_MIN} to ${ALT_MAX} m above home` };
   const wpAlt = (a: number | undefined) => (ground ? 0 : ok(a) ? a : alt);
-  const rows = pts.map((p) => newWaypoint(0, p.lat, p.lon, wpAlt(p.alt), FRAME_RELATIVE));
+  // Servo actions at points: checked first, a wrong channel must not reach the plan.
+  for (const p of pts) {
+    if (p.hold_s !== undefined && !(ok(p.hold_s) && p.hold_s >= 0 && p.hold_s <= 3600)) return { error: "hold_s must be 0 to 3600 seconds" };
+    if (p.servo === undefined) continue;
+    if (v.firmware !== "ardupilot") return { error: "servo actions in a mission (DO_SET_SERVO) are drafted for ArduPilot only; on PX4 a payload is released through its gripper/actuator setup" };
+    const { channel, pwm } = p.servo ?? {};
+    if (!(Number.isInteger(channel) && channel >= 1 && channel <= 16)) return { error: "servo channel must be 1 to 16" };
+    if (!(Number.isInteger(pwm) && pwm >= 800 && pwm <= 2200)) return { error: "servo pwm must be 800 to 2200" };
+  }
+  const rows: MissionItem[] = [];
+  for (const p of pts) {
+    const wp = newWaypoint(0, p.lat, p.lon, wpAlt(p.alt), FRAME_RELATIVE);
+    if (ok(p.hold_s) && p.hold_s > 0) wp.param1 = p.hold_s;
+    rows.push(wp);
+    if (p.servo) rows.push({ seq: 0, frame: FRAME_MISSION, command: CMD_DO_SET_SERVO, autocontinue: true, param1: p.servo.channel, param2: p.servo.pwm, param3: 0, param4: 0, x: 0, y: 0, z: 0 });
+  }
+  if (rows.some((r) => r.command === CMD_DO_SET_SERVO)) warnings.push("dropDelay");
   const at = insertAt(base);
   const before = base.slice(0, at);
   const after = base.slice(at);
@@ -313,10 +341,22 @@ function finish(
       max_alt_m: st ? Math.round(st.maxAlt) : null,
       max_from_home_m: st ? Math.round(st.maxFromHome) : null,
       photos: st ? st.photos : null,
+      ...(servoRows(items).length ? { servo: servoRows(items) } : {}),
       survey: surveySummary,
     },
     warnings,
   };
+}
+
+/** DO_SET_SERVO rows and the waypoint (row number) each follows. */
+function servoRows(items: MissionItem[]): { channel: number; pwm: number; after_wp: number }[] {
+  const out: { channel: number; pwm: number; after_wp: number }[] = [];
+  let last = 0;
+  items.forEach((it, i) => {
+    if (it.command === CMD.NAV_WAYPOINT && i > 0) last = i;
+    if (it.command === CMD_DO_SET_SERVO) out.push({ channel: it.param1, pwm: it.param2, after_wp: last });
+  });
+  return out;
 }
 
 function clamp(v: number, lo: number, hi: number) {

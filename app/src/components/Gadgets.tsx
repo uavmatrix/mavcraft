@@ -20,7 +20,8 @@ import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
 import { CockpitList } from "./Cockpits";
-import { ButtonPanel, type PanelMenuAt } from "./ButtonPanel";
+import { ButtonPanel, bindTo, type PanelMenuAt } from "./ButtonPanel";
+import { usePanelRequest } from "../lib/panelRequest";
 import { PanelTemplateList } from "./PanelTemplates";
 import { panelFrom } from "../lib/panelTemplates";
 import { panelSize, starterButtons } from "../lib/actionButtons";
@@ -272,6 +273,7 @@ export function GadgetLayer() {
   useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
   useEffect(() => () => watchMavKeys([]), []);
   useDefaultFlightGadget();
+  usePanelRequests();
   return (
     <>
       {gadgets.map((g) => (
@@ -279,6 +281,30 @@ export function GadgetLayer() {
       ))}
     </>
   );
+}
+
+/**
+ * A button asked for from outside the Fly view (the assistant's "Add to Fly
+ * view"): into the named Control panel when it is still open here, else a new
+ * panel; then its editor opens. Adding it sends nothing.
+ */
+function usePanelRequests() {
+  const req = usePanelRequest((r) => r.request);
+  useEffect(() => {
+    if (!req || BOARD) return;
+    const b = bindTo(req.button);
+    const s = useApp.getState();
+    const into = req.into ? s.settings.gadgets.find((g) => g.id === req.into && g.kind === "buttons" && g.board === BOARD) : undefined;
+    if (into) {
+      const buttons = [...(into.buttons ?? []), b];
+      const fit = panelSize(buttons.length, into.cols, !!into.title);
+      const grow = into.locked ? {} : { w: Math.max(into.w, fit.w), h: Math.max(into.h, fit.h) };
+      s.setSettings({ gadgets: s.settings.gadgets.map((g) => (g.id === into.id ? { ...g, buttons, ...grow } : g)) });
+    } else {
+      addGadget("buttons", "", NaN, { buttons: [b], ...(req.title ? { title: req.title } : {}), ...panelSize(1, undefined, !!req.title) });
+    }
+    usePanelRequest.setState({ request: null, edit: b.id });
+  }, [req]);
 }
 
 function GadgetFrame({ g }: { g: GadgetCfg }) {

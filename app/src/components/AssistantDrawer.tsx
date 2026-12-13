@@ -6,9 +6,9 @@
 // anything to the flight controller (lib/ai).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, Copy, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, LayoutGrid, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
-import { applySetting, openPage, openSetting, putInPlan, stageInParams, useApplied, type PutResult } from "../lib/ai/apply";
+import { addToFly, applySetting, openPage, openSetting, putInPlan, stageInParams, useApplied, type PutResult } from "../lib/ai/apply";
 import { fmtDuration } from "../lib/mission";
 import { fmtDist } from "../lib/units";
 import { vehicleKey } from "../lib/ai/context";
@@ -262,6 +262,8 @@ function Answer({ item }: { item: ChatItem }) {
           <PageCard key={i} p={p} />
         ) : p.kind === "mission" ? (
           <MissionCard key={i} p={p} />
+        ) : p.kind === "button" ? (
+          <ButtonCard key={i} p={p} />
         ) : null,
       )}
     </div>
@@ -396,6 +398,7 @@ function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
     sm.time_s !== null ? fmtDuration(sm.time_s) : null,
     sm.max_alt_m !== null ? t("ai.mission.maxAlt", { alt: sm.max_alt_m }) : null,
     sm.photos ? t("ai.mission.photos", { count: sm.photos }) : null,
+    sm.servo?.length ? t("ai.mission.servo", { count: sm.servo.length }) : null,
   ].filter(Boolean);
   const air = p.airspace;
   return (
@@ -416,6 +419,11 @@ function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
             })}
           </div>
         )}
+        {sm.servo?.map((x, i) => (
+          <div key={i} className="num text-[11px] text-dim">
+            {t("ai.mission.servoAt", { n: x.channel, pwm: x.pwm, row: x.after_wp })}
+          </div>
+        ))}
         {p.why && <div className="text-[11.5px] text-muted">{p.why}</div>}
       </div>
       {[
@@ -450,6 +458,59 @@ function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
         <span className={`ms-auto text-[10.5px] ${refused ? "text-warn" : "text-dim"}`} data-ai-refused={refused ?? undefined}>
           {refused ? t(`ai.mission.${refused}`) : t("ai.mission.youWrite")}
         </span>
+      </div>
+    </div>
+  );
+}
+
+function ButtonCard({ p }: { p: Extract<Proposal, { kind: "button" }> }) {
+  const { t } = useTranslation();
+  const done = useApplied((a) => a.done.includes(p));
+  const [refused, setRefused] = useState(false);
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
+  const b = p.button;
+  return (
+    <div className="rounded-[9px] border border-primary/45 bg-primary/5 overflow-hidden" data-ai-card="button">
+      <div className="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-primary/25 text-[10.5px] font-semibold tracking-[.06em] uppercase text-primary">
+        <LayoutGrid size={12} />
+        {t(done ? "ai.button.titleAdded" : "ai.button.title")}
+      </div>
+      <div className="px-2.5 py-1.5 flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <span className="rounded-md border border-line bg-raised px-2.5 py-1 text-[12.5px] font-semibold">{b.label}</span>
+          <span className="text-[11px] text-dim">{p.into ? t("ai.button.into", { panel: p.into.title || t("ai.button.untitled") }) : p.title ? t("ai.button.newPanelNamed", { title: p.title }) : t("ai.button.newPanel")}</span>
+        </div>
+        {p.does.map((d) => (
+          <div key={d} className="num text-[12px]">
+            {d}
+          </div>
+        ))}
+        <div className="text-[11px] text-dim">{t(`ai.button.confirm.${b.confirm ?? "none"}`)}</div>
+        {p.why && <div className="text-[11.5px] text-muted">{p.why}</div>}
+      </div>
+      {p.warnings.map((w) => (
+        <div key={w} className="flex gap-1.5 px-2.5 py-1.5 bg-warn/8 border-t border-warn/25 text-warn text-[11.5px] leading-snug">
+          <TriangleAlert size={13} className="shrink-0 mt-px" />
+          {t(`ai.button.warn.${w}`, { defaultValue: w })}
+        </div>
+      ))}
+      <div className="flex items-center gap-1.5 px-2.5 py-2 border-t border-primary/20">
+        <button
+          className={`btn h-7 px-2 text-xs whitespace-nowrap ${done ? "" : "btn-primary"}`}
+          disabled={done}
+          onClick={() => setRefused(addToFly(p) === "otherVehicle")}
+          data-ai-add-button
+        >
+          {done ? <Check size={12} /> : <LayoutGrid size={12} />}
+          {done ? t("ai.button.added") : t("ai.button.add")}
+        </button>
+        {!done && (
+          <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => setGone(true)}>
+            {t("ai.card.dismiss")}
+          </button>
+        )}
+        <span className={`ms-auto text-[10.5px] ${refused ? "text-warn" : "text-dim"}`}>{refused ? t("ai.button.otherVehicle") : done ? t("ai.button.check") : t("ai.button.youPress")}</span>
       </div>
     </div>
   );

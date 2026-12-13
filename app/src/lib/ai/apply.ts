@@ -15,6 +15,8 @@ import { missionKey } from "./missionPlan";
 import { vehicleKey } from "./context";
 import { stageParam } from "./stage";
 import type { Proposal } from "./tools";
+import { usePanelRequest } from "../panelRequest";
+import { newButtonId } from "../actionButtons";
 
 /** Stage parameter proposals in the Params page and open it on them. */
 export function stageInParams(ps: Proposal[]): boolean {
@@ -94,6 +96,26 @@ export function putInPlan(p: Extract<Proposal, { kind: "mission" }>): PutResult 
   useApplied.setState((a) => ({ done: [...a.done, p] }));
   if (s.view !== "plan" && !currentCal()) s.set({ view: "plan" });
   useApp.getState().closeUnpinnedDrawers();
+  return "ok";
+}
+
+export type AddResult = "ok" | "done" | "otherVehicle";
+
+/**
+ * Put a prepared Control panel button on the Fly view: into the panel named
+ * on the card, or a new one, with the button's editor open so the user sees
+ * what it sends. It is only a button: nothing is sent until the user presses
+ * it, with its confirmation (guard() in buttonSend). Refused when another
+ * vehicle is shown than the one it was checked against.
+ */
+export function addToFly(p: Extract<Proposal, { kind: "button" }>): AddResult {
+  if (useApplied.getState().done.includes(p)) return "done";
+  if (p.vehicle !== null && (vehicleKey() ?? null) !== p.vehicle) return "otherVehicle";
+  const s = useApp.getState();
+  usePanelRequest.setState({ request: { button: { ...p.button, id: newButtonId() }, into: p.into?.id, title: p.title } });
+  useApplied.setState((a) => ({ done: [...a.done, p] }));
+  if (s.view !== "fly" && !currentCal()) s.set({ view: "fly" });
+  s.closeUnpinnedDrawers();
   return "ok";
 }
 
