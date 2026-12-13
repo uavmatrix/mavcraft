@@ -296,7 +296,11 @@ fn app_version() -> AppVersion {
 #[tauri::command]
 fn open_url(_app: tauri::AppHandle, url: String) -> Result<(), String> {
     let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
-    if !matches!(parsed.scheme(), "https" | "mailto") {
+    // Plain http only to a device on the local network (a WiFi module's
+    // own web page, such as DroneBridge's at 192.168.2.1).
+    let local_http = parsed.scheme() == "http"
+        && matches!(parsed.host(), Some(url::Host::Ipv4(ip)) if ip.is_private() || ip.is_link_local());
+    if !matches!(parsed.scheme(), "https" | "mailto") && !local_http {
         return Err("only https and mailto links can be opened".into());
     }
     #[cfg(mobile)]

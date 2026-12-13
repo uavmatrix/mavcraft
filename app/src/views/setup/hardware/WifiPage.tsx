@@ -23,6 +23,7 @@ import {
   type WifiBridgeView,
   type WifiSettings,
 } from "../../../lib/wifiBridge";
+import { openExternal } from "../../../lib/help";
 import { Lead } from "../common";
 import { Notice, Stat, StatStrip } from "./common";
 
@@ -131,7 +132,7 @@ function StateChip({ view, heard }: { view: WifiBridgeView | null; heard: boolea
   const [cls, key] = view?.restarting
     ? ["border-warn/50 bg-warn/10 text-warn", "wifi.state.restarting"]
     : heard
-      ? ["border-ok/40 bg-ok/10 text-ok", view?.settings?.mode === "client" ? "wifi.state.client" : "wifi.state.ap"]
+      ? ["border-ok/40 bg-ok/10 text-ok", view?.settings?.mode === "client" || view?.dronebridge?.mode === 2 ? "wifi.state.client" : "wifi.state.ap"]
       : ["border-line bg-raised text-dim", "wifi.state.quiet"];
   return (
     <span className={`inline-flex items-center gap-1.5 h-[20px] px-2 rounded-full border text-[10.5px] font-medium ${cls}`}>
@@ -247,7 +248,7 @@ function Editor({ view, onDone }: { view: WifiBridgeView; onDone: () => void }) 
             key={m}
             data-testid={`wifi-mode-${m}`}
             onClick={() => set("mode", m)}
-            className={`text-start rounded-lg border px-3 py-2 transition-colors ${
+            className={`text-start flex flex-col justify-start rounded-lg border px-3 py-2 transition-colors ${
               s.mode === m ? "border-primary bg-primary/10" : "border-line bg-panel hover:border-muted"
             }`}
           >
@@ -473,9 +474,9 @@ function DroneBridgePanel({ view }: { view: WifiBridgeView }) {
       </StatStrip>
       <Notice>{t("wifi.dbWeb", { url: DRONEBRIDGE_URL })}</Notice>
       <div className="px-3">
-        <a className="btn h-7 inline-flex" href={DRONEBRIDGE_URL} target="_blank" rel="noreferrer">
+        <button className="btn h-7" onClick={() => void openExternal(DRONEBRIDGE_URL)}>
           {t("wifi.dbOpen")}
-        </a>
+        </button>
       </div>
     </div>
   );
