@@ -448,7 +448,7 @@ describe(`eval: '${DROP_Q}'`, () => {
   });
 
   it("tells the model to word answers truthfully, and open_page says it only opens", () => {
-    const p = systemPrompt(copter(), "en", "fly");
+    const p = systemPrompt();
     expect(p).toMatch(/never say you added, created, set up or changed anything/);
     expect(p).toMatch(/propose_button/);
     expect(p).toMatch(/'Channel 10' means servo output 10/);
