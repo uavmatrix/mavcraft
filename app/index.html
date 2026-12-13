@@ -10,6 +10,33 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      Runs before the app: a webview older than Chrome 111 (the Tailwind 4 floor) can't draw
+      the app, so say how to fix it instead of showing a blank or broken window. Plain ES5 on
+      purpose, so it parses on any webview. Android System WebView updates from Google Play;
+      Windows uses the Edge WebView2 Runtime. WebKit webviews (macOS, Linux) are not checked.
+    -->
+    <script>
+      (function () {
+        var MIN_CHROME = 111;
+        var ua = navigator.userAgent || "";
+        var m = /Chrome\/(\d+)/.exec(ua);
+        if (!m || parseInt(m[1], 10) >= MIN_CHROME) return;
+        window.__unsupportedWebView = true;
+        var android = /Android/.test(ua);
+        var fix = android
+          ? "Open Google Play, search for \u201cAndroid System WebView\u201d and update it (and Chrome), then start the app again."
+          : "Install or update the Microsoft Edge WebView2 Runtime, then start the app again.";
+        var root = document.getElementById("root");
+        root.setAttribute("style", "min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#09090b;color:#e4e4e7;font:15px/1.5 system-ui,sans-serif;text-align:center");
+        root.innerHTML =
+          '<div style="max-width:28rem">' +
+          '<div style="font-size:18px;font-weight:600;color:#fafafa">This device\u2019s web view is too old</div>' +
+          '<p style="margin:8px 0 0">The app needs ' + (android ? "Android System WebView" : "Microsoft Edge WebView2") +
+          " version " + MIN_CHROME + " or newer. This device has version " + m[1] + ".</p>" +
+          '<p style="margin:8px 0 0">' + fix + "</p></div>";
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
