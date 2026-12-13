@@ -3,7 +3,7 @@
 // decides how it looks in the list and what opens: the page itself, or an
 // explainer that says what the page is for and what it needs.
 import type { Firmware, VehicleClass } from "./core";
-import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "./hardware";
+import { BATT_MAX, battPrefix, HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "./hardware";
 import { HELI_PAGES, heliFrame, heliPageApplies, type HeliPage } from "./heli";
 import { tunePrefix } from "./initialTune";
 import type { SetupPage } from "./setupPages";
@@ -64,7 +64,7 @@ const GROUND_PAGES: SetupPage[] = ["joystick", "rtk"];
 const OFF: Partial<Record<Firmware, Partial<Record<HardwarePage, [string, number][]>>>> = {
   ardupilot: {
     // Off only when every battery monitor the vehicle has is off.
-    battery: [["BATT_MONITOR", 0], ...[2, 3, 4, 5, 6, 7, 8, 9].map((n): [string, number] => [`BATT${n}_MONITOR`, 0])],
+    battery: Array.from({ length: BATT_MAX }, (_, i): [string, number] => [`${battPrefix(i + 1)}_MONITOR`, 0]),
     airspeed: [["ARSPD_TYPE", 0]],
     rangefinder: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): [string, number] => [`RNGFND${n}_TYPE`, 0]),
     flow: [["FLOW_TYPE", 0]],
@@ -82,6 +82,7 @@ const OFF: Partial<Record<Firmware, Partial<Record<HardwarePage, [string, number
     battery: [
       ["BAT1_SOURCE", -1],
       ["BAT2_SOURCE", -1],
+      ["BAT3_SOURCE", -1],
     ],
     gimbal: [["MNT_MODE_IN", -1]],
     // PX4's rangefinder and flow switches (EKF2_RNG_CTRL, EKF2_OF_CTRL) say
