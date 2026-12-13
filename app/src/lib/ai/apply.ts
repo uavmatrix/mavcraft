@@ -2,8 +2,12 @@
 // click. A parameter is staged in the Params page as an unsaved edit; the
 // page's own Write button is the only thing that sends it to the vehicle.
 // A MavCraft setting changes this computer's settings, never the vehicle.
+import { currentCal } from "../calCancel";
 import { revealSetting } from "../settingsIndex";
+import { useWizardUi } from "../setupWizard";
 import { useApp } from "../store";
+import { useTools } from "../tools";
+import { commitSurvey, useSurvey, useSurveyPrefs } from "../surveyState";
 import { vehicleKey } from "./context";
 import { stageParam } from "./stage";
 import type { Proposal } from "./tools";
@@ -31,6 +35,50 @@ export function applySetting(p: Extract<Proposal, { kind: "setting" }>) {
 export function openSetting(p: Extract<Proposal, { kind: "open" }>) {
   useApp.getState().showDrawer(p.drawer);
   revealSetting(p.label);
+}
+
+/**
+ * Open a page or drawer the assistant pointed to. False when a calibration
+ * is running on a Setup page: leaving would take away its Cancel button.
+ */
+export function openPage(p: Extract<Proposal, { kind: "page" }>): boolean {
+  const s = useApp.getState();
+  const t = p.target;
+  if ("drawer" in t) {
+    s.showDrawer(t.drawer);
+    return true;
+  }
+  if (s.view === "setup" && !(t.view === "setup" && "page" in t && t.page === s.setupPage) && currentCal()) return false;
+  if (t.view === "setup") {
+    useWizardUi.setState({ on: false, review: false });
+    s.set({ view: "setup", ...("page" in t ? { setupPage: t.page } : {}) });
+  } else if (t.view === "tools") {
+    if ("page" in t) useTools.getState().set({ page: t.page });
+    s.set({ view: "tools" });
+  } else s.set({ view: t.view });
+  s.closeUnpinnedDrawers();
+  return true;
+}
+
+/**
+ * Put a drafted mission into the Plan view as unsaved edits and show it.
+ * The Plan view's own Write button is the only way it reaches the vehicle.
+ * A survey goes in through the survey panel, so it stays editable there
+ * (drag the corners, then Update).
+ */
+export function putInPlan(p: Extract<Proposal, { kind: "mission" }>) {
+  const s = useApp.getState();
+  const d = p.draft;
+  if (d.survey) {
+    useSurveyPrefs.getState().set(d.survey.settings);
+    if (d.replace) s.set({ mission: d.items.slice(0, 1) });
+    useSurvey.getState().set({ shape: d.survey.shape, block: null });
+    commitSurvey([]);
+  } else {
+    s.set({ mission: d.items.map((it) => ({ ...it })), missionDirty: true, selectedWp: null });
+  }
+  if (s.view !== "plan" && !currentCal()) s.set({ view: "plan" });
+  useApp.getState().closeUnpinnedDrawers();
 }
 
 function commonPrefix(names: string[]): string {

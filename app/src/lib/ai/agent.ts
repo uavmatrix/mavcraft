@@ -8,7 +8,30 @@ import { useApp } from "../store";
 import { buildBody, parseAnswer, type Turn } from "./providers";
 import { systemPrompt } from "./prompt";
 import { modelOf, shareOf, useAiPrefs, type AiProvider } from "./settings";
-import { runTool, toolsFor, type AiContext, type Proposal } from "./tools";
+import { runTool, toolsFor, type AiContext, type Proposal, type ToolResult } from "./tools";
+import type { MissionItem } from "../core";
+import type { Conflict, NearAirport } from "../airspace";
+import { airspaceTitle, limitsText } from "../airspace";
+import { checkMissionAirspace } from "../airspaceCheck";
+
+/** Checks a drafted mission against airspace (the Plan view's check); injected so tests need no map data. */
+export type AirspaceCheck = (items: MissionItem[]) => Promise<{ conflicts: Conflict[]; near: NearAirport[] }>;
+
+/** Add the airspace check's findings to a mission draft, for the model and the card. */
+async function withAirspace(r: ToolResult, check: AirspaceCheck) {
+  if (r.proposal?.kind !== "mission") return;
+  try {
+    const { conflicts, near } = await check(r.proposal.draft.items);
+    const air = {
+      conflicts: conflicts.map((c) => `${airspaceTitle(c.airspace)} (${limitsText(c.airspace)}), rows ${c.from}-${c.to}`),
+      near: near.map((n) => `${n.airport.name || n.airport.ident} ${Math.round(n.distM)} m away`),
+    };
+    r.proposal = { ...r.proposal, airspace: air };
+    r.content = { ...(r.content as object), airspace: air.conflicts.length || air.near.length ? air : "clear (of the airspace shown on the map)" };
+  } catch {
+    r.content = { ...(r.content as object), airspace: "not checked (no airspace data)" };
+  }
+}
 import { snapshot } from "./context";
 import { loadArduPilotDocs, useParamDocs } from "../paramDocs";
 import { loadPx4Meta, usePx4Meta } from "../px4";
@@ -59,7 +82,7 @@ type Prefs = ReturnType<typeof useAiPrefs.getState>;
 /** What the provider history was sent under: a change of any part starts a new history. */
 function consentKey(p: Prefs): string {
   const share = shareOf(p);
-  return JSON.stringify([p.enabled, p.provider, modelOf(p), p.baseUrls?.[p.provider] ?? "", share.params, share.settings, share.messages, share.telemetry]);
+  return JSON.stringify([p.enabled, p.provider, modelOf(p), p.baseUrls?.[p.provider] ?? "", share.params, share.settings, share.messages, share.telemetry, share.mission]);
 }
 
 // Turning the assistant off, or changing what it may read or where it sends,
@@ -97,7 +120,7 @@ export async function converse(
   question: string,
   ctx: () => AiContext,
   send: Send,
-  meta: { language: string; view: string },
+  meta: { language: string; view: string; checkAirspace?: AirspaceCheck },
   cancelled: () => boolean = () => false,
 ): Promise<{ turns: Turn[]; text: string; looked: string[]; proposals: Proposal[]; stop: string }> {
   const turns: Turn[] = [...history, { role: "user", text: question }];
@@ -117,13 +140,15 @@ export async function converse(
     if (a.text) text = text ? `${text}\n\n${a.text}` : a.text;
     stop = a.stop;
     if (!a.calls.length || round === MAX_ROUNDS) break;
-    const results = a.calls.map((call) => {
+    const results = [];
+    for (const call of a.calls) {
       // A tool the model wasn't offered is refused like an unknown one.
-      const r = tools.some((t) => t.name === call.name) ? runTool(call.name, call.input, c) : { content: { error: `no tool named ${call.name}` }, isError: true };
+      const r: ToolResult = tools.some((t) => t.name === call.name) ? runTool(call.name, call.input, c) : { content: { error: `no tool named ${call.name}` }, isError: true };
+      if (r.proposal?.kind === "mission" && meta.checkAirspace) await withAirspace(r, meta.checkAirspace);
       if (!looked.includes(call.name)) looked.push(call.name);
       if (r.proposal) proposals.push(r.proposal);
-      return { id: call.id, content: JSON.stringify(r.content ?? null), isError: r.isError };
-    });
+      results.push({ id: call.id, content: JSON.stringify(r.content ?? null), isError: r.isError });
+    }
     turns.push({ role: "tool", results });
   }
   // A last request for tools that never ran gets an answer, so the next question is valid.
@@ -153,7 +178,7 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
   try {
     await loadDocs();
     if (gen !== generation) return;
-    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view }, () => gen !== generation);
+    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? checkMissionAirspace : undefined }, () => gen !== generation);
     if (gen !== generation) return;
     const item: ChatItem = { id: nextId++, role: "assistant", text: r.text, looked: r.looked, proposals: r.proposals };
     if (r.stop === "refusal") item.error = { key: "ai.err.refusal" };

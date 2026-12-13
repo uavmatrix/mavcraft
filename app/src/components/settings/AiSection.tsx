@@ -11,7 +11,7 @@ import { Row, SectionTitle } from "../ParamControls";
 import { ReadMore } from "../ReadMore";
 import { AI_DOCS } from "../../lib/docs";
 
-const SHARE: (keyof AiShare)[] = ["params", "settings", "messages", "telemetry"];
+const SHARE: (keyof AiShare)[] = ["params", "settings", "messages", "mission", "telemetry"];
 
 export function AiSection() {
   const { t } = useTranslation();

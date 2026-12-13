@@ -5,7 +5,11 @@
   "enable": "Assistant",
   "enableHelp": "Off by default; saving a key turns it on. Open it from the sparkle tab at the bottom of the right rail. Nothing is sent anywhere while it is off.",
   "provider": "Provider",
-  "providers": { "anthropic": "Anthropic", "openai": "OpenAI", "custom": "Own server" },
+  "providers": {
+    "anthropic": "Anthropic",
+    "openai": "OpenAI",
+    "custom": "Own server"
+  },
   "providerHelp": {
     "anthropic": "Claude models. Get a key at console.anthropic.com.",
     "openai": "GPT models. Get a key at platform.openai.com.",
@@ -37,7 +41,9 @@
     "messages": "Vehicle messages and PreArm reasons",
     "messagesHelp": "Recent status texts, so it can explain a PreArm failure.",
     "telemetry": "Live telemetry and position",
-    "telemetryHelp": "Off: no position leaves this computer."
+    "telemetryHelp": "Off: the vehicle's live position isn't sent.",
+    "mission": "The mission being edited and the map area",
+    "missionHelp": "Waypoints, home and the map's centre, so it can draft missions. Includes those coordinates."
   },
   "readMore": "How the assistant works",
   "title": "Assistant",
@@ -46,7 +52,7 @@
   "offHelp": "Turn it on in App settings › AI assistant and add your own API key. It reads and suggests only; it never sends anything to the flight controller.",
   "openSettings": "Open AI settings",
   "needKey": "Add an API key in App settings › AI assistant to start.",
-  "placeholder": "Ask about settings, parameters, messages…",
+  "placeholder": "Ask how to do something, about parameters, or for a mission…",
   "send": "Send",
   "stop": "Stop",
   "clear": "New conversation",
@@ -54,10 +60,12 @@
   "looked": "Looked at",
   "guard": "Reads and suggests only. Nothing reaches the flight controller unless you press Write.",
   "examples": {
-    "one": "What does FS_THR_ENABLE do?",
-    "two": "Set SERIAL2 to 57600 baud for my telemetry radio",
+    "one": "How do I make a joystick button switch flight mode?",
+    "two": "Survey the field on the map at 60 m",
     "three": "Why won't my vehicle arm?",
-    "four": "Turn on the dark map"
+    "four": "Set SERIAL2 to 57600 baud for my telemetry radio",
+    "five": "Add 6 waypoints in a 40 m circle around home",
+    "six": "What does the battery failsafe do on this vehicle?"
   },
   "card": {
     "param": "Suggested change · not sent",
@@ -68,11 +76,13 @@
     "stageAll": "Review {{count}} in Params",
     "staged": "Staged in Params",
     "youWrite": "You press Write",
-      "otherVehicle": "For another vehicle: ask again",
+    "otherVehicle": "For another vehicle: ask again",
     "apply": "Apply",
     "applied": "Applied",
     "dismiss": "Dismiss",
-    "openDrawer": "Open {{drawer}}"
+    "openDrawer": "Open {{drawer}}",
+    "openPage": "Open {{where}}",
+    "calRunning": "A calibration is running. Finish or cancel it first."
   },
   "warn": {
     "armed": "The vehicle is armed. Change it on the ground unless you know it is safe in flight.",
@@ -98,5 +108,26 @@
     "length": "The answer was cut off. Ask for less at a time.",
     "empty": "The model gave no answer. Try asking another way.",
     "other": "Something went wrong."
+  },
+  "mission": {
+    "title": "Drafted mission · not sent",
+    "titleSurvey": "Drafted survey · not sent",
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "maxAlt": "up to {{alt}} m",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "survey": "{{lanes}} lanes {{spacing}} m apart · photo every {{every}} m · {{speed}} m/s",
+    "add": "Put in Plan",
+    "replace": "Replace plan",
+    "put": "In Plan, unsaved",
+    "youWrite": "You check it and press Write",
+    "airspace": "Enters airspace: {{what}}",
+    "airport": "Near airport: {{what}}",
+    "warn": {
+      "noHome": "No home position yet: check the route once the vehicle has GPS.",
+      "noTakeoff": "No takeoff added: the plane's VTOL setting isn't known yet.",
+      "far": "Goes more than 2 km from home."
+    }
   }
 }

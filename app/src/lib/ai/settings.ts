@@ -32,6 +32,8 @@ export interface AiShare {
   messages: boolean;
   /** Live telemetry including the vehicle's position. */
   telemetry: boolean;
+  /** The mission being edited, home and the map area: needed to draft missions. */
+  mission: boolean;
 }
 
 export const useAiPrefs = definePrefs("ai", {
@@ -39,7 +41,7 @@ export const useAiPrefs = definePrefs("ai", {
   provider: "anthropic" as AiProvider,
   models: { ...DEFAULT_MODELS } as Record<AiProvider, string>,
   baseUrls: { anthropic: "", openai: "", custom: URL_HINTS.custom } as Record<AiProvider, string>,
-  share: { params: true, settings: true, messages: true, telemetry: false } as AiShare,
+  share: { params: true, settings: true, messages: true, telemetry: false, mission: true } as AiShare,
 });
 
 export function modelOf(p: { provider: AiProvider; models: Record<AiProvider, string> }): string {

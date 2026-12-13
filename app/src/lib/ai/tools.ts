@@ -10,8 +10,13 @@ import type { Param, StatusText, Telemetry } from "../core";
 import { docFor, valueLabel, valueList, bitList, type Doc, type Docs } from "../paramDocs";
 import { checkValue } from "../px4";
 import { BAUDS, baudRate, isMavlink, PROTOCOLS, portRows, setBits } from "../serialPorts";
+import type { MissionItem } from "../core";
+import { commandDef } from "../missionCommands";
 import type { DrawerId, Settings } from "../store";
 import type { AiShare } from "./settings";
+import { featureById, searchFeatures, type Target } from "./knowledge";
+import { draftMission, type MissionDraft, type MissionRequest, type PlanContext } from "./missionPlan";
+import { matchModes, modeRows } from "./modes";
 
 /** Everything a tool may look at, copied out of the stores (context.ts). */
 export interface AiContext {
@@ -36,6 +41,10 @@ export interface AiContext {
   settings: Partial<Settings>;
   /** Settings rows the palette knows: drawer, label (in the user's language) and search words. */
   settingsIndex: { drawer: DrawerId; label: string; kw?: string }[];
+  /** The active vehicle's flight modes (core profile), with the names the app shows. */
+  modes: { name: string; label: string }[];
+  /** The Plan view: mission, home, map area (only with the mission share). */
+  plan: PlanContext | null;
   share: AiShare;
 }
 
@@ -57,7 +66,11 @@ export type Proposal =
       warnings: string[];
     }
   | { kind: "setting"; key: AppSettingKey; from: unknown; to: string | number | boolean; why: string }
-  | { kind: "open"; drawer: DrawerId; label: string };
+  | { kind: "open"; drawer: DrawerId; label: string }
+  /** A page or drawer of the app (knowledge.ts). */
+  | { kind: "page"; target: Target; title: string; where: string }
+  /** A drafted mission: becomes unsaved edits in the Plan view on the user's click. */
+  | { kind: "mission"; why: string; draft: MissionDraft; airspace?: { conflicts: string[]; near: string[] } };
 
 /** MavCraft's own settings the assistant may suggest (local to this computer, never the vehicle). */
 export const APP_SETTINGS = {
@@ -142,10 +155,18 @@ export const TOOLS: ToolDef[] = [
   {
     name: "find_settings",
     kind: "read",
-    needs: "settings",
+    needs: "always",
     description:
-      "Search MavCraft's own settings (map, video, alerts, units, HUD, logs...) and say which drawer each lives in. Also lists the app settings you may propose with propose_setting_change and their current values.",
-    input_schema: obj({ query: { type: "string" } }, ["query"]),
+      "Search everything in MavCraft: its pages and features (Setup pages such as Flight modes and Joystick, Tools pages, drawers, Fly view gadgets and buttons, Plan view tools) with where they are and how they are used step by step, plus MavCraft's own settings and which drawer each lives in. Use it for every 'how do I / where is / can MavCraft' question before answering; never say MavCraft lacks something without searching. Also lists the app settings you may propose and their current values.",
+    input_schema: obj({ query: { type: "string", description: "A few keywords, e.g. 'joystick button mode', 'survey grid', 'battery failsafe'." } }, ["query"]),
+  },
+  {
+    name: "vehicle_modes",
+    kind: "read",
+    needs: "always",
+    description:
+      "The connected vehicle's own flight modes (ArduPilot, PX4 or ACFLY names, as the app shows them) with what each does, and, given a word such as 'cruise' or 'position hold', which of its modes that means. ACFLY: also the MFunc_Bt1AFn value that puts a mode on the mode switch. Use before naming a mode.",
+    input_schema: obj({ query: { type: "string", description: "Optional: the mode the user asked for, in their words." } }),
   },
   {
     name: "propose_param_change",
@@ -168,6 +189,60 @@ export const TOOLS: ToolDef[] = [
     needs: "always",
     description: "Offer the user a button that opens the drawer where a MavCraft setting lives (label from find_settings). Use when they ask where something is or for settings you cannot propose.",
     input_schema: obj({ label: { type: "string" } }, ["label"]),
+  },
+  {
+    name: "open_page",
+    kind: "propose",
+    needs: "always",
+    description: "Give the user a button that opens a MavCraft page or drawer (id from find_settings, e.g. setup.joystick, setup.modes, view.plan). Use it with every how-to answer that points to a page.",
+    input_schema: obj({ id: { type: "string" } }, ["id"]),
+  },
+  {
+    name: "plan_context",
+    kind: "read",
+    needs: "mission",
+    description: "The Plan view: the mission being edited (rows with command, position, height), home, the area the map shows (centre and width), the vehicle's position if shared, the vehicle the plan is for, and default waypoint height. Read it before drafting a mission.",
+    input_schema: obj({}),
+  },
+  {
+    name: "propose_mission",
+    kind: "propose",
+    needs: "mission",
+    description:
+      "Draft mission rows: waypoints (lat/lon, or metres north/east of a centre, or N points on a circle around it) or a survey (grid over an area, corridor along a line, structure scan around a point) built with MavCraft's survey tool. Centre: 'map' (what the Plan map shows), 'home', 'vehicle', or {lat, lon}. Nothing is sent: the user sees a card with the route, time, distance and airspace check and presses 'Put in Plan', which adds the rows as unsaved edits in the Plan view; they move points there and press Write themselves. Takeoff and return are added when the mission has none. Call once per request.",
+    input_schema: obj(
+      {
+        center: { description: "'map', 'home', 'vehicle' or {lat, lon}.", anyOf: [{ type: "string", enum: ["map", "home", "vehicle"] }, { type: "object", properties: { lat: { type: "number" }, lon: { type: "number" } }, required: ["lat", "lon"] }] },
+        waypoints: { type: "array", items: { type: "object", properties: { lat: { type: "number" }, lon: { type: "number" }, alt: { type: "number" } }, required: ["lat", "lon"] } },
+        offsets: { type: "array", description: "Points as metres from the centre.", items: { type: "object", properties: { north_m: { type: "number" }, east_m: { type: "number" }, alt: { type: "number" } }, required: ["north_m", "east_m"] } },
+        circle: { type: "object", properties: { radius_m: { type: "number" }, count: { type: "integer" }, start_bearing_deg: { type: "number" }, counter_clockwise: { type: "boolean" } }, required: ["radius_m", "count"] },
+        survey: {
+          type: "object",
+          properties: {
+            kind: { type: "string", enum: ["grid", "corridor", "structure"] },
+            polygon: { type: "array", items: { type: "object", properties: { lat: { type: "number" }, lon: { type: "number" } }, required: ["lat", "lon"] } },
+            polygon_offsets: { type: "array", items: { type: "object", properties: { north_m: { type: "number" }, east_m: { type: "number" } }, required: ["north_m", "east_m"] } },
+            size_m: { type: "number", description: "Square side (grid) or line length (corridor) when no polygon is known; the user drags the corners onto the real area." },
+            radius_m: { type: "number" },
+            standoff_m: { type: "number" },
+            bottom_alt: { type: "number" },
+            top_alt: { type: "number" },
+            corridor_width_m: { type: "number" },
+            angle_deg: { type: "number" },
+            frontlap: { type: "number" },
+            sidelap: { type: "number" },
+            speed: { type: "number" },
+          },
+          required: ["kind"],
+        },
+        alt: { type: "number", description: "Metres above home; default is the app's waypoint height." },
+        replace: { type: "boolean", description: "Start a new mission instead of adding to the one being edited." },
+        takeoff: { type: "boolean" },
+        rtl: { type: "boolean" },
+        why: { type: "string", description: "One short sentence for the card." },
+      },
+      ["why"],
+    ),
   },
 ];
 
@@ -301,13 +376,67 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
     }
 
     case "find_settings": {
-      const words = String(input.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+      const query = String(input.query ?? "");
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       const hit = (s: string) => words.length === 0 || words.some((w) => s.toLowerCase().includes(w));
-      const rows = ctx.settingsIndex.filter((e) => hit(`${e.label} ${e.kw ?? ""} ${e.drawer}`)).slice(0, 40);
+      const flavour = ctx.vehicle?.flavor === "acfly" ? "acfly" : ctx.vehicle?.firmware === "px4" ? "px4" : ctx.vehicle?.firmware === "ardupilot" ? "ardupilot" : null;
+      const features = searchFeatures(query, flavour, 6).map((f) => ({ id: f.id, title: f.title, where: f.where, how: f.how, canOpen: !!f.open, onlyFor: f.fw }));
+      if (!ctx.share.settings) return { content: { features, settings: "not shared: the user turned off settings in App settings > AI assistant" } };
+      const rows = ctx.settingsIndex.filter((e) => hit(`${e.label} ${e.kw ?? ""} ${e.drawer}`)).slice(0, 25);
       const proposable = Object.entries(APP_SETTINGS)
         .filter(([k, d]) => hit(`${k} ${d.desc}`))
         .map(([k, d]) => ({ key: k, ...d, current: ctx.settings[k as AppSettingKey] }));
-      return { content: { settings: rows.map((r) => ({ label: r.label, drawer: r.drawer })), canPropose: proposable } };
+      return { content: { features, settings: rows.map((r) => ({ label: r.label, drawer: r.drawer })), canPropose: proposable } };
+    }
+
+    case "vehicle_modes": {
+      if (!ctx.vehicle) return { content: { error: "no vehicle connected; modes depend on the vehicle" }, isError: true };
+      if (!ctx.modes.length) return { content: { error: "this vehicle's modes are not known (unknown autopilot)" }, isError: true };
+      const acfly = ctx.vehicle.flavor === "acfly";
+      const rows = modeRows(ctx.modes, acfly);
+      const q = String(input.query ?? "").trim();
+      const m = q ? matchModes(q, rows) : null;
+      return {
+        content: {
+          autopilot: acfly ? "ACFLY (says PX4 in its heartbeat; own modes and parameters)" : ctx.vehicle.firmware,
+          current: ctx.vehicle.mode,
+          modes: rows,
+          ...(m ? { asked: q, exact: m.exact?.name ?? null, closest: m.exact ? [] : m.likely.map((r) => r.name), note: m.exact ? undefined : `This vehicle has no mode called "${q}". Say so, and offer the closest modes by what they do.` } : {}),
+          ...(acfly ? { modeSwitch: "ACFLY's RC mode switch: Setup > Flight modes sets MFunc_Bt1AF1..6 (six positions of channel 5, after arming)." } : {}),
+        },
+      };
+    }
+
+    case "plan_context": {
+      const pc = ctx.plan;
+      if (!pc) return { content: { error: "the Plan view is not available" }, isError: true };
+      return {
+        content: {
+          for: pc.for,
+          home: pc.home,
+          vehicle: pc.vehicle ?? "not shared",
+          map: pc.map,
+          defaultAlt: pc.defaultAlt,
+          missionRows: pc.mission.length,
+          mission: pc.mission.slice(0, 80).map(rowBrief),
+        },
+      };
+    }
+
+    case "propose_mission": {
+      if (!ctx.plan) return { content: { error: "the Plan view is not available" }, isError: true };
+      const d = draftMission(input as MissionRequest, ctx.plan);
+      if ("error" in d) return { content: { error: d.error }, isError: true };
+      return {
+        content: { shown: true, note: "The user sees a card and decides. Nothing has been sent; 'Put in Plan' makes these unsaved edits they review and Write themselves.", added: d.added, summary: d.summary, warnings: d.warnings },
+        proposal: { kind: "mission", why: String(input.why ?? ""), draft: d },
+      };
+    }
+
+    case "open_page": {
+      const f = featureById(String(input.id ?? ""));
+      if (!f?.open) return { content: { error: "no page with that id; call find_settings first" }, isError: true };
+      return { content: { shown: true, where: f.where }, proposal: { kind: "page", target: f.open, title: f.title, where: f.where } };
     }
 
     case "propose_param_change":
@@ -341,6 +470,11 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
   return { content: { error: `no tool named ${name}` }, isError: true };
 }
 
+function rowBrief(it: MissionItem) {
+  const def = commandDef(it.command);
+  return { seq: it.seq, cmd: def?.name ?? it.command, lat: it.x || undefined, lon: it.y || undefined, alt: it.z, frame: it.frame };
+}
+
 function proposeParam(input: Record<string, unknown>, ctx: AiContext): ToolResult {
   const name = paramName(ctx, input.name);
   const p = ctx.params[name];
@@ -350,6 +484,8 @@ function proposeParam(input: Record<string, unknown>, ctx: AiContext): ToolResul
   if (!ctx.docs && (ctx.vehicle.firmware === "ardupilot" || ctx.vehicle.firmware === "px4"))
     return { content: { error: "the parameter documentation for this vehicle has not loaded yet, so the value can't be checked; ask the user to try again in a moment" }, isError: true };
   const doc = docFor(ctx.docs, name);
+  // ACFLY: only parameters whose meaning and limits are known (acflyDocs.ts).
+  if (ctx.vehicle.flavor === "acfly" && !doc) return { content: { error: `MavCraft has no documentation for the ACFLY parameter ${name}, so it can't check a value; explain what you know and let the user change it in Params` }, isError: true };
   const to = typeof input.value === "string" && input.value.trim() === "" ? NaN : Number(input.value);
   if (!Number.isFinite(to)) return { content: { error: "value must be a number" }, isError: true };
   // The parameter's own MAVLink type says whole numbers, with or without docs.

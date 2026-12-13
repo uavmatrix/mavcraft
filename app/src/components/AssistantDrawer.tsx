@@ -5,9 +5,11 @@
 // anything to the flight controller (lib/ai).
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, ExternalLink, Loader2, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
-import { applySetting, openSetting, stageInParams } from "../lib/ai/apply";
+import { applySetting, openPage, openSetting, putInPlan, stageInParams } from "../lib/ai/apply";
+import { fmtDuration } from "../lib/mission";
+import { fmtDist } from "../lib/units";
 import { vehicleKey } from "../lib/ai/context";
 import { loadKeyState, modelOf, ready, useAiKeys, useAiPrefs } from "../lib/ai/settings";
 import type { Proposal } from "../lib/ai/tools";
@@ -67,7 +69,7 @@ export function AssistantDrawer() {
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 flex flex-col gap-3">
         {!items.length && (
           <div className="flex flex-col gap-1.5" data-ai-examples>
-            {(["one", "two", "three", "four"] as const).map((k) => (
+            {(["one", "two", "three", "four", "five", "six"] as const).map((k) => (
               <button key={k} className="text-start text-xs text-muted border border-line rounded-lg px-2.5 py-1.5 hover:text-fg hover:bg-raised" onClick={() => submit(t(`ai.examples.${k}`))}>
                 {t(`ai.examples.${k}`)}
               </button>
@@ -144,7 +146,9 @@ function Answer({ item }: { item: ChatItem }) {
         </div>
       )}
       {params.length > 0 && <ParamCard proposals={params as Extract<Proposal, { kind: "param" }>[]} />}
-      {item.proposals.map((p, i) => (p.kind === "setting" ? <SettingCard key={i} p={p} /> : p.kind === "open" ? <OpenCard key={i} p={p} /> : null))}
+      {item.proposals.map((p, i) =>
+        p.kind === "setting" ? <SettingCard key={i} p={p} /> : p.kind === "open" ? <OpenCard key={i} p={p} /> : p.kind === "page" ? <PageCard key={i} p={p} /> : p.kind === "mission" ? <MissionCard key={i} p={p} /> : null,
+      )}
     </div>
   );
 }
@@ -248,6 +252,76 @@ function OpenCard({ p }: { p: Extract<Proposal, { kind: "open" }> }) {
       <ExternalLink size={12} />
       {t("ai.card.openDrawer", { drawer: t(`drawer.${p.drawer}`) })} › {p.label}
     </button>
+  );
+}
+
+function PageCard({ p }: { p: Extract<Proposal, { kind: "page" }> }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-col gap-0.5 self-start">
+      <button className="btn h-7 px-2 text-xs" onClick={() => setBusy(!openPage(p))} data-ai-card="page">
+        <ExternalLink size={12} />
+        {t("ai.card.openPage", { where: p.where })}
+      </button>
+      {busy && <small className="text-[10.5px] text-warn">{t("ai.card.calRunning")}</small>}
+    </div>
+  );
+}
+
+function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
+  const { t } = useTranslation();
+  const [done, setDone] = useState(false);
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
+  const d = p.draft;
+  const sm = d.summary;
+  const facts = [
+    t("ai.mission.rows", { count: d.added }),
+    sm.distance_m !== null ? fmtDist(sm.distance_m) : null,
+    sm.time_s !== null ? fmtDuration(sm.time_s) : null,
+    sm.max_alt_m !== null ? t("ai.mission.maxAlt", { alt: sm.max_alt_m }) : null,
+    sm.photos ? t("ai.mission.photos", { count: sm.photos }) : null,
+  ].filter(Boolean);
+  const air = p.airspace;
+  return (
+    <div className="rounded-[9px] border border-primary/45 bg-primary/5 overflow-hidden" data-ai-card="mission">
+      <div className="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-primary/25 text-[10.5px] font-semibold tracking-[.06em] uppercase text-primary">
+        <MapIcon size={12} />
+        {t(d.survey ? "ai.mission.titleSurvey" : "ai.mission.title")}
+      </div>
+      <div className="px-2.5 py-1.5 flex flex-col gap-1">
+        <div className="num text-[12px]">{facts.join(" · ")}</div>
+        {sm.survey && <div className="num text-[11px] text-dim">{t("ai.mission.survey", { lanes: sm.survey.lanes, spacing: sm.survey.lane_spacing_m, every: sm.survey.photo_every_m, speed: sm.survey.speed_ms })}</div>}
+        {p.why && <div className="text-[11.5px] text-muted">{p.why}</div>}
+      </div>
+      {[...d.warnings.map((w) => t(`ai.mission.warn.${w}`, { defaultValue: w })), ...(air?.conflicts.map((c) => t("ai.mission.airspace", { what: c })) ?? []), ...(air?.near.map((n) => t("ai.mission.airport", { what: n })) ?? [])].map((w) => (
+        <div key={w} className="flex gap-1.5 px-2.5 py-1.5 bg-warn/8 border-t border-warn/25 text-warn text-[11.5px] leading-snug">
+          <TriangleAlert size={13} className="shrink-0 mt-px" />
+          {w}
+        </div>
+      ))}
+      <div className="flex items-center gap-1.5 px-2.5 py-2 border-t border-primary/20">
+        <button
+          className={`btn h-7 px-2 text-xs whitespace-nowrap ${done ? "" : "btn-primary"}`}
+          disabled={done}
+          onClick={() => {
+            putInPlan(p);
+            setDone(true);
+          }}
+          data-ai-put-plan
+        >
+          {done ? <Check size={12} /> : <MapIcon size={12} />}
+          {done ? t("ai.mission.put") : d.replace ? t("ai.mission.replace") : t("ai.mission.add")}
+        </button>
+        {!done && (
+          <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => setGone(true)}>
+            {t("ai.card.dismiss")}
+          </button>
+        )}
+        <span className="ms-auto text-[10.5px] text-dim">{t("ai.mission.youWrite")}</span>
+      </div>
+    </div>
   );
 }
 
