@@ -93,7 +93,14 @@ fn read(url: &str, secs: u64) -> Seen {
         };
         let mut last = i64::MIN;
         let end = tokio::time::Instant::now() + Duration::from_secs(secs);
-        while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
+        loop {
+            let ev = match tokio::time::timeout_at(end, rx.recv()).await {
+                Ok(Some(ev)) => ev,
+                // The time is up: the source has been running all along.
+                Err(_) => break,
+                // The source stopped on its own (an error or a panic).
+                Ok(None) => panic!("{url}: video source stopped early: {:?}", src.await),
+            };
             match ev {
                 VideoEvent::Config {
                     codec,
