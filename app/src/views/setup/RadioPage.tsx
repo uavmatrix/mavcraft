@@ -8,6 +8,7 @@ import { captureRc, rcResults, setTrims, type RcRange } from "../../lib/calibrat
 import { live, useApp, useVehicle } from "../../lib/store";
 import { ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead, pct, Step, useLiveFrame } from "./common";
+import { beginOnVehicle, useHeldWhile } from "../../lib/setupVehicle";
 
 type Phase = "idle" | "extremes" | "center" | "review";
 
@@ -67,7 +68,10 @@ export function RadioPage() {
     }
   });
 
-  const begin = () => {
+  // The ranges are read from, and saved to, one drone: held until saved or left.
+  useHeldWhile("radio", phase !== "idle");
+  const begin = async () => {
+    if (!(await beginOnVehicle("radio"))) return;
     capture.current = [];
     setRanges([]);
     setPhase("extremes");

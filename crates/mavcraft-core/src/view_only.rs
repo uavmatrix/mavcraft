@@ -38,6 +38,9 @@ pub(crate) fn io_err(e: impl std::fmt::Display) -> crate::Error {
     let s = e.to_string();
     if s.contains(REFUSED) {
         crate::Error::ViewOnly
+    } else if crate::gcs::vehicle_lock::is_wrong_vehicle(&s) {
+        // A bound handle's message for another vehicle, stopped at the wire.
+        crate::Error::WrongVehicle(0)
     } else {
         crate::Error::Io(s)
     }

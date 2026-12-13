@@ -28,6 +28,7 @@ import { fmtUnit } from "./units";
 import { linkLabel } from "./linkLabel";
 import { useLogs } from "./logs";
 import { focusMain, mainOnly } from "./popout";
+import { setShownVehicle } from "./shownVehicle";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -308,6 +309,16 @@ let busy: Promise<void> | null = null;
 export function activeNow(): number | null {
   return knownActive ?? useFleet.getState().vehicles.find((v) => v.active)?.sysid ?? null;
 }
+
+/**
+ * The drone Setup, Parameters and Tools act on in this window: the active one
+ * it knows of. Vehicle-changing commands carry it (lib/boundCommands.ts), so
+ * the core refuses them if another drone became active in the meantime.
+ */
+export function shownSysid(): number | null {
+  return activeNow() ?? (useApp.getState().t?.sysid || null);
+}
+setShownVehicle(shownSysid);
 
 /** Forget switch bookkeeping (links closed; tests). */
 export function resetActiveSwitch() {

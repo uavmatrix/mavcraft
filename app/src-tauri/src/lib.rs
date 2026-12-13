@@ -141,6 +141,17 @@ pub(crate) async fn blocking<T: Send + 'static>(
         .map_err(CmdError::from)
 }
 
+/// `blocking` for a command meant for one vehicle (Setup, Parameters, Tools):
+/// the window says which (`expect`), and the core refuses it, sending
+/// nothing, when another vehicle is active by the time it goes out.
+pub(crate) async fn blocking_for<T: Send + 'static>(
+    gcs: &Gcs,
+    expect: Option<u8>,
+    f: impl FnOnce(Gcs) -> Result<T, mavcraft_core::Error> + Send + 'static,
+) -> CmdResult<T> {
+    blocking(&gcs.for_vehicle(expect), f).await
+}
+
 // ------------------------------------------------------------------ link
 
 #[tauri::command]
@@ -703,8 +714,8 @@ async fn start_mission(state: State<'_, AppState>) -> CmdResult<()> {
 }
 
 #[tauri::command]
-async fn reboot(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.reboot()).await
+async fn reboot(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, |g| g.reboot()).await
 }
 
 // ------------------------------------------------------------------ parameters
@@ -720,8 +731,13 @@ async fn refresh_params(state: State<'_, AppState>) -> CmdResult<usize> {
 }
 
 #[tauri::command]
-async fn set_param(state: State<'_, AppState>, name: String, value: f64) -> CmdResult<f64> {
-    blocking(&state.gcs, move |g| g.set_param(&name, value)).await
+async fn set_param(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    name: String,
+    value: f64,
+) -> CmdResult<f64> {
+    blocking_for(&state.gcs, expect, move |g| g.set_param(&name, value)).await
 }
 
 /// Save all parameters as a Mission Planner style `.param` file.
@@ -1110,33 +1126,42 @@ fn is_fleet_file(text: &str) -> bool {
 // ------------------------------------------------------------------ setup and calibration
 
 #[tauri::command]
-async fn accel_cal_start(state: State<'_, AppState>, kind: AccelCal) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.accel_cal_start(kind)).await
+async fn accel_cal_start(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    kind: AccelCal,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.accel_cal_start(kind)).await
 }
 
 #[tauri::command]
-async fn accel_cal_next(state: State<'_, AppState>, pos: u32) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.accel_cal_next(pos)).await
+async fn accel_cal_next(state: State<'_, AppState>, expect: Option<u8>, pos: u32) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.accel_cal_next(pos)).await
 }
 
 #[tauri::command]
-async fn accel_cal_cancel(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.accel_cal_cancel()).await
+async fn accel_cal_cancel(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, |g| g.accel_cal_cancel()).await
 }
 
 #[tauri::command]
-async fn gyro_cal(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.gyro_cal()).await
+async fn gyro_cal(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, |g| g.gyro_cal()).await
 }
 
 #[tauri::command]
-async fn baro_cal(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.baro_cal()).await
+async fn baro_cal(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, |g| g.baro_cal()).await
 }
 
 #[tauri::command]
-async fn mag_cal_start(state: State<'_, AppState>, mask: u8, autosave: bool) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.mag_cal_start(mask, autosave)).await
+async fn mag_cal_start(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    mask: u8,
+    autosave: bool,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.mag_cal_start(mask, autosave)).await
 }
 
 #[tauri::command]
@@ -1145,8 +1170,8 @@ async fn mag_cal_cancel(state: State<'_, AppState>, mask: u8) -> CmdResult<()> {
 }
 
 #[tauri::command]
-async fn compassmot_start(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.compassmot_start()).await
+async fn compassmot_start(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, |g| g.compassmot_start()).await
 }
 
 #[tauri::command]
@@ -1155,24 +1180,29 @@ async fn compassmot_stop(state: State<'_, AppState>) -> CmdResult<()> {
 }
 
 #[tauri::command]
-async fn mag_cal_accept(state: State<'_, AppState>, mask: u8) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.mag_cal_accept(mask)).await
+async fn mag_cal_accept(state: State<'_, AppState>, expect: Option<u8>, mask: u8) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.mag_cal_accept(mask)).await
 }
 
 #[tauri::command]
-async fn mag_cal_fixed_yaw(state: State<'_, AppState>, yaw: f32) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.mag_cal_fixed_yaw(yaw)).await
+async fn mag_cal_fixed_yaw(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    yaw: f32,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.mag_cal_fixed_yaw(yaw)).await
 }
 
 #[tauri::command]
 async fn motor_test(
     state: State<'_, AppState>,
+    expect: Option<u8>,
     motor: u8,
     pct: f32,
     seconds: f32,
     count: u8,
 ) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| {
+    blocking_for(&state.gcs, expect, move |g| {
         g.motor_test(motor, pct, seconds, count)
     })
     .await
@@ -1184,18 +1214,26 @@ async fn motor_test_stop(state: State<'_, AppState>, motors: u8) -> CmdResult<()
 }
 
 #[tauri::command]
-async fn rc_cal_save(state: State<'_, AppState>, channels: Vec<RcChannelCal>) -> CmdResult<usize> {
-    blocking(&state.gcs, move |g| g.rc_cal_save(&channels)).await
+async fn rc_cal_save(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    channels: Vec<RcChannelCal>,
+) -> CmdResult<usize> {
+    blocking_for(&state.gcs, expect, move |g| g.rc_cal_save(&channels)).await
 }
 
 #[tauri::command]
-async fn esc_cal_arm(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.esc_cal_arm()).await
+async fn esc_cal_arm(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, |g| g.esc_cal_arm()).await
 }
 
 #[tauri::command]
-async fn set_params(state: State<'_, AppState>, values: Vec<(String, f64)>) -> CmdResult<usize> {
-    blocking(&state.gcs, move |g| g.set_params(&values)).await
+async fn set_params(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    values: Vec<(String, f64)>,
+) -> CmdResult<usize> {
+    blocking_for(&state.gcs, expect, move |g| g.set_params(&values)).await
 }
 
 /// Ask for MAVLink message `id` at `hz` (0 = the vehicle's default rate).
@@ -1228,9 +1266,10 @@ async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
 #[tauri::command]
 async fn px4_cal_start(
     state: State<'_, AppState>,
+    expect: Option<u8>,
     kind: mavcraft_core::px4::Px4Cal,
 ) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.px4_cal_start(kind)).await
+    blocking_for(&state.gcs, expect, move |g| g.px4_cal_start(kind)).await
 }
 
 #[tauri::command]
@@ -1239,18 +1278,24 @@ async fn px4_cal_cancel(state: State<'_, AppState>) -> CmdResult<()> {
 }
 
 #[tauri::command]
-async fn px4_set_airframe(state: State<'_, AppState>, id: u32, reboot: bool) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.px4_set_airframe(id, reboot)).await
+async fn px4_set_airframe(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    id: u32,
+    reboot: bool,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.px4_set_airframe(id, reboot)).await
 }
 
 #[tauri::command]
 async fn actuator_test(
     state: State<'_, AppState>,
+    expect: Option<u8>,
     function: u8,
     value: f32,
     seconds: f32,
 ) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| {
+    blocking_for(&state.gcs, expect, move |g| {
         g.actuator_test(function, value, seconds)
     })
     .await
@@ -1307,8 +1352,15 @@ async fn transponder_control(
 
 /// Send the callsign with the transponder's setup; returns it as sent.
 #[tauri::command]
-async fn transponder_callsign(state: State<'_, AppState>, callsign: String) -> CmdResult<String> {
-    blocking(&state.gcs, move |g| g.transponder_callsign(&callsign)).await
+async fn transponder_callsign(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    callsign: String,
+) -> CmdResult<String> {
+    blocking_for(&state.gcs, expect, move |g| {
+        g.transponder_callsign(&callsign)
+    })
+    .await
 }
 
 // ------------------------------------------------------------------ proximity
@@ -1387,8 +1439,11 @@ fn sub_button_map(state: State<'_, AppState>) -> Vec<(SubButton, Option<u8>)> {
 
 /// Map the screen controls without a button to free buttons.
 #[tauri::command]
-async fn sub_map_buttons(state: State<'_, AppState>) -> CmdResult<Vec<(u8, SubButton)>> {
-    blocking(&state.gcs, |g| g.sub_map_buttons()).await
+async fn sub_map_buttons(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+) -> CmdResult<Vec<(u8, SubButton)>> {
+    blocking_for(&state.gcs, expect, |g| g.sub_map_buttons()).await
 }
 
 // ------------------------------------------------------------------ gimbal and camera
@@ -2192,6 +2247,9 @@ pub fn run() {
             fleet::add_link,
             fleet::remove_link,
             fleet::set_active,
+            fleet::lock_active,
+            fleet::unlock_active,
+            fleet::active_lock,
             fleet::fleet_modes,
             fleet::fleet_run,
             fleet::fleet_forget,

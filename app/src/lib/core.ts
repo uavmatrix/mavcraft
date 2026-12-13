@@ -1,7 +1,15 @@
 // Bridge to the Rust core. This is the only file that talks to Tauri, so the
 // UI could run on another transport later (the plan's TelemetrySource idea).
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel, invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { BOUND_COMMANDS } from "./boundCommands";
+import { shownVehicle } from "./shownVehicle";
+
+/** Tauri's invoke; a command that changes a vehicle says which vehicle it is for. */
+function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  if (BOUND_COMMANDS.has(cmd)) return tauriInvoke<T>(cmd, { ...args, expect: shownVehicle() });
+  return tauriInvoke<T>(cmd, args);
+}
 
 export type Firmware = "ardupilot" | "px4" | "generic";
 export type VehicleClass = "copter" | "plane" | "rover" | "boat" | "sub" | "other";
@@ -1378,6 +1386,10 @@ export const core = {
   removeLink: (url: string) => invoke<void>("remove_link", { url }),
   fleetList: () => invoke<FleetVehicle[]>("fleet_list"),
   setActive: (sysid: number) => invoke<void>("set_active", { sysid }),
+  /** Keep `sysid` active while a calibration or motor test runs on it; renew within 6 s. */
+  lockActive: (sysid: number, what: string) => invoke<void>("lock_active", { sysid, what }),
+  unlockActive: (sysid: number) => invoke<void>("unlock_active", { sysid }),
+  activeLock: () => invoke<{ sysid: number; what: string } | null>("active_lock"),
   fleetModes: (sysid: number) => invoke<FlightMode[]>("fleet_modes", { sysid }),
   /** Returns the job id; progress arrives as `fleetJob` events. */
   /** `gap`: seconds between vehicles, in `targets` order (spaced start). */

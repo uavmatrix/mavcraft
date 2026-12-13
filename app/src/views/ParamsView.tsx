@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { rowWindow } from "../lib/rowWindow";
 import { useTranslation } from "react-i18next";
+import { SetupVehicleBar } from "../components/SetupVehicleBar";
 import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search, Sparkles, X } from "lucide-react";
 import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
 import { vehicleKey } from "../lib/ai/context";
@@ -72,6 +73,15 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   const q = windowed ? ownQ : sharedQ;
   const setQ = (v: string) => (windowed ? setOwnQ(v) : useApp.getState().set({ paramFilter: v }));
   const [edits, setEdits] = useState<Record<string, string>>({});
+  // Values typed for one drone never carry over to another: a switch drops them
+  // (the assistant's staged values come back below if they were checked for this one).
+  const shownId = useApp((s) => s.t?.sysid);
+  const firstId = useRef(shownId);
+  useEffect(() => {
+    if (shownId === firstId.current) return;
+    firstId.current = shownId;
+    setEdits({});
+  }, [shownId]);
   // Values the user staged from an assistant card arrive as unsaved edits;
   // only Write sends them, like a typed edit.
   const staged = useParamStage((s) => s.pending);
@@ -262,7 +272,9 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   };
 
   return (
-    <div className="absolute inset-0 flex bg-bg">
+    <div className="absolute inset-0 flex flex-col bg-bg">
+      <SetupVehicleBar />
+      <div className="flex-1 min-h-0 flex relative">
       {compare ? (
         <ParamCompare
           fileName={compare.name}
@@ -524,6 +536,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
           )}
         </>
       )}
+      </div>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { Lead } from "./common";
 import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
 import { compassOrder } from "../../lib/compassPriority";
 import { CompassOrder } from "./CompassOrder";
+import { beginOnVehicle } from "../../lib/setupVehicle";
 
 const COMPASSES = [
   { id: 0, use: "COMPASS_USE", ofs: "COMPASS_OFS", orient: "COMPASS_ORIENT", ext: "COMPASS_EXTERNAL" },
@@ -35,6 +36,7 @@ export function CompassPage() {
   const needsAccept = !mag.running && reports.length > 0 && reports.every((r) => r.status === MAG_SUCCESS) && reports.some((r) => !r.autosaved);
 
   const start = async () => {
+    if (!(await beginOnVehicle("compass"))) return;
     setCal({ mag: { ...mag, running: true, progress: {}, reports: {} } });
     const ok = await run(core.magCalStart(0, mag.autosave));
     if (ok === undefined) setCal({ mag: { ...useCal.getState().mag, running: false } });
