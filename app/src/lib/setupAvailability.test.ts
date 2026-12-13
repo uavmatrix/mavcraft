@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { setupPageState, type SetupContext } from "./setupAvailability";
+import { SETUP_PAGES } from "./setupPages";
+
+const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+
+const copter: SetupContext = {
+  fw: "ardupilot",
+  cls: "copter",
+  params: P({ FRAME_CLASS: 1, ATC_RAT_RLL_P: 0.1, MOT_THST_EXPO: 0.65, COMPASS_MOTCT: 0, BATT_MONITOR: 4, SERIAL1_PROTOCOL: 2, SERVO1_FUNCTION: 33, ARSPD_TYPE: 0, RNGFND1_TYPE: 0, FLOW_TYPE: 0, MNT1_TYPE: 0, ADSB_TYPE: 0, OSD_TYPE: 0 }),
+};
+
+describe("setupPageState", () => {
+  it("gives every page a state, so every page can be listed", () => {
+    for (const ctx of [copter, { fw: null, cls: null, params: {} }, { fw: "px4", cls: "copter", params: P({ SYS_AUTOSTART: 4001 }) }] as SetupContext[]) {
+      for (const p of SETUP_PAGES) expect(setupPageState(p, ctx).kind).toMatch(/ok|off|noVehicle|unavailable/);
+    }
+  });
+
+  it("explains vehicle pages without a vehicle, but ground station pages still open", () => {
+    const none: SetupContext = { fw: null, cls: null, params: {} };
+    expect(setupPageState("battery", none)).toEqual({ kind: "noVehicle" });
+    expect(setupPageState("frame", none)).toEqual({ kind: "noVehicle" });
+    expect(setupPageState("joystick", none)).toEqual({ kind: "ok" });
+    expect(setupPageState("rtk", none)).toEqual({ kind: "ok" });
+    expect(setupPageState("tuningNotch", none)).toEqual({ kind: "ok" });
+  });
+
+  it("marks hardware that is there but switched off, and the page opens", () => {
+    expect(setupPageState("battery", copter)).toEqual({ kind: "ok" });
+    expect(setupPageState("rangefinder", copter)).toEqual({ kind: "off" });
+    expect(setupPageState("osd", copter)).toEqual({ kind: "off" });
+    // A copter can have an airspeed sensor: the page turns it on.
+    expect(setupPageState("airspeed", copter)).toEqual({ kind: "off" });
+  });
+
+  it("says why a page doesn't apply", () => {
+    expect(setupPageState("heliSwash", copter)).toEqual({ kind: "unavailable", why: "heliOnly" });
+    expect(setupPageState("sub", copter)).toEqual({ kind: "unavailable", why: "subOnly" });
+    expect(setupPageState("can", copter)).toEqual({ kind: "unavailable", why: "noCanPort" });
+    expect(setupPageState("remoteid", copter)).toEqual({ kind: "unavailable", why: "notInFirmware" });
+    const plane: SetupContext = { fw: "ardupilot", cls: "plane", params: P({ ARSPD_TYPE: 1, COMPASS_MOTCT: 0 }) };
+    expect(setupPageState("compassmot", plane)).toEqual({ kind: "unavailable", why: "copterOnly" });
+    expect(setupPageState("tuningInitial", plane)).toEqual({ kind: "unavailable", why: "notForVehicle" });
+  });
+
+  it("sends PX4 users to their own page where ArduPilot has one PX4 doesn't", () => {
+    const px4: SetupContext = { fw: "px4", cls: "copter", params: P({ BAT1_SOURCE: -1, MNT_MODE_IN: 0 }) };
+    expect(setupPageState("servos", px4)).toEqual({ kind: "unavailable", why: "ardupilotOnly", goto: "motors" });
+    expect(setupPageState("osd", px4)).toEqual({ kind: "unavailable", why: "ardupilotOnly" });
+    expect(setupPageState("tuningNotch", px4)).toEqual({ kind: "unavailable", why: "ardupilotOnly" });
+    expect(setupPageState("battery", px4)).toEqual({ kind: "off" });
+    expect(setupPageState("gimbal", px4)).toEqual({ kind: "ok" });
+    expect(setupPageState("transponder", px4)).toEqual({ kind: "unavailable", why: "notInFirmware" });
+  });
+
+  it("dims motor test and ESCs on a helicopter and points at rotor setup", () => {
+    const heli: SetupContext = { fw: "ardupilot", cls: "copter", params: P({ H_RSC_MODE: 1, H_SW_TYPE: 0, H_COL_MIN: 1250, H_TAIL_TYPE: 0 }) };
+    expect(setupPageState("motors", heli)).toEqual({ kind: "unavailable", why: "notOnHeli", goto: "heliRotor" });
+    expect(setupPageState("heliSwash", heli)).toEqual({ kind: "ok" });
+    expect(setupPageState("tuningInitial", heli)).toEqual({ kind: "unavailable", why: "notOnHeli" });
+  });
+});

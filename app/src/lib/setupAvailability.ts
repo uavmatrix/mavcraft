@@ -1,0 +1,143 @@
+// Whether each Setup page can be used on the connected vehicle, and if not,
+// why. Every page is always listed (so people know the feature exists); this
+// decides how it looks in the list and what opens: the page itself, or an
+// explainer that says what the page is for and what it needs.
+import type { Firmware, VehicleClass } from "./core";
+import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "./hardware";
+import { HELI_PAGES, heliFrame, heliPageApplies, type HeliPage } from "./heli";
+import { tunePrefix } from "./initialTune";
+import type { SetupPage } from "./setupPages";
+
+type Params = Record<string, { value: number } | undefined>;
+
+/** Why a page can't be used here. Each has a short list hint and a longer explanation. */
+export type Unavailable =
+  /** ArduPilot has it, PX4 doesn't. */
+  | "ardupilotOnly"
+  /** Traditional helicopters only (ArduCopter heli firmware). */
+  | "heliOnly"
+  /** Helicopter firmware has no such thing (motor test, ESC calibration). */
+  | "notOnHeli"
+  /** ArduCopter only. */
+  | "copterOnly"
+  /** ArduSub only. */
+  | "subOnly"
+  /** The board has no CAN port. */
+  | "noCanPort"
+  /** The firmware was built without this driver. */
+  | "notInFirmware"
+  /** Anything else that doesn't apply to this kind of vehicle. */
+  | "notForVehicle";
+
+/** One parameter write that switches a feature on, offered on the explainer. */
+export interface EnableStep {
+  param: string;
+  value: number;
+  /** The autopilot needs a reboot before the page's parameters appear. */
+  reboot: boolean;
+}
+
+export type PageState =
+  | { kind: "ok" }
+  /** Usable, but the hardware is switched off; the page itself turns it on. */
+  | { kind: "off" }
+  /** No vehicle (or its parameters haven't loaded yet). */
+  | { kind: "noVehicle" }
+  | { kind: "unavailable"; why: Unavailable; enable?: EnableStep; goto?: SetupPage };
+
+export interface SetupContext {
+  fw: Firmware | null | undefined;
+  cls: VehicleClass | null | undefined;
+  params: Params;
+}
+
+const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
+const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
+
+/** Pages that work without a vehicle: they set up something on the ground station. */
+const GROUND_PAGES: SetupPage[] = ["joystick", "rtk"];
+
+/**
+ * The parameter that says whether a hardware page's device is switched on, and
+ * the value that means off. Only drivers with a plain "none/disabled" value.
+ */
+const OFF: Partial<Record<Firmware, Partial<Record<HardwarePage, [string, number][]>>>> = {
+  ardupilot: {
+    battery: [["BATT_MONITOR", 0]],
+    airspeed: [["ARSPD_TYPE", 0]],
+    rangefinder: [["RNGFND1_TYPE", 0]],
+    flow: [["FLOW_TYPE", 0]],
+    gimbal: [["MNT1_TYPE", 0]],
+    transponder: [["ADSB_TYPE", 0]],
+    remoteid: [["DID_ENABLE", 0]],
+    osd: [["OSD_TYPE", 0]],
+    // Off only when no CAN port has a driver.
+    can: [
+      ["CAN_P1_DRIVER", 0],
+      ["CAN_P2_DRIVER", 0],
+    ],
+  },
+  px4: {
+    battery: [["BAT1_SOURCE", -1]],
+    gimbal: [["MNT_MODE_IN", -1]],
+    rangefinder: [["EKF2_RNG_CTRL", 0]],
+    flow: [["EKF2_OF_CTRL", 0]],
+  },
+};
+
+/** True when every listed switch the vehicle has is at its off value. */
+function switchedOff(page: HardwarePage, fw: Firmware | null | undefined, p: Params): boolean {
+  const list = fw ? OFF[fw]?.[page] : undefined;
+  if (!list) return false;
+  const present = list.filter(([n]) => p[n] !== undefined);
+  return present.length > 0 && present.every(([n, off]) => p[n]!.value === off);
+}
+
+/** What a Setup page is on this vehicle. */
+export function setupPageState(page: SetupPage, { fw, cls, params }: SetupContext): PageState {
+  if (GROUND_PAGES.includes(page)) return { kind: "ok" };
+  // The notch page reads ArduPilot logs, with or without a vehicle.
+  if (page === "tuningNotch") return fw === "px4" ? { kind: "unavailable", why: "ardupilotOnly" } : { kind: "ok" };
+  if (Object.keys(params).length === 0) return { kind: "noVehicle" };
+  const heli = heliFrame(fw, params);
+
+  if (isHeli(page)) {
+    if (!heli) return { kind: "unavailable", why: "heliOnly" };
+    return heliPageApplies(page, fw, params) ? { kind: "ok" } : { kind: "unavailable", why: "notForVehicle" };
+  }
+  // Heli firmware has no motor test or ESC calibration ("Disabled on heli").
+  if (heli && (page === "motors" || page === "esc")) return { kind: "unavailable", why: "notOnHeli", goto: "heliRotor" };
+  if (page === "tuningInitial") {
+    if (tunePrefix(params, fw)) return { kind: "ok" };
+    return { kind: "unavailable", why: fw === "px4" ? "ardupilotOnly" : heli ? "notOnHeli" : "notForVehicle" };
+  }
+  if (!isHardware(page)) return { kind: "ok" };
+
+  // Airspeed on a copter or rover: the sensor is optional, the page turns it on.
+  const applies = hardwarePageApplies(page, fw, cls, params) || (page === "airspeed" && fw === "ardupilot" && params.ARSPD_TYPE !== undefined);
+  if (applies) return switchedOff(page, fw, params) ? { kind: "off" } : { kind: "ok" };
+  const why = whyNot(page, fw, cls, params);
+  const goto = setupPageGoto(page, fw);
+  return goto ? { kind: "unavailable", why, goto } : { kind: "unavailable", why };
+}
+
+function whyNot(page: HardwarePage, fw: Firmware | null | undefined, cls: VehicleClass | null | undefined, p: Params): Unavailable {
+  if (page === "sub" && cls !== "sub") return "subOnly";
+  if (page === "compassmot" && (fw !== "ardupilot" || cls !== "copter")) return fw === "px4" ? "ardupilotOnly" : "copterOnly";
+  if (fw === "px4") {
+    if (page === "serial" || page === "can" || page === "servos" || page === "osd") return "ardupilotOnly";
+    return "notInFirmware";
+  }
+  if (fw !== "ardupilot") return "notForVehicle";
+  if (page === "can" && p.CAN_P1_DRIVER === undefined) return "noCanPort";
+  return "notInFirmware";
+}
+
+/** PX4 maps outputs on its Actuators page (the Motors page id). */
+export function setupPageGoto(page: SetupPage, fw: Firmware | null | undefined): SetupPage | undefined {
+  if (fw === "px4" && page === "servos") return "motors";
+  return undefined;
+}
+
+/** Usable: the page itself opens. */
+export const pageUsable = (s: PageState) => s.kind === "ok" || s.kind === "off";
