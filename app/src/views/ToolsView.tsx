@@ -83,7 +83,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
           );
         })}
       </nav>
-      <div className="flex-1 min-w-0 overflow-y-auto relative">
+      <div className="rail-host rail-pad flex-1 min-w-0 overflow-y-auto relative">
         {page === "files" && <FilesPage />}
         {page === "logs" && <LogsHome />}
         {page === "review" && (reviewing ? <ReviewPage /> : <LogsHome />)}

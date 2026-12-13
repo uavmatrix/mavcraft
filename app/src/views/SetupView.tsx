@@ -177,7 +177,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
       </nav>
       )}
       {wizOn && wizReview ? (
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto rail-pad">
           <WizardReview m={wiz} />
         </div>
       ) : explain ? (
@@ -191,7 +191,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
         </div>
       ) : (
         <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto rail-pad">
         <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1100px]" : page === "servos" || page === "serial" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuningInitial" ? "max-w-[860px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
