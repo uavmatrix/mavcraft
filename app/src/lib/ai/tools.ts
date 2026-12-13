@@ -17,6 +17,8 @@ import type { AiShare } from "./settings";
 import { featureById, searchFeatures, type Target } from "./knowledge";
 import { draftMission, type MissionDraft, type MissionRequest, type PlanContext } from "./missionPlan";
 import { matchModes, modeRows } from "./modes";
+import { buttonFloor, cleanButton, confirmAtLeast, CONFIRMS, ICONS, COLORS, type ActionButton, type Confirm } from "../actionButtons";
+import { acceptsSetServo, isFlightCritical, servoFunctionName } from "../outputs";
 
 /** Everything a tool may look at, copied out of the stores (context.ts). */
 export interface AiContext {
@@ -45,6 +47,8 @@ export interface AiContext {
   modes: { name: string; label: string }[];
   /** The Plan view: mission, home, map area (only with the mission share). */
   plan: PlanContext | null;
+  /** Control panels open on the Fly view: a new button can go into one of them. */
+  panels: { id: string; title: string; buttons: string[] }[];
   share: AiShare;
 }
 
@@ -69,6 +73,20 @@ export type Proposal =
   | { kind: "open"; drawer: DrawerId; label: string }
   /** A page or drawer of the app (knowledge.ts). */
   | { kind: "page"; target: Target; title: string; where: string }
+  /** A Control panel button: added to the Fly view only on the user's click, then they review it in its editor. */
+  | {
+      kind: "button";
+      /** The vehicle it was checked against (null: none connected); it is only added while that vehicle is shown. */
+      vehicle: string | null;
+      button: ActionButton;
+      /** What the press sends, in words (English, from the tool's checks). */
+      does: string[];
+      /** An open panel to add it to, else a new one with this title. */
+      into?: { id: string; title: string };
+      title?: string;
+      why: string;
+      warnings: string[];
+    }
   /** A drafted mission: becomes unsaved edits in the Plan view on the user's click. */
   | {
       kind: "mission";
@@ -113,6 +131,12 @@ export interface ToolResult {
   isError?: boolean;
   proposal?: Proposal;
 }
+
+/** What a drafted point may do besides flying there (missionPlan.ts PointActions). */
+const POINT_ACTIONS = {
+  hold_s: { type: "number", description: "Seconds to wait at the point (copters)." },
+  servo: { type: "object", description: "Set a servo when the point is reached (ArduPilot DO_SET_SERVO), e.g. a payload release.", properties: { channel: { type: "integer" }, pwm: { type: "integer" } }, required: ["channel", "pwm"] },
+};
 
 const obj = (properties: Record<string, unknown>, required: string[] = []): ToolDef["input_schema"] => ({ type: "object", properties, required, additionalProperties: false });
 
@@ -206,6 +230,45 @@ export const TOOLS: ToolDef[] = [
     input_schema: obj({ id: { type: "string" } }, ["id"]),
   },
   {
+    name: "propose_button",
+    kind: "propose",
+    needs: "always",
+    description:
+      "Prepare a button for the Fly view's Control panel gadget (e.g. 'Drop load' that sets servo 10 to its release PWM, a relay, a flight mode, Return, Land, Take photo). This does NOT add it by itself: the user sees a card with the button and presses 'Add to Fly view'; MavCraft then puts it in a Control panel on the Fly view (a new one, or the panel given in `panel`) and opens its editor so they can check it. Pressing the button later sends the command, with its confirmation. Servo and relay buttons work on ArduPilot only. For a payload drop use type servo with the release PWM and a toggle back to the closed PWM, and confirm 'hold' or 'slide'. Call once per button.",
+    input_schema: obj(
+      {
+        label: { type: "string", description: "Short text on the button, e.g. 'Drop load'." },
+        action: {
+          type: "object",
+          description: "What a press sends. type servo: channel 1-16 and pwm 800-2200. relay: instance 0-15 (Relay 1 is 0) and state on/off/toggle. mode: mode (the vehicle's own name from vehicle_modes). takeoff: alt m. speed: speed m/s. Others: rtl, land, hold, mission, camera.",
+          properties: {
+            type: { type: "string", enum: ["servo", "relay", "mode", "rtl", "land", "hold", "mission", "takeoff", "speed", "camera"] },
+            channel: { type: "integer" },
+            pwm: { type: "integer" },
+            instance: { type: "integer" },
+            state: { type: "string", enum: ["on", "off", "toggle"] },
+            mode: { type: "string" },
+            alt: { type: "number" },
+            speed: { type: "number" },
+          },
+          required: ["type"],
+        },
+        toggle_back: {
+          type: "object",
+          description: "Optional second action every other press (e.g. the servo's closed PWM to reload), with its own label.",
+          properties: { pwm: { type: "integer" }, state: { type: "string", enum: ["on", "off"] }, mode: { type: "string" }, label: { type: "string" } },
+        },
+        confirm: { type: "string", enum: CONFIRMS, description: "none, click (second click), hold (press and hold) or slide. Never below what MavCraft requires for the action." },
+        color: { type: "string", enum: Object.keys(COLORS) },
+        icon: { type: "string", enum: [...ICONS] },
+        panel: { type: "string", description: "Id of an open Control panel (from find_settings' panels) to add it to; leave out for a new panel." },
+        panel_title: { type: "string", description: "Heading for a new panel, e.g. 'Payload'." },
+        why: { type: "string", description: "One short sentence for the card." },
+      },
+      ["label", "action", "why"],
+    ),
+  },
+  {
     name: "plan_context",
     kind: "read",
     needs: "mission",
@@ -217,12 +280,12 @@ export const TOOLS: ToolDef[] = [
     kind: "propose",
     needs: "mission",
     description:
-      "Draft mission rows: waypoints (lat/lon, or metres north/east of a centre, or N points on a circle around it) or a survey (grid over an area, corridor along a line, structure scan around a point) built with MavCraft's survey tool. Centre: 'map' (what the Plan map shows), 'home', 'vehicle', or {lat, lon}. Nothing is sent: the user sees a card with the route, time, distance and airspace check and presses 'Put in Plan', which adds the rows as unsaved edits in the Plan view; they move points there and press Write themselves. Takeoff and return are added when the mission has none. Call once per request.",
+      "Draft mission rows: waypoints (lat/lon, or metres north/east of a centre, or N points on a circle around it) or a survey (grid over an area, corridor along a line, structure scan around a point) built with MavCraft's survey tool. Centre: 'map' (what the Plan map shows), 'home', 'vehicle', or {lat, lon}. Nothing is sent: the user sees a card with the route, time, distance and airspace check and presses 'Put in Plan', which adds the rows as unsaved edits in the Plan view; they move points there and press Write themselves. Takeoff and return are added when the mission has none. A point can carry hold_s (wait there) and servo {channel, pwm}: a DO_SET_SERVO row right after it, which ArduPilot runs once the vehicle reaches the point, e.g. to drop a load at a specific place. Call once per request.",
     input_schema: obj(
       {
         center: { description: "'map', 'home', 'vehicle' or {lat, lon}.", anyOf: [{ type: "string", enum: ["map", "home", "vehicle"] }, { type: "object", properties: { lat: { type: "number" }, lon: { type: "number" } }, required: ["lat", "lon"] }] },
-        waypoints: { type: "array", items: { type: "object", properties: { lat: { type: "number" }, lon: { type: "number" }, alt: { type: "number" } }, required: ["lat", "lon"] } },
-        offsets: { type: "array", description: "Points as metres from the centre.", items: { type: "object", properties: { north_m: { type: "number" }, east_m: { type: "number" }, alt: { type: "number" } }, required: ["north_m", "east_m"] } },
+        waypoints: { type: "array", items: { type: "object", properties: { lat: { type: "number" }, lon: { type: "number" }, alt: { type: "number" }, ...POINT_ACTIONS }, required: ["lat", "lon"] } },
+        offsets: { type: "array", description: "Points as metres from the centre.", items: { type: "object", properties: { north_m: { type: "number" }, east_m: { type: "number" }, alt: { type: "number" }, ...POINT_ACTIONS }, required: ["north_m", "east_m"] } },
         circle: { type: "object", properties: { radius_m: { type: "number" }, count: { type: "integer" }, start_bearing_deg: { type: "number" }, counter_clockwise: { type: "boolean" } }, required: ["radius_m", "count"] },
         survey: {
           type: "object",
@@ -389,12 +452,13 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       const hit = (s: string) => words.length === 0 || words.some((w) => s.toLowerCase().includes(w));
       const flavour = ctx.vehicle?.flavor === "acfly" ? "acfly" : ctx.vehicle?.firmware === "px4" ? "px4" : ctx.vehicle?.firmware === "ardupilot" ? "ardupilot" : null;
       const features = searchFeatures(query, flavour, 6).map((f) => ({ id: f.id, title: f.title, where: f.where, how: f.how, canOpen: !!f.open, onlyFor: f.fw }));
-      if (!ctx.share.settings) return { content: { features, settings: "not shared: the user turned off settings in App settings > AI assistant" } };
+      const panels = ctx.panels.length ? ctx.panels : undefined;
+      if (!ctx.share.settings) return { content: { features, panels, settings: "not shared: the user turned off settings in App settings > AI assistant" } };
       const rows = ctx.settingsIndex.filter((e) => hit(`${e.label} ${e.kw ?? ""} ${e.drawer}`)).slice(0, 25);
       const proposable = Object.entries(APP_SETTINGS)
         .filter(([k, d]) => hit(`${k} ${d.desc}`))
         .map(([k, d]) => ({ key: k, ...d, current: ctx.settings[k as AppSettingKey] }));
-      return { content: { features, settings: rows.map((r) => ({ label: r.label, drawer: r.drawer })), canPropose: proposable } };
+      return { content: { features, panels, settings: rows.map((r) => ({ label: r.label, drawer: r.drawer })), canPropose: proposable } };
     }
 
     case "vehicle_modes": {
@@ -433,10 +497,25 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
 
     case "propose_mission": {
       if (!ctx.plan) return { content: { error: "the Plan view is not available" }, isError: true };
-      const d = draftMission(input as MissionRequest, ctx.plan);
+      const req = input as MissionRequest;
+      // A servo at a waypoint: the same output checks as a button.
+      const hints: string[] = [];
+      const outWarn = new Set<string>();
+      for (const pt of [...(req.waypoints ?? []), ...(req.offsets ?? [])]) {
+        const ch = pt.servo?.channel;
+        if (!Number.isInteger(ch)) continue;
+        const fn = ctx.params[`SERVO${ch}_FUNCTION`]?.value;
+        if (fn !== undefined && isFlightCritical(fn)) return { content: { error: `SERVO${ch}_FUNCTION is ${fn} (${servoFunctionName(fn)}): ArduPilot drives that output for flight. Never put a servo action on it; ask which output the release servo is wired to` }, isError: true };
+        if (fn !== undefined && !acceptsSetServo(fn)) {
+          outWarn.add("servoInUse");
+          hints.push(`SERVO${ch}_FUNCTION is ${fn} (${servoFunctionName(fn)}), so ArduPilot refuses DO_SET_SERVO on it. If this output is the release servo, also call propose_param_change SERVO${ch}_FUNCTION 0 (Disabled).`);
+        } else if (fn === undefined) outWarn.add(ctx.share.params && ctx.vehicle ? "servoUnknown" : "servoNotChecked");
+      }
+      const d = draftMission(req, ctx.plan);
       if ("error" in d) return { content: { error: d.error }, isError: true };
+      d.warnings.push(...outWarn);
       return {
-        content: { shown: true, note: "The user sees a card and decides. Nothing has been sent; 'Put in Plan' makes these unsaved edits they review and Write themselves.", added: d.added, summary: d.summary, warnings: d.warnings },
+        content: { shown: true, note: "The user sees a card and decides. Nothing has been sent; 'Put in Plan' makes these unsaved edits they review and Write themselves.", added: d.added, summary: d.summary, warnings: d.warnings, ...(hints.length ? { hints } : {}) },
         proposal: { kind: "mission", vehicle: ctx.vehicle?.id ?? null, why: String(input.why ?? ""), draft: d },
       };
     }
@@ -444,11 +523,17 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
     case "open_page": {
       const f = featureById(String(input.id ?? ""));
       if (!f?.open) return { content: { error: "no page with that id; call find_settings first" }, isError: true };
-      return { content: { shown: true, where: f.where }, proposal: { kind: "page", target: f.open, title: f.title, where: f.where } };
+      return {
+        content: { shown: true, where: f.where, note: "Only a button that opens this page. Nothing was added or changed: say the button opens it, never that you added or set something up." },
+        proposal: { kind: "page", target: f.open, title: f.title, where: f.where },
+      };
     }
 
     case "propose_param_change":
       return proposeParam(input, ctx);
+
+    case "propose_button":
+      return proposeButton(input, ctx);
 
     case "propose_setting_change": {
       const key = String(input.key) as AppSettingKey;
@@ -539,4 +624,118 @@ function proposeParam(input: Record<string, unknown>, ctx: AiContext): ToolResul
   };
   if (Math.abs(to - p.value) < 1e-9) return { content: { note: `${name} is already ${to}; nothing to change` } };
   return { content: { shown: true, note: "The user sees a card with old and new value. Nothing has been sent to the vehicle; they decide whether to stage and write it." }, proposal };
+}
+
+const num = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? Number(v) : v);
+
+/** The action as the button stores it, from the model's flat object. */
+function rawAction(a: Record<string, unknown>): Record<string, unknown> {
+  const type = String(a.type ?? "");
+  switch (type) {
+    case "servo":
+      return { type, channel: num(a.channel), pwm: num(a.pwm) };
+    case "relay":
+      return { type, instance: num(a.instance), state: a.state ?? "toggle" };
+    case "mode":
+      return { type, mode: String(a.mode ?? "").trim().toUpperCase() };
+    case "takeoff":
+      return { type, alt: num(a.alt) };
+    case "speed":
+      return { type, speed: num(a.speed) };
+    default:
+      return { type };
+  }
+}
+
+/** One line on what an action sends, for the card and the model. */
+function actionWords(a: ActionButton["action"], fnName: (ch: number) => string | null): string {
+  switch (a.type) {
+    case "servo": {
+      const fn = fnName(a.channel);
+      return `Servo ${a.channel}${fn ? ` (${fn})` : ""} → ${a.pwm} µs`;
+    }
+    case "relay":
+      return `Relay ${a.instance + 1} ${a.state}`;
+    case "mode":
+      return `Mode ${a.mode}`;
+    case "takeoff":
+      return `Take off to ${a.alt} m`;
+    case "speed":
+      return `Speed ${a.speed} m/s`;
+    case "rtl":
+      return "Return to launch";
+    case "camera":
+      return "Take a photo";
+    default:
+      return a.type.charAt(0).toUpperCase() + a.type.slice(1);
+  }
+}
+
+function proposeButton(input: Record<string, unknown>, ctx: AiContext): ToolResult {
+  const err = (error: string, extra: Record<string, unknown> = {}): ToolResult => ({ content: { error, ...extra }, isError: true });
+  const a = (input.action ?? {}) as Record<string, unknown>;
+  const action = rawAction(a);
+  const back = input.toggle_back && typeof input.toggle_back === "object" ? (input.toggle_back as Record<string, unknown>) : null;
+  let toggle: Record<string, unknown> | undefined;
+  if (back) {
+    const second = action.type === "servo" ? { ...action, pwm: num(back.pwm) } : action.type === "relay" ? { ...action, state: back.state } : action.type === "mode" ? { type: "mode", mode: String(back.mode ?? "").trim().toUpperCase() } : null;
+    if (!second) return err("toggle_back works with servo (pwm), relay (state) or mode (mode) buttons");
+    toggle = { action: second, label: back.label };
+  }
+  const label = String(input.label ?? "").trim();
+  if (!label) return err("give the button a label");
+  const isOutput = action.type === "servo" || action.type === "relay";
+  const asked: Confirm = (CONFIRMS as string[]).includes(String(input.confirm)) ? (input.confirm as Confirm) : "none";
+  // A payload release (servo, relay) is always deliberate: at least press and hold.
+  const wanted: Confirm = isOutput && !confirmAtLeast(asked, "hold") ? "hold" : asked;
+  const cleaned = cleanButton({ action, label, toggle, confirm: wanted, color: input.color, icon: input.icon }, "ai");
+  // Never shown below what the action itself always needs (takeoff and mission: a second click; arming: a slide).
+  const floor = cleaned ? buttonFloor(cleaned) : "none";
+  const b = cleaned && !confirmAtLeast(wanted, floor) ? { ...cleaned, confirm: floor } : cleaned;
+  if (!b) return err("that is not a valid button: servo needs channel 1-16 and pwm 800-2200, relay instance 0-15 and state on/off/toggle, mode an upper-case mode name, takeoff alt 0-1000 m");
+  if (toggle && !b.toggle) return err("toggle_back is not valid: servo pwm 800-2200, relay state on/off, or a mode name");
+
+  const v = ctx.vehicle;
+  const warnings: string[] = [];
+  const hints: string[] = [];
+  if (isOutput && v && v.firmware !== "ardupilot")
+    return err(`servo and relay buttons work on ArduPilot only; this vehicle is ${v.flavor === "acfly" ? "ACFLY" : (v.firmware ?? "unknown")}. Say so; on PX4 a payload is released through its own actuator/gripper setup, not a GCS servo command`);
+  for (const act of [b.action, ...(b.toggle ? [b.toggle.action] : [])]) {
+    if (act.type === "mode" && v && ctx.modes.length && !ctx.modes.some((m) => m.name === act.mode))
+      return err(`this vehicle has no mode ${act.mode}; call vehicle_modes`, { modes: ctx.modes.map((m) => m.name) });
+  }
+  const fnOf = (ch: number): number | undefined => ctx.params[`SERVO${ch}_FUNCTION`]?.value;
+  if (b.action.type === "servo") {
+    const ch = b.action.channel;
+    const fn = fnOf(ch);
+    if (fn !== undefined && isFlightCritical(fn)) return err(`SERVO${ch}_FUNCTION is ${fn} (${servoFunctionName(fn)}): ArduPilot drives that output for flight. Never put a button on it; ask which output the release servo is wired to`);
+    if (fn !== undefined && !acceptsSetServo(fn)) {
+      warnings.push("servoInUse");
+      hints.push(`SERVO${ch}_FUNCTION is ${fn} (${servoFunctionName(fn)}), so ArduPilot refuses to set servo ${ch} by command. If this output is the release servo, also call propose_param_change SERVO${ch}_FUNCTION 0 (Disabled), which lets the button drive it.`);
+    } else if (fn === undefined && v?.firmware === "ardupilot") {
+      warnings.push(ctx.share.params ? "servoUnknown" : "notChecked");
+    }
+  }
+  if (isOutput && !v) warnings.push("noVehicle");
+  let into: { id: string; title: string } | undefined;
+  if (input.panel !== undefined && input.panel !== "" && input.panel !== "new") {
+    const p = ctx.panels.find((x) => x.id === String(input.panel) || x.title.toLowerCase() === String(input.panel).toLowerCase());
+    if (!p) return err("no open Control panel with that id; leave panel out for a new one", { panels: ctx.panels });
+    into = { id: p.id, title: p.title };
+  }
+  const title = into ? undefined : String(input.panel_title ?? "").trim().slice(0, 40) || undefined;
+  const fnName = (ch: number) => servoFunctionName(fnOf(ch));
+  const does = [actionWords(b.action, fnName), ...(b.toggle ? [`Next press: ${actionWords(b.toggle.action, fnName)}${b.toggle.label ? ` (${b.toggle.label})` : ""}`] : [])];
+  const proposal: Proposal = { kind: "button", vehicle: v?.id ?? null, button: b, does, ...(into ? { into } : {}), ...(title ? { title } : {}), why: String(input.why ?? ""), warnings };
+  return {
+    content: {
+      shown: true,
+      note: "Nothing is added yet. The user sees a card with this button and presses 'Add to Fly view'; then it appears in a Control panel on the Fly view with its editor open to check. Say it is ready on the card for them to add, never that you added it. Nothing is sent to the vehicle until they press the button itself.",
+      button: { label: b.label, confirm: b.confirm ?? "none", does, confirmNote: "the lowest it asks for; being armed or the output's function can ask for more" },
+      panel: into ? into.title : `new panel${title ? ` "${title}"` : ""}`,
+      warnings,
+      ...(hints.length ? { hints } : {}),
+    },
+    proposal,
+  };
 }

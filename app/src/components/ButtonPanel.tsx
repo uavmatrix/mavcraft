@@ -100,6 +100,7 @@ import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningS
 import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
 import { FieldPicker } from "./FieldPicker";
 import { renameTemplate } from "../lib/panelTemplates";
+import { usePanelRequest } from "../lib/panelRequest";
 import { AUX_FUNCTIONS } from "../lib/apFunctions";
 import { DANGER_MODES } from "../lib/safety";
 import { auxName, auxOptions, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT, servoFunctionName } from "../lib/outputs";
@@ -459,6 +460,13 @@ export function ButtonPanel({
   useButtonStates(buttons);
   const { pending, holding, sliding, slideOk, setSlide, press, startHold, endHold, clearPending } = useButtonPresser(buttons);
   const [editing, setEditing] = useState<string | null>(null);
+  // A button just added from elsewhere (the assistant): open its editor once it is drawn here.
+  const editReq = usePanelRequest((r) => r.edit);
+  useEffect(() => {
+    if (!editReq || !buttons.some((b) => b.id === editReq)) return;
+    usePanelRequest.setState({ edit: null });
+    setTimeout(() => setEditing(editReq), 0);
+  }, [editReq, buttons]);
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const panel = useRef<HTMLDivElement>(null);
 

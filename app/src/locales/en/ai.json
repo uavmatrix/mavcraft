@@ -129,16 +129,54 @@
     "warn": {
       "noHome": "No home position yet: check the route once the vehicle has GPS.",
       "noTakeoff": "No takeoff added: the plane's VTOL setting isn't known yet.",
-      "far": "Goes more than 2 km from home."
+      "far": "Goes more than 2 km from home.",
+      "dropDelay": "The servo moves once the vehicle has reached the drop point and held there. Check the release height.",
+      "servoInUse": "ArduPilot drives this output with another function, so it refuses the servo command. Set the output's function to Disabled (0) first.",
+      "servoUnknown": "The output's function isn't known yet (parameters not loaded): check it before flying.",
+      "servoNotChecked": "The output wasn't checked: parameters aren't shared with the assistant. Check its function before flying."
     },
     "notChecked": "Airspace not checked: the airspace check or layer is off, or there is no airspace data. Check it yourself.",
     "stale": "The plan changed since this draft. Ask again.",
-    "otherVehicle": "Drafted for another vehicle. Ask again."
+    "otherVehicle": "Drafted for another vehicle. Ask again.",
+    "servo_one": "{{count}} servo action",
+    "servo_other": "{{count}} servo actions",
+    "servoAt": "Servo {{n}} → {{pwm}} µs on reaching row {{row}}"
   },
   "tabs": {
     "chat": "Chat",
     "settings": "Settings"
   },
   "moved": "Provider, model, API key and what it may read are in the Assistant drawer, under its Settings tab.",
-  "openAssistant": "Open assistant settings"
+  "openAssistant": "Open assistant settings",
+  "button": {
+    "title": "Button for the Fly view · not added yet",
+    "titleAdded": "Button on the Fly view",
+    "into": "into panel “{{panel}}”",
+    "untitled": "Control panel",
+    "newPanel": "in a new Control panel",
+    "newPanelNamed": "in a new panel “{{title}}”",
+    "add": "Add to Fly view",
+    "added": "Added",
+    "youPress": "Sends only when you press it",
+    "check": "Check it in the editor on the Fly view",
+    "confirm": {
+      "none": "Sends at once when pressed",
+      "click": "Press twice to send",
+      "hold": "Press and hold to send",
+      "slide": "Slide to send"
+    },
+    "warn": {
+      "servoInUse": "ArduPilot drives this output with another function, so it refuses the servo command. Set the output's function to Disabled (0) first.",
+      "servoUnknown": "The output's function isn't known yet (parameters not loaded). The button stays off until it is.",
+      "notChecked": "The output wasn't checked: parameters aren't shared with the assistant.",
+      "noVehicle": "No vehicle connected: the button takes the type of the vehicle you connect, and stays off until then."
+    },
+    "refused": {
+      "otherVehicle": "Made for another vehicle. Ask again.",
+      "phone": "Gadgets aren't on the phone layout. Add it on a computer.",
+      "calRunning": "A calibration is running. Finish or cancel it first.",
+      "busy": "Another button is being added. Try again."
+    },
+    "confirmNote": "Being armed or the output's function can ask for more."
+  }
 }
