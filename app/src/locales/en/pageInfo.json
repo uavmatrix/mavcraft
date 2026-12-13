@@ -7,6 +7,7 @@
     "copterOnly": "Copters only",
     "subOnly": "ArduSub only",
     "noCanPort": "No CAN port",
+    "noWifiModule": "No module found",
     "notInFirmware": "Not in firmware",
     "notForVehicle": "Not for this vehicle"
   },
@@ -18,6 +19,7 @@
     "copterOnly": "Only ArduCopter has this. The connected vehicle is another type.",
     "subOnly": "These settings are for ArduSub (underwater vehicles). The connected vehicle isn't a sub.",
     "noCanPort": "The flight controller has no CAN port, so there is no CAN bus to set up.",
+    "noWifiModule": "No WiFi telemetry module was heard on this vehicle. The page opens when an ESP8266 or ESP32 module running MavESP8266 (or DroneBridge) answers: wire it to a telemetry port set to MAVLink, at the same baud rate as the module, and connect through it or over another link.",
     "notInFirmware": "The firmware on this flight controller was built without this driver. Boards with little flash leave some drivers out; a custom firmware build can add it back.",
     "notForVehicle": "This doesn't apply to the connected vehicle."
   },
@@ -58,6 +60,7 @@
     "transponder": { "what": "Set up an ADS-B transponder or receiver: callsign, ICAO address, squawk and what it sends.", "needs": ["An ADS-B transponder or receiver wired to a serial port"] },
     "remoteid": { "what": "Set up Remote ID broadcast: operator location, IDs and arming checks, as many countries require.", "needs": ["A Remote ID module, or a board with Remote ID built in", "Firmware built with Open Drone ID"] },
     "osd": { "what": "Lay out the on-screen display that is drawn over the FPV video.", "needs": ["An OSD chip on the board, or an MSP DisplayPort video system"] },
+    "wifi": { "what": "Set up an ESP8266 or ESP32 WiFi telemetry module: its own network or one to join, its password, channel and serial baud rate.", "needs": ["An ESP8266 or ESP32 module running MavESP8266 or DroneBridge", "Wired to a flight controller telemetry port set to MAVLink"] },
     "can": { "what": "Find DroneCAN devices on the CAN bus, set their parameters and update their firmware.", "needs": ["A flight controller with a CAN port", "DroneCAN GPS, ESCs, sensors or other nodes"] },
     "tuningInitial": { "what": "Work out starting filters, limits and battery scaling from your props and battery, before the first flight.", "needs": ["An ArduCopter or QuadPlane vehicle"] },
     "tuning": { "what": "The main tuning knobs: how sharp and how soft the vehicle flies.", "needs": ["A connected vehicle"] },

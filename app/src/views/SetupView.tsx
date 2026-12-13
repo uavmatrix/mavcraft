@@ -43,6 +43,7 @@ import { TransponderPage } from "./setup/hardware/TransponderPage";
 import { RemoteIdPage } from "./setup/hardware/RemoteIdPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
+import { WifiPage } from "./setup/hardware/WifiPage";
 import { openWizard, useWizard, WizardFooter, WizardNav, WizardReview } from "./setup/Wizard";
 import { useWizardUi, WIZARD_STEPS, type WizardStep } from "../lib/setupWizard";
 import { SerialPage } from "./setup/hardware/SerialPage";
@@ -101,7 +102,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const motBusy = useCal((s) => s.mot.running);
   const cls = useApp((s) => s.t?.class);
   // Every page is listed; ones the vehicle can't use are dimmed and open an explainer.
-  const ctx = { fw, cls, params };
+  const wifiBridge = useApp((s) => !!s.t?.wifi_bridge);
+  const ctx = { fw, cls, params, wifiBridge };
   const stateOf = (p: SetupPage) => setupPageState(p, ctx);
   const linkUp = useApp((s) => s.connected);
   const connected = !!fw && Object.keys(params).length > 0;
@@ -246,6 +248,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                 {page === "remoteid" && <RemoteIdPage />}
                 {page === "compassmot" && <CompassMotPage />}
                 {page === "osd" && <OsdPage />}
+                {page === "wifi" && <WifiPage />}
               </>
             </>
           ) : fw === "px4" ? (
