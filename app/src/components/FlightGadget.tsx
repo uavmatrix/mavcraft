@@ -17,9 +17,9 @@ import { mapTargets } from "../lib/mapTools";
 import { useApp, type GadgetCfg } from "../lib/store";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { changeSpeed } from "../lib/speedControl";
-import { ACTION_GROUPS, CONFIRMS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
+import { ACTION_GROUPS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
 import { buttonOn, runningStep, sendButton, whyText } from "../lib/buttonSend";
-import { SHOWS, builtinConfirm, confirmable, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
+import { SHOWS, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
@@ -108,7 +108,7 @@ function Drop({ anchor, children, boxRef }: { anchor: HTMLElement | null; childr
 
 const barBtn = "relative inline-flex items-center justify-center gap-1.5 h-[26px] px-2 rounded-[7px] border text-[11px] font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed";
 /** Colour of a built-in: Pause in the primary colour, Altitude/Speed/Radius blue, Abort landing amber. */
-const TONE: Record<string, string> = { pause: "var(--primary)", continue: "var(--primary)", alt: "#3b9eff", speed: "#3b9eff", loiter: "#3b9eff", abortLanding: "var(--warn)" };
+const TONE: Record<string, string> = { pause: "var(--primary)", continue: "var(--primary)", alt: "#3b9eff", speed: "#3b9eff", loiter: "#3b9eff", abortLanding: "var(--warn)", parachute: "var(--bad)" };
 
 export interface FlightFrame {
   appearance: () => void;
@@ -696,7 +696,7 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
         <div className="grid grid-cols-[78px_minmax(0,1fr)] items-center gap-2" data-bar-confirm>
           <span className="text-dim">{t("gadget.btn.confirm")}</span>
           <div className="seg w-full">
-            {CONFIRMS.map((c) => (
+            {confirmsFor(e.builtin).map((c) => (
               <button key={c} className="flex-1 whitespace-nowrap" data-on={builtinConfirm(e) === c} title={t(`gadget.btn.confirmHelp.${c}`)} onClick={() => onChange((x) => ({ ...x, confirm: c }))}>
                 {t(`gadget.btn.confirmOpt.${c}`)}
               </button>

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { VehicleProfile } from "./core";
-import { cleanEntry, defaultEntries, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, builtinConfirm, flightButtonConfirm, useFlightBar, type BarEntry } from "./flightBar";
+import { cleanEntry, defaultEntries, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, builtinConfirm, confirmsFor, flightButtonConfirm, useFlightBar, type BarEntry } from "./flightBar";
 
 const prof = (cls: string, vtol = "no") => ({ kind: { firmware: "ardupilot", class: cls, vtol } }) as unknown as VehicleProfile;
 
@@ -23,8 +23,8 @@ describe("flight controls gadget", () => {
   });
 
   it("starts with every built-in, and offers only the missing ones", () => {
-    expect(defaultEntries().map((e) => e.builtin)).toEqual(["pause", "alt", "speed", "loiter", "abortLanding"]);
-    expect(missingBuiltins([newEntry("alt")])).toEqual(["pause", "speed", "loiter", "abortLanding"]);
+    expect(defaultEntries().map((e) => e.builtin)).toEqual(["pause", "alt", "speed", "loiter", "abortLanding", "parachute"]);
+    expect(missingBuiltins([newEntry("alt")])).toEqual(["pause", "speed", "loiter", "abortLanding", "parachute"]);
   });
 
   it("shows always, only while armed or only while flying", () => {
@@ -58,10 +58,19 @@ describe("flight controls gadget", () => {
     expect(cleanEntry({ id: "p", builtin: "pause", show: "armed", press: "step", step: 5 })).toEqual({ id: "p", builtin: "pause", show: "armed" });
   });
 
+  it("never lets the parachute release go with less than a hold or a slide", () => {
+    expect(builtinConfirm({ builtin: "parachute" })).toBe("slide");
+    expect(builtinConfirm({ builtin: "parachute", confirm: "none" })).toBe("slide");
+    expect(builtinConfirm({ builtin: "parachute", confirm: "click" })).toBe("slide");
+    expect(builtinConfirm({ builtin: "parachute", confirm: "hold" })).toBe("hold");
+    expect(cleanEntry({ id: "parachute", builtin: "parachute", show: "always", confirm: "none" })).toEqual({ id: "parachute", builtin: "parachute", show: "always" });
+    expect(confirmsFor("parachute")).toEqual(["hold", "slide"]);
+  });
+
   it("moves an entry to a new place", () => {
     const l = defaultEntries();
-    expect(moveEntry(l, 0, 2).map((e) => e.id)).toEqual(["alt", "speed", "pause", "loiter", "abortLanding"]);
-    expect(moveEntry(l, 4, 0).map((e) => e.id)).toEqual(["abortLanding", "pause", "alt", "speed", "loiter"]);
+    expect(moveEntry(l, 0, 2).map((e) => e.id)).toEqual(["alt", "speed", "pause", "loiter", "abortLanding", "parachute"]);
+    expect(moveEntry(l, 4, 0).map((e) => e.id)).toEqual(["abortLanding", "pause", "alt", "speed", "loiter", "parachute"]);
     expect(moveEntry(l, 9, 0)).toBe(l);
   });
 

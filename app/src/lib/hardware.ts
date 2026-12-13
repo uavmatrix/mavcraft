@@ -10,7 +10,7 @@ type Params = Record<string, { value: number } | undefined>;
 
 // ------------------------------------------------------------------ pages
 
-export const HARDWARE_PAGES = ["serial", "battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "sub", "transponder", "remoteid", "osd", "can"] as const;
+export const HARDWARE_PAGES = ["serial", "battery", "servos", "airspeed", "rangefinder", "flow", "gimbal", "parachute", "sub", "transponder", "remoteid", "osd", "can"] as const;
 export type HardwarePage = (typeof HARDWARE_PAGES)[number] | "compassmot";
 
 /**
@@ -34,6 +34,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
         return has("MNT_MODE_IN");
       case "transponder":
         return has("ADSB_ICAO_ID");
+      // Parachutes fire on flight termination (output function 401, or a MAVLink parachute).
+      case "parachute":
+        return has("COM_PARACHUTE");
       case "remoteid":
         return has("COM_ARM_ODID");
       // PX4 doesn't forward CAN frames over MAVLink; its ports are set per
@@ -72,6 +75,9 @@ export function hardwarePageApplies(page: HardwarePage, fw: Firmware | null | un
       return cls === "sub" && has("JS_GAIN_DEFAULT");
     case "transponder":
       return has("ADSB_TYPE");
+    case "parachute":
+      // Copter and Plane (incl. QuadPlane) builds with AP_Parachute.
+      return has("CHUTE_ENABLED");
     case "remoteid":
       // Builds with Open Drone ID (SITL, and boards that enable it).
       return has("DID_ENABLE");

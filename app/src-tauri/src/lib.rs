@@ -1268,6 +1268,24 @@ async fn set_servo(state: State<'_, AppState>, channel: u8, pwm: u16) -> CmdResu
     blocking(&state.gcs, move |g| g.set_servo(channel, pwm)).await
 }
 
+/// Switch the parachute on or off for now, or release it (asked for with a slide).
+#[tauri::command]
+async fn parachute(
+    state: State<'_, AppState>,
+    action: mavcraft_core::parachute::ChuteAction,
+) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.parachute(action)).await
+}
+
+/// Ground test of the parachute release output, disarmed only.
+#[tauri::command]
+async fn parachute_test(
+    state: State<'_, AppState>,
+    hold_ms: u32,
+) -> CmdResult<mavcraft_core::parachute::ChuteOutput> {
+    blocking(&state.gcs, move |g| g.parachute_test(hold_ms)).await
+}
+
 #[tauri::command]
 async fn set_actuator(state: State<'_, AppState>, index: u8, value: f32) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.set_actuator(index, value)).await
@@ -2337,6 +2355,8 @@ pub fn run() {
             actuator_test,
             actuator_test_stop,
             set_servo,
+            parachute,
+            parachute_test,
             set_actuator,
             set_relay,
             aux_function,

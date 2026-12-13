@@ -9,7 +9,7 @@ import { definePrefs } from "./prefs";
 import { CONFIRMS, cleanButton, newButtonId, type ActionButton, type ActionType, type Confirm } from "./actionButtons";
 
 /** The built-in in-flight controls. Pause turns into Continue while paused. */
-export const BUILTINS = ["pause", "alt", "speed", "loiter", "abortLanding"] as const;
+export const BUILTINS = ["pause", "alt", "speed", "loiter", "abortLanding", "parachute"] as const;
 export type Builtin = (typeof BUILTINS)[number];
 export const isBuiltin = (x: unknown): x is Builtin => typeof x === "string" && (BUILTINS as readonly string[]).includes(x);
 
@@ -40,11 +40,18 @@ export interface BarEntry {
  * preview.
  */
 export function confirmable(e: Pick<BarEntry, "builtin" | "press">): boolean {
-  return e.builtin === "pause" || e.builtin === "abortLanding" || (e.builtin === "speed" && e.press === "step");
+  return e.builtin === "pause" || e.builtin === "abortLanding" || e.builtin === "parachute" || (e.builtin === "speed" && e.press === "step");
 }
+
+/** The parachute release can't be undone: it asks for a hold or a slide, never less. */
+export const PARACHUTE_CONFIRMS: Confirm[] = ["hold", "slide"];
+
+/** The confirmations a built-in may be set to. */
+export const confirmsFor = (b: Builtin | undefined): Confirm[] => (b === "parachute" ? PARACHUTE_CONFIRMS : CONFIRMS);
 
 /** How a press of a built-in is confirmed. */
 export function builtinConfirm(e: Pick<BarEntry, "builtin" | "press" | "confirm">): Confirm {
+  if (e.builtin === "parachute") return e.confirm && PARACHUTE_CONFIRMS.includes(e.confirm) ? e.confirm : "slide";
   return confirmable(e) ? (e.confirm ?? "click") : "none";
 }
 
@@ -95,7 +102,7 @@ export function cleanEntry(e: unknown): BarEntry | null {
       out.press = "step";
       out.step = x.step;
     }
-    if (confirmable(out) && typeof x.confirm === "string" && (CONFIRMS as string[]).includes(x.confirm)) out.confirm = x.confirm;
+    if (confirmable(out) && typeof x.confirm === "string" && (confirmsFor(out.builtin) as string[]).includes(x.confirm)) out.confirm = x.confirm;
     return out;
   }
   // Action buttons are checked the same way as a control panel's (steps, toggles, rules...).

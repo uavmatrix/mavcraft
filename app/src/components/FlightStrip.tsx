@@ -8,7 +8,7 @@
 // To add a control, add an entry to FLIGHT_STRIP: an icon, a label, when it is
 // shown or enabled, and either `run` (one click) or `panel` (a popover beside
 // the strip, like Change altitude).
-import { ArrowUpDown, CircleDashed, Gauge, Minus, Pause, PlaneTakeoff, Play, Plus, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, CircleDashed, Gauge, Minus, Pause, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
@@ -22,6 +22,7 @@ import { loiterTargets } from "../lib/loiterRadius";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { speedLabelKey, speedNow, speedTakesEffect, validSpeed } from "../lib/speed";
 import { changeSpeed } from "../lib/speedControl";
+import { releaseParachute, parachuteShown } from "../lib/parachuteFly";
 
 /** What a control sees: the vehicles it would command (never empty). */
 export interface StripCtx {
@@ -113,6 +114,18 @@ export const FLIGHT_STRIP: StripItem[] = [
     shown: (c) => loiterTargets(c.targets).length > 0,
     enabled: () => true,
     panel: (p) => <LoiterRadiusPanel targets={p.ctx.targets} close={p.close} />,
+  },
+  {
+    // The active vehicle's parachute (ArduPilot CHUTE_*), only while it is
+    // armed with the parachute on and an output set. No undo, so the gadget
+    // always asks for a hold or a slide first (lib/flightBar.ts).
+    id: "parachute",
+    icon: () => Umbrella,
+    label: () => "hardware.chute.fly.button",
+    help: () => "hardware.chute.fly.help",
+    shown: (c) => parachuteShown(c.targets),
+    enabled: (c) => parachuteShown(c.targets),
+    run: () => void releaseParachute(),
   },
 ];
 

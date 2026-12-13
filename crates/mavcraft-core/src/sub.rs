@@ -266,7 +266,7 @@ pub fn holds_depth(mode: &str) -> bool {
     )
 }
 
-fn name_of(b: &[u8]) -> String {
+pub(crate) fn name_of(b: &[u8]) -> String {
     let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
     String::from_utf8_lossy(&b[..end]).trim().to_string()
 }
