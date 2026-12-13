@@ -14,6 +14,7 @@ import {
   Eye,
   Flag,
   Home,
+  LocateFixed,
   ListOrdered,
   MapPin,
   Navigation,
@@ -41,6 +42,7 @@ import {
   fmtLatLon,
   loadPois,
   mapCommand,
+  mapHomeCommand,
   mapTargets,
   nearestPoi,
   parseLatLon,
@@ -171,6 +173,9 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
     const def = commandDef(cmd);
     return def ? t(`plan.cmdName.${def.name}`, { defaultValue: def.name }) : `CMD ${cmd}`;
   };
+  // ArduPilot sets its EKF origin once per boot; PX4 moves it.
+  const originKept = tv.length > 0 && tv.every((v) => v.has_origin && v.firmware !== "px4");
+  const originHint = originKept ? t("mapMenu.originKept") : tv.some((v) => v.has_origin) ? t("mapMenu.originMoves") : t("mapMenu.setOriginHint");
   const who = none ? t("mapMenu.noVehicle") : tv.length === 1 ? vehicleName(tv[0].sysid) : t("mapMenu.toSelected", { n: tv.length });
 
   return (
@@ -229,13 +234,15 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
         <Sep />
 
         {/* Home and mission */}
-        <Item icon={<Home size={13} />} label={t("mapMenu.setHome")} chevron open={sub === "home"} disabled={none} hint={noVehicle} onClick={() => toggle("home")} />
+        <Item icon={<Home size={13} />} label={t("mapMenu.setHome")} chevron open={sub === "home"} disabled={none} hint={noVehicle ?? t("mapMenu.setHomeSub")} onClick={() => toggle("home")} />
         {sub === "home" && (
           <Group>
-            <SubItem label={t("mapMenu.setHomeHere")} hint={t("mapMenu.setHomeHint")} onClick={cmd(() => mapCommand("setHome", { point }))} />
-            <SubItem label={t("mapMenu.setOrigin")} hint={t("mapMenu.setOriginHint")} onClick={cmd(() => mapCommand("setOrigin", { point }))} />
+            <SubItem label={t("mapMenu.setHomeHere")} hint={t("mapMenu.setHomeHint")} onClick={cmd(() => void mapHomeCommand("setHome", point))} />
+            <SubItem label={t("mapMenu.setHomeVehicle")} hint={tv.some((v) => v.has_position) ? t("mapMenu.setHomeVehicleHint") : t("mapMenu.noPosition")} disabled={!tv.some((v) => v.has_position)} onClick={cmd(() => mapCommand("setHomeCurrent", {}))} />
           </Group>
         )}
+        {/* Its own row, not under Set home: a different thing for a different need. */}
+        <Item icon={<LocateFixed size={13} />} label={t("mapMenu.setOrigin")} hint={noVehicle ?? originHint} disabled={none} onClick={cmd(() => void mapHomeCommand("setOrigin", point))} />
         <Item icon={<ListOrdered size={13} />} label={t("mapMenu.jump")} hint={noVehicle ?? (tv.length > 1 ? t("mapMenu.jumpOne") : jumpItems.length ? t("mapMenu.jumpHint") : t("mapMenu.noMission"))} chevron open={sub === "jump"} disabled={none || !jumpItems.length || tv.length > 1} onClick={() => toggle("jump")} />
         {sub === "jump" && (
           <Group>

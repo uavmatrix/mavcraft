@@ -93,6 +93,25 @@ const homeIcon = L.divIcon({
   iconAnchor: [11, 11],
 });
 
+// The EKF origin: a crosshair, apart from home's H. Drawn only where it isn't
+// on top of home (which it usually is: both come from the first GPS fix).
+const originIcon = L.divIcon({
+  className: "",
+  html: `<div class="mvx-origin" style="width:18px;height:18px;position:relative;color:#e5e7eb"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.5" fill="rgba(10,10,10,.75)"/><path d="M9 0v5M9 13v5M0 9h5M13 9h5"/><circle cx="9" cy="9" r="1.6" fill="#f97316" stroke="none"/></svg></div>`,
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+});
+/** Closer than this to home, the origin hides under home's marker. */
+const ORIGIN_UNDER_HOME_M = 3;
+
+/** Metres between two nearby points (flat-earth; fine for a few km). */
+function distM(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const k = 111_320;
+  const dy = (lat2 - lat1) * k;
+  const dx = (lon2 - lon1) * k * Math.cos((lat1 * Math.PI) / 180);
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
 const LOITER_TO_ALT = 31;
 const VTOL_LAND = 85;
 
@@ -200,6 +219,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const landing = editable ? landingLayer(map) : null;
     const fleetMission = editable ? fleetMissionLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
+    const origin = L.marker(start, { icon: originIcon, interactive: true, keyboard: false });
+    let originAlt = NaN;
     let shown = false;
     // "est": centred on a last known spot without a fix; "fix": on a real fix.
     let centered: "" | "est" | "fix" = restore?.centered ?? "";
@@ -246,6 +267,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         lastTrailLen = 0;
         vehicle.remove();
         home.remove();
+        origin.remove();
         shown = false;
         centered = "";
         lastLat = lastLon = lastHdg = sLat = sLon = sHdg = NaN;
@@ -346,6 +368,17 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         if (hl.lat !== tel.home_lat || hl.lng !== tel.home_lon) home.setLatLng([tel.home_lat, tel.home_lon]);
         if (!map.hasLayer(home)) home.addTo(map);
       }
+      const showOrigin = !editable && tel.has_origin && (!tel.has_home || distM(tel.home_lat, tel.home_lon, tel.origin_lat, tel.origin_lon) > ORIGIN_UNDER_HOME_M);
+      if (showOrigin) {
+        const ol = origin.getLatLng();
+        if (ol.lat !== tel.origin_lat || ol.lng !== tel.origin_lon) origin.setLatLng([tel.origin_lat, tel.origin_lon]);
+        const alt = Math.round(tel.origin_alt);
+        if (alt !== originAlt) {
+          originAlt = alt;
+          origin.unbindTooltip().bindTooltip(i18n.t("map.ekfOriginTip", { alt }), { direction: "top", offset: [0, -8] });
+        }
+        if (!map.hasLayer(origin)) origin.addTo(map);
+      } else if (map.hasLayer(origin)) origin.remove();
       const n = live.trail.length;
       if (live.trailRev !== lastTrailRev) {
         lastTrailRev = live.trailRev;
