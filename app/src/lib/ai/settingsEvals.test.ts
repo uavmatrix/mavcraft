@@ -130,7 +130,7 @@ describe("eval: 'move alarms to the top of window'", () => {
   });
 
   it("the prompt maps alarms to pop-ups and forbids guessing option names", () => {
-    const p = systemPrompt(ctx(), "en", "fly");
+    const p = systemPrompt();
     expect(p).toMatch(/alarms, alerts, warnings, errors, notifications, toasts or pop-ups on screen are MavCraft's pop-up messages/);
     expect(p).toMatch(/Never write that you can't tell what an option is called/);
     expect(p).toMatch(/call change_setting/);
