@@ -14,7 +14,7 @@ import { create } from "zustand";
 import { missionKey } from "./missionPlan";
 import { vehicleKey } from "./context";
 import { stageParam } from "./stage";
-import { readSetting, writeSetting } from "./settingStores";
+import { readSetting, valueText, writeSetting } from "./settingStores";
 import type { Proposal } from "./tools";
 
 /** Stage parameter proposals in the Params page and open it on them. */
@@ -49,7 +49,11 @@ const mark = (p: Proposal, state: "applied" | "undone") => useSettingMarks.setSt
  * the value didn't take.
  */
 export function applySetting(p: SettingProposal): boolean {
+  // Undo goes back to what this replaced, even if it changed since the card was made.
+  const before = readSetting(p.id);
   if (!writeSetting(p.id, p.to)) return false;
+  p.from = before;
+  p.fromLabel = valueText(p.id, before);
   mark(p, "applied");
   return true;
 }

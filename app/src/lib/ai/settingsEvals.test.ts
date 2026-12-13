@@ -20,7 +20,8 @@ vi.mock("../core", async (orig) => {
 });
 
 import i18n from "../../i18n";
-import { converse } from "./agent";
+import { ask, converse, useChat } from "./agent";
+import { useAiPrefs } from "./settings";
 import { applySetting, settingMark, undoSetting, useSettingMarks } from "./apply";
 import { SETTING_DEFS } from "./appSettings";
 import { systemPrompt } from "./prompt";
@@ -80,7 +81,7 @@ beforeEach(() => {
   useAlerts.getState().reset();
   useUnits.getState().reset();
   useUiScale.getState().reset();
-  useApp.getState().setSettings({ theme: DEFAULT_SETTINGS.theme, mapType: DEFAULT_SETTINGS.mapType, teleStrip: true, takeoffAlt: 10 });
+  useApp.getState().setSettings({ theme: DEFAULT_SETTINGS.theme, mapProvider: "osm", mapType: DEFAULT_SETTINGS.mapType, teleStrip: true, takeoffAlt: 10 });
   useSettingMarks.setState({ marks: [] });
 });
 
@@ -144,7 +145,6 @@ describe("eval: other everyday settings change at once", () => {
     { ask: "keep errors on screen until I close them", query: "errors stay until closed", id: "messages.critSec", value: 0, check: () => useMessagePrefs.getState().critSec, want: 0, toLabel: "Until closed" },
     { ask: "show altitude in feet", query: "altitude feet units", id: "units.alt", value: "ft", check: () => useUnits.getState().alt, want: "ft", toLabel: "ft" },
     { ask: "speeds in knots please", query: "speed knots", id: "units.speed", value: "kn", check: () => useUnits.getState().speed, want: "kn", toLabel: "kn" },
-    { ask: "switch to the satellite map", query: "satellite map", id: "map.type", value: "Satellite", check: () => useApp.getState().settings.mapType, want: "satellite", toLabel: "Satellite" },
     { ask: "use the light theme", query: "light theme", id: "app.theme", value: "light", check: () => useApp.getState().settings.theme, want: "light", toLabel: "Light" },
     { ask: "make the whole interface bigger", query: "interface bigger", id: "display.scale", value: 1.25, check: () => useUiScale.getState().scale, want: 1.25, toLabel: "125 %" },
     { ask: "hide the telemetry strip", query: "hide telemetry strip", id: "map.teleStrip", value: false, check: () => useApp.getState().settings.teleStrip, want: false, toLabel: "Off" },
@@ -227,7 +227,76 @@ describe("eval: settings that decide whether warnings are seen or heard wait for
   }
 });
 
+describe("eval: 'switch to the satellite map'", () => {
+  it("offers only the types the provider has, and providers that have satellite", async () => {
+    const f = find("satellite map");
+    const type = f.settings.find((r) => r.id === "map.type")!;
+    const provider = f.settings.find((r) => r.id === "map.provider")!;
+    // OpenStreetMap has only Street: Satellite would silently fall back, so it isn't offered.
+    expect(type.options?.map((o) => o.value)).toEqual(["street"]);
+    expect(runTool("change_setting", { id: "map.type", value: "satellite", why: "" }, ctx()).isError).toBe(true);
+    // Providers that need a key the user hasn't saved aren't offered either.
+    expect(provider.options?.map((o) => o.value)).not.toContain("esri");
+    expect(provider.options).toContainEqual({ value: "usgs", label: expect.stringMatching(/^USGS National Map \(.*Satellite/) });
+    const m = scripted([[{ name: "change_setting", input: { id: "map.provider", value: "usgs", why: "" } }], [{ name: "change_setting", input: { id: "map.type", value: "Satellite", why: "" } }]]);
+    const r = await converse("anthropic", "m", "", [], "switch to the satellite map", () => ctx({ appSettings: settingRows() }), m.send, meta);
+    expect(useApp.getState().settings).toMatchObject({ mapProvider: "usgs", mapType: "satellite" });
+    expect(r.proposals.map((p) => (p as SettingProposal).toLabel)).toEqual([expect.stringMatching(/^USGS/), "Satellite"]);
+  });
+});
+
 describe("change_setting", () => {
+  it("never offers the on-screen joystick's show or throttle spring (they change what it sends while in control)", () => {
+    const keys = SETTING_DEFS.map((d) => d.key);
+    expect(keys).not.toContain("virtualSticks");
+    expect(keys).not.toContain("virtualThrottleCentre");
+  });
+
+  it("takes whole numbers with only the setting's own unit", () => {
+    for (const bad of ["banana", null, true, "1e2", "20 ft", "", "--5"]) expect(runTool("change_setting", { id: "alerts.battLowPct", value: bad, why: "" }, ctx()).isError, String(bad)).toBe(true);
+    expect(runTool("change_setting", { id: "alerts.battLowPct", value: "25 %", why: "" }, ctx()).proposal).toMatchObject({ to: 25 });
+    expect(runTool("change_setting", { id: "alerts.battLowV", value: "21,5 V", why: "" }, ctx()).proposal).toMatchObject({ to: 21.5 });
+  });
+
+  it("takes on/off by its label in the user's language", () => {
+    const row = { ...settingRows().find((r) => r.id === "map.dark")!, options: [{ value: true, label: "Ein" }, { value: false, label: "Aus" }] };
+    expect(runTool("change_setting", { id: "map.dark", value: "Ein", why: "" }, ctx({ appSettings: [row] })).proposal).toMatchObject({ to: true, toLabel: "Ein" });
+  });
+
+  it("keeps the full Chinese language codes", async () => {
+    const before = i18n.language;
+    const row = settingRows().find((r) => r.id === "app.language")!;
+    expect(row.options?.map((o) => o.value)).toEqual(expect.arrayContaining(["zh-Hans", "zh-Hant"]));
+    await i18n.changeLanguage("zh-Hant");
+    expect(readSetting("app.language")).toBe("zh-Hant");
+    await i18n.changeLanguage(before);
+  });
+
+  it("Undo goes back to the value Apply replaced, even if it changed after the card was made", () => {
+    const p = runTool("change_setting", { id: "alerts.battLowPct", value: 25, why: "" }, ctx()).proposal as SettingProposal;
+    expect(p.from).toBe(30);
+    useAlerts.getState().set({ battLowPct: 35 });
+    applySetting(p);
+    expect(p).toMatchObject({ from: 35, fromLabel: "35 %" });
+    undoSetting(p);
+    expect(useAlerts.getState().battLowPct).toBe(35);
+  });
+
+  it("keeps the card of a setting it changed when the answer then fails", async () => {
+    useChat.setState({ items: [], turns: [], busy: false, with: null });
+    useAiPrefs.getState().set({ enabled: true });
+    let n = 0;
+    const send = vi.fn(async () => {
+      if (n++ === 0) return { content: [{ type: "tool_use", id: "t1", name: "change_setting", input: { id: "messages.position", value: "top", why: "" } }], stop_reason: "tool_use" };
+      throw { code: "offline" };
+    });
+    await ask("move alarms to the top", send);
+    expect(useMessagePrefs.getState().position).toBe("top");
+    const last = useChat.getState().items.at(-1)!;
+    expect(last.error?.key).toBe("ai.err.offline");
+    expect(last.proposals).toMatchObject([{ kind: "setting", id: "messages.position", applied: true }]);
+  });
+
   it("Undo leaves a setting the user changed again since", () => {
     const p = runTool("change_setting", { id: "messages.position", value: "top", why: "" }, ctx()).proposal as SettingProposal;
     applySetting(p);

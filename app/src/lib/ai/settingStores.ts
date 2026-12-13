@@ -5,6 +5,7 @@
 import i18n, { setLanguage } from "../../i18n";
 import { useAlerts } from "../alerts";
 import { LANGUAGES, isLangCode } from "../language";
+import { PROVIDERS, providerById, providerTypes } from "../maps";
 import { useMessagePrefs } from "../messageLog";
 import { usePlanner } from "../planner";
 import { drawerSide, useApp, type Settings } from "../store";
@@ -30,13 +31,20 @@ const STORES: Record<StoreId, Adapter> = {
   display: prefs(useUiScale),
   planner: prefs(usePlanner),
   language: {
-    get: () => ({ code: (i18n.resolvedLanguage ?? i18n.language ?? "en").split("-")[0] }),
+    get: () => ({ code: languageCode(i18n.resolvedLanguage ?? i18n.language ?? "en") }),
     set: (patch) => {
       const code = String(patch.code ?? "");
       if (isLangCode(code)) setLanguage(code);
     },
   },
 };
+
+/** The app's language code: zh-Hans and zh-Hant as they are, a region dropped otherwise. */
+function languageCode(lng: string): string {
+  if (isLangCode(lng)) return lng;
+  const base = lng.split("-")[0];
+  return isLangCode(base) ? base : "en";
+}
 
 /** A setting as the assistant sees it. */
 export interface SettingRow {
@@ -66,8 +74,27 @@ function optionsOf(d: SettingDef): { v: SettingValue; l: string }[] | undefined 
       { v: true, l: "common.on" },
       { v: false, l: "common.off" },
     ];
+  if (d.id === "map.provider" || d.id === "map.type") return mapOptions(d.id);
   if (d.store === "language") return LANGUAGES.map((l) => ({ v: l.code, l: `=${l.native === l.name ? l.name : `${l.native} (${l.name})`}` }));
   return d.options;
+}
+
+/**
+ * Map providers that are ready (no key needed, or the user's key saved;
+ * Custom only with its URL), each with the types it offers, and the types the
+ * current provider offers: the map falls back to the first one otherwise.
+ */
+function mapOptions(id: "map.provider" | "map.type"): { v: SettingValue; l: string }[] {
+  const s = useApp.getState().settings;
+  const typeName = (t: string) => i18n.t(`map.types.${t}`);
+  if (id === "map.type") {
+    const p = providerById(s.mapProvider) ?? PROVIDERS[0];
+    return providerTypes(p, s).map((t) => ({ v: t, l: `map.types.${t}` }));
+  }
+  return PROVIDERS.filter((p) => (p.token ? !!s.mapTokens[p.token]?.trim() : p.id !== "custom" || /\{(z|zoom)\}/.test(s.customTileUrl))).map((p) => ({
+    v: p.id,
+    l: `=${p.name} (${providerTypes(p, s).map(typeName).join(", ")})`,
+  }));
 }
 
 export function readSetting(id: string): SettingValue | null {

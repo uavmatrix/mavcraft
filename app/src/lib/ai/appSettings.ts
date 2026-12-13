@@ -7,7 +7,10 @@
 // decide whether the operator hears or sees a warning (`safety`) never change
 // without the user pressing Apply on the card.
 //
-// Plain data: the stores are read and written in settingStores.ts.
+// Plain data: the stores are read and written in settingStores.ts. Nothing
+// that can move the vehicle belongs here either: showing or hiding the
+// on-screen joystick, or its throttle spring, changes what it sends while it
+// is in control, so those stay with the user.
 import type { DrawerId } from "../store";
 
 export type StoreId = "app" | "messages" | "alerts" | "units" | "display" | "language" | "planner";
@@ -156,7 +159,28 @@ export const SETTING_DEFS: SettingDef[] = [
   { id: "app.updateCheck", store: "app", key: "updateCheck", label: "updates.auto", section: "updates.title", drawer: "app", type: "bool", note: "Look for app updates in the background (never installs on its own).", kw: "update updates check" },
 
   // ------------------------------------------------------------ Map drawer
-  { id: "map.type", store: "app", key: "mapType", label: "map.type", section: "map.base", drawer: "map", type: "enum", options: opts("map.types.", ["street", "satellite", "hybrid", "terrain"]), note: "Base map style.", kw: "map satellite aerial imagery street hybrid terrain topo" },
+  {
+    id: "map.provider",
+    store: "app",
+    key: "mapProvider",
+    label: "map.provider",
+    section: "map.base",
+    drawer: "map",
+    type: "enum",
+    note: "Where map tiles come from. Each option lists the map types it offers; only providers that are ready (no key needed, or the user's key saved) are listed.",
+    kw: "map provider source tiles satellite aerial imagery osm esri usgs mapbox maptiler",
+  },
+  {
+    id: "map.type",
+    store: "app",
+    key: "mapType",
+    label: "map.type",
+    section: "map.base",
+    drawer: "map",
+    type: "enum",
+    note: "Base map style. Only the types the current provider offers are listed: for another (e.g. satellite), change map.provider first to one that offers it.",
+    kw: "map satellite aerial imagery street hybrid terrain topo",
+  },
   { id: "map.dark", store: "app", key: "mapDark", label: "map.dark", section: "map.base", drawer: "map", type: "bool", note: "Dark map style (separate from the app theme).", kw: "map dark night" },
   { id: "map.shadeUncached", store: "app", key: "mapShadeUncached", label: "map.offline.shade", section: "map.offline.title", drawer: "map", type: "enum", options: opts("map.offline.shadeWhen.", ["offline", "always", "never"]), note: "Hatch map areas with no stored tiles.", kw: "offline cache hatch shade uncached tiles" },
   { id: "map.teleStrip", store: "app", key: "teleStrip", label: "map.teleStripShow", section: "map.teleStrip", drawer: "map", type: "bool", note: "The telemetry strip (Alt, GS, VS, heading...) on the Fly view.", kw: "telemetry strip readout bar values alt gs vs show hide" },
@@ -198,8 +222,6 @@ export const SETTING_DEFS: SettingDef[] = [
   { id: "video.recordMaxGB", store: "app", key: "recordMaxGB", label: "video.maxStorage", section: "video.storage", drawer: "video", type: "number", min: 1, max: 10000, unit: "GB", kw: "record recording storage size limit" },
 
   // ------------------------------------------------------------ Fly view
-  { id: "fly.virtualSticks", store: "app", key: "virtualSticks", label: "vjoy.showSetting", section: "vjoy.title", where: "Fly view: right-click the on-screen joystick; also Setup › Radio › Joystick", type: "bool", note: "The on-screen joystick over the Fly view (it only shows; Take control is the user's).", kw: "on screen joystick virtual sticks touch" },
-  { id: "fly.virtualThrottleCentre", store: "app", key: "virtualThrottleCentre", label: "vjoy.throttleCentre", section: "vjoy.title", where: "Fly view: right-click the on-screen joystick", type: "bool", kw: "on screen joystick throttle centre spring" },
   { id: "fly.virtualStickScale", store: "app", key: "virtualStickScale", label: "vjoy.size", section: "vjoy.title", where: "Fly view: right-click the on-screen joystick", type: "enum", options: [{ v: 0.8, l: "vjoy.sizeS" }, { v: 1, l: "vjoy.sizeM" }, { v: 1.25, l: "vjoy.sizeL" }], kw: "on screen joystick size bigger smaller" },
   { id: "fly.hudPinned", store: "app", key: "hudPinned", label: "ai.setting.hudPinned", where: "Fly view › Fleet card: the pin on a vehicle", type: "bool", note: "Keep the HUD on the active vehicle when another is picked on the map or in Fleet.", kw: "hud pin pinned follow vehicle fleet" },
 ];

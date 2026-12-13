@@ -215,18 +215,28 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
     turns: history,
     items: [...st.items, { id: nextId++, role: "user", text: q, looked: [], proposals: [] }],
   });
+  // Settings changed on the way keep their card (with Undo), even if the answer is stopped or fails.
+  const changed: Proposal[] = [];
+  const applyHere = (p: Extract<Proposal, { kind: "setting" }>) => {
+    const ok = applySetting(p);
+    if (ok) changed.push(p);
+    return ok;
+  };
+  const keepChanged = () => {
+    if (changed.length) useChat.setState((s) => ({ items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: ["change_setting"], proposals: changed }] }));
+  };
   try {
     await loadDocs();
     if (gen !== generation) return;
-    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? (items) => checkMissionAirspace(items, true) : undefined, applySetting }, () => gen !== generation);
-    if (gen !== generation) return;
+    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? (items) => checkMissionAirspace(items, true) : undefined, applySetting: applyHere }, () => gen !== generation);
+    if (gen !== generation) return keepChanged();
     const item: ChatItem = { id: nextId++, role: "assistant", text: r.text, looked: r.looked, proposals: r.proposals };
     if (r.stop === "refusal") item.error = { key: "ai.err.refusal" };
     else if (r.stop === "length") item.error = { key: "ai.err.length" };
     else if (!r.text && !r.proposals.length) item.error = { key: "ai.err.empty" };
     useChat.setState((s) => ({ busy: false, turns: r.turns, items: [...s.items, item] }));
   } catch (e) {
-    if (gen !== generation) return;
-    useChat.setState((s) => ({ busy: false, items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: [], proposals: [], error: errorOf(e) }] }));
+    if (gen !== generation) return keepChanged();
+    useChat.setState((s) => ({ busy: false, items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: changed.length ? ["change_setting"] : [], proposals: changed, error: errorOf(e) }] }));
   }
 }

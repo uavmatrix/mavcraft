@@ -522,20 +522,25 @@ export function searchSettings(query: string, rows: SettingRow[], limit: number)
 
 /** A value for a setting: an option's value or its label, true/false/on/off, or a number in range. */
 export function checkSetting(row: SettingRow, raw: unknown): { value: string | number | boolean } | { error: string } {
+  const s = String(raw).trim().toLowerCase();
+  // The row's own option values and labels first (labels are in the user's language: "Ein", "Aus").
+  const o = row.options?.find((x) => x.value === raw || String(x.value).toLowerCase() === s) ?? row.options?.find((x) => x.label.toLowerCase() === s);
+  if (o) return { value: o.value };
   if (row.type === "bool") {
-    const s = String(raw).trim().toLowerCase();
-    if (raw === true || ["true", "on", "yes", "1"].includes(s)) return { value: true };
-    if (raw === false || ["false", "off", "no", "0"].includes(s)) return { value: false };
-    return { error: "value must be true or false" };
+    if (["true", "on", "yes"].includes(s)) return { value: true };
+    if (["false", "off", "no"].includes(s)) return { value: false };
+    return { error: `value must be true or false${row.options ? ` (${row.options.map((x) => x.label).join(" / ")})` : ""}` };
   }
-  if (row.options?.length) {
-    const s = String(raw).trim().toLowerCase();
-    const o = row.options.find((x) => String(x.value).toLowerCase() === s) ?? row.options.find((x) => x.label.toLowerCase() === s);
-    if (o) return { value: o.value };
-    return { error: `value must be one of: ${row.options.map((x) => `${JSON.stringify(x.value)} (${x.label})`).join(", ")}` };
+  if (row.type === "enum") return { error: `value must be one of: ${(row.options ?? []).map((x) => `${JSON.stringify(x.value)} (${x.label})`).join(", ")}` };
+  // A plain number, optionally followed by the setting's own unit ("20", "20 m", "2,5 V").
+  let n = Number.NaN;
+  if (typeof raw === "number") n = raw;
+  else if (typeof raw === "string") {
+    const m = raw.trim().match(/^([+-]?\d+(?:[.,]\d+)?)\s*(\S*)$/);
+    if (m && (!m[2] || m[2].toLowerCase() === (row.unit ?? "").toLowerCase())) n = Number(m[1].replace(",", "."));
   }
-  const n = typeof raw === "number" ? raw : Number(String(raw).replace(",", ".").replace(/[^\d.+-]/g, ""));
-  if (!Number.isFinite(n) || (row.min !== undefined && n < row.min) || (row.max !== undefined && n > row.max)) return { error: `value must be a number from ${row.min} to ${row.max}${row.unit ? ` ${row.unit}` : ""}` };
+  const range = `a number from ${row.min} to ${row.max}${row.unit ? ` ${row.unit}` : ""}`;
+  if (!Number.isFinite(n) || (row.min !== undefined && n < row.min) || (row.max !== undefined && n > row.max)) return { error: `value must be ${range}` };
   return { value: n };
 }
 
