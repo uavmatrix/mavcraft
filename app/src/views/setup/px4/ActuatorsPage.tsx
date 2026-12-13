@@ -13,6 +13,7 @@ import { Lead, Step, useLiveFrame } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { usePx4EscCal } from "./SensorPages";
 import { cancelCalibration } from "../../../lib/calCancel";
+import { burstOnVehicle, stopThenRelease } from "../../../lib/setupVehicle";
 
 /** PX4 output function numbers (PWM_MAIN_FUNCn): motors are 101..112. */
 const MOTOR1 = 101;
@@ -60,8 +61,13 @@ export function Px4ActuatorsPage() {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // PX4 stops each test after at most 3 s; holding a motor repeats it.
-  const spin = (m: number) => {
+  // Leaving the page stops the outputs while the drone is still held, then lets it go.
+  const count = useRef(motors);
+  count.current = motors;
+  useEffect(() => () => stopThenRelease("actuators", () => core.actuatorTestStop(count.current)), []);
+  const spin = async (m: number) => {
     if (!canSpin) return;
+    if (!(await burstOnVehicle("actuators"))) return;
     setActive(m);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setActive(null), 2000);

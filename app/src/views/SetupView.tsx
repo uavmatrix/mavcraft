@@ -9,6 +9,7 @@ import { frameLayout, modeSlot, startCalBridge, useCal } from "../lib/calibratio
 import { useApp, useVehicle } from "../lib/store";
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
+import { SetupVehicleBar } from "../components/SetupVehicleBar";
 import { frameLayoutParams, frameSetup } from "../lib/frameSetup";
 import { ardupilotStatus, armingParam, px4Status } from "../lib/setupStatus";
 import { AccelPage } from "./setup/AccelPage";
@@ -126,7 +127,9 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
       : { accel: accelBusy, compass: magBusy, compassmot: motBusy, joystick: joyOn, rtk: rtkOn };
 
   return (
-    <div className="absolute inset-0 flex bg-bg">
+    <div className="absolute inset-0 flex flex-col bg-bg">
+      <SetupVehicleBar />
+      <div className="flex-1 min-h-0 flex">
       {only ? null : wizOn ? (
         <WizardNav m={wiz} page={page} />
       ) : (
@@ -269,6 +272,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
         {wizPage && <WizardFooter m={wiz} page={wizPage} />}
         </div>
       )}
+      </div>
     </div>
   );
 }

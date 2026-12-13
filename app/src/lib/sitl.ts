@@ -3,7 +3,7 @@
 // computer; the app downloads the official build once, starts one vehicle or
 // a swarm at a home picked on the Fly map, and connects to each over TCP.
 // Plan's "Fly in simulator" starts one at the plan's home and uploads the plan.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import i18n from "../i18n";

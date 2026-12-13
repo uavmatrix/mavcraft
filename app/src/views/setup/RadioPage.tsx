@@ -8,6 +8,8 @@ import { captureRc, rcResults, setTrims, type RcRange } from "../../lib/calibrat
 import { live, useApp, useVehicle } from "../../lib/store";
 import { ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead, pct, Step, useLiveFrame } from "./common";
+import { beginOnVehicle, useHeldWhile, useHold } from "../../lib/setupVehicle";
+import { shownSysid, useShownSysid } from "../../lib/fleet";
 
 type Phase = "idle" | "extremes" | "center" | "review";
 
@@ -67,7 +69,24 @@ export function RadioPage() {
     }
   });
 
-  const begin = () => {
+  // The ranges are read from, and saved to, one drone: held until saved or left.
+  // `target` is that drone; the session starts over if it is lost or the
+  // drone shown changes, so one drone's sticks are never saved to another.
+  useHeldWhile("radio", phase !== "idle");
+  const target = useRef<number | null>(null);
+  const shownId = useShownSysid();
+  const lost = useHold((h) => h.lost);
+  useEffect(() => {
+    if (phase !== "idle" && (shownId !== target.current || lost?.sysid === target.current)) {
+      capture.current = [];
+      setRanges([]);
+      setPhase("idle");
+    }
+  }, [shownId, lost, phase]);
+  const begin = async () => {
+    const sysid = shownSysid();
+    if (!(await beginOnVehicle("radio"))) return;
+    target.current = sysid;
     capture.current = [];
     setRanges([]);
     setPhase("extremes");
@@ -84,10 +103,11 @@ export function RadioPage() {
   };
   const results = rcResults(ranges);
   const save = async () => {
+    if (target.current === null) return;
     setSaving(true);
-    const ok = await run(core.rcCalSave(results), "setup.radio.saved", { n: results.length });
+    const ok = await run(core.rcCalSave(results, target.current).then(() => true), "setup.radio.saved", { n: results.length });
     setSaving(false);
-    if (ok !== undefined) setPhase("idle");
+    if (ok) setPhase("idle");
   };
 
   const shown = phase === "idle" ? undefined : ranges;

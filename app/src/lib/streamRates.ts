@@ -1,7 +1,7 @@
 // Telemetry stream rates (Mission Planner's "Telemetry rates"): our tuned
 // default, custom rates per group, or whatever the vehicle's SRx/MAV_x
 // parameters say. Pushed to the core at startup and on every change.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";
 

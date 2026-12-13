@@ -65,6 +65,7 @@ pub mod transponder;
 pub mod uavlink;
 pub mod view_only;
 
+pub use gcs::vehicle_lock::ActiveLockInfo;
 pub use gcs::{CoreEvent, EventSink, Gcs};
 pub use link::LinkConfig;
 pub use mavlink;
@@ -122,6 +123,13 @@ pub enum Error {
     Replaying,
     #[error("no vehicle with system id {0}")]
     UnknownVehicle(u8),
+    /// Meant for vehicle {0}, but another vehicle is active now: nothing was sent.
+    #[error("meant for vehicle {0}, which is not the active vehicle now")]
+    WrongVehicle(u8),
+    /// The active vehicle (sysid, what holds it) can't change while a
+    /// calibration or motor test runs on it.
+    #[error("vehicle {0} is busy ({1}): finish or cancel it first")]
+    ActiveLocked(u8, String),
     #[error("cancelled")]
     Cancelled,
     #[error("system id {0} is already in the fleet")]

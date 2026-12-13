@@ -342,14 +342,18 @@ pub async fn ftp_download(state: State<'_, ToolsState>, path: String) -> CmdResu
 /// Upload a local file into `dir` on the vehicle. Returns the new path, or
 /// None when the user cancelled the file dialog.
 #[tauri::command]
-pub async fn ftp_upload(state: State<'_, ToolsState>, dir: String) -> CmdResult<Option<String>> {
+pub async fn ftp_upload(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    dir: String,
+) -> CmdResult<Option<String>> {
     let Some(file) = crate::dialog::AsyncFileDialog::new().pick_file().await else {
         return Ok(None);
     };
     let data = file.read().await;
     let path = format!("{}/{}", dir.trim_end_matches('/'), file.file_name());
     let (g, app, cancel) = (
-        state.gcs.clone(),
+        state.gcs.for_vehicle(expect),
         state.app.clone(),
         state.cancel_ftp.clone(),
     );
@@ -379,8 +383,13 @@ pub async fn ftp_upload(state: State<'_, ToolsState>, dir: String) -> CmdResult<
 }
 
 #[tauri::command]
-pub async fn ftp_remove(state: State<'_, ToolsState>, path: String, dir: bool) -> CmdResult<()> {
-    let g = state.gcs.clone();
+pub async fn ftp_remove(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    path: String,
+    dir: bool,
+) -> CmdResult<()> {
+    let g = state.gcs.for_vehicle(expect);
     blocking(move || {
         if dir {
             g.ftp_rmdir(&path)
@@ -393,14 +402,23 @@ pub async fn ftp_remove(state: State<'_, ToolsState>, path: String, dir: bool) -
 }
 
 #[tauri::command]
-pub async fn ftp_mkdir(state: State<'_, ToolsState>, path: String) -> CmdResult<()> {
-    let g = state.gcs.clone();
+pub async fn ftp_mkdir(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    path: String,
+) -> CmdResult<()> {
+    let g = state.gcs.for_vehicle(expect);
     blocking(move || g.ftp_mkdir(&path).map_err(CmdError::from)).await
 }
 
 #[tauri::command]
-pub async fn ftp_rename(state: State<'_, ToolsState>, from: String, to: String) -> CmdResult<()> {
-    let g = state.gcs.clone();
+pub async fn ftp_rename(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    from: String,
+    to: String,
+) -> CmdResult<()> {
+    let g = state.gcs.for_vehicle(expect);
     blocking(move || g.ftp_rename(&from, &to).map_err(CmdError::from)).await
 }
 
@@ -428,11 +446,12 @@ pub async fn script_read(state: State<'_, ToolsState>, path: String) -> CmdResul
 #[tauri::command]
 pub async fn script_save(
     state: State<'_, ToolsState>,
+    expect: Option<u8>,
     dir: String,
     name: String,
     text: String,
 ) -> CmdResult<String> {
-    let (g, cancel) = (state.gcs.clone(), state.cancel_ftp.clone());
+    let (g, cancel) = (state.gcs.for_vehicle(expect), state.cancel_ftp.clone());
     cancel.store(false, Ordering::SeqCst);
     blocking(move || {
         g.script_write(&dir, &name, text.as_bytes(), &cancel)
@@ -444,7 +463,11 @@ pub async fn script_save(
 /// Upload .lua files picked on this computer into `dir`. Returns their names
 /// (empty when the user cancelled).
 #[tauri::command]
-pub async fn script_upload(state: State<'_, ToolsState>, dir: String) -> CmdResult<Vec<String>> {
+pub async fn script_upload(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    dir: String,
+) -> CmdResult<Vec<String>> {
     let Some(files) = crate::dialog::AsyncFileDialog::new()
         .add_filter("Lua", &["lua"])
         .pick_files()
@@ -456,7 +479,7 @@ pub async fn script_upload(state: State<'_, ToolsState>, dir: String) -> CmdResu
     for f in files {
         picked.push((f.file_name(), f.read().await));
     }
-    let (g, cancel) = (state.gcs.clone(), state.cancel_ftp.clone());
+    let (g, cancel) = (state.gcs.for_vehicle(expect), state.cancel_ftp.clone());
     cancel.store(false, Ordering::SeqCst);
     blocking(move || {
         let mut done = Vec::new();
@@ -472,8 +495,8 @@ pub async fn script_upload(state: State<'_, ToolsState>, dir: String) -> CmdResu
 
 /// Stop every script and start them again (MAV_CMD_SCRIPTING).
 #[tauri::command]
-pub async fn scripting_restart(state: State<'_, ToolsState>) -> CmdResult<()> {
-    let g = state.gcs.clone();
+pub async fn scripting_restart(state: State<'_, ToolsState>, expect: Option<u8>) -> CmdResult<()> {
+    let g = state.gcs.for_vehicle(expect);
     blocking(move || g.scripting_restart().map_err(CmdError::from)).await
 }
 
@@ -499,11 +522,12 @@ pub async fn applets_list(state: State<'_, ToolsState>) -> CmdResult<AppletIndex
 #[tauri::command]
 pub async fn applet_install(
     state: State<'_, ToolsState>,
+    expect: Option<u8>,
     git_ref: String,
     file: String,
     dir: String,
 ) -> CmdResult<String> {
-    let (g, cancel) = (state.gcs.clone(), state.cancel_ftp.clone());
+    let (g, cancel) = (state.gcs.for_vehicle(expect), state.cancel_ftp.clone());
     cancel.store(false, Ordering::SeqCst);
     blocking(move || {
         let data = scripting::fetch_applet(&git_ref, &file, &scripting::fetch_url)
@@ -597,8 +621,8 @@ pub fn log_cancel(state: State<'_, ToolsState>) {
 }
 
 #[tauri::command]
-pub async fn log_erase_all(state: State<'_, ToolsState>) -> CmdResult<()> {
-    let g = state.gcs.clone();
+pub async fn log_erase_all(state: State<'_, ToolsState>, expect: Option<u8>) -> CmdResult<()> {
+    let g = state.gcs.for_vehicle(expect);
     blocking(move || g.log_erase_all().map_err(CmdError::from)).await
 }
 
@@ -706,17 +730,18 @@ pub async fn set_safety(state: State<'_, ToolsState>, on: bool) -> CmdResult<()>
 #[tauri::command]
 pub async fn force_cal_save(
     state: State<'_, ToolsState>,
+    expect: Option<u8>,
     accel: bool,
     compass: bool,
 ) -> CmdResult<()> {
-    let g = state.gcs.clone();
+    let g = state.gcs.for_vehicle(expect);
     blocking(move || g.force_cal_save(accel, compass).map_err(CmdError::from)).await
 }
 
 /// Have the firmware write its bundled bootloader.
 #[tauri::command]
-pub async fn flash_bootloader(state: State<'_, ToolsState>) -> CmdResult<()> {
-    let g = state.gcs.clone();
+pub async fn flash_bootloader(state: State<'_, ToolsState>, expect: Option<u8>) -> CmdResult<()> {
+    let g = state.gcs.for_vehicle(expect);
     blocking(move || g.flash_bootloader().map_err(CmdError::from)).await
 }
 

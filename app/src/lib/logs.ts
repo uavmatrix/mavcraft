@@ -1,7 +1,8 @@
 // Telemetry log, operator log, replay and export: the UI side. The replay
 // clock lives in the core; this keeps a copy for the timeline and moves the
 // playhead between core updates.
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { onCoreEvent, type CoreError } from "./core";

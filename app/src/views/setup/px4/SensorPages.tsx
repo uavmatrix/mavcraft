@@ -14,6 +14,7 @@ import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { OrientationPicker } from "../../../components/BoardOrientation";
 import { cancelCalibration, useCalEscape } from "../../../lib/calCancel";
+import { beginOnVehicle, releaseVehicle } from "../../../lib/setupVehicle";
 
 /** Cancel for a running PX4 calibration, with its Esc hint. */
 function CancelCal({ className = "" }: { className?: string }) {
@@ -39,9 +40,13 @@ export function useStartPx4Cal() {
   const set = usePx4Cal((s) => s.set);
   useEffect(startPx4CalBridge, []);
   return async (kind: Px4CalKind) => {
+    if (!(await beginOnVehicle("px4Cal"))) return;
     set({ ...PX4_CAL_IDLE, status: "starting", sensor: kind });
     const ok = await run(core.px4CalStart(kind));
-    if (ok === undefined) set({ ...PX4_CAL_IDLE });
+    if (ok === undefined) {
+      set({ ...PX4_CAL_IDLE });
+      releaseVehicle("px4Cal");
+    }
   };
 }
 

@@ -3,7 +3,7 @@
 // estimate of what any edited setting would do. The spectra, the suggestion
 // and the filter model are in the core (mavcraft_core::review::notch); writing
 // goes through the tuning review like every other tuning change.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import { paramValue } from "./paramNames";
 

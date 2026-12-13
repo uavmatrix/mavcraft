@@ -33,6 +33,7 @@ mod rtk;
 mod serial_ports;
 mod terrain;
 mod tracker;
+pub mod vehicle_lock;
 
 pub use dronecan::{CanBusView, CanState};
 pub use events::{HealthStatus, MetaSource};
@@ -281,6 +282,9 @@ pub(crate) struct Inner {
     pub(crate) active_lost: AtomicBool,
     /// Bumped when the active vehicle changes, so long transactions give up.
     pub(crate) active_gen: AtomicU32,
+    /// The active vehicle can't change while held (a calibration or motor
+    /// test runs on it); see `gcs/vehicle_lock.rs`.
+    pub(crate) active_lock: Mutex<HashMap<String, vehicle_lock::ActiveLock>>,
     pub(crate) state: Mutex<VehicleState>,
     /// Texts given as the reason for a refused command, so pressing again
     /// shows the same reason rather than counting it as chatter.
@@ -363,6 +367,9 @@ pub(crate) struct Inner {
 #[derive(Clone)]
 pub struct Gcs {
     pub(crate) inner: Arc<Inner>,
+    /// Bound to one vehicle (`for_vehicle`): everything sent through this
+    /// handle must be for that system id, or it is refused before the wire.
+    pub(crate) expect: Option<u8>,
 }
 
 /// A subscription to every incoming message from the target vehicle.
@@ -398,6 +405,7 @@ impl Gcs {
                 job_seq: AtomicU64::new(1),
                 active_lost: AtomicBool::new(false),
                 active_gen: AtomicU32::new(0),
+                active_lock: Mutex::new(HashMap::new()),
                 state: Mutex::new(VehicleState::new()),
                 refusals: Mutex::new(Vec::new()),
                 params: Mutex::new(ParamStore::default()),
@@ -441,6 +449,7 @@ impl Gcs {
                 events: Mutex::new(Default::default()),
                 hl: Default::default(),
             }),
+            expect: None,
         };
         // One supervisor for all links: stream watchdog and fleet link health.
         let weak = Arc::downgrade(&g.inner);
@@ -1379,6 +1388,7 @@ impl Gcs {
         if self.is_replaying() {
             return Err(Error::Replaying);
         }
+        self.check_expect()?;
         let t = self.target();
         if t.0 == 0 {
             Err(Error::NoVehicle)
@@ -1400,11 +1410,15 @@ impl Gcs {
         if self.view_only() && !crate::view_only::allows(msg) {
             return Err(Error::ViewOnly);
         }
+        self.check_expect()?;
         let conn = self.conn()?;
         if let Some(t) = msg.target_system_id().filter(|&t| t != 0) {
             if t != self.inner.target_sys.load(Ordering::SeqCst) {
                 return Err(Error::Cancelled);
             }
+        }
+        if !self.expect_allows(msg) {
+            return Err(Error::WrongVehicle(self.expect.unwrap_or(0)));
         }
         let held = self.hl_holds(&conn, msg);
         self.tx(&conn, msg).map_err(crate::view_only::io_err)?;
@@ -2718,7 +2732,10 @@ fn supervisor_loop(weak: Weak<Inner>) {
     loop {
         thread::sleep(Duration::from_millis(100));
         let Some(inner) = weak.upgrade() else { return };
-        let g = Gcs { inner };
+        let g = Gcs {
+            inner,
+            expect: None,
+        };
         g.stream_watchdog(tick, &mut retries);
         if tick % 2 == 0 {
             g.fleet_watchdog();

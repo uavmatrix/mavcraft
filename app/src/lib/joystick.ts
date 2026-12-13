@@ -1,6 +1,7 @@
 // Joystick: types and calls for the core's joystick engine, the status store
 // (top bar, palette) and the pure helpers the Joystick page uses.
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { useMemo } from "react";
 import { create } from "zustand";

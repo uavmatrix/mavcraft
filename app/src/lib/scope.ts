@@ -1,7 +1,7 @@
 // The live tuning graph's data: what can be plotted, ring buffers that hold
 // every sample, and the loop that drains the core's capture. Drawing is in
 // components/TuneGraph.tsx and never goes through React state.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";
 

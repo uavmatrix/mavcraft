@@ -1,6 +1,6 @@
 // Bridge and store for the Tools view: MAVFTP, onboard logs, firmware,
 // MAVLink inspector. Kept apart from core.ts so the tools stay one module.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import i18n from "../i18n";

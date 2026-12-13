@@ -1,0 +1,41 @@
+// Commands that change one vehicle from Setup, Parameters or Tools. Each one
+// carries the system id of the vehicle the window shows (`expect`); the core
+// refuses it, sending nothing, when another vehicle is active by then. The
+// Rust side declares `expect: Option<u8>` on exactly these commands
+// (boundCommands.test.ts checks both lists match).
+export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
+  "accel_cal_cancel",
+  "accel_cal_next",
+  "accel_cal_start",
+  "actuator_test",
+  "applet_install",
+  "baro_cal",
+  "can_restart",
+  "can_save_params",
+  "can_set_param",
+  "compassmot_start",
+  "esc_cal_arm",
+  "flash_bootloader",
+  "force_cal_save",
+  "ftp_mkdir",
+  "ftp_remove",
+  "ftp_rename",
+  "ftp_upload",
+  "gyro_cal",
+  "log_erase_all",
+  "mag_cal_accept",
+  "mag_cal_fixed_yaw",
+  "mag_cal_start",
+  "motor_test",
+  "px4_cal_start",
+  "px4_set_airframe",
+  "rc_cal_save",
+  "reboot",
+  "script_save",
+  "script_upload",
+  "scripting_restart",
+  "set_param",
+  "set_params",
+  "sub_map_buttons",
+  "transponder_callsign",
+]);

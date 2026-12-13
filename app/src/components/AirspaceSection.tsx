@@ -2,7 +2,7 @@
 // key, imported OpenAir files, the airport list and the Plan check.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../lib/vehicleInvoke";
 import { FileUp, RefreshCw, Trash2 } from "lucide-react";
 import { CATEGORIES, COLORS, FLOOR_CHOICES, RING_CHOICES, useAirspacePrefs } from "../lib/airspace";
 import { refreshStatus, startAirspaceData, useAirspaceData } from "../lib/airspaceData";

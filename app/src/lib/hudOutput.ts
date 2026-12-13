@@ -3,7 +3,7 @@
 // and encoded here with WebCodecs, on the GPU encoder where the system has
 // one; the core only packetises and writes what comes out. "Video only"
 // sends the received stream on as it is, with no encoding at all.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { createHudPainter, hudLabels } from "../components/Hud";
