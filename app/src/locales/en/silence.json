@@ -27,5 +27,6 @@
   "done": "Silenced for {{what}}: {{text}}",
   "benchNote": "Safety alarm: any silence ends as soon as this vehicle arms.",
   "popupsOff": "Turn off pop-ups…",
+  "settings": "Message settings…",
   "showLess": "Show less"
 }

@@ -1,11 +1,12 @@
 // The right-click menu of a message (a pop-up, a row or an Active now card in
 // Messages): silence it for a while, unsilence it, or mute it for good.
 // Safety alarms get short silences only while their vehicle is armed
-// (lib/silence.ts). The last item opens the pop-up settings, to turn them off.
+// (lib/silence.ts). The last items open the Messages settings: the pop-ups
+// section (size, position, how long), or the row that turns them off.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { Bell, BellOff, MessageSquareOff, ShieldAlert } from "lucide-react";
+import { Bell, BellOff, MessageSquareOff, Settings2, ShieldAlert } from "lucide-react";
 import { useApp } from "../lib/store";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { setMuted, useMessagePrefs } from "../lib/messageLog";
@@ -173,6 +174,19 @@ export function SilenceMenu() {
         >
           <MessageSquareOff size={13} strokeWidth={1.8} className="text-dim" />
           {t("silence.popupsOff")}
+        </button>
+        <button
+          role="menuitem"
+          data-message-settings
+          className={item}
+          onClick={() => {
+            close();
+            useApp.getState().showDrawer("alerts");
+            revealSetting(t("messages.settingsPane.popups"));
+          }}
+        >
+          <Settings2 size={13} strokeWidth={1.8} className="text-dim" />
+          {t("silence.settings")}
         </button>
         <div className="px-3 pt-1 text-[10.5px] text-dim">{t("silence.stillListed")}</div>
       </div>
