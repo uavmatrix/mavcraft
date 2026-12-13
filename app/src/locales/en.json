@@ -1334,6 +1334,44 @@
       "14": "Roll 180 Yaw 270"
     },
     "orientation": "Orientation",
+    "boardOrient": {
+      "board": "Board orientation",
+      "change": "Change",
+      "done": "Done",
+      "summary": "Arrow points {{arrow}} · top faces {{top}}",
+      "summaryShort": "{{arrow}} · top {{top}}",
+      "arrowOnly": "Arrow points {{arrow}}",
+      "front": "FRONT",
+      "internal": "Internal",
+      "compassHelp": "How the compass's own arrow sits on the vehicle. For a compass built into the flight controller it follows the board.",
+      "more": "Show side and standing mounts",
+      "group": {
+        "flat": "Flat, top up",
+        "flipped": "Flat, upside down",
+        "side": "On its side",
+        "standing": "Standing up"
+      },
+      "dir": {
+        "forward": "forward",
+        "back": "back",
+        "right": "right",
+        "left": "left",
+        "up": "up",
+        "down": "down",
+        "forwardRight": "forward-right",
+        "forwardLeft": "forward-left",
+        "backRight": "back-right",
+        "backLeft": "back-left",
+        "other": "at an angle"
+      },
+      "live": {
+        "title": "Live check",
+        "help": "Tilt the vehicle nose down by hand: the picture should tilt nose down too. If it tilts sideways or backwards, pick another orientation.",
+        "tilted": "Reads {{deg}}° tilted",
+        "wrongLevel": "If the vehicle is sitting level now, the orientation is wrong: the autopilot thinks it is tilted. Pick the picture that matches how the board is mounted.",
+        "reading": "Roll · pitch"
+      }
+    },
     "pages": {
       "frame": "Frame",
       "modes": "Flight modes",

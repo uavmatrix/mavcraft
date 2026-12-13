@@ -12,6 +12,7 @@ import { SectionTitle } from "../../../components/ParamControls";
 import { Pose3D } from "../AccelPage";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
+import { OrientationPicker } from "../../../components/BoardOrientation";
 import { cancelCalibration, useCalEscape } from "../../../lib/calCancel";
 
 /** Cancel for a running PX4 calibration, with its Esc hint. */
@@ -248,7 +249,7 @@ export function Px4CompassPage() {
               {["X", "Y", "Z"].map((a) => (params[`CAL_MAG${i}_${a}OFF`]?.value ?? 0).toFixed(3)).join(" / ")}
             </span>
           </div>
-          <MetaParam name={`CAL_MAG${i}_ROT`} label={t("setup.orientation")} />
+          <OrientationPicker name={`CAL_MAG${i}_ROT`} label={t("setup.orientation")} px4Meta extra={[{ v: -1, label: t("setup.boardOrient.internal") }]} help={t("setup.boardOrient.compassHelp")} />
           <MetaParam name={`CAL_MAG${i}_PRIO`} label={t("setup.px4.cal.priority")} />
         </div>
       ))}
