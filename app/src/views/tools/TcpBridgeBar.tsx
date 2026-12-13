@@ -50,7 +50,7 @@ export function TcpBridgeBar({ device, baud, armed }: { device: Device; baud: nu
 
   const ended = st?.last_end ? t(`tools.shell.tcp.end.${st.last_end}`, { defaultValue: t(`tools.shell.ended.${st.last_end}`, { defaultValue: st.last_end }) }) : null;
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 text-[11.5px] border-b border-line bg-panel flex-wrap">
+    <div className="flex items-center gap-2 px-3 rail-pad-3 py-1.5 text-[11.5px] border-b border-line bg-panel flex-wrap">
       <Network size={13} className="text-muted shrink-0" />
       <span className="text-muted">{t("tools.shell.tcp.title", { port: deviceLabel(device) })}</span>
       {running ? (
