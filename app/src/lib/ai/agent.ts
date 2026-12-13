@@ -5,8 +5,8 @@ import { create } from "zustand";
 import { aiCore } from "../core";
 import i18n from "../../i18n";
 import { useApp } from "../store";
-import { buildBody, parseAnswer, type Turn } from "./providers";
-import { systemPrompt } from "./prompt";
+import { buildBody, isThinkingBindingError, parseAnswer, withoutThinking, type Turn } from "./providers";
+import { contextNote, systemPrompt } from "./prompt";
 import { modelOf, shareOf, useAiPrefs, type AiProvider } from "./settings";
 import { runTool, toolsFor, type AiContext, type Proposal, type ToolResult } from "./tools";
 import type { MissionItem } from "../core";
@@ -128,18 +128,32 @@ export async function converse(
   meta: { language: string; view: string; checkAirspace?: AirspaceCheck },
   cancelled: () => boolean = () => false,
 ): Promise<{ turns: Turn[]; text: string; looked: string[]; proposals: Proposal[]; stop: string }> {
-  const turns: Turn[] = [...history, { role: "user", text: question }];
+  // The changing context rides in front of the question; the system prompt never changes (see prompt.ts).
+  let turns: Turn[] = [...history, { role: "user", text: `${contextNote(ctx(), meta.language, meta.view)}\n\n${question}` }];
   const looked: string[] = [];
   const proposals: Proposal[] = [];
   let text = "";
   let stop = "done";
+  let retried = false;
   for (let round = 0; round <= MAX_ROUNDS; round++) {
     // Checked before every send, so a cancel also stops further tool results going out.
     if (cancelled()) break;
     const c = ctx();
     const tools = toolsFor(c.share);
-    const body = buildBody(provider, model, systemPrompt(c, meta.language, meta.view), turns, tools);
-    const a = parseAnswer(provider, await send(provider, baseUrl, body));
+    const request = () => send(provider, baseUrl, buildBody(provider, model, systemPrompt(), turns, tools));
+    let json: unknown;
+    try {
+      json = await request();
+    } catch (e) {
+      // Earlier thinking the provider no longer accepts (e.g. a history from an
+      // older MavCraft): send once more without it, and keep the history that way.
+      if (retried || !isThinkingBindingError(e)) throw e;
+      retried = true;
+      turns = withoutThinking(turns);
+      if (cancelled()) break;
+      json = await request();
+    }
+    const a = parseAnswer(provider, json);
     if (cancelled()) break;
     turns.push({ role: "assistant", text: a.text, calls: a.calls, raw: a.raw });
     if (a.text) text = text ? `${text}\n\n${a.text}` : a.text;
