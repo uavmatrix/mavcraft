@@ -114,6 +114,39 @@ pub const SPECS: &[Spec] = &[
     // Battery (MeasurementSystem.hpp BatteryCfg).
     num("Bat_Capacity", 0.0, 100_000.0),
     num("Bat_STVoltage", 0.0, 100.0),
+    // Voltage = ADC pin volts × Bat_VoltMKp, current = pin volts ×
+    // Bat_CurrentMKp (drv_ADC.cpp). A 0 multiplier would read 0 V and could
+    // set off a low-voltage failsafe, so it stays above 1; a 0 current
+    // multiplier reads 0 A for good (and can't be calibrated back).
+    num("Bat_VoltMKp", 1.0, 100.0),
+    num("Bat_CurrentMKp", 0.1, 1000.0),
+    // Charge curve: pack voltage offsets from Bat_STVoltage at 0..100 %
+    // (ctrl_Main.cpp get_MainBatteryRMPercent).
+    num("Bat_VoltP0", -50.0, 50.0),
+    num("Bat_VoltP1", -50.0, 50.0),
+    num("Bat_VoltP2", -50.0, 50.0),
+    num("Bat_VoltP3", -50.0, 50.0),
+    num("Bat_VoltP4", -50.0, 50.0),
+    num("Bat_VoltP5", -50.0, 50.0),
+    num("Bat_VoltP6", -50.0, 50.0),
+    num("Bat_VoltP7", -50.0, 50.0),
+    num("Bat_VoltP8", -50.0, 50.0),
+    num("Bat_VoltP9", -50.0, 50.0),
+    num("Bat_VoltP10", -50.0, 50.0),
+    num("Bat2_Capacity", 0.0, 100_000.0),
+    num("Bat2_STVoltage", 0.0, 100.0),
+    num("Bat2_VoltMKp", 1.0, 100.0),
+    num("Bat2_VoltP0", -50.0, 50.0),
+    num("Bat2_VoltP1", -50.0, 50.0),
+    num("Bat2_VoltP2", -50.0, 50.0),
+    num("Bat2_VoltP3", -50.0, 50.0),
+    num("Bat2_VoltP4", -50.0, 50.0),
+    num("Bat2_VoltP5", -50.0, 50.0),
+    num("Bat2_VoltP6", -50.0, 50.0),
+    num("Bat2_VoltP7", -50.0, 50.0),
+    num("Bat2_VoltP8", -50.0, 50.0),
+    num("Bat2_VoltP9", -50.0, 50.0),
+    num("Bat2_VoltP10", -50.0, 50.0),
     // Mode switch: six positions of channel 5, after arming.
     slot("MFunc_Bt1AF1"),
     slot("MFunc_Bt1AF2"),
@@ -221,6 +254,16 @@ mod tests {
         // Not in the table: the vehicle's own list decides (unknown names are
         // refused before this).
         assert!(check_write("AC_maxLean", 30.0).is_ok());
+    }
+
+    #[test]
+    fn battery_multipliers_never_zero() {
+        assert!(check_write("Bat_VoltMKp", 0.0).is_err());
+        assert!(check_write("Bat_VoltMKp", 11.0).is_ok());
+        assert!(check_write("Bat_CurrentMKp", 50.0).is_ok());
+        assert!(check_write("Bat_CurrentMKp", 0.0).is_err());
+        assert!(check_write("Bat_VoltP10", 0.6).is_ok());
+        assert!(check_write("Bat2_VoltP0", -60.0).is_err());
     }
 
     #[test]
