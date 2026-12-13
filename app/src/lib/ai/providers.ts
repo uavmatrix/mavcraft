@@ -99,3 +99,31 @@ export function parseAnswer(provider: AiProvider, json: unknown): Answer {
   const raw = { role: "assistant", content: msg.content ?? null, ...(calls.length ? { tool_calls: calls.map((c: ToolCall) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.input) } })) } : {}) };
   return { text, calls, raw, stop };
 }
+
+/**
+ * Claude refuses to replay a thinking block under a different conversation
+ * prefix (system prompt, tools or earlier messages changed):
+ * "Invalid `signature` in `thinking` block. The block is bound to a different conversation."
+ */
+export function isThinkingBindingError(e: unknown): boolean {
+  const o = (e ?? {}) as { detail?: unknown; message?: unknown };
+  const s = [o.detail, o.message, typeof e === "string" ? e : ""].map((x) => (typeof x === "string" ? x : "")).join(" ");
+  return /thinking/i.test(s) && /signature|different conversation|block_binding/i.test(s);
+}
+
+const THINKING = new Set(["thinking", "redacted_thinking"]);
+
+/** The history with every thinking block taken out of the assistant turns (answers and tool calls stay). */
+export function withoutThinking(turns: Turn[]): Turn[] {
+  const out: Turn[] = [];
+  for (const t of turns) {
+    if (t.role !== "assistant" || !Array.isArray(t.raw)) {
+      out.push(t);
+      continue;
+    }
+    const raw = (t.raw as { type?: string }[]).filter((b) => !THINKING.has(b?.type ?? ""));
+    // A turn that was only thinking has nothing left to send (the API joins the user turns around it).
+    if (raw.length) out.push({ ...t, raw });
+  }
+  return out;
+}

@@ -137,7 +137,7 @@ describe("eval: 'how can i set button on joystick to trigger cruise mode?' on an
   });
 
   it("tells the model to search before saying a feature is missing, and to check modes", () => {
-    const p = systemPrompt(acfly(), "en", "fly");
+    const p = systemPrompt();
     expect(p).toMatch(/Never say MavCraft has no such feature unless find_settings found nothing/);
     expect(p).toMatch(/vehicle_modes/);
     expect(p).toMatch(/ACFLY/);

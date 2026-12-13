@@ -4,9 +4,9 @@
 // stages the value in the Params page, where the page's own Write button is
 // the only way it reaches the vehicle. The assistant itself never sends
 // anything to the flight controller (lib/ai).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
 import { applySetting, openPage, openSetting, putInPlan, settingMark, showSettingRow, stageInParams, undoSetting, useApplied, useSettingMarks, type PutResult } from "../lib/ai/apply";
 import { fmtDuration } from "../lib/mission";
@@ -70,6 +70,35 @@ function Chat({ ok }: { ok: boolean }) {
   const busy = useChat((s) => s.busy);
   const [q, setQ] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Grow the input with its text, up to three lines, then scroll inside it.
+  const fitInput = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const cs = getComputedStyle(el);
+    const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25;
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const max = line * 3 + pad;
+    el.style.height = `${Math.min(el.scrollHeight, max)}px`;
+    el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
+  };
+  useLayoutEffect(fitInput, [q]);
+  // Re-fit when the drawer width changes, since wrapping changes the line count.
+  // Only width changes trigger it, so the height we set cannot cause a loop.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== width) {
+        width = el.clientWidth;
+        fitInput();
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ok]); // the textarea only exists once the AI is enabled
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -126,8 +155,9 @@ function Chat({ ok }: { ok: boolean }) {
       <div className="border-t border-line p-2.5 flex flex-col gap-2">
         <div className="flex items-end gap-1.5 rounded-lg border border-line bg-bg px-2 py-1.5 focus-within:border-primary/60">
           <textarea
-            className="flex-1 bg-transparent resize-none outline-none text-sm max-h-28 min-h-[20px]"
-            rows={Math.min(4, Math.max(1, q.split("\n").length))}
+            ref={inputRef}
+            className="flex-1 bg-transparent resize-none outline-none text-sm leading-5 min-h-[20px]"
+            rows={1}
             placeholder={t("ai.placeholder")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -159,7 +189,42 @@ function Chat({ ok }: { ok: boolean }) {
 }
 
 function UserBubble({ text }: { text: string }) {
-  return <div className="self-end max-w-[85%] rounded-[10px_10px_2px_10px] border border-line bg-raised px-2.5 py-1.5 text-sm whitespace-pre-wrap">{text}</div>;
+  return (
+    <div className="group self-end max-w-[85%] flex items-center gap-1">
+      <CopyButton text={text} />
+      <div className="min-w-0 rounded-[10px_10px_2px_10px] border border-line bg-raised px-2.5 py-1.5 text-sm whitespace-pre-wrap">{text}</div>
+    </div>
+  );
+}
+
+// Copies a message's text (the markdown source for answers). Hidden until the
+// message is hovered or the button is focused; always shown on touch screens.
+function CopyButton({ text, className = "" }: { text: string; className?: string }) {
+  const { t } = useTranslation();
+  const [done, setDone] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (
+    <button
+      type="button"
+      className={`btn btn-ghost h-6 w-6 p-0 shrink-0 text-dim hover:text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity ${className}`}
+      title={done ? t("ai.copied") : t("ai.copy")}
+      aria-label={done ? t("ai.copied") : t("ai.copy")}
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(text)
+          .then(() => {
+            setDone(true);
+            window.clearTimeout(timer.current);
+            timer.current = window.setTimeout(() => setDone(false), 1500);
+          })
+          .catch(() => {});
+      }}
+      data-ai-copy
+    >
+      {done ? <Check size={12} className="text-ok" /> : <Copy size={12} />}
+    </button>
+  );
 }
 
 function Answer({ item }: { item: ChatItem }) {
@@ -174,8 +239,11 @@ function Answer({ item }: { item: ChatItem }) {
         </div>
       )}
       {item.text && (
-        <div className="text-sm leading-relaxed text-fg/90">
-          <Markdown text={item.text} />
+        <div className="group flex items-start gap-1">
+          <div className="min-w-0 flex-1 text-sm leading-relaxed text-fg/90">
+            <Markdown text={item.text} />
+          </div>
+          <CopyButton text={item.text} />
         </div>
       )}
       {item.error && (
