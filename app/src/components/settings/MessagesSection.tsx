@@ -4,6 +4,7 @@
 import { useTranslation } from "react-i18next";
 import { Fold } from "../Fold";
 import { Row } from "../ParamControls";
+import { levelRange } from "../LevelRange";
 import { MESSAGE_DEFAULTS, setMuted, useMessagePrefs, type PopupFrom, type TextSize, type ToastPos } from "../../lib/messageLog";
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
@@ -11,6 +12,7 @@ import { leftText, unsilence, unsilenceAll, useSilences } from "../../lib/silenc
 
 const POSITIONS: ToastPos[] = ["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"];
 const SIZES: TextSize[] = ["s", "m", "l", "xl"];
+const LEVELS: PopupFrom[] = ["info", "warning", "critical"];
 const DURATIONS = [2, 4, 7, 10, 15, 30, 0];
 
 function seg<T extends string | boolean>(value: T, options: T[], label: (v: T) => string, set: (v: T) => void) {
@@ -64,10 +66,10 @@ export function MessagesSection() {
         {seg(p.textSize, SIZES, (v) => v.toUpperCase(), (v) => p.set({ textSize: v }))}
       </Row>
       <Row label={t("messages.settingsPane.popupFrom")} help={t("messages.settingsPane.popupFromHelp")}>
-        {seg<PopupFrom>(p.popupFrom, ["info", "warning", "critical", "off"], level, (v) => p.set({ popupFrom: v }))}
+        {levelRange<PopupFrom>(p.popupFrom, LEVELS, level, (v) => p.set({ popupFrom: v }), { off: "off", ariaLabel: t("messages.settingsPane.popupFrom") })}
       </Row>
       <Row label={t("messages.settingsPane.autopilotFrom")} help={t("messages.settingsPane.autopilotFromHelp")}>
-        {seg<PopupFrom>(p.autopilotPopupFrom, ["info", "warning", "critical", "off"], level, (v) => p.set({ autopilotPopupFrom: v }))}
+        {levelRange<PopupFrom>(p.autopilotPopupFrom, LEVELS, level, (v) => p.set({ autopilotPopupFrom: v }), { off: "off", ariaLabel: t("messages.settingsPane.autopilotFrom") })}
       </Row>
       <Row label={t("messages.settingsPane.infoFor")}>{durationSelect(p.infoSec, (v) => p.set({ infoSec: v }), t("messages.settingsPane.untilClosed"))}</Row>
       <Row label={t("messages.settingsPane.warnFor")}>{durationSelect(p.warnSec, (v) => p.set({ warnSec: v }), t("messages.settingsPane.untilClosed"))}</Row>

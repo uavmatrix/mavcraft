@@ -121,6 +121,9 @@ input, select, textarea { user-select: text; }
   .seg { @apply inline-flex rounded-md border border-line overflow-hidden; }
   .seg > button { @apply px-2 h-6 text-xs text-muted border-l border-line first:border-l-0 hover:bg-raised; }
   .seg > button[data-on="true"] { @apply bg-primary text-primary-fg font-semibold; }
+  /* Levels a "from this level and up" picker includes besides the picked one (LevelRange). */
+  /* Text is orange mixed towards the theme's text colour: plain orange on the tint is too faint to read at this size. */
+  .seg > button[data-in="true"] { @apply bg-primary/15 font-semibold hover:bg-primary/20; color: color-mix(in srgb, var(--color-primary) 60%, var(--color-fg)); }
   /* Quiet variant: active tab is a raised grey with an orange underline, not a filled pill. */
   .seg.seg-quiet { @apply shrink-0 whitespace-nowrap; }
   .seg.seg-quiet > button { @apply whitespace-nowrap shrink-0 px-2.5 leading-none; }
