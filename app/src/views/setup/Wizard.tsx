@@ -146,7 +146,7 @@ export function WizardFooter({ m, page }: { m: Model; page: WizardStep }) {
   const warnFs = page === "failsafe" && failsafeWarning(m.firmware, m.params);
   const hint = warnFs ? t("wizard.hint.failsafeOff") : st === "needed" ? t(`wizard.needed.${page}`, { defaultValue: t(`wizard.hint.${page}`) }) : t(`wizard.hint.${page}`);
   return (
-    <div data-testid="wizard-footer" className="h-[52px] shrink-0 border-t border-line bg-panel flex items-center gap-2 px-4 text-[12px]">
+    <div data-testid="wizard-footer" className="h-[52px] shrink-0 border-t border-line bg-panel flex items-center gap-2 px-4 rail-pad-4 text-[12px]">
       <span className={`flex-1 min-w-0 truncate ${warnFs || st === "needed" ? "text-warn" : "text-muted"}`} title={hint}>
         {armed ? t("setup.disarmFirst") : hint}
       </span>
