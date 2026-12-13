@@ -23,6 +23,7 @@ import {
   matchSensor,
   px4BatInstances,
   sensorWrites,
+  splitWrites,
   type BattSensor,
 } from "../../../lib/hardware";
 import { useBatteries, watchBatteries } from "../../../lib/battery";
@@ -35,6 +36,12 @@ import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { BitChips } from "../acfly/AcflyPages";
 import { CalibrateRow, fmt, Notice, Stat, StatStrip, ZeroOffsetRow, namedOptions } from "./common";
+
+/**
+ * Preset writes waiting for a reboot (ArduPilot creates a monitor's scale
+ * parameters only at boot), by "sysid:prefix". Written once they appear.
+ */
+const pendingPresets = new Map<string, { name: string; writes: [string, number][] }>();
 
 /** Live readings of battery `n` (1-based): BATTERY_STATUS id n-1, else the HUD's battery 1/2. */
 function useLiveBattery(n: number) {
@@ -179,10 +186,27 @@ function ApBatteryPage() {
   const monitorDoc = docFor(docs, `${pre}_MONITOR`) ?? docFor(docs, "BATT_MONITOR");
   const monitorOptions = valueList(monitorDoc).length ? valueList(monitorDoc) : namedOptions(BATT_MONITORS);
   const actDoc = docFor(docs, `${pre}_FS_LOW_ACT`) ?? docFor(docs, "BATT_FS_LOW_ACT");
-  const actions = valueList(actDoc).length ? valueList(actDoc) : [0, 1, 2, 3, 4, 5].map((x) => ({ v: x, label: t(`failsafe.battAction.${x}`) }));
+  // Action numbers mean different things per vehicle (Copter 1 = Land, Plane
+  // 1 = RTL): only offer names from this vehicle's own docs.
+  const actions = valueList(actDoc);
 
-  const applySensor = (s: BattSensor) =>
-    void run(core.setParams(sensorWrites(s, pre, monitor === 3)), "hardware.battery.presetApplied", { name: s.name });
+  const pendingKey = `${sysid}:${pre}`;
+  const pending = pendingPresets.get(pendingKey);
+  const [, rerender] = useState(0);
+  const applySensor = (s: BattSensor) => {
+    const { now, later } = splitWrites(sensorWrites(s, pre, monitor === 3), (k) => params[k] !== undefined);
+    if (later.length) pendingPresets.set(pendingKey, { name: s.name, writes: later });
+    else pendingPresets.delete(pendingKey);
+    rerender((x) => x + 1);
+    void run(core.setParams(now), later.length ? "hardware.battery.presetAfterReboot" : "hardware.battery.presetApplied", { name: s.name });
+  };
+  // After the reboot the parameters are there: finish the preset.
+  useEffect(() => {
+    if (!pending || !pending.writes.every(([k]) => params[k] !== undefined)) return;
+    pendingPresets.delete(pendingKey);
+    rerender((x) => x + 1);
+    void run(core.setParams(pending.writes), "hardware.battery.presetApplied", { name: pending.name });
+  }, [pending, params, pendingKey]);
   const applyBoard = (mpIndex: number) => {
     const b = BATT_BOARDS.find((x) => x.mpIndex === mpIndex);
     if (!b) return;
@@ -203,6 +227,7 @@ function ApBatteryPage() {
       {monitor === 0 && n > 1 && (
         <SensorSelect value="" sensors={BATT_SENSORS} onPick={applySensor} />
       )}
+      {pending && <Notice tone="warn">{t("hardware.battery.presetPending", { name: pending.name })}</Notice>}
       {monitor === 8 && <Notice>{t("hardware.battery.canNote")}</Notice>}
       <ParamNumber name={`${pre}_CAPACITY`} label={t("hardware.battery.capacity")} unit="mAh" step={100} min={0} max={1000000} />
       {monitor === 10 && (
@@ -247,10 +272,10 @@ function ApBatteryPage() {
           <Lead>{t("hardware.battery.failsafeLead")}</Lead>
           <ParamNumber name={`${pre}_LOW_VOLT`} label={t("failsafe.lowVolt")} help={t("failsafe.zeroOff")} unit="V" step={0.1} min={0} max={1000} />
           <ParamNumber name={`${pre}_LOW_MAH`} label={t("failsafe.lowMah")} help={t("failsafe.zeroOff")} unit="mAh" step={100} min={0} />
-          <ParamSelect name={`${pre}_FS_LOW_ACT`} label={t("failsafe.lowAction")} options={actions} />
+          <FsAction name={`${pre}_FS_LOW_ACT`} label={t("failsafe.lowAction")} options={actions} />
           <ParamNumber name={`${pre}_CRT_VOLT`} label={t("failsafe.critVolt")} help={t("failsafe.zeroOff")} unit="V" step={0.1} min={0} max={1000} />
           <ParamNumber name={`${pre}_CRT_MAH`} label={t("hardware.battery.critMah")} help={t("failsafe.zeroOff")} unit="mAh" step={100} min={0} />
-          <ParamSelect name={`${pre}_FS_CRT_ACT`} label={t("failsafe.critAction")} options={actions} />
+          <FsAction name={`${pre}_FS_CRT_ACT`} label={t("failsafe.critAction")} options={actions} />
           <ParamNumber name={`${pre}_ARM_VOLT`} label={t("hardware.battery.armVolt")} help={t("hardware.battery.armHelp")} unit="V" step={0.1} min={0} max={1000} />
           <ParamNumber name={`${pre}_ARM_MAH`} label={t("hardware.battery.armMah")} help={t("hardware.battery.armHelp")} unit="mAh" step={100} min={0} />
           <FailsafeLink />
@@ -259,6 +284,13 @@ function ApBatteryPage() {
       )}
     </div>
   );
+}
+
+/** A failsafe action: named from the vehicle's docs, else the plain number. */
+function FsAction({ name, label, options }: { name: string; label: string; options: { v: number; label: string }[] }) {
+  const { t } = useTranslation();
+  if (options.length) return <ParamSelect name={name} label={label} options={options} />;
+  return <ParamNumber name={name} label={label} help={t("hardware.battery.actionNoDocs")} min={0} max={20} />;
 }
 
 function FailsafeLink() {
@@ -318,7 +350,9 @@ function Px4BatteryPage() {
     if (s.voltMult === undefined) return;
     const w: [string, number][] = [[`${pre}_V_DIV`, s.voltMult]];
     if (s.ampPerVolt !== undefined && apv !== undefined) w.push([`${pre}_A_PER_V`, s.ampPerVolt]);
-    if (s.ampOffset !== undefined && params[`${pre}_V_OFFS_CURR`] !== undefined) w.push([`${pre}_V_OFFS_CURR`, s.ampOffset]);
+    // PX4 has one current offset for all analog batteries (BAT_V_OFFS_CURR,
+    // analog_battery.cpp); a preset without one sets it back to 0.
+    if (s.ampPerVolt !== undefined && params.BAT_V_OFFS_CURR !== undefined) w.push(["BAT_V_OFFS_CURR", s.ampOffset ?? 0]);
     void run(core.setParams(w), "hardware.battery.presetApplied", { name: s.name });
   };
   return (
@@ -342,12 +376,12 @@ function Px4BatteryPage() {
           <MetaParam name={`${pre}_I_CHANNEL`} label={t("hardware.battery.currPin")} />
           <MetaParam name={`${pre}_V_DIV`} label={t("hardware.battery.voltDiv")} />
           <MetaParam name={`${pre}_A_PER_V`} label={t("hardware.battery.ampPerVolt")} />
-          <MetaParam name={`${pre}_V_OFFS_CURR`} label={t("hardware.battery.ampOffset")} />
+          <MetaParam name="BAT_V_OFFS_CURR" label={t("hardware.battery.ampOffset")} help={list.length > 1 ? t("hardware.battery.px4SharedOffset") : undefined} />
           <SectionTitle>{t("hardware.battery.calibrate")}</SectionTitle>
           <Lead>{t("hardware.battery.calLead")}</Lead>
           <CalibrateRow param={`${pre}_V_DIV`} label={t("hardware.battery.measuredVoltage")} reported={v} unit="V" minReading={1} />
           <CalibrateRow param={`${pre}_A_PER_V`} label={t("hardware.battery.measuredCurrent")} reported={a} unit="A" minReading={0.5} />
-          <ZeroOffsetRow param={`${pre}_V_OFFS_CURR`} ampPerVolt={apv} reported={a} label={t("hardware.battery.zeroCurrent")} />
+          <ZeroOffsetRow param="BAT_V_OFFS_CURR" ampPerVolt={apv} reported={a} label={t("hardware.battery.zeroCurrent")} />
         </>
       )}
       <SectionTitle>{t("hardware.battery.failsafe")}</SectionTitle>
@@ -385,7 +419,7 @@ function AcflyBatteryPage() {
       <ParamNumber name={`${pre}_Capacity`} label={t("hardware.battery.capacity")} unit="Wh" step={10} min={0} max={100000} />
       <SectionTitle>{t("hardware.battery.sensor")}</SectionTitle>
       <ParamNumber name={`${pre}_VoltMKp`} label={t("hardware.battery.voltMult")} step={0.01} min={1} max={100} />
-      <ParamNumber name={`${pre}_CurrentMKp`} label={t("hardware.battery.ampPerVolt")} unit="A/V" step={0.1} min={0} max={1000} />
+      <ParamNumber name={`${pre}_CurrentMKp`} label={t("hardware.battery.ampPerVolt")} unit="A/V" step={0.1} min={0.1} max={1000} />
       <SectionTitle>{t("hardware.battery.calibrate")}</SectionTitle>
       <Lead>{t("hardware.battery.calLead")}</Lead>
       <CalibrateRow param={`${pre}_VoltMKp`} label={t("hardware.battery.measuredVoltage")} reported={v} unit="V" minReading={1} />

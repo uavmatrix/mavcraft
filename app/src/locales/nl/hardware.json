@@ -100,7 +100,11 @@
     "curveBad": "De curve moet stijgen: de spanning bij {{b}} % moet hoger zijn dan die bij {{a}} %, anders klopt de resterende lading niet.",
     "curvePoint": "{{pct}} % bij {{v}} V",
     "pins": "Pinnen en schaal",
-    "sayAlert": "Batterijwaarschuwingen uitspreken"
+    "sayAlert": "Batterijwaarschuwingen uitspreken",
+    "presetPending": "Herstart de vluchtcontroller: de schaal van {{name}} wordt geschreven zodra hij terug is met de parameters van deze monitor.",
+    "presetAfterReboot": "{{name}}: monitortype ingesteld. Herstart, daarna volgt de schaal.",
+    "actionNoDocs": "Als getal getoond: de parameterdocumentatie van dit voertuig is niet geladen en de getallen betekenen per voertuigtype iets anders.",
+    "px4SharedOffset": "Gedeeld door alle analoge accu's op PX4."
   },
   "servos": {
     "lead": "Wat elke uitgang doet, en het bereik ervan. De naald is de huidige uitgang; het gearceerde gebied is min tot max, de lijn is de trim.",

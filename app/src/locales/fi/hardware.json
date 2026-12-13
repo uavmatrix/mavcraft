@@ -100,7 +100,11 @@
     "curveBad": "Käyrän on noustava: jännitteen {{b}} %:n kohdalla on oltava suurempi kuin {{a}} %:n kohdalla, muuten jäljellä oleva varaus on väärin.",
     "curvePoint": "{{pct}} % jännitteellä {{v}} V",
     "pins": "Pinnit ja skaalaus",
-    "sayAlert": "Puhu akkuvaroitukset"
+    "sayAlert": "Puhu akkuvaroitukset",
+    "presetPending": "Käynnistä lennonohjain uudelleen: {{name}}-skaalaus kirjoitetaan, kun se palaa tämän monitorin parametrien kanssa.",
+    "presetAfterReboot": "{{name}}: monitorin tyyppi asetettu. Käynnistä uudelleen, sitten skaalaus asetetaan.",
+    "actionNoDocs": "Näytetään numerona: tämän aluksen parametridokumentaatiota ei ole ladattu, ja numerot tarkoittavat eri toimintoja eri alustyypeillä.",
+    "px4SharedOffset": "Yhteinen kaikille PX4:n analogisille akuille."
   },
   "servos": {
     "lead": "Mitä kukin lähtö tekee ja sen alue. Osoitin on lähdön nykyinen arvo, varjostettu alue on min–max ja viiva on trimmi.",

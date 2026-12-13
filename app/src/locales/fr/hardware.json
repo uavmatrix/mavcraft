@@ -100,7 +100,11 @@
     "curveBad": "La courbe doit monter : la tension à {{b}} % doit être supérieure à celle à {{a}} %, sinon la charge restante est fausse.",
     "curvePoint": "{{pct}} % à {{v}} V",
     "pins": "Broches et échelle",
-    "sayAlert": "Annoncer les alertes batterie"
+    "sayAlert": "Annoncer les alertes batterie",
+    "presetPending": "Redémarrez le contrôleur de vol : l'échelle de {{name}} sera écrite à son retour avec les paramètres de ce contrôleur.",
+    "presetAfterReboot": "{{name}} : type défini. Redémarrez, l'échelle suivra.",
+    "actionNoDocs": "Affiché en nombre : la documentation des paramètres de ce véhicule n'est pas chargée, et les nombres désignent des actions différentes selon le type de véhicule.",
+    "px4SharedOffset": "Partagé par toutes les batteries analogiques sous PX4."
   },
   "servos": {
     "lead": "Ce que fait chaque sortie, et sa plage. L'aiguille est la sortie actuelle ; la bande grisée va du min au max, la ligne est le trim.",

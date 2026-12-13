@@ -100,7 +100,11 @@
     "curveBad": "曲線必須上升：{{b}}% 的電壓必須高於 {{a}}% 的電壓，否則剩餘電量會不準。",
     "curvePoint": "{{pct}}% 時 {{v}} V",
     "pins": "腳位與比例",
-    "sayAlert": "語音播報電池警告"
+    "sayAlert": "語音播報電池警告",
+    "presetPending": "請重啟飛控：此監測器的參數出現後將寫入 {{name}} 的比例。",
+    "presetAfterReboot": "{{name}}：已設定監測器類型。重啟後再寫入比例。",
+    "actionNoDocs": "以數字顯示：此飛行器的參數說明未載入，且數字在不同機型上代表不同動作。",
+    "px4SharedOffset": "PX4 上所有類比電池共用。"
   },
   "servos": {
     "lead": "每個輸出的作用與範圍。指針為目前輸出；陰影帶為最小到最大，線為微調（trim）。",

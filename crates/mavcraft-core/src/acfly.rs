@@ -116,9 +116,10 @@ pub const SPECS: &[Spec] = &[
     num("Bat_STVoltage", 0.0, 100.0),
     // Voltage = ADC pin volts × Bat_VoltMKp, current = pin volts ×
     // Bat_CurrentMKp (drv_ADC.cpp). A 0 multiplier would read 0 V and could
-    // set off a low-voltage failsafe, so it stays above 1.
+    // set off a low-voltage failsafe, so it stays above 1; a 0 current
+    // multiplier reads 0 A for good (and can't be calibrated back).
     num("Bat_VoltMKp", 1.0, 100.0),
-    num("Bat_CurrentMKp", 0.0, 1000.0),
+    num("Bat_CurrentMKp", 0.1, 1000.0),
     // Charge curve: pack voltage offsets from Bat_STVoltage at 0..100 %
     // (ctrl_Main.cpp get_MainBatteryRMPercent).
     num("Bat_VoltP0", -50.0, 50.0),
@@ -260,6 +261,7 @@ mod tests {
         assert!(check_write("Bat_VoltMKp", 0.0).is_err());
         assert!(check_write("Bat_VoltMKp", 11.0).is_ok());
         assert!(check_write("Bat_CurrentMKp", 50.0).is_ok());
+        assert!(check_write("Bat_CurrentMKp", 0.0).is_err());
         assert!(check_write("Bat_VoltP10", 0.6).is_ok());
         assert!(check_write("Bat2_VoltP0", -60.0).is_err());
     }

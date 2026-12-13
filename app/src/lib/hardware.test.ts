@@ -13,6 +13,7 @@ import {
   matchSensor,
   px4BatInstances,
   sensorWrites,
+  splitWrites,
   zeroOffset,
   channelWith,
   compassMotOutcome,
@@ -114,6 +115,8 @@ describe("battery calibration", () => {
     expect(zeroOffset(0, 20, 0.5)).toEqual({ ok: true, value: 0.025 });
     expect(zeroOffset(0.1, 20, -1)).toEqual({ ok: true, value: 0.05 });
     expect(zeroOffset(0, 20, 30)).toEqual({ ok: false, why: "tooFar" });
+    // The limit is on the correction: SmartAP's 0.63 V baseline can still be trimmed.
+    expect(zeroOffset(0.63, 37.23, 0.5)).toEqual({ ok: true, value: +(0.63 + 0.5 / 37.23).toPrecision(6) });
     expect(zeroOffset(0, 0, 1)).toEqual({ ok: false, why: "badInput" });
   });
 });
@@ -179,7 +182,13 @@ describe("battery presets match Mission Planner exactly", () => {
       ["BATTC_MONITOR", 4],
       ["BATTC_VOLT_MULT", 18.182],
       ["BATTC_AMP_PERVLT", 36.364],
+      // No maker offset: back to 0, so a previous SmartAP 0.63 V doesn't stay.
+      ["BATTC_AMP_OFFSET", 0],
     ]);
+    // A monitor that was off has no scale parameters until it reboots.
+    const { now, later } = splitWrites(sensorWrites(holy, "BATT2"), (n) => n === "BATT2_MONITOR");
+    expect(now).toEqual([["BATT2_MONITOR", 4]]);
+    expect(later.map(([n]) => n)).toEqual(["BATT2_VOLT_MULT", "BATT2_AMP_PERVLT", "BATT2_AMP_OFFSET"]);
     expect(sensorWrites(holy, "BATT", true)).toEqual([
       ["BATT_MONITOR", 3],
       ["BATT_VOLT_MULT", 18.182],

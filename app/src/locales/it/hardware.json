@@ -100,7 +100,11 @@
     "curveBad": "La curva deve salire: la tensione al {{b}} % deve essere maggiore di quella al {{a}} %, altrimenti la carica residua è errata.",
     "curvePoint": "{{pct}} % a {{v}} V",
     "pins": "Pin e scala",
-    "sayAlert": "Annuncia gli avvisi batteria"
+    "sayAlert": "Annuncia gli avvisi batteria",
+    "presetPending": "Riavvia il controllore di volo: la scala di {{name}} viene scritta quando torna con i parametri di questo monitor.",
+    "presetAfterReboot": "{{name}}: tipo di monitor impostato. Riavvia, poi segue la scala.",
+    "actionNoDocs": "Mostrato come numero: la documentazione dei parametri di questo veicolo non è caricata e i numeri indicano azioni diverse per tipo di veicolo.",
+    "px4SharedOffset": "Condiviso da tutte le batterie analogiche su PX4."
   },
   "servos": {
     "lead": "Cosa fa ciascuna uscita e il suo intervallo. L'ago è l'uscita attuale; la fascia ombreggiata va da min a max, la linea è il trim.",

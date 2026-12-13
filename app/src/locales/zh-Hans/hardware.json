@@ -100,7 +100,11 @@
     "curveBad": "曲线必须上升：{{b}}% 的电压必须高于 {{a}}% 的电压，否则剩余电量会不准。",
     "curvePoint": "{{pct}}% 时 {{v}} V",
     "pins": "引脚与比例",
-    "sayAlert": "语音播报电池警告"
+    "sayAlert": "语音播报电池警告",
+    "presetPending": "请重启飞控：此监测器的参数出现后将写入 {{name}} 的比例。",
+    "presetAfterReboot": "{{name}}：已设置监测器类型。重启后再写入比例。",
+    "actionNoDocs": "以数字显示：此飞行器的参数说明未加载，且数字在不同机型上代表不同动作。",
+    "px4SharedOffset": "PX4 上所有模拟电池共用。"
   },
   "servos": {
     "lead": "每个输出的作用及其范围。指针为当前输出；阴影带为最小到最大，线为微调（trim）。",

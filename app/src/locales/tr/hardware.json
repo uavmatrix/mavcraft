@@ -100,7 +100,11 @@
     "curveBad": "Eğri yükselmeli: {{b}} %'deki gerilim {{a}} %'dekinden yüksek olmalı, yoksa kalan şarj yanlış olur.",
     "curvePoint": "{{v}} V'ta {{pct}} %",
     "pins": "Pinler ve ölçek",
-    "sayAlert": "Batarya uyarılarını seslendir"
+    "sayAlert": "Batarya uyarılarını seslendir",
+    "presetPending": "Uçuş kontrolcüsünü yeniden başlatın: {{name}} ölçeği, bu monitörün parametreleriyle geri geldiğinde yazılır.",
+    "presetAfterReboot": "{{name}}: monitör tipi ayarlandı. Yeniden başlatın, ölçek ardından gelir.",
+    "actionNoDocs": "Sayı olarak gösteriliyor: bu aracın parametre belgeleri yüklenmedi ve sayılar araç tipine göre farklı eylemler anlamına gelir.",
+    "px4SharedOffset": "PX4'te tüm analog bataryalar için ortak."
   },
   "servos": {
     "lead": "Her çıkışın ne yaptığı ve aralığı. İbre şu anki çıkıştır; gölgeli bant min'den max'a kadardır, çizgi trim'dir.",

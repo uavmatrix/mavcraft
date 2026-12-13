@@ -100,7 +100,11 @@
     "curveBad": "Die Kurve muss steigen: Die Spannung bei {{b}} % muss über der bei {{a}} % liegen, sonst stimmt die Restladung nicht.",
     "curvePoint": "{{pct}} % bei {{v}} V",
     "pins": "Pins und Skalierung",
-    "sayAlert": "Akkuwarnungen ansagen"
+    "sayAlert": "Akkuwarnungen ansagen",
+    "presetPending": "Flugcontroller neu starten: Die Skalierung von {{name}} wird geschrieben, sobald er mit den Parametern dieses Monitors zurück ist.",
+    "presetAfterReboot": "{{name}}: Monitortyp gesetzt. Neu starten, dann folgt die Skalierung.",
+    "actionNoDocs": "Als Zahl angezeigt: Die Parameterdoku dieses Fahrzeugs ist nicht geladen, und die Zahlen bedeuten je nach Fahrzeugtyp andere Aktionen.",
+    "px4SharedOffset": "Bei PX4 für alle analogen Akkus gemeinsam."
   },
   "servos": {
     "lead": "Was jeder Ausgang tut und sein Bereich. Die Nadel ist der aktuelle Ausgang; das schattierte Band reicht von Min bis Max, die Linie ist der Trim.",

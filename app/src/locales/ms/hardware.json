@@ -100,7 +100,11 @@
     "curveBad": "Lengkung mesti naik: voltan pada {{b}} % mesti lebih tinggi daripada pada {{a}} %, atau baki cas adalah salah.",
     "curvePoint": "{{pct}} % pada {{v}} V",
     "pins": "Pin dan skala",
-    "sayAlert": "Sebut amaran bateri"
+    "sayAlert": "Sebut amaran bateri",
+    "presetPending": "But semula pengawal penerbangan: skala {{name}} ditulis apabila ia kembali dengan parameter monitor ini.",
+    "presetAfterReboot": "{{name}}: jenis monitor ditetapkan. But semula, kemudian skala menyusul.",
+    "actionNoDocs": "Dipaparkan sebagai nombor: dokumen parameter kenderaan ini belum dimuatkan, dan nombor membawa maksud tindakan berbeza mengikut jenis kenderaan.",
+    "px4SharedOffset": "Dikongsi oleh semua bateri analog pada PX4."
   },
   "servos": {
     "lead": "Apa yang dilakukan setiap output, dan julatnya. Jarum ialah output sekarang; jalur berlorek ialah min hingga maks, garisnya ialah trim.",

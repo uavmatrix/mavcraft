@@ -100,7 +100,11 @@
     "curveBad": "The curve must rise: the voltage at {{b}} % must be above the one at {{a}} %, or the charge left is wrong.",
     "curvePoint": "{{pct}} % at {{v}} V",
     "pins": "Pins and scale",
-    "sayAlert": "Speak battery warnings"
+    "sayAlert": "Speak battery warnings",
+    "presetPending": "Reboot the flight controller: {{name}}'s scales are written once it's back with this monitor's parameters.",
+    "presetAfterReboot": "{{name}}: monitor type set. Reboot, then the scales follow.",
+    "actionNoDocs": "Shown as a number: this vehicle's parameter docs aren't loaded, and the numbers mean different actions per vehicle type.",
+    "px4SharedOffset": "Shared by all analog batteries on PX4."
   },
   "servos": {
     "lead": "What each output does, and its range. The needle is the output now; the shaded band is min to max, the line is trim.",

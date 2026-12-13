@@ -100,7 +100,11 @@
     "curveBad": "Đường cong phải đi lên: điện áp ở {{b}} % phải cao hơn ở {{a}} %, nếu không dung lượng còn lại sẽ sai.",
     "curvePoint": "{{pct}} % ở {{v}} V",
     "pins": "Chân và hệ số",
-    "sayAlert": "Đọc cảnh báo pin"
+    "sayAlert": "Đọc cảnh báo pin",
+    "presetPending": "Khởi động lại bộ điều khiển bay: hệ số của {{name}} được ghi khi nó trở lại với các tham số của bộ giám sát này.",
+    "presetAfterReboot": "{{name}}: đã đặt loại bộ giám sát. Khởi động lại, sau đó hệ số sẽ được đặt.",
+    "actionNoDocs": "Hiển thị dạng số: chưa tải tài liệu tham số của phương tiện này, và các số mang nghĩa khác nhau theo loại phương tiện.",
+    "px4SharedOffset": "Dùng chung cho mọi pin analog trên PX4."
   },
   "servos": {
     "lead": "Mỗi đầu ra làm gì, và dải của nó. Kim là đầu ra hiện tại; vùng tô là từ tối thiểu đến tối đa, đường thẳng là trim.",

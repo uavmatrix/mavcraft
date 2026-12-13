@@ -100,7 +100,11 @@
     "curveBad": "Krzywa musi rosnąć: napięcie przy {{b}} % musi być wyższe niż przy {{a}} %, inaczej pozostały ładunek jest błędny.",
     "curvePoint": "{{pct}} % przy {{v}} V",
     "pins": "Piny i skala",
-    "sayAlert": "Odczytuj ostrzeżenia baterii"
+    "sayAlert": "Odczytuj ostrzeżenia baterii",
+    "presetPending": "Uruchom ponownie kontroler lotu: skala {{name}} zostanie zapisana, gdy wróci z parametrami tego monitora.",
+    "presetAfterReboot": "{{name}}: ustawiono typ monitora. Uruchom ponownie, potem skala.",
+    "actionNoDocs": "Pokazane jako liczba: dokumentacja parametrów tego pojazdu nie jest wczytana, a liczby oznaczają różne akcje zależnie od typu pojazdu.",
+    "px4SharedOffset": "Wspólne dla wszystkich analogowych baterii w PX4."
   },
   "servos": {
     "lead": "Co robi każde wyjście i jego zakres. Wskazówka to bieżące wyjście; zacieniony pas to min do max, linia to trim.",

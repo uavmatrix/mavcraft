@@ -100,7 +100,11 @@
     "curveBad": "Kurva harus naik: tegangan pada {{b}} % harus di atas tegangan pada {{a}} %, atau sisa muatan salah.",
     "curvePoint": "{{pct}} % pada {{v}} V",
     "pins": "Pin dan skala",
-    "sayAlert": "Ucapkan peringatan baterai"
+    "sayAlert": "Ucapkan peringatan baterai",
+    "presetPending": "Reboot flight controller: skala {{name}} ditulis setelah kembali dengan parameter monitor ini.",
+    "presetAfterReboot": "{{name}}: tipe monitor diatur. Reboot, lalu skala menyusul.",
+    "actionNoDocs": "Ditampilkan sebagai angka: dokumen parameter kendaraan ini belum dimuat, dan angkanya berarti aksi berbeda per jenis kendaraan.",
+    "px4SharedOffset": "Dipakai bersama semua baterai analog di PX4."
   },
   "servos": {
     "lead": "Fungsi setiap output, dan rentangnya. Jarum adalah output saat ini; pita berbayang adalah min sampai maks, garis adalah trim.",

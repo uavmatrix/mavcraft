@@ -100,7 +100,11 @@
     "curveBad": "A curva precisa subir: a tensão em {{b}} % deve ser maior que a em {{a}} %, senão a carga restante fica errada.",
     "curvePoint": "{{pct}} % em {{v}} V",
     "pins": "Pinos e escala",
-    "sayAlert": "Anunciar avisos de bateria"
+    "sayAlert": "Anunciar avisos de bateria",
+    "presetPending": "Reinicie a controladora: a escala de {{name}} é gravada quando ela voltar com os parâmetros deste monitor.",
+    "presetAfterReboot": "{{name}}: tipo de monitor definido. Reinicie e a escala segue.",
+    "actionNoDocs": "Mostrado como número: a documentação de parâmetros deste veículo não foi carregada e os números significam ações diferentes conforme o tipo de veículo.",
+    "px4SharedOffset": "Compartilhado por todas as baterias analógicas no PX4."
   },
   "servos": {
     "lead": "O que cada saída faz e sua faixa. O ponteiro é a saída atual; a faixa sombreada vai do mín ao máx, e a linha é o trim.",

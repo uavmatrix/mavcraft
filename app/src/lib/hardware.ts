@@ -238,14 +238,33 @@ export function matchSensor(voltMult: number | undefined, ampPerVolt: number | u
   return analogSensors().find((s) => sameScale(voltMult, s.voltMult) && (ampPerVolt === undefined || sameScale(ampPerVolt, s.ampPerVolt)));
 }
 
-/** The parameters a sensor preset writes for monitor `pre` (BATT, BATT2 …). */
+/**
+ * The parameters a sensor preset writes for monitor `pre` (BATT, BATT2 …).
+ * An analog preset always writes the offset too (0 when the maker gives
+ * none), so switching away from one with an offset doesn't leave it behind.
+ */
 export function sensorWrites(s: BattSensor, pre: string, voltageOnly = false): [string, number][] {
   const out: [string, number][] = [[`${pre}_MONITOR`, voltageOnly && s.voltMult !== undefined ? 3 : s.monitor]];
   if (s.voltMult !== undefined) out.push([`${pre}_VOLT_MULT`, s.voltMult]);
-  if (s.ampPerVolt !== undefined && !voltageOnly) out.push([`${pre}_AMP_PERVLT`, s.ampPerVolt]);
-  if (s.ampOffset !== undefined && !voltageOnly) out.push([`${pre}_AMP_OFFSET`, s.ampOffset]);
+  if (s.ampPerVolt !== undefined && !voltageOnly) {
+    out.push([`${pre}_AMP_PERVLT`, s.ampPerVolt]);
+    out.push([`${pre}_AMP_OFFSET`, s.ampOffset ?? 0]);
+  }
   for (const [k, v] of Object.entries(s.extra ?? {})) out.push([`${pre}_${k}`, v]);
   return out;
+}
+
+/**
+ * Split a preset's writes into what can be written now and what must wait:
+ * ArduPilot only creates a monitor's type-specific parameters (scales, pins,
+ * SHUNT) at boot once MONITOR is set, so for a monitor that is off or of
+ * another type those come after a reboot.
+ */
+export function splitWrites(writes: [string, number][], has: (name: string) => boolean): { now: [string, number][]; later: [string, number][] } {
+  const now: [string, number][] = [];
+  const later: [string, number][] = [];
+  for (const w of writes) (w[0].endsWith("_MONITOR") || has(w[0]) ? now : later).push(w);
+  return { now, later };
 }
 
 /**
@@ -305,15 +324,16 @@ export function px4BatInstances(p: Params): number[] {
  * current. ArduPilot (AP_BattMonitor_Analog) and PX4 both work out
  * current = (pin volts − offset) × amps-per-volt, so a reading of `reported`
  * amps at no load means the offset is `reported / ampPerVolt` too low.
- * Refuses without a scale, or when the reading is too big to be an offset.
+ * Refuses without a scale, or when the correction is too big to be an offset.
  */
 export function zeroOffset(oldOffset: number | undefined, ampPerVolt: number | undefined, reported: number): ScaleCheck {
   if (oldOffset === undefined || ampPerVolt === undefined || !isFinite(ampPerVolt) || ampPerVolt <= 0) return { ok: false, why: "badInput" };
   if (!isFinite(reported)) return { ok: false, why: "noReading" };
-  const value = +(oldOffset + reported / ampPerVolt).toPrecision(6);
-  // An offset over 0.5 V is a wrong pin or a load, not an offset.
-  if (Math.abs(value) > 0.5) return { ok: false, why: "tooFar" };
-  return { ok: true, value };
+  const step = reported / ampPerVolt;
+  // A correction over 0.5 V is a wrong pin or a load, not an offset (the
+  // offset itself may be larger: SmartAP's is 0.63 V).
+  if (Math.abs(step) > 0.5) return { ok: false, why: "tooFar" };
+  return { ok: true, value: +(oldOffset + step).toPrecision(6) };
 }
 
 /**

@@ -100,7 +100,11 @@
     "curveBad": "Dapat tumaas ang curve: ang boltahe sa {{b}} % ay dapat mas mataas kaysa sa {{a}} %, o mali ang natitirang charge.",
     "curvePoint": "{{pct}} % sa {{v}} V",
     "pins": "Mga pin at scale",
-    "sayAlert": "Sabihin ang mga babala sa baterya"
+    "sayAlert": "Sabihin ang mga babala sa baterya",
+    "presetPending": "I-reboot ang flight controller: isusulat ang scale ng {{name}} pagbalik nito na may mga parameter ng monitor na ito.",
+    "presetAfterReboot": "{{name}}: naitakda ang uri ng monitor. Mag-reboot, saka susunod ang scale.",
+    "actionNoDocs": "Ipinapakita bilang numero: hindi pa naka-load ang docs ng parameter ng sasakyang ito, at iba ang ibig sabihin ng mga numero bawat uri ng sasakyan.",
+    "px4SharedOffset": "Pinagsasaluhan ng lahat ng analog na baterya sa PX4."
   },
   "servos": {
     "lead": "Ano ang ginagawa ng bawat output, at ang saklaw nito. Ang karayom ay ang output sa ngayon; ang may kulay na banda ay min hanggang max, ang linya ay trim.",
