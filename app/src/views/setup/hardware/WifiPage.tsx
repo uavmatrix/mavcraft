@@ -18,6 +18,7 @@ import {
   fieldErrors,
   maskPassword,
   MAX_TEXT,
+  withCurrent,
   type BridgeKind,
   type Field,
   type WifiBridgeView,
@@ -267,7 +268,7 @@ function Editor({ view, onDone }: { view: WifiBridgeView; onDone: () => void }) 
       <TextRow label={t("wifi.password")} value={s.ap_password} onChange={(v) => set("ap_password", v)} error={errors.ap_password} secret help={s.ap_password === "" ? t("wifi.openNetwork") : undefined} />
       <Row label={t("wifi.channel")} help={t("wifi.channelHelp")}>
         <select className="input pe-6 w-[150px]" value={s.channel} onChange={(e) => set("channel", Number(e.target.value))}>
-          {CHANNELS.map((c) => (
+          {withCurrent(CHANNELS, old.channel).map((c) => (
             <option key={c} value={c}>
               {t("wifi.channelN", { n: c, mhz: 2407 + c * 5 })}
             </option>
@@ -307,7 +308,7 @@ function Editor({ view, onDone }: { view: WifiBridgeView; onDone: () => void }) 
       <SectionTitle>{t("wifi.serialTitle")}</SectionTitle>
       <Row label={t("wifi.baud")} help={t("wifi.baudHelp")}>
         <select className="input pe-6 w-[150px] num" value={s.baud} onChange={(e) => set("baud", Number(e.target.value))}>
-          {BAUDS.map((b) => (
+          {withCurrent(BAUDS, old.baud).map((b) => (
             <option key={b} value={b}>
               {b.toLocaleString()}
             </option>

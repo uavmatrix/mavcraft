@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterRestart, changedFields, fieldErrors, validIp, type WifiSettings } from "./wifiBridge";
+import { afterRestart, BAUDS, changedFields, fieldErrors, validIp, withCurrent, type WifiSettings } from "./wifiBridge";
 import { hardwarePageApplies } from "./hardware";
 
 const base: WifiSettings = {
@@ -49,6 +49,12 @@ describe("wifi module settings", () => {
     // Client settings don't move the link while the module stays an access point.
     expect(afterRestart(base, { ...base, sta_ssid: "Field" })).toEqual([]);
     expect(afterRestart(base, { ...base, mode: "client" })).toEqual(["network"]);
+  });
+
+  it("keeps a value the module already has in the list", () => {
+    expect(withCurrent(BAUDS, 115200)).toBe(BAUDS);
+    expect(withCurrent(BAUDS, 460800)).toContain(460800);
+    expect(withCurrent([1, 6, 11], 13)).toEqual([1, 6, 11, 13]);
   });
 
   it("shows the page only when a module was heard", () => {

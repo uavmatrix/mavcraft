@@ -50,8 +50,14 @@ export interface WifiWriteResult {
 /** Same limits as the core: 15 characters kept, WPA2 needs 8 or none. */
 export const MAX_TEXT = 15;
 export const MIN_PASSWORD = 8;
-export const CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
-export const BAUDS = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 500000, 921600, 1500000];
+/** Mission Planner's lists. A value the module already has outside them is kept as an option. */
+export const CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 921600];
+
+/** The list with `current` added in order, when it isn't in it. */
+export function withCurrent(list: number[], current: number): number[] {
+  return list.includes(current) ? list : [...list, current].sort((a, b) => a - b);
+}
 /** DroneBridge's own web page, in its access point mode. */
 export const DRONEBRIDGE_URL = "http://192.168.2.1";
 

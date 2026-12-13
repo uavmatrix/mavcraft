@@ -39,10 +39,12 @@ pub const COMPID_DRONEBRIDGE: u8 = 68;
 pub const MAX_TEXT: usize = 15;
 /// WPA2 needs a password of at least 8 characters (or none: an open network).
 pub const MIN_PASSWORD: usize = 8;
-/// Baud rates offered for the module's serial port.
-pub const BAUDS: [u32; 10] = [
-    9600, 19200, 38400, 57600, 115_200, 230_400, 460_800, 500_000, 921_600, 1_500_000,
+/// Baud rates offered for the module's serial port (Mission Planner's list).
+pub const BAUDS: [u32; 9] = [
+    1200, 2400, 4800, 9600, 19200, 38400, 57600, 115_200, 921_600,
 ];
+/// WiFi channels offered (Mission Planner's list, allowed everywhere).
+pub const CHANNELS: std::ops::RangeInclusive<u8> = 1..=11;
 /// After this long without a word from the module it is taken as gone.
 const GONE: Duration = Duration::from_secs(15);
 
@@ -168,8 +170,9 @@ fn parse_ip(s: &str) -> Option<Option<Ipv4Addr>> {
 }
 
 /// Why these settings can't be written, if they can't. Keys are stable so
-/// the UI can translate them.
-pub fn check(s: &WifiSettings) -> Result<(), String> {
+/// the UI can translate them. A channel or baud rate outside the offered
+/// lists is accepted when it is what the module already has (`old`).
+pub fn check(s: &WifiSettings, old: Option<&WifiSettings>) -> Result<(), String> {
     let text_ok = |t: &str| t.len() <= MAX_TEXT && t.bytes().all(|b| (0x20..0x7f).contains(&b));
     let pass_ok = |p: &str| p.is_empty() || (p.len() >= MIN_PASSWORD && text_ok(p));
     if s.ap_ssid.trim().is_empty() || !text_ok(&s.ap_ssid) {
@@ -178,10 +181,10 @@ pub fn check(s: &WifiSettings) -> Result<(), String> {
     if !pass_ok(&s.ap_password) {
         return Err("ap_password".into());
     }
-    if !(1..=13).contains(&s.channel) {
+    if !CHANNELS.contains(&s.channel) && old.map(|o| o.channel) != Some(s.channel) {
         return Err("channel".into());
     }
-    if !BAUDS.contains(&s.baud) {
+    if !BAUDS.contains(&s.baud) && old.map(|o| o.baud) != Some(s.baud) {
         return Err("baud".into());
     }
     if s.mode == WifiMode::Client {
@@ -534,7 +537,6 @@ impl Gcs {
         if self.telemetry().armed {
             return Err(Error::Armed);
         }
-        check(settings).map_err(|why| Error::BadParamValue(format!("wifi {why}")))?;
         let (old, subnet) = {
             let s = self.inner.wifi_bridges.lock().unwrap();
             let b = s
@@ -549,9 +551,11 @@ impl Gcs {
                 .unwrap_or(SUBNET_NAMES[0]);
             (b.values(), subnet)
         };
-        if from_params(&old).is_none() {
+        let Some(current) = from_params(&old) else {
             return Err(Error::Timeout("WiFi module settings"));
-        }
+        };
+        check(settings, Some(&current))
+            .map_err(|why| Error::BadParamValue(format!("wifi {why}")))?;
         let changes: Vec<(String, u32, u8)> = to_params(settings, subnet)
             .into_iter()
             .filter(|(n, v, t)| old.get(n).map(|o| o & mask(*t)) != Some(v & mask(*t)))
@@ -725,17 +729,17 @@ mod tests {
 
     #[test]
     fn checks() {
-        assert_eq!(check(&sample()), Ok(()));
+        assert_eq!(check(&sample(), None), Ok(()));
         let bad = |f: fn(&mut WifiSettings)| {
             let mut s = sample();
             f(&mut s);
-            check(&s).unwrap_err()
+            check(&s, None).unwrap_err()
         };
         assert_eq!(bad(|s| s.ap_ssid = String::new()), "ap_ssid");
         assert_eq!(bad(|s| s.ap_ssid = "sixteen-chars-xx".into()), "ap_ssid");
         assert_eq!(bad(|s| s.ap_ssid = "café".into()), "ap_ssid");
         assert_eq!(bad(|s| s.ap_password = "short".into()), "ap_password");
-        assert_eq!(bad(|s| s.channel = 14), "channel");
+        assert_eq!(bad(|s| s.channel = 12), "channel");
         assert_eq!(bad(|s| s.baud = 12345), "baud");
         assert_eq!(
             bad(|s| {
@@ -749,7 +753,13 @@ mod tests {
         // An open network is allowed.
         let mut open = sample();
         open.ap_password.clear();
-        assert_eq!(check(&open), Ok(()));
+        assert_eq!(check(&open, None), Ok(()));
+        // A channel or baud the module already has is kept.
+        let mut odd = sample();
+        odd.channel = 13;
+        odd.baud = 460_800;
+        assert!(check(&odd, None).is_err());
+        assert_eq!(check(&odd, Some(&odd.clone())), Ok(()));
     }
 
     #[test]
