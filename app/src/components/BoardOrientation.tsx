@@ -84,15 +84,37 @@ export function OrientationPicker({
   const [open, setOpen] = useState(defaultOpen);
   const metaValues = usePx4Meta((s) => (px4Meta ? s.params?.[name]?.v : undefined));
   const allowed = useMemo(() => {
-    const list = metaValues ? Object.keys(metaValues).map(Number) : (ids ?? Object.keys(ROTATIONS).map(Number));
+    // PX4: offer only what its metadata lists; nothing until it has loaded.
+    const list = px4Meta ? (metaValues ? Object.keys(metaValues).map(Number) : []) : (ids ?? Object.keys(ROTATIONS).map(Number));
     return new Set(list.filter((id) => ROTATIONS[id]));
   }, [ids, metaValues]);
+  // Enum values without a picture (PX4's -1 Internal, 100 Custom Euler angle) stay as labelled choices.
+  const extras = useMemo(() => {
+    const out = [...extra];
+    if (metaValues) {
+      for (const [k, label] of Object.entries(metaValues)) {
+        const v = Number(k);
+        if (!ROTATIONS[v] && !out.some((x) => x.v === v)) out.push({ v, label });
+      }
+    }
+    return out.sort((a, b) => a.v - b.v);
+  }, [extra, metaValues]);
+  const [busy, setBusy] = useState(false);
+  const pick = async (v: number) => {
+    if (busy || v === value) return;
+    setBusy(true);
+    try {
+      await write(name, v);
+    } finally {
+      setBusy(false);
+    }
+  };
   const groups = ROTATION_GROUPS.map((g) => ({ ...g, ids: g.ids.filter((id) => allowed.has(id)) })).filter((g) => g.ids.length);
   const inGroup = (key: string) => groups.find((g) => g.key === key)?.ids.includes(value ?? NaN) ?? false;
   const [more, setMore] = useState(false);
   if (value === undefined) return null;
   const isRot = ROTATIONS[value] !== undefined;
-  const extraHit = extra.find((x) => x.v === value);
+  const extraHit = extras.find((x) => x.v === value);
   const showMore = more || inGroup("side") || inGroup("standing");
   return (
     <div className="px-3 py-2 border-b border-line/60" data-testid={`orient-${name}`}>
@@ -114,10 +136,10 @@ export function OrientationPicker({
         <div className="mt-2">
           {live && isRot && <LiveCheck rotation={value} shape={shape} />}
           <div>
-            {extra.length > 0 && (
-              <div className="flex gap-1.5 mb-1">
-                {extra.map((x) => (
-                  <button key={x.v} className="btn" data-on={value === x.v} onClick={() => value !== x.v && void write(name, x.v)}>
+            {extras.length > 0 && (
+              <div className="flex gap-1.5 mb-1 flex-wrap">
+                {extras.map((x) => (
+                  <button key={x.v} className={`btn ${value === x.v ? "btn-primary" : ""}`} disabled={busy} data-on={value === x.v} onClick={() => void pick(x.v)}>
                     {x.label}
                   </button>
                 ))}
@@ -132,7 +154,8 @@ export function OrientationPicker({
                       <button
                         key={id}
                         className={`rounded-md border px-1 pt-0.5 pb-1.5 text-center ${id === value ? "border-primary bg-primary-soft" : "border-line bg-panel hover:border-dim"}`}
-                        onClick={() => id !== value && void write(name, id)}
+                        onClick={() => void pick(id)}
+                        disabled={busy}
                         title={`${name} = ${id}`}
                         data-on={id === value}
                       >
@@ -165,7 +188,19 @@ export function AcflyDirPicker({ name, label, live = false, defaultOpen = true }
   const value = useParam(name);
   const shape = useShape();
   const [open, setOpen] = useState(defaultOpen);
+  const [busy, setBusy] = useState(false);
   if (value === undefined) return null;
+  // One write at a time: ACFLY writes are read back, and overlapping ones
+  // for the same parameter would read each other's value.
+  const pick = async (d: number) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await write(name, d);
+    } finally {
+      setBusy(false);
+    }
+  };
   // ACFLY turns sensor x/y into body x/y (forward, left) by +angle, so a
   // positive angle puts the board's arrow to the left. In our NED pictures
   // that is a yaw of -angle.
@@ -195,7 +230,8 @@ export function AcflyDirPicker({ name, label, live = false, defaultOpen = true }
               <button
                 key={d}
                 className={`rounded-md border px-1 pt-0.5 pb-1.5 text-center ${near(d, value) ? "border-primary bg-primary-soft" : "border-line bg-panel hover:border-dim"}`}
-                onClick={() => !near(d, value) && void write(name, d)}
+                onClick={() => !near(d, value) && void pick(d)}
+                disabled={busy}
                 data-on={near(d, value)}
               >
                 <span className="flex justify-center">
