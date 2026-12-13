@@ -32,7 +32,8 @@ export function hardwarePageApplies(
   if (fw === "px4") {
     switch (page) {
       case "battery":
-        return has("BAT1_SOURCE") || has("BAT1_V_DIV");
+        // PX4 BATn_, or ACFLY's own Bat_ (its heartbeat says PX4).
+        return has("BAT1_SOURCE") || has("BAT1_V_DIV") || has("Bat_VoltMKp");
       case "airspeed":
         return cls === "plane" || has("SENS_DPRES_OFF");
       case "rangefinder":
@@ -125,29 +126,258 @@ export const BATT_MONITORS: [number, string][] = [
 export const isAnalogMonitor = (v: number | undefined) => v === 3 || v === 4 || v === 25;
 
 /**
- * Analog power modules with published scale factors. Only modules whose maker
- * (or the ArduPilot wiki) publishes both numbers are listed; anything else is
- * calibrated against a meter below.
+ * Battery sensors to pick from, like Mission Planner's "Sensor" list, plus
+ * newer modules. Every number is copied from the source named beside it and
+ * checked by hardware.test.ts; nothing here is a guess.
+ *
+ * - Analog modules (`voltMult` + `ampPerVolt`) set MONITOR 4 and the two
+ *   scales; with PX4 the same numbers go to BATn_V_DIV / BATn_A_PER_V (same
+ *   meaning: volts at the pin × factor).
+ * - Digital modules set only the monitor type (and `extra` params).
+ *
+ * MP = Mission Planner GCSViews/ConfigurationView/ConfigBatteryMonitoring.cs
+ * (github.com/ArduPilot/MissionPlanner, master Dec 2026). MP works the
+ * AttoPilot and 3DR numbers out in C# floats and writes them as .NET
+ * Framework float.ToString() (7 digits): the values below are the strings it
+ * writes, and its own "which sensor is this" check compares against them
+ * (ConfigBatteryMonitoring.cs lines 64-99). `mpIndex` is the entry's place in
+ * MP's list.
  */
-export const POWER_MODULES: {
+export interface BattSensor {
   id: string;
   name: string;
-  voltMult: number;
-  ampPerVolt: number;
-}[] = [
-  // Holybro: "all analog power modules except PM08" (docs.holybro.com).
+  /** Where the numbers come from. */
+  source: string;
+  /** Mission Planner's sensor index (0 = Other), when MP lists it. */
+  mpIndex?: number;
+  /** BATTn_MONITOR to set. Analog presets use 4 (voltage and current). */
+  monitor: number;
+  voltMult?: number;
+  ampPerVolt?: number;
+  /** BATTn_AMP_OFFSET, V; only when the maker publishes one. */
+  ampOffset?: number;
+  /** More parameters to set, without the BATTn_ prefix. */
+  extra?: Record<string, number>;
+  /** The spec MP derives its numbers from: full scale and sensor sensitivity. */
+  mpFormula?: { maxVolt: number; mvPerVolt: number; maxAmps: number; mvPerAmp: number };
+}
+
+export const BATT_SENSORS: BattSensor[] = [
+  // MP index 1-4: worked out from the sensor's spec (lines 370-423).
+  {
+    id: "atto45",
+    name: "AttoPilot 45A",
+    source: "MP",
+    mpIndex: 1,
+    monitor: 4,
+    voltMult: 4.127115,
+    ampPerVolt: 13.6612,
+    mpFormula: { maxVolt: 13.6, mvPerVolt: 242.3, maxAmps: 44.7, mvPerAmp: 73.2 },
+  },
+  {
+    id: "atto90",
+    name: "AttoPilot 90A",
+    source: "MP",
+    mpIndex: 2,
+    monitor: 4,
+    voltMult: 15.70105,
+    ampPerVolt: 27.3224,
+    mpFormula: { maxVolt: 50, mvPerVolt: 63.69, maxAmps: 89.4, mvPerAmp: 36.6 },
+  },
+  {
+    id: "atto180",
+    name: "AttoPilot 180A",
+    source: "MP",
+    mpIndex: 3,
+    monitor: 4,
+    voltMult: 15.70105,
+    ampPerVolt: 54.64481,
+    mpFormula: { maxVolt: 50, mvPerVolt: 63.69, maxAmps: 178.8, mvPerAmp: 18.3 },
+  },
+  {
+    id: "3dr",
+    name: "3DR Power Module",
+    source: "MP",
+    mpIndex: 4,
+    monitor: 4,
+    voltMult: 10.10101,
+    ampPerVolt: 18.0018,
+    mpFormula: { maxVolt: 50, mvPerVolt: 99, maxAmps: 90, mvPerAmp: 55.55 },
+  },
+  // MP index 5-9: fixed numbers (lines 424-448).
+  { id: "3dr4in1", name: "3DR 4 in 1 ESC", source: "MP", mpIndex: 5, monitor: 4, voltMult: 12.02, ampPerVolt: 17 },
+  { id: "3drhv", name: "3DR HV Power Module APM", source: "MP", mpIndex: 6, monitor: 4, voltMult: 12.02, ampPerVolt: 24 },
+  { id: "cubehv", name: "Cube HV Power Module", source: "MP", mpIndex: 7, monitor: 4, voltMult: 12.02, ampPerVolt: 39.877 },
+  // Also the ArduPilot wiki, common-hv-pm.rst: BATT_VOLT_MULT 18, BATT_AMP_PERVLT 24.
+  { id: "cuavhv", name: "CUAV HV PM", source: "MP, ArduPilot wiki common-hv-pm", mpIndex: 8, monitor: 4, voltMult: 18, ampPerVolt: 24 },
+  // Holybro: same scale on all their analog modules (PM02, PM06, PM07).
   {
     id: "holybro",
-    name: "Holybro PM02 / PM06 / PM07 (analog)",
+    name: "Holybro Power Module (PM02 / PM06 / PM07, analog)",
+    source: "MP",
+    mpIndex: 9,
+    monitor: 4,
     voltMult: 18.182,
     ampPerVolt: 36.364,
   },
-  // ArduPilot wiki, CUAV HV PM page.
-  { id: "cuavhv", name: "CUAV HV PM", voltMult: 18, ampPerVolt: 24 },
+  // Newer than MP's list. ArduPilot wiki common-smartap-pdb.rst.
+  {
+    id: "smartap",
+    name: "SmartAP PDB",
+    source: "ArduPilot wiki common-smartap-pdb",
+    monitor: 4,
+    voltMult: 18.4615,
+    ampPerVolt: 37.23,
+    ampOffset: 0.63,
+  },
+  // Digital (I2C) modules. ArduPilot wiki common-ark-power-modules.rst:
+  // BATTx_MONITOR = INA2XX (21), BATTx_SHUNT = 0.0001.
+  { id: "arkpab", name: "ARK 12S PAB Power Module (I2C)", source: "ArduPilot wiki common-ark-power-modules", monitor: 21, extra: { SHUNT: 0.0001 } },
+  // DroneCAN power modules and smart batteries report on their own:
+  // BATTx_MONITOR = 8 (wiki common-can-pmu.rst, common-csky-gan-pmu.rst).
+  // The CAN port must be on (CAN_Pn_DRIVER), see Setup > CAN.
+  { id: "dronecan", name: "DroneCAN power module / smart battery (CUAV CAN PMU, CSKY, Holybro PM08-CAN, Matek CAN-L4-BM)", source: "ArduPilot wiki common-can-pmu", monitor: 8 },
 ];
 
-/** Parameter prefix of battery monitor `n` (1-based): BATT, BATT2 … BATT9. */
-export const battPrefix = (n: number) => (n <= 1 ? "BATT" : `BATT${n}`);
+/** Analog sensors only (they have scales to set). */
+export const analogSensors = () => BATT_SENSORS.filter((s) => s.voltMult !== undefined);
+
+/** Two scale factors match after the float32 round trip through the vehicle. */
+const sameScale = (a: number | undefined, b: number | undefined) => a !== undefined && b !== undefined && Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 2e-6);
+
+/**
+ * The analog sensor whose scales the monitor has now, or undefined (Other).
+ * `ampPerVolt` undefined = voltage only (MONITOR 3): matches on the divider.
+ */
+export function matchSensor(voltMult: number | undefined, ampPerVolt: number | undefined): BattSensor | undefined {
+  return analogSensors().find((s) => sameScale(voltMult, s.voltMult) && (ampPerVolt === undefined || sameScale(ampPerVolt, s.ampPerVolt)));
+}
+
+/**
+ * The parameters a sensor preset writes for monitor `pre` (BATT, BATT2 …).
+ * An analog preset always writes the offset too (0 when the maker gives
+ * none), so switching away from one with an offset doesn't leave it behind.
+ */
+export function sensorWrites(s: BattSensor, pre: string, voltageOnly = false): [string, number][] {
+  const out: [string, number][] = [[`${pre}_MONITOR`, voltageOnly && s.voltMult !== undefined ? 3 : s.monitor]];
+  if (s.voltMult !== undefined) out.push([`${pre}_VOLT_MULT`, s.voltMult]);
+  if (s.ampPerVolt !== undefined && !voltageOnly) {
+    out.push([`${pre}_AMP_PERVLT`, s.ampPerVolt]);
+    out.push([`${pre}_AMP_OFFSET`, s.ampOffset ?? 0]);
+  }
+  for (const [k, v] of Object.entries(s.extra ?? {})) out.push([`${pre}_${k}`, v]);
+  return out;
+}
+
+/**
+ * Split a preset's writes into what can be written now and what must wait:
+ * ArduPilot only creates a monitor's type-specific parameters (scales, pins,
+ * SHUNT) at boot once MONITOR is set, so for a monitor that is off or of
+ * another type those come after a reboot.
+ */
+export function splitWrites(writes: [string, number][], has: (name: string) => boolean): { now: [string, number][]; later: [string, number][] } {
+  const now: [string, number][] = [];
+  const later: [string, number][] = [];
+  for (const w of writes) (w[0].endsWith("_MONITOR") || has(w[0]) ? now : later).push(w);
+  return { now, later };
+}
+
+/**
+ * Mission Planner's "HW Ver" list: the analog pins of a board's power
+ * connector (MP ConfigBatteryMonitoring.cs CMB_apmversion_SelectedIndexChanged,
+ * lines 493-567; labels from ConfigBatteryMonitoring.resx). Index = MP's.
+ * ArduPilot firmware already defaults the pins for the board it was built
+ * for, so this is only needed when they were changed or for a 2nd port.
+ */
+export const BATT_BOARDS: { mpIndex: number; name: string; voltPin: number; currPin: number }[] = [
+  { mpIndex: 0, name: "CUAV V5 / Pixhawk4 or APM1", voltPin: 0, currPin: 1 },
+  { mpIndex: 1, name: "APM2 - 2.5 non 3DR", voltPin: 1, currPin: 2 },
+  { mpIndex: 2, name: "APM2.5+ / ZealotF427 - 3DR Power Module", voltPin: 13, currPin: 12 },
+  { mpIndex: 3, name: "PX4", voltPin: 100, currPin: 101 },
+  { mpIndex: 4, name: "The Cube or Pixhawk", voltPin: 2, currPin: 3 },
+  { mpIndex: 5, name: "VR Brain 4.5 - 5", voltPin: 10, currPin: 11 },
+  { mpIndex: 6, name: "VR Micro Brain 5", voltPin: 10, currPin: -1 },
+  { mpIndex: 7, name: "VR Brain 4", voltPin: 6, currPin: 7 },
+  { mpIndex: 8, name: "Cube Orange", voltPin: 14, currPin: 15 },
+  { mpIndex: 9, name: "Durandal / ZealotH743", voltPin: 16, currPin: 17 },
+  { mpIndex: 10, name: "Pixhawk 6C / Pix32 v6", voltPin: 8, currPin: 4 },
+];
+
+/** The board whose pins the monitor uses now (first match), or undefined. */
+export const matchBoard = (voltPin: number | undefined, currPin: number | undefined) =>
+  BATT_BOARDS.find((b) => b.voltPin === voltPin && (currPin === undefined || b.currPin === currPin));
+
+/**
+ * Monitors ArduPilot can have: BATT, BATT2 … BATT9, then BATTA … BATTG
+ * (AP_BattMonitor.cpp; 9 instances in 4.6, 16 from 4.7). The page lists the
+ * ones whose parameters the vehicle sends.
+ */
+export const BATT_MAX = 16;
+
+/** Parameter prefix of battery monitor `n` (1-based): BATT, BATT2 … BATT9, BATTA … BATTG. */
+export const battPrefix = (n: number) => (n <= 1 ? "BATT" : n <= 9 ? `BATT${n}` : `BATT${String.fromCharCode(55 + n)}`);
+
+/** Monitor numbers (1-based) the firmware has parameters for. */
+export function battInstances(p: Params): number[] {
+  const out: number[] = [];
+  for (let n = 1; n <= BATT_MAX; n++) if (p[`${battPrefix(n)}_MONITOR`] !== undefined) out.push(n);
+  return out;
+}
+
+/** Monitors in use (MONITOR > 0), always with monitor 1 first. */
+export function battInUse(p: Params): number[] {
+  return battInstances(p).filter((n) => n === 1 || (p[`${battPrefix(n)}_MONITOR`]?.value ?? 0) > 0);
+}
+
+/** PX4 battery instances (BAT1_ … BAT3_) the firmware has. */
+export function px4BatInstances(p: Params): number[] {
+  return [1, 2, 3].filter((n) => p[`BAT${n}_SOURCE`] !== undefined || p[`BAT${n}_V_DIV`] !== undefined);
+}
+
+/**
+ * A new current offset that makes the monitor read 0 A with nothing drawing
+ * current. ArduPilot (AP_BattMonitor_Analog) and PX4 both work out
+ * current = (pin volts − offset) × amps-per-volt, so a reading of `reported`
+ * amps at no load means the offset is `reported / ampPerVolt` too low.
+ * Refuses without a scale, or when the correction is too big to be an offset.
+ */
+export function zeroOffset(oldOffset: number | undefined, ampPerVolt: number | undefined, reported: number): ScaleCheck {
+  if (oldOffset === undefined || ampPerVolt === undefined || !isFinite(ampPerVolt) || ampPerVolt <= 0) return { ok: false, why: "badInput" };
+  if (!isFinite(reported)) return { ok: false, why: "noReading" };
+  const step = reported / ampPerVolt;
+  // A correction over 0.5 V is a wrong pin or a load, not an offset (the
+  // offset itself may be larger: SmartAP's is 0.63 V).
+  if (Math.abs(step) > 0.5) return { ok: false, why: "tooFar" };
+  return { ok: true, value: +(oldOffset + step).toPrecision(6) };
+}
+
+/**
+ * ACFLY's charge curve: Bat_VoltP0 … P10 are the pack voltages, relative to
+ * Bat_STVoltage, at 0, 10 … 100 % (ctrl_Main.cpp get_MainBatteryRMPercent).
+ * They must rise, or the percentage divides by zero / runs backwards.
+ */
+export function acflyCurveError(points: (number | undefined)[]): number | null {
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (a !== undefined && b !== undefined && !(b > a)) return i;
+  }
+  return null;
+}
+
+/** ACFLY's charge left, %, for a pack voltage (same maths as the firmware). */
+export function acflyPercent(volt: number, st: number, points: number[]): number {
+  if (points.length !== 11) return NaN;
+  if (volt > st + points[10]) return 100;
+  for (let i = 10; i >= 1; i--) {
+    const p1 = st + points[i - 1];
+    if (volt > p1) {
+      const p2 = st + points[i];
+      return (i - 1) * 10 + (10 * (volt - p1)) / (p2 - p1);
+    }
+  }
+  return 0;
+}
 
 export type ScaleCheck = { ok: true; value: number } | { ok: false; why: "noReading" | "badInput" | "tooFar" };
 
