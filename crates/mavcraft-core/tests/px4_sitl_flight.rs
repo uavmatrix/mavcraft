@@ -114,13 +114,18 @@ impl Link {
         wait_until("listen on udp 14550", Duration::from_secs(20), || {
             gcs.connect(&udp).is_ok()
         });
-        wait_until("vehicle", Duration::from_secs(60), || gcs.target().0 == 1);
-        assert_eq!(gcs.telemetry().firmware, Some(Firmware::Px4));
+        // Built first, so a failed wait below still frees the port for
+        // the next test.
         let l = Link {
             gcs,
             events,
             failed,
         };
+        let gcs = &l.gcs;
+        wait_until("vehicle", Duration::from_secs(60), || {
+            gcs.target().0 == 1 && gcs.telemetry().firmware.is_some()
+        });
+        assert_eq!(gcs.telemetry().firmware, Some(Firmware::Px4));
         wait_until("parameters", Duration::from_secs(90), || {
             l.events
                 .lock()
@@ -220,14 +225,17 @@ fn px4_quad_flies_a_mission() {
     // ArduPilot's names are refused, never sent as a number.
     assert!(matches!(gcs.set_mode("GUIDED"), Err(Error::UnknownMode(_))));
 
-    // Parameters: the full set, and writes the autopilot confirms (a float
+    // Parameters: the full set, and writes the autopilot confirms (floats
     // and an integer).
     let n = gcs.params().len();
     assert!(n > 500, "only {n} parameters");
     assert_eq!(gcs.set_param("MPC_XY_CRUISE", 6.0).unwrap(), 6.0);
     assert_eq!(gcs.param("MPC_XY_CRUISE"), Some(6.0));
     assert_eq!(gcs.set_param("RTL_RETURN_ALT", 25.0).unwrap(), 25.0);
-    assert_eq!(gcs.set_param("COM_DISARM_LAND", 1.0).unwrap(), 1.0);
+    // COM_FLTMODE1 is an INT32 (an RC flight mode slot; SIH has no RC).
+    assert_eq!(gcs.set_param("COM_FLTMODE1", 3.0).unwrap(), 3.0);
+    assert_eq!(gcs.param("COM_FLTMODE1"), Some(3.0));
+    assert_eq!(gcs.set_param("COM_FLTMODE1", -1.0).unwrap(), -1.0);
     assert!(matches!(
         gcs.set_param("NO_SUCH_PARAM", 1.0),
         Err(Error::UnknownParam(_))
