@@ -63,9 +63,10 @@ const GROUND_PAGES: SetupPage[] = ["joystick", "rtk"];
  */
 const OFF: Partial<Record<Firmware, Partial<Record<HardwarePage, [string, number][]>>>> = {
   ardupilot: {
-    battery: [["BATT_MONITOR", 0]],
+    // Off only when every battery monitor the vehicle has is off.
+    battery: [["BATT_MONITOR", 0], ...[2, 3, 4, 5, 6, 7, 8, 9].map((n): [string, number] => [`BATT${n}_MONITOR`, 0])],
     airspeed: [["ARSPD_TYPE", 0]],
-    rangefinder: [["RNGFND1_TYPE", 0]],
+    rangefinder: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): [string, number] => [`RNGFND${n}_TYPE`, 0]),
     flow: [["FLOW_TYPE", 0]],
     gimbal: [["MNT1_TYPE", 0]],
     transponder: [["ADSB_TYPE", 0]],
@@ -78,10 +79,13 @@ const OFF: Partial<Record<Firmware, Partial<Record<HardwarePage, [string, number
     ],
   },
   px4: {
-    battery: [["BAT1_SOURCE", -1]],
+    battery: [
+      ["BAT1_SOURCE", -1],
+      ["BAT2_SOURCE", -1],
+    ],
     gimbal: [["MNT_MODE_IN", -1]],
-    rangefinder: [["EKF2_RNG_CTRL", 0]],
-    flow: [["EKF2_OF_CTRL", 0]],
+    // PX4's rangefinder and flow switches (EKF2_RNG_CTRL, EKF2_OF_CTRL) say
+    // whether the EKF uses the sensor, not whether its driver runs: no Off.
   },
 };
 
@@ -98,7 +102,8 @@ export function setupPageState(page: SetupPage, { fw, cls, params }: SetupContex
   if (GROUND_PAGES.includes(page)) return { kind: "ok" };
   // The notch page reads ArduPilot logs, with or without a vehicle.
   if (page === "tuningNotch") return fw === "px4" ? { kind: "unavailable", why: "ardupilotOnly" } : { kind: "ok" };
-  if (Object.keys(params).length === 0) return { kind: "noVehicle" };
+  // After a disconnect the parameters stay cached but the telemetry (and firmware) goes.
+  if (!fw || Object.keys(params).length === 0) return { kind: "noVehicle" };
   const heli = heliFrame(fw, params);
 
   if (isHeli(page)) {

@@ -24,6 +24,14 @@ describe("setupPageState", () => {
     expect(setupPageState("joystick", none)).toEqual({ kind: "ok" });
     expect(setupPageState("rtk", none)).toEqual({ kind: "ok" });
     expect(setupPageState("tuningNotch", none)).toEqual({ kind: "ok" });
+    // Disconnected: parameters stay cached, telemetry goes.
+    expect(setupPageState("frame", { fw: null, cls: null, params: copter.params })).toEqual({ kind: "noVehicle" });
+  });
+
+  it("isn't Off while a second battery or rangefinder is on", () => {
+    const two: SetupContext = { ...copter, params: { ...copter.params, ...P({ BATT_MONITOR: 0, BATT2_MONITOR: 4, RNGFND2_TYPE: 8 }) } };
+    expect(setupPageState("battery", two)).toEqual({ kind: "ok" });
+    expect(setupPageState("rangefinder", two)).toEqual({ kind: "ok" });
   });
 
   it("marks hardware that is there but switched off, and the page opens", () => {
@@ -45,12 +53,14 @@ describe("setupPageState", () => {
   });
 
   it("sends PX4 users to their own page where ArduPilot has one PX4 doesn't", () => {
-    const px4: SetupContext = { fw: "px4", cls: "copter", params: P({ BAT1_SOURCE: -1, MNT_MODE_IN: 0 }) };
+    const px4: SetupContext = { fw: "px4", cls: "copter", params: P({ BAT1_SOURCE: -1, MNT_MODE_IN: 0, EKF2_RNG_CTRL: 0 }) };
     expect(setupPageState("servos", px4)).toEqual({ kind: "unavailable", why: "ardupilotOnly", goto: "motors" });
     expect(setupPageState("osd", px4)).toEqual({ kind: "unavailable", why: "ardupilotOnly" });
     expect(setupPageState("tuningNotch", px4)).toEqual({ kind: "unavailable", why: "ardupilotOnly" });
     expect(setupPageState("battery", px4)).toEqual({ kind: "off" });
     expect(setupPageState("gimbal", px4)).toEqual({ kind: "ok" });
+    // EKF fusion off doesn't mean the sensor is off.
+    expect(setupPageState("rangefinder", px4)).toEqual({ kind: "ok" });
     expect(setupPageState("transponder", px4)).toEqual({ kind: "unavailable", why: "notInFirmware" });
   });
 

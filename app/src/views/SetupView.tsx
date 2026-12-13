@@ -101,7 +101,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const ctx = { fw, cls, params };
   const stateOf = (p: SetupPage) => setupPageState(p, ctx);
   const linkUp = useApp((s) => s.connected);
-  const connected = Object.keys(params).length > 0;
+  const connected = !!fw && Object.keys(params).length > 0;
   const states = Object.fromEntries(SETUP_PAGES.map((p) => [p, stateOf(p)])) as Record<SetupPage, PageState>;
   const unusable = (p: SetupPage) => states[p].kind === "unavailable";
   // Groups the vehicle can't use at all (heli pages on a quad) sink to the bottom.
