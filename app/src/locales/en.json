@@ -3404,6 +3404,8 @@
       "hint": "Press a button or move a stick on the controller, or click one in the drawing, to change what it does.",
       "alsoMoves": "Also moves {{what}}",
       "clear": "Clear",
+      "endPlus": "Pushed to + end",
+      "endMinus": "Pushed to − end",
       "aux": "Aux"
     }
   },

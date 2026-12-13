@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { channelButtonUses, channelOfAxis, detectDrawing, gimbalUse, inputOn, partsFor, setAxisTarget, shapeValue } from "./joystickLayout";
+import { channelButtonUses, channelOfAxis, detectDrawing, gimbalUse, inputOn, normalizeAxis, partsFor, setAxisTarget, shapeValue } from "./joystickLayout";
 import type { ChannelMap, Profile } from "./joystick";
 
 const inp = (id: string, label = "") => ({ id, label });
@@ -28,7 +28,7 @@ const xButtons = [
 describe("detectDrawing", () => {
   it("knows gamepads by name or by their face buttons", () => {
     expect(detectDrawing("Xbox 360 Controller for Windows", xAxes, xButtons)).toBe("gamepad");
-    expect(detectDrawing("DualSense Wireless Controller", [], [])).toBe("gamepad");
+    expect(detectDrawing("DualSense Wireless Controller", [inp("a0", "LeftStickX")], [inp("b0", "South")])).toBe("gamepad");
     expect(detectDrawing("Some Pad", xAxes, xButtons)).toBe("gamepad");
   });
   it("knows RC transmitters and flight sticks by name", () => {
@@ -36,6 +36,13 @@ describe("detectDrawing", () => {
     expect(detectDrawing("EdgeTX Radio", [], [])).toBe("transmitter");
     expect(detectDrawing("Logitech Extreme 3D Pro", [], [])).toBe("flightstick");
     expect(detectDrawing("Thrustmaster T.16000M", [], [])).toBe("flightstick");
+  });
+  it("doesn't draw a pad whose inputs have no gamepad names (Windows raw HID)", () => {
+    expect(detectDrawing("DualSense Wireless Controller", [inp("a0", "X"), inp("a1", "Y")], [inp("b0"), inp("b1")])).toBe("plain");
+  });
+  it("doesn't take a generic controller name for a gamepad", () => {
+    expect(detectDrawing("USB Controller", [inp("a0", "X")], [inp("b0")])).toBe("plain");
+    expect(detectDrawing("Flight Stick Controller", [inp("a0", "X")], [inp("b0")])).toBe("flightstick");
   });
   it("gives anything else the plain layout, never a made-up picture", () => {
     expect(detectDrawing("USB Joystick", [inp("a0", "X"), inp("a1", "Y")], [inp("b0")])).toBe("plain");
@@ -126,6 +133,12 @@ describe("inputOn and shapeValue", () => {
     expect(inputOn("a5+", { a5: 1 })).toBe(true);
     expect(inputOn("a5-", { a5: 1 })).toBe(false);
     expect(inputOn("a5-", { a5: -0.9 })).toBe(true);
+  });
+  it("normalizes with the axis calibration like the core", () => {
+    expect(normalizeAxis(0.5)).toBe(0.5);
+    expect(normalizeAxis(0.1, { min: -0.8, center: 0.1, max: 0.6 })).toBe(0);
+    expect(normalizeAxis(0.6, { min: -0.8, center: 0.1, max: 0.6 })).toBeCloseTo(1);
+    expect(normalizeAxis(-0.35, { min: -0.8, center: 0.1, max: 0.6 })).toBeCloseTo(-0.5);
   });
   it("matches the core's deadzone, expo and reverse", () => {
     expect(shapeValue(0.04, 0, 0.05, false)).toBe(0);

@@ -7,7 +7,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Crosshair, X } from "lucide-react";
 import { actionLabel, CHANNELS, defaultHold, detectAxis, type ButtonBinding, type ChannelMap, type InputView, type Profile, type Source } from "../../../lib/joystick";
-import { channelButtonUses, channelOfAxis, gimbalUse, inputOn, partsFor, setAxisTarget, shapeValue, type Drawing, type PartMap } from "../../../lib/joystickLayout";
+import { channelButtonUses, channelOfAxis, gimbalUse, inputOn, normalizeAxis, partsFor, setAxisTarget, shapeValue, type Drawing, type PartMap } from "../../../lib/joystickLayout";
 import { ActionParams, ActionSelect, ButtonsSource, NumInput, PctInput, uniq, useCalibration, useFrame, type LiveApi } from "./shared";
 
 type Update = (fn: (p: Profile) => Profile) => void;
@@ -34,6 +34,8 @@ export function ControllerView({ api, profile, update, label, drawing, axes, but
   const cal = useCalibration(api, profile, update);
   const root = useRef<HTMLDivElement>(null);
   const prev = useRef<Record<string, number>>({});
+  // Axes back near the middle since they last picked themselves; one picks itself on reaching an end.
+  const armed = useRef(new Set<string>());
   const lastPick = useRef(0);
   const roles = api.snap?.roles ?? [0, 1, 2, 3];
   const hatIds = useMemo(() => new Set(axes.filter((a) => HAT.has(a.label)).map((a) => a.id)), [axes]);
@@ -47,12 +49,17 @@ export function ControllerView({ api, profile, update, label, drawing, axes, but
   /** What an input does, in a few words; null when it does nothing yet. */
   const job = (id: string): string | null => {
     if (isAxisId(id)) {
+      const parts: string[] = [];
       const ch = channelOfAxis(profile, id);
-      if (ch >= 0) return chName(ch) + (profile.channels[ch].reverse ? ` · ${t("joystick.map.rev")}` : "");
+      if (ch >= 0) parts.push(chName(ch) + (profile.channels[ch].reverse ? ` · ${t("joystick.map.rev")}` : ""));
       const g = gimbalUse(profile, id);
-      if (g) return t(`joystick.map.gimbal.${g}`);
-      const uses = channelButtonUses(profile, `${id}+`).concat(channelButtonUses(profile, `${id}-`));
-      return uses.length ? uses.map((u) => `CH${u.ch + 1} ${t(`joystick.map.${u.dir}`)}`).join(", ") : null;
+      if (g) parts.push(t(`joystick.map.gimbal.${g}`));
+      // Actions and channel buttons on either end of the axis.
+      for (const [end, sign] of [["+", "+"], ["−", "-"]] as const) {
+        const j = job(`${id}${sign}`);
+        if (j) parts.push(`${end} ${j}`);
+      }
+      return parts.length ? parts.join(" · ") : null;
     }
     const b = profile.buttons.find((x) => x.input === id);
     const parts: string[] = [];
@@ -126,7 +133,9 @@ export function ControllerView({ api, profile, update, label, drawing, axes, but
     // The editor's curve dot follows its axis.
     const dot = el.querySelector<SVGElement>("[data-curve-dot]");
     if (dot) {
-      const x = v[dot.dataset.curveDot!] ?? 0;
+      const src = dot.dataset.curveDot!;
+      const raw = v[src] ?? 0;
+      const x = src.startsWith("a") ? normalizeAxis(raw, profile.cal[src]) : Math.max(0, Math.min(1, raw)) * 2 - 1;
       const y = shapeValue(x, Number(dot.dataset.expo), Number(dot.dataset.dz), dot.dataset.rev === "true");
       dot.setAttribute("cx", String((x + 1) * 0.5 * Number(dot.dataset.w)));
       dot.setAttribute("cy", String((1 - (y + 1) * 0.5) * Number(dot.dataset.h)));
@@ -140,14 +149,25 @@ export function ControllerView({ api, profile, update, label, drawing, axes, but
           const was = prev.current[a.id] ?? a.value;
           if (hatIds.has(a.id)) {
             if (Math.abs(was) < 0.5 && Math.abs(a.value) > 0.5) hit = `${a.id}${a.value > 0 ? "+" : "-"}`;
-          } else if (Math.abs(was) < 0.6 && Math.abs(a.value) > 0.85) hit = a.id;
+          } else if (Math.abs(a.value) < 0.5) armed.current.add(a.id);
+          else if (Math.abs(a.value) > 0.85 && armed.current.has(a.id)) {
+            armed.current.delete(a.id);
+            hit = a.id;
+          }
         }
       if (hit && !(sel?.type === "input" && sel.id === hit)) select({ type: "input", id: hit });
     }
     prev.current = v;
   });
 
-  const ctx: DrawCtx = { map, sel: selId, select: (id) => select({ type: "input", id }), job, glyph: (id) => glyphFor(id, map, label) };
+  const ctx: DrawCtx = {
+    map,
+    sel: selId,
+    select: (id) => select({ type: "input", id }),
+    job,
+    glyph: (id) => glyphFor(id, map, label),
+    name: (id) => `${label(id)}: ${job(id) ?? t("joystick.map.bind")}`,
+  };
 
   return (
     <div ref={root} className="flex flex-wrap gap-3 px-3 items-start">
@@ -217,7 +237,23 @@ interface DrawCtx {
   select: (id: string) => void;
   job: (id: string) => string | null;
   glyph: (id: string) => string;
+  /** Accessible name: the input and what it does. */
+  name: (id: string) => string;
 }
+
+/** Click, Enter or Space on a drawn part opens it in the editor. */
+const pressable = (c: DrawCtx, id: string) => ({
+  role: "button",
+  tabIndex: 0,
+  "aria-label": c.name(id),
+  onClick: () => c.select(id),
+  onKeyDown: (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      c.select(id);
+    }
+  },
+});
 
 /** Short tag for an input in a callout: the part's name on the drawing, or its number. */
 function glyphFor(id: string, map: PartMap, label: (id: string) => string): string {
@@ -321,7 +357,11 @@ function DrawingSvg({ drawing, ctx }: { drawing: Exclude<Drawing, "plain">; ctx:
 // Helpers for drawing parts. A part only appears if the device has it.
 const part = (c: DrawCtx, name: string, el: (id: string, sel: boolean) => ReactNode) => {
   const id = c.map.parts[name];
-  return id ? <g key={name} onClick={() => c.select(id)}>{el(id, c.sel === id)}</g> : null;
+  return id ? (
+    <g key={name} {...pressable(c, id)}>
+      {el(id, c.sel === id)}
+    </g>
+  ) : null;
 };
 const roundBtn = (c: DrawCtx, name: string, x: number, y: number, text: string, r = 11) =>
   part(c, name, (id, sel) => (
@@ -339,7 +379,7 @@ function stick(c: DrawCtx, xPart: string, yPart: string, cx: number, cy: number,
   if (!xi && !yi) return null;
   const sel = c.sel !== null && (c.sel === xi || c.sel === yi);
   return (
-    <g key={`${xPart}${yPart}`} onClick={() => c.select(yi ?? xi!)}>
+    <g key={`${xPart}${yPart}`} {...pressable(c, (yi ?? xi)!)}>
       {square ? (
         <rect className="joy-well" data-sel={sel} x={cx - r} y={cy - r} width={r * 2} height={r * 2} rx={8} />
       ) : (
@@ -506,7 +546,7 @@ const SPECS: Record<Exclude<Drawing, "plain">, Spec> = {
           </>
         ))}
         {c.map.base.map((id, i) => (
-          <g key={id} onClick={() => c.select(id)}>
+          <g key={id} {...pressable(c, id)}>
             <circle className="joy-part" data-btn={id} data-sel={c.sel === id} cx={36 + (i % 6) * 24} cy={378 + Math.floor(i / 6) * 22} r={8} />
             <text className="joy-text" x={36 + (i % 6) * 24} y={381 + Math.floor(i / 6) * 22} textAnchor="middle" style={{ fontSize: 8 }}>
               {i + 7}
@@ -526,7 +566,7 @@ const SPECS: Record<Exclude<Drawing, "plain">, Spec> = {
           const sel = c.sel !== null && (c.sel === xi || c.sel === yi);
           return (
             <g data-stick="" data-x={xi} data-y={yi} data-r={8}>
-              <path className="joy-grip" data-sel={sel} onClick={() => (yi ?? xi) && c.select((yi ?? xi)!)} d="M140 360 L150 250 Q110 240 112 190 L118 80 Q122 40 170 40 Q218 40 222 80 L222 190 Q222 230 190 250 L200 360 Z" />
+              <path className="joy-grip" data-sel={sel} {...((yi ?? xi) ? pressable(c, (yi ?? xi)!) : {})} d="M140 360 L150 250 Q110 240 112 190 L118 80 Q122 40 170 40 Q218 40 222 80 L222 190 Q222 230 190 250 L200 360 Z" />
               {part(c, "trigger", (id, sel) => <path className="joy-part" data-btn={id} data-sel={sel} d="M118 130 Q100 140 104 165 L118 165 Z" />)}
               {(["hu", "hr", "hd", "hl"] as const).map((p, i) =>
                 part(c, p, (id, sel) => (
@@ -668,11 +708,10 @@ function Editor({ api, sel, setSel, profile, update, label, axes, buttons, chNam
   const { t } = useTranslation();
   const setCh = (i: number, patch: Partial<ChannelMap>) => update((p) => ({ ...p, channels: p.channels.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
   const wrap = (head: ReactNode, body: ReactNode) => (
-    <div className="mx-3 mb-3 mt-1 rounded-lg border border-primary bg-primary-soft px-2.5 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 min-h-[46px]">
+    <div className="relative mx-3 mb-3 mt-1 rounded-lg border border-primary bg-primary-soft ps-2.5 pe-9 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 min-h-[46px]">
       {head}
       {body}
-      <span className="flex-1" />
-      <button className="btn btn-ghost h-6 px-1.5" onClick={() => setSel(null)} title={t("common.close")}>
+      <button className="btn btn-ghost h-6 px-1.5 absolute top-2 end-2" onClick={() => setSel(null)} title={t("common.close")}>
         <X size={12} />
       </button>
     </div>
@@ -798,10 +837,21 @@ function Editor({ api, sel, setSel, profile, update, label, axes, buttons, chNam
             {t("joystick.reverse")}
           </label>
         )}
+        {/* Either end of the axis can also act as a button. */}
+        <span className="basis-full flex flex-wrap items-center gap-x-5 gap-y-1">
+          <BindingFields id={`${id}+`} profile={profile} update={update} prefix={t("joystick.map.endPlus")} />
+          <BindingFields id={`${id}-`} profile={profile} update={update} prefix={t("joystick.map.endMinus")} />
+        </span>
       </>,
     );
   }
 
+  return wrap(head(glyph(id), label(id)), <BindingFields id={id} profile={profile} update={update} />);
+}
+
+/** Action, its settings and hold time for a button or one end of an axis; and the channels it moves. */
+function BindingFields({ id, profile, update, prefix }: { id: string; profile: Profile; update: Update; prefix?: string }) {
+  const { t } = useTranslation();
   const b = profile.buttons.find((x) => x.input === id);
   const setBinding = (nb: ButtonBinding | null) =>
     update((p) => {
@@ -809,25 +859,30 @@ function Editor({ api, sel, setSel, profile, update, label, axes, buttons, chNam
       return { ...p, buttons: nb ? [...rest, nb] : rest };
     });
   const uses = channelButtonUses(profile, id);
-  return wrap(
-    head(glyph(id), label(id)),
-    <>
-      {field(
-        t("joystick.col.action"),
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <label className="flex items-center gap-1.5 text-[11px] text-muted">
+        {prefix ?? t("joystick.col.action")}
         <ActionSelect
           action={b?.action ?? { type: "none" }}
           onChange={(a) => setBinding(a.type === "none" ? null : { input: id, action: a, hold_ms: b && b.action.type === a.type ? b.hold_ms : defaultHold(a.type) })}
-        />,
-      )}
+        />
+      </label>
       <ActionParams action={b?.action ?? { type: "none" }} onChange={(a) => b && setBinding({ ...b, action: a })} />
-      {b && field(t("joystick.col.hold"), <span className="flex items-center gap-1"><NumInput value={b.hold_ms} min={0} max={5000} w="w-[56px]" onChange={(v) => setBinding({ ...b, hold_ms: v })} />ms</span>)}
+      {b && (
+        <label className="flex items-center gap-1.5 text-[11px] text-muted">
+          {t("joystick.col.hold")}
+          <NumInput value={b.hold_ms} min={0} max={5000} w="w-[56px]" onChange={(v) => setBinding({ ...b, hold_ms: v })} />
+          ms
+        </label>
+      )}
       {uses.length > 0 && <span className="text-[11px] text-muted">{t("joystick.map.alsoMoves", { what: uses.map((u) => `CH${u.ch + 1} ${t(`joystick.map.${u.dir}`)}`).join(", ") })}</span>}
       {b && (
         <button className="btn btn-ghost h-6 px-2 text-[11px]" onClick={() => setBinding(null)}>
           {t("joystick.map.clear")}
         </button>
       )}
-    </>,
+    </span>
   );
 }
 

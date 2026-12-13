@@ -2,7 +2,7 @@
 // device's inputs sits on which part of that drawing. Pure, so it is tested
 // without a device. A device we don't recognise gets the plain layout, built
 // from the inputs it really reports, never a picture of something else.
-import type { InputView, Profile } from "./joystick";
+import type { AxisCal, InputView, Profile } from "./joystick";
 
 export type Drawing = "gamepad" | "flightstick" | "transmitter" | "plain";
 /** What the page shows: a drawing, or the table of every input ("list"). */
@@ -15,17 +15,21 @@ const TRANSMITTER =
 // Flight sticks, HOTAS and their throttles.
 const FLIGHT_STICK =
   /(hotas|flight ?stick|extreme ?3d|t\.?16000|t\.?flight|\bx5[256]\b|warthog|vkb|gladiator|virpil|\bvpc\b|winwing|saitek|fighterstick|sidewinder|thrustmaster|attack ?3|cyborg|g940)/i;
-const GAMEPAD = /(xbox|xinput|gamepad|game ?pad|controller|dualshock|dualsense|playstation|\bps[345]\b|joy-?con|8bitdo|nintendo|switch pro)/i;
+const GAMEPAD = /(xbox|xinput|gamepad|game ?pad|dualshock|dualsense|playstation|\bps[345]\b|joy-?con|8bitdo|nintendo|switch pro)/i;
 const FACE = ["South", "East", "West", "North"];
 
 /** The drawing that fits a device, from its name and the names its inputs report. */
 export function detectDrawing(name: string, axes: Pick<InputView, "label">[], buttons: Pick<InputView, "label">[]): Drawing {
   if (TRANSMITTER.test(name)) return "transmitter";
-  if (GAMEPAD.test(name)) return "gamepad";
-  if (FLIGHT_STICK.test(name)) return "flightstick";
   const labels = new Set(buttons.map((b) => b.label));
   const sticks = new Set(axes.map((a) => a.label));
-  if (FACE.every((f) => labels.has(f)) && sticks.has("LeftStickX") && sticks.has("RightStickX")) return "gamepad";
+  // The gamepad drawing places inputs by their gamepad names; a pad read
+  // without them (Windows raw HID gives X, Y and unnamed buttons) would come
+  // out nearly empty, so it gets the plain layout instead.
+  const padNames = FACE.filter((f) => labels.has(f)).length >= 2 || sticks.has("LeftStickX");
+  if (FLIGHT_STICK.test(name) && !GAMEPAD.test(name)) return "flightstick";
+  if (padNames && (GAMEPAD.test(name) || (FACE.every((f) => labels.has(f)) && sticks.has("LeftStickX") && sticks.has("RightStickX")))) return "gamepad";
+  if (FLIGHT_STICK.test(name)) return "flightstick";
   return "plain";
 }
 
@@ -215,4 +219,11 @@ export function shapeValue(v: number, expo: number, deadzone: number, reverse: b
   const e = Math.max(0, Math.min(1, expo));
   x = (1 - e) * x + e * x * x * x;
   return reverse ? -x : x;
+}
+
+/** Raw axis value to -1..1 with its calibration, as the core's `mix::normalize` does. */
+export function normalizeAxis(raw: number, cal: AxisCal = { min: -1, center: 0, max: 1 }): number {
+  const span = raw >= cal.center ? cal.max - cal.center : cal.center - cal.min;
+  const v = span <= 1e-6 ? 0 : (raw - cal.center) / span;
+  return Math.max(-1, Math.min(1, v));
 }
