@@ -88,7 +88,9 @@
     "toMax": "Max",
     "stop": "Stop",
     "moved": "Moved {{axis}} to {{pwm}} µs",
-    "noOutput": "Assign a servo output first."
+    "noOutput": "Assign a servo output first.",
+    "noLimits": "The tracker didn't report this output's PWM limits. Read the settings again before testing.",
+    "outOfRange": "This output's PWM limits are outside 800 to 2200 µs, so a test move isn't sent."
   },
   "pickTracker": "Tracker",
   "setupLink": "Setup…"

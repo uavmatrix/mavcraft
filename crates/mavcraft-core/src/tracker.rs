@@ -103,6 +103,9 @@ pub(crate) struct Entry {
     pub(crate) params: HashMap<String, (f32, MavParamType, Instant)>,
     /// Its servo outputs (SERVO_OUTPUT_RAW), PWM per channel 1..16, and when.
     servo_out: Option<([u16; 16], Instant)>,
+    /// Bumped by every mode change the user asks for, so a servo test still
+    /// retrying stops instead of moving the tracker again after Stop.
+    pub(crate) mode_gen: u64,
 }
 
 /// How AntennaTracker numbers its axes in MAV_CMD_DO_SET_SERVO (servo test).
@@ -143,6 +146,7 @@ impl Entry {
             command_ack: None,
             params: HashMap::new(),
             servo_out: None,
+            mode_gen: 0,
         }
     }
 

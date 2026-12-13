@@ -74,17 +74,25 @@ export function moveOutput(p: TrackerParams, axis: Axis, to: number): { name: st
   return out;
 }
 
-/** Limits of an output, or the usual 1000..2000 around 1500 when unknown. */
-export function pwmLimits(p: TrackerParams, n: number | null): { min: number; max: number; trim: number; reversed: boolean } {
-  const g = (k: string, d: number) => (n !== null && Number.isFinite(p[`SERVO${n}_${k}`]) ? p[`SERVO${n}_${k}`] : d);
-  return { min: g("MIN", 1000), max: g("MAX", 2000), trim: g("TRIM", 1500), reversed: g("REVERSED", 0) === 1 };
+/** Limits of an output, or the usual 1000..2000 around 1500 when unknown.
+ *  `known`: the tracker reported min, max and trim (a test move needs them). */
+export function pwmLimits(p: TrackerParams, n: number | null): { min: number; max: number; trim: number; reversed: boolean; known: boolean } {
+  const has = (k: string) => n !== null && Number.isFinite(p[`SERVO${n}_${k}`]);
+  const g = (k: string, d: number) => (has(k) ? p[`SERVO${n}_${k}`] : d);
+  return { min: g("MIN", 1000), max: g("MAX", 2000), trim: g("TRIM", 1500), reversed: g("REVERSED", 0) === 1, known: has("MIN") && has("MAX") && has("TRIM") };
 }
 
-/** A test PWM kept inside the output's own limits (and the core's 800..2200). */
-export function testPwm(pwm: number, lim: { min: number; max: number }): number {
+/** The PWM range a test may use: the output's limits within the core's 800..2200, or null when they don't overlap. */
+export function testRange(lim: { min: number; max: number }): { lo: number; hi: number } | null {
   const lo = Math.max(800, Math.min(lim.min, lim.max));
   const hi = Math.min(2200, Math.max(lim.min, lim.max));
-  return Math.round(Math.min(hi, Math.max(lo, pwm)));
+  return lo <= hi ? { lo, hi } : null;
+}
+
+/** A test PWM kept inside testRange(), or null when there is no such range. */
+export function testPwm(pwm: number, lim: { min: number; max: number }): number | null {
+  const r = testRange(lim);
+  return r ? Math.round(Math.min(r.hi, Math.max(r.lo, pwm))) : null;
 }
 
 /** Why PWM limits can't be saved, or null when they can. */

@@ -254,6 +254,10 @@ impl Gcs {
         let (conn, comp) = self
             .tracker_conn(sysid)
             .ok_or(Error::UnknownVehicle(sysid))?;
+        // A servo test still waiting for its ACK must not move it again.
+        if let Some(e) = self.inner.trackers.lock().unwrap().trackers.get_mut(&sysid) {
+            e.mode_gen += 1;
+        }
         let is = |me: &Gcs| {
             me.trackers()
                 .into_iter()
@@ -494,7 +498,23 @@ impl Gcs {
         let (conn, comp) = self
             .tracker_conn(sysid)
             .ok_or(Error::UnknownVehicle(sysid))?;
+        // One test at a time, so each ACK answers the request it is taken for.
+        let _one = self.inner.tracker_servo_test.lock().unwrap();
+        let gen = |me: &Gcs| {
+            me.inner
+                .trackers
+                .lock()
+                .unwrap()
+                .trackers
+                .get(&sysid)
+                .map(|e| e.mode_gen)
+        };
+        let start_gen = gen(self);
         for attempt in 0..3u8 {
+            // Stop (or Track) was pressed meanwhile: don't move it again.
+            if gen(self) != start_gen {
+                return Err(Error::Cancelled);
+            }
             let sent = Instant::now();
             self.tx(
                 &conn,
@@ -530,6 +550,7 @@ impl Gcs {
                         return Ok(());
                     }
                     Some(r) => return Err(Error::Rejected(format!("{r:?}"))),
+                    None if gen(self) != start_gen => return Err(Error::Cancelled),
                     None => thread::sleep(Duration::from_millis(30)),
                 }
             }

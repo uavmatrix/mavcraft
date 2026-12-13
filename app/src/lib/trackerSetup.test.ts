@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { limitsProblem, moveOutput, outputOf, outputsOf, pwmLimits, testPwm, TRACKER_PARAMS } from "./trackerSetup";
+import { limitsProblem, moveOutput, outputOf, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS } from "./trackerSetup";
 
 const p = { SERVO1_FUNCTION: 71, SERVO2_FUNCTION: 72, SERVO3_FUNCTION: 0, SERVO1_MIN: 1100, SERVO1_MAX: 1900, SERVO1_TRIM: 1500, SERVO1_REVERSED: 1 };
 
@@ -21,8 +21,9 @@ describe("tracker setup", () => {
   });
 
   it("reads limits with sane defaults", () => {
-    expect(pwmLimits(p, 1)).toEqual({ min: 1100, max: 1900, trim: 1500, reversed: true });
-    expect(pwmLimits(p, null)).toEqual({ min: 1000, max: 2000, trim: 1500, reversed: false });
+    expect(pwmLimits(p, 1)).toEqual({ min: 1100, max: 1900, trim: 1500, reversed: true, known: true });
+    expect(pwmLimits(p, null)).toEqual({ min: 1000, max: 2000, trim: 1500, reversed: false, known: false });
+    expect(pwmLimits(p, 2).known).toBe(false);
   });
 
   it("keeps a test move inside the output's limits", () => {
@@ -30,6 +31,10 @@ describe("tracker setup", () => {
     expect(testPwm(900, { min: 1100, max: 1900 })).toBe(1100);
     expect(testPwm(1600.4, { min: 1100, max: 1900 })).toBe(1600);
     expect(testPwm(3000, { min: 500, max: 2500 })).toBe(2200);
+    // Limits outside what the core sends: no test at all.
+    expect(testPwm(600, { min: 500, max: 700 })).toBeNull();
+    expect(testPwm(2400, { min: 2300, max: 2500 })).toBeNull();
+    expect(testRange({ min: 2300, max: 2500 })).toBeNull();
   });
 
   it("checks PWM limits before saving", () => {

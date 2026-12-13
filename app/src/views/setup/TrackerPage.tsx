@@ -13,16 +13,17 @@ import { useFleet, vehicleName } from "../../lib/fleet";
 import { useApp } from "../../lib/store";
 import { openTools } from "../../lib/tools";
 import { linkLabel } from "../../lib/linkLabel";
-import { AXES, AXIS_PARAMS, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, TRACKER_PARAMS, type Axis, type TrackerParams } from "../../lib/trackerSetup";
+import { AXES, AXIS_PARAMS, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, type Axis, type TrackerParams } from "../../lib/trackerSetup";
 import { SectionTitle } from "../../components/ParamControls";
 import { ConfirmButton } from "../../components/VehicleActions";
-import { Dial } from "../../components/FollowPanel";
+import { Dial } from "../../components/TrackerDial";
 import { pct } from "./common";
 
 export function TrackerPage() {
   const { t } = useTranslation();
   const trackers = useFollow((s) => s.o.trackers);
-  const [picked, setPicked] = useState<number | null>(null);
+  const picked = useFollow((s) => s.setupTracker);
+  const setPicked = (sysid: number) => useFollow.getState().set({ setupTracker: sysid });
   const tr = trackers.find((x) => x.sysid === picked) ?? trackers[0];
   return (
     <div data-testid="tracker-page">
@@ -319,7 +320,11 @@ function Setup({ tr }: { tr: TrackerView }) {
                   const ok = await run(`out-${a}`, async () => {
                     for (const w of moveOutput(p, a, to)) await write(w.name, w.value);
                   });
-                  if (ok) setP(await readOutputs({ ...p, ...Object.fromEntries(moveOutput(p, a, to).map((w) => [w.name, w.value])) }));
+                  // Only the new output's limits, merged into whatever the page holds by then.
+                  if (ok) {
+                    const lim = await core.trackerReadParams(sysid, outputParams(to)).catch(() => ({}));
+                    setP((old) => ({ ...(old ?? {}), ...lim }));
+                  }
                 }}
               />
             ))}
@@ -365,7 +370,10 @@ function AxisCard({ axis, p, tr, save, move }: { axis: Axis; p: TrackerParams; t
   const now = out !== null ? tr.servoOut[out - 1] : undefined;
   const { busy, msg, run } = useRunner();
   const onoff = p[n.type] === 1;
+  const range = testRange(lim);
   const pwm = testPwm(testAt, lim);
+  // Only with limits the tracker reported, and only inside them.
+  const cantTest = !lim.known ? "noLimits" : pwm === null || !range ? "outOfRange" : null;
 
   return (
     <div className="rounded-md border border-line bg-surface" data-testid={`tracker-axis-${axis}`}>
@@ -455,10 +463,12 @@ function AxisCard({ axis, p, tr, save, move }: { axis: Axis; p: TrackerParams; t
         <div className="text-[11px] font-semibold text-muted">{t("tracker.test.title")}</div>
         {out === null ? (
           <p className="text-[11px] text-dim">{t("tracker.test.noOutput")}</p>
+        ) : cantTest || pwm === null || !range ? (
+          <p className="text-[11px] text-warn">{t(`tracker.test.${cantTest ?? "outOfRange"}`)}</p>
         ) : (
           <>
             <div className="flex items-center gap-2 mt-1">
-              <input type="range" className="flex-1 accent-[var(--primary)]" min={Math.min(lim.min, lim.max)} max={Math.max(lim.min, lim.max)} step={10} value={pwm} onChange={(e) => setTestAt(Number(e.target.value))} />
+              <input type="range" className="flex-1 accent-[var(--primary)]" min={range.lo} max={range.hi} step={10} value={pwm} onChange={(e) => setTestAt(Number(e.target.value))} />
               <span className="num text-[12px] w-[64px] text-end">{pwm} µs</span>
             </div>
             <div className="flex items-center gap-1.5 mt-1.5">
@@ -472,7 +482,7 @@ function AxisCard({ axis, p, tr, save, move }: { axis: Axis; p: TrackerParams; t
                 {t("tracker.test.toMax")}
               </button>
               <span className="flex-1" />
-              <button className="btn h-6 px-2 text-[11px]" disabled={!!busy} onClick={() => void run("stop", () => core.trackerMode(tr.sysid, "STOP"))}>
+              <button className="btn h-6 px-2 text-[11px]" disabled={busy === "stop"} onClick={() => void run("stop", () => core.trackerMode(tr.sysid, "STOP"))}>
                 <Square size={9} fill="currentColor" /> {t("tracker.test.stop")}
               </button>
               <ConfirmButton
