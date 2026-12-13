@@ -21,7 +21,7 @@ import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
 import { CockpitList } from "./Cockpits";
 import { ButtonPanel, bindTo, type PanelMenuAt } from "./ButtonPanel";
-import { usePanelRequest } from "../lib/panelRequest";
+import { claimPanelRequest, panelRequestDone, usePanelRequest } from "../lib/panelRequest";
 import { PanelTemplateList } from "./PanelTemplates";
 import { panelFrom } from "../lib/panelTemplates";
 import { panelSize, starterButtons } from "../lib/actionButtons";
@@ -289,9 +289,12 @@ export function GadgetLayer() {
  * panel; then its editor opens. Adding it sends nothing.
  */
 function usePanelRequests() {
-  const req = usePanelRequest((r) => r.request);
+  const pending = usePanelRequest((r) => r.request);
   useEffect(() => {
-    if (!req || BOARD) return;
+    if (!pending || BOARD) return;
+    // Claimed once: a replayed effect (StrictMode) finds nothing left to add.
+    const req = claimPanelRequest();
+    if (!req) return;
     const b = bindTo(req.button);
     const s = useApp.getState();
     const into = req.into ? s.settings.gadgets.find((g) => g.id === req.into && g.kind === "buttons" && g.board === BOARD) : undefined;
@@ -303,8 +306,8 @@ function usePanelRequests() {
     } else {
       addGadget("buttons", "", NaN, { buttons: [b], ...(req.title ? { title: req.title } : {}), ...panelSize(1, undefined, !!req.title) });
     }
-    usePanelRequest.setState({ request: null, edit: b.id });
-  }, [req]);
+    panelRequestDone(req, b.id);
+  }, [pending]);
 }
 
 function GadgetFrame({ g }: { g: GadgetCfg }) {

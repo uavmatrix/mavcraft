@@ -20,8 +20,9 @@ vi.mock("../core", async (orig) => {
 
 import { converse } from "./agent";
 import { addToFly, openPage, putInPlan, useApplied } from "./apply";
-import { usePanelRequest } from "../panelRequest";
+import { claimPanelRequest, panelRequestDone, usePanelRequest } from "../panelRequest";
 import { systemPrompt } from "./prompt";
+import { snapshot } from "./context";
 import { searchFeatures } from "./knowledge";
 import { ACFLY_DOCS } from "./acflyDocs";
 import { runTool, type AiContext, type Proposal } from "./tools";
@@ -354,7 +355,7 @@ const DROP_Q = "i need to set up a button in flight map that will drop a load at
 
 describe(`eval: '${DROP_Q}'`, () => {
   beforeEach(() => {
-    usePanelRequest.setState({ request: null, edit: null });
+    usePanelRequest.setState({ request: null, edit: null, added: [] });
     useApplied.setState({ done: [] });
   });
 
@@ -376,20 +377,25 @@ describe(`eval: '${DROP_Q}'`, () => {
     // The model is told the truth: nothing added until the user presses the card's button.
     expect(button.note).toMatch(/Nothing is added yet/);
     expect(button.note).toMatch(/never that you added it/);
-    expect(button.button).toEqual({ label: "Drop load", confirm: "hold", does: ["Servo 10 (Disabled) → 1900 µs", "Next press: Servo 10 (Disabled) → 1100 µs (Reload)"] });
+    expect(button.button).toMatchObject({ label: "Drop load", confirm: "hold", does: ["Servo 10 (Disabled) → 1900 µs", "Next press: Servo 10 (Disabled) → 1100 µs (Reload)"] });
     expect(button.panel).toBe('new panel "Payload"');
 
     const [bp, mp] = r.proposals as [Extract<Proposal, { kind: "button" }>, Extract<Proposal, { kind: "mission" }>];
     expect(bp).toMatchObject({ kind: "button", vehicle: "udp:14550#1:1", title: "Payload", warnings: [] });
     expect(bp.button).toMatchObject({ label: "Drop load", action: { type: "servo", channel: 10, pwm: 1900 }, toggle: { action: { type: "servo", channel: 10, pwm: 1100 }, label: "Reload" }, confirm: "hold" });
 
-    // "At a specific point": a waypoint that holds 3 s, then DO_SET_SERVO 10 → 1900 right after it.
+    // "At a specific point": the drop waypoint holds 3 s; DO_SET_SERVO 10 → 1900 follows a repeat of that
+    // point, because ArduPilot runs DO rows as soon as the NAV row before them starts. So the servo moves
+    // only after arrival and the hold, never on the way there.
     expect(mp.kind).toBe("mission");
     const cmds = mp.draft.items.map((it) => it.command);
-    expect(cmds).toEqual([16, 22, 16, 183, 20]);
-    expect(mp.draft.items[2].param1).toBe(3);
-    expect(mp.draft.items[3]).toMatchObject({ command: 183, frame: 2, param1: 10, param2: 1900 });
+    expect(cmds).toEqual([16, 22, 16, 16, 183, 20]);
+    const [, , drop, again, servo] = mp.draft.items;
+    expect(drop.param1).toBe(3);
+    expect(again).toMatchObject({ command: 16, x: drop.x, y: drop.y, z: drop.z, param1: 0 });
+    expect(servo).toMatchObject({ command: 183, frame: 2, param1: 10, param2: 1900 });
     expect(mp.draft.summary.servo).toEqual([{ channel: 10, pwm: 1900, after_wp: 2 }]);
+    expect(mp.draft.warnings).not.toContain("servoInUse");
     expect(mp.draft.warnings).toContain("dropDelay");
     expect(calls).toEqual([]);
 
@@ -397,6 +403,9 @@ describe(`eval: '${DROP_Q}'`, () => {
     expect(addToFly(bp)).toBe("otherVehicle");
     expect(usePanelRequest.getState().request).toBeNull();
     useApp.setState({ t: { sysid: 1, compid: 1 } as never, linkUrl: "udp:14550", view: "plan" } as never);
+    // No gadgets on the phone layout: refused, not shown as added.
+    expect(addToFly(bp, true)).toBe("phone");
+    expect(usePanelRequest.getState().request).toBeNull();
     expect(addToFly(bp)).toBe("ok");
     // The Fly view's gadget layer gets the button (new id) for a new "Payload" panel, and the view switches to Fly.
     const req = usePanelRequest.getState().request!;
@@ -405,7 +414,14 @@ describe(`eval: '${DROP_Q}'`, () => {
     expect(req.button).toMatchObject({ label: "Drop load", action: { type: "servo", channel: 10, pwm: 1900 } });
     expect(req.button.id).not.toBe(bp.button.id);
     expect(useApp.getState().view).toBe("fly");
-    expect(addToFly(bp)).toBe("done");
+    // While it is on its way, a second card waits.
+    expect(addToFly(bp)).toBe("busy");
+    // The Fly view claims it once (a replayed effect gets nothing) and reports it added; only then is the card done.
+    expect(usePanelRequest.getState().added).toEqual([]);
+    const claimed = claimPanelRequest()!;
+    expect(claimPanelRequest()).toBeNull();
+    panelRequestDone(claimed, claimed.button.id);
+    expect(usePanelRequest.getState()).toMatchObject({ added: [bp], edit: claimed.button.id });
     // Adding a button sends nothing: it acts only when pressed, with its confirmation.
     expect(calls).toEqual([]);
   });
@@ -420,6 +436,15 @@ describe(`eval: '${DROP_Q}'`, () => {
     expect(runTool("find_settings", { query: "buttons" }, ctx).content).toMatchObject({ panels: [{ id: "g1", title: "Payload" }] });
   });
 
+  it("shares panel titles and button labels only with the settings share", () => {
+    const g = { id: "g1", kind: "buttons", field: "", x: 0, y: 0, w: 100, h: 60, title: "Payload", buttons: [{ id: "b1", action: { type: "camera" }, label: "Snap" }] };
+    useApp.setState((s) => ({ settings: { ...s.settings, gadgets: [g] } }) as never);
+    const on = { params: true, settings: true, messages: true, telemetry: false, mission: false };
+    expect(snapshot(on).panels).toEqual([{ id: "g1", title: "Payload", buttons: ["Snap"] }]);
+    expect(snapshot({ ...on, settings: false }).panels).toEqual([]);
+    useApp.setState((s) => ({ settings: { ...s.settings, gadgets: [] } }) as never);
+  });
+
   it("never puts a button on a motor output, flags an output used by another function, and refuses servos on PX4/ACFLY", () => {
     const motor = runTool("propose_button", { label: "Drop", action: { type: "servo", channel: 1, pwm: 1900 }, why: "" }, copter());
     expect(motor.isError).toBe(true);
@@ -430,6 +455,11 @@ describe(`eval: '${DROP_Q}'`, () => {
     const ac = runTool("propose_button", { label: "Drop", action: { type: "servo", channel: 10, pwm: 1900 }, why: "" }, acfly());
     expect(ac.isError).toBe(true);
     expect((ac.content as { error: string }).error).toMatch(/ArduPilot only; this vehicle is ACFLY/);
+    // Missions: the same output checks.
+    expect(runTool("propose_mission", { offsets: [{ north_m: 0, east_m: 0, servo: { channel: 1, pwm: 1900 } }], why: "" }, copter()).isError).toBe(true);
+    const busy = runTool("propose_mission", { offsets: [{ north_m: 0, east_m: 0, servo: { channel: 11, pwm: 1900 } }], why: "" }, copter());
+    expect((busy.proposal as Extract<Proposal, { kind: "mission" }>).draft.warnings).toContain("servoInUse");
+    expect((busy.content as { hints: string[] }).hints[0]).toMatch(/SERVO11_FUNCTION 0/);
     // Missions: DO_SET_SERVO only for ArduPilot, with a valid channel and PWM.
     expect(runTool("propose_mission", { offsets: [{ north_m: 0, east_m: 0, servo: { channel: 10, pwm: 1900 } }], why: "" }, acfly()).isError).toBe(true);
     expect(runTool("propose_mission", { offsets: [{ north_m: 0, east_m: 0, servo: { channel: 20, pwm: 1900 } }], why: "" }, copter()).isError).toBe(true);
@@ -441,7 +471,10 @@ describe(`eval: '${DROP_Q}'`, () => {
     expect(runTool("propose_button", { label: "Loiter", action: { type: "mode", mode: "loiter" }, why: "" }, copter()).proposal).toMatchObject({ button: { action: { type: "mode", mode: "LOITER" } } });
     expect(runTool("propose_button", { label: "Drop", action: { type: "servo", channel: 10, pwm: 9000 }, why: "" }, copter()).isError).toBe(true);
     expect(runTool("propose_button", { label: "", action: { type: "rtl" }, why: "" }, copter()).isError).toBe(true);
-    // An output button asks for at least a press-and-hold unless the model asked for a slide.
+    // An output button asks for at least a press-and-hold, whatever the model asked for, unless a slide.
+    for (const confirm of ["none", "click", "hold"]) expect(runTool("propose_button", { label: "Drop", action: { type: "servo", channel: 10, pwm: 1900 }, confirm, why: "" }, copter()).proposal).toMatchObject({ button: { confirm: "hold" } });
+    // Never shown below what the action always needs: Start mission needs a second click.
+    expect(runTool("propose_button", { label: "Go", action: { type: "mission" }, confirm: "none", why: "" }, copter()).proposal).toMatchObject({ button: { confirm: "click" } });
     expect(runTool("propose_button", { label: "Drop", action: { type: "servo", channel: 10, pwm: 1900 }, confirm: "slide", why: "" }, copter()).proposal).toMatchObject({ button: { confirm: "slide" } });
     // Without a vehicle it still prepares the button, and says it binds to the vehicle connected later.
     expect(runTool("propose_button", { label: "Drop", action: { type: "servo", channel: 10, pwm: 1900 }, why: "" }, copter({ vehicle: null })).proposal).toMatchObject({ vehicle: null, warnings: ["noVehicle"] });

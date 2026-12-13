@@ -17,7 +17,7 @@ import type { AiShare } from "./settings";
 import { featureById, searchFeatures, type Target } from "./knowledge";
 import { draftMission, type MissionDraft, type MissionRequest, type PlanContext } from "./missionPlan";
 import { matchModes, modeRows } from "./modes";
-import { cleanButton, CONFIRMS, ICONS, COLORS, type ActionButton, type Confirm } from "../actionButtons";
+import { buttonFloor, cleanButton, confirmAtLeast, CONFIRMS, ICONS, COLORS, type ActionButton, type Confirm } from "../actionButtons";
 import { acceptsSetServo, isFlightCritical, servoFunctionName } from "../outputs";
 
 /** Everything a tool may look at, copied out of the stores (context.ts). */
@@ -497,10 +497,25 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
 
     case "propose_mission": {
       if (!ctx.plan) return { content: { error: "the Plan view is not available" }, isError: true };
-      const d = draftMission(input as MissionRequest, ctx.plan);
+      const req = input as MissionRequest;
+      // A servo at a waypoint: the same output checks as a button.
+      const hints: string[] = [];
+      const outWarn = new Set<string>();
+      for (const pt of [...(req.waypoints ?? []), ...(req.offsets ?? [])]) {
+        const ch = pt.servo?.channel;
+        if (!Number.isInteger(ch)) continue;
+        const fn = ctx.params[`SERVO${ch}_FUNCTION`]?.value;
+        if (fn !== undefined && isFlightCritical(fn)) return { content: { error: `SERVO${ch}_FUNCTION is ${fn} (${servoFunctionName(fn)}): ArduPilot drives that output for flight. Never put a servo action on it; ask which output the release servo is wired to` }, isError: true };
+        if (fn !== undefined && !acceptsSetServo(fn)) {
+          outWarn.add("servoInUse");
+          hints.push(`SERVO${ch}_FUNCTION is ${fn} (${servoFunctionName(fn)}), so ArduPilot refuses DO_SET_SERVO on it. If this output is the release servo, also call propose_param_change SERVO${ch}_FUNCTION 0 (Disabled).`);
+        } else if (fn === undefined) outWarn.add(ctx.share.params && ctx.vehicle ? "servoUnknown" : "servoNotChecked");
+      }
+      const d = draftMission(req, ctx.plan);
       if ("error" in d) return { content: { error: d.error }, isError: true };
+      d.warnings.push(...outWarn);
       return {
-        content: { shown: true, note: "The user sees a card and decides. Nothing has been sent; 'Put in Plan' makes these unsaved edits they review and Write themselves.", added: d.added, summary: d.summary, warnings: d.warnings },
+        content: { shown: true, note: "The user sees a card and decides. Nothing has been sent; 'Put in Plan' makes these unsaved edits they review and Write themselves.", added: d.added, summary: d.summary, warnings: d.warnings, ...(hints.length ? { hints } : {}) },
         proposal: { kind: "mission", vehicle: ctx.vehicle?.id ?? null, why: String(input.why ?? ""), draft: d },
       };
     }
@@ -670,9 +685,13 @@ function proposeButton(input: Record<string, unknown>, ctx: AiContext): ToolResu
   const label = String(input.label ?? "").trim();
   if (!label) return err("give the button a label");
   const isOutput = action.type === "servo" || action.type === "relay";
-  // A payload release should be deliberate: hold unless the model asked otherwise.
-  const confirm = (CONFIRMS as string[]).includes(String(input.confirm)) ? (input.confirm as Confirm) : isOutput ? "hold" : undefined;
-  const b = cleanButton({ action, label, toggle, confirm, color: input.color, icon: input.icon }, "ai");
+  const asked: Confirm = (CONFIRMS as string[]).includes(String(input.confirm)) ? (input.confirm as Confirm) : "none";
+  // A payload release (servo, relay) is always deliberate: at least press and hold.
+  const wanted: Confirm = isOutput && !confirmAtLeast(asked, "hold") ? "hold" : asked;
+  const cleaned = cleanButton({ action, label, toggle, confirm: wanted, color: input.color, icon: input.icon }, "ai");
+  // Never shown below what the action itself always needs (takeoff and mission: a second click; arming: a slide).
+  const floor = cleaned ? buttonFloor(cleaned) : "none";
+  const b = cleaned && !confirmAtLeast(wanted, floor) ? { ...cleaned, confirm: floor } : cleaned;
   if (!b) return err("that is not a valid button: servo needs channel 1-16 and pwm 800-2200, relay instance 0-15 and state on/off/toggle, mode an upper-case mode name, takeoff alt 0-1000 m");
   if (toggle && !b.toggle) return err("toggle_back is not valid: servo pwm 800-2200, relay state on/off, or a mode name");
 
@@ -712,7 +731,7 @@ function proposeButton(input: Record<string, unknown>, ctx: AiContext): ToolResu
     content: {
       shown: true,
       note: "Nothing is added yet. The user sees a card with this button and presses 'Add to Fly view'; then it appears in a Control panel on the Fly view with its editor open to check. Say it is ready on the card for them to add, never that you added it. Nothing is sent to the vehicle until they press the button itself.",
-      button: { label: b.label, confirm: b.confirm ?? "none", does },
+      button: { label: b.label, confirm: b.confirm ?? "none", does, confirmNote: "the lowest it asks for; being armed or the output's function can ask for more" },
       panel: into ? into.title : `new panel${title ? ` "${title}"` : ""}`,
       warnings,
       ...(hints.length ? { hints } : {}),

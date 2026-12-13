@@ -286,7 +286,13 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
     const wp = newWaypoint(0, p.lat, p.lon, wpAlt(p.alt), FRAME_RELATIVE);
     if (ok(p.hold_s) && p.hold_s > 0) wp.param1 = p.hold_s;
     rows.push(wp);
-    if (p.servo) rows.push({ seq: 0, frame: FRAME_MISSION, command: CMD_DO_SET_SERVO, autocontinue: true, param1: p.servo.channel, param2: p.servo.pwm, param3: 0, param4: 0, x: 0, y: 0, z: 0 });
+    if (!p.servo) continue;
+    // ArduPilot runs the DO rows after a NAV row as soon as that NAV row starts
+    // (AP_Mission), i.e. on the way to it. So the drop sits behind a second
+    // waypoint at the same spot: that one starts only when the vehicle has
+    // reached the drop point and held there, and completes at once.
+    rows.push(newWaypoint(0, p.lat, p.lon, wpAlt(p.alt), FRAME_RELATIVE));
+    rows.push({ seq: 0, frame: FRAME_MISSION, command: CMD_DO_SET_SERVO, autocontinue: true, param1: p.servo.channel, param2: p.servo.pwm, param3: 0, param4: 0, x: 0, y: 0, z: 0 });
   }
   if (rows.some((r) => r.command === CMD_DO_SET_SERVO)) warnings.push("dropDelay");
   const at = insertAt(base);
@@ -348,13 +354,17 @@ function finish(
   };
 }
 
-/** DO_SET_SERVO rows and the waypoint (row number) each follows. */
+/** DO_SET_SERVO rows and the waypoint (row number) whose arrival sets them off. */
 function servoRows(items: MissionItem[]): { channel: number; pwm: number; after_wp: number }[] {
   const out: { channel: number; pwm: number; after_wp: number }[] = [];
   let last = 0;
   items.forEach((it, i) => {
     if (it.command === CMD.NAV_WAYPOINT && i > 0) last = i;
-    if (it.command === CMD_DO_SET_SERVO) out.push({ channel: it.param1, pwm: it.param2, after_wp: last });
+    if (it.command !== CMD_DO_SET_SERVO) return;
+    // Behind a repeat of the drop point: name the drop point itself.
+    const prev = items[last - 1];
+    const repeat = prev && prev.command === CMD.NAV_WAYPOINT && last > 1 && prev.x === items[last].x && prev.y === items[last].y;
+    out.push({ channel: it.param1, pwm: it.param2, after_wp: repeat ? last - 1 : last });
   });
   return out;
 }

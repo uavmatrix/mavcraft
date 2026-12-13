@@ -99,22 +99,26 @@ export function putInPlan(p: Extract<Proposal, { kind: "mission" }>): PutResult 
   return "ok";
 }
 
-export type AddResult = "ok" | "done" | "otherVehicle";
+export type AddResult = "ok" | "otherVehicle" | "phone" | "calRunning" | "busy";
 
 /**
  * Put a prepared Control panel button on the Fly view: into the panel named
  * on the card, or a new one, with the button's editor open so the user sees
  * what it sends. It is only a button: nothing is sent until the user presses
- * it, with its confirmation (guard() in buttonSend). Refused when another
- * vehicle is shown than the one it was checked against.
+ * it, with its confirmation (guard() in buttonSend). The card shows it added
+ * only once the Fly view has made it (usePanelRequest.added). Refused for
+ * another vehicle than the one it was checked against, on a phone (no
+ * gadgets), while a calibration holds the view, or while another button is
+ * still on its way.
  */
-export function addToFly(p: Extract<Proposal, { kind: "button" }>): AddResult {
-  if (useApplied.getState().done.includes(p)) return "done";
+export function addToFly(p: Extract<Proposal, { kind: "button" }>, phone = false): AddResult {
   if (p.vehicle !== null && (vehicleKey() ?? null) !== p.vehicle) return "otherVehicle";
+  if (phone) return "phone";
+  if (currentCal()) return "calRunning";
+  if (usePanelRequest.getState().request) return "busy";
   const s = useApp.getState();
-  usePanelRequest.setState({ request: { button: { ...p.button, id: newButtonId() }, into: p.into?.id, title: p.title } });
-  useApplied.setState((a) => ({ done: [...a.done, p] }));
-  if (s.view !== "fly" && !currentCal()) s.set({ view: "fly" });
+  usePanelRequest.setState({ request: { button: { ...p.button, id: newButtonId() }, into: p.into?.id, title: p.title, token: p } });
+  if (s.view !== "fly") s.set({ view: "fly" });
   s.closeUnpinnedDrawers();
   return "ok";
 }

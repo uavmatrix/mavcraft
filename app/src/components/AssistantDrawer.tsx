@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Check, Copy, ExternalLink, LayoutGrid, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
-import { addToFly, applySetting, openPage, openSetting, putInPlan, stageInParams, useApplied, type PutResult } from "../lib/ai/apply";
+import { addToFly, type AddResult, applySetting, openPage, openSetting, putInPlan, stageInParams, useApplied, type PutResult } from "../lib/ai/apply";
 import { fmtDuration } from "../lib/mission";
 import { fmtDist } from "../lib/units";
 import { vehicleKey } from "../lib/ai/context";
@@ -17,6 +17,8 @@ import { AiSection } from "./settings/AiSection";
 import { useApp } from "../lib/store";
 import type { Proposal } from "../lib/ai/tools";
 import { Markdown } from "./Markdown";
+import { usePanelRequest } from "../lib/panelRequest";
+import { isPhone } from "../lib/platform";
 
 export function AssistantDrawer() {
   const { t } = useTranslation();
@@ -465,8 +467,9 @@ function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
 
 function ButtonCard({ p }: { p: Extract<Proposal, { kind: "button" }> }) {
   const { t } = useTranslation();
-  const done = useApplied((a) => a.done.includes(p));
-  const [refused, setRefused] = useState(false);
+  // Added only once the Fly view has really made it.
+  const done = usePanelRequest((r) => r.added.includes(p));
+  const [refused, setRefused] = useState<Exclude<AddResult, "ok"> | null>(null);
   const [gone, setGone] = useState(false);
   if (gone) return null;
   const b = p.button;
@@ -486,7 +489,9 @@ function ButtonCard({ p }: { p: Extract<Proposal, { kind: "button" }> }) {
             {d}
           </div>
         ))}
-        <div className="text-[11px] text-dim">{t(`ai.button.confirm.${b.confirm ?? "none"}`)}</div>
+        <div className="text-[11px] text-dim">
+          {t(`ai.button.confirm.${b.confirm ?? "none"}`)} · {t("ai.button.confirmNote")}
+        </div>
         {p.why && <div className="text-[11.5px] text-muted">{p.why}</div>}
       </div>
       {p.warnings.map((w) => (
@@ -499,7 +504,10 @@ function ButtonCard({ p }: { p: Extract<Proposal, { kind: "button" }> }) {
         <button
           className={`btn h-7 px-2 text-xs whitespace-nowrap ${done ? "" : "btn-primary"}`}
           disabled={done}
-          onClick={() => setRefused(addToFly(p) === "otherVehicle")}
+          onClick={() => {
+            const r = addToFly(p, isPhone);
+            setRefused(r === "ok" ? null : r);
+          }}
           data-ai-add-button
         >
           {done ? <Check size={12} /> : <LayoutGrid size={12} />}
@@ -510,7 +518,7 @@ function ButtonCard({ p }: { p: Extract<Proposal, { kind: "button" }> }) {
             {t("ai.card.dismiss")}
           </button>
         )}
-        <span className={`ms-auto text-[10.5px] ${refused ? "text-warn" : "text-dim"}`}>{refused ? t("ai.button.otherVehicle") : done ? t("ai.button.check") : t("ai.button.youPress")}</span>
+        <span className={`ms-auto text-[10.5px] ${refused ? "text-warn" : "text-dim"}`}>{refused ? t(`ai.button.refused.${refused}`) : done ? t("ai.button.check") : t("ai.button.youPress")}</span>
       </div>
     </div>
   );

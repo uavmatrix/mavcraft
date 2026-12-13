@@ -50,7 +50,8 @@ export function snapshot(share: AiShare): AiContext {
     modes: t ? s.modes.map((m) => ({ name: m.name, label: i18n.t(`mode.${m.name}`, { defaultValue: m.name }) })) : [],
     plan: share.mission ? planContext(share) : null,
     // Control panels on the Fly view (not the gadget board window): names only, so a new button can join one.
-    panels: s.settings.gadgets
+    // The user's own titles and labels: only with the settings share.
+    panels: !share.settings ? [] : s.settings.gadgets
       .filter((g) => g.kind === "buttons" && !g.board)
       .map((g) => ({ id: g.id, title: g.title ?? "", buttons: (g.buttons ?? []).map((b) => b.label ?? b.action.type) })),
     share,

@@ -13,12 +13,31 @@ export interface PanelRequest {
   into?: string;
   /** Heading of a new panel. */
   title?: string;
+  /** Who asked (the assistant's card): listed in `added` once the button is really on the Fly view. */
+  token?: unknown;
 }
 
 interface PanelRequestStore {
   request: PanelRequest | null;
   /** A button whose editor should open once its panel is drawn. */
   edit: string | null;
+  /** Tokens of requests the Fly view has carried out. */
+  added: unknown[];
 }
 
-export const usePanelRequest = create<PanelRequestStore>(() => ({ request: null, edit: null }));
+export const usePanelRequest = create<PanelRequestStore>(() => ({ request: null, edit: null, added: [] }));
+
+/**
+ * Take the pending request, once: the caller that gets it adds the button.
+ * A second call (React StrictMode replaying an effect) gets null.
+ */
+export function claimPanelRequest(): PanelRequest | null {
+  const req = usePanelRequest.getState().request;
+  if (req) usePanelRequest.setState({ request: null });
+  return req;
+}
+
+/** The Fly view added the requested button: open its editor and tell the asker. */
+export function panelRequestDone(req: PanelRequest, buttonId: string) {
+  usePanelRequest.setState((s) => ({ edit: buttonId, added: req.token === undefined ? s.added : [...s.added, req.token] }));
+}
