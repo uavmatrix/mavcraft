@@ -4,7 +4,7 @@
 // stages the value in the Params page, where the page's own Write button is
 // the only way it reaches the vehicle. The assistant itself never sends
 // anything to the flight controller (lib/ai).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Check, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
@@ -70,6 +70,19 @@ function Chat({ ok }: { ok: boolean }) {
   const busy = useChat((s) => s.busy);
   const [q, setQ] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Grow the input with its text, up to three lines, then scroll inside it.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const cs = getComputedStyle(el);
+    const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25;
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const max = line * 3 + pad;
+    el.style.height = `${Math.min(el.scrollHeight, max)}px`;
+    el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
+  }, [q]);
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -126,8 +139,9 @@ function Chat({ ok }: { ok: boolean }) {
       <div className="border-t border-line p-2.5 flex flex-col gap-2">
         <div className="flex items-end gap-1.5 rounded-lg border border-line bg-bg px-2 py-1.5 focus-within:border-primary/60">
           <textarea
-            className="flex-1 bg-transparent resize-none outline-none text-sm max-h-28 min-h-[20px]"
-            rows={Math.min(4, Math.max(1, q.split("\n").length))}
+            ref={inputRef}
+            className="flex-1 bg-transparent resize-none outline-none text-sm leading-5 min-h-[20px]"
+            rows={1}
             placeholder={t("ai.placeholder")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
