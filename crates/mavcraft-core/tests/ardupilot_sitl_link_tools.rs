@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 
 use mavcraft_core::cot::{CotConfig, CotOut};
 use mavcraft_core::inspector::Inspector;
+use mavcraft_core::mavlink::dialects::ardupilotmega::{MavMessage, MavParamType, PARAM_SET_DATA};
 use mavcraft_core::signing::SigningSettings;
 use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
 
@@ -217,35 +218,64 @@ fn ardupilot_link_tools_sitl() {
     gcs.set_signing(&signed(&hex)).unwrap();
     reconnect(&gcs);
     assert!(hears(&gcs, 20), "signed link: the copter is heard");
+    ensure_params(&gcs, "over the signed link");
     assert_eq!(
         gcs.set_param("RTL_ALT", 3000.0).unwrap(),
         3000.0,
         "signed link: the copter takes our writes"
     );
 
-    // No key on our side: we still hear it, but it ignores our commands.
+    // No key on our side: we still hear it, but it ignores what we send.
     gcs.set_signing(&SigningSettings::default()).unwrap();
     reconnect(&gcs);
     assert!(hears(&gcs, 20), "the copter is heard without a key");
-    let r = gcs.set_param("RTL_ALT", 3500.0);
-    assert!(r.is_err(), "unsigned write must be ignored, got {r:?}");
+    gcs.send(&param_set("RTL_ALT", 3500.0))
+        .expect("sent unsigned");
+    sleep(Duration::from_secs(2));
 
-    // A wrong key: nothing it sends (signed with its key) is accepted.
-    let wrong: String = "a5".repeat(32);
-    gcs.set_signing(&signed(&wrong)).unwrap();
+    // A wrong key: nothing the copter sends (signed with its key) is
+    // accepted, and what is sent with the wrong key is ignored.
+    let wrong = [0xa5u8; 32];
+    let whex: String = wrong.iter().map(|b| format!("{b:02x}")).collect();
+    gcs.set_signing(&signed(&whex)).unwrap();
     reconnect(&gcs);
-    // The copter signs once it has heard signed traffic; give it a moment,
-    // then nothing gets through either way.
-    let r = gcs.set_param("RTL_ALT", 3500.0);
     assert!(
-        r.is_err(),
-        "write with a wrong key must be ignored, got {r:?}"
+        !hears(&gcs, 8),
+        "telemetry signed with another key is dropped"
+    );
+    {
+        use mavcraft_core::mavlink::{self, MavConnection};
+        let mut raw =
+            mavlink::connect::<MavMessage>(&format!("tcpout:127.0.0.1:{}", 5762 + 10 * INSTANCE))
+                .expect("raw link");
+        raw.setup_signing(Some(mavlink::SigningConfig::new(wrong, 0, true, false)));
+        for _ in 0..3 {
+            raw.send(
+                &mavlink::MavHeader {
+                    system_id: 255,
+                    component_id: 190,
+                    sequence: 0,
+                },
+                &param_set("RTL_ALT", 3500.0),
+            )
+            .expect("sent with the wrong key");
+            sleep(Duration::from_millis(300));
+        }
+    }
+
+    // Back to the right key: neither write got through.
+    gcs.set_signing(&signed(&hex)).unwrap();
+    reconnect(&gcs);
+    assert!(hears(&gcs, 20));
+    assert_eq!(
+        gcs.fetch_params().map(|_| gcs.param("RTL_ALT")).unwrap(),
+        Some(3000.0),
+        "unsigned and wrong-key writes were ignored"
     );
 
-    // Back to the right key, remove it from the vehicle, sign nothing.
-    // ArduPilot only takes SETUP_SIGNING on its USB port (SERIAL0 in
-    // SITL), as when the key was installed.
-    gcs.set_signing(&signed(&hex)).unwrap();
+    // Remove the key from the vehicle and sign nothing. ArduPilot only
+    // takes SETUP_SIGNING on its USB port (SERIAL0 in SITL), as when the
+    // key was installed.
     gcs.disconnect();
     sleep(Duration::from_secs(1));
     wait_until("TCP", Duration::from_secs(30), || {
@@ -257,16 +287,34 @@ fn ardupilot_link_tools_sitl() {
     gcs.set_signing(&SigningSettings::default()).unwrap();
     reconnect(&gcs);
     assert!(hears(&gcs, 20));
-    if gcs.param("RTL_ALT").is_none() {
-        let n = gcs
-            .fetch_params()
-            .expect("parameters over the unsigned link");
-        assert!(n > 800, "{n} parameters");
-    }
+    ensure_params(&gcs, "over the unsigned link");
     assert_eq!(
         gcs.set_param("RTL_ALT", 1500.0).unwrap(),
         1500.0,
         "key removed: unsigned writes work again"
     );
     gcs.disconnect();
+}
+
+/// The parameters, downloaded again if the reconnect dropped them.
+fn ensure_params(gcs: &Gcs, how: &str) {
+    if gcs.param("RTL_ALT").is_none() {
+        let n = gcs
+            .fetch_params()
+            .unwrap_or_else(|e| panic!("parameters {how}: {e}"));
+        assert!(n > 800, "{n} parameters");
+    }
+}
+
+/// A PARAM_SET for the copter (system 1, autopilot).
+fn param_set(name: &str, value: f32) -> MavMessage {
+    let mut id = [0u8; 16];
+    id[..name.len()].copy_from_slice(name.as_bytes());
+    MavMessage::PARAM_SET(PARAM_SET_DATA {
+        param_value: value,
+        target_system: 1,
+        target_component: 1,
+        param_id: id.into(),
+        param_type: MavParamType::MAV_PARAM_TYPE_REAL32,
+    })
 }

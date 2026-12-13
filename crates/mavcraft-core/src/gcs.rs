@@ -799,7 +799,13 @@ impl Gcs {
         let mut errors = 0u32;
         let conn = src.conn.clone();
         while !stop.load(Ordering::SeqCst) {
-            match conn.recv_raw() {
+            let got = conn.recv_raw();
+            // Closed while the read waited (see `link::Waker`): drop what
+            // came in, so a closed link can't bring its vehicle back.
+            if stop.load(Ordering::SeqCst) {
+                break;
+            }
+            match got {
                 Ok(raw) => {
                     errors = 0;
                     self.hl_count_rx(&src, logs::raw_bytes(&raw).len());
