@@ -1,17 +1,41 @@
-// App drawer › AI assistant: on/off, provider, model, the user's own API key
+// Assistant drawer › Settings tab: on/off, provider, model, the user's own API key
 // (OS keychain), server URL and what the assistant may read. The note at the
 // top says what the code guarantees: it never sends anything to the flight
 // controller (lib/ai/tools.ts, src-tauri/src/ai.rs).
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, KeyRound, Plug, ShieldCheck, X } from "lucide-react";
+import { Check, KeyRound, Plug, ShieldCheck, Sparkles, X } from "lucide-react";
 import { aiCore, inTauri } from "../../lib/core";
-import { PROVIDERS, URL_HINTS, loadKeyState, modelOf, saveKey, shareOf, useAiKeys, useAiPrefs, type AiProvider, type AiShare } from "../../lib/ai/settings";
+import { PROVIDERS, URL_HINTS, loadKeyState, modelOf, saveKey, shareOf, useAiKeys, useAiPrefs, useAiTab, type AiProvider, type AiShare } from "../../lib/ai/settings";
+import { useApp } from "../../lib/store";
 import { Row, SectionTitle } from "../ParamControls";
 import { ReadMore } from "../ReadMore";
 import { AI_DOCS } from "../../lib/docs";
 
 const SHARE: (keyof AiShare)[] = ["params", "settings", "messages", "mission", "telemetry"];
+
+/** App drawer: where the assistant's settings went, with a button that opens them. */
+export function AiLink() {
+  const { t } = useTranslation();
+  return (
+    <div data-ai-link>
+      <SectionTitle>{t("ai.section")}</SectionTitle>
+      <p className="px-3 text-xs text-muted leading-relaxed">{t("ai.moved")}</p>
+      <div className="px-3 pt-1.5 pb-2">
+        <button
+          className="btn h-7 px-2 text-xs"
+          onClick={() => {
+            useAiTab.setState({ tab: "settings" });
+            useApp.getState().showDrawer("assistant");
+          }}
+        >
+          <Sparkles size={12} />
+          {t("ai.openAssistant")}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function AiSection() {
   const { t } = useTranslation();
@@ -50,13 +74,15 @@ export function AiSection() {
       setTest({ ok: true, text: t("ai.testOk", { count: list.length }) });
     } catch (e) {
       const o = (e ?? {}) as { code?: string; detail?: string };
-      setTest({ ok: false, text: o.detail ?? t(`ai.err.${o.code ?? "other"}`, { defaultValue: t("ai.err.other") }) });
+      setTest({
+        ok: false,
+        text: o.detail ?? t(`ai.err.${o.code ?? "other"}`, { defaultValue: t("ai.err.other") }),
+      });
     }
   };
 
   return (
-    <div data-ai-settings>
-      <SectionTitle>{t("ai.section")}</SectionTitle>
+    <div data-ai-settings className="pt-2.5">
       <div className="mx-3 mb-2 p-2.5 rounded-lg border border-ok/45 bg-ok/8 flex gap-2 text-xs leading-relaxed" data-ai-safety>
         <ShieldCheck size={16} className="text-ok shrink-0 mt-px" />
         <span>
@@ -97,8 +123,8 @@ export function AiSection() {
         </datalist>
       </Row>
       <div className="px-3 py-1.5 border-b border-line/60">
-        <div className="flex items-center gap-1.5 text-sm mb-1">
-          {t("ai.apiKey")}
+        <div className="flex items-center gap-1.5 mb-1">
+          <span className="text-sm">{t("ai.apiKey")}</span>
           <span className={`ms-auto text-[10.5px] px-1.5 py-0.5 rounded ${saved ? "bg-ok/15 text-ok" : "bg-raised text-dim"}`}>
             {saved ? t("ai.keySaved") : provider === "custom" ? t("ai.keyOptional") : t("ai.keyNone")}
           </span>

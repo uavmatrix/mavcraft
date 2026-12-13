@@ -111,9 +111,9 @@ export const FEATURES: Feature[] = [
   { id: "drawer.map", title: "Map", where: "Right rail › Map", open: drawer("map"), how: "Map provider, dark map, offline maps, airspace and airports, labels above vehicles, heading lines, 3D view, telemetry strip, ADS-B traffic.", kw: "map satellite offline cache airspace 3d labels" },
   { id: "drawer.status", title: "Status", where: "Right rail › Status", open: drawer("status"), how: "Every live value (Mission Planner Status tab) and the Batteries tab; right-click a value to add it as a gadget.", kw: "status values battery" },
   { id: "drawer.share", title: "Share", where: "Right rail › Share", open: drawer("share"), how: "A read-only link others can open in a browser to watch the flight.", kw: "share link watch" },
-  { id: "drawer.assistant", title: "AI assistant", where: "Right rail › Assistant", open: drawer("assistant"), how: "This assistant. Settings (provider, key, what it may read) are in App › AI assistant." },
+  { id: "drawer.assistant", title: "AI assistant", where: "Right rail › Assistant", open: drawer("assistant"), how: "This assistant. Its Settings tab (top of the drawer) holds on/off, provider, model, API key and what it may read." },
   { id: "drawer.logs", title: "Logs drawer", where: "Left rail › Logs", open: drawer("logs"), how: "Telemetry recording settings and quick access to logs." },
-  { id: "drawer.app", title: "App settings", where: "Left rail › App", open: drawer("app"), how: "Theme, language, units, layout, updates, AI assistant, signing and other app-wide settings.", kw: "settings preferences units language theme update" },
+  { id: "drawer.app", title: "App settings", where: "Left rail › App", open: drawer("app"), how: "Theme, language, units, layout, updates, signing and other app-wide settings.", kw: "settings preferences units language theme update" },
   { id: "drawer.help", title: "Help", where: "Left rail › Help", open: drawer("help"), how: "Documentation links, keyboard shortcuts, diagnostics." },
 
   // ------------------------------------------------------------ Fly features

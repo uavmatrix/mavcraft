@@ -3,7 +3,7 @@
   "safety": "It never sends commands to the flight controller.",
   "safetyMore": "It reads and suggests. A change reaches the vehicle only when you press Write yourself, the same as any change you make.",
   "enable": "Assistant",
-  "enableHelp": "Off by default; saving a key turns it on. Open it from the sparkle tab at the bottom of the right rail. Nothing is sent anywhere while it is off.",
+  "enableHelp": "Off by default; saving a key turns it on. Nothing is sent anywhere while it is off.",
   "provider": "Provider",
   "providers": {
     "anthropic": "Anthropic",
@@ -49,9 +49,9 @@
   "title": "Assistant",
   "rail": "AI assistant",
   "off": "The assistant is off.",
-  "offHelp": "Turn it on in App settings › AI assistant and add your own API key. It reads and suggests only; it never sends anything to the flight controller.",
-  "openSettings": "Open AI settings",
-  "needKey": "Add an API key in App settings › AI assistant to start.",
+  "offHelp": "Turn it on in the Settings tab and add your own API key. It reads and suggests only; it never sends anything to the flight controller.",
+  "openSettings": "Open Settings",
+  "needKey": "Add an API key in the Settings tab to start.",
   "placeholder": "Ask how to do something, about parameters, or for a mission…",
   "send": "Send",
   "stop": "Stop",
@@ -132,5 +132,11 @@
     "notChecked": "Airspace not checked: the airspace check or layer is off, or there is no airspace data. Check it yourself.",
     "stale": "The plan changed since this draft. Ask again.",
     "otherVehicle": "Drafted for another vehicle. Ask again."
-  }
+  },
+  "tabs": {
+    "chat": "Chat",
+    "settings": "Settings"
+  },
+  "moved": "Provider, model, API key and what it may read are in the Assistant drawer, under its Settings tab.",
+  "openAssistant": "Open assistant settings"
 }

@@ -4,6 +4,7 @@
 // A MavCraft setting changes this computer's settings, never the vehicle.
 import { currentCal } from "../calCancel";
 import { revealSetting } from "../settingsIndex";
+import { useAiTab } from "./settings";
 import { useWizardUi } from "../setupWizard";
 import { useApp } from "../store";
 import { useTools } from "../tools";
@@ -36,6 +37,7 @@ export function applySetting(p: Extract<Proposal, { kind: "setting" }>) {
 
 /** Open the drawer where a setting lives and point at it. */
 export function openSetting(p: Extract<Proposal, { kind: "open" }>) {
+  if (p.drawer === "assistant") useAiTab.setState({ tab: "settings" });
   useApp.getState().showDrawer(p.drawer);
   revealSetting(p.label);
 }

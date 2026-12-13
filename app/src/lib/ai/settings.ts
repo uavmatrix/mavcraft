@@ -1,4 +1,4 @@
-// AI assistant settings (App drawer › AI assistant). Off by default. The
+// AI assistant settings (Assistant drawer › Settings tab). Off by default. The
 // user brings their own provider and key; the key lives in the OS keychain
 // (src-tauri/src/ai.rs) and only "is a key saved" comes back to the UI.
 import { create } from "zustand";
@@ -75,3 +75,10 @@ export async function saveKey(provider: AiProvider, value: string): Promise<"key
 export function ready(p: { enabled: boolean; provider: AiProvider; models: Record<AiProvider, string> }, saved: Partial<Record<AiProvider, boolean>>): boolean {
   return p.enabled && !!modelOf(p) && (p.provider === "custom" || !!saved[p.provider]);
 }
+
+/**
+ * Which tab the Assistant drawer shows. null = automatic: Settings until a
+ * provider is ready, then Chat. Set to "settings" to open the drawer there
+ * (Ctrl+K, the App drawer link).
+ */
+export const useAiTab = create<{ tab: "chat" | "settings" | null }>(() => ({ tab: null }));

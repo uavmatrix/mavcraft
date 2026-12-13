@@ -41,9 +41,8 @@ import { packStates, tabStates, unpackStates, type TabIssue, type TabState, type
 import type { TFunction } from "i18next";
 import { FileTypesSection } from "./FileTypesSection";
 import { UpdatesSection } from "./UpdatesSection";
-import { AiSection } from "./settings/AiSection";
+import { AiLink } from "./settings/AiSection";
 import { AssistantDrawer } from "./AssistantDrawer";
-import { useAiPrefs } from "../lib/ai/settings";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
 import { ScaleRow } from "./settings/ScaleRow";
@@ -92,7 +91,6 @@ export function DrawerTabs() {
   const open = useApp((s) => s.openDrawer);
   const states = useTabStates();
   // The assistant's tab shows once the user turned it on (App › AI assistant).
-  const aiOn = useAiPrefs((s) => s.enabled);
   // Stop above the replay bar and the Plan view's mission dock.
   const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   // Name (and state) of the hovered or focused tab, shown beside the rail.
@@ -115,7 +113,7 @@ export function DrawerTabs() {
     >
       {/* Centred when it fits; scrolls instead of clipping on short windows. */}
       <div className="drawer-rail pointer-events-auto my-auto shrink-0">
-        {FLIGHT_TABS.filter((tab) => tab.id !== "assistant" || aiOn || drawer === "assistant").map(({ id, icon: Icon, key }) => {
+        {FLIGHT_TABS.map(({ id, icon: Icon, key }) => {
           const on = drawer === id;
           const st = states[id];
           const label = t(key);
@@ -784,7 +782,7 @@ function AppDrawer() {
         <LanguagePicker />
       </Row>
       <UnitsSection />
-      <AiSection />
+      <AiLink />
       <UpdatesSection />
       <FileTypesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>
