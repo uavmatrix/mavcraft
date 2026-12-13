@@ -734,3 +734,55 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 @media (prefers-reduced-motion: reduce) {
   .resize-edge::before, .resize-grip { transition: none; }
 }
+
+/* Joystick page drawings (views/setup/joystick/ControllerView.tsx). Parts light up while pressed. */
+.joy-draw { --joy-edge: color-mix(in srgb, var(--fg) 28%, transparent); user-select: none; }
+.joy-draw .joy-body { fill: var(--panel); stroke: var(--joy-edge); stroke-width: 1.5; }
+.joy-draw .joy-part, .joy-draw .joy-well, .joy-draw .joy-grip { fill: var(--raised); stroke: var(--joy-edge); cursor: pointer; }
+.joy-draw .joy-grip { fill: color-mix(in srgb, var(--raised) 85%, var(--panel)); stroke-width: 1.5; }
+.joy-draw .joy-well { fill: var(--bg); }
+.joy-draw :is(.joy-part, .joy-well, .joy-grip):hover { stroke: var(--primary); }
+.joy-draw :is(.joy-part, .joy-well, .joy-grip)[data-sel="true"] { stroke: var(--primary); stroke-width: 2; }
+.joy-draw .joy-part[data-on="true"] { fill: var(--primary); stroke: var(--primary-fg); }
+.joy-draw .joy-ring { fill: none; stroke: transparent; stroke-width: 3; cursor: pointer; }
+.joy-draw .joy-ring[data-on="true"], .joy-draw .joy-ring[data-sel="true"] { stroke: var(--primary); }
+.joy-draw .joy-cross { stroke: color-mix(in srgb, var(--fg) 12%, transparent); pointer-events: none; }
+.joy-draw .joy-cap { fill: var(--raised); stroke: var(--primary); stroke-width: 2; pointer-events: none; }
+.joy-draw .joy-fill { fill: var(--primary); pointer-events: none; opacity: 0.15; }
+.joy-draw .joy-lever { stroke: var(--muted); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
+.joy-draw .joy-lever[data-on="true"] { stroke: var(--primary); }
+.joy-draw .joy-needle { stroke: var(--primary); stroke-width: 2; pointer-events: none; }
+.joy-draw .joy-screen { fill: var(--bg); stroke: var(--joy-edge); }
+.joy-draw .joy-twist { fill: none; stroke: color-mix(in srgb, var(--primary) 70%, transparent); stroke-width: 2.5; cursor: pointer; }
+.joy-draw .joy-twist[data-sel="true"] { stroke: var(--primary); stroke-width: 3.5; }
+.joy-draw .joy-twist-head { fill: var(--primary); }
+.joy-draw .joy-text { fill: var(--muted); font-size: 10px; font-weight: 700; pointer-events: none; }
+.joy-draw .joy-lead { fill: none; stroke: color-mix(in srgb, var(--fg) 20%, transparent); }
+.joy-draw .joy-lead[data-sel="true"] { stroke: var(--primary); stroke-width: 1.5; }
+.joy-draw .joy-anchor { fill: color-mix(in srgb, var(--fg) 55%, transparent); pointer-events: none; }
+.joy-callout { height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 2px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+.joy-callout[data-sel="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.joy-row { display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 3px; border-radius: 4px; font-size: 11.5px; text-align: start; min-width: 0; }
+.joy-row > span:last-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.joy-row:hover { background: var(--raised); }
+.joy-row[data-sel="true"] > span:last-child { color: var(--primary); font-weight: 600; }
+.joy-callout[data-side="L"] .joy-row { flex-direction: row-reverse; text-align: end; }
+.joy-key { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font-size: 10px; font-weight: 700; background: var(--raised); color: var(--fg); border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); flex: none; }
+.joy-key[data-on="true"], .joy-key.joy-key-on { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+.joy-chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--line); font-size: 11px; max-width: 260px; }
+.joy-chip b { font-weight: 600; white-space: nowrap; }
+.joy-chip span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.joy-chip[data-on="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.joy-chip[data-sel="true"] { border-color: var(--primary); }
+.joy-tile { display: block; text-align: start; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.joy-tile[data-sel="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.joy-btn-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 76px; padding: 3px 0; border-radius: 6px; }
+.joy-btn-tile[data-sel="true"] { background: var(--primary-soft); }
+.joy-round { width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; background: var(--raised); color: var(--muted); border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent); }
+.joy-round[data-on="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+.joy-curve .joy-curve-bg { fill: var(--bg); stroke: var(--line); }
+.joy-curve .joy-curve-dz { fill: color-mix(in srgb, var(--fg) 7%, transparent); }
+.joy-curve .joy-curve-axis { stroke: color-mix(in srgb, var(--fg) 12%, transparent); }
+.joy-curve .joy-curve-line { fill: none; stroke: var(--primary); stroke-width: 1.5; }
+.joy-curve .joy-curve-dot { fill: var(--primary-fg); stroke: var(--primary); stroke-width: 1.5; }
+.joy-draw .joy-part[data-on="true"] + .joy-text { fill: var(--primary-fg); }
