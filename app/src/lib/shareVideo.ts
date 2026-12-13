@@ -7,7 +7,7 @@
 // - config: JSON { v: 3, streams: [{ name, color, vehicle, codec, description, width, height } | null, …] },
 //   by stream number; sent before every key frame of any stream.
 // - frame: [timestamp µs i64 LE][stream u8][frame number u16 LE, per stream][AVC data].
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { fitRect, pictureOf, pickEncoder, sourceSize, videoViewUrls, wireFrame } from "./hudOutput";
 import { shownStreams, sourceName } from "./video";
 import { videoOwner } from "./videoOwner";

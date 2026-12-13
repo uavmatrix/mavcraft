@@ -2,7 +2,7 @@
 // onboard logs downloaded from vehicles), with a summary per log read lazily
 // from the core (vehicle, flight time, path, report). The page itself is
 // views/tools/LogsHome.tsx.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { inTauri } from "./core";

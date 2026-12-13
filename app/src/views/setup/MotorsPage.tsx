@@ -10,6 +10,7 @@ import { ParamNumber, ParamSelect, SectionTitle } from "../../components/ParamCo
 import { SlideToConfirm } from "../../components/SlideToConfirm";
 import { FrameDiagram, FrameLegend } from "./FrameDiagram";
 import { Lead, Step, useLiveFrame } from "./common";
+import { beginOnVehicle, burstOnVehicle, stopThenRelease } from "../../lib/setupVehicle";
 
 /** Shared for the session: confirming once covers both pages. */
 let propsOffConfirmed = false;
@@ -75,8 +76,15 @@ export function MotorTestPage() {
   });
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const spin = (test: number, n = 1) => {
+  // Asked once (naming the drone, two or more connected), then held while you test.
+  // Leaving the page stops the motors first, while the drone is still held, so
+  // the stop can't go to another drone; only then is it let go.
+  const motors = useRef(count);
+  motors.current = count;
+  useEffect(() => () => stopThenRelease("motorTest", () => core.motorTestStop(motors.current)), []);
+  const spin = async (test: number, n = 1) => {
     if (!canSpin) return;
+    if (!(await burstOnVehicle("motorTest", Math.max(30000, secs * n * 1000 + 5000)))) return;
     setActive(test);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setActive(null), secs * n * 1000);
@@ -196,6 +204,7 @@ export function EscPage() {
   const pending = escCal === 3;
 
   const armCal = async () => {
+    if (!(await beginOnVehicle("esc", false))) return;
     setBusy(true);
     await run(core.escCalArm(), "setup.esc.armedForBoot");
     setBusy(false);

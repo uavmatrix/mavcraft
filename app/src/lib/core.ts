@@ -1,6 +1,7 @@
 // Bridge to the Rust core. This is the only file that talks to Tauri, so the
 // UI could run on another transport later (the plan's TelemetrySource idea).
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type Firmware = "ardupilot" | "px4" | "generic";
@@ -1265,6 +1266,8 @@ export interface TrackerView {
   targetChosen: boolean;
   forwarded: number;
   forwardAgeMs: number | null;
+  /** PWM on outputs 1..16 (SERVO_OUTPUT_RAW); empty when the tracker doesn't say. */
+  servoOut: number[];
 }
 export type FormationShape = "vee" | "lineAbreast" | "column" | "echelonRight" | "echelonLeft" | "diamond" | "box" | "circle";
 export interface FormationSettings {
@@ -1390,6 +1393,11 @@ export const core = {
   removeLink: (url: string) => invoke<void>("remove_link", { url }),
   fleetList: () => invoke<FleetVehicle[]>("fleet_list"),
   setActive: (sysid: number) => invoke<void>("set_active", { sysid }),
+  /** Keep `sysid` active while a calibration or motor test runs on it; renew within 6 s. */
+  /** `owner`: whose lease this is (window and what holds it); each is renewed and released on its own. */
+  lockActive: (sysid: number, what: string, owner: string) => invoke<void>("lock_active", { sysid, what, owner }),
+  unlockActive: (sysid: number, owner: string) => invoke<void>("unlock_active", { sysid, owner }),
+  activeLock: () => invoke<{ sysid: number; what: string } | null>("active_lock"),
   fleetModes: (sysid: number) => invoke<FlightMode[]>("fleet_modes", { sysid }),
   /** Returns the job id; progress arrives as `fleetJob` events. */
   /** `gap`: seconds between vehicles, in `targets` order (spaced start). */
@@ -1432,7 +1440,8 @@ export const core = {
   params: () => invoke<Param[]>("params"),
   paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
   refreshParams: () => invoke<number>("refresh_params"),
-  setParam: (name: string, value: number) => invoke<number>("set_param", { name, value }),
+  /** `expect`: the drone it is for, when a batch must stay on the drone it started on (default: the one shown). */
+  setParam: (name: string, value: number, expect?: number | null) => invoke<number>("set_param", { name, value, ...(expect === undefined ? {} : { expect }) }),
   /** Save the vehicle's parameters (only `names`, when given) to a .param file. */
   saveParams: (names?: string[]) => invoke<boolean>("save_params", { names: names ?? null }),
   /** Pick a parameter file: [file name, text], or null when cancelled. */
@@ -1492,9 +1501,10 @@ export const core = {
   motorTest: (motor: number, pct: number, seconds: number, count = 1) =>
     invoke<void>("motor_test", { motor, pct, seconds, count }),
   motorTestStop: (motors: number) => invoke<void>("motor_test_stop", { motors }),
-  rcCalSave: (channels: RcChannelCal[]) => invoke<number>("rc_cal_save", { channels }),
+  /** `expect`: the drone the ranges were captured on (default: the one shown). */
+  rcCalSave: (channels: RcChannelCal[], expect?: number) => invoke<number>("rc_cal_save", { channels, ...(expect !== undefined ? { expect } : {}) }),
   escCalArm: () => invoke<void>("esc_cal_arm"),
-  setParams: (values: [string, number][]) => invoke<number>("set_params", { values }),
+  setParams: (values: [string, number][], expect?: number | null) => invoke<number>("set_params", { values, ...(expect === undefined ? {} : { expect }) }),
   setMessageRate: (id: number, hz: number) => invoke<void>("set_message_rate", { id, hz }),
   // PX4 setup
   startDemoPx4: () => invoke<void>("start_demo_px4"),
@@ -1590,6 +1600,9 @@ export const core = {
   trackerSetTarget: (sysid: number, target: number | null) => invoke<void>("tracker_set_target", { sysid, target }),
   trackerMode: (sysid: number, mode: "AUTO" | "STOP") => invoke<void>("tracker_mode", { sysid, mode }),
   trackerSetPosition: (sysid: number, lat: number, lon: number, alt: number) => invoke<void>("tracker_set_position", { sysid, lat, lon, alt }),
+  trackerReadParams: (sysid: number, names: string[]) => invoke<Record<string, number>>("tracker_read_params", { sysid, names }),
+  trackerSetParam: (sysid: number, name: string, value: number) => invoke<number>("tracker_set_param", { sysid, name, value }),
+  trackerTestServo: (sysid: number, axis: "yaw" | "pitch", pwm: number) => invoke<void>("tracker_test_servo", { sysid, axis, pwm }),
   // RTK corrections
   /** Send corrections from `source` to every vehicle, or stop (null). Reconnects on its own. */
   canOpen: (buses: number[]) => invoke<void>("can_open", { buses }),

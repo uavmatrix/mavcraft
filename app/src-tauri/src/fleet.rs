@@ -77,6 +77,29 @@ pub async fn set_active(state: State<'_, AppState>, sysid: u8) -> CmdResult<()> 
     blocking(&state.gcs, move |g| g.set_active(sysid)).await
 }
 
+/// Keep `sysid` the active vehicle while a calibration or motor test runs on
+/// it (a lease: call again within a few seconds to keep it).
+#[tauri::command]
+pub fn lock_active(
+    state: State<'_, AppState>,
+    sysid: u8,
+    what: String,
+    owner: String,
+) -> CmdResult<()> {
+    Ok(state.gcs.lock_active(sysid, &what, &owner)?)
+}
+
+#[tauri::command]
+pub fn unlock_active(state: State<'_, AppState>, sysid: u8, owner: String) {
+    state.gcs.unlock_active(sysid, &owner);
+}
+
+/// The vehicle that can't be switched away from now, and why.
+#[tauri::command]
+pub fn active_lock(state: State<'_, AppState>) -> Option<mavcraft_core::ActiveLockInfo> {
+    state.gcs.active_lock()
+}
+
 #[tauri::command]
 pub fn fleet_modes(state: State<'_, AppState>, sysid: u8) -> CmdResult<Vec<FlightMode>> {
     Ok(state.gcs.fleet_modes(sysid)?)

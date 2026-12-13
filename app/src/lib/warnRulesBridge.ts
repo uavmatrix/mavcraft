@@ -1,7 +1,7 @@
 // Runs the user's warning rules (warnRules.ts) four times a second in the main
 // window: reads each value the way gadgets do, then speaks, beeps and posts a
 // pop-up and a Messages panel row. Quiet while a log is replayed.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./vehicleInvoke";
 import i18n from "../i18n";
 import type { FleetVehicle, Telemetry } from "./core";
 import { inTauri } from "./core";

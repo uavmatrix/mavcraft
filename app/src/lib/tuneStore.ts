@@ -2,6 +2,7 @@
 // them, all at once. The last write can be taken back the same way.
 import { create } from "zustand";
 import { core } from "./core";
+import { shownSysid } from "./fleet";
 import { errorText } from "./actions";
 import { guard } from "./safety";
 import { useApp } from "./store";
@@ -93,6 +94,8 @@ export async function writeReviewed() {
   const list = useTune.getState().review;
   if (!list?.length || blocked(list) || useTune.getState().writing) return;
   useTune.setState({ writing: true });
+  // All of it goes to the drone it was reviewed on: another drone active meanwhile refuses the rest.
+  const target = shownSysid();
   const before: Record<string, number> = {};
   const failed: string[] = [];
   // The review dialog already showed the armed warning; don't ask twice.
@@ -101,7 +104,7 @@ export async function writeReviewed() {
     async () => {
       for (const c of list) {
         try {
-          await core.setParam(c.name, c.to);
+          await core.setParam(c.name, c.to, target);
           before[c.name] = c.from;
         } catch (e) {
           failed.push(`${c.name}: ${errorText(e)}`);
