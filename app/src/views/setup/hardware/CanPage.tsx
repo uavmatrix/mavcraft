@@ -102,7 +102,7 @@ export function CanPage() {
 
   return (
     <div className="absolute inset-0 flex">
-      <div className="flex-1 min-w-0 overflow-y-auto px-4 py-3">
+      <div className={`flex-1 min-w-0 overflow-y-auto px-4 py-3 ${panel ? "" : "rail-pad-4"}`}>
         <div className="flex items-baseline gap-3 pb-2">
           <h2 className="text-[15px] font-semibold">{t("dronecan.title")}</h2>
           <span className="text-[11.5px] text-dim">
@@ -140,7 +140,7 @@ export function CanPage() {
         {buses.length > 0 && <TrafficView />}
       </div>
       {panel && (
-        <aside className="w-[400px] shrink-0 border-s border-line bg-panel overflow-y-auto">
+        <aside className="rail-w-400 rail-pad shrink-0 border-s border-line bg-panel overflow-y-auto">
           {panel === "ports" ? <PortsPanel /> : node && <NodePanel key={`${node.bus}:${node.id}`} node={node} />}
         </aside>
       )}

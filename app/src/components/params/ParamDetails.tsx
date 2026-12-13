@@ -32,8 +32,8 @@ export function ParamDetails({ param, doc, def, docsLabel, canWrite, fmt, onWrit
   const range = doc && (doc.min !== undefined || doc.max !== undefined) ? `${doc.min ?? "−∞"} … ${doc.max ?? "∞"}${unit ? ` ${unit}` : ""}` : null;
 
   return (
-    <aside className="w-[320px] shrink-0 border-s border-line flex flex-col min-h-0 bg-bg">
-      <div className="flex items-start gap-2 px-3 pt-2.5 pb-2 border-b border-line">
+    <aside className="w-[calc(320px+var(--under-rail))] shrink-0 border-s border-line flex flex-col min-h-0 bg-bg">
+      <div className="flex items-start gap-2 px-3 rail-pad-3 pt-2.5 pb-2 border-b border-line">
         <div className="flex-1 min-w-0">
           <div className="num text-[13px] text-fg select-text break-all">{param.name}</div>
           {doc?.s && <div className="text-[12px] text-muted">{doc.s}</div>}
@@ -42,7 +42,7 @@ export function ParamDetails({ param, doc, def, docsLabel, canWrite, fmt, onWrit
           <X size={14} />
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-3 text-[11.5px]">
+      <div className="flex-1 overflow-y-auto px-3 rail-pad-3 py-2.5 space-y-3 text-[11.5px]">
         <div className="flex flex-wrap gap-1">
           {doc?.r && <Badge tone="warn">{t("paramDocs.reboot")}</Badge>}
           {ro && <Badge>{t("paramDocs.readOnly")}</Badge>}
@@ -138,7 +138,7 @@ export function ParamDetails({ param, doc, def, docsLabel, canWrite, fmt, onWrit
           </section>
         )}
       </div>
-      {docsLabel && <div className="px-3 py-1.5 border-t border-line text-[10.5px] text-dim truncate">{docsLabel}</div>}
+      {docsLabel && <div className="px-3 rail-pad-3 py-1.5 border-t border-line text-[10.5px] text-dim truncate">{docsLabel}</div>}
     </aside>
   );
 }

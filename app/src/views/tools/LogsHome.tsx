@@ -142,8 +142,8 @@ export function LogsHome() {
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col">
-      <div className="flex items-center gap-2 px-3 h-10 border-b border-line shrink-0">
+    <div className="rail-full absolute inset-0 flex flex-col">
+      <div className="flex items-center gap-2 px-3 rail-pad-3 h-10 border-b border-line shrink-0">
         <h2 className="text-[13px] font-semibold me-1">{t("tools.pages.logs")}</h2>
         <div className="seg">
           {(["all", "recorded", "downloaded", "vehicle"] as LibraryFilter[]).map((f) => (
@@ -192,7 +192,7 @@ export function LogsHome() {
       </div>
       <RecordingStrip />
       <div className="flex-1 flex min-h-0">
-        <div className="flex-1 min-w-0 overflow-y-auto">
+        <div className={`flex-1 min-w-0 overflow-y-auto ${settingsOpen ? "" : "rail-pad"}`}>
           {filter === "vehicle" ? (
             <VehicleLogs />
           ) : files === null ? (
@@ -218,7 +218,7 @@ function RecordingStrip() {
   const mode = recordMode({ ...ls, enabled: status?.enabled ?? ls.enabled });
   const now = Date.now() * 1000;
   return (
-    <div className="flex items-center gap-2.5 h-8 px-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0">
+    <div className="flex items-center gap-2.5 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0">
       {status?.path ? (
         <>
           <i className="w-2 h-2 rounded-full bg-bad animate-pulse" />
@@ -557,7 +557,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
     </div>
   );
   return (
-    <aside className="w-[340px] shrink-0 border-s border-line bg-panel overflow-y-auto px-3.5 py-3 flex flex-col gap-1">
+    <aside className="w-[calc(340px+var(--under-rail))] shrink-0 border-s border-line bg-panel overflow-y-auto px-3.5 pe-[calc(var(--under-rail)+0.875rem)] py-3 flex flex-col gap-1">
       <div className="flex items-center">
         <span className="text-[10.5px] font-semibold uppercase tracking-wider text-dim">{t("logLibrary.settingsTitle")}</span>
         <span className="flex-1" />

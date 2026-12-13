@@ -220,7 +220,7 @@ export function ShellPage() {
   const endedText = ended ? t(`tools.shell.ended.${ended}`, { defaultValue: ended }) : null;
 
   return (
-    <div className="absolute inset-0 flex flex-col">
+    <div className="rail-full absolute inset-0 flex flex-col">
       <Header title={t("tools.pages.shell")}>
         {px4 ? (
           <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full border border-line bg-raised text-[11.5px]">
@@ -296,7 +296,7 @@ export function ShellPage() {
       {!devices.length && firmware && !error && <p className="p-4 text-sm text-dim">{t("tools.shell.none")}</p>}
 
       {(armed && px4) || error || endedText ? (
-        <div className={`flex items-center gap-2 px-3 py-1.5 text-[11.5px] border-b border-line ${error ? "text-bad bg-bad/10" : "text-warn bg-warn/10"}`}>
+        <div className={`flex items-center gap-2 px-3 rail-pad-3 py-1.5 text-[11.5px] border-b border-line ${error ? "text-bad bg-bad/10" : "text-warn bg-warn/10"}`}>
           <TriangleAlert size={13} className="shrink-0" />
           <span className="flex-1">{error ?? endedText ?? t("tools.shell.armedShell")}</span>
           {!open && device && !port && (
@@ -311,7 +311,7 @@ export function ShellPage() {
 
       <div
         ref={pane}
-        className="flex-1 min-h-0 overflow-auto px-3.5 py-3 num text-[12.5px] leading-[1.5] whitespace-pre-wrap break-all select-text bg-[oklch(0.12_0_0)] text-[oklch(0.88_0_0)] cursor-text"
+        className="flex-1 min-h-0 overflow-auto px-3.5 pe-[calc(var(--under-rail)+0.875rem)] py-3 num text-[12.5px] leading-[1.5] whitespace-pre-wrap break-all select-text bg-[oklch(0.12_0_0)] text-[oklch(0.88_0_0)] cursor-text"
         style={{ fontFamily: "var(--font-mono)" }}
         onScroll={(e) => {
           const el = e.currentTarget;
@@ -331,7 +331,7 @@ export function ShellPage() {
         ))}
       </div>
 
-      <div className="relative border-t border-line bg-panel px-3 py-2 flex flex-col gap-1.5">
+      <div className="relative border-t border-line bg-panel px-3 rail-pad-3 py-2 flex flex-col gap-1.5">
         {suggestions.length > 0 && (
           <div className="absolute bottom-full start-3 mb-1 w-[min(420px,calc(100%-24px))] bg-panel border border-line rounded-lg shadow-xl p-1 z-20" role="listbox">
             {suggestions.map((s, i) => (

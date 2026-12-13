@@ -92,7 +92,7 @@ export function AppLogPage() {
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col" data-app-log>
+    <div className="rail-full absolute inset-0 flex flex-col" data-app-log>
       <Header title={t("tools.pages.applog")}>
         <span className="text-[11px] text-dim num" title={t("appLog.countsTip")}>
           {t("appLog.counts", { lines: lines.length, warnings: counts.w, errors: counts.e })}
@@ -129,7 +129,7 @@ export function AppLogPage() {
         <div
           ref={box}
           onScroll={onScroll}
-          className="absolute inset-0 overflow-auto px-3 py-2 text-[11px] leading-snug num select-text whitespace-pre-wrap break-all"
+          className="absolute inset-0 overflow-auto px-3 rail-pad-3 py-2 text-[11px] leading-snug num select-text whitespace-pre-wrap break-all"
         >
           {shown.length > DRAW && <div className="text-dim pb-1">{t("appLog.older", { count: shown.length - DRAW })}</div>}
           {drawn.length === 0 ? (
@@ -143,7 +143,7 @@ export function AppLogPage() {
           )}
         </div>
         {!follow && drawn.length > 0 && (
-          <button className="btn btn-primary absolute end-4 bottom-3 h-6 gap-1.5 shadow-lg" onClick={() => setFollow(true)}>
+          <button className="btn btn-primary absolute end-4 rail-end-4 bottom-3 h-6 gap-1.5 shadow-lg" onClick={() => setFollow(true)}>
             <ArrowDownToLine size={12} aria-hidden />
             {t("appLog.latest")}
           </button>
