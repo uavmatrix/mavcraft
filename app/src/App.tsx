@@ -31,6 +31,7 @@ import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
 import { startVideoFollow } from "./lib/videoFollow";
 import { BetaNotice } from "./components/BetaNotice";
+import { ShareVideoKeeper } from "./components/ShareVideoKeeper";
 import { AppRoot } from "./lib/planDock";
 import { startOpenedFiles } from "./lib/openedFiles";
 import i18n from "./i18n";
@@ -113,6 +114,8 @@ export function App() {
           {view === "params" && <ParamsView />}
           {view === "tools" && <ToolsView />}
         </main>
+        {/* Off Fly, a share sending video keeps its streams running off screen. */}
+        {view !== "fly" && <ShareVideoKeeper />}
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}
         <Drawer side="left" />
