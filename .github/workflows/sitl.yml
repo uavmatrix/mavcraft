@@ -8,8 +8,13 @@ name: All SITL
 #             notch setup: hover with simulated motor noise, suggest a
 #             harmonic notch from the log, write it, hover again and check
 #             ArduPilot's notch takes the noise down as estimated.
+#             The flight's log is listed and downloaded from the vehicle and
+#             matches SITL's own file; log requests are refused while armed.
 #             Then a second copter with the same system id gets a new one
-#             (ID clash fix: write, reboot, heard with the new id).
+#             (ID clash fix: write, reboot, heard with the new id). Then the
+#             link tools: MAVLink inspector groups and rates, board info,
+#             CoT to TAK, and message signing (key installed, signed link
+#             works, unsigned and wrong-key commands ignored, key removed).
 #   controls: view only (nothing that changes the vehicle is sent),
 #             arm/disarm, servo, relay, aux functions, motor test, a
 #             joystick flying the copter through RC override, a survey
@@ -158,6 +163,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_id_clash -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_mission_write -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_link_tools -- --nocapture
 
   # Outputs, arm/disarm and the joystick on their own copter, next to the
   # flight test so the run doesn't get longer. Uses the copter job's cached
