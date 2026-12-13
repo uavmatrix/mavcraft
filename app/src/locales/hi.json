@@ -4002,5 +4002,12 @@
       "left": "बाएँ",
       "frontLeft": "आगे बाएँ"
     }
+  },
+  "webviewTooOld": {
+    "title": "इस डिवाइस का वेब व्यू बहुत पुराना है",
+    "needsAndroid": "ऐप को Android System WebView {{min}} या नया चाहिए। इस डिवाइस में संस्करण {{version}} है।",
+    "needsWindows": "ऐप को Microsoft Edge WebView2 {{min}} या नया चाहिए। इस डिवाइस में संस्करण {{version}} है।",
+    "fixAndroid": "Google Play खोलें, “Android System WebView” खोजें और उसे (और Chrome को) अपडेट करें, फिर ऐप दोबारा शुरू करें।",
+    "fixWindows": "Microsoft Edge WebView2 Runtime इंस्टॉल या अपडेट करें, फिर ऐप दोबारा शुरू करें।"
   }
 }

@@ -169,5 +169,12 @@
     "stopped": "Demo zastaveno",
     "started": "Demo spuštěno. Vše, co vidíte, je simulováno.",
     "badge": "DEMO"
+  },
+  "webviewTooOld": {
+    "title": "Webové zobrazení tohoto zařízení je příliš staré",
+    "needsAndroid": "Aplikace potřebuje Android System WebView {{min}} nebo novější. Toto zařízení má verzi {{version}}.",
+    "needsWindows": "Aplikace potřebuje Microsoft Edge WebView2 {{min}} nebo novější. Toto zařízení má verzi {{version}}.",
+    "fixAndroid": "Otevřete Google Play, vyhledejte „Android System WebView“ a aktualizujte ho (i Chrome), pak aplikaci znovu spusťte.",
+    "fixWindows": "Nainstalujte nebo aktualizujte Microsoft Edge WebView2 Runtime, pak aplikaci znovu spusťte."
   }
 }

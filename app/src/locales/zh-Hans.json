@@ -3577,5 +3577,12 @@
       "left": "左侧",
       "frontLeft": "左前方"
     }
+  },
+  "webviewTooOld": {
+    "title": "此设备的 WebView 版本过旧",
+    "needsAndroid": "应用需要 Android System WebView {{min}} 或更高版本。此设备的版本为 {{version}}。",
+    "needsWindows": "应用需要 Microsoft Edge WebView2 {{min}} 或更高版本。此设备的版本为 {{version}}。",
+    "fixAndroid": "打开 Google Play，搜索“Android System WebView”并更新（同时更新 Chrome），然后重新启动应用。",
+    "fixWindows": "安装或更新 Microsoft Edge WebView2 Runtime，然后重新启动应用。"
   }
 }

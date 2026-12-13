@@ -169,5 +169,12 @@
     "stopped": "Demo stoppad",
     "started": "Demo startad. Allt du ser är simulerat.",
     "badge": "DEMO"
+  },
+  "webviewTooOld": {
+    "title": "Enhetens webbvy är för gammal",
+    "needsAndroid": "Appen behöver Android System WebView {{min}} eller nyare. Den här enheten har version {{version}}.",
+    "needsWindows": "Appen behöver Microsoft Edge WebView2 {{min}} eller nyare. Den här enheten har version {{version}}.",
+    "fixAndroid": "Öppna Google Play, sök efter ”Android System WebView” och uppdatera den (och Chrome), starta sedan appen igen.",
+    "fixWindows": "Installera eller uppdatera Microsoft Edge WebView2 Runtime och starta sedan appen igen."
   }
 }

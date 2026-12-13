@@ -4001,5 +4001,12 @@
       "left": "左",
       "frontLeft": "左前方"
     }
+  },
+  "webviewTooOld": {
+    "title": "このデバイスの WebView が古すぎます",
+    "needsAndroid": "このアプリには Android System WebView {{min}} 以降が必要です。このデバイスのバージョンは {{version}} です。",
+    "needsWindows": "このアプリには Microsoft Edge WebView2 {{min}} 以降が必要です。このデバイスのバージョンは {{version}} です。",
+    "fixAndroid": "Google Play を開いて「Android System WebView」を検索し、Chrome と一緒に更新してから、アプリを再起動してください。",
+    "fixWindows": "Microsoft Edge WebView2 ランタイムをインストールまたは更新してから、アプリを再起動してください。"
   }
 }

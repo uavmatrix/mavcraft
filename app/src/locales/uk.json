@@ -4004,5 +4004,12 @@
       "left": "ліворуч",
       "frontLeft": "спереду ліворуч"
     }
+  },
+  "webviewTooOld": {
+    "title": "Веб-перегляд на цьому пристрої застарів",
+    "needsAndroid": "Застосунку потрібен Android System WebView {{min}} або новіший. На цьому пристрої версія {{version}}.",
+    "needsWindows": "Застосунку потрібен Microsoft Edge WebView2 {{min}} або новіший. На цьому пристрої версія {{version}}.",
+    "fixAndroid": "Відкрийте Google Play, знайдіть «Android System WebView» і оновіть його (і Chrome), потім знову запустіть застосунок.",
+    "fixWindows": "Установіть або оновіть Microsoft Edge WebView2 Runtime, потім знову запустіть застосунок."
   }
 }

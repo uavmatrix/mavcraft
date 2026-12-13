@@ -4002,5 +4002,12 @@
       "left": "vasemmalla",
       "frontLeft": "edessä vasemmalla"
     }
+  },
+  "webviewTooOld": {
+    "title": "Tämän laitteen verkkonäkymä on liian vanha",
+    "needsAndroid": "Sovellus tarvitsee Android System WebView'n version {{min}} tai uudemman. Tässä laitteessa on versio {{version}}.",
+    "needsWindows": "Sovellus tarvitsee Microsoft Edge WebView2:n version {{min}} tai uudemman. Tässä laitteessa on versio {{version}}.",
+    "fixAndroid": "Avaa Google Play, hae ”Android System WebView” ja päivitä se (ja Chrome), käynnistä sitten sovellus uudelleen.",
+    "fixWindows": "Asenna tai päivitä Microsoft Edge WebView2 Runtime ja käynnistä sovellus uudelleen."
   }
 }
