@@ -12,9 +12,10 @@ import { checkValue } from "../px4";
 import { BAUDS, baudRate, isMavlink, PROTOCOLS, portRows, setBits } from "../serialPorts";
 import type { MissionItem } from "../core";
 import { commandDef } from "../missionCommands";
-import type { DrawerId, Settings } from "../store";
+import type { DrawerId } from "../store";
 import type { AiShare } from "./settings";
-import { featureById, searchFeatures, type Target } from "./knowledge";
+import { featureById, matchScore, searchFeatures, type Target } from "./knowledge";
+import type { SettingRow } from "./settingStores";
 import { draftMission, type MissionDraft, type MissionRequest, type PlanContext } from "./missionPlan";
 import { matchModes, modeRows } from "./modes";
 
@@ -38,7 +39,8 @@ export interface AiContext {
   docs: Docs | null;
   messages: StatusText[];
   telemetry: Telemetry | null;
-  settings: Partial<Settings>;
+  /** MavCraft's own settings the assistant can change, with current values (appSettings.ts; empty without the settings share). */
+  appSettings: SettingRow[];
   /** Settings rows the palette knows: drawer, label (in the user's language) and search words. */
   settingsIndex: { drawer: DrawerId; label: string; kw?: string }[];
   /** The active vehicle's flight modes (core profile), with the names the app shows. */
@@ -65,7 +67,23 @@ export type Proposal =
       why: string;
       warnings: string[];
     }
-  | { kind: "setting"; key: AppSettingKey; from: unknown; to: string | number | boolean; why: string }
+  | {
+      /** One of MavCraft's own settings (appSettings.ts), on this computer only. */
+      kind: "setting";
+      id: string;
+      label: string;
+      where: string;
+      drawer?: DrawerId;
+      from: string | number | boolean | null;
+      fromLabel: string;
+      to: string | number | boolean;
+      toLabel: string;
+      why: string;
+      /** "now": applied when the answer arrives, with Undo. "apply": waits for the user's Apply (warnings and alarms). */
+      change: "now" | "apply";
+      /** Set when it was applied as the answer arrived. */
+      applied?: boolean;
+    }
   | { kind: "open"; drawer: DrawerId; label: string }
   /** A page or drawer of the app (knowledge.ts). */
   | { kind: "page"; target: Target; title: string; where: string }
@@ -80,22 +98,6 @@ export type Proposal =
       airspace?: { conflicts: string[]; near: string[]; checked: boolean };
     };
 
-/** MavCraft's own settings the assistant may suggest (local to this computer, never the vehicle). */
-export const APP_SETTINGS = {
-  theme: { type: "enum", values: ["dark", "light"], desc: "App colour theme." },
-  mapDark: { type: "bool", desc: "Dark map style." },
-  mapShadeUncached: { type: "enum", values: ["offline", "always", "never"], desc: "Shade map areas with no stored tiles." },
-  takeoffAlt: { type: "number", min: 1, max: 500, desc: "Default takeoff height in metres for the Takeoff button." },
-  defaultWpAlt: { type: "number", min: 1, max: 5000, desc: "Height in metres given to new waypoints in Plan." },
-  teleStrip: { type: "bool", desc: "Show the telemetry strip (Alt, GS, VS...) on the Fly view." },
-  teleSize: { type: "enum", values: ["small", "normal", "large"], desc: "Telemetry strip text size." },
-  hudPinned: { type: "bool", desc: "Keep the HUD on the active vehicle when another is picked." },
-  videoFollowsActive: { type: "bool", desc: "Main video switches to the active vehicle's camera." },
-  videoAuto: { type: "bool", desc: "Find and start video automatically." },
-  videoLowLatency: { type: "bool", desc: "Decode video for the lowest delay instead of the smoothest picture." },
-  recordFormat: { type: "enum", values: ["mp4", "mov", "mkv"], desc: "Container for new video recordings." },
-} as const satisfies Record<string, { type: "enum" | "bool" | "number"; desc: string; values?: readonly string[]; min?: number; max?: number }>;
-export type AppSettingKey = keyof typeof APP_SETTINGS;
 
 export interface ToolDef {
   name: string;
@@ -165,7 +167,7 @@ export const TOOLS: ToolDef[] = [
     kind: "read",
     needs: "always",
     description:
-      "Search everything in MavCraft: its pages and features (Setup pages such as Flight modes and Joystick, Tools pages, drawers, Fly view gadgets and buttons, Plan view tools) with where they are and how they are used step by step, plus MavCraft's own settings and which drawer each lives in. Use it for every 'how do I / where is / can MavCraft' question before answering; never say MavCraft lacks something without searching. Also lists the app settings you may propose and their current values.",
+      "Search everything in MavCraft: its pages and features (Setup pages such as Flight modes and Joystick, Tools pages, drawers, Fly view gadgets and buttons, Plan view tools) with where they are and how they are used step by step, plus MavCraft's own settings. Each setting comes with its id, exact label, full path, current value and EVERY allowed value with the label the app shows, so you never guess an option name. Use it for every 'how do I / where is / can MavCraft / change / move / turn on' question before answering; never say MavCraft lacks something without searching.",
     input_schema: obj({ query: { type: "string", description: "A few keywords, e.g. 'joystick button mode', 'survey grid', 'battery failsafe'." } }, ["query"]),
   },
   {
@@ -185,17 +187,25 @@ export const TOOLS: ToolDef[] = [
     input_schema: obj({ name: { type: "string" }, value: { type: "number" }, why: { type: "string", description: "One short sentence for the card." } }, ["name", "value", "why"]),
   },
   {
-    name: "propose_setting_change",
+    name: "change_setting",
     kind: "propose",
     needs: "settings",
-    description: "Suggest a change to one of MavCraft's own settings (listed by find_settings). Nothing changes until the user presses Apply on the card. These settings stay on this computer; they never reach the vehicle.",
-    input_schema: obj({ key: { type: "string", enum: Object.keys(APP_SETTINGS) }, value: { type: ["string", "number", "boolean"] }, why: { type: "string" } }, ["key", "value", "why"]),
+    description:
+      "Change one of MavCraft's own settings (id and allowed values from find_settings). These live on this computer and never reach the vehicle. Settings marked change 'now' are changed at once and the user gets a card with Undo; those marked 'apply' (they decide whether warnings are seen or heard) wait for the user to press Apply on the card. Use it whenever the user asks to change, move, show, hide, turn on or off something that is one of these settings, instead of giving manual steps. Call once per setting.",
+    input_schema: obj(
+      {
+        id: { type: "string", description: "The setting's id from find_settings, e.g. messages.position." },
+        value: { type: ["string", "number", "boolean"], description: "One of its option values (e.g. 'top'), true/false, or a number in its range." },
+        why: { type: "string", description: "One short sentence for the card." },
+      },
+      ["id", "value", "why"],
+    ),
   },
   {
     name: "show_setting",
     kind: "propose",
     needs: "always",
-    description: "Offer the user a button that opens the drawer where a MavCraft setting lives (label from find_settings). Use when they ask where something is or for settings you cannot propose.",
+    description: "Offer the user a button that opens the drawer where a MavCraft setting lives and highlights it (label from find_settings). Use when they ask where something is, or for settings change_setting can't change (keys, hosts, lists).",
     input_schema: obj({ label: { type: "string" } }, ["label"]),
   },
   {
@@ -385,16 +395,27 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
 
     case "find_settings": {
       const query = String(input.query ?? "");
-      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      const hit = (s: string) => words.length === 0 || words.some((w) => s.toLowerCase().includes(w));
       const flavour = ctx.vehicle?.flavor === "acfly" ? "acfly" : ctx.vehicle?.firmware === "px4" ? "px4" : ctx.vehicle?.firmware === "ardupilot" ? "ardupilot" : null;
       const features = searchFeatures(query, flavour, 6).map((f) => ({ id: f.id, title: f.title, where: f.where, how: f.how, canOpen: !!f.open, onlyFor: f.fw }));
-      if (!ctx.share.settings) return { content: { features, settings: "not shared: the user turned off settings in App settings > AI assistant" } };
-      const rows = ctx.settingsIndex.filter((e) => hit(`${e.label} ${e.kw ?? ""} ${e.drawer}`)).slice(0, 25);
-      const proposable = Object.entries(APP_SETTINGS)
-        .filter(([k, d]) => hit(`${k} ${d.desc}`))
-        .map(([k, d]) => ({ key: k, ...d, current: ctx.settings[k as AppSettingKey] }));
-      return { content: { features, settings: rows.map((r) => ({ label: r.label, drawer: r.drawer })), canPropose: proposable } };
+      if (!ctx.share.settings) return { content: { features, settings: "not shared: the user turned off settings in the Assistant's Settings tab" } };
+      const settings = searchSettings(query, ctx.appSettings, 8).map(({ kw: _kw, drawer: _d, ...r }) => r);
+      const changeable = new Set(settings.map((r) => r.label.toLowerCase()));
+      const otherSettings = ctx.settingsIndex
+        .map((e) => ({ e, s: matchScore(query, e.label, `${e.kw ?? ""} ${e.drawer}`) }))
+        .filter((x) => x.s > 0 && !changeable.has(x.e.label.toLowerCase()))
+        .sort((a, b) => b.s - a.s)
+        .slice(0, 8)
+        .map(({ e }) => ({ label: e.label, drawer: e.drawer }));
+      return {
+        content: {
+          features,
+          settings,
+          otherSettings,
+          howToChange: settings.length
+            ? "To change one of 'settings', call change_setting with its id and one of its option values. Name settings and options exactly by the labels given. 'otherSettings' can't be changed by you: offer show_setting."
+            : undefined,
+        },
+      };
     }
 
     case "vehicle_modes": {
@@ -450,22 +471,33 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
     case "propose_param_change":
       return proposeParam(input, ctx);
 
-    case "propose_setting_change": {
-      const key = String(input.key) as AppSettingKey;
-      const d = APP_SETTINGS[key];
-      if (!d) return { content: { error: `${key} is not a setting you can propose; use show_setting instead` }, isError: true };
-      let v = input.value as string | number | boolean;
-      if (d.type === "bool") {
-        if (v !== true && v !== false && v !== "true" && v !== "false") return { content: { error: "value must be true or false" }, isError: true };
-        v = v === true || v === "true";
-      }
-      if (d.type === "number") {
-        v = Number(v);
-        if (!Number.isFinite(v) || v < d.min || v > d.max) return { content: { error: `value must be a number from ${d.min} to ${d.max}` }, isError: true };
-      }
-      if (d.type === "enum" && !(d.values as readonly string[]).includes(String(v))) return { content: { error: `value must be one of ${d.values.join(", ")}` }, isError: true };
-      const proposal: Proposal = { kind: "setting", key, from: ctx.settings[key], to: v, why: String(input.why ?? "") };
-      return { content: { shown: true, note: "The user sees a card and decides. Nothing has changed." }, proposal };
+    case "change_setting": {
+      const row = ctx.appSettings.find((r) => r.id === String(input.id ?? "").trim());
+      if (!row) return { content: { error: `no setting with id ${String(input.id)}; call find_settings and use an id it lists (otherSettings can only be shown with show_setting)` }, isError: true };
+      const v = checkSetting(row, input.value);
+      if ("error" in v) return { content: { error: v.error }, isError: true };
+      const toLabel = row.options?.find((o) => o.value === v.value)?.label ?? (typeof v.value === "boolean" ? (v.value ? "On" : "Off") : row.unit ? `${v.value} ${row.unit}` : String(v.value));
+      if (row.value === v.value) return { content: { unchanged: true, note: `${row.label} is already ${toLabel}. Say so; nothing to change.`, where: row.where } };
+      const proposal: Proposal = {
+        kind: "setting",
+        id: row.id,
+        label: row.label,
+        where: row.where,
+        drawer: row.drawer as DrawerId | undefined,
+        from: row.value,
+        fromLabel: row.valueLabel,
+        to: v.value,
+        toLabel,
+        why: String(input.why ?? ""),
+        change: row.change,
+      };
+      return {
+        content:
+          row.change === "apply"
+            ? { shown: true, waitsForApply: true, from: row.valueLabel, to: toLabel, where: row.where, note: "This setting decides whether warnings are seen or heard, so it changes only when the user presses Apply on the card. Say that in one sentence." }
+            : { shown: true, from: row.valueLabel, to: toLabel, where: row.where, note: "The user presses Apply on the card." },
+        proposal,
+      };
     }
 
     case "show_setting": {
@@ -476,6 +508,35 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
     }
   }
   return { content: { error: `no tool named ${name}` }, isError: true };
+}
+
+/** Settings that best match a question, best first. */
+export function searchSettings(query: string, rows: SettingRow[], limit: number): SettingRow[] {
+  return rows
+    .map((r) => ({ r, s: matchScore(query, r.label, `${r.where} ${r.note ?? ""} ${r.kw}`) }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, limit)
+    .map((x) => x.r);
+}
+
+/** A value for a setting: an option's value or its label, true/false/on/off, or a number in range. */
+export function checkSetting(row: SettingRow, raw: unknown): { value: string | number | boolean } | { error: string } {
+  if (row.type === "bool") {
+    const s = String(raw).trim().toLowerCase();
+    if (raw === true || ["true", "on", "yes", "1"].includes(s)) return { value: true };
+    if (raw === false || ["false", "off", "no", "0"].includes(s)) return { value: false };
+    return { error: "value must be true or false" };
+  }
+  if (row.options?.length) {
+    const s = String(raw).trim().toLowerCase();
+    const o = row.options.find((x) => String(x.value).toLowerCase() === s) ?? row.options.find((x) => x.label.toLowerCase() === s);
+    if (o) return { value: o.value };
+    return { error: `value must be one of: ${row.options.map((x) => `${JSON.stringify(x.value)} (${x.label})`).join(", ")}` };
+  }
+  const n = typeof raw === "number" ? raw : Number(String(raw).replace(",", ".").replace(/[^\d.+-]/g, ""));
+  if (!Number.isFinite(n) || (row.min !== undefined && n < row.min) || (row.max !== undefined && n > row.max)) return { error: `value must be a number from ${row.min} to ${row.max}${row.unit ? ` ${row.unit}` : ""}` };
+  return { value: n };
 }
 
 function rowBrief(it: MissionItem) {

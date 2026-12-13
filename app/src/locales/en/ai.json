@@ -1,7 +1,7 @@
 {
   "section": "AI assistant",
   "safety": "It never sends commands to the flight controller.",
-  "safetyMore": "It reads and suggests. A change reaches the vehicle only when you press Write yourself, the same as any change you make.",
+  "safetyMore": "It reads and suggests, and can change {{appName}}'s own settings on this computer (each with Undo; alarm and warning settings only when you press Apply). A change reaches the vehicle only when you press Write yourself, the same as any change you make.",
   "enable": "Assistant",
   "enableHelp": "Off by default; saving a key turns it on. Nothing is sent anywhere while it is off.",
   "provider": "Provider",
@@ -58,7 +58,7 @@
   "clear": "New conversation",
   "thinking": "Looking it up…",
   "looked": "Looked at",
-  "guard": "Reads and suggests only. Nothing reaches the flight controller unless you press Write.",
+  "guard": "Can change this app's own settings (with Undo). Nothing reaches the flight controller unless you press Write.",
   "examples": {
     "one": "How do I make a joystick button switch flight mode?",
     "two": "Survey the field on the map at 60 m",
@@ -82,7 +82,13 @@
     "dismiss": "Dismiss",
     "openDrawer": "Open {{drawer}}",
     "openPage": "Open {{where}}",
-    "calRunning": "A calibration is running. Finish or cancel it first."
+    "calRunning": "A calibration is running. Finish or cancel it first.",
+    "changed": "Changed",
+    "undo": "Undo",
+    "undone": "Undone",
+    "show": "Show",
+    "changedSince": "Changed again since, so it was left as it is.",
+    "confirmAlarm": "Affects alarms and warnings: changes only when you press Apply."
   },
   "warn": {
     "armed": "The vehicle is armed. Change it on the ground unless you know it is safe in flight.",
@@ -138,5 +144,10 @@
     "settings": "Settings"
   },
   "moved": "Provider, model, API key and what it may read are in the Assistant drawer, under its Settings tab.",
-  "openAssistant": "Open assistant settings"
+  "openAssistant": "Open assistant settings",
+  "setting": {
+    "leftRail": "Left rail",
+    "rightRail": "Right rail",
+    "hudPinned": "Keep the HUD on the active vehicle"
+  }
 }
