@@ -6,7 +6,7 @@
 // anything to the flight controller (lib/ai).
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
 import { applySetting, openPage, openSetting, putInPlan, stageInParams, useApplied, type PutResult } from "../lib/ai/apply";
 import { fmtDuration } from "../lib/mission";
@@ -159,7 +159,42 @@ function Chat({ ok }: { ok: boolean }) {
 }
 
 function UserBubble({ text }: { text: string }) {
-  return <div className="self-end max-w-[85%] rounded-[10px_10px_2px_10px] border border-line bg-raised px-2.5 py-1.5 text-sm whitespace-pre-wrap">{text}</div>;
+  return (
+    <div className="group self-end max-w-[85%] flex items-center gap-1">
+      <CopyButton text={text} />
+      <div className="min-w-0 rounded-[10px_10px_2px_10px] border border-line bg-raised px-2.5 py-1.5 text-sm whitespace-pre-wrap">{text}</div>
+    </div>
+  );
+}
+
+// Copies a message's text (the markdown source for answers). Hidden until the
+// message is hovered or the button is focused; always shown on touch screens.
+function CopyButton({ text, className = "" }: { text: string; className?: string }) {
+  const { t } = useTranslation();
+  const [done, setDone] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (
+    <button
+      type="button"
+      className={`btn btn-ghost h-6 w-6 p-0 shrink-0 text-dim hover:text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity ${className}`}
+      title={done ? t("ai.copied") : t("ai.copy")}
+      aria-label={done ? t("ai.copied") : t("ai.copy")}
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(text)
+          .then(() => {
+            setDone(true);
+            window.clearTimeout(timer.current);
+            timer.current = window.setTimeout(() => setDone(false), 1500);
+          })
+          .catch(() => {});
+      }}
+      data-ai-copy
+    >
+      {done ? <Check size={12} className="text-ok" /> : <Copy size={12} />}
+    </button>
+  );
 }
 
 function Answer({ item }: { item: ChatItem }) {
@@ -174,8 +209,11 @@ function Answer({ item }: { item: ChatItem }) {
         </div>
       )}
       {item.text && (
-        <div className="text-sm leading-relaxed text-fg/90">
-          <Markdown text={item.text} />
+        <div className="group flex items-start gap-1">
+          <div className="min-w-0 flex-1 text-sm leading-relaxed text-fg/90">
+            <Markdown text={item.text} />
+          </div>
+          <CopyButton text={item.text} />
         </div>
       )}
       {item.error && (
