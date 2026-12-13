@@ -95,15 +95,23 @@ describe.skipIf(!dir)("warning rules on an ArduCopter SITL flight", () => {
         for (let i = 1; i < fired.length; i++) expect(fired[i].ms - fired[i - 1].ms).toBeGreaterThanOrEqual(30_000);
       });
 
-      it("never fires a rule the flight doesn't meet, nor an armed-only rule on the ground", async () => {
+      it("never fires a rule the flight doesn't meet", async () => {
         const ticks = await load();
         const rules = [
           newRule({ id: "sats", key: "gps_sats", cmp: "lt", value: 6, vehicle: "all" }),
-          // The copter is low before takeoff and after landing, but disarmed then.
-          newRule({ id: "low", key: "alt_rel", cmp: "lt", value: -1, armedOnly: true, vehicle: "all" }),
           newRule({ id: "fast", key: "groundspeed", cmp: "gt", value: 20, vehicle: "all" }),
         ];
         expect(run(ticks, rules, sample)).toEqual([]);
+      });
+
+      it("keeps an armed-only rule quiet on the ground, where the same rule without it fires", async () => {
+        const ticks = await load();
+        // On the ground before arming: low, and disarmed.
+        const ground = ticks.slice(0, ticks.findIndex((k) => k.t.armed));
+        expect(ground.length).toBeGreaterThan(20);
+        const low = { key: "alt_rel", cmp: "lt" as const, value: 1, holdS: 1, repeatS: 0, vehicle: "all" as const };
+        expect(run(ground, [newRule({ ...low, id: "low", armedOnly: true })], sample)).toEqual([]);
+        expect(run(ground, [newRule({ ...low, id: "low", armedOnly: false })], sample)).toHaveLength(1);
       });
 
       it("fires a battery rule when the remaining charge drops below it", async () => {
@@ -155,8 +163,11 @@ describe.skipIf(!dir)("warning rules on an ArduCopter SITL flight", () => {
       for (const k of ticks) {
         const a = activeSample(k.t).read(key);
         const f = fleetSample(k.fleet!).read(key);
-        if (Number.isNaN(a) || Math.abs(a - f) < 0.5) same++;
+        const missing = Number.isNaN(a) || Number.isNaN(f);
+        if (missing ? Number.isNaN(a) && Number.isNaN(f) : Math.abs(a - f) < 0.5) same++;
       }
+      // Every value is known on this flight.
+      expect(ticks.every((k) => Number.isFinite(activeSample(k.t).read(key))), key).toBe(true);
       // The fleet row is a separate snapshot; allow a few ticks where it lags.
       expect(same / ticks.length, key).toBeGreaterThan(0.95);
     }
