@@ -222,6 +222,8 @@ pub struct Telemetry {
     pub high_latency: bool,
     /// HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2.
     pub hl_failures: u16,
+    /// A WiFi telemetry module on the vehicle (see `wifi_bridge.rs`).
+    pub wifi_bridge: Option<crate::wifi_bridge::BridgeKind>,
 
     /// ArduSub: depth, water, lights, camera tilt, gain, leak (see `sub.rs`).
     pub sub: crate::sub::SubTelemetry,

@@ -307,6 +307,8 @@ pub(crate) struct Inner {
     pub(crate) payload: Mutex<crate::payload::Store>,
     /// The active vehicle's ADS-B transponder (see `transponder.rs`).
     pub(crate) transponder: Mutex<crate::transponder::Store>,
+    /// WiFi telemetry modules (MavESP8266, DroneBridge) by vehicle (see `wifi_bridge.rs`).
+    pub(crate) wifi_bridges: Mutex<crate::wifi_bridge::Store>,
     pub(crate) remote_log: Mutex<crate::remote_log::Store>,
     /// Proximity sensors around the active vehicle (see `proximity.rs`).
     pub(crate) proximity: Mutex<crate::proximity::Store>,
@@ -412,6 +414,7 @@ impl Gcs {
                 radio: Default::default(),
                 payload: Default::default(),
                 transponder: Default::default(),
+                wifi_bridges: Default::default(),
                 remote_log: Default::default(),
                 proximity: Default::default(),
                 battery: Default::default(),
@@ -1032,6 +1035,8 @@ impl Gcs {
         self.proximity_on_message(&hdr, &msg);
         // Batteries: from the autopilot or a smart battery of its own.
         self.battery_on_message(&hdr, &msg);
+        // WiFi modules: their own component.
+        self.wifi_bridge_on_message(&hdr, &msg);
         // Only the autopilot component drives the state (ignore cameras, gimbals...).
         if hdr.component_id != self.inner.target_comp.load(Ordering::SeqCst) {
             match msg {
@@ -1203,6 +1208,7 @@ impl Gcs {
             MavCmd::MAV_CMD_REQUEST_MESSAGE,
             [242.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         );
+        self.wifi_bridge_probe();
         if let Err(e) = self.fetch_params() {
             log::warn!("parameter download failed: {e}");
             return;
@@ -1438,6 +1444,7 @@ impl Gcs {
     pub fn telemetry(&self) -> Telemetry {
         let mut t = self.inner.state.lock().unwrap().snapshot();
         t.high_latency = self.on_high_latency();
+        t.wifi_bridge = self.wifi_bridge_kind(t.sysid);
         self.patch_replay_telemetry(&mut t);
         t
     }

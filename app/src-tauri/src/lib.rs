@@ -1311,6 +1311,37 @@ async fn transponder_callsign(state: State<'_, AppState>, callsign: String) -> C
     blocking(&state.gcs, move |g| g.transponder_callsign(&callsign)).await
 }
 
+// ------------------------------------------------------------------ WiFi module
+
+/// The active vehicle's WiFi telemetry module, as last heard.
+#[tauri::command]
+fn wifi_bridge_state(state: State<'_, AppState>) -> mavcraft_core::wifi_bridge::WifiBridgeView {
+    state.gcs.wifi_bridge()
+}
+
+/// Read every setting of the WiFi module.
+#[tauri::command]
+async fn wifi_bridge_read(
+    state: State<'_, AppState>,
+) -> CmdResult<mavcraft_core::wifi_bridge::WifiBridgeView> {
+    blocking(&state.gcs, |g| g.wifi_bridge_read()).await
+}
+
+/// Write the changed settings, save them and restart the module.
+#[tauri::command]
+async fn wifi_bridge_write(
+    state: State<'_, AppState>,
+    settings: mavcraft_core::wifi_bridge::WifiSettings,
+) -> CmdResult<mavcraft_core::wifi_bridge::WifiWriteResult> {
+    blocking(&state.gcs, move |g| g.wifi_bridge_write(&settings)).await
+}
+
+/// Put the WiFi module back to its firmware's defaults and restart it.
+#[tauri::command]
+async fn wifi_bridge_reset(state: State<'_, AppState>) -> CmdResult<()> {
+    blocking(&state.gcs, |g| g.wifi_bridge_reset()).await
+}
+
 // ------------------------------------------------------------------ proximity
 
 /// What the proximity sensors see around the active vehicle, and the
@@ -2345,6 +2376,10 @@ pub fn run() {
             batteries,
             payload_search,
             transponder_state,
+            wifi_bridge_state,
+            wifi_bridge_read,
+            wifi_bridge_write,
+            wifi_bridge_reset,
             serial_ports_gcs,
             transponder_control,
             transponder_callsign,

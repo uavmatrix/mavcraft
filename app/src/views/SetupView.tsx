@@ -41,6 +41,7 @@ import { TransponderPage } from "./setup/hardware/TransponderPage";
 import { RemoteIdPage } from "./setup/hardware/RemoteIdPage";
 import { CanPage } from "./setup/hardware/CanPage";
 import { OsdPage } from "./setup/hardware/OsdPage";
+import { WifiPage } from "./setup/hardware/WifiPage";
 import { openWizard, useWizard, WizardFooter, WizardNav, WizardReview } from "./setup/Wizard";
 import { useWizardUi, WIZARD_STEPS, type WizardStep } from "../lib/setupWizard";
 import { SerialPage } from "./setup/hardware/SerialPage";
@@ -96,6 +97,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const magBusy = useCal((s) => s.mag.running);
   const motBusy = useCal((s) => s.mot.running);
   const cls = useApp((s) => s.t?.class);
+  const wifiBridge = useApp((s) => !!s.t?.wifi_bridge);
   const heli = heliFrame(fw, params);
   // Heli firmware has no motor test or ESC calibration ("Disabled on heli").
   // Notch setup reads ArduPilot logs; PX4 has its own filter tools.
@@ -108,7 +110,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
         ? heliPageApplies(p, fw, params)
         : heli && (p === "motors" || p === "esc")
           ? false
-          : !isHardware(p) || hardwarePageApplies(p, fw, cls, params);
+          : !isHardware(p) || hardwarePageApplies(p, fw, cls, params, wifiBridge);
   const px4Cal = usePx4Cal((s) => s.cal);
   const joyOn = useJoy((s) => !!s.status?.enabled);
   const rtkOn = useRtk((s) => !!s.status && s.status.state !== "off");
@@ -230,6 +232,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                 {page === "remoteid" && <RemoteIdPage />}
                 {page === "compassmot" && <CompassMotPage />}
                 {page === "osd" && <OsdPage />}
+                {page === "wifi" && <WifiPage />}
               </>
             )
           ) : fw === "px4" ? (

@@ -1403,6 +1403,7 @@
       "can": "DroneCAN",
       "osd": "OSD",
       "serial": "Serial ports",
+      "wifi": "WiFi module",
       "heliSwash": "Swashplate",
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor",
@@ -1659,6 +1660,7 @@
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
       "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap",
+      "wifi": "wifi wlan esp8266 esp32 mavesp8266 dronebridge telemetry module ssid password access point client station udp bridge",
       "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential",
       "sub": "sub rov underwater lights gain leak depth buttons ardusub"
     },
