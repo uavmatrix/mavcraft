@@ -15,7 +15,7 @@ import {
   type PairingState,
 } from "./core";
 import { errorText, loadProfile, popAutopilot, run } from "./actions";
-import { live, useApp } from "./store";
+import { live, useApp, vehicleSwitches } from "./store";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks } from "./savedFleets";
@@ -317,7 +317,9 @@ export function activeNow(): number | null {
  * fleet list's flag, not `activeNow()`, on purpose: while a switch is under
  * way the bar still names the old drone, so writes carry the old drone
  * (lib/boundCommands.ts) and the core, already on the new one, refuses them
- * rather than letting them land on a drone the screen doesn't name yet.
+ * rather than letting them land on a drone the screen doesn't name yet. The
+ * flag moves to the new drone as soon as the core says it switched
+ * (`activeVehicle`), without waiting for the next fleet list.
  */
 export function shownSysid(): number | null {
   return shownOf(useFleet.getState().vehicles, useApp.getState().t?.sysid);
@@ -334,6 +336,12 @@ export function useShownSysid(): number | null {
   return fromFleet ?? (fromT || null);
 }
 setShownVehicle(shownSysid);
+
+/** `list` with only `sysid` marked active (the core already switched to it). */
+export function withActive(list: FleetVehicle[], sysid: number): FleetVehicle[] {
+  if (!list.some((v) => v.sysid === sysid)) return list;
+  return list.every((v) => v.active === (v.sysid === sysid)) ? list : list.map((v) => (v.active === (v.sysid === sysid) ? v : { ...v, active: v.sysid === sysid }));
+}
 
 /** Forget switch bookkeeping (links closed; tests). */
 export function resetActiveSwitch() {
@@ -711,6 +719,10 @@ export async function refreshLinks() {
 const homeWatch = newHomeWatch();
 
 function onFleet(list: FleetVehicle[]) {
+  // The list has caught up with the last switch (or that vehicle is gone): trust its flags again.
+  if (knownActive !== null && (!list.some((v) => v.sysid === knownActive) || list.some((v) => v.active && v.sysid === knownActive))) knownActive = null;
+  // A list read before the last switch still marks the old drone: keep naming the new one.
+  if (knownActive !== null) list = withActive(list, knownActive);
   fleetLive.vehicles = list;
   fleetLive.rev++;
   // Only one window writes old loiter radii back, or two jobs would race.
@@ -733,8 +745,6 @@ function onFleet(list: FleetVehicle[]) {
   const f = useFleet.getState();
   const present = new Set(list.map((v) => v.sysid));
   const selection = f.selection.filter((s) => present.has(s));
-  // The list has caught up with the last switch (or that vehicle is gone): trust its flags again.
-  if (knownActive !== null && (!present.has(knownActive) || list.some((v) => v.active && v.sysid === knownActive))) knownActive = null;
   f.set({ vehicles: list, selection: selection.length === f.selection.length ? f.selection : selection });
   // Fetch each new vehicle's modes once, for the Mode menu and plans, and
   // again if the ID comes back as another kind of vehicle.
@@ -765,7 +775,10 @@ async function onEvent(e: CoreEvent) {
       break;
     case "activeVehicle": {
       knownActive = e.sysid;
-      f.set({ switching: null });
+      vehicleSwitches.n++;
+      // Name the new drone everywhere now, not at the next fleet list: its
+      // kept parameters can arrive right after this.
+      f.set({ switching: null, vehicles: withActive(f.vehicles, e.sysid) });
       live.trail = [...(fleetLive.trails[e.sysid] ?? [])];
       live.trailRev++;
       const keepMission = s.missionDirty;
@@ -779,6 +792,7 @@ async function onEvent(e: CoreEvent) {
         paramsChanged: {},
         paramDefaults: {},
         paramProgress: null,
+        paramsOf: null,
         ...(keepMission ? {} : { mission: [], selectedWp: null }),
       });
       resetGeoForVehicle();

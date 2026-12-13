@@ -183,10 +183,10 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
             "mavcraft::tracker",
             format!("antenna tracker #{sysid} lost"),
         ),
-        E::ParamsLoaded { count } => (
+        E::ParamsLoaded { sysid, count } => (
             Level::Info,
             "mavcraft::params",
-            format!("{count} parameters loaded"),
+            format!("{count} parameters loaded from vehicle {sysid}"),
         ),
         E::LogStarted { path } => (
             Level::Info,

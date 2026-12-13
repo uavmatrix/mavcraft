@@ -174,7 +174,10 @@ pub enum CoreEvent {
         received: usize,
         total: usize,
     },
+    /// The parameters of `sysid` are all here (downloaded, or from the
+    /// cache when it became active again); read them with `params`.
     ParamsLoaded {
+        sysid: u8,
         count: usize,
     },
     /// Firmware defaults became known; read them with `param_defaults`.
@@ -2357,7 +2360,10 @@ impl Gcs {
             }
         }
         if let Ok(n) = res {
-            self.emit(CoreEvent::ParamsLoaded { count: n });
+            self.emit(CoreEvent::ParamsLoaded {
+                sysid: sys,
+                count: n,
+            });
         }
         res
     }
@@ -2385,6 +2391,65 @@ impl Gcs {
 
     pub fn params(&self) -> Vec<Param> {
         self.inner.params.lock().unwrap().list()
+    }
+
+    /// Read a few parameters by name, such as the ones a feature adds once it
+    /// is switched on (`CHUTE_*` after `CHUTE_ENABLED`): far quicker than
+    /// downloading the whole list again. Returns the ones the vehicle has;
+    /// names it doesn't know are left out after two tries.
+    pub fn read_params(&self, names: &[String]) -> Result<Vec<Param>, Error> {
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
+        let (sys, comp) = self.require_vehicle()?;
+        self.require_fast_link()?;
+        let have = |s: &ParamStore| -> Vec<Param> {
+            names.iter().filter_map(|n| s.get(n).cloned()).collect()
+        };
+        let sub = self.subscribe();
+        // Values held from before are read again too: they may have changed.
+        let mut got: std::collections::BTreeSet<&str> = Default::default();
+        for _ in 0..2 {
+            let wanted: Vec<&String> = names.iter().filter(|n| !got.contains(n.as_str())).collect();
+            if wanted.is_empty() {
+                break;
+            }
+            for n in &wanted {
+                self.send(&MavMessage::PARAM_REQUEST_READ(PARAM_REQUEST_READ_DATA {
+                    param_index: -1,
+                    target_system: sys,
+                    target_component: comp,
+                    param_id: n.as_str().into(),
+                }))?;
+            }
+            let until = Instant::now() + Duration::from_millis(1200);
+            while got.len() < names.len() {
+                let left = until.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    break;
+                }
+                match sub.0.recv_timeout(left.min(Duration::from_millis(250))) {
+                    Ok(MavMessage::PARAM_VALUE(p)) => {
+                        let id = params::id_str(&p.param_id);
+                        if let Some(n) = names.iter().find(|n| **n == id) {
+                            got.insert(n.as_str());
+                        }
+                    }
+                    Ok(_) | Err(RecvTimeoutError::Timeout) => {}
+                    Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
+                }
+                if self.inner.active_gen.load(Ordering::SeqCst) != gen {
+                    return Err(Error::Cancelled);
+                }
+            }
+        }
+        // Stored by the message handler as they arrived.
+        let s = self.inner.params.lock().unwrap();
+        if self.inner.active_gen.load(Ordering::SeqCst) != gen {
+            return Err(Error::Cancelled);
+        }
+        Ok(have(&s)
+            .into_iter()
+            .filter(|p| got.contains(p.name.as_str()))
+            .collect())
     }
 
     /// Firmware default values, where known (empty when the vehicle can't tell).

@@ -9,6 +9,7 @@ import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
 import { SetupVehicleBar } from "../components/SetupVehicleBar";
+import { VehicleParamsGate } from "../components/VehicleParamsLoading";
 import { FilesPage } from "./tools/FilesPage";
 import { FirmwarePage } from "./tools/FirmwarePage";
 import { AppLogPage } from "./tools/AppLogPage";
@@ -62,6 +63,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
       {VEHICLE_TOOLS.has(page) && <SetupVehicleBar />}
+      <VehicleParamsGate off={!VEHICLE_TOOLS.has(page)}>
       <div className="flex-1 min-h-0 flex">
       <nav hidden={!!only} className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
@@ -102,6 +104,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         {page === "applog" && <AppLogPage />}
       </div>
       </div>
+      </VehicleParamsGate>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, CircleSlash, Info } from "lucide-react";
 import { core } from "../../../lib/core";
-import { errorText, run } from "../../../lib/actions";
+import { errorText, readNewParams, run } from "../../../lib/actions";
 import { channelWith, moveAssignment, servoChannels } from "../../../lib/hardware";
 import {
   AUX_3POS,
@@ -36,6 +36,7 @@ import { SlideToConfirm } from "../../../components/SlideToConfirm";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { ChannelSelect, Notice } from "./common";
+import { ParamsFetching } from "../../../components/VehicleParamsLoading";
 
 export function ParachutePage() {
   const px4 = useApp((s) => s.t?.firmware === "px4");
@@ -44,6 +45,13 @@ export function ParachutePage() {
 
 const RC_CHANNELS = Array.from({ length: 16 }, (_, i) => i + 1);
 const HOLDS = [1000, 2000, 3000];
+/** What ArduPilot adds once CHUTE_ENABLED is on. */
+const CHUTE_PARAMS = ["CHUTE_TYPE", "CHUTE_SERVO_ON", "CHUTE_SERVO_OFF", "CHUTE_ALT_MIN", "CHUTE_DELAY_MS", "CHUTE_CRT_SINK", "CHUTE_OPTIONS"];
+
+/** Read `names` (the ones a switch just added); the whole list again only if `need` didn't come. */
+async function fetchAdded(names: string[], need: string[]) {
+  if (!(await readNewParams(names, need))) await core.refreshParams().catch(() => undefined);
+}
 
 function ApParachutePage() {
   const { t } = useTranslation();
@@ -60,6 +68,16 @@ function ApParachutePage() {
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [hold, setHold] = useState(2000);
   const [safe, setSafe] = useState(false);
+  // Settings that appear once it is switched on are on their way.
+  const [fetching, setFetching] = useState(false);
+  const fetchSettings = async (names: string[], need: string[]) => {
+    setFetching(true);
+    try {
+      await fetchAdded(names, need);
+    } finally {
+      setFetching(false);
+    }
+  };
 
   const list = problems(params);
   const stops = blocking(list);
@@ -77,12 +95,13 @@ function ApParachutePage() {
     if (!writes.length) return;
     await run(core.setParams(writes), okKey);
     // A relay's pin (RELAYn_PIN) only shows up once the relay has a function.
-    if (writes.some(([n, v]) => /^RELAY\d+_FUNCTION$/.test(n) && v !== 0)) void core.refreshParams().catch(() => undefined);
+    const relays = writes.filter(([n, v]) => /^RELAY\d+_FUNCTION$/.test(n) && v !== 0).map(([n]) => n.replace(/_FUNCTION$/, ""));
+    if (relays.length) await fetchSettings(relays.flatMap((r) => [`${r}_PIN`, `${r}_DEFAULT`, `${r}_INVERTED`]), relays.map((r) => `${r}_PIN`));
   };
   const enable = async (on: boolean) => {
-    await run(core.setParam("CHUTE_ENABLED", on ? 1 : 0));
-    // The rest of CHUTE_* only shows up once it is on.
-    if (on && params.CHUTE_TYPE === undefined) void core.refreshParams().catch(() => undefined);
+    if ((await run(core.setParam("CHUTE_ENABLED", on ? 1 : 0))) === undefined) return;
+    // The rest of CHUTE_* only shows up once it is on: read just those.
+    if (on && params.CHUTE_TYPE === undefined) await fetchSettings(CHUTE_PARAMS, ["CHUTE_TYPE"]);
   };
   const setMech = (m: "servo" | "relay") => void write([["CHUTE_TYPE", m === "servo" ? TYPE_SERVO : 0]]);
   const setOpt = (bit: number, on: boolean) => void write([["CHUTE_OPTIONS", on ? opts | bit : opts & ~bit]]);
@@ -156,6 +175,17 @@ function ApParachutePage() {
           </button>
         </div>
       </Row>
+
+      {enabled === 1 && type === undefined && (fetching ? (
+        <ParamsFetching what={t("hardware.chute.settingsWhat")} />
+      ) : (
+        <div className="mx-3 my-2 flex items-center gap-2 text-[12px] text-dim" data-chute-settings-missing>
+          <span className="flex-1">{t("hardware.chute.settingsMissing")}</span>
+          <button className="btn h-7" onClick={() => void fetchSettings(CHUTE_PARAMS, ["CHUTE_TYPE"])}>
+            {t("hardware.chute.loadSettings")}
+          </button>
+        </div>
+      ))}
 
       {type !== undefined && (
         <>

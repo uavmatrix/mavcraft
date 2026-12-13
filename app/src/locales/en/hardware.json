@@ -372,6 +372,9 @@
       "landed": "Refused: the vehicle is landed",
       "tooLow": "Refused: below the minimum altitude",
       "dismiss": "Dismiss"
-    }
+    },
+    "settingsWhat": "the parachute settings",
+    "settingsMissing": "The parachute is on, but its settings haven't arrived.",
+    "loadSettings": "Load them"
   }
 }

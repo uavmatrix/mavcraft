@@ -21,6 +21,9 @@ export type VehicleIconStyle = "outline" | "solid";
 /** The latest telemetry, updated at up to 30 Hz outside React. The HUD and map
  *  read this directly in their animation loops; React components use `useVehicle`
  *  which is refreshed at 5 Hz. */
+/** Counts active-vehicle switches, so work started for one vehicle can tell another took over. */
+export const vehicleSwitches = { n: 0 };
+
 export const live: {
   t: Telemetry | null;
   at: number;
@@ -643,6 +646,8 @@ export interface AppStore {
   /** Parameters written since connecting. */
   paramsChanged: Record<string, true>;
   paramProgress: { received: number; total: number } | null;
+  /** The vehicle whose parameters `params` holds; null until they are all here. */
+  paramsOf: number | null;
   // mission (editor copy; item 0 is home for ArduPilot)
   mission: MissionItem[];
   missionDirty: boolean;
@@ -758,6 +763,7 @@ export const useApp = create<AppStore>((set, get) => ({
   paramDefaults: {},
   paramsChanged: {},
   paramProgress: null,
+  paramsOf: null,
   mission: [],
   missionDirty: false,
   missionProgress: null,

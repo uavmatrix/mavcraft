@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { rowWindow } from "../lib/rowWindow";
 import { useTranslation } from "react-i18next";
 import { SetupVehicleBar } from "../components/SetupVehicleBar";
+import { VehicleParamsGate } from "../components/VehicleParamsLoading";
 import { shownSysid, useShownSysid } from "../lib/fleet";
 import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search, Sparkles, X } from "lucide-react";
 import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
@@ -287,6 +288,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
       <SetupVehicleBar />
+      <VehicleParamsGate>
       <div className="flex-1 min-h-0 flex relative">
       {compare ? (
         <ParamCompare
@@ -550,6 +552,7 @@ export function ParamsView({ windowed = false, filter, filterSeq }: { windowed?:
         </>
       )}
       </div>
+      </VehicleParamsGate>
     </div>
   );
 }
