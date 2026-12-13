@@ -11,15 +11,40 @@ export type AccelPose = (typeof ACCEL_POSES)[number];
 export const ACCEL_SUCCESS = 16777215;
 export const ACCEL_FAILED = 16777216;
 
-/** CSS 3D body rotation for each pose (applied before the camera tilt). */
+/** CSS 3D body rotation for each pose (applied before the camera tilt).
+ *  Body axes as CSS has them: x right, y toward the tail (the nose is at -y),
+ *  z up out of the ground. rotateX(+90°) sends the nose into the ground. */
 export const POSE_TRANSFORM: Record<AccelPose, string> = {
   level: "rotateY(0deg)",
   left: "rotateY(-90deg)",
   right: "rotateY(90deg)",
-  noseDown: "rotateX(-90deg)",
-  noseUp: "rotateX(90deg)",
+  noseDown: "rotateX(90deg)",
+  noseUp: "rotateX(-90deg)",
   back: "rotateY(180deg)",
 };
+
+/** Whether the vehicle stands on an edge in `pose` (a side, its nose or its
+ *  tail) rather than lying flat, so the picture lifts it onto the ground. */
+export const POSE_UPRIGHT: Record<AccelPose, boolean> = {
+  level: false,
+  left: true,
+  right: true,
+  noseDown: true,
+  noseUp: true,
+  back: false,
+};
+
+/** Where `pose` moves a body point (x right, y toward the tail, z up): the
+ *  rotation POSE_TRANSFORM gives CSS, so tests can check each picture. */
+export function poseRotate(pose: AccelPose, [x, y, z]: [number, number, number]): [number, number, number] {
+  const m = /rotate([XY])\((-?\d+)deg\)/.exec(POSE_TRANSFORM[pose]);
+  if (!m) return [x, y, z];
+  const a = (Number(m[2]) * Math.PI) / 180;
+  const c = Math.round(Math.cos(a));
+  const sn = Math.round(Math.sin(a));
+  // The CSS rotateX / rotateY matrices.
+  return m[1] === "X" ? [x, y * c - z * sn, y * sn + z * c] : [x * c + z * sn, y, -x * sn + z * c];
+}
 
 /** Expected attitude (deg) for each pose, to hint when the vehicle looks right. */
 const POSE_ATTITUDE: Record<AccelPose, { roll?: number; pitch?: number }> = {

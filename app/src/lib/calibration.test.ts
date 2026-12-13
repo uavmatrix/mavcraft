@@ -11,6 +11,9 @@ import {
   motorCount,
   motorLetter,
   poseMatches,
+  poseRotate,
+  POSE_UPRIGHT,
+  ACCEL_POSES,
   rcResults,
   setTrims,
   type RcRange,
@@ -250,5 +253,27 @@ describe("compass-motor calibration state", () => {
     expect(motOnText({ ...running, running: false }, "Failed")).toMatchObject({ result: "failed" });
     expect(motOnText(running, "Current")).toBe(running);
     expect(motOnText(MOT_IDLE, "Failed")).toBe(MOT_IDLE);
+  });
+});
+
+describe("pose pictures", () => {
+  // Body axes as the picture uses them: x right, y toward the tail, z up.
+  const NOSE: [number, number, number] = [0, -1, 0];
+  const TOP: [number, number, number] = [0, 0, 1];
+  const RIGHT: [number, number, number] = [1, 0, 0];
+  const up = (v: [number, number, number]) => Math.round(v[2]);
+
+  it("points the nose into the ground for nose down and up for nose up", () => {
+    expect(up(poseRotate("noseDown", NOSE))).toBe(-1);
+    expect(up(poseRotate("noseUp", NOSE))).toBe(1);
+  });
+  it("puts the named side on the ground", () => {
+    expect(up(poseRotate("left", RIGHT))).toBe(1);
+    expect(up(poseRotate("right", RIGHT))).toBe(-1);
+    expect(up(poseRotate("level", TOP))).toBe(1);
+    expect(up(poseRotate("back", TOP))).toBe(-1);
+  });
+  it("stands every edge pose on the ground and lays the flat ones down", () => {
+    for (const p of ACCEL_POSES) expect(POSE_UPRIGHT[p]).toBe(up(poseRotate(p, TOP)) === 0);
   });
 });

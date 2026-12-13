@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { ACCEL_POSES, POSE_TRANSFORM, poseMatches, useCal, type AccelPose } from "../../lib/calibration";
+import { ACCEL_POSES, POSE_TRANSFORM, POSE_UPRIGHT, poseMatches, useCal, type AccelPose } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
 import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
 import { SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
 
-/** A small drone drawn in CSS 3D, turned into `pose`. Orange top, grey belly,
- *  arrow at the nose. Seen from behind and above. */
+/** A small drone drawn in CSS 3D, turned into `pose` and standing on a patch
+ *  of ground, so which way is down is never in doubt. Orange top, grey belly,
+ *  an arrow at the nose on both faces. Seen from behind and above. */
 export function Pose3D({ pose, size = 150 }: { pose: AccelPose; size?: number }) {
   const s = size;
   const arm = s * 0.36;
@@ -42,23 +43,24 @@ export function Pose3D({ pose, size = 150 }: { pose: AccelPose; size?: number })
         className={top ? "bg-primary" : "bg-dim"}
         style={{ position: "absolute", left: s * 0.36, top: s * 0.3, width: s * 0.28, height: s * 0.4, borderRadius: 6 }}
       />
-      {top && (
-        <div
-          className="border-b-fg"
-          style={{
-            position: "absolute",
-            left: s / 2 - s * 0.07,
-            top: s * 0.12,
-            width: 0,
-            height: 0,
-            borderLeft: `${s * 0.07}px solid transparent`,
-            borderRight: `${s * 0.07}px solid transparent`,
-            borderBottom: `${s * 0.12}px solid var(--fg)`,
-          }}
-        />
-      )}
+      {/* On the belly too, so nose down (belly to the camera) shows the nose. */}
+      <div
+        style={{
+          position: "absolute",
+          left: s / 2 - s * 0.07,
+          top: s * 0.12,
+          width: 0,
+          height: 0,
+          borderLeft: `${s * 0.07}px solid transparent`,
+          borderRight: `${s * 0.07}px solid transparent`,
+          borderBottom: `${s * 0.12}px solid ${top ? "var(--fg)" : "var(--primary)"}`,
+        }}
+      />
     </div>
   );
+  // On an edge the body reaches arm·sin45° + motor radius from its centre;
+  // lying flat, only its thickness.
+  const lift = POSE_UPRIGHT[pose] ? s * 0.39 : 4;
   return (
     <div style={{ width: s, height: s, perspective: s * 5 }} className="relative">
       <div
@@ -66,12 +68,32 @@ export function Pose3D({ pose, size = 150 }: { pose: AccelPose; size?: number })
           position: "absolute",
           inset: 0,
           transformStyle: "preserve-3d",
-          transform: `rotateX(55deg) rotateZ(-32deg) ${POSE_TRANSFORM[pose]}`,
-          transition: "transform 650ms cubic-bezier(.3,.7,.3,1)",
+          transform: `scale(0.78) translateY(${s * 0.2}px) rotateX(58deg) rotateZ(-32deg)`,
         }}
       >
-        {drawFace({ top: true })}
-        {drawFace({ top: false })}
+        <div
+          aria-hidden
+          className="border border-line"
+          style={{
+            position: "absolute",
+            inset: -s * 0.08,
+            borderRadius: s * 0.08,
+            background: "radial-gradient(circle, rgb(0 0 0 / 0.45) 0 22%, transparent 55%), var(--raised)",
+            opacity: 0.85,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            transformStyle: "preserve-3d",
+            transform: `translateZ(${lift}px) ${POSE_TRANSFORM[pose]}`,
+            transition: "transform 650ms cubic-bezier(.3,.7,.3,1)",
+          }}
+        >
+          {drawFace({ top: true })}
+          {drawFace({ top: false })}
+        </div>
       </div>
     </div>
   );
