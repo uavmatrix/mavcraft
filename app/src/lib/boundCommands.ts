@@ -27,6 +27,8 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "mag_cal_fixed_yaw",
   "mag_cal_start",
   "motor_test",
+  "parachute",
+  "parachute_test",
   "px4_cal_start",
   "px4_set_airframe",
   "rc_cal_save",

@@ -227,6 +227,8 @@ pub struct Telemetry {
 
     /// ArduSub: depth, water, lights, camera tilt, gain, leak (see `sub.rs`).
     pub sub: crate::sub::SubTelemetry,
+    /// Parachute released or refused, from the vehicle's text (see `parachute.rs`).
+    pub chute: crate::parachute::ChuteTelemetry,
 
     /// Increments every time a message updates the state.
     pub seq: u64,
@@ -507,6 +509,7 @@ impl VehicleState {
         fin(&mut t.link_loss_pct);
         let now = self.elapsed_ms();
         t.sub.tick(&t.mode, t.has_nav, now);
+        t.chute.tick(now);
         t
     }
 
@@ -567,6 +570,7 @@ impl VehicleState {
         let now_ms = self.elapsed_ms();
         let t = &mut self.telemetry;
         t.sub.apply(t.class, now_ms, msg);
+        t.chute.apply(now_ms, msg);
         t.seq += 1;
         match msg {
             MavMessage::HEARTBEAT(h) => {

@@ -56,6 +56,7 @@
     "rangefinder": { "what": "Set up a downward or forward distance sensor (lidar, sonar, radar) and check its live reading.", "needs": ["A rangefinder wired to a serial port, I2C or CAN"] },
     "flow": { "what": "Set up an optical flow sensor so the vehicle can hold position without GPS.", "needs": ["An optical flow sensor", "A downward rangefinder"] },
     "gimbal": { "what": "Set up a camera gimbal: its type, angle limits and RC control.", "needs": ["A gimbal on a serial port, CAN or servo outputs"] },
+    "parachute": { "what": "Set up a recovery parachute: the output or relay that fires it, when it may fire, an RC switch, and a ground test.", "needs": ["ArduCopter or ArduPlane (PX4: flight termination with a Parachute output)", "A parachute release on a servo output or a relay"] },
     "sub": { "what": "ArduSub's joystick buttons, lights, camera tilt and leak detector.", "needs": ["An ArduSub vehicle"] },
     "transponder": { "what": "Set up an ADS-B transponder or receiver: callsign, ICAO address, squawk and what it sends.", "needs": ["An ADS-B transponder or receiver wired to a serial port"] },
     "remoteid": { "what": "Set up Remote ID broadcast: operator location, IDs and arming checks, as many countries require.", "needs": ["A Remote ID module, or a board with Remote ID built in", "Firmware built with Open Drone ID"] },

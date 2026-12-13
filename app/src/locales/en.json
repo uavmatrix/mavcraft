@@ -1393,6 +1393,7 @@
       "rangefinder": "Rangefinder",
       "flow": "Optical flow",
       "gimbal": "Gimbal",
+      "parachute": "Parachute",
       "tuning": "Basic tuning",
       "tuningExt": "Extended tuning",
       "tuningGraph": "Tuning graph",
@@ -1656,6 +1657,7 @@
       "rangefinder": "rangefinder lidar sonar distance height altitude",
       "flow": "optical flow optflow gps-denied calibrate",
       "gimbal": "gimbal mount camera tilt pan",
+      "parachute": "parachute chute recovery release deploy canister crash flight termination chute_enabled",
       "transponder": "adsb ads-b transponder squawk ident icao callsign mode s 1090 uat ping sagetech",
       "remoteid": "remote id rid opendroneid open drone id odid operator id serial number faa easa broadcast did_enable",
       "can": "dronecan uavcan can bus node nodes periph peripheral firmware update esc gps",
@@ -4961,7 +4963,8 @@
       "alt": "Climbs or descends where it is, then holds.",
       "speed": "Changes the speed it flies or drives at.",
       "loiter": "The radius planes circle at. Shows on planes only.",
-      "abortLanding": "Go-around. Shows only while landing in a mission."
+      "abortLanding": "Go-around. Shows only while landing in a mission.",
+      "parachute": "Releases the parachute: motors stop. Shows only while armed with the parachute set up; always asks for a hold or a slide."
     },
     "addButton": "Add a button",
     "addHint": "Pause, Altitude, Speed and your own buttons in one small row",

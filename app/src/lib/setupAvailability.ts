@@ -73,6 +73,7 @@ const OFF: Partial<Record<Firmware, Partial<Record<HardwarePage, [string, number
     rangefinder: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): [string, number] => [`RNGFND${n}_TYPE`, 0]),
     flow: [["FLOW_TYPE", 0]],
     gimbal: [["MNT1_TYPE", 0]],
+    parachute: [["CHUTE_ENABLED", 0]],
     transponder: [["ADSB_TYPE", 0]],
     remoteid: [["DID_ENABLE", 0]],
     osd: [["OSD_TYPE", 0]],
@@ -134,6 +135,8 @@ export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = 
 function whyNot(page: HardwarePage, fw: Firmware | null | undefined, cls: VehicleClass | null | undefined, p: Params): Unavailable {
   if (page === "wifi") return "noWifiModule";
   if (page === "sub" && cls !== "sub") return "subOnly";
+  // AP_Parachute is in ArduCopter and ArduPlane only.
+  if (page === "parachute" && fw === "ardupilot" && cls !== "copter" && cls !== "plane") return "notForVehicle";
   if (page === "compassmot" && (fw !== "ardupilot" || cls !== "copter")) return fw === "px4" ? "ardupilotOnly" : "copterOnly";
   if (fw === "px4") {
     if (page === "serial" || page === "can" || page === "servos" || page === "osd") return "ardupilotOnly";

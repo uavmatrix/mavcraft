@@ -6,6 +6,7 @@ import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { LeakBanner } from "../components/LeakBanner";
+import { ChuteBanner } from "../components/ChuteBanner";
 import { TrafficPanel } from "../components/TrafficPanel";
 import { FlightCard } from "../components/FlightCard";
 import { ResumeCard } from "../components/ResumeCard";
@@ -131,6 +132,7 @@ export function FlyView() {
         {isPhone && videoMain && !replaying && <CamChip />}
         <TrafficBanner />
         <LeakBanner />
+        <ChuteBanner />
         <TrafficPanel />
         <FlightCard />
         <ResumeCard />

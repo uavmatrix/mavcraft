@@ -3209,7 +3209,13 @@ impl Gcs {
     /// whether or not the job was cancelled since: only if the vehicle on
     /// this id is still the same kind and still holds our `temp` value (so a
     /// newer edit by someone else stays). Bounded: a few attempts.
-    fn restore_param(&self, v: &Target, name: &str, temp: f64, original: f64) -> Result<(), Error> {
+    pub(crate) fn restore_param(
+        &self,
+        v: &Target,
+        name: &str,
+        temp: f64,
+        original: f64,
+    ) -> Result<(), Error> {
         match self.fleet_target(v.sys) {
             Ok(now) if same_vehicle(now.kind, v.kind) => {}
             Ok(_) => return Err(Error::VehicleChanged),
@@ -3346,6 +3352,23 @@ impl Gcs {
         p: [f32; 7],
         what: &str,
     ) -> Result<(), Error> {
+        self.command_to_inner(Some(job), v, cmd, p, what)
+    }
+
+    /// COMMAND_LONG to one vehicle by id, outside any fleet job: it reaches
+    /// that vehicle whichever one is active meanwhile.
+    pub(crate) fn command_on(&self, v: &Target, cmd: MavCmd, p: [f32; 7]) -> Result<(), Error> {
+        self.command_to_inner(None, v, cmd, p, "")
+    }
+
+    fn command_to_inner(
+        &self,
+        job: Option<u64>,
+        v: &Target,
+        cmd: MavCmd,
+        p: [f32; 7],
+        what: &str,
+    ) -> Result<(), Error> {
         let sub = self.fleet_subscribe();
         // What the vehicle says while answering: a refusal usually comes with
         // its reason ("PreArm: …", "Mode change to AUTO failed: …").
@@ -3359,17 +3382,19 @@ impl Gcs {
             }
         };
         for attempt in 0..v.attempts() {
-            if !self.is_current(job, v.sys) {
-                return Err(Error::Cancelled);
+            if let Some(job) = job {
+                if !self.is_current(job, v.sys) {
+                    return Err(Error::Cancelled);
+                }
+                self.step(
+                    job,
+                    v.sys,
+                    FleetStep::Sending {
+                        what: what.into(),
+                        attempt: attempt + 1,
+                    },
+                );
             }
-            self.step(
-                job,
-                v.sys,
-                FleetStep::Sending {
-                    what: what.into(),
-                    attempt: attempt + 1,
-                },
-            );
             self.tx(
                 &*v.conn()?,
                 &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
