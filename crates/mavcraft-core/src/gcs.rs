@@ -340,6 +340,8 @@ pub(crate) struct Inner {
     formations: Mutex<std::collections::BTreeMap<u8, formation::Formation>>,
     /// Antenna trackers heard on the links.
     pub(crate) trackers: Mutex<crate::tracker::Store>,
+    /// One servo test at a time: an ACK can't tell which axis it answers.
+    pub(crate) tracker_servo_test: Mutex<()>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
     /// Balloon and rocket flight tracking of the active vehicle.
@@ -439,6 +441,7 @@ impl Gcs {
                 follow: Default::default(),
                 formations: Default::default(),
                 trackers: Default::default(),
+                tracker_servo_test: Mutex::new(()),
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),

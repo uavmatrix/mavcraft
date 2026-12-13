@@ -1266,6 +1266,8 @@ export interface TrackerView {
   targetChosen: boolean;
   forwarded: number;
   forwardAgeMs: number | null;
+  /** PWM on outputs 1..16 (SERVO_OUTPUT_RAW); empty when the tracker doesn't say. */
+  servoOut: number[];
 }
 export type FormationShape = "vee" | "lineAbreast" | "column" | "echelonRight" | "echelonLeft" | "diamond" | "box" | "circle";
 export interface FormationSettings {
@@ -1598,6 +1600,9 @@ export const core = {
   trackerSetTarget: (sysid: number, target: number | null) => invoke<void>("tracker_set_target", { sysid, target }),
   trackerMode: (sysid: number, mode: "AUTO" | "STOP") => invoke<void>("tracker_mode", { sysid, mode }),
   trackerSetPosition: (sysid: number, lat: number, lon: number, alt: number) => invoke<void>("tracker_set_position", { sysid, lat, lon, alt }),
+  trackerReadParams: (sysid: number, names: string[]) => invoke<Record<string, number>>("tracker_read_params", { sysid, names }),
+  trackerSetParam: (sysid: number, name: string, value: number) => invoke<number>("tracker_set_param", { sysid, name, value }),
+  trackerTestServo: (sysid: number, axis: "yaw" | "pitch", pwm: number) => invoke<void>("tracker_test_servo", { sysid, axis, pwm }),
   // RTK corrections
   /** Send corrections from `source` to every vehicle, or stop (null). Reconnects on its own. */
   canOpen: (buses: number[]) => invoke<void>("can_open", { buses }),
