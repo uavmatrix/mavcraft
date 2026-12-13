@@ -22,7 +22,8 @@ import { Lead, useLiveFrame } from "./setup/common";
 import { Px4AirframePage } from "./setup/px4/AirframePage";
 import { Px4ActuatorsPage, Px4EscPage } from "./setup/px4/ActuatorsPage";
 import { Px4ArmingPage, Px4ModesPage } from "./setup/px4/ModesPage";
-import { AcflyArmingPage, AcflyModesPage } from "./setup/acfly/AcflyPages";
+import { OrientationPicker } from "../components/BoardOrientation";
+import { AcflyArmingPage, AcflyFramePage, AcflyModesPage } from "./setup/acfly/AcflyPages";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
 import { px4CalBusy, usePx4Cal } from "../lib/px4";
 import { HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "../lib/hardware";
@@ -191,6 +192,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
             <NotchPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
+          ) : acfly && page === "frame" ? (
+            <AcflyFramePage />
           ) : foreignPx4(fw, params) && FOREIGN_PX4_PAGES.includes(page) ? (
             <ForeignBoardPage page={page} title={t(`setup.px4.pages.${page}`, { defaultValue: t(`setup.pages.${page}`) })} />
           ) : isHeli(page) ? (
@@ -280,11 +283,7 @@ function FramePage() {
       <div>
         <SectionTitle>{t("setup.pages.frame")}</SectionTitle>
         <ParamSelect name="FRAME_CLASS" label={t("setup.frameClassLabel")} help={t("setup.rebootNeeded")} options={[6, 11, 13].map((v) => ({ v, label: t(`setup.frameClass.${v}`) }))} />
-        <ParamSelect
-          name="AHRS_ORIENTATION"
-          label={t("setup.orientation")}
-          options={[0, 2, 4, 6, 8, 10, 12, 14].map((v) => ({ v, label: t(`setup.orient.${v}`) }))}
-        />
+        <OrientationPicker name="AHRS_ORIENTATION" label={t("setup.boardOrient.board")} live defaultOpen />
         <Lead>{t("heli.frameLead")}</Lead>
         <button className="btn ms-3" onClick={() => useApp.getState().set({ setupPage: "heliSwash" })}>
           {t("heli.openSetup")}
@@ -302,11 +301,7 @@ function FramePage() {
       {setup.type && (
         <ParamSelect name={setup.type.param} label={t("setup.frameTypeLabel")} help={t("setup.rebootNeeded")} options={setup.type.values.map((v) => ({ v, label: t(`setup.${setup.type!.labels}.${v}`) }))} />
       )}
-      <ParamSelect
-        name="AHRS_ORIENTATION"
-        label={t("setup.orientation")}
-        options={[0, 2, 4, 6, 8, 10, 12, 14].map((v) => ({ v, label: t(`setup.orient.${v}`) }))}
-      />
+      <OrientationPicker name="AHRS_ORIENTATION" label={t("setup.boardOrient.board")} live defaultOpen />
       {setup.diagram && <SectionTitle>{t("setup.frame.motorOrder")}</SectionTitle>}
       {!setup.diagram ? null : layout ? (
         <div className="px-3 flex gap-4 items-center">
