@@ -427,7 +427,20 @@ function TrackerPopover({ sysid, x, y }: { sysid: number; x: number; y: number }
         </button>
       </div>
       {msg && <div className={`text-[11px] mt-2 ${msg.ok ? "text-ok" : "text-bad"}`}>{msg.text}</div>}
-      <div className="text-[10.5px] text-dim mt-2 leading-snug">{tr.forwarded > 0 ? t("follow.forwarding", { n: tr.forwarded }) : t("follow.direct")}</div>
+      <div className="flex items-end gap-2 mt-2">
+        <div className="flex-1 text-[10.5px] text-dim leading-snug">{tr.forwarded > 0 ? t("follow.forwarding", { n: tr.forwarded }) : t("follow.direct")}</div>
+        <button
+          className="text-[11px] text-primary hover:underline shrink-0"
+          onClick={() => {
+            close();
+            // Setup › Antenna tracker: servos, limits, gains and a test move.
+            useApp.getState().set({ view: "setup", setupPage: "tracker" });
+            useApp.getState().closeUnpinnedDrawers();
+          }}
+        >
+          {t("tracker.setupLink")}
+        </button>
+      </div>
     </Popover>
   );
 }
@@ -437,7 +450,7 @@ function fmtRange(m: number) {
 }
 
 /** A small compass: where the tracker points, and (faint) where it wants to. */
-function Dial({ yaw, want }: { yaw: number | null; want: number | null }) {
+export function Dial({ yaw, want }: { yaw: number | null; want: number | null }) {
   return (
     <svg width="84" height="84" viewBox="-42 -42 84 84" className="shrink-0">
       <circle r="40" className="fill-bg stroke-line" />

@@ -55,7 +55,7 @@ const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (H
 const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
 
 /** Pages that work without a vehicle: they set up something on the ground station. */
-const GROUND_PAGES: SetupPage[] = ["joystick", "rtk"];
+const GROUND_PAGES: SetupPage[] = ["joystick", "rtk", "tracker"];
 
 /**
  * The parameter that says whether a hardware page's device is switched on, and

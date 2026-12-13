@@ -27,6 +27,7 @@ const tracker = (p: Partial<TrackerView> = {}): TrackerView => ({
   targetChosen: false,
   forwarded: 0,
   forwardAgeMs: null,
+  servoOut: [],
   ...p,
 });
 

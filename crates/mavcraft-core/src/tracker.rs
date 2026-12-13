@@ -3,12 +3,13 @@
 //! vehicle); the GCS feeds it the tracked vehicle's position and shows where
 //! it points. The sending side lives in `gcs/tracker.rs`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{
-    MavAutopilot, MavMessage, MavMissionResult, MavModeFlag, MavType,
+    MavAutopilot, MavCmd, MavMessage, MavMissionResult, MavModeFlag, MavParamType, MavResult,
+    MavType,
 };
 use serde::Serialize;
 
@@ -96,7 +97,25 @@ pub(crate) struct Entry {
     pub(crate) last_forward: Option<Instant>,
     /// The last MISSION_ACK (setting its position) and when it came.
     pub(crate) mission_ack: Option<(Instant, MavMissionResult)>,
+    /// The last COMMAND_ACK (a servo test) and when it came.
+    pub(crate) command_ack: Option<(Instant, MavCmd, MavResult)>,
+    /// Parameters it reported (PARAM_VALUE): value, type and when.
+    pub(crate) params: HashMap<String, (f32, MavParamType, Instant)>,
+    /// Its servo outputs (SERVO_OUTPUT_RAW), PWM per channel 1..16, and when.
+    servo_out: Option<([u16; 16], Instant)>,
 }
+
+/// How AntennaTracker numbers its axes in MAV_CMD_DO_SET_SERVO (servo test).
+pub fn test_axis(name: &str) -> Option<u8> {
+    match name {
+        "yaw" => Some(1),
+        "pitch" => Some(2),
+        _ => None,
+    }
+}
+
+/// The PWM range a servo test may send: what any hobby servo takes.
+pub const TEST_PWM: std::ops::RangeInclusive<u16> = 800..=2200;
 
 impl Entry {
     pub(crate) fn new(compid: u8, link_id: u32, link_url: String, conn: Arc<Connection>) -> Self {
@@ -121,6 +140,9 @@ impl Entry {
             forwarded: 0,
             last_forward: None,
             mission_ack: None,
+            command_ack: None,
+            params: HashMap::new(),
+            servo_out: None,
         }
     }
 
@@ -146,6 +168,36 @@ impl Entry {
             MavMessage::GLOBAL_POSITION_INT(p) => {
                 self.lat = p.lat as f64 / 1e7;
                 self.lon = p.lon as f64 / 1e7;
+            }
+            MavMessage::PARAM_VALUE(p) => {
+                self.params.insert(
+                    crate::params::id_str(&p.param_id),
+                    (p.param_value, p.param_type, Instant::now()),
+                );
+            }
+            MavMessage::COMMAND_ACK(a) => {
+                self.command_ack = Some((Instant::now(), a.command, a.result));
+            }
+            MavMessage::SERVO_OUTPUT_RAW(o) if o.port == 0 => {
+                let out = [
+                    o.servo1_raw,
+                    o.servo2_raw,
+                    o.servo3_raw,
+                    o.servo4_raw,
+                    o.servo5_raw,
+                    o.servo6_raw,
+                    o.servo7_raw,
+                    o.servo8_raw,
+                    o.servo9_raw,
+                    o.servo10_raw,
+                    o.servo11_raw,
+                    o.servo12_raw,
+                    o.servo13_raw,
+                    o.servo14_raw,
+                    o.servo15_raw,
+                    o.servo16_raw,
+                ];
+                self.servo_out = Some((out, Instant::now()));
             }
             _ => {}
         }
@@ -184,6 +236,11 @@ impl Entry {
             target_chosen: self.target.is_some(),
             forwarded: self.forwarded,
             forward_age_ms: self.last_forward.map(|t| t.elapsed().as_millis() as u64),
+            servo_out: self
+                .servo_out
+                .filter(|(_, t)| t.elapsed() < LOST_AFTER)
+                .map(|(o, _)| o.to_vec())
+                .unwrap_or_default(),
         }
     }
 }
@@ -219,6 +276,8 @@ pub struct TrackerView {
     /// Positions the GCS passed on to it (0 when it hears the vehicle itself).
     pub forwarded: u64,
     pub forward_age_ms: Option<u64>,
+    /// PWM on its outputs 1..16 (SERVO_OUTPUT_RAW); empty when it doesn't say.
+    pub servo_out: Vec<u16>,
 }
 
 #[derive(Default)]
@@ -253,5 +312,14 @@ mod tests {
             MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
             MavType::MAV_TYPE_QUADROTOR
         ));
+    }
+
+    #[test]
+    fn servo_test_axes() {
+        assert_eq!(test_axis("yaw"), Some(1));
+        assert_eq!(test_axis("pitch"), Some(2));
+        assert_eq!(test_axis("roll"), None);
+        assert!(TEST_PWM.contains(&1500));
+        assert!(!TEST_PWM.contains(&0) && !TEST_PWM.contains(&3000));
     }
 }

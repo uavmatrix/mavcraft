@@ -45,6 +45,7 @@
     "heliSwash": { "what": "Set up a traditional helicopter's swashplate servos and collective pitch range.", "needs": ["ArduCopter heli firmware", "A swashplate helicopter"] },
     "heliRotor": { "what": "Set up a traditional helicopter's rotor speed control: throttle curve or governor, run-up time and ramp.", "needs": ["ArduCopter heli firmware"] },
     "heliTail": { "what": "Set up a traditional helicopter's tail: servo or direct-drive motor, and its direction.", "needs": ["ArduCopter heli firmware", "A single-rotor helicopter"] },
+    "tracker": { "what": "Set up an antenna tracker: a pan and tilt head on the ground that keeps a directional antenna pointed at your drone.", "needs": ["A tracker running ArduPilot AntennaTracker firmware", "A link to the tracker (USB, radio or UDP)"] },
     "rtk": { "what": "Stream RTK corrections from an NTRIP caster or your own base station to the vehicle's GPS, for centimetre accuracy.", "needs": ["An NTRIP account or a base GPS connected to this computer", "An RTK-capable GPS on the vehicle"] },
     "serial": { "what": "Choose what each serial port on the flight controller talks to: telemetry, GPS, rangefinder, ESC telemetry and more.", "needs": ["An ArduPilot vehicle"] },
     "battery": { "what": "Set up the battery monitor so voltage, current and capacity are right, and calibrate them against a meter.", "needs": ["A power module or smart battery wired to the flight controller"] },

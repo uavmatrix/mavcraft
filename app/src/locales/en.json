@@ -1407,6 +1407,7 @@
       "heliRotor": "Rotor speed",
       "heliTail": "Tail rotor",
       "rtk": "RTK corrections",
+      "tracker": "Antenna tracker",
       "sub": "Sub"
     },
     "px4Later": "PX4 setup comes later",
@@ -1660,6 +1661,7 @@
       "osd": "osd on-screen display fpv goggles layout overlay displayport max7456 screens",
       "serial": "serial ports uart telem telemetry gps baud protocol mavlink serialn options invert swap",
       "rtk": "rtk ntrip caster mountpoint rtcm gps inject corrections base station survey-in gnss differential",
+      "tracker": "antenna tracker antennatracker pan tilt yaw pitch servo dish patch directional long range point aim ground station",
       "sub": "sub rov underwater lights gain leak depth buttons ardusub"
     },
     "px4": {

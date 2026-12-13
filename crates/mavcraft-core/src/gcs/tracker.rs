@@ -7,6 +7,7 @@
 //! tracker on USB, the vehicle on a radio), the GCS passes those messages on
 //! with the vehicle's own header, so the tracker sees them as from the vehicle.
 
+use std::collections::BTreeMap;
 use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -126,7 +127,8 @@ impl Gcs {
         let Some((conn, comp)) = self.tracker_conn(sysid) else {
             return;
         };
-        for (id, hz) in [(30u32, 5.0f32), (62, 5.0), (33, 1.0)] {
+        // ATTITUDE, NAV_CONTROLLER_OUTPUT, GLOBAL_POSITION_INT, SERVO_OUTPUT_RAW.
+        for (id, hz) in [(30u32, 5.0f32), (62, 5.0), (33, 1.0), (36, 4.0)] {
             let _ = self.tx(
                 &conn,
                 &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
@@ -357,5 +359,181 @@ impl Gcs {
             }
         }
         Err(Error::Timeout("tracker position"))
+    }
+
+    /// Read these parameters from tracker `sysid`. Names it doesn't have
+    /// (outputs a small board lacks) are left out of the answer.
+    pub fn tracker_read_params(
+        &self,
+        sysid: u8,
+        names: &[String],
+    ) -> Result<BTreeMap<String, f32>, Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
+        let (conn, comp) = self
+            .tracker_conn(sysid)
+            .ok_or(Error::UnknownVehicle(sysid))?;
+        let start = Instant::now();
+        let got = |me: &Gcs| -> BTreeMap<String, f32> {
+            let s = me.inner.trackers.lock().unwrap();
+            let Some(e) = s.trackers.get(&sysid) else {
+                return BTreeMap::new();
+            };
+            names
+                .iter()
+                .filter_map(|n| {
+                    e.params
+                        .get(n)
+                        .filter(|(_, _, t)| *t >= start)
+                        .map(|(v, _, _)| (n.clone(), *v))
+                })
+                .collect()
+        };
+        for _ in 0..3 {
+            let have = got(self);
+            let missing: Vec<&String> = names.iter().filter(|n| !have.contains_key(*n)).collect();
+            if missing.is_empty() {
+                break;
+            }
+            for n in missing {
+                self.tx(
+                    &conn,
+                    &MavMessage::PARAM_REQUEST_READ(PARAM_REQUEST_READ_DATA {
+                        param_index: -1,
+                        target_system: sysid,
+                        target_component: comp,
+                        param_id: n.as_str().into(),
+                    }),
+                )
+                .map_err(crate::view_only::io_err)?;
+                // Don't flood a slow radio.
+                thread::sleep(Duration::from_millis(5));
+            }
+            let t = Instant::now();
+            while t.elapsed() < Duration::from_millis(1000) && got(self).len() < names.len() {
+                thread::sleep(Duration::from_millis(30));
+            }
+        }
+        Ok(got(self))
+    }
+
+    /// Write one parameter on tracker `sysid` and return what it reports back.
+    pub fn tracker_set_param(&self, sysid: u8, name: &str, value: f32) -> Result<f32, Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
+        if !value.is_finite() || name.is_empty() || name.len() > 16 {
+            return Err(Error::Rejected(format!("{name} = {value}")));
+        }
+        let (conn, comp) = self
+            .tracker_conn(sysid)
+            .ok_or(Error::UnknownVehicle(sysid))?;
+        let ptype = self
+            .inner
+            .trackers
+            .lock()
+            .unwrap()
+            .trackers
+            .get(&sysid)
+            .and_then(|e| e.params.get(name).map(|p| p.1))
+            .unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+        for _ in 0..3 {
+            let sent = Instant::now();
+            self.tx(
+                &conn,
+                &MavMessage::PARAM_SET(PARAM_SET_DATA {
+                    param_value: value,
+                    target_system: sysid,
+                    target_component: comp,
+                    param_id: name.into(),
+                    param_type: ptype,
+                }),
+            )
+            .map_err(crate::view_only::io_err)?;
+            while sent.elapsed() < Duration::from_millis(1500) {
+                let back = self
+                    .inner
+                    .trackers
+                    .lock()
+                    .unwrap()
+                    .trackers
+                    .get(&sysid)
+                    .and_then(|e| e.params.get(name).copied())
+                    .filter(|(_, _, t)| *t >= sent)
+                    .map(|(v, _, _)| v);
+                if let Some(v) = back {
+                    // Integers come back rounded; anything further off was refused.
+                    if (v - value).abs() > 1e-3_f32.max(value.abs() * 1e-4) {
+                        return Err(Error::Rejected(format!("{name}: {v}")));
+                    }
+                    self.op(crate::logging::OpKind::Command {
+                        command: format!("TRACKER #{sysid} SET {name}"),
+                        params: vec![Some(value)],
+                        result: "accepted".into(),
+                    });
+                    return Ok(v);
+                }
+                thread::sleep(Duration::from_millis(30));
+            }
+        }
+        Err(Error::Timeout("tracker parameter"))
+    }
+
+    /// Move one axis of tracker `sysid` to a PWM (`axis` "yaw" or "pitch").
+    /// AntennaTracker switches itself to SERVOTEST for it and stays there
+    /// until another mode is chosen.
+    pub fn tracker_test_servo(&self, sysid: u8, axis: &str, pwm: u16) -> Result<(), Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
+        let n = tracker::test_axis(axis).ok_or_else(|| Error::Rejected(axis.into()))?;
+        if !tracker::TEST_PWM.contains(&pwm) {
+            return Err(Error::Rejected(format!("PWM {pwm}")));
+        }
+        let (conn, comp) = self
+            .tracker_conn(sysid)
+            .ok_or(Error::UnknownVehicle(sysid))?;
+        for attempt in 0..3u8 {
+            let sent = Instant::now();
+            self.tx(
+                &conn,
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: n as f32,
+                    param2: pwm as f32,
+                    command: MavCmd::MAV_CMD_DO_SET_SERVO,
+                    target_system: sysid,
+                    target_component: comp,
+                    confirmation: attempt,
+                    ..Default::default()
+                }),
+            )
+            .map_err(crate::view_only::io_err)?;
+            while sent.elapsed() < Duration::from_millis(1500) {
+                let ack = self
+                    .inner
+                    .trackers
+                    .lock()
+                    .unwrap()
+                    .trackers
+                    .get(&sysid)
+                    .and_then(|e| e.command_ack)
+                    .filter(|(t, c, _)| *t >= sent && *c == MavCmd::MAV_CMD_DO_SET_SERVO)
+                    .map(|(_, _, r)| r);
+                match ack {
+                    Some(MavResult::MAV_RESULT_ACCEPTED) => {
+                        self.op(crate::logging::OpKind::Command {
+                            command: format!("TRACKER #{sysid} TEST {axis}"),
+                            params: vec![Some(pwm as f32)],
+                            result: "accepted".into(),
+                        });
+                        return Ok(());
+                    }
+                    Some(r) => return Err(Error::Rejected(format!("{r:?}"))),
+                    None => thread::sleep(Duration::from_millis(30)),
+                }
+            }
+        }
+        Err(Error::Timeout("tracker servo test"))
     }
 }
