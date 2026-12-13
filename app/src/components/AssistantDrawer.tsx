@@ -72,7 +72,7 @@ function Chat({ ok }: { ok: boolean }) {
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Grow the input with its text, up to three lines, then scroll inside it.
-  useLayoutEffect(() => {
+  const fitInput = () => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = "auto";
@@ -82,7 +82,23 @@ function Chat({ ok }: { ok: boolean }) {
     const max = line * 3 + pad;
     el.style.height = `${Math.min(el.scrollHeight, max)}px`;
     el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
-  }, [q]);
+  };
+  useLayoutEffect(fitInput, [q]);
+  // Re-fit when the drawer width changes, since wrapping changes the line count.
+  // Only width changes trigger it, so the height we set cannot cause a loop.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== width) {
+        width = el.clientWidth;
+        fitInput();
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ok]); // the textarea only exists once the AI is enabled
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
