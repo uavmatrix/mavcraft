@@ -5,9 +5,8 @@ import i18n from "../../i18n";
 import { usePx4Meta } from "../px4";
 import { useParamDocs, type Docs } from "../paramDocs";
 import { SETTINGS_INDEX } from "../settingsIndex";
-import { useApp } from "../store";
+import { live, useApp } from "../store";
 import { vehicleSpeeds } from "../missionStats";
-import { saved2d } from "../flyMapView";
 import { currentVehicle, useSurvey, useSurveyPrefs } from "../surveyState";
 import type { AiContext } from "./tools";
 import { APP_SETTINGS } from "./tools";
@@ -61,9 +60,10 @@ export function planContext(share: AiShare): PlanContext {
   const mission = s.mission.map((it) => ({ ...it }));
   const h = mission[0];
   const home = h && (h.x !== 0 || h.y !== 0) ? { lat: h.x, lon: h.y } : t?.has_home ? { lat: t.home_lat, lon: t.home_lon } : null;
+  // The Plan map while it is open (read live from the map), else where the Fly map is looking now.
   const planView = useSurvey.getState().view?.() ?? null;
-  const fly = saved2d("main");
-  const map = planView ?? (fly ? { center: { lat: fly.center[0], lon: fly.center[1] }, size: Math.round((4 * 40075000) / 2 ** fly.zoom) } : null);
+  const fly = live.mapCenter;
+  const map = planView ?? (fly ? { center: { lat: fly[0], lon: fly[1] }, size: null } : null);
   const speeds = vehicleSpeeds(s.vehicleSeen ? s.params : {}, t?.firmware ?? "ardupilot", t?.class ?? "copter", s.profile?.kind.vtol === "yes").model;
   return {
     mission,
@@ -72,7 +72,6 @@ export function planContext(share: AiShare): PlanContext {
     map,
     for: currentVehicle().v,
     defaultAlt: s.settings.defaultWpAlt,
-    defaultFrame: s.settings.defaultFrame,
     survey: { ...useSurveyPrefs.getState() },
     speeds: { ...speeds, cruise: s.settings.planSpeed },
   };

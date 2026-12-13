@@ -28,7 +28,7 @@ import {
 
 export const useSurveyPrefs = definePrefs<SurveySettings & { planFor: string }>("survey", { ...SURVEY_DEFAULTS, planFor: "ap-copter" });
 
-interface Block {
+export interface Block {
   /** Index of the first row the survey wrote, and those rows as written. */
   start: number;
   rows: string;
@@ -156,6 +156,11 @@ export function commitSurvey(sel: number[]): { ok: boolean; count: number } {
   app.set({ mission: r.mission, missionDirty: true, selectedWp: null });
   st.set({ block: r.block });
   return { ok: true, count };
+}
+
+/** The Update block for `count` survey rows starting at `start` (rows placed by other code, e.g. the assistant). */
+export function surveyBlock(mission: MissionItem[], start: number, count: number): Block {
+  return { start, rows: JSON.stringify(mission.slice(start, start + count).map(strip)) };
 }
 
 /** Compare rows by what the vehicle gets, not by sequence numbers. */

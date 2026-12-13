@@ -70,7 +70,15 @@ export type Proposal =
   /** A page or drawer of the app (knowledge.ts). */
   | { kind: "page"; target: Target; title: string; where: string }
   /** A drafted mission: becomes unsaved edits in the Plan view on the user's click. */
-  | { kind: "mission"; why: string; draft: MissionDraft; airspace?: { conflicts: string[]; near: string[] } };
+  | {
+      kind: "mission";
+      /** The vehicle shown when it was drafted (null: none); it is only put into that vehicle's plan. */
+      vehicle: string | null;
+      why: string;
+      draft: MissionDraft;
+      /** The airspace check's findings; checked false (or missing) when it didn't run. */
+      airspace?: { conflicts: string[]; near: string[]; checked: boolean };
+    };
 
 /** MavCraft's own settings the assistant may suggest (local to this computer, never the vehicle). */
 export const APP_SETTINGS = {
@@ -393,7 +401,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       if (!ctx.vehicle) return { content: { error: "no vehicle connected; modes depend on the vehicle" }, isError: true };
       if (!ctx.modes.length) return { content: { error: "this vehicle's modes are not known (unknown autopilot)" }, isError: true };
       const acfly = ctx.vehicle.flavor === "acfly";
-      const rows = modeRows(ctx.modes, acfly);
+      const rows = modeRows(ctx.modes, acfly, ctx.vehicle.class);
       const q = String(input.query ?? "").trim();
       const m = q ? matchModes(q, rows) : null;
       return {
@@ -429,7 +437,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       if ("error" in d) return { content: { error: d.error }, isError: true };
       return {
         content: { shown: true, note: "The user sees a card and decides. Nothing has been sent; 'Put in Plan' makes these unsaved edits they review and Write themselves.", added: d.added, summary: d.summary, warnings: d.warnings },
-        proposal: { kind: "mission", why: String(input.why ?? ""), draft: d },
+        proposal: { kind: "mission", vehicle: ctx.vehicle?.id ?? null, why: String(input.why ?? ""), draft: d },
       };
     }
 
@@ -472,7 +480,9 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
 
 function rowBrief(it: MissionItem) {
   const def = commandDef(it.command);
-  return { seq: it.seq, cmd: def?.name ?? it.command, lat: it.x || undefined, lon: it.y || undefined, alt: it.z, frame: it.frame };
+  // 0,0 is "no position"; a single 0 (equator, prime meridian) is a real coordinate.
+  const pos = it.x !== 0 || it.y !== 0;
+  return { seq: it.seq, cmd: def?.name ?? it.command, lat: pos ? it.x : undefined, lon: pos ? it.y : undefined, alt: it.z, frame: it.frame };
 }
 
 function proposeParam(input: Record<string, unknown>, ctx: AiContext): ToolResult {

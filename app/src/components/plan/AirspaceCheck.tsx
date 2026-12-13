@@ -25,7 +25,7 @@ export function AirspaceCheck() {
   useEffect(() => {
     let stale = false;
     const timer = setTimeout(() => {
-      void checkMissionAirspace(mission).then((r) => !stale && useAirspaceCheck.setState(r));
+      void checkMissionAirspace(mission).then((r) => !stale && useAirspaceCheck.setState({ conflicts: r.conflicts, near: r.near }));
     }, 400);
     return () => {
       stale = true;

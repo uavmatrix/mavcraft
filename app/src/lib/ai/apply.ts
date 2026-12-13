@@ -7,7 +7,10 @@ import { revealSetting } from "../settingsIndex";
 import { useWizardUi } from "../setupWizard";
 import { useApp } from "../store";
 import { useTools } from "../tools";
-import { commitSurvey, useSurvey, useSurveyPrefs } from "../surveyState";
+import { useSurvey, useSurveyPrefs } from "../surveyState";
+import { useGeo } from "../geofence";
+import { create } from "zustand";
+import { missionKey } from "./missionPlan";
 import { vehicleKey } from "./context";
 import { stageParam } from "./stage";
 import type { Proposal } from "./tools";
@@ -60,25 +63,36 @@ export function openPage(p: Extract<Proposal, { kind: "page" }>): boolean {
   return true;
 }
 
+/** Mission drafts already put into the Plan view (a card shows "In Plan" again after the drawer reopens). */
+export const useApplied = create<{ done: Proposal[] }>(() => ({ done: [] }));
+
+export type PutResult = "ok" | "done" | "stale" | "otherVehicle";
+
 /**
- * Put a drafted mission into the Plan view as unsaved edits and show it.
- * The Plan view's own Write button is the only way it reaches the vehicle.
- * A survey goes in through the survey panel, so it stays editable there
- * (drag the corners, then Update).
+ * Put a drafted mission into the Plan view as unsaved edits and show it,
+ * exactly as drafted, checked and shown on the card. The Plan view's own
+ * Write button is the only way it reaches the vehicle. Refused when the plan
+ * or the vehicle changed since the draft (the card says to ask again), and
+ * done only once. A survey stays editable in the survey panel (drag the
+ * corners, then Update).
  */
-export function putInPlan(p: Extract<Proposal, { kind: "mission" }>) {
+export function putInPlan(p: Extract<Proposal, { kind: "mission" }>): PutResult {
+  if (useApplied.getState().done.includes(p)) return "done";
   const s = useApp.getState();
+  if ((vehicleKey() ?? null) !== p.vehicle) return "otherVehicle";
+  if (missionKey(s.mission) !== p.draft.base) return "stale";
   const d = p.draft;
+  useGeo.getState().set({ layer: "mission" });
   if (d.survey) {
-    useSurveyPrefs.getState().set(d.survey.settings);
-    if (d.replace) s.set({ mission: d.items.slice(0, 1) });
-    useSurvey.getState().set({ shape: d.survey.shape, block: null });
-    commitSurvey([]);
-  } else {
-    s.set({ mission: d.items.map((it) => ({ ...it })), missionDirty: true, selectedWp: null });
+    const { cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn } = d.survey.settings;
+    useSurveyPrefs.getState().set({ cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn });
+    useSurvey.getState().set({ shape: d.survey.shape, block: d.survey.block });
   }
+  s.set({ mission: d.items.map((it) => ({ ...it })), missionDirty: true, selectedWp: null });
+  useApplied.setState((a) => ({ done: [...a.done, p] }));
   if (s.view !== "plan" && !currentCal()) s.set({ view: "plan" });
   useApp.getState().closeUnpinnedDrawers();
+  return "ok";
 }
 
 function commonPrefix(names: string[]): string {

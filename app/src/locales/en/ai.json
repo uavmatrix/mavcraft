@@ -128,6 +128,9 @@
       "noHome": "No home position yet: check the route once the vehicle has GPS.",
       "noTakeoff": "No takeoff added: the plane's VTOL setting isn't known yet.",
       "far": "Goes more than 2 km from home."
-    }
+    },
+    "notChecked": "Airspace not checked: the airspace check or layer is off, or there is no airspace data. Check it yourself.",
+    "stale": "The plan changed since this draft. Ask again.",
+    "otherVehicle": "Drafted for another vehicle. Ask again."
   }
 }

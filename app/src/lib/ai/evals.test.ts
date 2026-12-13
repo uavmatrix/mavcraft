@@ -29,6 +29,7 @@ import { SURVEY_DEFAULTS } from "../survey";
 import { DEFAULT_MODEL } from "../missionStats";
 import { useApp } from "../store";
 import { useTools } from "../tools";
+import { useSurvey } from "../surveyState";
 
 /** The modes the core gives an ACFLY board (autopilot.rs), as the app labels them. */
 const ACFLY_MODES = ["MANUAL", "STABILIZED", "RATTITUDE", "ALTCTL", "POSCTL", "POSCTL_AVOID", "HEADLESS", "HEADLESS_AVOID", "CIRCLE", "HOLD", "MISSION", "RTL", "LAND", "OFFBOARD", "STRIKE"].map((name) => ({
@@ -47,7 +48,6 @@ function plan(over: Partial<PlanContext> = {}): PlanContext {
     map: { center: { lat: 59.912, lon: 10.752 }, size: 600 },
     for: { firmware: "px4", family: "multirotor", vtol: false },
     defaultAlt: 30,
-    defaultFrame: 3,
     survey: { ...SURVEY_DEFAULTS },
     speeds: { ...DEFAULT_MODEL },
     ...over,
@@ -95,7 +95,7 @@ const meta = { language: "en", view: "fly" };
 
 beforeEach(() => {
   calls.length = 0;
-  useApp.setState({ mission: [], missionDirty: false, view: "fly", setupPage: "frame", drawer: null, appDrawer: null });
+  useApp.setState({ mission: [], missionDirty: false, view: "fly", setupPage: "frame", drawer: null, appDrawer: null, t: null });
 });
 
 describe("eval: 'how can i set button on joystick to trigger cruise mode?' on an ACFLY drone", () => {
@@ -143,6 +143,12 @@ describe("eval: 'how can i set button on joystick to trigger cruise mode?' on an
     expect(p).toMatch(/cannot send anything to the flight controller/);
   });
 
+  it("doesn't call a plane's Loiter a hover", () => {
+    const r = runTool("vehicle_modes", {}, acfly({ vehicle: { ...acfly().vehicle!, firmware: "ardupilot", flavor: undefined, class: "plane", mode: "FBWA" }, modes: PLANE_MODES }));
+    const loiter = (r.content as { modes: { name: string; what: string }[] }).modes.find((x) => x.name === "LOITER")!;
+    expect(loiter.what).toMatch(/Circles/);
+  });
+
   it("knows Cruise on a plane", () => {
     const r = runTool("vehicle_modes", { query: "cruise" }, acfly({ vehicle: { ...acfly().vehicle!, firmware: "ardupilot", flavor: undefined, class: "plane", mode: "FBWA" }, modes: PLANE_MODES }));
     expect(r.content).toMatchObject({ exact: "CRUISE" });
@@ -177,7 +183,7 @@ describe("eval: questions that must land on the right page", () => {
 describe("eval: 'why cant ai create mission points?' → it can now, as unsaved Plan edits", () => {
   it("'survey this field at 60 m' drafts an editable grid on the map centre, checked against airspace", async () => {
     const m = scripted([[{ name: "plan_context", input: {} }], [{ name: "propose_mission", input: { center: "map", survey: { kind: "grid", size_m: 150 }, alt: 60, why: "Grid over the field on the map" } }]]);
-    const airspace = vi.fn(async () => ({ conflicts: [], near: [] }));
+    const airspace = vi.fn(async () => ({ conflicts: [], near: [], checked: true }));
     const r = await converse("anthropic", "m", "", [], "survey this field at 60 m", () => acfly(), m.send, { ...meta, checkAirspace: airspace });
     const p = r.proposals[0] as Extract<Proposal, { kind: "mission" }>;
     expect(p.kind).toBe("mission");
@@ -192,9 +198,19 @@ describe("eval: 'why cant ai create mission points?' → it can now, as unsaved 
     expect((m.results[1] as { airspace: string }).airspace).toMatch(/clear/);
     expect(calls).toEqual([]);
 
-    // Put in Plan: unsaved edits in the Plan view, still editable as a survey. Nothing is sent.
-    putInPlan(p);
+    // Drafted for the DF3 on udp:14550: not put into another vehicle's plan.
+    expect(putInPlan(p)).toBe("otherVehicle");
+    useApp.setState({ t: { sysid: 1, compid: 1 } as never, linkUrl: "udp:14550" } as never);
+    // Not onto a plan that changed since the draft either.
+    useApp.setState({ mission: [{ seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 1, y: 1, z: 0 }] });
+    expect(putInPlan(p)).toBe("stale");
+    useApp.setState({ mission: [] });
+    // Put in Plan: unsaved edits in the Plan view, exactly the rows on the card, still editable as a survey. Nothing is sent.
+    expect(putInPlan(p)).toBe("ok");
     const s = useApp.getState();
+    expect(s.mission).toEqual(p.draft.items);
+    expect(useSurvey.getState().block).toEqual(p.draft.survey!.block);
+    expect(putInPlan(p)).toBe("done");
     expect(s.view).toBe("plan");
     expect(s.missionDirty).toBe(true);
     expect(s.mission.filter((it) => it.command === 16 && it.seq > 0).every((it) => it.z === 60)).toBe(true);
@@ -232,6 +248,56 @@ describe("eval: 'why cant ai create mission points?' → it can now, as unsaved 
     expect(runTool("propose_mission", { center: "vehicle", circle: { radius_m: 20, count: 4 }, why: "" }, acfly()).content).toMatchObject({ error: expect.stringMatching(/not shared/) });
     expect(runTool("propose_mission", { why: "" }, acfly()).isError).toBe(true);
     expect(runTool("propose_mission", { center: "home", survey: { kind: "structure" }, why: "" }, acfly({ plan: plan({ for: { firmware: "ardupilot", family: "plane", vtol: false } }) })).isError).toBe(true);
+  });
+
+  it("writes heights above home whatever the app's default frame or the survey panel's frame", () => {
+    const terrainPanel = plan({ survey: { ...SURVEY_DEFAULTS, frame: 10 } });
+    const g = (runTool("propose_mission", { center: "home", survey: { kind: "grid", size_m: 120 }, alt: 60, why: "" }, acfly({ plan: terrainPanel })).proposal as Extract<Proposal, { kind: "mission" }>).draft;
+    expect(g.items.filter((it) => it.command === 16 && it.seq > 0).every((it) => it.frame === 3)).toBe(true);
+    const w = (runTool("propose_mission", { center: "home", circle: { radius_m: 20, count: 4 }, why: "" }, acfly()).proposal as Extract<Proposal, { kind: "mission" }>).draft;
+    expect(w.items.slice(1).every((it) => it.frame === 3 || it.frame === 2)).toBe(true);
+  });
+
+  it("checks every height, per point and structure layers too", () => {
+    expect(runTool("propose_mission", { center: "home", offsets: [{ north_m: 10, east_m: 0, alt: -100 }], why: "" }, acfly()).isError).toBe(true);
+    expect(runTool("propose_mission", { center: "home", offsets: [{ north_m: 10, east_m: 0, alt: 100000 }], why: "" }, acfly()).isError).toBe(true);
+    expect(runTool("propose_mission", { center: "home", survey: { kind: "structure", bottom_alt: -20, top_alt: 30 }, why: "" }, acfly()).isError).toBe(true);
+    expect(runTool("propose_mission", { center: "home", survey: { kind: "structure", bottom_alt: 5, top_alt: 30, radius_m: 8 }, why: "" }, acfly()).isError).toBeFalsy();
+  });
+
+  it("keeps takeoff and return separate, and puts a new takeoff right after home", () => {
+    const mission = [
+      { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: HOME.lat, y: HOME.lon, z: 0 },
+      { seq: 1, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 59.911, y: 10.75, z: 20 },
+    ];
+    const w = (runTool("propose_mission", { center: "home", offsets: [{ north_m: 30, east_m: 0 }], why: "" }, acfly({ plan: plan({ mission }) })).proposal as Extract<Proposal, { kind: "mission" }>).draft;
+    expect(w.items.map((it) => it.command)).toEqual([16, 22, 16, 16, 20]);
+    const noRtl = (runTool("propose_mission", { center: "home", survey: { kind: "grid", size_m: 100 }, rtl: false, why: "" }, acfly({ plan: plan({ mission }) })).proposal as Extract<Proposal, { kind: "mission" }>).draft;
+    expect(noRtl.items[1].command).toBe(22);
+    expect(noRtl.items.some((it) => it.command === 20)).toBe(false);
+    const noTk = (runTool("propose_mission", { center: "home", survey: { kind: "grid", size_m: 100 }, takeoff: false, why: "" }, acfly()).proposal as Extract<Proposal, { kind: "mission" }>).draft;
+    expect(noTk.items.some((it) => it.command === 22)).toBe(false);
+    expect(noTk.items[noTk.items.length - 1].command).toBe(20);
+  });
+
+  it("says when the airspace was not checked, never 'clear'", async () => {
+    const m = scripted([[{ name: "propose_mission", input: { center: "home", circle: { radius_m: 20, count: 4 }, why: "" } }]]);
+    const r = await converse("anthropic", "m", "", [], "q", () => acfly(), m.send, { ...meta, checkAirspace: async () => ({ conflicts: [], near: [], checked: false }) });
+    expect((m.results[0] as { airspace: string }).airspace).toMatch(/NOT checked/);
+    expect((r.proposals[0] as Extract<Proposal, { kind: "mission" }>).airspace?.checked).toBe(false);
+    const m2 = scripted([[{ name: "propose_mission", input: { center: "home", circle: { radius_m: 20, count: 4 }, why: "" } }]]);
+    await converse("anthropic", "m", "", [], "q", () => acfly(), m2.send, { ...meta, checkAirspace: async () => Promise.reject(new Error("no data")) });
+    expect((m2.results[0] as { airspace: string }).airspace).toMatch(/NOT checked/);
+  });
+
+  it("gives the model points on the equator and prime meridian", () => {
+    const mission = [
+      { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 10, z: 0 },
+      { seq: 1, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 0.001, y: 0, z: 20 },
+    ];
+    const c = runTool("plan_context", {}, acfly({ plan: plan({ mission }) })).content as { mission: { lat?: number; lon?: number }[] };
+    expect(c.mission[0]).toMatchObject({ lat: 0, lon: 10 });
+    expect(c.mission[1]).toMatchObject({ lat: 0.001, lon: 0 });
   });
 
   it("needs the mission share", () => {

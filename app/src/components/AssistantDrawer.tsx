@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Check, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
-import { applySetting, openPage, openSetting, putInPlan, stageInParams } from "../lib/ai/apply";
+import { applySetting, openPage, openSetting, putInPlan, stageInParams, useApplied, type PutResult } from "../lib/ai/apply";
 import { fmtDuration } from "../lib/mission";
 import { fmtDist } from "../lib/units";
 import { vehicleKey } from "../lib/ai/context";
@@ -271,7 +271,8 @@ function PageCard({ p }: { p: Extract<Proposal, { kind: "page" }> }) {
 
 function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
   const { t } = useTranslation();
-  const [done, setDone] = useState(false);
+  const done = useApplied((a) => a.done.includes(p));
+  const [refused, setRefused] = useState<Exclude<PutResult, "ok" | "done"> | null>(null);
   const [gone, setGone] = useState(false);
   if (gone) return null;
   const d = p.draft;
@@ -295,7 +296,7 @@ function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
         {sm.survey && <div className="num text-[11px] text-dim">{t("ai.mission.survey", { lanes: sm.survey.lanes, spacing: sm.survey.lane_spacing_m, every: sm.survey.photo_every_m, speed: sm.survey.speed_ms })}</div>}
         {p.why && <div className="text-[11.5px] text-muted">{p.why}</div>}
       </div>
-      {[...d.warnings.map((w) => t(`ai.mission.warn.${w}`, { defaultValue: w })), ...(air?.conflicts.map((c) => t("ai.mission.airspace", { what: c })) ?? []), ...(air?.near.map((n) => t("ai.mission.airport", { what: n })) ?? [])].map((w) => (
+      {[...d.warnings.map((w) => t(`ai.mission.warn.${w}`, { defaultValue: w })), ...(air?.checked ? [] : [t("ai.mission.notChecked")]), ...(air?.conflicts.map((c) => t("ai.mission.airspace", { what: c })) ?? []), ...(air?.near.map((n) => t("ai.mission.airport", { what: n })) ?? [])].map((w) => (
         <div key={w} className="flex gap-1.5 px-2.5 py-1.5 bg-warn/8 border-t border-warn/25 text-warn text-[11.5px] leading-snug">
           <TriangleAlert size={13} className="shrink-0 mt-px" />
           {w}
@@ -306,8 +307,8 @@ function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
           className={`btn h-7 px-2 text-xs whitespace-nowrap ${done ? "" : "btn-primary"}`}
           disabled={done}
           onClick={() => {
-            putInPlan(p);
-            setDone(true);
+            const r = putInPlan(p);
+            setRefused(r === "stale" || r === "otherVehicle" ? r : null);
           }}
           data-ai-put-plan
         >
@@ -319,7 +320,9 @@ function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
             {t("ai.card.dismiss")}
           </button>
         )}
-        <span className="ms-auto text-[10.5px] text-dim">{t("ai.mission.youWrite")}</span>
+        <span className={`ms-auto text-[10.5px] ${refused ? "text-warn" : "text-dim"}`} data-ai-refused={refused ?? undefined}>
+          {refused ? t(`ai.mission.${refused}`) : t("ai.mission.youWrite")}
+        </span>
       </div>
     </div>
   );

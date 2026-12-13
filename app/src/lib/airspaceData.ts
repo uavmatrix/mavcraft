@@ -66,19 +66,22 @@ export function startAirspaceData() {
   });
 }
 
-export async function queryAirspace(bbox: Bbox, fetch: boolean): Promise<Airspace[]> {
+/** `strict`: a failed query throws instead of answering "none" (the assistant must not call that clear). */
+export async function queryAirspace(bbox: Bbox, fetch: boolean, strict = false): Promise<Airspace[]> {
   if (!inTauri) return preview.airspace.filter((a) => touches(a.bbox, bbox));
   startAirspaceData();
   // Each vehicle's country is fetched too, even off screen.
   const points = fetch ? fleetLive.vehicles.filter((v) => v.lat || v.lon).map((v) => [v.lat, v.lon]) : [];
-  return invoke<Airspace[]>("airspace_query", { bbox, fetch, points }).catch(() => []);
+  const q = invoke<Airspace[]>("airspace_query", { bbox, fetch, points });
+  return strict ? q : q.catch(() => []);
 }
 
-export async function queryAirports(bbox: Bbox, minRank: number): Promise<Airport[]> {
+export async function queryAirports(bbox: Bbox, minRank: number, strict = false): Promise<Airport[]> {
   const rank = (k: Airport["kind"]) => (k === "large" ? 3 : k === "medium" ? 2 : k === "small" ? 1 : 0);
   if (!inTauri) return preview.airports.filter((a) => rank(a.kind) >= minRank && a.lat >= bbox[0] && a.lat <= bbox[2] && a.lon >= bbox[1] && a.lon <= bbox[3]);
   startAirspaceData();
-  return invoke<Airport[]>("airports_query", { bbox, minRank }).catch(() => []);
+  const q = invoke<Airport[]>("airports_query", { bbox, minRank });
+  return strict ? q : q.catch(() => []);
 }
 
 let airportTry = { at: 0, wait: 0 };

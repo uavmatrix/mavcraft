@@ -10,31 +10,36 @@ import { systemPrompt } from "./prompt";
 import { modelOf, shareOf, useAiPrefs, type AiProvider } from "./settings";
 import { runTool, toolsFor, type AiContext, type Proposal, type ToolResult } from "./tools";
 import type { MissionItem } from "../core";
-import type { Conflict, NearAirport } from "../airspace";
 import { airspaceTitle, limitsText } from "../airspace";
-import { checkMissionAirspace } from "../airspaceCheck";
+import { checkMissionAirspace, type AirspaceResult } from "../airspaceCheck";
+import { snapshot } from "./context";
+import { loadArduPilotDocs, useParamDocs } from "../paramDocs";
+import { loadPx4Meta, usePx4Meta } from "../px4";
 
 /** Checks a drafted mission against airspace (the Plan view's check); injected so tests need no map data. */
-export type AirspaceCheck = (items: MissionItem[]) => Promise<{ conflicts: Conflict[]; near: NearAirport[] }>;
+export type AirspaceCheck = (items: MissionItem[]) => Promise<AirspaceResult>;
 
 /** Add the airspace check's findings to a mission draft, for the model and the card. */
 async function withAirspace(r: ToolResult, check: AirspaceCheck) {
   if (r.proposal?.kind !== "mission") return;
+  const notChecked = () => {
+    if (r.proposal?.kind === "mission") r.proposal = { ...r.proposal, airspace: { conflicts: [], near: [], checked: false } };
+    r.content = { ...(r.content as object), airspace: "NOT checked (the airspace check or layer is off, or there is no airspace data): tell the user to check airspace themselves" };
+  };
   try {
-    const { conflicts, near } = await check(r.proposal.draft.items);
+    const { conflicts, near, checked } = await check(r.proposal.draft.items);
+    if (!checked) return notChecked();
     const air = {
       conflicts: conflicts.map((c) => `${airspaceTitle(c.airspace)} (${limitsText(c.airspace)}), rows ${c.from}-${c.to}`),
       near: near.map((n) => `${n.airport.name || n.airport.ident} ${Math.round(n.distM)} m away`),
+      checked: true,
     };
     r.proposal = { ...r.proposal, airspace: air };
-    r.content = { ...(r.content as object), airspace: air.conflicts.length || air.near.length ? air : "clear (of the airspace shown on the map)" };
+    r.content = { ...(r.content as object), airspace: air.conflicts.length || air.near.length ? air : "clear of the airspace MavCraft shows on the map" };
   } catch {
-    r.content = { ...(r.content as object), airspace: "not checked (no airspace data)" };
+    notChecked();
   }
 }
-import { snapshot } from "./context";
-import { loadArduPilotDocs, useParamDocs } from "../paramDocs";
-import { loadPx4Meta, usePx4Meta } from "../px4";
 
 /** At most this many tool rounds per question. */
 export const MAX_ROUNDS = 8;
@@ -178,7 +183,7 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
   try {
     await loadDocs();
     if (gen !== generation) return;
-    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? checkMissionAirspace : undefined }, () => gen !== generation);
+    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? (items) => checkMissionAirspace(items, true) : undefined }, () => gen !== generation);
     if (gen !== generation) return;
     const item: ChatItem = { id: nextId++, role: "assistant", text: r.text, looked: r.looked, proposals: r.proposals };
     if (r.stop === "refusal") item.error = { key: "ai.err.refusal" };

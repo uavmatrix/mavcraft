@@ -5,9 +5,9 @@
 // the Plan view's own Write button is the only thing that sends it to the
 // vehicle. Nothing here talks to the vehicle.
 import type { MissionItem } from "../core";
-import { CMD, FRAME_MISSION, newWaypoint, renumber } from "../mission";
+import { CMD, FRAME_MISSION, FRAME_RELATIVE, newWaypoint, renumber } from "../mission";
 import { missionStats, type SpeedModel } from "../missionStats";
-import { placeSurvey } from "../surveyState";
+import { placeSurvey, surveyBlock, type Block } from "../surveyState";
 import {
   defaultShape,
   frameAt,
@@ -29,12 +29,11 @@ export interface PlanContext {
   home: LatLon | null;
   /** The vehicle's position: only when the user shares live telemetry. */
   vehicle: LatLon | null;
-  /** Centre and rough width (m) of the Plan map, or the Fly map when Plan isn't open. */
-  map: { center: LatLon; size: number } | null;
+  /** Centre (and rough width in m, when known) of the Plan map, or of the Fly map when Plan isn't open. */
+  map: { center: LatLon; size: number | null } | null;
   /** The vehicle the plan is for (connected, else picked in the survey panel). */
   for: SurveyVehicle | null;
   defaultAlt: number;
-  defaultFrame: number;
   survey: SurveySettings;
   speeds: SpeedModel;
 }
@@ -82,8 +81,10 @@ export interface MissionDraft {
   /** Rows added. */
   added: number;
   replace: boolean;
-  /** For a survey: what the Plan view's survey panel needs to keep it editable. */
-  survey?: { shape: SurveyShape; settings: Partial<SurveySettings> };
+  /** For a survey: the shape, every setting it was planned with and its rows, so the survey panel can edit it (Update). */
+  survey?: { shape: SurveyShape; settings: SurveySettings; block: Block };
+  /** The mission it was drafted onto (rows as the vehicle gets them): it is only applied onto that same mission. */
+  base: string;
   summary: {
     waypoints: number;
     distance_m: number | null;
@@ -136,27 +137,42 @@ function takeoffRow(v: SurveyVehicle, alt: number, frame: number): MissionItem |
 
 const rtlRow = (): MissionItem => ({ seq: 0, frame: FRAME_MISSION, command: CMD.NAV_RETURN_TO_LAUNCH, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 0 });
 
-/** Build the draft, or say what is wrong with the request. */
+/** The mission as the vehicle gets it, to tell whether it changed since a draft. */
+export function missionKey(items: MissionItem[]): string {
+  return JSON.stringify(items.map((it) => [it.command, it.frame, it.param1, it.param2, it.param3, it.param4, it.x, it.y, it.z]));
+}
+
+/** Heights the tool accepts, m above home. */
+const ALT_MIN = 1;
+const ALT_MAX = 5000;
+const altOk = (a: number) => a >= ALT_MIN && a <= ALT_MAX;
+
+/**
+ * Build the draft, or say what is wrong with the request. Every height is
+ * metres above home: rows are written in the relative frame (3), whatever the
+ * app's default frame for new waypoints is.
+ */
 export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft | { error: string } {
   const v = pc.for;
   if (!v) return { error: "MavCraft can't plan for this vehicle type (only ArduPilot and PX4 copters, planes, VTOL, rovers and boats)" };
   const ground = v.family === "ground";
   const alt = ok(req.alt) ? req.alt : pc.defaultAlt;
-  if (!ground && (alt < 1 || alt > 5000)) return { error: "alt must be 1 to 5000 m above home" };
+  if (!ground && !altOk(alt)) return { error: `alt must be ${ALT_MIN} to ${ALT_MAX} m above home` };
   const replace = req.replace === true;
   const base = replace || !pc.mission.length ? [homeRow(pc)] : pc.mission.map((it) => ({ ...it }));
-  if ((base[0].x === 0 && base[0].y === 0) && pc.home) base[0] = { ...base[0], x: pc.home.lat, y: pc.home.lon };
+  if (base[0].x === 0 && base[0].y === 0 && pc.home) base[0] = { ...base[0], x: pc.home.lat, y: pc.home.lon };
   const warnings: string[] = [];
   if (base[0].x === 0 && base[0].y === 0) warnings.push("noHome");
+  const wantTakeoff = req.takeoff !== false && !ground;
+  const wantRtl = req.rtl !== false && !ground;
+  const hasTakeoff = base.some((it) => TAKEOFFS.has(it.command));
 
   const kinds = [req.waypoints?.length, req.offsets?.length, req.circle, req.survey].filter(Boolean).length;
   if (kinds !== 1) return { error: "give exactly one of waypoints, offsets, circle or survey" };
   const c = req.waypoints?.length ? null : centerOf(req.center, pc);
   if (typeof c === "string") return { error: c };
   const anchor = c ?? (base[0].x || base[0].y ? { lat: base[0].x, lon: base[0].y } : null);
-
-  const frame = pc.defaultFrame;
-  const wpAlt = (a: unknown) => (ground ? 0 : ok(a) ? a : alt);
+  const source = missionKey(pc.mission);
 
   if (req.survey) {
     const s = req.survey;
@@ -176,7 +192,8 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
       shape.pts = [{ x: -h, y: h }, { x: h, y: h }, { x: h, y: -h }, { x: -h, y: -h }].map(f.from);
     }
     if (s.kind === "structure" && ok(s.radius_m)) shape.radius = Math.max(1, s.radius_m);
-    const settings: Partial<SurveySettings> = { ...vehicleDefaults(v), alt };
+    // Heights above home: the relative frame, never a terrain frame left over in the panel.
+    const settings: SurveySettings = { ...pc.survey, ...vehicleDefaults(v), alt, frame: FRAME_RELATIVE, takeoffReturn: wantTakeoff || wantRtl };
     if (ok(s.angle_deg)) settings.angle = s.angle_deg;
     else if (s.kind === "grid") settings.angle = longestEdgeAngle(shape.pts);
     if (ok(s.frontlap)) settings.frontlap = clamp(s.frontlap, 0, 95);
@@ -186,17 +203,37 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
     if (ok(s.standoff_m)) settings.standoff = clamp(s.standoff_m, 1, 200);
     if (ok(s.bottom_alt)) settings.bottomAlt = s.bottom_alt;
     if (ok(s.top_alt)) settings.topAlt = s.top_alt;
-    const full = { ...pc.survey, ...settings, takeoffReturn: req.takeoff !== false && req.rtl !== false };
-    // The Plan view's own survey placement, so "Put in Plan" gives the same rows.
-    const placed = placeSurvey(base, shape, full, v, null, []);
+    if (s.kind === "structure" && !(altOk(settings.bottomAlt) && altOk(settings.topAlt) && settings.topAlt >= settings.bottomAlt))
+      return { error: `structure layers must be ${ALT_MIN} to ${ALT_MAX} m above home, bottom_alt below top_alt (now ${settings.bottomAlt} to ${settings.topAlt})` };
+    // The Plan view's own survey placement, so the rows match what its panel would make.
+    const placed = placeSurvey(base, shape, settings, v, null, []);
     if (!placed.plan.passes.length) return { error: "the area is too small for even one lane at this height and overlap" };
     const plan = placed.plan;
-    const items = placed.mission;
-    const added = (JSON.parse(placed.block.rows) as unknown[]).length;
-    const survey: MissionDraft["survey"] = { shape, settings: { ...settings, takeoffReturn: full.takeoffReturn } };
+    let items = placed.mission;
+    let start = placed.block.start;
+    let count = (JSON.parse(placed.block.rows) as unknown[]).length;
+    // Takeoff and return are asked for separately; the panel has one switch for both.
+    const drop = (keep: (it: MissionItem) => boolean) => {
+      const block = items.slice(start, start + count).filter(keep);
+      items = [...items.slice(0, start), ...block, ...items.slice(start + count)];
+      count = block.length;
+    };
+    if (!wantTakeoff) drop((it) => !TAKEOFFS.has(it.command));
+    if (!wantRtl) drop((it) => !ENDS.has(it.command));
+    // A new takeoff goes first, right after home, even when the mission already has waypoints.
+    const tk = items.slice(start, start + count).findIndex((it) => TAKEOFFS.has(it.command));
+    if (tk >= 0 && start > 1) {
+      const row = items[start + tk];
+      drop((it) => it !== row);
+      items = [items[0], row, ...items.slice(1)];
+      start += 1;
+    }
+    items = renumber(items);
+    if (wantTakeoff && !hasTakeoff && !items.some((it) => TAKEOFFS.has(it.command)) && v.family === "plane") warnings.push("noTakeoff");
+    const survey: MissionDraft["survey"] = { shape, settings, block: surveyBlock(items, start, count) };
     const gsd = plan.stats.geo ? +plan.stats.geo.gsd.toFixed(2) : undefined;
     const surveySummary: MissionDraft["summary"]["survey"] = { area_m2: Math.round(plan.stats.area), lanes: plan.stats.lanes, lane_spacing_m: +plan.stats.laneSpacing.toFixed(1), photo_every_m: +plan.stats.triggerDist.toFixed(1), speed_ms: +plan.stats.speed.toFixed(1), gsd_cm: gsd };
-    return finish(items, added, replace, survey, surveySummary, warnings, pc, anchor);
+    return finish(items, items.length - base.length, replace, survey, surveySummary, warnings, pc, anchor, source);
   }
 
   let pts: { lat: number; lon: number; alt?: number }[];
@@ -221,20 +258,23 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
     });
   }
   if (pts.length > MAX_POINTS) return { error: `at most ${MAX_POINTS} waypoints at once` };
-  const rows = pts.map((p) => newWaypoint(0, p.lat, p.lon, wpAlt(p.alt), frame));
+  if (!ground) for (const p of pts) if (p.alt !== undefined && !(ok(p.alt) && altOk(p.alt))) return { error: `every point's alt must be ${ALT_MIN} to ${ALT_MAX} m above home` };
+  const wpAlt = (a: number | undefined) => (ground ? 0 : ok(a) ? a : alt);
+  const rows = pts.map((p) => newWaypoint(0, p.lat, p.lon, wpAlt(p.alt), FRAME_RELATIVE));
   const at = insertAt(base);
   const before = base.slice(0, at);
   const after = base.slice(at);
-  const pre: MissionItem[] = [];
+  let takeoff: MissionItem[] = [];
   const post: MissionItem[] = [];
-  if (req.takeoff !== false && !ground && !base.some((it) => TAKEOFFS.has(it.command))) {
-    const t = takeoffRow(v, wpAlt(pts[0]?.alt), frame);
-    if (t) pre.push(t);
+  if (wantTakeoff && !hasTakeoff) {
+    const t = takeoffRow(v, wpAlt(pts[0]?.alt), FRAME_RELATIVE);
+    if (t) takeoff = [t];
     else if (v.family === "plane") warnings.push("noTakeoff");
   }
-  if (req.rtl !== false && !ground && !after.some((it) => ENDS.has(it.command)) && !before.slice(1).some((it) => ENDS.has(it.command))) post.push(rtlRow());
-  const items = renumber([...before, ...pre, ...rows, ...after, ...post]);
-  return finish(items, pre.length + rows.length + post.length, replace, undefined, undefined, warnings, pc, anchor);
+  if (wantRtl && !after.some((it) => ENDS.has(it.command)) && !before.slice(1).some((it) => ENDS.has(it.command))) post.push(rtlRow());
+  // A new takeoff goes right after home, before any waypoints already there.
+  const items = renumber([before[0], ...takeoff, ...before.slice(1), ...rows, ...after, ...post]);
+  return finish(items, takeoff.length + rows.length + post.length, replace, undefined, undefined, warnings, pc, anchor, source);
 }
 
 function finish(
@@ -246,6 +286,7 @@ function finish(
   warnings: string[],
   pc: PlanContext,
   anchor: LatLon | null,
+  base: string,
 ): MissionDraft | { error: string } {
   // A point far from where the user is looking is almost always a mistake (degrees vs metres, wrong sign).
   const ref = anchor ?? pc.home;
@@ -264,6 +305,7 @@ function finish(
     added,
     replace,
     survey,
+    base,
     summary: {
       waypoints: items.filter((it) => it.command === CMD.NAV_WAYPOINT).length - 1,
       distance_m: st ? Math.round(st.distance) : null,

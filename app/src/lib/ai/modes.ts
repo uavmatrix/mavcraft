@@ -13,7 +13,7 @@ export const MODE_INFO: Record<string, string> = {
   ALT_HOLD: "Holds altitude with the barometer; pilot controls position (drifts with wind).",
   AUTO: "Flies the mission uploaded to the vehicle.",
   GUIDED: "Flies to points sent by the ground station (Fly to here, Orbit).",
-  LOITER: "Holds position and altitude with GPS; sticks move it.",
+  LOITER: "Copter: holds position and altitude with GPS; sticks move it.",
   RTL: "Returns to home (or rally point) and lands or loiters.",
   CIRCLE: "Circles a point.",
   LAND: "Lands where it is.",
@@ -64,6 +64,28 @@ export const MODE_INFO: Record<string, string> = {
   TERMINATION: "Flight termination: motors stop.",
 };
 
+/** Where a mode name means something else on planes (they can't hover) and ground vehicles. */
+const BY_CLASS: Record<string, Record<string, string>> = {
+  plane: {
+    LOITER: "Circles the point where it entered the mode, at the loiter radius, holding altitude.",
+    CIRCLE: "Circles gently with no GPS hold: a fallback mode, it drifts with the wind.",
+    RTL: "Flies home and circles above it at the return altitude.",
+    GUIDED: "Flies to a point sent by the ground station and circles it.",
+    AUTO: "Flies the mission uploaded to the vehicle.",
+    TAKEOFF: "Climbs out to the takeoff altitude, then circles.",
+    ACRO: "Rate mode, no self-levelling.",
+    STABILIZE: "Self-levelling; pilot controls throttle.",
+  },
+  rover: {
+    LOITER: "Holds position (boats drift and come back).",
+    HOLD: "Stops and stays stopped.",
+    RTL: "Drives home and stops.",
+    SMART_RTL: "Drives home along the path it came.",
+    ACRO: "Steering by turn rate with speed control.",
+    MANUAL: "Direct steering and throttle.",
+  },
+};
+
 /** Everyday words for modes, and the mode names they can mean (first is best). */
 const SYNONYMS: [string, string[]][] = [
   ["cruise cruising straight long leg", ["CRUISE", "FBWB", "POSCTL", "LOITER", "POSHOLD"]],
@@ -93,11 +115,12 @@ export interface ModeRow {
   acflySwitchValue?: number;
 }
 
-export function modeRows(modes: { name: string; label: string }[], acfly: boolean): ModeRow[] {
+export function modeRows(modes: { name: string; label: string }[], acfly: boolean, cls?: string | null): ModeRow[] {
+  const own = BY_CLASS[cls === "boat" ? "rover" : (cls ?? "")] ?? {};
   return modes.map((m) => ({
     name: m.name,
     label: m.label,
-    what: MODE_INFO[m.name],
+    what: own[m.name] ?? MODE_INFO[m.name],
     acflySwitchValue: acfly ? ACFLY_SWITCH_MODES.find((s) => s.mode === m.name)?.v : undefined,
   }));
 }
