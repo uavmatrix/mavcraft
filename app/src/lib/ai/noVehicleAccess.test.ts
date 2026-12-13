@@ -15,7 +15,7 @@ const files = Object.keys(sources);
 const src = (f: string) => sources[f];
 
 /** Modules that send to the vehicle or wrap something that does. */
-const FORBIDDEN = ["safety", "actions", "fleet", "fleetMission", "joystick", "mission", "missionSync", "calibration", "outputs", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
+const FORBIDDEN = ["safety", "actions", "fleet", "fleetMission", "joystick", "missionSync", "calibration", "outputs", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
 
 describe("the assistant can't reach the flight controller", () => {
   it("checks the assistant's files", () => expect(files.length).toBeGreaterThanOrEqual(10));
@@ -45,6 +45,14 @@ describe("the assistant can't reach the flight controller", () => {
         expect(m[1], `${f} imports ${m[1]}`).not.toMatch(/@tauri-apps/);
       }
     }
+  });
+
+  it("lib/mission.ts, which the assistant uses to build rows, is plain helpers", () => {
+    const m = Object.values(import.meta.glob("../mission.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>)[0];
+    const from = [...m.matchAll(/from\s+"([^"]+)"/g)].map((x) => x[1]);
+    expect(from.sort()).toEqual(["./core", "./geo", "./missionCommands"]);
+    expect(m).toMatch(/import type \{ MissionItem \} from "\.\/core"/);
+    expect(m).not.toMatch(/\bcore\.|invoke\s*[<(]/);
   });
 
   it("the shell side has no vehicle access either", () => {

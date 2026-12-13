@@ -32,7 +32,9 @@ function ctx(): AiContext {
     telemetry: null,
     settings: {},
     settingsIndex: [],
-    share: { params: true, settings: true, messages: true, telemetry: false },
+    modes: [],
+    plan: null,
+    share: { params: true, settings: true, messages: true, telemetry: false, mission: true },
   };
 }
 
@@ -104,9 +106,9 @@ describe("assistant conversation", () => {
 
   it("does not offer tools the user didn't share", async () => {
     const m = fakeModel([]);
-    const c = () => ({ ...ctx(), share: { params: false, settings: false, messages: false, telemetry: false } });
+    const c = () => ({ ...ctx(), share: { params: false, settings: false, messages: false, telemetry: false, mission: false } });
     await converse("openai", "gpt-5.5", "", [], "hi", c, m.send, { language: "en", view: "fly" });
     const names = (m.bodies[0] as { tools: { function: { name: string } }[] }).tools.map((t) => t.function.name);
-    expect(names.sort()).toEqual(["get_vehicle", "show_setting"]);
+    expect(names.sort()).toEqual(["find_settings", "get_vehicle", "open_page", "show_setting", "vehicle_modes"]);
   });
 });

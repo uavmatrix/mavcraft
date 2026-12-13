@@ -25,7 +25,9 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     telemetry: null,
     settings: { theme: "dark", takeoffAlt: 10 },
     settingsIndex: [{ drawer: "map", label: "Dark map" }],
-    share: { params: true, settings: true, messages: true, telemetry: false },
+    modes: [],
+    plan: null,
+    share: { params: true, settings: true, messages: true, telemetry: false, mission: true },
     ...over,
   };
 }
@@ -33,8 +35,9 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
 describe("assistant tools", () => {
   it("only reads or proposes", () => {
     for (const t of TOOLS) expect(["read", "propose"]).toContain(t.kind);
-    // No tool is named like an action on the vehicle.
-    for (const t of TOOLS) expect(t.name).not.toMatch(/write|send|set_param|arm|mode|takeoff|land|mission|command|upload|reboot|calibrat/i);
+    // No tool is named like an action on the vehicle; suggestions are named as suggestions.
+    for (const t of TOOLS) expect(t.name).not.toMatch(/write|send|set_param|set_mode|change_mode|arm\b|disarm|takeoff|land|upload|reboot|calibrat|command|fly/i);
+    for (const t of TOOLS.filter((x) => x.kind === "propose")) expect(t.name).toMatch(/^(propose|show|open)_/);
   });
 
   it("refuses 57000 baud and points at 57 (57600)", () => {
@@ -113,8 +116,8 @@ describe("assistant tools", () => {
   });
 
   it("follows the share switches", () => {
-    const share = { params: false, settings: false, messages: false, telemetry: false };
-    expect(toolsFor(share).map((t) => t.name).sort()).toEqual(["get_vehicle", "show_setting"]);
+    const share = { params: false, settings: false, messages: false, telemetry: false, mission: false };
+    expect(toolsFor(share).map((t) => t.name).sort()).toEqual(["find_settings", "get_vehicle", "open_page", "show_setting", "vehicle_modes"]);
     expect(runTool("find_params", { query: "SERIAL" }, ctx({ share })).isError).toBe(true);
     expect(runTool("live_telemetry", {}, ctx()).isError).toBe(true);
     expect(runTool("recent_messages", {}, ctx()).content).toEqual([{ severity: 3, text: "PreArm: Compass not calibrated", detail: undefined }]);

@@ -1,51 +1,92 @@
-// The AI assistant drawer (right rail). Ask about parameters, settings and
+// The AI assistant drawer (right rail): Chat and Settings tabs. It opens on
+// Settings until a provider is ready, so the rail tab is always there. Ask about parameters, settings and
 // messages; answers can carry suggestion cards. A parameter card's button
 // stages the value in the Params page, where the page's own Write button is
 // the only way it reaches the vehicle. The assistant itself never sends
 // anything to the flight controller (lib/ai).
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, ExternalLink, Loader2, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
-import { applySetting, openSetting, stageInParams } from "../lib/ai/apply";
+import { applySetting, openPage, openSetting, putInPlan, stageInParams, useApplied, type PutResult } from "../lib/ai/apply";
+import { fmtDuration } from "../lib/mission";
+import { fmtDist } from "../lib/units";
 import { vehicleKey } from "../lib/ai/context";
-import { loadKeyState, modelOf, ready, useAiKeys, useAiPrefs } from "../lib/ai/settings";
-import type { Proposal } from "../lib/ai/tools";
+import { loadKeyState, modelOf, ready, useAiKeys, useAiPrefs, useAiTab } from "../lib/ai/settings";
+import { AiSection } from "./settings/AiSection";
 import { useApp } from "../lib/store";
-import { revealSetting } from "../lib/settingsIndex";
+import type { Proposal } from "../lib/ai/tools";
 import { Markdown } from "./Markdown";
 
 export function AssistantDrawer() {
   const { t } = useTranslation();
   const prefs = useAiPrefs();
   const keys = useAiKeys((s) => s.saved);
+  const picked = useAiTab((s) => s.tab);
+  useEffect(() => void loadKeyState(prefs.provider), [prefs.provider]);
+  const ok = prefs.enabled && ready(prefs, keys);
+  // Once the assistant becomes ready (a key was just saved), go back to automatic: Chat.
+  const wasOk = useRef(ok);
+  useEffect(() => {
+    if (ok && !wasOk.current) useAiTab.setState({ tab: null });
+    wasOk.current = ok;
+  }, [ok]);
+  const tab = picked ?? (ok ? "chat" : "settings");
+  return (
+    <div className="flex flex-col h-full" data-ai-tab={tab}>
+      <div className="flex px-3 pt-1.5 gap-1 border-b border-line/60" role="tablist">
+        {(["chat", "settings"] as const).map((id) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            data-ai-tab-btn={id}
+            className={`px-2.5 py-1.5 text-xs -mb-px border-b-2 flex items-center gap-1.5 ${tab === id ? "border-primary text-fg" : "border-transparent text-dim hover:text-fg"}`}
+            onClick={() => useAiTab.setState({ tab: id })}
+          >
+            {id === "chat" ? <Sparkles size={12} /> : <Settings2 size={12} />}
+            {t(`ai.tabs.${id}`)}
+            {id === "settings" && !ok && <span className="w-1.5 h-1.5 rounded-full bg-warn" />}
+          </button>
+        ))}
+      </div>
+      <div className="flex-1 min-h-0">
+        {tab === "settings" ? (
+          <div className="h-full overflow-y-auto">
+            <AiSection />
+          </div>
+        ) : (
+          <Chat ok={ok} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Chat({ ok }: { ok: boolean }) {
+  const { t } = useTranslation();
+  const prefs = useAiPrefs();
   const items = useChat((s) => s.items);
   const busy = useChat((s) => s.busy);
   const [q, setQ] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
-  useEffect(() => void loadKeyState(prefs.provider), [prefs.provider]);
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [items.length, busy]);
-  const ok = ready(prefs, keys);
-  const openSettings = () => {
-    useApp.getState().showDrawer("app");
-    revealSetting(t("ai.section"));
-  };
   const submit = (text = q) => {
     if (!text.trim() || busy || !ok) return;
     setQ("");
     void ask(text);
   };
 
-  if (!prefs.enabled || !ok) {
+  if (!ok) {
     return (
       <div className="p-4 flex flex-col gap-3 text-sm" data-ai-off>
         <Sparkles size={22} className="text-primary" />
         <b>{prefs.enabled ? t("ai.needKey") : t("ai.off")}</b>
         <p className="text-muted text-xs leading-relaxed">{t("ai.offHelp")}</p>
-        <button className="btn btn-primary self-start" onClick={openSettings}>
+        <button className="btn btn-primary self-start" onClick={() => useAiTab.setState({ tab: "settings" })}>
           <Settings2 size={13} />
           {t("ai.openSettings")}
         </button>
@@ -67,7 +108,7 @@ export function AssistantDrawer() {
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 flex flex-col gap-3">
         {!items.length && (
           <div className="flex flex-col gap-1.5" data-ai-examples>
-            {(["one", "two", "three", "four"] as const).map((k) => (
+            {(["one", "two", "three", "four", "five", "six"] as const).map((k) => (
               <button key={k} className="text-start text-xs text-muted border border-line rounded-lg px-2.5 py-1.5 hover:text-fg hover:bg-raised" onClick={() => submit(t(`ai.examples.${k}`))}>
                 {t(`ai.examples.${k}`)}
               </button>
@@ -144,7 +185,17 @@ function Answer({ item }: { item: ChatItem }) {
         </div>
       )}
       {params.length > 0 && <ParamCard proposals={params as Extract<Proposal, { kind: "param" }>[]} />}
-      {item.proposals.map((p, i) => (p.kind === "setting" ? <SettingCard key={i} p={p} /> : p.kind === "open" ? <OpenCard key={i} p={p} /> : null))}
+      {item.proposals.map((p, i) =>
+        p.kind === "setting" ? (
+          <SettingCard key={i} p={p} />
+        ) : p.kind === "open" ? (
+          <OpenCard key={i} p={p} />
+        ) : p.kind === "page" ? (
+          <PageCard key={i} p={p} />
+        ) : p.kind === "mission" ? (
+          <MissionCard key={i} p={p} />
+        ) : null,
+      )}
     </div>
   );
 }
@@ -174,9 +225,7 @@ function ParamCard({ proposals }: { proposals: Extract<Proposal, { kind: "param"
               <span className="rounded border border-ok/50 bg-ok/15 px-1">{fmt(p.to, p.toLabel)}</span>
             </span>
           </div>
-          <div className="text-[11px] text-dim mt-0.5">
-            {[p.desc, p.unit, p.reboot ? t("ai.card.reboot") : null].filter(Boolean).join(" · ")}
-          </div>
+          <div className="text-[11px] text-dim mt-0.5">{[p.desc, p.unit, p.reboot ? t("ai.card.reboot") : null].filter(Boolean).join(" · ")}</div>
           {p.why && <div className="text-[11.5px] text-muted mt-0.5">{p.why}</div>}
         </div>
       ))}
@@ -248,6 +297,93 @@ function OpenCard({ p }: { p: Extract<Proposal, { kind: "open" }> }) {
       <ExternalLink size={12} />
       {t("ai.card.openDrawer", { drawer: t(`drawer.${p.drawer}`) })} › {p.label}
     </button>
+  );
+}
+
+function PageCard({ p }: { p: Extract<Proposal, { kind: "page" }> }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-col gap-0.5 self-start">
+      <button className="btn h-7 px-2 text-xs" onClick={() => setBusy(!openPage(p))} data-ai-card="page">
+        <ExternalLink size={12} />
+        {t("ai.card.openPage", { where: p.where })}
+      </button>
+      {busy && <small className="text-[10.5px] text-warn">{t("ai.card.calRunning")}</small>}
+    </div>
+  );
+}
+
+function MissionCard({ p }: { p: Extract<Proposal, { kind: "mission" }> }) {
+  const { t } = useTranslation();
+  const done = useApplied((a) => a.done.includes(p));
+  const [refused, setRefused] = useState<Exclude<PutResult, "ok" | "done"> | null>(null);
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
+  const d = p.draft;
+  const sm = d.summary;
+  const facts = [
+    t("ai.mission.rows", { count: d.added }),
+    sm.distance_m !== null ? fmtDist(sm.distance_m) : null,
+    sm.time_s !== null ? fmtDuration(sm.time_s) : null,
+    sm.max_alt_m !== null ? t("ai.mission.maxAlt", { alt: sm.max_alt_m }) : null,
+    sm.photos ? t("ai.mission.photos", { count: sm.photos }) : null,
+  ].filter(Boolean);
+  const air = p.airspace;
+  return (
+    <div className="rounded-[9px] border border-primary/45 bg-primary/5 overflow-hidden" data-ai-card="mission">
+      <div className="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-primary/25 text-[10.5px] font-semibold tracking-[.06em] uppercase text-primary">
+        <MapIcon size={12} />
+        {t(d.survey ? "ai.mission.titleSurvey" : "ai.mission.title")}
+      </div>
+      <div className="px-2.5 py-1.5 flex flex-col gap-1">
+        <div className="num text-[12px]">{facts.join(" · ")}</div>
+        {sm.survey && (
+          <div className="num text-[11px] text-dim">
+            {t("ai.mission.survey", {
+              lanes: sm.survey.lanes,
+              spacing: sm.survey.lane_spacing_m,
+              every: sm.survey.photo_every_m,
+              speed: sm.survey.speed_ms,
+            })}
+          </div>
+        )}
+        {p.why && <div className="text-[11.5px] text-muted">{p.why}</div>}
+      </div>
+      {[
+        ...d.warnings.map((w) => t(`ai.mission.warn.${w}`, { defaultValue: w })),
+        ...(air?.checked ? [] : [t("ai.mission.notChecked")]),
+        ...(air?.conflicts.map((c) => t("ai.mission.airspace", { what: c })) ?? []),
+        ...(air?.near.map((n) => t("ai.mission.airport", { what: n })) ?? []),
+      ].map((w) => (
+        <div key={w} className="flex gap-1.5 px-2.5 py-1.5 bg-warn/8 border-t border-warn/25 text-warn text-[11.5px] leading-snug">
+          <TriangleAlert size={13} className="shrink-0 mt-px" />
+          {w}
+        </div>
+      ))}
+      <div className="flex items-center gap-1.5 px-2.5 py-2 border-t border-primary/20">
+        <button
+          className={`btn h-7 px-2 text-xs whitespace-nowrap ${done ? "" : "btn-primary"}`}
+          disabled={done}
+          onClick={() => {
+            const r = putInPlan(p);
+            setRefused(r === "stale" || r === "otherVehicle" ? r : null);
+          }}
+          data-ai-put-plan
+        >
+          {done ? <Check size={12} /> : <MapIcon size={12} />}
+          {done ? t("ai.mission.put") : d.replace ? t("ai.mission.replace") : t("ai.mission.add")}
+        </button>
+        {!done && (
+          <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => setGone(true)}>
+            {t("ai.card.dismiss")}
+          </button>
+        )}
+        <span className={`ms-auto text-[10.5px] ${refused ? "text-warn" : "text-dim"}`} data-ai-refused={refused ?? undefined}>
+          {refused ? t(`ai.mission.${refused}`) : t("ai.mission.youWrite")}
+        </span>
+      </div>
+    </div>
   );
 }
 

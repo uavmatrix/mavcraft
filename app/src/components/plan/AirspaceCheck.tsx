@@ -4,43 +4,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TriangleAlert } from "lucide-react";
-import { COLORS, airspaceTitle, checkMission, limitsText, missionBbox, missionPath, nearAirports, shown, useAirspaceCheck, useAirspacePrefs, worst, type Conflict } from "../../lib/airspace";
-import { queryAirports, queryAirspace, useAirspaceData } from "../../lib/airspaceData";
-import { isNavWithPosition } from "../../lib/mission";
-import { groundElevation } from "../../lib/offline";
-import { live, useApp } from "../../lib/store";
+import { COLORS, airspaceTitle, limitsText, useAirspaceCheck, useAirspacePrefs, worst, type Conflict } from "../../lib/airspace";
+import { useAirspaceData } from "../../lib/airspaceData";
+import { checkMissionAirspace } from "../../lib/airspaceCheck";
+import { useApp } from "../../lib/store";
 import { fmtDistance } from "../../lib/geo";
-import type { MissionItem } from "../../lib/core";
-
-const FRAME_GLOBAL = 0;
-
-/** Home's height AMSL: the mission's home row, else the vehicle's home. */
-function homeAmsl(items: MissionItem[]): number | null {
-  const h = items[0];
-  if (h && h.frame === FRAME_GLOBAL && h.z !== 0 && (h.x !== 0 || h.y !== 0)) return h.z;
-  const t = live.t;
-  return t?.has_home && Number.isFinite(t.home_alt) ? t.home_alt : null;
-}
-
-async function run(items: MissionItem[]) {
-  const p = useAirspacePrefs.getState();
-  const bbox = missionBbox(items, 1000);
-  if (!p.planCheck || !bbox || items.length < 2) return { conflicts: [], near: [] };
-  const [airspace, airports] = await Promise.all([
-    p.show ? queryAirspace(bbox, p.autoFetch) : Promise.resolve([]),
-    p.airports && p.ringKm ? queryAirports(missionBbox(items, p.ringKm * 1000 + 1000)!, 1) : Promise.resolve([]),
-  ]);
-  // Ground under the rows that have a position (and home), for floors measured from the ground.
-  const ground = new Map<string, number | null>();
-  const key = (lat: number, lon: number) => `${lat.toFixed(6)},${lon.toFixed(6)}`;
-  await Promise.all(
-    items
-      .filter((it, i) => (i === 0 || isNavWithPosition(it)) && (it.x !== 0 || it.y !== 0))
-      .map(async (it) => ground.set(key(it.x, it.y), await groundElevation(it.x, it.y).catch(() => null))),
-  );
-  const path = missionPath(items, homeAmsl(items), (lat, lon) => ground.get(key(lat, lon)) ?? null);
-  return { conflicts: checkMission(path, airspace, (a) => shown(a, p)), near: nearAirports(path, airports, p.ringKm) };
-}
 
 /** Rows "3", "3–5". */
 const row = (n: number) => (n === 0 ? "H" : `${n}`);
@@ -57,7 +25,7 @@ export function AirspaceCheck() {
   useEffect(() => {
     let stale = false;
     const timer = setTimeout(() => {
-      void run(mission).then((r) => !stale && useAirspaceCheck.setState(r));
+      void checkMissionAirspace(mission).then((r) => !stale && useAirspaceCheck.setState({ conflicts: r.conflicts, near: r.near }));
     }, 400);
     return () => {
       stale = true;

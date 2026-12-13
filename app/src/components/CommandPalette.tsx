@@ -69,6 +69,7 @@ import { fmtUnit, fromDisplay, unitOf } from "../lib/units";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
+import { useAiTab } from "../lib/ai/settings";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import {
   GROUP_ORDER,
@@ -826,6 +827,7 @@ function buildItems(
       // A setting row ranks just under its drawer and the live values.
       weight: -1,
       run: () => {
+        if (e.drawer === "assistant") useAiTab.setState({ tab: "settings" });
         s.showDrawer(e.drawer);
         revealSetting(label);
       },
