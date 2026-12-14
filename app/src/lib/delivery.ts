@@ -186,8 +186,10 @@ export function winchTiming(params: Params): WinchTiming {
 export function winchSeconds(length: number, w: WinchTiming): number {
   const L = Math.abs(length);
   if (L <= 0.05) return 1;
-  const r = Math.max(0.05, w.rateMax);
-  const p = Math.max(0.01, w.posP);
+  // The vehicle's own rate and gain, however small: a floor here would make the hold
+  // shorter than the payout and open the hook early. winchTiming never passes 0.
+  const r = w.rateMax > 0 ? w.rateMax : WINCH_DEFAULTS.rateMax;
+  const p = w.posP > 0 ? w.posP : WINCH_DEFAULTS.posP;
   const knee = r / p; // error below which the rate drops off
   const fast = L > knee ? (L - knee) / r : 0;
   const slow = Math.log(Math.min(L, knee) / 0.02) / p;
@@ -329,6 +331,31 @@ export function findDeliveries(mission: MissionItem[], w: WinchTiming = WINCH_DE
     }
   }
   return out;
+}
+
+/**
+ * The mission with every winch delivery rebuilt for this vehicle's winch
+ * (`WINCH_RATE_MAX`, `WINCH_POS_P`): the holds while the line goes out and
+ * comes in, and the rate in DO_WINCH. A delivery planned offline or for
+ * another winch gets holds long enough for this one. `changed` counts the
+ * deliveries whose rows differed.
+ */
+export function fitWinchHolds(mission: MissionItem[], w: WinchTiming): { mission: MissionItem[]; changed: number } {
+  const v: SurveyVehicle = { firmware: "ardupilot", family: "multirotor", vtol: false };
+  const found = findDeliveries(mission, w).filter((f) => f.delivery.method === "winch");
+  if (!found.length) return { mission, changed: 0 };
+  const out = mission.slice();
+  let changed = 0;
+  // From the end, so earlier starts stay valid while blocks are replaced.
+  for (const f of found.reverse()) {
+    const rows = deliveryItems(f.delivery, { frame: f.frame }, v, w);
+    const old = out.slice(f.start, f.start + f.count);
+    if (rows.length === old.length && rows.every((r, k) => sameRow(old[k], r))) continue;
+    out.splice(f.start, f.count, ...rows.map((r, k) => ({ ...r, seq: old[k]?.seq ?? r.seq })));
+    changed++;
+  }
+  if (!changed) return { mission, changed };
+  return { mission: out.map((it, i) => ({ ...it, seq: i })), changed };
 }
 
 function sameRow(a: MissionItem, b: MissionItem, anyHold = false): boolean {

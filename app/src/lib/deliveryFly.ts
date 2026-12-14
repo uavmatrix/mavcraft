@@ -5,6 +5,8 @@ import { core, type FleetVehicle, type WinchCmd } from "./core";
 import { run } from "./actions";
 import { pv } from "./delivery";
 import { useApp } from "./store";
+import { askFor, guard, armedNow, type Action } from "./safety";
+import i18n from "../i18n";
 
 type Params = Parameters<typeof pv>[0];
 
@@ -25,12 +27,33 @@ export function deliveryShown(targets: Pick<FleetVehicle, "active">[]): boolean 
 /** The vehicle the controls act on: the active one (the one the operator confirmed for). */
 export const deliveryTarget = (targets: Pick<FleetVehicle, "active" | "sysid">[]): number | undefined => targets.find((v) => v.active)?.sysid;
 
-export function gripperCmd(action: "release" | "grab", sysid: number | undefined) {
-  if (sysid === undefined) return Promise.resolve(undefined);
-  return run(core.gripper(action, sysid), action === "release" ? "delivery.fly.released" : undefined);
+/** The safety question for moving the gripper or the winch (asked while armed, or over a satellite link). */
+export const outputAction = (what: "gripper" | "winch"): Action => ({
+  kind: "output",
+  what: i18n.t(what === "gripper" ? "delivery.fly.whatGripper" : "delivery.fly.whatWinch"),
+  critical: false,
+});
+
+/** Whether moving `what` asks the operator first right now. */
+export const outputAsks = (what: "gripper" | "winch") => !!useApp.getState().t?.high_latency || askFor(outputAction(what), armedNow()) !== null;
+
+/**
+ * Open or close the gripper, through the safety guard. A release comes only
+ * from a completed press-and-hold, which is its confirmation (`held`).
+ */
+export function gripperCmd(action: "release" | "grab", sysid: number | undefined, held = false) {
+  if (sysid === undefined) return Promise.resolve(false);
+  return guard(outputAction("gripper"), () => run(core.gripper(action, sysid), action === "release" ? "delivery.fly.released" : undefined), action === "release" && held);
 }
 
+/** Wind the line in (or another winch move), through the safety guard. */
 export function winchCmd(cmd: WinchCmd, sysid: number | undefined) {
+  if (sysid === undefined) return Promise.resolve(false);
+  return guard(outputAction("winch"), () => run(core.winch(cmd, sysid)));
+}
+
+/** Send to the winch without asking: Stop, and a Lower press already confirmed. */
+export function winchNow(cmd: WinchCmd, sysid: number | undefined) {
   if (sysid === undefined) return Promise.resolve(undefined);
   return run(core.winch(cmd, sysid));
 }

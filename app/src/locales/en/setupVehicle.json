@@ -32,6 +32,7 @@
     "compass": "the compass calibration",
     "compassMot": "the compass-motor calibration",
     "motorTest": "the motor test",
+    "winch": "lowering the winch",
     "esc": "the ESC calibration",
     "radio": "the radio calibration",
     "px4Cal": "the sensor calibration",

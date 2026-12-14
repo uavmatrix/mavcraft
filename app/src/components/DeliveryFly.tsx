@@ -2,18 +2,44 @@
 // Release (press and hold) and Close, the winch's line and speed live with
 // Lower (while pressed), Stop and Wind in, the latest payload place news, and
 // Abort drop. Everything goes to the vehicle that was active when it opened;
-// it closes if another one becomes active.
+// it closes if another one becomes active (not while Lower is pressed: that
+// holds the vehicle). Close, Lower and Wind in go through the safety guard;
+// Stop and Abort drop never wait for a question.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Ban, Hand, Square } from "lucide-react";
 import { useApp, useVehicle } from "../lib/store";
 import { pv } from "../lib/delivery";
-import { abortDrop, deliveryTarget, gripperCmd, hasGripper, hasWinch, winchCmd } from "../lib/deliveryFly";
+import { abortDrop, deliveryTarget, gripperCmd, hasGripper, hasWinch, outputAction, outputAsks, winchCmd, winchNow } from "../lib/deliveryFly";
+import { guard } from "../lib/safety";
+import { holdVehicle, releaseVehicle, stopThenRelease, useHold } from "../lib/setupVehicle";
 import type { StripCtx } from "./FlightStrip";
 
 const HOLD_MS = 900;
 
-/** A button that fires after being held for HOLD_MS, with a filling bar. */
+/** Calls `lost` when the window loses focus or is hidden: a press can't outlive the operator switching away. */
+function useLostFocus(lost: () => void) {
+  const ref = useRef(lost);
+  ref.current = lost;
+  useEffect(() => {
+    const blur = () => ref.current();
+    const hidden = () => document.hidden && ref.current();
+    window.addEventListener("blur", blur);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("blur", blur);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, []);
+}
+
+const isPressKey = (e: React.KeyboardEvent) => e.key === " " || e.key === "Enter";
+
+/**
+ * A button that fires after being held for HOLD_MS, with a filling bar: by
+ * mouse, touch, or holding Space/Enter. Letting go, Escape, leaving it or
+ * switching away cancels.
+ */
 function HoldButton({ label, onFire, className, testid }: { label: string; onFire: () => void; className?: string; testid?: string }) {
   const [held, setHeld] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -22,29 +48,109 @@ function HoldButton({ label, onFire, className, testid }: { label: string; onFir
     timer.current = null;
     setHeld(false);
   };
+  const start = () => {
+    if (timer.current) return;
+    setHeld(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setHeld(false);
+      onFire();
+    }, HOLD_MS);
+  };
   useEffect(() => stop, []);
+  useLostFocus(stop);
   return (
     <button
       className={`btn relative overflow-hidden h-7 px-2 ${className ?? ""}`}
       data-testid={testid}
       onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        setHeld(true);
-        timer.current = setTimeout(() => {
-          timer.current = null;
-          setHeld(false);
-          onFire();
-        }, HOLD_MS);
+        if (e.button === 0) start();
       }}
       onPointerUp={stop}
       onPointerLeave={stop}
       onPointerCancel={stop}
-      onKeyDown={(e) => e.key === "Escape" && stop()}
+      onBlur={stop}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") return stop();
+        if (!isPressKey(e)) return;
+        // Space/Enter would also click: the hold is the only way to fire.
+        e.preventDefault();
+        if (!e.repeat) start();
+      }}
+      onKeyUp={(e) => isPressKey(e) && stop()}
+      onClick={(e) => e.preventDefault()}
     >
       <span className="absolute inset-y-0 start-0 bg-bad/35" style={{ width: held ? "100%" : "0%", transition: held ? `width ${HOLD_MS}ms linear` : "none" }} />
       <span className="relative flex items-center gap-1">
         <Hand size={12} /> {label}
       </span>
+    </button>
+  );
+}
+
+/**
+ * Lower: pays the line out while pressed (mouse, touch or Space/Enter) and
+ * stops when let go, on leaving, on switching away and when the popover
+ * closes. While armed (or over a satellite link) the first press asks; the
+ * next press lowers, so an answer given late can't start the winch after the
+ * press is over. A press holds the vehicle active (like a motor test), so the
+ * Stop at its end still goes to this winch.
+ */
+function LowerButton({ sysid, rate, label }: { sysid: number | undefined; rate: number; label: string }) {
+  const pressed = useRef(false);
+  const running = useRef(false);
+  const ok = useRef(false);
+  const end = () => {
+    pressed.current = false;
+    if (!running.current) return;
+    running.current = false;
+    // Sent while the vehicle is still held; if the hold already lapsed, sent anyway.
+    if (useHold.getState().held?.kinds.includes("winch")) stopThenRelease("winch", () => winchNow({ kind: "stop" }, sysid));
+    else void winchNow({ kind: "stop" }, sysid);
+  };
+  const begin = async () => {
+    if (pressed.current || sysid === undefined) return;
+    pressed.current = true;
+    if (!ok.current && outputAsks("winch")) {
+      pressed.current = false;
+      // Asked now; lowering starts on the next press.
+      await guard(outputAction("winch"), () => {
+        ok.current = true;
+      });
+      return;
+    }
+    if (!(await holdVehicle("winch"))) {
+      pressed.current = false;
+      return;
+    }
+    if (!pressed.current) return releaseVehicle("winch");
+    running.current = true;
+    void winchNow({ kind: "rate", mps: rate / 2 }, sysid);
+  };
+  useEffect(() => end, []);
+  useLostFocus(end);
+  return (
+    <button
+      className="btn h-7 px-1"
+      title={label}
+      onPointerDown={(e) => {
+        if (e.button === 0) void begin();
+      }}
+      onPointerUp={end}
+      onPointerLeave={end}
+      onPointerCancel={end}
+      onBlur={end}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") return end();
+        if (!isPressKey(e)) return;
+        e.preventDefault();
+        if (!e.repeat) void begin();
+      }}
+      onKeyUp={(e) => isPressKey(e) && end()}
+      onClick={(e) => e.preventDefault()}
+      data-testid="winch-lower"
+    >
+      <ArrowDown size={12} /> {label}
     </button>
   );
 }
@@ -66,14 +172,6 @@ export function DeliveryFlyPanel({ ctx, close }: { ctx: StripCtx; close: () => v
   const winch = hasWinch(kind?.firmware, kind?.class, params);
   const rate = pv(params, "WINCH_RATE_MAX") ?? 1;
   const w = d?.winch ?? null;
-  const lowering = useRef(false);
-  // A Lower press never outlives the popover.
-  useEffect(
-    () => () => {
-      if (lowering.current) void winchCmd({ kind: "stop" }, sysid);
-    },
-    [sysid],
-  );
   // Payload place news only means something while the mission flies.
   const place = armed && mode === "AUTO" ? (d?.place ?? null) : null;
   const lineOut = !!w && w.line_m > 0.05;
@@ -90,7 +188,7 @@ export function DeliveryFlyPanel({ ctx, close }: { ctx: StripCtx; close: () => v
             </span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            <HoldButton label={t("delivery.fly.holdRelease")} onFire={() => void gripperCmd("release", sysid)} className="border-bad/50 text-bad" testid="gripper-release" />
+            <HoldButton label={t("delivery.fly.holdRelease")} onFire={() => void gripperCmd("release", sysid, true)} className="border-bad/50 text-bad" testid="gripper-release" />
             <button className="btn h-7 px-2" onClick={() => void gripperCmd("grab", sysid)} data-testid="gripper-grab">
               {t("delivery.fly.grab")}
             </button>
@@ -110,29 +208,8 @@ export function DeliveryFlyPanel({ ctx, close }: { ctx: StripCtx; close: () => v
             <b className="text-end">{w ? `${w.speed >= 0 ? "" : "−"}${Math.abs(w.speed).toFixed(2)} m/s` : "–"}</b>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
-            <button
-              className="btn h-7 px-1"
-              title={t("delivery.fly.lower")}
-              onPointerDown={(e) => {
-                if (e.button !== 0) return;
-                lowering.current = true;
-                void winchCmd({ kind: "rate", mps: rate / 2 }, sysid);
-              }}
-              onPointerUp={() => {
-                if (!lowering.current) return;
-                lowering.current = false;
-                void winchCmd({ kind: "stop" }, sysid);
-              }}
-              onPointerLeave={() => {
-                if (!lowering.current) return;
-                lowering.current = false;
-                void winchCmd({ kind: "stop" }, sysid);
-              }}
-              data-testid="winch-lower"
-            >
-              <ArrowDown size={12} /> {t("delivery.fly.lower")}
-            </button>
-            <button className="btn h-7 px-1" onClick={() => void winchCmd({ kind: "stop" }, sysid)} data-testid="winch-stop">
+            <LowerButton sysid={sysid} rate={rate} label={t("delivery.fly.lower")} />
+            <button className="btn h-7 px-1" onClick={() => void winchNow({ kind: "stop" }, sysid)} data-testid="winch-stop">
               <Square size={11} /> {t("delivery.fly.stop")}
             </button>
             <button className="btn h-7 px-1" disabled={!lineOut} onClick={() => void winchCmd({ kind: "wind_in" }, sysid)} data-testid="winch-in">

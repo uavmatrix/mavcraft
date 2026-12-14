@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renumber } from "./mission";
 import type { MissionItem } from "./core";
 import {
+  fitWinchHolds,
   CMD_DO_GRIPPER,
   CMD_DO_SET_SERVO,
   CMD_DO_WINCH,
@@ -98,6 +99,25 @@ describe("winch timing", () => {
     // Faster winch, shorter time.
     expect(winchSeconds(10, { rateMax: 2, posP: 1 })).toBeLessThan(19);
     expect(winchSeconds(0, { rateMax: 1, posP: 1 })).toBe(1);
+  });
+
+  it("a very slow winch gets the whole payout time (no floor on the rate)", () => {
+    // 10 m at 0.01 m/s needs over 1000 s.
+    expect(winchSeconds(10, { rateMax: 0.01, posP: 1 })).toBeGreaterThan(1000);
+  });
+
+  it("a winch delivery planned for another winch gets holds for this one before upload", () => {
+    const d = { ...defaultDelivery(at, "winch", 30), dropAlt: 12, winch: { length: 10, gripper: true } };
+    const g = { ...defaultDelivery({ lat: at.lat + 0.001, lon: at.lon }, "gripper", 30) };
+    const planned = renumber([home, ...deliveryItems(d, { frame: 3 }, copter), ...deliveryItems(g, { frame: 3 }, copter)]);
+    const slow = { rateMax: 0.2, posP: 1 };
+    const fit = fitWinchHolds(planned, slow);
+    expect(fit.changed).toBe(1);
+    const want = renumber([home, ...deliveryItems(d, { frame: 3 }, copter, slow), ...deliveryItems(g, { frame: 3 }, copter)]);
+    expect(fit.mission).toEqual(want);
+    // Holds long enough for 10 m at 0.2 m/s; already fitted: nothing changes.
+    expect(fit.mission[4].param1).toBeGreaterThanOrEqual(50);
+    expect(fitWinchHolds(fit.mission, slow)).toEqual({ mission: fit.mission, changed: 0 });
   });
 
   it("hover time adds settle, both winch legs and the wait", () => {

@@ -3735,6 +3735,15 @@ impl Gcs {
         Ok(())
     }
 
+    /// The active vehicle left its mission for `hold` (Abort drop): remember
+    /// it as paused like Pause does, so Continue takes it back to the mission.
+    pub(crate) fn mark_paused_by_mode(&self, hold: &str) {
+        let sys = self.inner.target_sys.load(Ordering::SeqCst);
+        if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+            e.paused = Some((PauseHow::Mode, hold.to_string()));
+        }
+    }
+
     /// How a fleet member was paused, if it still is.
     fn fleet_paused(&self, sys: u8) -> Option<PauseHow> {
         let mut f = self.inner.fleet.lock().unwrap();

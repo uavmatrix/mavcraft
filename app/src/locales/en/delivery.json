@@ -113,6 +113,10 @@
       "max_descent": "Payload place: max descent reached, climbing without releasing",
       "abort_gripper_open": "Payload place aborted: the gripper was open",
       "manual_release": "Payload place: released by hand"
-    }
-  }
+    },
+    "whatGripper": "the gripper",
+    "whatWinch": "the winch"
+  },
+  "holdsFitted_one": "Winch holds of 1 delivery set for this vehicle's winch speed",
+  "holdsFitted_other": "Winch holds of {{count}} deliveries set for this vehicle's winch speed"
 }

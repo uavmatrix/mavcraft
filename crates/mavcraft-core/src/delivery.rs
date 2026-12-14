@@ -233,44 +233,47 @@ impl Gcs {
         }
     }
 
-    /// The line out once the winch has stopped: a winch still moving is held
-    /// first (rate 0), so the length wound in is the length it reports at rest,
-    /// not one from a report that is already out of date.
+    /// The line out once the winch has stopped. Stop is always sent first
+    /// (a report saying it stood still may be older than a press that started
+    /// it since), then the length is read from a report that came after the
+    /// stop was acknowledged and says it stands still. No such report within
+    /// `SETTLE_WAIT` (telemetry lost): refused rather than guessed.
     fn settled_line(&self) -> Result<f32, Error> {
         let now = || self.telemetry().delivery.winch;
-        let w = now()
-            .ok_or_else(|| Error::Rejected("the winch hasn't reported its line yet".into()))?;
-        if w.speed.abs() > 0.01 {
-            self.command_long(
-                MavCmd::MAV_CMD_DO_WINCH,
-                [
-                    1.0,
-                    WinchActions::WINCH_RATE_CONTROL as u32 as f32,
-                    0.0,
-                    0.0,
-                    0.0,
-                    0.0,
-                    0.0,
-                ],
-            )?;
-            let until = Instant::now() + SETTLE_WAIT;
-            loop {
-                if let Some(x) = now() {
-                    if x.at_ms > w.at_ms && x.speed.abs() <= 0.01 {
-                        break;
-                    }
-                }
-                if Instant::now() > until {
-                    return Err(Error::Timeout("winch stop"));
-                }
-                std::thread::sleep(Duration::from_millis(50));
-            }
+        if now().is_none() {
+            return Err(Error::Rejected(
+                "the winch hasn't reported its line yet".into(),
+            ));
         }
-        let line = now().map(|x| x.line_m).unwrap_or(f32::NAN);
-        if line.is_finite() {
-            Ok(line)
-        } else {
-            Err(Error::Rejected("the winch reports no line length".into()))
+        self.command_long(
+            MavCmd::MAV_CMD_DO_WINCH,
+            [
+                1.0,
+                WinchActions::WINCH_RATE_CONTROL as u32 as f32,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            ],
+        )?;
+        // Reports from here on were sent after the winch got the stop.
+        let acked = now().map(|w| w.at_ms).unwrap_or(0);
+        let until = Instant::now() + SETTLE_WAIT;
+        loop {
+            if let Some(x) = now() {
+                if x.at_ms > acked && x.speed.abs() <= 0.01 {
+                    return if x.line_m.is_finite() {
+                        Ok(x.line_m)
+                    } else {
+                        Err(Error::Rejected("the winch reports no line length".into()))
+                    };
+                }
+            }
+            if Instant::now() > until {
+                return Err(Error::Timeout("winch stop"));
+            }
+            std::thread::sleep(Duration::from_millis(50));
         }
     }
 
@@ -334,6 +337,7 @@ impl Gcs {
             let hold = autopilot::hold_mode(kind.firmware, kind.class)
                 .ok_or_else(|| Error::NotForVehicle("delivery".into()))?;
             self.set_mode(hold)?;
+            self.mark_paused_by_mode(hold);
             mode = Some(hold.to_string());
         }
         let mut winding_in = false;
