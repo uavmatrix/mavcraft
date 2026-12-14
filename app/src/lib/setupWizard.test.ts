@@ -168,3 +168,33 @@ describe("traditional helicopter", () => {
     }
   });
 });
+
+describe("plane and QuadPlane steps", () => {
+  const base = { INS_ACCOFFS_X: 0.1, COMPASS_OFS_X: 5, COMPASS_USE: 1, RC1_MIN: 990, RC1_MAX: 2010, ARMING_CHECK: 1, BATT_MONITOR: 4, RTL_ALTITUDE: 100, SERVO1_FUNCTION: 4, SERVO2_FUNCTION: 19 };
+  const plane = { firmware: "ardupilot" as const, class: "plane" as const, vtol: "no", sysid: 1 };
+  const quad = { ...plane, vtol: "yes" };
+
+  it("asks a plain plane about VTOL and adds servo outputs and RTL altitude", () => {
+    const p = ps({ ...base, Q_ENABLE: 0, SCHED_LOOP_RATE: 50 });
+    expect(wizardSteps(plane, p)).toEqual(["vtol", "frame", "accel", "compass", "radio", "servos", "modes", "battery", "failsafe", "rtl", "arming"]);
+    // Copters are unchanged.
+    expect(wizardSteps(copter, freshCopter)).not.toContain("servos");
+  });
+
+  it("gives a QuadPlane the lift motor, loop rate, first hover and Quicktune steps", () => {
+    const p = ps({ ...base, Q_ENABLE: 1, SCHED_LOOP_RATE: 300, Q_M_PWM_TYPE: 0, Q_M_SPIN_ARM: 0.1, Q_M_SPIN_MIN: 0.15, QWIK_ENABLE: 0 });
+    const steps = wizardSteps(quad, p);
+    expect(steps).toEqual(["frame", "accel", "compass", "radio", "servos", "modes", "battery", "failsafe", "rtl", "esc", "motors", "loopRate", "arming", "firstHover", "quicktune"]);
+    expect(stepState("loopRate", "ardupilot", p, none)).toBe("done");
+    expect(stepState("esc", "ardupilot", p, none)).toBe("todo");
+    // Built without Quicktune: no step.
+    expect(wizardSteps(quad, ps({ ...base, Q_ENABLE: 1, SCHED_LOOP_RATE: 300, Q_M_PWM_TYPE: 0 }))).not.toContain("quicktune");
+  });
+
+  it("flags the steps ArduPlane would refuse to arm with", () => {
+    const p = ps({ ...base, Q_ENABLE: 1, SCHED_LOOP_RATE: 50, Q_M_PWM_TYPE: 0, Q_M_SPIN_ARM: 0.2, Q_M_SPIN_MIN: 0.15, SERVO5_FUNCTION: 33, SERVO9_FUNCTION: 33 });
+    const steps = wizardSteps(quad, p);
+    expect(openSteps(steps, "ardupilot", p, none)).toEqual(["servos", "esc", "loopRate"]);
+    expect(shouldRemind(steps, "ardupilot", p, none)).toBe(true);
+  });
+});

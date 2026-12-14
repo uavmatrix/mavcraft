@@ -381,6 +381,8 @@ pub(crate) struct Inner {
     flight: Mutex<crate::flight::Tracker>,
     /// Answers the vehicles' terrain requests (see `terrain.rs`).
     pub(crate) terrain: crate::terrain::Server,
+    /// Ground heights for points found from the video (see `video_point.rs`).
+    pub(crate) elevation: Mutex<Option<crate::terrain::Source>>,
     /// Copies traffic both ways to the MAVLink inspector while it is open.
     pub(crate) tap: Arc<crate::inspector::Tap>,
     /// Last time the supervisor asked the vehicle for the item it is flying
@@ -479,6 +481,7 @@ impl Gcs {
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),
+                elevation: Default::default(),
                 tap: Default::default(),
                 nav_ask: Mutex::new(None),
                 scope_ids: Mutex::new((Vec::new(), 0.0)),

@@ -114,7 +114,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         onCamera: (heading, pitch) => setCam({ heading, pitch }),
         onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
         // Fly: the same right-click menu and map tools as the 2D map.
-        onContext: editable ? undefined : (x, y, at) => useMapTools.getState().set({ menu: { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
+        onContext: editable ? undefined : (x, y, at) => useMapTools.getState().set({ menu: tools?.menuAt(x, y) ?? { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
         onFlyClick: editable
           ? undefined
           : (at) => {

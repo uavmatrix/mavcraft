@@ -1,7 +1,7 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
-import { noteParamChanged, noteParamsLoaded, resetFrameBoot, trackReboot } from "./frameReboot";
+import { noteParamChanged, onlyFrameParams, noteParamsLoaded, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
@@ -365,7 +365,7 @@ async function handleEvent(e: CoreEvent) {
         // A QuadPlane frame change does nothing until a reboot: say so wherever it was written.
         // Setup and Params show the Reboot offer themselves.
         if (noteParamChanged(s.paramsOf, e.name, p.value, e.value) && !isSecondary && s.view !== "setup" && s.view !== "params") {
-          s.toast("warn", t("frameReboot.toast", { name: e.name }));
+          s.toast("warn", t(onlyFrameParams([e.name]) ? "frameReboot.toast" : "frameReboot.toastAny", { name: e.name }));
         }
       }
       if (e.name === "Q_ENABLE") void loadProfile();

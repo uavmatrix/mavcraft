@@ -37,7 +37,10 @@ name: All SITL
 #             copter arms, home at the vehicle, an origin the GPS set is
 #             kept; without GPS the origin set from the map is taken once.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
-#             and commands that don't apply are refused.
+#             and commands that don't apply are refused. The plane setup
+#             wizard's steps (VTOL on, loop rate, lift motors, Quicktune,
+#             servo travel, tilt / tailsitter) write what they should and
+#             ArduPlane refuses what the pages warn about.
 #   frames:   hexa, octa, Y6, tri, octaquad and deca copters take off and
 #             land; Rover, skid-steer Rover, motorboat and sailboat drive a
 #             mission with Pause/Continue and Return home.
@@ -222,6 +225,8 @@ jobs:
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p mavcraft-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_tracking -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_video_point -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
           MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
@@ -511,6 +516,14 @@ jobs:
           key: sitl
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+      # The plane setup wizard's UI check reads the parameters SITL reported.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI dependencies
+        run: cd app && npm ci
 
       # One SITL at a time: three at once on a two-core runner starved the
       # Rover's parameter download (timed out after 90 s).
@@ -518,6 +531,8 @@ jobs:
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p mavcraft-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
+          MAVCRAFT_PLANE_WIZARD_DUMP="$RUNNER_TEMP/plane-wizard" cargo test -p mavcraft-core --test ardupilot_sitl_plane_wizard -- --nocapture
+          (cd app && MAVCRAFT_PLANE_WIZARD_DUMP="$RUNNER_TEMP/plane-wizard" npx vitest run src/lib/planeWizard.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture

@@ -1,5 +1,5 @@
 // What the map's right-click tools draw: points of interest, the distance
-// measure, camera footprints and the fence ring. Driven from the map's
+// measure, camera footprints, the fence ring and the spot found from a video. Driven from the map's
 // animation loop like the rest of the map, so telemetry never renders React.
 import L from "leaflet";
 import { invoke } from "../lib/vehicleInvoke";
@@ -9,6 +9,7 @@ import { fmtDist } from "../lib/fleetPlan";
 import { distBearing, fenceRadius, footprint, mapCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { live, useApp } from "../lib/store";
 import { orbitLayer } from "./orbitLayer";
+import { VIDEO_SPOT_SVG, videoSpotLabel } from "../lib/videoPoint";
 
 const poiIcon = (name: string) =>
   L.divIcon({
@@ -17,6 +18,8 @@ const poiIcon = (name: string) =>
     iconSize: [18, 18],
     iconAnchor: [9, 18],
   });
+
+const videoSpotIcon = L.divIcon({ className: "", html: `<div data-video-spot>${VIDEO_SPOT_SVG}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
 
 /** Attach the tools layer; `frame` runs every animation frame. */
 export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
@@ -59,7 +62,27 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
   };
   drawStamps();
 
+  // The spot found from a video, with a ring for how far 1° of gimbal error moves it.
+  const spotLayer = L.layerGroup().addTo(group);
+  const drawSpot = () => {
+    spotLayer.clearLayers();
+    const v = useMapTools.getState().videoSpot;
+    if (!v) return;
+    if (v.spread !== null && v.spread > 0.5)
+      spotLayer.addLayer(L.circle([v.lat, v.lon], { radius: v.spread, color: "#f97316", weight: 1, dashArray: "4 4", fillOpacity: 0.06, interactive: false }));
+    const m = L.marker([v.lat, v.lon], { icon: videoSpotIcon, keyboard: false, zIndexOffset: 500 });
+    m.bindTooltip(escape(videoSpotLabel(v)).replace("\n", "<br>"), { direction: "top", offset: [0, -10] });
+    m.on("contextmenu", (e: L.LeafletMouseEvent) => {
+      L.DomEvent.stop(e);
+      L.DomEvent.preventDefault(e.originalEvent);
+      openMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: v.lat, lon: v.lon, amsl: v.amsl, video: { spread: v.spread, dist: v.dist } });
+    });
+    spotLayer.addLayer(m);
+  };
+  drawSpot();
+
   const unsub = useMapTools.subscribe((s, prev) => {
+    if (s.videoSpot !== prev.videoSpot) drawSpot();
     if (s.pois !== prev.pois) drawPois();
     if (s.footprints !== prev.footprints || s.footprint !== prev.footprint) drawStamps();
     if (s.roiPick !== prev.roiPick && !s.measureFrom) map.getContainer().style.cursor = s.roiPick ? "crosshair" : "";

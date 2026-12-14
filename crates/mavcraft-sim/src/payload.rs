@@ -30,6 +30,23 @@ pub(crate) struct Payload {
     images: i32,
     since_status: f32,
     since_manager: f32,
+    /// Object tracking: what it follows, while it does.
+    track: Option<Track>,
+    since_track: f32,
+    /// Tracking ended by aiming by hand: say so once in the next tick.
+    track_ended: bool,
+}
+
+/// A tracked object. The gimbal turns to bring it to the centre, as a
+/// tracking camera does; its spot in the picture follows from where the
+/// gimbal points now. Point mode keeps a radius, rectangle mode a size.
+#[derive(Debug, Clone, Copy)]
+struct Track {
+    rect: bool,
+    /// Gimbal pitch and yaw that put the object in the centre.
+    at: (f32, f32),
+    /// Width and height (rectangle) or radius (point), 0..1.
+    size: (f32, f32),
 }
 
 impl Default for Payload {
@@ -49,6 +66,9 @@ impl Default for Payload {
             images: 0,
             since_status: 0.0,
             since_manager: 0.0,
+            track: None,
+            since_track: 0.0,
+            track_ended: false,
         }
     }
 }
@@ -94,6 +114,16 @@ impl Payload {
         }
         self.since_status += dt;
         self.since_manager += dt;
+        if std::mem::take(&mut self.track_ended) && self.track.is_none() {
+            out.push(self.tracking_status());
+        }
+        if self.track.is_some() {
+            self.since_track += dt;
+            if self.since_track >= 0.2 {
+                self.since_track = 0.0;
+                out.push(self.tracking_status());
+            }
+        }
         if self.since_manager >= 1.0 {
             self.since_manager = 0.0;
             out.push(self.manager_status());
@@ -189,7 +219,9 @@ impl Payload {
                 | F::CAMERA_CAP_FLAGS_HAS_MODES
                 | F::CAMERA_CAP_FLAGS_CAN_CAPTURE_IMAGE_IN_VIDEO_MODE
                 | F::CAMERA_CAP_FLAGS_HAS_BASIC_ZOOM
-                | F::CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS,
+                | F::CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS
+                | F::CAMERA_CAP_FLAGS_HAS_TRACKING_POINT
+                | F::CAMERA_CAP_FLAGS_HAS_TRACKING_RECTANGLE,
             vendor_name: vendor,
             model_name: model,
             focal_length: 4.3,
@@ -203,11 +235,79 @@ impl Payload {
         })
     }
 
-    /// Field of view of a 16:9 picture from the 4.3 mm lens, narrowed by
-    /// zoom (0..100 % is 1x..10x).
-    fn fov_status(&self) -> MavMessage {
+    /// Field of view, degrees (horizontal, vertical), of a 16:9 picture from
+    /// the 4.3 mm lens, narrowed by zoom (0..100 % is 1x..10x).
+    fn fov(&self) -> (f32, f32) {
         let mag = 1.0 + 9.0 * self.zoom.clamp(0.0, 100.0) / 100.0;
         let fov = |half_mm: f32| 2.0 * (half_mm / (4.3 * mag)).atan().to_degrees();
+        (fov(6.17 / 2.0), fov(6.17 * 9.0 / 16.0 / 2.0))
+    }
+
+    /// Start tracking the object at picture spot `x`, `y` (0..1).
+    fn start_track(&mut self, x: f32, y: f32, rect: bool, size: (f32, f32)) {
+        let (h, v) = self.fov();
+        // Angle off the centre through a flat picture of that field of view.
+        let off = |u: f32, fov: f32| {
+            ((u * 2.0 - 1.0) * (fov.to_radians() / 2.0).tan())
+                .atan()
+                .to_degrees()
+        };
+        let at = (
+            (self.pitch - off(y, v)).clamp(PITCH.0, PITCH.1),
+            (self.yaw + off(x, h)).clamp(YAW.0, YAW.1),
+        );
+        self.retracted = false;
+        self.rate = None;
+        self.lock = None;
+        self.target = at;
+        self.track = Some(Track { rect, at, size });
+        self.since_track = 0.0;
+    }
+
+    /// CAMERA_TRACKING_IMAGE_STATUS: where the tracked object is in the picture.
+    fn tracking_status(&self) -> MavMessage {
+        use CameraTrackingMode as M;
+        let mut m = CAMERA_TRACKING_IMAGE_STATUS_DATA {
+            tracking_status: CameraTrackingStatusFlags::CAMERA_TRACKING_STATUS_FLAGS_IDLE,
+            tracking_mode: M::CAMERA_TRACKING_MODE_NONE,
+            target_data: CameraTrackingTargetData::CAMERA_TRACKING_TARGET_DATA_IN_STATUS,
+            point_x: f32::NAN,
+            point_y: f32::NAN,
+            radius: f32::NAN,
+            rec_top_x: f32::NAN,
+            rec_top_y: f32::NAN,
+            rec_bottom_x: f32::NAN,
+            rec_bottom_y: f32::NAN,
+            camera_device_id: 1,
+        };
+        let Some(t) = self.track else {
+            return MavMessage::CAMERA_TRACKING_IMAGE_STATUS(m);
+        };
+        let (h, v) = self.fov();
+        let spot = |deg: f32, fov: f32| {
+            0.5 + deg.to_radians().tan() / (fov.to_radians() / 2.0).tan() / 2.0
+        };
+        let x = spot(wrap180(t.at.1 - self.yaw), h);
+        let y = spot(self.pitch - t.at.0, v);
+        m.tracking_status = CameraTrackingStatusFlags::CAMERA_TRACKING_STATUS_FLAGS_ACTIVE;
+        if t.rect {
+            m.tracking_mode = M::CAMERA_TRACKING_MODE_RECTANGLE;
+            let (w, hh) = (t.size.0 / 2.0, t.size.1 / 2.0);
+            m.rec_top_x = (x - w).clamp(0.0, 1.0);
+            m.rec_top_y = (y - hh).clamp(0.0, 1.0);
+            m.rec_bottom_x = (x + w).clamp(0.0, 1.0);
+            m.rec_bottom_y = (y + hh).clamp(0.0, 1.0);
+        } else {
+            m.tracking_mode = M::CAMERA_TRACKING_MODE_POINT;
+            m.point_x = x.clamp(0.0, 1.0);
+            m.point_y = y.clamp(0.0, 1.0);
+            m.radius = t.size.0;
+        }
+        MavMessage::CAMERA_TRACKING_IMAGE_STATUS(m)
+    }
+
+    fn fov_status(&self) -> MavMessage {
+        let (hfov, vfov) = self.fov();
         MavMessage::CAMERA_FOV_STATUS(CAMERA_FOV_STATUS_DATA {
             lat_camera: i32::MAX,
             lon_camera: i32::MAX,
@@ -216,8 +316,8 @@ impl Payload {
             lon_image: i32::MAX,
             alt_image: i32::MAX,
             q: [f32::NAN; 4],
-            hfov: fov(6.17 / 2.0),
-            vfov: fov(6.17 * 9.0 / 16.0 / 2.0),
+            hfov,
+            vfov,
             camera_device_id: 1,
             ..Default::default()
         })
@@ -254,6 +354,7 @@ impl Payload {
     /// Point at a location: aim down at it from `alt` metres up, `dn`/`de`
     /// metres north and east away.
     pub fn point_at(&mut self, dn: f32, de: f32, alt: f32, heading: f32) {
+        self.end_track();
         let dist = (dn * dn + de * de).sqrt();
         self.retracted = false;
         self.rate = None;
@@ -264,8 +365,15 @@ impl Payload {
         );
     }
 
+    /// End tracking without a STOP command; one idle status follows.
+    fn end_track(&mut self) {
+        self.track_ended |= self.track.take().is_some();
+    }
+
     fn aim(&mut self, pitch: f32, yaw: f32, pr: f32, yr: f32, flags: u32, heading: f32) {
         use GimbalManagerFlags as F;
+        // Moving the gimbal by hand ends tracking, as on a real tracking camera.
+        self.end_track();
         if flags & F::GIMBAL_MANAGER_FLAGS_RETRACT.bits() != 0 {
             self.retracted = true;
             self.rate = None;
@@ -345,6 +453,7 @@ impl Payload {
                     260 => self.settings(),
                     262 => self.capture_status(clock),
                     271 => self.fov_status(),
+                    275 => self.tracking_status(),
                     _ => return None,
                 };
                 out.push(m);
@@ -425,6 +534,42 @@ impl Payload {
                 ok
             }
             MavCmd::MAV_CMD_SET_CAMERA_FOCUS => ok,
+            // The camera id is param4 (point) or param5 (rectangle); 0 is all.
+            MavCmd::MAV_CMD_CAMERA_TRACK_POINT => {
+                let unit = |v: f32| v.is_finite() && (0.0..=1.0).contains(&v);
+                if !unit(c.param1) || !unit(c.param2) || ![0.0, 1.0].contains(&c.param4) {
+                    return Some((MAV_RESULT_DENIED, None));
+                }
+                let r = if unit(c.param3) { c.param3 } else { 0.0 };
+                self.start_track(c.param1, c.param2, false, (r, r));
+                out.push(self.tracking_status());
+                Some((MAV_RESULT_ACCEPTED, Some("Camera: tracking point")))
+            }
+            MavCmd::MAV_CMD_CAMERA_TRACK_RECTANGLE => {
+                let unit = |v: f32| v.is_finite() && (0.0..=1.0).contains(&v);
+                let p = [c.param1, c.param2, c.param3, c.param4];
+                if !p.iter().all(|v| unit(*v))
+                    || p[2] <= p[0]
+                    || p[3] <= p[1]
+                    || ![0.0, 1.0].contains(&c.param5)
+                {
+                    return Some((MAV_RESULT_DENIED, None));
+                }
+                self.start_track(
+                    (p[0] + p[2]) / 2.0,
+                    (p[1] + p[3]) / 2.0,
+                    true,
+                    (p[2] - p[0], p[3] - p[1]),
+                );
+                out.push(self.tracking_status());
+                Some((MAV_RESULT_ACCEPTED, Some("Camera: tracking box")))
+            }
+            MavCmd::MAV_CMD_CAMERA_STOP_TRACKING => {
+                if self.track.take().is_some() {
+                    out.push(self.tracking_status());
+                }
+                ok
+            }
             MavCmd::MAV_CMD_SET_CAMERA_MODE => {
                 match c.param2 as u32 {
                     0 => self.video_mode = false,
@@ -455,6 +600,121 @@ mod tests {
             param7: p[6],
             ..Default::default()
         }
+    }
+
+    fn track_status(out: &[MavMessage]) -> Option<CAMERA_TRACKING_IMAGE_STATUS_DATA> {
+        out.iter().rev().find_map(|m| match m {
+            MavMessage::CAMERA_TRACKING_IMAGE_STATUS(s) => Some(s.clone()),
+            _ => None,
+        })
+    }
+
+    #[test]
+    fn tracking_brings_the_object_to_the_centre_and_stops() {
+        let mut p = Payload::default();
+        let mut out = Vec::new();
+        let r = p.command(
+            &cmd(
+                MavCmd::MAV_CMD_CAMERA_TRACK_RECTANGLE,
+                [0.7, 0.2, 0.9, 0.4, 1.0, 0.0, 0.0],
+            ),
+            (255, 190),
+            0.0,
+            0.0,
+            &mut out,
+        );
+        assert_eq!(r.unwrap().0, MavResult::MAV_RESULT_ACCEPTED);
+        let s = track_status(&out).unwrap();
+        assert_eq!(
+            s.tracking_mode,
+            CameraTrackingMode::CAMERA_TRACKING_MODE_RECTANGLE
+        );
+        assert!((s.rec_top_x - 0.7).abs() < 0.01 && (s.rec_bottom_y - 0.4).abs() < 0.01);
+        // Right and up of centre: the gimbal turns right and up.
+        let mut last = Vec::new();
+        for _ in 0..30 {
+            last = p.tick(0.1, 0.0, 0.0);
+        }
+        assert!(p.yaw > 5.0 && p.pitch > -20.0);
+        let s = track_status(&last).unwrap();
+        let cx = (s.rec_top_x + s.rec_bottom_x) / 2.0;
+        let cy = (s.rec_top_y + s.rec_bottom_y) / 2.0;
+        assert!(
+            (cx - 0.5).abs() < 0.01 && (cy - 0.5).abs() < 0.01,
+            "{cx} {cy}"
+        );
+        assert!((s.rec_bottom_x - s.rec_top_x - 0.2).abs() < 0.01);
+        // Bad boxes are refused; stop ends with one idle status.
+        let bad = cmd(
+            MavCmd::MAV_CMD_CAMERA_TRACK_RECTANGLE,
+            [0.5, 0.5, 0.4, 0.6, 0.0, 0.0, 0.0],
+        );
+        assert_eq!(
+            p.command(&bad, (255, 190), 0.0, 0.0, &mut out).unwrap().0,
+            MavResult::MAV_RESULT_DENIED
+        );
+        let mut out = Vec::new();
+        p.command(
+            &cmd(
+                MavCmd::MAV_CMD_CAMERA_STOP_TRACKING,
+                [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            ),
+            (255, 190),
+            0.0,
+            0.0,
+            &mut out,
+        );
+        let s = track_status(&out).unwrap();
+        assert_eq!(
+            s.tracking_status,
+            CameraTrackingStatusFlags::CAMERA_TRACKING_STATUS_FLAGS_IDLE
+        );
+        assert!(track_status(&p.tick(1.0, 0.0, 0.0)).is_none());
+    }
+
+    #[test]
+    fn aiming_by_hand_ends_tracking_with_one_idle_status() {
+        let mut p = Payload::default();
+        let mut out = Vec::new();
+        p.command(
+            &cmd(
+                MavCmd::MAV_CMD_CAMERA_TRACK_POINT,
+                [0.5, 0.5, 0.03, 0.0, 0.0, 0.0, 0.0],
+            ),
+            (255, 190),
+            0.0,
+            0.0,
+            &mut out,
+        );
+        p.point_at(10.0, 0.0, 20.0, 0.0);
+        let s = track_status(&p.tick(0.05, 0.0, 0.0)).unwrap();
+        assert_eq!(
+            s.tracking_status,
+            CameraTrackingStatusFlags::CAMERA_TRACKING_STATUS_FLAGS_IDLE
+        );
+        assert!(track_status(&p.tick(1.0, 0.0, 0.0)).is_none());
+    }
+
+    #[test]
+    fn point_tracking_keeps_its_radius() {
+        let mut p = Payload::default();
+        let mut out = Vec::new();
+        p.command(
+            &cmd(
+                MavCmd::MAV_CMD_CAMERA_TRACK_POINT,
+                [0.5, 0.5, 0.03, 0.0, 0.0, 0.0, 0.0],
+            ),
+            (255, 190),
+            0.0,
+            0.0,
+            &mut out,
+        );
+        let s = track_status(&out).unwrap();
+        assert_eq!(
+            s.tracking_mode,
+            CameraTrackingMode::CAMERA_TRACKING_MODE_POINT
+        );
+        assert!((s.point_x - 0.5).abs() < 1e-4 && (s.radius - 0.03).abs() < 1e-6);
     }
 
     fn run(p: &mut Payload, secs: f32, heading: f32) {

@@ -6,7 +6,7 @@ import type { Firmware, VehicleClass } from "./core";
 import { BATT_MAX, battPrefix, HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "./hardware";
 import { HELI_PAGES, heliFrame, heliPageApplies, type HeliPage } from "./heli";
 import { tunePrefix } from "./initialTune";
-import type { SetupPage } from "./setupPages";
+import { VTOL_PAGES, type SetupPage } from "./setupPages";
 
 type Params = Record<string, { value: number } | undefined>;
 
@@ -22,6 +22,10 @@ export type Unavailable =
   | "copterOnly"
   /** ArduSub only. */
   | "subOnly"
+  /** ArduPlane only. */
+  | "planeOnly"
+  /** ArduPlane with VTOL lift motors (Q_ENABLE on). */
+  | "quadPlaneOnly"
   /** The board has no CAN port. */
   | "noCanPort"
   /** No WiFi telemetry module (ESP8266/ESP32) was heard on the vehicle. */
@@ -121,6 +125,16 @@ export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = 
   if (page === "tuningInitial") {
     if (tunePrefix(params, fw)) return { kind: "ok" };
     return { kind: "unavailable", why: fw === "px4" ? "ardupilotOnly" : heli ? "notOnHeli" : "notForVehicle" };
+  }
+  if (page === "vtol" || page === "rtl") return fw === "ardupilot" && cls === "plane" ? { kind: "ok" } : { kind: "unavailable", why: fw === "px4" ? "ardupilotOnly" : "planeOnly" };
+  if ((VTOL_PAGES as readonly string[]).includes(page)) {
+    if (fw !== "ardupilot") return { kind: "unavailable", why: "ardupilotOnly" };
+    if (cls !== "plane") return { kind: "unavailable", why: "planeOnly" };
+    // Q_ENABLE hides every other Q_ parameter until it is on and the autopilot restarts.
+    if (!((params.Q_ENABLE?.value ?? 0) > 0)) return { kind: "unavailable", why: "quadPlaneOnly", ...(params.Q_ENABLE !== undefined ? { enable: { param: "Q_ENABLE", value: 1, reboot: true } } : {}) };
+    // Some small boards are built without the built-in Quicktune.
+    if (page === "quicktune" && params.QWIK_ENABLE === undefined) return { kind: "unavailable", why: "notInFirmware" };
+    return { kind: "ok" };
   }
   if (!isHardware(page)) return { kind: "ok" };
 

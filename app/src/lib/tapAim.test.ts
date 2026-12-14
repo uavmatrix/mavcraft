@@ -50,6 +50,10 @@ const camera = (over: Partial<CameraView> = {}): CameraView => ({
   storage: [],
   hfov: null,
   vfov: null,
+  can_track_point: false,
+  can_track_rect: false,
+  can_track_geo: false,
+  tracking: { requested: null, image: null, geo: null },
   ...over,
 });
 

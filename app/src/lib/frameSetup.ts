@@ -1,4 +1,5 @@
 import type { VehicleClass, Vtol } from "./core";
+import { QUADPLANE_FRAME_CLASSES } from "./planeSetup";
 
 /** What Setup › Frame offers for a vehicle. The frame parameters and their
  *  values differ per vehicle type: FRAME_CLASS 1 is a Quad on a copter but a
@@ -23,7 +24,7 @@ export function frameSetup(cls: VehicleClass | null | undefined, vtol: Vtol | un
       return { cls: { param: "FRAME_CLASS", values: COPTER_CLASSES, labels: "frameClass" }, type: { param: "FRAME_TYPE", values: COPTER_TYPES, labels: "frameType" }, diagram: true };
     case "plane":
       return vtol === "yes"
-        ? { cls: { param: "Q_FRAME_CLASS", values: COPTER_CLASSES, labels: "frameClass" }, type: { param: "Q_FRAME_TYPE", values: COPTER_TYPES, labels: "frameType" }, tilt: { param: "Q_TILT_TYPE", values: [0, 1, 2, 3], labels: "tiltType" }, diagram: true }
+        ? { cls: { param: "Q_FRAME_CLASS", values: QUADPLANE_FRAME_CLASSES, labels: "frameClass" }, type: { param: "Q_FRAME_TYPE", values: COPTER_TYPES, labels: "frameType" }, tilt: { param: "Q_TILT_TYPE", values: [0, 1, 2, 3], labels: "tiltType" }, diagram: true }
         : { cls: null, type: null, diagram: false };
     case "rover":
     case "boat":

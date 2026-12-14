@@ -1410,7 +1410,12 @@
       "heliTail": "Tail rotor",
       "rtk": "RTK corrections",
       "tracker": "Antenna tracker",
-      "sub": "Sub"
+      "sub": "Sub",
+      "vtol": "VTOL",
+      "loopRate": "Loop rate",
+      "firstHover": "First hover",
+      "quicktune": "VTOL Quicktune",
+      "rtl": "Return altitude"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1570,7 +1575,8 @@
       "sequence": "Test all in order",
       "stop": "Stop all",
       "notMultirotor": "Motor test here uses the multicopter motor layout, so it is only for copters and QuadPlanes. On other vehicles motor numbers mean other things (on a rover, motor 1 is the throttle).",
-      "frameReboot": "The frame changed and the autopilot hasn't rebooted yet: reboot first, so the test spins the new frame's motors."
+      "frameReboot": "The frame changed and the autopilot hasn't rebooted yet: reboot first, so the test spins the new frame's motors.",
+      "bootReboot": "{{params}} changed and the autopilot reads it only when it starts: reboot first, then test the motors."
     },
     "esc": {
       "protocol": "ESC protocol",
@@ -1605,7 +1611,31 @@
       "slide": "Slide to arm ESC calibration",
       "release": "Release to arm",
       "armedForBoot": "ESC calibration armed for next boot",
-      "cancelled": "ESC calibration cancelled"
+      "cancelled": "ESC calibration cancelled",
+      "vtolProtocol": "VTOL motors and ESCs",
+      "vtolLead": "The lift motors' protocol, output range and spin levels (Q_M_ parameters). The forward motor and servos are on Servo outputs.",
+      "issue": {
+        "spinMinHigh": "{{p}}SPIN_MIN is above 0.3: the autopilot won't arm (\"{{p}}SPIN_MIN too high\").",
+        "spinArmAboveMin": "{{p}}SPIN_ARM is above {{p}}SPIN_MIN: the autopilot won't arm. Spin when armed must be at or below the minimum throttle.",
+        "pwmRange": "{{p}}PWM_MIN must be at least 1 and below {{p}}PWM_MAX, or the autopilot won't arm."
+      },
+      "dshotRange": "With DShot on every lift motor output, the autopilot uses 1000–2000 and sets the minimum and maximum PWM itself. Reboot after changing the protocol.",
+      "pwmRangeHelp": "Pulse range sent to the ESCs. The minimum must be at least 1 and below the maximum.",
+      "qLead": "PWM ESCs need the same throttle range. On a QuadPlane this is done in QSTABILIZE with Q_ESC_CAL, which goes back to 0 on its own at every boot.",
+      "qParam": "ESC calibration mode",
+      "qParamHelp": "Only in QSTABILIZE while armed. Resets to 0 at boot.",
+      "qConfirm": "Props off? Tap again",
+      "qCal": {
+        "0": "Off",
+        "1": "Throttle stick to all lift motors",
+        "2": "Full throttle to all lift motors"
+      },
+      "qStep1": "Remove all propellers.",
+      "qStep2": "Power the flight controller only (USB), not the ESCs. Pick \"Throttle stick to all lift motors\" above (disarmed) and switch to QSTABILIZE.",
+      "qStep3": "Turn the safety switch off and arm. The throttle stick now drives every lift motor.",
+      "qStep4": "Move the throttle stick to maximum, then connect the battery and wait for the ESCs to beep.",
+      "qStep5": "Lower the throttle stick to zero and disarm. The ESCs beep to say the range is stored.",
+      "qStep6": "Set Q_ESC_CAL back to 0 (it also resets at the next boot)."
     },
     "frame": {
       "front": "Front",
@@ -1632,7 +1662,8 @@
       "motors": "Motors",
       "safety": "Safety",
       "hardware": "Optional hardware",
-      "tuning": "Tuning"
+      "tuning": "Tuning",
+      "vtol": "VTOL (QuadPlane)"
     },
     "disarmFirst": "Disarm the vehicle first",
     "working": "Working…",
@@ -1993,7 +2024,7 @@
       "fixLink": "Or connect that drone with Direct link (Connections › UAVcast 4G/5G) and turn off video on its IP row for this computer. Direct link video always gets a port of its own."
     },
     "tapAim": {
-      "menu": "Tap to aim gimbal",
+      "menu": "Aim and track from video",
       "help": "Click a spot to turn the gimbal to it",
       "fov": "Camera field of view",
       "fovAuto": "From camera, else {{deg}}°",
@@ -2006,6 +2037,50 @@
       "gimbalN": "Gimbal {{n}}",
       "camera": "Camera",
       "cameraN": "Camera {{n}}"
+    },
+    "tools": {
+      "aim": "Aim: click a spot to turn the gimbal to it",
+      "track": "Track: draw a box around an object, or click it, and the camera follows it",
+      "locate": "Find on map: click a spot to see where it is on the ground"
+    },
+    "locate": {
+      "help": "Click a spot to find it on the map",
+      "notReady": "Find on map waits for this video's vehicle and its gimbal",
+      "noGimbal": "Find on map: no gimbal found on {{name}}",
+      "otherVehicle": "Find on map: this video is tied to {{name}}. Make it the active vehicle to find spots from its camera.",
+      "fromVideo": "Spot from video",
+      "spread": "±{{v}} per 1° of gimbal error",
+      "remove": "Remove spot from video",
+      "why": {
+        "no_position": "Find on map: the vehicle has no position yet",
+        "no_attitude": "Find on map: the gimbal doesn't report where it points yet",
+        "no_terrain": "Find on map: no ground heights here. Go online once, or cache this area for offline use.",
+        "below_ground": "Find on map: the vehicle's altitude is below the ground heights here, so the spot would be wrong",
+        "no_ground": "Find on map: that spot is above the horizon or more than 10 km away"
+      }
+    },
+    "track": {
+      "help": "Draw a box around an object, or click it, to track it",
+      "notReady": "Tracking waits for this video's vehicle and a camera that tracks",
+      "otherVehicle": "Tracking: this video is tied to {{name}}. Make it the active vehicle to track with its camera.",
+      "noTracking": "Tracking: no camera on {{name}} says it can track objects",
+      "needBox": "This camera tracks boxes only: draw a box around the object",
+      "stop": "Stop",
+      "stopMenu": "Stop tracking",
+      "state": {
+        "tracking": "Tracking",
+        "coasting": "Tracking (object hidden)",
+        "error": "Tracking error",
+        "starting": "Starting tracking…",
+        "noStatus": "Tracking sent"
+      },
+      "stateHelp": {
+        "tracking": "The camera reports it is following the object",
+        "coasting": "The camera lost sight of the object and predicts where it is",
+        "error": "The camera reports a tracking error",
+        "starting": "The camera accepted the request",
+        "noStatus": "The camera accepted tracking but sends no tracking status, so the box isn't drawn here. Some gimbals (ViewPro, Topotek on ArduPilot) draw it in their own video."
+      }
     },
     "stats": {
       "menu": "Stream stats",
@@ -4845,7 +4920,14 @@
       "failsafeOff": "No RC loss or low-battery action is set. Check this is what you want.",
       "heliSwash": "Set the swashplate type, servos and collective range.",
       "heliRotor": "Set up the rotor speed controller and head speed.",
-      "heliTail": "Set the tail type and check the tail servo or motor."
+      "heliTail": "Set the tail type and check the tail servo or motor.",
+      "vtol": "Does this plane take off vertically? Yes turns on the VTOL lift motors (Q_ENABLE) after a reboot. If not, press Next.",
+      "servos": "Check what each output drives. Limit the control surfaces before the first power-up.",
+      "rtl": "Set the height the plane returns home at: above trees, masts and hills around the field.",
+      "esc": "Pick the lift motors' ESC protocol and check the spin levels. DShot needs no calibration.",
+      "loopRate": "A QuadPlane needs at least 100 Hz; 300 Hz is its default. A change needs a reboot.",
+      "firstHover": "Set the first-flight values, then hover once in QSTABILIZE, close to the ground.",
+      "quicktune": "Turn on Quicktune and give it an RC switch. Tune in QLOITER on a calm day, about 3 m up."
     },
     "needed": {
       "frame": "The frame isn't set yet. Pick one, then reboot the vehicle.",
@@ -4853,7 +4935,10 @@
       "compass": "The compass isn't calibrated yet.",
       "radio": "The radio isn't calibrated yet. No RC receiver? Skip this step.",
       "arming": "Arming checks are turned off.",
-      "modes": "No flight mode channel is set."
+      "modes": "No flight mode channel is set.",
+      "servos": "Fix the outputs first: a motor is on two outputs, or the tilt / tailsitter settings don't match.",
+      "esc": "A lift motor setting stops the vehicle from arming. See the warning above.",
+      "loopRate": "The loop rate is below 100 Hz: ArduPlane won't arm a QuadPlane like this."
     }
   },
   "proximity": {
@@ -5438,6 +5523,9 @@
     "rebooting": "Rebooting…",
     "disarmFirst": "Disarm before rebooting.",
     "notBack": "The vehicle didn't come back after the reboot. Check the link, then read the parameters again.",
-    "toast": "{{name}} changed: reboot the autopilot to use the new VTOL frame (Setup › Frame has a Reboot button)."
+    "toast": "{{name}} changed: reboot the autopilot to use the new VTOL frame (Setup › Frame has a Reboot button).",
+    "titleAny": "Reboot to apply.",
+    "bodyAny": "{{params}} changed. The autopilot reads it only when it starts, so the old value runs until it reboots, and the motor test is off.",
+    "toastAny": "{{name}} changed: reboot the autopilot to apply it (Setup has a Reboot button)."
   }
 }

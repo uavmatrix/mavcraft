@@ -80,4 +80,31 @@ describe("QuadPlane frame reboot", () => {
     await Promise.resolve();
     expect(pending(1, { Q_FRAME_CLASS: 2 })).toEqual([]);
   });
+
+  it("takes what the autopilot set itself while booting from the first list after the reboot", async () => {
+    // Turning Q_ENABLE on: ArduPlane boots the QuadPlane at 300 Hz (SITL: 50 before).
+    noteParamsLoaded(1, p({ Q_ENABLE: 0, SCHED_LOOP_RATE: 50 }));
+    noteParamChanged(1, "Q_ENABLE", 0, 1);
+    const ok = Promise.resolve();
+    trackReboot(ok, 1, p({ Q_ENABLE: 1, SCHED_LOOP_RATE: 50 }));
+    await ok;
+    await Promise.resolve();
+    noteParamsLoaded(1, p({ Q_ENABLE: 1, SCHED_LOOP_RATE: 300 }));
+    expect(pending(1, { Q_ENABLE: 1, SCHED_LOOP_RATE: 300 })).toEqual([]);
+    // Later lists are no reboot again: a new write stays pending.
+    noteParamChanged(1, "SCHED_LOOP_RATE", 300, 400);
+    noteParamsLoaded(1, p({ Q_ENABLE: 1, SCHED_LOOP_RATE: 400 }));
+    expect(pending(1, { Q_ENABLE: 1, SCHED_LOOP_RATE: 400 })).toEqual(["SCHED_LOOP_RATE"]);
+  });
+
+  it("keeps a write made between the reboot and the next list pending", async () => {
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 1 }));
+    const ok = Promise.resolve();
+    trackReboot(ok, 1, p({ Q_FRAME_CLASS: 1 }));
+    await ok;
+    await Promise.resolve();
+    noteParamChanged(1, "Q_FRAME_CLASS", 1, 2);
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 2 }));
+    expect(pending(1, { Q_FRAME_CLASS: 2 })).toEqual(["Q_FRAME_CLASS"]);
+  });
 });
