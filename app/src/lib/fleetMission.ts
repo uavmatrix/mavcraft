@@ -15,6 +15,7 @@ import { SYNC_DEFAULTS, planSync, type SyncOptions, type SyncPlan } from "./miss
 import { errorText } from "./actions";
 import { useSurvey } from "./surveyState";
 import { useLanding } from "./landingState";
+import { useDelivery } from "./deliveryState";
 
 type Saved = Omit<SyncOptions, "speed">;
 const SAVED_DEFAULTS: Saved = { pattern: SYNC_DEFAULTS.pattern, side: SYNC_DEFAULTS.side, spread: SYNC_DEFAULTS.spread, altStep: SYNC_DEFAULTS.altStep, gap: SYNC_DEFAULTS.gap, minSep: SYNC_DEFAULTS.minSep };
@@ -205,3 +206,4 @@ function i18nLabel(kind: "uploadMission" | "flyMission") {
 // One tool on the Plan map at a time: a survey or landing being drawn closes this card.
 useSurvey.subscribe((s, p) => s.shape && !p.shape && closeFleetMission());
 useLanding.subscribe((s, p) => s.pattern && !p.pattern && closeFleetMission());
+useDelivery.subscribe((s, p) => s.delivery && !p.delivery && closeFleetMission());

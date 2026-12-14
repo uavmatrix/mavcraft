@@ -602,6 +602,9 @@ input, select, textarea { user-select: text; }
 /* Landing pattern handles and labels on the Plan map */
 .mvx-landing-land { background: #22d3ee; border: 2px solid #0a0a0a; border-radius: 3px; transform: rotate(45deg); }
 .mvx-landing-loiter { background: #0a0a0a; border: 2.5px solid #f97316; }
+/* Package delivery drop point on the Plan map */
+.mvx-delivery-h { width: 24px; height: 24px; box-sizing: border-box; border-radius: 6px; display: grid; place-items: center; background: #0a0a0a; border: 2px solid #f97316; color: #f97316; cursor: grab; box-shadow: 0 2px 6px #0008; }
+.mvx-delivery-h:hover { transform: scale(1.12); }
 .mvx-landing-label { position: absolute; transform: translate(-50%, 12px); white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: #0a0a0ad9; border: 1px solid #ffffff1f; color: #e5e5e5; font-family: Inter, sans-serif; font-weight: 600; font-size: 10.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
 
 /* OSD editor (views/setup/hardware/OsdCanvas.tsx): a sample camera frame with

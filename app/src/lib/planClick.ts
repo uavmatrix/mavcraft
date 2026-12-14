@@ -2,6 +2,7 @@
 import type { MissionItem } from "./core";
 import { useGeo } from "./geofence";
 import { useLanding } from "./landingState";
+import { useDelivery } from "./deliveryState";
 import { CMD, newWaypoint } from "./mission";
 import { verifyHeight, withPlannerDefaults } from "./planner";
 import { live, useApp } from "./store";
@@ -30,6 +31,12 @@ export function addWaypointAt(lat: number, lon: number): boolean {
   if (useGeo.getState().layer !== "mission") return false;
   if (useSurvey.getState().shape) return false;
   if (useLanding.getState().pattern) return false;
+  // While a delivery is being edited, a click moves its drop point.
+  const d = useDelivery.getState().delivery;
+  if (d) {
+    useDelivery.getState().set({ delivery: { ...d, at: { lat, lon } } });
+    return true;
+  }
   const s = useApp.getState();
   const items = s.mission.length ? [...s.mission] : [homeItem()];
   items.push(withPlannerDefaults(newWaypoint(items.length, lat, lon, s.settings.defaultWpAlt, s.settings.defaultFrame)));

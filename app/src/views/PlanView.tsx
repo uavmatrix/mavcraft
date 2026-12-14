@@ -32,6 +32,7 @@ import { useGeo } from "../lib/geofence";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
 import { SurveyMenu, SurveyPanel } from "../components/SurveyPanel";
 import { LandingButton, LandingPanel } from "../components/LandingPanel";
+import { DeliveryButton, DeliveryPanel } from "../components/DeliveryPanel";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
 import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
@@ -387,6 +388,7 @@ export function PlanView() {
         </div>
         {layer === "mission" && <SurveyPanel sel={sel} />}
         {layer === "mission" && <LandingPanel />}
+        {layer === "mission" && <DeliveryPanel />}
         {layer === "mission" && <FleetMissionPanel />}
         <ImportPanel />
       </div>
@@ -445,6 +447,7 @@ export function PlanView() {
               </button>
               <SurveyMenu />
               <LandingButton />
+              <DeliveryButton />
               <Sep />
               <button className="btn btn-ghost h-6 w-6 p-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
                 <ArrowUp size={13} />

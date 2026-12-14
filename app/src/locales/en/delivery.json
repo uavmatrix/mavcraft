@@ -1,0 +1,118 @@
+{
+  "button": "Delivery",
+  "buttonTitle": "Add a package delivery: fly to a point, bring the package down and release it, climb away",
+  "copterOnly": "Package delivery is for ArduPilot copters",
+  "title": "Delivery",
+  "close": "Close the delivery",
+  "vehicle": "Vehicle",
+  "inMission": "Delivery {{n}} of {{count}}",
+  "new": "New delivery",
+  "prev": "Previous delivery in the plan",
+  "next": "Next delivery in the plan",
+  "method": {
+    "place": "Place",
+    "gripper": "Gripper",
+    "winch": "Winch",
+    "servo": "Servo"
+  },
+  "methodHelp": {
+    "place": "Descends until the package touches down, opens the gripper and climbs back (ArduCopter payload place). Best when the package can sit on the ground.",
+    "gripper": "Hovers at the drop height and opens the gripper.",
+    "winch": "Hovers, lowers the package on the winch line, lets go and winds the line back in. The copter stays high.",
+    "servo": "Hovers at the drop height and moves a servo output to the release position (a release hook or a door)."
+  },
+  "cruiseAlt": "Fly at",
+  "dropAlt": "Drop height",
+  "hoverAlt": "Hover height",
+  "maxDescent": "Max descent",
+  "settle": "Settle",
+  "wait": "Wait after",
+  "line": "Line to lower",
+  "hookGripper": "Open the gripper at the bottom",
+  "hookGripperHelp": "For a gripper on the end of the line. Without it the hook must let go by itself.",
+  "output": "Output",
+  "releasePwm": "Release PWM",
+  "closeAfter": "Move back after the climb",
+  "closePwm": "Closed PWM",
+  "after": "Then",
+  "afterContinue": "Carry on",
+  "afterRtl": "Return home",
+  "stats": {
+    "hover": "At the point",
+    "winchLeg": "Winch each way",
+    "rows": "Mission rows",
+    "fromPrev": "From previous",
+    "untilTouch": "until touchdown"
+  },
+  "place": {
+    "params": "Set on the vehicle",
+    "speed": "Descent speed",
+    "speedLand": "LAND_SPEED",
+    "delay": "Wait after release",
+    "thresh": "Touchdown thrust",
+    "range": "Rangefinder trigger",
+    "off": "off"
+  },
+  "ready": {
+    "ok": "Vehicle is set up for this",
+    "noParams": "Waiting for the vehicle's parameters to check its setup.",
+    "gripperOff": "The gripper is off. Set GRIP_ENABLE 1, GRIP_TYPE and an output to Gripper (28), then reboot.",
+    "gripperNoOutput": "No output is set to Gripper (SERVOn_FUNCTION 28).",
+    "winchOff": "No winch is set up. Set WINCH_TYPE and an output to Winch (88), then reboot.",
+    "winchNoOutput": "No output is set to Winch (SERVOn_FUNCTION 88).",
+    "servoInUse": "Output {{n}} is used for function {{fn}}. ArduPilot only moves outputs with SERVO{{n}}_FUNCTION 0.",
+    "servoMissing": "The vehicle has no output {{n}}."
+  },
+  "warn": {
+    "lineShort": "The line is shorter than the hover height: the package won't reach the ground.",
+    "lowDrop": "A drop height under 2 m puts the props close to people and things below.",
+    "lowCruise": "Flying in and out below 10 m: check for trees, wires and buildings.",
+    "noMaxDescent": "With no max descent the copter keeps descending until it feels a touchdown."
+  },
+  "winchTiming": "Winch holds are worked out from WINCH_RATE_MAX {{rate}} m/s and WINCH_POS_P {{p}}. Check the line comes in fully on the ground first.",
+  "offlineNote": "Hold times are whole seconds. The vehicle's setup is checked when it is connected.",
+  "insert": "Insert",
+  "update": "Update",
+  "done": "Done",
+  "inserted": "Delivery added: {{count}} rows",
+  "updated": "Delivery updated: {{count}} rows",
+  "mapHelp": "Click the map or drag the package marker to move the drop point.",
+  "map": {
+    "point": "Drop point: drag to move",
+    "place": "Place on ground"
+  },
+  "fly": {
+    "button": "Delivery",
+    "help": "Gripper and winch: release, close, lower and wind in, and abort a drop",
+    "gripper": "Gripper",
+    "winch": "Winch",
+    "line": "Line",
+    "speed": "Speed",
+    "noReport": "no report yet",
+    "unhealthy": "Winch unhealthy",
+    "state": {
+      "grabbing": "Closing",
+      "grabbed": "Closed",
+      "releasing": "Opening",
+      "released": "Open",
+      "unknown": "Unknown"
+    },
+    "holdRelease": "Hold to release",
+    "release": "Release",
+    "grab": "Close",
+    "lower": "Lower",
+    "stop": "Stop",
+    "windIn": "Wind in",
+    "abort": "Abort drop",
+    "abortHelp": "Stops the mission (Brake) and winds the line in. The gripper stays as it is. Continue resumes the mission.",
+    "aborted": "Drop aborted",
+    "released": "Release sent",
+    "place": {
+      "landed": "Payload place: touched down",
+      "releasing": "Payload place: releasing",
+      "max_descent": "Payload place: max descent reached, climbing without releasing",
+      "abort_gripper_open": "Payload place aborted: the gripper was open",
+      "manual_release": "Payload place: released by hand"
+    }
+  }
+}

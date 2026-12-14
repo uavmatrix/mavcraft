@@ -229,6 +229,8 @@ pub struct Telemetry {
     pub sub: crate::sub::SubTelemetry,
     /// Parachute released or refused, from the vehicle's text (see `parachute.rs`).
     pub chute: crate::parachute::ChuteTelemetry,
+    /// Gripper, winch and payload place news (see `delivery.rs`).
+    pub delivery: crate::delivery::DeliveryTelemetry,
 
     /// Increments every time a message updates the state.
     pub seq: u64,
@@ -510,6 +512,7 @@ impl VehicleState {
         let now = self.elapsed_ms();
         t.sub.tick(&t.mode, t.has_nav, now);
         t.chute.tick(now);
+        t.delivery.tick(now);
         t
     }
 
@@ -571,6 +574,7 @@ impl VehicleState {
         let t = &mut self.telemetry;
         t.sub.apply(t.class, now_ms, msg);
         t.chute.apply(now_ms, msg);
+        t.delivery.apply(now_ms, msg);
         t.seq += 1;
         match msg {
             MavMessage::HEARTBEAT(h) => {

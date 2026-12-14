@@ -14,6 +14,7 @@ pub mod calibration;
 pub mod camera_def;
 pub mod camera_settings;
 pub mod cot;
+pub mod delivery;
 pub mod detect;
 pub mod dronecan;
 pub mod events;
