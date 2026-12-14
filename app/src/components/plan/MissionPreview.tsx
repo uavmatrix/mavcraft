@@ -32,7 +32,6 @@ import {
   usePreviewFrame,
   usePreviewPrefs,
   yawRule,
-  type PreviewFrame,
 } from "../../lib/missionPreview";
 import { frameIcon, type FrameIcon } from "../vehicleIcon";
 import { useMissionStats } from "./MissionStats";
@@ -59,10 +58,10 @@ export function PreviewButton({ disabled }: { disabled: boolean }) {
   );
 }
 
-/** The ground at a place, m above sea level, cached on a ~10 m grid. */
+/** The ground at a place, m above sea level, cached on a ~10 m grid per elevation provider. */
 const groundCache = new Map<string, number | null>();
 async function groundAtCached(lat: number, lon: number): Promise<number | null> {
-  const k = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+  const k = `${useApp.getState().settings.elevationProvider}:${lat.toFixed(4)},${lon.toFixed(4)}`;
   if (!groundCache.has(k)) {
     groundCache.set(k, await groundElevation(lat, lon).catch(() => null));
     if (groundCache.size > 4000) groundCache.delete(groundCache.keys().next().value!);
@@ -108,6 +107,8 @@ export function PreviewBar() {
   const params = useApp((s) => s.params);
   const firmware = useApp((s) => s.t?.firmware ?? null);
   const vehicleSeen = useApp((s) => s.vehicleSeen);
+  // A new elevation provider: look every ground height up again.
+  const provider = useApp((s) => s.settings.elevationProvider);
   useUnits((u) => `${u.alt}${u.dist}`);
   useEnergy((e) => e.manualA);
 
@@ -132,7 +133,7 @@ export function PreviewBar() {
     return () => {
       gone = true;
     };
-  }, [open, homeOk, home?.x, home?.y]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, homeOk, home?.x, home?.y, provider]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ground under each picture, for its footprint.
   const [shotGround, setShotGround] = useState<{ track: Track; g: (number | null)[] } | null>(null);
   useEffect(() => {
@@ -147,7 +148,7 @@ export function PreviewBar() {
     return () => {
       gone = true;
     };
-  }, [open, prefs.shots, track, model.heads]);
+  }, [open, prefs.shots, track, model.heads, provider]);
 
   // Playing: move on with the clock, `speed` times as fast.
   useEffect(() => {
@@ -174,23 +175,52 @@ export function PreviewBar() {
   }, [time, total]);
 
   const pose = open ? poseAt(track, model.heads, time) : null;
-  // Ground under the ghost: a lookup at most every 200 ms while it moves.
-  const lookup = useRef({ at: 0, key: "" });
+  // Ground under the ghost: a lookup at most every 200 ms while it moves, and
+  // a trailing one so the place it stops at is always looked up.
+  const lookup = useRef({ at: 0, key: "", timer: 0 });
+  const poseKey = pose ? `${provider}:${pose.lat.toFixed(4)},${pose.lon.toFixed(4)}` : "";
   useEffect(() => {
-    if (!pose) return;
-    const key = `${pose.lat.toFixed(4)},${pose.lon.toFixed(4)}`;
-    const now = performance.now();
-    if (key === lookup.current.key || now - lookup.current.at < 200) return;
-    lookup.current = { at: now, key };
-    void groundAtCached(pose.lat, pose.lon).then((g) => {
-      // Only the latest lookup counts; a re-render meanwhile must not drop it.
-      if (lookup.current.key === key) setGround(g);
-    });
-  });
+    if (!pose || poseKey === lookup.current.key) return;
+    const { lat, lon } = pose;
+    const run = () => {
+      lookup.current.at = performance.now();
+      lookup.current.key = poseKey;
+      void groundAtCached(lat, lon).then((g) => {
+        // Only the latest lookup counts; a re-render meanwhile must not drop it.
+        if (lookup.current.key === poseKey) setGround(g);
+      });
+    };
+    window.clearTimeout(lookup.current.timer);
+    const wait = 200 - (performance.now() - lookup.current.at);
+    if (wait <= 0) run();
+    else lookup.current.timer = window.setTimeout(run, wait);
+  }, [poseKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => window.clearTimeout(lookup.current.timer), []);
 
   const agl = pose && homeGround !== null && ground !== null ? homeGround + pose.alt - ground : null;
   const cam = pose ? model.cams[Math.max(0, pose.k)] : undefined;
   const aim = pose && cam ? aimAt(cam, pose, prefs.pitch) : null;
+
+  // Every picture's footprint, in time order, worked out once per plan; the
+  // frame then shows the ones taken so far (same objects, so maps add only new ones).
+  const shotFeet = useMemo(() => {
+    if (!open || !prefs.shots) return [];
+    const g = shotGround?.track === track ? shotGround.g : null;
+    const feet: { t: number; foot: NonNullable<ReturnType<typeof aimedFootprint>> }[] = [];
+    track.shots.forEach((t, i) => {
+      const p = poseAt(track, model.heads, t);
+      if (!p) return;
+      const a = aimAt(model.cams[Math.max(0, p.k)], p, prefs.pitch);
+      const gi = g?.[i] ?? null;
+      const h = homeGround !== null && gi !== null ? homeGround + p.alt - gi : p.alt;
+      const f = aimedFootprint(p.lat, p.lon, h, a.yaw, a.pitch, fov.hfov, fov.vfov);
+      if (f) feet.push({ t, foot: f });
+    });
+    return feet.sort((a, b) => a.t - b.t);
+  }, [open, prefs.shots, prefs.pitch, track, model, shotGround, homeGround, fov]);
+  let taken = 0;
+  while (taken < shotFeet.length && shotFeet[taken].t <= time) taken++;
+  const shots = useMemo(() => shotFeet.slice(0, taken).map((s) => s.foot), [shotFeet, taken]);
 
   // The frame every map draws.
   useEffect(() => {
@@ -200,20 +230,6 @@ export function PreviewBar() {
     }
     const height = agl ?? pose.alt;
     const foot = aimedFootprint(pose.lat, pose.lon, height, aim.yaw, aim.pitch, fov.hfov, fov.vfov);
-    const shots: PreviewFrame["shots"] = [];
-    if (prefs.shots) {
-      const n = shotsBefore(track, time);
-      const g = shotGround?.track === track ? shotGround.g : null;
-      for (let i = 0; i < n; i++) {
-        const p = poseAt(track, model.heads, track.shots[i])!;
-        const c = model.cams[Math.max(0, p.k)];
-        const a = aimAt(c, p, prefs.pitch);
-        const gi = g?.[i] ?? null;
-        const h = homeGround !== null && gi !== null ? homeGround + p.alt - gi : p.alt;
-        const f = aimedFootprint(p.lat, p.lon, h, a.yaw, a.pitch, fov.hfov, fov.vfov);
-        if (f) shots.push(f);
-      }
-    }
     usePreviewFrame.setState({
       frame: {
         lat: pose.lat,

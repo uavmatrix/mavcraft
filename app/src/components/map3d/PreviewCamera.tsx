@@ -81,13 +81,18 @@ export default function PreviewCamera({ hfov, vfov, items }: { hfov: number; vfo
     const off = usePreviewFrame.subscribe((s, p) => {
       if (s.frame !== p.frame) dirty = true;
     });
-    // Cesium loads tiles while it renders: draw while something moved or tiles are still coming in.
+    // Cesium loads tiles while it renders: place the camera again while something
+    // moved or tiles are still coming in. Render every frame either way: in
+    // request-render mode Cesium draws only when asked (route, imagery, buildings
+    // ask too), so an idle frame costs next to nothing.
     let raf = 0;
     const loop = () => {
       raf = requestAnimationFrame(loop);
-      if (!dirty && scene.widget.scene.globe.tilesLoaded) return;
-      dirty = false;
-      place();
+      if (dirty || !scene.widget.scene.globe.tilesLoaded) {
+        dirty = false;
+        place();
+        scene.widget.scene.requestRender();
+      }
       scene.renderFrame();
     };
     raf = requestAnimationFrame(loop);

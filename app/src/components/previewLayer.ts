@@ -11,21 +11,29 @@ const GHOST = "#f5f5f5";
 const FOOT = "#facc15";
 const SIZE = 34;
 
+type Foot = PreviewFrame["shots"][number];
+function sameFoot(a: Foot, b: Foot): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i][0] !== b[i][0] || a[i][1] !== b[i][1]) return false;
+  return true;
+}
+
 export function previewLayer(map: L.Map): () => void {
   const group = L.layerGroup();
   const shots = L.layerGroup().addTo(group);
   const foot = L.polygon([], { color: FOOT, weight: 1.5, opacity: 0.95, fillColor: FOOT, fillOpacity: 0.14, interactive: false }).addTo(group);
   const ghost = L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: 1200 }).addTo(group);
   let iconKey = "";
-  let drawnShots = 0;
-  let shotsRef: PreviewFrame["shots"] | null = null;
+  // Footprints drawn so far, oldest first, with their polygons: the frame hands
+  // the same objects again while they stay the same, so only new ones are added.
+  let drawn: { foot: Foot; poly: L.Polygon }[] = [];
 
   const draw = (f: PreviewFrame | null) => {
     if (!f) {
       if (map.hasLayer(group)) group.remove();
       shots.clearLayers();
-      drawnShots = 0;
-      shotsRef = null;
+      drawn = [];
       return;
     }
     if (!map.hasLayer(group)) group.addTo(map);
@@ -44,14 +52,16 @@ export function previewLayer(map: L.Map): () => void {
     const el = ghost.getElement()?.firstElementChild as HTMLElement | null | undefined;
     if (el) el.style.transform = `rotate(${f.heading}deg)`;
     foot.setLatLngs(f.foot ?? []);
-    // Pictures only ever add up while playing forward; redraw all when scrubbed back.
-    if (f.shots !== shotsRef && (f.shots.length < drawnShots || (shotsRef && f.shots[0] !== shotsRef[0]))) {
-      shots.clearLayers();
-      drawnShots = 0;
+    // Keep the polygons that still match (by value too: the map window gets copies), drop the rest (scrubbed back, plan
+    // edited), then add the new ones.
+    let same = 0;
+    while (same < drawn.length && same < f.shots.length && sameFoot(drawn[same].foot, f.shots[same])) same++;
+    for (let i = same; i < drawn.length; i++) shots.removeLayer(drawn[i].poly);
+    drawn.length = same;
+    for (let i = same; i < f.shots.length; i++) {
+      const poly = L.polygon(f.shots[i], { color: FOOT, weight: 0.8, opacity: 0.55, fillColor: FOOT, fillOpacity: 0.05, interactive: false }).addTo(shots);
+      drawn.push({ foot: f.shots[i], poly });
     }
-    shotsRef = f.shots;
-    for (; drawnShots < f.shots.length; drawnShots++)
-      L.polygon(f.shots[drawnShots], { color: FOOT, weight: 0.8, opacity: 0.55, fillColor: FOOT, fillOpacity: 0.05, interactive: false }).addTo(shots);
   };
   draw(usePreviewFrame.getState().frame);
   const off = usePreviewFrame.subscribe((s, p) => s.frame !== p.frame && draw(s.frame));
