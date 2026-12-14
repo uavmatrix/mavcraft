@@ -8,7 +8,7 @@ import { core } from "../../../lib/core";
 import { errorText } from "../../../lib/actions";
 import { useVehicle } from "../../../lib/store";
 import { SectionTitle } from "../../../components/ParamControls";
-import { burstOnVehicle, stopThenRelease } from "../../../lib/setupVehicle";
+import { burstOnVehicle, stopThenRelease, useHold } from "../../../lib/setupVehicle";
 import { Lead } from "../common";
 import { PropsOff, propsOffSoFar } from "../MotorsPage";
 
@@ -27,12 +27,16 @@ export function MspMotorsPage() {
   const [spinning, setSpinning] = useState<number | "all" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const renew = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
-  // The button is down now: a start that resolves after the release must not spin.
-  const held = useRef(false);
+  // Bumped by every release, focus loss and unmount: a start still waiting
+  // (on the vehicle hold) when it changes must not spin anything.
+  const gen = useRef(0);
+  const inflight = useRef(false);
   const stopRef = useRef<number[] | null>(null);
   stopRef.current = stop;
 
-  // Stop values: the outputs while nothing is being tested.
+  // Stop values: the outputs while disarmed and nothing is being tested.
+  // Read again after every disarm; never kept from an armed board, whose
+  // outputs are the running motors.
   const load = useCallback(async () => {
     try {
       const m = await core.mspMotors();
@@ -43,9 +47,6 @@ export function MspMotorsPage() {
       setErr(errorText(e));
     }
   }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   // Live outputs while the page is open.
   useEffect(() => {
@@ -59,18 +60,32 @@ export function MspMotorsPage() {
   }, []);
 
   const end = useCallback(() => {
-    held.current = false;
+    gen.current++;
+    const was = renew.current;
     clearInterval(renew.current);
     renew.current = undefined;
     setSpinning(null);
     const s = stopRef.current;
-    if (s) void core.mspMotorStop(s).catch((e) => setErr(errorText(e)));
+    if (was && s) void core.mspMotorStop(s).catch((e) => setErr(errorText(e)));
   }, []);
+
+  useEffect(() => {
+    if (armed) {
+      end();
+      setStop(null);
+      return;
+    }
+    // Give the board a moment to drop its armed outputs.
+    const id = setTimeout(() => void load(), 1000);
+    return () => clearTimeout(id);
+  }, [armed, end, load]);
 
   // Leaving the page stops the motors while the drone is still held.
   useEffect(
     () => () => {
+      gen.current++;
       clearInterval(renew.current);
+      renew.current = undefined;
       const s = stopRef.current;
       if (s) stopThenRelease("motorTest", () => core.mspMotorStop(s));
     },
@@ -78,29 +93,42 @@ export function MspMotorsPage() {
   );
   // The window losing focus can swallow the release: stop then too.
   useEffect(() => {
-    const off = () => renew.current && end();
-    window.addEventListener("blur", off);
-    document.addEventListener("visibilitychange", off);
+    window.addEventListener("blur", end);
+    document.addEventListener("visibilitychange", end);
     return () => {
-      window.removeEventListener("blur", off);
-      document.removeEventListener("visibilitychange", off);
+      window.removeEventListener("blur", end);
+      document.removeEventListener("visibilitychange", end);
     };
   }, [end]);
-  useEffect(() => {
-    if (armed && renew.current) end();
-  }, [armed, end]);
 
   const canSpin = safe && !armed && !!stop && stop.length > 0;
   const begin = async (which: number | "all") => {
     if (!canSpin || !stop || renew.current) return;
-    held.current = true;
-    if (!(await burstOnVehicle("motorTest", 60000)) || !held.current || renew.current) return;
+    const mine = ++gen.current;
+    if (!(await burstOnVehicle("motorTest", 5000)) || gen.current !== mine || renew.current) return;
     const percent = stop.map((_, i) => (which === "all" || which === i ? pct : 0));
-    const send = () => void core.mspMotorTest(stop, percent).catch((e) => (setErr(errorText(e)), end()));
+    const send = () => {
+      // The drone stays held while the button is: renew the hold, and stop
+      // if it has gone (it can't switch to another drone mid-test).
+      if (!useHold.getState().held?.kinds.includes("motorTest")) return end();
+      void burstOnVehicle("motorTest", 5000);
+      // One renewal at a time: a slow link must not queue them up.
+      if (inflight.current) return;
+      inflight.current = true;
+      void core
+        .mspMotorTest(stop, percent)
+        .catch((e) => {
+          if (gen.current === mine) {
+            setErr(errorText(e));
+            end();
+          }
+        })
+        .finally(() => (inflight.current = false));
+    };
     setErr(null);
     setSpinning(which);
-    send();
     renew.current = setInterval(send, RENEW_MS);
+    send();
   };
   const hold = (which: number | "all") => ({
     onPointerDown: (e: React.PointerEvent) => {
@@ -109,10 +137,10 @@ export function MspMotorsPage() {
     },
     onPointerUp: end,
     onPointerCancel: end,
-    onLostPointerCapture: () => renew.current && end(),
+    onLostPointerCapture: end,
     onKeyDown: (e: React.KeyboardEvent) => (e.key === " " || e.key === "Enter") && !e.repeat && void begin(which),
     onKeyUp: (e: React.KeyboardEvent) => (e.key === " " || e.key === "Enter") && end(),
-    onBlur: () => renew.current && end(),
+    onBlur: end,
   });
 
   return (

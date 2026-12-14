@@ -522,7 +522,16 @@ fn inav_sitl_over_msp() {
     inav_receiver(&gcs, &sticks);
     inav_tuning(&gcs, &sticks);
     motor_test(&gcs, Some(&sticks));
+    // Closing the link mid-test: the bridge stops the motors before it goes.
+    let stop = gcs.msp_motors().expect("motors").outputs;
+    gcs.msp_motor_test(stop.clone(), vec![25.0]).expect("test");
+    let m1 = |b: &Sticks| {
+        let p = b.msp(104, &[]).unwrap();
+        u16::from_le_bytes([p[0], p[1]])
+    };
+    assert!(m1(&sticks) > stop[0]);
     gcs.disconnect();
+    assert_eq!(m1(&sticks), stop[0], "motor left running after disconnect");
 }
 
 /// The Modes page: read the board's modes and ranges, add a range, see the

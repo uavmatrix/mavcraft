@@ -26,6 +26,8 @@ pub(crate) struct Request {
     pub payload: Vec<u8>,
     /// Changes the board: only sent while the board says it is disarmed.
     pub write: bool,
+    /// When the caller asked.
+    pub issued: Instant,
     /// Not sent after this (the caller stops waiting soon after).
     pub until: Instant,
     pub reply: Sender<Result<Vec<u8>, String>>,
@@ -95,6 +97,7 @@ impl Mailbox {
             cmd,
             payload: payload.to_vec(),
             write,
+            issued: Instant::now(),
             until: Instant::now() + QUEUE_LIMIT,
             reply,
         })

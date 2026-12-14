@@ -2795,6 +2795,8 @@ pub fn run() {
                 // Flights still in the air when the app quits are logged as they stand.
                 if let Some(state) = app.try_state::<AppState>() {
                     state.gcs.logbook_close();
+                    // A motor test on an INAV/Betaflight board would stay on.
+                    state.gcs.msp_shutdown();
                 }
                 joystick::shutdown(app);
                 sitl::shutdown(app);

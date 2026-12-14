@@ -647,3 +647,21 @@ fn motor_stop(stop: &[u16]) -> Result<[u16; 8], Error> {
     out[..stop.len()].copy_from_slice(stop);
     Ok(out)
 }
+
+impl Gcs {
+    /// Stop a motor test on every MSP link now, waiting (bounded) for each
+    /// board to take its stop values. Called as the app quits.
+    pub fn msp_shutdown(&self) {
+        let stop = |l: &super::ActiveLink| {
+            if let Some(LinkGuard::Msp(g)) = &l._guard {
+                g.stop_motors();
+            }
+        };
+        if let Some(l) = self.inner.link.lock().unwrap().as_ref() {
+            stop(l);
+        }
+        for l in self.inner.extra_links.lock().unwrap().iter() {
+            stop(l);
+        }
+    }
+}
