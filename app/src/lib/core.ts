@@ -53,6 +53,38 @@ export interface MspTuning extends MspProfiles {
 export interface MspMotors {
   outputs: number[];
 }
+/** One motor's mixer weights (-2..2). Roll > 0: left side, pitch > 0: rear, yaw > 0: spins counter-clockwise. */
+export interface MspMotorRule {
+  throttle: number;
+  roll: number;
+  pitch: number;
+  yaw: number;
+}
+export interface MspMixer {
+  settings: MspSetting[];
+  /** iNav: its rule table; Betaflight: the table of its mixer type (empty for custom types). */
+  rules: MspMotorRule[];
+  /** iNav: how many rules the board holds. */
+  max_motors: number | null;
+  /** iNav: the mixer profile (0-based) the rules and settings are from. */
+  mixer_profile: number | null;
+  /** Betaflight: the mixer type. */
+  bf_mode: number | null;
+  /** Betaflight: every mixer type (rules empty for custom ones); iNav: standard layouts to start a table from. */
+  layouts: MspMixerLayout[];
+}
+export interface MspMixerLayout {
+  id: number;
+  name: string;
+  rules: MspMotorRule[];
+}
+export interface MspMixerChange {
+  settings: [string, string][];
+  rules: MspMotorRule[] | null;
+  bf_mode: number | null;
+  /** iNav: the mixer profile the page read (refused if the board switched). */
+  mixer_profile: number | null;
+}
 export interface MspRxChange {
   settings: [string, string][];
   map: number[] | null;
@@ -1830,6 +1862,9 @@ export const core = {
   /** Spin motors: percent (0-100) of the way from each stop value to full. Lasts about a second unless sent again. */
   mspMotorTest: (stop: number[], percent: number[]) => invoke<void>("msp_motor_test", { stop, percent }),
   mspMotorStop: (stop: number[]) => invoke<MspMotors>("msp_motor_stop", { stop }),
+  mspMixer: (names: string[]) => invoke<MspMixer>("msp_mixer", { names }),
+  /** Write Frame changes, save, read back. Takes effect after the board restarts. */
+  mspApplyMixer: (change: MspMixerChange, names: string[]) => invoke<MspMixer>("msp_apply_mixer", { change, names }),
   /** Pick a node firmware image: [path, file name, bytes], or null when cancelled. */
   canFirmwarePick: () => invoke<[string, string, number] | null>("can_firmware_pick"),
   canFirmware: (bus: number, node: number, path: string) => invoke<void>("can_firmware", { bus, node, path }),

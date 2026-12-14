@@ -522,6 +522,7 @@ fn inav_sitl_over_msp() {
     inav_receiver(&gcs, &sticks);
     inav_tuning(&gcs, &sticks);
     motor_test(&gcs, Some(&sticks));
+    inav_frame(&gcs, &sticks);
     // Closing the link mid-test: the bridge stops the motors before it goes.
     let stop = gcs.msp_motors().expect("motors").outputs;
     gcs.msp_motor_test(stop.clone(), vec![25.0]).expect("test");
@@ -1010,6 +1011,246 @@ fn motor_test(gcs: &Gcs, board: Option<&Sticks>) {
     assert!(gcs.msp_motor_test(vec![1600], vec![10.0]).is_err());
 }
 
+fn mx_value(m: &mavcraft_core::msp::mixer::MixerSetup, name: &str) -> Option<String> {
+    m.settings
+        .iter()
+        .find(|s| s.name == name)
+        .and_then(|s| s.value.clone())
+}
+
+/// Setup › Frame on INAV: reads the quad X rules the test set, writes a
+/// hex X table from the layouts with the motor direction flipped, checks
+/// every rule slot on the board over the pilot's port, refuses bad tables
+/// before writing anything, and restores the quad.
+fn inav_frame(gcs: &Gcs, board: &Sticks) {
+    use mavcraft_core::msp::mixer::{MixerChange, MotorRule};
+    let n = names(&["platform_type", "motor_direction_inverted", "has_flaps"]);
+    let m = gcs.msp_mixer(n.clone()).expect("mixer");
+    eprintln!("inav mixer: {:?} max {:?}", m.rules, m.max_motors);
+    let quad = m.rules.clone();
+    assert_eq!(quad.len(), 4);
+    assert_eq!(
+        quad[0],
+        MotorRule {
+            throttle: 1.0,
+            roll: -1.0,
+            pitch: 1.0,
+            yaw: -1.0
+        }
+    );
+    assert_eq!(mx_value(&m, "platform_type").as_deref(), Some("MULTIROTOR"));
+    assert_eq!(
+        mx_value(&m, "motor_direction_inverted").as_deref(),
+        Some("OFF")
+    );
+    let max = m.max_motors.expect("max motors") as usize;
+    let mp = m.mixer_profile;
+    assert_eq!(mp, Some(0));
+    let hex = m
+        .layouts
+        .iter()
+        .find(|l| l.name == "HEX6X")
+        .expect("hex X layout")
+        .rules
+        .clone();
+    assert_eq!(hex.len(), 6);
+
+    let back = gcs
+        .msp_apply_mixer(
+            MixerChange {
+                settings: vec![("motor_direction_inverted".into(), "ON".into())],
+                rules: Some(hex.clone()),
+                bf_mode: None,
+                mixer_profile: mp,
+            },
+            n.clone(),
+        )
+        .expect("apply hex");
+    assert!(mavcraft_core::msp::mixer::same_rules(&back.rules, &hex));
+    assert_eq!(
+        mx_value(&back, "motor_direction_inverted").as_deref(),
+        Some("ON")
+    );
+    // The board's own table on the pilot's port: six rules, the rest off.
+    let p = board.msp(0x1005, &[]).expect("motor mixer");
+    let raw = |i: usize, a: usize| u16::from_le_bytes([p[i * 8 + a * 2], p[i * 8 + a * 2 + 1]]);
+    for (i, r) in hex.iter().enumerate() {
+        let w = [r.throttle, r.roll, r.pitch, r.yaw];
+        for (a, w) in w.iter().enumerate() {
+            assert_eq!(
+                raw(i, a),
+                ((w + 2.0) * 1000.0).round() as u16,
+                "motor {i} axis {a}"
+            );
+        }
+    }
+    for i in 6..max {
+        assert_eq!(raw(i, 0), 2000, "slot {i} should be off");
+    }
+
+    // Refused before anything is written: too many motors, a weight out
+    // of range, a motor without throttle, a Betaflight mixer type.
+    let one = MotorRule {
+        throttle: 1.0,
+        roll: 0.0,
+        pitch: 0.0,
+        yaw: 0.0,
+    };
+    let bad = [
+        MixerChange {
+            rules: Some(vec![one; max + 1]),
+            ..Default::default()
+        },
+        MixerChange {
+            rules: Some(vec![MotorRule { yaw: 2.5, ..one }]),
+            ..Default::default()
+        },
+        MixerChange {
+            rules: Some(vec![
+                one,
+                MotorRule {
+                    throttle: 0.0,
+                    ..one
+                },
+                one,
+            ]),
+            ..Default::default()
+        },
+        MixerChange {
+            bf_mode: Some(3),
+            ..Default::default()
+        },
+    ];
+    for c in bad {
+        let mut c = c;
+        c.mixer_profile = mp;
+        c.settings = vec![("motor_direction_inverted".into(), "OFF".into())];
+        let e = gcs.msp_apply_mixer(c, n.clone());
+        assert!(e.is_err(), "bad mixer accepted");
+        let m = gcs.msp_mixer(n.clone()).expect("mixer");
+        assert!(mavcraft_core::msp::mixer::same_rules(&m.rules, &hex));
+        assert_eq!(
+            mx_value(&m, "motor_direction_inverted").as_deref(),
+            Some("ON")
+        );
+    }
+
+    // The board switched mixer profile since the page read it
+    // (MSP2_INAV_SELECT_MIXER_PROFILE on the pilot's port): refused, and
+    // the other profile is left alone.
+    assert!(board.msp(0x2080, &[1]).is_some(), "select mixer profile");
+    let other = gcs.msp_mixer(n.clone()).expect("mixer");
+    assert_eq!(other.mixer_profile, Some(1));
+    let e = gcs.msp_apply_mixer(
+        MixerChange {
+            rules: Some(quad.clone()),
+            mixer_profile: mp,
+            ..Default::default()
+        },
+        n.clone(),
+    );
+    assert!(e.is_err(), "write across a mixer profile switch accepted");
+    let after = gcs.msp_mixer(n.clone()).expect("mixer");
+    assert!(mavcraft_core::msp::mixer::same_rules(
+        &after.rules,
+        &other.rules
+    ));
+    assert!(board.msp(0x2080, &[0]).is_some(), "select mixer profile");
+    let m = gcs.msp_mixer(n.clone()).expect("mixer");
+    assert_eq!(m.mixer_profile, Some(0));
+    assert!(mavcraft_core::msp::mixer::same_rules(&m.rules, &hex));
+
+    let back = gcs
+        .msp_apply_mixer(
+            MixerChange {
+                settings: vec![("motor_direction_inverted".into(), "OFF".into())],
+                rules: Some(quad.clone()),
+                bf_mode: None,
+                mixer_profile: mp,
+            },
+            n,
+        )
+        .expect("restore");
+    assert_eq!(back.rules, quad);
+    assert_eq!(
+        mx_value(&back, "motor_direction_inverted").as_deref(),
+        Some("OFF")
+    );
+}
+
+/// Setup › Frame on Betaflight: reads the quad X type, sets hex X with the
+/// motors reversed, checks MSP_MIXER_CONFIG, refuses unknown types and
+/// rule tables, and restores.
+fn bf_frame(gcs: &Gcs) {
+    use mavcraft_core::msp::mixer::{MixerChange, MotorRule};
+    let n = names(&["yaw_motors_reversed"]);
+    let m = gcs.msp_mixer(n.clone()).expect("mixer");
+    eprintln!("bf mixer: {:?} {:?}", m.bf_mode, m.rules);
+    assert_eq!(m.bf_mode, Some(3));
+    assert_eq!(m.rules.len(), 4);
+    assert_eq!(m.layouts.len(), 27);
+    assert_eq!(mx_value(&m, "yaw_motors_reversed").as_deref(), Some("OFF"));
+    let back = gcs
+        .msp_apply_mixer(
+            MixerChange {
+                settings: vec![("yaw_motors_reversed".into(), "ON".into())],
+                rules: None,
+                bf_mode: Some(10),
+                mixer_profile: None,
+            },
+            n.clone(),
+        )
+        .expect("apply hex");
+    assert_eq!(back.bf_mode, Some(10));
+    assert_eq!(back.rules.len(), 6);
+    assert_eq!(
+        mx_value(&back, "yaw_motors_reversed").as_deref(),
+        Some("ON")
+    );
+    let one = MotorRule {
+        throttle: 1.0,
+        roll: 0.0,
+        pitch: 0.0,
+        yaw: 0.0,
+    };
+    for c in [
+        MixerChange {
+            bf_mode: Some(0),
+            ..Default::default()
+        },
+        MixerChange {
+            bf_mode: Some(28),
+            ..Default::default()
+        },
+        MixerChange {
+            rules: Some(vec![one]),
+            ..Default::default()
+        },
+    ] {
+        assert!(
+            gcs.msp_apply_mixer(c, n.clone()).is_err(),
+            "bad mixer accepted"
+        );
+        assert_eq!(gcs.msp_mixer(n.clone()).expect("mixer").bf_mode, Some(10));
+    }
+    let back = gcs
+        .msp_apply_mixer(
+            MixerChange {
+                settings: vec![("yaw_motors_reversed".into(), "OFF".into())],
+                rules: None,
+                bf_mode: Some(3),
+                mixer_profile: None,
+            },
+            n,
+        )
+        .expect("restore");
+    assert_eq!(back.bf_mode, Some(3));
+    assert_eq!(
+        mx_value(&back, "yaw_motors_reversed").as_deref(),
+        Some("OFF")
+    );
+}
+
 fn item(seq: u16, command: u16, frame: u8, p: [f32; 4], pos: (f64, f64, f32)) -> MissionItem {
     MissionItem {
         seq,
@@ -1355,5 +1596,6 @@ fn betaflight_sitl_over_msp() {
     bf_receiver(&gcs);
     bf_tuning(&gcs);
     motor_test(&gcs, None);
+    bf_frame(&gcs);
     gcs.disconnect();
 }
