@@ -11,15 +11,44 @@ pub enum Firmware {
     Px4,
     #[default]
     Generic,
+    /// An iNav board on an MSP link (see [`crate::msp`]). Its HEARTBEAT says
+    /// GENERIC; the link's AUTOPILOT_VERSION says iNav.
+    Inav,
+    /// A Betaflight board on an MSP link.
+    Betaflight,
 }
 
 impl Firmware {
+    /// The firmware a HEARTBEAT names, keeping an iNav/Betaflight identity
+    /// learnt from AUTOPILOT_VERSION: their heartbeats say only GENERIC.
+    pub fn from_heartbeat(a: MavAutopilot, known: Firmware) -> Firmware {
+        match Firmware::from_autopilot(a) {
+            Firmware::Generic if known.is_msp() => known,
+            fw => fw,
+        }
+    }
+
     pub fn from_autopilot(a: MavAutopilot) -> Self {
         match a {
             MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA => Firmware::ArduPilot,
             MavAutopilot::MAV_AUTOPILOT_PX4 => Firmware::Px4,
             _ => Firmware::Generic,
         }
+    }
+
+    /// The MSP firmware an MSP link's AUTOPILOT_VERSION names in
+    /// `middleware_custom_version` (the board's MSP_FC_VARIANT, see
+    /// `msp::bridge::identity_msg`).
+    pub fn from_msp_variant(middleware_custom_version: &[u8; 8]) -> Option<Self> {
+        match crate::msp::Variant::from_identifier(middleware_custom_version)? {
+            crate::msp::Variant::Inav => Some(Firmware::Inav),
+            crate::msp::Variant::Betaflight => Some(Firmware::Betaflight),
+        }
+    }
+
+    /// iNav and Betaflight: flown from the transmitter, read over MSP.
+    pub fn is_msp(self) -> bool {
+        matches!(self, Firmware::Inav | Firmware::Betaflight)
     }
 }
 
@@ -371,7 +400,9 @@ pub fn supported(fw: Firmware, class: VehicleClass) -> bool {
         Firmware::ArduPilot => class != VehicleClass::Other,
         // PX4 has no submarine firmware: a PX4 "sub" is something we don't know.
         Firmware::Px4 => !matches!(class, VehicleClass::Other | VehicleClass::Sub),
-        Firmware::Generic => false,
+        // iNav and Betaflight change modes and arm only from the
+        // transmitter's switches: nothing to command.
+        Firmware::Generic | Firmware::Inav | Firmware::Betaflight => false,
     }
 }
 
@@ -397,7 +428,7 @@ pub fn modes_in(fw: Firmware, class: VehicleClass, flavor: Flavor) -> &'static [
             VehicleClass::Sub => SUB,
             VehicleClass::Other => &[],
         },
-        Firmware::Generic => &[],
+        Firmware::Generic | Firmware::Inav | Firmware::Betaflight => &[],
     }
 }
 
@@ -429,6 +460,7 @@ pub fn mode_name_in(
     let report_only: &[FlightMode] = match (fw, flavor) {
         (Firmware::Px4, Flavor::Acfly) => ACFLY_REPORT_ONLY,
         (Firmware::Px4, _) => PX4_REPORT_ONLY,
+        (Firmware::Inav | Firmware::Betaflight, _) => crate::msp::modes::REPORT_ONLY,
         _ => &[],
     };
     modes_in(fw, class, flavor)
@@ -1007,7 +1039,7 @@ pub fn loiter_radius(k: Kind) -> Option<LoiterRadius> {
             direction: false,
             hover_modes: &[],
         }),
-        Firmware::Generic => None,
+        Firmware::Generic | Firmware::Inav | Firmware::Betaflight => None,
     }
 }
 

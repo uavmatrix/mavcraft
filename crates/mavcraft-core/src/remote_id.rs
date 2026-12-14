@@ -613,7 +613,7 @@ impl Gcs {
                 enforce: a >= 2.0,
                 px4_arm: Some(a),
             }),
-            Firmware::Generic => None,
+            Firmware::Generic | Firmware::Inav | Firmware::Betaflight => None,
         };
         let (home, mav_type) = {
             let st = self.inner.state.lock().unwrap();

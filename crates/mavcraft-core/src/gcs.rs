@@ -244,7 +244,7 @@ pub(crate) struct ActiveLink {
     /// Unblocks the reader when the link closes.
     waker: Option<crate::link::Waker>,
     /// Keeps a UAVcast direct link's tunnel up for as long as this link.
-    pub(crate) _guard: Option<crate::uavlink::Guard>,
+    pub(crate) _guard: Option<crate::link::LinkGuard>,
 }
 
 impl ActiveLink {
@@ -2257,6 +2257,18 @@ impl Gcs {
         // bumps the generation first) cancels it.
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let (sys, comp) = self.require_vehicle()?;
+        // iNav and Betaflight (MSP) have no MAVLink parameters. The MSP
+        // bridge sends its AUTOPILOT_VERSION right after the heartbeat that
+        // found the vehicle, so the firmware is known by the time the
+        // automatic download gets here (after the home request's answer).
+        if self.firmware().is_msp() {
+            self.inner.params.lock().unwrap().clear();
+            self.emit(CoreEvent::ParamsLoaded {
+                sysid: sys,
+                count: 0,
+            });
+            return Ok(0);
+        }
         self.require_fast_link()?;
         {
             // Check and claim under one lock, before waiting on the transaction lock.
@@ -2593,9 +2605,19 @@ impl Gcs {
     }
 
     /// Download the flight plan, the geofence or the rally points.
+    /// iNav and Betaflight (MSP) have no MAVLink mission protocol: refuse at
+    /// once instead of waiting out the retries.
+    fn require_mission_protocol(&self) -> Result<(), Error> {
+        if self.firmware().is_msp() {
+            return Err(Error::NotForVehicle("missions".into()));
+        }
+        Ok(())
+    }
+
     pub fn mission_download_of(&self, kind: MissionType) -> Result<Vec<MissionItem>, Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_mission_protocol()?;
         self.require_fast_link()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
@@ -2762,6 +2784,7 @@ impl Gcs {
         items: &[MissionItem],
         kind: MissionType,
     ) -> Result<u32, Error> {
+        self.require_mission_protocol()?;
         let mt = mav_mission_type(kind);
         let px4_items;
         let items = if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
@@ -2816,6 +2839,7 @@ impl Gcs {
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_mission_protocol()?;
         self.require_fast_link()?;
         let sub = self.subscribe();
         for _ in 0..3 {

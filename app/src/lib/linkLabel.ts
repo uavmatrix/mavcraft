@@ -4,6 +4,12 @@ import i18n from "../i18n";
 import { linkName } from "./linkNames";
 import { UAVLINK_PREFIX, droneBrand, droneName, shortId } from "./uavlink";
 
+/** INAV and Betaflight links: "msp:serial:COM5:115200", "msp:tcp:127.0.0.1:5761". */
+export const MSP_PREFIX = "msp:";
+export const isMspLink = (url: string) => url.startsWith(MSP_PREFIX);
+/** The transport under an MSP link ("serial:COM5:115200"); other links as they are. */
+export const linkTransport = (url: string) => (isMspLink(url) ? url.slice(MSP_PREFIX.length) : url);
+
 /** The name the user gave the link ("Survey quad"), else its address. */
 export function linkText(url: string): string {
   if (url.startsWith(UAVLINK_PREFIX)) return droneName(url.slice(UAVLINK_PREFIX.length));
@@ -14,6 +20,7 @@ export function linkText(url: string): string {
 export function linkAddress(url: string): string {
   const t = i18n.t.bind(i18n);
   if (url.startsWith(UAVLINK_PREFIX)) return shortId(url.slice(UAVLINK_PREFIX.length));
+  if (isMspLink(url)) return t("link.label.msp", { link: linkAddress(linkTransport(url)) });
   const m = url.match(/^(\w+):(.*):(\d+)$/);
   if (!m) return url;
   if (m[1] === "serial") return t("link.label.serial", { port: m[2], baud: m[3] });

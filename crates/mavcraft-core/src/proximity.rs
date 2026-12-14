@@ -441,7 +441,7 @@ impl Gcs {
                 enable: p("CP_DIST"),
                 ..Default::default()
             },
-            Firmware::Generic => AvoidParams::default(),
+            Firmware::Generic | Firmware::Inav | Firmware::Betaflight => AvoidParams::default(),
         }
     }
 

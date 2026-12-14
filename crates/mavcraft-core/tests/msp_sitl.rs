@@ -1,0 +1,660 @@
+//! iNav and Betaflight boards over MSP, against their real SITL builds.
+//!
+//! Runs only when `INAV_SITL` points at an iNav SITL binary
+//! (`cmake -DSITL=ON` build, `inav_<version>_SITL`) and/or `BETAFLIGHT_SITL`
+//! at a Betaflight one (`make TARGET=SITL`, `obj/betaflight_<version>_SITL`);
+//! otherwise each test skips.
+//!
+//! iNav SITL gets its sensors from X-Plane over UDP; [`FakeXPlane`] answers
+//! its data-ref subscriptions with a level aircraft parked at a fixed
+//! position, enough for attitude, GPS, barometer and battery. The pilot
+//! uses the second MSP port: switch ranges, receiver/GPS/battery settings
+//! (saved, then the SITL reboots), then sticks and switches over MSP RX.
+//!
+//! Betaflight SITL takes Gazebo-style FDM packets ([`FakeFdm`], UDP 9003)
+//! and RC packets (UDP 9004); its one MSP port gets the switch ranges before
+//! MavCraft connects there.
+//!
+//! Each test checks that MavCraft shows exactly what the board reports.
+
+use std::io::{Read, Write};
+use std::net::{TcpStream, UdpSocket};
+use std::path::PathBuf;
+use std::process::{Child, Command};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use mavcraft_core::autopilot::{Firmware, VehicleClass};
+use mavcraft_core::msp::codec::{encode_v2, Decoder};
+use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
+
+fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while t.elapsed() < timeout {
+        if f() {
+            return;
+        }
+        sleep(Duration::from_millis(100));
+    }
+    panic!("timed out after {timeout:?} waiting for {what}");
+}
+
+struct Proc(Child);
+
+impl Drop for Proc {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn start(bin: &str, args: &[&str], name: &str) -> (Proc, PathBuf) {
+    let dir = std::env::temp_dir().join(format!("mavcraft-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let child = Command::new(bin)
+        .current_dir(&dir)
+        .args(args)
+        .stdout(std::fs::File::create(dir.join("sitl.log")).unwrap())
+        .stderr(std::fs::File::create(dir.join("sitl.err")).unwrap())
+        .spawn()
+        .unwrap_or_else(|e| panic!("start {bin}: {e}"));
+    (Proc(child), dir)
+}
+
+/// A second MSP port on the SITL, to play the pilot.
+struct Pilot {
+    s: TcpStream,
+    dec: Decoder,
+}
+
+impl Pilot {
+    fn connect(port: u16) -> Pilot {
+        let mut s = None;
+        wait_until("SITL MSP port", Duration::from_secs(20), || {
+            s = TcpStream::connect(("127.0.0.1", port)).ok();
+            s.is_some()
+        });
+        let s = s.unwrap();
+        s.set_read_timeout(Some(Duration::from_millis(50))).unwrap();
+        Pilot {
+            s,
+            dec: Decoder::new(),
+        }
+    }
+
+    fn req(&mut self, cmd: u16, payload: &[u8]) -> Option<Vec<u8>> {
+        self.s.write_all(&encode_v2(cmd, payload)).ok()?;
+        let t = Instant::now();
+        let mut buf = [0u8; 1024];
+        while t.elapsed() < Duration::from_secs(1) {
+            if let Ok(n) = self.s.read(&mut buf) {
+                for f in self.dec.push(&buf[..n]) {
+                    if f.cmd == cmd {
+                        return (!f.error).then_some(f.payload);
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// MSP_SET_MODE_RANGE (35): slot, permanent box id, aux channel
+    /// (0 = channel 5), start and end step ((pwm - 900) / 25).
+    fn mode_range(&mut self, slot: u8, box_id: u8, aux: u8) {
+        let p = [
+            slot,
+            box_id,
+            aux,
+            ((1700 - 900) / 25) as u8,
+            ((2100 - 900) / 25) as u8,
+        ];
+        // The SITL answers MSP only once its simulator link is up.
+        wait_until(
+            "MSP_SET_MODE_RANGE accepted",
+            Duration::from_secs(30),
+            || self.req(35, &p).is_some(),
+        );
+    }
+}
+
+impl Pilot {
+    /// iNav MSP2_COMMON_SET_SETTING (0x1004): name, NUL, value (u8 here).
+    fn setting_u8(&mut self, name: &str, v: u8) {
+        let mut p = name.as_bytes().to_vec();
+        p.push(0);
+        p.push(v);
+        assert!(self.req(0x1004, &p).is_some(), "setting {name} refused");
+    }
+
+    /// MSP_EEPROM_WRITE (250), then MSP_REBOOT (68): the SITL restarts itself.
+    fn save_and_reboot(&mut self) {
+        assert!(self.req(250, &[]).is_some(), "EEPROM write refused");
+        let _ = self.req(68, &[]);
+    }
+}
+
+/// Sends the pilot's sticks and switches 20 times a second (MSP_SET_RAW_RC).
+struct Sticks {
+    ch: Arc<Mutex<[u16; 8]>>,
+    stop: Arc<AtomicBool>,
+}
+
+impl Sticks {
+    fn start(mut pilot: Pilot) -> Sticks {
+        Sticks::with(move |ch| {
+            let p: Vec<u8> = ch.iter().flat_map(|v: &u16| v.to_le_bytes()).collect();
+            let _ = pilot.req(200, &p);
+        })
+    }
+
+    /// Betaflight SITL's UDP receiver (RX_UDP, port 9004): `rc_packet` is
+    /// a double timestamp and 16 u16 channels (SITL target.h).
+    fn udp(port: u16) -> Sticks {
+        let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let t0 = Instant::now();
+        Sticks::with(move |ch| {
+            let mut p = t0.elapsed().as_secs_f64().to_le_bytes().to_vec();
+            for i in 0..16 {
+                p.extend_from_slice(&ch.get(i).copied().unwrap_or(1500).to_le_bytes());
+            }
+            let _ = sock.send_to(&p, ("127.0.0.1", port));
+        })
+    }
+
+    fn with(mut send: impl FnMut(&[u16; 8]) + Send + 'static) -> Sticks {
+        // Roll, pitch, yaw centred, throttle low, switches low (AETR order:
+        // channel 3 is throttle).
+        let ch = Arc::new(Mutex::new([1500, 1500, 1000, 1500, 1000, 1000, 1000, 1000]));
+        let stop = Arc::new(AtomicBool::new(false));
+        let (c, s) = (ch.clone(), stop.clone());
+        std::thread::spawn(move || {
+            while !s.load(Ordering::SeqCst) {
+                let now = *c.lock().unwrap();
+                send(&now);
+                sleep(Duration::from_millis(50));
+            }
+        });
+        Sticks { ch, stop }
+    }
+
+    fn set(&self, channel: usize, v: u16) {
+        self.ch.lock().unwrap()[channel - 1] = v;
+    }
+}
+
+impl Drop for Sticks {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+/// The X-Plane end of iNav SITL's simulator link: answers every data-ref
+/// the SITL subscribes to (RREF: freq, index, name) with RREF packets of
+/// (index, value) pairs.
+struct FakeXPlane {
+    stop: Arc<AtomicBool>,
+    /// X-Plane's phi and theta (degrees: right wing down, nose up).
+    att: Arc<Mutex<(f32, f32)>>,
+}
+
+const LAT: f32 = 59.9139;
+const LON: f32 = 10.7522;
+const ELEV_M: f32 = 120.0;
+const HEADING: f32 = 90.0;
+
+impl FakeXPlane {
+    fn start(port: u16) -> FakeXPlane {
+        let sock = UdpSocket::bind(("127.0.0.1", port)).expect("bind X-Plane port");
+        sock.set_read_timeout(Some(Duration::from_millis(5)))
+            .unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let att = Arc::new(Mutex::new((0.0f32, 0.0f32)));
+        let (s, a) = (stop.clone(), att.clone());
+        std::thread::spawn(move || {
+            let mut subs: Vec<(i32, String)> = Vec::new();
+            let mut peer = None;
+            let mut buf = [0u8; 1024];
+            while !s.load(Ordering::SeqCst) {
+                while let Ok((n, from)) = sock.recv_from(&mut buf) {
+                    peer = Some(from);
+                    if n >= 13 && &buf[..4] == b"RREF" {
+                        let freq = i32::from_le_bytes(buf[5..9].try_into().unwrap());
+                        let idx = i32::from_le_bytes(buf[9..13].try_into().unwrap());
+                        let end = buf[13..n].iter().position(|&b| b == 0).unwrap_or(n - 13);
+                        let name = String::from_utf8_lossy(&buf[13..13 + end]).to_string();
+                        subs.retain(|(i, _)| *i != idx);
+                        if freq > 0 {
+                            subs.push((idx, name));
+                        }
+                    }
+                }
+                if let Some(p) = peer {
+                    let (phi, theta) = *a.lock().unwrap();
+                    let mut out = b"RREF\0".to_vec();
+                    for (i, name) in &subs {
+                        let v = match name.as_str() {
+                            "sim/flightmodel/position/phi" => Some(phi),
+                            "sim/flightmodel/position/theta" => Some(theta),
+                            n => value(n),
+                        };
+                        if let Some(v) = v {
+                            out.extend_from_slice(&i.to_le_bytes());
+                            out.extend_from_slice(&v.to_le_bytes());
+                        }
+                    }
+                    if out.len() > 5 {
+                        let _ = sock.send_to(&out, p);
+                    }
+                }
+                sleep(Duration::from_millis(10));
+            }
+        });
+        FakeXPlane { stop, att }
+    }
+
+    fn set_attitude(&self, roll_deg: f32, pitch_deg: f32) {
+        *self.att.lock().unwrap() = (roll_deg, pitch_deg);
+    }
+}
+
+impl Drop for FakeXPlane {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Values for the data-refs iNav 9.1 asks for (target/SITL/sim/xplane.c).
+/// Version 2 of the INAV-XITL refs, so GPS fix, satellites and the battery
+/// come from here too.
+fn value(name: &str) -> Option<f32> {
+    Some(match name {
+        "inav_xitl/plugin/xitlDrefVersion" => 2.0,
+        "sim/flightmodel/position/phi" | "sim/flightmodel/position/theta" => 0.0,
+        "sim/flightmodel/position/psi" | "sim/flightmodel/position/hpath" => HEADING,
+        "sim/flightmodel/forces/g_axil" | "sim/flightmodel/forces/g_side" => 0.0,
+        "sim/flightmodel/forces/g_nrml" => 1.0,
+        "sim/flightmodel/position/P"
+        | "sim/flightmodel/position/Q"
+        | "sim/flightmodel/position/R" => 0.0,
+        "sim/weather/barometer_current_inhg" => 29.92,
+        "sim/joystick/has_joystick" => 0.0,
+        "inav_xitl/gps/numSats" => 12.0,
+        "inav_xitl/gps/fix" => 2.0, // GPS_FIX_3D
+        "inav_xitl/gps/latitude" | "sim/flightmodel/position/latitude" => LAT,
+        "inav_xitl/gps/longitude" | "sim/flightmodel/position/longitude" => LON,
+        "inav_xitl/gps/elevation" | "sim/flightmodel/position/elevation" => ELEV_M,
+        "inav_xitl/sensors/battery_voltage" => 16.2,
+        "inav_xitl/sensors/battery_current" => 1.5,
+        "inav_xitl/rc/rssi" => 800.0,
+        "inav_xitl/rc/failsafe" => 0.0,
+        "inav_xitl/sensors/rangefinder" => 65535.0,
+        "inav_xitl/sensors/magnetometer[0]" => 1.0,
+        n if n.starts_with("inav_xitl/") || n.starts_with("sim/") => 0.0,
+        _ => return None,
+    })
+}
+
+/// Both SITLs bind TCP 5761, so the tests take turns.
+static ONE_SITL: Mutex<()> = Mutex::new(());
+
+/// A Gcs that remembers the parameter counts it announced.
+fn gcs_with_params_log() -> (Gcs, Arc<Mutex<Vec<usize>>>) {
+    let loaded = Arc::new(Mutex::new(Vec::new()));
+    let l = loaded.clone();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if let CoreEvent::ParamsLoaded { count, .. } = e {
+            l.lock().unwrap().push(count);
+        }
+    }));
+    (gcs, loaded)
+}
+
+/// No MAVLink parameters over MSP: the automatic download on connect
+/// finishes at once with none, and so does a refresh.
+fn assert_no_params(gcs: &Gcs, loaded: &Mutex<Vec<usize>>) {
+    wait_until("parameters loaded", Duration::from_secs(3), || {
+        !loaded.lock().unwrap().is_empty()
+    });
+    assert_eq!(*loaded.lock().unwrap(), vec![0]);
+    let t = Instant::now();
+    assert_eq!(gcs.fetch_params().unwrap(), 0);
+    assert!(t.elapsed() < Duration::from_millis(100));
+}
+
+fn texts(gcs: &Gcs) -> Vec<String> {
+    gcs.status_messages().into_iter().map(|m| m.text).collect()
+}
+
+#[test]
+fn inav_sitl_over_msp() {
+    let Ok(bin) = std::env::var("INAV_SITL") else {
+        eprintln!("INAV_SITL not set: skipping the iNav SITL test");
+        return;
+    };
+    let _one = ONE_SITL.lock().unwrap_or_else(|e| e.into_inner());
+    let xp = FakeXPlane::start(49000);
+    let (_sitl, _dir) = start(
+        &bin,
+        &["--sim=xp", "--simip=127.0.0.1", "--simport=49000"],
+        "inav",
+    );
+
+    // UART2 (TCP 5761) plays the pilot; MavCraft takes UART1 (5760).
+    let mut pilot = Pilot::connect(5761);
+    pilot.mode_range(0, 0, 0); // ARM on channel 5
+    pilot.mode_range(1, 1, 1); // ANGLE on channel 6
+    pilot.mode_range(2, 3, 2); // NAV ALTHOLD on channel 7
+                               // The SITL's battery comes from the simulator only with the FAKE
+                               // voltage and current meters (voltageSensor_e / currentSensor_e 3).
+                               // receiver_type defaults to NONE on the SITL target (rx.c
+                               // DEFAULT_RX_TYPE); MSP (2) takes the pilot's MSP_SET_RAW_RC.
+    pilot.setting_u8("receiver_type", 2);
+    // gps_provider defaults to UBLOX; FAKE (2) takes the simulator's GPS
+    // (gps_fake.c), which home and navigation need.
+    pilot.setting_u8("gps_provider", 2);
+    // gpsInit() clears FEATURE_GPS (config.h, 1 << 7) while the provider is
+    // UBLOX with no GPS port, so turn it back on (MSP_FEATURE 36 / SET 37).
+    let features = pilot.req(36, &[]).expect("MSP_FEATURE");
+    let features = u32::from_le_bytes(features[..4].try_into().unwrap()) | 1 << 7;
+    assert!(
+        pilot.req(37, &features.to_le_bytes()).is_some(),
+        "MSP_SET_FEATURE refused"
+    );
+    pilot.setting_u8("vbat_meter_type", 3);
+    pilot.setting_u8("current_meter_type", 3);
+    pilot.save_and_reboot();
+    drop(pilot);
+    // The reboot re-executes the SITL in place, so a socket opened just before
+    // it goes dead: reconnect on every attempt until the new process answers.
+    let mut back = None;
+    wait_until("SITL back", Duration::from_secs(30), || {
+        sleep(Duration::from_millis(500));
+        let mut p = Pilot::connect(5761);
+        if p.req(1, &[]).is_some() {
+            back = Some(p);
+        }
+        back.is_some()
+    });
+    let pilot = back.unwrap();
+    let sticks = Sticks::start(pilot);
+
+    let (gcs, loaded) = gcs_with_params_log();
+    let link = LinkConfig::parse("msp:tcp:127.0.0.1:5760").unwrap();
+    wait_until("MSP link", Duration::from_secs(20), || {
+        gcs.connect(&link).is_ok()
+    });
+    wait_until("iNav vehicle", Duration::from_secs(10), || {
+        gcs.telemetry().firmware == Some(Firmware::Inav)
+    });
+    assert_no_params(&gcs, &loaded);
+    // The fleet list names it too, not "MAVLink" from the GENERIC heartbeat.
+    wait_until("fleet entry", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.firmware == Firmware::Inav)
+    });
+    // No MAVLink mission protocol: refused at once.
+    let t = std::time::Instant::now();
+    assert!(gcs
+        .mission_download_of(mavcraft_core::mission::MissionType::Mission)
+        .is_err());
+    assert!(t.elapsed() < Duration::from_millis(200));
+    let t = gcs.telemetry();
+    assert_eq!(t.class, Some(VehicleClass::Copter));
+    assert!(!t.armed);
+    assert!(
+        texts(&gcs)
+            .iter()
+            .any(|m| m.starts_with("INAV 9.") && m.ends_with("over MSP")),
+        "{:?}",
+        texts(&gcs)
+    );
+
+    // The parked aircraft from the simulator, as iNav reports it.
+    wait_until("GPS position", Duration::from_secs(30), || {
+        let t = gcs.telemetry();
+        t.has_position && t.gps_sats == 12 && t.gps_fix == 3
+    });
+    let t = gcs.telemetry();
+    assert!((t.lat - LAT as f64).abs() < 1e-5, "lat {}", t.lat);
+    assert!((t.lon - LON as f64).abs() < 1e-5, "lon {}", t.lon);
+    assert!((t.gps_alt - ELEV_M).abs() < 1.5, "gps alt {}", t.gps_alt);
+    assert!((t.heading - HEADING).abs() < 2.0, "heading {}", t.heading);
+    assert!(t.roll.abs() < 0.05 && t.pitch.abs() < 0.05);
+    // iNav's own convention is pitch positive nose down (the X-Plane SITL
+    // negates theta); MavCraft shows right wing down and nose up positive.
+    xp.set_attitude(15.0, 10.0);
+    wait_until(
+        "rolled right 15°, nose up 10°",
+        Duration::from_secs(5),
+        || {
+            let t = gcs.telemetry();
+            (t.roll.to_degrees() - 15.0).abs() < 0.5 && (t.pitch.to_degrees() - 10.0).abs() < 0.5
+        },
+    );
+    xp.set_attitude(0.0, 0.0);
+    wait_until("level again", Duration::from_secs(5), || {
+        let t = gcs.telemetry();
+        t.roll.abs() < 0.01 && t.pitch.abs() < 0.01
+    });
+    wait_until("battery", Duration::from_secs(10), || {
+        let t = gcs.telemetry();
+        (t.battery_voltage - 16.2).abs() < 0.15 && (t.battery_current - 1.5).abs() < 0.1
+    });
+
+    // Modes follow the board's switches; MavCraft can't change them.
+    assert_eq!(gcs.telemetry().mode, "ACRO");
+    sticks.set(6, 2000);
+    wait_until("ANGLE", Duration::from_secs(5), || {
+        gcs.telemetry().mode == "ANGLE"
+    });
+    assert!(gcs.set_mode("RTL").is_err());
+    assert!(
+        gcs.arm(true, false).is_err(),
+        "MavCraft must not arm an MSP board"
+    );
+    assert!(!gcs.telemetry().armed);
+
+    // Arming from the switch, once nothing blocks it.
+    wait_until("ready to arm", Duration::from_secs(30), || {
+        texts(&gcs).iter().any(|m| m == "Ready to arm")
+    });
+    sticks.set(5, 2000);
+    wait_until("armed", Duration::from_secs(10), || gcs.telemetry().armed);
+
+    // iNav switches navigation modes only while armed (navigation.c
+    // selectNavEventFromBoxModeInput).
+    sticks.set(7, 2000);
+    wait_until("ANGLE + ALTHOLD", Duration::from_secs(5), || {
+        gcs.telemetry().mode == "ANGLE_ALTHOLD"
+    });
+    sticks.set(7, 1000);
+    wait_until("back to ANGLE", Duration::from_secs(5), || {
+        gcs.telemetry().mode == "ANGLE"
+    });
+    sticks.set(5, 1000);
+    wait_until("disarmed", Duration::from_secs(10), || {
+        !gcs.telemetry().armed
+    });
+
+    // Home: iNav sets it when it arms with a 3D fix.
+    wait_until("home", Duration::from_secs(10), || gcs.telemetry().has_home);
+    let t = gcs.telemetry();
+    assert!((t.home_lat - LAT as f64).abs() < 1e-5 && (t.home_lon - LON as f64).abs() < 1e-5);
+    assert!((t.home_alt - ELEV_M).abs() < 2.0, "home alt {}", t.home_alt);
+    gcs.disconnect();
+}
+
+/// Betaflight SITL's simulator input (UDP 9003, `fdm_packet` in the SITL
+/// target.h: 18 doubles). The default SITL build takes the Gazebo
+/// bridge's frames (sitl.c, sitl_attitude.h, sitl_gyro.h): an identity
+/// quaternion is a level craft facing east, the accelerometer reads -g on
+/// its down axis at rest, and `position_xyz` carries longitude, latitude
+/// and altitude for the virtual GPS (barometer derived from altitude).
+struct FakeFdm {
+    stop: Arc<AtomicBool>,
+    /// Degrees: right wing down, nose up.
+    att: Arc<Mutex<(f64, f64)>>,
+}
+
+impl FakeFdm {
+    fn start(port: u16) -> FakeFdm {
+        let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let att = Arc::new(Mutex::new((0.0f64, 0.0f64)));
+        let (s, a) = (stop.clone(), att.clone());
+        let t0 = Instant::now();
+        std::thread::spawn(move || {
+            while !s.load(Ordering::SeqCst) {
+                // Betaflight SITL runs its own attitude estimator on these
+                // (target.h: USE_IMU_CALC), so a tilt has to show in the
+                // accelerometer: rolled right by r and nose up by p, the
+                // body (FRD) feels (g sin p, -g sin r cos p, -g cos r cos p).
+                let (r, p) = *a.lock().unwrap();
+                let (r, p) = (r.to_radians(), p.to_radians());
+                let g = 9.80665;
+                let v: [f64; 18] = [
+                    t0.elapsed().as_secs_f64(),
+                    0.0,
+                    0.0,
+                    0.0, // gyro rad/s
+                    g * p.sin(),
+                    -g * r.sin() * p.cos(),
+                    -g * r.cos() * p.cos(), // specific force, FRD
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0, // attitude w, x, y, z
+                    0.0,
+                    0.0,
+                    0.0, // velocity ENU
+                    LON as f64,
+                    LAT as f64,
+                    ELEV_M as f64,
+                    0.0, // pressure (unused by the Gazebo bridge)
+                ];
+                let p: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+                let _ = sock.send_to(&p, ("127.0.0.1", port));
+                sleep(Duration::from_millis(4));
+            }
+        });
+        FakeFdm { stop, att }
+    }
+
+    fn set_attitude(&self, roll_deg: f64, pitch_deg: f64) {
+        *self.att.lock().unwrap() = (roll_deg, pitch_deg);
+    }
+}
+
+impl Drop for FakeFdm {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn betaflight_sitl_over_msp() {
+    let Ok(bin) = std::env::var("BETAFLIGHT_SITL") else {
+        eprintln!("BETAFLIGHT_SITL not set: skipping the Betaflight SITL test");
+        return;
+    };
+    let _one = ONE_SITL.lock().unwrap_or_else(|e| e.into_inner());
+    let (_sitl, _dir) = start(&bin, &[], "betaflight");
+    let fdm = FakeFdm::start(9003);
+    let sticks = Sticks::udp(9004);
+
+    // Betaflight SITL has one MSP port, UART1 on TCP 5761 (5760 + 1). Set
+    // the switches up there first, then hand the port to MavCraft.
+    let mut pilot = Pilot::connect(5761);
+    pilot.mode_range(0, 0, 0); // ARM on channel 5
+    pilot.mode_range(1, 1, 1); // ANGLE on channel 6
+    assert!(pilot.req(250, &[]).is_some(), "EEPROM write refused");
+    drop(pilot);
+
+    let (gcs, loaded) = gcs_with_params_log();
+    let link = LinkConfig::parse("msp:tcp:127.0.0.1:5761").unwrap();
+    wait_until("MSP link", Duration::from_secs(20), || {
+        gcs.connect(&link).is_ok()
+    });
+    wait_until("Betaflight vehicle", Duration::from_secs(10), || {
+        gcs.telemetry().firmware == Some(Firmware::Betaflight)
+    });
+    assert_no_params(&gcs, &loaded);
+    // The fleet list names it too, not "MAVLink" from the GENERIC heartbeat.
+    wait_until("fleet entry", Duration::from_secs(5), || {
+        gcs.fleet()
+            .iter()
+            .any(|v| v.firmware == Firmware::Betaflight)
+    });
+    // No MAVLink mission protocol: refused at once.
+    let t = std::time::Instant::now();
+    assert!(gcs
+        .mission_download_of(mavcraft_core::mission::MissionType::Mission)
+        .is_err());
+    assert!(t.elapsed() < Duration::from_millis(200));
+    let t = gcs.telemetry();
+    assert_eq!(t.class, Some(VehicleClass::Copter));
+    assert_eq!(t.mav_type, 2, "quad X mixer is a quadrotor");
+    assert!(!t.armed);
+    assert!(
+        texts(&gcs)
+            .iter()
+            .any(|m| m.starts_with("Betaflight 2026.") && m.ends_with("over MSP")),
+        "{:?}",
+        texts(&gcs)
+    );
+
+    wait_until("GPS position", Duration::from_secs(30), || {
+        let t = gcs.telemetry();
+        t.has_position && t.gps_fix == 3
+    });
+    let t = gcs.telemetry();
+    assert!((t.lat - LAT as f64).abs() < 1e-5, "lat {}", t.lat);
+    assert!((t.lon - LON as f64).abs() < 1e-5, "lon {}", t.lon);
+    assert!((t.gps_alt - ELEV_M).abs() < 1.5, "gps alt {}", t.gps_alt);
+    // Heading stays 0 until the compass is calibrated: Betaflight fuses the
+    // magnetometer only when compassEnabledAndCalibrated() (compass.c).
+    wait_until("level", Duration::from_secs(10), || {
+        let t = gcs.telemetry();
+        t.roll.abs() < 0.02 && t.pitch.abs() < 0.02 && t.heading.abs() < 1.0
+    });
+    // Rolled right is positive roll, as on the HUD.
+    fdm.set_attitude(20.0, 0.0);
+    wait_until("rolled right 20°", Duration::from_secs(20), || {
+        (gcs.telemetry().roll.to_degrees() - 20.0).abs() < 1.5
+    });
+    // Betaflight's own pitch is positive nose down; MavCraft's nose up.
+    fdm.set_attitude(0.0, 15.0);
+    wait_until("nose up 15°", Duration::from_secs(20), || {
+        let t = gcs.telemetry();
+        (t.pitch.to_degrees() - 15.0).abs() < 1.5 && t.roll.to_degrees().abs() < 1.5
+    });
+    fdm.set_attitude(0.0, 0.0);
+    wait_until("level again", Duration::from_secs(20), || {
+        let t = gcs.telemetry();
+        t.roll.abs() < 0.03 && t.pitch.abs() < 0.03
+    });
+
+    assert_eq!(gcs.telemetry().mode, "ACRO");
+    sticks.set(6, 2000);
+    wait_until("ANGLE", Duration::from_secs(5), || {
+        gcs.telemetry().mode == "ANGLE"
+    });
+    assert!(gcs.set_mode("RTL").is_err());
+    assert!(
+        gcs.arm(true, false).is_err(),
+        "MavCraft must not arm an MSP board"
+    );
+
+    wait_until("ready to arm", Duration::from_secs(30), || {
+        texts(&gcs).iter().any(|m| m == "Ready to arm")
+    });
+    sticks.set(5, 2000);
+    wait_until("armed", Duration::from_secs(10), || gcs.telemetry().armed);
+    sticks.set(5, 1000);
+    wait_until("disarmed", Duration::from_secs(10), || {
+        !gcs.telemetry().armed
+    });
+    gcs.disconnect();
+}

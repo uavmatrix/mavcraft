@@ -5,7 +5,8 @@ import { invoke } from "./vehicleInvoke";
 import { rebootSent } from "./rebootWatch";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-export type Firmware = "ardupilot" | "px4" | "generic";
+/** iNav and Betaflight boards come over MSP (MavCraft bridges them to MAVLink). */
+export type Firmware = "ardupilot" | "px4" | "generic" | "inav" | "betaflight";
 export type VehicleClass = "copter" | "plane" | "rover" | "boat" | "sub" | "other";
 /** Whether a plane takes off and lands vertically (QuadPlane); "unknown" until its parameters load. */
 export type Vtol = "yes" | "no" | "unknown";

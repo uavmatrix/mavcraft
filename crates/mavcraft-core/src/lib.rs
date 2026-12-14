@@ -37,6 +37,7 @@ pub mod logs;
 mod mirror;
 pub mod mission;
 pub mod mission_resume;
+pub mod msp;
 pub mod nmea;
 pub mod parachute;
 pub mod param_docs;

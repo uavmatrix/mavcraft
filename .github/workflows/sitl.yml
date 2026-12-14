@@ -761,6 +761,60 @@ jobs:
           # Quad, plane and VTOL each start their own PX4 on UDP 14550: one at a time.
           cargo test -p mavcraft-core --test px4_sitl_flight -- --nocapture --test-threads 1
 
+  # INAV and Betaflight boards over MSP (tests/msp_sitl.rs): each SITL is
+  # built once per tag and cached. The test fakes the simulators (X-Plane's
+  # data-ref feed for INAV, the Gazebo FDM packets for Betaflight) and plays
+  # the pilot over MSP / UDP RC, then checks what MavCraft shows.
+  msp:
+    name: INAV and Betaflight (MSP)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      INAV_TAG: "9.1.0"
+      BETAFLIGHT_TAG: "2026.12.2"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached MSP SITLs
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/msp-sitl
+          key: msp-sitl-inav-${{ env.INAV_TAG }}-bf-${{ env.BETAFLIGHT_TAG }}-ubuntu-22.04
+
+      - name: Build INAV and Betaflight SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build cmake ruby
+          mkdir -p ~/msp-sitl
+          git clone --depth 1 --branch "$INAV_TAG" https://github.com/iNavFlight/inav.git /tmp/inav
+          cmake -S /tmp/inav -B /tmp/inav/build_SITL -G Ninja -DSITL=ON
+          ninja -C /tmp/inav/build_SITL
+          cp /tmp/inav/build_SITL/inav_${INAV_TAG}_SITL ~/msp-sitl/inav_SITL
+          git clone --depth 1 --branch "$BETAFLIGHT_TAG" https://github.com/betaflight/betaflight.git /tmp/betaflight
+          make -C /tmp/betaflight TARGET=SITL -j"$(nproc)"
+          cp /tmp/betaflight/obj/betaflight_${BETAFLIGHT_TAG}_SITL ~/msp-sitl/betaflight_SITL
+
+      - name: Save MSP SITLs
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/msp-sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against INAV and Betaflight SITL
+        run: |
+          export INAV_SITL="$HOME/msp-sitl/inav_SITL" BETAFLIGHT_SITL="$HOME/msp-sitl/betaflight_SITL"
+          cargo test -p mavcraft-core --test msp_sitl -- --nocapture
+
   # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
   # Xvfb) against SITL: every view, Setup page, Tools page and drawer must
   # render without a crash, console error or "NaN"/"undefined" on screen, on a
@@ -896,7 +950,7 @@ jobs:
   summary:
     name: SITL summary
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
-    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, video, app-smoke]
+    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, msp, video, app-smoke]
     runs-on: ubuntu-22.04
     steps:
       - name: Results
@@ -911,7 +965,7 @@ jobs:
               "heli": "ArduCopter heli", "sub": "ArduSub",
               "plane-rover": "ArduPlane, QuadPlane and Rover", "frames": "Copter frames, Rover and boats",
               "landing": "Plane and QuadPlane landing",
-              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
+              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "msp": "INAV and Betaflight (MSP)", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
           }
           icon = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped": "⚪"}
           needs = json.loads(os.environ["NEEDS"])
