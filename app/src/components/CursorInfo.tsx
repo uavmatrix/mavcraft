@@ -11,6 +11,7 @@ import { groundElevation } from "../lib/offline";
 import { bearingDeg, distanceM, fmtDistance } from "../lib/geo";
 import { isNavWithPosition, pathLength } from "../lib/mission";
 import { live, useApp, type Settings } from "../lib/store";
+import { view3d } from "../lib/map3d";
 import { fmtUnit, useUnits } from "../lib/units";
 import { Row } from "./ParamControls";
 import { Fold } from "./Fold";
@@ -100,19 +101,24 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
         map.on("move", schedule);
       }
       v.total.textContent = fmtDistance(pathLength(useApp.getState().mission));
-      if (!pt || !map) {
+      // In 3D the hidden 2D map knows nothing of the 3D camera: ask the 3D view.
+      const hr = host.getBoundingClientRect();
+      let at: { lat: number; lon: number } | null = null;
+      if (pt && view3d.pick) at = view3d.pick(pt.x + hr.left, pt.y + hr.top);
+      else if (pt && map) {
+        // The map runs on under the edge rails, so its origin is not the host's.
+        const mr = map.getContainer().getBoundingClientRect();
+        const ll = map.containerPointToLatLng([pt.x + hr.left - mr.left, pt.y + hr.top - mr.top]);
+        at = { lat: ll.lat, lon: ll.lng };
+      }
+      if (!pt || !at) {
         if (follow) el.style.display = "none";
         for (const f of ["prev", "home", "pos", "ground", "rel"] as const) v[f].textContent = "—";
         clearTimeout(timer);
         seq++;
         return;
       }
-      // The map runs on under the edge rails, so its origin is not the host's.
-      const mr = map.getContainer().getBoundingClientRect();
-      const hr = host.getBoundingClientRect();
-      const ll = map.containerPointToLatLng([pt.x + hr.left - mr.left, pt.y + hr.top - mr.top]);
-      const lat = ll.lat;
-      const lon = ll.lng;
+      const { lat, lon } = at;
       const prev = lastPoint();
       if (prev) {
         const d = distanceM(prev.lat, prev.lon, lat, lon);
@@ -146,8 +152,10 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
     const unsub = useApp.subscribe((s, p) => {
       if (s.mission !== p.mission) schedule();
     });
+    view3d.moved.add(schedule);
     paint();
     return () => {
+      view3d.moved.delete(schedule);
       cancelAnimationFrame(raf);
       clearTimeout(timer);
       host.removeEventListener("mousemove", onMove);
