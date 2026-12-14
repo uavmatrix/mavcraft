@@ -79,8 +79,16 @@ export interface SceneOptions {
   onContext?: (x: number, y: number, at: GroundPick) => void;
   /** Fly map left click on the ground (not on a pin); true when it was used. */
   onFlyClick?: (at: GroundPick) => void;
+  /** Fly map: a vehicle or traffic icon was clicked, double-clicked or right-clicked (client px). True when used. */
+  onPick?: (what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean) => boolean;
   /** Mouse moved over the scene; `pick` finds the ground under it (only call it when needed). */
   onHover?: (pick: () => GroundPick | null) => void;
+}
+
+/** A vehicle or traffic icon under the mouse: the active vehicle, a fleet vehicle by sysid, or an ADS-B target. */
+export interface Picked {
+  veh?: number | "active";
+  icao?: string;
 }
 
 /** A point picked in the scene: the ground, or a building's surface when buildings are on. */
@@ -257,7 +265,7 @@ export class Scene3D {
     this.trail = this.lines.add({ positions: [], width: 2, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.8) }) });
     this.drop = this.lines.add({ positions: [], width: 1, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.7) }), show: false });
     this.home = this.bbs.add({ position: Cartesian3.ZERO, image: homePin(), show: false, disableDepthTestDistance: Number.POSITIVE_INFINITY, width: 26, height: 26 });
-    this.vehicle = this.bbs.add({ position: Cartesian3.ZERO, show: false, width: 48, height: 48, disableDepthTestDistance: Number.POSITIVE_INFINITY });
+    this.vehicle = this.bbs.add({ position: Cartesian3.ZERO, show: false, width: 48, height: 48, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: "active" } satisfies Picked });
     this.vehicleTag = this.labels.add({
       position: Cartesian3.ZERO,
       show: false,
@@ -811,7 +819,7 @@ export class Scene3D {
       let e = this.fleetB.get(v.sysid);
       if (!e) {
         e = {
-          b: this.bbs.add({ position: Cartesian3.ZERO, width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }),
+          b: this.bbs.add({ position: Cartesian3.ZERO, width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: v.sysid } satisfies Picked }),
           l: this.labels.add({
             position: Cartesian3.ZERO,
             font: LABEL_FONT,
@@ -859,7 +867,7 @@ export class Scene3D {
         let e = this.trafficB.get(t.icao);
         if (!e) {
           e = {
-            b: this.bbs.add({ position: Cartesian3.ZERO, width: 22, height: 22, disableDepthTestDistance: Number.POSITIVE_INFINITY }),
+            b: this.bbs.add({ position: Cartesian3.ZERO, width: 22, height: 22, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { icao: t.icao } satisfies Picked }),
             l: this.labels.add({
               position: Cartesian3.ZERO,
               font: "500 11px Inter, sans-serif",
@@ -978,6 +986,17 @@ export class Scene3D {
     return { lat, lon, amsl };
   }
 
+  /** The vehicle or traffic icon at a screen point, if any. */
+  private pickThing(pos: Cartesian2): Picked | null {
+    const id = this.widget.scene.pick(pos)?.id as Picked | undefined;
+    return id && typeof id === "object" && (id.veh !== undefined || id.icao !== undefined) ? id : null;
+  }
+
+  private client(pos: Cartesian2) {
+    const r = this.widget.scene.canvas.getBoundingClientRect();
+    return { x: r.left + pos.x, y: r.top + pos.y };
+  }
+
   private wireInput() {
     const h = this.handler;
     const scene = this.widget.scene;
@@ -1050,23 +1069,38 @@ export class Scene3D {
     };
     h.setInputAction(end, ScreenSpaceEventType.LEFT_UP);
     h.setInputAction(end, ScreenSpaceEventType.LEFT_UP, KeyboardEventModifier.SHIFT);
+    const flyClick = (multi: boolean) => (e: { position: Cartesian2 }) => {
+      const thing = this.opts.onPick ? this.pickThing(e.position) : null;
+      const c = this.client(e.position);
+      if (thing && this.opts.onPick!(thing, "click", c.x, c.y, multi)) return;
+      const at = this.opts.onFlyClick ? this.pickAt(e.position) : null;
+      if (at) this.opts.onFlyClick!(at);
+    };
+    if (!this.opts.editable) {
+      // Shift/Ctrl adds a vehicle to the selection, as on the 2D map.
+      h.setInputAction(flyClick(true), ScreenSpaceEventType.LEFT_CLICK, KeyboardEventModifier.SHIFT);
+      h.setInputAction(flyClick(true), ScreenSpaceEventType.LEFT_CLICK, KeyboardEventModifier.CTRL);
+      h.setInputAction((e: { position: Cartesian2 }) => {
+        const thing = this.opts.onPick ? this.pickThing(e.position) : null;
+        const c = this.client(e.position);
+        if (thing) this.opts.onPick!(thing, "double", c.x, c.y, false);
+      }, ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
+    }
     h.setInputAction((e: { position: Cartesian2 }) => {
-      if (!this.opts.editable) {
-        const at = this.opts.onFlyClick ? this.pickAt(e.position) : null;
-        if (at) this.opts.onFlyClick!(at);
-        return;
-      }
+      if (!this.opts.editable) return flyClick(false)(e);
       if (this.pickPin(e.position) !== null) return;
       const g = this.groundAt(e.position);
       if (g) this.opts.onClickGround(g.lat, g.lon);
     }, ScreenSpaceEventType.LEFT_CLICK);
     // Right-click (Cesium leaves out a right-drag, which zooms): the map menu.
     h.setInputAction((e: { position: Cartesian2 }) => {
+      const c = this.client(e.position);
+      // On a vehicle: its own menu, as on the 2D map.
+      const thing = this.opts.onPick ? this.pickThing(e.position) : null;
+      if (thing && this.opts.onPick!(thing, "menu", c.x, c.y, false)) return;
       if (!this.opts.onContext) return;
       const at = this.pickAt(e.position);
-      if (!at) return;
-      const r = scene.canvas.getBoundingClientRect();
-      this.opts.onContext(r.left + e.position.x, r.top + e.position.y, at);
+      if (at) this.opts.onContext(c.x, c.y, at);
     }, ScreenSpaceEventType.RIGHT_CLICK);
     // No browser menu over the scene.
     scene.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
