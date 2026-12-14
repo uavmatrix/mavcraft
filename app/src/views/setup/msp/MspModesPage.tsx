@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { core, type MspModeRange, type MspModeSetup } from "../../../lib/core";
 import { errorText } from "../../../lib/actions";
-import { AUX_COUNT, RANGE_MAX, RANGE_MIN, RANGE_STEP, freeSlot, inRange, newRange, snap, trackPct, UNUSED, usedSlots } from "../../../lib/mspModes";
+import { AUX_COUNT, RANGE_MAX, RANGE_MIN, RANGE_STEP, freeSlot, inRange, isLinked, newRange, snap, trackPct, UNUSED, usedSlots } from "../../../lib/mspModes";
 import { useApp, useVehicle } from "../../../lib/store";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Lead, useLiveFrame } from "../common";
@@ -18,16 +18,25 @@ export function MspModesPage() {
   const [setup, setSetup] = useState<MspModeSetup | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Changed on this page since the last save. Save stays enabled without
+  // it: changes from an earlier visit (or a write whose read-back failed)
+  // are in the board's memory too until saved.
   const [dirty, setDirty] = useState(false);
 
-  const load = useCallback(async () => {
-    setMsg(null);
+  /** Read the board's modes; the error text if that failed. */
+  const fetchSetup = useCallback(async (): Promise<string | null> => {
     try {
       setSetup(await core.mspModes());
+      return null;
     } catch (e) {
-      setMsg({ ok: false, text: errorText(e) });
+      return errorText(e);
     }
   }, []);
+  const load = useCallback(async () => {
+    setMsg(null);
+    const err = await fetchSetup();
+    if (err) setMsg({ ok: false, text: err });
+  }, [fetchSetup]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -41,9 +50,11 @@ export function MspModesPage() {
       setSetup({ ...setup, ranges: setup.ranges.map((r, i) => (i === slot ? range : r)) });
       setDirty(true);
     } catch (e) {
-      setMsg({ ok: false, text: errorText(e) });
-      // What the board holds now.
-      void load();
+      const err = errorText(e);
+      // What the board holds now, before editing again; the write's error
+      // stays shown.
+      await fetchSetup();
+      setMsg({ ok: false, text: err });
     } finally {
       setBusy(false);
     }
@@ -88,7 +99,7 @@ export function MspModesPage() {
         <span className="flex-1" />
         {armed && <span className="text-warn">{t("setup.msp.armedNoEdit")}</span>}
         {dirty && <span className="text-warn">{t("setup.msp.unsaved")}</span>}
-        <button className="btn btn-primary h-7 px-3" disabled={locked || !dirty} onClick={() => void save()}>
+        <button className="btn btn-primary h-7 px-3" disabled={locked} onClick={() => void save()}>
           <Save size={13} /> {t("setup.msp.save")}
         </button>
       </div>
@@ -137,10 +148,14 @@ function RangeRow({ setup, range, fw, disabled, onChange, onRemove }: { setup: M
   const lo = trackPct(range.start_us);
   const hi = trackPct(range.end_us);
   const known = setup.modes.some((m) => m.id === range.mode);
+  // Linked slots (Betaflight) are shown, never changed here.
+  const linked = isLinked(range);
+  const off = disabled || linked;
+  const linkedName = linked ? (setup.modes.find((m) => m.id === range.linked)?.name ?? `#${range.linked}`) : "";
   return (
     <>
       <span ref={dot} className="w-2 h-2 rounded-full bg-line data-[on=true]:bg-ok" title={t("setup.msp.now")} />
-      <select className="input h-6 px-1 text-xs" value={range.mode} disabled={disabled} onChange={(e) => onChange({ ...range, mode: Number(e.target.value) })}>
+      <select className="input h-6 px-1 text-xs" value={range.mode} disabled={off} onChange={(e) => onChange({ ...range, mode: Number(e.target.value) })}>
         {!known && <option value={range.mode}>#{range.mode}</option>}
         {setup.modes.map((m) => (
           <option key={m.id} value={m.id}>
@@ -148,20 +163,26 @@ function RangeRow({ setup, range, fw, disabled, onChange, onRemove }: { setup: M
           </option>
         ))}
       </select>
-      <select className="input h-6 px-1 text-xs" value={range.aux} disabled={disabled} onChange={(e) => onChange({ ...range, aux: Number(e.target.value) })}>
+      <select className="input h-6 px-1 text-xs" value={range.aux} disabled={off} onChange={(e) => onChange({ ...range, aux: Number(e.target.value) })}>
         {Array.from({ length: AUX_COUNT }, (_, aux) => (
           <option key={aux} value={aux}>
             {t("setup.msp.aux", { n: aux + 5, aux: aux + 1 })}
           </option>
         ))}
       </select>
-      <div className="relative h-3 rounded bg-raised">
-        <span className="absolute inset-y-0 bg-primary/40 rounded" style={{ left: `${lo}%`, width: `${Math.max(0, hi - lo)}%` }} />
-        <span ref={marker} className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-fg" style={{ display: "none" }} />
-      </div>
-      <UsInput value={range.start_us} disabled={disabled} onCommit={(v) => onChange({ ...range, start_us: Math.min(v, snap(range.end_us) - RANGE_STEP) })} />
-      <UsInput value={range.end_us} disabled={disabled} onCommit={(v) => onChange({ ...range, end_us: Math.max(v, snap(range.start_us) + RANGE_STEP) })} />
-      <button className="btn btn-ghost h-6 w-6 p-0 text-bad" disabled={disabled} onClick={onRemove} title={t("setup.msp.remove")}>
+      {linked ? (
+        <span className="col-span-3 text-[11px] text-dim">{t("setup.msp.linked", { mode: linkedName })}</span>
+      ) : (
+        <>
+          <div className="relative h-3 rounded bg-raised">
+            <span className="absolute inset-y-0 bg-primary/40 rounded" style={{ left: `${lo}%`, width: `${Math.max(0, hi - lo)}%` }} />
+            <span ref={marker} className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-fg" style={{ display: "none" }} />
+          </div>
+          <UsInput value={range.start_us} disabled={disabled} onCommit={(v) => onChange({ ...range, start_us: Math.min(v, snap(range.end_us) - RANGE_STEP) })} />
+          <UsInput value={range.end_us} disabled={disabled} onCommit={(v) => onChange({ ...range, end_us: Math.max(v, snap(range.start_us) + RANGE_STEP) })} />
+        </>
+      )}
+      <button className="btn btn-ghost h-6 w-6 p-0 text-bad" disabled={off} onClick={onRemove} title={t("setup.msp.remove")}>
         <Trash2 size={12} />
       </button>
     </>
@@ -176,7 +197,9 @@ function UsInput({ value, disabled, onCommit }: { value: number; disabled: boole
     if (!isFinite(v) || text.trim() === "") return setText(String(value));
     const s = snap(v);
     if (s !== value) onCommit(s);
-    else setText(String(value));
+    // Back to the value held: the parent may clamp the commit to it (then
+    // the prop doesn't change), and a successful change updates it anyway.
+    setText(String(value));
   };
   return (
     <input

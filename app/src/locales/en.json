@@ -1869,6 +1869,7 @@
       "range": "Range",
       "now": "Now",
       "addRange": "Add range",
+      "linked": "Linked to {{mode}}: change it in Betaflight Configurator",
       "remove": "Remove range",
       "save": "Save to board",
       "saved": "Saved to the board",

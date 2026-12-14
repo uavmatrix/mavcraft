@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeSlot, inRange, isUsed, newRange, snap, trackPct, UNUSED, usedSlots } from "./mspModes";
+import { freeSlot, inRange, isLinked, isUsed, newRange, snap, trackPct, UNUSED, usedSlots } from "./mspModes";
 
 const setup = {
   modes: [
@@ -24,8 +24,16 @@ describe("MSP mode ranges", () => {
     expect(isUsed(UNUSED)).toBe(false);
   });
 
+  it("keeps Betaflight's linked slots out of reach", () => {
+    const linked = { ...setup, ranges: [setup.ranges[0], { ...UNUSED, mode: 13, linked: 1 }, UNUSED] };
+    expect(usedSlots(linked).map((x) => x.slot)).toEqual([0, 1]);
+    expect(freeSlot(linked)).toBe(2);
+    expect(isLinked(linked.ranges[1])).toBe(true);
+    expect(isLinked(UNUSED)).toBe(false);
+  });
+
   it("proposes the first mode without a range on a free channel", () => {
-    expect(newRange(setup)).toEqual({ mode: 2, aux: 2, start_us: 1700, end_us: 2100 });
+    expect(newRange(setup)).toEqual({ mode: 2, aux: 2, start_us: 1700, end_us: 2100, linked: null });
     const noArm = { ...setup, ranges: [UNUSED] };
     expect(newRange(noArm).mode).toBe(0);
   });

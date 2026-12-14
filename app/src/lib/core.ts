@@ -12,6 +12,8 @@ export interface MspModeRange {
   aux: number;
   start_us: number;
   end_us: number;
+  /** Betaflight: the mode this slot is linked to (left to Betaflight Configurator). */
+  linked?: number | null;
 }
 export interface MspModeSetup {
   modes: { id: number; name: string }[];

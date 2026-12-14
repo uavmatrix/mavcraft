@@ -526,10 +526,19 @@ fn mode_ranges(gcs: &Gcs, sticks: &Sticks, board: Option<&Sticks>) {
         aux: 0,
         start_us: 1700,
         end_us: 2100,
+        linked: None,
     };
     assert_eq!(m.ranges[0], arm);
     assert_eq!((m.ranges[1].mode, m.ranges[1].aux), (1, 1));
-    assert!(m.ranges[3..].iter().all(|r| !r.used()));
+    assert!(m.ranges[3..].iter().all(|r| !r.taken()));
+    if gcs.telemetry().firmware == Some(Firmware::Betaflight) {
+        // The linked slot shows as taken and can't be written.
+        assert_eq!((m.ranges[2].mode, m.ranges[2].linked), (13, Some(1)));
+        assert!(!m.ranges[2].used() && m.ranges[2].taken());
+        let e = gcs.msp_set_mode_range(2, ModeRange::UNUSED).unwrap_err();
+        assert!(e.to_string().contains("linked"), "{e}");
+        assert_eq!(gcs.msp_modes().unwrap().ranges[2].linked, Some(1));
+    }
 
     // HORIZON on channel 8, middle position.
     let horizon = ModeRange {
@@ -537,6 +546,7 @@ fn mode_ranges(gcs: &Gcs, sticks: &Sticks, board: Option<&Sticks>) {
         aux: 3,
         start_us: 1300,
         end_us: 1700,
+        linked: None,
     };
     gcs.msp_set_mode_range(3, horizon).expect("set range");
     assert_eq!(gcs.msp_modes().unwrap().ranges[3], horizon);
@@ -806,6 +816,12 @@ fn betaflight_sitl_over_msp() {
     let mut pilot = Pilot::connect(5761);
     pilot.mode_range(0, 0, 0); // ARM on channel 5
     pilot.mode_range(1, 1, 1); // ANGLE on channel 6
+                               // BEEPER (13) linked to ANGLE (1), with no range of its own (the 7-byte
+                               // form: OR logic, linked mode). MavCraft must leave this slot alone.
+    assert!(
+        pilot.req(35, &[2, 13, 0, 0, 0, 0, 1]).is_some(),
+        "linked range refused"
+    );
     assert!(pilot.req(250, &[]).is_some(), "EEPROM write refused");
     drop(pilot);
 

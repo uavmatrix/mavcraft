@@ -9,7 +9,7 @@ export const RANGE_STEP = 25;
 /** AUX channels offered: AUX 1-12 (channels 5-16), which both firmwares take. */
 export const AUX_COUNT = 12;
 
-export const UNUSED: MspModeRange = { mode: 0, aux: 0, start_us: RANGE_MIN, end_us: RANGE_MIN };
+export const UNUSED: MspModeRange = { mode: 0, aux: 0, start_us: RANGE_MIN, end_us: RANGE_MIN, linked: null };
 
 /** The pulse width on the 25 µs grid the board keeps, within 900-2100. */
 export function snap(us: number): number {
@@ -21,25 +21,35 @@ export function isUsed(r: MspModeRange): boolean {
   return snap(r.start_us) < snap(r.end_us);
 }
 
-/** The slots in use, with their slot numbers. */
+/** A Betaflight slot linked to another mode: it counts even without a range, and MavCraft leaves it alone. */
+export function isLinked(r: MspModeRange): boolean {
+  return r.linked != null;
+}
+
+/** Used or linked: not free for a new range. */
+export function isTaken(r: MspModeRange): boolean {
+  return isUsed(r) || isLinked(r);
+}
+
+/** The slots in use (or linked), with their slot numbers. */
 export function usedSlots(s: MspModeSetup): { slot: number; range: MspModeRange }[] {
-  return s.ranges.map((range, slot) => ({ slot, range })).filter((x) => isUsed(x.range));
+  return s.ranges.map((range, slot) => ({ slot, range })).filter((x) => isTaken(x.range));
 }
 
 export function freeSlot(s: MspModeSetup): number | null {
-  const i = s.ranges.findIndex((r) => !isUsed(r));
+  const i = s.ranges.findIndex((r) => !isTaken(r));
   return i < 0 ? null : i;
 }
 
 /** A new range: ARM first if nothing arms yet, else the first mode without a range, high position of the next free AUX channel. */
 export function newRange(s: MspModeSetup): MspModeRange {
-  const used = usedSlots(s).map((x) => x.range);
+  const used = usedSlots(s).map((x) => x.range).filter(isUsed);
   const arm = s.modes.find((m) => m.name === "ARM");
   const mode = arm && !used.some((r) => r.mode === arm.id) ? arm.id : (s.modes.find((m) => !used.some((r) => r.mode === m.id)) ?? s.modes[0])?.id ?? 0;
   const busy = new Set(used.map((r) => r.aux));
   let aux = 0;
   while (busy.has(aux) && aux < AUX_COUNT - 1) aux++;
-  return { mode, aux, start_us: 1700, end_us: RANGE_MAX };
+  return { mode, aux, start_us: 1700, end_us: RANGE_MAX, linked: null };
 }
 
 /**

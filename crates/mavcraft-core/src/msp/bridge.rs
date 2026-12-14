@@ -31,6 +31,8 @@ const CYCLE: Duration = Duration::from_millis(100);
 /// What a [`Guard`] dropping stops: the bridge thread.
 pub struct Guard {
     stop: Arc<AtomicBool>,
+    /// Setup pages' requests for this link's board.
+    pub(crate) mailbox: super::port::Mailbox,
 }
 
 impl Drop for Guard {
@@ -327,11 +329,12 @@ pub(crate) fn open(t: &Transport) -> Result<(Connection, Guard), Error> {
                 let stop = Arc::new(AtomicBool::new(false));
                 let s = stop.clone();
                 let t = t.clone();
+                let (inbox, mailbox) = super::port::Inbox::new();
                 std::thread::Builder::new()
                     .name("msp-bridge".into())
-                    .spawn(move || Bridge::new(t, msp, info, out, s).run())
+                    .spawn(move || Bridge::new(t, msp, info, out, s, inbox).run())
                     .map_err(|e| Error::Open(url.clone(), e.to_string()))?;
-                return Ok((conn, Guard { stop }));
+                return Ok((conn, Guard { stop, mailbox }));
             }
             Err(e) => last = Some(e),
         }
@@ -411,9 +414,9 @@ impl Bridge {
         info: Info,
         out: Connection,
         stop: Arc<AtomicBool>,
+        mut inbox: super::port::Inbox,
     ) -> Self {
-        let mut inbox = super::port::Inbox::new();
-        inbox.register(info.sysid());
+        inbox.open();
         Bridge {
             transport,
             msp: Some(msp),
@@ -536,7 +539,27 @@ impl Bridge {
 
     /// Answer what Setup pages asked for (see [`super::port`]).
     fn serve_requests(&mut self) {
-        while let Ok(r) = self.inbox.rx.try_recv() {
+        while let Some(r) = self.inbox.next() {
+            // The caller has given up on it: never send it late.
+            if Instant::now() > r.until {
+                let _ = r.reply.send(Err("no answer from the board".into()));
+                continue;
+            }
+            // Writes rest on the board's armed state now, not on what
+            // MavCraft last showed: the pilot may have armed since.
+            if r.write && self.msp.is_some() {
+                let refused = if !self.refresh_status() {
+                    Some("can't read the board's status")
+                } else if self.armed() {
+                    Some(super::port::ARMED)
+                } else {
+                    None
+                };
+                if let Some(why) = refused {
+                    let _ = r.reply.send(Err(why.into()));
+                    continue;
+                }
+            }
             let answer = match self.msp.as_mut() {
                 None => Err("the board isn't answering".to_string()),
                 Some(m) => {
@@ -603,7 +626,7 @@ impl Bridge {
                     info.variant.name(),
                     self.transport.describe()
                 );
-                self.inbox.register(info.sysid());
+                self.inbox.open();
                 self.info = info;
                 self.msp = Some(m);
                 self.lost = 0;

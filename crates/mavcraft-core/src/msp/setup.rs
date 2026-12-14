@@ -13,6 +13,8 @@ pub mod cmd {
     pub const SET_MODE_RANGE: u16 = 35;
     pub const BOXNAMES: u16 = 116;
     pub const BOXIDS: u16 = 119;
+    /// Betaflight only.
+    pub const MODE_RANGES_EXTRA: u16 = 238;
     pub const EEPROM_WRITE: u16 = 250;
 }
 
@@ -57,11 +59,27 @@ pub struct ModeRange {
     pub aux: u8,
     pub start_us: u16,
     pub end_us: u16,
+    /// Betaflight: the mode (permanent id) this slot is linked to, which
+    /// makes it count even without a usable range (rc_modes.c
+    /// isModeActivationConditionPresent). MavCraft leaves linked slots
+    /// alone: they are set up in Betaflight Configurator.
+    #[serde(default)]
+    pub linked: Option<u8>,
 }
 
 impl ModeRange {
     pub fn used(&self) -> bool {
         us_to_step(self.start_us) < us_to_step(self.end_us)
+    }
+
+    /// Used, or linked to another mode: not free for a new range.
+    pub fn taken(&self) -> bool {
+        self.used() || self.linked.is_some()
+    }
+
+    /// The same slot contents as `o`, as far as MSP_SET_MODE_RANGE sets them.
+    pub fn same_range(&self, o: &ModeRange) -> bool {
+        (self.mode, self.aux, self.start_us, self.end_us) == (o.mode, o.aux, o.start_us, o.end_us)
     }
 
     /// An unused slot, as configurators clear one.
@@ -70,6 +88,7 @@ impl ModeRange {
         aux: 0,
         start_us: STEP_MIN_US,
         end_us: STEP_MIN_US,
+        linked: None,
     };
 }
 
@@ -99,8 +118,22 @@ pub fn mode_ranges(p: &[u8]) -> Vec<ModeRange> {
             aux: c[1],
             start_us: step_to_us(c[2]),
             end_us: step_to_us(c[3]),
+            linked: None,
         })
         .collect()
+}
+
+/// Betaflight MSP_MODE_RANGES_EXTRA (msp.c): a count, then per slot the
+/// mode's permanent id, AND/OR logic and the permanent id of the mode it is
+/// linked to. Not linked is box 0 (ARM, permanent id 0), which can never be
+/// a link target. Marks the linked slots in `ranges`.
+pub fn apply_ranges_extra(ranges: &mut [ModeRange], p: &[u8]) {
+    let Some((&n, rest)) = p.split_first() else {
+        return;
+    };
+    for (r, c) in ranges.iter_mut().zip(rest.chunks_exact(3).take(n as usize)) {
+        r.linked = (c[2] != 0).then_some(c[2]);
+    }
 }
 
 /// MSP_SET_MODE_RANGE: slot, permanent box id, aux channel, start and end
@@ -154,13 +187,24 @@ mod tests {
                 mode: 0,
                 aux: 0,
                 start_us: 1700,
-                end_us: 2100
+                end_us: 2100,
+                linked: None,
             }
         );
         assert!(r[0].used());
         assert!(!r[1].used());
         assert_eq!(set_mode_range(3, &r[0]), [3, 0, 0, 32, 48]);
         assert!(!ModeRange::UNUSED.used());
+    }
+
+    #[test]
+    fn linked_slots() {
+        let mut r = mode_ranges(&[1, 0, 32, 48, 2, 1, 0, 0, 0, 0, 0, 0]);
+        apply_ranges_extra(&mut r, &[3, 1, 0, 0, 2, 1, 1, 0, 0, 0]);
+        assert_eq!(r[0].linked, None);
+        assert_eq!(r[1].linked, Some(1));
+        assert!(!r[1].used() && r[1].taken());
+        assert!(!r[2].taken());
     }
 
     #[test]

@@ -221,6 +221,9 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
           ) : page === "tuningNotch" ? (
             // Works without a vehicle too: read a log, write when connected.
             <NotchPage />
+          ) : (fw === "inav" || fw === "betaflight") && page === "modes" ? (
+            // MSP boards have no MAVLink parameters: the page reads the board itself.
+            <MspModesPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
           ) : acfly && page === "frame" ? (
@@ -260,9 +263,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                 {page === "wifi" && <WifiPage />}
               </>
             </>
-          ) : fw === "inav" || fw === "betaflight" ? (
-            <>{page === "modes" && <MspModesPage />}</>
-          ) : fw === "px4" ? (
+          ) : fw === "inav" || fw === "betaflight" ? null : fw === "px4" ? (
             <>
               {page === "frame" && <Px4AirframePage />}
               {page === "modes" && (acfly ? <AcflyModesPage /> : <Px4ModesPage />)}
