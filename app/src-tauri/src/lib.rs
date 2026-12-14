@@ -219,7 +219,7 @@ async fn connect(
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.clear_trusted();
-    if matches!(cfg, LinkConfig::Serial { .. }) {
+    if cfg.serial_port().is_some() {
         // The firmware tools may hold the port (bootloader search or a board
         // waiting in its bootloader): free it first.
         let rebooted = app

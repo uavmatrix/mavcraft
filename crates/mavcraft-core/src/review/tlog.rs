@@ -304,15 +304,16 @@ impl TlogLog {
         };
         for (_, m) in self.vehicle_msgs(&[148]) {
             if let MavMessage::AUTOPILOT_VERSION(v) = m {
-                let s = v.flight_sw_version;
-                return format!(
-                    "{name} {}.{}.{}",
-                    s >> 24,
-                    (s >> 16) & 0xff,
-                    (s >> 8) & 0xff
-                )
-                .trim()
-                .to_string();
+                // iNav and Betaflight (over MSP) say GENERIC in the heartbeat
+                // and name themselves in AUTOPILOT_VERSION.
+                let name = match Firmware::from_msp_variant(&v.middleware_custom_version) {
+                    Some(Firmware::Inav) => "INAV",
+                    Some(Firmware::Betaflight) => "Betaflight",
+                    _ => name,
+                };
+                return format!("{name} {}", crate::inspector::version_text(&v))
+                    .trim()
+                    .to_string();
             }
         }
         name.to_string()

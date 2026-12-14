@@ -1,6 +1,7 @@
 // The fleet in the Fly view: one row per paired vehicle, saved groups, new
 // vehicles waiting to be added, and the group command bar. Click selects, Shift/Ctrl-click adds,
 // double-click makes a vehicle active, right-click opens its menu.
+import { isMspLink, linkTransport } from "../lib/linkLabel";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Crown, ExternalLink, Home, Pin, Layers, Minus, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
@@ -252,8 +253,9 @@ function Battery({ pct, volts }: { pct: number; volts: number }) {
 // ---------------------------------------------------------------- new vehicles
 
 /** How a link reads in a new vehicle row: the drone's name, a UDP port, a TCP address or a serial port. */
-function linkShort(url: string) {
+function linkShort(url: string): string {
   if (isUavlink(url)) return droneName(uavlinkId(url));
+  if (isMspLink(url)) return `${linkShort(linkTransport(url))} · MSP`;
   const m: RegExpMatchArray | null = (url as string).match(/^(udpin|udpout|udpbcast|tcpout|tcpin|serial):(.*)$/);
   if (!m) return url;
   if (m[1].startsWith("udp")) return `UDP ${m[2].split(":").pop()}`;

@@ -1,0 +1,1111 @@
+//! The MSP side of an iNav or Betaflight link: polls the board and speaks
+//! MAVLink to the rest of MavCraft over a loopback UDP socket.
+
+use std::collections::HashSet;
+use std::io::{Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use mavlink::dialects::ardupilotmega::*;
+use mavlink::{Connectable, MavConnection, MavHeader};
+
+use super::codec::{encode_v2, Decoder};
+use super::decode::{self as d, cmd, Platform, Variant};
+use super::modes;
+use super::Transport;
+use crate::link::{Connection, LinkConfig};
+use crate::Error;
+
+/// How long one request may take before it counts as lost.
+const REPLY_TIMEOUT: Duration = Duration::from_millis(300);
+/// Lost replies in a row after which the board is treated as gone and the
+/// port reopened.
+const LOST_LIMIT: u32 = 8;
+/// One polling round.
+const CYCLE: Duration = Duration::from_millis(100);
+
+/// What a [`Guard`] dropping stops: the bridge thread.
+pub struct Guard {
+    stop: Arc<AtomicBool>,
+}
+
+impl Drop for Guard {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+trait Port: Read + Write + Send {}
+impl<T: Read + Write + Send> Port for T {}
+
+fn open_port(t: &Transport) -> std::io::Result<Box<dyn Port>> {
+    match t {
+        Transport::Serial { port, baud } => {
+            let p = serialport::new(port, *baud)
+                .timeout(Duration::from_millis(20))
+                .open()
+                .map_err(std::io::Error::other)?;
+            Ok(Box::new(p))
+        }
+        Transport::Tcp { host, port } => {
+            let addr = (host.as_str(), *port)
+                .to_socket_addrs()?
+                .next()
+                .ok_or_else(|| std::io::Error::other("no address"))?;
+            let s = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
+            s.set_read_timeout(Some(Duration::from_millis(20)))?;
+            s.set_nodelay(true)?;
+            Ok(Box::new(s))
+        }
+    }
+}
+
+#[derive(Debug)]
+enum ReqError {
+    Timeout,
+    Io(std::io::Error),
+}
+
+/// One MSP port: send a request, wait for its reply.
+struct Msp {
+    port: Box<dyn Port>,
+    dec: Decoder,
+    buf: [u8; 512],
+}
+
+impl Msp {
+    fn new(port: Box<dyn Port>) -> Self {
+        Msp {
+            port,
+            dec: Decoder::new(),
+            buf: [0; 512],
+        }
+    }
+
+    /// `Ok(Some(payload))`, or `Ok(None)` when the board answered with an
+    /// error frame (it doesn't have the command).
+    fn request(&mut self, c: u16, payload: &[u8]) -> Result<Option<Vec<u8>>, ReqError> {
+        self.port
+            .write_all(&encode_v2(c, payload))
+            .map_err(ReqError::Io)?;
+        let deadline = Instant::now() + REPLY_TIMEOUT;
+        while Instant::now() < deadline {
+            match self.port.read(&mut self.buf) {
+                Ok(0) => {
+                    return Err(ReqError::Io(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        "closed",
+                    )))
+                }
+                Ok(n) => {
+                    for f in self.dec.push(&self.buf[..n]) {
+                        if f.cmd == c && !f.request {
+                            return Ok((!f.error).then_some(f.payload));
+                        }
+                    }
+                }
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::TimedOut
+                            | std::io::ErrorKind::WouldBlock
+                            | std::io::ErrorKind::Interrupted
+                    ) => {}
+                Err(e) => return Err(ReqError::Io(e)),
+            }
+        }
+        Err(ReqError::Timeout)
+    }
+
+    /// A request retried a few times (used while identifying the board).
+    fn ask(&mut self, c: u16, payload: &[u8]) -> Result<Option<Vec<u8>>, ReqError> {
+        let mut last = ReqError::Timeout;
+        for _ in 0..3 {
+            match self.request(c, payload) {
+                Err(ReqError::Timeout) => last = ReqError::Timeout,
+                other => return other,
+            }
+        }
+        Err(last)
+    }
+}
+
+/// What the board told us about itself when the link opened.
+#[derive(Debug, Clone)]
+pub struct Info {
+    pub variant: Variant,
+    pub version: String,
+    pub api: (u8, u8),
+    pub board: d::BoardInfo,
+    pub git: String,
+    pub name: String,
+    pub uid: Option<[u32; 3]>,
+    pub platform: Platform,
+    /// Motors in the iNav motor mixer (multirotors).
+    pub motors: Option<u8>,
+    /// MSP_BOXIDS: the permanent id of each box, in status-bit order.
+    pub box_ids: Vec<u8>,
+}
+
+impl Info {
+    /// A system id that stays the same for one board: from its MCU id.
+    pub fn sysid(&self) -> u8 {
+        match self.uid {
+            Some(u) => {
+                let h = u
+                    .iter()
+                    .flat_map(|w| w.to_le_bytes())
+                    .fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32));
+                (h % 250) as u8 + 1
+            }
+            None => 1,
+        }
+    }
+
+    pub fn mav_type(&self) -> MavType {
+        match self.platform {
+            Platform::Airplane => MavType::MAV_TYPE_FIXED_WING,
+            Platform::Helicopter => MavType::MAV_TYPE_HELICOPTER,
+            Platform::Tricopter => MavType::MAV_TYPE_TRICOPTER,
+            Platform::Hexarotor => MavType::MAV_TYPE_HEXAROTOR,
+            Platform::Octorotor => MavType::MAV_TYPE_OCTOROTOR,
+            Platform::Rover => MavType::MAV_TYPE_GROUND_ROVER,
+            Platform::Boat => MavType::MAV_TYPE_SURFACE_BOAT,
+            Platform::Multirotor => match self.motors {
+                Some(4) => MavType::MAV_TYPE_QUADROTOR,
+                Some(6) => MavType::MAV_TYPE_HEXAROTOR,
+                Some(8) => MavType::MAV_TYPE_OCTOROTOR,
+                Some(10) => MavType::MAV_TYPE_DECAROTOR,
+                Some(12) => MavType::MAV_TYPE_DODECAROTOR,
+                // Betaflight's quad mixers say four motors by name.
+                None if self.variant == Variant::Betaflight => MavType::MAV_TYPE_QUADROTOR,
+                _ => MavType::MAV_TYPE_GENERIC_MULTIROTOR,
+            },
+            Platform::Other => MavType::MAV_TYPE_GENERIC,
+        }
+    }
+
+    /// `flight_sw_version` packed like ArduPilot's (major, minor, patch,
+    /// release type 255 = official). Betaflight's calendar versions keep the
+    /// year since 2000 in the major byte.
+    fn sw_version(&self) -> u32 {
+        let mut p = self
+            .version
+            .split(['.', '-'])
+            .map(|s| s.parse::<u32>().unwrap_or(0));
+        let (mut a, b, c) = (
+            p.next().unwrap_or(0),
+            p.next().unwrap_or(0),
+            p.next().unwrap_or(0),
+        );
+        if a >= 2000 {
+            a -= 2000;
+        }
+        ((a & 0xFF) << 24) | ((b & 0xFF) << 16) | ((c & 0xFF) << 8) | 0xFF
+    }
+}
+
+/// Identify the board: MSP_API_VERSION, MSP_FC_VARIANT and the rest.
+fn identify(m: &mut Msp) -> Result<Info, String> {
+    let api = m
+        .ask(cmd::API_VERSION, &[])
+        .map_err(|e| match e {
+            ReqError::Timeout => {
+                "no answer to MSP (is it an iNav or Betaflight board, on its MSP port?)".to_string()
+            }
+            ReqError::Io(e) => e.to_string(),
+        })?
+        .and_then(|p| d::api_version(&p))
+        .ok_or("the board refused MSP_API_VERSION")?;
+    let id = m
+        .ask(cmd::FC_VARIANT, &[])
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let variant = Variant::from_identifier(&id).ok_or_else(|| {
+        format!(
+            "the board runs {}, not iNav or Betaflight",
+            String::from_utf8_lossy(&id).trim_matches(char::from(0))
+        )
+    })?;
+    let get = |m: &mut Msp, c| m.ask(c, &[]).ok().flatten();
+    let version = get(m, cmd::FC_VERSION)
+        .and_then(|p| d::fc_version(&p))
+        .unwrap_or_default();
+    let board = get(m, cmd::BOARD_INFO)
+        .and_then(|p| d::board_info(&p))
+        .unwrap_or_default();
+    let git = get(m, cmd::BUILD_INFO)
+        .and_then(|p| d::build_git(&p))
+        .unwrap_or_default();
+    let name = get(m, cmd::NAME)
+        .map(|p| String::from_utf8_lossy(&p).trim().to_string())
+        .unwrap_or_default();
+    let uid = get(m, cmd::UID).and_then(|p| d::uid(&p));
+    let (platform, motors) = match variant {
+        Variant::Inav => {
+            let mixer = get(m, cmd::INAV_MIXER);
+            let platform = mixer
+                .as_deref()
+                .and_then(d::inav_platform)
+                .unwrap_or(Platform::Other);
+            let max = mixer.as_deref().and_then(d::inav_max_motors).unwrap_or(0);
+            let motors = get(m, cmd::COMMON_MOTOR_MIXER).map(|p| d::inav_motor_count(&p, max));
+            (platform, motors)
+        }
+        Variant::Betaflight => (
+            get(m, cmd::MIXER_CONFIG)
+                .and_then(|p| d::bf_platform(&p))
+                .unwrap_or(Platform::Other),
+            None,
+        ),
+    };
+    let mut box_ids = match variant {
+        Variant::Inav => get(m, cmd::BOXIDS).unwrap_or_default(),
+        Variant::Betaflight => m.ask(cmd::BOXIDS, &[0]).ok().flatten().unwrap_or_default(),
+    };
+    // Betaflight pages its box list 32 at a time (msp_box.c serializeBoxReply).
+    if variant == Variant::Betaflight {
+        let mut page = 1u8;
+        while box_ids.len() == 32 * page as usize && page < 4 {
+            match m.ask(cmd::BOXIDS, &[page]).ok().flatten() {
+                Some(more) if !more.is_empty() => box_ids.extend(more),
+                _ => break,
+            }
+            page += 1;
+        }
+    }
+    Ok(Info {
+        variant,
+        version,
+        api,
+        board,
+        git,
+        name,
+        uid,
+        platform,
+        motors,
+        box_ids,
+    })
+}
+
+/// Open the MSP board, check it is iNav or Betaflight, and start the bridge.
+/// MAVLink for the vehicle arrives on the returned connection.
+pub(crate) fn open(t: &Transport) -> Result<(Connection, Guard), Error> {
+    let url = format!("msp:{}", t.describe());
+    let port = open_port(t).map_err(|e| Error::Open(url.clone(), e.to_string()))?;
+    let mut msp = Msp::new(port);
+    let info = identify(&mut msp).map_err(|e| Error::Open(url.clone(), e))?;
+    log::info!(
+        "msp: {} {} (API {}.{}) on {}, target {}",
+        info.variant.name(),
+        info.version,
+        info.api.0,
+        info.api.1,
+        t.describe(),
+        info.board.target
+    );
+    let mut last = None;
+    for _ in 0..5 {
+        let port = free_udp_port().map_err(|e| Error::Open(url.clone(), e.to_string()))?;
+        let cfg = LinkConfig::Udp {
+            bind: "127.0.0.1".into(),
+            port,
+        };
+        match cfg.open() {
+            Ok(conn) => {
+                let mut out =
+                    mavlink::UdpConfig::new(format!("127.0.0.1:{port}"), mavlink::UdpMode::Udpout)
+                        .read_timeout(Duration::from_millis(1))
+                        .connect::<MavMessage>()
+                        .map_err(|e| Error::Open(url.clone(), e.to_string()))?;
+                out.setup_signing(crate::signing::config());
+                let stop = Arc::new(AtomicBool::new(false));
+                let s = stop.clone();
+                let t = t.clone();
+                std::thread::Builder::new()
+                    .name("msp-bridge".into())
+                    .spawn(move || Bridge::new(t, msp, info, out, s).run())
+                    .map_err(|e| Error::Open(url.clone(), e.to_string()))?;
+                return Ok((conn, Guard { stop }));
+            }
+            Err(e) => last = Some(e),
+        }
+    }
+    Err(last.unwrap_or_else(|| Error::Io("no free port".into())))
+}
+
+fn free_udp_port() -> std::io::Result<u16> {
+    let s = std::net::UdpSocket::bind(("127.0.0.1", 0))?;
+    Ok(s.local_addr()?.port())
+}
+
+/// The latest of everything polled, to build MAVLink from.
+#[derive(Debug, Default)]
+struct Latest {
+    status: Option<d::Status>,
+    att: Option<d::Attitude>,
+    alt: Option<d::Altitude>,
+    gps: Option<d::Gps>,
+    comp: Option<d::CompGps>,
+    power: Option<d::Power>,
+    rssi: Option<u16>,
+    rc: Vec<u16>,
+    airspeed: Option<f32>,
+    throttle: Option<u8>,
+    nav: Option<d::NavStatus>,
+    /// iNav home (MSP_WP 0) or Betaflight home from distance and bearing.
+    home: Option<(i32, i32, i32)>,
+    /// iNav MSP_SENSOR_STATUS: hardware status per sensor.
+    sensor_hw: Option<Vec<u8>>,
+}
+
+struct Bridge {
+    transport: Transport,
+    msp: Option<Msp>,
+    info: Info,
+    out: Connection,
+    stop: Arc<AtomicBool>,
+    started: Instant,
+    seq: u8,
+    latest: Latest,
+    unsupported: HashSet<u16>,
+    lost: u32,
+    last_reply: Instant,
+    round: u64,
+    blockers: Option<Vec<&'static str>>,
+}
+
+impl Bridge {
+    fn new(
+        transport: Transport,
+        msp: Msp,
+        info: Info,
+        out: Connection,
+        stop: Arc<AtomicBool>,
+    ) -> Self {
+        Bridge {
+            transport,
+            msp: Some(msp),
+            info,
+            out,
+            stop,
+            started: Instant::now(),
+            seq: 0,
+            latest: Latest::default(),
+            unsupported: HashSet::new(),
+            lost: 0,
+            last_reply: Instant::now(),
+            round: 0,
+            blockers: None,
+        }
+    }
+
+    fn sysid(&self) -> u8 {
+        self.info.sysid()
+    }
+
+    fn send(&mut self, msg: MavMessage) {
+        let h = MavHeader {
+            system_id: self.sysid() as _,
+            component_id: 1,
+            sequence: self.seq,
+        };
+        self.seq = self.seq.wrapping_add(1);
+        let _ = self.out.send(&h, &msg);
+    }
+
+    fn time_ms(&self) -> u32 {
+        self.started.elapsed().as_millis() as u32
+    }
+
+    /// Say what the board is, once MavCraft knows the vehicle (after a
+    /// HEARTBEAT): "INAV 9.1.0 MATEKF405 over MSP".
+    fn introduce(&mut self) {
+        self.send_heartbeat();
+        self.send_identity();
+        let text = format!(
+            "{} {} {} over MSP",
+            self.info.variant.name(),
+            self.info.version,
+            self.info.board.target
+        );
+        self.text(MavSeverity::MAV_SEVERITY_INFO, &text);
+        self.blockers = None;
+    }
+
+    fn run(mut self) {
+        self.introduce();
+        let mut next_hb = Instant::now();
+        while !self.stop.load(Ordering::SeqCst) {
+            let round_start = Instant::now();
+            self.drain_mavlink();
+            if self.msp.is_none() {
+                self.reconnect();
+                continue;
+            }
+            self.poll_round();
+            if Instant::now() >= next_hb {
+                next_hb = Instant::now() + Duration::from_secs(1);
+                // Only while the board answers: no answers, no heartbeat, so
+                // MavCraft shows the link as lost.
+                if self.last_reply.elapsed() < Duration::from_secs(2) {
+                    self.send_heartbeat();
+                    self.send_identity();
+                    if let Some(h) = self.home_msg() {
+                        self.send(h);
+                    }
+                }
+            }
+            self.round += 1;
+            if let Some(rest) = CYCLE.checked_sub(round_start.elapsed()) {
+                std::thread::sleep(rest);
+            }
+        }
+    }
+
+    fn reconnect(&mut self) {
+        std::thread::sleep(Duration::from_secs(1));
+        if self.stop.load(Ordering::SeqCst) {
+            return;
+        }
+        let Ok(port) = open_port(&self.transport) else {
+            return;
+        };
+        let mut m = Msp::new(port);
+        match identify(&mut m) {
+            Ok(info) => {
+                log::info!(
+                    "msp: {} back on {}",
+                    info.variant.name(),
+                    self.transport.describe()
+                );
+                self.info = info;
+                self.msp = Some(m);
+                self.lost = 0;
+                self.unsupported.clear();
+                self.last_reply = Instant::now();
+                self.introduce();
+            }
+            Err(e) => log::debug!("msp: reconnect: {e}"),
+        }
+    }
+
+    /// One request; `None` when nothing usable came back.
+    fn req(&mut self, c: u16, payload: &[u8]) -> Option<Vec<u8>> {
+        if self.unsupported.contains(&c) {
+            return None;
+        }
+        let m = self.msp.as_mut()?;
+        match m.request(c, payload) {
+            Ok(Some(p)) => {
+                self.lost = 0;
+                self.last_reply = Instant::now();
+                Some(p)
+            }
+            Ok(None) => {
+                // The firmware doesn't have it (an older version): stop asking.
+                self.last_reply = Instant::now();
+                log::debug!("msp: command {c:#x} not supported, no longer polled");
+                self.unsupported.insert(c);
+                None
+            }
+            Err(ReqError::Timeout) => {
+                self.lost += 1;
+                if self.lost >= LOST_LIMIT {
+                    log::warn!(
+                        "msp: board stopped answering on {}",
+                        self.transport.describe()
+                    );
+                    self.msp = None;
+                }
+                None
+            }
+            Err(ReqError::Io(e)) => {
+                log::warn!("msp: {}: {e}", self.transport.describe());
+                self.msp = None;
+                None
+            }
+        }
+    }
+
+    fn every(&self, n: u64) -> bool {
+        self.round % n == 0
+    }
+
+    fn poll_round(&mut self) {
+        let v = self.info.variant;
+        // Every round (10 Hz): status and attitude.
+        let status = match v {
+            Variant::Inav => self
+                .req(cmd::INAV_STATUS, &[])
+                .and_then(|p| d::inav_status(&p)),
+            Variant::Betaflight => self
+                .req(cmd::STATUS_EX, &[])
+                .and_then(|p| d::bf_status_ex(&p)),
+        };
+        if let Some(s) = status {
+            let changed = self
+                .latest
+                .status
+                .as_ref()
+                .map(|o| (&o.boxes, o.arming_flags))
+                != Some((&s.boxes, s.arming_flags));
+            self.latest.status = Some(s);
+            if changed {
+                self.send_heartbeat();
+                self.report_blockers();
+            }
+        }
+        if let Some(a) = self.req(cmd::ATTITUDE, &[]).and_then(|p| d::attitude(&p)) {
+            self.latest.att = Some(a);
+            self.send_attitude();
+        }
+        // 5 Hz: altitude, GPS.
+        if self.every(2) {
+            if let Some(a) = self.req(cmd::ALTITUDE, &[]).and_then(|p| d::altitude(&p)) {
+                self.latest.alt = Some(a);
+            }
+            if let Some(g) = self.req(cmd::RAW_GPS, &[]).and_then(|p| d::raw_gps(v, &p)) {
+                self.latest.gps = Some(g);
+                self.send_gps();
+            }
+            self.send_vfr_hud();
+        }
+        // 2 Hz: power, RC, home distance, nav status.
+        if self.every(5) {
+            match v {
+                Variant::Inav => {
+                    self.latest.power = self
+                        .req(cmd::INAV_ANALOG, &[])
+                        .and_then(|p| d::inav_analog(&p));
+                    self.latest.rssi = self.latest.power.map(|p| p.rssi);
+                    if let Some(t) = self
+                        .req(cmd::INAV_MISC2, &[])
+                        .and_then(|p| d::inav_throttle(&p))
+                    {
+                        self.latest.throttle = Some(t);
+                    }
+                    self.latest.nav = self
+                        .req(cmd::NAV_STATUS, &[])
+                        .and_then(|p| d::inav_nav_status(&p));
+                    if self.info.platform == Platform::Airplane {
+                        self.latest.airspeed = self
+                            .req(cmd::INAV_AIR_SPEED, &[])
+                            .and_then(|p| d::inav_airspeed(&p));
+                    }
+                }
+                Variant::Betaflight => {
+                    self.latest.power = self
+                        .req(cmd::BATTERY_STATE, &[])
+                        .and_then(|p| d::bf_battery_state(&p));
+                    self.latest.rssi = self
+                        .req(cmd::ANALOG, &[])
+                        .and_then(|p| d::bf_analog_rssi(&p));
+                }
+            }
+            if let Some(rc) = self.req(cmd::RC, &[]).map(|p| d::rc(&p)) {
+                self.latest.rc = rc;
+                self.send_rc();
+            }
+            self.latest.comp = self.req(cmd::COMP_GPS, &[]).and_then(|p| d::comp_gps(&p));
+            self.send_sys_status();
+        }
+        // 0.5 Hz: home and sensor health.
+        if self.every(20) {
+            match v {
+                Variant::Inav => {
+                    if let Some(w) = self.req(cmd::WP, &[0]).and_then(|p| d::waypoint(&p)) {
+                        // getWaypoint(0) leaves lat/lon 0 until home is set.
+                        self.latest.home =
+                            (w.lat != 0 || w.lon != 0).then_some((w.lat, w.lon, w.alt_cm));
+                    }
+                    self.latest.sensor_hw = self.req(cmd::SENSOR_STATUS, &[]);
+                }
+                Variant::Betaflight => self.latest.home = self.bf_home(),
+            }
+        }
+    }
+
+    /// Betaflight sends no home position, only the distance and bearing to
+    /// it (MSP_COMP_GPS, metres and degrees): home is that far from the
+    /// vehicle's GPS position, to about a metre.
+    fn bf_home(&self) -> Option<(i32, i32, i32)> {
+        let g = self.latest.gps?;
+        let c = self.latest.comp?;
+        if g.fix < 3 || c.dist_home_m <= 0.0 {
+            return None;
+        }
+        let (lat, lon) =
+            crate::geo::offset(g.lat, g.lon, c.dir_home_deg as f64, c.dist_home_m as f64);
+        let rel = self.latest.alt.map_or(0.0, |a| a.alt_m);
+        Some((
+            (lat * 1e7).round() as i32,
+            (lon * 1e7).round() as i32,
+            ((g.alt_m - rel) * 100.0).round() as i32,
+        ))
+    }
+
+    fn armed(&self) -> bool {
+        match &self.latest.status {
+            Some(s) => modes::armed(
+                self.info.variant,
+                &modes::ActiveBoxes::new(&self.info.box_ids, s),
+            ),
+            None => false,
+        }
+    }
+
+    fn custom_mode(&self) -> u32 {
+        match &self.latest.status {
+            Some(s) => modes::flight_mode(
+                self.info.variant,
+                self.info.platform,
+                &modes::ActiveBoxes::new(&self.info.box_ids, s),
+            ),
+            None => modes::code::ACRO,
+        }
+    }
+
+    fn send_heartbeat(&mut self) {
+        let armed = self.armed();
+        let mode = self.custom_mode();
+        let mut base = MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED;
+        if armed {
+            base |= MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED;
+        }
+        let state = if mode & 0xFF == modes::code::FAILSAFE {
+            MavState::MAV_STATE_CRITICAL
+        } else if armed {
+            MavState::MAV_STATE_ACTIVE
+        } else {
+            MavState::MAV_STATE_STANDBY
+        };
+        let mavtype = self.info.mav_type();
+        self.send(MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+            custom_mode: mode,
+            mavtype,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_GENERIC,
+            base_mode: base,
+            system_status: state,
+            mavlink_version: 3,
+        }));
+    }
+
+    /// AUTOPILOT_VERSION: marks this vehicle as iNav or Betaflight (see
+    /// [`super`]) and carries its version, git hash and MCU id.
+    fn send_identity(&mut self) {
+        let msg = identity_msg(&self.info);
+        self.send(msg);
+    }
+
+    fn text(&mut self, severity: MavSeverity, text: &str) {
+        let mut t = text.to_string();
+        t.truncate(50);
+        self.send(MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+            severity,
+            text: t.as_str().into(),
+            id: 0,
+            chunk_seq: 0,
+        }));
+    }
+
+    /// The firmware's own reasons arming is blocked, as text when they
+    /// change (and only while disarmed: they don't matter in flight).
+    fn report_blockers(&mut self) {
+        let Some(s) = &self.latest.status else { return };
+        if self.armed() {
+            self.blockers = None;
+            return;
+        }
+        let now = modes::arming_blockers(self.info.variant, s.arming_flags);
+        if self.blockers.as_ref() == Some(&now) {
+            return;
+        }
+        let text = if now.is_empty() {
+            "Ready to arm".to_string()
+        } else {
+            format!("Arming blocked: {}", now.join(" "))
+        };
+        let sev = if now.is_empty() {
+            MavSeverity::MAV_SEVERITY_INFO
+        } else {
+            MavSeverity::MAV_SEVERITY_WARNING
+        };
+        self.blockers = Some(now);
+        self.text(sev, &text);
+    }
+
+    fn send_attitude(&mut self) {
+        let Some(a) = self.latest.att else { return };
+        let yaw = a.yaw_deg.to_radians();
+        let yaw = if yaw > std::f32::consts::PI {
+            yaw - 2.0 * std::f32::consts::PI
+        } else {
+            yaw
+        };
+        let t = self.time_ms();
+        self.send(MavMessage::ATTITUDE(ATTITUDE_DATA {
+            time_boot_ms: t,
+            roll: a.roll_deg.to_radians(),
+            pitch: a.pitch_deg.to_radians(),
+            yaw,
+            rollspeed: 0.0,
+            pitchspeed: 0.0,
+            yawspeed: 0.0,
+        }));
+    }
+
+    /// Altitude above mean sea level: home's plus the estimate above home,
+    /// else the GPS's.
+    fn alt_msl(&self) -> Option<f32> {
+        match (self.latest.home, self.latest.alt) {
+            (Some((_, _, h)), Some(a)) => Some(h as f32 / 100.0 + a.alt_m),
+            _ => self.latest.gps.filter(|g| g.fix >= 3).map(|g| g.alt_m),
+        }
+    }
+
+    fn send_gps(&mut self) {
+        let Some(g) = self.latest.gps else { return };
+        let fix = match g.fix {
+            3 => GpsFixType::GPS_FIX_TYPE_3D_FIX,
+            2 => GpsFixType::GPS_FIX_TYPE_2D_FIX,
+            _ => GpsFixType::GPS_FIX_TYPE_NO_FIX,
+        };
+        self.send(MavMessage::GPS_RAW_INT(GPS_RAW_INT_DATA {
+            time_usec: self.started.elapsed().as_micros() as u64,
+            lat: (g.lat * 1e7).round() as i32,
+            lon: (g.lon * 1e7).round() as i32,
+            alt: (g.alt_m * 1000.0) as i32,
+            eph: g
+                .hdop
+                .map_or(u16::MAX, |h| (h * 100.0).round().min(65534.0) as u16),
+            epv: u16::MAX,
+            vel: (g.speed_ms * 100.0).round() as u16,
+            cog: (g.course_deg * 100.0).round() as u16,
+            fix_type: fix,
+            satellites_visible: g.sats,
+            ..Default::default()
+        }));
+        if g.fix >= 3 {
+            let rel = self.latest.alt.map_or(0.0, |a| a.alt_m);
+            let msl = self.alt_msl().unwrap_or(g.alt_m);
+            let c = g.course_deg.to_radians();
+            let climb = self.latest.alt.map_or(0.0, |a| a.climb_ms);
+            let hdg = self
+                .latest
+                .att
+                .map_or(u16::MAX, |a| ((a.yaw_deg.rem_euclid(360.0)) * 100.0) as u16);
+            let t = self.time_ms();
+            self.send(MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                time_boot_ms: t,
+                lat: (g.lat * 1e7).round() as i32,
+                lon: (g.lon * 1e7).round() as i32,
+                alt: (msl * 1000.0) as i32,
+                relative_alt: (rel * 1000.0) as i32,
+                vx: (g.speed_ms * c.cos() * 100.0) as i16,
+                vy: (g.speed_ms * c.sin() * 100.0) as i16,
+                vz: (-climb * 100.0) as i16,
+                hdg,
+            }));
+        }
+    }
+
+    fn send_vfr_hud(&mut self) {
+        let Some(att) = self.latest.att else { return };
+        let gs = self
+            .latest
+            .gps
+            .filter(|g| g.fix >= 2)
+            .map_or(0.0, |g| g.speed_ms);
+        let alt = self
+            .alt_msl()
+            .or(self.latest.alt.map(|a| a.alt_m))
+            .unwrap_or(0.0);
+        self.send(MavMessage::VFR_HUD(VFR_HUD_DATA {
+            // Only a real airspeed sensor's reading (iNav planes with a pitot).
+            airspeed: self.latest.airspeed.unwrap_or(0.0),
+            groundspeed: gs,
+            alt,
+            climb: self.latest.alt.map_or(0.0, |a| a.climb_ms),
+            heading: att.yaw_deg.rem_euclid(360.0) as i16,
+            throttle: self.latest.throttle.unwrap_or(0) as u16,
+        }));
+    }
+
+    fn send_sys_status(&mut self) {
+        use MavSysStatusSensor as S;
+        let Some(st) = self.latest.status.clone() else {
+            return;
+        };
+        // MSP sensor bits (packSensorStatus / MSP_STATUS): acc, baro, mag,
+        // gps, rangefinder, gyro, optical flow, pitot.
+        const MAP: [MavSysStatusSensor; 8] = [
+            S::MAV_SYS_STATUS_SENSOR_3D_ACCEL,
+            S::MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE,
+            S::MAV_SYS_STATUS_SENSOR_3D_MAG,
+            S::MAV_SYS_STATUS_SENSOR_GPS,
+            S::MAV_SYS_STATUS_SENSOR_LASER_POSITION,
+            S::MAV_SYS_STATUS_SENSOR_3D_GYRO,
+            S::MAV_SYS_STATUS_SENSOR_OPTICAL_FLOW,
+            S::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE,
+        ];
+        let mut present = S::empty();
+        for (i, s) in MAP.iter().enumerate() {
+            if st.sensors & (1 << i) != 0 {
+                present |= *s;
+            }
+        }
+        // Health only where the firmware reports it: iNav MSP_SENSOR_STATUS
+        // (hardwareSensorStatus_e: NONE 0, OK 1, UNAVAILABLE 2, UNHEALTHY 3)
+        // for gyro, acc, mag, baro, gps, rangefinder, pitot, optical flow.
+        let (mut enabled, mut health) = (S::empty(), S::empty());
+        if let Some(hw) = &self.latest.sensor_hw {
+            let order = [
+                S::MAV_SYS_STATUS_SENSOR_3D_GYRO,
+                S::MAV_SYS_STATUS_SENSOR_3D_ACCEL,
+                S::MAV_SYS_STATUS_SENSOR_3D_MAG,
+                S::MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE,
+                S::MAV_SYS_STATUS_SENSOR_GPS,
+                S::MAV_SYS_STATUS_SENSOR_LASER_POSITION,
+                S::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE,
+                S::MAV_SYS_STATUS_SENSOR_OPTICAL_FLOW,
+            ];
+            for (s, &v) in order.iter().zip(hw.iter().skip(1)) {
+                if v != 0 {
+                    enabled |= *s;
+                    present |= *s;
+                    if v == 1 {
+                        health |= *s;
+                    }
+                }
+            }
+        }
+        let p = self.latest.power.unwrap_or_default();
+        let has_batt = p.voltage > 0.0;
+        self.send(MavMessage::SYS_STATUS(SYS_STATUS_DATA {
+            onboard_control_sensors_present: present,
+            onboard_control_sensors_enabled: enabled,
+            onboard_control_sensors_health: health,
+            load: (st.load_pct * 10.0).clamp(0.0, 1000.0) as u16,
+            voltage_battery: if has_batt {
+                (p.voltage * 1000.0) as u16
+            } else {
+                u16::MAX
+            },
+            current_battery: if has_batt {
+                (p.current * 100.0) as i16
+            } else {
+                -1
+            },
+            battery_remaining: p.remaining_pct,
+            ..Default::default()
+        }));
+    }
+
+    fn send_rc(&mut self) {
+        let rc = &self.latest.rc;
+        let ch = |i: usize| rc.get(i).copied().unwrap_or(u16::MAX);
+        let rssi = self
+            .latest
+            .rssi
+            .map_or(255, |r| ((r.min(1023) as u32 * 254) / 1023) as u8);
+        let t = self.time_ms();
+        let msg = RC_CHANNELS_DATA {
+            time_boot_ms: t,
+            chan1_raw: ch(0),
+            chan2_raw: ch(1),
+            chan3_raw: ch(2),
+            chan4_raw: ch(3),
+            chan5_raw: ch(4),
+            chan6_raw: ch(5),
+            chan7_raw: ch(6),
+            chan8_raw: ch(7),
+            chan9_raw: ch(8),
+            chan10_raw: ch(9),
+            chan11_raw: ch(10),
+            chan12_raw: ch(11),
+            chan13_raw: ch(12),
+            chan14_raw: ch(13),
+            chan15_raw: ch(14),
+            chan16_raw: ch(15),
+            chan17_raw: ch(16),
+            chan18_raw: ch(17),
+            chancount: rc.len().min(18) as u8,
+            rssi,
+        };
+        self.send(MavMessage::RC_CHANNELS(msg));
+    }
+
+    fn home_msg(&self) -> Option<MavMessage> {
+        let (lat, lon, alt_cm) = self.latest.home?;
+        Some(MavMessage::HOME_POSITION(HOME_POSITION_DATA {
+            latitude: lat,
+            longitude: lon,
+            altitude: alt_cm * 10,
+            q: [1.0, 0.0, 0.0, 0.0],
+            ..Default::default()
+        }))
+    }
+
+    /// MAVLink from MavCraft: answer what can be answered, refuse the rest.
+    fn drain_mavlink(&mut self) {
+        for _ in 0..64 {
+            let Ok((h, msg)) = self.out.recv() else {
+                return;
+            };
+            let me = self.sysid();
+            match msg {
+                MavMessage::COMMAND_LONG(c) if c.target_system == me || c.target_system == 0 => {
+                    let result = match c.command {
+                        MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 148 => {
+                            self.send_identity();
+                            MavResult::MAV_RESULT_ACCEPTED
+                        }
+                        MavCmd::MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES => {
+                            self.send_identity();
+                            MavResult::MAV_RESULT_ACCEPTED
+                        }
+                        MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 242 => {
+                            match self.home_msg() {
+                                Some(m) => {
+                                    self.send(m);
+                                    MavResult::MAV_RESULT_ACCEPTED
+                                }
+                                None => MavResult::MAV_RESULT_FAILED,
+                            }
+                        }
+                        _ => MavResult::MAV_RESULT_UNSUPPORTED,
+                    };
+                    self.ack(h.system_id as u8, h.component_id, c.command, result);
+                }
+                MavMessage::COMMAND_INT(c) if c.target_system == me || c.target_system == 0 => {
+                    self.ack(
+                        h.system_id as u8,
+                        h.component_id,
+                        c.command,
+                        MavResult::MAV_RESULT_UNSUPPORTED,
+                    );
+                }
+                MavMessage::MISSION_REQUEST_LIST(r) if r.target_system == me => {
+                    let ack = MISSION_ACK_DATA {
+                        target_system: h.system_id as u8,
+                        target_component: h.component_id,
+                        mavtype: MavMissionResult::MAV_MISSION_UNSUPPORTED,
+                        mission_type: r.mission_type,
+                        opaque_id: 0,
+                    };
+                    self.send(MavMessage::MISSION_ACK(ack));
+                }
+                MavMessage::MISSION_COUNT(r) if r.target_system == me => {
+                    let ack = MISSION_ACK_DATA {
+                        target_system: h.system_id as u8,
+                        target_component: h.component_id,
+                        mavtype: MavMissionResult::MAV_MISSION_UNSUPPORTED,
+                        mission_type: r.mission_type,
+                        opaque_id: 0,
+                    };
+                    self.send(MavMessage::MISSION_ACK(ack));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn ack(&mut self, to_sys: u8, to_comp: u8, command: MavCmd, result: MavResult) {
+        self.send(MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
+            command,
+            result,
+            progress: 0,
+            result_param2: 0,
+            target_system: to_sys,
+            target_component: to_comp,
+        }));
+    }
+}
+
+/// The AUTOPILOT_VERSION an MSP board's bridge sends.
+pub fn identity_msg(info: &Info) -> MavMessage {
+    let mut git = [0u8; 8];
+    for (d, s) in git.iter_mut().zip(info.git.bytes()) {
+        *d = s;
+    }
+    let mut variant = [0u8; 8];
+    variant[..4].copy_from_slice(info.variant.identifier());
+    let mut uid2 = [0u8; 18];
+    if let Some(u) = info.uid {
+        for (i, w) in u.iter().enumerate() {
+            uid2[i * 4..i * 4 + 4].copy_from_slice(&w.to_le_bytes());
+        }
+    }
+    MavMessage::AUTOPILOT_VERSION(AUTOPILOT_VERSION_DATA {
+        capabilities: MavProtocolCapability::empty(),
+        uid: info
+            .uid
+            .map_or(0, |u| (u[0] as u64) | ((u[1] as u64) << 32)),
+        flight_sw_version: info.sw_version(),
+        flight_custom_version: git,
+        middleware_custom_version: variant,
+        uid2,
+        ..Default::default()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn info(v: Variant, version: &str) -> Info {
+        Info {
+            variant: v,
+            version: version.into(),
+            api: (2, 5),
+            board: Default::default(),
+            git: "e519b69b".into(),
+            name: String::new(),
+            uid: Some([0, 1, 2]),
+            platform: Platform::Multirotor,
+            motors: Some(4),
+            box_ids: vec![],
+        }
+    }
+
+    #[test]
+    fn versions_pack_like_ardupilot() {
+        assert_eq!(info(Variant::Inav, "9.1.0").sw_version(), 0x0901_00FF);
+        assert_eq!(
+            info(Variant::Betaflight, "2026.12.2").sw_version(),
+            0x1A0C_02FF
+        );
+    }
+
+    #[test]
+    fn identity_carries_variant_and_git() {
+        let MavMessage::AUTOPILOT_VERSION(v) =
+            identity_msg(&info(Variant::Betaflight, "2026.12.2"))
+        else {
+            panic!()
+        };
+        assert_eq!(&v.middleware_custom_version[..4], b"BTFL");
+        assert_eq!(&v.flight_custom_version, b"e519b69b");
+        // Shown with its year again, as Betaflight names its releases.
+        assert_eq!(crate::inspector::version_text(&v), "2026.12.2");
+        let MavMessage::AUTOPILOT_VERSION(v) = identity_msg(&info(Variant::Inav, "9.1.0")) else {
+            panic!()
+        };
+        assert_eq!(crate::inspector::version_text(&v), "9.1.0");
+    }
+
+    #[test]
+    fn frame_types() {
+        let mut i = info(Variant::Inav, "9.1.0");
+        assert_eq!(i.mav_type(), MavType::MAV_TYPE_QUADROTOR);
+        i.motors = Some(0);
+        assert_eq!(i.mav_type(), MavType::MAV_TYPE_GENERIC_MULTIROTOR);
+        i.platform = Platform::Airplane;
+        assert_eq!(i.mav_type(), MavType::MAV_TYPE_FIXED_WING);
+        assert!((1..=250).contains(&i.sysid()));
+    }
+}

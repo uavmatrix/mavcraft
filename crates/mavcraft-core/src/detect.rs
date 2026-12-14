@@ -104,7 +104,10 @@ fn probe(cfg: &LinkConfig, deadline: Instant) -> Option<Option<IpAddr>> {
         LinkConfig::Serial { port, baud } => {
             probe_serial(port, *baud, deadline).map(|ok| ok.then_some(None))
         }
-        LinkConfig::UdpOut { .. } | LinkConfig::Uavlink { .. } => Ok(None),
+        LinkConfig::UdpOut { .. }
+        | LinkConfig::Uavlink { .. }
+        | LinkConfig::MspSerial { .. }
+        | LinkConfig::MspTcp { .. } => Ok(None),
     };
     res.ok().flatten()
 }

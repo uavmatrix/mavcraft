@@ -29,7 +29,9 @@ export type Unavailable =
   /** The firmware was built without this driver. */
   | "notInFirmware"
   /** Anything else that doesn't apply to this kind of vehicle. */
-  | "notForVehicle";
+  | "notForVehicle"
+  /** An INAV or Betaflight board (over MSP): these pages set up ArduPilot and PX4. */
+  | "mspBoard";
 
 /** One parameter write that switches a feature on, offered on the explainer. */
 export interface EnableStep {
@@ -106,6 +108,7 @@ function switchedOff(page: HardwarePage, fw: Firmware | null | undefined, p: Par
 /** What a Setup page is on this vehicle. */
 export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = false }: SetupContext): PageState {
   if (GROUND_PAGES.includes(page)) return { kind: "ok" };
+  if (fw === "inav" || fw === "betaflight") return { kind: "unavailable", why: "mspBoard" };
   // The notch page reads ArduPilot logs, with or without a vehicle.
   if (page === "tuningNotch") return fw === "px4" ? { kind: "unavailable", why: "ardupilotOnly" } : { kind: "ok" };
   // After a disconnect the parameters stay cached but the telemetry (and firmware) goes.

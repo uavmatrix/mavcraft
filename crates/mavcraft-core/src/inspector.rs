@@ -401,6 +401,20 @@ pub struct BoardInfo {
     pub board_name: Option<String>,
 }
 
+/// "major.minor.patch" from AUTOPILOT_VERSION. Betaflight numbers its
+/// releases by year (2026.12.2); the MSP bridge sends the year less 2000 to
+/// fit the major byte, so it gets the 2000 back here.
+pub fn version_text(v: &AUTOPILOT_VERSION_DATA) -> String {
+    let f = v.flight_sw_version;
+    let mut major = f >> 24;
+    if crate::autopilot::Firmware::from_msp_variant(&v.middleware_custom_version)
+        == Some(crate::autopilot::Firmware::Betaflight)
+    {
+        major += 2000;
+    }
+    format!("{major}.{}.{}", (f >> 16) & 0xff, (f >> 8) & 0xff)
+}
+
 impl BoardInfo {
     pub fn from_msg(v: &AUTOPILOT_VERSION_DATA) -> BoardInfo {
         let f = v.flight_sw_version;
@@ -413,7 +427,7 @@ impl BoardInfo {
         BoardInfo {
             board_id: v.board_version >> 16,
             board_version: v.board_version,
-            version: format!("{}.{}.{}", f >> 24, (f >> 16) & 0xff, (f >> 8) & 0xff),
+            version: version_text(v),
             version_type: (f & 0xff) as u8,
             git,
             vendor_id: v.vendor_id,

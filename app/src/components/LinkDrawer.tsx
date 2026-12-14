@@ -20,6 +20,7 @@ import { CotSection } from "./settings/CotSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 import { UavcastConnect, UavlinkLabel } from "./UavcastLink";
+import { isMspLink, linkTransport, MSP_PREFIX } from "../lib/linkLabel";
 import { ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
@@ -29,9 +30,11 @@ type ConnectTab = "nearby" | "uavcast";
 
 type LinkKind = "udp" | "tcp" | "serial";
 
-function parseLink(url: string): { kind: LinkKind; host: string; port: string; serial: string; baud: string } {
-  const d = { kind: "udp" as LinkKind, host: "0.0.0.0", port: "14550", serial: "", baud: "57600" };
-  const m = url.match(/^(\w+):(.*):(\d+)$/);
+/** `msp`: an INAV or Betaflight board (MSP over serial or TCP, never UDP). */
+function parseLink(url: string): { kind: LinkKind; host: string; port: string; serial: string; baud: string; msp: boolean } {
+  const msp = isMspLink(url);
+  const d = { kind: "udp" as LinkKind, host: "0.0.0.0", port: "14550", serial: "", baud: "57600", msp };
+  const m = linkTransport(url).match(/^(\w+):(.*):(\d+)$/);
   if (!m) return d;
   if (m[1] === "serial") return { ...d, kind: "serial", serial: m[2], baud: m[3] };
   if (m[1].startsWith("tcp")) return { ...d, kind: "tcp", host: m[2], port: m[3] };
@@ -47,8 +50,9 @@ function LinkLabel({ url, sub, live }: { url: string; sub?: ReactNode; live?: bo
   if (isUavlink(url)) return <UavlinkLabel url={url} live={live} />;
   const p = parseLink(url);
   const Icon = KIND_ICON[p.kind];
-  const text =
+  const plain =
     p.kind === "serial" ? t("link.label.serial", { port: p.serial, baud: p.baud }) : p.kind === "tcp" ? t("link.label.tcp", { host: p.host, port: p.port }) : t("link.label.udp", { port: p.port });
+  const text = p.msp ? t("link.label.msp", { link: plain }) : plain;
   return (
     <span className="flex items-center gap-2 min-w-0 flex-1" title={url}>
       <Icon size={13} className="shrink-0 text-dim" />
@@ -199,6 +203,7 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
   const [tcpPort, setTcpPort] = useState(init.kind === "tcp" ? init.port : "5760");
   const [serial, setSerial] = useState(init.serial);
   const [baud, setBaud] = useState(init.baud);
+  const [msp, setMsp] = useState(init.msp);
   const [ports, setPorts] = useState<SerialPortInfo[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -208,7 +213,16 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
         if (!serial && p[0]) setSerial(p[0].name);
       });
   }, [kind, serial]);
-  const url = kind === "udp" ? `udpin:0.0.0.0:${udpPort}` : kind === "tcp" ? `tcpout:${host}:${tcpPort}` : `serial:${serial}:${baud}`;
+  // MSP runs over serial or TCP only (INAV and Betaflight have no MSP over UDP).
+  const viaMsp = msp && kind !== "udp";
+  const url =
+    kind === "udp"
+      ? `udpin:0.0.0.0:${udpPort}`
+      : viaMsp
+        ? `${MSP_PREFIX}${kind === "tcp" ? `tcp:${host}:${tcpPort}` : `serial:${serial}:${baud}`}`
+        : kind === "tcp"
+          ? `tcpout:${host}:${tcpPort}`
+          : `serial:${serial}:${baud}`;
   return (
     <>
       <Row label={t("link.type")}>
@@ -220,6 +234,17 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
           ))}
         </div>
       </Row>
+      {kind !== "udp" && (
+        <Row label={t("link.protocol")} help={msp ? t("link.mspHelp") : undefined}>
+          <div className="seg">
+            {([false, true] as const).map((m) => (
+              <button key={String(m)} data-on={msp === m} onClick={() => setMsp(m)}>
+                {t(m ? "link.protocols.msp" : "link.protocols.mavlink")}
+              </button>
+            ))}
+          </div>
+        </Row>
+      )}
       {kind === "udp" && (
         <Row label={t("link.listenPort")} help={t("link.udpHelp")}>
           <input className="input w-24 num text-end" value={udpPort} onChange={(e) => setUdpPort(e.target.value)} />

@@ -244,7 +244,7 @@ pub(crate) struct ActiveLink {
     /// Unblocks the reader when the link closes.
     waker: Option<crate::link::Waker>,
     /// Keeps a UAVcast direct link's tunnel up for as long as this link.
-    pub(crate) _guard: Option<crate::uavlink::Guard>,
+    pub(crate) _guard: Option<crate::link::LinkGuard>,
 }
 
 impl ActiveLink {
@@ -2254,6 +2254,18 @@ impl Gcs {
         // bumps the generation first) cancels it.
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let (sys, comp) = self.require_vehicle()?;
+        // iNav and Betaflight (MSP) have no MAVLink parameters. The MSP
+        // bridge sends its AUTOPILOT_VERSION right after the heartbeat that
+        // found the vehicle, so the firmware is known by the time the
+        // automatic download gets here (after the home request's answer).
+        if self.firmware().is_msp() {
+            self.inner.params.lock().unwrap().clear();
+            self.emit(CoreEvent::ParamsLoaded {
+                sysid: sys,
+                count: 0,
+            });
+            return Ok(0);
+        }
         self.require_fast_link()?;
         {
             // Check and claim under one lock, before waiting on the transaction lock.

@@ -267,7 +267,9 @@
     "ardupilot": "ArduPilot",
     "px4": "PX4",
     "generic": "MAVLink",
-    "acfly": "ACFLY"
+    "acfly": "ACFLY",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
   },
   "gps": {
     "fix": [
@@ -341,6 +343,12 @@
     "tcpHelp": "SITL listens on 5760",
     "title": "Connections",
     "type": "Type",
+    "protocol": "Protocol",
+    "protocols": {
+      "mavlink": "MAVLink",
+      "msp": "MSP"
+    },
+    "mspHelp": "INAV and Betaflight boards. MavCraft shows their flight data; modes and arming stay on the transmitter's switches.",
     "udpHelp": "Listen for UDP telemetry",
     "vehicleFound": "Vehicle found: system {{sysid}}, {{firmware}}",
     "vehicleLost": "Vehicle lost",
@@ -366,7 +374,8 @@
     "label": {
       "udp": "UDP · port {{port}}",
       "tcp": "TCP · {{host}}:{{port}}",
-      "serial": "{{port}} · {{baud}} baud"
+      "serial": "{{port}} · {{baud}} baud",
+      "msp": "{{link}} · MSP"
     },
     "connectTitle": "Connect",
     "switchTitle": "Switch link",
@@ -785,7 +794,24 @@
     "HEADLESS": "Headless",
     "HEADLESS_AVOID": "Headless + avoidance",
     "RATTITUDE": "Rattitude",
-    "STRIKE": "Strike"
+    "STRIKE": "Strike",
+    "ANGLE": "Angle",
+    "HORIZON": "Horizon",
+    "FAILSAFE": "Failsafe",
+    "RTH": "Return home",
+    "COURSE_HOLD": "Course hold",
+    "WAYPOINT": "Waypoints",
+    "ANGLE_HOLD": "Angle hold",
+    "GPS_RESCUE": "GPS rescue",
+    "HEADFREE": "Headfree",
+    "PASSTHRU": "Passthrough",
+    "CHIRP": "Chirp",
+    "ACRO_TRAINER": "Acro trainer",
+    "AIR": "Air mode",
+    "ACRO_ALTHOLD": "Acro + alt hold",
+    "ANGLE_ALTHOLD": "Angle + alt hold",
+    "HORIZON_ALTHOLD": "Horizon + alt hold",
+    "ANGLE_HOLD_ALTHOLD": "Angle hold + alt hold"
   },
   "nav": {
     "fly": "Fly",
