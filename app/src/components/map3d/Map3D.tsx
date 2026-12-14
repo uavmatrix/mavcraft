@@ -10,6 +10,11 @@ import { AlertTriangle, KeyRound, Minus, Plus } from "lucide-react";
 import { Scene3D, type Picked, type SourceProblem } from "./scene";
 import { tools3d } from "./tools3d";
 import { shapes3d } from "./shapes3d";
+import { extras3d } from "./extras3d";
+import { airspace3d } from "./airspace3d";
+import { isStale, telemetryAge } from "../../lib/staleness";
+import { labelParts, type LabelSource } from "../../lib/vehicleLabel";
+import i18n from "../../i18n";
 import { geoClickAt } from "../../lib/geofence";
 import { useMapTools } from "../../lib/mapTools";
 import type { MissionItem } from "../../lib/core";
@@ -42,6 +47,16 @@ function pickThing(what: Picked, how: "click" | "double" | "menu", x: number, y:
   else if (what.veh !== "active" || useFleet.getState().vehicles.length > 1) select(sysid, multi);
   else return false;
   return true;
+}
+
+const NO_LINK = "#8b8f96";
+
+/** A vehicle's tag in 3D: its name and the values picked for the 2D map's vehicle label. */
+function tagText(v: LabelSource, noLinkMs?: number): string {
+  const st = useApp.getState().settings;
+  const fields = st.vehicleLabelFields.filter((f) => f !== "name");
+  const parts = labelParts(v, fields.length ? fields : ["alt", "speed"], i18n.t.bind(i18n), noLinkMs).map((p) => p.text);
+  return [vehicleName(v.sysid), ...parts].join("  ");
 }
 
 const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
@@ -78,6 +93,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     let scene: Scene3D;
     let tools: ReturnType<typeof tools3d> | null = null;
     let shapes: ReturnType<typeof shapes3d> | null = null;
+    let extras: ReturnType<typeof extras3d> | null = null;
+    let airspace: ReturnType<typeof airspace3d> | null = null;
     try {
       scene = new Scene3D(el.current!, {
         editable,
@@ -109,8 +126,12 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         // Vehicles and traffic: select, make active, their menu; as on the 2D map.
         onPick: editable ? undefined : pickThing,
       });
-      if (!editable) tools = tools3d(scene);
+      if (!editable) {
+        tools = tools3d(scene);
+        extras = extras3d(scene);
+      }
       shapes = shapes3d(scene, !editable);
+      airspace = airspace3d(scene);
     } catch {
       setFailed(true);
       return;
@@ -137,6 +158,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     let lastFleet = -1;
     let lastTraffic = -1;
     let groundAt = 0;
+    let tagAt = 0;
+    let tag = "";
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       // At most 30 updates a second; the scene renders only when something moved.
@@ -147,16 +170,22 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       shapes?.frame();
       if (!editable) {
         tools?.frame();
-        const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
-        const tag = t ? `${vehicleName(t.sysid)}  ${alt(t.alt_rel)} · ${fmtNum("speed", t.groundspeed, 1)} ${unitOf("speed")}` : "";
-        scene.updateVehicle(t, icon, tag);
+        // No link: a grey icon, and the tag says how long, as on the 2D map.
+        const silent = t && isStale(t, live.at, now) ? telemetryAge(t, live.at, now) : undefined;
+        const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), silent !== undefined ? NO_LINK : activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
+        if (t && (now - tagAt > 250 || !tag)) {
+          tagAt = now;
+          tag = tagText(t, silent);
+        }
+        scene.updateVehicle(t, icon, t ? tag : "");
+        extras?.frame();
         if (fleetLive.rev !== lastFleet) {
           lastFleet = fleetLive.rev;
           scene.updateFleet(
             useFleet.getState().vehicles,
             t?.sysid ?? null,
             (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
-            (v) => vehicleName(v.sysid),
+            (v) => tagText(v),
           );
         }
         if (live.trafficRev !== lastTraffic) {
@@ -177,6 +206,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       offMoveEnd?.();
       tools?.remove();
       shapes?.remove();
+      extras?.remove();
+      airspace?.remove();
       // Kept only when the page is left; switching 3D off forgets it, so 3D
       // next opens where the 2D map is looking.
       if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);

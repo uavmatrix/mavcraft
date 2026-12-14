@@ -443,6 +443,11 @@ export class Scene3D {
     return drawHeight(amsl, geoidHeight(lat, lon), this.sources.exaggeration);
   }
 
+  /** Where a point at this height above sea level is drawn (for overlays drawn in the air). */
+  at(lat: number, lon: number, amsl: number) {
+    return this.pos(lat, lon, amsl);
+  }
+
   private pos(lat: number, lon: number, amsl: number) {
     return Cartesian3.fromDegrees(lon, lat, this.H(amsl, lat, lon));
   }
