@@ -4,6 +4,7 @@ use super::Gcs;
 use crate::autopilot::Firmware;
 use crate::link::LinkGuard;
 use crate::msp::port::{self, Mailbox};
+use crate::msp::ports::{self as pt, BfSetting, InavPort};
 use crate::msp::setup::{self as su, ModeRange, ModeSetup};
 use crate::msp::Variant;
 use crate::Error;
@@ -170,5 +171,144 @@ impl Gcs {
     pub fn msp_save(&self) -> Result<(), Error> {
         let b = self.msp_board()?;
         self.msp_write(&b, su::cmd::EEPROM_WRITE, &[]).map(|_| ())
+    }
+}
+
+impl Gcs {
+    /// iNav: every serial port the board has, with its functions and bauds.
+    pub fn msp_inav_ports(&self) -> Result<Vec<InavPort>, Error> {
+        let b = self.msp_board()?;
+        if b.variant != Variant::Inav {
+            return Err(Error::NotForVehicle("INAV serial ports".into()));
+        }
+        Ok(pt::inav_ports(&self.msp_ask(
+            &b,
+            pt::cmd::SERIAL_CONFIG,
+            &[],
+            false,
+        )?))
+    }
+
+    /// iNav: write every port (checked against iNav's own rules first, as
+    /// iNav resets the whole setup when it finds them broken) and read them
+    /// back. Not saved until [`Gcs::msp_save`].
+    pub fn msp_set_inav_ports(&self, ports: Vec<InavPort>) -> Result<(), Error> {
+        let b = self.msp_board()?;
+        if b.variant != Variant::Inav {
+            return Err(Error::NotForVehicle("INAV serial ports".into()));
+        }
+        let now = pt::inav_ports(&self.msp_ask(&b, pt::cmd::SERIAL_CONFIG, &[], false)?);
+        // Only ports the board has, each once.
+        let mut ids: Vec<u8> = ports.iter().map(|p| p.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        if ids.len() != ports.len() || ports.iter().any(|p| !now.iter().any(|n| n.id == p.id)) {
+            return Err(Error::Rejected("invalid serial port list".into()));
+        }
+        if ports.iter().any(|p| {
+            [p.msp_baud, p.gps_baud, p.telemetry_baud, p.peripheral_baud]
+                .iter()
+                .any(|b| *b as usize >= pt::INAV_BAUDS.len())
+        }) {
+            return Err(Error::Rejected("invalid baud rate".into()));
+        }
+        // The rules hold over every port, so check the board's full set
+        // with these changes in.
+        let merged: Vec<InavPort> = now
+            .iter()
+            .map(|n| *ports.iter().find(|p| p.id == n.id).unwrap_or(n))
+            .collect();
+        pt::inav_check(&merged).map_err(Error::Rejected)?;
+        self.msp_write(&b, pt::cmd::SET_SERIAL_CONFIG, &pt::set_inav_ports(&ports))?;
+        let back = pt::inav_ports(&self.msp_ask(&b, pt::cmd::SERIAL_CONFIG, &[], false)?);
+        if ports.iter().all(|p| back.contains(p)) {
+            Ok(())
+        } else {
+            Err(Error::Rejected(
+                "the board didn't keep the serial ports".into(),
+            ))
+        }
+    }
+
+    /// Betaflight: settings by name, with the values a lookup setting takes.
+    /// A setting this build doesn't have comes back with no value.
+    pub fn msp_bf_settings(&self, names: Vec<String>) -> Result<Vec<BfSetting>, Error> {
+        let b = self.msp_bf_board()?;
+        let mut out = Vec::with_capacity(names.len());
+        for name in names {
+            if !pt::bf_token_ok(&name) {
+                return Err(Error::Rejected(format!("invalid setting name {name:?}")));
+            }
+            let value = match self.msp_ask(&b, pt::cmd::BF_CLI_SETTING, name.as_bytes(), false) {
+                Ok(a) => pt::bf_value(&name, &a),
+                // An MSP error frame: no such setting in this build.
+                Err(Error::Rejected(e)) if e.starts_with("the board refused") => None,
+                Err(e) => return Err(e),
+            };
+            let values = match value {
+                Some(_) => pt::bf_info_values(&self.msp_bf_info(&b, &name)?),
+                None => Vec::new(),
+            };
+            out.push(BfSetting {
+                name,
+                value,
+                values,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Betaflight: set one setting and check the board's answer. Not saved
+    /// until [`Gcs::msp_save`].
+    pub fn msp_bf_set(&self, name: &str, value: &str) -> Result<(), Error> {
+        let b = self.msp_bf_board()?;
+        if !pt::bf_token_ok(name) || !pt::bf_token_ok(value) {
+            return Err(Error::Rejected(format!("invalid setting {name} = {value}")));
+        }
+        let line = format!("{name} = {value}");
+        let a = self
+            .msp_write(&b, pt::cmd::BF_CLI_SETTING, line.as_bytes())
+            .map_err(|e| match e {
+                Error::Rejected(r) if r.starts_with("the board refused") => {
+                    Error::Rejected(format!("the board refused {name} = {value}"))
+                }
+                e => e,
+            })?;
+        match pt::bf_value(name, &a) {
+            Some(v) if v.eq_ignore_ascii_case(value) => Ok(()),
+            Some(v) => Err(Error::Rejected(format!(
+                "the board didn't keep {name} = {value} (it holds {v})"
+            ))),
+            None => Err(Error::Rejected(format!("the board didn't confirm {name}"))),
+        }
+    }
+
+    fn msp_bf_board(&self) -> Result<Board, Error> {
+        let b = self.msp_board()?;
+        if b.variant != Variant::Betaflight {
+            return Err(Error::NotForVehicle("Betaflight settings".into()));
+        }
+        Ok(b)
+    }
+
+    /// The whole MSP2_CLI_SETTING_INFO text, a window at a time.
+    fn msp_bf_info(&self, b: &Board, name: &str) -> Result<String, Error> {
+        let mut text = Vec::new();
+        loop {
+            let a = self.msp_ask(
+                b,
+                pt::cmd::BF_CLI_SETTING_INFO,
+                &pt::bf_info_request(name, text.len()),
+                false,
+            )?;
+            let Some((total, w)) = pt::bf_info_window(&a) else {
+                break;
+            };
+            text.extend_from_slice(w);
+            if w.is_empty() || text.len() >= total {
+                break;
+            }
+        }
+        Ok(String::from_utf8_lossy(&text).into_owned())
     }
 }

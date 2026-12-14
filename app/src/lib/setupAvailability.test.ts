@@ -98,6 +98,7 @@ describe("plane and QuadPlane pages", () => {
     for (const fw of ["inav", "betaflight"] as const) {
       const ctx = { fw, cls: "copter" as const, params: P({}) };
       expect(setupPageState("modes", ctx)).toEqual({ kind: "ok" });
+      expect(setupPageState("serial", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("frame", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
     }
   });
