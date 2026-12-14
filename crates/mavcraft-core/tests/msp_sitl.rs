@@ -644,6 +644,14 @@ fn inav_missions(gcs: &Gcs, board: &Sticks) {
         why(gcs.mission_upload(&bad)),
         "INAV can't jump next to itself (item 5)"
     );
+    // Faster than the board's nav_max_auto_speed (default 1000 cm/s), which
+    // it would cap: refused, read from the board's setting.
+    let mut bad = plan.clone();
+    bad[2].param2 = 12.0;
+    assert_eq!(
+        why(gcs.mission_upload(&bad)),
+        "Invalid speed, over nav_max_auto_speed 10 m/s (item 2)"
+    );
     // More waypoints than the board holds (MSP_WP_GETINFO's maximum).
     let max = info[1] as usize;
     let mut big = vec![plan[0].clone()];

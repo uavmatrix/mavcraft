@@ -2642,6 +2642,14 @@ impl Gcs {
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
         let mut count = None;
+        // An iNav board's bridge reads every waypoint over MSP before it can
+        // say how many plan items there are: up to ~2 replies per waypoint,
+        // which takes seconds on a slow serial link.
+        let count_wait = if self.firmware() == Firmware::Inav {
+            Duration::from_secs(30)
+        } else {
+            Duration::from_millis(1500)
+        };
         for _ in 0..3 {
             self.send(&MavMessage::MISSION_REQUEST_LIST(
                 MISSION_REQUEST_LIST_DATA {
@@ -2650,7 +2658,7 @@ impl Gcs {
                     mission_type: mt,
                 },
             ))?;
-            count = wait_for(&sub, Duration::from_millis(1500), |m| match m {
+            count = wait_for(&sub, count_wait, |m| match m {
                 MavMessage::MISSION_COUNT(c) if c.mission_type == mt => Some(c.count),
                 _ => None,
             });

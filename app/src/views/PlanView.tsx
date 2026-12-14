@@ -18,7 +18,7 @@ import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { CMD, fmtDuration, legs, missingPosition, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
-import { CATEGORIES, FRAMES, commandDef, commandsFor, framesFor } from "../lib/missionCommands";
+import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
@@ -145,7 +145,7 @@ export function PlanView() {
   };
   const insertAfter = (i: number) => {
     const b = base();
-    const wp = withPlannerDefaults(waypointAfter(b, i, s.settings.defaultWpAlt, s.settings.defaultFrame, planCenter()));
+    const wp = withPlannerDefaults(waypointAfter(b, i, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()));
     update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
     void verifyHeight(i + 1);
   };
@@ -245,14 +245,14 @@ export function PlanView() {
   };
   const addTakeoff = () => {
     const b = base();
-    const tk: MissionItem = { seq: 1, frame: s.settings.defaultFrame, command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
+    const tk: MissionItem = { seq: 1, frame: defaultFrameFor(s.settings.defaultFrame, firmware), command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
     update([b[0], tk, ...b.slice(1)], [1]);
   };
   const addCommand = (command: number) => {
     const b = base();
     const at = sel.length ? Math.max(...sel) + 1 : b.length;
     // Start where the item before it is (or the middle of the map), never at 0°, 0°.
-    const it = withCommand({ ...newWaypoint(at, 0, 0, s.settings.defaultWpAlt, s.settings.defaultFrame) }, command, prevPos(b, at) ?? planCenter(), firmware);
+    const it = withCommand({ ...newWaypoint(at, 0, 0, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
     update([...b.slice(0, at), it, ...b.slice(at)], [at]);
   };
 
@@ -464,8 +464,8 @@ export function PlanView() {
                 <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
                 {unitOf("alt")}
               </label>
-              <select className="input h-6 px-1 text-xs shrink-0" value={s.settings.defaultFrame} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
-                {FRAMES.map((f) => (
+              <select className="input h-6 px-1 text-xs shrink-0" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
+                {framesFor(firmware).map((f) => (
                   <option key={f.id} value={f.id}>
                     {t(f.key)}
                   </option>

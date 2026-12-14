@@ -74,6 +74,29 @@ pub const COMMANDS: [u16; 9] = [
     cmd::DO_CHANGE_SPEED,
 ];
 
+/// What this board can do with a waypoint speed. iNav uses per-waypoint
+/// speed on multirotors only (`getActiveSpeed`, navigation.c: "Currently
+/// only applicable for multicopter"), and only from 50 cm/s up to
+/// nav_max_auto_speed, which caps anything faster.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    pub multirotor: bool,
+    /// nav_max_auto_speed in cm/s, when read from the board.
+    pub max_speed: Option<i16>,
+}
+
+/// The lowest per-waypoint speed iNav uses (cm/s); below it flies the default.
+pub const MIN_WP_SPEED: i16 = 50;
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits {
+            multirotor: true,
+            max_speed: None,
+        }
+    }
+}
+
 /// Why a plan can't go to the board, and which MISSION_ACK result says so.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Refusal {
@@ -153,6 +176,14 @@ pub fn check_item(it: &MissionItem) -> Result<(), Refusal> {
             seq,
             RefusalKind::Unsupported,
             format!("INAV can't fly {} (item {seq})", name(it.command)),
+        ));
+    }
+    if !it.autocontinue {
+        // iNav always goes on to the next waypoint; a hold is HOLD_TIME.
+        return Err(refuse(
+            seq,
+            RefusalKind::Other,
+            format!("INAV can't stop at item {seq} (autocontinue off)"),
         ));
     }
     let used = used_params(it.command);
@@ -253,10 +284,41 @@ pub struct Upload {
 /// `checkMissionCommand…`/NAV_ARMING_BLOCKER_JUMP_WAYPOINT_ERROR): a JUMP
 /// can't be first, can't go to the waypoint before, at or after it, must
 /// land on a WAYPOINT, HOLD_TIME or LAND, and repeats -1 or more.
-pub fn to_msp(items: &[MissionItem]) -> Result<Upload, Refusal> {
+///
+/// Speeds: see [`Limits`]. A speed change on a board that ignores it, or one
+/// it would fly differently, is refused. And since iNav stores one speed per
+/// waypoint while DO_CHANGE_SPEED lasts until the next, a jump must arrive at
+/// its target with the speed the list sets there (or a speed change must
+/// follow the target), else the waypoints after it would fly at another
+/// speed on the second pass.
+pub fn to_msp(items: &[MissionItem], limits: Limits) -> Result<Upload, Refusal> {
     for it in items {
         check_item(it)?;
+        if it.seq > 0 && it.command == cmd::DO_CHANGE_SPEED && it.param2 > 0.0 {
+            let cm = (it.param2 * 100.0).round();
+            let bad = |why: String| Err(refuse(it.seq, RefusalKind::Param(2), why));
+            if !limits.multirotor {
+                return bad(format!(
+                    "INAV can't set waypoint speed on this aircraft (item {})",
+                    it.seq
+                ));
+            }
+            if cm < MIN_WP_SPEED as f32 {
+                return bad(format!(
+                    "Invalid speed, INAV needs 0.5 m/s or more (item {})",
+                    it.seq
+                ));
+            }
+            if let Some(max) = limits.max_speed.filter(|m| cm > *m as f32) {
+                return bad(format!(
+                    "Invalid speed, over nav_max_auto_speed {} m/s (item {})",
+                    max as f32 / 100.0,
+                    it.seq
+                ));
+            }
+        }
     }
+    check_jump_speeds(items)?;
     let mut wps: Vec<Waypoint> = Vec::new();
     let mut wp_seq = vec![0u16];
     // Speed in cm/s now in effect (0 = iNav's default).
@@ -425,7 +487,14 @@ fn speed_item(seq: u16, cm_s: i16) -> MissionItem {
 /// The board's waypoints (MSP_WP 1..count) as plan items, home first.
 /// iNav can hold several missions back to back (multi-mission, each ending
 /// with the LAST flag); only the first is shown, with a note.
-pub fn to_mavlink(home: Option<&Waypoint>, wps: &[Waypoint]) -> Result<Download, String> {
+///
+/// A speed iNav doesn't fly (not a multirotor, or under 50 cm/s) shows as
+/// the default speed; one over nav_max_auto_speed as that maximum.
+pub fn to_mavlink(
+    home: Option<&Waypoint>,
+    wps: &[Waypoint],
+    limits: Limits,
+) -> Result<Download, String> {
     let mut out = Download::default();
     let h = home.copied().unwrap_or_default();
     out.items.push(MissionItem {
@@ -466,14 +535,17 @@ pub fn to_mavlink(home: Option<&Waypoint>, wps: &[Waypoint]) -> Result<Download,
         .filter(|w| w.action == action::JUMP)
         .map(|w| w.p1 as usize)
         .collect();
-    let has_speeds = mission.iter().any(|w| wp_speed(w) > 0);
+    let has_speeds = mission.iter().any(|w| wp_speed(w, limits) > 0);
     let mut speed: i16 = 0;
     let mut user_actions = Vec::new();
     // (item index, waypoint number it jumps to)
     let mut jumps: Vec<(usize, usize)> = Vec::new();
+    // Per waypoint number, the item a jump to it goes to: the speed change
+    // put before it, if any (out.wp_seq names the waypoint's own item).
+    let mut jump_seq: Vec<u16> = vec![0];
     for w in mission {
         let seq = out.items.len() as u16;
-        let n = out.wp_seq.len();
+        let n = jump_seq.len();
         if !matches!(
             w.action,
             action::WAYPOINT
@@ -490,12 +562,10 @@ pub fn to_mavlink(home: Option<&Waypoint>, wps: &[Waypoint]) -> Result<Download,
             w.action,
             action::WAYPOINT | action::HOLD_TIME | action::LAND
         );
-        // The item a jump to this waypoint goes to: the speed change put
-        // before it, if any.
-        out.wp_seq.push(seq);
+        jump_seq.push(seq);
         let mut seq = seq;
         if geo_wp {
-            let s = wp_speed(w);
+            let s = wp_speed(w, limits);
             if s != speed || (has_speeds && targets.contains(&n)) {
                 out.items.push(speed_item(seq, s));
                 seq += 1;
@@ -505,6 +575,7 @@ pub fn to_mavlink(home: Option<&Waypoint>, wps: &[Waypoint]) -> Result<Download,
                 user_actions.push(n);
             }
         }
+        out.wp_seq.push(seq);
         let frame = if w.p3 & P3_ALT_AMSL != 0 {
             FRAME_GLOBAL
         } else {
@@ -566,7 +637,7 @@ pub fn to_mavlink(home: Option<&Waypoint>, wps: &[Waypoint]) -> Result<Download,
         out.items.push(it);
     }
     for (i, n) in jumps {
-        let Some(&seq) = out.wp_seq.get(n).filter(|_| n >= 1) else {
+        let Some(&seq) = jump_seq.get(n).filter(|_| n >= 1) else {
             return Err(format!(
                 "Jump at item {i} goes to waypoint {n}, not in the mission"
             ));
@@ -586,13 +657,83 @@ pub fn to_mavlink(home: Option<&Waypoint>, wps: &[Waypoint]) -> Result<Download,
     Ok(out)
 }
 
-/// The speed a waypoint sets, in cm/s (0 = default).
-fn wp_speed(w: &Waypoint) -> i16 {
-    match w.action {
-        action::WAYPOINT | action::LAND => w.p1.max(0),
-        action::HOLD_TIME => w.p2.max(0),
+/// The speed iNav flies to a waypoint, in cm/s (0 = its default).
+fn wp_speed(w: &Waypoint, limits: Limits) -> i16 {
+    let raw = match w.action {
+        action::WAYPOINT | action::LAND => w.p1,
+        action::HOLD_TIME => w.p2,
         _ => 0,
+    };
+    if !limits.multirotor || raw < MIN_WP_SPEED {
+        return 0;
     }
+    limits.max_speed.map_or(raw, |m| raw.min(m))
+}
+
+/// The DO_CHANGE_SPEED speed an item sets (cm/s, 0 = default), or None
+/// when it doesn't change it.
+fn speed_change(it: &MissionItem) -> Option<i16> {
+    if it.command != cmd::DO_CHANGE_SPEED {
+        return None;
+    }
+    if it.param2 == -2.0 {
+        Some(0)
+    } else if it.param2 > 0.0 {
+        Some((it.param2 * 100.0).round() as i16)
+    } else {
+        None
+    }
+}
+
+/// See [`to_msp`]: every jump arrives at its target with the speed the list
+/// sets there, or a speed change comes between the target and its waypoint.
+fn check_jump_speeds(items: &[MissionItem]) -> Result<(), Refusal> {
+    // The speed in effect as each item starts, reading the list in order.
+    let mut before = Vec::with_capacity(items.len());
+    let mut speed = 0i16;
+    for it in items {
+        before.push(speed);
+        if it.seq > 0 {
+            if let Some(s) = speed_change(it) {
+                speed = s;
+            }
+        }
+    }
+    for (j, it) in items.iter().enumerate().skip(1) {
+        if it.command != DO_JUMP {
+            continue;
+        }
+        let t = it.param1 as usize;
+        if t == 0 || t >= items.len() {
+            continue; // refused later as an invalid target
+        }
+        // A speed change from the target up to the first waypoint that
+        // flies a speed sets the speed for that pass whatever came before.
+        let mut resets = false;
+        for x in &items[t..] {
+            if speed_change(x).is_some() {
+                resets = true;
+                break;
+            }
+            if matches!(
+                x.command,
+                cmd::NAV_WAYPOINT | cmd::NAV_LOITER_TIME | cmd::NAV_LAND
+            ) {
+                break;
+            }
+        }
+        if !resets && before[j] != before[t] {
+            return Err(refuse(
+                it.seq,
+                RefusalKind::Sequence,
+                format!(
+                    "Invalid speed after jump at item {}: add DO_CHANGE_SPEED at item {t}",
+                    it.seq
+                ),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// MSP_SET_WP's 21-byte payload.
@@ -696,7 +837,7 @@ mod tests {
 
     #[test]
     fn plan_to_waypoints() {
-        let up = to_msp(&plan()).unwrap();
+        let up = to_msp(&plan(), Limits::default()).unwrap();
         let a: Vec<u8> = up.wps.iter().map(|w| w.action).collect();
         use action::*;
         assert_eq!(
@@ -727,7 +868,7 @@ mod tests {
 
     #[test]
     fn round_trip() {
-        let up = to_msp(&plan()).unwrap();
+        let up = to_msp(&plan(), Limits::default()).unwrap();
         let h = Waypoint {
             lat: 599_000_000,
             lon: 107_000_000,
@@ -735,9 +876,9 @@ mod tests {
             flag: 0x48,
             ..Default::default()
         };
-        let down = to_mavlink(Some(&h), &up.wps).unwrap();
+        let down = to_mavlink(Some(&h), &up.wps, Limits::default()).unwrap();
         assert!(down.notes.is_empty(), "{:?}", down.notes);
-        let again = to_msp(&down.items).unwrap();
+        let again = to_msp(&down.items, Limits::default()).unwrap();
         assert_eq!(again.wps, up.wps);
         let cmds: Vec<u16> = down.items.iter().map(|i| i.command).collect();
         assert_eq!(
@@ -786,57 +927,174 @@ mod tests {
                 ..w(4, action::JUMP, 2, 1, FLAG_LAST)
             },
         ];
-        let d = to_mavlink(None, &wps).unwrap();
+        let d = to_mavlink(None, &wps, Limits::default()).unwrap();
         let cmds: Vec<u16> = d.items.iter().map(|i| i.command).collect();
         assert_eq!(cmds, [16, 16, 178, 16, 178, 16, 177]);
         assert_eq!(d.items[6].param1, 2.0);
-        assert_eq!(to_msp(&d.items).unwrap().wps, wps);
+        assert_eq!(to_msp(&d.items, Limits::default()).unwrap().wps, wps);
     }
 
     #[test]
     fn refusals() {
         let mut p = plan();
         p[1].command = cmd::NAV_TAKEOFF;
-        let r = to_msp(&p).unwrap_err();
+        let r = to_msp(&p, Limits::default()).unwrap_err();
         assert_eq!((r.seq, r.kind), (Some(1), RefusalKind::Unsupported));
         assert_eq!(r.why, "INAV can't fly NAV_TAKEOFF (item 1)");
 
         let mut p = plan();
         p[1].param1 = 5.0; // hold delay
-        assert_eq!(to_msp(&p).unwrap_err().kind, RefusalKind::Param(1));
+        assert_eq!(
+            to_msp(&p, Limits::default()).unwrap_err().kind,
+            RefusalKind::Param(1)
+        );
 
         let mut p = plan();
         p[1].frame = 10; // terrain
-        assert_eq!(to_msp(&p).unwrap_err().kind, RefusalKind::Frame);
+        assert_eq!(
+            to_msp(&p, Limits::default()).unwrap_err().kind,
+            RefusalKind::Frame
+        );
 
         let mut p = plan();
         p[5].param1 = 4.0; // jump to the hold just before it
-        assert_eq!(to_msp(&p).unwrap_err().kind, RefusalKind::Sequence);
+        assert_eq!(
+            to_msp(&p, Limits::default()).unwrap_err().kind,
+            RefusalKind::Sequence
+        );
 
         let mut p = plan();
         p[5].param1 = 6.0; // jump to SET_HEAD
-        assert_eq!(to_msp(&p).unwrap_err().kind, RefusalKind::Sequence);
+        assert_eq!(
+            to_msp(&p, Limits::default()).unwrap_err().kind,
+            RefusalKind::Sequence
+        );
 
         let p = vec![
             home(),
             nopos(1, DO_JUMP, [1.0, 1.0, 0.0, 0.0]),
             wp(2, 1.0, 1.0, 10.0),
         ];
-        assert!(to_msp(&p).unwrap_err().why.contains("start with a jump"));
+        assert!(to_msp(&p, Limits::default())
+            .unwrap_err()
+            .why
+            .contains("start with a jump"));
 
         assert_eq!(
-            to_msp(&[home()]).unwrap_err().why,
+            to_msp(&[home()], Limits::default()).unwrap_err().why,
             "INAV can't hold an empty mission"
         );
 
         let mut p = plan();
         p[2].param3 = 50.0; // throttle
-        assert_eq!(to_msp(&p).unwrap_err().kind, RefusalKind::Param(3));
+        assert_eq!(
+            to_msp(&p, Limits::default()).unwrap_err().kind,
+            RefusalKind::Param(3)
+        );
 
         // Home's content is never checked: the board owns it.
         let mut p = plan();
         p[0].command = cmd::NAV_TAKEOFF;
-        assert!(to_msp(&p).is_ok());
+        assert!(to_msp(&p, Limits::default()).is_ok());
+    }
+
+    #[test]
+    fn speeds_inav_would_fly_differently_are_refused() {
+        let mut p = plan();
+        p[2].param2 = 0.3;
+        assert!(to_msp(&p, Limits::default())
+            .unwrap_err()
+            .why
+            .contains("0.5 m/s"));
+        let p = plan();
+        let max = Limits {
+            multirotor: true,
+            max_speed: Some(300),
+        };
+        assert!(to_msp(&p, max)
+            .unwrap_err()
+            .why
+            .contains("nav_max_auto_speed 3 m/s"));
+        let plane = Limits {
+            multirotor: false,
+            max_speed: None,
+        };
+        assert!(to_msp(&p, plane)
+            .unwrap_err()
+            .why
+            .contains("can't set waypoint speed"));
+        // Back to default (-2) is fine anywhere.
+        let mut p = plan();
+        p[2].param2 = -2.0;
+        assert!(to_msp(&p, plane).is_ok());
+    }
+
+    #[test]
+    fn jump_must_arrive_with_the_targets_speed() {
+        // speed 5 → WP A → speed 2 → WP B → WP C → jump to A: MAVLink flies A
+        // at 2 m/s on the second pass, iNav would fly 5.
+        let p = vec![
+            home(),
+            nopos(1, cmd::DO_CHANGE_SPEED, [1.0, 5.0, -1.0, 0.0]),
+            wp(2, 1.0, 1.0, 10.0),
+            nopos(3, cmd::DO_CHANGE_SPEED, [1.0, 2.0, -1.0, 0.0]),
+            wp(4, 1.1, 1.0, 10.0),
+            wp(5, 1.2, 1.0, 10.0),
+            nopos(6, DO_JUMP, [2.0, 1.0, 0.0, 0.0]),
+        ];
+        let r = to_msp(&p, Limits::default()).unwrap_err();
+        assert_eq!((r.seq, r.kind), (Some(6), RefusalKind::Sequence));
+        // Jumping to the speed change instead sets 5 m/s again: fine.
+        let mut ok = p.clone();
+        ok[6].param1 = 1.0;
+        assert!(to_msp(&ok, Limits::default()).is_ok());
+    }
+
+    #[test]
+    fn autocontinue_off_is_refused() {
+        let mut p = plan();
+        p[3].autocontinue = false;
+        assert!(to_msp(&p, Limits::default())
+            .unwrap_err()
+            .why
+            .contains("can't stop at item 3"));
+    }
+
+    #[test]
+    fn speeds_shown_as_flown() {
+        let w = |p1: i16| Waypoint {
+            number: 1,
+            action: action::WAYPOINT,
+            lat: 1,
+            lon: 1,
+            p1,
+            flag: FLAG_LAST,
+            ..Default::default()
+        };
+        // Under 50 cm/s iNav flies its default: no speed item.
+        assert_eq!(
+            to_mavlink(None, &[w(30)], Limits::default())
+                .unwrap()
+                .items
+                .len(),
+            2
+        );
+        let capped = Limits {
+            multirotor: true,
+            max_speed: Some(400),
+        };
+        let d = to_mavlink(None, &[w(900)], capped).unwrap();
+        assert_eq!(d.items[1].param2, 4.0);
+        assert_eq!(
+            d.wp_seq,
+            [0, 2],
+            "current waypoint is the waypoint row, not its speed row"
+        );
+        let plane = Limits {
+            multirotor: false,
+            max_speed: None,
+        };
+        assert_eq!(to_mavlink(None, &[w(900)], plane).unwrap().items.len(), 2);
     }
 
     #[test]
@@ -852,6 +1110,7 @@ mod tests {
         let d = to_mavlink(
             None,
             &[w(1, 0), w(2, FLAG_LAST), w(3, FLAG_LAST), w(4, FLAG_LAST)],
+            Limits::default(),
         )
         .unwrap();
         assert_eq!(d.items.len(), 3);
@@ -869,7 +1128,7 @@ mod tests {
             flag: FLAG_LAST,
             ..Default::default()
         };
-        let d = to_mavlink(None, &[w]).unwrap();
+        let d = to_mavlink(None, &[w], Limits::default()).unwrap();
         assert_eq!(d.items[1].frame, FRAME_GLOBAL);
         assert_eq!(d.notes.len(), 1);
     }

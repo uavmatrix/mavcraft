@@ -30,3 +30,21 @@ describe("INAV mission catalog", () => {
     expect(framesFor("px4").map((f) => f.id)).toEqual([3, 0, 10]);
   });
 });
+
+describe("INAV new waypoints", () => {
+  it("never get a terrain frame", async () => {
+    const { defaultFrameFor } = await import("./missionCommands");
+    expect(defaultFrameFor(10, "inav")).toBe(3);
+    expect(defaultFrameFor(0, "inav")).toBe(0);
+    expect(defaultFrameFor(10, "ardupilot")).toBe(10);
+  });
+
+  it("turn the planner's hold into HOLD_TIME and drop the acceptance radius", async () => {
+    const { withPlannerDefaults } = await import("./planner");
+    const wp = newWaypoint(1, 59.9, 10.7, 30);
+    const prefs = { spline: true, holdS: 4.6, acceptRadius: 3, verifyHeight: false };
+    expect(withPlannerDefaults(wp, prefs, "inav")).toMatchObject({ command: 19, param1: 5, param2: 0 });
+    expect(withPlannerDefaults(wp, { ...prefs, holdS: 0 }, "inav")).toMatchObject({ command: 16, param1: 0, param2: 0 });
+    expect(withPlannerDefaults(wp, prefs, "ardupilot").command).toBe(82);
+  });
+});

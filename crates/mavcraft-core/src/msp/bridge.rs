@@ -391,6 +391,15 @@ struct Bridge {
     mission_read: bool,
     /// Id for long STATUSTEXT sent in chunks.
     text_id: u16,
+    /// When the mission was last read for MISSION_REQUEST_LIST: a repeat of
+    /// the request soon after (the sender retrying while a slow link read
+    /// it) is answered from that read.
+    listed_at: Option<Instant>,
+    /// iNav nav_max_auto_speed (cm/s), read once per connection.
+    max_speed: Option<Option<i16>>,
+    next_hb: Instant,
+    /// Telemetry last polled from inside a long mission transfer.
+    kept_alive: Instant,
 }
 
 impl Bridge {
@@ -420,6 +429,10 @@ impl Bridge {
             wp_seq: None,
             mission_read: false,
             text_id: 0,
+            listed_at: None,
+            max_speed: None,
+            next_hb: Instant::now(),
+            kept_alive: Instant::now(),
         }
     }
 
@@ -466,7 +479,6 @@ impl Bridge {
     }
 
     fn run(mut self) {
-        let mut next_hb = Instant::now();
         while !self.stop.load(Ordering::SeqCst) {
             let round_start = Instant::now();
             self.drain_mavlink();
@@ -478,22 +490,61 @@ impl Bridge {
             if self.intro_due && self.status_fresh() {
                 self.introduce();
             }
-            if Instant::now() >= next_hb {
-                next_hb = Instant::now() + Duration::from_secs(1);
-                // Only while the board answers: no answers, no heartbeat, so
-                // MavCraft shows the link as lost.
-                if self.status_fresh() && !self.intro_due {
-                    self.send_heartbeat();
-                    self.send_identity();
-                    if let Some(h) = self.home_msg() {
-                        self.send(h);
-                    }
-                }
-            }
+            self.heartbeat_tick();
             self.round += 1;
             if let Some(rest) = CYCLE.checked_sub(round_start.elapsed()) {
                 std::thread::sleep(rest);
             }
+        }
+    }
+
+    fn heartbeat_tick(&mut self) {
+        if Instant::now() < self.next_hb {
+            return;
+        }
+        self.next_hb = Instant::now() + Duration::from_secs(1);
+        // Only while the board answers: no answers, no heartbeat, so
+        // MavCraft shows the link as lost.
+        if self.status_fresh() && !self.intro_due {
+            self.send_heartbeat();
+            self.send_identity();
+            if let Some(h) = self.home_msg() {
+                self.send(h);
+            }
+        }
+    }
+
+    /// Inside a long mission transfer: keep polling telemetry (about every
+    /// 300 ms, between transfer requests) and sending heartbeats, so the
+    /// HUD stays live and the link isn't shown as lost.
+    fn keepalive(&mut self) {
+        if self.kept_alive.elapsed() < Duration::from_millis(300) || self.msp.is_none() {
+            return;
+        }
+        self.kept_alive = Instant::now();
+        self.poll_round();
+        self.round += 1;
+        self.heartbeat_tick();
+    }
+
+    /// Ask the board for its status now (armed, modes), for decisions that
+    /// must not rest on an older reply.
+    fn refresh_status(&mut self) -> bool {
+        let s = match self.info.variant {
+            Variant::Inav => self
+                .req_once(cmd::INAV_STATUS, &[])
+                .and_then(|p| d::inav_status(&p)),
+            Variant::Betaflight => self
+                .req_once(cmd::STATUS_EX, &[])
+                .and_then(|p| d::bf_status_ex(&p)),
+        };
+        match s {
+            Some(s) => {
+                self.latest.status = Some(s);
+                self.status_at = Some(Instant::now());
+                true
+            }
+            None => false,
         }
     }
 
@@ -525,6 +576,8 @@ impl Bridge {
                 self.mission.clear();
                 self.wp_seq = None;
                 self.mission_read = false;
+                self.listed_at = None;
+                self.max_speed = None;
             }
             Err(e) => log::debug!("msp: reconnect: {e}"),
         }
@@ -1163,13 +1216,39 @@ impl Bridge {
     }
 
     fn read_wp(&mut self, n: u8) -> Option<d::Waypoint> {
+        self.keepalive();
         self.req_once(cmd::WP, &[n])
             .and_then(|p| d::waypoint(&p))
             .filter(|w| w.number == n)
     }
 
+    /// What waypoint speeds this board flies (see [`ms::Limits`]).
+    fn limits(&mut self) -> ms::Limits {
+        if self.max_speed.is_none() {
+            // MSP2_COMMON_SETTING: the setting's raw value (u16 here).
+            let v = self
+                .req_once(ms_cmd::COMMON_SETTING, b"nav_max_auto_speed\0")
+                .and_then(|p| p.get(..2).map(|b| u16::from_le_bytes([b[0], b[1]])))
+                .map(|v| v.min(i16::MAX as u16) as i16);
+            self.max_speed = Some(v);
+        }
+        ms::Limits {
+            // STATE(MULTIROTOR): multirotor, tricopter, helicopter (mixer.c).
+            multirotor: matches!(
+                self.info.platform,
+                Platform::Multirotor
+                    | Platform::Tricopter
+                    | Platform::Helicopter
+                    | Platform::Hexarotor
+                    | Platform::Octorotor
+            ),
+            max_speed: self.max_speed.flatten(),
+        }
+    }
+
     /// The board's mission (home, then waypoints 1..count) as plan items.
     fn read_mission(&mut self) -> Result<ms::Download, String> {
+        self.mission_read = true;
         let (_, _, count) = self
             .wp_info()
             .ok_or("INAV failed to answer MSP_WP_GETINFO")?;
@@ -1183,12 +1262,23 @@ impl Bridge {
                     .ok_or_else(|| format!("INAV didn't send waypoint {n}"))?,
             );
         }
-        ms::to_mavlink(Some(&home), &wps)
+        let limits = self.limits();
+        ms::to_mavlink(Some(&home), &wps, limits)
     }
 
     fn mission_download(&mut self, to: (u8, u8)) {
         let t = MavMissionType::MAV_MISSION_TYPE_MISSION;
-        match self.read_mission() {
+        if self
+            .listed_at
+            .is_some_and(|at| at.elapsed() < Duration::from_secs(3))
+            && !self.mission.is_empty()
+        {
+            self.send_count(to);
+            return;
+        }
+        let r = self.read_mission();
+        self.listed_at = Some(Instant::now());
+        match r {
             Ok(dl) => {
                 for n in &dl.notes {
                     let n = n.clone();
@@ -1196,19 +1286,23 @@ impl Bridge {
                 }
                 self.mission = dl.items;
                 self.wp_seq = Some(dl.wp_seq);
-                self.send(MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
-                    count: self.mission.len() as u16,
-                    target_system: to.0,
-                    target_component: to.1,
-                    mission_type: t,
-                    opaque_id: 0,
-                }));
+                self.send_count(to);
             }
             Err(e) => {
                 self.text(MavSeverity::MAV_SEVERITY_ERROR, &e);
                 self.mission_ack(to, t, MavMissionResult::MAV_MISSION_ERROR);
             }
         }
+    }
+
+    fn send_count(&mut self, to: (u8, u8)) {
+        self.send(MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
+            count: self.mission.len() as u16,
+            target_system: to.0,
+            target_component: to.1,
+            mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
+            opaque_id: 0,
+        }));
     }
 
     fn mission_item(&mut self, to: (u8, u8), t: MavMissionType, seq: u16) {
@@ -1241,6 +1335,7 @@ impl Bridge {
             }));
             let until = Instant::now() + Duration::from_secs(1);
             while Instant::now() < until {
+                self.keepalive();
                 if let Ok((_, MavMessage::MISSION_ITEM_INT(it))) = self.out.recv() {
                     if it.seq == seq && it.mission_type == t {
                         return Some(crate::gcs::from_item_int(&it));
@@ -1270,7 +1365,10 @@ impl Bridge {
             }
             items.push(it);
         }
-        let up = match ms::to_msp(&items) {
+        self.mission_read = true;
+        self.listed_at = None;
+        let limits = self.limits();
+        let up = match ms::to_msp(&items, limits) {
             Ok(u) => u,
             Err(r) => {
                 self.text(warn, &r.why);
@@ -1292,12 +1390,18 @@ impl Bridge {
             return;
         }
         // setWaypoint ignores waypoints 1.. while WP mode flies (navigation.c).
+        if !self.refresh_status() {
+            self.text(warn, "INAV failed to report its state");
+            self.mission_ack(to, t, R::MAV_MISSION_ERROR);
+            return;
+        }
         if self.custom_mode() & 0xFF == modes::code::WAYPOINT {
             self.text(warn, "INAV can't take a mission while in WP mode");
             self.mission_ack(to, t, R::MAV_MISSION_DENIED);
             return;
         }
         for w in &up.wps {
+            self.keepalive();
             if self
                 .req_once(ms_cmd::SET_WP, &ms::set_wp_payload(w))
                 .is_none()
@@ -1329,7 +1433,13 @@ impl Bridge {
         }
         // Saved only on the ground: iNav refuses while armed, and the save
         // writes the whole configuration (saveNonVolatileWaypointList).
-        if self.armed() {
+        let fresh = self.refresh_status();
+        if !fresh {
+            self.text(
+                warn,
+                "Mission loaded; INAV failed to report its state, not saved",
+            );
+        } else if self.armed() {
             self.text(
                 MavSeverity::MAV_SEVERITY_NOTICE,
                 "Mission loaded; not saved to the board while armed",
@@ -1341,7 +1451,7 @@ impl Bridge {
         crate::mission::renumber(&mut plan);
         // Item 0 shows the board's home, not what was sent there.
         if let Some(h) = self.read_wp(0) {
-            if let Ok(dl) = ms::to_mavlink(Some(&h), &[]) {
+            if let Ok(dl) = ms::to_mavlink(Some(&h), &[], limits) {
                 plan[0] = dl.items[0].clone();
             }
         }
@@ -1387,6 +1497,7 @@ mod ms_cmd {
     pub const WP_MISSION_SAVE: u16 = 19;
     pub const WP_GETINFO: u16 = 20;
     pub const SET_WP: u16 = 209;
+    pub const COMMON_SETTING: u16 = 0x1003;
 }
 
 fn refusal_result(k: ms::RefusalKind) -> MavMissionResult {

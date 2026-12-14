@@ -122,6 +122,14 @@ export const FRAMES = [
   { id: 10, key: "plan.frame.terrain" },
 ] as const;
 
+/**
+ * The frame new items get: the user's default, unless this vehicle can't use
+ * it (terrain on INAV), then relative to home.
+ */
+export function defaultFrameFor(setting: number, firmware?: string | null): number {
+  return framesFor(firmware).some((f) => f.id === setting) ? setting : 3;
+}
+
 /** INAV altitudes are relative to home or above sea level, never terrain. */
 export function framesFor(firmware?: string | null): readonly (typeof FRAMES)[number][] {
   return firmware === "inav" ? FRAMES.filter((f) => f.id !== 10) : FRAMES;
