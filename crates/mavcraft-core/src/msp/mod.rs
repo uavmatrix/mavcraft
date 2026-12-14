@@ -31,6 +31,7 @@ pub mod bridge;
 pub mod codec;
 pub mod decode;
 pub mod mission;
+pub mod mixer;
 pub mod modes;
 pub mod motors;
 pub(crate) mod port;

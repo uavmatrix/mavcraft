@@ -4,6 +4,7 @@ use super::Gcs;
 use crate::autopilot::Firmware;
 use crate::link::LinkGuard;
 use crate::msp::decode as dc;
+use crate::msp::mixer as mx;
 use crate::msp::motors as mo;
 use crate::msp::port::{self, Mailbox};
 use crate::msp::ports::{self as pt, InavPort};
@@ -663,5 +664,128 @@ impl Gcs {
         for l in self.inner.extra_links.lock().unwrap().iter() {
             stop(l);
         }
+    }
+}
+
+impl Gcs {
+    /// The Frame page: the settings named and the mixer.
+    pub fn msp_mixer(&self, names: Vec<String>) -> Result<mx::MixerSetup, Error> {
+        let b = self.msp_board()?;
+        self.mixer_read(&b, &names)
+    }
+
+    /// Write Frame changes, save and read the page back, on one board. The
+    /// board builds its mixer when it starts: changes take effect after a
+    /// restart.
+    pub fn msp_apply_mixer(
+        &self,
+        change: mx::MixerChange,
+        names: Vec<String>,
+    ) -> Result<mx::MixerSetup, Error> {
+        let b = self.msp_board()?;
+        // Everything checked before anything is written.
+        match b.variant {
+            Variant::Inav => {
+                if change.bf_mode.is_some() {
+                    return Err(Error::Rejected(
+                        "INAV has no mixer type: set its rules".into(),
+                    ));
+                }
+                if let Some(rules) = &change.rules {
+                    let max = self.inav_max_motors(&b)?;
+                    if rules.len() > max as usize {
+                        return Err(Error::Rejected(format!(
+                            "invalid mixer: at most {max} motors"
+                        )));
+                    }
+                    if !rules.iter().all(mx::rule_ok) {
+                        return Err(Error::Rejected("invalid mixer weight: -2 to 2".into()));
+                    }
+                    // The board counts motors up to the first rule without
+                    // throttle (computeMotorCount): a gap would drop the rest.
+                    if !rules.iter().all(mx::has_throttle) {
+                        return Err(Error::Rejected(
+                            "invalid mixer: every motor needs a throttle weight".into(),
+                        ));
+                    }
+                }
+            }
+            Variant::Betaflight => {
+                if change.rules.is_some() {
+                    return Err(Error::Rejected(
+                        "can't edit Betaflight's rules here: pick a mixer type".into(),
+                    ));
+                }
+                if change.bf_mode.is_some_and(|m| !mx::bf_mode_known(m)) {
+                    return Err(Error::Rejected("invalid mixer type".into()));
+                }
+            }
+        }
+        for (n, v) in &change.settings {
+            self.setting_set(&b, n, v)?;
+        }
+        if let Some(rules) = &change.rules {
+            let max = self.inav_max_motors(&b)?;
+            for i in 0..max {
+                let p = mx::inav_set_rule(i, rules.get(i as usize))
+                    .ok_or_else(|| Error::Rejected("invalid mixer weight: -2 to 2".into()))?;
+                self.msp_write(&b, mx::cmd::SET_MOTOR_MIXER, &p)?;
+            }
+        }
+        if let Some(m) = change.bf_mode {
+            // The type alone: the reversed flag stays a setting by name.
+            self.msp_write(&b, mx::cmd::BF_SET_MIXER_CONFIG, &[m])?;
+        }
+        self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
+        let back = self.mixer_read(&b, &names)?;
+        if let Some(rules) = &change.rules {
+            if !mx::same_rules(rules, &back.rules) {
+                return Err(Error::Rejected(
+                    "can't confirm the save: the board's rules differ".into(),
+                ));
+            }
+        }
+        if change.bf_mode.is_some() && back.bf_mode != change.bf_mode {
+            // Boards built for quads only ignore the type.
+            return Err(Error::Rejected(
+                "the board didn't take the mixer type (this build may be quad only)".into(),
+            ));
+        }
+        Ok(back)
+    }
+
+    fn inav_max_motors(&self, b: &Board) -> Result<u8, Error> {
+        mx::inav_max_motors(&self.msp_ask(b, mx::cmd::INAV_MIXER, &[], false)?)
+            .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))
+    }
+
+    fn mixer_read(&self, b: &Board, names: &[String]) -> Result<mx::MixerSetup, Error> {
+        let settings = self.settings_read(b, names)?;
+        Ok(match b.variant {
+            Variant::Inav => {
+                let max = self.inav_max_motors(b)?;
+                let p = self.msp_ask(b, mx::cmd::MOTOR_MIXER, &[], false)?;
+                mx::MixerSetup {
+                    settings,
+                    rules: mx::inav_rules(&p, max),
+                    max_motors: Some(max),
+                    bf_mode: None,
+                    layouts: mx::inav_layouts(),
+                }
+            }
+            Variant::Betaflight => {
+                let p = self.msp_ask(b, mx::cmd::BF_MIXER_CONFIG, &[], false)?;
+                let mode = *p
+                    .first()
+                    .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))?;
+                mx::MixerSetup {
+                    settings,
+                    rules: mx::bf_rules(mode),
+                    max_motors: None,
+                    bf_mode: Some(mode),
+                    layouts: mx::bf_layouts(),
+                }
+            }
+        })
     }
 }

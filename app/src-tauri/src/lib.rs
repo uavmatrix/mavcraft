@@ -2650,6 +2650,8 @@ pub fn run() {
             msp::msp_motors,
             msp::msp_motor_test,
             msp::msp_motor_stop,
+            msp::msp_mixer,
+            msp::msp_apply_mixer,
             dronecan::can_firmware_pick,
             dronecan::can_firmware,
             dronecan::can_firmware_cancel,

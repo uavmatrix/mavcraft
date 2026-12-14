@@ -1,5 +1,6 @@
 //! Setup of iNav and Betaflight boards (MSP): thin wrappers over the core.
 
+use mavcraft_core::msp::mixer::{MixerChange, MixerSetup};
 use mavcraft_core::msp::motors::Motors;
 use mavcraft_core::msp::ports::InavPort;
 use mavcraft_core::msp::settings::{MspSetting, RxChange, RxSetup};
@@ -170,4 +171,28 @@ pub async fn msp_motor_stop(
     stop: Vec<u16>,
 ) -> CmdResult<Motors> {
     blocking_for(&state.gcs, expect, move |g| g.msp_motor_stop(stop)).await
+}
+
+/// The Frame page: the settings named and the mixer.
+#[tauri::command]
+pub async fn msp_mixer(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    names: Vec<String>,
+) -> CmdResult<MixerSetup> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_mixer(names)).await
+}
+
+/// Write Frame changes, save and read back (takes effect after a restart).
+#[tauri::command]
+pub async fn msp_apply_mixer(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    change: MixerChange,
+    names: Vec<String>,
+) -> CmdResult<MixerSetup> {
+    blocking_for(&state.gcs, expect, move |g| {
+        g.msp_apply_mixer(change, names)
+    })
+    .await
 }

@@ -30,6 +30,7 @@ import { MspPortsPage } from "./setup/msp/MspPortsPage";
 import { MspReceiverPage } from "./setup/msp/MspReceiverPage";
 import { MspTuningPage } from "./setup/msp/MspTuningPage";
 import { MspMotorsPage } from "./setup/msp/MspMotorsPage";
+import { MspFramePage } from "./setup/msp/MspFramePage";
 import { OrientationPicker } from "../components/BoardOrientation";
 import { AcflyArmingPage, AcflyFramePage, AcflyModesPage } from "./setup/acfly/AcflyPages";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
@@ -228,6 +229,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
           ) : (fw === "inav" || fw === "betaflight") && MSP_PAGES.includes(page) ? (
             // MSP boards have no MAVLink parameters: the pages read the board itself.
             <>
+              {page === "frame" && <MspFramePage />}
               {page === "modes" && <MspModesPage />}
               {page === "serial" && <MspPortsPage />}
               {page === "radio" && <MspReceiverPage />}
