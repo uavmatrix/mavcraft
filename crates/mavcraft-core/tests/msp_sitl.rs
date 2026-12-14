@@ -27,6 +27,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use mavcraft_core::autopilot::{Firmware, VehicleClass};
+use mavcraft_core::mission::{MissionItem, MissionType};
 use mavcraft_core::msp::codec::{encode_v2, Decoder};
 use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
 
@@ -140,14 +141,26 @@ impl Pilot {
 struct Sticks {
     ch: Arc<Mutex<[u16; 8]>>,
     stop: Arc<AtomicBool>,
+    /// The pilot's MSP port, when the sticks go over MSP: shared with
+    /// [`Sticks::msp`] for checks of what the board holds.
+    pilot: Option<Arc<Mutex<Pilot>>>,
 }
 
 impl Sticks {
-    fn start(mut pilot: Pilot) -> Sticks {
-        Sticks::with(move |ch| {
+    fn start(pilot: Pilot) -> Sticks {
+        let pilot = Arc::new(Mutex::new(pilot));
+        let p2 = pilot.clone();
+        let mut s = Sticks::with(move |ch| {
             let p: Vec<u8> = ch.iter().flat_map(|v: &u16| v.to_le_bytes()).collect();
-            let _ = pilot.req(200, &p);
-        })
+            let _ = p2.lock().unwrap().req(200, &p);
+        });
+        s.pilot = Some(pilot);
+        s
+    }
+
+    /// One MSP request on the pilot's port, between stick updates.
+    fn msp(&self, cmd: u16, payload: &[u8]) -> Option<Vec<u8>> {
+        self.pilot.as_ref()?.lock().unwrap().req(cmd, payload)
     }
 
     /// Betaflight SITL's UDP receiver (RX_UDP, port 9004): `rc_packet` is
@@ -177,7 +190,11 @@ impl Sticks {
                 sleep(Duration::from_millis(50));
             }
         });
-        Sticks { ch, stop }
+        Sticks {
+            ch,
+            stop,
+            pilot: None,
+        }
     }
 
     fn set(&self, channel: usize, v: u16) {
@@ -394,11 +411,13 @@ fn inav_sitl_over_msp() {
     wait_until("fleet entry", Duration::from_secs(5), || {
         gcs.fleet().iter().any(|v| v.firmware == Firmware::Inav)
     });
-    // No MAVLink mission protocol: refused at once.
+    // No geofence or rally lists on iNav: refused at once.
     let t = std::time::Instant::now();
-    assert!(gcs
-        .mission_download_of(mavcraft_core::mission::MissionType::Mission)
-        .is_err());
+    assert!(gcs.mission_download_of(MissionType::Fence).is_err());
+    assert!(
+        gcs.mission_clear().is_err(),
+        "no MSP message clears a mission"
+    );
     assert!(t.elapsed() < Duration::from_millis(200));
     let t = gcs.telemetry();
     assert_eq!(t.class, Some(VehicleClass::Copter));
@@ -483,7 +502,165 @@ fn inav_sitl_over_msp() {
     let t = gcs.telemetry();
     assert!((t.home_lat - LAT as f64).abs() < 1e-5 && (t.home_lon - LON as f64).abs() < 1e-5);
     assert!((t.home_alt - ELEV_M).abs() < 2.0, "home alt {}", t.home_alt);
+
+    inav_missions(&gcs, &sticks);
     gcs.disconnect();
+}
+
+fn item(seq: u16, command: u16, frame: u8, p: [f32; 4], pos: (f64, f64, f32)) -> MissionItem {
+    MissionItem {
+        seq,
+        frame,
+        command,
+        current: false,
+        autocontinue: true,
+        param1: p[0],
+        param2: p[1],
+        param3: p[2],
+        param4: p[3],
+        x: pos.0,
+        y: pos.1,
+        z: pos.2,
+    }
+}
+
+/// iNav waypoint missions through MavCraft's plan upload and download,
+/// checked on the board itself over the pilot's MSP port.
+fn inav_missions(gcs: &Gcs, board: &Sticks) {
+    let (lat, lon) = (LAT as f64, LON as f64);
+    // A fresh SITL holds no mission: home only.
+    let empty = gcs.mission_download().expect("download");
+    assert_eq!(empty.len(), 1);
+    assert!((empty[0].x - lat).abs() < 1e-5 && (empty[0].y - lon).abs() < 1e-5);
+
+    let none = (0.0, 0.0, 0.0);
+    let plan = vec![
+        item(0, 16, 0, [0.0; 4], (lat, lon, ELEV_M)),
+        item(1, 16, 3, [0.0; 4], (lat + 0.001, lon, 40.0)),
+        item(2, 178, 2, [1.0, 3.5, -1.0, 0.0], none),
+        item(3, 16, 3, [0.0; 4], (lat + 0.001, lon + 0.001, 50.0)),
+        item(4, 19, 3, [12.0, 0.0, 0.0, 0.0], (lat, lon + 0.001, 50.0)),
+        item(5, 177, 2, [2.0, 2.0, 0.0, 0.0], none),
+        item(6, 115, 2, [90.0, 0.0, 0.0, 0.0], none),
+        item(7, 178, 2, [1.0, -2.0, -1.0, 0.0], none),
+        item(
+            8,
+            21,
+            0,
+            [0.0, 0.0, 7.0, 0.0],
+            (lat + 0.0005, lon, ELEV_M + 30.0),
+        ),
+        item(9, 20, 2, [1.0, 0.0, 0.0, 0.0], none),
+    ];
+    gcs.mission_upload(&plan).expect("upload");
+
+    // What the board holds (MSP_WP_GETINFO 20, MSP_WP 118).
+    let info = board.msp(20, &[]).expect("MSP_WP_GETINFO");
+    assert_eq!((info[2], info[3]), (1, 7), "valid, 7 waypoints");
+    let wp = |n: u8| {
+        let p = board.msp(118, &[n]).expect("MSP_WP");
+        let i16_at = |o: usize| i16::from_le_bytes([p[o], p[o + 1]]);
+        let i32_at = |o: usize| i32::from_le_bytes(p[o..o + 4].try_into().unwrap());
+        // number, action, lat, lon, alt cm, p1, p2, p3, flag
+        (
+            p[1],
+            i32_at(2),
+            i32_at(6),
+            i32_at(10),
+            i16_at(14),
+            i16_at(16),
+            i16_at(18),
+            p[20],
+        )
+    };
+    let lat7 = |v: f64| (v * 1e7).round() as i32;
+    assert_eq!(wp(1), (1, lat7(lat + 0.001), lat7(lon), 4000, 0, 0, 0, 0));
+    assert_eq!(wp(2).4, 350, "speed from DO_CHANGE_SPEED, cm/s");
+    let hold = wp(3);
+    assert_eq!(
+        (hold.0, hold.4, hold.5),
+        (3, 12, 350),
+        "HOLD_TIME 12 s at 3.5 m/s"
+    );
+    let jump = wp(4);
+    assert_eq!(
+        (jump.0, jump.4, jump.5),
+        (6, 2, 2),
+        "JUMP to waypoint 2, twice"
+    );
+    assert_eq!((wp(5).0, wp(5).4), (7, 90), "SET_HEAD 90");
+    let land = wp(6);
+    assert_eq!(
+        (land.0, land.4, land.5, land.6),
+        (8, 0, 7, 1),
+        "LAND, default speed, 7 m ground, AMSL"
+    );
+    assert_eq!(land.3, ((ELEV_M + 30.0) * 100.0).round() as i32);
+    let rth = wp(7);
+    assert_eq!((rth.0, rth.4, rth.7), (4, 1, 0xA5), "RTH and land, last");
+    // Saved to the board's memory: loading it from there gives it back.
+    assert!(board.msp(18, &[0]).is_some(), "MSP_WP_MISSION_LOAD");
+    assert_eq!(board.msp(20, &[]).unwrap()[3], 7);
+
+    // Read back through MavCraft: the same plan.
+    let back = gcs.mission_download().expect("download");
+    assert_eq!(back.len(), plan.len());
+    for (a, b) in plan.iter().zip(&back).skip(1) {
+        assert_eq!((a.command, a.seq), (b.command, b.seq), "{b:?}");
+        let same = |x: f32, y: f32| (x.is_nan() && y == 0.0) || (x - y).abs() < 1e-3;
+        assert!(
+            same(a.param1, b.param1) && same(a.param2, b.param2) && same(a.param3, b.param3),
+            "{a:?} vs {b:?}"
+        );
+        if a.x != 0.0 {
+            assert_eq!(a.frame, b.frame);
+            assert!(
+                (a.x - b.x).abs() < 1e-7 && (a.y - b.y).abs() < 1e-7 && (a.z - b.z).abs() < 0.01
+            );
+        }
+    }
+    // Home is the board's.
+    assert!((back[0].x - lat).abs() < 1e-5);
+    // Not flying it: iNav's active waypoint is the first.
+    wait_until("current waypoint", Duration::from_secs(5), || {
+        gcs.telemetry().wp_current == 1
+    });
+
+    // What iNav can't fly is refused with the reason, and the board keeps
+    // the mission it had.
+    let mut bad = plan.clone();
+    bad[1].command = 22; // NAV_TAKEOFF
+    let why = |r: Result<(), mavcraft_core::Error>| match r {
+        Err(mavcraft_core::Error::MissionRejected(_, _, Some(why))) => why,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        why(gcs.mission_upload(&bad)),
+        "INAV can't fly NAV_TAKEOFF (item 1)"
+    );
+    let mut bad = plan.clone();
+    bad[5].param1 = 4.0; // jump to the waypoint right before it
+    assert_eq!(
+        why(gcs.mission_upload(&bad)),
+        "INAV can't jump next to itself (item 5)"
+    );
+    // More waypoints than the board holds (MSP_WP_GETINFO's maximum).
+    let max = info[1] as usize;
+    let mut big = vec![plan[0].clone()];
+    for i in 1..=max + 1 {
+        big.push(item(
+            i as u16,
+            16,
+            3,
+            [0.0; 4],
+            (lat + i as f64 * 1e-4, lon, 30.0),
+        ));
+    }
+    assert_eq!(
+        why(gcs.mission_upload(&big)),
+        format!("INAV can't hold {} waypoints (max {max})", max + 1)
+    );
+    assert_eq!(board.msp(20, &[]).unwrap()[3], 7);
 }
 
 /// Betaflight SITL's simulator input (UDP 9003, `fdm_packet` in the SITL

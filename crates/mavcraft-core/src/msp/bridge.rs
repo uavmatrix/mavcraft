@@ -13,9 +13,11 @@ use mavlink::{Connectable, MavConnection, MavHeader};
 
 use super::codec::{encode_v2, Decoder};
 use super::decode::{self as d, cmd, Platform, Variant};
+use super::mission as ms;
 use super::modes;
 use super::Transport;
 use crate::link::{Connection, LinkConfig};
+use crate::mission::MissionItem;
 use crate::Error;
 
 /// How long one request may take before it counts as lost.
@@ -379,6 +381,16 @@ struct Bridge {
     intro_due: bool,
     round: u64,
     blockers: Option<Vec<&'static str>>,
+    /// iNav: the mission as plan items, from the last download or upload
+    /// here; served to MISSION_REQUEST_INT.
+    mission: Vec<MissionItem>,
+    /// iNav: the plan item for each waypoint number (index 0 = home), for
+    /// MISSION_CURRENT. None until the mission was read or written.
+    wp_seq: Option<Vec<u16>>,
+    /// The mission was read once after (re)connecting.
+    mission_read: bool,
+    /// Id for long STATUSTEXT sent in chunks.
+    text_id: u16,
 }
 
 impl Bridge {
@@ -404,6 +416,10 @@ impl Bridge {
             intro_due: true,
             round: 0,
             blockers: None,
+            mission: Vec::new(),
+            wp_seq: None,
+            mission_read: false,
+            text_id: 0,
         }
     }
 
@@ -506,6 +522,9 @@ impl Bridge {
                 self.latest = Latest::default();
                 self.status_at = None;
                 self.intro_due = true;
+                self.mission.clear();
+                self.wp_seq = None;
+                self.mission_read = false;
             }
             Err(e) => log::debug!("msp: reconnect: {e}"),
         }
@@ -609,6 +628,16 @@ impl Bridge {
                     self.latest.nav = self
                         .req(cmd::NAV_STATUS, &[])
                         .and_then(|p| d::inav_nav_status(&p));
+                    if !self.mission_read && self.msp.is_some() {
+                        // Once per connection, so the current waypoint can be
+                        // shown as a plan item.
+                        self.mission_read = true;
+                        if let Ok(dl) = self.read_mission() {
+                            self.mission = dl.items;
+                            self.wp_seq = Some(dl.wp_seq);
+                        }
+                    }
+                    self.send_mission_current();
                     if self.info.platform == Platform::Airplane {
                         self.latest.airspeed = self
                             .req(cmd::INAV_AIR_SPEED, &[])
@@ -718,15 +747,24 @@ impl Bridge {
         self.send(msg);
     }
 
+    /// A STATUSTEXT; longer than 50 bytes goes in chunks sharing an id
+    /// (MAVLink 2), the last one shorter than 50 or empty.
     fn text(&mut self, severity: MavSeverity, text: &str) {
-        let mut t = text.to_string();
-        t.truncate(50);
-        self.send(MavMessage::STATUSTEXT(STATUSTEXT_DATA {
-            severity,
-            text: t.as_str().into(),
-            id: 0,
-            chunk_seq: 0,
-        }));
+        let chunks = text_chunks(text);
+        let id = if chunks.len() > 1 {
+            self.text_id = self.text_id.wrapping_add(1).max(1);
+            self.text_id
+        } else {
+            0
+        };
+        for (i, c) in chunks.into_iter().enumerate() {
+            self.send(MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                severity,
+                text: c.as_str().into(),
+                id,
+                chunk_seq: i as u8,
+            }));
+        }
     }
 
     /// The firmware's own reasons arming is blocked, as text when they
@@ -1031,38 +1069,305 @@ impl Bridge {
                     );
                 }
                 MavMessage::MISSION_REQUEST_LIST(r) if r.target_system == me => {
-                    let ack = MISSION_ACK_DATA {
-                        target_system: h.system_id as u8,
-                        target_component: h.component_id,
-                        mavtype: MavMissionResult::MAV_MISSION_UNSUPPORTED,
-                        mission_type: r.mission_type,
-                        opaque_id: 0,
-                    };
-                    self.send(MavMessage::MISSION_ACK(ack));
+                    let to = (h.system_id as u8, h.component_id);
+                    if self.missions_here(r.mission_type) {
+                        self.mission_download(to);
+                    } else {
+                        self.mission_ack(
+                            to,
+                            r.mission_type,
+                            MavMissionResult::MAV_MISSION_UNSUPPORTED,
+                        );
+                    }
+                }
+                MavMessage::MISSION_REQUEST_INT(r) if r.target_system == me => {
+                    self.mission_item((h.system_id as u8, h.component_id), r.mission_type, r.seq);
+                }
+                MavMessage::MISSION_REQUEST(r) if r.target_system == me => {
+                    self.mission_item((h.system_id as u8, h.component_id), r.mission_type, r.seq);
                 }
                 MavMessage::MISSION_COUNT(r) if r.target_system == me => {
-                    let ack = MISSION_ACK_DATA {
-                        target_system: h.system_id as u8,
-                        target_component: h.component_id,
-                        mavtype: MavMissionResult::MAV_MISSION_UNSUPPORTED,
-                        mission_type: r.mission_type,
-                        opaque_id: 0,
-                    };
-                    self.send(MavMessage::MISSION_ACK(ack));
+                    let to = (h.system_id as u8, h.component_id);
+                    if self.missions_here(r.mission_type) {
+                        self.mission_upload(to, r.count);
+                    } else {
+                        self.mission_ack(
+                            to,
+                            r.mission_type,
+                            MavMissionResult::MAV_MISSION_UNSUPPORTED,
+                        );
+                    }
                 }
                 MavMessage::MISSION_CLEAR_ALL(r) if r.target_system == me => {
-                    let ack = MISSION_ACK_DATA {
-                        target_system: h.system_id as u8,
-                        target_component: h.component_id,
-                        mavtype: MavMissionResult::MAV_MISSION_UNSUPPORTED,
-                        mission_type: r.mission_type,
-                        opaque_id: 0,
-                    };
-                    self.send(MavMessage::MISSION_ACK(ack));
+                    let to = (h.system_id as u8, h.component_id);
+                    if self.missions_here(r.mission_type) {
+                        // No MSP message empties the list (only the CLI's
+                        // `wp reset`): upload a new mission instead.
+                        self.text(
+                            MavSeverity::MAV_SEVERITY_WARNING,
+                            "INAV can't clear a mission over MSP; upload a new one",
+                        );
+                    }
+                    self.mission_ack(
+                        to,
+                        r.mission_type,
+                        MavMissionResult::MAV_MISSION_UNSUPPORTED,
+                    );
                 }
                 _ => {}
             }
         }
+    }
+
+    /// Waypoint missions: iNav only, and only the flight plan (no fence or
+    /// rally lists over MSP).
+    fn missions_here(&self, t: MavMissionType) -> bool {
+        self.info.variant == Variant::Inav && t == MavMissionType::MAV_MISSION_TYPE_MISSION
+    }
+
+    fn mission_ack(&mut self, to: (u8, u8), t: MavMissionType, r: MavMissionResult) {
+        self.send(MavMessage::MISSION_ACK(MISSION_ACK_DATA {
+            target_system: to.0,
+            target_component: to.1,
+            mavtype: r,
+            mission_type: t,
+            opaque_id: 0,
+        }));
+    }
+
+    /// MSP_WP_GETINFO: (max waypoints, list valid, count).
+    fn wp_info(&mut self) -> Option<(u8, bool, u8)> {
+        self.req_once(ms_cmd::WP_GETINFO, &[])
+            .and_then(|p| ms::wp_info(&p))
+    }
+
+    /// A request that isn't polled: an error reply doesn't stop it being
+    /// asked again.
+    fn req_once(&mut self, c: u16, payload: &[u8]) -> Option<Vec<u8>> {
+        let m = self.msp.as_mut()?;
+        for _ in 0..3 {
+            match m.request(c, payload) {
+                Ok(p) => {
+                    self.lost = 0;
+                    return p;
+                }
+                Err(ReqError::Timeout) => {}
+                Err(ReqError::Io(e)) => {
+                    log::warn!("msp: {}: {e}", self.transport.describe());
+                    self.msp = None;
+                    return None;
+                }
+            }
+        }
+        None
+    }
+
+    fn read_wp(&mut self, n: u8) -> Option<d::Waypoint> {
+        self.req_once(cmd::WP, &[n])
+            .and_then(|p| d::waypoint(&p))
+            .filter(|w| w.number == n)
+    }
+
+    /// The board's mission (home, then waypoints 1..count) as plan items.
+    fn read_mission(&mut self) -> Result<ms::Download, String> {
+        let (_, _, count) = self
+            .wp_info()
+            .ok_or("INAV failed to answer MSP_WP_GETINFO")?;
+        let home = self
+            .read_wp(0)
+            .ok_or("INAV didn't send home (waypoint 0)")?;
+        let mut wps = Vec::with_capacity(count as usize);
+        for n in 1..=count {
+            wps.push(
+                self.read_wp(n)
+                    .ok_or_else(|| format!("INAV didn't send waypoint {n}"))?,
+            );
+        }
+        ms::to_mavlink(Some(&home), &wps)
+    }
+
+    fn mission_download(&mut self, to: (u8, u8)) {
+        let t = MavMissionType::MAV_MISSION_TYPE_MISSION;
+        match self.read_mission() {
+            Ok(dl) => {
+                for n in &dl.notes {
+                    let n = n.clone();
+                    self.text(MavSeverity::MAV_SEVERITY_NOTICE, &n);
+                }
+                self.mission = dl.items;
+                self.wp_seq = Some(dl.wp_seq);
+                self.send(MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
+                    count: self.mission.len() as u16,
+                    target_system: to.0,
+                    target_component: to.1,
+                    mission_type: t,
+                    opaque_id: 0,
+                }));
+            }
+            Err(e) => {
+                self.text(MavSeverity::MAV_SEVERITY_ERROR, &e);
+                self.mission_ack(to, t, MavMissionResult::MAV_MISSION_ERROR);
+            }
+        }
+    }
+
+    fn mission_item(&mut self, to: (u8, u8), t: MavMissionType, seq: u16) {
+        if !self.missions_here(t) {
+            return;
+        }
+        let item = self
+            .mission
+            .get(seq as usize)
+            .and_then(|it| crate::gcs::to_item_int(it, to.0, to.1).ok());
+        match item {
+            Some(mut it) => {
+                it.mission_type = t;
+                self.send(MavMessage::MISSION_ITEM_INT(it));
+            }
+            None => self.mission_ack(to, t, MavMissionResult::MAV_MISSION_INVALID_SEQUENCE),
+        }
+    }
+
+    /// Ask for `seq` and wait for it (the upload runs start to end here; the
+    /// board is not polled meanwhile).
+    fn fetch_item(&mut self, to: (u8, u8), seq: u16) -> Option<MissionItem> {
+        let t = MavMissionType::MAV_MISSION_TYPE_MISSION;
+        for _ in 0..5 {
+            self.send(MavMessage::MISSION_REQUEST_INT(MISSION_REQUEST_INT_DATA {
+                seq,
+                target_system: to.0,
+                target_component: to.1,
+                mission_type: t,
+            }));
+            let until = Instant::now() + Duration::from_secs(1);
+            while Instant::now() < until {
+                if let Ok((_, MavMessage::MISSION_ITEM_INT(it))) = self.out.recv() {
+                    if it.seq == seq && it.mission_type == t {
+                        return Some(crate::gcs::from_item_int(&it));
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// MAVLink mission upload to iNav: collect the plan, turn it into
+    /// waypoints, write them with MSP_SET_WP, read them back, and save them
+    /// to the board's memory when disarmed.
+    fn mission_upload(&mut self, to: (u8, u8), count: u16) {
+        use MavMissionResult as R;
+        let t = MavMissionType::MAV_MISSION_TYPE_MISSION;
+        let warn = MavSeverity::MAV_SEVERITY_WARNING;
+        let mut items = Vec::with_capacity(count as usize);
+        for seq in 0..count {
+            let Some(it) = self.fetch_item(to, seq) else {
+                return; // the sender gave up; it times out on its own
+            };
+            if let Err(r) = ms::check_item(&it) {
+                self.text(warn, &r.why);
+                self.mission_ack(to, t, refusal_result(r.kind));
+                return;
+            }
+            items.push(it);
+        }
+        let up = match ms::to_msp(&items) {
+            Ok(u) => u,
+            Err(r) => {
+                self.text(warn, &r.why);
+                self.mission_ack(to, t, refusal_result(r.kind));
+                return;
+            }
+        };
+        let Some((max, _, _)) = self.wp_info() else {
+            self.text(warn, "INAV failed to answer MSP_WP_GETINFO");
+            self.mission_ack(to, t, R::MAV_MISSION_ERROR);
+            return;
+        };
+        if up.wps.len() > max as usize {
+            self.text(
+                warn,
+                &format!("INAV can't hold {} waypoints (max {max})", up.wps.len()),
+            );
+            self.mission_ack(to, t, R::MAV_MISSION_NO_SPACE);
+            return;
+        }
+        // setWaypoint ignores waypoints 1.. while WP mode flies (navigation.c).
+        if self.custom_mode() & 0xFF == modes::code::WAYPOINT {
+            self.text(warn, "INAV can't take a mission while in WP mode");
+            self.mission_ack(to, t, R::MAV_MISSION_DENIED);
+            return;
+        }
+        for w in &up.wps {
+            if self
+                .req_once(ms_cmd::SET_WP, &ms::set_wp_payload(w))
+                .is_none()
+            {
+                self.text(warn, &format!("INAV refused waypoint {}", w.number));
+                self.mission_ack(to, t, R::MAV_MISSION_ERROR);
+                return;
+            }
+        }
+        // MSP_SET_WP answers even when the board drops the waypoint, so
+        // check what it holds now.
+        match self.wp_info() {
+            Some((_, true, n)) if n as usize == up.wps.len() => {}
+            _ => {
+                self.text(warn, "INAV failed to keep the mission");
+                self.mission_ack(to, t, R::MAV_MISSION_ERROR);
+                return;
+            }
+        }
+        for w in &up.wps {
+            if !self.read_wp(w.number).is_some_and(|g| ms::same_wp(w, &g)) {
+                self.text(
+                    warn,
+                    &format!("INAV failed to store waypoint {} as sent", w.number),
+                );
+                self.mission_ack(to, t, R::MAV_MISSION_ERROR);
+                return;
+            }
+        }
+        // Saved only on the ground: iNav refuses while armed, and the save
+        // writes the whole configuration (saveNonVolatileWaypointList).
+        if self.armed() {
+            self.text(
+                MavSeverity::MAV_SEVERITY_NOTICE,
+                "Mission loaded; not saved to the board while armed",
+            );
+        } else if self.req_once(ms_cmd::WP_MISSION_SAVE, &[0]).is_none() {
+            self.text(warn, "Mission loaded but INAV didn't save it");
+        }
+        let mut plan = items;
+        crate::mission::renumber(&mut plan);
+        // Item 0 shows the board's home, not what was sent there.
+        if let Some(h) = self.read_wp(0) {
+            if let Ok(dl) = ms::to_mavlink(Some(&h), &[]) {
+                plan[0] = dl.items[0].clone();
+            }
+        }
+        self.mission = plan;
+        self.wp_seq = Some(up.wp_seq);
+        self.mission_ack(to, t, R::MAV_MISSION_ACCEPTED);
+        self.send_mission_current();
+    }
+
+    /// MISSION_CURRENT from MSP_NAV_STATUS's active waypoint number.
+    fn send_mission_current(&mut self) {
+        let (Some(map), Some(nav)) = (&self.wp_seq, self.latest.nav) else {
+            return;
+        };
+        let Some(&seq) = map
+            .get(nav.active_wp as usize)
+            .filter(|_| nav.active_wp >= 1)
+        else {
+            return;
+        };
+        let total = self.mission.len().saturating_sub(1) as u16;
+        self.send(MavMessage::MISSION_CURRENT(MISSION_CURRENT_DATA {
+            seq,
+            total,
+            ..Default::default()
+        }));
     }
 
     fn ack(&mut self, to_sys: u8, to_comp: u8, command: MavCmd, result: MavResult) {
@@ -1075,6 +1380,50 @@ impl Bridge {
             target_component: to_comp,
         }));
     }
+}
+
+/// iNav's waypoint messages (msp_protocol.h).
+mod ms_cmd {
+    pub const WP_MISSION_SAVE: u16 = 19;
+    pub const WP_GETINFO: u16 = 20;
+    pub const SET_WP: u16 = 209;
+}
+
+fn refusal_result(k: ms::RefusalKind) -> MavMissionResult {
+    use ms::RefusalKind as K;
+    use MavMissionResult as R;
+    match k {
+        K::Unsupported => R::MAV_MISSION_UNSUPPORTED,
+        K::Frame => R::MAV_MISSION_UNSUPPORTED_FRAME,
+        K::Param(1) => R::MAV_MISSION_INVALID_PARAM1,
+        K::Param(2) => R::MAV_MISSION_INVALID_PARAM2,
+        K::Param(3) => R::MAV_MISSION_INVALID_PARAM3,
+        K::Param(_) => R::MAV_MISSION_INVALID_PARAM4,
+        K::Sequence => R::MAV_MISSION_INVALID_SEQUENCE,
+        K::Other => R::MAV_MISSION_ERROR,
+    }
+}
+
+/// STATUSTEXT pieces of at most 50 bytes. A text of exactly a multiple of
+/// 50 gets an empty last piece, so the receiver knows it ended.
+fn text_chunks(text: &str) -> Vec<String> {
+    if text.len() <= 50 {
+        return vec![text.to_string()];
+    }
+    let mut out = Vec::new();
+    let mut rest = text;
+    while !rest.is_empty() {
+        let mut end = rest.len().min(50);
+        while !rest.is_char_boundary(end) {
+            end -= 1;
+        }
+        out.push(rest[..end].to_string());
+        rest = &rest[end..];
+    }
+    if out.last().is_some_and(|c| c.len() == 50) {
+        out.push(String::new());
+    }
+    out
 }
 
 /// The AUTOPILOT_VERSION an MSP board's bridge sends.
@@ -1152,6 +1501,16 @@ mod tests {
             panic!()
         };
         assert_eq!(crate::inspector::version_text(&v), "9.1.0");
+    }
+
+    #[test]
+    fn long_texts_go_in_chunks() {
+        assert_eq!(text_chunks("short"), ["short"]);
+        let t = "x".repeat(120);
+        let c = text_chunks(&t);
+        assert_eq!(c.iter().map(|c| c.len()).collect::<Vec<_>>(), [50, 50, 20]);
+        let c = text_chunks(&"y".repeat(100));
+        assert_eq!(c.iter().map(|c| c.len()).collect::<Vec<_>>(), [50, 50, 0]);
     }
 
     #[test]

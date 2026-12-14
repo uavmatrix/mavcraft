@@ -15,6 +15,11 @@
 //! send is refused (COMMAND_ACK UNSUPPORTED): iNav and Betaflight take modes
 //! and arming from the transmitter's switches only.
 //!
+//! iNav boards hold waypoint missions: the bridge answers the MAVLink
+//! mission protocol for the flight plan and converts it to and from iNav
+//! waypoints ([`mission`]), so Plan reads and writes them as for any
+//! vehicle. Betaflight has no missions.
+//!
 //! MSP is request/response, so telemetry is only as fast as the link
 //! answers: USB (and TCP to a SITL) manage the full rate, a telemetry radio
 //! much less.
@@ -25,6 +30,7 @@
 pub mod bridge;
 pub mod codec;
 pub mod decode;
+pub mod mission;
 pub mod modes;
 
 use serde::{Deserialize, Serialize};
