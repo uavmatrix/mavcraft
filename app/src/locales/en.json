@@ -1993,7 +1993,7 @@
       "fixLink": "Or connect that drone with Direct link (Connections › UAVcast 4G/5G) and turn off video on its IP row for this computer. Direct link video always gets a port of its own."
     },
     "tapAim": {
-      "menu": "Tap to aim gimbal",
+      "menu": "Aim and track from video",
       "help": "Click a spot to turn the gimbal to it",
       "fov": "Camera field of view",
       "fovAuto": "From camera, else {{deg}}°",
@@ -2006,6 +2006,33 @@
       "gimbalN": "Gimbal {{n}}",
       "camera": "Camera",
       "cameraN": "Camera {{n}}"
+    },
+    "tools": {
+      "aim": "Aim: click a spot to turn the gimbal to it",
+      "track": "Track: draw a box around an object, or click it, and the camera follows it"
+    },
+    "track": {
+      "help": "Draw a box around an object, or click it, to track it",
+      "notReady": "Tracking waits for this video's vehicle and a camera that tracks",
+      "otherVehicle": "Tracking: this video is tied to {{name}}. Make it the active vehicle to track with its camera.",
+      "noTracking": "Tracking: no camera on {{name}} says it can track objects",
+      "needBox": "This camera tracks boxes only: draw a box around the object",
+      "stop": "Stop",
+      "stopMenu": "Stop tracking",
+      "state": {
+        "tracking": "Tracking",
+        "coasting": "Tracking (object hidden)",
+        "error": "Tracking error",
+        "starting": "Starting tracking…",
+        "noStatus": "Tracking sent"
+      },
+      "stateHelp": {
+        "tracking": "The camera reports it is following the object",
+        "coasting": "The camera lost sight of the object and predicts where it is",
+        "error": "The camera reports a tracking error",
+        "starting": "The camera accepted the request",
+        "noStatus": "The camera accepted tracking but sends no tracking status, so the box isn't drawn here. Some gimbals (ViewPro, Topotek on ArduPilot) draw it in their own video."
+      }
     },
     "stats": {
       "menu": "Stream stats",

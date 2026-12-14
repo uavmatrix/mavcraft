@@ -13,6 +13,7 @@ import {
   Circle,
   CircleDot,
   Crosshair,
+  SquareDashedMousePointer,
   ExternalLink,
   LogIn,
   Eye,
@@ -65,6 +66,7 @@ import {
   sourceName,
 } from "../lib/video";
 import { DEFAULT_HFOV, FOV_CHOICES, setTapAim, setTapAimBinding } from "../lib/tapAim";
+import { stopTracking, trackParts, trackState } from "../lib/camTrack";
 import { usePayload, sameRef, refOf } from "../lib/payload";
 import { setHudPinned, useFleet, vehicleName } from "../lib/fleet";
 import { cameraName, NO_VEHICLE, setVideoName, setVideoVehicle, streamKey, videoOwner } from "../lib/videoOwner";
@@ -378,6 +380,7 @@ export function VideoMenu() {
         {aim && <Check size={13} className="shrink-0 text-muted" />}
       </Item>
       {target && aim && <TapAimSub url={target} />}
+      {target && aim && <StopTrackItem url={target} done={close} />}
       {target && isCapture(target) && <CaptureFormatSub url={target} done={close} />}
       <Sub icon={RectangleHorizontal} label={t("video.aspect")} disabled={!target}>
         <Item icon={!aspect ? Check : Circle} onClick={() => target && setAspect(target, null)}>
@@ -552,6 +555,20 @@ function TapAimSub({ url }: { url: string }) {
         </>
       )}
     </Sub>
+  );
+}
+
+/** Stop tracking, while the stream's camera tracks. */
+function StopTrackItem({ url, done }: { url: string; done: () => void }) {
+  const { t } = useTranslation();
+  const aim = useApp((s) => s.settings.videoTapAim[url]);
+  const view = usePayload((s) => s.view);
+  const parts = trackParts(aim, view);
+  if (!parts.ok || !trackState(parts.camera, null).show) return null;
+  return (
+    <Item icon={SquareDashedMousePointer} onClick={() => (void stopTracking(url), done())}>
+      {t("video.track.stopMenu")}
+    </Item>
   );
 }
 

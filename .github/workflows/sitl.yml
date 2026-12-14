@@ -222,6 +222,7 @@ jobs:
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p mavcraft-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_tracking -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
           MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture

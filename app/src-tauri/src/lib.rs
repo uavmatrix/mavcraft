@@ -1561,6 +1561,46 @@ async fn gimbal_aim_image(
 }
 
 #[tauri::command]
+async fn camera_track_point(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    part: PartRef,
+    x: f32,
+    y: f32,
+    radius: f32,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| {
+        g.camera_track_point(part, x, y, radius)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn camera_track_rect(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    part: PartRef,
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| {
+        g.camera_track_rect(part, x0, y0, x1, y1)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn camera_stop_tracking(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    part: PartRef,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.camera_stop_tracking(part)).await
+}
+
+#[tauri::command]
 async fn gimbal_rate(
     state: State<'_, AppState>,
     part: PartRef,
@@ -2490,6 +2530,9 @@ pub fn run() {
             sub_set_depth,
             sub_map_buttons,
             gimbal_aim_image,
+            camera_track_point,
+            camera_track_rect,
+            camera_stop_tracking,
             gimbal_rate,
             gimbal_mode,
             gimbal_take_control,

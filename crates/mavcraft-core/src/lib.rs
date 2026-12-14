@@ -13,6 +13,7 @@ pub mod battery;
 pub mod calibration;
 pub mod camera_def;
 pub mod camera_settings;
+pub mod camera_track;
 pub mod cot;
 pub mod detect;
 pub mod dronecan;
