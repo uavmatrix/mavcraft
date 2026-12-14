@@ -4,6 +4,7 @@ use super::Gcs;
 use crate::autopilot::Firmware;
 use crate::link::LinkGuard;
 use crate::msp::decode as dc;
+use crate::msp::motors as mo;
 use crate::msp::port::{self, Mailbox};
 use crate::msp::ports::{self as pt, InavPort};
 use crate::msp::settings::{self as st, MspSetting};
@@ -591,5 +592,76 @@ impl Gcs {
             profiles: before,
             settings,
         })
+    }
+}
+
+impl Gcs {
+    /// The board's motor outputs now, for the motors it drives.
+    pub fn msp_motors(&self) -> Result<mo::Motors, Error> {
+        let b = self.msp_board()?;
+        let v = self.motor_outputs(&b)?;
+        Ok(mo::Motors {
+            outputs: mo::present(&v),
+        })
+    }
+
+    /// Spin motors for a test: `percent` (0-100) per motor of the way from
+    /// its `stop` value (the output [`Gcs::msp_motors`] showed while idle)
+    /// to full. Disarmed only. Runs about a second unless sent again; the
+    /// bridge then stops the motors itself (see [`crate::msp::motors`]).
+    pub fn msp_motor_test(&self, stop: Vec<u16>, percent: Vec<f32>) -> Result<(), Error> {
+        let b = self.msp_board()?;
+        let stop = motor_stop(&stop)?;
+        let v = mo::test_values(&stop, &percent);
+        self.msp_write(&b, mo::cmd::SET_MOTOR, &mo::payload(&v))?;
+        Ok(())
+    }
+
+    /// End a motor test: send the stop values and check the outputs.
+    pub fn msp_motor_stop(&self, stop: Vec<u16>) -> Result<mo::Motors, Error> {
+        let b = self.msp_board()?;
+        let stop = motor_stop(&stop)?;
+        self.msp_write(&b, mo::cmd::SET_MOTOR, &mo::payload(&stop))?;
+        let v = self.motor_outputs(&b)?;
+        if v != stop {
+            return Err(Error::Rejected("the motors didn't go back to stop".into()));
+        }
+        Ok(mo::Motors {
+            outputs: mo::present(&v),
+        })
+    }
+
+    fn motor_outputs(&self, b: &Board) -> Result<[u16; 8], Error> {
+        mo::parse(&self.msp_ask(b, mo::cmd::MOTOR, &[], false)?)
+            .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))
+    }
+}
+
+/// Stop values as the page read them: up to eight, none above the middle
+/// of the range (where 3D mode stops), so a bad value can't spin a motor.
+fn motor_stop(stop: &[u16]) -> Result<[u16; 8], Error> {
+    if stop.len() > 8 || stop.iter().any(|&s| s > 1500) {
+        return Err(Error::Rejected("invalid motor stop values".into()));
+    }
+    let mut out = [0u16; 8];
+    out[..stop.len()].copy_from_slice(stop);
+    Ok(out)
+}
+
+impl Gcs {
+    /// Stop a motor test on every MSP link now, waiting (bounded) for each
+    /// board to take its stop values. Called as the app quits.
+    pub fn msp_shutdown(&self) {
+        let stop = |l: &super::ActiveLink| {
+            if let Some(LinkGuard::Msp(g)) = &l._guard {
+                g.stop_motors();
+            }
+        };
+        if let Some(l) = self.inner.link.lock().unwrap().as_ref() {
+            stop(l);
+        }
+        for l in self.inner.extra_links.lock().unwrap().iter() {
+            stop(l);
+        }
     }
 }

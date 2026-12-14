@@ -33,11 +33,44 @@ pub struct Guard {
     stop: Arc<AtomicBool>,
     /// Setup pages' requests for this link's board.
     pub(crate) mailbox: super::port::Mailbox,
+    motors: Arc<MotorFlags>,
+}
+
+/// Shared with the bridge: whether a motor test is running, and a request
+/// to stop it now.
+#[derive(Default)]
+struct MotorFlags {
+    testing: AtomicBool,
+    stop_now: AtomicBool,
+}
+
+/// The longest closing a link waits for the bridge to stop a motor test.
+const MOTOR_STOP_WAIT: Duration = Duration::from_millis(1500);
+
+impl Guard {
+    /// Stop a motor test on this link's board now, waiting (bounded) until
+    /// the board took the stop values. For closing the app.
+    pub(crate) fn stop_motors(&self) {
+        if self.motors.testing.load(Ordering::SeqCst) {
+            self.motors.stop_now.store(true, Ordering::SeqCst);
+            self.wait_motors();
+        }
+    }
+
+    fn wait_motors(&self) {
+        let t0 = Instant::now();
+        while self.motors.testing.load(Ordering::SeqCst) && t0.elapsed() < MOTOR_STOP_WAIT {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
 }
 
 impl Drop for Guard {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);
+        // The bridge stops a running motor test as it closes: give it the
+        // time, so the stop is sent before the link (or the app) goes.
+        self.wait_motors();
     }
 }
 
@@ -330,11 +363,20 @@ pub(crate) fn open(t: &Transport) -> Result<(Connection, Guard), Error> {
                 let s = stop.clone();
                 let t = t.clone();
                 let (inbox, mailbox) = super::port::Inbox::new();
+                let motors = Arc::new(MotorFlags::default());
+                let m = motors.clone();
                 std::thread::Builder::new()
                     .name("msp-bridge".into())
-                    .spawn(move || Bridge::new(t, msp, info, out, s, inbox).run())
+                    .spawn(move || Bridge::new(t, msp, info, out, s, inbox, m).run())
                     .map_err(|e| Error::Open(url.clone(), e.to_string()))?;
-                return Ok((conn, Guard { stop, mailbox }));
+                return Ok((
+                    conn,
+                    Guard {
+                        stop,
+                        mailbox,
+                        motors,
+                    },
+                ));
             }
             Err(e) => last = Some(e),
         }
@@ -405,6 +447,16 @@ struct Bridge {
     kept_alive: Instant,
     /// Setup pages' requests for this board.
     inbox: super::port::Inbox,
+    /// A motor test in progress (see [`super::motors`]).
+    motor_test: Option<MotorTest>,
+    motors: Arc<MotorFlags>,
+}
+
+/// The values that stop the motors (read before the test began) and when
+/// the test runs out unless renewed.
+struct MotorTest {
+    stop: [u16; 8],
+    until: Instant,
 }
 
 impl Bridge {
@@ -415,6 +467,7 @@ impl Bridge {
         out: Connection,
         stop: Arc<AtomicBool>,
         mut inbox: super::port::Inbox,
+        motors: Arc<MotorFlags>,
     ) -> Self {
         inbox.open();
         Bridge {
@@ -441,6 +494,8 @@ impl Bridge {
             next_hb: Instant::now(),
             kept_alive: Instant::now(),
             inbox,
+            motor_test: None,
+            motors,
         }
     }
 
@@ -491,6 +546,7 @@ impl Bridge {
             let round_start = Instant::now();
             self.drain_mavlink();
             self.serve_requests();
+            self.motor_watchdog(false);
             if self.msp.is_none() {
                 self.reconnect();
                 continue;
@@ -505,6 +561,31 @@ impl Bridge {
                 std::thread::sleep(rest);
             }
         }
+        // Closing the link: never leave a test running.
+        self.motor_watchdog(true);
+    }
+
+    /// Stop a motor test that wasn't renewed in time (or now, with
+    /// `force`). Kept until the board takes the stop values, so a link that
+    /// drops mid-test stops the motors as soon as it is back.
+    fn motor_watchdog(&mut self, force: bool) {
+        let force = force || self.motors.stop_now.swap(false, Ordering::SeqCst);
+        let Some(t) = &self.motor_test else {
+            return;
+        };
+        if !force && Instant::now() <= t.until {
+            return;
+        }
+        let p = super::motors::payload(&t.stop);
+        if self.msp.is_some() && self.req_once(super::motors::cmd::SET_MOTOR, &p).is_some() {
+            log::info!("msp: motor test stopped");
+            self.set_motor_test(None);
+        }
+    }
+
+    fn set_motor_test(&mut self, t: Option<MotorTest>) {
+        self.motors.testing.store(t.is_some(), Ordering::SeqCst);
+        self.motor_test = t;
     }
 
     fn heartbeat_tick(&mut self) {
@@ -532,6 +613,7 @@ impl Bridge {
         }
         self.kept_alive = Instant::now();
         self.serve_requests();
+        self.motor_watchdog(false);
         self.poll_round();
         self.round += 1;
         self.heartbeat_tick();
@@ -540,9 +622,24 @@ impl Bridge {
     /// Answer what Setup pages asked for (see [`super::port`]).
     fn serve_requests(&mut self) {
         while let Some(r) = self.inbox.next() {
+            // Between requests too: a slow queue mustn't delay a stop.
+            self.motor_watchdog(false);
             // The caller has given up on it: never send it late.
             if Instant::now() > r.until {
                 let _ = r.reply.send(Err("no answer from the board".into()));
+                continue;
+            }
+            let motor_cmd = r.cmd == super::motors::cmd::SET_MOTOR;
+            // A motor test value older than the hold time would run the
+            // motors past it: only the stop values may still go.
+            let stops = self
+                .motor_test
+                .as_ref()
+                .is_some_and(|t| r.payload == super::motors::payload(&t.stop));
+            if motor_cmd && !stops && r.issued.elapsed() > super::motors::TEST_HOLD {
+                let _ = r
+                    .reply
+                    .send(Err("motor test value too old: not sent".into()));
                 continue;
             }
             // Writes rest on the board's armed state now, not on what
@@ -560,6 +657,28 @@ impl Bridge {
                     continue;
                 }
             }
+            if motor_cmd && self.motor_test.is_none() {
+                // A test begins: note what stops the motors first.
+                match self
+                    .req_once(super::motors::cmd::MOTOR, &[])
+                    .and_then(|p| super::motors::parse(&p))
+                {
+                    Some(stop) => self.set_motor_test(Some(MotorTest {
+                        stop,
+                        until: r.issued + super::motors::TEST_HOLD,
+                    })),
+                    None => {
+                        let _ = r.reply.send(Err("can't read the motor outputs".into()));
+                        continue;
+                    }
+                }
+            }
+            // A stop sent as the test's first value is a stop too.
+            let stops = stops
+                || self
+                    .motor_test
+                    .as_ref()
+                    .is_some_and(|t| r.payload == super::motors::payload(&t.stop));
             let answer = match self.msp.as_mut() {
                 None => Err("the board isn't answering".to_string()),
                 Some(m) => {
@@ -584,6 +703,14 @@ impl Bridge {
             };
             if answer.is_ok() {
                 self.lost = 0;
+            }
+            if motor_cmd && answer.is_ok() {
+                if stops {
+                    self.set_motor_test(None);
+                } else if let Some(t) = &mut self.motor_test {
+                    // From when it was asked for, not when it was sent.
+                    t.until = t.until.max(r.issued + super::motors::TEST_HOLD);
+                }
             }
             let _ = r.reply.send(answer);
         }
@@ -627,8 +754,20 @@ impl Bridge {
                     self.transport.describe()
                 );
                 self.inbox.open();
+                // Only a known MCU id proves it: two boards of one model can
+                // share firmware, target and name.
+                let same_board = matches!((info.uid, self.info.uid), (Some(a), Some(b)) if a == b);
                 self.info = info;
                 self.msp = Some(m);
+                // Back after a drop in a motor test: stop the motors first.
+                // Another board's stop values could spin this one (3D mode
+                // stops in the middle), so only for the same board.
+                if same_board {
+                    self.motor_watchdog(true);
+                } else if self.motor_test.is_some() {
+                    self.set_motor_test(None);
+                    log::warn!("msp: a different board answered after a drop in a motor test");
+                }
                 self.lost = 0;
                 self.unsupported.clear();
                 // Possibly another board, or this one after a reboot: nothing

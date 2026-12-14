@@ -29,6 +29,7 @@ import { MspModesPage } from "./setup/msp/MspModesPage";
 import { MspPortsPage } from "./setup/msp/MspPortsPage";
 import { MspReceiverPage } from "./setup/msp/MspReceiverPage";
 import { MspTuningPage } from "./setup/msp/MspTuningPage";
+import { MspMotorsPage } from "./setup/msp/MspMotorsPage";
 import { OrientationPicker } from "../components/BoardOrientation";
 import { AcflyArmingPage, AcflyFramePage, AcflyModesPage } from "./setup/acfly/AcflyPages";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
@@ -231,6 +232,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
               {page === "serial" && <MspPortsPage />}
               {page === "radio" && <MspReceiverPage />}
               {page === "tuning" && <MspTuningPage />}
+              {page === "motors" && <MspMotorsPage />}
             </>
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>

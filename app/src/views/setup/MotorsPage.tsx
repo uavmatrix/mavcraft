@@ -18,6 +18,7 @@ import { onlyFrameParams } from "../../lib/frameReboot";
 
 /** Shared for the session: confirming once covers both pages. */
 let propsOffConfirmed = false;
+export const propsOffSoFar = () => propsOffConfirmed;
 
 export function PropsOff({ onChange }: { onChange: (v: boolean) => void }) {
   const { t } = useTranslation();

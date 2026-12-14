@@ -1,5 +1,6 @@
 //! Setup of iNav and Betaflight boards (MSP): thin wrappers over the core.
 
+use mavcraft_core::msp::motors::Motors;
 use mavcraft_core::msp::ports::InavPort;
 use mavcraft_core::msp::settings::{MspSetting, RxChange, RxSetup};
 use mavcraft_core::msp::setup::{ModeRange, ModeSetup};
@@ -141,4 +142,32 @@ pub async fn msp_apply_tuning(
         g.msp_apply_tuning(changes, names, profiles)
     })
     .await
+}
+
+/// The board's motor outputs now.
+#[tauri::command]
+pub async fn msp_motors(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<Motors> {
+    blocking_for(&state.gcs, expect, |g| g.msp_motors()).await
+}
+
+/// Spin motors for a test (percent of the way from stop to full, per
+/// motor). Lasts about a second unless sent again.
+#[tauri::command]
+pub async fn msp_motor_test(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    stop: Vec<u16>,
+    percent: Vec<f32>,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_motor_test(stop, percent)).await
+}
+
+/// Stop a motor test and check the outputs went back to stop.
+#[tauri::command]
+pub async fn msp_motor_stop(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    stop: Vec<u16>,
+) -> CmdResult<Motors> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_motor_stop(stop)).await
 }

@@ -2112,6 +2112,16 @@
         "thrMid": "Mid",
         "thrExpo": "Expo",
         "servoTravel": "Servo travel %"
+      },
+      "motors": {
+        "title": "Motor test",
+        "lead": "Hold a button to spin that motor; let go and it stops. Check each motor spins where the mixer expects and in the right direction.",
+        "loading": "Reading the board's motors…",
+        "none": "The board drives no motors: its mixer has none set up.",
+        "throttle": "Throttle",
+        "hold": "Hold: motor {{n}}",
+        "holdAll": "Hold: all motors",
+        "note": "Throttle is the share of the way from the stop value to full. The board keeps a test value until told otherwise, so MavCraft renews it while you hold and stops the motors if the renewals stop (released, page left, window unfocused or app closed) within about a second. If the link drops mid-test, the motors stop when it is back; unplug the battery if it doesn't come back."
       }
     }
   },
