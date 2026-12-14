@@ -93,4 +93,12 @@ describe("plane and QuadPlane pages", () => {
     expect(setupPageState("rtl", copterCtx)).toEqual({ kind: "unavailable", why: "planeOnly" });
     expect(setupPageState("rtl", { fw: "px4", cls: "plane", params: P({ SYS_AUTOSTART: 1 }) })).toEqual({ kind: "unavailable", why: "ardupilotOnly" });
   });
+
+  it("opens the pages built for iNav and Betaflight, and explains the rest", () => {
+    for (const fw of ["inav", "betaflight"] as const) {
+      const ctx = { fw, cls: "copter" as const, params: P({}) };
+      expect(setupPageState("modes", ctx)).toEqual({ kind: "ok" });
+      expect(setupPageState("frame", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
+    }
+  });
 });

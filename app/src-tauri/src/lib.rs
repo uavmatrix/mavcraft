@@ -42,6 +42,7 @@ mod logs;
 mod map3d;
 mod maps;
 mod missions;
+mod msp;
 mod notch;
 mod open_files;
 mod review;
@@ -2602,6 +2603,9 @@ pub fn run() {
             dronecan::can_set_param,
             dronecan::can_save_params,
             dronecan::can_restart,
+            msp::msp_modes,
+            msp::msp_set_mode_range,
+            msp::msp_save,
             dronecan::can_firmware_pick,
             dronecan::can_firmware,
             dronecan::can_firmware_cancel,

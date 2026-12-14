@@ -400,6 +400,8 @@ struct Bridge {
     next_hb: Instant,
     /// Telemetry last polled from inside a long mission transfer.
     kept_alive: Instant,
+    /// Setup pages' requests for this board.
+    inbox: super::port::Inbox,
 }
 
 impl Bridge {
@@ -410,6 +412,8 @@ impl Bridge {
         out: Connection,
         stop: Arc<AtomicBool>,
     ) -> Self {
+        let mut inbox = super::port::Inbox::new();
+        inbox.register(info.sysid());
         Bridge {
             transport,
             msp: Some(msp),
@@ -433,6 +437,7 @@ impl Bridge {
             max_speed: None,
             next_hb: Instant::now(),
             kept_alive: Instant::now(),
+            inbox,
         }
     }
 
@@ -482,6 +487,7 @@ impl Bridge {
         while !self.stop.load(Ordering::SeqCst) {
             let round_start = Instant::now();
             self.drain_mavlink();
+            self.serve_requests();
             if self.msp.is_none() {
                 self.reconnect();
                 continue;
@@ -522,9 +528,42 @@ impl Bridge {
             return;
         }
         self.kept_alive = Instant::now();
+        self.serve_requests();
         self.poll_round();
         self.round += 1;
         self.heartbeat_tick();
+    }
+
+    /// Answer what Setup pages asked for (see [`super::port`]).
+    fn serve_requests(&mut self) {
+        while let Ok(r) = self.inbox.rx.try_recv() {
+            let answer = match self.msp.as_mut() {
+                None => Err("the board isn't answering".to_string()),
+                Some(m) => {
+                    let mut got = Err(ReqError::Timeout);
+                    for _ in 0..3 {
+                        got = m.request(r.cmd, &r.payload);
+                        if !matches!(got, Err(ReqError::Timeout)) {
+                            break;
+                        }
+                    }
+                    match got {
+                        Ok(Some(p)) => Ok(p),
+                        Ok(None) => Err(format!("the board refused MSP command {}", r.cmd)),
+                        Err(ReqError::Timeout) => Err("no answer from the board".into()),
+                        Err(ReqError::Io(e)) => {
+                            log::warn!("msp: {}: {e}", self.transport.describe());
+                            self.msp = None;
+                            Err(e.to_string())
+                        }
+                    }
+                }
+            };
+            if answer.is_ok() {
+                self.lost = 0;
+            }
+            let _ = r.reply.send(answer);
+        }
     }
 
     /// Ask the board for its status now (armed, modes), for decisions that
@@ -564,6 +603,7 @@ impl Bridge {
                     info.variant.name(),
                     self.transport.describe()
                 );
+                self.inbox.register(info.sysid());
                 self.info = info;
                 self.msp = Some(m);
                 self.lost = 0;

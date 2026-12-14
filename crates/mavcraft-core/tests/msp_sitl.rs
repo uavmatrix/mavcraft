@@ -504,7 +504,59 @@ fn inav_sitl_over_msp() {
     assert!((t.home_alt - ELEV_M).abs() < 2.0, "home alt {}", t.home_alt);
 
     inav_missions(&gcs, &sticks);
+    mode_ranges(&gcs, &sticks, Some(&sticks));
     gcs.disconnect();
+}
+
+/// The Modes page: read the board's modes and ranges, add a range, see the
+/// mode follow its switch, clear it and save.
+fn mode_ranges(gcs: &Gcs, sticks: &Sticks, board: Option<&Sticks>) {
+    use mavcraft_core::msp::setup::ModeRange;
+    let m = gcs.msp_modes().expect("modes");
+    let id = |name: &str| m.modes.iter().find(|b| b.name == name).map(|b| b.id);
+    assert_eq!(
+        (id("ARM"), id("ANGLE"), id("HORIZON")),
+        (Some(0), Some(1), Some(2)),
+        "{:?}",
+        m.modes
+    );
+    // What the pilot set up over MSP before MavCraft connected.
+    let arm = ModeRange {
+        mode: 0,
+        aux: 0,
+        start_us: 1700,
+        end_us: 2100,
+    };
+    assert_eq!(m.ranges[0], arm);
+    assert_eq!((m.ranges[1].mode, m.ranges[1].aux), (1, 1));
+    assert!(m.ranges[3..].iter().all(|r| !r.used()));
+
+    // HORIZON on channel 8, middle position.
+    let horizon = ModeRange {
+        mode: 2,
+        aux: 3,
+        start_us: 1300,
+        end_us: 1700,
+    };
+    gcs.msp_set_mode_range(3, horizon).expect("set range");
+    assert_eq!(gcs.msp_modes().unwrap().ranges[3], horizon);
+    if let Some(b) = board {
+        // The board's own answer on the pilot's port: slot 3 = 2, 3, 16, 32.
+        assert_eq!(&b.msp(34, &[]).unwrap()[12..16], &[2, 3, 16, 32]);
+    }
+    sticks.set(6, 1000);
+    sticks.set(8, 1500);
+    wait_until("HORIZON from the new range", Duration::from_secs(5), || {
+        gcs.telemetry().mode == "HORIZON"
+    });
+    sticks.set(8, 1000);
+    wait_until("HORIZON off", Duration::from_secs(5), || {
+        gcs.telemetry().mode != "HORIZON"
+    });
+    gcs.msp_set_mode_range(3, ModeRange::UNUSED)
+        .expect("clear range");
+    assert!(!gcs.msp_modes().unwrap().ranges[3].used());
+    gcs.msp_save().expect("save");
 }
 
 fn item(seq: u16, command: u16, frame: u8, p: [f32; 4], pos: (f64, f64, f32)) -> MissionItem {
@@ -841,5 +893,6 @@ fn betaflight_sitl_over_msp() {
     wait_until("disarmed", Duration::from_secs(10), || {
         !gcs.telemetry().armed
     });
+    mode_ranges(&gcs, &sticks, None);
     gcs.disconnect();
 }

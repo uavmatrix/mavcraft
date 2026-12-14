@@ -25,6 +25,7 @@ import { Lead, useLiveFrame } from "./setup/common";
 import { Px4AirframePage } from "./setup/px4/AirframePage";
 import { Px4ActuatorsPage, Px4EscPage } from "./setup/px4/ActuatorsPage";
 import { Px4ArmingPage, Px4ModesPage } from "./setup/px4/ModesPage";
+import { MspModesPage } from "./setup/msp/MspModesPage";
 import { OrientationPicker } from "../components/BoardOrientation";
 import { AcflyArmingPage, AcflyFramePage, AcflyModesPage } from "./setup/acfly/AcflyPages";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
@@ -259,6 +260,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                 {page === "wifi" && <WifiPage />}
               </>
             </>
+          ) : fw === "inav" || fw === "betaflight" ? (
+            <>{page === "modes" && <MspModesPage />}</>
           ) : fw === "px4" ? (
             <>
               {page === "frame" && <Px4AirframePage />}
