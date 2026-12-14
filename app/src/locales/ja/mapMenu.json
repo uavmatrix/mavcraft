@@ -52,6 +52,7 @@
   "measure": "ここから距離を測る",
   "measureHint": "クリックで終点を設定します。もう一度クリックするか Esc でクリアします",
   "measureClick": "クリックで確定",
+  "groundAmsl": "地面 海抜 {{v}}",
   "copy": "座標をコピー",
   "copied": "{{text}} をコピーしました",
   "copyFailed": "クリップボードへコピーできませんでした",

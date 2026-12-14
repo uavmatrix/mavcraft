@@ -52,6 +52,7 @@
   "measure": "여기에서 거리 측정",
   "measureHint": "클릭하여 끝점 설정. 다시 클릭하거나 Esc를 누르면 지워집니다",
   "measureClick": "클릭하여 고정",
+  "groundAmsl": "지면 해발 {{v}}",
   "copy": "좌표 복사",
   "copied": "{{text}} 복사됨",
   "copyFailed": "클립보드에 복사할 수 없습니다",

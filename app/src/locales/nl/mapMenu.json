@@ -52,6 +52,7 @@
   "measure": "Afstand meten vanaf hier",
   "measureHint": "Klik om het eindpunt te zetten; klik opnieuw of druk op Esc om te wissen",
   "measureClick": "Klik om vast te zetten",
+  "groundAmsl": "Grond {{v}} boven zeeniveau",
   "copy": "Coördinaten kopiëren",
   "copied": "{{text}} gekopieerd",
   "copyFailed": "Kopiëren naar het klembord mislukt",

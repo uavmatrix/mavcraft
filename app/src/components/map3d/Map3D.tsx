@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, KeyRound, Minus, Plus } from "lucide-react";
 import { Scene3D, type SourceProblem } from "./scene";
+import { tools3d } from "./tools3d";
+import { useMapTools } from "../../lib/mapTools";
 import type { MissionItem } from "../../lib/core";
 import { resolveMap } from "../../lib/maps";
 import { groundElevation, importedSets, useOffline } from "../../lib/offline";
@@ -54,6 +56,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
   useEffect(() => {
     void loadKeys();
     let scene: Scene3D;
+    let tools: ReturnType<typeof tools3d> | null = null;
     try {
       scene = new Scene3D(el.current!, {
         editable,
@@ -69,7 +72,12 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         onClickGround: (lat, lon) => void addWaypointAt(lat, lon),
         onCamera: (heading, pitch) => setCam({ heading, pitch }),
         onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
+        // Fly: the same right-click menu and map tools as the 2D map.
+        onContext: editable ? undefined : (x, y, at) => useMapTools.getState().set({ menu: { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
+        onFlyClick: editable ? undefined : (at) => tools?.click(at),
+        onHover: editable ? undefined : (pick) => tools?.hover(pick),
       });
+      if (!editable) tools = tools3d(scene);
     } catch {
       setFailed(true);
       return;
@@ -104,6 +112,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       const t = live.t;
       const app = useApp.getState();
       if (!editable) {
+        tools?.frame();
         const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
         const tag = t ? `${vehicleName(t.sysid)}  ${alt(t.alt_rel)} · ${fmtNum("speed", t.groundspeed, 1)} ${unitOf("speed")}` : "";
         scene.updateVehicle(t, icon, tag);
@@ -132,6 +141,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     return () => {
       cancelAnimationFrame(raf);
       offMoveEnd?.();
+      tools?.remove();
       // Kept only when the page is left; switching 3D off forgets it, so 3D
       // next opens where the 2D map is looking.
       if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);

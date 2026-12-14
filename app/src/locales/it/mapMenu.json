@@ -52,6 +52,7 @@
   "measure": "Misura la distanza da qui",
   "measureHint": "Clicca per impostare la fine; clicca di nuovo o premi Esc per cancellare",
   "measureClick": "Clicca per fissare",
+  "groundAmsl": "Suolo a {{v}} sul livello del mare",
   "copy": "Copia coordinate",
   "copied": "Copiato {{text}}",
   "copyFailed": "Impossibile copiare negli appunti",

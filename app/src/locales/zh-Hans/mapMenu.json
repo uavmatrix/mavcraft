@@ -52,6 +52,7 @@
   "measure": "从此处测量距离",
   "measureHint": "点击设置终点;再次点击或按 Esc 清除",
   "measureClick": "点击以固定",
+  "groundAmsl": "地面海拔 {{v}}",
   "copy": "复制坐标",
   "copied": "已复制 {{text}}",
   "copyFailed": "无法复制到剪贴板",

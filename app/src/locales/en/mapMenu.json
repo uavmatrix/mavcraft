@@ -72,6 +72,7 @@
   "measure": "Measure distance from here",
   "measureHint": "Click to set the end; click again or Esc to clear",
   "measureClick": "Click to fix",
+  "groundAmsl": "Ground {{v}} above sea level",
   "copy": "Copy coordinates",
   "copied": "Copied {{text}}",
   "copyFailed": "Could not copy to the clipboard",

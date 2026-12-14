@@ -52,6 +52,7 @@
   "measure": "Mittaa etäisyys tästä",
   "measureHint": "Napsauta asettaaksesi loppupisteen. Napsauta uudelleen tai paina Esc tyhjentääksesi.",
   "measureClick": "Napsauta kiinnittääksesi",
+  "groundAmsl": "Maanpinta {{v}} merenpinnan yläpuolella",
   "copy": "Kopioi koordinaatit",
   "copied": "Kopioitu {{text}}",
   "copyFailed": "Leikepöydälle kopiointi ei onnistunut",
