@@ -25,7 +25,7 @@ import { useEffect } from "react";
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
 /** What can hold the drone: a key under `setupVehicle.what`. */
-export type HoldKind = "accel" | "level" | "simple" | "gyro" | "baro" | "compass" | "compassMot" | "motorTest" | "esc" | "radio" | "px4Cal" | "actuators";
+export type HoldKind = "winch" | "accel" | "level" | "simple" | "gyro" | "baro" | "compass" | "compassMot" | "motorTest" | "esc" | "radio" | "px4Cal" | "actuators";
 
 export { shownSysid };
 

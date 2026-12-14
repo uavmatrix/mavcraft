@@ -1345,6 +1345,35 @@ async fn parachute(
     blocking_for(&state.gcs, expect, move |g| g.parachute(action)).await
 }
 
+/// Open or close the gripper. `expect`: the vehicle the operator confirmed for.
+#[tauri::command]
+async fn gripper(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    action: mavcraft_core::delivery::GripperAction,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.gripper(action)).await
+}
+
+/// Drive the winch (rate, stop, relax, a length, wind in).
+#[tauri::command]
+async fn winch(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    cmd: mavcraft_core::delivery::WinchCmd,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.winch(cmd)).await
+}
+
+/// Abort a drop: stop the mission (hold mode) and wind the winch line in.
+#[tauri::command]
+async fn abort_delivery(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+) -> CmdResult<mavcraft_core::delivery::AbortResult> {
+    blocking_for(&state.gcs, expect, move |g| g.abort_delivery()).await
+}
+
 /// Ground test of the parachute release output, disarmed only.
 #[tauri::command]
 async fn parachute_test(
@@ -2536,6 +2565,9 @@ pub fn run() {
             actuator_test_stop,
             set_servo,
             parachute,
+            gripper,
+            winch,
+            abort_delivery,
             parachute_test,
             set_actuator,
             set_relay,

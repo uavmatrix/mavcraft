@@ -9,7 +9,7 @@ import { definePrefs } from "./prefs";
 import { CONFIRMS, cleanButton, newButtonId, type ActionButton, type ActionType, type Confirm } from "./actionButtons";
 
 /** The built-in in-flight controls. Pause turns into Continue while paused. */
-export const BUILTINS = ["pause", "alt", "speed", "loiter", "abortLanding", "parachute"] as const;
+export const BUILTINS = ["pause", "alt", "speed", "loiter", "abortLanding", "parachute", "delivery"] as const;
 export type Builtin = (typeof BUILTINS)[number];
 export const isBuiltin = (x: unknown): x is Builtin => typeof x === "string" && (BUILTINS as readonly string[]).includes(x);
 

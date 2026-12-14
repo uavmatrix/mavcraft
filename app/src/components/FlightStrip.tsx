@@ -8,7 +8,7 @@
 // To add a control, add an entry to FLIGHT_STRIP: an icon, a label, when it is
 // shown or enabled, and either `run` (one click) or `panel` (a popover beside
 // the strip, like Change altitude).
-import { ArrowUpDown, CircleDashed, Gauge, Minus, Pause, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, CircleDashed, Gauge, Minus, Package, Pause, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
@@ -24,6 +24,8 @@ import { speedLabelKey, speedNow, speedTakesEffect, validSpeed } from "../lib/sp
 import { changeSpeed } from "../lib/speedControl";
 import { releaseParachute, parachuteShown, parachuteTarget } from "../lib/parachuteFly";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { deliveryShown } from "../lib/deliveryFly";
+import { DeliveryFlyPanel } from "./DeliveryFly";
 
 /** What a control sees: the vehicles it would command (never empty). */
 export interface StripCtx {
@@ -131,6 +133,18 @@ export const FLIGHT_STRIP: StripItem[] = [
     enabled: (c) => parachuteShown(c.targets),
     run: (c) => void releaseParachute(parachuteTarget(c.targets)),
     confirmPanel: (p) => <ParachuteSlide {...p} />,
+  },
+  {
+    // Gripper and winch of the active vehicle (ArduPilot GRIP_*, ArduCopter
+    // WINCH_*), armed or not (a package is loaded on the ground). The release
+    // inside asks for a hold; Abort drop stops the mission and winds in.
+    id: "delivery",
+    icon: () => Package,
+    label: () => "delivery.fly.button",
+    help: () => "delivery.fly.help",
+    shown: (c) => deliveryShown(c.targets),
+    enabled: () => true,
+    panel: (p) => <DeliveryFlyPanel {...p} />,
   },
 ];
 

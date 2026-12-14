@@ -42,6 +42,7 @@ import { loiterLayer } from "./loiterLayer";
 import { simLayer } from "./simLayer";
 import { surveyLayer } from "./surveyLayer";
 import { landingLayer } from "./landingLayer";
+import { deliveryLayer } from "./deliveryLayer";
 import { previewLayer } from "./previewLayer";
 import { fleetMissionLayer } from "./fleetMissionLayer";
 import { useMapTools } from "../lib/mapTools";
@@ -218,6 +219,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const simHomePin = editable ? null : simLayer(map);
     const survey = editable ? surveyLayer(map) : null;
     const landing = editable ? landingLayer(map) : null;
+    const delivery = editable ? deliveryLayer(map) : null;
     const preview = previewLayer(map);
     const fleetMission = editable ? fleetMissionLayer(map) : null;
     const home = L.marker(start, { icon: homeIcon, interactive: false });
@@ -437,6 +439,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       tools?.remove();
       survey?.();
       landing?.();
+      delivery?.();
       preview();
       fleetMission?.();
       overlays.remove();

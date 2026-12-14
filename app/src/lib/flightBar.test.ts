@@ -23,8 +23,8 @@ describe("flight controls gadget", () => {
   });
 
   it("starts with every built-in, and offers only the missing ones", () => {
-    expect(defaultEntries().map((e) => e.builtin)).toEqual(["pause", "alt", "speed", "loiter", "abortLanding", "parachute"]);
-    expect(missingBuiltins([newEntry("alt")])).toEqual(["pause", "speed", "loiter", "abortLanding", "parachute"]);
+    expect(defaultEntries().map((e) => e.builtin)).toEqual(["pause", "alt", "speed", "loiter", "abortLanding", "parachute", "delivery"]);
+    expect(missingBuiltins([newEntry("alt")])).toEqual(["pause", "speed", "loiter", "abortLanding", "parachute", "delivery"]);
   });
 
   it("shows always, only while armed or only while flying", () => {
@@ -69,8 +69,8 @@ describe("flight controls gadget", () => {
 
   it("moves an entry to a new place", () => {
     const l = defaultEntries();
-    expect(moveEntry(l, 0, 2).map((e) => e.id)).toEqual(["alt", "speed", "pause", "loiter", "abortLanding", "parachute"]);
-    expect(moveEntry(l, 4, 0).map((e) => e.id)).toEqual(["abortLanding", "pause", "alt", "speed", "loiter", "parachute"]);
+    expect(moveEntry(l, 0, 2).map((e) => e.id)).toEqual(["alt", "speed", "pause", "loiter", "abortLanding", "parachute", "delivery"]);
+    expect(moveEntry(l, 4, 0).map((e) => e.id)).toEqual(["abortLanding", "pause", "alt", "speed", "loiter", "parachute", "delivery"]);
     expect(moveEntry(l, 9, 0)).toBe(l);
   });
 

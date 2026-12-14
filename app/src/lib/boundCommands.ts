@@ -24,6 +24,7 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "ftp_remove",
   "ftp_rename",
   "ftp_upload",
+  "gripper",
   "gyro_cal",
   "log_erase_all",
   "mag_cal_accept",
@@ -33,6 +34,7 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "msp_modes",
   "msp_save",
   "msp_set_mode_range",
+  "abort_delivery",
   "parachute",
   "parachute_test",
   "px4_cal_start",
@@ -46,5 +48,6 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "set_params",
   "sub_map_buttons",
   "transponder_callsign",
+  "winch",
   "video_point",
 ]);
