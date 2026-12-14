@@ -3,6 +3,7 @@
 use mavcraft_core::msp::ports::InavPort;
 use mavcraft_core::msp::settings::{MspSetting, RxChange, RxSetup};
 use mavcraft_core::msp::setup::{ModeRange, ModeSetup};
+use mavcraft_core::msp::tuning::{Profiles, Tuning};
 use tauri::State;
 
 use crate::{blocking_for, AppState, CmdResult};
@@ -96,6 +97,48 @@ pub async fn msp_apply_receiver(
 ) -> CmdResult<RxSetup> {
     blocking_for(&state.gcs, expect, move |g| {
         g.msp_apply_receiver(change, names)
+    })
+    .await
+}
+
+/// The active PID/rate profiles and the settings named, in them.
+#[tauri::command]
+pub async fn msp_tuning(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    names: Vec<String>,
+) -> CmdResult<Tuning> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_tuning(names)).await
+}
+
+/// Switch the active profile (`rate`: Betaflight's rate profile), save it
+/// and read the page back.
+#[tauri::command]
+pub async fn msp_select_profile(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    rate: bool,
+    index: u8,
+    names: Vec<String>,
+) -> CmdResult<Tuning> {
+    blocking_for(&state.gcs, expect, move |g| {
+        g.msp_select_profile(rate, index, names)
+    })
+    .await
+}
+
+/// Write tuning settings into the profiles the page showed, save and read
+/// back, on one board.
+#[tauri::command]
+pub async fn msp_apply_tuning(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    changes: Vec<(String, String)>,
+    names: Vec<String>,
+    profiles: Profiles,
+) -> CmdResult<Tuning> {
+    blocking_for(&state.gcs, expect, move |g| {
+        g.msp_apply_tuning(changes, names, profiles)
     })
     .await
 }

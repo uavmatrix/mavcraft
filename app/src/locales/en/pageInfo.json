@@ -27,7 +27,7 @@
     "noWifiModule": "No WiFi telemetry module was heard on this vehicle. The page opens when an ESP8266 or ESP32 module running MavESP8266 (or DroneBridge) answers: wire it to a telemetry port set to MAVLink, at the same baud rate as the module, and connect through it or over another link.",
     "notInFirmware": "The firmware on this flight controller was built without this driver. Boards with little flash leave some drivers out; a custom firmware build can add it back.",
     "notForVehicle": "This doesn't apply to the connected vehicle.",
-    "mspBoard": "This page sets up ArduPilot and PX4 vehicles. The connected board runs INAV or Betaflight: MavCraft shows its flight data and sets up its flight modes (Setup › Modes), serial ports (Setup › Ports) and receiver (Setup › Radio) over MSP. Set up the rest in INAV Configurator or Betaflight Configurator for now."
+    "mspBoard": "This page sets up ArduPilot and PX4 vehicles. The connected board runs INAV or Betaflight: MavCraft shows its flight data and sets up its flight modes (Setup › Modes), serial ports (Setup › Ports), receiver (Setup › Radio) and PIDs and rates (Setup › Tuning) over MSP. Set up the rest in INAV Configurator or Betaflight Configurator for now."
   },
   "needsTitle": "What you need",
   "whyTitle": "Why it's not available",

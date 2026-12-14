@@ -2019,6 +2019,98 @@
           "rssi_channel": "Channel carrying RSSI, 0 for none."
         },
         "lead": "How the receiver talks to the board, which channel feeds which stick, and the stick range. Move the sticks: the bars show what the board reads after the channel map."
+      },
+      "tune": {
+        "lead": "PIDs and rates in the board's active profile. Save writes them to the board and keeps them after a restart. Switching profile saves the choice on the board.",
+        "loading": "Reading the board's PIDs and rates…",
+        "saved": "Saved to the board",
+        "notKept": "The board didn't keep every change: it shows what it holds now.",
+        "armedNoEdit": "Disarm to change PIDs and rates.",
+        "saveFirst": "Save or undo your changes before switching profile.",
+        "profile": "Profile",
+        "pidProfile": "PID profile",
+        "rateProfile": "Rate profile",
+        "ezTune": "EZ Tune is on: it sets the PIDs from its own sliders and overwrites changes made here. Turn it off (ez_enabled) in INAV Configurator to tune by hand.",
+        "pids": "PIDs",
+        "pids_mc": "PIDs (multirotor)",
+        "pids_fw": "PIDs (fixed wing)",
+        "noPids": "No PID controller is in use (pid_type NONE).",
+        "term": {
+          "p": "P",
+          "i": "I",
+          "d": "D",
+          "cd": "CD",
+          "ff": "FF",
+          "dmax": "D max",
+          "f": "F"
+        },
+        "termHint": {
+          "p": "Proportional",
+          "i": "Integral",
+          "d": "Derivative",
+          "cd": "Control derivative (stick feed-forward)",
+          "ff": "Feed-forward",
+          "dmax": "D rises to this on fast moves",
+          "f": "Feed-forward"
+        },
+        "axis": {
+          "roll": "Roll",
+          "pitch": "Pitch",
+          "yaw": "Yaw",
+          "throttle": "Throttle"
+        },
+        "rates": "Rates",
+        "inavRate": "Rate",
+        "inavRateHint": "Tens of degrees per second at full stick: 20 is 200°/s.",
+        "expo": "Expo",
+        "sameAsRoll": "as roll",
+        "fullStick": "Full stick",
+        "maxRate": "{{v}}°/s",
+        "manualRates": "Manual mode (no stabilisation)",
+        "ratesType": "Rates type",
+        "quickExpo": "RC expo",
+        "bfRate": {
+          "rc_rate": "RC rate",
+          "srate": "Super rate",
+          "expo": "Expo",
+          "rate_limit": "Limit °/s"
+        },
+        "bfRateCols": {
+          "BETAFLIGHT": {
+            "rc_rate": "RC rate",
+            "srate": "Super rate",
+            "expo": "Expo",
+            "rate_limit": "Limit °/s"
+          },
+          "ACTUAL": {
+            "rc_rate": "Center ×10°/s",
+            "srate": "Max ×10°/s",
+            "expo": "Expo",
+            "rate_limit": "Limit °/s"
+          },
+          "QUICK": {
+            "rc_rate": "RC rate",
+            "srate": "Max ×10°/s",
+            "expo": "Expo",
+            "rate_limit": "Limit °/s"
+          },
+          "KISS": {
+            "rc_rate": "RC rate",
+            "srate": "Rate",
+            "expo": "RC curve",
+            "rate_limit": "Limit °/s"
+          },
+          "RACEFLIGHT": {
+            "rc_rate": "Rate ×10°/s",
+            "srate": "Acro+",
+            "expo": "Expo",
+            "rate_limit": "Limit °/s"
+          }
+        },
+        "bfRateNote": "Values as Betaflight's CLI holds them. The curve and full-stick rate use Betaflight's own rate formulas for the type picked.",
+        "throttle": "Throttle curve",
+        "thrMid": "Mid",
+        "thrExpo": "Expo"
       }
     }
   },

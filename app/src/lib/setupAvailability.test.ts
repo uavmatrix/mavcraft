@@ -100,6 +100,7 @@ describe("plane and QuadPlane pages", () => {
       expect(setupPageState("modes", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("serial", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("radio", ctx)).toEqual({ kind: "ok" });
+      expect(setupPageState("tuning", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("frame", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
     }
   });

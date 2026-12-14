@@ -36,6 +36,7 @@ pub(crate) mod port;
 pub mod ports;
 pub mod settings;
 pub mod setup;
+pub mod tuning;
 
 use serde::{Deserialize, Serialize};
 

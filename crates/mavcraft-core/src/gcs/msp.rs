@@ -3,10 +3,12 @@
 use super::Gcs;
 use crate::autopilot::Firmware;
 use crate::link::LinkGuard;
+use crate::msp::decode as dc;
 use crate::msp::port::{self, Mailbox};
 use crate::msp::ports::{self as pt, InavPort};
 use crate::msp::settings::{self as st, MspSetting};
 use crate::msp::setup::{self as su, ModeRange, ModeSetup};
+use crate::msp::tuning as tu;
 use crate::msp::Variant;
 use crate::Error;
 
@@ -475,4 +477,103 @@ fn u32_of(p: &[u8]) -> Result<u32, Error> {
     p.get(..4)
         .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
         .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))
+}
+
+impl Gcs {
+    /// The active profiles and the settings named, in those profiles.
+    pub fn msp_tuning(&self, names: Vec<String>) -> Result<tu::Tuning, Error> {
+        let b = self.msp_board()?;
+        self.tuning_read(&b, &names)
+    }
+
+    /// Switch the active profile (`rate` picks Betaflight's rate profile),
+    /// save it, check the board took it and read the page back.
+    pub fn msp_select_profile(
+        &self,
+        rate: bool,
+        index: u8,
+        names: Vec<String>,
+    ) -> Result<tu::Tuning, Error> {
+        let b = self.msp_board()?;
+        let now = self.profiles(&b)?;
+        let count = if rate {
+            now.rate_profiles
+        } else {
+            Some(now.profiles)
+        };
+        let Some(count) = count else {
+            return Err(Error::Rejected(
+                "this board has no separate rate profiles".into(),
+            ));
+        };
+        if index >= count {
+            return Err(Error::Rejected(format!("invalid profile {}", index + 1)));
+        }
+        let arg = if rate { index | tu::BF_RATE_BIT } else { index };
+        self.msp_write(&b, tu::cmd::SELECT_SETTING, &[arg])?;
+        if b.variant == Variant::Betaflight {
+            // iNav saves the selection itself.
+            self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
+        }
+        let back = self.tuning_read(&b, &names)?;
+        let got = if rate {
+            back.profiles.rate_profile
+        } else {
+            Some(back.profiles.profile)
+        };
+        if got != Some(index) {
+            return Err(Error::Rejected("the board didn't switch profile".into()));
+        }
+        Ok(back)
+    }
+
+    /// Write settings into the profiles the page showed, save, and read
+    /// back. Refused if the board has switched profile since (a transmitter
+    /// switch can), so values never land in another profile.
+    pub fn msp_apply_tuning(
+        &self,
+        changes: Vec<(String, String)>,
+        names: Vec<String>,
+        expect: tu::Profiles,
+    ) -> Result<tu::Tuning, Error> {
+        let b = self.msp_board()?;
+        let now = self.profiles(&b)?;
+        if now.profile != expect.profile || now.rate_profile != expect.rate_profile {
+            return Err(Error::Rejected(
+                "can't save: the board switched profile since the page was read".into(),
+            ));
+        }
+        for (n, v) in &changes {
+            self.setting_set(&b, n, v)?;
+        }
+        self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
+        self.tuning_read(&b, &names)
+    }
+
+    fn profiles(&self, b: &Board) -> Result<tu::Profiles, Error> {
+        let parsed = match b.variant {
+            Variant::Inav => {
+                tu::inav_profiles(&self.msp_ask(b, dc::cmd::INAV_STATUS, &[], false)?)
+            }
+            Variant::Betaflight => {
+                tu::bf_profiles(&self.msp_ask(b, dc::cmd::STATUS_EX, &[], false)?)
+            }
+        };
+        parsed.ok_or_else(|| Error::Rejected("short status reply".into()))
+    }
+
+    fn tuning_read(&self, b: &Board, names: &[String]) -> Result<tu::Tuning, Error> {
+        let before = self.profiles(b)?;
+        let settings = self.settings_read(b, names)?;
+        // Settings read across a profile switch would mix two profiles.
+        if self.profiles(b)? != before {
+            return Err(Error::Rejected(
+                "the board switched profile while reading: read again".into(),
+            ));
+        }
+        Ok(tu::Tuning {
+            profiles: before,
+            settings,
+        })
+    }
 }
