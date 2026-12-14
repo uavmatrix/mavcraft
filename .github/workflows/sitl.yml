@@ -237,7 +237,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_logbook -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
           MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
-          (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts)
+          (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts src/lib/missionPreview.sitl.test.ts)
           (cd app && MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" npx vitest run src/lib/warnRules.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture

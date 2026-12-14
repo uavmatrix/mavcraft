@@ -8,7 +8,7 @@
 // use from the average current this vehicle drew in its last flights
 // (energyLearn.ts) or what the user typed.
 import type { MissionItem } from "./core";
-import { bearingDeg, distanceM } from "./geo";
+import { bearingDeg, destination, distanceM } from "./geo";
 import { CMD, isNavWithPosition } from "./mission";
 import { commandDef } from "./missionCommands";
 import { paramValue, type Params } from "./paramNames";
@@ -251,6 +251,39 @@ export interface MissionStats {
   terrainGuessed: boolean;
 }
 
+/** What the vehicle is doing on a stretch of the flight track. */
+export type Phase = "cruise" | "climb" | "descent" | "hold" | "ret";
+
+/**
+ * One corner of the flight track: where the vehicle is `t` seconds after the
+ * mission starts. The vehicle moves in a straight line (position and height
+ * together) from one point to the next, as ArduPilot and PX4 fly a leg.
+ */
+export interface TrackPoint {
+  t: number;
+  lat: number;
+  lon: number;
+  /** Height over home, metres. */
+  alt: number;
+  /** Index into `Track.order` of the mission row being flown (-1 before the first). */
+  k: number;
+  /** That mission row. */
+  seq: number;
+  /** What the vehicle does from this point to the next. */
+  phase: Phase;
+}
+
+/** The flight as a timeline, filled in by missionStats when asked for. */
+export interface Track {
+  points: TrackPoint[];
+  /** Mission rows in flight order (DO_JUMPs unrolled), as flightOrder gives them. */
+  order: number[];
+  /** Seconds into the flight of every picture taken. */
+  shots: number[];
+}
+
+export const newTrack = (): Track => ({ points: [], order: [], shots: [] });
+
 export interface StatsOptions {
   /** Height over home the mission starts from (already in the air). */
   startAlt?: number;
@@ -259,6 +292,8 @@ export interface StatsOptions {
    * items (10, 11). From the terrain profile; null when not known.
    */
   groundAt?: (seq: number) => number | null;
+  /** Filled in with the flight as a timeline (see Track). */
+  track?: Track;
 }
 
 /**
@@ -274,6 +309,16 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
   const out: MissionStats = { time, distance: 0, returnDistance: 0, maxFromHome: 0, maxAlt: opt.startAlt ?? 0, photos: 0, end: "air", endless: false, open: false, terrainGuessed: false };
   const { order, endless } = flightOrder(items);
   out.endless = endless;
+  const track = opt.track;
+  if (track) {
+    track.points = [];
+    track.shots = [];
+    track.order = order;
+  }
+  // The row being flown, for the track.
+  let curK = -1;
+  let curSeq = 0;
+  let phase: Phase = "climb";
 
   let lat = homeOk ? home.x : NaN;
   let lon = homeOk ? home.y : NaN;
@@ -290,6 +335,19 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
   let capInterval = 0;
   let capAcc = 0;
 
+  /** Add the vehicle's place now to the track; `next` is what it does from here. */
+  const mark = (next: Phase = phase) => {
+    phase = next;
+    if (!track || !isFinite(lat)) return;
+    const p = track.points;
+    const last = p[p.length - 1];
+    const pt: TrackPoint = { t: time.total, lat, lon, alt, k: curK, seq: curSeq, phase: next };
+    // Nothing moved and no time passed: update in place.
+    if (last && last.t === pt.t && last.lat === lat && last.lon === lon && last.alt === alt) p[p.length - 1] = pt;
+    else p.push(pt);
+  };
+  const shot = (at: number) => track?.shots.push(at);
+
   const rel = (it: MissionItem) => {
     if (ABSOLUTE_FRAMES.has(it.frame)) return it.z - home.z;
     if (TERRAIN_FRAMES.has(it.frame)) {
@@ -302,14 +360,17 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
     }
     return it.z;
   };
-  /** Distance flown at speed: feeds the distance camera trigger. */
-  const travelled = (d: number) => {
+  /** Distance flown at speed: feeds the distance camera trigger. The leg ran from `t0` for `dt` seconds. */
+  const travelled = (d: number, t0 = time.total, dt = 0) => {
     out.distance += d;
     if (trig > 0) {
+      let at = -trigAcc; // distance into the leg of the next picture, less a trigger spacing
       trigAcc += d;
       while (trigAcc >= trig) {
         out.photos++;
         trigAcc -= trig;
+        at += trig;
+        shot(t0 + (d > 0 ? (Math.max(0, at) / d) * dt : 0));
       }
     }
   };
@@ -318,23 +379,32 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
     time[kind] += s;
     time.total += s;
     if (capInterval > 0) {
+      let at = time.total - s - capAcc;
       capAcc += s;
       while (capAcc >= capInterval) {
         out.photos++;
         capAcc -= capInterval;
+        at += capInterval;
+        shot(at);
       }
     }
   };
   const stop = (kind: "cruise" | "ret" = "cruise") => {
-    if (moving && m.accel > 0) spend(v / m.accel, kind);
+    if (moving && m.accel > 0) {
+      mark(kind);
+      spend(v / m.accel, kind);
+      mark();
+    }
     moving = false;
   };
   const vertical = (to: number, kind: "climb" | "descent" | "ret" = to > alt ? "climb" : "descent") => {
     const dz = to - alt;
     if (Math.abs(dz) < 1e-6) return;
+    mark(kind);
     spend(dz > 0 ? dz / up : -dz / down, kind);
     alt = to;
     out.maxAlt = Math.max(out.maxAlt, alt);
+    mark();
   };
   /** Fly from here to a point and height; climbs and descents overlap the horizontal leg. */
   const legTo = (tlat: number, tlon: number, talt: number, speed: number, ret = false) => {
@@ -347,6 +417,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
       const b = bearingDeg(lat, lon, tlat, tlon);
       // Corner: slow down in proportion to how sharp the turn is.
       if (m.accel > 0) {
+        mark(ret ? "ret" : "cruise");
         if (!moving) spend(speed / m.accel / 2, ret ? "ret" : "cruise");
         else if (heading !== null) {
           const turn = Math.abs(((b - heading + 540) % 360) - 180);
@@ -356,28 +427,42 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
       heading = b;
       moving = true;
     }
-    if (ret) spend(Math.max(th, tv), "ret");
-    else if (th >= tv) spend(th, "cruise");
-    else spend(tv, dz > 0 ? "climb" : "descent");
-    travelled(d);
+    const legKind: Phase = ret ? "ret" : th >= tv ? "cruise" : dz > 0 ? "climb" : "descent";
+    mark(legKind);
+    const t0 = time.total;
+    spend(Math.max(th, tv), legKind);
+    travelled(d, t0, time.total - t0);
     if (ret) out.returnDistance += d;
     lat = tlat;
     lon = tlon;
     alt = talt;
     out.maxAlt = Math.max(out.maxAlt, alt);
     if (homeOk) out.maxFromHome = Math.max(out.maxFromHome, distanceM(home.x, home.y, lat, lon));
+    mark();
   };
   /** A vertical landing from here: fast down to landSlowAlt, then slow. */
   const land = (kind: "descent" | "ret" = "descent") => {
     const slow = Math.min(alt, Math.max(0, m.landSlowAlt));
+    mark(kind);
     spend((alt - slow) / m.landHigh, kind);
+    alt = slow;
+    mark();
     spend(slow / m.land, kind);
     alt = 0;
+    mark();
   };
 
-  for (const i of order) {
+  mark("climb");
+  for (let k = 0; k < order.length; k++) {
+    const i = order[k];
     const it = items[i];
     const def = commandDef(it.command);
+    // The row being flown changes when a navigation row starts; DO rows run alongside it.
+    if (def ? def.cat === "nav" : it.command < 100) {
+      curK = k;
+      curSeq = i;
+      mark();
+    }
     const params: [number, number, number, number] = [it.param1, it.param2, it.param3, it.param4];
     switch (it.command) {
       case CMD.DO_CHANGE_SPEED: {
@@ -393,19 +478,29 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
       case DO_SET_CAM_TRIGG_DIST:
         trig = Math.max(0, it.param1);
         trigAcc = 0;
-        if (trig > 0 && it.param3 === 1) out.photos++;
+        if (trig > 0 && it.param3 === 1) {
+          out.photos++;
+          shot(time.total);
+        }
         continue;
       case DO_DIGICAM_CONTROL:
         out.photos++;
+        shot(time.total);
         continue;
       case IMAGE_START_CAPTURE: {
         const total = Math.round(it.param3);
-        if (total > 0) out.photos += total;
-        else if (it.param2 > 0) {
+        if (total > 0) {
+          out.photos += total;
+          for (let j = 0; j < total; j++) shot(time.total + j * Math.max(0, it.param2));
+        } else if (it.param2 > 0) {
           capInterval = it.param2;
           capAcc = 0;
           out.photos++;
-        } else out.photos++;
+          shot(time.total);
+        } else {
+          out.photos++;
+          shot(time.total);
+        }
         continue;
       }
       case IMAGE_STOP_CAPTURE:
@@ -455,11 +550,19 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         legTo(it.x, it.y, Math.min(alt, rel(it)), v);
         stop();
         alt = 0;
+        mark();
         out.end = "land";
         break;
       }
       const talt = isLand || it.command === NAV_PAYLOAD_PLACE ? alt : rel(it);
-      legTo(it.x, it.y, talt, v);
+      const turns = it.command === NAV_LOITER_TURNS ? Math.max(0, it.param1) : 0;
+      const r = Math.abs(it.param3) || 30;
+      // Loiter turns: the vehicle flies to the nearest point on the circle, then
+      // around it (ArduCopter ModeAuto::circle_movetoedge_start); param3 < 0 turns counter-clockwise.
+      const from = isFinite(lat) && distanceM(it.x, it.y, lat, lon) > 0.5 ? bearingDeg(it.x, it.y, lat, lon) : (heading ?? 0);
+      const edge = turns > 0 ? destination(it.x, it.y, from, r) : null;
+      if (edge) legTo(edge.lat, edge.lon, talt, v);
+      else legTo(it.x, it.y, talt, v);
       if (isLand) {
         stop();
         land();
@@ -472,24 +575,37 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         break;
       }
       if (it.command === NAV_LOITER_TO_ALT) out.open = true;
-      if (it.command === NAV_LOITER_TURNS) {
-        const r = Math.abs(it.param3) || 30;
-        const around = Math.max(0, it.param1) * 2 * Math.PI * r;
+      if (turns > 0) {
         stop();
-        spend(around / v, "hold");
-        travelled(around);
+        const ccw = it.param3 < 0;
+        const steps = Math.max(8, Math.ceil(turns * 36));
+        const seg = (turns * 2 * Math.PI * r) / steps;
+        mark("hold");
+        for (let j = 1; j <= steps; j++) {
+          const t0 = time.total;
+          spend(seg / v, "hold");
+          travelled(seg, t0, time.total - t0);
+          const p = destination(it.x, it.y, from + ((ccw ? -360 : 360) * turns * j) / steps, r);
+          lat = p.lat;
+          lon = p.lon;
+          mark();
+        }
         heading = null;
       }
       const hold = def?.holdS ? Math.max(0, def.holdS(params)) : 0;
       if (hold > 0) {
         stop();
+        mark("hold");
         spend(hold, "hold");
+        mark();
       }
     } else if (def?.holdS) {
       const hold = Math.max(0, def.holdS(params));
       if (hold > 0) {
         stop();
+        mark("hold");
         spend(hold, "hold");
+        mark();
       }
     }
   }

@@ -37,6 +37,8 @@ import { fitWinchHolds, pv, winchTiming } from "../lib/delivery";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
 import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
+import { PreviewBar, PreviewButton } from "../components/plan/MissionPreview";
+import { openPreview } from "../lib/missionPreview";
 import { useEnergy } from "../lib/energyLearn";
 import { vehicleSpeeds } from "../lib/missionStats";
 import { FleetMissionButton, FleetMissionPanel } from "../components/FleetMissionPanel";
@@ -106,6 +108,9 @@ export function PlanView() {
   const height = s.settings.planH;
   const [sel, setSel] = useState<number[]>([]);
   const anchor = useRef<number | null>(null);
+
+  // The mission preview belongs to the Plan view: leaving it closes the preview.
+  useEffect(() => () => openPreview(false), []);
 
   // Selecting a marker on the map selects its row.
   useEffect(() => {
@@ -407,6 +412,7 @@ export function PlanView() {
         {layer === "mission" && <FleetMissionPanel />}
         {layer === "mission" && <MissionLibraryPanel plan={planNow} onOpen={(r) => apply(r)} />}
         <ImportPanel />
+        <PreviewBar />
       </div>
       {/* The mission dock spans the whole window, in front of the right tab rail (see planDock.ts). */}
       {root &&
@@ -436,6 +442,7 @@ export function PlanView() {
               <button className="btn h-6 px-2" onClick={() => flyPlanInSim(ensureHome(items))} disabled={items.length < 2} title={t("sim.flyPlanHint")} data-testid="plan-fly-sim">
                 <FlaskConical size={13} /> {t("sim.flyPlan")}
               </button>
+              <PreviewButton disabled={items.length < 2} />
               <Sep />
               <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("planImport.openHint")}>
                 <FolderOpen size={13} />
