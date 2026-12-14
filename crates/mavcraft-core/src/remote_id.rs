@@ -160,40 +160,85 @@ pub fn luhn36(s: &str) -> Option<char> {
     Some(BASE36[((36 - sum % 36) % 36) as usize] as char)
 }
 
+/// An EU-format operator number split up: the 16 public characters and the
+/// 3 secret ones, in canonical case (country in capitals, the rest lower
+/// case). EU and UK (`GBR`) numbers share this format: `CCC` (country) + 12
+/// characters + check character, then the 3 secret characters, typed with a
+/// `-`, a space or nothing in between. `None` when the text isn't shaped
+/// like one.
+fn eu_style_parts(s: &str) -> Option<(String, String)> {
+    let c: Vec<char> = s.chars().collect();
+    let (public, secret) = match c.len() {
+        19 => (&c[..16], &c[16..]),
+        20 if c[16] == '-' || c[16] == ' ' => (&c[..16], &c[17..]),
+        _ => return None,
+    };
+    if !public[..3].iter().all(|c| c.is_ascii_alphabetic())
+        || !public[3..]
+            .iter()
+            .chain(secret)
+            .all(|c| c.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    let country = public[..3].iter().map(|c| c.to_ascii_uppercase());
+    let rest = public[3..].iter().map(|c| c.to_ascii_lowercase());
+    Some((
+        country.chain(rest).collect(),
+        secret.iter().map(|c| c.to_ascii_lowercase()).collect(),
+    ))
+}
+
+/// Loosely shaped like an EU/UK number with (part of) its secret part:
+/// country letters, about 13 characters, then a `-` or space and a few more
+/// characters, or 3 letters and 14 to 17 letters/digits run together.
+fn looks_eu_style(s: &str) -> bool {
+    let c: Vec<char> = s.chars().collect();
+    if c.len() < 4 || !c[..3].iter().all(|c| c.is_ascii_alphabetic()) {
+        return false;
+    }
+    if let Some(i) = c.iter().position(|&c| c == '-' || c == ' ') {
+        return (15..=17).contains(&i) && (1..=5).contains(&(c.len() - i - 1));
+    }
+    (17..=20).contains(&c.len()) && c.iter().all(|c| c.is_ascii_alphanumeric())
+}
+
 /// Check an operator id as typed and give the text to broadcast (`None`
-/// when empty). EU numbers are `CCC` (country) + 12 characters + check
-/// character, then `-` and 3 secret characters that are never broadcast.
+/// when empty). An EU or UK number's 3 secret characters are never
+/// broadcast, whatever region is picked and however it was typed: anything
+/// shaped like one has its check character verified and only its first 16
+/// characters go out.
 pub fn operator_id_broadcast(region: Region, typed: &str) -> Result<Option<String>, IdProblem> {
     let s = typed.trim();
     if s.is_empty() {
         return Ok(None);
     }
+    if let Some((public, secret)) = eu_style_parts(s) {
+        let p: Vec<char> = public.chars().collect();
+        let base: String = p[3..15].iter().collect();
+        if luhn36(&format!("{base}{secret}")) != Some(p[15]) {
+            return Err(IdProblem::Checksum);
+        }
+        return Ok(Some(public));
+    }
+    if looks_eu_style(s) {
+        // Shaped like an EU/UK number but malformed (a wrong character, or
+        // too few or too many secret characters): sending it as typed could
+        // give away all or part of the secret.
+        return Err(IdProblem::Format);
+    }
     if !s.chars().all(|c| c.is_ascii_graphic()) {
         return Err(IdProblem::BadChars);
     }
-    if region != Region::Eu {
-        return if s.len() > 20 {
-            Err(IdProblem::TooLong)
-        } else {
-            Ok(Some(s.to_string()))
-        };
-    }
-    let lower = |c: char| c.is_ascii_digit() || c.is_ascii_lowercase();
-    let (public, secret) = s.split_once('-').ok_or(IdProblem::Format)?;
-    let p: Vec<char> = public.chars().collect();
-    let ok = p.len() == 16
-        && secret.len() == 3
-        && p[..3].iter().all(|c| c.is_ascii_uppercase())
-        && p[3..].iter().all(|&c| lower(c))
-        && secret.chars().all(lower);
-    if !ok {
+    if region == Region::Eu {
+        // Not an EU number with its secret part (missing, or wrong shape).
         return Err(IdProblem::Format);
     }
-    let base: String = p[3..15].iter().collect();
-    if luhn36(&format!("{base}{secret}")) != Some(p[15]) {
-        return Err(IdProblem::Checksum);
+    if s.len() > 20 {
+        Err(IdProblem::TooLong)
+    } else {
+        Ok(Some(s.to_string()))
     }
-    Ok(Some(public.to_string()))
 }
 
 /// Characters a serial number may use (ANSI/CTA-2063-A: no O and no I).
@@ -792,11 +837,75 @@ mod tests {
             operator_id_broadcast(Region::Eu, "FIN87astrdge12k8"),
             Err(IdProblem::Format)
         );
+        // Case is forgiven and put back to the canonical form.
         assert_eq!(
-            operator_id_broadcast(Region::Eu, "fin87astrdge12k8-xyz"),
-            Err(IdProblem::Format)
+            operator_id_broadcast(Region::Eu, "fin87ASTRDGE12K8-XYZ"),
+            Ok(Some("FIN87astrdge12k8".into()))
         );
         assert_eq!(operator_id_broadcast(Region::Eu, "  "), Ok(None));
+    }
+
+    /// The 3 secret characters must never go out, whatever region is picked
+    /// and however the number was typed (UK numbers use the same format).
+    #[test]
+    fn secret_part_never_broadcast() {
+        let uk = format!("GBR87astrdge12k{}", luhn36("87astrdge12kabc").unwrap());
+        for region in [Region::Eu, Region::Faa, Region::Other] {
+            for typed in [
+                "FIN87astrdge12k8-xyz",
+                "FIN87astrdge12k8xyz",
+                "FIN87astrdge12k8 xyz",
+                " FIN87astrdge12k8-xyz ",
+            ] {
+                assert_eq!(
+                    operator_id_broadcast(region, typed),
+                    Ok(Some("FIN87astrdge12k8".into())),
+                    "{region:?} {typed:?}"
+                );
+            }
+            for typed in [format!("{uk}-abc"), format!("{uk}abc")] {
+                assert_eq!(
+                    operator_id_broadcast(region, &typed),
+                    Ok(Some(uk.clone())),
+                    "{region:?} {typed:?}"
+                );
+            }
+            // A typo in the secret part: send nothing rather than the secret.
+            assert_eq!(
+                operator_id_broadcast(region, "FIN87astrdge12k8xya"),
+                Err(IdProblem::Checksum),
+                "{region:?}"
+            );
+            assert_eq!(
+                operator_id_broadcast(region, "FIN87astrdge12k8-xya"),
+                Err(IdProblem::Checksum),
+                "{region:?}"
+            );
+        }
+        // Malformed EU/UK-shaped numbers are refused rather than sent as
+        // typed, which would leak (part of) the secret.
+        for region in [Region::Eu, Region::Faa, Region::Other] {
+            for typed in [
+                "FIN87astrdge12k!-xyz",
+                "FIN87astrdge12k8-xy",
+                "FIN87astrdge12k8-xyzw",
+                "FIN87astrdge12k8xy",
+                "FIN87astrdge12k8x",
+                "FIN87astrdge12k-xyz",
+                "FIN87astrdge12k8 xy",
+            ] {
+                assert_eq!(
+                    operator_id_broadcast(region, typed),
+                    Err(IdProblem::Format),
+                    "{region:?} {typed:?}"
+                );
+            }
+        }
+        // The public part alone is fine outside the EU setting.
+        assert_eq!(
+            operator_id_broadcast(Region::Other, "GBR87astrdge12k8"),
+            Ok(Some("GBR87astrdge12k8".into()))
+        );
     }
 
     #[test]
