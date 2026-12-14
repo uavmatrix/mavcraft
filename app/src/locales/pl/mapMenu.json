@@ -52,6 +52,7 @@
   "measure": "Zmierz odległość stąd",
   "measureHint": "Kliknij, aby ustawić koniec; kliknij ponownie lub Esc, aby wyczyścić",
   "measureClick": "Kliknij, aby ustalić",
+  "groundAmsl": "Teren {{v}} n.p.m.",
   "copy": "Kopiuj współrzędne",
   "copied": "Skopiowano {{text}}",
   "copyFailed": "Nie udało się skopiować do schowka",

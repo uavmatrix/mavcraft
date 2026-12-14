@@ -75,6 +75,20 @@ export interface SceneOptions {
   onUserCamera: () => void;
   /** Synthetic vision: the camera rides on the vehicle and is set by fpvView(); no own icon, trail or input. */
   fpv?: boolean;
+  /** Right-click (not a right-drag): where on screen (client px) and what was under the mouse. */
+  onContext?: (x: number, y: number, at: GroundPick) => void;
+  /** Fly map left click on the ground (not on a pin); true when it was used. */
+  onFlyClick?: (at: GroundPick) => void;
+  /** Mouse moved over the scene; `pick` finds the ground under it (only call it when needed). */
+  onHover?: (pick: () => GroundPick | null) => void;
+}
+
+/** A point picked in the scene: the ground, or a building's surface when buildings are on. */
+export interface GroundPick {
+  lat: number;
+  lon: number;
+  /** Height above sea level (m), undone of exaggeration; null when unknown. */
+  amsl: number | null;
 }
 
 export interface Sources {
@@ -931,15 +945,36 @@ export class Scene3D {
   }
 
   private groundAt(pos: Cartesian2): { lat: number; lon: number } | null {
+    const p = this.pickAt(pos);
+    return p ? { lat: p.lat, lon: p.lon } : null;
+  }
+
+  /**
+   * What is under a screen point: a building's surface when the buildings
+   * layer is under the mouse (depth buffer), else the terrain. Heights come
+   * back above sea level, with exaggeration undone.
+   */
+  pickAt(pos: Cartesian2): GroundPick | null {
     const scene = this.widget.scene;
     let c: Cartesian3 | undefined;
-    if (scene.globe.show) {
+    if (this.tileset && scene.pickPositionSupported) {
+      const hit = scene.pick(pos);
+      if (hit && (hit.tileset === this.tileset || hit.primitive === this.tileset)) c = scene.pickPosition(pos);
+    }
+    if (!c && scene.globe.show) {
       const ray = scene.camera.getPickRay(pos);
       c = ray ? scene.globe.pick(ray, scene) : undefined;
-    } else if (scene.pickPositionSupported) c = scene.pickPosition(pos);
+    } else if (!c && scene.pickPositionSupported) c = scene.pickPosition(pos);
     if (!c) return null;
     const g = Cartographic.fromCartesian(c);
-    return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude) };
+    if (!g) return null;
+    const lat = CMath.toDegrees(g.latitude);
+    const lon = CMath.toDegrees(g.longitude);
+    const k = this.sources.exaggeration || 1;
+    // From far away the ground is drawn from coarse tiles: its height there means nothing.
+    const near = Cartesian3.distance(scene.camera.positionWC, c) < 20000;
+    const amsl = near && Number.isFinite(g.height) ? g.height / k - geoidHeight(lat, lon) : null;
+    return { lat, lon, amsl };
   }
 
   private wireInput() {
@@ -974,6 +1009,7 @@ export class Scene3D {
       const d = this.drag;
       if (!d) {
         if (this.opts.editable) scene.canvas.style.cursor = this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
+        this.opts.onHover?.(() => this.pickAt(e.endPosition));
         return;
       }
       d.moved = true;
@@ -1014,11 +1050,25 @@ export class Scene3D {
     h.setInputAction(end, ScreenSpaceEventType.LEFT_UP);
     h.setInputAction(end, ScreenSpaceEventType.LEFT_UP, KeyboardEventModifier.SHIFT);
     h.setInputAction((e: { position: Cartesian2 }) => {
-      if (!this.opts.editable) return;
+      if (!this.opts.editable) {
+        const at = this.opts.onFlyClick ? this.pickAt(e.position) : null;
+        if (at) this.opts.onFlyClick!(at);
+        return;
+      }
       if (this.pickPin(e.position) !== null) return;
       const g = this.groundAt(e.position);
       if (g) this.opts.onClickGround(g.lat, g.lon);
     }, ScreenSpaceEventType.LEFT_CLICK);
+    // Right-click (Cesium leaves out a right-drag, which zooms): the map menu.
+    h.setInputAction((e: { position: Cartesian2 }) => {
+      if (!this.opts.onContext) return;
+      const at = this.pickAt(e.position);
+      if (!at) return;
+      const r = scene.canvas.getBoundingClientRect();
+      this.opts.onContext(r.left + e.position.x, r.top + e.position.y, at);
+    }, ScreenSpaceEventType.RIGHT_CLICK);
+    // No browser menu over the scene.
+    scene.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 }
 

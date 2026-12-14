@@ -52,6 +52,7 @@
   "measure": "Entfernung ab hier messen",
   "measureHint": "Klicken, um das Ende zu setzen; erneut klicken oder Esc zum Löschen",
   "measureClick": "Zum Festlegen klicken",
+  "groundAmsl": "Boden {{v}} über dem Meeresspiegel",
   "copy": "Koordinaten kopieren",
   "copied": "{{text}} kopiert",
   "copyFailed": "Konnte nicht in die Zwischenablage kopiert werden",

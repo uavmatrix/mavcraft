@@ -52,6 +52,7 @@
   "measure": "Ukur jarak dari sini",
   "measureHint": "Klik untuk menentukan ujung; klik lagi atau Esc untuk menghapus",
   "measureClick": "Klik untuk mengunci",
+  "groundAmsl": "Tanah {{v}} di atas permukaan laut",
   "copy": "Salin koordinat",
   "copied": "Disalin {{text}}",
   "copyFailed": "Tidak dapat menyalin ke papan klip",

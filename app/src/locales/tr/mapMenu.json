@@ -52,6 +52,7 @@
   "measure": "Buradan mesafe ölç",
   "measureHint": "Bitişi ayarlamak için tıklayın; temizlemek için tekrar tıklayın veya Esc",
   "measureClick": "Sabitlemek için tıklayın",
+  "groundAmsl": "Zemin deniz seviyesinden {{v}} yukarıda",
   "copy": "Koordinatları kopyala",
   "copied": "{{text}} kopyalandı",
   "copyFailed": "Panoya kopyalanamadı",

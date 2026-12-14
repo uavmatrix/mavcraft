@@ -52,6 +52,7 @@
   "measure": "Đo khoảng cách từ đây",
   "measureHint": "Nhấp để đặt điểm cuối; nhấp lại hoặc Esc để xóa",
   "measureClick": "Nhấp để cố định",
+  "groundAmsl": "Mặt đất cao {{v}} so với mực nước biển",
   "copy": "Sao chép tọa độ",
   "copied": "Đã sao chép {{text}}",
   "copyFailed": "Không sao chép được vào bộ nhớ tạm",

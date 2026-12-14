@@ -28,6 +28,8 @@ export interface MapMenuAt {
   y: number;
   lat: number;
   lon: number;
+  /** The 3D map: height of the clicked ground or roof above sea level (m). */
+  amsl?: number | null;
 }
 
 export type CoordsFor = "flyTo" | "roi";

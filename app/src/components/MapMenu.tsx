@@ -54,6 +54,7 @@ import {
 } from "../lib/mapTools";
 import { fmtDist, maxCircleSpeed, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
 import { live, useApp } from "../lib/store";
+import { fmtNum, unitOf } from "../lib/units";
 
 const JUMP_TAG = 600;
 
@@ -123,7 +124,7 @@ function Group({ children }: { children: React.ReactNode }) {
   return <div className="ps-8 pe-2 pb-1 max-h-[220px] overflow-y-auto">{children}</div>;
 }
 
-function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: number }) {
+function MapMenu({ x, y, lat, lon, amsl }: { x: number; y: number; lat: number; lon: number; amsl?: number | null }) {
   const { t } = useTranslation();
   const [sub, setSub] = useState<Sub>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -183,6 +184,7 @@ function MapMenu({ x, y, lat, lon }: { x: number; y: number; lat: number; lon: n
       <div ref={ref} role="menu" className="absolute panel bg-panel py-1 w-[268px] shadow-2xl max-h-[92vh] overflow-y-auto" style={pos} onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
         <div className="px-3 pt-1 pb-1.5 border-b border-line/70 mb-1 leading-tight">
           <div className="text-[11.5px] num font-semibold">{fmtLatLon(lat, lon).replace(/(\.\d{6})\d/g, "$1")}</div>
+          {amsl != null && Number.isFinite(amsl) && <div className="text-[10.5px] text-dim num">{t("mapMenu.groundAmsl", { v: `${fmtNum("alt", amsl, 0)} ${unitOf("alt")}` })}</div>}
           <div className="text-[10.5px] text-dim num truncate flex items-center gap-1.5">
             {tv.length === 1 && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: vehicleColor(tv[0].sysid) }} />}
             <span className="truncate">

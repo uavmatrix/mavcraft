@@ -52,6 +52,7 @@
   "measure": "Sukatin ang layo mula dito",
   "measureHint": "I-click para itakda ang dulo; i-click muli o pindutin ang Esc para i-clear",
   "measureClick": "I-click para ayusin",
+  "groundAmsl": "Lupa {{v}} sa ibabaw ng dagat",
   "copy": "Kopyahin ang mga coordinate",
   "copied": "Nakopya ang {{text}}",
   "copyFailed": "Hindi makopya sa clipboard",
