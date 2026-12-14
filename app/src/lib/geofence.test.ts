@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  geoClickAt,
+  useGeo,
   FENCE_CMD,
   RALLY_CMD,
   fenceProblems,
@@ -136,5 +138,29 @@ describe("geometry", () => {
     expect(homeBreaches([keepIn], { lat: 59.91, lon: 10.7 })).toBe(true);
     expect(homeBreaches([keepIn, newZone("polygon", false, home, 50)], home)).toBe(true);
     expect(homeBreaches([keepIn], null)).toBe(false);
+  });
+});
+
+describe("geoClickAt (a Plan map click, 2D or 3D)", () => {
+  it("leaves the click to the mission when the plan list is open", () => {
+    useGeo.setState({ layer: "mission", zones: [], rally: [], sel: null });
+    expect(geoClickAt(1, 2)).toBe(false);
+  });
+  it("adds a rally point while the rally list is open", () => {
+    useGeo.setState({ layer: "rally", rally: [], sel: null });
+    expect(geoClickAt(1, 2)).toBe(true);
+    expect(useGeo.getState().rally.map((r) => [r.lat, r.lon])).toEqual([[1, 2]]);
+    expect(useGeo.getState().sel).toEqual({ kind: "rally", i: 0 });
+  });
+  it("adds a corner on the selected polygon's nearest edge", () => {
+    const pts = [
+      { lat: 0, lon: 0 },
+      { lat: 0, lon: 1 },
+      { lat: 1, lon: 1 },
+      { lat: 1, lon: 0 },
+    ];
+    useGeo.setState({ layer: "fence", zones: [{ kind: "polygon", inclusion: true, points: pts, radius: 0 }], sel: { kind: "zone", i: 0 } });
+    expect(geoClickAt(-0.1, 0.5)).toBe(true);
+    expect(useGeo.getState().zones[0].points[1]).toEqual({ lat: -0.1, lon: 0.5 });
   });
 });
