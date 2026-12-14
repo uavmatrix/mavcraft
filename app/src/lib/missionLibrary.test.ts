@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import type { MissionItem } from "./core";
+import { defaultSite, groupMissions, missionAt, siteAt, siteChoices, type LibraryMission } from "./missionLibrary";
+
+const item = (over: Partial<MissionItem>): MissionItem => ({ seq: 0, frame: 3, command: 16, current: false, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 30, ...over }) as MissionItem;
+const sites = [
+  { id: "a", name: "Hamar quarry", lat: 60.8, lon: 11.1, radiusM: 300 },
+  { id: "b", name: "Elverum bridge", lat: 60.88, lon: 11.56, radiusM: 500 },
+];
+const m = (over: Partial<LibraryMission>): LibraryMission => ({ path: over.name ?? "x", name: "x", site: "", modifiedMs: 0, items: 3, home: null, at: null, lengthM: 0, fence: false, rally: 0, error: null, ...over });
+
+describe("mission library", () => {
+  it("places a mission by its home, else its first item with a position", () => {
+    expect(missionAt([item({ frame: 0, x: 60.8, y: 11.1 }), item({ x: 1, y: 1 })])).toEqual({ lat: 60.8, lon: 11.1 });
+    // No home: takeoff without a position is skipped, the waypoint counts.
+    expect(missionAt([item({ frame: 0 }), item({ command: 22 }), item({ x: 60.88, y: 11.56 })])).toEqual({ lat: 60.88, lon: 11.56 });
+    // DO_ commands carry no place.
+    expect(missionAt([item({ frame: 0 }), item({ command: 183, x: 5, y: 5 })])).toBeNull();
+  });
+
+  it("finds the logbook site a mission is in", () => {
+    expect(siteAt({ lat: 60.801, lon: 11.1 }, sites)?.name).toBe("Hamar quarry"); // ~111 m away
+    expect(siteAt({ lat: 60.81, lon: 11.1 }, sites)).toBeNull(); // ~1.1 km
+    expect(defaultSite([item({ frame: 0, x: 60.8805, y: 11.56 })], sites, null)).toBe("Elverum bridge");
+    // A mission opened from the library saves back to its own site.
+    expect(defaultSite([item({ frame: 0, x: 60.8805, y: 11.56 })], sites, { path: "p", name: "n", site: "Other" })).toBe("Other");
+  });
+
+  it("offers each site once", () => {
+    expect(siteChoices(["hamar quarry", "Test field"], sites)).toEqual(["Elverum bridge", "hamar quarry", "Test field"]);
+  });
+
+  it("groups by site, newest first, sites without a name last", () => {
+    const list = [m({ name: "Old", site: "B", modifiedMs: 1 }), m({ name: "New", site: "B", modifiedMs: 5 }), m({ name: "Loose", modifiedMs: 9 }), m({ name: "A1", site: "A", modifiedMs: 2 })];
+    const g = groupMissions(list, "", null);
+    expect(g.map((x) => x.site)).toEqual(["A", "B", ""]);
+    expect(g[1].missions.map((x) => x.name)).toEqual(["New", "Old"]);
+    expect(groupMissions(list, "new", null).map((x) => x.missions.map((y) => y.name))).toEqual([["New"]]);
+    expect(groupMissions(list, "b", null)[0].missions).toHaveLength(2); // site name matches too
+  });
+
+  it("puts the nearest site and mission first when there is a reference point", () => {
+    const list = [m({ name: "Far", site: "Elverum", at: { lat: 60.88, lon: 11.56 } }), m({ name: "Near", site: "Quarry", at: { lat: 60.8, lon: 11.1 } }), m({ name: "Nowhere", site: "Quarry" })];
+    const g = groupMissions(list, "", { lat: 60.8, lon: 11.1 });
+    expect(g.map((x) => x.site)).toEqual(["Quarry", "Elverum"]);
+    expect(g[0].missions.map((x) => x.name)).toEqual(["Near", "Nowhere"]);
+    expect(g[0].missions[0].distM).toBeCloseTo(0, 3);
+    expect(g[0].missions[1].distM).toBeNull();
+  });
+});

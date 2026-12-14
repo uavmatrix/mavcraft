@@ -41,6 +41,7 @@ mod logbook;
 mod logs;
 mod map3d;
 mod maps;
+mod missions;
 mod notch;
 mod open_files;
 mod review;
@@ -904,7 +905,7 @@ async fn mission_load() -> CmdResult<Option<Vec<MissionItem>>> {
 /// What the planner's Open button found in a file.
 #[derive(serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-enum Opened {
+pub(crate) enum Opened {
     /// A mission (`.plan` or `.waypoints`), with any fence and rally points.
     Mission {
         name: String,
@@ -2465,6 +2466,11 @@ pub fn run() {
             logbook::logbook_get,
             logbook::logbook_apply,
             logbook::logbook_export,
+            missions::missions_list,
+            missions::missions_save,
+            missions::missions_open,
+            missions::missions_move,
+            missions::missions_delete,
             logs::logs_configure,
             gcs_set_identity,
             signing_set,
