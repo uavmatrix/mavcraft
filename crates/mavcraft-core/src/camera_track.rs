@@ -137,6 +137,13 @@ impl TrackState {
         self.seen_active = false;
     }
 
+    /// Tracking started here before another vehicle was shown. It was
+    /// running then, so an idle status now means it has ended.
+    pub(crate) fn resumed(&mut self, kind: TrackKind) {
+        self.requested = Some(kind);
+        self.seen_active = true;
+    }
+
     pub(crate) fn stopped(&mut self) {
         *self = TrackState::default();
     }
@@ -242,10 +249,22 @@ impl Gcs {
         Ok(c)
     }
 
+    /// Ask for the status messages, or turn them off. The interval is per
+    /// component, not per camera, so it stays on while another camera of
+    /// the same component still tracks for us.
     fn tracking_status(&self, c: &crate::payload::CameraView, on: bool) {
+        let (image, geo) = if on {
+            (true, c.can_track_geo)
+        } else {
+            let s = self.inner.payload.lock().unwrap();
+            let busy = s.tracking_on(c.comp, c.device);
+            (!busy.0, c.can_track_geo && !busy.1)
+        };
         let us = if on { STATUS_INTERVAL_US } else { -1.0 };
-        self.message_interval(c.comp, MSG_CAMERA_TRACKING_IMAGE_STATUS, us);
-        if c.can_track_geo {
+        if image {
+            self.message_interval(c.comp, MSG_CAMERA_TRACKING_IMAGE_STATUS, us);
+        }
+        if geo {
             self.message_interval(c.comp, MSG_CAMERA_TRACKING_GEO_STATUS, us);
         }
     }
@@ -310,10 +329,12 @@ impl Gcs {
             MavCmd::MAV_CMD_CAMERA_STOP_TRACKING,
             [c.device as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         );
-        // Forget it either way: a refused stop still leaves nothing of ours running.
+        // A refused or unanswered stop may leave it tracking: keep the state
+        // and the status messages, so Stop stays offered for another try.
+        res?;
         self.set_requested(&c, None);
         self.tracking_status(&c, false);
-        res
+        Ok(())
     }
 }
 

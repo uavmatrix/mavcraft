@@ -93,10 +93,10 @@ describe("trackFrom and stopTracking", () => {
     usePayload.setState({ view: view([camera()]) });
     useApp.getState().setSettings({ videoTapAim: { u: { ...bind } } });
     expect(await trackFrom("u", { x: -1, y: -1 }, { x: 0, y: 0 }, 800)).toBe(true);
-    expect(invoke).toHaveBeenCalledWith("camera_track_rect", { part: { comp: 1, device: 1 }, x0: 0, y0: 0, x1: 0.5, y1: 0.5 });
+    expect(invoke).toHaveBeenCalledWith("camera_track_rect", { expect: 1, part: { comp: 1, device: 1 }, x0: 0, y0: 0, x1: 0.5, y1: 0.5 });
     expect(useApp.getState().settings.videoTapAim.u.camera).toEqual({ comp: 1, device: 1 });
     expect(await stopTracking("u")).toBe(true);
-    expect(invoke).toHaveBeenCalledWith("camera_stop_tracking", { part: { comp: 1, device: 1 } });
+    expect(invoke).toHaveBeenCalledWith("camera_stop_tracking", { expect: 1, part: { comp: 1, device: 1 } });
   });
   it("says why when the camera can't take a click", async () => {
     usePayload.setState({ view: view([camera({ can_track_point: false })]) });
@@ -112,6 +112,11 @@ describe("trackState", () => {
     const img = { active: true, error: false, coasting: true, mode: "rectangle" as const, point: null, rect: [0.1, 0.1, 0.3, 0.3] as [number, number, number, number], drawn_in_video: false, age_ms: 0 };
     const s = trackState(camera({ tracking: { requested: null, image: img, geo: null } }), null);
     expect(s).toMatchObject({ show: true, state: "coasting", rect: [0.1, 0.1, 0.3, 0.3] });
+  });
+  it("an error after tracking ended keeps the chip but draws no box", () => {
+    const img = { active: false, error: true, coasting: false, mode: "rectangle" as const, point: null, rect: [0.1, 0.1, 0.3, 0.3] as [number, number, number, number], drawn_in_video: false, age_ms: 0 };
+    const s = trackState(camera({ tracking: { requested: "rectangle", image: img, geo: null } }), null);
+    expect(s).toMatchObject({ show: true, state: "error", rect: null, point: null });
   });
   it("without a status: starting, then sent with no status; nothing once stopped", () => {
     const c = camera({ tracking: { requested: "point", image: null, geo: null } });

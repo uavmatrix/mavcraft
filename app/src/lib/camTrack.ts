@@ -79,16 +79,17 @@ export async function trackFrom(url: string, a: { x: number; y: number }, b: { x
   if (!binding.camera) setTapAimBinding(url, { camera: refOf(camera) });
   const part = refOf(camera);
   return req.kind === "rectangle"
-    ? send(() => core.cameraTrackRect(part, ...req.rect))
-    : send(() => core.cameraTrackPoint(part, req.x, req.y, req.radius));
+    ? send(() => core.cameraTrackRect(binding.sysid, part, ...req.rect))
+    : send(() => core.cameraTrackPoint(binding.sysid, part, req.x, req.y, req.radius));
 }
 
 /** Stop tracking on stream `url`'s camera. */
 export async function stopTracking(url: string): Promise<boolean> {
-  const parts = trackParts(useApp.getState().settings.videoTapAim[url], usePayload.getState().view);
-  if (!parts.ok) return false;
+  const binding = useApp.getState().settings.videoTapAim[url];
+  const parts = trackParts(binding, usePayload.getState().view);
+  if (!binding || !parts.ok) return false;
   const part = refOf(parts.camera);
-  return send(() => core.cameraStopTracking(part));
+  return send(() => core.cameraStopTracking(binding.sysid, part));
 }
 
 export type TrackState =
@@ -119,7 +120,9 @@ export function trackState(c: CameraView | null, sinceStart: number | null): Tra
   const img = t.image;
   if (img && (img.active || img.error)) {
     const state = img.error ? "error" : img.coasting ? "coasting" : "tracking";
-    return { show: true, state, kind: img.mode ?? t.requested, rect: img.rect, point: img.point, ours: true };
+    // An error after tracking ended keeps the chip but draws no box.
+    const draw = img.active;
+    return { show: true, state, kind: img.mode ?? t.requested, rect: draw ? img.rect : null, point: draw ? img.point : null, ours: true };
   }
   if (t.requested) {
     const state = sinceStart !== null && sinceStart < NO_STATUS_AFTER_MS ? "starting" : "noStatus";

@@ -1601,11 +1601,11 @@ export const core = {
   gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
   /** Point the gimbal at a spot in its picture: x, y -1..1 (right, down positive), field of view in degrees. */
   gimbalAimImage: (part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<void>("gimbal_aim_image", { part, x, y, hfov, vfov }),
-  /** Track the object at x, y (0..1 from the top left); radius 0..1 of the picture's width. */
-  cameraTrackPoint: (part: PartRef, x: number, y: number, radius: number) => invoke<void>("camera_track_point", { part, x, y, radius }),
-  /** Track the object inside a box: two opposite corners, 0..1 from the top left. */
-  cameraTrackRect: (part: PartRef, x0: number, y0: number, x1: number, y1: number) => invoke<void>("camera_track_rect", { part, x0, y0, x1, y1 }),
-  cameraStopTracking: (part: PartRef) => invoke<void>("camera_stop_tracking", { part }),
+  /** Track the object at x, y (0..1 from the top left); radius 0..1 of the picture's width. `expect`: the video's drone. */
+  cameraTrackPoint: (expect: number, part: PartRef, x: number, y: number, radius: number) => invoke<void>("camera_track_point", { expect, part, x, y, radius }),
+  /** Track the object inside a box: two opposite corners, 0..1 from the top left. `expect`: the video's drone. */
+  cameraTrackRect: (expect: number, part: PartRef, x0: number, y0: number, x1: number, y1: number) => invoke<void>("camera_track_rect", { expect, part, x0, y0, x1, y1 }),
+  cameraStopTracking: (expect: number, part: PartRef) => invoke<void>("camera_stop_tracking", { expect, part }),
   /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
   gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
   gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),

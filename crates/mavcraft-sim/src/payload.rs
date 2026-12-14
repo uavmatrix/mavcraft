@@ -33,6 +33,8 @@ pub(crate) struct Payload {
     /// Object tracking: what it follows, while it does.
     track: Option<Track>,
     since_track: f32,
+    /// Tracking ended by aiming by hand: say so once in the next tick.
+    track_ended: bool,
 }
 
 /// A tracked object. The gimbal turns to bring it to the centre, as a
@@ -66,6 +68,7 @@ impl Default for Payload {
             since_manager: 0.0,
             track: None,
             since_track: 0.0,
+            track_ended: false,
         }
     }
 }
@@ -111,6 +114,9 @@ impl Payload {
         }
         self.since_status += dt;
         self.since_manager += dt;
+        if std::mem::take(&mut self.track_ended) && self.track.is_none() {
+            out.push(self.tracking_status());
+        }
         if self.track.is_some() {
             self.since_track += dt;
             if self.since_track >= 0.2 {
@@ -348,7 +354,7 @@ impl Payload {
     /// Point at a location: aim down at it from `alt` metres up, `dn`/`de`
     /// metres north and east away.
     pub fn point_at(&mut self, dn: f32, de: f32, alt: f32, heading: f32) {
-        self.track = None;
+        self.end_track();
         let dist = (dn * dn + de * de).sqrt();
         self.retracted = false;
         self.rate = None;
@@ -359,10 +365,15 @@ impl Payload {
         );
     }
 
+    /// End tracking without a STOP command; one idle status follows.
+    fn end_track(&mut self) {
+        self.track_ended |= self.track.take().is_some();
+    }
+
     fn aim(&mut self, pitch: f32, yaw: f32, pr: f32, yr: f32, flags: u32, heading: f32) {
         use GimbalManagerFlags as F;
         // Moving the gimbal by hand ends tracking, as on a real tracking camera.
-        self.track = None;
+        self.end_track();
         if flags & F::GIMBAL_MANAGER_FLAGS_RETRACT.bits() != 0 {
             self.retracted = true;
             self.rate = None;
@@ -654,6 +665,29 @@ mod tests {
             &mut out,
         );
         let s = track_status(&out).unwrap();
+        assert_eq!(
+            s.tracking_status,
+            CameraTrackingStatusFlags::CAMERA_TRACKING_STATUS_FLAGS_IDLE
+        );
+        assert!(track_status(&p.tick(1.0, 0.0, 0.0)).is_none());
+    }
+
+    #[test]
+    fn aiming_by_hand_ends_tracking_with_one_idle_status() {
+        let mut p = Payload::default();
+        let mut out = Vec::new();
+        p.command(
+            &cmd(
+                MavCmd::MAV_CMD_CAMERA_TRACK_POINT,
+                [0.5, 0.5, 0.03, 0.0, 0.0, 0.0, 0.0],
+            ),
+            (255, 190),
+            0.0,
+            0.0,
+            &mut out,
+        );
+        p.point_at(10.0, 0.0, 20.0, 0.0);
+        let s = track_status(&p.tick(0.05, 0.0, 0.0)).unwrap();
         assert_eq!(
             s.tracking_status,
             CameraTrackingStatusFlags::CAMERA_TRACKING_STATUS_FLAGS_IDLE
