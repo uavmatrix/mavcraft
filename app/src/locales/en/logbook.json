@@ -223,7 +223,7 @@
     "allAircraft": "All aircraft",
     "operator": "Operator: {{name}} {{id}}",
     "period": "Period: {{from}} to {{to}}",
-    "generated": "Generated {{when}} by MavCraft GCS",
+    "generated": "Generated {{when}} by {{app}}",
     "page": "Page {{page}} of {{pages}}",
     "pageTotals": "Flights · hours   This page: {{page}}   Brought forward: {{carried}}   Total: {{total}}",
     "colTakeoff": "Take-off",

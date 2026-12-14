@@ -15,6 +15,7 @@
 //
 // Times are the computer's local time with the UTC offset, so the file is
 // unambiguous wherever it is read.
+import branding from "../branding.json";
 import { winAnsi, PdfDoc, table, type Column } from "./pdf";
 import {
   aircraftName,
@@ -232,7 +233,7 @@ export function flightsPdf(flights: Flight[], scope: FlightLogScope, c: ExportCt
       scope.pilot ? t("logbook.pdf.pilot", { name: scope.pilot, licence: pilot?.licence || "—" }) : t("logbook.pdf.allPilots"),
       scope.aircraft ? t("logbook.pdf.aircraft", { name: describeAircraft(data.aircraft[scope.aircraft], c) }) : t("logbook.pdf.allAircraft"),
       first !== undefined ? t("logbook.pdf.period", { from: localDate(scope.fromMs ?? first), to: localDate(scope.toMs ? scope.toMs - 1 : last!) }) : "",
-      t("logbook.pdf.generated", { when: isoLocal(c.nowMs) }),
+      t("logbook.pdf.generated", { when: isoLocal(c.nowMs), app: branding.name }),
     ]);
     const cols: Column[] = [
       { title: t("logbook.col.date"), weight: 7 },
@@ -323,7 +324,7 @@ export function aircraftPdf(key: string, c: ExportCtx): string {
       a?.fcSerial ? t("logbook.pdf.fcSerial", { serial: a.fcSerial }) : "",
       t("logbook.pdf.totals", { flights: totals.flights, hours: fmtHours(totals.airS) }),
       data.settings.operator || data.settings.operatorId ? t("logbook.pdf.operator", { name: data.settings.operator, id: data.settings.operatorId }) : "",
-      t("logbook.pdf.generated", { when: isoLocal(c.nowMs) }),
+      t("logbook.pdf.generated", { when: isoLocal(c.nowMs), app: branding.name }),
     ]);
     const section = (title: string) => {
       if (y > doc.h - 120) {
