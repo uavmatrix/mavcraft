@@ -9,6 +9,8 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, KeyRound, Minus, Plus } from "lucide-react";
 import { Scene3D, type Picked, type SourceProblem } from "./scene";
 import { tools3d } from "./tools3d";
+import { shapes3d } from "./shapes3d";
+import { geoClickAt } from "../../lib/geofence";
 import { useMapTools } from "../../lib/mapTools";
 import type { MissionItem } from "../../lib/core";
 import { resolveMap } from "../../lib/maps";
@@ -75,6 +77,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     void loadKeys();
     let scene: Scene3D;
     let tools: ReturnType<typeof tools3d> | null = null;
+    let shapes: ReturnType<typeof shapes3d> | null = null;
     try {
       scene = new Scene3D(el.current!, {
         editable,
@@ -87,7 +90,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
           s.set({ mission: items, missionDirty: true, selectedWp: seq });
         },
         onSelectWp: (seq) => useApp.getState().set({ selectedWp: seq }),
-        onClickGround: (lat, lon) => void addWaypointAt(lat, lon),
+        // The fence or rally list takes the click when open, as on the 2D Plan map.
+        onClickGround: (lat, lon) => void (geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
         onCamera: (heading, pitch) => setCam({ heading, pitch }),
         onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
         // Fly: the same right-click menu and map tools as the 2D map.
@@ -106,6 +110,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         onPick: editable ? undefined : pickThing,
       });
       if (!editable) tools = tools3d(scene);
+      shapes = shapes3d(scene, !editable);
     } catch {
       setFailed(true);
       return;
@@ -139,6 +144,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       last = now;
       const t = live.t;
       const app = useApp.getState();
+      shapes?.frame();
       if (!editable) {
         tools?.frame();
         const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
@@ -170,6 +176,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       cancelAnimationFrame(raf);
       offMoveEnd?.();
       tools?.remove();
+      shapes?.remove();
       // Kept only when the page is left; switching 3D off forgets it, so 3D
       // next opens where the 2D map is looking.
       if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);
