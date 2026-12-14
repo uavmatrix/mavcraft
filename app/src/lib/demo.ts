@@ -7,7 +7,7 @@ import { core, onDemoEnded } from "./core";
 import { autoDetect, errorText, rememberLink } from "./actions";
 import { live, useApp } from "./store";
 import { linkLabel } from "./linkLabel";
-import { forgetLoadedFleet } from "./savedFleets";
+import { forgetLoadedFleet, isReplayLink } from "./savedFleets";
 
 /** Set while a simulator starts, so its link opening doesn't clear the demo flag. */
 let starting = false;
@@ -21,9 +21,26 @@ let endedWhileStarting = false;
  * the bench streaming to 14550) would end the demo at once and reconnect,
  * which is the very link the user just left. Cleared when a real link opens.
  */
-let userLeftLink = false;
+// Kept in localStorage, so a Disconnect in a pop-out window counts when Demo
+// starts in the main window (and the other way round).
+const LEFT_KEY = "mvx.demo.userLeftLink";
+const userLeftLink = () => {
+  try {
+    return localStorage.getItem(LEFT_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const setUserLeftLink = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(LEFT_KEY, "1");
+    else localStorage.removeItem(LEFT_KEY);
+  } catch {
+    /* no storage: the demo watches as before */
+  }
+};
 export function userDisconnected() {
-  userLeftLink = true;
+  setUserLeftLink(true);
 }
 
 /**
@@ -36,7 +53,7 @@ export const unmuteDemo = () => void (muted = false);
 
 /** The link to keep an ear on for a real vehicle while the demo runs (none after a Disconnect). */
 function watchedLink(): string | undefined {
-  if (userLeftLink) return undefined;
+  if (userLeftLink()) return undefined;
   const s = useApp.getState();
   const current = s.connected && !s.demo ? s.linkUrl : null;
   const candidates = [current, s.settings.lastLink, "udpin:0.0.0.0:14550"];
@@ -101,9 +118,9 @@ let wired = false;
 export function wireDemo() {
   if (wired) return;
   wired = true;
-  // A real link opened: the next demo may watch for a vehicle again.
+  // A real link opened (not a log replay): the next demo may watch for a vehicle again.
   useApp.subscribe((s, prev) => {
-    if (s.connected && !s.demo && !starting && !(prev.connected && !prev.demo)) userLeftLink = false;
+    if (s.connected && !s.demo && !starting && !(prev.connected && !prev.demo) && !isReplayLink(s.linkUrl ?? "")) setUserLeftLink(false);
   });
   void onDemoEnded((e) => {
     if (starting) endedWhileStarting = true;

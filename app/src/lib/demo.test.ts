@@ -16,15 +16,25 @@ vi.mock("./core", () => ({
   },
 }));
 
+// The node test runner has no localStorage: a small one, shared like the windows' storage.
+const store = new Map<string, string>();
+vi.stubGlobal("localStorage", {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, String(v)),
+  removeItem: (k: string) => void store.delete(k),
+});
+
 import { useApp } from "./store";
 import { startDemoMode, userDisconnected, wireDemo } from "./demo";
 
 describe("demo mode and a vehicle still sending on the usual port", () => {
   beforeEach(() => {
     wireDemo();
+    store.clear();
     h.core.startDemoMode.mockReset().mockResolvedValue(undefined);
     useApp.getState().set({ connected: false, demo: false });
     useApp.getState().setSettings({ lastLink: "udpin:0.0.0.0:14550" });
+    useApp.getState().set({ linkUrl: "udpin:0.0.0.0:14550" });
   });
 
   it("watches the last UDP link for a real vehicle", async () => {
@@ -48,6 +58,23 @@ describe("demo mode and a vehicle still sending on the usual port", () => {
     useApp.getState().set({ connected: false });
     await startDemoMode();
     expect(h.core.startDemoMode).toHaveBeenLastCalledWith("udpin:0.0.0.0:14550");
+  });
+
+  it("a log replay doesn't count as a real link opening again", async () => {
+    useApp.getState().set({ connected: true, demo: false, linkUrl: "udpin:0.0.0.0:14550" });
+    userDisconnected();
+    useApp.getState().set({ connected: false });
+    useApp.getState().set({ connected: true, linkUrl: "replay:C:/logs/a.tlog" });
+    useApp.getState().set({ connected: false });
+    await startDemoMode();
+    expect(h.core.startDemoMode).toHaveBeenCalledWith(undefined);
+  });
+
+  it("a Disconnect in another window counts too", async () => {
+    // What userDisconnected() in a pop-out leaves in the shared storage.
+    localStorage.setItem("mvx.demo.userLeftLink", "1");
+    await startDemoMode();
+    expect(h.core.startDemoMode).toHaveBeenCalledWith(undefined);
   });
 
   it("stays out of demo when a vehicle took over while it was starting", async () => {
