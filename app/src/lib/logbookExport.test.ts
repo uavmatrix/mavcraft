@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { csvField, flightsCsv, flightsPdf, aircraftPdf, isoLocal, place, recordsCsv, exportName } from "./logbookExport";
-import { wrap, winAnsi, textWidth } from "./pdf";
+import { wrap, winAnsi, textWidth, setGlyphRenderer, type GlyphRenderer } from "./pdf";
 import { aircraft, book, flight, part } from "./logbook.fixtures";
 
 const t = (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k);
@@ -65,7 +65,10 @@ describe("times and places", () => {
   });
 
   it("makes safe file names", () => {
-    expect(exportName("Flight log Kari Æ", "pdf", T0)).toMatch(/^flight-log-kari-\d{4}-\d\d-\d\d\.pdf$/);
+    expect(exportName("Flight log Kari Æ", "pdf", T0)).toMatch(/^flight-log-kari-æ-\d{4}-\d\d-\d\d\.pdf$/);
+    // Any language keeps its letters; path characters never get through.
+    expect(exportName("Журнал / Ивана: \"1\"", "csv", T0)).toMatch(/^журнал-ивана-1-\d{4}-\d\d-\d\d\.csv$/);
+    expect(exportName("../..", "csv", T0)).toMatch(/^\.\.-\.\.-\d{4}/);
   });
 });
 
@@ -83,7 +86,7 @@ function checkXref(pdf: string) {
   });
   for (let i = 0; i < pdf.length; i++) expect(pdf.charCodeAt(i)).toBeLessThan(256);
   // Stream lengths match.
-  for (const m of pdf.matchAll(/<< \/Length (\d+) >>\nstream\n/g)) {
+  for (const m of pdf.matchAll(/\/Length (\d+) >>\nstream\n/g)) {
     const at = m.index! + m[0].length;
     expect(pdf.slice(at + Number(m[1]), at + Number(m[1]) + 10)).toBe("\nendstream");
   }
@@ -114,5 +117,63 @@ describe("PDF", () => {
     expect(winAnsi("Æøå – “x” € ✓")).toBe("Æøå \x96 \x93x\x94 \x80 ?");
     expect(textWidth("A", 10)).toBeCloseTo(6.67);
     expect(wrap("one two three", textWidth("one two", 10), 10)).toEqual(["one two", "three"]);
+  });
+
+  it("keeps every line of long remarks", () => {
+    const c = ctx();
+    const long = Array.from({ length: 60 }, (_, i) => `word${i}`).join(" ") + " END-OF-REMARK";
+    const one = [flight({ id: "x", takeoffMs: T0, landingMs: T0 + 600_000, remarks: long })];
+    const pdf = flightsPdf(one, { pilot: "", aircraft: "" }, { ...c, data: { ...c.data, flights: one } });
+    checkXref(pdf);
+    expect(pdf).toContain("END-OF-REMARK");
+    expect(pdf).toContain("word59");
+  });
+});
+
+describe("PDF text in any language", () => {
+  afterEach(() => setGlyphRenderer(null));
+
+  /** A stand-in for the canvas renderer: half the size per character, a solid 8 × 4 mask. */
+  const fake: GlyphRenderer & { drawn: string[] } = {
+    drawn: [],
+    width: (s, size) => (Array.from(s).length * size) / 2,
+    mask(s, size, bold) {
+      fake.drawn.push(`${s}@${size}${bold ? "b" : ""}`);
+      return { w: 8, h: 4, bits: new Uint8Array(4).fill(0xff), widthPt: (Array.from(s).length * size) / 2, heightPt: size, ascentPt: size * 0.8 };
+    },
+  };
+
+  it("draws what Helvetica lacks as image masks, once per distinct text", () => {
+    setGlyphRenderer(fake);
+    fake.drawn.length = 0;
+    const c = ctx();
+    const fl = [
+      flight({ id: "a", takeoffMs: T0, landingMs: T0 + 600_000, pilot: "Иван Петров", site: "東京" }),
+      flight({ id: "b", takeoffMs: T0 + 3_600_000, landingMs: T0 + 4_200_000, pilot: "Иван Петров", site: "東京" }),
+    ];
+    const pdf = flightsPdf(fl, { pilot: "Иван Петров", aircraft: "" }, { ...c, data: { ...c.data, flights: fl, pilots: [{ name: "Иван Петров", licence: "" }] } });
+    checkXref(pdf);
+    expect(fake.drawn.some((d) => d.startsWith("Иван@"))).toBe(true);
+    expect(fake.drawn.some((d) => d.startsWith("東京@"))).toBe(true);
+    // Each distinct run (text, size, weight) is one mask object, used wherever it appears.
+    expect(new Set(fake.drawn).size).toBe(fake.drawn.length);
+    const masks = pdf.match(/\/ImageMask true/g) ?? [];
+    expect(masks.length).toBe(fake.drawn.length);
+    expect(pdf).toMatch(/\/XObject << \/G1 \d+ 0 R/);
+    expect(pdf).toMatch(/cm \/G1 Do Q/);
+    // No question marks stand in for the names.
+    expect(pdf).not.toContain("???");
+  });
+
+  it("measures mixed text with both fonts", () => {
+    setGlyphRenderer(fake);
+    expect(textWidth("AЖ", 10)).toBeCloseTo(6.67 + 5);
+    expect(wrap("Жжжж Жжжж", 25, 10)).toEqual(["Жжжж", "Жжжж"]);
+  });
+
+  it("gives the document title in UTF-16 when it isn't Latin-1", () => {
+    const c = { ...ctx(), t: (k: string) => (k === "logbook.pdf.flightLog" ? "Журнал" : k) };
+    const pdf = flightsPdf([], { pilot: "", aircraft: "" }, c as never);
+    expect(pdf).toContain("/Title <FEFF0416");
   });
 });

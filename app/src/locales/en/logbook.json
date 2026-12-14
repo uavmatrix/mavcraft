@@ -44,14 +44,14 @@
   },
   "noAircraft": {
     "title": "No aircraft yet",
-    "body": "A drone is added here after its first flight with MavCraft."
+    "body": "A drone is added here after its first flight with MavCraft. You can also add one by hand."
   },
   "simulated": "Simulated",
   "retired": "Retired",
   "manual": "Added by hand",
   "linkLostTip": "The link was lost before the drone disarmed. The flight ends at the last data received.",
   "gap": "{{time}} gap",
-  "gapTip": "No data for part of this flight. Air time only counts while data came in.",
+  "gapTip": "No telemetry for part of this flight. A gap between two airborne readings counts as air time (it was still flying); a gap that ends on the ground counts as none.",
   "reviewLog": "Open the recorded log",
   "edit": "Edit",
   "editFlight": "Edit flight",
@@ -247,5 +247,9 @@
     "atTotals": "At h · fl",
     "flights": "Flights",
     "none": "None."
-  }
+  },
+  "partRemoved": "removed",
+  "addAircraft": "Add aircraft",
+  "addAircraftHelp": "For a drone flown before you used this app, or one whose flight controller doesn't report a serial number. Its flights are added by hand.",
+  "type": "Type"
 }

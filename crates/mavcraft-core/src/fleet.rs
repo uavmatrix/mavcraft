@@ -1666,8 +1666,6 @@ impl Gcs {
                 f.pinned.insert(url.to_string(), s);
             }
             None => {
-                // An ordinary link now: not a simulator's.
-                f.sim_links.remove(url);
                 // Its simulator's trust ends with it (unless another link
                 // is pinned to the same id).
                 if let Some(s) = f.pinned.remove(url) {

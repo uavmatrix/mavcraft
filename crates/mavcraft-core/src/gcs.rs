@@ -677,6 +677,7 @@ impl Gcs {
     /// active vehicle was one of them, another vehicle becomes active.
     pub fn remove_link(&self, url: &str) -> Result<(), Error> {
         self.pin_link(url, None);
+        self.unmark_sim_link(url);
         let primary = self.link_url().as_deref() == Some(url);
         if primary {
             let next = {
@@ -728,7 +729,13 @@ impl Gcs {
     /// built-in simulator's `sysid`, or `None` for any link. The old links'
     /// pins go with them.
     pub fn connect_pinned(&self, cfg: &LinkConfig, sysid: Option<u8>) -> Result<(), Error> {
+        // A simulator link marked for the logbook just before (`mark_sim_link`)
+        // stays marked, also when it reopens at the old link's address.
+        let sim = self.is_sim_link(&cfg.to_url());
         self.disconnect();
+        if sim {
+            self.mark_sim_link(&cfg.to_url());
+        }
         self.pin_link(&cfg.to_url(), sysid);
         *self.inner.state.lock().unwrap() = VehicleState::new();
         *self.inner.params.lock().unwrap() = ParamStore::default();
@@ -763,6 +770,7 @@ impl Gcs {
             // A closed simulator link keeps no pin: a later link at the same
             // address may be anything.
             self.pin_link(&l.url, None);
+            self.unmark_sim_link(&l.url);
             l.halt();
             join_bounded(l.threads);
             self.op_link(&l.url, false);
@@ -770,6 +778,7 @@ impl Gcs {
         let link = self.inner.link.lock().unwrap().take();
         if let Some(link) = link {
             self.pin_link(&link.url, None);
+            self.unmark_sim_link(&link.url);
             link.halt();
             self.stop_replay();
             // Wake any running transaction so it gives up the link.

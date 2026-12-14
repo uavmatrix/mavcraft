@@ -145,10 +145,17 @@ pub struct Part {
     pub every_flights: Option<u32>,
     pub every_days: Option<u32>,
     /// When it was last serviced, replaced or fitted, and the aircraft's
-    /// totals at that moment.
+    /// totals at that moment. Worked out from `fitted_*` and the latest
+    /// service-type record of the part, so deleting a record undoes it.
     pub since_ms: i64,
     pub since_air_s: f64,
     pub since_flights: u32,
+    /// When it was fitted (added to the aircraft), with the totals then.
+    pub fitted_ms: i64,
+    pub fitted_air_s: f64,
+    pub fitted_flights: u32,
+    /// Taken off the aircraft but kept, because records name it.
+    pub removed: bool,
 }
 
 /// A maintenance record.
@@ -307,6 +314,12 @@ pub enum Op {
     SavePilots {
         pilots: Vec<Pilot>,
     },
+    /// Rename a pilot everywhere: the list, the current pilot, their
+    /// flights and the records they signed.
+    RenamePilot {
+        from: String,
+        to: String,
+    },
     /// Edit a flight, or add one typed by hand (`manual`, empty id).
     SaveFlight {
         flight: Flight,
@@ -383,6 +396,7 @@ impl Data {
                     name: String::new(),
                     kind: "airframe".into(),
                     since_ms: d.arm_ms,
+                    fitted_ms: d.arm_ms,
                     ..Default::default()
                 }],
                 ..Default::default()
@@ -453,6 +467,30 @@ impl Data {
         }
     }
 
+    /// Each part's last service: its latest service, replacement, repair or
+    /// rectification record (not before it was fitted), else its fitting.
+    fn recompute_parts(&mut self, key: &str) {
+        let Some(a) = self.aircraft.get_mut(key) else {
+            return;
+        };
+        for p in a.parts.iter_mut() {
+            let last = self
+                .records
+                .iter()
+                .filter(|r| {
+                    r.aircraft == key
+                        && r.part == p.id
+                        && r.resets_interval()
+                        && r.ms >= p.fitted_ms
+                })
+                .max_by_key(|r| r.ms);
+            (p.since_ms, p.since_air_s, p.since_flights) = match last {
+                Some(r) => (r.ms, r.air_s, r.flights),
+                None => (p.fitted_ms, p.fitted_air_s, p.fitted_flights),
+            };
+        }
+    }
+
     /// Apply a change from the UI. `now_ms`: the time for new records.
     pub fn apply(&mut self, op: Op, now_ms: i64) -> Result<(), String> {
         match op {
@@ -472,14 +510,41 @@ impl Data {
                     .filter(|p| !p.name.trim().is_empty())
                     .collect();
             }
+            Op::RenamePilot { from, to } => {
+                let to = to.trim().to_string();
+                if to.is_empty() {
+                    return Err("a pilot needs a name".into());
+                }
+                if to != from && self.pilots.iter().any(|p| p.name == to) {
+                    return Err(format!("{to} is already a pilot"));
+                }
+                let p = self
+                    .pilots
+                    .iter_mut()
+                    .find(|p| p.name == from)
+                    .ok_or("no such pilot")?;
+                p.name = to.clone();
+                if self.pilot == from {
+                    self.pilot = to.clone();
+                }
+                for f in self.flights.iter_mut().filter(|f| f.pilot == from) {
+                    f.pilot = to.clone();
+                }
+                for r in self.records.iter_mut().filter(|r| r.by == from) {
+                    r.by = to.clone();
+                }
+            }
             Op::SaveFlight { mut flight } => {
                 if flight.landing_ms < flight.takeoff_ms {
                     return Err("landing is before take-off".into());
                 }
+                let Some(a) = self.aircraft.get(&flight.aircraft) else {
+                    return Err("unknown aircraft".into());
+                };
+                // A flight typed by hand on a simulator's aircraft is simulated too.
+                let simulated = a.simulated;
                 if flight.id.is_empty() {
-                    if !self.aircraft.contains_key(&flight.aircraft) {
-                        return Err("unknown aircraft".into());
-                    }
+                    flight.simulated = simulated;
                     flight.id = self.new_id("f", flight.takeoff_ms);
                     flight.manual = true;
                     if flight.arm_ms == 0 {
@@ -502,7 +567,11 @@ impl Data {
                         .find(|f| f.id == flight.id)
                         .ok_or("no such flight")?;
                     if f.manual {
-                        *f = flight;
+                        *f = Flight {
+                            manual: true,
+                            simulated,
+                            ..flight
+                        };
                     } else {
                         // A recorded flight keeps what was measured; only
                         // what the user adds about it changes.
@@ -529,8 +598,29 @@ impl Data {
                     aircraft.key = self.new_id("manual", now_ms);
                     aircraft.first_seen_ms = now_ms;
                 }
+                let old = self
+                    .aircraft
+                    .get(&aircraft.key)
+                    .map(|a| a.parts.clone())
+                    .unwrap_or_default();
                 let mut seen = std::collections::BTreeSet::new();
                 for p in aircraft.parts.iter_mut() {
+                    match old.iter().find(|o| o.id == p.id && !p.id.is_empty()) {
+                        // Known part: when it was fitted doesn't change here.
+                        Some(o) => {
+                            p.fitted_ms = o.fitted_ms;
+                            p.fitted_air_s = o.fitted_air_s;
+                            p.fitted_flights = o.fitted_flights;
+                            p.removed = false;
+                        }
+                        // New part: fitted when the UI says (now, at the
+                        // aircraft's totals now).
+                        None => {
+                            p.fitted_ms = p.since_ms;
+                            p.fitted_air_s = p.since_air_s;
+                            p.fitted_flights = p.since_flights;
+                        }
+                    }
                     if p.id.is_empty() || !seen.insert(p.id.clone()) {
                         p.id = self.new_id("p", now_ms);
                         while !seen.insert(p.id.clone()) {
@@ -538,7 +628,22 @@ impl Data {
                         }
                     }
                 }
-                self.aircraft.insert(aircraft.key.clone(), aircraft);
+                // A part taken off that records name stays, marked removed,
+                // so those records still say which part the work was on.
+                for o in old {
+                    if !seen.contains(&o.id)
+                        && self
+                            .records
+                            .iter()
+                            .any(|r| r.aircraft == aircraft.key && r.part == o.id)
+                    {
+                        seen.insert(o.id.clone());
+                        aircraft.parts.push(Part { removed: true, ..o });
+                    }
+                }
+                let key = aircraft.key.clone();
+                self.aircraft.insert(key.clone(), aircraft);
+                self.recompute_parts(&key);
             }
             Op::DeleteAircraft { key } => {
                 if self.flights.iter().any(|f| f.aircraft == key) {
@@ -566,31 +671,30 @@ impl Data {
                     record.flights = n - after.len() as u32;
                     record.air_s = s - after.iter().map(|f| f.air_s).sum::<f64>();
                 }
-                if new && record.resets_interval() && !record.part.is_empty() {
-                    let a = self.aircraft.get_mut(&record.aircraft).unwrap();
-                    let p = a
+                if !record.part.is_empty()
+                    && !self.aircraft[&record.aircraft]
                         .parts
-                        .iter_mut()
-                        .find(|p| p.id == record.part)
-                        .ok_or("no such part")?;
-                    if record.ms >= p.since_ms {
-                        p.since_ms = record.ms;
-                        p.since_air_s = record.air_s;
-                        p.since_flights = record.flights;
-                    }
+                        .iter()
+                        .any(|p| p.id == record.part)
+                {
+                    return Err("no such part".into());
                 }
+                let key = record.aircraft.clone();
                 match self.records.iter_mut().find(|r| r.id == record.id) {
                     Some(r) => *r = record,
                     None => self.records.push(record),
                 }
                 self.records.sort_by_key(|r| r.ms);
+                self.recompute_parts(&key);
             }
             Op::DeleteRecord { id } => {
-                let before = self.records.len();
-                self.records.retain(|r| r.id != id);
-                if self.records.len() == before {
-                    return Err("no such record".into());
-                }
+                let i = self
+                    .records
+                    .iter()
+                    .position(|r| r.id == id)
+                    .ok_or("no such record")?;
+                let r = self.records.remove(i);
+                self.recompute_parts(&r.aircraft);
             }
             Op::SaveSites { sites } => {
                 let mut sites: Vec<Site> = sites
@@ -617,6 +721,8 @@ pub struct Book {
     pub data: Data,
     /// Why the file couldn't be read or written, for the UI.
     pub error: Option<String>,
+    /// The file is there but couldn't be read or kept aside: never saved over.
+    locked: bool,
 }
 
 impl Book {
@@ -627,20 +733,34 @@ impl Book {
             path: Some(path.clone()),
             ..Default::default()
         };
-        match std::fs::read_to_string(&path) {
-            Ok(text) => match serde_json::from_str::<Data>(&text) {
+        match std::fs::read(&path) {
+            Ok(bytes) => match serde_json::from_slice::<Data>(&bytes) {
                 Ok(d) => b.data = d,
                 Err(e) => {
                     let aside = path.with_extension(format!("json.bad-{now_ms}"));
-                    let _ = std::fs::rename(&path, &aside);
-                    b.error = Some(format!(
-                        "logbook unreadable ({e}); kept as {}",
-                        aside.display()
-                    ));
+                    match std::fs::rename(&path, &aside) {
+                        Ok(()) => {
+                            b.error = Some(format!(
+                                "logbook unreadable ({e}); kept as {}",
+                                aside.display()
+                            ))
+                        }
+                        // Couldn't move it aside: never write over it.
+                        Err(m) => {
+                            b.locked = true;
+                            b.error = Some(format!(
+                                "logbook unreadable ({e}) and could not be kept aside ({m}); not saving until it is fixed or moved"
+                            ));
+                        }
+                    }
                 }
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => b.error = Some(format!("logbook unreadable: {e}")),
+            // There but unreadable (permissions, locked): never write over it.
+            Err(e) => {
+                b.locked = true;
+                b.error = Some(format!("logbook unreadable: {e}; not saving over it"));
+            }
         }
         b
     }
@@ -654,6 +774,12 @@ impl Book {
         let Some(path) = &self.path else {
             return Ok(());
         };
+        if self.locked {
+            return Err(self
+                .error
+                .clone()
+                .unwrap_or_else(|| "logbook not saved".into()));
+        }
         let r = (|| -> std::io::Result<()> {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;
@@ -882,6 +1008,96 @@ mod tests {
         };
         d.apply(Op::SaveRecord { record: r }, 10_000_000).unwrap();
         assert_eq!(d.aircraft["fc:abc"].parts[1].since_ms, 5_000_000);
+
+        // Deleting the replacement undoes it: back to when it was fitted.
+        let id = d
+            .records
+            .iter()
+            .find(|r| r.action == "replacement")
+            .unwrap()
+            .id
+            .clone();
+        d.apply(Op::DeleteRecord { id }, 10_000_000).unwrap();
+        let p = &d.aircraft["fc:abc"].parts[1];
+        assert_eq!((p.since_ms, p.since_air_s, p.since_flights), (0, 0.0, 0));
+
+        // Taking the motor off keeps it, marked removed, since a record names it.
+        let mut a = d.aircraft["fc:abc"].clone();
+        a.parts.truncate(1);
+        d.apply(Op::SaveAircraft { aircraft: a }, 11_000_000)
+            .unwrap();
+        let parts = &d.aircraft["fc:abc"].parts;
+        assert_eq!(parts.len(), 2);
+        assert!(parts[1].removed && parts[1].name == "Front left motor");
+    }
+
+    #[test]
+    fn renaming_a_pilot_follows_their_flights_and_records() {
+        let mut d = Data::default();
+        d.apply(
+            Op::SetPilot {
+                name: "Kari".into(),
+            },
+            0,
+        )
+        .unwrap();
+        d.add_flight(&who("fc:abc"), draft(1_000, 100.0)).unwrap();
+        d.records.push(Record {
+            aircraft: "fc:abc".into(),
+            by: "Kari".into(),
+            ..Default::default()
+        });
+        d.apply(Op::SetPilot { name: "Ola".into() }, 0).unwrap();
+        assert!(d
+            .apply(
+                Op::RenamePilot {
+                    from: "Kari".into(),
+                    to: "Ola".into()
+                },
+                0
+            )
+            .is_err());
+        d.apply(
+            Op::SetPilot {
+                name: "Kari".into(),
+            },
+            0,
+        )
+        .unwrap();
+        d.apply(
+            Op::RenamePilot {
+                from: "Kari".into(),
+                to: "Kari Hansen".into(),
+            },
+            0,
+        )
+        .unwrap();
+        assert_eq!(d.pilot, "Kari Hansen");
+        assert_eq!(d.flights[0].pilot, "Kari Hansen");
+        assert_eq!(d.records[0].by, "Kari Hansen");
+        assert!(d.pilots.iter().any(|p| p.name == "Kari Hansen"));
+        assert!(!d.pilots.iter().any(|p| p.name == "Kari"));
+    }
+
+    #[test]
+    fn a_manual_flight_on_a_simulated_aircraft_is_simulated() {
+        let mut d = Data::default();
+        let mut w = who("sim:ardupilot/copter/2");
+        w.simulated = true;
+        d.add_flight(&w, draft(1_000, 100.0)).unwrap();
+        let f = Flight {
+            aircraft: "sim:ardupilot/copter/2".into(),
+            takeoff_ms: 10_000,
+            landing_ms: 70_000,
+            ..Default::default()
+        };
+        d.apply(Op::SaveFlight { flight: f }, 0).unwrap();
+        assert!(d.flights.iter().all(|f| f.simulated));
+        // Edited by hand, it stays simulated whatever the UI sends.
+        let mut f = d.flights.iter().find(|f| f.manual).unwrap().clone();
+        f.simulated = false;
+        d.apply(Op::SaveFlight { flight: f }, 0).unwrap();
+        assert!(d.flights.iter().all(|f| f.simulated));
     }
 
     #[test]
@@ -923,6 +1139,30 @@ mod tests {
         assert!(bad.error.is_some());
         assert!(dir.join("logbook.json.bad-3").exists());
         assert!(bad.data.flights.is_empty());
+        // Not UTF-8 at all: kept aside the same way.
+        std::fs::write(&path, [0xff, 0xfe, 0x00, 0x7b]).unwrap();
+        let bad = Book::open(path.clone(), 4);
+        assert!(bad.error.is_some());
+        assert!(dir.join("logbook.json.bad-4").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_unreadable_file_that_cant_be_kept_aside_is_never_saved_over() {
+        let dir =
+            std::env::temp_dir().join(format!("mavcraft-logbook-lock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // A non-empty folder already holds the aside name, so the bad file
+        // can't be renamed out of the way.
+        std::fs::create_dir_all(dir.join("logbook.json.bad-5")).unwrap();
+        std::fs::create_dir_all(dir.join("logbook.json.bad-5").join("x")).unwrap();
+        let path = dir.join("logbook.json");
+        std::fs::write(&path, "{ not json").unwrap();
+        let mut b = Book::open(path.clone(), 5);
+        assert!(b.error.is_some());
+        b.data.add_flight(&who("fc:abc"), draft(1_000, 100.0));
+        assert!(b.save().is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ not json");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -1,9 +1,32 @@
 // A small PDF writer for logbook exports: A4 pages, text in the standard
 // Helvetica fonts (no font files to embed), lines and filled boxes, and a
 // table that wraps cell text and continues on new pages. The document comes
-// out as a string with one character per byte (WinAnsiEncoding), which the
-// core writes as bytes.
+// out as a string with one character per byte, which the core writes as bytes.
+//
+// Helvetica covers Western European text (WinAnsiEncoding). Any other
+// characters (Cyrillic, Greek, CJK, Hebrew...) are drawn by a glyph renderer
+// the app sets (lib/pdfGlyphs.ts: the system's fonts on a canvas), as 1-bit
+// image masks painted in the text colour, so every name keeps its letters.
+// Without a renderer (tests) they become "?".
 import { HELVETICA, HELVETICA_BOLD } from "./pdfFontMetrics";
+
+/** Draws text Helvetica can't: its width in points, and a 1-bit mask of it. */
+export interface GlyphRenderer {
+  width(s: string, size: number, bold: boolean): number;
+  /**
+   * `s` at `size` points as a mask `w` × `h` pixels, rows top first, 1 bit
+   * per pixel, rows padded to whole bytes, bit set where there is ink. The
+   * mask covers `heightPt` points from `ascentPt` above the baseline down,
+   * and starts `leftPt` points left of the pen position.
+   */
+  mask(s: string, size: number, bold: boolean): { w: number; h: number; bits: Uint8Array; widthPt: number; heightPt: number; ascentPt: number; leftPt?: number } | null;
+}
+
+let glyphs: GlyphRenderer | null = null;
+/** Set (or clear) how text outside WinAnsi is drawn. */
+export function setGlyphRenderer(r: GlyphRenderer | null): void {
+  glyphs = r;
+}
 
 /** Unicode to WinAnsiEncoding (Windows-1252) for 0x80-0x9F; Latin-1 maps to itself. */
 const CP1252: Record<number, number> = {
@@ -13,21 +36,38 @@ const CP1252: Record<number, number> = {
   0x0153: 0x9c, 0x017e: 0x9e, 0x0178: 0x9f,
 };
 
+/** One character in WinAnsi, or null when the encoding lacks it. Tabs and line breaks become spaces. */
+function ansiOf(ch: string): string | null {
+  const c = ch.codePointAt(0)!;
+  if (c === 0x09 || c === 0x0a || c === 0x0d) return " ";
+  if ((c >= 0x20 && c <= 0x7e) || (c >= 0xa0 && c <= 0xff)) return ch;
+  if (CP1252[c] !== undefined) return String.fromCharCode(CP1252[c]);
+  return null;
+}
+
 /** Text as WinAnsi bytes (one char each); what the encoding lacks becomes "?". */
 export function winAnsi(s: string): string {
   let out = "";
+  for (const ch of s) out += ansiOf(ch) ?? "?";
+  return out;
+}
+
+/** Runs of `s`: WinAnsi text (`ansi`, encoded) or text Helvetica can't show (`other`, as given). */
+export function runs(s: string): ({ ansi: string } | { other: string })[] {
+  const out: ({ ansi: string } | { other: string })[] = [];
   for (const ch of s) {
-    const c = ch.codePointAt(0)!;
-    if (c === 0x09 || c === 0x0a || c === 0x0d) out += " ";
-    else if ((c >= 0x20 && c <= 0x7e) || (c >= 0xa0 && c <= 0xff)) out += ch;
-    else if (CP1252[c] !== undefined) out += String.fromCharCode(CP1252[c]);
-    else out += "?";
+    const a = ansiOf(ch) ?? (glyphs ? null : "?");
+    const last = out[out.length - 1];
+    if (a !== null) {
+      if (last && "ansi" in last) last.ansi += a;
+      else out.push({ ansi: a });
+    } else if (last && "other" in last) last.other += ch;
+    else out.push({ other: ch });
   }
   return out;
 }
 
-/** Width of `s` (already WinAnsi) in points at `size`. */
-export function textWidth(s: string, size: number, bold = false): number {
+function ansiWidth(s: string, size: number, bold: boolean): number {
   const w = bold ? HELVETICA_BOLD : HELVETICA;
   let sum = 0;
   for (let i = 0; i < s.length; i++) {
@@ -37,10 +77,17 @@ export function textWidth(s: string, size: number, bold = false): number {
   return (sum * size) / 1000;
 }
 
-/** Split `s` (WinAnsi) into lines no wider than `width`; long words are cut. */
+/** Width of plain text `s` in points at `size`. */
+export function textWidth(s: string, size: number, bold = false): number {
+  let sum = 0;
+  for (const r of runs(s)) sum += "ansi" in r ? ansiWidth(r.ansi, size, bold) : glyphs!.width(r.other, size, bold);
+  return sum;
+}
+
+/** Split plain text `s` into lines no wider than `width`; long words (and text without spaces) are cut between characters. */
 export function wrap(s: string, width: number, size: number, bold = false): string[] {
   const lines: string[] = [];
-  for (const para of s.split("\n")) {
+  for (const para of s.split(/\r?\n/)) {
     let line = "";
     for (const word of para.split(" ")) {
       const next = line ? `${line} ${word}` : word;
@@ -50,14 +97,14 @@ export function wrap(s: string, width: number, size: number, bold = false): stri
       }
       if (line) lines.push(line);
       line = "";
-      let w = word;
-      while (textWidth(w, size, bold) > width && w.length > 1) {
+      let w = Array.from(word);
+      while (w.length > 1 && textWidth(w.join(""), size, bold) > width) {
         let n = w.length - 1;
-        while (n > 1 && textWidth(w.slice(0, n), size, bold) > width) n--;
-        lines.push(w.slice(0, n));
+        while (n > 1 && textWidth(w.slice(0, n).join(""), size, bold) > width) n--;
+        lines.push(w.slice(0, n).join(""));
         w = w.slice(n);
       }
-      line = w;
+      line = w.join("");
     }
     lines.push(line);
   }
@@ -76,6 +123,9 @@ export class PdfDoc {
   private pages: string[][] = [];
   private cur: string[] | null = null;
   private title: string;
+  /** Image masks for text Helvetica can't show, by name (/G1...). */
+  private masks: NonNullable<ReturnType<GlyphRenderer["mask"]>>[] = [];
+  private maskIds = new Map<string, number>();
 
   constructor(title: string, size = A4_LANDSCAPE) {
     this.w = size.w;
@@ -107,12 +157,30 @@ export class PdfDoc {
     return this.cur!;
   }
 
-  /** Text with its baseline at `y` (from the top of the page). Plain text, any language; it is encoded here. */
-  text(x: number, y: number, s: string, size = 8, opts: { bold?: boolean; gray?: number; align?: "left" | "right" | "center"; encoded?: boolean } = {}): void {
-    const t = opts.encoded ? s : winAnsi(s);
-    const wdt = textWidth(t, size, opts.bold);
-    const x0 = opts.align === "right" ? x - wdt : opts.align === "center" ? x - wdt / 2 : x;
-    this.ops().push(`${n(opts.gray ?? 0)} g BT /${opts.bold ? "F2" : "F1"} ${n(size)} Tf ${n(x0)} ${n(this.h - y)} Td (${esc(t)}) Tj ET`);
+  /** Plain text, any language, with its baseline at `y` (from the top of the page). */
+  text(x: number, y: number, s: string, size = 8, opts: { bold?: boolean; gray?: number; align?: "left" | "right" | "center" } = {}): void {
+    const bold = !!opts.bold;
+    const wdt = textWidth(s, size, bold);
+    let cx = opts.align === "right" ? x - wdt : opts.align === "center" ? x - wdt / 2 : x;
+    const gray = n(opts.gray ?? 0);
+    for (const r of runs(s)) {
+      if ("ansi" in r) {
+        this.ops().push(`${gray} g BT /${bold ? "F2" : "F1"} ${n(size)} Tf ${n(cx)} ${n(this.h - y)} Td (${esc(r.ansi)}) Tj ET`);
+        cx += ansiWidth(r.ansi, size, bold);
+        continue;
+      }
+      const key = `${bold ? "b" : ""}${size}:${r.other}`;
+      let id = this.maskIds.get(key);
+      if (id === undefined) {
+        const m = glyphs!.mask(r.other, size, bold);
+        id = m ? this.masks.push(m) : 0;
+        this.maskIds.set(key, id);
+      }
+      const m = id ? this.masks[id - 1] : null;
+      // The mask is painted in the fill colour, its top `ascent` above the baseline.
+      if (m) this.ops().push(`q ${gray} g ${n(m.widthPt)} 0 0 ${n(m.heightPt)} ${n(cx - (m.leftPt ?? 0))} ${n(this.h - y + m.ascentPt - m.heightPt)} cm /G${id} Do Q`);
+      cx += glyphs!.width(r.other, size, bold);
+    }
   }
 
   line(x1: number, y1: number, x2: number, y2: number, width = 0.5, gray = 0.6): void {
@@ -128,19 +196,29 @@ export class PdfDoc {
   finish(): string {
     const pages = this.pages.length ? this.pages.map((p) => p.join("\n")) : [""];
     const objs: string[] = [];
-    // 1 catalog, 2 pages, 3 F1, 4 F2, 5 info, then per page: page, content.
+    // 1 catalog, 2 pages, 3 F1, 4 F2, 5 info, then per page: page, content;
+    // then the text masks.
     const pageIds = pages.map((_, i) => 6 + i * 2);
+    const maskBase = 6 + pages.length * 2;
+    const xobjects = this.masks.length ? ` /XObject << ${this.masks.map((_, i) => `/G${i + 1} ${maskBase + i} 0 R`).join(" ")} >>` : "";
     objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
     objs[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
     objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
     objs[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
-    objs[5] = `<< /Title (${esc(winAnsi(this.title))}) /Producer (logbook export) >>`;
+    objs[5] = `<< /Title ${pdfString(this.title)} /Producer (logbook export) >>`;
     pages.forEach((content, i) => {
       const id = pageIds[i];
       objs[id] =
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(this.w)} ${n(this.h)}] ` +
-        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${id + 1} 0 R >>`;
+        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xobjects} >> /Contents ${id + 1} 0 R >>`;
       objs[id + 1] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+    });
+    this.masks.forEach((m, i) => {
+      let data = "";
+      for (const b of m.bits) data += String.fromCharCode(b);
+      // ImageMask: a set bit paints (Decode [1 0]: 1 = ink).
+      objs[maskBase + i] =
+        `<< /Type /XObject /Subtype /Image /Width ${m.w} /Height ${m.h} /ImageMask true /BitsPerComponent 1 /Decode [1 0] /Length ${data.length} >>\nstream\n${data}\nendstream`;
     });
     let out = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
     const offsets: number[] = [];
@@ -154,6 +232,15 @@ export class PdfDoc {
     out += `trailer\n<< /Size ${objs.length} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
     return out;
   }
+}
+
+/** A text string for the document info: WinAnsi when it fits, else UTF-16BE with a byte order mark (any language). */
+function pdfString(s: string): string {
+  // PDFDocEncoding matches Latin-1 for these, so they can stay literal.
+  if (!/[^\x20-\x7e\xa0-\xff]/.test(s)) return `(${esc(s)})`;
+  let hex = "FEFF";
+  for (let i = 0; i < s.length; i++) hex += s.charCodeAt(i).toString(16).padStart(4, "0").toUpperCase();
+  return `<${hex}>`;
 }
 
 export interface Column {
@@ -172,8 +259,6 @@ export interface TableOpts {
   /** Lowest a row may end. */
   bottom: number;
   size?: number;
-  /** Most lines a cell shows; longer text ends in "…". */
-  maxLines?: number;
   /** Called before a new page starts (to close the page, e.g. page totals), with the rows on it. */
   onPageEnd?: (rows: number[], y: number) => void;
   /** Called after a new page is begun (headers). */
@@ -191,28 +276,21 @@ export function table(doc: PdfDoc, cols: Column[], rows: string[][], o: TableOpt
   let y = o.top;
   let onPage: number[] = [];
   const header = () => {
-    const hl = cols.map((c, i) => wrap(winAnsi(c.title), widths[i] - 2 * pad, size, true));
+    const hl = cols.map((c, i) => wrap(c.title, widths[i] - 2 * pad, size, true));
     const hh = Math.max(...hl.map((l) => l.length)) * lh + 2 * pad;
     doc.box(o.x, y, o.width, hh, 0.9);
     hl.forEach((lines, i) =>
       lines.forEach((l, k) => {
         const right = cols[i].align === "right";
-        doc.text(right ? xs[i] + widths[i] - pad : xs[i] + pad, y + pad + size + k * lh, l, size, { bold: true, align: right ? "right" : "left", encoded: true });
+        doc.text(right ? xs[i] + widths[i] - pad : xs[i] + pad, y + pad + size + k * lh, l, size, { bold: true, align: right ? "right" : "left" });
       }),
     );
     y += hh;
   };
   header();
   rows.forEach((row, r) => {
-    const cells = row.map((v, i) => {
-      let lines = wrap(winAnsi(v ?? ""), widths[i] - 2 * pad, size);
-      const max = o.maxLines ?? 4;
-      if (lines.length > max) {
-        lines = lines.slice(0, max);
-        lines[max - 1] = lines[max - 1].replace(/.?$/, "\x85");
-      }
-      return lines;
-    });
+    // Every line of every cell: a logbook export never drops text.
+    const cells = row.map((v, i) => wrap(v ?? "", widths[i] - 2 * pad, size));
     const rh = Math.max(1, ...cells.map((l) => l.length)) * lh + 2 * pad;
     if (y + rh > o.bottom && onPage.length) {
       o.onPageEnd?.(onPage, y);
@@ -225,7 +303,7 @@ export function table(doc: PdfDoc, cols: Column[], rows: string[][], o: TableOpt
     cells.forEach((lines, i) =>
       lines.forEach((l, k) => {
         const right = cols[i].align === "right";
-        doc.text(right ? xs[i] + widths[i] - pad : xs[i] + pad, y + pad + size + k * lh, l, size, { align: right ? "right" : "left", encoded: true });
+        doc.text(right ? xs[i] + widths[i] - pad : xs[i] + pad, y + pad + size + k * lh, l, size, { align: right ? "right" : "left" });
       }),
     );
     y += rh;

@@ -3,7 +3,7 @@
 // exports for the authorities (flight log CSV/PDF, technical log PDF).
 // Reminders stay quiet: a status on the aircraft, a row in the preflight
 // checklist and a dot on this page in the Tools list, never a pop-up.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { BookOpen, Download, LineChart, MapPin, Pencil, Plus, Search, Settings2, Trash2, Wrench, X } from "lucide-react";
@@ -34,9 +34,13 @@ import {
   type Pilot,
   type RecordAction,
   type Site,
+  fittedParts,
+  keepDraft,
 } from "../../lib/logbook";
 import { aircraftPdf, exportName, flightsCsv, flightsPdf, localDate, localTime, recordsCsv, type ExportCtx } from "../../lib/logbookExport";
 import { reviewLog } from "../../lib/logLibrary";
+import { setGlyphRenderer } from "../../lib/pdf";
+import { canvasGlyphs } from "../../lib/pdfGlyphs";
 import { definePrefs } from "../../lib/prefs";
 import { useApp } from "../../lib/store";
 import { inTauri } from "../../lib/core";
@@ -113,8 +117,16 @@ function useTypeName() {
 function useExportCtx(view: LogbookView): () => ExportCtx {
   const { t } = useTranslation();
   const typeName = useTypeName();
-  return () => ({ t: (k, o) => t(k, o ?? {}), data: view.data, light: view.light, typeName, nowMs: Date.now() });
+  return () => {
+    // PDFs draw names in any language with the system's fonts.
+    if (!glyphsSet) {
+      glyphsSet = true;
+      setGlyphRenderer(canvasGlyphs());
+    }
+    return { t: (k, o) => t(k, o ?? {}), data: view.data, light: view.light, typeName, nowMs: Date.now() };
+  };
 }
+let glyphsSet = false;
 
 async function save(name: string, pdf: boolean, text: string, toast: (k: "ok" | "error", s: string) => void, t: TFunction) {
   try {
@@ -564,10 +576,22 @@ function AircraftTab({ view }: { view: LogbookView }) {
     .sort((a, b) => Number(a.retired) - Number(b.retired) || (aircraftTotals(d, b.key).lastMs ?? 0) - (aircraftTotals(d, a.key).lastMs ?? 0));
   const [sel, setSel] = useState<string>(p.aircraft || list[0]?.key || "");
   const a = d.aircraft[sel] ?? list[0];
-  if (!list.length) return <Empty title={t("logbook.noAircraft.title")} body={t("logbook.noAircraft.body")} path={view.path} />;
+  const added = (key: string) => setSel(key);
+  if (!list.length)
+    return (
+      <div>
+        <Empty title={t("logbook.noAircraft.title")} body={t("logbook.noAircraft.body")} path={view.path} />
+        <div className="max-w-[520px] mx-auto px-3 pt-2">
+          <AddAircraft view={view} onAdded={added} />
+        </div>
+      </div>
+    );
   return (
     <div className="flex min-h-full">
       <div className="w-[260px] shrink-0 border-e border-line py-1">
+        <div className="mx-1.5 mb-1">
+          <AddAircraft view={view} onAdded={added} />
+        </div>
         {list.map((x) => {
           const tot = aircraftTotals(d, x.key);
           const due = dueParts(d, now, x.key);
@@ -599,6 +623,87 @@ function AircraftTab({ view }: { view: LogbookView }) {
   );
 }
 
+const CLASSES = ["copter", "plane", "rover", "boat", "sub", "other"] as const;
+
+/** An aircraft added by hand: one flown before MavCraft, or without a flight controller that reports a serial. */
+function AddAircraft({ view, onAdded }: { view: LogbookView; onAdded: (key: string) => void }) {
+  const { t } = useTranslation();
+  const typeName = useTypeName();
+  const toast = useApp((s) => s.toast);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [cls, setCls] = useState<string>("copter");
+  const [busy, setBusy] = useState(false);
+  if (!open)
+    return (
+      <button className="btn btn-ghost h-7 text-xs w-full justify-start" onClick={() => setOpen(true)}>
+        <Plus size={13} />
+        {t("logbook.addAircraft")}
+      </button>
+    );
+  const add = async () => {
+    const before = new Set(Object.keys(view.data.aircraft));
+    const now = Date.now();
+    const aircraft: Aircraft = {
+      key: "",
+      name: name.trim(),
+      firmware: "",
+      class: cls,
+      mavType: 0,
+      fcSerial: "",
+      model: "",
+      serial: "",
+      registration: "",
+      baseAirS: 0,
+      baseFlights: 0,
+      firstSeenMs: now,
+      lastSysid: 0,
+      retired: false,
+      simulated: false,
+      parts: [newPart("airframe", now, { airS: 0, flights: 0, lastMs: null })],
+    };
+    setBusy(true);
+    try {
+      await applyLogbook({ op: "saveAircraft", aircraft });
+      const key = Object.keys(useLogbook.getState().view?.data.aircraft ?? {}).find((k) => !before.has(k));
+      if (key) onAdded(key);
+      setOpen(false);
+      setName("");
+    } catch (e) {
+      toast("error", errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="flex flex-col gap-1.5 p-2 rounded bg-raised/50"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) void add();
+      }}
+    >
+      <input autoFocus className="input text-xs w-full" placeholder={t("logbook.name")} value={name} onChange={(e) => setName(e.target.value)} />
+      <select className="input text-xs w-full" value={cls} onChange={(e) => setCls(e.target.value)} aria-label={t("logbook.type")}>
+        {CLASSES.map((c) => (
+          <option key={c} value={c}>
+            {typeName(c)}
+          </option>
+        ))}
+      </select>
+      <p className="text-[10.5px] text-dim">{t("logbook.addAircraftHelp")}</p>
+      <div className="flex gap-1.5">
+        <button type="submit" className="btn btn-primary h-7 text-xs" disabled={busy || !name.trim()}>
+          {t("logbook.add")}
+        </button>
+        <button type="button" className="btn btn-ghost h-7 text-xs" onClick={() => setOpen(false)}>
+          {t("logbook.cancel")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
   const { t } = useTranslation();
   const typeName = useTypeName();
@@ -607,15 +712,27 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
   const d = view.data;
   const now = Date.now();
   const totals = aircraftTotals(d, a.key);
-  const [draft, setDraft] = useState<Aircraft>(a);
+  // The form edits the parts on the aircraft now; removed parts stay in the
+  // book (the core keeps them for their records) but not in the form.
+  const saved = useMemo(() => ({ ...a, parts: fittedParts(a) }), [a]);
+  const [draft, setDraft] = useState<Aircraft>(saved);
   const [logWork, setLogWork] = useState<string | null>(null);
-  useEffect(() => setDraft(a), [a]);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(a);
+  // The book refreshes every few seconds: take the new copy only while
+  // nothing is being edited, so typing isn't lost.
+  const last = useRef(saved);
+  useEffect(() => {
+    const prev = last.current;
+    last.current = saved;
+    setDraft((x) => keepDraft(x, prev, saved));
+  }, [saved]);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const isSaved = (id: string) => saved.parts.some((q) => q.id === id);
   const set = (p: Partial<Aircraft>) => setDraft((x) => ({ ...x, ...p }));
   const setPart = (id: string, p: Partial<Part>) => setDraft((x) => ({ ...x, parts: x.parts.map((q) => (q.id === id ? { ...q, ...p } : q)) }));
   const submit = async () => {
     try {
-      await applyLogbook({ op: "saveAircraft", aircraft: draft });
+      // New parts get their ids from the core.
+      await applyLogbook({ op: "saveAircraft", aircraft: { ...draft, parts: draft.parts.map((q) => (isSaved(q.id) ? q : { ...q, id: "" })) } });
     } catch (e) {
       toast("error", errText(e));
     }
@@ -743,7 +860,7 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
                     </span>
                   </td>
                   <td className="text-end">
-                    <button className="btn btn-ghost h-6 px-1.5 text-[11px]" disabled={dirty || q.id.startsWith("new-")} title={dirty ? t("logbook.saveFirst") : t("logbook.logWork")} aria-label={t("logbook.logWork")} onClick={() => setLogWork(q.id)}>
+                    <button className="btn btn-ghost h-6 px-1.5 text-[11px]" disabled={dirty || !isSaved(q.id)} title={dirty ? t("logbook.saveFirst") : t("logbook.logWork")} aria-label={t("logbook.logWork")} onClick={() => setLogWork(q.id)}>
                       <Wrench size={12} />
                     </button>
                     {q.kind !== "airframe" && (
@@ -765,7 +882,7 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
           {t("logbook.save")}
         </button>
         {dirty && (
-          <button className="btn btn-ghost h-7 text-xs" onClick={() => setDraft(a)}>
+          <button className="btn btn-ghost h-7 text-xs" onClick={() => setDraft(saved)}>
             {t("logbook.cancel")}
           </button>
         )}
@@ -806,7 +923,7 @@ function RecordRow({ r, a }: { r: MaintRecord; a: Aircraft }) {
   return (
     <tr className="group border-b border-line/40 align-top">
       <td className="py-1.5 pe-2 num text-muted whitespace-nowrap w-[88px]">{localDate(r.ms)}</td>
-      <td className="py-1.5 px-2 whitespace-nowrap w-[150px]">{part ? part.name || t(`logbook.partKind.${part.kind}`) : t("logbook.wholeAircraft")}</td>
+      <td className="py-1.5 px-2 whitespace-nowrap w-[150px]">{part ? `${part.name || t(`logbook.partKind.${part.kind}`)}${part.removed ? ` (${t("logbook.partRemoved")})` : ""}` : t("logbook.wholeAircraft")}</td>
       <td className="py-1.5 px-2 whitespace-nowrap w-[110px]">
         <Tag tone={r.action === "defect" ? "bad" : "dim"}>{t(`logbook.action.${r.action}`)}</Tag>
       </td>
@@ -852,7 +969,7 @@ function WorkEditor({ a, part, onClose }: { a: Aircraft; part: string; onClose: 
       <Field label={t("logbook.col.part")}>
         <select className="input text-xs w-full" value={r.part} onChange={(e) => set({ part: e.target.value })}>
           <option value="">{t("logbook.wholeAircraft")}</option>
-          {a.parts.map((p) => (
+          {fittedParts(a).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name || t(`logbook.partKind.${p.kind}`)}
             </option>
@@ -892,17 +1009,42 @@ function WorkEditor({ a, part, onClose }: { a: Aircraft; part: string; onClose: 
 
 // ---------------------------------------------------------- pilots and sites
 
+type PilotRow = Pilot & { from: string };
+
 function PeopleTab({ view }: { view: LogbookView }) {
   const { t } = useTranslation();
   const toast = useApp((s) => s.toast);
   const d = view.data;
-  const [pilots, setPilots] = useState<Pilot[]>(d.pilots);
+  // Each row remembers the name it was saved under, so a new name renames
+  // that pilot everywhere (flights, records) instead of adding another.
+  const rows = useMemo(() => d.pilots.map((p) => ({ ...p, from: p.name })), [d.pilots]);
+  const [pilots, setPilots] = useState<PilotRow[]>(rows);
   const [sites, setSites] = useState<Site[]>(d.sites);
-  useEffect(() => setPilots(d.pilots), [d.pilots]);
-  useEffect(() => setSites(d.sites), [d.sites]);
+  const lastRows = useRef(rows);
+  const lastSites = useRef(d.sites);
+  useEffect(() => {
+    const prev = lastRows.current;
+    lastRows.current = rows;
+    setPilots((x) => keepDraft(x, prev, rows));
+  }, [rows]);
+  useEffect(() => {
+    const prev = lastSites.current;
+    lastSites.current = d.sites;
+    setSites((x) => keepDraft(x, prev, d.sites));
+  }, [d.sites]);
+  const savePilots = async () => {
+    try {
+      for (const p of pilots) {
+        if (p.from && p.name.trim() && p.name.trim() !== p.from) await applyLogbook({ op: "renamePilot", from: p.from, to: p.name.trim() });
+      }
+      await applyLogbook({ op: "savePilots", pilots: pilots.map(({ name, licence }) => ({ name: name.trim(), licence })) });
+    } catch (e) {
+      tell(e);
+    }
+  };
   const lastTakeoff = [...d.flights].reverse().find((f) => f.takeoff)?.takeoff ?? null;
   const tell = (e: unknown) => toast("error", errText(e));
-  const pilotsDirty = JSON.stringify(pilots) !== JSON.stringify(d.pilots);
+  const pilotsDirty = JSON.stringify(pilots) !== JSON.stringify(rows);
   const sitesDirty = JSON.stringify(sites) !== JSON.stringify(d.sites);
   return (
     <div className="p-3 flex flex-col gap-5 max-w-[860px]">
@@ -910,7 +1052,7 @@ function PeopleTab({ view }: { view: LogbookView }) {
         <div className="flex items-center gap-2 mb-1">
           <h4 className="text-[12px] font-semibold">{t("logbook.pilots")}</h4>
           <span className="flex-1" />
-          <button className="btn h-7 text-xs" onClick={() => setPilots([...pilots, { name: "", licence: "" }])}>
+          <button className="btn h-7 text-xs" onClick={() => setPilots([...pilots, { name: "", licence: "", from: "" }])}>
             <Plus size={13} />
             {t("logbook.addPilot")}
           </button>
@@ -929,7 +1071,7 @@ function PeopleTab({ view }: { view: LogbookView }) {
           </thead>
           <tbody>
             {pilots.map((p, i) => {
-              const tot = pilotTotals(d, view.night, p.name);
+              const tot = pilotTotals(d, view.night, p.from || p.name);
               return (
                 <tr key={i} className="border-b border-line/40 h-[32px]">
                   <td className="pe-2">
@@ -953,7 +1095,7 @@ function PeopleTab({ view }: { view: LogbookView }) {
           </tbody>
         </table>
         {pilotsDirty && (
-          <button className="btn btn-primary h-7 text-xs mt-2" onClick={() => void applyLogbook({ op: "savePilots", pilots }).catch(tell)}>
+          <button className="btn btn-primary h-7 text-xs mt-2" onClick={() => void savePilots()}>
             {t("logbook.save")}
           </button>
         )}

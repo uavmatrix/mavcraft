@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aircraftName, aircraftTotals, dueParts, fmtDuration, fmtHours, partStatus, pilotTotals, selectFlights } from "./logbook";
+import { aircraftName, aircraftTotals, dueParts, fittedParts, fmtDuration, fmtHours, keepDraft, partStatus, pilotTotals, selectFlights } from "./logbook";
 import { aircraft, book, flight, part } from "./logbook.fixtures";
 
 const H = 3_600_000;
@@ -83,5 +83,25 @@ describe("formatting", () => {
     expect(aircraftName(aircraft({ name: " Survey 1 " }), type)).toBe("Survey 1");
     expect(aircraftName(aircraft({}), type)).toBe("Copter 513634");
     expect(aircraftName(aircraft({ fcSerial: "", lastSysid: 3 }), type)).toBe("Copter #3");
+  });
+});
+
+describe("editing", () => {
+  it("keeps a draft being edited when the book refreshes", () => {
+    const a = { name: "A" };
+    const b = { name: "B" };
+    // Untouched: takes the new copy.
+    expect(keepDraft({ name: "A" }, a, b)).toBe(b);
+    // Edited: keeps the edit.
+    expect(keepDraft({ name: "typed" }, a, b)).toEqual({ name: "typed" });
+  });
+
+  it("leaves removed parts out of the form and of what is due", () => {
+    const d = book(
+      [flight({ id: "1", airS: 3600 * 20 })],
+      [aircraft({ parts: [part({ id: "on", everyHours: 10 }), part({ id: "off", everyHours: 10, removed: true })] })],
+    );
+    expect(fittedParts(d.aircraft["fc:a"]).map((p) => p.id)).toEqual(["on"]);
+    expect(dueParts(d, Date.now()).map((x) => x.part.id)).toEqual(["on"]);
   });
 });

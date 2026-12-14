@@ -19,13 +19,35 @@ const MSG_AUTOPILOT_VERSION: f32 = 148.0;
 const SERIAL_TRIES: u8 = 3;
 const SERIAL_RETRY: Duration = Duration::from_secs(5);
 
-/// What a fleet vehicle has said about its flight controller serial.
-#[derive(Debug, Default, Clone)]
+/// A flight is ended as link lost after this long without telemetry, so a
+/// vehicle that never comes back is still logged without the operator
+/// disconnecting. Our own choice, not from a regulation: long enough that a
+/// drone out of range for a while and back keeps one flight.
+pub(crate) const SILENT_END: Duration = Duration::from_secs(600);
+
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+/// What a fleet vehicle has said about its flight controller serial, and
+/// which fleet entry it is (a new entry on the same system id is another
+/// vehicle, or the same one reconnected: its flight in progress ends).
+#[derive(Debug, Clone)]
 pub(crate) struct FcSerial {
     /// Some(None): it answered without a serial.
     pub(crate) serial: Option<Option<String>>,
     asks: u8,
     asked: Option<Instant>,
+    generation: u64,
+}
+
+impl Default for FcSerial {
+    fn default() -> Self {
+        FcSerial {
+            serial: None,
+            asks: 0,
+            asked: None,
+            generation: GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        }
+    }
 }
 
 impl FcSerial {
@@ -58,6 +80,8 @@ pub(crate) struct LogbookState {
     trackers: BTreeMap<u8, Tracker>,
     /// Who each vehicle was when last sampled, to log a flight after it left.
     last_who: BTreeMap<u8, Who>,
+    /// The fleet entry each tracker belongs to (FcSerial generation).
+    generation: BTreeMap<u8, u64>,
 }
 
 /// The logbook for the UI, with the live state that isn't saved.
@@ -175,6 +199,15 @@ impl Gcs {
             .insert(url.to_string());
     }
 
+    /// The link closed: a later link at the same address may be anything.
+    pub(crate) fn unmark_sim_link(&self, url: &str) {
+        self.inner.fleet.lock().unwrap().sim_links.remove(url);
+    }
+
+    pub(crate) fn is_sim_link(&self, url: &str) -> bool {
+        self.inner.fleet.lock().unwrap().sim_links.contains(url)
+    }
+
     fn logbook_keys(&self) -> BTreeMap<u8, String> {
         self.logbook_who()
             .into_iter()
@@ -210,6 +243,8 @@ impl Gcs {
         let mut asks = Vec::new();
         let mut samples = BTreeMap::new();
         let mut present = BTreeMap::new();
+        let mut generation = BTreeMap::new();
+        let mut silent = Vec::new();
         {
             let mut f = self.inner.fleet.lock().unwrap();
             for (sys, e) in f.vehicles.iter_mut() {
@@ -223,7 +258,10 @@ impl Gcs {
                 // its flight open until it is heard again (or leaves).
                 if e.health == crate::fleet::LinkHealth::Ok {
                     samples.insert(*sys, Sample::from_telemetry(&e.state.snapshot()));
+                } else if e.last_seen.elapsed() > SILENT_END {
+                    silent.push(*sys);
                 }
+                generation.insert(*sys, e.fc.generation);
             }
             for (sys, e) in f.vehicles.iter() {
                 if !e.link_url.starts_with("replay:") {
@@ -235,6 +273,26 @@ impl Gcs {
         {
             let mut guard = self.inner.logbook.lock().unwrap();
             let s = &mut *guard;
+            // End, as link lost and on the vehicle it was, a flight whose
+            // fleet entry was replaced (disconnected and another vehicle, or
+            // the same one, joined on its id) or that has been silent too long.
+            let ended: Vec<u8> = s
+                .trackers
+                .keys()
+                .filter(|sys| {
+                    silent.contains(sys)
+                        || matches!((s.generation.get(sys), generation.get(sys)), (Some(a), Some(b)) if a != b)
+                })
+                .copied()
+                .collect();
+            for sys in ended {
+                let mut tr = s.trackers.remove(&sys).unwrap();
+                if let (Some(d), Some(who)) =
+                    (tr.finish(ms, EndReason::LinkLost), s.last_who.get(&sys))
+                {
+                    logged |= s.book.data.add_flight(who, d).is_some();
+                }
+            }
             for (sys, sample) in &samples {
                 let tr = s.trackers.entry(*sys).or_default();
                 let ended = tr.step(sample, ms, tlog.as_deref());
@@ -270,6 +328,7 @@ impl Gcs {
             for (sys, who) in present {
                 s.last_who.insert(sys, who);
             }
+            s.generation = generation;
             if logged {
                 if let Err(e) = s.book.save() {
                     log::warn!("logbook: {e}");

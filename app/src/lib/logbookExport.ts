@@ -16,11 +16,12 @@
 // Times are the computer's local time with the UTC offset, so the file is
 // unambiguous wherever it is read.
 import branding from "../branding.json";
-import { winAnsi, PdfDoc, table, type Column } from "./pdf";
+import { PdfDoc, table, type Column } from "./pdf";
 import {
   aircraftName,
   aircraftTotals,
   fmtDuration,
+  fittedParts,
   fmtHours,
   partStatus,
   type Aircraft,
@@ -354,7 +355,7 @@ export function aircraftPdf(key: string, c: ExportCtx): string {
         { title: t("logbook.pdf.lastService"), weight: 9 },
         { title: t("logbook.pdf.status"), weight: 9 },
       ],
-      (a?.parts ?? []).map((p) => {
+      (a ? fittedParts(a) : []).map((p) => {
         const st = partStatus(p, totals, c.nowMs);
         const every = [
           p.everyHours ? t("logbook.every.hours", { count: p.everyHours }) : "",
@@ -424,8 +425,10 @@ export function aircraftPdf(key: string, c: ExportCtx): string {
 
 /** A file name: "flight-log-2026-12-14.pdf". */
 export function exportName(stem: string, ext: "csv" | "pdf", nowMs: number): string {
-  const safe = winAnsi(stem)
-    .replace(/[^A-Za-z0-9._-]+/g, "-")
+  // Letters of any language are fine in file names; anything else becomes "-".
+  const safe = stem
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{N}._-]+/gu, "-")
     .replace(/^-+|-+$/g, "")
     .toLowerCase();
   return `${safe || "logbook"}-${localDate(nowMs)}.${ext}`;

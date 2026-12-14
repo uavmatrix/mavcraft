@@ -152,3 +152,66 @@ fn flights_are_logged_per_aircraft_and_pilot() {
     assert_eq!(saved.flights, view.data.flights);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_simulator_link_opened_with_connect_stays_simulated() {
+    // Demo mode and the built-in simulator mark the link, then connect().
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.pair_trusted(&[3]);
+    let port = 14872;
+    gcs.mark_sim_link(&udp(port).to_url());
+    gcs.connect(&udp(port)).unwrap();
+    let _sim = sim(port, 3, 0);
+    wait_until("vehicle", Duration::from_secs(5), || gcs.fleet().len() == 1);
+    wait_until("keyed", Duration::from_secs(5), || {
+        gcs.logbook().fleet.contains_key(&3)
+    });
+    assert_eq!(gcs.logbook().fleet[&3], "sim:ardupilot/copter/3");
+}
+
+#[test]
+fn a_flight_ends_as_link_lost_when_its_vehicle_is_replaced() {
+    // In the air, the operator connects another link at once; a vehicle with
+    // the same system id answers there before the next logbook tick. The
+    // flight must end where the old link left it, not run on into the new
+    // vehicle's samples.
+    let dir = std::env::temp_dir().join(format!("mavcraft-logbook-gen-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.open_logbook(dir.join("logbook.json"));
+    gcs.pair_trusted(&[4]);
+    let (a, b) = (14873, 14874);
+    gcs.connect(&udp(a)).unwrap();
+    let _first = sim(a, 4, 0);
+    wait_until("vehicle", Duration::from_secs(5), || gcs.fleet().len() == 1);
+    gcs.fleet_run(FleetAction::Arm, vec![4]).unwrap();
+    wait_until("armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().any(|v| v.armed)
+    });
+    gcs.fleet_run(
+        FleetAction::Takeoff {
+            alt: 10.0,
+            alts: vec![(4, 10.0)],
+        },
+        vec![4],
+    )
+    .unwrap();
+    wait_until("airborne", Duration::from_secs(20), || {
+        gcs.fleet().iter().any(|v| v.alt_rel > 8.0)
+    });
+    sleep(Duration::from_secs(6));
+
+    let _second = sim(b, 4, 1);
+    gcs.connect(&udp(b)).unwrap();
+    wait_until("flight logged", Duration::from_secs(10), || {
+        !gcs.logbook().data.flights.is_empty()
+    });
+    let f = &gcs.logbook().data.flights[0];
+    assert_eq!(
+        f.ended,
+        mavcraft_core::logbook::EndReason::LinkLost,
+        "{f:?}"
+    );
+    assert!(f.air_s > 5.0, "{f:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

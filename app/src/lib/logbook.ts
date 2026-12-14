@@ -54,6 +54,25 @@ export interface Part {
   sinceMs: number;
   sinceAirS: number;
   sinceFlights: number;
+  /** When it was fitted, with the aircraft's totals then (set by the core). */
+  fittedMs?: number;
+  fittedAirS?: number;
+  fittedFlights?: number;
+  /** Taken off the aircraft; kept because maintenance records name it. */
+  removed?: boolean;
+}
+
+/**
+ * Keep an edited copy while the book refreshes: take `fresh` only while the
+ * copy is unchanged from what was last taken (`prev`), so typing isn't lost.
+ */
+export function keepDraft<T>(draft: T, prev: T, fresh: T): T {
+  return JSON.stringify(draft) === JSON.stringify(prev) ? fresh : draft;
+}
+
+/** The parts on the aircraft now (not the removed ones kept for old records). */
+export function fittedParts(a: Aircraft): Part[] {
+  return a.parts.filter((p) => !p.removed);
 }
 
 export const PART_KINDS = ["airframe", "motor", "propeller", "esc", "battery", "gimbal", "camera", "sensor", "other"] as const;
@@ -141,6 +160,7 @@ export interface LogbookView {
 export type Op =
   | { op: "setPilot"; name: string }
   | { op: "savePilots"; pilots: Pilot[] }
+  | { op: "renamePilot"; from: string; to: string }
   | { op: "saveFlight"; flight: Flight }
   | { op: "deleteFlight"; id: string }
   | { op: "saveAircraft"; aircraft: Aircraft }
@@ -280,7 +300,7 @@ export function dueParts(d: LogbookData, nowMs: number, only?: string): DueItem[
   for (const a of Object.values(d.aircraft)) {
     if (a.retired || a.simulated || (only && a.key !== only)) continue;
     const totals = aircraftTotals(d, a.key);
-    for (const p of a.parts) {
+    for (const p of fittedParts(a)) {
       const status = partStatus(p, totals, nowMs);
       if (status.due === "due" || status.due === "soon") out.push({ aircraft: a, part: p, status });
     }
