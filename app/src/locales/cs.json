@@ -183,7 +183,7 @@
     "reboot": "Restartovat nyní",
     "confirm": "Klikněte znovu pro restart",
     "rebooting": "Restartuje se…",
-    "disarmFirst": "Před restartem odjistěte.",
+    "disarmFirst": "Před restartem odzbrojte.",
     "notBack": "Stroj se po restartu nevrátil. Zkontrolujte spojení a znovu načtěte parametry.",
     "toast": "{{name}} se změnil: restartujte autopilota pro použití nového rámu VTOL (Nastavení › Rám má tlačítko Restart)."
   },
