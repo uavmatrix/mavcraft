@@ -3,8 +3,8 @@ name: Release
 # Runs when a GitHub Release is published (usually the draft that Release
 # Drafter keeps up to date as PRs merge). It:
 #   1. sets the app version from the release tag (v0.2.0 -> 0.2.0),
-#   2. builds signed installers for Windows, macOS and Linux, and the Android
-#      APK (arm64), attaches them to the release, and uploads the update files
+#   2. builds signed installers for Windows (x64 and arm64), macOS (universal)
+#      and Linux (x64 and arm64), and the Android APK (arm64), attaches them to the release, and uploads the update files
 #      to the UAVmatrix Store,
 #   3. publishes each platform in the Store, with the release's notes, as
 #      soon as that platform's files are uploaded. A slow or failed build
@@ -152,6 +152,19 @@ jobs:
             bundle: target/release/bundle
           - os: windows-latest
             name: windows-x64
+            bundles: nsis
+            args: ""
+            bundle: target/release/bundle
+          # 64-bit ARM, built natively on GitHub's free arm64 runners: Linux
+          # boards and laptops (Raspberry Pi 5, Jetson and the like), and
+          # Windows 11 on ARM (Snapdragon laptops). Same steps as x64.
+          - os: ubuntu-22.04-arm
+            name: linux-arm64
+            bundles: deb,appimage
+            args: ""
+            bundle: target/release/bundle
+          - os: windows-11-arm
+            name: windows-arm64
             bundles: nsis
             args: ""
             bundle: target/release/bundle
@@ -346,6 +359,13 @@ jobs:
             windows-x64)
               up windows-x86_64 "$(ls "$b"/nsis/*-setup.exe | head -1)"
               ;;
+            linux-arm64)
+              up linux-aarch64-appimage "$(ls "$b"/appimage/*.AppImage | head -1)"
+              up linux-aarch64-deb "$(ls "$b"/deb/*.deb | head -1)"
+              ;;
+            windows-arm64)
+              up windows-aarch64 "$(ls "$b"/nsis/*-setup.exe | head -1)"
+              ;;
             macos-universal)
               up darwin-universal "$(ls "$b"/macos/*.app.tar.gz | head -1)"
               # Installer for the private download link (no updater signature).
@@ -363,6 +383,8 @@ jobs:
           case "${{ matrix.name }}" in
             linux-x64) platforms='["linux-x86_64-appimage","linux-x86_64-deb"]' ;;
             windows-x64) platforms='["windows-x86_64"]' ;;
+            linux-arm64) platforms='["linux-aarch64-appimage","linux-aarch64-deb"]' ;;
+            windows-arm64) platforms='["windows-aarch64"]' ;;
             macos-universal) platforms='["darwin-universal","darwin-universal-dmg"]' ;;
           esac
           # The app shows the same notes as the GitHub Release.

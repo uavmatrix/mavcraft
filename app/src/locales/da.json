@@ -169,5 +169,34 @@
     "stopped": "Demo stoppet",
     "started": "Demo startet. Alt du ser er simuleret.",
     "badge": "DEMO"
+  },
+  "webviewTooOld": {
+    "title": "Enhedens webvisning er for gammel",
+    "needsAndroid": "Appen kræver Android System WebView {{min}} eller nyere. Denne enhed har version {{version}}.",
+    "needsWindows": "Appen kræver Microsoft Edge WebView2 {{min}} eller nyere. Denne enhed har version {{version}}.",
+    "fixAndroid": "Åbn Google Play, søg efter “Android System WebView” og opdater den (og Chrome), og start så appen igen.",
+    "fixWindows": "Installer eller opdater Microsoft Edge WebView2 Runtime, og start så appen igen."
+  },
+  "frameReboot": {
+    "title": "Genstart for at bruge den nye ramme.",
+    "body": "{{params}} er ændret. Autopiloten opbygger kun sine VTOL-motorer ved opstart, så indtil genstart styrer den stadig den gamle rammes motorer, og motortesten er slået fra.",
+    "reboot": "Genstart nu",
+    "confirm": "Klik igen for at genstarte",
+    "rebooting": "Genstarter…",
+    "disarmFirst": "Afvæbn før genstart.",
+    "notBack": "Fartøjet kom ikke tilbage efter genstarten. Tjek forbindelsen, og læs parametrene igen.",
+    "toast": "{{name}} ændret: genstart autopiloten for at bruge den nye VTOL-ramme (Setup › Ramme har en genstartsknap)."
+  },
+  "setup": {
+    "tiltTypeLabel": "Type af tiltrotor",
+    "tiltType": {
+      "0": "Trinløs",
+      "1": "Binær (op eller frem)",
+      "2": "Vektoriseret krøj",
+      "3": "Bikopter"
+    },
+    "motors": {
+      "frameReboot": "Rammen er ændret, og autopiloten er ikke genstartet endnu: genstart først, så testen kører den nye rammes motorer."
+    }
   }
 }

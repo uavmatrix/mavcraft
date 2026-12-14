@@ -24,8 +24,28 @@ describe("operator ids", () => {
     expect(operatorIdProblem("eu", "FIN87astrdge12k9-xyz")).toBe("checksum");
     expect(operatorIdProblem("eu", "FIN87astrdge12k8-xya")).toBe("checksum");
     expect(operatorIdProblem("eu", "FIN87astrdge12k8")).toBe("format");
-    expect(operatorIdProblem("eu", "fin87astrdge12k8-xyz")).toBe("format");
+    expect(operatorIdBroadcast("eu", "fin87ASTRDGE12K8-XYZ")).toBe("FIN87astrdge12k8");
     expect(operatorIdBroadcast("eu", "FIN87astrdge12k9-xyz")).toBeNull();
+  });
+
+  it("never broadcasts the secret part, whatever the region or how it was typed", () => {
+    const uk = "GBR87astrdge12k" + luhn36("87astrdge12kabc");
+    for (const region of ["eu", "faa", "other"] as const) {
+      for (const typed of ["FIN87astrdge12k8-xyz", "FIN87astrdge12k8xyz", "FIN87astrdge12k8 xyz"]) {
+        expect(operatorIdBroadcast(region, typed)).toBe("FIN87astrdge12k8");
+      }
+      expect(operatorIdBroadcast(region, uk + "-abc")).toBe(uk);
+      expect(operatorIdBroadcast(region, uk + "abc")).toBe(uk);
+      expect(operatorIdProblem(region, "FIN87astrdge12k8xya")).toBe("checksum");
+      expect(operatorIdBroadcast(region, "FIN87astrdge12k8xya")).toBeNull();
+    }
+    for (const region of ["eu", "faa", "other"] as const) {
+      for (const typed of ["FIN87astrdge12k!-xyz", "FIN87astrdge12k8-xy", "FIN87astrdge12k8-xyzw", "FIN87astrdge12k8xy", "FIN87astrdge12k8x", "FIN87astrdge12k-xyz", "FIN87astrdge12k8 xy"]) {
+        expect(operatorIdProblem(region, typed)).toBe("format");
+        expect(operatorIdBroadcast(region, typed)).toBeNull();
+      }
+    }
+    expect(operatorIdBroadcast("other", "GBR87astrdge12k8")).toBe("GBR87astrdge12k8");
   });
 
   it("sends other ids as typed, up to 20 printable characters", () => {

@@ -1274,7 +1274,8 @@
       "output": "Wyjście {{n}}",
       "out": "wyjście {{n}}",
       "sequence": "Testuj wszystkie po kolei",
-      "stop": "Zatrzymaj wszystkie"
+      "stop": "Zatrzymaj wszystkie",
+      "frameReboot": "Rama się zmieniła, a autopilot nie został jeszcze uruchomiony ponownie: najpierw uruchom go ponownie, aby test kręcił silnikami nowej ramy."
     },
     "esc": {
       "protocol": "Protokół ESC",
@@ -1483,6 +1484,13 @@
         "maxSpeed": "Maks. prędkość pozioma",
         "descentSpeed": "Prędkość zniżania"
       }
+    },
+    "tiltTypeLabel": "Typ wirnika odchylanego",
+    "tiltType": {
+      "0": "Ciągły",
+      "1": "Binarny (góra lub przód)",
+      "2": "Wektorowane odchylanie",
+      "3": "Bikopter"
     }
   },
   "tele": {
@@ -3587,5 +3595,22 @@
       "left": "po lewej",
       "frontLeft": "z przodu po lewej"
     }
+  },
+  "webviewTooOld": {
+    "title": "Widok WWW na tym urządzeniu jest za stary",
+    "needsAndroid": "Aplikacja wymaga Android System WebView {{min}} lub nowszego. To urządzenie ma wersję {{version}}.",
+    "needsWindows": "Aplikacja wymaga Microsoft Edge WebView2 {{min}} lub nowszego. To urządzenie ma wersję {{version}}.",
+    "fixAndroid": "Otwórz Google Play, wyszukaj „Android System WebView” i zaktualizuj go (oraz Chrome), a potem uruchom aplikację ponownie.",
+    "fixWindows": "Zainstaluj lub zaktualizuj Microsoft Edge WebView2 Runtime, a potem uruchom aplikację ponownie."
+  },
+  "frameReboot": {
+    "title": "Uruchom ponownie, aby użyć nowej ramy.",
+    "body": "Zmieniono {{params}}. Autopilot tworzy silniki VTOL tylko przy starcie, więc do ponownego uruchomienia nadal steruje silnikami starej ramy, a test silników jest wyłączony.",
+    "reboot": "Uruchom ponownie teraz",
+    "confirm": "Kliknij ponownie, aby uruchomić ponownie",
+    "rebooting": "Ponowne uruchamianie…",
+    "disarmFirst": "Rozbrój przed ponownym uruchomieniem.",
+    "notBack": "Pojazd nie wrócił po ponownym uruchomieniu. Sprawdź łącze i odczytaj parametry jeszcze raz.",
+    "toast": "Zmieniono {{name}}: uruchom ponownie autopilota, aby użyć nowej ramy VTOL (Konfiguracja › Rama ma przycisk ponownego uruchomienia)."
   }
 }

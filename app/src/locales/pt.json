@@ -1262,7 +1262,8 @@
       "output": "Saída {{n}}",
       "out": "saída {{n}}",
       "sequence": "Testar todos em ordem",
-      "stop": "Parar todos"
+      "stop": "Parar todos",
+      "frameReboot": "A estrutura mudou e o piloto automático ainda não reiniciou: reinicie primeiro para que o teste gire os motores da nova estrutura."
     },
     "esc": {
       "protocol": "Protocolo do ESC",
@@ -1471,6 +1472,13 @@
         "maxSpeed": "Velocidade horizontal máxima",
         "descentSpeed": "Velocidade de descida"
       }
+    },
+    "tiltTypeLabel": "Tipo de rotor basculante",
+    "tiltType": {
+      "0": "Contínuo",
+      "1": "Binário (cima ou frente)",
+      "2": "Guinada vetorizada",
+      "3": "Bicóptero"
     }
   },
   "tele": {
@@ -3571,5 +3579,22 @@
       "left": "à esquerda",
       "frontLeft": "à frente à esquerda"
     }
+  },
+  "webviewTooOld": {
+    "title": "A web view deste dispositivo é antiga demais",
+    "needsAndroid": "O app precisa do Android System WebView {{min}} ou mais recente. Este dispositivo tem a versão {{version}}.",
+    "needsWindows": "O app precisa do Microsoft Edge WebView2 {{min}} ou mais recente. Este dispositivo tem a versão {{version}}.",
+    "fixAndroid": "Abra o Google Play, procure “Android System WebView” e atualize-o (e o Chrome), depois abra o app de novo.",
+    "fixWindows": "Instale ou atualize o Microsoft Edge WebView2 Runtime e abra o app de novo."
+  },
+  "frameReboot": {
+    "title": "Reinicie para usar a nova estrutura.",
+    "body": "{{params}} mudou. O piloto automático só monta os motores VTOL ao iniciar, então até reiniciar ele ainda aciona os motores da estrutura antiga e o teste de motores fica desativado.",
+    "reboot": "Reiniciar agora",
+    "confirm": "Clique de novo para reiniciar",
+    "rebooting": "Reiniciando…",
+    "disarmFirst": "Desarme antes de reiniciar.",
+    "notBack": "O veículo não voltou após reiniciar. Verifique o link e leia os parâmetros novamente.",
+    "toast": "{{name}} mudou: reinicie o piloto automático para usar a nova estrutura VTOL (Configuração › Estrutura tem um botão Reiniciar)."
   }
 }

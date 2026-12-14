@@ -263,7 +263,7 @@ function Operator() {
       </Row>
       <Row
         label={t("remoteId.setup.operatorId")}
-        help={problem ? t(`remoteId.why.id.${problem}`) : broadcast && p.region === "eu" ? t("remoteId.setup.euBroadcast", { id: broadcast }) : t(`remoteId.setup.operatorIdHelp.${p.region}`)}
+        help={problem ? t(`remoteId.why.id.${problem}`) : broadcast && (p.region === "eu" || broadcast !== opId.trim()) ? t("remoteId.setup.euBroadcast", { id: broadcast }) : t(`remoteId.setup.operatorIdHelp.${p.region}`)}
       >
         <input
           className={`input h-6 w-[190px] font-mono ${problem ? "ring-1 ring-bad" : ""}`}

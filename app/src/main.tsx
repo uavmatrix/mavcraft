@@ -75,7 +75,9 @@ if (inTauri) {
   }
 }
 
-createRoot(document.getElementById("root")!).render(
+// index.html already showed "web view too old" in #root; the app can't draw there.
+const unsupportedWebView = (window as { __unsupportedWebView?: boolean }).__unsupportedWebView === true;
+if (!unsupportedWebView) createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {/* Last resort: any render error shows a message and a Reload button, never a black window. */}
     <ErrorBoundary

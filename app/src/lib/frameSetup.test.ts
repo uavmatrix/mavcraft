@@ -19,6 +19,7 @@ describe("frameSetup", () => {
   it("uses Q_FRAME_CLASS for a QuadPlane and nothing for a plain plane", () => {
     const q = frameSetup("plane", "yes");
     expect(q.cls?.param).toBe("Q_FRAME_CLASS");
+    expect(q.tilt?.param).toBe("Q_TILT_TYPE");
     expect(frameLayoutParams(q, { Q_FRAME_CLASS: { value: 1 }, Q_FRAME_TYPE: { value: 1 } })).toEqual({ fc: 1, ft: 1 });
     expect(frameSetup("plane", "no")).toEqual({ cls: null, type: null, diagram: false });
   });

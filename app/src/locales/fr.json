@@ -1289,7 +1289,8 @@
       "out": "sortie {{n}}",
       "sequence": "Tester tous dans l'ordre",
       "stop": "Tout arrêter",
-      "notMultirotor": "Le test moteurs utilise ici la disposition multirotor, il ne concerne donc que les copters et les QuadPlanes. Sur les autres véhicules, les numéros de moteurs ont une autre signification (sur un rover, le moteur 1 est la propulsion)."
+      "notMultirotor": "Le test moteurs utilise ici la disposition multirotor, il ne concerne donc que les copters et les QuadPlanes. Sur les autres véhicules, les numéros de moteurs ont une autre signification (sur un rover, le moteur 1 est la propulsion).",
+      "frameReboot": "Le châssis a changé et l'autopilote n'a pas encore redémarré : redémarrez d'abord pour que le test fasse tourner les moteurs du nouveau châssis."
     },
     "esc": {
       "protocol": "Protocole ESC",
@@ -1509,6 +1510,13 @@
       "nothingSaved": "Rien n'a été enregistré. La calibration précédente reste utilisée.",
       "stopped": "Calibration arrêtée. Rien n'a été enregistré.",
       "stoppedReboot": "Calibration arrêtée. Le véhicule redémarre ; rien n'a été enregistré."
+    },
+    "tiltTypeLabel": "Type de rotor basculant",
+    "tiltType": {
+      "0": "Continu",
+      "1": "Binaire (haut ou avant)",
+      "2": "Lacet vectorisé",
+      "3": "Bicoptère"
     }
   },
   "tele": {
@@ -4002,5 +4010,22 @@
       "left": "gauche",
       "frontLeft": "devant gauche"
     }
+  },
+  "webviewTooOld": {
+    "title": "La vue web de cet appareil est trop ancienne",
+    "needsAndroid": "L’application nécessite Android System WebView {{min}} ou plus récent. Cet appareil a la version {{version}}.",
+    "needsWindows": "L’application nécessite Microsoft Edge WebView2 {{min}} ou plus récent. Cet appareil a la version {{version}}.",
+    "fixAndroid": "Ouvrez Google Play, recherchez « Android System WebView » et mettez-le à jour (ainsi que Chrome), puis relancez l’application.",
+    "fixWindows": "Installez ou mettez à jour Microsoft Edge WebView2 Runtime, puis relancez l’application."
+  },
+  "frameReboot": {
+    "title": "Redémarrez pour utiliser le nouveau châssis.",
+    "body": "{{params}} a changé. L'autopilote ne crée ses moteurs VTOL qu'au démarrage : jusqu'au redémarrage il pilote encore les moteurs de l'ancien châssis, et le test moteurs est désactivé.",
+    "reboot": "Redémarrer",
+    "confirm": "Cliquez encore pour redémarrer",
+    "rebooting": "Redémarrage…",
+    "disarmFirst": "Désarmez avant de redémarrer.",
+    "notBack": "Le véhicule n'est pas revenu après le redémarrage. Vérifiez la liaison, puis relisez les paramètres.",
+    "toast": "{{name}} a changé : redémarrez l'autopilote pour utiliser le nouveau châssis VTOL (Configuration › Châssis a un bouton Redémarrer)."
   }
 }

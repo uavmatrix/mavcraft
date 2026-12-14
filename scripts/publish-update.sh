@@ -4,7 +4,8 @@
 #
 #   scripts/publish-update.sh <platform> <file> <version> <channel>
 #
-# platform: windows-x86_64, linux-x86_64-appimage, linux-x86_64-deb, darwin-universal,
+# platform: windows-x86_64, windows-aarch64, linux-x86_64-appimage, linux-x86_64-deb,
+#           linux-aarch64-appimage, linux-aarch64-deb, darwin-universal,
 #           darwin-universal-dmg (installer for download links, not signed),
 #           android-aarch64-apk (signed by Android's own key, no updater signature)
 # Needs STORE_URL and MAVCRAFT_STORE_UPLOAD_TOKEN. Signs the file with

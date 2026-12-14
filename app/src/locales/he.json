@@ -125,5 +125,12 @@
     "stopped": "ההדגמה נעצרה",
     "started": "ההדגמה התחילה. הכול כאן מדומה.",
     "badge": "הדגמה"
+  },
+  "webviewTooOld": {
+    "title": "תצוגת האינטרנט במכשיר הזה ישנה מדי",
+    "needsAndroid": "האפליקציה צריכה Android System WebView בגרסה {{min}} ומעלה. במכשיר הזה מותקנת גרסה {{version}}.",
+    "needsWindows": "האפליקציה צריכה Microsoft Edge WebView2 בגרסה {{min}} ומעלה. במכשיר הזה מותקנת גרסה {{version}}.",
+    "fixAndroid": "פתחו את Google Play, חפשו ‏“Android System WebView” ועדכנו אותו (וגם את Chrome), ואז הפעילו שוב את האפליקציה.",
+    "fixWindows": "התקינו או עדכנו את Microsoft Edge WebView2 Runtime, ואז הפעילו שוב את האפליקציה."
   }
 }

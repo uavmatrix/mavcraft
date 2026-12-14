@@ -1262,7 +1262,8 @@
       "output": "Uitgang {{n}}",
       "out": "uit {{n}}",
       "sequence": "Alles in volgorde testen",
-      "stop": "Alles stoppen"
+      "stop": "Alles stoppen",
+      "frameReboot": "Het frame is gewijzigd en de autopilot is nog niet herstart: herstart eerst, zodat de test de motoren van het nieuwe frame laat draaien."
     },
     "esc": {
       "protocol": "ESC-protocol",
@@ -1471,6 +1472,13 @@
         "maxSpeed": "Max. horizontale snelheid",
         "descentSpeed": "Dalsnelheid"
       }
+    },
+    "tiltTypeLabel": "Type kantelrotor",
+    "tiltType": {
+      "0": "Traploos",
+      "1": "Binair (omhoog of vooruit)",
+      "2": "Gevectoriseerd gieren",
+      "3": "Bicopter"
     }
   },
   "tele": {
@@ -3571,5 +3579,22 @@
       "left": "links",
       "frontLeft": "voor links"
     }
+  },
+  "webviewTooOld": {
+    "title": "De webweergave van dit apparaat is te oud",
+    "needsAndroid": "De app heeft Android System WebView {{min}} of nieuwer nodig. Dit apparaat heeft versie {{version}}.",
+    "needsWindows": "De app heeft Microsoft Edge WebView2 {{min}} of nieuwer nodig. Dit apparaat heeft versie {{version}}.",
+    "fixAndroid": "Open Google Play, zoek naar ‘Android System WebView’ en werk het bij (en Chrome), start daarna de app opnieuw.",
+    "fixWindows": "Installeer of werk de Microsoft Edge WebView2 Runtime bij en start daarna de app opnieuw."
+  },
+  "frameReboot": {
+    "title": "Herstart om het nieuwe frame te gebruiken.",
+    "body": "{{params}} is gewijzigd. De autopilot bouwt zijn VTOL-motoren alleen bij het opstarten op, dus tot een herstart stuurt hij nog de motoren van het oude frame aan en staat de motortest uit.",
+    "reboot": "Nu herstarten",
+    "confirm": "Klik nogmaals om te herstarten",
+    "rebooting": "Herstarten…",
+    "disarmFirst": "Ontwapen voor het herstarten.",
+    "notBack": "Het voertuig kwam na de herstart niet terug. Controleer de verbinding en lees de parameters opnieuw.",
+    "toast": "{{name}} gewijzigd: herstart de autopilot om het nieuwe VTOL-frame te gebruiken (Setup › Frame heeft een Herstart-knop)."
   }
 }

@@ -1260,7 +1260,8 @@
       "output": "輸出 {{n}}",
       "out": "輸出 {{n}}",
       "sequence": "依序測試全部",
-      "stop": "全部停止"
+      "stop": "全部停止",
+      "frameReboot": "機架已變更但飛控尚未重新啟動：請先重新啟動，測試才會轉動新機架的馬達。"
     },
     "esc": {
       "protocol": "ESC 協定",
@@ -1469,6 +1470,13 @@
         "maxSpeed": "最大水平速度",
         "descentSpeed": "下降速度"
       }
+    },
+    "tiltTypeLabel": "傾轉旋翼類型",
+    "tiltType": {
+      "0": "連續",
+      "1": "二段（向上或向前）",
+      "2": "向量偏航",
+      "3": "雙旋翼"
     }
   },
   "tele": {
@@ -3577,5 +3585,22 @@
       "left": "左側",
       "frontLeft": "左前方"
     }
+  },
+  "webviewTooOld": {
+    "title": "此裝置的 WebView 版本過舊",
+    "needsAndroid": "應用程式需要 Android System WebView {{min}} 或更新版本。此裝置的版本為 {{version}}。",
+    "needsWindows": "應用程式需要 Microsoft Edge WebView2 {{min}} 或更新版本。此裝置的版本為 {{version}}。",
+    "fixAndroid": "開啟 Google Play，搜尋「Android System WebView」並更新（同時更新 Chrome），然後重新啟動應用程式。",
+    "fixWindows": "安裝或更新 Microsoft Edge WebView2 Runtime，然後重新啟動應用程式。"
+  },
+  "frameReboot": {
+    "title": "重新啟動以使用新機架。",
+    "body": "{{params}} 已變更。飛控只在啟動時建立 VTOL 馬達，所以重新啟動前仍驅動舊機架的馬達，馬達測試已關閉。",
+    "reboot": "立即重新啟動",
+    "confirm": "再按一次以重新啟動",
+    "rebooting": "正在重新啟動…",
+    "disarmFirst": "重新啟動前請先上鎖。",
+    "notBack": "重新啟動後飛行器沒有回來。請檢查連線，然後重新讀取參數。",
+    "toast": "{{name}} 已變更：重新啟動飛控以使用新的 VTOL 機架（設定 › 機架頁有重新啟動按鈕）。"
   }
 }

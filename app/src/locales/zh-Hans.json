@@ -1260,7 +1260,8 @@
       "output": "输出 {{n}}",
       "out": "输出 {{n}}",
       "sequence": "按顺序全部测试",
-      "stop": "全部停止"
+      "stop": "全部停止",
+      "frameReboot": "机架已更改但飞控尚未重启：请先重启，测试才会转动新机架的电机。"
     },
     "esc": {
       "protocol": "电调协议",
@@ -1469,6 +1470,13 @@
         "maxSpeed": "最大水平速度",
         "descentSpeed": "下降速度"
       }
+    },
+    "tiltTypeLabel": "倾转旋翼类型",
+    "tiltType": {
+      "0": "连续",
+      "1": "二段（向上或向前）",
+      "2": "矢量偏航",
+      "3": "双旋翼"
     }
   },
   "tele": {
@@ -3577,5 +3585,22 @@
       "left": "左侧",
       "frontLeft": "左前方"
     }
+  },
+  "webviewTooOld": {
+    "title": "此设备的 WebView 版本过旧",
+    "needsAndroid": "应用需要 Android System WebView {{min}} 或更高版本。此设备的版本为 {{version}}。",
+    "needsWindows": "应用需要 Microsoft Edge WebView2 {{min}} 或更高版本。此设备的版本为 {{version}}。",
+    "fixAndroid": "打开 Google Play，搜索“Android System WebView”并更新（同时更新 Chrome），然后重新启动应用。",
+    "fixWindows": "安装或更新 Microsoft Edge WebView2 Runtime，然后重新启动应用。"
+  },
+  "frameReboot": {
+    "title": "重启以使用新机架。",
+    "body": "{{params}} 已更改。飞控只在启动时构建 VTOL 电机，所以重启前仍驱动旧机架的电机，电机测试已关闭。",
+    "reboot": "立即重启",
+    "confirm": "再次点击以重启",
+    "rebooting": "正在重启…",
+    "disarmFirst": "重启前请先上锁。",
+    "notBack": "重启后飞行器没有回来。请检查链路，然后重新读取参数。",
+    "toast": "{{name}} 已更改：重启飞控以使用新的 VTOL 机架（设置 › 机架页有重启按钮）。"
   }
 }

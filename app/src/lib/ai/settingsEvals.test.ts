@@ -44,6 +44,7 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     messages: [],
     telemetry: null,
     appSettings: settingRows(),
+    panels: [],
     settingsIndex: [{ drawer: "alerts", label: "Muted texts" }],
     modes: [],
     plan: null,

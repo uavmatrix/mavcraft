@@ -1262,7 +1262,8 @@
       "output": "Salida {{n}}",
       "out": "salida {{n}}",
       "sequence": "Probar todos en orden",
-      "stop": "Detener todos"
+      "stop": "Detener todos",
+      "frameReboot": "El bastidor cambió y el autopiloto aún no se ha reiniciado: reinicia primero para que la prueba mueva los motores del nuevo bastidor."
     },
     "esc": {
       "protocol": "Protocolo ESC",
@@ -1471,6 +1472,13 @@
         "maxSpeed": "Velocidad horizontal máxima",
         "descentSpeed": "Velocidad de descenso"
       }
+    },
+    "tiltTypeLabel": "Tipo de rotor basculante",
+    "tiltType": {
+      "0": "Continuo",
+      "1": "Binario (arriba o adelante)",
+      "2": "Guiñada vectorizada",
+      "3": "Bicóptero"
     }
   },
   "tele": {
@@ -3571,5 +3579,22 @@
       "left": "izquierda",
       "frontLeft": "delante izquierda"
     }
+  },
+  "webviewTooOld": {
+    "title": "La vista web de este dispositivo es demasiado antigua",
+    "needsAndroid": "La app necesita Android System WebView {{min}} o posterior. Este dispositivo tiene la versión {{version}}.",
+    "needsWindows": "La app necesita Microsoft Edge WebView2 {{min}} o posterior. Este dispositivo tiene la versión {{version}}.",
+    "fixAndroid": "Abre Google Play, busca «Android System WebView» y actualízalo (y Chrome); luego vuelve a abrir la app.",
+    "fixWindows": "Instala o actualiza Microsoft Edge WebView2 Runtime y vuelve a abrir la app."
+  },
+  "frameReboot": {
+    "title": "Reinicia para usar el nuevo bastidor.",
+    "body": "{{params}} cambió. El autopiloto solo crea sus motores VTOL al arrancar, así que hasta reiniciar sigue usando los motores del bastidor anterior y la prueba de motores está desactivada.",
+    "reboot": "Reiniciar ahora",
+    "confirm": "Haz clic de nuevo para reiniciar",
+    "rebooting": "Reiniciando…",
+    "disarmFirst": "Desarma antes de reiniciar.",
+    "notBack": "El vehículo no volvió tras el reinicio. Revisa el enlace y vuelve a leer los parámetros.",
+    "toast": "{{name}} cambió: reinicia el autopiloto para usar el nuevo bastidor VTOL (Configuración › Bastidor tiene un botón Reiniciar)."
   }
 }

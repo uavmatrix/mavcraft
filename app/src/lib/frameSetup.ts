@@ -8,6 +8,8 @@ export interface FrameSetup {
   /** The frame class parameter and its values (labels under `setup.<labels>.<v>`). */
   cls: { param: string; values: number[]; labels: string } | null;
   type: { param: string; values: number[]; labels: string } | null;
+  /** A QuadPlane's tilt-rotor type (Q_TILT_TYPE); like the frame, read only at boot. */
+  tilt?: { param: string; values: number[]; labels: string };
   /** Whether a motor-order diagram applies (multicopter layouts only). */
   diagram: boolean;
 }
@@ -21,7 +23,7 @@ export function frameSetup(cls: VehicleClass | null | undefined, vtol: Vtol | un
       return { cls: { param: "FRAME_CLASS", values: COPTER_CLASSES, labels: "frameClass" }, type: { param: "FRAME_TYPE", values: COPTER_TYPES, labels: "frameType" }, diagram: true };
     case "plane":
       return vtol === "yes"
-        ? { cls: { param: "Q_FRAME_CLASS", values: COPTER_CLASSES, labels: "frameClass" }, type: { param: "Q_FRAME_TYPE", values: COPTER_TYPES, labels: "frameType" }, diagram: true }
+        ? { cls: { param: "Q_FRAME_CLASS", values: COPTER_CLASSES, labels: "frameClass" }, type: { param: "Q_FRAME_TYPE", values: COPTER_TYPES, labels: "frameType" }, tilt: { param: "Q_TILT_TYPE", values: [0, 1, 2, 3], labels: "tiltType" }, diagram: true }
         : { cls: null, type: null, diagram: false };
     case "rover":
     case "boat":

@@ -1289,7 +1289,8 @@
       "out": "ra {{n}}",
       "sequence": "Kiểm tra tất cả theo thứ tự",
       "stop": "Dừng tất cả",
-      "notMultirotor": "Kiểm tra động cơ ở đây dùng bố trí động cơ đa rotor, nên chỉ dành cho copter và QuadPlane. Trên phương tiện khác, số động cơ có nghĩa khác (trên rover, động cơ 1 là ga)."
+      "notMultirotor": "Kiểm tra động cơ ở đây dùng bố trí động cơ đa rotor, nên chỉ dành cho copter và QuadPlane. Trên phương tiện khác, số động cơ có nghĩa khác (trên rover, động cơ 1 là ga).",
+      "frameReboot": "Khung đã thay đổi và bộ lái tự động chưa khởi động lại: hãy khởi động lại trước để bài kiểm tra quay động cơ của khung mới."
     },
     "esc": {
       "protocol": "Giao thức ESC",
@@ -1509,6 +1510,13 @@
       "nothingSaved": "Chưa lưu gì. Hiệu chuẩn trước đó vẫn đang được dùng.",
       "stopped": "Đã dừng hiệu chuẩn. Chưa lưu gì.",
       "stoppedReboot": "Đã dừng hiệu chuẩn. Phương tiện đang khởi động lại; chưa lưu gì."
+    },
+    "tiltTypeLabel": "Loại rotor nghiêng",
+    "tiltType": {
+      "0": "Liên tục",
+      "1": "Nhị phân (lên hoặc tiến)",
+      "2": "Yaw véc-tơ",
+      "3": "Bicopter"
     }
   },
   "tele": {
@@ -4001,5 +4009,22 @@
       "left": "trái",
       "frontLeft": "trước trái"
     }
+  },
+  "webviewTooOld": {
+    "title": "Web view của thiết bị này quá cũ",
+    "needsAndroid": "Ứng dụng cần Android System WebView {{min}} trở lên. Thiết bị này có phiên bản {{version}}.",
+    "needsWindows": "Ứng dụng cần Microsoft Edge WebView2 {{min}} trở lên. Thiết bị này có phiên bản {{version}}.",
+    "fixAndroid": "Mở Google Play, tìm “Android System WebView” và cập nhật nó (cùng Chrome), rồi mở lại ứng dụng.",
+    "fixWindows": "Cài đặt hoặc cập nhật Microsoft Edge WebView2 Runtime, rồi mở lại ứng dụng."
+  },
+  "frameReboot": {
+    "title": "Khởi động lại để dùng khung mới.",
+    "body": "{{params}} đã thay đổi. Bộ lái tự động chỉ dựng động cơ VTOL khi khởi động, nên đến khi khởi động lại nó vẫn điều khiển động cơ của khung cũ và kiểm tra động cơ bị tắt.",
+    "reboot": "Khởi động lại ngay",
+    "confirm": "Bấm lần nữa để khởi động lại",
+    "rebooting": "Đang khởi động lại…",
+    "disarmFirst": "Hãy disarm trước khi khởi động lại.",
+    "notBack": "Phương tiện không kết nối lại sau khi khởi động lại. Kiểm tra liên kết rồi đọc lại tham số.",
+    "toast": "{{name}} đã thay đổi: khởi động lại bộ lái tự động để dùng khung VTOL mới (Thiết lập › Khung có nút Khởi động lại)."
   }
 }

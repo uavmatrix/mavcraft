@@ -1289,7 +1289,8 @@
       "out": "out {{n}}",
       "sequence": "Tes semua berurutan",
       "stop": "Hentikan semua",
-      "notMultirotor": "Tes motor di sini memakai tata letak motor multikopter, jadi hanya untuk copter dan QuadPlane. Pada kendaraan lain nomor motor berarti hal lain (pada rover, motor 1 adalah throttle)."
+      "notMultirotor": "Tes motor di sini memakai tata letak motor multikopter, jadi hanya untuk copter dan QuadPlane. Pada kendaraan lain nomor motor berarti hal lain (pada rover, motor 1 adalah throttle).",
+      "frameReboot": "Rangka berubah dan autopilot belum dimulai ulang: mulai ulang dulu agar uji memutar motor rangka baru."
     },
     "esc": {
       "protocol": "Protokol ESC",
@@ -1509,6 +1510,13 @@
       "nothingSaved": "Tidak ada yang tersimpan. Kalibrasi sebelumnya masih dipakai.",
       "stopped": "Kalibrasi dihentikan. Tidak ada yang tersimpan.",
       "stoppedReboot": "Kalibrasi dihentikan. Kendaraan sedang restart; tidak ada yang tersimpan."
+    },
+    "tiltTypeLabel": "Jenis rotor miring",
+    "tiltType": {
+      "0": "Kontinu",
+      "1": "Biner (atas atau depan)",
+      "2": "Yaw vektor",
+      "3": "Bikopter"
     }
   },
   "tele": {
@@ -4001,5 +4009,22 @@
       "left": "kiri",
       "frontLeft": "depan kiri"
     }
+  },
+  "webviewTooOld": {
+    "title": "Web view perangkat ini terlalu lama",
+    "needsAndroid": "Aplikasi memerlukan Android System WebView {{min}} atau lebih baru. Perangkat ini memiliki versi {{version}}.",
+    "needsWindows": "Aplikasi memerlukan Microsoft Edge WebView2 {{min}} atau lebih baru. Perangkat ini memiliki versi {{version}}.",
+    "fixAndroid": "Buka Google Play, cari “Android System WebView” lalu perbarui (juga Chrome), kemudian buka lagi aplikasinya.",
+    "fixWindows": "Pasang atau perbarui Microsoft Edge WebView2 Runtime, kemudian buka lagi aplikasinya."
+  },
+  "frameReboot": {
+    "title": "Mulai ulang untuk memakai rangka baru.",
+    "body": "{{params}} berubah. Autopilot hanya menyusun motor VTOL saat menyala, jadi sampai dimulai ulang ia masih menggerakkan motor rangka lama dan uji motor dimatikan.",
+    "reboot": "Mulai ulang sekarang",
+    "confirm": "Klik lagi untuk memulai ulang",
+    "rebooting": "Memulai ulang…",
+    "disarmFirst": "Disarm sebelum memulai ulang.",
+    "notBack": "Wahana tidak kembali setelah dimulai ulang. Periksa tautan, lalu baca parameter lagi.",
+    "toast": "{{name}} berubah: mulai ulang autopilot untuk memakai rangka VTOL baru (Setup › Rangka punya tombol Mulai ulang)."
   }
 }

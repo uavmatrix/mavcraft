@@ -1262,7 +1262,8 @@
       "output": "Uscita {{n}}",
       "out": "uscita {{n}}",
       "sequence": "Testa tutti in ordine",
-      "stop": "Ferma tutti"
+      "stop": "Ferma tutti",
+      "frameReboot": "Il telaio è cambiato e l'autopilota non si è ancora riavviato: riavvia prima, così il test fa girare i motori del nuovo telaio."
     },
     "esc": {
       "protocol": "Protocollo ESC",
@@ -1471,6 +1472,13 @@
         "maxSpeed": "Velocità orizzontale massima",
         "descentSpeed": "Velocità di discesa"
       }
+    },
+    "tiltTypeLabel": "Tipo di rotore basculante",
+    "tiltType": {
+      "0": "Continuo",
+      "1": "Binario (su o avanti)",
+      "2": "Imbardata vettoriale",
+      "3": "Bicottero"
     }
   },
   "tele": {
@@ -3571,5 +3579,22 @@
       "left": "sinistra",
       "frontLeft": "davanti a sinistra"
     }
+  },
+  "webviewTooOld": {
+    "title": "La web view di questo dispositivo è troppo vecchia",
+    "needsAndroid": "L’app richiede Android System WebView {{min}} o successivo. Questo dispositivo ha la versione {{version}}.",
+    "needsWindows": "L’app richiede Microsoft Edge WebView2 {{min}} o successivo. Questo dispositivo ha la versione {{version}}.",
+    "fixAndroid": "Apri Google Play, cerca «Android System WebView» e aggiornalo (insieme a Chrome), poi riavvia l’app.",
+    "fixWindows": "Installa o aggiorna Microsoft Edge WebView2 Runtime, poi riavvia l’app."
+  },
+  "frameReboot": {
+    "title": "Riavvia per usare il nuovo telaio.",
+    "body": "{{params}} è cambiato. L'autopilota crea i motori VTOL solo all'avvio: finché non si riavvia usa ancora i motori del vecchio telaio e il test motori è disattivato.",
+    "reboot": "Riavvia ora",
+    "confirm": "Clicca di nuovo per riavviare",
+    "rebooting": "Riavvio…",
+    "disarmFirst": "Disarma prima di riavviare.",
+    "notBack": "Il veicolo non è tornato dopo il riavvio. Controlla il collegamento e rileggi i parametri.",
+    "toast": "{{name}} cambiato: riavvia l'autopilota per usare il nuovo telaio VTOL (Configurazione › Telaio ha un pulsante Riavvia)."
   }
 }

@@ -1289,7 +1289,8 @@
       "out": "lähtö {{n}}",
       "sequence": "Testaa kaikki järjestyksessä",
       "stop": "Pysäytä kaikki",
-      "notMultirotor": "Tämä moottoritesti käyttää monikopterin moottoriasettelua, joten se on tarkoitettu vain koptereille ja QuadPlaneille. Muilla kulkuneuvoilla moottorinumeroilla on eri merkitys (maaajoneuvossa moottori 1 on kaasu)."
+      "notMultirotor": "Tämä moottoritesti käyttää monikopterin moottoriasettelua, joten se on tarkoitettu vain koptereille ja QuadPlaneille. Muilla kulkuneuvoilla moottorinumeroilla on eri merkitys (maaajoneuvossa moottori 1 on kaasu).",
+      "frameReboot": "Runko muuttui eikä autopilottia ole vielä käynnistetty uudelleen: käynnistä ensin uudelleen, jotta testi pyörittää uuden rungon moottoreita."
     },
     "esc": {
       "protocol": "ESC-protokolla",
@@ -1509,6 +1510,13 @@
       "nothingSaved": "Mitään ei tallennettu. Edellinen kalibrointi on yhä käytössä.",
       "stopped": "Kalibrointi pysäytetty. Mitään ei tallennettu.",
       "stoppedReboot": "Kalibrointi pysäytetty. Kulkuneuvo käynnistyy uudelleen; mitään ei tallennettu."
+    },
+    "tiltTypeLabel": "Kallistusroottorin tyyppi",
+    "tiltType": {
+      "0": "Portaaton",
+      "1": "Binäärinen (ylös tai eteen)",
+      "2": "Vektoroitu kiertymä",
+      "3": "Bikopteri"
     }
   },
   "tele": {
@@ -4002,5 +4010,22 @@
       "left": "vasemmalla",
       "frontLeft": "edessä vasemmalla"
     }
+  },
+  "webviewTooOld": {
+    "title": "Tämän laitteen verkkonäkymä on liian vanha",
+    "needsAndroid": "Sovellus tarvitsee Android System WebView'n version {{min}} tai uudemman. Tässä laitteessa on versio {{version}}.",
+    "needsWindows": "Sovellus tarvitsee Microsoft Edge WebView2:n version {{min}} tai uudemman. Tässä laitteessa on versio {{version}}.",
+    "fixAndroid": "Avaa Google Play, hae ”Android System WebView” ja päivitä se (ja Chrome), käynnistä sitten sovellus uudelleen.",
+    "fixWindows": "Asenna tai päivitä Microsoft Edge WebView2 Runtime ja käynnistä sovellus uudelleen."
+  },
+  "frameReboot": {
+    "title": "Käynnistä uudelleen käyttääksesi uutta runkoa.",
+    "body": "{{params}} muuttui. Autopilotti rakentaa VTOL-moottorinsa vain käynnistyessään, joten uudelleenkäynnistykseen asti se ohjaa vielä vanhan rungon moottoreita ja moottoritesti on pois päältä.",
+    "reboot": "Käynnistä uudelleen nyt",
+    "confirm": "Napsauta uudelleen käynnistääksesi",
+    "rebooting": "Käynnistetään uudelleen…",
+    "disarmFirst": "Pura viritys ennen uudelleenkäynnistystä.",
+    "notBack": "Alus ei palannut uudelleenkäynnistyksen jälkeen. Tarkista yhteys ja lue parametrit uudelleen.",
+    "toast": "{{name}} muuttui: käynnistä autopilotti uudelleen käyttääksesi uutta VTOL-runkoa (Asetukset › Runko -sivulla on uudelleenkäynnistyspainike)."
   }
 }

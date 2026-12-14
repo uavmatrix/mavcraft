@@ -30,6 +30,7 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     settingsIndex: [{ drawer: "map", label: "Dark map" }],
     modes: [],
     plan: null,
+    panels: [],
     share: { params: true, settings: true, messages: true, telemetry: false, mission: true },
     ...over,
   };
@@ -122,7 +123,7 @@ describe("assistant tools", () => {
 
   it("follows the share switches", () => {
     const share = { params: false, settings: false, messages: false, telemetry: false, mission: false };
-    expect(toolsFor(share).map((t) => t.name).sort()).toEqual(["find_settings", "get_vehicle", "open_page", "show_setting", "vehicle_modes"]);
+    expect(toolsFor(share).map((t) => t.name).sort()).toEqual(["find_settings", "get_vehicle", "open_page", "propose_button", "show_setting", "vehicle_modes"]);
     expect(runTool("find_params", { query: "SERIAL" }, ctx({ share })).isError).toBe(true);
     expect(runTool("live_telemetry", {}, ctx()).isError).toBe(true);
     expect(runTool("recent_messages", {}, ctx()).content).toEqual([{ severity: 3, text: "PreArm: Compass not calibrated", detail: undefined }]);
