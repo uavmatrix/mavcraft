@@ -42,8 +42,8 @@ export const SINGLE_DUAL = 10;
 // ---------------------------------------------------------------- servo outputs
 
 /** Control surface functions (SRV_Channel): flap, flap auto, aileron, elevator,
- *  rudder, flaperons, elevons, V-tail. */
-export const SURFACE_FUNCTIONS = [2, 3, 4, 19, 21, 24, 25, 77, 78, 79, 80];
+ *  rudder, differential spoilers 1 and 2 (16, 17, 86, 87), flaperons, elevons, V-tail. */
+export const SURFACE_FUNCTIONS = [2, 3, 4, 16, 17, 19, 21, 24, 25, 77, 78, 79, 80, 86, 87];
 /** Tilt servo functions: tilt motors front (41), rear (45), rear left/right (46, 47), front left/right (75, 76). */
 export const TILT_FUNCTIONS = [41, 45, 46, 47, 75, 76];
 /** Functions that drive one motor each, so two outputs on one is a mistake:
@@ -149,7 +149,16 @@ export function singleDualWrites(p: Params, kind: "tailsitter" | "bicopter"): [s
           ["Q_TILT_TYPE", 3],
         ];
   // Turn the other one off before turning this one on, so the two are never on together.
+  // Q_TILT_TYPE is hidden until Q_TILT_ENABLE is on and the list is read again;
+  // the caller writes it then (see needsTiltTypeAfterRead).
   return want.filter(([n, v]) => p[n] !== undefined && val(p, n) !== v);
+}
+
+/** Bicopter: Q_TILT_TYPE 3 still has to be written once tilt is on and the
+ *  parameters are read again. Without it the next boot turns the tailsitter
+ *  on as well (Tailsitter::setup, Single/Dual frame) and the plane won't arm. */
+export function needsTiltTypeAfterRead(p: Params, kind: "tailsitter" | "bicopter"): boolean {
+  return kind === "bicopter" && p.Q_TILT_TYPE === undefined;
 }
 
 /** Q_TILT_MASK bit n is Motor n+1, Motors 1-12. */
@@ -195,7 +204,9 @@ export function escIssues(prefix: string, p: Params): EscIssue[] {
   const out: EscIssue[] = [];
   const spinMin = val(p, `${prefix}SPIN_MIN`);
   const spinArm = val(p, `${prefix}SPIN_ARM`);
-  if (spinMin !== undefined && spinMin > 0.3) out.push("spinMinHigh");
+  // ArduPilot builds with -fsingle-precision-constant, so its "> 0.3" compares
+  // floats: 0.3 itself passes (Plane-4.6.2 SITL), 0.30001 fails.
+  if (spinMin !== undefined && Math.fround(spinMin) > Math.fround(0.3)) out.push("spinMinHigh");
   if (spinMin !== undefined && spinArm !== undefined && spinArm > spinMin) out.push("spinArmAboveMin");
   const lo = val(p, `${prefix}PWM_MIN`);
   const hi = val(p, `${prefix}PWM_MAX`);

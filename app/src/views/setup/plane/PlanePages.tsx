@@ -34,6 +34,7 @@ import {
   toggleTiltMotor,
   travelWrites,
   vtolIssue,
+  needsTiltTypeAfterRead,
 } from "../../../lib/planeSetup";
 
 type Params = Record<string, { value: number } | undefined>;
@@ -42,6 +43,12 @@ type Params = Record<string, { value: number } | undefined>;
 async function writeAll(values: [string, number][], okKey = "plane.written") {
   if (values.length === 0) return;
   await run(core.setParams(values), okKey, { n: values.length });
+}
+
+/** Setup values are not changed in flight: the controls lock while armed. */
+function ArmedNote({ armed }: { armed: boolean }) {
+  const { t } = useTranslation();
+  return armed ? <p className="mx-3 mb-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p> : null;
 }
 
 function Bullets({ prefix, n }: { prefix: string; n: number }) {
@@ -97,19 +104,21 @@ export function VtolPage() {
 export function LoopRatePage() {
   const { t } = useTranslation();
   const rate = useApp((s) => s.params.SCHED_LOOP_RATE?.value);
+  const armed = useVehicle((v) => v.armed, false);
   return (
     <div data-testid="plane-loop-rate">
       <SectionTitle>{t("setup.pages.loopRate")}</SectionTitle>
       <Lead>{t("plane.loop.lead")}</Lead>
+      <ArmedNote armed={armed} />
       {rate !== undefined && rate < LOOP_RATE_MIN && (
         <Notice tone="warn">
           {t("plane.loop.tooLow", { rate })}{" "}
-          <button className="btn h-6 ms-1" onClick={() => void writeAll([["SCHED_LOOP_RATE", LOOP_RATE_VTOL]])}>
+          <button className="btn h-6 ms-1" disabled={armed} onClick={() => void writeAll([["SCHED_LOOP_RATE", LOOP_RATE_VTOL]])}>
             {t("plane.loop.set", { rate: LOOP_RATE_VTOL })}
           </button>
         </Notice>
       )}
-      <ParamNumber name="SCHED_LOOP_RATE" label={t("plane.loop.param")} help={t("setup.rebootNeeded")} unit="Hz" min={50} max={400} step={10} />
+      <ParamNumber name="SCHED_LOOP_RATE" label={t("plane.loop.param")} help={t("setup.rebootNeeded")} unit="Hz" min={50} max={400} step={10} disabled={armed} />
       <Lead>{t("plane.loop.sizes")}</Lead>
     </div>
   );
@@ -120,14 +129,16 @@ export function LoopRatePage() {
 export function FirstHoverPage() {
   const { t } = useTranslation();
   const writes = firstHoverWrites(useApp((s) => s.params));
+  const armed = useVehicle((v) => v.armed, false);
   return (
     <div data-testid="plane-first-hover">
       <SectionTitle>{t("setup.pages.firstHover")}</SectionTitle>
       <Lead>{t("plane.hover.lead")}</Lead>
-      <ParamNumber name="Q_A_THR_MIX_MAN" label={t("plane.hover.mixMan")} help={t("plane.hover.mixManHelp")} step={0.05} min={0.1} max={0.9} />
-      <ParamNumber name="Q_M_THST_HOVER" label={t("plane.hover.thstHover")} help={t("plane.hover.thstHoverHelp")} step={0.01} min={0.125} max={0.6875} />
+      <ArmedNote armed={armed} />
+      <ParamNumber name="Q_A_THR_MIX_MAN" label={t("plane.hover.mixMan")} help={t("plane.hover.mixManHelp")} step={0.05} min={0.1} max={0.9} disabled={armed} />
+      <ParamNumber name="Q_M_THST_HOVER" label={t("plane.hover.thstHover")} help={t("plane.hover.thstHoverHelp")} step={0.01} min={0.125} max={0.6875} disabled={armed} />
       <div className="px-3 pb-3">
-        <button className="btn h-7" disabled={writes.length === 0} onClick={() => void writeAll(writes)}>
+        <button className="btn h-7" disabled={armed || writes.length === 0} onClick={() => void writeAll(writes)}>
           {writes.length === 0 ? t("plane.hover.alreadySet") : t("plane.hover.use", { values: FIRST_HOVER.map(([n, v]) => `${n} ${v}`).join(", ") })}
         </button>
       </div>
@@ -154,6 +165,7 @@ export function QuicktunePage() {
   const on = (params.QWIK_ENABLE?.value ?? 0) > 0;
   const axes = params.QWIK_AXES?.value;
   const chans = quicktuneChannels(params);
+  const armed = useVehicle((v) => v.armed, false);
   const [busy, setBusy] = useState(false);
 
   const enable = async () => {
@@ -167,9 +179,10 @@ export function QuicktunePage() {
     <div data-testid="plane-quicktune">
       <SectionTitle>{t("setup.pages.quicktune")}</SectionTitle>
       <Lead>{t("plane.qwik.lead")}</Lead>
+      <ArmedNote armed={armed} />
       {!on ? (
         <div className="px-3 pb-2">
-          <button className="btn btn-primary h-7" disabled={busy} onClick={() => void enable()}>
+          <button className="btn btn-primary h-7" disabled={busy || armed} onClick={() => void enable()}>
             {t("plane.qwik.enable")}
           </button>
         </div>
@@ -180,14 +193,14 @@ export function QuicktunePage() {
               <span className="text-muted w-[150px]">{t("plane.qwik.axes")}</span>
               {AXES.map((a) => (
                 <label key={a.key} className="flex items-center gap-1">
-                  <input type="checkbox" checked={(axes & a.bit) !== 0} onChange={() => void run(core.setParam("QWIK_AXES", axes ^ a.bit))} />
+                  <input type="checkbox" disabled={armed} checked={(axes & a.bit) !== 0} onChange={() => void run(core.setParam("QWIK_AXES", axes ^ a.bit))} />
                   {t(`plane.qwik.axis.${a.key}`)}
                 </label>
               ))}
             </div>
           )}
-          <QuicktuneSwitch params={params} chans={chans} />
-          <ParamNumber name="QWIK_AUTO_SAVE" label={t("plane.qwik.autoSave")} help={t("plane.qwik.autoSaveHelp")} unit="s" min={0} max={60} />
+          <QuicktuneSwitch params={params} chans={chans} disabled={armed} />
+          <ParamNumber name="QWIK_AUTO_SAVE" label={t("plane.qwik.autoSave")} help={t("plane.qwik.autoSaveHelp")} unit="s" min={0} max={60} disabled={armed} />
         </>
       )}
       <SectionTitle>{t("plane.qwik.flight")}</SectionTitle>
@@ -200,15 +213,43 @@ export function QuicktunePage() {
 const auxName = (v: number | undefined) => (v === undefined ? "–" : (AUX_FUNCTIONS.find(([n]) => n === v)?.[1] ?? String(v)));
 
 /** The RC switch that starts, saves and stops Quicktune (RCx_OPTION 181). */
-function QuicktuneSwitch({ params, chans }: { params: Params; chans: number[] }) {
+function QuicktuneSwitch({ params, chans, disabled }: { params: Params; chans: number[]; disabled: boolean }) {
   const { t } = useTranslation();
   const [pick, setPick] = useState(0);
-  const twoPos = ((params.QWIK_OPTIONS?.value ?? 0) & 1) !== 0;
+  const opts = params.QWIK_OPTIONS?.value;
+  const twoPos = ((opts ?? 0) & 1) !== 0;
+  // AP_Quicktune: with QWIK_OPTIONS bit 0 off only the middle position tunes;
+  // with it on, high tunes and low stops, and only QWIK_AUTO_SAVE saves.
+  const kind =
+    opts === undefined ? null : (
+      <span className="flex items-center gap-2 pt-1.5" data-testid="qwik-switch-kind">
+        <span className="text-muted">{t("plane.qwik.switchKind")}</span>
+        <span className="seg">
+          {([false, true] as const).map((two) => (
+            <button
+              key={String(two)}
+              disabled={disabled}
+              data-on={twoPos === two}
+              onClick={() => twoPos !== two && void run(core.setParam("QWIK_OPTIONS", two ? opts | 1 : opts & ~1), "plane.written", { n: 1 })}
+            >
+              {t(two ? "plane.qwik.kind2" : "plane.qwik.kind3")}
+            </button>
+          ))}
+        </span>
+      </span>
+    );
+  const noAutoSave = twoPos && (params.QWIK_AUTO_SAVE?.value ?? 0) <= 0;
   if (chans.length > 0) {
     return (
       <div className="px-3 pb-2 text-[12px]">
         <span className="text-muted">{t("plane.qwik.switch")}</span> <b data-testid="qwik-switch">{chans.map((c) => `RC${c}`).join(", ")}</b>{" "}
         <span className="text-dim">{t(twoPos ? "plane.qwik.twoPos" : "plane.qwik.threePos")}</span>
+        {kind}
+        {noAutoSave && (
+          <p className="pt-1.5 text-warn" data-testid="qwik-no-autosave">
+            {t("plane.qwik.noAutoSave")}
+          </p>
+        )}
       </div>
     );
   }
@@ -217,7 +258,7 @@ function QuicktuneSwitch({ params, chans }: { params: Params; chans: number[] })
     <Notice tone="warn">
       {t("plane.qwik.noSwitch")}
       <span className="flex items-center gap-2 pt-1.5">
-        <select className="input h-6 text-[11.5px]" value={pick} onChange={(e) => setPick(Number(e.target.value))}>
+        <select className="input h-6 text-[11.5px]" disabled={disabled} value={pick} onChange={(e) => setPick(Number(e.target.value))}>
           <option value={0}>{t("plane.qwik.pick")}</option>
           {options.map((n) => (
             <option key={n} value={n}>
@@ -225,7 +266,7 @@ function QuicktuneSwitch({ params, chans }: { params: Params; chans: number[] })
             </option>
           ))}
         </select>
-        <button className="btn h-6" disabled={!pick} onClick={() => void run(core.setParam(`RC${pick}_OPTION`, QUICKTUNE_OPTION), "plane.written", { n: 1 })}>
+        <button className="btn h-6" disabled={disabled || !pick} onClick={() => void run(core.setParam(`RC${pick}_OPTION`, QUICKTUNE_OPTION), "plane.written", { n: 1 })}>
           {t("plane.qwik.useChannel")}
         </button>
       </span>
@@ -239,16 +280,18 @@ export function RtlPage() {
   const { t } = useTranslation();
   const rtl = rtlParam(useApp((s) => s.params));
   const quad = useApp((s) => (s.params.Q_ENABLE?.value ?? 0) > 0);
+  const armed = useVehicle((v) => v.armed, false);
   return (
     <div data-testid="plane-rtl">
       <SectionTitle>{t("setup.pages.rtl")}</SectionTitle>
       <Lead>{t("plane.rtl.lead")}</Lead>
-      {rtl && <ParamNumber name={rtl.name} label={t("plane.rtl.alt")} help={t("plane.rtl.altHelp")} unit="m" scale={rtl.scale} step={5} min={-1} max={1000} />}
+      <ArmedNote armed={armed} />
+      {rtl && <ParamNumber name={rtl.name} label={t("plane.rtl.alt")} help={t("plane.rtl.altHelp")} unit="m" scale={rtl.scale} step={5} min={-1} max={1000} disabled={armed} />}
       {quad && (
         <>
           <SectionTitle>{t("plane.rtl.vtol")}</SectionTitle>
-          <ParamSelect name="Q_RTL_MODE" label={t("plane.rtl.qMode")} help={t("plane.rtl.qModeHelp")} options={[0, 1, 2, 3].map((v) => ({ v, label: t(`plane.rtl.qModes.${v}`) }))} />
-          <ParamNumber name="Q_RTL_ALT" label={t("plane.rtl.qAlt")} help={t("plane.rtl.qAltHelp")} unit="m" step={1} min={1} max={200} />
+          <ParamSelect name="Q_RTL_MODE" label={t("plane.rtl.qMode")} help={t("plane.rtl.qModeHelp")} options={[0, 1, 2, 3].map((v) => ({ v, label: t(`plane.rtl.qModes.${v}`) }))} disabled={armed} />
+          <ParamNumber name="Q_RTL_ALT" label={t("plane.rtl.qAlt")} help={t("plane.rtl.qAltHelp")} unit="m" step={1} min={1} max={200} disabled={armed} />
         </>
       )}
     </div>
@@ -306,6 +349,21 @@ export function PlaneServoHelper() {
 }
 
 /** Tilt rotors, tailsitters and bicopters: which switch is on, and the motors that tilt. */
+/** Tailsitter or bicopter on a Single/Dual frame. A bicopter's Q_TILT_TYPE only
+ *  shows once tilt is on and the list is read again, so it is written after
+ *  that read, before the user is told to reboot (checked on Plane-4.6.2 SITL). */
+async function pickSingleDual(params: Params, kind: "tailsitter" | "bicopter") {
+  const first = singleDualWrites(params, kind);
+  const readAgain = needsTiltTypeAfterRead(params, kind);
+  if (first.length > 0 && (await run(core.setParams(first), readAgain ? undefined : "plane.written", { n: first.length })) === undefined) return;
+  if (!readAgain) return;
+  if ((await run(core.refreshParams())) === undefined) return;
+  // The store takes the new list on its own event; read it straight from the core.
+  const ps = await run(core.params());
+  if (!ps) return;
+  await writeAll(singleDualWrites(Object.fromEntries(ps.map((p) => [p.name, p])), kind));
+}
+
 function VtolOutputs({ params, disabled }: { params: Params; disabled: boolean }) {
   const { t } = useTranslation();
   const issue = vtolIssue(params);
@@ -344,13 +402,13 @@ function VtolOutputs({ params, disabled }: { params: Params; disabled: boolean }
                 key={k}
                 className={`btn h-6 ${kind === k ? "btn-primary" : ""}`}
                 disabled={disabled}
-                onClick={() => void writeAll(singleDualWrites(params, k))}
+                onClick={() => void pickSingleDual(params, k)}
               >
                 {t(`plane.servos.${k}`)}
               </button>
             ))}
           </div>
-          {kind === null && tiltOn && params.Q_TILT_TYPE === undefined && <div className="pt-1.5 text-dim">{t("plane.servos.bicopterAfterReboot")}</div>}
+          {kind === null && tiltOn && params.Q_TILT_TYPE === undefined && <div className="pt-1.5 text-dim">{t("plane.servos.bicopterReadAgain")}</div>}
         </div>
       )}
       {issue === "tiltOff" && (

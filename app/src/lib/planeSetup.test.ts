@@ -14,6 +14,8 @@ import {
   SAFE_TRAVEL,
   servosCheck,
   singleDualWrites,
+  needsTiltTypeAfterRead,
+  surfaceOutputs,
   tiltMotors,
   toggleTiltMotor,
   travelWrites,
@@ -91,6 +93,14 @@ describe("plane setup rules", () => {
     ]);
     // Once tilt is on and read again, Q_TILT_TYPE shows and gets the bicopter value.
     expect(singleDualWrites(P({ Q_TILT_ENABLE: 1, Q_TAILSIT_ENABLE: 0, Q_TILT_TYPE: 0 }), "bicopter")).toEqual([["Q_TILT_TYPE", 3]]);
+    // Hidden Q_TILT_TYPE: the page reads the list again and writes it before any reboot.
+    expect(needsTiltTypeAfterRead(p, "bicopter")).toBe(true);
+    expect(needsTiltTypeAfterRead(p, "tailsitter")).toBe(false);
+    expect(needsTiltTypeAfterRead(P({ Q_TILT_TYPE: 3 }), "bicopter")).toBe(false);
+  });
+
+  it("counts differential spoilers as control surfaces", () => {
+    expect(surfaceOutputs(P({ SERVO1_FUNCTION: 16, SERVO2_FUNCTION: 17, SERVO3_FUNCTION: 86, SERVO4_FUNCTION: 87, SERVO5_FUNCTION: 70 }))).toEqual([1, 2, 3, 4]);
   });
 
   it("reads and toggles the tilt mask and the lift motors", () => {
@@ -104,6 +114,9 @@ describe("plane setup rules", () => {
     expect(escIssues("Q_M_", P({ Q_M_SPIN_ARM: 0.1, Q_M_SPIN_MIN: 0.15, Q_M_PWM_MIN: 1000, Q_M_PWM_MAX: 2000, Q_M_PWM_TYPE: 0 }))).toEqual([]);
     expect(escIssues("Q_M_", P({ Q_M_SPIN_ARM: 0.2, Q_M_SPIN_MIN: 0.15 }))).toEqual(["spinArmAboveMin"]);
     expect(escIssues("Q_M_", P({ Q_M_SPIN_ARM: 0.1, Q_M_SPIN_MIN: 0.35 }))).toEqual(["spinMinHigh"]);
+    // 0.3 arrives as float32 widened (0.30000001192...): ArduPilot compares in float and accepts it (Plane-4.6.2 SITL); 0.30001 fails.
+    expect(escIssues("Q_M_", P({ Q_M_SPIN_ARM: 0.1, Q_M_SPIN_MIN: Math.fround(0.3) }))).toEqual([]);
+    expect(escIssues("Q_M_", P({ Q_M_SPIN_ARM: 0.1, Q_M_SPIN_MIN: Math.fround(0.30001) }))).toEqual(["spinMinHigh"]);
     expect(escIssues("MOT_", P({ MOT_PWM_MIN: 0, MOT_PWM_MAX: 2000, MOT_PWM_TYPE: 0 }))).toEqual(["pwmRange"]);
     // DShot resets the range at boot, so the stored values don't matter.
     expect(escIssues("Q_M_", P({ Q_M_PWM_MIN: 0, Q_M_PWM_MAX: 2000, Q_M_PWM_TYPE: 6 }))).toEqual([]);

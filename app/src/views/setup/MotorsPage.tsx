@@ -8,6 +8,7 @@ import { frameLayout, motorCount, motorLetter } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamNumber, ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { SlideToConfirm } from "../../components/SlideToConfirm";
+import { ConfirmButton } from "../../components/VehicleActions";
 import { FrameDiagram, FrameLegend } from "./FrameDiagram";
 import { Lead, Step, useLiveFrame } from "./common";
 import { beginOnVehicle, burstOnVehicle, stopThenRelease } from "../../lib/setupVehicle";
@@ -304,18 +305,39 @@ export function EscPage() {
 
 /** QuadPlane ESC calibration: ArduPlane has no "calibrate on next boot"; Q_ESC_CAL
  *  passes the throttle stick (1) or full throttle (2) to the lift motors while
- *  armed in QSTABILIZE, and resets to 0 at every boot (wiki: quadplane-esc-calibration). */
+ *  armed in QSTABILIZE, and resets to 0 at every boot (wiki: quadplane-esc-calibration).
+ *  Set while armed in QSTABILIZE, 2 spins every lift motor at full throttle at
+ *  once (QuadPlane::run_esc_calibration), so a mode is only chosen disarmed,
+ *  with the props-off box ticked and a second tap; Off is always there. */
 function QuadPlaneEscCal() {
   const { t } = useTranslation();
+  const armed = useVehicle((v) => v.armed, false);
+  const cal = useApp((s) => s.params.Q_ESC_CAL?.value);
+  const [safe, setSafe] = useState(propsOffConfirmed);
+  const choose = async (v: number) => {
+    if (!(await beginOnVehicle("esc", false))) return;
+    await run(core.setParam("Q_ESC_CAL", v), "params.saved", { name: "Q_ESC_CAL", value: v });
+  };
   return (
     <>
       <Lead>{t("setup.esc.qLead")}</Lead>
-      <ParamSelect
-        name="Q_ESC_CAL"
-        label={t("setup.esc.qParam")}
-        help={t("setup.esc.qParamHelp")}
-        options={[0, 1, 2].map((v) => ({ v, label: t(`setup.esc.qCal.${v}`) }))}
-      />
+      <PropsOff onChange={setSafe} />
+      {cal !== undefined && (
+        <div className="mx-3 mt-2 flex flex-wrap items-center gap-2 text-[12px]" data-testid="q-esc-cal">
+          <span className="text-muted">{t("setup.esc.qParam")}:</span>
+          <b>{t(`setup.esc.qCal.${cal}`, { defaultValue: String(cal) })}</b>
+          {[1, 2].map((v) => (
+            <ConfirmButton key={v} className="btn h-6" disabled={armed || !safe || cal === v} confirmText={t("setup.esc.qConfirm")} onConfirm={() => void choose(v)}>
+              {t(`setup.esc.qCal.${v}`)}
+            </ConfirmButton>
+          ))}
+          <button className="btn h-6" disabled={cal === 0} onClick={() => void run(core.setParam("Q_ESC_CAL", 0), "setup.esc.cancelled")}>
+            {t("setup.esc.qCal.0")}
+          </button>
+        </div>
+      )}
+      {cal !== undefined && <p className="mx-3 mt-1 text-[10.5px] text-dim">{t("setup.esc.qParamHelp")}</p>}
+      {armed && <p className="mx-3 mt-1 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       <div className="mx-3 mt-2 rounded-lg border border-line p-3 max-w-[560px]">
         <ol className="list-decimal ps-5 text-[11.5px] leading-relaxed text-fg">
           {[1, 2, 3, 4, 5, 6].map((n) => (

@@ -1624,13 +1624,14 @@
       "qLead": "PWM ESCs need the same throttle range. On a QuadPlane this is done in QSTABILIZE with Q_ESC_CAL, which goes back to 0 on its own at every boot.",
       "qParam": "ESC calibration mode",
       "qParamHelp": "Only in QSTABILIZE while armed. Resets to 0 at boot.",
+      "qConfirm": "Props off? Tap again",
       "qCal": {
         "0": "Off",
         "1": "Throttle stick to all lift motors",
         "2": "Full throttle to all lift motors"
       },
       "qStep1": "Remove all propellers.",
-      "qStep2": "Power the flight controller only (USB), not the ESCs. Set Q_ESC_CAL to 1 above and switch to QSTABILIZE.",
+      "qStep2": "Power the flight controller only (USB), not the ESCs. Pick \"Throttle stick to all lift motors\" above (disarmed) and switch to QSTABILIZE.",
       "qStep3": "Turn the safety switch off and arm. The throttle stick now drives every lift motor.",
       "qStep4": "Move the throttle stick to maximum, then connect the battery and wait for the ESCs to beep.",
       "qStep5": "Lower the throttle stick to zero and disarm. The ESCs beep to say the range is stored.",

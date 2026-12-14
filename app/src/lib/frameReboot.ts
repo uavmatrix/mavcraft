@@ -9,7 +9,10 @@
 // in this session, or the value just before the first write seen. Reading the
 // parameters again doesn't prove a reboot, so it only fills in what isn't known;
 // only a reboot the app sends (from any page) and the vehicle accepts makes the
-// values now on the vehicle the booted ones. Kept in localStorage, so every
+// values now on the vehicle the booted ones. The autopilot may change some of
+// them itself while it boots (turning Q_ENABLE on moves SCHED_LOOP_RATE from
+// 50 to 300 Hz), so the first parameter list read after that reboot is taken
+// as booted too, except for values written in between. Kept in localStorage, so every
 // window (a popped-out Motor test too) sees the same; the main window starts
 // each session afresh.
 import { create } from "zustand";
@@ -49,32 +52,46 @@ export function pendingFrameParams(booted: Values | undefined, params: Params): 
 }
 
 type Booted = Record<number, Values>;
+/** Per vehicle, after an accepted reboot and until its parameters are read
+ *  again: the boot-only parameters written in between. */
+type Fresh = Record<number, string[]>;
 const KEY = "mavcraft.frameBoot";
+const FRESH_KEY = "mavcraft.frameBootFresh";
 
-function stored(): Booted {
+function load<T>(key: string): T | Record<string, never> {
   try {
-    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Booted) : {};
+    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : {};
   } catch {
     return {};
   }
 }
 
-export const useFrameBoot = create<{ booted: Booted }>(() => ({ booted: stored() }));
+export const useFrameBoot = create<{ booted: Booted; fresh: Fresh }>(() => ({ booted: load<Booted>(KEY), fresh: load<Fresh>(FRESH_KEY) }));
 
-function save(booted: Booted) {
-  useFrameBoot.setState({ booted });
+function keep(key: string, value: unknown) {
   try {
-    if (typeof localStorage !== "undefined") localStorage.setItem(KEY, JSON.stringify(booted));
+    if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(value));
   } catch {
     /* storage full or off: this window still knows */
   }
 }
 
+function save(booted: Booted) {
+  useFrameBoot.setState({ booted });
+  keep(KEY, booted);
+}
+
+function saveFresh(fresh: Fresh) {
+  useFrameBoot.setState({ fresh });
+  keep(FRESH_KEY, fresh);
+}
+
 // Another window learned something (a write, a reboot): take it.
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key === KEY) useFrameBoot.setState({ booted: stored() });
+    if (e.key === KEY) useFrameBoot.setState({ booted: load<Booted>(KEY) });
+    if (e.key === FRESH_KEY) useFrameBoot.setState({ fresh: load<Fresh>(FRESH_KEY) });
   });
 }
 
@@ -83,17 +100,31 @@ const setBooted = (sysid: number, values: Values) => save({ ...useFrameBoot.getS
 /** A new app session (main window start): what the vehicles booted with is not known yet. */
 export function resetFrameBoot() {
   save({});
+  saveFresh({});
 }
 
 /**
  * The vehicle's parameters are in (downloaded, or from the cache after a
  * vehicle switch). They may already hold writes made since its boot, and a
  * download doesn't prove it restarted: keep what is known, fill in the rest.
+ * The first list after an accepted reboot is what the vehicle booted with,
+ * apart from values written since that reboot.
  */
 export function noteParamsLoaded(sysid: number | null, params: Params) {
   if (sysid === null) return;
-  const known = useFrameBoot.getState().booted[sysid] ?? {};
-  setBooted(sysid, { ...bootValues(params), ...known });
+  const { booted, fresh } = useFrameBoot.getState();
+  const known = booted[sysid] ?? {};
+  const since = fresh[sysid];
+  if (since === undefined) {
+    setBooted(sysid, { ...bootValues(params), ...known });
+    return;
+  }
+  const now = bootValues(params);
+  for (const n of since) delete now[n];
+  setBooted(sysid, { ...known, ...now });
+  const rest = { ...fresh };
+  delete rest[sysid];
+  saveFresh(rest);
 }
 
 /**
@@ -103,6 +134,8 @@ export function noteParamsLoaded(sysid: number | null, params: Params) {
  */
 export function noteParamChanged(sysid: number | null, name: string, before: number | undefined, after: number): boolean {
   if (sysid === null || !isBootParam(name) || before === undefined) return false;
+  const since = useFrameBoot.getState().fresh[sysid];
+  if (since !== undefined && !since.includes(name)) saveFresh({ ...useFrameBoot.getState().fresh, [sysid]: [...since, name] });
   const booted = useFrameBoot.getState().booted[sysid] ?? {};
   const was = booted[name] ?? before;
   if (booted[name] === undefined) setBooted(sysid, { ...booted, [name]: before });
@@ -112,12 +145,17 @@ export function noteParamChanged(sysid: number | null, name: string, before: num
 /**
  * A reboot was sent to `sysid`, whose parameters were `params` at that moment
  * (taken when sent, so a vehicle switch before the answer can't mix them up):
- * once it is accepted, they are what it runs.
+ * once it is accepted, they are what it runs, until the next parameter list
+ * shows what the autopilot set itself while booting.
  */
 export function trackReboot(sent: Promise<unknown>, sysid: number | null, params: Params) {
   const now = bootValues(params);
   sent.then(
-    () => sysid !== null && setBooted(sysid, now),
+    () => {
+      if (sysid === null) return;
+      setBooted(sysid, now);
+      saveFresh({ ...useFrameBoot.getState().fresh, [sysid]: [] });
+    },
     () => {},
   );
 }
