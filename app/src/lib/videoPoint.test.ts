@@ -49,7 +49,7 @@ describe("locateFrom", () => {
     invoke.mockImplementation(async (cmd) => (cmd === "video_point" ? { result: "found", ...point } : undefined));
     const spot = await locateFrom("u", 0.5, -0.25, 16 / 9, { x: 300, y: 200 });
     const call = invoke.mock.calls.find((c) => c[0] === "video_point")!;
-    expect(call[1]).toMatchObject({ part: { comp: 1, device: 1 }, x: 0.5, y: -0.25, hfov: 60 });
+    expect(call[1]).toMatchObject({ expect: 1, part: { comp: 1, device: 1 }, x: 0.5, y: -0.25, hfov: 60 });
     expect((call[1] as { vfov: number }).vfov).toBeCloseTo(36.0, 0);
     expect(spot).toMatchObject({ lat: 59.9, lon: 10.7, amsl: 120, spread: 2.6, sysid: 1 });
     const s = useMapTools.getState();
@@ -89,6 +89,22 @@ describe("locateFrom", () => {
     });
     expect(await locateFrom("u", 0, 0, 1.5, { x: 0, y: 0 })).toBeNull();
     expect(useMapTools.getState().videoSpot).toBeNull();
+  });
+
+  it("ignores an older lookup that answers after a newer one", async () => {
+    usePayload.setState({ view: view([gimbal()]) });
+    useApp.getState().setSettings({ videoTapAim: { u: bind } });
+    const answers: ((v: unknown) => void)[] = [];
+    invoke.mockImplementation((cmd) => (cmd === "video_point" ? new Promise((res) => answers.push(res)) : Promise.resolve(undefined)));
+    const first = locateFrom("u", -0.5, 0, 1.5, { x: 10, y: 10 });
+    const second = locateFrom("u", 0.5, 0, 1.5, { x: 20, y: 20 });
+    await Promise.resolve();
+    answers[1]({ result: "found", ...point, lat: 60 });
+    expect(await second).toMatchObject({ lat: 60 });
+    answers[0]({ result: "found", ...point, lat: 59 });
+    expect(await first).toBeNull();
+    expect(useMapTools.getState().videoSpot?.lat).toBe(60);
+    expect(useMapTools.getState().menu).toMatchObject({ x: 20, y: 20 });
   });
 });
 

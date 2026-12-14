@@ -1624,8 +1624,8 @@ export const core = {
   /** Track the object inside a box: two opposite corners, 0..1 from the top left. `expect`: the video's drone. */
   cameraTrackRect: (expect: number, part: PartRef, x0: number, y0: number, x1: number, y1: number) => invoke<void>("camera_track_rect", { expect, part, x0, y0, x1, y1 }),
   cameraStopTracking: (expect: number, part: PartRef) => invoke<void>("camera_stop_tracking", { expect, part }),
-  /** The ground point at spot x, y (-1..1 from the centre, right and down positive) of gimbal `part`'s picture; field of view in degrees. */
-  videoPoint: (part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<VideoPointAnswer>("video_point", { part, x, y, hfov, vfov }),
+  /** The ground point at spot x, y (-1..1 from the centre, right and down positive) of gimbal `part`'s picture; field of view in degrees. `expect`: the video's drone (refused if another is active). */
+  videoPoint: (expect: number, part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<VideoPointAnswer>("video_point", { expect, part, x, y, hfov, vfov }),
   /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
   gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
   gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),

@@ -1564,13 +1564,17 @@ async fn gimbal_aim_image(
 #[tauri::command]
 async fn video_point(
     state: State<'_, AppState>,
+    expect: Option<u8>,
     part: PartRef,
     x: f32,
     y: f32,
     hfov: f32,
     vfov: f32,
 ) -> CmdResult<mavcraft_core::video_point::VideoPointAnswer> {
-    blocking(&state.gcs, move |g| g.video_point(part, x, y, hfov, vfov)).await
+    blocking_for(&state.gcs, expect, move |g| {
+        g.video_point(part, x, y, hfov, vfov)
+    })
+    .await
 }
 
 #[tauri::command]

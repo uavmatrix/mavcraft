@@ -34,6 +34,9 @@ export function whyText(why: NoVideoPoint): string {
   return i18n.t(`video.locate.why.${why}`);
 }
 
+/** Bumped per lookup: a slower, older answer never replaces a newer click's. */
+let lookup = 0;
+
 /**
  * Find spot `x`, `y` (-1..1 from the centre) of stream `url`'s picture
  * (aspect `aspect`) on the ground. On success the spot goes on the maps and
@@ -51,13 +54,15 @@ export async function locateFrom(url: string, x: number, y: number, aspect: numb
   if (gimbal.pitch === null) return warn(whyText("no_attitude"));
   if (!b.gimbal || (!b.camera && camera)) setTapAimBinding(url, { gimbal: refOf(gimbal), camera: camera ? refOf(camera) : null });
   const { hfov, vfov } = fovFor(camera, b.fov, aspect);
+  const mine = ++lookup;
   let a;
   try {
-    a = await core.videoPoint(refOf(gimbal), x, y, hfov, vfov);
+    a = await core.videoPoint(b.sysid, refOf(gimbal), x, y, hfov, vfov);
   } catch (e) {
-    useApp.getState().toast("error", errorText(e));
+    if (mine === lookup) useApp.getState().toast("error", errorText(e));
     return null;
   }
+  if (mine !== lookup) return null;
   if (a.result === "not_found") return warn(whyText(a.why));
   // The answer is for the vehicle shown then; if another one is shown by now, it may not be this video's.
   if (usePayload.getState().view?.sysid !== b.sysid) return warn(i18n.t("video.locate.otherVehicle", { name: vehicleName(b.sysid) }));

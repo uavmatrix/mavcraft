@@ -32,7 +32,7 @@
 use serde::Serialize;
 
 use crate::gcs::Gcs;
-use crate::payload::{aim_from_image, tilt_from_image, PartRef, Protocol};
+use crate::payload::{aim_from_image, PartRef, Protocol};
 use crate::Error;
 
 /// Step along the ray, metres.
@@ -203,7 +203,23 @@ impl Gcs {
         if !spot(x) || !spot(y) || !fov(hfov) || !fov(vfov) {
             return Err(Error::Rejected("out of range".into()));
         }
-        let g = self.find_gimbal_view(r)?;
+        // A bound handle (the video's drone): refused unless it is the active
+        // one, and everything below must come from that same drone.
+        self.check_expect()?;
+        let target = self
+            .inner
+            .target_sys
+            .load(std::sync::atomic::Ordering::SeqCst);
+        let view = self.payload();
+        if view.sysid != target {
+            return Err(Error::WrongVehicle(target));
+        }
+        let g = view
+            .gimbals
+            .into_iter()
+            .find(|g| g.comp == r.comp && g.device == r.device)
+            .ok_or_else(|| Error::NotForVehicle("gimbal".into()))?;
+        self.require_vehicle()?;
         let no = |why| Ok(VideoPointAnswer::NotFound { why });
         // Where it points, as reported (never what was last sent).
         let Some((roll, pitch, yaw)) = self.gimbal_reported(&g) else {
@@ -223,16 +239,9 @@ impl Gcs {
             return no(NoPoint::NoPosition);
         }
         let (lat, lon, alt) = (lat / 1e7, lon / 1e7, alt / 1000.0);
-        let (p, y_nose) = if g.has_yaw {
-            aim_from_image(roll, pitch, yaw, x, y, hfov, vfov)
-        } else {
-            // Tilt only: the sideways offset turns the ray too.
-            let p = tilt_from_image(pitch, y, vfov);
-            let side = (x as f64 * (hfov.to_radians() as f64 / 2.0).tan())
-                .atan()
-                .to_degrees() as f32;
-            (p, yaw + side)
-        };
+        // The image ray follows from where the camera points, whatever the
+        // gimbal can move: a tilt-only gimbal looks along the nose (yaw 0).
+        let (p, y_nose) = aim_from_image(roll, pitch, yaw, x, y, hfov, vfov);
         let heading = self.telemetry().heading;
         let Some(src) = self.inner.elevation.lock().unwrap().clone() else {
             return no(NoPoint::NoTerrain);
@@ -247,7 +256,18 @@ impl Gcs {
             0.0
         };
         let height = |la: f64, lo: f64| src.height(la, lo).map(|g| g + shift);
-        Ok(match locate(lat, lon, alt, p, y_nose + heading, &height) {
+        let found = locate(lat, lon, alt, p, y_nose + heading, &height);
+        // The active drone changed while the tiles loaded: not this video's point.
+        self.check_expect()?;
+        if self
+            .inner
+            .target_sys
+            .load(std::sync::atomic::Ordering::SeqCst)
+            != target
+        {
+            return Err(Error::WrongVehicle(target));
+        }
+        Ok(match found {
             Ok(pt) => VideoPointAnswer::Found(VideoPoint {
                 ground_offset_m: shift,
                 ..pt
@@ -260,15 +280,6 @@ impl Gcs {
     fn gimbal_reported(&self, g: &crate::payload::GimbalView) -> Option<(f32, f32, f32)> {
         let roll = self.gimbal_roll(g)?;
         Some((roll, g.pitch?, g.yaw.unwrap_or(0.0)))
-    }
-
-    fn find_gimbal_view(&self, r: PartRef) -> Result<crate::payload::GimbalView, Error> {
-        self.require_vehicle()?;
-        self.payload()
-            .gimbals
-            .into_iter()
-            .find(|g| g.comp == r.comp && g.device == r.device)
-            .ok_or_else(|| Error::NotForVehicle("gimbal".into()))
     }
 
     fn gimbal_roll(&self, g: &crate::payload::GimbalView) -> Option<f32> {
@@ -289,6 +300,19 @@ mod tests {
 
     fn flat(_: f64, _: f64) -> Option<f64> {
         Some(FLAT)
+    }
+
+    #[test]
+    fn straight_down_off_centre_lands_to_the_side() {
+        // 50 m up, camera straight down, right edge of a 60° wide picture:
+        // tan(30°) * 50 = 28.9 m to the right of the nose (east, heading north).
+        let (p, y) = aim_from_image(0.0, -90.0, 0.0, 1.0, 0.0, 60.0, 40.0);
+        let pt = locate(60.0, 10.0, FLAT + 50.0, p, y, &flat).unwrap();
+        assert!(
+            (pt.dist_m - 50.0 * 30f64.to_radians().tan()).abs() < 0.5,
+            "{pt:?}"
+        );
+        assert!((crate::geo::bearing(60.0, 10.0, pt.lat, pt.lon) - 90.0).abs() < 1.0);
     }
 
     #[test]
