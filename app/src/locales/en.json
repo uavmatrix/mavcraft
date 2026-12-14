@@ -2066,7 +2066,7 @@
         "sameAsRoll": "as roll",
         "fullStick": "Full stick",
         "maxRate": "{{v}}°/s",
-        "manualRates": "Manual mode (no stabilisation)",
+        "manualRates": "Manual mode (no stabilisation): how far the servos move at full stick",
         "ratesType": "Rates type",
         "quickExpo": "RC expo",
         "bfRate": {
@@ -2110,7 +2110,8 @@
         "bfRateNote": "Values as Betaflight's CLI holds them. The curve and full-stick rate use Betaflight's own rate formulas for the type picked.",
         "throttle": "Throttle curve",
         "thrMid": "Mid",
-        "thrExpo": "Expo"
+        "thrExpo": "Expo",
+        "servoTravel": "Servo travel %"
       }
     }
   },

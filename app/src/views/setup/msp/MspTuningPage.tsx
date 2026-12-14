@@ -218,16 +218,17 @@ function InavRates({ byName, edit, field, manual }: { byName: Record<string, Msp
     const v = Number(edit[n]);
     return byName[n]?.value != null && isFinite(v) ? t("setup.msp.tune.maxRate", { v: inavMaxRate(v) }) : null;
   };
+  // Manual-mode "rates" are servo travel in percent, not rotation rates.
   const block = (pre: string) => (
     <Grid cols={2}>
       <span />
-      <span className="text-dim text-[10.5px] text-center" title={t("setup.msp.tune.inavRateHint")}>
-        {t("setup.msp.tune.inavRate")}
+      <span className="text-dim text-[10.5px] text-center" title={pre ? undefined : t("setup.msp.tune.inavRateHint")}>
+        {t(pre ? "setup.msp.tune.servoTravel" : "setup.msp.tune.inavRate")}
       </span>
       <span className="text-dim text-[10.5px] text-center">{t("setup.msp.tune.expo")}</span>
-      <span className="text-dim text-[10.5px]">{t("setup.msp.tune.fullStick")}</span>
+      <span className="text-dim text-[10.5px]">{pre ? "" : t("setup.msp.tune.fullStick")}</span>
       {AXES.map((a) => (
-        <Row key={a} label={t(`setup.msp.tune.axis.${a}`)} after={max(`${pre}${a}_rate`)}>
+        <Row key={a} label={t(`setup.msp.tune.axis.${a}`)} after={pre ? null : max(`${a}_rate`)}>
           <span>{field(`${pre}${a}_rate`)}</span>
           {/* Roll and pitch share one expo. */}
           <span>{a === "pitch" ? <span className="text-dim text-[10.5px] block text-center">{t("setup.msp.tune.sameAsRoll")}</span> : field(a === "yaw" ? `${pre}rc_yaw_expo` : `${pre}rc_expo`)}</span>

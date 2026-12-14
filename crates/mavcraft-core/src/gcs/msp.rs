@@ -537,17 +537,33 @@ impl Gcs {
         expect: tu::Profiles,
     ) -> Result<tu::Tuning, Error> {
         let b = self.msp_board()?;
-        let now = self.profiles(&b)?;
-        if now.profile != expect.profile || now.rate_profile != expect.rate_profile {
-            return Err(Error::Rejected(
-                "can't save: the board switched profile since the page was read".into(),
-            ));
-        }
+        // Checked before every write and before saving, and on the read
+        // back: a switch part way stops the rest landing in another profile
+        // and keeps it from being saved.
+        let check = || -> Result<(), Error> {
+            let now = self.profiles(&b)?;
+            if now.profile != expect.profile || now.rate_profile != expect.rate_profile {
+                return Err(Error::Rejected(
+                    "can't save: the board switched profile since the page was read".into(),
+                ));
+            }
+            Ok(())
+        };
         for (n, v) in &changes {
+            check()?;
             self.setting_set(&b, n, v)?;
         }
+        check()?;
         self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
-        self.tuning_read(&b, &names)
+        let back = self.tuning_read(&b, &names)?;
+        if back.profiles.profile != expect.profile
+            || back.profiles.rate_profile != expect.rate_profile
+        {
+            return Err(Error::Rejected(
+                "can't confirm the save: the board switched profile".into(),
+            ));
+        }
+        Ok(back)
     }
 
     fn profiles(&self, b: &Board) -> Result<tu::Profiles, Error> {
