@@ -5439,5 +5439,31 @@
     "disarmFirst": "Disarm before rebooting.",
     "notBack": "The vehicle didn't come back after the reboot. Check the link, then read the parameters again.",
     "toast": "{{name}} changed: reboot the autopilot to use the new VTOL frame (Setup › Frame has a Reboot button)."
+  },
+  "preview": {
+    "button": "Preview",
+    "hint": "Play the mission before you fly it: a ghost vehicle follows the route with its camera, height over the ground and battery at each moment",
+    "empty": "Add waypoints to preview the flight.",
+    "noHome": "Set home (or connect a vehicle) to preview the flight.",
+    "play": "Play (Space)",
+    "pause": "Pause (Space)",
+    "restart": "Back to the start (Home)",
+    "speed": "Playback speed",
+    "timeline": "Mission timeline",
+    "row": "Mission row being flown",
+    "alt": "Alt",
+    "agl": "Over ground",
+    "aglHint": "Height over the ground under the vehicle, from the terrain elevation in Map settings. Red under the profile's minimum clearance ({{min}}).",
+    "battery": "Battery",
+    "batteryHint": "Left at this moment, from the average current in the mission stats.",
+    "batteryNone": "Needs the battery capacity and an average current (see mission stats).",
+    "photos": "Photos",
+    "cameraToggle": "Show the camera view",
+    "cameraTitle": "Camera view · {{h}}° × {{v}}° (survey camera)",
+    "cameraHint": "Pitch and direction come from the mission's gimbal and ROI rows. Until the mission sets one, the camera points as chosen here: the gimbal's rest position is not part of the mission. The footprint assumes flat ground at the height under the vehicle.",
+    "camMission": "Camera {{pitch}}° (from the mission)",
+    "camRoi": "Camera on the ROI ({{pitch}}°)",
+    "camDefault": "Camera {{pitch}}°, not set by the mission",
+    "defaultPitch": "until set:"
   }
 }

@@ -10,7 +10,7 @@ import type { MissionItem } from "../../lib/core";
 import { useApp } from "../../lib/store";
 import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
 import { fmtDuration } from "../../lib/mission";
-import { batteryEstimate, batteryParams, heightOverGround, missionStats, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
+import { batteryEstimate, batteryParams, heightOverGround, missionStats, newTrack, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
@@ -33,9 +33,11 @@ export function useMissionStats() {
   const profile = useStatsProfile((p) => (p.items === items ? p.profile : null));
   const groundAt = useMemo(() => groundLookup(profile), [profile]);
   const speeds = useMemo(() => (vehicleSeen ? vehicleSpeeds(params, firmware, cls, vtol) : null), [vehicleSeen, params, firmware, cls, vtol]);
-  const stats = useMemo(() => {
+  const { stats, track } = useMemo(() => {
     const model = { ...(speeds?.model ?? vehicleSpeeds({}, "ardupilot", "copter").model), cruise: planSpeed };
-    return missionStats(items, model, { groundAt });
+    // The same walk gives the preview's timeline (MissionPreview.tsx).
+    const track = newTrack();
+    return { stats: missionStats(items, model, { groundAt, track }), track };
   }, [items, speeds, planSpeed, groundAt]);
 
   const learned = vehicleSeen && firmware ? learnedAll[vehicleKey({ firmware, class: cls, sysid })] : undefined;
@@ -45,7 +47,7 @@ export function useMissionStats() {
   const startPct = vehicleSeen && !armed && remaining >= 0 && remaining <= 100 ? remaining : 100;
   const bp = useMemo(() => (vehicleSeen ? batteryParams(params, firmware) : { capacity: null, lowMah: null, critMah: null }), [vehicleSeen, params, firmware]);
   const battery = stats ? batteryEstimate(stats.time.total, { ...bp, amps, startPct }) : null;
-  return { items, stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity: bp.capacity, profile };
+  return { items, stats, track, speeds, battery, amps, ampsFrom, learned, startPct, capacity: bp.capacity, profile };
 }
 
 /** The terrain profile of the mission in the store, shared by the summary and the panel. */

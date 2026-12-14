@@ -156,8 +156,9 @@ describe("missionStats", () => {
   it("flies loiter turns' circles for distance and photos", () => {
     const items = [home(), takeoff(10), wp(0, 0, 10), item(206, { frame: 2, param1: 50 }), item(18, { ...at(0, 0), z: 10, param1: 1, param3: 50 })];
     const s = missionStats(items, plain)!;
-    expect(s.distance).toBeCloseTo(2 * Math.PI * 50, 0);
-    expect(s.photos).toBe(6);
+    // Out from the centre to the circle (ArduCopter flies to its edge first), then once around.
+    expect(s.distance).toBeCloseTo(50 + 2 * Math.PI * 50, 0);
+    expect(s.photos).toBe(7);
   });
 
   it("reads terrain-frame heights over the ground under them", () => {
