@@ -506,6 +506,7 @@ fn inav_sitl_over_msp() {
     inav_missions(&gcs, &sticks);
     mode_ranges(&gcs, &sticks, Some(&sticks));
     inav_ports(&gcs, &sticks);
+    inav_receiver(&gcs, &sticks);
     gcs.disconnect();
 }
 
@@ -632,7 +633,7 @@ fn inav_ports(gcs: &Gcs, board: &Sticks) {
 fn bf_ports(gcs: &Gcs) {
     let names = ["msp_1_uart", "gps_uart", "gps_baud", "telemetry_1_uart"];
     let s = gcs
-        .msp_bf_settings(names.iter().map(|s| s.to_string()).collect())
+        .msp_settings(names.iter().map(|s| s.to_string()).collect())
         .expect("settings");
     assert_eq!(s[0].value.as_deref(), Some("UART1"), "MavCraft's own port");
     assert_eq!(s[1].value.as_deref(), Some("NONE"));
@@ -648,27 +649,26 @@ fn bf_ports(gcs: &Gcs) {
     );
     // Not in the SITL build: no value.
     assert_eq!(s[3].value, None);
-    gcs.msp_bf_set("gps_uart", "UART3").expect("gps on UART3");
-    gcs.msp_bf_set("gps_baud", "115200").expect("gps baud");
+    gcs.msp_set_setting("gps_uart", "UART3")
+        .expect("gps on UART3");
+    gcs.msp_set_setting("gps_baud", "115200").expect("gps baud");
     let s = gcs
-        .msp_bf_settings(vec!["gps_uart".into(), "gps_baud".into()])
+        .msp_settings(vec!["gps_uart".into(), "gps_baud".into()])
         .unwrap();
     assert_eq!(
         (s[0].value.as_deref(), s[1].value.as_deref()),
         (Some("UART3"), Some("115200"))
     );
-    let e = gcs.msp_bf_set("gps_uart", "UART9").unwrap_err();
+    let e = gcs.msp_set_setting("gps_uart", "UART9").unwrap_err();
     assert!(e.to_string().contains("refused gps_uart = UART9"), "{e}");
-    assert!(gcs.msp_bf_set("gps_uart", "UART3\nsave").is_err());
+    assert!(gcs.msp_set_setting("gps_uart", "UART3\nsave").is_err());
     let names = vec!["gps_uart".to_string(), "msp_2_uart".to_string()];
-    let back = gcs
-        .msp_apply_bf_settings(vec![], names.clone())
-        .expect("save");
+    let back = gcs.msp_apply_settings(vec![], names.clone()).expect("save");
     assert_eq!(back[0].value.as_deref(), Some("UART3"));
     // MSP 2 onto GPS's port: Betaflight keeps MSP and drops the GPS claim
     // when it reloads its settings (serialDropConflictingAssignments).
     let back = gcs
-        .msp_apply_bf_settings(vec![("msp_2_uart".into(), "UART3".into())], names.clone())
+        .msp_apply_settings(vec![("msp_2_uart".into(), "UART3".into())], names.clone())
         .expect("clash");
     assert_eq!(
         (back[0].value.as_deref(), back[1].value.as_deref()),
@@ -676,9 +676,148 @@ fn bf_ports(gcs: &Gcs) {
         "{back:?}"
     );
     let back = gcs
-        .msp_apply_bf_settings(vec![("msp_2_uart".into(), "NONE".into())], names)
+        .msp_apply_settings(vec![("msp_2_uart".into(), "NONE".into())], names)
         .expect("msp 2 off");
     assert_eq!(back[1].value.as_deref(), Some("NONE"));
+}
+
+fn names(n: &[&str]) -> Vec<String> {
+    n.iter().map(|s| s.to_string()).collect()
+}
+
+fn rx_value(r: &mavcraft_core::msp::settings::RxSetup, name: &str) -> Option<String> {
+    r.settings
+        .iter()
+        .find(|s| s.name == name)
+        .and_then(|s| s.value.clone())
+}
+
+/// Setup › Receiver on iNav: settings by name (MSP2_COMMON_SETTING_INFO /
+/// SET_SETTING), the channel map, checked on the board over the pilot port.
+fn inav_receiver(gcs: &Gcs, board: &Sticks) {
+    use mavcraft_core::msp::settings::RxChange;
+    let n = names(&[
+        "receiver_type",
+        "serialrx_provider",
+        "min_check",
+        "rssi_channel",
+        "no_such_setting",
+    ]);
+    let r = gcs.msp_receiver(n.clone()).expect("receiver");
+    // The test drives the sticks over MSP (receiver_type MSP).
+    assert_eq!(rx_value(&r, "receiver_type").as_deref(), Some("MSP"));
+    assert!(
+        r.settings[0].values.iter().any(|v| v == "SERIAL"),
+        "{:?}",
+        r.settings[0]
+    );
+    assert!(
+        r.settings[1].values.iter().any(|v| v == "CRSF"),
+        "{:?}",
+        r.settings[1]
+    );
+    assert_eq!(rx_value(&r, "min_check").as_deref(), Some("1100"));
+    // PWM_RANGE_MIN..PWM_RANGE_MAX (settings.yaml).
+    assert_eq!(
+        (r.settings[2].min, r.settings[2].max),
+        (Some(1000.0), Some(2000.0))
+    );
+    assert_eq!(r.settings[4].value, None);
+    assert_eq!(r.map, [0, 1, 3, 2], "AETR");
+    assert_eq!(r.rx_type, None);
+
+    let r = gcs
+        .msp_apply_receiver(
+            RxChange {
+                settings: vec![
+                    ("serialrx_provider".into(), "CRSF".into()),
+                    ("min_check".into(), "1050".into()),
+                ],
+                map: Some(vec![1, 0, 3, 2]),
+                rx_type: None,
+            },
+            n.clone(),
+        )
+        .expect("apply");
+    assert_eq!(rx_value(&r, "serialrx_provider").as_deref(), Some("CRSF"));
+    assert_eq!(rx_value(&r, "min_check").as_deref(), Some("1050"));
+    assert_eq!(r.map, [1, 0, 3, 2]);
+    // The board's own answers on the pilot's port: MSP_RX_CONFIG (min_check
+    // at bytes 5-6) and MSP_RX_MAP.
+    let rc = board.msp(44, &[]).unwrap();
+    assert_eq!(u16::from_le_bytes([rc[5], rc[6]]), 1050);
+    assert_eq!(board.msp(64, &[]).unwrap(), [1, 0, 3, 2]);
+    // Out of range or broken: refused before anything is written.
+    let bad = |c: RxChange| {
+        gcs.msp_apply_receiver(c, n.clone())
+            .unwrap_err()
+            .to_string()
+    };
+    assert!(bad(RxChange {
+        settings: vec![("min_check".into(), "5000".into())],
+        ..Default::default()
+    })
+    .contains("invalid value"));
+    assert!(bad(RxChange {
+        map: Some(vec![0, 0, 1, 2]),
+        ..Default::default()
+    })
+    .contains("invalid channel map"));
+    let r = gcs
+        .msp_apply_receiver(
+            RxChange {
+                settings: vec![
+                    ("serialrx_provider".into(), r.settings[1].values[0].clone()),
+                    ("min_check".into(), "1100".into()),
+                ],
+                map: Some(vec![0, 1, 3, 2]),
+                rx_type: None,
+            },
+            n,
+        )
+        .expect("restore");
+    assert_eq!(r.map, [0, 1, 3, 2]);
+}
+
+/// Setup › Receiver on Betaflight: settings by name, channel map (8
+/// entries) and the receiver type from the feature bits.
+fn bf_receiver(gcs: &Gcs) {
+    use mavcraft_core::msp::settings::RxChange;
+    let n = names(&["serialrx_provider", "min_check", "rx_min_usec"]);
+    let r = gcs.msp_receiver(n.clone()).expect("receiver");
+    assert_eq!(r.map, [0, 1, 3, 2, 4, 5, 6, 7], "AETR1234");
+    // The SITL build takes its sticks over UDP (FEATURE_RX_UDP).
+    let was = r.rx_type.clone().expect("rx type");
+    assert_eq!(was, "UDP");
+    // The SITL target leaves out serial receivers (USE_SERIALRX): no setting.
+    assert_eq!(r.settings[0].value, None);
+    let min = rx_value(&r, "min_check").expect("min_check");
+    assert!(r.settings[1].min.is_some() && r.settings[1].max.is_some());
+    let r = gcs
+        .msp_apply_receiver(
+            RxChange {
+                settings: vec![("min_check".into(), "1040".into())],
+                map: Some(vec![1, 0, 3, 2, 4, 5, 6, 7]),
+                rx_type: Some("MSP".into()),
+            },
+            n.clone(),
+        )
+        .expect("apply");
+    assert_eq!(rx_value(&r, "min_check").as_deref(), Some("1040"));
+    assert_eq!(r.map, [1, 0, 3, 2, 4, 5, 6, 7]);
+    assert_eq!(r.rx_type.as_deref(), Some("MSP"));
+    let r = gcs
+        .msp_apply_receiver(
+            RxChange {
+                settings: vec![("min_check".into(), min.clone())],
+                map: Some(vec![0, 1, 3, 2, 4, 5, 6, 7]),
+                rx_type: Some(was.clone()),
+            },
+            n,
+        )
+        .expect("restore");
+    assert_eq!(r.rx_type, Some(was));
+    assert_eq!(rx_value(&r, "min_check"), Some(min));
 }
 
 fn item(seq: u16, command: u16, frame: u8, p: [f32; 4], pos: (f64, f64, f32)) -> MissionItem {
@@ -1023,5 +1162,6 @@ fn betaflight_sitl_over_msp() {
     });
     mode_ranges(&gcs, &sticks, None);
     bf_ports(&gcs);
+    bf_receiver(&gcs);
     gcs.disconnect();
 }

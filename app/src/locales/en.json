@@ -1963,6 +1963,62 @@
         "unused": "Not used",
         "removeFn": "Remove",
         "notKept": "Saved, but the board didn't keep every change. It now shows what the board holds."
+      },
+      "rx": {
+        "note": "Save writes the changes to the board and keeps them after a restart.",
+        "armedNoEdit": "Disarm to change the receiver.",
+        "loading": "Reading the board's receiver settings…",
+        "saved": "Saved to the board",
+        "notKept": "The board didn't keep every change: it shows what it holds now.",
+        "restart": "Restart the board (unplug and plug it in) for the new receiver settings to take effect.",
+        "receiver": "Receiver",
+        "type": "Receiver type",
+        "none": "None",
+        "bfType": {
+          "SERIAL": "Serial (SBUS, CRSF, IBUS…)",
+          "PPM": "PPM",
+          "MSP": "MSP",
+          "SPI": "SPI (built-in receiver)",
+          "PARALLEL_PWM": "Parallel PWM",
+          "UDP": "UDP (simulator)"
+        },
+        "provider": "Serial protocol",
+        "inverted": "Inverted signal",
+        "halfDuplex": "Half duplex",
+        "spiProtocol": "SPI protocol",
+        "noSerialRx": "This firmware build has no serial receiver support.",
+        "typeNote": "The receiver type and protocol are read when the board starts. A serial receiver also needs a port with Serial RX in Setup › Ports.",
+        "map": "Channel map",
+        "preset": "Channel order",
+        "custom": "Custom",
+        "mapLetters": "Channel order letters",
+        "mapHint": "One letter per input channel: A roll (aileron), E pitch (elevator), R yaw (rudder), T throttle.",
+        "mapBad": "Use each letter once, {{n}} letters in all.",
+        "channels": "Channels",
+        "noChannels": "No channel data from the board yet.",
+        "fn": {
+          "r": "Roll",
+          "p": "Pitch",
+          "y": "Yaw",
+          "t": "Throttle"
+        },
+        "auxN": "AUX {{n}}",
+        "range": "Stick range",
+        "s": {
+          "min_check": "Stick low",
+          "max_check": "Stick high",
+          "rx_min_usec": "Valid pulse min",
+          "rx_max_usec": "Valid pulse max",
+          "rssi_channel": "RSSI channel"
+        },
+        "h": {
+          "min_check": "Below this a stick counts as fully low (arming, stick commands).",
+          "max_check": "Above this a stick counts as fully high.",
+          "rx_min_usec": "Pulses below this are invalid and count as signal loss.",
+          "rx_max_usec": "Pulses above this are invalid and count as signal loss.",
+          "rssi_channel": "Channel carrying RSSI, 0 for none."
+        },
+        "lead": "How the receiver talks to the board, which channel feeds which stick, and the stick range. Move the sticks: the bars show what the board reads after the channel map."
       }
     }
   },

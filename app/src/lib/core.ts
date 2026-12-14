@@ -23,11 +23,26 @@ export interface MspInavPort {
   telemetry_baud: number;
   peripheral_baud: number;
 }
-export interface MspBfSetting {
+export interface MspSetting {
   name: string;
-  /** null: not in this Betaflight build. */
+  /** null: not in this firmware build. */
   value: string | null;
+  /** The names a lookup setting takes, else empty. */
   values: string[];
+  min: number | null;
+  max: number | null;
+}
+export interface MspRxSetup {
+  settings: MspSetting[];
+  /** Entry i: the input channel (0-based) feeding roll, pitch, yaw, throttle, then AUX (Betaflight). */
+  map: number[];
+  /** Betaflight: the receiver type from its feature bits. */
+  rx_type: string | null;
+}
+export interface MspRxChange {
+  settings: [string, string][];
+  map: number[] | null;
+  rx_type: string | null;
 }
 export interface MspModeSetup {
   modes: { id: number; name: string }[];
@@ -1786,9 +1801,12 @@ export const core = {
   mspInavPorts: () => invoke<MspInavPort[]>("msp_inav_ports"),
   /** Write ports, save, and read them all back, on one board. */
   mspApplyInavPorts: (ports: MspInavPort[]) => invoke<MspInavPort[]>("msp_apply_inav_ports", { ports }),
-  mspBfSettings: (names: string[]) => invoke<MspBfSetting[]>("msp_bf_settings", { names }),
+  mspSettings: (names: string[]) => invoke<MspSetting[]>("msp_settings", { names }),
   /** Set settings, save, and read `names` back, on one board. */
-  mspApplyBfSettings: (changes: [string, string][], names: string[]) => invoke<MspBfSetting[]>("msp_apply_bf_settings", { changes, names }),
+  mspApplySettings: (changes: [string, string][], names: string[]) => invoke<MspSetting[]>("msp_apply_settings", { changes, names }),
+  mspReceiver: (names: string[]) => invoke<MspRxSetup>("msp_receiver", { names }),
+  /** Write receiver changes, save, and read the page back, on one board. */
+  mspApplyReceiver: (change: MspRxChange, names: string[]) => invoke<MspRxSetup>("msp_apply_receiver", { change, names }),
   /** Pick a node firmware image: [path, file name, bytes], or null when cancelled. */
   canFirmwarePick: () => invoke<[string, string, number] | null>("can_firmware_pick"),
   canFirmware: (bus: number, node: number, path: string) => invoke<void>("can_firmware", { bus, node, path }),

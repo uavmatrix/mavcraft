@@ -4,7 +4,8 @@ use super::Gcs;
 use crate::autopilot::Firmware;
 use crate::link::LinkGuard;
 use crate::msp::port::{self, Mailbox};
-use crate::msp::ports::{self as pt, BfSetting, InavPort};
+use crate::msp::ports::{self as pt, InavPort};
+use crate::msp::settings::{self as st, MspSetting};
 use crate::msp::setup::{self as su, ModeRange, ModeSetup};
 use crate::msp::Variant;
 use crate::Error;
@@ -256,88 +257,117 @@ impl Gcs {
         }
     }
 
-    /// Betaflight: settings by name, with the values a lookup setting takes.
-    /// A setting this build doesn't have comes back with no value.
-    pub fn msp_bf_settings(&self, names: Vec<String>) -> Result<Vec<BfSetting>, Error> {
-        let b = self.msp_bf_board()?;
-        self.bf_read(&b, names)
+    /// Settings by name (as the board's CLI names them), with the values a
+    /// lookup setting takes and a number's range. A setting this build
+    /// doesn't have comes back with no value.
+    pub fn msp_settings(&self, names: Vec<String>) -> Result<Vec<MspSetting>, Error> {
+        let b = self.msp_board()?;
+        self.settings_read(&b, &names)
     }
 
-    /// Betaflight: set each of `changes`, save, and read `names` back, all
-    /// on the board that was active when it started.
-    pub fn msp_apply_bf_settings(
+    /// Set each of `changes`, save, and read `names` back, all on the board
+    /// that was active when it started.
+    pub fn msp_apply_settings(
         &self,
         changes: Vec<(String, String)>,
         names: Vec<String>,
-    ) -> Result<Vec<BfSetting>, Error> {
-        let b = self.msp_bf_board()?;
+    ) -> Result<Vec<MspSetting>, Error> {
+        let b = self.msp_board()?;
         for (n, v) in &changes {
-            self.bf_set(&b, n, v)?;
+            self.setting_set(&b, n, v)?;
         }
         self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
-        self.bf_read(&b, names)
+        self.settings_read(&b, &names)
     }
 
-    fn bf_read(&self, b: &Board, names: Vec<String>) -> Result<Vec<BfSetting>, Error> {
-        let mut out = Vec::with_capacity(names.len());
-        for name in names {
-            if !pt::bf_token_ok(&name) {
-                return Err(Error::Rejected(format!("invalid setting name {name:?}")));
-            }
-            let value = match self.msp_ask(b, pt::cmd::BF_CLI_SETTING, name.as_bytes(), false) {
-                Ok(a) => pt::bf_value(&name, &a),
-                // An MSP error frame: no such setting in this build.
-                Err(Error::Rejected(e)) if e.starts_with("the board refused") => None,
-                Err(e) => return Err(e),
-            };
-            let values = match value {
-                Some(_) => pt::bf_info_values(&self.msp_bf_info(b, &name)?),
-                None => Vec::new(),
-            };
-            out.push(BfSetting {
-                name,
-                value,
-                values,
-            });
+    /// Set one setting and check the board kept it. Not saved until
+    /// [`Gcs::msp_save`].
+    pub fn msp_set_setting(&self, name: &str, value: &str) -> Result<(), Error> {
+        let b = self.msp_board()?;
+        self.setting_set(&b, name, value)
+    }
+
+    fn settings_read(&self, b: &Board, names: &[String]) -> Result<Vec<MspSetting>, Error> {
+        names.iter().map(|n| self.setting_read(b, n)).collect()
+    }
+
+    fn setting_read(&self, b: &Board, name: &str) -> Result<MspSetting, Error> {
+        if !pt::bf_token_ok(name) {
+            return Err(Error::Rejected(format!("invalid setting name {name:?}")));
         }
-        Ok(out)
+        match b.variant {
+            Variant::Inav => match self.inav_info(b, name)? {
+                Some(i) => Ok(i.setting()),
+                None => Ok(MspSetting::missing(name)),
+            },
+            Variant::Betaflight => {
+                let value = match self.msp_ask(b, pt::cmd::BF_CLI_SETTING, name.as_bytes(), false) {
+                    Ok(a) => pt::bf_value(name, &a),
+                    Err(e) if refused(&e) => None,
+                    Err(e) => return Err(e),
+                };
+                Ok(match value {
+                    Some(v) => st::bf_setting(name, Some(v), &self.msp_bf_info(b, name)?),
+                    None => MspSetting::missing(name),
+                })
+            }
+        }
     }
 
-    /// Betaflight: set one setting and check the board's answer. Not saved
-    /// until [`Gcs::msp_save`].
-    pub fn msp_bf_set(&self, name: &str, value: &str) -> Result<(), Error> {
-        let b = self.msp_bf_board()?;
-        self.bf_set(&b, name, value)
+    /// iNav MSP2_COMMON_SETTING_INFO; `None` for a name this build lacks.
+    fn inav_info(&self, b: &Board, name: &str) -> Result<Option<st::InavInfo>, Error> {
+        match self.msp_ask(
+            b,
+            st::cmd::INAV_SETTING_INFO,
+            &st::inav_request(name),
+            false,
+        ) {
+            Ok(a) => st::inav_info(&a)
+                .map(Some)
+                .ok_or_else(|| Error::Rejected(format!("invalid answer for setting {name}"))),
+            Err(e) if refused(&e) => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 
-    fn bf_set(&self, b: &Board, name: &str, value: &str) -> Result<(), Error> {
+    fn setting_set(&self, b: &Board, name: &str, value: &str) -> Result<(), Error> {
         if !pt::bf_token_ok(name) || !pt::bf_token_ok(value) {
             return Err(Error::Rejected(format!("invalid setting {name} = {value}")));
         }
-        let line = format!("{name} = {value}");
-        let a = self
-            .msp_write(b, pt::cmd::BF_CLI_SETTING, line.as_bytes())
-            .map_err(|e| match e {
-                Error::Rejected(r) if r.starts_with("the board refused") => {
-                    Error::Rejected(format!("the board refused {name} = {value}"))
-                }
-                e => e,
-            })?;
-        match pt::bf_value(name, &a) {
-            Some(v) if v.eq_ignore_ascii_case(value) => Ok(()),
+        let refusal = |e: Error| {
+            if refused(&e) {
+                Error::Rejected(format!("the board refused {name} = {value}"))
+            } else {
+                e
+            }
+        };
+        let held = match b.variant {
+            Variant::Inav => {
+                let info = self
+                    .inav_info(b, name)?
+                    .ok_or_else(|| Error::Rejected(format!("the board has no setting {name}")))?;
+                let raw = info.encode(value).map_err(Error::Rejected)?;
+                let mut p = st::inav_request(name);
+                p.extend_from_slice(&raw);
+                self.msp_write(b, st::cmd::INAV_SET_SETTING, &p)
+                    .map_err(refusal)?;
+                self.inav_info(b, name)?.and_then(|i| i.text())
+            }
+            Variant::Betaflight => {
+                let line = format!("{name} = {value}");
+                let a = self
+                    .msp_write(b, pt::cmd::BF_CLI_SETTING, line.as_bytes())
+                    .map_err(refusal)?;
+                pt::bf_value(name, &a)
+            }
+        };
+        match held {
+            Some(v) if same_value(&v, value) => Ok(()),
             Some(v) => Err(Error::Rejected(format!(
                 "the board didn't keep {name} = {value} (it holds {v})"
             ))),
             None => Err(Error::Rejected(format!("the board didn't confirm {name}"))),
         }
-    }
-
-    fn msp_bf_board(&self) -> Result<Board, Error> {
-        let b = self.msp_board()?;
-        if b.variant != Variant::Betaflight {
-            return Err(Error::NotForVehicle("Betaflight settings".into()));
-        }
-        Ok(b)
     }
 
     /// The whole MSP2_CLI_SETTING_INFO text, a window at a time.
@@ -360,4 +390,89 @@ impl Gcs {
         }
         Ok(String::from_utf8_lossy(&text).into_owned())
     }
+}
+
+/// An MSP error frame from the board (as opposed to no answer).
+fn refused(e: &Error) -> bool {
+    matches!(e, Error::Rejected(r) if r.starts_with("the board refused"))
+}
+
+/// The board's echo of a value: names compare without case, numbers by value
+/// (iNav prints "3" for a float written as "3.0").
+fn same_value(held: &str, sent: &str) -> bool {
+    held.eq_ignore_ascii_case(sent)
+        || matches!((held.parse::<f64>(), sent.parse::<f64>()), (Ok(a), Ok(b)) if (a - b).abs() <= 1e-6 * a.abs().max(1.0))
+}
+
+impl Gcs {
+    /// The receiver page: `names` settings, the channel map and (Betaflight)
+    /// the receiver type.
+    pub fn msp_receiver(&self, names: Vec<String>) -> Result<st::RxSetup, Error> {
+        let b = self.msp_board()?;
+        self.receiver_read(&b, &names)
+    }
+
+    /// Write receiver changes, save, and read the page back, all on the
+    /// board that was active when it started. A receiver type takes effect
+    /// once the board restarts.
+    pub fn msp_apply_receiver(
+        &self,
+        change: st::RxChange,
+        names: Vec<String>,
+    ) -> Result<st::RxSetup, Error> {
+        let b = self.msp_board()?;
+        for (n, v) in &change.settings {
+            self.setting_set(&b, n, v)?;
+        }
+        if let Some(map) = &change.map {
+            let len = self.msp_ask(&b, st::rx_cmd::RX_MAP, &[], false)?.len();
+            if !st::rx_map_ok(map, len) {
+                return Err(Error::Rejected("invalid channel map".into()));
+            }
+            self.msp_write(&b, st::rx_cmd::SET_RX_MAP, map)?;
+            if &self.msp_ask(&b, st::rx_cmd::RX_MAP, &[], false)? != map {
+                return Err(Error::Rejected(
+                    "the board didn't keep the channel map".into(),
+                ));
+            }
+        }
+        if let Some(t) = &change.rx_type {
+            if b.variant != Variant::Betaflight {
+                return Err(Error::Rejected(
+                    "invalid receiver change: INAV sets it with receiver_type".into(),
+                ));
+            }
+            let now = u32_of(&self.msp_ask(&b, st::rx_cmd::FEATURE_CONFIG, &[], false)?)?;
+            let want = st::bf_with_rx_type(now, t)
+                .ok_or_else(|| Error::Rejected(format!("invalid receiver type {t}")))?;
+            self.msp_write(&b, st::rx_cmd::SET_FEATURE_CONFIG, &want.to_le_bytes())?;
+        }
+        self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
+        self.receiver_read(&b, &names)
+    }
+
+    fn receiver_read(&self, b: &Board, names: &[String]) -> Result<st::RxSetup, Error> {
+        let settings = self.settings_read(b, names)?;
+        let map = self.msp_ask(b, st::rx_cmd::RX_MAP, &[], false)?;
+        let rx_type = match b.variant {
+            Variant::Betaflight => st::bf_rx_type(u32_of(&self.msp_ask(
+                b,
+                st::rx_cmd::FEATURE_CONFIG,
+                &[],
+                false,
+            )?)?),
+            Variant::Inav => None,
+        };
+        Ok(st::RxSetup {
+            settings,
+            map,
+            rx_type,
+        })
+    }
+}
+
+fn u32_of(p: &[u8]) -> Result<u32, Error> {
+    p.get(..4)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))
 }

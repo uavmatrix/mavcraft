@@ -145,16 +145,6 @@ pub fn inav_port_name(id: u8) -> String {
     }
 }
 
-/// A Betaflight setting read over MSP2_CLI_SETTING: `None` when this build
-/// doesn't have it (the board answers with an error).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct BfSetting {
-    pub name: String,
-    pub value: Option<String>,
-    /// The values a lookup setting takes (MSP2_CLI_SETTING_INFO), else empty.
-    pub values: Vec<String>,
-}
-
 /// The value from a "name = value" answer, for setting `name`.
 pub fn bf_value(name: &str, answer: &[u8]) -> Option<String> {
     let s = String::from_utf8_lossy(answer);

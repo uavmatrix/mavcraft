@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Save, Undo2, X } from "lucide-react";
-import { core, type MspBfSetting, type MspInavPort } from "../../../lib/core";
+import { core, type MspSetting, type MspInavPort } from "../../../lib/core";
 import { errorText } from "../../../lib/actions";
 import { BF_FEATURES, INAV_BAUDS, INAV_FUNCTIONS, bfByName, bfSettingNames, bfSharedPorts, inavBaudsUsed, inavPortName, inavProblem } from "../../../lib/mspPorts";
 import { useApp, useVehicle } from "../../../lib/store";
@@ -177,7 +177,7 @@ function BaudSelect({ label, value, disabled, onChange }: { label: string; value
 
 function BfPorts() {
   const { t } = useTranslation();
-  const [board, setBoard] = useState<Record<string, MspBfSetting> | null>(null);
+  const [board, setBoard] = useState<Record<string, MspSetting> | null>(null);
   const [edit, setEdit] = useState<Record<string, string | null>>({});
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
@@ -186,7 +186,7 @@ function BfPorts() {
 
   const load = useCallback(async () => {
     try {
-      const s = bfByName(await core.mspBfSettings(bfSettingNames()));
+      const s = bfByName(await core.mspSettings(bfSettingNames()));
       setBoard(s);
       setEdit(Object.fromEntries(Object.values(s).map((x) => [x.name, x.value])));
       return s;
@@ -209,7 +209,7 @@ function BfPorts() {
     const want = { ...edit };
     try {
       // Set, save and read everything back in one call, pinned to this board.
-      const back = bfByName(await core.mspApplyBfSettings(changed.map((n) => [n, want[n]!] as [string, string]), bfSettingNames()));
+      const back = bfByName(await core.mspApplySettings(changed.map((n) => [n, want[n]!] as [string, string]), bfSettingNames()));
       setBoard(back);
       setEdit(Object.fromEntries(Object.values(back).map((x) => [x.name, x.value])));
       setPending(false);
