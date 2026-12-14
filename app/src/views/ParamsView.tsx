@@ -4,6 +4,7 @@ import { rowWindow } from "../lib/rowWindow";
 import { useTranslation } from "react-i18next";
 import { SetupVehicleBar } from "../components/SetupVehicleBar";
 import { VehicleParamsGate } from "../components/VehicleParamsLoading";
+import { FrameRebootNotice } from "../components/FrameRebootNotice";
 import { shownSysid, useShownSysid } from "../lib/fleet";
 import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search, Sparkles, X } from "lucide-react";
 import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
@@ -63,6 +64,7 @@ export function ParamsView(props: ParamsViewProps = {}) {
       <SetupVehicleBar />
       {/* The whole body mounts per drone: its scroller, observers and edits start afresh. */}
       <VehicleParamsGate>
+        <FrameRebootNotice className="mx-3 mt-2 shrink-0" />
         <ParamsBody {...props} />
       </VehicleParamsGate>
     </div>

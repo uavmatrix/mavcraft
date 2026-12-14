@@ -11,6 +11,7 @@ import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
 import { SetupVehicleBar } from "../components/SetupVehicleBar";
 import { VehicleParamsGate } from "../components/VehicleParamsLoading";
+import { FrameRebootNotice } from "../components/FrameRebootNotice";
 import { frameLayoutParams, frameSetup } from "../lib/frameSetup";
 import { ardupilotStatus, armingParam, px4Status } from "../lib/setupStatus";
 import { AccelPage } from "./setup/AccelPage";
@@ -204,6 +205,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
         <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 overflow-y-auto rail-pad">
         <div className={`${page === "osd" ? "max-w-[1500px]" : page === "joystick" ? "max-w-[1500px]" : page === "servos" || page === "serial" || page === "tracker" ? "max-w-[860px]" : page === "tuningExt" || page === "tuningGraph" ? "max-w-[1100px]" : page === "tuningNotch" ? "max-w-[1280px]" : page === "tuningInitial" ? "max-w-[860px]" : page === "tuning" || isHeli(page) ? "max-w-[720px]" : "max-w-[640px]"} py-2 pb-8`}>
+          <FrameRebootNotice />
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
             <JoystickPage />
@@ -303,6 +305,8 @@ function FramePage() {
   const unset = useApp((s) => (cls === "copter" || cls === "rover" || cls === "boat") && s.params.FRAME_CLASS?.value === 0);
   // Heli firmware flies only heli frames; FRAME_TYPE means nothing to it.
   const heli = useApp((s) => heliFrame(s.t?.firmware, s.params) !== null);
+  // Tilt rotors: Q_TILT_TYPE matters once Q_TILT_ENABLE is on (older firmware has no switch: Q_TILT_MASK).
+  const tiltOn = useApp((s) => (s.params.Q_TILT_ENABLE?.value ?? s.params.Q_TILT_MASK?.value ?? 0) !== 0);
   if (heli) {
     return (
       <div>
@@ -325,6 +329,9 @@ function FramePage() {
       )}
       {setup.type && (
         <ParamSelect name={setup.type.param} label={t("setup.frameTypeLabel")} help={t("setup.rebootNeeded")} options={setup.type.values.map((v) => ({ v, label: t(`setup.${setup.type!.labels}.${v}`) }))} />
+      )}
+      {setup.tilt && tiltOn && (
+        <ParamSelect name={setup.tilt.param} label={t("setup.tiltTypeLabel")} help={t("setup.rebootNeeded")} options={setup.tilt.values.map((v) => ({ v, label: t(`setup.${setup.tilt!.labels}.${v}`) }))} />
       )}
       <OrientationPicker name="AHRS_ORIENTATION" label={t("setup.boardOrient.board")} live defaultOpen />
       {setup.diagram && <SectionTitle>{t("setup.frame.motorOrder")}</SectionTitle>}

@@ -1569,7 +1569,8 @@
       "out": "out {{n}}",
       "sequence": "Test all in order",
       "stop": "Stop all",
-      "notMultirotor": "Motor test here uses the multicopter motor layout, so it is only for copters and QuadPlanes. On other vehicles motor numbers mean other things (on a rover, motor 1 is the throttle)."
+      "notMultirotor": "Motor test here uses the multicopter motor layout, so it is only for copters and QuadPlanes. On other vehicles motor numbers mean other things (on a rover, motor 1 is the throttle).",
+      "frameReboot": "The frame changed and the autopilot hasn't rebooted yet: reboot first, so the test spins the new frame's motors."
     },
     "esc": {
       "protocol": "ESC protocol",
@@ -1793,6 +1794,13 @@
       "nothingSaved": "Nothing was saved. The previous calibration is still in use.",
       "stopped": "Calibration stopped. Nothing was saved.",
       "stoppedReboot": "Calibration stopped. The vehicle is restarting; nothing was saved."
+    },
+    "tiltTypeLabel": "Tilt rotor type",
+    "tiltType": {
+      "0": "Continuous",
+      "1": "Binary (up or forward)",
+      "2": "Vectored yaw",
+      "3": "Bicopter"
     }
   },
   "tele": {
@@ -5421,5 +5429,15 @@
     "needsWindows": "The app needs Microsoft Edge WebView2 {{min}} or newer. This device has version {{version}}.",
     "fixAndroid": "Open Google Play, search for “Android System WebView” and update it (and Chrome), then start the app again.",
     "fixWindows": "Install or update the Microsoft Edge WebView2 Runtime, then start the app again."
+  },
+  "frameReboot": {
+    "title": "Reboot to use the new frame.",
+    "body": "{{params}} changed. The autopilot builds its VTOL motors only when it starts, so until it reboots it still drives the old frame's motors, and the motor test is off.",
+    "reboot": "Reboot now",
+    "confirm": "Click again to reboot",
+    "rebooting": "Rebooting…",
+    "disarmFirst": "Disarm before rebooting.",
+    "notBack": "The vehicle didn't come back after the reboot. Check the link, then read the parameters again.",
+    "toast": "{{name}} changed: reboot the autopilot to use the new VTOL frame (Setup › Frame has a Reboot button)."
   }
 }

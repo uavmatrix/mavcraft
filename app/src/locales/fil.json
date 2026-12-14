@@ -1289,7 +1289,8 @@
       "out": "out {{n}}",
       "sequence": "Subukan lahat ayon sa pagkakasunod",
       "stop": "Itigil lahat",
-      "notMultirotor": "Ang motor test dito ay gumagamit ng layout ng multicopter motor, kaya para lang ito sa copter at QuadPlane. Sa ibang sasakyan, iba ang kahulugan ng mga numero ng motor (sa rover, ang motor 1 ay throttle)."
+      "notMultirotor": "Ang motor test dito ay gumagamit ng layout ng multicopter motor, kaya para lang ito sa copter at QuadPlane. Sa ibang sasakyan, iba ang kahulugan ng mga numero ng motor (sa rover, ang motor 1 ay throttle).",
+      "frameReboot": "Nagbago ang frame at hindi pa nare-reboot ang autopilot: mag-reboot muna para paikutin ng test ang mga motor ng bagong frame."
     },
     "esc": {
       "protocol": "ESC protocol",
@@ -1509,6 +1510,13 @@
       "nothingSaved": "Walang na-save. Ginagamit pa rin ang nakaraang calibration.",
       "stopped": "Huminto ang calibration. Walang na-save.",
       "stoppedReboot": "Huminto ang calibration. Nagre-restart ang sasakyan; walang na-save."
+    },
+    "tiltTypeLabel": "Uri ng tilt rotor",
+    "tiltType": {
+      "0": "Tuloy-tuloy",
+      "1": "Binary (pataas o pasulong)",
+      "2": "Vectored yaw",
+      "3": "Bicopter"
     }
   },
   "tele": {
@@ -4009,5 +4017,15 @@
     "needsWindows": "Kailangan ng app ang Microsoft Edge WebView2 {{min}} o mas bago. Bersyon {{version}} ang nasa device na ito.",
     "fixAndroid": "Buksan ang Google Play, hanapin ang “Android System WebView” at i-update ito (pati ang Chrome), saka buksan muli ang app.",
     "fixWindows": "I-install o i-update ang Microsoft Edge WebView2 Runtime, saka buksan muli ang app."
+  },
+  "frameReboot": {
+    "title": "I-reboot para gamitin ang bagong frame.",
+    "body": "Nagbago ang {{params}}. Binubuo lang ng autopilot ang mga VTOL motor nito pagbukas, kaya hanggang ma-reboot ay ang mga motor ng lumang frame pa rin ang pinapatakbo nito, at naka-off ang motor test.",
+    "reboot": "I-reboot ngayon",
+    "confirm": "I-click ulit para mag-reboot",
+    "rebooting": "Nagre-reboot…",
+    "disarmFirst": "I-disarm muna bago mag-reboot.",
+    "notBack": "Hindi bumalik ang sasakyan pagkatapos ng reboot. Suriin ang link, saka basahin muli ang mga parameter.",
+    "toast": "Nagbago ang {{name}}: i-reboot ang autopilot para gamitin ang bagong VTOL frame (may Reboot button sa Setup › Frame)."
   }
 }

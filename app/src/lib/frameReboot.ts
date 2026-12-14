@@ -1,0 +1,116 @@
+// A QuadPlane builds its VTOL motor layout once, at boot, from Q_FRAME_CLASS,
+// Q_FRAME_TYPE and Q_TILT_TYPE. A new value written to any of them does
+// nothing until the autopilot restarts: the old layout still drives the lift
+// motors, and a motor test spins the old frame's motors. So once one of them
+// differs from the value the vehicle booted with, the app offers a reboot and
+// holds the motor test.
+//
+// "Booted with" is per vehicle: the values when its parameters were first read
+// in this session, or the value just before the first write seen. Reading the
+// parameters again doesn't prove a reboot, so it only fills in what isn't known;
+// only a reboot the app sends (from any page) and the vehicle accepts makes the
+// values now on the vehicle the booted ones. Kept in localStorage, so every
+// window (a popped-out Motor test too) sees the same; the main window starts
+// each session afresh.
+import { create } from "zustand";
+
+/** Parameters that ArduPlane reads only at boot to build the VTOL motors. */
+export const FRAME_BOOT_PARAMS = ["Q_FRAME_CLASS", "Q_FRAME_TYPE", "Q_TILT_TYPE"] as const;
+
+type Values = Record<string, number>;
+type Params = Record<string, { value: number } | undefined>;
+
+const isBootParam = (name: string) => (FRAME_BOOT_PARAMS as readonly string[]).includes(name);
+
+/** The boot-only frame values present in `params`. */
+export function bootValues(params: Params): Values {
+  const out: Values = {};
+  for (const n of FRAME_BOOT_PARAMS) {
+    const v = params[n]?.value;
+    if (v !== undefined) out[n] = v;
+  }
+  return out;
+}
+
+/** The boot-only frame parameters whose value now differs from the booted one, in list order. */
+export function pendingFrameParams(booted: Values | undefined, params: Params): string[] {
+  if (!booted) return [];
+  return FRAME_BOOT_PARAMS.filter((n) => {
+    const now = params[n]?.value;
+    return now !== undefined && booted[n] !== undefined && now !== booted[n];
+  });
+}
+
+type Booted = Record<number, Values>;
+const KEY = "mavcraft.frameBoot";
+
+function stored(): Booted {
+  try {
+    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as Booted) : {};
+  } catch {
+    return {};
+  }
+}
+
+export const useFrameBoot = create<{ booted: Booted }>(() => ({ booted: stored() }));
+
+function save(booted: Booted) {
+  useFrameBoot.setState({ booted });
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(KEY, JSON.stringify(booted));
+  } catch {
+    /* storage full or off: this window still knows */
+  }
+}
+
+// Another window learned something (a write, a reboot): take it.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY) useFrameBoot.setState({ booted: stored() });
+  });
+}
+
+const setBooted = (sysid: number, values: Values) => save({ ...useFrameBoot.getState().booted, [sysid]: values });
+
+/** A new app session (main window start): what the vehicles booted with is not known yet. */
+export function resetFrameBoot() {
+  save({});
+}
+
+/**
+ * The vehicle's parameters are in (downloaded, or from the cache after a
+ * vehicle switch). They may already hold writes made since its boot, and a
+ * download doesn't prove it restarted: keep what is known, fill in the rest.
+ */
+export function noteParamsLoaded(sysid: number | null, params: Params) {
+  if (sysid === null) return;
+  const known = useFrameBoot.getState().booted[sysid] ?? {};
+  setBooted(sysid, { ...bootValues(params), ...known });
+}
+
+/**
+ * A parameter changed on the vehicle (written from any page, the wizard, the
+ * assistant or a file). Returns true when this write is what makes a reboot
+ * needed (so the caller can say so once).
+ */
+export function noteParamChanged(sysid: number | null, name: string, before: number | undefined, after: number): boolean {
+  if (sysid === null || !isBootParam(name) || before === undefined) return false;
+  const booted = useFrameBoot.getState().booted[sysid] ?? {};
+  const was = booted[name] ?? before;
+  if (booted[name] === undefined) setBooted(sysid, { ...booted, [name]: before });
+  return before === was && after !== was;
+}
+
+/**
+ * A reboot was sent to `sysid`, whose parameters were `params` at that moment
+ * (taken when sent, so a vehicle switch before the answer can't mix them up):
+ * once it is accepted, they are what it runs.
+ */
+export function trackReboot(sent: Promise<unknown>, sysid: number | null, params: Params) {
+  const now = bootValues(params);
+  sent.then(
+    () => sysid !== null && setBooted(sysid, now),
+    () => {},
+  );
+}

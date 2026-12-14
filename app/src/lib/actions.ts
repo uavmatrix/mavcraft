@@ -1,6 +1,8 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
+import { noteParamChanged, noteParamsLoaded, resetFrameBoot, trackReboot } from "./frameReboot";
+import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
@@ -16,6 +18,10 @@ import { linkLabel } from "./linkLabel";
 import { vehicleName as vehicleLabel } from "./fleet";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
+
+// Any reboot sent from this window: once accepted, the frame values on the
+// vehicle are the ones it runs (lib/frameReboot.ts).
+onRebootSent((sent) => trackReboot(sent, useApp.getState().paramsOf, useApp.getState().params));
 
 /** Errno values ArduPilot (ChibiOS/newlib) and PX4 (NuttX) send in a MAVFTP NAK. */
 const FTP_ERRNO: Record<number, string> = {
@@ -171,6 +177,8 @@ export async function startBridge(secondary = false) {
   if (started) return;
   started = true;
   isSecondary = secondary;
+  // A new session: what each vehicle booted with is learned again (pop-outs share the main window's).
+  if (!secondary) resetFrameBoot();
   const app = useApp.getState;
   await subscribeTelemetry((tel) => {
     if (demoMuted()) return;
@@ -225,7 +233,10 @@ export async function startBridge(secondary = false) {
     // A window opened later missed the earlier paramsLoaded: ask whose they are.
     const turn = vehicleSwitches.n;
     const [ps, owner] = await Promise.all([core.params(), core.paramsOwner().catch(() => null)]);
-    if (turn === vehicleSwitches.n) app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])), paramsOf: owner });
+    if (turn === vehicleSwitches.n) {
+      app().set({ params: Object.fromEntries(ps.map((p) => [p.name, p])), paramsOf: owner });
+      noteParamsLoaded(owner, app().params);
+    }
     void loadParamDefaults();
     if (info.demo && info.vehicle) onDemoVehicle();
   }
@@ -337,6 +348,7 @@ async function handleEvent(e: CoreEvent) {
       // Another vehicle became active meanwhile: these may be its (partial) list.
       if (epoch !== linkEpoch || turn !== vehicleSwitches.n) break;
       s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])), paramsOf: e.sysid });
+      noteParamsLoaded(e.sysid, useApp.getState().params);
       void loadParamDefaults();
       // Q_ENABLE decides whether a plane is a QuadPlane (its Land, Takeoff and Q modes).
       void loadProfile();
@@ -350,6 +362,11 @@ async function handleEvent(e: CoreEvent) {
       if (p) {
         const changed = p.value !== e.value ? { ...s.paramsChanged, [e.name]: true as const } : s.paramsChanged;
         s.set({ params: { ...s.params, [e.name]: { ...p, value: e.value } }, paramsChanged: changed });
+        // A QuadPlane frame change does nothing until a reboot: say so wherever it was written.
+        // Setup and Params show the Reboot offer themselves.
+        if (noteParamChanged(s.paramsOf, e.name, p.value, e.value) && !isSecondary && s.view !== "setup" && s.view !== "params") {
+          s.toast("warn", t("frameReboot.toast", { name: e.name }));
+        }
       }
       if (e.name === "Q_ENABLE") void loadProfile();
       break;
