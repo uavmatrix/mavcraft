@@ -16,6 +16,7 @@ import { makeMain } from "../lib/video";
 import { UAVLINK_PREFIX, droneBrand, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { PathWord, UavlinkDetails } from "./UavcastLink";
 import { forgetOpenLinks } from "../lib/savedFleets";
+import { userDisconnected } from "../lib/demo";
 import { closeReplay, useLogs } from "../lib/logs";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
 import { linkAddress, linkText } from "../lib/linkLabel";
@@ -101,6 +102,7 @@ export function ConnectionSummary({ links }: { links: string[] }) {
           // During a log replay this ends the replay, and the live links come back.
           if (useLogs.getState().replay) return closeReplay();
           forgetOpenLinks();
+          userDisconnected();
           return run(core.disconnect());
         })}>
         {many ? t("connections.disconnectAll") : t("link.disconnect")}
