@@ -26,6 +26,18 @@ pub enum LinkConfig {
     /// A drone running UAVcast-Pro, by its Connect ID, over the UAVcast
     /// direct link (any network, no port forwarding). See [`crate::uavlink`].
     Uavlink { id: String },
+    /// An iNav or Betaflight board over MSP on a serial port (USB or UART).
+    /// See [`crate::msp`].
+    MspSerial { port: String, baud: u32 },
+    /// An iNav or Betaflight board over MSP on TCP (their SITLs).
+    MspTcp { host: String, port: u16 },
+}
+
+/// What must live as long as a link: the UAVcast direct link's tunnel or
+/// the MSP bridge. Dropping it closes that too.
+pub enum LinkGuard {
+    Uavlink(crate::uavlink::Guard),
+    Msp(crate::msp::Guard),
 }
 
 impl Default for LinkConfig {
@@ -41,7 +53,36 @@ impl LinkConfig {
     /// Links that can fail and come back (a USB radio unplugged, a TCP server
     /// restarted). UDP listening never fails, so it isn't reopened.
     pub fn can_reconnect(&self) -> bool {
-        matches!(self, LinkConfig::Tcp { .. } | LinkConfig::Serial { .. })
+        matches!(
+            self,
+            LinkConfig::Tcp { .. }
+                | LinkConfig::Serial { .. }
+                | LinkConfig::MspSerial { .. }
+                | LinkConfig::MspTcp { .. }
+        )
+    }
+
+    /// The MSP transport, for an iNav or Betaflight link.
+    pub fn msp(&self) -> Option<crate::msp::Transport> {
+        match self {
+            LinkConfig::MspSerial { port, baud } => Some(crate::msp::Transport::Serial {
+                port: port.clone(),
+                baud: *baud,
+            }),
+            LinkConfig::MspTcp { host, port } => Some(crate::msp::Transport::Tcp {
+                host: host.clone(),
+                port: *port,
+            }),
+            _ => None,
+        }
+    }
+
+    /// A serial port this link holds, MAVLink or MSP.
+    pub fn serial_port(&self) -> Option<&str> {
+        match self {
+            LinkConfig::Serial { port, .. } | LinkConfig::MspSerial { port, .. } => Some(port),
+            _ => None,
+        }
     }
 
     /// Human readable form, also accepted by [`LinkConfig::parse`].
@@ -52,11 +93,14 @@ impl LinkConfig {
             LinkConfig::Tcp { host, port } => format!("tcpout:{host}:{port}"),
             LinkConfig::Serial { port, baud } => format!("serial:{port}:{baud}"),
             LinkConfig::Uavlink { id } => format!("uavlink:{id}"),
+            LinkConfig::MspSerial { port, baud } => format!("msp:serial:{port}:{baud}"),
+            LinkConfig::MspTcp { host, port } => format!("msp:tcp:{host}:{port}"),
         }
     }
 
     /// Parse `udpin:0.0.0.0:14550`, `udpout:host:port`, `tcpout:host:port`,
-    /// `tcp:host:port`, `udp:port` or `serial:/dev/ttyUSB0:57600`.
+    /// `tcp:host:port`, `udp:port` or `serial:/dev/ttyUSB0:57600`, and for
+    /// iNav/Betaflight boards `msp:serial:COM3:115200` or `msp:tcp:host:port`.
     pub fn parse(s: &str) -> Result<Self, Error> {
         let s = s.trim();
         let (scheme, rest) = s
@@ -98,6 +142,11 @@ impl LinkConfig {
                     baud: baud.parse().map_err(|_| Error::BadAddress(s.into()))?,
                 }
             }
+            "msp" => match LinkConfig::parse(rest)? {
+                LinkConfig::Serial { port, baud } => LinkConfig::MspSerial { port, baud },
+                LinkConfig::Tcp { host, port } => LinkConfig::MspTcp { host, port },
+                _ => return Err(Error::BadAddress(s.into())),
+            },
             "uavlink" => LinkConfig::Uavlink {
                 id: crate::uavlink::normalize_id(rest)
                     .ok_or_else(|| Error::BadAddress(s.into()))?,
@@ -108,18 +157,23 @@ impl LinkConfig {
 
     /// Open the transport, with whatever must live as long as the link (the
     /// UAVcast direct link's tunnel). Dropping the guard closes that too.
-    pub fn open_guarded(&self) -> Result<(Connection, Option<crate::uavlink::Guard>), Error> {
+    pub fn open_guarded(&self) -> Result<(Connection, Option<LinkGuard>), Error> {
         let (conn, guard, _) = self.open_waking()?;
         Ok((conn, guard))
     }
 
     /// `open_guarded`, with a [`Waker`] that gets the link's reader back to
     /// its stop flag when the link is closed.
-    pub fn open_waking(&self) -> Result<(Connection, Option<crate::uavlink::Guard>, Waker), Error> {
+    pub fn open_waking(&self) -> Result<(Connection, Option<LinkGuard>, Waker), Error> {
         match self {
             LinkConfig::Uavlink { id } => {
                 let (conn, guard) = crate::uavlink::open(id)?;
-                Ok((conn, Some(guard), Waker(Wake::Nothing)))
+                Ok((conn, Some(LinkGuard::Uavlink(guard)), Waker(Wake::Nothing)))
+            }
+            LinkConfig::MspSerial { .. } | LinkConfig::MspTcp { .. } => {
+                let t = self.msp().expect("msp link");
+                let (conn, guard) = crate::msp::bridge::open(&t)?;
+                Ok((conn, Some(LinkGuard::Msp(guard)), Waker(Wake::Nothing)))
             }
             LinkConfig::Tcp { host, port } => {
                 let open = || -> std::io::Result<(TcpConfig, std::net::TcpStream)> {
@@ -167,7 +221,9 @@ impl LinkConfig {
             LinkConfig::Serial { port, baud } => SerialConfig::new(port.clone(), *baud)
                 .timeout(timeout)
                 .connect::<MavMessage>(),
-            LinkConfig::Uavlink { .. } => {
+            LinkConfig::Uavlink { .. }
+            | LinkConfig::MspSerial { .. }
+            | LinkConfig::MspTcp { .. } => {
                 return Err(Error::Open(self.to_url(), "needs open_guarded".into()))
             }
         }

@@ -7,8 +7,17 @@ import "@cesium/engine/Source/Widget/CesiumWidget.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, KeyRound, Minus, Plus } from "lucide-react";
-import { Scene3D, type SourceProblem } from "./scene";
+import { Scene3D, type Picked, type SourceProblem } from "./scene";
 import { tools3d } from "./tools3d";
+import { shapes3d } from "./shapes3d";
+import { extras3d } from "./extras3d";
+import { airspace3d } from "./airspace3d";
+import { plan3d } from "./plan3d";
+import { preview3d } from "./preview3d";
+import { isStale, telemetryAge } from "../../lib/staleness";
+import { labelParts, type LabelSource } from "../../lib/vehicleLabel";
+import i18n from "../../i18n";
+import { geoClickAt } from "../../lib/geofence";
 import { useMapTools } from "../../lib/mapTools";
 import type { MissionItem } from "../../lib/core";
 import { resolveMap } from "../../lib/maps";
@@ -17,12 +26,40 @@ import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage } from "../../lib/map3d";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, samplesKey, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
-import { activeVehicleColor, fleetLive, useFleet, vehicleColor, vehicleIconSize, vehicleName } from "../../lib/fleet";
+import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
 import { save3d, saved3d, viewKey } from "../../lib/flyMapView";
+
+/** A click on a vehicle or traffic icon on the 3D Fly map; true when used. */
+function pickThing(what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean): boolean {
+  if (what.icao !== undefined) {
+    if (how !== "click") return false;
+    const t = live.traffic.find((x) => x.icao === what.icao);
+    useApp.getState().set({ trafficSel: what.icao, trafficSelTarget: t ?? null });
+    return true;
+  }
+  const sysid = what.veh === "active" ? live.t?.sysid : what.veh;
+  if (!sysid) return false;
+  if (how === "menu") useFleet.getState().set({ menu: { x, y, sysid } });
+  else if (how === "double") void makeActive(sysid);
+  // One vehicle alone: nothing to select.
+  else if (what.veh !== "active" || useFleet.getState().vehicles.length > 1) select(sysid, multi);
+  else return false;
+  return true;
+}
+
+const NO_LINK = "#8b8f96";
+
+/** A vehicle's tag in 3D: its name and the values picked for the 2D map's vehicle label. */
+function tagText(v: LabelSource, noLinkMs?: number): string {
+  const st = useApp.getState().settings;
+  const fields = st.vehicleLabelFields.filter((f) => f !== "name");
+  const parts = labelParts(v, fields.length ? fields : ["alt", "speed"], i18n.t.bind(i18n), noLinkMs).map((p) => p.text);
+  return [vehicleName(v.sysid), ...parts].join("  ");
+}
 
 const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
 
@@ -57,6 +94,11 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     void loadKeys();
     let scene: Scene3D;
     let tools: ReturnType<typeof tools3d> | null = null;
+    let shapes: ReturnType<typeof shapes3d> | null = null;
+    let extras: ReturnType<typeof extras3d> | null = null;
+    let airspace: ReturnType<typeof airspace3d> | null = null;
+    let plan: ReturnType<typeof plan3d> | null = null;
+    let preview: ReturnType<typeof preview3d> | null = null;
     try {
       scene = new Scene3D(el.current!, {
         editable,
@@ -69,15 +111,34 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
           s.set({ mission: items, missionDirty: true, selectedWp: seq });
         },
         onSelectWp: (seq) => useApp.getState().set({ selectedWp: seq }),
-        onClickGround: (lat, lon) => void addWaypointAt(lat, lon),
+        // The fence or rally list takes the click when open, as on the 2D Plan map.
+        onClickGround: (lat, lon) => void (geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
         onCamera: (heading, pitch) => setCam({ heading, pitch }),
         onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
         // Fly: the same right-click menu and map tools as the 2D map.
-        onContext: editable ? undefined : (x, y, at) => useMapTools.getState().set({ menu: { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
-        onFlyClick: editable ? undefined : (at) => tools?.click(at),
+        onContext: editable ? undefined : (x, y, at) => useMapTools.getState().set({ menu: tools?.menuAt(x, y) ?? { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
+        onFlyClick: editable
+          ? undefined
+          : (at) => {
+              // A click on the ground lets go of a selected traffic target, as on the 2D map.
+              const s = useApp.getState();
+              const m = useMapTools.getState();
+              if (s.trafficSel && !m.roiPick && !m.measureFrom) s.set({ trafficSel: null, trafficSelTarget: null });
+              tools?.click(at);
+            },
         onHover: editable ? undefined : (pick) => tools?.hover(pick),
+        // Vehicles and traffic: select, make active, their menu; as on the 2D map.
+        onPick: editable ? undefined : pickThing,
       });
-      if (!editable) tools = tools3d(scene);
+      if (!editable) {
+        tools = tools3d(scene);
+        extras = extras3d(scene);
+      }
+      shapes = shapes3d(scene, !editable);
+      airspace = airspace3d(scene);
+      if (editable) plan = plan3d(scene);
+      // The mission preview's ghost: on every 3D map, as on every 2D one.
+      preview = preview3d(scene);
     } catch {
       setFailed(true);
       return;
@@ -104,6 +165,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     let lastFleet = -1;
     let lastTraffic = -1;
     let groundAt = 0;
+    let tagAt = 0;
+    let tag = "";
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       // At most 30 updates a second; the scene renders only when something moved.
@@ -111,18 +174,28 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       last = now;
       const t = live.t;
       const app = useApp.getState();
+      shapes?.frame();
+      preview?.frame();
       if (!editable) {
         tools?.frame();
-        const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
-        const tag = t ? `${vehicleName(t.sysid)}  ${alt(t.alt_rel)} · ${fmtNum("speed", t.groundspeed, 1)} ${unitOf("speed")}` : "";
-        scene.updateVehicle(t, icon, tag);
+        // No link: a grey icon, and the tag says how long, as on the 2D map.
+        const silent = t && isStale(t, live.at, now) ? telemetryAge(t, live.at, now) : undefined;
+        const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), silent !== undefined ? NO_LINK : activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
+        if (t && (now - tagAt > 250 || !tag)) {
+          tagAt = now;
+          // Script values come with the fleet entry, for the active vehicle too (as on the 2D label).
+          const named = useFleet.getState().vehicles.find((v) => v.sysid === t.sysid)?.named;
+          tag = tagText(named ? { ...t, named } : t, silent);
+        }
+        scene.updateVehicle(t, icon, t ? tag : "");
+        extras?.frame();
         if (fleetLive.rev !== lastFleet) {
           lastFleet = fleetLive.rev;
           scene.updateFleet(
             useFleet.getState().vehicles,
             t?.sysid ?? null,
             (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
-            (v) => vehicleName(v.sysid),
+            (v) => tagText(v),
           );
         }
         if (live.trafficRev !== lastTraffic) {
@@ -142,6 +215,11 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       cancelAnimationFrame(raf);
       offMoveEnd?.();
       tools?.remove();
+      shapes?.remove();
+      extras?.remove();
+      airspace?.remove();
+      plan?.remove();
+      preview?.remove();
       // Kept only when the page is left; switching 3D off forgets it, so 3D
       // next opens where the 2D map is looking.
       if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);
@@ -177,6 +255,43 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
   useEffect(() => {
     if (!editable) sceneRef.current?.setCamera(prefs.camera);
   }, [prefs.camera, editable]);
+
+  // Fit fleet (the map button, the Fleet panel): frame every vehicle with a free camera, and
+  // keep them in view as they move until the camera is taken over or Fit fleet is turned off.
+  useEffect(() => {
+    if (editable) return;
+    let fitting = false;
+    const fit = (onlyIfOut: boolean) => {
+      const scene = sceneRef.current;
+      const f = useFleet.getState();
+      if (!scene) return;
+      const pts = (fleetLive.vehicles.length ? fleetLive.vehicles : f.vehicles).filter((v) => v.has_position).map((v) => ({ lat: v.lat, lon: v.lon }));
+      if (pts.length < 2) return;
+      if (onlyIfOut && pts.every((p) => scene.inView(p.lat, p.lon))) return;
+      if (useMap3d.getState().camera !== "free") useMap3d.getState().set({ camera: "free" });
+      void groundElevation(pts[0].lat, pts[0].lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute(pts, g ?? 0));
+    };
+    const unsub = useFleet.subscribe((f, prev) => {
+      if (f.fitRev !== prev.fitRev) {
+        fitting = true;
+        fit(false);
+      } else if (!f.fitAll || f.follow !== null) fitting = false;
+    });
+    const unsubCam = useMap3d.subscribe((p, prev) => p.camera !== prev.camera && p.camera !== "free" && (fitting = false));
+    // Dragging or scrolling the view hands it back to the user.
+    const canvas = el.current;
+    const stop = () => (fitting = false);
+    canvas?.addEventListener("pointerdown", stop);
+    canvas?.addEventListener("wheel", stop, { passive: true });
+    const id = window.setInterval(() => fitting && fit(true), 1000);
+    return () => {
+      unsub();
+      unsubCam();
+      canvas?.removeEventListener("pointerdown", stop);
+      canvas?.removeEventListener("wheel", stop);
+      window.clearInterval(id);
+    };
+  }, [editable]);
 
   useEffect(() => {
     if (!adsbShow) sceneRef.current?.updateTraffic([], false, () => "");

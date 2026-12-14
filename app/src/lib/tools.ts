@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { errorText } from "./actions";
-import { inTauri } from "./core";
+import { inTauri, type Firmware } from "./core";
 import { useApp } from "./store";
 import { WINDOW } from "./popout";
 
@@ -229,10 +229,10 @@ export const tools = {
   fwPickFile: () => invoke<[string, ImageInfo] | null>("fw_pick_file"),
   fwFlash: (src: { url?: string; file?: string; waitS?: number }) => invoke<ImageInfo>("fw_flash", src),
   fwCancel: () => invoke<void>("fw_cancel"),
-  vehicleFirmware: () => invoke<"ardupilot" | "px4" | "generic" | null>("vehicle_firmware"),
+  vehicleFirmware: () => invoke<Firmware | null>("vehicle_firmware"),
 };
 
-export const TOOLS_PAGES = ["files", "logs", "review", "scripts", "firmware", "radio", "inspector", "shell", "vehicle", "applog"] as const;
+export const TOOLS_PAGES = ["files", "logs", "review", "logbook", "scripts", "firmware", "radio", "inspector", "shell", "vehicle", "applog"] as const;
 export type ToolsPage = (typeof TOOLS_PAGES)[number];
 
 interface Progress {

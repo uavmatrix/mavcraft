@@ -12,6 +12,7 @@ import { useApp, useVehicle } from "../../../lib/store";
 import { SectionTitle, useParam } from "../../../components/ParamControls";
 import { Lead, useLiveFrame } from "../common";
 import { Notice } from "./common";
+import { PlaneServoHelper } from "../plane/PlanePages";
 
 const FUNCTION_OPTIONS = Object.entries(SERVO_FUNCTIONS)
   .map(([v, name]) => ({ v: Number(v), name }))
@@ -23,6 +24,7 @@ export function ServosPage() {
   const chans = all ? all.split(",").map(Number) : [];
   const [showAll, setShowAll] = useState(false);
   const armed = useVehicle((v) => v.armed, false);
+  const plane = useApp((s) => s.t?.firmware === "ardupilot" && s.t?.class === "plane");
   const shown = showAll ? chans : chans.filter((n) => n <= 16);
 
   return (
@@ -30,6 +32,7 @@ export function ServosPage() {
       <SectionTitle>{t("setup.pages.servos")}</SectionTitle>
       <Lead>{t("hardware.servos.lead")}</Lead>
       {armed && <Notice tone="warn">{t("hardware.servos.armed")}</Notice>}
+      {plane && <PlaneServoHelper />}
       <ServoTable chans={shown} disabled={armed} />
       {chans.some((n) => n > 16) && (
         <div className="px-3 pt-2">

@@ -231,6 +231,7 @@ pub fn launch_fleet_on(
             bind: "127.0.0.1".into(),
             port,
         };
+        gcs.mark_sim_link(&cfg.to_url());
         let r = if i == 0 {
             gcs.connect(&cfg)
         } else {

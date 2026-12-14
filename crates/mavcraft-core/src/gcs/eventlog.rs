@@ -236,7 +236,8 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
         | E::MissionProgress { .. }
         | E::Replay(_)
         | E::MagCalProgress(_)
-        | E::CompassMot(_) => return None,
+        | E::CompassMot(_)
+        | E::LogbookChanged => return None,
     })
 }
 

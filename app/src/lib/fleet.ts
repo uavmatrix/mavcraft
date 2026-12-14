@@ -88,6 +88,8 @@ interface FleetStore {
    * one moves away), until the user pans, zooms or picks a vehicle to follow.
    */
   fitAll: boolean;
+  /** Bumped by each Fit fleet request, so a map can fit again when fitAll was already on. */
+  fitRev: number;
   /** Right-click menu for a vehicle, at screen coordinates. */
   menu: { x: number; y: number; sysid: number } | null;
   modes: Record<number, string[]>;
@@ -131,6 +133,7 @@ export const useFleet = create<FleetStore>((set) => ({
   selection: [],
   follow: null,
   fitAll: true,
+  fitRev: 0,
   menu: null,
   modes: {},
   jobs: {},
@@ -263,7 +266,8 @@ export async function pinHudTo(sysid: number) {
 
 /** Show the whole fleet on the map, and keep it in view. */
 export function fitFleet() {
-  useFleet.getState().set({ follow: null, fitAll: true });
+  const f = useFleet.getState();
+  f.set({ follow: null, fitAll: true, fitRev: f.fitRev + 1 });
 }
 
 export function selectGroup(id: string) {

@@ -5,6 +5,7 @@
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
+import { useApp } from "./store";
 
 export interface LatLon {
   lat: number;
@@ -334,6 +335,36 @@ let viewOf: () => { center: LatLon; span: number } = () => ({
 export function setPlanView(fn: typeof viewOf) {
   viewOf = fn;
 }
+/** The function that says what the Plan map shows (to put back after another map borrowed it). */
+export function planViewFn() {
+  return viewOf;
+}
+
 export function planView() {
   return viewOf();
+}
+
+/**
+ * A click on the Plan map (2D or 3D) while the fence or rally list is open:
+ * adds a rally point, or a corner to the selected polygon on its nearest edge.
+ * True when the click was used.
+ */
+export function geoClickAt(lat: number, lon: number): boolean {
+  const g = useGeo.getState();
+  if (g.layer === "rally") {
+    const alt = useApp.getState().settings.defaultWpAlt;
+    g.set({ rally: [...g.rally, { lat, lon, alt }], rallyDirty: true, sel: { kind: "rally", i: g.rally.length } });
+    return true;
+  }
+  if (g.layer === "fence") {
+    const z = g.sel?.kind === "zone" ? g.zones[g.sel.i] : undefined;
+    if (z?.kind === "polygon") {
+      const p = { lat, lon };
+      const next = [...z.points];
+      next.splice(insertIndex(z.points, p), 0, p);
+      updateZone(g.sel!.i, { ...z, points: next });
+    } else if (g.sel) g.set({ sel: null });
+    return true;
+  }
+  return false;
 }

@@ -10,6 +10,9 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "actuator_test",
   "applet_install",
   "baro_cal",
+  "camera_stop_tracking",
+  "camera_track_point",
+  "camera_track_rect",
   "can_restart",
   "can_save_params",
   "can_set_param",
@@ -40,4 +43,5 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "set_params",
   "sub_map_buttons",
   "transponder_callsign",
+  "video_point",
 ]);

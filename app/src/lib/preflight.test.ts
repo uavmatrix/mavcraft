@@ -108,3 +108,17 @@ describe("preflight profiles and editing", () => {
     expect(moveItem([1, 2, 3] as never[], 0, -1)).toEqual([1, 2, 3]);
   });
 });
+
+describe("maintenance row", () => {
+  it("is amber when parts are due, never failing", () => {
+    const m = { known: true, due: [{ name: "", kind: "propeller" as const, due: "due" as const }, { name: "Motor 1", kind: "motor" as const, due: "soon" as const }] };
+    const r = evaluate("maintenance", good, undefined, { ...ctx, maintenance: m });
+    expect(r.level).toBe("unknown");
+    expect(r.value).toBe("1 part due");
+    expect(r.detail).toBe("Propeller");
+    expect(evaluate("maintenance", good, undefined, { ...ctx, maintenance: { known: true, due: [] } }).level).toBe("ok");
+    expect(evaluate("maintenance", null, undefined, { ...ctx, maintenance: null }).level).toBe("unknown");
+    const c = computeChecklist("copter", [{ id: "a.maintenance", kind: "auto", check: "maintenance" }], good, {}, { ...ctx, maintenance: m });
+    expect(c.complete).toBe(true);
+  });
+});

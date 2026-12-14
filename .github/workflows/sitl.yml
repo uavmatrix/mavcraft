@@ -37,7 +37,10 @@ name: All SITL
 #             copter arms, home at the vehicle, an origin the GPS set is
 #             kept; without GPS the origin set from the map is taken once.
 #   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
-#             and commands that don't apply are refused.
+#             and commands that don't apply are refused. The plane setup
+#             wizard's steps (VTOL on, loop rate, lift motors, Quicktune,
+#             servo travel, tilt / tailsitter) write what they should and
+#             ArduPlane refuses what the pages warn about.
 #   frames:   hexa, octa, Y6, tri, octaquad and deca copters take off and
 #             land; Rover, skid-steer Rover, motorboat and sailboat drive a
 #             mission with Pause/Continue and Return home.
@@ -222,6 +225,8 @@ jobs:
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p mavcraft-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_tracking -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_video_point -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
           MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
@@ -229,6 +234,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_transponder -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_battery -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_logbook -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
           MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts src/lib/missionPreview.sitl.test.ts)
@@ -511,6 +517,14 @@ jobs:
           key: sitl
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+      # The plane setup wizard's UI check reads the parameters SITL reported.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI dependencies
+        run: cd app && npm ci
 
       # One SITL at a time: three at once on a two-core runner starved the
       # Rover's parameter download (timed out after 90 s).
@@ -518,6 +532,8 @@ jobs:
         run: |
           export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
           cargo test -p mavcraft-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
+          MAVCRAFT_PLANE_WIZARD_DUMP="$RUNNER_TEMP/plane-wizard" cargo test -p mavcraft-core --test ardupilot_sitl_plane_wizard -- --nocapture
+          (cd app && MAVCRAFT_PLANE_WIZARD_DUMP="$RUNNER_TEMP/plane-wizard" npx vitest run src/lib/planeWizard.sitl.test.ts)
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
@@ -746,6 +762,60 @@ jobs:
           # Quad, plane and VTOL each start their own PX4 on UDP 14550: one at a time.
           cargo test -p mavcraft-core --test px4_sitl_flight -- --nocapture --test-threads 1
 
+  # INAV and Betaflight boards over MSP (tests/msp_sitl.rs): each SITL is
+  # built once per tag and cached. The test fakes the simulators (X-Plane's
+  # data-ref feed for INAV, the Gazebo FDM packets for Betaflight) and plays
+  # the pilot over MSP / UDP RC, then checks what MavCraft shows.
+  msp:
+    name: INAV and Betaflight (MSP)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      INAV_TAG: "9.1.0"
+      BETAFLIGHT_TAG: "2026.12.2"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached MSP SITLs
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/msp-sitl
+          key: msp-sitl-inav-${{ env.INAV_TAG }}-bf-${{ env.BETAFLIGHT_TAG }}-ubuntu-22.04
+
+      - name: Build INAV and Betaflight SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build cmake ruby
+          mkdir -p ~/msp-sitl
+          git clone --depth 1 --branch "$INAV_TAG" https://github.com/iNavFlight/inav.git /tmp/inav
+          cmake -S /tmp/inav -B /tmp/inav/build_SITL -G Ninja -DSITL=ON
+          ninja -C /tmp/inav/build_SITL
+          cp /tmp/inav/build_SITL/inav_${INAV_TAG}_SITL ~/msp-sitl/inav_SITL
+          git clone --depth 1 --branch "$BETAFLIGHT_TAG" https://github.com/betaflight/betaflight.git /tmp/betaflight
+          make -C /tmp/betaflight TARGET=SITL -j"$(nproc)"
+          cp /tmp/betaflight/obj/betaflight_${BETAFLIGHT_TAG}_SITL ~/msp-sitl/betaflight_SITL
+
+      - name: Save MSP SITLs
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/msp-sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against INAV and Betaflight SITL
+        run: |
+          export INAV_SITL="$HOME/msp-sitl/inav_SITL" BETAFLIGHT_SITL="$HOME/msp-sitl/betaflight_SITL"
+          cargo test -p mavcraft-core --test msp_sitl -- --nocapture
+
   # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
   # Xvfb) against SITL: every view, Setup page, Tools page and drawer must
   # render without a crash, console error or "NaN"/"undefined" on screen, on a
@@ -881,7 +951,7 @@ jobs:
   summary:
     name: SITL summary
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
-    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, video, app-smoke]
+    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, msp, video, app-smoke]
     runs-on: ubuntu-22.04
     steps:
       - name: Results
@@ -896,7 +966,7 @@ jobs:
               "heli": "ArduCopter heli", "sub": "ArduSub",
               "plane-rover": "ArduPlane, QuadPlane and Rover", "frames": "Copter frames, Rover and boats",
               "landing": "Plane and QuadPlane landing",
-              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
+              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "msp": "INAV and Betaflight (MSP)", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
           }
           icon = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped": "⚪"}
           needs = json.loads(os.environ["NEEDS"])
