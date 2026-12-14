@@ -10,7 +10,7 @@
 import L from "leaflet";
 import i18n from "../i18n";
 import { distanceM } from "../lib/geo";
-import { insertIndex, setPlanView, updateRally, updateZone, useGeo, type FenceZone, type LatLon } from "../lib/geofence";
+import { geoClickAt, setPlanView, updateRally, updateZone, useGeo, type FenceZone, type LatLon } from "../lib/geofence";
 import { useApp } from "../lib/store";
 import { fmtNum, unitOf } from "../lib/units";
 
@@ -206,25 +206,7 @@ export function geofenceLayer(map: L.Map, editable: boolean): () => void {
   };
 
   const onClick = (e: L.LeafletMouseEvent) => {
-    if (!editable) return;
-    const g = useGeo.getState();
-    if (g.layer === "rally") {
-      const alt = useApp.getState().settings.defaultWpAlt;
-      g.set({
-        rally: [...g.rally, { lat: e.latlng.lat, lon: e.latlng.lng, alt }],
-        rallyDirty: true,
-        sel: { kind: "rally", i: g.rally.length },
-      });
-    } else if (g.layer === "fence") {
-      const z = g.sel?.kind === "zone" ? g.zones[g.sel.i] : undefined;
-      if (z?.kind === "polygon") {
-        const p = pt(e.latlng);
-        const at = insertIndex(z.points, p);
-        const next = [...z.points];
-        next.splice(at, 0, p);
-        updateZone(g.sel!.i, { ...z, points: next });
-      } else if (g.sel) g.set({ sel: null });
-    }
+    if (editable) geoClickAt(e.latlng.lat, e.latlng.lng);
   };
   map.on("click", onClick);
 

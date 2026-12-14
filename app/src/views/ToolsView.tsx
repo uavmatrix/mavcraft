@@ -4,7 +4,7 @@
 // one is a page, one click from the rail.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2, ScrollText } from "lucide-react";
+import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2, ScrollText, BookOpen } from "lucide-react";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
@@ -15,6 +15,7 @@ import { FirmwarePage } from "./tools/FirmwarePage";
 import { AppLogPage } from "./tools/AppLogPage";
 import { InspectorPage } from "./tools/InspectorPage";
 import { LogsHome } from "./tools/LogsHome";
+import { LogbookPage, useMaintenanceDue } from "./tools/LogbookPage";
 import { RadioPage } from "./tools/RadioPage";
 import { ShellPage } from "./tools/ShellPage";
 import { ReviewPage } from "./tools/ReviewPage";
@@ -27,6 +28,7 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
   files: FolderTree,
   logs: FileText,
   review: LineChart,
+  logbook: BookOpen,
   scripts: FileCode2,
   firmware: Cpu,
   radio: RadioTower,
@@ -55,6 +57,8 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   // Lua scripts are ArduPilot's: listed on PX4 too, dimmed, and the page says why.
   const fw = useApp((s) => s.t?.firmware);
   const hintOf = (p: ToolsPage) => (p === "scripts" && fw && fw !== "ardupilot" ? t("pageInfo.hint.ardupilotOnly") : null);
+  // A part due for service: a quiet dot on the Logbook entry, never a pop-up.
+  const serviceDue = useMaintenanceDue();
   const reviewing = useReview((s) => !!s.info || !!s.loading);
   useEffect(() => void startToolsBridge(), []);
   // Logs and Review are one place: Review is what a log opens into.
@@ -83,6 +87,9 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
               <span className="flex-1">{t(`tools.pages.${p}`)}</span>
               {hint && <span className="shrink-0 text-[9.5px] text-dim group-hover:hidden">{hint}</span>}
               {busy[p] && <i className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
+              {p === "logbook" && serviceDue > 0 && (
+                <i className="inline-block w-1.5 h-1.5 rounded-full bg-warn" title={t("logbook.due.navDot", { count: serviceDue })} />
+              )}
               <span className="w-5 shrink-0" aria-hidden />
             </button>
             <PopOutButton pageKey={`tools:${p}`} active={navOn(p)} />
@@ -96,6 +103,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         {page === "files" && <FilesPage />}
         {page === "logs" && <LogsHome />}
         {page === "review" && (reviewing ? <ReviewPage /> : <LogsHome />)}
+        {page === "logbook" && <LogbookPage />}
         {page === "scripts" && <ScriptsPage />}
         {page === "firmware" && <FirmwarePage />}
         {page === "radio" && <RadioPage />}

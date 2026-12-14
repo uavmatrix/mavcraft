@@ -79,7 +79,7 @@ pub fn devices(fw: Firmware) -> Vec<Device> {
             .into_iter()
             .chain((0..10).map(Device::Serial))
             .collect(),
-        Firmware::Generic => Vec::new(),
+        Firmware::Generic | Firmware::Inav | Firmware::Betaflight => Vec::new(),
     }
 }
 

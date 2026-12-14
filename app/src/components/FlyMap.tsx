@@ -721,6 +721,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
 
   // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
   const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;
+  const follow3d = useMap3d((p) => p.camera === "follow");
   // Back in 2D, the Plan centre is the Leaflet map's again.
   useEffect(() => {
     const p = mapRef.current?.getCenter();
@@ -755,13 +756,15 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       {!in3d && !isMobile && <HeadingLegend />}
       {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
-      <div ref={buttons} className={`absolute end-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d ? "hidden" : ""}`}>
+      {/* The same buttons in 3D (above the 3D view): Follow switches the 3D camera to follow. */}
+      <div ref={buttons} className={`absolute end-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d && editable ? "hidden" : ""}`}>
         <button
-          className={`btn w-[30px] h-[30px] p-0 ${follow ? "text-primary" : ""}`}
+          className={`btn w-[30px] h-[30px] p-0 ${(in3d ? follow3d : follow) ? "text-primary" : ""}`}
           title={t("map.follow")}
           onClick={() => {
             setFollow(true);
             useFleet.getState().set({ follow: null, fitAll: false });
+            if (in3d) useMap3d.getState().set({ camera: "follow" });
             const tel = live.t;
             if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
           }}

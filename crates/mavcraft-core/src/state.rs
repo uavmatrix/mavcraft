@@ -316,6 +316,9 @@ pub struct VehicleState {
     /// exported or replayed so source freshness follows log time, not how
     /// fast the frames are fed. None for live telemetry (wall time).
     pub(crate) log_time_us: Option<u64>,
+    /// iNav or Betaflight, when the vehicle's AUTOPILOT_VERSION came from an
+    /// MSP link (its HEARTBEAT says GENERIC).
+    msp_firmware: Option<Firmware>,
 }
 
 /// Where the heading comes from, best first. ArduPilot and PX4 send the same
@@ -386,6 +389,7 @@ impl VehicleState {
             },
             messages: VecDeque::with_capacity(200),
             last_heartbeat: None,
+            msp_firmware: None,
             last_wind: None,
             stats: LinkStats::default(),
             opened: Instant::now(),
@@ -579,7 +583,10 @@ impl VehicleState {
         match msg {
             MavMessage::HEARTBEAT(h) => {
                 self.last_heartbeat = Some(now);
-                let fw = Firmware::from_autopilot(h.autopilot);
+                let fw = match Firmware::from_autopilot(h.autopilot) {
+                    Firmware::Generic => self.msp_firmware.unwrap_or(Firmware::Generic),
+                    fw => fw,
+                };
                 let class = VehicleClass::from_mav_type(h.mavtype);
                 t.firmware = Some(fw);
                 t.class = Some(class);
@@ -591,6 +598,17 @@ impl VehicleState {
                 t.flavor = t.flavor.for_firmware(fw);
                 t.mode = autopilot::mode_name_in(fw, class, t.flavor, h.custom_mode).to_string();
                 t.system_status = h.system_status as u8;
+            }
+            MavMessage::AUTOPILOT_VERSION(v) => {
+                if let Some(fw) = Firmware::from_msp_variant(&v.middleware_custom_version) {
+                    self.msp_firmware = Some(fw);
+                    if t.firmware == Some(Firmware::Generic) {
+                        let class = t.class.unwrap_or(VehicleClass::Other);
+                        t.firmware = Some(fw);
+                        t.mode =
+                            autopilot::mode_name_in(fw, class, t.flavor, t.custom_mode).to_string();
+                    }
+                }
             }
             MavMessage::ATTITUDE(a) => {
                 if a.yaw.is_finite() && self.take_heading(HeadingSrc::Attitude, now) {
@@ -1429,5 +1447,39 @@ mod tests {
         v.apply(0, &heartbeat(MAV_AUTOPILOT_ARDUPILOTMEGA, 0));
         v.apply(1, &text(0, 0, "Welcome to ACFLY!"));
         assert_eq!(v.telemetry.flavor, Flavor::Stock);
+    }
+
+    #[test]
+    fn msp_link_names_inav_and_betaflight() {
+        use crate::msp::modes::{code, ALTHOLD_FLAG};
+        let mut v = VehicleState::new();
+        let hb = |mode| {
+            MavMessage::HEARTBEAT(mavlink::dialects::ardupilotmega::HEARTBEAT_DATA {
+                custom_mode: mode,
+                mavtype: mavlink::dialects::ardupilotmega::MavType::MAV_TYPE_QUADROTOR,
+                autopilot: mavlink::dialects::ardupilotmega::MavAutopilot::MAV_AUTOPILOT_GENERIC,
+                base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                system_status: mavlink::dialects::ardupilotmega::MavState::MAV_STATE_STANDBY,
+                mavlink_version: 3,
+            })
+        };
+        // The HEARTBEAT alone is a generic autopilot.
+        v.apply(0, &hb(code::ANGLE | ALTHOLD_FLAG));
+        assert_eq!(v.telemetry.firmware, Some(Firmware::Generic));
+        let mut av = mavlink::dialects::ardupilotmega::AUTOPILOT_VERSION_DATA::default();
+        av.middleware_custom_version[..4].copy_from_slice(b"INAV");
+        v.apply(1, &MavMessage::AUTOPILOT_VERSION(av.clone()));
+        assert_eq!(v.telemetry.firmware, Some(Firmware::Inav));
+        assert_eq!(v.telemetry.mode, "ANGLE_ALTHOLD");
+        // It stays iNav on the next HEARTBEAT.
+        v.apply(2, &hb(code::RTH));
+        assert_eq!(v.telemetry.firmware, Some(Firmware::Inav));
+        assert_eq!(v.telemetry.mode, "RTH");
+        av.middleware_custom_version[..4].copy_from_slice(b"BTFL");
+        let mut b = VehicleState::new();
+        b.apply(0, &MavMessage::AUTOPILOT_VERSION(av));
+        b.apply(1, &hb(code::GPS_RESCUE));
+        assert_eq!(b.telemetry.firmware, Some(Firmware::Betaflight));
+        assert_eq!(b.telemetry.mode, "GPS_RESCUE");
     }
 }

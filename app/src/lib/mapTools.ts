@@ -30,7 +30,27 @@ export interface MapMenuAt {
   lon: number;
   /** The 3D map: height of the clicked ground or roof above sea level (m). */
   amsl?: number | null;
+  /** Found from a spot in the video (lib/videoPoint.ts): how sure, and how far. */
+  video?: { spread: number | null; dist: number } | null;
 }
+
+/** The last spot found from a video, drawn on every map until removed. */
+export interface VideoSpot {
+  lat: number;
+  lon: number;
+  /** Ground height there, m above sea level. */
+  amsl: number;
+  /** Metres the point moves for 1° of gimbal error; null when unknown. */
+  spread: number | null;
+  /** Distance from the vehicle when found, m. */
+  dist: number;
+  sysid: number;
+  /** When it was found (ms since 1970). */
+  at: number;
+}
+
+/** A spot older than this is not shown again after a restart, ms. */
+export const VIDEO_SPOT_KEEP_MS = 60 * 60 * 1000;
 
 export type CoordsFor = "flyTo" | "roi";
 
@@ -47,6 +67,8 @@ interface Persisted {
   orbitRadius: number;
   orbitSpeed: number;
   orbitCw: boolean;
+  /** Kept with the rest so every window's maps show it. */
+  videoSpot: VideoSpot | null;
 }
 
 interface MapTools extends Persisted {
@@ -67,13 +89,17 @@ interface MapTools extends Persisted {
 }
 
 const KEY = "mavcraft.mapTools";
-const DEFAULTS: Persisted = { pois: [], footprint: false, hfov: 73.7, vfov: 53.1, fence: false, orbitRadius: 30, orbitSpeed: 5, orbitCw: true };
+const DEFAULTS: Persisted = { pois: [], footprint: false, hfov: 73.7, vfov: 53.1, fence: false, orbitRadius: 30, orbitSpeed: 5, orbitCw: true, videoSpot: null };
 const PERSISTED = Object.keys(DEFAULTS) as (keyof Persisted)[];
 
 function load(): Persisted {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Persisted>) };
+    if (raw) {
+      const p = { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Persisted>) };
+      if (p.videoSpot && !(Date.now() - p.videoSpot.at < VIDEO_SPOT_KEEP_MS)) p.videoSpot = null;
+      return p;
+    }
   } catch {
     // ignore: defaults
   }

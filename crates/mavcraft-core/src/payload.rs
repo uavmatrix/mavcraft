@@ -127,6 +127,12 @@ pub struct CameraView {
     /// reports it (CAMERA_FOV_STATUS, else its sensor size and focal length).
     pub hfov: Option<f32>,
     pub vfov: Option<f32>,
+    /// Object tracking it offers (CAMERA_CAP_FLAGS_HAS_TRACKING_*): click a
+    /// spot, draw a box, and report the object's position on the ground.
+    pub can_track_point: bool,
+    pub can_track_rect: bool,
+    pub can_track_geo: bool,
+    pub tracking: crate::camera_track::TrackingView,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
@@ -215,6 +221,8 @@ pub(crate) struct CameraState {
     fov: Option<(f32, f32)>,
     /// From CAMERA_INFORMATION's sensor size and focal length, degrees.
     lens_fov: Option<(f32, f32)>,
+    /// Object tracking: what we started and what the camera reports.
+    pub(crate) track: crate::camera_track::TrackState,
 }
 
 /// Payload state of the active vehicle.
@@ -234,17 +242,60 @@ pub struct Store {
     v1_target: Option<(f32, f32)>,
     last_stream: Option<Instant>,
     last_status_ask: Option<Instant>,
+    /// Tracking we started, by vehicle, component and camera, kept while
+    /// another vehicle is shown: a camera that reports no status (ArduPilot's
+    /// ViewPro and Topotek drivers) keeps tracking, and must still offer Stop
+    /// when its vehicle is shown again.
+    kept_tracks: Vec<(u8, u8, u8, crate::camera_track::TrackKind)>,
 }
 
 impl Store {
-    /// Forget what belonged to another vehicle.
+    /// Forget what belonged to another vehicle, except tracking we started.
     fn for_vehicle(&mut self, sysid: u8) {
         if self.sysid != sysid {
+            let mut kept = std::mem::take(&mut self.kept_tracks);
+            let old = self.sysid;
+            kept.retain(|k| k.0 != old);
+            kept.extend(
+                self.cameras
+                    .iter()
+                    .filter_map(|c| Some((old, c.comp, c.device, c.track.requested?))),
+            );
             *self = Store {
                 sysid,
+                kept_tracks: kept,
                 ..Default::default()
             };
         }
+    }
+
+    /// Tracking this ground station started before on camera `comp`/`device`
+    /// of the shown vehicle, taken back from the kept list.
+    fn take_kept_track(&mut self, comp: u8, device: u8) -> Option<crate::camera_track::TrackKind> {
+        let sysid = self.sysid;
+        let i = self
+            .kept_tracks
+            .iter()
+            .position(|k| k.0 == sysid && k.1 == comp && k.2 == device)?;
+        Some(self.kept_tracks.remove(i).3)
+    }
+
+    /// Whether another camera of component `comp` (not `device`) still
+    /// tracks for us: (needs the image status, needs the geo status).
+    pub(crate) fn tracking_on(&self, comp: u8, device: u8) -> (bool, bool) {
+        let mut out = (false, false);
+        for c in self
+            .cameras
+            .iter()
+            .filter(|c| c.comp == comp && c.device != device)
+        {
+            if c.track.requested.is_some() {
+                out.0 = true;
+                out.1 |= CameraCapFlags::from_bits_truncate(c.flags)
+                    .contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_GEO_STATUS);
+            }
+        }
+        out
     }
 
     pub(crate) fn apply(&mut self, hdr: &MavHeader, msg: &MavMessage, now: Instant) {
@@ -353,6 +404,7 @@ impl Store {
                     images: -1,
                     fov: None,
                     lens_fov: lens_fov(m.sensor_size_h, m.sensor_size_v, m.focal_length),
+                    track: Default::default(),
                 };
                 match self
                     .cameras
@@ -370,7 +422,13 @@ impl Store {
                             x.def = Default::default();
                         }
                     }
-                    None => self.cameras.push(c),
+                    None => {
+                        let mut c = c;
+                        if let Some(k) = self.take_kept_track(c.comp, c.device) {
+                            c.track.resumed(k);
+                        }
+                        self.cameras.push(c)
+                    }
                 }
             }
             MavMessage::CAMERA_SETTINGS(m) => {
@@ -386,6 +444,16 @@ impl Store {
                 let ok = |v: f32| v.is_finite() && v > 0.5 && v < 179.5;
                 if let Some(c) = self.camera_from(comp, m.camera_device_id) {
                     c.fov = (ok(m.hfov) && ok(m.vfov)).then_some((m.hfov, m.vfov));
+                }
+            }
+            MavMessage::CAMERA_TRACKING_IMAGE_STATUS(m) => {
+                if let Some(c) = self.camera_from(comp, m.camera_device_id) {
+                    c.track.on_image(m, now);
+                }
+            }
+            MavMessage::CAMERA_TRACKING_GEO_STATUS(m) => {
+                if let Some(c) = self.camera_from(comp, m.camera_device_id) {
+                    c.track.on_geo(m, now);
                 }
             }
             MavMessage::CAMERA_CAPTURE_STATUS(m) => {
@@ -422,6 +490,23 @@ impl Store {
         self.cameras
             .iter_mut()
             .find(|c| c.comp == comp && (c.device == device || n == 1))
+    }
+
+    /// Tracking state of camera `device` on component `comp`.
+    pub(crate) fn track_of(
+        &mut self,
+        comp: u8,
+        device: u8,
+    ) -> Option<&mut crate::camera_track::TrackState> {
+        self.cameras
+            .iter_mut()
+            .find(|c| c.comp == comp && c.device == device)
+            .map(|c| &mut c.track)
+    }
+
+    /// The roll gimbal `device` reports now (degrees), while fresh.
+    pub(crate) fn reported_roll(&self, device: u8) -> Option<f32> {
+        self.attitude(device, Instant::now()).map(|a| a.roll)
     }
 
     /// The attitude of gimbal `device`, or the only one reported.
@@ -558,6 +643,10 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
                 storage: c.def.storage.clone(),
                 hfov: c.fov.or(c.lens_fov).map(|f| f.0),
                 vfov: c.fov.or(c.lens_fov).map(|f| f.1),
+                can_track_point: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_POINT),
+                can_track_rect: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_RECTANGLE),
+                can_track_geo: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_GEO_STATUS),
+                tracking: c.track.view(now),
             }
         })
         .collect();
@@ -581,6 +670,10 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
             storage: Vec::new(),
             hfov: None,
             vfov: None,
+            can_track_point: false,
+            can_track_rect: false,
+            can_track_geo: false,
+            tracking: Default::default(),
         });
     }
     PayloadView {
@@ -707,6 +800,8 @@ impl Gcs {
                 | MavMessage::CAMERA_SETTINGS(_)
                 | MavMessage::CAMERA_CAPTURE_STATUS(_)
                 | MavMessage::CAMERA_FOV_STATUS(_)
+                | MavMessage::CAMERA_TRACKING_IMAGE_STATUS(_)
+                | MavMessage::CAMERA_TRACKING_GEO_STATUS(_)
                 | MavMessage::PARAM_EXT_VALUE(_)
                 | MavMessage::PARAM_EXT_ACK(_)
                 | MavMessage::STORAGE_INFORMATION(_)
@@ -865,7 +960,7 @@ impl Gcs {
         );
     }
 
-    fn message_interval(&self, comp: u8, id: f32, us: f32) {
+    pub(crate) fn message_interval(&self, comp: u8, id: f32, us: f32) {
         let _ = self.command_nowait(
             comp,
             MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
@@ -1654,6 +1749,48 @@ mod tests {
         assert!(view(&s, &no_fallback(), 0.0, Instant::now())
             .gimbals
             .is_empty());
+    }
+
+    fn tracking_camera_info(device: u8) -> MavMessage {
+        MavMessage::CAMERA_INFORMATION(CAMERA_INFORMATION_DATA {
+            flags: CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_RECTANGLE
+                | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_GEO_STATUS,
+            camera_device_id: device,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn tracking_we_started_survives_showing_another_vehicle() {
+        use crate::camera_track::TrackKind;
+        let mut s = store();
+        s.apply(&hdr(1), &tracking_camera_info(0), Instant::now());
+        s.track_of(1, 0).unwrap().started(TrackKind::Rectangle);
+        s.for_vehicle(2);
+        assert!(s.cameras.is_empty());
+        // Vehicle 2 has a camera with the same ids: not ours.
+        s.apply(&hdr(1), &tracking_camera_info(0), Instant::now());
+        assert_eq!(s.track_of(1, 0).unwrap().requested, None);
+        s.for_vehicle(1);
+        s.apply(&hdr(1), &tracking_camera_info(0), Instant::now());
+        assert_eq!(
+            s.track_of(1, 0).unwrap().requested,
+            Some(TrackKind::Rectangle)
+        );
+        assert!(s.kept_tracks.is_empty());
+    }
+
+    #[test]
+    fn status_messages_stay_on_while_another_camera_of_the_component_tracks() {
+        use crate::camera_track::TrackKind;
+        let mut s = store();
+        s.apply(&hdr(100), &tracking_camera_info(1), Instant::now());
+        s.apply(&hdr(100), &tracking_camera_info(2), Instant::now());
+        assert_eq!(s.tracking_on(100, 1), (false, false));
+        s.track_of(100, 2).unwrap().started(TrackKind::Rectangle);
+        assert_eq!(s.tracking_on(100, 1), (true, true));
+        assert_eq!(s.tracking_on(100, 2), (false, false));
+        assert_eq!(s.tracking_on(101, 1), (false, false));
     }
 
     #[test]

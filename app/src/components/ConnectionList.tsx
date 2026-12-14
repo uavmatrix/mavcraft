@@ -19,7 +19,7 @@ import { forgetOpenLinks } from "../lib/savedFleets";
 import { userDisconnected } from "../lib/demo";
 import { closeReplay, useLogs } from "../lib/logs";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
-import { linkAddress, linkText } from "../lib/linkLabel";
+import { linkAddress, linkText, linkTransport } from "../lib/linkLabel";
 import { formatBytes, hlLinkFor, hlState, isHighLatency, setHighLatency, totalBytes, useHighLatency } from "../lib/highLatency";
 import type { HighLatencyLink } from "../lib/core";
 import { firmwareKey } from "../lib/acfly";
@@ -34,6 +34,7 @@ const FILTER_FROM = 5;
 
 export function linkKind(url: string): keyof typeof KIND_ICON {
   if (url.startsWith(UAVLINK_PREFIX)) return "uav";
+  url = linkTransport(url);
   if (url.startsWith("serial:")) return "serial";
   if (url.startsWith("tcp")) return "tcp";
   return "udp";

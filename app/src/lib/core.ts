@@ -5,7 +5,8 @@ import { invoke } from "./vehicleInvoke";
 import { rebootSent } from "./rebootWatch";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-export type Firmware = "ardupilot" | "px4" | "generic";
+/** iNav and Betaflight boards come over MSP (MavCraft bridges them to MAVLink). */
+export type Firmware = "ardupilot" | "px4" | "generic" | "inav" | "betaflight";
 export type VehicleClass = "copter" | "plane" | "rover" | "boat" | "sub" | "other";
 /** Whether a plane takes off and lands vertically (QuadPlane); "unknown" until its parameters load. */
 export type Vtol = "yes" | "no" | "unknown";
@@ -112,6 +113,54 @@ export interface CameraView extends PartRef {
   /** Field of view now in degrees, when the camera reports it. */
   hfov: number | null;
   vfov: number | null;
+  /** Object tracking it offers: click a spot, draw a box, report the object's ground position. */
+  can_track_point: boolean;
+  can_track_rect: boolean;
+  can_track_geo: boolean;
+  tracking: TrackingView;
+}
+
+export type TrackKind = "point" | "rectangle";
+
+/** A ground point found from a spot in the video (core video_point.rs). */
+export interface VideoPoint {
+  lat: number;
+  lon: number;
+  /** Ground height there, m above sea level. */
+  ground_amsl: number;
+  /** From the vehicle, along the ground and straight, m. */
+  dist_m: number;
+  slant_m: number;
+  bearing: number;
+  pitch: number;
+  /** How far the point moves for 1° of gimbal pitch or heading error, m; null when that misses the ground. */
+  spread_m: number | null;
+  ground_offset_m: number;
+}
+export type NoVideoPoint = "no_position" | "no_attitude" | "no_terrain" | "below_ground" | "no_ground";
+export type VideoPointAnswer = ({ result: "found" } & VideoPoint) | { result: "not_found"; why: NoVideoPoint };
+
+/** Object tracking of one camera (MAVLink camera protocol v2). Picture positions are 0..1 from the top left. */
+export interface TrackingView {
+  /** Started from this ground station and not stopped since. */
+  requested: TrackKind | null;
+  /** What the camera reports in its picture (CAMERA_TRACKING_IMAGE_STATUS), while fresh. */
+  image: {
+    active: boolean;
+    error: boolean;
+    /** Out of sight, position predicted. */
+    coasting: boolean;
+    mode: TrackKind | null;
+    /** x, y, radius. */
+    point: [number, number, number] | null;
+    /** Top left x, y, bottom right x, y. */
+    rect: [number, number, number, number] | null;
+    /** The camera also draws it in its own video. */
+    drawn_in_video: boolean;
+    age_ms: number;
+  } | null;
+  /** Where the camera says the object is (CAMERA_TRACKING_GEO_STATUS), while fresh. */
+  geo: { active: boolean; lat: number; lon: number; alt: number; h_acc: number | null; dist: number | null; age_ms: number } | null;
 }
 
 export type CameraDefStatus = "none" | "loading" | "ready" | "failed";
@@ -1080,6 +1129,7 @@ export interface PairingState {
 export type ForgetOutcome = { kind: "closedLink"; url: string } | { kind: "muted" };
 
 export type CoreEvent =
+  | { type: "logbookChanged" }
   | { type: "linkOpened"; url: string }
   | { type: "linkAdded"; url: string }
   | { type: "linkRemoved"; url: string; reason: string | null }
@@ -1611,6 +1661,13 @@ export const core = {
   gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
   /** Point the gimbal at a spot in its picture: x, y -1..1 (right, down positive), field of view in degrees. */
   gimbalAimImage: (part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<void>("gimbal_aim_image", { part, x, y, hfov, vfov }),
+  /** Track the object at x, y (0..1 from the top left); radius 0..1 of the picture's width. `expect`: the video's drone. */
+  cameraTrackPoint: (expect: number, part: PartRef, x: number, y: number, radius: number) => invoke<void>("camera_track_point", { expect, part, x, y, radius }),
+  /** Track the object inside a box: two opposite corners, 0..1 from the top left. `expect`: the video's drone. */
+  cameraTrackRect: (expect: number, part: PartRef, x0: number, y0: number, x1: number, y1: number) => invoke<void>("camera_track_rect", { expect, part, x0, y0, x1, y1 }),
+  cameraStopTracking: (expect: number, part: PartRef) => invoke<void>("camera_stop_tracking", { expect, part }),
+  /** The ground point at spot x, y (-1..1 from the centre, right and down positive) of gimbal `part`'s picture; field of view in degrees. `expect`: the video's drone (refused if another is active). */
+  videoPoint: (expect: number, part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<VideoPointAnswer>("video_point", { expect, part, x, y, hfov, vfov }),
   /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
   gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
   gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),

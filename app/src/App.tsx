@@ -27,6 +27,7 @@ import { startAlerts } from "./lib/alertsBridge";
 import { startSubWatch } from "./lib/sub";
 import { startEnergyLearning } from "./lib/energyLearn";
 import { startWarnRules } from "./lib/warnRulesBridge";
+import { startLogbook } from "./lib/logbook";
 import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
 import { startVideoFollow } from "./lib/videoFollow";
@@ -80,6 +81,8 @@ export function App() {
   useEffect(() => startSubWatch(), []);
   useEffect(() => void startEnergyLearning(), []);
   useEffect(() => startWarnRules(), []);
+  // The logbook feeds the Preflight service-due row and the Tools dot, page open or not.
+  useEffect(() => startLogbook(), []);
   // The battery logbook notes every smart pack seen and counts its flights.
   useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
   useEffect(() => startMissionResume(), []);

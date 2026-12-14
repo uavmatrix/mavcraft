@@ -17,6 +17,7 @@ import {
   LocateFixed,
   ListOrdered,
   MapPin,
+  MapPinned,
   Navigation,
   Orbit,
   PlaneTakeoff,
@@ -51,6 +52,7 @@ import {
   clampRadius,
   useMapTools,
   type CoordsFor,
+  type MapMenuAt,
 } from "../lib/mapTools";
 import { fmtDist, maxCircleSpeed, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
 import { live, useApp } from "../lib/store";
@@ -124,7 +126,7 @@ function Group({ children }: { children: React.ReactNode }) {
   return <div className="ps-8 pe-2 pb-1 max-h-[220px] overflow-y-auto">{children}</div>;
 }
 
-function MapMenu({ x, y, lat, lon, amsl }: { x: number; y: number; lat: number; lon: number; amsl?: number | null }) {
+function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
   const { t } = useTranslation();
   const [sub, setSub] = useState<Sub>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -183,6 +185,15 @@ function MapMenu({ x, y, lat, lon, amsl }: { x: number; y: number; lat: number; 
     <div className="fixed inset-0 z-2100" onMouseDown={close} onContextMenu={(e) => (e.preventDefault(), close())}>
       <div ref={ref} role="menu" className="absolute panel bg-panel py-1 w-[268px] shadow-2xl max-h-[92vh] overflow-y-auto" style={pos} onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
         <div className="px-3 pt-1 pb-1.5 border-b border-line/70 mb-1 leading-tight">
+          {video && (
+            <div className="mb-0.5" data-video-spot-menu>
+              <div className="text-[10.5px] text-primary font-semibold flex items-center gap-1">
+                <MapPinned size={11} className="shrink-0" />
+                {t("video.locate.fromVideo")}
+              </div>
+              {video.spread !== null && <div className="text-[10.5px] text-dim num">{t("video.locate.spread", { v: fmtDist(video.spread) })}</div>}
+            </div>
+          )}
           <div className="text-[11.5px] num font-semibold">{fmtLatLon(lat, lon).replace(/(\.\d{6})\d/g, "$1")}</div>
           {amsl != null && Number.isFinite(amsl) && <div className="text-[10.5px] text-dim num">{t("mapMenu.groundAmsl", { v: `${fmtNum("alt", amsl, 0)} ${unitOf("alt")}` })}</div>}
           <div className="text-[10.5px] text-dim num truncate flex items-center gap-1.5">
@@ -270,6 +281,7 @@ function MapMenu({ x, y, lat, lon, amsl }: { x: number; y: number; lat: number; 
             <SubItem label={t("mapMenu.poi.clear")} danger disabled={!pois.length} onClick={cmd(() => set({ pois: [] }))} />
           </Group>
         )}
+        {video && <Item icon={<MapPinned size={13} />} label={t("video.locate.remove")} onClick={cmd(() => set({ videoSpot: null }))} />}
         <Item icon={<Ruler size={13} />} label={t("mapMenu.measure")} hint={t("mapMenu.measureHint")} onClick={cmd(() => set({ measureFrom: [lat, lon] }))} />
         <Item icon={<ClipboardCopy size={13} />} label={t("mapMenu.copy")} chevron open={sub === "copy"} onClick={() => toggle("copy")} />
         {sub === "copy" && (

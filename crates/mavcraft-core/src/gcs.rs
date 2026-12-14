@@ -28,6 +28,7 @@ mod flight;
 mod follow;
 mod formation;
 mod high_latency;
+pub(crate) mod logbook;
 mod logs;
 mod rtk;
 mod serial_ports;
@@ -38,6 +39,7 @@ pub mod vehicle_lock;
 pub use dronecan::{CanBusView, CanState};
 pub use events::{HealthStatus, MetaSource};
 pub use high_latency::HighLatencyLink;
+pub use logbook::LogbookView;
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
@@ -199,6 +201,8 @@ pub enum CoreEvent {
     },
     /// An entry was added to the operator log (or a bookmark to a replayed log).
     OpLogged(crate::logging::OpEntry),
+    /// A flight was logged or the logbook was edited.
+    LogbookChanged,
     /// Replay position, about 10 times a second while playing and on every change.
     Replay(crate::logging::ReplayState),
     /// Replay jumped: the vehicle state was rebuilt, so re-read messages and params.
@@ -244,7 +248,7 @@ pub(crate) struct ActiveLink {
     /// Unblocks the reader when the link closes.
     waker: Option<crate::link::Waker>,
     /// Keeps a UAVcast direct link's tunnel up for as long as this link.
-    pub(crate) _guard: Option<crate::uavlink::Guard>,
+    pub(crate) _guard: Option<crate::link::LinkGuard>,
 }
 
 impl ActiveLink {
@@ -381,6 +385,8 @@ pub(crate) struct Inner {
     flight: Mutex<crate::flight::Tracker>,
     /// Answers the vehicles' terrain requests (see `terrain.rs`).
     pub(crate) terrain: crate::terrain::Server,
+    /// Ground heights for points found from the video (see `video_point.rs`).
+    pub(crate) elevation: Mutex<Option<crate::terrain::Source>>,
     /// Copies traffic both ways to the MAVLink inspector while it is open.
     pub(crate) tap: Arc<crate::inspector::Tap>,
     /// Last time the supervisor asked the vehicle for the item it is flying
@@ -395,6 +401,8 @@ pub(crate) struct Inner {
     pub(crate) events: Mutex<events::EventsState>,
     /// High latency (satellite) links and their counters.
     pub(crate) hl: Mutex<high_latency::HlLinks>,
+    /// The flight logbook and the flights in progress.
+    pub(crate) logbook: Mutex<logbook::LogbookState>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -479,12 +487,14 @@ impl Gcs {
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),
+                elevation: Default::default(),
                 tap: Default::default(),
                 nav_ask: Mutex::new(None),
                 scope_ids: Mutex::new((Vec::new(), 0.0)),
                 sub_buttons: Default::default(),
                 events: Mutex::new(Default::default()),
                 hl: Default::default(),
+                logbook: Default::default(),
             }),
             expect: None,
         };
@@ -670,6 +680,7 @@ impl Gcs {
     /// active vehicle was one of them, another vehicle becomes active.
     pub fn remove_link(&self, url: &str) -> Result<(), Error> {
         self.pin_link(url, None);
+        self.unmark_sim_link(url);
         let primary = self.link_url().as_deref() == Some(url);
         if primary {
             let next = {
@@ -721,7 +732,13 @@ impl Gcs {
     /// built-in simulator's `sysid`, or `None` for any link. The old links'
     /// pins go with them.
     pub fn connect_pinned(&self, cfg: &LinkConfig, sysid: Option<u8>) -> Result<(), Error> {
+        // A simulator link marked for the logbook just before (`mark_sim_link`)
+        // stays marked, also when it reopens at the old link's address.
+        let sim = self.is_sim_link(&cfg.to_url());
         self.disconnect();
+        if sim {
+            self.mark_sim_link(&cfg.to_url());
+        }
         self.pin_link(&cfg.to_url(), sysid);
         *self.inner.state.lock().unwrap() = VehicleState::new();
         *self.inner.params.lock().unwrap() = ParamStore::default();
@@ -756,6 +773,7 @@ impl Gcs {
             // A closed simulator link keeps no pin: a later link at the same
             // address may be anything.
             self.pin_link(&l.url, None);
+            self.unmark_sim_link(&l.url);
             l.halt();
             join_bounded(l.threads);
             self.op_link(&l.url, false);
@@ -763,6 +781,7 @@ impl Gcs {
         let link = self.inner.link.lock().unwrap().take();
         if let Some(link) = link {
             self.pin_link(&link.url, None);
+            self.unmark_sim_link(&link.url);
             link.halt();
             self.stop_replay();
             // Wake any running transaction so it gives up the link.
@@ -2254,6 +2273,18 @@ impl Gcs {
         // bumps the generation first) cancels it.
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let (sys, comp) = self.require_vehicle()?;
+        // iNav and Betaflight (MSP) have no MAVLink parameters. The MSP
+        // bridge sends its AUTOPILOT_VERSION right after the heartbeat that
+        // found the vehicle, so the firmware is known by the time the
+        // automatic download gets here (after the home request's answer).
+        if self.firmware().is_msp() {
+            self.inner.params.lock().unwrap().clear();
+            self.emit(CoreEvent::ParamsLoaded {
+                sysid: sys,
+                count: 0,
+            });
+            return Ok(0);
+        }
         self.require_fast_link()?;
         {
             // Check and claim under one lock, before waiting on the transaction lock.
@@ -2590,9 +2621,19 @@ impl Gcs {
     }
 
     /// Download the flight plan, the geofence or the rally points.
+    /// iNav and Betaflight (MSP) have no MAVLink mission protocol: refuse at
+    /// once instead of waiting out the retries.
+    fn require_mission_protocol(&self) -> Result<(), Error> {
+        if self.firmware().is_msp() {
+            return Err(Error::NotForVehicle("missions".into()));
+        }
+        Ok(())
+    }
+
     pub fn mission_download_of(&self, kind: MissionType) -> Result<Vec<MissionItem>, Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_mission_protocol()?;
         self.require_fast_link()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
@@ -2759,6 +2800,7 @@ impl Gcs {
         items: &[MissionItem],
         kind: MissionType,
     ) -> Result<u32, Error> {
+        self.require_mission_protocol()?;
         let mt = mav_mission_type(kind);
         let px4_items;
         let items = if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
@@ -2813,6 +2855,7 @@ impl Gcs {
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_mission_protocol()?;
         self.require_fast_link()?;
         let sub = self.subscribe();
         for _ in 0..3 {
@@ -2871,6 +2914,9 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 10 == 6 {
             g.high_latency_tick();
+        }
+        if tick % 5 == 1 {
+            g.logbook_tick();
         }
         tick = tick.wrapping_add(1);
     }

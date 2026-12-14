@@ -16,6 +16,7 @@ import { closeFleetMission, openFleetMission, planKey, recompute, partlyUploaded
 import { cancelSurvey } from "../lib/surveyState";
 import { cancelLanding } from "../lib/landingState";
 import { cancelDelivery } from "../lib/deliveryState";
+import { useLibrary } from "../lib/missionLibrary";
 import type { Spread, SyncPattern } from "../lib/missionSync";
 import { Field } from "./SurveyPanel";
 import { HelpTip } from "./HelpTip";
@@ -40,6 +41,7 @@ export function FleetMissionButton() {
         cancelSurvey();
         cancelLanding();
         cancelDelivery();
+        useLibrary.getState().set({ open: false });
         openFleetMission();
       }}
     >
