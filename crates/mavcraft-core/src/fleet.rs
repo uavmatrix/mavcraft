@@ -67,6 +67,8 @@ pub(crate) struct Entry {
     /// The ordinary link it had before that link closed and it moved to
     /// the high latency one: heard there again, it moves back.
     pub(crate) left_url: Option<String>,
+    /// Its flight controller's serial number, for the logbook.
+    pub(crate) fc: crate::gcs::logbook::FcSerial,
 }
 
 impl Entry {
@@ -223,6 +225,9 @@ pub(crate) struct Fleet {
     pub(crate) last_steer: BTreeMap<u8, LastCommand>,
     /// Vehicles heard on more than one link (the same vehicle, not a clash).
     mirrors: crate::mirror::Mirrors,
+    /// Links of simulators that aren't pinned (demo mode): their flights are
+    /// logged as simulated.
+    pub(crate) sim_links: BTreeSet<String>,
 }
 
 impl Fleet {
@@ -274,13 +279,44 @@ impl Fleet {
         let trusted = std::mem::take(&mut self.trusted);
         let adopt = std::mem::take(&mut self.adopt);
         let pinned = std::mem::take(&mut self.pinned);
+        let sim_links = std::mem::take(&mut self.sim_links);
         *self = Fleet {
             paired,
             trusted,
             adopt,
             pinned,
+            sim_links,
             ..Default::default()
         };
+    }
+
+    /// A simulator's link: pinned to its vehicle, or marked by the demo.
+    pub(crate) fn is_sim_link(&self, url: &str) -> bool {
+        self.pinned.contains_key(url) || self.sim_links.contains(url)
+    }
+
+    /// Who a fleet vehicle is, for the logbook.
+    pub(crate) fn logbook_who(&self, sysid: u8, e: &Entry) -> crate::logbook::Who {
+        let simulated = self.is_sim_link(&e.link_url);
+        let firmware = enum_name(&e.firmware);
+        let class = enum_name(&e.class);
+        let fc_serial = e.fc.serial.clone().flatten();
+        // (None until it answers: the key is then by system id.)
+        crate::logbook::Who {
+            key: crate::logbook::aircraft_key(
+                fc_serial.as_deref(),
+                &firmware,
+                &class,
+                sysid,
+                simulated,
+            ),
+            sysid,
+            firmware,
+            class,
+            mav_type: e.state.telemetry.mav_type,
+            fc_serial,
+            simulated,
+        }
     }
 
     /// The connection to reach a vehicle on: its own link, or its high
@@ -386,6 +422,14 @@ pub struct FleetVehicle {
     /// (NAMED_VALUE_FLOAT/INT), heard in the last few seconds.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub named: Vec<crate::livefields::NamedValue>,
+}
+
+/// A serde unit variant's name ("ardupilot", "copter").
+fn enum_name<T: Serialize>(v: &T) -> String {
+    serde_json::to_value(v)
+        .ok()
+        .and_then(|j| j.as_str().map(str::to_string))
+        .unwrap_or_default()
 }
 
 /// Armed and above 1 m or moving: flying (or driving). Used to refuse a
@@ -1044,6 +1088,7 @@ impl Gcs {
                                 hl_primary: self.is_hl_link(&src.url),
                                 hl: None,
                                 left_url: None,
+                                fc: Default::default(),
                             },
                         );
                         joined = Some((fw, class, src.url.clone(), src.conn.clone()));
@@ -1083,6 +1128,9 @@ impl Gcs {
                     // so switching back shows what it has now.
                     if let (MavMessage::PARAM_VALUE(p), Some(ps)) = (msg, e.params.as_mut()) {
                         ps.apply(p);
+                    }
+                    if let MavMessage::AUTOPILOT_VERSION(v) = msg {
+                        e.fc.on_version(v.uid, &v.uid2);
                     }
                     if let Some(st) = e.state.apply(hdr.sequence, msg) {
                         if st.severity <= 4 {
@@ -1618,6 +1666,8 @@ impl Gcs {
                 f.pinned.insert(url.to_string(), s);
             }
             None => {
+                // An ordinary link now: not a simulator's.
+                f.sim_links.remove(url);
                 // Its simulator's trust ends with it (unless another link
                 // is pinned to the same id).
                 if let Some(s) = f.pinned.remove(url) {
@@ -1725,6 +1775,7 @@ impl Gcs {
                 hl_primary: self.is_hl_link(&c.link_url),
                 hl: None,
                 left_url: None,
+                fc: Default::default(),
             },
         );
         Ok((c.firmware, c.class, c.link_url, c.conn))

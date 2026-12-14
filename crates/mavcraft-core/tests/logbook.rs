@@ -1,0 +1,154 @@
+//! The flight logbook against two simulated copters: each is asked for its
+//! flight controller serial (AUTOPILOT_VERSION) and gets its own aircraft,
+//! both flights (arm, take off, land, disarm) are logged for the pilot with
+//! sensible numbers and saved to the file; a simulator's link is logged as
+//! simulated, and an arming without a take-off is not a flight.
+
+use std::sync::Arc;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use mavcraft_core::fleet::FleetAction;
+use mavcraft_core::logbook::{Data, Op};
+use mavcraft_core::{Gcs, LinkConfig};
+use mavcraft_sim::{fleet_home, Sim, SimOptions};
+
+fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while t.elapsed() < timeout {
+        if f() {
+            return;
+        }
+        sleep(Duration::from_millis(100));
+    }
+    panic!("timed out waiting for {what}");
+}
+
+fn udp(port: u16) -> LinkConfig {
+    LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port,
+    }
+}
+
+fn sim(port: u16, sysid: u8, index: usize) -> Sim {
+    Sim::start_with(
+        &format!("udpout:127.0.0.1:{port}"),
+        SimOptions {
+            sysid,
+            home: fleet_home(index),
+            px4: false,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn flights_are_logged_per_aircraft_and_pilot() {
+    let dir = std::env::temp_dir().join(format!("mavcraft-logbook-it-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let path = dir.join("logbook.json");
+
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.open_logbook(path.clone());
+    gcs.logbook_apply(Op::SetPilot {
+        name: "Test Pilot".into(),
+    })
+    .unwrap();
+    gcs.pair_trusted(&[1, 2]);
+    let (a, b) = (14870, 14871);
+    // The second vehicle comes from a simulator the app started (demo).
+    gcs.mark_sim_link(&udp(b).to_url());
+    gcs.connect(&udp(a)).unwrap();
+    gcs.add_link(&udp(b)).unwrap();
+    let _sims = [sim(a, 1, 0), sim(b, 2, 1)];
+    wait_until("two vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+
+    // Each is asked for AUTOPILOT_VERSION and keyed by its serial (uid2,
+    // ArduPilot style); the simulator's by system id.
+    wait_until("serials", Duration::from_secs(10), || {
+        gcs.logbook()
+            .fleet
+            .get(&1)
+            .is_some_and(|k| k.starts_with("fc:"))
+    });
+    let keys = gcs.logbook().fleet;
+    assert_eq!(keys[&1], "fc:4d4353494d01002a10203040");
+    assert_eq!(keys[&2], "sim:ardupilot/copter/2");
+
+    // Arm without taking off, then disarm: not a flight.
+    gcs.fleet_run(FleetAction::Arm, vec![1]).unwrap();
+    wait_until("armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().any(|v| v.sysid == 1 && v.armed)
+    });
+    sleep(Duration::from_secs(2));
+    gcs.fleet_run(FleetAction::Disarm, vec![1]).unwrap();
+    wait_until("disarmed", Duration::from_secs(10), || {
+        gcs.fleet().iter().all(|v| !v.armed)
+    });
+    sleep(Duration::from_secs(1));
+    assert!(gcs.logbook().data.flights.is_empty());
+
+    // Fly both: take off to 10 m, hover, land; they disarm on the ground.
+    gcs.fleet_run(FleetAction::Arm, vec![1, 2]).unwrap();
+    wait_until("both armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().all(|v| v.armed)
+    });
+    gcs.fleet_run(
+        FleetAction::Takeoff {
+            alt: 10.0,
+            alts: vec![(1, 10.0), (2, 10.0)],
+        },
+        vec![1, 2],
+    )
+    .unwrap();
+    wait_until("airborne", Duration::from_secs(20), || {
+        gcs.fleet().iter().all(|v| v.alt_rel > 8.0)
+    });
+    // In flight: the logbook shows them flying.
+    wait_until("flying", Duration::from_secs(5), || {
+        gcs.logbook().flying.len() == 2
+    });
+    sleep(Duration::from_secs(6));
+    gcs.fleet_run(FleetAction::Land, vec![1, 2]).unwrap();
+    wait_until("landed and disarmed", Duration::from_secs(60), || {
+        gcs.fleet().iter().all(|v| !v.armed)
+    });
+    wait_until("two flights", Duration::from_secs(5), || {
+        gcs.logbook().data.flights.len() == 2
+    });
+
+    let view = gcs.logbook();
+    for f in &view.data.flights {
+        assert_eq!(f.pilot, "Test Pilot");
+        assert!(f.air_s > 8.0 && f.air_s < 90.0, "{f:?}");
+        assert!(f.max_alt_m > 8.0 && f.max_alt_m < 15.0, "{f:?}");
+        assert!(
+            f.takeoff_ms >= f.arm_ms && f.landing_ms <= f.disarm_ms,
+            "{f:?}"
+        );
+        assert!(f.takeoff.is_some() && f.landing.is_some());
+        assert!(view.light.contains_key(&f.id));
+    }
+    let real = view.data.flights.iter().find(|f| f.sysid == 1).unwrap();
+    let simulated = view.data.flights.iter().find(|f| f.sysid == 2).unwrap();
+    assert!(!real.simulated && simulated.simulated);
+    assert_eq!(real.aircraft, keys[&1]);
+    assert_eq!(
+        view.data.aircraft[&keys[&1]].fc_serial,
+        "4d4353494d01002a10203040"
+    );
+    // Simulated flights are not in the totals.
+    let (n, s) = view.data.totals(&keys[&1]);
+    assert_eq!(n, 1);
+    assert!((s - real.air_s).abs() < 1e-9);
+    assert_eq!(view.data.totals(&keys[&2]), (0, 0.0));
+
+    // Saved to the file.
+    let saved: Data = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(saved.flights, view.data.flights);
+    let _ = std::fs::remove_dir_all(&dir);
+}

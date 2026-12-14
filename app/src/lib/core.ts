@@ -1046,6 +1046,7 @@ export interface PairingState {
 export type ForgetOutcome = { kind: "closedLink"; url: string } | { kind: "muted" };
 
 export type CoreEvent =
+  | { type: "logbookChanged" }
   | { type: "linkOpened"; url: string }
   | { type: "linkAdded"; url: string }
   | { type: "linkRemoved"; url: string; reason: string | null }

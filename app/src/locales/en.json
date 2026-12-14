@@ -2480,6 +2480,7 @@
       "files": "Files",
       "logs": "Logs",
       "review": "Log review",
+      "logbook": "Logbook",
       "firmware": "Firmware",
       "radio": "Telemetry radio",
       "inspector": "Inspector",
@@ -2492,6 +2493,7 @@
       "files": "mavftp ftp files sd card scripts lua browse upload",
       "logs": "logs dataflash bin ulog download onboard",
       "review": "log review graph plot analysis analyze dataflash bin ulog kml gpx geotag photos",
+      "logbook": "logbook flight log pilot hours aircraft maintenance service parts motors props easa part 107 technical log records export pdf csv night",
       "firmware": "firmware flash install update bootloader apj px4 ardupilot",
       "radio": "sik radio telemetry rfd900 holybro 3dr rssi noise netid air speed tx power frequency modem at",
       "inspector": "mavlink inspector messages rates hz show gcs sent outgoing sysid compid component",
@@ -4026,7 +4028,8 @@
       "ekf": "EKF healthy",
       "prearm": "Pre-arm checks",
       "rc": "RC link (no failsafe)",
-      "mapCache": "Offline map for mission"
+      "mapCache": "Offline map for mission",
+      "maintenance": "Service due (logbook)"
     },
     "thresholdHelp": {
       "gps": "Lowest fix type: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4051,7 +4054,12 @@
       "cached": "Cached",
       "mapShare": "Map {{pct}}",
       "terrainShare": "terrain {{pct}}",
-      "stored": "{{pct}} stored"
+      "stored": "{{pct}} stored",
+      "nothingDue": "Nothing due",
+      "serviceDue_one": "{{count}} part due",
+      "serviceDue_other": "{{count}} parts due",
+      "serviceSoon_one": "{{count}} part due soon",
+      "serviceSoon_other": "{{count}} parts due soon"
     },
     "rule": {
       "known": "known"
@@ -4082,7 +4090,8 @@
       "armAnyway": "Arm anyway"
     },
     "mapCacheHow": "Plan › Cache this mission downloads what is missing.",
-    "mapCacheBrowsed": "This map's terms don't allow downloads: only tiles you have looked at are kept. Pan over the mission area at the zooms you need, or pick Kartverket, USGS or a custom server."
+    "mapCacheBrowsed": "This map's terms don't allow downloads: only tiles you have looked at are kept. Pan over the mission area at the zooms you need, or pick Kartverket, USGS or a custom server.",
+    "maintenanceUnknown": "Not in the logbook yet. It is added after its first flight."
   },
   "hudMenu": {
     "userItems": "User items",

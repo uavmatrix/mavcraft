@@ -92,11 +92,12 @@ pub(crate) fn options(kind: &str, speed: f64) -> HighAltOptions {
 /// Connect to a simulated balloon or rocket (for trying the flight view).
 pub(crate) fn start_sim(gcs: &Gcs, opts: HighAltOptions) -> Result<(), String> {
     gcs.pair_trusted(&[opts.sysid]);
-    gcs.connect(&LinkConfig::Udp {
+    let cfg = LinkConfig::Udp {
         bind: "127.0.0.1".into(),
         port: PORT,
-    })
-    .map_err(|e| e.to_string())?;
+    };
+    gcs.mark_sim_link(&cfg.to_url());
+    gcs.connect(&cfg).map_err(|e| e.to_string())?;
     let sim =
         HighAltSim::start(&format!("udpout:127.0.0.1:{PORT}"), opts).map_err(|e| e.to_string())?;
     *SIM.lock().unwrap() = Some(sim);

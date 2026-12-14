@@ -28,6 +28,7 @@ mod flight;
 mod follow;
 mod formation;
 mod high_latency;
+pub(crate) mod logbook;
 mod logs;
 mod rtk;
 mod serial_ports;
@@ -38,6 +39,7 @@ pub mod vehicle_lock;
 pub use dronecan::{CanBusView, CanState};
 pub use events::{HealthStatus, MetaSource};
 pub use high_latency::HighLatencyLink;
+pub use logbook::LogbookView;
 pub use logs::Replay;
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
@@ -199,6 +201,8 @@ pub enum CoreEvent {
     },
     /// An entry was added to the operator log (or a bookmark to a replayed log).
     OpLogged(crate::logging::OpEntry),
+    /// A flight was logged or the logbook was edited.
+    LogbookChanged,
     /// Replay position, about 10 times a second while playing and on every change.
     Replay(crate::logging::ReplayState),
     /// Replay jumped: the vehicle state was rebuilt, so re-read messages and params.
@@ -395,6 +399,8 @@ pub(crate) struct Inner {
     pub(crate) events: Mutex<events::EventsState>,
     /// High latency (satellite) links and their counters.
     pub(crate) hl: Mutex<high_latency::HlLinks>,
+    /// The flight logbook and the flights in progress.
+    pub(crate) logbook: Mutex<logbook::LogbookState>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -485,6 +491,7 @@ impl Gcs {
                 sub_buttons: Default::default(),
                 events: Mutex::new(Default::default()),
                 hl: Default::default(),
+                logbook: Default::default(),
             }),
             expect: None,
         };
@@ -2871,6 +2878,9 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 10 == 6 {
             g.high_latency_tick();
+        }
+        if tick % 5 == 1 {
+            g.logbook_tick();
         }
         tick = tick.wrapping_add(1);
     }

@@ -12,12 +12,13 @@ import { fromPx4, useHealth } from "./autopilotChecks";
 import { useApp } from "./store";
 import { useMissionCache, type MissionCache } from "./missionCache";
 import { useNet } from "./offline";
+import { maintenanceFor, useLogbook, type MaintenanceCheck } from "./logbook";
 
 export type Profile = "copter" | "plane" | "vtol" | "rover";
 export const PROFILES: Profile[] = ["copter", "plane", "vtol", "rover"];
 
-export type AutoCheck = "gps" | "sats" | "hdop" | "link" | "battV" | "battPct" | "mode" | "alt" | "ekf" | "prearm" | "rc" | "mapCache";
-export const AUTO_CHECKS: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache"];
+export type AutoCheck = "gps" | "sats" | "hdop" | "link" | "battV" | "battPct" | "mode" | "alt" | "ekf" | "prearm" | "rc" | "mapCache" | "maintenance";
+export const AUTO_CHECKS: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache", "maintenance"];
 
 export interface ChecklistItem {
   id: string;
@@ -59,7 +60,7 @@ export const THRESHOLDS: Partial<Record<AutoCheck, { def: number; unit: string; 
 
 const auto = (check: AutoCheck): ChecklistItem => ({ id: `a.${check}`, kind: "auto", check });
 const manual = (key: string): ChecklistItem => ({ id: `m.${key}`, kind: "manual", key: `preflight.item.${key}` });
-const COMMON_AUTO: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache"];
+const COMMON_AUTO: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache", "maintenance"];
 
 const DEFAULT_MANUAL: Record<Profile, string[]> = {
   copter: ["props", "motors", "frame", "battery", "gpsMast", "payload", "area"],
@@ -209,6 +210,8 @@ export interface CheckContext {
   mapCache?: MissionCache;
   /** Internet reachable (tile servers answer). */
   online?: boolean;
+  /** Service items due on this aircraft (from the logbook). */
+  maintenance?: MaintenanceCheck | null;
 }
 
 const pct = (v: number) => `${Math.floor(v * 100)} %`;
@@ -224,10 +227,29 @@ function mapCheck(c: MissionCache | undefined, online: boolean): CheckResult {
   return { level: online ? "unknown" : "bad", value: tr("preflight.value.stored", { pct: pct(least) }), rule: "", detail };
 }
 
+/**
+ * Parts due for service on this aircraft. Shown amber, never red: it never
+ * stops or questions an arm, it is a reminder (the logbook owns the details).
+ */
+function maintenanceCheck(m: MaintenanceCheck | null | undefined): CheckResult {
+  const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
+  if (!m || !m.known) return { level: "unknown", value: "—", rule: "", detail: tr("preflight.maintenanceUnknown") };
+  if (m.due.length === 0) return { level: "ok", value: tr("preflight.value.nothingDue"), rule: "" };
+  const due = m.due.filter((d) => d.due === "due");
+  const names = (due.length ? due : m.due).map((d) => d.name || tr(`logbook.partKind.${d.kind}`));
+  return {
+    level: "unknown",
+    value: tr(due.length ? "preflight.value.serviceDue" : "preflight.value.serviceSoon", { count: names.length }),
+    rule: "",
+    detail: names.join(", "),
+  };
+}
+
 export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: number | undefined, ctx: CheckContext): CheckResult {
   const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
   const lim = threshold ?? THRESHOLDS[check]?.def ?? 0;
   if (check === "mapCache") return mapCheck(ctx.mapCache, ctx.online ?? true);
+  if (check === "maintenance") return maintenanceCheck(ctx.maintenance);
   if (!t) return { level: "unknown", value: "—", rule: "" };
   switch (check) {
     case "gps":
@@ -354,6 +376,7 @@ export function useChecklist(): ChecklistState {
   const { settings, override, ticked } = usePreflight();
   const mapCache = useMissionCache();
   const online = useNet((n) => n.online);
+  const logbook = useLogbook((s) => s.view);
   const profile = override ?? profileOf(t, params);
   return computeChecklist(profile, itemsFor(profile, settings), t, ticked, {
     params,
@@ -361,6 +384,7 @@ export function useChecklist(): ChecklistState {
     px4Arm: px4Arm(health, t, modes),
     mapCache,
     online,
+    maintenance: maintenanceFor(logbook, t?.sysid, Date.now()),
   });
 }
 
@@ -383,6 +407,7 @@ export function checklistNow(): ChecklistState {
     px4Arm: px4Arm(useHealth.getState().status, a.t, a.modes),
     mapCache: useMissionCache.getState(),
     online: useNet.getState().online,
+    maintenance: maintenanceFor(useLogbook.getState().view, a.t?.sysid, Date.now()),
   });
 }
 

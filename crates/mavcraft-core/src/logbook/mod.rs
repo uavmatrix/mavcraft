@@ -1,0 +1,928 @@
+//! Flight logbook and maintenance records.
+//!
+//! Every flight of every vehicle in the fleet is logged by itself from arm to
+//! disarm ([`tracker`]), against the aircraft (identified by its flight
+//! controller's serial number when it reports one) and the pilot set in the
+//! logbook. Aircraft keep their parts and service intervals, and a record of
+//! the maintenance done on them.
+//!
+//! What is kept follows what aviation authorities ask operators to record:
+//! - EU: Regulation (EU) 2019/947, UAS.SPEC.050(1)(g), asks operators in the
+//!   specific category to keep records of their operations (including unusual
+//!   technical or operational occurrences), of maintenance and of personnel
+//!   qualifications for at least 3 years. The UK CAA's AMC to the same rule
+//!   lists the fields: per flight the date, time and place of take-off and
+//!   landing, duration, remote pilot, activity (operational authorisation,
+//!   VLOS or BVLOS), incidents, defects and rectifications, repairs and
+//!   configuration changes; for the pilot's own log also day or night.
+//! - US: Part 107 has no logbook format; 14 CFR 107.7 says records must be
+//!   shown on request, and AC 107-2A (7.2.1.1, 7.3.5) recommends recording
+//!   repairs, modifications, overhauls and replacements with each
+//!   component's time in service.
+//!
+//! The logbook is one JSON file (`logbook.json`), written whole after each
+//! change through a temporary file, so a crash never leaves half a file.
+
+pub mod sun;
+pub mod tracker;
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+pub use sun::{Light, NightRule};
+pub use tracker::{Draft, EndReason, Sample, Tracker};
+
+/// Version of the file format.
+pub const VERSION: u32 = 1;
+
+/// One flight.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Flight {
+    pub id: String,
+    /// [`Aircraft::key`].
+    pub aircraft: String,
+    /// MAVLink system id it flew with.
+    pub sysid: u8,
+    pub pilot: String,
+    /// ms since 1970, UTC.
+    pub arm_ms: i64,
+    pub disarm_ms: i64,
+    pub takeoff_ms: i64,
+    pub landing_ms: i64,
+    /// Airborne time, s.
+    pub air_s: f64,
+    pub takeoff: Option<LatLon>,
+    pub landing: Option<LatLon>,
+    pub max_alt_m: f64,
+    pub max_dist_m: f64,
+    pub distance_m: f64,
+    pub max_speed: f64,
+    /// Time without telemetry while armed, s.
+    pub gap_s: f64,
+    pub ended: EndReason,
+    /// Telemetry log file (full path) that holds the flight.
+    pub tlog: Option<String>,
+    /// [`Site::name`] of the take-off place, or typed by the user.
+    pub site: String,
+    /// "VLOS", "EVLOS", "BVLOS" or empty.
+    pub vlos: String,
+    /// Operational authorisation, waiver or category the flight ran under.
+    pub authorisation: String,
+    /// What the flight was for.
+    pub activity: String,
+    pub remarks: String,
+    /// An unusual technical or operational occurrence, incident or accident;
+    /// empty when there was none.
+    pub occurrence: String,
+    /// From a simulator (demo, built-in SITL): not counted in totals or exports.
+    pub simulated: bool,
+    /// Typed in by hand rather than recorded.
+    pub manual: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Default)]
+pub struct LatLon {
+    pub lat: f64,
+    pub lon: f64,
+}
+
+impl From<(f64, f64)> for LatLon {
+    fn from((lat, lon): (f64, f64)) -> Self {
+        LatLon { lat, lon }
+    }
+}
+
+/// One aircraft, by the serial number of its flight controller.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Aircraft {
+    /// `fc:<hex>` (AUTOPILOT_VERSION uid2, else uid), `sys:<firmware>/<class>/<sysid>`
+    /// when the vehicle reports no serial, `sim:…` for simulators.
+    pub key: String,
+    /// The user's name for it; empty until named.
+    pub name: String,
+    /// e.g. "ardupilot".
+    pub firmware: String,
+    /// e.g. "copter".
+    pub class: String,
+    /// MAV_TYPE.
+    pub mav_type: u32,
+    /// The flight controller serial (hex), when it reports one.
+    pub fc_serial: String,
+    /// Typed by the user: manufacturer and model.
+    pub model: String,
+    /// Typed by the user: the airframe's serial number.
+    pub serial: String,
+    /// Typed by the user: registration or operator marking.
+    pub registration: String,
+    /// Flight time and flights from before this logbook, s.
+    pub base_air_s: f64,
+    pub base_flights: u32,
+    pub first_seen_ms: i64,
+    pub last_sysid: u8,
+    pub retired: bool,
+    pub simulated: bool,
+    pub parts: Vec<Part>,
+}
+
+/// A part or the airframe itself, with when it was last serviced.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Part {
+    pub id: String,
+    pub name: String,
+    /// "airframe", "motor", "propeller", "esc", "battery", "gimbal",
+    /// "camera", "sensor", "other".
+    pub kind: String,
+    /// Serial or batch number of the part.
+    pub serial: String,
+    /// Service (or replace) after this many flight hours, flights or days
+    /// since the last service; none of them: tracked without reminders.
+    pub every_hours: Option<f64>,
+    pub every_flights: Option<u32>,
+    pub every_days: Option<u32>,
+    /// When it was last serviced, replaced or fitted, and the aircraft's
+    /// totals at that moment.
+    pub since_ms: i64,
+    pub since_air_s: f64,
+    pub since_flights: u32,
+}
+
+/// A maintenance record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Record {
+    pub id: String,
+    pub aircraft: String,
+    /// [`Part::id`], or empty for the aircraft as a whole.
+    pub part: String,
+    pub ms: i64,
+    /// "inspection", "service", "replacement", "repair", "modification",
+    /// "defect", "rectification", "configuration".
+    pub action: String,
+    pub text: String,
+    /// Who did the work.
+    pub by: String,
+    /// The aircraft's totals when the work was done.
+    pub air_s: f64,
+    pub flights: u32,
+}
+
+impl Record {
+    /// Work that restarts the part's service interval.
+    pub fn resets_interval(&self) -> bool {
+        matches!(
+            self.action.as_str(),
+            "service" | "replacement" | "repair" | "rectification"
+        )
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Pilot {
+    pub name: String,
+    /// Certificate or licence number.
+    pub licence: String,
+}
+
+/// A named place: flights that take off within `radius_m` get its name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Site {
+    pub id: String,
+    pub name: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub radius_m: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    pub night_rule: NightRule,
+    /// Log simulator flights (shown with a "simulated" tag, never in totals).
+    pub keep_simulated: bool,
+    /// Operator name and number for exports (e.g. the EU operator registration).
+    pub operator: String,
+    pub operator_id: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            night_rule: NightRule::Civil,
+            keep_simulated: true,
+            operator: String::new(),
+            operator_id: String::new(),
+        }
+    }
+}
+
+/// Everything in `logbook.json`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Data {
+    pub version: u32,
+    /// The pilot new flights are logged for.
+    pub pilot: String,
+    pub pilots: Vec<Pilot>,
+    pub aircraft: BTreeMap<String, Aircraft>,
+    /// Oldest first.
+    pub flights: Vec<Flight>,
+    pub records: Vec<Record>,
+    pub sites: Vec<Site>,
+    pub settings: Settings,
+}
+
+impl Default for Data {
+    fn default() -> Self {
+        Data {
+            version: VERSION,
+            pilot: String::new(),
+            pilots: Vec::new(),
+            aircraft: BTreeMap::new(),
+            flights: Vec::new(),
+            records: Vec::new(),
+            sites: Vec::new(),
+            settings: Settings::default(),
+        }
+    }
+}
+
+/// Who flew: what the core knows about the vehicle when a flight ends.
+#[derive(Debug, Clone, Default)]
+pub struct Who {
+    pub key: String,
+    pub sysid: u8,
+    pub firmware: String,
+    pub class: String,
+    pub mav_type: u32,
+    pub fc_serial: Option<String>,
+    pub simulated: bool,
+}
+
+/// The aircraft key for a vehicle: its flight controller serial when known.
+pub fn aircraft_key(
+    serial: Option<&str>,
+    firmware: &str,
+    class: &str,
+    sysid: u8,
+    simulated: bool,
+) -> String {
+    match (simulated, serial) {
+        // Simulators on one computer share a serial (ArduPilot SITL reads
+        // the machine id), so they go by system id.
+        (true, _) => format!("sim:{firmware}/{class}/{sysid}"),
+        (false, Some(s)) => format!("fc:{s}"),
+        (false, None) => format!("sys:{firmware}/{class}/{sysid}"),
+    }
+}
+
+/// The flight controller serial from AUTOPILOT_VERSION: `uid2` when it isn't
+/// all zero (the MAVLink spec: it supersedes `uid`), else `uid`, as hex.
+/// ArduPilot sends uid 0 and its MCU's unique id in uid2; PX4 fills both.
+pub fn fc_serial(uid: u64, uid2: &[u8; 18]) -> Option<String> {
+    if uid2.iter().any(|b| *b != 0) {
+        // Trailing zero bytes are padding (an STM32 id is 12 bytes).
+        let end = uid2.iter().rposition(|b| *b != 0).map_or(0, |i| i + 1);
+        Some(uid2[..end].iter().map(|b| format!("{b:02x}")).collect())
+    } else if uid != 0 {
+        Some(format!("{uid:016x}"))
+    } else {
+        None
+    }
+}
+
+/// A change to the logbook from the UI.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase")]
+pub enum Op {
+    SetPilot {
+        name: String,
+    },
+    SavePilots {
+        pilots: Vec<Pilot>,
+    },
+    /// Edit a flight, or add one typed by hand (`manual`, empty id).
+    SaveFlight {
+        flight: Flight,
+    },
+    DeleteFlight {
+        id: String,
+    },
+    /// Edit an aircraft (name, numbers, base time, parts), or add one by hand.
+    SaveAircraft {
+        aircraft: Aircraft,
+    },
+    /// Remove an aircraft that has no flights.
+    DeleteAircraft {
+        key: String,
+    },
+    /// Add or edit a maintenance record. A new service, replacement, repair
+    /// or rectification of a part restarts its interval.
+    SaveRecord {
+        record: Record,
+    },
+    DeleteRecord {
+        id: String,
+    },
+    SaveSites {
+        sites: Vec<Site>,
+    },
+    SaveSettings {
+        settings: Settings,
+    },
+}
+
+impl Data {
+    /// Flights counted for this aircraft (not simulated) and their airborne
+    /// time, s, including the time from before the logbook.
+    pub fn totals(&self, key: &str) -> (u32, f64) {
+        let a = self.aircraft.get(key);
+        let (mut n, mut s) = a.map_or((0, 0.0), |a| (a.base_flights, a.base_air_s));
+        for f in self
+            .flights
+            .iter()
+            .filter(|f| f.aircraft == key && !f.simulated)
+        {
+            n += 1;
+            s += f.air_s;
+        }
+        (n, s)
+    }
+
+    /// The site a take-off at `p` belongs to: the nearest one within its radius.
+    pub fn site_at(&self, p: LatLon) -> Option<&Site> {
+        self.sites
+            .iter()
+            .map(|s| (s, crate::state::haversine_m(s.lat, s.lon, p.lat, p.lon)))
+            .filter(|(s, d)| *d <= s.radius_m.max(1.0))
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(s, _)| s)
+    }
+
+    /// Log a finished flight. Returns its id, or None when it was simulated
+    /// and simulated flights aren't kept.
+    pub fn add_flight(&mut self, who: &Who, d: Draft) -> Option<String> {
+        if who.simulated && !self.settings.keep_simulated {
+            return None;
+        }
+        let a = self
+            .aircraft
+            .entry(who.key.clone())
+            .or_insert_with(|| Aircraft {
+                key: who.key.clone(),
+                first_seen_ms: d.arm_ms,
+                simulated: who.simulated,
+                parts: vec![Part {
+                    id: "airframe".into(),
+                    name: String::new(),
+                    kind: "airframe".into(),
+                    since_ms: d.arm_ms,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            });
+        a.firmware = who.firmware.clone();
+        a.class = who.class.clone();
+        a.mav_type = who.mav_type;
+        a.last_sysid = who.sysid;
+        if let Some(s) = &who.fc_serial {
+            a.fc_serial = s.clone();
+        }
+        let id = self.new_id("f", d.takeoff_ms);
+        let takeoff = d.takeoff.map(LatLon::from);
+        let site = takeoff
+            .and_then(|p| self.site_at(p))
+            .map(|s| s.name.clone())
+            .unwrap_or_default();
+        let f = Flight {
+            id: id.clone(),
+            aircraft: who.key.clone(),
+            sysid: who.sysid,
+            pilot: self.pilot.clone(),
+            arm_ms: d.arm_ms,
+            disarm_ms: d.disarm_ms,
+            takeoff_ms: d.takeoff_ms,
+            landing_ms: d.landing_ms,
+            air_s: d.air_s,
+            takeoff,
+            landing: d.landing.map(LatLon::from),
+            max_alt_m: d.max_alt_m,
+            max_dist_m: d.max_dist_m,
+            distance_m: d.distance_m,
+            max_speed: d.max_speed,
+            gap_s: d.gap_s,
+            ended: d.ended,
+            tlog: d.tlog,
+            site,
+            simulated: who.simulated,
+            ..Default::default()
+        };
+        // Keep the list in take-off order (flights of several vehicles end
+        // in any order).
+        let at = self
+            .flights
+            .partition_point(|g| g.takeoff_ms <= f.takeoff_ms);
+        self.flights.insert(at, f);
+        Some(id)
+    }
+
+    /// A fresh id: prefix, time and a counter, unique in the logbook.
+    fn new_id(&self, prefix: &str, ms: i64) -> String {
+        let taken = |id: &str| {
+            self.flights.iter().any(|f| f.id == id)
+                || self.records.iter().any(|r| r.id == id)
+                || self.sites.iter().any(|s| s.id == id)
+                || self
+                    .aircraft
+                    .values()
+                    .any(|a| a.parts.iter().any(|p| p.id == id))
+        };
+        let mut n = 0u32;
+        loop {
+            let id = format!("{prefix}-{ms}-{n}");
+            if !taken(&id) {
+                return id;
+            }
+            n += 1;
+        }
+    }
+
+    /// Apply a change from the UI. `now_ms`: the time for new records.
+    pub fn apply(&mut self, op: Op, now_ms: i64) -> Result<(), String> {
+        match op {
+            Op::SetPilot { name } => {
+                let name = name.trim().to_string();
+                if !name.is_empty() && !self.pilots.iter().any(|p| p.name == name) {
+                    self.pilots.push(Pilot {
+                        name: name.clone(),
+                        licence: String::new(),
+                    });
+                }
+                self.pilot = name;
+            }
+            Op::SavePilots { pilots } => {
+                self.pilots = pilots
+                    .into_iter()
+                    .filter(|p| !p.name.trim().is_empty())
+                    .collect();
+            }
+            Op::SaveFlight { mut flight } => {
+                if flight.landing_ms < flight.takeoff_ms {
+                    return Err("landing is before take-off".into());
+                }
+                if flight.id.is_empty() {
+                    if !self.aircraft.contains_key(&flight.aircraft) {
+                        return Err("unknown aircraft".into());
+                    }
+                    flight.id = self.new_id("f", flight.takeoff_ms);
+                    flight.manual = true;
+                    if flight.arm_ms == 0 {
+                        flight.arm_ms = flight.takeoff_ms;
+                    }
+                    if flight.disarm_ms == 0 {
+                        flight.disarm_ms = flight.landing_ms;
+                    }
+                    if flight.air_s <= 0.0 {
+                        flight.air_s = (flight.landing_ms - flight.takeoff_ms) as f64 / 1000.0;
+                    }
+                    let at = self
+                        .flights
+                        .partition_point(|g| g.takeoff_ms <= flight.takeoff_ms);
+                    self.flights.insert(at, flight);
+                } else {
+                    let f = self
+                        .flights
+                        .iter_mut()
+                        .find(|f| f.id == flight.id)
+                        .ok_or("no such flight")?;
+                    if f.manual {
+                        *f = flight;
+                    } else {
+                        // A recorded flight keeps what was measured; only
+                        // what the user adds about it changes.
+                        f.pilot = flight.pilot;
+                        f.site = flight.site;
+                        f.vlos = flight.vlos;
+                        f.authorisation = flight.authorisation;
+                        f.activity = flight.activity;
+                        f.remarks = flight.remarks;
+                        f.occurrence = flight.occurrence;
+                    }
+                    self.flights.sort_by_key(|f| f.takeoff_ms);
+                }
+            }
+            Op::DeleteFlight { id } => {
+                let before = self.flights.len();
+                self.flights.retain(|f| f.id != id);
+                if self.flights.len() == before {
+                    return Err("no such flight".into());
+                }
+            }
+            Op::SaveAircraft { mut aircraft } => {
+                if aircraft.key.is_empty() {
+                    aircraft.key = self.new_id("manual", now_ms);
+                    aircraft.first_seen_ms = now_ms;
+                }
+                let mut seen = std::collections::BTreeSet::new();
+                for p in aircraft.parts.iter_mut() {
+                    if p.id.is_empty() || !seen.insert(p.id.clone()) {
+                        p.id = self.new_id("p", now_ms);
+                        while !seen.insert(p.id.clone()) {
+                            p.id = format!("{}x", p.id);
+                        }
+                    }
+                }
+                self.aircraft.insert(aircraft.key.clone(), aircraft);
+            }
+            Op::DeleteAircraft { key } => {
+                if self.flights.iter().any(|f| f.aircraft == key) {
+                    return Err("the aircraft has flights".into());
+                }
+                self.aircraft.remove(&key).ok_or("no such aircraft")?;
+                self.records.retain(|r| r.aircraft != key);
+            }
+            Op::SaveRecord { mut record } => {
+                if !self.aircraft.contains_key(&record.aircraft) {
+                    return Err("unknown aircraft".into());
+                }
+                let new = record.id.is_empty();
+                if new {
+                    record.id = self.new_id("r", now_ms);
+                    if record.ms == 0 {
+                        record.ms = now_ms;
+                    }
+                    let (n, s) = self.totals(&record.aircraft);
+                    // The totals at the time of the work (it may be dated back).
+                    let later = |f: &&Flight| {
+                        f.aircraft == record.aircraft && !f.simulated && f.takeoff_ms > record.ms
+                    };
+                    let after: Vec<&Flight> = self.flights.iter().filter(later).collect();
+                    record.flights = n - after.len() as u32;
+                    record.air_s = s - after.iter().map(|f| f.air_s).sum::<f64>();
+                }
+                if new && record.resets_interval() && !record.part.is_empty() {
+                    let a = self.aircraft.get_mut(&record.aircraft).unwrap();
+                    let p = a
+                        .parts
+                        .iter_mut()
+                        .find(|p| p.id == record.part)
+                        .ok_or("no such part")?;
+                    if record.ms >= p.since_ms {
+                        p.since_ms = record.ms;
+                        p.since_air_s = record.air_s;
+                        p.since_flights = record.flights;
+                    }
+                }
+                match self.records.iter_mut().find(|r| r.id == record.id) {
+                    Some(r) => *r = record,
+                    None => self.records.push(record),
+                }
+                self.records.sort_by_key(|r| r.ms);
+            }
+            Op::DeleteRecord { id } => {
+                let before = self.records.len();
+                self.records.retain(|r| r.id != id);
+                if self.records.len() == before {
+                    return Err("no such record".into());
+                }
+            }
+            Op::SaveSites { sites } => {
+                let mut sites: Vec<Site> = sites
+                    .into_iter()
+                    .filter(|s| !s.name.trim().is_empty())
+                    .collect();
+                for (i, site) in sites.iter_mut().enumerate() {
+                    if site.id.is_empty() {
+                        site.id = format!("s-{now_ms}-{i}");
+                    }
+                }
+                self.sites = sites;
+            }
+            Op::SaveSettings { settings } => self.settings = settings,
+        }
+        Ok(())
+    }
+}
+
+/// The logbook file and what it holds.
+#[derive(Debug, Default)]
+pub struct Book {
+    path: Option<PathBuf>,
+    pub data: Data,
+    /// Why the file couldn't be read or written, for the UI.
+    pub error: Option<String>,
+}
+
+impl Book {
+    /// Open `path` (a missing file is an empty logbook). A file that can't be
+    /// parsed is moved aside as `logbook.json.bad-<ms>` rather than overwritten.
+    pub fn open(path: PathBuf, now_ms: i64) -> Book {
+        let mut b = Book {
+            path: Some(path.clone()),
+            ..Default::default()
+        };
+        match std::fs::read_to_string(&path) {
+            Ok(text) => match serde_json::from_str::<Data>(&text) {
+                Ok(d) => b.data = d,
+                Err(e) => {
+                    let aside = path.with_extension(format!("json.bad-{now_ms}"));
+                    let _ = std::fs::rename(&path, &aside);
+                    b.error = Some(format!(
+                        "logbook unreadable ({e}); kept as {}",
+                        aside.display()
+                    ));
+                }
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => b.error = Some(format!("logbook unreadable: {e}")),
+        }
+        b
+    }
+
+    pub fn path(&self) -> Option<&Path> {
+        self.path.as_deref()
+    }
+
+    /// Write the file: a temporary file next to it, then renamed over it.
+    pub fn save(&mut self) -> Result<(), String> {
+        let Some(path) = &self.path else {
+            return Ok(());
+        };
+        let r = (|| -> std::io::Result<()> {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            let tmp = path.with_extension("json.tmp");
+            let text = serde_json::to_string_pretty(&self.data).map_err(std::io::Error::other)?;
+            {
+                use std::io::Write;
+                let mut f = std::fs::File::create(&tmp)?;
+                f.write_all(text.as_bytes())?;
+                f.sync_all()?;
+            }
+            std::fs::rename(&tmp, path)
+        })();
+        self.error = r.as_ref().err().map(|e| format!("logbook not saved: {e}"));
+        r.map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn draft(takeoff_ms: i64, air_s: f64) -> Draft {
+        Draft {
+            arm_ms: takeoff_ms - 1000,
+            disarm_ms: takeoff_ms + (air_s * 1000.0) as i64 + 1000,
+            takeoff_ms,
+            landing_ms: takeoff_ms + (air_s * 1000.0) as i64,
+            air_s,
+            takeoff: Some((60.0, 10.0)),
+            landing: Some((60.0, 10.0)),
+            max_alt_m: 30.0,
+            max_dist_m: 100.0,
+            distance_m: 400.0,
+            max_speed: 8.0,
+            gap_s: 0.0,
+            tlog: None,
+            ended: EndReason::Disarmed,
+        }
+    }
+
+    fn who(key: &str) -> Who {
+        Who {
+            key: key.into(),
+            sysid: 1,
+            firmware: "ardupilot".into(),
+            class: "copter".into(),
+            mav_type: 2,
+            fc_serial: Some("abc".into()),
+            simulated: false,
+        }
+    }
+
+    #[test]
+    fn serial_prefers_uid2_and_drops_padding() {
+        let mut uid2 = [0u8; 18];
+        uid2[..12].copy_from_slice(&[
+            0x30, 0, 0x3a, 0, 0x0d, 0x51, 0x36, 0x34, 0x32, 0x32, 0x37, 0x31,
+        ]);
+        assert_eq!(
+            fc_serial(7, &uid2).as_deref(),
+            Some("30003a000d51363432323731")
+        );
+        assert_eq!(
+            fc_serial(0x1234, &[0; 18]).as_deref(),
+            Some("0000000000001234")
+        );
+        assert_eq!(fc_serial(0, &[0; 18]), None);
+    }
+
+    #[test]
+    fn keys_by_serial_and_simulators_by_sysid() {
+        assert_eq!(
+            aircraft_key(Some("ab"), "ardupilot", "copter", 3, false),
+            "fc:ab"
+        );
+        assert_eq!(
+            aircraft_key(None, "px4", "plane", 3, false),
+            "sys:px4/plane/3"
+        );
+        assert_eq!(
+            aircraft_key(Some("ab"), "ardupilot", "copter", 3, true),
+            "sim:ardupilot/copter/3"
+        );
+    }
+
+    #[test]
+    fn flights_are_logged_for_the_pilot_and_counted() {
+        let mut d = Data::default();
+        d.apply(
+            Op::SetPilot {
+                name: " Kari ".into(),
+            },
+            0,
+        )
+        .unwrap();
+        d.add_flight(&who("fc:abc"), draft(2_000_000, 600.0))
+            .unwrap();
+        d.add_flight(&who("fc:abc"), draft(1_000_000, 300.0))
+            .unwrap();
+        let mut sim = who("sim:x");
+        sim.simulated = true;
+        d.add_flight(&sim, draft(3_000_000, 60.0)).unwrap();
+        assert_eq!(d.flights.len(), 3);
+        // In take-off order.
+        assert_eq!(d.flights[0].takeoff_ms, 1_000_000);
+        assert_eq!(d.flights[0].pilot, "Kari");
+        assert_eq!(d.pilots.len(), 1);
+        assert_eq!(d.totals("fc:abc"), (2, 900.0));
+        // Simulated flights don't count, and can be left out entirely.
+        assert_eq!(d.totals("sim:x"), (0, 0.0));
+        d.settings.keep_simulated = false;
+        assert_eq!(d.add_flight(&sim, draft(4_000_000, 60.0)), None);
+        // The aircraft starts with an airframe item.
+        assert_eq!(d.aircraft["fc:abc"].parts[0].kind, "airframe");
+        assert_eq!(d.aircraft["fc:abc"].fc_serial, "abc");
+    }
+
+    #[test]
+    fn take_off_inside_a_site_gets_its_name() {
+        let mut d = Data::default();
+        let near = Site {
+            id: String::new(),
+            name: "Field".into(),
+            lat: 60.0005,
+            lon: 10.0,
+            radius_m: 200.0,
+        };
+        let far = Site {
+            name: "Far".into(),
+            lat: 61.0,
+            ..near.clone()
+        };
+        d.apply(
+            Op::SaveSites {
+                sites: vec![far, near],
+            },
+            5,
+        )
+        .unwrap();
+        let id = d.add_flight(&who("fc:abc"), draft(1, 100.0)).unwrap();
+        assert_eq!(d.flights.iter().find(|f| f.id == id).unwrap().site, "Field");
+        assert!(d.sites.iter().all(|s| !s.id.is_empty()));
+    }
+
+    #[test]
+    fn recorded_flights_keep_their_measurements() {
+        let mut d = Data::default();
+        let id = d.add_flight(&who("fc:abc"), draft(1_000, 100.0)).unwrap();
+        let mut f = d.flights[0].clone();
+        f.air_s = 9999.0;
+        f.remarks = "Inspection of mast 4".into();
+        f.vlos = "VLOS".into();
+        d.apply(Op::SaveFlight { flight: f }, 0).unwrap();
+        let g = d.flights.iter().find(|f| f.id == id).unwrap();
+        assert_eq!(g.air_s, 100.0);
+        assert_eq!(g.remarks, "Inspection of mast 4");
+        assert_eq!(g.vlos, "VLOS");
+    }
+
+    #[test]
+    fn manual_flights_need_a_known_aircraft_and_sane_times() {
+        let mut d = Data::default();
+        d.add_flight(&who("fc:abc"), draft(1_000, 100.0)).unwrap();
+        let f = Flight {
+            aircraft: "fc:abc".into(),
+            takeoff_ms: 10_000,
+            landing_ms: 70_000,
+            ..Default::default()
+        };
+        d.apply(Op::SaveFlight { flight: f.clone() }, 0).unwrap();
+        let m = d.flights.iter().find(|f| f.manual).unwrap();
+        assert_eq!(m.air_s, 60.0);
+        let bad = Flight {
+            landing_ms: 5_000,
+            ..f.clone()
+        };
+        assert!(d.apply(Op::SaveFlight { flight: bad }, 0).is_err());
+        let nobody = Flight {
+            aircraft: "fc:zzz".into(),
+            ..f
+        };
+        assert!(d.apply(Op::SaveFlight { flight: nobody }, 0).is_err());
+    }
+
+    #[test]
+    fn a_service_restarts_the_part_interval_at_the_totals_then() {
+        let mut d = Data::default();
+        d.add_flight(&who("fc:abc"), draft(1_000_000, 3600.0))
+            .unwrap();
+        d.add_flight(&who("fc:abc"), draft(9_000_000, 1800.0))
+            .unwrap();
+        let mut a = d.aircraft["fc:abc"].clone();
+        a.parts.push(Part {
+            name: "Front left motor".into(),
+            kind: "motor".into(),
+            every_hours: Some(50.0),
+            ..Default::default()
+        });
+        d.apply(Op::SaveAircraft { aircraft: a }, 1).unwrap();
+        let motor = d.aircraft["fc:abc"].parts[1].id.clone();
+        assert!(!motor.is_empty());
+        // Replaced between the two flights.
+        let r = Record {
+            aircraft: "fc:abc".into(),
+            part: motor.clone(),
+            ms: 5_000_000,
+            action: "replacement".into(),
+            ..Default::default()
+        };
+        d.apply(Op::SaveRecord { record: r }, 10_000_000).unwrap();
+        let p = &d.aircraft["fc:abc"].parts[1];
+        assert_eq!(
+            (p.since_ms, p.since_air_s, p.since_flights),
+            (5_000_000, 3600.0, 1)
+        );
+        assert_eq!(d.records[0].air_s, 3600.0);
+        // An inspection is recorded but doesn't restart the interval.
+        let r = Record {
+            aircraft: "fc:abc".into(),
+            part: motor,
+            ms: 9_500_000,
+            action: "inspection".into(),
+            ..Default::default()
+        };
+        d.apply(Op::SaveRecord { record: r }, 10_000_000).unwrap();
+        assert_eq!(d.aircraft["fc:abc"].parts[1].since_ms, 5_000_000);
+    }
+
+    #[test]
+    fn aircraft_with_flights_cannot_be_deleted() {
+        let mut d = Data::default();
+        d.add_flight(&who("fc:abc"), draft(1_000, 100.0)).unwrap();
+        assert!(d
+            .apply(
+                Op::DeleteAircraft {
+                    key: "fc:abc".into()
+                },
+                0
+            )
+            .is_err());
+        let id = d.flights[0].id.clone();
+        d.apply(Op::DeleteFlight { id }, 0).unwrap();
+        d.apply(
+            Op::DeleteAircraft {
+                key: "fc:abc".into(),
+            },
+            0,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn the_file_round_trips_and_a_bad_file_is_kept_aside() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-logbook-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("logbook.json");
+        let mut b = Book::open(path.clone(), 1);
+        assert!(b.error.is_none());
+        b.data.add_flight(&who("fc:abc"), draft(1_000, 100.0));
+        b.save().unwrap();
+        let again = Book::open(path.clone(), 2);
+        assert_eq!(again.data, b.data);
+        std::fs::write(&path, "{ not json").unwrap();
+        let bad = Book::open(path.clone(), 3);
+        assert!(bad.error.is_some());
+        assert!(dir.join("logbook.json.bad-3").exists());
+        assert!(bad.data.flights.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

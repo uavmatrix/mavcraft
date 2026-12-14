@@ -1991,6 +1991,28 @@ fn battery_status(v: &Vehicle) -> MavMessage {
     })
 }
 
+/// AUTOPILOT_VERSION as the firmware fills it: ArduPilot leaves `uid` 0 and
+/// puts the MCU's 12-byte unique id in `uid2`; PX4 fills both. The serial is
+/// made up from the system id, so each simulated vehicle has its own.
+fn autopilot_version(px4: bool, sysid: u8) -> MavMessage {
+    let mut uid2 = [0u8; 18];
+    uid2[..12].copy_from_slice(&[
+        0x4d, 0x43, 0x53, 0x49, 0x4d, sysid, 0x00, 0x2a, 0x10, 0x20, 0x30, 0x40,
+    ]);
+    let (major, minor) = if px4 { (1, 18) } else { (4, 6) };
+    MavMessage::AUTOPILOT_VERSION(AUTOPILOT_VERSION_DATA {
+        capabilities: MavProtocolCapability::MAV_PROTOCOL_CAPABILITY_MAVLINK2,
+        flight_sw_version: (major << 24) | (minor << 16) | 255,
+        uid: if px4 {
+            0x4d43_5349_4d00_0000 | sysid as u64
+        } else {
+            0
+        },
+        uid2,
+        ..Default::default()
+    })
+}
+
 fn battery_info() -> MavMessage {
     MavMessage::BATTERY_INFO(BATTERY_INFO_DATA {
         id: 0,
@@ -2097,6 +2119,12 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             } else {
                 MAV_RESULT_FAILED
             }
+        }
+        // Its flight controller's version and serial number.
+        MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 148 => {
+            let msg = autopilot_version(v.px4, v.sysid);
+            v.outbox.push(msg);
+            MAV_RESULT_ACCEPTED
         }
         // The demo's smart battery answers with its serial, cycles and health.
         MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 372 && c.param2 as u32 == 0 => {
