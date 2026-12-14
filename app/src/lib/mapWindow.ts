@@ -11,6 +11,7 @@ import type { MissionItem } from "./core";
 import { fleetLive } from "./fleet";
 import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
 import { mainOnly } from "./popout";
+import { usePreviewFrame, type PreviewFrame } from "./missionPreview";
 import { live, useApp } from "./store";
 
 export const MAP_LABEL = "map-1";
@@ -28,6 +29,8 @@ export interface MapState {
   /** Sent once, when the pop-out says hello: what was flown before it opened. */
   trail?: [number, number][];
   trails?: Record<number, [number, number][]>;
+  /** The Plan view's mission preview (null: closed), sent while it plays. */
+  preview?: PreviewFrame | null;
 }
 
 /** Show the map in its own window (or focus it if it is already open). From a
@@ -78,10 +81,23 @@ export async function serveMapWindow() {
       rally: useGeo.getState().rally,
       trail: live.trail,
       trails: fleetLive.trails,
+      preview: usePreviewFrame.getState().frame,
     }),
   );
   useApp.subscribe((s, p) => {
     if (s.mission !== p.mission && s.mapDetached) send({ mission: s.mission });
+  });
+  // The mission preview: at most 15 frames a second, and always the last one.
+  let pending: PreviewFrame | null | undefined;
+  let timer = 0;
+  usePreviewFrame.subscribe((s) => {
+    if (!useApp.getState().mapDetached) return;
+    pending = s.frame;
+    if (timer) return;
+    timer = window.setTimeout(() => {
+      timer = 0;
+      send({ preview: pending ?? null });
+    }, 66);
   });
   useGeo.subscribe((s, p) => {
     if ((s.zones !== p.zones || s.rally !== p.rally) && useApp.getState().mapDetached) send({ zones: s.zones, rally: s.rally });
@@ -104,6 +120,7 @@ export function applyMapState(p: MapState) {
   if (Array.isArray(p.mission)) useApp.getState().set({ mission: p.mission });
   if (Array.isArray(p.zones)) useGeo.getState().set({ zones: p.zones });
   if (Array.isArray(p.rally)) useGeo.getState().set({ rally: p.rally });
+  if (p.preview !== undefined) usePreviewFrame.setState({ frame: p.preview && typeof p.preview === "object" ? p.preview : null });
   if (Array.isArray(p.trail) && p.trail.length > live.trail.length) {
     live.trail = [...p.trail];
     live.trailRev++;

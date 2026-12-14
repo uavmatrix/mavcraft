@@ -216,6 +216,8 @@ fn copter_flies_a_survey_grid() {
     // Average current while airborne, for the battery estimate.
     let mut amp_samples = 0.0f64;
     let mut amp_n = 0u32;
+    // Where the copter is from the mission start, for the Plan view's preview.
+    let mut path = Path4::new(started);
 
     // Fly the lanes, counting camera shots (servo 9 rising edges).
     let mut shots = 0;
@@ -229,6 +231,7 @@ fn copter_flies_a_survey_grid() {
             gcs.telemetry().wp_current
         );
         let tel = gcs.telemetry();
+        path.sample(&tel);
         max_wp = max_wp.max(tel.wp_current);
         let on = tel.servo[CAMERA_SERVO - 1].abs_diff(shot_pwm) < 20;
         if on && !high {
@@ -251,6 +254,9 @@ fn copter_flies_a_survey_grid() {
     let mut landed_at: Option<Duration> = None;
     wait_until("landed and disarmed", Duration::from_secs(180), || {
         let tel = gcs.telemetry();
+        if landed_at.is_none() {
+            path.sample(&tel);
+        }
         if landed_at.is_none() && tel.alt_rel < 0.3 {
             landed_at = Some(started.elapsed());
         }
@@ -276,6 +282,7 @@ fn copter_flies_a_survey_grid() {
             "seconds": flown,
             "amps": amps,
             "params": params,
+            "path": path.out,
         });
         let path = PathBuf::from(dir).join("survey-flight.json");
         std::fs::write(&path, serde_json::to_string_pretty(&out).unwrap()).unwrap();
@@ -287,6 +294,42 @@ fn copter_flies_a_survey_grid() {
         trace.finish();
     }
     gcs.disconnect();
+}
+
+/// The copter's position, height, heading and mission row every 250 ms from the mission start.
+struct Path4 {
+    started: Instant,
+    last: Option<Duration>,
+    out: Vec<serde_json::Value>,
+}
+
+impl Path4 {
+    fn new(started: Instant) -> Path4 {
+        Path4 {
+            started,
+            last: None,
+            out: Vec::new(),
+        }
+    }
+
+    fn sample(&mut self, tel: &mavcraft_core::state::Telemetry) {
+        let at = self.started.elapsed();
+        if self
+            .last
+            .is_some_and(|l| at < l + Duration::from_millis(250))
+        {
+            return;
+        }
+        self.last = Some(at);
+        self.out.push(serde_json::json!({
+            "t": at.as_secs_f64(),
+            "lat": tel.lat,
+            "lon": tel.lon,
+            "alt": tel.alt_rel,
+            "heading": tel.heading,
+            "wp": tel.wp_current,
+        }));
+    }
 }
 
 /// Telemetry and the vehicle's fleet row every 250 ms (the warning rules' tick).
