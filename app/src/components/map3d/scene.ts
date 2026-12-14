@@ -1017,6 +1017,13 @@ export class Scene3D {
     return { lat, lon, amsl };
   }
 
+  /** What is under a point given in window (client) coordinates. */
+  pickClient(x: number, y: number): GroundPick | null {
+    const r = this.widget.scene.canvas.getBoundingClientRect();
+    if (x < r.left || y < r.top || x > r.right || y > r.bottom) return null;
+    return this.pickAt(new Cartesian2(x - r.left, y - r.top));
+  }
+
   /** Listen to drags of draggable handles; returns the way to stop. */
   onHandle(fn: HandleFn): () => void {
     this.handleFns.push(fn);
@@ -1067,9 +1074,8 @@ export class Scene3D {
     h.setInputAction(userMoved, ScreenSpaceEventType.WHEEL);
     h.setInputAction(userMoved, ScreenSpaceEventType.RIGHT_DOWN);
     h.setInputAction((e: { position: Cartesian2 }) => {
-      // Dragging the view in a steered mode hands the camera to the user.
-      if (!this.opts.editable) return userMoved();
       this.handleClicked = false;
+      // A handle (a survey corner on Plan, an orbit radius on Fly): drag it, not the view.
       const hk = this.pickHandle(e.position);
       if (hk !== null) {
         this.handleDrag = { key: hk, moved: false };
@@ -1077,6 +1083,8 @@ export class Scene3D {
         this.emitHandle(hk, "start", null);
         return;
       }
+      // Dragging the view in a steered mode hands the camera to the user.
+      if (!this.opts.editable) return userMoved();
       const seq = this.pickPin(e.position);
       if (seq === null) return;
       const ent = this.pins.get(seq);
@@ -1107,6 +1115,7 @@ export class Scene3D {
       const d = this.drag;
       if (!d) {
         if (this.opts.editable) scene.canvas.style.cursor = this.pickHandle(e.endPosition) !== null ? "move" : this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
+        else if (this.handleFns.length) scene.canvas.style.cursor = this.pickHandle(e.endPosition) !== null ? "ew-resize" : "";
         this.opts.onHover?.(() => this.pickAt(e.endPosition));
         return;
       }
@@ -1174,11 +1183,11 @@ export class Scene3D {
       }, ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
     }
     h.setInputAction((e: { position: Cartesian2 }) => {
-      if (!this.opts.editable) return flyClick(false)(e);
       if (this.handleClicked) {
         this.handleClicked = false;
         return;
       }
+      if (!this.opts.editable) return flyClick(false)(e);
       if (this.pickPin(e.position) !== null) return;
       // A shape that takes clicks (a fence zone): select it rather than add a point.
       const ck = this.pickClick(e.position);

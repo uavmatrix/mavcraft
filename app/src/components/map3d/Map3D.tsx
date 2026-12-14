@@ -23,7 +23,7 @@ import type { MissionItem } from "../../lib/core";
 import { resolveMap } from "../../lib/maps";
 import { groundElevation, importedSets, useOffline } from "../../lib/offline";
 import { live, useApp } from "../../lib/store";
-import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage } from "../../lib/map3d";
+import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, samplesKey, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleName } from "../../lib/fleet";
@@ -113,7 +113,10 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         onSelectWp: (seq) => useApp.getState().set({ selectedWp: seq }),
         // The fence or rally list takes the click when open, as on the 2D Plan map.
         onClickGround: (lat, lon) => void (geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
-        onCamera: (heading, pitch) => setCam({ heading, pitch }),
+        onCamera: (heading, pitch) => {
+          setCam({ heading, pitch });
+          if (editable) for (const f of view3d.moved) f();
+        },
         onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
         // Fly: the same right-click menu and map tools as the 2D map.
         onContext: editable ? undefined : (x, y, at) => useMapTools.getState().set({ menu: tools?.menuAt(x, y) ?? { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
@@ -144,6 +147,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       return;
     }
     sceneRef.current = scene;
+    // The Plan map's cursor info box reads the ground under the mouse from here.
+    const pick3d = (x: number, y: number) => scene.pickClient(x, y);
+    if (editable) view3d.pick = pick3d;
     scene.setCamera(editable ? "free" : useMap3d.getState().camera);
     // On the Plan map, new items with no position go to the middle of what is shown.
     const publishCentre = () => {
@@ -223,6 +229,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       // Kept only when the page is left; switching 3D off forgets it, so 3D
       // next opens where the 2D map is looking.
       if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);
+      if (view3d.pick === pick3d) view3d.pick = null;
       scene.destroy();
       sceneRef.current = null;
       if (editable) useLowLegs.setState({ legs: [] });

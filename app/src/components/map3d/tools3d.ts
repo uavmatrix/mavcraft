@@ -8,7 +8,7 @@ import { Cartesian2, Cartesian3, Color, Math as CMath } from "@cesium/core";
 import i18n from "../../i18n";
 import { fmtDist } from "../../lib/fleetPlan";
 import { useFleet, vehicleColor } from "../../lib/fleet";
-import { clampRadius, destination, distBearing, fenceRadius, footprint, mapCommand, useMapTools, type MapMenuAt } from "../../lib/mapTools";
+import { adjustOrbit, clampRadius, destination, distBearing, fenceRadius, footprint, mapCommand, useMapTools, type MapMenuAt } from "../../lib/mapTools";
 import { VIDEO_SPOT_SVG, videoSpotLabel } from "../../lib/videoPoint";
 import { live, useApp } from "../../lib/store";
 import type { GroundPick, Scene3D } from "./scene";
@@ -25,6 +25,9 @@ const POI_PIN = svgUrl(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z" fill="#22d3ee" stroke="#0a0a0a" stroke-width="1.6"/><circle cx="12" cy="9" r="2.6" fill="#0a0a0a"/></svg>`,
 );
 const dot = (color: string) => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><circle cx="5" cy="5" r="3.5" fill="${color}" stroke="#0a0a0a" stroke-width="1"/></svg>`);
+const HANDLE = (color: string) => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6" fill="${color}" stroke="#0a0a0a" stroke-width="2"/><circle cx="8" cy="8" r="2" fill="#fff"/></svg>`);
+/** Where the radius handle sits on the circle (degrees from north), as on the 2D map. */
+const HANDLE_BRG = 90;
 const arrow = (color: string) =>
   svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3 12 L8 3 L13 12 L8 9.5 Z" fill="${color}" stroke="#0a0a0a" stroke-width="1"/></svg>`);
 
@@ -45,13 +48,18 @@ class Ring {
   private line: Entity;
   private centre: Entity;
   private arrow: Entity;
+  private handle: Entity;
   private key = "";
+  /** The handle is being dragged: the circle follows the mouse, not the state. */
+  dragging = false;
+  centre0: [number, number] = [0, 0];
   private cw = true;
   private heading = NaN;
   constructor(
     private scene: Scene3D,
     color: string,
     dashed: boolean,
+    handleKey: string,
   ) {
     const c = Color.fromCssColorString(color);
     const ents = scene.widget.entities;
@@ -66,9 +74,27 @@ class Ring {
       billboard: { image: arrow(color), width: 16, height: 16, heightReference: HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY },
       label: { text: "", font: FONT, showBackground: true, backgroundColor: BG, fillColor: Color.WHITE, pixelOffset: new Cartesian2(0, -14), verticalOrigin: VerticalOrigin.BOTTOM, heightReference: HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY },
     });
+    // On the circle, east of the centre: drag it to change the radius, as on the 2D map.
+    this.handle = ents.add({ show: false, position: Cartesian3.ZERO, billboard: { image: HANDLE(color), width: 16, height: 16, heightReference: HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+    (this.handle as Entity & { handle?: string }).handle = handleKey;
   }
 
-  show(lat: number, lon: number, radius: number, cw: boolean) {
+  get shown() {
+    return this.key !== "";
+  }
+
+  /** Radius for a point dragged to, from the centre. */
+  radiusTo(at: GroundPick) {
+    return clampRadius(distBearing(this.centre0, [at.lat, at.lon]).dist);
+  }
+
+  /** Whether the next show() should draw even if nothing changed (a drag was refused). */
+  reset() {
+    this.key = "";
+  }
+
+  show(lat: number, lon: number, radius: number, cw: boolean, force = false) {
+    if (this.dragging && !force) return false;
     const key = `${lat},${lon},${radius},${cw}`;
     if (key === this.key) return false;
     this.key = key;
@@ -76,10 +102,13 @@ class Ring {
     this.centre.position = new ConstantPositionProperty(ground(lat, lon));
     const [la, lo] = destination(lat, lon, radius, 0);
     this.arrow.position = new ConstantPositionProperty(ground(la, lo));
+    const [hla, hlo] = destination(lat, lon, radius, HANDLE_BRG);
+    this.handle.position = new ConstantPositionProperty(ground(hla, hlo));
+    this.centre0 = [lat, lon];
     this.cw = cw;
     this.heading = NaN;
     this.arrow.label!.text = new ConstantProperty(i18n.t("mapMenu.orbitCard.label", { r: fmtDist(radius) }));
-    this.line.show = this.centre.show = this.arrow.show = true;
+    this.line.show = this.centre.show = this.arrow.show = this.handle.show = true;
     return true;
   }
 
@@ -95,7 +124,8 @@ class Ring {
   hide() {
     if (!this.key) return false;
     this.key = "";
-    this.line.show = this.centre.show = this.arrow.show = false;
+    this.dragging = false;
+    this.line.show = this.centre.show = this.arrow.show = this.handle.show = false;
     return true;
   }
 
@@ -104,6 +134,7 @@ class Ring {
     ents.remove(this.line);
     ents.remove(this.centre);
     ents.remove(this.arrow);
+    ents.remove(this.handle);
   }
 }
 
@@ -177,8 +208,48 @@ export function tools3d(scene: Scene3D) {
     if (Math.hypot(r.left + c.x - x, r.top + c.y - y) > 14) return null;
     return { x, y, lat: v.lat, lon: v.lon, amsl: v.amsl, video: { spread: v.spread, dist: v.dist } };
   };
-  const draft = new Ring(scene, DRAFT, true);
+  const draft = new Ring(scene, DRAFT, true, "orbit-draft");
   const rings = new Map<number, Ring>();
+  // Dragging a radius handle: the draft sets the card's radius as it goes; a
+  // flown orbit asks about the new radius on release, then sends it (2D does the same).
+  const lastDrag = new Map<number, number>();
+  const onHandle = (key: string, ev: "start" | "move" | "end" | "click" | "menu", at: GroundPick | null) => {
+    if (!key.startsWith("orbit-")) return;
+    const sysid = key === "orbit-draft" ? null : Number(key.slice(6));
+    const ring = sysid === null ? draft : rings.get(sysid);
+    if (!ring) return;
+    if (ev === "start") ring.dragging = true;
+    else if (ev === "move" && at) {
+      const r = ring.radiusTo(at);
+      const [la, lo] = ring.centre0;
+      if (sysid === null) {
+        const s = useMapTools.getState();
+        s.set({ orbitRadius: r });
+        ring.show(la, lo, r, s.orbitCw, true);
+      } else {
+        lastDrag.set(sysid, r);
+        ring.show(la, lo, r, useFleet.getState().orbits[sysid]?.clockwise ?? true, true);
+      }
+      render();
+    } else if (ev === "end" || ev === "click") {
+      ring.dragging = false;
+      if (sysid === null || ev === "click") return;
+      const o = useFleet.getState().orbits[sysid];
+      if (!o) return;
+      const want = lastDrag.get(sysid);
+      lastDrag.delete(sysid);
+      if (want === undefined || want === o.radius) {
+        ring.reset();
+        return;
+      }
+      void adjustOrbit(sysid, want).then(() => {
+        // Said no (or nothing to send): back to the radius it flies; else the new one comes from the store.
+        ring.reset();
+        render();
+      });
+    }
+  };
+  let offHandle: (() => void) | null = null;
   let measureEnd: [number, number] | null = null;
   let measureFixed = false;
 
@@ -288,8 +359,15 @@ export function tools3d(scene: Scene3D) {
     for (const [key, o] of Object.entries(orbits)) {
       const sysid = Number(key);
       let ring = rings.get(sysid);
-      if (!ring) rings.set(sysid, (ring = new Ring(scene, vehicleColor(sysid), false)));
+      if (!ring) rings.set(sysid, (ring = new Ring(scene, vehicleColor(sysid), false, `orbit-${sysid}`)));
       changed = ring.show(o.lat, o.lon, o.radius, o.clockwise) || changed;
+    }
+    // Handles only take the mouse while a circle is shown: no picking under the cursor otherwise.
+    const anyRing = draft.shown || [...rings.values()].some((r) => r.shown);
+    if (anyRing && !offHandle) offHandle = scene.onHandle(onHandle);
+    else if (!anyRing && offHandle) {
+      offHandle();
+      offHandle = null;
     }
     const hdg = scene.widget.scene.camera.heading;
     changed = draft.turn(hdg) || changed;
@@ -341,6 +419,7 @@ export function tools3d(scene: Scene3D) {
     frame,
     remove: () => {
       unsub();
+      offHandle?.();
       // The scene (and its entities) goes with the view.
     },
   };

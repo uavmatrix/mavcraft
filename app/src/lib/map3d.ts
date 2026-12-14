@@ -179,3 +179,13 @@ export function pilotView(heading: number, pitch: number): { heading: number; pi
 
 /** Tilt shown next to the compass: 0° looks straight down, 90° at the horizon. */
 export const tiltDeg = (cameraPitchRad: number) => Math.round(90 + (cameraPitchRad * 180) / Math.PI);
+
+/**
+ * The shown 3D view, for DOM overlays that live outside the lazy Cesium chunk
+ * (the Plan cursor info box): what is under a screen point, and a ping on
+ * every camera move. Empty while no 3D view is shown.
+ */
+export const view3d = {
+  pick: null as ((clientX: number, clientY: number) => { lat: number; lon: number; amsl: number | null } | null) | null,
+  moved: new Set<() => void>(),
+};

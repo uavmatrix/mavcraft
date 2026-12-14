@@ -25,7 +25,7 @@ import { fleetLive, vehicleColor } from "../../lib/fleet";
 import { flightDrawing, useFlight, useFlightPrefs, useLastFlight } from "../../lib/flight";
 import { beamBearing, followingSysid, trackerState, useFollow } from "../../lib/follow";
 import { useFormation } from "../../lib/formation";
-import { destination } from "../../lib/mapTools";
+import { destination, distBearing } from "../../lib/mapTools";
 import { loiterCentre, useLoiterDraft } from "../../lib/loiterRadius";
 import { hasData, sectorLevel, useProximity } from "../../lib/proximity";
 import { simHome, useSimPrefs } from "../../lib/sitl";
@@ -33,7 +33,7 @@ import { isStale } from "../../lib/staleness";
 import { live, useApp } from "../../lib/store";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf } from "../../lib/wind";
 import { LINES, lineAngles, turnRadius } from "../headingLines";
-import type { Scene3D } from "./scene";
+import type { HandleFn, Scene3D } from "./scene";
 
 const FONT = "500 12px 'JetBrains Mono', ui-monospace, monospace";
 const BG = new Color(0.04, 0.04, 0.04, 0.78);
@@ -191,6 +191,8 @@ const circle = (lat: number, lon: number, r: number): LL[] => Array.from({ lengt
 
 const ARROW = (color: string) =>
   svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 -11 22 22" width="22" height="22"><path d="M0 10V-3" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/><path d="M0-10.5L-4.6-3H4.6Z" fill="${color}"/></svg>`);
+const RADIUS_HANDLE = (color: string) =>
+  svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6" fill="${color}" stroke="#0a0a0a" stroke-width="2"/><circle cx="8" cy="8" r="2" fill="#fff"/></svg>`);
 const CHEVRON = (color: string) => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3 12 L8 3 L13 12 L8 9.5 Z" fill="${color}" stroke="#0a0a0a" stroke-width="1"/></svg>`);
 const SIM_PIN = svgUrl(
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="30" viewBox="0 0 24 30"><path d="M12 29s9-8.5 9-16A9 9 0 0 0 3 13c0 7.5 9 16 9 16z" fill="#f97316" stroke="#0a0a0a" stroke-width="1.2"/><circle cx="12" cy="12.5" r="3.4" fill="#0a0a0a"/></svg>`,
@@ -297,14 +299,23 @@ export function extras3d(scene: Scene3D) {
     }
     // Loiter radius preview (the flight controls' Radius popover).
     const d = useLoiterDraft.getState().draft;
+    let handled = false;
+    loiterAt = null;
     if (d)
       for (const sysid of d.sysids) {
         const v = fleetLive.vehicles.find((x) => x.sysid === sysid);
         if (!v?.has_position) continue;
-        const c = loiterCentre(v) ?? { lat: v.lat, lon: v.lon };
+        // Hold the centre still while its handle is dragged.
+        const c = loiterDrag && loiterDrag.sysid === sysid ? loiterDrag.c : (loiterCentre(v) ?? { lat: v.lat, lon: v.lon });
         const color = vehicleColor(sysid);
         const cl: LL = [round(c.lat, 5), round(c.lon, 5)];
         out.push({ k: `lr-${sysid}`, line: circle(cl[0], cl[1], d.radius), color, width: 2.5, dash: 12 });
+        // The first vehicle's circle gets the handle that drags the radius, as on the 2D map.
+        if (!handled) {
+          handled = true;
+          loiterAt = { sysid, c: { lat: cl[0], lon: cl[1] } };
+          out.push({ k: `lr-h-${sysid}`, icon: RADIUS_HANDLE(color), at: destination(cl[0], cl[1], d.radius, 90), size: 16, handle: "loiter-radius" });
+        }
         const top = destination(cl[0], cl[1], d.radius, 0);
         out.push({ k: `lr-a-${sysid}`, icon: CHEVRON(color), at: top, size: 16, rotation: Math.round(((d.clockwise ? -Math.PI / 2 : Math.PI / 2) + scene.widget.scene.camera.heading) * 50) / 50, label: i18n.t("mapMenu.orbitCard.label", { r: `${Math.round(d.radius)} m` }), offset: [0, -16] });
       }
@@ -360,7 +371,28 @@ export function extras3d(scene: Scene3D) {
     return out;
   };
 
+  // Dragging the loiter radius handle: the popover's radius follows the mouse.
+  let loiterAt: { sysid: number; c: { lat: number; lon: number } } | null = null;
+  let loiterDrag: { sysid: number; c: { lat: number; lon: number } } | null = null;
+  const onLoiterHandle: HandleFn = (key, ev, at) => {
+    if (key !== "loiter-radius") return;
+    if (ev === "start") loiterDrag = loiterAt;
+    else if (ev === "move" && at && loiterDrag) {
+      useLoiterDraft.getState().setRadius(distBearing([loiterDrag.c.lat, loiterDrag.c.lon], [at.lat, at.lon]).dist);
+      slowAt = 0;
+    } else if (ev === "end" || ev === "click") loiterDrag = null;
+  };
+  // Listened to only while the preview is up: no picking under the mouse otherwise.
+  let offHandle: (() => void) | null = null;
+
   const frame = () => {
+    const drafting = !!useLoiterDraft.getState().draft;
+    if (drafting && !offHandle) offHandle = scene.onHandle(onLoiterHandle);
+    else if (!drafting && offHandle) {
+      offHandle();
+      offHandle = null;
+      loiterDrag = null;
+    }
     let changed = live3d.set(vehicleItems());
     const now = performance.now();
     if (now - slowAt > 250) {
@@ -378,6 +410,7 @@ export function extras3d(scene: Scene3D) {
   return {
     frame,
     remove: () => {
+      offHandle?.();
       live3d.remove();
       slow.remove();
     },
