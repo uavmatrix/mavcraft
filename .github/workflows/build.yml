@@ -105,7 +105,8 @@ jobs:
             ${{ matrix.bundle }}/nsis/*.exe
             ${{ matrix.bundle }}/dmg/*.dmg
 
-  # Delete artifacts from older runs of this branch, so only the newest
+  # Delete artifacts from older runs of this branch (lower run ids only, so
+  # two runs that overlap never delete the newer one's), so only the newest
   # installers count towards the account's Actions storage. Only the
   # platforms built in this run are touched: a Windows-only run keeps the
   # last macOS and Linux installers.
@@ -126,7 +127,7 @@ jobs:
           page=1
           while :; do
             ids=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" \
-              --jq ".artifacts[] | select(.workflow_run.head_branch == env.BRANCH and (.workflow_run.id|tostring) != env.RUN_ID) | select(.name as \$n | env.NAMES | fromjson | any(. as \$p | \$n | startswith(\"mavcraft-\" + \$p + \"-\"))) | .id")
+              --jq ".artifacts[] | select(.workflow_run.head_branch == env.BRANCH and .workflow_run.id < (env.RUN_ID|tonumber)) | select(.name as \$n | env.NAMES | fromjson | any(. as \$p | \$n | startswith(\"mavcraft-\" + \$p + \"-\"))) | .id")
             count=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" --jq '.artifacts | length')
             for id in $ids; do
               echo "deleting artifact $id"
