@@ -20,7 +20,7 @@ on:
         description: Which build's files to send
         required: true
         type: choice
-        options: [linux-x64, windows-x64]
+        options: [linux-x64, windows-x64, linux-arm64, windows-arm64]
 
 permissions:
   contents: read
@@ -73,9 +73,13 @@ jobs:
       - name: Download the installers from the release
         run: |
           mkdir -p dl
+          # x64 and arm64 installers sit on the same release; the bundler puts
+          # the architecture in each name.
           case "$PLATFORM" in
-            linux-x64) gh release download "$TAG" -D dl -p '*.AppImage' -p '*.deb' ;;
-            windows-x64) gh release download "$TAG" -D dl -p '*-setup.exe' ;;
+            linux-x64) gh release download "$TAG" -D dl -p '*_amd64.AppImage' -p '*_amd64.deb' ;;
+            windows-x64) gh release download "$TAG" -D dl -p '*_x64-setup.exe' ;;
+            linux-arm64) gh release download "$TAG" -D dl -p '*_aarch64.AppImage' -p '*_arm64.deb' ;;
+            windows-arm64) gh release download "$TAG" -D dl -p '*_arm64-setup.exe' ;;
           esac
           ls -l dl
       - name: Upload to the Store
@@ -97,6 +101,11 @@ jobs:
               up linux-x86_64-deb .deb
               ;;
             windows-x64) up windows-x86_64 -setup.exe ;;
+            linux-arm64)
+              up linux-aarch64-appimage .AppImage
+              up linux-aarch64-deb .deb
+              ;;
+            windows-arm64) up windows-aarch64 -setup.exe ;;
           esac
       - name: Publish this platform in the Store
         env:
@@ -106,6 +115,8 @@ jobs:
           case "$PLATFORM" in
             linux-x64) platforms='["linux-x86_64-appimage","linux-x86_64-deb"]' ;;
             windows-x64) platforms='["windows-x86_64"]' ;;
+            linux-arm64) platforms='["linux-aarch64-appimage","linux-aarch64-deb"]' ;;
+            windows-arm64) platforms='["windows-aarch64"]' ;;
           esac
           jq -n --arg v "$VERSION" --arg c "$CHANNEL" --rawfile n notes.md --argjson p "$platforms" \
             '{version: $v, channel: $c, notes: $n, platforms: $p}' > publish.json

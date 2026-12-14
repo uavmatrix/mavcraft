@@ -1,6 +1,7 @@
 name: Build installers
 
-# Manual test build: unsigned installers for Windows, macOS and Linux as
+# Manual test build: unsigned installers for Windows, macOS and Linux (and,
+# when picked by name, Windows or Linux on 64-bit ARM) as
 # workflow artifacts (kept 3 days). Run it from the Actions tab when you want
 # to try a branch, and pick "platform" to build only one OS. Pushes and PRs
 # only run ci.yml; real releases are built by release.yml from a version tag.
@@ -16,6 +17,8 @@ on:
           - windows
           - macos
           - linux
+          - windows-arm64
+          - linux-arm64
 
 permissions:
   contents: read
@@ -40,9 +43,11 @@ jobs:
           all='[
             {"platform":"linux","os":"ubuntu-22.04","name":"linux-x64","bundles":"deb,appimage","args":"","bundle":"target/release/bundle"},
             {"platform":"windows","os":"windows-latest","name":"windows-x64","bundles":"nsis","args":"","bundle":"target/release/bundle"},
+            {"platform":"windows-arm64","os":"windows-11-arm","name":"windows-arm64","bundles":"nsis","args":"","bundle":"target/release/bundle"},
+            {"platform":"linux-arm64","os":"ubuntu-22.04-arm","name":"linux-arm64","bundles":"deb,appimage","args":"","bundle":"target/release/bundle"},
             {"platform":"macos","os":"macos-latest","name":"macos-universal","bundles":"dmg","args":"--target universal-apple-darwin","bundle":"target/universal-apple-darwin/release/bundle"}
           ]'
-          picked=$(jq -c --arg p "$PLATFORM" '[.[] | select($p == "all" or .platform == $p)]' <<<"$all")
+          picked=$(jq -c --arg p "$PLATFORM" '[.[] | select(($p == "all" and (.platform | endswith("-arm64") | not)) or .platform == $p)]' <<<"$all")
           if [ "$picked" = "[]" ]; then
             echo "::error::Unknown platform '$PLATFORM'"
             exit 1
