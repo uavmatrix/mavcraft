@@ -9,7 +9,7 @@ import { live, useApp } from "../store";
 import { vehicleSpeeds } from "../missionStats";
 import { currentVehicle, useSurvey, useSurveyPrefs } from "../surveyState";
 import type { AiContext } from "./tools";
-import { APP_SETTINGS } from "./tools";
+import { settingRows } from "./settingStores";
 import type { AiShare } from "./settings";
 import { ACFLY_DOCS } from "./acflyDocs";
 import type { PlanContext } from "./missionPlan";
@@ -24,8 +24,6 @@ export function snapshot(share: AiShare): AiContext {
   const t = s.t;
   // ACFLY says PX4, but PX4's parameter docs don't describe it.
   const docs: Docs | null = t?.flavor === "acfly" ? ACFLY_DOCS : t?.firmware === "px4" ? (usePx4Meta.getState().params as Docs | null) : t?.firmware === "ardupilot" ? useParamDocs.getState().params : null;
-  const settings: AiContext["settings"] = {};
-  if (share.settings) for (const k of Object.keys(APP_SETTINGS) as (keyof typeof APP_SETTINGS)[]) (settings as Record<string, unknown>)[k] = s.settings[k];
   return {
     vehicle: t
       ? {
@@ -45,7 +43,7 @@ export function snapshot(share: AiShare): AiContext {
     docs: share.params ? docs : null,
     messages: share.messages ? s.messages.slice(-80) : [],
     telemetry: share.telemetry && t ? { ...t } : null,
-    settings,
+    appSettings: share.settings ? settingRows() : [],
     settingsIndex: share.settings ? SETTINGS_INDEX.map((e) => ({ drawer: e.drawer, label: i18n.t(e.key), kw: e.kw })) : [],
     modes: t ? s.modes.map((m) => ({ name: m.name, label: i18n.t(`mode.${m.name}`, { defaultValue: m.name }) })) : [],
     plan: share.mission ? planContext(share) : null,

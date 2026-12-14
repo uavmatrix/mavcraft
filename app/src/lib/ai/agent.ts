@@ -13,6 +13,7 @@ import type { MissionItem } from "../core";
 import { airspaceTitle, limitsText } from "../airspace";
 import { checkMissionAirspace, type AirspaceResult } from "../airspaceCheck";
 import { snapshot } from "./context";
+import { applySetting } from "./apply";
 import { loadArduPilotDocs, useParamDocs } from "../paramDocs";
 import { loadPx4Meta, usePx4Meta } from "../px4";
 
@@ -42,6 +43,25 @@ async function withAirspace(r: ToolResult, check: AirspaceCheck) {
 }
 
 /** At most this many tool rounds per question. */
+/**
+ * An everyday MavCraft setting (not one that decides whether warnings are
+ * seen or heard) changes as soon as the model asks, and the card offers Undo.
+ * The model is told what really happened.
+ */
+function applyNow(r: ToolResult, apply?: (p: Extract<Proposal, { kind: "setting" }>) => boolean) {
+  const p = r.proposal;
+  if (p?.kind !== "setting" || p.change !== "now" || !apply) return;
+  if (!apply(p)) {
+    r.content = { error: "the setting did not change; give the user the button to it (show_setting)" };
+    r.isError = true;
+    r.proposal = undefined;
+    return;
+  }
+  // The same object the card's Undo is keyed by.
+  p.applied = true;
+  r.content = { changed: true, from: p.fromLabel, to: p.toLabel, where: p.where, note: "Done: it is changed now, and the user has an Undo button on the card. Say what you changed in one short sentence (the setting's name and new value). Don't list manual steps." };
+}
+
 export const MAX_ROUNDS = 8;
 
 export interface ChatItem {
@@ -125,7 +145,7 @@ export async function converse(
   question: string,
   ctx: () => AiContext,
   send: Send,
-  meta: { language: string; view: string; checkAirspace?: AirspaceCheck },
+  meta: { language: string; view: string; checkAirspace?: AirspaceCheck; applySetting?: (p: Extract<Proposal, { kind: "setting" }>) => boolean },
   cancelled: () => boolean = () => false,
 ): Promise<{ turns: Turn[]; text: string; looked: string[]; proposals: Proposal[]; stop: string }> {
   // The changing context rides in front of the question; the system prompt never changes (see prompt.ts).
@@ -164,6 +184,7 @@ export async function converse(
       // A tool the model wasn't offered is refused like an unknown one.
       const r: ToolResult = tools.some((t) => t.name === call.name) ? runTool(call.name, call.input, c) : { content: { error: `no tool named ${call.name}` }, isError: true };
       if (r.proposal?.kind === "mission" && meta.checkAirspace) await withAirspace(r, meta.checkAirspace);
+      if (r.proposal?.kind === "setting") applyNow(r, meta.applySetting);
       if (!looked.includes(call.name)) looked.push(call.name);
       if (r.proposal) proposals.push(r.proposal);
       results.push({ id: call.id, content: JSON.stringify(r.content ?? null), isError: r.isError });
@@ -194,18 +215,28 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
     turns: history,
     items: [...st.items, { id: nextId++, role: "user", text: q, looked: [], proposals: [] }],
   });
+  // Settings changed on the way keep their card (with Undo), even if the answer is stopped or fails.
+  const changed: Proposal[] = [];
+  const applyHere = (p: Extract<Proposal, { kind: "setting" }>) => {
+    const ok = applySetting(p);
+    if (ok) changed.push(p);
+    return ok;
+  };
+  const keepChanged = () => {
+    if (changed.length) useChat.setState((s) => ({ items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: ["change_setting"], proposals: changed }] }));
+  };
   try {
     await loadDocs();
     if (gen !== generation) return;
-    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? (items) => checkMissionAirspace(items, true) : undefined }, () => gen !== generation);
-    if (gen !== generation) return;
+    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? (items) => checkMissionAirspace(items, true) : undefined, applySetting: applyHere }, () => gen !== generation);
+    if (gen !== generation) return keepChanged();
     const item: ChatItem = { id: nextId++, role: "assistant", text: r.text, looked: r.looked, proposals: r.proposals };
     if (r.stop === "refusal") item.error = { key: "ai.err.refusal" };
     else if (r.stop === "length") item.error = { key: "ai.err.length" };
     else if (!r.text && !r.proposals.length) item.error = { key: "ai.err.empty" };
     useChat.setState((s) => ({ busy: false, turns: r.turns, items: [...s.items, item] }));
   } catch (e) {
-    if (gen !== generation) return;
-    useChat.setState((s) => ({ busy: false, items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: [], proposals: [], error: errorOf(e) }] }));
+    if (gen !== generation) return keepChanged();
+    useChat.setState((s) => ({ busy: false, items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: changed.length ? ["change_setting"] : [], proposals: changed, error: errorOf(e) }] }));
   }
 }

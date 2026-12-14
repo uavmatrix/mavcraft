@@ -14,6 +14,7 @@ import { create } from "zustand";
 import { missionKey } from "./missionPlan";
 import { vehicleKey } from "./context";
 import { stageParam } from "./stage";
+import { readSetting, valueText, writeSetting } from "./settingStores";
 import type { Proposal } from "./tools";
 import { usePanelRequest } from "../panelRequest";
 import { newButtonId } from "../actionButtons";
@@ -32,9 +33,49 @@ export function stageInParams(ps: Proposal[]): boolean {
   return true;
 }
 
-/** Apply a MavCraft setting the user accepted. */
-export function applySetting(p: Extract<Proposal, { kind: "setting" }>) {
-  useApp.getState().setSettings({ [p.key]: p.to } as never);
+type SettingProposal = Extract<Proposal, { kind: "setting" }>;
+
+/** What happened to each setting card: applied (Undo offered) or undone. */
+export const useSettingMarks = create<{ marks: { p: Proposal; state: "applied" | "undone" }[] }>(() => ({ marks: [] }));
+
+export function settingMark(marks: { p: Proposal; state: "applied" | "undone" }[], p: Proposal): "applied" | "undone" | null {
+  for (let i = marks.length - 1; i >= 0; i--) if (marks[i].p === p) return marks[i].state;
+  return null;
+}
+
+const mark = (p: Proposal, state: "applied" | "undone") => useSettingMarks.setState((m) => ({ marks: [...m.marks.filter((x) => x.p !== p), { p, state }] }));
+
+/**
+ * Change one of MavCraft's own settings (this computer only): as the answer
+ * arrives for everyday settings, or from the card's Apply button. False when
+ * the value didn't take.
+ */
+export function applySetting(p: SettingProposal): boolean {
+  // Undo goes back to what this replaced, even if it changed since the card was made.
+  const before = readSetting(p.id);
+  if (!writeSetting(p.id, p.to)) return false;
+  p.from = before;
+  p.fromLabel = valueText(p.id, before);
+  mark(p, "applied");
+  return true;
+}
+
+/**
+ * Put a setting back as it was before the card changed it. "changed" when
+ * it has been changed again since (the user's newer choice wins).
+ */
+export function undoSetting(p: SettingProposal): "ok" | "changed" {
+  if (readSetting(p.id) !== p.to) return "changed";
+  if (p.from !== null) writeSetting(p.id, p.from);
+  mark(p, "undone");
+  return "ok";
+}
+
+/** Open the drawer a changed setting lives in and point at it. */
+export function showSettingRow(p: SettingProposal) {
+  if (!p.drawer) return;
+  useApp.getState().showDrawer(p.drawer);
+  revealSetting(p.label);
 }
 
 /** Open the drawer where a setting lives and point at it. */

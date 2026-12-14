@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Check, Copy, ExternalLink, LayoutGrid, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
-import { addToFly, type AddResult, applySetting, openPage, openSetting, putInPlan, stageInParams, useApplied, type PutResult } from "../lib/ai/apply";
+import { addToFly, type AddResult, applySetting, openPage, openSetting, putInPlan, settingMark, showSettingRow, stageInParams, undoSetting, useApplied, useSettingMarks, type PutResult } from "../lib/ai/apply";
 import { fmtDuration } from "../lib/mission";
 import { fmtDist } from "../lib/units";
 import { vehicleKey } from "../lib/ai/context";
@@ -334,29 +334,48 @@ function ParamCard({ proposals }: { proposals: Extract<Proposal, { kind: "param"
 
 function SettingCard({ p }: { p: Extract<Proposal, { kind: "setting" }> }) {
   const { t } = useTranslation();
-  const [done, setDone] = useState(false);
+  const state = useSettingMarks((m) => settingMark(m.marks, p)) ?? (p.applied ? "applied" : null);
+  const [since, setSince] = useState(false);
+  const applied = state === "applied";
   return (
-    <div className="rounded-[9px] border border-line bg-raised/40 px-2.5 py-2 flex flex-col gap-1" data-ai-card="setting">
+    <div className="rounded-[9px] border border-line bg-raised/40 px-2.5 py-2 flex flex-col gap-1" data-ai-card="setting" data-ai-setting={p.id} data-state={state ?? "pending"}>
       <div className="text-[10.5px] font-semibold tracking-[.06em] uppercase text-dim">{t("ai.card.setting")}</div>
-      <div className="flex items-center gap-2 num text-[12px]">
-        <span className="font-semibold">{p.key}</span>
-        <span className="ms-auto text-dim line-through">{String(p.from ?? "—")}</span>
-        <ArrowRight size={12} />
-        <span className="rounded border border-ok/50 bg-ok/15 px-1">{String(p.to)}</span>
+      <div className="flex items-center gap-2 text-[12px]">
+        <span className="font-semibold truncate">{p.label}</span>
+        <span className="ms-auto text-dim line-through whitespace-nowrap">{p.fromLabel}</span>
+        <ArrowRight size={12} className="shrink-0" />
+        <span className="rounded border border-ok/50 bg-ok/15 px-1 whitespace-nowrap">{p.toLabel}</span>
       </div>
+      <div className="text-[10.5px] text-dim">{p.where}</div>
       {p.why && <div className="text-[11.5px] text-muted">{p.why}</div>}
-      <div className="flex gap-1.5 pt-1">
-        <button
-          className={`btn h-7 px-2 text-xs ${done ? "" : "btn-primary"}`}
-          disabled={done}
-          onClick={() => {
-            applySetting(p);
-            setDone(true);
-          }}
-        >
-          {done && <Check size={12} />}
-          {done ? t("ai.card.applied") : t("ai.card.apply")}
-        </button>
+      {p.change === "apply" && !applied && <div className="text-[10.5px] text-warn">{t("ai.card.confirmAlarm")}</div>}
+      {since && <div className="text-[10.5px] text-dim">{t("ai.card.changedSince")}</div>}
+      <div className="flex items-center gap-1.5 pt-1">
+        {applied ? (
+          <>
+            <span className="inline-flex items-center gap-1 text-xs text-ok" data-ai-changed="">
+              <Check size={12} />
+              {t("ai.card.changed")}
+            </span>
+            <button className="btn h-7 px-2 text-xs" onClick={() => setSince(undoSetting(p) === "changed")} data-ai-undo="">
+              <RotateCcw size={12} />
+              {t("ai.card.undo")}
+            </button>
+          </>
+        ) : (
+          <>
+            {state === "undone" && <span className="text-xs text-dim">{t("ai.card.undone")}</span>}
+            <button className="btn h-7 px-2 text-xs btn-primary" onClick={() => setSince(!applySetting(p))} data-ai-apply="">
+              {t("ai.card.apply")}
+            </button>
+          </>
+        )}
+        {p.drawer && (
+          <button className="btn btn-ghost h-7 px-2 text-xs ms-auto" onClick={() => showSettingRow(p)}>
+            <ExternalLink size={12} />
+            {t("ai.card.show")}
+          </button>
+        )}
       </div>
     </div>
   );

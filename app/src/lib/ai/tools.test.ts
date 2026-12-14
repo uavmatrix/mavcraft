@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { APP_SETTINGS, TOOLS, runTool, toolsFor, type AiContext } from "./tools";
+import { TOOLS, runTool, toolsFor, type AiContext } from "./tools";
+import { settingRows } from "./settingStores";
+import { SETTING_DEFS } from "./appSettings";
+import { useApp } from "../store";
 import type { Param } from "../core";
 import type { Docs } from "../paramDocs";
 
@@ -23,7 +26,7 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     docs,
     messages: [{ severity: 3, text: "PreArm: Compass not calibrated", t_ms: 1 }],
     telemetry: null,
-    settings: { theme: "dark", takeoffAlt: 10 },
+    appSettings: settingRows(),
     settingsIndex: [{ drawer: "map", label: "Dark map" }],
     modes: [],
     plan: null,
@@ -38,7 +41,8 @@ describe("assistant tools", () => {
     for (const t of TOOLS) expect(["read", "propose"]).toContain(t.kind);
     // No tool is named like an action on the vehicle; suggestions are named as suggestions.
     for (const t of TOOLS) expect(t.name).not.toMatch(/write|send|set_param|set_mode|change_mode|arm\b|disarm|takeoff|land|upload|reboot|calibrat|command|fly/i);
-    for (const t of TOOLS.filter((x) => x.kind === "propose")) expect(t.name).toMatch(/^(propose|show|open)_/);
+    // change_setting is the one tool that acts, and only on MavCraft's own settings on this computer.
+    for (const t of TOOLS.filter((x) => x.kind === "propose")) expect(t.name).toMatch(/^(propose|show|open)_|^change_setting$/);
   });
 
   it("refuses 57000 baud and points at 57 (57600)", () => {
@@ -100,10 +104,11 @@ describe("assistant tools", () => {
     expect(runTool("propose_param_change", { name: "SERIAL0_PROTOCOL", value: 43, why: "" }, ctx()).proposal).toMatchObject({ warnings: ["usbPort"] });
   });
 
-  it("takes only true or false for on/off settings", () => {
-    expect(runTool("propose_setting_change", { key: "mapDark", value: 1, why: "" }, ctx()).isError).toBe(true);
-    expect(runTool("propose_setting_change", { key: "mapDark", value: "on", why: "" }, ctx()).isError).toBe(true);
-    expect(runTool("propose_setting_change", { key: "mapDark", value: "true", why: "" }, ctx()).proposal).toMatchObject({ to: true });
+  it("takes true/false (or on/off) for on/off settings", () => {
+    useApp.getState().setSettings({ mapDark: false });
+    expect(runTool("change_setting", { id: "map.dark", value: "maybe", why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("change_setting", { id: "map.dark", value: "on", why: "" }, ctx()).proposal).toMatchObject({ to: true, toLabel: "On", fromLabel: "Off" });
+    expect(runTool("change_setting", { id: "map.dark", value: "true", why: "" }, ctx()).proposal).toMatchObject({ to: true });
   });
 
   it("reads params, docs and serial ports", () => {
@@ -124,12 +129,23 @@ describe("assistant tools", () => {
     expect(runTool("recent_messages", {}, ctx()).content).toEqual([{ severity: 3, text: "PreArm: Compass not calibrated", detail: undefined }]);
   });
 
-  it("proposes only listed app settings, with checked values", () => {
-    expect(runTool("propose_setting_change", { key: "theme", value: "light", why: "" }, ctx()).proposal).toMatchObject({ kind: "setting", key: "theme", from: "dark", to: "light" });
-    expect(runTool("propose_setting_change", { key: "theme", value: "pink", why: "" }, ctx()).isError).toBe(true);
-    expect(runTool("propose_setting_change", { key: "takeoffAlt", value: 9000, why: "" }, ctx()).isError).toBe(true);
-    expect(runTool("propose_setting_change", { key: "lastLink", value: "tcp:1.2.3.4:5760", why: "" }, ctx()).isError).toBe(true);
-    expect(Object.keys(APP_SETTINGS)).not.toContain("lastLink");
+  it("changes only listed app settings, with checked values", () => {
+    useApp.getState().setSettings({ theme: "dark", takeoffAlt: 10 });
+    expect(runTool("change_setting", { id: "app.theme", value: "light", why: "" }, ctx()).proposal).toMatchObject({ kind: "setting", id: "app.theme", from: "dark", fromLabel: "Dark", to: "light", toLabel: "Light", change: "now" });
+    // An option's label works too.
+    expect(runTool("change_setting", { id: "app.theme", value: "Light", why: "" }, ctx()).proposal).toMatchObject({ to: "light" });
+    const bad = runTool("change_setting", { id: "app.theme", value: "pink", why: "" }, ctx());
+    expect(bad.isError).toBe(true);
+    expect((bad.content as { error: string }).error).toBe(`value must be one of: "dark" (Dark), "light" (Light)`);
+    expect(runTool("change_setting", { id: "vehicle.takeoffAlt", value: 9000, why: "" }, ctx()).isError).toBe(true);
+    expect(runTool("change_setting", { id: "vehicle.takeoffAlt", value: "20 m", why: "" }, ctx()).proposal).toMatchObject({ from: 10, to: 20, toLabel: "20 m" });
+    expect(runTool("change_setting", { id: "lastLink", value: "tcp:1.2.3.4:5760", why: "" }, ctx()).isError).toBe(true);
+    // Nothing that reaches the vehicle or the link is changeable.
+    const keys = SETTING_DEFS.map((d) => d.key);
+    for (const k of ["lastLink", "viewOnly", "gcsSysid", "gcsHeartbeat", "mavForward", "mavForwardHost", "cotOut", "terrainServe", "paired", "mapTokens"]) expect(keys).not.toContain(k);
+    // The same value again changes nothing.
+    expect(runTool("change_setting", { id: "app.theme", value: "dark", why: "" }, ctx())).toMatchObject({ content: { unchanged: true } });
+    expect(runTool("change_setting", { id: "app.theme", value: "dark", why: "" }, ctx()).proposal).toBeUndefined();
     expect(runTool("show_setting", { label: "dark map" }, ctx()).proposal).toEqual({ kind: "open", drawer: "map", label: "Dark map" });
   });
 

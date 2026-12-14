@@ -26,6 +26,7 @@ import { snapshot } from "./context";
 import { searchFeatures } from "./knowledge";
 import { ACFLY_DOCS } from "./acflyDocs";
 import { runTool, type AiContext, type Proposal } from "./tools";
+import { settingRows } from "./settingStores";
 import type { PlanContext } from "./missionPlan";
 import { SURVEY_DEFAULTS } from "../survey";
 import { DEFAULT_MODEL } from "../missionStats";
@@ -69,7 +70,7 @@ function acfly(over: Partial<AiContext> = {}): AiContext {
     docs: ACFLY_DOCS,
     messages: [],
     telemetry: null,
-    settings: {},
+    appSettings: settingRows(),
     settingsIndex: [{ drawer: "map", label: "Dark map" }],
     modes: ACFLY_MODES,
     plan: plan(),
