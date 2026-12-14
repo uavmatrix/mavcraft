@@ -358,8 +358,6 @@ struct Latest {
     nav: Option<d::NavStatus>,
     /// iNav home (MSP_WP 0) or Betaflight home from distance and bearing.
     home: Option<(i32, i32, i32)>,
-    /// iNav MSP_SENSOR_STATUS: hardware status per sensor.
-    sensor_hw: Option<Vec<u8>>,
 }
 
 struct Bridge {
@@ -373,7 +371,12 @@ struct Bridge {
     latest: Latest,
     unsupported: HashSet<u16>,
     lost: u32,
-    last_reply: Instant,
+    /// When a status reply (armed, modes, arming flags) last decoded. The
+    /// heartbeat carries that state, so it goes out only while it is fresh.
+    status_at: Option<Instant>,
+    /// The "INAV 9.1.0 … over MSP" line is still owed: it goes out with the
+    /// first heartbeat after (re)identifying the board.
+    intro_due: bool,
     round: u64,
     blockers: Option<Vec<&'static str>>,
 }
@@ -397,7 +400,8 @@ impl Bridge {
             latest: Latest::default(),
             unsupported: HashSet::new(),
             lost: 0,
-            last_reply: Instant::now(),
+            status_at: None,
+            intro_due: true,
             round: 0,
             blockers: None,
         }
@@ -421,9 +425,17 @@ impl Bridge {
         self.started.elapsed().as_millis() as u32
     }
 
+    /// The board's status (armed, modes) answered within the last 2 s.
+    fn status_fresh(&self) -> bool {
+        self.status_at
+            .is_some_and(|t| t.elapsed() < Duration::from_secs(2))
+    }
+
     /// Say what the board is, once MavCraft knows the vehicle (after a
-    /// HEARTBEAT): "INAV 9.1.0 MATEKF405 over MSP".
+    /// HEARTBEAT): "INAV 9.1.0 MATEKF405 over MSP". Only with a fresh status,
+    /// so the first heartbeat never carries a guessed armed state or mode.
     fn introduce(&mut self) {
+        self.intro_due = false;
         self.send_heartbeat();
         self.send_identity();
         let text = format!(
@@ -434,10 +446,10 @@ impl Bridge {
         );
         self.text(MavSeverity::MAV_SEVERITY_INFO, &text);
         self.blockers = None;
+        self.report_blockers();
     }
 
     fn run(mut self) {
-        self.introduce();
         let mut next_hb = Instant::now();
         while !self.stop.load(Ordering::SeqCst) {
             let round_start = Instant::now();
@@ -447,11 +459,14 @@ impl Bridge {
                 continue;
             }
             self.poll_round();
+            if self.intro_due && self.status_fresh() {
+                self.introduce();
+            }
             if Instant::now() >= next_hb {
                 next_hb = Instant::now() + Duration::from_secs(1);
                 // Only while the board answers: no answers, no heartbeat, so
                 // MavCraft shows the link as lost.
-                if self.last_reply.elapsed() < Duration::from_secs(2) {
+                if self.status_fresh() && !self.intro_due {
                     self.send_heartbeat();
                     self.send_identity();
                     if let Some(h) = self.home_msg() {
@@ -486,8 +501,11 @@ impl Bridge {
                 self.msp = Some(m);
                 self.lost = 0;
                 self.unsupported.clear();
-                self.last_reply = Instant::now();
-                self.introduce();
+                // Possibly another board, or this one after a reboot: nothing
+                // from before may show as current.
+                self.latest = Latest::default();
+                self.status_at = None;
+                self.intro_due = true;
             }
             Err(e) => log::debug!("msp: reconnect: {e}"),
         }
@@ -502,12 +520,10 @@ impl Bridge {
         match m.request(c, payload) {
             Ok(Some(p)) => {
                 self.lost = 0;
-                self.last_reply = Instant::now();
                 Some(p)
             }
             Ok(None) => {
                 // The firmware doesn't have it (an older version): stop asking.
-                self.last_reply = Instant::now();
                 log::debug!("msp: command {c:#x} not supported, no longer polled");
                 self.unsupported.insert(c);
                 None
@@ -547,6 +563,7 @@ impl Bridge {
                 .and_then(|p| d::bf_status_ex(&p)),
         };
         if let Some(s) = status {
+            self.status_at = Some(Instant::now());
             let changed = self
                 .latest
                 .status
@@ -554,7 +571,7 @@ impl Bridge {
                 .map(|o| (&o.boxes, o.arming_flags))
                 != Some((&s.boxes, s.arming_flags));
             self.latest.status = Some(s);
-            if changed {
+            if changed && !self.intro_due {
                 self.send_heartbeat();
                 self.report_blockers();
             }
@@ -572,6 +589,7 @@ impl Bridge {
                 self.latest.gps = Some(g);
                 self.send_gps();
             }
+            self.send_position();
             self.send_vfr_hud();
         }
         // 2 Hz: power, RC, home distance, nav status.
@@ -622,7 +640,6 @@ impl Bridge {
                         self.latest.home =
                             (w.lat != 0 || w.lon != 0).then_some((w.lat, w.lon, w.alt_cm));
                     }
-                    self.latest.sensor_hw = self.req(cmd::SENSOR_STATUS, &[]);
                 }
                 Variant::Betaflight => self.latest.home = self.bf_home(),
             }
@@ -789,28 +806,48 @@ impl Bridge {
             satellites_visible: g.sats,
             ..Default::default()
         }));
-        if g.fix >= 3 {
-            let rel = self.latest.alt.map_or(0.0, |a| a.alt_m);
-            let msl = self.alt_msl().unwrap_or(g.alt_m);
-            let c = g.course_deg.to_radians();
-            let climb = self.latest.alt.map_or(0.0, |a| a.climb_ms);
-            let hdg = self
-                .latest
-                .att
-                .map_or(u16::MAX, |a| ((a.yaw_deg.rem_euclid(360.0)) * 100.0) as u16);
-            let t = self.time_ms();
-            self.send(MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
-                time_boot_ms: t,
-                lat: (g.lat * 1e7).round() as i32,
-                lon: (g.lon * 1e7).round() as i32,
-                alt: (msl * 1000.0) as i32,
-                relative_alt: (rel * 1000.0) as i32,
-                vx: (g.speed_ms * c.cos() * 100.0) as i16,
-                vy: (g.speed_ms * c.sin() * 100.0) as i16,
-                vz: (-climb * 100.0) as i16,
-                hdg,
-            }));
+    }
+
+    /// GLOBAL_POSITION_INT, as ArduPilot sends it: the altitude estimate
+    /// always, the position only with a 3D fix (0, 0 otherwise, which
+    /// MavCraft reads as "no position" and falls back to the GPS's last
+    /// known spot from GPS_RAW_INT).
+    fn send_position(&mut self) {
+        let fix = self.latest.gps.filter(|g| g.fix >= 3);
+        if fix.is_none() && self.latest.alt.is_none() {
+            return;
         }
+        let rel = self.latest.alt.map_or(0.0, |a| a.alt_m);
+        let msl = self.alt_msl().unwrap_or(0.0);
+        let climb = self.latest.alt.map_or(0.0, |a| a.climb_ms);
+        let (lat, lon, vx, vy) = match fix {
+            Some(g) => {
+                let c = g.course_deg.to_radians();
+                (
+                    (g.lat * 1e7).round() as i32,
+                    (g.lon * 1e7).round() as i32,
+                    (g.speed_ms * c.cos() * 100.0) as i16,
+                    (g.speed_ms * c.sin() * 100.0) as i16,
+                )
+            }
+            None => (0, 0, 0, 0),
+        };
+        let hdg = self
+            .latest
+            .att
+            .map_or(u16::MAX, |a| ((a.yaw_deg.rem_euclid(360.0)) * 100.0) as u16);
+        let t = self.time_ms();
+        self.send(MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+            time_boot_ms: t,
+            lat,
+            lon,
+            alt: (msl * 1000.0) as i32,
+            relative_alt: (rel * 1000.0) as i32,
+            vx,
+            vy,
+            vz: (-climb * 100.0) as i16,
+            hdg,
+        }));
     }
 
     fn send_vfr_hud(&mut self) {
@@ -840,51 +877,55 @@ impl Bridge {
         let Some(st) = self.latest.status.clone() else {
             return;
         };
-        // MSP sensor bits (packSensorStatus / MSP_STATUS): acc, baro, mag,
-        // gps, rangefinder, gyro, optical flow, pitot.
-        const MAP: [MavSysStatusSensor; 8] = [
-            S::MAV_SYS_STATUS_SENSOR_3D_ACCEL,
-            S::MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE,
-            S::MAV_SYS_STATUS_SENSOR_3D_MAG,
-            S::MAV_SYS_STATUS_SENSOR_GPS,
-            S::MAV_SYS_STATUS_SENSOR_LASER_POSITION,
-            S::MAV_SYS_STATUS_SENSOR_3D_GYRO,
-            S::MAV_SYS_STATUS_SENSOR_OPTICAL_FLOW,
-            S::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE,
-        ];
+        // The status reply's sensor bits differ per firmware. iNav
+        // packSensorStatus (fc_msp_box.c): acc, baro, mag, gps, rangefinder,
+        // optical flow, pitot, temperature, and bit 15 when any hardware is
+        // unhealthy. Betaflight MSP_STATUS_EX (msp.c): acc, baro, mag, gps,
+        // rangefinder, gyro, optical flow, pitot. MSP_SENSOR_STATUS would give
+        // iNav health per sensor, but iNav takes it as a configurator being
+        // connected (isMspConfigActive), which stops blackbox logging while
+        // disarmed, so it isn't polled.
+        let map: &[MavSysStatusSensor] = match self.info.variant {
+            Variant::Inav => &[
+                S::MAV_SYS_STATUS_SENSOR_3D_ACCEL,
+                S::MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE,
+                S::MAV_SYS_STATUS_SENSOR_3D_MAG,
+                S::MAV_SYS_STATUS_SENSOR_GPS,
+                S::MAV_SYS_STATUS_SENSOR_LASER_POSITION,
+                S::MAV_SYS_STATUS_SENSOR_OPTICAL_FLOW,
+                S::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE,
+            ],
+            Variant::Betaflight => &[
+                S::MAV_SYS_STATUS_SENSOR_3D_ACCEL,
+                S::MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE,
+                S::MAV_SYS_STATUS_SENSOR_3D_MAG,
+                S::MAV_SYS_STATUS_SENSOR_GPS,
+                S::MAV_SYS_STATUS_SENSOR_LASER_POSITION,
+                S::MAV_SYS_STATUS_SENSOR_3D_GYRO,
+                S::MAV_SYS_STATUS_SENSOR_OPTICAL_FLOW,
+                S::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE,
+            ],
+        };
         let mut present = S::empty();
-        for (i, s) in MAP.iter().enumerate() {
+        for (i, s) in map.iter().enumerate() {
             if st.sensors & (1 << i) != 0 {
                 present |= *s;
             }
         }
-        // Health only where the firmware reports it: iNav MSP_SENSOR_STATUS
-        // (hardwareSensorStatus_e: NONE 0, OK 1, UNAVAILABLE 2, UNHEALTHY 3)
-        // for gyro, acc, mag, baro, gps, rangefinder, pitot, optical flow.
-        let (mut enabled, mut health) = (S::empty(), S::empty());
-        if let Some(hw) = &self.latest.sensor_hw {
-            let order = [
-                S::MAV_SYS_STATUS_SENSOR_3D_GYRO,
-                S::MAV_SYS_STATUS_SENSOR_3D_ACCEL,
-                S::MAV_SYS_STATUS_SENSOR_3D_MAG,
-                S::MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE,
-                S::MAV_SYS_STATUS_SENSOR_GPS,
-                S::MAV_SYS_STATUS_SENSOR_LASER_POSITION,
-                S::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE,
-                S::MAV_SYS_STATUS_SENSOR_OPTICAL_FLOW,
-            ];
-            for (s, &v) in order.iter().zip(hw.iter().skip(1)) {
-                if v != 0 {
-                    enabled |= *s;
-                    present |= *s;
-                    if v == 1 {
-                        health |= *s;
-                    }
-                }
-            }
-        }
+        // Health only where the firmware says it: iNav's bit 15. Betaflight
+        // reports none, so its sensors stay "not enabled" (health unknown).
+        let (enabled, health) = match self.info.variant {
+            Variant::Inav if st.sensors & (1 << 15) == 0 => (present, present),
+            Variant::Inav => (present, S::empty()),
+            Variant::Betaflight => (S::empty(), S::empty()),
+        };
         let p = self.latest.power.unwrap_or_default();
         let has_batt = p.voltage > 0.0;
+        // No power reading at all: remaining unknown (-1), never 0 %.
+        let remaining = match self.latest.power {
+            Some(p) => p.remaining_pct,
+            None => -1,
+        };
         self.send(MavMessage::SYS_STATUS(SYS_STATUS_DATA {
             onboard_control_sensors_present: present,
             onboard_control_sensors_enabled: enabled,
@@ -900,7 +941,7 @@ impl Bridge {
             } else {
                 -1
             },
-            battery_remaining: p.remaining_pct,
+            battery_remaining: remaining,
             ..Default::default()
         }));
     }
@@ -1009,6 +1050,16 @@ impl Bridge {
                     };
                     self.send(MavMessage::MISSION_ACK(ack));
                 }
+                MavMessage::MISSION_CLEAR_ALL(r) if r.target_system == me => {
+                    let ack = MISSION_ACK_DATA {
+                        target_system: h.system_id as u8,
+                        target_component: h.component_id,
+                        mavtype: MavMissionResult::MAV_MISSION_UNSUPPORTED,
+                        mission_type: r.mission_type,
+                        opaque_id: 0,
+                    };
+                    self.send(MavMessage::MISSION_ACK(ack));
+                }
                 _ => {}
             }
         }
@@ -1092,6 +1143,11 @@ mod tests {
         assert_eq!(&v.flight_custom_version, b"e519b69b");
         // Shown with its year again, as Betaflight names its releases.
         assert_eq!(crate::inspector::version_text(&v), "2026.12.2");
+        let MavMessage::AUTOPILOT_VERSION(v) = identity_msg(&info(Variant::Betaflight, "4.5.1"))
+        else {
+            panic!()
+        };
+        assert_eq!(crate::inspector::version_text(&v), "4.5.1");
         let MavMessage::AUTOPILOT_VERSION(v) = identity_msg(&info(Variant::Inav, "9.1.0")) else {
             panic!()
         };

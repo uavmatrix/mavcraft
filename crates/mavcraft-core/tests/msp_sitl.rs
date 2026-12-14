@@ -196,6 +196,8 @@ impl Drop for Sticks {
 /// (index, value) pairs.
 struct FakeXPlane {
     stop: Arc<AtomicBool>,
+    /// X-Plane's phi and theta (degrees: right wing down, nose up).
+    att: Arc<Mutex<(f32, f32)>>,
 }
 
 const LAT: f32 = 59.9139;
@@ -209,7 +211,8 @@ impl FakeXPlane {
         sock.set_read_timeout(Some(Duration::from_millis(5)))
             .unwrap();
         let stop = Arc::new(AtomicBool::new(false));
-        let s = stop.clone();
+        let att = Arc::new(Mutex::new((0.0f32, 0.0f32)));
+        let (s, a) = (stop.clone(), att.clone());
         std::thread::spawn(move || {
             let mut subs: Vec<(i32, String)> = Vec::new();
             let mut peer = None;
@@ -229,9 +232,15 @@ impl FakeXPlane {
                     }
                 }
                 if let Some(p) = peer {
+                    let (phi, theta) = *a.lock().unwrap();
                     let mut out = b"RREF\0".to_vec();
                     for (i, name) in &subs {
-                        if let Some(v) = value(name) {
+                        let v = match name.as_str() {
+                            "sim/flightmodel/position/phi" => Some(phi),
+                            "sim/flightmodel/position/theta" => Some(theta),
+                            n => value(n),
+                        };
+                        if let Some(v) = v {
                             out.extend_from_slice(&i.to_le_bytes());
                             out.extend_from_slice(&v.to_le_bytes());
                         }
@@ -243,7 +252,11 @@ impl FakeXPlane {
                 sleep(Duration::from_millis(10));
             }
         });
-        FakeXPlane { stop }
+        FakeXPlane { stop, att }
+    }
+
+    fn set_attitude(&self, roll_deg: f32, pitch_deg: f32) {
+        *self.att.lock().unwrap() = (roll_deg, pitch_deg);
     }
 }
 
@@ -322,7 +335,7 @@ fn inav_sitl_over_msp() {
         return;
     };
     let _one = ONE_SITL.lock().unwrap_or_else(|e| e.into_inner());
-    let _xp = FakeXPlane::start(49000);
+    let xp = FakeXPlane::start(49000);
     let (_sitl, _dir) = start(
         &bin,
         &["--sim=xp", "--simip=127.0.0.1", "--simport=49000"],
@@ -377,6 +390,16 @@ fn inav_sitl_over_msp() {
         gcs.telemetry().firmware == Some(Firmware::Inav)
     });
     assert_no_params(&gcs, &loaded);
+    // The fleet list names it too, not "MAVLink" from the GENERIC heartbeat.
+    wait_until("fleet entry", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.firmware == Firmware::Inav)
+    });
+    // No MAVLink mission protocol: refused at once.
+    let t = std::time::Instant::now();
+    assert!(gcs
+        .mission_download_of(mavcraft_core::mission::MissionType::Mission)
+        .is_err());
+    assert!(t.elapsed() < Duration::from_millis(200));
     let t = gcs.telemetry();
     assert_eq!(t.class, Some(VehicleClass::Copter));
     assert!(!t.armed);
@@ -399,6 +422,22 @@ fn inav_sitl_over_msp() {
     assert!((t.gps_alt - ELEV_M).abs() < 1.5, "gps alt {}", t.gps_alt);
     assert!((t.heading - HEADING).abs() < 2.0, "heading {}", t.heading);
     assert!(t.roll.abs() < 0.05 && t.pitch.abs() < 0.05);
+    // iNav's own convention is pitch positive nose down (the X-Plane SITL
+    // negates theta); MavCraft shows right wing down and nose up positive.
+    xp.set_attitude(15.0, 10.0);
+    wait_until(
+        "rolled right 15°, nose up 10°",
+        Duration::from_secs(5),
+        || {
+            let t = gcs.telemetry();
+            (t.roll.to_degrees() - 15.0).abs() < 0.5 && (t.pitch.to_degrees() - 10.0).abs() < 0.5
+        },
+    );
+    xp.set_attitude(0.0, 0.0);
+    wait_until("level again", Duration::from_secs(5), || {
+        let t = gcs.telemetry();
+        t.roll.abs() < 0.01 && t.pitch.abs() < 0.01
+    });
     wait_until("battery", Duration::from_secs(10), || {
         let t = gcs.telemetry();
         (t.battery_voltage - 16.2).abs() < 0.15 && (t.battery_current - 1.5).abs() < 0.1
@@ -455,32 +494,34 @@ fn inav_sitl_over_msp() {
 /// and altitude for the virtual GPS (barometer derived from altitude).
 struct FakeFdm {
     stop: Arc<AtomicBool>,
-    roll: Arc<Mutex<f64>>,
+    /// Degrees: right wing down, nose up.
+    att: Arc<Mutex<(f64, f64)>>,
 }
 
 impl FakeFdm {
     fn start(port: u16) -> FakeFdm {
         let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
         let stop = Arc::new(AtomicBool::new(false));
-        let roll = Arc::new(Mutex::new(0.0f64));
-        let (s, r) = (stop.clone(), roll.clone());
+        let att = Arc::new(Mutex::new((0.0f64, 0.0f64)));
+        let (s, a) = (stop.clone(), att.clone());
         let t0 = Instant::now();
         std::thread::spawn(move || {
             while !s.load(Ordering::SeqCst) {
                 // Betaflight SITL runs its own attitude estimator on these
                 // (target.h: USE_IMU_CALC), so a tilt has to show in the
-                // accelerometer: rolled right by r, the body (FRD) feels
-                // (0, -g sin r, -g cos r).
-                let r = r.lock().unwrap().to_radians();
+                // accelerometer: rolled right by r and nose up by p, the
+                // body (FRD) feels (g sin p, -g sin r cos p, -g cos r cos p).
+                let (r, p) = *a.lock().unwrap();
+                let (r, p) = (r.to_radians(), p.to_radians());
                 let g = 9.80665;
                 let v: [f64; 18] = [
                     t0.elapsed().as_secs_f64(),
                     0.0,
                     0.0,
                     0.0, // gyro rad/s
-                    0.0,
-                    -g * r.sin(),
-                    -g * r.cos(), // specific force, FRD
+                    g * p.sin(),
+                    -g * r.sin() * p.cos(),
+                    -g * r.cos() * p.cos(), // specific force, FRD
                     1.0,
                     0.0,
                     0.0,
@@ -498,11 +539,11 @@ impl FakeFdm {
                 sleep(Duration::from_millis(4));
             }
         });
-        FakeFdm { stop, roll }
+        FakeFdm { stop, att }
     }
 
-    fn set_roll(&self, deg: f64) {
-        *self.roll.lock().unwrap() = deg;
+    fn set_attitude(&self, roll_deg: f64, pitch_deg: f64) {
+        *self.att.lock().unwrap() = (roll_deg, pitch_deg);
     }
 }
 
@@ -540,6 +581,18 @@ fn betaflight_sitl_over_msp() {
         gcs.telemetry().firmware == Some(Firmware::Betaflight)
     });
     assert_no_params(&gcs, &loaded);
+    // The fleet list names it too, not "MAVLink" from the GENERIC heartbeat.
+    wait_until("fleet entry", Duration::from_secs(5), || {
+        gcs.fleet()
+            .iter()
+            .any(|v| v.firmware == Firmware::Betaflight)
+    });
+    // No MAVLink mission protocol: refused at once.
+    let t = std::time::Instant::now();
+    assert!(gcs
+        .mission_download_of(mavcraft_core::mission::MissionType::Mission)
+        .is_err());
+    assert!(t.elapsed() < Duration::from_millis(200));
     let t = gcs.telemetry();
     assert_eq!(t.class, Some(VehicleClass::Copter));
     assert_eq!(t.mav_type, 2, "quad X mixer is a quadrotor");
@@ -567,13 +620,20 @@ fn betaflight_sitl_over_msp() {
         t.roll.abs() < 0.02 && t.pitch.abs() < 0.02 && t.heading.abs() < 1.0
     });
     // Rolled right is positive roll, as on the HUD.
-    fdm.set_roll(20.0);
+    fdm.set_attitude(20.0, 0.0);
     wait_until("rolled right 20°", Duration::from_secs(20), || {
         (gcs.telemetry().roll.to_degrees() - 20.0).abs() < 1.5
     });
-    fdm.set_roll(0.0);
+    // Betaflight's own pitch is positive nose down; MavCraft's nose up.
+    fdm.set_attitude(0.0, 15.0);
+    wait_until("nose up 15°", Duration::from_secs(20), || {
+        let t = gcs.telemetry();
+        (t.pitch.to_degrees() - 15.0).abs() < 1.5 && t.roll.to_degrees().abs() < 1.5
+    });
+    fdm.set_attitude(0.0, 0.0);
     wait_until("level again", Duration::from_secs(20), || {
-        gcs.telemetry().roll.abs() < 0.03
+        let t = gcs.telemetry();
+        t.roll.abs() < 0.03 && t.pitch.abs() < 0.03
     });
 
     assert_eq!(gcs.telemetry().mode, "ACRO");

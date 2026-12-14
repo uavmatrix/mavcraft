@@ -176,9 +176,14 @@ pub fn uid(p: &[u8]) -> Option<[u32; 3]> {
 }
 
 /// MSP_ATTITUDE (both): roll and pitch in tenths of a degree, yaw in degrees.
+/// Both firmwares count pitch positive nose down (`imuUpdateEulerAngles`:
+/// pi/2 - acos(-rMat[up][x]); iNav's X-Plane SITL negates X-Plane's
+/// nose-up theta), so it is flipped here to MAVLink's nose up.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Attitude {
+    /// Positive right wing down.
     pub roll_deg: f32,
+    /// Positive nose up (MAVLink), the opposite of the wire value.
     pub pitch_deg: f32,
     pub yaw_deg: f32,
 }
@@ -187,7 +192,7 @@ pub fn attitude(p: &[u8]) -> Option<Attitude> {
     let mut r = Rd::new(p);
     Some(Attitude {
         roll_deg: r.i16()? as f32 / 10.0,
-        pitch_deg: r.i16()? as f32 / 10.0,
+        pitch_deg: -(r.i16()? as f32) / 10.0,
         yaw_deg: r.i16()? as f32,
     })
 }
@@ -726,5 +731,14 @@ mod tests {
         // MSP_WP 0 (home) with no home set: RTH action, flag 0xA5 (last).
         let w = waypoint(&hex("0004000000000000000000000000000000000000a5")).unwrap();
         assert_eq!((w.number, w.action, w.flag), (0, 4, 0xA5));
+    }
+
+    #[test]
+    fn attitude_pitch_is_nose_up() {
+        // roll 12.5° right, wire pitch +10.0° (nose down), yaw 270°.
+        let a = attitude(&[125, 0, 100, 0, 0x0E, 0x01]).unwrap();
+        assert_eq!(a.roll_deg, 12.5);
+        assert_eq!(a.pitch_deg, -10.0);
+        assert_eq!(a.yaw_deg, 270.0);
     }
 }

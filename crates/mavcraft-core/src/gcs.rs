@@ -2602,9 +2602,19 @@ impl Gcs {
     }
 
     /// Download the flight plan, the geofence or the rally points.
+    /// iNav and Betaflight (MSP) have no MAVLink mission protocol: refuse at
+    /// once instead of waiting out the retries.
+    fn require_mission_protocol(&self) -> Result<(), Error> {
+        if self.firmware().is_msp() {
+            return Err(Error::NotForVehicle("missions".into()));
+        }
+        Ok(())
+    }
+
     pub fn mission_download_of(&self, kind: MissionType) -> Result<Vec<MissionItem>, Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_mission_protocol()?;
         self.require_fast_link()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
@@ -2771,6 +2781,7 @@ impl Gcs {
         items: &[MissionItem],
         kind: MissionType,
     ) -> Result<u32, Error> {
+        self.require_mission_protocol()?;
         let mt = mav_mission_type(kind);
         let px4_items;
         let items = if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
@@ -2825,6 +2836,7 @@ impl Gcs {
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
+        self.require_mission_protocol()?;
         self.require_fast_link()?;
         let sub = self.subscribe();
         for _ in 0..3 {

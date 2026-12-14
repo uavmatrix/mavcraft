@@ -19,6 +19,15 @@ pub enum Firmware {
 }
 
 impl Firmware {
+    /// The firmware a HEARTBEAT names, keeping an iNav/Betaflight identity
+    /// learnt from AUTOPILOT_VERSION: their heartbeats say only GENERIC.
+    pub fn from_heartbeat(a: MavAutopilot, known: Firmware) -> Firmware {
+        match Firmware::from_autopilot(a) {
+            Firmware::Generic if known.is_msp() => known,
+            fw => fw,
+        }
+    }
+
     pub fn from_autopilot(a: MavAutopilot) -> Self {
         match a {
             MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA => Firmware::ArduPilot,

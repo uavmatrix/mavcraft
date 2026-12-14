@@ -898,7 +898,7 @@ impl Gcs {
                     && e.link_id != src.id
                     && e.left_url.as_deref() == Some(src.url.as_str())
                     && hdr.component_id == e.compid
-                    && e.firmware == Firmware::from_autopilot(h.autopilot)
+                    && e.firmware == Firmware::from_heartbeat(h.autopilot, e.firmware)
                     && e.class == VehicleClass::from_mav_type(h.mavtype)
                 {
                     log::info!(target: "mavcraft::link",
@@ -958,6 +958,14 @@ impl Gcs {
                     && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
                     && !f.mirrors.same(sysid, e.link_id, src.id)
             });
+            if let MavMessage::AUTOPILOT_VERSION(v) = msg {
+                let fw = Firmware::from_msp_variant(&v.middleware_custom_version);
+                if let (Some(fw), Some(c)) = (fw, f.candidates.get_mut(&(sysid, src.id))) {
+                    if c.firmware == Firmware::Generic {
+                        c.firmware = fw;
+                    }
+                }
+            }
             if !f.vehicles.contains_key(&sysid) || foreign {
                 if let MavMessage::HEARTBEAT(h) = msg {
                     // A link pinned to one vehicle (a simulator) never brings
@@ -1019,8 +1027,9 @@ impl Gcs {
                         c.armed = h
                             .base_mode
                             .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
-                        if c.firmware != Firmware::from_autopilot(h.autopilot) {
-                            c.firmware = Firmware::from_autopilot(h.autopilot);
+                        let fw = Firmware::from_heartbeat(h.autopilot, c.firmware);
+                        if c.firmware != fw {
+                            c.firmware = fw;
                             c.class = VehicleClass::from_mav_type(h.mavtype);
                         }
                     } else if is_vehicle {
@@ -1071,8 +1080,16 @@ impl Gcs {
                     // Keep the type current: the same id can come back as
                     // another vehicle (a swapped airframe on the same radio).
                     if let MavMessage::HEARTBEAT(h) = msg {
-                        e.firmware = Firmware::from_autopilot(h.autopilot);
+                        e.firmware = Firmware::from_heartbeat(h.autopilot, e.firmware);
                         e.class = VehicleClass::from_mav_type(h.mavtype);
+                    }
+                    // iNav and Betaflight (MSP bridge) name themselves here.
+                    if let MavMessage::AUTOPILOT_VERSION(v) = msg {
+                        if let Some(fw) = Firmware::from_msp_variant(&v.middleware_custom_version) {
+                            if e.firmware == Firmware::Generic {
+                                e.firmware = fw;
+                            }
+                        }
                     }
                     if e.health != LinkHealth::Ok {
                         e.health = LinkHealth::Ok;
