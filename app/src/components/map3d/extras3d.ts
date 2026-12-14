@@ -43,7 +43,7 @@ type LL = [number, number];
 /** One thing to draw. `h` (m above sea level) puts it in the air; without it, it lies on the ground. */
 export type Item =
   | { k: string; line: LL[]; color: string; width?: number; dash?: number; alpha?: number; h?: number }
-  | { k: string; poly: LL[]; color: string; alpha: number }
+  | { k: string; poly: LL[]; holes?: LL[][]; color: string; alpha: number; click?: string }
   | { k: string; icon: string; at: LL; size: number; label?: string; h?: number; rotation?: number; offset?: [number, number]; handle?: string };
 
 /**
@@ -66,7 +66,8 @@ export class Draw3D {
     let changed = false;
     for (const it of items) {
       seen.add(it.k);
-      const sig = JSON.stringify(it);
+      // Air positions depend on the exaggeration too.
+      const sig = JSON.stringify(it) + ("h" in it && it.h !== undefined ? `|${this.scene.heightKey}` : "");
       if ("line" in it && it.h !== undefined) {
         const had = this.air.get(it.k);
         if (had?.sig === sig) continue;
@@ -96,6 +97,7 @@ export class Draw3D {
       if (had) ents.remove(had.e);
       const e = ents.add(this.entity(it));
       if ("icon" in it && it.handle) (e as Entity & { handle?: string }).handle = it.handle;
+      if ("poly" in it && it.click) (e as Entity & { click?: string }).click = it.click;
       this.ents.set(it.k, { e, sig, style });
     }
     for (const [k, v] of this.ents)
@@ -122,10 +124,17 @@ export class Draw3D {
     return h === undefined ? Cartesian3.fromDegrees(at[1], at[0]) : this.scene.at(at[0], at[1], h);
   }
 
+  private hierarchy(it: { poly: LL[]; holes?: LL[][] }) {
+    return new PolygonHierarchy(
+      it.poly.map((q) => this.p(q)),
+      (it.holes ?? []).map((h) => new PolygonHierarchy(h.map((q) => this.p(q)))),
+    );
+  }
+
   /** Same look, new place or text. */
   private move(e: Entity, it: Item) {
     if ("line" in it) e.polyline!.positions = new ConstantProperty(it.line.map((q) => this.p(q, it.h)));
-    else if ("poly" in it) e.polygon!.hierarchy = new ConstantProperty(new PolygonHierarchy(it.poly.map((q) => this.p(q))));
+    else if ("poly" in it) e.polygon!.hierarchy = new ConstantProperty(this.hierarchy(it));
     else {
       e.position = new ConstantPositionProperty(this.p(it.at, it.h));
       if (e.billboard) e.billboard.rotation = new ConstantProperty(it.rotation ?? 0);
@@ -145,7 +154,7 @@ export class Draw3D {
         },
       };
     }
-    if ("poly" in it) return { polygon: { hierarchy: it.poly.map((q) => this.p(q)), material: Color.fromCssColorString(it.color).withAlpha(it.alpha), classificationType: ClassificationType.BOTH } };
+    if ("poly" in it) return { polygon: { hierarchy: this.hierarchy(it), material: Color.fromCssColorString(it.color).withAlpha(it.alpha), classificationType: ClassificationType.BOTH } };
     const ground = it.h === undefined;
     return {
       position: new ConstantPositionProperty(this.p(it.at, it.h)),
@@ -173,7 +182,7 @@ export class Draw3D {
 /** What can't be changed in place: the look (and for icons, whether it has a label). */
 function styleOf(it: Item): string {
   if ("line" in it) return `l|${it.color}|${it.width}|${it.dash}|${it.alpha}|${it.line.length}`;
-  if ("poly" in it) return `p|${it.color}|${it.alpha}`;
+  if ("poly" in it) return `p|${it.color}|${it.alpha}|${it.click}`;
   return `i|${it.icon}|${it.size}|${it.h === undefined}|${it.label === undefined}|${it.offset}|${it.handle}`;
 }
 
@@ -297,7 +306,7 @@ export function extras3d(scene: Scene3D) {
         const cl: LL = [round(c.lat, 5), round(c.lon, 5)];
         out.push({ k: `lr-${sysid}`, line: circle(cl[0], cl[1], d.radius), color, width: 2.5, dash: 12 });
         const top = destination(cl[0], cl[1], d.radius, 0);
-        out.push({ k: `lr-a-${sysid}`, icon: CHEVRON(color), at: top, size: 16, rotation: d.clockwise ? -Math.PI / 2 : Math.PI / 2, label: i18n.t("mapMenu.orbitCard.label", { r: `${Math.round(d.radius)} m` }), offset: [0, -16] });
+        out.push({ k: `lr-a-${sysid}`, icon: CHEVRON(color), at: top, size: 16, rotation: Math.round(((d.clockwise ? -Math.PI / 2 : Math.PI / 2) + scene.widget.scene.camera.heading) * 50) / 50, label: i18n.t("mapMenu.orbitCard.label", { r: `${Math.round(d.radius)} m` }), offset: [0, -16] });
       }
     // Simulator home pin while the Simulator drawer is open (set it from the map menu's "Simulate here").
     if (useApp.getState().drawer === "sim") {

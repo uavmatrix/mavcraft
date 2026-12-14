@@ -46,8 +46,11 @@ export function shapes3d(scene: Scene3D, fly: boolean) {
       if (line.length < 3) return;
       const color = z.inclusion ? IN : OUT;
       const selected = !fly && g.layer === "fence" && g.sel?.kind === "zone" && g.sel.i === i;
+      const fill = ents.add({ polygon: { hierarchy: line.slice(0, -1), material: color.withAlpha(z.inclusion ? 0.05 : 0.16), classificationType: ClassificationType.BOTH } });
+      // While the fence list is open on the Plan map, a click on a zone selects it (plan3d.ts), as on 2D.
+      if (!fly && g.layer === "fence") (fill as Entity & { click?: string }).click = `gz-${i}`;
       geo.push(
-        ents.add({ polygon: { hierarchy: line.slice(0, -1), material: color.withAlpha(z.inclusion ? 0.05 : 0.16), classificationType: ClassificationType.BOTH } }),
+        fill,
         ents.add({
           polyline: {
             positions: line,

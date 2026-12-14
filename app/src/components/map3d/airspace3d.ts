@@ -53,8 +53,11 @@ export function airspace3d(scene: Scene3D) {
       const outline = a.rings[0];
       if (!outline || outline.length < 3) continue;
       const dashed = a.category === "danger" || a.category === "other";
-      items.push({ k: `as-f-${a.id}`, poly: outline, color: c, alpha: Math.min(0.6, (hl.has(a.id) ? 2 : a.category === "prohibited" ? 1.6 : 1) * p.fill) });
-      items.push({ k: `as-l-${a.id}`, line: [...outline, outline[0]], color: c, width: hl.has(a.id) ? 3 : 1.6, dash: dashed ? 12 : undefined, alpha: 0.85 });
+      const holes = a.rings.slice(1).filter((h) => h.length >= 3);
+      items.push({ k: `as-f-${a.id}`, poly: outline, holes, color: c, alpha: Math.min(0.6, (hl.has(a.id) ? 2 : a.category === "prohibited" ? 1.6 : 1) * p.fill) });
+      a.rings.forEach((r, j) => {
+        if (r.length >= 3) items.push({ k: `as-l-${a.id}-${j}`, line: [...r, r[0]], color: c, width: hl.has(a.id) ? 3 : 1.6, dash: dashed ? 12 : undefined, alpha: 0.85 });
+      });
     }
     for (const a of ap) {
       if (!p.heliports && a.kind === "heliport") continue;

@@ -451,6 +451,20 @@ export class Scene3D {
     return drawHeight(amsl, geoidHeight(lat, lon), this.sources.exaggeration);
   }
 
+  /** Whether a place on the ground is on screen now. */
+  inView(lat: number, lon: number): boolean {
+    const scene = this.widget.scene;
+    const w = scene.cartesianToCanvasCoordinates(Cartesian3.fromDegrees(lon, lat, this.H(this.groundUnderVehicle ?? 0, lat, lon)));
+    if (!w) return false;
+    const m = 40;
+    return w.x >= m && w.y >= m && w.x <= scene.canvas.clientWidth - m && w.y <= scene.canvas.clientHeight - m;
+  }
+
+  /** Changes when heights are drawn differently (exaggeration), so cached air positions can be redrawn. */
+  get heightKey(): number {
+    return this.heightRev;
+  }
+
   /** Where a point at this height above sea level is drawn (for overlays drawn in the air). */
   at(lat: number, lon: number, amsl: number) {
     return this.pos(lat, lon, amsl);
@@ -727,10 +741,14 @@ export class Scene3D {
       this.vehicle.image = svgImage(icon).src;
     }
     const at = this.pos(v.lat, v.lon, v.alt);
+    // The tag changes without moving too (no link, mode, battery).
+    if (this.vehicleTag.text !== tag) {
+      this.vehicleTag.text = tag;
+      scene.requestRender();
+    }
     if (moved) {
       this.vehicle.position = at;
       this.vehicleTag.position = at;
-      this.vehicleTag.text = tag;
       if (this.groundUnderVehicle !== null) {
         this.drop.positions = [at, this.pos(v.lat, v.lon, this.groundUnderVehicle)];
         this.drop.show = this.camera !== "pilot" && !this.opts.fpv;
@@ -1016,6 +1034,15 @@ export class Scene3D {
     return null;
   }
 
+  private pickClick(pos: Cartesian2): string | null {
+    if (!this.handleFns.length) return null;
+    for (const hit of this.widget.scene.drillPick(pos, 4)) {
+      const k = (hit?.id as { click?: string } | undefined)?.click;
+      if (typeof k === "string") return k;
+    }
+    return null;
+  }
+
   private emitHandle(key: string, ev: Parameters<HandleFn>[1], at: GroundPick | null) {
     for (const f of this.handleFns) f(key, ev, at);
   }
@@ -1042,6 +1069,7 @@ export class Scene3D {
     h.setInputAction((e: { position: Cartesian2 }) => {
       // Dragging the view in a steered mode hands the camera to the user.
       if (!this.opts.editable) return userMoved();
+      this.handleClicked = false;
       const hk = this.pickHandle(e.position);
       if (hk !== null) {
         this.handleDrag = { key: hk, moved: false };
@@ -1110,7 +1138,8 @@ export class Scene3D {
         this.handleDrag = null;
         scene.screenSpaceCameraController.enableInputs = this.camera !== "pilot" && !this.opts.fpv;
         this.emitHandle(hd.key, hd.moved ? "end" : "click", null);
-        this.handleClicked = !hd.moved;
+        // Cesium may still send a click after a short drag: that click is not on the ground.
+        this.handleClicked = true;
         return;
       }
       const d = this.drag;
@@ -1151,6 +1180,9 @@ export class Scene3D {
         return;
       }
       if (this.pickPin(e.position) !== null) return;
+      // A shape that takes clicks (a fence zone): select it rather than add a point.
+      const ck = this.pickClick(e.position);
+      if (ck !== null) return this.emitHandle(ck, "click", null);
       const g = this.groundAt(e.position);
       if (g) this.opts.onClickGround(g.lat, g.lon);
     }, ScreenSpaceEventType.LEFT_CLICK);

@@ -201,6 +201,10 @@ export function plan3d(scene: Scene3D) {
       l.set({ pattern: what === "land" ? { ...l.pattern, land: p } : withLoiterAt(l.pattern, p) });
       return;
     }
+    if (kind === "gz") {
+      if (ev === "click") useGeo.getState().set({ sel: { kind: "zone", i: Number(what) } });
+      return;
+    }
     if (kind === "gf") {
       const g = useGeo.getState();
       if (g.sel?.kind !== "zone") return;

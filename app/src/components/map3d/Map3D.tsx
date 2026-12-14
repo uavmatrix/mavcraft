@@ -178,7 +178,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), silent !== undefined ? NO_LINK : activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
         if (t && (now - tagAt > 250 || !tag)) {
           tagAt = now;
-          tag = tagText(t, silent);
+          // Script values come with the fleet entry, for the active vehicle too (as on the 2D label).
+          const named = useFleet.getState().vehicles.find((v) => v.sysid === t.sysid)?.named;
+          tag = tagText(named ? { ...t, named } : t, silent);
         }
         scene.updateVehicle(t, icon, t ? tag : "");
         extras?.frame();
@@ -248,17 +250,41 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     if (!editable) sceneRef.current?.setCamera(prefs.camera);
   }, [prefs.camera, editable]);
 
-  // Fit fleet (the map button, the Fleet panel): frame every vehicle, with a free camera.
+  // Fit fleet (the map button, the Fleet panel): frame every vehicle with a free camera, and
+  // keep them in view as they move until the camera is taken over or Fit fleet is turned off.
   useEffect(() => {
     if (editable) return;
-    return useFleet.subscribe((f, prev) => {
+    let fitting = false;
+    const fit = (onlyIfOut: boolean) => {
       const scene = sceneRef.current;
-      if (!scene || !f.fitAll || prev.fitAll) return;
+      const f = useFleet.getState();
+      if (!scene) return;
       const pts = (fleetLive.vehicles.length ? fleetLive.vehicles : f.vehicles).filter((v) => v.has_position).map((v) => ({ lat: v.lat, lon: v.lon }));
       if (pts.length < 2) return;
-      useMap3d.getState().set({ camera: "free" });
+      if (onlyIfOut && pts.every((p) => scene.inView(p.lat, p.lon))) return;
+      if (useMap3d.getState().camera !== "free") useMap3d.getState().set({ camera: "free" });
       void groundElevation(pts[0].lat, pts[0].lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute(pts, g ?? 0));
+    };
+    const unsub = useFleet.subscribe((f, prev) => {
+      if (f.fitRev !== prev.fitRev) {
+        fitting = true;
+        fit(false);
+      } else if (!f.fitAll || f.follow !== null) fitting = false;
     });
+    const unsubCam = useMap3d.subscribe((p, prev) => p.camera !== prev.camera && p.camera !== "free" && (fitting = false));
+    // Dragging or scrolling the view hands it back to the user.
+    const canvas = el.current;
+    const stop = () => (fitting = false);
+    canvas?.addEventListener("pointerdown", stop);
+    canvas?.addEventListener("wheel", stop, { passive: true });
+    const id = window.setInterval(() => fitting && fit(true), 1000);
+    return () => {
+      unsub();
+      unsubCam();
+      canvas?.removeEventListener("pointerdown", stop);
+      canvas?.removeEventListener("wheel", stop);
+      window.clearInterval(id);
+    };
   }, [editable]);
 
   useEffect(() => {
