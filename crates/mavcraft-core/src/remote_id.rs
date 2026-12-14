@@ -189,6 +189,20 @@ fn eu_style_parts(s: &str) -> Option<(String, String)> {
     ))
 }
 
+/// Loosely shaped like an EU/UK number with (part of) its secret part:
+/// country letters, about 13 characters, then a `-` or space and a few more
+/// characters, or 3 letters and 14 to 17 letters/digits run together.
+fn looks_eu_style(s: &str) -> bool {
+    let c: Vec<char> = s.chars().collect();
+    if c.len() < 4 || !c[..3].iter().all(|c| c.is_ascii_alphabetic()) {
+        return false;
+    }
+    if let Some(i) = c.iter().position(|&c| c == '-' || c == ' ') {
+        return (15..=17).contains(&i) && (1..=5).contains(&(c.len() - i - 1));
+    }
+    (17..=20).contains(&c.len()) && c.iter().all(|c| c.is_ascii_alphanumeric())
+}
+
 /// Check an operator id as typed and give the text to broadcast (`None`
 /// when empty). An EU or UK number's 3 secret characters are never
 /// broadcast, whatever region is picked and however it was typed: anything
@@ -206,6 +220,12 @@ pub fn operator_id_broadcast(region: Region, typed: &str) -> Result<Option<Strin
             return Err(IdProblem::Checksum);
         }
         return Ok(Some(public));
+    }
+    if looks_eu_style(s) {
+        // Shaped like an EU/UK number but malformed (a wrong character, or
+        // too few or too many secret characters): sending it as typed could
+        // give away all or part of the secret.
+        return Err(IdProblem::Format);
     }
     if !s.chars().all(|c| c.is_ascii_graphic()) {
         return Err(IdProblem::BadChars);
@@ -861,6 +881,25 @@ mod tests {
                 Err(IdProblem::Checksum),
                 "{region:?}"
             );
+        }
+        // Malformed EU/UK-shaped numbers are refused rather than sent as
+        // typed, which would leak (part of) the secret.
+        for region in [Region::Eu, Region::Faa, Region::Other] {
+            for typed in [
+                "FIN87astrdge12k!-xyz",
+                "FIN87astrdge12k8-xy",
+                "FIN87astrdge12k8-xyzw",
+                "FIN87astrdge12k8xy",
+                "FIN87astrdge12k8x",
+                "FIN87astrdge12k-xyz",
+                "FIN87astrdge12k8 xy",
+            ] {
+                assert_eq!(
+                    operator_id_broadcast(region, typed),
+                    Err(IdProblem::Format),
+                    "{region:?} {typed:?}"
+                );
+            }
         }
         // The public part alone is fine outside the EU setting.
         assert_eq!(

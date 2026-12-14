@@ -39,6 +39,12 @@ describe("operator ids", () => {
       expect(operatorIdProblem(region, "FIN87astrdge12k8xya")).toBe("checksum");
       expect(operatorIdBroadcast(region, "FIN87astrdge12k8xya")).toBeNull();
     }
+    for (const region of ["eu", "faa", "other"] as const) {
+      for (const typed of ["FIN87astrdge12k!-xyz", "FIN87astrdge12k8-xy", "FIN87astrdge12k8-xyzw", "FIN87astrdge12k8xy", "FIN87astrdge12k8x", "FIN87astrdge12k-xyz", "FIN87astrdge12k8 xy"]) {
+        expect(operatorIdProblem(region, typed)).toBe("format");
+        expect(operatorIdBroadcast(region, typed)).toBeNull();
+      }
+    }
     expect(operatorIdBroadcast("other", "GBR87astrdge12k8")).toBe("GBR87astrdge12k8");
   });
 

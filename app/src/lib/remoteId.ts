@@ -169,6 +169,18 @@ function euStyleParts(s: string): { pub: string; secret: string } | null {
 }
 
 /**
+ * Loosely shaped like an EU/UK number with (part of) its secret part: country
+ * letters, about 13 characters, then "-" or a space and a few more, or 3
+ * letters and 14 to 17 letters/digits run together.
+ */
+function looksEuStyle(s: string): boolean {
+  if (!/^[A-Za-z]{3}/.test(s)) return false;
+  const i = s.search(/[- ]/);
+  if (i >= 0) return i >= 15 && i <= 17 && s.length - i - 1 >= 1 && s.length - i - 1 <= 5;
+  return /^[A-Za-z]{3}[0-9A-Za-z]{14,17}$/.test(s);
+}
+
+/**
  * What is wrong with an operator id as typed, or null. An EU or UK number's 3
  * secret characters are checked but never broadcast, whatever region is
  * picked and however the number was typed.
@@ -178,6 +190,9 @@ export function operatorIdProblem(region: Region, typed: string): IdProblem | nu
   if (!s) return null;
   const eu = euStyleParts(s);
   if (eu) return luhn36(eu.pub.slice(3, 15) + eu.secret) === eu.pub[15] ? null : "checksum";
+  // Shaped like an EU/UK number but malformed: sending it as typed could
+  // give away all or part of the secret.
+  if (looksEuStyle(s)) return "format";
   if (!printable(s)) return "bad_chars";
   if (region === "eu") return "format";
   return s.length > 20 ? "too_long" : null;
