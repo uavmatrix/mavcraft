@@ -12,6 +12,8 @@ import { FrameDiagram, FrameLegend } from "./FrameDiagram";
 import { Lead, Step, useLiveFrame } from "./common";
 import { beginOnVehicle, burstOnVehicle, stopThenRelease } from "../../lib/setupVehicle";
 import { usePendingFrameReboot } from "../../components/FrameRebootNotice";
+import { escIssues, isDigitalPwmType, motorPrefix } from "../../lib/planeSetup";
+import { onlyFrameParams } from "../../lib/frameReboot";
 
 /** Shared for the session: confirming once covers both pages. */
 let propsOffConfirmed = false;
@@ -57,7 +59,8 @@ export function MotorTestPage() {
   const count = layout?.length ?? motorCount(fc);
   const tests = Array.from({ length: count }, (_, i) => i + 1);
   // A new QuadPlane frame isn't built until a reboot: the test would spin the old frame's motors.
-  const frameWaits = usePendingFrameReboot().length > 0;
+  const pendingBoot = usePendingFrameReboot();
+  const frameWaits = pendingBoot.length > 0;
   const canSpin = safe && !armed && multirotor && !frameWaits;
 
   // Live output per motor, by test letter.
@@ -106,7 +109,7 @@ export function MotorTestPage() {
       <PropsOff onChange={setSafe} />
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {kind && !multirotor && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.notMultirotor")}</p>}
-      {frameWaits && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.frameReboot")}</p>}
+      {frameWaits && <p className="px-3 pt-2 text-[11px] text-warn">{t(onlyFrameParams(pendingBoot) ? "setup.motors.frameReboot" : "setup.motors.bootReboot", { params: pendingBoot.join(", ") })}</p>}
       <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
         <div className="shrink-0 flex flex-col items-center gap-1">
           {layout ? (
@@ -197,14 +200,19 @@ export function MotorTestPage() {
 
 const PWM_TYPES = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
+/** ESCs and the motor output range. A copter's motors are MOT_*; a QuadPlane's
+ *  lift motors are the same AP_Motors parameters under Q_M_* (planeSetup.ts). */
 export function EscPage() {
   const { t } = useTranslation();
   const armed = useVehicle((v) => v.armed, false);
-  const pwmType = useApp((s) => s.params.MOT_PWM_TYPE?.value);
+  const prefix = useApp((s) => motorPrefix(s.params));
+  const quad = prefix === "Q_M_";
+  const pwmType = useApp((s) => s.params[`${prefix}PWM_TYPE`]?.value);
   const escCal = useApp((s) => s.params.ESC_CALIBRATION?.value);
+  const issues = useApp((s) => escIssues(prefix, s.params).join(","));
   const [safe, setSafe] = useState(propsOffConfirmed);
   const [busy, setBusy] = useState(false);
-  const dshot = pwmType !== undefined && pwmType >= 4 && pwmType <= 7;
+  const dshot = isDigitalPwmType(pwmType);
   const pending = escCal === 3;
 
   const armCal = async () => {
@@ -216,22 +224,38 @@ export function EscPage() {
 
   return (
     <div>
-      <SectionTitle>{t("setup.esc.protocol")}</SectionTitle>
+      <SectionTitle>{t(quad ? "setup.esc.vtolProtocol" : "setup.esc.protocol")}</SectionTitle>
+      {quad && <Lead>{t("setup.esc.vtolLead")}</Lead>}
+      {issues &&
+        issues.split(",").map((i) => (
+          <p key={i} data-testid={`esc-issue-${i}`} className="mx-3 mb-2 px-2.5 py-2 rounded border border-warn/40 bg-warn/10 text-[11.5px] text-fg leading-relaxed max-w-[560px]">
+            {t(`setup.esc.issue.${i}`, { p: prefix })}
+          </p>
+        ))}
       <ParamSelect
-        name="MOT_PWM_TYPE"
+        name={`${prefix}PWM_TYPE`}
         label={t("setup.esc.pwmType")}
         help={t("setup.rebootNeeded")}
         options={PWM_TYPES.map((v) => ({ v, label: t(`setup.esc.type.${v}`) }))}
       />
-      <ParamNumber name="MOT_PWM_MIN" label={t("setup.esc.pwmMin")} help={t("setup.esc.zeroRc3")} unit="µs" min={0} max={2000} />
-      <ParamNumber name="MOT_PWM_MAX" label={t("setup.esc.pwmMax")} help={t("setup.esc.zeroRc3")} unit="µs" min={0} max={2200} />
-      <ParamNumber name="MOT_SPIN_ARM" label={t("setup.esc.spinArm")} help={t("setup.esc.spinArmHelp")} step={0.01} min={0} max={0.2} />
-      <ParamNumber name="MOT_SPIN_MIN" label={t("setup.esc.spinMin")} help={t("setup.esc.spinMinHelp")} step={0.01} min={0} max={0.3} />
-      <ParamNumber name="MOT_SPIN_MAX" label={t("setup.esc.spinMax")} step={0.01} min={0.8} max={1} />
+      {dshot ? (
+        // AP_MotorsMulticopter::update_throttle_range sets 1000-2000 itself when every motor output is digital.
+        <Lead>{t("setup.esc.dshotRange")}</Lead>
+      ) : (
+        <>
+          <ParamNumber name={`${prefix}PWM_MIN`} label={t("setup.esc.pwmMin")} help={t("setup.esc.pwmRangeHelp")} unit="µs" min={1} max={2000} />
+          <ParamNumber name={`${prefix}PWM_MAX`} label={t("setup.esc.pwmMax")} help={t("setup.esc.pwmRangeHelp")} unit="µs" min={1} max={2200} />
+        </>
+      )}
+      <ParamNumber name={`${prefix}SPIN_ARM`} label={t("setup.esc.spinArm")} help={t("setup.esc.spinArmHelp")} step={0.01} min={0} max={0.2} />
+      <ParamNumber name={`${prefix}SPIN_MIN`} label={t("setup.esc.spinMin")} help={t("setup.esc.spinMinHelp")} step={0.01} min={0} max={0.3} />
+      <ParamNumber name={`${prefix}SPIN_MAX`} label={t("setup.esc.spinMax")} step={0.01} min={0.8} max={1} />
 
       <SectionTitle>{t("setup.esc.title")}</SectionTitle>
       {dshot ? (
         <Lead>{t("setup.esc.dshot")}</Lead>
+      ) : quad ? (
+        <QuadPlaneEscCal />
       ) : (
         <>
           <Lead>{t("setup.esc.lead")}</Lead>
@@ -275,5 +299,30 @@ export function EscPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** QuadPlane ESC calibration: ArduPlane has no "calibrate on next boot"; Q_ESC_CAL
+ *  passes the throttle stick (1) or full throttle (2) to the lift motors while
+ *  armed in QSTABILIZE, and resets to 0 at every boot (wiki: quadplane-esc-calibration). */
+function QuadPlaneEscCal() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Lead>{t("setup.esc.qLead")}</Lead>
+      <ParamSelect
+        name="Q_ESC_CAL"
+        label={t("setup.esc.qParam")}
+        help={t("setup.esc.qParamHelp")}
+        options={[0, 1, 2].map((v) => ({ v, label: t(`setup.esc.qCal.${v}`) }))}
+      />
+      <div className="mx-3 mt-2 rounded-lg border border-line p-3 max-w-[560px]">
+        <ol className="list-decimal ps-5 text-[11.5px] leading-relaxed text-fg">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <li key={n}>{t(`setup.esc.qStep${n}`)}</li>
+          ))}
+        </ol>
+      </div>
+    </>
   );
 }

@@ -16,16 +16,23 @@ import { create } from "zustand";
 
 /** Parameters that ArduPlane reads only at boot to build the VTOL motors. */
 export const FRAME_BOOT_PARAMS = ["Q_FRAME_CLASS", "Q_FRAME_TYPE", "Q_TILT_TYPE"] as const;
+/** Other ArduPlane parameters marked @RebootRequired that the plane setup
+ *  pages write: VTOL on, tilt rotor / tailsitter on, the lift motor protocol
+ *  and the loop rate. Until the reboot the old values still run. */
+export const VTOL_BOOT_PARAMS = ["Q_ENABLE", "Q_TILT_ENABLE", "Q_TAILSIT_ENABLE", "Q_M_PWM_TYPE", "SCHED_LOOP_RATE"] as const;
+const ALL_BOOT_PARAMS: readonly string[] = [...FRAME_BOOT_PARAMS, ...VTOL_BOOT_PARAMS];
 
 type Values = Record<string, number>;
 type Params = Record<string, { value: number } | undefined>;
 
-const isBootParam = (name: string) => (FRAME_BOOT_PARAMS as readonly string[]).includes(name);
+const isBootParam = (name: string) => ALL_BOOT_PARAMS.includes(name);
+/** Only the frame itself changed (the motor test would spin the old frame's motors). */
+export const onlyFrameParams = (names: string[]) => names.every((n) => (FRAME_BOOT_PARAMS as readonly string[]).includes(n));
 
 /** The boot-only frame values present in `params`. */
 export function bootValues(params: Params): Values {
   const out: Values = {};
-  for (const n of FRAME_BOOT_PARAMS) {
+  for (const n of ALL_BOOT_PARAMS) {
     const v = params[n]?.value;
     if (v !== undefined) out[n] = v;
   }
@@ -35,7 +42,7 @@ export function bootValues(params: Params): Values {
 /** The boot-only frame parameters whose value now differs from the booted one, in list order. */
 export function pendingFrameParams(booted: Values | undefined, params: Params): string[] {
   if (!booted) return [];
-  return FRAME_BOOT_PARAMS.filter((n) => {
+  return ALL_BOOT_PARAMS.filter((n) => {
     const now = params[n]?.value;
     return now !== undefined && booted[n] !== undefined && now !== booted[n];
   });

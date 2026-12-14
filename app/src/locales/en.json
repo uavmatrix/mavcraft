@@ -1410,7 +1410,12 @@
       "heliTail": "Tail rotor",
       "rtk": "RTK corrections",
       "tracker": "Antenna tracker",
-      "sub": "Sub"
+      "sub": "Sub",
+      "vtol": "VTOL",
+      "loopRate": "Loop rate",
+      "firstHover": "First hover",
+      "quicktune": "VTOL Quicktune",
+      "rtl": "Return altitude"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -1570,7 +1575,8 @@
       "sequence": "Test all in order",
       "stop": "Stop all",
       "notMultirotor": "Motor test here uses the multicopter motor layout, so it is only for copters and QuadPlanes. On other vehicles motor numbers mean other things (on a rover, motor 1 is the throttle).",
-      "frameReboot": "The frame changed and the autopilot hasn't rebooted yet: reboot first, so the test spins the new frame's motors."
+      "frameReboot": "The frame changed and the autopilot hasn't rebooted yet: reboot first, so the test spins the new frame's motors.",
+      "bootReboot": "{{params}} changed and the autopilot reads it only when it starts: reboot first, then test the motors."
     },
     "esc": {
       "protocol": "ESC protocol",
@@ -1605,7 +1611,30 @@
       "slide": "Slide to arm ESC calibration",
       "release": "Release to arm",
       "armedForBoot": "ESC calibration armed for next boot",
-      "cancelled": "ESC calibration cancelled"
+      "cancelled": "ESC calibration cancelled",
+      "vtolProtocol": "VTOL motors and ESCs",
+      "vtolLead": "The lift motors' protocol, output range and spin levels (Q_M_ parameters). The forward motor and servos are on Servo outputs.",
+      "issue": {
+        "spinMinHigh": "{{p}}SPIN_MIN is above 0.3: the autopilot won't arm (\"{{p}}SPIN_MIN too high\").",
+        "spinArmAboveMin": "{{p}}SPIN_ARM is above {{p}}SPIN_MIN: the autopilot won't arm. Spin when armed must be at or below the minimum throttle.",
+        "pwmRange": "{{p}}PWM_MIN must be at least 1 and below {{p}}PWM_MAX, or the autopilot won't arm."
+      },
+      "dshotRange": "With DShot on every lift motor output, the autopilot uses 1000–2000 and sets the minimum and maximum PWM itself. Reboot after changing the protocol.",
+      "pwmRangeHelp": "Pulse range sent to the ESCs. The minimum must be at least 1 and below the maximum.",
+      "qLead": "PWM ESCs need the same throttle range. On a QuadPlane this is done in QSTABILIZE with Q_ESC_CAL, which goes back to 0 on its own at every boot.",
+      "qParam": "ESC calibration mode",
+      "qParamHelp": "Only in QSTABILIZE while armed. Resets to 0 at boot.",
+      "qCal": {
+        "0": "Off",
+        "1": "Throttle stick to all lift motors",
+        "2": "Full throttle to all lift motors"
+      },
+      "qStep1": "Remove all propellers.",
+      "qStep2": "Power the flight controller only (USB), not the ESCs. Set Q_ESC_CAL to 1 above and switch to QSTABILIZE.",
+      "qStep3": "Turn the safety switch off and arm. The throttle stick now drives every lift motor.",
+      "qStep4": "Move the throttle stick to maximum, then connect the battery and wait for the ESCs to beep.",
+      "qStep5": "Lower the throttle stick to zero and disarm. The ESCs beep to say the range is stored.",
+      "qStep6": "Set Q_ESC_CAL back to 0 (it also resets at the next boot)."
     },
     "frame": {
       "front": "Front",
@@ -1632,7 +1661,8 @@
       "motors": "Motors",
       "safety": "Safety",
       "hardware": "Optional hardware",
-      "tuning": "Tuning"
+      "tuning": "Tuning",
+      "vtol": "VTOL (QuadPlane)"
     },
     "disarmFirst": "Disarm the vehicle first",
     "working": "Working…",
@@ -4845,7 +4875,14 @@
       "failsafeOff": "No RC loss or low-battery action is set. Check this is what you want.",
       "heliSwash": "Set the swashplate type, servos and collective range.",
       "heliRotor": "Set up the rotor speed controller and head speed.",
-      "heliTail": "Set the tail type and check the tail servo or motor."
+      "heliTail": "Set the tail type and check the tail servo or motor.",
+      "vtol": "Does this plane take off vertically? Yes turns on the VTOL lift motors (Q_ENABLE) after a reboot. If not, press Next.",
+      "servos": "Check what each output drives. Limit the control surfaces before the first power-up.",
+      "rtl": "Set the height the plane returns home at: above trees, masts and hills around the field.",
+      "esc": "Pick the lift motors' ESC protocol and check the spin levels. DShot needs no calibration.",
+      "loopRate": "A QuadPlane needs at least 100 Hz; 300 Hz is its default. A change needs a reboot.",
+      "firstHover": "Set the first-flight values, then hover once in QSTABILIZE, close to the ground.",
+      "quicktune": "Turn on Quicktune and give it an RC switch. Tune in QLOITER on a calm day, about 3 m up."
     },
     "needed": {
       "frame": "The frame isn't set yet. Pick one, then reboot the vehicle.",
@@ -4853,7 +4890,10 @@
       "compass": "The compass isn't calibrated yet.",
       "radio": "The radio isn't calibrated yet. No RC receiver? Skip this step.",
       "arming": "Arming checks are turned off.",
-      "modes": "No flight mode channel is set."
+      "modes": "No flight mode channel is set.",
+      "servos": "Fix the outputs first: a motor is on two outputs, or the tilt / tailsitter settings don't match.",
+      "esc": "A lift motor setting stops the vehicle from arming. See the warning above.",
+      "loopRate": "The loop rate is below 100 Hz: ArduPlane won't arm a QuadPlane like this."
     }
   },
   "proximity": {
@@ -5438,6 +5478,9 @@
     "rebooting": "Rebooting…",
     "disarmFirst": "Disarm before rebooting.",
     "notBack": "The vehicle didn't come back after the reboot. Check the link, then read the parameters again.",
-    "toast": "{{name}} changed: reboot the autopilot to use the new VTOL frame (Setup › Frame has a Reboot button)."
+    "toast": "{{name}} changed: reboot the autopilot to use the new VTOL frame (Setup › Frame has a Reboot button).",
+    "titleAny": "Reboot to apply.",
+    "bodyAny": "{{params}} changed. The autopilot reads it only when it starts, so the old value runs until it reboots, and the motor test is off.",
+    "toastAny": "{{name}} changed: reboot the autopilot to apply it (Setup has a Reboot button)."
   }
 }

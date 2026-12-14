@@ -6,7 +6,10 @@ import { HELI_PAGES } from "./heli";
 export const TUNING_PAGES = ["tuningInitial", "tuning", "tuningExt", "tuningGraph", "tuningNotch"] as const;
 export type TuningPage = (typeof TUNING_PAGES)[number];
 
-export const SETUP_PAGES = ["frame", "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "arming", ...HELI_PAGES, "rtk", "tracker", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
+/** QuadPlane pages: the VTOL question, loop rate, first hover and VTOL Quicktune. */
+export const VTOL_PAGES = ["vtol", "loopRate", "firstHover", "quicktune"] as const;
+
+export const SETUP_PAGES = ["frame", ...VTOL_PAGES, "modes", "accel", "compass", "compassmot", "radio", "joystick", "motors", "esc", "failsafe", "rtl", "arming", ...HELI_PAGES, "rtk", "tracker", ...HARDWARE_PAGES, ...TUNING_PAGES] as const;
 export type SetupPage = (typeof SETUP_PAGES)[number];
 
 export const isSetupPage = (p: unknown): p is SetupPage => typeof p === "string" && (SETUP_PAGES as readonly string[]).includes(p);
