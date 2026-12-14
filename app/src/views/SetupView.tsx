@@ -25,6 +25,7 @@ import { Lead, useLiveFrame } from "./setup/common";
 import { Px4AirframePage } from "./setup/px4/AirframePage";
 import { Px4ActuatorsPage, Px4EscPage } from "./setup/px4/ActuatorsPage";
 import { Px4ArmingPage, Px4ModesPage } from "./setup/px4/ModesPage";
+import { MspModesPage } from "./setup/msp/MspModesPage";
 import { OrientationPicker } from "../components/BoardOrientation";
 import { AcflyArmingPage, AcflyFramePage, AcflyModesPage } from "./setup/acfly/AcflyPages";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
@@ -220,6 +221,9 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
           ) : page === "tuningNotch" ? (
             // Works without a vehicle too: read a log, write when connected.
             <NotchPage />
+          ) : (fw === "inav" || fw === "betaflight") && page === "modes" ? (
+            // MSP boards have no MAVLink parameters: the page reads the board itself.
+            <MspModesPage />
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>
           ) : acfly && page === "frame" ? (
@@ -259,7 +263,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                 {page === "wifi" && <WifiPage />}
               </>
             </>
-          ) : fw === "px4" ? (
+          ) : fw === "inav" || fw === "betaflight" ? null : fw === "px4" ? (
             <>
               {page === "frame" && <Px4AirframePage />}
               {page === "modes" && (acfly ? <AcflyModesPage /> : <Px4ModesPage />)}

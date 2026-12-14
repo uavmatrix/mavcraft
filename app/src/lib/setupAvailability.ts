@@ -109,10 +109,13 @@ function switchedOff(page: HardwarePage, fw: Firmware | null | undefined, p: Par
   return present.length > 0 && present.every(([n, off]) => p[n]!.value === off);
 }
 
+/** Setup pages built for iNav and Betaflight boards (over MSP). */
+export const MSP_PAGES: SetupPage[] = ["modes"];
+
 /** What a Setup page is on this vehicle. */
 export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = false }: SetupContext): PageState {
   if (GROUND_PAGES.includes(page)) return { kind: "ok" };
-  if (fw === "inav" || fw === "betaflight") return { kind: "unavailable", why: "mspBoard" };
+  if (fw === "inav" || fw === "betaflight") return MSP_PAGES.includes(page) ? { kind: "ok" } : { kind: "unavailable", why: "mspBoard" };
   // The notch page reads ArduPilot logs, with or without a vehicle.
   if (page === "tuningNotch") return fw === "px4" ? { kind: "unavailable", why: "ardupilotOnly" } : { kind: "ok" };
   // After a disconnect the parameters stay cached but the telemetry (and firmware) goes.

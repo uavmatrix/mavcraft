@@ -1861,6 +1861,25 @@
       "1": "Binary (up or forward)",
       "2": "Vectored yaw",
       "3": "Bicopter"
+    },
+    "msp": {
+      "modesLead": "Each mode is on while its channel is inside the range. Changes go to the board at once; Save keeps them after a reboot.",
+      "mode": "Mode",
+      "channel": "Channel",
+      "range": "Range",
+      "now": "Now",
+      "addRange": "Add range",
+      "linked": "Linked to {{mode}}: change it in Betaflight Configurator",
+      "remove": "Remove range",
+      "save": "Save to board",
+      "saved": "Saved to the board",
+      "unsaved": "Not saved: lost when the board restarts",
+      "noRanges": "No mode is on a switch yet. Add a range, starting with ARM.",
+      "full": "All {{n}} range slots are in use.",
+      "loading": "Reading the board's modes…",
+      "retry": "Read again",
+      "armedNoEdit": "Disarm to change modes.",
+      "aux": "Ch {{n}} (AUX {{aux}})"
     }
   },
   "tele": {

@@ -31,6 +31,8 @@ const CYCLE: Duration = Duration::from_millis(100);
 /// What a [`Guard`] dropping stops: the bridge thread.
 pub struct Guard {
     stop: Arc<AtomicBool>,
+    /// Setup pages' requests for this link's board.
+    pub(crate) mailbox: super::port::Mailbox,
 }
 
 impl Drop for Guard {
@@ -327,11 +329,12 @@ pub(crate) fn open(t: &Transport) -> Result<(Connection, Guard), Error> {
                 let stop = Arc::new(AtomicBool::new(false));
                 let s = stop.clone();
                 let t = t.clone();
+                let (inbox, mailbox) = super::port::Inbox::new();
                 std::thread::Builder::new()
                     .name("msp-bridge".into())
-                    .spawn(move || Bridge::new(t, msp, info, out, s).run())
+                    .spawn(move || Bridge::new(t, msp, info, out, s, inbox).run())
                     .map_err(|e| Error::Open(url.clone(), e.to_string()))?;
-                return Ok((conn, Guard { stop }));
+                return Ok((conn, Guard { stop, mailbox }));
             }
             Err(e) => last = Some(e),
         }
@@ -400,6 +403,8 @@ struct Bridge {
     next_hb: Instant,
     /// Telemetry last polled from inside a long mission transfer.
     kept_alive: Instant,
+    /// Setup pages' requests for this board.
+    inbox: super::port::Inbox,
 }
 
 impl Bridge {
@@ -409,7 +414,9 @@ impl Bridge {
         info: Info,
         out: Connection,
         stop: Arc<AtomicBool>,
+        mut inbox: super::port::Inbox,
     ) -> Self {
+        inbox.open();
         Bridge {
             transport,
             msp: Some(msp),
@@ -433,6 +440,7 @@ impl Bridge {
             max_speed: None,
             next_hb: Instant::now(),
             kept_alive: Instant::now(),
+            inbox,
         }
     }
 
@@ -482,6 +490,7 @@ impl Bridge {
         while !self.stop.load(Ordering::SeqCst) {
             let round_start = Instant::now();
             self.drain_mavlink();
+            self.serve_requests();
             if self.msp.is_none() {
                 self.reconnect();
                 continue;
@@ -522,9 +531,62 @@ impl Bridge {
             return;
         }
         self.kept_alive = Instant::now();
+        self.serve_requests();
         self.poll_round();
         self.round += 1;
         self.heartbeat_tick();
+    }
+
+    /// Answer what Setup pages asked for (see [`super::port`]).
+    fn serve_requests(&mut self) {
+        while let Some(r) = self.inbox.next() {
+            // The caller has given up on it: never send it late.
+            if Instant::now() > r.until {
+                let _ = r.reply.send(Err("no answer from the board".into()));
+                continue;
+            }
+            // Writes rest on the board's armed state now, not on what
+            // MavCraft last showed: the pilot may have armed since.
+            if r.write && self.msp.is_some() {
+                let refused = if !self.refresh_status() {
+                    Some("can't read the board's status")
+                } else if self.armed() {
+                    Some(super::port::ARMED)
+                } else {
+                    None
+                };
+                if let Some(why) = refused {
+                    let _ = r.reply.send(Err(why.into()));
+                    continue;
+                }
+            }
+            let answer = match self.msp.as_mut() {
+                None => Err("the board isn't answering".to_string()),
+                Some(m) => {
+                    let mut got = Err(ReqError::Timeout);
+                    for _ in 0..3 {
+                        got = m.request(r.cmd, &r.payload);
+                        if !matches!(got, Err(ReqError::Timeout)) {
+                            break;
+                        }
+                    }
+                    match got {
+                        Ok(Some(p)) => Ok(p),
+                        Ok(None) => Err(format!("the board refused MSP command {}", r.cmd)),
+                        Err(ReqError::Timeout) => Err("no answer from the board".into()),
+                        Err(ReqError::Io(e)) => {
+                            log::warn!("msp: {}: {e}", self.transport.describe());
+                            self.msp = None;
+                            Err(e.to_string())
+                        }
+                    }
+                }
+            };
+            if answer.is_ok() {
+                self.lost = 0;
+            }
+            let _ = r.reply.send(answer);
+        }
     }
 
     /// Ask the board for its status now (armed, modes), for decisions that
@@ -564,6 +626,7 @@ impl Bridge {
                     info.variant.name(),
                     self.transport.describe()
                 );
+                self.inbox.open();
                 self.info = info;
                 self.msp = Some(m);
                 self.lost = 0;

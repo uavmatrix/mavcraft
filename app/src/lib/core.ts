@@ -6,6 +6,20 @@ import { rebootSent } from "./rebootWatch";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 /** iNav and Betaflight boards come over MSP (MavCraft bridges them to MAVLink). */
+/** A mode activation range on an iNav/Betaflight board: mode (permanent box id) on while AUX `aux` (0 = channel 5) is in [start_us, end_us]. */
+export interface MspModeRange {
+  mode: number;
+  aux: number;
+  start_us: number;
+  end_us: number;
+  /** Betaflight: the mode this slot is linked to (left to Betaflight Configurator). */
+  linked?: number | null;
+}
+export interface MspModeSetup {
+  modes: { id: number; name: string }[];
+  ranges: MspModeRange[];
+}
+
 export type Firmware = "ardupilot" | "px4" | "generic" | "inav" | "betaflight";
 export type VehicleClass = "copter" | "plane" | "rover" | "boat" | "sub" | "other";
 /** Whether a plane takes off and lands vertically (QuadPlane); "unknown" until its parameters load. */
@@ -1750,6 +1764,11 @@ export const core = {
   canSetParam: (bus: number, node: number, name: string, value: CanValue) => invoke<CanParam>("can_set_param", { bus, node, name, value }),
   canSaveParams: (bus: number, node: number, erase: boolean) => invoke<void>("can_save_params", { bus, node, erase }),
   canRestart: (bus: number, node: number) => invoke<void>("can_restart", { bus, node }),
+  /** iNav/Betaflight (MSP): flight modes and mode activation ranges. */
+  mspModes: () => invoke<MspModeSetup>("msp_modes"),
+  mspSetModeRange: (slot: number, range: MspModeRange) => invoke<void>("msp_set_mode_range", { slot, range }),
+  /** iNav/Betaflight: save the board's settings to its flash. */
+  mspSave: () => invoke<void>("msp_save"),
   /** Pick a node firmware image: [path, file name, bytes], or null when cancelled. */
   canFirmwarePick: () => invoke<[string, string, number] | null>("can_firmware_pick"),
   canFirmware: (bus: number, node: number, path: string) => invoke<void>("can_firmware", { bus, node, path }),

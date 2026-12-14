@@ -30,6 +30,7 @@ mod formation;
 mod high_latency;
 pub(crate) mod logbook;
 mod logs;
+mod msp;
 mod rtk;
 mod serial_ports;
 mod terrain;

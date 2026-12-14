@@ -32,6 +32,8 @@ pub mod codec;
 pub mod decode;
 pub mod mission;
 pub mod modes;
+pub(crate) mod port;
+pub mod setup;
 
 use serde::{Deserialize, Serialize};
 
