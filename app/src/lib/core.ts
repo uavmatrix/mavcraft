@@ -15,6 +15,20 @@ export interface MspModeRange {
   /** Betaflight: the mode this slot is linked to (left to Betaflight Configurator). */
   linked?: number | null;
 }
+export interface MspInavPort {
+  id: number;
+  functions: number;
+  msp_baud: number;
+  gps_baud: number;
+  telemetry_baud: number;
+  peripheral_baud: number;
+}
+export interface MspBfSetting {
+  name: string;
+  /** null: not in this Betaflight build. */
+  value: string | null;
+  values: string[];
+}
 export interface MspModeSetup {
   modes: { id: number; name: string }[];
   ranges: MspModeRange[];
@@ -1769,6 +1783,12 @@ export const core = {
   mspSetModeRange: (slot: number, range: MspModeRange) => invoke<void>("msp_set_mode_range", { slot, range }),
   /** iNav/Betaflight: save the board's settings to its flash. */
   mspSave: () => invoke<void>("msp_save"),
+  mspInavPorts: () => invoke<MspInavPort[]>("msp_inav_ports"),
+  /** Write ports, save, and read them all back, on one board. */
+  mspApplyInavPorts: (ports: MspInavPort[]) => invoke<MspInavPort[]>("msp_apply_inav_ports", { ports }),
+  mspBfSettings: (names: string[]) => invoke<MspBfSetting[]>("msp_bf_settings", { names }),
+  /** Set settings, save, and read `names` back, on one board. */
+  mspApplyBfSettings: (changes: [string, string][], names: string[]) => invoke<MspBfSetting[]>("msp_apply_bf_settings", { changes, names }),
   /** Pick a node firmware image: [path, file name, bytes], or null when cancelled. */
   canFirmwarePick: () => invoke<[string, string, number] | null>("can_firmware_pick"),
   canFirmware: (bus: number, node: number, path: string) => invoke<void>("can_firmware", { bus, node, path }),

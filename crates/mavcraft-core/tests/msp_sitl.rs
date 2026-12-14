@@ -505,6 +505,7 @@ fn inav_sitl_over_msp() {
 
     inav_missions(&gcs, &sticks);
     mode_ranges(&gcs, &sticks, Some(&sticks));
+    inav_ports(&gcs, &sticks);
     gcs.disconnect();
 }
 
@@ -567,6 +568,117 @@ fn mode_ranges(gcs: &Gcs, sticks: &Sticks, board: Option<&Sticks>) {
         .expect("clear range");
     assert!(!gcs.msp_modes().unwrap().ranges[3].used());
     gcs.msp_save().expect("save");
+}
+
+/// Setup › Ports on iNav: functions written whole, checked on the board,
+/// iNav's sharing rules refused before anything is written, kept through a
+/// save (iNav re-checks them when it reloads its settings).
+fn inav_ports(gcs: &Gcs, board: &Sticks) {
+    use mavcraft_core::msp::ports::inav_fn::*;
+    let ports = gcs.msp_inav_ports().expect("ports");
+    let ids: Vec<u8> = ports.iter().map(|p| p.id).collect();
+    assert!(ids.starts_with(&[0, 1, 2]), "{ids:?}");
+    // MavCraft is on UART1 (TCP 5760), the pilot on UART2: both MSP.
+    assert_eq!(ports[0].functions & MSP, MSP);
+    assert_eq!(ports[1].functions & MSP, MSP);
+    let mut uart3 = ports[2];
+    assert_eq!(uart3.functions, 0, "{uart3:?}");
+    uart3.functions = RX_SERIAL | TELEMETRY_IBUS;
+    uart3.peripheral_baud = 8;
+    gcs.msp_set_inav_ports(vec![uart3]).expect("set ports");
+    // The board's own answer on the pilot's port: UART3's 9 bytes.
+    let raw = board.msp(0x1009, &[]).unwrap();
+    assert_eq!(
+        &raw[18..27],
+        &[
+            2,
+            0x40,
+            0x02,
+            0,
+            0,
+            uart3.msp_baud,
+            uart3.gps_baud,
+            uart3.telemetry_baud,
+            8
+        ]
+    );
+    // GPS and the receiver can't share: refused, nothing written.
+    let mut bad = uart3;
+    bad.functions = GPS | RX_SERIAL;
+    let e = gcs.msp_set_inav_ports(vec![bad]).unwrap_err();
+    assert!(e.to_string().contains("can't share UART3"), "{e}");
+    // Taking MSP off every port is refused too.
+    let none: Vec<_> = gcs
+        .msp_inav_ports()
+        .unwrap()
+        .into_iter()
+        .map(|mut p| {
+            p.functions &= !MSP;
+            p
+        })
+        .collect();
+    assert!(gcs.msp_set_inav_ports(none).is_err());
+    assert_eq!(gcs.msp_inav_ports().unwrap()[2], uart3);
+    // Saved and reloaded by iNav: still there.
+    let back = gcs.msp_apply_inav_ports(vec![]).expect("save");
+    assert_eq!(back[2], uart3);
+    let mut clear = uart3;
+    clear.functions = 0;
+    let back = gcs.msp_apply_inav_ports(vec![clear]).expect("clear port");
+    assert_eq!(back[2].functions, 0);
+}
+
+/// Setup › Ports on Betaflight: one setting per feature, by name.
+fn bf_ports(gcs: &Gcs) {
+    let names = ["msp_1_uart", "gps_uart", "gps_baud", "telemetry_1_uart"];
+    let s = gcs
+        .msp_bf_settings(names.iter().map(|s| s.to_string()).collect())
+        .expect("settings");
+    assert_eq!(s[0].value.as_deref(), Some("UART1"), "MavCraft's own port");
+    assert_eq!(s[1].value.as_deref(), Some("NONE"));
+    assert!(
+        s[1].values.iter().any(|v| v == "UART3"),
+        "{:?}",
+        s[1].values
+    );
+    assert!(
+        s[2].values.iter().any(|v| v == "115200"),
+        "{:?}",
+        s[2].values
+    );
+    // Not in the SITL build: no value.
+    assert_eq!(s[3].value, None);
+    gcs.msp_bf_set("gps_uart", "UART3").expect("gps on UART3");
+    gcs.msp_bf_set("gps_baud", "115200").expect("gps baud");
+    let s = gcs
+        .msp_bf_settings(vec!["gps_uart".into(), "gps_baud".into()])
+        .unwrap();
+    assert_eq!(
+        (s[0].value.as_deref(), s[1].value.as_deref()),
+        (Some("UART3"), Some("115200"))
+    );
+    let e = gcs.msp_bf_set("gps_uart", "UART9").unwrap_err();
+    assert!(e.to_string().contains("refused gps_uart = UART9"), "{e}");
+    assert!(gcs.msp_bf_set("gps_uart", "UART3\nsave").is_err());
+    let names = vec!["gps_uart".to_string(), "msp_2_uart".to_string()];
+    let back = gcs
+        .msp_apply_bf_settings(vec![], names.clone())
+        .expect("save");
+    assert_eq!(back[0].value.as_deref(), Some("UART3"));
+    // MSP 2 onto GPS's port: Betaflight keeps MSP and drops the GPS claim
+    // when it reloads its settings (serialDropConflictingAssignments).
+    let back = gcs
+        .msp_apply_bf_settings(vec![("msp_2_uart".into(), "UART3".into())], names.clone())
+        .expect("clash");
+    assert_eq!(
+        (back[0].value.as_deref(), back[1].value.as_deref()),
+        (Some("NONE"), Some("UART3")),
+        "{back:?}"
+    );
+    let back = gcs
+        .msp_apply_bf_settings(vec![("msp_2_uart".into(), "NONE".into())], names)
+        .expect("msp 2 off");
+    assert_eq!(back[1].value.as_deref(), Some("NONE"));
 }
 
 fn item(seq: u16, command: u16, frame: u8, p: [f32; 4], pos: (f64, f64, f32)) -> MissionItem {
@@ -910,5 +1022,6 @@ fn betaflight_sitl_over_msp() {
         !gcs.telemetry().armed
     });
     mode_ranges(&gcs, &sticks, None);
+    bf_ports(&gcs);
     gcs.disconnect();
 }
