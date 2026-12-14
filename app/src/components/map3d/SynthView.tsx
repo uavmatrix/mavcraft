@@ -26,6 +26,8 @@ const READY_AFTER_MS = 2500;
 /** Draw at display rate, but no faster than about 60 fps: on a 120 or 144 Hz
  *  screen every second frame, so the GPU does half the work at an even pace. */
 const MIN_FRAME_MS = 16;
+/** Ground lookups in a row (one a second) that may fail before the terrain is taken away. */
+const GROUND_MISSES = 3;
 
 interface Props {
   /** A camera view of its own: the field of view and tilt from the settings. Behind
@@ -127,6 +129,7 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
     let lastTraffic = -1;
     let groundAt = 0;
     let groundSeq = 0;
+    let groundMisses = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       // The screen's frame time, to draw every frame or every second one.
@@ -208,8 +211,12 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
         const my = ++groundSeq;
         void groundElevation(t.lat, t.lon).then((g) => {
           if (my !== groundSeq || scene.widget.isDestroyed()) return;
-          scene.setGroundUnderVehicle(g);
-          groundKnown = g !== null;
+          // One missed lookup (a tile still loading as the vehicle moves on) must
+          // not swap the HUD's own sky in and out: give up after a few in a row.
+          groundMisses = g === null ? groundMisses + 1 : 0;
+          groundKnown = g !== null || (groundKnown && groundMisses < GROUND_MISSES);
+          // Meanwhile the eye keeps the last ground it knew.
+          if (g !== null || !groundKnown) scene.setGroundUnderVehicle(g);
           if (!groundKnown) setReady(false);
           // Readiness is checked after a render: ask for one, or a still vehicle could wait forever.
           else if (!ready) scene.widget.scene.requestRender();

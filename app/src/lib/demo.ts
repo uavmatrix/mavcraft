@@ -7,11 +7,41 @@ import { core, onDemoEnded } from "./core";
 import { autoDetect, errorText, rememberLink } from "./actions";
 import { live, useApp } from "./store";
 import { linkLabel } from "./linkLabel";
-import { forgetLoadedFleet } from "./savedFleets";
+import { forgetLoadedFleet, isReplayLink } from "./savedFleets";
 
 /** Set while a simulator starts, so its link opening doesn't clear the demo flag. */
 let starting = false;
 export const demoStarting = () => starting;
+/** The core ended the demo (a real vehicle was heard) before it had finished starting. */
+let endedWhileStarting = false;
+
+/**
+ * The user pressed Disconnect: a demo started after that doesn't keep an ear
+ * on the old link, or a vehicle still sending there (a flight controller on
+ * the bench streaming to 14550) would end the demo at once and reconnect,
+ * which is the very link the user just left. Cleared when a real link opens.
+ */
+// Kept in localStorage, so a Disconnect in a pop-out window counts when Demo
+// starts in the main window (and the other way round).
+const LEFT_KEY = "mvx.demo.userLeftLink";
+const userLeftLink = () => {
+  try {
+    return localStorage.getItem(LEFT_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const setUserLeftLink = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(LEFT_KEY, "1");
+    else localStorage.removeItem(LEFT_KEY);
+  } catch {
+    /* no storage: the demo watches as before */
+  }
+};
+export function userDisconnected() {
+  setUserLeftLink(true);
+}
 
 /**
  * After the demo stops, the core keeps the last simulated state until a link
@@ -21,8 +51,9 @@ let muted = false;
 export const demoMuted = () => muted;
 export const unmuteDemo = () => void (muted = false);
 
-/** The link to keep an ear on for a real vehicle while the demo runs. */
-function watchedLink(): string {
+/** The link to keep an ear on for a real vehicle while the demo runs (none after a Disconnect). */
+function watchedLink(): string | undefined {
+  if (userLeftLink()) return undefined;
   const s = useApp.getState();
   const current = s.connected && !s.demo ? s.linkUrl : null;
   const candidates = [current, s.settings.lastLink, "udpin:0.0.0.0:14550"];
@@ -33,10 +64,13 @@ function watchedLink(): string {
 export async function startSim(start: () => Promise<void>, okKey = "demo.started"): Promise<boolean> {
   const s = useApp.getState();
   starting = true;
+  endedWhileStarting = false;
   try {
     forgetLoadedFleet();
     if (s.connected) await core.disconnect().catch(() => {});
     await start();
+    // A real vehicle already took over: don't mark the app as in demo on top of its link.
+    if (endedWhileStarting) return false;
     useApp.getState().set({ demo: true, connected: true });
     s.toast("ok", i18n.t(okKey));
     return true;
@@ -84,7 +118,12 @@ let wired = false;
 export function wireDemo() {
   if (wired) return;
   wired = true;
+  // A real link opened (not a log replay): the next demo may watch for a vehicle again.
+  useApp.subscribe((s, prev) => {
+    if (s.connected && !s.demo && !starting && !(prev.connected && !prev.demo) && !isReplayLink(s.linkUrl ?? "")) setUserLeftLink(false);
+  });
   void onDemoEnded((e) => {
+    if (starting) endedWhileStarting = true;
     const s = useApp.getState();
     // Take the simulated vehicle off the map; the real one recentres it.
     live.t = null;
