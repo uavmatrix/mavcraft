@@ -37,6 +37,7 @@ pub mod logging;
 pub mod logs;
 mod mirror;
 pub mod mission;
+pub mod mission_library;
 pub mod mission_resume;
 pub mod msp;
 pub mod nmea;

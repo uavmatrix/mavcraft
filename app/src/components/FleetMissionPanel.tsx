@@ -15,6 +15,7 @@ import { fmtDuration } from "../lib/mission";
 import { closeFleetMission, openFleetMission, planKey, recompute, partlyUploaded, sendable, startAll, startable, stopFleetMission, uploadAll, useFleetMission, useSyncPrefs } from "../lib/fleetMission";
 import { cancelSurvey } from "../lib/surveyState";
 import { cancelLanding } from "../lib/landingState";
+import { useLibrary } from "../lib/missionLibrary";
 import type { Spread, SyncPattern } from "../lib/missionSync";
 import { Field } from "./SurveyPanel";
 import { HelpTip } from "./HelpTip";
@@ -38,6 +39,7 @@ export function FleetMissionButton() {
         // One tool on the map at a time.
         cancelSurvey();
         cancelLanding();
+        useLibrary.getState().set({ open: false });
         openFleetMission();
       }}
     >

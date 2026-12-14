@@ -38,6 +38,8 @@ import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats
 import { useEnergy } from "../lib/energyLearn";
 import { vehicleSpeeds } from "../lib/missionStats";
 import { FleetMissionButton, FleetMissionPanel } from "../components/FleetMissionPanel";
+import { MissionLibraryButton, MissionLibraryPanel } from "../components/plan/MissionLibrary";
+import { useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
 import { PLAN_HEADER_H, useAppRoot } from "../lib/planDock";
@@ -206,7 +208,11 @@ export function PlanView() {
   };
   const load = async () => {
     const r = await run(core.planOpen());
-    if (r) apply(r);
+    if (r) {
+      // A file from outside the library: Library › Save names it afresh.
+      if (r.kind === "mission") useLibrary.getState().set({ current: null });
+      apply(r);
+    }
   };
   // A mission file opened from Explorer/Finder (lib/openedFiles.ts).
   const pendingPlan = usePendingPlan((p) => p.path);
@@ -238,11 +244,15 @@ export function PlanView() {
     if (f.skipped) left.push(t("planImport.complex", { count: f.skipped }));
     s.toast(left.length ? "warn" : "ok", left.length ? t("planImport.openedSkipped", { name: r.name, what: left.join(", ") }) : t("planImport.opened", { name: r.name }));
   };
-  const save = () => {
+  const vehicleOf = () => {
     const tel = live.t;
-    const vehicle = tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
-    void run(core.planSave(ensureHome(items), planSinks.fence?.save(), planSinks.rally?.save(), vehicle), "plan.saved");
+    return tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
   };
+  const save = () => {
+    void run(core.planSave(ensureHome(items), planSinks.fence?.save(), planSinks.rally?.save(), vehicleOf()), "plan.saved");
+  };
+  // What the Library card saves: the same as Save as file.
+  const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
   const addTakeoff = () => {
     const b = base();
     const tk: MissionItem = { seq: 1, frame: s.settings.defaultFrame, command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
@@ -388,6 +398,7 @@ export function PlanView() {
         {layer === "mission" && <SurveyPanel sel={sel} />}
         {layer === "mission" && <LandingPanel />}
         {layer === "mission" && <FleetMissionPanel />}
+        {layer === "mission" && <MissionLibraryPanel plan={planNow} onOpen={(r) => apply(r)} />}
         <ImportPanel />
       </div>
       {/* The mission dock spans the whole window, in front of the right tab rail (see planDock.ts). */}
@@ -425,6 +436,7 @@ export function PlanView() {
               <button className="btn btn-ghost h-6 px-1.5" onClick={save} disabled={!items.length} title={t("plan.save")}>
                 <Save size={13} />
               </button>
+              <MissionLibraryButton />
               <button className={`btn btn-ghost h-6 px-1.5 ${showProfile ? "text-primary" : ""}`} onClick={() => useProfilePrefs.getState().set({ show: !showProfile })} title={t("profile.toggle")}>
                 <Mountain size={13} />
               </button>
@@ -475,7 +487,7 @@ export function PlanView() {
               </label>
               <Sep />
               <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
-              <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]))}>
+              <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), useLibrary.getState().set({ current: null }))}>
                 <Trash2 size={13} />
               </button>
                 </>
