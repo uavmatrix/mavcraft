@@ -100,6 +100,8 @@ export interface TapAimBinding {
   camera: { comp: number; device: number } | null;
   /** Horizontal field of view, degrees; null: the camera's own, else 70°. */
   fov: number | null;
+  /** What a click on the video does: aim the gimbal (default) or track an object. */
+  tool?: "aim" | "track";
 }
 
 export interface Settings {

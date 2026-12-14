@@ -192,3 +192,56 @@ fn drives_the_camera() {
         gcs.payload().cameras[0].zoom.is_some_and(|z| z > 60.0)
     });
 }
+
+#[test]
+fn tracks_an_object_and_stops() {
+    use mavcraft_core::camera_track::TrackKind;
+    let (_sim, gcs) = setup(14697);
+    let (g, c) = found(&gcs);
+    let cam = gcs.payload().cameras[0].clone();
+    assert!(cam.can_track_point && cam.can_track_rect && !cam.can_track_geo);
+    assert_eq!(cam.tracking.requested, None);
+
+    // A box right of centre: the camera reports it, and the gimbal turns to it.
+    gcs.camera_track_rect(c, 0.9, 0.4, 0.7, 0.6).unwrap();
+    assert_eq!(
+        gcs.payload().cameras[0].tracking.requested,
+        Some(TrackKind::Rectangle)
+    );
+    wait_until("tracked box in the centre", Duration::from_secs(5), || {
+        let t = gcs.payload().cameras[0].tracking;
+        t.image.is_some_and(|i| {
+            i.active
+                && i.mode == Some(TrackKind::Rectangle)
+                && i.rect.is_some_and(|r| {
+                    ((r[0] + r[2]) / 2.0 - 0.5).abs() < 0.02 && (r[2] - r[0] - 0.2).abs() < 0.02
+                })
+        })
+    });
+    assert!(gcs.payload().gimbals[0].yaw.unwrap() > 5.0);
+
+    // Out of range or empty boxes never reach the camera.
+    assert!(gcs.camera_track_rect(c, 0.5, 0.5, 0.5, 0.7).is_err());
+    assert!(gcs.camera_track_point(c, 1.2, 0.5, 0.0).is_err());
+
+    gcs.camera_track_point(c, 0.5, 0.5, 0.02).unwrap();
+    wait_until("tracked point", Duration::from_secs(3), || {
+        let t = gcs.payload().cameras[0].tracking;
+        t.requested == Some(TrackKind::Point)
+            && t.image
+                .is_some_and(|i| i.point.is_some_and(|p| (p[2] - 0.02).abs() < 1e-4))
+    });
+
+    gcs.camera_stop_tracking(c).unwrap();
+    let t = gcs.payload().cameras[0].tracking;
+    assert_eq!(t.requested, None);
+    assert!(t.image.is_none());
+    wait_until("no status after stop", Duration::from_secs(4), || {
+        gcs.payload().cameras[0]
+            .tracking
+            .image
+            .is_none_or(|i| !i.active)
+    });
+    // Aiming by hand works again.
+    gcs.gimbal_point(g, -30.0, 0.0, false, true).unwrap();
+}

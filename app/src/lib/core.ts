@@ -112,6 +112,36 @@ export interface CameraView extends PartRef {
   /** Field of view now in degrees, when the camera reports it. */
   hfov: number | null;
   vfov: number | null;
+  /** Object tracking it offers: click a spot, draw a box, report the object's ground position. */
+  can_track_point: boolean;
+  can_track_rect: boolean;
+  can_track_geo: boolean;
+  tracking: TrackingView;
+}
+
+export type TrackKind = "point" | "rectangle";
+
+/** Object tracking of one camera (MAVLink camera protocol v2). Picture positions are 0..1 from the top left. */
+export interface TrackingView {
+  /** Started from this ground station and not stopped since. */
+  requested: TrackKind | null;
+  /** What the camera reports in its picture (CAMERA_TRACKING_IMAGE_STATUS), while fresh. */
+  image: {
+    active: boolean;
+    error: boolean;
+    /** Out of sight, position predicted. */
+    coasting: boolean;
+    mode: TrackKind | null;
+    /** x, y, radius. */
+    point: [number, number, number] | null;
+    /** Top left x, y, bottom right x, y. */
+    rect: [number, number, number, number] | null;
+    /** The camera also draws it in its own video. */
+    drawn_in_video: boolean;
+    age_ms: number;
+  } | null;
+  /** Where the camera says the object is (CAMERA_TRACKING_GEO_STATUS), while fresh. */
+  geo: { active: boolean; lat: number; lon: number; alt: number; h_acc: number | null; dist: number | null; age_ms: number } | null;
 }
 
 export type CameraDefStatus = "none" | "loading" | "ready" | "failed";
@@ -1571,6 +1601,11 @@ export const core = {
   gimbalPoint: (part: PartRef, pitch: number, yaw: number, lock: boolean, wait: boolean) => invoke<void>("gimbal_point", { part, pitch, yaw, lock, wait }),
   /** Point the gimbal at a spot in its picture: x, y -1..1 (right, down positive), field of view in degrees. */
   gimbalAimImage: (part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<void>("gimbal_aim_image", { part, x, y, hfov, vfov }),
+  /** Track the object at x, y (0..1 from the top left); radius 0..1 of the picture's width. */
+  cameraTrackPoint: (part: PartRef, x: number, y: number, radius: number) => invoke<void>("camera_track_point", { part, x, y, radius }),
+  /** Track the object inside a box: two opposite corners, 0..1 from the top left. */
+  cameraTrackRect: (part: PartRef, x0: number, y0: number, x1: number, y1: number) => invoke<void>("camera_track_rect", { part, x0, y0, x1, y1 }),
+  cameraStopTracking: (part: PartRef) => invoke<void>("camera_stop_tracking", { part }),
   /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
   gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
   gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),

@@ -127,6 +127,12 @@ pub struct CameraView {
     /// reports it (CAMERA_FOV_STATUS, else its sensor size and focal length).
     pub hfov: Option<f32>,
     pub vfov: Option<f32>,
+    /// Object tracking it offers (CAMERA_CAP_FLAGS_HAS_TRACKING_*): click a
+    /// spot, draw a box, and report the object's position on the ground.
+    pub can_track_point: bool,
+    pub can_track_rect: bool,
+    pub can_track_geo: bool,
+    pub tracking: crate::camera_track::TrackingView,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
@@ -215,6 +221,8 @@ pub(crate) struct CameraState {
     fov: Option<(f32, f32)>,
     /// From CAMERA_INFORMATION's sensor size and focal length, degrees.
     lens_fov: Option<(f32, f32)>,
+    /// Object tracking: what we started and what the camera reports.
+    pub(crate) track: crate::camera_track::TrackState,
 }
 
 /// Payload state of the active vehicle.
@@ -353,6 +361,7 @@ impl Store {
                     images: -1,
                     fov: None,
                     lens_fov: lens_fov(m.sensor_size_h, m.sensor_size_v, m.focal_length),
+                    track: Default::default(),
                 };
                 match self
                     .cameras
@@ -386,6 +395,16 @@ impl Store {
                 let ok = |v: f32| v.is_finite() && v > 0.5 && v < 179.5;
                 if let Some(c) = self.camera_from(comp, m.camera_device_id) {
                     c.fov = (ok(m.hfov) && ok(m.vfov)).then_some((m.hfov, m.vfov));
+                }
+            }
+            MavMessage::CAMERA_TRACKING_IMAGE_STATUS(m) => {
+                if let Some(c) = self.camera_from(comp, m.camera_device_id) {
+                    c.track.on_image(m, now);
+                }
+            }
+            MavMessage::CAMERA_TRACKING_GEO_STATUS(m) => {
+                if let Some(c) = self.camera_from(comp, m.camera_device_id) {
+                    c.track.on_geo(m, now);
                 }
             }
             MavMessage::CAMERA_CAPTURE_STATUS(m) => {
@@ -422,6 +441,18 @@ impl Store {
         self.cameras
             .iter_mut()
             .find(|c| c.comp == comp && (c.device == device || n == 1))
+    }
+
+    /// Tracking state of camera `device` on component `comp`.
+    pub(crate) fn track_of(
+        &mut self,
+        comp: u8,
+        device: u8,
+    ) -> Option<&mut crate::camera_track::TrackState> {
+        self.cameras
+            .iter_mut()
+            .find(|c| c.comp == comp && c.device == device)
+            .map(|c| &mut c.track)
     }
 
     /// The attitude of gimbal `device`, or the only one reported.
@@ -558,6 +589,10 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
                 storage: c.def.storage.clone(),
                 hfov: c.fov.or(c.lens_fov).map(|f| f.0),
                 vfov: c.fov.or(c.lens_fov).map(|f| f.1),
+                can_track_point: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_POINT),
+                can_track_rect: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_RECTANGLE),
+                can_track_geo: f.contains(CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_GEO_STATUS),
+                tracking: c.track.view(now),
             }
         })
         .collect();
@@ -581,6 +616,10 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
             storage: Vec::new(),
             hfov: None,
             vfov: None,
+            can_track_point: false,
+            can_track_rect: false,
+            can_track_geo: false,
+            tracking: Default::default(),
         });
     }
     PayloadView {
@@ -707,6 +746,8 @@ impl Gcs {
                 | MavMessage::CAMERA_SETTINGS(_)
                 | MavMessage::CAMERA_CAPTURE_STATUS(_)
                 | MavMessage::CAMERA_FOV_STATUS(_)
+                | MavMessage::CAMERA_TRACKING_IMAGE_STATUS(_)
+                | MavMessage::CAMERA_TRACKING_GEO_STATUS(_)
                 | MavMessage::PARAM_EXT_VALUE(_)
                 | MavMessage::PARAM_EXT_ACK(_)
                 | MavMessage::STORAGE_INFORMATION(_)
@@ -865,7 +906,7 @@ impl Gcs {
         );
     }
 
-    fn message_interval(&self, comp: u8, id: f32, us: f32) {
+    pub(crate) fn message_interval(&self, comp: u8, id: f32, us: f32) {
         let _ = self.command_nowait(
             comp,
             MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
