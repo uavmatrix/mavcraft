@@ -3,14 +3,18 @@
 //   spot comes to the centre.
 // - Track: draw a box around an object (or click it) and the camera follows
 //   it; the box the camera reports is drawn, with Stop.
-// The tool strip sits bottom left; Track shows only for a camera that tracks.
+// - Find on map: click a spot and get where it is on the ground (from the
+//   gimbal's attitude, the field of view and the elevation tiles); the spot
+//   goes on every map and the map menu opens on it.
+// The tool strip sits bottom left; Track is offered only for a camera that tracks.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crosshair, SquareDashedMousePointer, X } from "lucide-react";
+import { Crosshair, MapPinned, SquareDashedMousePointer, X } from "lucide-react";
 import { useApp } from "../lib/store";
 import { usePayload, watchPayload } from "../lib/payload";
 import { aimAt, aimParts, imagePoint, pictureOf, setTapAimBinding, type Box } from "../lib/tapAim";
 import { DRAG_PX, stopTracking, trackFrom, trackParts, trackState } from "../lib/camTrack";
+import { locateFrom } from "../lib/videoPoint";
 
 /** How long the ring at a clicked spot shows, ms. */
 const RING_MS = 650;
@@ -35,7 +39,7 @@ function TapAimLayer({ url }: { url: string }) {
   const aimReady = aimParts(binding, view).ok;
   const tp = trackParts(binding, view);
   const canTrack = tp.ok;
-  const tool = binding?.tool === "track" && canTrack ? "track" : "aim";
+  const tool = binding?.tool === "track" && canTrack ? "track" : binding?.tool === "locate" ? "locate" : "aim";
   const ready = tool === "track" ? canTrack : aimReady;
   const ts = trackState(tp.ok ? tp.camera : null, startedAt === null ? null : Date.now() - startedAt);
 
@@ -60,7 +64,7 @@ function TapAimLayer({ url }: { url: string }) {
   };
 
   const onClick = (e: React.MouseEvent) => {
-    if (tool !== "aim") return;
+    if (tool === "track") return;
     const a = area();
     if (!a || e.button !== 0) return;
     const pic = pictureOf(a);
@@ -68,7 +72,8 @@ function TapAimLayer({ url }: { url: string }) {
     if (!pic || !p) return;
     const l = local(e);
     setRing({ x: l.x, y: l.y, n: (ring?.n ?? 0) + 1 });
-    void aimAt(url, p.x, p.y, pic.width / pic.height);
+    if (tool === "locate") void locateFrom(url, p.x, p.y, pic.width / pic.height, { x: e.clientX, y: e.clientY });
+    else void aimAt(url, p.x, p.y, pic.width / pic.height);
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -119,7 +124,7 @@ function TapAimLayer({ url }: { url: string }) {
     <div
       ref={box}
       className={`absolute inset-0 ${tool === "track" ? "cursor-cell" : "cursor-crosshair"}`}
-      title={t(tool === "track" ? (ready ? "video.track.help" : "video.track.notReady") : ready ? "video.tapAim.help" : "video.tapAim.notReady")}
+      title={t(`${tool === "track" ? "video.track" : tool === "locate" ? "video.locate" : "video.tapAim"}.${ready ? "help" : "notReady"}`)}
       aria-label={t("video.tapAim.menu")}
       data-tap-aim
       data-tool={tool}
@@ -159,13 +164,16 @@ function TapAimLayer({ url }: { url: string }) {
         />
       )}
       {/* Tools and tracking state, bottom left above the stream's name label. */}
-      {(canTrack || binding?.tool === "track" || ts.show) && (
+      {(aimReady || canTrack || (binding?.tool ?? "aim") !== "aim" || ts.show) && (
         <div className="absolute left-1.5 bottom-9 flex items-center gap-0.5 p-0.5 rounded bg-black/60 backdrop-blur-sm" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
           <ToolButton on={tool === "aim"} label={t("video.tools.aim")} onClick={() => setTapAimBinding(url, { tool: "aim" })}>
             <Crosshair size={13} />
           </ToolButton>
           <ToolButton on={tool === "track"} disabled={!canTrack} label={t("video.tools.track")} onClick={() => setTapAimBinding(url, { tool: "track" })}>
             <SquareDashedMousePointer size={13} />
+          </ToolButton>
+          <ToolButton on={tool === "locate"} label={t("video.tools.locate")} onClick={() => setTapAimBinding(url, { tool: "locate" })}>
+            <MapPinned size={13} />
           </ToolButton>
           {ts.show && <TrackChip state={ts.state} onStop={onStop} />}
         </div>

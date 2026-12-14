@@ -19,9 +19,11 @@ impl ElevationSource for Tiles {
 }
 
 /// Serve terrain from the start; the UI turns it off if the user did.
+/// Ground points from the video always use the tiles too, served or not.
 pub fn setup(app: &AppHandle, gcs: &mavcraft_core::Gcs) {
     if let Some(maps) = app.try_state::<Maps>() {
         gcs.set_terrain_source(Some(Arc::new(Tiles(maps.elevation.clone()))));
+        gcs.set_elevation_source(Some(Arc::new(Tiles(maps.elevation.clone()))));
     }
 }
 

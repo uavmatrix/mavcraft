@@ -121,6 +121,24 @@ export interface CameraView extends PartRef {
 
 export type TrackKind = "point" | "rectangle";
 
+/** A ground point found from a spot in the video (core video_point.rs). */
+export interface VideoPoint {
+  lat: number;
+  lon: number;
+  /** Ground height there, m above sea level. */
+  ground_amsl: number;
+  /** From the vehicle, along the ground and straight, m. */
+  dist_m: number;
+  slant_m: number;
+  bearing: number;
+  pitch: number;
+  /** How far the point moves for 1° of gimbal pitch or heading error, m; null when that misses the ground. */
+  spread_m: number | null;
+  ground_offset_m: number;
+}
+export type NoVideoPoint = "no_position" | "no_attitude" | "no_terrain" | "below_ground" | "no_ground";
+export type VideoPointAnswer = ({ result: "found" } & VideoPoint) | { result: "not_found"; why: NoVideoPoint };
+
 /** Object tracking of one camera (MAVLink camera protocol v2). Picture positions are 0..1 from the top left. */
 export interface TrackingView {
   /** Started from this ground station and not stopped since. */
@@ -1606,6 +1624,8 @@ export const core = {
   /** Track the object inside a box: two opposite corners, 0..1 from the top left. `expect`: the video's drone. */
   cameraTrackRect: (expect: number, part: PartRef, x0: number, y0: number, x1: number, y1: number) => invoke<void>("camera_track_rect", { expect, part, x0, y0, x1, y1 }),
   cameraStopTracking: (expect: number, part: PartRef) => invoke<void>("camera_stop_tracking", { expect, part }),
+  /** The ground point at spot x, y (-1..1 from the centre, right and down positive) of gimbal `part`'s picture; field of view in degrees. */
+  videoPoint: (part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<VideoPointAnswer>("video_point", { part, x, y, hfov, vfov }),
   /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
   gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
   gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),

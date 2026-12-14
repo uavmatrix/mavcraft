@@ -1560,6 +1560,19 @@ async fn gimbal_aim_image(
     .await
 }
 
+/// The ground point at a spot in a gimbal camera's picture (may download an elevation tile).
+#[tauri::command]
+async fn video_point(
+    state: State<'_, AppState>,
+    part: PartRef,
+    x: f32,
+    y: f32,
+    hfov: f32,
+    vfov: f32,
+) -> CmdResult<mavcraft_core::video_point::VideoPointAnswer> {
+    blocking(&state.gcs, move |g| g.video_point(part, x, y, hfov, vfov)).await
+}
+
 #[tauri::command]
 async fn camera_track_point(
     state: State<'_, AppState>,
@@ -2530,6 +2543,7 @@ pub fn run() {
             sub_set_depth,
             sub_map_buttons,
             gimbal_aim_image,
+            video_point,
             camera_track_point,
             camera_track_rect,
             camera_stop_tracking,

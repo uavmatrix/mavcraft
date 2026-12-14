@@ -1,6 +1,6 @@
 // The Fly map's right-click tools in 3D: points of interest, the distance
 // measure, the Orbit here circle and orbits being flown, the fence ring
-// around home and camera footprints. Same state as the 2D map (useMapTools),
+// around home, camera footprints and the spot found from a video. Same state as the 2D map (useMapTools),
 // drawn draped on the ground and buildings. The 2D map keeps running hidden
 // underneath and does the bookkeeping (footprint polling, ending orbits).
 import { ClassificationType, ColorMaterialProperty, ConstantPositionProperty, ConstantProperty, type Entity, HeightReference, PolygonHierarchy, HorizontalOrigin, LabelStyle, PolylineDashMaterialProperty, VerticalOrigin } from "@cesium/engine";
@@ -8,7 +8,8 @@ import { Cartesian2, Cartesian3, Color, Math as CMath } from "@cesium/core";
 import i18n from "../../i18n";
 import { fmtDist } from "../../lib/fleetPlan";
 import { useFleet, vehicleColor } from "../../lib/fleet";
-import { clampRadius, destination, distBearing, fenceRadius, footprint, mapCommand, useMapTools } from "../../lib/mapTools";
+import { clampRadius, destination, distBearing, fenceRadius, footprint, mapCommand, useMapTools, type MapMenuAt } from "../../lib/mapTools";
+import { VIDEO_SPOT_SVG, videoSpotLabel } from "../../lib/videoPoint";
 import { live, useApp } from "../../lib/store";
 import type { GroundPick, Scene3D } from "./scene";
 
@@ -132,6 +133,50 @@ export function tools3d(scene: Scene3D) {
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     },
   });
+  // The spot found from a video, and how far 1° of gimbal error moves it.
+  const spot = ents.add({
+    show: false,
+    position: Cartesian3.ZERO,
+    billboard: { image: svgUrl(VIDEO_SPOT_SVG), width: 22, height: 22, heightReference: HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+    label: {
+      text: "",
+      font: FONT,
+      showBackground: true,
+      backgroundColor: BG,
+      fillColor: Color.WHITE,
+      pixelOffset: new Cartesian2(16, 0),
+      horizontalOrigin: HorizontalOrigin.LEFT,
+      verticalOrigin: VerticalOrigin.CENTER,
+      heightReference: HeightReference.CLAMP_TO_GROUND,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    },
+  });
+  const spotRing = ents.add({ show: false, polyline: { positions: [], width: 1.5, clampToGround: true, material: new PolylineDashMaterialProperty({ color: Color.fromCssColorString(DRAFT), dashLength: 8 }) } });
+  const drawSpot = () => {
+    const v = useMapTools.getState().videoSpot;
+    spot.show = spotRing.show = false;
+    if (v) {
+      spot.position = new ConstantPositionProperty(ground(v.lat, v.lon));
+      spot.label!.text = new ConstantProperty(videoSpotLabel(v));
+      spot.show = true;
+      if (v.spread !== null && v.spread > 0.5) {
+        spotRing.polyline!.positions = new ConstantProperty(ringPoints(v.lat, v.lon, v.spread));
+        spotRing.show = true;
+      }
+    }
+    render();
+  };
+  /** The map menu for a right-click on the video spot (within 14 px of it), else null. */
+  const menuAt = (x: number, y: number): MapMenuAt | null => {
+    const v = useMapTools.getState().videoSpot;
+    if (!v || !spot.show) return null;
+    const sc = scene.widget.scene;
+    const c = sc.cartesianToCanvasCoordinates(sc.clampToHeight?.(ground(v.lat, v.lon)) ?? ground(v.lat, v.lon));
+    if (!c) return null;
+    const r = sc.canvas.getBoundingClientRect();
+    if (Math.hypot(r.left + c.x - x, r.top + c.y - y) > 14) return null;
+    return { x, y, lat: v.lat, lon: v.lon, amsl: v.amsl, video: { spread: v.spread, dist: v.dist } };
+  };
   const draft = new Ring(scene, DRAFT, true);
   const rings = new Map<number, Ring>();
   let measureEnd: [number, number] | null = null;
@@ -189,8 +234,10 @@ export function tools3d(scene: Scene3D) {
   };
   drawPois();
   drawStamps();
+  drawSpot();
 
   const unsub = useMapTools.subscribe((s, prev) => {
+    if (s.videoSpot !== prev.videoSpot) drawSpot();
     if (s.pois !== prev.pois) drawPois();
     if (s.footprints !== prev.footprints || s.footprint !== prev.footprint) drawStamps();
     if (s.measureFrom !== prev.measureFrom) {
@@ -288,6 +335,7 @@ export function tools3d(scene: Scene3D) {
   };
 
   return {
+    menuAt,
     hover,
     click,
     frame,
