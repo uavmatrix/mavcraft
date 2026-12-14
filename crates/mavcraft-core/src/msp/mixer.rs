@@ -46,6 +46,12 @@ fn raw(w: f32) -> Option<u16> {
     (w.is_finite() && (-2.0..=2.0).contains(&w)).then(|| ((w + 2.0) * 1000.0).round() as u16)
 }
 
+/// iNav MSP2_INAV_STATUS ends with the mixer profile in use (u8, after the
+/// box mode flags). Motor rules and the mixer settings belong to it.
+pub fn inav_mixer_profile(status: &[u8]) -> Option<u8> {
+    (status.len() > 13).then(|| status[status.len() - 1])
+}
+
 /// iNav MSP2_INAV_MIXER: the most motors a rule table holds.
 pub fn inav_max_motors(p: &[u8]) -> Option<u8> {
     p.get(7).copied()
@@ -102,10 +108,19 @@ pub fn has_throttle(r: &MotorRule) -> bool {
     raw(r.throttle).is_some_and(|t| t != 2000)
 }
 
-/// Two rule tables the same as the board stores them (to 0.001).
+/// Two rule tables the same as the board stores them (to 0.001). iNav
+/// reads weights back truncated from a float (`(w + 2) * 1000` cast to an
+/// integer), so a stored 333 can come back as 332: one step either way
+/// counts as the same.
 pub fn same_rules(a: &[MotorRule], b: &[MotorRule]) -> bool {
     let key = |r: &MotorRule| [r.throttle, r.roll, r.pitch, r.yaw].map(raw);
-    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| key(x) == key(y))
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(x, y)| {
+            key(x).iter().zip(key(y)).all(|(p, q)| match (p, q) {
+                (Some(p), Some(q)) => p.abs_diff(q) <= 1,
+                _ => false,
+            })
+        })
 }
 
 /// Betaflight mixer types (flight/mixer.h `mixerMode_e`) and their motor
@@ -373,6 +388,8 @@ pub struct MixerSetup {
     pub rules: Vec<MotorRule>,
     /// iNav: how many rules the board holds.
     pub max_motors: Option<u8>,
+    /// iNav: the mixer profile (0-based) these rules and settings are from.
+    pub mixer_profile: Option<u8>,
     /// Betaflight: the mixer type.
     pub bf_mode: Option<u8>,
     /// Betaflight: every mixer type; iNav: layouts to start a table from.
@@ -388,6 +405,9 @@ pub struct MixerChange {
     pub rules: Option<Vec<MotorRule>>,
     /// Betaflight: the mixer type.
     pub bf_mode: Option<u8>,
+    /// iNav: the mixer profile the page read; refused if the board is on
+    /// another one.
+    pub mixer_profile: Option<u8>,
 }
 
 #[cfg(test)]
@@ -412,6 +432,22 @@ mod tests {
         assert!(inav_set_rule(0, Some(&MotorRule { yaw: 2.5, ..r })).is_none());
         assert!(same_rules(&[r], &[MotorRule { roll: -0.5001, ..r }]));
         assert!(!same_rules(&[r], &[MotorRule { yaw: 1.0, ..r }]));
+        // iNav sends -1.667 as 333 and reads it back as 332 (f32, truncated).
+        let w = MotorRule { roll: -1.667, ..r };
+        let back = ((-1.667f32 + 2.0) * 1000.0) as u16;
+        assert_eq!(back, 332);
+        assert!(same_rules(
+            &[w],
+            &[MotorRule {
+                roll: weight(back),
+                ..r
+            }]
+        ));
+        assert!(!same_rules(&[w], &[MotorRule { roll: -1.669, ..r }]));
+        let mut status = vec![0u8; 13 + 8];
+        status.push(1);
+        assert_eq!(inav_mixer_profile(&status), Some(1));
+        assert_eq!(inav_mixer_profile(&[0; 13]), None);
         assert!(!has_throttle(&MotorRule {
             throttle: 0.0002,
             ..r

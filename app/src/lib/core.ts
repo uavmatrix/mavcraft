@@ -66,6 +66,8 @@ export interface MspMixer {
   rules: MspMotorRule[];
   /** iNav: how many rules the board holds. */
   max_motors: number | null;
+  /** iNav: the mixer profile (0-based) the rules and settings are from. */
+  mixer_profile: number | null;
   /** Betaflight: the mixer type. */
   bf_mode: number | null;
   /** Betaflight: every mixer type (rules empty for custom ones); iNav: standard layouts to start a table from. */
@@ -80,6 +82,8 @@ export interface MspMixerChange {
   settings: [string, string][];
   rules: MspMotorRule[] | null;
   bf_mode: number | null;
+  /** iNav: the mixer profile the page read (refused if the board switched). */
+  mixer_profile: number | null;
 }
 export interface MspRxChange {
   settings: [string, string][];

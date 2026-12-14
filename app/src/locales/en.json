@@ -2134,8 +2134,8 @@
         "frame": "Frame",
         "type": "Mixer type",
         "platform": "Platform",
-        "reversed": "Reverse motor direction",
-        "reversedHint": "Props out: every motor spins the other way",
+        "reversed": "Motors spin reversed (props out)",
+        "reversedHint": "Tells the mixer which way the motors spin. It doesn't change the motors: set their direction in the ESCs to match.",
         "flaps": "Flaps",
         "flapsHint": "Lets the FLAPERON mode be picked",
         "motors": "Motors",
@@ -2148,7 +2148,7 @@
         "tableNoteInav": "Weights go from -2 to 2. Roll is positive for a motor on the left, pitch for one at the rear, yaw for one spinning counter-clockwise. Layouts use Betaflight's motor order, which may differ from INAV Configurator's presets: check the order with the motor test.",
         "tableNoteBf": "Betaflight's table for this type, in motor order.",
         "motor": "Motor",
-        "spin": "Spin",
+        "spin": "Should spin",
         "cw": "CW",
         "ccw": "CCW",
         "front": "Front",
@@ -2187,7 +2187,9 @@
           "CUSTOM_TRI": "Custom tricopter",
           "QUADX_1234": "Quad X 1234",
           "OCTOX8P": "Octo X8 +"
-        }
+        },
+        "badWeights": "Fix the weights marked red (-2 to 2) before saving.",
+        "mixerProfile": "Mixer profile {{n}}"
       }
     }
   },

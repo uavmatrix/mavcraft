@@ -32,6 +32,10 @@ export function MspFramePage() {
   // A save that failed part way: changes may be in the board's memory only.
   const [pending, setPending] = useState(false);
   const [restart, setRestart] = useState(false);
+  // Weight boxes holding text that isn't a weight ("motor:axis"): Save waits.
+  const [bad, setBad] = useState<Set<string>>(new Set());
+  // Bumped when rows are replaced or removed: the boxes start again from the values.
+  const [rowsGen, setRowsGen] = useState(0);
   const key = names.join(",");
   const bf = fw === "betaflight";
 
@@ -40,6 +44,8 @@ export function MspFramePage() {
       const m = await core.mspMixer(key.split(","));
       setBoard(m);
       setEdit(toEdit(m));
+      setBad(new Set());
+      setRowsGen((g) => g + 1);
       return null;
     } catch (e) {
       return errorText(e);
@@ -76,6 +82,20 @@ export function MspFramePage() {
     setEdit({ ...edit, ...patch });
   };
   const setSetting = (n: string, v: string) => set({ settings: { ...edit.settings, [n]: v } });
+  // Rows added, removed or replaced: typed text in the boxes no longer lines up.
+  const setRows = (rules: MspMotorRule[]) => {
+    set({ rules });
+    setBad(new Set());
+    setRowsGen((g) => g + 1);
+  };
+  const markBad = (k: string, isBad: boolean) =>
+    setBad((b) => {
+      if (b.has(k) === isBad) return b;
+      const n = new Set(b);
+      if (isBad) n.add(k);
+      else n.delete(k);
+      return n;
+    });
 
   const save = async () => {
     setBusy(true);
@@ -84,9 +104,11 @@ export function MspFramePage() {
     const sent = changedSettings;
     try {
       // Set, save and read back in one call, pinned to this board.
-      const back = await core.mspApplyMixer({ settings: sent.map((n) => [n, want.settings[n]!] as [string, string]), rules: rulesChanged ? want.rules : null, bf_mode: modeChanged ? want.bfMode : null }, names);
+      const back = await core.mspApplyMixer({ settings: sent.map((n) => [n, want.settings[n]!] as [string, string]), rules: rulesChanged ? want.rules : null, bf_mode: modeChanged ? want.bfMode : null, mixer_profile: board.mixer_profile }, names);
       setBoard(back);
       setEdit(toEdit(back));
+      setBad(new Set());
+      setRowsGen((g) => g + 1);
       setPending(false);
       const got = toEdit(back);
       const kept = sent.every((n) => got.settings[n] === want.settings[n]);
@@ -114,17 +136,20 @@ export function MspFramePage() {
       <div className="px-3 pb-2 flex items-center gap-3 text-[11px] text-dim">
         <span className="flex-1">{t("setup.msp.frame.note")}</span>
         {armed && <span className="text-warn">{t("setup.msp.rx.armedNoEdit")}</span>}
-        <button className="btn h-7 px-3" disabled={!dirty || busy} onClick={() => (setMsg(null), setEdit(from))}>
+        <button className="btn h-7 px-3" disabled={!(dirty || bad.size > 0) || busy} onClick={() => (setMsg(null), setRows(from.rules), setEdit(from))}>
           <Undo2 size={13} /> {t("setup.msp.ports.undo")}
         </button>
-        <button className="btn btn-primary h-7 px-3" disabled={!dirty || disabled || noThrottle} onClick={() => void save()}>
+        <button className="btn btn-primary h-7 px-3" disabled={!dirty || disabled || noThrottle || bad.size > 0} onClick={() => void save()}>
           <Save size={13} /> {t("setup.msp.ports.save")}
         </button>
       </div>
       {msg && <p className={`px-3 pb-2 text-[11px] ${msg.ok ? "text-ok" : "text-bad"}`}>{msg.text}</p>}
       {restart && <p className="px-3 pb-2 text-[11px] text-warn">{t("setup.msp.frame.restart")}</p>}
 
-      <SectionTitle>{t("setup.msp.frame.frame")}</SectionTitle>
+      <SectionTitle>
+        {t("setup.msp.frame.frame")}
+        {board.mixer_profile != null && <span className="ms-2 normal-case text-dim">{t("setup.msp.frame.mixerProfile", { n: board.mixer_profile + 1 })}</span>}
+      </SectionTitle>
       <Rows>
         {bf ? (
           <Row label={t("setup.msp.frame.type")}>
@@ -160,7 +185,7 @@ export function MspFramePage() {
                 disabled={disabled}
                 onChange={(e) => {
                   const l = board.layouts.find((x) => String(x.id) === e.target.value);
-                  if (l) set({ rules: l.rules.slice(0, max) });
+                  if (l) setRows(l.rules.slice(0, max));
                 }}
               >
                 <option value="">{t("setup.msp.frame.startFrom")}</option>
@@ -178,7 +203,8 @@ export function MspFramePage() {
               <span className="text-[10.5px] text-dim">{t("setup.msp.frame.maxMotors", { n: max })}</span>
             </div>
           )}
-          {shown.length > 0 && <RuleTable rules={shown} reversed={reversed} editable={!bf && !disabled} onChange={(rules) => set({ rules })} />}
+          {shown.length > 0 && <RuleTable key={rowsGen} rules={shown} reversed={reversed} editable={!bf && !disabled} onChange={(rules) => set({ rules })} onRemove={(i) => setRows(edit.rules.filter((_, j) => j !== i))} onBad={markBad} />}
+          {bad.size > 0 && <p className="text-[11px] text-bad pt-1">{t("setup.msp.frame.badWeights")}</p>}
           {!bf && edit.rules.length === 0 && <p className="text-[11px] text-dim">{t("setup.msp.frame.noRules")}</p>}
           {noThrottle && <p className="text-[11px] text-bad pt-1">{t("setup.msp.frame.needThrottle")}</p>}
           <p className="text-[10.5px] text-dim pt-2">{t(bf ? "setup.msp.frame.tableNoteBf" : "setup.msp.frame.tableNoteInav")}</p>
@@ -191,7 +217,7 @@ export function MspFramePage() {
 /** A Betaflight mixer name as people know it (QUADX → Quad X), or the name itself. */
 const layoutName = (t: TFunction, name: string) => t(`setup.msp.frame.layout.${name}`, { defaultValue: name });
 
-function RuleTable({ rules, reversed, editable, onChange }: { rules: MspMotorRule[]; reversed: boolean; editable: boolean; onChange: (r: MspMotorRule[]) => void }) {
+function RuleTable({ rules, reversed, editable, onChange, onRemove, onBad }: { rules: MspMotorRule[]; reversed: boolean; editable: boolean; onChange: (r: MspMotorRule[]) => void; onRemove: (i: number) => void; onBad: (key: string, bad: boolean) => void }) {
   const { t } = useTranslation();
   const setW = (i: number, axis: (typeof AXES)[number], w: number) => onChange(rules.map((r, j) => (j === i ? { ...r, [axis]: w } : r)));
   return (
@@ -211,7 +237,7 @@ function RuleTable({ rules, reversed, editable, onChange }: { rules: MspMotorRul
             <span className="num">{i + 1}</span>
             {AXES.map((a) =>
               editable ? (
-                <WeightInput key={a} label={`${t("setup.msp.frame.motor")} ${i + 1} ${t(`setup.msp.frame.axis.${a}`)}`} value={r[a]} onCommit={(w) => setW(i, a, w)} />
+                <WeightInput key={a} label={`${t("setup.msp.frame.motor")} ${i + 1} ${t(`setup.msp.frame.axis.${a}`)}`} value={r[a]} onCommit={(w) => setW(i, a, w)} onBad={(b) => onBad(`${i}:${a}`, b)} />
               ) : (
                 <span key={a} className="num text-end">
                   {fmt(r[a])}
@@ -220,7 +246,7 @@ function RuleTable({ rules, reversed, editable, onChange }: { rules: MspMotorRul
             )}
             <span className={s ? "" : "text-dim"}>{s ? t(`setup.msp.frame.${s}`) : "–"}</span>
             {editable && (
-              <button className="btn h-6 w-6 p-0 justify-center" aria-label={t("setup.msp.remove")} onClick={() => onChange(rules.filter((_, j) => j !== i))}>
+              <button className="btn h-6 w-6 p-0 justify-center" aria-label={t("setup.msp.remove")} onClick={() => onRemove(i)}>
                 <Trash2 size={12} />
               </button>
             )}
@@ -233,10 +259,12 @@ function RuleTable({ rules, reversed, editable, onChange }: { rules: MspMotorRul
 
 const fmt = (w: number) => (Math.round(w * 1000) / 1000).toFixed(3);
 
-function WeightInput({ label, value, onCommit }: { label: string; value: number; onCommit: (w: number) => void }) {
+function WeightInput({ label, value, onCommit, onBad }: { label: string; value: number; onCommit: (w: number) => void; onBad: (bad: boolean) => void }) {
   const [text, setText] = useState(fmt(value));
   const [bad, setBad] = useState(false);
   useEffect(() => (setText(fmt(value)), setBad(false)), [value]);
+  // The page blocks Save while any box holds text that isn't a weight.
+  useEffect(() => onBad(bad), [bad, onBad]);
   const commit = () => {
     const w = parseWeight(text);
     if (w == null) return setBad(true);
@@ -249,7 +277,7 @@ function WeightInput({ label, value, onCommit }: { label: string; value: number;
       className={`input h-6 px-1 num text-end text-xs ${bad ? "border-bad" : ""}`}
       aria-label={label}
       value={text}
-      onChange={(e) => (setText(e.target.value), setBad(false))}
+      onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
     />

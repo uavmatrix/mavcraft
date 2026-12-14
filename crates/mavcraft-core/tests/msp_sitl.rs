@@ -1044,6 +1044,8 @@ fn inav_frame(gcs: &Gcs, board: &Sticks) {
         Some("OFF")
     );
     let max = m.max_motors.expect("max motors") as usize;
+    let mp = m.mixer_profile;
+    assert_eq!(mp, Some(0));
     let hex = m
         .layouts
         .iter()
@@ -1059,6 +1061,7 @@ fn inav_frame(gcs: &Gcs, board: &Sticks) {
                 settings: vec![("motor_direction_inverted".into(), "ON".into())],
                 rules: Some(hex.clone()),
                 bf_mode: None,
+                mixer_profile: mp,
             },
             n.clone(),
         )
@@ -1120,6 +1123,7 @@ fn inav_frame(gcs: &Gcs, board: &Sticks) {
     ];
     for c in bad {
         let mut c = c;
+        c.mixer_profile = mp;
         c.settings = vec![("motor_direction_inverted".into(), "OFF".into())];
         let e = gcs.msp_apply_mixer(c, n.clone());
         assert!(e.is_err(), "bad mixer accepted");
@@ -1131,12 +1135,38 @@ fn inav_frame(gcs: &Gcs, board: &Sticks) {
         );
     }
 
+    // The board switched mixer profile since the page read it
+    // (MSP2_INAV_SELECT_MIXER_PROFILE on the pilot's port): refused, and
+    // the other profile is left alone.
+    assert!(board.msp(0x2080, &[1]).is_some(), "select mixer profile");
+    let other = gcs.msp_mixer(n.clone()).expect("mixer");
+    assert_eq!(other.mixer_profile, Some(1));
+    let e = gcs.msp_apply_mixer(
+        MixerChange {
+            rules: Some(quad.clone()),
+            mixer_profile: mp,
+            ..Default::default()
+        },
+        n.clone(),
+    );
+    assert!(e.is_err(), "write across a mixer profile switch accepted");
+    let after = gcs.msp_mixer(n.clone()).expect("mixer");
+    assert!(mavcraft_core::msp::mixer::same_rules(
+        &after.rules,
+        &other.rules
+    ));
+    assert!(board.msp(0x2080, &[0]).is_some(), "select mixer profile");
+    let m = gcs.msp_mixer(n.clone()).expect("mixer");
+    assert_eq!(m.mixer_profile, Some(0));
+    assert!(mavcraft_core::msp::mixer::same_rules(&m.rules, &hex));
+
     let back = gcs
         .msp_apply_mixer(
             MixerChange {
                 settings: vec![("motor_direction_inverted".into(), "OFF".into())],
                 rules: Some(quad.clone()),
                 bf_mode: None,
+                mixer_profile: mp,
             },
             n,
         )
@@ -1166,6 +1196,7 @@ fn bf_frame(gcs: &Gcs) {
                 settings: vec![("yaw_motors_reversed".into(), "ON".into())],
                 rules: None,
                 bf_mode: Some(10),
+                mixer_profile: None,
             },
             n.clone(),
         )
@@ -1208,6 +1239,7 @@ fn bf_frame(gcs: &Gcs) {
                 settings: vec![("yaw_motors_reversed".into(), "OFF".into())],
                 rules: None,
                 bf_mode: Some(3),
+                mixer_profile: None,
             },
             n,
         )

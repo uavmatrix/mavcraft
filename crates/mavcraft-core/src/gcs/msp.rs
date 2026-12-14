@@ -686,6 +686,12 @@ impl Gcs {
         // Everything checked before anything is written.
         match b.variant {
             Variant::Inav => {
+                if change.mixer_profile.is_none() {
+                    return Err(Error::Rejected(
+                        "invalid change: no mixer profile given".into(),
+                    ));
+                }
+                self.mixer_profile_is(&b, change.mixer_profile)?;
                 if change.bf_mode.is_some() {
                     return Err(Error::Rejected(
                         "INAV has no mixer type: set its rules".into(),
@@ -721,12 +727,24 @@ impl Gcs {
                 }
             }
         }
+        // The mixer settings and rules belong to iNav's mixer profile:
+        // checked again before every write and the save.
+        let inav = b.variant == Variant::Inav;
+        let still = |g: &Self| {
+            if inav {
+                g.mixer_profile_is(&b, change.mixer_profile)
+            } else {
+                Ok(())
+            }
+        };
         for (n, v) in &change.settings {
+            still(self)?;
             self.setting_set(&b, n, v)?;
         }
         if let Some(rules) = &change.rules {
             let max = self.inav_max_motors(&b)?;
             for i in 0..max {
+                still(self)?;
                 let p = mx::inav_set_rule(i, rules.get(i as usize))
                     .ok_or_else(|| Error::Rejected("invalid mixer weight: -2 to 2".into()))?;
                 self.msp_write(&b, mx::cmd::SET_MOTOR_MIXER, &p)?;
@@ -736,8 +754,14 @@ impl Gcs {
             // The type alone: the reversed flag stays a setting by name.
             self.msp_write(&b, mx::cmd::BF_SET_MIXER_CONFIG, &[m])?;
         }
+        still(self)?;
         self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
         let back = self.mixer_read(&b, &names)?;
+        if inav && back.mixer_profile != change.mixer_profile {
+            return Err(Error::Rejected(
+                "can't confirm the save: the board switched mixer profile".into(),
+            ));
+        }
         if let Some(rules) = &change.rules {
             if !mx::same_rules(rules, &back.rules) {
                 return Err(Error::Rejected(
@@ -754,21 +778,48 @@ impl Gcs {
         Ok(back)
     }
 
+    fn inav_mixer_profile(&self, b: &Board) -> Result<u8, Error> {
+        mx::inav_mixer_profile(&self.msp_ask(b, dc::cmd::INAV_STATUS, &[], false)?)
+            .ok_or_else(|| Error::Rejected("short status reply".into()))
+    }
+
+    /// Refused unless the board is still on the mixer profile the page read.
+    fn mixer_profile_is(&self, b: &Board, want: Option<u8>) -> Result<(), Error> {
+        if Some(self.inav_mixer_profile(b)?) != want {
+            return Err(Error::Rejected(
+                "can't write: the board is on another mixer profile than the page read".into(),
+            ));
+        }
+        Ok(())
+    }
+
     fn inav_max_motors(&self, b: &Board) -> Result<u8, Error> {
         mx::inav_max_motors(&self.msp_ask(b, mx::cmd::INAV_MIXER, &[], false)?)
             .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))
     }
 
     fn mixer_read(&self, b: &Board, names: &[String]) -> Result<mx::MixerSetup, Error> {
+        let profile = match b.variant {
+            Variant::Inav => Some(self.inav_mixer_profile(b)?),
+            Variant::Betaflight => None,
+        };
         let settings = self.settings_read(b, names)?;
         Ok(match b.variant {
             Variant::Inav => {
                 let max = self.inav_max_motors(b)?;
                 let p = self.msp_ask(b, mx::cmd::MOTOR_MIXER, &[], false)?;
+                // Settings and rules read across a switch would mix two
+                // mixer profiles.
+                if self.inav_mixer_profile(b)? != profile.unwrap_or_default() {
+                    return Err(Error::Rejected(
+                        "the board switched mixer profile while reading: read again".into(),
+                    ));
+                }
                 mx::MixerSetup {
                     settings,
                     rules: mx::inav_rules(&p, max),
                     max_motors: Some(max),
+                    mixer_profile: profile,
                     bf_mode: None,
                     layouts: mx::inav_layouts(),
                 }
@@ -782,6 +833,7 @@ impl Gcs {
                     settings,
                     rules: mx::bf_rules(mode),
                     max_motors: None,
+                    mixer_profile: None,
                     bf_mode: Some(mode),
                     layouts: mx::bf_layouts(),
                 }

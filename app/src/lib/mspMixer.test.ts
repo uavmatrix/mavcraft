@@ -49,5 +49,7 @@ describe("MSP mixer", () => {
     expect(parseWeight("")).toBeNull();
     expect(sameRules(QUADX, QUADX.map((r) => ({ ...r, roll: r.roll + 0.0001 })))).toBe(true);
     expect(sameRules(QUADX, QUADX.slice(1))).toBe(false);
+    expect(sameRules([{ ...QUADX[0], roll: -1.667 }], [{ ...QUADX[0], roll: -1.668 }])).toBe(true);
+    expect(sameRules([{ ...QUADX[0], roll: -1.667 }], [{ ...QUADX[0], roll: -1.669 }])).toBe(false);
   });
 });

@@ -60,8 +60,8 @@ export function parseWeight(s: string): number | null {
   return n >= -2 && n <= 2 ? n || 0 : null;
 }
 
-/** Two rule tables the same to 0.001. */
+/** Two rule tables the same to 0.001, one step either way (iNav reads weights back truncated from a float). */
 export function sameRules(a: MspMotorRule[], b: MspMotorRule[]): boolean {
-  const k = (r: MspMotorRule) => [r.throttle, r.roll, r.pitch, r.yaw].map((w) => Math.round(w * 1000)).join();
-  return a.length === b.length && a.every((r, i) => k(r) === k(b[i]));
+  const k = (r: MspMotorRule) => [r.throttle, r.roll, r.pitch, r.yaw].map((w) => Math.round(w * 1000));
+  return a.length === b.length && a.every((r, i) => k(r).every((v, j) => Math.abs(v - k(b[i])[j]) <= 1));
 }
