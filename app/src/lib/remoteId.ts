@@ -156,25 +156,38 @@ export function luhn36(s: string): string | null {
 const printable = (s: string) => /^[\x21-\x7e]*$/.test(s);
 
 /**
- * What is wrong with an operator id as typed, or null. EU numbers are the
- * country (3 capitals), 12 characters and a check character, then "-" and the
- * 3 secret characters, which are checked but never broadcast.
+ * An EU-format operator number split into its 16 public and 3 secret
+ * characters, in canonical case (country in capitals, the rest lower case),
+ * or null. EU and UK ("GBR") numbers share the format: the country, 12
+ * characters and a check character, then the 3 secret characters, typed with
+ * "-", a space or nothing in between.
+ */
+function euStyleParts(s: string): { pub: string; secret: string } | null {
+  const m = /^([A-Za-z]{3})([0-9A-Za-z]{13})[- ]?([0-9A-Za-z]{3})$/.exec(s);
+  if (!m) return null;
+  return { pub: m[1].toUpperCase() + m[2].toLowerCase(), secret: m[3].toLowerCase() };
+}
+
+/**
+ * What is wrong with an operator id as typed, or null. An EU or UK number's 3
+ * secret characters are checked but never broadcast, whatever region is
+ * picked and however the number was typed.
  */
 export function operatorIdProblem(region: Region, typed: string): IdProblem | null {
   const s = typed.trim();
   if (!s) return null;
+  const eu = euStyleParts(s);
+  if (eu) return luhn36(eu.pub.slice(3, 15) + eu.secret) === eu.pub[15] ? null : "checksum";
   if (!printable(s)) return "bad_chars";
-  if (region !== "eu") return s.length > 20 ? "too_long" : null;
-  const m = /^([A-Z]{3})([0-9a-z]{12})([0-9a-z])-([0-9a-z]{3})$/.exec(s);
-  if (!m) return "format";
-  return luhn36(m[2] + m[4]) === m[3] ? null : "checksum";
+  if (region === "eu") return "format";
+  return s.length > 20 ? "too_long" : null;
 }
 
 /** The part of an operator id that is broadcast. */
 export function operatorIdBroadcast(region: Region, typed: string): string | null {
   const s = typed.trim();
   if (!s || operatorIdProblem(region, s)) return null;
-  return region === "eu" ? s.split("-")[0] : s;
+  return euStyleParts(s)?.pub ?? s;
 }
 
 /**

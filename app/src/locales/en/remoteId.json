@@ -106,14 +106,14 @@
     "region": "Rules",
     "regionHelp": {
       "faa": "US rules: your live position is required.",
-      "eu": "EU rules: EU operator number with its check, takeoff or fixed location allowed.",
-      "other": "Other countries: IDs sent as typed."
+      "eu": "EU and UK rules: operator number with its check, takeoff or fixed location allowed.",
+      "other": "Other countries: IDs sent as typed. An EU or UK operator number never sends its 3 secret characters."
     },
     "operatorId": "Operator ID",
     "operatorIdHelp": {
       "faa": "Optional in the US (FAA registration number).",
-      "eu": "Your full EU operator number with the 3 secret characters after the dash. Only the first 16 characters are broadcast.",
-      "other": "Your operator registration number, up to 20 characters."
+      "eu": "Your full EU or UK operator number with the 3 secret characters at the end. Only the first 16 characters are broadcast.",
+      "other": "Your operator registration number, up to 20 characters. For an EU or UK number, only the first 16 characters are broadcast."
     },
     "euBroadcast": "Valid. Broadcast as {{id}}.",
     "selfId": "Description",
