@@ -1,13 +1,15 @@
 // What the 2D Plan map draws and edits, in 3D: the survey area with its
 // flight preview and draggable corners (drag a midpoint to add one,
 // right-click a corner to remove it), the landing pattern with its touchdown
-// and loiter handles, "Send to fleet" routes, mission loiter circles, and the
+// and loiter handles, the package delivery point (drag it; a click on the
+// ground moves it too, lib/planClick.ts), "Send to fleet" routes, mission loiter circles, and the
 // fence corners and rally points while that list is open. Same stores and
 // rules as the 2D layers. New shapes start in the middle of the 3D view.
 import i18n from "../../i18n";
 import { planViewFn, setPlanView, updateRally, updateZone, useGeo } from "../../lib/geofence";
 import { landingGeometry, withLoiterAt } from "../../lib/landing";
 import { landingInsertion, useLanding } from "../../lib/landingState";
+import { deliveryInsertion, useDelivery } from "../../lib/deliveryState";
 import { isNavWithPosition } from "../../lib/mission";
 import { destination } from "../../lib/mapTools";
 import { planSurvey, type LatLon } from "../../lib/survey";
@@ -118,6 +120,24 @@ export function plan3d(scene: Scene3D) {
       out.push({ k: "ld-h-land", icon: DOT(PATH), at: ll(lp.land), size: 16, handle: "ld-land", label: i18n.t("landing.map.touchdown") });
       out.push({ k: "ld-h-loiter", icon: DOT(AREA), at: ll(g.loiter), size: 16, handle: "ld-loiter", label: `${lp.loiter ? "⟳ " : ""}${fmtNum("alt", lp.approachAlt, 0)} ${unitOf("alt")}` });
     }
+    // Package delivery: the drop point (draggable), a ring, and the line from where the vehicle comes from.
+    const dl = useDelivery.getState().delivery;
+    if (dl) {
+      const at = deliveryInsertion(app.mission, useDelivery.getState().block).at;
+      let from: LatLon | null = null;
+      for (let i = Math.min(at, app.mission.length) - 1; i >= 0; i--) {
+        const it = app.mission[i];
+        if (isNavWithPosition(it) || (i === 0 && it.x !== 0)) {
+          from = { lat: it.x, lon: it.y };
+          break;
+        }
+      }
+      if (from) out.push({ k: "dl-approach", line: [ll(from), ll(dl.at)], color: PATH, width: 1.2, dash: 8, alpha: 0.6 });
+      out.push({ k: "dl-ring", line: circle(dl.at, 6), color: AREA, width: 2, dash: 6 });
+      const alt = `${fmtNum("alt", dl.dropAlt, 0)} ${unitOf("alt")}`;
+      const text = dl.method === "place" ? i18n.t("delivery.map.place") : `${i18n.t(`delivery.method.${dl.method}`)} · ${alt}`;
+      out.push({ k: "dl-h-point", icon: HANDLE(AREA, "#fff", 16), at: ll(dl.at), size: 16, handle: "dl-point", label: text });
+    }
     // Send to fleet: each vehicle's route, where it starts, and where two come too close.
     const fm = useFleetMission.getState();
     if (fm.open && fm.plan) {
@@ -201,6 +221,11 @@ export function plan3d(scene: Scene3D) {
       l.set({ pattern: what === "land" ? { ...l.pattern, land: p } : withLoiterAt(l.pattern, p) });
       return;
     }
+    if (kind === "dl") {
+      const d = useDelivery.getState().delivery;
+      if (d && ev === "move" && p) useDelivery.getState().set({ delivery: { ...d, at: p } });
+      return;
+    }
     if (kind === "gz") {
       if (ev === "click") useGeo.getState().set({ sel: { kind: "zone", i: Number(what) } });
       return;
@@ -264,6 +289,7 @@ export function plan3d(scene: Scene3D) {
     useSurvey.subscribe((s, p) => (s.shape !== p.shape || s.block !== p.block) && schedule()),
     useSurveyPrefs.subscribe(schedule),
     useLanding.subscribe((s, p) => (s.pattern !== p.pattern || s.block !== p.block) && schedule()),
+    useDelivery.subscribe((s, p) => (s.delivery !== p.delivery || s.block !== p.block) && schedule()),
     useFleetMission.subscribe((s, p) => (s.plan !== p.plan || s.open !== p.open) && schedule()),
     useGeo.subscribe((s, p) => (s.zones !== p.zones || s.rally !== p.rally || s.sel !== p.sel || s.layer !== p.layer) && schedule()),
     useApp.subscribe((s, p) => s.mission !== p.mission && schedule()),

@@ -438,6 +438,8 @@ export interface Telemetry {
   sub?: SubTelemetry;
   /** Parachute released or refused, from the vehicle's text. */
   chute?: ChuteTelemetry;
+  /** Gripper, winch and payload place news (core delivery.rs). */
+  delivery?: DeliveryTelemetry;
   seq: number;
 }
 
@@ -449,6 +451,38 @@ export interface ChuteTelemetry {
   released_age_ms: number;
   refused: "landed" | "too_low" | null;
   refused_ms: number;
+}
+
+/** Gripper, winch and payload place (core delivery.rs). */
+export interface DeliveryTelemetry {
+  winch: WinchTelemetry | null;
+  gripper: "grabbing" | "grabbed" | "releasing" | "released" | null;
+  gripper_ms: number;
+  place: "landed" | "releasing" | "max_descent" | "abort_gripper_open" | "manual_release" | null;
+  place_ms: number;
+}
+
+/** The latest WINCH_STATUS. */
+export interface WinchTelemetry {
+  /** Line out, m. */
+  line_m: number;
+  /** m/s, positive lowering. */
+  speed: number;
+  tension: number | null;
+  voltage: number | null;
+  current: number | null;
+  temp: number | null;
+  flags: number;
+  healthy: boolean;
+  at_ms: number;
+  age_ms: number;
+}
+
+export type WinchCmd = { kind: "relax" } | { kind: "stop" } | { kind: "rate"; mps: number } | { kind: "length"; m: number } | { kind: "wind_in" };
+
+export interface AbortResult {
+  mode: string | null;
+  winding_in: boolean;
 }
 
 /** Where the parachute ground test moved the release. */
@@ -1598,6 +1632,12 @@ export const core = {
   parachute: (action: "enable" | "disable" | "release", expect?: number) => invoke<void>("parachute", expect === undefined ? { action } : { action, expect }),
   /** Move the parachute release output and back while disarmed (no release through the autopilot). */
   parachuteTest: (holdMs: number) => invoke<ChuteOutput>("parachute_test", { holdMs }),
+  /** Open or close the gripper (ArduPilot GRIP_*). A release only behind a hold. `expect`: the vehicle confirmed for. */
+  gripper: (action: "release" | "grab", expect?: number) => invoke<void>("gripper", expect === undefined ? { action } : { action, expect }),
+  /** Drive the winch (ArduCopter WINCH_*). */
+  winch: (cmd: WinchCmd, expect?: number) => invoke<void>("winch", expect === undefined ? { cmd } : { cmd, expect }),
+  /** Abort a drop: leave the mission for the hold mode and wind the winch line in. */
+  abortDelivery: (expect?: number) => invoke<AbortResult>("abort_delivery", expect === undefined ? {} : { expect }),
   /** PX4 offboard actuator `index` (1..6) to `value` in -1..1 (MAV_CMD_DO_SET_ACTUATOR). */
   setActuator: (index: number, value: number) => invoke<void>("set_actuator", { index, value }),
   /** `instance` is 0-based, as ArduPilot numbers relays. */

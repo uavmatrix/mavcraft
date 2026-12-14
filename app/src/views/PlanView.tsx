@@ -32,6 +32,8 @@ import { useGeo } from "../lib/geofence";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
 import { SurveyMenu, SurveyPanel } from "../components/SurveyPanel";
 import { LandingButton, LandingPanel } from "../components/LandingPanel";
+import { DeliveryButton, DeliveryPanel } from "../components/DeliveryPanel";
+import { fitWinchHolds, pv, winchTiming } from "../lib/delivery";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
 import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
@@ -194,7 +196,11 @@ export function PlanView() {
     if (severe.length) s.toast("warn", t("airspace.uploadWarn", { name: airspaceTitle(severe[0].airspace), count: severe.length }));
     // The vehicle the plan goes to: the chip next to Write follows this one write.
     const sysid = live.t?.sysid ?? 0;
-    const plan = ensureHome(items);
+    // Winch drops get holds long enough for this vehicle's winch (planned offline or for another one).
+    const params = useApp.getState().params;
+    const fit = pv(params, "WINCH_RATE_MAX") !== undefined ? fitWinchHolds(ensureHome(items), winchTiming(params)) : null;
+    const plan = fit?.changed ? fit.mission : ensureHome(items);
+    if (fit?.changed) s.toast("info", t("delivery.holdsFitted", { count: fit.changed }));
     const epoch = startWrite(sysid);
     try {
       const r = await core.missionUpload(plan);
@@ -402,6 +408,7 @@ export function PlanView() {
         </div>
         {layer === "mission" && <SurveyPanel sel={sel} />}
         {layer === "mission" && <LandingPanel />}
+        {layer === "mission" && <DeliveryPanel />}
         {layer === "mission" && <FleetMissionPanel />}
         {layer === "mission" && <MissionLibraryPanel plan={planNow} onOpen={(r) => apply(r)} />}
         <ImportPanel />
@@ -467,6 +474,7 @@ export function PlanView() {
               </button>
               <SurveyMenu />
               <LandingButton />
+              <DeliveryButton />
               <Sep />
               <button className="btn btn-ghost h-6 w-6 p-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
                 <ArrowUp size={13} />
