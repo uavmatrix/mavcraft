@@ -15,7 +15,7 @@
 use std::net::UdpSocket;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -38,6 +38,9 @@ fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     }
     panic!("timed out after {timeout:?} waiting for {what}");
 }
+
+/// Where SITL's console output goes, shown when the copter goes quiet.
+static SITL_LOG: OnceLock<PathBuf> = OnceLock::new();
 
 struct Sitl {
     child: Child,
@@ -92,6 +95,47 @@ fn hears(gcs: &Gcs, secs: u64) -> bool {
     false
 }
 
+/// Fails with what the link looked like when the copter isn't heard within
+/// `secs`: our side (link, target, telemetry count, recent link events) and
+/// SITL's console (which ports it accepted or closed).
+fn assert_hears(gcs: &Gcs, events: &Mutex<Vec<CoreEvent>>, secs: u64, what: &str) {
+    if hears(gcs, secs) {
+        return;
+    }
+    let link: Vec<String> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| {
+            matches!(
+                e,
+                CoreEvent::LinkOpened { .. }
+                    | CoreEvent::LinkClosed { .. }
+                    | CoreEvent::VehicleFound { .. }
+                    | CoreEvent::VehicleLost { .. }
+            )
+        })
+        .map(|e| format!("{e:?}"))
+        .collect();
+    let console = SITL_LOG
+        .get()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .unwrap_or_default();
+    let tail: Vec<&str> = console.lines().rev().take(40).collect();
+    panic!(
+        "{what}: the copter wasn't heard in {secs} s\n\
+         link {:?}, connected {}, target {:?}, telemetry seq {}\n\
+         last link events:\n  {}\n\
+         SITL console (last lines):\n  {}",
+        gcs.link_url(),
+        gcs.is_connected(),
+        gcs.target(),
+        gcs.telemetry().seq,
+        link[link.len().saturating_sub(12)..].join("\n  "),
+        tail.into_iter().rev().collect::<Vec<_>>().join("\n  "),
+    );
+}
+
 #[test]
 fn ardupilot_link_tools_sitl() {
     let Ok(bin) = std::env::var("ARDUPILOT_SITL") else {
@@ -101,13 +145,16 @@ fn ardupilot_link_tools_sitl() {
     let dir = std::env::temp_dir().join(format!("mavcraft-sitl-link-tools-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("console.txt");
+    let console = std::fs::File::create(&log).unwrap();
+    let _ = SITL_LOG.set(log);
     let mut c = Command::new(bin);
     c.current_dir(&dir)
         .args(["--model", "+", "--speedup", "1", "-w"])
         .arg(format!("-I{INSTANCE}"))
         .args(["--home", "-35.363261,149.165230,584,353"])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .stdout(Stdio::from(console.try_clone().unwrap()))
+        .stderr(Stdio::from(console));
     if let Ok(p) = std::env::var("ARDUPILOT_PARAMS") {
         c.args(["--defaults", &p]);
     }
@@ -217,7 +264,7 @@ fn ardupilot_link_tools_sitl() {
     sleep(Duration::from_secs(1));
     gcs.set_signing(&signed(&hex)).unwrap();
     reconnect(&gcs);
-    assert!(hears(&gcs, 20), "signed link: the copter is heard");
+    assert_hears(&gcs, &events, 20, "signed link");
     ensure_params(&gcs, "over the signed link");
     assert_eq!(
         gcs.set_param("RTL_ALT", 3000.0).unwrap(),
@@ -228,7 +275,7 @@ fn ardupilot_link_tools_sitl() {
     // No key on our side: we still hear it, but it ignores what we send.
     gcs.set_signing(&SigningSettings::default()).unwrap();
     reconnect(&gcs);
-    assert!(hears(&gcs, 20), "the copter is heard without a key");
+    assert_hears(&gcs, &events, 20, "without a key");
     gcs.send(&param_set("RTL_ALT", 3500.0))
         .expect("sent unsigned");
     sleep(Duration::from_secs(2));
@@ -266,7 +313,7 @@ fn ardupilot_link_tools_sitl() {
     // Back to the right key: neither write got through.
     gcs.set_signing(&signed(&hex)).unwrap();
     reconnect(&gcs);
-    assert!(hears(&gcs, 20));
+    assert_hears(&gcs, &events, 20, "back to the right key");
     assert_eq!(
         gcs.fetch_params().map(|_| gcs.param("RTL_ALT")).unwrap(),
         Some(3000.0),
@@ -281,12 +328,12 @@ fn ardupilot_link_tools_sitl() {
     wait_until("TCP", Duration::from_secs(30), || {
         gcs.connect(&tcp()).is_ok()
     });
-    assert!(hears(&gcs, 20));
+    assert_hears(&gcs, &events, 20, "SERIAL0, to remove the key");
     gcs.send_signing_key(None).unwrap();
     sleep(Duration::from_secs(1));
     gcs.set_signing(&SigningSettings::default()).unwrap();
     reconnect(&gcs);
-    assert!(hears(&gcs, 20));
+    assert_hears(&gcs, &events, 20, "key removed, unsigned");
     ensure_params(&gcs, "over the unsigned link");
     assert_eq!(
         gcs.set_param("RTL_ALT", 1500.0).unwrap(),
