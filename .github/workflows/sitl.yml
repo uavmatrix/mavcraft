@@ -250,10 +250,51 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_orbit -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_high_latency -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
-          cargo test -p mavcraft-core --test ardupilot_sitl_parachute -- --nocapture
-          cargo test -p mavcraft-core --test ardupilot_sitl_delivery -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_rates -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
+
+  # Parachute and package delivery (gripper, winch, payload place): its own
+  # job, as the delivery flight alone takes about 6 minutes.
+  payload:
+    name: Parachute and package delivery SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
+          cargo test -p mavcraft-core --test ardupilot_sitl_parachute -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_delivery -- --nocapture
 
   # DroneCAN through the copter (MAV_CMD_CAN_FORWARD) to a SITL AP_Periph GPS
   # node on the simulated CAN bus. Its own job, so the run doesn't get longer.
@@ -952,7 +993,7 @@ jobs:
   summary:
     name: SITL summary
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
-    needs: [copter, controls, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, msp, video, app-smoke]
+    needs: [copter, controls, payload, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, msp, video, app-smoke]
     runs-on: ubuntu-22.04
     steps:
       - name: Results
@@ -962,7 +1003,7 @@ jobs:
           python3 - <<'PY'
           import json, os, sys
           names = {
-              "copter": "ArduCopter", "controls": "ArduCopter controls and joystick",
+              "copter": "ArduCopter", "controls": "ArduCopter controls and joystick", "payload": "Parachute and package delivery",
               "dronecan": "DroneCAN", "follow-tracker": "Follow-me, AntennaTracker, swarm",
               "heli": "ArduCopter heli", "sub": "ArduSub",
               "plane-rover": "ArduPlane, QuadPlane and Rover", "frames": "Copter frames, Rover and boats",
