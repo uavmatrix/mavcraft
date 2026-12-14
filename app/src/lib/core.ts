@@ -1784,9 +1784,11 @@ export const core = {
   /** iNav/Betaflight: save the board's settings to its flash. */
   mspSave: () => invoke<void>("msp_save"),
   mspInavPorts: () => invoke<MspInavPort[]>("msp_inav_ports"),
-  mspSetInavPorts: (ports: MspInavPort[]) => invoke<void>("msp_set_inav_ports", { ports }),
+  /** Write ports, save, and read them all back, on one board. */
+  mspApplyInavPorts: (ports: MspInavPort[]) => invoke<MspInavPort[]>("msp_apply_inav_ports", { ports }),
   mspBfSettings: (names: string[]) => invoke<MspBfSetting[]>("msp_bf_settings", { names }),
-  mspBfSet: (name: string, value: string) => invoke<void>("msp_bf_set", { name, value }),
+  /** Set settings, save, and read `names` back, on one board. */
+  mspApplyBfSettings: (changes: [string, string][], names: string[]) => invoke<MspBfSetting[]>("msp_apply_bf_settings", { changes, names }),
   /** Pick a node firmware image: [path, file name, bytes], or null when cancelled. */
   canFirmwarePick: () => invoke<[string, string, number] | null>("can_firmware_pick"),
   canFirmware: (bus: number, node: number, path: string) => invoke<void>("can_firmware", { bus, node, path }),

@@ -1961,7 +1961,8 @@
         "functions": "Functions",
         "addFn": "Add…",
         "unused": "Not used",
-        "removeFn": "Remove"
+        "removeFn": "Remove",
+        "notKept": "Saved, but the board didn't keep every change. It now shows what the board holds."
       }
     }
   },

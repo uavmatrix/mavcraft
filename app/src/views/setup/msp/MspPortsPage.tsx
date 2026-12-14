@@ -58,6 +58,8 @@ function InavPorts() {
   const [edit, setEdit] = useState<MspInavPort[] | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
+  // A save that failed part way: changes may be in the board's memory only.
+  const [pending, setPending] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -84,13 +86,19 @@ function InavPorts() {
   const save = async () => {
     setBusy(true);
     setMsg(null);
+    const want = changed;
     try {
-      await core.mspSetInavPorts(changed);
-      await core.mspSave();
-      await load();
-      setMsg({ ok: true, text: t("setup.msp.ports.saved") });
+      // Write, save and read back in one call, pinned to this board.
+      const back = await core.mspApplyInavPorts(want);
+      setBoard(back);
+      setEdit(back);
+      setPending(false);
+      const kept = want.every((p) => back.some((b) => JSON.stringify(b) === JSON.stringify(p)));
+      setMsg(kept ? { ok: true, text: t("setup.msp.ports.saved") } : { ok: false, text: t("setup.msp.ports.notKept") });
     } catch (e) {
       const err = errorText(e);
+      // Some of it may be in the board's memory but not saved: keep Save on.
+      setPending(true);
       await load();
       setMsg({ ok: false, text: err });
     } finally {
@@ -101,7 +109,7 @@ function InavPorts() {
   return (
     <div>
       <Lead>{t("setup.msp.ports.inavLead")}</Lead>
-      <Header dirty={changed.length > 0} busy={busy || !!problem} msg={msg} onSave={() => void save()} onUndo={() => setEdit(board)} />
+      <Header dirty={changed.length > 0 || pending} busy={busy || !!problem} msg={msg} onSave={() => void save()} onUndo={() => setEdit(board)} />
       {problem && <p className="px-3 pb-2 text-[11px] text-bad">{problem.kind === "share" ? t("setup.msp.ports.inavShare", { port: inavPortName(problem.port) }) : t(`setup.msp.ports.${problem.kind}`)}</p>}
       <SectionTitle>{t("setup.msp.ports.ports")}</SectionTitle>
       <div className="grid gap-x-3 gap-y-1.5 px-3 items-center text-xs" style={{ gridTemplateColumns: "84px 1fr auto" }}>
@@ -173,6 +181,8 @@ function BfPorts() {
   const [edit, setEdit] = useState<Record<string, string | null>>({});
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
+  // A save that failed part way: changes may be in the board's memory only.
+  const [pending, setPending] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -196,15 +206,20 @@ function BfPorts() {
   const save = async () => {
     setBusy(true);
     setMsg(null);
+    const want = { ...edit };
     try {
-      for (const n of changed) await core.mspBfSet(n, edit[n]!);
-      await core.mspSave();
-      // Betaflight drops port claims that clash when it reloads its settings.
-      const after = await load();
-      const dropped = after ? changed.filter((n) => after[n]?.value !== edit[n]) : [];
+      // Set, save and read everything back in one call, pinned to this board.
+      const back = bfByName(await core.mspApplyBfSettings(changed.map((n) => [n, want[n]!] as [string, string]), bfSettingNames()));
+      setBoard(back);
+      setEdit(Object.fromEntries(Object.values(back).map((x) => [x.name, x.value])));
+      setPending(false);
+      // Betaflight drops clashing port claims when it reloads its settings,
+      // including ones not edited here: compare every setting.
+      const dropped = Object.keys(want).filter((n) => want[n] != null && back[n]?.value !== want[n]);
       setMsg(dropped.length ? { ok: false, text: t("setup.msp.ports.bfDropped", { names: dropped.join(", ") }) } : { ok: true, text: t("setup.msp.ports.saved") });
     } catch (e) {
       const err = errorText(e);
+      setPending(true);
       await load();
       setMsg({ ok: false, text: err });
     } finally {
@@ -231,7 +246,7 @@ function BfPorts() {
   return (
     <div>
       <Lead>{t("setup.msp.ports.bfLead")}</Lead>
-      <Header dirty={changed.length > 0} busy={busy} msg={msg} onSave={() => void save()} onUndo={() => setEdit(Object.fromEntries(Object.values(board).map((x) => [x.name, x.value])))} />
+      <Header dirty={changed.length > 0 || pending} busy={busy} msg={msg} onSave={() => void save()} onUndo={() => setEdit(Object.fromEntries(Object.values(board).map((x) => [x.name, x.value])))} />
       {[...shared].map(([port, keys]) => (
         <p key={port} className="px-3 pb-2 text-[11px] text-warn">
           {t("setup.msp.ports.bfShared", { port, features: keys.map((k) => t(`setup.msp.ports.bf.${k}`)).join(", ") })}

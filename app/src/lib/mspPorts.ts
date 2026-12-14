@@ -9,7 +9,11 @@ export const INAV_BAUDS = [0, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 11520
 
 export type InavBaud = "msp_baud" | "gps_baud" | "telemetry_baud" | "peripheral_baud";
 
-/** iNav port functions (serialPortFunction_e) offered, and the baud each runs at. */
+/**
+ * iNav port functions (serialPortFunction_e) offered, and the baud field
+ * each driver opens its port with (its openSerialPort call); null where the
+ * driver uses a fixed rate (SmartPort, IBUS, HoTT, SmartAudio...).
+ */
 export interface InavFunction {
   bit: number;
   key: string;
@@ -22,27 +26,27 @@ export const INAV_FUNCTIONS: InavFunction[] = [
   { bit: 1 << 6, key: "rx", group: "rx", baud: null },
   { bit: 1 << 8, key: "mavlink", group: "telemetry", baud: "telemetry_baud" },
   { bit: 1 << 4, key: "ltm", group: "telemetry", baud: "telemetry_baud" },
-  { bit: 1 << 5, key: "smartport", group: "telemetry", baud: "telemetry_baud" },
-  { bit: 1 << 9, key: "ibus", group: "telemetry", baud: "telemetry_baud" },
-  { bit: 1 << 3, key: "hott", group: "telemetry", baud: "telemetry_baud" },
-  { bit: 1 << 23, key: "smartportMaster", group: "telemetry", baud: "telemetry_baud" },
+  { bit: 1 << 5, key: "smartport", group: "telemetry", baud: null },
+  { bit: 1 << 9, key: "ibus", group: "telemetry", baud: null },
+  { bit: 1 << 3, key: "hott", group: "telemetry", baud: null },
+  { bit: 1 << 23, key: "smartportMaster", group: "telemetry", baud: null },
   { bit: 1 << 1, key: "gps", group: "sensor", baud: "gps_baud" },
-  { bit: 1 << 16, key: "rangefinder", group: "sensor", baud: "peripheral_baud" },
-  { bit: 1 << 14, key: "opticalFlow", group: "sensor", baud: "peripheral_baud" },
-  { bit: 1 << 18, key: "escSerial", group: "sensor", baud: "peripheral_baud" },
+  { bit: 1 << 16, key: "rangefinder", group: "sensor", baud: null },
+  { bit: 1 << 14, key: "opticalFlow", group: "sensor", baud: "gps_baud" },
+  { bit: 1 << 18, key: "escSerial", group: "sensor", baud: null },
   { bit: 1 << 7, key: "blackbox", group: "peripheral", baud: "peripheral_baud" },
-  { bit: 1 << 11, key: "smartAudio", group: "peripheral", baud: "peripheral_baud" },
-  { bit: 1 << 12, key: "tramp", group: "peripheral", baud: "peripheral_baud" },
-  { bit: 1 << 17, key: "ffpv", group: "peripheral", baud: "peripheral_baud" },
+  { bit: 1 << 11, key: "smartAudio", group: "peripheral", baud: null },
+  { bit: 1 << 12, key: "tramp", group: "peripheral", baud: null },
+  { bit: 1 << 17, key: "ffpv", group: "peripheral", baud: null },
   { bit: 1 << 25, key: "mspOsd", group: "peripheral", baud: "peripheral_baud" },
-  { bit: 1 << 21, key: "djiOsd", group: "peripheral", baud: "peripheral_baud" },
+  { bit: 1 << 21, key: "djiOsd", group: "peripheral", baud: null },
   { bit: 1 << 20, key: "frskyOsd", group: "peripheral", baud: "peripheral_baud" },
-  { bit: 1 << 10, key: "runcam", group: "peripheral", baud: "peripheral_baud" },
-  { bit: 1 << 22, key: "servoSerial", group: "peripheral", baud: "peripheral_baud" },
+  { bit: 1 << 10, key: "runcam", group: "peripheral", baud: null },
+  { bit: 1 << 22, key: "servoSerial", group: "peripheral", baud: null },
   { bit: 1 << 26, key: "gimbal", group: "peripheral", baud: "peripheral_baud" },
   { bit: 1 << 27, key: "headtracker", group: "peripheral", baud: "peripheral_baud" },
-  { bit: 1 << 19, key: "sim", group: "peripheral", baud: "peripheral_baud" },
-  { bit: 1 << 15, key: "log", group: "peripheral", baud: "peripheral_baud" },
+  { bit: 1 << 19, key: "sim", group: "peripheral", baud: "telemetry_baud" },
+  { bit: 1 << 15, key: "log", group: "peripheral", baud: null },
 ];
 
 const MSP = 1 << 0;

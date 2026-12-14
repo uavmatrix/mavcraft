@@ -193,11 +193,37 @@ impl Gcs {
     /// iNav resets the whole setup when it finds them broken) and read them
     /// back. Not saved until [`Gcs::msp_save`].
     pub fn msp_set_inav_ports(&self, ports: Vec<InavPort>) -> Result<(), Error> {
+        let b = self.msp_inav_board()?;
+        self.inav_set_ports(&b, &ports)
+    }
+
+    /// iNav: write `ports`, save and read every port back, all on the board
+    /// that was active when it started (a vehicle switch in between fails
+    /// the rest instead of reaching another board).
+    pub fn msp_apply_inav_ports(&self, ports: Vec<InavPort>) -> Result<Vec<InavPort>, Error> {
+        let b = self.msp_inav_board()?;
+        if !ports.is_empty() {
+            self.inav_set_ports(&b, &ports)?;
+        }
+        self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
+        Ok(pt::inav_ports(&self.msp_ask(
+            &b,
+            pt::cmd::SERIAL_CONFIG,
+            &[],
+            false,
+        )?))
+    }
+
+    fn msp_inav_board(&self) -> Result<Board, Error> {
         let b = self.msp_board()?;
         if b.variant != Variant::Inav {
             return Err(Error::NotForVehicle("INAV serial ports".into()));
         }
-        let now = pt::inav_ports(&self.msp_ask(&b, pt::cmd::SERIAL_CONFIG, &[], false)?);
+        Ok(b)
+    }
+
+    fn inav_set_ports(&self, b: &Board, ports: &[InavPort]) -> Result<(), Error> {
+        let now = pt::inav_ports(&self.msp_ask(b, pt::cmd::SERIAL_CONFIG, &[], false)?);
         // Only ports the board has, each once.
         let mut ids: Vec<u8> = ports.iter().map(|p| p.id).collect();
         ids.sort_unstable();
@@ -219,8 +245,8 @@ impl Gcs {
             .map(|n| *ports.iter().find(|p| p.id == n.id).unwrap_or(n))
             .collect();
         pt::inav_check(&merged).map_err(Error::Rejected)?;
-        self.msp_write(&b, pt::cmd::SET_SERIAL_CONFIG, &pt::set_inav_ports(&ports))?;
-        let back = pt::inav_ports(&self.msp_ask(&b, pt::cmd::SERIAL_CONFIG, &[], false)?);
+        self.msp_write(b, pt::cmd::SET_SERIAL_CONFIG, &pt::set_inav_ports(ports))?;
+        let back = pt::inav_ports(&self.msp_ask(b, pt::cmd::SERIAL_CONFIG, &[], false)?);
         if ports.iter().all(|p| back.contains(p)) {
             Ok(())
         } else {
@@ -234,19 +260,38 @@ impl Gcs {
     /// A setting this build doesn't have comes back with no value.
     pub fn msp_bf_settings(&self, names: Vec<String>) -> Result<Vec<BfSetting>, Error> {
         let b = self.msp_bf_board()?;
+        self.bf_read(&b, names)
+    }
+
+    /// Betaflight: set each of `changes`, save, and read `names` back, all
+    /// on the board that was active when it started.
+    pub fn msp_apply_bf_settings(
+        &self,
+        changes: Vec<(String, String)>,
+        names: Vec<String>,
+    ) -> Result<Vec<BfSetting>, Error> {
+        let b = self.msp_bf_board()?;
+        for (n, v) in &changes {
+            self.bf_set(&b, n, v)?;
+        }
+        self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
+        self.bf_read(&b, names)
+    }
+
+    fn bf_read(&self, b: &Board, names: Vec<String>) -> Result<Vec<BfSetting>, Error> {
         let mut out = Vec::with_capacity(names.len());
         for name in names {
             if !pt::bf_token_ok(&name) {
                 return Err(Error::Rejected(format!("invalid setting name {name:?}")));
             }
-            let value = match self.msp_ask(&b, pt::cmd::BF_CLI_SETTING, name.as_bytes(), false) {
+            let value = match self.msp_ask(b, pt::cmd::BF_CLI_SETTING, name.as_bytes(), false) {
                 Ok(a) => pt::bf_value(&name, &a),
                 // An MSP error frame: no such setting in this build.
                 Err(Error::Rejected(e)) if e.starts_with("the board refused") => None,
                 Err(e) => return Err(e),
             };
             let values = match value {
-                Some(_) => pt::bf_info_values(&self.msp_bf_info(&b, &name)?),
+                Some(_) => pt::bf_info_values(&self.msp_bf_info(b, &name)?),
                 None => Vec::new(),
             };
             out.push(BfSetting {
@@ -262,12 +307,16 @@ impl Gcs {
     /// until [`Gcs::msp_save`].
     pub fn msp_bf_set(&self, name: &str, value: &str) -> Result<(), Error> {
         let b = self.msp_bf_board()?;
+        self.bf_set(&b, name, value)
+    }
+
+    fn bf_set(&self, b: &Board, name: &str, value: &str) -> Result<(), Error> {
         if !pt::bf_token_ok(name) || !pt::bf_token_ok(value) {
             return Err(Error::Rejected(format!("invalid setting {name} = {value}")));
         }
         let line = format!("{name} = {value}");
         let a = self
-            .msp_write(&b, pt::cmd::BF_CLI_SETTING, line.as_bytes())
+            .msp_write(b, pt::cmd::BF_CLI_SETTING, line.as_bytes())
             .map_err(|e| match e {
                 Error::Rejected(r) if r.starts_with("the board refused") => {
                     Error::Rejected(format!("the board refused {name} = {value}"))

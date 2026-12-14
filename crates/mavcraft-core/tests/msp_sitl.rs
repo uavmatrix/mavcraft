@@ -620,14 +620,12 @@ fn inav_ports(gcs: &Gcs, board: &Sticks) {
     assert!(gcs.msp_set_inav_ports(none).is_err());
     assert_eq!(gcs.msp_inav_ports().unwrap()[2], uart3);
     // Saved and reloaded by iNav: still there.
-    gcs.msp_save().expect("save");
-    wait_until("ports after save", Duration::from_secs(5), || {
-        gcs.msp_inav_ports().is_ok_and(|p| p[2] == uart3)
-    });
+    let back = gcs.msp_apply_inav_ports(vec![]).expect("save");
+    assert_eq!(back[2], uart3);
     let mut clear = uart3;
     clear.functions = 0;
-    gcs.msp_set_inav_ports(vec![clear]).expect("clear port");
-    gcs.msp_save().expect("save");
+    let back = gcs.msp_apply_inav_ports(vec![clear]).expect("clear port");
+    assert_eq!(back[2].functions, 0);
 }
 
 /// Setup › Ports on Betaflight: one setting per feature, by name.
@@ -662,9 +660,25 @@ fn bf_ports(gcs: &Gcs) {
     let e = gcs.msp_bf_set("gps_uart", "UART9").unwrap_err();
     assert!(e.to_string().contains("refused gps_uart = UART9"), "{e}");
     assert!(gcs.msp_bf_set("gps_uart", "UART3\nsave").is_err());
-    gcs.msp_save().expect("save");
-    gcs.msp_bf_set("gps_uart", "NONE").expect("gps off");
-    gcs.msp_save().expect("save");
+    let names = vec!["gps_uart".to_string(), "msp_2_uart".to_string()];
+    let back = gcs
+        .msp_apply_bf_settings(vec![], names.clone())
+        .expect("save");
+    assert_eq!(back[0].value.as_deref(), Some("UART3"));
+    // MSP 2 onto GPS's port: Betaflight keeps MSP and drops the GPS claim
+    // when it reloads its settings (serialDropConflictingAssignments).
+    let back = gcs
+        .msp_apply_bf_settings(vec![("msp_2_uart".into(), "UART3".into())], names.clone())
+        .expect("clash");
+    assert_eq!(
+        (back[0].value.as_deref(), back[1].value.as_deref()),
+        (Some("NONE"), Some("UART3")),
+        "{back:?}"
+    );
+    let back = gcs
+        .msp_apply_bf_settings(vec![("msp_2_uart".into(), "NONE".into())], names)
+        .expect("msp 2 off");
+    assert_eq!(back[1].value.as_deref(), Some("NONE"));
 }
 
 fn item(seq: u16, command: u16, frame: u8, p: [f32; 4], pos: (f64, f64, f32)) -> MissionItem {
