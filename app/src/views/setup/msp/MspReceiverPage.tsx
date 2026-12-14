@@ -13,8 +13,8 @@ import { Lead, pct, useLiveFrame } from "../common";
 type Msg = { ok: boolean; text: string } | null;
 type Edit = { settings: Record<string, string | null>; map: number[]; rxType: string | null };
 
-/** Settings read when the board starts: a change needs a restart. */
-const AT_BOOT = ["receiver_type", "serialrx_provider", "serialrx_inverted", "serialrx_halfduplex", "rx_spi_protocol"];
+/** Settings read when the board starts (rxInit; RSSI picks its source there): a change needs a restart. */
+const AT_BOOT = ["receiver_type", "serialrx_provider", "serialrx_inverted", "serialrx_halfduplex", "rx_spi_protocol", "rssi_channel"];
 
 const toEdit = (r: MspRxSetup): Edit => ({ settings: Object.fromEntries(r.settings.map((s) => [s.name, s.value])), map: r.map, rxType: r.rx_type });
 
@@ -30,6 +30,9 @@ export function MspReceiverPage() {
   // A save that failed part way: changes may be in the board's memory only.
   const [pending, setPending] = useState(false);
   const [restart, setRestart] = useState(false);
+  // A boot-time change written before a save failed: the reload makes it the
+  // baseline, so remember that the board still needs a restart once saved.
+  const [bootPending, setBootPending] = useState(false);
   const key = names.join(",");
 
   const load = useCallback(async () => {
@@ -77,7 +80,7 @@ export function MspReceiverPage() {
     setMsg(null);
     const want = edit;
     const sent = changedSettings;
-    const boot = sent.some((n) => AT_BOOT.includes(n)) || typeChanged;
+    const boot = sent.some((n) => AT_BOOT.includes(n)) || typeChanged || bootPending;
     try {
       // Set, save and read back in one call, pinned to this board.
       const back = await core.mspApplyReceiver({ settings: sent.map((n) => [n, want.settings[n]!] as [string, string]), map: mapChanged ? want.map : null, rx_type: typeChanged ? want.rxType : null }, names);
@@ -87,10 +90,12 @@ export function MspReceiverPage() {
       const got = toEdit(back);
       const kept = sent.every((n) => got.settings[n] === want.settings[n]) && (!mapChanged || got.map.join() === want.map.join()) && (!typeChanged || got.rxType === want.rxType);
       if (boot && kept) setRestart(true);
+      setBootPending(boot && !kept);
       setMsg(kept ? { ok: true, text: t("setup.msp.rx.saved") } : { ok: false, text: t("setup.msp.rx.notKept") });
     } catch (e) {
       const err = errorText(e);
       setPending(true);
+      if (boot) setBootPending(true);
       await load();
       setMsg({ ok: false, text: err });
     } finally {
@@ -123,7 +128,7 @@ export function MspReceiverPage() {
       <Rows>
         {fw === "betaflight" ? (
           <Row label={t("setup.msp.rx.type")}>
-            <select className="input h-6 px-1 text-xs" value={edit.rxType ?? ""} disabled={disabled} onChange={(e) => set({ rxType: e.target.value })}>
+            <select className="input h-6 px-1 text-xs" aria-label={t("setup.msp.rx.type")} value={edit.rxType ?? ""} disabled={disabled} onChange={(e) => set({ rxType: e.target.value })}>
               {edit.rxType == null && <option value="">{t("setup.msp.rx.none")}</option>}
               {bfTypes.map((v) => (
                 <option key={v} value={v}>
@@ -185,7 +190,7 @@ function Field({ s, label, hint, value, disabled, onChange }: { s: MspSetting; l
   if (s.values.length) {
     return (
       <Row label={label} hint={hint}>
-        <select className="input h-6 px-1 text-xs" value={v} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <select className="input h-6 px-1 text-xs" aria-label={label} value={v} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
           {!s.values.includes(v) && <option value={v}>{v}</option>}
           {s.values.map((x) => (
             <option key={x} value={x}>
@@ -198,12 +203,12 @@ function Field({ s, label, hint, value, disabled, onChange }: { s: MspSetting; l
   }
   return (
     <Row label={label} hint={hint}>
-      <NumInput value={v} min={s.min} max={s.max} disabled={disabled} onCommit={onChange} />
+      <NumInput label={label} value={v} min={s.min} max={s.max} disabled={disabled} onCommit={onChange} />
     </Row>
   );
 }
 
-function NumInput({ value, min, max, disabled, onCommit }: { value: string; min: number | null; max: number | null; disabled: boolean; onCommit: (v: string) => void }) {
+function NumInput({ label, value, min, max, disabled, onCommit }: { label: string; value: string; min: number | null; max: number | null; disabled: boolean; onCommit: (v: string) => void }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   const commit = () => {
@@ -217,6 +222,7 @@ function NumInput({ value, min, max, disabled, onCommit }: { value: string; min:
     <input
       className="input h-6 px-1 num text-end text-xs w-24"
       type="number"
+      aria-label={label}
       min={min ?? undefined}
       max={max ?? undefined}
       value={text}
