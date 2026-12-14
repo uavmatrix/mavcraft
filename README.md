@@ -47,7 +47,7 @@ Or point it at [ArduPilot SITL](https://ardupilot.org/dev/docs/sitl-simulator-so
 - **One app for ArduPilot and PX4**, aiming at full Mission Planner depth: setup, calibration, tuning, parameters, logs and tools, not just flying.
 - **Native on all three desktops.** No Mono, no Wine, one universal macOS app for Apple silicon and Intel.
 - **Built for many vehicles.** Fly a fleet with group commands, formation flight, per-vehicle safety checks and a preview before anything is sent.
-- **Video first.** Up to three streams at once over RTSP or RTP/UDP, with a stats overlay, tap-to-aim gimbal control and object tracking (draw a box on the video).
+- **Video first.** Up to three streams at once over RTSP or RTP/UDP, with a stats overlay, tap-to-aim gimbal control, object tracking (draw a box on the video) and finding any spot in the video on the map.
 - **Fast.** The MAVLink link, logging and video run in Rust, so the UI stays smooth with heavy telemetry.
 - **Free and open source** under GPLv3, with no account needed.
 

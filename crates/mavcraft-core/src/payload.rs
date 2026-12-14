@@ -504,6 +504,11 @@ impl Store {
             .map(|c| &mut c.track)
     }
 
+    /// The roll gimbal `device` reports now (degrees), while fresh.
+    pub(crate) fn reported_roll(&self, device: u8) -> Option<f32> {
+        self.attitude(device, Instant::now()).map(|a| a.roll)
+    }
+
     /// The attitude of gimbal `device`, or the only one reported.
     fn attitude(&self, device: u8, now: Instant) -> Option<Attitude> {
         let a = self

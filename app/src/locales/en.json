@@ -2040,7 +2040,24 @@
     },
     "tools": {
       "aim": "Aim: click a spot to turn the gimbal to it",
-      "track": "Track: draw a box around an object, or click it, and the camera follows it"
+      "track": "Track: draw a box around an object, or click it, and the camera follows it",
+      "locate": "Find on map: click a spot to see where it is on the ground"
+    },
+    "locate": {
+      "help": "Click a spot to find it on the map",
+      "notReady": "Find on map waits for this video's vehicle and its gimbal",
+      "noGimbal": "Find on map: no gimbal found on {{name}}",
+      "otherVehicle": "Find on map: this video is tied to {{name}}. Make it the active vehicle to find spots from its camera.",
+      "fromVideo": "Spot from video",
+      "spread": "±{{v}} per 1° of gimbal error",
+      "remove": "Remove spot from video",
+      "why": {
+        "no_position": "Find on map: the vehicle has no position yet",
+        "no_attitude": "Find on map: the gimbal doesn't report where it points yet",
+        "no_terrain": "Find on map: no ground heights here. Go online once, or cache this area for offline use.",
+        "below_ground": "Find on map: the vehicle's altitude is below the ground heights here, so the spot would be wrong",
+        "no_ground": "Find on map: that spot is above the horizon or more than 10 km away"
+      }
     },
     "track": {
       "help": "Draw a box around an object, or click it, to track it",

@@ -65,6 +65,7 @@ pub mod tls;
 pub mod tracker;
 pub mod transponder;
 pub mod uavlink;
+pub mod video_point;
 pub mod view_only;
 pub mod wifi_bridge;
 
