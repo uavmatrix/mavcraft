@@ -3,8 +3,8 @@
 // around home and camera footprints. Same state as the 2D map (useMapTools),
 // drawn draped on the ground and buildings. The 2D map keeps running hidden
 // underneath and does the bookkeeping (footprint polling, ending orbits).
-import { ClassificationType, ColorMaterialProperty, ConstantPositionProperty, ConstantProperty, type Entity, HeightReference, HorizontalOrigin, LabelStyle, PolylineDashMaterialProperty, VerticalOrigin } from "@cesium/engine";
-import { Cartesian2, Cartesian3, Color } from "@cesium/core";
+import { ClassificationType, ColorMaterialProperty, ConstantPositionProperty, ConstantProperty, type Entity, HeightReference, PolygonHierarchy, HorizontalOrigin, LabelStyle, PolylineDashMaterialProperty, VerticalOrigin } from "@cesium/engine";
+import { Cartesian2, Cartesian3, Color, Math as CMath } from "@cesium/core";
 import i18n from "../../i18n";
 import { fmtDist } from "../../lib/fleetPlan";
 import { useFleet, vehicleColor } from "../../lib/fleet";
@@ -45,6 +45,8 @@ class Ring {
   private centre: Entity;
   private arrow: Entity;
   private key = "";
+  private cw = true;
+  private heading = NaN;
   constructor(
     private scene: Scene3D,
     color: string,
@@ -73,10 +75,19 @@ class Ring {
     this.centre.position = new ConstantPositionProperty(ground(lat, lon));
     const [la, lo] = destination(lat, lon, radius, 0);
     this.arrow.position = new ConstantPositionProperty(ground(la, lo));
-    // Clockwise flies east over the north point.
-    this.arrow.billboard!.rotation = new ConstantProperty(cw ? -Math.PI / 2 : Math.PI / 2);
+    this.cw = cw;
+    this.heading = NaN;
     this.arrow.label!.text = new ConstantProperty(i18n.t("mapMenu.orbitCard.label", { r: fmtDist(radius) }));
     this.line.show = this.centre.show = this.arrow.show = true;
+    return true;
+  }
+
+  /** Billboards turn with the screen: keep the arrow along the circle as the camera turns. */
+  turn(cameraHeading: number) {
+    if (!this.key || cameraHeading === this.heading) return false;
+    this.heading = cameraHeading;
+    // Clockwise flies east (90°) over the north point, anticlockwise west.
+    this.arrow.billboard!.rotation = new ConstantProperty(-CMath.toRadians(this.cw ? 90 : 270) + cameraHeading);
     return true;
   }
 
@@ -233,6 +244,9 @@ export function tools3d(scene: Scene3D) {
       if (!ring) rings.set(sysid, (ring = new Ring(scene, vehicleColor(sysid), false)));
       changed = ring.show(o.lat, o.lon, o.radius, o.clockwise) || changed;
     }
+    const hdg = scene.widget.scene.camera.heading;
+    changed = draft.turn(hdg) || changed;
+    for (const ring of rings.values()) changed = ring.turn(hdg) || changed;
     for (const [sysid, ring] of rings)
       if (!orbits[sysid]) {
         ring.remove();
@@ -245,7 +259,7 @@ export function tools3d(scene: Scene3D) {
       if (key !== footKey) {
         footKey = key;
         const pts = footprint(tel.lat, tel.lon, tel.alt_rel, tel.heading, s.hfov, s.vfov).map(([la, lo]) => ground(la, lo));
-        liveFoot.polygon!.hierarchy = new ConstantProperty(pts);
+        liveFoot.polygon!.hierarchy = new ConstantProperty(new PolygonHierarchy(pts));
         liveFootLine.polyline!.positions = new ConstantProperty([...pts, pts[0]]);
         liveFoot.show = liveFootLine.show = true;
         changed = true;

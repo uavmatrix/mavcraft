@@ -958,8 +958,9 @@ export class Scene3D {
     const scene = this.widget.scene;
     let c: Cartesian3 | undefined;
     if (this.tileset && scene.pickPositionSupported) {
-      const hit = scene.pick(pos);
-      if (hit && (hit.tileset === this.tileset || hit.primitive === this.tileset)) c = scene.pickPosition(pos);
+      // Anything drawn over a roof (a POI, a ring, a footprint) is picked first: look under it for the buildings.
+      const hits = scene.drillPick(pos, 5);
+      if (hits.some((hit) => hit && (hit.tileset === this.tileset || hit.primitive === this.tileset))) c = scene.pickPosition(pos);
     }
     if (!c && scene.globe.show) {
       const ray = scene.camera.getPickRay(pos);
