@@ -57,13 +57,25 @@ export function ParamSeg({ name, label, help, options }: { name: string; label: 
 }
 
 /** A select for longer enums. */
-export function ParamSelect({ name, label, help, options }: { name: string; label: string; help?: string; options: { v: number; label: string }[] }) {
+export function ParamSelect({
+  name,
+  label,
+  help,
+  options,
+  disabled,
+}: {
+  name: string;
+  label: string;
+  help?: string;
+  options: { v: number; label: string }[];
+  disabled?: boolean;
+}) {
   const value = useParam(name);
   if (value === undefined) return null;
   const known = enumOption(options, value);
   return (
     <Row label={label} help={help} name={name}>
-      <select className="input pe-6 max-w-[300px]" value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
+      <select className="input pe-6 max-w-[300px]" disabled={disabled} value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
         {!known && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.v} value={o.v}>
@@ -85,6 +97,7 @@ export function ParamNumber({
   step = 1,
   min,
   max,
+  disabled,
 }: {
   name: string;
   label: string;
@@ -94,6 +107,8 @@ export function ParamNumber({
   step?: number;
   min?: number;
   max?: number;
+  /** Shown but not editable (e.g. while armed). */
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const value = useParam(name);
@@ -119,17 +134,18 @@ export function ParamNumber({
   };
   return (
     <Row label={label} help={help} name={name}>
-      <button className="btn h-6 w-6 p-0" onClick={() => bump(-step)}>
+      <button className="btn h-6 w-6 p-0" disabled={disabled} onClick={() => bump(-step)}>
         −
       </button>
       <input
         className="input h-6 w-[72px] text-end num"
+        disabled={disabled}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       />
-      <button className="btn h-6 w-6 p-0" onClick={() => bump(step)}>
+      <button className="btn h-6 w-6 p-0" disabled={disabled} onClick={() => bump(step)}>
         +
       </button>
       {unit && <span className="text-xs text-dim w-6">{unit}</span>}

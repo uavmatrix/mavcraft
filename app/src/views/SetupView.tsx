@@ -56,8 +56,9 @@ import { useFollow } from "../lib/follow";
 import { useRtk } from "../lib/rtk";
 import { HELI_PAGES, heliFrame, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
+import { FirstHoverPage, LoopRatePage, QuicktunePage, RtlPage, VtolPage } from "./setup/plane/PlanePages";
 
-import { SETUP_PAGES, type SetupPage } from "../lib/setupPages";
+import { SETUP_PAGES, VTOL_PAGES, type SetupPage } from "../lib/setupPages";
 import { FOREIGN_PX4_PAGES, foreignPx4 } from "../lib/foreignBoard";
 import { ForeignBoardPage } from "../components/ForeignBoardPage";
 export { SETUP_PAGES, type SetupPage };
@@ -67,16 +68,17 @@ const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(
 const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
 
 /** Pages every vehicle has; the rest are optional hardware or heli pages (always listed, dimmed when the vehicle can't use them).
- *  RTK corrections and the antenna tracker sit with optional hardware but belong to the ground station, so they always show. */
-export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && p !== "rtk" && p !== "tracker");
+ *  QuadPlane pages and the plane's RTL altitude are plane-only. RTK corrections and the antenna tracker sit with optional hardware but belong to the ground station, so they always show. */
+export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && !(VTOL_PAGES as readonly string[]).includes(p) && p !== "rtl" && p !== "rtk" && p !== "tracker");
 
 const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "vehicle", pages: ["frame", "modes"] },
+  { id: "vtol", pages: [...VTOL_PAGES] },
   { id: "heli", pages: [...HELI_PAGES] },
   { id: "sensors", pages: ["accel", "compass", "compassmot"] },
   { id: "radio", pages: ["radio", "joystick"] },
   { id: "motors", pages: ["motors", "esc"] },
-  { id: "safety", pages: ["failsafe", "arming"] },
+  { id: "safety", pages: ["failsafe", "rtl", "arming"] },
   { id: "hardware", pages: ["rtk", "tracker", ...HARDWARE_PAGES] },
   { id: "tuning", pages: [...TUNING_PAGES] },
 ];
@@ -279,7 +281,12 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
               {page === "motors" && <MotorTestPage />}
               {page === "esc" && <EscPage />}
               {page === "failsafe" && <FailsafeSettings />}
+              {page === "rtl" && <RtlPage />}
               {page === "arming" && <ArmingPage />}
+              {page === "vtol" && <VtolPage />}
+              {page === "loopRate" && <LoopRatePage />}
+              {page === "firstHover" && <FirstHoverPage />}
+              {page === "quicktune" && <QuicktunePage />}
             </>
           )}
         </div>

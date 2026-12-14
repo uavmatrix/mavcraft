@@ -1,5 +1,8 @@
 // First-run setup wizard: walks a new vehicle through the core Setup pages in
 // order (frame, sensors, radio, modes, battery, failsafe, motors, arming).
+// Planes add their servo outputs and RTL altitude; QuadPlanes add the VTOL
+// motors and ESCs, the loop rate, the first hover and VTOL Quicktune (rules
+// and their ArduPilot sources in planeSetup.ts).
 // It shows the existing pages; this file only decides which steps apply, which
 // are done, and remembers per vehicle what was skipped or looked over.
 //
@@ -11,9 +14,30 @@ import type { Firmware, VehicleClass } from "./core";
 import { hardwarePageApplies } from "./hardware";
 import { heliFrame, heliPageApplies, heliStatus } from "./heli";
 import { definePrefs } from "./prefs";
+import { asksVtol, escIssues, isQuadPlane, loopRateCheck, rtlParam, servosCheck } from "./planeSetup";
 import { ardupilotStatus, px4Status } from "./setupStatus";
 
-export const WIZARD_STEPS = ["frame", "accel", "compass", "radio", "modes", "battery", "failsafe", "heliSwash", "heliRotor", "heliTail", "motors", "arming"] as const;
+export const WIZARD_STEPS = [
+  "vtol",
+  "frame",
+  "accel",
+  "compass",
+  "radio",
+  "servos",
+  "modes",
+  "battery",
+  "failsafe",
+  "rtl",
+  "heliSwash",
+  "heliRotor",
+  "heliTail",
+  "esc",
+  "motors",
+  "loopRate",
+  "arming",
+  "firstHover",
+  "quicktune",
+] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 type Params = Record<string, { value: number } | undefined>;
@@ -25,8 +49,28 @@ export function wizardSteps(v: Vehicle, p: Params): WizardStep[] {
   const fw = v.firmware;
   if (fw !== "ardupilot" && fw !== "px4") return [];
   const has = (n: string) => p[n] !== undefined;
+  const quad = isQuadPlane(fw, v.class, p);
+  const plane = fw === "ardupilot" && v.class === "plane";
   return WIZARD_STEPS.filter((s) => {
     switch (s) {
+      case "vtol":
+        // A plane without VTOL: does it take off vertically? (Yes turns Q_ENABLE on.)
+        return asksVtol(fw, v.class, p);
+      case "servos":
+        // A plane's outputs are its control surfaces and motors; copters map motors by frame.
+        return plane;
+      case "rtl":
+        return plane && rtlParam(p) !== null;
+      case "esc":
+        // QuadPlane lift motors: protocol, range and spin (Q_M_*).
+        return quad && has("Q_M_PWM_TYPE");
+      case "loopRate":
+        return quad && has("SCHED_LOOP_RATE");
+      case "firstHover":
+        return quad;
+      case "quicktune":
+        // Built-in VTOL Quicktune; some small boards are built without it.
+        return quad && has("QWIK_ENABLE");
       case "frame":
         return fw === "px4" ? has("SYS_AUTOSTART") : has("FRAME_CLASS") || v.class !== "copter";
       case "compass":
@@ -71,6 +115,12 @@ export function stepCheck(step: WizardStep, fw: Firmware | null | undefined, p: 
       return s[step];
     case "battery":
       return p.BATT_MONITOR ? p.BATT_MONITOR.value > 0 : undefined;
+    case "servos":
+      return servosCheck(p);
+    case "esc":
+      return escIssues("Q_M_", p).length > 0 ? false : undefined;
+    case "loopRate":
+      return loopRateCheck(p);
     default:
       return undefined;
   }
@@ -79,7 +129,17 @@ export function stepCheck(step: WizardStep, fw: Firmware | null | undefined, p: 
 /** Steps the parameters can judge; the rest are done once looked over. */
 export function isCheckStep(step: WizardStep, fw: Firmware | null | undefined): boolean {
   if (fw === "px4") return step === "frame" || step === "accel" || step === "compass" || step === "radio" || step === "modes";
-  return step === "frame" || step === "accel" || step === "compass" || step === "radio" || step === "arming" || step.startsWith("heli");
+  return (
+    step === "frame" ||
+    step === "accel" ||
+    step === "compass" ||
+    step === "radio" ||
+    step === "arming" ||
+    step === "servos" ||
+    step === "esc" ||
+    step === "loopRate" ||
+    step.startsWith("heli")
+  );
 }
 
 /** A failsafe worth a second look: no RC loss action and no low-battery action. */
