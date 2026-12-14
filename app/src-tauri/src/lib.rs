@@ -37,6 +37,7 @@ mod flight;
 mod follow;
 mod hudout;
 mod joystick;
+mod logbook;
 mod logs;
 mod map3d;
 mod maps;
@@ -439,6 +440,7 @@ async fn start_demo(state: State<'_, AppState>) -> CmdResult<()> {
         bind: "127.0.0.1".into(),
         port,
     };
+    state.gcs.mark_sim_link(&cfg.to_url());
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
     let sim = mavcraft_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     // A MAVLink camera with settings (definition file), next to the autopilot's.
@@ -1273,6 +1275,7 @@ async fn start_demo_px4(state: State<'_, AppState>) -> CmdResult<()> {
         bind: "127.0.0.1".into(),
         port,
     };
+    state.gcs.mark_sim_link(&cfg.to_url());
     blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
     let sim = mavcraft_sim::Sim::start_px4(&format!("udpout:127.0.0.1:{port}")).map_err(io_err)?;
     *state.sim.lock().unwrap() = Some(sim);
@@ -2259,13 +2262,12 @@ pub fn run() {
             } else if args.iter().any(|a| a == "--demo") {
                 gcs.pair_trusted(&[1]);
                 let port = 14599;
-                if gcs
-                    .connect(&LinkConfig::Udp {
-                        bind: "127.0.0.1".into(),
-                        port,
-                    })
-                    .is_ok()
-                {
+                let cfg = LinkConfig::Udp {
+                    bind: "127.0.0.1".into(),
+                    port,
+                };
+                gcs.mark_sim_link(&cfg.to_url());
+                if gcs.connect(&cfg).is_ok() {
                     sim = mavcraft_sim::Sim::start(&format!("udpout:127.0.0.1:{port}")).ok();
                     if let Some(s) = &sim {
                         s.add_camera(None);
@@ -2280,6 +2282,7 @@ pub fn run() {
                 }
             }
             logs::init(app.handle(), &gcs);
+            logbook::init(app.handle(), &gcs);
             tools::setup(app.handle(), gcs.clone());
             app.manage(std::sync::Arc::new(
                 mavcraft_core::shell::ShellSlot::default(),
@@ -2459,6 +2462,9 @@ pub fn run() {
             hudout::hud_out_status,
             hudout::hud_out_addresses,
             logs::logs_status,
+            logbook::logbook_get,
+            logbook::logbook_apply,
+            logbook::logbook_export,
             logs::logs_configure,
             gcs_set_identity,
             signing_set,
@@ -2732,6 +2738,10 @@ pub fn run() {
         .run(|app, event| match event {
             // A downloaded update installs as the app quits and applies on next launch.
             tauri::RunEvent::Exit => {
+                // Flights still in the air when the app quits are logged as they stand.
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.gcs.logbook_close();
+                }
                 joystick::shutdown(app);
                 sitl::shutdown(app);
                 updates::install_on_exit(app);

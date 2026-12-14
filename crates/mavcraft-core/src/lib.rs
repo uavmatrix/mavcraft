@@ -32,6 +32,7 @@ pub mod high_latency;
 pub mod inspector;
 pub mod link;
 pub mod livefields;
+pub mod logbook;
 pub mod logging;
 pub mod logs;
 mod mirror;

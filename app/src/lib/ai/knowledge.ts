@@ -105,6 +105,7 @@ export const FEATURES: Feature[] = [
   { id: "tools.inspector", title: "MAVLink inspector", where: "Tools › Inspector", open: tools("inspector"), how: "Every MAVLink message and field, rates, grouped per sender; Show GCS for messages this app sends." },
   { id: "tools.shell", title: "MAVLink shell", where: "Tools › Shell", open: tools("shell"), how: "Vehicle console (nsh on PX4) or serial passthrough over MAVLink." },
   { id: "tools.vehicle", title: "Vehicle tools", where: "Tools › Vehicle", open: tools("vehicle"), how: "Reboot, reboot to bootloader, safety switch, sensor grid, chip ids, barometer/QNH, u-center TCP bridge, CoT to TAK, remote DataFlash log, anonymise logs." },
+  { id: "tools.logbook", title: "Logbook", where: "Tools › Logbook", open: tools("logbook"), how: "Flight logbook filled from every take-off and landing, per drone and per pilot, with day/night, site and linked telemetry log; parts with service intervals (hours, flights, days) and maintenance records; pilot logbook PDF, technical log PDF and CSV exports.", kw: "logbook flight log pilot hours maintenance service due parts motors props records easa part 107 technical log export" },
   { id: "tools.applog", title: "App log", where: "Tools › App log", open: tools("applog"), how: "MavCraft's own log with filters and export, for troubleshooting; Detailed logging and a diagnostics bundle." },
 
   // ------------------------------------------------------------ drawers

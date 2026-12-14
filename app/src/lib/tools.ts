@@ -232,7 +232,7 @@ export const tools = {
   vehicleFirmware: () => invoke<Firmware | null>("vehicle_firmware"),
 };
 
-export const TOOLS_PAGES = ["files", "logs", "review", "scripts", "firmware", "radio", "inspector", "shell", "vehicle", "applog"] as const;
+export const TOOLS_PAGES = ["files", "logs", "review", "logbook", "scripts", "firmware", "radio", "inspector", "shell", "vehicle", "applog"] as const;
 export type ToolsPage = (typeof TOOLS_PAGES)[number];
 
 interface Progress {
