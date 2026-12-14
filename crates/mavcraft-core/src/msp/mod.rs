@@ -34,6 +34,7 @@ pub mod mission;
 pub mod modes;
 pub(crate) mod port;
 pub mod ports;
+pub mod settings;
 pub mod setup;
 
 use serde::{Deserialize, Serialize};

@@ -99,6 +99,7 @@ describe("plane and QuadPlane pages", () => {
       const ctx = { fw, cls: "copter" as const, params: P({}) };
       expect(setupPageState("modes", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("serial", ctx)).toEqual({ kind: "ok" });
+      expect(setupPageState("radio", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("frame", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
     }
   });

@@ -2,7 +2,7 @@
 // iNav keeps a function bit mask and baud indexes per port (io/serial.h);
 // Betaflight 2026.12 names the port in one setting per feature
 // (serial_feature_map.c). The core checks iNav's rules again before writing.
-import type { MspBfSetting, MspInavPort } from "./core";
+import type { MspSetting, MspInavPort } from "./core";
 
 /** iNav baudRates[] (io/serial.c); index 0 is auto. */
 export const INAV_BAUDS = [0, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 250000, 460800, 921600, 1000000, 1500000, 2000000, 2470000];
@@ -139,6 +139,6 @@ export function bfSharedPorts(values: Record<string, string | null>): Map<string
 }
 
 /** Settings by name, for lookups. */
-export function bfByName(list: MspBfSetting[]): Record<string, MspBfSetting> {
+export function bfByName(list: MspSetting[]): Record<string, MspSetting> {
   return Object.fromEntries(list.map((s) => [s.name, s]));
 }

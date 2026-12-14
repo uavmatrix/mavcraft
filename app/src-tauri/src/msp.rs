@@ -1,6 +1,7 @@
 //! Setup of iNav and Betaflight boards (MSP): thin wrappers over the core.
 
-use mavcraft_core::msp::ports::{BfSetting, InavPort};
+use mavcraft_core::msp::ports::InavPort;
+use mavcraft_core::msp::settings::{MspSetting, RxChange, RxSetup};
 use mavcraft_core::msp::setup::{ModeRange, ModeSetup};
 use tauri::State;
 
@@ -51,26 +52,50 @@ pub async fn msp_apply_inav_ports(
     blocking_for(&state.gcs, expect, move |g| g.msp_apply_inav_ports(ports)).await
 }
 
-/// Betaflight: settings by name.
+/// Settings by name, as the board's CLI names them.
 #[tauri::command]
-pub async fn msp_bf_settings(
+pub async fn msp_settings(
     state: State<'_, AppState>,
     expect: Option<u8>,
     names: Vec<String>,
-) -> CmdResult<Vec<BfSetting>> {
-    blocking_for(&state.gcs, expect, move |g| g.msp_bf_settings(names)).await
+) -> CmdResult<Vec<MspSetting>> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_settings(names)).await
 }
 
-/// Betaflight: set settings, save and read `names` back, on one board.
+/// Set settings, save and read `names` back, on one board.
 #[tauri::command]
-pub async fn msp_apply_bf_settings(
+pub async fn msp_apply_settings(
     state: State<'_, AppState>,
     expect: Option<u8>,
     changes: Vec<(String, String)>,
     names: Vec<String>,
-) -> CmdResult<Vec<BfSetting>> {
+) -> CmdResult<Vec<MspSetting>> {
     blocking_for(&state.gcs, expect, move |g| {
-        g.msp_apply_bf_settings(changes, names)
+        g.msp_apply_settings(changes, names)
+    })
+    .await
+}
+
+/// The receiver page: settings, channel map and (Betaflight) receiver type.
+#[tauri::command]
+pub async fn msp_receiver(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    names: Vec<String>,
+) -> CmdResult<RxSetup> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_receiver(names)).await
+}
+
+/// Write receiver changes, save and read the page back, on one board.
+#[tauri::command]
+pub async fn msp_apply_receiver(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    change: RxChange,
+    names: Vec<String>,
+) -> CmdResult<RxSetup> {
+    blocking_for(&state.gcs, expect, move |g| {
+        g.msp_apply_receiver(change, names)
     })
     .await
 }
