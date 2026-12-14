@@ -12,6 +12,7 @@ import { tools3d } from "./tools3d";
 import { shapes3d } from "./shapes3d";
 import { extras3d } from "./extras3d";
 import { airspace3d } from "./airspace3d";
+import { plan3d } from "./plan3d";
 import { isStale, telemetryAge } from "../../lib/staleness";
 import { labelParts, type LabelSource } from "../../lib/vehicleLabel";
 import i18n from "../../i18n";
@@ -95,6 +96,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     let shapes: ReturnType<typeof shapes3d> | null = null;
     let extras: ReturnType<typeof extras3d> | null = null;
     let airspace: ReturnType<typeof airspace3d> | null = null;
+    let plan: ReturnType<typeof plan3d> | null = null;
     try {
       scene = new Scene3D(el.current!, {
         editable,
@@ -132,6 +134,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       }
       shapes = shapes3d(scene, !editable);
       airspace = airspace3d(scene);
+      if (editable) plan = plan3d(scene);
     } catch {
       setFailed(true);
       return;
@@ -208,6 +211,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       shapes?.remove();
       extras?.remove();
       airspace?.remove();
+      plan?.remove();
       // Kept only when the page is left; switching 3D off forgets it, so 3D
       // next opens where the 2D map is looking.
       if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);

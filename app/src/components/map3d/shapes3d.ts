@@ -58,6 +58,11 @@ export function shapes3d(scene: Scene3D, fly: boolean) {
         }),
       );
     });
+    // On the Plan map, the rally list draws its own draggable points while open (plan3d.ts).
+    if (!fly && g.layer === "rally") {
+      render();
+      return;
+    }
     g.rally.forEach((r, i) => {
       const selected = !fly && g.layer === "rally" && g.sel?.kind === "rally" && g.sel.i === i;
       geo.push(

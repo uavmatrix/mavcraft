@@ -44,7 +44,7 @@ type LL = [number, number];
 export type Item =
   | { k: string; line: LL[]; color: string; width?: number; dash?: number; alpha?: number; h?: number }
   | { k: string; poly: LL[]; color: string; alpha: number }
-  | { k: string; icon: string; at: LL; size: number; label?: string; h?: number; rotation?: number; offset?: [number, number] };
+  | { k: string; icon: string; at: LL; size: number; label?: string; h?: number; rotation?: number; offset?: [number, number]; handle?: string };
 
 /**
  * Keeps what is drawn in step with a list of items, by key. Lines in the air
@@ -94,7 +94,9 @@ export class Draw3D {
         continue;
       }
       if (had) ents.remove(had.e);
-      this.ents.set(it.k, { e: ents.add(this.entity(it)), sig, style });
+      const e = ents.add(this.entity(it));
+      if ("icon" in it && it.handle) (e as Entity & { handle?: string }).handle = it.handle;
+      this.ents.set(it.k, { e, sig, style });
     }
     for (const [k, v] of this.ents)
       if (!seen.has(k)) {
@@ -172,7 +174,7 @@ export class Draw3D {
 function styleOf(it: Item): string {
   if ("line" in it) return `l|${it.color}|${it.width}|${it.dash}|${it.alpha}|${it.line.length}`;
   if ("poly" in it) return `p|${it.color}|${it.alpha}`;
-  return `i|${it.icon}|${it.size}|${it.h === undefined}|${it.label === undefined}|${it.offset}`;
+  return `i|${it.icon}|${it.size}|${it.h === undefined}|${it.label === undefined}|${it.offset}|${it.handle}`;
 }
 
 const round = (n: number, d = 6) => Math.round(n * 10 ** d) / 10 ** d;

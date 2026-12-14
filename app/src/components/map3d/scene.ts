@@ -91,6 +91,9 @@ export interface Picked {
   icao?: string;
 }
 
+/** Told about handle drags, clicks and right-clicks, by the handle's key (an entity's `handle`). */
+export type HandleFn = (key: string, ev: "start" | "move" | "end" | "click" | "menu", at: GroundPick | null) => void;
+
 /** A point picked in the scene: the ground, or a building's surface when buildings are on. */
 export interface GroundPick {
   lat: number;
@@ -226,6 +229,11 @@ export class Scene3D {
   private pendingFollow: View3D["follow"] = null;
   private lastVeh: { lat: number; lon: number; alt: number; hdg: number } | null = null;
   private groundUnderVehicle: number | null = null;
+  /** A handle (survey corner, landing point, fence corner ...) being dragged: its key. */
+  private handleDrag: { key: string; moved: boolean } | null = null;
+  private handleFns: HandleFn[] = [];
+  /** The last left-up ended a click on a handle: the click after it is not a click on the ground. */
+  private handleClicked = false;
   private drag: { seq: number; startY: number; mpp: number; shift: boolean; moved: boolean; dz: number; at?: { lat: number; lon: number } } | null = null;
   private destroyed = false;
   private framed = false;
@@ -991,6 +999,27 @@ export class Scene3D {
     return { lat, lon, amsl };
   }
 
+  /** Listen to drags of draggable handles; returns the way to stop. */
+  onHandle(fn: HandleFn): () => void {
+    this.handleFns.push(fn);
+    return () => {
+      this.handleFns = this.handleFns.filter((f) => f !== fn);
+    };
+  }
+
+  private pickHandle(pos: Cartesian2): string | null {
+    if (!this.handleFns.length) return null;
+    for (const hit of this.widget.scene.drillPick(pos, 4)) {
+      const k = (hit?.id as { handle?: string } | undefined)?.handle;
+      if (typeof k === "string") return k;
+    }
+    return null;
+  }
+
+  private emitHandle(key: string, ev: Parameters<HandleFn>[1], at: GroundPick | null) {
+    for (const f of this.handleFns) f(key, ev, at);
+  }
+
   /** The vehicle or traffic icon at a screen point, if any. */
   private pickThing(pos: Cartesian2): Picked | null {
     const id = this.widget.scene.pick(pos)?.id as Picked | undefined;
@@ -1013,6 +1042,13 @@ export class Scene3D {
     h.setInputAction((e: { position: Cartesian2 }) => {
       // Dragging the view in a steered mode hands the camera to the user.
       if (!this.opts.editable) return userMoved();
+      const hk = this.pickHandle(e.position);
+      if (hk !== null) {
+        this.handleDrag = { key: hk, moved: false };
+        scene.screenSpaceCameraController.enableInputs = false;
+        this.emitHandle(hk, "start", null);
+        return;
+      }
       const seq = this.pickPin(e.position);
       if (seq === null) return;
       const ent = this.pins.get(seq);
@@ -1031,9 +1067,18 @@ export class Scene3D {
     };
     h.setInputAction(startShift, ScreenSpaceEventType.LEFT_DOWN, KeyboardEventModifier.SHIFT);
     const move = (e: { endPosition: Cartesian2 }) => {
+      const hd = this.handleDrag;
+      if (hd) {
+        const at = this.pickAt(e.endPosition);
+        if (at) {
+          hd.moved = true;
+          this.emitHandle(hd.key, "move", at);
+        }
+        return;
+      }
       const d = this.drag;
       if (!d) {
-        if (this.opts.editable) scene.canvas.style.cursor = this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
+        if (this.opts.editable) scene.canvas.style.cursor = this.pickHandle(e.endPosition) !== null ? "move" : this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
         this.opts.onHover?.(() => this.pickAt(e.endPosition));
         return;
       }
@@ -1060,6 +1105,14 @@ export class Scene3D {
     // Cesium reports moves with Shift held as their own event.
     h.setInputAction(move, ScreenSpaceEventType.MOUSE_MOVE, KeyboardEventModifier.SHIFT);
     const end = () => {
+      const hd = this.handleDrag;
+      if (hd) {
+        this.handleDrag = null;
+        scene.screenSpaceCameraController.enableInputs = this.camera !== "pilot" && !this.opts.fpv;
+        this.emitHandle(hd.key, hd.moved ? "end" : "click", null);
+        this.handleClicked = !hd.moved;
+        return;
+      }
       const d = this.drag;
       this.drag = null;
       scene.screenSpaceCameraController.enableInputs = this.camera !== "pilot" && !this.opts.fpv;
@@ -1093,6 +1146,10 @@ export class Scene3D {
     }
     h.setInputAction((e: { position: Cartesian2 }) => {
       if (!this.opts.editable) return flyClick(false)(e);
+      if (this.handleClicked) {
+        this.handleClicked = false;
+        return;
+      }
       if (this.pickPin(e.position) !== null) return;
       const g = this.groundAt(e.position);
       if (g) this.opts.onClickGround(g.lat, g.lon);
@@ -1100,6 +1157,9 @@ export class Scene3D {
     // Right-click (Cesium leaves out a right-drag, which zooms): the map menu.
     h.setInputAction((e: { position: Cartesian2 }) => {
       const c = this.client(e.position);
+      // On a handle (a survey or fence corner): its own action, such as removing it.
+      const hk = this.pickHandle(e.position);
+      if (hk !== null) return this.emitHandle(hk, "menu", null);
       // On a vehicle: its own menu, as on the 2D map.
       const thing = this.opts.onPick ? this.pickThing(e.position) : null;
       if (thing && this.opts.onPick!(thing, "menu", c.x, c.y, false)) return;

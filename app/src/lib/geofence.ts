@@ -335,6 +335,11 @@ let viewOf: () => { center: LatLon; span: number } = () => ({
 export function setPlanView(fn: typeof viewOf) {
   viewOf = fn;
 }
+/** The function that says what the Plan map shows (to put back after another map borrowed it). */
+export function planViewFn() {
+  return viewOf;
+}
+
 export function planView() {
   return viewOf();
 }
