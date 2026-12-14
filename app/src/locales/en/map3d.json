@@ -70,7 +70,7 @@
   "buildingsNote": {
     "none": "Flat map draped on the terrain",
     "osm": "Grey boxes, worldwide · Cesium ion token",
-    "google": "Textured city and terrain mesh · your Google Maps key"
+    "google": "Textured city and terrain mesh · your Google Maps key · 3D map only, not behind the HUD"
   },
   "freeTier": "Free tier",
   "paidByYou": "Paid by you",
