@@ -2,6 +2,7 @@
 // UI could run on another transport later (the plan's TelemetrySource idea).
 import { Channel } from "@tauri-apps/api/core";
 import { invoke } from "./vehicleInvoke";
+import { rebootSent } from "./rebootWatch";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type Firmware = "ardupilot" | "px4" | "generic";
@@ -1453,7 +1454,11 @@ export const core = {
   /** Abort landing: climb to `climbTo` m above home (0 = the landing's own abort altitude) and fly it again. */
   goAround: (climbTo = 0) => invoke<void>("go_around", { climbTo }),
   startMission: () => invoke<void>("start_mission"),
-  reboot: () => invoke<void>("reboot"),
+  reboot: () => {
+    const sent = invoke<void>("reboot");
+    rebootSent(sent);
+    return sent;
+  },
   params: () => invoke<Param[]>("params"),
   paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
   refreshParams: () => invoke<number>("refresh_params"),

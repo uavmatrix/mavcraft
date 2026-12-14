@@ -1262,7 +1262,8 @@
       "output": "Çıkış {{n}}",
       "out": "çıkış {{n}}",
       "sequence": "Hepsini sırayla test et",
-      "stop": "Hepsini durdur"
+      "stop": "Hepsini durdur",
+      "frameReboot": "Gövde değişti ve otopilot henüz yeniden başlatılmadı: önce yeniden başlatın, böylece test yeni gövdenin motorlarını döndürür."
     },
     "esc": {
       "protocol": "ESC protokolü",
@@ -1471,6 +1472,13 @@
         "maxSpeed": "Maks. yatay hız",
         "descentSpeed": "Alçalma hızı"
       }
+    },
+    "tiltTypeLabel": "Eğilebilir rotor türü",
+    "tiltType": {
+      "0": "Sürekli",
+      "1": "İkili (yukarı veya ileri)",
+      "2": "Vektörlü sapma",
+      "3": "Bikopter"
     }
   },
   "tele": {
@@ -3578,5 +3586,15 @@
     "needsWindows": "Uygulama için Microsoft Edge WebView2 {{min}} veya üstü gerekir. Bu cihazda {{version}} sürümü var.",
     "fixAndroid": "Google Play'i açın, “Android System WebView” arayın ve güncelleyin (Chrome'u da), sonra uygulamayı yeniden başlatın.",
     "fixWindows": "Microsoft Edge WebView2 Runtime'ı yükleyin veya güncelleyin, sonra uygulamayı yeniden başlatın."
+  },
+  "frameReboot": {
+    "title": "Yeni gövdeyi kullanmak için yeniden başlatın.",
+    "body": "{{params}} değişti. Otopilot VTOL motorlarını yalnızca açılışta kurar; yeniden başlatılana kadar eski gövdenin motorlarını sürer ve motor testi kapalıdır.",
+    "reboot": "Şimdi yeniden başlat",
+    "confirm": "Yeniden başlatmak için tekrar tıklayın",
+    "rebooting": "Yeniden başlatılıyor…",
+    "disarmFirst": "Yeniden başlatmadan önce silahsızlandırın.",
+    "notBack": "Araç yeniden başlatmadan sonra geri gelmedi. Bağlantıyı kontrol edin ve parametreleri yeniden okuyun.",
+    "toast": "{{name}} değişti: yeni VTOL gövdesini kullanmak için otopilotu yeniden başlatın (Kurulum › Gövde sayfasında Yeniden başlat düğmesi var)."
   }
 }

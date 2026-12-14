@@ -11,6 +11,7 @@ import { SlideToConfirm } from "../../components/SlideToConfirm";
 import { FrameDiagram, FrameLegend } from "./FrameDiagram";
 import { Lead, Step, useLiveFrame } from "./common";
 import { beginOnVehicle, burstOnVehicle, stopThenRelease } from "../../lib/setupVehicle";
+import { usePendingFrameReboot } from "../../components/FrameRebootNotice";
 
 /** Shared for the session: confirming once covers both pages. */
 let propsOffConfirmed = false;
@@ -55,7 +56,9 @@ export function MotorTestPage() {
   const layout = multirotor ? frameLayout(fc, ft) : null;
   const count = layout?.length ?? motorCount(fc);
   const tests = Array.from({ length: count }, (_, i) => i + 1);
-  const canSpin = safe && !armed && multirotor;
+  // A new QuadPlane frame isn't built until a reboot: the test would spin the old frame's motors.
+  const frameWaits = usePendingFrameReboot().length > 0;
+  const canSpin = safe && !armed && multirotor && !frameWaits;
 
   // Live output per motor, by test letter.
   const outOf = (test: number) => layout?.find((m) => m.test === test)?.out ?? test;
@@ -103,6 +106,7 @@ export function MotorTestPage() {
       <PropsOff onChange={setSafe} />
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {kind && !multirotor && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.notMultirotor")}</p>}
+      {frameWaits && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.frameReboot")}</p>}
       <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
         <div className="shrink-0 flex flex-col items-center gap-1">
           {layout ? (

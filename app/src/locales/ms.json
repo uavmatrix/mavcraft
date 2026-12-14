@@ -1289,7 +1289,8 @@
       "out": "keluar {{n}}",
       "sequence": "Uji semua mengikut susunan",
       "stop": "Henti semua",
-      "notMultirotor": "Ujian motor di sini menggunakan susun atur motor multikopter, jadi ia hanya untuk kopter dan QuadPlane. Pada kenderaan lain nombor motor bermaksud lain (pada rover, motor 1 ialah throttle)."
+      "notMultirotor": "Ujian motor di sini menggunakan susun atur motor multikopter, jadi ia hanya untuk kopter dan QuadPlane. Pada kenderaan lain nombor motor bermaksud lain (pada rover, motor 1 ialah throttle).",
+      "frameReboot": "Rangka berubah dan autopilot belum dimulakan semula: mulakan semula dahulu supaya ujian memutar motor rangka baharu."
     },
     "esc": {
       "protocol": "Protokol ESC",
@@ -1509,6 +1510,13 @@
       "nothingSaved": "Tiada apa yang disimpan. Penentukuran sebelumnya masih digunakan.",
       "stopped": "Penentukuran dihentikan. Tiada apa yang disimpan.",
       "stoppedReboot": "Penentukuran dihentikan. Kenderaan sedang but semula; tiada apa yang disimpan."
+    },
+    "tiltTypeLabel": "Jenis rotor condong",
+    "tiltType": {
+      "0": "Berterusan",
+      "1": "Binari (atas atau depan)",
+      "2": "Yaw bervektor",
+      "3": "Bikopter"
     }
   },
   "tele": {
@@ -4008,5 +4016,15 @@
     "needsWindows": "Aplikasi memerlukan Microsoft Edge WebView2 {{min}} atau lebih baharu. Peranti ini mempunyai versi {{version}}.",
     "fixAndroid": "Buka Google Play, cari “Android System WebView” dan kemas kininya (serta Chrome), kemudian buka semula aplikasi.",
     "fixWindows": "Pasang atau kemas kini Microsoft Edge WebView2 Runtime, kemudian buka semula aplikasi."
+  },
+  "frameReboot": {
+    "title": "Mulakan semula untuk menggunakan rangka baharu.",
+    "body": "{{params}} berubah. Autopilot hanya membina motor VTOL semasa bermula, jadi sehingga dimulakan semula ia masih memacu motor rangka lama dan ujian motor dimatikan.",
+    "reboot": "Mulakan semula sekarang",
+    "confirm": "Klik lagi untuk mulakan semula",
+    "rebooting": "Memulakan semula…",
+    "disarmFirst": "Nyahsenjata sebelum mulakan semula.",
+    "notBack": "Kenderaan tidak kembali selepas dimulakan semula. Semak pautan, kemudian baca parameter sekali lagi.",
+    "toast": "{{name}} berubah: mulakan semula autopilot untuk menggunakan rangka VTOL baharu (Persediaan › Rangka ada butang Mulakan semula)."
   }
 }

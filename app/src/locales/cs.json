@@ -176,5 +176,27 @@
     "needsWindows": "Aplikace potřebuje Microsoft Edge WebView2 {{min}} nebo novější. Toto zařízení má verzi {{version}}.",
     "fixAndroid": "Otevřete Google Play, vyhledejte „Android System WebView“ a aktualizujte ho (i Chrome), pak aplikaci znovu spusťte.",
     "fixWindows": "Nainstalujte nebo aktualizujte Microsoft Edge WebView2 Runtime, pak aplikaci znovu spusťte."
+  },
+  "frameReboot": {
+    "title": "Restartujte pro použití nového rámu.",
+    "body": "{{params}} se změnil. Autopilot sestavuje motory VTOL jen při startu, takže do restartu stále řídí motory starého rámu a test motorů je vypnutý.",
+    "reboot": "Restartovat nyní",
+    "confirm": "Klikněte znovu pro restart",
+    "rebooting": "Restartuje se…",
+    "disarmFirst": "Před restartem odjistěte.",
+    "notBack": "Stroj se po restartu nevrátil. Zkontrolujte spojení a znovu načtěte parametry.",
+    "toast": "{{name}} se změnil: restartujte autopilota pro použití nového rámu VTOL (Nastavení › Rám má tlačítko Restart)."
+  },
+  "setup": {
+    "tiltTypeLabel": "Typ sklopného rotoru",
+    "tiltType": {
+      "0": "Plynulý",
+      "1": "Binární (nahoru nebo dopředu)",
+      "2": "Vektorované zatáčení",
+      "3": "Bikoptéra"
+    },
+    "motors": {
+      "frameReboot": "Rám se změnil a autopilot ještě nebyl restartován: nejdřív restartujte, aby test točil motory nového rámu."
+    }
   }
 }

@@ -1289,7 +1289,8 @@
       "out": "Ausg. {{n}}",
       "sequence": "Alle der Reihe nach testen",
       "stop": "Alle stoppen",
-      "notMultirotor": "Der Motortest nutzt hier das Multikopter-Motorlayout und ist daher nur für Copter und QuadPlanes gedacht. Bei anderen Fahrzeugen bedeuten Motornummern etwas anderes (bei einem Rover ist Motor 1 das Gas)."
+      "notMultirotor": "Der Motortest nutzt hier das Multikopter-Motorlayout und ist daher nur für Copter und QuadPlanes gedacht. Bei anderen Fahrzeugen bedeuten Motornummern etwas anderes (bei einem Rover ist Motor 1 das Gas).",
+      "frameReboot": "Der Rahmen wurde geändert und der Autopilot noch nicht neu gestartet: Erst neu starten, damit der Test die Motoren des neuen Rahmens dreht."
     },
     "esc": {
       "protocol": "ESC-Protokoll",
@@ -1509,6 +1510,13 @@
       "nothingSaved": "Nichts wurde gespeichert. Die vorherige Kalibrierung wird weiterhin verwendet.",
       "stopped": "Kalibrierung gestoppt. Nichts wurde gespeichert.",
       "stoppedReboot": "Kalibrierung gestoppt. Das Fahrzeug startet neu; nichts wurde gespeichert."
+    },
+    "tiltTypeLabel": "Kipprotor-Typ",
+    "tiltType": {
+      "0": "Stufenlos",
+      "1": "Binär (oben oder vorne)",
+      "2": "Vektorisiertes Gieren",
+      "3": "Bicopter"
     }
   },
   "tele": {
@@ -4009,5 +4017,15 @@
     "needsWindows": "Die App braucht Microsoft Edge WebView2 {{min}} oder neuer. Dieses Gerät hat Version {{version}}.",
     "fixAndroid": "Öffne Google Play, suche nach „Android System WebView“ und aktualisiere es (und Chrome), dann starte die App neu.",
     "fixWindows": "Installiere oder aktualisiere die Microsoft Edge WebView2 Runtime, dann starte die App neu."
+  },
+  "frameReboot": {
+    "title": "Neu starten, um den neuen Rahmen zu verwenden.",
+    "body": "{{params}} wurde geändert. Der Autopilot baut seine VTOL-Motoren nur beim Start auf. Bis zum Neustart steuert er noch die Motoren des alten Rahmens, und der Motortest ist aus.",
+    "reboot": "Jetzt neu starten",
+    "confirm": "Zum Neustarten erneut klicken",
+    "rebooting": "Startet neu…",
+    "disarmFirst": "Vor dem Neustart entschärfen.",
+    "notBack": "Das Fahrzeug ist nach dem Neustart nicht zurückgekommen. Prüfe die Verbindung und lies die Parameter erneut.",
+    "toast": "{{name}} geändert: Starte den Autopiloten neu, um den neuen VTOL-Rahmen zu verwenden (Setup › Rahmen hat eine Neustart-Taste)."
   }
 }
