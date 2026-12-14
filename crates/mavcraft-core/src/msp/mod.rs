@@ -32,6 +32,7 @@ pub mod codec;
 pub mod decode;
 pub mod mission;
 pub mod modes;
+pub mod motors;
 pub(crate) mod port;
 pub mod ports;
 pub mod settings;

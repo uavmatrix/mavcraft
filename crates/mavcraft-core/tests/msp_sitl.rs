@@ -382,6 +382,19 @@ fn inav_sitl_over_msp() {
     );
     pilot.setting_u8("vbat_meter_type", 3);
     pilot.setting_u8("current_meter_type", 3);
+    // The SITL target has no motor mixer: give it a quad X for the motor
+    // test (MSP2_COMMON_SET_MOTOR_MIXER 0x1006: index, then throttle, roll,
+    // pitch, yaw each as (value + 2) * 1000). mixerInit counts them at boot.
+    for (i, (r, p, y)) in [(-1i32, 1i32, -1i32), (-1, -1, 1), (1, 1, 1), (1, -1, -1)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut m = vec![i as u8];
+        for v in [1, r, p, y] {
+            m.extend_from_slice(&(((v + 2) * 1000) as u16).to_le_bytes());
+        }
+        assert!(pilot.req(0x1006, &m).is_some(), "motor mixer refused");
+    }
     pilot.save_and_reboot();
     drop(pilot);
     // The reboot re-executes the SITL in place, so a socket opened just before
@@ -508,6 +521,7 @@ fn inav_sitl_over_msp() {
     inav_ports(&gcs, &sticks);
     inav_receiver(&gcs, &sticks);
     inav_tuning(&gcs, &sticks);
+    motor_test(&gcs, Some(&sticks));
     gcs.disconnect();
 }
 
@@ -952,6 +966,41 @@ fn bf_tuning(gcs: &Gcs) {
     .expect("restore");
 }
 
+/// Setup › Motors: the motor test spins one motor over MSP_SET_MOTOR, the
+/// board's outputs follow, and the bridge stops it when it isn't renewed.
+fn motor_test(gcs: &Gcs, board: Option<&Sticks>) {
+    let m = gcs.msp_motors().expect("motors");
+    eprintln!("motors: {:?}", m.outputs);
+    assert!(!m.outputs.is_empty(), "no motors");
+    let stop = m.outputs.clone();
+    let out = |gcs: &Gcs| gcs.msp_motors().expect("motors").outputs;
+    gcs.msp_motor_test(stop.clone(), vec![0.0, 20.0])
+        .expect("test");
+    let want = stop[1] + ((2000 - stop[1]) as f32 * 0.2).round() as u16;
+    wait_until("motor 2 at 20 %", Duration::from_secs(2), || {
+        out(gcs)[1] == want
+    });
+    assert_eq!(out(gcs)[0], stop[0]);
+    if let Some(b) = board {
+        // The board's own answer on the pilot's port.
+        let p = b.msp(104, &[]).unwrap();
+        assert_eq!(u16::from_le_bytes([p[2], p[3]]), want);
+    }
+    // Not renewed: the bridge stops it after about a second.
+    wait_until("watchdog stop", Duration::from_secs(4), || out(gcs) == stop);
+    // Renewed: keeps running past the hold time.
+    let t0 = std::time::Instant::now();
+    while t0.elapsed() < Duration::from_millis(1800) {
+        gcs.msp_motor_test(stop.clone(), vec![0.0, 0.0, 10.0])
+            .expect("renew");
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    assert!(out(gcs)[2] > stop[2]);
+    let m = gcs.msp_motor_stop(stop.clone()).expect("stop");
+    assert_eq!(m.outputs, stop);
+    assert!(gcs.msp_motor_test(vec![1600], vec![10.0]).is_err());
+}
+
 fn item(seq: u16, command: u16, frame: u8, p: [f32; 4], pos: (f64, f64, f32)) -> MissionItem {
     MissionItem {
         seq,
@@ -1296,5 +1345,6 @@ fn betaflight_sitl_over_msp() {
     bf_ports(&gcs);
     bf_receiver(&gcs);
     bf_tuning(&gcs);
+    motor_test(&gcs, None);
     gcs.disconnect();
 }

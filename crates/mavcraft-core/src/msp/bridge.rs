@@ -405,6 +405,15 @@ struct Bridge {
     kept_alive: Instant,
     /// Setup pages' requests for this board.
     inbox: super::port::Inbox,
+    /// A motor test in progress (see [`super::motors`]).
+    motor_test: Option<MotorTest>,
+}
+
+/// The values that stop the motors (read before the test began) and when
+/// the test runs out unless renewed.
+struct MotorTest {
+    stop: [u16; 8],
+    until: Instant,
 }
 
 impl Bridge {
@@ -441,6 +450,7 @@ impl Bridge {
             next_hb: Instant::now(),
             kept_alive: Instant::now(),
             inbox,
+            motor_test: None,
         }
     }
 
@@ -491,6 +501,7 @@ impl Bridge {
             let round_start = Instant::now();
             self.drain_mavlink();
             self.serve_requests();
+            self.motor_watchdog(false);
             if self.msp.is_none() {
                 self.reconnect();
                 continue;
@@ -504,6 +515,25 @@ impl Bridge {
             if let Some(rest) = CYCLE.checked_sub(round_start.elapsed()) {
                 std::thread::sleep(rest);
             }
+        }
+        // Closing the link: never leave a test running.
+        self.motor_watchdog(true);
+    }
+
+    /// Stop a motor test that wasn't renewed in time (or now, with
+    /// `force`). Kept until the board takes the stop values, so a link that
+    /// drops mid-test stops the motors as soon as it is back.
+    fn motor_watchdog(&mut self, force: bool) {
+        let Some(t) = &self.motor_test else {
+            return;
+        };
+        if !force && Instant::now() <= t.until {
+            return;
+        }
+        let p = super::motors::payload(&t.stop);
+        if self.msp.is_some() && self.req_once(super::motors::cmd::SET_MOTOR, &p).is_some() {
+            log::info!("msp: motor test stopped");
+            self.motor_test = None;
         }
     }
 
@@ -532,6 +562,7 @@ impl Bridge {
         }
         self.kept_alive = Instant::now();
         self.serve_requests();
+        self.motor_watchdog(false);
         self.poll_round();
         self.round += 1;
         self.heartbeat_tick();
@@ -560,6 +591,25 @@ impl Bridge {
                     continue;
                 }
             }
+            let motor_cmd = r.cmd == super::motors::cmd::SET_MOTOR;
+            if motor_cmd && self.motor_test.is_none() {
+                // A test begins: note what stops the motors first.
+                match self
+                    .req_once(super::motors::cmd::MOTOR, &[])
+                    .and_then(|p| super::motors::parse(&p))
+                {
+                    Some(stop) => {
+                        self.motor_test = Some(MotorTest {
+                            stop,
+                            until: Instant::now() + super::motors::TEST_HOLD,
+                        })
+                    }
+                    None => {
+                        let _ = r.reply.send(Err("can't read the motor outputs".into()));
+                        continue;
+                    }
+                }
+            }
             let answer = match self.msp.as_mut() {
                 None => Err("the board isn't answering".to_string()),
                 Some(m) => {
@@ -584,6 +634,15 @@ impl Bridge {
             };
             if answer.is_ok() {
                 self.lost = 0;
+            }
+            if motor_cmd && answer.is_ok() {
+                if let Some(t) = &mut self.motor_test {
+                    if r.payload == super::motors::payload(&t.stop) {
+                        self.motor_test = None;
+                    } else {
+                        t.until = Instant::now() + super::motors::TEST_HOLD;
+                    }
+                }
             }
             let _ = r.reply.send(answer);
         }
@@ -627,8 +686,25 @@ impl Bridge {
                     self.transport.describe()
                 );
                 self.inbox.open();
+                let same_board = match (info.uid, self.info.uid) {
+                    (Some(a), Some(b)) => a == b,
+                    (None, None) => {
+                        info.variant == self.info.variant
+                            && info.board.target == self.info.board.target
+                            && info.name == self.info.name
+                    }
+                    _ => false,
+                };
                 self.info = info;
                 self.msp = Some(m);
+                // Back after a drop in a motor test: stop the motors first.
+                // Another board's stop values could spin this one (3D mode
+                // stops in the middle), so only for the same board.
+                if same_board {
+                    self.motor_watchdog(true);
+                } else if self.motor_test.take().is_some() {
+                    log::warn!("msp: a different board answered after a drop in a motor test");
+                }
                 self.lost = 0;
                 self.unsupported.clear();
                 // Possibly another board, or this one after a reboot: nothing

@@ -49,6 +49,10 @@ export interface MspProfiles {
 export interface MspTuning extends MspProfiles {
   settings: MspSetting[];
 }
+/** The board's motor outputs (external range, µs-style also for DShot), for the motors it drives. */
+export interface MspMotors {
+  outputs: number[];
+}
 export interface MspRxChange {
   settings: [string, string][];
   map: number[] | null;
@@ -1822,6 +1826,10 @@ export const core = {
   mspSelectProfile: (rate: boolean, index: number, names: string[]) => invoke<MspTuning>("msp_select_profile", { rate, index, names }),
   /** Write into the profiles the page showed (refused if the board switched), save, read back. */
   mspApplyTuning: (changes: [string, string][], names: string[], profiles: MspProfiles) => invoke<MspTuning>("msp_apply_tuning", { changes, names, profiles }),
+  mspMotors: () => invoke<MspMotors>("msp_motors"),
+  /** Spin motors: percent (0-100) of the way from each stop value to full. Lasts about a second unless sent again. */
+  mspMotorTest: (stop: number[], percent: number[]) => invoke<void>("msp_motor_test", { stop, percent }),
+  mspMotorStop: (stop: number[]) => invoke<MspMotors>("msp_motor_stop", { stop }),
   /** Pick a node firmware image: [path, file name, bytes], or null when cancelled. */
   canFirmwarePick: () => invoke<[string, string, number] | null>("can_firmware_pick"),
   canFirmware: (bus: number, node: number, path: string) => invoke<void>("can_firmware", { bus, node, path }),
