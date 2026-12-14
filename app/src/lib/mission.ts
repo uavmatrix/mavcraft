@@ -1,6 +1,6 @@
 import type { MissionItem } from "./core";
 import { bearingDeg, distanceM } from "./geo";
-import { commandDef } from "./missionCommands";
+import { commandDef, defaultFrameFor } from "./missionCommands";
 
 export const CMD = {
   NAV_WAYPOINT: 16,
@@ -38,8 +38,8 @@ export function renumber(items: MissionItem[]): MissionItem[] {
 }
 
 /** Change an item's command: set its param defaults and fix up frame and position. */
-export function withCommand(it: MissionItem, command: number, fallbackPos?: { lat: number; lon: number }): MissionItem {
-  const def = commandDef(command);
+export function withCommand(it: MissionItem, command: number, fallbackPos?: { lat: number; lon: number }, firmware?: string | null): MissionItem {
+  const def = commandDef(command, firmware) ?? commandDef(command);
   const next: MissionItem = { ...it, command, param1: 0, param2: 0, param3: 0, param4: 0 };
   if (def) {
     def.params.forEach((p, i) => {
@@ -50,6 +50,8 @@ export function withCommand(it: MissionItem, command: number, fallbackPos?: { la
   const hasAlt = def ? def.pos || !!def.alt : true;
   if (!hasPos && !hasAlt) return { ...next, frame: FRAME_MISSION, x: 0, y: 0, z: 0 };
   if (next.frame === FRAME_MISSION) next.frame = FRAME_RELATIVE;
+  // A frame this vehicle can't use (terrain on INAV) becomes relative to home.
+  if (firmware) next.frame = defaultFrameFor(next.frame, firmware);
   if (!hasPos) return { ...next, x: 0, y: 0 };
   if (next.x === 0 && next.y === 0 && fallbackPos) {
     next.x = fallbackPos.lat;

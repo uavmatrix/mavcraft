@@ -2620,24 +2620,36 @@ impl Gcs {
         self.mission_download_of(MissionType::Mission)
     }
 
-    /// Download the flight plan, the geofence or the rally points.
-    /// iNav and Betaflight (MSP) have no MAVLink mission protocol: refuse at
-    /// once instead of waiting out the retries.
-    fn require_mission_protocol(&self) -> Result<(), Error> {
-        if self.firmware().is_msp() {
-            return Err(Error::NotForVehicle("missions".into()));
+    /// Whether the vehicle holds this kind of list. iNav keeps waypoint
+    /// missions (its MSP bridge speaks the MAVLink mission protocol for them)
+    /// but no geofence or rally lists; Betaflight has none. Refuse at once
+    /// instead of waiting out the retries.
+    fn require_mission_protocol(&self, kind: MissionType) -> Result<(), Error> {
+        match self.firmware() {
+            Firmware::Inav if kind == MissionType::Mission => Ok(()),
+            Firmware::Inav => Err(Error::NotForVehicle(kind.as_str().into())),
+            f if f.is_msp() => Err(Error::NotForVehicle("missions".into())),
+            _ => Ok(()),
         }
-        Ok(())
     }
 
+    /// Download the flight plan, the geofence or the rally points.
     pub fn mission_download_of(&self, kind: MissionType) -> Result<Vec<MissionItem>, Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
-        self.require_mission_protocol()?;
+        self.require_mission_protocol(kind)?;
         self.require_fast_link()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
         let mut count = None;
+        // An iNav board's bridge reads every waypoint over MSP before it can
+        // say how many plan items there are: up to ~2 replies per waypoint,
+        // which takes seconds on a slow serial link.
+        let count_wait = if self.firmware() == Firmware::Inav {
+            Duration::from_secs(30)
+        } else {
+            Duration::from_millis(1500)
+        };
         for _ in 0..3 {
             self.send(&MavMessage::MISSION_REQUEST_LIST(
                 MISSION_REQUEST_LIST_DATA {
@@ -2646,7 +2658,7 @@ impl Gcs {
                     mission_type: mt,
                 },
             ))?;
-            count = wait_for(&sub, Duration::from_millis(1500), |m| match m {
+            count = wait_for(&sub, count_wait, |m| match m {
                 MavMessage::MISSION_COUNT(c) if c.mission_type == mt => Some(c.count),
                 _ => None,
             });
@@ -2800,7 +2812,7 @@ impl Gcs {
         items: &[MissionItem],
         kind: MissionType,
     ) -> Result<u32, Error> {
-        self.require_mission_protocol()?;
+        self.require_mission_protocol(kind)?;
         let mt = mav_mission_type(kind);
         let px4_items;
         let items = if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
@@ -2855,7 +2867,11 @@ impl Gcs {
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
         let mt = mav_mission_type(kind);
         let (sys, comp) = self.require_vehicle()?;
-        self.require_mission_protocol()?;
+        self.require_mission_protocol(kind)?;
+        // iNav has no MSP message that empties its waypoint list.
+        if self.firmware() == Firmware::Inav {
+            return Err(Error::NotForVehicle("clearing the mission".into()));
+        }
         self.require_fast_link()?;
         let sub = self.subscribe();
         for _ in 0..3 {
@@ -3156,7 +3172,7 @@ pub(crate) fn upload_exchange(
     }
 }
 
-fn from_item_int(it: &MISSION_ITEM_INT_DATA) -> MissionItem {
+pub(crate) fn from_item_int(it: &MISSION_ITEM_INT_DATA) -> MissionItem {
     MissionItem {
         seq: it.seq,
         frame: it.frame as u8,
@@ -3193,7 +3209,11 @@ fn mission_param(command: u16, index: usize, v: f32) -> f32 {
     }
 }
 
-fn to_item_int(it: &MissionItem, sys: u8, comp: u8) -> Result<MISSION_ITEM_INT_DATA, Error> {
+pub(crate) fn to_item_int(
+    it: &MissionItem,
+    sys: u8,
+    comp: u8,
+) -> Result<MISSION_ITEM_INT_DATA, Error> {
     let p = |i: usize, v: f32| mission_param(it.command, i, v);
     Ok(MISSION_ITEM_INT_DATA {
         param1: p(0, it.param1),

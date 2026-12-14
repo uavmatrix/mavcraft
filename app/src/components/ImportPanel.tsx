@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Layers, MapPin, Route, Spline, Hexagon, X } from "lucide-react";
 import type { GeoFeature } from "../lib/core";
 import { appendWaypoints, featuresToWaypoints, summarize, useImportTargets, useOverlays, usePendingImport, waypointPoints } from "../lib/planImport";
-import { FRAMES } from "../lib/missionCommands";
+import { defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { planHome } from "../lib/planner";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
@@ -29,7 +29,7 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
   const [on, setOn] = useState<boolean[]>(() => features.map(() => true));
   const [action, setAction] = useState<Action>("waypoints");
   const [alt, setAlt] = useState(s.settings.defaultWpAlt);
-  const [frame, setFrame] = useState(s.settings.defaultFrame);
+  const [frame, setFrame] = useState(() => defaultFrameFor(s.settings.defaultFrame, s.t?.firmware));
   const [tol, setTol] = useState(2);
   const [fileAlt, setFileAlt] = useState(false);
   const [replace, setReplace] = useState(false);
@@ -120,7 +120,7 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
               <input className="input h-6 w-16 px-1 num text-end" type="number" value={+toDisplay("alt", alt).toFixed(1)} onChange={(e) => isFinite(+e.target.value) && setAlt(fromDisplay("alt", +e.target.value))} disabled={fileAlt && hasAlt} />
               {unitOf("alt")}
               <select className="input h-6 px-1" value={frame} onChange={(e) => setFrame(Number(e.target.value))}>
-                {FRAMES.map((f) => (
+                {framesFor(s.t?.firmware).map((f) => (
                   <option key={f.id} value={f.id}>
                     {t(f.key)}
                   </option>

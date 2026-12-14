@@ -26,9 +26,18 @@ export const usePlanner = definePrefs<PlannerPrefs>("planner", PLANNER_DEFAULTS)
 const FRAME_RELATIVE = 3;
 const FRAME_RELATIVE_INT = 6;
 
-/** A plain new waypoint with the planner defaults applied. */
-export function withPlannerDefaults(it: MissionItem, p: PlannerPrefs = usePlanner.getState()): MissionItem {
+/**
+ * A plain new waypoint with the planner defaults applied. INAV has no spline
+ * waypoints and no acceptance radius per waypoint (one nav_wp_radius for
+ * all); a hold there is its own item, HOLD_TIME (LOITER_TIME), in whole
+ * seconds.
+ */
+export function withPlannerDefaults(it: MissionItem, p: PlannerPrefs = usePlanner.getState(), firmware: string | null = useApp.getState().t?.firmware ?? null): MissionItem {
   if (it.command !== CMD.NAV_WAYPOINT) return it;
+  if (firmware === "inav") {
+    const hold = Math.round(p.holdS);
+    return hold > 0 ? { ...it, command: CMD.NAV_LOITER_TIME, param1: hold, param2: 0 } : { ...it, param1: 0, param2: 0 };
+  }
   if (p.spline) return { ...it, command: 82, param1: p.holdS, param2: 0 };
   return { ...it, param1: p.holdS, param2: p.acceptRadius };
 }

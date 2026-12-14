@@ -81,8 +81,38 @@ export const COMMANDS: CommandDef[] = [
 
 const BY_ID = new Map(COMMANDS.map((c) => [c.id, c]));
 
-export function commandDef(id: number): CommandDef | undefined {
+/**
+ * What an INAV board flies, with INAV's meaning of each parameter (the core's
+ * `msp/mission.rs` turns these into INAV waypoints: WAYPOINT, HOLD_TIME, RTH,
+ * SET_POI, JUMP, SET_HEAD, LAND, and a speed per waypoint from
+ * DO_CHANGE_SPEED). RETURN_TO_LAUNCH param 1 is INAV's "land at home" and
+ * NAV_LAND param 3 its ground elevation; parameters INAV doesn't use are off.
+ */
+const INAV_COMMANDS: CommandDef[] = [
+  { id: 16, name: "WAYPOINT", cat: "nav", pos: true, params: [_, _, _, _] },
+  { id: 19, name: "LOITER_TIME", cat: "nav", pos: true, holdS: (p) => p[0], params: [P("time", "s", 10), _, _, _] },
+  { id: 21, name: "LAND", cat: "nav", pos: true, params: [_, _, P("groundElev", "m"), _] },
+  { id: 20, name: "RETURN_TO_LAUNCH", cat: "nav", pos: false, params: [P("landAtHome", "", 1), _, _, _] },
+  { id: 115, name: "CONDITION_YAW", cat: "condition", pos: false, params: [P("angle", "°"), _, _, _] },
+  { id: 177, name: "DO_JUMP", cat: "do", pos: false, params: [P("jumpTo", "#", 1), P("repeat", "×", 1), _, _] },
+  { id: 178, name: "DO_CHANGE_SPEED", cat: "do", pos: false, params: [_, P("speed", "m/s", 5), _, _] },
+  { id: 195, name: "DO_SET_ROI_LOCATION", cat: "do", pos: true, params: [_, _, _, _] },
+  { id: 197, name: "DO_SET_ROI_NONE", cat: "do", pos: false, params: [_, _, _, _] },
+];
+const INAV_BY_ID = new Map(INAV_COMMANDS.map((c) => [c.id, c]));
+
+/**
+ * A command's definition. With the connected vehicle's firmware, INAV gets
+ * its own catalog (undefined for a command INAV can't fly).
+ */
+export function commandDef(id: number, firmware?: string | null): CommandDef | undefined {
+  if (firmware === "inav") return INAV_BY_ID.get(id);
   return BY_ID.get(id);
+}
+
+/** The commands the editor offers for a vehicle's firmware. */
+export function commandsFor(firmware?: string | null): CommandDef[] {
+  return firmware === "inav" ? INAV_COMMANDS : COMMANDS;
 }
 
 /** Frames the editor offers for positioned items. */
@@ -91,5 +121,18 @@ export const FRAMES = [
   { id: 0, key: "plan.frame.absolute" },
   { id: 10, key: "plan.frame.terrain" },
 ] as const;
+
+/**
+ * The frame new items get: the user's default, unless this vehicle can't use
+ * it (terrain on INAV), then relative to home.
+ */
+export function defaultFrameFor(setting: number, firmware?: string | null): number {
+  return framesFor(firmware).some((f) => f.id === setting) ? setting : 3;
+}
+
+/** INAV altitudes are relative to home or above sea level, never terrain. */
+export function framesFor(firmware?: string | null): readonly (typeof FRAMES)[number][] {
+  return firmware === "inav" ? FRAMES.filter((f) => f.id !== 10) : FRAMES;
+}
 
 export const CATEGORIES: Category[] = ["nav", "condition", "do", "camera"];

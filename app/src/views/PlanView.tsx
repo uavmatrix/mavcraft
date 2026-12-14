@@ -18,7 +18,7 @@ import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { CMD, fmtDuration, legs, missingPosition, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
-import { CATEGORIES, COMMANDS, FRAMES, commandDef } from "../lib/missionCommands";
+import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
@@ -152,7 +152,7 @@ export function PlanView() {
   };
   const insertAfter = (i: number) => {
     const b = base();
-    const wp = withPlannerDefaults(waypointAfter(b, i, s.settings.defaultWpAlt, s.settings.defaultFrame, planCenter()));
+    const wp = withPlannerDefaults(waypointAfter(b, i, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()));
     update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
     void verifyHeight(i + 1);
   };
@@ -260,14 +260,14 @@ export function PlanView() {
   const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
   const addTakeoff = () => {
     const b = base();
-    const tk: MissionItem = { seq: 1, frame: s.settings.defaultFrame, command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
+    const tk: MissionItem = { seq: 1, frame: defaultFrameFor(s.settings.defaultFrame, firmware), command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
     update([b[0], tk, ...b.slice(1)], [1]);
   };
   const addCommand = (command: number) => {
     const b = base();
     const at = sel.length ? Math.max(...sel) + 1 : b.length;
     // Start where the item before it is (or the middle of the map), never at 0°, 0°.
-    const it = withCommand({ ...newWaypoint(at, 0, 0, s.settings.defaultWpAlt, s.settings.defaultFrame) }, command, prevPos(b, at) ?? planCenter());
+    const it = withCommand({ ...newWaypoint(at, 0, 0, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
     update([...b.slice(0, at), it, ...b.slice(at)], [at]);
   };
 
@@ -450,9 +450,12 @@ export function PlanView() {
               <OverlaysButton />
               <MissionCacheButton />
               <Sep />
-              <button className="btn btn-ghost h-6 px-1.5" onClick={addTakeoff}>
-                +{t("plan.cmd.takeoff")}
-              </button>
+              {/* INAV missions have no takeoff item: the pilot takes off and switches to WP mode. */}
+              {firmware !== "inav" && (
+                <button className="btn btn-ghost h-6 px-1.5" onClick={addTakeoff}>
+                  +{t("plan.cmd.takeoff")}
+                </button>
+              )}
               <button className="btn btn-ghost h-6 px-1.5" onClick={() => addCommand(CMD.NAV_WAYPOINT)}>
                 +{t("plan.cmd.waypoint")}
               </button>
@@ -480,8 +483,8 @@ export function PlanView() {
                 <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
                 {unitOf("alt")}
               </label>
-              <select className="input h-6 px-1 text-xs shrink-0" value={s.settings.defaultFrame} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
-                {FRAMES.map((f) => (
+              <select className="input h-6 px-1 text-xs shrink-0" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
+                {framesFor(firmware).map((f) => (
                   <option key={f.id} value={f.id}>
                     {t(f.key)}
                   </option>
@@ -551,7 +554,7 @@ export function PlanView() {
                           selected={sel.includes(i)}
                           onSelect={select}
                           onPatch={(p) => patch(i, p)}
-                          onCommand={(c) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter()) : x)))}
+                          onCommand={(c) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)))}
                           onInsert={() => insertAfter(i)}
                           onDelete={() => update(items.filter((_, j) => j !== i), [])}
                           dragging={dragging.has(i)}
@@ -739,13 +742,23 @@ export function NumInput({
 
 function CommandSelect({ value, onChange, className = "" }: { value: number; onChange: (c: number) => void; className?: string }) {
   const { t } = useTranslation();
-  const known = !!commandDef(value);
+  const firmware = useApp((a) => a.t?.firmware);
+  const commands = commandsFor(firmware);
+  const known = !!commandDef(value, firmware);
+  // A command this vehicle can't fly (a plan made for another autopilot): named, and marked.
+  const other = commandDef(value);
   return (
-    <select className={`input h-6 px-1 text-xs ${className}`} value={value} onChange={(e) => onChange(Number(e.target.value))}>
-      {!known && <option value={value}>{t("plan.cmd.other", { id: value })}</option>}
+    <select className={`input h-6 px-1 text-xs ${className} ${known ? "" : "text-warn"}`} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      {!known && (
+        <option value={value}>
+          {other && firmware === "inav"
+            ? t("plan.cmd.notOnInav", { name: t(`plan.cmdName.${other.name}`, { defaultValue: other.name }) })
+            : t("plan.cmd.other", { id: value })}
+        </option>
+      )}
       {CATEGORIES.map((cat) => (
         <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
-          {COMMANDS.filter((c) => c.cat === cat).map((c) => (
+          {commands.filter((c) => c.cat === cat).map((c) => (
             <option key={c.id} value={c.id}>
               {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
             </option>
@@ -773,7 +786,9 @@ interface RowProps {
 
 function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onDelete, dragging, onGripDown }: RowProps) {
   const { t } = useTranslation();
-  const def = commandDef(it.command);
+  const firmware = useApp((a) => a.t?.firmware);
+  const def = commandDef(it.command, firmware) ?? commandDef(it.command);
+  const frames = framesFor(firmware);
   const noPos = missingPosition(it);
   const hasPos = def ? def.pos : it.frame !== 2;
   const hasAlt = usesAlt(it);
@@ -836,8 +851,8 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
       <NumInput value={it.z} dim="alt" digits={1} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />
       {hasAlt ? (
         <select className="input h-6 px-1 text-xs" value={it.frame} onChange={(e) => onPatch({ frame: Number(e.target.value) })}>
-          {!FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>{it.frame}</option>}
-          {FRAMES.map((f) => (
+          {!frames.some((f) => f.id === it.frame) && <option value={it.frame}>{FRAMES.find((f) => f.id === it.frame) ? t(FRAMES.find((f) => f.id === it.frame)!.key) : it.frame}</option>}
+          {frames.map((f) => (
             <option key={f.id} value={f.id}>
               {t(f.key)}
             </option>
@@ -896,6 +911,7 @@ function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean;
 
 /** Edit several rows at once: altitude, frame, command, delete. */
 function BulkBar({ items, sel, onApply, onDelete }: { items: MissionItem[]; sel: number[]; onApply: (next: MissionItem[]) => void; onDelete: () => void }) {
+  const firmware = useApp((a) => a.t?.firmware);
   const { t } = useTranslation();
   const set = new Set(sel);
   const first = items[sel[0]];
@@ -913,14 +929,14 @@ function BulkBar({ items, sel, onApply, onDelete }: { items: MissionItem[]; sel:
       <span className="text-dim ms-2">{t("plan.frameCol")}</span>
       <select className="input h-6 px-1 text-xs" value="" onChange={(e) => e.target.value !== "" && apply((it) => (usesAlt(it) ? { ...it, frame: Number(e.target.value) } : it))}>
         <option value="">—</option>
-        {FRAMES.map((f) => (
+        {framesFor(firmware).map((f) => (
           <option key={f.id} value={f.id}>
             {t(f.key)}
           </option>
         ))}
       </select>
       <span className="text-dim ms-2">{t("plan.command")}</span>
-      <CommandSelect value={first?.command ?? CMD.NAV_WAYPOINT} onChange={(c) => apply((it, i) => withCommand(it, c, prevPos(items, i) ?? planCenter()))} className="w-44" />
+      <CommandSelect value={first?.command ?? CMD.NAV_WAYPOINT} onChange={(c) => apply((it, i) => withCommand(it, c, prevPos(items, i) ?? planCenter(), firmware))} className="w-44" />
       <span className="flex-1" />
       <button className="btn h-6 px-2 text-bad" onClick={onDelete}>
         <Trash2 size={12} /> {t("plan.deleteSelected")}

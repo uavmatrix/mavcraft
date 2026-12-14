@@ -3,6 +3,7 @@ import type { MissionItem } from "./core";
 import { useGeo } from "./geofence";
 import { useLanding } from "./landingState";
 import { CMD, newWaypoint } from "./mission";
+import { defaultFrameFor } from "./missionCommands";
 import { verifyHeight, withPlannerDefaults } from "./planner";
 import { live, useApp } from "./store";
 import { useSurvey } from "./surveyState";
@@ -32,7 +33,7 @@ export function addWaypointAt(lat: number, lon: number): boolean {
   if (useLanding.getState().pattern) return false;
   const s = useApp.getState();
   const items = s.mission.length ? [...s.mission] : [homeItem()];
-  items.push(withPlannerDefaults(newWaypoint(items.length, lat, lon, s.settings.defaultWpAlt, s.settings.defaultFrame)));
+  items.push(withPlannerDefaults(newWaypoint(items.length, lat, lon, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, s.t?.firmware))));
   s.set({ mission: items, missionDirty: true, selectedWp: items.length - 1 });
   void verifyHeight(items.length - 1);
   return true;
