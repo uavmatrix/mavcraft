@@ -110,7 +110,7 @@ function switchedOff(page: HardwarePage, fw: Firmware | null | undefined, p: Par
 }
 
 /** Setup pages built for iNav and Betaflight boards (over MSP). */
-export const MSP_PAGES: SetupPage[] = ["modes", "serial", "radio"];
+export const MSP_PAGES: SetupPage[] = ["modes", "serial", "radio", "tuning"];
 
 /** What a Setup page is on this vehicle. */
 export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = false }: SetupContext): PageState {

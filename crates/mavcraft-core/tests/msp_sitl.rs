@@ -507,6 +507,7 @@ fn inav_sitl_over_msp() {
     mode_ranges(&gcs, &sticks, Some(&sticks));
     inav_ports(&gcs, &sticks);
     inav_receiver(&gcs, &sticks);
+    inav_tuning(&gcs, &sticks);
     gcs.disconnect();
 }
 
@@ -818,6 +819,137 @@ fn bf_receiver(gcs: &Gcs) {
         .expect("restore");
     assert_eq!(r.rx_type, Some(was));
     assert_eq!(rx_value(&r, "min_check"), Some(min));
+}
+
+fn tu_value(t: &mavcraft_core::msp::tuning::Tuning, name: &str) -> Option<String> {
+    t.settings
+        .iter()
+        .find(|s| s.name == name)
+        .and_then(|s| s.value.clone())
+}
+
+/// Setup › Tuning on iNav: PIDs and rates by name in the config profile,
+/// checked on the board (MSP2_PID), profile switching, and a write refused
+/// once the board is on another profile than the page read.
+fn inav_tuning(gcs: &Gcs, board: &Sticks) {
+    let n = names(&[
+        "mc_p_roll",
+        "mc_i_roll",
+        "roll_rate",
+        "rc_expo",
+        "ez_enabled",
+    ]);
+    let t = gcs.msp_tuning(n.clone()).expect("tuning");
+    assert_eq!((t.profiles.profile, t.profiles.profiles), (0, 3));
+    assert_eq!(t.profiles.rate_profile, None);
+    // settings.yaml defaults.
+    assert_eq!(tu_value(&t, "mc_p_roll").as_deref(), Some("40"));
+    assert_eq!(tu_value(&t, "roll_rate").as_deref(), Some("20"));
+    assert_eq!(tu_value(&t, "ez_enabled").as_deref(), Some("OFF"));
+    let p0 = t.profiles;
+    let t = gcs
+        .msp_apply_tuning(
+            vec![
+                ("mc_p_roll".into(), "52".into()),
+                ("roll_rate".into(), "45".into()),
+            ],
+            n.clone(),
+            p0,
+        )
+        .expect("apply");
+    assert_eq!(tu_value(&t, "mc_p_roll").as_deref(), Some("52"));
+    assert_eq!(tu_value(&t, "roll_rate").as_deref(), Some("45"));
+    // MSP2_PID: P, I, D, FF per axis, roll first (the multirotor bank).
+    assert_eq!(board.msp(0x2030, &[]).unwrap()[0], 52);
+    // Profile 2 keeps its own (default) values.
+    let t = gcs.msp_select_profile(false, 1, n.clone()).expect("select");
+    assert_eq!(t.profiles.profile, 1);
+    assert_eq!(tu_value(&t, "mc_p_roll").as_deref(), Some("40"));
+    assert_eq!(board.msp(0x2030, &[]).unwrap()[0], 40);
+    // A page still showing profile 1 can't write into profile 2.
+    let e = gcs
+        .msp_apply_tuning(vec![("mc_p_roll".into(), "60".into())], n.clone(), p0)
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("switched profile"), "{e}");
+    assert!(gcs.msp_select_profile(false, 3, n.clone()).is_err());
+    assert!(gcs.msp_select_profile(true, 0, n.clone()).is_err());
+    let t = gcs.msp_select_profile(false, 0, n.clone()).expect("back");
+    assert_eq!(tu_value(&t, "mc_p_roll").as_deref(), Some("52"));
+    gcs.msp_apply_tuning(
+        vec![
+            ("mc_p_roll".into(), "40".into()),
+            ("roll_rate".into(), "20".into()),
+        ],
+        n,
+        t.profiles,
+    )
+    .expect("restore");
+}
+
+/// Setup › Tuning on Betaflight: PID and rate profiles apart, settings by
+/// name in each, checked on the board (MSP_PID, MSP_STATUS_EX).
+fn bf_tuning(gcs: &Gcs) {
+    let n = names(&["p_roll", "roll_rc_rate", "rates_type", "d_max_roll"]);
+    let t = gcs.msp_tuning(n.clone()).expect("tuning");
+    assert_eq!((t.profiles.profile, t.profiles.profiles), (0, 4));
+    assert_eq!(
+        (t.profiles.rate_profile, t.profiles.rate_profiles),
+        (Some(0), Some(4))
+    );
+    let p = tu_value(&t, "p_roll").expect("p_roll");
+    let rc_rate = tu_value(&t, "roll_rc_rate").expect("roll_rc_rate");
+    assert!(
+        t.settings[2].values.iter().any(|v| v == "ACTUAL"),
+        "{:?}",
+        t.settings[2]
+    );
+    let t = gcs
+        .msp_apply_tuning(
+            vec![
+                ("p_roll".into(), "61".into()),
+                ("roll_rc_rate".into(), "17".into()),
+            ],
+            n.clone(),
+            t.profiles,
+        )
+        .expect("apply");
+    assert_eq!(tu_value(&t, "p_roll").as_deref(), Some("61"));
+    assert_eq!(tu_value(&t, "roll_rc_rate").as_deref(), Some("17"));
+    // Rate profile 3 and PID profile 2 hold their own values.
+    let t = gcs
+        .msp_select_profile(true, 2, n.clone())
+        .expect("rate profile");
+    assert_eq!((t.profiles.profile, t.profiles.rate_profile), (0, Some(2)));
+    assert_eq!(tu_value(&t, "p_roll").as_deref(), Some("61"));
+    assert_eq!(tu_value(&t, "roll_rc_rate"), Some(rc_rate.clone()));
+    let t = gcs
+        .msp_select_profile(false, 1, n.clone())
+        .expect("pid profile");
+    assert_eq!((t.profiles.profile, t.profiles.rate_profile), (1, Some(2)));
+    assert_eq!(tu_value(&t, "p_roll"), Some(p.clone()));
+    let stale = mavcraft_core::msp::tuning::Profiles {
+        profile: 0,
+        ..t.profiles
+    };
+    let e = gcs
+        .msp_apply_tuning(vec![("p_roll".into(), "70".into())], n.clone(), stale)
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("switched profile"), "{e}");
+    gcs.msp_select_profile(false, 0, n.clone())
+        .expect("pid back");
+    let t = gcs
+        .msp_select_profile(true, 0, n.clone())
+        .expect("rate back");
+    assert_eq!(tu_value(&t, "p_roll").as_deref(), Some("61"));
+    assert_eq!(tu_value(&t, "roll_rc_rate").as_deref(), Some("17"));
+    gcs.msp_apply_tuning(
+        vec![("p_roll".into(), p), ("roll_rc_rate".into(), rc_rate)],
+        n,
+        t.profiles,
+    )
+    .expect("restore");
 }
 
 fn item(seq: u16, command: u16, frame: u8, p: [f32; 4], pos: (f64, f64, f32)) -> MissionItem {
@@ -1163,5 +1295,6 @@ fn betaflight_sitl_over_msp() {
     mode_ranges(&gcs, &sticks, None);
     bf_ports(&gcs);
     bf_receiver(&gcs);
+    bf_tuning(&gcs);
     gcs.disconnect();
 }

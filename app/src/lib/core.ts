@@ -39,6 +39,16 @@ export interface MspRxSetup {
   /** Betaflight: the receiver type from its feature bits. */
   rx_type: string | null;
 }
+/** Active profiles, 0-based. iNav: one config profile; Betaflight: PID and rate profiles apart. */
+export interface MspProfiles {
+  profile: number;
+  profiles: number;
+  rate_profile: number | null;
+  rate_profiles: number | null;
+}
+export interface MspTuning extends MspProfiles {
+  settings: MspSetting[];
+}
 export interface MspRxChange {
   settings: [string, string][];
   map: number[] | null;
@@ -1807,6 +1817,11 @@ export const core = {
   mspReceiver: (names: string[]) => invoke<MspRxSetup>("msp_receiver", { names }),
   /** Write receiver changes, save, and read the page back, on one board. */
   mspApplyReceiver: (change: MspRxChange, names: string[]) => invoke<MspRxSetup>("msp_apply_receiver", { change, names }),
+  mspTuning: (names: string[]) => invoke<MspTuning>("msp_tuning", { names }),
+  /** Switch the active profile (rate: Betaflight's rate profile), save, read the page back. */
+  mspSelectProfile: (rate: boolean, index: number, names: string[]) => invoke<MspTuning>("msp_select_profile", { rate, index, names }),
+  /** Write into the profiles the page showed (refused if the board switched), save, read back. */
+  mspApplyTuning: (changes: [string, string][], names: string[], profiles: MspProfiles) => invoke<MspTuning>("msp_apply_tuning", { changes, names, profiles }),
   /** Pick a node firmware image: [path, file name, bytes], or null when cancelled. */
   canFirmwarePick: () => invoke<[string, string, number] | null>("can_firmware_pick"),
   canFirmware: (bus: number, node: number, path: string) => invoke<void>("can_firmware", { bus, node, path }),
