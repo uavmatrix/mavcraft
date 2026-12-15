@@ -36,7 +36,8 @@
     "esc": "the ESC calibration",
     "radio": "the radio calibration",
     "px4Cal": "the sensor calibration",
-    "actuators": "the actuator test"
+    "actuators": "the actuator test",
+    "dfu": "the restart into DFU mode"
   },
   "frame": {
     "quad": "Quad",

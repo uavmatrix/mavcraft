@@ -1234,10 +1234,21 @@ impl Gcs {
     /// link to the board ends here.
     pub fn msp_reboot_dfu(&self) -> Result<(), Error> {
         let b = self.msp_board()?;
+        if b.variant == Variant::Inav {
+            // Older INAV ignores the flag and restarts normally, answering
+            // the same: refuse before sending.
+            let v = dc::fc_version(&self.msp_ask(&b, dc::cmd::FC_VERSION, &[], false)?)
+                .unwrap_or_default();
+            if !fw::inav_reboots_to_dfu(&v) {
+                return Err(Error::Rejected(format!(
+                    "can't restart INAV {v} into DFU over its link (INAV 9 and later can): hold BOOT while plugging it in"
+                )));
+            }
+        }
         let answer = self.msp_write(&b, fw::REBOOT, &[fw::REBOOT_DFU])?;
-        if !fw::took_dfu(&answer) {
+        if b.variant == Variant::Betaflight && !fw::bf_took_dfu(&answer) {
             return Err(Error::Rejected(
-                "can't restart into DFU: the board took another restart type".into(),
+                "can't confirm the DFU restart: the board didn't say it took it; hold BOOT while plugging it in".into(),
             ));
         }
         Ok(())

@@ -2,12 +2,13 @@
 // bootloader (new, bricked, or running Betaflight/INAV). The board is
 // plugged in with BOOT held; the chip's ROM bootloader takes the ArduPilot
 // bootloader plus firmware, or the bootloader alone.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Copy, Cpu, ExternalLink, FileUp, Search, ShieldCheck, Usb, Wrench } from "lucide-react";
 import { errorText, run } from "../../lib/actions";
 import { core, isCoreError, type MspBoard } from "../../lib/core";
 import { useVehicle } from "../../lib/store";
+import { beginOnVehicle } from "../../lib/setupVehicle";
 import { dfu, dfuRows, osKind, UDEV_COMMAND, windowsDriverOk, ZADIG_URL, type DfuBoard, type DfuSeen, type DfuSource } from "../../lib/dfu";
 import { openExternal } from "../../lib/help";
 import { fmtBytes, frac, tools, useTools, type Channel, type FirmwareChoice } from "../../lib/tools";
@@ -46,7 +47,10 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
   const [inavError, setInavError] = useState<string | null>(null);
   // A connected INAV or Betaflight board, which can restart into DFU itself.
   const fw = useVehicle((v) => v.firmware, null);
+  const sysid = useVehicle((v) => v.sysid, 0);
   const [msp, setMsp] = useState<MspBoard | null>(null);
+  // Only the newest read counts: another board picked meanwhile wins.
+  const boardRead = useRef(0);
   const [restarting, setRestarting] = useState(false);
 
   const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
@@ -98,27 +102,26 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
   // What the connected INAV/Betaflight board runs: INAV's file for its
   // target is offered first.
   useEffect(() => {
-    if (fw !== "inav" && fw !== "betaflight") {
-      setMsp(null);
-      return;
-    }
-    let live = true;
+    const token = ++boardRead.current;
+    setMsp(null);
+    if (fw !== "inav" && fw !== "betaflight") return;
     void core
       .mspBoardInfo()
       .then((b) => {
-        if (!live) return;
+        if (token !== boardRead.current) return;
         setMsp(b);
         if (b.firmware === "inav") {
           setWant("inav");
           setChannel("stable");
           setQuery(b.target);
+          setPick(null);
         }
       })
       .catch(() => {});
     return () => {
-      live = false;
+      boardRead.current++;
     };
-  }, [fw]);
+  }, [fw, sysid]);
 
   const list = want === "inav" ? inav : choices;
   const rows = useMemo(
@@ -140,6 +143,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
 
   // Restart the connected board into DFU mode over MSP, then look for it.
   const restartDfu = async () => {
+    if (!(await beginOnVehicle("dfu", false))) return;
     setResult(null);
     setRestarting(true);
     try {

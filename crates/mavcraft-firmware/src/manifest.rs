@@ -283,9 +283,11 @@ pub fn parse_inav(json: &[u8]) -> Result<Vec<FirmwareChoice>, Error> {
         .filter(|r| !r.draft && r.prerelease)
         .max_by(|a, b| version_cmp(&a.tag_name, &b.tag_name))
         .filter(|b| {
+            // "9.1.0-RC1" is older than "9.1.0": compare the release it leads to.
+            let base = b.tag_name.split('-').next().unwrap_or(&b.tag_name);
             stable
                 .first()
-                .is_none_or(|s| version_cmp(&b.tag_name, &s.tag_name).is_gt())
+                .is_none_or(|s| version_cmp(base, &s.tag_name).is_gt())
         });
     let mut out = Vec::new();
     let picked = stable
@@ -502,6 +504,14 @@ mod tests {
             Some(("9.1.0", "MATEKF405"))
         );
         assert_eq!(inav_target("inav_9.1.0_X_bl.hex"), None);
+        // An RC of the newest stable release is not offered as newer.
+        let j = br#"[
+          {"tag_name":"9.1.0-RC2","prerelease":true,"assets":[{"name":"inav_9.1.0_MATEKF405.hex","browser_download_url":"rc"}]},
+          {"tag_name":"9.1.0","prerelease":false,"assets":[{"name":"inav_9.1.0_MATEKF405.hex","browser_download_url":"m91"}]}
+        ]"#;
+        let v = parse_inav(j).unwrap();
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0].channel, Channel::Stable);
         assert_eq!(inav_target("betaflight_X.hex"), None);
     }
 

@@ -66,7 +66,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-bg">
-      {VEHICLE_TOOLS.has(page) && <SetupVehicleBar />}
+      {(VEHICLE_TOOLS.has(page) || (page === "firmware" && (fw === "inav" || fw === "betaflight"))) && <SetupVehicleBar />}
       <div className="flex-1 min-h-0 flex">
       <nav hidden={!!only} className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>

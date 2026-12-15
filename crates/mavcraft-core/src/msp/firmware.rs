@@ -23,10 +23,20 @@ pub struct MspBoard {
     pub board_id: String,
 }
 
-/// Whether Betaflight's MSP_REBOOT answer says it took the DFU restart.
-/// iNav answers with nothing.
-pub fn took_dfu(answer: &[u8]) -> bool {
-    answer.first().is_none_or(|m| *m == REBOOT_DFU)
+/// Whether Betaflight's MSP_REBOOT answer says it took the DFU restart: it
+/// echoes the type it took (4.3 and later).
+pub fn bf_took_dfu(answer: &[u8]) -> bool {
+    answer.first() == Some(&REBOOT_DFU)
+}
+
+/// INAV takes the DFU flag from 9.0.0 (fc_msp.c mspFcRebootCommand); 8.x
+/// ignores the payload, does a normal restart and answers the same.
+pub fn inav_reboots_to_dfu(version: &str) -> bool {
+    version
+        .split('.')
+        .next()
+        .and_then(|m| m.trim().parse::<u32>().ok())
+        .is_some_and(|m| m >= 9)
 }
 
 #[cfg(test)]
@@ -35,8 +45,12 @@ mod tests {
 
     #[test]
     fn reboot_answers() {
-        assert!(took_dfu(&[]));
-        assert!(took_dfu(&[1]));
-        assert!(!took_dfu(&[0]));
+        assert!(bf_took_dfu(&[1]));
+        assert!(!bf_took_dfu(&[0]));
+        assert!(!bf_took_dfu(&[]));
+        assert!(inav_reboots_to_dfu("9.0.0"));
+        assert!(inav_reboots_to_dfu("10.1.2"));
+        assert!(!inav_reboots_to_dfu("8.0.1"));
+        assert!(!inav_reboots_to_dfu(""));
     }
 }
