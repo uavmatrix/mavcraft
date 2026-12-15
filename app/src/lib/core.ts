@@ -136,6 +136,13 @@ export interface MspCalibration {
   busy: boolean;
   mag_seconds: number;
 }
+/** What an INAV or Betaflight board runs. */
+export interface MspBoard {
+  firmware: "inav" | "betaflight";
+  version: string;
+  target: string;
+  board_id: string;
+}
 export interface MspOsdChange {
   layout: number;
   items: [number, number][];
@@ -1921,6 +1928,9 @@ export const core = {
   mspOsd: (layout: number, names: string[]) => invoke<MspOsd>("msp_osd", { layout, names }),
   /** Move, show or hide items in one layout and set OSD settings, save, read back. */
   mspApplyOsd: (change: MspOsdChange, names: string[]) => invoke<MspOsd>("msp_apply_osd", { change, names }),
+  mspBoardInfo: () => invoke<MspBoard>("msp_board_info"),
+  /** Restart the board into its ROM bootloader (DFU mode); the link to it ends. */
+  mspRebootDfu: () => invoke<void>("msp_reboot_dfu"),
   mspCalibration: () => invoke<MspCalibration>("msp_calibration"),
   /** Take an accelerometer reading (INAV: whichever side is down) or start the compass calibration. */
   mspCalibrate: (sensor: "acc" | "mag") => invoke<MspCalibration>("msp_calibrate", { sensor }),

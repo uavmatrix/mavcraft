@@ -39,6 +39,8 @@ export const dfu = {
   present: () => invoke<DfuSeen | null>("dfu_present"),
   find: (waitS: number) => invoke<DfuBoard>("dfu_find", { waitS }),
   list: () => invoke<FirmwareChoice[]>("dfu_list"),
+  /** INAV releases: every board target's .hex for the newest few versions. */
+  listInav: () => invoke<FirmwareChoice[]>("dfu_list_inav"),
   pickFile: () => invoke<[string, FlashImageInfo] | null>("dfu_pick_file"),
   /** `device`: the board `find` returned; only that one is written. */
   flash: (src: DfuSource, device: string | null, waitS = 30) =>

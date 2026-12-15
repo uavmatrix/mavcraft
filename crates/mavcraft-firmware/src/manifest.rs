@@ -14,6 +14,10 @@ use serde::{Deserialize, Serialize};
 use crate::Error;
 
 pub const ARDUPILOT_MANIFEST: &str = "https://firmware.ardupilot.org/manifest.json.gz";
+/// INAV's GitHub releases: one `inav_<version>_<TARGET>.hex` per board
+/// target (cmake/stm32.cmake names them so; the target is what the board
+/// reports in MSP_BOARD_INFO).
+pub const INAV_RELEASES: &str = "https://api.github.com/repos/iNavFlight/inav/releases?per_page=20";
 pub const PX4_RELEASES: &str = "https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8";
 
 /// Release channel.
@@ -249,6 +253,72 @@ pub fn parse_px4(json: &[u8]) -> Result<Vec<FirmwareChoice>, Error> {
     Ok(out)
 }
 
+/// How many INAV stable releases to offer (newest first), besides a newer
+/// pre-release.
+const INAV_STABLE: usize = 3;
+
+/// The target of an INAV release file, `inav_<version>_<TARGET>.hex`. The
+/// builds for boards with INAV's own flash bootloader (`_bl`, `_for_bl`
+/// suffixes in cmake/stm32.cmake) are left out: DFU writes the plain one.
+pub fn inav_target(file: &str) -> Option<(&str, &str)> {
+    let rest = file.strip_prefix("inav_")?.strip_suffix(".hex")?;
+    let (version, target) = rest.split_once('_')?;
+    if target.is_empty() || target.ends_with("_bl") || target.ends_with("_for_bl") {
+        return None;
+    }
+    Some((version, target))
+}
+
+/// Parse INAV's GitHub releases: the newest few stable releases and, if
+/// newer than all of them, the newest pre-release, each with every board's
+/// `.hex`.
+pub fn parse_inav(json: &[u8]) -> Result<Vec<FirmwareChoice>, Error> {
+    let rels: Vec<GhRelease> =
+        serde_json::from_slice(json).map_err(|e| Error::Download(format!("releases: {e}")))?;
+    let mut stable: Vec<&GhRelease> = rels.iter().filter(|r| !r.draft && !r.prerelease).collect();
+    stable.sort_by(|a, b| version_cmp(&b.tag_name, &a.tag_name));
+    stable.truncate(INAV_STABLE);
+    let beta = rels
+        .iter()
+        .filter(|r| !r.draft && r.prerelease)
+        .max_by(|a, b| version_cmp(&a.tag_name, &b.tag_name))
+        .filter(|b| {
+            // "9.1.0-RC1" is older than "9.1.0": compare the release it leads to.
+            let base = b.tag_name.split('-').next().unwrap_or(&b.tag_name);
+            stable
+                .first()
+                .is_none_or(|s| version_cmp(base, &s.tag_name).is_gt())
+        });
+    let mut out = Vec::new();
+    let picked = stable
+        .iter()
+        .map(|r| (*r, Channel::Stable))
+        .chain(beta.map(|b| (b, Channel::Beta)));
+    for (rel, channel) in picked {
+        for a in &rel.assets {
+            let Some((version, target)) = inav_target(&a.name) else {
+                continue;
+            };
+            out.push(FirmwareChoice {
+                autopilot: "inav",
+                vehicle: "INAV".into(),
+                platform: target.to_string(),
+                version: version.to_string(),
+                channel,
+                url: a.browser_download_url.clone(),
+                board_id: None,
+                git: String::new(),
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// INAV's current releases.
+pub fn inav_releases() -> Result<Vec<FirmwareChoice>, Error> {
+    parse_inav(&download(INAV_RELEASES, &|_, _| {})?)
+}
+
 /// Board ids of the common Pixhawk targets, to suggest the right PX4 file.
 /// Only a hint: the flasher checks the id inside the file before writing.
 pub fn px4_board_hint(target: &str) -> Option<u32> {
@@ -405,6 +475,44 @@ mod tests {
         assert_eq!(v[1].board_id, None);
         assert_eq!(v[2].channel, Channel::Beta);
         assert_eq!(v[2].board_id, Some(53));
+    }
+
+    #[test]
+    fn inav() {
+        // Release and file names as on github.com/iNavFlight/inav/releases
+        // (inav_9.1.0_MATEKF405.hex downloads from tag 9.1.0).
+        let j = br#"[
+          {"tag_name":"9.2.0-RC1","prerelease":true,"assets":[{"name":"inav_9.2.0_MATEKF405.hex","browser_download_url":"rc"}]},
+          {"tag_name":"9.1.0","prerelease":false,"assets":[
+            {"name":"inav_9.1.0_MATEKF405.hex","browser_download_url":"m91"},
+            {"name":"inav_9.1.0_KAKUTEH7_V2.hex","browser_download_url":"k91"},
+            {"name":"inav_9.1.0_SOMEF4_for_bl.hex","browser_download_url":"bl"},
+            {"name":"inav_9.1.0_SITL.elf","browser_download_url":"elf"}]},
+          {"tag_name":"9.0.1","prerelease":false,"assets":[{"name":"inav_9.0.1_MATEKF405.hex","browser_download_url":"m901"}]},
+          {"tag_name":"8.0.1","prerelease":false,"assets":[{"name":"inav_8.0.1_MATEKF405.hex","browser_download_url":"m801"}]},
+          {"tag_name":"7.1.2","prerelease":false,"assets":[{"name":"inav_7.1.2_MATEKF405.hex","browser_download_url":"old"}]},
+          {"tag_name":"8.1.0-RC1","prerelease":true,"draft":false,"assets":[{"name":"inav_8.1.0_MATEKF405.hex","browser_download_url":"oldrc"}]}
+        ]"#;
+        let v = parse_inav(j).unwrap();
+        let urls: Vec<_> = v.iter().map(|c| c.url.as_str()).collect();
+        assert_eq!(urls, vec!["m91", "k91", "m901", "m801", "rc"]);
+        assert_eq!(v[1].platform, "KAKUTEH7_V2");
+        assert_eq!(v[1].version, "9.1.0");
+        assert_eq!(v[4].channel, Channel::Beta);
+        assert_eq!(
+            inav_target("inav_9.1.0_MATEKF405.hex"),
+            Some(("9.1.0", "MATEKF405"))
+        );
+        assert_eq!(inav_target("inav_9.1.0_X_bl.hex"), None);
+        // An RC of the newest stable release is not offered as newer.
+        let j = br#"[
+          {"tag_name":"9.1.0-RC2","prerelease":true,"assets":[{"name":"inav_9.1.0_MATEKF405.hex","browser_download_url":"rc"}]},
+          {"tag_name":"9.1.0","prerelease":false,"assets":[{"name":"inav_9.1.0_MATEKF405.hex","browser_download_url":"m91"}]}
+        ]"#;
+        let v = parse_inav(j).unwrap();
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0].channel, Channel::Stable);
+        assert_eq!(inav_target("betaflight_X.hex"), None);
     }
 
     #[test]

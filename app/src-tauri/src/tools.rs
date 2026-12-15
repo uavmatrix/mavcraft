@@ -1201,6 +1201,12 @@ pub async fn dfu_list(state: State<'_, ToolsState>) -> CmdResult<Vec<FirmwareCho
     .await
 }
 
+/// INAV releases: every board's .hex for the newest few versions.
+#[tauri::command]
+pub async fn dfu_list_inav() -> CmdResult<Vec<FirmwareChoice>> {
+    blocking(move || manifest::inav_releases().map_err(fw_err)).await
+}
+
 /// Pick a local .hex or .bin for DFU. A .bin goes to the start of flash.
 #[tauri::command]
 pub async fn dfu_pick_file() -> CmdResult<Option<(String, FlashImageInfo)>> {

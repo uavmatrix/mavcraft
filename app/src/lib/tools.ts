@@ -87,7 +87,7 @@ export interface BootloaderBoard {
 export type Channel = "stable" | "beta" | "dev";
 
 export interface FirmwareChoice {
-  autopilot: "ardupilot" | "px4";
+  autopilot: "ardupilot" | "px4" | "inav";
   vehicle: string;
   platform: string;
   version: string;
