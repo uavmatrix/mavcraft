@@ -104,7 +104,7 @@ describe("plane and QuadPlane pages", () => {
       expect(setupPageState("motors", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("frame", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("compass", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
-      expect(setupPageState("servos", ctx)).toEqual(fw === "inav" ? { kind: "ok" } : { kind: "unavailable", why: "bfServos" });
+      for (const page of ["servos", "osd"] as const) expect(setupPageState(page, ctx)).toEqual(fw === "inav" ? { kind: "ok" } : { kind: "unavailable", why: "bfUntested" });
     }
   });
 });

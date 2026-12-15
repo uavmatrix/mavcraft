@@ -2,6 +2,7 @@
 
 use mavcraft_core::msp::mixer::{MixerChange, MixerSetup};
 use mavcraft_core::msp::motors::Motors;
+use mavcraft_core::msp::osd::{OsdChange, OsdSetup};
 use mavcraft_core::msp::ports::InavPort;
 use mavcraft_core::msp::servos::{ServoChange, Servos};
 use mavcraft_core::msp::settings::{MspSetting, RxChange, RxSetup};
@@ -221,4 +222,26 @@ pub async fn msp_apply_servos(
     change: ServoChange,
 ) -> CmdResult<Servos> {
     blocking_for(&state.gcs, expect, move |g| g.msp_apply_servos(change)).await
+}
+
+/// The OSD page (INAV): one layout's item positions and the settings named.
+#[tauri::command]
+pub async fn msp_osd(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    layout: u8,
+    names: Vec<String>,
+) -> CmdResult<OsdSetup> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_osd(layout, names)).await
+}
+
+/// Move, show or hide OSD items in one layout, save and read back.
+#[tauri::command]
+pub async fn msp_apply_osd(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    change: OsdChange,
+    names: Vec<String>,
+) -> CmdResult<OsdSetup> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_apply_osd(change, names)).await
 }

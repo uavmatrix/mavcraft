@@ -113,6 +113,19 @@ export interface MspServoChange {
   rules: MspServoRule[] | null;
   mixer_profile: number;
 }
+/** One INAV OSD layout: item positions (bits 00vb yyyy yyxx xxxx) by item index. */
+export interface MspOsd {
+  layouts: number;
+  layout: number;
+  names: string[];
+  positions: number[];
+  settings: MspSetting[];
+}
+export interface MspOsdChange {
+  layout: number;
+  items: [number, number][];
+  settings: [string, string][];
+}
 export interface MspRxChange {
   settings: [string, string][];
   map: number[] | null;
@@ -1890,6 +1903,9 @@ export const core = {
   /** Spin motors: percent (0-100) of the way from each stop value to full. Lasts about a second unless sent again. */
   mspMotorTest: (stop: number[], percent: number[]) => invoke<void>("msp_motor_test", { stop, percent }),
   mspMotorStop: (stop: number[]) => invoke<MspMotors>("msp_motor_stop", { stop }),
+  mspOsd: (layout: number, names: string[]) => invoke<MspOsd>("msp_osd", { layout, names }),
+  /** Move, show or hide items in one layout and set OSD settings, save, read back. */
+  mspApplyOsd: (change: MspOsdChange, names: string[]) => invoke<MspOsd>("msp_apply_osd", { change, names }),
   mspServos: () => invoke<MspServos>("msp_servos"),
   mspServoOutputs: () => invoke<number[]>("msp_servo_outputs"),
   /** Write servo settings and rules (in the mixer profile the page read), save, read back. */

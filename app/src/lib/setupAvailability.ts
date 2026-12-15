@@ -36,8 +36,8 @@ export type Unavailable =
   | "notForVehicle"
   /** An INAV or Betaflight board (over MSP): these pages set up ArduPilot and PX4. */
   | "mspBoard"
-  /** Servos on a Betaflight board: not set up here yet (its SITL has no servos to test against). */
-  | "bfServos";
+  /** A page MavCraft sets up on INAV only: Betaflight's SITL is built without it, so it couldn't be tested. */
+  | "bfUntested";
 
 /** One parameter write that switches a feature on, offered on the explainer. */
 export interface EnableStep {
@@ -112,14 +112,14 @@ function switchedOff(page: HardwarePage, fw: Firmware | null | undefined, p: Par
 }
 
 /** Setup pages built for iNav and Betaflight boards (over MSP). */
-export const MSP_PAGES: SetupPage[] = ["frame", "modes", "serial", "radio", "tuning", "motors", "servos"];
+export const MSP_PAGES: SetupPage[] = ["frame", "modes", "serial", "radio", "tuning", "motors", "servos", "osd"];
 /** MSP pages for INAV boards only. */
-const INAV_ONLY: SetupPage[] = ["servos"];
+const INAV_ONLY: SetupPage[] = ["servos", "osd"];
 
 /** What a Setup page is on this vehicle. */
 export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = false }: SetupContext): PageState {
   if (GROUND_PAGES.includes(page)) return { kind: "ok" };
-  if (fw === "betaflight" && INAV_ONLY.includes(page)) return { kind: "unavailable", why: "bfServos" };
+  if (fw === "betaflight" && INAV_ONLY.includes(page)) return { kind: "unavailable", why: "bfUntested" };
   if (fw === "inav" || fw === "betaflight") return MSP_PAGES.includes(page) ? { kind: "ok" } : { kind: "unavailable", why: "mspBoard" };
   // The notch page reads ArduPilot logs, with or without a vehicle.
   if (page === "tuningNotch") return fw === "px4" ? { kind: "unavailable", why: "ardupilotOnly" } : { kind: "ok" };
