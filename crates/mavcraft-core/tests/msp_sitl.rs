@@ -42,12 +42,28 @@ fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     panic!("timed out after {timeout:?} waiting for {what}");
 }
 
-struct Proc(Child);
+struct Proc(Child, PathBuf);
 
 impl Drop for Proc {
     fn drop(&mut self) {
         let _ = self.0.kill();
         let _ = self.0.wait();
+        // A failed test shows what the SITL said, to tell its side apart
+        // from ours.
+        if std::thread::panicking() {
+            for f in ["sitl.log", "sitl.err"] {
+                let text = std::fs::read_to_string(self.1.join(f)).unwrap_or_default();
+                let tail: Vec<&str> = text.lines().rev().take(40).collect();
+                eprintln!(
+                    "--- {} {f} (last {} lines) ---",
+                    self.1.display(),
+                    tail.len()
+                );
+                for l in tail.iter().rev() {
+                    eprintln!("{l}");
+                }
+            }
+        }
     }
 }
 
@@ -62,7 +78,7 @@ fn start(bin: &str, args: &[&str], name: &str) -> (Proc, PathBuf) {
         .stderr(std::fs::File::create(dir.join("sitl.err")).unwrap())
         .spawn()
         .unwrap_or_else(|e| panic!("start {bin}: {e}"));
-    (Proc(child), dir)
+    (Proc(child, dir.clone()), dir)
 }
 
 /// A second MSP port on the SITL, to play the pilot.

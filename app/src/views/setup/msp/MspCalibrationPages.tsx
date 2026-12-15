@@ -33,6 +33,15 @@ function useCalibration() {
   useEffect(() => {
     void load();
   }, [load]);
+  // While the board calibrates (its own start-up gyro calibration, or a run
+  // started before the page opened), read again until it's done, so the
+  // buttons come back.
+  const busy = cal?.busy ?? false;
+  useEffect(() => {
+    if (!busy) return;
+    const id = setInterval(() => void load(), 1000);
+    return () => clearInterval(id);
+  }, [busy, load]);
   return { cal, setCal, err, load };
 }
 
@@ -69,6 +78,7 @@ export function MspAccelPage() {
   const { cal, setCal, err, load } = useCalibration();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  const reading = useRef(false);
 
   if (!cal) return <Loading err={err} retry={() => void load()} />;
   if (!cal.acc) return <Lead>{t("setup.msp.cal.noAcc")}</Lead>;
@@ -79,8 +89,15 @@ export function MspAccelPage() {
   const all = inav && done.every(Boolean);
 
   const read = async () => {
-    if (!(await burstOnVehicle("accel", 60000))) return;
+    // Taken before the first await, so a double click sends one reading.
+    if (reading.current) return;
+    reading.current = true;
     setBusy(true);
+    if (!(await burstOnVehicle("accel", 60000))) {
+      reading.current = false;
+      setBusy(false);
+      return;
+    }
     setMsg(null);
     try {
       const c = await core.mspCalibrate("acc");
@@ -93,6 +110,7 @@ export function MspAccelPage() {
       setMsg({ ok: false, text: errorText(e) });
       await load();
     } finally {
+      reading.current = false;
       setBusy(false);
     }
   };
@@ -149,6 +167,9 @@ export function MspCompassPage() {
   const { cal, setCal, err, load } = useCalibration();
   const [left, setLeft] = useState<number | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  // Set before the first await, so a second click can't start a second run.
+  const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
   const before = useRef<number[] | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const bf = fw === "betaflight";
@@ -156,7 +177,9 @@ export function MspCompassPage() {
   useEffect(() => () => clearInterval(timer.current), []);
 
   const finish = useCallback(async () => {
+    if (timer.current === undefined) return;
     clearInterval(timer.current);
+    timer.current = undefined;
     setLeft(null);
     const c = await load();
     if (!c) return;
@@ -171,6 +194,17 @@ export function MspCompassPage() {
   if (!cal.mag) return <Lead>{t("setup.msp.cal.noMag")}</Lead>;
 
   const start = async () => {
+    if (startingRef.current || timer.current !== undefined) return;
+    startingRef.current = true;
+    setStarting(true);
+    try {
+      await begin();
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  };
+  const begin = async () => {
     // INAV collects for mag_calibration_time; Betaflight waits up to 15 s
     // for the turning to start, then collects for 30 s.
     const total = cal.mag_seconds + (bf ? 15 : 0);
@@ -209,7 +243,7 @@ export function MspCompassPage() {
       <Lead>{bf ? t("setup.msp.cal.magLeadBf", { s: cal.mag_seconds }) : t("setup.msp.cal.magLead", { s: cal.mag_seconds })}</Lead>
       {cal.mag_needed && <p className="px-3 pb-2 text-[11.5px] text-warn">{t("setup.msp.cal.magNeeded")}</p>}
       <div className="px-3">
-        <button className="btn btn-primary h-7 px-3" disabled={running || armed || cal.busy} onClick={() => void start()}>
+        <button className="btn btn-primary h-7 px-3" disabled={running || starting || armed || cal.busy} onClick={() => void start()}>
           {running ? t("setup.msp.cal.magRunning", { s: left }) : t("setup.msp.cal.magStart")}
         </button>
         {armed && <p className="text-[11px] text-warn pt-1">{t("setup.msp.cal.disarm")}</p>}

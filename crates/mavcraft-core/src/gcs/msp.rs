@@ -1112,23 +1112,14 @@ impl Gcs {
             Some(before) => {
                 // iNav collects 0.5 s of still readings (CALIBRATING_ACC_TIME_MS),
                 // then marks the position; the sixth also solves and saves.
-                let mut after = before;
+                let mut watch = ca::InavReading::new(before);
                 while std::time::Instant::now() < until {
                     std::thread::sleep(std::time::Duration::from_millis(150));
-                    after = self.inav_cal_data(&b)?.flags;
-                    if ca::inav_reading(before, after).is_some() {
+                    if watch.push(self.inav_cal_data(&b)?.flags).is_some() {
                         return self.calibration_read(&b);
                     }
                 }
-                // The sixth reading solves; a failed solve drops all six.
-                let five = (before & 0x3f).count_ones() == 5;
-                Err(Error::Rejected(if after == 0 && five {
-                    "the board couldn't work out a calibration from these readings and dropped them: start again with it level".into()
-                } else if after != before {
-                    "the board started again from level but took no reading: hold it still".into()
-                } else {
-                    "the board took no reading: hold it still, square on one side (after a full calibration INAV starts again only from level)".into()
-                }))
+                Err(Error::Rejected(watch.why_not().into()))
             }
             None => {
                 // Betaflight averages 400 readings and saves, flagging

@@ -155,6 +155,49 @@ pub fn inav_reading(before: u8, after: u8) -> Option<usize> {
     (1..6).find(|&i| a[i] && !b[i])
 }
 
+/// Follows the position flags after one iNav accelerometer reading
+/// starts. A reading level clears every position at once (in the MSP
+/// handler, before the 0.5 s of readings), so a reading level that ends
+/// where it started (only level done) still shows as `0x01 → 0x00 → 0x01`.
+pub struct InavReading {
+    before: u8,
+    base: u8,
+    last: u8,
+}
+
+impl InavReading {
+    pub fn new(before: u8) -> InavReading {
+        InavReading {
+            before,
+            base: before,
+            last: before,
+        }
+    }
+
+    /// One poll of the flags: the position taken once there is one.
+    pub fn push(&mut self, flags: u8) -> Option<usize> {
+        self.last = flags;
+        if flags == 0 && self.base != 0 {
+            // Started again from level: compare with the cleared set.
+            self.base = 0;
+            return None;
+        }
+        inav_reading(self.base, flags)
+    }
+
+    /// Why no reading came, for the refusal.
+    pub fn why_not(&self) -> &'static str {
+        // The sixth reading solves; a failed solve drops all six.
+        if self.last == 0 && (self.before & 0x3f).count_ones() == 5 {
+            "the board couldn't work out a calibration from these readings and dropped them: start again with it level"
+        } else if self.base != self.before {
+            "the board started again from level but took no reading: hold it still"
+        } else {
+            "the board took no reading: hold it still, square on one side (after a full calibration INAV starts again only from level)"
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -213,5 +256,27 @@ mod tests {
         assert_eq!(inav_reading(0x09, 0x09), None);
         // Dropped (failed set): no position.
         assert_eq!(inav_reading(0x3d, 0x00), None);
+    }
+
+    #[test]
+    fn level_again_with_only_level_done() {
+        // 0x01 -> 0x00 (cleared at the start) -> 0x01 (taken).
+        let mut w = InavReading::new(0x01);
+        assert_eq!(w.push(0x01), None);
+        assert_eq!(w.push(0x00), None);
+        assert_eq!(w.push(0x00), None);
+        assert_eq!(w.push(0x01), Some(0));
+        // Restarted, nothing taken.
+        let mut w = InavReading::new(0x3f);
+        assert_eq!(w.push(0x00), None);
+        assert!(w.why_not().contains("started again"));
+        // A failed sixth.
+        let mut w = InavReading::new(0x3d);
+        assert_eq!(w.push(0x00), None);
+        assert!(w.why_not().contains("dropped"));
+        // Nothing at all.
+        let mut w = InavReading::new(0x3f);
+        assert_eq!(w.push(0x3f), None);
+        assert!(w.why_not().contains("took no reading"));
     }
 }
