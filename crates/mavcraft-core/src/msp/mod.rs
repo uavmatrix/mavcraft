@@ -36,6 +36,7 @@ pub mod modes;
 pub mod motors;
 pub(crate) mod port;
 pub mod ports;
+pub mod servos;
 pub mod settings;
 pub mod setup;
 pub mod tuning;

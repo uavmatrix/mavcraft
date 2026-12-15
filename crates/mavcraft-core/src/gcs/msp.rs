@@ -8,6 +8,7 @@ use crate::msp::mixer as mx;
 use crate::msp::motors as mo;
 use crate::msp::port::{self, Mailbox};
 use crate::msp::ports::{self as pt, InavPort};
+use crate::msp::servos as sv;
 use crate::msp::settings::{self as st, MspSetting};
 use crate::msp::setup::{self as su, ModeRange, ModeSetup};
 use crate::msp::tuning as tu;
@@ -838,6 +839,133 @@ impl Gcs {
                     layouts: mx::bf_layouts(),
                 }
             }
+        })
+    }
+}
+
+impl Gcs {
+    /// The Servos page (INAV): every servo's setting and the servo mixer
+    /// rules of the current mixer profile.
+    pub fn msp_servos(&self) -> Result<sv::Servos, Error> {
+        let b = self.msp_board()?;
+        self.servos_read(&b)
+    }
+
+    /// The servo outputs now (INAV).
+    pub fn msp_servo_outputs(&self) -> Result<Vec<i16>, Error> {
+        let b = self.msp_board()?;
+        Ok(sv::parse_outputs(&self.msp_ask(
+            &b,
+            sv::cmd::SERVO,
+            &[],
+            false,
+        )?))
+    }
+
+    /// Write servo settings and/or the whole rule table, save and read
+    /// back, on one board. Both take effect at once on a board that drove
+    /// servos when it started.
+    pub fn msp_apply_servos(&self, change: sv::ServoChange) -> Result<sv::Servos, Error> {
+        let b = self.msp_board()?;
+        if b.variant != Variant::Inav {
+            return Err(Error::Rejected(
+                "can't set up servos on Betaflight here".into(),
+            ));
+        }
+        let now = self.servos_read(&b)?;
+        let servos = now.configs.len();
+        // Everything checked before anything is written.
+        if change.mixer_profile.is_none() {
+            return Err(Error::Rejected(
+                "invalid change: no mixer profile given".into(),
+            ));
+        }
+        self.mixer_profile_is(&b, change.mixer_profile)?;
+        for (i, c) in &change.configs {
+            if *i as usize >= servos || !sv::config_ok(c) {
+                return Err(Error::Rejected(format!(
+                    "invalid servo {}: range {}-{} µs, centre inside it, rate -{} to {} %",
+                    *i as usize + 1,
+                    sv::OUTPUT_MIN,
+                    sv::OUTPUT_MAX,
+                    sv::RATE_MAX,
+                    sv::RATE_MAX
+                )));
+            }
+        }
+        if let Some(rules) = &change.rules {
+            if rules.len() > now.max_rules {
+                return Err(Error::Rejected(format!(
+                    "invalid servo mixer: at most {} rules",
+                    now.max_rules
+                )));
+            }
+            if let Some(n) = rules.iter().position(|r| !sv::rule_ok(r, servos)) {
+                return Err(Error::Rejected(format!(
+                    "invalid servo rule {}: rate -{m} to {m} % and not 0",
+                    n + 1,
+                    m = sv::RULE_RATE_MAX
+                )));
+            }
+        }
+        // Servo settings are global; the rules belong to the mixer
+        // profile, checked again before every write and the save.
+        for (i, c) in &change.configs {
+            self.msp_write(&b, sv::cmd::INAV_SET_SERVO_CONFIG, &sv::set_config(*i, c))?;
+        }
+        if let Some(rules) = &change.rules {
+            for i in 0..now.max_rules {
+                self.mixer_profile_is(&b, change.mixer_profile)?;
+                let p = sv::set_rule(i as u8, rules.get(i));
+                self.msp_write(&b, sv::cmd::INAV_SET_SERVO_MIXER, &p)?;
+            }
+        }
+        self.mixer_profile_is(&b, change.mixer_profile)?;
+        self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
+        let back = self.servos_read(&b)?;
+        if Some(back.mixer_profile) != change.mixer_profile {
+            return Err(Error::Rejected(
+                "can't confirm the save: the board switched mixer profile".into(),
+            ));
+        }
+        let configs_kept = change
+            .configs
+            .iter()
+            .all(|(i, c)| back.configs.get(*i as usize) == Some(c));
+        let rules_kept = change.rules.as_ref().is_none_or(|r| *r == back.rules);
+        if !configs_kept || !rules_kept {
+            return Err(Error::Rejected(
+                "can't confirm the save: the board's servo setup differs".into(),
+            ));
+        }
+        Ok(back)
+    }
+
+    fn servos_read(&self, b: &Board) -> Result<sv::Servos, Error> {
+        if b.variant != Variant::Inav {
+            return Err(Error::Rejected(
+                "can't set up servos on Betaflight here".into(),
+            ));
+        }
+        let profile = self.inav_mixer_profile(b)?;
+        let configs =
+            sv::parse_configs(&self.msp_ask(b, sv::cmd::INAV_SERVO_CONFIG, &[], false)?);
+        if configs.is_empty() {
+            return Err(Error::Rejected("invalid answer from the board".into()));
+        }
+        // iNav: MAX_SERVO_RULES is twice MAX_SUPPORTED_SERVOS (servos.h).
+        let max_rules = configs.len() * 2;
+        let p = self.msp_ask(b, sv::cmd::INAV_SERVO_MIXER, &[], false)?;
+        if self.inav_mixer_profile(b)? != profile {
+            return Err(Error::Rejected(
+                "the board switched mixer profile while reading: read again".into(),
+            ));
+        }
+        Ok(sv::Servos {
+            rules: sv::parse_rules(&p, max_rules),
+            configs,
+            max_rules,
+            mixer_profile: profile,
         })
     }
 }
