@@ -33,7 +33,7 @@ import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { setSimHome } from "../lib/sitl";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
-import { addWaypointAt } from "../lib/planClick";
+import { addWaypointHere } from "../lib/missionEdit";
 import { WaypointMenu } from "./WaypointMenu";
 import { Group, Item, Sep, SubItem } from "./menuRows";
 import {
@@ -215,7 +215,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
         <Sep />
 
         {/* Home and mission */}
-        <Item icon={<Plus size={13} />} label={t("wpMenu.addHere")} hint={t("wpMenu.addHereHint")} onClick={cmd(() => void addWaypointAt(lat, lon))} />
+        <Item icon={<Plus size={13} />} label={t("wpMenu.addHere")} hint={t("wpMenu.addHereHint")} onClick={cmd(() => void addWaypointHere(lat, lon))} />
         <Item icon={<Home size={13} />} label={t("mapMenu.setHome")} chevron open={sub === "home"} disabled={none} hint={noVehicle ?? t("mapMenu.setHomeSub")} onClick={() => toggle("home")} />
         {sub === "home" && (
           <Group>

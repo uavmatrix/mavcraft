@@ -206,7 +206,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : undefined);
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
-    const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
+    // Plan too: the same right-click menu, measuring and points of interest as Fly.
+    const tools = mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
     const uncached = uncachedLayer(map);
     const geofence = geofenceLayer(map, editable);
@@ -257,7 +258,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         setFollow(false);
       }
       fleet?.frame();
-      tools?.frame();
+      tools.frame();
       loiter?.frame();
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
@@ -436,7 +437,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       fleet?.remove();
       labels?.remove();
       wind?.remove();
-      tools?.remove();
+      tools.remove();
       survey?.();
       landing?.();
       delivery?.();
@@ -670,18 +671,15 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   useEffect(() => {
     const map = mapRef.current!;
     if (!editable) return;
-    const onClick = (e: L.LeafletMouseEvent) => void addWaypointAt(e.latlng.lat, e.latlng.lng);
-    map.on("click", onClick);
-    // Right-click: the same map menu as on the Fly map (it adds "Add waypoint here").
-    const onContext = (e: L.LeafletMouseEvent) => {
-      L.DomEvent.preventDefault(e.originalEvent);
-      useMapTools.getState().set({ menu: { x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.latlng.lat, lon: e.latlng.lng } });
+    const onClick = (e: L.LeafletMouseEvent) => {
+      // Fixing a measure or picking a camera point (mapToolsLayer): not a new waypoint.
+      if ((e.originalEvent as MouseEvent & { mvxTool?: boolean }).mvxTool) return;
+      void addWaypointAt(e.latlng.lat, e.latlng.lng);
     };
-    map.on("contextmenu", onContext);
+    map.on("click", onClick);
     el.current!.style.cursor = "crosshair";
     return () => {
       map.off("click", onClick);
-      map.off("contextmenu", onContext);
     };
   }, [editable]);
 

@@ -13,5 +13,6 @@
   "moveLater": "Move later",
   "flyFromHere": "Fly the mission from here",
   "flyFromHereHint": "Sets this as the vehicle's current item",
+  "writeFirst": "Write or Read the plan first: the vehicle may hold another one",
   "delete": "Delete"
 }

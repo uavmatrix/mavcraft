@@ -12,6 +12,7 @@ import { goView } from "../lib/calCancel";
 import { copyText, fmtDms, fmtLatLon, mapCommand, mapTargets, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { deleteItem, insertNear, moveItem, setItemAlt, setItemCommand, typeChoices } from "../lib/missionEdit";
+import { planSignature, usePlanOnVehicle } from "../lib/planOnVehicle";
 import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { fmtNum, fromDisplay, toDisplay, unitOf } from "../lib/units";
@@ -31,6 +32,8 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
   const view = useApp((s) => s.view);
   const vehicles = useFleet((f) => f.vehicles);
   useFleet((f) => f.selection);
+  const synced = usePlanOnVehicle((p) => p.synced);
+  const mission = useApp((s) => s.mission);
   const [alt, setAlt] = useState(() => (it ? String(Math.round(toDisplay("alt", it.z) * 10) / 10) : ""));
 
   useLayoutEffect(() => {
@@ -55,12 +58,15 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
   const tv = vehicles.filter((v) => targets.includes(v.sysid));
   const noVehicle = tv.length === 0 ? t("mapMenu.noVehicle") : undefined;
   const point = { lat: it.x, lon: it.y };
+  // Row numbers only mean the same item on the vehicle when it holds exactly this plan.
+  const held = tv.length === 1 ? synced[tv[0].sysid] : undefined;
+  const sameOnVehicle = !!held && held.sig === planSignature(mission);
   const a = Number(alt);
   const altOk = alt.trim() !== "" && Number.isFinite(a);
   const applyAlt = () => {
     if (!altOk) return;
     close();
-    setItemAlt(wp, Math.round(fromDisplay("alt", a) * 10) / 10);
+    void setItemAlt(wp, Math.round(fromDisplay("alt", a) * 10) / 10);
   };
   const inPlan = view === "plan" && !POPOUT;
 
@@ -123,22 +129,22 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
         {sub === "type" && (
           <Group>
             {typeChoices(firmware).map((c) => (
-              <SubItem key={c} label={name(c)} disabled={c === it.command} onClick={cmd(() => setItemCommand(wp, c))} />
+              <SubItem key={c} label={name(c)} disabled={c === it.command} onClick={cmd(() => void setItemCommand(wp, c))} />
             ))}
           </Group>
         )}
-        <Item icon={<Plus size={13} />} label={t("wpMenu.insertBefore")} onClick={cmd(() => insertNear(wp, "before"))} />
-        <Item icon={<Plus size={13} />} label={t("wpMenu.insertAfter")} onClick={cmd(() => insertNear(wp, "after"))} />
-        <Item icon={<ArrowUp size={13} />} label={t("wpMenu.moveEarlier")} disabled={wp <= 1} onClick={cmd(() => moveItem(wp, -1))} />
-        <Item icon={<ArrowDown size={13} />} label={t("wpMenu.moveLater")} disabled={wp >= count - 1} onClick={cmd(() => moveItem(wp, 1))} />
+        <Item icon={<Plus size={13} />} label={t("wpMenu.insertBefore")} onClick={cmd(() => void insertNear(wp, "before"))} />
+        <Item icon={<Plus size={13} />} label={t("wpMenu.insertAfter")} onClick={cmd(() => void insertNear(wp, "after"))} />
+        <Item icon={<ArrowUp size={13} />} label={t("wpMenu.moveEarlier")} disabled={wp <= 1} onClick={cmd(() => void moveItem(wp, -1))} />
+        <Item icon={<ArrowDown size={13} />} label={t("wpMenu.moveLater")} disabled={wp >= count - 1} onClick={cmd(() => void moveItem(wp, 1))} />
         <Sep />
 
         {/* The vehicle */}
         <Item
           icon={<ListOrdered size={13} />}
           label={t("wpMenu.flyFromHere")}
-          hint={noVehicle ?? (tv.length > 1 ? t("mapMenu.jumpOne") : t("wpMenu.flyFromHereHint"))}
-          disabled={tv.length !== 1}
+          hint={noVehicle ?? (tv.length > 1 ? t("mapMenu.jumpOne") : sameOnVehicle ? t("wpMenu.flyFromHereHint") : t("wpMenu.writeFirst"))}
+          disabled={tv.length !== 1 || !sameOnVehicle}
           onClick={cmd(() => mapCommand("missionCurrent", { seq: wp }))}
         />
         <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHere")} hint={noVehicle ?? t("mapMenu.flyHereHint")} disabled={!tv.length} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: null }, true))} />
@@ -156,7 +162,7 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
           </Group>
         )}
         <Sep />
-        <button className="w-full text-start flex items-center gap-2.5 px-3 py-[5px] text-bad hover:bg-bad/10" data-wp-delete onClick={cmd(() => deleteItem(wp))}>
+        <button className="w-full text-start flex items-center gap-2.5 px-3 py-[5px] text-bad hover:bg-bad/10" data-wp-delete onClick={cmd(() => void deleteItem(wp))}>
           <Trash2 size={13} className="w-[14px] shrink-0" />
           <span className="flex-1 text-[12.5px]">{t("wpMenu.delete")}</span>
         </button>

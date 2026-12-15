@@ -112,7 +112,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         },
         onSelectWp: (seq) => useApp.getState().set({ selectedWp: seq }),
         // The fence or rally list takes the click when open, as on the 2D Plan map.
-        onClickGround: (lat, lon) => void (geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
+        // A measure or camera point being picked takes the click first, as on the 2D Plan map.
+        onClickGround: (lat, lon) => void (tools?.click({ lat, lon }) || geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
         onCamera: (heading, pitch) => {
           setCam({ heading, pitch });
           if (editable) for (const f of view3d.moved) f();
@@ -135,14 +136,13 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
               if (s.trafficSel && !m.roiPick && !m.measureFrom) s.set({ trafficSel: null, trafficSelTarget: null });
               tools?.click(at);
             },
-        onHover: editable ? undefined : (pick) => tools?.hover(pick),
+        onHover: (pick) => tools?.hover(pick),
         // Vehicles and traffic: select, make active, their menu; as on the 2D map.
         onPick: editable ? undefined : pickThing,
       });
-      if (!editable) {
-        tools = tools3d(scene);
-        extras = extras3d(scene);
-      }
+      // Plan too: measuring and points of interest, as on the 2D Plan map.
+      tools = tools3d(scene);
+      if (!editable) extras = extras3d(scene);
       shapes = shapes3d(scene, !editable);
       airspace = airspace3d(scene);
       if (editable) plan = plan3d(scene);

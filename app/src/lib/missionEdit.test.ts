@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
 import { CMD, newWaypoint } from "./mission";
-import { deleteItem, insertNear, insertRow, moveItem, removeRows, setItemAlt, setItemCommand, typeChoices, waypointAt } from "./missionEdit";
+import { addWaypointHere, deleteItem, insertNear, insertRow, moveItem, removeRows, setItemAlt, setItemCommand, typeChoices, waypointAt } from "./missionEdit";
 import { useApp } from "./store";
 
 const wp = (seq: number, lat: number, lon: number, z = 30): MissionItem => newWaypoint(seq, lat, lon, z);
@@ -51,6 +51,12 @@ describe("typeChoices", () => {
     expect(typeChoices("ardupilot")).toContain(82);
     expect(typeChoices("px4")).not.toContain(82);
   });
+  it("offers INAV only the commands it has", () => {
+    const c = typeChoices("inav");
+    expect(c).not.toContain(17);
+    expect(c).not.toContain(18);
+    expect(c).toContain(CMD.NAV_WAYPOINT);
+  });
 });
 
 describe("store actions", () => {
@@ -76,6 +82,14 @@ describe("store actions", () => {
     expect(m()[1].x).toBe(60.002);
     moveItem(1, -1);
     expect(m()[1].x).toBe(60.002);
+  });
+  it("adds a waypoint here even while the fence list takes the Plan map's clicks", async () => {
+    const { useGeo } = await import("./geofence");
+    useGeo.getState().set({ layer: "fence" });
+    addWaypointHere(61, 11);
+    useGeo.getState().set({ layer: "mission" });
+    expect(m()).toHaveLength(6);
+    expect(m()[5].x).toBe(61);
   });
   it("sets altitude and type, keeping the place", () => {
     setItemAlt(1, 75);

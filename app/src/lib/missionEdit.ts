@@ -1,9 +1,13 @@
 // Changes to one mission item from a map's right-click menu (2D, 3D, Fly,
 // Plan and the map's own window). Pure helpers first, then the store actions
-// the menu calls. DO_JUMP targets follow the rows they point at.
+// the menu calls. DO_JUMP targets follow the rows they point at. The actions
+// run in the main window, which owns the plan: from the map's own window they
+// are sent there, and the changed mission comes back (lib/mapWindow.ts).
 import type { MissionItem } from "./core";
 import { CMD, moveRows, renumber, waypointAfter, withCommand } from "./mission";
-import { defaultFrameFor } from "./missionCommands";
+import { commandDef, defaultFrameFor } from "./missionCommands";
+import { appendWaypoint } from "./planClick";
+import { mainOnly } from "./popout";
 import { verifyHeight, withPlannerDefaults } from "./planner";
 import { live, useApp } from "./store";
 
@@ -45,6 +49,8 @@ export function waypointAt(items: MissionItem[], at: number, alt: number, frame:
 export function typeChoices(firmware: string | null | undefined): number[] {
   // Spline waypoints are ArduPilot only.
   const all = [CMD.NAV_WAYPOINT, 82, CMD.NAV_LOITER_TIME, 18, 17, CMD.NAV_LAND];
+  // INAV has its own short list of mission commands (no turns or unlimited loiter).
+  if (firmware === "inav") return all.filter((c) => commandDef(c, "inav") !== undefined);
   return all.filter((c) => c !== 82 || !firmware || firmware === "ardupilot");
 }
 
@@ -54,14 +60,14 @@ function commit(items: MissionItem[], selected: number | null) {
   useApp.getState().set({ mission: renumber(items), missionDirty: true, selectedWp: selected });
 }
 
-export function deleteItem(i: number) {
+export const deleteItem = mainOnly("wp.delete", (i: number) => {
   const s = useApp.getState();
   if (i <= 0 || i >= s.mission.length) return;
   commit(removeRows(s.mission, [i]), null);
-}
+});
 
 /** A waypoint before or after row `i`, selected. */
-export function insertNear(i: number, where: "before" | "after") {
+export const insertNear = mainOnly("wp.insert", (i: number, where: "before" | "after") => {
   const s = useApp.getState();
   const items = s.mission;
   if (i <= 0 || i >= items.length) return;
@@ -70,28 +76,27 @@ export function insertNear(i: number, where: "before" | "after") {
   const wp = withPlannerDefaults(waypointAt(items, at, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, s.t?.firmware), c ? { lat: c[0], lon: c[1] } : undefined));
   commit(insertRow(items, at, wp), at);
   void verifyHeight(at);
-}
+});
 
 /** Move row `i` one place earlier or later (home stays first). */
-export function moveItem(i: number, d: -1 | 1) {
+export const moveItem = mainOnly("wp.move", (i: number, d: -1 | 1) => {
   const items = useApp.getState().mission;
   const to = d < 0 ? i - 1 : i + 2;
   if (i <= 0 || to < 1 || to > items.length) return;
   commit(moveRows(items, [i], to), i + d);
-}
+});
 
-/** Altitude in metres, in the item's own frame. */
-export function setItemAlt(i: number, z: number) {
+/** Altitude in metres, in the item's own frame, stored exactly as given (no terrain check: that is for new items). */
+export const setItemAlt = mainOnly("wp.alt", (i: number, z: number) => {
   const items = useApp.getState().mission;
   if (!items[i] || !Number.isFinite(z)) return;
   commit(
     items.map((it, j) => (j === i ? { ...it, z } : it)),
     i,
   );
-  void verifyHeight(i);
-}
+});
 
-export function setItemCommand(i: number, command: number) {
+export const setItemCommand = mainOnly("wp.type", (i: number, command: number) => {
   const s = useApp.getState();
   const it = s.mission[i];
   if (!it || it.command === command) return;
@@ -101,4 +106,7 @@ export function setItemCommand(i: number, command: number) {
     s.mission.map((x, j) => (j === i ? { ...next, x: it.x, y: it.y, z: it.z } : x)),
     i,
   );
-}
+});
+
+/** "Add waypoint here" from a map menu: always a new last waypoint, whatever the Plan map's clicks are editing. */
+export const addWaypointHere = mainOnly("wp.append", (lat: number, lon: number) => appendWaypoint(lat, lon));
