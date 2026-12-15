@@ -103,7 +103,9 @@ describe("plane and QuadPlane pages", () => {
       expect(setupPageState("tuning", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("motors", ctx)).toEqual({ kind: "ok" });
       expect(setupPageState("frame", ctx)).toEqual({ kind: "ok" });
-      expect(setupPageState("compass", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
+      expect(setupPageState("accel", ctx)).toEqual({ kind: "ok" });
+      expect(setupPageState("compass", ctx)).toEqual({ kind: "ok" });
+      expect(setupPageState("compassmot", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
       for (const page of ["servos", "osd"] as const) expect(setupPageState(page, ctx)).toEqual(fw === "inav" ? { kind: "ok" } : { kind: "unavailable", why: "bfUntested" });
     }
   });

@@ -112,7 +112,7 @@ function switchedOff(page: HardwarePage, fw: Firmware | null | undefined, p: Par
 }
 
 /** Setup pages built for iNav and Betaflight boards (over MSP). */
-export const MSP_PAGES: SetupPage[] = ["frame", "modes", "serial", "radio", "tuning", "motors", "servos", "osd"];
+export const MSP_PAGES: SetupPage[] = ["frame", "modes", "accel", "compass", "serial", "radio", "tuning", "motors", "servos", "osd"];
 /** MSP pages for INAV boards only. */
 const INAV_ONLY: SetupPage[] = ["servos", "osd"];
 

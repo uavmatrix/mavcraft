@@ -42,12 +42,28 @@ fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     panic!("timed out after {timeout:?} waiting for {what}");
 }
 
-struct Proc(Child);
+struct Proc(Child, PathBuf);
 
 impl Drop for Proc {
     fn drop(&mut self) {
         let _ = self.0.kill();
         let _ = self.0.wait();
+        // A failed test shows what the SITL said, to tell its side apart
+        // from ours.
+        if std::thread::panicking() {
+            for f in ["sitl.log", "sitl.err"] {
+                let text = std::fs::read_to_string(self.1.join(f)).unwrap_or_default();
+                let tail: Vec<&str> = text.lines().rev().take(40).collect();
+                eprintln!(
+                    "--- {} {f} (last {} lines) ---",
+                    self.1.display(),
+                    tail.len()
+                );
+                for l in tail.iter().rev() {
+                    eprintln!("{l}");
+                }
+            }
+        }
     }
 }
 
@@ -62,7 +78,7 @@ fn start(bin: &str, args: &[&str], name: &str) -> (Proc, PathBuf) {
         .stderr(std::fs::File::create(dir.join("sitl.err")).unwrap())
         .spawn()
         .unwrap_or_else(|e| panic!("start {bin}: {e}"));
-    (Proc(child), dir)
+    (Proc(child, dir.clone()), dir)
 }
 
 /// A second MSP port on the SITL, to play the pilot.
@@ -215,6 +231,11 @@ struct FakeXPlane {
     stop: Arc<AtomicBool>,
     /// X-Plane's phi and theta (degrees: right wing down, nose up).
     att: Arc<Mutex<(f32, f32)>>,
+    /// g_axil, g_side, g_nrml (the SITL's accelerometer, in g).
+    acc: Arc<Mutex<[f32; 3]>>,
+    /// While set, the magnetometer (INAV-XITL refs) turns through every
+    /// direction around this offset instead of pointing north.
+    mag_spin: Arc<Mutex<Option<[f32; 3]>>>,
 }
 
 const LAT: f32 = 59.9139;
@@ -229,7 +250,10 @@ impl FakeXPlane {
             .unwrap();
         let stop = Arc::new(AtomicBool::new(false));
         let att = Arc::new(Mutex::new((0.0f32, 0.0f32)));
-        let (s, a) = (stop.clone(), att.clone());
+        let acc = Arc::new(Mutex::new([0.0f32, 0.0, 1.0]));
+        let mag_spin = Arc::new(Mutex::new(None::<[f32; 3]>));
+        let (s, a, ac, ms) = (stop.clone(), att.clone(), acc.clone(), mag_spin.clone());
+        let t0 = Instant::now();
         std::thread::spawn(move || {
             let mut subs: Vec<(i32, String)> = Vec::new();
             let mut peer = None;
@@ -250,11 +274,35 @@ impl FakeXPlane {
                 }
                 if let Some(p) = peer {
                     let (phi, theta) = *a.lock().unwrap();
+                    let g = *ac.lock().unwrap();
+                    // A field of 0.5 turning through every direction (spinning
+                    // in azimuth, nodding in elevation) around the offset.
+                    let mag = ms.lock().unwrap().map(|o| {
+                        let t = t0.elapsed().as_secs_f32();
+                        let (az, el) = (2.0 * t, 1.3 * (0.37 * t).sin());
+                        [
+                            o[0] + 0.5 * az.cos() * el.cos(),
+                            o[1] + 0.5 * az.sin() * el.cos(),
+                            o[2] + 0.5 * el.sin(),
+                        ]
+                    });
                     let mut out = b"RREF\0".to_vec();
                     for (i, name) in &subs {
                         let v = match name.as_str() {
                             "sim/flightmodel/position/phi" => Some(phi),
                             "sim/flightmodel/position/theta" => Some(theta),
+                            "sim/flightmodel/forces/g_axil" => Some(g[0]),
+                            "sim/flightmodel/forces/g_side" => Some(g[1]),
+                            "sim/flightmodel/forces/g_nrml" => Some(g[2]),
+                            "inav_xitl/sensors/magnetometer[0]" if mag.is_some() => {
+                                mag.map(|m| m[0])
+                            }
+                            "inav_xitl/sensors/magnetometer[1]" if mag.is_some() => {
+                                mag.map(|m| m[1])
+                            }
+                            "inav_xitl/sensors/magnetometer[2]" if mag.is_some() => {
+                                mag.map(|m| m[2])
+                            }
                             n => value(n),
                         };
                         if let Some(v) = v {
@@ -269,7 +317,12 @@ impl FakeXPlane {
                 sleep(Duration::from_millis(10));
             }
         });
-        FakeXPlane { stop, att }
+        FakeXPlane {
+            stop,
+            att,
+            acc,
+            mag_spin,
+        }
     }
 
     fn set_attitude(&self, roll_deg: f32, pitch_deg: f32) {
@@ -533,6 +586,7 @@ fn inav_sitl_over_msp() {
     inav_frame(&gcs, &sticks);
     inav_servos(&gcs, &sticks);
     inav_osd(&gcs, &sticks);
+    inav_calibration(&gcs, &xp);
     // Closing the link mid-test: the bridge stops the motors before it goes.
     let stop = gcs.msp_motors().expect("motors").outputs;
     gcs.msp_motor_test(stop.clone(), vec![25.0]).expect("test");
@@ -1386,6 +1440,102 @@ fn inav_osd(gcs: &Gcs, board: &Sticks) {
     assert_eq!(mx_value_s(&back.settings, "osd_video_system"), Some(video));
 }
 
+/// Setup › Accelerometer and Compass on INAV. The SITL never collects
+/// accelerometer readings (acceleration.c skips performAcclerationCalibration
+/// in SIMULATOR_MODE_SITL), so only how the board takes the command is
+/// checked there; the compass calibration runs for real on the simulator's
+/// magnetometer.
+fn inav_calibration(gcs: &Gcs, xp: &FakeXPlane) {
+    use mavcraft_core::msp::calibration::Sensor;
+    let c = gcs.msp_calibration().expect("calibration");
+    assert!(c.acc && c.mag, "{c:?}");
+    // The SITL marks the accelerometer calibrated when the simulator connects.
+    assert_eq!(c.positions, Some([true; 6]));
+    assert_eq!(c.mag_seconds, 30);
+    assert!(!c.acc_needed);
+
+    // Calibrated, on its right side: INAV starts again only from level, so
+    // the board takes nothing and the core says so.
+    *xp.acc.lock().unwrap() = [0.0, 1.0, 0.0];
+    sleep(Duration::from_millis(300));
+    let e = gcs.msp_calibrate(Sensor::Acc).unwrap_err().to_string();
+    assert!(e.contains("took no reading"), "{e}");
+    assert_eq!(gcs.msp_calibration().unwrap().positions, Some([true; 6]));
+    // Level: the board drops the old set and starts again (all positions
+    // undone, not calibrated); the SITL then takes no reading.
+    *xp.acc.lock().unwrap() = [0.0, 0.0, 1.0];
+    sleep(Duration::from_millis(300));
+    let e = gcs.msp_calibrate(Sensor::Acc).unwrap_err().to_string();
+    assert!(e.contains("started again from level"), "{e}");
+    let c = gcs.msp_calibration().unwrap();
+    assert_eq!(c.positions, Some([false; 6]));
+
+    // Compass: 20 s (the least INAV takes) of a field turning around an
+    // offset of (0.15, -0.1, 0.2) × 1024 counts; the board finds the offset.
+    gcs.msp_set_setting("mag_calibration_time", "20")
+        .expect("mag_calibration_time");
+    let before = gcs.msp_calibration().unwrap();
+    assert_eq!(before.mag_seconds, 20);
+    *xp.mag_spin.lock().unwrap() = Some([0.15, -0.1, 0.2]);
+    sleep(Duration::from_millis(500));
+    let c = gcs.msp_calibrate(Sensor::Mag).expect("compass calibration");
+    // Started: INAV zeroes the offsets and sets unit gains first.
+    assert_eq!(c.mag_zero, Some([0, 0, 0]), "{c:?}");
+    assert_eq!(c.mag_gain, Some([1024, 1024, 1024]), "{c:?}");
+    let want = [154i16, -102, 205];
+    let mut got = None;
+    wait_until("compass offsets", Duration::from_secs(30), || {
+        sleep(Duration::from_millis(500));
+        got = gcs.msp_calibration().ok().and_then(|c| c.mag_zero);
+        got.is_some_and(|z| z.iter().zip(want).all(|(a, b)| (a - b).abs() <= 20))
+    });
+    *xp.mag_spin.lock().unwrap() = None;
+    let c = gcs.msp_calibration().unwrap();
+    // Gains: the largest deviation from the offset on each axis, about the
+    // field's 0.5 × 1024.
+    let gain = c.mag_gain.expect("gains");
+    assert!(gain.iter().all(|g| (400..=620).contains(g)), "{c:?}");
+    assert!(gcs.msp_calibration().is_ok());
+}
+
+/// Setup › Accelerometer and Compass on Betaflight: the level reading
+/// averages what the simulator's accelerometer feels; the compass
+/// calibration starts, then ends without saving when the aircraft doesn't
+/// turn within 15 s.
+fn bf_calibration(gcs: &Gcs, fdm: &FakeFdm) {
+    use mavcraft_core::msp::calibration::Sensor;
+    let c = gcs.msp_calibration().expect("calibration");
+    assert!(c.acc && c.mag, "{c:?}");
+    assert_eq!(c.positions, None);
+    assert_eq!(c.mag_seconds, 30);
+    let zero = c.acc_zero.expect("acc_calibration");
+
+    // 0.5 m/s² along the nose on top of gravity: ACC_SCALE 256 / g counts,
+    // so 13 on X and nothing left on Z once 1 g (256) is taken off.
+    *fdm.acc_bias.lock().unwrap() = [0.5, 0.0, 0.0];
+    sleep(Duration::from_millis(500));
+    let c = gcs.msp_calibrate(Sensor::Acc).expect("level calibration");
+    assert!(!c.busy);
+    let z = c.acc_zero.expect("acc_calibration");
+    assert_ne!(z, zero, "{c:?}");
+    assert_eq!(z[0].abs(), 13, "{c:?}");
+    assert!(z[1].abs() <= 1 && z[2].abs() <= 1, "{c:?}");
+    *fdm.acc_bias.lock().unwrap() = [0.0; 3];
+
+    let before = gcs.msp_calibration().unwrap().mag_zero;
+    let c = gcs.msp_calibrate(Sensor::Mag).expect("compass calibration");
+    assert!(c.busy, "calibration flagged while it runs: {c:?}");
+    wait_until(
+        "compass calibration given up",
+        Duration::from_secs(25),
+        || {
+            sleep(Duration::from_millis(500));
+            gcs.msp_calibration().is_ok_and(|c| !c.busy)
+        },
+    );
+    assert_eq!(gcs.msp_calibration().unwrap().mag_zero, before);
+}
+
 fn mx_value_s(s: &[mavcraft_core::msp::settings::MspSetting], name: &str) -> Option<String> {
     s.iter()
         .find(|s| s.name == name)
@@ -1639,6 +1789,8 @@ struct FakeFdm {
     stop: Arc<AtomicBool>,
     /// Degrees: right wing down, nose up.
     att: Arc<Mutex<(f64, f64)>>,
+    /// Added to the specific force (FRD, m/s²).
+    acc_bias: Arc<Mutex<[f64; 3]>>,
 }
 
 impl FakeFdm {
@@ -1646,7 +1798,8 @@ impl FakeFdm {
         let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
         let stop = Arc::new(AtomicBool::new(false));
         let att = Arc::new(Mutex::new((0.0f64, 0.0f64)));
-        let (s, a) = (stop.clone(), att.clone());
+        let acc_bias = Arc::new(Mutex::new([0.0f64; 3]));
+        let (s, a, ab) = (stop.clone(), att.clone(), acc_bias.clone());
         let t0 = Instant::now();
         std::thread::spawn(move || {
             while !s.load(Ordering::SeqCst) {
@@ -1656,15 +1809,16 @@ impl FakeFdm {
                 // body (FRD) feels (g sin p, -g sin r cos p, -g cos r cos p).
                 let (r, p) = *a.lock().unwrap();
                 let (r, p) = (r.to_radians(), p.to_radians());
+                let bias = *ab.lock().unwrap();
                 let g = 9.80665;
                 let v: [f64; 18] = [
                     t0.elapsed().as_secs_f64(),
                     0.0,
                     0.0,
                     0.0, // gyro rad/s
-                    g * p.sin(),
-                    -g * r.sin() * p.cos(),
-                    -g * r.cos() * p.cos(), // specific force, FRD
+                    g * p.sin() + bias[0],
+                    -g * r.sin() * p.cos() + bias[1],
+                    -g * r.cos() * p.cos() + bias[2], // specific force, FRD
                     1.0,
                     0.0,
                     0.0,
@@ -1682,7 +1836,11 @@ impl FakeFdm {
                 sleep(Duration::from_millis(4));
             }
         });
-        FakeFdm { stop, att }
+        FakeFdm {
+            stop,
+            att,
+            acc_bias,
+        }
     }
 
     fn set_attitude(&self, roll_deg: f64, pitch_deg: f64) {
@@ -1811,5 +1969,6 @@ fn betaflight_sitl_over_msp() {
     bf_tuning(&gcs);
     motor_test(&gcs, None);
     bf_frame(&gcs);
+    bf_calibration(&gcs, &fdm);
     gcs.disconnect();
 }

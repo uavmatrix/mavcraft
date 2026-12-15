@@ -28,6 +28,7 @@
 //! [`Firmware::Betaflight`]: crate::autopilot::Firmware::Betaflight
 
 pub mod bridge;
+pub mod calibration;
 pub mod codec;
 pub mod decode;
 pub mod mission;
