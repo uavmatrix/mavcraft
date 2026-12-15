@@ -6,6 +6,7 @@ use crate::link::LinkGuard;
 use crate::msp::decode as dc;
 use crate::msp::mixer as mx;
 use crate::msp::motors as mo;
+use crate::msp::osd as od;
 use crate::msp::port::{self, Mailbox};
 use crate::msp::ports::{self as pt, InavPort};
 use crate::msp::servos as sv;
@@ -968,6 +969,95 @@ impl Gcs {
             configs,
             max_rules,
             mixer_profile: profile,
+        })
+    }
+}
+
+impl Gcs {
+    /// The OSD page (INAV): one layout's item positions and the settings
+    /// named.
+    pub fn msp_osd(&self, layout: u8, names: Vec<String>) -> Result<od::OsdSetup, Error> {
+        let b = self.msp_board()?;
+        self.osd_read(&b, layout, &names)
+    }
+
+    /// Move, show or hide items in one layout and set OSD settings, then
+    /// save and read back, on one board.
+    pub fn msp_apply_osd(
+        &self,
+        change: od::OsdChange,
+        names: Vec<String>,
+    ) -> Result<od::OsdSetup, Error> {
+        let b = self.msp_board()?;
+        let (layouts, items) = self.osd_counts(&b)?;
+        // Everything checked before anything is written: the firmware
+        // stores into item_pos[layout][item] without checking either.
+        if change.layout >= layouts {
+            return Err(Error::Rejected(format!(
+                "invalid OSD layout: the board has {layouts}"
+            )));
+        }
+        if let Some((i, p)) = change
+            .items
+            .iter()
+            .find(|(i, p)| *i >= items || !od::pos_ok(*p))
+        {
+            return Err(Error::Rejected(format!(
+                "invalid OSD item {i} or position {p:#06x}"
+            )));
+        }
+        for (n, v) in &change.settings {
+            self.setting_set(&b, n, v)?;
+        }
+        for (i, p) in &change.items {
+            self.msp_write(
+                &b,
+                od::cmd::INAV_OSD_SET_LAYOUT_ITEM,
+                &od::set_item(change.layout, *i, *p),
+            )?;
+        }
+        self.msp_write(&b, su::cmd::EEPROM_WRITE, &[])?;
+        let back = self.osd_read(&b, change.layout, &names)?;
+        if change
+            .items
+            .iter()
+            .any(|(i, p)| back.positions.get(*i as usize) != Some(p))
+        {
+            return Err(Error::Rejected(
+                "can't confirm the save: the board's OSD layout differs".into(),
+            ));
+        }
+        Ok(back)
+    }
+
+    fn osd_counts(&self, b: &Board) -> Result<(u8, u8), Error> {
+        if b.variant != Variant::Inav {
+            return Err(Error::Rejected(
+                "can't set up the OSD on Betaflight here".into(),
+            ));
+        }
+        od::parse_counts(&self.msp_ask(b, od::cmd::INAV_OSD_LAYOUTS, &[], false)?)
+            .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))
+    }
+
+    fn osd_read(&self, b: &Board, layout: u8, names: &[String]) -> Result<od::OsdSetup, Error> {
+        let (layouts, items) = self.osd_counts(b)?;
+        if layout >= layouts {
+            return Err(Error::Rejected(format!(
+                "invalid OSD layout: the board has {layouts}"
+            )));
+        }
+        let positions =
+            od::parse_positions(&self.msp_ask(b, od::cmd::INAV_OSD_LAYOUTS, &[layout], false)?);
+        if positions.len() != items as usize {
+            return Err(Error::Rejected("invalid answer from the board".into()));
+        }
+        Ok(od::OsdSetup {
+            layouts,
+            layout,
+            names: od::names(items),
+            positions,
+            settings: self.settings_read(b, names)?,
         })
     }
 }

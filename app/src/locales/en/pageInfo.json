@@ -13,7 +13,7 @@
     "notInFirmware": "Not in firmware",
     "notForVehicle": "Not for this vehicle",
     "mspBoard": "Not for INAV or Betaflight",
-    "bfServos": "INAV only for now"
+    "bfUntested": "INAV only for now"
   },
   "why": {
     "noVehicle": "No vehicle is connected yet. Connect one and this page opens with its settings.",
@@ -28,8 +28,8 @@
     "noWifiModule": "No WiFi telemetry module was heard on this vehicle. The page opens when an ESP8266 or ESP32 module running MavESP8266 (or DroneBridge) answers: wire it to a telemetry port set to MAVLink, at the same baud rate as the module, and connect through it or over another link.",
     "notInFirmware": "The firmware on this flight controller was built without this driver. Boards with little flash leave some drivers out; a custom firmware build can add it back.",
     "notForVehicle": "This doesn't apply to the connected vehicle.",
-    "mspBoard": "This page sets up ArduPilot and PX4 vehicles. The connected board runs INAV or Betaflight: MavCraft shows its flight data and sets up its flight modes (Setup › Modes), frame and mixer (Setup › Frame), serial ports (Setup › Ports), receiver (Setup › Radio), PIDs and rates (Setup › Tuning), motor test (Setup › Motors) and, on INAV, servos (Setup › Servos) over MSP. Set up the rest in INAV Configurator or Betaflight Configurator for now.",
-    "bfServos": "MavCraft sets up servos on INAV boards. Betaflight's servo setup isn't here yet: its simulator is built without servos, so MavCraft couldn't be tested against it. Set Betaflight servos up in Betaflight Configurator for now."
+    "mspBoard": "This page sets up ArduPilot and PX4 vehicles. The connected board runs INAV or Betaflight: MavCraft shows its flight data and sets up its flight modes (Setup › Modes), frame and mixer (Setup › Frame), serial ports (Setup › Ports), receiver (Setup › Radio), PIDs and rates (Setup › Tuning), motor test (Setup › Motors) and, on INAV, servos (Setup › Servos) and the OSD layout (Setup › OSD) over MSP. Set up the rest in INAV Configurator or Betaflight Configurator for now.",
+    "bfUntested": "MavCraft sets this up on INAV boards. It isn't here for Betaflight yet: Betaflight's simulator is built without it, so MavCraft couldn't be tested against it. Use Betaflight Configurator for this for now."
   },
   "needsTitle": "What you need",
   "whyTitle": "Why it's not available",

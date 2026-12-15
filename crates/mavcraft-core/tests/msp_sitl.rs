@@ -532,6 +532,7 @@ fn inav_sitl_over_msp() {
     motor_test(&gcs, Some(&sticks));
     inav_frame(&gcs, &sticks);
     inav_servos(&gcs, &sticks);
+    inav_osd(&gcs, &sticks);
     // Closing the link mid-test: the bridge stops the motors before it goes.
     let stop = gcs.msp_motors().expect("motors").outputs;
     gcs.msp_motor_test(stop.clone(), vec![25.0]).expect("test");
@@ -1308,6 +1309,87 @@ fn inav_servos(gcs: &Gcs, sticks: &Sticks) {
         out(gcs) == 1700
     });
     sticks.set(8, 1500);
+}
+
+/// Setup › OSD on INAV: moves and shows the altitude item in layout 2 and
+/// sets the video system, checks the item on the board over the pilot's
+/// port, refuses an unknown layout, item or position bits before writing,
+/// and restores.
+fn inav_osd(gcs: &Gcs, board: &Sticks) {
+    use mavcraft_core::msp::osd::{self as od, OsdChange};
+    let n = names(&["osd_video_system"]);
+    let o = gcs.msp_osd(1, n.clone()).expect("osd");
+    eprintln!("osd: {} layouts, {} items", o.layouts, o.positions.len());
+    assert_eq!(o.layouts, 4);
+    assert_eq!(o.names.len(), o.positions.len());
+    assert_eq!(o.names[15], "ALTITUDE");
+    let video = mx_value_s(&o.settings, "osd_video_system").expect("video system");
+    let p0 = o.positions[15];
+    let p1 = od::place(p0, 7, 9, true).unwrap();
+    let back = gcs
+        .msp_apply_osd(
+            OsdChange {
+                layout: 1,
+                items: vec![(15, p1)],
+                settings: vec![("osd_video_system".into(), "NTSC".into())],
+            },
+            n.clone(),
+        )
+        .expect("apply osd");
+    assert_eq!(back.positions[15], p1);
+    assert_eq!(
+        mx_value_s(&back.settings, "osd_video_system").as_deref(),
+        Some("NTSC")
+    );
+    // The board's own answer for that item (layout u8, item u16).
+    let p = board.msp(0x2012, &[1, 15, 0]).expect("osd item");
+    assert_eq!(u16::from_le_bytes([p[0], p[1]]), p1);
+    // Layout 1 only: layout 0 keeps its own position.
+    let l0 = gcs.msp_osd(0, n.clone()).expect("osd");
+    assert_ne!(l0.positions[15] & 0x0fff, p1 & 0x0fff);
+
+    for c in [
+        OsdChange {
+            layout: 4,
+            items: vec![(15, p0)],
+            ..Default::default()
+        },
+        OsdChange {
+            layout: 1,
+            items: vec![(15, p0), (o.positions.len() as u8, p0)],
+            ..Default::default()
+        },
+        OsdChange {
+            layout: 1,
+            items: vec![(15, 0x4000)],
+            ..Default::default()
+        },
+    ] {
+        assert!(
+            gcs.msp_apply_osd(c, n.clone()).is_err(),
+            "bad OSD change accepted"
+        );
+        assert_eq!(gcs.msp_osd(1, n.clone()).expect("osd").positions[15], p1);
+    }
+
+    let back = gcs
+        .msp_apply_osd(
+            OsdChange {
+                layout: 1,
+                items: vec![(15, p0)],
+                settings: vec![("osd_video_system".into(), video.clone())],
+            },
+            n,
+        )
+        .expect("restore");
+    assert_eq!(back.positions[15], p0);
+    assert_eq!(mx_value_s(&back.settings, "osd_video_system"), Some(video));
+}
+
+fn mx_value_s(s: &[mavcraft_core::msp::settings::MspSetting], name: &str) -> Option<String> {
+    s.iter()
+        .find(|s| s.name == name)
+        .and_then(|s| s.value.clone())
 }
 
 /// Setup › Frame on Betaflight: reads the quad X type, sets hex X with the

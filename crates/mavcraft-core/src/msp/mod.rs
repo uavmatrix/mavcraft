@@ -34,6 +34,7 @@ pub mod mission;
 pub mod mixer;
 pub mod modes;
 pub mod motors;
+pub mod osd;
 pub(crate) mod port;
 pub mod ports;
 pub mod servos;
