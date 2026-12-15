@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition, newWaypoint, pathLength, px4MissionNeeds, renumber, withCommand } from "./mission";
+import { CMD, isNavWithPosition, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, withCommand, withTakeoff } from "./mission";
+import type { MissionItem } from "./core";
 
 describe("mission helpers", () => {
   it("renumbers items", () => {
@@ -98,5 +99,35 @@ describe("waypoint grid", () => {
     expect(px4MissionNeeds(4, [home, wp])).toBeNull();
     expect(px4MissionNeeds(4, [home, takeoff, wp])).toBe("landing");
     expect(px4MissionNeeds(4, [home, takeoff, wp, land])).toBeNull();
+  });
+});
+
+describe("missingTakeoff", () => {
+  const it_ = (command: number, x = 0, y = 0, z = 30, frame = 3): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
+  const home = it_(16, 58.29, 8.29, 0, 0);
+  const plan = [home, it_(16, 58.29, 8.29), it_(16, 58.293, 8.304)];
+  it("flags aircraft missions that start without one", () => {
+    expect(missingTakeoff(plan, "ardupilot", "copter")).toBe(true);
+    expect(missingTakeoff(plan, null, null)).toBe(true);
+    expect(missingTakeoff(plan, "ardupilot", "rover")).toBe(false);
+    expect(missingTakeoff(plan, "px4", "copter")).toBe(false);
+    expect(missingTakeoff([home], "ardupilot", "copter")).toBe(false);
+    // A speed change before the takeoff is fine; the first nav item counts.
+    expect(missingTakeoff([home, it_(178, 0, 0, 0, 2), it_(22), ...plan.slice(1)], "ardupilot", "copter")).toBe(false);
+  });
+  it("adds a takeoff to the first waypoint's height", () => {
+    const next = withTakeoff(plan, "ardupilot");
+    expect(next.map((x) => x.command)).toEqual([16, 22, 16, 16]);
+    expect(next[1].z).toBe(30);
+    expect(next.map((x) => x.seq)).toEqual([0, 1, 2, 3]);
+    expect(missingTakeoff(next, "ardupilot", "copter")).toBe(false);
+  });
+});
+
+describe("withTakeoff on a QuadPlane", () => {
+  it("adds a VTOL takeoff", () => {
+    const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 58.29, y: 8.29, z: 0 };
+    const wp: MissionItem = { ...home, seq: 1, frame: 3, x: 58.3, z: 40 };
+    expect(withTakeoff([home, wp], "ardupilot", true)[1]).toMatchObject({ command: 84, z: 40 });
   });
 });

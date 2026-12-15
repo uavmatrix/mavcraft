@@ -535,6 +535,8 @@ export interface Telemetry {
   mission_id?: number;
   /** Items in the vehicle's plan without home (MISSION_CURRENT.total), null when not sent. */
   mission_total?: number | null;
+  /** MISSION_CURRENT.mission_state: 1 no mission, 2 not started, 3 active, 4 paused, 5 complete; 0 unknown. */
+  mission_state?: number;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;
@@ -555,6 +557,8 @@ export interface Telemetry {
   wind_dir: number;
   /** Horizontal wind speed, m/s. */
   wind_speed: number;
+  /** An EKF_STATUS_REPORT arrived: ekf_flags means something. */
+  has_ekf?: boolean;
   ekf_flags: number;
   ekf_vel_var: number;
   ekf_pos_var: number;

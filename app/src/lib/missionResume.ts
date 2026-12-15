@@ -45,6 +45,24 @@ export const MAX_AGE_MS = 12 * 3600_000;
 
 export const useResume = definePrefs<{ records: Record<string, ResumeRecord> }>("missionResume", { records: {} });
 
+/**
+ * Forget what the app remembers for these system ids: a vehicle that just
+ * started (a new simulator) has flown no mission yet, whatever an earlier
+ * vehicle on the same id did.
+ */
+export function forgetResume(sysids: number[]) {
+  const store = useResume.getState();
+  const records = { ...store.records };
+  let changed = false;
+  for (const id of sysids) {
+    if (records[String(id)]) {
+      delete records[String(id)];
+      changed = true;
+    }
+  }
+  if (changed) store.set({ records });
+}
+
 type Tel = Pick<Telemetry, "armed" | "mode" | "wp_current">;
 
 /**

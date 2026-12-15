@@ -177,3 +177,15 @@ export async function computeProfile(items: MissionItem[], minClearance: number,
   const vertexGround = await Promise.all(v.map((x) => elev(x.lat, x.lon).catch(() => null)));
   return buildProfile(v, samples, ground, vertexGround, minClearance);
 }
+
+/**
+ * The first leg that runs into the ground (planned altitude below the
+ * terrain), from home on: its mission row, how far below, and where. Null
+ * when none does, or when heights aren't known. The climb out of home and the
+ * descent into a landing don't count (see buildProfile).
+ */
+export async function firstGroundHit(items: MissionItem[], elev: (lat: number, lon: number) => Promise<number | null>): Promise<{ seq: number; clearance: number } | null> {
+  const p = await computeProfile(items, 0, elev).catch(() => null);
+  const w = p?.warnings[0];
+  return w ? { seq: w.seq, clearance: w.clearance } : null;
+}

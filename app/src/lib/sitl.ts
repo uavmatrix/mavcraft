@@ -11,12 +11,16 @@ import { core, type FleetAction, type MissionItem } from "./core";
 import { errorText } from "./actions";
 import { definePrefs } from "./prefs";
 import { guarded, guardLinkChange } from "./safety";
-import { fleetLive, jobLabel, registerJob, useFleet } from "./fleet";
+import { fleetLive, jobLabel, registerJob, useFleet, vehicleName } from "./fleet";
+import { hasMissionPosition, missionBlocks } from "./missionReady";
 import { forgetOpenLinks } from "./savedFleets";
 import { isSimLink, simLinks } from "./simLinks";
 import { useApp } from "./store";
 import { groundElevation } from "./offline";
+import { missingTakeoff, withTakeoff } from "./mission";
+import { firstGroundHit } from "./terrainProfile";
 import { goView } from "./calCancel";
+import { forgetResume } from "./missionResume";
 import { chooseSimHome, validPos, wrapLon, type SimHome, type SimHomeFrom } from "./simHome";
 
 export type SimClass = "multirotor" | "plane" | "vtol" | "heli" | "rover" | "sub";
@@ -264,6 +268,9 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
       avoidSysids: realVehicleIds(),
     });
     for (const s of started) simLinks.set(s.url, s.sysid);
+    // A fresh simulator has flown nothing: no "Resume mission" left over from
+    // an earlier vehicle with its system id.
+    forgetResume(started.map((s) => s.sysid));
     const [first, ...rest] = started;
     // Decided now, not before the download: the links may have changed meanwhile.
     const app = useApp.getState();
@@ -336,6 +343,7 @@ async function uploadWhenReady(items: MissionItem[], target: SimInstance) {
         const app = useApp.getState();
         if (app.t?.sysid === target.sysid) app.set({ mission: items, missionDirty: false });
         app.toast("ok", i18n.t("sim.planUploaded", { count: items.length - 1 }));
+        void announceReady(target);
         return;
       }
       failed = true;
@@ -347,6 +355,30 @@ async function uploadWhenReady(items: MissionItem[], target: SimInstance) {
   if (useSim.getState().pendingPlan !== items) return;
   useSim.getState().set({ pendingPlan: null });
   if (failed) useApp.getState().toast("error", i18n.t("sim.planFailed"));
+}
+
+/** MAV_SYS_STATUS_PREARM_CHECK: the autopilot's pre-arm checks pass. */
+const PREARM_CHECK = 1 << 28;
+
+/**
+ * Say once when the simulated vehicle can start its mission: its position
+ * estimate uses GPS (about 40 s after start; AUTO is refused before) and its
+ * pre-arm checks pass ("Gyros inconsistent" right after start). Up to two minutes.
+ */
+async function announceReady(target: SimInstance) {
+  const until = Date.now() + 120_000;
+  while (Date.now() < until && useSim.getState().running.some((r) => r.instance === target.instance && r.sysid === target.sysid)) {
+    const t = useApp.getState().t;
+    if (t?.sysid === target.sysid) {
+      if (t.armed) return;
+      const prearm = (t.sensors_present & PREARM_CHECK) === 0 || (t.sensors_health & PREARM_CHECK) !== 0;
+      if (prearm && missionBlocks(t).length === 0 && hasMissionPosition(t)) {
+        useApp.getState().toast("ok", i18n.t("sim.readyToFly", { name: vehicleName(target.sysid) }));
+        return;
+      }
+    }
+    await sleep(1000);
+  }
 }
 
 /** Any of these simulated vehicles armed now. */
@@ -384,11 +416,39 @@ export async function restartSim(instance: number): Promise<boolean> {
   });
 }
 
-/** Plan › Fly in simulator: home the sim at the plan's start and open the drawer. */
+/** The class of vehicle the simulator starts as (the model picked in the drawer). */
+function simClass(): SimClass | null {
+  const { info } = useSim.getState();
+  const model = useSimPrefs.getState().model;
+  return info?.frames.find((f) => f.model === model)?.class ?? null;
+}
+
+/**
+ * Plan › Fly in simulator: home the sim at the plan's start and open the
+ * drawer. The plan's home row becomes that spot too (a plan made without a
+ * vehicle has none, 0°, 0°). An aircraft plan without a takeoff gets one,
+ * since ArduCopter won't start it from the ground; and a route that runs
+ * into the ground is pointed out, as the simulator flies over real terrain
+ * and crashes there like a drone would.
+ */
 export async function flyPlanInSim(items: MissionItem[]) {
   const pos = items.find((it, i) => (i === 0 || it.command === 16 || it.command === 22) && (it.x !== 0 || it.y !== 0));
   if (pos) setSimHome(pos.x, pos.y, "plan");
-  useSim.getState().set({ planToFly: items });
+  let plan = items;
+  if (pos && plan[0] && plan[0].x === 0 && plan[0].y === 0) plan = [{ ...plan[0], x: pos.x, y: pos.y }, ...plan.slice(1)];
+  const cls = simClass();
+  const ground = cls === "rover" || cls === "sub";
+  const app = useApp.getState();
+  if (!ground && missingTakeoff(plan, "ardupilot", cls === "plane" || cls === "vtol" ? "plane" : "copter")) {
+    plan = withTakeoff(plan, "ardupilot", cls === "vtol");
+    // The Plan shows what the simulator flies.
+    if (app.mission.length > 1) app.set({ mission: plan, missionDirty: true });
+    app.toast("info", i18n.t("sim.addedTakeoff", { alt: plan[1].z }));
+  }
+  useSim.getState().set({ planToFly: plan });
+  void firstGroundHit(plan, groundElevation).then((hit) => {
+    if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
+  });
   if (!(await goView("fly"))) return;
   useApp.getState().showDrawer("sim");
 }

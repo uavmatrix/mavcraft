@@ -17,7 +17,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { CMD, fmtDuration, legs, missingPosition, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand } from "../lib/mission";
+import { CMD, fmtDuration, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
 import { ImportPanel } from "../components/ImportPanel";
@@ -79,6 +79,30 @@ function Px4Needs() {
     <span className="text-warn me-2" title={t("plan.px4Needs.hint")}>
       {t(`plan.px4Needs.${need}`)}
     </span>
+  );
+}
+
+/**
+ * An aircraft mission without a takeoff: ArduCopter won't start it from the
+ * ground ("Auto: Missing Takeoff Cmd"), ArduPlane would try to fly the first
+ * waypoint off the ground. One click adds it.
+ */
+function TakeoffNeeded() {
+  const { t } = useTranslation();
+  const firmware = useApp((s) => s.t?.firmware);
+  const cls = useApp((s) => s.t?.class);
+  const items = useApp((s) => s.mission);
+  const vtol = useApp((s) => s.profile?.kind.vtol === "yes");
+  if (!missingTakeoff(items, firmware, cls)) return null;
+  return (
+    <button
+      className="btn h-6 px-2 me-1 border-warn/60 bg-warn/10 text-warn hover:bg-warn/20"
+      title={t("plan.noTakeoff.hint")}
+      data-testid="plan-add-takeoff"
+      onClick={() => useApp.getState().set({ mission: withTakeoff(useApp.getState().mission, firmware, vtol), missionDirty: true })}
+    >
+      {t("plan.noTakeoff.add")}
+    </button>
   );
 }
 
@@ -431,6 +455,7 @@ export function PlanView() {
                 <>
               <PlanSyncChip />
               <Px4Needs />
+              <TakeoffNeeded />
               <AirspaceCheck />
               <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
                 <Download size={13} /> {t("plan.read")}

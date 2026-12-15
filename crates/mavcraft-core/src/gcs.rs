@@ -2135,14 +2135,36 @@ impl Gcs {
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let target = self.require_vehicle()?;
-        if !self.telemetry().armed {
+        let t = self.telemetry();
+        let arming = !t.armed;
+        if arming {
+            // What the vehicle would refuse only after arming, refused here
+            // first: it isn't left armed on the ground for nothing.
+            if let Some(e) = autopilot::mission_start_blocker(
+                kind,
+                t.mission_state,
+                t.has_ekf,
+                t.ekf_flags,
+                t.has_position,
+            ) {
+                return Err(e);
+            }
             self.arm(true, false)?;
             self.wait_armed()?;
         }
         if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
             return Err(Error::VehicleChanged);
         }
-        self.start_mission()
+        match self.start_mission() {
+            // Armed here a moment ago and still on the ground: the mission
+            // didn't start (the vehicle said why), so disarm again rather
+            // than leave it armed, waiting to time out.
+            Err(e) if arming && self.target() == target && self.telemetry().armed => {
+                let _ = self.arm(false, false);
+                Err(e)
+            }
+            r => r,
+        }
     }
 
     pub fn return_to_launch(&self) -> Result<(), Error> {
@@ -2953,9 +2975,9 @@ pub(crate) fn header() -> MavHeader {
 /// Estimate", "Arm: Throttle too high") and that it had not already been
 /// repeating (`recent`). Other news that happens to arrive then is not a reason.
 pub(crate) fn refusal_reason(said: &[(u8, String)], recent: &[String]) -> Option<String> {
-    const WORDS: [&str; 14] = [
+    const WORDS: [&str; 15] = [
         "fail", "refus", "denied", "reject", "requires", "require ", "need", "not ", "unable",
-        "cannot", "can't", "prearm", "arm:", "invalid",
+        "cannot", "can't", "prearm", "arm:", "invalid", "missing",
     ];
     said.iter()
         .find(|(sev, text)| {
@@ -2990,6 +3012,19 @@ mod refusal_tests {
         assert_eq!(
             refusal_reason(&s, &[]).as_deref(),
             Some("PreArm: Need Position Estimate")
+        );
+    }
+
+    #[test]
+    fn names_what_is_missing() {
+        // ArduCopter says why AUTO failed just before the generic line.
+        let s = said(&[
+            (2, "Auto: Missing Takeoff Cmd"),
+            (4, "Mode change to Auto failed: init failed"),
+        ]);
+        assert_eq!(
+            refusal_reason(&s, &[]).as_deref(),
+            Some("Auto: Missing Takeoff Cmd")
         );
     }
 
