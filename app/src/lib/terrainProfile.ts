@@ -48,7 +48,7 @@ export interface Sample {
   to: number;
 }
 
-/** The route's corners: home, then every item with a position (a takeoff without one climbs at the previous spot). */
+/** The route's corners: home, then every item with a position (a takeoff or VTOL takeoff without one climbs at the previous spot). */
 export function routeVertices(items: MissionItem[]): Vertex[] {
   const out: Vertex[] = [];
   const home = items[0];
@@ -59,7 +59,7 @@ export function routeVertices(items: MissionItem[]): Vertex[] {
     let lat: number;
     let lon: number;
     if (isNavWithPosition(it)) [lat, lon] = [it.x, it.y];
-    else if (it.command === CMD.NAV_TAKEOFF && prev) [lat, lon] = [prev.lat, prev.lon];
+    else if ((it.command === CMD.NAV_TAKEOFF || it.command === 84) /* NAV_VTOL_TAKEOFF */ && prev) [lat, lon] = [prev.lat, prev.lon];
     else continue;
     const d = prev ? prev.d + distanceM(prev.lat, prev.lon, lat, lon) : 0;
     out.push({ seq: i, lat, lon, z: it.z, frame: it.frame, d, land: it.command === CMD.NAV_LAND });
@@ -176,4 +176,16 @@ export async function computeProfile(items: MissionItem[], minClearance: number,
   const ground = await Promise.all(samples.map((s) => elev(s.lat, s.lon).catch(() => null)));
   const vertexGround = await Promise.all(v.map((x) => elev(x.lat, x.lon).catch(() => null)));
   return buildProfile(v, samples, ground, vertexGround, minClearance);
+}
+
+/**
+ * The first leg that runs into the ground (planned altitude below the
+ * terrain), from home on: its mission row, how far below, and where. Null
+ * when none does, or when heights aren't known. The climb out of home and the
+ * descent into a landing don't count (see buildProfile).
+ */
+export async function firstGroundHit(items: MissionItem[], elev: (lat: number, lon: number) => Promise<number | null>): Promise<{ seq: number; clearance: number } | null> {
+  const p = await computeProfile(items, 0, elev).catch(() => null);
+  const w = p?.warnings[0];
+  return w ? { seq: w.seq, clearance: w.clearance } : null;
 }

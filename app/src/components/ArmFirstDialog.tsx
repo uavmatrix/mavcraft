@@ -10,6 +10,7 @@ import { useAutopilotChecks } from "../lib/autopilotChecks";
 import { useChecklist } from "../lib/preflight";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
+import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
 
 /** At most this many arming check lines; the rest are counted. */
@@ -26,6 +27,9 @@ export function ArmFirstDialog() {
   const forActive = useArmFirst((a) => a.forActive);
   const fleetV = useFleet((f) => (ask ? f.vehicles.find((v) => v.sysid === ask.sysid) : undefined));
   const setSettings = useApp((s) => s.setSettings);
+  // Start mission on the active vehicle: what ArduPilot would refuse once
+  // armed (no position yet, no mission) holds the slide until it clears.
+  const block = useApp((s) => (ask?.intent === "mission" && forActive ? (missionBlocks(s.t)[0] ?? null) : null));
 
   // Another vehicle became active, or this one was armed some other way: the
   // question is moot. Not while a refusal is shown: arming may have worked and
@@ -93,6 +97,13 @@ export function ArmFirstDialog() {
 
         {forActive ? <ArmingChecks /> : <FleetArmingChecks warning={fleetV?.warning} />}
 
+        {block && (
+          <div className="mx-4 mb-2 rounded-md border border-warn/50 bg-warn/10 px-2.5 py-2 text-[12px]" role="status" data-arm-first-wait={block}>
+            <div className="font-semibold text-warn">{t(`armFirst.wait.${block}.title`)}</div>
+            <div className="mt-0.5 text-muted">{t(`armFirst.wait.${block}.body`)}</div>
+          </div>
+        )}
+
         {error && (
           <div className="mx-4 mb-2 rounded-md border border-bad/50 bg-bad/10 px-2.5 py-2 text-[12px]" role="alert" data-arm-first-error>
             <div className="font-semibold text-bad">{t("armFirst.refused")}</div>
@@ -106,7 +117,7 @@ export function ArmFirstDialog() {
             releaseLabel={t("armFirst.release")}
             tone="primary"
             busy={busy}
-            disabled={busy || (ask.intent === "takeoff" && !(ask.alt >= 1))}
+            disabled={busy || !!block || (ask.intent === "takeoff" && !(ask.alt >= 1))}
             onConfirm={() => void armFirstGo()}
           />
           <div className="flex justify-end gap-2">

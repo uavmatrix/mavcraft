@@ -26,11 +26,10 @@ function useVehicle() {
 }
 
 /** The "Delivery" toolbar button. */
-export function DeliveryButton() {
-  const { t } = useTranslation();
+/** Start (or close) a package delivery: what the Add menu and any button use. */
+export function useDeliveryAction() {
   const { v, connected } = useVehicle();
   const open = useDelivery((s) => s.delivery !== null);
-  const mission = useApp((s) => s.mission);
   // Offline, any plan can get a delivery: the pick switches to an ArduPilot copter.
   const ok = !connected || methodsFor(v).length > 0;
   const start = () => {
@@ -40,13 +39,19 @@ export function DeliveryButton() {
       veh = currentVehicle().v;
     }
     // Start beside the last point of the plan, else in the middle of the map.
-    const last = [...mission].reverse().find(isNavWithPosition);
+    const last = [...useApp.getState().mission].reverse().find(isNavWithPosition);
     const view = useSurvey.getState().view?.();
     const at = last ? { lat: last.x + 0.0003, lon: last.y } : (view?.center ?? { lat: 59.9118, lon: 10.7509 });
     startDelivery(veh, at);
   };
+  return { ok, open, toggle: open ? cancelDelivery : start };
+}
+
+export function DeliveryButton() {
+  const { t } = useTranslation();
+  const { ok, open, toggle } = useDeliveryAction();
   return (
-    <button className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`} disabled={!ok} onClick={open ? cancelDelivery : start} title={ok ? t("delivery.buttonTitle") : t("delivery.copterOnly")} data-testid="plan-delivery">
+    <button className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`} disabled={!ok} onClick={toggle} title={ok ? t("delivery.buttonTitle") : t("delivery.copterOnly")} data-testid="plan-delivery">
       <Package size={13} />
       {t("delivery.button")}
     </button>

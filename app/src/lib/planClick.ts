@@ -38,10 +38,15 @@ export function addWaypointAt(lat: number, lon: number): boolean {
     useDelivery.getState().set({ delivery: { ...d, at: { lat, lon } } });
     return true;
   }
+  appendWaypoint(lat, lon);
+  return true;
+}
+
+/** A waypoint at the end of the plan, at this place, selected ("Add waypoint here"). */
+export function appendWaypoint(lat: number, lon: number) {
   const s = useApp.getState();
   const items = s.mission.length ? [...s.mission] : [homeItem()];
   items.push(withPlannerDefaults(newWaypoint(items.length, lat, lon, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, s.t?.firmware))));
   s.set({ mission: items, missionDirty: true, selectedWp: items.length - 1 });
   void verifyHeight(items.length - 1);
-  return true;
 }

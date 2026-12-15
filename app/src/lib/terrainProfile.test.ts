@@ -18,6 +18,11 @@ describe("route", () => {
     expect(v[1].d).toBe(0);
     expect(v[2].d).toBeGreaterThan(50);
   });
+  it("does the same for a VTOL takeoff", () => {
+    const v = routeVertices([home, it_(84, 3, 0, 0, 30), wp(10.001, 50)]);
+    expect(v.map((x) => x.seq)).toEqual([0, 1, 2]);
+    expect(v[1].d).toBe(0);
+  });
   it("samples every vertex and the spacing", () => {
     const v = routeVertices([home, wp(10.001, 50), wp(10.002, 50)]);
     const s = sampleRoute(v, 10);

@@ -27,8 +27,8 @@ function useVehicle() {
 }
 
 /** The "+ Landing" toolbar button. */
-export function LandingButton() {
-  const { t } = useTranslation();
+/** Start (or close) a landing pattern: what the Add menu and any button use. */
+export function useLandingAction() {
   const { v, connected } = useVehicle();
   const open = useLanding((s) => s.pattern !== null);
   // Offline, any plan can get a landing: the pick switches to a plane.
@@ -42,13 +42,14 @@ export function LandingButton() {
     const view = useSurvey.getState().view?.();
     startLanding(veh, view?.center ?? { lat: 59.9118, lon: 10.7509 });
   };
+  return { ok, open, toggle: open ? cancelLanding : start };
+}
+
+export function LandingButton() {
+  const { t } = useTranslation();
+  const { ok, open, toggle } = useLandingAction();
   return (
-    <button
-      className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`}
-      disabled={!ok}
-      onClick={open ? cancelLanding : start}
-      title={ok ? t("landing.buttonTitle") : t("landing.planesOnly")}
-    >
+    <button className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`} disabled={!ok} onClick={toggle} title={ok ? t("landing.buttonTitle") : t("landing.planesOnly")}>
       <PlaneLanding size={13} />
       {t("landing.button")}
     </button>

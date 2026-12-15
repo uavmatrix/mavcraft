@@ -1113,6 +1113,53 @@ pub fn changes_altitude(k: Kind) -> bool {
 /// an armed ArduCopter (any frame, heli too) in AUTO on the ground waits for
 /// the throttle stick without it. Copter's handler ignores it while the
 /// mission runs. Other vehicles start on the mode change alone.
+/// MISSION_CURRENT.mission_state: the vehicle holds no mission.
+pub const MISSION_STATE_NO_MISSION: u8 = 1;
+/// EKF_STATUS_REPORT flag: the EKF has an absolute horizontal position.
+pub const EKF_POS_HORIZ_ABS: u32 = 16;
+
+/// ArduPilot vehicles whose mission mode (AUTO) refuses to start without a
+/// position estimate ("Mode change to Auto failed: requires position").
+/// ArduPlane flies AUTO on dead reckoning, so it isn't one of them.
+pub fn auto_needs_position(kind: Kind) -> bool {
+    kind.firmware == Firmware::ArduPilot
+        && matches!(
+            kind.class,
+            VehicleClass::Copter | VehicleClass::Rover | VehicleClass::Boat | VehicleClass::Sub
+        )
+}
+
+/// What would make ArduPilot refuse to start the mission once armed, known
+/// before arming: no mission at all, or no position yet. Arming first and
+/// then failing leaves the vehicle armed on the ground for nothing.
+/// `has_ekf`/`ekf_flags`/`has_position`/`mission_state` as in [`crate::state::Telemetry`].
+pub fn mission_start_blocker(
+    kind: Kind,
+    mission_state: u8,
+    has_ekf: bool,
+    ekf_flags: u32,
+    has_position: bool,
+) -> Option<crate::Error> {
+    if kind.firmware != Firmware::ArduPilot {
+        return None;
+    }
+    if mission_state == MISSION_STATE_NO_MISSION {
+        return Some(crate::Error::NoMission);
+    }
+    if auto_needs_position(kind) {
+        // Without EKF reports, the position stream alone decides.
+        let ok = if has_ekf {
+            ekf_flags & EKF_POS_HORIZ_ABS != 0 && has_position
+        } else {
+            has_position
+        };
+        if !ok {
+            return Some(crate::Error::WaitingForPosition);
+        }
+    }
+    None
+}
+
 pub fn needs_mission_start(kind: Kind) -> bool {
     kind.firmware == Firmware::ArduPilot && kind.class == VehicleClass::Copter
 }
@@ -1152,6 +1199,40 @@ pub fn takeoff_method(k: Kind) -> Option<Takeoff> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mission_start_refused_before_arming() {
+        let k = |firmware, class| Kind {
+            firmware,
+            class,
+            vtol: Vtol::No,
+            flavor: Flavor::Stock,
+        };
+        let copter = k(Firmware::ArduPilot, VehicleClass::Copter);
+        let ready = EKF_POS_HORIZ_ABS | 0x0f;
+        // A simulator a few seconds after start: GPS but no EKF position yet.
+        assert!(matches!(
+            mission_start_blocker(copter, 2, true, 0xa7, true),
+            Some(crate::Error::WaitingForPosition)
+        ));
+        assert!(matches!(
+            mission_start_blocker(copter, 2, true, ready, false),
+            Some(crate::Error::WaitingForPosition)
+        ));
+        assert!(mission_start_blocker(copter, 2, true, ready, true).is_none());
+        // No EKF reports: the position stream decides.
+        assert!(mission_start_blocker(copter, 0, false, 0, true).is_none());
+        // No mission on the vehicle, whatever else.
+        assert!(matches!(
+            mission_start_blocker(copter, MISSION_STATE_NO_MISSION, true, ready, true),
+            Some(crate::Error::NoMission)
+        ));
+        // ArduPlane flies AUTO without an EKF position; PX4 says for itself.
+        let plane = k(Firmware::ArduPilot, VehicleClass::Plane);
+        assert!(mission_start_blocker(plane, 2, true, 0xa7, true).is_none());
+        let px4 = k(Firmware::Px4, VehicleClass::Copter);
+        assert!(mission_start_blocker(px4, 1, true, 0, false).is_none());
+    }
 
     #[test]
     fn compassmot_is_arducopter_only() {

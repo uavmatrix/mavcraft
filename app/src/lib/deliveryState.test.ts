@@ -149,3 +149,39 @@ describe("rows as whole deliveries", () => {
     expect(nudgeTarget([8], 1, 9, b)).toBeNull();
   });
 });
+
+describe("a map's right-click menu on a delivery", () => {
+  it("deletes, moves and inserts around the whole delivery, and leaves its heights and commands to the card", async () => {
+    const { deleteItem, insertNear, moveItem, setItemAlt, setItemCommand } = await import("./missionEdit");
+    insert("gripper");
+    addWaypointAt(58.287, 8.304);
+    const b = blocks()[0];
+    const n = mission().length;
+    // Insert after any of its rows: after the delivery.
+    await insertNear(b.start + 1, "after");
+    expect(blocks()[0].start).toBe(b.start);
+    expect(useApp.getState().selectedWp).toBe(b.start + b.count);
+    expect(mission()).toHaveLength(n + 1);
+    // Insert before the waypoint right after it: still after the delivery, not inside.
+    await insertNear(b.start - 1, "after");
+    expect(blocks()[0].start).toBe(b.start + 1);
+    // Move earlier: the whole delivery jumps the waypoint above it.
+    await moveItem(blocks()[0].start, -1);
+    expect(blocks()[0].start).toBe(b.start);
+    // A waypoint moved later jumps the whole delivery.
+    await moveItem(b.start - 1, 1);
+    expect(blocks()[0].start).toBe(b.start - 1);
+    expect(blocks()[0].delivery.method).toBe("gripper");
+    // Height and type of a delivery row: not from the menu.
+    const before = mission();
+    await setItemAlt(blocks()[0].start + 1, 50);
+    await setItemCommand(blocks()[0].start, CMD.NAV_LAND);
+    expect(mission()).toBe(before);
+    // Delete: all its rows, nothing else.
+    const len = mission().length;
+    await deleteItem(blocks()[0].start + 2);
+    expect(blocks()).toHaveLength(0);
+    expect(mission()).toHaveLength(len - b.count);
+    expect(mission().every((x) => x.command === CMD.NAV_WAYPOINT)).toBe(true);
+  });
+});

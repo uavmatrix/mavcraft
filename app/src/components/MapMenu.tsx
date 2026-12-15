@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next";
 import {
   FlaskConical,
   Camera,
-  ChevronRight,
   ClipboardCopy,
   Crosshair,
   Eye,
@@ -21,6 +20,7 @@ import {
   Navigation,
   Orbit,
   PlaneTakeoff,
+  Plus,
   RotateCcw,
   RotateCw,
   Ruler,
@@ -33,6 +33,9 @@ import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
 import { setSimHome } from "../lib/sitl";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
+import { addWaypointHere } from "../lib/missionEdit";
+import { WaypointMenu } from "./WaypointMenu";
+import { Group, Item, Sep, SubItem } from "./menuRows";
 import {
   addPoi,
   copyText,
@@ -83,47 +86,12 @@ export function MapOverlays() {
   }, []);
   return (
     <>
-      {menu && <MapMenu key={`${menu.x}-${menu.y}`} {...menu} />}
+      {menu && (menu.wp !== undefined ? <WaypointMenu key={`wp-${menu.x}-${menu.y}`} {...menu} wp={menu.wp} /> : <MapMenu key={`${menu.x}-${menu.y}`} {...menu} />)}
       {coords && <CoordsDialog key={coords.kind} kind={coords.kind} lat={coords.lat} lon={coords.lon} />}
       {poiAt && <PoiDialog lat={poiAt.lat} lon={poiAt.lon} />}
       {orbitAt && <OrbitCard key={`${orbitAt.lat}-${orbitAt.lon}`} {...orbitAt} />}
     </>
   );
-}
-
-// Menu rows live at module level: declared inside MapMenu they were a new
-// component type on every render, so telemetry updates remounted the buttons
-// and swallowed clicks.
-function Item({ icon, label, hint, onClick, disabled, chevron, open, on }: { icon: React.ReactNode; label: string; hint?: string; onClick?: () => void; disabled?: boolean; chevron?: boolean; open?: boolean; on?: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <button className={`w-full text-start flex items-start gap-2.5 px-3 py-[4px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"}`} disabled={disabled} onClick={onClick}>
-      <span className={`mt-[2px] w-[14px] shrink-0 ${on ? "text-primary" : "text-muted"}`}>{icon}</span>
-      <span className="flex-1 min-w-0">
-        <span className="block text-[12.5px]">{label}</span>
-        {hint && <span className="block text-[10.5px] text-dim leading-tight truncate">{hint}</span>}
-      </span>
-      {on !== undefined && <span className={`mt-[3px] text-[10px] font-semibold ${on ? "text-primary" : "text-dim"}`}>{on ? t("common.on") : t("common.off")}</span>}
-      {chevron && <ChevronRight size={13} className={`mt-[3px] text-dim transition-transform ${open ? "rotate-90" : ""}`} />}
-    </button>
-  );
-}
-
-function SubItem({ label, hint, onClick, disabled, danger }: { label: string; hint?: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
-  return (
-    <button className={`w-full text-start px-1.5 py-[3px] rounded-sm text-[12px] ${disabled ? "opacity-45 cursor-default" : "hover:bg-raised"} ${danger ? "text-bad" : ""}`} disabled={disabled} onClick={onClick}>
-      <span className="block">{label}</span>
-      {hint && <span className="block text-[10.5px] text-dim leading-tight truncate">{hint}</span>}
-    </button>
-  );
-}
-
-function Sep() {
-  return <div className="my-1 border-t border-line/70" />;
-}
-
-function Group({ children }: { children: React.ReactNode }) {
-  return <div className="ps-8 pe-2 pb-1 max-h-[220px] overflow-y-auto">{children}</div>;
 }
 
 function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
@@ -247,6 +215,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
         <Sep />
 
         {/* Home and mission */}
+        <Item icon={<Plus size={13} />} label={t("wpMenu.addHere")} hint={t("wpMenu.addHereHint")} onClick={cmd(() => void addWaypointHere(lat, lon))} />
         <Item icon={<Home size={13} />} label={t("mapMenu.setHome")} chevron open={sub === "home"} disabled={none} hint={noVehicle ?? t("mapMenu.setHomeSub")} onClick={() => toggle("home")} />
         {sub === "home" && (
           <Group>

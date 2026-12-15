@@ -222,3 +222,30 @@ export function px4MissionNeeds(req: number | undefined, items: MissionItem[]): 
       return null;
   }
 }
+
+/**
+ * An ArduPilot (or not yet known) aircraft's mission that starts with no
+ * takeoff: ArduCopter refuses to start it from the ground ("Auto: Missing
+ * Takeoff Cmd") and ArduPlane would try to fly the first waypoint off the
+ * runway. Ground and water vehicles need none; other firmware is left
+ * alone (PX4 has its own rule, px4MissionNeeds).
+ */
+export function missingTakeoff(items: MissionItem[], firmware: string | null | undefined, vehicleClass: string | null | undefined): boolean {
+  // ArduPilot's rule only: INAV can't fly NAV_TAKEOFF at all, PX4 has px4MissionNeeds.
+  if ((firmware && firmware !== "ardupilot") || vehicleClass === "rover" || vehicleClass === "boat" || vehicleClass === "sub") return false;
+  const nav = items.slice(1).filter((it) => it.command >= 16 && it.command <= 95 && it.command !== CMD.NAV_RETURN_TO_LAUNCH);
+  if (!nav.some(isNavWithPosition)) return false;
+  return !TAKEOFF_CMDS.has(nav[0].command);
+}
+
+/** The plan with a Takeoff (VTOL takeoff on a QuadPlane) as its first item, to the first waypoint's height (at least 10 m). */
+export function withTakeoff(items: MissionItem[], firmware?: string | null, vtol = false): MissionItem[] {
+  const cmd = vtol ? 84 /* NAV_VTOL_TAKEOFF */ : CMD.NAV_TAKEOFF;
+  const first = items.slice(1).find(isNavWithPosition);
+  const alt = Math.max(10, first && first.frame === FRAME_RELATIVE ? first.z : 10);
+  const base: MissionItem = { seq: 1, frame: FRAME_RELATIVE, command: cmd, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: alt };
+  const takeoff = { ...withCommand(base, cmd, undefined, firmware), x: 0, y: 0, z: alt };
+  // Every row after home moves down one: DO_JUMP targets move with them.
+  const rows = items.slice(1).map((it) => (it.command === CMD.DO_JUMP && it.param1 >= 1 ? { ...it, param1: it.param1 + 1 } : it));
+  return renumber([items[0], takeoff, ...rows]);
+}

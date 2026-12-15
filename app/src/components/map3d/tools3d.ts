@@ -328,23 +328,24 @@ export function tools3d(scene: Scene3D) {
     drawMeasure();
   };
 
-  /** Left click on the Fly scene: pick a camera point, or fix/clear the measure. */
-  const click = (at: GroundPick) => {
+  /** Left click on the scene: pick a camera point, or fix/clear the measure. True when a tool took it. */
+  const click = (at: { lat: number; lon: number }): boolean => {
     const s = useMapTools.getState();
     if (s.roiPick) {
       s.set({ roiPick: false });
       mapCommand("roi", { point: { lat: at.lat, lon: at.lon } });
-      return;
+      return true;
     }
-    if (!s.measureFrom) return;
+    if (!s.measureFrom) return false;
     if (measureFixed) {
       s.set({ measureFrom: null });
-      return;
+      return true;
     }
     measureEnd = [at.lat, at.lon];
     measureFixed = true;
     drawMeasure();
     cursor();
+    return true;
   };
 
   let footKey = "";

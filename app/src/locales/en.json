@@ -1278,6 +1278,10 @@
       "VIDEO_START_CAPTURE": "Start recording",
       "VIDEO_STOP_CAPTURE": "Stop recording"
     },
+    "noTakeoff": {
+      "add": "No takeoff · Add takeoff",
+      "hint": "This mission starts without a Takeoff. A copter on the ground refuses to start it (\"Missing Takeoff Cmd\"), and a plane would try to fly the first waypoint off the ground. Click to add a Takeoff as the first item."
+    },
     "px4Needs": {
       "takeoff": "PX4 needs a takeoff in this mission",
       "landing": "PX4 needs a landing in this mission",
@@ -1288,7 +1292,12 @@
       "hint": "Cache this mission: download the map and terrain around it for flying without internet",
       "name_one": "Mission ({{count}} item)",
       "name_other": "Mission ({{count}} items)"
-    }
+    },
+    "add": "Add",
+    "addTitle": "Add to the mission: a waypoint, takeoff, land, return, survey, landing pattern or delivery",
+    "more": "More tools",
+    "openFile": "Open file",
+    "cacheShort": "Cache for offline"
   },
   "setup": {
     "angleMax": "Max lean angle",
@@ -2870,6 +2879,14 @@
     "armed": "Not while the vehicle is armed. Disarm it first.",
     "view_only": "View only: this device doesn't change the vehicle. Ask the pilot.",
     "not_armed": "Not armed, so nothing was sent. Use Arm and take off to arm it and take off in one slide.",
+    "waiting_for_position": "Not armed: the vehicle has no GPS position yet, so it would refuse the mission. Wait until its position estimate uses GPS (a simulator needs about 40 s after it starts).",
+    "no_mission": "Not armed: the vehicle holds no mission. Write the plan to it in Plan first.",
+    "hint": {
+      "position": "It has no GPS position yet. Wait until its position estimate uses GPS (a simulator needs about 40 s after it starts), then try again.",
+      "takeoff": "A copter on the ground starts a mission only from a Takeoff item. Add Takeoff as the first item in Plan and write the plan again.",
+      "autoInit": "It couldn't start the mission. Check in Plan that the plan is written to it and starts with Takeoff.",
+      "imu": "Its sensors are still settling. Wait a few seconds and try again (usual right after a simulator starts)."
+    },
     "bad_key": "The signing key must be 64 hex digits, not all zero.",
     "unsupported_vehicle": "The vehicle type isn't known yet, so commands are blocked (disarm still works)",
     "not_for_vehicle": "Doesn't apply to this vehicle",
@@ -6132,6 +6149,16 @@
       "mission": "Slide to arm and start the mission"
     },
     "release": "Release to arm",
+    "wait": {
+      "position": {
+        "title": "Waiting for a GPS position",
+        "body": "The vehicle won't start a mission until its position estimate uses GPS. The slide unlocks by itself once it does (a simulator needs about 40 s after it starts)."
+      },
+      "noMission": {
+        "title": "No mission on the vehicle",
+        "body": "The vehicle holds no mission to fly. Write the plan to it in Plan first."
+      }
+    },
     "refused": "The vehicle refused",
     "switchFailed": "Couldn't switch to {{name}}, so nothing was sent.",
     "onlyMode": "Only switch to {{mode}}",

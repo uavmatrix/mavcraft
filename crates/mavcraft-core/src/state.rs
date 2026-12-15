@@ -157,6 +157,10 @@ pub struct Telemetry {
     /// Items in the vehicle's plan, without home (MISSION_CURRENT.total), when
     /// it says and has some (0 can't be told apart from a field left out).
     pub mission_total: Option<u16>,
+    /// MISSION_CURRENT.mission_state (MISSION_STATE: 1 no mission, 2 not
+    /// started, 3 active, 4 paused, 5 complete), 0 while unknown (older
+    /// autopilots leave it out).
+    pub mission_state: u8,
     pub wp_dist: f32,
     pub nav_bearing: f32,
     pub target_bearing: f32,
@@ -185,6 +189,8 @@ pub struct Telemetry {
     pub wind_speed: f32,
 
     // Health
+    /// An EKF_STATUS_REPORT came: `ekf_flags` means something.
+    pub has_ekf: bool,
     pub ekf_flags: u32,
     pub ekf_vel_var: f32,
     pub ekf_pos_var: f32,
@@ -723,6 +729,7 @@ impl VehicleState {
                 // 0 is also what a sender that leaves the field out (MAVLink 1,
                 // older autopilots, the simulator) gives, so it counts as unknown.
                 t.mission_total = (m.total != u16::MAX && m.total != 0).then_some(m.total);
+                t.mission_state = m.mission_state as u8;
                 if px4 {
                     // PX4 numbers its items differently; not tracked.
                     self.mission_cmds.clear();
@@ -842,6 +849,7 @@ impl VehicleState {
                 t.ssa = a.SSA;
             }
             MavMessage::EKF_STATUS_REPORT(e) => {
+                t.has_ekf = true;
                 t.ekf_flags = e.flags.bits() as u32;
                 t.ekf_vel_var = e.velocity_variance;
                 t.ekf_pos_var = e.pos_horiz_variance;
