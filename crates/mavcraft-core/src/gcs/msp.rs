@@ -5,6 +5,7 @@ use crate::autopilot::Firmware;
 use crate::link::LinkGuard;
 use crate::msp::calibration as ca;
 use crate::msp::decode as dc;
+use crate::msp::firmware as fw;
 use crate::msp::mixer as mx;
 use crate::msp::motors as mo;
 use crate::msp::osd as od;
@@ -1206,5 +1207,39 @@ impl Gcs {
                 })
             }
         }
+    }
+}
+
+impl Gcs {
+    /// What the board runs: firmware, version and build target.
+    pub fn msp_board_info(&self) -> Result<fw::MspBoard, Error> {
+        let b = self.msp_board()?;
+        let version =
+            dc::fc_version(&self.msp_ask(&b, dc::cmd::FC_VERSION, &[], false)?).unwrap_or_default();
+        let info = dc::board_info(&self.msp_ask(&b, dc::cmd::BOARD_INFO, &[], false)?)
+            .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))?;
+        Ok(fw::MspBoard {
+            firmware: match b.variant {
+                Variant::Inav => "inav",
+                Variant::Betaflight => "betaflight",
+            },
+            version,
+            target: info.target,
+            board_id: info.board_id,
+        })
+    }
+
+    /// Restart the board into its chip's ROM bootloader (DFU mode), where
+    /// the firmware page writes new firmware. Refused while armed. The
+    /// link to the board ends here.
+    pub fn msp_reboot_dfu(&self) -> Result<(), Error> {
+        let b = self.msp_board()?;
+        let answer = self.msp_write(&b, fw::REBOOT, &[fw::REBOOT_DFU])?;
+        if !fw::took_dfu(&answer) {
+            return Err(Error::Rejected(
+                "can't restart into DFU: the board took another restart type".into(),
+            ));
+        }
+        Ok(())
     }
 }

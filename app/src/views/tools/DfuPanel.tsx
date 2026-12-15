@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Copy, Cpu, ExternalLink, FileUp, Search, ShieldCheck, Usb, Wrench } from "lucide-react";
 import { errorText, run } from "../../lib/actions";
-import { isCoreError } from "../../lib/core";
+import { core, isCoreError, type MspBoard } from "../../lib/core";
+import { useVehicle } from "../../lib/store";
 import { dfu, dfuRows, osKind, UDEV_COMMAND, windowsDriverOk, ZADIG_URL, type DfuBoard, type DfuSeen, type DfuSource } from "../../lib/dfu";
 import { openExternal } from "../../lib/help";
 import { fmtBytes, frac, tools, useTools, type Channel, type FirmwareChoice } from "../../lib/tools";
@@ -14,7 +15,7 @@ import { Step } from "../setup/common";
 import { Bar } from "./common";
 import { InstallProgress } from "./FirmwarePage";
 
-type Want = "ardupilot" | "bootloader";
+type Want = "ardupilot" | "bootloader" | "inav";
 const VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli"];
 
 /**
@@ -40,6 +41,13 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
   const [flashing, setFlashing] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [showDriver, setShowDriver] = useState(false);
+  // INAV releases, loaded the first time INAV is picked.
+  const [inav, setInav] = useState<FirmwareChoice[] | null>(null);
+  const [inavError, setInavError] = useState<string | null>(null);
+  // A connected INAV or Betaflight board, which can restart into DFU itself.
+  const fw = useVehicle((v) => v.firmware, null);
+  const [msp, setMsp] = useState<MspBoard | null>(null);
+  const [restarting, setRestarting] = useState(false);
 
   const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
 
@@ -75,17 +83,76 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
     void loadList();
   }, []);
 
+  const loadInav = async () => {
+    setInavError(null);
+    try {
+      setInav(await dfu.listInav());
+    } catch (e) {
+      setInavError(errorText(e));
+    }
+  };
+  useEffect(() => {
+    if (want === "inav" && inav === null && !inavError) void loadInav();
+  }, [want, inav, inavError]);
+
+  // What the connected INAV/Betaflight board runs: INAV's file for its
+  // target is offered first.
+  useEffect(() => {
+    if (fw !== "inav" && fw !== "betaflight") {
+      setMsp(null);
+      return;
+    }
+    let live = true;
+    void core
+      .mspBoardInfo()
+      .then((b) => {
+        if (!live) return;
+        setMsp(b);
+        if (b.firmware === "inav") {
+          setWant("inav");
+          setChannel("stable");
+          setQuery(b.target);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [fw]);
+
+  const list = want === "inav" ? inav : choices;
   const rows = useMemo(
-    () => (choices ? dfuRows(choices, { channel, vehicle: want === "ardupilot" ? vehicle : null, query, family: board?.family ?? null }).slice(0, 300) : []),
-    [choices, channel, vehicle, query, want, board],
+    () =>
+      list
+        ? dfuRows(list, { channel, vehicle: want === "ardupilot" ? vehicle : want === "inav" ? "INAV" : null, query, family: board?.family ?? null }).slice(0, 300)
+        : [],
+    [list, channel, vehicle, query, want, board],
   );
 
   const select = (c: FirmwareChoice) =>
     setPick(
-      want === "ardupilot"
-        ? { url: c.url, label: `${c.platform} ${t(`tools.fw.vehicle.${c.vehicle}`, { defaultValue: c.vehicle })} ${c.version}` }
-        : { bootloader: c.platform, label: t("tools.dfu.blLabel", { name: c.platform }) },
+      want === "inav"
+        ? { url: c.url, label: `INAV ${c.version} ${c.platform}` }
+        : want === "ardupilot"
+          ? { url: c.url, label: `${c.platform} ${t(`tools.fw.vehicle.${c.vehicle}`, { defaultValue: c.vehicle })} ${c.version}` }
+          : { bootloader: c.platform, label: t("tools.dfu.blLabel", { name: c.platform }) },
     );
+
+  // Restart the connected board into DFU mode over MSP, then look for it.
+  const restartDfu = async () => {
+    setResult(null);
+    setRestarting(true);
+    try {
+      await core.mspRebootDfu();
+    } catch (e) {
+      setResult({ ok: false, text: errorText(e) });
+      setRestarting(false);
+      return;
+    }
+    setRestarting(false);
+    setMsp(null);
+    await find();
+  };
 
   const driverBad = os === "windows" && seen ? windowsDriverOk(seen.driver) === false : false;
 
@@ -167,6 +234,20 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
         </Step>
       </ol>
 
+      {msp && (
+        <section className="mx-3 mb-3 border border-line rounded-lg px-3 py-2 flex items-center gap-3">
+          <Usb size={14} className="text-primary shrink-0" />
+          <p className="flex-1 text-[12px]">
+            {t("tools.dfu.mspBoard", { fw: msp.firmware === "inav" ? "INAV" : "Betaflight", version: msp.version, target: msp.target })}
+            <span className="block text-[11px] text-dim">{t("tools.dfu.mspRestartHelp")}</span>
+            {msp.firmware === "betaflight" && <span className="block text-[11px] text-dim">{t("tools.dfu.mspBf")}</span>}
+          </p>
+          <button className="btn h-7 px-3" disabled={restarting || flashing || st.fwSearching} onClick={() => void restartDfu()}>
+            {restarting ? t("tools.dfu.mspRestarting") : t("tools.dfu.mspRestart")}
+          </button>
+        </section>
+      )}
+
       {/* 1. DFU mode */}
       <section className="mx-3 mb-3 border border-line rounded-lg">
         <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
@@ -229,13 +310,21 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
       <section className="mx-3 mb-3 border border-line rounded-lg">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-line">
           <div className="seg">
-            {(["ardupilot", "bootloader"] as Want[]).map((w) => (
-              <button key={w} data-on={want === w} onClick={() => (setWant(w), setPick(null))}>
+            {(["ardupilot", "bootloader", "inav"] as Want[]).map((w) => (
+              <button key={w} data-on={want === w} onClick={() => (setWant(w), setPick(null), w === "inav" && channel === "dev" && setChannel("stable"))}>
                 {t(`tools.dfu.want.${w}`)}
               </button>
             ))}
           </div>
-          {want === "ardupilot" ? (
+          {want === "inav" ? (
+            <div className="seg">
+              {(["stable", "beta"] as Channel[]).map((c) => (
+                <button key={c} data-on={channel === c} onClick={() => setChannel(c)}>
+                  {t(`tools.fw.channel.${c}`)}
+                </button>
+              ))}
+            </div>
+          ) : want === "ardupilot" ? (
             <>
               <div className="seg">
                 {(["stable", "beta", "dev"] as Channel[]).map((c) => (
@@ -283,9 +372,16 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
           </div>
         )}
         <div className="max-h-[240px] overflow-y-auto">
-          {listing ? (
+          {want === "inav" && inavError ? (
+            <p className="px-3 py-3 text-[12px] text-bad">
+              {inavError}{" "}
+              <button className="underline" onClick={() => void loadInav()}>
+                {t("tools.fw.retry")}
+              </button>
+            </p>
+          ) : (want === "inav" ? inav === null : listing) ? (
             <p className="px-3 py-3 text-[12px] text-dim">{t("tools.fw.loading")}</p>
-          ) : listError ? (
+          ) : want !== "inav" && listError ? (
             <p className="px-3 py-3 text-[12px] text-bad">
               {listError}{" "}
               <button className="underline" onClick={() => loadList()}>
@@ -298,7 +394,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
             <table className="w-full text-[12px]">
               <tbody>
                 {rows.map(({ c, chipMatch }) => {
-                  const key = want === "ardupilot" ? c.url : c.platform;
+                  const key = want === "bootloader" ? c.platform : c.url;
                   const on = pick !== null && ("url" in pick ? pick.url === key : "bootloader" in pick && pick.bootloader === key);
                   return (
                     <tr
@@ -313,11 +409,11 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
                           className="accent-(--primary) w-3 h-3 align-middle"
                           checked={on}
                           onChange={() => select(c)}
-                          aria-label={want === "ardupilot" ? `${c.platform} ${c.vehicle} ${c.version}` : t("tools.dfu.blLabel", { name: c.platform })}
+                          aria-label={want === "bootloader" ? t("tools.dfu.blLabel", { name: c.platform }) : `${c.platform} ${c.vehicle} ${c.version}`}
                         />
                       </td>
                       <td className="py-1 num">{c.platform}</td>
-                      <td className="py-1 text-muted">{want === "ardupilot" ? c.version : t("tools.dfu.blOnly")}</td>
+                      <td className="py-1 text-muted">{want === "bootloader" ? t("tools.dfu.blOnly") : c.version}</td>
                       <td className="py-1 pe-3 text-end">{chipMatch && <span className="text-[10px] text-ok font-semibold">{t("tools.dfu.chipMatch", { family: board?.family })}</span>}</td>
                     </tr>
                   );
@@ -326,7 +422,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
             </table>
           )}
         </div>
-        <p className="px-3 py-1.5 border-t border-line text-[11px] text-dim">{want === "ardupilot" ? t("tools.dfu.pickHelp") : t("tools.dfu.blHelp")}</p>
+        <p className="px-3 py-1.5 border-t border-line text-[11px] text-dim">{want === "inav" ? t("tools.dfu.inavHelp") : want === "ardupilot" ? t("tools.dfu.pickHelp") : t("tools.dfu.blHelp")}</p>
       </section>
 
       {/* 3. Install */}

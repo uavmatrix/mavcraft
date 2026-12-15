@@ -406,7 +406,7 @@ fn inav_sitl_over_msp() {
     };
     let _one = ONE_SITL.lock().unwrap_or_else(|e| e.into_inner());
     let xp = FakeXPlane::start(49000);
-    let (_sitl, _dir) = start(
+    let (mut sitl, _dir) = start(
         &bin,
         &["--sim=xp", "--simip=127.0.0.1", "--simport=49000"],
         "inav",
@@ -597,6 +597,40 @@ fn inav_sitl_over_msp() {
     assert!(m1(&sticks) > stop[0]);
     gcs.disconnect();
     assert_eq!(m1(&sticks), stop[0], "motor left running after disconnect");
+
+    // Firmware page: what the board runs, then a restart into DFU mode
+    // (the SITL's systemResetToBootloader exits the process).
+    wait_until("MSP link again", Duration::from_secs(20), || {
+        gcs.connect(&link).is_ok()
+    });
+    wait_until("iNav vehicle again", Duration::from_secs(10), || {
+        gcs.telemetry().firmware == Some(Firmware::Inav)
+    });
+    reboot_dfu(&gcs, &mut sitl, "inav");
+}
+
+/// Tools › Firmware › DFU mode: the board's target and version, then
+/// MSP_REBOOT into the ROM bootloader. A SITL has no bootloader: both
+/// firmwares print it and exit (iNav target/SITL/target.c, Betaflight
+/// platform/SIMULATOR/sitl.c systemResetToBootloader).
+fn reboot_dfu(gcs: &Gcs, sitl: &mut Proc, firmware: &str) {
+    let b = gcs.msp_board_info().expect("board info");
+    assert_eq!(b.firmware, firmware);
+    assert_eq!(b.target, "SITL", "{b:?}");
+    assert!(!b.version.is_empty(), "{b:?}");
+    assert!(sitl.0.try_wait().unwrap().is_none());
+    gcs.msp_reboot_dfu().expect("restart into DFU");
+    wait_until(
+        "SITL left for its bootloader",
+        Duration::from_secs(10),
+        || sitl.0.try_wait().unwrap().is_some(),
+    );
+    let log = std::fs::read_to_string(sitl.1.join("sitl.err")).unwrap_or_default()
+        + &std::fs::read_to_string(sitl.1.join("sitl.log")).unwrap_or_default();
+    assert!(
+        log.contains("Reset to bootloader") || log.contains("ResetToBootloader"),
+        "{log}"
+    );
 }
 
 /// The Modes page: read the board's modes and ranges, add a range, see the
@@ -1861,7 +1895,7 @@ fn betaflight_sitl_over_msp() {
         return;
     };
     let _one = ONE_SITL.lock().unwrap_or_else(|e| e.into_inner());
-    let (_sitl, _dir) = start(&bin, &[], "betaflight");
+    let (mut sitl, _dir) = start(&bin, &[], "betaflight");
     let fdm = FakeFdm::start(9003);
     let sticks = Sticks::udp(9004);
 
@@ -1970,5 +2004,6 @@ fn betaflight_sitl_over_msp() {
     motor_test(&gcs, None);
     bf_frame(&gcs);
     bf_calibration(&gcs, &fdm);
+    reboot_dfu(&gcs, &mut sitl, "betaflight");
     gcs.disconnect();
 }

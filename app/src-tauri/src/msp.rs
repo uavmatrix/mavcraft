@@ -1,6 +1,7 @@
 //! Setup of iNav and Betaflight boards (MSP): thin wrappers over the core.
 
 use mavcraft_core::msp::calibration::{Calibration, Sensor};
+use mavcraft_core::msp::firmware::MspBoard;
 use mavcraft_core::msp::mixer::{MixerChange, MixerSetup};
 use mavcraft_core::msp::motors::Motors;
 use mavcraft_core::msp::osd::{OsdChange, OsdSetup};
@@ -264,4 +265,16 @@ pub async fn msp_calibrate(
     sensor: Sensor,
 ) -> CmdResult<Calibration> {
     blocking_for(&state.gcs, expect, move |g| g.msp_calibrate(sensor)).await
+}
+
+/// What the INAV or Betaflight board runs: firmware, version, build target.
+#[tauri::command]
+pub async fn msp_board_info(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<MspBoard> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_board_info()).await
+}
+
+/// Restart the board into its ROM bootloader (DFU mode) for new firmware.
+#[tauri::command]
+pub async fn msp_reboot_dfu(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_reboot_dfu()).await
 }

@@ -3609,7 +3609,7 @@
     },
     "dfu": {
       "open": "DFU mode",
-      "openHelp": "For a board with no ArduPilot or PX4 bootloader: new, bricked, or running Betaflight or INAV",
+      "openHelp": "For a board with no ArduPilot or PX4 bootloader: new, bricked, or running Betaflight or INAV. INAV builds install from here too",
       "hint": "Board not found, bricked, or running Betaflight or INAV?",
       "back": "Back",
       "intro": "DFU mode writes through the chip's own USB bootloader, so it works on any STM32 or AT32 board, whatever is on it now.",
@@ -3644,7 +3644,8 @@
       "copied": "Copied",
       "want": {
         "ardupilot": "ArduPilot",
-        "bootloader": "Bootloader only"
+        "bootloader": "Bootloader only",
+        "inav": "INAV"
       },
       "then": "then {{what}}",
       "thenHelp": "Which firmware to install over the new bootloader afterwards",
@@ -3659,7 +3660,13 @@
       "dontUnplug": "Keep the board plugged in. If it gets unplugged, put it in DFU mode again and retry.",
       "done": "Installed {{what}}. The board restarted into ArduPilot; connect to it over USB.",
       "doneBootloader": "The ArduPilot bootloader is on the board. Looking for it now to install the firmware.",
-      "failHelp": "Nothing is lost: put the board in DFU mode again (hold BOOT while plugging in) and press Install."
+      "failHelp": "Nothing is lost: put the board in DFU mode again (hold BOOT while plugging in) and press Install.",
+      "inavHelp": "INAV's own release builds, one per board target, from github.com/iNavFlight/inav. The connected board's target is filled in. Back up its settings in INAV Configurator first (CLI: diff all): a new version may reset them.",
+      "mspBoard": "Connected: {{fw}} {{version}}, target {{target}}",
+      "mspRestartHelp": "Restarts the board into DFU mode over its link, so you don't need to hold BOOT. The link ends; the board comes back as a DFU device.",
+      "mspRestart": "Restart into DFU mode",
+      "mspRestarting": "Restarting…",
+      "mspBf": "Betaflight builds come from its cloud build service: build one for this target in Betaflight Configurator, save the .hex, and write it here with Local file."
     }
   },
   "logs": {

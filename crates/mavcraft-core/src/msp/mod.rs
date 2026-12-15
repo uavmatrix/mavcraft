@@ -31,6 +31,7 @@ pub mod bridge;
 pub mod calibration;
 pub mod codec;
 pub mod decode;
+pub mod firmware;
 pub mod mission;
 pub mod mixer;
 pub mod modes;
