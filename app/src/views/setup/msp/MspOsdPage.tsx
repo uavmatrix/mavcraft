@@ -3,7 +3,7 @@
 // Positions and visibility come from the board (MSP2_INAV_OSD_LAYOUTS);
 // the preview draws a short tag at each item's first cell, because the real
 // width of an item depends on what it shows.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Grid3x3, Save, Undo2 } from "lucide-react";
 import { core, type MspOsd } from "../../../lib/core";
@@ -31,15 +31,20 @@ export function MspOsdPage() {
   const [filter, setFilter] = useState("");
   const [showGrid, setShowGrid] = useState(true);
 
+  // Only the newest read may land: a slower reply for a layout the user has
+  // since left must not replace the one now chosen.
+  const req = useRef(0);
   const load = useCallback(async (l: number) => {
+    const n = ++req.current;
     try {
       const o = await core.mspOsd(l, OSD_SETTINGS);
+      if (n !== req.current) return null;
       setBoard(o);
       setDraft({});
       setSettings({});
       return null;
     } catch (e) {
-      return errorText(e);
+      return n === req.current ? errorText(e) : null;
     }
   }, []);
   useEffect(() => {
@@ -78,7 +83,10 @@ export function MspOsdPage() {
     .filter(([i, p]) => board.positions[i] !== p);
   const changedSettings = Object.entries(setDraftS).filter(([n, v]) => board.settings.find((s) => s.name === n)?.value !== v);
   const dirty = changedItems.length > 0 || changedSettings.length > 0 || pending;
-  const disabled = busy || armed;
+  // Until the chosen layout has been read, the shown one is another layout:
+  // nothing may be edited or saved into the new one from it.
+  const loaded = board.layout === layout;
+  const disabled = busy || armed || !loaded;
   const indexOf = (key: string) => board.names.indexOf(key);
   const edit = (i: number, p: number) => {
     setMsg(null);
@@ -94,14 +102,17 @@ export function MspOsdPage() {
     const p = pos(i);
     // Shown again where it was, kept on this grid.
     const c = clampPos(posX(p), posY(p), grid);
-    edit(i, place(p, c.x, c.y, !isVisible(p)));
+    const show = !isVisible(p);
+    edit(i, place(p, c.x, c.y, show));
+    // A hidden item stays unselected, so keys on the canvas can't bring it back.
+    if (!show) setSelected(null);
   };
 
   const save = async () => {
     setBusy(true);
     setMsg(null);
     try {
-      const back = await core.mspApplyOsd({ layout, items: changedItems, settings: changedSettings }, OSD_SETTINGS);
+      const back = await core.mspApplyOsd({ layout: board.layout, items: changedItems, settings: changedSettings }, OSD_SETTINGS);
       setBoard(back);
       setDraft({});
       setSettings({});
@@ -110,7 +121,7 @@ export function MspOsdPage() {
     } catch (e) {
       const err = errorText(e);
       setPending(true);
-      await load(layout);
+      await load(board.layout);
       setMsg({ ok: false, text: err });
     } finally {
       setBusy(false);
