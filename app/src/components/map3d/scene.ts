@@ -60,6 +60,8 @@ import { geoidHeight } from "./geoid";
 import type { View3D } from "../../lib/flyMapView";
 import { dragMetres, drawHeight, frame } from "./terrainMath";
 import type { Vec3 } from "../../lib/synthView";
+import { blockAt, deliveryBlocks } from "../../lib/delivery";
+import { deliveryPinUrl } from "../deliveryMarker";
 
 export interface SceneOptions {
   /** Plan map: pins can be dragged, clicks add waypoints. */
@@ -497,19 +499,30 @@ export class Scene3D {
 
   /** Draw the route from its terrain profile: pins with height over ground,
    *  the path, a curtain down to the ground, and red where it comes too close. */
-  setMission(items: MissionItem[], profile: Profile | null, legs: LegClearance[], selected: number | null, minClearance: number, tops: (number | null)[] | null) {
-    this.mission = { items, legs, selected, minClearance, tops };
+  setMission(items: MissionItem[], profile: Profile | null, legs: LegClearance[], selected: number | null, minClearance: number, tops: (number | null)[] | null, editingDelivery: number | null = null) {
+    this.mission = { items, legs, selected, minClearance, tops, editingDelivery };
     this.profile = profile;
     this.redrawMission();
   }
 
-  private mission: { items: MissionItem[]; legs: LegClearance[]; selected: number | null; minClearance: number; tops: (number | null)[] | null } = {
+  private mission: {
+    items: MissionItem[];
+    legs: LegClearance[];
+    selected: number | null;
+    minClearance: number;
+    tops: (number | null)[] | null;
+    /** First row of the delivery open in its card (plan3d draws the card's handle for it). */
+    editingDelivery: number | null;
+  } = {
     items: [],
     legs: [],
     selected: null,
     minClearance: 0,
     tops: null,
+    editingDelivery: null,
   };
+  /** First rows of the deliveries drawn as package pins: moved sideways as a whole (Shift-drag), never up or down. */
+  private deliveryPins = new Set<number>();
 
   private redrawMission() {
     if (this.destroyed) return;
@@ -518,8 +531,10 @@ export class Scene3D {
     for (const e of this.missionEntities) ents.remove(e);
     this.missionEntities = [];
     this.pins.clear();
+    this.deliveryPins.clear();
     const p = this.profile;
-    const { items, legs, selected, minClearance, tops } = this.mission;
+    const { items, legs, selected, minClearance, tops, editingDelivery } = this.mission;
+    const blocks = deliveryBlocks(items);
     if (p && p.samples.length > 1) {
       // Path, broken where heights are unknown.
       const low = lowSamples(p, tops, minClearance);
@@ -588,6 +603,9 @@ export class Scene3D {
       // Pins and stems.
       for (const v of p.vertices) {
         if (v.seq === 0 || v.amsl === null) continue;
+        // A delivery: one package pin at its first row, none for its other rows (or the card's handle while it is open).
+        const blk = blockAt(blocks, v.seq);
+        if (blk && (v.seq !== blk.start || blk.start === editingDelivery)) continue;
         const k = p.samples.findIndex((s) => Math.abs(s.d - v.d) < 1e-6);
         const g = k >= 0 ? p.ground[k] : null;
         const it = items[v.seq];
@@ -601,7 +619,9 @@ export class Scene3D {
         const agl = g === null ? null : v.amsl - g;
         const e = ents.add({
           position: at,
-          billboard: { image: pin(String(v.seq), kind, selected === v.seq), width: 24, height: 24, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+          billboard: blk
+            ? { image: deliveryPinUrl(v.seq, selected !== null && selected >= blk.start && selected < blk.start + blk.count), width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }
+            : { image: pin(String(v.seq), kind, selected === v.seq), width: 24, height: 24, disableDepthTestDistance: Number.POSITIVE_INFINITY },
           label: {
             text: agl === null ? "" : aglText(agl),
             font: LABEL_FONT,
@@ -617,6 +637,7 @@ export class Scene3D {
         });
         (e as unknown as { tag: PinTag }).tag = { wp: v.seq };
         this.pins.set(v.seq, e);
+        if (blk) this.deliveryPins.add(v.seq);
         this.missionEntities.push(e);
       }
       // Warning flags at the worst point of each low leg.
@@ -1121,7 +1142,7 @@ export class Scene3D {
       }
       d.moved = true;
       const ent = this.pins.get(d.seq);
-      if (!ent) return;
+      if (!ent || (!d.shift && this.deliveryPins.has(d.seq))) return;
       if (d.shift) {
         const g = this.groundAt(e.endPosition);
         if (!g) return;
@@ -1155,7 +1176,9 @@ export class Scene3D {
       this.drag = null;
       scene.screenSpaceCameraController.enableInputs = this.camera !== "pilot" && !this.opts.fpv;
       if (!d) return;
-      if (!d.moved) {
+      if (!d.moved || (!d.shift && this.deliveryPins.has(d.seq))) {
+        // A delivery's heights are set in its card: a plain drag of its pin is a click.
+        if (d.moved) this.redrawMission();
         this.opts.onSelectWp(d.seq);
         return;
       }

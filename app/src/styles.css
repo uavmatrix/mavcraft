@@ -607,6 +607,8 @@ input, select, textarea { user-select: text; }
 /* Package delivery drop point on the Plan map */
 .mvx-delivery-h { width: 24px; height: 24px; box-sizing: border-box; border-radius: 6px; display: grid; place-items: center; background: #0a0a0a; border: 2px solid #f97316; color: #f97316; cursor: grab; box-shadow: 0 2px 6px #0008; }
 .mvx-delivery-h:hover { transform: scale(1.12); }
+.mvx-delivery-m { position: relative; cursor: pointer; }
+.mvx-delivery-n { position: absolute; top: -8px; inset-inline-end: -9px; min-width: 14px; height: 13px; padding: 0 3px; border-radius: 7px; background: #f97316; color: #0a0a0a; font: 800 9px/13px Inter, sans-serif; text-align: center; }
 .mvx-landing-label { position: absolute; transform: translate(-50%, 12px); white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: #0a0a0ad9; border: 1px solid #ffffff1f; color: #e5e5e5; font-family: Inter, sans-serif; font-weight: 600; font-size: 10.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
 
 /* OSD editor (views/setup/hardware/OsdCanvas.tsx): a sample camera frame with

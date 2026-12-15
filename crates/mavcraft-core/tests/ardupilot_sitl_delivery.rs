@@ -16,6 +16,9 @@
 //!   gripper (line out to its length at the point, gripper opens only then,
 //!   line back in before the climb), servo (release PWM at the point, closed
 //!   after), then Return and land;
+//! - the mission read back from the vehicle (and through .plan and .waypoints
+//!   files) dumped for the Plan view's check that each drop is still found as
+//!   one delivery (`MAVCRAFT_DELIVERY_DUMP`, `app/src/lib/delivery.sitl.test.ts`);
 //! - Abort during a winch drop: the copter leaves AUTO for Brake and the line
 //!   comes back in.
 //!
@@ -310,6 +313,31 @@ fn ardupilot_copter_delivery_sitl() {
     gcs.mission_upload(&fx.all).unwrap();
     let back = gcs.mission_download().unwrap();
     assert_eq!(back.len(), fx.all.len(), "mission read back");
+    // What the vehicle hands back, and the same through a .plan and a .waypoints
+    // file: the Plan view must still see each drop as one delivery
+    // (app/src/lib/delivery.sitl.test.ts reads these).
+    if let Ok(dir) = std::env::var("MAVCRAFT_DELIVERY_DUMP") {
+        std::fs::create_dir_all(&dir).unwrap();
+        let plan = mavcraft_core::plan_file::to_plan_file(
+            &back,
+            &Default::default(),
+            &[],
+            Default::default(),
+        );
+        let from_plan = mavcraft_core::plan_file::from_plan_file(&plan)
+            .unwrap()
+            .mission;
+        let from_wp = mavcraft_core::mission::from_waypoints_file(
+            &mavcraft_core::mission::to_waypoints_file(&back),
+        )
+        .unwrap();
+        let dump = serde_json::json!({ "written": fx.all, "readBack": back, "planFile": from_plan, "waypointsFile": from_wp });
+        std::fs::write(
+            format!("{dir}/delivery-mission.json"),
+            serde_json::to_string_pretty(&dump).unwrap(),
+        )
+        .unwrap();
+    }
     wait_until("position", Duration::from_secs(120), || {
         gcs.telemetry().has_position
     });

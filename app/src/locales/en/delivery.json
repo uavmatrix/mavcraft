@@ -79,7 +79,9 @@
   "mapHelp": "Click the map or drag the package marker to move the drop point.",
   "map": {
     "point": "Drop point: drag to move",
-    "place": "Place on ground"
+    "place": "Place on ground",
+    "marker": "Row {{n}} · Delivery · {{method}}",
+    "markerEdit": "Click to edit, drag to move"
   },
   "fly": {
     "button": "Delivery",
@@ -118,5 +120,25 @@
     "whatWinch": "the winch"
   },
   "holdsFitted_one": "Winch holds of 1 delivery set for this vehicle's winch speed",
-  "holdsFitted_other": "Winch holds of {{count}} deliveries set for this vehicle's winch speed"
+  "holdsFitted_other": "Winch holds of {{count}} deliveries set for this vehicle's winch speed",
+  "table": {
+    "name": "Delivery · {{method}}",
+    "count_one": "{{count}} row",
+    "count_other": "{{count}} rows",
+    "rows": "Mission rows {{from}} to {{to}}",
+    "showRows_one": "Show its {{count}} mission row",
+    "showRows_other": "Show its {{count}} mission rows",
+    "hideRows_one": "Hide its mission row",
+    "hideRows_other": "Hide its mission rows",
+    "edit": "Edit the delivery",
+    "delete": "Delete the delivery (all its rows)",
+    "hint": "One package delivery. Double-click or use the pencil to change it; drag the grip to move it.",
+    "innerHint": "Part of a package delivery: change it with the delivery card (pencil on the delivery row).",
+    "place": "Place on the ground, max descent {{max}}",
+    "placeNoMax": "Place on the ground, no max descent",
+    "hover": "Release at {{alt}}, settle {{settle}} s, wait {{wait}} s",
+    "servo": "Output {{n}} to {{pwm}}",
+    "winch": "Hover at {{alt}}, lower {{line}} of line",
+    "hook": "open the gripper at the bottom"
+  }
 }
