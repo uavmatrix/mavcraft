@@ -121,6 +121,21 @@ export interface MspOsd {
   positions: number[];
   settings: MspSetting[];
 }
+/** Accelerometer and compass calibration on an INAV or Betaflight board. */
+export interface MspCalibration {
+  acc: boolean;
+  mag: boolean;
+  /** INAV: the six positions by the board's index (level, back, noseUp, noseDown, right, left); null on Betaflight. */
+  positions: boolean[] | null;
+  acc_zero: number[] | null;
+  acc_gain: number[] | null;
+  mag_zero: number[] | null;
+  mag_gain: number[] | null;
+  acc_needed: boolean;
+  mag_needed: boolean;
+  busy: boolean;
+  mag_seconds: number;
+}
 export interface MspOsdChange {
   layout: number;
   items: [number, number][];
@@ -1906,6 +1921,9 @@ export const core = {
   mspOsd: (layout: number, names: string[]) => invoke<MspOsd>("msp_osd", { layout, names }),
   /** Move, show or hide items in one layout and set OSD settings, save, read back. */
   mspApplyOsd: (change: MspOsdChange, names: string[]) => invoke<MspOsd>("msp_apply_osd", { change, names }),
+  mspCalibration: () => invoke<MspCalibration>("msp_calibration"),
+  /** Take an accelerometer reading (INAV: whichever side is down) or start the compass calibration. */
+  mspCalibrate: (sensor: "acc" | "mag") => invoke<MspCalibration>("msp_calibrate", { sensor }),
   mspServos: () => invoke<MspServos>("msp_servos"),
   mspServoOutputs: () => invoke<number[]>("msp_servo_outputs"),
   /** Write servo settings and rules (in the mixer profile the page read), save, read back. */

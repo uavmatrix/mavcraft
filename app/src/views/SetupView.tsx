@@ -33,6 +33,7 @@ import { MspMotorsPage } from "./setup/msp/MspMotorsPage";
 import { MspFramePage } from "./setup/msp/MspFramePage";
 import { MspServosPage } from "./setup/msp/MspServosPage";
 import { MspOsdPage } from "./setup/msp/MspOsdPage";
+import { MspAccelPage, MspCompassPage } from "./setup/msp/MspCalibrationPages";
 import { OrientationPicker } from "../components/BoardOrientation";
 import { AcflyArmingPage, AcflyFramePage, AcflyModesPage } from "./setup/acfly/AcflyPages";
 import { Px4AccelPage, Px4CompassPage } from "./setup/px4/SensorPages";
@@ -239,6 +240,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
               {page === "motors" && <MspMotorsPage />}
               {page === "servos" && <MspServosPage />}
               {page === "osd" && <MspOsdPage />}
+              {page === "accel" && <MspAccelPage />}
+              {page === "compass" && <MspCompassPage />}
             </>
           ) : Object.keys(params).length === 0 ? (
             <p className="p-4 text-sm text-dim">{t("params.notLoaded")}</p>

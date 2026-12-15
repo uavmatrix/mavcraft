@@ -2657,6 +2657,8 @@ pub fn run() {
             msp::msp_apply_servos,
             msp::msp_osd,
             msp::msp_apply_osd,
+            msp::msp_calibration,
+            msp::msp_calibrate,
             dronecan::can_firmware_pick,
             dronecan::can_firmware,
             dronecan::can_firmware_cancel,

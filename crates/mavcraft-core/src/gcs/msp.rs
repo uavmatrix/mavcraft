@@ -3,6 +3,7 @@
 use super::Gcs;
 use crate::autopilot::Firmware;
 use crate::link::LinkGuard;
+use crate::msp::calibration as ca;
 use crate::msp::decode as dc;
 use crate::msp::mixer as mx;
 use crate::msp::motors as mo;
@@ -1059,5 +1060,160 @@ impl Gcs {
             positions,
             settings: self.settings_read(b, names)?,
         })
+    }
+}
+
+impl Gcs {
+    /// The Accelerometer and Compass pages: sensors, results and whether a
+    /// calibration runs.
+    pub fn msp_calibration(&self) -> Result<ca::Calibration, Error> {
+        let b = self.msp_board()?;
+        self.calibration_read(&b)
+    }
+
+    /// Take an accelerometer reading or start the compass calibration.
+    ///
+    /// iNav accelerometer: one of the six positions, whichever side is down;
+    /// returns once the board has taken it (its position flags change) or
+    /// refuses after 4 s. Betaflight accelerometer: the level reading;
+    /// returns once it has finished. Compass: returns once started; the
+    /// page counts `mag_seconds` and reads the result.
+    pub fn msp_calibrate(&self, sensor: ca::Sensor) -> Result<ca::Calibration, Error> {
+        let b = self.msp_board()?;
+        let before = self.calibration_read(&b)?;
+        let (have, what) = match sensor {
+            ca::Sensor::Acc => (before.acc, "accelerometer"),
+            ca::Sensor::Mag => (before.mag, "compass"),
+        };
+        if !have {
+            return Err(Error::Rejected(format!(
+                "can't calibrate: the board reports no {what}"
+            )));
+        }
+        if before.busy && b.variant == Variant::Betaflight {
+            return Err(Error::Rejected(
+                "can't start: the board is still calibrating".into(),
+            ));
+        }
+        let cmd = match sensor {
+            ca::Sensor::Acc => ca::cmd::ACC_CALIBRATION,
+            ca::Sensor::Mag => ca::cmd::MAG_CALIBRATION,
+        };
+        let flags = match b.variant {
+            Variant::Inav => Some(self.inav_cal_data(&b)?.flags),
+            Variant::Betaflight => None,
+        };
+        self.msp_write(&b, cmd, &[])?;
+        if sensor == ca::Sensor::Mag {
+            return self.calibration_read(&b);
+        }
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(4);
+        match flags {
+            Some(before) => {
+                // iNav collects 0.5 s of still readings (CALIBRATING_ACC_TIME_MS),
+                // then marks the position; the sixth also solves and saves.
+                let mut after = before;
+                while std::time::Instant::now() < until {
+                    std::thread::sleep(std::time::Duration::from_millis(150));
+                    after = self.inav_cal_data(&b)?.flags;
+                    if ca::inav_reading(before, after).is_some() {
+                        return self.calibration_read(&b);
+                    }
+                }
+                // The sixth reading solves; a failed solve drops all six.
+                let five = (before & 0x3f).count_ones() == 5;
+                Err(Error::Rejected(if after == 0 && five {
+                    "the board couldn't work out a calibration from these readings and dropped them: start again with it level".into()
+                } else if after != before {
+                    "the board started again from level but took no reading: hold it still".into()
+                } else {
+                    "the board took no reading: hold it still, square on one side (after a full calibration INAV starts again only from level)".into()
+                }))
+            }
+            None => {
+                // Betaflight averages 400 readings and saves, flagging
+                // CALIBRATING meanwhile.
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                loop {
+                    let now = self.calibration_read(&b)?;
+                    if !now.busy {
+                        return Ok(now);
+                    }
+                    if std::time::Instant::now() >= until {
+                        return Err(Error::Rejected(
+                            "can't confirm the calibration: the board is still calibrating".into(),
+                        ));
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(150));
+                }
+            }
+        }
+    }
+
+    fn inav_cal_data(&self, b: &Board) -> Result<ca::InavCalData, Error> {
+        ca::parse_inav(&self.msp_ask(b, ca::cmd::CALIBRATION_DATA, &[], false)?)
+            .ok_or_else(|| Error::Rejected("invalid answer from the board".into()))
+    }
+
+    fn calibration_read(&self, b: &Board) -> Result<ca::Calibration, Error> {
+        let status = match b.variant {
+            Variant::Inav => dc::inav_status(&self.msp_ask(b, dc::cmd::INAV_STATUS, &[], false)?),
+            Variant::Betaflight => {
+                dc::bf_status_ex(&self.msp_ask(b, dc::cmd::STATUS_EX, &[], false)?)
+            }
+        }
+        .ok_or_else(|| Error::Rejected("short status reply".into()))?;
+        let acc = status.sensors & ca::SENSOR_ACC != 0;
+        let mag = status.sensors & ca::SENSOR_MAG != 0;
+        let f = status.arming_flags;
+        match b.variant {
+            Variant::Inav => {
+                let d = self.inav_cal_data(b)?;
+                let seconds = self
+                    .setting_read(b, "mag_calibration_time")?
+                    .value
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(0);
+                Ok(ca::Calibration {
+                    acc,
+                    mag,
+                    positions: Some(ca::inav_positions(d.flags)),
+                    acc_zero: Some(d.acc_zero),
+                    acc_gain: Some(d.acc_gain),
+                    mag_zero: mag.then_some(d.mag_zero),
+                    mag_gain: if mag { d.mag_gain } else { None },
+                    acc_needed: f & ca::inav_flag::ACCELEROMETER_NOT_CALIBRATED != 0,
+                    mag_needed: f & ca::inav_flag::COMPASS_NOT_CALIBRATED != 0,
+                    busy: f & ca::inav_flag::SENSORS_CALIBRATING != 0,
+                    mag_seconds: seconds,
+                })
+            }
+            Variant::Betaflight => {
+                let triplet = |name: &str| -> Result<Option<[i16; 3]>, Error> {
+                    Ok(self
+                        .setting_read(b, name)?
+                        .value
+                        .as_deref()
+                        .and_then(ca::parse_triplet))
+                };
+                Ok(ca::Calibration {
+                    acc,
+                    mag,
+                    positions: None,
+                    acc_zero: triplet("acc_calibration")?,
+                    acc_gain: None,
+                    mag_zero: if mag {
+                        triplet("mag_calibration")?
+                    } else {
+                        None
+                    },
+                    mag_gain: None,
+                    acc_needed: f & ca::bf_flag::ACC_CALIBRATION != 0,
+                    mag_needed: false,
+                    busy: f & ca::bf_flag::CALIBRATING != 0,
+                    mag_seconds: ca::BF_MAG_TIME_S,
+                })
+            }
+        }
     }
 }

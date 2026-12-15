@@ -1,5 +1,6 @@
 //! Setup of iNav and Betaflight boards (MSP): thin wrappers over the core.
 
+use mavcraft_core::msp::calibration::{Calibration, Sensor};
 use mavcraft_core::msp::mixer::{MixerChange, MixerSetup};
 use mavcraft_core::msp::motors::Motors;
 use mavcraft_core::msp::osd::{OsdChange, OsdSetup};
@@ -244,4 +245,23 @@ pub async fn msp_apply_osd(
     names: Vec<String>,
 ) -> CmdResult<OsdSetup> {
     blocking_for(&state.gcs, expect, move |g| g.msp_apply_osd(change, names)).await
+}
+
+/// The Accelerometer and Compass pages: sensors, results, whether a calibration runs.
+#[tauri::command]
+pub async fn msp_calibration(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+) -> CmdResult<Calibration> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_calibration()).await
+}
+
+/// Take an accelerometer reading or start the compass calibration.
+#[tauri::command]
+pub async fn msp_calibrate(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    sensor: Sensor,
+) -> CmdResult<Calibration> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_calibrate(sensor)).await
 }

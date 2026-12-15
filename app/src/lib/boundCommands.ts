@@ -38,6 +38,8 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "msp_apply_inav_ports",
   "msp_apply_mixer",
   "msp_apply_osd",
+  "msp_calibrate",
+  "msp_calibration",
   "msp_inav_ports",
   "msp_mixer",
   "msp_modes",
