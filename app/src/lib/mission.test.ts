@@ -111,6 +111,7 @@ describe("missingTakeoff", () => {
     expect(missingTakeoff(plan, null, null)).toBe(true);
     expect(missingTakeoff(plan, "ardupilot", "rover")).toBe(false);
     expect(missingTakeoff(plan, "px4", "copter")).toBe(false);
+    expect(missingTakeoff(plan, "inav", "plane")).toBe(false);
     expect(missingTakeoff([home], "ardupilot", "copter")).toBe(false);
     // A speed change before the takeoff is fine; the first nav item counts.
     expect(missingTakeoff([home, it_(178, 0, 0, 0, 2), it_(22), ...plan.slice(1)], "ardupilot", "copter")).toBe(false);
@@ -121,6 +122,12 @@ describe("missingTakeoff", () => {
     expect(next[1].z).toBe(30);
     expect(next.map((x) => x.seq)).toEqual([0, 1, 2, 3]);
     expect(missingTakeoff(next, "ardupilot", "copter")).toBe(false);
+  });
+  it("keeps DO_JUMP on the row it pointed at", () => {
+    const jump: MissionItem = { ...it_(CMD.DO_JUMP, 0, 0, 0, 2), param1: 2, param2: 3 };
+    const next = withTakeoff([...plan, jump], "ardupilot");
+    expect(next[4]).toMatchObject({ command: CMD.DO_JUMP, param1: 3, param2: 3 });
+    expect(next[3]).toMatchObject({ x: 58.293 });
   });
 });
 

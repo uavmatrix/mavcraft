@@ -2879,7 +2879,7 @@
     "hint": {
       "position": "It has no GPS position yet. Wait until its position estimate uses GPS (a simulator needs about 40 s after it starts), then try again.",
       "takeoff": "A copter on the ground starts a mission only from a Takeoff item. Add Takeoff as the first item in Plan and write the plan again.",
-      "noMission": "It has no mission to fly. Write the plan to it in Plan first.",
+      "autoInit": "It couldn't start the mission. Check in Plan that the plan is written to it and starts with Takeoff.",
       "imu": "Its sensors are still settling. Wait a few seconds and try again (usual right after a simulator starts)."
     },
     "bad_key": "The signing key must be 64 hex digits, not all zero.",

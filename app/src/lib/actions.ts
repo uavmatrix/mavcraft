@@ -58,8 +58,9 @@ export function ftpErrorText(detail: string): string | null {
 export function refusalHint(why: string): string | null {
   if (/requires position|need position|position estimate|bad position/i.test(why)) return "errors.hint.position";
   if (/missing takeoff/i.test(why)) return "errors.hint.takeoff";
-  // ArduCopter: AUTO's own check said nothing more, the usual cause is an empty mission.
-  if (/mode change to auto failed: init failed/i.test(why)) return "errors.hint.noMission";
+  // ArduCopter: AUTO's own check said nothing more. An empty mission is one
+  // cause, a missing takeoff (said separately) another: name both, guess neither.
+  if (/mode change to auto failed: init failed/i.test(why)) return "errors.hint.autoInit";
   if (/(gyros|accels) inconsistent|gyros? not (healthy|calibrated)|accels? not healthy/i.test(why)) return "errors.hint.imu";
   return null;
 }

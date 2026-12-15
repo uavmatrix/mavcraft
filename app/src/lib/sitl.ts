@@ -248,6 +248,8 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
   if (sim.starting) return false;
   if (!opts.plan && sim.planToFly) opts = { plan: sim.planToFly };
   const p = useSimPrefs.getState();
+  // Prepared for the model it starts as now, not the one picked when the plan came.
+  if (opts.plan) opts = { plan: prepareSimPlan(opts.plan, simClass()) };
   const home = simHome();
   sim.set({ starting: true, error: null, progress: null });
   let started: SimInstance[] = [];
@@ -426,31 +428,48 @@ function simClass(): SimClass | null {
 /**
  * Plan › Fly in simulator: home the sim at the plan's start and open the
  * drawer. The plan's home row becomes that spot too (a plan made without a
- * vehicle has none, 0°, 0°). An aircraft plan without a takeoff gets one,
- * since ArduCopter won't start it from the ground; and a route that runs
- * into the ground is pointed out, as the simulator flies over real terrain
- * and crashes there like a drone would.
+ * vehicle has none, 0°, 0°). The rest waits for Start, when the model is
+ * final (prepareSimPlan).
  */
 export async function flyPlanInSim(items: MissionItem[]) {
   const pos = items.find((it, i) => (i === 0 || it.command === 16 || it.command === 22) && (it.x !== 0 || it.y !== 0));
   if (pos) setSimHome(pos.x, pos.y, "plan");
   let plan = items;
   if (pos && plan[0] && plan[0].x === 0 && plan[0].y === 0) plan = [{ ...plan[0], x: pos.x, y: pos.y }, ...plan.slice(1)];
-  const cls = simClass();
-  const ground = cls === "rover" || cls === "sub";
-  const app = useApp.getState();
-  if (!ground && missingTakeoff(plan, "ardupilot", cls === "plane" || cls === "vtol" ? "plane" : "copter")) {
-    plan = withTakeoff(plan, "ardupilot", cls === "vtol");
-    // The Plan shows what the simulator flies.
-    if (app.mission.length > 1) app.set({ mission: plan, missionDirty: true });
-    app.toast("info", i18n.t("sim.addedTakeoff", { alt: plan[1].z }));
-  }
   useSim.getState().set({ planToFly: plan });
-  void firstGroundHit(plan, groundElevation).then((hit) => {
-    if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
-  });
   if (!(await goView("fly"))) return;
   useApp.getState().showDrawer("sim");
+}
+
+/** Same rows as far as flying goes (home row and numbering aside). */
+function sameRoute(a: MissionItem[], b: MissionItem[]): boolean {
+  const key = (items: MissionItem[]) => JSON.stringify(items.slice(1).map(({ seq: _s, ...rest }) => rest));
+  return a.length === b.length && key(a) === key(b);
+}
+
+/**
+ * The plan as the simulator will fly it, for the model it starts as: an
+ * aircraft plan without a takeoff gets one (a VTOL takeoff on a QuadPlane),
+ * since ArduCopter won't start it from the ground; and a flight route that
+ * runs into the ground is pointed out, as the simulator flies over real
+ * terrain and crashes there like a drone would. Ground and water vehicles
+ * get neither. The plan given is left as it was (the user's own items).
+ */
+export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null): MissionItem[] {
+  const ground = cls === "rover" || cls === "sub";
+  if (ground) return plan;
+  const app = useApp.getState();
+  let out = plan;
+  if (missingTakeoff(plan, "ardupilot", cls === "plane" || cls === "vtol" ? "plane" : "copter")) {
+    out = withTakeoff(plan, "ardupilot", cls === "vtol");
+    // The Plan shows what the simulator flies, when it shows this plan.
+    if (app.mission.length > 1 && sameRoute(app.mission, plan)) app.set({ mission: out, missionDirty: true });
+    app.toast("info", i18n.t("sim.addedTakeoff", { alt: out[1].z }));
+  }
+  void firstGroundHit(out, groundElevation).then((hit) => {
+    if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
+  });
+  return out;
 }
 
 /** Refresh the list (a simulator may have exited by itself). */

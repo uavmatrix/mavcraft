@@ -48,7 +48,7 @@ export interface Sample {
   to: number;
 }
 
-/** The route's corners: home, then every item with a position (a takeoff without one climbs at the previous spot). */
+/** The route's corners: home, then every item with a position (a takeoff or VTOL takeoff without one climbs at the previous spot). */
 export function routeVertices(items: MissionItem[]): Vertex[] {
   const out: Vertex[] = [];
   const home = items[0];
@@ -59,7 +59,7 @@ export function routeVertices(items: MissionItem[]): Vertex[] {
     let lat: number;
     let lon: number;
     if (isNavWithPosition(it)) [lat, lon] = [it.x, it.y];
-    else if (it.command === CMD.NAV_TAKEOFF && prev) [lat, lon] = [prev.lat, prev.lon];
+    else if ((it.command === CMD.NAV_TAKEOFF || it.command === 84) /* NAV_VTOL_TAKEOFF */ && prev) [lat, lon] = [prev.lat, prev.lon];
     else continue;
     const d = prev ? prev.d + distanceM(prev.lat, prev.lon, lat, lon) : 0;
     out.push({ seq: i, lat, lon, z: it.z, frame: it.frame, d, land: it.command === CMD.NAV_LAND });

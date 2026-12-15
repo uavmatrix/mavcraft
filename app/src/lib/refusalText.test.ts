@@ -24,7 +24,7 @@ describe("refusal hints", () => {
   it("says what to do about terse ArduPilot reasons", () => {
     expect(errorText({ code: "rejected", detail: "Mode change to Auto failed: requires position" })).toMatch(/no GPS position yet/);
     expect(errorText({ code: "rejected", detail: "Auto: Missing Takeoff Cmd" })).toMatch(/Add Takeoff as the first item/);
-    expect(errorText({ code: "rejected", detail: "Mode change to Auto failed: init failed" })).toMatch(/no mission to fly/);
+    expect(errorText({ code: "rejected", detail: "Mode change to Auto failed: init failed" })).toMatch(/couldn't start the mission/);
     expect(errorText({ code: "rejected", detail: "Arm: Gyros inconsistent" })).toMatch(/^The vehicle refused: Arm: Gyros inconsistent\. Its sensors are still settling/);
   });
 

@@ -2131,7 +2131,7 @@ impl Gcs {
     /// disarmed vehicle otherwise waits on the ground for someone to arm it.
     pub fn arm_and_start_mission(&self) -> Result<(), Error> {
         let kind = self.require_kind()?;
-        autopilot::auto_mode(kind.firmware, kind.class)
+        let auto = autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let target = self.require_vehicle()?;
@@ -2156,10 +2156,18 @@ impl Gcs {
             return Err(Error::VehicleChanged);
         }
         match self.start_mission() {
-            // Armed here a moment ago and still on the ground: the mission
-            // didn't start (the vehicle said why), so disarm again rather
-            // than leave it armed, waiting to time out.
-            Err(e) if arming && self.target() == target && self.telemetry().armed => {
+            // Armed here a moment ago and the vehicle refused AUTO outright
+            // (it said why), so it is still in its ground mode: disarm again
+            // rather than leave it armed, waiting to time out. Any other
+            // error (timeout, lost ACK, MISSION_START refused after AUTO was
+            // taken) leaves the outcome uncertain: never disarm then.
+            Err(e @ Error::Rejected(_))
+                if arming
+                    && self.inner.active_gen.load(Ordering::SeqCst) == gen
+                    && self.target() == target
+                    && self.telemetry().armed
+                    && !self.telemetry().mode.eq_ignore_ascii_case(auto) =>
+            {
                 let _ = self.arm(false, false);
                 Err(e)
             }
