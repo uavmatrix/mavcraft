@@ -1189,6 +1189,9 @@ export class Scene3D {
     h.setInputAction(end, ScreenSpaceEventType.LEFT_UP);
     h.setInputAction(end, ScreenSpaceEventType.LEFT_UP, KeyboardEventModifier.SHIFT);
     const flyClick = (multi: boolean) => (e: { position: Cartesian2 }) => {
+      // A delivery's package pin selects it, as on the 2D Fly map.
+      const pinSeq = this.pickPin(e.position);
+      if (pinSeq !== null && this.deliveryPins.has(pinSeq)) return this.opts.onSelectWp(pinSeq);
       const thing = this.opts.onPick ? this.pickThing(e.position) : null;
       const c = this.client(e.position);
       if (thing && this.opts.onPick!(thing, "click", c.x, c.y, multi)) return;

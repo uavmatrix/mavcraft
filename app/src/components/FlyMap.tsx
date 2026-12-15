@@ -701,8 +701,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (b.start === editing) return;
       const ll: [number, number] = [b.delivery.at.lat, b.delivery.at.lon];
       const sel = selected !== null && selected >= b.start && selected < b.start + b.count;
+      const name = i18n.t("delivery.map.marker", { n: b.start, method: i18n.t(`delivery.method.${b.delivery.method}`) });
       const icon = L.divIcon({ className: "", html: deliveryMarkerHtml(b.start, sel), iconSize: [24, 24], iconAnchor: [12, 12] });
-      const m = L.marker(ll, { icon, draggable: editable, zIndexOffset: 600, keyboard: false });
+      // Reachable with Tab, Enter opens it (Leaflet fires click), named for screen readers.
+      const m = L.marker(ll, { icon, draggable: editable, zIndexOffset: 600, keyboard: true, title: name, alt: name });
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
         useApp.getState().set({ selectedWp: b.start });
@@ -715,7 +717,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         if (cur?.start !== b.start) return;
         s.set({ mission: moveDelivery(s.mission, cur, { lat: p.lat, lon: p.lng }), missionDirty: true, selectedWp: b.start });
       });
-      const tip = `${i18n.t("delivery.map.marker", { n: b.start, method: i18n.t(`delivery.method.${b.delivery.method}`) })}${editable ? `<br><span style="opacity:.7">${i18n.t("delivery.map.markerEdit")}</span>` : ""}`;
+      const tip = `${name}${editable ? `<br><span style="opacity:.7">${i18n.t("delivery.map.markerEdit")}</span>` : ""}`;
       m.bindTooltip(tip, { direction: "top", offset: [0, -12] });
       layer.addLayer(m);
     });

@@ -119,8 +119,22 @@ export function PlanView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.selectedWp]);
 
+  // The mission the row selection was made for. When something else replaces the mission
+  // (a delivery inserted or updated from its card, a marker dragged, a download), the old row
+  // numbers may now point at other rows: the selection starts again from the picked row, grown
+  // to its whole delivery, so Delete or Up/Down never act on stale rows.
+  const selFor = useRef(items);
+  useEffect(() => {
+    if (selFor.current === items) return;
+    selFor.current = items;
+    const w = useApp.getState().selectedWp;
+    setSel(w !== null && w > 0 && w < items.length ? withWholeBlocks([w], deliveryBlocks(items)) : []);
+  }, [items]);
+
   const update = (next: MissionItem[], nextSel?: number[]) => {
-    s.set({ mission: renumber(next), missionDirty: true });
+    const m = renumber(next);
+    selFor.current = m;
+    s.set({ mission: m, missionDirty: true });
     if (nextSel) {
       setSel(nextSel);
       s.set({ selectedWp: nextSel.length ? nextSel[nextSel.length - 1] : null });
@@ -139,7 +153,16 @@ export function PlanView() {
       const [a, b] = [Math.min(anchor.current, i), Math.max(anchor.current, i)];
       next = Array.from({ length: b - a + 1 }, (_, k) => a + k).filter((k) => k > 0);
     } else if (e.metaKey || e.ctrlKey) {
-      next = sel.includes(i) ? sel.filter((k) => k !== i) : [...sel, i];
+      // A delivery is toggled as a whole.
+      const blk = blockAt(blocks, i);
+      const rows = blk ? Array.from({ length: blk.count }, (_, k) => blk.start + k) : [i];
+      if (sel.includes(i)) {
+        next = sel.filter((k) => !rows.includes(k));
+        setSel(next);
+        s.set({ selectedWp: next.length ? next[next.length - 1] : null });
+        return;
+      }
+      next = [...sel, i];
       anchor.current = i;
     } else {
       next = [i];
@@ -530,7 +553,7 @@ export function PlanView() {
                   <TerrainProfile
                     items={items}
                     onSelect={(i) => {
-                      setSel([i]);
+                      setSel(withWholeBlocks([i], blocks));
                       s.set({ selectedWp: i });
                     }}
                   />
