@@ -21,6 +21,14 @@ export interface PlanNow {
 }
 
 /** The "Library" toolbar button. */
+/** Open or close the mission library card (one tool on the map at a time). */
+export function toggleLibrary() {
+  if (useLibrary.getState().open) return useLibrary.getState().set({ open: false });
+  closeFleetMission();
+  useLibrary.getState().set({ open: true });
+  void refreshLibrary();
+}
+
 export function MissionLibraryButton() {
   const { t } = useTranslation();
   const open = useLibrary((s) => s.open);
@@ -29,12 +37,7 @@ export function MissionLibraryButton() {
       className={`btn btn-ghost h-6 px-1.5 whitespace-nowrap shrink-0 ${open ? "text-primary" : ""}`}
       title={t("missionLibrary.buttonTitle")}
       data-testid="plan-library"
-      onClick={() => {
-        if (open) return useLibrary.getState().set({ open: false });
-        closeFleetMission();
-        useLibrary.getState().set({ open: true });
-        void refreshLibrary();
-      }}
+      onClick={toggleLibrary}
     >
       <LibraryIcon size={13} /> {t("missionLibrary.button")}
     </button>

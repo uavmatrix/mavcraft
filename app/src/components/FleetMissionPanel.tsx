@@ -24,27 +24,31 @@ import { SlideToConfirm } from "./SlideToConfirm";
 import { useMsg } from "./FleetDialogs";
 
 /** The "To fleet" toolbar button. Needs two or more vehicles and a plan. */
-export function FleetMissionButton() {
+/** Open or close "Send to fleet": what the toolbar button and the More menu use. */
+export function useFleetMissionAction() {
   const { t } = useTranslation();
   const count = useFleet((f) => f.vehicles.length);
   const items = useApp((s) => s.mission.length);
   const open = useFleetMission((s) => s.open);
   const ok = count >= 2 && items >= 2;
+  const toggle = () => {
+    if (open) return closeFleetMission();
+    // One tool on the map at a time.
+    cancelSurvey();
+    cancelLanding();
+    cancelDelivery();
+    useLibrary.getState().set({ open: false });
+    openFleetMission();
+  };
+  const title = count < 2 ? t("fleetMission.needTwo") : items < 2 ? t("plan.empty") : t("fleetMission.buttonTitle");
+  return { open, disabled: !ok && !open, title, toggle };
+}
+
+export function FleetMissionButton() {
+  const { t } = useTranslation();
+  const { open, disabled, title, toggle } = useFleetMissionAction();
   return (
-    <button
-      className={`btn btn-ghost h-6 px-1.5 whitespace-nowrap shrink-0 ${open ? "text-primary" : ""}`}
-      disabled={!ok && !open}
-      title={count < 2 ? t("fleetMission.needTwo") : items < 2 ? t("plan.empty") : t("fleetMission.buttonTitle")}
-      onClick={() => {
-        if (open) return closeFleetMission();
-        // One tool on the map at a time.
-        cancelSurvey();
-        cancelLanding();
-        cancelDelivery();
-        useLibrary.getState().set({ open: false });
-        openFleetMission();
-      }}
-    >
+    <button className={`btn btn-ghost h-6 px-1.5 whitespace-nowrap shrink-0 ${open ? "text-primary" : ""}`} disabled={disabled} title={title} onClick={toggle}>
       <Users size={13} /> {t("fleetMission.button")}
     </button>
   );

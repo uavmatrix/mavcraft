@@ -24,25 +24,30 @@ import {
 } from "../lib/survey";
 import { applyVehicleDefaults, cancelSurvey, changeKind, commitSurvey, currentVehicle, insertion, startPoint, startSurvey, useSurvey, useSurveyPrefs } from "../lib/surveyState";
 
-const KIND_ICON = { grid: Grid3x3, corridor: Route, structure: TowerControl } as const;
+export const KIND_ICON = { grid: Grid3x3, corridor: Route, structure: TowerControl } as const;
+
+/** The survey kinds the plan's vehicle can fly, and that vehicle (none when nothing is picked). */
+export function useSurveyKinds() {
+  const vehicleSeen = useApp((s) => s.vehicleSeen);
+  const profile = useApp((s) => s.profile);
+  const planFor = useSurveyPrefs((s) => s.planFor);
+  // Re-read whenever the vehicle (or the offline pick) changes.
+  const { v } = useMemo(() => currentVehicle(), [vehicleSeen, profile, planFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { v, kinds: v ? kindsFor(v) : [] };
+}
 
 /** The "+ Survey" toolbar button with its pattern menu. */
 export function SurveyMenu() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const vehicleSeen = useApp((s) => s.vehicleSeen);
-  const profile = useApp((s) => s.profile);
-  const planFor = useSurveyPrefs((s) => s.planFor);
-  // Re-read whenever the vehicle (or the offline pick) changes.
-  const { v } = useMemo(() => currentVehicle(), [vehicleSeen, profile, planFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { v, kinds } = useSurveyKinds();
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     window.addEventListener("mousedown", close);
     return () => window.removeEventListener("mousedown", close);
   }, [open]);
-  const kinds = v ? kindsFor(v) : [];
   return (
     <div ref={ref} className="relative">
       <button className="btn btn-ghost h-6 px-1.5" onClick={() => setOpen(!open)} title={t("survey.menuTitle")}>

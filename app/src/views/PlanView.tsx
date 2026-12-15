@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Clapperboard, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Library as LibraryIcon, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, Users, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
 import { usePendingPlan } from "../lib/openedFiles";
@@ -30,19 +30,21 @@ import "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { useGeo } from "../lib/geofence";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
-import { SurveyMenu, SurveyPanel } from "../components/SurveyPanel";
-import { LandingButton, LandingPanel } from "../components/LandingPanel";
-import { DeliveryButton, DeliveryPanel } from "../components/DeliveryPanel";
+import { SurveyPanel } from "../components/SurveyPanel";
+import { LandingPanel } from "../components/LandingPanel";
+import { DeliveryPanel } from "../components/DeliveryPanel";
+import { AddMenu } from "../components/plan/AddMenu";
+import { MenuRow, OverflowRow, type OverflowItem } from "../components/plan/OverflowRow";
 import { fitWinchHolds, pv, winchTiming } from "../lib/delivery";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
 import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
 import { PreviewBar, PreviewButton } from "../components/plan/MissionPreview";
-import { openPreview } from "../lib/missionPreview";
+import { openPreview, usePreview } from "../lib/missionPreview";
 import { useEnergy } from "../lib/energyLearn";
 import { vehicleSpeeds } from "../lib/missionStats";
-import { FleetMissionButton, FleetMissionPanel } from "../components/FleetMissionPanel";
-import { MissionLibraryButton, MissionLibraryPanel } from "../components/plan/MissionLibrary";
+import { FleetMissionButton, FleetMissionPanel, useFleetMissionAction } from "../components/FleetMissionPanel";
+import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../components/plan/MissionLibrary";
 import { useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
@@ -432,62 +434,29 @@ export function PlanView() {
               <PlanSyncChip />
               <Px4Needs />
               <AirspaceCheck />
-              <button className="btn h-6 px-2" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
-                <Download size={13} /> {t("plan.read")}
+              <button className="btn h-6 px-2 shrink-0" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
+                <Download size={13} /> <span className="max-lg:hidden">{t("plan.read")}</span>
               </button>
-              <button className="btn btn-primary h-6 px-2" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
-                {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} {t("plan.write")}
+              <button className="btn btn-primary h-6 px-2 shrink-0" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
+                {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} <span className="max-lg:hidden">{t("plan.write")}</span>
               </button>
-              <FleetMissionButton />
-              <button className="btn h-6 px-2" onClick={() => flyPlanInSim(ensureHome(items))} disabled={items.length < 2} title={t("sim.flyPlanHint")} data-testid="plan-fly-sim">
-                <FlaskConical size={13} /> {t("sim.flyPlan")}
-              </button>
-              <PreviewButton disabled={items.length < 2} />
+              <AddMenu inav={firmware === "inav"} onTakeoff={addTakeoff} onCommand={addCommand} />
               <Sep />
-              <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("planImport.openHint")}>
-                <FolderOpen size={13} />
-              </button>
-              <button className="btn btn-ghost h-6 px-1.5" onClick={save} disabled={!items.length} title={t("plan.save")}>
-                <Save size={13} />
-              </button>
-              <MissionLibraryButton />
-              <button className={`btn btn-ghost h-6 px-1.5 ${showProfile ? "text-primary" : ""}`} onClick={() => useProfilePrefs.getState().set({ show: !showProfile })} title={t("profile.toggle")}>
-                <Mountain size={13} />
-              </button>
-              <OverlaysButton />
-              <MissionCacheButton />
-              <Sep />
-              {/* INAV missions have no takeoff item: the pilot takes off and switches to WP mode. */}
-              {firmware !== "inav" && (
-                <button className="btn btn-ghost h-6 px-1.5" onClick={addTakeoff}>
-                  +{t("plan.cmd.takeoff")}
-                </button>
-              )}
-              <button className="btn btn-ghost h-6 px-1.5" onClick={() => addCommand(CMD.NAV_WAYPOINT)}>
-                +{t("plan.cmd.waypoint")}
-              </button>
-              <button className="btn btn-ghost h-6 px-1.5" onClick={() => addCommand(CMD.NAV_LAND)}>
-                +{t("plan.cmd.land")}
-              </button>
-              <button className="btn btn-ghost h-6 px-1.5" onClick={() => addCommand(CMD.NAV_RETURN_TO_LAUNCH)}>
-                +{t("plan.cmd.rtl")}
-              </button>
-              <SurveyMenu />
-              <LandingButton />
-              <DeliveryButton />
-              <Sep />
-              <button className="btn btn-ghost h-6 w-6 p-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
+              {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow. */}
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
                 <ArrowUp size={13} />
               </button>
-              <button className="btn btn-ghost h-6 w-6 p-0" disabled={!sel.length} onClick={() => nudge(1)} title={t("plan.moveDown")}>
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(1)} title={t("plan.moveDown")}>
                 <ArrowDown size={13} />
               </button>
-              <button className="btn btn-ghost h-6 w-6 p-0 text-bad" disabled={!sel.length} onClick={removeSel} title={t("plan.deleteSelected")}>
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad" disabled={!sel.length} onClick={removeSel} title={t("plan.deleteSelected")}>
                 <X size={14} />
               </button>
-              <span className="flex-1" />
-              <label className="flex items-center gap-1 text-dim">
-                {t("plan.defaultAlt")}
+              <Sep />
+              <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
+              <label className="flex items-center gap-1 text-dim shrink-0">
+                {/* On narrow windows the words go, so the pinned controls and the ⋯ menu still fit. */}
+                <span className="max-lg:hidden">{t("plan.defaultAlt")}</span>
                 <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
                 {unitOf("alt")}
               </label>
@@ -498,14 +467,14 @@ export function PlanView() {
                   </option>
                 ))}
               </select>
-              <label className="flex items-center gap-1 text-dim">
-                {t("plan.speed")}
+              <label className="flex items-center gap-1 text-dim shrink-0">
+                <span className="max-lg:hidden">{t("plan.speed")}</span>
                 <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
                 {unitOf("speed")}
               </label>
               <Sep />
               <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
-              <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), useLibrary.getState().set({ current: null }))}>
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), useLibrary.getState().set({ current: null }))}>
                 <Trash2 size={13} />
               </button>
                 </>
@@ -608,58 +577,147 @@ function DragChip({ drag, items }: { drag: RowDrag; items: MissionItem[] }) {
 }
 
 /** "Cache this mission": an offline area over the mission, ready to download. The dot shows how much is cached. */
-function MissionCacheButton() {
+function useMissionCacheAction() {
   const { t } = useTranslation();
   const cache = useMissionCache();
   const mission = useApp((s) => s.mission);
   const has = missionBounds(mission) !== null;
   const dot = cache.level === "cached" ? "bg-ok" : cache.level === "partial" ? "bg-warn" : "";
   const title = [t("plan.cacheMission.hint"), cache.level !== "none" ? t(`map.offline.missionLevel.${cache.level}`) : ""].filter(Boolean).join("\n");
+  const run = () => draftMissionArea(useApp.getState().mission, t("plan.cacheMission.name", { count: Math.max(0, mission.length - 1) }));
+  return { disabled: !has || !inTauri, dot, title, run };
+}
+
+function MissionCacheButton({ a }: { a: ReturnType<typeof useMissionCacheAction> }) {
   return (
-    <button
-      className="btn btn-ghost h-6 px-1.5 relative"
-      disabled={!has || !inTauri}
-      title={title}
-      onClick={() => draftMissionArea(useApp.getState().mission, t("plan.cacheMission.name", { count: Math.max(0, mission.length - 1) }))}
-    >
+    <button className="btn btn-ghost h-6 px-1.5 relative" disabled={a.disabled} title={a.title} onClick={a.run}>
       <CloudDownload size={13} />
-      {dot && <i className={`absolute top-0.5 end-0.5 w-1.5 h-1.5 rounded-full ${dot}`} />}
+      {a.dot && <i className={`absolute top-0.5 end-0.5 w-1.5 h-1.5 rounded-full ${a.dot}`} />}
     </button>
   );
 }
 
 /** Imported map overlays: show, hide or remove each. */
-function OverlaysButton() {
+function OverlaysList() {
   const { t } = useTranslation();
   const overlays = useOverlays((o) => o.overlays);
-  const [open, setOpen] = useState(false);
-  if (!overlays.length) return null;
   return (
-    <span className="relative">
+    <>
+      <div className="px-2 pb-1 text-dim">{t("planImport.overlays")}</div>
+      {overlays.map((o) => (
+        <div key={o.id} className="flex items-center gap-1.5 px-2 py-0.5 hover:bg-raised/50">
+          <button className="text-dim hover:text-fg" onClick={() => useOverlays.getState().toggle(o.id)} title={t(o.visible ? "planImport.hide" : "planImport.show")}>
+            {o.visible ? <Eye size={12} /> : <EyeOff size={12} />}
+          </button>
+          <span className={`truncate flex-1 ${o.visible ? "" : "text-dim"}`} title={o.name}>
+            {o.name}
+          </span>
+          <button className="text-dim hover:text-bad" onClick={() => useOverlays.getState().remove(o.id)} title={t("common.delete")}>
+            <X size={12} />
+          </button>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function OverlaysButton() {
+  const { t } = useTranslation();
+  const count = useOverlays((o) => o.overlays.length);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const r = open ? ref.current?.getBoundingClientRect() : undefined;
+  return (
+    <span ref={ref} className="relative">
       <button className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`} onClick={() => setOpen(!open)} title={t("planImport.overlays")}>
         <Layers size={13} />
-        <span className="num">{overlays.length}</span>
+        <span className="num">{count}</span>
       </button>
-      {open && (
-        <div className="absolute start-0 bottom-7 z-800 w-[240px] panel bg-panel shadow-xl py-1" onMouseLeave={() => setOpen(false)}>
-          <div className="px-2 pb-1 text-dim">{t("planImport.overlays")}</div>
-          {overlays.map((o) => (
-            <div key={o.id} className="flex items-center gap-1.5 px-2 py-0.5 hover:bg-raised/50">
-              <button className="text-dim hover:text-fg" onClick={() => useOverlays.getState().toggle(o.id)} title={t(o.visible ? "planImport.hide" : "planImport.show")}>
-                {o.visible ? <Eye size={12} /> : <EyeOff size={12} />}
-              </button>
-              <span className={`truncate flex-1 ${o.visible ? "" : "text-dim"}`} title={o.name}>
-                {o.name}
-              </span>
-              <button className="text-dim hover:text-bad" onClick={() => useOverlays.getState().remove(o.id)} title={t("common.delete")}>
-                <X size={12} />
-              </button>
-            </div>
-          ))}
+      {/* Fixed, so the tool row's clipping doesn't cut it off. */}
+      {open && r && (
+        <div className="fixed z-800 w-[240px] panel bg-panel shadow-xl py-1" style={{ left: r.left, bottom: window.innerHeight - r.top + 4 }} onMouseLeave={() => setOpen(false)}>
+          <OverlaysList />
         </div>
       )}
     </span>
   );
+}
+
+/**
+ * The Plan toolbar's file, sharing and view tools. They fill the room the row has; what doesn't
+ * fit moves into the "⋯" menu (see OverflowRow), so it never pushes the rest of the row away.
+ */
+function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[]; onLoad: () => void; onSave: () => void; showProfile: boolean }) {
+  const { t } = useTranslation();
+  const fleet = useFleetMissionAction();
+  const previewOpen = usePreview((p) => p.open);
+  const libraryOpen = useLibrary((l) => l.open);
+  const overlays = useOverlays((o) => o.overlays.length);
+  const cache = useMissionCacheAction();
+  const short = items.length < 2;
+  const toggleProfile = () => useProfilePrefs.getState().set({ show: !showProfile });
+  const flySim = () => flyPlanInSim(ensureHome(items));
+  const list: OverflowItem[] = [
+    {
+      id: "fleet",
+      node: <FleetMissionButton />,
+      menu: <MenuRow icon={<Users size={13} />} label={t("fleetMission.button")} title={fleet.title} disabled={fleet.disabled} active={fleet.open} onClick={fleet.toggle} />,
+    },
+    {
+      id: "sim",
+      node: (
+        <button className="btn h-6 px-2" onClick={flySim} disabled={short} title={t("sim.flyPlanHint")} data-testid="plan-fly-sim">
+          <FlaskConical size={13} /> {t("sim.flyPlan")}
+        </button>
+      ),
+      menu: <MenuRow icon={<FlaskConical size={13} />} label={t("sim.flyPlan")} title={t("sim.flyPlanHint")} disabled={short} onClick={flySim} />,
+    },
+    {
+      id: "preview",
+      node: <PreviewButton disabled={short} />,
+      menu: <MenuRow icon={<Clapperboard size={13} />} label={t("preview.button")} title={t("preview.hint")} disabled={short && !previewOpen} active={previewOpen} onClick={() => openPreview(!previewOpen)} />,
+    },
+    {
+      id: "open",
+      sep: true,
+      node: (
+        <button className="btn btn-ghost h-6 px-1.5" onClick={onLoad} title={t("planImport.openHint")}>
+          <FolderOpen size={13} />
+        </button>
+      ),
+      menu: <MenuRow icon={<FolderOpen size={13} />} label={t("plan.openFile")} title={t("planImport.openHint")} onClick={onLoad} />,
+    },
+    {
+      id: "save",
+      node: (
+        <button className="btn btn-ghost h-6 px-1.5" onClick={onSave} disabled={!items.length} title={t("plan.save")}>
+          <Save size={13} />
+        </button>
+      ),
+      menu: <MenuRow icon={<Save size={13} />} label={t("plan.save")} disabled={!items.length} onClick={onSave} />,
+    },
+    {
+      id: "library",
+      node: <MissionLibraryButton />,
+      menu: <MenuRow icon={<LibraryIcon size={13} />} label={t("missionLibrary.button")} title={t("missionLibrary.buttonTitle")} active={libraryOpen} onClick={toggleLibrary} />,
+    },
+    {
+      id: "profile",
+      node: (
+        <button className={`btn btn-ghost h-6 px-1.5 ${showProfile ? "text-primary" : ""}`} onClick={toggleProfile} title={t("profile.toggle")}>
+          <Mountain size={13} />
+        </button>
+      ),
+      menu: <MenuRow icon={<Mountain size={13} />} label={t("profile.toggle")} active={showProfile} onClick={toggleProfile} />,
+    },
+    ...(overlays ? [{ id: "overlays", node: <OverlaysButton />, menu: <OverlaysList /> }] : []),
+    {
+      id: "cache",
+      node: <MissionCacheButton a={cache} />,
+      menu: <MenuRow icon={<CloudDownload size={13} />} label={t("plan.cacheShort")} title={cache.title} disabled={cache.disabled} onClick={cache.run} />,
+    },
+  ];
+  return <OverflowRow items={list} />;
 }
 
 export function Sep() {
