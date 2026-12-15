@@ -395,6 +395,14 @@ fn inav_sitl_over_msp() {
         }
         assert!(pilot.req(0x1006, &m).is_some(), "motor mixer refused");
     }
+    // A servo rule at boot, so the board drives servos (computeServoCount
+    // runs once): servo 1 follows RC channel 8 (input 11) at 100 %
+    // (MSP2_INAV_SET_SERVO_MIXER 0x2021: index, target, input, rate i16,
+    // speed, logic condition).
+    assert!(
+        pilot.req(0x2021, &[0, 0, 11, 100, 0, 0, 0xff]).is_some(),
+        "servo mixer refused"
+    );
     pilot.save_and_reboot();
     drop(pilot);
     // The reboot re-executes the SITL in place, so a socket opened just before
@@ -523,6 +531,7 @@ fn inav_sitl_over_msp() {
     inav_tuning(&gcs, &sticks);
     motor_test(&gcs, Some(&sticks));
     inav_frame(&gcs, &sticks);
+    inav_servos(&gcs, &sticks);
     // Closing the link mid-test: the bridge stops the motors before it goes.
     let stop = gcs.msp_motors().expect("motors").outputs;
     gcs.msp_motor_test(stop.clone(), vec![25.0]).expect("test");
@@ -1176,6 +1185,129 @@ fn inav_frame(gcs: &Gcs, board: &Sticks) {
         mx_value(&back, "motor_direction_inverted").as_deref(),
         Some("OFF")
     );
+}
+
+/// Setup › Servos on INAV: reads the boot rule, then reverses servo 1 and
+/// halves its rule from the page and checks the servo output follows its
+/// RC channel the new way (also on the pilot's port); refuses bad settings
+/// and rules before writing, and restores.
+fn inav_servos(gcs: &Gcs, sticks: &Sticks) {
+    use mavcraft_core::msp::servos::{ServoChange, ServoConfig, ServoRule};
+    let s = gcs.msp_servos().expect("servos");
+    eprintln!("servos: {} configs, rules {:?}", s.configs.len(), s.rules);
+    assert_eq!(s.configs.len(), 18);
+    assert_eq!(s.max_rules, 36);
+    let boot = ServoRule {
+        target: 0,
+        input: 11,
+        rate: 100,
+        speed: 0,
+        condition: -1,
+    };
+    assert_eq!(s.rules, [boot]);
+    let c0 = s.configs[0];
+    assert_eq!(
+        c0,
+        ServoConfig {
+            min: 1000,
+            max: 2000,
+            middle: 1500,
+            rate: 100
+        }
+    );
+    let mp = Some(s.mixer_profile);
+    let out = |gcs: &Gcs| gcs.msp_servo_outputs().expect("outputs")[0];
+
+    sticks.set(8, 1700);
+    wait_until("servo 1 follows channel 8", Duration::from_secs(3), || {
+        out(gcs) == 1700
+    });
+
+    // Reversed (rate -100) and the rule at 50 %: 1500 - 100.
+    let rev = ServoConfig { rate: -100, ..c0 };
+    let half = ServoRule { rate: 50, ..boot };
+    let back = gcs
+        .msp_apply_servos(ServoChange {
+            configs: vec![(0, rev)],
+            rules: Some(vec![half]),
+            mixer_profile: mp,
+        })
+        .expect("apply servos");
+    assert_eq!(back.configs[0], rev);
+    assert_eq!(back.rules, [half]);
+    wait_until("servo 1 reversed at half", Duration::from_secs(3), || {
+        out(gcs) == 1400
+    });
+    let p = sticks.msp(103, &[]).expect("MSP_SERVO");
+    assert_eq!(i16::from_le_bytes([p[0], p[1]]), 1400);
+
+    // Refused before anything is written.
+    let bad = [
+        ServoChange {
+            configs: vec![(0, ServoConfig { middle: 2100, ..c0 })],
+            ..Default::default()
+        },
+        ServoChange {
+            configs: vec![(0, ServoConfig { rate: 126, ..c0 })],
+            ..Default::default()
+        },
+        ServoChange {
+            configs: vec![(18, c0)],
+            ..Default::default()
+        },
+        ServoChange {
+            rules: Some(vec![half, ServoRule { rate: 0, ..boot }]),
+            ..Default::default()
+        },
+        ServoChange {
+            rules: Some(vec![ServoRule { target: 18, ..boot }]),
+            ..Default::default()
+        },
+        ServoChange {
+            rules: Some(vec![ServoRule { input: 61, ..boot }]),
+            ..Default::default()
+        },
+        ServoChange {
+            rules: Some(vec![boot; 37]),
+            ..Default::default()
+        },
+        // The page read another mixer profile.
+        ServoChange {
+            rules: Some(vec![boot]),
+            mixer_profile: Some(1),
+            ..Default::default()
+        },
+    ];
+    for c in bad {
+        let mut c = c;
+        if c.mixer_profile.is_none() {
+            c.mixer_profile = mp;
+        }
+        // A good change alongside: nothing may be written either.
+        c.configs.push((1, ServoConfig { rate: 50, ..c0 }));
+        assert!(
+            gcs.msp_apply_servos(c).is_err(),
+            "bad servo change accepted"
+        );
+        let s = gcs.msp_servos().expect("servos");
+        assert_eq!(
+            (s.configs[0], s.configs[1], s.rules.as_slice()),
+            (rev, c0, &[half][..])
+        );
+    }
+
+    let back = gcs
+        .msp_apply_servos(ServoChange {
+            configs: vec![(0, c0)],
+            rules: Some(vec![boot]),
+            mixer_profile: mp,
+        })
+        .expect("restore");
+    assert_eq!((back.configs[0], back.rules.as_slice()), (c0, &[boot][..]));
+    wait_until("servo 1 restored", Duration::from_secs(3), || {
+        out(gcs) == 1700
+    });
+    sticks.set(8, 1500);
 }
 
 /// Setup › Frame on Betaflight: reads the quad X type, sets hex X with the

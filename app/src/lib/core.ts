@@ -85,6 +85,34 @@ export interface MspMixerChange {
   /** iNav: the mixer profile the page read (refused if the board switched). */
   mixer_profile: number | null;
 }
+/** An INAV servo: travel in µs (500-2500) and rate in percent (-125..125, negative reverses). */
+export interface MspServoConfig {
+  min: number;
+  max: number;
+  middle: number;
+  rate: number;
+}
+/** An INAV servo mixer rule: servo (0-based) driven by an input source at rate percent (-1000..1000, not 0). */
+export interface MspServoRule {
+  target: number;
+  input: number;
+  rate: number;
+  /** 0 = unlimited, else 10 µs/s per step. */
+  speed: number;
+  /** Logic condition that enables the rule, -1 for always. */
+  condition: number;
+}
+export interface MspServos {
+  configs: MspServoConfig[];
+  rules: MspServoRule[];
+  max_rules: number;
+  mixer_profile: number;
+}
+export interface MspServoChange {
+  configs: [number, MspServoConfig][];
+  rules: MspServoRule[] | null;
+  mixer_profile: number;
+}
 export interface MspRxChange {
   settings: [string, string][];
   map: number[] | null;
@@ -1862,6 +1890,10 @@ export const core = {
   /** Spin motors: percent (0-100) of the way from each stop value to full. Lasts about a second unless sent again. */
   mspMotorTest: (stop: number[], percent: number[]) => invoke<void>("msp_motor_test", { stop, percent }),
   mspMotorStop: (stop: number[]) => invoke<MspMotors>("msp_motor_stop", { stop }),
+  mspServos: () => invoke<MspServos>("msp_servos"),
+  mspServoOutputs: () => invoke<number[]>("msp_servo_outputs"),
+  /** Write servo settings and rules (in the mixer profile the page read), save, read back. */
+  mspApplyServos: (change: MspServoChange) => invoke<MspServos>("msp_apply_servos", { change }),
   mspMixer: (names: string[]) => invoke<MspMixer>("msp_mixer", { names }),
   /** Write Frame changes, save, read back. Takes effect after the board restarts. */
   mspApplyMixer: (change: MspMixerChange, names: string[]) => invoke<MspMixer>("msp_apply_mixer", { change, names }),

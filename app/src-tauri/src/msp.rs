@@ -3,6 +3,7 @@
 use mavcraft_core::msp::mixer::{MixerChange, MixerSetup};
 use mavcraft_core::msp::motors::Motors;
 use mavcraft_core::msp::ports::InavPort;
+use mavcraft_core::msp::servos::{ServoChange, Servos};
 use mavcraft_core::msp::settings::{MspSetting, RxChange, RxSetup};
 use mavcraft_core::msp::setup::{ModeRange, ModeSetup};
 use mavcraft_core::msp::tuning::{Profiles, Tuning};
@@ -195,4 +196,29 @@ pub async fn msp_apply_mixer(
         g.msp_apply_mixer(change, names)
     })
     .await
+}
+
+/// The Servos page (INAV): servo settings and servo mixer rules.
+#[tauri::command]
+pub async fn msp_servos(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<Servos> {
+    blocking_for(&state.gcs, expect, |g| g.msp_servos()).await
+}
+
+/// The servo outputs now.
+#[tauri::command]
+pub async fn msp_servo_outputs(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+) -> CmdResult<Vec<i16>> {
+    blocking_for(&state.gcs, expect, |g| g.msp_servo_outputs()).await
+}
+
+/// Write servo settings and rules, save and read back.
+#[tauri::command]
+pub async fn msp_apply_servos(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    change: ServoChange,
+) -> CmdResult<Servos> {
+    blocking_for(&state.gcs, expect, move |g| g.msp_apply_servos(change)).await
 }
