@@ -2194,7 +2194,7 @@
       "servos": {
         "loading": "Reading the board's servos…",
         "lead": "Each servo's travel and rate, and the mixer rules that move it: which input drives which servo, and how much.",
-        "note": "Changes apply at once. A board that had no servo rules when it started doesn't drive servos until it restarts.",
+        "note": "Changes apply at once, except which servo outputs the board drives: it picks them when it starts (the first to the last servo its rules name). After a first rule, or a rule for a servo outside that range, restart the board.",
         "saved": "Saved on the board.",
         "invalid": "Fix the values marked red before saving: travel 500-2500 µs with the centre inside it, rate up to 125 %; rule rate -1000 to 1000 % and not 0, speed 0-255.",
         "servos": "Servos",

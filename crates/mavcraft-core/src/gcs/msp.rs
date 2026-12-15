@@ -863,8 +863,10 @@ impl Gcs {
     }
 
     /// Write servo settings and/or the whole rule table, save and read
-    /// back, on one board. Both take effect at once on a board that drove
-    /// servos when it started.
+    /// back, on one board. Both take effect at once, but the board picks
+    /// the servo outputs it drives when it starts (`computeServoCount`:
+    /// the first to the last servo its rules name), so a first rule or one
+    /// for a servo outside that range needs a restart.
     pub fn msp_apply_servos(&self, change: sv::ServoChange) -> Result<sv::Servos, Error> {
         let b = self.msp_board()?;
         if b.variant != Variant::Inav {

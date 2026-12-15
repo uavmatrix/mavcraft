@@ -1,20 +1,25 @@
 // Setup › Servos for INAV boards: each servo's travel and rate, and the
 // servo mixer rules (which input moves which servo, how much). Changes are
-// live on a board that drove servos when it started; the rules belong to
-// the mixer profile the page read (lib/mspServos.ts, core msp/servos.rs).
+// live, but the board picks the servo outputs it drives when it starts
+// (computeServoCount: from the first to the last servo a rule names), so a
+// first rule or a rule for a servo outside that range needs a restart. The
+// rules belong to the mixer profile the page read (lib/mspServos.ts, core
+// msp/servos.rs).
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Save, Trash2, Undo2 } from "lucide-react";
 import { core, type MspServoConfig, type MspServoRule, type MspServos } from "../../../lib/core";
 import { errorText } from "../../../lib/actions";
-import { INPUTS, LOGIC_CONDITIONS, changedConfigs, configOk, ruleOk, sameRules, shownServos } from "../../../lib/mspServos";
+import { INPUTS, LOGIC_CONDITIONS, OUTPUT_MAX, OUTPUT_MIN, changedConfigs, configOk, ruleOk, sameRules, shownServos } from "../../../lib/mspServos";
 import { useVehicle } from "../../../lib/store";
 import { SectionTitle } from "../../../components/ParamControls";
-import { Lead, pct } from "../common";
+import { Lead } from "../common";
 
 type Msg = { ok: boolean; text: string } | null;
 type Edit = { configs: MspServoConfig[]; rules: MspServoRule[] };
 const POLL_MS = 300;
+/** Bars span everything the page accepts (OUTPUT_MIN..OUTPUT_MAX). */
+const pct = (v: number) => `${Math.max(0, Math.min(100, ((v - OUTPUT_MIN) / (OUTPUT_MAX - OUTPUT_MIN)) * 100))}%`;
 
 export function MspServosPage() {
   const { t } = useTranslation();
@@ -129,7 +134,7 @@ export function MspServosPage() {
               <NumCell label={label("min")} value={c.min} bad={bad} disabled={disabled} onCommit={(v) => setConfig(i, { min: v })} />
               <NumCell label={label("middle")} value={c.middle} bad={bad} disabled={disabled} onCommit={(v) => setConfig(i, { middle: v })} />
               <NumCell label={label("max")} value={c.max} bad={bad} disabled={disabled} onCommit={(v) => setConfig(i, { max: v })} />
-              <NumCell label={label("rate")} value={Math.abs(c.rate)} bad={bad} disabled={disabled} onCommit={(v) => setConfig(i, { rate: c.rate < 0 ? -v : v })} />
+              <NumCell label={label("rate")} value={Math.abs(c.rate)} min={0} bad={bad} disabled={disabled} onCommit={(v) => setConfig(i, { rate: c.rate < 0 ? -v : v })} />
               <input type="checkbox" className="justify-self-start" aria-label={label("reverse")} checked={c.rate < 0} disabled={disabled} onChange={(e) => setConfig(i, { rate: (e.target.checked ? -1 : 1) * Math.abs(c.rate) })} />
               <OutputBar value={outputs[i]} config={board.configs[i]} />
               <span />
@@ -198,13 +203,15 @@ export function MspServosPage() {
   );
 }
 
-/** A whole number, committed on blur or Enter; anything else goes back to the value. */
-function NumCell({ label, value, bad, disabled, onCommit }: { label: string; value: number; bad: boolean; disabled: boolean; onCommit: (v: number) => void }) {
+/** A whole number, committed on blur or Enter; anything else (or below `min`) goes back to the value. */
+function NumCell({ label, value, min, bad, disabled, onCommit }: { label: string; value: number; min?: number; bad: boolean; disabled: boolean; onCommit: (v: number) => void }) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
   const commit = () => {
     const n = Number(text);
-    if (text.trim() === "" || !Number.isInteger(n)) return setText(String(value));
+    // The rate box holds the size only: direction is the Reverse box.
+    if (text.trim() === "" || !Number.isInteger(n) || (min != null && n < min)) return setText(String(value));
+    setText(String(n));
     if (n !== value) onCommit(n);
   };
   return (
@@ -223,13 +230,12 @@ function NumCell({ label, value, bad, disabled, onCommit }: { label: string; val
 
 /** The servo's output now, on its saved travel. */
 function OutputBar({ value, config }: { value: number | undefined; config: MspServoConfig }) {
-  const clamp = (v: number) => v;
   return (
     <div className="flex items-center gap-2">
       <div className="relative h-2.5 flex-1 rounded-sm bg-raised overflow-hidden">
-        <div className="absolute top-0 bottom-0 bg-dim/30" style={{ left: pct(clamp(config.min)), width: `calc(${pct(clamp(config.max))} - ${pct(clamp(config.min))})` }} />
-        <div className="absolute top-0 bottom-0 w-px bg-dim/60" style={{ left: pct(clamp(config.middle)) }} />
-        {value ? <div className="absolute top-0 bottom-0 w-0.5 bg-primary" style={{ left: `calc(${pct(clamp(value))} - 1px)` }} /> : null}
+        <div className="absolute top-0 bottom-0 bg-dim/30" style={{ left: pct(config.min), width: `calc(${pct(config.max)} - ${pct(config.min)})` }} />
+        <div className="absolute top-0 bottom-0 w-px bg-dim/60" style={{ left: pct(config.middle) }} />
+        {value ? <div className="absolute top-0 bottom-0 w-0.5 bg-primary" style={{ left: `calc(${pct(value)} - 1px)` }} /> : null}
       </div>
       <span className="num w-10 text-end">{value || "–"}</span>
     </div>
