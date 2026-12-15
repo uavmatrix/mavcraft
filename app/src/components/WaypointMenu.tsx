@@ -17,6 +17,9 @@ import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { fmtNum, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { Group, Item, Sep, SubItem } from "./menuRows";
+import { blockAt, deliveryBlocks } from "../lib/delivery";
+import { editDeliveryAt } from "../lib/deliveryState";
+import { deliveryMarkerHtml } from "./deliveryMarker";
 
 type Sub = "type" | "copy" | null;
 
@@ -44,6 +47,8 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
   }, [x, y, sub]);
 
   if (!it || wp <= 0) return null;
+  // A package delivery: one item. Its card changes heights and the drop; no single-row height or type here.
+  const blk = blockAt(deliveryBlocks(mission), wp);
   const close = () => set({ menu: null });
   const cmd = (fn: () => void) => () => {
     close();
@@ -75,8 +80,12 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
       <div ref={ref} role="menu" data-wp-menu className="absolute panel bg-panel py-1 w-[256px] shadow-2xl max-h-[92vh] overflow-y-auto" style={pos} onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
         <div className="px-3 pt-1 pb-1.5 border-b border-line/70 mb-1 leading-tight">
           <div className="text-[11.5px] font-semibold flex items-center gap-1.5">
-            <span className="grid place-items-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#e040fb] text-white text-[10.5px] num">{wp}</span>
-            <span className="truncate">{name(it.command)}</span>
+            {blk ? (
+              <span className="scale-75 -m-1" dangerouslySetInnerHTML={{ __html: deliveryMarkerHtml(blk.start, false) }} />
+            ) : (
+              <span className="grid place-items-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#e040fb] text-white text-[10.5px] num">{wp}</span>
+            )}
+            <span className="truncate">{blk ? t("delivery.table.name", { method: t(`delivery.method.${blk.delivery.method}`) }) : name(it.command)}</span>
             <span className="ms-auto text-dim num font-normal">
               {fmtNum("alt", it.z, 0)} {unitOf("alt")}
             </span>
@@ -104,9 +113,12 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
             onClick={cmd(() => {
               useApp.getState().setSettings({ planOpen: true });
               useApp.getState().set({ selectedWp: wp });
+              if (blk) editDeliveryAt(wp);
             })}
           />
         )}
+        {!blk && (
+          <>
         <div className="flex items-center gap-2.5 px-3 py-[4px]">
           <span className="w-[14px] shrink-0 text-muted">
             <MountainSnow size={13} />
@@ -133,10 +145,12 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
             ))}
           </Group>
         )}
+          </>
+        )}
         <Item icon={<Plus size={13} />} label={t("wpMenu.insertBefore")} onClick={cmd(() => void insertNear(wp, "before"))} />
         <Item icon={<Plus size={13} />} label={t("wpMenu.insertAfter")} onClick={cmd(() => void insertNear(wp, "after"))} />
-        <Item icon={<ArrowUp size={13} />} label={t("wpMenu.moveEarlier")} disabled={wp <= 1} onClick={cmd(() => void moveItem(wp, -1))} />
-        <Item icon={<ArrowDown size={13} />} label={t("wpMenu.moveLater")} disabled={wp >= count - 1} onClick={cmd(() => void moveItem(wp, 1))} />
+        <Item icon={<ArrowUp size={13} />} label={t("wpMenu.moveEarlier")} disabled={(blk ? blk.start : wp) <= 1} onClick={cmd(() => void moveItem(wp, -1))} />
+        <Item icon={<ArrowDown size={13} />} label={t("wpMenu.moveLater")} disabled={(blk ? blk.start + blk.count : wp + 1) >= count} onClick={cmd(() => void moveItem(wp, 1))} />
         <Sep />
 
         {/* The vehicle */}
@@ -164,7 +178,7 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
         <Sep />
         <button className="w-full text-start flex items-center gap-2.5 px-3 py-[5px] text-bad hover:bg-bad/10" data-wp-delete onClick={cmd(() => void deleteItem(wp))}>
           <Trash2 size={13} className="w-[14px] shrink-0" />
-          <span className="flex-1 text-[12.5px]">{t("wpMenu.delete")}</span>
+          <span className="flex-1 text-[12.5px]">{blk ? t("delivery.table.delete") : t("wpMenu.delete")}</span>
         </button>
       </div>
     </div>

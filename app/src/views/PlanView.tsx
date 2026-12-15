@@ -35,7 +35,8 @@ import { LandingPanel } from "../components/LandingPanel";
 import { DeliveryPanel } from "../components/DeliveryPanel";
 import { AddMenu } from "../components/plan/AddMenu";
 import { MenuRow, OverflowRow, type OverflowItem } from "../components/plan/OverflowRow";
-import { fitWinchHolds, pv, winchTiming } from "../lib/delivery";
+import { blockAt, deliveryBlocks, fitWinchHolds, gapOutsideBlocks, nudgeTarget, pv, winchTiming, withWholeBlocks } from "../lib/delivery";
+import { DeliveryRow } from "../components/DeliveryRow";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
 import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
@@ -140,14 +141,28 @@ export function PlanView() {
 
   // Selecting a marker on the map selects its row.
   useEffect(() => {
-    if (s.selectedWp !== null && !sel.includes(s.selectedWp)) setSel([s.selectedWp]);
+    if (s.selectedWp !== null && !sel.includes(s.selectedWp)) setSel(withWholeBlocks([s.selectedWp], deliveryBlocks(useApp.getState().mission)));
     // Deleted from a map's menu: the rows picked here are gone too.
     else if (s.selectedWp === null && sel.length) setSel([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.selectedWp]);
 
+  // The mission the row selection was made for. When something else replaces the mission
+  // (a delivery inserted or updated from its card, a marker dragged, a download), the old row
+  // numbers may now point at other rows: the selection starts again from the picked row, grown
+  // to its whole delivery, so Delete or Up/Down never act on stale rows.
+  const selFor = useRef(items);
+  useEffect(() => {
+    if (selFor.current === items) return;
+    selFor.current = items;
+    const w = useApp.getState().selectedWp;
+    setSel(w !== null && w > 0 && w < items.length ? withWholeBlocks([w], deliveryBlocks(items)) : []);
+  }, [items]);
+
   const update = (next: MissionItem[], nextSel?: number[]) => {
-    s.set({ mission: renumber(next), missionDirty: true });
+    const m = renumber(next);
+    selFor.current = m;
+    s.set({ mission: m, missionDirty: true });
     if (nextSel) {
       setSel(nextSel);
       s.set({ selectedWp: nextSel.length ? nextSel[nextSel.length - 1] : null });
@@ -156,18 +171,32 @@ export function PlanView() {
   const patch = (i: number, p: Partial<MissionItem>) => update(items.map((it, j) => (j === i ? { ...it, ...p } : it)));
   const base = () => (items.length ? items : ensureHome([]));
 
+  // Deliveries in the plan: their rows show as one group, and are picked, moved and deleted as one.
+  const blocks = deliveryBlocks(items);
+  const [openBlocks, setOpenBlocks] = useState<Set<string>>(() => new Set());
+  const blockKey = (b: { start: number; delivery: { at: { lat: number; lon: number } } }) => `${b.delivery.at.lat},${b.delivery.at.lon}`;
   const select = (i: number, e: React.MouseEvent) => {
     let next: number[];
     if (e.shiftKey && anchor.current !== null) {
       const [a, b] = [Math.min(anchor.current, i), Math.max(anchor.current, i)];
       next = Array.from({ length: b - a + 1 }, (_, k) => a + k).filter((k) => k > 0);
     } else if (e.metaKey || e.ctrlKey) {
-      next = sel.includes(i) ? sel.filter((k) => k !== i) : [...sel, i];
+      // A delivery is toggled as a whole.
+      const blk = blockAt(blocks, i);
+      const rows = blk ? Array.from({ length: blk.count }, (_, k) => blk.start + k) : [i];
+      if (sel.includes(i)) {
+        next = sel.filter((k) => !rows.includes(k));
+        setSel(next);
+        s.set({ selectedWp: next.length ? next[next.length - 1] : null });
+        return;
+      }
+      next = [...sel, i];
       anchor.current = i;
     } else {
       next = [i];
       anchor.current = i;
     }
+    next = withWholeBlocks(next, blocks);
     setSel(next);
     s.set({ selectedWp: i });
   };
@@ -180,7 +209,9 @@ export function PlanView() {
       [],
     );
   };
-  const insertAfter = (i: number) => {
+  const insertAfter = (row: number) => {
+    const blk = blockAt(blocks, row);
+    const i = blk ? blk.start + blk.count - 1 : row;
     const b = base();
     const wp = withPlannerDefaults(waypointAfter(b, i, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()));
     update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
@@ -188,12 +219,11 @@ export function PlanView() {
   };
   const nudge = (d: -1 | 1) => {
     if (!sel.length) return;
-    const sorted = [...sel].sort((a, b) => a - b);
-    const to = d < 0 ? sorted[0] - 1 : sorted[sorted.length - 1] + 2;
-    if (to < 1 || to > items.length) return;
-    const next = moveRows(items, sorted, to);
-    const first = d < 0 ? sorted[0] - 1 : sorted[0] + 1;
-    update(next, sorted.map((_, k) => first + k));
+    const sorted = withWholeBlocks(sel, blocks);
+    // A delivery in the way is jumped as a whole.
+    const n = nudgeTarget(sorted, d, items.length, blocks);
+    if (!n) return;
+    update(moveRows(items, sorted, n.to), sorted.map((_, k) => n.first + k));
   };
 
   // Delete key removes the selection when no field has focus.
@@ -299,7 +329,7 @@ export function PlanView() {
   };
   const addCommand = (command: number) => {
     const b = base();
-    const at = sel.length ? Math.max(...sel) + 1 : b.length;
+    const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
     // Start where the item before it is (or the middle of the map), never at 0°, 0°.
     const it = withCommand({ ...newWaypoint(at, 0, 0, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
     update([...b.slice(0, at), it, ...b.slice(at)], [at]);
@@ -313,7 +343,9 @@ export function PlanView() {
   }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
   const L = useMemo(() => legs(items, s.settings.planSpeed, rates), [items, s.settings.planSpeed, rates]);
   const statsOpen = useEnergy((e) => e.open);
-  const primary = sel.length ? items[sel[sel.length - 1]] : undefined;
+  // The column names follow the picked row (not a delivery's rows: its group line has its own columns).
+  const plainSel = sel.filter((k) => !blockAt(blocks, k));
+  const primary = plainSel.length ? items[plainSel[plainSel.length - 1]] : undefined;
   const pdef = primary ? commandDef(primary.command) : undefined;
   const h = open ? height : PLAN_HEADER_H;
   const root = useAppRoot();
@@ -334,9 +366,9 @@ export function PlanView() {
     if (!list || !scroller) return;
     e.preventDefault();
     const count = items.length;
-    const from = sel.includes(i) ? sel.filter((k) => k > 0).sort((a, b) => a - b) : [i];
+    const from = withWholeBlocks(sel.includes(i) ? sel.filter((k) => k > 0) : [i], blocks);
     if (!sel.includes(i)) {
-      setSel([i]);
+      setSel(from);
       s.set({ selectedWp: i });
       anchor.current = i;
     }
@@ -359,6 +391,7 @@ export function PlanView() {
         }
       }
       const home = !!rows.length && ptr.y < rows[0].getBoundingClientRect().top;
+      gap = gapOutsideBlocks(gap, blocks);
       state = { from, gap, lineY: movedTo(count, from, gap) ? line : null, home, ...ptr };
       setDrag(state);
     };
@@ -516,12 +549,14 @@ export function PlanView() {
                   <TerrainProfile
                     items={items}
                     onSelect={(i) => {
-                      setSel([i]);
+                      setSel(withWholeBlocks([i], blocks));
                       s.set({ selectedWp: i });
                     }}
                   />
                 )}
-                {sel.length > 1 && <BulkBar items={items} sel={sel} onApply={(next) => update(next)} onDelete={removeSel} />}
+                {sel.length > 1 && sel.some((k) => !blockAt(blocks, k)) && (
+                  <BulkBar items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
+                )}
                 <div className="flex-1 overflow-auto min-h-0">
                   <div ref={listRef} className="min-w-[1100px] relative">
                     <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
@@ -546,10 +581,39 @@ export function PlanView() {
                       <span />
                     </div>
                     {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
-                    {items.map((it, i) =>
-                      i === 0 ? (
-                        <HomeRow key="home" it={it} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />
-                      ) : (
+                    {items.map((it, i) => {
+                      if (i === 0) return <HomeRow key="home" it={it} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />;
+                      const blk = blockAt(blocks, i);
+                      const expanded = !!blk && openBlocks.has(blockKey(blk));
+                      if (blk && i === blk.start)
+                        return [
+                          <DeliveryRow
+                            key={`d${i}`}
+                            found={blk}
+                            index={blocks.indexOf(blk)}
+                            legs={L}
+                            items={items}
+                            cols={COLS}
+                            selected={sel.includes(i)}
+                            expanded={expanded}
+                            onToggle={() => setOpenBlocks((o) => {
+                              const n = new Set(o);
+                              const k = blockKey(blk);
+                              if (n.has(k)) n.delete(k);
+                              else n.add(k);
+                              return n;
+                            })}
+                            onSelect={(e) => select(i, e)}
+                            onInsert={() => insertAfter(i)}
+                            onDelete={() => update(items.filter((_, j) => j < blk.start || j >= blk.start + blk.count), [])}
+                            dragging={dragging.has(i)}
+                            onGripDown={(e) => startDrag(i, e)}
+                          />,
+                          expanded && <Row key={i} i={i} it={it} leg={L[i]} selected={sel.includes(i)} onSelect={select} onPatch={() => {}} onCommand={() => {}} onInsert={() => {}} onDelete={() => {}} dragging={dragging.has(i)} onGripDown={() => {}} inner />,
+                        ];
+                      // A delivery's own rows, shown only when its group is opened, and changed with its card.
+                      if (blk && !expanded) return null;
+                      return (
                         <Row
                           key={i}
                           i={i}
@@ -563,9 +627,10 @@ export function PlanView() {
                           onDelete={() => update(items.filter((_, j) => j !== i), [])}
                           dragging={dragging.has(i)}
                           onGripDown={(e) => startDrag(i, e)}
+                          inner={!!blk}
                         />
-                      ),
-                    )}
+                      );
+                    })}
                     {drag && drag.lineY !== null && !drag.home && (
                       <div className="absolute start-0 end-0 h-0.5 -mt-px bg-primary pointer-events-none z-20" style={{ top: drag.lineY }}>
                         <span className="absolute -start-px -top-[3px] w-2 h-2 rounded-full bg-primary" />
@@ -793,6 +858,7 @@ export function NumInput({
   title,
   digits = 4,
   dim,
+  locked = false,
 }: {
   value: number;
   onCommit: (v: number) => void;
@@ -802,6 +868,8 @@ export function NumInput({
   digits?: number;
   /** Show and type the value in the user's units (it stays SI in the mission). */
   dim?: Dim;
+  /** Shown but not editable (and skipped by Tab). */
+  locked?: boolean;
 }) {
   useUnits((u) => (dim ? u[dim] : "")); // re-render on a unit change
   const value = dim ? toDisplay(dim, si) : si;
@@ -814,6 +882,8 @@ export function NumInput({
       className={`input h-6 px-1 num text-end text-xs ${className}`}
       value={disabled ? "" : text}
       disabled={disabled}
+      readOnly={locked}
+      tabIndex={locked ? -1 : undefined}
       title={title}
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.target.select()}
@@ -833,7 +903,7 @@ export function NumInput({
   );
 }
 
-function CommandSelect({ value, onChange, className = "" }: { value: number; onChange: (c: number) => void; className?: string }) {
+function CommandSelect({ value, onChange, className = "", locked = false }: { value: number; onChange: (c: number) => void; className?: string; locked?: boolean }) {
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
   const commands = commandsFor(firmware);
@@ -841,7 +911,7 @@ function CommandSelect({ value, onChange, className = "" }: { value: number; onC
   // A command this vehicle can't fly (a plan made for another autopilot): named, and marked.
   const other = commandDef(value);
   return (
-    <select className={`input h-6 px-1 text-xs ${className} ${known ? "" : "text-warn"}`} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+    <select className={`input h-6 px-1 text-xs ${className} ${known ? "" : "text-warn"}`} value={value} disabled={locked} onChange={(e) => onChange(Number(e.target.value))}>
       {!known && (
         <option value={value}>
           {other && firmware === "inav"
@@ -875,9 +945,11 @@ interface RowProps {
   /** This row is being dragged. */
   dragging: boolean;
   onGripDown: (e: React.PointerEvent) => void;
+  /** One of a delivery's own rows: shown for reference, changed with the delivery card. */
+  inner?: boolean;
 }
 
-function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onDelete, dragging, onGripDown }: RowProps) {
+function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onDelete, dragging, onGripDown, inner = false }: RowProps) {
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
   const def = commandDef(it.command, firmware) ?? commandDef(it.command);
@@ -890,22 +962,28 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
   const low = useLowLegs((s) => s.legs.find((l) => l.seq === i));
   return (
     <div
-      data-row={i}
+      data-row={inner ? undefined : i}
+      data-inner-row={inner ? i : undefined}
+      title={inner ? t("delivery.table.innerHint") : undefined}
       onMouseDown={(e) => {
         if (!(e.target as HTMLElement).closest("input, select, button")) onSelect(i, e);
         else if (!selected) onSelect(i, e);
       }}
       className={`grid gap-1 px-2 py-[3px] items-center border-b border-line/50 text-xs ${selected ? "bg-raised shadow-[inset_3px_0_var(--route)]" : "hover:bg-raised/50"} ${
         dragging ? "opacity-40" : ""
-      }`}
+      } ${inner ? "[&_input]:pointer-events-none [&_input]:opacity-70 bg-primary/[0.04]" : ""}`}
       style={{ gridTemplateColumns: COLS }}
     >
-      <span onPointerDown={onGripDown} className="text-dim hover:text-fg cursor-grab touch-none self-stretch flex items-center justify-center" title={t("plan.dragRow")}>
-        <GripVertical size={12} />
-      </span>
+      {inner ? (
+        <span className="self-stretch border-s-2 border-primary/50 ms-2" />
+      ) : (
+        <span onPointerDown={onGripDown} className="text-dim hover:text-fg cursor-grab touch-none self-stretch flex items-center justify-center" title={t("plan.dragRow")}>
+          <GripVertical size={12} />
+        </span>
+      )}
       <span className="num text-muted">{i}</span>
       <div className="relative min-w-0">
-        <CommandSelect className="w-full" value={it.command} onChange={onCommand} />
+        <CommandSelect className="w-full" value={it.command} onChange={onCommand} locked={inner} />
         {low && (
           <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap" title={t("map3d.clearBadgeTitle")}>
             {t("map3d.clearBadge", { v: `${fmtNum("alt", low.clearance, 0)} ${unitOf("alt")}` })}
@@ -918,6 +996,7 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
           <NumInput
             key={k}
             value={it[k]}
+            locked={inner}
             disabled={def ? !p : false}
             title={p ? `${t(`plan.p.${p.key}`)}${p.unit ? ` (${p.unit})` : ""}` : undefined}
             onCommit={(v) => onPatch({ [k]: v } as Partial<MissionItem>)}
@@ -937,13 +1016,13 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
         </button>
       ) : (
         <>
-          <NumInput value={it.x} digits={7} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
-          <NumInput value={it.y} digits={7} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
+          <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+          <NumInput value={it.y} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
         </>
       )}
-      <NumInput value={it.z} dim="alt" digits={1} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />
+      <NumInput value={it.z} dim="alt" digits={1} locked={inner} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />
       {hasAlt ? (
-        <select className="input h-6 px-1 text-xs" value={it.frame} onChange={(e) => onPatch({ frame: Number(e.target.value) })}>
+        <select className="input h-6 px-1 text-xs" value={it.frame} disabled={inner} onChange={(e) => onPatch({ frame: Number(e.target.value) })}>
           {!frames.some((f) => f.id === it.frame) && <option value={it.frame}>{FRAMES.find((f) => f.id === it.frame) ? t(FRAMES.find((f) => f.id === it.frame)!.key) : it.frame}</option>}
           {frames.map((f) => (
             <option key={f.id} value={f.id}>
@@ -958,14 +1037,18 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
       <span className={`num text-end ${leg.grad !== null && Math.abs(leg.grad) > 30 ? "text-warn" : "text-muted"}`}>{leg.grad !== null ? `${leg.grad.toFixed(0)}%` : ""}</span>
       <span className="num text-end text-muted">{leg.az !== null ? `${leg.az.toFixed(0)}°` : ""}</span>
       <span className="num text-end text-muted">{fmtDuration(leg.eta)}</span>
-      <span className="flex justify-end gap-0.5">
-        <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
-          <Plus size={13} />
-        </button>
-        <button className="text-dim hover:text-bad" onClick={onDelete} title={t("common.delete")}>
-          <X size={13} />
-        </button>
-      </span>
+      {inner ? (
+        <span />
+      ) : (
+        <span className="flex justify-end gap-0.5">
+          <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
+            <Plus size={13} />
+          </button>
+          <button className="text-dim hover:text-bad" onClick={onDelete} title={t("common.delete")}>
+            <X size={13} />
+          </button>
+        </span>
+      )}
     </div>
   );
 }
@@ -1003,7 +1086,7 @@ function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean;
 }
 
 /** Edit several rows at once: altitude, frame, command, delete. */
-function BulkBar({ items, sel, onApply, onDelete }: { items: MissionItem[]; sel: number[]; onApply: (next: MissionItem[]) => void; onDelete: () => void }) {
+function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[]; sel: number[]; count: number; onApply: (next: MissionItem[]) => void; onDelete: () => void }) {
   const firmware = useApp((a) => a.t?.firmware);
   const { t } = useTranslation();
   const set = new Set(sel);
@@ -1012,7 +1095,7 @@ function BulkBar({ items, sel, onApply, onDelete }: { items: MissionItem[]; sel:
   const apply = (f: (it: MissionItem, i: number) => MissionItem) => onApply(items.map((it, i) => (set.has(i) && i > 0 ? f(it, i) : it)));
   return (
     <div className="flex items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
-      <b>{t("plan.selected", { count: sel.length })}</b>
+      <b>{t("plan.selected", { count })}</b>
       <span className="text-dim">{t("plan.alt")}</span>
       <NumInput className="w-14" dim="alt" digits={1} value={alt} onCommit={setAlt} />
       <span className="text-dim">{unitOf("alt")}</span>

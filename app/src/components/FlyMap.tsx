@@ -43,6 +43,9 @@ import { simLayer } from "./simLayer";
 import { surveyLayer } from "./surveyLayer";
 import { landingLayer } from "./landingLayer";
 import { deliveryLayer } from "./deliveryLayer";
+import { deliveryMarkerHtml } from "./deliveryMarker";
+import { blockAt, deliveryBlocks, moveDelivery } from "../lib/delivery";
+import { editDeliveryAt, editedBlockStart, useDelivery } from "../lib/deliveryState";
 import { previewLayer } from "./previewLayer";
 import { fleetMissionLayer } from "./fleetMissionLayer";
 import { useMapTools } from "../lib/mapTools";
@@ -174,6 +177,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   useBlocker("mapButtons", buttons);
   const mission = useApp((s) => s.mission);
   const selected = useApp((s) => s.selectedWp);
+  // The delivery open in its card: the card's own marker stands in for it on this map.
+  const editingDelivery = useDelivery((s) => (s.delivery ? s.block : null));
   const adsbShow = useApp((s) => s.settings.adsbShow);
   const adsbLabels = useApp((s) => s.settings.adsbLabels);
   const adsbSource = useApp((s) => s.settings.adsbSource);
@@ -694,8 +699,42 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const home = mission[0];
     if (home && home.x !== 0) pts.push([home.x, home.y]);
     let pendingExit: { c: MissionItem; r: number; ccw: boolean } | null = null;
+    // Deliveries: one package marker each instead of their rows' pins.
+    const blocks = deliveryBlocks(mission);
+    const editing = editable ? editedBlockStart(mission) : null;
+    blocks.forEach((b) => {
+      if (b.start === editing) return;
+      const ll: [number, number] = [b.delivery.at.lat, b.delivery.at.lon];
+      const sel = selected !== null && selected >= b.start && selected < b.start + b.count;
+      const name = i18n.t("delivery.map.marker", { n: b.start, method: i18n.t(`delivery.method.${b.delivery.method}`) });
+      const icon = L.divIcon({ className: "", html: deliveryMarkerHtml(b.start, sel), iconSize: [24, 24], iconAnchor: [12, 12] });
+      // Reachable with Tab, Enter opens it (Leaflet fires click), named for screen readers.
+      const m = L.marker(ll, { icon, draggable: editable, zIndexOffset: 600, keyboard: true, title: name, alt: name });
+      m.on("click", (e) => {
+        L.DomEvent.stopPropagation(e);
+        useApp.getState().set({ selectedWp: b.start });
+        if (editable) editDeliveryAt(b.start);
+      });
+      // Right-click: the same menu as a waypoint's, for the whole delivery.
+      m.on("contextmenu", (e) => {
+        L.DomEvent.stop(e);
+        L.DomEvent.preventDefault(e.originalEvent);
+        useMapTools.getState().set({ menu: { x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: ll[0], lon: ll[1], wp: b.start } });
+      });
+      m.on("dragend", () => {
+        const p = m.getLatLng();
+        const s = useApp.getState();
+        const cur = blockAt(deliveryBlocks(s.mission), b.start);
+        if (cur?.start !== b.start) return;
+        s.set({ mission: moveDelivery(s.mission, cur, { lat: p.lat, lon: p.lng }), missionDirty: true, selectedWp: b.start });
+      });
+      const tip = `${name}${editable ? `<br><span style="opacity:.7">${i18n.t("delivery.map.markerEdit")}</span>` : ""}`;
+      m.bindTooltip(tip, { direction: "top", offset: [0, -12] });
+      layer.addLayer(m);
+    });
     mission.forEach((it: MissionItem, i: number) => {
       if (i === 0 || !isNavWithPosition(it)) return;
+      const inBlock = blockAt(blocks, i);
       const ll: [number, number] = [it.x, it.y];
       if (pendingExit) {
         const e = tangentExit(pendingExit.c, pendingExit.r, pendingExit.ccw, it);
@@ -709,6 +748,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         layer.addLayer(L.circle(ll, { radius: r, color: "#e040fb", weight: 1.5, opacity: 0.8, dashArray: "5 4", fill: false, interactive: false }));
         if (it.command === LOITER_TO_ALT) pendingExit = { c: it, r, ccw: it.param2 < 0 };
       }
+      // A delivery's rows are drawn by its package marker (or by the card's, while it is open).
+      if (inBlock) return;
       const kind = it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND || it.command === VTOL_LAND ? "land" : "wp";
       const m = L.marker(ll, { icon: wpIcon(String(i), selected === i, kind), draggable: editable, zIndexOffset: 500 });
       m.on("click", (e) => {
@@ -731,7 +772,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       layer.addLayer(m);
     });
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
-  }, [mission, selected, editable]);
+  }, [mission, selected, editable, editingDelivery]);
 
   // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
   const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;

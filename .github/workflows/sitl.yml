@@ -290,11 +290,19 @@ jobs:
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI packages (delivery read-back check)
+        run: cd app && npm ci
       - name: Test against SITL
         run: |
           export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
           cargo test -p mavcraft-core --test ardupilot_sitl_parachute -- --nocapture
-          cargo test -p mavcraft-core --test ardupilot_sitl_delivery -- --nocapture
+          MAVCRAFT_DELIVERY_DUMP="$RUNNER_TEMP/delivery" cargo test -p mavcraft-core --test ardupilot_sitl_delivery -- --nocapture
+          (cd app && MAVCRAFT_DELIVERY_DUMP="$RUNNER_TEMP/delivery" npx vitest run src/lib/delivery.sitl.test.ts)
 
   # DroneCAN through the copter (MAV_CMD_CAN_FORWARD) to a SITL AP_Periph GPS
   # node on the simulated CAN bus. Its own job, so the run doesn't get longer.

@@ -10,6 +10,7 @@ import { appendWaypoint } from "./planClick";
 import { mainOnly } from "./popout";
 import { verifyHeight, withPlannerDefaults } from "./planner";
 import { live, useApp } from "./store";
+import { blockAt, deliveryBlocks, gapOutsideBlocks, nudgeTarget, withWholeBlocks } from "./delivery";
 
 /** Remove `rows` (home, row 0, stays). A DO_JUMP to a removed row goes to the row that took its place. */
 export function removeRows(items: MissionItem[], rows: number[]): MissionItem[] {
@@ -60,10 +61,13 @@ function commit(items: MissionItem[], selected: number | null) {
   useApp.getState().set({ mission: renumber(items), missionDirty: true, selectedWp: selected });
 }
 
+// A package delivery's rows are one item here too: deleted and moved together, never split
+// by an insert, and its heights and commands are changed in its own card.
+
 export const deleteItem = mainOnly("wp.delete", (i: number) => {
   const s = useApp.getState();
   if (i <= 0 || i >= s.mission.length) return;
-  commit(removeRows(s.mission, [i]), null);
+  commit(removeRows(s.mission, withWholeBlocks([i], deliveryBlocks(s.mission))), null);
 });
 
 /** A waypoint before or after row `i`, selected. */
@@ -71,7 +75,9 @@ export const insertNear = mainOnly("wp.insert", (i: number, where: "before" | "a
   const s = useApp.getState();
   const items = s.mission;
   if (i <= 0 || i >= items.length) return;
-  const at = where === "before" ? i : i + 1;
+  const blocks = deliveryBlocks(items);
+  const blk = blockAt(blocks, i);
+  const at = blk ? (where === "before" ? blk.start : blk.start + blk.count) : gapOutsideBlocks(where === "before" ? i : i + 1, blocks);
   const c = live.planCenter;
   const wp = withPlannerDefaults(waypointAt(items, at, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, s.t?.firmware), c ? { lat: c[0], lon: c[1] } : undefined));
   commit(insertRow(items, at, wp), at);
@@ -81,15 +87,18 @@ export const insertNear = mainOnly("wp.insert", (i: number, where: "before" | "a
 /** Move row `i` one place earlier or later (home stays first). */
 export const moveItem = mainOnly("wp.move", (i: number, d: -1 | 1) => {
   const items = useApp.getState().mission;
-  const to = d < 0 ? i - 1 : i + 2;
-  if (i <= 0 || to < 1 || to > items.length) return;
-  commit(moveRows(items, [i], to), i + d);
+  if (i <= 0 || i >= items.length) return;
+  const blocks = deliveryBlocks(items);
+  const rows = withWholeBlocks([i], blocks);
+  const n = nudgeTarget(rows, d, items.length, blocks);
+  if (!n) return;
+  commit(moveRows(items, rows, n.to), n.first + (i - rows[0]));
 });
 
 /** Altitude in metres, in the item's own frame, stored exactly as given (no terrain check: that is for new items). */
 export const setItemAlt = mainOnly("wp.alt", (i: number, z: number) => {
   const items = useApp.getState().mission;
-  if (!items[i] || !Number.isFinite(z)) return;
+  if (!items[i] || !Number.isFinite(z) || blockAt(deliveryBlocks(items), i)) return;
   commit(
     items.map((it, j) => (j === i ? { ...it, z } : it)),
     i,
@@ -99,7 +108,7 @@ export const setItemAlt = mainOnly("wp.alt", (i: number, z: number) => {
 export const setItemCommand = mainOnly("wp.type", (i: number, command: number) => {
   const s = useApp.getState();
   const it = s.mission[i];
-  if (!it || it.command === command) return;
+  if (!it || it.command === command || blockAt(deliveryBlocks(s.mission), i)) return;
   const next = withCommand(it, command, undefined, s.t?.firmware);
   // Every choice has a place: only the kind of item changes, not where or how high.
   commit(

@@ -364,3 +364,77 @@ function sameRow(a: MissionItem, b: MissionItem, anyHold = false): boolean {
   const near = (x: number, y: number) => Math.abs(x - y) < 1e-6;
   return a.command === b.command && frameOk && (anyHold || near(a.param1, b.param1)) && near(a.param2, b.param2) && near(a.param3, b.param3) && near(a.param4, b.param4) && near(a.x, b.x) && near(a.y, b.y) && near(a.z, b.z);
 }
+
+// ------------------------------------------------------------------ the rows as one delivery
+
+/**
+ * The deliveries in a mission, worked out once per mission array (the table,
+ * every map and the card all ask for the same mission). Winch holds are not
+ * compared (see findDeliveries), so the default timing finds every block.
+ */
+const blockCache = new WeakMap<MissionItem[], FoundDelivery[]>();
+export function deliveryBlocks(mission: MissionItem[]): FoundDelivery[] {
+  let got = blockCache.get(mission);
+  if (!got) {
+    got = findDeliveries(mission);
+    blockCache.set(mission, got);
+  }
+  return got;
+}
+
+/** The delivery that row `i` belongs to, if any. */
+export function blockAt(blocks: FoundDelivery[], i: number): FoundDelivery | undefined {
+  return blocks.find((b) => i >= b.start && i < b.start + b.count);
+}
+
+/** Rows `sel` grown to whole deliveries: a delivery is picked, moved and deleted as one. */
+export function withWholeBlocks(sel: number[], blocks: FoundDelivery[]): number[] {
+  const out = new Set(sel);
+  for (const i of sel) {
+    const b = blockAt(blocks, i);
+    if (b) for (let k = b.start; k < b.start + b.count; k++) out.add(k);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * A gap between rows (as moveRows takes it: rows before index `gap`) moved out
+ * of any delivery it falls inside, to the nearer edge of it, so nothing is ever
+ * dropped between a delivery's own rows.
+ */
+export function gapOutsideBlocks(gap: number, blocks: FoundDelivery[]): number {
+  const b = blocks.find((x) => gap > x.start && gap < x.start + x.count);
+  if (!b) return gap;
+  return gap - b.start <= b.start + b.count - gap ? b.start : b.start + b.count;
+}
+
+/**
+ * Move a selection one place up or down, jumping a whole delivery in its way.
+ * Returns the gap for moveRows and the selection's new first row, or null at
+ * the ends.
+ */
+export function nudgeTarget(sel: number[], d: -1 | 1, length: number, blocks: FoundDelivery[]): { to: number; first: number } | null {
+  const sorted = [...sel].sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  if (d < 0) {
+    const above = sorted[0] - 1;
+    if (above < 1) return null;
+    const b = blockAt(blocks, above);
+    const to = b ? b.start : above;
+    return { to, first: to };
+  }
+  const below = sorted[sorted.length - 1] + 1;
+  if (below >= length) return null;
+  const b = blockAt(blocks, below);
+  const skip = b ? b.count : 1;
+  return { to: below + skip, first: sorted[0] + skip };
+}
+
+/** The mission with delivery `f` moved to `at`: every row at its point goes along. */
+export function moveDelivery(mission: MissionItem[], f: FoundDelivery, at: LatLon): MissionItem[] {
+  const head = mission[f.start];
+  if (!head) return mission;
+  return mission.map((it, i) =>
+    i >= f.start && i < f.start + f.count && (it.x !== 0 || it.y !== 0) && it.x === head.x && it.y === head.y ? { ...it, x: at.lat, y: at.lon } : it,
+  );
+}

@@ -3,6 +3,8 @@
 // CesiumJS costs nothing otherwise. Fly: camera modes follow the vehicle.
 // Plan: drag pins up or down for altitude, and see where the route comes too
 // close to the ground or buildings, with a one-click fix.
+import { blockAt, deliveryBlocks, moveDelivery } from "../../lib/delivery";
+import { editDeliveryAt, editedBlockStart, useDelivery } from "../../lib/deliveryState";
 import "@cesium/engine/Source/Widget/CesiumWidget.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -84,6 +86,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
   const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
   const mission = useApp((s) => s.mission);
   const selected = useApp((s) => s.selectedWp);
+  const editingDelivery = useDelivery((s) => (s.delivery ? s.block : null));
   const provider = useApp((s) => s.settings.elevationProvider);
   const minClearance = useProfilePrefs((p) => p.minClearance);
   const adsbShow = useApp((s) => s.settings.adsbShow);
@@ -105,12 +108,23 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         credits: credits.current!,
         onMoveWp: (seq, ch) => {
           const s = useApp.getState();
+          // A delivery moves as a whole (Shift-drag of its package pin); its heights are set in its card.
+          const blk = blockAt(deliveryBlocks(s.mission), seq);
+          if (blk) {
+            if (ch.lat !== undefined && ch.lon !== undefined && blk.start === seq)
+              s.set({ mission: moveDelivery(s.mission, blk, { lat: ch.lat, lon: ch.lon }), missionDirty: true, selectedWp: seq });
+            return;
+          }
           const items = s.mission.map((x, i) =>
             i !== seq ? x : ch.dz !== undefined ? { ...x, z: Math.round((x.z + ch.dz) * 10) / 10 } : { ...x, x: ch.lat ?? x.x, y: ch.lon ?? x.y },
           );
           s.set({ mission: items, missionDirty: true, selectedWp: seq });
         },
-        onSelectWp: (seq) => useApp.getState().set({ selectedWp: seq }),
+        onSelectWp: (seq) => {
+          useApp.getState().set({ selectedWp: seq });
+          // A delivery's pin on the Plan map opens its card, as on the 2D map.
+          if (editable) editDeliveryAt(seq);
+        },
         // The fence or rally list takes the click when open, as on the 2D Plan map.
         // A measure or camera point being picked takes the click first, as on the 2D Plan map.
         onClickGround: (lat, lon) => void (tools?.click({ lat, lon }) || geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
@@ -337,7 +351,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       // Draw at once with what is known; buildings follow when measured.
       const draw = () => {
         const l = p ? legClearance(p, tops, minClearance, zOf) : [];
-        scene.setMission(items, p, l, selected, minClearance, tops);
+        scene.setMission(items, p, l, selected, minClearance, tops, editable ? editedBlockStart(items) : null);
         setLegs(l);
         if (editable) useLowLegs.setState({ legs: l });
       };
@@ -354,7 +368,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       }
     }, editable ? 150 : 400);
     return () => window.clearTimeout(timer);
-  }, [mission, selected, minClearance, provider, surface, editable]);
+  }, [mission, selected, minClearance, provider, surface, editable, editingDelivery]);
 
   // Warn once per session when Google use passes 80 % of the user's budget.
   const googleNear = prefs.buildings === "google" && prefs.warnUsage && nearLimit(usage.google, prefs.googleMonthlyLimit);

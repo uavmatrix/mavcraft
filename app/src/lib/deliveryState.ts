@@ -11,7 +11,7 @@ import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
 import { currentVehicle, useSurvey } from "./surveyState";
 import { useLanding } from "./landingState";
-import { DELIVERY_SETTINGS, defaultDelivery, deliveryItems, findDeliveries, methodsFor, winchTiming, type Delivery, type DeliverySettings, type DropMethod } from "./delivery";
+import { DELIVERY_SETTINGS, blockAt, defaultDelivery, deliveryBlocks, deliveryItems, methodsFor, winchTiming, type Delivery, type DeliverySettings, type DropMethod } from "./delivery";
 import type { LatLon, SurveyVehicle } from "./survey";
 
 export interface DeliveryPrefs extends DeliverySettings {
@@ -47,7 +47,7 @@ const params = () => (useApp.getState().vehicleSeen ? useApp.getState().params :
 
 /** Deliveries already in the store's mission. */
 export function missionDeliveries() {
-  return findDeliveries(useApp.getState().mission, winchTiming(params()));
+  return deliveryBlocks(useApp.getState().mission);
 }
 
 /** Open the delivery tool with a new delivery at `at`. */
@@ -73,6 +73,25 @@ export function editDelivery(i: number) {
   useDelivery.getState().set({ delivery: found.delivery, block: { start: found.start, rows: rowsOf(mission.slice(found.start, found.start + found.count)) } });
 }
 
+/** Open the card for the delivery that mission row `row` belongs to. Returns false if it is not in one. */
+export function editDeliveryAt(row: number): boolean {
+  const mission = useApp.getState().mission;
+  const b = blockAt(deliveryBlocks(mission), row);
+  if (!b) return false;
+  const k = missionDeliveries().findIndex((f) => f.start === b.start);
+  if (k < 0) return false;
+  editDelivery(k);
+  return true;
+}
+
+/** The first row of the delivery being edited, while its rows are in the mission untouched (maps draw the card's own marker for it instead). */
+export function editedBlockStart(mission: MissionItem[]): number | null {
+  const st = useDelivery.getState();
+  if (!st.delivery || !st.block) return null;
+  const ins = deliveryInsertion(mission, st.block);
+  return ins.remove > 0 ? ins.at : null;
+}
+
 export function cancelDelivery() {
   useDelivery.getState().set({ delivery: null, block: null });
 }
@@ -94,6 +113,10 @@ export function deliveryInsertion(mission: MissionItem[], block: Block | null): 
     const n = (JSON.parse(block.rows) as unknown[]).length;
     const now = mission.slice(block.start, block.start + n);
     if (now.length === n && rowsOf(now) === block.rows) return { at: block.start, remove: n };
+    // Moved as a whole (rows dragged, or rows added or deleted above it): found where it went, if only once.
+    const at: number[] = [];
+    for (let i = 1; i + n <= mission.length; i++) if (rowsOf(mission.slice(i, i + n)) === block.rows) at.push(i);
+    if (at.length === 1) return { at: at[0], remove: n };
   }
   const last = mission[mission.length - 1];
   if (mission.length > 1 && last && (last.command === CMD.NAV_RETURN_TO_LAUNCH || last.command === CMD.NAV_LAND)) return { at: mission.length - 1, remove: 0 };
@@ -117,9 +140,10 @@ export function commitDelivery(): { ok: boolean; count: number; updated: boolean
   const app = useApp.getState();
   const updated = !!st.block && deliveryInsertion(app.mission, st.block).remove > 0;
   const r = placeDelivery(app.mission, st.delivery, useDeliveryPrefs.getState(), v, st.block, params());
-  app.set({ mission: r.mission, missionDirty: true, selectedWp: null });
-  st.set({ block: r.block });
   useDeliveryPrefs.getState().set({ method: st.delivery.method });
+  // Done: the delivery now lives in the mission, with its own marker on every map and one group in the table.
+  st.set({ delivery: null, block: null });
+  app.set({ mission: r.mission, missionDirty: true, selectedWp: r.block.start });
   return { ok: true, count: (JSON.parse(r.block.rows) as unknown[]).length, updated };
 }
 
