@@ -43,7 +43,9 @@ export function AddMenu({ inav, onTakeoff, onCommand }: { inav: boolean; onTakeo
       </button>
       {open && (
         <div
-          className="absolute bottom-full mb-1 start-0 z-50 w-[270px] rounded-md border border-line bg-panel shadow-xl py-1 text-xs"
+          className="absolute bottom-full mb-1 start-0 z-50 w-[270px] overflow-y-auto rounded-md border border-line bg-panel shadow-xl py-1 text-xs"
+          // Never taller than the room above the button, however high the mission dock is dragged.
+          style={{ maxHeight: Math.max(80, (ref.current?.getBoundingClientRect().top ?? window.innerHeight) - 12) }}
           onClick={(e) => (e.target as HTMLElement).closest("[data-menu-close]") && setOpen(false)}
         >
           {/* INAV missions have no takeoff item: the pilot takes off and switches to WP mode. */}

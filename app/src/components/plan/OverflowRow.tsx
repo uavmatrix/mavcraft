@@ -77,7 +77,7 @@ export function OverflowRow({ items }: { items: OverflowItem[] }) {
   }, [hidden.length, open]);
 
   return (
-    <div ref={box} className="flex items-center gap-1 flex-1 min-w-0 overflow-hidden" data-testid="plan-tools">
+    <div ref={box} className="flex items-center gap-1 flex-1 min-w-[28px] overflow-hidden" data-testid="plan-tools">
       {items.slice(0, n).map((it) => (
         <div key={it.id} data-ovf={it.id} className="flex items-center gap-1 shrink-0">
           {it.sep && <span className="w-px h-4 bg-line mx-1" />}
@@ -102,8 +102,9 @@ function OverflowMenu({ anchor, items, onClose }: { anchor: HTMLElement | null; 
   if (!r) return null;
   return (
     <div
-      className="fixed z-50 min-w-[200px] max-h-[60vh] overflow-auto rounded-md border border-line bg-panel shadow-xl py-1 text-xs"
-      style={{ left: Math.max(4, Math.min(r.left, window.innerWidth - 224)), bottom: window.innerHeight - r.top + 4 }}
+      className="fixed z-50 min-w-[200px] overflow-y-auto rounded-md border border-line bg-panel shadow-xl py-1 text-xs"
+      // Never taller than the room above the button, however high the mission dock is dragged.
+      style={{ left: Math.max(4, Math.min(r.left, window.innerWidth - 224)), bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(80, Math.min(window.innerHeight * 0.6, r.top - 12)) }}
       onClick={(e) => (e.target as HTMLElement).closest("[data-menu-close]") && onClose()}
     >
       {items.map((it, i) => (

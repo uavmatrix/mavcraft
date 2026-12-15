@@ -435,10 +435,10 @@ export function PlanView() {
               <Px4Needs />
               <AirspaceCheck />
               <button className="btn h-6 px-2 shrink-0" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
-                <Download size={13} /> {t("plan.read")}
+                <Download size={13} /> <span className="max-lg:hidden">{t("plan.read")}</span>
               </button>
               <button className="btn btn-primary h-6 px-2 shrink-0" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
-                {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} {t("plan.write")}
+                {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} <span className="max-lg:hidden">{t("plan.write")}</span>
               </button>
               <AddMenu inav={firmware === "inav"} onTakeoff={addTakeoff} onCommand={addCommand} />
               <Sep />
@@ -455,7 +455,8 @@ export function PlanView() {
               <Sep />
               <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
               <label className="flex items-center gap-1 text-dim shrink-0">
-                {t("plan.defaultAlt")}
+                {/* On narrow windows the words go, so the pinned controls and the ⋯ menu still fit. */}
+                <span className="max-lg:hidden">{t("plan.defaultAlt")}</span>
                 <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
                 {unitOf("alt")}
               </label>
@@ -467,7 +468,7 @@ export function PlanView() {
                 ))}
               </select>
               <label className="flex items-center gap-1 text-dim shrink-0">
-                {t("plan.speed")}
+                <span className="max-lg:hidden">{t("plan.speed")}</span>
                 <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
                 {unitOf("speed")}
               </label>
