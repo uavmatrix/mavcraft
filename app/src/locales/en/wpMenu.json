@@ -1,0 +1,18 @@
+{
+  "addHere": "Add waypoint here",
+  "addHereHint": "At the end of the plan; Write sends it",
+  "edit": "Edit",
+  "editHint": "Opens its row in the mission table",
+  "editInPlan": "Edit in Plan",
+  "altitude": "Altitude",
+  "set": "Set",
+  "type": "Change type",
+  "insertBefore": "Insert waypoint before",
+  "insertAfter": "Insert waypoint after",
+  "moveEarlier": "Move earlier",
+  "moveLater": "Move later",
+  "flyFromHere": "Fly the mission from here",
+  "flyFromHereHint": "Sets this as the vehicle's current item",
+  "writeFirst": "Write or Read the plan first: the vehicle may hold another one",
+  "delete": "Delete"
+}

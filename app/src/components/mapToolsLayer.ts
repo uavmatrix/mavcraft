@@ -116,6 +116,8 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
   };
   const onClick = (e: L.LeafletMouseEvent) => {
     const s = useMapTools.getState();
+    // A click a tool takes is marked, so the Plan map adds no waypoint for it.
+    if (s.roiPick || s.measureFrom) (e.originalEvent as MouseEvent & { mvxTool?: boolean }).mvxTool = true;
     // Picking a point for the camera (payload panel): this click is it.
     if (s.roiPick) {
       s.set({ roiPick: false });

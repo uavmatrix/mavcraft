@@ -112,14 +112,21 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         },
         onSelectWp: (seq) => useApp.getState().set({ selectedWp: seq }),
         // The fence or rally list takes the click when open, as on the 2D Plan map.
-        onClickGround: (lat, lon) => void (geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
+        // A measure or camera point being picked takes the click first, as on the 2D Plan map.
+        onClickGround: (lat, lon) => void (tools?.click({ lat, lon }) || geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
         onCamera: (heading, pitch) => {
           setCam({ heading, pitch });
           if (editable) for (const f of view3d.moved) f();
         },
         onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
         // Fly: the same right-click menu and map tools as the 2D map.
-        onContext: editable ? undefined : (x, y, at) => useMapTools.getState().set({ menu: tools?.menuAt(x, y) ?? { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
+        // Plan too, with "Add waypoint here" in it.
+        onContext: (x, y, at) => useMapTools.getState().set({ menu: tools?.menuAt(x, y) ?? { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
+        // A mission item's pin: its own menu (delete, insert, height, type), on Fly and Plan.
+        onWpMenu: (seq, x, y) => {
+          const it = useApp.getState().mission[seq];
+          if (it) useMapTools.getState().set({ menu: { x, y, lat: it.x, lon: it.y, wp: seq } });
+        },
         onFlyClick: editable
           ? undefined
           : (at) => {
@@ -129,14 +136,13 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
               if (s.trafficSel && !m.roiPick && !m.measureFrom) s.set({ trafficSel: null, trafficSelTarget: null });
               tools?.click(at);
             },
-        onHover: editable ? undefined : (pick) => tools?.hover(pick),
+        onHover: (pick) => tools?.hover(pick),
         // Vehicles and traffic: select, make active, their menu; as on the 2D map.
         onPick: editable ? undefined : pickThing,
       });
-      if (!editable) {
-        tools = tools3d(scene);
-        extras = extras3d(scene);
-      }
+      // Plan too: measuring and points of interest, as on the 2D Plan map.
+      tools = tools3d(scene);
+      if (!editable) extras = extras3d(scene);
       shapes = shapes3d(scene, !editable);
       airspace = airspace3d(scene);
       if (editable) plan = plan3d(scene);

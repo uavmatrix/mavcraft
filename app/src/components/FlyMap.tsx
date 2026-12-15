@@ -206,7 +206,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const fleet = editable ? null : fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : undefined);
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
-    const tools = editable ? null : mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
+    // Plan too: the same right-click menu, measuring and points of interest as Fly.
+    const tools = mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
     const uncached = uncachedLayer(map);
     const geofence = geofenceLayer(map, editable);
@@ -257,7 +258,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         setFollow(false);
       }
       fleet?.frame();
-      tools?.frame();
+      tools.frame();
       loiter?.frame();
       if (live.ghost !== lastGhost) {
         lastGhost = live.ghost;
@@ -436,7 +437,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       fleet?.remove();
       labels?.remove();
       wind?.remove();
-      tools?.remove();
+      tools.remove();
       survey?.();
       landing?.();
       delivery?.();
@@ -670,7 +671,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   useEffect(() => {
     const map = mapRef.current!;
     if (!editable) return;
-    const onClick = (e: L.LeafletMouseEvent) => void addWaypointAt(e.latlng.lat, e.latlng.lng);
+    const onClick = (e: L.LeafletMouseEvent) => {
+      // Fixing a measure or picking a camera point (mapToolsLayer): not a new waypoint.
+      if ((e.originalEvent as MouseEvent & { mvxTool?: boolean }).mvxTool) return;
+      void addWaypointAt(e.latlng.lat, e.latlng.lng);
+    };
     map.on("click", onClick);
     el.current!.style.cursor = "crosshair";
     return () => {
@@ -709,6 +714,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
         useApp.getState().set({ selectedWp: i });
+      });
+      // Right-click: the waypoint menu (delete, insert, height, type, fly from here), on Fly and Plan alike.
+      m.on("contextmenu", (e) => {
+        L.DomEvent.stop(e);
+        L.DomEvent.preventDefault(e.originalEvent);
+        useMapTools.getState().set({ menu: { x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: it.x, lon: it.y, wp: i } });
       });
       m.on("dragend", () => {
         const p = m.getLatLng();

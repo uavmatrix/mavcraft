@@ -32,6 +32,8 @@ export interface MapMenuAt {
   amsl?: number | null;
   /** Found from a spot in the video (lib/videoPoint.ts): how sure, and how far. */
   video?: { spread: number | null; dist: number } | null;
+  /** Right-clicked a mission item's marker: its row in the mission, for the waypoint menu. */
+  wp?: number;
 }
 
 /** The last spot found from a video, drawn on every map until removed. */

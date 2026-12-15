@@ -117,6 +117,8 @@ export function PlanView() {
   // Selecting a marker on the map selects its row.
   useEffect(() => {
     if (s.selectedWp !== null && !sel.includes(s.selectedWp)) setSel([s.selectedWp]);
+    // Deleted from a map's menu: the rows picked here are gone too.
+    else if (s.selectedWp === null && sel.length) setSel([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.selectedWp]);
 
