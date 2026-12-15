@@ -672,9 +672,16 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     if (!editable) return;
     const onClick = (e: L.LeafletMouseEvent) => void addWaypointAt(e.latlng.lat, e.latlng.lng);
     map.on("click", onClick);
+    // Right-click: the same map menu as on the Fly map (it adds "Add waypoint here").
+    const onContext = (e: L.LeafletMouseEvent) => {
+      L.DomEvent.preventDefault(e.originalEvent);
+      useMapTools.getState().set({ menu: { x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.latlng.lat, lon: e.latlng.lng } });
+    };
+    map.on("contextmenu", onContext);
     el.current!.style.cursor = "crosshair";
     return () => {
       map.off("click", onClick);
+      map.off("contextmenu", onContext);
     };
   }, [editable]);
 
@@ -709,6 +716,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
         useApp.getState().set({ selectedWp: i });
+      });
+      // Right-click: the waypoint menu (delete, insert, height, type, fly from here), on Fly and Plan alike.
+      m.on("contextmenu", (e) => {
+        L.DomEvent.stop(e);
+        L.DomEvent.preventDefault(e.originalEvent);
+        useMapTools.getState().set({ menu: { x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: it.x, lon: it.y, wp: i } });
       });
       m.on("dragend", () => {
         const p = m.getLatLng();

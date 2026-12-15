@@ -119,7 +119,13 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         },
         onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
         // Fly: the same right-click menu and map tools as the 2D map.
-        onContext: editable ? undefined : (x, y, at) => useMapTools.getState().set({ menu: tools?.menuAt(x, y) ?? { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
+        // Plan too, with "Add waypoint here" in it.
+        onContext: (x, y, at) => useMapTools.getState().set({ menu: tools?.menuAt(x, y) ?? { x, y, lat: at.lat, lon: at.lon, amsl: at.amsl } }),
+        // A mission item's pin: its own menu (delete, insert, height, type), on Fly and Plan.
+        onWpMenu: (seq, x, y) => {
+          const it = useApp.getState().mission[seq];
+          if (it) useMapTools.getState().set({ menu: { x, y, lat: it.x, lon: it.y, wp: seq } });
+        },
         onFlyClick: editable
           ? undefined
           : (at) => {

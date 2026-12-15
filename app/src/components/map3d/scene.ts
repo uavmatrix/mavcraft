@@ -77,6 +77,8 @@ export interface SceneOptions {
   fpv?: boolean;
   /** Right-click (not a right-drag): where on screen (client px) and what was under the mouse. */
   onContext?: (x: number, y: number, at: GroundPick) => void;
+  /** Right-click on a mission item's pin (client px): its menu. */
+  onWpMenu?: (seq: number, x: number, y: number) => void;
   /** Fly map left click on the ground (not on a pin); true when it was used. */
   onFlyClick?: (at: GroundPick) => void;
   /** Fly map: a vehicle or traffic icon was clicked, double-clicked or right-clicked (client px). True when used. */
@@ -1201,6 +1203,9 @@ export class Scene3D {
       // On a handle (a survey or fence corner): its own action, such as removing it.
       const hk = this.pickHandle(e.position);
       if (hk !== null) return this.emitHandle(hk, "menu", null);
+      // On a mission item's pin: the waypoint menu, as on the 2D map.
+      const seq = this.opts.onWpMenu ? this.pickPin(e.position) : null;
+      if (seq !== null) return this.opts.onWpMenu!(seq, c.x, c.y);
       // On a vehicle: its own menu, as on the 2D map.
       const thing = this.opts.onPick ? this.pickThing(e.position) : null;
       if (thing && this.opts.onPick!(thing, "menu", c.x, c.y, false)) return;

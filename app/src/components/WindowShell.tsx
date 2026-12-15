@@ -39,6 +39,16 @@ export function SharedOverlays() {
   useEffect(() => startFlightBridge(), []);
   // Armed state for safety alarms (pop up with pop-ups off, short silences only) in this window too.
   useEffect(() => watchArmed(), []);
+  // Never the webview's own menu (Back, Refresh, Print) over a map, 2D or 3D:
+  // places with a menu of their own open it, the rest of the map shows nothing.
+  useEffect(() => {
+    const onMenu = (e: MouseEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest(".leaflet-container, .cesium-widget") && !el.closest("input, textarea, [contenteditable]")) e.preventDefault();
+    };
+    document.addEventListener("contextmenu", onMenu);
+    return () => document.removeEventListener("contextmenu", onMenu);
+  }, []);
   return (
     <>
       <VideoMenu />
