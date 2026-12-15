@@ -1288,7 +1288,12 @@
       "hint": "Cache this mission: download the map and terrain around it for flying without internet",
       "name_one": "Mission ({{count}} item)",
       "name_other": "Mission ({{count}} items)"
-    }
+    },
+    "add": "Add",
+    "addTitle": "Add to the mission: a waypoint, takeoff, land, return, survey, landing pattern or delivery",
+    "more": "More tools",
+    "openFile": "Open file",
+    "cacheShort": "Cache for offline"
   },
   "setup": {
     "angleMax": "Max lean angle",
