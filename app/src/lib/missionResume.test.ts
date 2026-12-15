@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { EMPTY, MAX_AGE_MS, current, defaultFrom, finished, remaining, resumable, skippedBefore, stepFrom, track } from "./missionResume";
+import { EMPTY, MAX_AGE_MS, current, forgetResume, useResume, defaultFrom, finished, remaining, resumable, skippedBefore, stepFrom, track } from "./missionResume";
 import { phaseOf } from "../components/ResumeCard";
 
 const item = (command: number, x = 0, y = 0, frame = 3): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z: 20 });
@@ -101,5 +101,14 @@ describe("what to offer", () => {
     expect(phaseOf(stopped, false, mission)).toBe("resume");
     expect(phaseOf({ ...stopped, stoppedAt: 7 }, false, mission)).toBe("done");
     expect(phaseOf({ ...stopped, stoppedAt: null, readyAt: 3 }, false, mission)).toBe("ready");
+  });
+});
+
+describe("forgetResume", () => {
+  it("drops the offers of the given ids only", () => {
+    const rec = { ...EMPTY, readyAt: 1, fp: "x", at: Date.now() };
+    useResume.getState().set({ records: { "1": rec, "2": rec } });
+    forgetResume([1, 7]);
+    expect(Object.keys(useResume.getState().records)).toEqual(["2"]);
   });
 });

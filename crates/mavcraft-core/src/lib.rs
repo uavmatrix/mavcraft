@@ -158,6 +158,13 @@ pub enum Error {
     NotFlying,
     #[error("the vehicle has no position")]
     NoPosition,
+    /// The mission mode needs a position the vehicle doesn't have yet
+    /// (ArduPilot's EKF isn't using GPS): it would refuse AUTO after arming.
+    #[error("the vehicle has no GPS position yet")]
+    WaitingForPosition,
+    /// The vehicle holds no mission (MISSION_CURRENT says so).
+    #[error("the vehicle has no mission")]
+    NoMission,
     /// No fresh ground station position (follow-me).
     #[error("no position for the ground station")]
     NoGroundPosition,

@@ -67,11 +67,12 @@ export function ResumeCard() {
   // stopped changes. Not in the air: a download holds the link's transaction
   // lock and would delay a Land or Return pressed meanwhile.
   const stoppedAt = rec?.stoppedAt ?? null;
+  const readyAt = rec?.readyAt ?? null;
   const key = String(sysid);
   useEffect(() => {
     setItems(null);
     setPick(null);
-    if (stoppedAt === null || armed || !seen || replay) return;
+    if ((stoppedAt === null && readyAt === null) || armed || !seen || replay) return;
     let live = true;
     void (async () => {
       try {
@@ -80,7 +81,14 @@ export function ResumeCard() {
         if (!live) return;
         const store = useResume.getState();
         const r = store.records[key];
-        if (!r || r.stoppedAt !== stoppedAt) return;
+        if (!r) return;
+        if (stoppedAt === null) {
+          // "Ready": only while the vehicle still holds the rebuilt mission. A
+          // new plan, or another vehicle on this id (a new simulator), ends it.
+          if (r.readyAt !== null && r.fp !== fp) store.set({ records: { ...store.records, [key]: { ...r, readyAt: null, at: Date.now() } } });
+          return;
+        }
+        if (r.stoppedAt !== stoppedAt) return;
         if (r.fp !== null && r.fp !== fp) {
           // Not the mission it stopped with any more (a new plan, or another
           // vehicle on this id): the offer goes.
@@ -97,7 +105,7 @@ export function ResumeCard() {
     return () => {
       live = false;
     };
-  }, [key, stoppedAt, armed, seen, replay]);
+  }, [key, stoppedAt, readyAt, armed, seen, replay]);
 
   const phase = seen && !replay && missionMode ? phaseOf(rec, armed, items) : null;
   const anchor = { right: 60, top: 140 };

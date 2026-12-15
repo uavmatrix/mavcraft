@@ -51,11 +51,27 @@ export function ftpErrorText(detail: string): string | null {
   return i18n.exists(key) ? t(key) : null;
 }
 
+/**
+ * What to do about a refusal the vehicle explained in its own, terse words
+ * (ArduPilot), as an i18n key under errors.hint, or null.
+ */
+export function refusalHint(why: string): string | null {
+  if (/requires position|need position|position estimate|bad position/i.test(why)) return "errors.hint.position";
+  if (/missing takeoff/i.test(why)) return "errors.hint.takeoff";
+  // ArduCopter: AUTO's own check said nothing more. An empty mission is one
+  // cause, a missing takeoff (said separately) another: name both, guess neither.
+  if (/mode change to auto failed: init failed/i.test(why)) return "errors.hint.autoInit";
+  if (/(gyros|accels) inconsistent|gyros? not (healthy|calibrated)|accels? not healthy/i.test(why)) return "errors.hint.imu";
+  return null;
+}
+
 export function errorText(e: unknown): string {
   if (isCoreError(e) && e.code === "mission_rejected") return missionRefusalText(e.detail).text;
   if (isCoreError(e) && e.code === "rejected" && typeof e.detail === "string") {
     const friendly = ftpErrorText(e.detail);
     if (friendly) return friendly;
+    const hint = refusalHint(e.detail);
+    if (hint) return `${t("errors.rejected")}: ${e.detail}. ${t(hint)}`;
     // No reason from the vehicle: say what its answer means.
     const result = /^MAV_RESULT_(\w+)$/.exec(e.detail);
     if (result) {
