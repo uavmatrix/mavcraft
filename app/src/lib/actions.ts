@@ -1,7 +1,7 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
-import { noteParamChanged, onlyFrameParams, noteParamsLoaded, resetFrameBoot, trackReboot } from "./frameReboot";
+import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
@@ -321,6 +321,7 @@ async function handleEvent(e: CoreEvent) {
     }
     case "vehicleFound":
       s.set({ vehicleSeen: true, vehicleLost: false });
+      noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`);
       void core.healthStatus().then((status) => useHealth.setState({ status }), () => {});
       void loadProfile();
       if (useApp.getState().demo) onDemoVehicle();
