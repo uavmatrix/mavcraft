@@ -1125,8 +1125,15 @@ impl Gcs {
                     // Keep the type current: the same id can come back as
                     // another vehicle (a swapped airframe on the same radio).
                     if let MavMessage::HEARTBEAT(h) = msg {
-                        e.firmware = Firmware::from_heartbeat(h.autopilot, e.firmware);
-                        e.class = VehicleClass::from_mav_type(h.mavtype);
+                        let fw = Firmware::from_heartbeat(h.autopilot, e.firmware);
+                        let class = VehicleClass::from_mav_type(h.mavtype);
+                        // Parameters kept from when it was active belong to
+                        // the old vehicle: never hand them to the new one.
+                        if fw != e.firmware || class != e.class {
+                            e.params = None;
+                        }
+                        e.firmware = fw;
+                        e.class = class;
                     }
                     // iNav and Betaflight (MSP bridge) name themselves here.
                     if let MavMessage::AUTOPILOT_VERSION(v) = msg {
@@ -1516,9 +1523,17 @@ impl Gcs {
             let mut f = self.inner.fleet.lock().unwrap();
             let old_comp = self.inner.target_comp.load(Ordering::SeqCst);
             // Park the old vehicle's parameters if they are complete.
+            // Only while they are still that vehicle's: its entry follows
+            // its HEARTBEAT, so a vehicle of another kind now behind the
+            // same id (a swapped airframe) must not get the old store back.
             let old_params = std::mem::take(&mut *self.inner.params.lock().unwrap());
+            let old_class = self.inner.state.lock().unwrap().telemetry.class;
             if let Some(e) = f.vehicles.get_mut(&old) {
-                if old_params.total > 0 && old_params.len() >= old_params.total {
+                if old_params.total > 0
+                    && old_params.len() >= old_params.total
+                    && old_params.firmware == e.firmware
+                    && old_class == Some(e.class)
+                {
                     e.params = Some(old_params);
                 }
             }

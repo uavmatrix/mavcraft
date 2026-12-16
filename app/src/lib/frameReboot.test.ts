@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bootValues, noteParamChanged, noteParamsLoaded, pendingFrameParams, resetFrameBoot, trackReboot, useFrameBoot } from "./frameReboot";
+import { bootValues, noteParamChanged, noteParamsLoaded, noteVehicleKind, pendingFrameParams, resetFrameBoot, trackReboot, useFrameBoot } from "./frameReboot";
 
 const p = (v: Record<string, number>) => Object.fromEntries(Object.entries(v).map(([k, value]) => [k, { value }]));
 const pending = (sysid: number, params: Record<string, number>) => pendingFrameParams(useFrameBoot.getState().booted[sysid], p(params));
@@ -106,5 +106,20 @@ describe("QuadPlane frame reboot", () => {
     noteParamChanged(1, "Q_FRAME_CLASS", 1, 2);
     noteParamsLoaded(1, p({ Q_FRAME_CLASS: 2 }));
     expect(pending(1, { Q_FRAME_CLASS: 2 })).toEqual(["Q_FRAME_CLASS"]);
+  });
+});
+
+describe("another vehicle behind the same id", () => {
+  it("forgets what the old one booted with", () => {
+    resetFrameBoot();
+    expect(noteVehicleKind(7, "ardupilot:copter")).toBe(false);
+    noteParamsLoaded(7, p({ SCHED_LOOP_RATE: 400 }) as never);
+    expect(noteVehicleKind(7, "ardupilot:copter")).toBe(false);
+    expect(useFrameBoot.getState().booted[7]).toEqual({ SCHED_LOOP_RATE: 400 });
+    // A plane at the same id: its 50 Hz is not a pending change.
+    expect(noteVehicleKind(7, "ardupilot:plane")).toBe(true);
+    expect(useFrameBoot.getState().booted[7]).toBeUndefined();
+    noteParamsLoaded(7, p({ SCHED_LOOP_RATE: 50 }) as never);
+    expect(pending(7, { SCHED_LOOP_RATE: 50 })).toEqual([]);
   });
 });

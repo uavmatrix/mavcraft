@@ -1,7 +1,7 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
-import { noteParamChanged, onlyFrameParams, noteParamsLoaded, resetFrameBoot, trackReboot } from "./frameReboot";
+import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
@@ -180,6 +180,9 @@ export async function loadProfile() {
   useApp.getState().set({ modes: [], profile: null });
   const p = await core.vehicleProfile().catch(() => null);
   if (turn !== profileTurn) return;
+  const sysid = useApp.getState().t?.sysid;
+  // Another kind of vehicle: parameter replies still on their way are the old one's.
+  if (p?.kind && sysid && noteVehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`)) vehicleSwitches.n++;
   useApp.getState().set({ profile: p, modes: p?.kind && p.commands.supported ? p.modes : [] });
 }
 
@@ -331,6 +334,9 @@ async function handleEvent(e: CoreEvent) {
     }
     case "vehicleFound":
       s.set({ vehicleSeen: true, vehicleLost: false });
+      // Another kind of vehicle behind this id: parameter replies still on
+      // their way (paramsLoaded below) are the old one's, so drop them.
+      if (noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`)) vehicleSwitches.n++;
       void core.healthStatus().then((status) => useHealth.setState({ status }), () => {});
       void loadProfile();
       if (useApp.getState().demo) onDemoVehicle();
