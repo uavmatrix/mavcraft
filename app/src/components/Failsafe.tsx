@@ -95,7 +95,8 @@ function ApFailsafe() {
 
       <Section id="return" title={t("failsafe.return")} summary={rtlAlt === undefined ? undefined : `${Math.round(rtlAlt / 100)} m`}>
         <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={300} />
-        <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={0.01} step={1} min={0} />
+        {/* Copter's RTL_SPEED is in cm/s, Rover's (and boat's) in m/s. */}
+        <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={rtlSpeedScale(cls)} step={rtlSpeedScale(cls) === 1 ? 0.1 : 1} min={0} />
         <ParamNumber name="RTL_LOIT_TIME" label={t("failsafe.rtlLoiter")} unit="s" scale={0.001} step={1} min={0} />
         <ParamNumber name="LAND_SPEED" label={t("failsafe.landSpeed")} unit="m/s" scale={0.01} step={0.1} min={0.3} max={2} />
       </Section>
@@ -178,6 +179,9 @@ function NoBatteryMonitor() {
   const has = useApp((s) => "BATT_MONITOR" in s.params);
   return <p className="px-3 pb-2 text-xs text-dim leading-relaxed">{t(has ? "failsafe.noBattMonitor" : "failsafe.noBattParams")}</p>;
 }
+
+/** RTL_SPEED to m/s: Copter keeps it in cm/s, Rover (boats too) in m/s. */
+export const rtlSpeedScale = (cls: string | undefined) => (cls === "rover" || cls === "boat" ? 1 : 0.01);
 
 // Every name the sections above read, to tell whether the vehicle uses them at all.
 const AP_NAMES = ["BATT_LOW_VOLT", "BATT_FS_LOW_ACT", "BATT_CRT_VOLT", "BATT_FS_CRT_ACT", "BATT_LOW_MAH", "BATT_CAPACITY", "BATT_MONITOR", "FS_THR_ENABLE", "FS_THR_VALUE", "FS_GCS_ENABLE", "FS_GCS_TIMEOUT", "FS_EKF_ACTION", "FS_EKF_THRESH", "RTL_ALT", "RTL_SPEED", "RTL_LOIT_TIME", "LAND_SPEED", "FENCE_ENABLE", "FENCE_ALT_MAX", "FENCE_RADIUS", "FENCE_ACTION"];
