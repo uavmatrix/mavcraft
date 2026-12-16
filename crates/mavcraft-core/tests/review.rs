@@ -572,6 +572,20 @@ fn ulog_flight() {
     assert_eq!(status(&bad, "vibration"), Status::Fail);
 }
 
+/// A log whose header starts after the vehicle armed: the arming sample is
+/// stamped before t=0, and the timeline starts at 0:00, not "-0:01".
+#[test]
+fn ulog_events_never_before_the_start() {
+    let mut bytes = px4_ulg(1.5);
+    // Logger start 8 s into boot; the vehicle armed at 7 s.
+    bytes[8..16].copy_from_slice(&8_000_000u64.to_le_bytes());
+    let log = open(bytes, "late.ulg");
+    let info = log.info();
+    assert_eq!(info.armed[0][0], 0.0, "{:?}", info.armed);
+    assert!(info.events.iter().all(|e| e.t() >= 0.0));
+    assert!(info.modes.iter().all(|m| m.t0 >= 0.0));
+}
+
 #[test]
 fn rejects_other_files() {
     assert!(ReviewLog::from_bytes("x.bin".into(), b"hello world".to_vec()).is_err());

@@ -539,6 +539,9 @@ impl ULog {
         let mut modes: Vec<ModeSpan> = Vec::new();
         if let Some(nav) = log.column("vehicle_status", "nav_state") {
             for (k, &t) in nav.t.iter().enumerate() {
+                // Samples stamped before the logger started (t=0) happened at
+                // its start as far as the timeline goes: no "-0:01" events.
+                let t = t.max(0.0);
                 let name = nav_state_name(nav.v[k] as u32);
                 if modes.last().is_some_and(|m| m.name == name) {
                     continue;
@@ -557,6 +560,7 @@ impl ULog {
         if let Some(a) = log.column("vehicle_status", "arming_state") {
             let mut since: Option<f64> = None;
             for (k, &t) in a.t.iter().enumerate() {
+                let t = t.max(0.0);
                 let on = a.v[k] as u32 == 2;
                 match (on, since) {
                     (true, None) => {
@@ -583,7 +587,7 @@ impl ULog {
                 (*lvl).min(7)
             };
             ev.push(Event::Text {
-                t: self.rel(*t),
+                t: self.rel(*t).max(0.0),
                 level,
                 text: text.clone(),
             });
