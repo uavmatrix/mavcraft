@@ -110,7 +110,10 @@ pub async fn can_firmware(
     path: String,
     expect: Option<u8>,
 ) -> CmdResult<()> {
-    blocking_for(&state.gcs, expect, move |g| g.can_firmware(bus, node, &path)).await
+    blocking_for(&state.gcs, expect, move |g| {
+        g.can_firmware(bus, node, &path)
+    })
+    .await
 }
 
 #[tauri::command]
