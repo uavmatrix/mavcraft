@@ -1,4 +1,10 @@
 {
+  "scanHelp": "I-scan ang QR code sa Remote Access page ng drone ({{brand}}) para kumonekta.",
+  "scan": {
+    "button": "I-scan ang QR",
+    "denied": "Naka-off ang access sa camera. Payagan ito para sa app na ito sa Android settings para makapag-scan ng QR code.",
+    "notDrone": "Hindi {{brand}} drone ang QR code na iyon. I-scan ang nasa Remote Access page ng drone."
+  },
   "section": "Direktang link ng {{brand}}",
   "sectionSummary": "Sa 4G/5G sa pamamagitan ng Connect ID",
   "help": "Abutin ang sasakyan na may {{brand}} sa 4G/5G o anumang ibang network, nang walang port forwarding o VPN. Sa {{brand}}, buksan ang Remote Access, i-on ito, at kopyahin ang Connect ID ng sasakyan.",
@@ -58,6 +64,20 @@
     "close": "Isara",
     "working": "Binibigyan ang {{name}} ng ID {{to}}…",
     "done": "ID {{to}} na ang {{name}} at kasali na sa fleet.",
-    "failed": "Hindi nagbago ang ID. Subukan ulit, o itakda ang SYSID_THISMAV sa sasakyan."
+    "failed": "Hindi nagbago ang ID. Subukan ulit, o itakda ang SYSID_THISMAV sa sasakyan.",
+    "notStarted": "Hindi nasimulan: {{error}}",
+    "noFree": "Nakuha na ang bawat system ID mula 1 hanggang 250 sa fleet, kaya hindi makapili ang MavCraft ng bakanteng ID para sa {{name}}. Alisin muna ang sasakyang hindi mo na ginagamit.",
+    "which": "Aling drone ang bibigyan ng bagong ID?",
+    "newcomer": "hindi ipinapakita ngayon",
+    "inFleet": "nasa fleet na ngayon",
+    "armedShort": "Naka-arm",
+    "newId": "Bagong ID",
+    "idFree": "bakante",
+    "idRange": "Gumamit ng 1 hanggang 250",
+    "idTaken": "Nakuha na ang {{id}}",
+    "manual": "Palitan nang manu-mano",
+    "manualHelp": "Ipakita ang {{name}} sa fleet at buksan ang Parameters sa ID setting nito",
+    "chip": "Parehong ID sa {{other}}",
+    "chipHelp": "May system ID na {{sysid}} ang drone na ito, tulad ng {{other}}, kaya hindi ito maipakita ng MavCraft. I-click para ayusin."
   }
 }

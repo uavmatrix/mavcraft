@@ -5,8 +5,17 @@
   "title": "ADS-B 应答机",
   "squawk": "应答码",
   "mode": "模式",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "待机", "on": "开启", "alt": "高度", "tx": "发射" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "待机",
+    "on": "开启",
+    "alt": "高度",
+    "tx": "发射"
+  },
   "modeHelp": {
     "standby": "已供电但保持静默：不回复雷达，也不发送 ADS-B out。",
     "on": "回复雷达（模式 A 和 S），并发送不含高度的 ADS-B out。",
@@ -142,7 +151,11 @@
     "special": "始终跟踪",
     "specialHelp": "一架航空器的 ICAO 地址，无论距离远近都会被跟踪（伴飞机）。留空 = 无。",
     "log": "记录流量",
-    "logOpt": { "0": "关闭", "1": "仅始终跟踪的航空器", "2": "全部" },
+    "logOpt": {
+      "0": "关闭",
+      "1": "仅始终跟踪的航空器",
+      "2": "全部"
+    },
     "driver": "驱动",
     "temp": "温度",
     "faults": "故障",

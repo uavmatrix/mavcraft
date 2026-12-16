@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parametria kirjoitettu",
+  "vtol": {
+    "ask": "Nouseeko ja laskeutuuko tämä kone pystysuoraan nostomoottoreilla (QuadPlane, tiltrotor tai tailsitter)?",
+    "yes": "Kyllä, se nousee pystysuoraan",
+    "yesConfirm": "Napsauta uudelleen kytkeäksesi VTOL:n päälle (Q_ENABLE = 1)",
+    "no": "Ei? Ei muutettavaa: paina Seuraava.",
+    "after": "Kyllä asettaa Q_ENABLE:n arvoon 1. VTOL-asetukset (runko, nostomoottorit, silmukkataajuus) ilmestyvät, kun autopilot käynnistyy uudelleen; sitten ohjattu toiminto lisää QuadPlane-vaiheet.",
+    "enabled": "VTOL kytketty päälle. Käynnistä autopilot uudelleen asettaaksesi nostomoottorit.",
+    "on": "VTOL on päällä (Q_ENABLE = 1). Aseta nostomoottorin runko Runko-sivulla.",
+    "toFrame": "Avaa Runko",
+    "noParam": "Tämä koneen laiteohjelmisto on käännetty ilman QuadPlane-tukea."
+  },
+  "loop": {
+    "lead": "Kuinka usein autopilot ajaa säätösilmukkansa. ArduPlane ei armaa QuadPlanea alle 100 Hz:n, ja asettaa 300 Hz itse, kun VTOL kytketään päälle.",
+    "param": "Pääsilmukan taajuus",
+    "tooLow": "{{rate}} Hz on alle 100 Hz: ajoneuvo ei armaudu („quadplane needs SCHED_LOOP_RATE >= 100”).",
+    "set": "Aseta {{rate}} Hz",
+    "sizes": "Useimmat QuadPlanet eivät tarvitse yli 300 Hz. Hyvin pienet (alle 1 kg) saattavat hyötyä 400 Hz:stä; raskaammat vain kasvattavat lokeja. Käynnistä uudelleen muutoksen jälkeen."
+  },
+  "hover": {
+    "lead": "Virittämättömän QuadPlanen ensimmäinen lentoonlähtö on sen riskialttein hetki. Nämä arvot pitävät ensimmäisen leijunnan lempeänä.",
+    "mixMan": "Manuaalinen kaasusekoitus",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 ensimmäisille lennoille.",
+    "thstHover": "Leijuntakaasu",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 tai alempi kuin odotettu leijuntakaasu; matala on turvallinen. Se opitaan myöhemmin lennossa.",
+    "use": "Käytä ensilennon arvoja ({{values}})",
+    "alreadySet": "Ensilennon arvot on asetettu",
+    "before": "Ennen lentoa",
+    "prep": {
+      "1": "Tarkista moottorien järjestys ja suunta Moottoritesti-sivulla sekä että oikea runko on asetettu.",
+      "2": "Tarkista, että moottorit pyörivät siististi kohdassa Q_M_SPIN_ARM ja antavat hieman työntövoimaa kohdassa Q_M_SPIN_MIN.",
+      "3": "Kalibroi radio ja aseta armaus-/disarmauskytkin, ja testaa se.",
+      "4": "Valitse tyyni päivä. Pidä katsojat ja itsesi turvallisen etäisyyden päässä."
+    },
+    "flight": "Ensimmäinen leijunta, QSTABILIZE-tilassa",
+    "steps": {
+      "1": "Vaihda QSTABILIZE-tilaan. Älä lähde ilmaan QHOVER-tilassa ennen kuin korkeuden pito on kokeiltu lennossa.",
+      "2": "Armaa, sitten disarmaa heti tarkistaaksesi disarmauksen toimivuuden.",
+      "3": "Armaa uudelleen ja nosta kaasua hitaasti tarkkaillen värinää.",
+      "4": "Heti kun se nousee ilmaan, laske se varovasti takaisin ja disarmaa.",
+      "5": "Jos se näytti vakaalta, nouse uudelleen ja leiju noin 1 m korkeudella.",
+      "6": "Anna pieniä (noin 5°) kierto- ja kallistusliikkeitä.",
+      "7": "Laskeudu heti, jos se värisee. Laske nopeusvahvistuksia (Q_A_RAT_*) ennen uutta yritystä."
+    },
+    "source": "ArduPilotin QuadPlane-viritysprosessista (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune nostaa VTOL-nopeusvahvistuksia lennossa, kunnes näkee värinän, ja vetää ne sitten takaisin. Se toimii vain QHOVER-, QLOITER- ja GUIDED-tiloissa.",
+    "enable": "Kytke Quicktune päälle",
+    "axes": "Viritettävät akselit",
+    "axis": {
+      "roll": "Kierto",
+      "pitch": "Kallistus",
+      "yaw": "Suuntaus"
+    },
+    "switch": "Quicktune-kytkin:",
+    "threePos": "(3 asentoa: alhaalla pysäyttää ja palauttaa, keskellä virittää, ylhäällä tallentaa)",
+    "twoPos": "(2 asentoa: ylhäällä virittää, alhaalla pysäyttää ja palauttaa; vain automaattinen tallennusaika tallentaa)",
+    "switchKind": "Kytkimen tyyppi (QWIK_OPTIONS):",
+    "kind3": "3-asentoinen",
+    "kind2": "2-asentoinen",
+    "noAutoSave": "2-asentoinen kytkin ei voi tallentaa viritystä: aseta alla Automaattinen tallennus, tai vahvistukset palautuvat, kun vaihdat alas tai laskeudut.",
+    "noSwitch": "Mikään RC-kytkin ei vielä käynnistä Quicktunea (RCx_OPTION 181). Valitse vapaa 3-asentoinen kytkinkanava (2-asentoinen kytkin toimii myös, kun asetat kytkimen tyypin ja automaattisen tallennusajan):",
+    "pick": "Kanava…",
+    "channel": "RC{{n}} (nyt: {{now}})",
+    "useChannel": "Käytä Quicktunelle",
+    "autoSave": "Automaattinen tallennus jälkeen",
+    "autoSaveHelp": "Tallentaa viritykset näin monen sekunnin kuluttua viritysten päätyttyä. 0 = tallenna kytkimen ylä-asennolla.",
+    "flight": "Virityslento",
+    "steps": {
+      "1": "Valitse tyyni päivä ja avoin alue hyvällä GPS:llä. Seuraa viestejä: viritys ilmoittaa niihin.",
+      "2": "Aseta Quicktune-kytkin alas, sitten armaa ja nouse QLOITER-tilassa. Nouse noin 3 m korkeuteen.",
+      "3": "Siirrä kytkin viritykseen. Sauvojen liikuttaminen keskeyttää virityksen; se jatkuu muutaman sekunnin kuluttua, kun sauvat ovat keskellä.",
+      "4": "Jos se värisee voimakkaasti, aseta kytkin alas pysäyttääksesi ja palataksesi vanhoihin vahvistuksiin. Se pysähtyy myös itsestään, jos se kallistuu enemmän kuin QWIK_ANGLE_MAX.",
+      "5": "Kun se ilmoittaa valmistuneensa, aseta kytkin ylös tallentaaksesi (tai odota automaattista tallennusta).",
+      "6": "Laskeudu ja disarmaa."
+    },
+    "source": "ArduPilotin VTOL Quicktune -sivulta (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Paluussa (RTL) kone nousee tai laskee tähän korkeuteen kodin yläpuolella ja lentää takaisin. Aseta se puiden, mastojen ja ympäröivien mäkien yläpuolelle.",
+    "alt": "Paluukorkeus",
+    "altHelp": "Kodin yläpuolella. -1 säilyttää nykyisen korkeuden. Kokoontumispisteet käyttävät omaa korkeuttaan.",
+    "vtol": "QuadPlane-paluu",
+    "qMode": "VTOL-laskeutuminen paluussa",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Pois: kierrä kotia koneena",
+      "1": "Vaihda QRTL-tilaan kodin lähellä",
+      "2": "VTOL-lähestyminen",
+      "3": "Aina QRTL RTL:n sijaan"
+    },
+    "qAlt": "QRTL-korkeus",
+    "qAltHelp": "Korkeus, johon QRTL menee ensin (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Ennen servojen käynnistämistä ensimmäistä kertaa: tarkista, ettei mikään moottori ole kahdessa lähdössä, ja rajoita ohjauspinnat, jotta väärä trimmi tai suunta ei aja servoa päätepysäyttimeen. Aseta trimmit ja suunnat myöhemmin.",
+    "duplicate": "{{fn}} on useammassa kuin yhdessä lähdössä: {{outs}}. Jokaisella moottorilla on oltava oma lähtö.",
+    "travelLead": "Ohjauspinnan liike ({{n}} lähtöä):",
+    "safe": "Rajoita {{min}}–{{max}} µs, trimmi {{trim}}",
+    "safeDone": "Rajoitettu 1400–1600 µs:iin",
+    "default": "Täysi liike {{min}}–{{max}} µs, trimmi {{trim}}",
+    "defaultDone": "Täydessä liikkeessä 1100–1900 µs",
+    "confirm": "Napsauta uudelleen kirjoittaaksesi {{n}} arvoa",
+    "vtolTitle": "VTOL-lähdöt",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) ja kallistuvat roottorit (Q_TILT_ENABLE) ovat molemmat päällä. ArduPlane pysähtyy käynnistyessään viestiin „set TAILSIT_ENABLE 0 or TILT_ENABLE 0”. Pidä yksi:",
+    "keepTilt": "Se on tiltrotor",
+    "keepTailsitter": "Se on tailsitter",
+    "singleDual": "Single/Dual-runko (Q_FRAME_CLASS 10) on joko tailsitter tai bicopter-tiltrotor (Q_TILT_TYPE 3). Kumpi se on?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bicopter-tiltrotor",
+    "bicopterReadAgain": "Kallistuvat roottorit ovat päällä, mutta Q_TILT_TYPE:a ei ole vielä luettu. Valitse Bicopter uudelleen asettaaksesi sen arvoon 3 ennen uudelleenkäynnistystä, tai tailsitter kytkeytyy päälle myös käynnistyksessä.",
+    "tiltOff": "{{outs}} ohjaavat kallistusservoa, mutta kallistuvat roottorit ovat pois päältä (Q_TILT_ENABLE 0).",
+    "tiltOn": "Kytke kallistuvat roottorit päälle",
+    "mask": "Kallistuvat moottorit (Q_TILT_MASK):",
+    "maskEmpty": "Kallistuvat roottorit ovat päällä, mutta yhtäkään moottoria ei ole merkitty kallistuvaksi (Q_TILT_MASK 0). Rastita kallistuvat moottorit:",
+    "motor": "Moottori {{n}}"
+  }
+}

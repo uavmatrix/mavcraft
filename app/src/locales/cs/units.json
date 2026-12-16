@@ -1,0 +1,27 @@
+{
+  "title": "Jednotky",
+  "preset": "Systém",
+  "presets": {
+    "metric": "Metrické",
+    "imperial": "Imperiální",
+    "aviation": "Letecké"
+  },
+  "presetHelp": "Letecké: stopy pro výšku, uzly a ft/min, metry pro vzdálenost.",
+  "custom": "Vlastní",
+  "dist": "Vzdálenost",
+  "alt": "Výška",
+  "speed": "Rychlost",
+  "vspeed": "Rychlost stoupání",
+  "temp": "Teplota",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

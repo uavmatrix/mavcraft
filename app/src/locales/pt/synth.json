@@ -1,0 +1,39 @@
+{
+  "title": "Visão sintética",
+  "help": "O mapa que você usa, sobreposto ao terreno e visto a partir do veículo. Terreno e edifícios vêm das configurações da visão 3D acima, sempre na altura real. Os tiles 3D do Google não são usados aqui (cada carregamento é uma sessão cobrada).",
+  "behindHud": "Terreno atrás do HUD",
+  "behindHudHelp": "Onde o HUD não tem vídeo por baixo, mostra o terreno à frente em vez de céu e chão simples. Ele se alinha com o horizonte e a escada de arfagem do HUD.",
+  "camera": "Câmera de terreno",
+  "cameraHelp": "Uma visão de câmera do terreno, mostrada como um fluxo de vídeo: no painel principal, como um bloco ou em sua própria janela. O campo de visão e a inclinação abaixo se aplicam a ela.",
+  "show": "Mostrar visão do terreno",
+  "shown": "Mostrando",
+  "name": "Visão do terreno (sintética)",
+  "kind": "sintética",
+  "tag": "Sintética",
+  "waiting": "Aguardando a posição do veículo…",
+  "settings": "Configurações da visão sintética…",
+  "fov": "Campo de visão",
+  "fovHelp": "Igualar ao HUD mantém o terreno na escada de arfagem do HUD. Personalizado: o campo de visão horizontal da sua câmera.",
+  "matchHud": "Igualar ao HUD",
+  "custom": "Personalizado",
+  "tiltFrom": "Inclinação da câmera",
+  "tiltSource": {
+    "fixed": "Fixa",
+    "servo": "Saída de servo",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Inclinada a partir do nariz em um ângulo definido (negativo aponta para baixo), como uma câmera FPV fixa.",
+    "servo": "Inclinação lida de uma saída de servo que aciona a inclinação da câmera, por dois pontos de calibração.",
+    "gimbal": "Segue a arfagem e a guinada reportadas pelo gimbal, mantida nivelada como uma câmera estabilizada."
+  },
+  "tilt": "Inclinação",
+  "servo": "Saída de servo",
+  "servoNow": "agora {{pwm}} µs → {{tilt}}°",
+  "servoNone": "sem sinal",
+  "low": "Extremidade baixa: PWM e inclinação",
+  "high": "Extremidade alta: PWM e inclinação",
+  "servoFallback": "Sem sinal nessa saída, a câmera olha reto para a frente.",
+  "mission": "Trajeto da missão",
+  "traffic": "Outros veículos e tráfego"
+}

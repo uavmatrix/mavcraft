@@ -1,0 +1,18 @@
+{
+  "addHere": "Thêm điểm dẫn đường tại đây",
+  "addHereHint": "Ở cuối kế hoạch; Ghi sẽ gửi đi",
+  "edit": "Sửa",
+  "editHint": "Mở dòng của nó trong bảng nhiệm vụ",
+  "editInPlan": "Sửa trong Kế hoạch",
+  "altitude": "Độ cao",
+  "set": "Đặt",
+  "type": "Đổi loại",
+  "insertBefore": "Chèn điểm dẫn đường trước",
+  "insertAfter": "Chèn điểm dẫn đường sau",
+  "moveEarlier": "Dời lên trước",
+  "moveLater": "Dời xuống sau",
+  "flyFromHere": "Bay nhiệm vụ từ đây",
+  "flyFromHereHint": "Đặt mục này làm mục hiện tại của phương tiện",
+  "writeFirst": "Ghi hoặc Đọc kế hoạch trước: phương tiện có thể đang giữ một kế hoạch khác",
+  "delete": "Xóa"
+}

@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Pokaż mapę płasko (2D) lub w 3D z terenem",
+  "camera": {
+    "free": "Swobodna",
+    "follow": "Podążanie",
+    "chase": "Pościg",
+    "pilot": "Pilot",
+    "top": "Z góry"
+  },
+  "cameraHelp": {
+    "free": "Przesuwaj kamerę samodzielnie",
+    "follow": "Porusza się z pojazdem, pod ustawionym kątem",
+    "chase": "Za pojazdem, patrząc w kierunku lotu",
+    "pilot": "Z pojazdu, patrząc przed siebie",
+    "top": "Prosto w dół nad pojazdem"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Warstwy",
+  "layersTitle": "Ustawienia widoku 3D: teren, budynki i twoje klucze",
+  "chip": "Teren ×{{x}} · Budynki: {{b}}",
+  "buildingsShort": {
+    "none": "brak",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "nachylenie {{v}}°",
+  "north": "Ustaw widok na północ",
+  "zoomIn": "Przybliż",
+  "zoomOut": "Oddal",
+  "dragHint": "Przeciągnij pinezki w górę lub w dół, aby ustawić wysokość · Shift-przeciągnięcie, aby przesunąć · Kliknij, aby dodać",
+  "loading": "Ładowanie 3D…",
+  "noWebgl": "Widok 3D wymaga WebGL, którego ten komputer nie obsługuje.",
+  "back2d": "Wróć do 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain wymaga twojego klucza: wyświetlam darmowy teren",
+    "buildingsKey": "Budynki wymagają twojego klucza: dodaj go w Mapa › Widok 3D",
+    "terrainFailed": "Źródło terenu nie odpowiedziało: wyświetlam darmowy teren",
+    "buildingsFailed": "Budynki się nie załadowały: sprawdź klucz w Mapa › Widok 3D"
+  },
+  "leg": "Odcinek {{from}} → {{to}} przechodzi {{clear}} nad: {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "ziemią",
+    "building": "budynkami"
+  },
+  "fix": "Podnieś WP {{seq}} do {{z}}",
+  "more": "+{{count}} więcej",
+  "clearBadge": "{{v}} wolne",
+  "clearBadgeTitle": "Ten odcinek zbliża się do ziemi lub budynków bliżej niż minimalny prześwit",
+  "usageWarn": "Google 3D: {{used}} z {{limit}} sesji w tym miesiącu",
+  "section": "Widok 3D",
+  "sectionHelp": "Domyślnie za darmo: mapa jest nałożona na wysokości, których aplikacja już używa. Budynki wymagają własnego klucza.",
+  "terrain": "Teren (kształt terenu)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Bezpłatne · domyślne · w pamięci podręcznej, działa offline",
+    "cesium": "Wymaga tokenu Cesium ion"
+  },
+  "exaggeration": "Przewyższenie",
+  "exaggerationHelp": "Rysuje wzniesienia wyżej, by lepiej odczytać teren. Wysokości podawane liczbowo pozostają prawdziwe.",
+  "buildings": "Budynki i powierzchnia 3D",
+  "buildingsName": {
+    "none": "Brak",
+    "osm": "Budynki OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Płaska mapa nałożona na teren",
+    "osm": "Szare bryły, na całym świecie · token Cesium ion",
+    "google": "Siatka miasta i terenu z teksturami · twój klucz Google Maps · tylko mapa 3D, nie za HUD"
+  },
+  "freeTier": "Darmowy poziom",
+  "paidByYou": "Płatne przez ciebie",
+  "keys": "Twoje klucze",
+  "cesiumKey": "Token Cesium ion",
+  "googleKey": "Klucz Google Maps Platform",
+  "cesiumHelp": "Plan Community Cesium jest darmowy do użytku osobistego i niekomercyjnego. Firmy potrzebują komercyjnego planu Cesium.",
+  "googleHelp": "Google rozlicza twoje własne konto. Włącz Map Tiles API dla klucza. Jedna sesja mapy trwa do 3 h. Kafelki Google są tylko strumieniowane i nigdy nie zapisywane do użytku offline.",
+  "paste": "Wklej klucz",
+  "test": "Testuj",
+  "save": "Zapisz",
+  "remove": "Usuń",
+  "result": {
+    "ok": "działa",
+    "bad": "odrzucony",
+    "offline": "brak odpowiedzi"
+  },
+  "keychain": "Klucze pozostają w pęku kluczy tego komputera i trafiają tylko do Cesium lub Google, nigdy do UAVmatrix.",
+  "session": "Ten komputer nie ma pęku kluczy: klucz jest przechowywany do zamknięcia aplikacji.",
+  "usage": "W tym miesiącu (z tego komputera)",
+  "usageLine": "{{google}} sesji Google · {{ion}} załadowań Cesium ion",
+  "limit": "Mój miesięczny budżet sesji Google",
+  "warn": "Ostrzegaj powyżej 80 % budżetu"
+}

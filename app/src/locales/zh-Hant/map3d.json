@@ -1,0 +1,97 @@
+{
+  "switchTitle": "以平面 (2D) 顯示地圖，或以 3D 含地形顯示",
+  "camera": {
+    "free": "自由",
+    "follow": "跟隨",
+    "chase": "追逐",
+    "pilot": "駕駛員",
+    "top": "俯視"
+  },
+  "cameraHelp": {
+    "free": "自行移動視角",
+    "follow": "依您設定的角度跟隨載具移動",
+    "chase": "位於載具後方，朝飛行方向看",
+    "pilot": "從載具位置朝前方看",
+    "top": "正上方俯視載具"
+  },
+  "cameraTitle": "視角",
+  "layers": "圖層",
+  "layersTitle": "3D 視圖設定：地形、建築與您的金鑰",
+  "chip": "地形 ×{{x}} · 建築：{{b}}",
+  "buildingsShort": {
+    "none": "無",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "離地 {{v}}",
+  "tilt": "俯仰 {{v}}°",
+  "north": "將視角朝向北方",
+  "zoomIn": "放大",
+  "zoomOut": "縮小",
+  "dragHint": "拖曳標記可調整高度 · Shift 拖曳可移動 · 點擊可新增",
+  "loading": "正在載入 3D…",
+  "noWebgl": "3D 視圖需要 WebGL，但此電腦不支援。",
+  "back2d": "返回 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain 需要您的金鑰：目前顯示免費地形",
+    "buildingsKey": "建築需要您的金鑰：請在「地圖 › 3D 視圖」中新增",
+    "terrainFailed": "地形來源無回應：目前顯示免費地形",
+    "buildingsFailed": "建築未能載入：請在「地圖 › 3D 視圖」中檢查您的金鑰"
+  },
+  "leg": "航段 {{from}} → {{to}} 在{{what}}上方通過，間距 {{clear}}（最小 {{min}}）。",
+  "what": {
+    "terrain": "地面",
+    "building": "建築物"
+  },
+  "fix": "將航點 {{seq}} 提高至 {{z}}",
+  "more": "另外 {{count}} 個",
+  "clearBadge": "{{v}} 淨空",
+  "clearBadgeTitle": "此航段與地面或建築的距離小於最小淨空距離",
+  "usageWarn": "Google 3D：本月已使用 {{used}} / {{limit}} 次工作階段",
+  "section": "3D 視圖",
+  "sectionHelp": "預設免費：地圖會覆蓋在本應用程式已使用的高程資料上。建築需要您自己的金鑰。",
+  "terrain": "地形（地面外形）",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "免費 · 預設 · 會快取，可離線使用",
+    "cesium": "需要您的 Cesium ion 權杖"
+  },
+  "exaggeration": "誇大比例",
+  "exaggerationHelp": "將山丘繪製得更高，以便更清楚辨識地面。數值上的高度保持真實。",
+  "buildings": "建築與 3D 表面",
+  "buildingsName": {
+    "none": "無",
+    "osm": "OSM 建築",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "平面地圖覆蓋於地形上",
+    "osm": "全球灰色方塊 · Cesium ion 權杖",
+    "google": "有紋理的城市與地形網格 · 您的 Google Maps 金鑰 · 僅限 3D 地圖，不在 HUD 後方"
+  },
+  "freeTier": "免費方案",
+  "paidByYou": "由您付費",
+  "keys": "您的金鑰",
+  "cesiumKey": "Cesium ion 權杖",
+  "googleKey": "Google Maps Platform 金鑰",
+  "cesiumHelp": "Cesium 的社群方案供個人及非商業用途免費使用。公司需使用 Cesium 的商業方案。",
+  "googleHelp": "費用由 Google 計入您自己的帳戶。請為此金鑰啟用 Map Tiles API。一次地圖工作階段最長可持續 3 小時。Google 圖磚僅供串流，絕不會儲存供離線使用。",
+  "paste": "貼上金鑰",
+  "test": "測試",
+  "save": "儲存",
+  "remove": "移除",
+  "result": {
+    "ok": "正常",
+    "bad": "遭拒",
+    "offline": "無回應"
+  },
+  "keychain": "金鑰只保存在此電腦的鑰匙圈中，且只會傳送至 Cesium 或 Google，絕不會傳送至 UAVmatrix。",
+  "session": "此電腦沒有鑰匙圈：金鑰會保留到應用程式關閉為止。",
+  "usage": "本月（此電腦的用量）",
+  "usageLine": "Google 工作階段 {{google}} 次 · Cesium ion 載入 {{ion}} 次",
+  "limit": "我的每月 Google 工作階段預算",
+  "warn": "超過預算的 80% 時提醒我"
+}

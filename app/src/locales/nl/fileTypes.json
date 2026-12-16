@@ -1,0 +1,10 @@
+{
+  "title": "Geopende bestanden",
+  "what": "Telemetrielogs (.tlog), vluchtlogs (.bin, .ulg) en missies (.plan, .waypoints) openen hier wanneer je er dubbelklikt: logs in Logboekreview, missies in Plan.",
+  "makeDefault": "Standaardapp voor logs",
+  "choose": "Kiezen…",
+  "windowsHelp": "Windows laat alleen jou de standaardapp wijzigen. Kies op de pagina die opent {{name}} voor .tlog, .bin en .ulg. Of klik rechts op een log › Openen met › {{name}}, en vink Altijd aan.",
+  "macHelp": "Selecteer in Finder een .tlog-bestand en druk op ⌘I. Kies onder Openen met {{name}}, en klik daarna op Alles wijzigen. Doe hetzelfde voor .bin en .ulg.",
+  "linuxHelp": "Klik rechts op een .tlog-bestand › Openen met › {{name}}, en stel het in als standaard (geïnstalleerd .deb- of .rpm-pakket).",
+  "notWhileArmed": "{{name}} is niet geopend terwijl het voertuig gearmd is. Open het via Tools › Logs of Plan na de landing."
+}

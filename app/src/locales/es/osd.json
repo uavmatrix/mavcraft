@@ -44,8 +44,10 @@
   "discard": "Descartar",
   "write": "Escribir",
   "writeN_one": "Escribir {{count}} cambio",
+  "writeN_many": "Escribir {{count}} cambios",
   "writeN_other": "Escribir {{count}} cambios",
   "written_one": "Se escribió {{count}} ajuste del OSD",
+  "written_many": "Se escribieron {{count}} ajustes de OSD",
   "written_other": "Se escribieron {{count}} ajustes del OSD",
   "armed": "Desarme para escribir el diseño del OSD",
   "thisScreen": "Pantalla {{n}}",
@@ -168,5 +170,6 @@
   },
   "noItemsYet": "El vehículo muestra los elementos de esta pantalla cuando está activada: escriba el cambio y luego reinicie el vehículo.",
   "overlap_one": "{{count}} elemento se superpone con otro: {{items}}",
+  "overlap_many": "{{count}} elementos se superponen: {{items}}",
   "overlap_other": "{{count}} elementos se superponen: {{items}}"
 }

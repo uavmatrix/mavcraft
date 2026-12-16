@@ -1,0 +1,38 @@
+{
+  "lead": "Vad varje seriell port på flygkontrollen pratar med: telemetriradios och companion-datorer (MAVLink), GPS, RC-mottagare, ESC-telemetri med mera. Ändringar gäller efter omstart.",
+  "board": "Kort",
+  "unknownBoard": "okänt",
+  "thisLink": "Den här länken:",
+  "finding": "letar efter porten…",
+  "notFound": "porten okänd",
+  "found": {
+    "probe": "kontrollerad mot farkosten",
+    "usb": "USB-anslutning",
+    "unknown": "kunde inte avgöras"
+  },
+  "checkAgain": "Kontrollera igen",
+  "unknownHelp": "MavCraft kunde inte avgöra vilken port den här länken går genom (en port kan ignorera begäran om strömhastighet). Varje MAVLink-port behandlas som om den kan bära den: kontrollera innan du ändrar en.",
+  "note": {
+    "rcinTwice": "Mer än en port är satt till RCIN. ArduPilot läser RC-mottagaren från endast en port.",
+    "usbNotMavlink": "SERIAL0 (oftast USB) är inte satt till MAVLink, så en markstation kan inte ansluta över USB.",
+    "noMavlink": "Ingen port är satt till MAVLink: ingen markstation kan ansluta efter en omstart."
+  },
+  "rebootPending": "Starta om för att tillämpa ändringarna på {{ports}}.",
+  "rebootConfirm": "Starta om flygkontrollen nu? Länken bryts i några sekunder.",
+  "reboot": "Starta om",
+  "port": "Port",
+  "connector": "Kontakt",
+  "protocol": "Protokoll",
+  "baud": "Baud",
+  "options": "Alternativ",
+  "noOptions": "Ingen",
+  "pendingOne": "Ändrat: gäller efter omstart",
+  "channelHelp": "MAVLink-kanal: dess strömhastigheter är parametrarna SRn (4.7: MAVn+1)",
+  "autoBaud": "Det här protokollet känner själv av baud-hastigheten; inställningen används inte.",
+  "thisLinkChip": "Den här länken",
+  "lockedHelp": "MavCraft är ansluten via den här porten. Lås upp för att ändra den.",
+  "unlockedHelp": "Olåst: en ändring kan bryta den här länken efter omstart. Klicka för att låsa igen.",
+  "maybeChip": "Kan vara den här länken",
+  "maybeHelp": "MavCraft kunde inte avgöra vilken port den är ansluten via, och den här porten talar MAVLink.",
+  "footer": "Kontaktnamnen kommer från ArduPilots kortdefinition för kortet. Kort från andra tillverkare kan ha andra namn tryckta på höljet."
+}

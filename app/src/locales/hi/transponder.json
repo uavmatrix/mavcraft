@@ -5,8 +5,17 @@
   "title": "ADS-B ट्रांसपोंडर",
   "squawk": "Squawk",
   "mode": "मोड",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "स्टैंडबाय", "on": "चालू", "alt": "ऊँचाई सहित", "tx": "ट्रांसमिट" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "स्टैंडबाय",
+    "on": "चालू",
+    "alt": "ऊँचाई सहित",
+    "tx": "ट्रांसमिट"
+  },
   "modeHelp": {
     "standby": "पावर है पर चुप: रडार को कोई उत्तर नहीं और ADS-B out नहीं।",
     "on": "रडार (मोड A और S) को उत्तर देता है और ADS-B out भेजता है, ऊँचाई के बिना।",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "कोई ट्रांसपोंडर नहीं",
     "off": "अक्षम",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "uAvionix पिंग (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "हमेशा ट्रैक करें",
     "specialHelp": "किसी एक विमान का ICAO पता, जो किसी भी दूरी पर ट्रैक होगा (चेज़ प्लेन)। खाली = कोई नहीं।",
     "log": "ट्रैफ़िक लॉग करें",
-    "logOpt": { "0": "बंद", "1": "केवल हमेशा-ट्रैक वाला विमान", "2": "सभी" },
+    "logOpt": {
+      "0": "बंद",
+      "1": "केवल हमेशा-ट्रैक वाला विमान",
+      "2": "सभी"
+    },
     "driver": "ड्राइवर",
     "temp": "तापमान",
     "faults": "खराबियाँ",

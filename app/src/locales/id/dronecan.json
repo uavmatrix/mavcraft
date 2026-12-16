@@ -98,7 +98,7 @@
   "loadingParams": "Membaca parameter node…",
   "noParams": "Node tidak mengirim parameternya. Coba lagi dengan tombol muat ulang.",
   "was": "sebelumnya {{value}}",
-  "default": "default {{value}}",
+  "default": "bawaan {{value}}",
   "bad": {
     "number": "Bukan angka",
     "whole": "Harus bilangan bulat",

@@ -1,0 +1,10 @@
+{
+  "title": "Mga bukas na file",
+  "what": "Mga telemetry log (.tlog), flight log (.bin, .ulg) at mission (.plan, .waypoints) ay bumubukas dito kapag dinoble-click: ang mga log sa Log review, ang mga mission sa Plan.",
+  "makeDefault": "Default na app para sa mga log",
+  "choose": "Pumili…",
+  "windowsHelp": "Ikaw lang ang puwedeng magpalit ng default na app sa Windows. Sa pahinang bubukas, piliin ang {{name}} para sa .tlog, .bin at .ulg. O i-right-click ang log › Open with › {{name}}, at lagyan ng tsek ang Always.",
+  "macHelp": "Sa Finder, piliin ang .tlog na file at pindutin ang ⌘I. Sa ilalim ng Open with, piliin ang {{name}}, saka Change All. Gawin din ito para sa .bin at .ulg.",
+  "linuxHelp": "I-right-click ang .tlog na file › Open With › {{name}}, at itakda ito bilang default (naka-install na .deb o .rpm package).",
+  "notWhileArmed": "Hindi binuksan ang {{name}} habang naka-arm ang sasakyan. Buksan ito mula sa Tools › Logs o Plan pagkatapos mag-land."
+}

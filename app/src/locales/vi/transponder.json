@@ -1,12 +1,21 @@
 {
   "chip": "XPDR",
   "chipTitle": "Transponder ADS-B: squawk và chế độ. Nhấp để đổi.",
-  "chipAria": "Transponder, squawk {{squawk}}, {{mode}}",
+  "chipAria": "Bộ phát đáp, squawk {{squawk}}, {{mode}}",
   "title": "Transponder ADS-B",
   "squawk": "Squawk",
   "mode": "Chế độ",
-  "modeShort": { "standby": "CHỜ", "on": "BẬT", "alt": "ALT" },
-  "modeName": { "standby": "Chờ", "on": "Bật", "alt": "Độ cao", "tx": "Phát" },
+  "modeShort": {
+    "standby": "CHỜ",
+    "on": "BẬT",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Chờ",
+    "on": "Bật",
+    "alt": "Độ cao",
+    "tx": "Phát"
+  },
   "modeHelp": {
     "standby": "Có nguồn nhưng im lặng: không trả lời radar và không phát ADS-B.",
     "on": "Trả lời radar (Mode A và S) và phát ADS-B, không kèm độ cao.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Không có transponder",
     "off": "Đã tắt",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "Ping uAvionix (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Luôn theo dõi",
     "specialHelp": "Địa chỉ ICAO của một tàu bay được theo dõi ở mọi khoảng cách (máy bay hộ tống). Để trống = không có.",
     "log": "Ghi nhật ký lưu lượng",
-    "logOpt": { "0": "Tắt", "1": "Chỉ tàu bay luôn được theo dõi", "2": "Tất cả" },
+    "logOpt": {
+      "0": "Tắt",
+      "1": "Chỉ tàu bay luôn được theo dõi",
+      "2": "Tất cả"
+    },
     "driver": "Trình điều khiển",
     "temp": "Nhiệt độ",
     "faults": "Lỗi",

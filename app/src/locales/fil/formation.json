@@ -31,7 +31,7 @@
   "slide_one": "I-slide para magsimula sa 1 wingman",
   "slide_other": "I-slide para magsimula sa {{count}} wingman",
   "release": "Bitawan para magsimula",
-  "barTitle": "{{shape}} formation · leader {{leader}}",
+  "barTitle": "Formation na {{shape}} · lider {{leader}}",
   "waiting": "Naghihintay na lumipad ang leader. Nananatili sa puwesto ang mga wingman.",
   "inSlot": "{{n}} sa {{total}} wingman ang nasa puwesto na",
   "stop": "Stop",

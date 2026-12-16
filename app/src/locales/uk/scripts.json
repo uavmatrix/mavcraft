@@ -17,6 +17,8 @@
   "new": "Новий",
   "upload": "Завантажити",
   "uploaded_one": "Завантажено {{count}} скрипт",
+  "uploaded_few": "Завантажено {{count}} скрипти",
+  "uploaded_many": "Завантажено {{count}} скриптів",
   "uploaded_other": "Завантажено скриптів: {{count}}",
   "namePlaceholder": "назва_скрипта.lua",
   "listFailed": "Не вдалося отримати список скриптів: {{error}}",

@@ -14,5 +14,6 @@
   "showLog": "Anzeigen",
   "hideLog": "Ausblenden",
   "onlyProblems": "Nur Warnungen und Fehler",
-  "empty": "Noch nichts protokolliert."
+  "empty": "Noch nichts protokolliert.",
+  "popOut": "Live-App-Protokoll in einem eigenen Fenster öffnen"
 }

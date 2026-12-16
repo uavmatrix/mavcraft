@@ -84,7 +84,6 @@
     "67": "Nagbago ang pangunahing GPS"
   },
   "subsys": {
-    "other": "Subsystem {{n}}",
     "1": "Pangunahin",
     "2": "Radyo",
     "3": "Compass",
@@ -92,7 +91,7 @@
     "5": "Radio failsafe",
     "6": "Battery failsafe",
     "7": "GPS failsafe",
-    "8": "Ground station failsafe",
+    "8": "Failsafe ng ground station",
     "9": "Fence failsafe",
     "10": "Flight mode",
     "11": "GPS",
@@ -110,12 +109,13 @@
     "23": "Terrain failsafe",
     "24": "EKF primary",
     "25": "Pagkawala ng thrust",
-    "26": "Sensor failsafe",
-    "27": "Leak failsafe",
+    "26": "Failsafe ng sensor",
+    "27": "Failsafe sa tagas",
     "28": "Input ng piloto",
-    "29": "Vibration failsafe",
+    "29": "Failsafe sa vibration",
     "30": "Internal na error",
-    "31": "Dead reckoning failsafe"
+    "31": "Dead reckoning failsafe",
+    "other": "Subsystem {{n}}"
   },
   "errors": {
     "unknown_format": "Hindi ito DataFlash (.bin) o ULog (.ulg) log.",

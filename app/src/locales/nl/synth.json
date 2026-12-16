@@ -1,0 +1,39 @@
+{
+  "title": "Synthetisch zicht",
+  "help": "De kaart die je gebruikt, over het terrein gelegd en gezien vanuit het voertuig. Terrein en gebouwen komen uit de instellingen van de 3D-weergave hierboven, altijd op ware hoogte. Google 3D-tegels worden hier niet gebruikt (elke keer laden is een gefactureerde sessie).",
+  "behindHud": "Terrein achter de HUD",
+  "behindHudHelp": "Waar de HUD geen video eronder heeft, toon het terrein vooruit in plaats van gewone lucht en grond. Het sluit aan op de horizon en de pitchladder van de HUD.",
+  "camera": "Terreincamera",
+  "cameraHelp": "Een cameraweergave van het terrein, getoond als een videostream: in het hoofdpaneel, als tegel of in een eigen venster. Gezichtsveld en kanteling hieronder gelden daarvoor.",
+  "show": "Terreinweergave tonen",
+  "shown": "Wordt getoond",
+  "name": "Terreinweergave (synthetisch)",
+  "kind": "synthetisch",
+  "tag": "Synthetisch",
+  "waiting": "Wachten op de positie van het voertuig…",
+  "settings": "Instellingen synthetisch zicht…",
+  "fov": "Gezichtsveld",
+  "fovHelp": "Gelijk aan HUD houdt het terrein op de pitchladder van de HUD. Eigen: het horizontale gezichtsveld van je camera.",
+  "matchHud": "Gelijk aan HUD",
+  "custom": "Eigen",
+  "tiltFrom": "Cameratilt",
+  "tiltSource": {
+    "fixed": "Vast",
+    "servo": "Servo-uitgang",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Gekanteld vanaf de neus over een vaste hoek (negatief kijkt omlaag), zoals een vaste FPV-camera.",
+    "servo": "Kanteling gelezen van een servo-uitgang die de cameratilt aanstuurt, via twee kalibratiepunten.",
+    "gimbal": "Volgt de gerapporteerde pitch en yaw van de gimbal, recht gehouden zoals een gestabiliseerde camera."
+  },
+  "tilt": "Kanteling",
+  "servo": "Servo-uitgang",
+  "servoNow": "nu {{pwm}} µs → {{tilt}}°",
+  "servoNone": "geen signaal",
+  "low": "Lage uiteinde: PWM en kanteling",
+  "high": "Hoge uiteinde: PWM en kanteling",
+  "servoFallback": "Zonder signaal op die uitgang kijkt de camera recht vooruit.",
+  "mission": "Missiepad",
+  "traffic": "Andere voertuigen en verkeer"
+}

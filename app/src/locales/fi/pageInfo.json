@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Pois",
+    "ardupilotOnly": "Vain ArduPilot",
+    "heliOnly": "Vain helikopterit",
+    "notOnHeli": "Ei helikoptereissa",
+    "copterOnly": "Vain kopterit",
+    "subOnly": "Vain ArduSub",
+    "planeOnly": "Vain koneet",
+    "quadPlaneOnly": "Vain QuadPlanet",
+    "noCanPort": "Ei CAN-porttia",
+    "noWifiModule": "Moduulia ei löytynyt",
+    "notInFirmware": "Ei laiteohjelmistossa",
+    "notForVehicle": "Ei tälle ajoneuvolle",
+    "mspBoard": "Ei INAV:lle tai Betaflightille",
+    "bfUntested": "Toistaiseksi vain INAV"
+  },
+  "why": {
+    "noVehicle": "Ajoneuvoa ei ole vielä yhdistetty. Yhdistä yksi, niin tämä sivu aukeaa sen asetuksineen.",
+    "ardupilotOnly": "Tämä on ArduPilot-ominaisuus. Yhdistetty ajoneuvo ajaa PX4:ää, jossa sitä ei ole.",
+    "heliOnly": "Nämä sivut ovat perinteisille helikoptereille, jotka ajavat ArduCopter-helikopteri-laiteohjelmistoa. Yhdistetty ajoneuvo ei ole sellainen.",
+    "notOnHeli": "Helikopterin laiteohjelmistossa tätä ei ole. Roottorin nopeus ja häntä asetetaan helikopterisivuilla.",
+    "copterOnly": "Vain ArduCopterissa tämä on. Yhdistetty ajoneuvo on muu tyyppi.",
+    "subOnly": "Nämä asetukset ovat ArduSubille (vedenalaiset ajoneuvot). Yhdistetty ajoneuvo ei ole sukellusalus.",
+    "planeOnly": "Vain ArduPlanessa tämä on. Yhdistetty ajoneuvo on muu tyyppi.",
+    "quadPlaneOnly": "Tämä on koneille, joissa on VTOL-nostomoottorit (QuadPlanet, tiltrotorit, tailsitterit). VTOL on pois päältä tällä koneella: kytke Q_ENABLE päälle ja käynnistä uudelleen asentaaksesi sen.",
+    "noCanPort": "Lentokontrollerissa ei ole CAN-porttia, joten CAN-väylää ei ole asetettavana.",
+    "noWifiModule": "Tältä ajoneuvolta ei kuultu WiFi-telemetriamoduulia. Sivu aukeaa, kun ESP8266- tai ESP32-moduuli, jossa on MavESP8266 (tai DroneBridge), vastaa: kytke se telemetriaporttiin, joka on asetettu MAVLinkiksi, samalla siirtonopeudella kuin moduuli, ja yhdistä sen kautta tai muun yhteyden yli.",
+    "notInFirmware": "Tämän lentokontrollerin laiteohjelmisto on käännetty ilman tätä ajuria. Vähän muistia omaavat kortit jättävät joitakin ajureita pois; mukautettu laiteohjelmistoversio voi lisätä sen takaisin.",
+    "notForVehicle": "Tämä ei koske yhdistettyä ajoneuvoa.",
+    "mspBoard": "Tämä sivu asettaa ArduPilot- ja PX4-ajoneuvot. Yhdistetty kortti ajaa INAV:ia tai Betaflightia: MavCraft näyttää sen lentodatan ja asettaa sen lentotilat (Asetukset › Tilat), rungon ja sekoittimen (Asetukset › Runko), kiihtyvyysanturin ja kompassin kalibroinnin (Asetukset › Kiihtyvyysanturi, Kompassi), sarjaportit (Asetukset › Portit), vastaanottimen (Asetukset › Radio), PID:t ja nopeudet (Asetukset › Viritys), moottoritestin (Asetukset › Moottorit) sekä INAV:lla servot (Asetukset › Servot) ja OSD-asettelun (Asetukset › OSD) MSP:n kautta. Muu asetus tehdään toistaiseksi INAV Configuratorissa tai Betaflight Configuratorissa.",
+    "bfUntested": "MavCraft asettaa tämän INAV-korteille. Betaflightille sitä ei ole vielä: Betaflightin simulaattori on käännetty ilman sitä, joten MavCraftia ei voitu testata sitä vastaan. Käytä tähän toistaiseksi Betaflight Configuratoria."
+  },
+  "needsTitle": "Mitä tarvitset",
+  "whyTitle": "Miksi se ei ole saatavilla",
+  "connect": "Yhdistä ajoneuvo",
+  "enable": "Kytke päälle",
+  "enabled": "{{param}} asetettu. Käynnistä ajoneuvo uudelleen loppuun asti.",
+  "reboot": "Käynnistä ajoneuvo uudelleen",
+  "rebootConfirm": "Napsauta uudelleen käynnistääksesi",
+  "open": "Avaa {{page}}",
+  "offLead": "Pois päältä tällä ajoneuvolla. Kytke se päälle alla.",
+  "pages": {
+    "frame": {
+      "what": "Kerro autopilotille, mitä se lentää: rungon luokka ja moottorin asettelu sekä lentokontrollerin asennus.",
+      "needs": [
+        "Yhdistetty ajoneuvo"
+      ]
+    },
+    "modes": {
+      "what": "Valitse lentotila radiosi tilakytkimen jokaiselle asennolle.",
+      "needs": [
+        "Yhdistetty ajoneuvo",
+        "Radio, jossa on 3- tai 6-asentoinen kytkin vapaalla kanavalla"
+      ]
+    },
+    "accel": {
+      "what": "Kalibroi kiihtyvyysanturit pitämällä ajoneuvoa kuudessa asennossa ja aseta se sitten vaakaan.",
+      "needs": [
+        "Yhdistetty ajoneuvo penkillä"
+      ]
+    },
+    "compass": {
+      "what": "Kalibroi kompassit kääntämällä ajoneuvoa joka suuntaan ja valitse, mitä kompassia autopilot käyttää ensin.",
+      "needs": [
+        "Yhdistetty ajoneuvo, poissa metallista ja magneeteista"
+      ]
+    },
+    "compassmot": {
+      "what": "Mittaa, kuinka paljon moottorivirta häiritsee kompassia, ja anna autopilotin korjata se lennossa.",
+      "needs": [
+        "ArduCopter-ajoneuvo",
+        "Potkurit kiinni ja ajoneuvo sidottuna",
+        "Virtasensori akussa"
+      ]
+    },
+    "radio": {
+      "what": "Kalibroi RC-lähettimesi sauvat ja kytkimet, jotta autopilot lukee niiden koko alueen.",
+      "needs": [
+        "Yhdistetty ajoneuvo",
+        "RC-vastaanotin kytkettynä lentokontrollerille"
+      ]
+    },
+    "joystick": {
+      "what": "Lennä gamepadilla tai joystickilla tällä tietokoneella RC-lähettimen sijaan tai sen lisäksi.",
+      "needs": [
+        "Joystick tai gamepad kytkettynä tähän tietokoneeseen"
+      ]
+    },
+    "motors": {
+      "what": "Pyöritä jokaista moottoria erikseen tarkistaaksesi sen järjestyksen ja suunnan.",
+      "needs": [
+        "Yhdistetty ajoneuvo",
+        "Potkurit irti"
+      ]
+    },
+    "vtol": {
+      "what": "Kerro, nouseeko kone pystysuoraan. Kyllä kytkee sen VTOL-nostomoottorit päälle (Q_ENABLE).",
+      "needs": [
+        "ArduPlane-ajoneuvo"
+      ]
+    },
+    "loopRate": {
+      "what": "Aseta, kuinka usein autopilot ajaa säätösilmukkansa. QuadPlane tarvitsee vähintään 100 Hz; 300 Hz on sen oletus.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Valmistele virittämätön QuadPlane ensimmäiseen leijuntaan: turvalliset kaasuarvot ja lyhyt lentotarkistuslista.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Anna autopilotin virittää VTOL-nopeusvahvistukset lennossa RC-kytkimestä.",
+      "needs": [
+        "QuadPlane",
+        "Vapaa 2- tai 3-asentoinen kytkin lähettimessä"
+      ]
+    },
+    "rtl": {
+      "what": "Aseta korkeus, jolla kone lentää kotiin Paluussa (RTL), ja miten QuadPlane laskeutuu perillä.",
+      "needs": [
+        "ArduPlane-ajoneuvo"
+      ]
+    },
+    "esc": {
+      "what": "Kalibroi ESC:iden kaasualue ja valitse moottoriprotokolla.",
+      "needs": [
+        "Yhdistetty ajoneuvo",
+        "Potkurit irti"
+      ]
+    },
+    "failsafe": {
+      "what": "Mitä ajoneuvo tekee, kun se menettää radion, maa-aseman yhteyden tai akun.",
+      "needs": [
+        "Yhdistetty ajoneuvo"
+      ]
+    },
+    "arming": {
+      "what": "Tarkistukset, jotka autopilot tekee ennen kuin antaa armata.",
+      "needs": [
+        "Yhdistetty ajoneuvo"
+      ]
+    },
+    "heliSwash": {
+      "what": "Aseta perinteisen helikopterin kallistuslevyn servot ja kollektiivisen nousukulman alue.",
+      "needs": [
+        "ArduCopter-helikopterin laiteohjelmisto",
+        "Kallistuslevyllinen helikopteri"
+      ]
+    },
+    "heliRotor": {
+      "what": "Aseta perinteisen helikopterin roottorin nopeudensäätö: kaasukäyrä tai säädin, käynnistysaika ja nousu.",
+      "needs": [
+        "ArduCopter-helikopterin laiteohjelmisto"
+      ]
+    },
+    "heliTail": {
+      "what": "Aseta perinteisen helikopterin häntä: servo tai suoraan käytetty moottori ja sen suunta.",
+      "needs": [
+        "ArduCopter-helikopterin laiteohjelmisto",
+        "Yksiroottorinen helikopteri"
+      ]
+    },
+    "tracker": {
+      "what": "Aseta antennin seuranta: maassa oleva kääntyvä ja kallistuva pää, joka pitää suunnatun antennin osoittamassa droonia kohti.",
+      "needs": [
+        "Seuranta, jossa on ArduPilot AntennaTracker -laiteohjelmisto",
+        "Yhteys seurantaan (USB, radio tai UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Suoratoista RTK-korjaukset NTRIP-palvelimelta tai omalta tukiasemalta ajoneuvon GPS:lle senttimetrin tarkkuuteen.",
+      "needs": [
+        "NTRIP-tili tai tukiasema-GPS, joka on yhdistetty tähän tietokoneeseen",
+        "RTK-yhteensopiva GPS ajoneuvossa"
+      ]
+    },
+    "serial": {
+      "what": "Valitse, mihin kukin lentokontrollerin sarjaportti puhuu: telemetria, GPS, etäisyysmittari, ESC-telemetria ja muut.",
+      "needs": [
+        "ArduPilot-ajoneuvo"
+      ]
+    },
+    "battery": {
+      "what": "Aseta akkumonitori, jotta jännite, virta ja kapasiteetti ovat oikein, ja kalibroi ne mittaria vasten.",
+      "needs": [
+        "Tehomoduuli tai älyakku kytkettynä lentokontrollerille"
+      ]
+    },
+    "servos": {
+      "what": "Valitse, mitä kukin lähtö ohjaa (moottorit, servot, kameran laukaisu, releet) sekä sen alue ja suunta.",
+      "needs": [
+        "ArduPilot-ajoneuvo"
+      ]
+    },
+    "airspeed": {
+      "what": "Aseta ja kalibroi ilmanopeusanturi (pitot-putki) koneille ja VTOL-koneille.",
+      "needs": [
+        "Ilmanopeusanturi I2C:llä, CAN:lla tai analogisella nastalla"
+      ]
+    },
+    "rangefinder": {
+      "what": "Aseta alaspäin tai eteenpäin osoittava etäisyysanturi (lidar, sonar, tutka) ja tarkista sen live-lukema.",
+      "needs": [
+        "Etäisyysmittari kytkettynä sarjaporttiin, I2C:hen tai CAN:iin"
+      ]
+    },
+    "flow": {
+      "what": "Aseta optinen virtausanturi, jotta ajoneuvo voi pitää paikkansa ilman GPS:ää.",
+      "needs": [
+        "Optinen virtausanturi",
+        "Alaspäin osoittava etäisyysmittari"
+      ]
+    },
+    "gimbal": {
+      "what": "Aseta kameragimbal: sen tyyppi, kulmarajat ja RC-ohjaus.",
+      "needs": [
+        "Gimbal sarjaportissa, CAN:issa tai servolähdöissä"
+      ]
+    },
+    "parachute": {
+      "what": "Aseta palautuslaskuvarjo: lähtö tai rele, joka sen laukaisee, milloin se saa laueta, RC-kytkin ja maatesti.",
+      "needs": [
+        "ArduCopter tai ArduPlane (PX4: lennon päättäminen Laskuvarjo-lähdöllä)",
+        "Laskuvarjon vapautus servolähdössä tai releessä"
+      ]
+    },
+    "sub": {
+      "what": "ArduSubin joystick-painikkeet, valot, kameran kallistus ja vuototunnistin.",
+      "needs": [
+        "ArduSub-ajoneuvo"
+      ]
+    },
+    "transponder": {
+      "what": "Aseta ADS-B-transponderi tai vastaanotin: kutsutunnus, ICAO-osoite, squawk ja mitä se lähettää.",
+      "needs": [
+        "ADS-B-transponderi tai vastaanotin kytkettynä sarjaporttiin"
+      ]
+    },
+    "remoteid": {
+      "what": "Aseta Remote ID -lähetys: operaattorin sijainti, tunnukset ja armauksen tarkistukset, kuten monet maat vaativat.",
+      "needs": [
+        "Remote ID -moduuli tai kortti, jossa se on sisäänrakennettuna",
+        "Laiteohjelmisto käännetty Open Drone ID:llä"
+      ]
+    },
+    "osd": {
+      "what": "Aseta näyttöruutu, joka piirretään FPV-videon päälle.",
+      "needs": [
+        "OSD-siru kortilla tai MSP DisplayPort -videojärjestelmä"
+      ]
+    },
+    "wifi": {
+      "what": "Aseta ESP8266- tai ESP32-WiFi-telemetriamoduuli: oma verkko tai verkko, johon liittyä, sen salasana, kanava ja sarjaportin siirtonopeus.",
+      "needs": [
+        "ESP8266- tai ESP32-moduuli, jossa on MavESP8266 tai DroneBridge",
+        "Kytketty lentokontrollerin telemetriaporttiin, joka on asetettu MAVLinkiksi"
+      ]
+    },
+    "can": {
+      "what": "Etsi DroneCAN-laitteet CAN-väylältä, aseta niiden parametrit ja päivitä niiden laiteohjelmisto.",
+      "needs": [
+        "Lentokontrolleri, jossa on CAN-portti",
+        "DroneCAN-GPS, ESC:t, anturit tai muut solmut"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Laske aloitussuotimet, rajat ja akkuskaalaus potkureistasi ja akustasi ennen ensimmäistä lentoa.",
+      "needs": [
+        "ArduCopter- tai QuadPlane-ajoneuvo"
+      ]
+    },
+    "tuning": {
+      "what": "Pääasialliset viritysnupit: kuinka terävästi ja kuinka pehmeästi ajoneuvo lentää.",
+      "needs": [
+        "Yhdistetty ajoneuvo"
+      ]
+    },
+    "tuningExt": {
+      "what": "Jokainen nopeus- ja kulmasäätimen vahvistus vierekkäin.",
+      "needs": [
+        "Yhdistetty ajoneuvo"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Live-kuvaajat siitä, mitä ajoneuvolta pyydettiin verrattuna siihen, mitä se teki, viritettäessä.",
+      "needs": [
+        "Yhdistetty ajoneuvo"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Etsi moottorin kohinataajuudet lentolokista ja aseta harmoninen notch-suodatin poistamaan ne.",
+      "needs": [
+        "ArduPilot-lentoloki (.bin) erälähetysnäytteenotolla"
+      ]
+    }
+  }
+}

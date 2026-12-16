@@ -1,0 +1,18 @@
+{
+  "addHere": "Adicionar waypoint aqui",
+  "addHereHint": "No fim do plano; Gravar o envia",
+  "edit": "Editar",
+  "editHint": "Abre a linha dele na tabela de missão",
+  "editInPlan": "Editar no Plano",
+  "altitude": "Altitude",
+  "set": "Definir",
+  "type": "Alterar tipo",
+  "insertBefore": "Inserir waypoint antes",
+  "insertAfter": "Inserir waypoint depois",
+  "moveEarlier": "Mover para antes",
+  "moveLater": "Mover para depois",
+  "flyFromHere": "Voar a missão a partir daqui",
+  "flyFromHereHint": "Define este como o item atual do veículo",
+  "writeFirst": "Grave ou leia o plano primeiro: o veículo pode ter outro",
+  "delete": "Excluir"
+}

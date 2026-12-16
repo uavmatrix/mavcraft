@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} Parameter geschrieben",
+  "vtol": {
+    "ask": "Startet und landet dieses Flugzeug senkrecht mit Hubmotoren (ein QuadPlane, ein Tiltrotor oder ein Tailsitter)?",
+    "yes": "Ja, es startet senkrecht",
+    "yesConfirm": "Erneut klicken, um VTOL einzuschalten (Q_ENABLE = 1)",
+    "no": "Nein? Nichts zu ändern: Weiter drücken.",
+    "after": "Ja setzt Q_ENABLE auf 1. Die VTOL-Einstellungen (Rahmen, Hubmotoren, Schleifenrate) erscheinen, nachdem der Autopilot neu gestartet hat; der Assistent ergänzt dann die QuadPlane-Schritte.",
+    "enabled": "VTOL eingeschaltet. Starten Sie den Autopiloten neu, um die Hubmotoren einzurichten.",
+    "on": "VTOL ist an (Q_ENABLE = 1). Legen Sie den Hubmotor-Rahmen auf der Seite Frame fest.",
+    "toFrame": "Frame öffnen",
+    "noParam": "Diese Flugzeug-Firmware wurde ohne QuadPlane-Unterstützung gebaut."
+  },
+  "loop": {
+    "lead": "Wie oft der Autopilot seine Regelschleife ausführt. ArduPlane schaltet ein QuadPlane unter 100 Hz nicht scharf und setzt 300 Hz selbst, wenn VTOL eingeschaltet wird.",
+    "param": "Hauptschleifenrate",
+    "tooLow": "{{rate}} Hz liegt unter 100 Hz: Das Fahrzeug lässt sich nicht scharfschalten („quadplane needs SCHED_LOOP_RATE >= 100“).",
+    "set": "{{rate}} Hz setzen",
+    "sizes": "Die meisten QuadPlanes brauchen nicht mehr als 300 Hz. Sehr kleine (unter 1 kg) profitieren vielleicht von 400 Hz; schwerere erzeugen nur größere Logs. Nach einer Änderung neu starten."
+  },
+  "hover": {
+    "lead": "Der erste Start eines ungetrimmten QuadPlane ist der riskanteste Moment. Diese Werte halten den ersten Schwebeflug sanft.",
+    "mixMan": "Manueller Gasmix",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0,1 für die ersten Flüge.",
+    "thstHover": "Schwebegas",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0,25 oder niedriger als das erwartete Schwebegas; niedrig ist sicher. Es wird später im Flug gelernt.",
+    "use": "Erstflug-Werte verwenden ({{values}})",
+    "alreadySet": "Erstflug-Werte sind gesetzt",
+    "before": "Vor dem Flug",
+    "prep": {
+      "1": "Prüfen Sie Motorreihenfolge und Drehrichtung auf der Motortest-Seite und ob der richtige Rahmen eingestellt ist.",
+      "2": "Prüfen Sie, ob die Motoren bei Q_M_SPIN_ARM sauber drehen und bei Q_M_SPIN_MIN etwas Schub geben.",
+      "3": "Kalibrieren Sie die Fernsteuerung, richten Sie einen Scharf-/Entschärfungsschalter ein und testen Sie ihn.",
+      "4": "Wählen Sie einen windstillen Tag. Halten Sie Zuschauer und sich selbst in sicherem Abstand."
+    },
+    "flight": "Erster Schwebeflug, in QSTABILIZE",
+    "steps": {
+      "1": "Auf QSTABILIZE umschalten. Starten Sie nicht in QHOVER, bevor die Höhenhaltung im Flug ausprobiert wurde.",
+      "2": "Scharfschalten, dann sofort entschärfen, um zu prüfen, ob die Entschärfung funktioniert.",
+      "3": "Erneut scharfschalten und den Gashebel langsam anheben, dabei auf Schwingungen achten.",
+      "4": "Sobald es abhebt, es vorsichtig wieder absetzen und entschärfen.",
+      "5": "Wenn es stabil wirkte, erneut abheben und etwa 1 m hoch schweben.",
+      "6": "Kleine Roll- und Nickeingaben (etwa 5°) geben.",
+      "7": "Bei Schwingungen sofort landen. Die Ratenverstärkungen (Q_A_RAT_*) senken, bevor Sie es erneut versuchen."
+    },
+    "source": "Aus dem QuadPlane-Abstimmungsprozess von ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune erhöht die VTOL-Ratenverstärkungen im Flug, bis eine Schwingung auftritt, und nimmt sie dann zurück. Es läuft nur in QHOVER, QLOITER und GUIDED.",
+    "enable": "Quicktune einschalten",
+    "axes": "Abzustimmende Achsen",
+    "axis": {
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw"
+    },
+    "switch": "Quicktune-Schalter:",
+    "threePos": "(3 Positionen: unten stoppt und setzt zurück, Mitte stimmt ab, oben speichert)",
+    "twoPos": "(2 Positionen: oben stimmt ab, unten stoppt und setzt zurück; nur die automatische Speicherzeit speichert)",
+    "switchKind": "Schaltertyp (QWIK_OPTIONS):",
+    "kind3": "3-Positionen",
+    "kind2": "2-Positionen",
+    "noAutoSave": "Ein 2-Positionen-Schalter kann die Abstimmung nicht speichern: Stellen Sie unten die automatische Speicherung ein, sonst gehen die Verstärkungen beim Umschalten auf unten oder bei der Landung zurück.",
+    "noSwitch": "Noch kein RC-Schalter startet Quicktune (RCx_OPTION 181). Wählen Sie einen freien 3-Positionen-Schalterkanal (ein 2-Positionen-Schalter funktioniert auch, wenn Sie den Schaltertyp und eine automatische Speicherzeit einstellen):",
+    "pick": "Kanal…",
+    "channel": "RC{{n}} (jetzt: {{now}})",
+    "useChannel": "Für Quicktune verwenden",
+    "autoSave": "Automatisch speichern nach",
+    "autoSaveHelp": "Speichert die Abstimmung so viele Sekunden nach dem Ende. 0 = Speichern mit der oberen Schalterposition.",
+    "flight": "Abstimmungsflug",
+    "steps": {
+      "1": "Wählen Sie einen windstillen Tag und ein offenes Gelände mit gutem GPS. Achten Sie auf die Meldungen: Die Abstimmung meldet sich dort.",
+      "2": "Quicktune-Schalter nach unten stellen, dann in QLOITER scharfschalten und abheben. Auf etwa 3 m steigen.",
+      "3": "Schalter zum Abstimmen umlegen. Das Bewegen der Knüppel pausiert die Abstimmung; sie läuft einige Sekunden weiter, nachdem sie zentriert sind.",
+      "4": "Wenn es stark schwingt, Schalter nach unten stellen, um anzuhalten und zu den alten Verstärkungen zurückzukehren. Es stoppt auch von selbst, wenn es mehr als QWIK_ANGLE_MAX kippt.",
+      "5": "Wenn es meldet, dass es fertig ist, Schalter nach oben stellen, um zu speichern (oder auf die automatische Speicherung warten).",
+      "6": "Landen und entschärfen."
+    },
+    "source": "Aus der VTOL-Quicktune-Seite von ArduPilot (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Bei Return (RTL) steigt oder sinkt das Flugzeug auf diese Höhe über Home und fliegt zurück. Setzen Sie sie über Bäume, Masten und Hügel rund um das Gelände.",
+    "alt": "Rückkehrhöhe",
+    "altHelp": "Über Home. -1 behält die aktuelle Höhe bei. Rally-Punkte verwenden ihre eigene Höhe.",
+    "vtol": "QuadPlane-Rückkehr",
+    "qMode": "VTOL-Landung bei der Rückkehr",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Aus: wie ein Flugzeug über Home kreisen",
+      "1": "Nahe Home auf QRTL umschalten",
+      "2": "VTOL-Anflug",
+      "3": "Immer QRTL statt RTL"
+    },
+    "qAlt": "QRTL-Höhe",
+    "qAltHelp": "Höhe, auf die QRTL zuerst zusteuert (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Bevor Sie die Servos zum ersten Mal einschalten: Prüfen Sie, dass kein Motor an zwei Ausgängen liegt, und begrenzen Sie die Steuerflächen, damit ein falscher Trimm oder eine falsche Richtung ein Servo nicht gegen den Endanschlag fährt. Trimm und Richtungen danach einstellen.",
+    "duplicate": "{{fn}} liegt an mehr als einem Ausgang: {{outs}}. Jeder Motor braucht seinen eigenen Ausgang.",
+    "travelLead": "Steuerflächen-Weg ({{n}} Ausgänge):",
+    "safe": "Begrenzen auf {{min}}–{{max}} µs, Trimm {{trim}}",
+    "safeDone": "Auf 1400–1600 µs begrenzt",
+    "default": "Voller Weg {{min}}–{{max}} µs, Trimm {{trim}}",
+    "defaultDone": "Bei vollem Weg 1100–1900 µs",
+    "confirm": "Erneut klicken, um {{n}} Werte zu schreiben",
+    "vtolTitle": "VTOL-Ausgänge",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) und Tiltrotoren (Q_TILT_ENABLE) sind beide an. ArduPlane hält beim Start mit „set TAILSIT_ENABLE 0 or TILT_ENABLE 0“ an. Behalten Sie eines:",
+    "keepTilt": "Es ist ein Tiltrotor",
+    "keepTailsitter": "Es ist ein Tailsitter",
+    "singleDual": "Ein Single/Dual-Rahmen (Q_FRAME_CLASS 10) ist entweder ein Tailsitter oder ein Bikopter-Tiltrotor (Q_TILT_TYPE 3). Welcher ist es?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bikopter-Tiltrotor",
+    "bicopterReadAgain": "Tiltrotoren sind an, aber Q_TILT_TYPE wurde noch nicht gelesen. Wählen Sie Bikopter erneut, um es vor dem Neustart auf 3 zu setzen, sonst wird der Tailsitter beim Start ebenfalls eingeschaltet.",
+    "tiltOff": "{{outs}} steuern ein Kippservo an, aber Tiltrotoren sind aus (Q_TILT_ENABLE 0).",
+    "tiltOn": "Tiltrotoren einschalten",
+    "mask": "Motoren, die kippen (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotoren sind an, aber kein Motor ist als kippend markiert (Q_TILT_MASK 0). Markieren Sie die Motoren, die kippen:",
+    "motor": "Motor {{n}}"
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parámetros escritos",
+  "vtol": {
+    "ask": "¿Este avión despega y aterriza en vertical con motores de sustentación (un QuadPlane, un tiltrotor o un tailsitter)?",
+    "yes": "Sí, despega en vertical",
+    "yesConfirm": "Pulsa de nuevo para activar VTOL (Q_ENABLE = 1)",
+    "no": "¿No? Nada que cambiar: pulsa Siguiente.",
+    "after": "Sí pone Q_ENABLE a 1. Los ajustes VTOL (bastidor, motores de sustentación, tasa del bucle) aparecen tras reiniciar el piloto automático; el asistente añade entonces los pasos del QuadPlane.",
+    "enabled": "VTOL activado. Reinicia el piloto automático para configurar los motores de sustentación.",
+    "on": "VTOL activo (Q_ENABLE = 1). Configura el bastidor de los motores de sustentación en la página Frame.",
+    "toFrame": "Abrir Frame",
+    "noParam": "Este firmware de avión se compiló sin soporte para QuadPlane."
+  },
+  "loop": {
+    "lead": "Cada cuánto ejecuta el piloto automático su bucle de control. ArduPlane no arma un QuadPlane por debajo de 100 Hz, y pone 300 Hz por sí mismo cuando se activa VTOL.",
+    "param": "Tasa del bucle principal",
+    "tooLow": "{{rate}} Hz está por debajo de 100 Hz: el vehículo no se armará (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Poner {{rate}} Hz",
+    "sizes": "La mayoría de los QuadPlanes no necesitan más de 300 Hz. Los muy pequeños (menos de 1 kg) pueden ganar con 400 Hz; los más pesados solo generan registros más grandes. Reinicia tras un cambio."
+  },
+  "hover": {
+    "lead": "El primer despegue de un QuadPlane sin ajustar es el momento más arriesgado de su vida. Estos valores mantienen el primer vuelo estacionario suave.",
+    "mixMan": "Mezcla manual de gas",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 para los primeros vuelos.",
+    "thstHover": "Gas de vuelo estacionario",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 o menos que el gas de vuelo estacionario esperado; bajo es seguro. Se aprende en vuelo más adelante.",
+    "use": "Usar valores del primer vuelo ({{values}})",
+    "alreadySet": "Los valores del primer vuelo ya están configurados",
+    "before": "Antes del vuelo",
+    "prep": {
+      "1": "Comprueba el orden y el sentido de los motores en la página de prueba de motores, y que esté configurado el bastidor correcto.",
+      "2": "Comprueba que los motores giran limpiamente en Q_M_SPIN_ARM y dan un poco de empuje en Q_M_SPIN_MIN.",
+      "3": "Calibra la radio y configura un interruptor de armado/desarmado, y pruébalo.",
+      "4": "Elige un día en calma. Mantén a los espectadores y a ti mismo a una distancia segura."
+    },
+    "flight": "Primer vuelo estacionario, en QSTABILIZE",
+    "steps": {
+      "1": "Cambia a QSTABILIZE. No despegues en QHOVER hasta haber probado el mantenimiento de altitud en vuelo.",
+      "2": "Arma y desarma enseguida para comprobar que el desarmado funciona.",
+      "3": "Vuelve a armar y sube el gas despacio, vigilando si hay oscilación.",
+      "4": "En cuanto despegue, vuelve a bajarlo suavemente y desarma.",
+      "5": "Si parecía estable, despega de nuevo y mantén un vuelo estacionario a unos 1 m de altura.",
+      "6": "Aplica pequeñas entradas (unos 5°) de alabeo y de cabeceo.",
+      "7": "Aterriza de inmediato si oscila. Reduce las ganancias de tasa (Q_A_RAT_*) antes de volver a intentarlo."
+    },
+    "source": "Del proceso de ajuste de QuadPlane de ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune sube las ganancias de tasa VTOL en vuelo hasta detectar una oscilación, y luego las reduce. Solo funciona en QHOVER, QLOITER y GUIDED.",
+    "enable": "Activar Quicktune",
+    "axes": "Ejes a ajustar",
+    "axis": {
+      "roll": "Alabeo",
+      "pitch": "Cabeceo",
+      "yaw": "Guiñada"
+    },
+    "switch": "Interruptor de Quicktune:",
+    "threePos": "(3 posiciones: abajo detiene y revierte, al centro ajusta, arriba guarda)",
+    "twoPos": "(2 posiciones: arriba ajusta, abajo detiene y revierte; solo el tiempo de guardado automático guarda)",
+    "switchKind": "Tipo de interruptor (QWIK_OPTIONS):",
+    "kind3": "3 posiciones",
+    "kind2": "2 posiciones",
+    "noAutoSave": "Un interruptor de 2 posiciones no puede guardar el ajuste: configura Guardado automático abajo, o las ganancias vuelven cuando bajes el interruptor o aterrices.",
+    "noSwitch": "Ningún interruptor RC inicia Quicktune todavía (RCx_OPTION 181). Elige un canal de interruptor de 3 posiciones libre (un interruptor de 2 posiciones también sirve si configuras su tipo y un tiempo de guardado automático):",
+    "pick": "Canal…",
+    "channel": "RC{{n}} (ahora: {{now}})",
+    "useChannel": "Usar para Quicktune",
+    "autoSave": "Guardado automático tras",
+    "autoSaveHelp": "Guarda el ajuste estos segundos después de terminar. 0 = guardar con la posición alta del interruptor.",
+    "flight": "Vuelo de ajuste",
+    "steps": {
+      "1": "Elige un día en calma y una zona abierta con buen GPS. Vigila los mensajes: el ajuste informa allí.",
+      "2": "Pon el interruptor de Quicktune abajo, arma y despega en QLOITER. Sube a unos 3 m.",
+      "3": "Pasa el interruptor a ajustar. Mover las palancas pausa el ajuste; continúa unos segundos después de centrarlas.",
+      "4": "Si oscila con fuerza, pasa el interruptor abajo para parar y volver a las ganancias anteriores. También se detiene solo si se inclina más de QWIK_ANGLE_MAX.",
+      "5": "Cuando indique que ha terminado, pasa el interruptor arriba para guardar (o espera al guardado automático).",
+      "6": "Aterriza y desarma."
+    },
+    "source": "De la página de Quicktune VTOL de ArduPilot (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "En Return (RTL) el avión sube o baja a esta altura sobre el punto de origen y vuelve. Ponla por encima de árboles, mástiles y colinas alrededor del campo.",
+    "alt": "Altitud de regreso",
+    "altHelp": "Sobre el origen. -1 mantiene la altura en la que está. Los puntos de reunión usan su propia altitud.",
+    "vtol": "Regreso del QuadPlane",
+    "qMode": "Aterrizaje VTOL en el regreso",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Desactivado: dar vueltas al origen como avión",
+      "1": "Cambiar a QRTL cerca del origen",
+      "2": "Aproximación VTOL",
+      "3": "Siempre QRTL en lugar de RTL"
+    },
+    "qAlt": "Altitud de QRTL",
+    "qAltHelp": "Altura a la que va primero QRTL (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Antes de alimentar los servos por primera vez: comprueba que ningún motor esté en dos salidas y limita las superficies de control, para que un trim o un sentido erróneo no lleve un servo a su tope. Ajusta trims y sentidos después.",
+    "duplicate": "{{fn}} está en más de una salida: {{outs}}. Cada motor necesita su propia salida.",
+    "travelLead": "Recorrido de las superficies de control ({{n}} salidas):",
+    "safe": "Limitar a {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Limitado a 1400–1600 µs",
+    "default": "Recorrido completo {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "En recorrido completo 1100–1900 µs",
+    "confirm": "Pulsa de nuevo para escribir {{n}} valores",
+    "vtolTitle": "Salidas VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) y tiltrotores (Q_TILT_ENABLE) están activados a la vez. ArduPlane se detiene al arrancar con \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Deja solo uno:",
+    "keepTilt": "Es un tiltrotor",
+    "keepTailsitter": "Es un tailsitter",
+    "singleDual": "Un bastidor Single/Dual (Q_FRAME_CLASS 10) es un tailsitter o un tiltrotor biconstrucción (Q_TILT_TYPE 3). ¿Cuál es?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Tiltrotor biconstrucción",
+    "bicopterReadAgain": "Los tiltrotores están activados, pero Q_TILT_TYPE aún no se ha leído. Elige Biconstrucción de nuevo para ponerlo en 3 antes de reiniciar, o el tailsitter también se activará al arrancar.",
+    "tiltOff": "{{outs}} controla un servo de inclinación, pero los tiltrotores están desactivados (Q_TILT_ENABLE 0).",
+    "tiltOn": "Activar tiltrotores",
+    "mask": "Motores que inclinan (Q_TILT_MASK):",
+    "maskEmpty": "Los tiltrotores están activados, pero ningún motor está marcado como inclinable (Q_TILT_MASK 0). Marca los motores que inclinan:",
+    "motor": "Motor {{n}}"
+  }
+}

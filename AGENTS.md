@@ -58,7 +58,7 @@ node scripts/check-branding.mjs
 
 ## UI conventions
 
-- **Strings:** every user-visible string goes through i18next. Base strings are in `app/src/locales/en.json`; settings areas have their own file, `locales/<lang>/<area>.json`, reached as `t("<area>.<key>")`. Ten languages ship (list in `app/src/lib/language.ts`); missing keys fall back to English.
+- **Strings:** every user-visible string goes through i18next. Base strings are in `app/src/locales/en.json`; settings areas have their own file, `locales/<lang>/<area>.json`, reached as `t("<area>.<key>")`. 26 languages ship (list in `app/src/lib/language.ts`). Add every new key to all of them, translated, in the same PR: `app/src/locales/locales.test.ts` fails UI checks when a language lacks a key English has (plural keys need that language's own plural forms, for example `_few` and `_many` in Polish), has a duplicate key or uses a placeholder English doesn't.
 - **Settings:** a new settings area gets its own persisted store with `definePrefs(key, defaults)` from `app/src/lib/prefs.ts` (localStorage key `mavcraft.<key>`).
 - **Drawers:** settings open in edge drawers, within three clicks. App drawers (`link`, `logs`, `app`, `help`) sit on the left rail, vehicle drawers on the right (`APP_DRAWERS` in `app/src/lib/store.ts`).
 - **Layout restore:** the view, open drawers and popped-out windows are restored on start by `app/src/lib/layout.ts`. Add a new view or drawer there too.

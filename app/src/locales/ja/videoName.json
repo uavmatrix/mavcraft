@@ -1,0 +1,23 @@
+{
+  "camera": "カメラ {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "名前と機体",
+  "name": "ストリーム名",
+  "namePlaceholder": "例：機体下カメラ",
+  "vehicle": "取得元",
+  "auto": "自動判定",
+  "autoIs": "自動判定（{{name}}）",
+  "none": "機体なし",
+  "how": {
+    "user": "この機体を選択しました",
+    "link": "この直接リンクのカメラ",
+    "address": "この機体のアドレスから送信",
+    "only": "接続されている唯一の機体"
+  },
+  "url": "アドレス",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUDはアクティブな機体の{{hud}}を、{{video}}の映像の上に表示しています。",
+  "hudOtherClick": "クリックして{{video}}をアクティブにします。",
+  "noCameraHelp": "{{hud}}にはカメラがないため、映像は最後に使用したカメラのままです。",
+  "noCamera": "カメラなし"
+}

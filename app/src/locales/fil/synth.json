@@ -1,0 +1,39 @@
+{
+  "title": "Synthetic vision",
+  "help": "Ang mapang ginagamit mo, nakapatong sa terrain at nakikita mula sa sasakyan. Ang terrain at mga gusali ay galing sa 3D view settings sa itaas, laging sa totoong taas. Hindi ginagamit dito ang Google 3D tiles (bawat load ay may bayad na session).",
+  "behindHud": "Terrain sa likod ng HUD",
+  "behindHudHelp": "Kung saan walang video sa ilalim ng HUD, ipakita ang terrain sa unahan sa halip na payak na langit at lupa. Tumutugma ito sa horizon at pitch ladder ng HUD.",
+  "camera": "Terrain camera",
+  "cameraHelp": "Tanawin ng terrain mula sa camera, ipinapakitang parang video stream: sa pangunahing panel, bilang tile, o sa sarili nitong window. Nalalapat dito ang field of view at tilt sa ibaba.",
+  "show": "Ipakita ang terrain view",
+  "shown": "Ipinapakita",
+  "name": "Terrain view (synthetic)",
+  "kind": "synthetic",
+  "tag": "Synthetic",
+  "waiting": "Naghihintay sa posisyon ng sasakyan…",
+  "settings": "Synthetic vision settings…",
+  "fov": "Field of view",
+  "fovHelp": "Ang Match HUD ay pinananatili ang terrain sa pitch ladder ng HUD. Custom: ang pahalang na field of view ng iyong camera.",
+  "matchHud": "Match HUD",
+  "custom": "Custom",
+  "tiltFrom": "Tilt ng camera",
+  "tiltSource": {
+    "fixed": "Nakapirmi",
+    "servo": "Servo output",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Nakatagilid mula sa ilong ayon sa nakatakdang anggulo (ang negatibo ay tumitingin pababa), gaya ng fixed FPV camera.",
+    "servo": "Binabasa ang tilt mula sa servo output na nagpapagalaw sa camera tilt, gamit ang dalawang calibration point.",
+    "gimbal": "Sinusundan ang iniulat na pitch at yaw ng gimbal, pinananatiling pantay gaya ng stabilized na camera."
+  },
+  "tilt": "Tilt",
+  "servo": "Servo output",
+  "servoNow": "ngayon {{pwm}} µs → {{tilt}}°",
+  "servoNone": "walang signal",
+  "low": "Mababang dulo: PWM at tilt",
+  "high": "Mataas na dulo: PWM at tilt",
+  "servoFallback": "Kung walang signal sa output na iyon, diretsong tumitingin ang camera.",
+  "mission": "Mission path",
+  "traffic": "Ibang sasakyan at trapiko"
+}

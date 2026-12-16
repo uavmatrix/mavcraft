@@ -14,5 +14,6 @@
   "showLog": "Afficher",
   "hideLog": "Masquer",
   "onlyProblems": "Avertissements et erreurs seulement",
-  "empty": "Rien n'est encore journalisé."
+  "empty": "Rien n'est encore journalisé.",
+  "popOut": "Ouvrir le journal de l’application en direct dans sa propre fenêtre"
 }

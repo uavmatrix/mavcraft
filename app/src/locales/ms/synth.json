@@ -1,0 +1,39 @@
+{
+  "title": "Penglihatan sintetik",
+  "help": "Peta yang anda gunakan, dilapisi pada rupa bumi dan dilihat dari kenderaan. Rupa bumi dan bangunan datang daripada tetapan paparan 3D di atas, sentiasa pada ketinggian sebenar. Jubin 3D Google tidak digunakan di sini (setiap muat turun ialah sesi yang dicaj).",
+  "behindHud": "Rupa bumi di belakang HUD",
+  "behindHudHelp": "Di mana HUD tiada video di bawahnya, tunjukkan rupa bumi di hadapan dan bukannya langit dan tanah biasa. Ia sejajar dengan ufuk HUD dan tangga pic.",
+  "camera": "Kamera rupa bumi",
+  "cameraHelp": "Paparan kamera rupa bumi, ditunjukkan seperti strim video: dalam panel utama, sebagai jubin atau dalam tetingkapnya sendiri. Medan pandangan dan condong di bawah terpakai padanya.",
+  "show": "Tunjukkan paparan rupa bumi",
+  "shown": "Dipaparkan",
+  "name": "Paparan rupa bumi (sintetik)",
+  "kind": "sintetik",
+  "tag": "Sintetik",
+  "waiting": "Menunggu kedudukan kenderaan…",
+  "settings": "Tetapan penglihatan sintetik…",
+  "fov": "Medan pandangan",
+  "fovHelp": "Padan HUD mengekalkan rupa bumi pada tangga pic HUD. Tersuai: medan pandangan mendatar kamera anda.",
+  "matchHud": "Padan HUD",
+  "custom": "Tersuai",
+  "tiltFrom": "Condong kamera",
+  "tiltSource": {
+    "fixed": "Tetap",
+    "servo": "Output servo",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Condong dari muncung dengan sudut tetap (negatif melihat ke bawah), seperti kamera FPV tetap.",
+    "servo": "Condong dibaca daripada output servo yang memacu condong kamera, dengan dua titik penentukuran.",
+    "gimbal": "Mengikut pic dan yaw yang dilaporkan gimbal, dikekalkan mendatar seperti kamera berstabil."
+  },
+  "tilt": "Condong",
+  "servo": "Output servo",
+  "servoNow": "kini {{pwm}} µs → {{tilt}}°",
+  "servoNone": "tiada isyarat",
+  "low": "Hujung rendah: PWM dan condong",
+  "high": "Hujung tinggi: PWM dan condong",
+  "servoFallback": "Tanpa isyarat pada output itu, kamera melihat terus ke hadapan.",
+  "mission": "Laluan misi",
+  "traffic": "Kenderaan lain dan trafik"
+}

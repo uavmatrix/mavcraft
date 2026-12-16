@@ -5,8 +5,17 @@
   "title": "Transponder ADS-B",
   "squawk": "Squawk",
   "mode": "Modo",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Standby", "on": "On", "alt": "Alt", "tx": "Trasmissione" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Standby",
+    "on": "On",
+    "alt": "Alt",
+    "tx": "Trasmissione"
+  },
   "modeHelp": {
     "standby": "Alimentato ma silenzioso: non risponde al radar e non invia ADS-B out.",
     "on": "Risponde al radar (modi A e S) e invia ADS-B out, senza altitudine.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Nessun transponder",
     "off": "Disattivato",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "Ping uAvionix (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Segui sempre",
     "specialHelp": "Indirizzo ICAO di un aeromobile seguito a qualsiasi distanza (aereo di scorta). Vuoto = nessuno.",
     "log": "Registra traffico",
-    "logOpt": { "0": "Disattivato", "1": "Solo l'aeromobile sempre seguito", "2": "Tutti" },
+    "logOpt": {
+      "0": "Disattivato",
+      "1": "Solo l'aeromobile sempre seguito",
+      "2": "Tutti"
+    },
     "driver": "Driver",
     "temp": "Temperatura",
     "faults": "Guasti",

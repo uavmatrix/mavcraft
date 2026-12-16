@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} väntar",
+  "lost": "{{count}} förlorade",
+  "armed": "{{count}} armerade",
+  "disconnectAll": "Koppla från alla",
+  "filter": "Filtrera fordon",
+  "noMatch": "Inget fordon matchar",
+  "cameras": "Kameror",
+  "more": "Mer",
+  "copyId": "Kopiera Connect-ID",
+  "link": "Länk",
+  "route": "Rutt",
+  "sysid": "System {{sysid}}",
+  "loss": "{{pct}} % förlust",
+  "rename": "Byt namn",
+  "renameHint": "Dubbelklicka för att byta namn",
+  "linkCount_one": "{{count}} länk",
+  "linkCount_other": "{{count}} länkar",
+  "waitingMany": "Länkar öppna, väntar på fordon…"
+}

@@ -1,0 +1,58 @@
+{
+  "button": "Till flottan",
+  "buttonTitle": "Skicka den här planen till flera fordon, var och en på sin egen rutt",
+  "needTwo": "Kräver två eller fler fordon i flottan",
+  "title": "Skicka till flottan",
+  "help": "Varje fordon får en egen kopia av den här planen: sida vid sida med ett mellanrum mellan rutterna, eller sin egen del av vägpunkterna (kartläggningsbanor). Vart och ett kan flyga högre än det föregående, och de startar efter varandra. Rutterna kontrolleras mot varandra över tid innan något skickas.",
+  "vehicles": "Fordon",
+  "include": "Skicka till det här fordonet",
+  "leaveOut": "Lämna ut det här fordonet",
+  "pattern": {
+    "offset": "Sida vid sida",
+    "split": "Delade banor"
+  },
+  "patternHelp": {
+    "offset": "Varje fordon flyger hela planen, förskjuten åt sidan från nästa",
+    "split": "Vägpunkterna delas ut: varje fordon flyger sin egen serie banor"
+  },
+  "side": "Mellanrum mellan rutter",
+  "spread": "Rutterna går",
+  "spreadOpt": {
+    "centre": "Runt planen",
+    "right": "Åt höger",
+    "left": "Åt vänster"
+  },
+  "altStep": "Höjdsteg",
+  "gap": "Startmellanrum",
+  "minSep": "Håll avstånd",
+  "pickVehicles": "Välj de fordon som får den här planen.",
+  "closest": "Närmast: {{dist}} mellan {{a}} och {{b}}, {{time}} efter start",
+  "tooClose": "{{a}} och {{b}} kommer inom {{dist}} från varandra {{time}} efter start (håll avstånd {{min}}). Vidga mellanrummet, lägg till ett höjdsteg eller ett startmellanrum.",
+  "mapTooClose": "{{a}} och {{b}}: {{dist}}",
+  "trailHint": "Rutter som ligger närmare än avståndet att hålla håller sig bara åtskilda genom höjdsteget eller startmellanrummet.",
+  "upload": "Ladda upp till {{count}} fordon",
+  "uploadAnyway": "Ladda upp ändå till {{count}} fordon",
+  "armedHint": "Avarmera fordonen först: en flottplan skickas bara på marken.",
+  "changed": "Planen ändrades efter att den skickades. Ladda upp igen innan du startar.",
+  "slideStart": "Skjut för att starta {{count}} fordon",
+  "releaseStart": "Släpp för att starta",
+  "stopAll": "Stoppa alla",
+  "offsetNote": "Fordonen matchas mot rutterna från vänster till höger som de står, så ingen korsar vid start. Var och en tar av där den står.",
+  "splitNote": "Varje fordon får start och inställningar före vägpunkterna, sin egen serie banor, och raderna efter dem (återvändo eller landning).",
+  "check": {
+    "unsupported": "Okänd fordonstyp: den får ingenting",
+    "noMission": "Det här fordonet kan inte flyga uppdrag",
+    "linkLost": "Länk förlorad",
+    "linkStale": "Länken är långsam",
+    "noGps": "Ingen GPS-fix ännu",
+    "lowBattery": "Batteri {{pct}} %",
+    "inMission": "Flyger ett uppdrag nu: det här ersätter det",
+    "groundTakeoff": "Planen har en start; det här fordonet kör",
+    "needsVtol": "Planen har VTOL-punkter; det här fordonet är inte en VTOL",
+    "planeNoTakeoff": "Ett flygplan behöver en startpunkt i planen",
+    "outsideFence": "Rad {{n}} ligger utanför stängslet",
+    "noPosition": "Ingen position ännu"
+  },
+  "partial": "Inte alla fordon fick sitt uppdrag, och startmellanrummen och avståndskontrollen räknar med alla. Ladda upp igen, eller lämna ut de som misslyckades och ladda upp den nya planen.",
+  "speedNote": "Varje uppdrag får en hastighetsändring till planhastigheten efter start, så fordonen flyger den tidsplan som kontrollerats här."
+}

@@ -9,5 +9,7 @@
   "downloading": "Mengunduh…",
   "downloadingPct": "Mengunduh… {{pct}}%",
   "installing": "Memasang, {{appName}} memulai ulang…",
-  "armed": "Tidak bisa saat kendaraan armed. Disarm dulu, atau perbarui setelah mendarat."
+  "armed": "Tidak bisa saat kendaraan armed. Disarm dulu, atau perbarui setelah mendarat.",
+  "download": "Unduh",
+  "mobileHint": "Diunduh lewat browser Anda. Buka filenya untuk memasang di atas versi ini; pengaturan Anda tetap."
 }

@@ -55,7 +55,10 @@
     "notch": "Harmonische notch",
     "notch2": "Tweede harmonische notch"
   },
-  "slider": { "crisp": "Strak", "soft": "Zacht" },
+  "slider": {
+    "crisp": "Strak",
+    "soft": "Zacht"
+  },
   "p": {
     "rcFeel": "RC-gevoel",
     "rpSensitivity": "Gevoeligheid roll/pitch",
@@ -123,17 +126,61 @@
     "autotuneLevel": "Hoger geeft een scherpere afstelling. 6 past bij de meeste vliegtuigen."
   },
   "opt": {
-    "hoverLearn": { "0": "Uit", "1": "Leren", "2": "Leren en opslaan" },
-    "rateFf": { "0": "Uit", "1": "Aan" },
-    "notchEnable": { "0": "Uit", "1": "Aan" },
-    "notchMode": { "0": "Vast", "1": "Gas", "2": "RPM", "3": "ESC", "4": "FFT", "5": "RPM 2" }
+    "hoverLearn": {
+      "0": "Uit",
+      "1": "Leren",
+      "2": "Leren en opslaan"
+    },
+    "rateFf": {
+      "0": "Uit",
+      "1": "Aan"
+    },
+    "notchEnable": {
+      "0": "Uit",
+      "1": "Aan"
+    },
+    "notchMode": {
+      "0": "Vast",
+      "1": "Gas",
+      "2": "RPM",
+      "3": "ESC",
+      "4": "FFT",
+      "5": "RPM 2"
+    }
   },
   "bit": {
-    "autotuneAxes": { "0": "Roll", "1": "Pitch", "2": "Yaw", "3": "Yaw D" },
-    "autotuneAxesQ": { "0": "Roll", "1": "Pitch", "2": "Yaw", "3": "Yaw D" },
-    "notchHarmonics": { "0": "1e", "1": "2e", "2": "3e", "3": "4e", "4": "5e", "5": "6e", "6": "7e", "7": "8e" },
-    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
-    "logBatOpt": { "0": "Sensorsnelheid", "1": "Na de filters", "2": "Voor en na de filters" }
+    "autotuneAxes": {
+      "0": "Roll",
+      "1": "Pitch",
+      "2": "Yaw",
+      "3": "Yaw D"
+    },
+    "autotuneAxesQ": {
+      "0": "Roll",
+      "1": "Pitch",
+      "2": "Yaw",
+      "3": "Yaw D"
+    },
+    "notchHarmonics": {
+      "0": "1e",
+      "1": "2e",
+      "2": "3e",
+      "3": "4e",
+      "4": "5e",
+      "5": "6e",
+      "6": "7e",
+      "7": "8e"
+    },
+    "logBatMask": {
+      "0": "IMU 1",
+      "1": "IMU 2",
+      "2": "IMU 3"
+    },
+    "logBatOpt": {
+      "0": "Sensorsnelheid",
+      "1": "Na de filters",
+      "2": "Voor en na de filters"
+    }
   },
   "table": {
     "rate": "Ratebesturing",
@@ -148,7 +195,7 @@
     "IMAX": "Integraallimiet",
     "FLTT": "Doelfilter (Hz)",
     "FLTE": "Foutfilter (Hz)",
-    "FLTD": "D-term filter (Hz)",
+    "FLTD": "D-termfilter (Hz)",
     "SMAX": "Slew-rate-limiet"
   },
   "row": {
@@ -215,8 +262,21 @@
       "vibeY": "Y",
       "vibeZ": "Z"
     },
-    "axis": { "1": "PID roll", "2": "PID pitch", "3": "PID yaw", "4": "PID verticaal", "5": "PID sturen", "6": "PID landen" },
-    "axisName": { "roll": "roll", "pitch": "pitch", "yaw": "yaw", "accz": "verticale versnelling", "steer": "sturen" },
+    "axis": {
+      "1": "PID roll",
+      "2": "PID pitch",
+      "3": "PID yaw",
+      "4": "PID verticaal",
+      "5": "PID sturen",
+      "6": "PID landen"
+    },
+    "axisName": {
+      "roll": "roll",
+      "pitch": "pitch",
+      "yaw": "yaw",
+      "accz": "verticale versnelling",
+      "steer": "sturen"
+    },
     "add": "Waarde",
     "addHelp": "Voeg elke waarde toe die het voertuig stuurt",
     "search": "Filter, bijv. ATTITUDE of servo3",

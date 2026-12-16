@@ -1,0 +1,27 @@
+{
+  "title": "יחידות",
+  "preset": "מערכת",
+  "presets": {
+    "metric": "מטרי",
+    "imperial": "אימפריאלי",
+    "aviation": "תעופה"
+  },
+  "presetHelp": "תעופה: רגל לגובה, קשרים ו-ft/min, מטרים למרחק.",
+  "custom": "מותאם אישית",
+  "dist": "מרחק",
+  "alt": "גובה",
+  "speed": "מהירות",
+  "vspeed": "קצב טיפוס",
+  "temp": "טמפרטורה",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

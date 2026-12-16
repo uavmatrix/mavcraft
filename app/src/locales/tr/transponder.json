@@ -5,8 +5,17 @@
   "title": "ADS-B transponder",
   "squawk": "Squawk",
   "mode": "Mod",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Bekleme", "on": "Açık", "alt": "İrtifalı", "tx": "Yayın" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Bekleme",
+    "on": "Açık",
+    "alt": "İrtifalı",
+    "tx": "Yayın"
+  },
   "modeHelp": {
     "standby": "Güçlü ama sessiz: radara yanıt vermez ve ADS-B out yayını yapmaz.",
     "on": "Radara yanıt verir (A ve S modu) ve irtifa bilgisi olmadan ADS-B out yayını yapar.",
@@ -142,7 +151,11 @@
     "special": "Her zaman takip et",
     "specialHelp": "Herhangi bir mesafede takip edilecek tek bir hava aracının ICAO adresi (refakat uçağı). Boş = yok.",
     "log": "Trafiği kaydet",
-    "logOpt": { "0": "Kapalı", "1": "Yalnızca her zaman takip edilen", "2": "Tümü" },
+    "logOpt": {
+      "0": "Kapalı",
+      "1": "Yalnızca her zaman takip edilen",
+      "2": "Tümü"
+    },
     "driver": "Sürücü",
     "temp": "Sıcaklık",
     "faults": "Arızalar",

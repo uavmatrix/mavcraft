@@ -10,6 +10,7 @@
   "usual": "Faixa usual de {{lo}} a {{hi}} {{unit}}",
   "outOfRange": "A faixa permitida é de {{lo}} a {{hi}} {{unit}}",
   "pending_one": "{{count}} alteração ainda não gravada",
+  "pending_many": "{{count}} alterações ainda não gravadas",
   "pending_other": "{{count}} alterações ainda não gravadas",
   "discard": "Descartar",
   "reviewWrite": "Revisar e gravar",
@@ -24,6 +25,7 @@
   },
   "review": {
     "title_one": "Gravar {{count}} alteração?",
+    "title_many": "Gravar {{count}} alterações?",
     "title_other": "Gravar {{count}} alterações?",
     "lead": "O veículo usa estes valores imediatamente. Decole com cuidado após uma alteração e esteja pronto para pousar.",
     "armed": "O veículo está armado. Os novos valores valem imediatamente, em voo.",
@@ -36,9 +38,11 @@
     "warned": "Alguns valores precisam de uma segunda olhada.",
     "cancel": "Cancelar",
     "write_one": "Gravar {{count}} alteração",
+    "write_many": "Gravar {{count}} alterações",
     "write_other": "Gravar {{count}} alterações",
     "writing": "Gravando…",
     "written_one": "{{count}} valor gravado",
+    "written_many": "{{count}} valores gravados",
     "written_other": "{{count}} valores gravados",
     "failed": "Alguns valores não foram gravados: {{list}}"
   },
@@ -55,7 +59,10 @@
     "notch": "Notch harmônico",
     "notch2": "Segundo notch harmônico"
   },
-  "slider": { "crisp": "Firme", "soft": "Suave" },
+  "slider": {
+    "crisp": "Firme",
+    "soft": "Suave"
+  },
   "p": {
     "rcFeel": "Sensação do RC",
     "rpSensitivity": "Sensibilidade de rolagem/arfagem",
@@ -123,17 +130,61 @@
     "autotuneLevel": "Valor maior dá um ajuste mais firme. 6 serve à maioria dos aviões."
   },
   "opt": {
-    "hoverLearn": { "0": "Desligado", "1": "Aprender", "2": "Aprender e salvar" },
-    "rateFf": { "0": "Desligado", "1": "Ligado" },
-    "notchEnable": { "0": "Desligado", "1": "Ligado" },
-    "notchMode": { "0": "Fixo", "1": "Acelerador", "2": "RPM", "3": "ESC", "4": "FFT", "5": "RPM 2" }
+    "hoverLearn": {
+      "0": "Desligado",
+      "1": "Aprender",
+      "2": "Aprender e salvar"
+    },
+    "rateFf": {
+      "0": "Desligado",
+      "1": "Ligado"
+    },
+    "notchEnable": {
+      "0": "Desligado",
+      "1": "Ligado"
+    },
+    "notchMode": {
+      "0": "Fixo",
+      "1": "Acelerador",
+      "2": "RPM",
+      "3": "ESC",
+      "4": "FFT",
+      "5": "RPM 2"
+    }
   },
   "bit": {
-    "autotuneAxes": { "0": "Rolagem", "1": "Arfagem", "2": "Guinada", "3": "Guinada D" },
-    "autotuneAxesQ": { "0": "Rolagem", "1": "Arfagem", "2": "Guinada", "3": "Guinada D" },
-    "notchHarmonics": { "0": "1ª", "1": "2ª", "2": "3ª", "3": "4ª", "4": "5ª", "5": "6ª", "6": "7ª", "7": "8ª" },
-    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
-    "logBatOpt": { "0": "Taxa do sensor", "1": "Após os filtros", "2": "Antes e depois dos filtros" }
+    "autotuneAxes": {
+      "0": "Rolagem",
+      "1": "Arfagem",
+      "2": "Guinada",
+      "3": "Guinada D"
+    },
+    "autotuneAxesQ": {
+      "0": "Rolagem",
+      "1": "Arfagem",
+      "2": "Guinada",
+      "3": "Guinada D"
+    },
+    "notchHarmonics": {
+      "0": "1ª",
+      "1": "2ª",
+      "2": "3ª",
+      "3": "4ª",
+      "4": "5ª",
+      "5": "6ª",
+      "6": "7ª",
+      "7": "8ª"
+    },
+    "logBatMask": {
+      "0": "IMU 1",
+      "1": "IMU 2",
+      "2": "IMU 3"
+    },
+    "logBatOpt": {
+      "0": "Taxa do sensor",
+      "1": "Após os filtros",
+      "2": "Antes e depois dos filtros"
+    }
   },
   "table": {
     "rate": "Controladores de taxa",
@@ -215,8 +266,21 @@
       "vibeY": "Y",
       "vibeZ": "Z"
     },
-    "axis": { "1": "PID de rolagem", "2": "PID de arfagem", "3": "PID de guinada", "4": "PID vertical", "5": "PID de direção", "6": "PID de pouso" },
-    "axisName": { "roll": "rolagem", "pitch": "arfagem", "yaw": "guinada", "accz": "aceleração vertical", "steer": "direção" },
+    "axis": {
+      "1": "PID de rolagem",
+      "2": "PID de arfagem",
+      "3": "PID de guinada",
+      "4": "PID vertical",
+      "5": "PID de direção",
+      "6": "PID de pouso"
+    },
+    "axisName": {
+      "roll": "rolagem",
+      "pitch": "arfagem",
+      "yaw": "guinada",
+      "accz": "aceleração vertical",
+      "steer": "direção"
+    },
     "add": "Valor",
     "addHelp": "Adicione qualquer valor que o veículo envie",
     "search": "Filtrar, ex.: ATTITUDE ou servo3",

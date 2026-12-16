@@ -68,6 +68,7 @@
   "sent": "Inviati",
   "noVehicles": "Nessun veicolo connesso. Le correzioni partono appena ne arriva uno.",
   "sats_one": "{{count}} satellite",
+  "sats_many": "{{count}} satelliti",
   "sats_other": "{{count}} satelliti",
   "fix": {
     "fixed": "RTK fissa",
@@ -83,6 +84,7 @@
   "useStationHelp": "La prossima volta, avvia la base in questa posizione senza survey-in",
   "baseRefused": "Il ricevitore ha rifiutato la configurazione della base. È un u-blox F9 con firmware aggiornato?",
   "showDetails_one": "Dettagli · {{count}} tipo di messaggio",
+  "showDetails_many": "Dettagli · {{count}} tipi di messaggio",
   "showDetails_other": "Dettagli · {{count}} tipi di messaggio",
   "hideDetails": "Nascondi dettagli",
   "station": "Stazione base {{id}}",

@@ -1,7 +1,7 @@
 {
   "title": "Corrections RTK",
   "summaryOff": "Arrêt",
-  "summaryOn": "{{rate}} · {{fixed}}/{{count}} RTK fixed",
+  "summaryOn": "{{rate}} · {{fixed}}/{{count}} en RTK fixe",
   "source": "Source",
   "ntrip": "Serveur NTRIP",
   "serialBase": "Base sur port série",
@@ -68,6 +68,7 @@
   "sent": "Envoyé",
   "noVehicles": "Aucun véhicule connecté pour l'instant. Les corrections partent dès qu'un véhicule l'est.",
   "sats_one": "{{count}} sat",
+  "sats_many": "{{count}} satellites",
   "sats_other": "{{count}} sats",
   "fix": {
     "fixed": "RTK fixed",
@@ -83,6 +84,7 @@
   "useStationHelp": "La prochaine fois, démarrer la base à cette position sans relevé",
   "baseRefused": "Le récepteur a refusé la configuration de la base. S'agit-il d'un u-blox F9 avec un firmware à jour ?",
   "showDetails_one": "Détails · {{count}} type de message",
+  "showDetails_many": "Détails · {{count}} types de messages",
   "showDetails_other": "Détails · {{count}} types de messages",
   "hideDetails": "Masquer les détails",
   "station": "Station de base {{id}}",

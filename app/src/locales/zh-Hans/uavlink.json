@@ -1,4 +1,10 @@
 {
+  "scanHelp": "扫描无人机“远程访问”页面上的二维码（{{brand}}）即可连接。",
+  "scan": {
+    "button": "扫描二维码",
+    "denied": "相机权限已关闭。请在 Android 设置中允许本应用使用相机以扫描二维码。",
+    "notDrone": "该二维码不属于 {{brand}} 无人机。请扫描无人机“远程访问”页面上的二维码。"
+  },
   "section": "{{brand}} 直连",
   "sectionSummary": "通过 Connect ID 走 4G/5G",
   "help": "通过 4G/5G 或其他任何网络连接运行 {{brand}} 的飞行器，无需端口转发或 VPN。在 {{brand}} 中打开“地面控制站”，开启 Direct link 后复制飞行器的 Connect ID。",
@@ -58,6 +64,20 @@
     "close": "关闭",
     "working": "正在把 {{name}} 改为 ID {{to}}…",
     "done": "{{name}} 现在是 ID {{to}}，已加入机队。",
-    "failed": "ID 未改变。请重试，或在飞行器上设置 SYSID_THISMAV。"
+    "failed": "ID 未改变。请重试，或在飞行器上设置 SYSID_THISMAV。",
+    "notStarted": "无法启动：{{error}}",
+    "noFree": "机队中 1 至 250 的所有系统 ID 均已被占用，因此 MavCraft 无法为 {{name}} 选择空闲 ID。请先移除您不再使用的飞行器。",
+    "which": "哪架无人机获得新 ID？",
+    "newcomer": "当前未显示",
+    "inFleet": "当前在机队中",
+    "armedShort": "已解锁",
+    "newId": "新 ID",
+    "idFree": "空闲",
+    "idRange": "请输入 1 至 250",
+    "idTaken": "{{id}} 已被占用",
+    "manual": "手动更改",
+    "manualHelp": "在机队中显示 {{name}}，并打开其系统 ID 设置处的参数",
+    "chip": "与 {{other}} 的 ID 相同",
+    "chipHelp": "此无人机的系统 ID 为 {{sysid}}，与 {{other}} 相同，因此 MavCraft 无法显示它。点击进行修复。"
   }
 }

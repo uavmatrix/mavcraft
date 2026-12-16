@@ -1,0 +1,31 @@
+{
+  "level": "Tahap",
+  "filters": {
+    "all": "Semua",
+    "info": "Info+",
+    "warn": "Amaran+",
+    "error": "Ralat"
+  },
+  "search": "Cari dalam log",
+  "counts": "{{lines}} baris · {{warnings}} amaran · {{errors}} ralat",
+  "countsTip": "Dalam baris yang dipegang paparan ini (5000 terbaru).",
+  "pause": "Jeda",
+  "resume": "Sambung",
+  "pauseTip": "Berhenti menambah baris baharu supaya anda boleh membaca",
+  "resumeTip": "Kejar dan teruskan menambah baris baharu",
+  "copy": "Salin",
+  "copyTip": "Salin baris yang ditunjukkan (dengan penapis dan carian digunakan)",
+  "copied": "{{count}} baris log disalin",
+  "clearTip": "Kosongkan paparan ini (fail log dikekalkan)",
+  "noMatch": "Tiada baris yang sepadan.",
+  "older": "{{count}} baris sepadan yang lebih lama tidak dilukis. Salin mengambil kesemuanya.",
+  "latest": "Lompat ke yang terbaru",
+  "export": "Eksport",
+  "exportTip": "Simpan ke fail",
+  "exportShown": "Baris ditunjukkan ({{count}}) sebagai .txt",
+  "exportFile": "Keseluruhan fail log",
+  "exported": "Disimpan {{path}}",
+  "exportFailed": "Tidak dapat menyimpan: {{error}}",
+  "exportText": "Baris ditunjukkan sebagai teks (.txt)",
+  "exportCsv": "Baris ditunjukkan sebagai CSV (.csv)"
+}

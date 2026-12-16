@@ -1,8 +1,14 @@
 {
   "scriptValues": "Giá trị script",
+  "scriptValueHelp": "{{name}}, do một script Lua trên phương tiện gửi. Hiển thị khi phương tiện đang gửi.",
+  "noScriptValues": "Các giá trị mà script Lua của bạn gửi bằng gcs:send_named_float sẽ hiển thị tại đây.",
   "title": "Nhãn phương tiện",
   "show": "Hiện",
-  "modes": { "off": "Tắt", "fleet": "Đội bay", "always": "Luôn luôn" },
+  "modes": {
+    "off": "Tắt",
+    "fleet": "Đội bay",
+    "always": "Luôn luôn"
+  },
   "showHelp": {
     "off": "Không có nhãn trên phương tiện. Di chuột vào phương tiện để xem chi tiết.",
     "fleet": "Một nhãn trên mỗi phương tiện khi có nhiều hơn một chiếc, hoặc khi bạn đã đặt tên cho phương tiện.",

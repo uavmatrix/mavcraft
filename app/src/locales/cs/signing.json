@@ -1,0 +1,23 @@
+{
+  "title": "Podepisování zpráv",
+  "help": "Podepisování MAVLink 2: pouze pozemní stanice se stejným klíčem mohou dron ovládat. Nejprve nastavte klíč na dronu, pak zde zapněte podepisování.",
+  "passphrase": "Heslová fráze",
+  "passphrasePlaceholder": "Napište heslovou frázi",
+  "fromPassphrase": "Vytvořit klíč",
+  "random": "Náhodný klíč",
+  "key": "Klíč",
+  "show": "Zobrazit",
+  "hide": "Skrýt",
+  "keyHelp": "64 hexadecimálních číslic. Stejná heslová fráze dá stejný klíč jako v Mission Planneru. Uchováno pouze na tomto počítači.",
+  "sendKey": "Odeslat klíč na dron",
+  "removeKey": "Odebrat klíč z dronu",
+  "sent": "Klíč odeslán. Zapněte podepisování a znovu se připojte.",
+  "removed": "Klíč odebrán z dronu.",
+  "sign": "Podepisovat mé spoje",
+  "allowUnsigned": "Přijímat nepodepsané zprávy",
+  "allowUnsignedHelp": "Nechte zapnuté, dokud některé drony nebo rádia nemají klíč.",
+  "applies": "Platí pro spojení otevřená od teď.",
+  "reconnect": "Znovu se připojit",
+  "noVehicle": "Pro odeslání klíče se připojte k dronu.",
+  "badKey": "Zatím není platný klíč."
+}

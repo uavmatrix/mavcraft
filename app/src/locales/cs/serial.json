@@ -1,0 +1,38 @@
+{
+  "lead": "K čemu komunikuje každý sériový port letového kontroléru: telemetrická rádia a společné počítače (MAVLink), GPS, RC přijímače, telemetrie ESC a další. Změny se projeví po restartu.",
+  "board": "Deska",
+  "unknownBoard": "neznámá",
+  "thisLink": "Toto spojení:",
+  "finding": "hledání portu…",
+  "notFound": "port není znám",
+  "found": {
+    "probe": "ověřeno s dronem",
+    "usb": "USB připojení",
+    "unknown": "nelze určit"
+  },
+  "checkAgain": "Zkontrolovat znovu",
+  "unknownHelp": "MavCraft nedokázal určit, přes který port toto spojení běží (port může ignorovat požadavky na rychlost streamu). Každý port MAVLink se bere, jako by jej mohl nést: před změnou jednoho zkontrolujte.",
+  "note": {
+    "rcinTwice": "Více než jeden port je nastaven na RCIN. ArduPilot čte RC přijímač pouze z jednoho portu.",
+    "usbNotMavlink": "SERIAL0 (obvykle USB) není nastaven na MAVLink, takže se pozemní stanice nemůže připojit přes USB.",
+    "noMavlink": "Žádný port není nastaven na MAVLink: po restartu se nemůže připojit žádná pozemní stanice."
+  },
+  "rebootPending": "Restartujte pro použití změn na {{ports}}.",
+  "rebootConfirm": "Restartovat letový kontrolér hned? Spojení se na několik sekund přeruší.",
+  "reboot": "Restartovat",
+  "port": "Port",
+  "connector": "Konektor",
+  "protocol": "Protokol",
+  "baud": "Baud",
+  "options": "Možnosti",
+  "noOptions": "Žádné",
+  "pendingOne": "Změněno: použije se po restartu",
+  "channelHelp": "Kanál MAVLink: jeho rychlosti streamu jsou parametry SRn (4.7: MAVn+1)",
+  "autoBaud": "Tento protokol si rychlost baudů detekuje sám; toto nastavení se nepoužije.",
+  "thisLinkChip": "Toto spojení",
+  "lockedHelp": "MavCraft je připojen přes tento port. Pro změnu jej odemkněte.",
+  "unlockedHelp": "Odemknuto: změna může po restartu toto spojení přerušit. Kliknutím zamknete znovu.",
+  "maybeChip": "Může být toto spojení",
+  "maybeHelp": "MavCraft nedokázal určit, přes který port je připojen, a tento port mluví MAVLinkem.",
+  "footer": "Názvy konektorů pocházejí z definice desky v ArduPilotu pro tuto desku. Desky od jiných výrobců mohou mít na krytu jiné názvy."
+}

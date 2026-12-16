@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Ad ve araç",
+  "name": "Akış adı",
+  "namePlaceholder": "ör. Karın altı kamerası",
+  "vehicle": "Kaynağı",
+  "auto": "Kendisi bulsun",
+  "autoIs": "Kendisi bulsun ({{name}})",
+  "none": "Araç yok",
+  "how": {
+    "user": "Bu aracı siz seçtiniz",
+    "link": "Bu doğrudan bağlantının kamerası",
+    "address": "Bu aracın adresinden gönderiliyor",
+    "only": "Bağlı tek araç"
+  },
+  "url": "Adres",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD, etkin araç olan {{hud}} aracını, {{video}} kaynaklı videonun üzerinde gösterir.",
+  "hudOtherClick": "{{video}} kaynağını etkin yapmak için tıklayın.",
+  "noCameraHelp": "{{hud}} kamerası yok, bu yüzden video son kamerada kalır.",
+  "noCamera": "kamera yok"
+}

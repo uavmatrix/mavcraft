@@ -8,6 +8,26 @@
   "flyCoords": "Vola alle coordinate…",
   "takeoff": "Decollo…",
   "takeoffHint": "Scegli la quota; anteprima prima",
+  "orbit": "Orbita qui…",
+  "orbitHint": "Gira in cerchio attorno a questo punto: raggio, direzione e velocità",
+  "orbitOne": "Scegli un veicolo da far orbitare",
+  "orbitNot": "Questo veicolo non può orbitare un punto",
+  "orbitCard": {
+    "title": "Orbita qui",
+    "radius": "Raggio",
+    "direction": "Direzione",
+    "cw": "In senso orario",
+    "ccw": "In senso antiorario",
+    "speed": "Velocità",
+    "ownSpeed": "Vola alla propria velocità aerodinamica",
+    "maxSpeed": "Al massimo {{v}} m/s a questo raggio",
+    "alt": "Quota",
+    "drag": "Trascina la maniglia sulla mappa per cambiare il raggio.",
+    "centre": "Prima vola al centro, poi all'esterno fino al cerchio. Tieni la leva del gas centrata: in modalità Circle sale e scende comunque.",
+    "next": "Avanti",
+    "label": "Orbita {{r}}",
+    "dragRunning": "Trascina per cambiare il raggio"
+  },
   "pointHere": "Punta la telecamera qui",
   "pointHereHint": "Regione di interesse: il veicolo e il gimbal guardano questo punto",
   "pointCoords": "Punta la telecamera alle coordinate…",
@@ -36,6 +56,7 @@
   "poi": {
     "title": "Punti di interesse",
     "count_one": "1 punto",
+    "count_many": "{{count}} punti",
     "count_other": "{{count}} punti",
     "add": "Aggiungi punto qui",
     "addShort": "Aggiungi",
@@ -46,6 +67,7 @@
     "clear": "Elimina tutti i punti",
     "default": "Punto {{n}}",
     "loaded_one": "Caricato 1 punto",
+    "loaded_many": "Caricati {{count}} punti",
     "loaded_other": "Caricati {{count}} punti",
     "badFile": "Non è un file di punti"
   },
@@ -64,5 +86,13 @@
   "aboveHome": "m sopra la base",
   "next": "Successivo",
   "point": "Punta la telecamera",
-  "jumpOne": "Un veicolo alla volta: ognuno ha la propria missione"
+  "jumpOne": "Un veicolo alla volta: ognuno ha la propria missione",
+  "simulateHere": "Simula qui",
+  "simulateHereHint": "Avvia ArduPilot SITL con home in questo punto",
+  "setHomeSub": "Dove torna il ritorno al decollo (RTL)",
+  "setHomeVehicle": "Imposta home sul veicolo",
+  "setHomeVehicleHint": "Dove si trova ora",
+  "noPosition": "Nessuna stima di posizione",
+  "originKept": "Già impostato; ArduPilot lo mantiene fino al riavvio",
+  "originMoves": "Sposta l'origine; la stima di posizione salta"
 }

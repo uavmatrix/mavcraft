@@ -107,7 +107,7 @@ describe("review strings", () => {
     .filter((l) => l !== "en");
 
   it("every language has every string, with the same placeholders", () => {
-    expect(langs).toHaveLength(21);
+    expect(langs).toHaveLength(25);
     for (const l of langs) {
       const x = load(l);
       const keys = new Set(Object.keys(x).map(base));

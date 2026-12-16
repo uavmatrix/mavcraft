@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Tampilkan peta datar (2D) atau 3D dengan terrain",
+  "camera": {
+    "free": "Bebas",
+    "follow": "Ikuti",
+    "chase": "Kejar",
+    "pilot": "Pilot",
+    "top": "Atas"
+  },
+  "cameraHelp": {
+    "free": "Gerakkan kamera sendiri",
+    "follow": "Bergerak bersama wahana, dari sudut yang Anda atur",
+    "chase": "Di belakang wahana, menghadap arah terbangnya",
+    "pilot": "Dari wahana, menghadap ke depan",
+    "top": "Lurus ke bawah di atas wahana"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Lapisan",
+  "layersTitle": "Pengaturan tampilan 3D: terrain, bangunan, dan kunci Anda",
+  "chip": "Terrain ×{{x}} · Bangunan: {{b}}",
+  "buildingsShort": {
+    "none": "tidak ada",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} di atas tanah",
+  "tilt": "miring {{v}}°",
+  "north": "Arahkan tampilan ke utara",
+  "zoomIn": "Perbesar",
+  "zoomOut": "Perkecil",
+  "dragHint": "Seret pin ke atas atau bawah untuk mengatur ketinggian · Shift-seret untuk memindahkan · Klik untuk menambah",
+  "loading": "Memuat 3D…",
+  "noWebgl": "Tampilan 3D membutuhkan WebGL, yang tidak tersedia di komputer ini.",
+  "back2d": "Kembali ke 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain membutuhkan kunci Anda: menampilkan terrain gratis",
+    "buildingsKey": "Bangunan membutuhkan kunci Anda: tambahkan di Peta › Tampilan 3D",
+    "terrainFailed": "Sumber terrain tidak merespons: menampilkan terrain gratis",
+    "buildingsFailed": "Bangunan tidak termuat: periksa kunci Anda di Peta › Tampilan 3D"
+  },
+  "leg": "Ruas {{from}} → {{to}} melewati {{clear}} di atas {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "tanah",
+    "building": "bangunan"
+  },
+  "fix": "Naikkan WP {{seq}} ke {{z}}",
+  "more": "+{{count}} lagi",
+  "clearBadge": "{{v}} bebas",
+  "clearBadgeTitle": "Ruas ini lebih dekat dari jarak aman minimum ke tanah atau bangunan",
+  "usageWarn": "Google 3D: {{used}} dari {{limit}} sesi Anda bulan ini",
+  "section": "Tampilan 3D",
+  "sectionHelp": "Gratis secara bawaan: peta Anda dibentangkan di atas elevasi yang sudah dipakai aplikasi. Bangunan membutuhkan kunci Anda sendiri.",
+  "terrain": "Terrain (bentuk tanah)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Gratis · bawaan · di-cache dan bisa luring",
+    "cesium": "Membutuhkan token Cesium ion Anda"
+  },
+  "exaggeration": "Pembesaran",
+  "exaggerationHelp": "Menggambar bukit lebih tinggi agar tanah lebih mudah dibaca. Ketinggian dalam angka tetap benar.",
+  "buildings": "Bangunan dan permukaan 3D",
+  "buildingsName": {
+    "none": "Tidak ada",
+    "osm": "Bangunan OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Peta datar dibentangkan di atas terrain",
+    "osm": "Kotak abu-abu, seluruh dunia · token Cesium ion",
+    "google": "Mesh kota dan terrain bertekstur · kunci Google Maps Anda · hanya peta 3D, tidak di belakang HUD"
+  },
+  "freeTier": "Tingkat gratis",
+  "paidByYou": "Dibayar oleh Anda",
+  "keys": "Kunci Anda",
+  "cesiumKey": "Token Cesium ion",
+  "googleKey": "Kunci Google Maps Platform",
+  "cesiumHelp": "Paket Community Cesium gratis untuk penggunaan pribadi dan non-komersial. Perusahaan membutuhkan paket komersial Cesium.",
+  "googleHelp": "Google menagih akun Anda sendiri. Aktifkan Map Tiles API untuk kunci tersebut. Satu sesi peta berlaku hingga 3 jam. Tile Google hanya dialirkan dan tidak pernah disimpan untuk penggunaan luring.",
+  "paste": "Tempel kunci",
+  "test": "Uji",
+  "save": "Simpan",
+  "remove": "Hapus",
+  "result": {
+    "ok": "berhasil",
+    "bad": "ditolak",
+    "offline": "tidak ada jawaban"
+  },
+  "keychain": "Kunci tetap berada di keychain komputer ini dan hanya dikirim ke Cesium atau Google, tidak pernah ke UAVmatrix.",
+  "session": "Komputer ini tidak punya keychain: kunci disimpan sampai aplikasi ditutup.",
+  "usage": "Bulan ini (dari komputer ini)",
+  "usageLine": "{{google}} sesi Google · {{ion}} pemuatan Cesium ion",
+  "limit": "Anggaran sesi Google bulanan saya",
+  "warn": "Peringatkan saya jika melewati 80 % anggaran"
+}

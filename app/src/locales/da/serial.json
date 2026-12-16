@@ -1,0 +1,38 @@
+{
+  "lead": "Hvad hver seriel port på flyvekontrolleren taler med: telemetriradioer og companion-computere (MAVLink), GPS, RC-modtagere, ESC-telemetri og mere. Ændringer træder i kraft efter en genstart.",
+  "board": "Kort",
+  "unknownBoard": "ikke kendt",
+  "thisLink": "Denne forbindelse:",
+  "finding": "finder sin port…",
+  "notFound": "port ikke kendt",
+  "found": {
+    "probe": "tjekket med farkosten",
+    "usb": "USB-forbindelse",
+    "unknown": "kunne ikke afgøre"
+  },
+  "checkAgain": "Tjek igen",
+  "unknownHelp": "MavCraft kunne ikke afgøre, hvilken port denne forbindelse går igennem (en port kan ignorere anmodninger om stream-hastighed). Hver MAVLink-port behandles, som om den kan bære den: tjek før du ændrer en.",
+  "note": {
+    "rcinTwice": "Mere end én port er sat til RCIN. ArduPilot læser RC-modtageren fra kun én port.",
+    "usbNotMavlink": "SERIAL0 (normalt USB) er ikke sat til MAVLink, så en jordstation kan ikke forbinde over USB.",
+    "noMavlink": "Ingen port er sat til MAVLink: ingen jordstation kan forbinde efter en genstart."
+  },
+  "rebootPending": "Genstart for at anvende ændringerne på {{ports}}.",
+  "rebootConfirm": "Genstart flyvekontrolleren nu? Forbindelsen falder i nogle sekunder.",
+  "reboot": "Genstart",
+  "port": "Port",
+  "connector": "Stik",
+  "protocol": "Protokol",
+  "baud": "Baud",
+  "options": "Indstillinger",
+  "noOptions": "Ingen",
+  "pendingOne": "Ændret: træder i kraft efter en genstart",
+  "channelHelp": "MAVLink-kanal: dens stream-hastigheder er SRn (4.7: MAVn+1)-parametrene",
+  "autoBaud": "Denne protokol finder selv baud-hastigheden; indstillingen bruges ikke.",
+  "thisLinkChip": "Denne forbindelse",
+  "lockedHelp": "MavCraft er forbundet gennem denne port. Lås op for at ændre den.",
+  "unlockedHelp": "Låst op: en ændring kan afbryde denne forbindelse efter genstarten. Klik for at låse igen.",
+  "maybeChip": "Kan være denne forbindelse",
+  "maybeHelp": "MavCraft kunne ikke afgøre, hvilken port den er forbundet gennem, og denne port taler MAVLink.",
+  "footer": "Stiknavne kommer fra ArduPilots kortdefinition for dette kort. Kort fra andre producenter kan have andre navne trykt på kabinettet."
+}

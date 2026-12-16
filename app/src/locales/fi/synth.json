@@ -1,0 +1,39 @@
+{
+  "title": "Synteettinen näkö",
+  "help": "Käyttämäsi kartta levitettynä maastoon ja nähtynä ajoneuvosta. Maasto ja rakennukset tulevat yllä olevista 3D-näkymän asetuksista aina todellisella korkeudella. Google 3D -laattoja ei käytetä täällä, koska jokainen lataus on laskutettava istunto.",
+  "behindHud": "Maasto HUD:n takana",
+  "behindHudHelp": "Kohdissa, joissa HUD:n alla ei ole videota, näytä edessä oleva maasto tavallisen taivaan ja maan sijaan. Se on linjassa HUD:n horisontin ja kallistusasteikon kanssa.",
+  "camera": "Maastokamera",
+  "cameraHelp": "Kamerannäkymä maastosta, näytetty kuten videovirta: pääpaneelissa, ruudukon ruutuna tai omassa ikkunassaan. Alla oleva näkökenttä ja kallistus koskevat sitä.",
+  "show": "Näytä maastonäkymä",
+  "shown": "Näytetään",
+  "name": "Maastonäkymä (synteettinen)",
+  "kind": "synteettinen",
+  "tag": "Synteettinen",
+  "waiting": "Odotetaan ajoneuvon sijaintia…",
+  "settings": "Synteettisen näön asetukset…",
+  "fov": "Näkökenttä",
+  "fovHelp": "Vastaa HUD:ta pitää maaston HUD:n kallistusasteikolla. Oma: kameran vaakasuuntainen näkökenttä.",
+  "matchHud": "Vastaa HUD:ta",
+  "custom": "Oma",
+  "tiltFrom": "Kameran kallistus",
+  "tiltSource": {
+    "fixed": "Kiinteä",
+    "servo": "Servon lähtö",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Kallistettu nokasta kiinteällä kulmalla (negatiivinen katsoo alas), kuten kiinteä FPV-kamera.",
+    "servo": "Kallistus luetaan servolähdöstä, joka ohjaa kameran kallistusta, kahden kalibrointipisteen avulla.",
+    "gimbal": "Seuraa gimbalin ilmoittamaa kallistusta ja kiertoa, pidetään vaakatasossa kuten tasapainotettu kamera."
+  },
+  "tilt": "Kallistus",
+  "servo": "Servon lähtö",
+  "servoNow": "nyt {{pwm}} µs → {{tilt}}°",
+  "servoNone": "ei signaalia",
+  "low": "Alapää: PWM ja kallistus",
+  "high": "Yläpää: PWM ja kallistus",
+  "servoFallback": "Jos tässä lähdössä ei ole signaalia, kamera katsoo suoraan eteenpäin.",
+  "mission": "Lentoreitti",
+  "traffic": "Muut ajoneuvot ja liikenne"
+}

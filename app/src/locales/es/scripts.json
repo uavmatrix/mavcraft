@@ -17,6 +17,7 @@
   "new": "Nuevo",
   "upload": "Subir",
   "uploaded_one": "Se ha subido {{count}} script",
+  "uploaded_many": "Se subieron {{count}} scripts",
   "uploaded_other": "Se han subido {{count}} scripts",
   "namePlaceholder": "script_name.lua",
   "listFailed": "No se pudieron listar los scripts: {{error}}",

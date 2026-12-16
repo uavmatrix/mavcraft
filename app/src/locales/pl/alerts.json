@@ -42,6 +42,8 @@
   "battLowV": "Niskie napięcie baterii",
   "battCritV": "Krytyczne napięcie baterii",
   "battVHelp": "Napięcie całego pakietu. Przydatne, gdy procent baterii nie jest skalibrowany.",
+  "cellSpreadV": "Ostrzeżenie o rozrzucie ogniw",
+  "cellSpreadHelp": "Najniższe do najwyższego ogniwa pierwszej baterii. Tylko dla baterii zgłaszających swoje ogniwa.",
   "rssiLow": "Słaby sygnał radiowy",
   "linkLossPct": "Utrata pakietów łącza",
   "altMax": "Wysokość nad startem",
@@ -71,7 +73,8 @@
     "distFar": "{{dist}} {{unit}} od startu, poza limitem",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Wysokość {{alt}} {{altUnit}}, prędkość {{spd}} {{spdUnit}}, bateria {{pct}} procent",
-    "readoutNoBattery": "Wysokość {{alt}} {{altUnit}}, prędkość {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Wysokość {{alt}} {{altUnit}}, prędkość {{spd}} {{spdUnit}}",
+    "cellSpread": "Ogniwa baterii nierówne, różnią się o {{mv}} milivoltów"
   },
   "unitWords": {
     "m": "metry",

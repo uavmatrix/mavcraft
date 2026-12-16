@@ -1,0 +1,31 @@
+{
+  "level": "级别",
+  "filters": {
+    "all": "全部",
+    "info": "信息及以上",
+    "warn": "警告及以上",
+    "error": "错误"
+  },
+  "search": "搜索日志",
+  "counts": "{{lines}} 行 · {{warnings}} 条警告 · {{errors}} 个错误",
+  "countsTip": "统计本视图中的行（最新 5000 行）。",
+  "pause": "暂停",
+  "resume": "继续",
+  "pauseTip": "停止添加新行，以便阅读",
+  "resumeTip": "追赶并继续添加新行",
+  "copy": "复制",
+  "copyTip": "复制当前显示的行（已应用筛选和搜索）",
+  "copied": "已复制 {{count}} 行日志",
+  "clearTip": "清空此视图（日志文件保留）",
+  "noMatch": "没有匹配的行。",
+  "older": "另有 {{count}} 条较早的匹配行未显示。复制将包含全部。",
+  "latest": "跳至最新",
+  "export": "导出",
+  "exportTip": "保存为文件",
+  "exportShown": "已显示的行（{{count}}）保存为 .txt",
+  "exportFile": "完整日志文件",
+  "exported": "已保存 {{path}}",
+  "exportFailed": "无法保存：{{error}}",
+  "exportText": "显示的行，保存为文本（.txt）",
+  "exportCsv": "显示的行，保存为 CSV（.csv）"
+}

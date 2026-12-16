@@ -1,0 +1,65 @@
+{
+  "button": "Přistání",
+  "buttonTitle": "Přidat přistávací okruh pro letadlo nebo VTOL: krouživě klesat, zarovnat, přistát",
+  "planesOnly": "Přistávací okruhy jsou pro letadla a VTOL",
+  "kind": {
+    "fixedwing": "S pevnými křídly",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Klouzat po závěrečné přímce a přistát na dráze",
+    "vtol": "Letět závěrečnou přímku, pak přejít do visu nad bodem a přistát svisle"
+  },
+  "vtolUnknown": "Čekání na parametry letadla, aby se zjistilo, zda je VTOL, proto se nabízí jen přistání s pevnými křídly.",
+  "needsVtol": "Vyžaduje VTOL letadlo",
+  "close": "Zavřít přistávací okruh",
+  "vehicle": "Vozidlo",
+  "approachAlt": "Výška přiblížení",
+  "landAlt": "Výška dotyku",
+  "final": "Délka závěrečné přímky",
+  "finalVtol": "Délka přiblížení",
+  "slope": "Sklon klesání",
+  "heading": "Kurz závěrečné přímky",
+  "reverse": "Přistát opačným směrem",
+  "radius": "Poloměr kroužení",
+  "loiter": "Krouživě klesat do výšky přiblížení",
+  "loiterHelp": "Krouživě klesat v bodě kroužení a zůstat zarovnaný se závěrečnou přímkou. Vypnuto: letět přímo na začátek závěrečné přímky.",
+  "cw": "Ve směru hodinových ručiček",
+  "ccw": "Proti směru hodinových ručiček",
+  "stopCamera": "Před přistáním zastavit kameru",
+  "stopCameraHelp": "Přidá zastavení pro každý příkaz kamery, který mise spustí (spoušť podle vzdálenosti, fotografie, video).",
+  "stats": {
+    "slope": "Klouzání",
+    "descent": "Klesání",
+    "vertical": "svisle",
+    "course": "Kurz",
+    "final": "Závěrečná přímka",
+    "loiterDist": "Ke kroužení"
+  },
+  "warn": {
+    "steep": "Strmější než 8°: většina letadel to neudrží bez nabírání rychlosti. Prodlužte závěrečnou přímku nebo snižte přiblížení.",
+    "shallow": "Mělčí než 2°: dlouhá, nízká závěrečná přímka nad vším, co je před dráhou.",
+    "shortVtol": "Krátké přiblížení: letadlo může minout bod dřív, než zpomalí do visu.",
+    "lowLoiter": "Výška přiblížení je pro kroužení nízká."
+  },
+  "px4Slope": "PX4 letí vlastním sklonem na bod dotyku (FW_LND_ANG); závěrečná přímka určuje směr, ze kterého přilétá.",
+  "rtlOff": "ArduPlane nezbrojí s tímto přistáním, dokud je RTL_AUTOLAND 0. Nastavit na 2, aby Návrat letěl tímto přistáním?",
+  "rtlOffPx4": "Návrat jde domů (RTL_TYPE je 0). Použít místo toho přistání z mise pro Návrat?",
+  "rtlUse": "Nastavit",
+  "rtlSet": "Návrat nyní poletí přistáním z mise",
+  "insert": "Vložit přistání",
+  "update": "Aktualizovat přistání",
+  "done": "Hotovo",
+  "inserted": "Přistávací okruh přidán ({{count}} položek)",
+  "insertedReplacing": "Přistávací okruh přidán místo závěrečného Návratu ({{count}} položek)",
+  "updated": "Přistávací okruh aktualizován ({{count}} položek)",
+  "mapHelp": "Tažením kosočtverce přesunete bod dotyku, kruhem otočíte přiblížení kolem něj.",
+  "map": {
+    "touchdown": "Dotyk: tažením přesunete přistání",
+    "loiter": "Kroužení: tažením změníte přiblížení",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane zbrojí s přistávací sekvencí jen tehdy, když je RTL_AUTOLAND nastaveno (1 nebo 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

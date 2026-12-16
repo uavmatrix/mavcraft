@@ -14,5 +14,6 @@
   "showLog": "Göster",
   "hideLog": "Gizle",
   "onlyProblems": "Yalnızca uyarılar ve hatalar",
-  "empty": "Henüz kayıt yok."
+  "empty": "Henüz kayıt yok.",
+  "popOut": "Canlı uygulama günlüğünü kendi penceresinde aç"
 }

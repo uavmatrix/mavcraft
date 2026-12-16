@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} venter",
+  "lost": "{{count}} tabt",
+  "armed": "{{count}} armeret",
+  "disconnectAll": "Afbryd alle",
+  "filter": "Filtrer køretøjer",
+  "noMatch": "Intet køretøj matcher",
+  "cameras": "Kameraer",
+  "more": "Mere",
+  "copyId": "Kopier Connect-ID",
+  "link": "Forbindelse",
+  "route": "Rute",
+  "sysid": "System {{sysid}}",
+  "loss": "{{pct}} % tab",
+  "rename": "Omdøb",
+  "renameHint": "Dobbeltklik for at omdøbe",
+  "linkCount_one": "{{count}} forbindelse",
+  "linkCount_other": "{{count}} forbindelser",
+  "waitingMany": "Forbindelser åbne, venter på køretøjer…"
+}

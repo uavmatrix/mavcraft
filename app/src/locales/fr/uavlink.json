@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Scannez le QR code de la page Accès distant du drone ({{brand}}) pour vous connecter.",
+  "scan": {
+    "button": "Scanner le QR",
+    "denied": "L'accès à la caméra est désactivé. Autorisez-le pour cette application dans les réglages Android pour scanner les QR codes.",
+    "notDrone": "Ce QR code n'est pas celui d'un drone {{brand}}. Scannez celui de la page Accès distant du drone."
+  },
   "section": "Liaison directe {{brand}}",
   "sectionSummary": "Par 4G/5G avec l'ID de connexion",
   "help": "Atteint un véhicule équipé d'{{brand}} par 4G/5G ou tout autre réseau, sans redirection de port ni VPN. Dans {{brand}}, ouvrez Accès distant, activez-le et copiez l'ID de connexion du véhicule.",
@@ -58,6 +64,20 @@
     "close": "Fermer",
     "working": "Attribution de l'ID {{to}} à {{name}}…",
     "done": "{{name}} a maintenant l'ID {{to}} et rejoint la flotte.",
-    "failed": "L'ID n'a pas changé. Réessayez ou réglez SYSID_THISMAV sur le véhicule."
+    "failed": "L'ID n'a pas changé. Réessayez ou réglez SYSID_THISMAV sur le véhicule.",
+    "notStarted": "Impossible de démarrer : {{error}}",
+    "noFree": "Tous les ID système de 1 à 250 sont pris dans la flotte, donc MavCraft ne peut pas en choisir un libre pour {{name}}. Retirez d'abord un véhicule que vous n'utilisez plus.",
+    "which": "Quel drone reçoit un nouvel ID ?",
+    "newcomer": "non affiché pour l'instant",
+    "inFleet": "déjà dans la flotte",
+    "armedShort": "Armé",
+    "newId": "Nouvel ID",
+    "idFree": "libre",
+    "idRange": "Utilisez 1 à 250",
+    "idTaken": "{{id}} est pris",
+    "manual": "Changer manuellement",
+    "manualHelp": "Afficher {{name}} dans la flotte et ouvrir Paramètres sur son réglage d'ID",
+    "chip": "Même ID que {{other}}",
+    "chipHelp": "Ce drone a l'ID système {{sysid}}, comme {{other}}, donc MavCraft ne peut pas l'afficher. Cliquez pour corriger."
   }
 }

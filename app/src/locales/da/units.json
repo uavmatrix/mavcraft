@@ -1,0 +1,27 @@
+{
+  "title": "Enheder",
+  "preset": "System",
+  "presets": {
+    "metric": "Metrisk",
+    "imperial": "Imperial",
+    "aviation": "Luftfart"
+  },
+  "presetHelp": "Luftfart: fod for højde, knob og ft/min, meter for afstand.",
+  "custom": "Brugerdefineret",
+  "dist": "Afstand",
+  "alt": "Højde",
+  "speed": "Hastighed",
+  "vspeed": "Stigningshastighed",
+  "temp": "Temperatur",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

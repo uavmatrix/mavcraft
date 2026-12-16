@@ -1,0 +1,18 @@
+{
+  "addHere": "在此新增航點",
+  "addHereHint": "加在規劃末端；寫入即會送出",
+  "edit": "編輯",
+  "editHint": "開啟其在任務表中的列",
+  "editInPlan": "在規劃中編輯",
+  "altitude": "高度",
+  "set": "設定",
+  "type": "變更類型",
+  "insertBefore": "在前方插入航點",
+  "insertAfter": "在後方插入航點",
+  "moveEarlier": "前移",
+  "moveLater": "後移",
+  "flyFromHere": "從此處開始飛行任務",
+  "flyFromHereHint": "將此項目設為載具目前的項目",
+  "writeFirst": "請先寫入或讀取規劃：載具可能持有另一份規劃",
+  "delete": "刪除"
+}

@@ -44,8 +44,10 @@
   "discard": "Abandonner",
   "write": "Écrire",
   "writeN_one": "Écrire {{count}} modification",
+  "writeN_many": "Écrire {{count}} modifications",
   "writeN_other": "Écrire {{count}} modifications",
   "written_one": "{{count}} réglage OSD écrit",
+  "written_many": "{{count}} réglages OSD écrits",
   "written_other": "{{count}} réglages OSD écrits",
   "armed": "Désarmez pour écrire la disposition OSD",
   "thisScreen": "Écran {{n}}",
@@ -168,5 +170,6 @@
   },
   "noItemsYet": "Le véhicule liste les éléments de cet écran une fois l'écran activé : écrivez la modification, puis redémarrez le véhicule.",
   "overlap_one": "{{count}} élément chevauche un autre : {{items}}",
+  "overlap_many": "{{count}} éléments se chevauchent : {{items}}",
   "overlap_other": "{{count}} éléments se chevauchent : {{items}}"
 }

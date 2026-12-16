@@ -42,6 +42,8 @@
   "battLowV": "Batterijspanning laag",
   "battCritV": "Batterijspanning kritiek",
   "battVHelp": "Spanning van het hele pakket. Handig wanneer het batterijpercentage niet is gekalibreerd.",
+  "cellSpreadV": "Waarschuwing celspreiding",
+  "cellSpreadHelp": "Laagste tot hoogste cel van de eerste accu. Alleen voor accu's die hun cellen melden.",
   "rssiLow": "Radiosignaal laag",
   "linkLossPct": "Verlies van linkpakketten",
   "altMax": "Hoogte boven start",
@@ -71,7 +73,8 @@
     "distFar": "{{dist}} {{unit}} van start, voorbij je limiet",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Hoogte {{alt}} {{altUnit}}, snelheid {{spd}} {{spdUnit}}, batterij {{pct}} procent",
-    "readoutNoBattery": "Hoogte {{alt}} {{altUnit}}, snelheid {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Hoogte {{alt}} {{altUnit}}, snelheid {{spd}} {{spdUnit}}",
+    "cellSpread": "Accucellen ongelijk, {{mv}} millivolt uit elkaar"
   },
   "unitWords": {
     "m": "meter",

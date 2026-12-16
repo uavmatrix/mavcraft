@@ -1,0 +1,39 @@
+{
+  "title": "Synthetische Sicht",
+  "help": "Die Karte, die Sie nutzen, über das Gelände gelegt und aus Sicht des Fahrzeugs gezeigt. Gelände und Gebäude kommen aus den 3D-Einstellungen oben und haben immer die wahre Höhe. Google-3D-Kacheln werden hier nicht verwendet (jeder Abruf ist eine abgerechnete Sitzung).",
+  "behindHud": "Gelände hinter dem HUD",
+  "behindHudHelp": "Wo das HUD kein Video darunter hat, zeigt es das Gelände voraus statt einfachen Himmel und Boden. Es richtet sich nach dem Horizont und der Neigungsleiter des HUD.",
+  "camera": "Geländekamera",
+  "cameraHelp": "Eine Kameraansicht des Geländes, angezeigt wie ein Videostream: im Hauptfenster, als Kachel oder in einem eigenen Fenster. Sichtfeld und Neigung unten gelten dafür.",
+  "show": "Geländeansicht anzeigen",
+  "shown": "Wird angezeigt",
+  "name": "Geländeansicht (synthetisch)",
+  "kind": "synthetisch",
+  "tag": "Synthetisch",
+  "waiting": "Warte auf die Position des Fahrzeugs…",
+  "settings": "Einstellungen für synthetische Sicht…",
+  "fov": "Sichtfeld",
+  "fovHelp": "HUD angleichen hält das Gelände auf der Neigungsleiter des HUD. Benutzerdefiniert: das horizontale Sichtfeld Ihrer Kamera.",
+  "matchHud": "HUD angleichen",
+  "custom": "Benutzerdefiniert",
+  "tiltFrom": "Kameraneigung",
+  "tiltSource": {
+    "fixed": "Fest",
+    "servo": "Servoausgang",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Von der Nase um einen festen Winkel geneigt (negativ schaut nach unten), wie eine feste FPV-Kamera.",
+    "servo": "Neigung wird von einem Servoausgang gelesen, der die Kameraneigung antreibt, über zwei Kalibrierpunkte.",
+    "gimbal": "Folgt dem vom Gimbal gemeldeten Nick- und Gierwinkel, waagerecht gehalten wie eine stabilisierte Kamera."
+  },
+  "tilt": "Neigung",
+  "servo": "Servoausgang",
+  "servoNow": "jetzt {{pwm}} µs → {{tilt}}°",
+  "servoNone": "kein Signal",
+  "low": "Unteres Ende: PWM und Neigung",
+  "high": "Oberes Ende: PWM und Neigung",
+  "servoFallback": "Ohne Signal an diesem Ausgang schaut die Kamera geradeaus.",
+  "mission": "Missionspfad",
+  "traffic": "Andere Fahrzeuge und Verkehr"
+}

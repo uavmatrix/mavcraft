@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Visa kartan platt (2D) eller i 3D med terräng",
+  "camera": {
+    "free": "Fri",
+    "follow": "Följ",
+    "chase": "Jaga",
+    "pilot": "Pilot",
+    "top": "Uppifrån"
+  },
+  "cameraHelp": {
+    "free": "Flytta kameran själv",
+    "follow": "Rör sig med farkosten, från den vinkel du valt",
+    "chase": "Bakom farkosten, tittar dit den flyger",
+    "pilot": "Från farkosten, tittar framåt",
+    "top": "Rakt nedåt över farkosten"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Lager",
+  "layersTitle": "3D-vyinställningar: terräng, byggnader och dina nycklar",
+  "chip": "Terräng ×{{x}} · Byggnader: {{b}}",
+  "buildingsShort": {
+    "none": "ingen",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "lutning {{v}}°",
+  "north": "Rikta vyn mot norr",
+  "zoomIn": "Zooma in",
+  "zoomOut": "Zooma ut",
+  "dragHint": "Dra pinnar upp eller ner för att ställa höjden · Skift-dra för att flytta · Klicka för att lägga till",
+  "loading": "Laddar 3D…",
+  "noWebgl": "3D-vyn kräver WebGL, vilket den här datorn inte stöder.",
+  "back2d": "Tillbaka till 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain kräver din nyckel: visar den kostnadsfria terrängen",
+    "buildingsKey": "Byggnader kräver din nyckel: lägg till den under Karta › 3D-vy",
+    "terrainFailed": "Terrängkällan svarade inte: visar den kostnadsfria terrängen",
+    "buildingsFailed": "Byggnaderna laddades inte: kontrollera din nyckel under Karta › 3D-vy"
+  },
+  "leg": "Sträckan {{from}} → {{to}} passerar {{clear}} över {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "marken",
+    "building": "byggnader"
+  },
+  "fix": "Höj WP {{seq}} till {{z}}",
+  "more": "+{{count}} till",
+  "clearBadge": "{{v}} fri",
+  "clearBadgeTitle": "Den här sträckan kommer närmare än minimiavståndet till marken eller byggnader",
+  "usageWarn": "Google 3D: {{used}} av dina {{limit}} sessioner denna månad",
+  "section": "3D-vy",
+  "sectionHelp": "Gratis som standard: din karta läggs över höjddata som appen redan använder. Byggnader kräver din egen nyckel.",
+  "terrain": "Terräng (markform)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Gratis · standard · cachad och fungerar offline",
+    "cesium": "Kräver din Cesium ion-token"
+  },
+  "exaggeration": "Överdrivning",
+  "exaggerationHelp": "Ritar kullar högre för att läsa av marken bättre. Höjder i siffror förblir korrekta.",
+  "buildings": "Byggnader och 3D-yta",
+  "buildingsName": {
+    "none": "Ingen",
+    "osm": "OSM-byggnader",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Platt karta lagd över terrängen",
+    "osm": "Gråa lådor, världen över · Cesium ion-token",
+    "google": "Texturerad stads- och terrängmodell · din Google Maps-nyckel · endast 3D-karta, inte bakom HUD:en"
+  },
+  "freeTier": "Gratisnivå",
+  "paidByYou": "Betalas av dig",
+  "keys": "Dina nycklar",
+  "cesiumKey": "Cesium ion-token",
+  "googleKey": "Google Maps Platform-nyckel",
+  "cesiumHelp": "Cesiums Community-plan är gratis för personligt och icke-kommersiellt bruk. Företag behöver Cesiums kommersiella plan.",
+  "googleHelp": "Google fakturerar ditt eget konto. Aktivera Map Tiles API för nyckeln. En kartsession varar upp till 3 h. Google-kartor strömmas endast och sparas aldrig för offlineanvändning.",
+  "paste": "Klistra in nyckel",
+  "test": "Testa",
+  "save": "Spara",
+  "remove": "Ta bort",
+  "result": {
+    "ok": "fungerar",
+    "bad": "avvisad",
+    "offline": "inget svar"
+  },
+  "keychain": "Nycklar stannar i den här datorns nyckelring och skickas bara till Cesium eller Google, aldrig till UAVmatrix.",
+  "session": "Den här datorn har ingen nyckelring: nyckeln behålls tills appen stängs.",
+  "usage": "Denna månad (från den här datorn)",
+  "usageLine": "{{google}} Google-sessioner · {{ion}} Cesium ion-laddningar",
+  "limit": "Min månatliga Google-sessionsbudget",
+  "warn": "Varna när jag passerar 80 % av min budget"
+}

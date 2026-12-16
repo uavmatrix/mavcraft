@@ -21,6 +21,8 @@
     "extra": "振動、EKF 等"
   },
   "lowBandwidth": "低頻寬",
+  "lora": "LoRa 追蹤器",
+  "loraHint": "約 0.2 kB/s：每秒一次位置與 HUD，適用於 LoRa 氣球與火箭追蹤器",
   "fromAuto": "從自動開始",
   "estimate": "來自載具約 {{kb}} kB/s（在 57600 鮑率下，無線電約可傳輸 5 kB/s）。",
   "fleetNote": "機群中的其他載具一律使用低速率。"

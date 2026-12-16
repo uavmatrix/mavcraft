@@ -1,0 +1,39 @@
+{
+  "title": "Penglihatan sintetis",
+  "help": "Peta yang Anda pakai, dilapiskan di atas medan dan dilihat dari kendaraan. Medan dan bangunan diambil dari pengaturan tampilan 3D di atas, selalu pada ketinggian sebenarnya. Google 3D tiles tidak dipakai di sini (setiap pemuatan adalah sesi berbayar).",
+  "behindHud": "Medan di balik HUD",
+  "behindHudHelp": "Jika HUD tidak punya video di bawahnya, tampilkan medan di depan alih-alih langit dan tanah polos. Ini sejajar dengan horizon dan tangga pitch HUD.",
+  "camera": "Kamera medan",
+  "cameraHelp": "Tampilan kamera medan, ditampilkan seperti aliran video: di panel utama, sebagai ubin, atau di jendelanya sendiri. Field of view dan tilt di bawah berlaku untuknya.",
+  "show": "Tampilkan tampilan medan",
+  "shown": "Ditampilkan",
+  "name": "Tampilan medan (sintetis)",
+  "kind": "sintetis",
+  "tag": "Sintetis",
+  "waiting": "Menunggu posisi kendaraan…",
+  "settings": "Pengaturan penglihatan sintetis…",
+  "fov": "Field of view",
+  "fovHelp": "Match HUD menjaga medan tetap pada tangga pitch HUD. Custom: field of view horizontal kamera Anda.",
+  "matchHud": "Sesuai HUD",
+  "custom": "Kustom",
+  "tiltFrom": "Tilt kamera",
+  "tiltSource": {
+    "fixed": "Tetap",
+    "servo": "Keluaran servo",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Dimiringkan dari hidung dengan sudut tertentu (negatif menghadap ke bawah), seperti kamera FPV tetap.",
+    "servo": "Tilt dibaca dari keluaran servo yang menggerakkan tilt kamera, dengan dua titik kalibrasi.",
+    "gimbal": "Mengikuti pitch dan yaw yang dilaporkan gimbal, dijaga rata seperti kamera stabil."
+  },
+  "tilt": "Tilt",
+  "servo": "Keluaran servo",
+  "servoNow": "sekarang {{pwm}} µs → {{tilt}}°",
+  "servoNone": "tidak ada sinyal",
+  "low": "Ujung rendah: PWM dan tilt",
+  "high": "Ujung tinggi: PWM dan tilt",
+  "servoFallback": "Tanpa sinyal di keluaran itu, kamera menghadap lurus ke depan.",
+  "mission": "Jalur misi",
+  "traffic": "Kendaraan lain dan lalu lintas"
+}

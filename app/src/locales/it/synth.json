@@ -1,0 +1,39 @@
+{
+  "title": "Visione sintetica",
+  "help": "La mappa che usi, adagiata sul terreno e vista dal veicolo. Terreno ed edifici arrivano dalle impostazioni della vista 3D qui sopra, sempre all'altezza reale. Qui non vengono usati i tile 3D di Google (ogni caricamento è una sessione fatturata).",
+  "behindHud": "Terreno dietro l'HUD",
+  "behindHudHelp": "Dove l'HUD non ha video sotto, mostra il terreno davanti invece del semplice cielo e suolo. Si allinea con l'orizzonte e la scala di beccheggio dell'HUD.",
+  "camera": "Telecamera del terreno",
+  "cameraHelp": "Una vista della telecamera sul terreno, mostrata come un flusso video: nel pannello principale, come riquadro o nella sua finestra. Il campo visivo e l'inclinazione qui sotto valgono per essa.",
+  "show": "Mostra vista del terreno",
+  "shown": "Mostrato",
+  "name": "Vista del terreno (sintetica)",
+  "kind": "sintetica",
+  "tag": "Sintetica",
+  "waiting": "In attesa della posizione del veicolo…",
+  "settings": "Impostazioni visione sintetica…",
+  "fov": "Campo visivo",
+  "fovHelp": "Come HUD mantiene il terreno sulla scala di beccheggio dell'HUD. Personalizzato: il campo visivo orizzontale della tua telecamera.",
+  "matchHud": "Come HUD",
+  "custom": "Personalizzato",
+  "tiltFrom": "Inclinazione della telecamera",
+  "tiltSource": {
+    "fixed": "Fissa",
+    "servo": "Uscita servo",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Inclinata dal muso di un angolo fisso (negativo guarda in basso), come una telecamera FPV fissa.",
+    "servo": "Inclinazione letta da un'uscita servo che comanda l'inclinazione della telecamera, con due punti di calibrazione.",
+    "gimbal": "Segue beccheggio e imbardata riportati dal gimbal, mantenuti in piano come una telecamera stabilizzata."
+  },
+  "tilt": "Inclinazione",
+  "servo": "Uscita servo",
+  "servoNow": "ora {{pwm}} µs → {{tilt}}°",
+  "servoNone": "nessun segnale",
+  "low": "Estremo basso: PWM e inclinazione",
+  "high": "Estremo alto: PWM e inclinazione",
+  "servoFallback": "Senza segnale su quell'uscita la telecamera guarda dritto davanti.",
+  "mission": "Percorso della missione",
+  "traffic": "Altri veicoli e traffico"
+}

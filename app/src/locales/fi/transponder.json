@@ -5,8 +5,17 @@
   "title": "ADS-B-transponderi",
   "squawk": "Squawk",
   "mode": "Tila",
-  "modeShort": { "standby": "VAL", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Valmius", "on": "Päällä", "alt": "Korkeus", "tx": "Lähetys" },
+  "modeShort": {
+    "standby": "VAL",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Valmius",
+    "on": "Päällä",
+    "alt": "Korkeus",
+    "tx": "Lähetys"
+  },
   "modeHelp": {
     "standby": "Virroitettu mutta hiljainen: ei vastauksia tutkalle eikä ADS-B-lähetystä.",
     "on": "Vastaa tutkalle (tila A ja S) ja lähettää ADS-B-lähetyksen ilman korkeutta.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Ei transponderia",
     "off": "Pois käytöstä",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "uAvionix-ping (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Seuraa aina",
     "specialHelp": "Yhden ilma-aluksen ICAO-osoite, jota seurataan mihin tahansa etäisyyteen (saattajalentokone). Tyhjä = ei mitään.",
     "log": "Kirjaa liikenne",
-    "logOpt": { "0": "Pois", "1": "Vain aina seurattava ilma-alus", "2": "Kaikki" },
+    "logOpt": {
+      "0": "Pois",
+      "1": "Vain aina seurattava ilma-alus",
+      "2": "Kaikki"
+    },
     "driver": "Ajuri",
     "temp": "Lämpötila",
     "faults": "Viat",

@@ -10,7 +10,7 @@
     "cellVolts": "Celda llena / vacía",
     "cellMax": "Tensión de celda llena",
     "cellMin": "Tensión de celda vacía",
-    "flameEsc": "T-Motor Flame ESC",
+    "flameEsc": "ESC T-Motor Flame",
     "flameEscHelp": "empuje lineal, PWM 1100–1940 µs",
     "safety": "Configurar también el failsafe de batería y una geovalla básica"
   },
@@ -101,16 +101,18 @@
   "already": "Ya configurado",
   "allSet": "El vehículo ya tiene estos valores.",
   "picked_one": "{{count}} de {{total}} cambios marcados",
+  "picked_many": "{{count}} de {{total}} cambios marcados",
   "picked_other": "{{count}} de {{total}} cambios marcados",
   "reviewWrite_one": "Revisar y escribir {{count}} valor",
+  "reviewWrite_many": "Revisar y escribir {{count}} valores",
   "reviewWrite_other": "Revisar y escribir {{count}} valores",
   "next": "Después de escribir",
   "step1": "Mantén el vuelo estacionario en AltHold o Loiter durante un minuto para que el vehículo aprenda su empuje de vuelo estacionario (Stabilize no lo aprende). Vigila las oscilaciones y aterriza si vibra.",
-  "step1Q": "Mantén el vuelo estacionario en QHOVER o QLOITER durante un minuto para que el vehículo aprenda su empuje de vuelo estacionario VTOL. Vigila las oscilaciones y aterriza si vibra.",
   "step2": "Aterriza y desarma, luego sube la mezcla de gas a 0,5 y configura el controlador de aceleración vertical con el empuje de vuelo estacionario aprendido.",
   "hoverNow": "Empuje de vuelo estacionario aprendido: {{value}}",
   "step3": "Configura el notch armónico a partir de un registro de vuelo:",
   "step4": "Vuela AutoTune en cada eje y luego revisa el resultado en la gráfica de ajuste.",
-  "step4Q": "Vuela QAUTOTUNE en cada eje para ajustar el controlador de elevación y luego revisa el resultado en la gráfica de ajuste.",
-  "source": "De la guía de ajuste de ArduPilot (Setting the Aircraft Up for Tuning). Son puntos de partida para un chasis típico; revisa cada valor antes de volar."
+  "source": "De la guía de ajuste de ArduPilot (Setting the Aircraft Up for Tuning). Son puntos de partida para un chasis típico; revisa cada valor antes de volar.",
+  "step1Q": "Mantén el vuelo estacionario en QHOVER o QLOITER durante un minuto para que el vehículo aprenda su empuje de vuelo estacionario VTOL. Vigila las oscilaciones y aterriza si vibra.",
+  "step4Q": "Vuela QAUTOTUNE en cada eje para ajustar el controlador de elevación y luego revisa el resultado en la gráfica de ajuste."
 }

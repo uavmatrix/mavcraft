@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: co vysílání potřebuje. Klikněte pro podrobnosti.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Vysílá, připraveno k zapnutí motorů",
+  "tone": {
+    "ok": "Připraveno",
+    "warn": "Zkontrolovat",
+    "bad": "Není připraveno"
+  },
+  "enforced": "Tento dron se nezapne, dokud Remote ID není připraveno (DID_OPTIONS).",
+  "openSetup": "Nastavení Remote ID",
+  "check": {
+    "transmitter": "Vysílač",
+    "location": "Vaše poloha",
+    "operator": "ID operátora",
+    "aircraft": "ID letadla",
+    "sending": "Odesílání"
+  },
+  "why": {
+    "noTransmitter": "Neslyšet",
+    "transmitterQuiet": "Několik sekund žádný stav",
+    "goodToArm": "Připraveno k zapnutí",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Žádná pozice. Nastavte svou pozici níže.",
+    "stale": "Pozice přestala přicházet",
+    "no_home": "Dron zatím nemá domovskou pozici",
+    "not_set": "Nezadán bod",
+    "src": {
+      "live": "Živé GPS",
+      "takeoff": "Bod vzletu",
+      "fixed": "Pevný bod"
+    },
+    "value": "{{value}}",
+    "notSet": "Nenastaveno",
+    "fromTransmitter": "Zde nenastaveno (vlastní vysílače)",
+    "sendingOff": "Vypnuto",
+    "sendingOk": "Každou sekundu",
+    "notSending": "Nic se neodesílá",
+    "id": {
+      "too_long": "Příliš dlouhé: nejvýše 20 znaků",
+      "bad_chars": "Pouze prostá písmena, číslice a symboly (bez diakritiky a mezer)",
+      "format": "Není ve správném formátu",
+      "checksum": "Kontrolní znak nesouhlasí: překlep, nebo špatná tajná část"
+    }
+  },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Jiné"
+  },
+  "ua": {
+    "0": "Neuvedeno",
+    "1": "Letadlo",
+    "2": "Multikoptéra nebo vrtulník",
+    "3": "Gyroplán",
+    "4": "VTOL (hybridní vztlak)",
+    "5": "Ornitoptéra",
+    "6": "Větroň",
+    "7": "Drak",
+    "8": "Volný balón",
+    "9": "Připoutaný balón",
+    "10": "Vzducholoď",
+    "11": "Volný pád nebo padák",
+    "12": "Raketa",
+    "13": "Připoutané letadlo",
+    "14": "Pozemní překážka",
+    "15": "Jiné"
+  },
+  "idType": {
+    "1": "Sériové číslo (ANSI/CTA-2063)",
+    "2": "Registrace CAA",
+    "3": "ID přidělené UTM",
+    "4": "ID relace"
+  },
+  "euCategory": {
+    "0": "Neuvedeno",
+    "1": "Otevřená",
+    "2": "Specifická",
+    "3": "Certifikovaná"
+  },
+  "setup": {
+    "lead": "Remote ID vysílá, kdo a kde je toto letadlo a kde stojí jeho operátor. Vysílač bere pozici letadla z autopilota. MavCraft odesílá vše ostatní: vaši polohu jednou za sekundu, vaše ID operátora, krátký popis a ID letadla.",
+    "legal": "Pravidla se liší podle země. Použijte čísla operátora a letadla, která jste dostali při registraci, a vysílač schválený pro místo, kde létáte.",
+    "notFitted": "Tento dron zatím nemá Remote ID. Zapněte jej níže a připojte vysílač Remote ID (například ArduRemoteID) k sériovému portu nebo ke sběrnici CAN.",
+    "vehicle": "Dron",
+    "enable": "Remote ID",
+    "on": "Zapnuto",
+    "off": "Vypnuto",
+    "none": "Žádný",
+    "mavPort": "Vysílač na sériovém portu",
+    "mavPortHelp": "Sériový port, ke kterému je vysílač připojen (MAVLink). Žádný, je-li na sběrnici CAN.",
+    "canDriver": "Vysílač na CAN",
+    "canDriverHelp": "Ovladač CAN, na kterém je vysílač (DroneCAN).",
+    "noPort": "Vyberte sériový port nebo ovladač CAN, na kterém je vysílač, pak restartujte.",
+    "options": "Možnosti",
+    "optionsHelp": "Vynutit při zapnutí blokuje zapnutí motorů, dokud nejsou na místě vysílač, vaše poloha a ID.",
+    "opt": {
+      "0": "Vynutit při zapnutí",
+      "1": "Povolit pozici bez GPS",
+      "2": "Zamknout ID letadla",
+      "0Help": "Odmítnout zapnutí motorů, dokud není Remote ID připraveno",
+      "1Help": "Nevyhlašovat nouzový stav při letu bez GPS fixu",
+      "2Help": "Trvale uložit první přijaté sériové číslo do letového kontroléru. Poté jej nelze změnit."
+    },
+    "baroAcc": "Přesnost barometru",
+    "baroAccHelp": "Vertikální přesnost barometru tak, jak je namontován. -1 ponechá neznámou.",
+    "px4Arm": "Kontrola zapnutí motorů",
+    "aircraft": "ID letadla (dron {{sysid}})",
+    "aircraftLead": "Každý dron má své vlastní. ArduPilot ho potřebuje k zapnutí motorů, pokud není ID zamčeno v letovém kontroléru. Nechte prázdné, pokud váš vysílač posílá vlastní sériové číslo.",
+    "uaType": "Typ letadla",
+    "idType": "Typ ID",
+    "uasId": "ID letadla",
+    "uasIdPlaceholder": "Nenastaveno",
+    "serialHelp": "Jak je vytištěno na letadle nebo vysílači: 4znakový kód výrobce, znak délky, pak sériové číslo (bez O a I).",
+    "uasIdHelp": "Až 20 znaků.",
+    "operator": "Operátor",
+    "send": "Odeslat dronům",
+    "sendHelp": "Vaše poloha a ID jdou každému dronu s Remote ID, jednou za sekundu. Drony bez něj nedostanou nic.",
+    "offNote": "Nic se neodesílá. Drony, které vynucují Remote ID, se nezapnou.",
+    "offArmed": "Nic se neodesílá. Zapnutý dron již nevysílá, kde jste.",
+    "region": "Pravidla",
+    "regionHelp": {
+      "faa": "Pravidla USA: vyžaduje se vaše živá poloha.",
+      "eu": "Pravidla EU a UK: číslo operátora s kontrolním znakem, povoleno vzletové nebo pevné místo.",
+      "other": "Jiné země: ID se odesílají tak, jak jsou zadána. Číslo operátora EU nebo UK nikdy neodešle své 3 tajné znaky."
+    },
+    "operatorId": "ID operátora",
+    "operatorIdHelp": {
+      "faa": "V USA volitelné (registrační číslo FAA).",
+      "eu": "Vaše úplné číslo operátora EU nebo UK s 3 tajnými znaky na konci. Vysílá se jen prvních 16 znaků.",
+      "other": "Vaše registrační číslo operátora, až 20 znaků. U čísla EU nebo UK se vysílá jen prvních 16 znaků."
+    },
+    "euBroadcast": "Platné. Vysíláno jako {{id}}.",
+    "selfId": "Popis",
+    "selfIdHelp": "Volitelné, až 23 znaků, vysílá se tak, jak je (\"Průzkum, pole 4\").",
+    "euCategory": "Kategorie",
+    "euClass": "Třída",
+    "location": "Poloha operátora",
+    "locationSource": "Zdroj",
+    "faaLive": "Pravidla USA: vaše živá poloha (GPS zde, nebo poloha tohoto počítače).",
+    "srcHelp": {
+      "live": "Vaše živá poloha: GPS na tomto počítači nebo v síti, nebo poloha tohoto počítače.",
+      "takeoff": "Domovský (vzletový) bod každého dronu.",
+      "fixed": "Bod, který zadáte, například místo, kde na den stojíte."
+    },
+    "point": "Bod",
+    "pointHelp": "Zeměpisná šířka a délka ve stupních, výška v metrech nad mořem (volitelné).",
+    "lat": "Šířka",
+    "lon": "Délka",
+    "alt": "Výška m",
+    "badPoint": "Toto není platná zeměpisná šířka a délka.",
+    "useMine": "Použít mou aktuální polohu",
+    "useHome": "Použít domov dronu"
+  }
+}

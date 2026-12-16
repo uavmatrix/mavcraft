@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parametre yazıldı",
+  "vtol": {
+    "ask": "Bu uçak kaldırma motorlarıyla dikey kalkış ve iniş yapıyor mu (QuadPlane, tiltrotor ya da tailsitter)?",
+    "yes": "Evet, dikey kalkış yapıyor",
+    "yesConfirm": "VTOL'ü açmak için tekrar tıklayın (Q_ENABLE = 1)",
+    "no": "Hayır mı? Değiştirilecek bir şey yok: İleri'ye basın.",
+    "after": "Evet, Q_ENABLE'ı 1 yapar. VTOL ayarları (çerçeve, kaldırma motorları, döngü hızı) otopilot yeniden başladıktan sonra görünür; sihirbaz ardından QuadPlane adımlarını ekler.",
+    "enabled": "VTOL açıldı. Kaldırma motorlarını ayarlamak için otopilotu yeniden başlatın.",
+    "on": "VTOL açık (Q_ENABLE = 1). Çerçeve sayfasında kaldırma motoru çerçevesini ayarlayın.",
+    "toFrame": "Çerçeveyi aç",
+    "noParam": "Bu uçak firmware'i QuadPlane desteği olmadan derlenmiş."
+  },
+  "loop": {
+    "lead": "Otopilotun kontrol döngüsünü ne sıklıkla çalıştırdığı. ArduPlane, 100 Hz'in altındaki bir QuadPlane'i silahlandırmaz ve VTOL açıldığında 300 Hz'i kendisi ayarlar.",
+    "param": "Ana döngü hızı",
+    "tooLow": "{{rate}} Hz, 100 Hz'in altında: araç silahlandırılmaz (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "{{rate}} Hz olarak ayarla",
+    "sizes": "Çoğu QuadPlane 300 Hz'den fazlasına ihtiyaç duymaz. Çok küçük olanlar (1 kg'ın altında) 400 Hz'den yararlanabilir; daha ağır olanlarda yalnızca daha büyük kayıtlar oluşur. Değişiklikten sonra yeniden başlatın."
+  },
+  "hover": {
+    "lead": "Ayarlanmamış bir QuadPlane'in ilk kalkışı, hayatının en riskli anıdır. Bu değerler ilk askıyı yumuşak tutar.",
+    "mixMan": "Manuel gaz karışımı",
+    "mixManHelp": "Q_A_THR_MIX_MAN. İlk uçuşlar için 0.1.",
+    "thstHover": "Askı gazı",
+    "thstHoverHelp": "Q_M_THST_HOVER. Beklenen askı gazından 0.25 ya da daha düşük; düşük değer güvenlidir. Sonradan uçuşta öğrenilir.",
+    "use": "İlk uçuş değerlerini kullan ({{values}})",
+    "alreadySet": "İlk uçuş değerleri ayarlı",
+    "before": "Uçuştan önce",
+    "prep": {
+      "1": "Motor testi sayfasında motor sırasını ve yönünü kontrol edin, doğru çerçevenin ayarlı olduğundan emin olun.",
+      "2": "Motorların Q_M_SPIN_ARM'da düzgün döndüğünü ve Q_M_SPIN_MIN'de biraz itki verdiğini kontrol edin.",
+      "3": "Kumandayı kalibre edin, bir silahlandırma/silahsızlandırma anahtarı ayarlayıp test edin.",
+      "4": "Sakin bir gün seçin. Seyircileri ve kendinizi güvenli bir mesafede tutun."
+    },
+    "flight": "QSTABILIZE'da ilk askı",
+    "steps": {
+      "1": "QSTABILIZE'a geçin. Yükseklik tutmanın uçuşta denenmesinden önce QHOVER'da kalkış yapmayın.",
+      "2": "Silahlandırın, ardından hemen silahsızlandırarak silahsızlandırmanın çalıştığını kontrol edin.",
+      "3": "Yeniden silahlandırın ve gazı yavaşça artırın, salınım olup olmadığına bakın.",
+      "4": "Yerden kesilir kesilmez, yavaşça yere indirin ve silahsızlandırın.",
+      "5": "Stabil göründüyse yeniden kalkış yapın ve yaklaşık 1 m yükseklikte askıda kalın.",
+      "6": "Küçük (yaklaşık 5°) yalpa ve yunuslama girdileri verin.",
+      "7": "Salınım yaparsa hemen inin. Tekrar denemeden önce oran kazançlarını (Q_A_RAT_*) düşürün."
+    },
+    "source": "ArduPilot'un QuadPlane ayar sürecinden (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune, bir salınım görene kadar VTOL oran kazançlarını uçuşta artırır, sonra geri çeker. Yalnızca QHOVER, QLOITER ve GUIDED modlarında çalışır.",
+    "enable": "Quicktune'u aç",
+    "axes": "Ayarlanacak eksenler",
+    "axis": {
+      "roll": "Yalpa",
+      "pitch": "Yunuslama",
+      "yaw": "Sapma"
+    },
+    "switch": "Quicktune anahtarı:",
+    "threePos": "(3 konum: düşük durdurur ve geri alır, orta ayarlar, yüksek kaydeder)",
+    "twoPos": "(2 konum: yüksek ayarlar, düşük durdurur ve geri alır; yalnızca otomatik kaydetme süresi kaydeder)",
+    "switchKind": "Anahtar türü (QWIK_OPTIONS):",
+    "kind3": "3 konumlu",
+    "kind2": "2 konumlu",
+    "noAutoSave": "2 konumlu bir anahtar ayarı kaydedemez: aşağıdan Otomatik kaydet ayarlayın, yoksa düşük konuma aldığınızda ya da indiğinizde kazançlar geri döner.",
+    "noSwitch": "Henüz Quicktune'u başlatan bir RC anahtarı yok (RCx_OPTION 181). Yedek bir 3 konumlu anahtar kanalı seçin (anahtar türünü ve bir otomatik kaydetme süresini ayarladığınızda 2 konumlu anahtar da çalışır):",
+    "pick": "Kanal…",
+    "channel": "RC{{n}} (şu an: {{now}})",
+    "useChannel": "Quicktune için kullan",
+    "autoSave": "Şundan sonra otomatik kaydet",
+    "autoSaveHelp": "Ayar bittikten bu kadar saniye sonra kaydeder. 0 = anahtarın yüksek konumuyla kaydet.",
+    "flight": "Ayar uçuşu",
+    "steps": {
+      "1": "Sakin bir gün ve iyi GPS'li açık bir alan seçin. Mesajları izleyin: ayar sonuçlarını orada bildirir.",
+      "2": "Quicktune anahtarını düşüğe alın, ardından silahlandırıp QLOITER'da kalkış yapın. Yaklaşık 3 m'ye çıkın.",
+      "3": "Anahtarı ayar konumuna getirin. Kumanda çubuklarını hareket ettirmek ayarı duraklatır; çubuklar ortaya geldikten birkaç saniye sonra devam eder.",
+      "4": "Sert salınım yaparsa, durdurmak ve eski kazançlara dönmek için anahtarı düşüğe alın. Eğim QWIK_ANGLE_MAX değerini aşarsa kendiliğinden de durur.",
+      "5": "Bittiğini bildirdiğinde, kaydetmek için anahtarı yükseğe alın (ya da otomatik kaydetmeyi bekleyin).",
+      "6": "İnin ve silahsızlandırın."
+    },
+    "source": "ArduPilot'un VTOL Quicktune sayfasından (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Return (RTL) sırasında uçak, eve göre bu yüksekliğe çıkar ya da alçalır ve geri uçar. Sahanın etrafındaki ağaçların, direklerin ve tepelerin üstünde olacak şekilde ayarlayın.",
+    "alt": "Dönüş yüksekliği",
+    "altHelp": "Ev konumunun üstünden. -1, bulunduğu yüksekliği korur. Toplanma noktaları kendi yüksekliklerini kullanır.",
+    "vtol": "QuadPlane dönüşü",
+    "qMode": "Dönüşte VTOL iniş",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Kapalı: uçak gibi eve daire çiz",
+      "1": "Eve yakınken QRTL'ye geç",
+      "2": "VTOL yaklaşması",
+      "3": "RTL yerine her zaman QRTL"
+    },
+    "qAlt": "QRTL yüksekliği",
+    "qAltHelp": "QRTL'nin önce gideceği yükseklik (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Servolara ilk kez güç vermeden önce: hiçbir motorun iki çıkışta olmadığını kontrol edin ve kontrol yüzeylerini sınırlandırın; böylece yanlış trim ya da yön bir servoyu sonuna kadar zorlayamaz. Trim ve yönleri sonradan ayarlayın.",
+    "duplicate": "{{fn}} birden fazla çıkışta: {{outs}}. Her motorun kendi çıkışı olmalı.",
+    "travelLead": "Kontrol yüzeyi hareketi ({{n}} çıkış):",
+    "safe": "{{min}}–{{max}} µs ile sınırla, trim {{trim}}",
+    "safeDone": "1400–1600 µs ile sınırlandı",
+    "default": "Tam hareket {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Tam hareketle 1100–1900 µs",
+    "confirm": "{{n}} değeri yazmak için tekrar tıklayın",
+    "vtolTitle": "VTOL çıkışları",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) ve tiltrotor (Q_TILT_ENABLE) ikisi de açık. ArduPlane \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\" uyarısıyla açılışta durur. Birini tutun:",
+    "keepTilt": "Bu bir tiltrotor",
+    "keepTailsitter": "Bu bir tailsitter",
+    "singleDual": "Single/Dual çerçeve (Q_FRAME_CLASS 10), ya tailsitter ya da bikopter tiltrotordur (Q_TILT_TYPE 3). Hangisi?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bikopter tiltrotor",
+    "bicopterReadAgain": "Tiltrotorlar açık ama Q_TILT_TYPE henüz okunmadı. Yeniden başlatmadan önce 3 olarak ayarlamak için Bikopter'i tekrar seçin; aksi halde tailsitter da açılışta açılır.",
+    "tiltOff": "{{outs}} bir eğim servosunu sürüyor, ancak tiltrotorlar kapalı (Q_TILT_ENABLE 0).",
+    "tiltOn": "Tiltrotorları aç",
+    "mask": "Eğilen motorlar (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotorlar açık ama hiçbir motor eğilen olarak işaretlenmemiş (Q_TILT_MASK 0). Eğilen motorları işaretleyin:",
+    "motor": "Motor {{n}}"
+  }
+}

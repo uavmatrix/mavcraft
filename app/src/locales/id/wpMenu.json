@@ -1,0 +1,18 @@
+{
+  "addHere": "Tambah waypoint di sini",
+  "addHereHint": "Di akhir rencana; Tulis untuk mengirimkannya",
+  "edit": "Edit",
+  "editHint": "Membuka barisnya di tabel misi",
+  "editInPlan": "Edit di Plan",
+  "altitude": "Ketinggian",
+  "set": "Atur",
+  "type": "Ubah tipe",
+  "insertBefore": "Sisipkan waypoint sebelum",
+  "insertAfter": "Sisipkan waypoint sesudah",
+  "moveEarlier": "Pindah lebih awal",
+  "moveLater": "Pindah lebih lambat",
+  "flyFromHere": "Terbangkan misi dari sini",
+  "flyFromHereHint": "Menjadikan ini item aktif kendaraan",
+  "writeFirst": "Tulis atau Baca rencana dulu: kendaraan mungkin menyimpan rencana lain",
+  "delete": "Hapus"
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Mở tệp",
+  "what": "Nhật ký telemetry (.tlog), nhật ký bay (.bin, .ulg) và nhiệm vụ (.plan, .waypoints) sẽ mở tại đây khi bạn nhấp đúp: nhật ký trong Xem nhật ký, nhiệm vụ trong Plan.",
+  "makeDefault": "Ứng dụng mặc định cho nhật ký",
+  "choose": "Chọn…",
+  "windowsHelp": "Windows chỉ cho phép bạn đổi ứng dụng mặc định. Trong trang mở ra, chọn {{name}} cho .tlog, .bin và .ulg. Hoặc nhấp chuột phải một nhật ký › Mở bằng › {{name}}, và đánh dấu Luôn luôn.",
+  "macHelp": "Trong Finder, chọn một tệp .tlog và nhấn ⌘I. Dưới Mở bằng, chọn {{name}}, rồi Thay đổi tất cả. Làm tương tự cho .bin và .ulg.",
+  "linuxHelp": "Nhấp chuột phải tệp .tlog › Mở bằng › {{name}}, và đặt làm mặc định (gói .deb hoặc .rpm đã cài).",
+  "notWhileArmed": "{{name}} không được mở khi phương tiện đang arm. Hãy mở từ Tools › Logs hoặc Plan sau khi hạ cánh."
+}

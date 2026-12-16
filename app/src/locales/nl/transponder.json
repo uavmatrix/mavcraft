@@ -5,8 +5,17 @@
   "title": "ADS-B-transponder",
   "squawk": "Squawk",
   "mode": "Modus",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Stand-by", "on": "Aan", "alt": "Alt", "tx": "Zenden" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Stand-by",
+    "on": "Aan",
+    "alt": "Alt",
+    "tx": "Zenden"
+  },
   "modeHelp": {
     "standby": "Ingeschakeld maar stil: geen antwoord op radar en geen ADS-B out.",
     "on": "Antwoordt op radar (modus A en S) en zendt ADS-B out uit, zonder hoogte.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Geen transponder",
     "off": "Uitgeschakeld",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "uAvionix-ping (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Altijd volgen",
     "specialHelp": "ICAO-adres van één toestel dat op elke afstand wordt gevolgd (begeleidingsvliegtuig). Leeg = geen.",
     "log": "Verkeer loggen",
-    "logOpt": { "0": "Uit", "1": "Alleen het altijd gevolgde toestel", "2": "Alles" },
+    "logOpt": {
+      "0": "Uit",
+      "1": "Alleen het altijd gevolgde toestel",
+      "2": "Alles"
+    },
     "driver": "Driver",
     "temp": "Temperatuur",
     "faults": "Storingen",

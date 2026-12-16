@@ -1,0 +1,18 @@
+{
+  "addHere": "여기에 웨이포인트 추가",
+  "addHereHint": "계획의 끝에 추가됩니다. 쓰기를 누르면 전송됩니다",
+  "edit": "편집",
+  "editHint": "임무 표에서 해당 행을 엽니다",
+  "editInPlan": "계획에서 편집",
+  "altitude": "고도",
+  "set": "설정",
+  "type": "종류 변경",
+  "insertBefore": "앞에 웨이포인트 삽입",
+  "insertAfter": "뒤에 웨이포인트 삽입",
+  "moveEarlier": "앞으로 이동",
+  "moveLater": "뒤로 이동",
+  "flyFromHere": "여기서부터 임무 비행",
+  "flyFromHereHint": "이 항목을 기체의 현재 항목으로 설정합니다",
+  "writeFirst": "기체에 다른 계획이 있을 수 있으니 먼저 쓰기 또는 읽기를 하세요",
+  "delete": "삭제"
+}

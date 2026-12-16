@@ -1,0 +1,97 @@
+{
+  "switchTitle": "マップを平面（2D）で表示するか、地形を含む3Dで表示するかを切り替えます",
+  "camera": {
+    "free": "自由",
+    "follow": "追従",
+    "chase": "後方追従",
+    "pilot": "パイロット視点",
+    "top": "真上"
+  },
+  "cameraHelp": {
+    "free": "カメラを自分で動かします",
+    "follow": "設定した角度で機体と一緒に動きます",
+    "chase": "機体の後方から、飛行方向を見ます",
+    "pilot": "機体の位置から、前方を見ます",
+    "top": "機体の真上から見下ろします"
+  },
+  "cameraTitle": "カメラ",
+  "layers": "レイヤー",
+  "layersTitle": "3D表示の設定: 地形、建物、キー",
+  "chip": "地形 ×{{x}} · 建物: {{b}}",
+  "buildingsShort": {
+    "none": "なし",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "地表から {{v}}",
+  "tilt": "チルト {{v}}°",
+  "north": "北を向ける",
+  "zoomIn": "拡大",
+  "zoomOut": "縮小",
+  "dragHint": "ピンをドラッグして上下させると高度を設定します · Shift+ドラッグで移動 · クリックで追加",
+  "loading": "3Dを読み込み中…",
+  "noWebgl": "3D表示にはWebGLが必要ですが、このコンピューターでは利用できません。",
+  "back2d": "2Dに戻る",
+  "problem": {
+    "terrainKey": "Cesium World Terrainにはキーが必要です。無料の地形を表示しています",
+    "buildingsKey": "建物を表示するにはキーが必要です。マップ › 3D表示で追加してください",
+    "terrainFailed": "地形のソースが応答しませんでした。無料の地形を表示しています",
+    "buildingsFailed": "建物を読み込めませんでした。マップ › 3D表示でキーを確認してください"
+  },
+  "leg": "区間 {{from}} → {{to}} は、{{what}}の上を{{clear}}の余裕で通過します（最低 {{min}}）。",
+  "what": {
+    "terrain": "地面",
+    "building": "建物"
+  },
+  "fix": "WP {{seq}} を {{z}} まで上昇",
+  "more": "他{{count}}件",
+  "clearBadge": "{{v}}の余裕",
+  "clearBadgeTitle": "この区間は、地面または建物に対する最低クリアランスより近づきます",
+  "usageWarn": "Google 3D: 今月の{{limit}}セッションのうち{{used}}セッションを使用",
+  "section": "3D表示",
+  "sectionHelp": "初期状態では無料です。地図は、アプリが既に使用している標高の上に表示されます。建物にはご自身のキーが必要です。",
+  "terrain": "地形（地表の形状）",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "無料 · 既定 · キャッシュされ、オフラインでも動作します",
+    "cesium": "Cesium ionトークンが必要です"
+  },
+  "exaggeration": "誇張",
+  "exaggerationHelp": "丘をより高く描き、地表を見やすくします。数値で表示される高さは正確なままです。",
+  "buildings": "建物と3D表面",
+  "buildingsName": {
+    "none": "なし",
+    "osm": "OSMの建物",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "地形の上に貼られた平面地図",
+    "osm": "世界中のグレーの箱形 · Cesium ionトークン",
+    "google": "テクスチャ付きの都市と地形メッシュ · Google Maps キー · 3D地図のみ（HUDの背後には表示されません）"
+  },
+  "freeTier": "無料枠",
+  "paidByYou": "お客様の支払い",
+  "keys": "お客様のキー",
+  "cesiumKey": "Cesium ionトークン",
+  "googleKey": "Google Maps Platformキー",
+  "cesiumHelp": "Cesiumのコミュニティプランは、個人および非商用利用では無料です。企業はCesiumの商用プランが必要です。",
+  "googleHelp": "Googleはお客様のアカウントに請求します。キーにMap Tiles APIを有効にしてください。1回のマップセッションは最長3時間です。Googleのタイルはストリーミングのみで、オフライン用に保存されることはありません。",
+  "paste": "キーを貼り付け",
+  "test": "テスト",
+  "save": "保存",
+  "remove": "削除",
+  "result": {
+    "ok": "動作中",
+    "bad": "拒否されました",
+    "offline": "応答なし"
+  },
+  "keychain": "キーはこのコンピューターのキーチェーンに保存され、CesiumまたはGoogleにのみ送信されます。UAVmatrixには送信されません。",
+  "session": "このコンピューターにはキーチェーンがないため、キーはアプリを閉じるまで保持されます。",
+  "usage": "今月（このコンピューターから）",
+  "usageLine": "Googleセッション {{google}} · Cesium ion読み込み {{ion}}",
+  "limit": "Googleセッションの月間予算",
+  "warn": "予算の80 %を超えたら警告する"
+}

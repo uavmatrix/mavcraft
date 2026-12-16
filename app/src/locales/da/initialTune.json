@@ -1,0 +1,116 @@
+{
+  "lead": "Startværdier til en ny multicopter ud fra dens propelstørrelse og batteri: gyro- og rate-filtre, accelerationsgrænser, trykkurve og batterispændinger. Sæt disse før den første svæven, og flyv derefter autotune. Sæt kryds ved dem, der skal ændres; intet sendes, før du har gennemgået og skrevet.",
+  "leadQuadPlane": "Startværdier til et QuadPlanes løftemotorer (Q_A_- og Q_M_-værdier) ud fra propelstørrelse og batteri. Sæt dem før den første VTOL-svæven. Sæt kryds ved dem, der skal ændres; intet sendes, før du har gennemgået og skrevet.",
+  "notMulti": "Starttuningen er til ArduPilot-multicoptere og QuadPlanes. Dette køretøj har ingen af de værdier, den sætter.",
+  "inch": "tm",
+  "in": {
+    "prop": "Propelstørrelse",
+    "cells": "Battericeller",
+    "chemistry": "Batteritype",
+    "cellVolts": "Celle fuld / tom",
+    "cellMax": "Cellespænding når fuld",
+    "cellMin": "Cellespænding når tom",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lineært tryk, PWM 1100–1940 µs",
+    "safety": "Sæt også batteri-failsafe og en simpel geofence"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Brugerdefineret"
+  },
+  "err": {
+    "prop": "Propelstørrelsen skal være mellem 1 og 80 tommer.",
+    "cells": "Celler skal være et helt tal fra 1 til 24.",
+    "cellMax": "Fuld cellespænding skal være mellem 3,5 og 4,5 V.",
+    "cellMin": "Tom cellespænding skal være mellem 2,5 og 3,8 V.",
+    "cellOrder": "Den tomme cellespænding skal være under den fulde.",
+    "cellGap": "Den fulde og den tomme cellespænding ligger for tæt: armeringsspændingen ville være over et fuldt batteri."
+  },
+  "col": {
+    "param": "Værdi",
+    "vehicle": "Køretøj",
+    "suggested": "Foreslået",
+    "change": "Ændring"
+  },
+  "group": {
+    "filters": "Filtre",
+    "accel": "Accelerationsgrænser",
+    "motors": "Motorer og tryk",
+    "battery": "Batteri",
+    "safety": "Failsafe og geofence"
+  },
+  "p": {
+    "gyroFilter": "Gyrofilter",
+    "accelFilter": "Accelerometerfilter",
+    "rollFltt": "Rulrate-målfilter",
+    "rollFltd": "Rulrate D-term-filter",
+    "rollFlte": "Rulrate-fejlfilter",
+    "pitchFltt": "Pitchrate-målfilter",
+    "pitchFltd": "Pitchrate D-term-filter",
+    "pitchFlte": "Pitchrate-fejlfilter",
+    "yawFltt": "Girrate-målfilter",
+    "yawFltd": "Girrate D-term-filter",
+    "yawFlte": "Girrate-fejlfilter",
+    "rollFilt": "Rulrate-filter",
+    "pitchFilt": "Pitchrate-filter",
+    "yawFilt": "Girrate-filter",
+    "accelRoll": "Maks. rulacceleration",
+    "accelPitch": "Maks. pitchacceleration",
+    "accelYaw": "Maks. giringsacceleration",
+    "acroYawP": "Acro-girrate-forstærkning",
+    "acroYRate": "Acro-girrate",
+    "thrMixMan": "Gasblanding i manuelle tilstande",
+    "thrustExpo": "Trykkurve-expo",
+    "thrustHover": "Svævetryk",
+    "pwmMin": "Motor-PWM min",
+    "pwmMax": "Motor-PWM maks",
+    "batVoltMax": "Batterispænding til fuld trykskalering (maks)",
+    "batVoltMin": "Batterispænding til trykskalering (min)",
+    "battArm": "Minimumspænding for arming",
+    "battLow": "Lav batterispænding",
+    "battCrit": "Kritisk batterispænding",
+    "fsLowAct": "Handling ved lavt batteri",
+    "fsCrtAct": "Handling ved kritisk batteri",
+    "fenceEnable": "Geofence",
+    "fenceType": "Geofence-typer",
+    "fenceAction": "Handling ved geofence-brud",
+    "fenceAltMax": "Geofence maks. højde",
+    "fenceRadius": "Geofence-radius",
+    "acczP": "Lodret accel P",
+    "acczI": "Lodret accel I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Land"
+    },
+    "fenceEnable": {
+      "1": "til"
+    },
+    "fenceType": {
+      "7": "højde, cirkel, polygon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, ellers RTL, ellers Land"
+    }
+  },
+  "already": "Allerede sat",
+  "allSet": "Køretøjet har allerede disse værdier.",
+  "picked_one": "{{count}} af {{total}} ændring sat kryds ved",
+  "picked_other": "{{count}} af {{total}} ændringer sat kryds ved",
+  "reviewWrite_one": "Gennemgå og skriv {{count}} værdi",
+  "reviewWrite_other": "Gennemgå og skriv {{count}} værdier",
+  "next": "Efter skrivning",
+  "step1": "Sveve i AltHold eller Loiter i et minut, så køretøjet lærer sit svævetryk (Stabilize lærer det ikke). Hold øje med svingninger, og land, hvis det ryster.",
+  "step2": "Land og afvæbn, hæv derefter gasblandingen til 0,5, og sæt den lodrette accelerationsregulator ud fra det lærte svævetryk.",
+  "hoverNow": "Lært svævetryk: {{value}}",
+  "step3": "Opsæt den harmoniske notch ud fra en flyvelog:",
+  "step4": "Flyv autotune på hver akse, og kontrollér derefter resultatet på tuningsgrafen.",
+  "source": "Fra ArduPilots tuningvejledning (Setting the Aircraft Up for Tuning). Dette er startpunkter for en typisk ramme; kontrollér hver værdi, før du flyver.",
+  "step1Q": "Sveve i QHOVER eller QLOITER i et minut, så køretøjet lærer sit VTOL-svævetryk. Hold øje med svingninger, og land, hvis det ryster.",
+  "step4Q": "Flyv QAUTOTUNE på hver akse for at tune løftereguleren, og kontrollér derefter resultatet på tuningsgrafen."
+}

@@ -1,5 +1,7 @@
 {
   "scriptValues": "脚本数值",
+  "scriptValueHelp": "{{name}}，由飞行器上的 Lua 脚本发送。飞行器发送期间显示。",
+  "noScriptValues": "您的 Lua 脚本通过 gcs:send_named_float 发送的值将显示在此处。",
   "title": "飞行器标签",
   "show": "显示",
   "modes": {

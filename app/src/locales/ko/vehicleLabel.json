@@ -1,8 +1,14 @@
 {
   "scriptValues": "스크립트 값",
+  "scriptValueHelp": "{{name}}, 기체의 Lua 스크립트가 보낸 값입니다. 기체가 값을 보내는 동안 표시됩니다.",
+  "noScriptValues": "Lua 스크립트가 gcs:send_named_float로 보낸 값이 여기에 표시됩니다.",
   "title": "기체 라벨",
   "show": "표시",
-  "modes": { "off": "끔", "fleet": "편대", "always": "항상" },
+  "modes": {
+    "off": "끔",
+    "fleet": "편대",
+    "always": "항상"
+  },
   "showHelp": {
     "off": "기체 위에 라벨이 없습니다. 기체에 마우스를 올리면 자세한 정보를 볼 수 있습니다.",
     "fleet": "기체가 둘 이상이거나 기체에 이름을 붙인 경우 모든 기체 위에 라벨을 표시합니다.",

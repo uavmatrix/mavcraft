@@ -5,8 +5,17 @@
   "title": "Transponder ADS-B",
   "squawk": "Squawk",
   "mode": "Mode",
-  "modeShort": { "standby": "SIAGA", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Siaga", "on": "Hidup", "alt": "Alt", "tx": "Transmisi" },
+  "modeShort": {
+    "standby": "SIAGA",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Siaga",
+    "on": "Hidup",
+    "alt": "Alt",
+    "tx": "Transmisi"
+  },
   "modeHelp": {
     "standby": "Mendapat daya tetapi diam: tidak membalas radar dan tidak ada ADS-B out.",
     "on": "Membalas radar (Mode A dan S) dan mengirim ADS-B out, tanpa ketinggian.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Tidak ada transponder",
     "off": "Dinonaktifkan",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "ping uAvionix (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Selalu lacak",
     "specialHelp": "Alamat ICAO satu pesawat yang dilacak pada jarak berapa pun (pesawat pengawal). Kosong = tidak ada.",
     "log": "Catat lalu lintas",
-    "logOpt": { "0": "Mati", "1": "Hanya pesawat yang selalu dilacak", "2": "Semua" },
+    "logOpt": {
+      "0": "Mati",
+      "1": "Hanya pesawat yang selalu dilacak",
+      "2": "Semua"
+    },
     "driver": "Driver",
     "temp": "Suhu",
     "faults": "Gangguan",

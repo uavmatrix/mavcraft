@@ -44,8 +44,10 @@
   "discard": "Descartar",
   "write": "Gravar",
   "writeN_one": "Gravar {{count}} alteração",
+  "writeN_many": "Gravar {{count}} alterações",
   "writeN_other": "Gravar {{count}} alterações",
   "written_one": "Gravada {{count}} configuração de OSD",
+  "written_many": "{{count}} configurações de OSD gravadas",
   "written_other": "Gravadas {{count}} configurações de OSD",
   "armed": "Desarme para gravar o layout do OSD",
   "thisScreen": "Tela {{n}}",
@@ -168,5 +170,6 @@
   },
   "noItemsYet": "O veículo lista os itens desta tela quando ela estiver ativa: grave a alteração e depois reinicie o veículo.",
   "overlap_one": "{{count}} item se sobrepõe a outro: {{items}}",
+  "overlap_many": "{{count}} itens se sobrepõem: {{items}}",
   "overlap_other": "{{count}} itens se sobrepõem: {{items}}"
 }

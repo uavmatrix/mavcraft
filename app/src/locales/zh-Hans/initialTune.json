@@ -106,11 +106,11 @@
   "reviewWrite_other": "检查并写入 {{count}} 个值",
   "next": "写入之后",
   "step1": "在 AltHold 或 Loiter 模式下悬停一分钟，让飞行器学习其悬停推力（Stabilize 不会学习）。留意振荡，如果飞行器抖动就降落。",
-  "step1Q": "在 QHOVER 或 QLOITER 模式下悬停一分钟，让飞行器学习其 VTOL 悬停推力。留意振荡，如果飞行器抖动就降落。",
   "step2": "降落并解除武装，然后将油门混合提高到 0.5，并根据学习到的悬停推力设置垂直加速度控制器。",
   "hoverNow": "已学习的悬停推力：{{value}}",
   "step3": "根据飞行日志设置谐波陷波器：",
   "step4": "在每个轴上执行自动调参，然后在调参图表上检查结果。",
-  "step4Q": "在每个轴上执行 QAUTOTUNE 以调节升力控制器，然后在调参图表上检查结果。",
-  "source": "摘自 ArduPilot 调参指南（Setting the Aircraft Up for Tuning）。这些是典型机架的起始点；飞行前请检查每个值。"
+  "source": "摘自 ArduPilot 调参指南（Setting the Aircraft Up for Tuning）。这些是典型机架的起始点；飞行前请检查每个值。",
+  "step1Q": "在 QHOVER 或 QLOITER 模式下悬停一分钟，让飞行器学习其 VTOL 悬停推力。留意振荡，如果飞行器抖动就降落。",
+  "step4Q": "在每个轴上执行 QAUTOTUNE 以调节升力控制器，然后在调参图表上检查结果。"
 }

@@ -21,6 +21,8 @@
     "extra": "Wibracje, EKF i więcej"
   },
   "lowBandwidth": "Niska przepustowość",
+  "lora": "Tracker LoRa",
+  "loraHint": "Około 0,2 kB/s: pozycja i HUD raz na sekundę, dla trackerów balonów i rakiet na LoRa",
   "fromAuto": "Zacznij od Auto",
   "estimate": "Około {{kb}} kB/s z pojazdu (przy 57600 baud radio przenosi około 5 kB/s).",
   "fleetNote": "Inne pojazdy floty zawsze dostają niskie częstotliwości."

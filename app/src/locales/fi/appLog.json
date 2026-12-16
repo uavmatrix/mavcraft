@@ -1,0 +1,31 @@
+{
+  "level": "Taso",
+  "filters": {
+    "all": "Kaikki",
+    "info": "Info ja ylempi",
+    "warn": "Varoitukset ja ylempi",
+    "error": "Virheet"
+  },
+  "search": "Hae lokista",
+  "counts": "{{lines}} riviä · {{warnings}} varoitusta · {{errors}} virhettä",
+  "countsTip": "Tämän näkymän riveissä (uusimmat 5000).",
+  "pause": "Tauko",
+  "resume": "Jatka",
+  "pauseTip": "Lopeta uusien rivien lisääminen, jotta voit lukea",
+  "resumeTip": "Ota kiinni ja jatka uusien rivien lisäämistä",
+  "copy": "Kopioi",
+  "copyTip": "Kopioi näkyvät rivit (suodatin ja haku käytössä)",
+  "copied": "Kopioitu {{count}} lokiriviä",
+  "clearTip": "Tyhjennä tämä näkymä (lokitiedosto säilyy)",
+  "noMatch": "Yksikään rivi ei täsmää.",
+  "older": "{{count}} vanhempaa täsmäävää riviä ei ole piirretty. Kopioi ottaa ne kaikki mukaan.",
+  "latest": "Hyppää uusimpaan",
+  "export": "Vie",
+  "exportTip": "Tallenna tiedostoon",
+  "exportShown": "Näkyvät rivit ({{count}}) .txt-muodossa",
+  "exportFile": "Koko lokitiedosto",
+  "exported": "Tallennettu {{path}}",
+  "exportFailed": "Tallennus epäonnistui: {{error}}",
+  "exportText": "Näkyvät rivit tekstinä (.txt)",
+  "exportCsv": "Näkyvät rivit CSV:nä (.csv)"
+}

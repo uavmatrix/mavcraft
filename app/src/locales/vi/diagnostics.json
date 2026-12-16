@@ -14,5 +14,6 @@
   "showLog": "Hiện",
   "hideLog": "Ẩn",
   "onlyProblems": "Chỉ cảnh báo và lỗi",
-  "empty": "Chưa có nhật ký nào."
+  "empty": "Chưa có nhật ký nào.",
+  "popOut": "Mở nhật ký ứng dụng trực tiếp trong cửa sổ riêng"
 }

@@ -1,6 +1,7 @@
 {
   "title": "DroneCAN",
   "subtitle_one": "En vivo a través del autopiloto · {{count}} nodo",
+  "subtitle_many": "En vivo a través del piloto automático · {{count}} nodos",
   "subtitle_other": "En vivo a través del autopiloto · {{count}} nodos",
   "noBusShort": "Ningún puerto CAN usa DroneCAN",
   "noBus": "Ningún puerto CAN de este autopiloto usa DroneCAN todavía.",
@@ -92,8 +93,10 @@
   "reload": "Volver a leer los parámetros",
   "write_zero": "Escribir",
   "write_one": "Escribir 1 cambio",
+  "write_many": "Escribir {{count}} cambios",
   "write_other": "Escribir {{count}} cambios",
   "written_one": "1 parámetro del nodo escrito",
+  "written_many": "{{count}} parámetros de nodo escritos",
   "written_other": "{{count}} parámetros del nodo escritos",
   "loadingParams": "Leyendo los parámetros del nodo…",
   "noParams": "El nodo no envió sus parámetros. Inténtalo de nuevo con el botón de recarga.",

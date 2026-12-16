@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "In trasmissione, pronto all'armo",
-  "tone": { "ok": "Pronto", "warn": "Controlla", "bad": "Non pronto" },
+  "tone": {
+    "ok": "Pronto",
+    "warn": "Controlla",
+    "bad": "Non pronto"
+  },
   "enforced": "Questo veicolo non si armerà finché Remote ID non è pronto (DID_OPTIONS).",
   "openSetup": "Configurazione Remote ID",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "La posizione non arriva più",
     "no_home": "Il veicolo non ha ancora un punto di casa",
     "not_set": "Nessun punto inserito",
-    "src": { "live": "GPS in tempo reale", "takeoff": "Punto di decollo", "fixed": "Punto fisso" },
+    "src": {
+      "live": "GPS in tempo reale",
+      "takeoff": "Punto di decollo",
+      "fixed": "Punto fisso"
+    },
     "value": "{{value}}",
     "notSet": "Non impostato",
     "fromTransmitter": "Non impostato qui (del trasmettitore)",
@@ -37,7 +45,11 @@
       "checksum": "Il carattere di controllo non corrisponde: un refuso o una parte segreta sbagliata"
     }
   },
-  "region": { "faa": "USA (FAA)", "eu": "UE (EASA)", "other": "Altro" },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "UE (EASA)",
+    "other": "Altro"
+  },
   "ua": {
     "0": "Non dichiarato",
     "1": "Aeroplano",
@@ -62,7 +74,12 @@
     "3": "ID assegnato da UTM",
     "4": "ID sessione"
   },
-  "euCategory": { "0": "Non dichiarata", "1": "Aperta", "2": "Specifica", "3": "Certificata" },
+  "euCategory": {
+    "0": "Non dichiarata",
+    "1": "Aperta",
+    "2": "Specifica",
+    "3": "Certificata"
+  },
   "setup": {
     "lead": "Remote ID trasmette chi e dove si trova questo aeromobile, e dove si trova il suo operatore. Il trasmettitore prende la posizione dell'aeromobile dal pilota automatico. MavCraft invia tutto il resto: la tua posizione ogni secondo, il tuo ID operatore, una breve descrizione e l'ID dell'aeromobile.",
     "legal": "Le regole cambiano da paese a paese. Usa il numero di operatore e di aeromobile che ti sono stati assegnati in fase di registrazione, e un trasmettitore approvato nella zona dove voli.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Imponi all'armo blocca l'armo finché trasmettitore, posizione e ID non sono a posto.",
     "opt": {
       "0": "Imponi all'armo",
-      "0Help": "Non armare finché Remote ID non è pronto",
       "1": "Consenti posizione senza GPS",
-      "1Help": "Non dichiarare emergenza quando voli senza fix GPS",
       "2": "Blocca ID aeromobile",
+      "0Help": "Non armare finché Remote ID non è pronto",
+      "1Help": "Non dichiarare emergenza quando voli senza fix GPS",
       "2Help": "Salva in modo permanente nella scheda di volo il primo numero di serie ricevuto. Non potrà più essere cambiato."
     },
     "baroAcc": "Precisione del barometro",

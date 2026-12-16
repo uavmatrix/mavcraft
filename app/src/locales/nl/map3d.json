@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Toon de kaart plat (2D) of in 3D met terrein",
+  "camera": {
+    "free": "Vrij",
+    "follow": "Volgen",
+    "chase": "Achtervolgen",
+    "pilot": "Piloot",
+    "top": "Boven"
+  },
+  "cameraHelp": {
+    "free": "Beweeg de camera zelf",
+    "follow": "Beweegt mee met het voertuig, vanuit de hoek die je instelt",
+    "chase": "Achter het voertuig, kijkend waarheen het vliegt",
+    "pilot": "Vanuit het voertuig, vooruit kijkend",
+    "top": "Recht naar beneden boven het voertuig"
+  },
+  "cameraTitle": "Camera",
+  "layers": "Lagen",
+  "layersTitle": "Instellingen 3D-weergave: terrein, gebouwen en je sleutels",
+  "chip": "Terrein ×{{x}} · Gebouwen: {{b}}",
+  "buildingsShort": {
+    "none": "geen",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "kanteling {{v}}°",
+  "north": "Richt de weergave op het noorden",
+  "zoomIn": "Inzoomen",
+  "zoomOut": "Uitzoomen",
+  "dragHint": "Sleep pinnen omhoog of omlaag om de hoogte in te stellen · Shift-slepen om te verplaatsen · Klik om toe te voegen",
+  "loading": "3D laden…",
+  "noWebgl": "De 3D-weergave heeft WebGL nodig, dat deze computer niet ondersteunt.",
+  "back2d": "Terug naar 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain heeft je sleutel nodig: het gratis terrein wordt getoond",
+    "buildingsKey": "Gebouwen hebben je sleutel nodig: voeg die toe via Kaart › 3D-weergave",
+    "terrainFailed": "De terreinbron antwoordde niet: het gratis terrein wordt getoond",
+    "buildingsFailed": "Gebouwen laden niet: controleer je sleutel bij Kaart › 3D-weergave"
+  },
+  "leg": "Traject {{from}} → {{to}} gaat {{clear}} langs de {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "grond",
+    "building": "gebouwen"
+  },
+  "fix": "Verhoog WP {{seq}} naar {{z}}",
+  "more": "+{{count}} meer",
+  "clearBadge": "{{v}} vrij",
+  "clearBadgeTitle": "Dit traject komt dichter bij de grond of gebouwen dan de minimale vrije ruimte",
+  "usageWarn": "Google 3D: {{used}} van je {{limit}} sessies deze maand",
+  "section": "3D-weergave",
+  "sectionHelp": "Standaard gratis: je kaart wordt over de hoogte gelegd die de app al gebruikt. Gebouwen hebben je eigen sleutel nodig.",
+  "terrain": "Terrein (vorm van de grond)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Gratis · standaard · in cache en werkt offline",
+    "cesium": "Heeft je Cesium ion-token nodig"
+  },
+  "exaggeration": "Overdrijving",
+  "exaggerationHelp": "Tekent heuvels hoger zodat de grond beter leesbaar is. Hoogtes in getallen blijven juist.",
+  "buildings": "Gebouwen en 3D-oppervlak",
+  "buildingsName": {
+    "none": "Geen",
+    "osm": "OSM-gebouwen",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Vlakke kaart over het terrein",
+    "osm": "Grijze blokken, wereldwijd · Cesium ion-token",
+    "google": "Getextureerd stads- en terreinmodel · je Google Maps-sleutel · alleen 3D-kaart, niet achter de HUD"
+  },
+  "freeTier": "Gratis laag",
+  "paidByYou": "Betaald door jou",
+  "keys": "Je sleutels",
+  "cesiumKey": "Cesium ion-token",
+  "googleKey": "Google Maps Platform-sleutel",
+  "cesiumHelp": "Het Community-abonnement van Cesium is gratis voor persoonlijk en niet-commercieel gebruik. Bedrijven hebben het commerciële abonnement van Cesium nodig.",
+  "googleHelp": "Google rekent je eigen account. Zet de Map Tiles API aan voor de sleutel. Een kaartsessie duurt maximaal 3 u. Google-tegels worden alleen gestreamd en nooit opgeslagen voor offline gebruik.",
+  "paste": "Sleutel plakken",
+  "test": "Testen",
+  "save": "Opslaan",
+  "remove": "Verwijderen",
+  "result": {
+    "ok": "werkt",
+    "bad": "geweigerd",
+    "offline": "geen antwoord"
+  },
+  "keychain": "Sleutels blijven in de sleutelhanger van deze computer en gaan alleen naar Cesium of Google, nooit naar UAVmatrix.",
+  "session": "Deze computer heeft geen sleutelhanger: de sleutel blijft bewaard tot de app sluit.",
+  "usage": "Deze maand (vanaf deze computer)",
+  "usageLine": "{{google}} Google-sessies · {{ion}} Cesium ion-ladingen",
+  "limit": "Mijn maandelijkse Google-sessiebudget",
+  "warn": "Waarschuw me boven 80 % van mijn budget"
+}

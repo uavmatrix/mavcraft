@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Tunjuk peta rata (2D) atau dalam 3D dengan rupa bumi",
+  "camera": {
+    "free": "Bebas",
+    "follow": "Ikut",
+    "chase": "Kejar",
+    "pilot": "Juruterbang",
+    "top": "Atas"
+  },
+  "cameraHelp": {
+    "free": "Gerakkan kamera sendiri",
+    "follow": "Bergerak bersama kenderaan, dari sudut yang anda tetapkan",
+    "chase": "Di belakang kenderaan, memandang ke arah ia terbang",
+    "pilot": "Dari kenderaan, memandang ke hadapan",
+    "top": "Terus ke bawah di atas kenderaan"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Lapisan",
+  "layersTitle": "Tetapan paparan 3D: rupa bumi, bangunan dan kunci anda",
+  "chip": "Rupa bumi ×{{x}} · Bangunan: {{b}}",
+  "buildingsShort": {
+    "none": "tiada",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "kecondongan {{v}}°",
+  "north": "Halakan paparan ke utara",
+  "zoomIn": "Zum masuk",
+  "zoomOut": "Zum keluar",
+  "dragHint": "Seret pin ke atas atau bawah untuk menetapkan ketinggian · Shift-seret untuk alih · Klik untuk tambah",
+  "loading": "Memuatkan 3D…",
+  "noWebgl": "Paparan 3D memerlukan WebGL, yang tidak disediakan oleh komputer ini.",
+  "back2d": "Kembali ke 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain memerlukan kunci anda: menunjukkan rupa bumi percuma",
+    "buildingsKey": "Bangunan memerlukan kunci anda: tambahkannya dalam Map › 3D view",
+    "terrainFailed": "Sumber rupa bumi tidak menjawab: menunjukkan rupa bumi percuma",
+    "buildingsFailed": "Bangunan tidak dimuatkan: semak kunci anda dalam Map › 3D view"
+  },
+  "leg": "Lelurus {{from}} → {{to}} melepasi {{clear}} di atas {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "tanah",
+    "building": "bangunan"
+  },
+  "fix": "Naikkan WP {{seq}} ke {{z}}",
+  "more": "+{{count}} lagi",
+  "clearBadge": "{{v}} bebas",
+  "clearBadgeTitle": "Lelurus ini lebih dekat daripada jarak bebas minimum ke tanah atau bangunan",
+  "usageWarn": "Google 3D: {{used}} daripada {{limit}} sesi anda bulan ini",
+  "section": "Paparan 3D",
+  "sectionHelp": "Percuma secara lalai: peta anda diletakkan di atas ketinggian yang sudah digunakan aplikasi. Bangunan memerlukan kunci anda sendiri.",
+  "terrain": "Rupa bumi (bentuk tanah)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Percuma · lalai · disimpan dan berfungsi luar talian",
+    "cesium": "Memerlukan token Cesium ion anda"
+  },
+  "exaggeration": "Pembesaran",
+  "exaggerationHelp": "Melukis bukit lebih tinggi untuk membaca tanah dengan lebih baik. Ketinggian dalam nombor kekal tepat.",
+  "buildings": "Bangunan dan permukaan 3D",
+  "buildingsName": {
+    "none": "Tiada",
+    "osm": "Bangunan OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Peta rata diletakkan di atas rupa bumi",
+    "osm": "Kotak kelabu, di seluruh dunia · token Cesium ion",
+    "google": "Mesh bandar dan rupa bumi bertekstur · kunci Google Maps anda · peta 3D sahaja, tidak di belakang HUD"
+  },
+  "freeTier": "Tier percuma",
+  "paidByYou": "Dibayar oleh anda",
+  "keys": "Kunci anda",
+  "cesiumKey": "Token Cesium ion",
+  "googleKey": "Kunci Google Maps Platform",
+  "cesiumHelp": "Pelan Komuniti Cesium adalah percuma untuk kegunaan peribadi dan bukan komersial. Syarikat memerlukan pelan komersial Cesium.",
+  "googleHelp": "Google mengenakan bayaran pada akaun anda sendiri. Hidupkan Map Tiles API untuk kunci itu. Satu sesi peta bertahan sehingga 3 j. Jubin Google hanya distrim dan tidak pernah disimpan untuk kegunaan luar talian.",
+  "paste": "Tampal kunci",
+  "test": "Uji",
+  "save": "Simpan",
+  "remove": "Buang",
+  "result": {
+    "ok": "berfungsi",
+    "bad": "ditolak",
+    "offline": "tiada jawapan"
+  },
+  "keychain": "Kunci disimpan dalam rantai kunci komputer ini dan hanya dihantar kepada Cesium atau Google, tidak pernah kepada UAVmatrix.",
+  "session": "Komputer ini tiada rantai kunci: kunci disimpan sehingga aplikasi ditutup.",
+  "usage": "Bulan ini (dari komputer ini)",
+  "usageLine": "{{google}} sesi Google · {{ion}} muatan Cesium ion",
+  "limit": "Bajet sesi Google bulanan saya",
+  "warn": "Beri amaran apabila melebihi 80 % bajet saya"
+}

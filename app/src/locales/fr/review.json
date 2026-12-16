@@ -84,7 +84,6 @@
     "67": "GPS principal changé"
   },
   "subsys": {
-    "other": "Sous-système {{n}}",
     "1": "Principal",
     "2": "Radio",
     "3": "Compas",
@@ -115,7 +114,8 @@
     "28": "Entrée pilote",
     "29": "Sécurité vibrations",
     "30": "Erreur interne",
-    "31": "Sécurité navigation à l'estime"
+    "31": "Sécurité navigation à l'estime",
+    "other": "Sous-système {{n}}"
   },
   "errors": {
     "unknown_format": "Ce n'est pas un journal DataFlash (.bin) ni ULog (.ulg).",
@@ -151,6 +151,7 @@
   },
   "events": {
     "title_one": "{{count}} événement",
+    "title_many": "{{count}} événements",
     "title_other": "{{count}} événements",
     "none": "Aucun événement dans ce journal."
   },
@@ -229,6 +230,7 @@
   "params": {
     "search": "Rechercher des paramètres",
     "count_one": "{{count}} paramètre",
+    "count_many": "{{count}} paramètres",
     "count_other": "{{count}} paramètres"
   },
   "geo": {
@@ -236,6 +238,7 @@
     "pick": "Choisir le dossier de photos",
     "change": "Autre dossier",
     "found_one": "{{count}} photo, dont {{withTime}} avec une heure",
+    "found_many": "{{count}} photos, {{withTime}} avec une heure",
     "found_other": "{{count}} photos, dont {{withTime}} avec une heure",
     "match": "Associer par",
     "byTrigger": "Déclenchements de la caméra ({{count}})",
@@ -249,13 +252,16 @@
     "matched": "{{matched}} photos sur {{count}} placées",
     "countDiffers": "{{shots}} prises de vue, {{photos}} photos",
     "write_one": "Écrire la position sur {{count}} photo",
+    "write_many": "Écrire les positions dans {{count}} photos",
     "write_other": "Écrire les positions sur {{count}} photos",
     "inPlace": "Écraser les photos d'origine",
     "inPlaceHelp": "Les originaux reçoivent les positions. Gardez une copie si vous n'êtes pas sûr.",
     "copyHelp": "Les copies géolocalisées vont dans un dossier « geotagged » ; les originaux ne sont pas modifiés.",
     "done_one": "{{count}} photo géolocalisée. Afficher le dossier",
+    "done_many": "{{count}} photos étiquetées. Afficher le dossier",
     "done_other": "{{count}} photos géolocalisées. Afficher le dossier",
     "someFailed_one": "{{count}} photo n'a pas pu être écrite ({{first}})",
+    "someFailed_many": "{{count}} photos n'ont pas pu être écrites ({{first}})",
     "someFailed_other": "{{count}} photos n'ont pas pu être écrites ({{first}})",
     "alt": "{{alt}} m au-dessus du niveau de la mer",
     "status": {

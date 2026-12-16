@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Nag-b-broadcast, handa nang i-arm",
-  "tone": { "ok": "Handa", "warn": "Suriin", "bad": "Hindi handa" },
+  "tone": {
+    "ok": "Handa",
+    "warn": "Suriin",
+    "bad": "Hindi handa"
+  },
   "enforced": "Hindi mag-a-arm ang sasakyang ito hangga't hindi handa ang Remote ID (DID_OPTIONS).",
   "openSetup": "Setup ng Remote ID",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "Huminto ang pagdating ng posisyon",
     "no_home": "Wala pang posisyon ng home ang sasakyan",
     "not_set": "Walang inilagay na punto",
-    "src": { "live": "Live GPS", "takeoff": "Punto ng takeoff", "fixed": "Nakapirming punto" },
+    "src": {
+      "live": "Live GPS",
+      "takeoff": "Punto ng takeoff",
+      "fixed": "Nakapirming punto"
+    },
     "value": "{{value}}",
     "notSet": "Hindi naitakda",
     "fromTransmitter": "Hindi dito itinakda (sa sariling transmitter)",
@@ -37,7 +45,11 @@
       "checksum": "Hindi tugma ang check character: typo, o maling lihim na bahagi"
     }
   },
-  "region": { "faa": "US (FAA)", "eu": "EU (EASA)", "other": "Iba pa" },
+  "region": {
+    "faa": "US (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Iba pa"
+  },
   "ua": {
     "0": "Hindi idineklara",
     "1": "Eroplano",
@@ -62,7 +74,12 @@
     "3": "ID na itinalaga ng UTM",
     "4": "Session ID"
   },
-  "euCategory": { "0": "Hindi idineklara", "1": "Open", "2": "Specific", "3": "Certified" },
+  "euCategory": {
+    "0": "Hindi idineklara",
+    "1": "Open",
+    "2": "Specific",
+    "3": "Certified"
+  },
   "setup": {
     "lead": "Ang Remote ID ay nagbo-broadcast kung sino at nasaan ang aircraft na ito, at kung nasaan ang operator nito. Kinukuha ng transmitter ang posisyon ng aircraft mula sa autopilot. Ang MavCraft ang nagpapadala ng iba pa: ang iyong lokasyon bawat segundo, ang iyong operator ID, maikling paglalarawan, at ang aircraft ID.",
     "legal": "Nag-iiba ang mga patakaran sa bawat bansa. Gamitin ang mga numero ng operator at aircraft na ibinigay sa iyo noong nagpatala ka, at transmitter na aprubado sa lugar na pinaglilipara mo.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Ang Enforce at arming ay humaharang sa pag-arm hangga't hindi nakalagay ang transmitter, ang iyong lokasyon, at ang mga ID.",
     "opt": {
       "0": "Ipatupad sa pag-arm",
-      "0Help": "Tumanggi mag-arm hangga't hindi handa ang Remote ID",
       "1": "Payagan ang posisyong hindi GPS",
-      "1Help": "Huwag magdeklara ng emergency kapag lumilipad nang walang GPS fix",
       "2": "I-lock ang aircraft ID",
+      "0Help": "Tumanggi mag-arm hangga't hindi handa ang Remote ID",
+      "1Help": "Huwag magdeklara ng emergency kapag lumilipad nang walang GPS fix",
       "2Help": "Itago nang permanente sa flight controller ang unang serial number na natanggap. Hindi na ito mababago pagkatapos."
     },
     "baroAcc": "Katumpakan ng barometer",

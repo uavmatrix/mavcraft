@@ -21,6 +21,8 @@
     "extra": "Trillingen, EKF en meer"
   },
   "lowBandwidth": "Lage bandbreedte",
+  "lora": "LoRa-tracker",
+  "loraHint": "Ongeveer 0,2 kB/s: positie en HUD één keer per seconde, voor ballon- en raketrackers op LoRa",
   "fromAuto": "Starten vanaf Auto",
   "estimate": "Ongeveer {{kb}} kB/s van het voertuig (bij 57600 baud vervoert een radio ongeveer 5 kB/s).",
   "fleetNote": "Andere voertuigen van een vloot krijgen altijd lage frequenties."

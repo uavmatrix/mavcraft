@@ -84,7 +84,6 @@
     "67": "GPS principale cambiato"
   },
   "subsys": {
-    "other": "Sottosistema {{n}}",
     "1": "Principale",
     "2": "Radio",
     "3": "Bussola",
@@ -115,7 +114,8 @@
     "28": "Comandi del pilota",
     "29": "Failsafe vibrazioni",
     "30": "Errore interno",
-    "31": "Failsafe navigazione stimata"
+    "31": "Failsafe navigazione stimata",
+    "other": "Sottosistema {{n}}"
   },
   "errors": {
     "unknown_format": "Questo non è un log DataFlash (.bin) o ULog (.ulg).",
@@ -151,6 +151,7 @@
   },
   "events": {
     "title_one": "{{count}} evento",
+    "title_many": "{{count}} eventi",
     "title_other": "{{count}} eventi",
     "none": "Nessun evento in questo log."
   },
@@ -229,6 +230,7 @@
   "params": {
     "search": "Cerca parametri",
     "count_one": "{{count}} parametro",
+    "count_many": "{{count}} parametri",
     "count_other": "{{count}} parametri"
   },
   "geo": {
@@ -236,6 +238,7 @@
     "pick": "Scegli cartella foto",
     "change": "Altra cartella",
     "found_one": "{{count}} foto, {{withTime}} con orario",
+    "found_many": "{{count}} foto, {{withTime}} con un orario",
     "found_other": "{{count}} foto, {{withTime}} con orario",
     "match": "Abbina per",
     "byTrigger": "Scatti della fotocamera ({{count}})",
@@ -249,13 +252,16 @@
     "matched": "{{matched}} foto su {{count}} posizionate",
     "countDiffers": "{{shots}} scatti, {{photos}} foto",
     "write_one": "Scrivi la posizione in {{count}} foto",
+    "write_many": "Scrivi le posizioni su {{count}} foto",
     "write_other": "Scrivi le posizioni in {{count}} foto",
     "inPlace": "Sovrascrivi le foto originali",
     "inPlaceHelp": "Gli originali riceveranno le posizioni. Conserva una copia se non sei sicuro.",
     "copyHelp": "Le copie taggate vanno in una cartella \"geotagged\"; gli originali non vengono toccati.",
     "done_one": "{{count}} foto taggata. Mostra cartella",
+    "done_many": "{{count}} foto taggate. Mostra cartella",
     "done_other": "{{count}} foto taggate. Mostra cartella",
     "someFailed_one": "Impossibile scrivere {{count}} foto ({{first}})",
+    "someFailed_many": "Impossibile scrivere {{count}} foto ({{first}})",
     "someFailed_other": "Impossibile scrivere {{count}} foto ({{first}})",
     "alt": "{{alt}} m sul livello del mare",
     "status": {

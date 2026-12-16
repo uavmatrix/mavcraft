@@ -1,0 +1,120 @@
+{
+  "written": "Đã ghi {{n}} tham số",
+  "vtol": {
+    "ask": "Máy bay này có cất cánh và hạ cánh thẳng đứng bằng động cơ nâng không (QuadPlane, tiltrotor hoặc tailsitter)?",
+    "yes": "Có, nó cất cánh thẳng đứng",
+    "yesConfirm": "Nhấn lần nữa để bật VTOL (Q_ENABLE = 1)",
+    "no": "Không? Không cần đổi gì: nhấn Tiếp.",
+    "after": "Có sẽ đặt Q_ENABLE thành 1. Các cài đặt VTOL (khung, động cơ nâng, tần suất vòng lặp) xuất hiện sau khi bộ điều khiển bay khởi động lại; trình hướng dẫn sau đó thêm các bước QuadPlane.",
+    "enabled": "Đã bật VTOL. Khởi động lại bộ điều khiển bay để thiết lập động cơ nâng.",
+    "on": "VTOL đang bật (Q_ENABLE = 1). Đặt khung động cơ nâng trên trang Frame.",
+    "toFrame": "Mở Frame",
+    "noParam": "Firmware máy bay này được build mà không có hỗ trợ QuadPlane."
+  },
+  "loop": {
+    "lead": "Tần suất bộ điều khiển bay chạy vòng điều khiển. ArduPlane sẽ không cho arm QuadPlane dưới 100 Hz, và tự đặt 300 Hz khi bật VTOL.",
+    "param": "Tần suất vòng chính",
+    "tooLow": "{{rate}} Hz thấp hơn 100 Hz: phương tiện sẽ không arm (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Đặt {{rate}} Hz",
+    "sizes": "Hầu hết QuadPlane không cần hơn 300 Hz. Loại rất nhỏ (dưới 1 kg) có thể được lợi từ 400 Hz; loại nặng hơn chỉ làm nhật ký to hơn. Khởi động lại sau khi thay đổi."
+  },
+  "hover": {
+    "lead": "Lần cất cánh đầu tiên của một QuadPlane chưa tinh chỉnh là thời điểm rủi ro nhất trong đời nó. Các giá trị này giữ cho lần giữ độ cao đầu tiên nhẹ nhàng.",
+    "mixMan": "Trộn ga thủ công",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 cho các chuyến bay đầu tiên.",
+    "thstHover": "Ga giữ độ cao",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 hoặc thấp hơn ga giữ độ cao dự kiến; thấp là an toàn. Sau này nó sẽ được học trong chuyến bay.",
+    "use": "Dùng giá trị chuyến bay đầu tiên ({{values}})",
+    "alreadySet": "Đã đặt giá trị chuyến bay đầu tiên",
+    "before": "Trước chuyến bay",
+    "prep": {
+      "1": "Kiểm tra thứ tự và chiều động cơ trên trang Motor test, và rằng khung đúng đã được đặt.",
+      "2": "Kiểm tra động cơ quay êm tại Q_M_SPIN_ARM và cho một chút lực đẩy tại Q_M_SPIN_MIN.",
+      "3": "Hiệu chuẩn tay điều khiển và đặt công tắc arm/disarm, rồi thử.",
+      "4": "Chọn một ngày lặng gió. Giữ người xem và bản thân ở khoảng cách an toàn."
+    },
+    "flight": "Lần giữ độ cao đầu tiên, trong QSTABILIZE",
+    "steps": {
+      "1": "Chuyển sang QSTABILIZE. Đừng cất cánh ở QHOVER cho đến khi giữ độ cao đã được thử trong chuyến bay.",
+      "2": "Arm, rồi disarm ngay để kiểm tra việc disarm có hoạt động.",
+      "3": "Arm lại và tăng ga từ từ, theo dõi dao động.",
+      "4": "Ngay khi nó rời đất, nhẹ nhàng đặt xuống lại và disarm.",
+      "5": "Nếu thấy ổn định, cất cánh lại và giữ độ cao khoảng 1 m.",
+      "6": "Đưa các lệnh roll và pitch nhỏ (khoảng 5°).",
+      "7": "Hạ cánh ngay nếu nó dao động. Giảm độ lợi tốc độ (Q_A_RAT_*) trước khi thử lại."
+    },
+    "source": "Từ quy trình tinh chỉnh QuadPlane của ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune tăng độ lợi tốc độ VTOL khi đang bay cho đến khi thấy dao động, rồi lùi lại. Nó chỉ chạy trong QHOVER, QLOITER và GUIDED.",
+    "enable": "Bật Quicktune",
+    "axes": "Các trục cần tinh chỉnh",
+    "axis": {
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw"
+    },
+    "switch": "Công tắc Quicktune:",
+    "threePos": "(3 vị trí: thấp dừng và hoàn lại, giữa tinh chỉnh, cao lưu)",
+    "twoPos": "(2 vị trí: cao tinh chỉnh, thấp dừng và hoàn lại; chỉ thời gian tự lưu mới lưu)",
+    "switchKind": "Loại công tắc (QWIK_OPTIONS):",
+    "kind3": "3 vị trí",
+    "kind2": "2 vị trí",
+    "noAutoSave": "Công tắc 2 vị trí không thể lưu cấu hình: hãy đặt Tự lưu sau đây, nếu không độ lợi sẽ quay lại khi bạn gạt xuống thấp hoặc hạ cánh.",
+    "noSwitch": "Chưa có công tắc RC nào bật Quicktune (RCx_OPTION 181). Chọn một kênh công tắc 3 vị trí rảnh (công tắc 2 vị trí cũng dùng được khi bạn đặt loại công tắc và thời gian tự lưu):",
+    "pick": "Kênh…",
+    "channel": "RC{{n}} (hiện tại: {{now}})",
+    "useChannel": "Dùng cho Quicktune",
+    "autoSave": "Tự lưu sau",
+    "autoSaveHelp": "Lưu cấu hình sau bằng này số giây khi tinh chỉnh xong. 0 = lưu khi công tắc ở vị trí cao.",
+    "flight": "Chuyến bay tinh chỉnh",
+    "steps": {
+      "1": "Chọn ngày lặng gió và một khu vực thoáng có GPS tốt. Theo dõi các thông báo: quá trình tinh chỉnh báo cáo ở đó.",
+      "2": "Đưa công tắc Quicktune xuống thấp, rồi arm và cất cánh ở QLOITER. Leo lên khoảng 3 m.",
+      "3": "Gạt công tắc sang vị trí tinh chỉnh. Di chuyển cần điều khiển sẽ tạm dừng quá trình; nó tiếp tục sau vài giây khi cần được đưa về giữa.",
+      "4": "Nếu dao động mạnh, gạt công tắc xuống thấp để dừng và quay lại độ lợi cũ. Nó cũng tự dừng nếu nghiêng quá QWIK_ANGLE_MAX.",
+      "5": "Khi nó báo đã xong, gạt công tắc lên cao để lưu (hoặc chờ tự lưu).",
+      "6": "Hạ cánh và disarm."
+    },
+    "source": "Từ trang Quicktune VTOL của ArduPilot (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Khi Return (RTL), máy bay leo hoặc hạ xuống độ cao này phía trên nhà rồi bay về. Đặt nó cao hơn cây cối, cột và đồi xung quanh bãi bay.",
+    "alt": "Độ cao khi về",
+    "altHelp": "Phía trên nhà. -1 giữ nguyên độ cao hiện tại. Điểm tập kết dùng độ cao riêng của chúng.",
+    "vtol": "Quay về bằng QuadPlane",
+    "qMode": "Hạ cánh VTOL khi quay về",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Tắt: bay vòng quanh nhà như máy bay",
+      "1": "Chuyển sang QRTL khi gần nhà",
+      "2": "Tiếp cận bằng VTOL",
+      "3": "Luôn dùng QRTL thay vì RTL"
+    },
+    "qAlt": "Độ cao QRTL",
+    "qAltHelp": "Độ cao QRTL bay tới trước tiên (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Trước khi cấp nguồn servo lần đầu: kiểm tra không có động cơ nào nối với hai đầu ra và giới hạn các bề mặt điều khiển, để trim hoặc chiều sai không đẩy servo vào điểm dừng cuối. Đặt trim và chiều sau đó.",
+    "duplicate": "{{fn}} nằm trên nhiều hơn một đầu ra: {{outs}}. Mỗi động cơ cần một đầu ra riêng.",
+    "travelLead": "Hành trình bề mặt điều khiển ({{n}} đầu ra):",
+    "safe": "Giới hạn {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Đã giới hạn 1400–1600 µs",
+    "default": "Toàn hành trình {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Ở toàn hành trình 1100–1900 µs",
+    "confirm": "Nhấn lần nữa để ghi {{n}} giá trị",
+    "vtolTitle": "Đầu ra VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) và tilt rotor (Q_TILT_ENABLE) đều đang bật. ArduPlane dừng lúc khởi động với thông báo \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Giữ lại một loại:",
+    "keepTilt": "Đây là tiltrotor",
+    "keepTailsitter": "Đây là tailsitter",
+    "singleDual": "Khung Single/Dual (Q_FRAME_CLASS 10) là tailsitter hoặc tiltrotor hai cánh quạt (Q_TILT_TYPE 3). Đây là loại nào?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Tiltrotor hai cánh quạt",
+    "bicopterReadAgain": "Tilt rotor đang bật, nhưng Q_TILT_TYPE chưa được đọc. Chọn Bicopter lần nữa để đặt nó thành 3 trước khi khởi động lại, nếu không tailsitter cũng bật lúc khởi động.",
+    "tiltOff": "{{outs}} điều khiển servo nghiêng, nhưng tilt rotor đang tắt (Q_TILT_ENABLE 0).",
+    "tiltOn": "Bật tilt rotor",
+    "mask": "Các động cơ nghiêng (Q_TILT_MASK):",
+    "maskEmpty": "Tilt rotor đang bật nhưng không có động cơ nào được đánh dấu là nghiêng (Q_TILT_MASK 0). Đánh dấu các động cơ nghiêng:",
+    "motor": "Động cơ {{n}}"
+  }
+}

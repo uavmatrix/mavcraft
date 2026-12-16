@@ -3,7 +3,10 @@
   "frame": "Altitude frame",
   "speed": "Bilis ng cruise (para sa oras)",
   "spline": "Uri ng waypoint",
-  "types": { "straight": "Tuwid", "spline": "Spline" },
+  "types": {
+    "straight": "Tuwid",
+    "spline": "Spline"
+  },
   "splineHelp": "Ang spline waypoint ay dumadaan nang maayos na kurba sa bawat punto (ArduCopter at Rover).",
   "holdS": "Humawak sa waypoint",
   "acceptRadius": "Radius ng pagtanggap",

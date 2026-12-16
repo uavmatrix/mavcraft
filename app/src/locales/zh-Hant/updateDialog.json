@@ -9,5 +9,7 @@
   "downloading": "正在下載…",
   "downloadingPct": "正在下載… {{pct}}%",
   "installing": "正在安裝，{{appName}} 將重新啟動…",
-  "armed": "飛行器解鎖時無法更新。請先上鎖，或降落後再更新。"
+  "armed": "飛行器解鎖時無法更新。請先上鎖，或降落後再更新。",
+  "download": "下載",
+  "mobileHint": "將於瀏覽器中下載。開啟該檔案即可覆蓋安裝此版本；您的設定會保留。"
 }

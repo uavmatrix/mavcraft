@@ -21,7 +21,13 @@
   "sayCritical": "Autopilot-Meldungen",
   "statusSeverity": "Meldungen ansagen ab",
   "statusSeverityHelp": "Meldungen, die der Autopilot sendet (Failsafes, Vorab-Prüfungen, EKF, Kalibrierung), auf dieser Stufe und schlimmer. Kritische unterbrechen; Wiederholungen innerhalb von 15 s werden übersprungen.",
-  "severity": { "2": "Kritisch", "3": "Fehler", "4": "Warnung", "5": "Hinweis", "6": "Info" },
+  "severity": {
+    "2": "Kritisch",
+    "3": "Fehler",
+    "4": "Warnung",
+    "5": "Hinweis",
+    "6": "Info"
+  },
   "sayTraffic": "ADS-B-Verkehrswarnungen",
   "altCallout": "Höhenansagen",
   "altCalloutHelp": "Im scharfen Zustand alle so viele {{unit}} (0 = aus).",
@@ -36,6 +42,8 @@
   "battLowV": "Akkuspannung niedrig",
   "battCritV": "Akkuspannung kritisch",
   "battVHelp": "Gesamtspannung des Akkus. Nützlich, wenn die Akku-Prozente nicht kalibriert sind.",
+  "cellSpreadV": "Warnung bei Zellspreizung",
+  "cellSpreadHelp": "Niedrigste bis höchste Zelle des ersten Akkus. Nur für Akkus, die ihre Zellen melden.",
   "rssiLow": "Funksignal schwach",
   "linkLossPct": "Paketverlust der Verbindung",
   "altMax": "Höhe über Home",
@@ -65,7 +73,8 @@
     "distFar": "{{dist}} {{unit}} von Home, über deiner Grenze",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Höhe {{alt}} {{altUnit}}, Geschwindigkeit {{spd}} {{spdUnit}}, Akku {{pct}} Prozent",
-    "readoutNoBattery": "Höhe {{alt}} {{altUnit}}, Geschwindigkeit {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Höhe {{alt}} {{altUnit}}, Geschwindigkeit {{spd}} {{spdUnit}}",
+    "cellSpread": "Akkuzellen ungleich, {{mv}} Millivolt auseinander"
   },
   "unitWords": {
     "m": "Meter",

@@ -1,0 +1,120 @@
+{
+  "written": "已寫入 {{n}} 個參數",
+  "vtol": {
+    "ask": "此固定翼是否使用升力馬達垂直起降（QuadPlane、傾轉旋翼或尾座式）？",
+    "yes": "是，可垂直起飛",
+    "yesConfirm": "再按一次以開啟 VTOL（Q_ENABLE = 1）",
+    "no": "否？無需變更：按「下一步」。",
+    "after": "選擇「是」會將 Q_ENABLE 設為 1。自駕儀重新啟動後，VTOL 設定（機架、升力馬達、迴圈頻率）會出現；精靈隨後會加入 QuadPlane 步驟。",
+    "enabled": "已開啟 VTOL。請重新啟動自駕儀以設定升力馬達。",
+    "on": "VTOL 已開啟（Q_ENABLE = 1）。請在「機架」頁面設定升力馬達機架。",
+    "toFrame": "開啟機架",
+    "noParam": "此固定翼韌體建置時未包含 QuadPlane 支援。"
+  },
+  "loop": {
+    "lead": "自駕儀執行控制迴圈的頻率。ArduPlane 在 QuadPlane 低於 100 Hz 時不允許解鎖，且開啟 VTOL 時會自動設為 300 Hz。",
+    "param": "主迴圈頻率",
+    "tooLow": "{{rate}} Hz 低於 100 Hz：載具將無法解鎖（「quadplane needs SCHED_LOOP_RATE >= 100」）。",
+    "set": "設為 {{rate}} Hz",
+    "sizes": "多數 QuadPlane 不需要超過 300 Hz。極小型者（低於 1 kg）可能受益於 400 Hz；較重者只會產生更大的紀錄檔。變更後請重新啟動。"
+  },
+  "hover": {
+    "lead": "未調校的 QuadPlane 首次起飛是其整個生命週期中最具風險的時刻。以下數值可讓首次懸停更加溫和。",
+    "mixMan": "手動油門混合",
+    "mixManHelp": "Q_A_THR_MIX_MAN。首幾次飛行請設為 0.1。",
+    "thstHover": "懸停油門",
+    "thstHoverHelp": "Q_M_THST_HOVER。設為 0.25，或低於預期的懸停油門；偏低較為安全。之後會在飛行中自動學習。",
+    "use": "套用首飛數值（{{values}}）",
+    "alreadySet": "首飛數值已設定",
+    "before": "飛行前",
+    "prep": {
+      "1": "在馬達測試頁面檢查馬達順序與方向，並確認已設定正確的機架。",
+      "2": "確認馬達在 Q_M_SPIN_ARM 時能平順旋轉，並在 Q_M_SPIN_MIN 時提供少量推力。",
+      "3": "校正遙控器並設定解鎖／上鎖開關，然後進行測試。",
+      "4": "選擇風平浪靜的日子。請讓旁觀者與自己保持安全距離。"
+    },
+    "flight": "首次懸停，使用 QSTABILIZE",
+    "steps": {
+      "1": "切換至 QSTABILIZE。在飛行中測試過定高後，再以 QHOVER 起飛。",
+      "2": "解鎖後立即上鎖，以確認上鎖功能正常。",
+      "3": "再次解鎖，並緩慢推高油門，留意是否有震盪。",
+      "4": "一旦離地，立即輕輕放回地面並上鎖。",
+      "5": "若看起來穩定，再次起飛並懸停於約 1 m 高處。",
+      "6": "給予小幅（約 5°）的滾轉與俯仰輸入。",
+      "7": "若出現震盪，立即降落。再次嘗試前，請降低速率增益（Q_A_RAT_*）。"
+    },
+    "source": "出自 ArduPilot 的 QuadPlane 調校流程（ardupilot.org，Plane › QuadPlane VTOL tuning）。"
+  },
+  "qwik": {
+    "lead": "Quicktune 會在飛行中逐步提高 VTOL 速率增益，直到出現震盪，然後將其回退。僅在 QHOVER、QLOITER 與 GUIDED 模式下運作。",
+    "enable": "開啟 Quicktune",
+    "axes": "要調校的軸",
+    "axis": {
+      "roll": "滾轉",
+      "pitch": "俯仰",
+      "yaw": "偏航"
+    },
+    "switch": "Quicktune 開關：",
+    "threePos": "（3 段：低位停止並還原，中位調校，高位儲存）",
+    "twoPos": "（2 段：高位調校，低位停止並還原；僅自動儲存時間會儲存）",
+    "switchKind": "開關類型（QWIK_OPTIONS）：",
+    "kind3": "3 段",
+    "kind2": "2 段",
+    "noAutoSave": "2 段開關無法儲存調校：請於下方設定自動儲存，否則切換至低位或降落時增益會還原。",
+    "noSwitch": "目前沒有 RC 開關可啟動 Quicktune（RCx_OPTION 181）。請選擇一個備用的 3 段開關通道（設定開關類型與自動儲存時間後，2 段開關也可使用）：",
+    "pick": "通道…",
+    "channel": "RC{{n}}（目前：{{now}}）",
+    "useChannel": "用於 Quicktune",
+    "autoSave": "之後自動儲存",
+    "autoSaveHelp": "調校完成後經過此秒數自動儲存。0 = 以開關的高位儲存。",
+    "flight": "調校飛行",
+    "steps": {
+      "1": "請選擇風平浪靜、GPS 訊號良好的空曠場地。留意訊息：調校結果會顯示於此。",
+      "2": "將 Quicktune 開關撥至低位，然後解鎖並以 QLOITER 起飛。爬升至約 3 m。",
+      "3": "將開關撥至調校位置。移動搖桿會暫停調校；搖桿回中後會再繼續數秒。",
+      "4": "若劇烈震盪，請將開關撥至低位以停止並回復原本增益。若傾斜角度超過 QWIK_ANGLE_MAX，也會自動停止。",
+      "5": "出現完成訊息後，將開關撥至高位以儲存（或等待自動儲存）。",
+      "6": "降落並上鎖。"
+    },
+    "source": "出自 ArduPilot 的 VTOL Quicktune 頁面（ardupilot.org，Plane › Quicktune）。"
+  },
+  "rtl": {
+    "lead": "返航（RTL）時，固定翼會爬升或下降至相對起飛點的此高度後飛回。請設定得高於場地周圍的樹木、桅杆與山丘。",
+    "alt": "返航高度",
+    "altHelp": "相對起飛點。-1 表示維持目前高度。集結點使用各自的高度。",
+    "vtol": "QuadPlane 返航",
+    "qMode": "返航時的 VTOL 降落",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "關閉：如固定翼般在起飛點上空盤旋",
+      "1": "在接近起飛點時切換至 QRTL",
+      "2": "VTOL 進場",
+      "3": "一律使用 QRTL 取代 RTL"
+    },
+    "qAlt": "QRTL 高度",
+    "qAltHelp": "QRTL 首先前往的高度（Q_RTL_ALT）。"
+  },
+  "servos": {
+    "lead": "首次為伺服供電前：請確認沒有任何馬達同時佔用兩個輸出，並限制操縱面行程，避免錯誤的微調或方向讓伺服撞到行程終點。之後再設定微調與方向。",
+    "duplicate": "{{fn}} 佔用了多個輸出：{{outs}}。每個馬達都需要自己的輸出。",
+    "travelLead": "操縱面行程（{{n}} 個輸出）：",
+    "safe": "限制為 {{min}}–{{max}} µs，微調 {{trim}}",
+    "safeDone": "已限制為 1400–1600 µs",
+    "default": "全行程 {{min}}–{{max}} µs，微調 {{trim}}",
+    "defaultDone": "已設為全行程 1100–1900 µs",
+    "confirm": "再按一次以寫入 {{n}} 個值",
+    "vtolTitle": "VTOL 輸出",
+    "bothOn": "尾座式（Q_TAILSIT_ENABLE）與傾轉旋翼（Q_TILT_ENABLE）皆已開啟。ArduPlane 開機時會停止，並顯示「set TAILSIT_ENABLE 0 or TILT_ENABLE 0」。請保留其中一項：",
+    "keepTilt": "這是傾轉旋翼",
+    "keepTailsitter": "這是尾座式",
+    "singleDual": "單／雙機架（Q_FRAME_CLASS 10）可能是尾座式，也可能是雙旋翼傾轉（Q_TILT_TYPE 3）。請問是哪一種？",
+    "tailsitter": "尾座式",
+    "bicopter": "雙旋翼傾轉",
+    "bicopterReadAgain": "傾轉旋翼已開啟，但尚未讀取 Q_TILT_TYPE。請再次選擇「雙旋翼傾轉」，將其設為 3 後再重新啟動；否則尾座式也會在開機時啟用。",
+    "tiltOff": "{{outs}} 驅動傾轉伺服，但傾轉旋翼已關閉（Q_TILT_ENABLE 0）。",
+    "tiltOn": "開啟傾轉旋翼",
+    "mask": "會傾轉的馬達（Q_TILT_MASK）：",
+    "maskEmpty": "傾轉旋翼已開啟，但沒有任何馬達被標記為會傾轉（Q_TILT_MASK 0）。請勾選會傾轉的馬達：",
+    "motor": "馬達 {{n}}"
+  }
+}

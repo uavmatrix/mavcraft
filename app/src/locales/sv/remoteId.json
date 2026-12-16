@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: vad sändningen behöver. Klicka för detaljer.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Sänder, redo att armera",
+  "tone": {
+    "ok": "Klar",
+    "warn": "Kontrollera",
+    "bad": "Inte klar"
+  },
+  "enforced": "Den här farkosten armeras inte förrän Remote ID är klart (DID_OPTIONS).",
+  "openSetup": "Remote ID-inställning",
+  "check": {
+    "transmitter": "Sändare",
+    "location": "Din plats",
+    "operator": "Operatör-ID",
+    "aircraft": "Luftfarkost-ID",
+    "sending": "Sänder"
+  },
+  "why": {
+    "noTransmitter": "Hörs inte",
+    "transmitterQuiet": "Ingen status på några sekunder",
+    "goodToArm": "Redo att armera",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Ingen position. Ställ in din position nedan.",
+    "stale": "Positionen slutade komma",
+    "no_home": "Farkosten har ingen hemposition än",
+    "not_set": "Ingen punkt angiven",
+    "src": {
+      "live": "Live-GPS",
+      "takeoff": "Startpunkt",
+      "fixed": "Fast punkt"
+    },
+    "value": "{{value}}",
+    "notSet": "Inte inställd",
+    "fromTransmitter": "Inte inställd här (sändarens egen)",
+    "sendingOff": "Avstängd",
+    "sendingOk": "Varje sekund",
+    "notSending": "Inget skickas",
+    "id": {
+      "too_long": "För lång: högst 20 tecken",
+      "bad_chars": "Endast vanliga bokstäver, siffror och symboler (inga accenter eller mellanslag)",
+      "format": "Fel format",
+      "checksum": "Kontrolltecknet stämmer inte: en felskrivning eller fel hemlig del"
+    }
+  },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Övriga"
+  },
+  "ua": {
+    "0": "Ej angiven",
+    "1": "Flygplan",
+    "2": "Multirotor eller helikopter",
+    "3": "Autogiro",
+    "4": "VTOL (hybridlyft)",
+    "5": "Ornitopter",
+    "6": "Segelflygplan",
+    "7": "Drake",
+    "8": "Fri ballong",
+    "9": "Fäst ballong",
+    "10": "Luftskepp",
+    "11": "Fritt fall eller fallskärm",
+    "12": "Raket",
+    "13": "Kopplat luftfartyg",
+    "14": "Markhinder",
+    "15": "Övrigt"
+  },
+  "idType": {
+    "1": "Serienummer (ANSI/CTA-2063)",
+    "2": "CAA-registrering",
+    "3": "UTM-tilldelat ID",
+    "4": "Session-ID"
+  },
+  "euCategory": {
+    "0": "Ej angiven",
+    "1": "Öppen",
+    "2": "Specifik",
+    "3": "Certifierad"
+  },
+  "setup": {
+    "lead": "Remote ID sänder vem och var den här luftfarkosten är, och var dess operatör står. Sändaren tar luftfarkostens position från autopiloten. MavCraft skickar allt annat: din plats en gång per sekund, ditt operatör-ID, en kort beskrivning och luftfarkostens ID.",
+    "legal": "Reglerna skiljer sig mellan länder. Använd de operatör- och luftfarkostnummer du fick vid registreringen, och en sändare som är godkänd där du flyger.",
+    "notFitted": "Den här farkosten har ingen Remote ID än. Slå på det nedan och anslut en Remote ID-sändare (till exempel ArduRemoteID) till en seriell port eller CAN-bussen.",
+    "vehicle": "Farkost",
+    "enable": "Remote ID",
+    "on": "På",
+    "off": "Av",
+    "none": "Ingen",
+    "mavPort": "Sändare på seriell port",
+    "mavPortHelp": "Den seriella port sändaren är kopplad till (MAVLink). Ingen när den sitter på CAN-bussen.",
+    "canDriver": "Sändare på CAN",
+    "canDriverHelp": "CAN-drivrutinen sändaren sitter på (DroneCAN).",
+    "noPort": "Välj den seriella port eller CAN-drivrutin sändaren sitter på, starta sedan om.",
+    "options": "Alternativ",
+    "optionsHelp": "Tvinga vid armering blockerar armering tills sändaren, din plats och ID:na är på plats.",
+    "opt": {
+      "0": "Tvinga vid armering",
+      "1": "Tillåt icke-GPS-position",
+      "2": "Lås luftfarkostens ID",
+      "0Help": "Vägra armera tills Remote ID är klart",
+      "1Help": "Förklara inte nödläge när du flyger utan GPS-fix",
+      "2Help": "Spara det första serienummer flygkontrollen tog emot för alltid. Det kan inte ändras efteråt."
+    },
+    "baroAcc": "Barometerns noggrannhet",
+    "baroAccHelp": "Barometerns vertikala noggrannhet som den är monterad. -1 lämnar den okänd.",
+    "px4Arm": "Kontroll vid armering",
+    "aircraft": "Luftfarkost-ID (farkost {{sysid}})",
+    "aircraftLead": "Varje farkost har sitt eget. ArduPilot behöver det för att armera om inte ID:t är låst i flygkontrollen. Lämna tomt om din sändare skickar sitt eget serienummer.",
+    "uaType": "Luftfarkoststyp",
+    "idType": "ID-typ",
+    "uasId": "Luftfarkost-ID",
+    "uasIdPlaceholder": "Inte inställd",
+    "serialHelp": "Så som det står tryckt på luftfarkosten eller sändaren: 4 tecken tillverkarkod, ett längdtecken, sedan serienumret (inga O eller I).",
+    "uasIdHelp": "Upp till 20 tecken.",
+    "operator": "Operatör",
+    "send": "Skicka till farkoster",
+    "sendHelp": "Din plats och dina ID:n går till varje farkost med Remote ID, en gång per sekund. Farkoster utan det får ingenting.",
+    "offNote": "Inget skickas. Farkoster som tvingar Remote ID armeras inte.",
+    "offArmed": "Inget skickas. Den armerade farkosten sänder inte längre var du befinner dig.",
+    "region": "Regler",
+    "regionHelp": {
+      "faa": "USA:s regler: din live-position krävs.",
+      "eu": "EU- och UK-regler: operatörsnummer med kontrollsiffra, start- eller fast plats tillåten.",
+      "other": "Andra länder: ID:n skickas som de skrivits. Ett EU- eller UK-operatörsnummer skickar aldrig sina 3 hemliga tecken."
+    },
+    "operatorId": "Operatör-ID",
+    "operatorIdHelp": {
+      "faa": "Valfritt i USA (FAA-registreringsnummer).",
+      "eu": "Ditt fullständiga EU- eller UK-operatörsnummer med de 3 hemliga tecknen sist. Endast de första 16 tecknen sänds.",
+      "other": "Ditt operatörsregistreringsnummer, upp till 20 tecken. För ett EU- eller UK-nummer sänds endast de första 16 tecknen."
+    },
+    "euBroadcast": "Giltigt. Sänds som {{id}}.",
+    "selfId": "Beskrivning",
+    "selfIdHelp": "Valfritt, upp till 23 tecken, sänds som det är (\"Kartering, fält 4\").",
+    "euCategory": "Kategori",
+    "euClass": "Klass",
+    "location": "Operatörens plats",
+    "locationSource": "Från",
+    "faaLive": "USA:s regler: din live-position (en GPS här, eller den här datorns plats).",
+    "srcHelp": {
+      "live": "Din live-position: en GPS på den här datorn eller nätverket, eller den här datorns plats.",
+      "takeoff": "Varje farkosts hem- (start)punkt.",
+      "fixed": "En punkt du anger, till exempel där du står för dagen."
+    },
+    "point": "Punkt",
+    "pointHelp": "Latitud och longitud i grader, höjd i meter över havet (valfritt).",
+    "lat": "Latitud",
+    "lon": "Longitud",
+    "alt": "Höjd m",
+    "badPoint": "Det är inte en giltig latitud och longitud.",
+    "useMine": "Använd min position nu",
+    "useHome": "Använd farkostens hem"
+  }
+}

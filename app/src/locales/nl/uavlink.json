@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Scan de QR-code op de pagina Externe toegang van de drone ({{brand}}) om te verbinden.",
+  "scan": {
+    "button": "QR scannen",
+    "denied": "Cameratoegang staat uit. Sta die voor deze app toe in de Android-instellingen om QR-codes te scannen.",
+    "notDrone": "Die QR-code hoort niet bij een {{brand}}-drone. Scan de code op de pagina Externe toegang van de drone."
+  },
   "section": "{{brand}} directe verbinding",
   "sectionSummary": "Via 4G/5G met de Connect ID",
   "help": "Bereik een voertuig met {{brand}} via 4G/5G of een ander netwerk, zonder port forwarding of VPN. Open in {{brand}} Grondcontrolestations, zet Direct link aan en kopieer de Connect ID van het voertuig.",
@@ -58,6 +64,20 @@
     "close": "Sluiten",
     "working": "{{name}} krijgt ID {{to}}…",
     "done": "{{name}} heeft nu ID {{to}} en komt in de vloot.",
-    "failed": "Het ID is niet veranderd. Probeer opnieuw of stel SYSID_THISMAV in op het voertuig."
+    "failed": "Het ID is niet veranderd. Probeer opnieuw of stel SYSID_THISMAV in op het voertuig.",
+    "notStarted": "Kon niet starten: {{error}}",
+    "noFree": "Elk systeem-ID van 1 tot 250 is in de vloot al in gebruik, dus MavCraft kan geen vrij ID kiezen voor {{name}}. Verwijder eerst een voertuig dat je niet meer gebruikt.",
+    "which": "Welke drone krijgt een nieuw ID?",
+    "newcomer": "nu niet getoond",
+    "inFleet": "nu in de vloot",
+    "armedShort": "Gearmd",
+    "newId": "Nieuw ID",
+    "idFree": "vrij",
+    "idRange": "Gebruik 1 tot 250",
+    "idTaken": "{{id}} is bezet",
+    "manual": "Handmatig wijzigen",
+    "manualHelp": "Toon {{name}} in de vloot en open Parameters bij de ID-instelling",
+    "chip": "Zelfde ID als {{other}}",
+    "chipHelp": "Deze drone heeft systeem-ID {{sysid}}, net als {{other}}, dus MavCraft kan hem niet tonen. Klik om te repareren."
   }
 }

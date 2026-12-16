@@ -5,8 +5,17 @@
   "title": "Transpondedor ADS-B",
   "squawk": "Código",
   "mode": "Modo",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "En espera", "on": "Encendido", "alt": "Con altitud", "tx": "Transmisión" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "En espera",
+    "on": "Encendido",
+    "alt": "Con altitud",
+    "tx": "Transmisión"
+  },
   "modeHelp": {
     "standby": "Con alimentación pero en silencio: no responde al radar y no emite ADS-B out.",
     "on": "Responde al radar (modos A y S) y emite ADS-B out, sin altitud.",
@@ -142,7 +151,11 @@
     "special": "Seguir siempre",
     "specialHelp": "Dirección ICAO de una aeronave seguida a cualquier distancia (avión escolta). Vacío = ninguna.",
     "log": "Registrar tráfico",
-    "logOpt": { "0": "Desactivado", "1": "Solo la aeronave de seguimiento permanente", "2": "Todas" },
+    "logOpt": {
+      "0": "Desactivado",
+      "1": "Solo la aeronave de seguimiento permanente",
+      "2": "Todas"
+    },
     "driver": "Driver",
     "temp": "Temperatura",
     "faults": "Fallos",

@@ -1,0 +1,18 @@
+{
+  "addHere": "Lisää välipiste tähän",
+  "addHereHint": "Suunnitelman loppuun; Kirjoita lähettää sen",
+  "edit": "Muokkaa",
+  "editHint": "Avaa sen rivin lentosuunnitelmataulukossa",
+  "editInPlan": "Muokkaa Suunnittelussa",
+  "altitude": "Korkeus",
+  "set": "Aseta",
+  "type": "Vaihda tyyppi",
+  "insertBefore": "Lisää välipiste ennen",
+  "insertAfter": "Lisää välipiste jälkeen",
+  "moveEarlier": "Siirrä aiemmaksi",
+  "moveLater": "Siirrä myöhemmäksi",
+  "flyFromHere": "Lennä lentosuunnitelma tästä",
+  "flyFromHereHint": "Asettaa tämän ajoneuvon nykyiseksi kohteeksi",
+  "writeFirst": "Kirjoita tai lue suunnitelma ensin: ajoneuvossa voi olla toinen",
+  "delete": "Poista"
+}

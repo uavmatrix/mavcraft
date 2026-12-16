@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parameter ditulis",
+  "vtol": {
+    "ask": "Apakah pesawat ini lepas landas dan mendarat secara vertikal dengan motor angkat (QuadPlane, tiltrotor, atau tailsitter)?",
+    "yes": "Ya, lepas landas secara vertikal",
+    "yesConfirm": "Klik lagi untuk menyalakan VTOL (Q_ENABLE = 1)",
+    "no": "Tidak? Tidak ada yang perlu diubah: tekan Berikutnya.",
+    "after": "Ya mengatur Q_ENABLE ke 1. Pengaturan VTOL (frame, motor angkat, loop rate) muncul setelah autopilot reboot; wizard kemudian menambahkan langkah QuadPlane.",
+    "enabled": "VTOL dinyalakan. Reboot autopilot untuk mengatur motor angkat.",
+    "on": "VTOL menyala (Q_ENABLE = 1). Atur frame motor angkat di halaman Frame.",
+    "toFrame": "Buka Frame",
+    "noParam": "Firmware pesawat ini dibangun tanpa dukungan QuadPlane."
+  },
+  "loop": {
+    "lead": "Seberapa sering autopilot menjalankan loop kendalinya. ArduPlane tidak akan mengarm QuadPlane di bawah 100 Hz, dan mengatur 300 Hz sendiri saat VTOL dinyalakan.",
+    "param": "Loop rate utama",
+    "tooLow": "{{rate}} Hz di bawah 100 Hz: wahana tidak akan di-arm (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Atur {{rate}} Hz",
+    "sizes": "Sebagian besar QuadPlane tidak membutuhkan lebih dari 300 Hz. Yang sangat kecil (di bawah 1 kg) mungkin mendapat manfaat dari 400 Hz; yang lebih berat hanya menghasilkan log lebih besar. Reboot setelah perubahan."
+  },
+  "hover": {
+    "lead": "Lepas landas pertama QuadPlane yang belum di-tune adalah momen paling berisiko dalam hidupnya. Nilai-nilai ini membuat melayang pertama tetap lembut.",
+    "mixMan": "Campuran throttle manual",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 untuk penerbangan pertama.",
+    "thstHover": "Throttle melayang",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 atau lebih rendah dari throttle melayang yang diperkirakan; rendah itu aman. Dipelajari saat terbang nanti.",
+    "use": "Pakai nilai penerbangan pertama ({{values}})",
+    "alreadySet": "Nilai penerbangan pertama sudah diatur",
+    "before": "Sebelum terbang",
+    "prep": {
+      "1": "Periksa urutan dan arah motor di halaman Tes motor, dan pastikan frame yang benar sudah diatur.",
+      "2": "Pastikan motor berputar bersih pada Q_M_SPIN_ARM dan memberi sedikit dorongan pada Q_M_SPIN_MIN.",
+      "3": "Kalibrasi radio dan atur saklar arm/disarm, lalu uji.",
+      "4": "Pilih hari yang tenang. Jaga penonton dan diri Anda tetap pada jarak aman."
+    },
+    "flight": "Melayang pertama, dalam QSTABILIZE",
+    "steps": {
+      "1": "Beralih ke QSTABILIZE. Jangan lepas landas dalam QHOVER sebelum penahanan ketinggian dicoba saat terbang.",
+      "2": "Arm, lalu disarm segera untuk memastikan disarm Anda berfungsi.",
+      "3": "Arm lagi dan naikkan throttle perlahan, sambil memperhatikan osilasi.",
+      "4": "Begitu ia terangkat, turunkan kembali dengan lembut dan disarm.",
+      "5": "Jika tampak stabil, lepas landas lagi dan melayang sekitar 1 m ke atas.",
+      "6": "Berikan input roll dan pitch kecil (sekitar 5°).",
+      "7": "Mendarat segera jika berosilasi. Turunkan gain rate (Q_A_RAT_*) sebelum mencoba lagi."
+    },
+    "source": "Dari proses tuning QuadPlane ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune menaikkan gain rate VTOL saat terbang sampai melihat osilasi, lalu menurunkannya. Hanya berjalan di QHOVER, QLOITER, dan GUIDED.",
+    "enable": "Nyalakan Quicktune",
+    "axes": "Sumbu yang di-tune",
+    "axis": {
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw"
+    },
+    "switch": "Saklar Quicktune:",
+    "threePos": "(3 posisi: rendah berhenti dan kembali, tengah men-tune, tinggi menyimpan)",
+    "twoPos": "(2 posisi: tinggi men-tune, rendah berhenti dan kembali; hanya waktu simpan otomatis yang menyimpan)",
+    "switchKind": "Jenis saklar (QWIK_OPTIONS):",
+    "kind3": "3 posisi",
+    "kind2": "2 posisi",
+    "noAutoSave": "Saklar 2 posisi tidak bisa menyimpan tuning: atur Simpan otomatis di bawah, atau gain akan kembali saat Anda menurunkan saklar atau mendarat.",
+    "noSwitch": "Belum ada saklar RC yang memulai Quicktune (RCx_OPTION 181). Pilih kanal saklar 3 posisi cadangan (saklar 2 posisi juga bisa setelah Anda mengatur jenis saklar dan waktu simpan otomatis):",
+    "pick": "Kanal…",
+    "channel": "RC{{n}} (sekarang: {{now}})",
+    "useChannel": "Pakai untuk Quicktune",
+    "autoSave": "Simpan otomatis setelah",
+    "autoSaveHelp": "Menyimpan tuning sekian detik setelah selesai. 0 = simpan dengan posisi tinggi saklar.",
+    "flight": "Penerbangan tuning",
+    "steps": {
+      "1": "Pilih hari yang tenang dan area terbuka dengan GPS yang baik. Perhatikan pesan: tuning melaporkan di sana.",
+      "2": "Letakkan saklar Quicktune rendah, lalu arm dan lepas landas dalam QLOITER. Naik sekitar 3 m.",
+      "3": "Pindahkan saklar ke tune. Menggerakkan stik akan menjeda tuning; tuning berlanjut beberapa detik setelah stik kembali ke tengah.",
+      "4": "Jika berosilasi keras, turunkan saklar untuk berhenti dan kembali ke gain lama. Ia juga berhenti sendiri jika miring lebih dari QWIK_ANGLE_MAX.",
+      "5": "Saat dikatakan selesai, naikkan saklar untuk menyimpan (atau tunggu simpan otomatis).",
+      "6": "Mendarat dan disarm."
+    },
+    "source": "Dari halaman VTOL Quicktune ArduPilot (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Saat Return (RTL) pesawat naik atau turun ke ketinggian ini di atas home lalu terbang kembali. Atur di atas pohon, tiang, dan bukit di sekitar lapangan.",
+    "alt": "Ketinggian kembali",
+    "altHelp": "Di atas home. -1 mempertahankan ketinggian saat ini. Titik rally memakai ketinggiannya sendiri.",
+    "vtol": "Kembali QuadPlane",
+    "qMode": "Pendaratan VTOL saat kembali",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Mati: putar di atas home sebagai pesawat",
+      "1": "Beralih ke QRTL dekat home",
+      "2": "Pendekatan VTOL",
+      "3": "Selalu QRTL, bukan RTL"
+    },
+    "qAlt": "Ketinggian QRTL",
+    "qAltHelp": "Ketinggian yang dituju QRTL lebih dulu (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Sebelum memberi daya pada servo untuk pertama kali: pastikan tidak ada motor di dua output dan batasi permukaan kendali, agar trim atau arah yang salah tidak mendorong servo sampai ujung. Atur trim dan arah setelahnya.",
+    "duplicate": "{{fn}} ada di lebih dari satu output: {{outs}}. Setiap motor membutuhkan output sendiri.",
+    "travelLead": "Jangkauan permukaan kendali ({{n}} output):",
+    "safe": "Batasi ke {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Dibatasi ke 1400–1600 µs",
+    "default": "Jangkauan penuh {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Pada jangkauan penuh 1100–1900 µs",
+    "confirm": "Klik lagi untuk menulis {{n}} nilai",
+    "vtolTitle": "Output VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) dan tiltrotor (Q_TILT_ENABLE) keduanya menyala. ArduPlane berhenti saat boot dengan \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Pertahankan satu:",
+    "keepTilt": "Ini tiltrotor",
+    "keepTailsitter": "Ini tailsitter",
+    "singleDual": "Frame Single/Dual (Q_FRAME_CLASS 10) adalah tailsitter atau tiltrotor bicopter (Q_TILT_TYPE 3). Yang mana?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Tiltrotor bicopter",
+    "bicopterReadAgain": "Tiltrotor menyala, tetapi Q_TILT_TYPE belum dibaca. Pilih Bicopter lagi untuk mengaturnya ke 3 sebelum reboot, atau tailsitter ikut menyala saat boot.",
+    "tiltOff": "{{outs}} menggerakkan servo tilt, tetapi tiltrotor mati (Q_TILT_ENABLE 0).",
+    "tiltOn": "Nyalakan tiltrotor",
+    "mask": "Motor yang miring (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotor menyala tetapi tidak ada motor yang ditandai miring (Q_TILT_MASK 0). Centang motor yang miring:",
+    "motor": "Motor {{n}}"
+  }
+}

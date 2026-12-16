@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "방송 중, 무장 가능",
-  "tone": { "ok": "준비됨", "warn": "확인", "bad": "준비 안 됨" },
+  "tone": {
+    "ok": "준비됨",
+    "warn": "확인",
+    "bad": "준비 안 됨"
+  },
   "enforced": "Remote ID가 준비될 때까지 이 기체는 무장하지 않습니다 (DID_OPTIONS).",
   "openSetup": "Remote ID 설정",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "위치 수신이 멈춤",
     "no_home": "기체에 아직 홈 위치가 없습니다",
     "not_set": "입력된 지점 없음",
-    "src": { "live": "실시간 GPS", "takeoff": "이륙 지점", "fixed": "고정 지점" },
+    "src": {
+      "live": "실시간 GPS",
+      "takeoff": "이륙 지점",
+      "fixed": "고정 지점"
+    },
     "value": "{{value}}",
     "notSet": "설정 안 됨",
     "fromTransmitter": "여기서 설정하지 않음 (송신기 자체 설정)",
@@ -37,7 +45,11 @@
       "checksum": "검사 문자가 맞지 않습니다: 오타이거나 비밀 부분이 잘못되었습니다"
     }
   },
-  "region": { "faa": "미국 (FAA)", "eu": "EU (EASA)", "other": "기타" },
+  "region": {
+    "faa": "미국 (FAA)",
+    "eu": "EU (EASA)",
+    "other": "기타"
+  },
   "ua": {
     "0": "선언하지 않음",
     "1": "고정익 항공기",
@@ -62,7 +74,12 @@
     "3": "UTM 할당 ID",
     "4": "세션 ID"
   },
-  "euCategory": { "0": "선언하지 않음", "1": "Open", "2": "Specific", "3": "Certified" },
+  "euCategory": {
+    "0": "선언하지 않음",
+    "1": "Open",
+    "2": "Specific",
+    "3": "Certified"
+  },
   "setup": {
     "lead": "Remote ID는 이 항공기가 누구이며 어디에 있는지, 그리고 운영자가 어디에 있는지를 방송합니다. 송신기는 항공기 위치를 오토파일럿에서 받습니다. MavCraft는 나머지를 보냅니다: 1초마다의 내 위치, 운영자 ID, 짧은 설명, 항공기 ID.",
     "legal": "규정은 국가마다 다릅니다. 등록할 때 받은 운영자 및 항공기 번호를 사용하고, 비행하는 지역에서 승인된 송신기를 사용하세요.",
@@ -81,10 +98,10 @@
     "optionsHelp": "무장 시 강제는 송신기, 내 위치, ID가 갖춰질 때까지 무장을 막습니다.",
     "opt": {
       "0": "무장 시 강제",
-      "0Help": "Remote ID가 준비될 때까지 무장을 거부",
       "1": "GPS 없는 위치 허용",
-      "1Help": "GPS 고정 없이 비행할 때 비상을 선언하지 않음",
       "2": "항공기 ID 잠금",
+      "0Help": "Remote ID가 준비될 때까지 무장을 거부",
+      "1Help": "GPS 고정 없이 비행할 때 비상을 선언하지 않음",
       "2Help": "처음 받은 일련번호를 비행 컨트롤러에 영구 저장합니다. 이후에는 바꿀 수 없습니다."
     },
     "baroAcc": "기압계 정확도",

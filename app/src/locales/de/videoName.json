@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Name und Fahrzeug",
+  "name": "Streamname",
+  "namePlaceholder": "z. B. Bauchkamera",
+  "vehicle": "Kommt von",
+  "auto": "Automatisch ermitteln",
+  "autoIs": "Automatisch ermitteln ({{name}})",
+  "none": "Kein Fahrzeug",
+  "how": {
+    "user": "Dieses Fahrzeug haben Sie gewählt",
+    "link": "Kamera dieser direkten Verbindung",
+    "address": "Von der Adresse dieses Fahrzeugs gesendet",
+    "only": "Das einzige verbundene Fahrzeug"
+  },
+  "url": "Adresse",
+  "hud": "HUD",
+  "hudOtherHelp2": "Das HUD zeigt {{hud}}, das aktive Fahrzeug, über dem Video von {{video}}.",
+  "hudOtherClick": "Klicken, um {{video}} aktiv zu machen.",
+  "noCameraHelp": "{{hud}} hat keine Kamera, daher bleibt das Video auf der zuletzt gewählten.",
+  "noCamera": "keine Kamera"
+}

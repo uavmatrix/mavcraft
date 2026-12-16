@@ -1,0 +1,18 @@
+{
+  "addHere": "Lägg till vägpunkt här",
+  "addHereHint": "Sist i planen; Skriv skickar den",
+  "edit": "Redigera",
+  "editHint": "Öppnar dess rad i uppdragstabellen",
+  "editInPlan": "Redigera i Planering",
+  "altitude": "Höjd",
+  "set": "Ange",
+  "type": "Ändra typ",
+  "insertBefore": "Infoga vägpunkt före",
+  "insertAfter": "Infoga vägpunkt efter",
+  "moveEarlier": "Flytta tidigare",
+  "moveLater": "Flytta senare",
+  "flyFromHere": "Flyg uppdraget härifrån",
+  "flyFromHereHint": "Anger detta som fordonets aktuella objekt",
+  "writeFirst": "Skriv eller Läs planen först: fordonet kan ha en annan",
+  "delete": "Ta bort"
+}

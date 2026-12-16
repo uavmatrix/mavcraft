@@ -1,0 +1,58 @@
+{
+  "button": "Til flåden",
+  "buttonTitle": "Send denne plan til flere køretøjer, hver på sin egen rute",
+  "needTwo": "Kræver to eller flere køretøjer i flåden",
+  "title": "Send til flåde",
+  "help": "Hvert køretøj får sin egen kopi af denne plan: side om side med et mellemrum mellem rutene, eller sin egen andel af waypoints (opmålingsbaner). Hver kan flyve højere end den før, og de starter efter hinanden. Rutene tjekkes mod hinanden over tid, før noget sendes.",
+  "vehicles": "Køretøjer",
+  "include": "Send til dette køretøj",
+  "leaveOut": "Udelad dette køretøj",
+  "pattern": {
+    "offset": "Side om side",
+    "split": "Del baner"
+  },
+  "patternHelp": {
+    "offset": "Hvert køretøj flyver hele planen, forskudt sidelæns fra det næste",
+    "split": "Waypoints deles ud: hvert køretøj flyver sin egen række baner"
+  },
+  "side": "Mellemrum mellem ruter",
+  "spread": "Ruterne går",
+  "spreadOpt": {
+    "centre": "Omkring planen",
+    "right": "Mod højre",
+    "left": "Mod venstre"
+  },
+  "altStep": "Højdetrin",
+  "gap": "Startmellemrum",
+  "minSep": "Hold afstand",
+  "pickVehicles": "Vælg de køretøjer, der får denne plan.",
+  "closest": "Tættest: {{dist}} mellem {{a}} og {{b}}, {{time}} efter start",
+  "tooClose": "{{a}} og {{b}} kommer inden for {{dist}} af hinanden {{time}} efter start (hold afstand {{min}}). Gør mellemrummet større, eller tilføj et højdetrin eller et startmellemrum.",
+  "mapTooClose": "{{a}} og {{b}}: {{dist}}",
+  "trailHint": "Ruter tættere end afstanden 'hold afstand' forbliver adskilte kun via højdetrinnet eller startmellemrummet.",
+  "upload": "Upload til {{count}} køretøjer",
+  "uploadAnyway": "Upload alligevel til {{count}} køretøjer",
+  "armedHint": "Disarm køretøjerne først: en flådeplan sendes kun på jorden.",
+  "changed": "Planen blev ændret, efter den blev sendt. Upload igen, før du starter.",
+  "slideStart": "Skub for at starte {{count}} køretøjer",
+  "releaseStart": "Slip for at starte",
+  "stopAll": "Stop alle",
+  "offsetNote": "Køretøjer matches til ruter fra venstre mod højre, som de står, så ingen krydser ved start. Hvert tager af, hvor det står.",
+  "splitNote": "Hvert køretøj får start og indstillinger før waypoints, sin egen række baner og rækkerne efter dem (retur eller landing).",
+  "check": {
+    "unsupported": "Ukendt køretøjstype: den får intet",
+    "noMission": "Dette køretøj kan ikke flyve missioner",
+    "linkLost": "Forbindelse tabt",
+    "linkStale": "Forbindelsen er langsom",
+    "noGps": "Intet GPS-fix endnu",
+    "lowBattery": "Batteri {{pct}} %",
+    "inMission": "Flyver en mission nu: denne erstatter den",
+    "groundTakeoff": "Planen har en start; dette køretøj kører",
+    "needsVtol": "Planen har VTOL-elementer; dette køretøj er ikke en VTOL",
+    "planeNoTakeoff": "Et fly kræver et startelement i planen",
+    "outsideFence": "Række {{n}} er uden for hegnet",
+    "noPosition": "Ingen position endnu"
+  },
+  "partial": "Ikke alle køretøjer fik deres mission, og startmellemrummene og afstandstjekket regner med alle. Upload igen, eller udelad dem der fejlede og upload den nye plan.",
+  "speedNote": "Hver mission får en hastighedsændring til planhastigheden efter start, så køretøjerne flyver det timing, der er tjekket her."
+}

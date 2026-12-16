@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Menyiarkan, siap untuk arm",
-  "tone": { "ok": "Siap", "warn": "Periksa", "bad": "Belum siap" },
+  "tone": {
+    "ok": "Siap",
+    "warn": "Periksa",
+    "bad": "Belum siap"
+  },
   "enforced": "Kendaraan ini tidak akan di-arm sampai Remote ID siap (DID_OPTIONS).",
   "openSetup": "Setup Remote ID",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "Posisi berhenti masuk",
     "no_home": "Kendaraan belum punya posisi home",
     "not_set": "Tidak ada titik yang dimasukkan",
-    "src": { "live": "GPS langsung", "takeoff": "Titik lepas landas", "fixed": "Titik tetap" },
+    "src": {
+      "live": "GPS langsung",
+      "takeoff": "Titik lepas landas",
+      "fixed": "Titik tetap"
+    },
     "value": "{{value}}",
     "notSet": "Belum diatur",
     "fromTransmitter": "Tidak diatur di sini (milik transmitter)",
@@ -37,7 +45,11 @@
       "checksum": "Karakter pemeriksa tidak cocok: salah ketik, atau bagian rahasia yang salah"
     }
   },
-  "region": { "faa": "AS (FAA)", "eu": "UE (EASA)", "other": "Lainnya" },
+  "region": {
+    "faa": "AS (FAA)",
+    "eu": "UE (EASA)",
+    "other": "Lainnya"
+  },
   "ua": {
     "0": "Tidak dinyatakan",
     "1": "Pesawat terbang",
@@ -62,7 +74,12 @@
     "3": "ID yang ditetapkan UTM",
     "4": "ID sesi"
   },
-  "euCategory": { "0": "Tidak dinyatakan", "1": "Terbuka", "2": "Spesifik", "3": "Bersertifikat" },
+  "euCategory": {
+    "0": "Tidak dinyatakan",
+    "1": "Terbuka",
+    "2": "Spesifik",
+    "3": "Bersertifikat"
+  },
   "setup": {
     "lead": "Remote ID menyiarkan siapa dan di mana pesawat ini berada, serta di mana operatornya berdiri. Transmitter mengambil posisi pesawat dari autopilot. MavCraft mengirim sisanya: lokasi Anda setiap detik, ID operator Anda, deskripsi singkat, dan ID pesawat.",
     "legal": "Aturan berbeda tiap negara. Gunakan nomor operator dan pesawat yang diberikan saat Anda mendaftar, serta transmitter yang disetujui untuk area terbang Anda.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Terapkan saat arming memblokir arming sampai transmitter, lokasi Anda, dan ID sudah siap.",
     "opt": {
       "0": "Terapkan saat arming",
-      "0Help": "Menolak arm sampai Remote ID siap",
       "1": "Izinkan posisi tanpa GPS",
-      "1Help": "Jangan menyatakan darurat saat terbang tanpa fix GPS",
       "2": "Kunci ID pesawat",
+      "0Help": "Menolak arm sampai Remote ID siap",
+      "1Help": "Jangan menyatakan darurat saat terbang tanpa fix GPS",
       "2Help": "Simpan nomor seri pertama yang diterima di flight controller selamanya. Tidak bisa diubah setelahnya."
     },
     "baroAcc": "Akurasi barometer",

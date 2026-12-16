@@ -21,7 +21,13 @@
   "sayCritical": "Mesej autopilot",
   "statusSeverity": "Sebut mesej daripada",
   "statusSeverityHelp": "Mesej yang dihantar autopilot (failsafe, semakan pra-ARM, EKF, penentukuran), tahap ini dan lebih teruk. Mesej kritikal memotong sebutan lain; ulangan dalam 15 s dilangkau.",
-  "severity": { "2": "Kritikal", "3": "Ralat", "4": "Amaran", "5": "Notis", "6": "Maklumat" },
+  "severity": {
+    "2": "Kritikal",
+    "3": "Ralat",
+    "4": "Amaran",
+    "5": "Notis",
+    "6": "Maklumat"
+  },
   "sayTraffic": "Amaran trafik ADS-B",
   "altCallout": "Sebutan ketinggian",
   "altCalloutHelp": "Semasa ARM, setiap sekian {{unit}} (0 = mati).",
@@ -36,6 +42,8 @@
   "battLowV": "Voltan bateri rendah",
   "battCritV": "Voltan bateri kritikal",
   "battVHelp": "Voltan keseluruhan bateri. Berguna apabila peratus bateri tidak ditentukur.",
+  "cellSpreadV": "Amaran perbezaan sel",
+  "cellSpreadHelp": "Sel terendah hingga tertinggi bagi bateri pertama. Hanya untuk bateri yang melaporkan selnya.",
   "rssiLow": "Isyarat radio rendah",
   "linkLossPct": "Kehilangan paket pautan",
   "altMax": "Ketinggian di atas home",
@@ -65,7 +73,8 @@
     "distFar": "{{dist}} {{unit}} dari home, melebihi had anda",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Ketinggian {{alt}} {{altUnit}}, kelajuan {{spd}} {{spdUnit}}, bateri {{pct}} peratus",
-    "readoutNoBattery": "Ketinggian {{alt}} {{altUnit}}, kelajuan {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Ketinggian {{alt}} {{altUnit}}, kelajuan {{spd}} {{spdUnit}}",
+    "cellSpread": "Sel bateri tidak sekata, berbeza {{mv}} milivolt"
   },
   "unitWords": {
     "m": "meter",

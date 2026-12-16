@@ -1,0 +1,120 @@
+{
+  "written": "Zapsáno {{n}} parametrů",
+  "vtol": {
+    "ask": "Vzlétá a přistává toto letadlo svisle pomocí vztlakových motorů (QuadPlane, tiltrotor nebo tailsitter)?",
+    "yes": "Ano, vzlétá svisle",
+    "yesConfirm": "Pro zapnutí VTOL (Q_ENABLE = 1) klikněte znovu",
+    "no": "Ne? Nic se nemění: stiskněte Další.",
+    "after": "Ano nastaví Q_ENABLE na 1. Nastavení VTOL (rám, vztlakové motory, rychlost smyčky) se zobrazí po restartu autopilota; průvodce pak přidá kroky QuadPlane.",
+    "enabled": "VTOL zapnuto. Restartujte autopilota, aby se nastavily vztlakové motory.",
+    "on": "VTOL je zapnuto (Q_ENABLE = 1). Nastavte rám vztlakových motorů na stránce Frame.",
+    "toFrame": "Otevřít Frame",
+    "noParam": "Firmware tohoto letadla byl sestaven bez podpory QuadPlane."
+  },
+  "loop": {
+    "lead": "Jak často autopilot spouští svou řídicí smyčku. ArduPlane nezapne QuadPlane pod 100 Hz a při zapnutí VTOL nastaví 300 Hz sám.",
+    "param": "Hlavní rychlost smyčky",
+    "tooLow": "{{rate}} Hz je pod 100 Hz: dron se nezapne (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Nastavit {{rate}} Hz",
+    "sizes": "Většina QuadPlanů nepotřebuje více než 300 Hz. Velmi malé (pod 1 kg) mohou získat z 400 Hz; těžší jen větší logy. Po změně restartujte."
+  },
+  "hover": {
+    "lead": "První vzlet nenaladěného QuadPlanu je nejrizikovější okamžik jeho života. Tyto hodnoty udrží první zavěšení jemné.",
+    "mixMan": "Ruční směs plynu",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 pro první lety.",
+    "thstHover": "Plyn pro zavěšení",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 nebo méně než očekávaný plyn pro zavěšení; nízká hodnota je bezpečná. Později se učí za letu.",
+    "use": "Použít hodnoty pro první let ({{values}})",
+    "alreadySet": "Hodnoty pro první let jsou nastaveny",
+    "before": "Před letem",
+    "prep": {
+      "1": "Zkontrolujte pořadí a směr motorů na stránce Motor test a že je nastaven správný rám.",
+      "2": "Zkontrolujte, že se motory točí čistě na Q_M_SPIN_ARM a dávají malý tah na Q_M_SPIN_MIN.",
+      "3": "Kalibrujte rádio, nastavte přepínač zapnutí a vypnutí motorů (arm/disarm) a otestujte jej.",
+      "4": "Vyberte klidný den. Udržujte diváky i sebe v bezpečné vzdálenosti."
+    },
+    "flight": "První zavěšení, v QSTABILIZE",
+    "steps": {
+      "1": "Přepněte na QSTABILIZE. Nevzlétejte v QHOVER, dokud nebylo v letu vyzkoušeno udržení výšky.",
+      "2": "Zapněte motory, pak je hned vypněte, abyste ověřili, že vypnutí funguje.",
+      "3": "Znovu zapněte motory a pomalu zvyšujte plyn a sledujte kmitání.",
+      "4": "Jakmile se odlepí, jemně jej položte zpět a vypněte motory.",
+      "5": "Pokud vypadal stabilně, vzlétněte znovu a zavěste se asi 1 m nad zemí.",
+      "6": "Dejte malé (asi 5°) vstupy pro náklon a klopení.",
+      "7": "Pokud kmitá, okamžitě přistaňte. Před dalším pokusem snižte zisky rychlosti (Q_A_RAT_*)."
+    },
+    "source": "Podle postupu ladění QuadPlanu z ArduPilotu (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune za letu zvyšuje zisky rychlosti VTOL, dokud nezjistí kmitání, a pak je stáhne zpět. Běží pouze v QHOVER, QLOITER a GUIDED.",
+    "enable": "Zapnout Quicktune",
+    "axes": "Osy k ladění",
+    "axis": {
+      "roll": "Náklon",
+      "pitch": "Klopení",
+      "yaw": "Zatáčení"
+    },
+    "switch": "Přepínač Quicktune:",
+    "threePos": "(3 polohy: nízká zastaví a vrátí, střední ladí, vysoká uloží)",
+    "twoPos": "(2 polohy: vysoká ladí, nízká zastaví a vrátí; uloží jen čas automatického uložení)",
+    "switchKind": "Typ přepínače (QWIK_OPTIONS):",
+    "kind3": "3polohový",
+    "kind2": "2polohový",
+    "noAutoSave": "2polohový přepínač nemůže uložit ladění: nastavte níže Automatické uložení, jinak se zisky vrátí, když přepnete na nízkou polohu nebo přistanete.",
+    "noSwitch": "Zatím žádný RC přepínač nespouští Quicktune (RCx_OPTION 181). Vyberte volný kanál 3polohového přepínače (funguje i 2polohový, jakmile nastavíte typ přepínače a čas automatického uložení):",
+    "pick": "Kanál…",
+    "channel": "RC{{n}} (nyní: {{now}})",
+    "useChannel": "Použít pro Quicktune",
+    "autoSave": "Automaticky uložit po",
+    "autoSaveHelp": "Uloží ladění tolik sekund po dokončení. 0 = uložit vysokou polohou přepínače.",
+    "flight": "Ladicí let",
+    "steps": {
+      "1": "Vyberte klidný den a otevřenou plochu s dobrým GPS. Sledujte zprávy: ladění tam hlásí.",
+      "2": "Dejte přepínač Quicktune dolů, pak zapněte motory a vzlétněte v QLOITER. Vystoupejte asi do 3 m.",
+      "3": "Přepněte přepínač na ladění. Pohyb páčkami ladění pozastaví; pokračuje několik sekund po vycentrování.",
+      "4": "Pokud silně kmitá, přepněte dolů pro zastavení a návrat ke starým ziskům. Zastaví se také sám, pokud se naklání více než QWIK_ANGLE_MAX.",
+      "5": "Až řekne, že je hotovo, přepněte nahoru pro uložení (nebo počkejte na automatické uložení).",
+      "6": "Přistaňte a vypněte motory."
+    },
+    "source": "Podle stránky ArduPilotu o VTOL Quicktune (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Při návratu (RTL) letadlo stoupne nebo klesne na tuto výšku nad domovem a vrátí se. Nastavte ji nad stromy, stožáry a kopci kolem plochy.",
+    "alt": "Výška návratu",
+    "altHelp": "Nad domovem. -1 ponechá výšku, ve které je. Záchytné body používají vlastní výšku.",
+    "vtol": "Návrat QuadPlanu",
+    "qMode": "Přistání VTOL při návratu",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Vypnuto: kroužit nad domovem jako letadlo",
+      "1": "Přepnout na QRTL u domova",
+      "2": "Přiblížení VTOL",
+      "3": "Vždy QRTL místo RTL"
+    },
+    "qAlt": "Výška QRTL",
+    "qAltHelp": "Výška, do které QRTL nejdříve letí (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Před prvním zapnutím serv zkontrolujte, že žádný motor není na dvou výstupech, a omezte řídicí plochy, aby špatný trim nebo směr nemohl dohnat servo na doraz. Trim a směry nastavte až potom.",
+    "duplicate": "{{fn}} je na více než jednom výstupu: {{outs}}. Každý motor potřebuje vlastní výstup.",
+    "travelLead": "Dráha řídicích ploch ({{n}} výstupů):",
+    "safe": "Omezit na {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Omezeno na 1400–1600 µs",
+    "default": "Plná dráha {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Na plné dráze 1100–1900 µs",
+    "confirm": "Pro zápis {{n}} hodnot klikněte znovu",
+    "vtolTitle": "Výstupy VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) i tiltrotory (Q_TILT_ENABLE) jsou zapnuté. ArduPlane se po startu zastaví s hláškou \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Ponechte jeden:",
+    "keepTilt": "Je to tiltrotor",
+    "keepTailsitter": "Je to tailsitter",
+    "singleDual": "Rám Single/Dual (Q_FRAME_CLASS 10) je buď tailsitter, nebo bikoptérový tiltrotor (Q_TILT_TYPE 3). Který to je?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bikoptérový tiltrotor",
+    "bicopterReadAgain": "Tiltrotory jsou zapnuté, ale Q_TILT_TYPE ještě nebyl načten. Vyberte Bikoptér znovu, aby se nastavil na 3, než restartujete, jinak se tailsitter zapne také při startu.",
+    "tiltOff": "{{outs}} ovládá tilt serva, ale tiltrotory jsou vypnuté (Q_TILT_ENABLE 0).",
+    "tiltOn": "Zapnout tiltrotory",
+    "mask": "Motory, které se naklánějí (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotory jsou zapnuté, ale žádný motor není označen jako naklápěcí (Q_TILT_MASK 0). Zaškrtněte motory, které se naklánějí:",
+    "motor": "Motor {{n}}"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Buka fail",
+  "what": "Log telemetri (.tlog), log penerbangan (.bin, .ulg) dan misi (.plan, .waypoints) dibuka di sini apabila anda klik dua kali: log dalam Log review, misi dalam Plan.",
+  "makeDefault": "Aplikasi lalai untuk log",
+  "choose": "Pilih…",
+  "windowsHelp": "Windows hanya membenarkan anda menukar aplikasi lalai. Dalam halaman yang dibuka, pilih {{name}} untuk .tlog, .bin dan .ulg. Atau klik kanan log › Open with › {{name}}, dan tandai Always.",
+  "macHelp": "Dalam Finder, pilih fail .tlog dan tekan ⌘I. Di bawah Open with, pilih {{name}}, kemudian Change All. Lakukan perkara yang sama untuk .bin dan .ulg.",
+  "linuxHelp": "Klik kanan fail .tlog › Open With › {{name}}, dan tetapkannya sebagai lalai (pakej .deb atau .rpm yang dipasang).",
+  "notWhileArmed": "{{name}} tidak dibuka semasa kenderaan bersenjata. Bukanya dari Tools › Logs atau Plan selepas mendarat."
+}

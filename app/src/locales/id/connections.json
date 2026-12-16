@@ -2,7 +2,7 @@
   "ok": "{{count}} OK",
   "waiting": "{{count}} menunggu",
   "lost": "{{count}} hilang",
-  "armed": "{{count}} armed",
+  "armed": "{{count}} di-arm",
   "disconnectAll": "Putuskan semua",
   "filter": "Filter kendaraan",
   "noMatch": "Tidak ada kendaraan yang cocok",

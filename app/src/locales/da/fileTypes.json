@@ -1,0 +1,10 @@
+{
+  "title": "Åbn filer",
+  "what": "Telemetrilogs (.tlog), flyvelogs (.bin, .ulg) og missioner (.plan, .waypoints) åbnes her, når du dobbeltklikker på dem: logs i Logreview, missioner i Plan.",
+  "makeDefault": "Standardapp til logs",
+  "choose": "Vælg…",
+  "windowsHelp": "Windows lader kun dig ændre standardappen. På siden der åbner, vælg {{name}} for .tlog, .bin og .ulg. Eller højreklik på en log › Åbn med › {{name}}, og sæt flueben i Brug altid.",
+  "macHelp": "I Finder vælger du en .tlog-fil og trykker ⌘I. Under Åbn med vælger du {{name}} og derefter Skift alle. Gør det samme for .bin og .ulg.",
+  "linuxHelp": "Højreklik på en .tlog-fil › Åbn med › {{name}}, og sæt den som standard (installeret .deb- eller .rpm-pakke).",
+  "notWhileArmed": "{{name}} blev ikke åbnet, mens køretøjet er armeret. Åbn den fra Værktøjer › Logs eller Plan efter landing."
+}

@@ -17,6 +17,7 @@
   "new": "Nuovo",
   "upload": "Carica",
   "uploaded_one": "Caricato {{count}} script",
+  "uploaded_many": "Caricati {{count}} script",
   "uploaded_other": "Caricati {{count}} script",
   "namePlaceholder": "script_name.lua",
   "listFailed": "Impossibile elencare gli script: {{error}}",

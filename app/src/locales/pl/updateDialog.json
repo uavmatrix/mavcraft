@@ -9,5 +9,7 @@
   "downloading": "Pobieranie…",
   "downloadingPct": "Pobieranie… {{pct}}%",
   "installing": "Instalowanie, {{appName}} uruchomi się ponownie…",
-  "armed": "Nie gdy pojazd jest uzbrojony. Najpierw go rozbrój lub zaktualizuj po lądowaniu."
+  "armed": "Nie gdy pojazd jest uzbrojony. Najpierw go rozbrój lub zaktualizuj po lądowaniu.",
+  "download": "Pobierz",
+  "mobileHint": "Pobiera się w przeglądarce. Otwórz plik, aby zainstalować go nad tą wersją; twoje ustawienia zostaną."
 }

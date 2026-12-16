@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Ipakita ang mapa nang patag (2D) o sa 3D na may terrain",
+  "camera": {
+    "free": "Malaya",
+    "follow": "Sundan",
+    "chase": "Habol",
+    "pilot": "Piloto",
+    "top": "Taas"
+  },
+  "cameraHelp": {
+    "free": "Ikaw mismo ang gumalaw ng camera",
+    "follow": "Gumagalaw kasama ang sasakyan, mula sa anggulong itinakda mo",
+    "chase": "Nasa likod ng sasakyan, nakatingin kung saan ito lumilipad",
+    "pilot": "Mula sa sasakyan, nakatingin sa unahan",
+    "top": "Diretsong nakatingin pababa sa ibabaw ng sasakyan"
+  },
+  "cameraTitle": "Camera",
+  "layers": "Mga layer",
+  "layersTitle": "Mga setting ng 3D view: terrain, gusali at mga key mo",
+  "chip": "Terrain ×{{x}} · Mga gusali: {{b}}",
+  "buildingsShort": {
+    "none": "wala",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "tilt {{v}}°",
+  "north": "Itutok ang view sa hilaga",
+  "zoomIn": "Mag-zoom in",
+  "zoomOut": "Mag-zoom out",
+  "dragHint": "I-drag ang mga pin pataas o pababa para itakda ang taas · Shift-drag para ilipat · I-click para magdagdag",
+  "loading": "Nilo-load ang 3D…",
+  "noWebgl": "Kailangan ng 3D view ang WebGL, na hindi iniaalok ng computer na ito.",
+  "back2d": "Bumalik sa 2D",
+  "problem": {
+    "terrainKey": "Kailangan ng Cesium World Terrain ang iyong key: ipinapakita ang libreng terrain",
+    "buildingsKey": "Kailangan ng mga gusali ang iyong key: idagdag ito sa Map › 3D view",
+    "terrainFailed": "Hindi sumagot ang pinagmumulan ng terrain: ipinapakita ang libreng terrain",
+    "buildingsFailed": "Hindi na-load ang mga gusali: tingnan ang key mo sa Map › 3D view"
+  },
+  "leg": "Ang leg na {{from}} → {{to}} ay dumadaan nang {{clear}} sa ibabaw ng {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "lupa",
+    "building": "mga gusali"
+  },
+  "fix": "Itaas ang WP {{seq}} sa {{z}}",
+  "more": "+{{count}} pa",
+  "clearBadge": "{{v}} ang malinaw",
+  "clearBadgeTitle": "Mas lumalapit ang leg na ito kaysa sa minimum na clearance sa lupa o mga gusali",
+  "usageWarn": "Google 3D: {{used}} sa iyong {{limit}} na session ngayong buwan",
+  "section": "3D view",
+  "sectionHelp": "Libre bilang default: nakapatong ang mapa mo sa elevation na gamit na ng app. Kailangan ng sarili mong key ang mga gusali.",
+  "terrain": "Terrain (hugis ng lupa)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Libre · default · naka-cache at gumagana offline",
+    "cesium": "Kailangan ng iyong Cesium ion token"
+  },
+  "exaggeration": "Pagpapalaki",
+  "exaggerationHelp": "Ginagawang mas mataas ang burol para mas mabasa ang lupa. Totoo pa rin ang mga taas sa numero.",
+  "buildings": "Mga gusali at 3D surface",
+  "buildingsName": {
+    "none": "Wala",
+    "osm": "Mga gusali ng OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Patag na mapa na nakapatong sa terrain",
+    "osm": "Kulay-abong kahon, buong mundo · Cesium ion token",
+    "google": "May texture na mesh ng lungsod at terrain · iyong Google Maps key · 3D map lang, hindi nasa ibabaw ng HUD"
+  },
+  "freeTier": "Libreng tier",
+  "paidByYou": "Binabayaran mo",
+  "keys": "Iyong mga key",
+  "cesiumKey": "Cesium ion token",
+  "googleKey": "Google Maps Platform key",
+  "cesiumHelp": "Libre ang Community plan ng Cesium para sa personal at hindi pangkomersyal na gamit. Kailangan ng mga kumpanya ang commercial plan ng Cesium.",
+  "googleHelp": "Sa sarili mong account sinisingil ng Google. I-on ang Map Tiles API para sa key. Hanggang 3 h ang isang map session. Ini-stream lang ang mga tile ng Google at hindi kailanman sine-save para sa offline na gamit.",
+  "paste": "I-paste ang key",
+  "test": "Subukan",
+  "save": "I-save",
+  "remove": "Alisin",
+  "result": {
+    "ok": "gumagana",
+    "bad": "tinanggihan",
+    "offline": "walang sagot"
+  },
+  "keychain": "Nananatili sa keychain ng computer na ito ang mga key at napupunta lamang sa Cesium o Google, hindi kailanman sa UAVmatrix.",
+  "session": "Walang keychain ang computer na ito: itinatago ang key hanggang magsara ang app.",
+  "usage": "Ngayong buwan (mula sa computer na ito)",
+  "usageLine": "{{google}} na session ng Google · {{ion}} na load ng Cesium ion",
+  "limit": "Buwanang badyet ko sa session ng Google",
+  "warn": "Balaan ako kapag lampas sa 80 % ng badyet ko"
+}

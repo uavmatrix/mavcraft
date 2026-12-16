@@ -1,8 +1,14 @@
 {
   "scriptValues": "Nilai skrip",
+  "scriptValueHelp": "{{name}}, dikirim oleh skrip Lua di kendaraan. Ditampilkan selama kendaraan mengirimkannya.",
+  "noScriptValues": "Nilai yang dikirim skrip Lua Anda dengan gcs:send_named_float muncul di sini.",
   "title": "Label kendaraan",
   "show": "Tampilkan",
-  "modes": { "off": "Mati", "fleet": "Armada", "always": "Selalu" },
+  "modes": {
+    "off": "Mati",
+    "fleet": "Armada",
+    "always": "Selalu"
+  },
   "showHelp": {
     "off": "Tidak ada label di atas kendaraan. Arahkan kursor ke kendaraan untuk detailnya.",
     "fleet": "Label di atas setiap kendaraan saat ada lebih dari satu, atau saat Anda memberi kendaraan nama.",

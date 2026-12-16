@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Navn og køretøj",
+  "name": "Streamnavn",
+  "namePlaceholder": "f.eks. Mavekamera",
+  "vehicle": "Kommer fra",
+  "auto": "Find ud af det",
+  "autoIs": "Find ud af det ({{name}})",
+  "none": "Intet køretøj",
+  "how": {
+    "user": "Du valgte dette køretøj",
+    "link": "Kamera på denne direkte forbindelse",
+    "address": "Sendt fra dette køretøjs adresse",
+    "only": "Det eneste forbundne køretøj"
+  },
+  "url": "Adresse",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD'et viser {{hud}}, det aktive køretøj, over video fra {{video}}.",
+  "hudOtherClick": "Klik for at gøre {{video}} aktiv.",
+  "noCameraHelp": "{{hud}} har intet kamera, så videoen bliver ved det sidste.",
+  "noCamera": "intet kamera"
+}

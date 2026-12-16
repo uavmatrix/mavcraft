@@ -1,8 +1,14 @@
 {
   "scriptValues": "Skriptin arvot",
+  "scriptValueHelp": "{{name}}, jonka ajoneuvon Lua-skripti lähettää. Näkyy, kun ajoneuvo lähettää sitä.",
+  "noScriptValues": "Lua-skriptien gcs:send_named_float-komennolla lähettämät arvot näkyvät täällä.",
   "title": "Ilma-alusten nimikyltit",
   "show": "Näytä",
-  "modes": { "off": "Pois", "fleet": "Parvi", "always": "Aina" },
+  "modes": {
+    "off": "Pois",
+    "fleet": "Parvi",
+    "always": "Aina"
+  },
   "showHelp": {
     "off": "Ei nimikylttiä ilma-alusten yläpuolella. Vie hiiri ilma-aluksen päälle nähdäksesi sen tiedot.",
     "fleet": "Nimikyltti jokaisen ilma-aluksen yläpuolella, kun niitä on enemmän kuin yksi, tai kun annoit ilma-alukselle nimen.",

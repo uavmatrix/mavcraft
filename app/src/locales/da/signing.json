@@ -1,0 +1,23 @@
+{
+  "title": "Beskedsignering",
+  "help": "MAVLink 2-signering: kun jordstationer med samme nøgle kan styre farkosten. Sæt nøglen på farkosten først, og slå derefter signering til her.",
+  "passphrase": "Adgangssætning",
+  "passphrasePlaceholder": "Skriv en adgangssætning",
+  "fromPassphrase": "Lav nøgle",
+  "random": "Tilfældig nøgle",
+  "key": "Nøgle",
+  "show": "Vis",
+  "hide": "Skjul",
+  "keyHelp": "64 hex-cifre. Den samme adgangssætning giver samme nøgle som i Mission Planner. Gemmes kun på denne computer.",
+  "sendKey": "Send nøgle til farkost",
+  "removeKey": "Fjern nøgle fra farkost",
+  "sent": "Nøgle sendt. Slå signering til og forbind igen.",
+  "removed": "Nøgle fjernet fra farkosten.",
+  "sign": "Signér mine links",
+  "allowUnsigned": "Accepter usignerede beskeder",
+  "allowUnsignedHelp": "Hold denne til, mens nogle farkoster eller radioer ikke har en nøgle.",
+  "applies": "Gælder for links, der åbnes fra nu af.",
+  "reconnect": "Forbind igen nu",
+  "noVehicle": "Forbind til farkosten for at sende den nøglen.",
+  "badKey": "Ikke en gyldig nøgle endnu."
+}

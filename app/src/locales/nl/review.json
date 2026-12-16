@@ -84,7 +84,6 @@
     "67": "Primaire GPS gewijzigd"
   },
   "subsys": {
-    "other": "Subsysteem {{n}}",
     "1": "Hoofd",
     "2": "Radio",
     "3": "Kompas",
@@ -115,7 +114,8 @@
     "28": "Piloot-invoer",
     "29": "Trillings-failsafe",
     "30": "Interne fout",
-    "31": "Dead-reckoning-failsafe"
+    "31": "Dead-reckoning-failsafe",
+    "other": "Subsysteem {{n}}"
   },
   "errors": {
     "unknown_format": "Dit is geen DataFlash-log (.bin) of ULog (.ulg).",

@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Yayın yapılıyor, kilitlenmeye hazır",
-  "tone": { "ok": "Hazır", "warn": "Kontrol et", "bad": "Hazır değil" },
+  "tone": {
+    "ok": "Hazır",
+    "warn": "Kontrol et",
+    "bad": "Hazır değil"
+  },
   "enforced": "Remote ID hazır olana kadar bu araç kilitlenmez (DID_OPTIONS).",
   "openSetup": "Remote ID kurulumu",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "Konum gelmeyi kesti",
     "no_home": "Aracın henüz ev konumu yok",
     "not_set": "Nokta girilmedi",
-    "src": { "live": "Canlı GPS", "takeoff": "Kalkış noktası", "fixed": "Sabit nokta" },
+    "src": {
+      "live": "Canlı GPS",
+      "takeoff": "Kalkış noktası",
+      "fixed": "Sabit nokta"
+    },
     "value": "{{value}}",
     "notSet": "Ayarlanmadı",
     "fromTransmitter": "Burada ayarlanmadı (vericinin kendi ayarı)",
@@ -37,7 +45,11 @@
       "checksum": "Kontrol karakteri eşleşmiyor: yazım hatası ya da yanlış gizli kısım"
     }
   },
-  "region": { "faa": "ABD (FAA)", "eu": "AB (EASA)", "other": "Diğer" },
+  "region": {
+    "faa": "ABD (FAA)",
+    "eu": "AB (EASA)",
+    "other": "Diğer"
+  },
   "ua": {
     "0": "Belirtilmedi",
     "1": "Uçak",
@@ -62,7 +74,12 @@
     "3": "UTM tarafından atanan ID",
     "4": "Oturum ID"
   },
-  "euCategory": { "0": "Belirtilmedi", "1": "Açık", "2": "Özel", "3": "Sertifikalı" },
+  "euCategory": {
+    "0": "Belirtilmedi",
+    "1": "Açık",
+    "2": "Özel",
+    "3": "Sertifikalı"
+  },
   "setup": {
     "lead": "Remote ID, bu hava aracının kim olduğunu ve nerede olduğunu, ayrıca operatörünün nerede durduğunu yayınlar. Verici, hava aracının konumunu otopilottan alır. MavCraft geri kalan her şeyi gönderir: konumunuzu saniyede bir, operatör ID'nizi, kısa bir açıklamayı ve hava aracı ID'sini.",
     "legal": "Kurallar ülkeden ülkeye değişir. Kayıt olurken size verilen operatör ve hava aracı numaralarını kullanın ve uçtuğunuz bölge için onaylı bir verici kullanın.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Kilitlenirken zorunlu kılma, verici, konumunuz ve ID'ler hazır olana kadar kilitlenmeyi engeller.",
     "opt": {
       "0": "Kilitlenirken zorunlu kıl",
-      "0Help": "Remote ID hazır olana kadar kilitlenme",
       "1": "GPS'siz konuma izin ver",
-      "1Help": "GPS konumu yokken uçarken acil durum bildirme",
       "2": "Hava aracı ID'sini kilitle",
+      "0Help": "Remote ID hazır olana kadar kilitlenme",
+      "1Help": "GPS konumu yokken uçarken acil durum bildirme",
       "2Help": "Alınan ilk seri numarasını uçuş kontrolcüsüne kalıcı olarak kaydet. Sonradan değiştirilemez."
     },
     "baroAcc": "Barometre doğruluğu",

@@ -14,5 +14,6 @@
   "showLog": "Pokaż",
   "hideLog": "Ukryj",
   "onlyProblems": "Tylko ostrzeżenia i błędy",
-  "empty": "Nic jeszcze nie zapisano."
+  "empty": "Nic jeszcze nie zapisano.",
+  "popOut": "Otwórz podgląd logu na żywo w osobnym oknie"
 }

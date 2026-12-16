@@ -14,5 +14,6 @@
   "showLog": "Ipakita",
   "hideLog": "Itago",
   "onlyProblems": "Mga babala at error lang",
-  "empty": "Wala pang naitalang log."
+  "empty": "Wala pang naitalang log.",
+  "popOut": "Buksan ang live na app log sa sarili nitong window"
 }

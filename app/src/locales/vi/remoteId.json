@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Đang phát, sẵn sàng arm",
-  "tone": { "ok": "Sẵn sàng", "warn": "Kiểm tra", "bad": "Chưa sẵn sàng" },
+  "tone": {
+    "ok": "Sẵn sàng",
+    "warn": "Kiểm tra",
+    "bad": "Chưa sẵn sàng"
+  },
   "enforced": "Phương tiện này sẽ không arm cho đến khi Remote ID sẵn sàng (DID_OPTIONS).",
   "openSetup": "Thiết lập Remote ID",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "Vị trí đã ngừng cập nhật",
     "no_home": "Phương tiện chưa có vị trí home",
     "not_set": "Chưa nhập điểm",
-    "src": { "live": "GPS trực tiếp", "takeoff": "Điểm cất cánh", "fixed": "Điểm cố định" },
+    "src": {
+      "live": "GPS trực tiếp",
+      "takeoff": "Điểm cất cánh",
+      "fixed": "Điểm cố định"
+    },
     "value": "{{value}}",
     "notSet": "Chưa đặt",
     "fromTransmitter": "Không đặt ở đây (của bộ phát)",
@@ -37,7 +45,11 @@
       "checksum": "Ký tự kiểm tra không khớp: có thể gõ sai, hoặc phần bí mật bị sai"
     }
   },
-  "region": { "faa": "Hoa Kỳ (FAA)", "eu": "EU (EASA)", "other": "Khác" },
+  "region": {
+    "faa": "Hoa Kỳ (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Khác"
+  },
   "ua": {
     "0": "Chưa khai báo",
     "1": "Máy bay cánh cố định",
@@ -62,7 +74,12 @@
     "3": "ID do UTM cấp",
     "4": "ID phiên"
   },
-  "euCategory": { "0": "Chưa khai báo", "1": "Mở", "2": "Đặc thù", "3": "Được chứng nhận" },
+  "euCategory": {
+    "0": "Chưa khai báo",
+    "1": "Mở",
+    "2": "Đặc thù",
+    "3": "Được chứng nhận"
+  },
   "setup": {
     "lead": "Remote ID phát ra ai và tàu bay ở đâu, cùng vị trí của nhà khai thác. Bộ phát lấy vị trí tàu bay từ bộ lái tự động. MavCraft gửi phần còn lại: vị trí của bạn mỗi giây, ID nhà khai thác, mô tả ngắn và ID tàu bay.",
     "legal": "Quy định khác nhau theo quốc gia. Hãy dùng số nhà khai thác và tàu bay mà bạn được cấp khi đăng ký, và một bộ phát được phê duyệt tại nơi bạn bay.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Cưỡng chế khi arm sẽ chặn việc arm cho đến khi bộ phát, vị trí của bạn và các ID đã sẵn sàng.",
     "opt": {
       "0": "Cưỡng chế khi arm",
-      "0Help": "Từ chối arm cho đến khi Remote ID sẵn sàng",
       "1": "Cho phép vị trí không GPS",
-      "1Help": "Không khai báo khẩn cấp khi bay không có fix GPS",
       "2": "Khóa ID tàu bay",
+      "0Help": "Từ chối arm cho đến khi Remote ID sẵn sàng",
+      "1Help": "Không khai báo khẩn cấp khi bay không có fix GPS",
       "2Help": "Lưu số seri đầu tiên nhận được vào bộ điều khiển bay vĩnh viễn. Sau đó không thể đổi."
     },
     "baroAcc": "Độ chính xác áp kế",

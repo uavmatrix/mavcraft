@@ -21,6 +21,8 @@
     "extra": "Titreşim, EKF ve daha fazlası"
   },
   "lowBandwidth": "Düşük bant genişliği",
+  "lora": "LoRa takipçi",
+  "loraHint": "Yaklaşık 0,2 kB/s: saniyede bir konum ve HUD; LoRa üzerinden balon ve roket takipçileri için",
   "fromAuto": "Otomatik'ten başla",
   "estimate": "Araçtan yaklaşık {{kb}} kB/sn (57600 baud'da bir radyo yaklaşık 5 kB/sn taşır).",
   "fleetNote": "Bir filonun diğer araçları her zaman düşük hızlar alır."

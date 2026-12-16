@@ -1,0 +1,90 @@
+{
+  "filter": {
+    "all": "Tất cả",
+    "recorded": "Đã ghi",
+    "downloaded": "Đã tải về",
+    "vehicle": "Trên phương tiện"
+  },
+  "search": "Tìm tên, phương tiện…",
+  "view": {
+    "table": "Bảng",
+    "cards": "Thẻ chuyến bay"
+  },
+  "viewTip": "Hiện nhật ký dạng bảng hoặc thẻ chuyến bay",
+  "openFile": "Mở tệp…",
+  "showFolder": "Hiện thư mục",
+  "show": "Hiện",
+  "showInFolder": "Hiện trong thư mục",
+  "recording": "Đang ghi",
+  "recordingNow": "Đang ghi",
+  "waiting": "Việc ghi bắt đầu khi một phương tiện gửi dữ liệu",
+  "notRecording": "Ghi telemetry đang tắt",
+  "recordError": "Đã dừng ghi: {{error}}",
+  "deleteAfter_other": "Xóa sau {{count}} ngày",
+  "settingsTitle": "Cài đặt ghi",
+  "recordHelp": "Mọi kết nối đều được lưu dưới dạng .tlog. Chỉ khi arm mới xóa các phiên mà phương tiện chưa từng arm.",
+  "usage": "Nhật ký dùng {{used}} · còn trống {{free}}",
+  "today": "Hôm nay",
+  "yesterday": "Hôm qua",
+  "col": {
+    "time": "Thời gian",
+    "type": "Loại",
+    "vehicle": "Phương tiện",
+    "length": "Độ dài",
+    "armed": "Đã arm",
+    "size": "Kích thước",
+    "notes": "Ghi chú"
+  },
+  "review": "Xem lại",
+  "replay": "Phát lại",
+  "replayTip": "Phát lại chuyến bay trên màn hình Fly, như thể đang trực tiếp",
+  "more": "Khác",
+  "delete": "Xóa",
+  "deleteConfirm": "Xóa vĩnh viễn?",
+  "deleted": "Đã xóa {{name}}",
+  "anon": "Sao chép không kèm vị trí",
+  "anonTip": "Lưu một bản sao với mọi vị trí được dời ra biển khơi (giữ nguyên hình dạng, khoảng cách và hướng) và bỏ dữ liệu RTK/GPS thô, để chia sẻ mà không tiết lộ nơi bạn bay",
+  "anonDone": "Đã lưu {{name}} ({{moved}} vị trí đã dời)",
+  "bench": "Băng thử · chưa arm",
+  "bookmarks_other": "{{count}} dấu trang",
+  "reportOk": "Báo cáo ổn",
+  "report": {
+    "warn": "{{check}}: cảnh báo",
+    "fail": "{{check}}: THẤT BẠI"
+  },
+  "unreadable": "Không đọc được",
+  "noTrack": "Nhật ký này không có vị trí",
+  "hideBench_other": "Ẩn các phiên băng thử ({{count}})",
+  "hint": "Nhấp đúp vào nhật ký để xem lại. Thả tệp .bin, .ulg hoặc .tlog lên cửa sổ để mở.",
+  "noMatch": "Không có nhật ký nào khớp với tìm kiếm.",
+  "empty": {
+    "title": "Chưa có nhật ký",
+    "body": "Telemetry từ mọi kết nối được ghi lại ở đây, và nhật ký bạn tải từ phương tiện sẽ nằm trong cùng thư mục. Hãy kết nối một phương tiện, hoặc mở tệp nhật ký từ nơi khác."
+  },
+  "vehicleHelp": "Nhật ký lưu trên phương tiện đang kết nối. Tải về sẽ vào thư mục nhật ký và hiện trong Tất cả.",
+  "vehicleClass": {
+    "copter": "Copter",
+    "plane": "Máy bay",
+    "rover": "Rover",
+    "boat": "Thuyền",
+    "sub": "Tàu ngầm",
+    "heli": "Trực thăng",
+    "vtol": "VTOL",
+    "tracker": "Bộ theo dõi ăng-ten",
+    "blimp": "Khí cầu",
+    "other": "Phương tiện"
+  },
+  "back": "Nhật ký",
+  "backTip": "Quay lại tất cả nhật ký",
+  "clearSearch": "Xóa tìm kiếm",
+  "remote": {
+    "help": "Truyền nhật ký bay về máy tính này khi phương tiện đang bay. Hoạt động không cần thẻ SD.",
+    "start": "Truyền nhật ký",
+    "stop": "Dừng",
+    "waiting": "Đang chờ phương tiện. Nó truyền khi đang ghi (khi đã arm, hoặc luôn luôn với LOG_DISARMED).",
+    "missing_other": "Thiếu {{count}} khối",
+    "needsBackend": "Để truyền nhật ký bay về máy tính này, hãy bật ghi nhật ký MAVLink (LOG_BACKEND_TYPE). Sau đó phương tiện cần khởi động lại.",
+    "turnOn": "Bật",
+    "turnedOn": "Ghi nhật ký MAVLink đã bật. Khởi động lại phương tiện để dùng."
+  }
+}

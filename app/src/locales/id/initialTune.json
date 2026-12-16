@@ -106,11 +106,11 @@
   "reviewWrite_other": "Tinjau dan tulis {{count}} nilai",
   "next": "Setelah menulis",
   "step1": "Hover dalam mode AltHold atau Loiter selama satu menit agar kendaraan mempelajari thrust hover-nya (Stabilize tidak mempelajarinya). Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
-  "step1Q": "Hover dalam mode QHOVER atau QLOITER selama satu menit agar kendaraan mempelajari thrust hover VTOL-nya. Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
   "step2": "Mendarat dan disarm, lalu naikkan campuran throttle ke 0,5 dan atur pengontrol akselerasi vertikal dari thrust hover yang dipelajari.",
   "hoverNow": "Thrust hover yang dipelajari: {{value}}",
   "step3": "Atur harmonic notch dari log penerbangan:",
   "step4": "Terbangkan autotune di setiap sumbu, lalu periksa hasilnya di grafik tuning.",
-  "step4Q": "Terbangkan QAUTOTUNE di setiap sumbu untuk menyetel pengontrol angkat, lalu periksa hasilnya di grafik tuning.",
-  "source": "Dari panduan tuning ArduPilot (Setting the Aircraft Up for Tuning). Ini adalah titik awal untuk frame umum; periksa setiap nilai sebelum terbang."
+  "source": "Dari panduan tuning ArduPilot (Setting the Aircraft Up for Tuning). Ini adalah titik awal untuk frame umum; periksa setiap nilai sebelum terbang.",
+  "step1Q": "Hover dalam mode QHOVER atau QLOITER selama satu menit agar kendaraan mempelajari thrust hover VTOL-nya. Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
+  "step4Q": "Terbangkan QAUTOTUNE di setiap sumbu untuk menyetel pengontrol angkat, lalu periksa hasilnya di grafik tuning."
 }

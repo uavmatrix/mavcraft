@@ -1,0 +1,18 @@
+{
+  "addHere": "Buraya waypoint ekle",
+  "addHereHint": "Planın sonuna; Yaz komutu gönderir",
+  "edit": "Düzenle",
+  "editHint": "Görev tablosundaki satırını açar",
+  "editInPlan": "Planda düzenle",
+  "altitude": "Yükseklik",
+  "set": "Ayarla",
+  "type": "Türü değiştir",
+  "insertBefore": "Önüne waypoint ekle",
+  "insertAfter": "Arkasına waypoint ekle",
+  "moveEarlier": "Öne taşı",
+  "moveLater": "Sona taşı",
+  "flyFromHere": "Görevi buradan uçur",
+  "flyFromHereHint": "Bunu aracın mevcut öğesi yapar",
+  "writeFirst": "Önce Yaz ya da Oku ile planı eşitleyin: araç başka bir plan tutuyor olabilir",
+  "delete": "Sil"
+}

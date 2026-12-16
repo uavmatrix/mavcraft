@@ -106,11 +106,11 @@
   "reviewWrite_other": "Xem lại và ghi {{count}} giá trị",
   "next": "Sau khi ghi",
   "step1": "Lơ lửng ở AltHold hoặc Loiter trong một phút để phương tiện học được lực đẩy khi lơ lửng (Stabilize không học được). Theo dõi dao động và hạ cánh nếu phương tiện rung lắc.",
-  "step1Q": "Lơ lửng ở QHOVER hoặc QLOITER trong một phút để phương tiện học được lực đẩy khi lơ lửng VTOL. Theo dõi dao động và hạ cánh nếu phương tiện rung lắc.",
   "step2": "Hạ cánh và disarm, sau đó nâng trộn ga lên 0,5 và đặt bộ điều khiển gia tốc thẳng đứng theo lực đẩy khi lơ lửng đã học được.",
   "hoverNow": "Lực đẩy khi lơ lửng đã học được: {{value}}",
   "step3": "Đặt bộ lọc notch hài hòa từ nhật ký bay:",
   "step4": "Bay autotune trên từng trục, sau đó kiểm tra kết quả trên biểu đồ tinh chỉnh.",
-  "step4Q": "Bay QAUTOTUNE trên từng trục để tinh chỉnh bộ điều khiển lực nâng, sau đó kiểm tra kết quả trên biểu đồ tinh chỉnh.",
-  "source": "Từ hướng dẫn tinh chỉnh của ArduPilot (Setting the Aircraft Up for Tuning). Đây là điểm khởi đầu cho khung thông thường; hãy kiểm tra từng giá trị trước khi bay."
+  "source": "Từ hướng dẫn tinh chỉnh của ArduPilot (Setting the Aircraft Up for Tuning). Đây là điểm khởi đầu cho khung thông thường; hãy kiểm tra từng giá trị trước khi bay.",
+  "step1Q": "Lơ lửng ở QHOVER hoặc QLOITER trong một phút để phương tiện học được lực đẩy khi lơ lửng VTOL. Theo dõi dao động và hạ cánh nếu phương tiện rung lắc.",
+  "step4Q": "Bay QAUTOTUNE trên từng trục để tinh chỉnh bộ điều khiển lực nâng, sau đó kiểm tra kết quả trên biểu đồ tinh chỉnh."
 }

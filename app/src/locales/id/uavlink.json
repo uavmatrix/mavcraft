@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Pindai kode QR di halaman Remote Access drone ({{brand}}) untuk terhubung.",
+  "scan": {
+    "button": "Pindai QR",
+    "denied": "Akses kamera nonaktif. Izinkan untuk aplikasi ini di pengaturan Android untuk memindai kode QR.",
+    "notDrone": "Kode QR itu bukan drone {{brand}}. Pindai yang ada di halaman Remote Access drone."
+  },
   "section": "Tautan langsung {{brand}}",
   "sectionSummary": "Lewat 4G/5G dengan Connect ID",
   "help": "Menjangkau kendaraan yang menjalankan {{brand}} lewat 4G/5G atau jaringan lain, tanpa port forwarding atau VPN. Di {{brand}}, buka Remote Access, nyalakan, lalu salin Connect ID kendaraan.",
@@ -58,6 +64,20 @@
     "close": "Tutup",
     "working": "Memberi {{name}} ID {{to}}…",
     "done": "{{name}} kini ID {{to}} dan bergabung ke armada.",
-    "failed": "ID tidak berubah. Coba lagi, atau atur SYSID_THISMAV di kendaraan."
+    "failed": "ID tidak berubah. Coba lagi, atau atur SYSID_THISMAV di kendaraan.",
+    "notStarted": "Tidak dapat dimulai: {{error}}",
+    "noFree": "Setiap system ID dari 1 sampai 250 sudah dipakai di armada, jadi MavCraft tidak dapat memilih yang kosong untuk {{name}}. Hapus dulu kendaraan yang tidak lagi Anda pakai.",
+    "which": "Drone mana yang mendapat ID baru?",
+    "newcomer": "belum ditampilkan",
+    "inFleet": "sudah di armada",
+    "armedShort": "Armed",
+    "newId": "ID baru",
+    "idFree": "kosong",
+    "idRange": "Gunakan 1 sampai 250",
+    "idTaken": "{{id}} sudah dipakai",
+    "manual": "Ubah secara manual",
+    "manualHelp": "Tampilkan {{name}} di armada dan buka Parameter di pengaturan ID-nya",
+    "chip": "ID sama dengan {{other}}",
+    "chipHelp": "Drone ini memiliki system ID {{sysid}}, sama seperti {{other}}, jadi MavCraft tidak dapat menampilkannya. Klik untuk memperbaiki."
   }
 }

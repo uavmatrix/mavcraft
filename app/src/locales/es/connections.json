@@ -16,6 +16,7 @@
   "rename": "Cambiar nombre",
   "renameHint": "Doble clic para cambiar el nombre",
   "linkCount_one": "{{count}} enlace",
+  "linkCount_many": "{{count}} enlaces",
   "linkCount_other": "{{count}} enlaces",
   "waitingMany": "Enlaces abiertos, esperando vehículos…"
 }

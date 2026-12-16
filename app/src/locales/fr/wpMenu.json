@@ -1,0 +1,18 @@
+{
+  "addHere": "Ajouter un point de cheminement ici",
+  "addHereHint": "À la fin du plan ; Écrire l'envoie",
+  "edit": "Modifier",
+  "editHint": "Ouvre sa ligne dans le tableau de mission",
+  "editInPlan": "Modifier dans Plan",
+  "altitude": "Altitude",
+  "set": "Définir",
+  "type": "Changer le type",
+  "insertBefore": "Insérer un point de cheminement avant",
+  "insertAfter": "Insérer un point de cheminement après",
+  "moveEarlier": "Déplacer plus tôt",
+  "moveLater": "Déplacer plus tard",
+  "flyFromHere": "Voler la mission depuis ici",
+  "flyFromHereHint": "Définit ce point comme élément en cours du véhicule",
+  "writeFirst": "Écrivez ou lisez le plan d'abord : le véhicule peut en détenir un autre",
+  "delete": "Supprimer"
+}

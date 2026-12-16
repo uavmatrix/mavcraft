@@ -1,0 +1,23 @@
+{
+  "camera": "Camera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Pangalan at sasakyan",
+  "name": "Pangalan ng stream",
+  "namePlaceholder": "hal. Belly cam",
+  "vehicle": "Galing sa",
+  "auto": "Hanapin ang tama",
+  "autoIs": "Hanapin ang tama ({{name}})",
+  "none": "Walang sasakyan",
+  "how": {
+    "user": "Ikaw ang pumili ng sasakyang ito",
+    "link": "Camera ng direktang link na ito",
+    "address": "Ipinadala mula sa address ng sasakyang ito",
+    "only": "Ang tanging nakakonektang sasakyan"
+  },
+  "url": "Address",
+  "hud": "HUD",
+  "hudOtherHelp2": "Ipinapakita ng HUD ang {{hud}}, ang aktibong sasakyan, sa ibabaw ng video mula sa {{video}}.",
+  "hudOtherClick": "I-click para gawing aktibo ang {{video}}.",
+  "noCameraHelp": "Walang camera ang {{hud}}, kaya nananatili ang video sa huling camera.",
+  "noCamera": "walang camera"
+}

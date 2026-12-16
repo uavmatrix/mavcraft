@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Vypnuto",
+    "ardupilotOnly": "Jen ArduPilot",
+    "heliOnly": "Jen vrtulníky",
+    "notOnHeli": "Ne na vrtulnících",
+    "copterOnly": "Pouze koptéry",
+    "subOnly": "Pouze ArduSub",
+    "planeOnly": "Pouze letadla",
+    "quadPlaneOnly": "Pouze QuadPlany",
+    "noCanPort": "Bez portu CAN",
+    "noWifiModule": "Modul nenalezen",
+    "notInFirmware": "Není ve firmwaru",
+    "notForVehicle": "Pro tento dron neplatí",
+    "mspBoard": "Není pro INAV ani Betaflight",
+    "bfUntested": "Zatím jen pro INAV"
+  },
+  "why": {
+    "noVehicle": "Zatím není připojen žádný dron. Připojte jej a tato stránka se otevře s jeho nastaveními.",
+    "ardupilotOnly": "Jde o funkci ArduPilotu. Připojený dron běží na PX4, které ji nemá.",
+    "heliOnly": "Tyto stránky jsou pro klasické vrtulníky s firmwarem ArduCopter heli. Připojený dron jím není.",
+    "notOnHeli": "Firmware vrtulníku to nemá. Otáčky rotoru a ocas se nastavují na stránkách vrtulníku.",
+    "copterOnly": "Pouze ArduCopter to má. Připojený dron je jiný typ.",
+    "subOnly": "Tato nastavení jsou pro ArduSub (podvodní vozidla). Připojený dron není sub.",
+    "planeOnly": "Pouze ArduPlane to má. Připojený dron je jiný typ.",
+    "quadPlaneOnly": "Toto je pro letadla se vztlakovými motory pro VTOL (QuadPlany, tiltrotory, tailsittery). VTOL je na tomto letadle vypnutý: zapněte Q_ENABLE a restartujte jej, aby se nastavil.",
+    "noCanPort": "Letový kontrolér nemá port CAN, takže není co nastavit na sběrnici CAN.",
+    "noWifiModule": "Na tomto dronu nebyl slyšet žádný WiFi telemetrický modul. Stránka se otevře, když odpoví modul ESP8266 nebo ESP32 s MavESP8266 (nebo DroneBridge): připojte jej k telemetrickému portu nastavenému na MAVLink, se stejnou přenosovou rychlostí jako modul, a připojte se přes něj nebo jiným spojem.",
+    "notInFirmware": "Firmware tohoto letového kontroléru byl sestaven bez tohoto ovladače. Desky s malou pamětí flash některé ovladače vynechávají; vlastní sestavení firmwaru jej může doplnit.",
+    "notForVehicle": "Toto se na připojený dron nevztahuje.",
+    "mspBoard": "Tato stránka nastavuje drony s ArduPilotem a PX4. Připojená deska běží na INAV nebo Betaflight: MavCraft zobrazuje její letová data a nastavuje její letové režimy (Setup › Modes), rám a mixer (Setup › Frame), kalibraci akcelerometru a kompasu (Setup › Accelerometer, Compass), sériové porty (Setup › Ports), přijímač (Setup › Radio), PIDy a rychlosti (Setup › Tuning), test motorů (Setup › Motors) a, u INAV, serva (Setup › Servos) a rozložení OSD (Setup › OSD) přes MSP. Zbytek zatím nastavte v INAV Configurator nebo Betaflight Configurator.",
+    "bfUntested": "MavCraft to nastavuje na deskách INAV. Pro Betaflight to zatím není: simulátor Betaflightu je sestaven bez toho, takže nebylo možné MavCraft s ním otestovat. Pro toto zatím použijte Betaflight Configurator."
+  },
+  "needsTitle": "Co potřebujete",
+  "whyTitle": "Proč není k dispozici",
+  "connect": "Připojit dron",
+  "enable": "Zapnout",
+  "enabled": "{{param}} nastaveno. Pro dokončení restartujte dron.",
+  "reboot": "Restartovat dron",
+  "rebootConfirm": "Pro restart klikněte znovu",
+  "open": "Otevřít {{page}}",
+  "offLead": "Na tomto dronu vypnuto. Zapněte to níže.",
+  "pages": {
+    "frame": {
+      "what": "Řekněte autopilotovi, co létá: třídu rámu a rozložení motorů a jak je letový kontrolér namontován.",
+      "needs": [
+        "Připojený dron"
+      ]
+    },
+    "modes": {
+      "what": "Vyberte letový režim pro každou polohu přepínače režimů na vysílačce.",
+      "needs": [
+        "Připojený dron",
+        "Vysílačka s 3- nebo 6polohovým přepínačem na volném kanálu"
+      ]
+    },
+    "accel": {
+      "what": "Kalibrujte akcelerometry tak, že dron držíte v šesti polohách, a pak ho srovnejte do vodorovné polohy.",
+      "needs": [
+        "Připojený dron na pracovním stole"
+      ]
+    },
+    "compass": {
+      "what": "Kalibrujte kompasy otáčením dronu všemi směry a vyberte, který kompas autopilot použije jako první.",
+      "needs": [
+        "Připojený dron, daleko od kovu a magnetů"
+      ]
+    },
+    "compassmot": {
+      "what": "Změřte, jak proud motorů ruší kompas, a nechte autopilota to za letu korigovat.",
+      "needs": [
+        "Dron ArduCopter",
+        "Vrtule nasazené a dron přivázaný",
+        "Senzor proudu na baterii"
+      ]
+    },
+    "radio": {
+      "what": "Kalibrujte páčky a přepínače vaší RC vysílačky, aby autopilot četl jejich plný rozsah.",
+      "needs": [
+        "Připojený dron",
+        "RC přijímač připojený k letovému kontroléru"
+      ]
+    },
+    "joystick": {
+      "what": "Létejte s gamepadem nebo joystickem na tomto počítači místo RC vysílačky nebo vedle ní.",
+      "needs": [
+        "Joystick nebo gamepad připojený k tomuto počítači"
+      ]
+    },
+    "motors": {
+      "what": "Roztočte každý motor samostatně a zkontrolujte jeho pořadí a směr.",
+      "needs": [
+        "Připojený dron",
+        "Vrtule sundané"
+      ]
+    },
+    "vtol": {
+      "what": "Určete, zda letadlo vzlétá svisle. Ano zapne jeho vztlakové motory pro VTOL (Q_ENABLE).",
+      "needs": [
+        "Dron ArduPlane"
+      ]
+    },
+    "loopRate": {
+      "what": "Nastavte, jak často autopilot spouští svou řídicí smyčku. QuadPlane potřebuje alespoň 100 Hz; výchozí je 300 Hz.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Připravte nenaladěný QuadPlane na první zavěšení: bezpečné hodnoty plynu a krátký kontrolní seznam letu.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Nechte autopilota za letu doladit zisky VTOL rychlostí z RC přepínače.",
+      "needs": [
+        "QuadPlane",
+        "Volný 2- nebo 3polohový přepínač na vysílačce"
+      ]
+    },
+    "rtl": {
+      "what": "Nastavte výšku, ve které letadlo letí domů při návratu (RTL), a jak QuadPlane přistává po příletu.",
+      "needs": [
+        "Dron ArduPlane"
+      ]
+    },
+    "esc": {
+      "what": "Kalibrujte rozsah plynu ESC a zvolte protokol motorů.",
+      "needs": [
+        "Připojený dron",
+        "Vrtule sundané"
+      ]
+    },
+    "failsafe": {
+      "what": "Co dron udělá, když ztratí rádio, spojení s pozemní stanicí nebo baterii.",
+      "needs": [
+        "Připojený dron"
+      ]
+    },
+    "arming": {
+      "what": "Kontroly, které autopilot provede předtím, než vás nechá zapnout motory (arm).",
+      "needs": [
+        "Připojený dron"
+      ]
+    },
+    "heliSwash": {
+      "what": "Nastavte serva swashplate klasického vrtulníku a rozsah kolektivního stoupání.",
+      "needs": [
+        "Firmware ArduCopter heli",
+        "Vrtulník se swashplate"
+      ]
+    },
+    "heliRotor": {
+      "what": "Nastavte řízení otáček rotoru klasického vrtulníku: křivku plynu nebo governor, dobu rozběhu a rampu.",
+      "needs": [
+        "Firmware ArduCopter heli"
+      ]
+    },
+    "heliTail": {
+      "what": "Nastavte ocas klasického vrtulníku: servo nebo přímý motor a jeho směr.",
+      "needs": [
+        "Firmware ArduCopter heli",
+        "Jednorotorový vrtulník"
+      ]
+    },
+    "tracker": {
+      "what": "Nastavte anténní tracker: otočnou hlavu na zemi, která drží směrovou anténu namířenou na váš dron.",
+      "needs": [
+        "Tracker s firmwarem ArduPilot AntennaTracker",
+        "Spojení s trackerem (USB, rádio nebo UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Posílejte RTK korekce z NTRIP casteru nebo z vlastní základnové stanice na GPS dronu, pro přesnost na centimetry.",
+      "needs": [
+        "Účet NTRIP nebo základní GPS připojená k tomuto počítači",
+        "GPS s podporou RTK na dronu"
+      ]
+    },
+    "serial": {
+      "what": "Zvolte, s čím komunikuje každý sériový port letového kontroléru: telemetrie, GPS, dálkoměr, telemetrie ESC a další.",
+      "needs": [
+        "Dron ArduPilot"
+      ]
+    },
+    "battery": {
+      "what": "Nastavte monitor baterie tak, aby napětí, proud a kapacita byly správné, a kalibrujte je podle měřiče.",
+      "needs": [
+        "Napájecí modul nebo chytrá baterie připojená k letovému kontroléru"
+      ]
+    },
+    "servos": {
+      "what": "Zvolte, co každý výstup ovládá (motory, serva, spouštěč kamery, relé), a jeho rozsah a směr.",
+      "needs": [
+        "Dron ArduPilot"
+      ]
+    },
+    "airspeed": {
+      "what": "Nastavte a kalibrujte senzor rychlosti vzduchu (Pitotova trubice) pro letadla a VTOL.",
+      "needs": [
+        "Senzor rychlosti vzduchu na I2C, CAN nebo analogovém pinu"
+      ]
+    },
+    "rangefinder": {
+      "what": "Nastavte směrový dálkoměr dolů nebo dopředu (lidar, sonar, radar) a zkontrolujte jeho živé měření.",
+      "needs": [
+        "Dálkoměr připojený k sériovému portu, I2C nebo CAN"
+      ]
+    },
+    "flow": {
+      "what": "Nastavte senzor optického toku, aby dron mohl držet pozici bez GPS.",
+      "needs": [
+        "Senzor optického toku",
+        "Dálkoměr směřující dolů"
+      ]
+    },
+    "gimbal": {
+      "what": "Nastavte kameru na gimbalu: typ, limity úhlů a RC ovládání.",
+      "needs": [
+        "Gimbal na sériovém portu, CAN nebo výstupech serv"
+      ]
+    },
+    "parachute": {
+      "what": "Nastavte záchranný padák: výstup nebo relé, které jej vystřelí, kdy smí vystřelit, RC přepínač a pozemní test.",
+      "needs": [
+        "ArduCopter nebo ArduPlane (PX4: ukončení letu s výstupem Parachute)",
+        "Uvolnění padáku na výstupu serva nebo relé"
+      ]
+    },
+    "sub": {
+      "what": "Tlačítka joysticku ArduSub, světla, náklon kamery a detektor úniku.",
+      "needs": [
+        "Dron ArduSub"
+      ]
+    },
+    "transponder": {
+      "what": "Nastavte transpondér nebo přijímač ADS-B: volací znak, adresu ICAO, squawk a co vysílá.",
+      "needs": [
+        "Transpondér nebo přijímač ADS-B připojený k sériovému portu"
+      ]
+    },
+    "remoteid": {
+      "what": "Nastavte vysílání Remote ID: polohu operátora, identifikátory a kontroly před zapnutím motorů, jak to vyžaduje mnoho zemí.",
+      "needs": [
+        "Modul Remote ID nebo deska s vestavěným Remote ID",
+        "Firmware sestavený s Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Rozložte on-screen display, který se kreslí přes FPV video.",
+      "needs": [
+        "Čip OSD na desce, nebo systém videa MSP DisplayPort"
+      ]
+    },
+    "wifi": {
+      "what": "Nastavte WiFi telemetrický modul ESP8266 nebo ESP32: vlastní síť nebo síť, ke které se připojí, heslo, kanál a přenosovou rychlost sériového portu.",
+      "needs": [
+        "Modul ESP8266 nebo ESP32 s MavESP8266 nebo DroneBridge",
+        "Připojený k telemetrickému portu letového kontroléru nastavenému na MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Najděte zařízení DroneCAN na sběrnici CAN, nastavte jejich parametry a aktualizujte jejich firmware.",
+      "needs": [
+        "Letový kontrolér s portem CAN",
+        "GPS, ESC, senzory nebo jiné uzly DroneCAN"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Určete počáteční filtry, limity a škálování baterie podle vrtulí a baterie, ještě před prvním letem.",
+      "needs": [
+        "Dron ArduCopter nebo QuadPlane"
+      ]
+    },
+    "tuning": {
+      "what": "Hlavní ladicí prvky: jak ostře a jak měkce dron létá.",
+      "needs": [
+        "Připojený dron"
+      ]
+    },
+    "tuningExt": {
+      "what": "Všechny zisky regulátorů rychlostí a úhlů vedle sebe.",
+      "needs": [
+        "Připojený dron"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Živé grafy toho, co bylo dronu přikázáno, oproti tomu, co udělal, během ladění.",
+      "needs": [
+        "Připojený dron"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Najděte frekvence hluku motorů v letovém logu a nastavte harmonický notch filtr, aby je odstranil.",
+      "needs": [
+        "Letový log ArduPilotu (.bin) s dávkovým vzorkováním"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Avattavat tiedostot",
+  "what": "Telemetrialokit (.tlog), lentolokit (.bin, .ulg) ja tehtävät (.plan, .waypoints) avautuvat täällä kaksoisnapsauttamalla: lokit Lokitarkastelussa, tehtävät Suunnittelussa.",
+  "makeDefault": "Lokien oletussovellus",
+  "choose": "Valitse…",
+  "windowsHelp": "Windows sallii vain sinun vaihtaa oletussovelluksen. Avautuvalla sivulla valitse {{name}} tiedostoille .tlog, .bin ja .ulg. Tai napsauta lokia hiiren oikealla › Avaa sovelluksella › {{name}} ja ruksi Käytä aina.",
+  "macHelp": "Valitse Finderissa .tlog-tiedosto ja paina ⌘I. Kohdassa Avaa sovelluksella valitse {{name}} ja sitten Vaihda kaikki. Tee sama .bin- ja .ulg-tiedostoille.",
+  "linuxHelp": "Napsauta .tlog-tiedostoa hiiren oikealla › Avaa sovelluksella › {{name}} ja aseta oletukseksi (asennettu .deb- tai .rpm-paketti).",
+  "notWhileArmed": "{{name}} ei avattu, kun ajoneuvo on armattu. Avaa se Työkalut › Lokit tai Suunnittelu laskeutumisen jälkeen."
+}

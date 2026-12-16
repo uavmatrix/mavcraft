@@ -1,0 +1,5 @@
+{
+  "scale": "Grænsefladestørrelse",
+  "scaleHelp": "Alle vinduer, kort og HUD inkluderet. Ctrl + og Ctrl − ændrer den, Ctrl 0 nulstiller.",
+  "custom": "Brugerdefineret"
+}

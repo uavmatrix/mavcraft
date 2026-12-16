@@ -1,0 +1,15 @@
+{
+  "title": "Ny version tilgængelig",
+  "body": "{{appName}} {{version}} er tilgængelig. Du har {{current}}.",
+  "hint": "Du kan opdatere {{appName}} under App-indstillinger.",
+  "dontShow": "Vis ikke igen",
+  "open": "Åbn App-indstillinger",
+  "close": "Luk",
+  "updateNow": "Opdater nu",
+  "downloading": "Henter…",
+  "downloadingPct": "Henter… {{pct}}%",
+  "installing": "Installerer, {{appName}} genstarter…",
+  "armed": "Ikke mens køretøjet er armeret. Afvæbn det først, eller opdater efter landing.",
+  "download": "Hent",
+  "mobileHint": "Den hentes i din browser. Åbn filen for at installere den oven på denne version; dine indstillinger bliver bevaret."
+}

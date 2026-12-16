@@ -1,0 +1,90 @@
+{
+  "filter": {
+    "all": "Semua",
+    "recorded": "Direkam",
+    "downloaded": "Diunduh",
+    "vehicle": "Di wahana"
+  },
+  "search": "Cari nama, wahana…",
+  "view": {
+    "table": "Tabel",
+    "cards": "Kartu penerbangan"
+  },
+  "viewTip": "Tampilkan log sebagai tabel atau kartu penerbangan",
+  "openFile": "Buka file…",
+  "showFolder": "Tampilkan folder",
+  "show": "Tampilkan",
+  "showInFolder": "Tampilkan di folder",
+  "recording": "Merekam",
+  "recordingNow": "Merekam",
+  "waiting": "Perekaman mulai saat wahana mengirim data",
+  "notRecording": "Perekaman telemetri mati",
+  "recordError": "Perekaman berhenti: {{error}}",
+  "deleteAfter_other": "Hapus setelah {{count}} hari",
+  "settingsTitle": "Pengaturan perekaman",
+  "recordHelp": "Setiap tautan disimpan sebagai .tlog. Hanya saat di-arm menghapus sesi tempat wahana tidak pernah di-arm.",
+  "usage": "Log memakai {{used}} · {{free}} kosong",
+  "today": "Hari ini",
+  "yesterday": "Kemarin",
+  "col": {
+    "time": "Waktu",
+    "type": "Jenis",
+    "vehicle": "Wahana",
+    "length": "Panjang",
+    "armed": "Di-arm",
+    "size": "Ukuran",
+    "notes": "Catatan"
+  },
+  "review": "Tinjau",
+  "replay": "Putar ulang",
+  "replayTip": "Putar ulang penerbangan di tampilan Terbang, seolah langsung",
+  "more": "Lainnya",
+  "delete": "Hapus",
+  "deleteConfirm": "Hapus selamanya?",
+  "deleted": "{{name}} dihapus",
+  "anon": "Salin tanpa lokasi",
+  "anonTip": "Simpan salinan dengan setiap posisi dipindahkan ke laut lepas (bentuk, jarak, dan arah tetap) dan data GPS RTK/mentah dibuang, untuk dibagikan tanpa memberi tahu tempat Anda terbang",
+  "anonDone": "{{name}} tersimpan ({{moved}} posisi dipindahkan)",
+  "bench": "Bangku · tidak di-arm",
+  "bookmarks_other": "{{count}} penanda",
+  "reportOk": "Laporan OK",
+  "report": {
+    "warn": "{{check}}: peringatan",
+    "fail": "{{check}}: GAGAL"
+  },
+  "unreadable": "Tidak bisa dibaca",
+  "noTrack": "Tidak ada posisi di log ini",
+  "hideBench_other": "Sembunyikan sesi bangku ({{count}})",
+  "hint": "Klik dua kali log untuk meninjaunya. Jatuhkan file .bin, .ulg, atau .tlog ke jendela untuk membukanya.",
+  "noMatch": "Tidak ada log yang cocok dengan pencarian.",
+  "empty": {
+    "title": "Belum ada log",
+    "body": "Telemetri dari setiap koneksi direkam di sini, dan log yang Anda unduh dari wahana masuk ke folder yang sama. Hubungkan wahana, atau buka file log dari tempat lain."
+  },
+  "vehicleHelp": "Log yang tersimpan di wahana yang terhubung. Unduhan masuk ke folder log dan muncul di Semua.",
+  "vehicleClass": {
+    "copter": "Copter",
+    "plane": "Pesawat",
+    "rover": "Rover",
+    "boat": "Kapal",
+    "sub": "Sub",
+    "heli": "Helikopter",
+    "vtol": "VTOL",
+    "tracker": "Pelacak antena",
+    "blimp": "Balon udara",
+    "other": "Wahana"
+  },
+  "back": "Log",
+  "backTip": "Kembali ke semua log",
+  "clearSearch": "Hapus pencarian",
+  "remote": {
+    "help": "Alirkan log penerbangan ke komputer ini saat terbang. Berfungsi tanpa kartu SD.",
+    "start": "Alirkan log",
+    "stop": "Berhenti",
+    "waiting": "Menunggu wahana. Log dialirkan saat ia mencatat (saat di-arm, atau selalu dengan LOG_DISARMED).",
+    "missing_other": "{{count}} blok hilang",
+    "needsBackend": "Untuk mengalirkan log penerbangan ke komputer ini, nyalakan pencatatan MAVLink (LOG_BACKEND_TYPE). Wahana perlu di-reboot setelahnya.",
+    "turnOn": "Nyalakan",
+    "turnedOn": "Pencatatan MAVLink menyala. Reboot wahana untuk memakainya."
+  }
+}

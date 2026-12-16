@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Mostrar el mapa plano (2D) o en 3D con relieve",
+  "camera": {
+    "free": "Libre",
+    "follow": "Seguir",
+    "chase": "Persecución",
+    "pilot": "Piloto",
+    "top": "Cenital"
+  },
+  "cameraHelp": {
+    "free": "Mueve la cámara tú mismo",
+    "follow": "Se mueve con el vehículo, desde el ángulo que elijas",
+    "chase": "Detrás del vehículo, mirando hacia donde vuela",
+    "pilot": "Desde el vehículo, mirando al frente",
+    "top": "Directamente desde arriba sobre el vehículo"
+  },
+  "cameraTitle": "Cámara",
+  "layers": "Capas",
+  "layersTitle": "Ajustes de la vista 3D: relieve, edificios y tus claves",
+  "chip": "Relieve ×{{x}} · Edificios: {{b}}",
+  "buildingsShort": {
+    "none": "ninguno",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "inclinación {{v}}°",
+  "north": "Orientar la vista al norte",
+  "zoomIn": "Acercar",
+  "zoomOut": "Alejar",
+  "dragHint": "Arrastra los pines hacia arriba o abajo para fijar la altitud · Shift-arrastrar para mover · Clic para añadir",
+  "loading": "Cargando 3D…",
+  "noWebgl": "La vista 3D necesita WebGL, que este equipo no ofrece.",
+  "back2d": "Volver a 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain necesita tu clave: se muestra el relieve gratuito",
+    "buildingsKey": "Los edificios necesitan tu clave: añádela en Mapa › Vista 3D",
+    "terrainFailed": "La fuente de relieve no respondió: se muestra el relieve gratuito",
+    "buildingsFailed": "Los edificios no se cargaron: revisa tu clave en Mapa › Vista 3D"
+  },
+  "leg": "El tramo {{from}} → {{to}} pasa a {{clear}} sobre el {{what}} (mín. {{min}}).",
+  "what": {
+    "terrain": "terreno",
+    "building": "edificios"
+  },
+  "fix": "Subir WP {{seq}} a {{z}}",
+  "more": "+{{count}} más",
+  "clearBadge": "{{v}} libre",
+  "clearBadgeTitle": "Este tramo se acerca al suelo o a los edificios por debajo de la distancia mínima",
+  "usageWarn": "Google 3D: {{used}} de tus {{limit}} sesiones este mes",
+  "section": "Vista 3D",
+  "sectionHelp": "Gratis por defecto: tu mapa se extiende sobre la elevación que la app ya usa. Los edificios necesitan tu propia clave.",
+  "terrain": "Relieve (forma del terreno)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Gratis · por defecto · en caché y funciona sin conexión",
+    "cesium": "Necesita tu token de Cesium ion"
+  },
+  "exaggeration": "Exageración",
+  "exaggerationHelp": "Dibuja las colinas más altas para leer mejor el terreno. Las alturas en números siguen siendo reales.",
+  "buildings": "Edificios y superficie 3D",
+  "buildingsName": {
+    "none": "Ninguno",
+    "osm": "Edificios OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Mapa plano sobre el relieve",
+    "osm": "Cajas grises, en todo el mundo · token de Cesium ion",
+    "google": "Malla urbana y de terreno con texturas · tu clave de Google Maps · solo mapa 3D, no detrás del HUD"
+  },
+  "freeTier": "Nivel gratuito",
+  "paidByYou": "Pagado por ti",
+  "keys": "Tus claves",
+  "cesiumKey": "Token de Cesium ion",
+  "googleKey": "Clave de Google Maps Platform",
+  "cesiumHelp": "El plan Community de Cesium es gratuito para uso personal y no comercial. Las empresas necesitan el plan comercial de Cesium.",
+  "googleHelp": "Google factura a tu propia cuenta. Activa la API Map Tiles para la clave. Una sesión de mapa dura hasta 3 h. Los mosaicos de Google solo se transmiten y nunca se guardan para uso sin conexión.",
+  "paste": "Pegar clave",
+  "test": "Probar",
+  "save": "Guardar",
+  "remove": "Quitar",
+  "result": {
+    "ok": "correcta",
+    "bad": "rechazada",
+    "offline": "sin respuesta"
+  },
+  "keychain": "Las claves se quedan en el llavero de este equipo y solo se envían a Cesium o Google, nunca a UAVmatrix.",
+  "session": "Este equipo no tiene llavero: la clave se conserva hasta cerrar la app.",
+  "usage": "Este mes (desde este equipo)",
+  "usageLine": "{{google}} sesiones de Google · {{ion}} cargas de Cesium ion",
+  "limit": "Mi presupuesto mensual de sesiones de Google",
+  "warn": "Avisar al superar el 80 % del presupuesto"
+}

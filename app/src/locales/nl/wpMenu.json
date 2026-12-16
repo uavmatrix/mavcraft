@@ -1,0 +1,18 @@
+{
+  "addHere": "Waypoint hier toevoegen",
+  "addHereHint": "Aan het eind van het plan; Schrijven stuurt het",
+  "edit": "Bewerken",
+  "editHint": "Opent de rij in de missietabel",
+  "editInPlan": "Bewerken in Plan",
+  "altitude": "Hoogte",
+  "set": "Instellen",
+  "type": "Type wijzigen",
+  "insertBefore": "Waypoint invoegen vóór",
+  "insertAfter": "Waypoint invoegen na",
+  "moveEarlier": "Eerder verplaatsen",
+  "moveLater": "Later verplaatsen",
+  "flyFromHere": "Vlieg de missie vanaf hier",
+  "flyFromHereHint": "Zet dit als het huidige item van het voertuig",
+  "writeFirst": "Schrijf of lees eerst het plan: het voertuig heeft misschien een ander",
+  "delete": "Verwijderen"
+}

@@ -2,7 +2,7 @@
   "ok": "{{count}} OK",
   "waiting": "{{count}} naghihintay",
   "lost": "{{count}} nawala",
-  "armed": "{{count}} armed",
+  "armed": "{{count}} naka-arm",
   "disconnectAll": "Idiskonekta lahat",
   "filter": "I-filter ang mga sasakyan",
   "noMatch": "Walang tugmang sasakyan",

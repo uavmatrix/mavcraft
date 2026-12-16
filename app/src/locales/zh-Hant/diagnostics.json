@@ -14,5 +14,6 @@
   "showLog": "顯示",
   "hideLog": "隱藏",
   "onlyProblems": "僅警告和錯誤",
-  "empty": "尚無日誌。"
+  "empty": "尚無日誌。",
+  "popOut": "在獨立視窗中開啟即時應用程式紀錄"
 }

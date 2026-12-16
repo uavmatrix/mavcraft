@@ -106,11 +106,11 @@
   "reviewWrite_other": "Semak dan tulis {{count}} nilai",
   "next": "Selepas menulis",
   "step1": "Layang dalam AltHold atau Loiter selama seminit supaya kenderaan mempelajari tujahan layangnya (Stabilize tidak mempelajarinya). Perhatikan ayunan dan mendarat jika kenderaan bergegar.",
-  "step1Q": "Layang dalam QHOVER atau QLOITER selama seminit supaya kenderaan mempelajari tujahan layang VTOL-nya. Perhatikan ayunan dan mendarat jika kenderaan bergegar.",
   "step2": "Mendarat dan nyahsenjata, kemudian naikkan campuran pendikit kepada 0.5 dan tetapkan pengawal pecutan menegak daripada tujahan layang yang dipelajari.",
   "hoverNow": "Tujahan layang yang dipelajari: {{value}}",
   "step3": "Tetapkan notch harmonik daripada log penerbangan:",
   "step4": "Terbangkan autotune pada setiap paksi, kemudian semak keputusan pada graf penalaan.",
-  "step4Q": "Terbangkan QAUTOTUNE pada setiap paksi untuk menala pengawal angkat, kemudian semak keputusan pada graf penalaan.",
-  "source": "Daripada panduan penalaan ArduPilot (Setting the Aircraft Up for Tuning). Ini ialah titik permulaan untuk rangka biasa; semak setiap nilai sebelum terbang."
+  "source": "Daripada panduan penalaan ArduPilot (Setting the Aircraft Up for Tuning). Ini ialah titik permulaan untuk rangka biasa; semak setiap nilai sebelum terbang.",
+  "step1Q": "Layang dalam QHOVER atau QLOITER selama seminit supaya kenderaan mempelajari tujahan layang VTOL-nya. Perhatikan ayunan dan mendarat jika kenderaan bergegar.",
+  "step4Q": "Terbangkan QAUTOTUNE pada setiap paksi untuk menala pengawal angkat, kemudian semak keputusan pada graf penalaan."
 }

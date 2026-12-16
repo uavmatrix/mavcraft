@@ -42,6 +42,8 @@
   "battLowV": "低電壓",
   "battCritV": "嚴重低電壓",
   "battVHelp": "整組電池電壓。當電量百分比未校正時很有用。",
+  "cellSpreadV": "電芯壓差警告",
+  "cellSpreadHelp": "第一顆電池最低與最高電芯之間的差距。僅適用於會回報電芯資料的電池。",
   "rssiLow": "無線電訊號弱",
   "linkLossPct": "連線封包遺失",
   "altMax": "距起飛點高度",
@@ -71,7 +73,8 @@
     "distFar": "距起飛點 {{dist}} {{unit}}，已超過您的限制",
     "altitude": "{{alt}} {{unit}}",
     "readout": "高度 {{alt}} {{altUnit}}，速度 {{spd}} {{spdUnit}}，電量 {{pct}}%",
-    "readoutNoBattery": "高度 {{alt}} {{altUnit}}，速度 {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "高度 {{alt}} {{altUnit}}，速度 {{spd}} {{spdUnit}}",
+    "cellSpread": "電池電芯不平衡，相差 {{mv}} 毫伏"
   },
   "unitWords": {
     "m": "公尺",

@@ -21,7 +21,13 @@
   "sayCritical": "オートパイロットのメッセージ",
   "statusSeverity": "次の重要度以上のメッセージを読み上げる",
   "statusSeverityHelp": "オートパイロットが送信するメッセージ (フェイルセーフ、プリアーム・チェック、EKF、キャリブレーション) のうち、選んだ重要度以上のもの。重大なものは割り込み、15 秒以内の繰り返しは省略します。",
-  "severity": { "2": "重大", "3": "エラー", "4": "警告", "5": "注意", "6": "情報" },
+  "severity": {
+    "2": "重大",
+    "3": "エラー",
+    "4": "警告",
+    "5": "注意",
+    "6": "情報"
+  },
   "sayTraffic": "ADS-B 交通情報の警告",
   "altCallout": "高度のコール",
   "altCalloutHelp": "アーム中、{{unit}} ごとにお知らせします (0 = オフ)。",
@@ -36,6 +42,8 @@
   "battLowV": "バッテリー低電圧",
   "battCritV": "バッテリー危険電圧",
   "battVHelp": "パック全体の電圧です。バッテリー % が校正されていない場合に便利です。",
+  "cellSpreadV": "セル電圧差の警告",
+  "cellSpreadHelp": "1つ目のバッテリーの最低セルから最高セルまで。セルの情報を報告するバッテリーにのみ適用されます。",
   "rssiLow": "無線信号の低下",
   "linkLossPct": "リンクのパケット損失",
   "altMax": "ホームからの高度",
@@ -65,7 +73,8 @@
     "distFar": "ホームから {{dist}} {{unit}}、設定の上限を超えています",
     "altitude": "{{alt}} {{unit}}",
     "readout": "高度 {{alt}} {{altUnit}}、速度 {{spd}} {{spdUnit}}、バッテリー {{pct}} パーセント",
-    "readoutNoBattery": "高度 {{alt}} {{altUnit}}、速度 {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "高度 {{alt}} {{altUnit}}、速度 {{spd}} {{spdUnit}}",
+    "cellSpread": "バッテリーのセル電圧が不均一です。差は{{mv}}ミリボルトです"
   },
   "unitWords": {
     "m": "メートル",

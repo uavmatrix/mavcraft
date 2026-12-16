@@ -1,0 +1,39 @@
+{
+  "title": "Tầm nhìn tổng hợp",
+  "help": "Bản đồ bạn đang dùng, phủ lên địa hình và nhìn từ phương tiện. Địa hình và công trình lấy từ cài đặt chế độ xem 3D phía trên, luôn ở đúng chiều cao thực. Không dùng ô 3D của Google ở đây (mỗi lần tải là một phiên được tính phí).",
+  "behindHud": "Địa hình phía sau HUD",
+  "behindHudHelp": "Ở nơi HUD không có video bên dưới, hiển thị địa hình phía trước thay vì bầu trời và mặt đất trơn. Nó khớp với đường chân trời và thang cao độ của HUD.",
+  "camera": "Camera địa hình",
+  "cameraHelp": "Hình ảnh camera của địa hình, hiển thị như luồng video: ở bảng chính, dạng ô, hoặc trong cửa sổ riêng. Góc nhìn và độ nghiêng bên dưới áp dụng cho nó.",
+  "show": "Hiển thị chế độ xem địa hình",
+  "shown": "Đang hiển thị",
+  "name": "Chế độ xem địa hình (tổng hợp)",
+  "kind": "tổng hợp",
+  "tag": "Tổng hợp",
+  "waiting": "Đang chờ vị trí của phương tiện…",
+  "settings": "Cài đặt tầm nhìn tổng hợp…",
+  "fov": "Góc nhìn",
+  "fovHelp": "Khớp HUD giữ địa hình theo thang cao độ của HUD. Tùy chỉnh: góc nhìn ngang của camera bạn.",
+  "matchHud": "Khớp HUD",
+  "custom": "Tùy chỉnh",
+  "tiltFrom": "Độ nghiêng camera",
+  "tiltSource": {
+    "fixed": "Cố định",
+    "servo": "Đầu ra servo",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Nghiêng từ mũi một góc đặt sẵn (số âm là nhìn xuống), như camera FPV cố định.",
+    "servo": "Độ nghiêng đọc từ đầu ra servo điều khiển góc camera, theo hai điểm hiệu chuẩn.",
+    "gimbal": "Theo góc pitch và yaw gimbal báo về, giữ thăng bằng như camera ổn định."
+  },
+  "tilt": "Độ nghiêng",
+  "servo": "Đầu ra servo",
+  "servoNow": "hiện {{pwm}} µs → {{tilt}}°",
+  "servoNone": "không có tín hiệu",
+  "low": "Đầu thấp: PWM và độ nghiêng",
+  "high": "Đầu cao: PWM và độ nghiêng",
+  "servoFallback": "Khi không có tín hiệu ở đầu ra đó, camera nhìn thẳng về phía trước.",
+  "mission": "Đường nhiệm vụ",
+  "traffic": "Phương tiện khác và giao thông"
+}

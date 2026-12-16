@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Afficher la carte à plat (2D) ou en 3D avec le relief",
+  "camera": {
+    "free": "Libre",
+    "follow": "Suivre",
+    "chase": "Poursuite",
+    "pilot": "Pilote",
+    "top": "Dessus"
+  },
+  "cameraHelp": {
+    "free": "Déplacer la caméra vous-même",
+    "follow": "Suit le véhicule, selon l’angle que vous avez réglé",
+    "chase": "Derrière le véhicule, regardant où il vole",
+    "pilot": "Depuis le véhicule, regardant devant",
+    "top": "Droit au-dessus du véhicule"
+  },
+  "cameraTitle": "Caméra",
+  "layers": "Couches",
+  "layersTitle": "Réglages de la vue 3D : relief, bâtiments et vos clés",
+  "chip": "Relief ×{{x}} · Bâtiments : {{b}}",
+  "buildingsShort": {
+    "none": "aucun",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "inclinaison {{v}}°",
+  "north": "Orienter la vue vers le nord",
+  "zoomIn": "Zoomer",
+  "zoomOut": "Dézoomer",
+  "dragHint": "Faites glisser les épingles vers le haut ou le bas pour régler l’altitude · Maj-glisser pour déplacer · Cliquer pour ajouter",
+  "loading": "Chargement de la 3D…",
+  "noWebgl": "La vue 3D nécessite WebGL, que cet ordinateur ne fournit pas.",
+  "back2d": "Retour en 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain nécessite votre clé : affichage du relief gratuit",
+    "buildingsKey": "Les bâtiments nécessitent votre clé : ajoutez-la dans Carte › Vue 3D",
+    "terrainFailed": "La source du relief n’a pas répondu : affichage du relief gratuit",
+    "buildingsFailed": "Les bâtiments ne se sont pas chargés : vérifiez votre clé dans Carte › Vue 3D"
+  },
+  "leg": "Le segment {{from}} → {{to}} passe à {{clear}} au-dessus du {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "sol",
+    "building": "bâtiments"
+  },
+  "fix": "Relever WP {{seq}} à {{z}}",
+  "more": "+{{count}} de plus",
+  "clearBadge": "{{v}} dégagé",
+  "clearBadgeTitle": "Ce segment passe plus près du sol ou des bâtiments que la garde minimale",
+  "usageWarn": "Google 3D : {{used}} de vos {{limit}} sessions ce mois-ci",
+  "section": "Vue 3D",
+  "sectionHelp": "Gratuit par défaut : votre carte est drapée sur l’altitude que l’application utilise déjà. Les bâtiments nécessitent votre propre clé.",
+  "terrain": "Relief (forme du sol)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Gratuit · par défaut · mis en cache et utilisable hors ligne",
+    "cesium": "Nécessite votre jeton Cesium ion"
+  },
+  "exaggeration": "Exagération",
+  "exaggerationHelp": "Dessine les collines plus hautes pour mieux lire le sol. Les hauteurs en chiffres restent exactes.",
+  "buildings": "Bâtiments et surface 3D",
+  "buildingsName": {
+    "none": "Aucun",
+    "osm": "Bâtiments OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Carte plate drapée sur le relief",
+    "osm": "Volumes gris, dans le monde entier · jeton Cesium ion",
+    "google": "Maillage texturé de la ville et du relief · votre clé Google Maps · vue 3D uniquement, pas derrière le HUD"
+  },
+  "freeTier": "Offre gratuite",
+  "paidByYou": "Payant pour vous",
+  "keys": "Vos clés",
+  "cesiumKey": "Jeton Cesium ion",
+  "googleKey": "Clé Google Maps Platform",
+  "cesiumHelp": "L’offre Community de Cesium est gratuite pour un usage personnel et non commercial. Les entreprises ont besoin de l’offre commerciale de Cesium.",
+  "googleHelp": "Google facture votre propre compte. Activez l’API Map Tiles pour la clé. Une session de carte dure jusqu’à 3 h. Les tuiles Google sont uniquement diffusées et jamais enregistrées pour un usage hors ligne.",
+  "paste": "Coller la clé",
+  "test": "Tester",
+  "save": "Enregistrer",
+  "remove": "Supprimer",
+  "result": {
+    "ok": "fonctionne",
+    "bad": "refusée",
+    "offline": "pas de réponse"
+  },
+  "keychain": "Les clés restent dans le trousseau de cet ordinateur et ne sont envoyées qu’à Cesium ou Google, jamais à UAVmatrix.",
+  "session": "Cet ordinateur n’a pas de trousseau : la clé est conservée jusqu’à la fermeture de l’application.",
+  "usage": "Ce mois-ci (depuis cet ordinateur)",
+  "usageLine": "{{google}} sessions Google · {{ion}} chargements Cesium ion",
+  "limit": "Mon budget mensuel de sessions Google",
+  "warn": "Me prévenir au-delà de 80 % de mon budget"
+}

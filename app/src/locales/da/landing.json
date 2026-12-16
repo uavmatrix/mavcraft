@@ -1,0 +1,65 @@
+{
+  "button": "Landing",
+  "buttonTitle": "Tilføj et landingsmønster til et fly eller VTOL: kredsflyvning ned, ret ind, land",
+  "planesOnly": "Landingsmønstre er til fly og VTOL'er",
+  "kind": {
+    "fixedwing": "Fastvinget",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Glid ned ad det sidste ben og land på landingsbanen",
+    "vtol": "Flyv det sidste ben, skift til svæv over punktet, og land lodret"
+  },
+  "vtolUnknown": "Venter på flyets parametre for at se, om det er en VTOL, så kun en fastvinget landing tilbydes.",
+  "needsVtol": "Kræver et VTOL-fly",
+  "close": "Luk landingsmønsteret",
+  "vehicle": "Køretøj",
+  "approachAlt": "Indflyvningshøjde",
+  "landAlt": "Touchdown-højde",
+  "final": "Sidste ben-længde",
+  "finalVtol": "Indflyvningslængde",
+  "slope": "Glidevinkel",
+  "heading": "Kurs på sidste ben",
+  "reverse": "Land den modsatte vej",
+  "radius": "Kredsradius",
+  "loiter": "Kredsflyv ned til indflyvningshøjden",
+  "loiterHelp": "Cirkl ned ved kredspunktet, og lad den stå rettet ind mod sidste ben. Fra: flyv lige til starten af sidste ben.",
+  "cw": "Med uret",
+  "ccw": "Mod uret",
+  "stopCamera": "Stop kameraet inden landing",
+  "stopCameraHelp": "Tilføjer et stop for hver kamerakommando, missionen starter (afstandsudløser, billeder, video).",
+  "stats": {
+    "slope": "Glide",
+    "descent": "Nedstigning",
+    "vertical": "lodret",
+    "course": "Kurs",
+    "final": "Sidste ben",
+    "loiterDist": "Til kredsflyvning"
+  },
+  "warn": {
+    "steep": "Stejlere end 8°: de fleste fly kan ikke holde dette uden at få fart. Gør sidste ben længere, eller indflyvningen lavere.",
+    "shallow": "Fladere end 2°: et langt, lavt sidste ben over alt før landingsbanen.",
+    "shortVtol": "En kort indflyvning: flyet kan passere punktet, før det er bremset ned til svæv.",
+    "lowLoiter": "Indflyvningshøjden er lav til at kredse."
+  },
+  "px4Slope": "PX4 flyver sin egen glidevinkel til touchdown-punktet (FW_LND_ANG); sidste ben sætter den retning, den kommer ind fra.",
+  "rtlOff": "ArduPlane armerer ikke med denne landing, mens RTL_AUTOLAND er 0. Sæt den til 2, så Return flyver denne landing?",
+  "rtlOffPx4": "Return flyver hjem (RTL_TYPE er 0). Vil du i stedet bruge missionens landing til Return?",
+  "rtlUse": "Sæt den",
+  "rtlSet": "Return flyver nu missionens landing",
+  "insert": "Indsæt landing",
+  "update": "Opdatér landing",
+  "done": "Færdig",
+  "inserted": "Landingsmønster tilføjet ({{count}} punkter)",
+  "insertedReplacing": "Landingsmønster tilføjet i stedet for den afsluttende Return ({{count}} punkter)",
+  "updated": "Landingsmønster opdateret ({{count}} punkter)",
+  "mapHelp": "Træk romben for at flytte touchdown-punktet, og cirklen for at dreje indflyvningen rundt om det.",
+  "map": {
+    "touchdown": "Touchdown: træk for at flytte landingen",
+    "loiter": "Kredsflyvning: træk for at ændre indflyvningen",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane armerer kun med en landingssekvens, når RTL_AUTOLAND er sat (1 eller 2).",
+  "cwShort": "MU",
+  "ccwShort": "MMU"
+}

@@ -1,0 +1,58 @@
+{
+  "button": "Do flotily",
+  "buttonTitle": "Poslat tento plán více vozidlům, každému na vlastní trase",
+  "needTwo": "Vyžaduje dvě nebo více vozidel ve flotile",
+  "title": "Odeslat do flotily",
+  "help": "Každé vozidlo dostane vlastní kopii tohoto plánu: vedle sebe s mezerou mezi trasami, nebo svůj podíl waypointů (pruhy průzkumu). Každé může létat výš než to předchozí a začínají jedno po druhém. Trasy se před odesláním vzájemně kontrolují v čase.",
+  "vehicles": "Vozidla",
+  "include": "Odeslat tomuto vozidlu",
+  "leaveOut": "Vynechat toto vozidlo",
+  "pattern": {
+    "offset": "Vedle sebe",
+    "split": "Rozdělit pruhy"
+  },
+  "patternHelp": {
+    "offset": "Každé vozidlo letí celý plán, posunutý do strany od sousedního",
+    "split": "Waypointy se rozdělí: každé vozidlo letí svůj úsek pruhů"
+  },
+  "side": "Mezera mezi trasami",
+  "spread": "Trasy vedou",
+  "spreadOpt": {
+    "centre": "Kolem plánu",
+    "right": "Vpravo",
+    "left": "Vlevo"
+  },
+  "altStep": "Krok výšky",
+  "gap": "Mezera na startu",
+  "minSep": "Držet odstup",
+  "pickVehicles": "Vyberte vozidla, která dostanou tento plán.",
+  "closest": "Nejblíže: {{dist}} mezi {{a}} a {{b}}, {{time}} po startu",
+  "tooClose": "{{a}} a {{b}} se přiblíží na {{dist}} {{time}} po startu (držet odstup {{min}}). Rozšiřte mezeru, přidejte krok výšky nebo mezeru na startu.",
+  "mapTooClose": "{{a}} a {{b}}: {{dist}}",
+  "trailHint": "Trasy blíž než odstup zůstanou bezpečné jen díky kroku výšky nebo mezeře na startu.",
+  "upload": "Nahrát do {{count}} vozidel",
+  "uploadAnyway": "Nahrát i tak do {{count}} vozidel",
+  "armedHint": "Nejdřív odzbrojte vozidla: plán flotily se odesílá jen na zemi.",
+  "changed": "Plán se po odeslání změnil. Před startem nahrajte znovu.",
+  "slideStart": "Posuňte pro start {{count}} vozidel",
+  "releaseStart": "Pusťte pro start",
+  "stopAll": "Zastavit vše",
+  "offsetNote": "Vozidla jsou přiřazena k trasám zleva doprava, jak stojí, takže se nikdo na startu nekříží. Každé vzlétne tam, kde je.",
+  "splitNote": "Každé vozidlo dostane vzlet a nastavení před waypointy, svůj úsek pruhů a řádky za nimi (návrat nebo přistání).",
+  "check": {
+    "unsupported": "Neznámý typ vozidla: nedostane nic",
+    "noMission": "Toto vozidlo nemůže létat mise",
+    "linkLost": "Spoj ztracen",
+    "linkStale": "Spoj je pomalý",
+    "noGps": "Zatím žádný GPS fix",
+    "lowBattery": "Baterie {{pct}} %",
+    "inMission": "Právě letí misi: tohle ji nahradí",
+    "groundTakeoff": "Plán má vzlet; toto vozidlo jede",
+    "needsVtol": "Plán má položky VTOL; toto vozidlo není VTOL",
+    "planeNoTakeoff": "Letadlo potřebuje v plánu položku vzletu",
+    "outsideFence": "Řádek {{n}} je mimo geofence",
+    "noPosition": "Zatím žádná poloha"
+  },
+  "partial": "Ne každé vozidlo dostalo svou misi, a mezery na startu i kontrola odstupů na nich závisí. Nahrajte znovu, nebo vynechejte ta, která selhala, a nahrajte nový plán.",
+  "speedNote": "Každá mise dostane po vzletu změnu rychlosti na rychlost plánu, takže vozidla letí podle časování zkontrolovaného zde."
+}

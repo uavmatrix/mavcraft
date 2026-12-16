@@ -5,8 +5,17 @@
   "title": "Transpondeur ADS-B",
   "squawk": "Squawk",
   "mode": "Mode",
-  "modeShort": { "standby": "VEIL", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Veille", "on": "Marche", "alt": "Altitude", "tx": "Émission" },
+  "modeShort": {
+    "standby": "VEIL",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Veille",
+    "on": "Marche",
+    "alt": "Altitude",
+    "tx": "Émission"
+  },
   "modeHelp": {
     "standby": "Alimenté mais silencieux : aucune réponse au radar et aucun ADS-B out.",
     "on": "Répond au radar (modes A et S) et envoie l'ADS-B out, sans altitude.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Aucun transpondeur",
     "off": "Désactivé",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "Ping uAvionix (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Toujours suivre",
     "specialHelp": "Adresse ICAO d'un aéronef suivi à toute distance (un avion d'escorte). Vide = aucun.",
     "log": "Journaliser le trafic",
-    "logOpt": { "0": "Arrêt", "1": "Seulement l'aéronef toujours suivi", "2": "Tous" },
+    "logOpt": {
+      "0": "Arrêt",
+      "1": "Seulement l'aéronef toujours suivi",
+      "2": "Tous"
+    },
     "driver": "Pilote",
     "temp": "Température",
     "faults": "Défauts",

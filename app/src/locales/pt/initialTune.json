@@ -101,16 +101,18 @@
   "already": "Já definido",
   "allSet": "O veículo já tem estes valores.",
   "picked_one": "{{count}} de {{total}} alteração marcada",
+  "picked_many": "{{count}} de {{total}} mudanças marcadas",
   "picked_other": "{{count}} de {{total}} alterações marcadas",
   "reviewWrite_one": "Revisar e gravar {{count}} valor",
+  "reviewWrite_many": "Revisar e gravar {{count}} valores",
   "reviewWrite_other": "Revisar e gravar {{count}} valores",
   "next": "Após gravar",
   "step1": "Faça voo estacionário em AltHold ou Loiter por um minuto para que o veículo aprenda seu empuxo de voo estacionário (Stabilize não aprende isso). Observe as oscilações e pouse se ele tremer.",
-  "step1Q": "Faça voo estacionário em QHOVER ou QLOITER por um minuto para que o veículo aprenda seu empuxo de voo estacionário VTOL. Observe as oscilações e pouse se ele tremer.",
   "step2": "Pouse e desarme, depois eleve a mistura do acelerador para 0,5 e configure o controlador de aceleração vertical com base no empuxo de voo estacionário aprendido.",
   "hoverNow": "Empuxo de voo estacionário aprendido: {{value}}",
   "step3": "Configure o notch harmônico a partir de um log de voo:",
   "step4": "Faça o autotune em cada eixo e depois verifique o resultado no gráfico de ajuste.",
-  "step4Q": "Faça QAUTOTUNE em cada eixo para ajustar o controlador de sustentação e depois verifique o resultado no gráfico de ajuste.",
-  "source": "Do guia de ajuste do ArduPilot (Setting the Aircraft Up for Tuning). São pontos de partida para um quadro típico; confira cada valor antes de voar."
+  "source": "Do guia de ajuste do ArduPilot (Setting the Aircraft Up for Tuning). São pontos de partida para um quadro típico; confira cada valor antes de voar.",
+  "step1Q": "Faça voo estacionário em QHOVER ou QLOITER por um minuto para que o veículo aprenda seu empuxo de voo estacionário VTOL. Observe as oscilações e pouse se ele tremer.",
+  "step4Q": "Faça QAUTOTUNE em cada eixo para ajustar o controlador de sustentação e depois verifique o resultado no gráfico de ajuste."
 }

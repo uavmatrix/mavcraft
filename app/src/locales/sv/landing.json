@@ -1,0 +1,65 @@
+{
+  "button": "Landning",
+  "buttonTitle": "Lägg till ett landningsmönster för flygplan eller VTOL: kretsa ner, rikta in, landa",
+  "planesOnly": "Landningsmönster är för flygplan och VTOL",
+  "kind": {
+    "fixedwing": "Fast vinge",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Glid ner på slutlinjen och landa på banan",
+    "vtol": "Flyg slutlinjen, byt till svävning över punkten och landa vertikalt"
+  },
+  "vtolUnknown": "Väntar på flygplanets parametrar för att avgöra om det är en VTOL, så endast landning med fast vinge erbjuds.",
+  "needsVtol": "Kräver ett VTOL-flygplan",
+  "close": "Stäng landningsmönstret",
+  "vehicle": "Farkost",
+  "approachAlt": "Inflygningshöjd",
+  "landAlt": "Touchdown-höjd",
+  "final": "Slutlinjens längd",
+  "finalVtol": "Inflygningens längd",
+  "slope": "Glidbana",
+  "heading": "Slutlinjens kurs",
+  "reverse": "Landa åt andra hållet",
+  "radius": "Kretsradie",
+  "loiter": "Kretsa ner till inflygningshöjden",
+  "loiterHelp": "Cirkla ner vid kretspunkten och lämna den inriktad mot slutlinjen. Av: flyg rakt till början av slutlinjen.",
+  "cw": "Medurs",
+  "ccw": "Moturs",
+  "stopCamera": "Stoppa kameran före landning",
+  "stopCameraHelp": "Lägger till ett stopp för varje kameraskommando som uppdraget startar (avståndsutlösning, foton, video).",
+  "stats": {
+    "slope": "Glid",
+    "descent": "Nedstigning",
+    "vertical": "vertikalt",
+    "course": "Kurs",
+    "final": "Slutlinje",
+    "loiterDist": "Till kretsen"
+  },
+  "warn": {
+    "steep": "Brantare än 8°: de flesta flygplan kan inte hålla detta utan att öka farten. Gör slutlinjen längre eller inflygningen lägre.",
+    "shallow": "Flackare än 2°: en lång, låg slutlinje över det som ligger före banan.",
+    "shortVtol": "En kort inflygning: flygplanet kan passera punkten innan det har saktat ner till svävning.",
+    "lowLoiter": "Inflygningshöjden är låg för kretsflygning."
+  },
+  "px4Slope": "PX4 flyger sin egen glidbana till touchdown-punkten (FW_LND_ANG); slutlinjen anger riktningen den kommer in från.",
+  "rtlOff": "ArduPlane armeras inte med denna landning medan RTL_AUTOLAND är 0. Ställ in den på 2, så att Återvänd flyger denna landning?",
+  "rtlOffPx4": "Återvänd går hem (RTL_TYPE är 0). Använda uppdragets landning för Återvänd i stället?",
+  "rtlUse": "Ställ in den",
+  "rtlSet": "Återvänd flyger nu uppdragets landning",
+  "insert": "Infoga landning",
+  "update": "Uppdatera landning",
+  "done": "Klar",
+  "inserted": "Landningsmönster tillagt ({{count}} objekt)",
+  "insertedReplacing": "Landningsmönster tillagt i stället för den avslutande Återvänd ({{count}} objekt)",
+  "updated": "Landningsmönster uppdaterat ({{count}} objekt)",
+  "mapHelp": "Dra diamanten för att flytta touchdown-punkten, och cirkeln för att svänga inflygningen runt den.",
+  "map": {
+    "touchdown": "Touchdown: dra för att flytta landningen",
+    "loiter": "Krets: dra för att ändra inflygningen",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane armerar bara med en landningssekvens när RTL_AUTOLAND är satt (1 eller 2).",
+  "cwShort": "MS",
+  "ccwShort": "MM"
+}

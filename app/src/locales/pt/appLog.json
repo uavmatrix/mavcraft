@@ -1,0 +1,31 @@
+{
+  "level": "Nível",
+  "filters": {
+    "all": "Todos",
+    "info": "Info+",
+    "warn": "Avisos+",
+    "error": "Erros"
+  },
+  "search": "Pesquisar no log",
+  "counts": "{{lines}} linhas · {{warnings}} avisos · {{errors}} erro",
+  "countsTip": "Nas linhas que esta visão guarda (as 5000 mais recentes).",
+  "pause": "Pausar",
+  "resume": "Retomar",
+  "pauseTip": "Parar de adicionar linhas novas para você poder ler",
+  "resumeTip": "Atualizar e continuar adicionando linhas novas",
+  "copy": "Copiar",
+  "copyTip": "Copiar as linhas mostradas (com filtro e pesquisa aplicados)",
+  "copied": "{{count}} linhas de log copiadas",
+  "clearTip": "Limpar esta visão (o arquivo de log é mantido)",
+  "noMatch": "Nenhuma linha corresponde.",
+  "older": "{{count}} linhas antigas correspondentes não desenhadas. Copiar pega todas.",
+  "latest": "Ir para o mais recente",
+  "export": "Exportar",
+  "exportTip": "Salvar em um arquivo",
+  "exportShown": "Linhas mostradas ({{count}}) como .txt",
+  "exportFile": "Arquivo de log inteiro",
+  "exported": "Salvo em {{path}}",
+  "exportFailed": "Não foi possível salvar: {{error}}",
+  "exportText": "Linhas mostradas como texto (.txt)",
+  "exportCsv": "Linhas mostradas como CSV (.csv)"
+}

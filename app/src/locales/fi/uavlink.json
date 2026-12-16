@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Skannaa QR-koodi dronen Etäkäyttö-sivulta ({{brand}}) yhdistääksesi.",
+  "scan": {
+    "button": "Skannaa QR",
+    "denied": "Kameran käyttö on pois käytöstä. Salli se tälle sovellukselle Android-asetuksista, jotta QR-koodeja voi skannata.",
+    "notDrone": "Tämä QR-koodi ei ole {{brand}}-drone. Skannaa dronen Etäkäyttö-sivun koodi."
+  },
   "section": "{{brand}}-suora yhteys",
   "sectionSummary": "4G/5G:n yli Connect ID:llä",
   "help": "Tavoita {{brand}}-kulkuneuvo 4G/5G:n tai muun verkon kautta ilman portinohjausta tai VPN:ää. Avaa {{brand}}issa Etäyhteys, kytke se päälle ja kopioi kulkuneuvon Connect ID.",
@@ -58,6 +64,20 @@
     "close": "Sulje",
     "working": "Annetaan droonille {{name}} tunnus {{to}}…",
     "done": "{{name}} on nyt tunnus {{to}} ja liittyy laivastoon.",
-    "failed": "Tunnus ei muuttunut. Yritä uudelleen tai aseta SYSID_THISMAV kulkuneuvoon."
+    "failed": "Tunnus ei muuttunut. Yritä uudelleen tai aseta SYSID_THISMAV kulkuneuvoon.",
+    "notStarted": "Käynnistys ei onnistunut: {{error}}",
+    "noFree": "Kaikki järjestelmätunnukset 1–250 ovat kalustossa käytössä, joten MavCraft ei voi valita vapaata tunnusta kohteelle {{name}}. Poista ensin käyttämättömät ajoneuvot.",
+    "which": "Kumpi drone saa uuden tunnuksen?",
+    "newcomer": "ei näy nyt",
+    "inFleet": "kalustossa nyt",
+    "armedShort": "Aseistettu",
+    "newId": "Uusi tunnus",
+    "idFree": "vapaa",
+    "idRange": "Käytä arvoa 1–250",
+    "idTaken": "{{id}} on käytössä",
+    "manual": "Vaihda käsin",
+    "manualHelp": "Näytä {{name}} kalustossa ja avaa Parametrit sen tunnusasetukseen",
+    "chip": "Sama tunnus kuin kohteella {{other}}",
+    "chipHelp": "Tämän dronen järjestelmätunnus on {{sysid}}, kuten kohteella {{other}}, joten MavCraft ei voi näyttää sitä. Korjaa napsauttamalla."
   }
 }

@@ -1,0 +1,31 @@
+{
+  "level": "Úroveň",
+  "filters": {
+    "all": "Vše",
+    "info": "Info a vyšší",
+    "warn": "Varování a vyšší",
+    "error": "Chyby"
+  },
+  "search": "Hledat v protokolu",
+  "counts": "{{lines}} řádků · {{warnings}} varování · {{errors}} chyb",
+  "countsTip": "V řádcích, které tento pohled obsahuje (nejnovějších 5000).",
+  "pause": "Pozastavit",
+  "resume": "Pokračovat",
+  "pauseTip": "Zastaví přidávání nových řádků, abyste mohli číst",
+  "resumeTip": "Dohnat a dál přidávat nové řádky",
+  "copy": "Kopírovat",
+  "copyTip": "Kopírovat zobrazené řádky (s uplatněným filtrem a hledáním)",
+  "copied": "Zkopírováno řádků protokolu: {{count}}",
+  "clearTip": "Vyčistit tento pohled (soubor protokolu se zachová)",
+  "noMatch": "Žádné řádky neodpovídají.",
+  "older": "{{count}} starších odpovídajících řádků není vykresleno. Kopírování je vezme všechny.",
+  "latest": "Přejít na nejnovější",
+  "export": "Exportovat",
+  "exportTip": "Uložit do souboru",
+  "exportShown": "Zobrazené řádky ({{count}}) jako .txt",
+  "exportFile": "Celý soubor protokolu",
+  "exported": "Uloženo {{path}}",
+  "exportFailed": "Nelze uložit: {{error}}",
+  "exportText": "Zobrazené řádky jako text (.txt)",
+  "exportCsv": "Zobrazené řádky jako CSV (.csv)"
+}

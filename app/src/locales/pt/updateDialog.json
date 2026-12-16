@@ -9,5 +9,7 @@
   "downloading": "Baixando…",
   "downloadingPct": "Baixando… {{pct}}%",
   "installing": "Instalando, o {{appName}} vai reiniciar…",
-  "armed": "Não com o veículo armado. Desarme-o primeiro ou atualize após o pouso."
+  "armed": "Não com o veículo armado. Desarme-o primeiro ou atualize após o pouso.",
+  "download": "Baixar",
+  "mobileHint": "Baixa pelo navegador. Abra o arquivo para instalá-lo sobre esta versão; suas configurações são mantidas."
 }

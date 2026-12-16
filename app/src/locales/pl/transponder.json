@@ -5,8 +5,17 @@
   "title": "Transponder ADS-B",
   "squawk": "Squawk",
   "mode": "Tryb",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Czuwanie", "on": "Włączony", "alt": "Z wysokością", "tx": "Nadawanie" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Czuwanie",
+    "on": "Włączony",
+    "alt": "Z wysokością",
+    "tx": "Nadawanie"
+  },
   "modeHelp": {
     "standby": "Zasilany, ale cichy: nie odpowiada na radar i nie nadaje ADS-B out.",
     "on": "Odpowiada na radar (tryby A i S) i nadaje ADS-B out, bez wysokości.",
@@ -142,7 +151,11 @@
     "special": "Zawsze śledź",
     "specialHelp": "Adres ICAO jednego statku śledzonego z dowolnej odległości (samolot eskorty). Puste = brak.",
     "log": "Zapisuj ruch",
-    "logOpt": { "0": "Wyłączone", "1": "Tylko statek zawsze śledzony", "2": "Wszystkie" },
+    "logOpt": {
+      "0": "Wyłączone",
+      "1": "Tylko statek zawsze śledzony",
+      "2": "Wszystkie"
+    },
     "driver": "Sterownik",
     "temp": "Temperatura",
     "faults": "Usterki",

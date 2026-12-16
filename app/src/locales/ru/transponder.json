@@ -5,8 +5,17 @@
   "title": "Транспондер ADS-B",
   "squawk": "Код (squawk)",
   "mode": "Режим",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Ожидание", "on": "Вкл.", "alt": "С высотой", "tx": "Передача" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Ожидание",
+    "on": "Вкл.",
+    "alt": "С высотой",
+    "tx": "Передача"
+  },
   "modeHelp": {
     "standby": "Питание есть, но без ответов: не отвечает на радар и не передаёт ADS-B out.",
     "on": "Отвечает на радар (режимы A и S) и передаёт ADS-B out, без высоты.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Нет транспондера",
     "off": "Отключён",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "Пинг uAvionix (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Отслеживать всегда",
     "specialHelp": "Адрес ICAO одного воздушного судна, отслеживаемого на любом расстоянии (сопровождающий самолёт). Пусто = нет.",
     "log": "Журнал трафика",
-    "logOpt": { "0": "Выкл.", "1": "Только всегда отслеживаемое", "2": "Весь" },
+    "logOpt": {
+      "0": "Выкл.",
+      "1": "Только всегда отслеживаемое",
+      "2": "Весь"
+    },
     "driver": "Драйвер",
     "temp": "Температура",
     "faults": "Неисправности",
