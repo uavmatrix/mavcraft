@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safetyLikeParams } from "./Failsafe";
+import { rtlSpeedScale, safetyLikeParams } from "./Failsafe";
 
 describe("safetyLikeParams", () => {
   it("picks failsafe, return, battery, fence and arming names", () => {
@@ -8,5 +8,13 @@ describe("safetyLikeParams", () => {
   });
   it("does not match words inside other words", () => {
     expect(safetyLikeParams(["FSTEP", "CHARM_X", "ISLAND", "BATTLE"])).toEqual([]);
+  });
+});
+
+describe("rtlSpeedScale", () => {
+  it("reads Copter's RTL_SPEED in cm/s and Rover's in m/s", () => {
+    expect(rtlSpeedScale("copter")).toBe(0.01);
+    expect(rtlSpeedScale("rover")).toBe(1);
+    expect(rtlSpeedScale("boat")).toBe(1);
   });
 });
