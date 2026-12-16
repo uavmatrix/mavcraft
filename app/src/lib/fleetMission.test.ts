@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FleetVehicle, MissionItem, VehicleCommands } from "./core";
 import { useFleet } from "./fleet";
-import { openFleetMission, planKey, recompute, useFleetMission } from "./fleetMission";
+import { openFleetMission, planKey, recompute, sendable, useFleetMission } from "./fleetMission";
 import { localFrame } from "./missionSync";
 import { CMD } from "./mission";
 import { useApp } from "./store";
@@ -51,6 +51,23 @@ describe("Send to fleet while the plan is flown", () => {
     st.set({ sent });
     useFleet.setState({ vehicles: [veh(1, 2, { mode: "GUIDED" }), veh(2, 21, { mode: "GUIDED" }), veh(3, 41, { mode: "GUIDED" })] });
     expect(planKey(useFleetMission.getState().plan)).toBe(sent);
+  });
+
+  it("keeps the checks live: a lost link and low battery show, and recovery is seen", () => {
+    const st = useFleetMission.getState();
+    const sent = planKey(st.plan);
+    st.set({ sent });
+    useFleet.setState({ vehicles: [veh(1, 1), veh(2, 21, { battery_remaining: 20 }), veh(3, 41, { health: "lost" })] });
+    const p = useFleetMission.getState().plan!;
+    expect(p.rows.find((r) => r.sysid === 2)!.check.warnings.map((w) => w.key)).toContain("fleetMission.check.lowBattery");
+    // The lost one gets no share, so the plan no longer matches what was sent.
+    expect(sendable(p).map((r) => r.sysid)).toEqual([1, 2]);
+    expect(planKey(p)).not.toBe(sent);
+    // Back again: the vehicle is sendable and still has the route it was sent.
+    useFleet.setState({ vehicles: [veh(1, 1), veh(2, 21), veh(3, 42)] });
+    const q = useFleetMission.getState().plan!;
+    expect(sendable(q).map((r) => r.sysid)).toEqual([1, 2, 3]);
+    expect(planKey(q)).toBe(sent);
   });
 
   it("still redoes it for an edit, and once they are down again", () => {

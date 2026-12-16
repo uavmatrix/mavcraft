@@ -12,7 +12,7 @@ import { useGeo } from "./geofence";
 import { CMD } from "./mission";
 import { heightAboveHome } from "./missionSync";
 import { MAX_GAP } from "./fleetPlan";
-import { SYNC_DEFAULTS, planSync, type SyncOptions, type SyncPlan } from "./missionSync";
+import { SYNC_DEFAULTS, planSync, type SyncOptions, type SyncPlan, type SyncRow } from "./missionSync";
 import { errorText } from "./actions";
 import { useSurvey } from "./surveyState";
 import { useLanding } from "./landingState";
@@ -81,30 +81,48 @@ export function recompute(force = false) {
     vs.map((v) => [v.sysid, v.lat.toFixed(5), v.lon.toFixed(5), v.has_position, v.health, v.armed, v.mode, v.gps_fix, Math.round(v.battery_remaining / 5), v.home_lat.toFixed(5), v.home_lon.toFixed(5)]),
   ]);
   if (!force && key === lastKey && st.plan) return;
-  // Once a plan is sent, keep it while it is flown or about to be: the
-  // routes were laid out from where the vehicles stood, and redoing them
-  // from where they are now (GPS drift on the ground, then the climb) drew
-  // other routes and said the plan had changed.
-  if (!force && st.plan && st.sent !== null && inputs === lastInputs && (vs.some((v) => v.armed) || standStill(st.plan, vs))) return;
   lastKey = key;
   lastInputs = inputs;
-  st.set({ plan: planSync(mission, vs, o, zones) });
+  st.set({ plan: keepSentRoutes(planSync(mission, vs, o, zones), inputs, vs) });
 }
+
+// The routes as they were sent, by vehicle, and what they were laid out from.
+let sentRoutes: { inputs: string; rows: Map<number, SyncRow> } | null = null;
+
+/**
+ * Once a plan is sent, each vehicle keeps the route it was sent while it
+ * flies it or still stands where it starts. The routes are laid out from
+ * where the vehicles stand, so redoing them from where they are now (GPS
+ * drift on the ground, then the climb) drew other routes and said the plan
+ * had changed. The checks stay live, and a vehicle that drops out or comes
+ * back still changes the plan.
+ */
+function keepSentRoutes(plan: SyncPlan, inputs: string, vs: FleetVehicle[]): SyncPlan {
+  const sent = sentRoutes;
+  if (!sent || inputs !== sent.inputs) return plan;
+  const flying = vs.some((v) => v.armed);
+  const still = [...sent.rows.values()].every((r) => {
+    const v = vs.find((x) => x.sysid === r.sysid);
+    const p = r.track[0];
+    return !v || !p || distanceM(v.lat, v.lon, p.lat, p.lon) < STILL_M;
+  });
+  if (!flying && !still) return plan;
+  const rows = plan.rows.map((r) => {
+    const was = sent.rows.get(r.sysid);
+    return was ? { ...r, items: was.items, track: was.track, dist: was.dist, time: was.time, delay: was.delay, homeAlt: was.homeAlt } : r;
+  });
+  return { ...plan, rows };
+}
+const STILL_M = 5;
 
 useApp.subscribe((s, p) => (s.mission !== p.mission || s.settings.planSpeed !== p.settings.planSpeed) && recompute());
 useFleet.subscribe((s, p) => s.vehicles !== p.vehicles && recompute());
 useGeo.subscribe((s, p) => s.zones !== p.zones && recompute());
 useSyncPrefs.subscribe(() => recompute());
-
-/** Every vehicle still stands where its route starts (GPS drift aside). */
-function standStill(plan: SyncPlan, vs: FleetVehicle[]) {
-  return plan.rows.every((r) => {
-    const v = vs.find((x) => x.sysid === r.sysid);
-    const p = r.track[0];
-    return !!v && !!p && distanceM(v.lat, v.lon, p.lat, p.lon) < STILL_M;
-  });
-}
-const STILL_M = 5;
+useFleetMission.subscribe((s, p) => {
+  if (s.sent === p.sent) return;
+  sentRoutes = s.sent !== null && s.plan ? { inputs: lastInputs, rows: new Map(s.plan.rows.map((r) => [r.sysid, r])) } : null;
+});
 
 /** A fingerprint of what would be uploaded now. */
 export function planKey(plan: SyncPlan | null) {
