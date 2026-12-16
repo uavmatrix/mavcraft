@@ -81,6 +81,11 @@ export function inModal(target: EventTarget | null): boolean {
   return typeof el?.closest === "function" && !!el.closest('[aria-modal="true"], [data-modal]');
 }
 
+/** True while a modal dialog or a menu (right-click, page menu) is open anywhere in this window. */
+export function modalOpen(): boolean {
+  return !!document.querySelector('[aria-modal="true"], [data-modal], [role="menu"]');
+}
+
 /**
  * The right-edge rail of flight drawers. The app drawers live in the left navigation (Rail.tsx).
  * Connections also opens on the right, from the header, and has no tab here.
@@ -224,11 +229,23 @@ export function Drawer({ side }: { side: DrawerSide }) {
   // Stop above the replay bar and the Plan view's mission dock.
   const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !pinned && !useApp.getState().paletteOpen && !inModal(e.target)) set(left ? { appDrawer: null } : { drawer: null });
+    // Whether a dialog, menu or the palette was open when Escape went down. Read
+    // in the capture phase, before their own handlers close them: a dialog open
+    // over the drawer (Licences, a confirm, a menu) takes this Escape for itself,
+    // even when focus stayed on the button that opened it.
+    let taken = false;
+    const onKeyCapture = (e: KeyboardEvent) => {
+      if (e.key === "Escape") taken = useApp.getState().paletteOpen || inModal(e.target) || modalOpen();
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !taken && !e.defaultPrevented && !pinned) set(left ? { appDrawer: null } : { drawer: null });
+    };
+    window.addEventListener("keydown", onKeyCapture, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKeyCapture, true);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [pinned, set, left]);
   // A press outside an unpinned drawer closes it. Resize drags start inside the drawer and
   // capture the pointer, so a drag that ends outside the drawer does not reach this handler.
