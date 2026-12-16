@@ -31,6 +31,7 @@ import {
 import { core, type CameraView, type GimbalView, type PartRef } from "../lib/core";
 import { clampTo, fmtDuration, PAD_RATE, padRates, padSpot, pick, recordState, refOf, send, stream, usePayload, watchPayload } from "../lib/payload";
 import { mapCommand, useMapTools } from "../lib/mapTools";
+import { signedFixed } from "../lib/units";
 import { BOARD } from "../lib/gadgetBoard";
 import { live, type GadgetCfg } from "../lib/store";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
@@ -241,7 +242,7 @@ function Readout({ label, v }: { label: string; v: number | null }) {
   return (
     <span className="flex items-baseline gap-1 min-w-[58px]">
       <span className="text-[9.5px] uppercase tracking-wider text-dim">{label}</span>
-      <span className="num text-[12px] font-semibold">{v === null ? "—" : `${v > 0 ? "+" : ""}${Math.round(v)}°`}</span>
+      <span className="num text-[12px] font-semibold">{v === null ? "—" : `${signedFixed(v, 0)}°`}</span>
     </span>
   );
 }

@@ -248,6 +248,8 @@ export interface ToolsStore {
   ftp: (Progress & { op: string; path: string }) | null;
   /** Per-log download progress and results. */
   logs: Record<number, Progress & { path?: string; error?: string }>;
+  /** The vehicle (system id) `logs` belongs to: log ids are per vehicle. */
+  logsOwner: number | null;
   autoLogs: boolean;
   fwSearching: boolean;
   fwDownload: Progress | null;
@@ -284,6 +286,7 @@ export const useTools = create<ToolsStore>((set) => ({
   logsWindowPage: "logs",
   ftp: null,
   logs: {},
+  logsOwner: null,
   autoLogs: load(AUTO_KEY) === "1",
   fwSearching: false,
   fwDownload: null,
@@ -329,6 +332,15 @@ export async function startToolsBridge() {
   const st = useTools.getState;
   await tools.logSettings(st().autoLogs, load(DIR_KEY) ?? "");
   await listen<ToolsEvent>("tools", ({ payload: e }) => {
+    // An automatic download after a flight is the active vehicle's: its ids
+    // replace another vehicle's marks. A download started on the Logs page
+    // set its owner when it started.
+    if ((e.type === "logSaved" || e.type === "logFailed") && e.auto) {
+      const cur = useApp.getState().t?.sysid ?? null;
+      if (st().logsOwner !== cur) st().set({ logsOwner: cur, logs: {} });
+    } else if (e.type === "log" && st().logsOwner === null) {
+      st().set({ logsOwner: useApp.getState().t?.sysid ?? null });
+    }
     switch (e.type) {
       case "ftp":
         st().set({ ftp: e.done >= e.total && e.total > 0 ? null : { op: e.op, path: e.path, done: e.done, total: e.total } });

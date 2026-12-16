@@ -1328,8 +1328,10 @@ impl Gcs {
         }
     }
 
-    /// A link closed: its vehicles leave the fleet.
-    pub(crate) fn fleet_drop_link(&self, link_id: u32) {
+    /// A link closed: its vehicles leave the fleet. `on_purpose` is false
+    /// when the link failed (unplugged, read error): its vehicle is then lost,
+    /// not gone, so the lost-link alarm and its last position stay.
+    pub(crate) fn fleet_drop_link(&self, link_id: u32, on_purpose: bool) {
         let gone: Vec<u8> = {
             let mut f = self.inner.fleet.lock().unwrap();
             let mut gone = Vec::new();
@@ -1369,12 +1371,13 @@ impl Gcs {
         }
         let active = self.inner.target_sys.load(Ordering::SeqCst);
         if gone.contains(&active) {
-            self.activate_next(active);
+            self.activate_next(active, on_purpose);
         }
     }
 
-    /// The active vehicle left: make the next one active, or none.
-    fn activate_next(&self, old: u8) {
+    /// The active vehicle left: make the next one active, or none. `on_purpose`
+    /// says it was closed, forgotten or unpaired rather than lost.
+    fn activate_next(&self, old: u8, on_purpose: bool) {
         // It was locked (a calibration or motor test ran on it): no other
         // vehicle takes its place, so nothing meant for it reaches another.
         let locked = self.drop_lock_of(old);
@@ -1396,7 +1399,10 @@ impl Gcs {
                 *self.inner.state.lock().unwrap() = VehicleState::new();
                 *self.inner.params.lock().unwrap() = ParamStore::default();
                 self.inner.subs.lock().unwrap().clear();
-                self.emit(CoreEvent::VehicleLost { sysid: old });
+                self.emit(CoreEvent::VehicleLost {
+                    sysid: old,
+                    gone: on_purpose,
+                });
             }
         }
     }
@@ -1658,7 +1664,7 @@ impl Gcs {
         }
         self.emit(CoreEvent::FleetLeft { sysid });
         if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
-            self.activate_next(sysid);
+            self.activate_next(sysid, true);
         }
         Ok(ForgetOutcome::Muted)
     }
@@ -1882,7 +1888,7 @@ impl Gcs {
         self.emit(CoreEvent::FleetUnpaired { sysid });
         self.emit(CoreEvent::FleetLeft { sysid });
         if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
-            self.activate_next(sysid);
+            self.activate_next(sysid, true);
         }
         Ok(())
     }
@@ -2028,7 +2034,7 @@ impl Gcs {
         if was_fleet {
             self.emit(CoreEvent::FleetLeft { sysid });
             if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
-                self.activate_next(sysid);
+                self.activate_next(sysid, true);
             }
         }
         // Errors here only mean it joined by itself already.
@@ -2119,7 +2125,10 @@ impl Gcs {
         *self.inner.state.lock().unwrap() = VehicleState::new();
         *self.inner.params.lock().unwrap() = ParamStore::default();
         self.inner.subs.lock().unwrap().clear();
-        self.emit(CoreEvent::VehicleLost { sysid: old });
+        self.emit(CoreEvent::VehicleLost {
+            sysid: old,
+            gone: false,
+        });
     }
 
     /// The fleet's vehicle `sysid` on `link` was given `new_sysid` by hand

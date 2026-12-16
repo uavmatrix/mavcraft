@@ -129,12 +129,29 @@ pub async fn rtk_set_password(
     .map_err(io_err)
 }
 
-/// Whether a password is stored for this caster and user.
+/// Where the password for this caster and user is kept, `None` when there is none.
 #[tauri::command]
-pub async fn rtk_has_password(host: String, port: u16, username: String) -> CmdResult<bool> {
-    tauri::async_runtime::spawn_blocking(move || load(&account(&host, port, &username)).is_some())
-        .await
-        .map_err(io_err)
+pub async fn rtk_has_password(
+    host: String,
+    port: u16,
+    username: String,
+) -> CmdResult<Option<Stored>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let acct = account(&host, port, &username);
+        if SESSION
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(|m| m.contains_key(&acct))
+        {
+            return Some(Stored::Session);
+        }
+        entry(&acct)
+            .and_then(|e| e.get_password().ok())
+            .map(|_| Stored::Keychain)
+    })
+    .await
+    .map_err(io_err)
 }
 
 /// The caster's mountpoints.

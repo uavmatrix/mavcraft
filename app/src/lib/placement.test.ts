@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VERTICAL, anchorRect, clampInto, freeSpot, hits, nearestFree, solve, type Rect } from "./placement";
+import { VERTICAL, anchorRect, belowCards, clampInto, freeSpot, hits, nearestFree, solve, type Rect } from "./placement";
 
 // A 1200 x 700 Fly view (log strip already taken off).
 const view = { w: 1200, h: 700 };
@@ -133,5 +133,27 @@ describe("anchors", () => {
   });
   it("clamps into the view", () => {
     expect(clampInto({ x: -5, y: 900, w: 100, h: 50 }, view)).toEqual({ x: 0, y: 650, w: 100, h: 50 });
+  });
+});
+
+describe("belowCards", () => {
+  // A 300 px banner centred in a 1000 px view spans x 350..650.
+  it("stays at the top when nothing is in the way", () => {
+    expect(belowCards([{ x: 0, y: 0, w: 200, h: 100 }], 1000, 800, 300, 30, 8)).toBe(8);
+  });
+  it("goes below a card it would cover, and below the next one under it", () => {
+    const flight = { x: 400, y: 8, w: 320, h: 34 };
+    expect(belowCards([flight], 1000, 800, 300, 30, 8)).toBe(50);
+    const under = { x: 600, y: 52, w: 100, h: 40 };
+    expect(belowCards([under, flight], 1000, 800, 300, 30, 8)).toBe(100);
+  });
+  it("ignores cards lower down", () => {
+    expect(belowCards([{ x: 400, y: 300, w: 200, h: 100 }], 1000, 800, 300, 30, 8)).toBe(8);
+  });
+
+  it("stays at the top when there is no room below the cards", () => {
+    const cards = [{ x: 400, y: 8, w: 200, h: 34 }, { x: 300, y: 50, w: 400, h: 302 }];
+    expect(belowCards(cards, 1000, 360, 300, 30, 8)).toBe(8);
+    expect(belowCards(cards, 1000, 800, 300, 30, 8)).toBe(360);
   });
 });

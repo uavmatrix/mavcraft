@@ -236,7 +236,18 @@
     "px4LandDelayHelp": "−1 = orbitar, 0 = pousar já",
     "px4RtlType": "Trajetória de retorno",
     "noBattMonitor": "Nenhum monitor de bateria configurado (BATT_MONITOR é 0), então não há limites de bateria. Ative um monitor em Configuração e recarregue os parâmetros.",
-    "noBattParams": "O veículo não informa parâmetros de failsafe de bateria."
+    "noBattParams": "O veículo não informa parâmetros de failsafe de bateria.",
+    "shortAction": "Ação do failsafe curto",
+    "shortTimeout": "Failsafe curto após",
+    "longAction": "Ação do failsafe longo",
+    "longTimeout": "Failsafe longo após",
+    "roverAction": "Ação de failsafe",
+    "roverActionHelp": "Ao perder o rádio ou a GCS",
+    "roverTimeout": "Failsafe após",
+    "planeGcsHelp": "Executa o failsafe longo acima, após o seu atraso",
+    "planeRtlAltHelp": "Acima da home; −1 mantém a altitude atual",
+    "rtlRadius": "Raio de espera na home",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negativo circula no sentido anti-horário"
   },
   "firmware": {
     "ardupilot": "ArduPilot",

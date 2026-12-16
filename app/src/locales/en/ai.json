@@ -52,6 +52,7 @@
   "offHelp": "Turn it on in the Settings tab and add your own API key. It reads and suggests only; it never sends anything to the flight controller.",
   "openSettings": "Open Settings",
   "needKey": "Add an API key in the Settings tab to start.",
+  "needModel": "Enter your server's model name in the Settings tab to start.",
   "placeholder": "Ask how to do something, about parameters, or for a mission…",
   "send": "Send",
   "stop": "Stop",
