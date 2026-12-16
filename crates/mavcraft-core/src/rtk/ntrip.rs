@@ -108,13 +108,26 @@ pub fn parse_reply(buf: &[u8]) -> Option<(Reply, usize)> {
     let reply = match code {
         200 if head.contains("gnss/sourcetable") => Reply::Sourcetable,
         200 => Reply::Stream {
-            chunked: head.contains("transfer-encoding: chunked"),
+            chunked: is_chunked(&head),
         },
         401 | 403 => Reply::Unauthorized,
         404 => Reply::NotFound,
         _ => Reply::Other(status),
     };
     Some((reply, end))
+}
+
+/// The header says `Transfer-Encoding: chunked` (any case, any spacing
+/// after the colon, possibly in a list such as `gzip, chunked`).
+fn is_chunked(head: &str) -> bool {
+    head.lines().any(|l| {
+        l.split_once(':').is_some_and(|(name, value)| {
+            name.trim().eq_ignore_ascii_case("transfer-encoding")
+                && value
+                    .split(',')
+                    .any(|v| v.trim().eq_ignore_ascii_case("chunked"))
+        })
+    })
 }
 
 /// Decodes HTTP chunked transfer encoding as bytes arrive.
@@ -297,9 +310,7 @@ pub fn fetch_sourcetable(
     // NTRIP 2.0 casters may send the sourcetable itself chunked (HTTP/1.1):
     // without decoding, the size lines cut the STR lines and most mountpoints
     // were lost.
-    let header_chunked = String::from_utf8_lossy(&buf[..at])
-        .to_ascii_lowercase()
-        .contains("transfer-encoding: chunked");
+    let header_chunked = is_chunked(&String::from_utf8_lossy(&buf[..at]));
     let body = match reply {
         Reply::Sourcetable if !header_chunked => buf[at..].to_vec(),
         Reply::Stream { chunked: false } => buf[at..].to_vec(),
@@ -435,6 +446,25 @@ mod tests {
     }
 
     #[test]
+    fn chunked_header_spacing() {
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\ntransfer-encoding:chunked\r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: \t chunked \r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n"
+        ));
+        assert!(!is_chunked("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n"));
+        let (r, _) = parse_reply(b"HTTP/1.1 200 OK\r\nTransfer-Encoding:chunked\r\n\r\n").unwrap();
+        assert_eq!(r, Reply::Stream { chunked: true });
+    }
+
+    #[test]
     fn chunked_sourcetable_keeps_every_mountpoint() {
         use std::io::{BufRead, BufReader};
         let table: String = (0..300)
@@ -450,7 +480,7 @@ mod tests {
             while r.read_line(&mut line).unwrap() > 2 {
                 line.clear();
             }
-            let mut out = b"HTTP/1.1 200 OK\r\nNtrip-Version: Ntrip/2.0\r\nContent-Type: gnss/sourcetable\r\nTransfer-Encoding: chunked\r\n\r\n".to_vec();
+            let mut out = b"HTTP/1.1 200 OK\r\nNtrip-Version: Ntrip/2.0\r\nContent-Type: gnss/sourcetable\r\nTransfer-Encoding:chunked\r\n\r\n".to_vec();
             for part in table.as_bytes().chunks(97) {
                 out.extend_from_slice(format!("{:x}\r\n", part.len()).as_bytes());
                 out.extend_from_slice(part);
