@@ -82,7 +82,7 @@ export function TopBar() {
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header
-      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b overflow-hidden min-w-0 relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-hidden" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
       {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
       {!phone && <Wordmark className="text-[15px] shrink-0" />}
@@ -96,10 +96,17 @@ export function TopBar() {
       <i className="shrink-0 w-px h-4 bg-line mx-1" />
       {vehicle ? (
         <>
-          <span className="shrink-0 whitespace-nowrap font-semibold text-sm inline-flex items-center gap-1.5">
-            {(fleetShown || meta) && <i className="w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
-            {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
-            <small className="text-muted font-normal ms-1.5" hidden={phone}>
+          <span
+            className="shrink-0 whitespace-nowrap font-semibold text-sm inline-flex items-center gap-1.5"
+            title={`${fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)} · ${t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · ${t("top.sysid", { id: tel.sysid })}`}
+          >
+            {(fleetShown || meta) && <i className="shrink-0 w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
+            {/* One line; a long name ends in "…" rather than pushing the buttons off screen. */}
+            <span className="max-w-[160px] truncate">
+              {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
+            </span>
+            {/* Firmware and id only on wide windows; the tooltip always has them. */}
+            <small className="hidden 2xl:inline text-muted font-normal ms-1.5" hidden={phone}>
               {t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>
           </span>
