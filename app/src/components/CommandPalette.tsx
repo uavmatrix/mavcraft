@@ -66,7 +66,7 @@ import { mapCommand } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
-import { fmtUnit, fromDisplay, unitOf } from "../lib/units";
+import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
@@ -1017,11 +1017,12 @@ function commandItem(t: TFunction, c: Command, params: Record<string, Param>, by
     case "alt": {
       const alt = fromDisplay("alt", c.alt);
       const tel = live.t;
-      const from = tel ? Math.round(tel.alt_rel) : null;
+      // In the same unit as the label ("to 100 ft · now at 98 ft").
+      const from = tel ? Math.round(toDisplay("alt", tel.alt_rel)) : null;
       return {
         ...base,
         label: t("palette.cmd.alt", { alt: c.alt, unit: unitOf("alt") }),
-        detail: from !== null ? t("palette.cmd.altFrom", { from: Math.round(fromDisplay("alt", 0) + from), unit: "m" }) : undefined,
+        detail: from !== null ? t("palette.cmd.altFrom", { from, unit: unitOf("alt") }) : undefined,
         preview: true,
         run: () => {
           const p = live.t;
