@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bitList, docFor, enumOption, hasBit, scaledUnit, valueLabel, valueList, withBit, type Docs } from "./paramDocs";
+import { bitList, docFor, docsOwner, docsStale, enumOption, hasBit, scaledUnit, valueLabel, valueList, withBit, type Docs } from "./paramDocs";
 
 const docs: Docs = {
   RTL_ALT: { g: "", t: "f", s: "RTL Altitude", u: "cm", min: 30, max: 300000, inc: 1 },
@@ -65,5 +65,21 @@ describe("values and bits", () => {
     expect(withBit(0, 40, true)).toBe(2 ** 40);
     expect(hasBit(2 ** 40 + 1, 40)).toBe(true);
     expect(withBit(-1, 0, false)).toBe(-2);
+  });
+});
+
+describe("docs follow the shown vehicle", () => {
+  it("are stale for another sysid or another vehicle type", () => {
+    const o = docsOwner("1:ardupilot", "copter");
+    expect(docsStale(o, 1, "copter")).toBe(false);
+    expect(docsStale(o, 2, "copter")).toBe(true);
+    // A plane at the same default SYSID 1 after a copter.
+    expect(docsStale(o, 1, "plane")).toBe(true);
+    // Type not known yet (between links): keep them until it is.
+    expect(docsStale(o, 1, null)).toBe(false);
+    expect(docsStale(o, undefined, undefined)).toBe(false);
+  });
+  it("loaded before the type was known are kept: the core served this vehicle's own", () => {
+    expect(docsStale(docsOwner("1:ardupilot", null), 1, "rover")).toBe(false);
   });
 });
