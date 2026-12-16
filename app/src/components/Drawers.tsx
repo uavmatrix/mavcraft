@@ -437,6 +437,9 @@ function VideoDrawer() {
   const { t } = useTranslation();
   const s = useApp();
   const [url, setUrl] = useState(s.settings.videoUrl);
+  // Follow the stream picked elsewhere (camera chip, video menu, a link's
+  // camera button), or Show would switch back to the old one.
+  useEffect(() => setUrl(s.settings.videoUrl), [s.settings.videoUrl]);
   const hudModes = ["full", "minimal", "off"] as const;
   const st = s.settings;
   return (
