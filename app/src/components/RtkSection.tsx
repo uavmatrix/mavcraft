@@ -92,6 +92,9 @@ function RtkSetup() {
           <Play size={13} />
           {t("rtk.start")}
         </button>
+        {!source && p.kind === "serial" && p.serialPort && p.baseMode === "fixed" && (
+          <p className="pt-1.5 text-[10.5px] text-warn">{t("rtk.fixedNeedsPos")}</p>
+        )}
         <p className="pt-1.5 text-[10.5px] text-dim">{t("rtk.help")}</p>
       </div>
     </>
