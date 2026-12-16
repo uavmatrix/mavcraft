@@ -5,6 +5,7 @@
 // vehicle. Outputs that drive motors or control surfaces ask before they move.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
 import { Pencil, Check, Plus, TriangleAlert, X } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
@@ -67,6 +68,19 @@ export function OutputsDrawer() {
   );
 }
 
+/** The vehicle on the link now, to check after a confirmation that it is still the one asked about. */
+const activeVehicle = () => {
+  const s = useApp.getState();
+  return s.vehicleSeen && s.t ? `${s.t.sysid}/${s.t.compid}` : null;
+};
+
+/** Another vehicle became active while the question was open: say so and send nothing. */
+function changedSince(vehicle: string | null): boolean {
+  if (activeVehicle() === vehicle) return false;
+  useApp.getState().toast("warn", i18n.t("gadget.btn.why.vehicleChanged"));
+  return true;
+}
+
 // ---------------------------------------------------------------- servos
 
 function Servos() {
@@ -123,14 +137,21 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
   const critical = fn !== undefined && isFlightCritical(fn);
   const inUse = fn !== undefined && !acceptsSetServo(fn);
 
-  const send = async (v: number) => {
+  // The vehicle a pending confirmation was asked for.
+  const [pendingFor, setPendingFor] = useState<string | null>(null);
+  const send = async (v: number, vehicle = activeVehicle()) => {
     setPending(null);
+    if (changedSince(vehicle)) return;
     setBusy(true);
     await run(core.setServo(ch, v));
     setBusy(false);
   };
   // Motors and control surfaces, or anything while armed, need a second step.
-  const press = (v: number) => (critical || armed ? setPending(v) : void send(v));
+  const press = (v: number) => {
+    if (!(critical || armed)) return void send(v);
+    setPendingFor(activeVehicle());
+    setPending(v);
+  };
   const setLimit = (key: "low" | "high", text: string) => {
     const v = parsePwm(text);
     if (v === null) return;
@@ -207,7 +228,7 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
           <button className="btn h-6 px-2 text-xs" onClick={() => setPending(null)}>
             {t("common.cancel")}
           </button>
-          <button className="btn btn-danger h-6 px-2 text-xs" onClick={() => void send(pending)}>
+          <button className="btn btn-danger h-6 px-2 text-xs" onClick={() => void send(pending, pendingFor)}>
             {t("outputs.send")}
           </button>
         </div>
@@ -262,7 +283,9 @@ function RelayRow({ instance, cfg, update, editing, reported }: { instance: numb
   const send = async (v: boolean) => {
     setBusy(true);
     // While armed (or over a satellite link) this asks first, as a control panel relay button does.
+    const vehicle = activeVehicle();
     await guard({ kind: "output", what: `RELAY${n} ${v ? "ON" : "OFF"}`, critical: false }, async () => {
+      if (changedSince(vehicle)) return;
       const ok = await run(core.setRelay(instance, v));
       if (ok !== undefined || !reported) setSent(v);
     });
@@ -355,7 +378,9 @@ function AuxRow({ fn, usable, options, onChange, onRemove }: { fn: number; usabl
   const send = async (pos: 0 | 1 | 2) => {
     setBusy(true);
     // Emergency stop, arm/disarm, parachute and the like always ask; any function asks while armed.
+    const vehicle = activeVehicle();
     await guard({ kind: "aux", name: auxName(fn), danger: DANGER_AUX.has(fn) }, async () => {
+      if (changedSince(vehicle)) return;
       const ok = await run(core.auxFunction(fn, pos));
       if (ok !== undefined) setSent(pos);
     });
