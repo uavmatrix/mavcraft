@@ -434,6 +434,13 @@ fn enum_name<T: Serialize>(v: &T) -> String {
 
 /// Armed and above 1 m or moving: flying (or driving). Used to refuse a
 /// disarm in the air and to skip takeoffs of vehicles already up.
+/// A "PreArm: ..." refusal shown for a vehicle that has armed since: it no
+/// longer holds (the fleet row would say "PreArm: GPS 1: Bad fix" on a
+/// vehicle flying its mission for up to 30 s).
+fn stale_prearm(text: &str, armed: bool) -> bool {
+    armed && text.starts_with("PreArm")
+}
+
 pub fn airborne(t: &Telemetry) -> bool {
     t.armed && (t.alt_rel > 1.0 || t.groundspeed > 1.0)
 }
@@ -1477,6 +1484,7 @@ impl Gcs {
                         .warning
                         .as_ref()
                         .filter(|w| w.0.elapsed() < Duration::from_secs(30))
+                        .filter(|w| !stale_prearm(&w.1, t.armed))
                         .map(|w| w.1.clone()),
                     named: e.state.latest.named_values(named_age),
                 }
@@ -4238,6 +4246,13 @@ fn wait_fleet<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prearm_warning_goes_once_armed() {
+        assert!(stale_prearm("PreArm: GPS 1: Bad fix", true));
+        assert!(!stale_prearm("PreArm: GPS 1: Bad fix", false));
+        assert!(!stale_prearm("Battery 1 is low", true));
+    }
 
     #[test]
     fn loiter_radius_values() {
