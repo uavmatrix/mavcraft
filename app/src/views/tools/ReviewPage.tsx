@@ -55,7 +55,7 @@ export function ReviewPage() {
   return (
     <div className="absolute inset-0 flex flex-col">
       <Header title={t("review.title")}>
-        <button className="btn btn-ghost h-7 px-2 order-first -ms-1" title={t("logLibrary.backTip")} onClick={() => openTools("logs")}>
+        <button className="btn btn-ghost h-7 px-2 order-first -ms-1 shrink-0 whitespace-nowrap" title={t("logLibrary.backTip")} onClick={() => openTools("logs")}>
           <ArrowLeft size={13} />
           {t("logLibrary.back")}
         </button>
@@ -70,7 +70,7 @@ export function ReviewPage() {
           </div>
         )}
         {info && (
-          <div className="seg me-2">
+          <div className="seg me-2 shrink-0">
             {TABS.map((x) => (
               <button key={x} data-on={tab === x} onClick={() => set({ tab: x })} className="flex items-center gap-1">
                 {t(`review.tabs.${x}`)}
@@ -83,22 +83,22 @@ export function ReviewPage() {
         )}
         {info && (
           <>
-            <button className="btn btn-ghost h-7 px-2 text-[11.5px]" title={t("review.exportTip")} onClick={() => void exp("kml")}>
+            <button className="btn btn-ghost h-7 px-2 text-[11.5px] shrink-0" title={t("review.exportTip")} onClick={() => void exp("kml")}>
               <FileDown size={13} />
               KML
             </button>
-            <button className="btn btn-ghost h-7 px-2 text-[11.5px]" title={t("review.exportTip")} onClick={() => void exp("gpx")}>
+            <button className="btn btn-ghost h-7 px-2 text-[11.5px] shrink-0" title={t("review.exportTip")} onClick={() => void exp("gpx")}>
               <FileDown size={13} />
               GPX
             </button>
           </>
         )}
-        <button className="btn h-7" onClick={() => void openLog()} disabled={!!loading}>
+        <button className="btn h-7 shrink-0 whitespace-nowrap" onClick={() => void openLog()} disabled={!!loading}>
           {loading ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
           {t("review.open")}
         </button>
         {info && (
-          <button className="btn btn-ghost h-7 w-7 px-0" title={t("review.close")} onClick={() => void closeLog()}>
+          <button className="btn btn-ghost h-7 w-7 px-0 shrink-0" title={t("review.close")} onClick={() => void closeLog()}>
             <X size={14} />
           </button>
         )}

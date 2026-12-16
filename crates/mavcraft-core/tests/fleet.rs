@@ -1244,6 +1244,33 @@ fn stopping_the_only_simulator_does_not_reopen_first_vehicle_joins() {
     assert!(gcs.paired().is_empty());
 }
 
+/// Closing the link of the only vehicle on purpose is no lost vehicle: the
+/// app goes back to waiting for one instead of raising a lost-link alarm.
+#[test]
+fn closing_the_last_vehicles_link_says_it_is_gone_not_lost() {
+    let (gcs, events) = gcs();
+    gcs.connect(&udp(14952)).unwrap();
+    let _s = sim(14952, 7, 0);
+    wait_until("vehicle 7 joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 7)
+    });
+    gcs.add_link(&udp(14953)).unwrap();
+    gcs.remove_link(&udp(14952).to_url()).unwrap();
+    wait_until("vehicle 7 leaves", Duration::from_secs(5), || {
+        gcs.fleet().is_empty()
+    });
+    let lost: Vec<(u8, bool)> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            CoreEvent::VehicleLost { sysid, gone } => Some((*sysid, *gone)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lost, vec![(7, true)]);
+}
+
 #[test]
 fn disconnect_takes_simulator_pins_away() {
     let (gcs, _events) = gcs();
