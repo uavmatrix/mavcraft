@@ -212,7 +212,8 @@ export function RadioPage() {
           key={r}
           name={`${map}${r}`}
           label={t(`setup.radio.role.${r.toLowerCase()}`)}
-          options={Array.from({ length: 8 }, (_, i) => ({ v: i + 1, label: t("setup.channel", { n: i + 1 }) }))}
+          // RCMAP_* and PX4's RC_MAP_* take channels 1-16, and 18 on PX4.
+          options={Array.from({ length: px4 ? 18 : 16 }, (_, i) => ({ v: i + 1, label: t("setup.channel", { n: i + 1 }) }))}
         />
       ))}
       <SectionTitle>{t("setup.radio.reverse")}</SectionTitle>
