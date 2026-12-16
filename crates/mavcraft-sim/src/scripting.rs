@@ -1,7 +1,9 @@
 //! A pretend Lua engine for the simulator: MAV_CMD_SCRIPTING restarts it, and
 //! each script in `/APM/scripts` "runs" by sending its first `gcs:send_text`
 //! literal, or the error an `error("...")` call would raise. Enough to exercise
-//! the script manager without real Lua.
+//! the script manager without real Lua. A `send_text` whose text is built at
+//! run time (`string.format(...)`, a variable) is skipped: without Lua its
+//! format string would show as is ("%.2f V").
 
 use mavlink::dialects::ardupilotmega::MavSeverity;
 
@@ -40,8 +42,12 @@ fn run(name: &str, src: &str) -> Option<(MavSeverity, String)> {
                 .next()
                 .and_then(|s| s.trim().parse::<u8>().ok())
                 .unwrap_or(6);
-            if let Some(msg) = literal(args) {
-                return Some((severity(sev), cut(msg)));
+            // The text argument must be a plain literal: `send_text(4, "x")`.
+            let text = args.split_once(',').map_or("", |(_, t)| t.trim_start());
+            if text.starts_with(['"', '\'']) {
+                if let Some(msg) = literal(text) {
+                    return Some((severity(sev), cut(msg)));
+                }
             }
         }
     }
@@ -107,5 +113,28 @@ mod tests {
             (MavSeverity::MAV_SEVERITY_WARNING, "A ready".into())
         );
         assert_eq!(out[2].1, "Lua: /APM/scripts/b.lua:3: boom");
+    }
+
+    #[test]
+    fn skips_texts_built_at_run_time() {
+        // The bundled battery check formats its warning; its first literal
+        // text is the "watching" line further down.
+        let s = vec![(
+            "battery_check.lua".to_string(),
+            include_bytes!("scripts/battery_check.lua").to_vec(),
+        )];
+        let out = run_all(&s);
+        assert_eq!(
+            out,
+            vec![(
+                MavSeverity::MAV_SEVERITY_INFO,
+                "Battery check: watching 4S pack".into()
+            )]
+        );
+        let s = vec![(
+            "v.lua".to_string(),
+            b"local m = 'x'\ngcs:send_text(6, m)\n".to_vec(),
+        )];
+        assert!(run_all(&s).is_empty());
     }
 }
