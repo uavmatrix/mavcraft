@@ -17,7 +17,7 @@ import { watchArmed } from "../lib/armedWatch";
 import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { overlayOpen } from "../lib/windowBridge";
-import { keyAction, type KeyAction } from "../lib/windowKeys";
+import { keyAction, swallowsKey, type KeyAction } from "../lib/windowKeys";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { goView } from "../lib/calCancel";
 import { AddCameraMenu } from "./AddCamera";
@@ -121,7 +121,7 @@ export function useWindowKeys(claim?: (e: KeyboardEvent) => boolean) {
       if (!inField && !s.paletteOpen && !e.metaKey && !e.ctrlKey && !e.altKey && claimRef.current?.(e)) return;
       const a = keyAction(e, { popout: POPOUT, inField, paletteOpen: s.paletteOpen, overlay: overlayOpen() });
       if (!a) return;
-      if (a.kind === "palette" || a.kind === "fullscreen") e.preventDefault();
+      if (swallowsKey(a)) e.preventDefault();
       runKeyAction(a);
     };
     window.addEventListener("keydown", onKey);

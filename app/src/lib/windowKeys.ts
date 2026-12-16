@@ -45,3 +45,12 @@ export function keyAction(e: KeyInput, c: KeyContext): KeyAction | null {
   if (/^[1-5]$/.test(e.key)) return { kind: "view", view: VIEWS[Number(e.key) - 1] };
   return null;
 }
+
+/**
+ * Keys whose default must not happen. A view key ("4" for Params) also has to
+ * stop the character: the new view focuses its search box before the key's
+ * text is inserted, so Params would open with "4" in the search and no rows.
+ */
+export function swallowsKey(a: KeyAction): boolean {
+  return a.kind === "palette" || a.kind === "fullscreen" || a.kind === "view";
+}
