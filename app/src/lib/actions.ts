@@ -15,7 +15,7 @@ import { alertText, startTrafficBridge } from "./traffic";
 import { flightToasts, fmtAltitude, isHighAlt } from "./flight";
 import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
 import { linkLabel } from "./linkLabel";
-import { vehicleName as vehicleLabel } from "./fleet";
+import { fleetLive, vehicleName as vehicleLabel } from "./fleet";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -396,7 +396,7 @@ async function handleEvent(e: CoreEvent) {
     case "flightEvent":
       // Launch, apogee and landing are news for the vehicles the flight card is for
       // (balloons and rockets by default), not for every copter or plane that climbs.
-      if (!isSecondary && flightToasts(s.t?.mav_type)) s.toast(e.event.kind === "landing" ? "ok" : "info", t(`flight.toast.${e.event.kind}`, { alt: fmtAltitude(e.event.at.alt) }));
+      if (!isSecondary && flightToasts(flightEventMavType(e.sysid, s.t))) s.toast(e.event.kind === "landing" ? "ok" : "info", t(`flight.toast.${e.event.kind}`, { alt: fmtAltitude(e.event.at.alt) }));
       break;
   }
 }
@@ -439,4 +439,9 @@ export function rememberLink(url: string) {
   const s = useApp.getState();
   const recent = [url, ...s.settings.recentLinks.filter((u) => u !== url)].slice(0, 5);
   s.setSettings({ lastLink: url, recentLinks: recent });
+}
+
+/** The MAV_TYPE of the vehicle a flight event came from: its fleet entry, else the active vehicle's when it is that one. */
+function flightEventMavType(sysid: number, t: { sysid: number; mav_type: number } | null | undefined): number | undefined {
+  return fleetLive.vehicles.find((v) => v.sysid === sysid)?.mav_type ?? (t?.sysid === sysid ? t.mav_type : undefined);
 }
