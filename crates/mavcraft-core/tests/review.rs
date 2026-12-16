@@ -27,6 +27,8 @@ struct Opts {
     gps_dropout: bool,
     motor_max: bool,
     with_err: bool,
+    /// The log starts with the vehicle armed: no arming event in it.
+    armed_at_start: bool,
 }
 
 impl Default for Opts {
@@ -36,6 +38,7 @@ impl Default for Opts {
             gps_dropout: false,
             motor_max: false,
             with_err: false,
+            armed_at_start: false,
         }
     }
 }
@@ -127,7 +130,7 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
         let s = i as f64 / 10.0;
         let armed = (10.0..110.0).contains(&s);
         let flying = (15.0..105.0).contains(&s);
-        if i == 100 {
+        if i == 100 && !o.armed_at_start {
             w.msg("EV", &[V::U(t), V::U(10)]);
         }
         if i == 1100 {
@@ -335,6 +338,24 @@ fn dataflash_flight_summary_and_graph() {
     assert_eq!(log.triggers().len(), 16);
 }
 
+/// ArduPilot opens the log when the vehicle arms, and the arming itself is
+/// often not in it: the first disarm still ends a flight that counts.
+#[test]
+fn dataflash_log_started_by_arming() {
+    let log = open(
+        copter_bin(&Opts {
+            armed_at_start: true,
+            ..Opts::default()
+        }),
+        "armed.bin",
+    );
+    let info = log.info();
+    assert_eq!(info.armed.len(), 1, "{:?}", info.armed);
+    assert!(info.armed[0][0] == 0.0 && (info.armed[0][1] - 109.999).abs() < 0.01);
+    assert!((info.stats.flight_time_s - 110.0).abs() < 0.1);
+    assert!(matches!(info.events.first(), Some(Event::Armed { t }) if *t == 0.0));
+}
+
 #[test]
 fn dataflash_clean_flight_passes() {
     let log = open(copter_bin(&Opts::default()), "clean.bin");
@@ -366,6 +387,7 @@ fn dataflash_problems_are_found() {
             gps_dropout: true,
             motor_max: true,
             with_err: true,
+            armed_at_start: false,
         }),
         "bad.bin",
     );
@@ -541,7 +563,19 @@ fn px4_ulg(vibe: f32) -> Vec<u8> {
             w.data(cam, &Body::default().u64(t).f64(lat).f64(LON0).f32(150.0).0);
         }
     }
+    // Arming refused on the ground: the vehicle's checks working, not a fault.
+    w.text(b'2', 2_000_000, "Preflight Fail: Accel Sensor 0 missing");
+    w.text(
+        b'2',
+        3_000_000,
+        "Arming denied: Resolve system health failures first",
+    );
     w.text(b'3', 30_000_000, "Navigation error: something");
+    // An arming check message while armed doesn't count either.
+    w.text(b'2', 31_000_000, "Arming denied: already armed");
+    // After landing, disarmed: an arming check, and a real error, both outside the flight.
+    w.text(b'2', 58_000_000, "PreArm: Throttle below failsafe");
+    w.text(b'2', 59_000_000, "Critical: navigation failure");
     w.buf
 }
 
@@ -567,6 +601,10 @@ fn ulog_flight() {
     let e = r.checks.iter().find(|c| c.id == "errors").unwrap();
     assert_eq!(e.status, Status::Warn);
     assert_eq!(e.values["text"], "Navigation error: something");
+    assert_eq!(
+        e.values["count"], 1,
+        "arming checks on the ground don't count"
+    );
 
     let bad = analyze(&open(px4_ulg(12.0), "bad.ulg"));
     assert_eq!(status(&bad, "vibration"), Status::Fail);
@@ -668,6 +706,7 @@ fn write_logs_if_asked() {
             gps_dropout: true,
             motor_max: true,
             with_err: true,
+            armed_at_start: false,
         }),
     )
     .unwrap();

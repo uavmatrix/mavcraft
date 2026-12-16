@@ -22,6 +22,7 @@ const NAME = /^[A-Za-z][A-Za-z0-9_]{0,15}$/;
 /** Read a parameter file in any of the usual formats. */
 export function parseParamFile(text: string): ParamFile {
   const values = new Map<string, number>();
+  const spelled = new Map<string, string>();
   const bad: number[] = [];
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/(^|\s)#.*$/, "").trim();
@@ -39,7 +40,13 @@ export function parseParamFile(text: string): ParamFile {
       bad.push(i + 1);
       return;
     }
-    values.set(name.toUpperCase(), v);
+    // Kept as written: ACFLY's names are mixed case (diffParams matches any
+    // case). The last line for a name wins, in whatever case it is written.
+    const key = name.toUpperCase();
+    const before = spelled.get(key);
+    if (before !== undefined) values.delete(before);
+    spelled.set(key, name);
+    values.set(name, v);
   });
   return { values, bad };
 }
@@ -95,8 +102,13 @@ export function holdFor(name: string, doc?: Doc): Hold | undefined {
 export function diffParams(file: Map<string, number>, vehicle: Record<string, { value: number } | undefined>, docs?: Docs | null, firmware?: string | null): DiffRow[] {
   const rows: DiffRow[] = [];
   const matched = new Set<string>();
+  // Names match in any case: a hand-written "rtl_alt" is RTL_ALT, and ACFLY's
+  // names are mixed case ("Sf_SfRtMode").
+  const byUpper = new Map<string, string>();
+  for (const name of Object.keys(vehicle)) byUpper.set(name.toUpperCase(), name);
   for (const [fileName, raw] of file) {
-    const r = resolveParam(vehicle, fileName, firmware);
+    const exact = byUpper.get(fileName.toUpperCase());
+    const r = resolveParam(vehicle, exact ?? fileName.toUpperCase(), firmware);
     if (!r) {
       rows.push({
         name: fileName,

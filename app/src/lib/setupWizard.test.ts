@@ -58,7 +58,7 @@ describe("setup wizard steps", () => {
 
   it("reads PX4's steps", () => {
     const px4 = { firmware: "px4" as const, class: "copter" as const, vtol: "no", sysid: 1 };
-    const p = ps({ SYS_AUTOSTART: 0, CAL_ACC0_XOFF: 0, CAL_MAG0_XOFF: 0, CAL_MAG0_ID: 5, RC1_MIN: 1000, RC1_MAX: 2000, RC_MAP_FLTMODE: 0, BAT1_SOURCE: 0 });
+    const p = ps({ SYS_AUTOSTART: 0, CAL_ACC0_ID: 0, CAL_MAG0_ID: 0, SYS_HAS_MAG: 1, RC1_MIN: 1000, RC1_MAX: 2000, RC_MAP_FLTMODE: 0, BAT1_SOURCE: 0 });
     const steps = wizardSteps(px4, p);
     expect(steps).toEqual(["frame", "accel", "compass", "radio", "modes", "battery", "failsafe", "motors", "arming"]);
     expect(openSteps(steps, "px4", p, none)).toEqual(["frame", "accel", "compass", "radio", "modes"]);

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  airframeClassOf,
+  px4CalAfterSwitch,
   airframeGroups,
   airframeLayout,
   bitsSet,
@@ -103,6 +105,15 @@ describe("geometry", () => {
     const groups = airframeGroups(frames.airframes as Parameters<typeof airframeGroups>[0]);
     expect(groups[0][0]).toBe("Copter");
   });
+
+  it("opens an unknown airframe on the vehicle's own kind", () => {
+    const names = airframeGroups(frames.airframes as Parameters<typeof airframeGroups>[0]).map(([c]) => c);
+    for (const [cls, vtol, want] of [["plane", "no", "Plane"], ["plane", "yes", "VTOL"], ["copter", "unknown", "Copter"], ["rover", "no", "Rover"]] as const) {
+      expect(airframeClassOf(cls, vtol)).toBe(want);
+      expect(names).toContain(want);
+    }
+    expect(airframeClassOf("other", "no")).toBeNull();
+  });
 });
 
 describe("metadata", () => {
@@ -122,5 +133,19 @@ describe("metadata", () => {
     expect(enumOptions(meta.GF_ACTION)?.find((o) => o.v === 3)?.label).toMatch(/Return/);
     expect(bitsSet({ g: "", t: "m", b: { "0": "A", "2": "C" } }, 5)).toEqual(["A", "C"]);
     expect(unitLabel("us")).toBe("µs");
+  });
+});
+
+describe("px4CalAfterSwitch", () => {
+  it("clears the last drone's finished result", () => {
+    for (const status of ["done", "failed", "cancelled"] as const) {
+      expect(px4CalAfterSwitch({ ...PX4_CAL_IDLE, status, pct: 100 })).toEqual(PX4_CAL_IDLE);
+    }
+  });
+  it("keeps a calibration that is starting or running", () => {
+    for (const status of ["starting", "running"] as const) {
+      const s = { ...PX4_CAL_IDLE, status, pct: 40 };
+      expect(px4CalAfterSwitch(s)).toBe(s);
+    }
   });
 });

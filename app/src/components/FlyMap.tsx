@@ -270,8 +270,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         ghost.setLatLngs(lastGhost);
         if (lastGhost.length) map.fitBounds(ghost.getBounds(), { padding: [40, 40], animate: false });
       }
-      // Cleared with no vehicle (the demo stopped): take the old vehicle off the map.
-      if (live.trailRev !== lastTrailRev && !live.t) {
+      // Cleared with no vehicle (the demo stopped, the last vehicle's link
+      // closed): take the old vehicle off the map. An open link with no
+      // vehicle still sends empty telemetry, so live.t alone can't tell.
+      if (live.trailRev !== lastTrailRev && (!live.t || !useApp.getState().vehicleSeen)) {
         lastTrailRev = live.trailRev;
         trail.setLatLngs([]);
         lastTrailLen = 0;

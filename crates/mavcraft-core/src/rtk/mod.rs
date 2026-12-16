@@ -296,6 +296,39 @@ struct Ctx {
     stop: Arc<AtomicBool>,
 }
 
+/// Connect like [`ntrip::connect`], but give up as soon as `stop` is set
+/// (`None`), so Stop doesn't wait out the connect timeout on a caster that
+/// doesn't answer. The name lookup and connect run on a helper thread that is
+/// left to finish on its own; it only holds the socket it makes.
+fn connect_or_stop(
+    host: &str,
+    port: u16,
+    timeout: Duration,
+    stop: &AtomicBool,
+) -> Option<std::io::Result<std::net::TcpStream>> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let host = host.to_string();
+    thread::Builder::new()
+        .name("rtk-connect".into())
+        .spawn(move || {
+            let _ = tx.send(ntrip::connect(&host, port, timeout));
+        })
+        .ok()?;
+    loop {
+        match rx.recv_timeout(Duration::from_millis(50)) {
+            Ok(r) => return Some(r),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                if stop.load(Ordering::SeqCst) {
+                    return None;
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                return Some(Err(std::io::Error::other("connect thread ended")))
+            }
+        }
+    }
+}
+
 /// The pause before the next attempt.
 fn backoff(attempt: u32, code: ErrorCode) -> Duration {
     const STEPS: [u64; 6] = [1, 2, 5, 10, 20, 30];
@@ -427,9 +460,10 @@ fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
         unreachable!()
     };
     let host = host.trim();
-    let mut s = match ntrip::connect(host, *port, Duration::from_secs(10)) {
-        Ok(s) => s,
-        Err(e) => return End::new(ErrorCode::Connect, e.to_string(), false),
+    let mut s = match connect_or_stop(host, *port, Duration::from_secs(10), &ctx.stop) {
+        Some(Ok(s)) => s,
+        Some(Err(e)) => return End::new(ErrorCode::Connect, e.to_string(), false),
+        None => return End::new(ErrorCode::Closed, "", false),
     };
     let _ = s.set_read_timeout(Some(Duration::from_millis(250)));
     let _ = s.set_nodelay(true);
@@ -632,6 +666,36 @@ fn base_loop<P: Read + Write + ?Sized>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stop_ends_a_hanging_connect_at_once() {
+        // A listener that never accepts: once its backlog is full, connects hang.
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let mut fill = Vec::new();
+        let full = (0..1024).any(|_| {
+            match std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(100)) {
+                Ok(c) => {
+                    fill.push(c);
+                    false
+                }
+                Err(_) => true,
+            }
+        });
+        if !full {
+            return; // This OS never stops answering: nothing hangs to stop.
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        let s2 = stop.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(300));
+            s2.store(true, Ordering::SeqCst);
+        });
+        let t = Instant::now();
+        let r = connect_or_stop("127.0.0.1", addr.port(), Duration::from_secs(10), &stop);
+        assert!(r.is_none(), "should have stopped");
+        assert!(t.elapsed() < Duration::from_secs(1), "{:?}", t.elapsed());
+    }
 
     #[test]
     fn backoff_grows_and_waits_longer_on_bad_credentials() {

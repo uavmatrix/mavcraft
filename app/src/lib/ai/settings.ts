@@ -68,6 +68,8 @@ export async function saveKey(provider: AiProvider, value: string): Promise<"key
   // Saving a key is the user choosing to use it: turn the assistant on, so
   // its tab shows in the right rail. Removing a key leaves the switch alone.
   if (value.trim() && !useAiPrefs.getState().enabled) useAiPrefs.getState().set({ enabled: true });
+  // And show Chat once it is ready (the drawer otherwise keeps Settings open).
+  if (value.trim() && ready(useAiPrefs.getState(), useAiKeys.getState().saved)) useAiTab.setState({ tab: null });
   return where;
 }
 

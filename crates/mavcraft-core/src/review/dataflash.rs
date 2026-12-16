@@ -624,6 +624,13 @@ impl DataFlash {
         arm_changes.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut armed: Vec<[f64; 2]> = Vec::new();
         let mut since: Option<f64> = None;
+        // ArduPilot starts a log when the vehicle arms (LOG_DISARMED off, the
+        // default) and the arming itself is often not in it: a log whose
+        // first change is a disarm was armed from its start.
+        if arm_changes.first().is_some_and(|&(_, on)| !on) {
+            since = Some(0.0);
+            ev.push(Event::Armed { t: 0.0 });
+        }
         for (t, on) in arm_changes {
             match (on, since) {
                 (true, None) => {

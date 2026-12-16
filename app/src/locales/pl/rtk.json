@@ -40,6 +40,7 @@
   "lon": "Długość",
   "height": "Wysokość",
   "heightHelp": "Nad elipsoidą WGS84, a nie nad poziomem morza",
+  "fixedNeedsPos": "Aby rozpocząć, wpisz szerokość i długość geograficzną anteny bazy. Jeśli ich nie znasz, użyj raz trybu „Pomiar pozycji” i przejmij zmierzoną pozycję.",
   "fixedAcc": "Dokładność pozycji",
   "state": {
     "connecting": "Łączenie…",

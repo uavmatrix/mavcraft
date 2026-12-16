@@ -38,13 +38,14 @@ export function armingParam(p: Params): { name: string; all: number; none: numbe
 
 /** PX4. */
 export function px4Status(p: Params): SetupStatus {
-  const nonZero = (names: string[]) => names.some((n) => (p[n]?.value ?? 0) !== 0);
   return {
     frame: has(p, "SYS_AUTOSTART") ? p.SYS_AUTOSTART!.value > 0 : undefined,
-    accel: has(p, "CAL_ACC0_XOFF") ? nonZero(["CAL_ACC0_XOFF", "CAL_ACC0_YOFF", "CAL_ACC0_ZOFF"]) : undefined,
-    compass: has(p, "CAL_MAG0_XOFF")
-      ? nonZero(["CAL_MAG0_XOFF", "CAL_MAG0_YOFF", "CAL_MAG0_ZOFF"]) || (p.CAL_MAG0_ID?.value ?? 0) === 0
-      : undefined,
+    // PX4 counts a sensor as calibrated when a CAL_*n_ID slot holds its device
+    // id (what its own "Accel 0 uncalibrated" check tests). Offsets can be
+    // exactly 0 on a calibrated board (simulators); the id is 0 until the
+    // first calibration. No compass on the vehicle: nothing to calibrate.
+    accel: has(p, "CAL_ACC0_ID") ? p.CAL_ACC0_ID!.value !== 0 : undefined,
+    compass: has(p, "CAL_MAG0_ID") ? p.SYS_HAS_MAG?.value === 0 || p.CAL_MAG0_ID!.value !== 0 : undefined,
     radio: has(p, "RC1_MIN") ? !(p.RC1_MIN!.value === 1000 && p.RC1_MAX?.value === 2000) : undefined,
     modes: has(p, "RC_MAP_FLTMODE") ? p.RC_MAP_FLTMODE!.value > 0 : undefined,
   };

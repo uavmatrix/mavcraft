@@ -40,6 +40,7 @@
   "lon": "Longitude",
   "height": "Hauteur",
   "heightHelp": "Au-dessus de l'ellipsoïde WGS84, et non du niveau de la mer",
+  "fixedNeedsPos": "Saisissez la latitude et la longitude de l'antenne de la base pour démarrer. Si vous ne les connaissez pas, utilisez une fois « Relevé » et reprenez la position mesurée.",
   "fixedAcc": "Précision de position",
   "state": {
     "connecting": "Connexion…",
