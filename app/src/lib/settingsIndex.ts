@@ -207,7 +207,8 @@ function revealSettingHere(label: string) {
     // Rows that depend on other settings (Serial port with UDP picked, Recent
     // with no recent links, Acceptance radius with spline waypoints) aren't
     // drawn: say so instead of opening the drawer and doing nothing.
-    else useApp.getState().toast("info", i18n.t("palette.notShown", { label: want }));
+    // A direct answer to a pick: shown whatever the pop-up level (as SilenceMenu does).
+    else useApp.getState().toast("info", i18n.t("palette.notShown", { label: want }), { popupFrom: "info" });
   };
   setTimeout(step, 30);
 }
