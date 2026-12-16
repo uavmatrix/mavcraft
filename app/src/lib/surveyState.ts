@@ -141,7 +141,7 @@ export function placeSurvey(
   const rtl = s.takeoffReturn && v.family !== "ground" && !after.some((it) => ENDS.has(it.command)) && !before.some((it, i) => i > 0 && ENDS.has(it.command));
   let items = surveyItems(plan, s, v, { takeoff, rtl });
   // After waypoints the takeoff would come mid-route: it goes first, right after home.
-  const tk = takeoff && at > 0 && before.slice(1).some(isNavWithPosition) ? items.findIndex((it) => TAKEOFFS.has(it.command)) : -1;
+  const tk = takeoff && at > 0 && before.slice(1).some((it) => it.command >= 16 && it.command <= 95 && isNavWithPosition(it)) ? items.findIndex((it) => TAKEOFFS.has(it.command)) : -1;
   if (tk >= 0) {
     const row = items[tk];
     items = items.filter((_, i) => i !== tk);
