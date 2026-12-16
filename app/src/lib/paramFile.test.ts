@@ -84,6 +84,12 @@ describe("diffParams", () => {
     expect(by.RTL_ALT_M).toMatchObject({ status: "changed", file: 25 });
   });
 
+  it("keeps the last line for a name written in two cases", () => {
+    const f = parseParamFile("FRAME_CLASS,1\nframe_class,2\nFRAME_CLASS,3\n");
+    expect([...f.values]).toEqual([["FRAME_CLASS", 3]]);
+    expect(diffParams(f.values, vehicle, null, "ardupilot").find((r) => r.name === "FRAME_CLASS")).toMatchObject({ file: 3 });
+  });
+
   it("does not rename on PX4", () => {
     const rows = diffParams(new Map([["RTL_ALT", 30]]), { RTL_ALT_M: { value: 30 } }, null, "px4");
     expect(rows.map((r) => r.status).sort()).toEqual(["fileOnly", "vehicleOnly"]);

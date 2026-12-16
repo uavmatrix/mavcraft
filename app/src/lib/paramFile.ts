@@ -22,6 +22,7 @@ const NAME = /^[A-Za-z][A-Za-z0-9_]{0,15}$/;
 /** Read a parameter file in any of the usual formats. */
 export function parseParamFile(text: string): ParamFile {
   const values = new Map<string, number>();
+  const spelled = new Map<string, string>();
   const bad: number[] = [];
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/(^|\s)#.*$/, "").trim();
@@ -39,7 +40,12 @@ export function parseParamFile(text: string): ParamFile {
       bad.push(i + 1);
       return;
     }
-    // Kept as written: ACFLY's names are mixed case (diffParams matches any case).
+    // Kept as written: ACFLY's names are mixed case (diffParams matches any
+    // case). The last line for a name wins, in whatever case it is written.
+    const key = name.toUpperCase();
+    const before = spelled.get(key);
+    if (before !== undefined) values.delete(before);
+    spelled.set(key, name);
     values.set(name, v);
   });
   return { values, bad };
