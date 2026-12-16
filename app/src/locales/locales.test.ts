@@ -87,7 +87,8 @@ function requiredKeys(code: string): Map<string, string> {
   const groups = new Set<string>();
   for (const k of en.keys()) {
     const m = k.match(PLURAL);
-    if (!m) {
+    // A plural group always has an _other form; "fw_dfu_many" alone is just a name.
+    if (!m || !en.has(`${k.slice(0, -m[0].length)}_other`)) {
       need.set(k, k);
       continue;
     }

@@ -2908,12 +2908,11 @@
     "mavlink_port": "Tämä portti kuljettaa MAVLinkiä. Sen avaaminen katkaisi sen kautta kulkevan yhteyden.",
     "fw_no_dfu": "DFU-tilassa olevaa korttia ei löytynyt. Irrota se, pidä BOOT-painiketta pohjassa, kytke USB-kaapeli, päästä irti ja yritä uudelleen. Jotkin kortit tarvitsevat sen sijaan BOOT-padien oikosulun, ja jotkin USB-kaapelit kantavat vain virtaa.",
     "fw_dfu_access": "Kortti on DFU-tilassa, mutta tämä tietokone ei anna sovelluksen avata sitä ({{detail}}). Windowsissa asenna WinUSB-ajuri Zadigilla; Linuxissa lisää kortin alla näytettävä udev-sääntö. Yritä sitten uudelleen.",
+    "fw_dfu_many": "Useampi kuin yksi kortti on DFU-tilassa. Irrota muut ja yritä uudelleen.",
     "fw_dfu": "DFU-kirjoitus pysähtyi ({{detail}}). Aseta kortti DFU-tilaan uudelleen (pidä BOOT pohjassa kytkiessäsi virran) ja paina Asenna. Sirun DFU-käynnistysohjelmaa ei voi vahingoittaa.",
     "bad_param_value": "Arvoa ei hyväksytty",
     "param_not_stored": "Ajoneuvo ei säilyttänyt uutta arvoa",
-    "vehicle_moved": "Ohjain siirtyi toiseen kulkuneuvoon. Liu'uta uudelleen sille",
-    "fw_dfu_one": "Useampi kuin yksi kortti on DFU-tilassa. Irrota muut ja yritä uudelleen.",
-    "fw_dfu_other": "Useampi kuin yksi kortti on DFU-tilassa. Irrota muut ja yritä uudelleen."
+    "vehicle_moved": "Ohjain siirtyi toiseen kulkuneuvoon. Liu'uta uudelleen sille"
   },
   "field": {
     "airspeed": "Ilmanopeus",
@@ -4370,6 +4369,7 @@
       "takeoffPlaneCheckArmed": "Tarkistaa, onko se QuadPlane: se nousee pystysuoraan, lentokone käyttää TAKEOFF-tilaa ({{alt}} m)",
       "pauseInPlace": "Pysähtyy siihen, missä on, ja pysyy tilassa {{mode}}; Jatka lentää eteenpäin",
       "pauseMission": "{{from}} → {{to}}: pysähtyy; Jatka jatkaa tehtävää",
+      "pauseMissionDone": "{{from}} → {{to}}: pysähtyy. Lento-ohjelma on lennetty loppuun, joten jatkettavaa ei ole",
       "continueInPlace": "Lentää eteenpäin tilassa {{mode}}",
       "continueMode": "{{from}} → {{to}}: jatkaa tehtävää kohdasta {{n}}",
       "climbTo": "Nousee tästä {{from}} m korkeudesta {{alt}} m:iin ja pitää sen",

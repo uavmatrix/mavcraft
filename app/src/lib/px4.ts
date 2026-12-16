@@ -1,9 +1,10 @@
-// PX4 support for the UI: the bundled parameter metadata and airframe list
-// (loaded on first use, so ArduPilot users never pay for them), the
+// PX4 support for the UI: parameter metadata (the vehicle's own, read over
+// MAVFTP, else the bundled copy) and the airframe list (loaded on first use,
+// so ArduPilot users never pay for them), the
 // calibration state machine driven by the vehicle's `[cal]` messages, and
 // helpers for PX4's flight mode switch and rotor geometry.
 import { create } from "zustand";
-import { onCoreEvent, type Px4CalStep } from "./core";
+import { core, inTauri, onCoreEvent, type Px4CalStep } from "./core";
 import type { MotorPos } from "./calibration";
 
 // ---------------------------------------------------------------- metadata
@@ -44,29 +45,150 @@ export interface Airframe {
   rotors?: [number, number, number][];
 }
 
+/** Where the parameter metadata comes from: the vehicle's own file or the copy bundled with the app. */
+export type Px4MetaSource = "vehicle" | "bundled";
+
 interface MetaStore {
   params: Record<string, ParamMeta> | null;
   airframes: Airframe[] | null;
+  /** The PX4 release `params` describes: the vehicle's own ("v1.16.0") or the bundled one ("v1.18.0"). */
   version: string | null;
+  source: Px4MetaSource | null;
+  /** The vehicle (sysid) whose own metadata `params` is; null when bundled. */
+  sysid: number | null;
 }
 
-export const usePx4Meta = create<MetaStore>(() => ({ params: null, airframes: null, version: null }));
+export const usePx4Meta = create<MetaStore>(() => ({ params: null, airframes: null, version: null, source: null, sysid: null }));
 
-let loading: Promise<void> | null = null;
+interface Bundled {
+  params: Record<string, ParamMeta>;
+  airframes: Airframe[];
+  version: string;
+}
 
-/** Load the bundled PX4 metadata once. Safe to call often. */
-export function loadPx4Meta(): Promise<void> {
-  if (!loading) {
-    loading = Promise.all([import("./px4/params.json"), import("./px4/airframes.json")]).then(([p, a]) => {
+let bundled: Bundled | null = null;
+let bundledLoad: Promise<Bundled> | null = null;
+
+/** The metadata bundled with the app (generated from one PX4 release by scripts/px4-metadata.py). */
+function loadBundled(): Promise<Bundled> {
+  if (!bundledLoad) {
+    bundledLoad = Promise.all([import("./px4/params.json"), import("./px4/airframes.json")]).then(([p, a]) => {
       const params = (p.default ?? p) as unknown as { px4: string; params: Record<string, ParamMeta> };
       const frames = (a.default ?? a) as unknown as { airframes: Airframe[] };
-      usePx4Meta.setState({ params: params.params, airframes: frames.airframes, version: params.px4 });
+      bundled = { params: params.params, airframes: frames.airframes, version: params.px4 };
+      return bundled;
     });
   }
-  return loading;
+  return bundledLoad;
 }
 
-/** Firmware defaults from the bundled metadata, for the parameters the vehicle has. */
+function showBundled(b: Bundled) {
+  usePx4Meta.setState({ params: b.params, airframes: b.airframes, version: b.version, source: "bundled", sysid: null });
+}
+
+/** What `metaOwner` looks at in the app store. */
+export interface MetaOwnerInput {
+  connected: boolean;
+  vehicleLost?: boolean;
+  /** Set while the link is being re-opened: the vehicle must be read again after. */
+  reconnecting?: unknown;
+  t: { sysid: number; firmware: string | null; flavor?: string } | null;
+}
+
+/**
+ * The vehicle whose own parameter metadata to read: a connected PX4 vehicle's
+ * sysid, else null. ACFLY says PX4 in its HEARTBEAT but has its own
+ * parameters; ArduPilot and MSP boards serve no PX4 metadata.
+ */
+export function metaOwner(s: MetaOwnerInput): number | null {
+  const t = s.t;
+  if (!s.connected || s.vehicleLost || s.reconnecting || !t || !t.sysid) return null;
+  return t.firmware === "px4" && t.flavor !== "acfly" ? t.sysid : null;
+}
+
+/** The vehicle's metadata over the bundled, parameter by parameter: one the
+ *  vehicle's file lacks keeps its bundled entry, one it has is all its own. */
+export function mergeMeta(base: Record<string, ParamMeta>, vehicle: Record<string, ParamMeta>): Record<string, ParamMeta> {
+  return { ...base, ...vehicle };
+}
+
+/** The vehicle whose metadata is loaded, loading, or failed to load (not asked again). */
+let vehicleFor: number | null = null;
+let inflight: Promise<void> | null = null;
+/** Bumped whenever the owner changes: a request from an older generation never
+ *  publishes, even if it was for the same sysid (A → B → A, or a reconnect). */
+let generation = 0;
+/** A page used PX4 metadata: follow vehicle changes from then on. */
+let wanted = false;
+let watching = false;
+
+/** Load the PX4 metadata: the bundled copy at once, then the vehicle's own
+ *  (read once per vehicle and link), which replaces it while that vehicle is
+ *  shown. Without one (fetch failed, not PX4) the bundled copy stays. Safe to
+ *  call often. */
+export async function loadPx4Meta(): Promise<void> {
+  const b = await loadBundled();
+  if (usePx4Meta.getState().params === null) showBundled(b);
+  wanted = true;
+  await loadVehicleMeta();
+}
+
+async function loadVehicleMeta(): Promise<void> {
+  if (!inTauri) return;
+  // Imported here: the store pulls in much of the app.
+  const { useApp } = await import("./store");
+  if (!watching) {
+    watching = true;
+    useApp.subscribe((s) => {
+      const owner = metaOwner(s);
+      if (owner === vehicleFor) return;
+      // Another vehicle, a new link or the vehicle back after a reboot (maybe
+      // with new firmware): never label it with the previous one's table.
+      vehicleFor = null;
+      inflight = null;
+      generation++;
+      if (usePx4Meta.getState().source === "vehicle" && bundled) showBundled(bundled);
+      if (owner !== null && wanted) void loadVehicleMeta();
+    });
+  }
+  const owner = metaOwner(useApp.getState());
+  if (owner === null) return;
+  if (owner === vehicleFor) return inflight ?? undefined;
+  vehicleFor = owner;
+  const gen = generation;
+  const run = (async () => {
+    try {
+      const m = await core.vehicleParamMeta(owner);
+      const params = JSON.parse(m.params) as Record<string, ParamMeta>;
+      const b = await loadBundled();
+      if (gen !== generation || vehicleFor !== owner) return;
+      usePx4Meta.setState({
+        params: mergeMeta(b.params, params),
+        airframes: b.airframes,
+        version: m.version ? `v${m.version}` : null,
+        source: "vehicle",
+        sysid: owner,
+      });
+    } catch {
+      // No metadata from this vehicle (older PX4, ACFLY before it is told
+      // apart, a replay): the bundled copy stays.
+    }
+  })();
+  inflight = run;
+  await run;
+  if (inflight === run) inflight = null;
+}
+
+/** Forget what was loaded (tests). */
+export function resetPx4Meta() {
+  vehicleFor = null;
+  generation++;
+  inflight = null;
+  wanted = false;
+  usePx4Meta.setState({ params: null, airframes: null, version: null, source: null, sysid: null });
+}
+
+/** Firmware defaults from the PX4 metadata (the vehicle's own when loaded), for the parameters the vehicle has. */
 export async function px4Defaults(have: Record<string, unknown>): Promise<Record<string, number>> {
   await loadPx4Meta();
   const meta = usePx4Meta.getState().params ?? {};
@@ -178,7 +300,10 @@ export function px4ModeSlot(pwm: number, min = 1000, max = 2000, reversed = fals
   return Math.min(6, Math.max(1, Math.floor(f * 6) + 1));
 }
 
-/** COM_FLTMODEn value for each mode name the core reports (mode.<name> keys). */
+/** COM_FLTMODEn value for each mode name the core reports (mode.<name> keys),
+ *  in the order the mode switch page lists them. PX4 only adds values, so a
+ *  value keeps its mode across releases; which values a vehicle has comes
+ *  from its metadata (`px4SlotModes`). */
 export const PX4_SLOT_MODES: { v: number; mode: string }[] = [
   { v: -1, mode: "" },
   { v: 0, mode: "MANUAL" },
@@ -197,6 +322,29 @@ export const PX4_SLOT_MODES: { v: number; mode: string }[] = [
   { v: 13, mode: "PRECLAND" },
   { v: 7, mode: "OFFBOARD" },
 ];
+
+/**
+ * The modes a mode slot can take on this vehicle: the values its COM_FLTMODEn
+ * metadata lists (`values`), each with its mode name (for a translated label)
+ * when known, else the metadata's own label (external modes and modes newer
+ * than this table). Without metadata, the whole table.
+ */
+export function px4SlotModes(values?: Record<string, string>): { v: number; mode: string; label?: string }[] {
+  if (!values || Object.keys(values).length === 0) return PX4_SLOT_MODES;
+  const known = PX4_SLOT_MODES.filter((m) => values[String(m.v)] !== undefined);
+  const extra = Object.entries(values)
+    .map(([k, label]) => ({ v: Number(k), mode: "", label }))
+    .filter((m) => Number.isFinite(m.v) && !PX4_SLOT_MODES.some((k) => k.v === m.v))
+    .sort((a, b) => a.v - b.v);
+  return [...known, ...extra];
+}
+
+/** RC channel choices for a PX4 RC_MAP_* parameter: the channels its metadata
+ *  lists (0 = unassigned), else 0..18. */
+export function px4ChannelValues(meta: ParamMeta | undefined): number[] {
+  const listed = meta?.v ? Object.keys(meta.v).map(Number).filter((n) => Number.isInteger(n) && n >= 0) : [];
+  return listed.length ? listed.sort((a, b) => a - b) : Array.from({ length: 19 }, (_, i) => i);
+}
 
 // ---------------------------------------------------------------- calibration
 

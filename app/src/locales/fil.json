@@ -2908,12 +2908,11 @@
     "mavlink_port": "MAVLink ang dala ng port na iyon. Ang pagbubukas nito ay puputol sa link na tumatakbo doon.",
     "fw_no_dfu": "Walang board sa DFU mode na lumitaw. Tanggalin ito, pindutin nang matagal ang BOOT button, isaksak ang USB cable, saka bitawan at subukan ulit. May mga board na kailangan ng BOOT pad na pagdugtungin sa halip, at may mga USB cable na nagdadala lang ng kuryente.",
     "fw_dfu_access": "Nasa DFU mode ang board pero hindi ito bubuksan ng computer na ito ({{detail}}). Sa Windows, i-install ang WinUSB driver gamit ang Zadig; sa Linux, idagdag ang udev rule na ipinapakita sa ilalim ng board. Pagkatapos, subukan ulit.",
+    "fw_dfu_many": "Higit sa isang board ang nasa DFU mode. Tanggalin ang iba at subukang muli.",
     "fw_dfu": "Huminto ang pagsulat sa DFU ({{detail}}). Ilagay ulit ang board sa DFU mode (pindutin nang matagal ang BOOT habang isinasaksak) at pindutin ang Install. Hindi masisira ang DFU bootloader ng chip.",
     "bad_param_value": "Hindi tinanggap ang halaga",
     "param_not_stored": "Hindi pinanatili ng sasakyan ang bagong halaga",
-    "vehicle_moved": "Lumipat ang joystick sa ibang sasakyan. Mag-slide muli para doon",
-    "fw_dfu_one": "Higit sa isang board ang nasa DFU mode. Tanggalin ang iba at subukan ulit.",
-    "fw_dfu_other": "Higit sa isang board ang nasa DFU mode. Tanggalin ang iba at subukan ulit."
+    "vehicle_moved": "Lumipat ang joystick sa ibang sasakyan. Mag-slide muli para doon"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -4370,6 +4369,7 @@
       "takeoffPlaneCheckArmed": "Sinusuri kung QuadPlane ito: umaangat itong patayo, ginagamit ng eroplano ang TAKEOFF mode ({{alt}} m)",
       "pauseInPlace": "Hihinto kung nasaan ito at mananatili sa {{mode}}; ang Magpatuloy ay para magpatuloy sa paglipad",
       "pauseMission": "{{from}} → {{to}}: hihinto; ang Magpatuloy ay magpapatuloy sa mission",
+      "pauseMissionDone": "{{from}} → {{to}}: hihinto. Tapos na ang misyon nito, kaya walang maipagpapatuloy",
       "continueInPlace": "Magpapatuloy sa paglipad sa {{mode}}",
       "continueMode": "{{from}} → {{to}}: magpapatuloy sa mission sa item {{n}}",
       "climbTo": "Aakyat mula {{from}} m papuntang {{alt}} m dito, saka mananatili",

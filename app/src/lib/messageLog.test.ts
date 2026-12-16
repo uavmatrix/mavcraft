@@ -35,6 +35,12 @@ describe("activeRows", () => {
     // The repeat (every 40 s) is dropped once it misses two beats.
     expect(activeRows(rows, 175_000).map((r) => r.item.text)).toEqual([]);
   });
+
+  it("drops a PreArm refusal once its vehicle is armed", () => {
+    const rows = groupRows([item("PreArm: GPS 1: Bad fix", 90_000, { sysid: 1 }), item("PreArm: Compass not calibrated", 91_000, { sysid: 2 }), item("Battery low", 92_000, { sysid: 1 })], true, 60_000);
+    expect(activeRows(rows, 100_000, new Set([1])).map((r) => r.item.text)).toEqual(["Battery low", "PreArm: Compass not calibrated"]);
+    expect(activeRows(rows, 100_000).map((r) => r.item.text)).toHaveLength(3);
+  });
 });
 
 describe("levels", () => {

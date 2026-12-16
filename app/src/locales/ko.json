@@ -2895,11 +2895,11 @@
     "mavlink_port": "이 포트는 MAVLink를 전송합니다. 열면 그 위에서 동작하는 링크가 끊어집니다.",
     "fw_no_dfu": "DFU 모드 보드가 나타나지 않았습니다. USB를 분리하고 BOOT 버튼을 누른 채 USB 케이블을 연결한 뒤 버튼을 놓고 다시 시도하세요. 일부 보드는 BOOT 패드를 연결해야 하며, 일부 USB 케이블은 전원만 공급합니다.",
     "fw_dfu_access": "보드는 DFU 모드이지만 이 컴퓨터가 앱이 열도록 허용하지 않습니다 ({{detail}}). Windows에서는 Zadig로 WinUSB 드라이버를 설치하고, Linux에서는 보드 아래에 표시된 udev 규칙을 추가하세요. 그런 다음 다시 시도하세요.",
+    "fw_dfu_many": "DFU 모드인 보드가 둘 이상입니다. 나머지를 분리하고 다시 시도하세요.",
     "fw_dfu": "DFU 쓰기가 중단되었습니다 ({{detail}}). 보드를 다시 DFU 모드로 전환하고(연결하면서 BOOT 누르기) 설치를 누르세요. 칩의 DFU 부트로더는 손상되지 않습니다.",
     "bad_param_value": "값이 허용되지 않음",
     "param_not_stored": "기체가 새 값을 유지하지 않았습니다",
-    "vehicle_moved": "조이스틱이 다른 기체로 이동했습니다. 그 기체를 위해 다시 밀어 주세요",
-    "fw_dfu_other": "DFU 모드인 보드가 둘 이상 있습니다. 나머지를 분리한 뒤 다시 시도하세요."
+    "vehicle_moved": "조이스틱이 다른 기체로 이동했습니다. 그 기체를 위해 다시 밀어 주세요"
   },
   "field": {
     "airspeed": "대기속도",
@@ -4354,6 +4354,7 @@
       "takeoffPlaneCheckArmed": "QuadPlane인지 확인: 수직으로 이륙하며, 비행기는 TAKEOFF 모드를 사용합니다 ({{alt}} m)",
       "pauseInPlace": "그 자리에서 멈춰 {{mode}}에 머뭅니다. 계속을 누르면 다시 비행합니다",
       "pauseMission": "{{from}} → {{to}}: 멈춤. 계속을 누르면 임무를 재개합니다",
+      "pauseMissionDone": "{{from}} → {{to}}: 멈춥니다. 미션이 이미 끝나서 계속할 것이 없습니다",
       "continueInPlace": "{{mode}}(으)로 계속 비행합니다",
       "continueMode": "{{from}} → {{to}}: 항목 {{n}}에서 임무를 재개합니다",
       "climbTo": "여기서 {{from}} m에서 {{alt}} m까지 상승한 뒤 유지합니다",

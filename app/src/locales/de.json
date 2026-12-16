@@ -2908,12 +2908,11 @@
     "mavlink_port": "Dieser Port führt MAVLink. Ein Öffnen würde die Verbindung unterbrechen, die darüber läuft.",
     "fw_no_dfu": "Kein Board im DFU-Modus gefunden. Ziehen Sie es ab, halten Sie die BOOT-Taste, stecken Sie das USB-Kabel ein, lassen Sie dann los und versuchen Sie es erneut. Manche Boards brauchen stattdessen eine Brücke an den BOOT-Pads, und manche USB-Kabel führen nur Strom.",
     "fw_dfu_access": "Das Board ist im DFU-Modus, aber dieser Computer lässt die App es nicht öffnen ({{detail}}). Unter Windows installieren Sie den WinUSB-Treiber mit Zadig; unter Linux fügen Sie die Udev-Regel hinzu, die unter dem Board angezeigt wird. Versuchen Sie es dann erneut.",
+    "fw_dfu_many": "Mehr als ein Board ist im DFU-Modus. Trenne die anderen und versuche es erneut.",
     "fw_dfu": "DFU-Schreibvorgang gestoppt ({{detail}}). Versetzen Sie das Board erneut in den DFU-Modus (BOOT halten beim Einstecken) und drücken Sie Installieren. Der DFU-Bootloader des Chips kann nicht beschädigt werden.",
     "bad_param_value": "Wert nicht akzeptiert",
     "param_not_stored": "Das Fahrzeug hat den neuen Wert nicht übernommen",
-    "vehicle_moved": "Der Joystick ist zu einem anderen Fahrzeug gewechselt. Für dieses erneut schieben",
-    "fw_dfu_one": "Mehr als ein Board ist im DFU-Modus. Ziehen Sie die anderen ab und versuchen Sie es erneut.",
-    "fw_dfu_other": "Mehr als ein Board ist im DFU-Modus. Ziehen Sie die anderen ab und versuchen Sie es erneut."
+    "vehicle_moved": "Der Joystick ist zu einem anderen Fahrzeug gewechselt. Für dieses erneut schieben"
   },
   "field": {
     "airspeed": "Fluggeschwindigkeit",
@@ -4370,6 +4369,7 @@
       "takeoffPlaneCheckArmed": "Prüft, ob es ein QuadPlane ist: Es hebt senkrecht ab, ein Flugzeug verwendet den Modus TAKEOFF ({{alt}} m)",
       "pauseInPlace": "Hält an und bleibt im Modus {{mode}}; Weiter fliegt weiter",
       "pauseMission": "{{from}} → {{to}}: hält an; Weiter setzt die Mission fort",
+      "pauseMissionDone": "{{from}} → {{to}}: hält an. Die Mission ist beendet, es gibt nichts fortzusetzen",
       "continueInPlace": "Fliegt im Modus {{mode}} weiter",
       "continueMode": "{{from}} → {{to}}: setzt die Mission bei Punkt {{n}} fort",
       "climbTo": "Steigt hier von {{from}} m auf {{alt}} m und hält dann",

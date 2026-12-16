@@ -2907,12 +2907,11 @@
     "mavlink_port": "Den port bærer MAVLink. Åbnes den, afbrydes linket, der kører over den.",
     "fw_no_dfu": "Ingen controller i DFU-tilstand dukkede op. Tag stikket ud, hold BOOT-knappen nede, sæt USB-kablet i, slip knappen og prøv igen. Nogle controllere kræver i stedet, at BOOT-padsene forbindes, og nogle USB-kabler leverer kun strøm.",
     "fw_dfu_access": "Controlleren er i DFU-tilstand, men denne computer lader ikke appen åbne den ({{detail}}). På Windows installeres WinUSB-driveren med Zadig; på Linux tilføjes udev-reglen vist under controlleren. Prøv derefter igen.",
+    "fw_dfu_many": "Mere end ét board er i DFU-tilstand. Frakobl de andre, og prøv igen.",
     "fw_dfu": "DFU-skrivningen stoppede ({{detail}}). Sæt controlleren i DFU-tilstand igen (hold BOOT nede, mens du sætter stikket i), og tryk på Installer. Chipens DFU-bootloader kan ikke ødelægges.",
     "bad_param_value": "Værdien blev ikke accepteret",
     "param_not_stored": "Fartøjet beholdt ikke den nye værdi",
-    "vehicle_moved": "Joysticken flyttede til et andet fartøj. Skub igen for det",
-    "fw_dfu_one": "Mere end én controller er i DFU-tilstand. Tag de andre ud, og prøv igen.",
-    "fw_dfu_other": "Mere end én controller er i DFU-tilstand. Tag de andre ud, og prøv igen."
+    "vehicle_moved": "Joysticken flyttede til et andet fartøj. Skub igen for det"
   },
   "field": {
     "airspeed": "Lufthastighed",
@@ -4369,6 +4368,7 @@
       "takeoffPlaneCheckArmed": "Tjekker om det er en QuadPlane: den letter lodret, et fly bruger TAKEOFF-tilstand ({{alt}} m)",
       "pauseInPlace": "Stopper, hvor den er, og bliver i {{mode}}; Fortsæt flyver videre",
       "pauseMission": "{{from}} → {{to}}: stopper; Fortsæt genoptager missionen",
+      "pauseMissionDone": "{{from}} → {{to}}: stopper. Missionen er færdig, så der er intet at fortsætte",
       "continueInPlace": "Flyver videre i {{mode}}",
       "continueMode": "{{from}} → {{to}}: genoptager missionen ved punkt {{n}}",
       "climbTo": "Stiger fra {{from}} m til {{alt}} m her og holder derefter",

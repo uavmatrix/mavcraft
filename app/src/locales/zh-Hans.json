@@ -2893,11 +2893,11 @@
     "mavlink_port": "该端口承载 MAVLink，打开会切断经过它的链路。",
     "fw_no_dfu": "未发现处于 DFU 模式的飞控板。请拔掉它，按住 BOOT 按钮，插入 USB 线，然后松开并重试。有些飞控板需要改为短接 BOOT 焊盘，有些 USB 线只能供电。",
     "fw_dfu_access": "飞控板已处于 DFU 模式，但此计算机不允许本应用打开它（{{detail}}）。在 Windows 上，请用 Zadig 安装 WinUSB 驱动；在 Linux 上，请添加飞控板下方显示的 udev 规则。然后重试。",
+    "fw_dfu_many": "有多块板处于 DFU 模式。请拔下其他板后重试。",
     "fw_dfu": "DFU 写入已停止（{{detail}}）。请再次让飞控板进入 DFU 模式（插入时按住 BOOT），然后点击安装。芯片的 DFU 引导程序无法被损坏。",
     "bad_param_value": "数值未被接受",
     "param_not_stored": "飞行器未保留新数值",
-    "vehicle_moved": "摇杆已切换到另一架载具。请为它重新滑动",
-    "fw_dfu_other": "有多块飞控板处于 DFU 模式。请拔掉其他飞控板后重试。"
+    "vehicle_moved": "摇杆已切换到另一架载具。请为它重新滑动"
   },
   "field": {
     "airspeed": "空速",
@@ -4351,6 +4351,7 @@
       "takeoffPlaneCheckArmed": "检查是否为 QuadPlane：若是，则垂直起飞；固定翼则使用 TAKEOFF 模式（{{alt}} m）",
       "pauseInPlace": "原地停止并保持在 {{mode}}；点击“继续”后继续飞行",
       "pauseMission": "{{from}} → {{to}}：停止；点击“继续”恢复任务",
+      "pauseMissionDone": "{{from}} → {{to}}：停下。任务已完成，没有可继续的内容",
       "continueInPlace": "在 {{mode}} 中继续飞行",
       "continueMode": "{{from}} → {{to}}：从第 {{n}} 项恢复任务",
       "climbTo": "从 {{from}} m 爬升到此处的 {{alt}} m，然后保持",

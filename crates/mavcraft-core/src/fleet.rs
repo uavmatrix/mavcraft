@@ -401,6 +401,8 @@ pub struct FleetVehicle {
     pub origin_alt: f32,
     pub has_origin: bool,
     pub wp_current: u16,
+    /// MISSION_CURRENT.mission_state (5 = flown to the end; 0 unknown).
+    pub mission_state: u8,
     pub wp_dist: f32,
     /// Map direction lines: desired heading and bearing to the waypoint
     /// (NAV_CONTROLLER_OUTPUT), and GPS course over ground.
@@ -434,6 +436,13 @@ fn enum_name<T: Serialize>(v: &T) -> String {
 
 /// Armed and above 1 m or moving: flying (or driving). Used to refuse a
 /// disarm in the air and to skip takeoffs of vehicles already up.
+/// A "PreArm: ..." refusal shown for a vehicle that has armed since: it no
+/// longer holds (the fleet row would say "PreArm: GPS 1: Bad fix" on a
+/// vehicle flying its mission for up to 30 s).
+fn stale_prearm(text: &str, armed: bool) -> bool {
+    armed && text.starts_with("PreArm")
+}
+
 pub fn airborne(t: &Telemetry) -> bool {
     t.armed && (t.alt_rel > 1.0 || t.groundspeed > 1.0)
 }
@@ -1463,6 +1472,7 @@ impl Gcs {
                     origin_alt: t.origin_alt,
                     has_origin: t.has_origin,
                     wp_current: t.wp_current,
+                    mission_state: t.mission_state,
                     wp_dist: t.wp_dist,
                     nav_bearing: t.nav_bearing,
                     target_bearing: t.target_bearing,
@@ -1477,6 +1487,7 @@ impl Gcs {
                         .warning
                         .as_ref()
                         .filter(|w| w.0.elapsed() < Duration::from_secs(30))
+                        .filter(|w| !stale_prearm(&w.1, t.armed))
                         .map(|w| w.1.clone()),
                     named: e.state.latest.named_values(named_age),
                 }
@@ -2710,10 +2721,21 @@ impl Gcs {
                 }
                 let hold =
                     hold_mode(v.fw, v.class).ok_or_else(|| Error::NotForVehicle("hold".into()))?;
-                let pause = autopilot::pause_method(v.kind, &tel.mode)
+                let mut pause = autopilot::pause_method(v.kind, &tel.mode)
                     .ok_or_else(|| Error::NotForVehicle("pause".into()))?;
                 if self.fleet_paused(sys).is_some() {
                     return Ok(Outcome::Skipped("alreadyPaused"));
+                }
+                // A finished mission has nothing to resume: going back to the
+                // mission mode would start it again from item 1, so Pause
+                // only holds and Continue isn't offered.
+                let finished = tel.mission_state == autopilot::MISSION_STATE_COMPLETE;
+                // Nothing left to pause in place either: just hold.
+                if finished
+                    && autopilot::auto_mode(v.fw, v.class)
+                        .is_some_and(|m| tel.mode.eq_ignore_ascii_case(m))
+                {
+                    pause = autopilot::Pause::HoldMode { resumable: false };
                 }
                 let how = match pause {
                     autopilot::Pause::Command => {
@@ -2732,8 +2754,9 @@ impl Gcs {
                                 // Continue can only go back to the mission:
                                 // a Guided target isn't kept.
                                 let auto = autopilot::auto_mode(v.fw, v.class);
-                                auto.is_some_and(|m| tel.mode.eq_ignore_ascii_case(m))
-                                    .then_some(PauseHow::Mode)
+                                (!finished
+                                    && auto.is_some_and(|m| tel.mode.eq_ignore_ascii_case(m)))
+                                .then_some(PauseHow::Mode)
                             }
                             Err(e) => return Err(e),
                         }
@@ -2743,7 +2766,7 @@ impl Gcs {
                             return Ok(Outcome::Skipped("alreadyInMode"));
                         }
                         self.mode_to(job, &v, hold)?;
-                        resumable.then_some(PauseHow::Mode)
+                        (resumable && !finished).then_some(PauseHow::Mode)
                     }
                 };
                 if let Some(how) = how {
@@ -4238,6 +4261,13 @@ fn wait_fleet<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prearm_warning_goes_once_armed() {
+        assert!(stale_prearm("PreArm: GPS 1: Bad fix", true));
+        assert!(!stale_prearm("PreArm: GPS 1: Bad fix", false));
+        assert!(!stale_prearm("Battery 1 is low", true));
+    }
 
     #[test]
     fn loiter_radius_values() {

@@ -2907,12 +2907,11 @@
     "mavlink_port": "Den porten bär MAVLink. Att öppna den skulle bryta länken som går över den.",
     "fw_no_dfu": "Inget kort i DFU-läge visade sig. Dra ur det, håll in BOOT-knappen, sätt i USB-kabeln, släpp sedan och försök igen. Vissa kort behöver i stället att BOOT-plattorna bryggas, och vissa USB-kablar bär bara ström.",
     "fw_dfu_access": "Kortet är i DFU-läge men den här datorn tillåter inte appen att öppna det ({{detail}}). På Windows installera WinUSB-drivrutinen med Zadig; på Linux lägg till udev-regeln som visas under kortet. Försök sedan igen.",
+    "fw_dfu_many": "Fler än ett kort är i DFU-läge. Koppla från de andra och försök igen.",
     "fw_dfu": "DFU-skrivningen stoppades ({{detail}}). Sätt kortet i DFU-läge igen (håll BOOT medan du sätter i kabeln) och tryck på Installera. Chipets DFU-bootloader kan inte skadas.",
     "bad_param_value": "Värdet godtogs inte",
     "param_not_stored": "Farkosten behöll inte det nya värdet",
-    "vehicle_moved": "Joysticken flyttades till en annan farkost. Dra igen för den",
-    "fw_dfu_one": "Mer än ett kort är i DFU-läge. Dra ur de andra och försök igen.",
-    "fw_dfu_other": "Mer än ett kort är i DFU-läge. Dra ur de andra och försök igen."
+    "vehicle_moved": "Joysticken flyttades till en annan farkost. Dra igen för den"
   },
   "field": {
     "airspeed": "Lufthastighet",
@@ -4369,6 +4368,7 @@
       "takeoffPlaneCheckArmed": "Kontrollerar om det är en QuadPlane: lyfter lodrätt, ett flygplan använder TAKEOFF-läge ({{alt}} m)",
       "pauseInPlace": "Stannar där den är och stannar i {{mode}}; Fortsätt flyger vidare",
       "pauseMission": "{{from}} → {{to}}: stannar; Fortsätt återupptar uppdraget",
+      "pauseMissionDone": "{{from}} → {{to}}: stannar. Uppdraget är klart, så det finns inget att fortsätta",
       "continueInPlace": "Flyger vidare i {{mode}}",
       "continueMode": "{{from}} → {{to}}: återupptar uppdraget vid objekt {{n}}",
       "climbTo": "Klättrar från {{from}} m till {{alt}} m här och håller sedan",

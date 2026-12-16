@@ -2895,11 +2895,11 @@
     "mavlink_port": "Cổng đó mang MAVLink. Mở nó sẽ làm đứt kết nối chạy qua cổng này.",
     "fw_no_dfu": "Không thấy bo mạch nào ở chế độ DFU. Rút ra, giữ nút BOOT, cắm cáp USB vào, rồi thả tay và thử lại. Một số bo mạch cần nối hai chân BOOT thay thế, và một số cáp USB chỉ truyền điện.",
     "fw_dfu_access": "Bo mạch đang ở chế độ DFU nhưng máy tính này không cho ứng dụng mở nó ({{detail}}). Trên Windows, cài driver WinUSB bằng Zadig; trên Linux, thêm quy tắc udev hiển thị dưới bo mạch. Sau đó thử lại.",
+    "fw_dfu_many": "Có nhiều hơn một bo mạch đang ở chế độ DFU. Rút các bo mạch khác ra rồi thử lại.",
     "fw_dfu": "Ghi DFU đã dừng ({{detail}}). Đưa bo mạch vào chế độ DFU lần nữa (giữ BOOT khi cắm) và nhấn Cài đặt. Bootloader DFU của chip không thể bị hỏng.",
     "bad_param_value": "Giá trị không được chấp nhận",
     "param_not_stored": "Phương tiện không giữ lại giá trị mới",
-    "vehicle_moved": "Joystick đã chuyển sang phương tiện khác. Trượt lại cho phương tiện đó",
-    "fw_dfu_other": "Có nhiều hơn một bo mạch ở chế độ DFU. Rút các bo mạch khác ra và thử lại."
+    "vehicle_moved": "Joystick đã chuyển sang phương tiện khác. Trượt lại cho phương tiện đó"
   },
   "field": {
     "airspeed": "Tốc độ không khí",
@@ -4354,6 +4354,7 @@
       "takeoffPlaneCheckArmed": "Kiểm tra xem có phải QuadPlane không: nó cất cánh thẳng đứng, máy bay dùng chế độ TAKEOFF ({{alt}} m)",
       "pauseInPlace": "Dừng tại chỗ và ở lại {{mode}}; Tiếp tục để bay tiếp",
       "pauseMission": "{{from}} → {{to}}: dừng; Tiếp tục để chạy tiếp nhiệm vụ",
+      "pauseMissionDone": "{{from}} → {{to}}: dừng lại. Nhiệm vụ đã xong nên không còn gì để tiếp tục",
       "continueInPlace": "Bay tiếp ở {{mode}}",
       "continueMode": "{{from}} → {{to}}: tiếp tục nhiệm vụ từ mục {{n}}",
       "climbTo": "Leo từ {{from}} m lên {{alt}} m tại đây, rồi giữ",

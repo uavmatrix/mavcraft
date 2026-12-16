@@ -2895,11 +2895,11 @@
     "mavlink_port": "Port itu membawa MAVLink. Membukanya akan memutuskan pautan yang berjalan di atasnya.",
     "fw_no_dfu": "Tiada papan dalam mod DFU dikesan. Cabut, tahan butang BOOT, pasang kabel USB, kemudian lepaskan dan cuba lagi. Sesetengah papan memerlukan pad BOOT disambungkan, dan sesetengah kabel USB hanya membawa kuasa.",
     "fw_dfu_access": "Papan berada dalam mod DFU tetapi komputer ini tidak membenarkan aplikasi membukanya ({{detail}}). Pada Windows pasang pemacu WinUSB dengan Zadig; pada Linux tambah peraturan udev yang ditunjukkan di bawah papan. Kemudian cuba lagi.",
+    "fw_dfu_many": "Lebih daripada satu papan dalam mod DFU. Cabut yang lain dan cuba lagi.",
     "fw_dfu": "Penulisan DFU terhenti ({{detail}}). Letakkan papan dalam mod DFU semula (tahan BOOT semasa memasang) dan tekan Pasang. Bootloader DFU cip tidak boleh rosak.",
     "bad_param_value": "Nilai tidak diterima",
     "param_not_stored": "Kenderaan tidak mengekalkan nilai baharu",
-    "vehicle_moved": "Joystick beralih ke kenderaan lain. Leret semula untuk kenderaan itu",
-    "fw_dfu_other": "Lebih daripada satu papan berada dalam mod DFU. Cabut yang lain dan cuba lagi."
+    "vehicle_moved": "Joystick beralih ke kenderaan lain. Leret semula untuk kenderaan itu"
   },
   "field": {
     "airspeed": "Kelajuan udara",
@@ -4354,6 +4354,7 @@
       "takeoffPlaneCheckArmed": "Semak sama ada ia QuadPlane: ia berlepas secara menegak, kapal terbang menggunakan mod TAKEOFF ({{alt}} m)",
       "pauseInPlace": "Berhenti di tempatnya dan kekal dalam {{mode}}; Teruskan akan terbang semula",
       "pauseMission": "{{from}} → {{to}}: berhenti; Teruskan menyambung semula misi",
+      "pauseMissionDone": "{{from}} → {{to}}: berhenti. Misinya sudah tamat, jadi tiada apa untuk diteruskan",
       "continueInPlace": "Terbang terus dalam {{mode}}",
       "continueMode": "{{from}} → {{to}}: menyambung semula misi pada item {{n}}",
       "climbTo": "Naik dari {{from}} m ke {{alt}} m di sini, kemudian kekal",

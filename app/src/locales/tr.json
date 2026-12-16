@@ -2908,12 +2908,11 @@
     "mavlink_port": "Bu port MAVLink taşıyor. Açmak üzerinden geçen bağlantıyı keser.",
     "fw_no_dfu": "DFU modundaki bir kart görünmedi. Fişini çekin, BOOT düğmesini basılı tutun, USB kablosunu takın, sonra bırakıp yeniden deneyin. Bazı kartlarda bunun yerine BOOT pedlerinin köprülenmesi gerekir ve bazı USB kabloları yalnızca güç taşır.",
     "fw_dfu_access": "Kart DFU modunda, ama bu bilgisayar uygulamanın onu açmasına izin vermiyor ({{detail}}). Windows'ta Zadig ile WinUSB sürücüsünü kurun; Linux'ta kartın altında gösterilen udev kuralını ekleyin. Sonra yeniden deneyin.",
+    "fw_dfu_many": "Birden fazla kart DFU modunda. Diğerlerini çıkarın ve tekrar deneyin.",
     "fw_dfu": "DFU yazma durdu ({{detail}}). Kartı yeniden DFU moduna alın (takarken BOOT'u basılı tutun) ve Kur'a basın. Çipin DFU önyükleyicisi zarar göremez.",
     "bad_param_value": "Değer kabul edilmedi",
     "param_not_stored": "Araç yeni değeri tutmadı",
-    "vehicle_moved": "Joystick başka bir araca geçti. Onun için yeniden kaydırın",
-    "fw_dfu_one": "DFU modunda birden fazla kart var. Diğerlerini çıkarın ve yeniden deneyin.",
-    "fw_dfu_other": "DFU modunda birden fazla kart var. Diğerlerini çıkarın ve yeniden deneyin."
+    "vehicle_moved": "Joystick başka bir araca geçti. Onun için yeniden kaydırın"
   },
   "field": {
     "airspeed": "Hava hızı",
@@ -4370,6 +4369,7 @@
       "takeoffPlaneCheckArmed": "QuadPlane olup olmadığını kontrol eder: dikey kalkar; uçak TAKEOFF modunu kullanır ({{alt}} m)",
       "pauseInPlace": "Olduğu yerde durur ve {{mode}} modunda kalır; Devam ederse uçmaya devam eder",
       "pauseMission": "{{from}} → {{to}}: durur; Devam görevi sürdürür",
+      "pauseMissionDone": "{{from}} → {{to}}: durur. Görevi bitti, devam ettirilecek bir şey yok",
       "continueInPlace": "{{mode}} modunda uçmaya devam eder",
       "continueMode": "{{from}} → {{to}}: görevi {{n}}. öğeden sürdürür",
       "climbTo": "Buradan {{from}} m'den {{alt}} m'ye tırmanır, sonra tutar",

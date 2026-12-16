@@ -2908,12 +2908,11 @@
     "mavlink_port": "Die poort voert MAVLink. Openen verbreekt de verbinding die erover loopt.",
     "fw_no_dfu": "Er is geen board in DFU-modus gevonden. Haal de kabel eruit, houd de BOOT-knop ingedrukt, steek de USB-kabel in, laat daarna los en probeer het opnieuw. Sommige boards hebben in plaats daarvan de BOOT-pads nodig die overbrugd worden, en sommige USB-kabels leveren alleen stroom.",
     "fw_dfu_access": "De board staat in DFU-modus, maar deze computer laat de app hem niet openen ({{detail}}). Installeer op Windows het WinUSB-stuurprogramma met Zadig; op Linux voeg je de udev-regel toe die onder de board staat. Probeer het daarna opnieuw.",
+    "fw_dfu_many": "Meer dan één board staat in DFU-modus. Koppel de andere los en probeer het opnieuw.",
     "fw_dfu": "DFU-schrijven gestopt ({{detail}}). Zet de board opnieuw in DFU-modus (houd BOOT ingedrukt terwijl je hem aansluit) en druk op Installeren. De DFU-bootloader van de chip kan niet beschadigd raken.",
     "bad_param_value": "Waarde niet geaccepteerd",
     "param_not_stored": "Het voertuig heeft de nieuwe waarde niet bewaard",
-    "vehicle_moved": "De joystick is naar een ander voertuig gegaan. Schuif opnieuw voor dat voertuig",
-    "fw_dfu_one": "Meer dan één board staat in DFU-modus. Haal de andere eruit en probeer het opnieuw.",
-    "fw_dfu_other": "Meer dan één board staat in DFU-modus. Haal de andere eruit en probeer het opnieuw."
+    "vehicle_moved": "De joystick is naar een ander voertuig gegaan. Schuif opnieuw voor dat voertuig"
   },
   "field": {
     "airspeed": "Luchtsnelheid",
@@ -4370,6 +4369,7 @@
       "takeoffPlaneCheckArmed": "Controleert of het een QuadPlane is: het stijgt verticaal op, een vliegtuig gebruikt de TAKEOFF-modus ({{alt}} m)",
       "pauseInPlace": "Stopt waar het is en blijft in {{mode}}; Doorgaan vliegt verder",
       "pauseMission": "{{from}} → {{to}}: stopt; Doorgaan hervat de missie",
+      "pauseMissionDone": "{{from}} → {{to}}: stopt. De missie is klaar, dus er valt niets te hervatten",
       "continueInPlace": "Vliegt verder in {{mode}}",
       "continueMode": "{{from}} → {{to}}: hervat de missie bij item {{n}}",
       "climbTo": "Klimt hier van {{from}} m naar {{alt}} m, daarna houdt het de hoogte",

@@ -173,6 +173,17 @@ export function hasVehicleName(sysid: number) {
   return !!useApp.getState().settings.vehicleMeta[sysid]?.name;
 }
 
+/**
+ * Whether the map labels its vehicles at all, from the "Vehicle label" setting:
+ * "With a fleet" also labels a lone vehicle the user gave a name. `activeSysid`:
+ * the active vehicle, if any. Every map (2D, 3D, pop-out) asks the same.
+ */
+export function vehicleLabelsShown(activeSysid?: number) {
+  const s = useApp.getState().settings;
+  if (s.vehicleLabelFields.length === 0) return false;
+  return s.vehicleLabel === "always" || (s.vehicleLabel === "fleet" && (fleetLive.vehicles.length >= 2 || (activeSysid !== undefined && hasVehicleName(activeSysid))));
+}
+
 export function vehicleName(sysid: number) {
   const meta = useApp.getState().settings.vehicleMeta[sysid];
   if (meta?.name) return meta.name;

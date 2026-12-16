@@ -814,9 +814,12 @@ export class Scene3D {
         this.home.show = true;
       }
     }
-    if (!this.vehicle.show && this.camera !== "pilot" && !this.opts.fpv) {
-      this.vehicle.show = true;
-      this.vehicleTag.show = true;
+    if (!this.vehicle.show && this.camera !== "pilot" && !this.opts.fpv) this.vehicle.show = true;
+    // No tag when the "Vehicle label" setting hides labels (an empty tag would still draw its plate).
+    const tagShown = this.vehicle.show && tag !== "";
+    if (this.vehicleTag.show !== tagShown) {
+      this.vehicleTag.show = tagShown;
+      scene.requestRender();
     }
     // The icon points along the heading as seen on screen.
     this.vehicle.rotation = -CMath.toRadians(v.hdg) + scene.camera.heading;
@@ -925,7 +928,12 @@ export class Scene3D {
         changed = true;
       }
       e.b.rotation = -CMath.toRadians(v.heading) + this.widget.scene.camera.heading;
-      e.l.text = labelOf(v);
+      const label = labelOf(v);
+      if (e.l.text !== label || e.l.show !== (label !== "")) {
+        e.l.text = label;
+        e.l.show = label !== "";
+        changed = true;
+      }
     }
     for (const [id, e] of this.fleetB) {
       if (seen.has(id)) continue;
