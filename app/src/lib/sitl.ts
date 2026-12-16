@@ -463,7 +463,11 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null): Missi
   if (missingTakeoff(plan, "ardupilot", cls === "plane" || cls === "vtol" ? "plane" : "copter")) {
     out = withTakeoff(plan, "ardupilot", cls === "vtol");
     // The Plan shows what the simulator flies, when it shows this plan.
-    if (app.mission.length > 1 && sameRoute(app.mission, plan)) app.set({ mission: out, missionDirty: true });
+    if (app.mission.length > 1 && sameRoute(app.mission, plan)) {
+      // Row 1 is the new takeoff: the picked row moves down with its item.
+      const sel = app.selectedWp;
+      app.set({ mission: out, missionDirty: true, selectedWp: sel !== null && sel >= 1 ? sel + 1 : sel });
+    }
     app.toast("info", i18n.t("sim.addedTakeoff", { alt: out[1].z }));
   }
   void firstGroundHit(out, groundElevation).then((hit) => {

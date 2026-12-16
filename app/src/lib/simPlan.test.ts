@@ -1,0 +1,43 @@
+// Plan › Fly in simulator adds a takeoff as row 1: the row picked in the
+// Plan view moves down with its item.
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
+vi.mock("./offline", () => ({ groundElevation: async () => 10 }));
+
+import type { MissionItem } from "./core";
+import { useApp } from "./store";
+import { prepareSimPlan } from "./sitl";
+
+const item = (seq: number, command: number, x = 0, y = 0, frame = 3): MissionItem => ({ seq, frame, command, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z: 30 });
+// Home and three waypoints, no takeoff.
+const plan = [item(0, 16, 59.9, 10.7, 0), item(1, 16, 59.901, 10.7), item(2, 16, 59.902, 10.7), item(3, 16, 59.903, 10.7)];
+
+function run(selectedWp: number | null, shown: MissionItem[] = plan) {
+  useApp.setState({ mission: shown, missionDirty: false, selectedWp });
+  const out = prepareSimPlan(plan, "multirotor");
+  return { out, selectedWp: useApp.getState().selectedWp, mission: useApp.getState().mission };
+}
+
+describe("Fly in simulator adds a takeoff", () => {
+  it("moves the picked waypoint's row down with it", () => {
+    const r = run(3);
+    expect(r.out[1].command).toBe(22);
+    expect(r.mission).toBe(r.out);
+    expect(r.selectedWp).toBe(4);
+    expect(r.mission[r.selectedWp!].x).toBe(plan[3].x);
+  });
+
+  it("keeps no selection and a selected home as they are", () => {
+    expect(run(null).selectedWp).toBeNull();
+    expect(run(0).selectedWp).toBe(0);
+  });
+
+  it("leaves the Plan alone when it shows another route", () => {
+    const other = [plan[0], item(1, 16, 50, 5)];
+    const r = run(1, other);
+    expect(r.mission).toBe(other);
+    expect(r.selectedWp).toBe(1);
+  });
+});
