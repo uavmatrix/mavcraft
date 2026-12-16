@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = bay vòng, 0 = hạ cánh ngay",
     "px4RtlType": "Đường quay về",
     "noBattMonitor": "Chưa thiết lập bộ giám sát pin (BATT_MONITOR là 0), nên phương tiện không có ngưỡng pin để đặt. Hãy bật bộ giám sát trong Thiết lập, rồi tải lại tham số.",
-    "noBattParams": "Phương tiện không báo cáo tham số failsafe pin nào."
+    "noBattParams": "Phương tiện không báo cáo tham số failsafe pin nào.",
+    "shortAction": "Hành động failsafe ngắn",
+    "shortTimeout": "Failsafe ngắn sau",
+    "longAction": "Hành động failsafe dài",
+    "longTimeout": "Failsafe dài sau",
+    "roverAction": "Hành động failsafe",
+    "roverActionHelp": "Khi mất radio hoặc GCS",
+    "roverTimeout": "Failsafe sau",
+    "planeGcsHelp": "Chạy failsafe dài ở trên, sau thời gian trễ của nó",
+    "planeRtlAltHelp": "Trên điểm home; −1 giữ độ cao hiện tại",
+    "rtlRadius": "Bán kính bay vòng tại home",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; giá trị âm bay vòng ngược chiều kim đồng hồ"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1681,6 +1692,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Tùy chỉnh…",
     "stalled": "Không có hình trong vài giây",
+    "tooMany": "Đã dừng: có quá nhiều luồng video mở cùng lúc. Hãy đóng một luồng rồi mở lại luồng này",
     "senders": {
       "notice": "{{count}} nguồn video trên cổng {{port}}",
       "pick": "Chọn nguồn gửi để hiện",

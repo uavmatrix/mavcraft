@@ -4,7 +4,9 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined), C
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 import type { Param, Telemetry } from "./core";
-import { computeChecklist, defaultItems, evaluate, moveItem, notePrearmMessages, profileOf, resetPrearm } from "./preflight";
+import { UNIT_PRESETS } from "./units";
+import { computeChecklist, defaultItems, evaluate, freshPrearm, moveItem, notePrearmMessages, profileOf, resetPrearm, startPreflight, toggleTick, usePreflight } from "./preflight";
+import { useApp, vehicleSwitches } from "./store";
 
 const good: Telemetry = {
   sysid: 1, compid: 1, firmware: "ardupilot", class: "copter", mav_type: 2, armed: false, custom_mode: 5, mode: "LOITER",
@@ -72,6 +74,15 @@ describe("preflight checks", () => {
     expect(r.level).toBe("bad");
     expect(r.detail).toContain("Accel");
     expect(evaluate("prearm", px4, undefined, { ...ctx, now: 60_000 }).level).toBe("unknown");
+  });
+
+  it("shows the altitude check in the user's altitude unit", () => {
+    const ft = UNIT_PRESETS.imperial;
+    const r = evaluate("alt", { ...good, alt_rel: 1 }, 5, { ...ctx, units: ft });
+    expect(r.level).toBe("ok");
+    expect(r.value).toBe("3.3 ft");
+    expect(r.rule).toBe("< 16.4 ft");
+    expect(evaluate("alt", { ...good, alt_rel: 1 }, 5, { ...ctx, units: UNIT_PRESETS.metric }).rule).toBe("< 5 m");
   });
 
   it("still sees new PreArm messages once the list is full (oldest dropped)", () => {
@@ -143,5 +154,29 @@ describe("maintenance row", () => {
     expect(evaluate("maintenance", null, undefined, { ...ctx, maintenance: null }).level).toBe("unknown");
     const c = computeChecklist("copter", [{ id: "a.maintenance", kind: "auto", check: "maintenance" }], good, {}, { ...ctx, maintenance: m });
     expect(c.complete).toBe(true);
+  });
+});
+
+describe("preflight with several drones", () => {
+  it("starts afresh when another drone becomes active", () => {
+    startPreflight();
+    useApp.setState({ t: { ...good, sysid: 1 } });
+    toggleTick("m.props");
+    useApp.setState({ messages: [{ severity: 2, text: "PreArm: Compass not calibrated", t_ms: 1 }] });
+    expect(usePreflight.getState().ticked).toEqual({ "m.props": true });
+    expect(freshPrearm()).toContain("Compass");
+    // The fleet switch (fleet.ts) bumps vehicleSwitches and clears t, then the
+    // other drone's messages may load before its telemetry arrives.
+    vehicleSwitches.n++;
+    useApp.setState({ t: null });
+    expect(usePreflight.getState().ticked).toEqual({});
+    expect(freshPrearm()).toBeNull();
+    useApp.setState({ messages: [{ severity: 2, text: "PreArm: Throttle below failsafe", t_ms: 5 }] });
+    useApp.setState({ t: { ...good, sysid: 2 } });
+    expect(freshPrearm()).toContain("Throttle");
+    // The same drone's telemetry again keeps what was ticked.
+    toggleTick("m.props");
+    useApp.setState({ t: { ...good, sysid: 2, seq: 2 } });
+    expect(usePreflight.getState().ticked).toEqual({ "m.props": true });
   });
 });

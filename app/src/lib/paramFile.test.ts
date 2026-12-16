@@ -20,7 +20,7 @@ describe("parseParamFile", () => {
       ["FRAME_CLASS", 1],
       ["ANGLE_MAX", 3000],
       ["RTL_ALT_M", 25.5],
-      ["ATC_RAT_RLL_P", 0.135],
+      ["atc_rat_rll_p", 0.135],
     ]);
     expect(f.bad).toEqual([7, 8, 9]);
   });
@@ -69,6 +69,25 @@ describe("diffParams", () => {
     expect(holdFor("BAR", { g: "", t: "f", cal: 1 })).toBe("calibration");
     expect(holdFor("COMPASS_DEV_ID2")).toBe("readOnly");
     expect(holdFor("FRAME_CLASS")).toBeUndefined();
+  });
+
+  it("matches names in any case, ACFLY's mixed-case ones too", () => {
+    const acfly = { Sf_SfRtMode: { value: 0 }, Init_Boot_Count: { value: 7 } };
+    const rows = diffParams(parseParamFile("Sf_SfRtMode,1\nInit_Boot_Count,7\n").values, acfly, null, "px4");
+    expect(rows.map((r) => [r.name, r.status])).toEqual([
+      ["Init_Boot_Count", "same"],
+      ["Sf_SfRtMode", "changed"],
+    ]);
+    const lower = diffParams(parseParamFile("atc_rat_rll_p,0.2\nrtl_alt,2500\n").values, vehicle, null, "ardupilot");
+    const by = Object.fromEntries(lower.map((r) => [r.name, r]));
+    expect(by.ATC_RAT_RLL_P).toMatchObject({ status: "changed", file: 0.2 });
+    expect(by.RTL_ALT_M).toMatchObject({ status: "changed", file: 25 });
+  });
+
+  it("keeps the last line for a name written in two cases", () => {
+    const f = parseParamFile("FRAME_CLASS,1\nframe_class,2\nFRAME_CLASS,3\n");
+    expect([...f.values]).toEqual([["FRAME_CLASS", 3]]);
+    expect(diffParams(f.values, vehicle, null, "ardupilot").find((r) => r.name === "FRAME_CLASS")).toMatchObject({ file: 3 });
   });
 
   it("does not rename on PX4", () => {

@@ -236,7 +236,18 @@
     "px4LandDelayHelp": "−1 = mantener posición, 0 = aterrizar de inmediato",
     "px4RtlType": "Trayectoria de regreso",
     "noBattMonitor": "No hay monitor de batería configurado (BATT_MONITOR es 0), así que no hay umbrales de batería. Activa un monitor en Configuración y vuelve a cargar los parámetros.",
-    "noBattParams": "El vehículo no informa parámetros de failsafe de batería."
+    "noBattParams": "El vehículo no informa parámetros de failsafe de batería.",
+    "shortAction": "Acción del failsafe corto",
+    "shortTimeout": "Failsafe corto tras",
+    "longAction": "Acción del failsafe largo",
+    "longTimeout": "Failsafe largo tras",
+    "roverAction": "Acción de failsafe",
+    "roverActionHelp": "Al perder la radio o la GCS",
+    "roverTimeout": "Failsafe tras",
+    "planeGcsHelp": "Ejecuta el failsafe largo de arriba, tras su retardo",
+    "planeRtlAltHelp": "Sobre el punto de inicio; −1 mantiene la altitud actual",
+    "rtlRadius": "Radio de espera en el punto de inicio",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negativo gira en sentido antihorario"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1632,6 +1643,7 @@
     "menuVideo": "Vídeo",
     "aspectCustomMenu": "Personalizada…",
     "stalled": "Sin imagen desde hace unos segundos",
+    "tooMany": "Detenido: había demasiados vídeos abiertos a la vez. Cierra uno y vuelve a abrir este",
     "senders": {
       "notice": "{{count}} fuentes de vídeo en el puerto {{port}}",
       "pick": "Elegir qué emisor mostrar",

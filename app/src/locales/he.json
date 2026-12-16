@@ -132,5 +132,7 @@
     "needsWindows": "האפליקציה צריכה Microsoft Edge WebView2 בגרסה {{min}} ומעלה. במכשיר הזה מותקנת גרסה {{version}}.",
     "fixAndroid": "פתחו את Google Play, חפשו ‏“Android System WebView” ועדכנו אותו (וגם את Chrome), ואז הפעילו שוב את האפליקציה.",
     "fixWindows": "התקינו או עדכנו את Microsoft Edge WebView2 Runtime, ואז הפעילו שוב את האפליקציה."
-  }
+  },
+  "failsafe": {"shortAction": "פעולת failsafe קצר", "shortTimeout": "failsafe קצר אחרי", "longAction": "פעולת failsafe ארוך", "longTimeout": "failsafe ארוך אחרי", "roverAction": "פעולת failsafe", "roverActionHelp": "באובדן רדיו או GCS", "roverTimeout": "failsafe אחרי", "planeGcsHelp": "מפעיל את ה-failsafe הארוך שלמעלה, אחרי ההשהיה שלו", "planeRtlAltHelp": "מעל הבית; ‎−1 שומר על הגובה הנוכחי", "rtlRadius": "רדיוס הקפה מעל הבית", "rtlRadiusHelp": "0 = WP_LOITER_RAD; ערך שלילי מקיף נגד כיוון השעון"},
+  "video": { "tooMany": "נעצר: יותר מדי זרמי וידאו היו פתוחים בבת אחת. סגרו אחד ואז פתחו את זה שוב" }
 }

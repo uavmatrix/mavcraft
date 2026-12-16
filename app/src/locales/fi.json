@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = kiertää, 0 = laskeutuu heti",
     "px4RtlType": "Paluureitti",
     "noBattMonitor": "Akkuvalvontaa ei ole asetettu (BATT_MONITOR on 0), joten ilma-aluksella ei ole akkurajoja asetettavaksi. Kytke valvonta päälle kohdassa Setup ja lataa parametrit uudelleen.",
-    "noBattParams": "Ilma-alus ei ilmoita akun failsafe-parametreja."
+    "noBattParams": "Ilma-alus ei ilmoita akun failsafe-parametreja.",
+    "shortAction": "Lyhyen failsafen toiminto",
+    "shortTimeout": "Lyhyt failsafe kun kulunut",
+    "longAction": "Pitkän failsafen toiminto",
+    "longTimeout": "Pitkä failsafe kun kulunut",
+    "roverAction": "Failsafe-toiminto",
+    "roverActionHelp": "Kun radio- tai GCS-yhteys katkeaa",
+    "roverTimeout": "Failsafe kun kulunut",
+    "planeGcsHelp": "Käynnistää yllä olevan pitkän failsafen sen viiveen jälkeen",
+    "planeRtlAltHelp": "Kodin yläpuolella; −1 pitää nykyisen korkeuden",
+    "rtlRadius": "Kiertosäde kodin yllä",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negatiivinen kiertää vastapäivään"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1681,6 +1692,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Mukautettu…",
     "stalled": "Ei kuvaa muutamaan sekuntiin",
+    "tooMany": "Pysäytetty: liian monta videostreamia oli auki yhtä aikaa. Sulje yksi ja avaa tämä sitten uudelleen",
     "senders": {
       "notice": "{{count}} videolähdettä portissa {{port}}",
       "pick": "Näytä, mikä lähettäjä",

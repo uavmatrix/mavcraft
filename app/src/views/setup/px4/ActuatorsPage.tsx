@@ -14,6 +14,7 @@ import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { usePx4EscCal } from "./SensorPages";
 import { cancelCalibration } from "../../../lib/calCancel";
 import { burstOnVehicle, stopThenRelease } from "../../../lib/setupVehicle";
+import { px4OutputList, pwmPrefix } from "../../../lib/px4Outputs";
 
 /** PX4 output function numbers (PWM_MAIN_FUNCn): motors are 101..112. */
 const MOTOR1 = 101;
@@ -22,7 +23,11 @@ export function Px4ActuatorsPage() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
   const params = useApp((s) => s.params);
-  const funcLabels = usePx4Meta((s) => s.params?.PWM_MAIN_FUNC1?.v);
+  const mainLabels = usePx4Meta((s) => s.params?.PWM_MAIN_FUNC1?.v);
+  const meta = usePx4Meta((s) => s.params);
+  // Every output group the board has: MAIN, AUX (FMU outputs on boards with an
+  // I/O processor), CAN ESCs and servos and so on. Live values are MAIN only.
+  const allOutputs = px4OutputList(params);
   const armed = useVehicle((v) => v.armed, false);
   const layout = rotorLayout(params);
   const motors = params.CA_ROTOR_COUNT?.value ?? layout?.length ?? 4;
@@ -135,7 +140,12 @@ export function Px4ActuatorsPage() {
         </div>
       </div>
 
+      {/* Output functions and rotor geometry change the mixer at once: moving a
+          motor's output or its position in flight loses that motor. Like the
+          stick mapping on the Radio page, they wait until the vehicle is disarmed. */}
+      <fieldset disabled={armed} className="min-w-0">
       <SectionTitle>{t("setup.px4.act.outputs")}</SectionTitle>
+      {armed && <p className="px-3 pb-1 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       <div className="mx-3 rounded-lg border border-line">
         <div className="grid grid-cols-[52px_1fr_110px_42px] gap-2 px-2 py-1 text-[10px] text-dim border-b border-line">
           <span>{t("setup.px4.act.output")}</span>
@@ -143,13 +153,16 @@ export function Px4ActuatorsPage() {
           <span>{t("setup.px4.act.live")}</span>
           <span className="text-end">µs</span>
         </div>
-        {outputs.length === 0 && <p className="px-2 py-1.5 text-[11.5px] text-dim">{t("setup.px4.act.noOutputs")}</p>}
-        {outputs.map((n) => {
-          const name = `PWM_MAIN_FUNC${n}`;
-          const v = params[name].value;
+        {allOutputs.length === 0 && <p className="px-2 py-1.5 text-[11.5px] text-dim">{t("setup.px4.act.noOutputs")}</p>}
+        {allOutputs.map(({ param: name, group, n }) => {
+          const v = params[name]!.value;
+          const main = group === "MAIN";
+          const funcLabels = meta?.[name]?.v ?? mainLabels;
           return (
-            <div key={n} className="grid grid-cols-[52px_1fr_110px_42px] gap-2 items-center px-2 h-[26px] border-b border-line/40 last:border-0">
-              <span className="text-[11px] num text-muted">MAIN {n}</span>
+            <div key={name} className="grid grid-cols-[52px_1fr_110px_42px] gap-2 items-center px-2 h-[26px] border-b border-line/40 last:border-0">
+              <span className="text-[11px] num text-muted truncate" title={`${group} ${n}`}>
+                {group} {n}
+              </span>
               <select className="input h-[22px] pe-6 text-[11.5px]" value={v} onChange={(e) => run(core.setParam(name, Number(e.target.value)))}>
                 {funcLabels ? (
                   <>
@@ -167,14 +180,14 @@ export function Px4ActuatorsPage() {
               <div className="relative h-2 rounded-xs bg-raised overflow-hidden">
                 <div
                   ref={(el) => {
-                    bars.current[n] = el;
+                    if (main) bars.current[n] = el;
                   }}
                   className={`absolute inset-y-0 start-0 ${v >= MOTOR1 && v < MOTOR1 + 12 ? "bg-primary" : "bg-muted"}`}
                 />
               </div>
               <span
                 ref={(el) => {
-                  vals.current[n] = el;
+                  if (main) vals.current[n] = el;
                 }}
                 className="text-[11px] num text-end"
               >
@@ -196,6 +209,7 @@ export function Px4ActuatorsPage() {
           <Direction name={`CA_ROTOR${i}_KM`} />
         </div>
       ))}
+      </fieldset>
     </div>
   );
 }
@@ -226,11 +240,12 @@ export function Px4EscPage() {
   const { cal, mine, running, step, armed, start, t } = usePx4EscCal();
   const [safe, setSafe] = useState(propsOffSoFar);
   const params = useApp((s) => s.params);
-  const isMotor = (n: number) => {
-    const f = params[`PWM_MAIN_FUNC${n}`]?.value ?? 0;
-    return f >= MOTOR1 && f < MOTOR1 + 12;
-  };
-  const outputs = Array.from({ length: 16 }, (_, i) => i + 1).filter((n) => params[`PWM_MAIN_MIN${n}`] !== undefined && isMotor(n));
+  // Motor outputs on the PWM groups (MAIN, and AUX on boards with an I/O processor).
+  const outputs = px4OutputList(params).flatMap(({ param, group, n }) => {
+    const pre = pwmPrefix(group);
+    const f = params[param]?.value ?? 0;
+    return pre && params[`${pre}MIN${n}`] !== undefined && f >= MOTOR1 && f < MOTOR1 + 12 ? [{ pre, group, n }] : [];
+  });
   return (
     <div>
       <SectionTitle>{t("setup.esc.protocol")}</SectionTitle>
@@ -270,12 +285,14 @@ export function Px4EscPage() {
       </div>
 
       <SectionTitle>{t("setup.px4.esc.range")}</SectionTitle>
-      {outputs.map((n) => (
-        <div key={n} className="grid grid-cols-3 border-b border-line/60">
-          <div className="col-span-3 px-3 pt-1 text-[10.5px] text-dim">MAIN {n}</div>
-          <MetaParam name={`PWM_MAIN_MIN${n}`} label={t("setup.esc.pwmMin")} />
-          <MetaParam name={`PWM_MAIN_MAX${n}`} label={t("setup.esc.pwmMax")} />
-          <MetaParam name={`PWM_MAIN_DIS${n}`} label={t("setup.px4.esc.disarmed")} />
+      {outputs.map(({ pre, group, n }) => (
+        <div key={pre + n} className="grid grid-cols-3 border-b border-line/60">
+          <div className="col-span-3 px-3 pt-1 text-[10.5px] text-dim">
+            {group} {n}
+          </div>
+          <MetaParam name={`${pre}MIN${n}`} label={t("setup.esc.pwmMin")} />
+          <MetaParam name={`${pre}MAX${n}`} label={t("setup.esc.pwmMax")} />
+          <MetaParam name={`${pre}DIS${n}`} label={t("setup.px4.esc.disarmed")} />
         </div>
       ))}
     </div>

@@ -236,7 +236,18 @@
     "px4LandDelayHelp": "−1 = кружение, 0 = сразу посадка",
     "px4RtlType": "Путь возврата",
     "noBattMonitor": "Монитор батареи не настроен (BATT_MONITOR = 0), поэтому порогов батареи нет. Включите монитор в Настройке и перезагрузите параметры.",
-    "noBattParams": "Аппарат не сообщает параметры failsafe батареи."
+    "noBattParams": "Аппарат не сообщает параметры failsafe батареи.",
+    "shortAction": "Действие короткого failsafe",
+    "shortTimeout": "Короткий failsafe через",
+    "longAction": "Действие длинного failsafe",
+    "longTimeout": "Длинный failsafe через",
+    "roverAction": "Действие failsafe",
+    "roverActionHelp": "При потере радио или GCS",
+    "roverTimeout": "Failsafe через",
+    "planeGcsHelp": "Запускает длинный failsafe выше, после его задержки",
+    "planeRtlAltHelp": "Над точкой дома; −1 сохраняет текущую высоту",
+    "rtlRadius": "Радиус кружения над домом",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; отрицательное значение — против часовой стрелки"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1644,6 +1655,7 @@
     "menuVideo": "Видео",
     "aspectCustomMenu": "Своё…",
     "stalled": "Нет изображения несколько секунд",
+    "tooMany": "Остановлено: одновременно было открыто слишком много видеопотоков. Закройте один и откройте этот снова",
     "senders": {
       "notice": "Источников видео на порту {{port}}: {{count}}",
       "pick": "Выбрать источник",

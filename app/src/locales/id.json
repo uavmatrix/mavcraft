@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = loiter, 0 = land segera",
     "px4RtlType": "Jalur kembali",
     "noBattMonitor": "Pemantau baterai belum diatur (BATT_MONITOR bernilai 0), jadi kendaraan tidak punya ambang baterai untuk diatur. Nyalakan pemantau di Setup, lalu muat ulang parameter.",
-    "noBattParams": "Kendaraan tidak melaporkan parameter failsafe baterai."
+    "noBattParams": "Kendaraan tidak melaporkan parameter failsafe baterai.",
+    "shortAction": "Tindakan failsafe pendek",
+    "shortTimeout": "Failsafe pendek setelah",
+    "longAction": "Tindakan failsafe panjang",
+    "longTimeout": "Failsafe panjang setelah",
+    "roverAction": "Tindakan failsafe",
+    "roverActionHelp": "Saat radio atau GCS hilang",
+    "roverTimeout": "Failsafe setelah",
+    "planeGcsHelp": "Menjalankan failsafe panjang di atas, setelah jedanya",
+    "planeRtlAltHelp": "Di atas home; −1 mempertahankan ketinggian saat ini",
+    "rtlRadius": "Radius loiter di home",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negatif berputar berlawanan arah jarum jam"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1681,6 +1692,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Kustom…",
     "stalled": "Tidak ada gambar selama beberapa detik",
+    "tooMany": "Dihentikan: terlalu banyak stream video terbuka sekaligus. Tutup satu, lalu buka ini lagi",
     "senders": {
       "notice": "{{count}} sumber video di port {{port}}",
       "pick": "Tampilkan pengirim mana",

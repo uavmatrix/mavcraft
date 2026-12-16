@@ -236,7 +236,18 @@
     "px4LandDelayHelp": "−1 = daire çiz, 0 = hemen iniş",
     "px4RtlType": "Dönüş yolu",
     "noBattMonitor": "Batarya monitörü ayarlı değil (BATT_MONITOR 0), bu yüzden batarya eşikleri yok. Kurulum'da bir monitör açın ve parametreleri yeniden yükleyin.",
-    "noBattParams": "Araç batarya failsafe parametresi bildirmiyor."
+    "noBattParams": "Araç batarya failsafe parametresi bildirmiyor.",
+    "shortAction": "Kısa failsafe eylemi",
+    "shortTimeout": "Kısa failsafe süresi",
+    "longAction": "Uzun failsafe eylemi",
+    "longTimeout": "Uzun failsafe süresi",
+    "roverAction": "Failsafe eylemi",
+    "roverActionHelp": "Radyo veya GCS kaybında",
+    "roverTimeout": "Failsafe süresi",
+    "planeGcsHelp": "Yukarıdaki uzun failsafe'i gecikmesinden sonra çalıştırır",
+    "planeRtlAltHelp": "Evin üstünde; −1 mevcut irtifayı korur",
+    "rtlRadius": "Evde bekleme yarıçapı",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negatif saat yönünün tersine döner"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1632,6 +1643,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Özel…",
     "stalled": "Birkaç saniyedir görüntü yok",
+    "tooMany": "Durduruldu: aynı anda çok fazla video akışı açıktı. Birini kapatın, ardından bunu yeniden açın",
     "senders": {
       "notice": "{{port}} portunda {{count}} video kaynağı",
       "pick": "Gösterilecek göndericiyi seç",

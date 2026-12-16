@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = 旋回待機、0 = 直ちに着陸",
     "px4RtlType": "帰還経路",
     "noBattMonitor": "バッテリー監視が設定されていません (BATT_MONITOR が 0)。機体にはバッテリーのしきい値を設定できません。セットアップで監視を有効にしてから、パラメーターを再読み込みしてください。",
-    "noBattParams": "機体からバッテリーのフェイルセーフ パラメーターが報告されていません。"
+    "noBattParams": "機体からバッテリーのフェイルセーフ パラメーターが報告されていません。",
+    "shortAction": "短時間フェイルセーフの動作",
+    "shortTimeout": "短時間フェイルセーフまでの時間",
+    "longAction": "長時間フェイルセーフの動作",
+    "longTimeout": "長時間フェイルセーフまでの時間",
+    "roverAction": "フェイルセーフの動作",
+    "roverActionHelp": "無線または GCS 喪失時",
+    "roverTimeout": "フェイルセーフまでの時間",
+    "planeGcsHelp": "上の長時間フェイルセーフを、その遅延の後に実行します",
+    "planeRtlAltHelp": "ホーム上空; −1 で現在の高度を維持",
+    "rtlRadius": "ホームでの旋回半径",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; 負の値は反時計回り"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1681,6 +1692,7 @@
     "menuVideo": "映像",
     "aspectCustomMenu": "カスタム…",
     "stalled": "数秒間映像がありません",
+    "tooMany": "停止しました: 同時に開いている映像ストリームが多すぎます。1つ閉じてから、これをもう一度開いてください",
     "senders": {
       "notice": "ポート {{port}} に映像ソースが {{count}} 件あります",
       "pick": "送信元を選んで表示",

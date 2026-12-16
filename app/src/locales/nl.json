@@ -236,7 +236,18 @@
     "px4LandDelayHelp": "−1 = zweven, 0 = direct landen",
     "px4RtlType": "Terugkeerroute",
     "noBattMonitor": "Er is geen accumonitor ingesteld (BATT_MONITOR is 0), dus er zijn geen accudrempels. Zet een monitor aan in Instellen en laad de parameters opnieuw.",
-    "noBattParams": "Het voertuig meldt geen accu-failsafeparameters."
+    "noBattParams": "Het voertuig meldt geen accu-failsafeparameters.",
+    "shortAction": "Actie korte failsafe",
+    "shortTimeout": "Korte failsafe na",
+    "longAction": "Actie lange failsafe",
+    "longTimeout": "Lange failsafe na",
+    "roverAction": "Failsafe-actie",
+    "roverActionHelp": "Bij verlies van radio of GCS",
+    "roverTimeout": "Failsafe na",
+    "planeGcsHelp": "Voert de lange failsafe hierboven uit, na de vertraging daarvan",
+    "planeRtlAltHelp": "Boven home; −1 houdt de huidige hoogte",
+    "rtlRadius": "Cirkelstraal boven home",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negatief cirkelt tegen de klok in"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1632,6 +1643,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Aangepast…",
     "stalled": "Al enkele seconden geen beeld",
+    "tooMany": "Gestopt: er stonden te veel videostreams tegelijk open. Sluit er een en open deze opnieuw",
     "senders": {
       "notice": "{{count}} videobronnen op poort {{port}}",
       "pick": "Kies welke zender",

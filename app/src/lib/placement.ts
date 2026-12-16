@@ -139,6 +139,23 @@ export function solve(items: Floating[], blockers: Blocker[], bounds: Bounds, ga
   return out;
 }
 
+/**
+ * The top of an item w × h centred across a view `viewW` wide, at `top` or
+ * just below the cards it would cover there. For banners that don't push
+ * cards aside but mustn't hide them either.
+ */
+export function belowCards(cards: Rect[], viewW: number, viewH: number, w: number, h: number, top: number): number {
+  if (!viewW || !w) return top;
+  const x = (viewW - w) / 2;
+  const first = top;
+  for (const r of [...cards].sort((a, b) => a.y - b.y)) {
+    if (r.x < x + w && r.x + r.w > x && r.y < top + h && r.y + r.h > top) top = r.y + r.h + GAP;
+  }
+  // No room below them: stay at the top, over the cards, rather than leave
+  // the view. A warning that can't be seen is worse than a covered card.
+  return viewH && top + h > viewH ? first : top;
+}
+
 /** A spot given by distances from the view's edges, as CSS would. */
 export type Anchor = {
   left?: number;
@@ -186,7 +203,7 @@ const same = (a: Rect | undefined, b: Rect | undefined) =>
   !!a && !!b && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5;
 
 /** Blockers in Fly-view coordinates. */
-function blockersOf(s: PlacementState, skip?: string): Blocker[] {
+export function blockersOf(s: PlacementState, skip?: string): Blocker[] {
   const o = s.origin;
   if (!o) return [];
   return Object.entries(s.blockers)

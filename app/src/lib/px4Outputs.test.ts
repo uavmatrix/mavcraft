@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actuatorSets, outputOf } from "./px4Outputs";
+import { actuatorSets, outputOf, px4OutputList, pwmPrefix } from "./px4Outputs";
 
 describe("px4 outputs", () => {
   it("reads output names from any driver", () => {
@@ -13,5 +13,16 @@ describe("px4 outputs", () => {
       { index: 1, outputs: ["AUX 1", "MAIN 8"] },
       { index: 2, outputs: ["AUX 2"] },
     ]);
+  });
+});
+
+describe("px4OutputList", () => {
+  it("lists every output group, MAIN then AUX then the rest", () => {
+    const v = (x: number) => ({ value: x });
+    const list = px4OutputList({ PWM_AUX_FUNC2: v(0), UAVCAN_EC_FUNC1: v(101), PWM_MAIN_FUNC10: v(0), PWM_MAIN_FUNC2: v(102), PWM_AUX_FUNC1: v(201), BAT1_SOURCE: v(0) });
+    expect(list.map((o) => `${o.group} ${o.n}`)).toEqual(["MAIN 2", "MAIN 10", "AUX 1", "AUX 2", "UAVCAN_EC 1"]);
+    expect(list[2]!.param).toBe("PWM_AUX_FUNC1");
+    expect(pwmPrefix("AUX")).toBe("PWM_AUX_");
+    expect(pwmPrefix("UAVCAN_EC")).toBeNull();
   });
 });

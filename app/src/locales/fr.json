@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = orbite, 0 = atterrir immédiatement",
     "px4RtlType": "Trajectoire de retour",
     "noBattMonitor": "Aucun contrôleur de batterie n'est configuré (BATT_MONITOR vaut 0), donc le véhicule n'a aucun seuil de batterie à régler. Activez un contrôleur dans Configuration, puis rechargez les paramètres.",
-    "noBattParams": "Le véhicule ne signale aucun paramètre de sécurité batterie."
+    "noBattParams": "Le véhicule ne signale aucun paramètre de sécurité batterie.",
+    "shortAction": "Action du failsafe court",
+    "shortTimeout": "Failsafe court après",
+    "longAction": "Action du failsafe long",
+    "longTimeout": "Failsafe long après",
+    "roverAction": "Action de failsafe",
+    "roverActionHelp": "En cas de perte radio ou GCS",
+    "roverTimeout": "Failsafe après",
+    "planeGcsHelp": "Déclenche le failsafe long ci-dessus, après son délai",
+    "planeRtlAltHelp": "Au-dessus du point de départ ; −1 garde l'altitude actuelle",
+    "rtlRadius": "Rayon d'attente au point de départ",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD ; négatif tourne dans le sens antihoraire"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
@@ -1681,6 +1692,7 @@
     "menuVideo": "Vidéo",
     "aspectCustomMenu": "Personnalisé…",
     "stalled": "Pas d'image depuis quelques secondes",
+    "tooMany": "Arrêté : trop de flux vidéo étaient ouverts en même temps. Fermez-en un, puis rouvrez celui-ci",
     "senders": {
       "notice": "{{count}} sources vidéo sur le port {{port}}",
       "pick": "Afficher quel émetteur",

@@ -9,10 +9,11 @@ import { invoke } from "./vehicleInvoke";
 import i18n from "../i18n";
 import type { FlightMode, HealthStatus, Param, StatusText, Telemetry } from "./core";
 import { fromPx4, useHealth } from "./autopilotChecks";
-import { useApp } from "./store";
+import { useApp, vehicleSwitches } from "./store";
 import { useMissionCache, type MissionCache } from "./missionCache";
 import { useNet } from "./offline";
 import { maintenanceFor, useLogbook, type MaintenanceCheck } from "./logbook";
+import { prefs as unitPrefs, toDisplay, unitOf, type UnitPrefs } from "./units";
 
 export type Profile = "copter" | "plane" | "vtol" | "rover";
 export const PROFILES: Profile[] = ["copter", "plane", "vtol", "rover"];
@@ -212,6 +213,8 @@ export interface CheckContext {
   online?: boolean;
   /** Service items due on this aircraft (from the logbook). */
   maintenance?: MaintenanceCheck | null;
+  /** Display units (default: the user's). */
+  units?: UnitPrefs;
 }
 
 const pct = (v: number) => `${Math.floor(v * 100)} %`;
@@ -290,8 +293,12 @@ export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: numbe
       return { level: known ? "ok" : "bad", value: t.mode || tr("preflight.value.unknown"), rule: tr("preflight.rule.known") };
     }
     case "alt": {
+      // The limit is kept in metres; both are shown in the user's altitude unit.
       const a = t.alt_rel;
-      return { level: Math.abs(a) < lim ? "ok" : "bad", value: `${a.toFixed(1)} m`, rule: `< ${lim} m` };
+      const u = ctx.units ?? unitPrefs();
+      const unit = unitOf("alt", u);
+      const shownLim = +toDisplay("alt", lim, u).toFixed(1);
+      return { level: Math.abs(a) < lim ? "ok" : "bad", value: `${toDisplay("alt", a, u).toFixed(1)} ${unit}`, rule: `< ${shownLim} ${unit}` };
     }
     case "ekf": {
       const worst = Math.max(t.ekf_vel_var, t.ekf_pos_var, t.ekf_hgt_var, t.ekf_compass_var);
@@ -423,7 +430,24 @@ export function startPreflight() {
   started = true;
   let armed = useApp.getState().t?.armed ?? false;
   let link = useApp.getState().linkUrl;
+  let switches = vehicleSwitches.n;
+  let syncArmed = false;
   useApp.subscribe((s, prev) => {
+    // Another drone made active (a fleet on one link): its checklist starts
+    // fresh, so items ticked and PreArm text seen on the last one don't count
+    // for it. Done as the switch starts (it clears t), before the new drone's
+    // messages load, so none of those are lost.
+    if (vehicleSwitches.n !== switches) {
+      switches = vehicleSwitches.n;
+      resetPrearm();
+      resetTicks();
+      syncArmed = true;
+    }
+    // The new drone's armed state is not an arm or disarm (nothing to log).
+    if (syncArmed && s.t) {
+      syncArmed = false;
+      armed = s.t.armed;
+    }
     if (s.messages !== prev.messages) notePrearmMessages(s.messages);
     if (s.linkUrl !== link) {
       link = s.linkUrl;

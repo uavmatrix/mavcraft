@@ -97,6 +97,21 @@ pub fn parse_reply(buf: &[u8]) -> Option<(Reply, usize)> {
     if status.starts_with("SOURCETABLE") {
         return Some((Reply::Sourcetable, line_end + 2));
     }
+    // NTRIP 1.0 casters refuse with a bare line ("ERROR - Bad Password",
+    // "ERROR - Bad Mountpoint") and close, with no HTTP header to wait for.
+    // Treated as a plain close, a wrong password was retried after 1 s,
+    // 2 s, 5 s… and casters such as RTK2go ban clients that do that.
+    if status.starts_with("ERROR") {
+        let lower = status.to_ascii_lowercase();
+        let reply = if lower.contains("password") || lower.contains("unauthori") {
+            Reply::Unauthorized
+        } else if lower.contains("mount") {
+            Reply::NotFound
+        } else {
+            Reply::Other(status)
+        };
+        return Some((reply, line_end + 2));
+    }
     // HTTP: wait for the whole header.
     let end = buf.windows(4).position(|w| w == b"\r\n\r\n")? + 4;
     let head = String::from_utf8_lossy(&buf[..end]).to_ascii_lowercase();
@@ -511,6 +526,16 @@ mod tests {
         assert!(m[0].nmea && !m[0].network_solution && !m[0].fee);
         assert_eq!(m[0].bitrate, 4800);
         assert!(m[1].network_solution && m[1].fee);
+    }
+
+    #[test]
+    fn ntrip1_error_lines() {
+        let (r, _) = parse_reply(b"ERROR - Bad Password\r\n").unwrap();
+        assert_eq!(r, Reply::Unauthorized);
+        let (r, _) = parse_reply(b"ERROR - Bad Mountpoint\r\n").unwrap();
+        assert_eq!(r, Reply::NotFound);
+        let (r, _) = parse_reply(b"ERROR - Too many connections\r\n").unwrap();
+        assert_eq!(r, Reply::Other("ERROR - Too many connections".into()));
     }
 
     #[test]

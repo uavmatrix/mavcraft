@@ -235,6 +235,12 @@ export function bitsSet(meta: ParamMeta | undefined, v: number): string[] {
 }
 
 /** Airframes grouped by class (Copter, Plane, VTOL...), in a stable order. */
+/** The airframe list's class for a vehicle (HEARTBEAT class, VTOL flag), or null. */
+export function airframeClassOf(cls: string, vtol: string | undefined): string | null {
+  if (vtol === "yes") return "VTOL";
+  return ({ copter: "Copter", plane: "Plane", rover: "Rover", boat: "Rover", sub: "Underwater Robot" } as Record<string, string>)[cls] ?? null;
+}
+
 export function airframeGroups(list: Airframe[]): [string, Airframe[]][] {
   const order = ["Copter", "Plane", "VTOL", "Rover", "Underwater Robot", "Airship", "Autogyro", "Balloon", "Spacecraft"];
   const m = new Map<string, Airframe[]>();
@@ -254,15 +260,27 @@ export function airframeGroups(list: Airframe[]): [string, Airframe[]][] {
 export function rotorLayout(params: Record<string, { value: number }>): MotorPos[] | null {
   const n = params.CA_ROTOR_COUNT?.value ?? 0;
   if (!n || n > 12) return null;
+  // A fixed-wing's motors push or pull along the fuselage: no lift rotors to draw.
+  if (params.CA_AIRFRAME?.value === 1) return null;
   const out: MotorPos[] = [];
   for (let i = 0; i < n; i++) {
+    // Only lift rotors (thrust axis down, CA_ROTORn_AZ about -1) belong on the
+    // top view: a VTOL's pusher (AX 1, AZ 0) would be drawn as a fifth lift rotor.
+    // PX4 allows non-unit axis vectors (only the direction matters): normalise first.
+    const az = params[`CA_ROTOR${i}_AZ`]?.value;
+    if (az !== undefined) {
+      const ax = params[`CA_ROTOR${i}_AX`]?.value ?? 0;
+      const ay = params[`CA_ROTOR${i}_AY`]?.value ?? 0;
+      const len = Math.hypot(ax, ay, az);
+      if (len > 0 && Math.abs(az) / len < 0.5) continue;
+    }
     const x = params[`CA_ROTOR${i}_PX`]?.value ?? 0;
     const y = params[`CA_ROTOR${i}_PY`]?.value ?? 0;
     if (x === 0 && y === 0 && n > 1) return null; // geometry not set
     const km = params[`CA_ROTOR${i}_KM`]?.value ?? 0.05;
     out.push({ out: i + 1, angle: (Math.atan2(y, x) * 180) / Math.PI, cw: km < 0, test: i + 1 });
   }
-  return out;
+  return out.length ? out : null;
 }
 
 /** Same, from an airframe's default geometry (to preview before switching). */
@@ -436,6 +454,10 @@ export function startPx4CalBridge() {
     if (e.type === "px4Cal") {
       const { type: _t, ...step } = e;
       st.set(px4CalReduce(st.cal, step as Px4CalStep));
+    } else if (e.type === "activeVehicle") {
+      // Another drone: the last drone's result isn't this one's (a running one holds its drone).
+      const next = px4CalAfterSwitch(st.cal);
+      if (next !== st.cal) st.set(next);
     } else if (e.type === "linkClosed" || e.type === "vehicleLost") {
       if (st.cal.status === "running" || st.cal.status === "starting") st.set({ ...st.cal, status: "failed", note: "" });
     }
@@ -444,3 +466,8 @@ export function startPx4CalBridge() {
 
 /** Whether a calibration of any kind is running on the vehicle. */
 export const px4CalBusy = (s: Px4CalState) => s.status === "running" || s.status === "starting";
+
+/** The PX4 calibration screen after another drone becomes active: a finished result is the last drone's. Pure. */
+export function px4CalAfterSwitch(s: Px4CalState): Px4CalState {
+  return px4CalBusy(s) || s === PX4_CAL_IDLE ? s : { ...PX4_CAL_IDLE };
+}
