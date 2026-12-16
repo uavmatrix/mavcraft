@@ -137,7 +137,9 @@ export function placeSurvey(
   const plan = planSurvey(shape, s, from);
   const before = rest.slice(0, at);
   const after = rest.slice(at);
-  const takeoff = s.takeoffReturn && !rest.some((it) => TAKEOFFS.has(it.command));
+  // A takeoff only when the survey is the first thing flown: after waypoints it would
+  // come mid-route (the Plan's "No takeoff" chip adds one at the start instead).
+  const takeoff = s.takeoffReturn && !rest.some((it) => TAKEOFFS.has(it.command)) && !before.slice(1).some(isNavWithPosition);
   const rtl = s.takeoffReturn && v.family !== "ground" && !after.some((it) => ENDS.has(it.command)) && !before.some((it, i) => i > 0 && ENDS.has(it.command));
   const items = surveyItems(plan, s, v, { takeoff, rtl });
   const next = renumber([...before, ...items, ...after]);
