@@ -27,7 +27,11 @@ export function VehicleLogs() {
     setLoading(true);
     const l = await run(tools.logList());
     setLoading(false);
-    if (l) setList([...l].reverse()); // newest first
+    if (!l) return;
+    setList([...l].reverse()); // newest first
+    // Ticks on logs that are gone (erased, or listed again) would download nothing or another log.
+    const ids = new Set(l.map((x) => x.id));
+    setSel((s) => ([...s].every((id) => ids.has(id)) ? s : new Set([...s].filter((id) => ids.has(id)))));
   };
 
   useEffect(() => {
@@ -151,6 +155,7 @@ export function VehicleLogs() {
               onClick={async () => {
                 if (!confirmErase) return setConfirmErase(true);
                 setConfirmErase(false);
+                setSel(new Set());
                 await run(tools.logEraseAll(), "tools.logs.erased");
                 setTimeout(refresh, 800);
               }}
