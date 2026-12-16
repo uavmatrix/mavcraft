@@ -13,6 +13,7 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "camera_stop_tracking",
   "camera_track_point",
   "camera_track_rect",
+  "can_firmware",
   "can_restart",
   "can_save_params",
   "can_set_param",
@@ -71,6 +72,8 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "set_params",
   "sub_map_buttons",
   "transponder_callsign",
+  "wifi_bridge_reset",
+  "wifi_bridge_write",
   "winch",
   "video_point",
 ]);
