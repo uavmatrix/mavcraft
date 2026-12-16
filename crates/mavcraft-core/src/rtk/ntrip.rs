@@ -108,13 +108,26 @@ pub fn parse_reply(buf: &[u8]) -> Option<(Reply, usize)> {
     let reply = match code {
         200 if head.contains("gnss/sourcetable") => Reply::Sourcetable,
         200 => Reply::Stream {
-            chunked: head.contains("transfer-encoding: chunked"),
+            chunked: is_chunked(&head),
         },
         401 | 403 => Reply::Unauthorized,
         404 => Reply::NotFound,
         _ => Reply::Other(status),
     };
     Some((reply, end))
+}
+
+/// The header says `Transfer-Encoding: chunked` (any case, any spacing
+/// after the colon, possibly in a list such as `gzip, chunked`).
+fn is_chunked(head: &str) -> bool {
+    head.lines().any(|l| {
+        l.split_once(':').is_some_and(|(name, value)| {
+            name.trim().eq_ignore_ascii_case("transfer-encoding")
+                && value
+                    .split(',')
+                    .any(|v| v.trim().eq_ignore_ascii_case("chunked"))
+        })
+    })
 }
 
 /// Decodes HTTP chunked transfer encoding as bytes arrive.
@@ -294,9 +307,14 @@ pub fn fetch_sourcetable(
         }
     }
     let (reply, at) = parse_reply(&buf).ok_or_else(|| TableError::Bad("no reply".into()))?;
+    // NTRIP 2.0 casters may send the sourcetable itself chunked (HTTP/1.1):
+    // without decoding, the size lines cut the STR lines and most mountpoints
+    // were lost.
+    let header_chunked = is_chunked(&String::from_utf8_lossy(&buf[..at]));
     let body = match reply {
-        Reply::Sourcetable | Reply::Stream { chunked: false } => buf[at..].to_vec(),
-        Reply::Stream { chunked: true } => {
+        Reply::Sourcetable if !header_chunked => buf[at..].to_vec(),
+        Reply::Stream { chunked: false } => buf[at..].to_vec(),
+        Reply::Sourcetable | Reply::Stream { chunked: true } => {
             let mut d = Dechunker::default();
             let mut out = Vec::new();
             d.push(&buf[at..], &mut out);
@@ -425,6 +443,57 @@ mod tests {
             assert_eq!(out, b"hello ab", "cut {cut}");
             assert!(d.done);
         }
+    }
+
+    #[test]
+    fn chunked_header_spacing() {
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\ntransfer-encoding:chunked\r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: \t chunked \r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n"
+        ));
+        assert!(!is_chunked("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n"));
+        let (r, _) = parse_reply(b"HTTP/1.1 200 OK\r\nTransfer-Encoding:chunked\r\n\r\n").unwrap();
+        assert_eq!(r, Reply::Stream { chunked: true });
+    }
+
+    #[test]
+    fn chunked_sourcetable_keeps_every_mountpoint() {
+        use std::io::{BufRead, BufReader};
+        let table: String = (0..300)
+            .map(|i| format!("STR;PAD{i:04};Site {i};RTCM 3.2;1074(1);2;GPS;NET;NOR;{:.2};10.00;0;0;sNTRIP;none;B;N;9600;\r\n", 50.0 + i as f64 / 100.0))
+            .collect::<String>()
+            + "ENDSOURCETABLE\r\n";
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut c, _) = listener.accept().unwrap();
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let mut line = String::new();
+            while r.read_line(&mut line).unwrap() > 2 {
+                line.clear();
+            }
+            let mut out = b"HTTP/1.1 200 OK\r\nNtrip-Version: Ntrip/2.0\r\nContent-Type: gnss/sourcetable\r\nTransfer-Encoding:chunked\r\n\r\n".to_vec();
+            for part in table.as_bytes().chunks(97) {
+                out.extend_from_slice(format!("{:x}\r\n", part.len()).as_bytes());
+                out.extend_from_slice(part);
+                out.extend_from_slice(b"\r\n");
+            }
+            out.extend_from_slice(b"0\r\n\r\n");
+            c.write_all(&out).unwrap();
+        });
+        let t = fetch_sourcetable("127.0.0.1", port, "", "", Version::V2, "test").unwrap();
+        server.join().unwrap();
+        assert_eq!(t.len(), 300);
+        assert_eq!(t[299].name, "PAD0299");
+        assert_eq!(t[299].bitrate, 9600);
     }
 
     #[test]
