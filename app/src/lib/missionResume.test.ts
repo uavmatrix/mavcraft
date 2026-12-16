@@ -100,6 +100,9 @@ describe("what to offer", () => {
     expect(phaseOf(stopped, false, null)).toBeNull();
     expect(phaseOf(stopped, false, mission)).toBe("resume");
     expect(phaseOf({ ...stopped, stoppedAt: 7 }, false, mission)).toBe("done");
+    // Nothing on the vehicle: no "Mission complete, remove it?" card.
+    expect(phaseOf(stopped, false, [])).toBeNull();
+    expect(phaseOf(stopped, false, mission.slice(0, 1))).toBeNull();
     expect(phaseOf({ ...stopped, stoppedAt: null, readyAt: 3 }, false, mission)).toBe("ready");
   });
 });
