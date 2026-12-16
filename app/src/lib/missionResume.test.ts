@@ -27,6 +27,22 @@ describe("resume tracking", () => {
     expect(track(r, T("AUTO", 5), "AUTO", 7)).toMatchObject({ active: true, stoppedAt: null });
   });
 
+  it("a mission flown to its end offers nothing to continue or rebuild", () => {
+    let r = track(EMPTY, T("AUTO", 6), "AUTO", 1);
+    expect(r.done).toBe(false);
+    // ArduCopter hovers at the last waypoint in AUTO with the mission complete.
+    r = track(r, { ...T("AUTO", 6), mission_state: 5 }, "AUTO", 2);
+    expect(r).toMatchObject({ active: true, wp: 6, done: true });
+    expect(track(r, { ...T("AUTO", 6), mission_state: 5 }, "AUTO", 3)).toBe(r);
+    // RTL pressed afterwards: no "continue" in the air, "done" once landed.
+    r = track(r, { ...T("RTL", 6), mission_state: 5 }, "AUTO", 4);
+    expect(r).toMatchObject({ stoppedAt: 6, stoppedBy: "RTL", done: true });
+    expect(phaseOf(r, true, null)).toBeNull();
+    expect(phaseOf(r, false, mission)).toBe("done");
+    // Started again: a new run, not done.
+    expect(track(r, { ...T("AUTO", 3), mission_state: 3 }, "AUTO", 5)).toMatchObject({ active: true, done: false });
+  });
+
   it("disarming in the mission mode stops it with no mode", () => {
     let r = track(EMPTY, T("AUTO", 7), "AUTO", 1);
     r = track(r, T("AUTO", 7, false), "AUTO", 2);
