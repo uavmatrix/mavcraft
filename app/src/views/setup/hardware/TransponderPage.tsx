@@ -1,7 +1,7 @@
 // ADS-B transponder (ADS-B out) and the traffic list (ADS-B in): ArduPilot
 // ADSB_* parameters, the ICAO address with a generator, the callsign, and the
 // transponder's live status. PX4 shows its own ADSB_* parameters.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { core } from "../../../lib/core";
@@ -219,6 +219,8 @@ function SquawkRow() {
   const shown = value === undefined ? "" : fmtSquawk(value);
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
+  const sent = useRef<number | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
   if (value === undefined) return null;
   const commit = (code = text) => {
     const n = Number(code);
@@ -227,7 +229,15 @@ function SquawkRow() {
       return setText(shown);
     }
     setText(code);
-    if (n !== value) void run(core.setParam("ADSB_SQUAWK", n), "transponder.squawkSet", { code });
+    // Compare with the last code sent, not the last one the vehicle echoed:
+    // 1200 → 7000 → 1200 before the echo must still send the last 1200.
+    if (n === (sent.current ?? value)) return;
+    sent.current = n;
+    // One write at a time, in order, so the last code picked is the one that stays.
+    queue.current = queue.current.then(async () => {
+      await run(core.setParam("ADSB_SQUAWK", n), "transponder.squawkSet", { code });
+      if (sent.current === n) sent.current = null;
+    });
   };
   return (
     <Row label={t("transponder.setup.squawk")} help={t("transponder.setup.squawkHelp")} name="ADSB_SQUAWK">
