@@ -214,5 +214,10 @@
   },
   "video": {
     "tooMany": "Stoppet: for mange videostreams var åbne på én gang. Luk én, og åbn så denne igen"
+  },
+  "fleet": {
+    "impact": {
+      "pauseMissionDone": "{{from}} → {{to}}: stopper. Missionen er færdig, så der er intet at fortsætte"
+    }
   }
 }

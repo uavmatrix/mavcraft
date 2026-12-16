@@ -401,6 +401,8 @@ pub struct FleetVehicle {
     pub origin_alt: f32,
     pub has_origin: bool,
     pub wp_current: u16,
+    /// MISSION_CURRENT.mission_state (5 = flown to the end; 0 unknown).
+    pub mission_state: u8,
     pub wp_dist: f32,
     /// Map direction lines: desired heading and bearing to the waypoint
     /// (NAV_CONTROLLER_OUTPUT), and GPS course over ground.
@@ -1470,6 +1472,7 @@ impl Gcs {
                     origin_alt: t.origin_alt,
                     has_origin: t.has_origin,
                     wp_current: t.wp_current,
+                    mission_state: t.mission_state,
                     wp_dist: t.wp_dist,
                     nav_bearing: t.nav_bearing,
                     target_bearing: t.target_bearing,
@@ -2718,10 +2721,21 @@ impl Gcs {
                 }
                 let hold =
                     hold_mode(v.fw, v.class).ok_or_else(|| Error::NotForVehicle("hold".into()))?;
-                let pause = autopilot::pause_method(v.kind, &tel.mode)
+                let mut pause = autopilot::pause_method(v.kind, &tel.mode)
                     .ok_or_else(|| Error::NotForVehicle("pause".into()))?;
                 if self.fleet_paused(sys).is_some() {
                     return Ok(Outcome::Skipped("alreadyPaused"));
+                }
+                // A finished mission has nothing to resume: going back to the
+                // mission mode would start it again from item 1, so Pause
+                // only holds and Continue isn't offered.
+                let finished = tel.mission_state == autopilot::MISSION_STATE_COMPLETE;
+                // Nothing left to pause in place either: just hold.
+                if finished
+                    && autopilot::auto_mode(v.fw, v.class)
+                        .is_some_and(|m| tel.mode.eq_ignore_ascii_case(m))
+                {
+                    pause = autopilot::Pause::HoldMode { resumable: false };
                 }
                 let how = match pause {
                     autopilot::Pause::Command => {
@@ -2740,8 +2754,9 @@ impl Gcs {
                                 // Continue can only go back to the mission:
                                 // a Guided target isn't kept.
                                 let auto = autopilot::auto_mode(v.fw, v.class);
-                                auto.is_some_and(|m| tel.mode.eq_ignore_ascii_case(m))
-                                    .then_some(PauseHow::Mode)
+                                (!finished
+                                    && auto.is_some_and(|m| tel.mode.eq_ignore_ascii_case(m)))
+                                .then_some(PauseHow::Mode)
                             }
                             Err(e) => return Err(e),
                         }
@@ -2751,7 +2766,7 @@ impl Gcs {
                             return Ok(Outcome::Skipped("alreadyInMode"));
                         }
                         self.mode_to(job, &v, hold)?;
-                        resumable.then_some(PauseHow::Mode)
+                        (resumable && !finished).then_some(PauseHow::Mode)
                     }
                 };
                 if let Some(how) = how {

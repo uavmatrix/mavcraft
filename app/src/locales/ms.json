@@ -2922,7 +2922,8 @@
       "jumpTag": "Meneruskan misi dari tag {{tag}}",
       "jumpTagNow": "Melompat ke tag {{tag}} sekarang dan meneruskan misi",
       "landStart": "Terbang urutan pendaratan misi",
-      "landPlaneCheck": "Semak sama ada ia QuadPlane, kemudian mendarat menegak atau terbang urutan pendaratan"
+      "landPlaneCheck": "Semak sama ada ia QuadPlane, kemudian mendarat menegak atau terbang urutan pendaratan",
+      "pauseMissionDone": "{{from}} → {{to}}: berhenti. Misinya sudah tamat, jadi tiada apa untuk diteruskan"
     },
     "skip": {
       "alreadyArmed": "Sudah diarmkan",

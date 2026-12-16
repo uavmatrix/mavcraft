@@ -4369,6 +4369,7 @@
       "takeoffPlaneCheckArmed": "Checks whether it is a QuadPlane: it lifts off vertically, a plane uses TAKEOFF mode ({{alt}} m)",
       "pauseInPlace": "Stops where it is and stays in {{mode}}; Continue flies on",
       "pauseMission": "{{from}} → {{to}}: stops; Continue resumes the mission",
+      "pauseMissionDone": "{{from}} → {{to}}: stops. Its mission is finished, so there is nothing to continue",
       "continueInPlace": "Flies on in {{mode}}",
       "continueMode": "{{from}} → {{to}}: resumes the mission at item {{n}}",
       "climbTo": "Climbs from {{from}} m to {{alt}} m here, then holds",

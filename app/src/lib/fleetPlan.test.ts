@@ -42,6 +42,7 @@ function veh(sysid: number, p: Partial<FleetVehicle> = {}): FleetVehicle {
     has_home: true,
     dist_to_home: 100,
     wp_current: 0,
+    mission_state: 0,
     link_loss_pct: 0,
     warning: null,
     ...p,
@@ -345,6 +346,14 @@ describe("pause, continue and change altitude", () => {
     expect(p.rows[1].impact).toEqual({ key: "fleet.impact.pauseMission", vars: { from: "AUTO", to: "LOITER" } });
     expect(p.rows[2].skip?.key).toBe("fleet.skip.disarmed");
     expect(p.risky).toBe(false);
+  });
+
+  it("Pause after a finished mission only holds: there is nothing to continue", () => {
+    const p = planAction("pause", [veh(1, { class: "rover", armed: true, mode: "AUTO", mission_state: 5 })]);
+    expect(p.rows[0].impact).toEqual({ key: "fleet.impact.pauseMissionDone", vars: { from: "AUTO", to: "HOLD" } });
+    // ArduCopter pauses AUTO in place, but not a finished one: it holds (BRAKE).
+    const c = planAction("pause", [veh(1, { armed: true, mode: "AUTO", mission_state: 5 })]);
+    expect(c.rows[0].impact?.key).toBe("fleet.impact.pauseMissionDone");
   });
 
   it("outside a mission, Pause is Hold", () => {

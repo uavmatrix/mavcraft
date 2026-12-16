@@ -2880,7 +2880,8 @@
       "missionCurrent": "Kontynuuje misję od elementu {{n}}",
       "missionCurrentNow": "Leci teraz do elementu {{n}} i kontynuuje misję",
       "jumpTag": "Kontynuuje misję od znacznika {{tag}}",
-      "jumpTagNow": "Skacze teraz do znacznika {{tag}} i kontynuuje misję"
+      "jumpTagNow": "Skacze teraz do znacznika {{tag}} i kontynuuje misję",
+      "pauseMissionDone": "{{from}} → {{to}}: zatrzymuje się. Misja jest zakończona, więc nie ma czego wznawiać"
     },
     "skip": {
       "alreadyArmed": "Już uzbrojony",

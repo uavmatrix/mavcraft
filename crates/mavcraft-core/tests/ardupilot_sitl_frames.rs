@@ -374,3 +374,52 @@ fn motorboat_drives_a_mission() {
 fn sailboat_sails_a_mission() {
     drives_a_mission("sailboat", &["rover.parm", "sailboat.parm"], 60.0, 240);
 }
+
+/// A rover that has driven its mission to the end sits in AUTO with nothing
+/// left to do. Pause then only holds: going back to AUTO would drive the
+/// whole mission again from item 1, so Continue isn't offered.
+#[test]
+fn rover_pause_after_a_finished_mission_does_not_offer_continue() {
+    let Some(_sitl) = Sitl::start("ARDUPILOT_SITL_ROVER", "rover", &["rover.parm"]) else {
+        return;
+    };
+    let l = Link::open();
+    let gcs = &l.gcs;
+    let t = gcs.telemetry();
+    let (hl, ho) = (t.home_lat, t.home_lon);
+    let a = geo::offset(hl, ho, 0.0, 25.0);
+    let mut items = vec![
+        MissionItem {
+            frame: FRAME_GLOBAL,
+            ..MissionItem::waypoint(0, hl, ho, 0.0)
+        },
+        MissionItem::waypoint(1, a.0, a.1, 0.0),
+    ];
+    mavcraft_core::mission::renumber(&mut items);
+    gcs.mission_upload(&items).unwrap();
+
+    gcs.set_mode("HOLD").unwrap();
+    l.arm();
+    let t0 = Instant::now();
+    while let Err(e) = gcs.start_mission() {
+        assert!(t0.elapsed() < Duration::from_secs(90), "start mission: {e}");
+        sleep(Duration::from_secs(2));
+    }
+    wait_until("mission finished", Duration::from_secs(90), || {
+        gcs.telemetry().mission_state == mavcraft_core::autopilot::MISSION_STATE_COMPLETE
+    });
+    assert_eq!(gcs.telemetry().mode, "AUTO");
+
+    l.run(FleetAction::Pause);
+    l.mode_is("HOLD", 10);
+    assert!(
+        l.v().paused.is_none(),
+        "nothing to continue: {:?}",
+        l.v().paused
+    );
+    // Continue skips it: the rover stays put in HOLD.
+    gcs.fleet_run(FleetAction::Continue, vec![1]).unwrap();
+    sleep(Duration::from_secs(3));
+    assert_eq!(gcs.telemetry().mode, "HOLD");
+    gcs.arm(false, false).unwrap();
+}

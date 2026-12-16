@@ -2866,7 +2866,8 @@
       "missionCurrent": "Continua la missione dall'elemento {{n}}",
       "missionCurrentNow": "Vola ora all'elemento {{n}} e continua la missione",
       "jumpTag": "Continua la missione dal tag {{tag}}",
-      "jumpTagNow": "Salta ora al tag {{tag}} e continua la missione"
+      "jumpTagNow": "Salta ora al tag {{tag}} e continua la missione",
+      "pauseMissionDone": "{{from}} → {{to}}: si ferma. La sua missione è finita, quindi non c'è nulla da riprendere"
     },
     "skip": {
       "alreadyArmed": "Già armato",

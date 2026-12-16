@@ -350,9 +350,14 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         if (!hold) skip("fleet.skip.notForVehicle");
         else if (!v.armed) skip("fleet.skip.disarmed");
         else if (v.paused) skip("fleet.skip.alreadyPaused");
+        // A finished mission (MISSION_STATE_COMPLETE) can't be resumed: its
+        // mission mode would fly it again from item 1, so Pause only holds
+        // (the core switches to the hold mode, even where it pauses in place).
+        else if (v.mode === autoMode(v) && v.mission_state === 5) row.impact = m("fleet.impact.pauseMissionDone", { from: v.mode, to: hold });
         else if (v.commands.pause_in.includes(v.mode)) row.impact = m("fleet.impact.pauseInPlace", { mode: v.mode, hold });
         else if (v.mode === hold) skip("fleet.skip.alreadyInMode", { mode: hold });
-        else row.impact = m(v.mode === autoMode(v) ? "fleet.impact.pauseMission" : "fleet.impact.hold", { from: v.mode, to: hold });
+        else if (v.mode === autoMode(v)) row.impact = m("fleet.impact.pauseMission", { from: v.mode, to: hold });
+        else row.impact = m("fleet.impact.hold", { from: v.mode, to: hold });
         break;
       }
       case "continue": {

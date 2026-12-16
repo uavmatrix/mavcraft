@@ -1115,6 +1115,9 @@ pub fn changes_altitude(k: Kind) -> bool {
 /// mission runs. Other vehicles start on the mode change alone.
 /// MISSION_CURRENT.mission_state: the vehicle holds no mission.
 pub const MISSION_STATE_NO_MISSION: u8 = 1;
+/// MISSION_CURRENT.mission_state: the vehicle has flown its mission to the end.
+/// Its mission mode then starts the mission again from the first item.
+pub const MISSION_STATE_COMPLETE: u8 = 5;
 /// EKF_STATUS_REPORT flag: the EKF has an absolute horizontal position.
 pub const EKF_POS_HORIZ_ABS: u32 = 16;
 

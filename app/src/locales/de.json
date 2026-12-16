@@ -2922,7 +2922,8 @@
       "jumpTag": "Setzt die Mission ab Marke {{tag}} fort",
       "jumpTagNow": "Springt jetzt zu Marke {{tag}} und setzt die Mission fort",
       "landStart": "Fliegt die Landesequenz der Mission",
-      "landPlaneCheck": "Prüft, ob es ein QuadPlane ist, und landet dann senkrecht oder fliegt die Landesequenz"
+      "landPlaneCheck": "Prüft, ob es ein QuadPlane ist, und landet dann senkrecht oder fliegt die Landesequenz",
+      "pauseMissionDone": "{{from}} → {{to}}: hält an. Die Mission ist beendet, es gibt nichts fortzusetzen"
     },
     "skip": {
       "alreadyArmed": "Bereits scharf",
