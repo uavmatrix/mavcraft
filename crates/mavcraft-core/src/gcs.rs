@@ -721,7 +721,7 @@ impl Gcs {
             join_bounded(link.threads);
         }
         self.op_link(&link.url, false);
-        self.fleet_drop_link(link.id);
+        self.fleet_drop_link(link.id, !from_reader);
         self.emit(CoreEvent::LinkRemoved {
             url: link.url,
             reason,
