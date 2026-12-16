@@ -2,6 +2,7 @@
 //! link, writing the operator log, and running a `.tlog` as a link source so
 //! every view works on replayed data.
 
+use std::collections::HashMap;
 use std::net::{ToSocketAddrs, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -586,15 +587,16 @@ impl Gcs {
         r.last_hb_us.store(0, Ordering::Relaxed);
         r.real_hb_us.store(0, Ordering::Relaxed);
         r.on_hl.store(false, Ordering::Relaxed);
-        // Feed the plan with consecutive sequence numbers so the link-loss
-        // estimate doesn't count the frames we skipped.
-        for (n, i) in replay::seek_plan(&r.log, next, sysid)
-            .into_iter()
-            .enumerate()
-        {
+        // Feed the plan with consecutive sequence numbers, per component, so
+        // the link-loss estimate doesn't count the frames we skipped, nor a
+        // companion's frames that never reach the vehicle state.
+        let mut seq: HashMap<u8, u8> = HashMap::new();
+        for i in replay::seek_plan(&r.log, next, sysid) {
             let f = &r.log.frames[i];
             if let Some((mut hdr, msg)) = r.log.decode(f) {
-                hdr.sequence = n as u8;
+                let n = seq.entry(hdr.component_id).or_insert(0);
+                hdr.sequence = *n;
+                *n = n.wrapping_add(1);
                 self.replay_message(r, f.t_us, sysid, hdr, msg);
             }
         }
