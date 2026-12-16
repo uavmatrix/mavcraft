@@ -3,7 +3,8 @@
 //!
 //! An event is an id plus packed arguments. What it means (its text, its
 //! arguments, its log level) is in a JSON metadata file that the vehicle serves
-//! over MAVFTP (`COMPONENT_METADATA` → general file → events file). This module
+//! over MAVFTP (`COMPONENT_METADATA` → general file → events file; see
+//! [`crate::comp_metadata`]). This module
 //! is pure: it parses that file, decodes and formats events, tracks sequence
 //! numbers to ask again for lost ones, and folds the arming check and health
 //! reports into one [`HealthReport`]. The link side lives in `gcs/events.rs`.
@@ -914,54 +915,6 @@ pub fn bundled_px4() -> Option<Metadata> {
     load(include_bytes!("events/px4-1.16.json.xz")).ok()
 }
 
-// ---------------------------------------------------------------- general file
-
-/// Where the events file is, from a component's general metadata file.
-#[derive(Debug, Clone, PartialEq)]
-pub struct EventsUri {
-    pub uri: String,
-    pub fallback: Option<String>,
-    pub crc: Option<u32>,
-}
-
-/// Find the events entry (COMP_METADATA_TYPE_EVENTS = 4) in a general metadata file.
-pub fn events_uri(general_json: &str) -> Option<EventsUri> {
-    let v: Json = serde_json::from_str(general_json).ok()?;
-    v.get("metadataTypes")?
-        .as_array()?
-        .iter()
-        .find(|m| m.get("type").and_then(Json::as_u64) == Some(4))
-        .map(|m| EventsUri {
-            uri: str_of(m, "uri").to_string(),
-            fallback: m
-                .get("uriFallback")
-                .and_then(Json::as_str)
-                .filter(|s| !s.is_empty())
-                .map(String::from),
-            crc: m.get("fileCrc").and_then(Json::as_u64).map(|c| c as u32),
-        })
-}
-
-/// The MAVFTP path in an `mftp://` (or `mavlinkftp://`) URI, with an optional `;comp=N`.
-pub fn ftp_path(uri: &str) -> Option<(Option<u8>, String)> {
-    let rest = uri
-        .strip_prefix("mftp://")
-        .or_else(|| uri.strip_prefix("mavlinkftp://"))?;
-    let (comp, path) = match rest
-        .strip_prefix("[;comp=")
-        .or_else(|| rest.strip_prefix(";comp="))
-    {
-        Some(r) => {
-            let digits: String = r.chars().take_while(|c| c.is_ascii_digit()).collect();
-            let comp = digits.parse::<u8>().ok()?;
-            let path = r[digits.len()..].trim_start_matches(']');
-            (Some(comp), path.to_string())
-        }
-        None => (None, rest.to_string()),
-    };
-    (!path.is_empty()).then_some((comp, path))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1188,29 +1141,6 @@ mod tests {
         );
         assert_eq!(s.on_current(4, false), SeqAction::Request(0));
         assert_eq!(s.on_event(0), SeqAction::Deliver);
-    }
-
-    #[test]
-    fn general_file_and_uris() {
-        let g = r#"{"metadataTypes": [{"type": 1, "uri": "mftp://etc/extras/parameters.json.xz"},
-          {"fileCrc": 1904669916, "type": 4, "uri": "mftp://etc/extras/all_events.json.xz", "uriFallback": "https://example.com/all_events.json.xz"}], "version": 1}"#;
-        let u = events_uri(g).unwrap();
-        assert_eq!(u.uri, "mftp://etc/extras/all_events.json.xz");
-        assert_eq!(u.crc, Some(1904669916));
-        assert_eq!(
-            u.fallback.as_deref(),
-            Some("https://example.com/all_events.json.xz")
-        );
-        assert_eq!(events_uri(r#"{"metadataTypes": []}"#), None);
-        assert_eq!(
-            ftp_path("mftp://etc/extras/all_events.json.xz"),
-            Some((None, "etc/extras/all_events.json.xz".into()))
-        );
-        assert_eq!(
-            ftp_path("mftp://[;comp=1]etc/x.json"),
-            Some((Some(1), "etc/x.json".into()))
-        );
-        assert_eq!(ftp_path("https://x"), None);
     }
 
     #[test]

@@ -71,6 +71,7 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "set_params",
   "sub_map_buttons",
   "transponder_callsign",
+  "vehicle_param_meta",
   "winch",
   "video_point",
 ]);

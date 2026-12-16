@@ -113,7 +113,8 @@ function ApFailsafe() {
 function Px4Failsafe() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
-  // Action lists come from the vehicle's own metadata, so they match its PX4 version.
+  // Action lists come from the vehicle's own metadata (read over MAVFTP), so
+  // they match its PX4 version; the bundled copy only when it serves none.
   return (
     <div>
       <Section id="battery" defaultOpen title={t("failsafe.battery")}>
