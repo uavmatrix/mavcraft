@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
 
+/**
+ * What a NumField commits when it loses focus, or null for nothing. Unchanged
+ * text commits nothing: the box shows a rounded value (394 ft for 120 m), and
+ * committing that back would move the setting a little. Empty or invalid text
+ * keeps the saved value.
+ */
+export function numFieldValue(text: string, shown: string, value: number, min: number, max?: number): number | null {
+  const v = Number(text);
+  if (text === shown || text.trim() === "" || !isFinite(v)) return null;
+  const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
+  return c !== value ? c : null;
+}
+
 /** A number that commits on Enter or blur; empty or invalid snaps back. */
 export function NumField({
   value,
@@ -27,12 +40,8 @@ export function NumField({
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
-    const v = Number(text);
-    // Unchanged text commits nothing: the box shows a rounded value (394 ft
-    // for 120 m), and committing that back would move the setting a little.
-    if (text === shown || text.trim() === "" || !isFinite(v)) return setText(shown);
-    const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
-    if (c !== value) onCommit(c);
+    const c = numFieldValue(text, shown, value, min, max);
+    if (c !== null) onCommit(c);
     // Show what is saved now: a commit the caller rounds back to the same value
     // (port 8554.4 → 8554) doesn't change `shown`, so the effect wouldn't reset it.
     setText(shown);
