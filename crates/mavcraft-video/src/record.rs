@@ -29,8 +29,20 @@ pub struct Recorder {
     /// The previous frame, written once the next one gives its duration.
     pending: Option<(i64, bool, Vec<u8>)>,
     start_us: Option<i64>,
+    /// Added to the stream's timestamps so the file's time keeps running
+    /// when the stream's clock starts over (see [`Recorder::push`]).
+    offset_us: i64,
+    /// Length of the last frame, for the frame after a jump.
+    frame_us: i64,
     written: u64,
 }
+
+/// A forward jump in the stream's clock longer than this is a new clock,
+/// not a pause: the file goes on from where it was.
+const MAX_GAP_US: i64 = 5_000_000;
+
+/// Frame length assumed until two frames have been seen (30 fps).
+const DEFAULT_FRAME_US: i64 = 33_333;
 
 /// SPS and PPS from an avcC record.
 pub fn sps_pps_from_avcc(avcc: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
@@ -89,6 +101,8 @@ impl Recorder {
                 path,
                 pending: None,
                 start_us: None,
+                offset_us: 0,
+                frame_us: DEFAULT_FRAME_US,
                 written: 0,
             });
         }
@@ -125,6 +139,8 @@ impl Recorder {
             path: path.to_path_buf(),
             pending: None,
             start_us: None,
+            offset_us: 0,
+            frame_us: DEFAULT_FRAME_US,
             written: 0,
         })
     }
@@ -134,12 +150,29 @@ impl Recorder {
     }
 
     /// Add one access unit (AVC length-prefixed). Recording starts at a keyframe.
+    ///
+    /// The stream's clock starts over when the stream does: a stalled stream
+    /// that MavCraft starts again, or a camera that restarts, begins at 0
+    /// again (or at a random RTP time). The file's time keeps running instead,
+    /// the next frame one frame after the last, so the recording goes on
+    /// rather than piling the rest of it up at one instant.
     pub fn push(&mut self, key: bool, ts_us: i64, data: &[u8]) -> Result<(), VideoError> {
         if self.start_us.is_none() {
             if !key {
                 return Ok(());
             }
             self.start_us = Some(ts_us);
+        }
+        let mut ts_us = ts_us + self.offset_us;
+        if let Some((pts, _, _)) = &self.pending {
+            let step = ts_us - pts;
+            if step <= 0 || step > MAX_GAP_US {
+                let next = pts + self.frame_us;
+                self.offset_us += next - ts_us;
+                ts_us = next;
+            } else {
+                self.frame_us = step;
+            }
         }
         if let Some((pts, pkey, pdata)) = self.pending.take() {
             let dur = ((ts_us - pts).max(1) as u64 * TIMESCALE as u64 / 1_000_000).max(1) as u32;
@@ -299,6 +332,48 @@ mod tests {
         assert_eq!((p.extension().unwrap().to_str().unwrap(), n), ("mkv", 1));
         let bytes = std::fs::read(&p).unwrap();
         assert!(bytes.windows(16).any(|w| w == b"V_MPEGH/ISO/HEVC"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The stream's clock starting over mid-recording (the stream stalled and
+    /// was started again, or the camera restarted) must not squash the rest
+    /// of the recording into one instant: the file's time keeps running.
+    #[test]
+    fn keeps_time_running_when_the_stream_restarts() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-rec-restart-{}", std::process::id()));
+        let avcc = avcc_from_sps_pps(&SPS, &PPS);
+        for ext in ["mp4", "mkv"] {
+            let path = dir.join(format!("t.{ext}"));
+            let mut r = Recorder::create(&path, "avc1.42c01f", &avcc, 1280, 720).unwrap();
+            let mut times = Vec::new();
+            // Two seconds, the clock starts over at 0 for two more, then a
+            // sender with a random clock far ahead for two more.
+            for base in [0i64, 0, 9_000_000_000] {
+                for i in 0..60i64 {
+                    let key = i % 30 == 0;
+                    let nal: &[u8] = if key {
+                        &[0, 0, 0, 2, 0x65, 0x88]
+                    } else {
+                        &[0, 0, 0, 2, 0x41, 0x9a]
+                    };
+                    r.push(key, base + 33_333 * i, nal).unwrap();
+                    times.push(r.pending.as_ref().unwrap().0);
+                }
+            }
+            assert!(times.windows(2).all(|w| w[1] - w[0] == 33_333), "{times:?}");
+            let (p, n) = r.finish().unwrap();
+            assert_eq!(n, 180);
+            if ext == "mp4" {
+                let f = File::open(&p).unwrap();
+                let size = f.metadata().unwrap().len();
+                let m = mp4::Mp4Reader::read_header(std::io::BufReader::new(f), size).unwrap();
+                assert!(
+                    (m.duration().as_secs_f64() - 6.0).abs() < 0.1,
+                    "{:?}",
+                    m.duration()
+                );
+            }
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 }
