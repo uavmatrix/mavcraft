@@ -563,7 +563,19 @@ fn px4_ulg(vibe: f32) -> Vec<u8> {
             w.data(cam, &Body::default().u64(t).f64(lat).f64(LON0).f32(150.0).0);
         }
     }
+    // Arming refused on the ground: the vehicle's checks working, not a fault.
+    w.text(b'2', 2_000_000, "Preflight Fail: Accel Sensor 0 missing");
+    w.text(
+        b'2',
+        3_000_000,
+        "Arming denied: Resolve system health failures first",
+    );
     w.text(b'3', 30_000_000, "Navigation error: something");
+    // An arming check message while armed doesn't count either.
+    w.text(b'2', 31_000_000, "Arming denied: already armed");
+    // After landing, disarmed: an arming check, and a real error, both outside the flight.
+    w.text(b'2', 58_000_000, "PreArm: Throttle below failsafe");
+    w.text(b'2', 59_000_000, "Critical: navigation failure");
     w.buf
 }
 
@@ -589,6 +601,10 @@ fn ulog_flight() {
     let e = r.checks.iter().find(|c| c.id == "errors").unwrap();
     assert_eq!(e.status, Status::Warn);
     assert_eq!(e.values["text"], "Navigation error: something");
+    assert_eq!(
+        e.values["count"], 1,
+        "arming checks on the ground don't count"
+    );
 
     let bad = analyze(&open(px4_ulg(12.0), "bad.ulg"));
     assert_eq!(status(&bad, "vibration"), Status::Fail);
