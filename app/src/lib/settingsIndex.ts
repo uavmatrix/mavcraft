@@ -4,7 +4,8 @@
 // settingsIndex.test.ts checks that each key exists in English.
 import { setFold } from "./folds";
 import { mainOnly } from "./popout";
-import type { DrawerId } from "./store";
+import i18n from "../i18n";
+import { useApp, type DrawerId } from "./store";
 
 export interface SettingEntry {
   drawer: DrawerId;
@@ -178,7 +179,7 @@ export function closedFolds(el: Element | undefined): string[] {
 }
 
 function revealSettingHere(label: string) {
-  let tries = 0;
+  const started = Date.now();
   const want = label.trim();
   const step = () => {
     const all = [...document.querySelectorAll<HTMLElement>("aside h4, aside [data-fold-title], aside span.text-sm, [data-drawer] h4, [data-drawer] [data-fold-title], [data-drawer] span.text-sm")].filter((x) => x.textContent?.trim() === want);
@@ -188,10 +189,7 @@ function revealSettingHere(label: string) {
     const closed = closedFolds(el ?? all[0]);
     if (closed.length) {
       for (const id of closed) setFold(id, true);
-      if (!el) {
-        if (++tries < 40) setTimeout(step, 30);
-        return;
-      }
+      if (!el) return retry();
     }
     if (el) {
       const head = el.closest<HTMLElement>("[data-fold-head]");
@@ -201,7 +199,15 @@ function revealSettingHere(label: string) {
       setTimeout(() => delete target.dataset.flash, 1800);
       return;
     }
-    if (++tries < 40) setTimeout(step, 30);
+    retry();
+  };
+  const retry = () => {
+    // Give the drawer about 1.5 s to draw (timers can run slower than asked).
+    if (Date.now() - started < 1500) setTimeout(step, 30);
+    // Rows that depend on other settings (Serial port with UDP picked, Recent
+    // with no recent links, Acceptance radius with spline waypoints) aren't
+    // drawn: say so instead of opening the drawer and doing nothing.
+    else useApp.getState().toast("info", i18n.t("palette.notShown", { label: want }));
   };
   setTimeout(step, 30);
 }
