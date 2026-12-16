@@ -84,6 +84,7 @@ describe("metaOwner", () => {
     ).toBeNull();
     expect(metaOwner({ ...px4(1), connected: false })).toBeNull();
     expect(metaOwner({ ...px4(1), vehicleLost: true })).toBeNull();
+    expect(metaOwner({ ...px4(1), reconnecting: { url: "udp:", attempt: 1 } })).toBeNull();
     expect(metaOwner({ connected: true, t: null })).toBeNull();
   });
 });
@@ -138,7 +139,7 @@ describe("loadPx4Meta", () => {
   beforeEach(() => {
     resetPx4Meta();
     h.fetch.mockReset();
-    h.app.setState({ connected: false, vehicleLost: false, t: null }, true);
+    h.app.setState({ connected: false, vehicleLost: false, reconnecting: null, t: null }, true);
   });
 
   it("uses the vehicle's metadata over the bundled copy", async () => {
@@ -244,5 +245,39 @@ describe("loadPx4Meta", () => {
     await load;
     await flush();
     expect(usePx4Meta.getState().source).toBe("bundled");
+  });
+  it("never lets an old answer for the same sysid win (A → B → A)", async () => {
+    h.app.setState(px4(1));
+    let late: (v: unknown) => void = () => {};
+    h.fetch.mockReturnValueOnce(new Promise((r) => (late = r)));
+    const load = loadPx4Meta();
+    await flush();
+    await flush();
+    h.fetch.mockRejectedValueOnce("none");
+    h.app.setState(px4(2));
+    await flush();
+    h.fetch.mockResolvedValueOnce({ version: "1.16.1", crc: 2, params: vehicleFile("new") });
+    h.app.setState(px4(1));
+    await flush();
+    await flush();
+    expect(usePx4Meta.getState().params?.COM_LOW_BAT_ACT.v?.["3"]).toBe("new");
+    late({ version: "1.16.0", crc: 1, params: vehicleFile("old") });
+    await load;
+    await flush();
+    expect(usePx4Meta.getState().params?.COM_LOW_BAT_ACT.v?.["3"]).toBe("new");
+  });
+
+  it("reads the vehicle again after the link reconnects", async () => {
+    h.app.setState(px4(1));
+    h.fetch.mockRejectedValueOnce("link dropped");
+    await loadPx4Meta();
+    expect(usePx4Meta.getState().source).toBe("bundled");
+    h.app.setState({ reconnecting: { url: "udp:", attempt: 1 } } as Partial<MetaOwnerInput>);
+    h.fetch.mockResolvedValueOnce({ version: "1.16.0", crc: 1, params: vehicleFile("back") });
+    h.app.setState({ reconnecting: null } as Partial<MetaOwnerInput>);
+    await flush();
+    await flush();
+    expect(h.fetch).toHaveBeenCalledTimes(2);
+    expect(usePx4Meta.getState().source).toBe("vehicle");
   });
 });

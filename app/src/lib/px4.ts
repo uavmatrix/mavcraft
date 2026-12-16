@@ -90,6 +90,8 @@ function showBundled(b: Bundled) {
 export interface MetaOwnerInput {
   connected: boolean;
   vehicleLost?: boolean;
+  /** Set while the link is being re-opened: the vehicle must be read again after. */
+  reconnecting?: unknown;
   t: { sysid: number; firmware: string | null; flavor?: string } | null;
 }
 
@@ -100,7 +102,7 @@ export interface MetaOwnerInput {
  */
 export function metaOwner(s: MetaOwnerInput): number | null {
   const t = s.t;
-  if (!s.connected || s.vehicleLost || !t || !t.sysid) return null;
+  if (!s.connected || s.vehicleLost || s.reconnecting || !t || !t.sysid) return null;
   return t.firmware === "px4" && t.flavor !== "acfly" ? t.sysid : null;
 }
 
@@ -113,6 +115,9 @@ export function mergeMeta(base: Record<string, ParamMeta>, vehicle: Record<strin
 /** The vehicle whose metadata is loaded, loading, or failed to load (not asked again). */
 let vehicleFor: number | null = null;
 let inflight: Promise<void> | null = null;
+/** Bumped whenever the owner changes: a request from an older generation never
+ *  publishes, even if it was for the same sysid (A → B → A, or a reconnect). */
+let generation = 0;
 /** A page used PX4 metadata: follow vehicle changes from then on. */
 let wanted = false;
 let watching = false;
@@ -141,6 +146,7 @@ async function loadVehicleMeta(): Promise<void> {
       // with new firmware): never label it with the previous one's table.
       vehicleFor = null;
       inflight = null;
+      generation++;
       if (usePx4Meta.getState().source === "vehicle" && bundled) showBundled(bundled);
       if (owner !== null && wanted) void loadVehicleMeta();
     });
@@ -149,12 +155,13 @@ async function loadVehicleMeta(): Promise<void> {
   if (owner === null) return;
   if (owner === vehicleFor) return inflight ?? undefined;
   vehicleFor = owner;
+  const gen = generation;
   const run = (async () => {
     try {
       const m = await core.vehicleParamMeta(owner);
       const params = JSON.parse(m.params) as Record<string, ParamMeta>;
       const b = await loadBundled();
-      if (vehicleFor !== owner) return;
+      if (gen !== generation || vehicleFor !== owner) return;
       usePx4Meta.setState({
         params: mergeMeta(b.params, params),
         airframes: b.airframes,
@@ -175,6 +182,7 @@ async function loadVehicleMeta(): Promise<void> {
 /** Forget what was loaded (tests). */
 export function resetPx4Meta() {
   vehicleFor = null;
+  generation++;
   inflight = null;
   wanted = false;
   usePx4Meta.setState({ params: null, airframes: null, version: null, source: null, sysid: null });
