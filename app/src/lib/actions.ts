@@ -67,6 +67,16 @@ export function refusalHint(why: string): string | null {
 
 export function errorText(e: unknown): string {
   if (isCoreError(e) && e.code === "mission_rejected") return missionRefusalText(e.detail).text;
+  // The shell sends a core error's several details as one JSON text
+  // ('["serial:COM5:57600","Access is denied"]'): read them back as a list.
+  if (isCoreError(e) && typeof e.detail === "string" && e.detail.startsWith("[")) {
+    try {
+      const d: unknown = JSON.parse(e.detail);
+      if (Array.isArray(d)) e = { ...e, detail: d.map(String) };
+    } catch {
+      /* plain text that starts with "[" */
+    }
+  }
   if (isCoreError(e) && e.code === "rejected" && typeof e.detail === "string") {
     const friendly = ftpErrorText(e.detail);
     if (friendly) return friendly;
