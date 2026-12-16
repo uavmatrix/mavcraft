@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { UNIT_PRESETS, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
+import { UNIT_PRESETS, fixed, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
 
 const M = UNIT_PRESETS.metric;
 const I = UNIT_PRESETS.imperial;
 const A = UNIT_PRESETS.aviation;
 
 describe("units", () => {
+  it("never shows a negative zero", () => {
+    expect(fmtNum("alt", -0.006, 0, M)).toBe("0");
+    expect(fmtNum("vspeed", -0.04, 1, M)).toBe("0.0");
+    expect(fmtNum("alt", -0.06, 1, M)).toBe("-0.1");
+    expect(fixed(-0.0001, 2)).toBe("0.00");
+    expect(fixed(-1.5, 0)).toBe("-2");
+  });
+
   it("converts both ways", () => {
     expect(toDisplay("alt", 100, I)).toBeCloseTo(328.084, 2);
     expect(fromDisplay("alt", 328.084, I)).toBeCloseTo(100, 3);

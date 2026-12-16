@@ -2,7 +2,7 @@
 // "low" (battery), "high" (vibration), or "both" (attitude).
 import type { TFunction } from "i18next";
 import type { Telemetry } from "./core";
-import { prefs, toDisplay, unitOf, type Dim } from "./units";
+import { fixed, prefs, toDisplay, unitOf, type Dim } from "./units";
 import { STATUS_FIELDS, knownMav } from "./status";
 import { wrap360 } from "./angles";
 
@@ -171,10 +171,10 @@ export const hasName = (k: string) => !isMav(k) || !!knownMav(k.slice(MAV.length
 /** Format a value; raw fields show integers as integers and keep ~4 significant digits. */
 export function fmtValue(v: number, decimals: number) {
   if (!isFinite(v)) return "—";
-  if (decimals >= 0) return v.toFixed(decimals);
+  if (decimals >= 0) return fixed(v, decimals);
   if (Number.isInteger(v)) return String(v);
   const a = Math.abs(v);
-  return a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : String(+v.toPrecision(3));
+  return a >= 1000 ? fixed(v, 0) : a >= 100 ? fixed(v, 1) : a >= 1 ? fixed(v, 2) : String(+v.toPrecision(3));
 }
 
 /** A starting dial/bar range around a raw field's current value. */
