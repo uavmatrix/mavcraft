@@ -792,7 +792,8 @@ export class Scene3D {
         if (this.trailPts.length > 4000) this.trailPts.splice(0, 500);
         this.trail.positions = this.trailPts;
       }
-      if (t.has_home) {
+      // Plan draws the plan's own home pin (its first row) instead: one home, as on the 2D Plan map.
+      if (t.has_home && !this.opts.editable) {
         this.home.position = this.pos(t.home_lat, t.home_lon, t.home_alt);
         this.home.show = true;
       }

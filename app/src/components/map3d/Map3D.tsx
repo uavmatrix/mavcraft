@@ -202,18 +202,19 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       const app = useApp.getState();
       shapes?.frame();
       preview?.frame();
+      // No link: a grey icon, and the tag says how long, as on the 2D map.
+      const silent = t && isStale(t, live.at, now) ? telemetryAge(t, live.at, now) : undefined;
+      const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), silent !== undefined ? NO_LINK : activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
+      // The Plan map shows the vehicle too, without its label, as the 2D Plan map does.
+      if (t && !editable && (now - tagAt > 250 || !tag)) {
+        tagAt = now;
+        // Script values come with the fleet entry, for the active vehicle too (as on the 2D label).
+        const named = useFleet.getState().vehicles.find((v) => v.sysid === t.sysid)?.named;
+        tag = tagText(named ? { ...t, named } : t, silent);
+      }
+      scene.updateVehicle(t, icon, t ? tag : "");
       if (!editable) {
         tools?.frame();
-        // No link: a grey icon, and the tag says how long, as on the 2D map.
-        const silent = t && isStale(t, live.at, now) ? telemetryAge(t, live.at, now) : undefined;
-        const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), silent !== undefined ? NO_LINK : activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
-        if (t && (now - tagAt > 250 || !tag)) {
-          tagAt = now;
-          // Script values come with the fleet entry, for the active vehicle too (as on the 2D label).
-          const named = useFleet.getState().vehicles.find((v) => v.sysid === t.sysid)?.named;
-          tag = tagText(named ? { ...t, named } : t, silent);
-        }
-        scene.updateVehicle(t, icon, t ? tag : "");
         extras?.frame();
         if (fleetLive.rev !== lastFleet) {
           lastFleet = fleetLive.rev;
