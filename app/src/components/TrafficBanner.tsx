@@ -3,10 +3,12 @@
 import { useTranslation } from "react-i18next";
 import { FlaskConical, TriangleAlert, X } from "lucide-react";
 import { fmtDistance } from "../lib/geo";
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../lib/store";
-import { useBlocker } from "../lib/placement";
+import { belowCards, usePlacement, useBlocker } from "../lib/placement";
 import { fmtRelAlt, targetName, toggleDemo } from "../lib/traffic";
+
+const BANNER_TOP = 8;
 
 export function TrafficBanner() {
   const { t } = useTranslation();
@@ -15,10 +17,21 @@ export function TrafficBanner() {
   // Only the joystick steps around it; cards don't move for a warning that comes and goes.
   const box = useRef<HTMLDivElement>(null);
   useBlocker("trafficBanner", box, { transient: true });
+  // ...but it doesn't cover them either: it sits below any card in its way at
+  // the top (the Flight controls row lives there by default).
+  const placed = usePlacement((s) => s.placed);
+  const viewW = usePlacement((s) => s.bounds.w);
+  const [top, setTop] = useState(BANNER_TOP);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const next = belowCards(Object.values(placed), viewW, el.offsetWidth, el.offsetHeight, BANNER_TOP);
+    if (next !== top) setTop(next);
+  });
   if (!th && !demo) return null;
   const warning = th?.threat === "warning";
   return (
-    <div ref={box} className="absolute start-1/2 -translate-x-1/2 top-2 z-650 flex flex-col items-center gap-1.5 pointer-events-none">
+    <div ref={box} style={{ top }} className="absolute start-1/2 -translate-x-1/2 z-650 flex flex-col items-center gap-1.5 pointer-events-none">
       {th && (
         <div
           role="alert"
@@ -53,3 +66,4 @@ export function TrafficBanner() {
     </div>
   );
 }
+

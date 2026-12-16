@@ -139,6 +139,20 @@ export function solve(items: Floating[], blockers: Blocker[], bounds: Bounds, ga
   return out;
 }
 
+/**
+ * The top of an item w × h centred across a view `viewW` wide, at `top` or
+ * just below the cards it would cover there. For banners that don't push
+ * cards aside but mustn't hide them either.
+ */
+export function belowCards(cards: Rect[], viewW: number, w: number, h: number, top: number): number {
+  if (!viewW || !w) return top;
+  const x = (viewW - w) / 2;
+  for (const r of [...cards].sort((a, b) => a.y - b.y)) {
+    if (r.x < x + w && r.x + r.w > x && r.y < top + h && r.y + r.h > top) top = r.y + r.h + GAP;
+  }
+  return top;
+}
+
 /** A spot given by distances from the view's edges, as CSS would. */
 export type Anchor = {
   left?: number;
