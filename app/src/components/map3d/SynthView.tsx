@@ -137,11 +137,13 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
       prevFrame = now;
       const every = Math.max(1, Math.floor(MIN_FRAME_MS / frameMs + 0.25));
       if (++frameNo % every) return;
-      // Nothing to draw (no position, or no ground height yet): the HUD shows
-      // its own sky and ground over the scene, so skip the render. Drawing the
-      // globe anyway cost a full Cesium frame at display rate, all for nothing,
-      // whenever the elevation tiles can't be had (offline, nothing cached).
-      if (!step(now)) return;
+      // Behind the HUD with nothing to draw (no position, or no ground height
+      // yet): the HUD paints its own sky and ground over the scene, so skip the
+      // render. Drawing the globe anyway cost a full Cesium frame at display
+      // rate, all for nothing, whenever the elevation tiles can't be had
+      // (offline, nothing cached). As a camera view the canvas stays visible,
+      // so it keeps drawing there.
+      if (!step(now) && !cam.current) return;
       // Drawn right after the camera moved, in the same frame (Cesium's own
       // loop ran before ours and showed every move a frame late).
       scene.renderFrame();
