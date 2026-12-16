@@ -3,7 +3,8 @@
 // layer share, and sending it: one upload job, then one spaced start.
 import { create } from "zustand";
 import i18n from "../i18n";
-import { core, type FleetAction } from "./core";
+import { core, type FleetAction, type FleetVehicle } from "./core";
+import { distanceM } from "./geo";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 import { registerJob, useFleet } from "./fleet";
@@ -66,6 +67,7 @@ export function syncOptions(): SyncOptions {
 // Vehicles move a little all the time; only a real change of where they
 // stand (or of anything else) recomputes the plan.
 let lastKey = "";
+let lastInputs = "";
 export function recompute(force = false) {
   const st = useFleetMission.getState();
   if (!st.open) return;
@@ -73,14 +75,19 @@ export function recompute(force = false) {
   const mission = useApp.getState().mission;
   const zones = useGeo.getState().zones;
   const o = syncOptions();
+  const inputs = JSON.stringify([mission, zones, o, st.targets]);
   const key = JSON.stringify([
-    mission,
-    zones,
-    o,
+    inputs,
     vs.map((v) => [v.sysid, v.lat.toFixed(5), v.lon.toFixed(5), v.has_position, v.health, v.armed, v.mode, v.gps_fix, Math.round(v.battery_remaining / 5), v.home_lat.toFixed(5), v.home_lon.toFixed(5)]),
   ]);
   if (!force && key === lastKey && st.plan) return;
+  // Once a plan is sent, keep it while it is flown or about to be: the
+  // routes were laid out from where the vehicles stood, and redoing them
+  // from where they are now (GPS drift on the ground, then the climb) drew
+  // other routes and said the plan had changed.
+  if (!force && st.plan && st.sent !== null && inputs === lastInputs && (vs.some((v) => v.armed) || standStill(st.plan, vs))) return;
   lastKey = key;
+  lastInputs = inputs;
   st.set({ plan: planSync(mission, vs, o, zones) });
 }
 
@@ -88,6 +95,16 @@ useApp.subscribe((s, p) => (s.mission !== p.mission || s.settings.planSpeed !== 
 useFleet.subscribe((s, p) => s.vehicles !== p.vehicles && recompute());
 useGeo.subscribe((s, p) => s.zones !== p.zones && recompute());
 useSyncPrefs.subscribe(() => recompute());
+
+/** Every vehicle still stands where its route starts (GPS drift aside). */
+function standStill(plan: SyncPlan, vs: FleetVehicle[]) {
+  return plan.rows.every((r) => {
+    const v = vs.find((x) => x.sysid === r.sysid);
+    const p = r.track[0];
+    return !!v && !!p && distanceM(v.lat, v.lon, p.lat, p.lon) < STILL_M;
+  });
+}
+const STILL_M = 5;
 
 /** A fingerprint of what would be uploaded now. */
 export function planKey(plan: SyncPlan | null) {
