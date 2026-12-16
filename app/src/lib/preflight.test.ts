@@ -74,6 +74,19 @@ describe("preflight checks", () => {
     expect(evaluate("prearm", px4, undefined, { ...ctx, now: 60_000 }).level).toBe("unknown");
   });
 
+  it("still sees new PreArm messages once the list is full (oldest dropped)", () => {
+    resetPrearm();
+    const px4 = { ...good, firmware: "px4" as const, sensors_present: 0, sensors_health: 0 };
+    let list = Array.from({ length: 200 }, (_, i) => ({ severity: 6, text: `Info ${i}`, t_ms: i }));
+    notePrearmMessages(list, 1000);
+    // The app keeps the newest 200: a new message pushes the oldest out, the length stays 200.
+    list = [...list.slice(1), { severity: 2, text: "PreArm: Compass not calibrated", t_ms: 300 }];
+    notePrearmMessages(list, 2000);
+    const r = evaluate("prearm", px4, undefined, { ...ctx, now: 2500 });
+    expect(r.level).toBe("bad");
+    expect(r.detail).toContain("Compass");
+  });
+
   it("needs every manual item ticked", () => {
     const items = defaultItems("plane");
     const manual = items.filter((i) => i.kind === "manual");
