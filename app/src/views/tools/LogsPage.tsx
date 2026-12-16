@@ -1,6 +1,6 @@
 // Logs on the connected vehicle: list, download (selected or newest), erase.
 // Shown on the Logs page under "On the vehicle".
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Download, LineChart, RefreshCw, Trash2 } from "lucide-react";
 import { run } from "../../lib/actions";
@@ -21,13 +21,18 @@ export function VehicleLogs() {
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
-  const progress = useTools((s) => s.logs);
-  // Log ids are per vehicle and start again after an erase.
+  // Log ids are per vehicle and start again after an erase: the marks shown
+  // are only those of downloads from this vehicle.
   const sysid = useVehicle((v) => v.sysid, 0);
+  const progress = useTools((s) => (s.logsOwner === sysid ? s.logs : NONE));
+  // Only the latest list request counts: an older one may be another vehicle's.
+  const req = useRef(0);
 
   const refresh = async () => {
+    const mine = ++req.current;
     setLoading(true);
     const l = await run(tools.logList());
+    if (mine !== req.current) return;
     setLoading(false);
     if (!l) return;
     setList([...l].reverse()); // newest first
@@ -35,13 +40,23 @@ export function VehicleLogs() {
     setSel((s) => new Set([...s].filter((id) => ids.has(id))));
   };
 
-  // Another vehicle: its logs, not the last one's list, ticks and "Saved".
+  // Another vehicle: its logs, not the last one's list and ticks.
+  const shownFor = useRef(sysid);
   useEffect(() => {
+    if (shownFor.current === sysid) return;
+    shownFor.current = sysid;
+    req.current++;
+    setLoading(false);
     setList(null);
     setSel(new Set());
     setConfirmErase(false);
-    forgetFinished();
   }, [sysid]);
+  useEffect(
+    () => () => {
+      req.current++; // a list arriving after the page closed is dropped
+    },
+    [],
+  );
 
   useEffect(() => {
     if (has && !armedAp) void refresh();
@@ -51,9 +66,10 @@ export function VehicleLogs() {
     if (!ids.length) return;
     setBusy(true);
     const s = useTools.getState();
-    const cleared = { ...s.logs };
+    // Marks from another vehicle's downloads go: these ids are this one's.
+    const cleared = s.logsOwner === sysid ? { ...s.logs } : {};
     ids.forEach((id) => delete cleared[id]);
-    s.set({ logs: cleared });
+    s.set({ logs: cleared, logsOwner: sysid });
     await run(tools.logDownload(ids));
     setBusy(false);
     void refreshLibrary();
@@ -181,6 +197,8 @@ export function VehicleLogs() {
     </div>
   );
 }
+
+const NONE: Record<number, never> = {};
 
 /** Drop the "Saved" and "Failed" marks; downloads still running keep their bar. */
 function forgetFinished() {
