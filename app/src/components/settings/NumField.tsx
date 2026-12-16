@@ -31,7 +31,9 @@ export function NumField({
     if (text.trim() === "" || !isFinite(v)) return setText(shown);
     const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
     if (c !== value) onCommit(c);
-    else setText(shown);
+    // Show what is saved now: a commit the caller rounds back to the same value
+    // (port 8554.4 → 8554) doesn't change `shown`, so the effect wouldn't reset it.
+    setText(shown);
   };
   return (
     <>
