@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
-import { airframeGroups, rotorLayout, usePx4Meta, type Airframe } from "../../../lib/px4";
+import { airframeClassOf, airframeGroups, rotorLayout, usePx4Meta, type Airframe } from "../../../lib/px4";
 import { airframeGlyph, airframeIconSvg } from "../../../components/airframeIcon";
 import { SectionTitle } from "../../../components/ParamControls";
 import { FrameDiagram, FrameLegend } from "../FrameDiagram";
@@ -25,7 +25,11 @@ export function Px4AirframePage() {
   const [cls, setCls] = useState<string | null>(null);
   const [pick, setPick] = useState<Airframe | null>(null);
   const [busy, setBusy] = useState(false);
-  const shownClass = cls ?? currentFrame?.class ?? groups[0]?.[0] ?? null;
+  // An airframe the list doesn't know (custom or simulator ids) opens on the
+  // vehicle's own kind, not on Copter.
+  const kind = useApp((s) => s.profile?.kind);
+  const ownClass = kind ? airframeClassOf(kind.class, kind.vtol) : null;
+  const shownClass = cls ?? currentFrame?.class ?? (groups.some(([c]) => c === ownClass) ? ownClass : null) ?? groups[0]?.[0] ?? null;
   const shown = groups.find(([c]) => c === shownClass)?.[1] ?? [];
   const live = rotorLayout(params);
 
