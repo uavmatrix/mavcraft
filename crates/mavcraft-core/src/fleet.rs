@@ -1125,8 +1125,15 @@ impl Gcs {
                     // Keep the type current: the same id can come back as
                     // another vehicle (a swapped airframe on the same radio).
                     if let MavMessage::HEARTBEAT(h) = msg {
-                        e.firmware = Firmware::from_heartbeat(h.autopilot, e.firmware);
-                        e.class = VehicleClass::from_mav_type(h.mavtype);
+                        let fw = Firmware::from_heartbeat(h.autopilot, e.firmware);
+                        let class = VehicleClass::from_mav_type(h.mavtype);
+                        // Parameters kept from when it was active belong to
+                        // the old vehicle: never hand them to the new one.
+                        if fw != e.firmware || class != e.class {
+                            e.params = None;
+                        }
+                        e.firmware = fw;
+                        e.class = class;
                     }
                     // iNav and Betaflight (MSP bridge) name themselves here.
                     if let MavMessage::AUTOPILOT_VERSION(v) = msg {

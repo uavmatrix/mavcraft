@@ -1145,6 +1145,32 @@ impl Gcs {
                 _ => return,
             }
         }
+        // Another kind of vehicle behind the same id: a copter swapped for a
+        // plane on the same radio (both at the default SYSID 1), or a board
+        // reflashed with other firmware. Its parameters are not the old
+        // ones: drop them and set the vehicle up again, as for a new one.
+        if let MavMessage::HEARTBEAT(h) = &msg {
+            if !self.is_replaying() && self.vehicle_type_changed(h) {
+                let fw = Firmware::from_autopilot(h.autopilot);
+                let class = VehicleClass::from_mav_type(h.mavtype);
+                log::info!("vehicle {sysid} is now {fw:?} {class:?}: reloading its parameters");
+                {
+                    let mut p = self.inner.params.lock().unwrap();
+                    *p = ParamStore::default();
+                    p.firmware = fw;
+                }
+                self.inner.active_lost.store(false, Ordering::SeqCst);
+                self.emit(CoreEvent::ParamsLoaded { sysid, count: 0 });
+                self.emit(CoreEvent::VehicleFound {
+                    sysid,
+                    compid: hdr.component_id,
+                    firmware: fw,
+                    class,
+                });
+                let me = self.clone();
+                thread::spawn(move || me.on_vehicle_found());
+            }
+        }
         if self.inner.active_lost.swap(false, Ordering::SeqCst) {
             let fw = self.inner.params.lock().unwrap().firmware;
             let class = self
@@ -1268,6 +1294,22 @@ impl Gcs {
         if sys != 0 && !self.inner.active_lost.swap(true, Ordering::SeqCst) {
             self.emit(CoreEvent::VehicleLost { sysid: sys });
         }
+    }
+
+    /// True when the active vehicle's HEARTBEAT names another vehicle type
+    /// (class) or autopilot than the one its state and parameters are for.
+    /// Unknown before its first HEARTBEAT; MSP boards (generic autopilot)
+    /// and non-ArduPilot/PX4 autopilots are left alone.
+    fn vehicle_type_changed(&self, h: &mavlink::dialects::ardupilotmega::HEARTBEAT_DATA) -> bool {
+        let Some(was) = self.inner.state.lock().unwrap().telemetry.class else {
+            return false;
+        };
+        let class = VehicleClass::from_mav_type(h.mavtype);
+        let fw = Firmware::from_autopilot(h.autopilot);
+        let known = |f: Firmware| matches!(f, Firmware::ArduPilot | Firmware::Px4);
+        let had = self.inner.params.lock().unwrap().firmware;
+        (class != was && class != VehicleClass::Other && was != VehicleClass::Other)
+            || (known(fw) && known(had) && fw != had)
     }
 
     pub(crate) fn on_vehicle_found(&self) {
