@@ -137,12 +137,17 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
       prevFrame = now;
       const every = Math.max(1, Math.floor(MIN_FRAME_MS / frameMs + 0.25));
       if (++frameNo % every) return;
-      step(now);
+      // Nothing to draw (no position, or no ground height yet): the HUD shows
+      // its own sky and ground over the scene, so skip the render. Drawing the
+      // globe anyway cost a full Cesium frame at display rate, all for nothing,
+      // whenever the elevation tiles can't be had (offline, nothing cached).
+      if (!step(now)) return;
       // Drawn right after the camera moved, in the same frame (Cesium's own
       // loop ran before ours and showed every move a frame late).
       scene.renderFrame();
     };
-    const step = (now: number) => {
+    /** Moves the camera; false when there is nothing worth drawing. */
+    const step = (now: number): boolean => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const t = live.t;
@@ -150,7 +155,7 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
         setReady(false);
         firstFrame = 0;
         pp.seeded = false;
-        return;
+        return false;
       }
       const app = useApp.getState();
       const sp = useSynth.getState();
@@ -222,6 +227,7 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
           else if (!ready) scene.widget.scene.requestRender();
         });
       }
+      return groundKnown;
     };
     raf = requestAnimationFrame(loop);
     return () => {
