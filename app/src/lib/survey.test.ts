@@ -244,10 +244,10 @@ describe("placing in the mission", () => {
     expect(first.mission[1].command).toBe(22);
     // A positioned setup row (ROI, set home) isn't flown: the survey's takeoff stays its first row.
     const roi = { ...wp(0, 0), command: 195, x: HOME.lat + 0.0001, y: HOME.lon };
-    const r = placeSurvey([home, roi], shape, S({ takeoffReturn: true }), vehicle("ap-copter"), null, []);
-    expect(r.mission[1].command).toBe(195);
-    expect(r.mission[2].command).toBe(22);
-    expect(r.block.start).toBe(2);
+    const setup = placeSurvey([home, roi], shape, S({ takeoffReturn: true }), vehicle("ap-copter"), null, []);
+    expect(setup.mission[1].command).toBe(195);
+    expect(setup.mission[2].command).toBe(22);
+    expect(setup.block.start).toBe(2);
   });
 
   it("updates its own rows in place, and inserts anew once they were edited", () => {
