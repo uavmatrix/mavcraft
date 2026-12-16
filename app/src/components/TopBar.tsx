@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SharingChip } from "./ShareDrawer";
 import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
@@ -29,6 +29,7 @@ import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
 import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 import { firmwareKey } from "../lib/acfly";
+import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
 
 function Chip({ tone = "ok", children, title, onClick, shrink }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void; shrink?: boolean }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -80,12 +81,20 @@ export function TopBar() {
   const uavSum = s.connected && isUavlink(s.linkUrl) ? linkSummary(uav) : null;
   const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null), state: uavSum.text }) : s.linkUrl;
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
+  const { ref: head, level: squeeze } = useSqueeze();
   return (
     <header
+      ref={head}
+      data-squeeze-level={squeeze || undefined}
       className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-hidden" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
       {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
-      {!phone && <Wordmark className="text-[15px] shrink-0" />}
+      {!phone && (
+        // The rail's logo stays when a narrow bar drops the name (see useSqueeze).
+        <span className="contents" data-squeeze="1">
+          <Wordmark className="text-[15px] shrink-0" />
+        </span>
+      )}
       <span
         hidden={phone}
         className="shrink-0 border border-primary/70 text-primary rounded-[4px] px-1.5 text-[9.5px] leading-[15px] font-semibold uppercase tracking-[0.12em]"
@@ -121,11 +130,18 @@ export function TopBar() {
             </button>
           )}
           <ModePicker mode={tel.mode} />
-          <Chip tone={tel.gps_fix >= 3 ? "ok" : "warn"}>
-            {t("top.gps")} {fixNames[tel.gps_fix] ?? tel.gps_fix} · {tel.gps_sats}
+          <Chip tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`}>
+            {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
           </Chip>
           <Chip tone={batTone}>
-            {tel.battery_voltage.toFixed(1)} V{tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}
+            {tel.battery_remaining >= 0 ? (
+              <>
+                <span data-squeeze="3">{tel.battery_voltage.toFixed(1)} V · </span>
+                {tel.battery_remaining}%
+              </>
+            ) : (
+              `${tel.battery_voltage.toFixed(1)} V`
+            )}
           </Chip>
           {!phone && <SetupChip />}
           <ArmChecksChip />
@@ -144,17 +160,17 @@ export function TopBar() {
       {!phone && (s.view === "fly" || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
       {/* A phone keeps only what flying needs; the rest is in the drawers. */}
       {!phone && (
-        <>
+        <span className="contents" data-squeeze="2">
           {vehicle && tel.firmware === "ardupilot" && <TerrainChip />}
           {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
           {/* Hides itself unless the vehicle has Remote ID. */}
           {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
-        </>
+          <NetChip />
+        </span>
       )}
       {vehicle && tel.high_latency && <SatChip />}
       {!phone && (
         <>
-          <NetChip />
           <RtkChip />
           <JoyChip />
           <RecChip />
@@ -182,7 +198,7 @@ export function TopBar() {
           <span data-drawer-tabs className="contents" hidden={phone}>
             <Chip shrink tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
               {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
-              {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
+              {s.connected && tel ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
             </Chip>
           </span>
         </>
@@ -203,6 +219,33 @@ export function TopBar() {
   );
 }
 
+/** The top bar's squeeze level (lib/topBarSqueeze.ts), measured before paint. */
+function useSqueeze() {
+  const ref = useRef<HTMLElement>(null);
+  const [level, setLevel] = useState(0);
+  // Before paint, so a step never shows: the chips are measured as they are now.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || phone || level >= SQUEEZE_MAX) return;
+    const next = nextSqueeze(level, el.scrollWidth > el.clientWidth + 1);
+    if (next !== level) setLevel(next);
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || phone) return;
+    let w = el.clientWidth;
+    // The bar's own width follows the window, not its chips, so this can't loop.
+    const ro = new ResizeObserver(() => {
+      const now = el.clientWidth;
+      if (now > w + 1) setLevel(0);
+      w = now;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, level };
+}
+
 /** Offered while no vehicle is connected: opens the Simulator drawer (ArduPilot SITL). */
 function SimButton() {
   const { t } = useTranslation();
@@ -211,7 +254,7 @@ function SimButton() {
   return (
     <button
       data-drawer-tabs
-      className="inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-primary/60 text-primary text-xs font-semibold hover:bg-primary/15"
+      className="shrink-0 inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-primary/60 text-primary text-xs font-semibold hover:bg-primary/15"
       title={t("sim.buttonHelp")}
       onClick={() => useApp.getState().openDrawer("sim")}
       data-testid="sim-button"
@@ -229,7 +272,7 @@ function SimBadge() {
   useEffect(() => void startSimBridge(), []);
   if (!n) return null;
   return (
-    <span data-drawer-tabs className="inline-flex items-center h-[22px] rounded-[5px] bg-primary text-primary-fg text-xs font-bold overflow-hidden" title={t("sim.badgeHelp")}>
+    <span data-drawer-tabs className="shrink-0 inline-flex items-center h-[22px] rounded-[5px] bg-primary text-primary-fg text-xs font-bold overflow-hidden" title={t("sim.badgeHelp")}>
       <button className="px-2 tracking-wider h-full hover:bg-black/10" onClick={() => useApp.getState().openDrawer("sim")}>
         {t("sim.badge", { count: n })}
       </button>
@@ -247,7 +290,7 @@ function DemoButton() {
   const [busy, setBusy] = useState(false);
   return (
     <button
-      className="inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-warn/60 text-warn text-xs font-semibold hover:bg-warn/15 disabled:opacity-60"
+      className="shrink-0 inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-warn/60 text-warn text-xs font-semibold hover:bg-warn/15 disabled:opacity-60"
       title={t("demo.buttonHelp")}
       disabled={busy}
       onClick={async () => {
@@ -451,9 +494,9 @@ function DemoBadge() {
   const { t } = useTranslation();
   const rate = useApp((s) => s.t?.link_msgs_per_s);
   return (
-    <span className="inline-flex items-center h-[22px] rounded-[5px] bg-warn text-[#1a1200] text-xs font-bold overflow-hidden" title={t("demo.badgeHelp")}>
+    <span className="shrink-0 inline-flex items-center h-[22px] rounded-[5px] bg-warn text-[#1a1200] text-xs font-bold overflow-hidden" title={t("demo.badgeHelp")}>
       <span className="px-2 tracking-wider">{t("demo.badge")}</span>
-      {rate != null && !phone && <span className="pe-2 font-medium num opacity-75">{rate.toFixed(0)}/s</span>}
+      {rate != null && !phone && <span className="pe-2 font-medium num opacity-75" data-squeeze="1">{rate.toFixed(0)}/s</span>}
       <button className="h-full px-1.5 inline-flex items-center gap-1 bg-black/15 hover:bg-black/30 font-semibold" title={t("demo.stop")} onClick={() => void stopDemoMode()}>
         <Square size={9} fill="currentColor" />
         {t("demo.stopShort")}
