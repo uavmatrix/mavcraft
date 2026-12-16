@@ -1,5 +1,5 @@
 // Failsafe and return settings, shared by the Safety drawer and the Setup screen.
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
 import { ParamNumber, ParamSelect, ParamSeg } from "./ParamControls";
@@ -7,6 +7,8 @@ import { Fold } from "./Fold";
 import { paramValue, resolveParam } from "../lib/paramNames";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 import { AcflyFailsafe } from "../views/setup/acfly/AcflyPages";
+import { loadArduPilotDocs, useParamDocs } from "../lib/paramDocs";
+import { actionOptions } from "../lib/failsafeActions";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
@@ -29,49 +31,65 @@ export function FailsafeSettings() {
   if (!known.some((n) => resolveParam(params, n, fw))) return <OtherFailsafe />;
   if (fw === "px4") return <Px4Failsafe />;
 
-  const battAction = [0, 1, 2, 3, 4, 5].map((v) => ({ v, label: t(`failsafe.battAction.${v}`) }));
+  return <ApFailsafe />;
+}
+
+function ApFailsafe() {
+  const { t } = useTranslation();
+  const fw = useApp((s) => s.t?.firmware);
+  const params = useApp((s) => s.params);
+  const sysid = useApp((s) => s.t?.sysid);
+  const cls = useApp((s) => s.profile?.kind.class);
+  const docs = useParamDocs((s) => s.params);
+  useEffect(() => {
+    if (sysid) void loadArduPilotDocs(`${sysid}:ardupilot`);
+  }, [sysid]);
+  const copter = (key: string, values: number[]) => values.map((v) => ({ v, label: t(`${key}.${v}`) }));
+  const opts = {
+    BATT_FS_LOW_ACT: actionOptions(docs, cls, "BATT_FS_LOW_ACT", copter("failsafe.battAction", [0, 1, 2, 3, 4, 5])),
+    BATT_FS_CRT_ACT: actionOptions(docs, cls, "BATT_FS_CRT_ACT", copter("failsafe.battAction", [0, 1, 2, 3, 4, 5])),
+    FS_THR_ENABLE: actionOptions(docs, cls, "FS_THR_ENABLE", copter("failsafe.rcActions", [0, 1, 2, 3, 4, 5, 6, 7])),
+    FS_GCS_ENABLE: actionOptions(docs, cls, "FS_GCS_ENABLE", copter("failsafe.gcsActions", [0, 1, 2, 3, 4, 5, 6, 7])),
+    FS_EKF_ACTION: actionOptions(docs, cls, "FS_EKF_ACTION", copter("failsafe.ekfActions", [1, 2, 3])),
+    FENCE_ACTION: actionOptions(docs, cls, "FENCE_ACTION", copter("failsafe.fenceActions", [0, 1, 2, 3, 4, 5])),
+  };
   // Collapsed-section summaries: the action each failsafe takes.
-  const act = (name: string, key: string) => {
+  const act = (name: keyof typeof opts) => {
     const v = paramValue(params, name, fw);
-    return v === undefined ? undefined : t(`${key}.${v}`, { defaultValue: String(v) });
+    if (v === undefined) return undefined;
+    return opts[name]?.find((o) => o.v === v)?.label ?? String(v);
+  };
+  // A plain function, not a component: a component made here would remount every render.
+  const action = (name: keyof typeof opts, label: string, seg?: boolean) => {
+    const o = opts[name];
+    if (!o) return <ParamNumber name={name} label={label} step={1} />;
+    return seg ? <ParamSeg name={name} label={label} options={o} /> : <ParamSelect name={name} label={label} options={o} />;
   };
   const rtlAlt = paramValue(params, "RTL_ALT", fw);
   const fence = paramValue(params, "FENCE_ENABLE", fw);
   return (
     <div>
-      <Section id="battery" defaultOpen title={t("failsafe.battery")} summary={act("BATT_FS_LOW_ACT", "failsafe.battAction")} empty={<NoBatteryMonitor />}>
+      <Section id="battery" defaultOpen title={t("failsafe.battery")} summary={act("BATT_FS_LOW_ACT")} empty={<NoBatteryMonitor />}>
         <ParamNumber name="BATT_LOW_VOLT" label={t("failsafe.lowVolt")} unit="V" step={0.1} min={0} />
-        <ParamSelect name="BATT_FS_LOW_ACT" label={t("failsafe.lowAction")} options={battAction} />
+        {action("BATT_FS_LOW_ACT", t("failsafe.lowAction"))}
         <ParamNumber name="BATT_CRT_VOLT" label={t("failsafe.critVolt")} unit="V" step={0.1} min={0} />
-        <ParamSelect name="BATT_FS_CRT_ACT" label={t("failsafe.critAction")} options={battAction} />
+        {action("BATT_FS_CRT_ACT", t("failsafe.critAction"))}
         <ParamNumber name="BATT_LOW_MAH" label={t("failsafe.lowMah")} help={t("failsafe.zeroOff")} unit="mAh" step={100} min={0} />
         <ParamNumber name="BATT_CAPACITY" label={t("failsafe.capacity")} unit="mAh" step={100} min={0} />
       </Section>
 
-      <Section id="radio" title={t("failsafe.radio")} summary={act("FS_THR_ENABLE", "failsafe.rcActions")}>
-        <ParamSelect
-          name="FS_THR_ENABLE"
-          label={t("failsafe.rcAction")}
-          options={[0, 1, 2, 3, 4, 5, 6, 7].map((v) => ({ v, label: t(`failsafe.rcActions.${v}`) }))}
-        />
+      <Section id="radio" title={t("failsafe.radio")} summary={act("FS_THR_ENABLE")}>
+        {action("FS_THR_ENABLE", t("failsafe.rcAction"))}
         <ParamNumber name="FS_THR_VALUE" label={t("failsafe.rcPwm")} help={t("failsafe.rcPwmHelp")} unit="µs" step={5} min={910} max={1100} />
       </Section>
 
-      <Section id="gcs" title={t("failsafe.gcs")} summary={act("FS_GCS_ENABLE", "failsafe.gcsActions")}>
-        <ParamSelect
-          name="FS_GCS_ENABLE"
-          label={t("failsafe.gcsAction")}
-          options={[0, 1, 2, 3, 4, 5, 6, 7].map((v) => ({ v, label: t(`failsafe.gcsActions.${v}`) }))}
-        />
+      <Section id="gcs" title={t("failsafe.gcs")} summary={act("FS_GCS_ENABLE")}>
+        {action("FS_GCS_ENABLE", t("failsafe.gcsAction"))}
         <ParamNumber name="FS_GCS_TIMEOUT" label={t("failsafe.gcsTimeout")} unit="s" step={1} min={2} max={120} />
       </Section>
 
-      <Section id="ekf" title={t("failsafe.ekf")} summary={act("FS_EKF_ACTION", "failsafe.ekfActions")}>
-        <ParamSeg
-          name="FS_EKF_ACTION"
-          label={t("failsafe.ekfAction")}
-          options={[1, 2, 3].map((v) => ({ v, label: t(`failsafe.ekfActions.${v}`) }))}
-        />
+      <Section id="ekf" title={t("failsafe.ekf")} summary={act("FS_EKF_ACTION")}>
+        {action("FS_EKF_ACTION", t("failsafe.ekfAction"), true)}
         <ParamNumber name="FS_EKF_THRESH" label={t("failsafe.ekfThresh")} step={0.1} min={0} max={1} />
       </Section>
 
@@ -86,11 +104,7 @@ export function FailsafeSettings() {
         <ParamSeg name="FENCE_ENABLE" label={t("failsafe.fenceEnable")} options={[{ v: 0, label: t("common.off") }, { v: 1, label: t("common.on") }]} />
         <ParamNumber name="FENCE_ALT_MAX" label={t("failsafe.fenceAlt")} unit="m" step={10} min={10} />
         <ParamNumber name="FENCE_RADIUS" label={t("failsafe.fenceRadius")} unit="m" step={50} min={30} />
-        <ParamSelect
-          name="FENCE_ACTION"
-          label={t("failsafe.fenceAction")}
-          options={[0, 1, 2, 3, 4, 5].map((v) => ({ v, label: t(`failsafe.fenceActions.${v}`) }))}
-        />
+        {action("FENCE_ACTION", t("failsafe.fenceAction"))}
       </Section>
     </div>
   );
