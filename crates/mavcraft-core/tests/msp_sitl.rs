@@ -1915,11 +1915,15 @@ fn start_betaflight(bin: &str) -> (Proc, PathBuf, Pilot) {
             }
             sleep(Duration::from_millis(100));
         }
+        if attempt == ATTEMPTS {
+            // Panic with the SITL still alive, so its drop prints the logs.
+            panic!("Betaflight SITL never served MSP on TCP 5761 ({ATTEMPTS} starts)");
+        }
         eprintln!("Betaflight SITL MSP port dead (attempt {attempt} of {ATTEMPTS}), restarting it");
         drop(pilot);
         drop(sitl);
     }
-    panic!("Betaflight SITL never served MSP on TCP 5761");
+    unreachable!()
 }
 
 #[test]
