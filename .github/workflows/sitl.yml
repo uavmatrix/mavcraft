@@ -183,7 +183,7 @@ jobs:
     name: ArduCopter controls and joystick SITL
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
-    # Takes about 28 min (about 34 on a SITL cache miss), up from 25.
+    # Ran past 30 min twice (15 and 16 Dec) with no test failing.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
