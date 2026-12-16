@@ -17,7 +17,7 @@ import { airspace3d } from "./airspace3d";
 import { plan3d } from "./plan3d";
 import { preview3d } from "./preview3d";
 import { isStale, telemetryAge } from "../../lib/staleness";
-import { labelParts, type LabelSource } from "../../lib/vehicleLabel";
+import { labelParts, noLinkAge, type LabelSource } from "../../lib/vehicleLabel";
 import i18n from "../../i18n";
 import { geoClickAt } from "../../lib/geofence";
 import { useMapTools } from "../../lib/mapTools";
@@ -28,7 +28,7 @@ import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, samplesKey, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
-import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleName } from "../../lib/fleet";
+import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
@@ -55,12 +55,17 @@ function pickThing(what: Picked, how: "click" | "double" | "menu", x: number, y:
 
 const NO_LINK = "#8b8f96";
 
-/** A vehicle's tag in 3D: its name and the values picked for the 2D map's vehicle label. */
-function tagText(v: LabelSource, noLinkMs?: number): string {
-  const st = useApp.getState().settings;
-  const fields = st.vehicleLabelFields.filter((f) => f !== "name");
-  const parts = labelParts(v, fields.length ? fields : ["alt", "speed"], i18n.t.bind(i18n), noLinkMs).map((p) => p.text);
-  return [vehicleName(v.sysid), ...parts].join("  ");
+/**
+ * A vehicle's tag in 3D: its name and the values picked for the 2D map's vehicle label.
+ * Empty when the "Vehicle label" setting hides labels, as on the 2D map.
+ */
+function tagText(v: LabelSource, activeSysid: number | undefined, noLinkMs?: number): string {
+  if (!vehicleLabelsShown(activeSysid)) return "";
+  const fields = useApp.getState().settings.vehicleLabelFields;
+  const parts = labelParts(v, fields, i18n.t.bind(i18n), noLinkMs).map((p) => p.text);
+  // The name as on the 2D label: when picked, when nothing else shows, or while the link is lost.
+  const named = fields.includes("name") || parts.length === 0 || noLinkAge(v, noLinkMs) !== undefined;
+  return (named ? [vehicleName(v.sysid), ...parts] : parts).join("  ");
 }
 
 const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
@@ -206,11 +211,11 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       const silent = t && isStale(t, live.at, now) ? telemetryAge(t, live.at, now) : undefined;
       const icon = t ? vehicleIconSvg(frameIcon(t.class, t.mav_type, app.profile?.kind.vtol), silent !== undefined ? NO_LINK : activeVehicleColor(t.sysid), iconPx(40, vehicleIconSize(t.sysid)), app.settings.vehicleIconStyle) : "";
       // The Plan map shows the vehicle too, without its label, as the 2D Plan map does.
-      if (t && !editable && (now - tagAt > 250 || !tag)) {
+      if (t && !editable && now - tagAt > 250) {
         tagAt = now;
         // Script values come with the fleet entry, for the active vehicle too (as on the 2D label).
         const named = useFleet.getState().vehicles.find((v) => v.sysid === t.sysid)?.named;
-        tag = tagText(named ? { ...t, named } : t, silent);
+        tag = tagText(named ? { ...t, named } : t, t.sysid, silent);
       }
       scene.updateVehicle(t, icon, t ? tag : "");
       if (!editable) {
@@ -222,7 +227,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
             useFleet.getState().vehicles,
             t?.sysid ?? null,
             (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
-            (v) => tagText(v),
+            (v) => tagText(v, t?.sysid),
           );
         }
         if (live.trafficRev !== lastTraffic) {
