@@ -113,6 +113,12 @@ export function bitsSet(meta: ParamMeta | undefined, v: number): string[] {
 }
 
 /** Airframes grouped by class (Copter, Plane, VTOL...), in a stable order. */
+/** The airframe list's class for a vehicle (HEARTBEAT class, VTOL flag), or null. */
+export function airframeClassOf(cls: string, vtol: string | undefined): string | null {
+  if (vtol === "yes") return "VTOL";
+  return ({ copter: "Copter", plane: "Plane", rover: "Rover", boat: "Rover", sub: "Underwater Robot" } as Record<string, string>)[cls] ?? null;
+}
+
 export function airframeGroups(list: Airframe[]): [string, Airframe[]][] {
   const order = ["Copter", "Plane", "VTOL", "Rover", "Underwater Robot", "Airship", "Autogyro", "Balloon", "Spacecraft"];
   const m = new Map<string, Airframe[]>();
@@ -288,6 +294,10 @@ export function startPx4CalBridge() {
     if (e.type === "px4Cal") {
       const { type: _t, ...step } = e;
       st.set(px4CalReduce(st.cal, step as Px4CalStep));
+    } else if (e.type === "activeVehicle") {
+      // Another drone: the last drone's result isn't this one's (a running one holds its drone).
+      const next = px4CalAfterSwitch(st.cal);
+      if (next !== st.cal) st.set(next);
     } else if (e.type === "linkClosed" || e.type === "vehicleLost") {
       if (st.cal.status === "running" || st.cal.status === "starting") st.set({ ...st.cal, status: "failed", note: "" });
     }
@@ -296,3 +306,8 @@ export function startPx4CalBridge() {
 
 /** Whether a calibration of any kind is running on the vehicle. */
 export const px4CalBusy = (s: Px4CalState) => s.status === "running" || s.status === "starting";
+
+/** The PX4 calibration screen after another drone becomes active: a finished result is the last drone's. Pure. */
+export function px4CalAfterSwitch(s: Px4CalState): Px4CalState {
+  return px4CalBusy(s) || s === PX4_CAL_IDLE ? s : { ...PX4_CAL_IDLE };
+}

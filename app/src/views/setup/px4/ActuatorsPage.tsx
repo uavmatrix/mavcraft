@@ -135,7 +135,12 @@ export function Px4ActuatorsPage() {
         </div>
       </div>
 
+      {/* Output functions and rotor geometry change the mixer at once: moving a
+          motor's output or its position in flight loses that motor. Like the
+          stick mapping on the Radio page, they wait until the vehicle is disarmed. */}
+      <fieldset disabled={armed} className="min-w-0">
       <SectionTitle>{t("setup.px4.act.outputs")}</SectionTitle>
+      {armed && <p className="px-3 pb-1 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       <div className="mx-3 rounded-lg border border-line">
         <div className="grid grid-cols-[52px_1fr_110px_42px] gap-2 px-2 py-1 text-[10px] text-dim border-b border-line">
           <span>{t("setup.px4.act.output")}</span>
@@ -196,6 +201,7 @@ export function Px4ActuatorsPage() {
           <Direction name={`CA_ROTOR${i}_KM`} />
         </div>
       ))}
+      </fieldset>
     </div>
   );
 }

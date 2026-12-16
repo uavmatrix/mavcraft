@@ -156,8 +156,9 @@ export function TopBar() {
         </span>
       )}
       <span className="flex-1" />
-      {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. */}
-      {!phone && (s.view === "fly" || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
+      {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. While the
+          Fly map is in its own window, that window has the chip: here it would steer a map not shown. */}
+      {!phone && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
       {/* A phone keeps only what flying needs; the rest is in the drawers. */}
       {!phone && (
         <span className="contents" data-squeeze="2">

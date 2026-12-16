@@ -40,6 +40,7 @@
   "lon": "Longitude",
   "height": "Taas",
   "heightHelp": "Sa ibabaw ng WGS84 ellipsoid, hindi sa ibabaw ng dagat",
+  "fixedNeedsPos": "Ilagay ang latitude at longitude ng antenna ng base para magsimula. Kung hindi mo alam, gamitin nang isang beses ang \"Survey-in\" at kunin ang nasukat na posisyon.",
   "fixedAcc": "Katumpakan ng posisyon",
   "state": {
     "connecting": "Kumokonekta…",

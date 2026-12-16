@@ -380,7 +380,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
             <p className="px-3 py-3 text-[12px] text-bad">
               {inavError}{" "}
               <button className="underline" onClick={() => void loadInav()}>
-                {t("tools.fw.retry")}
+                {t("tools.fw.tryAgain")}
               </button>
             </p>
           ) : (want === "inav" ? inav === null : listing) ? (
@@ -389,7 +389,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
             <p className="px-3 py-3 text-[12px] text-bad">
               {listError}{" "}
               <button className="underline" onClick={() => loadList()}>
-                {t("tools.fw.retry")}
+                {t("tools.fw.tryAgain")}
               </button>
             </p>
           ) : rows.length === 0 ? (

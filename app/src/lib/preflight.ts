@@ -9,7 +9,7 @@ import { invoke } from "./vehicleInvoke";
 import i18n from "../i18n";
 import type { FlightMode, HealthStatus, Param, StatusText, Telemetry } from "./core";
 import { fromPx4, useHealth } from "./autopilotChecks";
-import { useApp } from "./store";
+import { useApp, vehicleSwitches } from "./store";
 import { useMissionCache, type MissionCache } from "./missionCache";
 import { useNet } from "./offline";
 import { maintenanceFor, useLogbook, type MaintenanceCheck } from "./logbook";
@@ -180,13 +180,13 @@ const PREARM_FRESH_MS = 40_000;
 
 /** Arrival time (performance.now()) of the newest pre-arm failure message. */
 let lastPrearm: { text: string; at: number } | null = null;
-let seenMessages = 0;
+/** The messages already looked at. The list is capped (oldest dropped) and its newest can be replaced, so neither a count nor a position says what is new. */
+let seen = new Set<StatusText>();
 
 /** Note pre-arm failures as they arrive (the messages list carries link time, not wall time). */
 export function notePrearmMessages(messages: StatusText[], now = performance.now()) {
-  if (messages.length < seenMessages) seenMessages = 0;
-  for (const m of messages.slice(seenMessages)) if (PREARM_RE.test(m.text)) lastPrearm = { text: m.text, at: now };
-  seenMessages = messages.length;
+  for (const m of messages) if (!seen.has(m) && PREARM_RE.test(m.text)) lastPrearm = { text: m.text, at: now };
+  seen = new Set(messages);
 }
 
 /** The newest pre-arm failure message, while it is still fresh. */
@@ -194,7 +194,7 @@ export const freshPrearm = (now = performance.now()): string | null => (lastPrea
 
 export function resetPrearm() {
   lastPrearm = null;
-  seenMessages = 0;
+  seen = new Set();
 }
 
 const FIX = ["—", "—", "2D", "3D", "DGPS", "RTK float", "RTK fixed"];
@@ -423,7 +423,24 @@ export function startPreflight() {
   started = true;
   let armed = useApp.getState().t?.armed ?? false;
   let link = useApp.getState().linkUrl;
+  let switches = vehicleSwitches.n;
+  let syncArmed = false;
   useApp.subscribe((s, prev) => {
+    // Another drone made active (a fleet on one link): its checklist starts
+    // fresh, so items ticked and PreArm text seen on the last one don't count
+    // for it. Done as the switch starts (it clears t), before the new drone's
+    // messages load, so none of those are lost.
+    if (vehicleSwitches.n !== switches) {
+      switches = vehicleSwitches.n;
+      resetPrearm();
+      resetTicks();
+      syncArmed = true;
+    }
+    // The new drone's armed state is not an arm or disarm (nothing to log).
+    if (syncArmed && s.t) {
+      syncArmed = false;
+      armed = s.t.armed;
+    }
     if (s.messages !== prev.messages) notePrearmMessages(s.messages);
     if (s.linkUrl !== link) {
       link = s.linkUrl;

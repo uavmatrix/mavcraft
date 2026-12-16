@@ -92,6 +92,9 @@ function RtkSetup() {
           <Play size={13} />
           {t("rtk.start")}
         </button>
+        {!source && p.kind === "serial" && p.serialPort && p.baseMode === "fixed" && (
+          <p className="pt-1.5 text-[10.5px] text-warn">{t("rtk.fixedNeedsPos")}</p>
+        )}
         <p className="pt-1.5 text-[10.5px] text-dim">{t("rtk.help")}</p>
       </div>
     </>
@@ -103,7 +106,9 @@ function NtripForm() {
   const p = useRtkPrefs();
   const toast = useApp((s) => s.toast);
   const [password, setPassword] = useState("");
-  const [hasPassword, setHasPassword] = useState(false);
+  // Where the saved password is kept, null when there is none.
+  const [stored, setStored] = useState<"keychain" | "session" | null>(null);
+  const hasPassword = stored !== null;
   const [table, setTable] = useState<Mountpoint[] | null>(null);
   const [tableBusy, setTableBusy] = useState(false);
   const [tableError, setTableError] = useState<string | null>(null);
@@ -114,12 +119,12 @@ function NtripForm() {
   }, [vehicles]);
   const user = p.username.trim();
   useEffect(() => {
-    if (!p.host.trim() || !user) return setHasPassword(false);
+    if (!p.host.trim() || !user) return setStored(null);
     let live = true;
     core
       .rtkHasPassword(p.host, p.port, user)
-      .then((h) => live && setHasPassword(h))
-      .catch(() => live && setHasPassword(false));
+      .then((h) => live && setStored(h))
+      .catch(() => live && setStored(null));
     return () => {
       live = false;
     };
@@ -129,7 +134,7 @@ function NtripForm() {
     try {
       const where = await core.rtkSetPassword(p.host, p.port, user, password);
       setPassword("");
-      setHasPassword(true);
+      setStored(where);
       if (where === "session") toast("info", t("rtk.passwordSession"));
     } catch (e) {
       toast("error", errorText(e));
@@ -163,7 +168,7 @@ function NtripForm() {
       <Row label={t("rtk.username")}>
         <input className="input w-[13.5rem]" autoComplete="off" value={p.username} onChange={(e) => p.set({ username: e.target.value })} />
       </Row>
-      <Row label={t("rtk.password")} help={hasPassword ? t("rtk.passwordStored") : undefined}>
+      <Row label={t("rtk.password")} help={stored === "keychain" ? t("rtk.passwordStored") : stored === "session" ? t("rtk.passwordSession") : undefined}>
         <input
           className="input w-[11.5rem]"
           type="password"
@@ -181,7 +186,7 @@ function NtripForm() {
           disabled={!hasPassword}
           onClick={async () => {
             await run(core.rtkSetPassword(p.host, p.port, user, ""));
-            setHasPassword(false);
+            setStored(null);
           }}
         >
           <KeyRound size={12} />

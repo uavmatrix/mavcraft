@@ -24,8 +24,9 @@ export function phaseOf(rec: ResumeRecord | null, armed: boolean, items: Mission
   if (rec.readyAt !== null) return "ready";
   if (rec.stoppedAt === null) return null;
   // Flown to its end: nothing to continue in the air; on the ground, offer to remove it
-  // once the vehicle's mission is read and still the one flown.
-  if (rec.done) return armed || !items ? null : "done";
+  // once the vehicle's mission is read and still the one flown. No mission on the
+  // vehicle (only home, e.g. another vehicle now on this id): nothing to remove.
+  if (rec.done) return armed || !items || items.length < 2 ? null : "done";
   // Armed and out of the mission mode: in the air (or about to be).
   if (armed) return rec.stoppedBy ? "continue" : null;
   if (!items) return null;

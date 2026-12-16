@@ -212,8 +212,12 @@ export function RadioPage() {
           key={r}
           name={`${map}${r}`}
           label={t(`setup.radio.role.${r.toLowerCase()}`)}
-          // RCMAP_* and PX4's RC_MAP_* take channels 1-16, and 18 on PX4.
-          options={Array.from({ length: px4 ? 18 : 16 }, (_, i) => ({ v: i + 1, label: t("setup.channel", { n: i + 1 }) }))}
+          // RCMAP_* and PX4's RC_MAP_* take channels 1-16, and 18 on PX4. PX4
+          // starts with every stick unassigned (0), which it can be set back to.
+          options={[
+            ...(px4 ? [{ v: 0, label: t("setup.px4.unassigned") }] : []),
+            ...Array.from({ length: px4 ? 18 : 16 }, (_, i) => ({ v: i + 1, label: t("setup.channel", { n: i + 1 }) })),
+          ]}
           // Remapping or reversing a stick in flight swaps or flips the pilot's controls.
           disabled={armed}
         />

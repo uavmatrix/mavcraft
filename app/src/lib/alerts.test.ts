@@ -60,6 +60,13 @@ describe("alerts", () => {
     expect(batteryLevel({ battery_remaining: 90, battery_voltage: 13.9 }, p)).toBe("crit");
     expect(batteryLevel({ battery_remaining: -1, battery_voltage: 0 }, p)).toBe("ok");
   });
+  it("names volts, not a full percentage, when the voltage set it off", () => {
+    const p = { ...P, battLowV: 14.8, battCritV: 14.0 };
+    expect(run([{ battery_remaining: 100, battery_voltage: 14.5 }, { battery_remaining: 100, battery_voltage: 13.9 }], p)).toEqual(["batteryLowVolts", "batteryCritVolts"]);
+    // The percentage crossed its own level: say percent.
+    expect(run([{ battery_remaining: 25, battery_voltage: 14.5 }], p)).toEqual(["batteryLowPct"]);
+    expect(run([{ battery_remaining: -1, battery_voltage: 14.5 }], p)).toEqual(["batteryLowVolts"]);
+  });
   it("calls out altitude bands with hysteresis", () => {
     const p = { ...P, altCallout: 10, sayArm: false };
     const alts = [0, 5, 11, 12.5, 11, 9, 12.5, 21, 23, 15, 7.5].map((a) => ({ armed: true, alt_rel: a }));

@@ -40,6 +40,7 @@
   "lon": "Longitud",
   "height": "Ketinggian",
   "heightHelp": "Di atas elipsoid WGS84, bukan aras laut",
+  "fixedNeedsPos": "Masukkan latitud dan longitud antena base untuk bermula. Jika tidak tahu, jalankan \"Tinjauan masuk\" sekali dan gunakan kedudukan yang diukur.",
   "fixedAcc": "Ketepatan kedudukan",
   "state": {
     "connecting": "Menyambung…",

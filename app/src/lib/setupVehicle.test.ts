@@ -170,7 +170,7 @@ describe("starting a calibration", () => {
     useCal.setState({ accel: { status: "running", pos: 3, confirmed: 2 } });
     // The calibration bridge resets first, then the loss is seen.
     useCal.setState({ accel: { status: "idle", pos: 0, confirmed: 0 } });
-    onLossEvent({ type: "vehicleLost", sysid: 1 });
+    onLossEvent({ type: "vehicleLost", sysid: 1, gone: false });
     await vi.advanceTimersByTimeAsync(0);
     expect(useHold.getState().lost).toMatchObject({ sysid: 1, kind: "accel" });
     expect(useHold.getState().held).toBeNull();
