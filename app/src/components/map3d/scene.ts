@@ -730,11 +730,17 @@ export class Scene3D {
 
   setCamera(mode: Camera3D) {
     if (mode === this.camera) return;
+    // Taking over a Chase or Top view (the wheel, a drag, the zoom buttons) hands it to Follow:
+    // the camera already circles the vehicle, so Follow keeps steering it live from where it is
+    // instead of jumping to its first angle.
+    const cam = this.widget.scene.camera;
+    const takeover = mode === "follow" && (this.camera === "chase" || this.camera === "top") && !cam.transform.equals(Matrix4.IDENTITY);
     this.camera = mode;
     const ctl = this.widget.scene.screenSpaceCameraController;
     ctl.enableInputs = mode !== "pilot";
     if (mode === "free") this.widget.scene.camera.lookAtTransform(Matrix4.IDENTITY);
-    this.steering = false;
+    this.steering = takeover;
+    if (takeover) this.pendingFollow = null;
     this.vehicle.show = mode !== "pilot" && !!this.lastVeh;
     this.widget.scene.requestRender();
   }
@@ -983,9 +989,16 @@ export class Scene3D {
   }
 
   zoom(inwards: boolean) {
+    // Chase and Top put the camera back at their own distance every frame: zooming hands the view to Follow, as the wheel does.
+    if (this.camera === "chase" || this.camera === "top") {
+      // Now, so no Chase/Top frame puts the range back before the chip catches up.
+      this.setCamera("follow");
+      this.opts.onUserCamera();
+    }
     const cam = this.widget.scene.camera;
-    const c = this.centre();
-    const d = c ? Cartesian3.distance(cam.positionWC, c) : 500;
+    // Around the vehicle (Follow) step by the distance to it; a free camera by the distance to the ground it looks at.
+    const c = cam.transform.equals(Matrix4.IDENTITY) ? this.centre() : undefined;
+    const d = !cam.transform.equals(Matrix4.IDENTITY) ? Cartesian3.magnitude(cam.position) : c ? Cartesian3.distance(cam.positionWC, c) : 500;
     if (inwards) cam.zoomIn(d * 0.35);
     else cam.zoomOut(d * 0.5);
     this.widget.scene.requestRender();
@@ -1094,7 +1107,11 @@ export class Scene3D {
     const h = this.handler;
     const scene = this.widget.scene;
     const userMoved = () => {
-      if (this.camera === "chase" || this.camera === "top") this.opts.onUserCamera();
+      if (this.camera === "chase" || this.camera === "top") {
+      // Now, so no Chase/Top frame puts the range back before the chip catches up.
+      this.setCamera("follow");
+      this.opts.onUserCamera();
+    }
     };
     h.setInputAction(userMoved, ScreenSpaceEventType.WHEEL);
     h.setInputAction(userMoved, ScreenSpaceEventType.RIGHT_DOWN);
