@@ -269,7 +269,7 @@
     "roverAction": "Failsafe action",
     "roverActionHelp": "On radio or GCS loss",
     "roverTimeout": "Failsafe after",
-    "planeGcsHelp": "Runs the short and long failsafe above",
+    "planeGcsHelp": "Runs the long failsafe above, after its delay",
     "planeRtlAltHelp": "Above home; −1 keeps the current altitude",
     "rtlRadius": "Loiter radius at home",
     "rtlRadiusHelp": "0 = WP_LOITER_RAD; negative circles counter-clockwise"

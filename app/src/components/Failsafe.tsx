@@ -92,9 +92,9 @@ function ApFailsafe() {
       <Section id="radio" title={t("failsafe.radio")} summary={act("FS_THR_ENABLE") ?? ownAct("THR_FAILSAFE")}>
         {action("FS_THR_ENABLE", t("failsafe.rcAction"))}
         <ParamNumber name="FS_THR_VALUE" label={t("failsafe.rcPwm")} help={t("failsafe.rcPwmHelp")} unit="µs" step={5} min={910} max={1100} />
-        {/* Plane: radio loss, then a short and a long failsafe (they also act on GCS loss). */}
+        {/* Plane: radio loss runs a short, then a long failsafe (GCS loss only the long one). */}
         {own("THR_FAILSAFE", t("failsafe.rcAction"))}
-        <ParamNumber name="THR_FS_VALUE" label={t("failsafe.rcPwm")} help={t("failsafe.rcPwmHelp")} unit="µs" step={5} min={910} max={1100} />
+        <ParamNumber name="THR_FS_VALUE" label={t("failsafe.rcPwm")} help={t("failsafe.rcPwmHelp")} unit="µs" step={5} min={925} max={2200} />
         {own("FS_SHORT_ACTN", t("failsafe.shortAction"))}
         <ParamNumber name="FS_SHORT_TIMEOUT" label={t("failsafe.shortTimeout")} unit="s" step={0.5} min={1} max={100} />
         {own("FS_LONG_ACTN", t("failsafe.longAction"))}
@@ -107,7 +107,7 @@ function ApFailsafe() {
       <Section id="gcs" title={t("failsafe.gcs")} summary={act("FS_GCS_ENABLE") ?? ownAct("FS_GCS_ENABL")}>
         {action("FS_GCS_ENABLE", t("failsafe.gcsAction"))}
         <ParamNumber name="FS_GCS_TIMEOUT" label={t("failsafe.gcsTimeout")} unit="s" step={1} min={2} max={120} />
-        {/* Plane: triggers the short/long failsafe above. */}
+        {/* Plane: GCS loss runs the long failsafe above, after its delay. */}
         {own("FS_GCS_ENABL", t("failsafe.gcsAction"), t("failsafe.planeGcsHelp"))}
       </Section>
 
