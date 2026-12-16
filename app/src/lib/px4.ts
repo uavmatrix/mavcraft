@@ -132,15 +132,21 @@ export function airframeGroups(list: Airframe[]): [string, Airframe[]][] {
 export function rotorLayout(params: Record<string, { value: number }>): MotorPos[] | null {
   const n = params.CA_ROTOR_COUNT?.value ?? 0;
   if (!n || n > 12) return null;
+  // A fixed-wing's motors push or pull along the fuselage: no lift rotors to draw.
+  if (params.CA_AIRFRAME?.value === 1) return null;
   const out: MotorPos[] = [];
   for (let i = 0; i < n; i++) {
+    // Only lift rotors (thrust axis down, CA_ROTORn_AZ about -1) belong on the
+    // top view: a VTOL's pusher (AX 1, AZ 0) would be drawn as a fifth lift rotor.
+    const az = params[`CA_ROTOR${i}_AZ`]?.value;
+    if (az !== undefined && Math.abs(az) < 0.5) continue;
     const x = params[`CA_ROTOR${i}_PX`]?.value ?? 0;
     const y = params[`CA_ROTOR${i}_PY`]?.value ?? 0;
     if (x === 0 && y === 0 && n > 1) return null; // geometry not set
     const km = params[`CA_ROTOR${i}_KM`]?.value ?? 0.05;
     out.push({ out: i + 1, angle: (Math.atan2(y, x) * 180) / Math.PI, cw: km < 0, test: i + 1 });
   }
-  return out;
+  return out.length ? out : null;
 }
 
 /** Same, from an airframe's default geometry (to preview before switching). */
