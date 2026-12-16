@@ -184,6 +184,9 @@ struct Attitude {
     yaw: f32,
     /// Yaw is relative to north (else to the nose).
     earth: bool,
+    /// The device says it is retracted (ArduPilot sets this here, not in
+    /// GIMBAL_MANAGER_STATUS).
+    retracted: bool,
     at: Instant,
 }
 
@@ -364,6 +367,7 @@ impl Store {
                         pitch,
                         yaw,
                         earth,
+                        retracted: f & GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_RETRACT.bits() != 0,
                         at: now,
                     },
                 );
@@ -377,6 +381,7 @@ impl Store {
                         pitch: m.pointing_a as f32 / 100.0,
                         yaw: m.pointing_c as f32 / 100.0,
                         earth: false,
+                        retracted: false,
                         at: now,
                     },
                 );
@@ -581,7 +586,8 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
                     Some(f) => f & GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_YAW_LOCK.bits() != 0,
                     None => s.lock,
                 },
-                retracted: flags & GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_RETRACT.bits() != 0,
+                retracted: flags & GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_RETRACT.bits() != 0
+                    || att.is_some_and(|a| a.retracted),
                 controller,
             }
         })
@@ -1602,6 +1608,35 @@ mod tests {
         // Stale attitudes are not shown.
         let later = Instant::now() + ATTITUDE_STALE + Duration::from_millis(10);
         assert_eq!(view(&s, &no_fallback(), 90.0, later).gimbals[0].pitch, None);
+    }
+
+    #[test]
+    fn retracted_from_the_device_status() {
+        // ArduPilot sets RETRACT only in GIMBAL_DEVICE_ATTITUDE_STATUS, never in
+        // GIMBAL_MANAGER_STATUS.
+        let mut s = store();
+        s.apply(
+            &hdr(1),
+            &manager(1, 1, GimbalManagerCapFlags::empty()),
+            Instant::now(),
+        );
+        let att = |flags: GimbalDeviceFlags| {
+            MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(GIMBAL_DEVICE_ATTITUDE_STATUS_DATA {
+                q: quat(0.0, 0.0),
+                flags,
+                gimbal_device_id: 1,
+                ..Default::default()
+            })
+        };
+        let vehicle = GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME;
+        s.apply(
+            &hdr(1),
+            &att(vehicle | GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_RETRACT),
+            Instant::now(),
+        );
+        assert!(view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
+        s.apply(&hdr(1), &att(vehicle), Instant::now());
+        assert!(!view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
     }
 
     #[test]
