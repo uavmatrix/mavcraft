@@ -69,6 +69,8 @@
   "flyPlan": "Fly in simulator",
   "addedTakeoff": "Added a Takeoff to {{alt}} m as the first item: a copter won't start a mission from the ground without one",
   "intoTerrain": "The route to item {{n}} goes {{m}} m into the ground. The simulator flies over real terrain and will crash there: raise the waypoints (Plan › terrain profile shows where).",
+  "autolandSet": "The plan has a landing sequence: set RTL_AUTOLAND to 2 on the simulator, as ArduPlane won't arm without it",
+  "autolandFailed": "The plan has a landing sequence, but RTL_AUTOLAND could not be set ({{error}}): ArduPlane won't arm until it is 1 or 2",
   "readyToFly": "{{name}} is ready: it has a GPS position and the plan. Start the mission.",
   "flyPlanHint": "Start an ArduPilot simulator at this plan's home and upload the plan to it",
   "planNote_one": "The plan ({{count}} item) is uploaded once the vehicle is ready.",
