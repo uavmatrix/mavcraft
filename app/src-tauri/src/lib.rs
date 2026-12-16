@@ -1455,14 +1455,15 @@ async fn wifi_bridge_read(
 async fn wifi_bridge_write(
     state: State<'_, AppState>,
     settings: mavcraft_core::wifi_bridge::WifiSettings,
+    expect: Option<u8>,
 ) -> CmdResult<mavcraft_core::wifi_bridge::WifiWriteResult> {
-    blocking(&state.gcs, move |g| g.wifi_bridge_write(&settings)).await
+    blocking_for(&state.gcs, expect, move |g| g.wifi_bridge_write(&settings)).await
 }
 
 /// Put the WiFi module back to its firmware's defaults and restart it.
 #[tauri::command]
-async fn wifi_bridge_reset(state: State<'_, AppState>) -> CmdResult<()> {
-    blocking(&state.gcs, |g| g.wifi_bridge_reset()).await
+async fn wifi_bridge_reset(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, |g| g.wifi_bridge_reset()).await
 }
 
 // ------------------------------------------------------------------ proximity

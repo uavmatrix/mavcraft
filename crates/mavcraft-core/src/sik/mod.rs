@@ -293,6 +293,8 @@ pub enum Kind {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Spec {
+    /// Flattened: the page reads `spec.kind === "choice"` and `spec.values`.
+    #[serde(flatten)]
     pub kind: Kind,
     /// Both radios must have the same value or they can't hear each other.
     pub must_match: bool,
@@ -538,5 +540,22 @@ mod tests {
     fn rssi_to_dbm() {
         assert!((rssi_dbm(190) - -27.0).abs() < 0.1);
         assert!((rssi_dbm(0) - -127.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn spec_json_is_flat_for_the_page() {
+        // The page checks spec.kind === "choice" / "bool" and reads spec.values.
+        let v = serde_json::to_value(spec("SERIAL_SPEED").unwrap()).unwrap();
+        assert_eq!(v["kind"], "choice");
+        assert_eq!(v["values"][0], 1);
+        assert_eq!(v["unit"], "kbaud");
+        let v = serde_json::to_value(spec("ECC").unwrap()).unwrap();
+        assert_eq!(v["kind"], "bool");
+        assert_eq!(v["mustMatch"], true);
+        let v = serde_json::to_value(spec("TXPOWER").unwrap()).unwrap();
+        assert_eq!(
+            (v["kind"].as_str(), v["min"].as_i64(), v["max"].as_i64()),
+            (Some("number"), Some(0), Some(30))
+        );
     }
 }
