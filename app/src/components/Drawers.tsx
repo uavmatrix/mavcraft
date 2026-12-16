@@ -81,9 +81,9 @@ export function inModal(target: EventTarget | null): boolean {
   return typeof el?.closest === "function" && !!el.closest('[aria-modal="true"], [data-modal]');
 }
 
-/** True while a modal dialog is open anywhere in this window. */
+/** True while a modal dialog or a menu (right-click, page menu) is open anywhere in this window. */
 export function modalOpen(): boolean {
-  return !!document.querySelector('[aria-modal="true"], [data-modal]');
+  return !!document.querySelector('[aria-modal="true"], [data-modal], [role="menu"]');
 }
 
 /**
