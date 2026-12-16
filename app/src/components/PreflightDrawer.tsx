@@ -262,7 +262,7 @@ function EditRow({
           <input
             className="input h-6 w-16 num text-end text-[11px]"
             type="number"
-            step={th.step}
+            step={alt && unitOf("alt", u) !== "m" ? 0.1 : th.step}
             min={alt ? Math.floor(toDisplay("alt", th.min, u)) : th.min}
             max={alt ? Math.ceil(toDisplay("alt", th.max, u)) : th.max}
             placeholder={it.check === "battV" ? t("preflight.auto") : String(alt ? +toDisplay("alt", th.def, u).toFixed(1) : th.def)}
