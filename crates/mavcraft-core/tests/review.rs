@@ -549,8 +549,11 @@ fn px4_ulg(vibe: f32) -> Vec<u8> {
         "Arming denied: Resolve system health failures first",
     );
     w.text(b'3', 30_000_000, "Navigation error: something");
-    // After landing, disarmed.
+    // An arming check message while armed doesn't count either.
+    w.text(b'2', 31_000_000, "Arming denied: already armed");
+    // After landing, disarmed: an arming check, and a real error, both outside the flight.
     w.text(b'2', 58_000_000, "PreArm: Throttle below failsafe");
+    w.text(b'2', 59_000_000, "Critical: navigation failure");
     w.buf
 }
 
