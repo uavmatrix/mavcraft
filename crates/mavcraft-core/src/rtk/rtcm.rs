@@ -213,7 +213,17 @@ pub fn station_position(payload: &[u8]) -> Option<StationPos> {
     let x = b.i(34, 38)? as f64 * 1e-4;
     let y = b.i(74, 38)? as f64 * 1e-4;
     let z = b.i(114, 38)? as f64 * 1e-4;
+    // A base that doesn't know its position yet (still surveying, or not
+    // set up) can send 1005 with ECEF 0,0,0. That is no position: the
+    // conversion gives NaN, which reached the page as null and crashed it.
+    let r = (x * x + y * y + z * z).sqrt();
+    if !(6_200_000.0..=6_600_000.0).contains(&r) {
+        return None;
+    }
     let (lat, lon, height) = ecef_to_llh(x, y, z);
+    if !(lat.is_finite() && lon.is_finite() && height.is_finite()) {
+        return None;
+    }
     Some(StationPos {
         station_id: id,
         lat,
@@ -365,6 +375,22 @@ mod tests {
         let (frames, other) = f.push_split(&s);
         assert_eq!(frames, vec![Frame(a)]);
         assert_eq!(other, vec![0xB5, 0x62, 0x01, 0x0A]);
+    }
+
+    #[test]
+    fn station_without_a_position_is_none() {
+        // 1005 with ECEF 0,0,0 (base not surveyed yet).
+        let mut w = BitWriter::default();
+        w.put(1005, 12).put(7, 12).put(0, 6).put(0, 4);
+        w.put_i(0, 38).put(0, 2).put_i(0, 38).put(0, 2).put_i(0, 38);
+        let p = w.bytes;
+        assert_eq!(message_type(&p), Some(1005));
+        assert!(station_position(&p).is_none());
+        // A 19-byte payload of zeros after the header, as some receivers send.
+        let mut z = vec![0u8; 19];
+        z[0] = (1005 >> 4) as u8;
+        z[1] = ((1005 & 0xF) << 4) as u8;
+        assert!(station_position(&z).is_none());
     }
 
     #[test]

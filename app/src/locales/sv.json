@@ -199,6 +199,19 @@
       "frameReboot": "Ramen har ändrats och autopiloten har inte startats om: starta om först så att testet kör den nya ramens motorer."
     }
   },
+  "failsafe": {
+    "shortAction": "Åtgärd vid kort failsafe",
+    "shortTimeout": "Kort failsafe efter",
+    "longAction": "Åtgärd vid lång failsafe",
+    "longTimeout": "Lång failsafe efter",
+    "roverAction": "Failsafe-åtgärd",
+    "roverActionHelp": "Vid förlorad radio eller GCS",
+    "roverTimeout": "Failsafe efter",
+    "planeGcsHelp": "Kör den långa failsafen ovan, efter dess fördröjning",
+    "planeRtlAltHelp": "Över hem; −1 behåller nuvarande höjd",
+    "rtlRadius": "Loiterradie vid hem",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negativ cirklar moturs"
+  },
   "mode": {
     "MOTOR_DETECT": "Motoridentifiering",
     "SURFTRAK": "Surftrak"

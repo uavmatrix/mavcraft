@@ -85,6 +85,20 @@ export const useAlerts = definePrefs<AlertPrefs>("alerts", ALERT_DEFAULTS);
 export type Level = "ok" | "warn" | "crit";
 
 /** Battery state from % remaining and pack voltage, whichever is worse. */
+/**
+ * Say the battery in percent or in volts: percent when the percentage is what
+ * crossed `level`'s threshold (or no voltage threshold did), volts when only
+ * the voltage did, so "100 percent" is never the reason given.
+ */
+export function batteryBy(t: Pick<Telemetry, "battery_remaining" | "battery_voltage">, p: Pick<AlertPrefs, "battLowPct" | "battCritPct" | "battLowV" | "battCritV">, level: Level): "Pct" | "Volts" {
+  if (t.battery_remaining < 0) return "Volts";
+  const pctLim = level === "crit" ? p.battCritPct : p.battLowPct;
+  const vLim = level === "crit" ? p.battCritV : p.battLowV;
+  const byPct = pctLim > 0 && t.battery_remaining <= pctLim;
+  const byV = t.battery_voltage > 0.5 && vLim > 0 && t.battery_voltage <= vLim;
+  return byV && !byPct ? "Volts" : "Pct";
+}
+
 export function batteryLevel(t: Pick<Telemetry, "battery_remaining" | "battery_voltage">, p: Pick<AlertPrefs, "battLowPct" | "battCritPct" | "battLowV" | "battCritV">): Level {
   const pct = t.battery_remaining;
   const v = t.battery_voltage;
@@ -178,7 +192,7 @@ export function evaluate(s: AlertState, t: Telemetry, p: AlertPrefs, now: number
   const bat = batteryLevel(t, p);
   const rank = { ok: 0, warn: 1, crit: 2 };
   const batVars = { pct: t.battery_remaining >= 0 ? t.battery_remaining : "", volts: t.battery_voltage.toFixed(1) };
-  const batKey = t.battery_remaining >= 0 ? "Pct" : "Volts";
+  const batKey = batteryBy(t, p, bat);
   if (rank[bat] > rank[s.battery] || (bat === "crit" && t.armed && repeat("battCrit", REPEAT_CRIT_MS))) {
     if (bat === "crit") s.last.battCrit = now;
     if (p.sayBattery || bat === "crit") out.push({ id: "battery", level: bat, key: `battery${bat === "crit" ? "Crit" : "Low"}${batKey}`, vars: batVars, toast: rank[bat] > rank[s.battery] });

@@ -40,6 +40,7 @@
   "lon": "Pituusaste",
   "height": "Korkeus",
   "heightHelp": "WGS84-ellipsoidista, ei merenpinnasta",
+  "fixedNeedsPos": "Syötä tukiaseman antennin leveys- ja pituusaste aloittaaksesi. Jos et tiedä niitä, käytä kerran ”Mittaus”-tilaa ja ota mitattu sijainti.",
   "fixedAcc": "Sijainnin tarkkuus",
   "state": {
     "connecting": "Yhdistetään…",

@@ -13,13 +13,12 @@ import {
   HeightReference,
   HorizontalOrigin,
   Material,
-  PolygonHierarchy,
   type Polyline,
   PolylineCollection,
   PolylineDashMaterialProperty,
   VerticalOrigin,
 } from "@cesium/engine";
-import { BoundingSphere, Cartesian2, Cartesian3, Color } from "@cesium/core";
+import { BoundingSphere, Cartesian2, Cartesian3, Color, PolygonHierarchy } from "@cesium/core";
 import i18n from "../../i18n";
 import { fleetLive, vehicleColor } from "../../lib/fleet";
 import { flightDrawing, useFlight, useFlightPrefs, useLastFlight } from "../../lib/flight";

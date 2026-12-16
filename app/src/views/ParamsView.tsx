@@ -12,6 +12,7 @@ import { vehicleKey } from "../lib/ai/context";
 import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { guard } from "../lib/safety";
 import { checkValue, loadPx4Meta, unitLabel, usePx4Meta } from "../lib/px4";
 import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
@@ -277,6 +278,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const resetParams = async (names: string[]) => {
     // The whole batch goes to the drone it started on; it stops if that changes.
     const target = shownSysid();
+    // Many values at once while armed: asked first, as a parameter file is.
+    if (names.length > 1 && !(await guard({ kind: "params", count: names.length }, () => {}))) return;
     let n = 0;
     for (const name of names) {
       if (shownSysid() !== target) break;
@@ -290,6 +293,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const writeAll = async () => {
     // The whole batch goes to the drone it started on; it stops if that changes.
     const target = shownSysid();
+    // Many values at once while armed: asked first, as a parameter file is.
+    if (pending.length > 1 && !(await guard({ kind: "params", count: pending.length }, () => {}))) return;
     let n = 0;
     // Edits that were refused (bad value) or failed stay staged and are named,
     // so a value the user typed is never dropped without a word. If the shown

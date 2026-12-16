@@ -41,6 +41,8 @@ describe("resume tracking", () => {
     expect(phaseOf(r, false, mission)).toBe("done");
     // Not before the vehicle's mission is read (and checked to be the one flown).
     expect(phaseOf(r, false, null)).toBeNull();
+    // The vehicle holds no mission any more (only home): nothing to remove.
+    expect(phaseOf(r, false, mission.slice(0, 1))).toBeNull();
     // Started again: a new run, not done.
     expect(track(r, { ...T("AUTO", 3), mission_state: 3 }, "AUTO", 5)).toMatchObject({ active: true, done: false });
   });

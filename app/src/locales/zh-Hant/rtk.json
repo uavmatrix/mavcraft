@@ -40,6 +40,7 @@
   "lon": "經度",
   "height": "高度",
   "heightHelp": "相對於 WGS84 橢球面，而非海平面",
+  "fixedNeedsPos": "請輸入基地台天線的緯度與經度後再開始。如果不知道，可先用一次「自動測量」，再使用測得的位置。",
   "fixedAcc": "位置精度",
   "state": {
     "connecting": "連線中…",

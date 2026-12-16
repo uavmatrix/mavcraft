@@ -27,12 +27,20 @@ export function AssistantDrawer() {
   const picked = useAiTab((s) => s.tab);
   useEffect(() => void loadKeyState(prefs.provider), [prefs.provider]);
   const ok = prefs.enabled && ready(prefs, keys);
-  // Once the assistant becomes ready (a key was just saved), go back to automatic: Chat.
-  const wasOk = useRef(ok);
+  // Shown Settings because it isn't ready yet: keep Settings while the user
+  // fills it in. Typing a model name can make it ready after one letter, and
+  // jumping to Chat then would take the rest of the name.
   useEffect(() => {
-    if (ok && !wasOk.current) useAiTab.setState({ tab: null });
-    wasOk.current = ok;
-  }, [ok]);
+    if (picked === null && !ok) useAiTab.setState({ tab: "settings" });
+  }, [picked, ok]);
+  // The switch was just turned on and it is ready: go to Chat. (Saving a key
+  // does the same, in saveKey; a provider switch or a key state loading later
+  // doesn't.)
+  const wasOn = useRef(prefs.enabled);
+  useEffect(() => {
+    if (prefs.enabled && !wasOn.current && ok) useAiTab.setState({ tab: null });
+    wasOn.current = prefs.enabled;
+  }, [prefs.enabled, ok]);
   const tab = picked ?? (ok ? "chat" : "settings");
   return (
     <div className="flex flex-col h-full" data-ai-tab={tab}>
@@ -115,7 +123,7 @@ function Chat({ ok }: { ok: boolean }) {
     return (
       <div className="p-4 flex flex-col gap-3 text-sm" data-ai-off>
         <Sparkles size={22} className="text-primary" />
-        <b>{prefs.enabled ? t("ai.needKey") : t("ai.off")}</b>
+        <b>{!prefs.enabled ? t("ai.off") : prefs.provider === "custom" ? t("ai.needModel") : t("ai.needKey")}</b>
         <p className="text-muted text-xs leading-relaxed">{t("ai.offHelp")}</p>
         <button className="btn btn-primary self-start" onClick={() => useAiTab.setState({ tab: "settings" })}>
           <Settings2 size={13} />

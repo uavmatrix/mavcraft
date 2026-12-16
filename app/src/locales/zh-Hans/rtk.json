@@ -40,6 +40,7 @@
   "lon": "经度",
   "height": "高度",
   "heightHelp": "相对 WGS84 椭球面，而非海平面",
+  "fixedNeedsPos": "请输入基站天线的纬度和经度后再开始。如果不知道，可先用一次“自动测量”，再使用测得的位置。",
   "fixedAcc": "位置精度",
   "state": {
     "connecting": "连接中…",

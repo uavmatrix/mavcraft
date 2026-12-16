@@ -199,6 +199,19 @@
       "frameReboot": "Rammen er ændret, og autopiloten er ikke genstartet endnu: genstart først, så testen kører den nye rammes motorer."
     }
   },
+  "failsafe": {
+    "shortAction": "Kort failsafe-handling",
+    "shortTimeout": "Kort failsafe efter",
+    "longAction": "Lang failsafe-handling",
+    "longTimeout": "Lang failsafe efter",
+    "roverAction": "Failsafe-handling",
+    "roverActionHelp": "Ved tab af radio eller GCS",
+    "roverTimeout": "Failsafe efter",
+    "planeGcsHelp": "Kører den lange failsafe ovenfor efter dens forsinkelse",
+    "planeRtlAltHelp": "Over hjem; −1 beholder den aktuelle højde",
+    "rtlRadius": "Loiter-radius ved hjem",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negativ cirkler mod uret"
+  },
   "mode": {
     "MOTOR_DETECT": "Motorgenkendelse",
     "SURFTRAK": "Surftrak"

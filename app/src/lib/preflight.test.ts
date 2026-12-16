@@ -4,7 +4,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined), C
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 import type { Param, Telemetry } from "./core";
-import { computeChecklist, defaultItems, evaluate, moveItem, notePrearmMessages, profileOf, resetPrearm } from "./preflight";
+import { computeChecklist, defaultItems, evaluate, freshPrearm, moveItem, notePrearmMessages, profileOf, resetPrearm, startPreflight, toggleTick, usePreflight } from "./preflight";
+import { useApp, vehicleSwitches } from "./store";
 
 const good: Telemetry = {
   sysid: 1, compid: 1, firmware: "ardupilot", class: "copter", mav_type: 2, armed: false, custom_mode: 5, mode: "LOITER",
@@ -74,6 +75,29 @@ describe("preflight checks", () => {
     expect(evaluate("prearm", px4, undefined, { ...ctx, now: 60_000 }).level).toBe("unknown");
   });
 
+  it("still sees new PreArm messages once the list is full (oldest dropped)", () => {
+    resetPrearm();
+    const px4 = { ...good, firmware: "px4" as const, sensors_present: 0, sensors_health: 0 };
+    let list = Array.from({ length: 200 }, (_, i) => ({ severity: 6, text: `Info ${i}`, t_ms: i }));
+    notePrearmMessages(list, 1000);
+    // The app keeps the newest 200: a new message pushes the oldest out, the length stays 200.
+    list = [...list.slice(1), { severity: 2, text: "PreArm: Compass not calibrated", t_ms: 300 }];
+    notePrearmMessages(list, 2000);
+    const r = evaluate("prearm", px4, undefined, { ...ctx, now: 2500 });
+    expect(r.level).toBe("bad");
+    expect(r.detail).toContain("Compass");
+  });
+
+  it("doesn't make an old PreArm message fresh when the newest message is replaced", () => {
+    resetPrearm();
+    const px4 = { ...good, firmware: "px4" as const, sensors_present: 0, sensors_health: 0 };
+    const fail = { severity: 2, text: "PreArm: Compass not calibrated", t_ms: 1 };
+    notePrearmMessages([fail, { severity: 6, text: "Info 1", t_ms: 2 }], 1000);
+    // Long after: the newest (an info line) is updated in place, as statusTextUpdated does.
+    notePrearmMessages([fail, { severity: 6, text: "Info 1 (more)", t_ms: 2 }], 60_000);
+    expect(evaluate("prearm", px4, undefined, { ...ctx, now: 60_500 }).level).toBe("unknown");
+  });
+
   it("needs every manual item ticked", () => {
     const items = defaultItems("plane");
     const manual = items.filter((i) => i.kind === "manual");
@@ -120,5 +144,29 @@ describe("maintenance row", () => {
     expect(evaluate("maintenance", null, undefined, { ...ctx, maintenance: null }).level).toBe("unknown");
     const c = computeChecklist("copter", [{ id: "a.maintenance", kind: "auto", check: "maintenance" }], good, {}, { ...ctx, maintenance: m });
     expect(c.complete).toBe(true);
+  });
+});
+
+describe("preflight with several drones", () => {
+  it("starts afresh when another drone becomes active", () => {
+    startPreflight();
+    useApp.setState({ t: { ...good, sysid: 1 } });
+    toggleTick("m.props");
+    useApp.setState({ messages: [{ severity: 2, text: "PreArm: Compass not calibrated", t_ms: 1 }] });
+    expect(usePreflight.getState().ticked).toEqual({ "m.props": true });
+    expect(freshPrearm()).toContain("Compass");
+    // The fleet switch (fleet.ts) bumps vehicleSwitches and clears t, then the
+    // other drone's messages may load before its telemetry arrives.
+    vehicleSwitches.n++;
+    useApp.setState({ t: null });
+    expect(usePreflight.getState().ticked).toEqual({});
+    expect(freshPrearm()).toBeNull();
+    useApp.setState({ messages: [{ severity: 2, text: "PreArm: Throttle below failsafe", t_ms: 5 }] });
+    useApp.setState({ t: { ...good, sysid: 2 } });
+    expect(freshPrearm()).toContain("Throttle");
+    // The same drone's telemetry again keeps what was ticked.
+    toggleTick("m.props");
+    useApp.setState({ t: { ...good, sysid: 2, seq: 2 } });
+    expect(usePreflight.getState().ticked).toEqual({ "m.props": true });
   });
 });

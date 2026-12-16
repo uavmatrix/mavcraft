@@ -207,7 +207,9 @@ export function QuickPx4({ kind, title, help }: { kind: Px4CalKind; title: strin
 export function Px4AccelPage() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
-  const hasAirspeed = useApp((s) => s.params.SENS_DPRES_OFF !== undefined);
+  // Only with an airspeed sensor fitted (SYS_HAS_NUM_ASPD, 0 on a multicopter):
+  // SENS_DPRES_OFF exists in every PX4 build.
+  const hasAirspeed = useApp((s) => s.params.SENS_DPRES_OFF !== undefined && (s.params.SYS_HAS_NUM_ASPD?.value ?? 1) > 0);
   usePx4CalEscape();
   return (
     <div>

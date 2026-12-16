@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  px4CalAfterSwitch,
   airframeGroups,
   airframeLayout,
   bitsSet,
@@ -122,5 +123,19 @@ describe("metadata", () => {
     expect(enumOptions(meta.GF_ACTION)?.find((o) => o.v === 3)?.label).toMatch(/Return/);
     expect(bitsSet({ g: "", t: "m", b: { "0": "A", "2": "C" } }, 5)).toEqual(["A", "C"]);
     expect(unitLabel("us")).toBe("µs");
+  });
+});
+
+describe("px4CalAfterSwitch", () => {
+  it("clears the last drone's finished result", () => {
+    for (const status of ["done", "failed", "cancelled"] as const) {
+      expect(px4CalAfterSwitch({ ...PX4_CAL_IDLE, status, pct: 100 })).toEqual(PX4_CAL_IDLE);
+    }
+  });
+  it("keeps a calibration that is starting or running", () => {
+    for (const status of ["starting", "running"] as const) {
+      const s = { ...PX4_CAL_IDLE, status, pct: 40 };
+      expect(px4CalAfterSwitch(s)).toBe(s);
+    }
   });
 });

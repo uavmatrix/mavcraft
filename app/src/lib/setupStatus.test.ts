@@ -30,9 +30,18 @@ describe("setup status", () => {
   });
 
   it("reads PX4's airframe and calibration", () => {
-    expect(px4Status(ps({ SYS_AUTOSTART: 4001, CAL_ACC0_XOFF: 0.1, CAL_MAG0_XOFF: 0.2, CAL_MAG0_ID: 1, RC1_MIN: 990, RC1_MAX: 2010, RC_MAP_FLTMODE: 5 }))).toEqual({
+    expect(px4Status(ps({ SYS_AUTOSTART: 4001, CAL_ACC0_ID: 1310988, CAL_MAG0_ID: 197388, RC1_MIN: 990, RC1_MAX: 2010, RC_MAP_FLTMODE: 5 }))).toEqual({
       frame: true, accel: true, compass: true, radio: true, modes: true,
     });
     expect(px4Status(ps({ SYS_AUTOSTART: 0 })).frame).toBe(false);
+  });
+
+  it("goes by PX4's calibration ids, not the offsets", () => {
+    // Calibrated with offsets of exactly 0 (PX4 SITL): done.
+    expect(px4Status(ps({ CAL_ACC0_ID: 1310988, CAL_ACC0_XOFF: 0, CAL_MAG0_ID: 197388, CAL_MAG0_XOFF: 0 }))).toMatchObject({ accel: true, compass: true });
+    // Never calibrated (ids 0): not done, even with a compass fitted.
+    expect(px4Status(ps({ CAL_ACC0_ID: 0, CAL_MAG0_ID: 0, SYS_HAS_MAG: 1 }))).toMatchObject({ accel: false, compass: false });
+    // No compass on the vehicle: nothing to calibrate.
+    expect(px4Status(ps({ CAL_MAG0_ID: 0, SYS_HAS_MAG: 0 })).compass).toBe(true);
   });
 });

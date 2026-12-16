@@ -40,7 +40,7 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
   const stop = useRef(false);
 
   const query = q.trim().toUpperCase().replace(/\s+/g, "_");
-  const shown = rows.filter((r) => show.has(r.status) && (!query || r.name.includes(query) || !!r.fileName?.includes(query)));
+  const shown = rows.filter((r) => show.has(r.status) && (!query || r.name.toUpperCase().includes(query) || !!r.fileName?.toUpperCase().includes(query)));
   const writable = (r: DiffRow) => r.status === "changed" && r.hold !== "readOnly" && !docOf(r.name)?.ro;
   const toWrite = rows.filter((r) => picks.has(r.name) && writable(r));
   const shownWritable = shown.filter(writable);

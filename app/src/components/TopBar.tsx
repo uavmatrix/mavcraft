@@ -30,13 +30,14 @@ import { useMissionCache } from "../lib/missionCache";
 import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 import { firmwareKey } from "../lib/acfly";
 
-function Chip({ tone = "ok", children, title, onClick }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void }) {
+function Chip({ tone = "ok", children, title, onClick, shrink }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void; shrink?: boolean }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
-  const cls = "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num";
+  // Chips keep their size; a `shrink` chip (long text such as a link address) gives way first and ends in "…".
+  const cls = `inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num ${shrink ? "min-w-0 max-w-[320px]" : "shrink-0"}`;
   const inner = (
     <>
-      <i className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      {children}
+      <i className={`shrink-0 w-1.5 h-1.5 rounded-full ${dot}`} />
+      {shrink ? <span className="min-w-0 truncate">{children}</span> : children}
     </>
   );
   // A clickable chip is a real button: keyboard focus, Enter/Space and a hover state come with it.
@@ -81,7 +82,7 @@ export function TopBar() {
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   return (
     <header
-      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b ${phone ? "overflow-hidden min-w-0" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-hidden" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
       {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
       {!phone && <Wordmark className="text-[15px] shrink-0" />}
@@ -95,10 +96,17 @@ export function TopBar() {
       <i className="shrink-0 w-px h-4 bg-line mx-1" />
       {vehicle ? (
         <>
-          <span className="font-semibold text-sm inline-flex items-center gap-1.5">
-            {(fleetShown || meta) && <i className="w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
-            {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
-            <small className="text-muted font-normal ms-1.5" hidden={phone}>
+          <span
+            className="shrink-0 whitespace-nowrap font-semibold text-sm inline-flex items-center gap-1.5"
+            title={`${fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)} · ${t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · ${t("top.sysid", { id: tel.sysid })}`}
+          >
+            {(fleetShown || meta) && <i className="shrink-0 w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
+            {/* One line; a long name ends in "…" rather than pushing the buttons off screen. */}
+            <span className="max-w-[160px] truncate">
+              {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
+            </span>
+            {/* Firmware and id only on wide windows; the tooltip always has them. */}
+            <small className="hidden 2xl:inline text-muted font-normal ms-1.5" hidden={phone}>
               {t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · {t("top.sysid", { id: tel.sysid })}
             </small>
           </span>
@@ -132,8 +140,9 @@ export function TopBar() {
         </span>
       )}
       <span className="flex-1" />
-      {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. */}
-      {!phone && (s.view === "fly" || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
+      {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. While the
+          Fly map is in its own window, that window has the chip: here it would steer a map not shown. */}
+      {!phone && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
       {/* A phone keeps only what flying needs; the rest is in the drawers. */}
       {!phone && (
         <>
@@ -172,7 +181,7 @@ export function TopBar() {
           <SharingChip />
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents" hidden={phone}>
-            <Chip tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
+            <Chip shrink tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
               {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
               {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
             </Chip>
@@ -182,13 +191,13 @@ export function TopBar() {
       <button
         data-drawer-tabs
         data-touch
-        className={`btn btn-ghost h-[24px] px-1.5 ${phone ? TONE_TEXT[linkTone] : ""}`}
+        className={`btn btn-ghost shrink-0 h-[24px] px-1.5 ${phone ? TONE_TEXT[linkTone] : ""}`}
         title={t("link.title")}
         onClick={() => s.openDrawer("link")}
       >
         {s.connected ? <Plug size={14} /> : <Unplug size={14} />}
       </button>
-      <button hidden={phone} className="btn h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
+      <button hidden={phone} className="btn shrink-0 h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
         <Command size={12} /> <span className="text-xs">K</span>
       </button>
     </header>

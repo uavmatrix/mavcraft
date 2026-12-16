@@ -184,6 +184,9 @@ struct Attitude {
     yaw: f32,
     /// Yaw is relative to north (else to the nose).
     earth: bool,
+    /// The device says it is retracted (ArduPilot sets this here, not in
+    /// GIMBAL_MANAGER_STATUS).
+    retracted: bool,
     at: Instant,
 }
 
@@ -364,12 +367,19 @@ impl Store {
                         pitch,
                         yaw,
                         earth,
+                        retracted: f & GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_RETRACT.bits() != 0,
                         at: now,
                     },
                 );
             }
             MavMessage::MOUNT_STATUS(m) => {
-                // Mount protocol: centidegrees, yaw relative to the nose.
+                // Mount protocol: centidegrees, yaw relative to the nose. It has
+                // no retract flag, so keep what the device status last said.
+                let retracted = self
+                    .attitudes
+                    .iter()
+                    .find(|x| x.0 == 1)
+                    .is_some_and(|x| x.1.retracted);
                 self.set_attitude(
                     1,
                     Attitude {
@@ -377,6 +387,7 @@ impl Store {
                         pitch: m.pointing_a as f32 / 100.0,
                         yaw: m.pointing_c as f32 / 100.0,
                         earth: false,
+                        retracted,
                         at: now,
                     },
                 );
@@ -534,6 +545,12 @@ pub(crate) struct Fallback {
 }
 
 impl Fallback {
+    /// Ask for MOUNT_STATUS only for a mount the panel drives with protocol v1:
+    /// no gimbal manager answered and the parameters set a mount up.
+    fn wants_mount_status(&self, managers: usize) -> bool {
+        managers == 0 && self.mount_v1()
+    }
+
     fn mount_v1(&self) -> bool {
         match (self.firmware, self.mount) {
             (Firmware::ArduPilot, Some(t)) => t > 0.0,
@@ -581,7 +598,8 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
                     Some(f) => f & GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_YAW_LOCK.bits() != 0,
                     None => s.lock,
                 },
-                retracted: flags & GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_RETRACT.bits() != 0,
+                retracted: flags & GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_RETRACT.bits() != 0
+                    || att.is_some_and(|a| a.retracted),
                 controller,
             }
         })
@@ -914,11 +932,15 @@ impl Gcs {
                 )
             };
             // Where the gimbals point, at a rate fit for the sliders.
+            let v1_mount = me.fallback().wants_mount_status(gimbals.len());
             for comp in gimbals {
                 me.message_interval(comp, MSG_GIMBAL_DEVICE_ATTITUDE_STATUS, 100_000.0);
                 me.message_interval(comp, MSG_GIMBAL_MANAGER_STATUS, 1_000_000.0);
             }
-            if me.fallback().mount_v1() {
+            // Only for a mount without a gimbal manager: ArduPilot 4.6 and later no
+            // longer send MOUNT_STATUS and answer the request with a
+            // "No ap_message for mavlink id (158)" message the user sees.
+            if v1_mount {
                 me.message_interval(me.target().1, MSG_MOUNT_STATUS, 200_000.0);
             }
             for comp in cameras {
@@ -1602,6 +1624,56 @@ mod tests {
         // Stale attitudes are not shown.
         let later = Instant::now() + ATTITUDE_STALE + Duration::from_millis(10);
         assert_eq!(view(&s, &no_fallback(), 90.0, later).gimbals[0].pitch, None);
+    }
+
+    #[test]
+    fn retracted_from_the_device_status() {
+        // ArduPilot sets RETRACT only in GIMBAL_DEVICE_ATTITUDE_STATUS, never in
+        // GIMBAL_MANAGER_STATUS.
+        let mut s = store();
+        s.apply(
+            &hdr(1),
+            &manager(1, 1, GimbalManagerCapFlags::empty()),
+            Instant::now(),
+        );
+        let att = |flags: GimbalDeviceFlags| {
+            MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(GIMBAL_DEVICE_ATTITUDE_STATUS_DATA {
+                q: quat(0.0, 0.0),
+                flags,
+                gimbal_device_id: 1,
+                ..Default::default()
+            })
+        };
+        let vehicle = GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_IN_VEHICLE_FRAME;
+        s.apply(
+            &hdr(1),
+            &att(vehicle | GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_RETRACT),
+            Instant::now(),
+        );
+        assert!(view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
+        // The legacy MOUNT_STATUS, interleaved with it, carries no retract
+        // flag and must not clear it.
+        s.apply(
+            &hdr(1),
+            &MavMessage::MOUNT_STATUS(MOUNT_STATUS_DATA::default()),
+            Instant::now(),
+        );
+        assert!(view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
+        s.apply(&hdr(1), &att(vehicle), Instant::now());
+        assert!(!view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
+    }
+
+    #[test]
+    fn mount_status_only_without_a_gimbal_manager() {
+        let fb = Fallback {
+            mount: Some(1.0),
+            ..no_fallback()
+        };
+        assert!(fb.wants_mount_status(0));
+        // ArduPilot 4.6 reports its mount as a gimbal manager and no longer sends
+        // MOUNT_STATUS; asking for it gets "No ap_message for mavlink id (158)".
+        assert!(!fb.wants_mount_status(1));
+        assert!(!no_fallback().wants_mount_status(0));
     }
 
     #[test]

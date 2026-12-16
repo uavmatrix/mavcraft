@@ -1303,7 +1303,8 @@ export type CoreEvent =
   | { type: "linkReconnecting"; url: string; reason: string; attempt: number }
   | { type: "linkRestored"; url: string }
   | { type: "vehicleFound"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
-  | { type: "vehicleLost"; sysid: number }
+  /** `gone`: the vehicle left on purpose (its link closed, forgotten) and none took its place. */
+  | { type: "vehicleLost"; sysid: number; gone: boolean }
   | ({ type: "statusText" } & StatusText)
   /** An earlier text was replaced by a richer copy of the same news (PX4 event after its STATUSTEXT). */
   | { type: "statusTextUpdated"; old_text: string; message: StatusText }
@@ -1957,7 +1958,8 @@ export const core = {
   /** Store the caster password in the OS keychain (empty deletes it). */
   rtkSetPassword: (host: string, port: number, username: string, password: string) =>
     invoke<"keychain" | "session">("rtk_set_password", { host, port, username, password }),
-  rtkHasPassword: (host: string, port: number, username: string) => invoke<boolean>("rtk_has_password", { host, port, username }),
+  /** Where the caster password is kept: the OS keychain, this session only, or null when none is saved. */
+  rtkHasPassword: (host: string, port: number, username: string) => invoke<"keychain" | "session" | null>("rtk_has_password", { host, port, username }),
   rtkSourcetable: (host: string, port: number, username: string, version: "1" | "2") =>
     invoke<Mountpoint[]>("rtk_sourcetable", { host, port, username, version }),
 };
