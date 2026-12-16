@@ -10,20 +10,13 @@ import { linkLabel } from "./linkLabel";
 import { forgetLoadedFleet, isReplayLink } from "./savedFleets";
 import { useFleet } from "./fleet";
 import { forgetResume } from "./missionResume";
-import { dropAppItemsSince } from "./messageLog";
+import { dropDemoItems, setDemoLogging } from "./messageLog";
 
 /** Set while a simulator starts, so its link opening doesn't clear the demo flag. */
 let starting = false;
 export const demoStarting = () => starting;
 /** The core ended the demo (a real vehicle was heard) before it had finished starting. */
 let endedWhileStarting = false;
-/** When the running demo started: the app's messages since then were about simulated vehicles. */
-let demoSince: number | null = null;
-/** The demo ended: its app messages (traffic warnings, refusals) go with it. */
-function forgetDemoMessages() {
-  if (demoSince !== null) dropAppItemsSince(demoSince);
-  demoSince = null;
-}
 
 /**
  * The user pressed Disconnect: a demo started after that doesn't keep an ear
@@ -75,15 +68,12 @@ export async function startSim(start: () => Promise<void>, okKey = "demo.started
   const s = useApp.getState();
   starting = true;
   endedWhileStarting = false;
-  const since = Date.now();
   try {
     forgetLoadedFleet();
     if (s.connected) await core.disconnect().catch(() => {});
     await start();
     // A real vehicle already took over: don't mark the app as in demo on top of its link.
     if (endedWhileStarting) return false;
-    // Kept from an earlier start when one demo replaces another without a stop between.
-    demoSince ??= since;
     useApp.getState().set({ demo: true, connected: true });
     s.toast("ok", i18n.t(okKey));
     return true;
@@ -92,6 +82,11 @@ export async function startSim(start: () => Promise<void>, okKey = "demo.started
     return false;
   } finally {
     starting = false;
+    // It didn't start (or a vehicle took over): nothing is simulated now.
+    if (!useApp.getState().demo) {
+      dropDemoItems();
+      setDemoLogging(false);
+    }
   }
 }
 
@@ -111,7 +106,6 @@ export async function stopDemoMode() {
   if (s.t) ids.push(s.t.sysid);
   await core.disconnect().catch(() => {});
   forgetResume(ids);
-  forgetDemoMessages();
   // Nothing simulated stays behind: no vehicle, trail or demo mission on the map.
   live.t = null;
   live.trail = [];
@@ -137,13 +131,20 @@ let wired = false;
 export function wireDemo() {
   if (wired) return;
   wired = true;
-  // A real link opened (not a log replay): the next demo may watch for a vehicle again.
   useApp.subscribe((s, prev) => {
+    // The app's messages while a demo runs are about simulated vehicles: they go
+    // when it ends, however it ends (Stop, a real vehicle, Connect, Disconnect).
+    // A simulator replacing another (starting) is still the same demo.
+    if (s.demo && !prev.demo) setDemoLogging(true);
+    else if (!s.demo && prev.demo && !starting) {
+      dropDemoItems();
+      setDemoLogging(false);
+    }
+    // A real link opened (not a log replay): the next demo may watch for a vehicle again.
     if (s.connected && !s.demo && !starting && !(prev.connected && !prev.demo) && !isReplayLink(s.linkUrl ?? "")) setUserLeftLink(false);
   });
   void onDemoEnded((e) => {
     if (starting) endedWhileStarting = true;
-    forgetDemoMessages();
     const s = useApp.getState();
     // Take the simulated vehicle off the map; the real one recentres it.
     live.t = null;

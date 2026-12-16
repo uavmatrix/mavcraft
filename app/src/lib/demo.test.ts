@@ -126,6 +126,18 @@ describe("stopping the demo", () => {
     expect(activeRows(groupRows(app, true, 120_000), Date.now()).filter((r) => r.item.text.startsWith("Traffic"))).toEqual([]);
   });
 
+  it("a demo the app found running (--demo-mode) and a Connect that ends it", () => {
+    useMessageLog.setState({ app: [] });
+    useApp.getState().set({ connected: false, demo: false });
+    // startBridge adopts the core's demo without startSim.
+    useApp.getState().set({ connected: true, demo: true });
+    useMessageLog.getState().add({ severity: 4, text: "Traffic: LNOHA, 2.87 km, +7 m", source: "alert", sysid: null });
+    // A real link opened from Connections: no demo-ended event.
+    useApp.getState().set({ demo: false, linkUrl: "tcp:127.0.0.1:5760" });
+    useMessageLog.getState().add({ severity: 4, text: "Real vehicle warning", source: "app", sysid: null });
+    expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Real vehicle warning"]);
+  });
+
   it("also when a real vehicle ends it", async () => {
     useMessageLog.setState({ app: [] });
     useApp.getState().set({ connected: false, demo: false });

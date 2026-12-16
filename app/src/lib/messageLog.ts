@@ -79,6 +79,8 @@ export interface LogItem {
   detail?: string;
   /** The text silences match, when the listed text has a vehicle name in front. */
   raw?: string;
+  /** Logged while a demo ran: about simulated vehicles, dropped when the demo ends. */
+  demo?: true;
 }
 
 /** A row: one text, maybe repeated. */
@@ -191,7 +193,7 @@ export const useMessageLog = create<LogState>((set, get) => ({
   readAt: Date.now(),
   focus: null,
   add: (p) => {
-    const it: LogItem = { ...p, id: ++nextId, at: p.at ?? Date.now() };
+    const it: LogItem = { ...p, id: ++nextId, at: p.at ?? Date.now(), ...(demoLogging ? { demo: true as const } : {}) };
     if (mirroring) return it;
     set({ app: [...get().app.slice(-199), it] });
     return it;
@@ -200,15 +202,21 @@ export const useMessageLog = create<LogState>((set, get) => ({
   goTo: (id) => set({ focus: { id, n: ++focusN } }),
 }));
 
+/** A demo is running: the app's messages from now on are about simulated vehicles (lib/demo.ts). */
+let demoLogging = false;
+export function setDemoLogging(on: boolean) {
+  demoLogging = on;
+}
+
 /**
- * Drop the app's own messages from `since` on (the demo's simulated traffic
- * warnings and refusals once the demo ends), so none is left as a current
- * problem under "Active now" or in the counts.
+ * The demo ended: drop the app's own messages it caused (simulated traffic
+ * warnings, refusals), so none is left as a current problem under "Active
+ * now" or in the counts. Messages from before or after it stay.
  */
-export function dropAppItemsSince(since: number) {
+export function dropDemoItems() {
   if (mirroring) return;
   const app = useMessageLog.getState().app;
-  const kept = app.filter((i) => i.at < since);
+  const kept = app.filter((i) => !i.demo);
   if (kept.length !== app.length) useMessageLog.setState({ app: kept });
 }
 
