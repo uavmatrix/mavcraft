@@ -227,6 +227,12 @@ fn download_one(
             },
         )
     };
+    // One download at a time, from picking its file name to renaming the
+    // finished file: the after-landing download and the Logs page could
+    // otherwise pick the same free name and write the same .part file.
+    // (They share the vehicle's link, so they would not run faster anyway.)
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     if let Err(e) = std::fs::create_dir_all(dir) {
         fail("io".into(), Some(e.to_string()));
         return None;
