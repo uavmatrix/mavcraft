@@ -122,9 +122,12 @@ export function Px4AirframePage() {
         </>
       )}
 
-      <SectionTitle>{t("setup.orientation")}</SectionTitle>
-      <OrientationPicker name="SENS_BOARD_ROT" label={t("setup.px4.boardRotation")} px4Meta help={t("setup.rebootNeeded")} live defaultOpen />
-      <MetaParam name="CA_AIRFRAME" label={t("setup.px4.mixer")} />
+      {/* Board rotation and the mixer take effect at once on PX4: not while armed. */}
+      <fieldset disabled={armed} className="min-w-0">
+        <SectionTitle>{t("setup.orientation")}</SectionTitle>
+        <OrientationPicker name="SENS_BOARD_ROT" label={t("setup.px4.boardRotation")} px4Meta help={t("setup.rebootNeeded")} live defaultOpen />
+        <MetaParam name="CA_AIRFRAME" label={t("setup.px4.mixer")} />
+      </fieldset>
     </div>
   );
 }
