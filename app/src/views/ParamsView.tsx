@@ -478,6 +478,13 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                                   })
                                 }
                                 onKeyDown={async (e) => {
+                                  // An emptied field means "no change", never 0: Number("") is 0.
+                                  if (e.key === "Enter" && edits[p.name]?.trim() === "") {
+                                    const next = { ...edits };
+                                    delete next[p.name];
+                                    setEdits(next);
+                                    return;
+                                  }
                                   if (e.key === "Enter" && edited) {
                                     const v = Number(edits[p.name]);
                                     if (isFinite(v) && (await write(p.name, v))) {
