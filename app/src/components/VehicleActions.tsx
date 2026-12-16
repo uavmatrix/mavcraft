@@ -6,6 +6,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { Row } from "./ParamControls";
+import { NumField } from "./settings/NumField";
 import { Fold } from "./Fold";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
@@ -40,7 +41,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const s = useApp();
   const tel = s.t;
-  const [alt, setAlt] = useState(s.settings.takeoffAlt);
+  // From the settings, not a copy: Map › Planning and the arm prompt change it too.
+  const alt = s.settings.takeoffAlt;
   const [arming, setArming] = useState(false);
   const disabled = !s.vehicleSeen;
   // What each button means on this vehicle, from the core. A button that
@@ -112,16 +114,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       </div>
       {!compact && (
         <Row label={t("actions.takeoffAlt")}>
-          <input
-            className="input w-16 num text-end"
-            type="number"
-            value={alt}
-            onChange={(e) => {
-              const v = Number(e.target.value) || 0;
-              setAlt(v);
-              s.setSettings({ takeoffAlt: v });
-            }}
-          />
+          {/* Commits on Enter or blur; an emptied box keeps the height (it used to save 0 m). */}
+          <NumField value={alt} digits={1} min={1} onCommit={(v) => s.setSettings({ takeoffAlt: v })} />
           <span className="text-xs text-dim">m</span>
         </Row>
       )}
