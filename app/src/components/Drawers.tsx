@@ -655,7 +655,12 @@ function CommitInput({ value, onCommit, className, numeric }: { value: string; o
       value={v}
       inputMode={numeric ? "numeric" : undefined}
       onChange={(e) => setV(e.target.value)}
-      onBlur={() => v !== value && onCommit(v)}
+      onBlur={() => {
+        if (v !== value) onCommit(v);
+        // Show what is saved: a refused value (port 99999, an empty host) snaps
+        // back, and an accepted one comes back through `value`.
+        setV(value);
+      }}
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
     />
   );
