@@ -99,6 +99,9 @@ export function AirspeedPage() {
 function Px4AirspeedPage({ airspeed, diff }: { airspeed: number; diff: number }) {
   const { t } = useTranslation();
   usePx4MetaLoaded();
+  // SYS_HAS_NUM_ASPD 0: no sensor to calibrate until the operator adds one below.
+  const none = useApp((s) => s.params.SYS_HAS_NUM_ASPD?.value === 0);
+  const plane = useVehicle((v) => v.class === "plane", false);
   return (
     <div>
       <SectionTitle>{t("setup.pages.airspeed")}</SectionTitle>
@@ -107,9 +110,13 @@ function Px4AirspeedPage({ airspeed, diff }: { airspeed: number; diff: number })
         <Stat label={t("hardware.airspeed.speed")}>{fmt(airspeed, 1)} m/s</Stat>
         <Stat label={t("hardware.airspeed.pressure")}>{fmt(diff, 1)} Pa</Stat>
       </StatStrip>
-      <div className="mx-3 mb-2 max-w-[320px]">
-        <QuickPx4 kind="airspeed" title={t("setup.px4.cal.airspeed")} help={t("setup.px4.cal.airspeedHelp")} />
-      </div>
+      {none ? (
+        plane && <Notice>{t("hardware.airspeed.none")}</Notice>
+      ) : (
+        <div className="mx-3 mb-2 max-w-[320px]">
+          <QuickPx4 kind="airspeed" title={t("setup.px4.cal.airspeed")} help={t("setup.px4.cal.airspeedHelp")} />
+        </div>
+      )}
       <MetaParam name="SYS_HAS_NUM_ASPD" label={t("hardware.airspeed.count")} />
       <MetaParam name="FW_USE_AIRSPD" label={t("hardware.airspeed.use")} />
       <MetaParam name="ASPD_PRIMARY" label={t("hardware.airspeed.primary")} />

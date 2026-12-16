@@ -198,5 +198,18 @@
     "motors": {
       "frameReboot": "Rám se změnil a autopilot ještě nebyl restartován: nejdřív restartujte, aby test točil motory nového rámu."
     }
+  },
+  "failsafe": {
+    "shortAction": "Akce krátkého failsafe",
+    "shortTimeout": "Krátký failsafe po",
+    "longAction": "Akce dlouhého failsafe",
+    "longTimeout": "Dlouhý failsafe po",
+    "roverAction": "Akce failsafe",
+    "roverActionHelp": "Při ztrátě rádia nebo GCS",
+    "roverTimeout": "Failsafe po",
+    "planeGcsHelp": "Spustí dlouhý failsafe výše, po jeho zpoždění",
+    "planeRtlAltHelp": "Nad domovem; −1 ponechá aktuální výšku",
+    "rtlRadius": "Poloměr kroužení u domova",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; záporná hodnota krouží proti směru hodinových ručiček"
   }
 }

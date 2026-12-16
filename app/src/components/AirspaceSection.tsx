@@ -196,7 +196,8 @@ export function AirspaceSection() {
         <select className="input w-24 text-xs" value={p.ringKm} onChange={(e) => p.set({ ringKm: Number(e.target.value) })}>
           {RING_CHOICES.map((k) => (
             <option key={k} value={k}>
-              {k ? fmtDistance(k * 1000) : t("common.off")}
+              {/* Whole kilometres read "3 km", not "3.00 km". */}
+              {k ? fmtDistance(k * 1000).replace(/\.00 /, " ") : t("common.off")}
             </option>
           ))}
         </select>

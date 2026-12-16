@@ -66,7 +66,10 @@ export function startAlerts() {
     if (prev.t?.armed && s.t && !s.t.armed && s.t.sysid === prev.t.sysid) endFlight(s.t.sysid);
     if (s.t && s.t !== prev.t) for (const a of evaluate(state, s.t, p, performance.now())) emit(a);
     // link to the vehicle lost and back
-    if (s.vehicleLost !== prev.vehicleLost && p.sayLink && s.connected) {
+    // A lost vehicle that was then closed or forgotten (vehicleSeen goes false
+    // with it) didn't come back: say nothing.
+    const leftWhileLost = !s.vehicleLost && !s.vehicleSeen && prev.vehicleSeen;
+    if (s.vehicleLost !== prev.vehicleLost && p.sayLink && s.connected && !leftWhileLost) {
       emit({ id: "link", level: s.vehicleLost ? "crit" : "info", key: s.vehicleLost ? "linkLost" : "linkBack" });
     }
     // ADS-B: a new warning (not advisories), once per aircraft and minute

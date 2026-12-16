@@ -40,6 +40,7 @@
   "lon": "Longitud",
   "height": "Altura",
   "heightHelp": "Sobre el elipsoide WGS84, no sobre el nivel del mar",
+  "fixedNeedsPos": "Introduce la latitud y la longitud de la antena base para empezar. Si no las conoces, usa una vez «Levantamiento» y toma la posición medida.",
   "fixedAcc": "Precisión de posición",
   "state": {
     "connecting": "Conectando…",

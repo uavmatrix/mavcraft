@@ -40,6 +40,7 @@
   "lon": "경도",
   "height": "높이",
   "heightHelp": "해수면이 아니라 WGS84 타원체 기준",
+  "fixedNeedsPos": "시작하려면 베이스 안테나의 위도와 경도를 입력하세요. 모르면 '서베이 인'을 한 번 실행하고 측정된 위치를 사용하세요.",
   "fixedAcc": "위치 정확도",
   "state": {
     "connecting": "연결 중…",
