@@ -74,6 +74,29 @@ describe("preflight checks", () => {
     expect(evaluate("prearm", px4, undefined, { ...ctx, now: 60_000 }).level).toBe("unknown");
   });
 
+  it("still sees new PreArm messages once the list is full (oldest dropped)", () => {
+    resetPrearm();
+    const px4 = { ...good, firmware: "px4" as const, sensors_present: 0, sensors_health: 0 };
+    let list = Array.from({ length: 200 }, (_, i) => ({ severity: 6, text: `Info ${i}`, t_ms: i }));
+    notePrearmMessages(list, 1000);
+    // The app keeps the newest 200: a new message pushes the oldest out, the length stays 200.
+    list = [...list.slice(1), { severity: 2, text: "PreArm: Compass not calibrated", t_ms: 300 }];
+    notePrearmMessages(list, 2000);
+    const r = evaluate("prearm", px4, undefined, { ...ctx, now: 2500 });
+    expect(r.level).toBe("bad");
+    expect(r.detail).toContain("Compass");
+  });
+
+  it("doesn't make an old PreArm message fresh when the newest message is replaced", () => {
+    resetPrearm();
+    const px4 = { ...good, firmware: "px4" as const, sensors_present: 0, sensors_health: 0 };
+    const fail = { severity: 2, text: "PreArm: Compass not calibrated", t_ms: 1 };
+    notePrearmMessages([fail, { severity: 6, text: "Info 1", t_ms: 2 }], 1000);
+    // Long after: the newest (an info line) is updated in place, as statusTextUpdated does.
+    notePrearmMessages([fail, { severity: 6, text: "Info 1 (more)", t_ms: 2 }], 60_000);
+    expect(evaluate("prearm", px4, undefined, { ...ctx, now: 60_500 }).level).toBe("unknown");
+  });
+
   it("needs every manual item ticked", () => {
     const items = defaultItems("plane");
     const manual = items.filter((i) => i.kind === "manual");
