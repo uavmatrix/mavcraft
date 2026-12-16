@@ -39,7 +39,8 @@ export function parseParamFile(text: string): ParamFile {
       bad.push(i + 1);
       return;
     }
-    values.set(name.toUpperCase(), v);
+    // Kept as written: ACFLY's names are mixed case (diffParams matches any case).
+    values.set(name, v);
   });
   return { values, bad };
 }
@@ -95,8 +96,13 @@ export function holdFor(name: string, doc?: Doc): Hold | undefined {
 export function diffParams(file: Map<string, number>, vehicle: Record<string, { value: number } | undefined>, docs?: Docs | null, firmware?: string | null): DiffRow[] {
   const rows: DiffRow[] = [];
   const matched = new Set<string>();
+  // Names match in any case: a hand-written "rtl_alt" is RTL_ALT, and ACFLY's
+  // names are mixed case ("Sf_SfRtMode").
+  const byUpper = new Map<string, string>();
+  for (const name of Object.keys(vehicle)) byUpper.set(name.toUpperCase(), name);
   for (const [fileName, raw] of file) {
-    const r = resolveParam(vehicle, fileName, firmware);
+    const exact = byUpper.get(fileName.toUpperCase());
+    const r = resolveParam(vehicle, exact ?? fileName.toUpperCase(), firmware);
     if (!r) {
       rows.push({
         name: fileName,
