@@ -646,16 +646,16 @@ export class Scene3D {
       }
       // Warning flags at the worst point of each low leg. Two legs whose worst points sit at the
       // waypoint between them (a sample or two apart) would stack two flags: keep the lower one.
-      const near = (2 * p.samples[p.samples.length - 1].d) / (p.samples.length - 1);
-      const flags: LegClearance[] = [];
+      const flags: { l: LegClearance; k: number }[] = [];
       for (const l of legs) {
-        const same = flags.findIndex((f) => Math.abs(f.d - l.d) <= near);
-        if (same < 0) flags.push(l);
-        else if (l.clearance < flags[same].clearance) flags[same] = l;
-      }
-      for (const l of flags) {
         const k = p.samples.findIndex((s) => Math.abs(s.d - l.d) < 1e-6);
-        const a = k >= 0 ? p.planned[k] : null;
+        if (k < 0) continue;
+        const same = flags.findIndex((f) => Math.abs(f.k - k) <= 2);
+        if (same < 0) flags.push({ l, k });
+        else if (l.clearance < flags[same].l.clearance) flags[same] = { l, k };
+      }
+      for (const { l, k } of flags) {
+        const a = p.planned[k];
         if (a === null) continue;
         this.missionEntities.push(
           ents.add({
