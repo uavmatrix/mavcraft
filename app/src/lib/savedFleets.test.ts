@@ -57,6 +57,16 @@ describe("link lists", () => {
     ).toEqual([`uavlink:${a}`, "udpin:0.0.0.0:14550", "serial:COM5:57600", "tcpout:10.0.0.2:5760", "udp:14551"]);
     expect(cleanLinks("udpin:0.0.0.0:14550")).toEqual([]);
   });
+
+  it("keep INAV and Betaflight (MSP) links, so they come back on start and in fleets", () => {
+    expect(cleanLinks(["msp:serial:COM5:115200", "msp:tcp:127.0.0.1:5761", "msp:http://x", "msp:serial:COM5"])).toEqual([
+      "msp:serial:COM5:115200",
+      "msp:tcp:127.0.0.1:5761",
+    ]);
+    useApp.getState().set({ connected: true });
+    noteOpenLinks(["udpin:0.0.0.0:14550", "msp:serial:/dev/ttyACM0:115200"], true, false);
+    expect(useSavedFleets.getState().lastOpen).toEqual(["udpin:0.0.0.0:14550", "msp:serial:/dev/ttyACM0:115200"]);
+  });
 });
 
 describe("links open last time", () => {
