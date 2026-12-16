@@ -178,8 +178,8 @@ export function MotorTestPage() {
       </div>
       <div className="mx-3 mt-2">
         {tests.map((n) => (
-          <div key={n} className="grid grid-cols-[60px_1fr] items-center gap-2 h-[18px]">
-            <span className="text-[11px] text-dim num">
+          <div key={n} className="grid grid-cols-[72px_1fr] items-center gap-2 h-[18px]">
+            <span className="text-[11px] text-dim num whitespace-nowrap">
               {motorLetter(n)}
               {outOf(n) !== undefined && <> · {t("setup.motors.out", { n: outOf(n) })}</>}
             </span>
