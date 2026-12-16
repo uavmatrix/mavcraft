@@ -113,6 +113,12 @@ export function bitsSet(meta: ParamMeta | undefined, v: number): string[] {
 }
 
 /** Airframes grouped by class (Copter, Plane, VTOL...), in a stable order. */
+/** The airframe list's class for a vehicle (HEARTBEAT class, VTOL flag), or null. */
+export function airframeClassOf(cls: string, vtol: string | undefined): string | null {
+  if (vtol === "yes") return "VTOL";
+  return ({ copter: "Copter", plane: "Plane", rover: "Rover", boat: "Rover", sub: "Underwater Robot" } as Record<string, string>)[cls] ?? null;
+}
+
 export function airframeGroups(list: Airframe[]): [string, Airframe[]][] {
   const order = ["Copter", "Plane", "VTOL", "Rover", "Underwater Robot", "Airship", "Autogyro", "Balloon", "Spacecraft"];
   const m = new Map<string, Airframe[]>();

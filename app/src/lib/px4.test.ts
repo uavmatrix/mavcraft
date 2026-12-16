@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  airframeClassOf,
   px4CalAfterSwitch,
   airframeGroups,
   airframeLayout,
@@ -103,6 +104,15 @@ describe("geometry", () => {
     expect(airframeLayout(quad)).toHaveLength(4);
     const groups = airframeGroups(frames.airframes as Parameters<typeof airframeGroups>[0]);
     expect(groups[0][0]).toBe("Copter");
+  });
+
+  it("opens an unknown airframe on the vehicle's own kind", () => {
+    const names = airframeGroups(frames.airframes as Parameters<typeof airframeGroups>[0]).map(([c]) => c);
+    for (const [cls, vtol, want] of [["plane", "no", "Plane"], ["plane", "yes", "VTOL"], ["copter", "unknown", "Copter"], ["rover", "no", "Rover"]] as const) {
+      expect(airframeClassOf(cls, vtol)).toBe(want);
+      expect(names).toContain(want);
+    }
+    expect(airframeClassOf("other", "no")).toBeNull();
   });
 });
 
