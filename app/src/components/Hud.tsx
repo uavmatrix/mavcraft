@@ -805,9 +805,11 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if (begin("connection")) {
     c.font = font(10);
     const q = Math.max(0, 100 - tel.link_loss_pct);
-    if (P.icons) bars(c, w - pad - 64 * s, 13 * s, q, s);
+    // Left of the clock, in the same font: its width grows with the text size.
+    const x = w - pad - c.measureText("00:00:00").width - 6 * s;
+    if (P.icons) bars(c, x - 16.5 * s, 13 * s, q, s);
     c.fillStyle = SOFT;
-    c.fillText(`${q.toFixed(0)}%`, w - pad - (P.icons ? 68 : 62) * s, 22 * s);
+    c.fillText(`${q.toFixed(0)}%`, x - (P.icons ? 20.5 : 0) * s, 22 * s);
     end();
   }
   // waypoint line
