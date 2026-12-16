@@ -288,6 +288,9 @@ export function startPx4CalBridge() {
     if (e.type === "px4Cal") {
       const { type: _t, ...step } = e;
       st.set(px4CalReduce(st.cal, step as Px4CalStep));
+    } else if (e.type === "activeVehicle") {
+      // Another drone: the last drone's result isn't this one's (a running one holds its drone).
+      if (!px4CalBusy(st.cal)) st.set({ ...PX4_CAL_IDLE });
     } else if (e.type === "linkClosed" || e.type === "vehicleLost") {
       if (st.cal.status === "running" || st.cal.status === "starting") st.set({ ...st.cal, status: "failed", note: "" });
     }

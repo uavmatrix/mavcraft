@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MOT_IDLE,
+  calAfterSwitch,
   motOnStatus,
   motOnText,
   captureRc,
@@ -287,5 +288,18 @@ describe("pose pictures", () => {
   });
   it("stands every edge pose on the ground and lays the flat ones down", () => {
     for (const p of ACCEL_POSES) expect(POSE_UPRIGHT[p]).toBe(up(poseRotate(p, TOP)) === 0);
+  });
+});
+
+describe("calAfterSwitch", () => {
+  const mag = { running: false, progress: {}, reports: {}, autosave: true };
+  it("clears the last drone's finished result", () => {
+    const next = calAfterSwitch({ accel: { status: "failed", pos: 0, confirmed: 0 }, mag, mot: { ...MOT_IDLE, result: "good" as never } });
+    expect(next.accel.status).toBe("idle");
+    expect(next.mot).toEqual(MOT_IDLE);
+  });
+  it("keeps a calibration that is still running", () => {
+    const accel = { status: "running" as const, pos: 3, confirmed: 2 };
+    expect(calAfterSwitch({ accel, mag, mot: MOT_IDLE }).accel).toBe(accel);
   });
 });
