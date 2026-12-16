@@ -39,6 +39,15 @@ describe("parseParamFile", () => {
 });
 
 describe("diffParams", () => {
+  it("matches mixed-case names (ACFLY) with the file's capitals", () => {
+    const file = parseParamFile(formatParamFile([["Sf_RtSpeed", 800], ["Lk_SysId", 1]])).values;
+    const rows = diffParams(file, { Sf_RtSpeed: { value: 500 }, Lk_SysId: { value: 1 } });
+    expect(rows).toEqual([
+      expect.objectContaining({ name: "Lk_SysId", status: "same" }),
+      expect.objectContaining({ name: "Sf_RtSpeed", file: 800, vehicle: 500, status: "changed" }),
+    ]);
+  });
+
   const vehicle = {
     FRAME_CLASS: { value: 1 },
     RTL_ALT_M: { value: 15 },

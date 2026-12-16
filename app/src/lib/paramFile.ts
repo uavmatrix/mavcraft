@@ -95,8 +95,12 @@ export function holdFor(name: string, doc?: Doc): Hold | undefined {
 export function diffParams(file: Map<string, number>, vehicle: Record<string, { value: number } | undefined>, docs?: Docs | null, firmware?: string | null): DiffRow[] {
   const rows: DiffRow[] = [];
   const matched = new Set<string>();
+  // File names are read in capitals, but some autopilots (ACFLY: "Sf_RtSpeed")
+  // name parameters in mixed case: match those ignoring case.
+  const byUpper = new Map<string, string>();
+  for (const name of Object.keys(vehicle)) if (name !== name.toUpperCase()) byUpper.set(name.toUpperCase(), name);
   for (const [fileName, raw] of file) {
-    const r = resolveParam(vehicle, fileName, firmware);
+    const r = resolveParam(vehicle, fileName, firmware) ?? (byUpper.has(fileName) ? { name: byUpper.get(fileName)!, alias: undefined } : undefined);
     if (!r) {
       rows.push({
         name: fileName,
