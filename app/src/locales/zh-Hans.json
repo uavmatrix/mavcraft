@@ -1630,6 +1630,7 @@
     "menuVideo": "视频",
     "aspectCustomMenu": "自定义…",
     "stalled": "数秒内无画面",
+    "tooMany": "已停止：同时打开的视频流过多。请关闭一个，然后重新打开此视频",
     "senders": {
       "notice": "端口 {{port}} 上有 {{count}} 个视频源",
       "pick": "选择显示哪个来源",

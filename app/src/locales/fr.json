@@ -1681,6 +1681,7 @@
     "menuVideo": "Vidéo",
     "aspectCustomMenu": "Personnalisé…",
     "stalled": "Pas d'image depuis quelques secondes",
+    "tooMany": "Arrêté : trop de flux vidéo étaient ouverts en même temps. Fermez-en un, puis rouvrez celui-ci",
     "senders": {
       "notice": "{{count}} sources vidéo sur le port {{port}}",
       "pick": "Afficher quel émetteur",

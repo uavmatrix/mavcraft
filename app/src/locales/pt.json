@@ -1632,6 +1632,7 @@
     "menuVideo": "Vídeo",
     "aspectCustomMenu": "Personalizado…",
     "stalled": "Sem imagem há alguns segundos",
+    "tooMany": "Parado: havia demasiados fluxos de vídeo abertos ao mesmo tempo. Feche um e volte a abrir este",
     "senders": {
       "notice": "{{count}} fontes de vídeo na porta {{port}}",
       "pick": "Escolher qual emissor mostrar",

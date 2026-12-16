@@ -1681,6 +1681,7 @@
     "menuVideo": "영상",
     "aspectCustomMenu": "사용자 지정…",
     "stalled": "몇 초 동안 화면이 없습니다",
+    "tooMany": "중지됨: 동시에 열린 영상 스트림이 너무 많습니다. 하나를 닫은 뒤 이 스트림을 다시 여세요",
     "senders": {
       "notice": "포트 {{port}}의 영상 소스 {{count}}개",
       "pick": "표시할 송출기 선택",

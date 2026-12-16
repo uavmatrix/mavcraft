@@ -1681,6 +1681,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Kustom…",
     "stalled": "Tidak ada gambar selama beberapa detik",
+    "tooMany": "Dihentikan: terlalu banyak stream video terbuka sekaligus. Tutup satu, lalu buka ini lagi",
     "senders": {
       "notice": "{{count}} sumber video di port {{port}}",
       "pick": "Tampilkan pengirim mana",

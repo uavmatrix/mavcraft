@@ -2662,6 +2662,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Custom…",
     "stalled": "No picture for a few seconds",
+    "tooMany": "Stopped: too many video streams were open at once. Close one, then open this again",
     "senders": {
       "notice": "{{count}} video sources on port {{port}}",
       "pick": "Show which sender",

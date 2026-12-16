@@ -1744,6 +1744,36 @@ struct Stream {
     pick: tokio::sync::watch::Sender<Option<String>>,
     /// The source URL, for the HUD output's "video only" tap.
     url: String,
+    /// Where its frames go, to tell its view when the stream is stopped for
+    /// another one (see `TOO_MANY_GRACE`).
+    channel: Channel<InvokeResponseBody>,
+}
+
+/// How long more than [`MAX_STREAMS`] may run before the oldest is stopped.
+/// A view that moves (a stream popped out to its own window, a swap) starts
+/// the stream in its new place before the old place lets go of it, so for a
+/// moment there is one more than the limit. Stopping the oldest at once then
+/// froze an unrelated view on its last picture.
+const TOO_MANY_GRACE: Duration = Duration::from_secs(3);
+
+/// Stop the oldest streams while more than [`MAX_STREAMS`] run, telling each
+/// one's view why, so it doesn't sit frozen on its last picture.
+fn stop_extra_streams(streams: &mut std::collections::HashMap<u64, Stream>) {
+    while streams.len() > MAX_STREAMS {
+        let oldest = *streams.keys().min().unwrap();
+        if let Some(s) = streams.remove(&oldest) {
+            log::info!(
+                "video: more than {MAX_STREAMS} streams, stopping stream {oldest} ({})",
+                s.url
+            );
+            s.handle.abort();
+            let status = VideoEvent::Status {
+                code: "video.tooMany",
+                detail: None,
+            };
+            let _ = s.channel.send(InvokeResponseBody::Raw(status.to_wire()));
+        }
+    }
 }
 
 #[derive(Default)]
@@ -1795,9 +1825,9 @@ impl Drop for StreamCtl {
     }
 }
 
-/// Start a video source. Several can run at once (up to three); starting a
-/// fourth stops the oldest. Frames arrive on `channel` as binary messages:
-/// byte 0 = kind (0 config JSON, 1 frame, 2 status JSON). For frames:
+/// Start a video source. Several can run at once (up to three); a fourth
+/// that is still running a few seconds later stops the oldest. Frames arrive
+/// on `channel` as binary messages: byte 0 = kind (0 config JSON, 1 frame, 2 status JSON). For frames:
 /// byte 1 = keyframe flag, bytes 2..10 = timestamp µs (i64 LE), rest = data.
 #[tauri::command]
 fn video_start(
@@ -1815,6 +1845,7 @@ fn video_start(
     let task_ctl = ctl.clone();
     let (pick, pick_rx) = tokio::sync::watch::channel(source);
     let stream_url = url.clone();
+    let view = channel.clone();
     let handle = tauri::async_runtime::spawn(async move {
         loop {
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
@@ -1854,12 +1885,6 @@ fn video_start(
         }
     });
     let mut streams = state.video.lock().unwrap();
-    while streams.len() >= MAX_STREAMS {
-        let oldest = *streams.keys().min().unwrap();
-        if let Some(s) = streams.remove(&oldest) {
-            s.handle.abort();
-        }
-    }
     streams.insert(
         id,
         Stream {
@@ -1868,8 +1893,16 @@ fn video_start(
             ctl,
             pick,
             url: stream_url,
+            channel: view,
         },
     );
+    if streams.len() > MAX_STREAMS {
+        let app = window.app_handle().clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(TOO_MANY_GRACE).await;
+            stop_extra_streams(&mut app.state::<AppState>().video.lock().unwrap());
+        });
+    }
     id
 }
 

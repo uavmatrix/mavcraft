@@ -1630,6 +1630,7 @@
     "menuVideo": "影片",
     "aspectCustomMenu": "自訂…",
     "stalled": "數秒內沒有畫面",
+    "tooMany": "已停止：同時開啟的影片串流過多。請關閉一個，然後重新開啟此影片",
     "senders": {
       "notice": "連接埠 {{port}} 上有 {{count}} 個影片來源",
       "pick": "選擇要顯示的來源",
