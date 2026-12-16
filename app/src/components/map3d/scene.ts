@@ -904,8 +904,11 @@ export class Scene3D {
       }
       e.b.rotation = -CMath.toRadians(v.heading) + this.widget.scene.camera.heading;
       const label = labelOf(v);
-      e.l.text = label;
-      e.l.show = label !== "";
+      if (e.l.text !== label || e.l.show !== (label !== "")) {
+        e.l.text = label;
+        e.l.show = label !== "";
+        changed = true;
+      }
     }
     for (const [id, e] of this.fleetB) {
       if (seen.has(id)) continue;

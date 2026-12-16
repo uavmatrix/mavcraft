@@ -17,7 +17,7 @@ import { airspace3d } from "./airspace3d";
 import { plan3d } from "./plan3d";
 import { preview3d } from "./preview3d";
 import { isStale, telemetryAge } from "../../lib/staleness";
-import { labelParts, type LabelSource } from "../../lib/vehicleLabel";
+import { labelParts, noLinkAge, type LabelSource } from "../../lib/vehicleLabel";
 import i18n from "../../i18n";
 import { geoClickAt } from "../../lib/geofence";
 import { useMapTools } from "../../lib/mapTools";
@@ -61,9 +61,11 @@ const NO_LINK = "#8b8f96";
  */
 function tagText(v: LabelSource, activeSysid: number | undefined, noLinkMs?: number): string {
   if (!vehicleLabelsShown(activeSysid)) return "";
-  const fields = useApp.getState().settings.vehicleLabelFields.filter((f) => f !== "name");
+  const fields = useApp.getState().settings.vehicleLabelFields;
   const parts = labelParts(v, fields, i18n.t.bind(i18n), noLinkMs).map((p) => p.text);
-  return [vehicleName(v.sysid), ...parts].join("  ");
+  // The name as on the 2D label: when picked, when nothing else shows, or while the link is lost.
+  const named = fields.includes("name") || parts.length === 0 || noLinkAge(v, noLinkMs) !== undefined;
+  return (named ? [vehicleName(v.sysid), ...parts] : parts).join("  ");
 }
 
 const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
