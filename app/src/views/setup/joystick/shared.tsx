@@ -169,10 +169,12 @@ export function ActionParams({ action: a, onChange }: { action: Action; onChange
         </select>
       );
       break;
+    // Relays are shown 1-based, as everywhere else in the app (RELAY1 is
+    // instance 0 in MAV_CMD_DO_SET_RELAY, which is what the action stores).
     case "relay":
       body = (
         <>
-          {field("relay", a.relay, (v) => onChange({ ...a, relay: v }), 0, 15, "w-[38px]")}
+          {field("relay", a.relay + 1, (v) => onChange({ ...a, relay: v - 1 }), 1, 16, "w-[38px]")}
           <div className="seg">
             <button data-on={a.on} onClick={() => onChange({ ...a, on: true })}>
               {t("joystick.on")}
@@ -185,12 +187,12 @@ export function ActionParams({ action: a, onChange }: { action: Action; onChange
       );
       break;
     case "relay_toggle":
-      body = field("relay", a.relay, (v) => onChange({ ...a, relay: v }), 0, 15, "w-[38px]");
+      body = field("relay", a.relay + 1, (v) => onChange({ ...a, relay: v - 1 }), 1, 16, "w-[38px]");
       break;
     case "relay_repeat":
       body = (
         <>
-          {field("relay", a.relay, (v) => onChange({ ...a, relay: v }), 0, 15, "w-[38px]")}
+          {field("relay", a.relay + 1, (v) => onChange({ ...a, relay: v - 1 }), 1, 16, "w-[38px]")}
           {field("count", a.count, (v) => onChange({ ...a, count: v }), 1, 100, "w-[38px]")}
           {period(a.period_s, (v) => onChange({ ...a, period_s: v }))}
         </>
