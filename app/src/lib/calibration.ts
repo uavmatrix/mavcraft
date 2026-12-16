@@ -123,6 +123,17 @@ export const useCal = create<CalStore>((set) => ({
   set: (p) => set(p),
 }));
 
+/** The calibration screens after another drone becomes active. Pure. */
+export function calAfterSwitch(s: Pick<CalStore, "accel" | "mag" | "mot">): Pick<CalStore, "accel" | "mag" | "mot"> {
+  const accelBusy = s.accel.status === "starting" || s.accel.status === "running" || s.accel.status === "cancelling";
+  const magBusy = s.mag.running || magNeedsAccept(s.mag);
+  return {
+    accel: accelBusy ? s.accel : { status: "idle", pos: 0, confirmed: 0 },
+    mag: magBusy ? s.mag : { ...s.mag, progress: {}, reports: {} },
+    mot: s.mot.running ? s.mot : MOT_IDLE,
+  };
+}
+
 let bridged = false;
 
 /** Route calibration events into `useCal`. Safe to call more than once. */
@@ -164,6 +175,12 @@ export function startCalBridge() {
         if (next !== s.mot) s.set({ mot: next });
         break;
       }
+      case "activeVehicle":
+        // Another drone: the last drone's result isn't this one's. A running
+        // calibration holds its drone (lib/setupVehicle.ts), so only finished
+        // states are cleared here.
+        s.set(calAfterSwitch(s));
+        break;
       case "linkClosed":
       case "vehicleLost":
         // A stop in progress ends with the reboot dropping the vehicle: keep

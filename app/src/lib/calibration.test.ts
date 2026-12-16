@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MOT_IDLE,
+  calAfterSwitch,
   motOnStatus,
   motOnText,
   captureRc,
@@ -287,5 +288,31 @@ describe("pose pictures", () => {
   });
   it("stands every edge pose on the ground and lays the flat ones down", () => {
     for (const p of ACCEL_POSES) expect(POSE_UPRIGHT[p]).toBe(up(poseRotate(p, TOP)) === 0);
+  });
+});
+
+describe("calAfterSwitch", () => {
+  const mag = { running: false, progress: {}, reports: {}, autosave: true };
+  it("clears the last drone's finished result", () => {
+    const next = calAfterSwitch({ accel: { status: "failed", pos: 0, confirmed: 0 }, mag, mot: { ...MOT_IDLE, result: "good" as never } });
+    expect(next.accel.status).toBe("idle");
+    expect(next.mot).toEqual(MOT_IDLE);
+  });
+  const report = (autosaved: boolean) => ({ compass_id: 0, status: 4, fitness: 5, offsets: [0, 0, 0] as [number, number, number], diag: [1, 1, 1] as [number, number, number], offdiag: [0, 0, 0] as [number, number, number], autosaved });
+  const idle = { status: "idle" as const, pos: 0, confirmed: 0 };
+  it("clears a finished, saved compass result", () => {
+    const next = calAfterSwitch({ accel: idle, mag: { ...mag, progress: { 0: {} as never }, reports: { 0: report(true) } }, mot: MOT_IDLE });
+    expect(next.mag.reports).toEqual({});
+    expect(next.mag.progress).toEqual({});
+  });
+  it("keeps a running compass calibration and results waiting for Accept", () => {
+    const running = { ...mag, running: true, progress: { 0: {} as never } };
+    expect(calAfterSwitch({ accel: idle, mag: running, mot: MOT_IDLE }).mag).toBe(running);
+    const waiting = { ...mag, autosave: false, progress: { 0: {} as never }, reports: { 0: report(false) } };
+    expect(calAfterSwitch({ accel: idle, mag: waiting, mot: MOT_IDLE }).mag).toBe(waiting);
+  });
+  it("keeps a calibration that is still running", () => {
+    const accel = { status: "running" as const, pos: 3, confirmed: 2 };
+    expect(calAfterSwitch({ accel, mag, mot: MOT_IDLE }).accel).toBe(accel);
   });
 });
