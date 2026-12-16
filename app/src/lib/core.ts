@@ -1303,7 +1303,8 @@ export type CoreEvent =
   | { type: "linkReconnecting"; url: string; reason: string; attempt: number }
   | { type: "linkRestored"; url: string }
   | { type: "vehicleFound"; sysid: number; compid: number; firmware: Firmware; class: VehicleClass }
-  | { type: "vehicleLost"; sysid: number }
+  /** `gone`: the vehicle left on purpose (its link closed, forgotten) and none took its place. */
+  | { type: "vehicleLost"; sysid: number; gone: boolean }
   | ({ type: "statusText" } & StatusText)
   /** An earlier text was replaced by a richer copy of the same news (PX4 event after its STATUSTEXT). */
   | { type: "statusTextUpdated"; old_text: string; message: StatusText }

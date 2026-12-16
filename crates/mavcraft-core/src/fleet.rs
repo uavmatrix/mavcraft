@@ -1394,7 +1394,10 @@ impl Gcs {
                 *self.inner.state.lock().unwrap() = VehicleState::new();
                 *self.inner.params.lock().unwrap() = ParamStore::default();
                 self.inner.subs.lock().unwrap().clear();
-                self.emit(CoreEvent::VehicleLost { sysid: old });
+                self.emit(CoreEvent::VehicleLost {
+                    sysid: old,
+                    gone: true,
+                });
             }
         }
     }
@@ -2116,7 +2119,10 @@ impl Gcs {
         *self.inner.state.lock().unwrap() = VehicleState::new();
         *self.inner.params.lock().unwrap() = ParamStore::default();
         self.inner.subs.lock().unwrap().clear();
-        self.emit(CoreEvent::VehicleLost { sysid: old });
+        self.emit(CoreEvent::VehicleLost {
+            sysid: old,
+            gone: false,
+        });
     }
 
     /// The fleet's vehicle `sysid` on `link` was given `new_sysid` by hand

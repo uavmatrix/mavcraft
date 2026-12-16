@@ -344,6 +344,14 @@ async function handleEvent(e: CoreEvent) {
       if (!isSecondary) scheduleVideoDetect();
       break;
     case "vehicleLost":
+      if (e.gone) {
+        // Its link was closed (or it was forgotten) on purpose and no other
+        // vehicle took over: back to waiting for one, with no lost-link alarm.
+        s.set({ vehicleSeen: false, vehicleLost: false, t: null });
+        clearProfile();
+        live.t = null;
+        break;
+      }
       s.set({ vehicleLost: true });
       s.toast("warn", t("link.vehicleLost"));
       break;
