@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { ask, guard } from "../../../lib/safety";
+import { onRebootSent } from "../../../lib/rebootWatch";
 import { useApp, useVehicle } from "../../../lib/store";
 import { bitList, docFor, hasBit, loadArduPilotDocs, useParamDocs, valueList, withBit } from "../../../lib/paramDocs";
 import {
@@ -52,12 +53,20 @@ async function findLinkPort(who: string) {
 }
 
 // The values the vehicle booted with, as far as the page knows: taken when it
-// first sees the ports, dropped when parameters download again (a reboot or
-// another vehicle).
-let booted: Record<string, number> | null = null;
+// first sees the ports, dropped when parameters download again (another
+// vehicle) or a reboot goes out. A quick reboot (SITL, or a radio link that
+// doesn't time out) downloads no parameters, so without the reboot hook the
+// "Reboot to apply" banner stayed after the reboot that applied it.
+const useBooted = create<{ v: Record<string, number> | null }>(() => ({ v: null }));
 useApp.subscribe((s, prev) => {
-  if ((s.paramProgress && !prev.paramProgress) || s.t?.sysid !== prev.t?.sysid) booted = null;
+  if ((s.paramProgress && !prev.paramProgress) || s.t?.sysid !== prev.t?.sysid) useBooted.setState({ v: null });
 });
+onRebootSent((sent) =>
+  sent.then(
+    () => useBooted.setState({ v: null }),
+    () => {},
+  ),
+);
 
 export function SerialPage() {
   const { t } = useTranslation();
@@ -78,8 +87,11 @@ export function SerialPage() {
   }, [who, fw, sysid]);
 
   const rows = portRows(params);
-  if (!booted && rows.length) booted = snapshot(rows);
-  const pending = needsReboot(rows, booted ?? {});
+  const booted = useBooted((s) => s.v);
+  useEffect(() => {
+    if (!booted && rows.length) useBooted.setState({ v: snapshot(rows) });
+  });
+  const pending = booted ? needsReboot(rows, booted) : [];
   const names = boardPorts(gcs?.board_name, gcs?.board_id);
   const board = boardLabel(gcs?.board_name, gcs?.board_id);
 
