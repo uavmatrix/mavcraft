@@ -1,5 +1,6 @@
 // Right-edge tabs and the drawers they open. Every setting in the app lives in
 // one tab, one section and one control: at most three clicks.
+import { NumField } from "./settings/NumField";
 import { drawerDocUrl } from "../lib/docs";
 import { ReadMore } from "./ReadMore";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -532,18 +533,8 @@ function VideoDrawer() {
         <OnOff on={s.settings.recordAutoDelete} set={(v) => s.setSettings({ recordAutoDelete: v })} />
       </Row>
       <Row label={t("video.maxStorage")}>
-        <input
-          className="input w-20 num text-end"
-          type="number"
-          min={1}
-          step={1}
-          disabled={!s.settings.recordAutoDelete}
-          value={s.settings.recordMaxGB}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            if (Number.isFinite(v) && v > 0) s.setSettings({ recordMaxGB: v });
-          }}
-        />
+        {/* Commits on Enter or blur, so the box can be emptied and retyped. */}
+        <NumField value={s.settings.recordMaxGB} digits={1} min={1} width="w-20" disabled={!s.settings.recordAutoDelete} onCommit={(v) => s.setSettings({ recordMaxGB: v })} />
         <span className="text-xs text-dim">GB</span>
       </Row>
       </Fold>

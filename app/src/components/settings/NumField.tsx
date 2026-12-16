@@ -9,6 +9,8 @@ export function NumField({
   min = 0,
   max,
   digits = 1,
+  disabled,
+  width = "w-16",
 }: {
   value: number;
   onCommit: (v: number) => void;
@@ -17,6 +19,9 @@ export function NumField({
   min?: number;
   max?: number;
   digits?: number;
+  disabled?: boolean;
+  /** Tailwind width class of the box. */
+  width?: string;
 }) {
   const shown = String(+value.toFixed(digits));
   const [text, setText] = useState(shown);
@@ -31,11 +36,12 @@ export function NumField({
   return (
     <>
       <input
-        className="input w-16 num text-end"
+        className={`input ${width} num text-end`}
         type="number"
         step={step}
         min={min}
         max={max}
+        disabled={disabled}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
