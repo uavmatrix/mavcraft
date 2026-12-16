@@ -170,6 +170,8 @@ export async function loadProfile() {
   useApp.getState().set({ modes: [], profile: null });
   const p = await core.vehicleProfile().catch(() => null);
   if (turn !== profileTurn) return;
+  const sysid = useApp.getState().t?.sysid;
+  if (p?.kind && sysid) noteVehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`);
   useApp.getState().set({ profile: p, modes: p?.kind && p.commands.supported ? p.modes : [] });
 }
 
