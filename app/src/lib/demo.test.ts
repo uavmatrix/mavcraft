@@ -25,7 +25,9 @@ vi.stubGlobal("localStorage", {
 });
 
 import { useApp } from "./store";
-import { startDemoMode, userDisconnected, wireDemo } from "./demo";
+import { startDemoMode, stopDemoMode, userDisconnected, wireDemo } from "./demo";
+import { useFleet } from "./fleet";
+import { EMPTY, useResume } from "./missionResume";
 
 describe("demo mode and a vehicle still sending on the usual port", () => {
   beforeEach(() => {
@@ -85,5 +87,21 @@ describe("demo mode and a vehicle still sending on the usual port", () => {
     });
     expect(await startDemoMode()).toBe(false);
     expect(useApp.getState().demo).toBe(false);
+  });
+});
+
+describe("stopping the demo", () => {
+  it("forgets the demo drones' resume offers, even though the disconnect clears the fleet", async () => {
+    const rec = { ...EMPTY, stoppedAt: 3, stoppedBy: "RTL", at: Date.now() };
+    useResume.getState().set({ records: { "1": rec, "2": rec, "3": rec, "9": rec } });
+    useFleet.setState({ vehicles: [{ sysid: 2 }, { sysid: 3 }] as never });
+    useApp.getState().set({ demo: true, connected: true, t: { sysid: 1 } as never });
+    // The real disconnect empties the fleet and the telemetry before it returns.
+    h.core.disconnect.mockImplementationOnce(async () => {
+      useFleet.setState({ vehicles: [] });
+      useApp.getState().set({ t: null });
+    });
+    await stopDemoMode();
+    expect(Object.keys(useResume.getState().records)).toEqual(["9"]);
   });
 });

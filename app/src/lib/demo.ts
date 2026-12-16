@@ -8,6 +8,8 @@ import { autoDetect, errorText, rememberLink } from "./actions";
 import { live, useApp } from "./store";
 import { linkLabel } from "./linkLabel";
 import { forgetLoadedFleet, isReplayLink } from "./savedFleets";
+import { useFleet } from "./fleet";
+import { forgetResume } from "./missionResume";
 
 /** Set while a simulator starts, so its link opening doesn't clear the demo flag. */
 let starting = false;
@@ -92,7 +94,12 @@ export function startDemoMode() {
 export async function stopDemoMode() {
   const s = useApp.getState();
   muted = true;
+  // The demo drones' missions were simulated: a real vehicle that comes next
+  // on the same system id must not be offered to resume or remove them.
+  const ids = useFleet.getState().vehicles.map((v) => v.sysid);
+  if (s.t) ids.push(s.t.sysid);
   await core.disconnect().catch(() => {});
+  forgetResume(ids);
   // Nothing simulated stays behind: no vehicle, trail or demo mission on the map.
   live.t = null;
   live.trail = [];
