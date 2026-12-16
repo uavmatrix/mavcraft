@@ -9,7 +9,7 @@ import { invoke } from "./vehicleInvoke";
 import i18n from "../i18n";
 import type { FlightMode, HealthStatus, Param, StatusText, Telemetry } from "./core";
 import { fromPx4, useHealth } from "./autopilotChecks";
-import { useApp } from "./store";
+import { useApp, vehicleSwitches } from "./store";
 import { useMissionCache, type MissionCache } from "./missionCache";
 import { useNet } from "./offline";
 import { maintenanceFor, useLogbook, type MaintenanceCheck } from "./logbook";
@@ -423,20 +423,23 @@ export function startPreflight() {
   started = true;
   let armed = useApp.getState().t?.armed ?? false;
   let link = useApp.getState().linkUrl;
-  let sysid = useApp.getState().t?.sysid ?? null;
+  let switches = vehicleSwitches.n;
+  let syncArmed = false;
   useApp.subscribe((s, prev) => {
     // Another drone made active (a fleet on one link): its checklist starts
-    // fresh, so items ticked and PreArm text seen on the last one don't count for it.
-    const id = s.t?.sysid ?? null;
-    if (id !== null && id !== sysid) {
-      const switched = sysid !== null;
-      sysid = id;
-      if (switched) {
-        resetPrearm();
-        resetTicks();
-        // Its armed state is not an arm or disarm (nothing to log).
-        armed = s.t?.armed ?? false;
-      }
+    // fresh, so items ticked and PreArm text seen on the last one don't count
+    // for it. Done as the switch starts (it clears t), before the new drone's
+    // messages load, so none of those are lost.
+    if (vehicleSwitches.n !== switches) {
+      switches = vehicleSwitches.n;
+      resetPrearm();
+      resetTicks();
+      syncArmed = true;
+    }
+    // The new drone's armed state is not an arm or disarm (nothing to log).
+    if (syncArmed && s.t) {
+      syncArmed = false;
+      armed = s.t.armed;
     }
     if (s.messages !== prev.messages) notePrearmMessages(s.messages);
     if (s.linkUrl !== link) {
