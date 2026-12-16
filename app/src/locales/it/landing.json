@@ -1,0 +1,65 @@
+{
+  "button": "Atterraggio",
+  "buttonTitle": "Aggiungi un pattern di atterraggio per aereo o VTOL: discesa in orbita, allineamento, atterraggio",
+  "planesOnly": "I pattern di atterraggio sono per aerei e VTOL",
+  "kind": {
+    "fixedwing": "Ala fissa",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Planare lungo la finale e atterrare sulla pista",
+    "vtol": "Volare la finale, passare in hover sul punto e atterrare in verticale"
+  },
+  "vtolUnknown": "In attesa dei parametri dell'aereo per sapere se è un VTOL: per ora viene proposto solo l'atterraggio ad ala fissa.",
+  "needsVtol": "Richiede un aereo VTOL",
+  "close": "Chiudi il pattern di atterraggio",
+  "vehicle": "Veicolo",
+  "approachAlt": "Quota avvic.",
+  "landAlt": "Quota di contatto",
+  "final": "Lunghezza finale",
+  "finalVtol": "Lunghezza avvicin.",
+  "slope": "Angolo di planata",
+  "heading": "Rotta finale",
+  "reverse": "Atterra nell'altro senso",
+  "radius": "Raggio di orbita",
+  "loiter": "Scendi in orbita fino alla quota di avvicinamento",
+  "loiterHelp": "Gira in cerchio scendendo al punto di orbita ed esci allineato con la finale. Disattivo: vola dritto all'inizio della finale.",
+  "cw": "Orario",
+  "ccw": "Antiorario",
+  "stopCamera": "Ferma la camera prima dell'atterraggio",
+  "stopCameraHelp": "Aggiunge uno stop prima di ogni comando camera avviato dalla missione (trigger a distanza, foto, video).",
+  "stats": {
+    "slope": "Planata",
+    "descent": "Discesa",
+    "vertical": "verticale",
+    "course": "Rotta",
+    "final": "Finale",
+    "loiterDist": "Al loiter"
+  },
+  "warn": {
+    "steep": "Più di 8°: la maggior parte degli aerei non riesce a mantenerla senza prendere velocità. Allunga la finale o abbassa l'avvicinamento.",
+    "shallow": "Meno di 2°: una finale lunga e bassa sopra ciò che c'è prima della pista.",
+    "shortVtol": "Avvicinamento corto: l'aereo potrebbe superare il punto prima di rallentare in hover.",
+    "lowLoiter": "La quota di avvicinamento è bassa per girare in orbita."
+  },
+  "px4Slope": "PX4 segue la propria planata fino al punto di contatto (FW_LND_ANG); la finale imposta la direzione di arrivo.",
+  "rtlOff": "ArduPlane non si arma con questo atterraggio finché RTL_AUTOLAND è 0. Impostarlo a 2, così Return esegue questo atterraggio?",
+  "rtlOffPx4": "Il ritorno va a casa (RTL_TYPE è 0). Usare l'atterraggio della missione per il Ritorno?",
+  "rtlUse": "Imposta",
+  "rtlSet": "Il ritorno ora eseguirà l'atterraggio della missione",
+  "insert": "Inserisci atterraggio",
+  "update": "Aggiorna atterraggio",
+  "done": "Fatto",
+  "inserted": "Pattern di atterraggio aggiunto ({{count}} elementi)",
+  "insertedReplacing": "Pattern di atterraggio aggiunto al posto del Ritorno finale ({{count}} elementi)",
+  "updated": "Pattern di atterraggio aggiornato ({{count}} elementi)",
+  "mapHelp": "Trascina il rombo per spostare il punto di contatto e il cerchio per ruotare l'avvicinamento attorno ad esso.",
+  "map": {
+    "touchdown": "Contatto: trascina per spostare l'atterraggio",
+    "loiter": "Orbita: trascina per cambiare l'avvicinamento",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane si arma con una sequenza di atterraggio solo se RTL_AUTOLAND è impostato (1 o 2).",
+  "cwShort": "Orario",
+  "ccwShort": "Antiorario"
+}

@@ -1,0 +1,23 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} ждут",
+  "lost": "{{count}} потеряно",
+  "armed": "{{count}} взведено",
+  "disconnectAll": "Отключить все",
+  "filter": "Фильтр аппаратов",
+  "noMatch": "Нет совпадений",
+  "cameras": "Камеры",
+  "more": "Ещё",
+  "copyId": "Копировать Connect ID",
+  "link": "Связь",
+  "route": "Маршрут",
+  "sysid": "Система {{sysid}}",
+  "loss": "потери {{pct}}%",
+  "rename": "Переименовать",
+  "renameHint": "Дважды щёлкните, чтобы переименовать",
+  "linkCount_one": "{{count}} канал",
+  "linkCount_few": "{{count}} канала",
+  "linkCount_many": "{{count}} каналов",
+  "linkCount_other": "{{count}} каналов",
+  "waitingMany": "Каналы открыты, ожидание аппаратов…"
+}

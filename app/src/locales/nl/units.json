@@ -1,0 +1,27 @@
+{
+  "title": "Eenheden",
+  "preset": "Systeem",
+  "presets": {
+    "metric": "Metrisch",
+    "imperial": "Imperiaal",
+    "aviation": "Luchtvaart"
+  },
+  "presetHelp": "Luchtvaart: voet voor hoogte, knopen en ft/min, meter voor afstand.",
+  "custom": "Aangepast",
+  "dist": "Afstand",
+  "alt": "Hoogte",
+  "speed": "Snelheid",
+  "vspeed": "Klimsnelheid",
+  "temp": "Temperatuur",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

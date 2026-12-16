@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Altitud de despegue",
+  "frame": "Marco de altitud",
+  "speed": "Velocidad de crucero (para tiempos)",
+  "spline": "Tipo de punto de ruta",
+  "types": {
+    "straight": "Recto",
+    "spline": "Spline"
+  },
+  "splineHelp": "Los puntos de ruta spline curvan suavemente por cada punto (ArduCopter y Rover).",
+  "holdS": "Mantener en el punto de ruta",
+  "acceptRadius": "Radio de aceptación",
+  "acceptHelp": "0 usa el ajuste propio del vehículo (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Verificar altura",
+  "verifyHelp": "Los nuevos puntos de ruta sobre casa mantienen la misma altura sobre el suelo: se suma la diferencia de terreno respecto a casa. Usa la fuente de elevación de arriba.",
+  "appliesNew": "Esto se aplica a los puntos de ruta que añadas a partir de ahora."
+}

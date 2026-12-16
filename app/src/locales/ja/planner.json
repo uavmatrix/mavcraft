@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "離陸高度",
+  "frame": "高度の基準",
+  "speed": "巡航速度 (所要時間用)",
+  "spline": "経路点の種類",
+  "types": { "straight": "直線", "spline": "スプライン" },
+  "splineHelp": "スプラインの経路点は、各点を滑らかにつなぐ曲線で進みます (ArduCopter と Rover)。",
+  "holdS": "経路点での保持時間",
+  "acceptRadius": "到達半径",
+  "acceptHelp": "0 の場合は機体自身の設定 (WPNAV_RADIUS、WP_RADIUS) を使用します。",
+  "verifyHeight": "高度を検証",
+  "verifyHelp": "ホームより上の新しい経路点は、地面からの高さを保ちます。ホームとの地形の差が加算されます。上の標高ソースを使用します。",
+  "appliesNew": "これらは今後追加する経路点に適用されます。"
+}

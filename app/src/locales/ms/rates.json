@@ -1,0 +1,29 @@
+{
+  "title": "Kadar telemetri",
+  "mode": "Kadar",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Tersuai",
+    "vehicle": "Kenderaan"
+  },
+  "modeHelp": {
+    "auto": "Sikap pantas untuk HUD yang licin, yang lain mengikut keperluan. Diminta semula jika kenderaan menggugurkannya.",
+    "custom": "Kadar anda bagi setiap kumpulan, dalam Hz. 0 mematikan kumpulan itu.",
+    "vehicle": "Tidak meminta apa-apa: tetapan SRx_ (ArduPilot) atau MAV_x (PX4) kenderaan menentukan. Untuk pautan yang dikongsi dengan stesen darat lain."
+  },
+  "groups": {
+    "attitude": "Sikap",
+    "hud": "Kelajuan dan ketinggian",
+    "position": "Kedudukan",
+    "status": "Status, GPS dan bateri",
+    "rc": "Input RC dan output servo",
+    "sensors": "Sensor mentah",
+    "extra": "Getaran, EKF dan lain-lain"
+  },
+  "lowBandwidth": "Lebar jalur rendah",
+  "lora": "Penjejak LoRa",
+  "loraHint": "Kira-kira 0.2 kB/s: kedudukan dan HUD sekali sesaat, untuk penjejak belon dan roket melalui LoRa",
+  "fromAuto": "Mula dari Auto",
+  "estimate": "Kira-kira {{kb}} kB/s dari kenderaan (pada 57600 baud radio membawa kira-kira 5 kB/s).",
+  "fleetNote": "Kenderaan lain dalam armada sentiasa menerima kadar rendah."
+}

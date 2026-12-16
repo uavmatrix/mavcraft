@@ -1,0 +1,18 @@
+{
+  "title": "Diagnose",
+  "help": "Werkt er iets niet? Download een diagnosebestand en stuur het naar support. Het bevat het app-logboek, crashrapporten, systeem- en verbindingsgegevens en je instellingen zonder sleutels, tokens en wachtwoorden. Er wordt niets verstuurd: jij kiest waar je het opslaat en wie het krijgt.",
+  "download": "Diagnose downloaden…",
+  "saving": "Opslaan…",
+  "saved": "Diagnose opgeslagen: {{path}}",
+  "includeFlight": "Nieuwste vluchtlog (tlog) meenemen",
+  "crashHelp": "Er is een crashrapport opgeslagen. Download de diagnose en stuur het bestand naar support, zodat we het kunnen oplossen.",
+  "verbose": "Uitgebreide logging",
+  "verboseHelp": "Logt veel meer details. Zet het aan, laat het probleem opnieuw gebeuren en download dan de diagnose. Blijft aan na een herstart.",
+  "forced": "Ingesteld door RUST_LOG zolang de app draait.",
+  "appLog": "App-logboek",
+  "counts": "Sinds de start: {{warnings}} waarschuwingen, {{errors}} fouten",
+  "showLog": "Tonen",
+  "hideLog": "Verbergen",
+  "onlyProblems": "Alleen waarschuwingen en fouten",
+  "empty": "Nog niets gelogd."
+}

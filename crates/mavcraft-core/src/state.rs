@@ -1,0 +1,1541 @@
+//! The vehicle state model, updated from incoming MAVLink messages.
+
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+use mavlink::dialects::ardupilotmega::{
+    MavMessage, MavMissionType, MavModeFlag, MavSeverity, HIGH_LATENCY2_DATA, STATUSTEXT_DATA,
+};
+use serde::Serialize;
+
+use crate::autopilot::{self, Firmware, Flavor, VehicleClass};
+
+/// A status message from the vehicle.
+#[derive(Debug, Clone, Serialize, Default, PartialEq)]
+pub struct StatusText {
+    /// 0 = emergency … 7 = debug (MAV_SEVERITY).
+    pub severity: u8,
+    pub text: String,
+    /// Milliseconds since the link opened.
+    pub t_ms: u64,
+    /// Longer explanation (decoded PX4 events carry one).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// Came as a decoded event rather than a STATUSTEXT.
+    #[serde(skip)]
+    pub event: bool,
+}
+
+/// What `VehicleState::push_text` did with a message.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Pushed {
+    Added(StatusText),
+    /// It replaced the same news that came by the other route
+    /// (`message` keeps the first one's time).
+    Upgraded {
+        old_text: String,
+        message: StatusText,
+    },
+    /// The same news already came as an event.
+    Dropped,
+}
+
+/// Everything the UI shows about one vehicle. Units are SI unless stated: m, m/s, rad, V, A.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct Telemetry {
+    pub sysid: u8,
+    pub compid: u8,
+    pub firmware: Option<Firmware>,
+    /// ACFLY when the vehicle said so (STATUSTEXT) or sent one of its own
+    /// parameters; its HEARTBEAT says PX4.
+    pub flavor: Flavor,
+    pub class: Option<VehicleClass>,
+    pub mav_type: u32,
+    pub armed: bool,
+    pub custom_mode: u32,
+    pub mode: String,
+    pub system_status: u8,
+    /// ms since the last heartbeat from the vehicle.
+    pub heartbeat_age_ms: u64,
+
+    // Attitude
+    pub roll: f32,
+    pub pitch: f32,
+    pub yaw: f32,
+    pub rollspeed: f32,
+    pub pitchspeed: f32,
+    pub yawspeed: f32,
+
+    // VFR_HUD
+    pub airspeed: f32,
+    pub groundspeed: f32,
+    /// degrees 0..360
+    pub heading: f32,
+    pub throttle: u16,
+    pub alt_msl: f32,
+    pub climb: f32,
+
+    // Position
+    pub lat: f64,
+    pub lon: f64,
+    pub alt_rel: f32,
+    pub has_position: bool,
+    /// Velocity north, east and down, m/s (GLOBAL_POSITION_INT): lets the UI
+    /// move the vehicle smoothly between position samples.
+    pub vel_n: f32,
+    pub vel_e: f32,
+    pub vel_d: f32,
+    /// Counts position samples: a new GLOBAL_POSITION_INT arrived when it changes.
+    pub pos_seq: u32,
+
+    // GPS
+    pub gps_fix: u8,
+    pub gps_sats: u8,
+    pub gps_hdop: f32,
+    /// GPS course over ground, degrees 0..360 (GPS_RAW_INT).
+    pub cog: f32,
+    /// A course over ground has been received.
+    pub has_cog: bool,
+    /// Where the GPS receiver puts the vehicle (GPS_RAW_INT), fix or not. Many
+    /// receivers keep reporting their last known position without a fix, which
+    /// the map shows as "last known" while the EKF has no position yet.
+    pub gps_lat: f64,
+    pub gps_lon: f64,
+    pub has_gps_pos: bool,
+    /// GPS receiver's altitude above mean sea level, m (GPS_RAW_INT), and
+    /// whether it is a 3D fix's. Independent of the barometer, unlike `alt_msl`.
+    pub gps_alt: f32,
+    pub has_gps_alt: bool,
+
+    // Battery
+    pub battery_voltage: f32,
+    pub battery_current: f32,
+    /// -1 when unknown
+    pub battery_remaining: i8,
+    /// The first battery reports its cells one by one (BATTERY_STATUS id 0):
+    /// the lowest cell and the gap to the highest, V.
+    pub has_cells: bool,
+    pub battery_cell_min: f32,
+    pub battery_cell_spread: f32,
+    /// The first battery's temperature, °C.
+    pub has_battery_temp: bool,
+    pub battery_temp: f32,
+
+    // SCALED_PRESSURE (the first barometer)
+    /// Static pressure, hPa; 0 until the vehicle sends it.
+    pub press_abs: f32,
+    /// The barometer's temperature, °C.
+    pub press_temp: f32,
+
+    // Home
+    pub home_lat: f64,
+    pub home_lon: f64,
+    pub home_alt: f32,
+    pub has_home: bool,
+    pub dist_to_home: f32,
+
+    // EKF origin (GPS_GLOBAL_ORIGIN): where the estimator's local frame
+    // starts. Set by the first good GPS fix, or by the GCS for flying
+    // without GPS. ArduPilot never moves it once set (until a reboot).
+    pub origin_lat: f64,
+    pub origin_lon: f64,
+    /// Origin above sea level, m.
+    pub origin_alt: f32,
+    pub has_origin: bool,
+
+    // Navigation
+    pub wp_current: u16,
+    /// MAV_CMD of the mission item the vehicle is flying (`wp_current`), or
+    /// 0 while it isn't known. From the vehicle's own mission as last
+    /// uploaded or downloaded here, else asked for one item at a time
+    /// (ArduPilot, in AUTO).
+    pub nav_command: u16,
+    /// The vehicle's id for the plan it holds (MISSION_CURRENT.mission_id, a
+    /// checksum on newer ArduPilot and PX4), 0 when it doesn't send one. It
+    /// changes when anyone replaces the plan.
+    pub mission_id: u32,
+    /// Items in the vehicle's plan, without home (MISSION_CURRENT.total), when
+    /// it says and has some (0 can't be told apart from a field left out).
+    pub mission_total: Option<u16>,
+    /// MISSION_CURRENT.mission_state (MISSION_STATE: 1 no mission, 2 not
+    /// started, 3 active, 4 paused, 5 complete), 0 while unknown (older
+    /// autopilots leave it out).
+    pub mission_state: u8,
+    pub wp_dist: f32,
+    pub nav_bearing: f32,
+    pub target_bearing: f32,
+    pub alt_error: f32,
+    /// Distance off the planned track, m (NAV_CONTROLLER_OUTPUT).
+    pub xtrack_error: f32,
+
+    // Second battery (BATTERY_STATUS id 1), when the vehicle reports one.
+    pub has_battery2: bool,
+    pub battery2_voltage: f32,
+    pub battery2_current: f32,
+    pub battery2_remaining: i8,
+
+    // Angle of attack and sideslip, degrees (ArduPilot AOA_SSA, planes).
+    pub has_aoa: bool,
+    pub aoa: f32,
+    pub ssa: f32,
+    /// NAV_CONTROLLER_OUTPUT has been received (nav and target bearing are real).
+    pub has_nav: bool,
+
+    // Wind estimate: WIND (ArduPilot) or WIND_COV (PX4).
+    pub has_wind: bool,
+    /// Direction the wind blows from, degrees 0..360 (meteorological, like a METAR).
+    pub wind_dir: f32,
+    /// Horizontal wind speed, m/s.
+    pub wind_speed: f32,
+
+    // Health
+    /// An EKF_STATUS_REPORT came: `ekf_flags` means something.
+    pub has_ekf: bool,
+    pub ekf_flags: u32,
+    pub ekf_vel_var: f32,
+    pub ekf_pos_var: f32,
+    pub ekf_hgt_var: f32,
+    pub ekf_compass_var: f32,
+    pub vibe_x: f32,
+    pub vibe_y: f32,
+    pub vibe_z: f32,
+    pub sensors_present: u32,
+    pub sensors_enabled: u32,
+    pub sensors_health: u32,
+    pub cpu_load: f32,
+
+    // Radio
+    pub rssi: u8,
+    pub remrssi: u8,
+    pub rc_rssi: u8,
+    /// RC input PWM per channel (µs, 0 = no signal), from RC_CHANNELS.
+    pub rc: [u16; 18],
+    /// Number of RC channels the receiver delivers.
+    pub rc_count: u8,
+    /// Servo / motor output PWM per channel (µs), from SERVO_OUTPUT_RAW.
+    pub servo: [u16; 16],
+    /// Relays switched on and relays configured, one bit per instance, from RELAY_STATUS.
+    pub relay_on: u16,
+    pub relay_present: u16,
+
+    // Link
+    pub link_msgs_per_s: f32,
+    /// Percentage of packets lost, estimated from sequence gaps.
+    pub link_loss_pct: f32,
+    /// The vehicle is heard only over a high latency (satellite) link now:
+    /// a HIGH_LATENCY2 every few seconds, so attitude and other fields it
+    /// doesn't carry are old.
+    pub high_latency: bool,
+    /// HL_FAILURE_FLAG bits from the latest HIGH_LATENCY2.
+    pub hl_failures: u16,
+    /// A WiFi telemetry module on the vehicle (see `wifi_bridge.rs`).
+    pub wifi_bridge: Option<crate::wifi_bridge::BridgeKind>,
+
+    /// ArduSub: depth, water, lights, camera tilt, gain, leak (see `sub.rs`).
+    pub sub: crate::sub::SubTelemetry,
+    /// Parachute released or refused, from the vehicle's text (see `parachute.rs`).
+    pub chute: crate::parachute::ChuteTelemetry,
+    /// Gripper, winch and payload place news (see `delivery.rs`).
+    pub delivery: crate::delivery::DeliveryTelemetry,
+
+    /// Increments every time a message updates the state.
+    pub seq: u64,
+}
+
+impl Telemetry {
+    /// Whether the vehicle is pre-arm healthy (all enabled sensors healthy).
+    pub fn sensors_ok(&self) -> bool {
+        (self.sensors_enabled & !self.sensors_health) == 0
+    }
+}
+
+/// Tracks link quality per sender.
+#[derive(Default, Clone)]
+struct LinkStats {
+    last_seq: Option<u8>,
+    received: u64,
+    lost: u64,
+    window_start: Option<Instant>,
+    window_count: u32,
+    rate: f32,
+}
+
+impl LinkStats {
+    fn on_packet(&mut self, seq: u8, now: Instant) {
+        if let Some(last) = self.last_seq {
+            let expected = last.wrapping_add(1);
+            let gap = seq.wrapping_sub(expected);
+            // Large gaps are usually a reboot or reorder; ignore them.
+            if gap < 128 {
+                self.lost += gap as u64;
+            }
+        }
+        self.last_seq = Some(seq);
+        self.received += 1;
+        let start = *self.window_start.get_or_insert(now);
+        self.window_count += 1;
+        let dt = now.duration_since(start).as_secs_f32();
+        if dt >= 1.0 {
+            self.rate = self.window_count as f32 / dt;
+            self.window_count = 0;
+            self.window_start = Some(now);
+        }
+    }
+
+    fn loss_pct(&self) -> f32 {
+        let total = self.received + self.lost;
+        if total == 0 {
+            0.0
+        } else {
+            self.lost as f32 * 100.0 / total as f32
+        }
+    }
+}
+
+/// Mutable state of one vehicle (the active one, or a fleet member).
+#[derive(Clone)]
+pub struct VehicleState {
+    pub telemetry: Telemetry,
+    pub messages: VecDeque<StatusText>,
+    last_heartbeat: Option<Instant>,
+    /// When the last valid WIND / WIND_COV arrived.
+    last_wind: Option<Instant>,
+    stats: LinkStats,
+    opened: Instant,
+    /// Latest copy of each message type, for gadgets showing any field.
+    pub(crate) latest: crate::livefields::LatestMessages,
+    text_chunks: TextJoiner,
+    /// The vehicle's flight plan as commands by seq (0 = not known yet),
+    /// ArduPilot numbering (home is item 0).
+    mission_cmds: Vec<u16>,
+    /// When the vehicle last told us the current item itself (seq, time):
+    /// the cache can go stale when another link replaces the plan with one
+    /// of the same length, so the current item is checked again now and then.
+    nav_checked: Option<(u16, Instant)>,
+    /// MISSION_CURRENT.mission_id (a checksum of the plan), when sent (PX4,
+    /// newer ArduPilot); a change means the plan changed.
+    mission_id: u32,
+    /// When each heading source was last heard (µs on `heading_clock`),
+    /// indexed by `HeadingSrc`, whether or not it set the heading.
+    heading_seen: [Option<u64>; 3],
+    /// Recorded time (µs) of the message being applied, set while a log is
+    /// exported or replayed so source freshness follows log time, not how
+    /// fast the frames are fed. None for live telemetry (wall time).
+    pub(crate) log_time_us: Option<u64>,
+    /// iNav or Betaflight, when the vehicle's AUTOPILOT_VERSION came from an
+    /// MSP link (its HEARTBEAT says GENERIC).
+    msp_firmware: Option<Firmware>,
+}
+
+/// Where the heading comes from, best first. ArduPilot and PX4 send the same
+/// yaw in all three, but some autopilots fill VFR_HUD.heading with the course
+/// over ground, which wanders all over the compass while hovering. Taking
+/// every message as it came made the heading flip between the two and the
+/// HUD tape and map icon spin.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum HeadingSrc {
+    VfrHud = 0,
+    Attitude = 1,
+    GlobalPosition = 2,
+}
+
+/// A better heading source stays in charge until it has been quiet this long.
+const HEADING_SRC_STALE_US: u64 = 3_000_000;
+
+impl Default for VehicleState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// How often the command of the item being flown is confirmed with the vehicle.
+const NAV_RECHECK: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Within this many degrees of 0,0 (about 1 km) a position needs the GPS to agree.
+const NULL_ISLAND_DEG: f64 = 0.01;
+
+/// Whether GLOBAL_POSITION_INT's `lat`/`lon` is a real place. 0,0 is "none";
+/// so is a point just off it while the GPS is elsewhere or has nothing: until
+/// its EKF has an origin, ArduPilot (ArduPlane SITL for one) reports a
+/// position dead-reckoned from 0,0, which drew a trail from the Gulf of
+/// Guinea to the vehicle.
+fn real_position(lat: f64, lon: f64, has_gps: bool, gps_lat: f64, gps_lon: f64) -> bool {
+    let near = |a: f64, b: f64| a.abs() < NULL_ISLAND_DEG && b.abs() < NULL_ISLAND_DEG;
+    if lat == 0.0 && lon == 0.0 {
+        return false;
+    }
+    !near(lat, lon) || (has_gps && near(gps_lat, gps_lon))
+}
+
+fn nav_cmd(cmds: &[u16], seq: u16) -> u16 {
+    cmds.get(usize::from(seq)).copied().unwrap_or(0)
+}
+
+fn fin(v: &mut f32) {
+    if !v.is_finite() {
+        *v = 0.0;
+    }
+}
+
+/// A wind estimate older than this is dropped. ArduPilot sends WIND with
+/// EXTRA3 (1-2 Hz), PX4 WIND_COV at 1 Hz or less on slow links.
+const WIND_STALE: Duration = Duration::from_secs(10);
+
+/// Wind from a NED velocity (where the air moves to, m/s, as PX4's WIND_COV
+/// sends it): the direction it blows from, degrees 0..360, and its speed.
+pub fn wind_from_ned(north: f32, east: f32) -> (f32, f32) {
+    let speed = north.hypot(east);
+    if speed < 1e-3 {
+        return (0.0, 0.0);
+    }
+    ((-east).atan2(-north).to_degrees().rem_euclid(360.0), speed)
+}
+
+/// Great-circle distance in metres.
+pub fn haversine_m(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    let r = 6_371_000.0_f64;
+    let (p1, p2) = (lat1.to_radians(), lat2.to_radians());
+    let dp = p2 - p1;
+    let dl = (lon2 - lon1).to_radians();
+    let a = (dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
+    2.0 * r * a.sqrt().asin()
+}
+
+impl VehicleState {
+    pub fn new() -> Self {
+        Self {
+            telemetry: Telemetry {
+                battery_remaining: -1,
+                battery2_remaining: -1,
+                ..Default::default()
+            },
+            messages: VecDeque::with_capacity(200),
+            last_heartbeat: None,
+            msp_firmware: None,
+            last_wind: None,
+            stats: LinkStats::default(),
+            opened: Instant::now(),
+            latest: Default::default(),
+            text_chunks: TextJoiner::default(),
+            mission_cmds: Vec::new(),
+            nav_checked: None,
+            mission_id: 0,
+            heading_seen: [None; 3],
+            log_time_us: None,
+        }
+    }
+
+    /// Whether a heading from `src` may replace the current one: only when no
+    /// better source has been heard lately. Every valid message counts as
+    /// heard, also one that doesn't get to set the heading.
+    fn take_heading(&mut self, src: HeadingSrc, now: Instant) -> bool {
+        let now_us = self
+            .log_time_us
+            .unwrap_or_else(|| now.saturating_duration_since(self.opened).as_micros() as u64);
+        self.heading_seen[src as usize] = Some(now_us);
+        self.heading_seen[src as usize + 1..]
+            .iter()
+            .flatten()
+            .all(|&at| now_us.saturating_sub(at) > HEADING_SRC_STALE_US)
+    }
+
+    /// The vehicle now holds this flight plan (after an upload).
+    pub(crate) fn set_mission_commands(&mut self, cmds: Vec<u16>) {
+        self.mission_cmds = cmds;
+        // Its checksum is new too: adopt the next one the vehicle sends.
+        self.mission_id = 0;
+        self.nav_checked = None;
+        self.update_nav_command();
+    }
+
+    /// Whether to ask the vehicle for the item it is flying: its command is
+    /// unknown, or the vehicle hasn't confirmed it for this item, or not in
+    /// the last 10 s (the plan may have been replaced from another link).
+    pub(crate) fn nav_command_needs_check(&self) -> bool {
+        match self.nav_checked {
+            _ if self.telemetry.nav_command == 0 => true,
+            Some((seq, at)) => seq != self.telemetry.wp_current || at.elapsed() > NAV_RECHECK,
+            None => true,
+        }
+    }
+
+    fn update_nav_command(&mut self) {
+        let t = &mut self.telemetry;
+        t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
+    }
+
+    pub fn elapsed_ms(&self) -> u64 {
+        self.opened.elapsed().as_millis() as u64
+    }
+
+    /// Refresh time-dependent fields before handing out a snapshot.
+    pub fn snapshot(&mut self) -> Telemetry {
+        self.snapshot_at(Instant::now())
+    }
+
+    fn snapshot_at(&mut self, now: Instant) -> Telemetry {
+        // A wind estimate the vehicle stopped sending (a stream turned off, a
+        // copter that lost its airspeed estimate) is not shown as current,
+        // even while the link itself is fine.
+        if self
+            .last_wind
+            .is_some_and(|at| now.saturating_duration_since(at) > WIND_STALE)
+        {
+            self.telemetry.has_wind = false;
+            self.last_wind = None;
+        }
+        self.telemetry.heartbeat_age_ms = self
+            .last_heartbeat
+            .map(|t| t.elapsed().as_millis() as u64)
+            .unwrap_or(u64::MAX);
+        self.telemetry.link_msgs_per_s = self.stats.rate;
+        self.telemetry.link_loss_pct = self.stats.loss_pct();
+        let mut t = self.telemetry.clone();
+        // JSON has no NaN/inf; autopilots do send them (e.g. no airspeed sensor).
+        fin(&mut t.roll);
+        fin(&mut t.pitch);
+        fin(&mut t.yaw);
+        fin(&mut t.rollspeed);
+        fin(&mut t.pitchspeed);
+        fin(&mut t.yawspeed);
+        fin(&mut t.airspeed);
+        fin(&mut t.groundspeed);
+        fin(&mut t.heading);
+        fin(&mut t.alt_msl);
+        fin(&mut t.gps_alt);
+        fin(&mut t.climb);
+        fin(&mut t.alt_rel);
+        fin(&mut t.press_abs);
+        fin(&mut t.gps_hdop);
+        fin(&mut t.battery_voltage);
+        fin(&mut t.battery_current);
+        fin(&mut t.home_alt);
+        fin(&mut t.origin_alt);
+        fin(&mut t.dist_to_home);
+        fin(&mut t.wp_dist);
+        fin(&mut t.nav_bearing);
+        fin(&mut t.target_bearing);
+        fin(&mut t.cog);
+        fin(&mut t.alt_error);
+        fin(&mut t.xtrack_error);
+        fin(&mut t.battery2_voltage);
+        fin(&mut t.battery2_current);
+        fin(&mut t.battery_cell_min);
+        fin(&mut t.battery_cell_spread);
+        fin(&mut t.battery_temp);
+        fin(&mut t.aoa);
+        fin(&mut t.ssa);
+        fin(&mut t.ekf_vel_var);
+        fin(&mut t.ekf_pos_var);
+        fin(&mut t.ekf_hgt_var);
+        fin(&mut t.ekf_compass_var);
+        fin(&mut t.vibe_x);
+        fin(&mut t.vibe_y);
+        fin(&mut t.vibe_z);
+        fin(&mut t.cpu_load);
+        fin(&mut t.link_msgs_per_s);
+        fin(&mut t.link_loss_pct);
+        let now = self.elapsed_ms();
+        t.sub.tick(&t.mode, t.has_nav, now);
+        t.chute.tick(now);
+        t.delivery.tick(now);
+        t
+    }
+
+    /// Apply a HIGH_LATENCY2 that arrived while the vehicle is on its high
+    /// latency link (its HEARTBEAT part goes through `apply`).
+    pub(crate) fn apply_high_latency(&mut self, h: &HIGH_LATENCY2_DATA) {
+        self.latest.insert(&MavMessage::HIGH_LATENCY2(h.clone()));
+        self.latest
+            .insert(&MavMessage::WIND(crate::high_latency::wind_from(h)));
+        crate::high_latency::apply(&mut self.telemetry, h);
+        self.telemetry.seq += 1;
+    }
+
+    /// A gimbal's own report (from its component, not the autopilot's):
+    /// only the sub's camera angle takes it.
+    pub(crate) fn apply_gimbal(&mut self, msg: &MavMessage) {
+        let now_ms = self.elapsed_ms();
+        let t = &mut self.telemetry;
+        t.sub.apply(t.class, now_ms, msg);
+    }
+
+    /// Add a message to the list. PX4 sends much of its news both as
+    /// STATUSTEXT and as an event (whose text may have the failing checks
+    /// appended, and which carries a description): within two seconds the
+    /// two are one message. An event after its STATUSTEXT replaces it; a
+    /// STATUSTEXT after its event is dropped.
+    pub fn push_text(&mut self, st: StatusText) -> Pushed {
+        let same = |m: &StatusText| {
+            st.t_ms.saturating_sub(m.t_ms) <= 2000
+                && (m.text.starts_with(&st.text) || st.text.starts_with(&m.text))
+                && m.event != st.event
+        };
+        if let Some(m) = self.messages.iter_mut().rev().take(10).find(|m| same(m)) {
+            if !st.event {
+                return Pushed::Dropped;
+            }
+            let old_text = std::mem::replace(&mut m.text, st.text);
+            m.detail = st.detail;
+            m.severity = m.severity.min(st.severity);
+            m.event = true;
+            return Pushed::Upgraded {
+                old_text,
+                message: m.clone(),
+            };
+        }
+        if self.messages.len() >= 200 {
+            self.messages.pop_front();
+        }
+        self.messages.push_back(st.clone());
+        Pushed::Added(st)
+    }
+
+    /// Apply one message from the vehicle. Returns a new status text if there is one.
+    pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
+        let now = Instant::now();
+        self.stats.on_packet(seq, now);
+        self.latest.insert(msg);
+        let now_ms = self.elapsed_ms();
+        let t = &mut self.telemetry;
+        t.sub.apply(t.class, now_ms, msg);
+        t.chute.apply(now_ms, msg);
+        t.delivery.apply(now_ms, msg);
+        t.seq += 1;
+        match msg {
+            MavMessage::HEARTBEAT(h) => {
+                self.last_heartbeat = Some(now);
+                let fw = match Firmware::from_autopilot(h.autopilot) {
+                    Firmware::Generic => self.msp_firmware.unwrap_or(Firmware::Generic),
+                    fw => fw,
+                };
+                let class = VehicleClass::from_mav_type(h.mavtype);
+                t.firmware = Some(fw);
+                t.class = Some(class);
+                t.mav_type = h.mavtype as u32;
+                t.armed = h
+                    .base_mode
+                    .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
+                t.custom_mode = h.custom_mode;
+                t.flavor = t.flavor.for_firmware(fw);
+                t.mode = autopilot::mode_name_in(fw, class, t.flavor, h.custom_mode).to_string();
+                t.system_status = h.system_status as u8;
+            }
+            MavMessage::AUTOPILOT_VERSION(v) => {
+                if let Some(fw) = Firmware::from_msp_variant(&v.middleware_custom_version) {
+                    self.msp_firmware = Some(fw);
+                    if t.firmware == Some(Firmware::Generic) {
+                        let class = t.class.unwrap_or(VehicleClass::Other);
+                        t.firmware = Some(fw);
+                        t.mode =
+                            autopilot::mode_name_in(fw, class, t.flavor, t.custom_mode).to_string();
+                    }
+                }
+            }
+            MavMessage::ATTITUDE(a) => {
+                if a.yaw.is_finite() && self.take_heading(HeadingSrc::Attitude, now) {
+                    self.telemetry.heading = a.yaw.to_degrees().rem_euclid(360.0);
+                }
+                let t = &mut self.telemetry;
+                t.roll = a.roll;
+                t.pitch = a.pitch;
+                t.yaw = a.yaw;
+                t.rollspeed = a.rollspeed;
+                t.pitchspeed = a.pitchspeed;
+                t.yawspeed = a.yawspeed;
+            }
+            MavMessage::VFR_HUD(v) => {
+                if self.take_heading(HeadingSrc::VfrHud, now) {
+                    // Some autopilots send -180..180; show 0..360 everywhere.
+                    self.telemetry.heading = (v.heading as f32).rem_euclid(360.0);
+                }
+                let t = &mut self.telemetry;
+                t.airspeed = v.airspeed;
+                t.groundspeed = v.groundspeed;
+                t.throttle = v.throttle;
+                t.alt_msl = v.alt;
+                t.climb = v.climb;
+            }
+            MavMessage::GLOBAL_POSITION_INT(p) => {
+                t.lat = p.lat as f64 / 1e7;
+                t.lon = p.lon as f64 / 1e7;
+                t.alt_rel = p.relative_alt as f32 / 1000.0;
+                t.has_position = real_position(t.lat, t.lon, t.has_gps_pos, t.gps_lat, t.gps_lon);
+                t.vel_n = p.vx as f32 / 100.0;
+                t.vel_e = p.vy as f32 / 100.0;
+                t.vel_d = p.vz as f32 / 100.0;
+                t.pos_seq = t.pos_seq.wrapping_add(1);
+                if p.hdg != u16::MAX && self.take_heading(HeadingSrc::GlobalPosition, now) {
+                    self.telemetry.heading = (p.hdg as f32 / 100.0).rem_euclid(360.0);
+                }
+                let t = &mut self.telemetry;
+                if t.has_home {
+                    t.dist_to_home = haversine_m(t.lat, t.lon, t.home_lat, t.home_lon) as f32;
+                }
+            }
+            MavMessage::GPS_RAW_INT(g) => {
+                t.gps_fix = g.fix_type as u8;
+                // UINT8_MAX = unknown: no satellites, not 255 of them.
+                t.gps_sats = if g.satellites_visible == u8::MAX {
+                    0
+                } else {
+                    g.satellites_visible
+                };
+                let (lat, lon) = (g.lat as f64 / 1e7, g.lon as f64 / 1e7);
+                t.has_gps_pos =
+                    (g.lat != 0 || g.lon != 0) && lat.abs() <= 90.0 && lon.abs() <= 180.0;
+                if t.has_gps_pos {
+                    t.gps_lat = lat;
+                    t.gps_lon = lon;
+                }
+                t.has_gps_alt = g.fix_type as u8 >= 3;
+                if t.has_gps_alt {
+                    t.gps_alt = g.alt as f32 / 1000.0;
+                }
+                t.gps_hdop = if g.eph == u16::MAX {
+                    99.99
+                } else {
+                    g.eph as f32 / 100.0
+                };
+                if g.cog != u16::MAX {
+                    t.cog = g.cog as f32 / 100.0;
+                    t.has_cog = true;
+                }
+            }
+            MavMessage::SYS_STATUS(s) => {
+                t.battery_voltage = if s.voltage_battery == u16::MAX {
+                    0.0
+                } else {
+                    s.voltage_battery as f32 / 1000.0
+                };
+                t.battery_current = if s.current_battery < 0 {
+                    0.0
+                } else {
+                    s.current_battery as f32 / 100.0
+                };
+                t.battery_remaining = s.battery_remaining;
+                t.sensors_present = s.onboard_control_sensors_present.bits();
+                t.sensors_enabled = s.onboard_control_sensors_enabled.bits();
+                t.sensors_health = s.onboard_control_sensors_health.bits();
+                t.cpu_load = s.load as f32 / 10.0;
+            }
+            MavMessage::HOME_POSITION(h) => {
+                t.home_lat = h.latitude as f64 / 1e7;
+                t.home_lon = h.longitude as f64 / 1e7;
+                t.home_alt = h.altitude as f32 / 1000.0;
+                t.has_home = true;
+            }
+            MavMessage::GPS_GLOBAL_ORIGIN(o) => {
+                t.origin_lat = o.latitude as f64 / 1e7;
+                t.origin_lon = o.longitude as f64 / 1e7;
+                t.origin_alt = o.altitude as f32 / 1000.0;
+                t.has_origin = true;
+            }
+            MavMessage::MISSION_CURRENT(m) => {
+                // PX4 counts from the first real item; the UI keeps home in slot 0.
+                let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);
+                // PX4 says seq u16::MAX while it has no valid mission (after a
+                // fence or rally upload, or a clear): no current item.
+                t.wp_current = if m.seq == u16::MAX {
+                    0
+                } else {
+                    m.seq.saturating_add(u16::from(px4))
+                };
+                t.mission_id = m.mission_id;
+                // 0 is also what a sender that leaves the field out (MAVLink 1,
+                // older autopilots, the simulator) gives, so it counts as unknown.
+                t.mission_total = (m.total != u16::MAX && m.total != 0).then_some(m.total);
+                t.mission_state = m.mission_state as u8;
+                if px4 {
+                    // PX4 numbers its items differently; not tracked.
+                    self.mission_cmds.clear();
+                } else if m.mission_id != 0 && m.mission_id != self.mission_id {
+                    // A different plan (by its checksum): forget the cached one.
+                    if self.mission_id != 0 {
+                        self.mission_cmds.iter_mut().for_each(|c| *c = 0);
+                    }
+                    self.mission_id = m.mission_id;
+                }
+                if !px4
+                    && m.total != u16::MAX
+                    && m.total > 0
+                    && usize::from(m.total) + 1 != self.mission_cmds.len()
+                {
+                    // The plan changed on the vehicle (another GCS, a script).
+                    // ArduPilot's total leaves out home (item 0).
+                    self.mission_cmds = vec![0; usize::from(m.total) + 1];
+                }
+                t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
+            }
+            MavMessage::MISSION_COUNT(c)
+                if c.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION
+                    && t.firmware != Some(Firmware::Px4) =>
+            {
+                // Someone is downloading the plan: its items follow.
+                if usize::from(c.count) != self.mission_cmds.len() {
+                    self.mission_cmds = vec![0; usize::from(c.count)];
+                    t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
+                }
+            }
+            MavMessage::MISSION_ITEM_INT(it)
+                if it.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION
+                    && t.firmware != Some(Firmware::Px4) =>
+            {
+                let seq = usize::from(it.seq);
+                if seq >= self.mission_cmds.len() {
+                    self.mission_cmds.resize(seq + 1, 0);
+                }
+                self.mission_cmds[seq] = it.command as u16;
+                if it.seq == t.wp_current {
+                    self.nav_checked = Some((it.seq, now));
+                }
+                t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
+            }
+            MavMessage::NAV_CONTROLLER_OUTPUT(n) => {
+                t.wp_dist = n.wp_dist as f32;
+                // ArduPlane sends these as -180..180.
+                t.nav_bearing = (n.nav_bearing as f32).rem_euclid(360.0);
+                t.target_bearing = (n.target_bearing as f32).rem_euclid(360.0);
+                t.has_nav = true;
+                t.alt_error = n.alt_error;
+                t.xtrack_error = n.xtrack_error;
+            }
+            MavMessage::BATTERY_STATUS(b) if b.id == 0 => {
+                let cells = crate::battery::cells_of(b);
+                t.has_cells = !cells.is_empty();
+                if t.has_cells {
+                    let lo = cells.iter().copied().fold(f32::INFINITY, f32::min);
+                    let hi = cells.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                    t.battery_cell_min = lo;
+                    t.battery_cell_spread = hi - lo;
+                }
+                t.has_battery_temp = b.temperature != i16::MAX;
+                if t.has_battery_temp {
+                    t.battery_temp = b.temperature as f32 / 100.0;
+                }
+            }
+            MavMessage::SCALED_PRESSURE(p) => {
+                if p.press_abs.is_finite() && p.press_abs > 0.0 {
+                    t.press_abs = p.press_abs;
+                    t.press_temp = p.temperature as f32 / 100.0;
+                }
+            }
+            MavMessage::BATTERY_STATUS(b) if b.id == 1 => {
+                // Cells in mV, u16::MAX = not present.
+                let mv: u32 = b
+                    .voltages
+                    .iter()
+                    .filter(|&&v| v != u16::MAX)
+                    .map(|&v| v as u32)
+                    .sum();
+                t.has_battery2 = true;
+                t.battery2_voltage = mv as f32 / 1000.0;
+                t.battery2_current = if b.current_battery < 0 {
+                    0.0
+                } else {
+                    b.current_battery as f32 / 100.0
+                };
+                t.battery2_remaining = b.battery_remaining;
+            }
+            MavMessage::BATTERY2(b) => {
+                t.has_battery2 = true;
+                t.battery2_voltage = b.voltage as f32 / 1000.0;
+                t.battery2_current = if b.current_battery < 0 {
+                    0.0
+                } else {
+                    b.current_battery as f32 / 100.0
+                };
+            }
+            MavMessage::WIND(w) if w.speed.is_finite() && w.direction.is_finite() => {
+                self.last_wind = Some(now);
+                t.has_wind = true;
+                t.wind_speed = w.speed.max(0.0);
+                t.wind_dir = w.direction.rem_euclid(360.0);
+            }
+            MavMessage::WIND_COV(w) if w.wind_x.is_finite() && w.wind_y.is_finite() => {
+                let (dir, speed) = wind_from_ned(w.wind_x, w.wind_y);
+                self.last_wind = Some(now);
+                t.has_wind = true;
+                t.wind_speed = speed;
+                t.wind_dir = dir;
+            }
+            MavMessage::AOA_SSA(a) => {
+                t.has_aoa = true;
+                t.aoa = a.AOA;
+                t.ssa = a.SSA;
+            }
+            MavMessage::EKF_STATUS_REPORT(e) => {
+                t.has_ekf = true;
+                t.ekf_flags = e.flags.bits() as u32;
+                t.ekf_vel_var = e.velocity_variance;
+                t.ekf_pos_var = e.pos_horiz_variance;
+                t.ekf_hgt_var = e.pos_vert_variance;
+                t.ekf_compass_var = e.compass_variance;
+            }
+            MavMessage::VIBRATION(v) => {
+                t.vibe_x = v.vibration_x;
+                t.vibe_y = v.vibration_y;
+                t.vibe_z = v.vibration_z;
+            }
+            MavMessage::RADIO_STATUS(r) => {
+                t.rssi = r.rssi;
+                t.remrssi = r.remrssi;
+            }
+            MavMessage::RC_CHANNELS(r) => {
+                t.rc_rssi = r.rssi;
+                t.rc_count = r.chancount;
+                t.rc = [
+                    r.chan1_raw,
+                    r.chan2_raw,
+                    r.chan3_raw,
+                    r.chan4_raw,
+                    r.chan5_raw,
+                    r.chan6_raw,
+                    r.chan7_raw,
+                    r.chan8_raw,
+                    r.chan9_raw,
+                    r.chan10_raw,
+                    r.chan11_raw,
+                    r.chan12_raw,
+                    r.chan13_raw,
+                    r.chan14_raw,
+                    r.chan15_raw,
+                    r.chan16_raw,
+                    r.chan17_raw,
+                    r.chan18_raw,
+                ];
+                // 65535 = channel not used.
+                for c in t.rc.iter_mut() {
+                    if *c == u16::MAX {
+                        *c = 0;
+                    }
+                }
+            }
+            MavMessage::SERVO_OUTPUT_RAW(s) => {
+                let low = [
+                    s.servo1_raw,
+                    s.servo2_raw,
+                    s.servo3_raw,
+                    s.servo4_raw,
+                    s.servo5_raw,
+                    s.servo6_raw,
+                    s.servo7_raw,
+                    s.servo8_raw,
+                ];
+                match s.port {
+                    0 => {
+                        t.servo[..8].copy_from_slice(&low);
+                        // MAVLink 2 carries outputs 9-16 in the same message.
+                        let high = [
+                            s.servo9_raw,
+                            s.servo10_raw,
+                            s.servo11_raw,
+                            s.servo12_raw,
+                            s.servo13_raw,
+                            s.servo14_raw,
+                            s.servo15_raw,
+                            s.servo16_raw,
+                        ];
+                        if high.iter().any(|&v| v != 0) {
+                            t.servo[8..].copy_from_slice(&high);
+                        }
+                    }
+                    1 => t.servo[8..].copy_from_slice(&low),
+                    _ => {}
+                }
+            }
+            MavMessage::RELAY_STATUS(r) => {
+                t.relay_on = r.on;
+                t.relay_present = r.present;
+            }
+            MavMessage::PARAM_VALUE(p) => {
+                let name = crate::params::id_str(&p.param_id);
+                if let Some(f) = Flavor::from_param_name(&name) {
+                    t.flavor = f.for_firmware(t.firmware.unwrap_or_default());
+                }
+            }
+            MavMessage::STATUSTEXT(s) => {
+                let text = self.text_chunks.push(s)?;
+                if let Some(f) = Flavor::from_status_text(&text) {
+                    let t = &mut self.telemetry;
+                    t.flavor = f.for_firmware(t.firmware.unwrap_or_default());
+                }
+                let st = StatusText {
+                    severity: severity_u8(s.severity),
+                    text,
+                    t_ms: self.elapsed_ms(),
+                    detail: None,
+                    event: false,
+                };
+                return match self.push_text(st) {
+                    Pushed::Added(st) => Some(st),
+                    _ => None,
+                };
+            }
+            _ => {}
+        }
+        None
+    }
+}
+
+/// Puts long STATUSTEXT messages back together. Text longer than 50 characters comes in
+/// chunks sharing an id (PX4 does this); a chunk with a NUL in it is the last one.
+#[derive(Clone, Default)]
+pub(crate) struct TextJoiner {
+    /// (id, next chunk, text so far)
+    pending: Option<(u16, u8, String)>,
+}
+
+impl TextJoiner {
+    /// The whole text once its last chunk is in, trimmed, or None while waiting or when empty.
+    pub(crate) fn push(&mut self, s: &STATUSTEXT_DATA) -> Option<String> {
+        let raw = s.text.to_str().unwrap_or("");
+        let part = raw.trim_end_matches('\0');
+        let last = s.id == 0 || part.len() < 50 || raw.contains('\0');
+        let mut text = match self.pending.take() {
+            Some((id, next, mut so_far)) if s.id != 0 && id == s.id && next == s.chunk_seq => {
+                so_far.push_str(part);
+                so_far
+            }
+            _ => part.to_string(),
+        };
+        if !last {
+            self.pending = Some((s.id, s.chunk_seq.wrapping_add(1), text));
+            return None;
+        }
+        // PX4 puts a tab after the text, followed by an optional longer description.
+        if let Some(tab) = text.find('\t') {
+            text.truncate(tab);
+        }
+        let text = text.trim().to_string();
+        (!text.is_empty()).then_some(text)
+    }
+}
+
+fn severity_u8(s: MavSeverity) -> u8 {
+    s as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mavlink::dialects::ardupilotmega::{GpsFixType, GPS_RAW_INT_DATA};
+
+    fn current(seq: u16, total: u16) -> MavMessage {
+        MavMessage::MISSION_CURRENT(mavlink::dialects::ardupilotmega::MISSION_CURRENT_DATA {
+            seq,
+            total,
+            ..Default::default()
+        })
+    }
+
+    fn item(seq: u16, command: mavlink::dialects::ardupilotmega::MavCmd) -> MavMessage {
+        MavMessage::MISSION_ITEM_INT(mavlink::dialects::ardupilotmega::MISSION_ITEM_INT_DATA {
+            seq,
+            command,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn same_news_by_statustext_and_event_is_listed_once() {
+        let mut v = VehicleState::new();
+        let st = |text: &str, t_ms: u64, event: bool| StatusText {
+            severity: 4,
+            text: text.into(),
+            t_ms,
+            detail: event.then(|| "Why".to_string()),
+            event,
+        };
+        let denied = "Arming denied: Resolve system health failures first";
+        assert!(matches!(
+            v.push_text(st(denied, 1000, false)),
+            Pushed::Added(_)
+        ));
+        // The event, with the checks appended, a moment later: replaces it.
+        let fuller = format!("{denied} Compass");
+        match v.push_text(st(&fuller, 1500, true)) {
+            Pushed::Upgraded { old_text, message } => {
+                assert_eq!(old_text, denied);
+                assert_eq!(message.text, fuller);
+                assert_eq!(message.t_ms, 1000, "keeps its place in the list");
+                assert_eq!(message.detail.as_deref(), Some("Why"));
+            }
+            p => panic!("expected an upgrade, got {p:?}"),
+        }
+        assert_eq!(v.messages.len(), 1);
+        // The STATUSTEXT after its event: dropped.
+        assert_eq!(v.push_text(st(denied, 1600, false)), Pushed::Dropped);
+        // Too late to be the same news.
+        assert!(matches!(
+            v.push_text(st(denied, 5000, false)),
+            Pushed::Added(_)
+        ));
+        assert_eq!(v.messages.len(), 2);
+    }
+
+    #[test]
+    fn knows_the_command_being_flown() {
+        use mavlink::dialects::ardupilotmega::MavCmd;
+        let mut v = VehicleState::new();
+        // Uploaded here: home, waypoint, NAV_LAND. ArduPilot's total leaves out home.
+        v.set_mission_commands(vec![16, 16, 21]);
+        v.apply(0, &current(2, 2));
+        assert_eq!(v.telemetry.nav_command, 21);
+        v.apply(1, &current(1, 2));
+        assert_eq!(v.telemetry.nav_command, 16);
+        // The plan changed elsewhere: unknown until the item is heard.
+        v.apply(2, &current(3, 4));
+        assert_eq!(v.telemetry.nav_command, 0);
+        v.apply(3, &item(3, MavCmd::MAV_CMD_NAV_VTOL_LAND));
+        assert_eq!(v.telemetry.nav_command, 85);
+        // Another item doesn't change the current one.
+        v.apply(4, &item(1, MavCmd::MAV_CMD_NAV_WAYPOINT));
+        assert_eq!(v.telemetry.nav_command, 85);
+        assert!(!v.nav_command_needs_check(), "just confirmed");
+        // Next item, known from the cache: shown at once, still confirmed with the vehicle.
+        v.apply(5, &current(1, 4));
+        assert_eq!(v.telemetry.nav_command, 16);
+        assert!(v.nav_command_needs_check());
+        // Replaced elsewhere by a plan of the same length: the answer corrects it.
+        v.apply(6, &item(1, MavCmd::MAV_CMD_NAV_LAND));
+        assert_eq!(v.telemetry.nav_command, 21);
+    }
+
+    #[test]
+    fn a_new_mission_id_forgets_the_cached_plan() {
+        let mut v = VehicleState::new();
+        v.set_mission_commands(vec![16, 16, 21]);
+        let with_id = |seq, id| {
+            MavMessage::MISSION_CURRENT(mavlink::dialects::ardupilotmega::MISSION_CURRENT_DATA {
+                seq,
+                total: 2,
+                mission_id: id,
+                ..Default::default()
+            })
+        };
+        v.apply(0, &with_id(2, 7));
+        assert_eq!(
+            v.telemetry.nav_command, 21,
+            "first id after our upload is ours"
+        );
+        v.apply(1, &with_id(2, 8));
+        assert_eq!(v.telemetry.nav_command, 0, "another plan, same length");
+    }
+
+    #[test]
+    fn px4_with_no_mission_has_no_current_item() {
+        // PX4 sends seq u16::MAX after a fence or rally upload or a clear;
+        // its +1 (home in slot 0) must not overflow.
+        let mut v = VehicleState::new();
+        v.telemetry.firmware = Some(crate::autopilot::Firmware::Px4);
+        let cur = |seq| {
+            MavMessage::MISSION_CURRENT(mavlink::dialects::ardupilotmega::MISSION_CURRENT_DATA {
+                seq,
+                ..Default::default()
+            })
+        };
+        v.apply(0, &cur(u16::MAX));
+        assert_eq!(v.telemetry.wp_current, 0);
+        v.apply(1, &cur(2));
+        assert_eq!(v.telemetry.wp_current, 3);
+    }
+
+    #[test]
+    fn heading_ignores_vfr_hud_course_when_yaw_is_sent() {
+        use mavlink::dialects::ardupilotmega::{
+            ATTITUDE_DATA, GLOBAL_POSITION_INT_DATA, VFR_HUD_DATA,
+        };
+        // A real autopilot hovering at yaw 233°: GLOBAL_POSITION_INT.hdg and
+        // ATTITUDE.yaw agree, VFR_HUD.heading carries a noisy course over
+        // ground. The heading must stay at 233° instead of flipping.
+        let mut v = VehicleState::new();
+        for (i, course) in [49i16, -161, 109, -64, 0, 116].into_iter().enumerate() {
+            v.apply(
+                0,
+                &MavMessage::ATTITUDE(ATTITUDE_DATA {
+                    yaw: 233f32.to_radians() - std::f32::consts::TAU,
+                    ..Default::default()
+                }),
+            );
+            assert!(
+                (v.telemetry.heading - 233.0).abs() < 0.1,
+                "{i}: {}",
+                v.telemetry.heading
+            );
+            v.apply(
+                1,
+                &MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                    hdg: 23296,
+                    ..Default::default()
+                }),
+            );
+            v.apply(
+                2,
+                &MavMessage::VFR_HUD(VFR_HUD_DATA {
+                    heading: course,
+                    ..Default::default()
+                }),
+            );
+            assert!(
+                (v.telemetry.heading - 232.96).abs() < 0.01,
+                "{i}: {}",
+                v.telemetry.heading
+            );
+        }
+        // GLOBAL_POSITION_INT goes quiet: ATTITUDE takes over after 3 s, and
+        // VFR_HUD still doesn't while ATTITUDE keeps coming (log time here).
+        let mut v = VehicleState::new();
+        let at = |v: &mut VehicleState, us: u64, m: MavMessage| {
+            v.log_time_us = Some(us);
+            v.apply(0, &m);
+        };
+        let att = |yaw: f32| {
+            MavMessage::ATTITUDE(ATTITUDE_DATA {
+                yaw,
+                ..Default::default()
+            })
+        };
+        let gpi = MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+            hdg: 9000,
+            ..Default::default()
+        });
+        let vfr = MavMessage::VFR_HUD(VFR_HUD_DATA {
+            heading: 10,
+            ..Default::default()
+        });
+        at(&mut v, 0, gpi);
+        at(&mut v, 2_950_000, att(1.0));
+        at(&mut v, 3_010_000, vfr.clone());
+        assert_eq!(
+            v.telemetry.heading, 90.0,
+            "GLOBAL_POSITION_INT still fresh-ish, ATTITUDE fresh"
+        );
+        at(&mut v, 3_100_000, att(1.0));
+        assert!(
+            (v.telemetry.heading - 57.2958).abs() < 0.01,
+            "ATTITUDE after 3 s"
+        );
+        at(&mut v, 3_200_000, vfr.clone());
+        assert!(
+            (v.telemetry.heading - 57.2958).abs() < 0.01,
+            "VFR_HUD while ATTITUDE is fresh"
+        );
+        at(&mut v, 6_300_000, vfr);
+        assert_eq!(
+            v.telemetry.heading, 10.0,
+            "VFR_HUD once nothing better is sent"
+        );
+
+        // No hdg in GLOBAL_POSITION_INT (UINT16_MAX): ATTITUDE yaw still wins.
+        let mut v = VehicleState::new();
+        v.apply(
+            0,
+            &MavMessage::ATTITUDE(ATTITUDE_DATA {
+                yaw: 1.0,
+                ..Default::default()
+            }),
+        );
+        v.apply(
+            1,
+            &MavMessage::VFR_HUD(VFR_HUD_DATA {
+                heading: 10,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.heading - 57.2958).abs() < 0.01);
+    }
+
+    #[test]
+    fn heading_and_bearings_are_0_to_360() {
+        use mavlink::dialects::ardupilotmega::{NAV_CONTROLLER_OUTPUT_DATA, VFR_HUD_DATA};
+        let mut v = VehicleState::new();
+        v.apply(
+            0,
+            &MavMessage::VFR_HUD(VFR_HUD_DATA {
+                heading: -170,
+                ..Default::default()
+            }),
+        );
+        assert_eq!(v.telemetry.heading, 190.0);
+        v.apply(
+            1,
+            &MavMessage::NAV_CONTROLLER_OUTPUT(NAV_CONTROLLER_OUTPUT_DATA {
+                nav_bearing: -90,
+                target_bearing: -1,
+                ..Default::default()
+            }),
+        );
+        assert_eq!(v.telemetry.nav_bearing, 270.0);
+        assert_eq!(v.telemetry.target_bearing, 359.0);
+    }
+
+    #[test]
+    fn haversine_known() {
+        // Oslo to Bergen is about 305 km.
+        let d = haversine_m(59.9139, 10.7522, 60.3913, 5.3221);
+        assert!((d - 305_000.0).abs() < 5_000.0, "{d}");
+    }
+
+    #[test]
+    fn wind_from_px4_ned() {
+        // Air moving south comes from the north.
+        let (d, s) = wind_from_ned(-5.0, 0.0);
+        assert!((d - 0.0).abs() < 0.01 || (d - 360.0).abs() < 0.01, "{d}");
+        assert!((s - 5.0).abs() < 1e-4);
+        // Air moving north-east comes from the south-west.
+        let (d, _) = wind_from_ned(3.0, 3.0);
+        assert!((d - 225.0).abs() < 0.01, "{d}");
+        // Air moving west comes from the east.
+        let (d, _) = wind_from_ned(0.0, -2.0);
+        assert!((d - 90.0).abs() < 0.01, "{d}");
+        assert_eq!(wind_from_ned(0.0, 0.0), (0.0, 0.0));
+    }
+
+    #[test]
+    fn wind_messages_fill_telemetry() {
+        use mavlink::dialects::ardupilotmega::{WIND_COV_DATA, WIND_DATA};
+        let mut v = VehicleState::new();
+        assert!(!v.telemetry.has_wind);
+        // ArduPilot sends -180..180.
+        v.apply(
+            0,
+            &MavMessage::WIND(WIND_DATA {
+                direction: -90.0,
+                speed: 4.5,
+                speed_z: 0.1,
+            }),
+        );
+        assert!(v.telemetry.has_wind);
+        assert!((v.telemetry.wind_dir - 270.0).abs() < 1e-3);
+        assert!((v.telemetry.wind_speed - 4.5).abs() < 1e-3);
+        // PX4: NaN means unknown and is ignored.
+        v.apply(
+            1,
+            &MavMessage::WIND_COV(WIND_COV_DATA {
+                wind_x: f32::NAN,
+                wind_y: 1.0,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.wind_speed - 4.5).abs() < 1e-3);
+        v.apply(
+            2,
+            &MavMessage::WIND_COV(WIND_COV_DATA {
+                wind_x: 0.0,
+                wind_y: 6.0,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.wind_dir - 270.0).abs() < 1e-3);
+        assert!((v.telemetry.wind_speed - 6.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn wind_expires_when_it_stops_coming() {
+        use mavlink::dialects::ardupilotmega::WIND_DATA;
+        let wind = MavMessage::WIND(WIND_DATA {
+            direction: 90.0,
+            speed: 3.0,
+            speed_z: 0.0,
+        });
+        let mut v = VehicleState::new();
+        v.apply(0, &wind);
+        let t0 = Instant::now();
+        assert!(v.snapshot_at(t0 + Duration::from_secs(5)).has_wind);
+        // Heartbeats may still come, but no WIND for longer than WIND_STALE.
+        assert!(!v.snapshot_at(t0 + Duration::from_secs(11)).has_wind);
+        assert!(!v.snapshot_at(t0 + Duration::from_secs(12)).has_wind);
+        // It comes back with the next estimate.
+        v.apply(1, &wind);
+        assert!(v.snapshot().has_wind);
+    }
+
+    #[test]
+    fn loss_from_seq_gaps() {
+        let mut s = LinkStats::default();
+        let now = Instant::now();
+        for seq in [0u8, 1, 2, 5, 6] {
+            s.on_packet(seq, now);
+        }
+        assert_eq!(s.lost, 2);
+        assert!((s.loss_pct() - 2.0 * 100.0 / 7.0).abs() < 0.01);
+    }
+
+    fn text(id: u16, chunk_seq: u8, t: &str) -> MavMessage {
+        MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+            severity: MavSeverity::MAV_SEVERITY_CRITICAL,
+            text: t.into(),
+            id,
+            chunk_seq,
+        })
+    }
+
+    #[test]
+    fn long_statustext_is_put_back_together() {
+        let mut v = VehicleState::new();
+        // What PX4 v1.16 sends when arming is refused.
+        assert!(v
+            .apply(
+                0,
+                &text(27, 0, "Arming denied: Resolve system health failures firs")
+            )
+            .is_none());
+        let st = v.apply(1, &text(27, 1, "t\t")).expect("whole message");
+        assert_eq!(
+            st.text,
+            "Arming denied: Resolve system health failures first"
+        );
+        assert_eq!(v.messages.len(), 1);
+        // A single chunk and an id-0 message come out at once, without the tab.
+        assert_eq!(
+            v.apply(2, &text(28, 0, "GCS connection regained\t"))
+                .unwrap()
+                .text,
+            "GCS connection regained"
+        );
+        assert_eq!(
+            v.apply(3, &text(0, 0, "PreArm: Need Position Estimate"))
+                .unwrap()
+                .text,
+            "PreArm: Need Position Estimate"
+        );
+    }
+    fn gps_raw(lat: i32, lon: i32, fix: GpsFixType) -> MavMessage {
+        MavMessage::GPS_RAW_INT(GPS_RAW_INT_DATA {
+            lat,
+            lon,
+            fix_type: fix,
+            eph: u16::MAX,
+            cog: u16::MAX,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn position_dead_reckoned_from_null_island_is_no_position() {
+        use mavlink::dialects::ardupilotmega::GLOBAL_POSITION_INT_DATA;
+        let gpi = |lat: i32, lon: i32| {
+            MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                lat,
+                lon,
+                hdg: u16::MAX,
+                ..Default::default()
+            })
+        };
+        let mut v = VehicleState::new();
+        // ArduPlane SITL before its EKF origin: 0.000099, -0.000034.
+        v.apply(0, &gpi(990, -344));
+        assert!(!v.telemetry.has_position);
+        // The GPS is in Canberra: still nothing.
+        v.apply(
+            1,
+            &gps_raw(-353_632_610, 1_491_652_300, GpsFixType::GPS_FIX_TYPE_3D_FIX),
+        );
+        v.apply(2, &gpi(990, -344));
+        assert!(!v.telemetry.has_position);
+        // Once the EKF has an origin, the real place.
+        v.apply(3, &gpi(-353_632_610, 1_491_652_300));
+        assert!(v.telemetry.has_position);
+        // A vehicle really near 0,0 (its GPS says so too) keeps its position.
+        let mut w = VehicleState::new();
+        w.apply(0, &gps_raw(5_000, -3_000, GpsFixType::GPS_FIX_TYPE_3D_FIX));
+        w.apply(1, &gpi(5_010, -3_000));
+        assert!(w.telemetry.has_position);
+    }
+
+    #[test]
+    fn gps_position_without_a_fix_is_kept_apart() {
+        let mut v = VehicleState::new();
+        // No fix, but the receiver still knows where it is (u-blox does this).
+        v.apply(
+            0,
+            &gps_raw(599_118_000, 107_509_000, GpsFixType::GPS_FIX_TYPE_NO_FIX),
+        );
+        let t = &v.telemetry;
+        assert!(t.has_gps_pos && !t.has_position);
+        assert!((t.gps_lat - 59.9118).abs() < 1e-9 && (t.gps_lon - 10.7509).abs() < 1e-9);
+        // Nothing at all: 0,0 is not a position, and the last one is dropped.
+        v.apply(1, &gps_raw(0, 0, GpsFixType::GPS_FIX_TYPE_NO_GPS));
+        assert!(!v.telemetry.has_gps_pos);
+    }
+
+    fn heartbeat(
+        autopilot: mavlink::dialects::ardupilotmega::MavAutopilot,
+        custom_mode: u32,
+    ) -> MavMessage {
+        MavMessage::HEARTBEAT(mavlink::dialects::ardupilotmega::HEARTBEAT_DATA {
+            custom_mode,
+            mavtype: mavlink::dialects::ardupilotmega::MavType::MAV_TYPE_QUADROTOR,
+            autopilot,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn acfly_is_told_apart_from_px4() {
+        use crate::autopilot::{px4_mode, Flavor, ACFLY_POSCTL_AVOID, PX4_POSCTL};
+        use mavlink::dialects::ardupilotmega::MavAutopilot::*;
+        let avoid = px4_mode(PX4_POSCTL, ACFLY_POSCTL_AVOID);
+        let mut v = VehicleState::new();
+        v.apply(0, &heartbeat(MAV_AUTOPILOT_PX4, avoid));
+        assert_eq!(v.telemetry.flavor, Flavor::Stock);
+        assert_eq!(v.telemetry.mode, "POSCTL_SLOW");
+        v.apply(1, &text(0, 0, "Welcome to ACFLY!"));
+        assert_eq!(v.telemetry.flavor, Flavor::Acfly);
+        v.apply(2, &heartbeat(MAV_AUTOPILOT_PX4, avoid));
+        assert_eq!(v.telemetry.mode, "POSCTL_AVOID");
+
+        // Its own parameters give it away too.
+        let mut v = VehicleState::new();
+        v.apply(0, &heartbeat(MAV_AUTOPILOT_PX4, 0));
+        v.apply(
+            1,
+            &MavMessage::PARAM_VALUE(mavlink::dialects::ardupilotmega::PARAM_VALUE_DATA {
+                param_id: "Sf_SfRtMode".into(),
+                ..Default::default()
+            }),
+        );
+        assert_eq!(v.telemetry.flavor, Flavor::Acfly);
+
+        // An ArduPilot vehicle never is.
+        let mut v = VehicleState::new();
+        v.apply(0, &heartbeat(MAV_AUTOPILOT_ARDUPILOTMEGA, 0));
+        v.apply(1, &text(0, 0, "Welcome to ACFLY!"));
+        assert_eq!(v.telemetry.flavor, Flavor::Stock);
+    }
+
+    #[test]
+    fn msp_link_names_inav_and_betaflight() {
+        use crate::msp::modes::{code, ALTHOLD_FLAG};
+        let mut v = VehicleState::new();
+        let hb = |mode| {
+            MavMessage::HEARTBEAT(mavlink::dialects::ardupilotmega::HEARTBEAT_DATA {
+                custom_mode: mode,
+                mavtype: mavlink::dialects::ardupilotmega::MavType::MAV_TYPE_QUADROTOR,
+                autopilot: mavlink::dialects::ardupilotmega::MavAutopilot::MAV_AUTOPILOT_GENERIC,
+                base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                system_status: mavlink::dialects::ardupilotmega::MavState::MAV_STATE_STANDBY,
+                mavlink_version: 3,
+            })
+        };
+        // The HEARTBEAT alone is a generic autopilot.
+        v.apply(0, &hb(code::ANGLE | ALTHOLD_FLAG));
+        assert_eq!(v.telemetry.firmware, Some(Firmware::Generic));
+        let mut av = mavlink::dialects::ardupilotmega::AUTOPILOT_VERSION_DATA::default();
+        av.middleware_custom_version[..4].copy_from_slice(b"INAV");
+        v.apply(1, &MavMessage::AUTOPILOT_VERSION(av.clone()));
+        assert_eq!(v.telemetry.firmware, Some(Firmware::Inav));
+        assert_eq!(v.telemetry.mode, "ANGLE_ALTHOLD");
+        // It stays iNav on the next HEARTBEAT.
+        v.apply(2, &hb(code::RTH));
+        assert_eq!(v.telemetry.firmware, Some(Firmware::Inav));
+        assert_eq!(v.telemetry.mode, "RTH");
+        av.middleware_custom_version[..4].copy_from_slice(b"BTFL");
+        let mut b = VehicleState::new();
+        b.apply(0, &MavMessage::AUTOPILOT_VERSION(av));
+        b.apply(1, &hb(code::GPS_RESCUE));
+        assert_eq!(b.telemetry.firmware, Some(Firmware::Betaflight));
+        assert_eq!(b.telemetry.mode, "GPS_RESCUE");
+    }
+}

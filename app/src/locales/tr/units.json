@@ -1,0 +1,27 @@
+{
+  "title": "Birimler",
+  "preset": "Sistem",
+  "presets": {
+    "metric": "Metrik",
+    "imperial": "İngiliz",
+    "aviation": "Havacılık"
+  },
+  "presetHelp": "Havacılık: irtifa için fit, knot ve ft/dk, mesafe için metre.",
+  "custom": "Özel",
+  "dist": "Mesafe",
+  "alt": "İrtifa",
+  "speed": "Hız",
+  "vspeed": "Tırmanma oranı",
+  "temp": "Sıcaklık",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/s",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/dk",
+    "C": "°C",
+    "F": "°F"
+  }
+}

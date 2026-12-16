@@ -1,0 +1,110 @@
+// Runs the alert rules on live telemetry in the main window: speaks, beeps
+// and shows toasts. Quiet while a log is replayed.
+import i18n from "../i18n";
+import { evaluate, initialState, isUnitVar, useAlerts, type Alert } from "./alerts";
+import { useLogs } from "./logs";
+import { beep, say } from "./speech";
+import { useApp } from "./store";
+import { isMuted, logItemFor } from "./messageLog";
+import { dropFlightSilences, endFlight, findSilence, noteArmed } from "./silence";
+import { useFleet } from "./fleet";
+import { leakTextSilenced } from "./sub";
+import { shareToast } from "./windowBridge";
+import { prefs as unitPrefs, toDisplay, unitOf } from "./units";
+
+/** Text to speak for an alert, units said as words. */
+export function alertText(a: Pick<Alert, "key" | "vars">): string {
+  const vars: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(a.vars ?? {})) vars[k] = isUnitVar(k) ? i18n.t(`alerts.unitWords.${v}`, { defaultValue: String(v) }) : v;
+  return i18n.t(`alerts.say.${a.key}`, vars);
+}
+
+export function emit(a: Alert) {
+  const text = alertText(a);
+  const sysid = useApp.getState().t?.sysid ?? null;
+  // Silenced from its pop-up or row: still listed in Messages, but quiet.
+  const quiet = !!findSilence(text, sysid);
+  if (!quiet && (a.level === "warn" || a.level === "crit")) beep(a.level);
+  if (!quiet) say(text, a.level === "crit");
+  if (a.toast) {
+    const kind = a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info";
+    // A critical alert (battery critical, link lost, traffic) is MAVLink "alert" (1): a safety
+    // alarm in any language, so it can only be silenced briefly.
+    const severity = a.level === "crit" ? 1 : undefined;
+    // Warnings and worse (battery, GPS lost, weak link, too high/far) are alarms in any language.
+    const alarm = a.level !== "info";
+    useApp.getState().toast(kind, text, { source: "alert", sysid, alarm, ...(severity !== undefined ? { severity } : {}) });
+    // Pop-outs (a HUD on its own monitor) show it too.
+    if (!quiet) shareToast(kind, text, { sysid, severity, alarm });
+  }
+}
+
+let started = false;
+const trafficSaid = new Map<string, number>();
+const textSaid = new Map<string, number>();
+
+export function startAlerts() {
+  if (started) return;
+  started = true;
+  let state = initialState();
+  let lastSys = 0;
+  // "This flight" silences end when their vehicle disarms, whichever vehicle is active.
+  dropFlightSilences();
+  let armed = new Map<number, boolean>();
+  useFleet.subscribe((f, prev) => {
+    if (f.vehicles !== prev.vehicles) armed = noteArmed(armed, f.vehicles);
+  });
+  useApp.subscribe((s, prev) => {
+    if (useLogs.getState().replay) return;
+    const p = useAlerts.getState();
+    // a new vehicle starts from scratch
+    if (s.t && s.t.sysid !== lastSys) {
+      lastSys = s.t.sysid;
+      state = initialState();
+    }
+    // Disarmed: "this flight" silences end.
+    if (prev.t?.armed && s.t && !s.t.armed && s.t.sysid === prev.t.sysid) endFlight(s.t.sysid);
+    if (s.t && s.t !== prev.t) for (const a of evaluate(state, s.t, p, performance.now())) emit(a);
+    // link to the vehicle lost and back
+    if (s.vehicleLost !== prev.vehicleLost && p.sayLink && s.connected) {
+      emit({ id: "link", level: s.vehicleLost ? "crit" : "info", key: s.vehicleLost ? "linkLost" : "linkBack" });
+    }
+    // ADS-B: a new warning (not advisories), once per aircraft and minute
+    const th = s.trafficThreat;
+    if (p.sayTraffic && th && th !== prev.trafficThreat && th.threat === "warning") {
+      const now = performance.now();
+      if (now - (trafficSaid.get(th.icao) ?? -Infinity) > 60_000) {
+        trafficSaid.set(th.icao, now);
+        const u = unitPrefs();
+        emit({
+          id: "traffic",
+          level: "crit",
+          key: th.dist === null ? "trafficNear" : "traffic",
+          vars: { dist: th.dist === null ? "" : Math.round(toDisplay("dist", th.dist, u)), unit: unitOf("dist", u) },
+        });
+      }
+    }
+    // autopilot messages, said as written: every new one at or above the
+    // chosen severity; the same text again within 15 s is skipped
+    if (p.sayCritical && s.messages !== prev.messages && s.messages.length) {
+      const before = new Set(prev.messages);
+      const now = performance.now();
+      const fresh = s.messages.filter((m) => !before.has(m));
+      // A bulk load (the backlog on connect) is history, not news.
+      for (const m of fresh.length > 5 ? [] : fresh) {
+        if (m.severity > p.statusSeverity) continue;
+        if (isMuted(m.from ? m.from.text : m.text)) continue;
+        if (findSilence(m.from ? m.from.text : m.text, logItemFor(m)?.sysid ?? m.from?.sysid ?? s.t?.sysid ?? null)) continue;
+        // The pilot muted the leak alarm: its repeats stay listed but silent.
+        if (leakTextSilenced(m.text)) continue;
+        if (now - (textSaid.get(m.text) ?? -Infinity) < 15_000) continue;
+        textSaid.set(m.text, now);
+        if (textSaid.size > 200) textSaid.clear();
+        const crit = m.severity <= 2;
+        if (crit) beep("crit");
+        else if (m.severity <= 4) beep("warn");
+        say(m.text, crit);
+      }
+    }
+  });
+}

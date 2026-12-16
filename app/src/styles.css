@@ -1,0 +1,800 @@
+@import "leaflet/dist/leaflet.css" layer(base);
+@import "tailwindcss";
+
+/* Dark mode follows the `dark` class, as before. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Theme colours come from the CSS variables below, so `.dark` can swap them.
+  Opacity modifiers like `bg-bad/10` mix the variable with transparent.
+*/
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-route: var(--route);
+}
+
+@theme {
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --text-xs--line-height: 15px;
+  --text-sm: 12px;
+  --text-sm--line-height: 16px;
+  --text-base: 13px;
+  --text-base--line-height: 18px;
+}
+
+/* Tailwind 3 defaults that Tailwind 4 changed, kept so the UI looks the same. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: #e5e7eb; }
+  input::placeholder, textarea::placeholder { color: #9ca3af; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+  /* v4 sets `font: inherit` on form controls, which would pass the body's tabular digits on to them. */
+  button, input, select, optgroup, textarea, ::file-selector-button { font-variant-numeric: normal; }
+  /* A long word (an address, an ID, a file path) wraps inside a dialog instead of running past its edge. */
+  [role="dialog"], [role="alertdialog"] { overflow-wrap: break-word; }
+}
+
+/* UAVmatrix theme, taken from the shared uav-apps palette: orange primary on neutral greys. */
+:root {
+  /* Width of the drawer tab rails at the screen edges. */
+  --rail-w: 34px;
+  /* How much a page keeps clear at its end for the rail floating over it: --rail-w in the
+     main window's Setup, Params and Tools views (App.tsx), 0 in pop-out windows. */
+  --under-rail: 0px;
+  --bg: oklch(0.985 0 0);
+  --panel: oklch(1 0 0);
+  --raised: oklch(0.96 0 0);
+  --line: oklch(0.9 0 0);
+  --fg: oklch(0.145 0 0);
+  --muted: oklch(0.45 0 0);
+  --dim: oklch(0.6 0 0);
+  --primary: oklch(0.646 0.222 41.116);
+  --primary-fg: oklch(0.98 0.016 73.684);
+  --primary-soft: oklch(0.646 0.222 41.116 / 12%);
+  --ok: oklch(0.6 0.16 150);
+  --warn: oklch(0.72 0.17 75);
+  --bad: oklch(0.58 0.22 27);
+  --route: #d61fd6;
+  --hud-sky: #2c5d8f;
+  --hud-ground: #6b4a2b;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: oklch(0.145 0 0);
+  --panel: oklch(0.185 0 0);
+  --raised: oklch(0.235 0 0);
+  --line: oklch(1 0 0 / 10%);
+  --fg: oklch(0.96 0 0);
+  --muted: oklch(0.72 0 0);
+  --dim: oklch(0.55 0 0);
+  --primary: oklch(0.705 0.213 47.604);
+  --primary-fg: oklch(0.98 0.016 73.684);
+  --primary-soft: oklch(0.705 0.213 47.604 / 16%);
+  --ok: oklch(0.79 0.17 150);
+  --warn: oklch(0.84 0.16 85);
+  --bad: oklch(0.7 0.19 22);
+  --route: #e040fb;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  /* Longhands, not the font shorthand: the CSS minifier moves a shorthand after font-variant-numeric and resets it. */
+  font-size: 12px;
+  line-height: 1.35;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+input, select, textarea { user-select: text; }
+.num { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+/* Small building blocks used across screens */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-md border border-line bg-raised text-fg text-sm font-medium
+      hover:brightness-110 active:brightness-95 disabled:opacity-40 disabled:pointer-events-none transition-[filter];
+  }
+  .btn-primary { @apply bg-primary text-primary-fg border-primary; }
+  .btn-danger { @apply border-bad/60 text-bad bg-bad/10; }
+  .btn-ghost { @apply bg-transparent border-transparent hover:bg-raised; }
+  .input {
+    @apply h-7 px-2 rounded-md border border-line bg-bg text-fg text-sm outline-hidden focus:border-primary min-w-0;
+  }
+  .panel { @apply bg-panel/90 border border-line rounded-lg backdrop-blur-xs; }
+  .label { @apply text-xs text-dim; }
+  .seg { @apply inline-flex rounded-md border border-line overflow-hidden; }
+  .seg > button { @apply px-2 h-6 text-xs text-muted border-l border-line first:border-l-0 hover:bg-raised; }
+  .seg > button[data-on="true"] { @apply bg-primary text-primary-fg font-semibold; }
+  /* Levels a "from this level and up" picker includes besides the picked one (LevelRange). */
+  /* Text is orange mixed towards the theme's text colour: plain orange on the tint is too faint to read at this size. */
+  .seg > button[data-in="true"] { @apply bg-primary/15 font-semibold hover:bg-primary/20; color: color-mix(in srgb, var(--color-primary) 60%, var(--color-fg)); }
+  /* Quiet variant: active tab is a raised grey with an orange underline, not a filled pill. */
+  .seg.seg-quiet { @apply shrink-0 whitespace-nowrap; }
+  .seg.seg-quiet > button { @apply whitespace-nowrap shrink-0 px-2.5 leading-none; }
+  .seg.seg-quiet > button[data-on="true"] { @apply bg-raised text-fg font-semibold shadow-[inset_0_-2px_0_var(--color-primary)]; }
+  .kbd { @apply inline-block px-1 rounded-sm border border-line text-[10px] text-dim leading-4; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+}
+
+/* Control panel gadget buttons (components/ButtonPanel.tsx). --c is the button's colour. */
+.ab-btn {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 9px;
+  border: 1px solid color-mix(in oklch, var(--c) 34%, var(--line));
+  background: linear-gradient(180deg, color-mix(in oklch, var(--c) 16%, var(--raised)), color-mix(in oklch, var(--c) 8%, var(--raised)));
+  color: var(--fg);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: inset 0 1px 0 color-mix(in oklch, white 7%, transparent), 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.06s, opacity 0.15s;
+  outline: none;
+  overflow: hidden;
+}
+/* Action buttons in the top bar's flight controls: bar-sized. */
+.fb-ab { display: inline-flex; }
+.fb-ab .ab-btn { height: 24px; border-radius: 5px; font-size: 11.5px; font-weight: 500; }
+.fb-ab .ab-face { padding: 0 8px; }
+.fb-ab .ab-mark { display: none; }
+.ab-face { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0 6px; min-width: 0; }
+.ab-icon { color: var(--c); transition: color 0.15s; }
+.ab-btn:hover:not([data-off="true"]) { background: color-mix(in oklch, var(--c) 24%, var(--raised)); border-color: color-mix(in oklch, var(--c) 60%, var(--line)); }
+.ab-btn:active:not([data-off="true"]) { transform: translateY(1px) scale(0.985); }
+.ab-btn:focus-visible { box-shadow: 0 0 0 2px color-mix(in oklch, var(--c) 70%, transparent); }
+.ab-btn[data-active="true"] {
+  background: linear-gradient(180deg, color-mix(in oklch, var(--c) 92%, white), var(--c));
+  border-color: var(--c);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 1px var(--c), 0 0 16px color-mix(in oklch, var(--c) 45%, transparent);
+}
+.ab-btn[data-active="true"] .ab-icon { color: #fff; }
+.ab-btn[data-pending="true"] { animation: ab-pulse 0.9s ease-in-out infinite; border-color: var(--warn); }
+@keyframes ab-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px var(--warn); }
+  50% { box-shadow: 0 0 0 3px color-mix(in oklch, var(--warn) 55%, transparent); }
+}
+.ab-btn[data-off="true"] { opacity: 0.42; filter: saturate(0.35); cursor: not-allowed; box-shadow: none; }
+.ab-btn[data-remap="true"] { opacity: 0.7; cursor: pointer; border-style: dashed; border-color: color-mix(in oklch, var(--warn) 65%, var(--line)); }
+.ab-btn[data-remap="true"]:hover { opacity: 0.95; }
+/* Hold to press: a fill that grows while the button is held (--hold ms). */
+.ab-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: color-mix(in oklch, var(--c) 55%, transparent); pointer-events: none; }
+.ab-btn[data-holding="true"] .ab-fill { transform: scaleX(1); transition: transform var(--hold, 800ms) linear; }
+/* A running sequence: a thin bar of the steps done. */
+.ab-steps { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; border-radius: 2px; background: color-mix(in oklch, var(--c) 25%, transparent); overflow: hidden; pointer-events: none; }
+.ab-steps > i { display: block; height: 100%; background: var(--c); transition: width 0.25s; }
+.ab-btn[data-running="true"] { border-color: var(--c); animation: ab-run 1.2s ease-in-out infinite; }
+@keyframes ab-run {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in oklch, var(--c) 60%, transparent); }
+  50% { box-shadow: 0 0 0 3px color-mix(in oklch, var(--c) 35%, transparent); }
+}
+/* Corner marks: toggle, sequence, key. */
+.ab-mark { position: absolute; top: 3px; left: 4px; display: flex; gap: 3px; align-items: center; color: color-mix(in oklch, var(--c) 70%, var(--muted)); pointer-events: none; }
+.ab-btn[data-active="true"] .ab-mark { color: rgba(255, 255, 255, 0.85); }
+.ab-key { font: 600 8.5px/1 "JetBrains Mono", ui-monospace, monospace; padding: 1px 2px; border-radius: 3px; border: 1px solid currentColor; opacity: 0.85; }
+.ab-remap {
+  position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 9999px;
+  background: var(--warn); box-shadow: 0 0 0 2px color-mix(in oklch, var(--panel) 80%, transparent);
+}
+
+/* Map-toned background (not black) while tiles load; tiles fade in. */
+.leaflet-container { background: #c9d2c4; font: inherit; }
+.dark .leaflet-container { background: #2a2f2c; }
+.leaflet-tile { transition: opacity 180ms ease-out; }
+/* Dark map for providers without a dark style: one filter on the layer, not per tile. */
+.leaflet-container.mvx-map-dark { background: #1b1e21; }
+.mvx-dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55); }
+/* Handles of an offline area being drawn. */
+.mvx-area-handle { width: 12px; height: 12px; border-radius: 3px; background: #f97316; border: 2px solid #0a0a0a; box-shadow: 0 0 0 1px #fff8; }
+.mvx-area-handle.nw, .mvx-area-handle.se { cursor: nwse-resize; }
+.mvx-area-handle.ne, .mvx-area-handle.sw { cursor: nesw-resize; }
+.mvx-area-handle.mid { border-radius: 50%; cursor: move; }
+/* Keep Leaflet's right-hand controls clear of the rail that floats over the map. */
+.fly-map .leaflet-right { right: var(--rail-w); }
+.leaflet-control-attribution { font-size: 9px; background: oklch(0 0 0 / 45%) !important; color: #bbb !important; }
+.leaflet-control-attribution a { color: #ddd !important; }
+/* ADS-B target details on hover (drawn by components/trafficLayer.ts) */
+.mvx-traffic-tip { position: absolute; z-index: 1000; pointer-events: none; min-width: 150px; max-width: 200px; padding: 6px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 8px 24px rgba(0,0,0,.4); font-size: 11px; }
+.mvx-traffic-tip-h { font-weight: 700; font-size: 12px; margin-bottom: 3px; }
+.mvx-traffic-tip-g { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; }
+.mvx-traffic-tip-g span { color: var(--dim); }
+.mvx-traffic-tip-f { margin-top: 4px; color: var(--dim); font-size: 10px; }
+.mvx-traffic-tip-g b { font-weight: 500; font-family: "JetBrains Mono", ui-monospace, monospace; text-align: right; }
+.leaflet-control-zoom a { background: var(--panel) !important; color: var(--fg) !important; border-color: var(--line) !important; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--raised); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes nudge {
+  0%, 60%, 100% { transform: translateX(0); }
+  75% { transform: translateX(3px); }
+  85% { transform: translateX(0); }
+  92% { transform: translateX(2px); }
+}
+
+/* Fleet vehicles on the map */
+.mvx-fleet { cursor: pointer; }
+.mvx-fleet-anchor { position: relative; }
+/* Icon sizes come inline (iconSize.ts); --ring is the selection ring's diameter at that size. */
+.mvx-fleet .mvx-arrow { width: 34px; height: 34px; transition: transform 200ms linear; }
+.mvx-fleet .mvx-sel {
+  position: absolute; left: 50%; top: 50%; width: var(--ring, 44px); height: var(--ring, 44px);
+  transform: translate(-50%, -50%);
+  border: 2px solid; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+.mvx-fleet-active-sel::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: var(--ring, 44px); height: var(--ring, 44px);
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--primary); border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+/* The wind beside the active vehicle (windLayer): a small arrow on the upwind side and its speed. */
+.mvx-wind { position: absolute; left: 0; top: 0; pointer-events: none; }
+.mvx-wind-arrow, .mvx-wind-text { position: absolute; left: 0; top: 0; }
+.mvx-wind-arrow { display: block; width: 22px; height: 22px; color: rgba(255, 255, 255, 0.92); filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.mvx-wind-arrow svg { display: block; }
+.mvx-wind-text {
+  white-space: nowrap; padding: 0 4px; border-radius: 3px; background: rgba(10, 10, 10, 0.62);
+  color: #e8e8e8; font: 500 10px/14px Inter, sans-serif; font-variant-numeric: tabular-nums;
+}
+/* The label above each vehicle (vehicleLabelLayer): one dense line, readable on satellite. */
+.mvx-vlabel {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 1px 6px 1px 5px; border-radius: 4px; background: rgba(10, 10, 10, 0.78);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.5);
+  color: #e8e8e8; font: 500 10.5px/15px Inter, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.mvx-vlabel i { width: 6px; height: 6px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.mvx-vlabel b { font-weight: 650; color: #fff; }
+.mvx-vlabel em { display: flex; gap: 5px; font-style: normal; }
+.mvx-vlabel em span + span::before, .mvx-vlabel b + em span:first-child::before {
+  content: ""; display: inline-block; width: 1px; height: 8px; margin-right: 5px; background: rgba(255, 255, 255, 0.22); vertical-align: -0.5px;
+}
+.mvx-vlabel .warn { color: #fbbf24; }
+.mvx-vlabel .crit { color: #f87171; }
+.mvx-vlabel.compact em { display: none; }
+/* No link: an amber breathing dot and the link's age, as on the HUD. Grey while no heartbeat was ever heard. */
+.mvx-vlabel .nolink { color: #f5a524; }
+.mvx-vlabel i.nolink { background: #f5a524; animation: mvx-breathe 2s ease-in-out infinite; }
+.mvx-vlabel i.never { background: rgba(255, 255, 255, 0.45); }
+.mvx-vlabel span.never { color: #a3a3a3; }
+@keyframes mvx-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 1.5px rgba(245, 165, 36, 0.18); }
+  50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 3.5px rgba(245, 165, 36, 0.35); }
+}
+/* A vehicle with no link keeps its last known spot, greyed so it can't pass for live, with the same dot on its corner. */
+.mvx-nolink .mvx-veh, .mvx-nolink .mvx-arrow { filter: grayscale(1) brightness(1.25); opacity: 0.7; }
+.mvx-nolink .mvx-hl { opacity: 0.35; filter: grayscale(1); }
+.mvx-nolink::after {
+  content: ""; position: absolute; right: calc(-1px * var(--veh-k, 1)); top: calc(-1px * var(--veh-k, 1));
+  width: calc(7px * var(--veh-k, 1)); height: calc(7px * var(--veh-k, 1)); border-radius: 50%;
+  background: #f5a524; animation: mvx-breathe 2s ease-in-out infinite; pointer-events: none;
+}
+.mvx-nolink.never::after { background: rgba(255, 255, 255, 0.55); animation: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+/* No GPS position: drawn at the GPS's last known spot (or home), faded inside a dashed
+   circle with a small note under it, so it can't pass for a live fix. */
+.mvx-nogps .mvx-veh { opacity: 0.6; border-radius: 50%; outline: calc(1.5px * var(--veh-k, 1)) dashed rgba(255, 255, 255, 0.75); outline-offset: calc(1px * var(--veh-k, 1)); }
+.mvx-nogps .mvx-hl { opacity: 0.35; }
+.mvx-nogps::before {
+  content: attr(data-nogps); position: absolute; left: 50%; top: calc(100% + 3px); transform: translateX(-50%);
+  white-space: nowrap; padding: 1px 6px; border-radius: 4px; background: rgba(10, 10, 10, 0.78); color: #f5a524;
+  font: 600 10px Inter, sans-serif; pointer-events: none; box-shadow: 0 0 0 1px rgba(245, 165, 36, 0.35);
+}
+/* Points of interest and the distance measure on the Fly map. */
+.mvx-poi { position: relative; width: 18px; height: 18px; }
+.mvx-poi span {
+  position: absolute; left: 21px; top: 1px; white-space: nowrap; padding: 0 5px; border-radius: 4px;
+  background: rgba(10, 10, 10, 0.72); color: #e6fbff; font: 600 10.5px Inter, sans-serif; pointer-events: none;
+}
+.leaflet-tooltip.mvx-measure {
+  background: rgba(10, 10, 10, 0.85); border: 1px solid #fde047; color: #f2f2f2;
+  font: 500 11px Inter, sans-serif; padding: 2px 6px; box-shadow: none;
+}
+.leaflet-tooltip.mvx-measure b { color: #fde047; font-variant-numeric: tabular-nums; }
+.leaflet-tooltip.mvx-measure span { color: #a3a3a3; font-size: 10px; }
+.leaflet-tooltip.mvx-measure::before { display: none; }
+/* Orbit circles: the radius handle and the direction chevron. */
+.mvx-orbit-handle {
+  width: 16px; height: 16px; border-radius: 50%; background: #0a0a0a; border: 2.5px solid var(--c, #f97316);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); cursor: ew-resize;
+}
+.mvx-orbit-handle:hover { background: var(--c, #f97316); }
+.mvx-orbit-arrow { display: block; pointer-events: none; }
+.leaflet-tooltip.mvx-orbit-tip { border-color: #f97316; }
+.leaflet-tooltip.mvx-orbit-tip b { color: #f97316; }
+
+/* Direction lines on vehicle markers (heading, nav, waypoint, course) */
+.mvx-hl { position: absolute; width: 0; height: 0; pointer-events: none; }
+.mvx-hl i {
+  position: absolute; left: -1px; bottom: 0; width: 2px; height: var(--hl-len, 110px);
+  transform-origin: 50% 100%; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  /* Own layer, so the far end of a long line moves by subpixels. */
+  will-change: transform;
+}
+/* Fleet markers ease their lines between updates; the active vehicle's are smoothed in FlyMap. */
+.mvx-fleet .mvx-hl i { transition: transform 200ms linear; }
+.mvx-hl i.mvx-hl-cog { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.mvx-veh { position: relative; }
+.mvx-fleet .mvx-arrow { position: relative; }
+.mvx-hl svg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+/* Vehicle hover tooltip */
+.mvx-vtip.leaflet-tooltip {
+  padding: 4px 7px; font: 500 11px Inter, sans-serif; line-height: 1.45;
+  background: rgba(10, 10, 10, 0.88); color: #f2f2f2; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.mvx-vtip.leaflet-tooltip-top::before { border-top-color: rgba(10, 10, 10, 0.88); }
+.mvx-vtip b { font-weight: 700; }
+.mvx-vtip .num { font-variant-numeric: tabular-nums; }
+
+/* Drawer chips (the edge tabs). The chips sit together in one rail, split by thin
+   angled dividers. The active chip takes the drawer's surface and breaks through the
+   rail's inner border, so chip and drawer read as one shape. Written for
+   data-side="right"; "left" mirrors it, so a left-edge rail can reuse the same classes.
+   Only colour, opacity and transform animate, so nothing here triggers layout on the
+   map or HUD. */
+/* Track around the rail: padded so the rail's shadow is not clipped by the scroll box. */
+/* Pages run full width under the right tab rail, so their scrollbars sit at the window edge.
+   What touches the end edge keeps its content clear of the rail with these; backgrounds,
+   borders and row stripes still run under it. Unlayered, so they win over px-3/px-4. */
+.rail-pad { padding-inline-end: var(--under-rail); }
+.rail-pad-3 { padding-inline-end: calc(var(--under-rail) + 0.75rem); }
+.rail-pad-4 { padding-inline-end: calc(var(--under-rail) + 1rem); }
+.rail-end-4 { inset-inline-end: calc(var(--under-rail) + 1rem); }
+.rail-w-400 { width: calc(400px + var(--under-rail)); }
+/* Tools pages (ToolsView .rail-host, which keeps scrolling pages clear by its own padding).
+   A full-height page that keeps itself clear is marked .rail-full; any other one stops at the
+   rail, so nothing new can slip under it. The page header bleeds to the edge either way. */
+.rail-host > .absolute.inset-0:not(.rail-full) { inset-inline-end: var(--under-rail); }
+.rail-host > .rail-full > .tools-header,
+.rail-host > :not(.absolute) > .tools-header { padding-inline-end: calc(var(--under-rail) + 0.75rem); }
+.rail-host > :not(.absolute) > .tools-header { margin-inline-end: calc(var(--under-rail) * -1); }
+/* Tables keep row backgrounds and lines full width: only the last cell steps in. */
+[data-under-rail] .rail-table tr > :last-child { padding-inline-end: calc(var(--under-rail) + 0.75rem); }
+
+.drawer-rail-track { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+.drawer-rail-track::-webkit-scrollbar { display: none; }
+.drawer-rail {
+  display: flex; flex-direction: column;
+  background: color-mix(in oklch, var(--raised) 95%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: -3px 3px 12px rgba(0, 0, 0, 0.35);
+}
+[data-side="right"] .drawer-rail { border-right-width: 0; border-radius: 10px 0 0 10px; }
+[data-side="left"] .drawer-rail { border-left-width: 0; border-radius: 0 10px 10px 0; }
+/* An active chip at either end squares off that end of the rail so it meets the drawer cleanly. */
+[data-side="right"] .drawer-rail:has(> [data-active]:first-child) { border-top-left-radius: 0; }
+[data-side="right"] .drawer-rail:has(> [data-active]:last-child) { border-bottom-left-radius: 0; }
+[data-side="left"] .drawer-rail:has(> [data-active]:first-child) { border-top-right-radius: 0; }
+[data-side="left"] .drawer-rail:has(> [data-active]:last-child) { border-bottom-right-radius: 0; }
+.drawer-chip {
+  position: relative;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+[data-side="right"] .drawer-chip:first-child { border-top-left-radius: 9px; }
+[data-side="right"] .drawer-chip:last-child { border-bottom-left-radius: 9px; }
+[data-side="left"] .drawer-chip:first-child { border-top-right-radius: 9px; }
+[data-side="left"] .drawer-chip:last-child { border-bottom-right-radius: 9px; }
+/* Thin divider between neighbours, hidden next to the active chip. */
+.drawer-chip + .drawer-chip::before {
+  content: ""; position: absolute; top: 0; left: 5px; right: 5px; height: 1px;
+  background: color-mix(in oklch, var(--fg) 14%, transparent);
+  pointer-events: none;
+}
+/* No divider next to the active chip or a filled one (Vehicle). */
+.drawer-chip[data-active]::before, .drawer-chip[data-active] + .drawer-chip::before,
+.drawer-chip[data-filled]::before, .drawer-chip[data-filled] + .drawer-chip::before { opacity: 0; }
+.drawer-chip[data-active] {
+  background: var(--panel); color: var(--primary); z-index: 1;
+  box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line);
+}
+[data-side="right"] .drawer-chip[data-active] { margin-left: -1px; padding-left: 1px; border-radius: 0; }
+[data-side="left"] .drawer-chip[data-active] { margin-right: -1px; padding-right: 1px; border-radius: 0; }
+/* Orange accent on the outer edge of the active chip. */
+.drawer-chip-accent {
+  position: absolute; top: 10px; bottom: 10px; width: 2px; border-radius: 2px;
+  background: var(--primary); box-shadow: 0 0 6px color-mix(in oklch, var(--primary) 55%, transparent);
+  animation: drawer-chip-accent 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-side="right"] .drawer-chip-accent { right: 2px; }
+[data-side="left"] .drawer-chip-accent { left: 2px; }
+/* Icon-only chips. The name shows in a tooltip (.drawer-tip) on hover or focus. */
+.drawer-chip { display: grid; place-items: center; width: 100%; padding: 9px 0; }
+/* Tab state: amber on a warning, red on an error, with a small "!" badge. Shown in
+   the state colour even on the active tab, so a problem never hides behind orange. */
+.drawer-chip[data-level="warn"] { color: var(--warn); }
+.drawer-chip[data-level="error"] { color: var(--bad); }
+.drawer-chip-badge {
+  position: absolute; top: 4px; right: 4px; width: 11px; height: 11px; border-radius: 50%;
+  display: grid; place-items: center; font: 800 8px/1 Inter, system-ui, sans-serif;
+  box-shadow: 0 0 0 1.5px var(--raised); pointer-events: none;
+}
+.drawer-chip[data-active] .drawer-chip-badge { box-shadow: 0 0 0 1.5px var(--panel); }
+.drawer-chip-badge[data-level="warn"] { background: var(--warn); color: oklch(0.2 0.05 80); }
+.drawer-chip-badge[data-level="error"] { background: var(--bad); color: #fff; }
+.drawer-chip-badge[data-level="ok"] { top: 6px; right: 6px; width: 6px; height: 6px; background: var(--ok); }
+.drawer-chip-count {
+  position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
+  display: grid; place-items: center; font: 700 9.5px/1 Inter, system-ui, sans-serif; font-style: normal;
+  background: var(--bad); color: #fff; box-shadow: 0 0 0 1.5px var(--raised); pointer-events: none;
+}
+.drawer-chip-count[data-none] { top: 5px; right: 5px; min-width: 7px; width: 7px; height: 7px; padding: 0; }
+.drawer-rail-track[data-open] .drawer-chip-count { box-shadow: 0 0 0 1.5px var(--panel); }
+.drawer-tip {
+  position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--fg);
+  font-size: 11px; font-weight: 500; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  animation: drawer-fade 120ms ease-out;
+}
+.drawer-tip small { font-size: 10.5px; font-weight: 500; }
+.drawer-tip small[data-level="warn"] { color: var(--warn); }
+.drawer-tip small[data-level="error"] { color: var(--bad); }
+.drawer-tip small[data-level="ok"] { color: var(--ok); }
+/* With its drawer open, the rail becomes a full-height spine on the drawer's outer edge:
+   one surface, no map between them. The icons stay where they were (centred), the
+   floating rail's border, shadow and corners drop away, and the active tab is a soft
+   orange tint with the accent on the edge that meets the drawer. */
+.drawer-rail-track[data-open] {
+  width: var(--rail-w); padding: 0; pointer-events: auto; background: var(--panel);
+  transition: background-color 160ms ease;
+}
+.drawer-rail-track[data-side="right"][data-open] { border-left: 1px solid color-mix(in oklch, var(--fg) 6%, transparent); }
+.drawer-rail-track[data-side="left"][data-open] { border-right: 1px solid color-mix(in oklch, var(--fg) 6%, transparent); }
+.drawer-rail-track[data-open] .drawer-rail { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.drawer-rail-track[data-open] .drawer-chip { border-radius: 0; margin: 0; padding-left: 0; padding-right: 0; }
+.drawer-rail-track[data-open] .drawer-chip::before { opacity: 0; }
+.drawer-rail-track[data-open] .drawer-chip[data-active] { background: color-mix(in oklch, var(--primary) 12%, var(--panel)); box-shadow: none; }
+.drawer-rail-track[data-open] .drawer-chip[data-filled] { background: transparent; color: var(--primary); }
+.drawer-rail-track[data-open] .drawer-chip-accent { top: 6px; bottom: 6px; }
+.drawer-rail-track[data-side="right"][data-open] .drawer-chip-accent { left: 0; right: auto; }
+.drawer-rail-track[data-side="left"][data-open] .drawer-chip-accent { right: 0; left: auto; }
+.drawer-rail-track[data-open] .drawer-chip-badge { box-shadow: 0 0 0 1.5px var(--panel); }
+/* The drawer slides out of its chip when it opens; switching drawers cross-fades the body. */
+.drawer-panel { animation: drawer-in 190ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.drawer-panel[data-side="left"] { --drawer-from: -14px; }
+.drawer-body { animation: drawer-fade 140ms ease-out; }
+@keyframes drawer-in { from { transform: translateX(var(--drawer-from, 14px)); opacity: 0; } }
+@keyframes drawer-fade { from { opacity: 0; } }
+@keyframes drawer-chip-accent { from { transform: scaleY(0.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .drawer-chip { transition: none; }
+  .drawer-chip-accent, .drawer-panel, .drawer-body, .drawer-tip { animation: none; }
+}
+
+/* Why a drawer's tab is amber or red: a compact list at the top of the drawer. */
+.drawer-issues {
+  margin: 8px 10px 2px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in oklch, var(--warn) 45%, transparent);
+  background: color-mix(in oklch, var(--warn) 8%, transparent);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.drawer-issues[data-level="error"] {
+  border-color: color-mix(in oklch, var(--bad) 50%, transparent);
+  background: color-mix(in oklch, var(--bad) 8%, transparent);
+}
+.drawer-issues li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 8px;
+}
+.drawer-issues li + li { border-top: 1px solid color-mix(in oklch, var(--line) 60%, transparent); }
+.drawer-issues li > svg { flex: none; margin-top: 1px; }
+.drawer-issues li[data-level="warn"] > svg { color: var(--warn); }
+.drawer-issues li[data-level="error"] > svg { color: var(--bad); }
+.drawer-issue-act {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+}
+.drawer-issue-act:hover { text-decoration: underline; }
+
+/* Status drawer: virtualised rows and group headers (components/StatusDrawer.tsx). */
+.status-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel);
+}
+.status-head:hover { color: var(--fg); }
+.status-head-stuck {
+  top: 0;
+  z-index: 2;
+  height: 26px;
+  padding-top: 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--line), transparent 40%);
+  box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.6);
+}
+.status-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 30px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.status-row:hover { background: color-mix(in oklch, var(--fg), transparent 95%); color: var(--fg); }
+.status-value {
+  color: var(--fg);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-value[data-level="warn"] { color: var(--warn); }
+.status-value[data-level="crit"] { color: var(--bad); }
+.status-value.status-text { font-family: inherit; }
+.status-unit {
+  width: 34px;
+  flex-shrink: 0;
+  font-size: 10.5px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.status-pin {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--dim);
+  opacity: 0;
+}
+.status-row:hover .status-pin, .status-pin:focus-visible { opacity: 1; }
+.status-pin:hover { color: var(--fg); background: color-mix(in oklch, var(--fg), transparent 92%); }
+.status-pin-on, .status-row:hover .status-pin-on { opacity: 1; color: var(--primary); }
+
+/* A setting the command palette jumped to (lib/settingsIndex.ts). */
+@keyframes setting-flash {
+  0%, 30% { background: var(--primary-soft); box-shadow: inset 2px 0 0 var(--primary); }
+  100% { background: transparent; box-shadow: inset 2px 0 0 transparent; }
+}
+[data-flash] { animation: setting-flash 1.8s ease-out; }
+/* Survey area handles on the Plan map */
+.mvx-preview-ghost { opacity: 0.9; transform-origin: 50% 50%; filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.9)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)); pointer-events: none; }
+.mvx-preview-ghost svg { display: block; }
+.mvx-survey-h { width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; cursor: grab; }
+.mvx-survey-vertex { background: #f97316; border: 2px solid #0a0a0a; box-shadow: 0 0 0 1px #f97316; }
+.mvx-survey-mid { background: #0a0a0acc; border: 1.5px solid #f97316; }
+.mvx-survey-center { background: #0a0a0a; border: 2px solid #f97316; border-radius: 3px; }
+.mvx-survey-radius { background: #22d3ee; border: 2px solid #0a0a0a; }
+.mvx-survey-h:hover { transform: scale(1.25); }
+/* Landing pattern handles and labels on the Plan map */
+.mvx-landing-land { background: #22d3ee; border: 2px solid #0a0a0a; border-radius: 3px; transform: rotate(45deg); }
+.mvx-landing-loiter { background: #0a0a0a; border: 2.5px solid #f97316; }
+/* Package delivery drop point on the Plan map */
+.mvx-delivery-h { width: 24px; height: 24px; box-sizing: border-box; border-radius: 6px; display: grid; place-items: center; background: #0a0a0a; border: 2px solid #f97316; color: #f97316; cursor: grab; box-shadow: 0 2px 6px #0008; }
+.mvx-delivery-h:hover { transform: scale(1.12); }
+.mvx-delivery-m { position: relative; cursor: pointer; }
+.mvx-delivery-n { position: absolute; top: -8px; inset-inline-end: -9px; min-width: 14px; height: 13px; padding: 0 3px; border-radius: 7px; background: #f97316; color: #0a0a0a; font: 800 9px/13px Inter, sans-serif; text-align: center; }
+.mvx-landing-label { position: absolute; transform: translate(-50%, 12px); white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: #0a0a0ad9; border: 1px solid #ffffff1f; color: #e5e5e5; font-family: Inter, sans-serif; font-weight: 600; font-size: 10.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* OSD editor (views/setup/hardware/OsdCanvas.tsx): a sample camera frame with
+   the screen's character grid. Sizes come from the frame (container units). */
+.osd-frame { position: relative; width: 100%; overflow: hidden; border-radius: 6px; container-type: size; outline: none; user-select: none; touch-action: none; background: #2c3420; }
+.osd-frame:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
+.osd-scene { position: absolute; inset: 0; background:
+  linear-gradient(180deg, #5d87b5 0%, #a9c3d9 46%, #d9d4c4 56%, #6f7a52 57%, #4a5634 72%, #2c3420 100%); }
+.osd-scene::after { content: ""; position: absolute; inset: 57% 0 0 0; background:
+  radial-gradient(ellipse at 30% 10%, rgb(160 150 100 / 45%), transparent 40%),
+  radial-gradient(ellipse at 75% 35%, rgb(90 100 60 / 55%), transparent 35%),
+  repeating-linear-gradient(100deg, transparent 0 7%, rgb(0 0 0 / 7%) 7% 14%); }
+.osd-grid { position: absolute; inset: 0; pointer-events: none; background-image:
+  linear-gradient(to right, rgb(255 255 255 / 9%) 1px, transparent 1px),
+  linear-gradient(to bottom, rgb(255 255 255 / 9%) 1px, transparent 1px); }
+.osd-it { position: absolute; display: flex; align-items: center; white-space: nowrap; overflow: visible;
+  font-family: var(--font-mono); font-weight: 700; font-size: min(calc(100cqh / var(--osd-rows) * 0.92), calc(100cqw / var(--osd-cols) * 1.55)); line-height: 1;
+
+  color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000; border-radius: 2px; cursor: grab; }
+.osd-ch { flex: none; width: calc(100cqw / var(--osd-cols)); text-align: center; }
+.osd-thumb .osd-it { cursor: default; }
+.osd-frame:not(.osd-thumb) .osd-it:hover { outline: 1px dashed rgb(255 255 255 / 55%); }
+.osd-it.osd-clash { outline: 1px solid var(--warn); }
+.osd-it.osd-sel { outline: 1.5px solid var(--primary); background: color-mix(in oklch, var(--primary), transparent 78%); }
+.osd-widget { justify-content: center; }
+.osd-horizon { display: block; width: 100%; height: 2px; background: #fff; box-shadow: 0 0 0 1px #000; position: relative; }
+.osd-horizon::before, .osd-horizon::after { content: ""; position: absolute; top: -4px; width: 2px; height: 10px; background: #fff; box-shadow: 0 0 0 1px #000; left: 40%; }
+.osd-horizon::after { left: 60%; }
+.osd-tag { position: absolute; display: flex; align-items: center; gap: 4px; margin-left: 5px; pointer-events: none; }
+.osd-tag > * { font-size: 10px; line-height: 14px; padding: 0 4px; border-radius: 3px; background: var(--primary); color: var(--primary-fg); }
+.osd-tag > .num { background: rgb(0 0 0 / 70%); color: #fff; font-family: var(--font-mono); }
+
+/* Tap to aim: a ring that grows and fades where the video was clicked. */
+@keyframes tap-aim-ring {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(1.4); opacity: 0; }
+}
+.tap-aim-ring { animation: tap-aim-ring 650ms ease-out forwards; }
+/* Airports and the airspace-under-the-cursor tooltip (airspaceLayer.ts). */
+.mvx-apt { position: relative; line-height: 0; }
+.mvx-apt svg { display: block; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.mvx-apt span {
+  position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); white-space: nowrap; line-height: 1.3;
+  padding: 0 4px; border-radius: 3px; background: rgba(10, 10, 10, 0.7); color: #e9d5ff; font-weight: 700; font-size: 9.5px; font-family: Inter, sans-serif; pointer-events: none;
+}
+.mvx-astip.leaflet-tooltip {
+  padding: 4px 7px; font-weight: 500; font-size: 11px; font-family: Inter, sans-serif; line-height: 1.5; pointer-events: none;
+  background: rgba(10, 10, 10, 0.9); color: #f2f2f2; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.mvx-astip.leaflet-tooltip::before { display: none; }
+.mvx-astip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-inline-end: 5px; vertical-align: -0.5px; }
+.mvx-astip b { font-weight: 700; }
+.mvx-astip .num { color: #a3a3a3; font-variant-numeric: tabular-nums; margin-inline-start: 4px; }
+
+/* 3D view (components/map3d): the 2D map's controls hide under it; Cesium's credits sit small at the bottom right. */
+.mvx-3d-on .leaflet-control-container {
+  display: none;
+}
+.mvx-3d .cesium-widget,
+.mvx-3d .cesium-widget canvas {
+  width: 100%;
+  height: 100%;
+}
+.mvx-3d-credits .cesium-credit-textContainer,
+.mvx-3d-credits .cesium-credit-logoContainer {
+  display: inline;
+}
+.mvx-3d-credits .cesium-credit-logoContainer img {
+  height: 14px;
+  vertical-align: middle;
+}
+.mvx-3d-credits a {
+  color: inherit;
+}
+
+/* View only (lib/platform.ts): action controls stay visible but greyed out; the press is stopped in script. */
+html[data-view-only] [data-action] {
+  opacity: 0.4;
+  filter: grayscale(1);
+  cursor: not-allowed !important;
+}
+html[data-view-only] [data-action] * { cursor: not-allowed !important; }
+
+/* Phone and tablet: no hover, fingers instead of a mouse. Bigger hit areas, no text selection on long press. */
+html[data-mobile] body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+html[data-mobile] input, html[data-mobile] textarea { -webkit-user-select: text; user-select: text; }
+html[data-mobile] [data-flight-strip] button[data-strip] { width: 56px; height: 52px; }
+html[data-mobile] .btn { min-height: 36px; }
+html[data-mobile] [data-touch] { min-height: 32px; min-width: 32px; }
+/* Touch has no hover: the floating panels' drag handle is always shown, and bigger. */
+html[data-mobile] [data-drag-handle] { opacity: 1; height: 22px; top: -12px; }
+/* The app is one fixed screen: the page itself never scrolls or bounces (scrolling happens inside panels). */
+html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; inset: 0; height: 100%; width: 100%; }
+
+/*
+  Resize edges (drawers, message log, Plan mission dock). The edge is a wide, invisible hit area
+  on the panel border with a grip pill in its middle. The pill has its own background, border and
+  shadow so it reads on the panel, on the map and in both themes; hover, focus and dragging turn
+  it and a line along the whole edge to the accent colour.
+*/
+.resize-edge { position: absolute; z-index: 10; touch-action: none; }
+.resize-edge[data-axis="x"] { top: 0; bottom: 0; width: 12px; cursor: col-resize; }
+.resize-edge[data-axis="y"] { left: 0; right: 0; height: 12px; cursor: row-resize; }
+.resize-edge:focus-visible { outline: none; }
+/* The accent line along the edge, shown while hovering or dragging. */
+.resize-edge::before {
+  content: ""; position: absolute; background: var(--primary); opacity: 0; transition: opacity 120ms;
+}
+.resize-edge[data-axis="x"]::before { top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; }
+.resize-edge[data-axis="y"]::before { left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; }
+.resize-grip {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  border-radius: 999px; background: var(--raised);
+  border: 1px solid color-mix(in oklab, var(--fg) 28%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: background-color 120ms, border-color 120ms, width 120ms, height 120ms;
+}
+.resize-edge[data-axis="x"] .resize-grip { width: 8px; height: 40px; flex-direction: column; }
+.resize-edge[data-axis="y"] .resize-grip { height: 8px; width: 40px; flex-direction: row; }
+.resize-grip > i { display: block; width: 3px; height: 3px; border-radius: 50%; background: var(--muted); }
+.resize-edge:hover::before, .resize-edge:focus-visible::before, .resize-edge[data-active]::before { opacity: 0.55; }
+.resize-edge:hover .resize-grip, .resize-edge:focus-visible .resize-grip, .resize-edge[data-active] .resize-grip {
+  background: var(--primary); border-color: var(--primary);
+}
+.resize-edge[data-axis="x"]:hover .resize-grip, .resize-edge[data-axis="x"]:focus-visible .resize-grip, .resize-edge[data-axis="x"][data-active] .resize-grip { height: 52px; }
+.resize-edge[data-axis="y"]:hover .resize-grip, .resize-edge[data-axis="y"]:focus-visible .resize-grip, .resize-edge[data-axis="y"][data-active] .resize-grip { width: 52px; }
+.resize-edge:hover .resize-grip > i, .resize-edge:focus-visible .resize-grip > i, .resize-edge[data-active] .resize-grip > i { background: var(--primary-fg); }
+@media (prefers-reduced-motion: reduce) {
+  .resize-edge::before, .resize-grip { transition: none; }
+}
+
+/* Joystick page drawings (views/setup/joystick/ControllerView.tsx). Parts light up while pressed. */
+.joy-draw { --joy-edge: color-mix(in srgb, var(--fg) 28%, transparent); user-select: none; }
+.joy-draw .joy-body { fill: var(--panel); stroke: var(--joy-edge); stroke-width: 1.5; }
+.joy-draw .joy-part, .joy-draw .joy-well, .joy-draw .joy-grip { fill: var(--raised); stroke: var(--joy-edge); cursor: pointer; }
+.joy-draw .joy-grip { fill: color-mix(in srgb, var(--raised) 85%, var(--panel)); stroke-width: 1.5; }
+.joy-draw .joy-well { fill: var(--bg); }
+.joy-draw :is(.joy-part, .joy-well, .joy-grip):hover { stroke: var(--primary); }
+.joy-draw :is(.joy-part, .joy-well, .joy-grip)[data-sel="true"] { stroke: var(--primary); stroke-width: 2; }
+.joy-draw .joy-part[data-on="true"] { fill: var(--primary); stroke: var(--primary-fg); }
+.joy-draw .joy-ring { fill: none; stroke: transparent; stroke-width: 3; cursor: pointer; }
+.joy-draw .joy-ring[data-on="true"], .joy-draw .joy-ring[data-sel="true"] { stroke: var(--primary); }
+.joy-draw .joy-cross { stroke: color-mix(in srgb, var(--fg) 12%, transparent); pointer-events: none; }
+.joy-draw .joy-cap { fill: var(--raised); stroke: var(--primary); stroke-width: 2; pointer-events: none; }
+.joy-draw .joy-fill { fill: var(--primary); pointer-events: none; opacity: 0.15; }
+.joy-draw .joy-lever { stroke: var(--muted); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
+.joy-draw .joy-lever[data-on="true"] { stroke: var(--primary); }
+.joy-draw .joy-needle { stroke: var(--primary); stroke-width: 2; pointer-events: none; }
+.joy-draw .joy-screen { fill: var(--bg); stroke: var(--joy-edge); }
+.joy-draw .joy-twist { fill: none; stroke: color-mix(in srgb, var(--primary) 70%, transparent); stroke-width: 2.5; cursor: pointer; }
+.joy-draw .joy-twist[data-sel="true"] { stroke: var(--primary); stroke-width: 3.5; }
+.joy-draw .joy-twist-head { fill: var(--primary); }
+.joy-draw .joy-text { fill: var(--muted); font-size: 10px; font-weight: 700; pointer-events: none; }
+.joy-draw .joy-lead { fill: none; stroke: color-mix(in srgb, var(--fg) 20%, transparent); }
+.joy-draw .joy-lead[data-sel="true"] { stroke: var(--primary); stroke-width: 1.5; }
+.joy-draw .joy-anchor { fill: color-mix(in srgb, var(--fg) 55%, transparent); pointer-events: none; }
+.joy-callout { height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 2px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+.joy-callout[data-sel="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.joy-row { display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 3px; border-radius: 4px; font-size: 11.5px; text-align: start; min-width: 0; }
+.joy-row > span:last-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.joy-row:hover { background: var(--raised); }
+.joy-row[data-sel="true"] > span:last-child { color: var(--primary); font-weight: 600; }
+.joy-callout[data-side="L"] .joy-row { flex-direction: row-reverse; text-align: end; }
+.joy-key { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font-size: 10px; font-weight: 700; background: var(--raised); color: var(--fg); border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); flex: none; }
+.joy-key[data-on="true"], .joy-key.joy-key-on { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+.joy-chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--line); font-size: 11px; max-width: 260px; }
+.joy-chip b { font-weight: 600; white-space: nowrap; }
+.joy-chip span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.joy-chip[data-on="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.joy-chip[data-sel="true"] { border-color: var(--primary); }
+.joy-tile { display: block; text-align: start; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.joy-tile[data-sel="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.joy-btn-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 76px; padding: 3px 0; border-radius: 6px; }
+.joy-btn-tile[data-sel="true"] { background: var(--primary-soft); }
+.joy-round { width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; background: var(--raised); color: var(--muted); border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent); }
+.joy-round[data-on="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+.joy-curve .joy-curve-bg { fill: var(--bg); stroke: var(--line); }
+.joy-curve .joy-curve-dz { fill: color-mix(in srgb, var(--fg) 7%, transparent); }
+.joy-curve .joy-curve-axis { stroke: color-mix(in srgb, var(--fg) 12%, transparent); }
+.joy-curve .joy-curve-line { fill: none; stroke: var(--primary); stroke-width: 1.5; }
+.joy-curve .joy-curve-dot { fill: var(--primary-fg); stroke: var(--primary); stroke-width: 1.5; }
+.joy-draw .joy-part[data-on="true"] + .joy-text { fill: var(--primary-fg); }
+
+/* Mission preview timeline: the track's colours are what the vehicle does when (MissionPreview.tsx). */
+.mvx-preview-range { appearance: none; -webkit-appearance: none; height: 6px; border-radius: 3px; background-color: var(--color-line, #333); background-size: 100% 100%; cursor: pointer; display: block; }
+.mvx-preview-range::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 16px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px #0a0a0a, 0 0 4px rgba(0, 0, 0, 0.6); }
+.mvx-preview-range::-moz-range-thumb { width: 4px; height: 16px; border: none; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px #0a0a0a; }

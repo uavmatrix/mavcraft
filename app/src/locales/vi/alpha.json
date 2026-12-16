@@ -1,0 +1,6 @@
+{
+  "title": "Chế độ bầy đàn đang thử nghiệm alpha",
+  "body": "Chế độ bầy đàn của {{appName}} đang ở giai đoạn alpha. Có thể gặp lỗi. Hãy thử khi chưa lắp cánh quạt hoặc ở khu vực an toàn. Luôn có phi công sẵn sàng điều khiển thủ công từng phương tiện. Các cơ chế failsafe của mỗi phương tiện vẫn có hiệu lực.",
+  "dontShow": "Không hiện lại",
+  "ok": "Đã hiểu"
+}

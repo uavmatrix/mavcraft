@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} waiting",
+  "lost": "{{count}} lost",
+  "armed": "{{count}} armed",
+  "disconnectAll": "Disconnect all",
+  "filter": "Filter vehicles",
+  "noMatch": "No vehicle matches",
+  "cameras": "Cameras",
+  "more": "More",
+  "copyId": "Copy Connect ID",
+  "link": "Link",
+  "route": "Route",
+  "sysid": "System {{sysid}}",
+  "loss": "{{pct}}% loss",
+  "rename": "Rename",
+  "renameHint": "Double-click to rename",
+  "linkCount_one": "{{count}} link",
+  "linkCount_other": "{{count}} links",
+  "waitingMany": "Links open, waiting for vehicles…"
+}

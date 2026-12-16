@@ -1,0 +1,18 @@
+{
+  "title": "Diagnostica",
+  "help": "Qualcosa non funziona? Scarica un file di diagnostica e invialo al supporto. Contiene il log dell'app, i rapporti sui crash, i dati di sistema e di connessione e le tue impostazioni senza chiavi, token e password. Non viene inviato nulla: scegli tu dove salvarlo e a chi darlo.",
+  "download": "Scarica diagnostica…",
+  "saving": "Salvataggio…",
+  "saved": "Diagnostica salvata: {{path}}",
+  "includeFlight": "Includi il log di volo più recente (tlog)",
+  "crashHelp": "È stato salvato un rapporto sul crash. Scarica la diagnostica e invia il file al supporto, così possiamo correggerlo.",
+  "verbose": "Log dettagliato",
+  "verboseHelp": "Registra molti più dettagli. Attivalo, riproduci il problema, poi scarica la diagnostica. Resta attivo dopo il riavvio.",
+  "forced": "Impostato da RUST_LOG mentre l'app è in esecuzione.",
+  "appLog": "Log dell'app",
+  "counts": "Dall'avvio: {{warnings}} avvisi, {{errors}} errori",
+  "showLog": "Mostra",
+  "hideLog": "Nascondi",
+  "onlyProblems": "Solo avvisi ed errori",
+  "empty": "Ancora nulla nel log."
+}

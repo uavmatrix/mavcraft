@@ -1,0 +1,51 @@
+name: Release Drafter
+
+# Keeps the draft GitHub Release up to date and works out the next version.
+#   - On pushes to main (a merged PR lands there) it adds the PR to the draft.
+#   - On pull requests from branches of this repository it labels the PR from
+#     its title (feat:, fix:, docs:, chore: ...), which sorts the release notes.
+# Pull requests from forks are skipped: they get a read-only token, and this
+# workflow never uses pull_request_target or checks out PR code.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update_release_draft:
+    if: github.repository == 'uavmatrix/mavcraft' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Update release draft
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  label_pr:
+    # Dependabot PRs get a read-only token, so they are skipped like forks.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Label the PR from its title
+        uses: release-drafter/release-drafter/autolabeler@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          # Read the config from main, not the PR's merge ref: that ref is gone
+          # once a PR is merged (PRs here are often merged within seconds), and
+          # a PR can't change its own labelling rules.
+          config-name: release-drafter.yml@main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

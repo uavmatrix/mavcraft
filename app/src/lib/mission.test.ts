@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import { distanceM } from "./geo";
+import { CMD, isNavWithPosition, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, withCommand, withTakeoff } from "./mission";
+import type { MissionItem } from "./core";
+
+describe("mission helpers", () => {
+  it("renumbers items", () => {
+    const items = renumber([newWaypoint(5, 1, 1, 10), newWaypoint(9, 2, 2, 10)]);
+    expect(items.map((i) => i.seq)).toEqual([0, 1]);
+  });
+  it("RTL has no position", () => {
+    const rtl = withCommand(newWaypoint(1, 59.9, 10.7, 30), CMD.NAV_RETURN_TO_LAUNCH);
+    expect(isNavWithPosition(rtl)).toBe(false);
+    expect(rtl.x).toBe(0);
+  });
+  it("measures the path", () => {
+    const items = [newWaypoint(0, 1, 0, 0), newWaypoint(1, 1, 0.001, 10)];
+    expect(pathLength(items, distanceM)).toBeCloseTo(111.2, -1);
+  });
+});
+
+import { legs, missingPosition, movedTo, moveRows, waypointAfter } from "./mission";
+
+describe("waypoint grid", () => {
+  const home = newWaypoint(0, 59.9, 10.7, 0, 0);
+  const a = newWaypoint(1, 59.9, 10.702, 30);
+  const b = newWaypoint(2, 59.901, 10.702, 50);
+  it("computes legs with gradient and ETA", () => {
+    const L = legs([home, a, b], 10);
+    expect(L[1].dist).toBeGreaterThan(100);
+    expect(L[2].dist).toBeCloseTo(111, -1);
+    expect(L[2].grad).toBeCloseTo((20 / 111) * 100, -1);
+    expect(L[2].az).toBeCloseTo(0, 0);
+    expect(L[2].eta!).toBeGreaterThan(L[1].eta!);
+  });
+  it("moves rows but never home", () => {
+    const c = newWaypoint(3, 1, 1, 1);
+    const out = moveRows([home, a, b, c], [3], 1);
+    expect(out.map((x) => x.y)).toEqual([10.7, 1, 10.702, 10.702]);
+    expect(out.map((x) => x.seq)).toEqual([0, 1, 2, 3]);
+    expect(moveRows([home, a, b], [1], 0)[0]).toEqual(home);
+  });
+  it("moves a row up past the one before it, RTL included", () => {
+    const c = newWaypoint(3, 1, 1, 1);
+    const rtl = { ...newWaypoint(4, 0, 0, 0), command: CMD.NAV_RETURN_TO_LAUNCH, frame: 2 };
+    const out = moveRows([home, a, b, c, rtl], [4], 3);
+    expect(out.map((x) => x.command)).toEqual([16, 16, 16, CMD.NAV_RETURN_TO_LAUNCH, 16]);
+    expect(out.map((x) => x.seq)).toEqual([0, 1, 2, 3, 4]);
+    // and down to the very end
+    expect(moveRows([home, a, b, c], [1], 4).map((x) => x.y)).toEqual([10.7, 10.702, 1, 10.702]);
+  });
+  it("keeps DO_JUMP pointing at the same item after a move", () => {
+    const c = newWaypoint(3, 1, 1, 1);
+    const jump = { ...newWaypoint(4, 0, 0, 0), command: CMD.DO_JUMP, frame: 2, param1: 2, param2: 3 };
+    const out = moveRows([home, a, b, c, jump], [3], 1);
+    expect(out[4].param1).toBe(3); // b moved from 2 to 3
+    expect(out[out[4].param1].y).toBe(b.y);
+  });
+  it("says where moved rows land, or null for a drop that changes nothing", () => {
+    expect(movedTo(8, [7], 6)).toEqual([6]);
+    expect(movedTo(8, [7], 7)).toBeNull();
+    expect(movedTo(8, [7], 8)).toBeNull();
+    expect(movedTo(8, [2], 8)).toEqual([7]);
+    expect(movedTo(8, [3, 4], 1)).toEqual([1, 2]);
+    expect(movedTo(8, [3, 4], 5)).toBeNull();
+    expect(movedTo(8, [3], 0)).toEqual([1]); // never above home
+    expect(movedTo(8, [0], 3)).toBeNull(); // home doesn't move
+  });
+  it("flags waypoints with no position, not land-here or RTL", () => {
+    expect(missingPosition(newWaypoint(1, 0, 0, 30))).toBe(true);
+    expect(missingPosition(a)).toBe(false);
+    expect(missingPosition(withCommand(newWaypoint(1, 0, 0, 0), CMD.NAV_LAND))).toBe(false);
+    expect(missingPosition(withCommand(newWaypoint(1, 0, 0, 0), CMD.NAV_RETURN_TO_LAUNCH))).toBe(false);
+  });
+  it("puts a waypoint with nothing to go by at the fallback, never 0,0", () => {
+    const bare = newWaypoint(0, 0, 0, 0);
+    expect(waypointAfter([bare], 0, 30, 3).x).toBe(0);
+    const w = waypointAfter([bare], 0, 30, 3, { lat: 59.91, lon: 10.75 });
+    expect([w.x, w.y]).toEqual([59.91, 10.75]);
+  });
+  it("inserts halfway", () => {
+    const w = waypointAfter([home, a, b], 1, 30, 3);
+    expect(w.x).toBeCloseTo(59.9005, 4);
+    expect(w.z).toBe(30);
+  });
+  it("says what PX4's MIS_TKO_LAND_REQ still wants", () => {
+    const home = newWaypoint(0, 47.39, 8.54, 0);
+    const wp = newWaypoint(1, 47.4, 8.54, 60);
+    const takeoff = withCommand(newWaypoint(1, 47.391, 8.54, 40), CMD.NAV_TAKEOFF);
+    const land = withCommand(newWaypoint(3, 47.39, 8.54, 0), CMD.NAV_LAND);
+    expect(px4MissionNeeds(undefined, [home, wp])).toBeNull();
+    expect(px4MissionNeeds(0, [home, wp])).toBeNull();
+    expect(px4MissionNeeds(2, [home])).toBeNull(); // nothing planned yet
+    expect(px4MissionNeeds(2, [home, wp])).toBe("landing"); // fixed-wing default
+    expect(px4MissionNeeds(2, [home, wp, land])).toBeNull();
+    expect(px4MissionNeeds(1, [home, wp])).toBe("takeoff");
+    expect(px4MissionNeeds(3, [home, wp])).toBe("both");
+    expect(px4MissionNeeds(3, [home, takeoff, wp])).toBe("landing");
+    expect(px4MissionNeeds(4, [home, wp])).toBeNull();
+    expect(px4MissionNeeds(4, [home, takeoff, wp])).toBe("landing");
+    expect(px4MissionNeeds(4, [home, takeoff, wp, land])).toBeNull();
+  });
+});
+
+describe("missingTakeoff", () => {
+  const it_ = (command: number, x = 0, y = 0, z = 30, frame = 3): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
+  const home = it_(16, 58.29, 8.29, 0, 0);
+  const plan = [home, it_(16, 58.29, 8.29), it_(16, 58.293, 8.304)];
+  it("flags aircraft missions that start without one", () => {
+    expect(missingTakeoff(plan, "ardupilot", "copter")).toBe(true);
+    expect(missingTakeoff(plan, null, null)).toBe(true);
+    expect(missingTakeoff(plan, "ardupilot", "rover")).toBe(false);
+    expect(missingTakeoff(plan, "px4", "copter")).toBe(false);
+    expect(missingTakeoff(plan, "inav", "plane")).toBe(false);
+    expect(missingTakeoff([home], "ardupilot", "copter")).toBe(false);
+    // A speed change before the takeoff is fine; the first nav item counts.
+    expect(missingTakeoff([home, it_(178, 0, 0, 0, 2), it_(22), ...plan.slice(1)], "ardupilot", "copter")).toBe(false);
+  });
+  it("adds a takeoff to the first waypoint's height", () => {
+    const next = withTakeoff(plan, "ardupilot");
+    expect(next.map((x) => x.command)).toEqual([16, 22, 16, 16]);
+    expect(next[1].z).toBe(30);
+    expect(next.map((x) => x.seq)).toEqual([0, 1, 2, 3]);
+    expect(missingTakeoff(next, "ardupilot", "copter")).toBe(false);
+  });
+  it("keeps DO_JUMP on the row it pointed at", () => {
+    const jump: MissionItem = { ...it_(CMD.DO_JUMP, 0, 0, 0, 2), param1: 2, param2: 3 };
+    const next = withTakeoff([...plan, jump], "ardupilot");
+    expect(next[4]).toMatchObject({ command: CMD.DO_JUMP, param1: 3, param2: 3 });
+    expect(next[3]).toMatchObject({ x: 58.293 });
+  });
+});
+
+describe("withTakeoff on a QuadPlane", () => {
+  it("adds a VTOL takeoff", () => {
+    const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 58.29, y: 8.29, z: 0 };
+    const wp: MissionItem = { ...home, seq: 1, frame: 3, x: 58.3, z: 40 };
+    expect(withTakeoff([home, wp], "ardupilot", true)[1]).toMatchObject({ command: 84, z: 40 });
+  });
+});

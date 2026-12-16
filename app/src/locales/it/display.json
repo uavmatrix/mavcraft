@@ -1,0 +1,5 @@
+{
+  "scale": "Dimensione dell'interfaccia",
+  "scaleHelp": "Include tutte le finestre, la mappa e l'HUD. Ctrl + e Ctrl − la cambiano, Ctrl 0 la ripristina.",
+  "custom": "Personalizzata"
+}

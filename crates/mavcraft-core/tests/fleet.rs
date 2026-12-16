@@ -1,0 +1,1343 @@
+//! Multi-vehicle tests: several simulators, each on its own UDP port, like a
+//! fleet of drones that each send to their own port on the ground station.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use mavcraft_core::fleet::{FleetAction, FleetStep, ForgetOutcome};
+use mavcraft_core::mission::{MissionItem, FRAME_GLOBAL};
+use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
+use mavcraft_sim::{fleet_home, Sim, SimOptions};
+
+type Events = Arc<Mutex<Vec<CoreEvent>>>;
+type TimedSteps = Arc<Mutex<Vec<(Instant, u64, u8, FleetStep)>>>;
+
+fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while t.elapsed() < timeout {
+        if f() {
+            return;
+        }
+        sleep(Duration::from_millis(50));
+    }
+    panic!("timed out waiting for {what}");
+}
+
+fn udp(port: u16) -> LinkConfig {
+    LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port,
+    }
+}
+
+fn sim(port: u16, sysid: u8, index: usize) -> Sim {
+    Sim::start_with(
+        &format!("udpout:127.0.0.1:{port}"),
+        SimOptions {
+            sysid,
+            home: fleet_home(index),
+            px4: false,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+}
+
+fn gcs() -> (Gcs, Events) {
+    let events: Events = Arc::new(Mutex::new(Vec::new()));
+    let ev = events.clone();
+    (
+        Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e))),
+        events,
+    )
+}
+
+/// Per-vehicle final step of a job: "done", "skipped:<why>" or "failed:<why>".
+fn job_results(events: &Events, job: u64) -> BTreeMap<u8, String> {
+    let mut out = BTreeMap::new();
+    for e in events.lock().unwrap().iter() {
+        if let CoreEvent::FleetJob(j) = e {
+            if j.job != job {
+                continue;
+            }
+            match &j.step {
+                FleetStep::Done => {
+                    out.insert(j.sysid, "done".to_string());
+                }
+                FleetStep::Skipped { reason } => {
+                    out.insert(j.sysid, format!("skipped:{reason}"));
+                }
+                FleetStep::Failed { reason, .. } => {
+                    out.insert(j.sysid, format!("failed:{reason}"));
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+fn wait_job(events: &Events, job: u64, n: usize, timeout: Duration) -> BTreeMap<u8, String> {
+    wait_until("job results", timeout, || {
+        job_results(events, job).len() >= n
+    });
+    job_results(events, job)
+}
+
+/// Three simulators on three links, all paired.
+fn fleet3(base: u16) -> (Vec<Sim>, Gcs, Events) {
+    let (gcs, events) = gcs();
+    gcs.pair_trusted(&[1, 2, 3]);
+    gcs.connect(&udp(base)).unwrap();
+    gcs.add_link(&udp(base + 1)).unwrap();
+    gcs.add_link(&udp(base + 2)).unwrap();
+    let sims = vec![sim(base, 1, 0), sim(base + 1, 2, 1), sim(base + 2, 3, 2)];
+    wait_until("three vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 3
+    });
+    wait_until("an active vehicle", Duration::from_secs(5), || {
+        gcs.target().0 != 0
+    });
+    (sims, gcs, events)
+}
+
+#[test]
+fn fleet_flight_with_staggered_rtl() {
+    let (_sims, gcs, events) = fleet3(14810);
+    assert_eq!(gcs.link_urls().len(), 3);
+    let fleet = gcs.fleet();
+    assert_eq!(fleet.iter().filter(|v| v.active).count(), 1);
+    assert!(fleet.iter().all(|v| v.link.starts_with("udpin:127.0.0.1:")));
+
+    // Each vehicle is commanded on its own and confirms on its own.
+    let job = gcs.fleet_run(FleetAction::Arm, vec![1, 2, 3]).unwrap();
+    let r = wait_job(&events, job, 3, Duration::from_secs(10));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    assert!(gcs.fleet().iter().all(|v| v.armed));
+
+    // Arming again is skipped, not re-sent.
+    let job = gcs.fleet_run(FleetAction::Arm, vec![1, 2]).unwrap();
+    let r = wait_job(&events, job, 2, Duration::from_secs(5));
+    assert!(r.values().all(|s| s == "skipped:alreadyArmed"), "{r:?}");
+
+    let alts = vec![(1, 10.0), (2, 12.0), (3, 14.0)];
+    let job = gcs
+        .fleet_run(FleetAction::Takeoff { alt: 10.0, alts }, vec![1, 2, 3])
+        .unwrap();
+    let r = wait_job(&events, job, 3, Duration::from_secs(20));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    wait_until("airborne", Duration::from_secs(10), || {
+        gcs.fleet().iter().all(|v| v.airborne)
+    });
+
+    // A disarm in the air is refused per vehicle.
+    let job = gcs.fleet_run(FleetAction::Disarm, vec![1]).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "skipped:airborne");
+
+    // RTL with return altitudes 20/25/30 m: each vehicle reports the change.
+    let alts = vec![(1, 20.0), (2, 25.0), (3, 30.0)];
+    let job = gcs
+        .fleet_run(FleetAction::Rtl { alts }, vec![1, 2, 3])
+        .unwrap();
+    let r = wait_job(&events, job, 3, Duration::from_secs(15));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    let params: BTreeMap<u8, f64> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            CoreEvent::FleetJob(j) if j.job == job => match &j.step {
+                FleetStep::Param { name, to, .. } if name == "RTL_ALT" => Some((j.sysid, *to)),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(params.get(&1), Some(&20.0));
+    assert_eq!(params.get(&3), Some(&30.0));
+    assert!(gcs.fleet().iter().all(|v| v.mode == "RTL"));
+
+    // Stop all: every armed vehicle holds (Brake for copters).
+    let job = gcs.fleet_run(FleetAction::Hold, vec![1, 2, 3]).unwrap();
+    let r = wait_job(&events, job, 3, Duration::from_secs(10));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    assert!(gcs.fleet().iter().all(|v| v.mode == "BRAKE"));
+}
+
+/// TAKEOFF or AUTO on a disarmed vehicle is accepted but does nothing: the
+/// job says so. A refused arm carries the vehicle's own reason.
+#[test]
+fn disarmed_mode_change_and_arm_refusal_are_explained() {
+    let (_sims, gcs, events) = fleet3(14980);
+    let failure = |job: u64| {
+        events.lock().unwrap().iter().find_map(|e| match e {
+            CoreEvent::FleetJob(j) if j.job == job => match &j.step {
+                FleetStep::Failed { reason, detail } => Some((reason.clone(), detail.clone())),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    // AUTO without a mission is refused, with the vehicle's reason.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "AUTO".into(),
+            },
+            vec![2],
+        )
+        .unwrap();
+    wait_job(&events, job, 1, Duration::from_secs(10));
+    let (reason, detail) = failure(job).expect("AUTO without a mission fails");
+    assert_eq!(reason, "rejected");
+    assert!(
+        detail.as_deref().is_some_and(|d| d.contains("no mission")),
+        "{detail:?}"
+    );
+
+    // With a mission it is accepted, but a disarmed copter just sits in AUTO.
+    gcs.set_active(1).unwrap();
+    wait_until("home", Duration::from_secs(5), || gcs.telemetry().has_home);
+    let t = gcs.telemetry();
+    let mut items = vec![
+        MissionItem {
+            frame: FRAME_GLOBAL,
+            ..MissionItem::waypoint(0, t.home_lat, t.home_lon, 0.0)
+        },
+        MissionItem::waypoint(1, t.home_lat + 0.0003, t.home_lon, 15.0),
+    ];
+    mavcraft_core::mission::renumber(&mut items);
+    gcs.mission_upload(&items).unwrap();
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "AUTO".into(),
+            },
+            vec![1],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(10));
+    assert_eq!(r[&1], "done");
+    let notes: Vec<String> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            CoreEvent::FleetJob(j) if j.job == job => match &j.step {
+                FleetStep::Note { code } => Some(code.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(notes, vec!["waitsForArming.mission".to_string()]);
+
+    // A mode that works disarmed gets no such note.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "LOITER".into(),
+            },
+            vec![3],
+        )
+        .unwrap();
+    wait_job(&events, job, 1, Duration::from_secs(10));
+    assert!(!events.lock().unwrap().iter().any(|e| matches!(e,
+        CoreEvent::FleetJob(j) if j.job == job && matches!(j.step, FleetStep::Note { .. }))));
+
+    // The simulator refuses to arm in AUTO, saying why: that reason is the failure.
+    let job = gcs.fleet_run(FleetAction::Arm, vec![1]).unwrap();
+    wait_job(&events, job, 1, Duration::from_secs(10));
+    let (reason, detail) = failure(job).expect("arm in AUTO fails");
+    assert_eq!(reason, "rejected");
+    assert!(
+        detail
+            .as_deref()
+            .is_some_and(|d| d.contains("Mode not armable")),
+        "{detail:?}"
+    );
+}
+
+#[test]
+fn switch_active_vehicle_and_forget() {
+    let (_sims, gcs, events) = fleet3(14820);
+    let first = gcs.target().0;
+    // Wait for the first vehicle's parameters before switching away.
+    wait_until("params", Duration::from_secs(10), || {
+        !gcs.params().is_empty()
+    });
+    let other = if first == 2 { 3 } else { 2 };
+    gcs.set_active(other).unwrap();
+    assert_eq!(gcs.target().0, other);
+    assert!(events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|e| matches!(e, CoreEvent::ActiveVehicle { sysid, .. } if *sysid == other)));
+    wait_until(
+        "telemetry of the new vehicle",
+        Duration::from_secs(5),
+        || gcs.telemetry().sysid == other,
+    );
+    wait_until("its params", Duration::from_secs(10), || {
+        gcs.param("SYSID_THISMAV") == Some(other as f64)
+    });
+    // Back again: the first vehicle's parameters come from the cache.
+    gcs.set_active(first).unwrap();
+    wait_until("cached params", Duration::from_secs(3), || {
+        gcs.param("SYSID_THISMAV") == Some(first as f64)
+    });
+
+    // Unknown ids are refused, never commanded.
+    assert!(matches!(gcs.set_active(77), Err(Error::UnknownVehicle(77))));
+    assert!(gcs.fleet_run(FleetAction::Arm, vec![77]).is_ok());
+
+    // Forgetting a vehicle with its own link closes that link.
+    let out = gcs.fleet_forget(other).unwrap();
+    assert!(matches!(out, ForgetOutcome::ClosedLink { .. }));
+    assert_eq!(gcs.link_urls().len(), 2);
+    wait_until("left", Duration::from_secs(2), || gcs.fleet().len() == 2);
+
+    // Forgetting the active vehicle makes another one active.
+    gcs.fleet_forget(first).unwrap();
+    wait_until("new active", Duration::from_secs(3), || {
+        let t = gcs.target().0;
+        t != 0 && t != first
+    });
+}
+
+#[test]
+fn new_vehicles_wait_to_be_added_and_id_clash() {
+    let (gcs, _events) = gcs();
+    // Vehicles 1 and 2 were paired in an earlier session; 2 isn't heard now.
+    gcs.set_paired([1, 2]);
+    gcs.connect(&udp(14830)).unwrap();
+    gcs.add_link(&udp(14831)).unwrap();
+    gcs.add_link(&udp(14832)).unwrap();
+    let _a = sim(14830, 1, 0);
+    // The paired vehicle is placed on its own link before the clash starts.
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let _b = sim(14831, 4, 1);
+    // A second vehicle with id 1 on another link: a clash.
+    let _c = sim(14832, 1, 2);
+    wait_until("new vehicles seen", Duration::from_secs(10), || {
+        gcs.pairing().candidates.len() == 2
+    });
+    // Links not added for a vehicle: new ids never join by themselves.
+    sleep(Duration::from_millis(500));
+    assert_eq!(gcs.fleet().len(), 1);
+    let p = gcs.pairing();
+    assert!(p
+        .candidates
+        .iter()
+        .any(|c| c.sysid == 4 && c.can_add && !c.clash));
+    assert!(p
+        .candidates
+        .iter()
+        .any(|c| c.sysid == 1 && c.clash && !c.can_add));
+    // The free id for a clash skips the remembered vehicle 2 (not heard now)
+    // and the new vehicle 4: giving the clashing vehicle 2 is refused.
+    assert_eq!(p.free_sysid, 3);
+    assert!(matches!(
+        gcs.pair_reassign(1, "udpin:127.0.0.1:14832", 2),
+        Err(Error::SysidClash(2))
+    ));
+    // Commands never reach unpaired ids: vehicle 4 is not in the fleet.
+    assert!(matches!(gcs.set_active(4), Err(Error::UnknownVehicle(4))));
+
+    // The user says yes to vehicle 4.
+    gcs.pair_add(4, "udpin:127.0.0.1:14831").unwrap();
+    assert_eq!(gcs.fleet().len(), 2);
+    assert!(gcs.paired().contains(&4));
+    // The clashing id can't be added as is...
+    assert!(matches!(
+        gcs.pair_add(1, "udpin:127.0.0.1:14832"),
+        Err(Error::SysidClash(1))
+    ));
+    // ...but can be given a new id and added after its reboot.
+    let (_, events) = (0, _events);
+    let job = gcs.pair_reassign(1, "udpin:127.0.0.1:14832", 7).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(30));
+    assert_eq!(r[&1], "done", "{r:?}");
+    // The user asked for it: it joins the fleet under its new id.
+    wait_until("three in the fleet", Duration::from_secs(3), || {
+        gcs.fleet().len() == 3
+    });
+
+    gcs.unpair(4).unwrap();
+    assert!(!gcs.paired().contains(&4));
+    assert_eq!(gcs.fleet().len(), 2);
+}
+
+#[test]
+fn add_vehicle_link_adopts_its_first_vehicle_only() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14860)).unwrap();
+    let _a = sim(14860, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    // Add vehicle on a new port: the vehicle heard there joins by itself.
+    gcs.expect_vehicle_on(&udp(14861).to_url());
+    gcs.add_link(&udp(14861)).unwrap();
+    let _b = sim(14861, 5, 1);
+    wait_until("vehicle 5 joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 5)
+    });
+    assert!(gcs.paired().contains(&5));
+    assert!(gcs.pairing().candidates.is_empty());
+
+    // A second, unknown vehicle on that same link is not trusted: it waits.
+    let _c = sim(14861, 6, 2);
+    wait_until("vehicle 6 seen", Duration::from_secs(5), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 6 && c.can_add)
+    });
+    sleep(Duration::from_millis(500));
+    assert!(gcs.fleet().iter().all(|v| v.sysid != 6));
+    assert!(matches!(gcs.set_active(6), Err(Error::UnknownVehicle(6))));
+
+    // A link added for a vehicle whose id is taken: no join, a clash to fix.
+    gcs.expect_vehicle_on(&udp(14862).to_url());
+    gcs.add_link(&udp(14862)).unwrap();
+    let _d = sim(14862, 1, 3);
+    wait_until("clash seen", Duration::from_secs(10), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 1 && c.clash)
+    });
+    assert_eq!(gcs.fleet().iter().filter(|v| v.sysid == 1).count(), 1);
+    assert_eq!(
+        gcs.fleet().iter().find(|v| v.sysid == 1).unwrap().link,
+        udp(14860).to_url()
+    );
+    // Given a free id, it joins by itself: the link still waits for its vehicle.
+    let (_, events) = (0, _events);
+    let job = gcs.pair_reassign(1, &udp(14862).to_url(), 8).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(30));
+    assert_eq!(r[&1], "done", "{r:?}");
+    wait_until("vehicle 8 joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 8)
+    });
+}
+
+/// ArduPilot 4.7 uses a new MAV_SYSID as soon as it is set, without a reboot,
+/// and its reply already comes from the new id. The clash fix must see that
+/// reply (from either id, on the vehicle's own link) instead of retrying the
+/// old id, which no longer answers.
+#[test]
+fn id_clash_fix_on_ardupilot_47() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14865)).unwrap();
+    gcs.add_link(&udp(14866)).unwrap();
+    let opts = |sysid, index| SimOptions {
+        sysid,
+        home: fleet_home(index),
+        ardupilot_47: true,
+        ..Default::default()
+    };
+    let _a = Sim::start_with("udpout:127.0.0.1:14865", opts(1, 0)).unwrap();
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let _b = Sim::start_with("udpout:127.0.0.1:14866", opts(1, 1)).unwrap();
+    wait_until("clash", Duration::from_secs(10), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 1 && c.clash)
+    });
+    let job = gcs.pair_reassign(1, "udpin:127.0.0.1:14866", 3).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(30));
+    assert_eq!(r[&1], "done", "{r:?}");
+    // Vehicle 1 on the first link was never touched.
+    assert!(gcs
+        .fleet()
+        .iter()
+        .any(|v| v.sysid == 1 && v.link == "udpin:127.0.0.1:14865"));
+    wait_until(
+        "in the fleet with the new id",
+        Duration::from_secs(3),
+        || {
+            gcs.fleet()
+                .iter()
+                .any(|v| v.sysid == 3 && v.link == "udpin:127.0.0.1:14866")
+        },
+    );
+}
+
+/// Distance in metres between two points (small distances).
+fn dist_m(a: (f64, f64), b: (f64, f64)) -> f64 {
+    let dn = (b.0 - a.0).to_radians() * 6_371_000.0;
+    let de = (b.1 - a.1).to_radians() * 6_371_000.0 * a.0.to_radians().cos();
+    (dn * dn + de * de).sqrt()
+}
+
+#[test]
+fn map_commands_fly_to_point_camera_and_home() {
+    let (_sims, gcs, events) = fleet3(14840);
+
+    // Fly To on the ground is skipped: it needs a flying vehicle.
+    let here = gcs.fleet()[0].clone();
+    let job = gcs
+        .fleet_run(
+            FleetAction::FlyTo {
+                lat: here.lat,
+                lon: here.lon,
+                alt: 20.0,
+                points: Vec::new(),
+            },
+            vec![1],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "skipped:disarmed");
+
+    let job = gcs
+        .fleet_run(
+            FleetAction::Takeoff {
+                alt: 10.0,
+                alts: Vec::new(),
+            },
+            vec![1, 2],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 2, Duration::from_secs(20));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+
+    // Each vehicle gets its own point (formation kept), 40 m north of where it is.
+    let pos: BTreeMap<u8, (f64, f64)> = gcs
+        .fleet()
+        .iter()
+        .map(|v| (v.sysid, (v.lat, v.lon)))
+        .collect();
+    let north = (40.0f64 / 6_371_000.0).to_degrees();
+    let points: Vec<(u8, f64, f64, f32)> = [1u8, 2]
+        .iter()
+        .map(|s| (*s, pos[s].0 + north, pos[s].1, 15.0))
+        .collect();
+    let job = gcs
+        .fleet_run(
+            FleetAction::FlyTo {
+                lat: 0.0,
+                lon: 0.0,
+                alt: 15.0,
+                points: points.clone(),
+            },
+            vec![1, 2],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 2, Duration::from_secs(10));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    assert!(gcs
+        .fleet()
+        .iter()
+        .filter(|v| v.sysid <= 2)
+        .all(|v| v.mode == "GUIDED"));
+    wait_until("both at their points", Duration::from_secs(30), || {
+        gcs.fleet().iter().filter(|v| v.sysid <= 2).all(|v| {
+            let p = points.iter().find(|p| p.0 == v.sysid).unwrap();
+            dist_m((v.lat, v.lon), (p.1, p.2)) < 3.0
+        })
+    });
+
+    // Point camera, take a picture, aim the gimbal, stop pointing.
+    for action in [
+        FleetAction::Roi {
+            lat: here.lat,
+            lon: here.lon,
+            alt: 0.0,
+        },
+        FleetAction::TriggerCamera,
+        FleetAction::Gimbal {
+            pitch: -90.0,
+            yaw: 0.0,
+        },
+        FleetAction::RoiNone,
+    ] {
+        let job = gcs.fleet_run(action.clone(), vec![1, 2]).unwrap();
+        let r = wait_job(&events, job, 2, Duration::from_secs(5));
+        assert!(r.values().all(|s| s == "done"), "{action:?}: {r:?}");
+    }
+
+    // Move home of the third vehicle (on the ground).
+    let v3 = gcs.fleet().into_iter().find(|v| v.sysid == 3).unwrap();
+    let new_home = (v3.lat + north, v3.lon);
+    let job = gcs
+        .fleet_run(
+            FleetAction::SetHome {
+                lat: new_home.0,
+                lon: new_home.1,
+                alt: None,
+            },
+            vec![3],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&3], "done");
+    wait_until("the new home", Duration::from_secs(5), || {
+        let v = gcs.fleet().into_iter().find(|v| v.sysid == 3).unwrap();
+        dist_m((v.home_lat, v.home_lon), new_home) < 0.5
+    });
+}
+
+/// Four copters at different heights, each with its own mission. "Mission"
+/// and "Hold to stop all" reach every vehicle at the same moment, and every
+/// vehicle starts moving at once: none waits for another's acknowledgement,
+/// and a vehicle already flying doesn't stop to climb or sink to the mission's
+/// takeoff height first.
+#[test]
+fn mission_and_stop_start_all_vehicles_at_once() {
+    use mavcraft_core::mission::{cmd, renumber, MissionItem, FRAME_GLOBAL};
+
+    let ids = [1u8, 2, 3, 4];
+    let base = 14870;
+    let timed: TimedSteps = Arc::new(Mutex::new(Vec::new()));
+    let t = timed.clone();
+    let events: Events = Arc::new(Mutex::new(Vec::new()));
+    let ev = events.clone();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if let CoreEvent::FleetJob(j) = &e {
+            t.lock()
+                .unwrap()
+                .push((Instant::now(), j.job, j.sysid, j.step.clone()));
+        }
+        ev.lock().unwrap().push(e);
+    }));
+    gcs.pair_trusted(&ids);
+    let mut sims = Vec::new();
+    for (i, id) in ids.iter().enumerate() {
+        let port = base + i as u16;
+        if i == 0 {
+            gcs.connect(&udp(port)).unwrap();
+        } else {
+            gcs.add_link(&udp(port)).unwrap();
+        }
+        sims.push(sim(port, *id, i));
+    }
+    wait_until("four vehicles", Duration::from_secs(5), || {
+        gcs.fleet().iter().filter(|v| v.has_home).count() == 4
+    });
+
+    // A mission for each: take off to 15 m, then two legs 150 m out.
+    for v in gcs.fleet() {
+        gcs.set_active(v.sysid).unwrap();
+        let (lat, lon) = (v.home_lat, v.home_lon);
+        let mut items = vec![
+            MissionItem {
+                frame: FRAME_GLOBAL,
+                ..MissionItem::waypoint(0, lat, lon, 0.0)
+            },
+            MissionItem {
+                command: cmd::NAV_TAKEOFF,
+                ..MissionItem::waypoint(0, 0.0, 0.0, 15.0)
+            },
+            MissionItem::waypoint(0, lat + 0.0014, lon, 30.0),
+            MissionItem::waypoint(0, lat + 0.0014, lon + 0.002, 30.0),
+            MissionItem {
+                command: cmd::NAV_RETURN_TO_LAUNCH,
+                ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+            },
+        ];
+        renumber(&mut items);
+        gcs.mission_upload(&items).unwrap();
+    }
+
+    // Up to four different heights, like a swarm mid-flight.
+    let alts: Vec<(u8, f32)> = ids.iter().map(|s| (*s, 18.0 + 8.0 * *s as f32)).collect();
+    let job = gcs
+        .fleet_run(
+            FleetAction::Takeoff {
+                alt: 20.0,
+                alts: alts.clone(),
+            },
+            ids.to_vec(),
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 4, Duration::from_secs(20));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    wait_until("all at their heights", Duration::from_secs(30), || {
+        gcs.fleet().iter().all(|v| {
+            let want = alts.iter().find(|a| a.0 == v.sysid).unwrap().1;
+            (v.alt_rel - want).abs() < 1.0 && v.groundspeed < 0.3
+        })
+    });
+
+    // Send one command to all four; check it went out to every vehicle at
+    // once and that every vehicle starts moving within moments.
+    let all_move_together = |action: FleetAction, label: &str| {
+        let still: BTreeMap<u8, (f64, f64)> = gcs
+            .fleet()
+            .iter()
+            .map(|v| (v.sysid, (v.lat, v.lon)))
+            .collect();
+        let sent = Instant::now();
+        let job = gcs.fleet_run(action, ids.to_vec()).unwrap();
+        let r = wait_job(&events, job, 4, Duration::from_secs(10));
+        assert!(r.values().all(|s| s == "done"), "{label}: {r:?}");
+        let first_send: BTreeMap<u8, Instant> = timed
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| e.1 == job && matches!(e.3, FleetStep::Sending { .. }))
+            .fold(BTreeMap::new(), |mut m, e| {
+                m.entry(e.2).or_insert(e.0);
+                m
+            });
+        assert_eq!(
+            first_send.len(),
+            4,
+            "{label}: every vehicle got the command"
+        );
+        let spread = first_send
+            .values()
+            .max()
+            .unwrap()
+            .duration_since(*first_send.values().min().unwrap());
+        assert!(
+            spread < Duration::from_millis(250),
+            "{label}: sends spread over {spread:?}"
+        );
+
+        let mut moved: BTreeMap<u8, Duration> = BTreeMap::new();
+        wait_until("every vehicle moving", Duration::from_secs(10), || {
+            for v in gcs.fleet() {
+                if dist_m(still[&v.sysid], (v.lat, v.lon)) > 3.0 {
+                    moved.entry(v.sysid).or_insert(sent.elapsed());
+                }
+            }
+            moved.len() == 4
+        });
+        let first = *moved.values().min().unwrap();
+        let last = *moved.values().max().unwrap();
+        assert!(
+            last - first < Duration::from_millis(1500),
+            "{label}: vehicles started {moved:?} after the command"
+        );
+    };
+
+    // From four heights, all four leave for their first waypoint together.
+    all_move_together(FleetAction::StartMission, "mission");
+
+    // Hold to stop all reaches every vehicle at once.
+    sleep(Duration::from_secs(4));
+    let job = gcs.fleet_run(FleetAction::Hold, ids.to_vec()).unwrap();
+    let r = wait_job(&events, job, 4, Duration::from_secs(5));
+    assert!(r.values().all(|s| s == "done"), "hold: {r:?}");
+    let ends: Vec<Instant> = timed
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| e.1 == job && matches!(e.3, FleetStep::Done))
+        .map(|e| e.0)
+        .collect();
+    let spread = ends
+        .iter()
+        .max()
+        .unwrap()
+        .duration_since(*ends.iter().min().unwrap());
+    assert!(
+        spread < Duration::from_millis(500),
+        "hold confirmed over {spread:?}"
+    );
+    wait_until("all stopped", Duration::from_secs(10), || {
+        gcs.fleet()
+            .iter()
+            .all(|v| v.mode == "BRAKE" && v.groundspeed < 0.3)
+    });
+
+    // Mission again resumes every vehicle where it stopped, all at once.
+    let before: BTreeMap<u8, u16> = gcs
+        .fleet()
+        .iter()
+        .map(|v| (v.sysid, v.wp_current))
+        .collect();
+    all_move_together(FleetAction::StartMission, "resume");
+    for v in gcs.fleet() {
+        assert!(
+            v.wp_current >= before[&v.sysid],
+            "#{} went back to {}",
+            v.sysid,
+            v.wp_current
+        );
+        assert!(v.wp_current >= 2, "#{} restarted its mission", v.sysid);
+    }
+    drop(sims);
+}
+
+/// When each vehicle was first sent something in `job`, measured from `t0`
+/// (polled, so accurate to ~50 ms).
+fn first_send(
+    events: &Events,
+    job: u64,
+    t0: Instant,
+    n: usize,
+    timeout: Duration,
+) -> BTreeMap<u8, Duration> {
+    let mut at = BTreeMap::new();
+    wait_until("first sends", timeout, || {
+        for e in events.lock().unwrap().iter() {
+            if let CoreEvent::FleetJob(j) = e {
+                if j.job == job && matches!(j.step, FleetStep::Sending { .. }) {
+                    at.entry(j.sysid).or_insert(t0.elapsed());
+                }
+            }
+        }
+        at.len() == n
+    });
+    at
+}
+
+#[test]
+fn spaced_takeoff_starts_vehicles_one_after_another() {
+    let (_sims, gcs, events) = fleet3(14890);
+
+    // 2 s apart: #1 now, #2 after 2 s, #3 after 4 s.
+    let t0 = Instant::now();
+    let job = gcs
+        .fleet_run_spaced(
+            FleetAction::Takeoff {
+                alt: 10.0,
+                alts: vec![],
+            },
+            vec![1, 2, 3],
+            2.0,
+        )
+        .unwrap();
+    let at = first_send(&events, job, t0, 3, Duration::from_secs(20));
+    assert!(at[&1] < Duration::from_millis(500), "{at:?}");
+    assert!(
+        at[&2] >= Duration::from_millis(1950) && at[&2] < Duration::from_millis(2600),
+        "{at:?}"
+    );
+    assert!(
+        at[&3] >= Duration::from_millis(3950) && at[&3] < Duration::from_millis(4600),
+        "{at:?}"
+    );
+    let r = wait_job(&events, job, 3, Duration::from_secs(30));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    // Waiting vehicles said so. Each vehicle reports from its own thread,
+    // started together, so the two reports can arrive in either order.
+    let mut turns: Vec<u8> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            CoreEvent::FleetJob(j) if j.job == job => match &j.step {
+                FleetStep::Waiting { what } if what == "turn" => Some(j.sysid),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    turns.sort();
+    assert_eq!(turns, vec![2, 3]);
+    wait_until("airborne", Duration::from_secs(15), || {
+        gcs.fleet().iter().all(|v| v.airborne)
+    });
+
+    // Land, then a spaced mission start that is overtaken: #3 is still
+    // waiting its turn when Hold reaches it, and never starts the mission.
+    let job = gcs.fleet_run(FleetAction::Hold, vec![1, 2, 3]).unwrap();
+    let r = wait_job(&events, job, 3, Duration::from_secs(10));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    let job = gcs
+        .fleet_run_spaced(FleetAction::StartMission, vec![1, 2, 3], 30.0)
+        .unwrap();
+    sleep(Duration::from_millis(500));
+    let hold = gcs.fleet_run(FleetAction::Hold, vec![3]).unwrap();
+    wait_until("#3 dropped out", Duration::from_secs(5), || {
+        job_results(&events, job).contains_key(&3)
+    });
+    let r = job_results(&events, job);
+    assert_eq!(r[&3], "failed:superseded");
+    let h = wait_job(&events, hold, 1, Duration::from_secs(5));
+    assert_eq!(h[&3], "skipped:alreadyInMode");
+    assert_ne!(
+        gcs.fleet().iter().find(|v| v.sysid == 3).unwrap().mode,
+        "AUTO"
+    );
+}
+
+/// Orbit here: the simulated ArduCopter flies to the centre and switches to
+/// CIRCLE; the simulated PX4 takes DO_ORBIT. Both then fly the circle, and a
+/// dragged radius on the copter changes only CIRCLE_RADIUS.
+#[test]
+fn orbit_here_copter_and_px4() {
+    let (gcs, events) = gcs();
+    gcs.pair_trusted(&[1, 2]);
+    gcs.connect(&udp(14895)).unwrap();
+    gcs.add_link(&udp(14896)).unwrap();
+    let _ap = sim(14895, 1, 0);
+    let _px4 = Sim::start_with(
+        "udpout:127.0.0.1:14896",
+        SimOptions {
+            sysid: 2,
+            home: fleet_home(1),
+            px4: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("two vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+
+    // On the ground it is skipped.
+    let here = gcs.fleet().into_iter().find(|v| v.sysid == 1).unwrap();
+    let orbit = |sysid: u8, radius: f32, clockwise: bool, adjust: bool| {
+        let v = gcs.fleet().into_iter().find(|v| v.sysid == sysid).unwrap();
+        // The centre 25 m north of where the vehicle is.
+        let lat = v.lat + 25.0 / 111_320.0;
+        let job = gcs
+            .fleet_run(
+                FleetAction::Orbit {
+                    lat,
+                    lon: v.lon,
+                    radius,
+                    clockwise,
+                    speed: 5.0,
+                    alt: Some(15.0),
+                    adjust,
+                },
+                vec![sysid],
+            )
+            .unwrap();
+        (job, (lat, v.lon))
+    };
+    let (job, _) = orbit(1, 20.0, true, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "skipped:disarmed", "{here:?}");
+
+    let job = gcs
+        .fleet_run(
+            FleetAction::Takeoff {
+                alt: 15.0,
+                alts: Vec::new(),
+            },
+            vec![1, 2],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 2, Duration::from_secs(25));
+    assert!(r.values().all(|s| s == "done"), "{r:?}");
+    wait_until("airborne", Duration::from_secs(15), || {
+        gcs.fleet().iter().all(|v| v.airborne && v.alt_rel > 12.0)
+    });
+
+    // A radius outside the limits is refused.
+    let (job, _) = orbit(1, 1.0, true, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert!(r[&1].starts_with("failed:"), "{r:?}");
+
+    // ArduCopter: to the centre, then CIRCLE, out to 20 m.
+    let (job, centre) = orbit(1, 20.0, true, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(40));
+    assert_eq!(r[&1], "done");
+    let v = |s: u8| gcs.fleet().into_iter().find(|v| v.sysid == s).unwrap();
+    assert_eq!(v(1).mode, "CIRCLE");
+    wait_until("copter on the 20 m circle", Duration::from_secs(20), || {
+        (dist_m((v(1).lat, v(1).lon), centre) - 20.0).abs() < 3.0
+    });
+
+    // Dragged to 35 m: only the radius changes, it stays in CIRCLE.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Orbit {
+                lat: centre.0,
+                lon: centre.1,
+                radius: 35.0,
+                clockwise: true,
+                speed: 5.0,
+                alt: Some(15.0),
+                adjust: true,
+            },
+            vec![1],
+        )
+        .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(10));
+    assert_eq!(r[&1], "done");
+    wait_until("copter on the 35 m circle", Duration::from_secs(20), || {
+        (dist_m((v(1).lat, v(1).lon), centre) - 35.0).abs() < 3.0
+    });
+    assert_eq!(v(1).mode, "CIRCLE");
+
+    // PX4: DO_ORBIT, Orbit mode, out to 30 m counter-clockwise.
+    let (job, centre) = orbit(2, 30.0, false, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(10));
+    assert_eq!(r[&2], "done");
+    assert_eq!(v(2).mode, "ORBIT");
+    wait_until("PX4 on the 30 m circle", Duration::from_secs(30), || {
+        (dist_m((v(2).lat, v(2).lon), centre) - 30.0).abs() < 3.0
+    });
+
+    // The pilot ends the copter's orbit: a late radius change is refused,
+    // not turned into a new orbit.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "LOITER".into(),
+            },
+            vec![1],
+        )
+        .unwrap();
+    assert_eq!(
+        wait_job(&events, job, 1, Duration::from_secs(5))[&1],
+        "done"
+    );
+    let (job, _) = orbit(1, 40.0, true, true);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert!(r[&1].starts_with("failed:rejected"), "{r:?}");
+    assert_eq!(v(1).mode, "LOITER");
+}
+
+/// Forwards one simulator to two ground station ports, like UAVcast sending
+/// a drone both over its direct link and to a UDP destination: the same
+/// vehicle on two links. Replies from either port go back to the simulator.
+struct Fanout {
+    stop: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Fanout {
+    fn start(listen: u16, to: [u16; 2]) -> Fanout {
+        use std::net::{SocketAddr, UdpSocket};
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let stop = Arc::new(AtomicBool::new(false));
+        let input = Arc::new(UdpSocket::bind(("127.0.0.1", listen)).unwrap());
+        input
+            .set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        let sim_addr: Arc<Mutex<Option<SocketAddr>>> = Arc::new(Mutex::new(None));
+        let outs: Vec<Arc<UdpSocket>> = to
+            .iter()
+            .map(|p| {
+                let s = UdpSocket::bind("127.0.0.1:0").unwrap();
+                s.connect(("127.0.0.1", *p)).unwrap();
+                s.set_read_timeout(Some(Duration::from_millis(100)))
+                    .unwrap();
+                Arc::new(s)
+            })
+            .collect();
+        {
+            let (stop, input, outs, sim_addr) =
+                (stop.clone(), input.clone(), outs.clone(), sim_addr.clone());
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 2048];
+                while !stop.load(Ordering::SeqCst) {
+                    if let Ok((n, from)) = input.recv_from(&mut buf) {
+                        *sim_addr.lock().unwrap() = Some(from);
+                        for o in &outs {
+                            let _ = o.send(&buf[..n]);
+                        }
+                    }
+                }
+            });
+        }
+        for o in outs {
+            let (stop, input, sim_addr) = (stop.clone(), input.clone(), sim_addr.clone());
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 2048];
+                while !stop.load(Ordering::SeqCst) {
+                    if let Ok(n) = o.recv(&mut buf) {
+                        if let Some(a) = *sim_addr.lock().unwrap() {
+                            let _ = input.send_to(&buf[..n], a);
+                        }
+                    }
+                }
+            });
+        }
+        Fanout { stop }
+    }
+}
+
+impl Drop for Fanout {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn same_vehicle_on_two_links_is_not_an_id_clash() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([3]);
+    gcs.connect(&udp(14970)).unwrap();
+    gcs.add_link(&udp(14971)).unwrap();
+    let noisy = |sysid, index| SimOptions {
+        sysid,
+        home: fleet_home(index),
+        imu_noise: true,
+        ..Default::default()
+    };
+    let _relay = Fanout::start(14972, [14970, 14971]);
+    let _a = Sim::start_with("udpout:127.0.0.1:14972", noisy(3, 0)).unwrap();
+    wait_until("vehicle 3", Duration::from_secs(5), || gcs.target().0 == 3);
+    // Heard on both links for a while: never offered as a clash.
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(8) {
+        let p = gcs.pairing();
+        assert!(
+            p.candidates.iter().all(|c| !c.clash),
+            "the same vehicle shown as a clash: {:?}",
+            p.candidates
+        );
+        sleep(Duration::from_millis(50));
+    }
+    assert_eq!(gcs.fleet().len(), 1);
+    // The user is told once that it comes in on two links.
+    let told = events.lock().unwrap().iter().any(|e| {
+        matches!(e, CoreEvent::SameVehicleTwoLinks { sysid: 3, used, ignored }
+            if used != ignored && [used, ignored].iter().all(|u| u.contains("1497")))
+    });
+    assert!(told, "no SameVehicleTwoLinks event");
+
+    // A different vehicle with the same id on a third link is still a clash.
+    gcs.add_link(&udp(14973)).unwrap();
+    let _b = Sim::start_with("udpout:127.0.0.1:14973", noisy(3, 1)).unwrap();
+    wait_until("clash", Duration::from_secs(10), || {
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 3 && c.clash && c.link == "udpin:127.0.0.1:14973")
+    });
+    assert_eq!(gcs.fleet().len(), 1);
+}
+
+/// A built-in simulator's link is pinned to the simulator's own id: a real
+/// vehicle heard there (even one with a remembered id, even before the
+/// simulator itself) never joins the fleet and isn't offered to add.
+fn pinned_link_takes_only_its_vehicle(paired: &[u8], port: u16) {
+    let (gcs, _events) = gcs();
+    gcs.set_paired(paired.iter().copied());
+    let url = udp(port).to_url();
+    gcs.connect_pinned(&udp(port), Some(5)).unwrap();
+    assert!(gcs.fleet().is_empty());
+    // Other senders arrive first: a remembered id and an unknown one.
+    let _real = sim(port, 3, 0);
+    let _other = sim(port, 7, 1);
+    sleep(Duration::from_millis(1500));
+    assert!(gcs.fleet().is_empty(), "{:?}", gcs.fleet());
+    let _sim = sim(port, 5, 2);
+    wait_until("the simulator joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 5)
+    });
+    sleep(Duration::from_millis(1500));
+    let ids: Vec<u8> = gcs.fleet().iter().map(|v| v.sysid).collect();
+    assert_eq!(ids, vec![5]);
+    assert!(gcs.fleet()[0].sim);
+    let _ = url;
+    assert!(
+        gcs.pairing().candidates.is_empty(),
+        "{:?}",
+        gcs.pairing().candidates.len()
+    );
+    assert!(!gcs.paired().contains(&7));
+    // The simulator's id is never remembered as a paired vehicle.
+    assert!(!gcs.paired().contains(&5));
+    assert!(matches!(gcs.set_active(3), Err(Error::UnknownVehicle(3))));
+}
+
+#[test]
+fn sim_link_never_adopts_a_remembered_real_vehicle() {
+    pinned_link_takes_only_its_vehicle(&[3], 14940);
+}
+
+#[test]
+fn sim_link_never_adopts_the_first_vehicle_heard() {
+    // Nothing paired yet: normally the first vehicle heard joins by itself.
+    pinned_link_takes_only_its_vehicle(&[], 14941);
+}
+
+#[test]
+fn removing_a_link_takes_its_pin_away() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14942)).unwrap();
+    let _a = sim(14942, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let url = udp(14943).to_url();
+    gcs.pin_link(&url, Some(5));
+    gcs.add_link(&udp(14943)).unwrap();
+    gcs.remove_link(&url).unwrap();
+    // Opened again for a vehicle the user adds: its first vehicle joins.
+    gcs.expect_vehicle_on(&url);
+    gcs.add_link(&udp(14943)).unwrap();
+    let _b = sim(14943, 6, 1);
+    wait_until("vehicle 6 joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 6)
+    });
+}
+
+#[test]
+fn a_real_vehicle_with_a_stopped_simulators_id_waits_to_be_added() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14944)).unwrap();
+    let _a = sim(14944, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    // The simulator (id 5) on its own pinned link joins.
+    let sim_url = udp(14945).to_url();
+    gcs.pin_link(&sim_url, Some(5));
+    gcs.add_link(&udp(14945)).unwrap();
+    let s = sim(14945, 5, 1);
+    wait_until("simulator joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 5)
+    });
+    // Stopped: its link goes, and so does its trust.
+    gcs.remove_link(&sim_url).unwrap();
+    drop(s);
+    wait_until("simulator gone", Duration::from_secs(10), || {
+        gcs.fleet().iter().all(|v| v.sysid != 5)
+    });
+    // A real vehicle with id 5 on the main link: offered, not joined.
+    let _real = sim(14944, 5, 2);
+    wait_until("vehicle 5 offered", Duration::from_secs(5), || {
+        gcs.pairing().candidates.iter().any(|c| c.sysid == 5)
+    });
+    sleep(Duration::from_millis(1000));
+    assert!(gcs.fleet().iter().all(|v| v.sysid != 5));
+    assert!(!gcs.paired().contains(&5));
+}
+
+#[test]
+fn a_reserved_simulator_id_never_joins_on_another_link() {
+    // Nothing paired: the first vehicle heard would normally join. The
+    // simulator's link is pinned to id 5 but its simulator isn't up yet.
+    let (gcs, _events) = gcs();
+    gcs.connect(&udp(14946)).unwrap();
+    gcs.pin_link(&udp(14947).to_url(), Some(5));
+    gcs.add_link(&udp(14947)).unwrap();
+    let _real = sim(14946, 5, 0);
+    wait_until("vehicle 5 offered", Duration::from_secs(5), || {
+        gcs.pairing().candidates.iter().any(|c| c.sysid == 5)
+    });
+    sleep(Duration::from_millis(800));
+    assert!(gcs.fleet().is_empty());
+    assert!(gcs.paired().is_empty());
+}
+
+#[test]
+fn stopping_the_only_simulator_does_not_reopen_first_vehicle_joins() {
+    // Nothing paired; a simulator joins on its pinned link, then stops.
+    let (gcs, _events) = gcs();
+    gcs.connect_pinned(&udp(14948), Some(5)).unwrap();
+    let s = sim(14948, 5, 0);
+    wait_until("simulator joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 5)
+    });
+    gcs.add_link(&udp(14949)).unwrap();
+    gcs.remove_link(&udp(14948).to_url()).unwrap();
+    drop(s);
+    wait_until("simulator gone", Duration::from_secs(10), || {
+        gcs.fleet().is_empty()
+    });
+    // A real vehicle on the other open link waits for the user.
+    let _real = sim(14949, 5, 1);
+    wait_until("vehicle 5 offered", Duration::from_secs(5), || {
+        gcs.pairing().candidates.iter().any(|c| c.sysid == 5)
+    });
+    sleep(Duration::from_millis(800));
+    assert!(gcs.fleet().is_empty());
+    assert!(gcs.paired().is_empty());
+}
+
+#[test]
+fn disconnect_takes_simulator_pins_away() {
+    let (gcs, _events) = gcs();
+    gcs.connect_pinned(&udp(14950), Some(5)).unwrap();
+    gcs.disconnect();
+    // The same address opened again as a plain link: its first vehicle joins.
+    gcs.connect(&udp(14950)).unwrap();
+    let _a = sim(14950, 6, 0);
+    wait_until("vehicle 6 joins", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 6 && !v.sim)
+    });
+}
+
+/// Home at the vehicle, and the EKF origin: ArduPilot keeps the origin it has
+/// (the job says so instead of claiming success), PX4 moves it, and the fleet
+/// list shows where it is.
+#[test]
+fn home_at_vehicle_and_ekf_origin() {
+    let (gcs, events) = gcs();
+    gcs.pair_trusted(&[1, 2]);
+    gcs.connect(&udp(15160)).unwrap();
+    gcs.add_link(&udp(15161)).unwrap();
+    let _ap = sim(15160, 1, 0);
+    let _px4 = Sim::start_with(
+        "udpout:127.0.0.1:15161",
+        SimOptions {
+            sysid: 2,
+            home: fleet_home(1),
+            px4: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("two vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+    let get = |sysid: u8| gcs.fleet().into_iter().find(|v| v.sysid == sysid).unwrap();
+    // Both report the origin they set from their GPS (asked for on connect).
+    wait_until("the EKF origins", Duration::from_secs(5), || {
+        gcs.fleet().iter().all(|v| v.has_origin)
+    });
+    let ap_origin = (get(1).origin_lat, get(1).origin_lon);
+
+    // Home somewhere else first, then back at the vehicle.
+    let v1 = get(1);
+    let away = (v1.lat + 40.0 / 111_320.0, v1.lon);
+    let job = gcs
+        .fleet_run(
+            FleetAction::SetHome {
+                lat: away.0,
+                lon: away.1,
+                alt: None,
+            },
+            vec![1],
+        )
+        .unwrap();
+    assert_eq!(
+        wait_job(&events, job, 1, Duration::from_secs(5))[&1],
+        "done"
+    );
+    // The job ends only once the vehicle reported the new home.
+    assert!(dist_m((get(1).home_lat, get(1).home_lon), away) < 0.5);
+    let job = gcs.fleet_run(FleetAction::SetHomeCurrent, vec![1]).unwrap();
+    assert_eq!(
+        wait_job(&events, job, 1, Duration::from_secs(5))[&1],
+        "done"
+    );
+    let v1 = get(1);
+    assert!(dist_m((v1.home_lat, v1.home_lon), (v1.lat, v1.lon)) < 1.0);
+
+    // A new origin 100 m away: ArduPilot keeps its own, PX4 moves.
+    let to =
+        |v: &mavcraft_core::fleet::FleetVehicle| (v.origin_lat + 100.0 / 111_320.0, v.origin_lon);
+    let (t1, t2) = (to(&get(1)), to(&get(2)));
+    for (sysid, t) in [(1u8, t1), (2u8, t2)] {
+        let job = gcs
+            .fleet_run(
+                FleetAction::SetOrigin {
+                    lat: t.0,
+                    lon: t.1,
+                    alt: Some(95.0),
+                },
+                vec![sysid],
+            )
+            .unwrap();
+        let r = wait_job(&events, job, 1, Duration::from_secs(10));
+        if sysid == 1 {
+            assert_eq!(r[&1], "failed:originSet");
+        } else {
+            assert_eq!(r[&2], "done");
+        }
+    }
+    assert!(dist_m((get(1).origin_lat, get(1).origin_lon), ap_origin) < 0.5);
+    let v2 = get(2);
+    assert!(dist_m((v2.origin_lat, v2.origin_lon), t2) < 0.5);
+    assert!((v2.origin_alt - 95.0).abs() < 0.01);
+}

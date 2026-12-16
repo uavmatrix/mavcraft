@@ -1,0 +1,55 @@
+[package]
+name = "mavcraft"
+description = "Ground control station"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "mavcraft_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+url = "2"
+tokio.workspace = true
+log = { workspace = true, features = ["std"] }
+mavcraft-core = { path = "../../crates/mavcraft-core" }
+mavcraft-share = { path = "../../crates/mavcraft-share" }
+mavcraft-sim = { path = "../../crates/mavcraft-sim" }
+mavcraft-video = { path = "../../crates/mavcraft-video" }
+mavcraft-firmware = { path = "../../crates/mavcraft-firmware" }
+mavcraft-joystick = { path = "../../crates/mavcraft-joystick" }
+mavcraft-tiles = { path = "../../crates/mavcraft-tiles" }
+ureq = "3"
+serialport = { version = "4", default-features = false }
+# The NTRIP caster password lives in the OS keychain.
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+# Desktop only: native file dialogs, self-update and window restore have no
+# Android backend.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+rfd = "0.18"
+tauri-plugin-updater = "2"
+tauri-plugin-window-state = "2"
+# A file opened while the app runs goes to the running app (open_files.rs).
+tauri-plugin-single-instance = "2"
+
+# Phone/tablet: scan a drone's QR code to connect over the direct link, and
+# open links (Help, the Store's APK for updates) in the browser.
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-barcode-scanner = "2"
+tauri-plugin-opener = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Same version Tauri uses: turns on camera access in the webview (capture devices).
+webkit2gtk = "3.1"

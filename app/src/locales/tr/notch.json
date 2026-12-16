@@ -1,0 +1,93 @@
+{
+  "fromLog": "Bir kayıttan ayarla",
+  "lead": "Bir uçuş kaydındaki motor gürültüsünü bulun ve onu gidermek için harmonik notch'u ayarlayın. Kaydın kendi jiroskop örnekleri, hiçbir şey yazılmadan önce her ayarın ne yapacağını gösterir.",
+  "open": "Kaydı aç…",
+  "reading": "Okunuyor…",
+  "useReview": "{{name}} kullan",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Toplu örnekler",
+    "raw": "Ham IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} örnek",
+  "windows_one": "Uçuşta {{total}} spektrumdan {{count}} tanesi",
+  "windows_other": "Uçuşta {{total}} spektrumdan {{count}} tanesi",
+  "postLogged": "Filtrelerden sonra kaydedilen örnekler",
+  "step1": "Jiroskopu tam hızda kaydedin",
+  "step1Body": "IMU 1'in filtrelerden önce ve sonra toplu kaydı (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Yeniden başlatmadan sonra etkinleşir.",
+  "setupLogging": "Kaydı ayarla",
+  "step2": "Kısa bir askıda uçuş yapın",
+  "step2Body": "Sabit bir modda bir ya da iki dakika askıda kalın; motorların farklı hızlarda dönmesi için birkaç hafif yükseliş ve alçalış yapın.",
+  "step3": "Kaydı indirin ve burada açın",
+  "step3Body": "Uçuşun .bin kaydını Kayıtlar çekmecesinden indirin, ardından yukarıdaki Kaydı aç ile açın.",
+  "spectrum": "Jiroskop gürültüsü",
+  "axis": "Eksen",
+  "ax": {
+    "rp": "Yalpa+yunuslama",
+    "x": "Yalpa",
+    "y": "Yunuslama",
+    "z": "Sapma"
+  },
+  "logX": "Kayıt Hz",
+  "line": {
+    "pre": "Filtrelerden önce",
+    "post": "Filtrelerden sonra (kaydedildi)",
+    "logged": "Kayıttaki filtreler (tahmin)",
+    "draft": "Bu ayarlarla (tahmin)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Gürültü frekansı, gaza karşı",
+  "trackEsc": "Gürültü frekansı, motor frekansına karşı (Hz)",
+  "trackPeak": "Gürültü tepesi",
+  "trackNotch": "Notch",
+  "found": "Motor gürültüsü",
+  "peakAt": "Hz · taban seviyesinin {{db}} dB üzerinde",
+  "rms": {
+    "pre": "deg/s filtrelerden önce",
+    "logged": "deg/s kaydın filtreleriyle",
+    "draft": "deg/s bu ayarlarla"
+  },
+  "f": {
+    "peak": "{{hz}} Hz'de gürültü tepesi, taban seviyesinin {{db}} dB üzerinde.",
+    "noPeak": "Belirgin bir gürültü tepesi yok ({{rms}} deg/s bant genelinde). Notch çok az fayda sağlar; alçak geçiren filtre yeterlidir.",
+    "harmonic": "{{hz}} Hz'de {{n}}. harmonik.",
+    "otherPeak": "{{hz}} Hz'de (taban seviyesinin {{db}} dB üzerinde) motorların harmoniği olmayan bir tepe daha var: gövde rezonansı mı? Orada ikinci bir sabit notch yardımcı olabilir.",
+    "fixed": "Gaz değiştiğinde gürültü {{hz}} Hz'de kalıyor, bu yüzden sabit bir notch uygun.",
+    "esc": "Gürültü, ESC'lerin bildirdiği motor hızını izliyor (×{{ratio}}), bu yüzden notch ESC'leri izleyebilir.",
+    "noThrottle": "Kayıtta gaz verisi yok, bu yüzden notch'u onu izleyecek şekilde ayarlamak mümkün değil.",
+    "short_one": "Uçuşta yalnızca {{count}} spektrum var. Daha kesin bir yanıt için askıda daha uzun uçun.",
+    "short_other": "Uçuşta yalnızca {{count}} spektrum var. Daha kesin bir yanıt için askıda daha uzun uçun.",
+    "notFlying": "Araç bu kayıtta uçmuyordu, bu yüzden tüm kayıt kullanıldı. Motor gürültüsü en iyi uçuş sırasında görünür.",
+    "postOnly": "Kayıtta yalnızca filtrelerden sonraki örnekler var, bu yüzden onların giderdiği gürültü görülemiyor. Filtrelerden önce ve sonra kaydedin (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Gürültü tepesinde: kaydın filtreleriyle {{logged}} dB, öneriyle {{suggested}} dB."
+  },
+  "suggested": "Önerilen notch",
+  "settings": "Notch",
+  "reset": "Öneriye dön",
+  "why": {
+    "throttle": "Gazı izler: askıdaki gürültüye ortalanır, gazla birlikte yükselir.",
+    "esc": "ESC telemetrisinden motor hızını izler. Merkez frekans, ulaşabildiği en düşük değerdir.",
+    "fixed": "Gürültü frekansında sabit."
+  },
+  "vehicle": "Araç",
+  "new": "Yeni",
+  "connectToWrite": "Bu ayarları yazmak için araca bağlanın.",
+  "noNotch": "Bu aracın harmonik notch'u yok.",
+  "enableFirst": "Notch kapalı. Açın ve yeniden başlatın; ardından ayarları yazılabilir.",
+  "turnOn": "Notch'u aç",
+  "reboot": "Açmayı tamamlamak için yeniden başlatın",
+  "rebootConfirm": "Otopilot şimdi yeniden başlatılsın mı?",
+  "rebooting": "Yeniden başlatılıyor…",
+  "write_one": "{{count}} değişikliği gözden geçir ve yaz",
+  "write_other": "{{count}} değişikliği gözden geçir ve yaz",
+  "onVehicle": "Araç bu ayarlara sahip.",
+  "after": "Tekrar uçun ve sonucu kontrol etmek için yeni kaydı açın.",
+  "err": {
+    "notch_not_ardu_pilot": "Notch kurulumu ArduPilot .bin kayıtlarını okur.",
+    "notch_no_gyro_data": "Bu kayıtta yüksek hızlı jiroskop örneği yok. Toplu kaydı açın (aşağıdaki adımlar), uçun ve yeni kaydı açın.",
+    "review_unknown_format": ".bin veya .ulg kaydı değil.",
+    "review_empty": "Kayıtta okunabilir ileti yok.",
+    "other": "Kayıt okunamadı ({{code}})."
+  }
+}

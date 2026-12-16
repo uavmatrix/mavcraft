@@ -1,0 +1,93 @@
+{
+  "fromLog": "Set up from a log",
+  "lead": "Find the motor noise in a flight log and set the harmonic notch to take it out. The log's own gyro samples show what each setting would do before anything is written.",
+  "open": "Open log…",
+  "reading": "Reading…",
+  "useReview": "Use {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Batch samples",
+    "raw": "Raw IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} samples",
+  "windows_one": "{{count}} of {{total}} spectra in flight",
+  "windows_other": "{{count}} of {{total}} spectra in flight",
+  "postLogged": "After-filter samples logged",
+  "step1": "Log the gyro at full rate",
+  "step1Body": "Batch logging of IMU 1, before and after the filters (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Takes effect after a reboot.",
+  "setupLogging": "Set up logging",
+  "step2": "Fly a short hover",
+  "step2Body": "A minute or two of hover in a steady mode, with a few gentle climbs and descents so the motors run at different speeds.",
+  "step3": "Download the log and open it here",
+  "step3Body": "Download the flight's .bin log in the Logs drawer, then open it with Open log above.",
+  "spectrum": "Gyro noise",
+  "axis": "Axis",
+  "ax": {
+    "rp": "Roll+pitch",
+    "x": "Roll",
+    "y": "Pitch",
+    "z": "Yaw"
+  },
+  "logX": "Log Hz",
+  "line": {
+    "pre": "Before filters",
+    "post": "After filters (logged)",
+    "logged": "Filters in the log (estimate)",
+    "draft": "With these settings (estimate)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Noise frequency against throttle",
+  "trackEsc": "Noise frequency against motor frequency (Hz)",
+  "trackPeak": "Noise peak",
+  "trackNotch": "Notch",
+  "found": "Motor noise",
+  "peakAt": "Hz · {{db}} dB above the floor",
+  "rms": {
+    "pre": "deg/s before filters",
+    "logged": "deg/s with the log's filters",
+    "draft": "deg/s with these settings"
+  },
+  "f": {
+    "peak": "Noise peak at {{hz}} Hz, {{db}} dB above the floor.",
+    "noPeak": "No clear noise peak ({{rms}} deg/s over the band). A notch would do little; the low-pass filter is enough.",
+    "harmonic": "Harmonic {{n}} at {{hz}} Hz.",
+    "otherPeak": "Another peak at {{hz}} Hz ({{db}} dB) that isn't a harmonic of the motors: a frame resonance? A second notch fixed there may help.",
+    "fixed": "The noise stays at {{hz}} Hz when throttle changes, so a fixed notch suits it.",
+    "esc": "The noise follows the motor speed the ESCs report (×{{ratio}}), so the notch can follow the ESCs.",
+    "noThrottle": "The log has no throttle, so the notch can't be set to follow it.",
+    "short_one": "Only {{count}} spectrum in flight. Hover longer for a surer answer.",
+    "short_other": "Only {{count}} spectra in flight. Hover longer for a surer answer.",
+    "notFlying": "The vehicle wasn't flying in this log, so the whole log was used. Motor noise shows best in flight.",
+    "postOnly": "The log only has samples from after the filters, so the noise they take out can't be seen. Log before and after (INS_LOG_BAT_OPT 4).",
+    "atPeak": "At the noise peak: {{logged}} dB with the log's filters, {{suggested}} dB with the suggestion."
+  },
+  "suggested": "Suggested notch",
+  "settings": "Notch",
+  "reset": "Back to suggestion",
+  "why": {
+    "throttle": "Follows throttle: centred on the hover noise, moving up with throttle.",
+    "esc": "Follows the motor speed from ESC telemetry. The centre frequency is the lowest it goes.",
+    "fixed": "Fixed at the noise frequency."
+  },
+  "vehicle": "Vehicle",
+  "new": "New",
+  "connectToWrite": "Connect to the vehicle to write these settings.",
+  "noNotch": "This vehicle has no harmonic notch.",
+  "enableFirst": "The notch is off. Turn it on and reboot; then its settings can be written.",
+  "turnOn": "Turn the notch on",
+  "reboot": "Reboot to finish turning it on",
+  "rebootConfirm": "Reboot the autopilot now?",
+  "rebooting": "Rebooting…",
+  "write_one": "Review and write {{count}} change",
+  "write_other": "Review and write {{count}} changes",
+  "onVehicle": "The vehicle has these settings.",
+  "after": "Fly again and open the new log to check the result.",
+  "err": {
+    "notch_not_ardu_pilot": "Notch setup reads ArduPilot .bin logs.",
+    "notch_no_gyro_data": "This log has no high-rate gyro samples. Turn on batch logging (steps below), fly, and open the new log.",
+    "review_unknown_format": "Not a .bin or .ulg log.",
+    "review_empty": "The log has no readable messages.",
+    "other": "Couldn't read the log ({{code}})."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Diagnóstico",
+  "help": "Algo não está a funcionar? Transfira um ficheiro de diagnóstico e envie-o ao suporte. Contém o registo da app, relatórios de falhas, dados do sistema e da ligação e as suas definições sem chaves, tokens nem palavras-passe. Nada é enviado: escolhe onde o guardar e a quem o dar.",
+  "download": "Transferir diagnóstico…",
+  "saving": "A guardar…",
+  "saved": "Diagnóstico guardado: {{path}}",
+  "includeFlight": "Incluir o registo de voo mais recente (tlog)",
+  "crashHelp": "Foi guardado um relatório de falha. Transfira o diagnóstico e envie o ficheiro ao suporte para o podermos corrigir.",
+  "verbose": "Registo detalhado",
+  "verboseHelp": "Regista muito mais detalhe. Ative, repita o problema e depois transfira o diagnóstico. Continua ativo após reiniciar.",
+  "forced": "Definido por RUST_LOG enquanto a app está a correr.",
+  "appLog": "Registo da app",
+  "counts": "Desde o início: {{warnings}} avisos, {{errors}} erros",
+  "showLog": "Mostrar",
+  "hideLog": "Ocultar",
+  "onlyProblems": "Só avisos e erros",
+  "empty": "Ainda nada registado."
+}

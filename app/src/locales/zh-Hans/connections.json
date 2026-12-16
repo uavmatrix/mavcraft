@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} 正常",
+  "waiting": "{{count}} 等待中",
+  "lost": "{{count}} 丢失",
+  "armed": "{{count}} 已解锁",
+  "disconnectAll": "全部断开",
+  "filter": "筛选飞行器",
+  "noMatch": "没有匹配的飞行器",
+  "cameras": "摄像头",
+  "more": "更多",
+  "copyId": "复制 Connect ID",
+  "link": "链路",
+  "route": "路径",
+  "sysid": "系统 {{sysid}}",
+  "loss": "丢包 {{pct}}%",
+  "rename": "重命名",
+  "renameHint": "双击重命名",
+  "linkCount_one": "{{count}} 条链路",
+  "linkCount_other": "{{count}} 条链路",
+  "waitingMany": "链路已打开，正在等待飞行器…"
+}

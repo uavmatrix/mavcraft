@@ -1,0 +1,58 @@
+{
+  "button": "To fleet",
+  "buttonTitle": "Send this plan to several vehicles, each on its own route",
+  "needTwo": "Needs two or more vehicles in the fleet",
+  "title": "Send to fleet",
+  "help": "Every vehicle gets its own copy of this plan: side by side with a gap between the routes, or its own share of the waypoints (survey lanes). Each one can fly higher than the one before, and they start one after another. The routes are checked against each other over time before anything is sent.",
+  "vehicles": "Vehicles",
+  "include": "Send to this vehicle",
+  "leaveOut": "Leave this vehicle out",
+  "pattern": {
+    "offset": "Side by side",
+    "split": "Split lanes"
+  },
+  "patternHelp": {
+    "offset": "Each vehicle flies the whole plan, moved sideways from the next one",
+    "split": "The waypoints are shared out: each vehicle flies its own run of lanes"
+  },
+  "side": "Gap between routes",
+  "spread": "Routes go",
+  "spreadOpt": {
+    "centre": "Around the plan",
+    "right": "To the right",
+    "left": "To the left"
+  },
+  "altStep": "Height step",
+  "gap": "Start gap",
+  "minSep": "Keep apart",
+  "pickVehicles": "Pick the vehicles that get this plan.",
+  "closest": "Closest: {{dist}} between {{a}} and {{b}}, {{time}} after the start",
+  "tooClose": "{{a}} and {{b}} come within {{dist}} of each other {{time}} after the start (keep apart {{min}}). Widen the gap, add a height step or a start gap.",
+  "mapTooClose": "{{a}} and {{b}}: {{dist}}",
+  "trailHint": "Routes closer than the keep-apart distance stay clear only through the height step or start gap.",
+  "upload": "Upload to {{count}} vehicles",
+  "uploadAnyway": "Upload anyway to {{count}} vehicles",
+  "armedHint": "Disarm the vehicles first: a fleet plan is only sent on the ground.",
+  "changed": "The plan changed after it was sent. Upload again before starting.",
+  "slideStart": "Slide to start {{count}} vehicles",
+  "releaseStart": "Release to start",
+  "stopAll": "Stop all",
+  "offsetNote": "Vehicles are matched to routes left to right as they stand, so nobody crosses at the start. Each takes off where it is.",
+  "splitNote": "Each vehicle gets the takeoff and settings before the waypoints, its own run of lanes, and the rows after them (return or landing).",
+  "check": {
+    "unsupported": "Unknown vehicle type: it gets nothing",
+    "noMission": "This vehicle can't fly missions",
+    "linkLost": "Link lost",
+    "linkStale": "Link is slow",
+    "noGps": "No GPS fix yet",
+    "lowBattery": "Battery {{pct}} %",
+    "inMission": "Flying a mission now: this replaces it",
+    "groundTakeoff": "The plan has a takeoff; this vehicle drives",
+    "needsVtol": "The plan has VTOL items; this vehicle is not a VTOL",
+    "planeNoTakeoff": "A plane needs a takeoff item in the plan",
+    "outsideFence": "Row {{n}} is outside the fence",
+    "noPosition": "No position yet"
+  },
+  "partial": "Not every vehicle got its mission, and the start gaps and the separation check count on all of them. Upload again, or leave the ones that failed out and upload the new plan.",
+  "speedNote": "Each mission gets a speed change to the plan speed after takeoff, so the vehicles fly the timing checked here."
+}

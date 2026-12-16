@@ -1,0 +1,38 @@
+{
+  "lead": "비행 컨트롤러의 각 시리얼 포트가 무엇과 통신하는지 보여 줍니다. 텔레메트리 무선기와 동반 컴퓨터(MAVLink), GPS, RC 수신기, ESC 텔레메트리 등이 있습니다. 변경 사항은 재부팅 후 적용됩니다.",
+  "board": "보드",
+  "unknownBoard": "알 수 없음",
+  "thisLink": "이 링크:",
+  "finding": "포트를 찾는 중…",
+  "notFound": "포트를 알 수 없음",
+  "found": {
+    "probe": "기체와 확인함",
+    "usb": "USB 연결",
+    "unknown": "판별할 수 없음"
+  },
+  "checkAgain": "다시 확인",
+  "unknownHelp": "MavCraft는 이 링크가 어느 포트를 거치는지 판별할 수 없습니다(일부 포트는 전송률 요청을 무시할 수 있습니다). 모든 MAVLink 포트는 이 링크를 실어 나를 수 있는 것으로 간주하므로, 하나를 바꾸기 전에 확인하세요.",
+  "note": {
+    "rcinTwice": "RCIN으로 설정된 포트가 둘 이상입니다. ArduPilot은 한 포트에서만 RC 수신기를 읽습니다.",
+    "usbNotMavlink": "SERIAL0(보통 USB)이 MAVLink로 설정되어 있지 않아 USB로는 지상국이 연결할 수 없습니다.",
+    "noMavlink": "MAVLink로 설정된 포트가 없습니다: 재부팅 후 어떤 지상국도 연결할 수 없습니다."
+  },
+  "rebootPending": "{{ports}}의 변경 사항을 적용하려면 재부팅하세요.",
+  "rebootConfirm": "지금 비행 컨트롤러를 재부팅할까요? 링크가 몇 초 동안 끊깁니다.",
+  "reboot": "재부팅",
+  "port": "포트",
+  "connector": "커넥터",
+  "protocol": "프로토콜",
+  "baud": "보드레이트",
+  "options": "옵션",
+  "noOptions": "없음",
+  "pendingOne": "변경됨: 재부팅 후 적용",
+  "channelHelp": "MAVLink 채널: 전송률은 SRn(4.7: MAVn+1) 파라미터입니다",
+  "autoBaud": "이 프로토콜은 보드레이트를 스스로 감지하므로 이 설정은 사용되지 않습니다.",
+  "thisLinkChip": "이 링크",
+  "lockedHelp": "MavCraft는 이 포트를 통해 연결되어 있습니다. 바꾸려면 잠금을 해제하세요.",
+  "unlockedHelp": "잠금 해제됨: 변경하면 재부팅 후 이 링크가 끊길 수 있습니다. 클릭하여 다시 잠그세요.",
+  "maybeChip": "이 링크일 수 있음",
+  "maybeHelp": "MavCraft는 연결된 포트를 판별할 수 없으며, 이 포트는 MAVLink를 사용합니다.",
+  "footer": "커넥터 이름은 이 보드에 대한 ArduPilot 보드 정의에서 가져옵니다. 다른 제조사의 보드는 케이스에 다른 이름이 표시될 수 있습니다."
+}

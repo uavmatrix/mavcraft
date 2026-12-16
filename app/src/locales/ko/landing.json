@@ -1,0 +1,65 @@
+{
+  "button": "착륙",
+  "buttonTitle": "비행기 또는 VTOL용 착륙 패턴 추가: 선회 하강, 정렬, 착륙",
+  "planesOnly": "착륙 패턴은 비행기와 VTOL용입니다",
+  "kind": {
+    "fixedwing": "고정익",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "최종 접근 구간을 활공하여 활주로에 착륙",
+    "vtol": "최종 접근 구간을 비행한 뒤 지점 위에서 제자리 비행으로 전환하여 수직 착륙"
+  },
+  "vtolUnknown": "이 비행기가 VTOL인지 알기 위해 파라미터를 기다리는 중이므로, 고정익 착륙만 제공합니다.",
+  "needsVtol": "VTOL 비행기가 필요함",
+  "close": "착륙 패턴 닫기",
+  "vehicle": "기체",
+  "approachAlt": "접근 고도",
+  "landAlt": "접지 고도",
+  "final": "최종 접근 길이",
+  "finalVtol": "접근 길이",
+  "slope": "활공 경사",
+  "heading": "최종 접근 방위",
+  "reverse": "반대 방향으로 착륙",
+  "radius": "선회 반경",
+  "loiter": "접근 고도까지 선회 하강",
+  "loiterHelp": "선회 지점에서 원을 그리며 내려가 최종 접근과 정렬된 상태로 둡니다. 끄면 최종 접근 시작점까지 직선으로 비행합니다.",
+  "cw": "시계 방향",
+  "ccw": "반시계 방향",
+  "stopCamera": "착륙 전 카메라 정지",
+  "stopCameraHelp": "미션이 시작하는 카메라 명령(거리 트리거, 사진, 영상)마다 정지 지점을 추가합니다.",
+  "stats": {
+    "slope": "활공",
+    "descent": "하강",
+    "vertical": "수직",
+    "course": "방위",
+    "final": "최종 접근",
+    "loiterDist": "선회 지점까지"
+  },
+  "warn": {
+    "steep": "8°보다 가파릅니다: 대부분의 비행기는 속도를 얻지 않고 이를 유지할 수 없습니다. 최종 접근을 더 길게 하거나 접근 고도를 낮추세요.",
+    "shallow": "2°보다 완만합니다: 활주로 앞의 무엇이든 위를 지나는 길고 낮은 최종 접근입니다.",
+    "shortVtol": "짧은 접근: 비행기가 충분히 감속해 제자리 비행하기 전에 지점을 지나갈 수 있습니다.",
+    "lowLoiter": "선회하기에는 접근 고도가 낮습니다."
+  },
+  "px4Slope": "PX4는 접지 지점까지 자체 활공 경사로 비행합니다(FW_LND_ANG). 최종 접근은 진입 방향을 정합니다.",
+  "rtlOff": "RTL_AUTOLAND가 0이면 ArduPlane은 이 착륙으로 무장하지 않습니다. 2로 설정하여 복귀 시 이 착륙을 비행하게 할까요?",
+  "rtlOffPx4": "복귀는 홈으로 갑니다(RTL_TYPE이 0). 대신 복귀에 미션의 착륙을 사용할까요?",
+  "rtlUse": "설정",
+  "rtlSet": "이제 복귀 시 미션의 착륙을 비행합니다",
+  "insert": "착륙 삽입",
+  "update": "착륙 갱신",
+  "done": "완료",
+  "inserted": "착륙 패턴 추가됨 (항목 {{count}}개)",
+  "insertedReplacing": "마무리 복귀 대신 착륙 패턴 추가됨 (항목 {{count}}개)",
+  "updated": "착륙 패턴 갱신됨 (항목 {{count}}개)",
+  "mapHelp": "마름모를 끌어 접지 지점을 옮기고, 원을 끌어 접근 경로를 그 주위로 돌립니다.",
+  "map": {
+    "touchdown": "접지: 끌어서 착륙 지점 이동",
+    "loiter": "선회: 끌어서 접근 경로 변경",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane은 RTL_AUTOLAND가 설정된 경우(1 또는 2)에만 착륙 시퀀스로 무장합니다.",
+  "cwShort": "시계",
+  "ccwShort": "반시계"
+}

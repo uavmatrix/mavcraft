@@ -1,0 +1,65 @@
+{
+  "button": "Pendaratan",
+  "buttonTitle": "Tambah corak pendaratan untuk kapal terbang atau VTOL: berlegar turun, sejajarkan, mendarat",
+  "planesOnly": "Corak pendaratan hanya untuk kapal terbang dan VTOL",
+  "kind": {
+    "fixedwing": "Sayap tetap",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Luncur turun di laluan akhir dan mendarat di landasan",
+    "vtol": "Terbang laluan akhir, tukar kepada layang di atas titik dan mendarat secara menegak"
+  },
+  "vtolUnknown": "Menunggu parameter kapal terbang untuk menentukan sama ada ia VTOL, jadi hanya pendaratan sayap tetap ditawarkan.",
+  "needsVtol": "Memerlukan kapal terbang VTOL",
+  "close": "Tutup corak pendaratan",
+  "vehicle": "Kenderaan",
+  "approachAlt": "Ketinggian hampir",
+  "landAlt": "Ketinggian sentuh bumi",
+  "final": "Panjang laluan akhir",
+  "finalVtol": "Panjang pendekatan",
+  "slope": "Cerun luncuran",
+  "heading": "Haluan akhir",
+  "reverse": "Mendarat arah sebaliknya",
+  "radius": "Jejari berlegar",
+  "loiter": "Berlegar turun ke ketinggian hampir",
+  "loiterHelp": "Berpusing turun di titik berlegar dan kekalkannya sejajar dengan laluan akhir. Mati: terbang lurus ke permulaan laluan akhir.",
+  "cw": "Ikut jam",
+  "ccw": "Lawan jam",
+  "stopCamera": "Henti kamera sebelum mendarat",
+  "stopCameraHelp": "Menambah henti untuk setiap arahan kamera yang dimulakan misi (pencetus jarak, foto, video).",
+  "stats": {
+    "slope": "Luncur",
+    "descent": "Turunan",
+    "vertical": "menegak",
+    "course": "Haluan",
+    "final": "Akhir",
+    "loiterDist": "Ke berlegar"
+  },
+  "warn": {
+    "steep": "Lebih curam daripada 8°: kebanyakan kapal terbang tidak dapat mengekalkannya tanpa memperoleh kelajuan. Panjangkan laluan akhir atau rendahkan pendekatan.",
+    "shallow": "Lebih landai daripada 2°: laluan akhir yang panjang dan rendah di atas apa-apa yang ada sebelum landasan.",
+    "shortVtol": "Pendekatan pendek: kapal terbang mungkin melepasi titik sebelum sempat perlahan untuk melayang.",
+    "lowLoiter": "Ketinggian pendekatan terlalu rendah untuk berpusing."
+  },
+  "px4Slope": "PX4 terbang cerun luncurnya sendiri ke titik sentuh bumi (FW_LND_ANG); laluan akhir menetapkan arah datangnya.",
+  "rtlOff": "ArduPlane tidak akan diarmkan dengan pendaratan ini semasa RTL_AUTOLAND ialah 0. Tetapkan kepada 2, supaya Return terbang pendaratan ini?",
+  "rtlOffPx4": "Return pulang ke home (RTL_TYPE ialah 0). Guna pendaratan misi untuk Return sebaliknya?",
+  "rtlUse": "Tetapkan",
+  "rtlSet": "Return kini akan terbang pendaratan misi",
+  "insert": "Masukkan pendaratan",
+  "update": "Kemas kini pendaratan",
+  "done": "Selesai",
+  "inserted": "Corak pendaratan ditambah ({{count}} item)",
+  "insertedReplacing": "Corak pendaratan ditambah menggantikan Return penutup ({{count}} item)",
+  "updated": "Corak pendaratan dikemas kini ({{count}} item)",
+  "mapHelp": "Seret berlian untuk mengalihkan titik sentuh bumi, dan bulatan untuk memusingkan pendekatan di sekelilingnya.",
+  "map": {
+    "touchdown": "Sentuh bumi: seret untuk mengalihkan pendaratan",
+    "loiter": "Berlegar: seret untuk menukar pendekatan",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane hanya diarmkan dengan urutan pendaratan apabila RTL_AUTOLAND ditetapkan (1 atau 2).",
+  "cwShort": "IJ",
+  "ccwShort": "LJ"
+}

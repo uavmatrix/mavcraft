@@ -1,0 +1,202 @@
+{
+  "common": {
+    "close": "Stäng",
+    "delete": "Ta bort",
+    "off": "Av",
+    "on": "På",
+    "soon": "Snart",
+    "cancel": "Avbryt",
+    "save": "Spara",
+    "retry": "Försök igen"
+  },
+  "app": {
+    "about": "Om",
+    "appearance": "Utseende",
+    "language": "Språk",
+    "shortcuts": "Tangentbordsgenvägar",
+    "theme": "Tema",
+    "themes": {
+      "dark": "Mörkt",
+      "light": "Ljust"
+    },
+    "searchLanguages": "Sök språk",
+    "noLanguageMatch": "Inget språk matchar"
+  },
+  "top": {
+    "gps": "GPS",
+    "notConnected": "Inte ansluten",
+    "waitingVehicle": "Väntar på farkost",
+    "changeMode": "Byt flygläge",
+    "moreActions": "Armera, starta, RTL och landa",
+    "alphaBadge": "Alpha",
+    "alphaBadgeTitle": "Alfa-programvara: räkna med fel och behåll ett sätt att ta manuell kontroll."
+  },
+  "nav": {
+    "fly": "Flyg",
+    "plan": "Planera",
+    "tools": "Verktyg"
+  },
+  "actions": {
+    "title": "Åtgärder",
+    "arm": "Armera",
+    "armed": "Armerad",
+    "disarm": "Avarmera",
+    "disarmed": "Avarmerad",
+    "confirm": "Tryck igen för att bekräfta",
+    "land": "Landa",
+    "modes": "Flygläge",
+    "noModes": "Inga lägen ännu",
+    "reboot": "Starta om farkost",
+    "rebooting": "Startar om farkosten",
+    "rtl": "RTL",
+    "startMission": "Starta uppdrag",
+    "missionStarted": "Uppdraget har startat",
+    "takeoff": "Starta {{alt}} m",
+    "takeoffAlt": "Starthöjd",
+    "takingOff": "Startar till {{alt}} m"
+  },
+  "drawer": {
+    "settings": "Inställningar",
+    "pin": "Fäst panelen",
+    "unpin": "Lösgör panelen",
+    "vehicle": "Farkost",
+    "outputs": "Utgångar",
+    "safety": "Säkerhet",
+    "alerts": "Meddelanden och varningar",
+    "video": "Video",
+    "link": "Anslutningar",
+    "map": "Karta",
+    "app": "App",
+    "logs": "Loggar",
+    "preflight": "Förflygning",
+    "help": "Hjälp",
+    "status": "Status",
+    "collapseAll": "Fäll ihop alla avsnitt",
+    "expandAll": "Fäll ut alla avsnitt"
+  },
+  "link": {
+    "connect": "Anslut",
+    "disconnect": "Koppla från",
+    "host": "Värd",
+    "port": "Port",
+    "title": "Anslutningar",
+    "demo": "Demo",
+    "startDemo": "Starta demo",
+    "connected": "Ansluten",
+    "notConnected": "Inte ansluten",
+    "offline": "Offline",
+    "type": "Typ",
+    "searching": "Söker efter farkost…",
+    "recent": "Senaste",
+    "manual": "Manuell anslutning",
+    "advanced": "Avancerat"
+  },
+  "hud": {
+    "armed": "Armerad",
+    "disarmed": "Avarmerad",
+    "battery": "Bat",
+    "gps": "GPS",
+    "home": "Hem",
+    "noVehicle": "Ingen farkost",
+    "stale": "Frånkopplad",
+    "staleNever": "Väntar på heartbeat"
+  },
+  "tele": {
+    "alt": "Höjd",
+    "gs": "GS",
+    "hdg": "Kurs",
+    "home": "Hem",
+    "thr": "Gas",
+    "vs": "VS",
+    "wp": "WP",
+    "chip": "Telemetri",
+    "expand": "Visa telemetri",
+    "minimize": "Minimera"
+  },
+  "health": {
+    "title": "Hälsa",
+    "cpu": "CPU-belastning",
+    "link": "Länk",
+    "vibe": "Vibrationer"
+  },
+  "gps": {
+    "fix": [
+      "Ingen",
+      "Ingen fix",
+      "2D",
+      "3D",
+      "DGPS",
+      "RTK float",
+      "RTK fixed",
+      "Statisk",
+      "PPP"
+    ]
+  },
+  "firmware": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "generic": "MAVLink"
+  },
+  "vehicleClass": {
+    "copter": "Copter",
+    "plane": "Flygplan",
+    "rover": "Rover",
+    "boat": "Båt",
+    "sub": "Ubåt",
+    "other": "Farkost"
+  },
+  "messages": {
+    "none": "Inga meddelanden",
+    "title_one": "{{count}} meddelande",
+    "title_other": "{{count}} meddelanden",
+    "all": "Alla",
+    "allVehicles": "Alla farkoster",
+    "filter": "Filtrera text",
+    "noMatch": "Inga meddelanden matchar filtret",
+    "markRead": "Markera alla som lästa",
+    "settings": "Meddelandeinställningar",
+    "copy": "Kopiera",
+    "mute": "Tysta",
+    "unmute": "Avtysta",
+    "allClear": "Inget behöver uppmärksamhet",
+    "openInMessages": "Öppna i Meddelanden"
+  },
+  "demo": {
+    "button": "Demo",
+    "start": "Starta demoläge",
+    "stop": "Stoppa demo",
+    "stopShort": "Stoppa",
+    "stopped": "Demo stoppad",
+    "started": "Demo startad. Allt du ser är simulerat.",
+    "badge": "DEMO"
+  },
+  "webviewTooOld": {
+    "title": "Enhetens webbvy är för gammal",
+    "needsAndroid": "Appen behöver Android System WebView {{min}} eller nyare. Den här enheten har version {{version}}.",
+    "needsWindows": "Appen behöver Microsoft Edge WebView2 {{min}} eller nyare. Den här enheten har version {{version}}.",
+    "fixAndroid": "Öppna Google Play, sök efter ”Android System WebView” och uppdatera den (och Chrome), starta sedan appen igen.",
+    "fixWindows": "Installera eller uppdatera Microsoft Edge WebView2 Runtime och starta sedan appen igen."
+  },
+  "frameReboot": {
+    "title": "Starta om för att använda den nya ramen.",
+    "body": "{{params}} har ändrats. Autopiloten bygger sina VTOL-motorer bara vid start, så tills den startas om styr den fortfarande den gamla ramens motorer och motortestet är av.",
+    "reboot": "Starta om nu",
+    "confirm": "Klicka igen för att starta om",
+    "rebooting": "Startar om…",
+    "disarmFirst": "Avväpna innan omstart.",
+    "notBack": "Farkosten kom inte tillbaka efter omstarten. Kontrollera länken och läs parametrarna igen.",
+    "toast": "{{name}} ändrad: starta om autopiloten för att använda den nya VTOL-ramen (Setup › Ram har en omstartsknapp)."
+  },
+  "setup": {
+    "tiltTypeLabel": "Typ av tiltrotor",
+    "tiltType": {
+      "0": "Steglös",
+      "1": "Binär (upp eller fram)",
+      "2": "Vektoriserad gir",
+      "3": "Bikopter"
+    },
+    "motors": {
+      "frameReboot": "Ramen har ändrats och autopiloten har inte startats om: starta om först så att testet kör den nya ramens motorer."
+    }
+  }
+}

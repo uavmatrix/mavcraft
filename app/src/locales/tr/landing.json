@@ -1,0 +1,65 @@
+{
+  "button": "İniş",
+  "buttonTitle": "Uçak veya VTOL için iniş deseni ekle: daire çizerek alçal, hizalan, in",
+  "planesOnly": "İniş desenleri uçaklar ve VTOL'lar içindir",
+  "kind": {
+    "fixedwing": "Sabit kanat",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Final boyunca süzülüp pistte in",
+    "vtol": "Finali uç, noktanın üzerinde havada asılı kalmaya geç ve dikey in"
+  },
+  "vtolUnknown": "VTOL olup olmadığını anlamak için uçağın parametreleri bekleniyor; bu yüzden şimdilik yalnızca sabit kanat inişi sunuluyor.",
+  "needsVtol": "VTOL uçak gerekli",
+  "close": "İniş desenini kapat",
+  "vehicle": "Araç",
+  "approachAlt": "Yaklaşma irtifası",
+  "landAlt": "Temas irtifası",
+  "final": "Final uzunluğu",
+  "finalVtol": "Yaklaşma uzunluğu",
+  "slope": "Süzülme eğimi",
+  "heading": "Final rotası",
+  "reverse": "Ters yönden in",
+  "radius": "Bekleme yarıçapı",
+  "loiter": "Bekleme noktasında yaklaşma irtifasına kadar daire çizerek alçal",
+  "loiterHelp": "Bekleme noktasında daire çizerek alçal ve finalle hizalı çık. Kapalı: finalin başlangıcına doğrudan uç.",
+  "cw": "Saat yönü",
+  "ccw": "Saat yönünün tersi",
+  "stopCamera": "İnmeden önce kamerayı durdur",
+  "stopCameraHelp": "Görevin başlattığı her kamera komutundan önce bir durma ekler (mesafe tetikleyici, fotoğraf, video).",
+  "stats": {
+    "slope": "Süzülme",
+    "descent": "Alçalma",
+    "vertical": "dikey",
+    "course": "Rota",
+    "final": "Final",
+    "loiterDist": "Loiter'a"
+  },
+  "warn": {
+    "steep": "8°'den dik: çoğu uçak hız kazanmadan bunu koruyamaz. Finali uzatın veya yaklaşmayı alçaltın.",
+    "shallow": "2°'den sığ: pistten önceki her şeyin üzerinden uzun ve alçak bir final.",
+    "shortVtol": "Kısa yaklaşma: uçak, havada asılmaya yavaşlamadan noktayı geçebilir.",
+    "lowLoiter": "Yaklaşma irtifası daire çizmek için düşük."
+  },
+  "px4Slope": "PX4 kendi süzülme eğimini temas noktasına kadar uçar (FW_LND_ANG); final, geliş yönünü belirler.",
+  "rtlOff": "RTL_AUTOLAND 0 iken ArduPlane bu inişle arm olmaz. Return bu inişi uçsun diye 2 yapılsın mı?",
+  "rtlOffPx4": "Dönüş eve gider (RTL_TYPE 0). Dönüş için görevin inişi kullanılsın mı?",
+  "rtlUse": "Ayarla",
+  "rtlSet": "Dönüş artık görevin inişini uçacak",
+  "insert": "İniş ekle",
+  "update": "İnişi güncelle",
+  "done": "Tamam",
+  "inserted": "İniş deseni eklendi ({{count}} öğe)",
+  "insertedReplacing": "İniş deseni, sondaki Dönüş yerine eklendi ({{count}} öğe)",
+  "updated": "İniş deseni güncellendi ({{count}} öğe)",
+  "mapHelp": "Temas noktasını taşımak için elmasi, yaklaşmayı etrafında döndürmek için daireyi sürükleyin.",
+  "map": {
+    "touchdown": "Temas: inişi taşımak için sürükleyin",
+    "loiter": "Bekleme: yaklaşmayı değiştirmek için sürükleyin",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane bir iniş dizisiyle yalnızca RTL_AUTOLAND ayarlıysa (1 veya 2) arm olur.",
+  "cwShort": "Saat yönü",
+  "ccwShort": "Ters yön"
+}

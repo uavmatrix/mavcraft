@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only token: pull requests from forks run this too.
+permissions:
+  contents: read
+
+# Superseded PR runs are cancelled. Every push to main gets its own group so
+# it always finishes: a cancelled main run turns the README badge red.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Rust core tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries
+        # GTK and WebKit are only for checking the app crate below.
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Rust licences compatible with GPLv3
+        run: node scripts/third-party-notices.mjs --check --rust
+      - name: Test core, simulator, video, firmware, tiles and joystick
+        run: cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p uavmatrix-link -p mavcraft-share
+      - name: Clippy (no warnings)
+        run: cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p uavmatrix-link -p mavcraft-share --all-targets -- -D warnings
+      - name: App crate compiles (clippy, no warnings)
+        # Catches a core API change that breaks the Tauri commands, which the
+        # crate tests above don't build. The UI bundle isn't needed to compile.
+        run: |
+          mkdir -p app/dist
+          cargo clippy -p mavcraft -- -D warnings
+
+  ui:
+    name: UI checks
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run branding
+      - run: npm run typecheck
+      - run: npm test
+      - name: npm licences compatible with GPLv3
+        run: node ../scripts/third-party-notices.mjs --check --npm
+      - name: Product name only in branding.toml
+        working-directory: .
+        run: node scripts/check-branding.mjs

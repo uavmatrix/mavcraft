@@ -1,0 +1,27 @@
+{
+  "title": "Częstotliwości telemetrii",
+  "mode": "Częstotliwości",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Własne",
+    "vehicle": "Pojazd"
+  },
+  "modeHelp": {
+    "auto": "Szybka postawa dla płynnego HUD, reszta w razie potrzeby. Ponownie żądana, jeśli pojazd je zgubi.",
+    "custom": "Twoje częstotliwości dla grup, w Hz. 0 wyłącza grupę.",
+    "vehicle": "Nic nie żąda: decydują ustawienia SRx_ (ArduPilot) lub MAV_x (PX4) pojazdu. Dla łączy współdzielonych z inną stacją naziemną."
+  },
+  "groups": {
+    "attitude": "Postawa",
+    "hud": "Prędkość i wysokość",
+    "position": "Pozycja",
+    "status": "Status, GPS i bateria",
+    "rc": "Wejście RC i wyjście serw",
+    "sensors": "Surowe czujniki",
+    "extra": "Wibracje, EKF i więcej"
+  },
+  "lowBandwidth": "Niska przepustowość",
+  "fromAuto": "Zacznij od Auto",
+  "estimate": "Około {{kb}} kB/s z pojazdu (przy 57600 baud radio przenosi około 5 kB/s).",
+  "fleetNote": "Inne pojazdy floty zawsze dostają niskie częstotliwości."
+}

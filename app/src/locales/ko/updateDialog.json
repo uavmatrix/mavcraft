@@ -1,0 +1,13 @@
+{
+  "title": "새 버전 사용 가능",
+  "body": "{{appName}} {{version}}을(를) 사용할 수 있습니다. 현재 버전은 {{current}}입니다.",
+  "hint": "앱 설정에서 {{appName}}을(를) 업데이트할 수 있습니다.",
+  "dontShow": "다시 표시하지 않기",
+  "open": "앱 설정 열기",
+  "close": "닫기",
+  "updateNow": "지금 업데이트",
+  "downloading": "다운로드 중…",
+  "downloadingPct": "다운로드 중… {{pct}}%",
+  "installing": "설치 중, {{appName}}이(가) 재시작됩니다…",
+  "armed": "기체가 무장되어 있을 때는 할 수 없습니다. 먼저 무장 해제하거나 착륙 후에 업데이트하세요."
+}

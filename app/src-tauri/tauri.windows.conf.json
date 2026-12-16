@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "icons/filetypes/log.ico": "filetypes/log.ico",
+      "icons/filetypes/mission.ico": "filetypes/mission.ico"
+    }
+  }
+}

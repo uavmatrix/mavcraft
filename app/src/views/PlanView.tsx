@@ -1,0 +1,1145 @@
+// Mission planning: the map on top, the waypoint grid in a resizable bottom
+// drawer. Rows and map markers share one list in the store, so dragging a
+// marker updates the grid and editing the grid moves the marker.
+import { verifyHeight, withPlannerDefaults } from "../lib/planner";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Clapperboard, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Library as LibraryIcon, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, Users, X } from "lucide-react";
+import { FlyMap } from "../components/FlyMap";
+import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
+import { usePendingPlan } from "../lib/openedFiles";
+import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
+import { errorText, run } from "../lib/actions";
+import { missionRefusalText, readFrom, startWrite, usePlanOnVehicle, writeFailed, wrote } from "../lib/planOnVehicle";
+import { PlanSyncChip } from "../components/plan/PlanSyncChip";
+import { flyPlanInSim } from "../lib/sitl";
+import { fmtDistance } from "../lib/geo";
+import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
+import { CMD, fmtDuration, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
+import { live, useApp } from "../lib/store";
+import { ImportPanel } from "../components/ImportPanel";
+import { TerrainProfile } from "../components/TerrainProfile";
+import { ResizeGrip } from "../components/ResizeGrip";
+import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
+import { useProfilePrefs } from "../lib/terrainProfile";
+import { useLowLegs } from "../lib/clearance";
+import "../lib/geofenceImport";
+import "../lib/surveyImport";
+import { useGeo } from "../lib/geofence";
+import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
+import { SurveyPanel } from "../components/SurveyPanel";
+import { LandingPanel } from "../components/LandingPanel";
+import { DeliveryPanel } from "../components/DeliveryPanel";
+import { AddMenu } from "../components/plan/AddMenu";
+import { MenuRow, OverflowRow, type OverflowItem } from "../components/plan/OverflowRow";
+import { blockAt, deliveryBlocks, fitWinchHolds, gapOutsideBlocks, nudgeTarget, pv, winchTiming, withWholeBlocks } from "../lib/delivery";
+import { DeliveryRow } from "../components/DeliveryRow";
+import { AirspaceCheck } from "../components/plan/AirspaceCheck";
+import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
+import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
+import { PreviewBar, PreviewButton } from "../components/plan/MissionPreview";
+import { openPreview, usePreview } from "../lib/missionPreview";
+import { useEnergy } from "../lib/energyLearn";
+import { vehicleSpeeds } from "../lib/missionStats";
+import { FleetMissionButton, FleetMissionPanel, useFleetMissionAction } from "../components/FleetMissionPanel";
+import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../components/plan/MissionLibrary";
+import { useLibrary } from "../lib/missionLibrary";
+import { useLogs } from "../lib/logs";
+import { REPLAY_BAR_H } from "../components/ReplayBar";
+import { PLAN_HEADER_H, useAppRoot } from "../lib/planDock";
+
+const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
+
+/** The Plan map's centre: where a new item goes when nothing before it has a position. */
+function planCenter() {
+  const c = live.planCenter;
+  return c ? { lat: c[0], lon: c[1] } : undefined;
+}
+
+/** A row drag in progress: the rows moving, the gap they would drop into, and the pointer. */
+interface RowDrag {
+  from: number[];
+  /** Drop before this row (items.length = after the last one). */
+  gap: number;
+  /** Where the drop line goes, from the top of the list; null when the drop would change nothing. */
+  lineY: number | null;
+  /** The pointer is over Home or the header: rows can't go there. */
+  home: boolean;
+  x: number;
+  y: number;
+}
+
+/** PX4 refuses to start a mission that lacks the takeoff or landing its MIS_TKO_LAND_REQ asks for. */
+function Px4Needs() {
+  const { t } = useTranslation();
+  const req = useApp((s) => (s.t?.firmware === "px4" ? s.params.MIS_TKO_LAND_REQ?.value : undefined));
+  const need = px4MissionNeeds(req, useApp((s) => s.mission));
+  if (!need) return null;
+  return (
+    <span className="text-warn me-2" title={t("plan.px4Needs.hint")}>
+      {t(`plan.px4Needs.${need}`)}
+    </span>
+  );
+}
+
+/**
+ * An aircraft mission without a takeoff: ArduCopter won't start it from the
+ * ground ("Auto: Missing Takeoff Cmd"), ArduPlane would try to fly the first
+ * waypoint off the ground. One click adds it.
+ */
+function TakeoffNeeded() {
+  const { t } = useTranslation();
+  const firmware = useApp((s) => s.t?.firmware);
+  const cls = useApp((s) => s.t?.class);
+  const items = useApp((s) => s.mission);
+  const vtol = useApp((s) => s.profile?.kind.vtol === "yes");
+  if (!missingTakeoff(items, firmware, cls)) return null;
+  return (
+    <button
+      className="btn h-6 px-2 me-1 border-warn/60 bg-warn/10 text-warn hover:bg-warn/20"
+      title={t("plan.noTakeoff.hint")}
+      data-testid="plan-add-takeoff"
+      onClick={() => {
+        const { mission, selectedWp } = useApp.getState();
+        // The takeoff goes in as row 1: the picked row moves down with its item.
+        useApp.getState().set({ mission: withTakeoff(mission, firmware, vtol), missionDirty: true, selectedWp: selectedWp !== null && selectedWp >= 1 ? selectedWp + 1 : selectedWp });
+      }}
+    >
+      {t("plan.noTakeoff.add")}
+    </button>
+  );
+}
+
+export function PlanView() {
+  const { t } = useTranslation();
+  // Only what this view reads: the whole store would re-render the mission table on every telemetry tick.
+  const s = useApp(
+    useShallow((a) => ({
+      mission: a.mission,
+      params: a.params,
+      profile: a.profile,
+      selectedWp: a.selectedWp,
+      set: a.set,
+      setSettings: a.setSettings,
+      settings: a.settings,
+      toast: a.toast,
+      vehicleSeen: a.vehicleSeen,
+    })),
+  );
+  const firmware = useApp((a) => a.t?.firmware);
+  const vehicleClass = useApp((a) => a.t?.class);
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}`); // re-render on a unit change
+  const items = s.mission;
+  const writing = usePlanOnVehicle((w) => w.writing != null);
+  const open = s.settings.planOpen;
+  const layer = useGeo((g) => g.layer);
+  const height = s.settings.planH;
+  const [sel, setSel] = useState<number[]>([]);
+  const anchor = useRef<number | null>(null);
+
+  // The mission preview belongs to the Plan view: leaving it closes the preview.
+  useEffect(() => () => openPreview(false), []);
+
+  // Selecting a marker on the map selects its row.
+  useEffect(() => {
+    if (s.selectedWp !== null && !sel.includes(s.selectedWp)) setSel(withWholeBlocks([s.selectedWp], deliveryBlocks(useApp.getState().mission)));
+    // Deleted from a map's menu: the rows picked here are gone too.
+    else if (s.selectedWp === null && sel.length) setSel([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.selectedWp]);
+
+  // The mission the row selection was made for. When something else replaces the mission
+  // (a delivery inserted or updated from its card, a marker dragged, a download), the old row
+  // numbers may now point at other rows: the selection starts again from the picked row, grown
+  // to its whole delivery, so Delete or Up/Down never act on stale rows.
+  const selFor = useRef(items);
+  useEffect(() => {
+    if (selFor.current === items) return;
+    selFor.current = items;
+    const w = useApp.getState().selectedWp;
+    setSel(w !== null && w > 0 && w < items.length ? withWholeBlocks([w], deliveryBlocks(items)) : []);
+  }, [items]);
+
+  const update = (next: MissionItem[], nextSel?: number[]) => {
+    const m = renumber(next);
+    selFor.current = m;
+    s.set({ mission: m, missionDirty: true });
+    if (nextSel) {
+      setSel(nextSel);
+      s.set({ selectedWp: nextSel.length ? nextSel[nextSel.length - 1] : null });
+    }
+  };
+  const patch = (i: number, p: Partial<MissionItem>) => update(items.map((it, j) => (j === i ? { ...it, ...p } : it)));
+  const base = () => (items.length ? items : ensureHome([]));
+
+  // Deliveries in the plan: their rows show as one group, and are picked, moved and deleted as one.
+  const blocks = deliveryBlocks(items);
+  const [openBlocks, setOpenBlocks] = useState<Set<string>>(() => new Set());
+  const blockKey = (b: { start: number; delivery: { at: { lat: number; lon: number } } }) => `${b.delivery.at.lat},${b.delivery.at.lon}`;
+  const select = (i: number, e: React.MouseEvent) => {
+    let next: number[];
+    if (e.shiftKey && anchor.current !== null) {
+      const [a, b] = [Math.min(anchor.current, i), Math.max(anchor.current, i)];
+      next = Array.from({ length: b - a + 1 }, (_, k) => a + k).filter((k) => k > 0);
+    } else if (e.metaKey || e.ctrlKey) {
+      // A delivery is toggled as a whole.
+      const blk = blockAt(blocks, i);
+      const rows = blk ? Array.from({ length: blk.count }, (_, k) => blk.start + k) : [i];
+      if (sel.includes(i)) {
+        next = sel.filter((k) => !rows.includes(k));
+        setSel(next);
+        s.set({ selectedWp: next.length ? next[next.length - 1] : null });
+        return;
+      }
+      next = [...sel, i];
+      anchor.current = i;
+    } else {
+      next = [i];
+      anchor.current = i;
+    }
+    next = withWholeBlocks(next, blocks);
+    setSel(next);
+    s.set({ selectedWp: i });
+  };
+
+  const removeSel = () => {
+    if (!sel.length) return;
+    const set = new Set(sel);
+    update(
+      items.filter((_, j) => j === 0 || !set.has(j)),
+      [],
+    );
+  };
+  const insertAfter = (row: number) => {
+    const blk = blockAt(blocks, row);
+    const i = blk ? blk.start + blk.count - 1 : row;
+    const b = base();
+    const wp = withPlannerDefaults(waypointAfter(b, i, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()));
+    update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
+    void verifyHeight(i + 1);
+  };
+  const nudge = (d: -1 | 1) => {
+    if (!sel.length) return;
+    const sorted = withWholeBlocks(sel, blocks);
+    // A delivery in the way is jumped as a whole.
+    const n = nudgeTarget(sorted, d, items.length, blocks);
+    if (!n) return;
+    update(moveRows(items, sorted, n.to), sorted.map((_, k) => n.first + k));
+  };
+
+  // Delete key removes the selection when no field has focus.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "Delete" || e.key === "Backspace") && !(e.target as HTMLElement).closest("input, select, textarea") && sel.length) {
+        e.preventDefault();
+        removeSel();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const download = async () => {
+    const sysid = live.t?.sysid;
+    const epoch = usePlanOnVehicle.getState().epoch;
+    const m = await run(core.missionDownload(), "plan.downloaded");
+    if (m) {
+      s.set({ mission: m, missionDirty: false, selectedWp: null });
+      setSel([]);
+      if (sysid != null && live.t?.sysid === sysid) readFrom(sysid, m, live.t?.mission_id ?? 0, Date.now(), epoch);
+    }
+  };
+  const upload = async () => {
+    if (items.length < 2) return s.toast("warn", t("plan.empty"));
+    const severe = useAirspaceCheck.getState().conflicts.filter((c) => c.airspace.category === "prohibited" || c.airspace.category === "restricted");
+    if (severe.length) s.toast("warn", t("airspace.uploadWarn", { name: airspaceTitle(severe[0].airspace), count: severe.length }));
+    // The vehicle the plan goes to: the chip next to Write follows this one write.
+    const sysid = live.t?.sysid ?? 0;
+    // Winch drops get holds long enough for this vehicle's winch (planned offline or for another one).
+    const params = useApp.getState().params;
+    const fit = pv(params, "WINCH_RATE_MAX") !== undefined ? fitWinchHolds(ensureHome(items), winchTiming(params)) : null;
+    const plan = fit?.changed ? fit.mission : ensureHome(items);
+    if (fit?.changed) s.toast("info", t("delivery.holdsFitted", { count: fit.changed }));
+    const epoch = startWrite(sysid);
+    try {
+      const r = await core.missionUpload(plan);
+      wrote(sysid, plan, r?.mission_id ?? 0, Date.now(), epoch);
+      // Only if nothing was edited meanwhile: then keep the home row that went
+      // with it, so the screen shows what the vehicle has. Newer edits stay
+      // (and show as not on the vehicle yet).
+      if (useApp.getState().mission === items) s.set(plan === items ? { missionDirty: false } : { mission: plan, missionDirty: false });
+    } catch (e) {
+      const refused = isCoreError(e) && e.code === "mission_rejected";
+      const f = refused ? missionRefusalText(e.detail) : { text: t("plan.writeFailed", { why: errorText(e) }), item: null };
+      writeFailed({ sysid, ...f }, epoch);
+      // Also in the Messages list (and a pop-up if Messages settings want one).
+      s.toast("error", f.text, { source: refused ? "command" : "app" });
+    }
+  };
+  const load = async () => {
+    const r = await run(core.planOpen());
+    if (r) {
+      // A file from outside the library: Library › Save names it afresh.
+      if (r.kind === "mission") useLibrary.getState().set({ current: null });
+      apply(r);
+    }
+  };
+  // A mission file opened from Explorer/Finder (lib/openedFiles.ts).
+  const pendingPlan = usePendingPlan((p) => p.path);
+  // Only the newest read is applied, and nothing after the view has gone.
+  const planRead = useRef(0);
+  useEffect(() => () => void (planRead.current = -1), []);
+  useEffect(() => {
+    if (!pendingPlan) return;
+    usePendingPlan.setState({ path: null });
+    const id = ++planRead.current;
+    void run(core.planOpenPath(pendingPlan)).then((r) => {
+      if (r && planRead.current === id) apply(r);
+    });
+  }, [pendingPlan]);
+  const apply = (r: Opened) => {
+    if (r.kind === "shapes") return usePendingImport.setState({ pending: { name: r.name, features: r.features } });
+    const f = r.file;
+    s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
+    setSel([]);
+    const left: string[] = [];
+    if (f.fence.polygons.length || f.fence.circles.length) {
+      if (planSinks.fence) planSinks.fence.load(f.fence);
+      else left.push(t("planImport.fence"));
+    }
+    if (f.rally.length) {
+      if (planSinks.rally) planSinks.rally.load(f.rally);
+      else left.push(t("planImport.rally"));
+    }
+    if (f.skipped) left.push(t("planImport.complex", { count: f.skipped }));
+    s.toast(left.length ? "warn" : "ok", left.length ? t("planImport.openedSkipped", { name: r.name, what: left.join(", ") }) : t("planImport.opened", { name: r.name }));
+  };
+  const vehicleOf = () => {
+    const tel = live.t;
+    return tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
+  };
+  const save = () => {
+    void run(core.planSave(ensureHome(items), planSinks.fence?.save(), planSinks.rally?.save(), vehicleOf()), "plan.saved");
+  };
+  // What the Library card saves: the same as Save as file.
+  const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
+  const addTakeoff = () => {
+    const b = base();
+    const tk: MissionItem = { seq: 1, frame: defaultFrameFor(s.settings.defaultFrame, firmware), command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
+    update([b[0], tk, ...b.slice(1)], [1]);
+  };
+  const addCommand = (command: number) => {
+    const b = base();
+    const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
+    // Start where the item before it is (or the middle of the map), never at 0°, 0°.
+    const it = withCommand({ ...newWaypoint(at, 0, 0, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
+    update([...b.slice(0, at), it, ...b.slice(at)], [at]);
+  };
+
+  const vtol = s.profile?.kind.vtol === "yes";
+  // Climb and descent rates for the ETA column: the vehicle's own when one is connected.
+  const rates = useMemo(() => {
+    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? firmware : "ardupilot", s.vehicleSeen ? vehicleClass : "copter", s.vehicleSeen && vtol).model;
+    return { up: m.up, down: m.down };
+  }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
+  const L = useMemo(() => legs(items, s.settings.planSpeed, rates), [items, s.settings.planSpeed, rates]);
+  const statsOpen = useEnergy((e) => e.open);
+  // The column names follow the picked row (not a delivery's rows: its group line has its own columns).
+  const plainSel = sel.filter((k) => !blockAt(blocks, k));
+  const primary = plainSel.length ? items[plainSel[plainSel.length - 1]] : undefined;
+  const pdef = primary ? commandDef(primary.command) : undefined;
+  const h = open ? height : PLAN_HEADER_H;
+  const root = useAppRoot();
+  const replayBarH = useLogs((l) => (l.replay ? REPLAY_BAR_H : 0));
+
+  // Drag a row by its grip to reorder. Pointer events, not HTML drag and drop: the
+  // desktop webview hands HTML drags to the native file-drop handler on Windows, so
+  // rows could not be dropped anywhere there.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<RowDrag | null>(null);
+  // Cancels a drag in progress; called if the view goes away mid-drag (a view shortcut).
+  const cancelDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelDrag.current?.(), []);
+  const startDrag = (i: number, e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const list = listRef.current;
+    const scroller = list?.parentElement;
+    if (!list || !scroller) return;
+    e.preventDefault();
+    const count = items.length;
+    const from = withWholeBlocks(sel.includes(i) ? sel.filter((k) => k > 0) : [i], blocks);
+    if (!sel.includes(i)) {
+      setSel(from);
+      s.set({ selectedWp: i });
+      anchor.current = i;
+    }
+    const start = { x: e.clientX, y: e.clientY };
+    let ptr = start;
+    // A click on the grip is not a drag: nothing moves until the pointer has.
+    let moved = false;
+    let state: RowDrag = { from, gap: from[0], lineY: null, home: false, ...ptr };
+    const compute = () => {
+      const rows = [...list.querySelectorAll<HTMLElement>("[data-row]")];
+      const top = list.getBoundingClientRect().top;
+      let gap = count;
+      let line: number | null = rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom - top : null;
+      for (const r of rows) {
+        const b = r.getBoundingClientRect();
+        if (ptr.y < b.top + b.height / 2) {
+          gap = Number(r.dataset.row);
+          line = b.top - top;
+          break;
+        }
+      }
+      const home = !!rows.length && ptr.y < rows[0].getBoundingClientRect().top;
+      gap = gapOutsideBlocks(gap, blocks);
+      state = { from, gap, lineY: movedTo(count, from, gap) ? line : null, home, ...ptr };
+      setDrag(state);
+    };
+    // Scroll the list while the pointer is near its top or bottom edge.
+    let raf = 0;
+    const tick = () => {
+      const r = scroller.getBoundingClientRect();
+      const edge = 32;
+      const head = 24; // sticky column header
+      let dy = 0;
+      if (!moved) dy = 0;
+      else if (ptr.y < r.top + head + edge) dy = -Math.min(16, Math.ceil((r.top + head + edge - ptr.y) / 3));
+      else if (ptr.y > r.bottom - edge) dy = Math.min(16, Math.ceil((ptr.y - (r.bottom - edge)) / 3));
+      if (dy) {
+        const before = scroller.scrollTop;
+        scroller.scrollTop += dy;
+        if (scroller.scrollTop !== before) compute();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const body = document.body.style;
+    const prevCursor = body.cursor;
+    const prevSelect = body.userSelect;
+    body.cursor = "grabbing";
+    body.userSelect = "none";
+    const end = (drop: boolean) => {
+      cancelAnimationFrame(raf);
+      cancelDrag.current = null;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("blur", onCancel);
+      body.cursor = prevCursor;
+      body.userSelect = prevSelect;
+      setDrag(null);
+      // Over Home the drop is refused (the chip said so), and a plain click moves nothing.
+      if (!drop || !moved || state.home) return;
+      // The mission could have changed under the drag (a marker dragged, a download).
+      const cur = useApp.getState().mission;
+      if (cur.length !== count) return;
+      const to = movedTo(count, from, state.gap);
+      if (to) update(moveRows(cur, from, state.gap), to);
+    };
+    const onMove = (ev: PointerEvent) => {
+      ptr = { x: ev.clientX, y: ev.clientY };
+      if (!moved && Math.hypot(ptr.x - start.x, ptr.y - start.y) < 4) return;
+      moved = true;
+      compute();
+    };
+    const onUp = () => end(true);
+    const onCancel = () => end(false);
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      end(false);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("blur", onCancel);
+    cancelDrag.current = onCancel;
+    raf = requestAnimationFrame(tick);
+  };
+  const dragging = new Set(drag?.from ?? []);
+  const showProfile = useProfilePrefs((p) => p.show);
+
+  return (
+    <div className="absolute inset-0">
+      <div className="absolute start-0 end-0 top-0" style={{ bottom: h }}>
+        <div className="absolute inset-0" dir="ltr">
+          <FlyMap editable />
+        </div>
+        {layer === "mission" && <SurveyPanel sel={sel} />}
+        {layer === "mission" && <LandingPanel />}
+        {layer === "mission" && <DeliveryPanel />}
+        {layer === "mission" && <FleetMissionPanel />}
+        {layer === "mission" && <MissionLibraryPanel plan={planNow} onOpen={(r) => apply(r)} />}
+        <ImportPanel />
+        <PreviewBar />
+      </div>
+      {/* The mission dock spans the whole window, in front of the right tab rail (see planDock.ts). */}
+      {root &&
+        createPortal(
+          <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: replayBarH }}>
+            {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
+            {/* toolbar */}
+            <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs whitespace-nowrap">
+              <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
+                {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+              </button>
+              <LayerSwitch />
+              {layer !== "mission" ? (
+                <GeoToolbar layer={layer} />
+              ) : (
+                <>
+              <PlanSyncChip />
+              <Px4Needs />
+              <TakeoffNeeded />
+              <AirspaceCheck />
+              <button className="btn h-6 px-2 shrink-0" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
+                <Download size={13} /> <span className="max-lg:hidden">{t("plan.read")}</span>
+              </button>
+              <button className="btn btn-primary h-6 px-2 shrink-0" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
+                {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} <span className="max-lg:hidden">{t("plan.write")}</span>
+              </button>
+              <AddMenu inav={firmware === "inav"} onTakeoff={addTakeoff} onCommand={addCommand} />
+              <Sep />
+              {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow. */}
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
+                <ArrowUp size={13} />
+              </button>
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(1)} title={t("plan.moveDown")}>
+                <ArrowDown size={13} />
+              </button>
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad" disabled={!sel.length} onClick={removeSel} title={t("plan.deleteSelected")}>
+                <X size={14} />
+              </button>
+              <Sep />
+              <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
+              <label className="flex items-center gap-1 text-dim shrink-0">
+                {/* On narrow windows the words go, so the pinned controls and the ⋯ menu still fit. */}
+                <span className="max-lg:hidden">{t("plan.defaultAlt")}</span>
+                <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
+                {unitOf("alt")}
+              </label>
+              <select className="input h-6 px-1 text-xs shrink-0" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
+                {framesFor(firmware).map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {t(f.key)}
+                  </option>
+                ))}
+              </select>
+              <label className="flex items-center gap-1 text-dim shrink-0">
+                <span className="max-lg:hidden">{t("plan.speed")}</span>
+                <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
+                {unitOf("speed")}
+              </label>
+              <Sep />
+              <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), useLibrary.getState().set({ current: null }))}>
+                <Trash2 size={13} />
+              </button>
+                </>
+              )}
+            </div>
+
+            {open && layer !== "mission" && <GeoList layer={layer} />}
+            {open && layer === "mission" && (
+              <>
+                {statsOpen && <MissionStatsPanel />}
+                {showProfile && (
+                  <TerrainProfile
+                    items={items}
+                    onSelect={(i) => {
+                      setSel(withWholeBlocks([i], blocks));
+                      s.set({ selectedWp: i });
+                    }}
+                  />
+                )}
+                {sel.length > 1 && sel.some((k) => !blockAt(blocks, k)) && (
+                  <BulkBar items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
+                )}
+                <div className="flex-1 overflow-auto min-h-0">
+                  <div ref={listRef} className="min-w-[1100px] relative">
+                    <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
+                      <span />
+                      <span>#</span>
+                      <span>{t("plan.command")}</span>
+                      {[0, 1, 2, 3].map((k) => (
+                        <span key={k} className="text-end truncate" title={pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : undefined}>
+                          {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
+                        </span>
+                      ))}
+                      <span className="text-end">{t("plan.lat")}</span>
+                      <span className="text-end">{t("plan.lon")}</span>
+                      <span className="text-end">
+                        {t("plan.alt")} ({unitOf("alt")})
+                      </span>
+                      <span>{t("plan.frameCol")}</span>
+                      <span className="text-end">{t("plan.dist")}</span>
+                      <span className="text-end">{t("plan.grad")}</span>
+                      <span className="text-end">{t("plan.az")}</span>
+                      <span className="text-end">{t("plan.eta")}</span>
+                      <span />
+                    </div>
+                    {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
+                    {items.map((it, i) => {
+                      if (i === 0) return <HomeRow key="home" it={it} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />;
+                      const blk = blockAt(blocks, i);
+                      const expanded = !!blk && openBlocks.has(blockKey(blk));
+                      if (blk && i === blk.start)
+                        return [
+                          <DeliveryRow
+                            key={`d${i}`}
+                            found={blk}
+                            index={blocks.indexOf(blk)}
+                            legs={L}
+                            items={items}
+                            cols={COLS}
+                            selected={sel.includes(i)}
+                            expanded={expanded}
+                            onToggle={() => setOpenBlocks((o) => {
+                              const n = new Set(o);
+                              const k = blockKey(blk);
+                              if (n.has(k)) n.delete(k);
+                              else n.add(k);
+                              return n;
+                            })}
+                            onSelect={(e) => select(i, e)}
+                            onInsert={() => insertAfter(i)}
+                            onDelete={() => update(items.filter((_, j) => j < blk.start || j >= blk.start + blk.count), [])}
+                            dragging={dragging.has(i)}
+                            onGripDown={(e) => startDrag(i, e)}
+                          />,
+                          expanded && <Row key={i} i={i} it={it} leg={L[i]} selected={sel.includes(i)} onSelect={select} onPatch={() => {}} onCommand={() => {}} onInsert={() => {}} onDelete={() => {}} dragging={dragging.has(i)} onGripDown={() => {}} inner />,
+                        ];
+                      // A delivery's own rows, shown only when its group is opened, and changed with its card.
+                      if (blk && !expanded) return null;
+                      return (
+                        <Row
+                          key={i}
+                          i={i}
+                          it={it}
+                          leg={L[i]}
+                          selected={sel.includes(i)}
+                          onSelect={select}
+                          onPatch={(p) => patch(i, p)}
+                          onCommand={(c) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)))}
+                          onInsert={() => insertAfter(i)}
+                          onDelete={() => update(items.filter((_, j) => j !== i), [])}
+                          dragging={dragging.has(i)}
+                          onGripDown={(e) => startDrag(i, e)}
+                          inner={!!blk}
+                        />
+                      );
+                    })}
+                    {drag && drag.lineY !== null && !drag.home && (
+                      <div className="absolute start-0 end-0 h-0.5 -mt-px bg-primary pointer-events-none z-20" style={{ top: drag.lineY }}>
+                        <span className="absolute -start-px -top-[3px] w-2 h-2 rounded-full bg-primary" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+            {drag && <DragChip drag={drag} items={items} />}
+          </section>,
+          root,
+        )}
+    </div>
+  );
+}
+
+/** Follows the pointer during a row drag: what is moving, or why it can't go there. */
+function DragChip({ drag, items }: { drag: RowDrag; items: MissionItem[] }) {
+  const { t } = useTranslation();
+  const one = drag.from.length === 1 ? items[drag.from[0]] : undefined;
+  const def = one ? commandDef(one.command) : undefined;
+  const label = drag.home
+    ? t("plan.dragHomeFirst")
+    : one
+      ? `${drag.from[0]} · ${def ? t(`plan.cmdName.${def.name}`, { defaultValue: def.name }) : t("plan.cmd.other", { id: one.command })}`
+      : t("plan.dragging", { count: drag.from.length });
+  return (
+    <div
+      className={`fixed z-2000 pointer-events-none px-2 py-0.5 rounded text-xs shadow-lg border ${drag.home ? "bg-panel border-warn text-warn" : "bg-raised border-primary text-fg"}`}
+      style={{ left: drag.x + 14, top: drag.y + 12 }}
+    >
+      {label}
+    </div>
+  );
+}
+
+/** "Cache this mission": an offline area over the mission, ready to download. The dot shows how much is cached. */
+function useMissionCacheAction() {
+  const { t } = useTranslation();
+  const cache = useMissionCache();
+  const mission = useApp((s) => s.mission);
+  const has = missionBounds(mission) !== null;
+  const dot = cache.level === "cached" ? "bg-ok" : cache.level === "partial" ? "bg-warn" : "";
+  const title = [t("plan.cacheMission.hint"), cache.level !== "none" ? t(`map.offline.missionLevel.${cache.level}`) : ""].filter(Boolean).join("\n");
+  const run = () => draftMissionArea(useApp.getState().mission, t("plan.cacheMission.name", { count: Math.max(0, mission.length - 1) }));
+  return { disabled: !has || !inTauri, dot, title, run };
+}
+
+function MissionCacheButton({ a }: { a: ReturnType<typeof useMissionCacheAction> }) {
+  return (
+    <button className="btn btn-ghost h-6 px-1.5 relative" disabled={a.disabled} title={a.title} onClick={a.run}>
+      <CloudDownload size={13} />
+      {a.dot && <i className={`absolute top-0.5 end-0.5 w-1.5 h-1.5 rounded-full ${a.dot}`} />}
+    </button>
+  );
+}
+
+/** Imported map overlays: show, hide or remove each. */
+function OverlaysList() {
+  const { t } = useTranslation();
+  const overlays = useOverlays((o) => o.overlays);
+  return (
+    <>
+      <div className="px-2 pb-1 text-dim">{t("planImport.overlays")}</div>
+      {overlays.map((o) => (
+        <div key={o.id} className="flex items-center gap-1.5 px-2 py-0.5 hover:bg-raised/50">
+          <button className="text-dim hover:text-fg" onClick={() => useOverlays.getState().toggle(o.id)} title={t(o.visible ? "planImport.hide" : "planImport.show")}>
+            {o.visible ? <Eye size={12} /> : <EyeOff size={12} />}
+          </button>
+          <span className={`truncate flex-1 ${o.visible ? "" : "text-dim"}`} title={o.name}>
+            {o.name}
+          </span>
+          <button className="text-dim hover:text-bad" onClick={() => useOverlays.getState().remove(o.id)} title={t("common.delete")}>
+            <X size={12} />
+          </button>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function OverlaysButton() {
+  const { t } = useTranslation();
+  const count = useOverlays((o) => o.overlays.length);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const r = open ? ref.current?.getBoundingClientRect() : undefined;
+  return (
+    <span ref={ref} className="relative">
+      <button className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`} onClick={() => setOpen(!open)} title={t("planImport.overlays")}>
+        <Layers size={13} />
+        <span className="num">{count}</span>
+      </button>
+      {/* Fixed, so the tool row's clipping doesn't cut it off. */}
+      {open && r && (
+        <div className="fixed z-800 w-[240px] panel bg-panel shadow-xl py-1" style={{ left: r.left, bottom: window.innerHeight - r.top + 4 }} onMouseLeave={() => setOpen(false)}>
+          <OverlaysList />
+        </div>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The Plan toolbar's file, sharing and view tools. They fill the room the row has; what doesn't
+ * fit moves into the "⋯" menu (see OverflowRow), so it never pushes the rest of the row away.
+ */
+function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[]; onLoad: () => void; onSave: () => void; showProfile: boolean }) {
+  const { t } = useTranslation();
+  const fleet = useFleetMissionAction();
+  const previewOpen = usePreview((p) => p.open);
+  const libraryOpen = useLibrary((l) => l.open);
+  const overlays = useOverlays((o) => o.overlays.length);
+  const cache = useMissionCacheAction();
+  const short = items.length < 2;
+  const toggleProfile = () => useProfilePrefs.getState().set({ show: !showProfile });
+  const flySim = () => flyPlanInSim(ensureHome(items));
+  const list: OverflowItem[] = [
+    {
+      id: "fleet",
+      node: <FleetMissionButton />,
+      menu: <MenuRow icon={<Users size={13} />} label={t("fleetMission.button")} title={fleet.title} disabled={fleet.disabled} active={fleet.open} onClick={fleet.toggle} />,
+    },
+    {
+      id: "sim",
+      node: (
+        <button className="btn h-6 px-2" onClick={flySim} disabled={short} title={t("sim.flyPlanHint")} data-testid="plan-fly-sim">
+          <FlaskConical size={13} /> {t("sim.flyPlan")}
+        </button>
+      ),
+      menu: <MenuRow icon={<FlaskConical size={13} />} label={t("sim.flyPlan")} title={t("sim.flyPlanHint")} disabled={short} onClick={flySim} />,
+    },
+    {
+      id: "preview",
+      node: <PreviewButton disabled={short} />,
+      menu: <MenuRow icon={<Clapperboard size={13} />} label={t("preview.button")} title={t("preview.hint")} disabled={short && !previewOpen} active={previewOpen} onClick={() => openPreview(!previewOpen)} />,
+    },
+    {
+      id: "open",
+      sep: true,
+      node: (
+        <button className="btn btn-ghost h-6 px-1.5" onClick={onLoad} title={t("planImport.openHint")}>
+          <FolderOpen size={13} />
+        </button>
+      ),
+      menu: <MenuRow icon={<FolderOpen size={13} />} label={t("plan.openFile")} title={t("planImport.openHint")} onClick={onLoad} />,
+    },
+    {
+      id: "save",
+      node: (
+        <button className="btn btn-ghost h-6 px-1.5" onClick={onSave} disabled={!items.length} title={t("plan.save")}>
+          <Save size={13} />
+        </button>
+      ),
+      menu: <MenuRow icon={<Save size={13} />} label={t("plan.save")} disabled={!items.length} onClick={onSave} />,
+    },
+    {
+      id: "library",
+      node: <MissionLibraryButton />,
+      menu: <MenuRow icon={<LibraryIcon size={13} />} label={t("missionLibrary.button")} title={t("missionLibrary.buttonTitle")} active={libraryOpen} onClick={toggleLibrary} />,
+    },
+    {
+      id: "profile",
+      node: (
+        <button className={`btn btn-ghost h-6 px-1.5 ${showProfile ? "text-primary" : ""}`} onClick={toggleProfile} title={t("profile.toggle")}>
+          <Mountain size={13} />
+        </button>
+      ),
+      menu: <MenuRow icon={<Mountain size={13} />} label={t("profile.toggle")} active={showProfile} onClick={toggleProfile} />,
+    },
+    ...(overlays ? [{ id: "overlays", node: <OverlaysButton />, menu: <OverlaysList /> }] : []),
+    {
+      id: "cache",
+      node: <MissionCacheButton a={cache} />,
+      menu: <MenuRow icon={<CloudDownload size={13} />} label={t("plan.cacheShort")} title={cache.title} disabled={cache.disabled} onClick={cache.run} />,
+    },
+  ];
+  return <OverflowRow items={list} />;
+}
+
+export function Sep() {
+  return <span className="w-px h-4 bg-line mx-1" />;
+}
+
+function prevPos(items: MissionItem[], i: number) {
+  for (let k = i - 1; k >= 0; k--) if (items[k].x !== 0 || items[k].y !== 0) return { lat: items[k].x, lon: items[k].y };
+  return undefined;
+}
+
+function ResizeHandle({ height, onChange }: { height: number; onChange: (h: number) => void }) {
+  const [active, setActive] = useState(false);
+  const onDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    setActive(true);
+    document.body.style.cursor = "row-resize";
+    const y0 = e.clientY;
+    const h0 = height;
+    const parent = (e.currentTarget as HTMLElement).closest("section")?.parentElement;
+    const max = (parent?.clientHeight ?? 800) - 160; // leave room for the top bar and some map
+    const move = (ev: PointerEvent) => onChange(Math.round(Math.min(max, Math.max(120, h0 + (y0 - ev.clientY)))));
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.style.cursor = "";
+      setActive(false);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  return (
+    <div className="resize-edge top-[-6px] z-20" data-axis="y" data-active={active ? "" : undefined} onPointerDown={onDown}>
+      <ResizeGrip />
+    </div>
+  );
+}
+
+/** A number field that commits on Enter or blur, so typing doesn't thrash the map. */
+export function NumInput({
+  value: si,
+  onCommit: commitSi,
+  className = "",
+  disabled,
+  title,
+  digits = 4,
+  dim,
+  locked = false,
+}: {
+  value: number;
+  onCommit: (v: number) => void;
+  className?: string;
+  disabled?: boolean;
+  title?: string;
+  digits?: number;
+  /** Show and type the value in the user's units (it stays SI in the mission). */
+  dim?: Dim;
+  /** Shown but not editable (and skipped by Tab). */
+  locked?: boolean;
+}) {
+  useUnits((u) => (dim ? u[dim] : "")); // re-render on a unit change
+  const value = dim ? toDisplay(dim, si) : si;
+  const onCommit = (v: number) => commitSi(dim ? fromDisplay(dim, v) : v);
+  const shown = String(+value.toFixed(digits));
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
+  return (
+    <input
+      className={`input h-6 px-1 num text-end text-xs ${className}`}
+      value={disabled ? "" : text}
+      disabled={disabled}
+      readOnly={locked}
+      tabIndex={locked ? -1 : undefined}
+      title={title}
+      onChange={(e) => setText(e.target.value)}
+      onFocus={(e) => e.target.select()}
+      onBlur={() => {
+        const v = Number(text);
+        if (text.trim() === "" || !isFinite(v)) setText(shown);
+        else if (v !== value) onCommit(v);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") {
+          setText(shown);
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
+  );
+}
+
+function CommandSelect({ value, onChange, className = "", locked = false }: { value: number; onChange: (c: number) => void; className?: string; locked?: boolean }) {
+  const { t } = useTranslation();
+  const firmware = useApp((a) => a.t?.firmware);
+  const commands = commandsFor(firmware);
+  const known = !!commandDef(value, firmware);
+  // A command this vehicle can't fly (a plan made for another autopilot): named, and marked.
+  const other = commandDef(value);
+  return (
+    <select className={`input h-6 px-1 text-xs ${className} ${known ? "" : "text-warn"}`} value={value} disabled={locked} onChange={(e) => onChange(Number(e.target.value))}>
+      {!known && (
+        <option value={value}>
+          {other && firmware === "inav"
+            ? t("plan.cmd.notOnInav", { name: t(`plan.cmdName.${other.name}`, { defaultValue: other.name }) })
+            : t("plan.cmd.other", { id: value })}
+        </option>
+      )}
+      {CATEGORIES.map((cat) => (
+        <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
+          {commands.filter((c) => c.cat === cat).map((c) => (
+            <option key={c.id} value={c.id}>
+              {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
+interface RowProps {
+  i: number;
+  it: MissionItem;
+  leg: ReturnType<typeof legs>[number];
+  selected: boolean;
+  onSelect: (i: number, e: React.MouseEvent) => void;
+  onPatch: (p: Partial<MissionItem>) => void;
+  onCommand: (c: number) => void;
+  onInsert: () => void;
+  onDelete: () => void;
+  /** This row is being dragged. */
+  dragging: boolean;
+  onGripDown: (e: React.PointerEvent) => void;
+  /** One of a delivery's own rows: shown for reference, changed with the delivery card. */
+  inner?: boolean;
+}
+
+function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onDelete, dragging, onGripDown, inner = false }: RowProps) {
+  const { t } = useTranslation();
+  const firmware = useApp((a) => a.t?.firmware);
+  const def = commandDef(it.command, firmware) ?? commandDef(it.command);
+  const frames = framesFor(firmware);
+  const noPos = missingPosition(it);
+  const hasPos = def ? def.pos : it.frame !== 2;
+  const hasAlt = usesAlt(it);
+  const pkeys = ["param1", "param2", "param3", "param4"] as const;
+  // The leg into this row comes too close to the ground or buildings.
+  const low = useLowLegs((s) => s.legs.find((l) => l.seq === i));
+  return (
+    <div
+      data-row={inner ? undefined : i}
+      data-inner-row={inner ? i : undefined}
+      title={inner ? t("delivery.table.innerHint") : undefined}
+      onMouseDown={(e) => {
+        if (!(e.target as HTMLElement).closest("input, select, button")) onSelect(i, e);
+        else if (!selected) onSelect(i, e);
+      }}
+      className={`grid gap-1 px-2 py-[3px] items-center border-b border-line/50 text-xs ${selected ? "bg-raised shadow-[inset_3px_0_var(--route)]" : "hover:bg-raised/50"} ${
+        dragging ? "opacity-40" : ""
+      } ${inner ? "[&_input]:pointer-events-none [&_input]:opacity-70 bg-primary/[0.04]" : ""}`}
+      style={{ gridTemplateColumns: COLS }}
+    >
+      {inner ? (
+        <span className="self-stretch border-s-2 border-primary/50 ms-2" />
+      ) : (
+        <span onPointerDown={onGripDown} className="text-dim hover:text-fg cursor-grab touch-none self-stretch flex items-center justify-center" title={t("plan.dragRow")}>
+          <GripVertical size={12} />
+        </span>
+      )}
+      <span className="num text-muted">{i}</span>
+      <div className="relative min-w-0">
+        <CommandSelect className="w-full" value={it.command} onChange={onCommand} locked={inner} />
+        {low && (
+          <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap" title={t("map3d.clearBadgeTitle")}>
+            {t("map3d.clearBadge", { v: `${fmtNum("alt", low.clearance, 0)} ${unitOf("alt")}` })}
+          </span>
+        )}
+      </div>
+      {pkeys.map((k, n) => {
+        const p = def?.params[n];
+        return (
+          <NumInput
+            key={k}
+            value={it[k]}
+            locked={inner}
+            disabled={def ? !p : false}
+            title={p ? `${t(`plan.p.${p.key}`)}${p.unit ? ` (${p.unit})` : ""}` : undefined}
+            onCommit={(v) => onPatch({ [k]: v } as Partial<MissionItem>)}
+          />
+        );
+      })}
+      {noPos ? (
+        <button
+          className="col-span-2 h-6 px-1.5 rounded border border-warn/60 bg-warn/10 text-warn text-xs flex items-center justify-center gap-1 hover:bg-warn/20"
+          title={t("plan.noPositionHint")}
+          onClick={() => {
+            const c = planCenter();
+            if (c) onPatch({ x: c.lat, y: c.lon });
+          }}
+        >
+          <MapPin size={12} /> {t("plan.noPosition")}
+        </button>
+      ) : (
+        <>
+          <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+          <NumInput value={it.y} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
+        </>
+      )}
+      <NumInput value={it.z} dim="alt" digits={1} locked={inner} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />
+      {hasAlt ? (
+        <select className="input h-6 px-1 text-xs" value={it.frame} disabled={inner} onChange={(e) => onPatch({ frame: Number(e.target.value) })}>
+          {!frames.some((f) => f.id === it.frame) && <option value={it.frame}>{FRAMES.find((f) => f.id === it.frame) ? t(FRAMES.find((f) => f.id === it.frame)!.key) : it.frame}</option>}
+          {frames.map((f) => (
+            <option key={f.id} value={f.id}>
+              {t(f.key)}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <span />
+      )}
+      <span className="num text-end text-muted">{leg.dist !== null ? fmtDistance(leg.dist) : ""}</span>
+      <span className={`num text-end ${leg.grad !== null && Math.abs(leg.grad) > 30 ? "text-warn" : "text-muted"}`}>{leg.grad !== null ? `${leg.grad.toFixed(0)}%` : ""}</span>
+      <span className="num text-end text-muted">{leg.az !== null ? `${leg.az.toFixed(0)}°` : ""}</span>
+      <span className="num text-end text-muted">{fmtDuration(leg.eta)}</span>
+      {inner ? (
+        <span />
+      ) : (
+        <span className="flex justify-end gap-0.5">
+          <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
+            <Plus size={13} />
+          </button>
+          <button className="text-dim hover:text-bad" onClick={onDelete} title={t("common.delete")}>
+            <X size={13} />
+          </button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean; onInsert: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      className={`grid gap-1 px-2 py-1 items-center border-b border-line/50 text-xs text-muted ${blocked ? "bg-warn/10 shadow-[inset_0_0_0_1px_var(--warn)]" : ""}`}
+      style={{ gridTemplateColumns: COLS }}
+      title={blocked ? t("plan.dragHomeFirst") : undefined}
+    >
+      <span />
+      <span className="num">H</span>
+      <span>{t("plan.home")}</span>
+      <span />
+      <span />
+      <span />
+      <span />
+      <span className="num text-end">{it.x ? it.x.toFixed(7) : "—"}</span>
+      <span className="num text-end">{it.y ? it.y.toFixed(7) : "—"}</span>
+      <span className="num text-end">{it.z.toFixed(1)}</span>
+      <span>{t("plan.frame.absolute")}</span>
+      <span />
+      <span />
+      <span />
+      <span />
+      <span className="flex justify-end">
+        <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
+          <Plus size={13} />
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** Edit several rows at once: altitude, frame, command, delete. */
+function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[]; sel: number[]; count: number; onApply: (next: MissionItem[]) => void; onDelete: () => void }) {
+  const firmware = useApp((a) => a.t?.firmware);
+  const { t } = useTranslation();
+  const set = new Set(sel);
+  const first = items[sel[0]];
+  const [alt, setAlt] = useState(first?.z ?? 30);
+  const apply = (f: (it: MissionItem, i: number) => MissionItem) => onApply(items.map((it, i) => (set.has(i) && i > 0 ? f(it, i) : it)));
+  return (
+    <div className="flex items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
+      <b>{t("plan.selected", { count })}</b>
+      <span className="text-dim">{t("plan.alt")}</span>
+      <NumInput className="w-14" dim="alt" digits={1} value={alt} onCommit={setAlt} />
+      <span className="text-dim">{unitOf("alt")}</span>
+      <button className="btn h-6 px-2" onClick={() => apply((it) => (usesAlt(it) ? { ...it, z: alt } : it))}>
+        {t("plan.applyAlt")}
+      </button>
+      <span className="text-dim ms-2">{t("plan.frameCol")}</span>
+      <select className="input h-6 px-1 text-xs" value="" onChange={(e) => e.target.value !== "" && apply((it) => (usesAlt(it) ? { ...it, frame: Number(e.target.value) } : it))}>
+        <option value="">—</option>
+        {framesFor(firmware).map((f) => (
+          <option key={f.id} value={f.id}>
+            {t(f.key)}
+          </option>
+        ))}
+      </select>
+      <span className="text-dim ms-2">{t("plan.command")}</span>
+      <CommandSelect value={first?.command ?? CMD.NAV_WAYPOINT} onChange={(c) => apply((it, i) => withCommand(it, c, prevPos(items, i) ?? planCenter(), firmware))} className="w-44" />
+      <span className="flex-1" />
+      <button className="btn h-6 px-2 text-bad" onClick={onDelete}>
+        <Trash2 size={12} /> {t("plan.deleteSelected")}
+      </button>
+    </div>
+  );
+}
+
+/** ArduPilot expects item 0 to be home; make sure there is one. */
+function ensureHome(items: MissionItem[]): MissionItem[] {
+  if (items.length && items[0].frame === 0 && items[0].command === CMD.NAV_WAYPOINT) return items;
+  const tel = live.t;
+  const home: MissionItem = {
+    seq: 0,
+    frame: 0,
+    command: CMD.NAV_WAYPOINT,
+    param1: 0,
+    param2: 0,
+    param3: 0,
+    param4: 0,
+    x: tel?.home_lat ?? 0,
+    y: tel?.home_lon ?? 0,
+    z: 0,
+  };
+  return items.length ? renumber([home, ...items]) : [home];
+}

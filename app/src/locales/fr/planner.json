@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "Altitude de décollage",
+  "frame": "Repère d'altitude",
+  "speed": "Vitesse de croisière (pour les durées)",
+  "spline": "Type de waypoint",
+  "types": { "straight": "Droit", "spline": "Spline" },
+  "splineHelp": "Les waypoints spline passent en courbe douce par chaque point (ArduCopter et Rover).",
+  "holdS": "Maintien au waypoint",
+  "acceptRadius": "Rayon d'acceptation",
+  "acceptHelp": "0 utilise le réglage propre au véhicule (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Vérifier la hauteur",
+  "verifyHelp": "Les nouveaux waypoints au-dessus du départ gardent la même hauteur au-dessus du sol : la différence de terrain par rapport au départ est ajoutée. Utilise la source d'altitude ci-dessus.",
+  "appliesNew": "Ces réglages s'appliquent aux waypoints que vous ajoutez désormais."
+}

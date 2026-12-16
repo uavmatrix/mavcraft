@@ -1,0 +1,93 @@
+{
+  "fromLog": "Sediakan dari log",
+  "lead": "Cari bunyi motor dalam log penerbangan dan tetapkan notch harmonik untuk membuangnya. Sampel gyro dalam log menunjukkan kesan setiap tetapan sebelum apa-apa ditulis.",
+  "open": "Buka log…",
+  "reading": "Membaca…",
+  "useReview": "Guna {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Sampel kelompok",
+    "raw": "IMU mentah"
+  },
+  "rate": "{{rate}} Hz · {{n}} sampel",
+  "windows_one": "{{count}} daripada {{total}} spektrum dalam penerbangan",
+  "windows_other": "{{count}} daripada {{total}} spektrum dalam penerbangan",
+  "postLogged": "Sampel selepas penapis dilog",
+  "step1": "Log gyro pada kadar penuh",
+  "step1Body": "Pengelogan kelompok IMU 1, sebelum dan selepas penapis (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Berkuat kuasa selepas but semula.",
+  "setupLogging": "Sediakan pengelogan",
+  "step2": "Terbang layang pendek",
+  "step2Body": "Seminit atau dua layang dalam mod stabil, dengan beberapa pendakian dan turunan perlahan supaya motor berjalan pada kelajuan berbeza.",
+  "step3": "Muat turun log dan bukanya di sini",
+  "step3Body": "Muat turun log .bin penerbangan dalam laci Log, kemudian bukanya dengan Buka log di atas.",
+  "spectrum": "Bunyi gyro",
+  "axis": "Paksi",
+  "ax": {
+    "rp": "Roll+pitch",
+    "x": "Roll",
+    "y": "Pitch",
+    "z": "Yaw"
+  },
+  "logX": "Hz log",
+  "line": {
+    "pre": "Sebelum penapis",
+    "post": "Selepas penapis (dilog)",
+    "logged": "Penapis dalam log (anggaran)",
+    "draft": "Dengan tetapan ini (anggaran)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Frekuensi bunyi berbanding throttle",
+  "trackEsc": "Frekuensi bunyi berbanding frekuensi motor (Hz)",
+  "trackPeak": "Puncak bunyi",
+  "trackNotch": "Notch",
+  "found": "Bunyi motor",
+  "peakAt": "Hz · {{db}} dB di atas aras dasar",
+  "rms": {
+    "pre": "deg/s sebelum penapis",
+    "logged": "deg/s dengan penapis log",
+    "draft": "deg/s dengan tetapan ini"
+  },
+  "f": {
+    "peak": "Puncak bunyi pada {{hz}} Hz, {{db}} dB di atas aras dasar.",
+    "noPeak": "Tiada puncak bunyi yang jelas ({{rms}} deg/s merentasi jalur). Notch hanya sedikit membantu; penapis laluan rendah sudah memadai.",
+    "harmonic": "Harmonik {{n}} pada {{hz}} Hz.",
+    "otherPeak": "Puncak lain pada {{hz}} Hz ({{db}} dB) yang bukan harmonik motor: resonans rangka? Notch kedua yang ditetapkan di situ mungkin membantu.",
+    "fixed": "Bunyi kekal pada {{hz}} Hz apabila throttle berubah, jadi notch tetap sesuai untuknya.",
+    "esc": "Bunyi mengikut kelajuan motor yang dilaporkan ESC (×{{ratio}}), jadi notch boleh mengikut ESC.",
+    "noThrottle": "Log tidak mempunyai throttle, jadi notch tidak boleh ditetapkan untuk mengikutinya.",
+    "short_one": "Hanya {{count}} spektrum dalam penerbangan. Layang lebih lama untuk jawapan yang lebih pasti.",
+    "short_other": "Hanya {{count}} spektrum dalam penerbangan. Layang lebih lama untuk jawapan yang lebih pasti.",
+    "notFlying": "Kenderaan tidak terbang dalam log ini, jadi keseluruhan log digunakan. Bunyi motor paling jelas semasa terbang.",
+    "postOnly": "Log hanya mempunyai sampel dari selepas penapis, jadi bunyi yang ditapis tidak dapat dilihat. Log sebelum dan selepas (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Pada puncak bunyi: {{logged}} dB dengan penapis log, {{suggested}} dB dengan cadangan."
+  },
+  "suggested": "Notch yang dicadangkan",
+  "settings": "Notch",
+  "reset": "Kembali kepada cadangan",
+  "why": {
+    "throttle": "Mengikut throttle: berpusat pada bunyi layang, bergerak naik bersama throttle.",
+    "esc": "Mengikut kelajuan motor daripada telemetri ESC. Frekuensi pusat ialah yang paling rendah yang dicapainya.",
+    "fixed": "Tetap pada frekuensi bunyi."
+  },
+  "vehicle": "Kenderaan",
+  "new": "Baharu",
+  "connectToWrite": "Sambung ke kenderaan untuk menulis tetapan ini.",
+  "noNotch": "Kenderaan ini tidak mempunyai notch harmonik.",
+  "enableFirst": "Notch dimatikan. Hidupkannya dan but semula; kemudian tetapannya boleh ditulis.",
+  "turnOn": "Hidupkan notch",
+  "reboot": "But semula untuk selesai menghidupkannya",
+  "rebootConfirm": "But semula autopilot sekarang?",
+  "rebooting": "Sedang but semula…",
+  "write_one": "Semak dan tulis {{count}} perubahan",
+  "write_other": "Semak dan tulis {{count}} perubahan",
+  "onVehicle": "Kenderaan mempunyai tetapan ini.",
+  "after": "Terbang semula dan buka log baharu untuk menyemak keputusan.",
+  "err": {
+    "notch_not_ardu_pilot": "Persediaan notch membaca log .bin ArduPilot.",
+    "notch_no_gyro_data": "Log ini tiada sampel gyro kadar tinggi. Hidupkan pengelogan kelompok (langkah di bawah), terbang, dan buka log baharu.",
+    "review_unknown_format": "Bukan log .bin atau .ulg.",
+    "review_empty": "Log tiada mesej yang boleh dibaca.",
+    "other": "Tidak dapat membaca log ({{code}})."
+  }
+}

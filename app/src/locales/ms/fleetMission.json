@@ -1,0 +1,58 @@
+{
+  "button": "Ke armada",
+  "buttonTitle": "Hantar pelan ini kepada beberapa kenderaan, setiap satu pada laluannya sendiri",
+  "needTwo": "Perlu dua atau lebih kenderaan dalam armada",
+  "title": "Hantar ke armada",
+  "help": "Setiap kenderaan mendapat salinan pelan ini sendiri: sebelah-menyebelah dengan jurang antara laluan, atau bahagiannya sendiri daripada waypoint (lorong tinjauan). Setiap satu boleh terbang lebih tinggi daripada yang sebelumnya, dan mereka bermula satu demi satu. Laluan disemak antara satu sama lain mengikut masa sebelum dihantar.",
+  "vehicles": "Kenderaan",
+  "include": "Hantar ke kenderaan ini",
+  "leaveOut": "Keluarkan kenderaan ini",
+  "pattern": {
+    "offset": "Sebelah-menyebelah",
+    "split": "Bahagi lorong"
+  },
+  "patternHelp": {
+    "offset": "Setiap kenderaan terbang keseluruhan pelan, dialihkan ke sisi daripada yang seterusnya",
+    "split": "Waypoint dikongsi: setiap kenderaan terbang set lorongnya sendiri"
+  },
+  "side": "Jurang antara laluan",
+  "spread": "Laluan bergerak",
+  "spreadOpt": {
+    "centre": "Sekeliling pelan",
+    "right": "Ke kanan",
+    "left": "Ke kiri"
+  },
+  "altStep": "Langkah ketinggian",
+  "gap": "Jurang mula",
+  "minSep": "Kekal berjauhan",
+  "pickVehicles": "Pilih kenderaan yang akan menerima pelan ini.",
+  "closest": "Paling dekat: {{dist}} antara {{a}} dan {{b}}, {{time}} selepas mula",
+  "tooClose": "{{a}} dan {{b}} datang dalam jarak {{dist}} antara satu sama lain {{time}} selepas mula (kekal berjauhan {{min}}). Lebarkan jurang, tambah langkah ketinggian atau jurang mula.",
+  "mapTooClose": "{{a}} dan {{b}}: {{dist}}",
+  "trailHint": "Laluan yang lebih dekat daripada jarak kekal berjauhan hanya kekal selamat melalui langkah ketinggian atau jurang mula.",
+  "upload": "Muat naik ke {{count}} kenderaan",
+  "uploadAnyway": "Tetap muat naik ke {{count}} kenderaan",
+  "armedHint": "Nyahdiarm kenderaan dahulu: pelan armada hanya dihantar di darat.",
+  "changed": "Pelan berubah selepas dihantar. Muat naik semula sebelum mula.",
+  "slideStart": "Leret untuk mula {{count}} kenderaan",
+  "releaseStart": "Lepaskan untuk mula",
+  "stopAll": "Henti semua",
+  "offsetNote": "Kenderaan dipadankan dengan laluan dari kiri ke kanan mengikut kedudukan semasa, supaya tiada yang bersilang pada permulaan. Setiap satu berlepas dari tempatnya.",
+  "splitNote": "Setiap kenderaan mendapat berlepas dan tetapan sebelum waypoint, set lorongnya sendiri, dan baris selepasnya (pulang atau mendarat).",
+  "check": {
+    "unsupported": "Jenis kenderaan tidak diketahui: tidak dapat apa-apa",
+    "noMission": "Kenderaan ini tidak boleh terbang misi",
+    "linkLost": "Pautan hilang",
+    "linkStale": "Pautan perlahan",
+    "noGps": "Belum ada fix GPS",
+    "lowBattery": "Bateri {{pct}} %",
+    "inMission": "Sedang terbang misi sekarang: ini menggantikannya",
+    "groundTakeoff": "Pelan ada berlepas; kenderaan ini bergerak di darat",
+    "needsVtol": "Pelan ada item VTOL; kenderaan ini bukan VTOL",
+    "planeNoTakeoff": "Kapal terbang memerlukan item berlepas dalam pelan",
+    "outsideFence": "Baris {{n}} berada di luar pagar",
+    "noPosition": "Belum ada kedudukan"
+  },
+  "partial": "Tidak semua kenderaan menerima misinya, dan jurang permulaan serta semakan pemisahan bergantung pada semua kenderaan. Muat naik semula, atau keluarkan yang gagal dan muat naik pelan baharu.",
+  "speedNote": "Setiap misi menerima perubahan kelajuan kepada kelajuan pelan selepas berlepas, supaya kenderaan terbang mengikut masa yang disemak di sini."
+}

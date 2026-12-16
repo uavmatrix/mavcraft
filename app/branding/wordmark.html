@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Source of wordmark-dark.png and wordmark-light.png (README header). Re-export with:
+     node scripts/export-og-image.mjs
+     Short name and accent come from branding.toml; ?theme=light draws the lead dark. -->
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;background:transparent}
+  h1{display:inline-block;margin:0;padding:4px 6px 10px;font-family:Inter,system-ui,sans-serif;font-size:72px;font-weight:700;letter-spacing:-1.5px;line-height:1;color:#fafafa}
+  body.light h1{color:#18181b}
+  h1 b{font-weight:inherit;color:#ff7a1a}
+</style></head><body>
+<h1 id="name"></h1>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get("theme") === "light") document.body.className = "light";
+  const short = q.get("short") || "";
+  const accent = q.get("accent") || "";
+  const h = document.getElementById("name");
+  const lead = accent && short.endsWith(accent) ? short.slice(0, -accent.length) : short;
+  h.textContent = lead;
+  if (lead !== short) { const b = document.createElement("b"); b.textContent = accent; h.append(b); }
+</script>
+</body></html>

@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "이륙 고도",
+  "frame": "고도 기준",
+  "speed": "순항 속도 (시간 계산용)",
+  "spline": "웨이포인트 유형",
+  "types": { "straight": "직선", "spline": "스플라인" },
+  "splineHelp": "스플라인 웨이포인트는 각 지점을 부드럽게 지나는 곡선을 그립니다 (ArduCopter 및 Rover).",
+  "holdS": "웨이포인트에서 대기",
+  "acceptRadius": "도달 반경",
+  "acceptHelp": "0이면 기체 자체 설정을 사용합니다 (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "높이 확인",
+  "verifyHelp": "홈 위에 추가하는 새 웨이포인트는 지면 위 같은 높이를 유지합니다. 홈과의 지형 차이가 더해집니다. 위의 고도 데이터 소스를 사용합니다.",
+  "appliesNew": "이 설정은 지금부터 추가하는 웨이포인트에 적용됩니다."
+}

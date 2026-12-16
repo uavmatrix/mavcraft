@@ -1,0 +1,202 @@
+{
+  "common": {
+    "close": "Luk",
+    "delete": "Slet",
+    "off": "Fra",
+    "on": "Til",
+    "soon": "Snart",
+    "cancel": "Annuller",
+    "save": "Gem",
+    "retry": "Prøv igen"
+  },
+  "app": {
+    "about": "Om",
+    "appearance": "Udseende",
+    "language": "Sprog",
+    "shortcuts": "Tastaturgenveje",
+    "theme": "Tema",
+    "themes": {
+      "dark": "Mørk",
+      "light": "Lys"
+    },
+    "searchLanguages": "Søg sprog",
+    "noLanguageMatch": "Intet sprog matcher"
+  },
+  "top": {
+    "gps": "GPS",
+    "notConnected": "Ikke forbundet",
+    "waitingVehicle": "Venter på køretøj",
+    "changeMode": "Skift flyvetilstand",
+    "moreActions": "Arm, start, RTL og landing",
+    "alphaBadge": "Alpha",
+    "alphaBadgeTitle": "Alpha-software: forvent fejl, og behold en måde at overtage manuel styring på."
+  },
+  "nav": {
+    "fly": "Flyv",
+    "plan": "Planlæg",
+    "tools": "Værktøjer"
+  },
+  "actions": {
+    "title": "Handlinger",
+    "arm": "Arm",
+    "armed": "Armeret",
+    "disarm": "Afarm",
+    "disarmed": "Afarmeret",
+    "confirm": "Tryk igen for at bekræfte",
+    "land": "Land",
+    "modes": "Flyvetilstande",
+    "noModes": "Ingen tilstande endnu",
+    "reboot": "Genstart køretøj",
+    "rebooting": "Genstarter køretøj",
+    "rtl": "RTL",
+    "startMission": "Start mission",
+    "missionStarted": "Mission startet",
+    "takeoff": "Start {{alt}} m",
+    "takeoffAlt": "Starthøjde",
+    "takingOff": "Starter til {{alt}} m"
+  },
+  "drawer": {
+    "settings": "Indstillinger",
+    "pin": "Fastgør panel",
+    "unpin": "Løsn panel",
+    "vehicle": "Køretøj",
+    "outputs": "Udgange",
+    "safety": "Sikkerhed",
+    "alerts": "Beskeder og advarsler",
+    "video": "Video",
+    "link": "Forbindelser",
+    "map": "Kort",
+    "app": "App",
+    "logs": "Logs",
+    "preflight": "Preflight",
+    "help": "Hjælp",
+    "status": "Status",
+    "collapseAll": "Fold alle sektioner sammen",
+    "expandAll": "Fold alle sektioner ud"
+  },
+  "link": {
+    "connect": "Forbind",
+    "disconnect": "Afbryd",
+    "host": "Vært",
+    "port": "Port",
+    "title": "Forbindelser",
+    "demo": "Demo",
+    "startDemo": "Start demo",
+    "connected": "Forbundet",
+    "notConnected": "Ikke forbundet",
+    "offline": "Offline",
+    "type": "Type",
+    "searching": "Søger efter køretøj…",
+    "recent": "Seneste",
+    "manual": "Manuel forbindelse",
+    "advanced": "Avanceret"
+  },
+  "hud": {
+    "armed": "Armeret",
+    "disarmed": "Afarmeret",
+    "battery": "Bat",
+    "gps": "GPS",
+    "home": "Hjem",
+    "noVehicle": "Intet køretøj",
+    "stale": "Afbrudt",
+    "staleNever": "Venter på heartbeat"
+  },
+  "tele": {
+    "alt": "Højde",
+    "gs": "GS",
+    "hdg": "Kurs",
+    "home": "Hjem",
+    "thr": "Gas",
+    "vs": "VS",
+    "wp": "WP",
+    "chip": "Telemetri",
+    "expand": "Vis telemetri",
+    "minimize": "Minimer"
+  },
+  "health": {
+    "title": "Sundhed",
+    "cpu": "CPU-belastning",
+    "link": "Forbindelse",
+    "vibe": "Vibration"
+  },
+  "gps": {
+    "fix": [
+      "Ingen",
+      "Ingen fix",
+      "2D",
+      "3D",
+      "DGPS",
+      "RTK float",
+      "RTK fixed",
+      "Statisk",
+      "PPP"
+    ]
+  },
+  "firmware": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "generic": "MAVLink"
+  },
+  "vehicleClass": {
+    "copter": "Copter",
+    "plane": "Fly",
+    "rover": "Rover",
+    "boat": "Båd",
+    "sub": "Ubåd",
+    "other": "Køretøj"
+  },
+  "messages": {
+    "none": "Ingen beskeder",
+    "title_one": "{{count}} besked",
+    "title_other": "{{count}} beskeder",
+    "all": "Alle",
+    "allVehicles": "Alle køretøjer",
+    "filter": "Filtrer tekst",
+    "noMatch": "Ingen beskeder matcher filteret",
+    "markRead": "Markér alle som læst",
+    "settings": "Beskedindstillinger",
+    "copy": "Kopiér",
+    "mute": "Slå lyd fra",
+    "unmute": "Slå lyd til",
+    "allClear": "Intet kræver opmærksomhed",
+    "openInMessages": "Åbn i Beskeder"
+  },
+  "demo": {
+    "button": "Demo",
+    "start": "Start demotilstand",
+    "stop": "Stop demo",
+    "stopShort": "Stop",
+    "stopped": "Demo stoppet",
+    "started": "Demo startet. Alt du ser er simuleret.",
+    "badge": "DEMO"
+  },
+  "webviewTooOld": {
+    "title": "Enhedens webvisning er for gammel",
+    "needsAndroid": "Appen kræver Android System WebView {{min}} eller nyere. Denne enhed har version {{version}}.",
+    "needsWindows": "Appen kræver Microsoft Edge WebView2 {{min}} eller nyere. Denne enhed har version {{version}}.",
+    "fixAndroid": "Åbn Google Play, søg efter “Android System WebView” og opdater den (og Chrome), og start så appen igen.",
+    "fixWindows": "Installer eller opdater Microsoft Edge WebView2 Runtime, og start så appen igen."
+  },
+  "frameReboot": {
+    "title": "Genstart for at bruge den nye ramme.",
+    "body": "{{params}} er ændret. Autopiloten opbygger kun sine VTOL-motorer ved opstart, så indtil genstart styrer den stadig den gamle rammes motorer, og motortesten er slået fra.",
+    "reboot": "Genstart nu",
+    "confirm": "Klik igen for at genstarte",
+    "rebooting": "Genstarter…",
+    "disarmFirst": "Afvæbn før genstart.",
+    "notBack": "Fartøjet kom ikke tilbage efter genstarten. Tjek forbindelsen, og læs parametrene igen.",
+    "toast": "{{name}} ændret: genstart autopiloten for at bruge den nye VTOL-ramme (Setup › Ramme har en genstartsknap)."
+  },
+  "setup": {
+    "tiltTypeLabel": "Type af tiltrotor",
+    "tiltType": {
+      "0": "Trinløs",
+      "1": "Binær (op eller frem)",
+      "2": "Vektoriseret krøj",
+      "3": "Bikopter"
+    },
+    "motors": {
+      "frameReboot": "Rammen er ændret, og autopiloten er ikke genstartet endnu: genstart først, så testen kører den nye rammes motorer."
+    }
+  }
+}

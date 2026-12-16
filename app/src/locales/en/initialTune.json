@@ -1,0 +1,116 @@
+{
+  "lead": "Starting values for a new multicopter, from its propeller size and battery: gyro and rate filters, acceleration limits, thrust curve and battery voltages. Set these before the first hover, then fly autotune. Tick the ones to change; nothing is sent until you review and write.",
+  "leadQuadPlane": "Starting values for a QuadPlane's lift motors (Q_A_ and Q_M_ values), from the propeller size and battery. Set these before the first VTOL hover. Tick the ones to change; nothing is sent until you review and write.",
+  "notMulti": "The initial tune is for ArduPilot multicopters and QuadPlanes. This vehicle has none of the values it sets.",
+  "inch": "in",
+  "in": {
+    "prop": "Propeller size",
+    "cells": "Battery cells",
+    "chemistry": "Battery type",
+    "cellVolts": "Cell full / empty",
+    "cellMax": "Cell voltage when full",
+    "cellMin": "Cell voltage when empty",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "linear thrust, PWM 1100–1940 µs",
+    "safety": "Also set battery failsafe and a basic fence"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Custom"
+  },
+  "err": {
+    "prop": "Propeller size must be between 1 and 80 inches.",
+    "cells": "Cells must be a whole number from 1 to 24.",
+    "cellMax": "Full cell voltage must be between 3.5 and 4.5 V.",
+    "cellMin": "Empty cell voltage must be between 2.5 and 3.8 V.",
+    "cellOrder": "The empty cell voltage must be below the full one.",
+    "cellGap": "The full and empty cell voltages are too close: the arming voltage would be above a full pack."
+  },
+  "col": {
+    "param": "Value",
+    "vehicle": "Vehicle",
+    "suggested": "Suggested",
+    "change": "Change"
+  },
+  "group": {
+    "filters": "Filters",
+    "accel": "Acceleration limits",
+    "motors": "Motors and thrust",
+    "battery": "Battery",
+    "safety": "Failsafe and fence"
+  },
+  "p": {
+    "gyroFilter": "Gyro filter",
+    "accelFilter": "Accel filter",
+    "rollFltt": "Roll rate target filter",
+    "rollFltd": "Roll rate D-term filter",
+    "rollFlte": "Roll rate error filter",
+    "pitchFltt": "Pitch rate target filter",
+    "pitchFltd": "Pitch rate D-term filter",
+    "pitchFlte": "Pitch rate error filter",
+    "yawFltt": "Yaw rate target filter",
+    "yawFltd": "Yaw rate D-term filter",
+    "yawFlte": "Yaw rate error filter",
+    "rollFilt": "Roll rate filter",
+    "pitchFilt": "Pitch rate filter",
+    "yawFilt": "Yaw rate filter",
+    "accelRoll": "Roll acceleration max",
+    "accelPitch": "Pitch acceleration max",
+    "accelYaw": "Yaw acceleration max",
+    "acroYawP": "Acro yaw rate gain",
+    "acroYRate": "Acro yaw rate",
+    "thrMixMan": "Throttle mix in manual modes",
+    "thrustExpo": "Thrust curve expo",
+    "thrustHover": "Hover thrust",
+    "pwmMin": "Motor PWM min",
+    "pwmMax": "Motor PWM max",
+    "batVoltMax": "Battery voltage for full thrust scaling (max)",
+    "batVoltMin": "Battery voltage for thrust scaling (min)",
+    "battArm": "Minimum voltage to arm",
+    "battLow": "Low battery voltage",
+    "battCrit": "Critical battery voltage",
+    "fsLowAct": "Low battery action",
+    "fsCrtAct": "Critical battery action",
+    "fenceEnable": "Fence",
+    "fenceType": "Fence types",
+    "fenceAction": "Fence breach action",
+    "fenceAltMax": "Fence altitude max",
+    "fenceRadius": "Fence radius",
+    "acczP": "Vertical accel P",
+    "acczI": "Vertical accel I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Land"
+    },
+    "fenceEnable": {
+      "1": "on"
+    },
+    "fenceType": {
+      "7": "altitude, circle, polygon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, else RTL, else Land"
+    }
+  },
+  "already": "Already set",
+  "allSet": "The vehicle already has these values.",
+  "picked_one": "{{count}} of {{total}} changes ticked",
+  "picked_other": "{{count}} of {{total}} changes ticked",
+  "reviewWrite_one": "Review and write {{count}} value",
+  "reviewWrite_other": "Review and write {{count}} values",
+  "next": "After writing",
+  "step1": "Hover in AltHold or Loiter for a minute so the vehicle learns its hover thrust (Stabilize doesn't learn it). Watch for oscillation and land if it shakes.",
+  "step2": "Land and disarm, then raise the throttle mix to 0.5 and set the vertical acceleration controller from the learned hover thrust.",
+  "hoverNow": "Learned hover thrust: {{value}}",
+  "step3": "Set up the harmonic notch from a flight log:",
+  "step4": "Fly autotune on each axis, then check the result on the tuning graph.",
+  "source": "From the ArduPilot tuning guide (Setting the Aircraft Up for Tuning). These are starting points for a typical frame; check every value before you fly.",
+  "step1Q": "Hover in QHOVER or QLOITER for a minute so the vehicle learns its VTOL hover thrust. Watch for oscillation and land if it shakes.",
+  "step4Q": "Fly QAUTOTUNE on each axis to tune the lift controller, then check the result on the tuning graph."
+}

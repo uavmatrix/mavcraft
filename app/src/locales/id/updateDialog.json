@@ -1,0 +1,13 @@
+{
+  "title": "Versi baru tersedia",
+  "body": "{{appName}} {{version}} tersedia. Anda memakai {{current}}.",
+  "hint": "Anda bisa memperbarui {{appName}} dari pengaturan Aplikasi.",
+  "dontShow": "Jangan tampilkan lagi",
+  "open": "Buka pengaturan Aplikasi",
+  "close": "Tutup",
+  "updateNow": "Perbarui sekarang",
+  "downloading": "Mengunduh…",
+  "downloadingPct": "Mengunduh… {{pct}}%",
+  "installing": "Memasang, {{appName}} memulai ulang…",
+  "armed": "Tidak bisa saat kendaraan armed. Disarm dulu, atau perbarui setelah mendarat."
+}

@@ -1,0 +1,1005 @@
+[
+  {
+    "class": "copter",
+    "commands": {
+      "aux_functions": true,
+      "change_alt": true,
+      "follow": {
+        "circles": false,
+        "method": "position_target",
+        "mode": "GUIDED"
+      },
+      "go_around": false,
+      "hold": "BRAKE",
+      "land": {
+        "mode": "LAND",
+        "type": "mode"
+      },
+      "loiter_radius": null,
+      "mission": "AUTO",
+      "orbit": {
+        "method": "circle_mode",
+        "mode": "CIRCLE",
+        "speed": true
+      },
+      "pause_in": [
+        "AUTO",
+        "GUIDED"
+      ],
+      "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "RTL",
+        "FOLLOW",
+        "AVOID_ADSB"
+      ],
+      "supported": true,
+      "takeoff": "guided_nav_takeoff",
+      "takeoff_mode": null
+    },
+    "firmware": "ardupilot",
+    "modes": [
+      "STABILIZE",
+      "ACRO",
+      "ALT_HOLD",
+      "AUTO",
+      "GUIDED",
+      "LOITER",
+      "RTL",
+      "CIRCLE",
+      "LAND",
+      "DRIFT",
+      "SPORT",
+      "FLIP",
+      "AUTOTUNE",
+      "POSHOLD",
+      "BRAKE",
+      "THROW",
+      "AVOID_ADSB",
+      "GUIDED_NOGPS",
+      "SMART_RTL",
+      "FLOWHOLD",
+      "FOLLOW",
+      "ZIGZAG",
+      "SYSTEMID",
+      "AUTOROTATE",
+      "AUTO_RTL"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": true,
+      "change_alt": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "GUIDED"
+      },
+      "go_around": true,
+      "hold": "LOITER",
+      "land": {
+        "mode": "QLAND",
+        "type": "mode"
+      },
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [
+          "QSTABILIZE",
+          "QHOVER",
+          "QLOITER",
+          "QLAND",
+          "QRTL",
+          "QAUTOTUNE",
+          "QACRO",
+          "LOITER_ALT_QLAND"
+        ],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
+      "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "AVOID_ADSB"
+      ],
+      "supported": true,
+      "takeoff": "guided_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "ardupilot",
+    "modes": [
+      "MANUAL",
+      "CIRCLE",
+      "STABILIZE",
+      "TRAINING",
+      "ACRO",
+      "FBWA",
+      "FBWB",
+      "CRUISE",
+      "AUTOTUNE",
+      "AUTO",
+      "RTL",
+      "LOITER",
+      "TAKEOFF",
+      "AVOID_ADSB",
+      "GUIDED",
+      "QSTABILIZE",
+      "QHOVER",
+      "QLOITER",
+      "QLAND",
+      "QRTL",
+      "QAUTOTUNE",
+      "QACRO",
+      "THERMAL",
+      "LOITER_ALT_QLAND"
+    ],
+    "vtol": "yes"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": true,
+      "change_alt": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "GUIDED"
+      },
+      "go_around": true,
+      "hold": "LOITER",
+      "land": {
+        "type": "land_start"
+      },
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
+      "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "AVOID_ADSB"
+      ],
+      "supported": true,
+      "takeoff": "plane_takeoff_mode",
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "ardupilot",
+    "modes": [
+      "MANUAL",
+      "CIRCLE",
+      "STABILIZE",
+      "TRAINING",
+      "ACRO",
+      "FBWA",
+      "FBWB",
+      "CRUISE",
+      "AUTOTUNE",
+      "AUTO",
+      "RTL",
+      "LOITER",
+      "TAKEOFF",
+      "AVOID_ADSB",
+      "GUIDED",
+      "THERMAL"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": true,
+      "change_alt": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "GUIDED"
+      },
+      "go_around": true,
+      "hold": "LOITER",
+      "land": null,
+      "loiter_radius": {
+        "direction": true,
+        "hover_modes": [
+          "QSTABILIZE",
+          "QHOVER",
+          "QLOITER",
+          "QLAND",
+          "QRTL",
+          "QAUTOTUNE",
+          "QACRO",
+          "LOITER_ALT_QLAND"
+        ],
+        "max": 5000,
+        "min": 10,
+        "param": "WP_LOITER_RAD"
+      },
+      "mission": "AUTO",
+      "orbit": {
+        "method": "reposition",
+        "mode": "GUIDED",
+        "speed": false
+      },
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "AVOID_ADSB"
+      ],
+      "supported": true,
+      "takeoff": null,
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "ardupilot",
+    "modes": [
+      "MANUAL",
+      "CIRCLE",
+      "STABILIZE",
+      "TRAINING",
+      "ACRO",
+      "FBWA",
+      "FBWB",
+      "CRUISE",
+      "AUTOTUNE",
+      "AUTO",
+      "RTL",
+      "LOITER",
+      "TAKEOFF",
+      "AVOID_ADSB",
+      "GUIDED",
+      "QSTABILIZE",
+      "QHOVER",
+      "QLOITER",
+      "QLAND",
+      "QRTL",
+      "QAUTOTUNE",
+      "QACRO",
+      "THERMAL",
+      "LOITER_ALT_QLAND"
+    ],
+    "vtol": "unknown"
+  },
+  {
+    "class": "rover",
+    "commands": {
+      "aux_functions": true,
+      "change_alt": false,
+      "follow": {
+        "circles": false,
+        "method": "position_target",
+        "mode": "GUIDED"
+      },
+      "go_around": false,
+      "hold": "HOLD",
+      "land": {
+        "mode": "HOLD",
+        "type": "mode"
+      },
+      "loiter_radius": null,
+      "mission": "AUTO",
+      "orbit": null,
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "RTL",
+        "SMART_RTL",
+        "CIRCLE",
+        "FOLLOW"
+      ],
+      "supported": true,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "ardupilot",
+    "modes": [
+      "MANUAL",
+      "ACRO",
+      "STEERING",
+      "HOLD",
+      "LOITER",
+      "FOLLOW",
+      "SIMPLE",
+      "DOCK",
+      "CIRCLE",
+      "AUTO",
+      "RTL",
+      "SMART_RTL",
+      "GUIDED"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "boat",
+    "commands": {
+      "aux_functions": true,
+      "change_alt": false,
+      "follow": {
+        "circles": false,
+        "method": "position_target",
+        "mode": "GUIDED"
+      },
+      "go_around": false,
+      "hold": "HOLD",
+      "land": {
+        "mode": "HOLD",
+        "type": "mode"
+      },
+      "loiter_radius": null,
+      "mission": "AUTO",
+      "orbit": null,
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [
+        "AUTO",
+        "GUIDED",
+        "RTL",
+        "SMART_RTL",
+        "CIRCLE",
+        "FOLLOW"
+      ],
+      "supported": true,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "ardupilot",
+    "modes": [
+      "MANUAL",
+      "ACRO",
+      "STEERING",
+      "HOLD",
+      "LOITER",
+      "FOLLOW",
+      "SIMPLE",
+      "DOCK",
+      "CIRCLE",
+      "AUTO",
+      "RTL",
+      "SMART_RTL",
+      "GUIDED"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "sub",
+    "commands": {
+      "aux_functions": true,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": "POSHOLD",
+      "land": {
+        "mode": "SURFACE",
+        "type": "mode"
+      },
+      "loiter_radius": null,
+      "mission": "AUTO",
+      "orbit": null,
+      "pause_in": [],
+      "rtl": "SURFACE",
+      "speed": null,
+      "speed_modes": [],
+      "supported": true,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "ardupilot",
+    "modes": [
+      "STABILIZE",
+      "ACRO",
+      "ALT_HOLD",
+      "AUTO",
+      "GUIDED",
+      "CIRCLE",
+      "SURFACE",
+      "POSHOLD",
+      "MANUAL",
+      "MOTOR_DETECT",
+      "SURFTRAK"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "other",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "ardupilot",
+    "modes": [],
+    "vtol": "no"
+  },
+  {
+    "class": "copter",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": true,
+      "follow": {
+        "circles": false,
+        "method": "reposition",
+        "mode": "HOLD"
+      },
+      "go_around": false,
+      "hold": "HOLD",
+      "land": {
+        "mode": "LAND",
+        "type": "mode"
+      },
+      "loiter_radius": null,
+      "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "ORBIT",
+        "speed": true
+      },
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [],
+      "supported": true,
+      "takeoff": "px4_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "px4",
+    "modes": [
+      "MANUAL",
+      "STABILIZED",
+      "ACRO",
+      "ALTCTL",
+      "ALTITUDE_CRUISE",
+      "POSCTL",
+      "POSCTL_SLOW",
+      "ORBIT",
+      "HOLD",
+      "MISSION",
+      "TAKEOFF",
+      "VTOL_TAKEOFF",
+      "LAND",
+      "RTL",
+      "PRECLAND",
+      "FOLLOW_TARGET",
+      "OFFBOARD"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "HOLD"
+      },
+      "go_around": false,
+      "hold": "HOLD",
+      "land": {
+        "mode": "LAND",
+        "type": "mode"
+      },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
+      },
+      "mission": "MISSION",
+      "orbit": null,
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [],
+      "supported": true,
+      "takeoff": "px4_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "px4",
+    "modes": [
+      "MANUAL",
+      "STABILIZED",
+      "ACRO",
+      "ALTCTL",
+      "ALTITUDE_CRUISE",
+      "POSCTL",
+      "POSCTL_SLOW",
+      "ORBIT",
+      "HOLD",
+      "MISSION",
+      "TAKEOFF",
+      "VTOL_TAKEOFF",
+      "LAND",
+      "RTL",
+      "PRECLAND",
+      "FOLLOW_TARGET",
+      "OFFBOARD"
+    ],
+    "vtol": "yes"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "HOLD"
+      },
+      "go_around": false,
+      "hold": "HOLD",
+      "land": {
+        "mode": "LAND",
+        "type": "mode"
+      },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
+      },
+      "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "HOLD",
+        "speed": false
+      },
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [],
+      "supported": true,
+      "takeoff": "px4_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "px4",
+    "modes": [
+      "MANUAL",
+      "STABILIZED",
+      "ACRO",
+      "ALTCTL",
+      "ALTITUDE_CRUISE",
+      "POSCTL",
+      "POSCTL_SLOW",
+      "ORBIT",
+      "HOLD",
+      "MISSION",
+      "TAKEOFF",
+      "VTOL_TAKEOFF",
+      "LAND",
+      "RTL",
+      "PRECLAND",
+      "FOLLOW_TARGET",
+      "OFFBOARD"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": true,
+      "follow": {
+        "circles": true,
+        "method": "reposition",
+        "mode": "HOLD"
+      },
+      "go_around": false,
+      "hold": "HOLD",
+      "land": {
+        "mode": "LAND",
+        "type": "mode"
+      },
+      "loiter_radius": {
+        "direction": false,
+        "hover_modes": [],
+        "max": 1000,
+        "min": 25,
+        "param": "NAV_LOITER_RAD"
+      },
+      "mission": "MISSION",
+      "orbit": {
+        "method": "do_orbit",
+        "mode": "HOLD",
+        "speed": false
+      },
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "air",
+      "speed_modes": [],
+      "supported": true,
+      "takeoff": "px4_nav_takeoff",
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "px4",
+    "modes": [
+      "MANUAL",
+      "STABILIZED",
+      "ACRO",
+      "ALTCTL",
+      "ALTITUDE_CRUISE",
+      "POSCTL",
+      "POSCTL_SLOW",
+      "ORBIT",
+      "HOLD",
+      "MISSION",
+      "TAKEOFF",
+      "VTOL_TAKEOFF",
+      "LAND",
+      "RTL",
+      "PRECLAND",
+      "FOLLOW_TARGET",
+      "OFFBOARD"
+    ],
+    "vtol": "unknown"
+  },
+  {
+    "class": "rover",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": "HOLD",
+      "land": null,
+      "loiter_radius": null,
+      "mission": "MISSION",
+      "orbit": null,
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [],
+      "supported": true,
+      "takeoff": null,
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "px4",
+    "modes": [
+      "MANUAL",
+      "STABILIZED",
+      "ACRO",
+      "ALTCTL",
+      "ALTITUDE_CRUISE",
+      "POSCTL",
+      "POSCTL_SLOW",
+      "ORBIT",
+      "HOLD",
+      "MISSION",
+      "TAKEOFF",
+      "VTOL_TAKEOFF",
+      "LAND",
+      "RTL",
+      "PRECLAND",
+      "FOLLOW_TARGET",
+      "OFFBOARD"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "boat",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": "HOLD",
+      "land": null,
+      "loiter_radius": null,
+      "mission": "MISSION",
+      "orbit": null,
+      "pause_in": [],
+      "rtl": "RTL",
+      "speed": "ground",
+      "speed_modes": [],
+      "supported": true,
+      "takeoff": null,
+      "takeoff_mode": "TAKEOFF"
+    },
+    "firmware": "px4",
+    "modes": [
+      "MANUAL",
+      "STABILIZED",
+      "ACRO",
+      "ALTCTL",
+      "ALTITUDE_CRUISE",
+      "POSCTL",
+      "POSCTL_SLOW",
+      "ORBIT",
+      "HOLD",
+      "MISSION",
+      "TAKEOFF",
+      "VTOL_TAKEOFF",
+      "LAND",
+      "RTL",
+      "PRECLAND",
+      "FOLLOW_TARGET",
+      "OFFBOARD"
+    ],
+    "vtol": "no"
+  },
+  {
+    "class": "sub",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "px4",
+    "modes": [],
+    "vtol": "no"
+  },
+  {
+    "class": "other",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "px4",
+    "modes": [],
+    "vtol": "no"
+  },
+  {
+    "class": "copter",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "generic",
+    "modes": [],
+    "vtol": "no"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "generic",
+    "modes": [],
+    "vtol": "yes"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "generic",
+    "modes": [],
+    "vtol": "no"
+  },
+  {
+    "class": "plane",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "generic",
+    "modes": [],
+    "vtol": "unknown"
+  },
+  {
+    "class": "rover",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "generic",
+    "modes": [],
+    "vtol": "no"
+  },
+  {
+    "class": "boat",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "generic",
+    "modes": [],
+    "vtol": "no"
+  },
+  {
+    "class": "sub",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "generic",
+    "modes": [],
+    "vtol": "no"
+  },
+  {
+    "class": "other",
+    "commands": {
+      "aux_functions": false,
+      "change_alt": false,
+      "follow": null,
+      "go_around": false,
+      "hold": null,
+      "land": null,
+      "loiter_radius": null,
+      "mission": null,
+      "orbit": null,
+      "pause_in": [],
+      "rtl": null,
+      "speed": null,
+      "speed_modes": [],
+      "supported": false,
+      "takeoff": null,
+      "takeoff_mode": null
+    },
+    "firmware": "generic",
+    "modes": [],
+    "vtol": "no"
+  }
+]

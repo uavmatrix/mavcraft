@@ -1,0 +1,1033 @@
+name: All SITL
+
+# End-to-end tests against real ArduPilot SITL: every control must change
+# the vehicle the way the button says, checked on what the vehicle reports.
+#   copter:   connect, parameters, mode buttons, arm, takeoff, mission upload
+#             and run, Return, Land, mission clear, link recovery, and Log review
+#             of the flight's .BIN log (cross-checked with pymavlink); then
+#             notch setup: hover with simulated motor noise, suggest a
+#             harmonic notch from the log, write it, hover again and check
+#             ArduPilot's notch takes the noise down as estimated.
+#             The flight's log is listed and downloaded from the vehicle and
+#             matches SITL's own file; log requests are refused while armed.
+#             Then a second copter with the same system id gets a new one
+#             (ID clash fix: write, reboot, heard with the new id). Then the
+#             link tools: MAVLink inspector groups and rates, board info,
+#             CoT to TAK, and message signing (key installed, signed link
+#             works, unsigned and wrong-key commands ignored, key removed).
+#             And a copter flown over the UAVcast direct link (iroh, no
+#             relay): parameters, mission, takeoff and Return through it.
+#   controls: view only (nothing that changes the vehicle is sent),
+#             arm/disarm, servo, relay, aux functions, motor test, a
+#             joystick flying the copter through RC override, a survey
+#             grid from the Plan view flown with the camera trigger (its
+#             telemetry then runs the user warning rules), and the
+#             ADS-B transponder (squawk, mode, IDENT, callsign) on the
+#             simulated Sagetech MX, terrain served to the copter
+#             (TERRAIN_REQUEST/DATA/CHECK) with a terrain-relative waypoint
+#             flown, Remote ID (ids and operator location passed on to
+#             a test transmitter, arming checks), and the first-run setup
+#             wizard on a never-set-up board (frame, accel and compass
+#             calibration, radio, modes, failsafe), checked by the UI's
+#             step logic, compass priority order (swap, a missing
+#             compass, Remove; each with a reboot), and the proximity
+#             radar: a simulated obstacle sensor sees a wall, and the copter flown at it in LOITER must
+#             stop short (avoidance) with the radar showing it.
+#             Home and EKF origin: a home set on the ground stays when the
+#             copter arms, home at the vehicle, an origin the GPS set is
+#             kept; without GPS the origin set from the map is taken once.
+#   plane-rover: ArduPlane, QuadPlane and Rover get their own mode numbers,
+#             and commands that don't apply are refused. The plane setup
+#             wizard's steps (VTOL on, loop rate, lift motors, Quicktune,
+#             servo travel, tilt / tailsitter) write what they should and
+#             ArduPlane refuses what the pages warn about.
+#   frames:   hexa, octa, Y6, tri, octaquad and deca copters take off and
+#             land; Rover, skid-steer Rover, motorboat and sailboat drive a
+#             mission with Pause/Continue and Return home.
+#   landing:  a plane flies a landing pattern from the Plan view (Land button
+#             to DO_LAND_START, loiter down, glide slope, touchdown point) and
+#             a QuadPlane goes from Return to a VTOL landing on the point.
+#             And the loiter radius set in flight: the plane circles at the
+#             new radius, and a negative one turns it anticlockwise.
+#   dronecan: DroneCAN through the autopilot, with a SITL AP_Periph GPS on
+#             the CAN bus: node list and info, node parameters, node restart.
+#   follow-tracker: a copter follows a walking NMEA position, and an
+#             AntennaTracker on another link points at it. Then a swarm of
+#             four copters: a spaced takeoff (4 s apart), formation flight
+#             (Vee and column around a leader), a second formation at the
+#             same time that takes a wingman over, and leaving on Return.
+#             Then one plan sent to three copters (Send to fleet): each its
+#             own offset route in one upload, a spaced start, every copter
+#             reaches its own waypoints and they stay 10 m or more apart.
+#   sub:      ArduSub: depth, water, lights and gain from the screen
+#             buttons (pressed through MANUAL_CONTROL), Depth hold, the
+#             camera tilt and the leak alarm.
+#   heli:     traditional helicopter setup on ArduCopter heli SITL: the
+#             swashplate servo test, collective range and direction, and the
+#             rotor speed controller's output with the motor interlock.
+#             Then it flies: arm, interlock on and rotor run-up, Takeoff,
+#             Fly to, Return to a landing at home.
+#   copter-47: the copter and controls tests again on Copter 4.7, which
+#             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...)
+#             and switches to a new MAV_SYSID at once, without a reboot.
+#   px4-sih: PX4 SITL with the SIH simulator (no Gazebo): the events
+#             protocol, metadata read over MAVFTP, and the health and arming
+#             checks (turning the simulated GPS off must show decoded checks
+#             that block Hold, a refused arm that names them, and clear again).
+#             Then flights: a quad (parameters, modes, mission/fence/rally
+#             round trips, Takeoff, Change altitude, Mission, Pause/Continue,
+#             Orbit, Return to a landing, the .ulg log over MAVLink), a plane
+#             (mission with takeoff, Pause/Continue, Return) and a standard
+#             VTOL (Takeoff, Land).
+#   video:    ffmpeg's test pattern as H.264/H.265 over RTP and MPEG-TS
+#             over UDP, read as the Fly view reads a camera.
+#   app-smoke: the real app over WebDriver: every view, Setup and Tools page
+#             and drawer on a copter, plane and rover, and a copter flight
+#             through the UI (app/e2e/smoke.py).
+# Run by hand before a release (Actions > All SITL > Run workflow, on any
+# branch or tag). It is not run on every pull request or push: it takes too
+# long, so PRs only run ci.yml (Rust and UI checks). To run it on one PR,
+# fork PRs included, a maintainer adds the "run-sitl" label to it; the results
+# show as checks on the PR. To run it again after new commits, remove the
+# label and add it back. A labelled run is an ordinary pull_request run: a
+# read-only token, no secrets, and caches it saves stay with that PR, so a
+# fork's code can't reach main's caches or the release workflow. All jobs run in
+# parallel and the "SITL summary" job lists each result at the end of the run.
+# The SITL binaries are built once per ArduPilot/PX4 version and cached; the
+# Actions cache drops entries unused for 7 days, so the first run after a
+# quiet week rebuilds them and takes longer (PX4 the longest).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# A second run on the same branch, tag or PR cancels the one still running.
+# Adding any other label to a PR starts a run whose jobs are all skipped; it
+# gets its own group so it doesn't cancel a SITL run in progress.
+concurrency:
+  group: sitl-${{ github.ref }}-${{ github.event.label.name == 'run-sitl' || github.event_name == 'workflow_dispatch' || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  ARDUPILOT_TAG: Copter-4.6.2
+  ARDUPILOT_47_TAG: Copter-4.7.3
+
+jobs:
+  copter:
+    name: ArduCopter SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      # Saved right after the build, so a failing test doesn't throw it away.
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      # Log review reads the flight's DataFlash log; pymavlink must read it the same way.
+      - name: pymavlink for the log cross-check
+        run: pip3 install --user pymavlink==2.4.50
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" MAVCRAFT_PYMAVLINK=1
+          cargo test -p mavcraft-core --test ardupilot_sitl -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_notch -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_wind copter -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_id_clash -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_mission_write -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_link_tools -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_uavlink -- --nocapture
+
+  # Outputs, arm/disarm and the joystick on their own copter, next to the
+  # flight test so the run doesn't get longer. Uses the copter job's cached
+  # binary (built by whichever job gets there first).
+  controls:
+    name: ArduCopter controls and joystick SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI packages (setup wizard and mission stats checks)
+        run: cd app && npm ci
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
+          cargo test -p mavcraft-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_tracking -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_video_point -- --nocapture
+          MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
+          (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
+          MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
+          (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)
+          cargo test -p mavcraft-core --test ardupilot_sitl_transponder -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_proximity -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_battery -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_logbook -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
+          MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts src/lib/missionPreview.sitl.test.ts)
+          (cd app && MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" npx vitest run src/lib/warnRules.sitl.test.ts)
+          cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_view_only -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_terrain -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_no_gps -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_home_origin -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_orbit -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_high_latency -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_rates -- --nocapture
+          cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
+
+  # Parachute and package delivery (gripper, winch, payload place): its own
+  # job, as the delivery flight alone takes about 6 minutes.
+  payload:
+    name: Parachute and package delivery SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI packages (delivery read-back check)
+        run: cd app && npm ci
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
+          cargo test -p mavcraft-core --test ardupilot_sitl_parachute -- --nocapture
+          MAVCRAFT_DELIVERY_DUMP="$RUNNER_TEMP/delivery" cargo test -p mavcraft-core --test ardupilot_sitl_delivery -- --nocapture
+          (cd app && MAVCRAFT_DELIVERY_DUMP="$RUNNER_TEMP/delivery" npx vitest run src/lib/delivery.sitl.test.ts)
+
+  # DroneCAN through the copter (MAV_CMD_CAN_FORWARD) to a SITL AP_Periph GPS
+  # node on the simulated CAN bus. Its own job, so the run doesn't get longer.
+  dronecan:
+    name: DroneCAN SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Cached AP_Periph binary
+        id: periph
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/periph
+          key: ardupilot-periph-gps-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL and AP_Periph (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true' || steps.periph.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          if [ ! -x ~/sitl/arducopter ]; then
+            ./waf configure --board sitl
+            ./waf copter
+            mkdir -p ~/sitl
+            cp build/sitl/bin/arducopter ~/sitl/
+            cp Tools/autotest/default_params/copter.parm ~/sitl/
+          fi
+          ./waf configure --board sitl_periph_gps
+          ./waf AP_Periph
+          mkdir -p ~/periph
+          cp build/sitl_periph_gps/bin/AP_Periph ~/periph/
+
+      - name: Save the AP_Periph binary
+        if: steps.periph.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/periph
+          key: ${{ steps.periph.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm" ARDUPILOT_PERIPH="$HOME/periph/AP_Periph"
+          cargo test -p mavcraft-core --test ardupilot_sitl_dronecan -- --nocapture
+
+  # Follow-me and the antenna tracker: a copter follows a walking NMEA
+  # position, and an AntennaTracker SITL on another link is fed its position
+  # and must point at it. One checkout builds both binaries; cached on its own.
+  follow-tracker:
+    name: Follow-me and AntennaTracker SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-tracker
+          key: ardupilot-sitl-tracker-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter and AntennaTracker SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter antennatracker
+          mkdir -p ~/sitl-tracker
+          cp build/sitl/bin/arducopter build/sitl/bin/antennatracker ~/sitl-tracker/
+          cp Tools/autotest/default_params/copter.parm ~/sitl-tracker/
+
+      - name: Save the SITL binaries
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-tracker
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl-tracker/arducopter" ARDUPILOT_SITL_TRACKER="$HOME/sitl-tracker/antennatracker" ARDUPILOT_PARAMS="$HOME/sitl-tracker/copter.parm"
+          cargo test -p mavcraft-core --test ardupilot_sitl_follow -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_formation -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_fleet_mission -- --nocapture
+
+  # Traditional helicopter setup (tests/ardupilot_sitl_heli.rs) on the heli
+  # build of ArduCopter, a separate binary (./waf heli), cached on its own.
+  heli:
+    name: ArduCopter heli SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-heli
+          key: ardupilot-sitl-heli-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter heli SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf heli
+          mkdir -p ~/sitl-heli
+          cp build/sitl/bin/arducopter-heli ~/sitl-heli/
+          cp Tools/autotest/default_params/copter-heli.parm ~/sitl-heli/
+
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-heli
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_HELI="$HOME/sitl-heli/arducopter-heli" ARDUPILOT_HELI_PARAMS="$HOME/sitl-heli/copter-heli.parm"
+          cargo test -p mavcraft-core --test ardupilot_sitl_heli -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_heli_flight -- --nocapture
+
+  # ArduSub (tests/ardupilot_sitl_sub.rs): the sub's readouts, the screen
+  # buttons for lights and gain, Depth hold, the camera tilt and the leak
+  # alarm, on its own ArduSub build, cached on its own.
+  sub:
+    name: ArduSub SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      SUB_TAG: ArduSub-4.5.7
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-sub
+          key: ardupilot-sitl-sub-${{ env.SUB_TAG }}-ubuntu-22.04
+
+      - name: Build ArduSub SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$SUB_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf sub
+          mkdir -p ~/sitl-sub
+          cp build/sitl/bin/ardusub ~/sitl-sub/
+          cp Tools/autotest/default_params/sub.parm ~/sitl-sub/
+
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-sub
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_SUB="$HOME/sitl-sub/ardusub" ARDUPILOT_SUB_PARAMS="$HOME/sitl-sub/sub.parm"
+          cargo test -p mavcraft-core --test ardupilot_sitl_sub -- --nocapture
+
+  # The same buttons on other vehicles: each must get its own mode numbers,
+  # and commands that don't apply must be refused (tests/ardupilot_sitl_vehicles.rs).
+  # One ArduPilot checkout builds both binaries; cached like Copter's.
+  plane-rover:
+    name: ArduPlane, QuadPlane and Rover SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      VEHICLES_TAG: Plane-4.6.2
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-vehicles
+          key: ardupilot-sitl-vehicles-${{ env.VEHICLES_TAG }}-ubuntu-22.04
+
+      - name: Build ArduPlane and Rover SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$VEHICLES_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf plane rover
+          mkdir -p ~/sitl-vehicles/params
+          cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
+          # plane.parm lives under models/, the others under default_params/.
+          cp Tools/autotest/models/plane.parm Tools/autotest/default_params/quadplane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
+
+      - name: Save the SITL binaries
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-vehicles
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+      # The plane setup wizard's UI check reads the parameters SITL reported.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI dependencies
+        run: cd app && npm ci
+
+      # One SITL at a time: three at once on a two-core runner starved the
+      # Rover's parameter download (timed out after 90 s).
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
+          cargo test -p mavcraft-core --test ardupilot_sitl_vehicles -- --nocapture --test-threads 1
+          MAVCRAFT_PLANE_WIZARD_DUMP="$RUNNER_TEMP/plane-wizard" cargo test -p mavcraft-core --test ardupilot_sitl_plane_wizard -- --nocapture
+          (cd app && MAVCRAFT_PLANE_WIZARD_DUMP="$RUNNER_TEMP/plane-wizard" npx vitest run src/lib/planeWizard.sitl.test.ts)
+          cargo test -p mavcraft-core --test ardupilot_sitl_speed -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_wind plane -- --nocapture
+
+  # More frames (tests/ardupilot_sitl_frames.rs): copter frames beyond the
+  # quad fly a takeoff and landing; Rover, skid-steer Rover, motorboat and
+  # sailboat drive a mission with Pause/Continue and Return. Copter and
+  # Rover from the same tag, with all of ArduPilot's default parameter files.
+  frames:
+    name: Copter frames, Rover and boats SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-frames
+          key: ardupilot-sitl-frames-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter and Rover SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter rover
+          mkdir -p ~/sitl-frames/params
+          cp build/sitl/bin/arducopter build/sitl/bin/ardurover ~/sitl-frames/
+          cp Tools/autotest/default_params/*.parm ~/sitl-frames/params/
+
+      - name: Save the SITL binaries
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-frames
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl-frames/arducopter" ARDUPILOT_SITL_ROVER="$HOME/sitl-frames/ardurover" ARDUPILOT_DEFAULTS="$HOME/sitl-frames/params"
+          cargo test -p mavcraft-core --test ardupilot_sitl_frames -- --nocapture --test-threads 1
+
+  # Landing patterns flown end to end on ArduPlane and QuadPlane. Its own job
+  # next to plane-rover (same cached binaries), so the run doesn't get longer.
+  landing:
+    name: Plane and QuadPlane landing SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      VEHICLES_TAG: Plane-4.6.2
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-vehicles
+          key: ardupilot-sitl-vehicles-${{ env.VEHICLES_TAG }}-ubuntu-22.04
+
+      - name: Build ArduPlane and Rover SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$VEHICLES_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf plane rover
+          mkdir -p ~/sitl-vehicles/params
+          cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
+          cp Tools/autotest/models/plane.parm Tools/autotest/default_params/quadplane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      # One SITL at a time (two-core runner).
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_DEFAULTS="$HOME/sitl-vehicles/params"
+          cargo test -p mavcraft-core --test ardupilot_sitl_landing -- --nocapture --test-threads 1
+          cargo test -p mavcraft-core --test ardupilot_sitl_plane_takeoff -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_plane_formation -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_loiter -- --nocapture
+
+  # Copter 4.7 renamed many parameters and moved them to SI units. The same
+  # flight, controls and joystick tests run on it, one after the other, from
+  # its own cached binary.
+  copter-47:
+    name: ArduCopter 4.7 SITL
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_47_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter 4.7 SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_47_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN modules/littlefs modules/lwip
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      - name: Save the SITL binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: UI packages (setup wizard check)
+        run: cd app && npm ci
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_PARAMS="$HOME/sitl/copter.parm"
+          cargo test -p mavcraft-core --test ardupilot_sitl -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_controls -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_remote_id -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_scripting -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_serial -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_id_clash -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_orbit -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
+          cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
+          cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
+          MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
+          (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
+          MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
+          (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)
+
+  # PX4's health and arming checks through its events (tests/px4_sitl_events.rs).
+  # PX4 is built once per tag and cached (bin/ and etc/ only).
+  px4-sih:
+    name: PX4 SIH
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 55
+    env:
+      PX4_TAG: v1.16.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached PX4 SITL
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/px4-sitl
+          key: px4-sitl-${{ env.PX4_TAG }}-ubuntu-22.04
+
+      - name: Build PX4 SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          pip3 install --user empy==3.3.4 pyros-genmsg kconfiglib jsonschema future jinja2 pyyaml packaging numpy
+          git clone --depth 1 --branch "$PX4_TAG" --recursive --shallow-submodules https://github.com/PX4/PX4-Autopilot.git /tmp/px4
+          cd /tmp/px4
+          # The version header looks for a NuttX tag, which a shallow clone lacks.
+          git -C platforms/nuttx/NuttX/nuttx tag nuttx-11.0.0
+          make px4_sitl_default
+          mkdir -p ~/px4-sitl
+          cp -a build/px4_sitl_default/bin build/px4_sitl_default/etc ~/px4-sitl/
+          strip ~/px4-sitl/bin/px4
+
+      - name: Save PX4 SITL
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/px4-sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against PX4 SIH
+        run: |
+          export PX4_SITL="$HOME/px4-sitl"
+          cargo test -p mavcraft-core --test px4_sitl_events -- --nocapture
+          # Quad, plane and VTOL each start their own PX4 on UDP 14550: one at a time.
+          cargo test -p mavcraft-core --test px4_sitl_flight -- --nocapture --test-threads 1
+
+  # INAV and Betaflight boards over MSP (tests/msp_sitl.rs): each SITL is
+  # built once per tag and cached. The test fakes the simulators (X-Plane's
+  # data-ref feed for INAV, the Gazebo FDM packets for Betaflight) and plays
+  # the pilot over MSP / UDP RC, then checks what MavCraft shows.
+  msp:
+    name: INAV and Betaflight (MSP)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      INAV_TAG: "9.1.0"
+      BETAFLIGHT_TAG: "2026.12.2"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached MSP SITLs
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/msp-sitl
+          key: msp-sitl-inav-${{ env.INAV_TAG }}-bf-${{ env.BETAFLIGHT_TAG }}-ubuntu-22.04
+
+      - name: Build INAV and Betaflight SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build cmake ruby
+          mkdir -p ~/msp-sitl
+          git clone --depth 1 --branch "$INAV_TAG" https://github.com/iNavFlight/inav.git /tmp/inav
+          cmake -S /tmp/inav -B /tmp/inav/build_SITL -G Ninja -DSITL=ON
+          ninja -C /tmp/inav/build_SITL
+          cp /tmp/inav/build_SITL/inav_${INAV_TAG}_SITL ~/msp-sitl/inav_SITL
+          git clone --depth 1 --branch "$BETAFLIGHT_TAG" https://github.com/betaflight/betaflight.git /tmp/betaflight
+          make -C /tmp/betaflight TARGET=SITL -j"$(nproc)"
+          cp /tmp/betaflight/obj/betaflight_${BETAFLIGHT_TAG}_SITL ~/msp-sitl/betaflight_SITL
+
+      - name: Save MSP SITLs
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/msp-sitl
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against INAV and Betaflight SITL
+        run: |
+          export INAV_SITL="$HOME/msp-sitl/inav_SITL" BETAFLIGHT_SITL="$HOME/msp-sitl/betaflight_SITL"
+          cargo test -p mavcraft-core --test msp_sitl -- --nocapture
+
+  # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
+  # Xvfb) against SITL: every view, Setup page, Tools page and drawer must
+  # render without a crash, console error or "NaN"/"undefined" on screen, on a
+  # copter, a plane and a rover; and the copter is flown through the UI
+  # (a parameter in Params, Guided, slide to arm, Takeoff, Altitude, mission
+  # Write/Read in Plan, Start mission, Pause/Continue, Return, landing, onboard
+  # log list). Script: app/e2e/smoke.py. Screenshots
+  # are uploaded only when it fails, kept 3 days.
+  app-smoke:
+    name: App UI smoke test (SITL)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      # Plane and Rover come from the plane-rover job's cache when it is there.
+      # That job runs at the same time, so after the cache has expired they
+      # are built here too (not saved: plane-rover saves them).
+      - name: Cached Plane and Rover SITL
+        id: vehicles
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-vehicles
+          key: ardupilot-sitl-vehicles-Plane-4.6.2-ubuntu-22.04
+
+      - name: Build ArduPlane and Rover SITL (only on a cache miss)
+        if: steps.vehicles.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch Plane-4.6.2 https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot-vehicles
+          cd /tmp/ardupilot-vehicles
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf plane rover
+          mkdir -p ~/sitl-vehicles/params
+          cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
+          cp Tools/autotest/models/plane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: app-smoke
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libgtk-3-dev pkg-config xvfb webkit2gtk-driver
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Build the app (debug, UI from the vite dev server)
+        run: |
+          cargo install tauri-driver --locked
+          pip3 install --user selenium
+          cd app && npm ci && npm run branding && mkdir -p dist
+          cargo build -p mavcraft
+
+      - name: Click through the app against SITL
+        run: |
+          export DISPLAY=:99 WEBKIT_DISABLE_COMPOSITING_MODE=1
+          Xvfb :99 -screen 0 1600x1000x24 &
+          (cd app && npx vite --port 1420 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &)
+          tauri-driver --port 4444 > "$RUNNER_TEMP/tauri-driver.log" 2>&1 &
+          sleep 5
+          HOME_ARG="--home -35.363261,149.165230,584,353"
+          run() { # name kind binary model params [--fly]
+            local name=$1 kind=$2 bin=$3 model=$4 params=$5; shift 5
+            mkdir -p "$RUNNER_TEMP/sitl-$name" && cd "$RUNNER_TEMP/sitl-$name"
+            "$bin" --model "$model" --speedup 1 -w -I0 $HOME_ARG --defaults "$params" > sitl.log 2>&1 &
+            local pid=$!
+            cd "$GITHUB_WORKSPACE"
+            python3 app/e2e/smoke.py --name "$name" --kind "$kind" --out "$RUNNER_TEMP/smoke" "$@" || status=1
+            kill $pid; wait $pid 2>/dev/null || true
+            pkill -f target/debug/mavcraft || true
+            sleep 2
+          }
+          status=0
+          run copter copter "$HOME/sitl/arducopter" quad "$HOME/sitl/copter.parm" --fly
+          run plane plane "$HOME/sitl-vehicles/arduplane" plane "$HOME/sitl-vehicles/params/plane.parm"
+          run rover rover "$HOME/sitl-vehicles/ardurover" rover "$HOME/sitl-vehicles/params/rover.parm"
+          exit $status
+
+      - name: Screenshots of the failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-smoke
+          path: ${{ runner.temp }}/smoke
+          retention-days: 3
+
+  # One table with every job's result, and red if any of them failed.
+  # Video sources (crates/mavcraft-video/tests/ffmpeg_sources.rs): ffmpeg's
+  # test pattern as H.264 and H.265 over RTP/UDP and H.264 in MPEG-TS over
+  # UDP, read the way the Fly view reads a drone's camera. No SITL needed.
+  video:
+    name: Video sources (ffmpeg)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries and ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config ffmpeg
+      - name: Stream and read
+        run: MAVCRAFT_FFMPEG=1 cargo test -p mavcraft-video --test ffmpeg_sources -- --nocapture --test-threads 1
+
+  summary:
+    name: SITL summary
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
+    needs: [copter, controls, payload, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, msp, video, app-smoke]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          names = {
+              "copter": "ArduCopter", "controls": "ArduCopter controls and joystick", "payload": "Parachute and package delivery",
+              "dronecan": "DroneCAN", "follow-tracker": "Follow-me, AntennaTracker, swarm",
+              "heli": "ArduCopter heli", "sub": "ArduSub",
+              "plane-rover": "ArduPlane, QuadPlane and Rover", "frames": "Copter frames, Rover and boats",
+              "landing": "Plane and QuadPlane landing",
+              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "msp": "INAV and Betaflight (MSP)", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
+          }
+          icon = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped": "⚪"}
+          needs = json.loads(os.environ["NEEDS"])
+          bad = [j for j, v in needs.items() if v["result"] != "success"]
+          lines = ["## All SITL: " + ("all passed" if not bad else f"{len(bad)} of {len(needs)} not passed"), "",
+                   "| Test | Result |", "|---|---|"]
+          for job, v in needs.items():
+              r = v["result"]
+              lines.append(f"| {names.get(job, job)} | {icon.get(r, '❔')} {r} |")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          sys.exit(1 if bad else 0)
+          PY

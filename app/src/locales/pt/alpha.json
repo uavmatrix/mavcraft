@@ -1,0 +1,6 @@
+{
+  "title": "O modo enxame está em testes alfa",
+  "body": "O modo enxame do {{appName}} está em alfa. Esperam-se erros; teste sem hélices ou numa área segura. Tenha sempre um piloto pronto a assumir o controlo manual de cada veículo. As failsafes de cada veículo continuam ativas.",
+  "dontShow": "Não mostrar novamente",
+  "ok": "Entendi"
+}

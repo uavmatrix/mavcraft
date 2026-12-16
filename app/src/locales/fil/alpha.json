@@ -1,0 +1,6 @@
+{
+  "title": "Alpha pa ang swarm mode",
+  "body": "Ang swarm mode ng {{appName}} ay nasa alpha. Asahan ang mga bug, at subukan nang walang propeller o sa ligtas na lugar. Panatilihing handa ang isang piloto na kunin ang manual na kontrol sa bawat sasakyan. Gumagana pa rin ang failsafe ng bawat sasakyan.",
+  "dontShow": "Huwag ipakita muli",
+  "ok": "Sige"
+}

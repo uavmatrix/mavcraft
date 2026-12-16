@@ -1,0 +1,18 @@
+{
+  "title": "Diagnostik",
+  "help": "Ada yang tidak berfungsi? Muat turun fail diagnostik dan hantarkannya kepada sokongan. Ia mengandungi log aplikasi, laporan ranap, butiran sistem dan sambungan, serta tetapan anda dengan kunci, token dan kata laluan dibuang. Tiada apa-apa dihantar ke mana-mana: anda memilih tempat simpan dan siapa yang menerimanya.",
+  "download": "Muat turun diagnostik…",
+  "saving": "Menyimpan…",
+  "saved": "Diagnostik disimpan: {{path}}",
+  "includeFlight": "Sertakan log penerbangan terbaru (tlog)",
+  "crashHelp": "Laporan ranap telah disimpan. Muat turun diagnostik dan hantarkan fail kepada sokongan supaya kami dapat membetulkannya.",
+  "verbose": "Log terperinci",
+  "verboseHelp": "Mencatat lebih banyak butiran. Hidupkan, ulang semula masalah, kemudian muat turun diagnostik. Kekal hidup selepas dimulakan semula.",
+  "forced": "Ditetapkan oleh RUST_LOG semasa aplikasi berjalan.",
+  "appLog": "Log aplikasi",
+  "counts": "Sejak mula: {{warnings}} amaran, {{errors}} ralat",
+  "showLog": "Tunjuk",
+  "hideLog": "Sembunyi",
+  "onlyProblems": "Amaran dan ralat sahaja",
+  "empty": "Belum ada log."
+}

@@ -1,0 +1,41 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const detect = vi.fn();
+vi.mock("./core", () => ({ core: { videoDetect: (...a: unknown[]) => detect(...a) } }));
+
+import { useApp } from "./store";
+import { detectVideo, makeMain } from "./video";
+
+const cam = (url: string) => ({ url, kind: "rtsp", name: url } as never);
+const tiles = () => useApp.getState().settings.videoTiles.map((t) => t.url);
+
+describe("three streams at once keep their own windows", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    useApp.getState().setSettings({
+      videoAuto: true,
+      videoAutoStart: true,
+      videoUrl: "rtsp://a",
+      videoTiles: [
+        { url: "rtsp://b", x: 12, y: 12, w: 360 },
+        { url: "rtsp://c", x: 12, y: 230, w: 360 },
+      ],
+      minimized: [],
+      videoDismissed: [],
+    } as never);
+    useApp.setState({ videoSources: [] } as never);
+  });
+
+  it("repeated detection does not change the main stream or the tiles", async () => {
+    detect.mockResolvedValue([cam("rtsp://a"), cam("rtsp://b"), cam("rtsp://c"), cam("rtsp://d")]);
+    for (let i = 0; i < 5; i++) await detectVideo(true);
+    expect(useApp.getState().settings.videoUrl).toBe("rtsp://a");
+    expect(tiles()).toEqual(["rtsp://b", "rtsp://c"]);
+  });
+
+  it("making a tile the main stream swaps only the two streams involved", () => {
+    makeMain("rtsp://b");
+    expect(useApp.getState().settings.videoUrl).toBe("rtsp://b");
+    expect(tiles()).toEqual(["rtsp://a", "rtsp://c"]);
+  });
+});

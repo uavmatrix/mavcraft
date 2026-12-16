@@ -1,0 +1,202 @@
+{
+  "common": {
+    "close": "Zavřít",
+    "delete": "Smazat",
+    "off": "Vypnuto",
+    "on": "Zapnuto",
+    "soon": "Brzy",
+    "cancel": "Zrušit",
+    "save": "Uložit",
+    "retry": "Zkusit znovu"
+  },
+  "app": {
+    "about": "O aplikaci",
+    "appearance": "Vzhled",
+    "language": "Jazyk",
+    "shortcuts": "Klávesové zkratky",
+    "theme": "Motiv",
+    "themes": {
+      "dark": "Tmavý",
+      "light": "Světlý"
+    },
+    "searchLanguages": "Hledat jazyky",
+    "noLanguageMatch": "Žádný jazyk neodpovídá"
+  },
+  "top": {
+    "gps": "GPS",
+    "notConnected": "Nepřipojeno",
+    "waitingVehicle": "Čeká se na vozidlo",
+    "changeMode": "Změnit režim letu",
+    "moreActions": "Arm, vzlet, RTL a přistání",
+    "alphaBadge": "Alpha",
+    "alphaBadgeTitle": "Alfa software: počítejte s chybami a mějte možnost převzít ruční řízení."
+  },
+  "nav": {
+    "fly": "Let",
+    "plan": "Plán",
+    "tools": "Nástroje"
+  },
+  "actions": {
+    "title": "Akce",
+    "arm": "Arm",
+    "armed": "Armováno",
+    "disarm": "Disarm",
+    "disarmed": "Odzbrojeno",
+    "confirm": "Klepněte znovu pro potvrzení",
+    "land": "Přistát",
+    "modes": "Režimy letu",
+    "noModes": "Zatím žádné režimy",
+    "reboot": "Restartovat vozidlo",
+    "rebooting": "Restartuje se vozidlo",
+    "rtl": "RTL",
+    "startMission": "Spustit misi",
+    "missionStarted": "Mise spuštěna",
+    "takeoff": "Vzlet {{alt}} m",
+    "takeoffAlt": "Výška vzletu",
+    "takingOff": "Vzlétá do {{alt}} m"
+  },
+  "drawer": {
+    "settings": "Nastavení",
+    "pin": "Připnout panel",
+    "unpin": "Odepnout panel",
+    "vehicle": "Vozidlo",
+    "outputs": "Výstupy",
+    "safety": "Bezpečnost",
+    "alerts": "Zprávy a upozornění",
+    "video": "Video",
+    "link": "Připojení",
+    "map": "Mapa",
+    "app": "Aplikace",
+    "logs": "Logy",
+    "preflight": "Předletová kontrola",
+    "help": "Nápověda",
+    "status": "Stav",
+    "collapseAll": "Sbalit všechny sekce",
+    "expandAll": "Rozbalit všechny sekce"
+  },
+  "link": {
+    "connect": "Připojit",
+    "disconnect": "Odpojit",
+    "host": "Hostitel",
+    "port": "Port",
+    "title": "Připojení",
+    "demo": "Demo",
+    "startDemo": "Spustit demo",
+    "connected": "Připojeno",
+    "notConnected": "Nepřipojeno",
+    "offline": "Offline",
+    "type": "Typ",
+    "searching": "Hledám vozidlo…",
+    "recent": "Nedávné",
+    "manual": "Ruční připojení",
+    "advanced": "Pokročilé"
+  },
+  "hud": {
+    "armed": "Armováno",
+    "disarmed": "Odzbrojeno",
+    "battery": "Bat",
+    "gps": "GPS",
+    "home": "Domov",
+    "noVehicle": "Žádné vozidlo",
+    "stale": "Odpojeno",
+    "staleNever": "Čeká se na heartbeat"
+  },
+  "tele": {
+    "alt": "Výška",
+    "gs": "GS",
+    "hdg": "Kurz",
+    "home": "Domov",
+    "thr": "Plyn",
+    "vs": "VS",
+    "wp": "WP",
+    "chip": "Telemetrie",
+    "expand": "Zobrazit telemetrii",
+    "minimize": "Minimalizovat"
+  },
+  "health": {
+    "title": "Stav",
+    "cpu": "Zatížení CPU",
+    "link": "Spojení",
+    "vibe": "Vibrace"
+  },
+  "gps": {
+    "fix": [
+      "Žádné",
+      "Bez fixu",
+      "2D",
+      "3D",
+      "DGPS",
+      "RTK float",
+      "RTK fixed",
+      "Statické",
+      "PPP"
+    ]
+  },
+  "firmware": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "generic": "MAVLink"
+  },
+  "vehicleClass": {
+    "copter": "Multikoptéra",
+    "plane": "Letadlo",
+    "rover": "Rover",
+    "boat": "Loď",
+    "sub": "Ponorka",
+    "other": "Vozidlo"
+  },
+  "messages": {
+    "none": "Žádné zprávy",
+    "title_one": "{{count}} zpráva",
+    "title_other": "{{count}} zpráv",
+    "all": "Vše",
+    "allVehicles": "Všechna vozidla",
+    "filter": "Filtrovat text",
+    "noMatch": "Žádná zpráva neodpovídá filtru",
+    "markRead": "Označit vše jako přečtené",
+    "settings": "Nastavení zpráv",
+    "copy": "Kopírovat",
+    "mute": "Ztlumit",
+    "unmute": "Zrušit ztlumení",
+    "allClear": "Nic nevyžaduje pozornost",
+    "openInMessages": "Otevřít ve Zprávách"
+  },
+  "demo": {
+    "button": "Demo",
+    "start": "Spustit demo režim",
+    "stop": "Zastavit demo",
+    "stopShort": "Zastavit",
+    "stopped": "Demo zastaveno",
+    "started": "Demo spuštěno. Vše, co vidíte, je simulováno.",
+    "badge": "DEMO"
+  },
+  "webviewTooOld": {
+    "title": "Webové zobrazení tohoto zařízení je příliš staré",
+    "needsAndroid": "Aplikace potřebuje Android System WebView {{min}} nebo novější. Toto zařízení má verzi {{version}}.",
+    "needsWindows": "Aplikace potřebuje Microsoft Edge WebView2 {{min}} nebo novější. Toto zařízení má verzi {{version}}.",
+    "fixAndroid": "Otevřete Google Play, vyhledejte „Android System WebView“ a aktualizujte ho (i Chrome), pak aplikaci znovu spusťte.",
+    "fixWindows": "Nainstalujte nebo aktualizujte Microsoft Edge WebView2 Runtime, pak aplikaci znovu spusťte."
+  },
+  "frameReboot": {
+    "title": "Restartujte pro použití nového rámu.",
+    "body": "{{params}} se změnil. Autopilot sestavuje motory VTOL jen při startu, takže do restartu stále řídí motory starého rámu a test motorů je vypnutý.",
+    "reboot": "Restartovat nyní",
+    "confirm": "Klikněte znovu pro restart",
+    "rebooting": "Restartuje se…",
+    "disarmFirst": "Před restartem odzbrojte.",
+    "notBack": "Stroj se po restartu nevrátil. Zkontrolujte spojení a znovu načtěte parametry.",
+    "toast": "{{name}} se změnil: restartujte autopilota pro použití nového rámu VTOL (Nastavení › Rám má tlačítko Restart)."
+  },
+  "setup": {
+    "tiltTypeLabel": "Typ sklopného rotoru",
+    "tiltType": {
+      "0": "Plynulý",
+      "1": "Binární (nahoru nebo dopředu)",
+      "2": "Vektorované zatáčení",
+      "3": "Bikoptéra"
+    },
+    "motors": {
+      "frameReboot": "Rám se změnil a autopilot ještě nebyl restartován: nejdřív restartujte, aby test točil motory nového rámu."
+    }
+  }
+}

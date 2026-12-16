@@ -1,0 +1,23 @@
+{
+  "title": "Units",
+  "preset": "System",
+  "presets": { "metric": "Metric", "imperial": "Imperial", "aviation": "Aviation" },
+  "presetHelp": "Aviation: feet for altitude, knots and ft/min, metres for distance.",
+  "custom": "Custom",
+  "dist": "Distance",
+  "alt": "Altitude",
+  "speed": "Speed",
+  "vspeed": "Climb rate",
+  "temp": "Temperature",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

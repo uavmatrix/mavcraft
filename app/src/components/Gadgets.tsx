@@ -1,0 +1,1320 @@
+// Gadgets: opt-in gauges and readouts the user places on the Fly view.
+// Values are drawn from `live.t` in an animation-frame loop that writes to the
+// DOM directly, so telemetry never re-renders React.
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import i18n from "../i18n";
+import { BatteryFull, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
+import { subOf } from "../lib/sub";
+import { watchMavKeys } from "../lib/mavFields";
+import { FieldPicker, PickerPanel } from "./FieldPicker";
+import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
+import { GadgetLookPanel, useAnchoredPos } from "./GadgetLookPanel";
+import { axisColor, boxStyle, contentStyle, gridColor, labelColor, valueOpacity, valueScale } from "../lib/gadgetLook";
+import { useUnits } from "../lib/units";
+import { wrapCrossing } from "../lib/angles";
+import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
+import { BOARD, popOutGadget } from "../lib/gadgetBoard";
+import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
+import { CockpitList } from "./Cockpits";
+import { ButtonPanel, bindTo, type PanelMenuAt } from "./ButtonPanel";
+import { claimPanelRequest, panelRequestDone, usePanelRequest } from "../lib/panelRequest";
+import { PanelTemplateList } from "./PanelTemplates";
+import { panelFrom } from "../lib/panelTemplates";
+import { panelSize, starterButtons } from "../lib/actionButtons";
+import { QuickPanel, type QuickFrame, type QuickMenuAt } from "./QuickPanel";
+import { PayloadPanel, type PayloadMenuAt } from "./PayloadPanel";
+import { PAYLOAD_SIZE } from "../lib/payload";
+import { ProximityRadar, type RadarMenuAt } from "./ProximityRadar";
+import { RADAR_SIZE } from "../lib/proximity";
+import { DIVE_SIZE, DiveCard, type DiveMenuAt } from "./DiveCard";
+import { BATTERY_SIZE } from "../lib/battery";
+import { BatteryGadget, type BatteryMenuAt } from "./BatteryPanel";
+import { FLIGHT_ROW_H, FlightGadget } from "./FlightGadget";
+import { GROUPS, entriesFor, useFlightBar } from "../lib/flightBar";
+import { isPhone } from "../lib/platform";
+import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
+
+const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
+const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h], flight: [420, FLIGHT_ROW_H] };
+
+export const PRESETS: { kind: GadgetKind; field: string }[] = [
+  { kind: "dial", field: "airspeed" },
+  { kind: "dial", field: "groundspeed" },
+  { kind: "readout", field: "alt_rel" },
+  { kind: "spark", field: "climb" },
+  { kind: "bar", field: "battery_remaining" },
+  { kind: "readout", field: "battery_voltage" },
+  { kind: "dial", field: "throttle" },
+  { kind: "readout", field: "dist_to_home" },
+];
+
+/**
+ * Add a gadget in the first free spot, scanning columns from the right edge
+ * (below the add button) towards the left panel.
+ */
+export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extra: Partial<GadgetCfg> = {}) {
+  const s = useApp.getState();
+  const w = extra.w ?? SIZES[kind][0];
+  const h = extra.h ?? SIZES[kind][1];
+  // Only gadgets on this surface (Fly view or the board window) take up room.
+  const list = s.settings.gadgets.filter((g) => g.board === BOARD);
+  const view = document.querySelector(BOARD ? "[data-gadget-board]" : "[data-fly-view]") as HTMLElement | null;
+  const W = view?.clientWidth ?? 1200;
+  const H = (view?.clientHeight ?? 700) - (BOARD ? 0 : 140);
+  const minX = BOARD ? 0 : 400;
+  const gap = 10;
+  const hits = (x: number, y: number) => list.some((o) => x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y);
+  const id = `${Date.now().toString(36)}${list.length}`;
+  let spot = { x: W - w - 12, y: 48 };
+  // On the Fly view the layout manager knows about every card, drawer and button.
+  if (!BOARD && placementBounds()) spot = settle(`gadget:${id}`, { ...spot, w, h }, VERTICAL);
+  else
+    search: for (let x = W - w - 12; x >= minX; x -= 20) {
+    for (let y = 48; y + h <= H; y += 12) {
+      if (!hits(x, y)) {
+        spot = { x, y };
+        break search;
+      }
+    }
+  }
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" || kind === "flight" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
+  s.setSettings({ gadgets: [...s.settings.gadgets, g] });
+}
+
+/** A control panel with return, land, hold, mission, arm and disarm, ready to edit. */
+export function addButtonPanel() {
+  const buttons = starterButtons();
+  addGadget("buttons", "", NaN, { buttons, ...panelSize(buttons.length) });
+}
+
+/** The payload control panel (gimbal and camera); one per surface is enough. */
+export function addPayloadPanel() {
+  const s = useApp.getState();
+  if (s.settings.gadgets.some((g) => g.kind === "payload" && g.board === BOARD)) {
+    s.toast("info", i18n.t("payload.alreadyOpen"));
+    return;
+  }
+  addGadget("payload", "");
+}
+
+/** The battery panel; one per surface is enough. */
+export function addBatteryPanel() {
+  const s = useApp.getState();
+  if (s.settings.gadgets.some((g) => g.kind === "battery" && g.board === BOARD)) {
+    s.toast("info", i18n.t("battery.alreadyOpen"));
+    return;
+  }
+  addGadget("battery", "");
+}
+
+/** The proximity radar; one per surface is enough. */
+export function addProximityRadar() {
+  const s = useApp.getState();
+  if (s.settings.gadgets.some((g) => g.kind === "proximity" && g.board === BOARD)) {
+    s.toast("info", i18n.t("proximity.alreadyOpen"));
+    return;
+  }
+  addGadget("proximity", "");
+}
+
+/** The ArduSub Dive card; one per surface is enough. */
+export function addDiveCard() {
+  const s = useApp.getState();
+  if (s.settings.gadgets.some((g) => g.kind === "dive" && g.board === BOARD)) {
+    s.toast("info", i18n.t("sub.diveOpen"));
+    return;
+  }
+  addGadget("dive", "");
+}
+
+/** The Flight controls row; one per surface. */
+export function addFlightGadget() {
+  const s = useApp.getState();
+  if (s.settings.gadgets.some((g) => g.kind === "flight" && g.board === BOARD)) {
+    s.toast("info", i18n.t("flightBar.alreadyOpen"));
+    return;
+  }
+  addGadget("flight", "", NaN, flightSpot());
+}
+
+/** Upper right of the Fly map, just left of the + Gadget button. */
+function flightSpot(): Partial<GadgetCfg> {
+  const view = document.querySelector("[data-fly-view]") as HTMLElement | null;
+  const add = document.querySelector("[data-add-gadget]") as HTMLElement | null;
+  if (BOARD || !view) return {};
+  const v = view.getBoundingClientRect();
+  const a = add?.getBoundingClientRect();
+  const [w, h] = SIZES.flight;
+  const right = a ? a.left - v.left - 8 : v.width - 150;
+  const at = { x: Math.max(0, Math.round(right - w)), y: a ? Math.round(a.top - v.top + a.height / 2 - h / 2) : 6, w, h };
+  const p = placementBounds() ? settle(`gadget:flight-new`, at, VERTICAL) : at;
+  return { x: Math.round(p.x), y: Math.round(p.y) };
+}
+
+/**
+ * The Fly view starts with a Flight controls row, once: after that it is the
+ * user's to remove, and stays removed.
+ */
+function useDefaultFlightGadget() {
+  const placed = useFlightBar((p) => p.placed);
+  useEffect(() => {
+    if (placed || BOARD || isPhone) return;
+    const id = window.setTimeout(() => {
+      const s = useApp.getState();
+      if (!document.querySelector("[data-fly-view]")) return;
+      if (!s.settings.gadgets.some((g) => g.kind === "flight")) addGadget("flight", "", NaN, flightSpot());
+      useFlightBar.getState().set({ placed: true });
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [placed]);
+}
+
+/** Raw MAVLink fields have no known range: start dials and bars around the current value. */
+const rawRange = (kind: GadgetKind, key: string, sample: number) =>
+  isMav(key) && kind !== "spark" ? guessRange(sample) : { min: undefined, max: undefined };
+
+/**
+ * Pin a value to the Quick values gadget (the first one, preferring the Fly
+ * view's). Makes one when there is none.
+ */
+export function pinValue(key: string) {
+  const all = useApp.getState().settings.gadgets.filter((g) => g.kind === "quick");
+  const q = all.find((g) => !g.board) ?? all[0];
+  if (!q) addGadget("quick", "", NaN, { fields: [key], ...quickSize(1, undefined) });
+  else updateGadget(q.id, addField(q, key));
+}
+
+/** Take a value off every Quick values gadget; one left empty goes away. */
+export function unpinValue(key: string) {
+  const s = useApp.getState();
+  const gadgets = s.settings.gadgets
+    .map((g) => (g.kind === "quick" && g.fields?.includes(key) ? { ...g, ...removeField(g, key) } : g))
+    .filter((g) => g.kind !== "quick" || (g.fields?.length ?? 0) > 0);
+  s.setSettings({ gadgets });
+}
+
+function updateGadget(id: string, p: Partial<GadgetCfg>) {
+  const s = useApp.getState();
+  s.setSettings({ gadgets: s.settings.gadgets.map((g) => (g.id === id ? { ...g, ...p } : g)) });
+}
+
+function removeGadget(id: string) {
+  const s = useApp.getState();
+  s.setSettings({ gadgets: s.settings.gadgets.filter((g) => g.id !== id) });
+}
+
+/** Switch style at that style's default size. A raw field graphed on auto scale has no range yet; give the dial or bar one. */
+function changeKind(g: GadgetCfg, k: GadgetKind) {
+  updateGadget(g.id, {
+    kind: k,
+    w: SIZES[k][0],
+    h: SIZES[k][1],
+    ...(isMav(g.field) && g.min === undefined && g.max === undefined ? rawRange(k, g.field, mavValues.get(g.field) ?? NaN) : {}),
+  });
+}
+
+/** Back to the value's own range and thresholds (a raw field's guessed from its current value). */
+function resetRange(g: GadgetCfg) {
+  updateGadget(g.id, { ...rawRange(g.kind, g.field, mavValues.get(g.field) ?? NaN), warn: undefined, crit: undefined });
+}
+
+/** A copy just below and right of the original, kept inside the view. */
+function duplicateGadget(g: GadgetCfg, view: { w: number; h: number }) {
+  const s = useApp.getState();
+  const copy: GadgetCfg = {
+    ...g,
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+    x: Math.max(0, Math.min(view.w - g.w, g.x + 18)),
+    y: Math.max(0, Math.min(view.h - g.h, g.y + 18)),
+    locked: undefined,
+    home: undefined,
+    // A copied control panel becomes its own template.
+    template: undefined,
+  };
+  s.setSettings({ gadgets: [...s.settings.gadgets, copy] });
+}
+
+/** Calls `draw` every frame with the field's current value (NaN without telemetry). */
+function useLive(f: Field, draw: (v: number, dt: number) => void) {
+  const ref = useRef(draw);
+  ref.current = draw;
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const t = live.t;
+      // Raw MAVLink fields come from their own poll, not the telemetry snapshot.
+      ref.current(t || isMav(f.key) ? f.get(t!) : NaN, dt);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [f]);
+}
+
+/** The gadgets on this surface: the Fly view, or the gadget board in its own window. */
+export function GadgetLayer() {
+  const all = useApp((s) => s.settings.gadgets);
+  const gadgets = all.filter((g) => g.board === BOARD);
+  // Raw values gadgets show, and those control panel button rules read.
+  const ruleKeys = (g: (typeof gadgets)[number]) => (g.buttons ?? []).flatMap((b) => [...(b.litWhen ? [b.litWhen.v] : []), ...(b.offWhen ?? []).map((c) => c.v)]);
+  // The Flight controls row keeps its buttons in its own prefs (one list per kind of vehicle).
+  const layouts = useFlightBar((p) => p.layouts);
+  const hasFlight = gadgets.some((g) => g.kind === "flight");
+  const flightButtons = hasFlight ? GROUPS.flatMap((gr) => entriesFor({ layouts, placed: true }, gr).flatMap((e) => (e.button ? [e.button] : []))) : [];
+  const flightKeys = ruleKeys({ buttons: flightButtons } as (typeof gadgets)[number]);
+  const rawKeys = [...new Set([...gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), ...ruleKeys(g)]), ...flightKeys].filter(isMav))].sort().join("\n");
+  useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
+  useEffect(() => () => watchMavKeys([]), []);
+  useDefaultFlightGadget();
+  usePanelRequests();
+  return (
+    <>
+      {gadgets.map((g) => (
+        <GadgetFrame key={g.id} g={g} />
+      ))}
+    </>
+  );
+}
+
+/**
+ * A button asked for from outside the Fly view (the assistant's "Add to Fly
+ * view"): into the named Control panel when it is still open here, else a new
+ * panel; then its editor opens. Adding it sends nothing.
+ */
+function usePanelRequests() {
+  const pending = usePanelRequest((r) => r.request);
+  useEffect(() => {
+    if (!pending || BOARD) return;
+    // Claimed once: a replayed effect (StrictMode) finds nothing left to add.
+    const req = claimPanelRequest();
+    if (!req) return;
+    const b = bindTo(req.button);
+    const s = useApp.getState();
+    const into = req.into ? s.settings.gadgets.find((g) => g.id === req.into && g.kind === "buttons" && g.board === BOARD) : undefined;
+    if (into) {
+      const buttons = [...(into.buttons ?? []), b];
+      const fit = panelSize(buttons.length, into.cols, !!into.title);
+      const grow = into.locked ? {} : { w: Math.max(into.w, fit.w), h: Math.max(into.h, fit.h) };
+      s.setSettings({ gadgets: s.settings.gadgets.map((g) => (g.id === into.id ? { ...g, buttons, ...grow } : g)) });
+    } else {
+      addGadget("buttons", "", NaN, { buttons: [b], ...(req.title ? { title: req.title } : {}), ...panelSize(1, undefined, !!req.title) });
+    }
+    panelRequestDone(req, b.id);
+  }, [pending]);
+}
+
+function GadgetFrame({ g }: { g: GadgetCfg }) {
+  const { t } = useTranslation();
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
+  const f = field(g.field);
+  const box = useRef<HTMLDivElement>(null);
+  const [live2, setLive2] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [styling, setStyling] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [panelMenu, setPanelMenu] = useState<PanelMenuAt | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [quickMenu, setQuickMenu] = useState<QuickMenuAt | null>(null);
+  const [payloadMenu, setPayloadMenu] = useState<PayloadMenuAt | null>(null);
+  const [radarMenu, setRadarMenu] = useState<RadarMenuAt | null>(null);
+  const [diveMenu, setDiveMenu] = useState<DiveMenuAt | null>(null);
+  const [batteryMenu, setBatteryMenu] = useState<BatteryMenuAt | null>(null);
+  const [flightMenu, setFlightMenu] = useState<{ x: number; y: number } | null>(null);
+  // Quick values: which value the picker replaces (-1 adds one).
+  const [quickPick, setQuickPick] = useState<number | null>(null);
+  const isPanel = g.kind === "buttons";
+  const isQuick = g.kind === "quick";
+  const isPayload = g.kind === "payload";
+  const isRadar = g.kind === "proximity";
+  const isDive = g.kind === "dive";
+  const isBattery = g.kind === "battery";
+  const isFlight = g.kind === "flight";
+  // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
+  const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD });
+  const r = live2 ?? (spot ? { ...g, x: spot.x, y: spot.y } : g);
+
+  const view = () => {
+    const p = box.current?.offsetParent as HTMLElement | null;
+    return { w: p?.clientWidth ?? window.innerWidth, h: p?.clientHeight ?? window.innerHeight };
+  };
+  const actions: GadgetActions = {
+    edit: () => setEditing(true),
+    appearance: () => setStyling(true),
+    changeValue: () => setPicking(true),
+    setKind: (k) => changeKind(g, k),
+    duplicate: () => duplicateGadget(g, view()),
+    popOut: BOARD ? undefined : () => void popOutGadget(g.id),
+    resetRange: () => resetRange(g),
+    toggleLock: () => updateGadget(g.id, { locked: !g.locked || undefined }),
+    remove: () => removeGadget(g.id),
+  };
+  const quick: QuickFrame = {
+    appearance: actions.appearance,
+    popOut: actions.popOut,
+    toggleLock: actions.toggleLock,
+    remove: actions.remove,
+    pick: (i) => setQuickPick(i ?? -1),
+    removeValue: (i) => {
+      const k = g.fields?.[i];
+      if (k !== undefined) updateGadget(g.id, removeField(g, k));
+    },
+    setCols: (c) => updateGadget(g.id, withFields(g, g.fields ?? [], c)),
+  };
+  const menuAt = (at: { x: number; y: number }) => (isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : isPayload ? setPayloadMenu(at) : isRadar ? setRadarMenu(at) : isBattery ? setBatteryMenu(at) : isDive ? setDiveMenu(at) : isFlight ? setFlightMenu(at) : setMenu(at));
+  const openMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setEditing(false);
+    setStyling(false);
+    menuAt({ x: e.clientX, y: e.clientY });
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.target !== box.current) return;
+    if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      const a = box.current!.getBoundingClientRect();
+      menuAt({ x: a.left + 8, y: a.top + 8 });
+    } else if (e.key === "Delete") removeGadget(g.id);
+    else if (e.key === "Enter" && !isPayload && !isRadar && !isBattery && !isDive) setEditing(true);
+    else if (e.key === "Escape" && isFlight && editing) setEditing(false);
+    else return;
+    e.preventDefault();
+  };
+
+  // Drag (move) or resize with pointer capture; commit once on release.
+  const start = (e: React.PointerEvent, mode: "move" | "size") => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (g.locked || e.button !== 0) return;
+    const parent = box.current!.offsetParent as HTMLElement;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const s0 = { x: r.x, y: r.y, w: g.w, h: g.h };
+    let cur = s0;
+    const square = g.kind === "dial";
+    // The radar keeps its circle round: the header and footer add 60 px.
+    const radarH = (w: number) => w + RADAR_SIZE.h - RADAR_SIZE.w;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - x0;
+      const dy = ev.clientY - y0;
+      if (mode === "move") {
+        cur = {
+          ...s0,
+          x: Math.max(0, Math.min(parent.clientWidth - s0.w, s0.x + dx)),
+          y: Math.max(0, Math.min(parent.clientHeight - s0.h, s0.y + dy)),
+        };
+      } else {
+        const w = Math.max(isPayload || isDive ? 260 : isRadar ? 160 : isBattery ? 200 : 90, s0.w + dx);
+        // The payload panel's height follows what it shows; the Dive card's needs its room.
+        const h = square ? w : isRadar ? radarH(w) : isPayload ? s0.h : isDive ? Math.max(DIVE_SIZE.h, s0.h + dy) : Math.max(isBattery ? 120 : 52, s0.h + dy);
+        cur = { ...s0, w, h };
+      }
+      setLive2(cur);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setLive2(null);
+      // Dropped on something else: slide to the nearest free spot.
+      const p = BOARD ? cur : settle(`gadget:${g.id}`, cur);
+      updateGadget(g.id, { ...cur, x: Math.round(p.x), y: Math.round(p.y) });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <div
+      ref={box}
+      tabIndex={0}
+      aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : isDive ? t("sub.dive") : isFlight ? t("flightStrip.label") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
+      aria-haspopup="menu"
+      className="group absolute z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
+      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+      onContextMenu={openMenu}
+      onKeyDown={onKey}
+    >
+      <div className="absolute inset-0 rounded-xl border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden" style={boxStyle(g.look)}>
+        {(g.kind === "dial" || g.kind === "readout" || g.kind === "bar" || g.kind === "spark") && (
+          <div className="h-full" style={contentStyle(g.look)}>
+            {g.kind === "dial" && <Dial g={g} f={f} />}
+            {g.kind === "readout" && <Readout g={g} f={f} />}
+            {g.kind === "bar" && <Bar g={g} f={f} />}
+            {g.kind === "spark" && <Spark g={g} f={f} />}
+          </div>
+        )}
+        {isPayload && <PayloadPanel g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, fit: (h) => Math.abs(h - g.h) > 2 && updateGadget(g.id, { h }) }} menu={payloadMenu} setMenu={setPayloadMenu} returnFocus={() => box.current?.focus()} />}
+        {isRadar && <ProximityRadar g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={radarMenu} setMenu={setRadarMenu} returnFocus={() => box.current?.focus()} />}
+        {isDive && <DiveCard g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }} menu={diveMenu} setMenu={setDiveMenu} returnFocus={() => box.current?.focus()} />}
+        {isBattery && <BatteryGadget g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={batteryMenu} setMenu={setBatteryMenu} returnFocus={() => box.current?.focus()} />}
+        {isFlight && (
+          <FlightGadget
+            g={g}
+            frame={{ appearance: actions.appearance, toggleLock: actions.toggleLock, remove: actions.remove, fit: (w) => Math.abs(w - g.w) > 2 && updateGadget(g.id, { w, x: Math.max(0, g.x + g.w - w) }) }}
+            menu={flightMenu}
+            setMenu={setFlightMenu}
+            edit={editing}
+            setEdit={setEditing}
+            returnFocus={() => box.current?.focus()}
+          />
+        )}
+        {isQuick && <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />}
+        {isPanel && (
+          <ButtonPanel
+            g={g}
+            frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }}
+            menu={panelMenu}
+            setMenu={setPanelMenu}
+            settings={editing}
+            setSettings={setEditing}
+            returnFocus={() => box.current?.focus()}
+          />
+        )}
+      </div>
+      {/* hover chrome: drag handle, settings, remove, resize */}
+      <div
+        className={`absolute start-1/2 -translate-x-1/2 -top-2.5 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${g.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
+        onPointerDown={(e) => start(e, "move")}
+        title={g.locked ? t("gadget.locked") : t("gadget.drag")}
+      >
+        {g.locked ? <Lock size={10} /> : <GripHorizontal size={12} />}
+        <button
+          className="hover:text-fg"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : isPayload ? setPayloadMenu({ x: e.clientX, y: e.clientY + 8 }) : isRadar ? setRadarMenu({ x: e.clientX, y: e.clientY + 8 }) : isBattery ? setBatteryMenu({ x: e.clientX, y: e.clientY + 8 }) : isDive ? setDiveMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
+          title={t("gadget.settings")}
+        >
+          <Settings2 size={11} />
+        </button>
+        {!BOARD && !isFlight && (
+          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => void popOutGadget(g.id)} title={t("gadget.popOut")}>
+            <ExternalLink size={11} />
+          </button>
+        )}
+        <button className="hover:text-bad" onPointerDown={(e) => e.stopPropagation()} onClick={() => removeGadget(g.id)} title={t("gadget.remove")}>
+          <X size={12} />
+        </button>
+      </div>
+      {!g.locked && !isFlight && (
+        <div
+          className="absolute end-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
+          style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
+          onPointerDown={(e) => start(e, "size")}
+        />
+      )}
+      {editing && !isPanel && !isQuick && !isPayload && !isRadar && !isBattery && !isDive && !isFlight && (
+        <GadgetSettings
+          g={g}
+          anchor={box}
+          onClose={() => setEditing(false)}
+          onAppearance={() => {
+            setEditing(false);
+            setStyling(true);
+          }}
+        />
+      )}
+      {styling && (
+        <GadgetLookPanel
+          g={g}
+          anchor={box}
+          onClose={() => {
+            setStyling(false);
+            box.current?.focus();
+          }}
+        />
+      )}
+      {menu && <GadgetMenu g={g} at={menu} actions={actions} onClose={() => setMenu(null)} returnFocus={() => box.current?.focus()} />}
+      {quickPick !== null && (
+        <PickerPanel
+          anchor={box}
+          value={quickPick >= 0 ? (g.fields?.[quickPick] ?? "") : ""}
+          onClose={() => setQuickPick(null)}
+          onPick={(k) => {
+            updateGadget(g.id, quickPick >= 0 ? replaceField(g, quickPick, k) : addField(g, k));
+            setQuickPick(null);
+            box.current?.focus();
+          }}
+        />
+      )}
+      {picking && (
+        <PickerPanel
+          anchor={box}
+          value={g.field}
+          onClose={() => setPicking(false)}
+          onPick={(k, v) => {
+            setPicking(false);
+            updateGadget(g.id, { field: k, ...rawRange(g.kind, k, v), warn: undefined, crit: undefined });
+            box.current?.focus();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const range = (g: GadgetCfg, f: Field) => ({
+  min: g.min ?? f.min,
+  max: g.max ?? f.max,
+  warn: g.warn ?? f.warn,
+  crit: g.crit ?? f.crit,
+});
+
+const fmt = (v: number, f: Field) => fmtValue(v, f.decimals);
+/** On the gadget itself a raw field shows just its name; the message is in the tooltip. */
+const shortLabel = (t: TFunction, k: string) => (isMav(k) && !hasName(k) ? k.slice(k.lastIndexOf(".") + 1) : fieldLabel(t, k));
+
+// ---------------------------------------------------------------- dial
+
+const A0 = 135; // degrees, clockwise from +x: start of the 270° arc
+const SWEEP = 270;
+const polar = (cx: number, cy: number, r: number, deg: number) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
+function arc(r: number, a: number, b: number) {
+  const [x0, y0] = polar(100, 100, r, a);
+  const [x1, y1] = polar(100, 100, r, b);
+  return `M${x0} ${y0} A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+}
+
+function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
+  const { t } = useTranslation();
+  const { min, max, warn, crit } = range(g, f);
+  const needle = useRef<SVGGElement>(null);
+  const value = useRef<SVGTextElement>(null);
+  const prog = useRef<SVGPathElement>(null);
+  const sm = useRef(min);
+  const toDeg = (v: number) => A0 + (Math.max(min, Math.min(max, v)) - min) / (max - min || 1) * SWEEP;
+
+  useLive(f, (v, dt) => {
+    const target = isFinite(v) ? v : min;
+    sm.current += (target - sm.current) * (1 - Math.exp(-dt * 14));
+    const deg = toDeg(sm.current);
+    needle.current?.setAttribute("transform", `rotate(${deg} 100 100)`);
+    const lv = level(v, f.bad, warn, crit);
+    if (value.current) {
+      value.current.textContent = fmt(v, f);
+      value.current.style.fill = COLORS[lv];
+    }
+    if (prog.current) {
+      prog.current.setAttribute("d", arc(84, A0, Math.max(A0 + 0.01, deg)));
+      prog.current.style.stroke = lv === "ok" ? "var(--primary)" : COLORS[lv];
+    }
+  });
+
+  // Threshold bands along the outer edge.
+  const bands: { a: number; b: number; c: string }[] = [];
+  if (f.bad === "high") {
+    if (warn !== undefined) bands.push({ a: toDeg(warn), b: toDeg(crit ?? max), c: "var(--warn)" });
+    if (crit !== undefined) bands.push({ a: toDeg(crit), b: toDeg(max), c: "var(--bad)" });
+  } else if (f.bad === "low") {
+    if (warn !== undefined) bands.push({ a: toDeg(crit ?? min), b: toDeg(warn), c: "var(--warn)" });
+    if (crit !== undefined) bands.push({ a: toDeg(min), b: toDeg(crit), c: "var(--bad)" });
+  }
+  const majors = 5;
+  const track = gridColor(g.look) ?? "var(--line)";
+  const axis = axisColor(g.look);
+  const showAxes = g.look?.axes ?? true;
+  const showLabel = g.look?.label ?? true;
+  const ticks = Array.from({ length: majors * 5 + 1 }, (_, i) => i);
+  return (
+    <svg viewBox="0 0 200 200" className="w-full h-full">
+      <path d={arc(84, A0, A0 + SWEEP)} fill="none" stroke={track} strokeWidth="10" strokeLinecap="round" />
+      <path ref={prog} d={arc(84, A0, A0 + 0.01)} fill="none" stroke="var(--primary)" strokeWidth="10" strokeLinecap="round" opacity="0.9" />
+      {bands.map((b, i) => (
+        <path key={i} d={arc(94, b.a, b.b)} fill="none" stroke={b.c} strokeWidth="3" />
+      ))}
+      {ticks.map((i) => {
+        const deg = A0 + (i / (majors * 5)) * SWEEP;
+        const major = i % 5 === 0;
+        const [x0, y0] = polar(100, 100, major ? 66 : 70, deg);
+        const [x1, y1] = polar(100, 100, 75, deg);
+        const [lx, ly] = polar(100, 100, 54, deg);
+        const val = min + ((max - min) * i) / (majors * 5);
+        return (
+          <g key={i}>
+            <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={axis ?? (major ? "var(--muted)" : "var(--dim)")} strokeWidth={major ? 2 : 1} />
+            {major && showAxes && (
+              <text x={lx} y={ly + 3.5} textAnchor="middle" fontSize="10" fill={axis ?? "var(--dim)"} className="num">
+                {+val.toFixed(stepDecimals((max - min) / majors))}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      <g ref={needle} transform={`rotate(${A0} 100 100)`}>
+        <path d="M100 96.5 L178 100 L100 103.5 Z" fill="var(--primary)" />
+        <path d="M100 98 L74 100 L100 102 Z" fill="var(--muted)" />
+      </g>
+      <circle cx="100" cy="100" r="7" fill="var(--raised)" stroke="var(--primary)" strokeWidth="2.5" />
+      <text ref={value} x="100" y={showLabel ? 181 : 188} textAnchor="middle" fontSize={28 * valueScale(g.look)} fontWeight="600" fill="var(--fg)" opacity={valueOpacity(g.look)} className="num">
+        —
+      </text>
+      {showLabel && (
+        <text x="100" y="196" textAnchor="middle" fontSize="9.5" fill={labelColor(g.look) ?? "var(--dim)"} letterSpacing="0.06em">
+          <title>{fieldLabel(t, f.key)}</title>
+          {`${shortLabel(t, f.key).toUpperCase()}${f.unit ? ` · ${f.unit}` : ""}`}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------- readout
+
+function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
+  const { t } = useTranslation();
+  const { warn, crit } = range(g, f);
+  const value = useRef<HTMLSpanElement>(null);
+  useLive(f, (v) => {
+    if (!value.current) return;
+    value.current.textContent = fmt(v, f);
+    value.current.style.color = COLORS[level(v, f.bad, warn, crit)];
+  });
+  const size = Math.max(18, Math.min(g.h * 0.5, g.w * 0.26)) * valueScale(g.look);
+  return (
+    <div className="h-full flex flex-col justify-center px-3">
+      {(g.look?.label ?? true) && (
+        <span className="text-[10px] uppercase tracking-wider text-dim truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+          {shortLabel(t, f.key)}
+        </span>
+      )}
+      <span className="flex items-baseline gap-1 leading-none" style={{ opacity: valueOpacity(g.look) }}>
+        <span ref={value} className="num font-semibold" style={{ fontSize: size }}>
+          —
+        </span>
+        <span className="text-muted text-xs">{f.unit}</span>
+      </span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- bar
+
+function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
+  const { t } = useTranslation();
+  const { min, max, warn, crit } = range(g, f);
+  const fill = useRef<HTMLDivElement>(null);
+  const value = useRef<HTMLSpanElement>(null);
+  const sm = useRef(min);
+  const pct = (v: number) => Math.max(0, Math.min(1, (v - min) / (max - min || 1))) * 100;
+  useLive(f, (v, dt) => {
+    sm.current += ((isFinite(v) ? v : min) - sm.current) * (1 - Math.exp(-dt * 10));
+    const lv = level(v, f.bad, warn, crit);
+    if (fill.current) {
+      fill.current.style.width = `${pct(sm.current)}%`;
+      fill.current.style.background = lv === "ok" ? "var(--primary)" : COLORS[lv];
+    }
+    if (value.current) value.current.textContent = `${fmt(v, f)} ${f.unit}`;
+  });
+  return (
+    <div className="h-full flex flex-col justify-center gap-1.5 px-3">
+      <div className="flex justify-between items-baseline text-[10px] uppercase tracking-wider text-dim">
+        {(g.look?.label ?? true) && (
+          <span className="truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+            {shortLabel(t, f.key)}
+          </span>
+        )}
+        <span ref={value} className="num normal-case text-fg font-semibold ms-auto" style={{ fontSize: 12 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
+          —
+        </span>
+      </div>
+      <div className="relative h-2.5 rounded-full bg-line overflow-hidden" style={{ background: gridColor(g.look) }}>
+        <div ref={fill} className="absolute inset-y-0 start-0 rounded-full" style={{ width: 0 }} />
+        {[warn, crit].map((x, i) => x !== undefined && <div key={i} className="absolute inset-y-0 w-px bg-black/60" style={{ left: `${pct(x)}%` }} />)}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- graph
+
+const SAMPLE_S = 0.1; // 10 Hz
+export const GRAPH_SPANS = [10, 30, 60, 120, 300];
+const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+/** A "nice" tick step (1, 2, 2.5 or 5 × 10^k) that splits `span` into about `n` parts. */
+function niceStep(span: number, n: number) {
+  const raw = span / Math.max(1, n);
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+/**
+ * Widen an auto-scaled graph range to at least one display step (10^-decimals)
+ * per tick, around its middle, so noise below the value's precision stays
+ * flat. Ends the gadget fixes stay where they are; raw fields (decimals < 0)
+ * keep their range.
+ */
+export function minSpan(lo: number, hi: number, decimals: number, ticks: number, fixedLo = false, fixedHi = false): [number, number] {
+  if (decimals < 0 || (fixedLo && fixedHi)) return [lo, hi];
+  const span = 10 ** -decimals * Math.max(2, ticks);
+  if (hi - lo >= span) return [lo, hi];
+  if (fixedLo) return [lo, lo + span];
+  if (fixedHi) return [hi - span, hi];
+  const mid = (lo + hi) / 2;
+  return [mid - span / 2, mid + span / 2];
+}
+const stepDecimals = (step: number) => (String(+step.toPrecision(3)).split(".")[1] ?? "").length;
+
+/**
+ * A time graph on a canvas: Y axis with nice ticks (auto-scaled unless the
+ * gadget fixes min or max), X axis in seconds back from now, warn/crit lines,
+ * min/max over the window, and a hover readout of the exact value and time.
+ */
+function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
+  const { t } = useTranslation();
+  const { warn, crit } = range(g, f);
+  const span = g.span ?? 30;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const value = useRef<HTMLSpanElement>(null);
+  const stats = useRef<HTMLSpanElement>(null);
+  const ts = useRef<number[]>([]);
+  const vs = useRef<number[]>([]);
+  const acc = useRef(SAMPLE_S);
+  const hover = useRef<number | null>(null);
+  const dirty = useRef(true);
+  const nowLabel = t("gadget.now");
+
+  // Match the backing store to the element size and screen density.
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const ro = new ResizeObserver(() => {
+      const dpr = window.devicePixelRatio || 1;
+      c.width = Math.round(c.clientWidth * dpr);
+      c.height = Math.round(c.clientHeight * dpr);
+      dirty.current = true;
+    });
+    ro.observe(c);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    dirty.current = true;
+  }, [g.min, g.max, g.warn, g.crit, span, f, g.look]);
+
+  const draw = (now: number) => {
+    const c = canvas.current;
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx || !c.clientWidth || !c.clientHeight) return;
+    const dpr = window.devicePixelRatio || 1;
+    const W = c.clientWidth;
+    const H = c.clientHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const css = getComputedStyle(c);
+    const col = (v: string) => css.getPropertyValue(v).trim() || "#888";
+    const cLine = col("--line");
+    const cDim = col("--dim");
+    const cFg = col("--fg");
+    const cPrimary = col("--primary");
+    const L = g.look;
+    const showAxes = L?.axes ?? true;
+    // Unset keeps the built-in colours; set, the axis text and grid are the foreground at that brightness.
+    const cAxis = L?.axisAlpha === undefined ? cDim : cFg;
+    const aAxis = L?.axisAlpha === undefined ? 1 : L.axisAlpha / 100;
+    const cGrid = L?.gridAlpha === undefined ? cLine : cFg;
+    const aGrid = L?.gridAlpha === undefined ? 1 : L.gridAlpha / 100;
+
+    // Visible samples and their range.
+    const T = ts.current;
+    const V = vs.current;
+    const t0 = now - span * 1000;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < T.length; i++) {
+      if (T[i] < t0 || !isFinite(V[i])) continue;
+      if (V[i] < lo) lo = V[i];
+      if (V[i] > hi) hi = V[i];
+    }
+    const has = lo <= hi;
+    if (stats.current) stats.current.textContent = has ? `↓${fmt(lo, f)}  ↑${fmt(hi, f)}` : "";
+
+    // Y scale: fixed ends where set, the rest from the data, snapped to ticks.
+    const fs = L?.axisSize ?? 9;
+    const xAxisH = showAxes ? fs + 5 : 0;
+    const plotH = H - xAxisH - 4;
+    const nTicks = Math.max(2, Math.min(5, Math.floor(plotH / 22)));
+    let yLo = g.min ?? (has ? lo : f.min);
+    let yHi = g.max ?? (has ? hi : f.max);
+    if (!(yHi > yLo)) {
+      const pad = Math.max(Math.abs(yLo) * 0.1, f.decimals < 0 ? 0 : 10 ** -f.decimals, 0.5);
+      if (g.min === undefined) yLo -= pad;
+      if (g.max === undefined) yHi += pad;
+      if (!(yHi > yLo)) yHi = yLo + 1;
+    }
+    // Auto-scaled, never finer than the value is shown: a hovering copter's
+    // climb rate (±0.0003 m/s) filled the graph with noise on a 0.0001 axis.
+    [yLo, yHi] = minSpan(yLo, yHi, f.decimals, nTicks, g.min !== undefined, g.max !== undefined);
+    const pad = (yHi - yLo) * 0.06;
+    if (g.min === undefined) yLo -= pad;
+    if (g.max === undefined) yHi += pad;
+    const step = niceStep(yHi - yLo, nTicks);
+    if (g.min === undefined) yLo = Math.floor(yLo / step) * step;
+    if (g.max === undefined) yHi = Math.ceil(yHi / step) * step;
+    const dec = stepDecimals(step);
+
+    ctx.font = `${fs}px ${MONO}`;
+    const ticks: number[] = [];
+    for (let v = Math.ceil(yLo / step - 1e-9) * step; v <= yHi + step * 1e-6; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    const labels = ticks.map((v) => v.toFixed(dec));
+    const axisW = showAxes ? Math.ceil(Math.max(...labels.map((l) => ctx.measureText(l).width), 8)) + 5 : 2;
+    const X0 = axisW;
+    const X1 = W - 2;
+    const Y0 = 4;
+    const Y1 = Y0 + plotH;
+    const pw = X1 - X0;
+    const yOf = (v: number) => Y1 - ((v - yLo) / (yHi - yLo)) * plotH;
+    const xOf = (tm: number) => X1 - ((now - tm) / (span * 1000)) * pw;
+
+    // Grid and Y labels.
+    ctx.lineWidth = 1;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ticks.forEach((v, i) => {
+      const y = Math.round(yOf(v)) + 0.5;
+      ctx.strokeStyle = cGrid;
+      ctx.globalAlpha = (v === 0 && yLo < 0 ? 1 : 0.6) * aGrid;
+      ctx.beginPath();
+      ctx.moveTo(X0, y);
+      ctx.lineTo(X1, y);
+      ctx.stroke();
+      if (showAxes) {
+        ctx.globalAlpha = aAxis;
+        ctx.fillStyle = cAxis;
+        ctx.fillText(labels[i], X0 - 4, Math.max(Y0 + fs / 2, Math.min(Y1, y)));
+      }
+      ctx.globalAlpha = 1;
+    });
+
+    // X labels: seconds back from now.
+    const xs = niceStep(span, 3);
+    ctx.textBaseline = "alphabetic";
+    for (let s = 0; s <= span + 1e-6; s += xs) {
+      const x = X1 - (s / span) * pw;
+      ctx.strokeStyle = cGrid;
+      ctx.globalAlpha = 0.35 * aGrid;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(x) + 0.5, Y0);
+      ctx.lineTo(Math.round(x) + 0.5, Y1);
+      ctx.stroke();
+      if (showAxes) {
+        ctx.globalAlpha = aAxis;
+        ctx.fillStyle = cAxis;
+        ctx.textAlign = s === 0 ? "right" : x - 20 < X0 ? "left" : "center";
+        ctx.fillText(s === 0 ? nowLabel : `-${+s.toFixed(1)}s`, s === 0 ? X1 : Math.max(X0, x), H - 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Limit lines.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(X0, Y0 - 1, pw, plotH + 2);
+    ctx.clip();
+    if (f.bad !== "none") {
+      ctx.setLineDash([3, 3]);
+      const lim = (x: number | undefined, c: string) => {
+        if (x === undefined) return;
+        for (const v of f.bad === "both" ? [x, -x] : [x]) {
+          if (v < yLo || v > yHi) continue;
+          ctx.strokeStyle = c;
+          ctx.globalAlpha = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(X0, Math.round(yOf(v)) + 0.5);
+          ctx.lineTo(X1, Math.round(yOf(v)) + 0.5);
+          ctx.stroke();
+        }
+      };
+      lim(warn, col("--warn"));
+      lim(crit, col("--bad"));
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+
+    // The trace (gaps where there was no value), with a soft fill. A compass
+    // angle that crosses north leaves at one edge and comes back at the other,
+    // instead of a line straight down from 359° to 0°.
+    const segs: [number, number][][] = [];
+    let cur: [number, number][] = [];
+    let prev = NaN;
+    let prevT = 0;
+    for (let i = 0; i < T.length; i++) {
+      if (T[i] < t0 - SAMPLE_S * 2000) continue;
+      if (!isFinite(V[i])) {
+        if (cur.length) segs.push(cur);
+        cur = [];
+        prev = NaN;
+        continue;
+      }
+      const cross = f.wrap && isFinite(prev) ? wrapCrossing(prev, V[i]) : null;
+      if (cross) {
+        const tc = prevT + (T[i] - prevT) * cross.frac;
+        cur.push([xOf(tc), yOf(cross.out)]);
+        segs.push(cur);
+        cur = [[xOf(tc), yOf(cross.in)]];
+      }
+      cur.push([xOf(T[i]), yOf(V[i])]);
+      prev = V[i];
+      prevT = T[i];
+    }
+    if (cur.length) segs.push(cur);
+    const grad = ctx.createLinearGradient(0, Y0, 0, Y1);
+    grad.addColorStop(0, cPrimary);
+    // Fade to the same hue (fading to "transparent" goes grey on light themes).
+    grad.addColorStop(1, cPrimary.endsWith(")") && !/[,/]/.test(cPrimary) ? cPrimary.replace(/\)$/, " / 0)") : "transparent");
+    for (const s of segs) {
+      if (s.length < 2) continue;
+      ctx.beginPath();
+      s.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.lineTo(s[s.length - 1][0], Y1);
+      ctx.lineTo(s[0][0], Y1);
+      ctx.closePath();
+      ctx.globalAlpha = (L?.fill ?? 30) / 100;
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      s.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.strokeStyle = cPrimary;
+      ctx.lineWidth = L?.lineWidth ?? 1.5;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Hover: the nearest sample, with its value and age.
+    const hx = hover.current;
+    if (hx !== null && hx >= X0 && hx <= X1) {
+      const tm = now - ((X1 - hx) / pw) * span * 1000;
+      let best = -1;
+      for (let i = 0; i < T.length; i++) if (T[i] >= t0 && isFinite(V[i]) && (best < 0 || Math.abs(T[i] - tm) < Math.abs(T[best] - tm))) best = i;
+      if (best >= 0 && Math.abs(T[best] - tm) < 1000) {
+        const x = xOf(T[best]);
+        const y = yOf(V[best]);
+        ctx.strokeStyle = cDim;
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(x) + 0.5, Y0);
+        ctx.lineTo(Math.round(x) + 0.5, Y1);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = cPrimary;
+        ctx.beginPath();
+        ctx.arc(x, Math.max(Y0, Math.min(Y1, y)), 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        const age = (now - T[best]) / 1000;
+        const text = `${fmt(V[best], f)} ${f.unit}  ${age < 0.15 ? nowLabel : `-${age.toFixed(1)}s`}`;
+        ctx.font = `${fs + 1}px ${MONO}`;
+        const tw = ctx.measureText(text).width + 10;
+        const bx = x + 8 + tw > X1 ? x - 8 - tw : x + 8;
+        const by = Y0 + 1;
+        ctx.fillStyle = col("--raised");
+        ctx.globalAlpha = 0.95;
+        ctx.fillRect(bx, by, tw, fs + 7);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = cLine;
+        ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, fs + 6);
+        ctx.fillStyle = cFg;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, bx + 5, by + (fs + 7) / 2 + 0.5);
+      }
+    }
+  };
+
+  useLive(f, (v, dt) => {
+    acc.current += dt;
+    if (value.current) {
+      value.current.textContent = fmt(v, f);
+      value.current.style.color = COLORS[level(v, f.bad, warn, crit)];
+    }
+    const now = performance.now();
+    if (acc.current >= SAMPLE_S) {
+      acc.current = 0;
+      ts.current.push(now);
+      vs.current.push(isFinite(v) ? v : NaN);
+      const keep = now - span * 1000 - 1000;
+      let cut = 0;
+      while (cut < ts.current.length && ts.current[cut] < keep) cut++;
+      if (cut) {
+        ts.current.splice(0, cut);
+        vs.current.splice(0, cut);
+      }
+      dirty.current = true;
+    }
+    if (dirty.current) {
+      dirty.current = false;
+      draw(now);
+    }
+  });
+
+  const onMove = (e: React.PointerEvent) => {
+    hover.current = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    dirty.current = true;
+  };
+  const onLeave = () => {
+    hover.current = null;
+    dirty.current = true;
+  };
+
+  return (
+    <div className="h-full flex flex-col px-2.5 pt-1.5 pb-1">
+      <div className="flex items-baseline gap-2 text-[10px] uppercase tracking-wider text-dim min-w-0">
+        {(g.look?.label ?? true) && (
+          <span className="truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+            {shortLabel(t, f.key)}
+            {f.unit && <span className="normal-case tracking-normal"> · {f.unit}</span>}
+          </span>
+        )}
+        <span ref={stats} className="ms-auto num normal-case tracking-normal text-[9.5px] whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined, color: labelColor(g.look) }} title={t("gadget.minMax")} />
+        <span ref={value} className={`num normal-case tracking-normal font-semibold ${g.w < 210 || !(g.look?.label ?? true) ? "ms-auto" : ""}`} style={{ fontSize: 13 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
+          —
+        </span>
+      </div>
+      <canvas ref={canvas} className="flex-1 w-full min-h-0 mt-0.5 cursor-crosshair" onPointerMove={onMove} onPointerLeave={onLeave} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- settings
+
+function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void; onAppearance: () => void }) {
+  const { t } = useTranslation();
+  const panel = useRef<HTMLDivElement>(null);
+  // Drawn in a portal above everything, placed under the gadget (or above it,
+  // or to its left) so it stays fully on screen and clear of the drawer tabs.
+  const pos = useAnchoredPos(anchor, panel, [g.x, g.y, g.w, g.h]);
+  const f = field(g.field);
+  const r = range(g, f);
+  // The graph scales itself unless min or max is set.
+  const graph = g.kind === "spark";
+  const num = (k: "min" | "max" | "warn" | "crit") => (
+    <label className="flex items-center justify-between gap-2">
+      <span className="text-dim">{t(`gadget.${k}`)}</span>
+      <input
+        className="input h-6 w-20 num text-end text-xs"
+        type="number"
+        key={`${k}-${g.kind}-${g.field}`}
+        defaultValue={graph && (k === "min" || k === "max") ? (g[k] ?? "") : (r[k] ?? "")}
+        placeholder={graph ? t("gadget.auto") : undefined}
+        onBlur={(e) => updateGadget(g.id, { [k]: e.target.value === "" ? undefined : Number(e.target.value) })}
+      />
+    </label>
+  );
+  return createPortal(
+    <div
+      ref={panel}
+      className="fixed z-2200 w-[220px] panel p-2.5 grid gap-1.5 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <label className="flex items-center justify-between gap-2">
+        <span className="text-dim">{t("gadget.value")}</span>
+        <FieldPicker
+          className="w-36"
+          value={g.field}
+          onChange={(k, v) => updateGadget(g.id, { field: k, ...rawRange(g.kind, k, v), warn: undefined, crit: undefined })}
+        />
+      </label>
+      <div className="seg w-full">
+        {(["dial", "readout", "bar", "spark"] as GadgetKind[]).map((k) => (
+          <button
+            key={k}
+            className="flex-1"
+            data-on={g.kind === k}
+            onClick={() => changeKind(g, k)}
+          >
+            {t(`gadget.kind.${k}`)}
+          </button>
+        ))}
+      </div>
+      {num("min")}
+      {num("max")}
+      {graph && (
+        <label className="flex items-center justify-between gap-2">
+          <span className="text-dim">{t("gadget.span")}</span>
+          <select className="input h-6 w-20 text-xs" value={g.span ?? 30} onChange={(e) => updateGadget(g.id, { span: Number(e.target.value) })}>
+            {GRAPH_SPANS.map((s) => (
+              <option key={s} value={s}>
+                {t("gadget.seconds", { n: s })}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {f.bad !== "none" && num("warn")}
+      {f.bad !== "none" && num("crit")}
+      <div className="flex gap-1.5 mt-1">
+        <button className="btn h-6 px-2 flex items-center gap-1" onClick={onAppearance}>
+          <Palette size={11} />
+          {t("gadgetLook.open")}
+        </button>
+        <button className="btn h-6 flex-1" onClick={onClose}>
+          {t("common.close")}
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// ---------------------------------------------------------------- add menu
+
+/** `beside`: another button holds the top-right corner, so this one sits left of it. */
+export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed", sample: NaN });
+  const ref = useRef<HTMLDivElement>(null);
+  // The Dive card is offered when the vehicle is a sub.
+  const isSubNow = useApp((s) => !!subOf(s.t));
+  useBlocker("addGadget", ref);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [open]);
+  return (
+    <div ref={ref} data-add-gadget className={`absolute top-2.5 z-640 ${beside ? "end-[48px]" : "end-2.5"}`}>
+      <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
+        <Gauge size={14} /> <Plus size={12} className="-ms-1" />
+        {t("gadget.add")}
+      </button>
+      {open && (
+        <div className="absolute end-0 top-full mt-1.5 w-[250px] panel py-1 text-[12.5px]">
+          <button
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+            onClick={() => {
+              addButtonPanel();
+              setOpen(false);
+            }}
+          >
+            <LayoutGrid size={14} className="text-primary shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block">{t("gadget.btn.panel")}</span>
+              <span className="block text-[10.5px] text-dim truncate">{t("gadget.btn.panelHint")}</span>
+            </span>
+          </button>
+          {!BOARD && (
+            <button
+              className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+              onClick={() => {
+                addFlightGadget();
+                setOpen(false);
+              }}
+            >
+              <Plane size={14} className="text-primary shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block">{t("flightStrip.label")}</span>
+                <span className="block text-[10.5px] text-dim truncate">{t("flightBar.addHint")}</span>
+              </span>
+            </button>
+          )}
+          <button
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+            onClick={() => {
+              addPayloadPanel();
+              setOpen(false);
+            }}
+          >
+            <Crosshair size={14} className="text-primary shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block">{t("payload.title")}</span>
+              <span className="block text-[10.5px] text-dim truncate">{t("payload.addHint")}</span>
+            </span>
+          </button>
+          <button
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+            onClick={() => {
+              addProximityRadar();
+              setOpen(false);
+            }}
+          >
+            <Radar size={14} className="text-primary shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block">{t("proximity.title")}</span>
+              <span className="block text-[10.5px] text-dim truncate">{t("proximity.addHint")}</span>
+            </span>
+          </button>
+          <button
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+            onClick={() => {
+              addBatteryPanel();
+              setOpen(false);
+            }}
+          >
+            <BatteryFull size={14} className="text-primary shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block">{t("battery.title")}</span>
+              <span className="block text-[10.5px] text-dim truncate">{t("battery.addHint")}</span>
+            </span>
+          </button>
+          {isSubNow && (
+            <button
+              className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+              onClick={() => {
+                addDiveCard();
+                setOpen(false);
+              }}
+            >
+              <Waves size={14} className="text-primary shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block">{t("sub.dive")}</span>
+                <span className="block text-[10.5px] text-dim truncate">{t("sub.diveHint")}</span>
+              </span>
+            </button>
+          )}
+          <PanelTemplateList
+            onOpen={(tpl) => {
+              addGadget("buttons", "", NaN, panelFrom(tpl));
+              setOpen(false);
+            }}
+          />
+          <div className="my-1 h-px bg-line" />
+          <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.suggested")}</div>
+          {PRESETS.map((p) => (
+            <button
+              key={`${p.kind}-${p.field}`}
+              className="w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised"
+              onClick={() => {
+                addGadget(p.kind, p.field);
+                setOpen(false);
+              }}
+            >
+              {t(`field.${p.field}`)}
+              <span className="ms-auto text-[10.5px] text-dim">{t(`gadget.kind.${p.kind}`)}</span>
+            </button>
+          ))}
+          <div className="my-1 h-px bg-line" />
+          <CockpitList onDone={() => setOpen(false)} />
+          <div className="my-1 h-px bg-line" />
+          <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.custom")}</div>
+          <div className="px-3 pb-2 grid gap-1.5">
+            <FieldPicker value={custom.field} onChange={(k, v) => setCustom({ ...custom, field: k, sample: v })} />
+            <div className="seg w-full">
+              {(["dial", "readout", "bar", "spark"] as GadgetKind[]).map((k) => (
+                <button key={k} className="flex-1" data-on={custom.kind === k} onClick={() => setCustom({ ...custom, kind: k })}>
+                  {t(`gadget.kind.${k}`)}
+                </button>
+              ))}
+            </div>
+            <button
+              className="btn btn-primary h-6"
+              onClick={() => {
+                addGadget(custom.kind, custom.field, custom.sample);
+                setOpen(false);
+              }}
+            >
+              {t("gadget.addOne")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

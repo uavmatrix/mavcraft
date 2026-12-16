@@ -1,0 +1,7 @@
+{
+  "title": "Logiciel alpha",
+  "body": "{{appName}} est en alpha. Attendez-vous à des bugs, testez-le avec soin, et ne vous y fiez pas comme seule aide lorsque vous pilotez un véhicule réel.",
+  "report": "Signalez tout problème à",
+  "dontShow": "Ne plus afficher",
+  "ok": "Compris"
+}

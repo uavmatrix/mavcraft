@@ -1,0 +1,93 @@
+{
+  "fromLog": "Atur dari log",
+  "lead": "Temukan noise motor dalam log penerbangan dan atur harmonic notch untuk menghilangkannya. Sampel giroskop dari log menunjukkan apa yang akan dilakukan setiap pengaturan sebelum ada yang ditulis.",
+  "open": "Buka log…",
+  "reading": "Membaca…",
+  "useReview": "Pakai {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Sampel batch",
+    "raw": "IMU mentah"
+  },
+  "rate": "{{rate}} Hz · {{n}} sampel",
+  "windows_one": "{{count}} dari {{total}} spektrum dalam penerbangan",
+  "windows_other": "{{count}} dari {{total}} spektrum dalam penerbangan",
+  "postLogged": "Sampel setelah filter tercatat",
+  "step1": "Catat giroskop pada rate penuh",
+  "step1Body": "Pencatatan batch IMU 1, sebelum dan sesudah filter (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Berlaku setelah restart.",
+  "setupLogging": "Atur pencatatan",
+  "step2": "Terbangkan hover singkat",
+  "step2Body": "Satu hingga dua menit hover dalam mode stabil, dengan beberapa naik dan turun pelan agar motor berputar pada kecepatan berbeda.",
+  "step3": "Unduh log dan buka di sini",
+  "step3Body": "Unduh log .bin penerbangan di panel Log, lalu buka dengan Buka log di atas.",
+  "spectrum": "Noise giroskop",
+  "axis": "Sumbu",
+  "ax": {
+    "rp": "Roll+pitch",
+    "x": "Roll",
+    "y": "Pitch",
+    "z": "Yaw"
+  },
+  "logX": "Hz log",
+  "line": {
+    "pre": "Sebelum filter",
+    "post": "Sesudah filter (tercatat)",
+    "logged": "Filter dalam log (perkiraan)",
+    "draft": "Dengan pengaturan ini (perkiraan)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Frekuensi noise terhadap throttle",
+  "trackEsc": "Frekuensi noise terhadap frekuensi motor (Hz)",
+  "trackPeak": "Puncak noise",
+  "trackNotch": "Notch",
+  "found": "Noise motor",
+  "peakAt": "Hz · {{db}} dB di atas dasar",
+  "rms": {
+    "pre": "deg/s sebelum filter",
+    "logged": "deg/s dengan filter log",
+    "draft": "deg/s dengan pengaturan ini"
+  },
+  "f": {
+    "peak": "Puncak noise pada {{hz}} Hz, {{db}} dB di atas dasar.",
+    "noPeak": "Tidak ada puncak noise yang jelas ({{rms}} deg/s pada pita). Notch hanya sedikit membantu; filter low-pass sudah cukup.",
+    "harmonic": "Harmonik {{n}} pada {{hz}} Hz.",
+    "otherPeak": "Puncak lain pada {{hz}} Hz ({{db}} dB) yang bukan harmonik motor: resonansi rangka? Notch kedua yang dipasang tetap di sana mungkin membantu.",
+    "fixed": "Noise tetap di {{hz}} Hz saat throttle berubah, jadi notch tetap cocok untuknya.",
+    "esc": "Noise mengikuti kecepatan motor yang dilaporkan ESC (×{{ratio}}), sehingga notch bisa mengikuti ESC.",
+    "noThrottle": "Log tidak punya throttle, jadi notch tidak bisa diatur untuk mengikutinya.",
+    "short_one": "Hanya {{count}} spektrum dalam penerbangan. Lakukan hover lebih lama untuk jawaban yang lebih pasti.",
+    "short_other": "Hanya {{count}} spektrum dalam penerbangan. Lakukan hover lebih lama untuk jawaban yang lebih pasti.",
+    "notFlying": "Kendaraan tidak sedang terbang dalam log ini, jadi seluruh log dipakai. Noise motor paling jelas saat terbang.",
+    "postOnly": "Log hanya memiliki sampel dari setelah filter, sehingga noise yang dihilangkannya tidak terlihat. Catat sebelum dan sesudah (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Pada puncak noise: {{logged}} dB dengan filter log, {{suggested}} dB dengan saran."
+  },
+  "suggested": "Notch yang disarankan",
+  "settings": "Notch",
+  "reset": "Kembali ke saran",
+  "why": {
+    "throttle": "Mengikuti throttle: dipusatkan pada noise hover, naik seiring throttle.",
+    "esc": "Mengikuti kecepatan motor dari telemetri ESC. Frekuensi pusat adalah yang terendah.",
+    "fixed": "Tetap pada frekuensi noise."
+  },
+  "vehicle": "Kendaraan",
+  "new": "Baru",
+  "connectToWrite": "Sambungkan ke kendaraan untuk menulis pengaturan ini.",
+  "noNotch": "Kendaraan ini tidak punya harmonic notch.",
+  "enableFirst": "Notch mati. Nyalakan dan restart; setelah itu pengaturannya bisa ditulis.",
+  "turnOn": "Nyalakan notch",
+  "reboot": "Restart untuk menyelesaikan penyalaan",
+  "rebootConfirm": "Restart autopilot sekarang?",
+  "rebooting": "Sedang restart…",
+  "write_one": "Tinjau dan tulis {{count}} perubahan",
+  "write_other": "Tinjau dan tulis {{count}} perubahan",
+  "onVehicle": "Kendaraan memiliki pengaturan ini.",
+  "after": "Terbang lagi dan buka log baru untuk memeriksa hasilnya.",
+  "err": {
+    "notch_not_ardu_pilot": "Pengaturan notch membaca log .bin ArduPilot.",
+    "notch_no_gyro_data": "Log ini tidak punya sampel giroskop rate tinggi. Nyalakan pencatatan batch (langkah di bawah), terbang, lalu buka log baru.",
+    "review_unknown_format": "Bukan log .bin atau .ulg.",
+    "review_empty": "Log tidak memiliki pesan yang bisa dibaca.",
+    "other": "Log tidak dapat dibaca ({{code}})."
+  }
+}

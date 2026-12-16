@@ -1,0 +1,18 @@
+{
+  "title": "Diagnostiikka",
+  "help": "Jokin ei toimi? Lataa diagnostiikkatiedosto ja lähetä se tukeen. Se sisältää sovelluksen lokin, kaatumisraportit, järjestelmän ja yhteyden tiedot sekä asetuksesi ilman avaimia, tunnuksia ja salasanoja. Mitään ei lähetetä minnekään: sinä valitset, minne tallennat tiedoston ja kenelle annat sen.",
+  "download": "Lataa diagnostiikka…",
+  "saving": "Tallennetaan…",
+  "saved": "Diagnostiikka tallennettu: {{path}}",
+  "includeFlight": "Sisällytä uusin lentoloki (tlog)",
+  "crashHelp": "Kaatumisraportti tallennettiin. Lataa diagnostiikka ja lähetä tiedosto tukeen, jotta voimme korjata ongelman.",
+  "verbose": "Yksityiskohtainen lokitus",
+  "verboseHelp": "Kirjaa paljon enemmän yksityiskohtia. Ota käyttöön, toista ongelma ja lataa diagnostiikka. Pysyy päällä uudelleenkäynnistyksen jälkeen.",
+  "forced": "RUST_LOG asettaa tämän sovelluksen ollessa käynnissä.",
+  "appLog": "Sovelluksen loki",
+  "counts": "Käynnistyksestä: {{warnings}} varoitus(ta), {{errors}} virhe(tä)",
+  "showLog": "Näytä",
+  "hideLog": "Piilota",
+  "onlyProblems": "Vain varoitukset ja virheet",
+  "empty": "Mitään ei ole vielä kirjattu."
+}

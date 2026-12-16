@@ -1,0 +1,210 @@
+// Loiter radius in flight: the radius a fixed-wing circles at in Loiter,
+// Guided, RTL and mission loiters (ArduPlane WP_LOITER_RAD, negative for
+// anticlockwise; PX4 NAV_LOITER_RAD, always clockwise). What each vehicle
+// takes comes from the core's `commands.loiter_radius`; the write goes out
+// as a fleet job, so a selection of planes is set at once.
+//
+// "Only this flight" remembers each vehicle's old value (from the job's
+// Param step) and writes it back when the vehicle disarms.
+import { create } from "zustand";
+import type { FleetVehicle, VehicleCommands } from "./core";
+import { destination } from "./geo";
+import { definePrefs } from "./prefs";
+
+type LoiterRadius = NonNullable<VehicleCommands["loiter_radius"]>;
+
+/** The setting for a vehicle, or null when its type has no loiter radius. */
+export function loiterOf(v: Pick<FleetVehicle, "commands">): LoiterRadius | null {
+  return (v.commands?.supported && v.commands.loiter_radius) || null;
+}
+
+/** Whether the radius applies in the vehicle's current mode (not while a QuadPlane hovers). */
+export function circlesNow(v: Pick<FleetVehicle, "commands" | "mode">): boolean {
+  const lr = loiterOf(v);
+  return !!lr && !lr.hover_modes.includes(v.mode);
+}
+
+/** The vehicles of `targets` the control can set. */
+export function loiterTargets(targets: FleetVehicle[]): FleetVehicle[] {
+  return targets.filter((v) => loiterOf(v));
+}
+
+/** Longest radius on the slider, m; larger values are typed (up to `max`). */
+export const SLIDER_MAX = 1000;
+
+/**
+ * What every target accepts (`min`, `max`), where the slider ends
+ * (`sliderMax`), and whether any of them takes a direction.
+ */
+export function loiterRange(targets: FleetVehicle[]): { min: number; max: number; sliderMax: number; direction: boolean } {
+  const lrs = targets.map(loiterOf).filter((x): x is LoiterRadius => !!x);
+  if (!lrs.length) return { min: 10, max: SLIDER_MAX, sliderMax: SLIDER_MAX, direction: false };
+  const max = Math.min(...lrs.map((l) => l.max));
+  return {
+    min: Math.max(...lrs.map((l) => l.min)),
+    max,
+    // A slider past 1 km is too coarse to use; type a bigger value instead.
+    sliderMax: Math.min(SLIDER_MAX, max),
+    direction: lrs.some((l) => l.direction),
+  };
+}
+
+/** A radius (m, positive) kept within what the vehicle takes. */
+export function clampLoiter(r: number, min: number, max: number): number {
+  if (!Number.isFinite(r)) return min;
+  return Math.min(max, Math.max(min, Math.round(Math.abs(r))));
+}
+
+/** The signed value sent: negative circles anticlockwise. */
+export function signedRadius(radius: number, clockwise: boolean): number {
+  return clockwise ? Math.abs(radius) : -Math.abs(radius);
+}
+
+/**
+ * Where the vehicle is circling, from NAV_CONTROLLER_OUTPUT: in a loiter the
+ * target is the loiter centre, so it lies `wp_dist` m along `target_bearing`.
+ * null without nav data or a position.
+ */
+export function loiterCentre(v: Pick<FleetVehicle, "lat" | "lon" | "has_position" | "has_nav" | "wp_dist" | "target_bearing">): { lat: number; lon: number } | null {
+  if (!v.has_position || !v.has_nav || !(v.wp_dist >= 0)) return null;
+  return destination(v.lat, v.lon, v.target_bearing, v.wp_dist);
+}
+
+/** The value the vehicle holds now, from the active vehicle's loaded parameters, or null. */
+export function currentRadius(params: Record<string, { value: number } | undefined>, lr: LoiterRadius | null): number | null {
+  const p = lr ? params[lr.param] : undefined;
+  return p && Number.isFinite(p.value) ? p.value : null;
+}
+
+// --------------------------------------------------------- the open panel
+
+/** The panel's draft, shown as a dashed circle around each target's loiter centre. */
+export interface LoiterDraft {
+  sysids: number[];
+  /** Metres, positive. */
+  radius: number;
+  clockwise: boolean;
+  min: number;
+  max: number;
+}
+
+export const useLoiterDraft = create<{
+  draft: LoiterDraft | null;
+  set: (d: LoiterDraft | null) => void;
+  setRadius: (r: number) => void;
+}>((set, get) => ({
+  draft: null,
+  set: (draft) => set({ draft }),
+  setRadius: (r) => {
+    const d = get().draft;
+    if (d) set({ draft: { ...d, radius: clampLoiter(r, d.min, d.max) } });
+  },
+}));
+
+// ------------------------------------------------ the detached map
+
+const DRAFT_EVENT = "mavcraft://loiter-draft";
+const RADIUS_EVENT = "mavcraft://loiter-radius";
+
+/**
+ * The popover lives in the main window, the Fly map may be in a pop-out:
+ * the main window sends its draft to every pop-out, and a drag on a
+ * pop-out's handle sends the new radius back. Call once per window, in Tauri.
+ */
+export async function startLoiterBridge(popout: boolean) {
+  const { emit, listen } = await import("@tauri-apps/api/event");
+  if (popout) {
+    let applying = false;
+    await listen<LoiterDraft | null>(DRAFT_EVENT, (e) => {
+      applying = true;
+      useLoiterDraft.getState().set(e.payload);
+      applying = false;
+    });
+    useLoiterDraft.subscribe((s, prev) => {
+      if (!applying && s.draft && s.draft.radius !== prev.draft?.radius) void emit(RADIUS_EVENT, s.draft.radius).catch(() => {});
+    });
+  } else {
+    useLoiterDraft.subscribe((s, prev) => s.draft !== prev.draft && void emit(DRAFT_EVENT, s.draft).catch(() => {}));
+    await listen<number>(RADIUS_EVENT, (e) => useLoiterDraft.getState().setRadius(e.payload));
+  }
+}
+
+// --------------------------------------------------- only this flight
+
+/** `restore`: per sysid, the signed value to write back on disarm. */
+export const useLoiterPrefs = definePrefs("loiter", {
+  onlyThisFlight: false,
+  restore: {} as Record<string, number>,
+});
+
+/** How long a request to remember an old value waits for its write, ms. */
+const PENDING_MS = 30_000;
+
+/** Sysids whose next radius write should be undone on disarm, until when. */
+const pending = new Map<number, number>();
+
+/** Called just before sending: the old values of these vehicles get remembered. */
+export function rememberOldRadius(sysids: number[], now = Date.now()) {
+  for (const s of sysids) pending.set(s, now + PENDING_MS);
+}
+
+/** The write for this vehicle failed or was cancelled: nothing to remember. */
+export function forgetOldRadius(sysid: number) {
+  pending.delete(sysid);
+}
+
+/**
+ * A fleet job wrote a parameter: when it is a loiter radius this flight
+ * should undo, keep the first old value (later changes in the same flight
+ * must not overwrite what it had before the flight).
+ */
+export function onLoiterParam(sysid: number, name: string, from: number | null, now = Date.now()) {
+  if (!name.endsWith("LOITER_RAD")) return;
+  const until = pending.get(sysid);
+  pending.delete(sysid);
+  if (until === undefined || until < now || from === null) return;
+  const p = useLoiterPrefs.getState();
+  if (String(sysid) in p.restore) return;
+  p.set({ restore: { ...p.restore, [sysid]: from } });
+}
+
+/**
+ * The vehicles to put back now: those with a remembered value that are
+ * connected and disarmed. Pure, for the fleet watcher and tests.
+ */
+export function restoresDue(restore: Record<string, number>, vehicles: Pick<FleetVehicle, "sysid" | "armed" | "health">[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [k, value] of Object.entries(restore)) {
+    const v = vehicles.find((x) => x.sysid === Number(k));
+    if (v && !v.armed && v.health !== "lost") out.push([v.sysid, value]);
+  }
+  return out;
+}
+
+/** Wait between tries when a write back fails, ms. */
+const RETRY_MS = 15_000;
+/** Per sysid: a write back is running (Infinity) or may be tried again after this time. */
+const restoring = new Map<number, number>();
+
+/**
+ * Fleet update (main window only): write back the remembered radius of each
+ * vehicle that disarmed, exactly as it was. `send` runs the write and says
+ * whether the vehicle took it; the value is forgotten only then.
+ */
+export function checkLoiterRestore(vehicles: Pick<FleetVehicle, "sysid" | "armed" | "health">[], send: (sysid: number, value: number) => Promise<boolean>, now = Date.now()) {
+  const restore = useLoiterPrefs.getState().restore;
+  for (const [sysid, value] of restoresDue(restore, vehicles)) {
+    if ((restoring.get(sysid) ?? 0) > now) continue;
+    restoring.set(sysid, Infinity);
+    send(sysid, value)
+      .catch(() => false)
+      .then((ok) => {
+        if (ok) {
+          const r = { ...useLoiterPrefs.getState().restore };
+          if (r[sysid] === value) delete r[sysid];
+          useLoiterPrefs.getState().set({ restore: r });
+          restoring.delete(sysid);
+        } else restoring.set(sysid, Date.now() + RETRY_MS);
+      });
+  }
+}

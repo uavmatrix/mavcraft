@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- File types the app opens (open_files.rs). Installed with the .deb and .rpm;
+     shared-mime-info's package trigger rebuilds the MIME database. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-mavlink-tlog">
+    <comment>MAVLink telemetry log</comment>
+    <glob pattern="*.tlog"/>
+  </mime-type>
+  <mime-type type="application/x-ardupilot-dataflash">
+    <comment>ArduPilot flight log</comment>
+    <sub-class-of type="application/octet-stream"/>
+    <glob pattern="*.bin" weight="10"/>
+  </mime-type>
+  <mime-type type="application/x-px4-ulog">
+    <comment>PX4 flight log</comment>
+    <magic priority="50"><match type="string" value="ULog" offset="0"/></magic>
+    <glob pattern="*.ulg"/>
+  </mime-type>
+  <mime-type type="application/x-qgc-plan">
+    <comment>Mission plan</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.plan"/>
+  </mime-type>
+  <mime-type type="application/x-mission-waypoints">
+    <comment>Mission waypoints</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.waypoints"/>
+  </mime-type>
+</mime-info>

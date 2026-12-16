@@ -1,0 +1,23 @@
+{
+  "title": "Ký tin nhắn",
+  "help": "Ký MAVLink 2: chỉ các trạm mặt đất có cùng khóa mới điều khiển được phương tiện. Hãy đặt khóa trên phương tiện trước, rồi bật ký tại đây.",
+  "passphrase": "Cụm mật khẩu",
+  "passphrasePlaceholder": "Nhập cụm mật khẩu",
+  "fromPassphrase": "Tạo khóa",
+  "random": "Khóa ngẫu nhiên",
+  "key": "Khóa",
+  "show": "Hiện",
+  "hide": "Ẩn",
+  "keyHelp": "64 chữ số hex. Cùng cụm mật khẩu sẽ cho ra cùng khóa như trong Mission Planner. Chỉ lưu trên máy tính này.",
+  "sendKey": "Gửi khóa tới phương tiện",
+  "removeKey": "Xóa khóa khỏi phương tiện",
+  "sent": "Đã gửi khóa. Hãy bật ký rồi kết nối lại.",
+  "removed": "Đã xóa khóa khỏi phương tiện.",
+  "sign": "Ký các kết nối của tôi",
+  "allowUnsigned": "Chấp nhận tin nhắn không ký",
+  "allowUnsignedHelp": "Giữ tùy chọn này bật khi một số phương tiện hoặc bộ radio chưa có khóa.",
+  "applies": "Áp dụng cho các kết nối mở từ bây giờ.",
+  "reconnect": "Kết nối lại ngay",
+  "noVehicle": "Kết nối với phương tiện để gửi khóa cho nó.",
+  "badKey": "Chưa phải khóa hợp lệ."
+}

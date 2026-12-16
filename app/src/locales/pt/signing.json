@@ -1,0 +1,23 @@
+{
+  "title": "Assinatura de mensagens",
+  "help": "Assinatura MAVLink 2: só estações de controle com a mesma chave podem comandar o veículo. Defina a chave no veículo primeiro e depois ative a assinatura aqui.",
+  "passphrase": "Senha",
+  "passphrasePlaceholder": "Digite uma senha",
+  "fromPassphrase": "Gerar chave",
+  "random": "Chave aleatória",
+  "key": "Chave",
+  "show": "Mostrar",
+  "hide": "Ocultar",
+  "keyHelp": "64 dígitos hexadecimais. A mesma senha gera a mesma chave que no Mission Planner. Fica apenas neste computador.",
+  "sendKey": "Enviar chave ao veículo",
+  "removeKey": "Remover chave do veículo",
+  "sent": "Chave enviada. Ative a assinatura e reconecte.",
+  "removed": "Chave removida do veículo.",
+  "sign": "Assinar meus links",
+  "allowUnsigned": "Aceitar mensagens não assinadas",
+  "allowUnsignedHelp": "Mantenha ativo enquanto alguns veículos ou rádios não têm chave.",
+  "applies": "Vale para os links abertos a partir de agora.",
+  "reconnect": "Reconectar agora",
+  "noVehicle": "Conecte-se ao veículo para enviar a chave.",
+  "badKey": "Ainda não é uma chave válida."
+}

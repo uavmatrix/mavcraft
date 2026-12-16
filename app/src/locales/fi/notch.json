@@ -1,0 +1,93 @@
+{
+  "fromLog": "Määritä lokista",
+  "lead": "Etsi moottorin kohina lentolokista ja aseta harmoninen notch-suodatin poistamaan se. Lokin omat gyronäytteet näyttävät, mitä kukin asetus tekisi, ennen kuin mitään kirjoitetaan.",
+  "open": "Avaa loki…",
+  "reading": "Luetaan…",
+  "useReview": "Käytä {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Erä-näytteet",
+    "raw": "Raaka IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} näytettä",
+  "windows_one": "{{count}} / {{total}} spektri lennossa",
+  "windows_other": "{{count}} / {{total}} spektriä lennossa",
+  "postLogged": "Suodatuksen jälkeiset näytteet kirjattu",
+  "step1": "Kirjaa gyro täydellä nopeudella",
+  "step1Body": "IMU 1:n erälokitus ennen ja jälkeen suodattimien (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Tulee voimaan uudelleenkäynnistyksen jälkeen.",
+  "setupLogging": "Määritä lokitus",
+  "step2": "Lennä lyhyt leijunta",
+  "step2Body": "Minuutti tai kaksi leijuntaa vakaassa tilassa, muutama varovainen nousu ja lasku, jotta moottorit pyörivät eri nopeuksilla.",
+  "step3": "Lataa loki ja avaa se tässä",
+  "step3Body": "Lataa lennon .bin-loki Lokit-laatikosta ja avaa se yllä olevalla Avaa loki -painikkeella.",
+  "spectrum": "Gyron kohina",
+  "axis": "Akseli",
+  "ax": {
+    "rp": "Kallistus+nousu",
+    "x": "Kallistus",
+    "y": "Nousu",
+    "z": "Kääntö"
+  },
+  "logX": "Loki Hz",
+  "line": {
+    "pre": "Ennen suodattimia",
+    "post": "Suodattimien jälkeen (kirjattu)",
+    "logged": "Suodattimet lokissa (arvio)",
+    "draft": "Näillä asetuksilla (arvio)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Kohinataajuus kaasua vasten",
+  "trackEsc": "Kohinataajuus moottoritaajuutta (Hz) vasten",
+  "trackPeak": "Kohinahuippu",
+  "trackNotch": "Notch",
+  "found": "Moottorin kohina",
+  "peakAt": "Hz · {{db}} dB lattiatason yläpuolella",
+  "rms": {
+    "pre": "deg/s ennen suodattimia",
+    "logged": "deg/s lokin suodattimilla",
+    "draft": "deg/s näillä asetuksilla"
+  },
+  "f": {
+    "peak": "Kohinahuippu {{hz}} Hz:ssä, {{db}} dB lattiatason yläpuolella.",
+    "noPeak": "Selvää kohinahuippua ei ole ({{rms}} deg/s kaistalla). Notch auttaisi vähän; alipäästösuodatin riittää.",
+    "harmonic": "Harmoninen {{n}} {{hz}} Hz:ssä.",
+    "otherPeak": "Toinen huippu {{hz}} Hz:ssä ({{db}} dB), joka ei ole moottorien harmoninen: rungon resonanssi? Toinen notch siihen voi auttaa.",
+    "fixed": "Kohina pysyy {{hz}} Hz:ssä kaasun muuttuessa, joten kiinteä notch sopii.",
+    "esc": "Kohina seuraa ESC:ien ilmoittamaa moottorin nopeutta (×{{ratio}}), joten notch voi seurata ESC:itä.",
+    "noThrottle": "Lokissa ei ole kaasua, joten notchia ei voi asettaa seuraamaan sitä.",
+    "short_one": "Vain {{count}} spektri lennossa. Leiju pidempään varmempaa vastausta varten.",
+    "short_other": "Vain {{count}} spektriä lennossa. Leiju pidempään varmempaa vastausta varten.",
+    "notFlying": "Ilma-alus ei lentänyt tässä lokissa, joten koko loki käytettiin. Moottorikohina näkyy parhaiten lennossa.",
+    "postOnly": "Lokissa on vain suodatusten jälkeisiä näytteitä, joten niiden poistamaa kohinaa ei näe. Kirjaa ennen ja jälkeen (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Kohinahuipulla: {{logged}} dB lokin suodattimilla, {{suggested}} dB ehdotuksella."
+  },
+  "suggested": "Ehdotettu notch",
+  "settings": "Notch",
+  "reset": "Takaisin ehdotukseen",
+  "why": {
+    "throttle": "Seuraa kaasua: keskitetty leijuntakohinaan, nousee kaasun mukana.",
+    "esc": "Seuraa moottorin nopeutta ESC-telemetriasta. Keskitaajuus on sen alin arvo.",
+    "fixed": "Kiinteä kohinataajuudessa."
+  },
+  "vehicle": "Ilma-alus",
+  "new": "Uusi",
+  "connectToWrite": "Yhdistä ilma-alukseen kirjoittaaksesi nämä asetukset.",
+  "noNotch": "Tässä ilma-aluksessa ei ole harmonista notch-suodatinta.",
+  "enableFirst": "Notch on pois päältä. Käynnistä se ja käynnistä uudelleen, sitten sen asetukset voidaan kirjoittaa.",
+  "turnOn": "Ota notch käyttöön",
+  "reboot": "Käynnistä uudelleen, jotta käyttöönotto valmistuu",
+  "rebootConfirm": "Käynnistä autopilotti uudelleen nyt?",
+  "rebooting": "Käynnistetään uudelleen…",
+  "write_one": "Tarkista ja kirjoita {{count}} muutos",
+  "write_other": "Tarkista ja kirjoita {{count}} muutosta",
+  "onVehicle": "Ilma-aluksella on nämä asetukset.",
+  "after": "Lennä uudelleen ja avaa uusi loki tuloksen tarkistamiseksi.",
+  "err": {
+    "notch_not_ardu_pilot": "Notch-asetukset lukevat ArduPilot .bin-lokeja.",
+    "notch_no_gyro_data": "Tässä lokissa ei ole nopeita gyronäytteitä. Käytä erälokitusta (alla olevat vaiheet), lennä ja avaa uusi loki.",
+    "review_unknown_format": "Ei .bin- eikä .ulg-loki.",
+    "review_empty": "Lokissa ei ole luettavia viestejä.",
+    "other": "Lokia ei voitu lukea ({{code}})."
+  }
+}

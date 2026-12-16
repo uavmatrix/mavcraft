@@ -1,0 +1,23 @@
+{
+  "title": "Pag-sign ng mensahe",
+  "help": "MAVLink 2 signing: ang mga ground station lang na may parehong key ang makakapag-utos sa sasakyan. Itakda muna ang key sa sasakyan, saka i-on dito ang signing.",
+  "passphrase": "Passphrase",
+  "passphrasePlaceholder": "I-type ang passphrase",
+  "fromPassphrase": "Gumawa ng key",
+  "random": "Random na key",
+  "key": "Key",
+  "show": "Ipakita",
+  "hide": "Itago",
+  "keyHelp": "64 na hex digit. Ang parehong passphrase ay nagbibigay ng parehong key tulad sa Mission Planner. Dito lang sa computer na ito itinatago.",
+  "sendKey": "Ipadala ang key sa sasakyan",
+  "removeKey": "Alisin ang key sa sasakyan",
+  "sent": "Naipadala ang key. I-on ang signing at kumonekta muli.",
+  "removed": "Naalis ang key sa sasakyan.",
+  "sign": "I-sign ang aking mga link",
+  "allowUnsigned": "Tanggapin ang mga hindi naka-sign na mensahe",
+  "allowUnsignedHelp": "Panatilihin itong naka-on habang may ilang sasakyan o radyo na walang key.",
+  "applies": "Nalalapat sa mga link na bubuksan mula ngayon.",
+  "reconnect": "Kumonekta muli ngayon",
+  "noVehicle": "Kumonekta sa sasakyan para maipadala rito ang key.",
+  "badKey": "Hindi pa ito valid na key."
+}

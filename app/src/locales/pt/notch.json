@@ -1,0 +1,93 @@
+{
+  "fromLog": "Configurar a partir de um log",
+  "lead": "Encontre o ruído dos motores em um log de voo e configure o notch harmônico para removê-lo. As próprias amostras do giroscópio no log mostram o efeito de cada ajuste antes que qualquer coisa seja gravada.",
+  "open": "Abrir log…",
+  "reading": "Lendo…",
+  "useReview": "Usar {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Amostras em lote",
+    "raw": "IMU bruta"
+  },
+  "rate": "{{rate}} Hz · {{n}} amostras",
+  "windows_one": "{{count}} de {{total}} espectro em voo",
+  "windows_other": "{{count}} de {{total}} espectros em voo",
+  "postLogged": "Amostras pós-filtro registradas",
+  "step1": "Registre o giroscópio em taxa total",
+  "step1Body": "Registro em lote da IMU 1, antes e depois dos filtros (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Tem efeito após uma reinicialização.",
+  "setupLogging": "Configurar registro",
+  "step2": "Faça um pouco de voo pairado",
+  "step2Body": "Um ou dois minutos de voo pairado em um modo estável, com algumas subidas e descidas suaves para que os motores girem em velocidades diferentes.",
+  "step3": "Baixe o log e abra aqui",
+  "step3Body": "Baixe o log .bin do voo gaveta Logs e depois abra-o com Abrir log, acima.",
+  "spectrum": "Ruído do giroscópio",
+  "axis": "Eixo",
+  "ax": {
+    "rp": "Rolagem+arfagem",
+    "x": "Rolagem",
+    "y": "Arfagem",
+    "z": "Guinada"
+  },
+  "logX": "Hz do log",
+  "line": {
+    "pre": "Antes dos filtros",
+    "post": "Após os filtros (registrado)",
+    "logged": "Filtros no log (estimativa)",
+    "draft": "Com estes ajustes (estimativa)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Frequência do ruído versus acelerador",
+  "trackEsc": "Frequência do ruído versus frequência do motor (Hz)",
+  "trackPeak": "Pico de ruído",
+  "trackNotch": "Notch",
+  "found": "Ruído dos motores",
+  "peakAt": "Hz · {{db}} dB acima do piso",
+  "rms": {
+    "pre": "deg/s antes dos filtros",
+    "logged": "deg/s com os filtros do log",
+    "draft": "deg/s com estes ajustes"
+  },
+  "f": {
+    "peak": "Pico de ruído em {{hz}} Hz, {{db}} dB acima do piso.",
+    "noPeak": "Nenhum pico de ruído claro ({{rms}} deg/s na faixa). Um notch faria pouco; o filtro passa-baixa é suficiente.",
+    "harmonic": "Harmônico {{n}} em {{hz}} Hz.",
+    "otherPeak": "Outro pico em {{hz}} Hz ({{db}} dB) que não é harmônico dos motores: uma ressonância do quadro? Um segundo notch fixo ali pode ajudar.",
+    "fixed": "O ruído permanece em {{hz}} Hz quando o acelerador muda, então um notch fixo é adequado.",
+    "esc": "O ruído acompanha a velocidade do motor informada pelos ESCs (×{{ratio}}), então o notch pode acompanhar os ESCs.",
+    "noThrottle": "O log não tem acelerador, então o notch não pode ser configurado para acompanhá-lo.",
+    "short_one": "Apenas {{count}} espectro em voo. Voe mais tempo pairando para uma resposta mais segura.",
+    "short_other": "Apenas {{count}} espectros em voo. Voe mais tempo pairando para uma resposta mais segura.",
+    "notFlying": "O veículo não estava voando neste log, então o log inteiro foi usado. O ruído dos motores aparece melhor em voo.",
+    "postOnly": "O log tem apenas amostras de depois dos filtros, então o ruído que eles removem não aparece. Registre antes e depois (INS_LOG_BAT_OPT 4).",
+    "atPeak": "No pico de ruído: {{logged}} dB com os filtros do log, {{suggested}} dB com a sugestão."
+  },
+  "suggested": "Notch sugerido",
+  "settings": "Notch",
+  "reset": "Voltar à sugestão",
+  "why": {
+    "throttle": "Acompanha o acelerador: centralizado no ruído em voo pairado, sobe com o acelerador.",
+    "esc": "Acompanha a velocidade do motor pela telemetria dos ESCs. A frequência central é a menor que ele alcança.",
+    "fixed": "Fixo na frequência do ruído."
+  },
+  "vehicle": "Veículo",
+  "new": "Novo",
+  "connectToWrite": "Conecte-se ao veículo para gravar estes ajustes.",
+  "noNotch": "Este veículo não tem notch harmônico.",
+  "enableFirst": "O notch está desligado. Ligue-o e reinicie; depois, seus ajustes poderão ser gravados.",
+  "turnOn": "Ligar o notch",
+  "reboot": "Reiniciar para concluir a ativação",
+  "rebootConfirm": "Reiniciar o autopiloto agora?",
+  "rebooting": "Reiniciando…",
+  "write_one": "Revisar e gravar {{count}} alteração",
+  "write_other": "Revisar e gravar {{count}} alterações",
+  "onVehicle": "O veículo tem estes ajustes.",
+  "after": "Voe novamente e abra o novo log para verificar o resultado.",
+  "err": {
+    "notch_not_ardu_pilot": "A configuração do notch lê logs .bin do ArduPilot.",
+    "notch_no_gyro_data": "Este log não tem amostras de giroscópio em alta taxa. Ative o registro em lote (passos abaixo), voe e abra o novo log.",
+    "review_unknown_format": "Não é um log .bin ou .ulg.",
+    "review_empty": "O log não tem mensagens legíveis.",
+    "other": "Não foi possível ler o log ({{code}})."
+  }
+}

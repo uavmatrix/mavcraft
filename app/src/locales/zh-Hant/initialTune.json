@@ -1,0 +1,116 @@
+{
+  "lead": "新多旋翼的起始值，依螺旋槳尺寸與電池設定：陀螺儀與速率濾波器、加速度限制、推力曲線與電池電壓。請在首次懸停前設定，然後進行自動調參。勾選要更改的項目；在您檢查並寫入之前，不會傳送任何內容。",
+  "leadQuadPlane": "QuadPlane 升力馬達的起始值（Q_A_ 與 Q_M_ 參數），依螺旋槳尺寸與電池設定。請在首次 VTOL 懸停前設定。勾選要更改的項目；在您檢查並寫入之前，不會傳送任何內容。",
+  "notMulti": "初始調參適用於 ArduPilot 多旋翼與 QuadPlane。此載具沒有該調參所設定的任何參數。",
+  "inch": "in",
+  "in": {
+    "prop": "螺旋槳尺寸",
+    "cells": "電池節數",
+    "chemistry": "電池類型",
+    "cellVolts": "單節滿電 / 空電",
+    "cellMax": "單節滿電電壓",
+    "cellMin": "單節空電電壓",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "線性推力，PWM 1100–1940 µs",
+    "safety": "同時設定電池失控保護與基本電子圍欄"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "自訂"
+  },
+  "err": {
+    "prop": "螺旋槳尺寸必須介於 1 到 80 英吋之間。",
+    "cells": "節數必須是 1 到 24 之間的整數。",
+    "cellMax": "單節滿電電壓必須介於 3.5 到 4.5 V 之間。",
+    "cellMin": "單節空電電壓必須介於 2.5 到 3.8 V 之間。",
+    "cellOrder": "單節空電電壓必須低於單節滿電電壓。",
+    "cellGap": "單節滿電與空電電壓過於接近：武裝電壓會高於滿電電池組的電壓。"
+  },
+  "col": {
+    "param": "數值",
+    "vehicle": "載具",
+    "suggested": "建議值",
+    "change": "變更"
+  },
+  "group": {
+    "filters": "濾波器",
+    "accel": "加速度限制",
+    "motors": "馬達與推力",
+    "battery": "電池",
+    "safety": "失控保護與電子圍欄"
+  },
+  "p": {
+    "gyroFilter": "陀螺儀濾波器",
+    "accelFilter": "加速度計濾波器",
+    "rollFltt": "橫滾速率目標濾波器",
+    "rollFltd": "橫滾速率 D 項濾波器",
+    "rollFlte": "橫滾速率誤差濾波器",
+    "pitchFltt": "俯仰速率目標濾波器",
+    "pitchFltd": "俯仰速率 D 項濾波器",
+    "pitchFlte": "俯仰速率誤差濾波器",
+    "yawFltt": "偏航速率目標濾波器",
+    "yawFltd": "偏航速率 D 項濾波器",
+    "yawFlte": "偏航速率誤差濾波器",
+    "rollFilt": "橫滾速率濾波器",
+    "pitchFilt": "俯仰速率濾波器",
+    "yawFilt": "偏航速率濾波器",
+    "accelRoll": "最大橫滾加速度",
+    "accelPitch": "最大俯仰加速度",
+    "accelYaw": "最大偏航加速度",
+    "acroYawP": "Acro 偏航速率增益",
+    "acroYRate": "Acro 偏航速率",
+    "thrMixMan": "手動模式下的油門混合",
+    "thrustExpo": "推力曲線指數",
+    "thrustHover": "懸停推力",
+    "pwmMin": "馬達 PWM 最小值",
+    "pwmMax": "馬達 PWM 最大值",
+    "batVoltMax": "用於滿推力縮放的電池電壓（最大）",
+    "batVoltMin": "用於推力縮放的電池電壓（最小）",
+    "battArm": "解鎖所需的最低電壓",
+    "battLow": "電池低電壓",
+    "battCrit": "電池臨界電壓",
+    "fsLowAct": "電池低電壓時的動作",
+    "fsCrtAct": "電池臨界電壓時的動作",
+    "fenceEnable": "電子圍欄",
+    "fenceType": "電子圍欄類型",
+    "fenceAction": "越過電子圍欄時的動作",
+    "fenceAltMax": "電子圍欄最大高度",
+    "fenceRadius": "電子圍欄半徑",
+    "acczP": "垂直加速度 P",
+    "acczI": "垂直加速度 I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "返航"
+    },
+    "fsCrtAct": {
+      "1": "降落"
+    },
+    "fenceEnable": {
+      "1": "開啟"
+    },
+    "fenceType": {
+      "7": "高度、圓形、多邊形"
+    },
+    "fenceAction": {
+      "3": "SmartRTL，否則返航，否則降落"
+    }
+  },
+  "already": "已設定",
+  "allSet": "該載具已具有這些值。",
+  "picked_one": "已勾選 {{count}} / {{total}} 項變更",
+  "picked_other": "已勾選 {{count}} / {{total}} 項變更",
+  "reviewWrite_one": "檢查並寫入 {{count}} 個值",
+  "reviewWrite_other": "檢查並寫入 {{count}} 個值",
+  "next": "寫入之後",
+  "step1": "在 AltHold 或 Loiter 模式下懸停一分鐘，讓載具學習其懸停推力（Stabilize 不會學習）。留意振盪，若載具晃動就降落。",
+  "step1Q": "在 QHOVER 或 QLOITER 模式下懸停一分鐘，讓載具學習其 VTOL 懸停推力。留意振盪，若載具晃動就降落。",
+  "step2": "降落並解除武裝，然後將油門混合提高到 0.5，並依學習到的懸停推力設定垂直加速度控制器。",
+  "hoverNow": "已學習的懸停推力：{{value}}",
+  "step3": "依飛行紀錄設定諧波陷波器：",
+  "step4": "在每個軸上執行自動調參，然後在調參圖表上檢查結果。",
+  "step4Q": "在每個軸上執行 QAUTOTUNE 以調整升力控制器，然後在調參圖表上檢查結果。",
+  "source": "摘自 ArduPilot 調參指南（Setting the Aircraft Up for Tuning）。這些是典型機架的起始點；飛行前請檢查每個值。"
+}

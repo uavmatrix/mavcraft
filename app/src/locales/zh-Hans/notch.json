@@ -1,0 +1,93 @@
+{
+  "fromLog": "从日志设置",
+  "lead": "在飞行日志中找到电机噪声，并设置谐波陷波以将其滤除。日志中自带的陀螺仪采样会在写入任何设置之前，显示每项设置的效果。",
+  "open": "打开日志…",
+  "reading": "读取中…",
+  "useReview": "使用 {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "批量采样",
+    "raw": "原始 IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} 个采样",
+  "windows_one": "飞行中 {{total}} 个频谱中的 {{count}} 个",
+  "windows_other": "飞行中 {{total}} 个频谱中的 {{count}} 个",
+  "postLogged": "已记录滤波后的采样",
+  "step1": "以全速率记录陀螺仪",
+  "step1Body": "记录 IMU 1 的批量数据，包括滤波前后（INS_LOG_BAT_MASK 1，INS_LOG_BAT_OPT 4）。重启后生效。",
+  "setupLogging": "设置记录",
+  "step2": "进行一次短暂悬停飞行",
+  "step2Body": "在稳定模式下悬停一两分钟，并轻柔地爬升和下降几次，使电机转速发生变化。",
+  "step3": "下载日志并在此打开",
+  "step3Body": "在日志抽屉中下载本次飞行的 .bin 日志，然后使用上方的打开日志打开它。",
+  "spectrum": "陀螺仪噪声",
+  "axis": "轴",
+  "ax": {
+    "rp": "横滚+俯仰",
+    "x": "横滚",
+    "y": "俯仰",
+    "z": "偏航"
+  },
+  "logX": "日志 Hz",
+  "line": {
+    "pre": "滤波前",
+    "post": "滤波后（已记录）",
+    "logged": "日志中的滤波器（估算）",
+    "draft": "使用这些设置（估算）",
+    "bands": "陷波"
+  },
+  "trackThrottle": "噪声频率与油门的关系",
+  "trackEsc": "噪声频率与电机频率的关系（Hz）",
+  "trackPeak": "噪声峰值",
+  "trackNotch": "陷波",
+  "found": "电机噪声",
+  "peakAt": "Hz · 高出本底 {{db}} dB",
+  "rms": {
+    "pre": "deg/s 滤波前",
+    "logged": "deg/s 使用日志中的滤波器",
+    "draft": "deg/s 使用这些设置"
+  },
+  "f": {
+    "peak": "{{hz}} Hz 处有噪声峰值，高出本底 {{db}} dB。",
+    "noPeak": "没有明显的噪声峰值（频带内 {{rms}} deg/s）。陷波作用不大，低通滤波器已足够。",
+    "harmonic": "{{hz}} Hz 处的 {{n}} 次谐波。",
+    "otherPeak": "{{hz}} Hz 处（{{db}} dB）另有一个峰值，它不是电机的谐波：是机架共振吗？可以在该处再设置一个固定陷波来改善。",
+    "fixed": "油门变化时噪声保持在 {{hz}} Hz，因此固定陷波适用。",
+    "esc": "噪声随 ESC 上报的电机转速变化（×{{ratio}}），因此陷波可以跟随 ESC。",
+    "noThrottle": "日志中没有油门数据，因此无法将陷波设置为跟随油门。",
+    "short_one": "飞行中只有 {{count}} 个频谱。请悬停更长时间以获得更可靠的结果。",
+    "short_other": "飞行中只有 {{count}} 个频谱。请悬停更长时间以获得更可靠的结果。",
+    "notFlying": "此日志中飞行器未在飞行，因此使用了整个日志。电机噪声在飞行中最为明显。",
+    "postOnly": "日志中只有滤波后的采样，因此无法看到它们滤除的噪声。请同时记录滤波前后（INS_LOG_BAT_OPT 4）。",
+    "atPeak": "在噪声峰值处：使用日志滤波器为 {{logged}} dB，使用建议值为 {{suggested}} dB。"
+  },
+  "suggested": "建议的陷波",
+  "settings": "陷波",
+  "reset": "恢复为建议值",
+  "why": {
+    "throttle": "跟随油门：以悬停噪声为中心，随油门升高。",
+    "esc": "根据 ESC 遥测跟随电机转速。中心频率为其能达到的最低值。",
+    "fixed": "固定在噪声频率上。"
+  },
+  "vehicle": "飞行器",
+  "new": "新",
+  "connectToWrite": "连接飞行器以写入这些设置。",
+  "noNotch": "该飞行器没有谐波陷波。",
+  "enableFirst": "陷波已关闭。请将其开启并重启；之后即可写入其设置。",
+  "turnOn": "开启陷波",
+  "reboot": "重启以完成开启",
+  "rebootConfirm": "立即重启飞控吗？",
+  "rebooting": "重启中…",
+  "write_one": "检查并写入 {{count}} 项更改",
+  "write_other": "检查并写入 {{count}} 项更改",
+  "onVehicle": "飞行器当前具有这些设置。",
+  "after": "再次飞行并打开新日志以检查结果。",
+  "err": {
+    "notch_not_ardu_pilot": "陷波设置读取的是 ArduPilot .bin 日志。",
+    "notch_no_gyro_data": "此日志没有高速率陀螺仪采样。请开启批量记录（见下方步骤），飞行后打开新日志。",
+    "review_unknown_format": "不是 .bin 或 .ulg 日志。",
+    "review_empty": "日志中没有可读取的消息。",
+    "other": "无法读取日志（{{code}}）。"
+  }
+}

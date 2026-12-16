@@ -1,0 +1,27 @@
+{
+  "title": "遥测速率",
+  "mode": "速率",
+  "modes": {
+    "auto": "自动",
+    "custom": "自定义",
+    "vehicle": "飞行器"
+  },
+  "modeHelp": {
+    "auto": "姿态数据使用较高速率以保证 HUD 流畅,其余数据按需请求。若飞行器丢弃这些数据,将重新请求。",
+    "custom": "按组设置您的速率,单位为 Hz。0 表示关闭该组。",
+    "vehicle": "不请求任何数据:由飞行器的 SRx_(ArduPilot)或 MAV_x(PX4)设置决定。适用于与其他地面站共用的链路。"
+  },
+  "groups": {
+    "attitude": "姿态",
+    "hud": "速度和高度",
+    "position": "位置",
+    "status": "状态、GPS 和电池",
+    "rc": "遥控输入和舵机输出",
+    "sensors": "原始传感器",
+    "extra": "振动、EKF 等"
+  },
+  "lowBandwidth": "低带宽",
+  "fromAuto": "从自动模式开始",
+  "estimate": "来自飞行器的数据约为 {{kb}} kB/s(在 57600 波特率下,无线电约可承载 5 kB/s)。",
+  "fleetNote": "机队中的其他飞行器始终使用低速率。"
+}

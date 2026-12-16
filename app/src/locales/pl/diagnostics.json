@@ -1,0 +1,18 @@
+{
+  "title": "Diagnostyka",
+  "help": "Coś nie działa? Pobierz plik diagnostyczny i wyślij go do wsparcia. Zawiera dziennik aplikacji, raporty awarii, dane systemu i połączenia oraz Twoje ustawienia bez kluczy, tokenów i haseł. Nic nie jest wysyłane: sam wybierasz, gdzie go zapisać i komu przekazać.",
+  "download": "Pobierz diagnostykę…",
+  "saving": "Zapisywanie…",
+  "saved": "Zapisano diagnostykę: {{path}}",
+  "includeFlight": "Dołącz najnowszy dziennik lotu (tlog)",
+  "crashHelp": "Zapisano raport awarii. Pobierz diagnostykę i wyślij plik do wsparcia, abyśmy mogli to naprawić.",
+  "verbose": "Szczegółowy dziennik",
+  "verboseHelp": "Zapisuje znacznie więcej szczegółów. Włącz, odtwórz problem, a potem pobierz diagnostykę. Pozostaje włączony po ponownym uruchomieniu.",
+  "forced": "Ustawione przez RUST_LOG podczas działania aplikacji.",
+  "appLog": "Dziennik aplikacji",
+  "counts": "Od uruchomienia: ostrzeżenia {{warnings}}, błędy {{errors}}",
+  "showLog": "Pokaż",
+  "hideLog": "Ukryj",
+  "onlyProblems": "Tylko ostrzeżenia i błędy",
+  "empty": "Nic jeszcze nie zapisano."
+}

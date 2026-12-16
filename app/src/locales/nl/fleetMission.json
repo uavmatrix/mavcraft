@@ -1,0 +1,58 @@
+{
+  "button": "Naar vloot",
+  "buttonTitle": "Stuur dit plan naar meerdere voertuigen, elk op een eigen route",
+  "needTwo": "Er zijn twee of meer voertuigen in de vloot nodig",
+  "title": "Naar vloot sturen",
+  "help": "Elk voertuig krijgt een eigen kopie van dit plan: naast elkaar met een tussenruimte tussen de routes, of een eigen deel van de waypoints (meetlijnen). Elk kan hoger vliegen dan het vorige, en ze starten na elkaar. De routes worden vooraf in de tijd tegen elkaar gecontroleerd voordat er iets wordt verstuurd.",
+  "vehicles": "Voertuigen",
+  "include": "Naar dit voertuig sturen",
+  "leaveOut": "Dit voertuig overslaan",
+  "pattern": {
+    "offset": "Naast elkaar",
+    "split": "Lijnen verdelen"
+  },
+  "patternHelp": {
+    "offset": "Elk voertuig vliegt het hele plan, zijwaarts verschoven ten opzichte van het volgende",
+    "split": "De waypoints worden verdeeld: elk voertuig vliegt zijn eigen reeks lijnen"
+  },
+  "side": "Ruimte tussen routes",
+  "spread": "Routes gaan",
+  "spreadOpt": {
+    "centre": "Rond het plan",
+    "right": "Naar rechts",
+    "left": "Naar links"
+  },
+  "altStep": "Hoogtestap",
+  "gap": "Startvertraging",
+  "minSep": "Houd afstand",
+  "pickVehicles": "Kies de voertuigen die dit plan krijgen.",
+  "closest": "Dichtstbij: {{dist}} tussen {{a}} en {{b}}, {{time}} na de start",
+  "tooClose": "{{a}} en {{b}} komen {{time}} na de start binnen {{dist}} van elkaar (houd afstand {{min}}). Vergroot de ruimte, voeg een hoogtestap of startvertraging toe.",
+  "mapTooClose": "{{a}} en {{b}}: {{dist}}",
+  "trailHint": "Routes die dichter bij elkaar liggen dan de minimale afstand blijven alleen vrij via de hoogtestap of startvertraging.",
+  "upload": "Uploaden naar {{count}} voertuigen",
+  "uploadAnyway": "Toch uploaden naar {{count}} voertuigen",
+  "armedHint": "Ontwapen de voertuigen eerst: een vlootplan wordt alleen op de grond verstuurd.",
+  "changed": "Het plan is gewijzigd nadat het is verstuurd. Upload opnieuw voordat je start.",
+  "slideStart": "Schuif om {{count}} voertuigen te starten",
+  "releaseStart": "Loslaten om te starten",
+  "stopAll": "Alles stoppen",
+  "offsetNote": "Voertuigen worden van links naar rechts aan de routes gekoppeld zoals ze nu staan, zodat niemand bij de start kruist. Elk stijgt op waar het staat.",
+  "splitNote": "Elk voertuig krijgt de take-off en instellingen vóór de waypoints, zijn eigen reeks lijnen en de rijen erna (terugkeer of landing).",
+  "check": {
+    "unsupported": "Onbekend voertuigtype: krijgt niets",
+    "noMission": "Dit voertuig kan geen missies vliegen",
+    "linkLost": "Verbinding verloren",
+    "linkStale": "Verbinding is traag",
+    "noGps": "Nog geen GPS-fix",
+    "lowBattery": "Accu {{pct}} %",
+    "inMission": "Vliegt nu een missie: dit vervangt die",
+    "groundTakeoff": "Het plan heeft een take-off; dit voertuig rijdt",
+    "needsVtol": "Het plan heeft VTOL-items; dit voertuig is geen VTOL",
+    "planeNoTakeoff": "Een vliegtuig heeft een take-offitem in het plan nodig",
+    "outsideFence": "Rij {{n}} ligt buiten de fence",
+    "noPosition": "Nog geen positie"
+  },
+  "partial": "Niet elk voertuig heeft zijn missie gekregen, en de startintervallen en de scheidingscontrole rekenen op allemaal. Upload opnieuw, of laat de mislukte voertuigen weg en upload het nieuwe plan.",
+  "speedNote": "Elke missie krijgt na de take-off een snelheidswijziging naar de plansnelheid, zodat de voertuigen vliegen op de timing die hier is gecontroleerd."
+}

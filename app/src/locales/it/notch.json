@@ -1,0 +1,93 @@
+{
+  "fromLog": "Imposta da un log",
+  "lead": "Trova il rumore dei motori in un log di volo e imposta il notch armonico per eliminarlo. I campioni del giroscopio del log mostrano l'effetto di ogni impostazione prima di scrivere qualsiasi cosa.",
+  "open": "Apri log…",
+  "reading": "Lettura…",
+  "useReview": "Usa {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Campioni batch",
+    "raw": "IMU grezza"
+  },
+  "rate": "{{rate}} Hz · {{n}} campioni",
+  "windows_one": "{{count}} di {{total}} spettro in volo",
+  "windows_other": "{{count}} di {{total}} spettri in volo",
+  "postLogged": "Campioni post-filtro registrati",
+  "step1": "Registra il giroscopio a piena frequenza",
+  "step1Body": "Registrazione batch della IMU 1, prima e dopo i filtri (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Ha effetto dopo un riavvio.",
+  "setupLogging": "Configura la registrazione",
+  "step2": "Fai un breve volo stazionario",
+  "step2Body": "Uno o due minuti di hover in una modalità stabile, con qualche salita e discesa dolce, così i motori girano a velocità diverse.",
+  "step3": "Scarica il log e aprilo qui",
+  "step3Body": "Scarica il log .bin del volo dal cassetto Log, poi aprilo con Apri log, qui sopra.",
+  "spectrum": "Rumore del giroscopio",
+  "axis": "Asse",
+  "ax": {
+    "rp": "Rollio+beccheggio",
+    "x": "Rollio",
+    "y": "Beccheggio",
+    "z": "Imbardata"
+  },
+  "logX": "Hz log",
+  "line": {
+    "pre": "Prima dei filtri",
+    "post": "Dopo i filtri (registrato)",
+    "logged": "Filtri nel log (stima)",
+    "draft": "Con queste impostazioni (stima)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Frequenza del rumore rispetto al gas",
+  "trackEsc": "Frequenza del rumore rispetto alla frequenza del motore (Hz)",
+  "trackPeak": "Picco di rumore",
+  "trackNotch": "Notch",
+  "found": "Rumore dei motori",
+  "peakAt": "Hz · {{db}} dB sopra il fondo",
+  "rms": {
+    "pre": "deg/s prima dei filtri",
+    "logged": "deg/s con i filtri del log",
+    "draft": "deg/s con queste impostazioni"
+  },
+  "f": {
+    "peak": "Picco di rumore a {{hz}} Hz, {{db}} dB sopra il fondo.",
+    "noPeak": "Nessun picco di rumore chiaro ({{rms}} deg/s nella banda). Un notch servirebbe a poco; basta il filtro passa-basso.",
+    "harmonic": "Armonica {{n}} a {{hz}} Hz.",
+    "otherPeak": "Un altro picco a {{hz}} Hz ({{db}} dB) che non è un'armonica dei motori: una risonanza del telaio? Un secondo notch fisso lì potrebbe aiutare.",
+    "fixed": "Il rumore resta a {{hz}} Hz quando cambia il gas, quindi un notch fisso è adatto.",
+    "esc": "Il rumore segue la velocità dei motori riportata dagli ESC (×{{ratio}}), quindi il notch può seguire gli ESC.",
+    "noThrottle": "Il log non contiene il gas, quindi il notch non può seguirlo.",
+    "short_one": "Solo {{count}} spettro in volo. Vola più a lungo in hover per una risposta più sicura.",
+    "short_other": "Solo {{count}} spettri in volo. Vola più a lungo in hover per una risposta più sicura.",
+    "notFlying": "Il veicolo non volava in questo log, quindi è stato usato l'intero log. Il rumore dei motori si vede meglio in volo.",
+    "postOnly": "Il log contiene solo campioni dopo i filtri, quindi non si vede il rumore che rimuovono. Registra prima e dopo (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Al picco di rumore: {{logged}} dB con i filtri del log, {{suggested}} dB con il suggerimento."
+  },
+  "suggested": "Notch suggerito",
+  "settings": "Notch",
+  "reset": "Torna al suggerimento",
+  "why": {
+    "throttle": "Segue il gas: centrato sul rumore in hover e sale con il gas.",
+    "esc": "Segue la velocità del motore dalla telemetria ESC. La frequenza centrale è la più bassa che raggiunge.",
+    "fixed": "Fisso sulla frequenza del rumore."
+  },
+  "vehicle": "Veicolo",
+  "new": "Nuovo",
+  "connectToWrite": "Connettiti al veicolo per scrivere queste impostazioni.",
+  "noNotch": "Questo veicolo non ha un notch armonico.",
+  "enableFirst": "Il notch è disattivato. Attivalo e riavvia; poi si potranno scrivere le sue impostazioni.",
+  "turnOn": "Attiva il notch",
+  "reboot": "Riavvia per completare l'attivazione",
+  "rebootConfirm": "Riavviare ora l'autopilota?",
+  "rebooting": "Riavvio…",
+  "write_one": "Controlla e scrivi {{count}} modifica",
+  "write_other": "Controlla e scrivi {{count}} modifiche",
+  "onVehicle": "Il veicolo ha queste impostazioni.",
+  "after": "Vola di nuovo e apri il nuovo log per verificare il risultato.",
+  "err": {
+    "notch_not_ardu_pilot": "La configurazione del notch legge i log .bin di ArduPilot.",
+    "notch_no_gyro_data": "Questo log non ha campioni giroscopici ad alta frequenza. Attiva la registrazione batch (passaggi sotto), vola e apri il nuovo log.",
+    "review_unknown_format": "Non è un log .bin o .ulg.",
+    "review_empty": "Il log non contiene messaggi leggibili.",
+    "other": "Impossibile leggere il log ({{code}})."
+  }
+}

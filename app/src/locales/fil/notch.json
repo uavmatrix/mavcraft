@@ -1,0 +1,93 @@
+{
+  "fromLog": "I-set up mula sa log",
+  "lead": "Hanapin ang ingay ng motor sa flight log at itakda ang harmonic notch para alisin ito. Ang sariling gyro samples ng log ang nagpapakita kung ano ang gagawin ng bawat setting bago isulat ang anuman.",
+  "open": "Buksan ang log…",
+  "reading": "Binabasa…",
+  "useReview": "Gamitin ang {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Batch samples",
+    "raw": "Raw IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} na sample",
+  "windows_one": "{{count}} sa {{total}} na spectrum sa paglipad",
+  "windows_other": "{{count}} sa {{total}} na spectrum sa paglipad",
+  "postLogged": "Mga sample pagkatapos ng filter na na-log",
+  "step1": "I-log ang gyro sa buong rate",
+  "step1Body": "Batch logging ng IMU 1, bago at pagkatapos ng mga filter (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Magkakabisa pagkatapos ng reboot.",
+  "setupLogging": "I-set up ang logging",
+  "step2": "Lumipad ng maikling hover",
+  "step2Body": "Isa o dalawang minutong hover sa matatag na mode, na may ilang banayad na pag-akyat at pagbaba para tumakbo ang mga motor sa iba't ibang bilis.",
+  "step3": "I-download ang log at buksan dito",
+  "step3Body": "I-download ang .bin log ng flight sa Logs drawer, saka buksan ito gamit ang Open log sa itaas.",
+  "spectrum": "Ingay ng gyro",
+  "axis": "Axis",
+  "ax": {
+    "rp": "Roll+pitch",
+    "x": "Roll",
+    "y": "Pitch",
+    "z": "Yaw"
+  },
+  "logX": "Log Hz",
+  "line": {
+    "pre": "Bago ang filter",
+    "post": "Pagkatapos ng filter (na-log)",
+    "logged": "Mga filter sa log (tantiya)",
+    "draft": "Gamit ang mga setting na ito (tantiya)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Frequency ng ingay laban sa throttle",
+  "trackEsc": "Frequency ng ingay laban sa motor frequency (Hz)",
+  "trackPeak": "Tugatog ng ingay",
+  "trackNotch": "Notch",
+  "found": "Ingay ng motor",
+  "peakAt": "Hz · {{db}} dB sa itaas ng baseline",
+  "rms": {
+    "pre": "deg/s bago ang mga filter",
+    "logged": "deg/s gamit ang mga filter ng log",
+    "draft": "deg/s gamit ang mga setting na ito"
+  },
+  "f": {
+    "peak": "Tugatog ng ingay sa {{hz}} Hz, {{db}} dB sa itaas ng baseline.",
+    "noPeak": "Walang malinaw na tugatog ng ingay ({{rms}} deg/s sa buong banda). Kaunti lang ang magagawa ng notch; sapat na ang low-pass filter.",
+    "harmonic": "Harmonic {{n}} sa {{hz}} Hz.",
+    "otherPeak": "Isa pang tugatog sa {{hz}} Hz ({{db}} dB) na hindi harmonic ng mga motor: resonance ng frame? Maaaring makatulong ang pangalawang notch na nakapirmi roon.",
+    "fixed": "Nananatili ang ingay sa {{hz}} Hz kapag nagbago ang throttle, kaya bagay dito ang nakapirming notch.",
+    "esc": "Sumusunod ang ingay sa bilis ng motor na iniuulat ng mga ESC (×{{ratio}}), kaya masusundan ito ng notch.",
+    "noThrottle": "Walang throttle ang log, kaya hindi maitatakda ang notch na sumunod dito.",
+    "short_one": "{{count}} lang na spectrum sa paglipad. Mag-hover nang mas matagal para sa mas tiyak na sagot.",
+    "short_other": "{{count}} lang na spectrum sa paglipad. Mag-hover nang mas matagal para sa mas tiyak na sagot.",
+    "notFlying": "Hindi lumilipad ang sasakyan sa log na ito, kaya ginamit ang buong log. Pinakamalinaw na makikita ang ingay ng motor kapag lumilipad.",
+    "postOnly": "Mga sample pagkatapos ng filter lang ang nasa log, kaya hindi makikita ang ingay na inaalis ng mga ito. I-log bago at pagkatapos (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Sa tugatog ng ingay: {{logged}} dB gamit ang mga filter ng log, {{suggested}} dB gamit ang mungkahi."
+  },
+  "suggested": "Iminumungkahing notch",
+  "settings": "Notch",
+  "reset": "Bumalik sa mungkahi",
+  "why": {
+    "throttle": "Sumusunod sa throttle: nakasentro sa ingay ng hover, gumagalaw pataas kasabay ng throttle.",
+    "esc": "Sumusunod sa bilis ng motor mula sa ESC telemetry. Ang center frequency ay ang pinakamababang naaabot nito.",
+    "fixed": "Nakapirmi sa frequency ng ingay."
+  },
+  "vehicle": "Sasakyan",
+  "new": "Bago",
+  "connectToWrite": "Kumonekta sa sasakyan para maisulat ang mga setting na ito.",
+  "noNotch": "Walang harmonic notch ang sasakyang ito.",
+  "enableFirst": "Naka-off ang notch. I-on ito at i-reboot; saka maisusulat ang mga setting nito.",
+  "turnOn": "I-on ang notch",
+  "reboot": "I-reboot para matapos ang pag-on",
+  "rebootConfirm": "I-reboot ang autopilot ngayon?",
+  "rebooting": "Nagre-reboot…",
+  "write_one": "Suriin at isulat ang {{count}} pagbabago",
+  "write_other": "Suriin at isulat ang {{count}} na pagbabago",
+  "onVehicle": "Ito ang mga setting ng sasakyan.",
+  "after": "Lumipad muli at buksan ang bagong log para suriin ang resulta.",
+  "err": {
+    "notch_not_ardu_pilot": "Ang notch setup ay nagbabasa ng ArduPilot .bin log.",
+    "notch_no_gyro_data": "Walang high-rate na gyro sample ang log na ito. I-on ang batch logging (mga hakbang sa ibaba), lumipad, at buksan ang bagong log.",
+    "review_unknown_format": "Hindi .bin o .ulg log ito.",
+    "review_empty": "Walang mabasang mensahe ang log.",
+    "other": "Hindi mabasa ang log ({{code}})."
+  }
+}

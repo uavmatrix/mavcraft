@@ -1,0 +1,5 @@
+{
+  "scale": "Rozmiar interfejsu",
+  "scaleHelp": "Obejmuje każde okno, mapę i HUD. Ctrl + i Ctrl − zmieniają rozmiar, Ctrl 0 resetuje.",
+  "custom": "Własny"
+}

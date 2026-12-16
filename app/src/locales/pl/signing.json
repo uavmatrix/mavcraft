@@ -1,0 +1,23 @@
+{
+  "title": "Podpisywanie wiadomości",
+  "help": "Podpisywanie MAVLink 2: tylko stacje naziemne z tym samym kluczem mogą sterować pojazdem. Najpierw ustaw klucz w pojeździe, potem włącz tu podpisywanie.",
+  "passphrase": "Hasło",
+  "passphrasePlaceholder": "Wpisz hasło",
+  "fromPassphrase": "Utwórz klucz",
+  "random": "Losowy klucz",
+  "key": "Klucz",
+  "show": "Pokaż",
+  "hide": "Ukryj",
+  "keyHelp": "64 cyfry szesnastkowe. To samo hasło daje ten sam klucz co w Mission Planner. Przechowywane tylko na tym komputerze.",
+  "sendKey": "Wyślij klucz do pojazdu",
+  "removeKey": "Usuń klucz z pojazdu",
+  "sent": "Klucz wysłany. Włącz podpisywanie i połącz ponownie.",
+  "removed": "Klucz usunięty z pojazdu.",
+  "sign": "Podpisuj moje łącza",
+  "allowUnsigned": "Akceptuj niepodpisane wiadomości",
+  "allowUnsignedHelp": "Zostaw włączone, dopóki niektóre pojazdy lub radiomodemy nie mają klucza.",
+  "applies": "Dotyczy łączy otwartych od teraz.",
+  "reconnect": "Połącz ponownie teraz",
+  "noVehicle": "Połącz się z pojazdem, aby wysłać mu klucz.",
+  "badKey": "To jeszcze nie jest poprawny klucz."
+}

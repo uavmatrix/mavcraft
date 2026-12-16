@@ -1,0 +1,23 @@
+{
+  "title": "단위",
+  "preset": "체계",
+  "presets": { "metric": "미터법", "imperial": "야드파운드법", "aviation": "항공" },
+  "presetHelp": "항공: 고도는 피트, 속도는 노트와 ft/min, 거리는 미터.",
+  "custom": "사용자 지정",
+  "dist": "거리",
+  "alt": "고도",
+  "speed": "속도",
+  "vspeed": "상승률",
+  "temp": "온도",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Tanılama",
+  "help": "Bir şey çalışmıyor mu? Bir tanılama dosyası indirip desteğe gönderin. Dosyada uygulama günlüğü, çökme raporları, sistem ve bağlantı bilgileri ile anahtarlar, belirteçler ve parolalar çıkarılmış ayarlarınız bulunur. Hiçbir şey gönderilmez: nereye kaydedeceğinizi ve kime vereceğinizi siz seçersiniz.",
+  "download": "Tanılamayı indir…",
+  "saving": "Kaydediliyor…",
+  "saved": "Tanılama kaydedildi: {{path}}",
+  "includeFlight": "En yeni uçuş günlüğünü (tlog) ekle",
+  "crashHelp": "Bir çökme raporu kaydedildi. Düzeltebilmemiz için tanılamayı indirip dosyayı desteğe gönderin.",
+  "verbose": "Ayrıntılı günlük",
+  "verboseHelp": "Çok daha fazla ayrıntı kaydeder. Açın, sorunu yeniden oluşturun, sonra tanılamayı indirin. Yeniden başlattıktan sonra da açık kalır.",
+  "forced": "Uygulama çalışırken RUST_LOG tarafından ayarlandı.",
+  "appLog": "Uygulama günlüğü",
+  "counts": "Başlangıçtan beri: {{warnings}} uyarı, {{errors}} hata",
+  "showLog": "Göster",
+  "hideLog": "Gizle",
+  "onlyProblems": "Yalnızca uyarılar ve hatalar",
+  "empty": "Henüz kayıt yok."
+}

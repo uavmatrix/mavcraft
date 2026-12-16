@@ -1,0 +1,23 @@
+{
+  "title": "Firma dei messaggi",
+  "help": "Firma MAVLink 2: solo le stazioni di terra con la stessa chiave possono comandare il veicolo. Imposta prima la chiave sul veicolo, poi attiva qui la firma.",
+  "passphrase": "Frase d'accesso",
+  "passphrasePlaceholder": "Scrivi una frase d'accesso",
+  "fromPassphrase": "Crea chiave",
+  "random": "Chiave casuale",
+  "key": "Chiave",
+  "show": "Mostra",
+  "hide": "Nascondi",
+  "keyHelp": "64 cifre esadecimali. La stessa frase d'accesso dà la stessa chiave di Mission Planner. Conservata solo su questo computer.",
+  "sendKey": "Invia la chiave al veicolo",
+  "removeKey": "Rimuovi la chiave dal veicolo",
+  "sent": "Chiave inviata. Attiva la firma e riconnettiti.",
+  "removed": "Chiave rimossa dal veicolo.",
+  "sign": "Firma i miei collegamenti",
+  "allowUnsigned": "Accetta messaggi non firmati",
+  "allowUnsignedHelp": "Tienilo attivo finché alcuni veicoli o radio non hanno una chiave.",
+  "applies": "Vale per i collegamenti aperti da ora in poi.",
+  "reconnect": "Riconnetti ora",
+  "noVehicle": "Collegati al veicolo per inviargli la chiave.",
+  "badKey": "Non ancora una chiave valida."
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Đơn vị",
+  "preset": "Hệ thống",
+  "presets": { "metric": "Hệ mét", "imperial": "Hệ Anh", "aviation": "Hàng không" },
+  "presetHelp": "Hàng không: feet cho độ cao, knot và ft/min, mét cho khoảng cách.",
+  "custom": "Tùy chỉnh",
+  "dist": "Khoảng cách",
+  "alt": "Độ cao",
+  "speed": "Tốc độ",
+  "vspeed": "Tốc độ leo",
+  "temp": "Nhiệt độ",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

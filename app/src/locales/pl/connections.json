@@ -1,0 +1,23 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} czeka",
+  "lost": "{{count}} utraconych",
+  "armed": "{{count}} uzbrojonych",
+  "disconnectAll": "Rozłącz wszystko",
+  "filter": "Filtruj pojazdy",
+  "noMatch": "Brak pasujących pojazdów",
+  "cameras": "Kamery",
+  "more": "Więcej",
+  "copyId": "Kopiuj Connect ID",
+  "link": "Łącze",
+  "route": "Trasa",
+  "sysid": "System {{sysid}}",
+  "loss": "{{pct}}% strat",
+  "rename": "Zmień nazwę",
+  "renameHint": "Kliknij dwukrotnie, aby zmienić nazwę",
+  "linkCount_one": "{{count}} łącze",
+  "linkCount_few": "{{count}} łącza",
+  "linkCount_many": "{{count}} łączy",
+  "linkCount_other": "{{count}} łącza",
+  "waitingMany": "Łącza otwarte, oczekiwanie na pojazdy…"
+}

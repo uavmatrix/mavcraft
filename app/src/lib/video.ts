@@ -1,0 +1,599 @@
+// Video source handling shared by the drawer, the right-click menu and startup
+// auto-detection.
+import i18n from "../i18n";
+import { core, type VideoSource } from "./core";
+import { useApp, type AppStore, type Settings } from "./store";
+import { VERTICAL, placementBounds, settle } from "./placement";
+import { mainOnly } from "./popout";
+import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
+import { videoTitle } from "./videoOwner";
+import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
+import { isSynthView, SYNTH_VIEW } from "./synthView";
+import { noteHudWindow } from "./hudGuard";
+
+/** Set once the user stops video, so auto-detect doesn't start it again this session. */
+let userStopped = false;
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+export function showVideo(url: string) {
+  const s = useApp.getState();
+  const recent = [url, ...s.settings.recentVideo.filter((u) => u !== url)].slice(0, 6);
+  userStopped = false;
+  s.setSettings({ videoUrl: url, videoAutoStart: true, recentVideo: recent });
+}
+
+/**
+ * Start the main video from the panel's menu. While no video plays, that panel
+ * shows the HUD alone, whatever "HUD over video" says, so an "Off" set long ago
+ * stays invisible. Starting video there would then move the HUD to a second
+ * panel. The person asked for video in the HUD they are looking at, so the HUD
+ * goes over it. A HUD in its own window stays there. Runs in the main window,
+ * which alone knows whether the HUD is out in its own window.
+ */
+function showVideoUnderHudHere(url: string) {
+  const s = useApp.getState();
+  const wasOff = !(s.settings.videoAutoStart && !!s.settings.videoUrl);
+  makeMain(url);
+  if (wasOff && s.settings.hudOverVideo === "off" && !hudWindowShown(s)) s.setSettings({ hudOverVideo: "full" });
+}
+
+export const showVideoUnderHud = mainOnly("showVideoUnderHud", showVideoUnderHudHere);
+
+export function stopVideo() {
+  userStopped = true;
+  useApp.getState().setSettings({ videoAutoStart: false });
+}
+
+/** Probe for sources. With `autoStart`, show the first one if no video is on. */
+export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
+  const s = useApp.getState();
+  if (s.videoDetecting) return s.videoSources;
+  s.set({ videoDetecting: true });
+  try {
+    const on = s.settings.videoAutoStart && !isSynthView(s.settings.videoUrl) ? s.settings.videoUrl : undefined;
+    const [net, cams] = await Promise.all([core.videoDetect(on), captureSources(false)]);
+    const found = [...net, ...cams];
+    const st = useApp.getState();
+    st.set({ videoSources: found });
+    // Only video from the vehicle starts by itself: never a laptop's webcam.
+    if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto) {
+      showVideo(net[0].url);
+      st.toast("ok", i18n.t("video.autoFound", { url: net[0].url }));
+    }
+    if (st.settings.videoAuto) showNewCameras(net);
+    return found;
+  } catch {
+    return [];
+  } finally {
+    useApp.getState().set({ videoDetecting: false });
+  }
+}
+
+/** Capture devices as sources. `ask`: may ask for camera access (a user's click). */
+async function captureSources(ask: boolean): Promise<VideoSource[]> {
+  try {
+    const devs = await listCaptureDevices(ask);
+    return devs.map((d) => ({ url: captureUrl(d), kind: "capture" as const, from: null }));
+  } catch (e) {
+    if (ask) throw e;
+    return [];
+  }
+}
+
+/** List USB capture devices (asking for camera access if needed) and add them to the sources. */
+export async function findCaptureDevices(): Promise<number> {
+  const s = useApp.getState();
+  try {
+    const cams = await captureSources(true);
+    const st = useApp.getState();
+    const keep = st.videoSources.filter((v) => v.kind !== "capture");
+    st.set({ videoSources: [...keep, ...cams] });
+    if (!cams.length) s.toast("info", i18n.t("video.capture.none"));
+    return cams.length;
+  } catch (e) {
+    const name = (e as { name?: string })?.name;
+    s.toast("warn", i18n.t(name === "NotAllowedError" ? "video.capture.denied" : "video.capture.none"));
+    return 0;
+  }
+}
+
+/**
+ * Look for video a few times after connecting (companions often start
+ * streaming later than the autopilot), until something plays.
+ */
+export function scheduleVideoDetect() {
+  if (timer) clearTimeout(timer);
+  const delays = [0, 4000, 10000, 20000, 40000];
+  const step = (k: number) => {
+    timer = null;
+    const s = useApp.getState();
+    // Keep looking after the first stream plays, so a second camera is offered too.
+    if (!s.settings.videoAuto || userStopped || k >= delays.length) return;
+    void detectVideo(true).then(() => {
+      timer = setTimeout(() => step(k + 1), delays[k + 1] ?? 0);
+    });
+  };
+  timer = setTimeout(() => step(0), delays[0]);
+}
+
+// ------------------------------------------------------------ several streams
+
+/** Most streams at once, main stream included (the core enforces it too). */
+export const MAX_STREAMS = 3;
+
+/** Every stream URL on screen in this window: the main one, then the tiles. */
+export function shownStreams(): string[] {
+  const s = useApp.getState().settings;
+  return [...(s.videoAutoStart && s.videoUrl ? [s.videoUrl] : []), ...s.videoTiles.map((v) => v.url)];
+}
+
+/** Show `url` as another stream tile, beside the main one. */
+export function addVideoTile(url: string) {
+  const s = useApp.getState();
+  const shown = shownStreams();
+  if (shown.includes(url)) return s.toast("info", i18n.t("video.alreadyShown"));
+  if (!shown.length) return showVideo(url);
+  if (shown.length >= MAX_STREAMS) return s.toast("warn", i18n.t("video.maxStreams", { n: MAX_STREAMS }));
+  const recent = [url, ...s.settings.recentVideo.filter((u) => u !== url)].slice(0, 6);
+  // Stack new tiles down the left side of the Fly view: the first free spot
+  // under the HUD panel, or beside it once that column is full.
+  const n = s.settings.videoTiles.length;
+  const w = 360;
+  const spot = placementBounds()
+    ? settle(`tile:${url}`, { x: 10, y: 10, w, h: (w * 9) / 16 + 24 }, VERTICAL)
+    : { x: 12, y: 12 + n * (Math.round((w * 9) / 16) + 40) };
+  s.setSettings({ videoTiles: [...s.settings.videoTiles, { url, x: Math.round(spot.x), y: Math.round(spot.y), w }], recentVideo: recent });
+}
+
+export function removeVideoTile(url: string) {
+  const s = useApp.getState();
+  s.setSettings({ videoTiles: s.settings.videoTiles.filter((v) => v.url !== url), minimized: s.settings.minimized.filter((m) => m !== url) });
+}
+
+/** Minimize a view to a chip by the left rail, or restore it. */
+export function setMinimized(id: string, on: boolean) {
+  const s = useApp.getState();
+  const rest = s.settings.minimized.filter((m) => m !== id);
+  s.setSettings({ minimized: on ? [...rest, id] : rest });
+}
+
+/** Stop a stream wherever it shows: a tile goes away, the main stream stops. */
+export function closeStream(url: string) {
+  const s = useApp.getState();
+  if (s.settings.videoTiles.some((v) => v.url === url)) removeVideoTile(url);
+  else if (s.settings.videoUrl === url) stopVideo();
+}
+
+// ------------------------------------------------------------ recording
+
+/** Core stream id for each URL playing in this window. */
+const streamIds = new Map<string, number>();
+/** Streams that were recording when their view unmounted (map/video swap). */
+const resume = new Map<string, number>();
+
+export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url) && !isCapture(url) && !isSynthView(url);
+/** The demo's main camera, shown while the demo runs and no other video is on. */
+export const DEMO_CAMERA = "demo:camera";
+/** The demo's second camera, a tile beside the main one, to show that several streams can run at once. */
+export const DEMO_CAMERA_2 = "demo:camera-2";
+export const isDemoCamera = (url: string) => url.startsWith("demo:");
+export const streamId = (url: string) => streamIds.get(url);
+
+export function streamStarted(url: string, id: number) {
+  streamIds.set(url, id);
+  // A swap remounts the view: carry on recording into a new file.
+  const at = resume.get(url);
+  resume.delete(url);
+  if (at && performance.now() - at < 3000) void setRecording(url, true);
+}
+
+/**
+ * The view showing `url` is going away. Call synchronously from its cleanup,
+ * so a remount (map/video swap) sees that it should resume recording.
+ */
+export function streamEnding(url: string, id: number | undefined) {
+  if (id !== undefined && streamIds.get(url) === id) streamIds.delete(url);
+  const s = useApp.getState();
+  if (s.recording[url]) {
+    resume.set(url, performance.now());
+    const { [url]: _, ...rest } = s.recording;
+    s.set({ recording: rest });
+  }
+}
+
+/** The core finished a recording when its stream stopped. */
+export function recordingSaved(path: string | null) {
+  if (path) useApp.getState().toast("ok", i18n.t("video.saved", { path }));
+}
+
+export async function setRecording(url: string, on: boolean) {
+  const s = useApp.getState();
+  const id = streamIds.get(url);
+  if (!canRecord(url)) return s.toast("warn", i18n.t("video.recordUnsupported"));
+  if (id === undefined) return s.toast("warn", i18n.t("video.recordNotPlaying"));
+  try {
+    const { recordFormat, recordAutoDelete, recordMaxGB } = s.settings;
+    const maxMb = recordAutoDelete && recordMaxGB > 0 ? Math.round(recordMaxGB * 1024) : null;
+    const path = await core.videoRecord(id, on, recordFormat, maxMb);
+    const st = useApp.getState();
+    if (on && path) {
+      st.set({ recording: { ...st.recording, [url]: { since: Date.now(), path } }, recordFailed: false });
+    } else {
+      const { [url]: _, ...rest } = st.recording;
+      st.set({ recording: rest });
+      if (path) st.toast("ok", i18n.t("video.saved", { path }));
+    }
+  } catch (e) {
+    const detail = (e as { detail?: string })?.detail ?? String(e);
+    s.toast("error", `${i18n.t("video.recordFailed")}: ${detail}`);
+  }
+}
+
+/** The core stopped a recording on its own (e.g. a codec it can't write). */
+export function recordingFailed(url: string, detail?: string | null) {
+  const s = useApp.getState();
+  const { [url]: _, ...rest } = s.recording;
+  s.set({ recording: rest, recordFailed: true });
+  s.toast("error", `${i18n.t("video.recordFailed")}${detail ? `: ${detail}` : ""}`);
+}
+
+/** Common display aspect ratios (width / height). */
+export const ASPECTS = [
+  { id: "16:9", r: 16 / 9 },
+  { id: "4:3", r: 4 / 3 },
+  { id: "21:9", r: 21 / 9 },
+];
+
+/** Set stream `url`'s aspect ratio, or null to use the stream's own. */
+/** Show or hide the live stats overlay on one stream. */
+export function setVideoStats(url: string, on: boolean) {
+  const s = useApp.getState();
+  const rest = s.settings.videoStats.filter((u) => u !== url);
+  s.setSettings({ videoStats: on ? [...rest, url] : rest });
+}
+
+export function setAspect(url: string, r: number | null) {
+  const s = useApp.getState();
+  const { [url]: _, ...rest } = s.settings.videoAspect;
+  s.setSettings({ videoAspect: r ? { ...rest, [url]: r } : rest });
+}
+
+/** Show `source` on stream `url` when several senders push to its port,
+ *  remembered for next time; null shows whichever sends first. */
+export function setVideoSource(url: string, source: string | null) {
+  const s = useApp.getState();
+  const { [url]: _, ...rest } = s.settings.videoSource;
+  s.setSettings({ videoSource: source ? { ...rest, [url]: source } : rest });
+}
+
+// ------------------------------------------------------------ one sender per view
+
+/** A stream that shows only `sender` of the senders pushing to `url`'s UDP
+ *  port: `udp://0.0.0.0:5600?from=192.168.1.20`. The port's other views
+ *  leave that sender out, so each vehicle can have a view of its own. */
+export function senderUrl(url: string, sender: string): string {
+  const base = url.replace(/[?#].*$/, "");
+  return `${base}?from=${sender}`;
+}
+
+/** The sender and port of a stream made by `senderUrl`, or null. */
+export function senderOf(url: string): { sender: string; port: number } | null {
+  const m = /^(?:udp|rtp):\/\/[^/?#]*?:(\d+)\/?\?(?:.*&)?from=([^&#]+)/i.exec(url);
+  return m ? { sender: decodeURIComponent(m[2]), port: Number(m[1]) } : null;
+}
+
+/** Show `sender` from `url`'s port in its own window. When the view of
+ *  `url` shows that sender now, it moves on to another one straight away. */
+export function openSenderWindow(url: string, sender: string) {
+  const s = useApp.getState();
+  const senders = s.videoSenders[url];
+  if (senders && senders.shown === sender) {
+    const next = senders.sources.find((v) => v !== sender);
+    if (next) setVideoSource(url, next);
+  } else if (s.settings.videoSource[url] === sender) {
+    setVideoSource(url, null);
+  }
+  void detachVideo(senderUrl(url, sender));
+}
+
+/** Every sender on `url`'s port, each in its own window but the one `url` shows. */
+export function openOtherSenderWindows(url: string) {
+  const senders = useApp.getState().videoSenders[url];
+  if (!senders) return;
+  for (const v of senders.sources) if (v !== senders.shown) openSenderWindow(url, v);
+}
+
+export const toggleRecording = (url: string) => setRecording(url, !useApp.getState().recording[url]);
+
+/** Start or stop recording `url` in the main window (from a pop-out that doesn't play it). */
+export const setRecordingInMain = mainOnly("setRecording", setRecording);
+
+/** Record / stop `url` from any window: here if this window plays it, else where it plays. */
+export function toggleRecordingAnywhere(url: string) {
+  const s = useApp.getState();
+  if (streamIds.has(url) || s.recording[url]) return toggleRecording(url);
+  return setRecordingInMain(url, !s.recordingElsewhere[url]);
+}
+
+// ------------------------------------------------------------ own window
+
+/** A stream window's label: the same for the same stream, so its size and
+ *  place on screen are remembered between runs. Labels allow only a few
+ *  characters, so the URL is written in hex. */
+export function videoWindowLabel(url: string): string {
+  let hex = "";
+  for (const b of new TextEncoder().encode(url)) hex += b.toString(16).padStart(2, "0");
+  return `video-${hex}`;
+}
+
+/** The stream a window label made by `videoWindowLabel` shows, or null. */
+export function videoWindowUrl(label: string): string | null {
+  const m = /^video-((?:[0-9a-f]{2})+)$/.exec(label);
+  if (!m) return null;
+  const bytes = new Uint8Array(m[1].length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(m[1].slice(i * 2, i * 2 + 2), 16);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether `url`'s own window shows the HUD over it: its own choice, else the last one made. */
+export function videoWindowHasHud(url: string, st: Pick<Settings, "videoWindowHud" | "videoWindowHudFor"> = useApp.getState().settings): boolean {
+  return st.videoWindowHudFor?.[url] ?? st.videoWindowHud;
+}
+
+/** Streams that keep their own HUD choice; older ones are forgotten. */
+const HUD_FOR_MAX = 20;
+
+/** Show or hide the HUD in `url`'s own window. By hand (`asDefault`) it is also the start for windows with no choice of their own. */
+export function setVideoWindowHud(url: string, on: boolean, asDefault = true) {
+  const st = useApp.getState();
+  const rest = Object.entries(st.settings.videoWindowHudFor ?? {}).filter(([u]) => u !== url);
+  const kept = Object.fromEntries([...rest.slice(-(HUD_FOR_MAX - 1)), [url, on]]);
+  st.setSettings(asDefault ? { videoWindowHud: on, videoWindowHudFor: kept } : { videoWindowHudFor: kept });
+}
+
+/**
+ * The Fly view's main panel in its own window: the video with the HUD over it.
+ * While that window shows the HUD, the panel (and the separate HUD panel) leave
+ * the main view completely (`mainPanelOut`), and come back when it closes.
+ * "Open HUD in a window" in the right-click menu still pops out the HUD alone.
+ */
+export function detachMainPanel() {
+  const url = useApp.getState().settings.videoUrl;
+  if (!url) return;
+  return detachVideo(url, true);
+}
+
+/** The main stream is in its own window with the HUD over it: the Fly panel would only repeat it.
+ *  Not while that window has stopped answering (lib/hudGuard.ts): the HUD is never lost. */
+export function mainPanelOut(s: Pick<AppStore, "detached" | "settings" | "hudStale">): boolean {
+  const url = s.settings.videoUrl;
+  return (
+    !!url && s.settings.videoAutoStart && s.detached.includes(url) && videoWindowHasHud(url, s.settings) && !(s.hudStale ?? []).includes(videoWindowLabel(url))
+  );
+}
+
+/** The HUD window is open and answering, so the HUD in this window steps aside. */
+export function hudWindowShown(s: Pick<AppStore, "hudDetached" | "hudStale">): boolean {
+  return s.hudDetached && !(s.hudStale ?? []).includes(HUD_LABEL);
+}
+
+/** The HUD is out in a window that answers: the HUD window, or the main stream's window with the HUD over it. */
+export function hudOut(s: Pick<AppStore, "hudDetached" | "hudStale" | "detached" | "settings">): boolean {
+  return hudWindowShown(s) || mainPanelOut(s);
+}
+
+/** Bring the HUD back into the main window: close whichever window has it. */
+export async function bringHudBack() {
+  const s = useApp.getState();
+  if (mainPanelOut(s)) await attachVideo(s.settings.videoUrl);
+  if (s.hudDetached) await attachHud();
+}
+
+/** Show `url` in its own window. `hud` sets whether the HUD shows over it there (missing: as last time).
+ *  The main window shows a placeholder until it closes.
+ *  From a pop-out, the main window opens it (it keeps track of its stream windows). */
+export const detachVideo = mainOnly("detachVideo", detachVideoHere);
+
+async function detachVideoHere(url: string, hud?: boolean) {
+  const s = useApp.getState();
+  // Each window keeps the look it opened with, so a later default can't change it or its restore.
+  if (typeof hud === "boolean") setVideoWindowHud(url, hud, false);
+  else if (s.settings.videoWindowHudFor?.[url] === undefined) setVideoWindowHud(url, videoWindowHasHud(url), false);
+  if (s.detached.includes(url)) return focusDetached(url);
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const label = videoWindowLabel(url);
+  // Already open (from another window): just bring it forward.
+  const open = await WebviewWindow.getByLabel(label).catch(() => null);
+  if (open) return void (await open.setFocus());
+  const w = new WebviewWindow(label, {
+    url: `index.html#video=${encodeURIComponent(url)}`,
+    title: sourceName(url).text,
+    width: 960,
+    height: 540,
+    minWidth: 320,
+    minHeight: 180,
+  });
+  detachedWindows.set(url, label);
+  noteHudWindow(label);
+  s.set({ detached: [...s.detached, url] });
+  const back = () => {
+    detachedWindows.delete(url);
+    const st = useApp.getState();
+    st.set({ detached: st.detached.filter((u) => u !== url) });
+  };
+  void w.once("tauri://destroyed", back);
+  void w.once("tauri://error", (e) => {
+    back();
+    useApp.getState().toast("error", String(e.payload));
+  });
+}
+
+const detachedWindows = new Map<string, string>();
+
+async function focusDetached(url: string) {
+  const label = detachedWindows.get(url);
+  if (!label) return;
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const w = await WebviewWindow.getByLabel(label);
+  await w?.setFocus();
+}
+
+/** Close a stream's own window, so it shows here again. */
+export async function attachVideo(url: string) {
+  const label = detachedWindows.get(url);
+  if (!label) return;
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const w = await WebviewWindow.getByLabel(label);
+  await w?.close();
+}
+
+/** Show `next` where `url` shows now (the same device in another format, say). */
+export function replaceStream(url: string, next: string) {
+  if (url === next) return;
+  const s = useApp.getState();
+  const recent = [next, ...s.settings.recentVideo.filter((u) => u !== next && u !== url)].slice(0, 6);
+  if (s.settings.videoTiles.some((v) => v.url === url)) {
+    s.setSettings({ videoTiles: s.settings.videoTiles.map((v) => (v.url === url ? { ...v, url: next } : v)), recentVideo: recent });
+  } else if (s.settings.videoUrl === url) {
+    s.setSettings({ videoUrl: next, recentVideo: recent });
+  }
+  const { [url]: aspect, ...rest } = s.settings.videoAspect;
+  if (aspect) useApp.getState().setSettings({ videoAspect: { ...rest, [next]: aspect } });
+}
+
+/** Make `url` the main stream. A tile showing it swaps places with the old main stream. */
+export function makeMain(url: string) {
+  const s = useApp.getState();
+  const tile = s.settings.videoTiles.find((v) => v.url === url);
+  const old = s.settings.videoAutoStart ? s.settings.videoUrl : "";
+  if (tile) {
+    const tiles = s.settings.videoTiles.flatMap((v) => (v.url !== url ? [v] : old && old !== url ? [{ ...v, url: old }] : []));
+    s.setSettings({ videoTiles: tiles });
+  }
+  showVideo(url);
+}
+
+/** Recently used stream URLs, without local ports of direct links that have closed. */
+export function recentSources(): string[] {
+  return useApp.getState().settings.recentVideo.filter((u) => !isStaleLinkVideo(u));
+}
+
+/** How to show a source URL: a direct link camera by drone and number, else the URL itself. */
+export function sourceName(url: string): { text: string; named: boolean } {
+  if (url === SYNTH_VIEW) return { text: i18n.t("synth.name"), named: true };
+  const title = videoTitle(url);
+  if (title) return { text: title, named: true };
+  const label = linkCameraLabel(url);
+  if (label) return { text: label, named: true };
+  const one = senderOf(url);
+  if (one) return { text: i18n.t("video.senders.named", one), named: true };
+  const cap = parseCapture(url);
+  if (cap) {
+    const fmt = cap.w && cap.h ? ` · ${cap.h}p${cap.fps || ""}` : "";
+    return { text: (cap.name || i18n.t("video.capture.device")) + fmt, named: true };
+  }
+  return { text: url, named: false };
+}
+
+/** Found or recent cameras not on screen, for "Add camera view". */
+export function availableCameras(): { url: string; kind: string }[] {
+  const s = useApp.getState();
+  const shown = new Set(shownStreams());
+  const out: { url: string; kind: string }[] = s.videoSources.filter((v) => !shown.has(v.url)).map((v) => ({ url: v.url, kind: v.kind }));
+  for (const u of recentSources()) if (!shown.has(u) && !out.some((o) => o.url === u)) out.push({ url: u, kind: "recent" });
+  return out;
+}
+
+/** Sources already handled this session, so each one is shown automatically only once. */
+const seenSources = new Set<string>();
+
+/**
+ * A camera that turns up while a stream is already playing is shown as a tile
+ * straight away, if there is room. Once the user closes that tile it is not
+ * shown again: it goes back to the "camera found" offer, so they can bring it back.
+ */
+function showNewCameras(found: VideoSource[]) {
+  const s = useApp.getState();
+  for (const v of found) {
+    if (seenSources.has(v.url) || v.kind === "capture") continue;
+    seenSources.add(v.url);
+    if (!s.settings.videoAutoStart || !s.settings.videoUrl) continue;
+    if (shownStreams().includes(v.url) || shownStreams().length >= MAX_STREAMS) continue;
+    addVideoTile(v.url);
+  }
+}
+
+/** A camera that was found but isn't showing yet, to offer once a stream already plays. */
+export function offeredCamera(): string | null {
+  return offeredCameras()[0] ?? null;
+}
+
+/**
+ * Every found camera that is not on screen. Stopping the main stream does not hide them:
+ * Show then starts one as the main stream.
+ */
+export function offeredCameras(): string[] {
+  const s = useApp.getState();
+  if (shownStreams().length >= MAX_STREAMS) return [];
+  const shown = new Set(shownStreams());
+  // Capture devices are the user's own to pick, not news from the vehicle.
+  return s.videoSources.filter((v) => v.kind !== "capture" && !shown.has(v.url) && !s.videoDismissed.includes(v.url)).map((v) => v.url);
+}
+
+export function dismissCamera(url: string) {
+  const s = useApp.getState();
+  s.set({ videoDismissed: [...s.videoDismissed, url] });
+}
+
+/** Open the "Add camera view" popover, below `el` or centred near the top. */
+export function openAddCamera(el?: HTMLElement | null) {
+  const r = el?.getBoundingClientRect();
+  useApp.getState().set({ addCamera: r ? { x: r.left, y: r.bottom + 6 } : { x: window.innerWidth / 2 - 150, y: 90 } });
+  void detectVideo(false);
+}
+
+// ------------------------------------------------------------ HUD window
+
+export const HUD_LABEL = "hud-1";
+
+/** Show the HUD in its own window (or focus it if it is already open). From a
+ *  pop-out the main window opens it, so its own HUD steps aside. */
+export const detachHud = mainOnly("detachHud", detachHudHere);
+
+async function detachHudHere() {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const open = await WebviewWindow.getByLabel(HUD_LABEL);
+  if (open) {
+    useApp.getState().set({ hudDetached: true });
+    return void (await open.setFocus());
+  }
+  const w = new WebviewWindow(HUD_LABEL, {
+    url: "index.html#hud",
+    title: i18n.t("video.hudWindow"),
+    width: 760,
+    height: 500,
+    minWidth: 320,
+    minHeight: 210,
+  });
+  // The HUD leaves this window's views while its own window is open, and comes back when that closes.
+  useApp.getState().set({ hudDetached: true });
+  noteHudWindow(HUD_LABEL);
+  const back = () => useApp.getState().set({ hudDetached: false });
+  void w.once("tauri://destroyed", back);
+  void w.once("tauri://error", (e) => {
+    back();
+    useApp.getState().toast("error", String(e.payload));
+  });
+}
+
+/** Close the HUD's own window, so the HUD shows here again. */
+export async function attachHud() {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const w = await WebviewWindow.getByLabel(HUD_LABEL).catch(() => null);
+  if (w) await w.close().catch(() => {});
+  else useApp.getState().set({ hudDetached: false });
+}

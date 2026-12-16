@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "Ketinggian lepas landas",
+  "frame": "Bingkai ketinggian",
+  "speed": "Kecepatan jelajah (untuk waktu)",
+  "spline": "Jenis waypoint",
+  "types": { "straight": "Lurus", "spline": "Spline" },
+  "splineHelp": "Waypoint spline melengkung halus melewati setiap titik (ArduCopter dan Rover).",
+  "holdS": "Tahan di waypoint",
+  "acceptRadius": "Radius penerimaan",
+  "acceptHelp": "0 memakai pengaturan kendaraan sendiri (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Verifikasi tinggi",
+  "verifyHelp": "Waypoint baru di atas home mempertahankan ketinggian yang sama di atas tanah: selisih terrain terhadap home ditambahkan. Memakai sumber elevasi di atas.",
+  "appliesNew": "Ini berlaku untuk waypoint yang Anda tambahkan mulai sekarang."
+}

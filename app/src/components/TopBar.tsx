@@ -1,0 +1,548 @@
+import { useEffect, useRef, useState } from "react";
+import { SharingChip } from "./ShareDrawer";
+import { changeMode } from "../lib/armFirst";
+import { batteryLevel, useAlerts } from "../lib/alerts";
+import { useTranslation } from "react-i18next";
+import { isPhone as phone } from "../lib/platform";
+import { ChevronDown, Command, Eye, FlaskConical, Play, Plug, Square, Unplug } from "lucide-react";
+import { startSimBridge, stopSim, useSim } from "../lib/sitl";
+import { run } from "../lib/actions";
+import { useApp } from "../lib/store";
+import { setRecording } from "../lib/video";
+import { startDemoMode, stopDemoMode } from "../lib/demo";
+import { joy, joyTakeOver, joyWaitText, sticksIgnored, useJoy } from "../lib/joystick";
+import { paramValue } from "../lib/paramNames";
+import { SlideToConfirm } from "./SlideToConfirm";
+import { openSetup } from "../views/SetupView";
+import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
+import { TerrainChip } from "./TerrainChip";
+import { TransponderChip } from "./TransponderChip";
+import { SetupChip } from "../views/setup/Wizard";
+import { ArmChecksChip } from "./AutopilotChecks";
+import { RemoteIdChip } from "./RemoteIdChip";
+import { useRtkStatus, useRtkSummary } from "./RtkSection";
+import { rtkChip } from "../lib/rtk";
+import { Wordmark } from "./Wordmark";
+import { View3DBar } from "./View3DBar";
+import { formatBytes, totalBytes, useHighLatency } from "../lib/highLatency";
+import { useNet } from "../lib/offline";
+import { useMissionCache } from "../lib/missionCache";
+import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
+import { firmwareKey } from "../lib/acfly";
+
+function Chip({ tone = "ok", children, title, onClick, shrink }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void; shrink?: boolean }) {
+  const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
+  // Chips keep their size; a `shrink` chip (long text such as a link address) gives way first and ends in "…".
+  const cls = `inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num ${shrink ? "min-w-0 max-w-[320px]" : "shrink-0"}`;
+  const inner = (
+    <>
+      <i className={`shrink-0 w-1.5 h-1.5 rounded-full ${dot}`} />
+      {shrink ? <span className="min-w-0 truncate">{children}</span> : children}
+    </>
+  );
+  // A clickable chip is a real button: keyboard focus, Enter/Space and a hover state come with it.
+  if (onClick) {
+    return (
+      <button type="button" title={title} onClick={onClick} className={`${cls} cursor-pointer hover:bg-line hover:text-fg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary`}>
+        {inner}
+      </button>
+    );
+  }
+  return (
+    <span title={title} className={cls}>
+      {inner}
+    </span>
+  );
+}
+
+/** Link state as a text colour, for the phone's plug button (it has no link chip). */
+const TONE_TEXT: Record<string, string> = { ok: "text-ok", warn: "text-warn", bad: "text-bad", off: "text-muted" };
+
+export function TopBar() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const tel = s.t;
+  const fixNames = t("gps.fix", { returnObjects: true }) as string[];
+  const vehicle = s.connected && s.vehicleSeen && tel;
+  const alerts = useAlerts();
+  const batLevel = tel ? batteryLevel(tel, alerts) : "ok";
+  const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
+  const fleetShown = useFleetShown();
+  // A name or colour from the vehicle's "Name and colour" dialog shows with one vehicle too.
+  const meta = useApp((st) => (tel ? st.settings.vehicleMeta[tel.sysid] : undefined));
+  // A transponder driver is set up (ADSB_TYPE > 0): the squawk chip shows.
+  const hasXpdr = useApp((st) => (st.params.ADSB_TYPE?.value ?? 0) > 0);
+  useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
+  const links = useFleet((f) => f.links);
+  const onUavlink = s.connected && (isUavlink(s.linkUrl) || links.some(isUavlink));
+  useEffect(() => watchUavlinks(onUavlink), [onUavlink]);
+  const uav = useUavLinkFor(s.connected && isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null);
+  const uavSum = s.connected && isUavlink(s.linkUrl) ? linkSummary(uav) : null;
+  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null), state: uavSum.text }) : s.linkUrl;
+  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
+  return (
+    <header
+      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-hidden" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+    >
+      {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
+      {!phone && <Wordmark className="text-[15px] shrink-0" />}
+      <span
+        hidden={phone}
+        className="shrink-0 border border-primary/70 text-primary rounded-[4px] px-1.5 text-[9.5px] leading-[15px] font-semibold uppercase tracking-[0.12em]"
+        title={t("top.alphaBadgeTitle")}
+      >
+        {t("top.alphaBadge")}
+      </span>
+      <i className="shrink-0 w-px h-4 bg-line mx-1" />
+      {vehicle ? (
+        <>
+          <span
+            className="shrink-0 whitespace-nowrap font-semibold text-sm inline-flex items-center gap-1.5"
+            title={`${fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)} · ${t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · ${t("top.sysid", { id: tel.sysid })}`}
+          >
+            {(fleetShown || meta) && <i className="shrink-0 w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
+            {/* One line; a long name ends in "…" rather than pushing the buttons off screen. */}
+            <span className="max-w-[160px] truncate">
+              {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
+            </span>
+            {/* Firmware and id only on wide windows; the tooltip always has them. */}
+            <small className="hidden 2xl:inline text-muted font-normal ms-1.5" hidden={phone}>
+              {t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · {t("top.sysid", { id: tel.sysid })}
+            </small>
+          </span>
+          {/* Arm state opens the Vehicle drawer (slide to arm, takeoff, RTL, land). */}
+          {tel.armed ? (
+            <button className="bg-bad text-white font-bold px-2 py-0.5 rounded-[5px] tracking-wide text-[11px] hover:brightness-110" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
+              {t("hud.armed")}
+            </button>
+          ) : (
+            <button className="border border-line text-muted font-semibold px-2 py-0.5 rounded-[5px] text-[11px] hover:text-fg hover:bg-raised" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
+              {t("hud.disarmed")}
+            </button>
+          )}
+          <ModePicker mode={tel.mode} />
+          <Chip tone={tel.gps_fix >= 3 ? "ok" : "warn"}>
+            {t("top.gps")} {fixNames[tel.gps_fix] ?? tel.gps_fix} · {tel.gps_sats}
+          </Chip>
+          <Chip tone={batTone}>
+            {tel.battery_voltage.toFixed(1)} V{tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}
+          </Chip>
+          {!phone && <SetupChip />}
+          <ArmChecksChip />
+        </>
+      ) : (
+        <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
+      )}
+      {s.settings.viewOnly && (
+        <span className="shrink-0 inline-flex items-center gap-1 rounded-[5px] border border-warn/60 bg-warn/15 px-2 py-0.5 text-[11px] font-semibold text-warn" title={t("viewOnly.badgeHelp")} data-view-only-badge>
+          <Eye size={12} />
+          {t("viewOnly.badge")}
+        </span>
+      )}
+      <span className="flex-1" />
+      {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. While the
+          Fly map is in its own window, that window has the chip: here it would steer a map not shown. */}
+      {!phone && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
+      {/* A phone keeps only what flying needs; the rest is in the drawers. */}
+      {!phone && (
+        <>
+          {vehicle && tel.firmware === "ardupilot" && <TerrainChip />}
+          {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
+          {/* Hides itself unless the vehicle has Remote ID. */}
+          {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
+        </>
+      )}
+      {vehicle && tel.high_latency && <SatChip />}
+      {!phone && (
+        <>
+          <NetChip />
+          <RtkChip />
+          <JoyChip />
+          <RecChip />
+        </>
+      )}
+      {s.paramProgress && (
+        <Chip tone="warn">
+          {t("params.loading", { received: s.paramProgress.received, total: s.paramProgress.total || "?" })}
+        </Chip>
+      )}
+      {s.missionProgress && (
+        <Chip tone="warn">
+          {t(`plan.progress.${s.missionProgress.op}`, { done: s.missionProgress.done, total: s.missionProgress.total })}
+        </Chip>
+      )}
+      {s.demo ? (
+        <DemoBadge />
+      ) : (
+        <>
+          {!(s.connected && s.vehicleSeen) && !s.searching && !phone && <SimButton />}
+          {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
+          <SimBadge />
+          <SharingChip />
+          {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
+          <span data-drawer-tabs className="contents" hidden={phone}>
+            <Chip shrink tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
+              {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
+              {s.connected && tel ? ` · ${tel.link_msgs_per_s.toFixed(0)}/s` : ""}
+            </Chip>
+          </span>
+        </>
+      )}
+      <button
+        data-drawer-tabs
+        data-touch
+        className={`btn btn-ghost shrink-0 h-[24px] px-1.5 ${phone ? TONE_TEXT[linkTone] : ""}`}
+        title={t("link.title")}
+        onClick={() => s.openDrawer("link")}
+      >
+        {s.connected ? <Plug size={14} /> : <Unplug size={14} />}
+      </button>
+      <button hidden={phone} className="btn shrink-0 h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
+        <Command size={12} /> <span className="text-xs">K</span>
+      </button>
+    </header>
+  );
+}
+
+/** Offered while no vehicle is connected: opens the Simulator drawer (ArduPilot SITL). */
+function SimButton() {
+  const { t } = useTranslation();
+  const running = useSim((x) => x.running.length);
+  if (running) return null;
+  return (
+    <button
+      data-drawer-tabs
+      className="inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-primary/60 text-primary text-xs font-semibold hover:bg-primary/15"
+      title={t("sim.buttonHelp")}
+      onClick={() => useApp.getState().openDrawer("sim")}
+      data-testid="sim-button"
+    >
+      <FlaskConical size={11} />
+      {t("sim.button")}
+    </button>
+  );
+}
+
+/** While simulators run: says the vehicles are simulated; opens the Simulator drawer, or stops them all. */
+function SimBadge() {
+  const { t } = useTranslation();
+  const n = useSim((x) => x.running.length);
+  useEffect(() => void startSimBridge(), []);
+  if (!n) return null;
+  return (
+    <span data-drawer-tabs className="inline-flex items-center h-[22px] rounded-[5px] bg-primary text-primary-fg text-xs font-bold overflow-hidden" title={t("sim.badgeHelp")}>
+      <button className="px-2 tracking-wider h-full hover:bg-black/10" onClick={() => useApp.getState().openDrawer("sim")}>
+        {t("sim.badge", { count: n })}
+      </button>
+      <button className="h-full px-1.5 inline-flex items-center gap-1 bg-black/15 hover:bg-black/30 font-semibold" title={t("sim.stopAll")} onClick={() => void stopSim()}>
+        <Square size={9} fill="currentColor" />
+        {t("demo.stopShort")}
+      </button>
+    </span>
+  );
+}
+
+/** Offered while no vehicle is connected: one click starts the simulated demo. */
+function DemoButton() {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      className="inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-warn/60 text-warn text-xs font-semibold hover:bg-warn/15 disabled:opacity-60"
+      title={t("demo.buttonHelp")}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        await startDemoMode();
+        setBusy(false);
+      }}
+    >
+      <Play size={11} fill="currentColor" />
+      {t("demo.button")}
+    </button>
+  );
+}
+
+/** The active vehicle is heard only over its satellite link: how old the last update is, and the bytes so far. */
+function SatChip() {
+  const { t } = useTranslation();
+  const s = useApp();
+  const links = useHighLatency((h) => h.links);
+  const age = Math.round((s.t?.heartbeat_age_ms ?? 0) / 1000);
+  const bytes = links.reduce((n, l) => n + totalBytes(l), 0);
+  return (
+    <span data-sat-chip>
+      <Chip tone={s.telemetryStale ? "bad" : "warn"} title={t("highLatency.chipHint", { bytes: formatBytes(bytes) })} onClick={() => s.openDrawer("link")}>
+        {t("highLatency.chip", { s: age })}
+        {bytes > 0 && <span className="text-muted">· {formatBytes(bytes)}</span>}
+      </Chip>
+    </span>
+  );
+}
+
+/** Shown only without internet: the map now shows only stored tiles. */
+function NetChip() {
+  const { t } = useTranslation();
+  const online = useNet((n) => n.online);
+  const cache = useMissionCache();
+  if (online) return null;
+  const tone = cache.level === "partial" ? "bad" : "warn";
+  const title = [t("map.offline.noInternetHelp"), cache.level !== "none" ? t(`map.offline.missionLevel.${cache.level}`) : ""].filter(Boolean).join("\n");
+  return (
+    <Chip tone={tone} title={title} onClick={() => useApp.getState().openDrawer("map")}>
+      {t("map.offline.noInternet")}
+    </Chip>
+  );
+}
+
+/** Shows while RTK corrections run, so pilots see them in flight: the active
+ *  vehicle's fix and the rate. Opens Setup > RTK corrections. */
+function RtkChip() {
+  const { t } = useTranslation();
+  const status = useRtkStatus();
+  const summary = useRtkSummary();
+  const fixType = useApp((s) => (s.connected && s.vehicleSeen && s.t ? s.t.gps_fix : null));
+  const c = rtkChip(status, fixType);
+  if (!c) return null;
+  const text =
+    c.kind === "fix"
+      ? `${t(`rtk.chip.fix.${c.fix}`)} · ${c.rate}`
+      : c.kind === "rate"
+        ? c.rate
+        : c.kind === "stale"
+          ? t("rtk.chip.stale", { s: c.staleS })
+          : t(`rtk.chip.${c.kind}`);
+  return (
+    <Chip tone={c.tone} title={`${t("rtk.title")}: ${summary}\n${t("rtk.chip.title")}`} onClick={() => openSetup("rtk")}>
+      <b className="font-semibold">{t("rtk.chip.label")}</b> {text}
+    </Chip>
+  );
+}
+
+/**
+ * Shows while the joystick is on (or just stopped on its own), with the
+ * vehicle it drives. Waiting before driving a newly active vehicle, it turns
+ * amber and opens a small panel that says why (slide to take an armed vehicle
+ * over); otherwise it opens the Joystick page.
+ */
+function JoyChip() {
+  const { t } = useTranslation();
+  const st = useJoy((s) => s.status);
+  const fleetShown = useFleetShown();
+  const profile = useApp((s) => s.profile);
+  const mode = useApp((s) => s.t?.mode);
+  const stickMixing = useApp((s) => paramValue(s.params, "STICK_MIXING", "ardupilot"));
+  const active = useFleet((s) => s.vehicles.find((v) => v.active)?.sysid ?? null);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const waiting = st?.enabled ? st.waiting : null;
+  // Sending, but the vehicle's mode flies it by itself: say so, or the
+  // joystick looks broken (the overrides arrive and are ignored). Not while
+  // input is paused (no focus): that has its own explanation.
+  const ignored =
+    st?.enabled && !waiting && !st.focus_paused && st.vehicle != null && (active == null || active === st.vehicle) ? sticksIgnored(profile, mode, stickMixing) : null;
+  const panel = !!waiting || !!ignored;
+  useEffect(() => {
+    if (!panel) setOpen(false);
+  }, [panel]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [open]);
+  if (!st) return null;
+  const lost = !st.enabled && st.stopped && !["user", "shutdown"].includes(st.stopped);
+  if (!st.enabled && !lost) return null;
+  // Named whenever there is more than one vehicle to drive.
+  const name = st.enabled && st.vehicle && fleetShown ? vehicleName(st.vehicle) : null;
+  const why = waiting ? joyWaitText(waiting, st.vehicle) : "";
+  const modeName = ignored ? t(`mode.${ignored.mode}`, { defaultValue: ignored.mode }) : "";
+  const ignoredText = ignored
+    ? `${t(ignored.nudge ? "joystick.ignored.nudge" : "joystick.ignored.text", { mode: modeName })} ${
+        ignored.use.length
+          ? t("joystick.ignored.useModes", { modes: ignored.use.map((m) => t(`mode.${m}`, { defaultValue: m })).join(", ") })
+          : t("joystick.ignored.useManual")
+      }`
+    : "";
+  const warn = !!waiting || st.focus_paused || !!ignored;
+  const cls = lost ? "bg-bad/15 text-bad" : warn ? "bg-warn/20 text-warn" : "bg-primary text-primary-fg";
+  const title = lost
+    ? t(`joystick.stopped.${st.stopped}`)
+    : waiting
+      ? t("joystick.chipWaiting", { why })
+      : st.focus_paused
+        ? t("joystick.chipPaused")
+        : ignored
+          ? ignoredText
+          : name
+          ? t("joystick.chipTitleVehicle", { name })
+          : t("joystick.chipTitle");
+  return (
+    <div ref={box} className="relative">
+      <button
+        className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num hover:brightness-110 ${cls}`}
+        title={title}
+        onClick={() => {
+          if (panel) return setOpen((o) => !o);
+          // Seen: the red chip has done its job.
+          if (lost) useJoy.setState({ status: { ...st, stopped: null } });
+          openSetup("joystick");
+        }}
+      >
+        <i className={`w-1.5 h-1.5 rounded-full ${lost ? "bg-bad" : warn ? "bg-warn" : "bg-primary-fg animate-pulse"}`} />
+        {t("joystick.chip")}
+        {lost ? ` · ${t("joystick.chipStopped")}` : name ? <span className="font-normal max-w-[140px] truncate">→ {name}</span> : null}
+        {waiting && <span className="font-normal">· {t("joystick.chipWaitShort")}</span>}
+        {ignored && <span className="font-normal">· {t(ignored.nudge ? "joystick.ignored.shortNudge" : "joystick.ignored.short", { mode: modeName })}</span>}
+      </button>
+      {open && ignored && (
+        <div className="absolute end-0 top-full mt-1.5 w-[300px] panel p-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50 text-start">
+          <p className="text-[12px] text-fg mb-2">{ignoredText}</p>
+          {ignored.use.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-1">
+              {ignored.use.map((m) => (
+                <button
+                  key={m}
+                  className="btn h-7 px-2 text-xs"
+                  onClick={() => {
+                    setOpen(false);
+                    void changeMode(m);
+                  }}
+                >
+                  {t("joystick.ignored.switchTo", { mode: t(`mode.${m}`, { defaultValue: m }) })}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-between mt-2">
+            <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => openSetup("joystick")}>
+              {t("joystick.openPage")}
+            </button>
+            <button className="btn btn-danger h-7 px-2 text-xs" onClick={() => void run(joy.disable())}>
+              {t("joystick.disable")}
+            </button>
+          </div>
+        </div>
+      )}
+      {open && waiting && st.vehicle && (
+        <div className="absolute end-0 top-full mt-1.5 w-[300px] panel p-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50 text-start">
+          <p className="text-[12px] text-fg mb-2">{t("joystick.chipWaiting", { why })}</p>
+          {waiting.code === "armed_needs_confirm" && (
+            <SlideToConfirm key={st.vehicle} label={t("joystick.slideTakeControl")} releaseLabel={t("joystick.releaseTakeControl")} tone="danger" onConfirm={() => void joyTakeOver(st.vehicle!)} />
+          )}
+          <div className="flex justify-between mt-2">
+            <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => openSetup("joystick")}>
+              {t("joystick.openPage")}
+            </button>
+            <button className="btn btn-danger h-7 px-2 text-xs" onClick={() => void run(joy.disable())}>
+              {t("joystick.disable")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Replaces the link chip in demo mode: says it is simulated, one click stops it. */
+function DemoBadge() {
+  const { t } = useTranslation();
+  const rate = useApp((s) => s.t?.link_msgs_per_s);
+  return (
+    <span className="inline-flex items-center h-[22px] rounded-[5px] bg-warn text-[#1a1200] text-xs font-bold overflow-hidden" title={t("demo.badgeHelp")}>
+      <span className="px-2 tracking-wider">{t("demo.badge")}</span>
+      {rate != null && !phone && <span className="pe-2 font-medium num opacity-75">{rate.toFixed(0)}/s</span>}
+      <button className="h-full px-1.5 inline-flex items-center gap-1 bg-black/15 hover:bg-black/30 font-semibold" title={t("demo.stop")} onClick={() => void stopDemoMode()}>
+        <Square size={9} fill="currentColor" />
+        {t("demo.stopShort")}
+      </button>
+    </span>
+  );
+}
+
+/** Shows while any stream records; click to stop them all. */
+function RecChip() {
+  const { t } = useTranslation();
+  const rec = useApp((s) => s.recording);
+  const urls = Object.keys(rec);
+  if (!urls.length) return null;
+  return (
+    <button
+      className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-[#ef4444]/15 text-[#ef4444] text-xs font-semibold num hover:bg-[#ef4444]/25"
+      title={`${t("video.stopAllRecording")}\n${urls.map((u) => rec[u].path).join("\n")}`}
+      onClick={() => urls.forEach((u) => void setRecording(u, false))}
+    >
+      <i className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse" />
+      {t("video.rec")}
+      {urls.length > 1 ? ` ${urls.length}` : ""}
+    </button>
+  );
+}
+
+/** The flight mode, in the primary colour: click for every mode, one click to switch. */
+function ModePicker({ mode }: { mode: string }) {
+  const { t } = useTranslation();
+  const modes = useApp((s) => s.modes);
+  const openDrawer = useApp((s) => s.openDrawer);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // pointerdown: some drag handles cancel the mouse events that follow it.
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  const label = (m: string) => t(`mode.${m}`, { defaultValue: m });
+  return (
+    <div ref={box} className="relative">
+      <button
+        data-action
+        data-touch
+        className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110"
+        title={t("top.changeMode")}
+        onClick={() => setOpen(!open)}
+      >
+        {label(mode)}
+        <ChevronDown size={12} className={open ? "rotate-180" : ""} />
+      </button>
+      {open && (
+        <div className="absolute start-0 top-full mt-1.5 w-[300px] panel p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-1 pb-1.5">{t("actions.modes")}</div>
+          {modes.length === 0 && <p className="px-1 text-xs text-dim">{t("actions.noModes")}</p>}
+          <div className="grid grid-cols-3 gap-1">
+            {modes.map((m) => (
+              <button
+                key={m.name}
+                onClick={() => {
+                  setOpen(false);
+                  if (m.name !== mode) void changeMode(m.name);
+                }}
+                className={`h-7 rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
+              >
+                {label(m.name)}
+              </button>
+            ))}
+          </div>
+          <button
+            className="mt-2 w-full text-start px-1 text-[11.5px] text-muted hover:text-fg"
+            onClick={() => {
+              setOpen(false);
+              openDrawer("vehicle");
+            }}
+          >
+            {t("top.moreActions")} →
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

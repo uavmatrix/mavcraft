@@ -1,0 +1,13 @@
+{
+  "title": "Versi baharu tersedia",
+  "body": "{{appName}} {{version}} tersedia. Anda mempunyai {{current}}.",
+  "hint": "Anda boleh mengemas kini {{appName}} dari tetapan Aplikasi.",
+  "dontShow": "Jangan tunjuk lagi",
+  "open": "Buka tetapan Aplikasi",
+  "close": "Tutup",
+  "updateNow": "Kemas kini sekarang",
+  "downloading": "Memuat turun…",
+  "downloadingPct": "Memuat turun… {{pct}}%",
+  "installing": "Memasang, {{appName}} dimulakan semula…",
+  "armed": "Tidak boleh semasa kenderaan diarmkan. Nyahdiarmkannya dahulu, atau kemas kini selepas mendarat."
+}

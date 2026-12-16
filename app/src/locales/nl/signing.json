@@ -1,0 +1,23 @@
+{
+  "title": "Berichtondertekening",
+  "help": "MAVLink 2-ondertekening: alleen grondstations met dezelfde sleutel kunnen het voertuig besturen. Zet eerst de sleutel op het voertuig en zet daarna hier de ondertekening aan.",
+  "passphrase": "Wachtwoordzin",
+  "passphrasePlaceholder": "Typ een wachtwoordzin",
+  "fromPassphrase": "Sleutel maken",
+  "random": "Willekeurige sleutel",
+  "key": "Sleutel",
+  "show": "Tonen",
+  "hide": "Verbergen",
+  "keyHelp": "64 hexadecimale cijfers. Dezelfde wachtwoordzin geeft dezelfde sleutel als in Mission Planner. Blijft alleen op deze computer.",
+  "sendKey": "Sleutel naar voertuig sturen",
+  "removeKey": "Sleutel van voertuig verwijderen",
+  "sent": "Sleutel verstuurd. Zet ondertekening aan en verbind opnieuw.",
+  "removed": "Sleutel van het voertuig verwijderd.",
+  "sign": "Mijn verbindingen ondertekenen",
+  "allowUnsigned": "Ongetekende berichten accepteren",
+  "allowUnsignedHelp": "Laat dit aan zolang sommige voertuigen of radio's geen sleutel hebben.",
+  "applies": "Geldt voor verbindingen die vanaf nu worden geopend.",
+  "reconnect": "Nu opnieuw verbinden",
+  "noVehicle": "Verbind met het voertuig om de sleutel te sturen.",
+  "badKey": "Nog geen geldige sleutel."
+}

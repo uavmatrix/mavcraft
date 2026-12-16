@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} menunggu",
+  "lost": "{{count}} hilang",
+  "armed": "{{count}} armed",
+  "disconnectAll": "Putuskan semua",
+  "filter": "Tapis kenderaan",
+  "noMatch": "Tiada kenderaan sepadan",
+  "cameras": "Kamera",
+  "more": "Lagi",
+  "copyId": "Salin Connect ID",
+  "link": "Pautan",
+  "route": "Laluan",
+  "sysid": "Sistem {{sysid}}",
+  "loss": "{{pct}}% hilang",
+  "rename": "Namakan semula",
+  "renameHint": "Klik dua kali untuk menamakan semula",
+  "linkCount_one": "{{count}} pautan",
+  "linkCount_other": "{{count}} pautan",
+  "waitingMany": "Pautan dibuka, menunggu kenderaan…"
+}

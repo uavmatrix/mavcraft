@@ -1,0 +1,53 @@
+{
+  "loadFile": "比較檔案",
+  "compareHint": "載入參數檔並與飛行器比較",
+  "saveSelected_other": "將 {{count}} 個儲存到檔案",
+  "docsHint": "此飛行器韌體的說明、單位、範圍、數值名稱與位元。點選一列查看詳細資料",
+  "loadingDocs": "正在載入參數文件",
+  "source": {
+    "online": "ArduPilot {{release}} 文件",
+    "cache": "ArduPilot {{release}} 文件（已儲存副本）",
+    "bundled": "ArduPilot {{release}} 文件（離線副本）"
+  },
+  "close": "關閉",
+  "reboot": "需要重新啟動",
+  "rebootAfter": "重新啟動飛行器後此變更才會生效",
+  "readOnly": "唯讀",
+  "calibration": "校準",
+  "advanced": "進階",
+  "noDoc": "{{docs}} 中沒有此參數的說明",
+  "noDocs": "沒有此飛行器的參數文件",
+  "range": "範圍",
+  "step": "間距",
+  "otherName": "另一名稱",
+  "via": "依其在另一 ArduPilot 版本中的名稱 {{name}} 說明，並換算為此名稱的單位",
+  "values": "數值",
+  "bits": "位元",
+  "writeValue": "寫入 {{value}}",
+  "undo": "復原",
+  "fileEmpty": "{{name}} 中找不到參數",
+  "status": {
+    "changed": "不同",
+    "same": "相同",
+    "fileOnly": "僅在檔案中",
+    "vehicleOnly": "僅在飛行器上"
+  },
+  "includeHeld": "包含校準值與計數器",
+  "includeHeldHint": "校準結果、計數器與地面氣壓屬於單一飛行器，除非你選擇包含，否則預設不勾選",
+  "badLines_other": "{{count}} 行無法讀取（第 {{lines}} 行）",
+  "writing": "正在寫入 {{done}}/{{total}}",
+  "stop": "停止",
+  "writePicked_other": "寫入 {{count}} 個到飛行器",
+  "writePartial": "已寫入 {{ok}} 個，{{failed}} 個失敗：{{names}}",
+  "noDifferences": "飛行器已包含此檔案中的所有數值",
+  "nothingShown": "這些篩選條件下沒有內容",
+  "onVehicle": "飛行器上",
+  "inFile": "檔案中",
+  "renamedHint": "檔案中為 {{name}} = {{value}}，已換算為此名稱的單位",
+  "notOnVehicle": "此飛行器上沒有",
+  "hold": {
+    "readOnly": "唯讀",
+    "calibration": "校準",
+    "volatile": "計數器"
+  }
+}

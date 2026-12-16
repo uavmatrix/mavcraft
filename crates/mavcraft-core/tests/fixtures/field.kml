@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Test field</name>
+    <Folder>
+      <Placemark>
+        <name>Launch &amp; recovery</name>
+        <Point><coordinates>10.701,59.901,12</coordinates></Point>
+      </Placemark>
+      <Placemark>
+        <name><![CDATA[]]></name>
+        <LineString>
+          <coordinates>
+            10.70,59.90,0 10.71,59.90,0
+            10.71,59.91,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+    </Folder>
+    <Placemark>
+      <MultiGeometry>
+        <Polygon>
+          <outerBoundaryIs><LinearRing><coordinates>10.7,59.9 10.72,59.9 10.72,59.92 10.7,59.92 10.7,59.9</coordinates></LinearRing></outerBoundaryIs>
+          <innerBoundaryIs><LinearRing><coordinates>10.705,59.905 10.706,59.905 10.706,59.906 10.705,59.905</coordinates></LinearRing></innerBoundaryIs>
+        </Polygon>
+        <LineString><coordinates>10.7,59.9 10.8,59.95</coordinates></LineString>
+      </MultiGeometry>
+      <name>Field A</name>
+    </Placemark>
+  </Document>
+</kml>

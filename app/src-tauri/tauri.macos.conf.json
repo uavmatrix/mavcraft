@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "fileAssociations": [
+      { "ext": ["tlog"], "name": "MAVLink telemetry log", "role": "Viewer", "rank": "Alternate" },
+      { "ext": ["bin"], "name": "ArduPilot flight log", "role": "Viewer", "rank": "Alternate" },
+      { "ext": ["ulg"], "name": "PX4 flight log", "role": "Viewer", "rank": "Alternate" },
+      { "ext": ["plan", "waypoints"], "name": "Mission", "role": "Editor", "rank": "Alternate" }
+    ]
+  }
+}

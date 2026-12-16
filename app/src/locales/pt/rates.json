@@ -1,0 +1,27 @@
+{
+  "title": "Taxas de telemetria",
+  "mode": "Taxas",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Personalizado",
+    "vehicle": "Veículo"
+  },
+  "modeHelp": {
+    "auto": "Atitude rápida para um HUD suave, o resto conforme necessário. Solicitado de novo se o veículo deixar de enviar.",
+    "custom": "Suas taxas por grupo, em Hz. 0 desliga um grupo.",
+    "vehicle": "Não pede nada: as configurações SRx_ (ArduPilot) ou MAV_x (PX4) do veículo decidem. Para links compartilhados com outra estação de controle."
+  },
+  "groups": {
+    "attitude": "Atitude",
+    "hud": "Velocidade e altitude",
+    "position": "Posição",
+    "status": "Status, GPS e bateria",
+    "rc": "Entrada RC e saída de servo",
+    "sensors": "Sensores brutos",
+    "extra": "Vibração, EKF e mais"
+  },
+  "lowBandwidth": "Baixa largura de banda",
+  "fromAuto": "Começar pelo Auto",
+  "estimate": "Cerca de {{kb}} kB/s do veículo (a 57600 baud um rádio transporta cerca de 5 kB/s).",
+  "fleetNote": "Outros veículos de uma frota sempre recebem taxas baixas."
+}

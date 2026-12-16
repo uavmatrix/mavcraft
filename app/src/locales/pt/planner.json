@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Altitude de decolagem",
+  "frame": "Referência de altitude",
+  "speed": "Velocidade de cruzeiro (para tempos)",
+  "spline": "Tipo de ponto de passagem",
+  "types": {
+    "straight": "Reto",
+    "spline": "Spline"
+  },
+  "splineHelp": "Pontos spline fazem uma curva suave por cada ponto (ArduCopter e Rover).",
+  "holdS": "Manter no ponto de passagem",
+  "acceptRadius": "Raio de aceitação",
+  "acceptHelp": "0 usa a configuração do próprio veículo (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Verificar altura",
+  "verifyHelp": "Novos pontos acima da casa mantêm a mesma altura do solo: a diferença de terreno em relação à casa é somada. Usa a fonte de elevação acima.",
+  "appliesNew": "Isto vale para os pontos de passagem que você adicionar a partir de agora."
+}

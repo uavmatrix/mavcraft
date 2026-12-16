@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "起飛高度",
+  "frame": "高度參考",
+  "speed": "巡航速度（用於計算時間）",
+  "spline": "航點類型",
+  "types": {
+    "straight": "直線",
+    "spline": "樣條"
+  },
+  "splineHelp": "樣條航點會平滑地通過每個點（ArduCopter 與 Rover）。",
+  "holdS": "在航點懸停",
+  "acceptRadius": "到達半徑",
+  "acceptHelp": "0 = 使用載具自身的設定（WPNAV_RADIUS、WP_RADIUS）。",
+  "verifyHeight": "驗證高度",
+  "verifyHelp": "高於起飛點的新航點會保持其離地高度不變：會加入與起飛點的地形差。使用上方的高程來源。",
+  "appliesNew": "以下設定會套用於您從現在起新增的航點。"
+}

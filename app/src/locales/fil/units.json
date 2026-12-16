@@ -1,0 +1,23 @@
+{
+  "title": "Mga yunit",
+  "preset": "Sistema",
+  "presets": { "metric": "Metric", "imperial": "Imperial", "aviation": "Aviation" },
+  "presetHelp": "Aviation: talampakan para sa taas, knots at ft/min, metro para sa layo.",
+  "custom": "Custom",
+  "dist": "Layo",
+  "alt": "Taas",
+  "speed": "Bilis",
+  "vspeed": "Climb rate",
+  "temp": "Temperatura",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

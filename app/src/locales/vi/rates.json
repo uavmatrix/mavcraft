@@ -1,0 +1,29 @@
+{
+  "title": "Tốc độ telemetry",
+  "mode": "Tốc độ",
+  "modes": {
+    "auto": "Tự động",
+    "custom": "Tùy chỉnh",
+    "vehicle": "Phương tiện"
+  },
+  "modeHelp": {
+    "auto": "Thái độ bay nhanh cho HUD mượt, các nhóm khác theo nhu cầu. Được yêu cầu lại nếu phương tiện làm mất chúng.",
+    "custom": "Tốc độ của bạn cho từng nhóm, tính bằng Hz. 0 tắt nhóm đó.",
+    "vehicle": "Không yêu cầu gì: cài đặt SRx_ (ArduPilot) hoặc MAV_x (PX4) của phương tiện quyết định. Dùng cho kết nối được chia sẻ với trạm mặt đất khác."
+  },
+  "groups": {
+    "attitude": "Thái độ",
+    "hud": "Tốc độ và độ cao",
+    "position": "Vị trí",
+    "status": "Trạng thái, GPS và pin",
+    "rc": "RC vào và servo ra",
+    "sensors": "Cảm biến thô",
+    "extra": "Rung động, EKF và khác"
+  },
+  "lowBandwidth": "Băng thông thấp",
+  "lora": "Bộ theo dõi LoRa",
+  "loraHint": "Khoảng 0,2 kB/s: vị trí và HUD mỗi giây một lần, dùng cho bộ theo dõi khinh khí cầu và tên lửa qua LoRa",
+  "fromAuto": "Bắt đầu từ Tự động",
+  "estimate": "Khoảng {{kb}} kB/s từ phương tiện (ở 57600 baud, radio truyền khoảng 5 kB/s).",
+  "fleetNote": "Các phương tiện khác trong đội bay luôn nhận tốc độ thấp."
+}

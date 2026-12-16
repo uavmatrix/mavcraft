@@ -1,0 +1,241 @@
+// Arm/disarm, takeoff, return, land, mission start and flight modes.
+import { changeMode, missionOrArm, takeoffOrArm } from "../lib/armFirst";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { core } from "../lib/core";
+import { run } from "../lib/actions";
+import { useApp } from "../lib/store";
+import { Row } from "./ParamControls";
+import { NumField } from "./settings/NumField";
+import { Fold } from "./Fold";
+import { SlideToConfirm } from "./SlideToConfirm";
+import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
+import { shouldArmNow, usePreflight } from "../lib/preflight";
+import { ArmPrompt } from "./PreflightDrawer";
+import { SpeedControl } from "./SpeedControl";
+import { abortLanding, canAbortLanding } from "../lib/abortLanding";
+
+/** A button that needs a second click within 3 s, for actions that move the vehicle. */
+export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
+  const [armed, setArmed] = useState(false);
+  return (
+    <button
+      disabled={disabled}
+      className={`${className} ${armed ? "ring-2 ring-warn" : ""}`}
+      onClick={() => {
+        if (armed) {
+          setArmed(false);
+          onConfirm();
+        } else {
+          setArmed(true);
+          setTimeout(() => setArmed(false), 3000);
+        }
+      }}
+    >
+      {armed ? confirmText : children}
+    </button>
+  );
+}
+
+export function VehicleActions({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation();
+  const s = useApp();
+  const tel = s.t;
+  // From the settings, not a copy: Map › Planning and the arm prompt change it too.
+  const alt = s.settings.takeoffAlt;
+  const [arming, setArming] = useState(false);
+  const disabled = !s.vehicleSeen;
+  // What each button means on this vehicle, from the core. A button that
+  // doesn't apply (takeoff on a rover, anything on an unknown type) is off.
+  const cmds = s.profile?.commands;
+  const off = (has: unknown) => disabled || !cmds?.supported || !has;
+  const confirm = t("actions.confirm");
+  const armed = tel?.armed ?? false;
+  const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
+  const doArm = (arm: boolean) => {
+    setArming(true);
+    void run(core.arm(arm), arm ? "actions.armed" : "actions.disarmed").finally(() => setArming(false));
+  };
+  return (
+    <div className={compact ? "" : "pb-3"} data-action>
+      <Fold id="actions" defaultOpen bare={compact} title={t("actions.title")} summary={t(armed ? "fold.armed" : "fold.disarmed")}>
+      <div className="grid grid-cols-2 gap-1.5 px-3">
+        <div className="col-span-2">
+          <SlideToConfirm
+            key={armed ? "disarm" : "arm"}
+            label={armed ? t("actions.slideDisarm") : t("actions.slideArm")}
+            releaseLabel={armed ? t("actions.releaseDisarm") : t("actions.releaseArm")}
+            tone={armed ? "danger" : "primary"}
+            disabled={disabled}
+            busy={arming}
+            onConfirm={() => {
+              // Open preflight items ask first (when that warning is on); arming stays one click away.
+              if (armed || shouldArmNow()) doArm(!armed);
+            }}
+          />
+          {armPrompt && <ArmPrompt onArm={() => doArm(true)} />}
+        </div>
+        {/* Disarmed: the button opens "Needs arming first" (arm and take off in one slide), never a takeoff that does nothing. */}
+        {armed ? (
+          <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
+            {t("actions.takeoff", { alt })}
+          </ConfirmButton>
+        ) : (
+          <button className="btn" disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t("armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
+            {t("armFirst.button.takeoff", { alt })}
+          </button>
+        )}
+        {armed ? (
+          <ConfirmButton disabled={off(cmds?.mission)} className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
+            {t("actions.startMission")}
+          </ConfirmButton>
+        ) : (
+          <button className="btn" disabled={off(cmds?.mission)} title={t("armFirst.buttonTip")} onClick={() => void missionOrArm()} data-arm-mission>
+            {t("armFirst.button.mission")}
+          </button>
+        )}
+        <button className="btn" disabled={off(cmds?.rtl)} onClick={() => run(core.rtl())}>
+          {t("actions.rtl")}
+        </button>
+        {/* A plane whose parameters haven't loaded: the core asks it whether it is a QuadPlane. */}
+        <button className="btn" disabled={off(cmds?.land || s.profile?.kind.vtol === "unknown")} onClick={() => run(core.land())}>
+          {t("actions.land")}
+        </button>
+        {canAbortLanding(cmds, tel) && (
+          <button className="btn col-span-2 border-warn/60 text-warn bg-warn/10" title={t("actions.abortLandingTip")} onClick={() => void abortLanding()}>
+            {t("actions.abortLanding")}
+          </button>
+        )}
+        {armed && (
+          <ConfirmButton className="btn btn-danger" confirmText={t("actions.forceConfirm")} onConfirm={() => run(core.arm(false, true), "actions.disarmed")}>
+            {t("actions.forceDisarm")}
+          </ConfirmButton>
+        )}
+      </div>
+      {!compact && (
+        <Row label={t("actions.takeoffAlt")}>
+          {/* Commits on Enter or blur; an emptied box keeps the height (it used to save 0 m). */}
+          <NumField value={alt} digits={1} min={1} onCommit={(v) => s.setSettings({ takeoffAlt: v })} />
+          <span className="text-xs text-dim">m</span>
+        </Row>
+      )}
+      {!compact && cmds?.speed && (
+        <div className="px-3 pt-1.5 pb-1">
+          <SpeedControl />
+        </div>
+      )}
+      </Fold>
+      {/* Flight modes are a flight control, not a setting: open by default
+          like Actions, so changing mode never needs an extra tap to unfold. */}
+      <Fold id="modes" defaultOpen title={t("actions.modes")} summary={tel?.mode ? t(`mode.${tel.mode}`, { defaultValue: tel.mode }) : undefined}>
+      {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
+      {compact && s.modes.length > 0 && (
+        <div className="px-3 pb-1.5">
+          <select
+            className="input w-full"
+            disabled={disabled}
+            value={tel?.mode ?? ""}
+            onChange={(e) => {
+              const mode = e.target.value;
+              if (mode !== tel?.mode) void changeMode(mode);
+            }}
+          >
+            {!s.modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
+            {s.modes.map((m) => (
+              <option key={m.name} value={m.name}>
+                {t(`mode.${m.name}`, { defaultValue: m.name })}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="grid grid-cols-3 gap-1 px-3">
+        {(compact ? s.modes.filter((m) => QUICK_MODES.includes(m.name)) : s.modes).map((m) => (
+          <button
+            key={m.name}
+            disabled={disabled}
+            onClick={() => tel?.mode !== m.name && void changeMode(m.name)}
+            className={`h-6 rounded-[5px] text-[11px] font-medium border ${tel?.mode === m.name ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-110"}`}
+          >
+            {t(`mode.${m.name}`, { defaultValue: m.name })}
+          </button>
+        ))}
+      </div>
+      </Fold>
+      {!compact && (
+        <>
+          <Fold id="health" title={t("health.title")}>
+            <Health />
+          </Fold>
+          <Fold id="setup" title={t("setup.drawerTitle")}>
+          <div className="grid grid-cols-3 gap-1 px-3">
+            {CORE_SETUP_PAGES.filter((p) => p !== "failsafe").map((p) => (
+              <button key={p} className="btn h-6 text-[11px] px-1" onClick={() => openSetup(p)}>
+                {t(`setup.pages.${p}`)}
+              </button>
+            ))}
+          </div>
+          <div className="px-3 pt-3">
+            <ConfirmButton className="btn w-full" confirmText={confirm} onConfirm={() => run(core.reboot(), "actions.rebooting")}>
+              {t("actions.reboot")}
+            </ConfirmButton>
+          </div>
+          </Fold>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Modes shown as one-click buttons on the Fly screen; the rest are in the dropdown. */
+const QUICK_MODES = ["STABILIZE", "ALT_HOLD", "LOITER", "POSHOLD", "GUIDED", "AUTO", "RTL", "LAND", "BRAKE", "MANUAL", "FBWA", "CRUISE", "HOLD", "POSCTL", "ALTCTL", "MISSION"];
+
+const SENSOR_BITS: [number, string][] = [
+  [0x01, "gyro"],
+  [0x02, "accel"],
+  [0x04, "mag"],
+  [0x08, "baro"],
+  [0x20, "gps"],
+  [0x2000, "motors"],
+  [0x10000, "rc"],
+  [0x200000, "ahrs"],
+  [0x2000000, "battery"],
+];
+
+function Health() {
+  const { t } = useTranslation();
+  const tel = useApp((s) => s.t);
+  if (!tel) return <p className="px-3 text-xs text-dim">{t("hud.noVehicle")}</p>;
+  const vibe = Math.max(tel.vibe_x, tel.vibe_y, tel.vibe_z);
+  const ekf = Math.max(tel.ekf_vel_var, tel.ekf_pos_var, tel.ekf_hgt_var, tel.ekf_compass_var);
+  return (
+    <div className="px-3">
+      <div className="grid grid-cols-3 gap-1">
+        {SENSOR_BITS.filter(([b]) => tel.sensors_present & b).map(([b, k]) => {
+          const enabled = (tel.sensors_enabled & b) !== 0;
+          const healthy = (tel.sensors_health & b) !== 0;
+          const tone = !enabled ? "text-dim" : healthy ? "text-ok" : "text-bad";
+          return (
+            <span key={k} className={`text-[11px] px-1.5 py-0.5 rounded-sm bg-raised ${tone}`}>
+              {healthy || !enabled ? "✓" : "!"} {t(`health.sensor.${k}`)}
+            </span>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 text-xs mt-2 num">
+        <span className="text-dim">{t("health.ekf")}</span>
+        <span className={ekf < 0.5 ? "text-ok" : ekf < 0.8 ? "text-warn" : "text-bad"}>{ekf.toFixed(2)}</span>
+        <span className="text-dim">{t("health.vibe")}</span>
+        <span className={vibe < 30 ? "text-ok" : vibe < 60 ? "text-warn" : "text-bad"}>
+          {tel.vibe_x.toFixed(1)} / {tel.vibe_y.toFixed(1)} / {tel.vibe_z.toFixed(1)}
+        </span>
+        <span className="text-dim">{t("health.cpu")}</span>
+        <span>{tel.cpu_load.toFixed(0)}%</span>
+        <span className="text-dim">{t("health.link")}</span>
+        <span>
+          {tel.link_msgs_per_s.toFixed(0)}/s · {t("health.loss", { pct: tel.link_loss_pct.toFixed(1) })}
+        </span>
+      </div>
+    </div>
+  );
+}

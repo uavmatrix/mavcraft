@@ -1,0 +1,13 @@
+{
+  "title": "Có phiên bản mới",
+  "body": "{{appName}} {{version}} đã có sẵn. Bạn đang dùng {{current}}.",
+  "hint": "Bạn có thể cập nhật {{appName}} trong cài đặt ứng dụng.",
+  "dontShow": "Không hiện lại",
+  "open": "Mở cài đặt ứng dụng",
+  "close": "Đóng",
+  "updateNow": "Cập nhật ngay",
+  "downloading": "Đang tải…",
+  "downloadingPct": "Đang tải… {{pct}}%",
+  "installing": "Đang cài đặt, {{appName}} sẽ khởi động lại…",
+  "armed": "Không thể cập nhật khi phương tiện đang armed. Hãy disarm trước, hoặc cập nhật sau khi hạ cánh."
+}

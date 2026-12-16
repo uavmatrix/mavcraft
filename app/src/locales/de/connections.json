@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} wartend",
+  "lost": "{{count}} verloren",
+  "armed": "{{count}} scharf",
+  "disconnectAll": "Alle trennen",
+  "filter": "Fahrzeuge filtern",
+  "noMatch": "Kein Fahrzeug passt",
+  "cameras": "Kameras",
+  "more": "Mehr",
+  "copyId": "Connect-ID kopieren",
+  "link": "Verbindung",
+  "route": "Weg",
+  "sysid": "System {{sysid}}",
+  "loss": "{{pct}} % Verlust",
+  "rename": "Umbenennen",
+  "renameHint": "Zum Umbenennen doppelklicken",
+  "linkCount_one": "{{count}} Verbindung",
+  "linkCount_other": "{{count}} Verbindungen",
+  "waitingMany": "Verbindungen offen, warte auf Fahrzeuge…"
+}

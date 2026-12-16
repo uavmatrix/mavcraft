@@ -1,0 +1,1235 @@
+//! Raw RTP over UDP: H.264 (RFC 6184: single NAL, STAP-A, FU-A) and H.265
+//! (RFC 7798: single NAL, AP, FU). There is no SDP, so the codec is told
+//! from the NAL headers of the first packets.
+
+use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::sync::{Arc, Mutex, Weak};
+use std::time::{Duration, Instant};
+
+use tokio::net::UdpSocket;
+use tokio::sync::{broadcast, mpsc, watch};
+
+use crate::h264::{self, NAL_AUD, NAL_IDR, NAL_PPS, NAL_SPS};
+use crate::h265;
+use crate::{VideoError, VideoEvent};
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Codec {
+    H264,
+    H265,
+}
+
+/// Tell the codec from one RTP payload, if it is clear. H.265 NAL headers
+/// are two bytes with layer 0 and temporal id 1 (`xx 01`); the first bytes
+/// matched here (VPS, SPS, PPS, AP, FU, TRAIL_R) are never used in H.264.
+fn sniff(payload: &[u8]) -> Option<Codec> {
+    let (&a, &b) = (payload.first()?, payload.get(1)?);
+    if b == 0x01 && matches!(a, 0x02 | 0x40 | 0x42 | 0x44 | 0x60 | 0x62) {
+        return Some(Codec::H265);
+    }
+    (a & 0x80 == 0 && matches!(a & 0x1f, 1 | 5 | 7 | 8 | 24 | 28)).then_some(Codec::H264)
+}
+
+/// Assembles RTP packets into access units in AVC/HVCC (length-prefixed) format.
+#[derive(Default)]
+pub struct H264Depacketizer {
+    codec: Option<Codec>,
+    vps: Option<Vec<u8>>,
+    sps: Option<Vec<u8>>,
+    pps: Option<Vec<u8>>,
+    config_sent_for: Option<(Vec<u8>, Vec<u8>, Vec<u8>)>,
+    nals: Vec<Vec<u8>>,
+    fu: Option<Vec<u8>>,
+    ts: Option<u32>,
+    first_ts: Option<u32>,
+    last_seq: Option<u16>,
+    damaged: bool,
+    waiting_for_key: bool,
+}
+
+impl H264Depacketizer {
+    pub fn new() -> Self {
+        Self {
+            waiting_for_key: true,
+            ..Default::default()
+        }
+    }
+
+    /// Feed one UDP datagram. Returns events to send (config and/or frames).
+    pub fn push(&mut self, pkt: &[u8]) -> Vec<VideoEvent> {
+        let mut out = Vec::new();
+        let Some((hdr_len, marker, seq, ts)) = parse_rtp(pkt) else {
+            return out;
+        };
+        if let Some(last) = self.last_seq {
+            if seq != last.wrapping_add(1) {
+                self.damaged = true;
+                self.fu = None;
+            }
+        }
+        self.last_seq = Some(seq);
+        if self.ts.is_some_and(|t| t != ts) {
+            // New timestamp without a marker on the previous AU: flush it.
+            self.flush(&mut out);
+        }
+        self.ts = Some(ts);
+        let payload = &pkt[hdr_len..];
+        if payload.is_empty() {
+            return out;
+        }
+        if self.codec.is_none() {
+            self.codec = sniff(payload);
+        }
+        match self.codec {
+            None => return out,
+            Some(Codec::H265) => {
+                self.push_h265(payload);
+                if marker {
+                    self.flush(&mut out);
+                }
+                return out;
+            }
+            Some(Codec::H264) => {}
+        }
+        match payload[0] & 0x1f {
+            1..=23 => self.add_nal(payload.to_vec()),
+            24 => {
+                // STAP-A
+                let mut p = &payload[1..];
+                while p.len() > 2 {
+                    let n = u16::from_be_bytes([p[0], p[1]]) as usize;
+                    if n == 0 || p.len() < 2 + n {
+                        break;
+                    }
+                    self.add_nal(p[2..2 + n].to_vec());
+                    p = &p[2 + n..];
+                }
+            }
+            28 if payload.len() > 2 => {
+                // FU-A
+                let (ind, fh) = (payload[0], payload[1]);
+                let start = fh & 0x80 != 0;
+                let end = fh & 0x40 != 0;
+                if start {
+                    let mut nal = vec![(ind & 0xe0) | (fh & 0x1f)];
+                    nal.extend_from_slice(&payload[2..]);
+                    self.fu = Some(nal);
+                } else if let Some(f) = self.fu.as_mut() {
+                    f.extend_from_slice(&payload[2..]);
+                }
+                if end {
+                    if let Some(nal) = self.fu.take() {
+                        self.add_nal(nal);
+                    }
+                }
+            }
+            _ => {}
+        }
+        if marker {
+            self.flush(&mut out);
+        }
+        out
+    }
+
+    /// Feed one whole access unit, as NAL units without start codes (from
+    /// MPEG-TS), with its 90 kHz timestamp. `damaged` marks one that lost
+    /// data on the way.
+    pub(crate) fn push_au(
+        &mut self,
+        codec: Codec,
+        nals: Vec<Vec<u8>>,
+        ts: u32,
+        damaged: bool,
+    ) -> Vec<VideoEvent> {
+        let mut out = Vec::new();
+        if self.codec != Some(codec) {
+            *self = Self::new();
+            self.codec = Some(codec);
+        }
+        self.ts = Some(ts);
+        self.damaged |= damaged;
+        for n in nals {
+            self.add_nal(n);
+        }
+        self.flush(&mut out);
+        out
+    }
+
+    /// RFC 7798 payloads (no DONL: sprop-max-don-diff is 0 for live senders).
+    fn push_h265(&mut self, payload: &[u8]) {
+        if payload.len() < 3 {
+            return;
+        }
+        match h265::nal_type(payload) {
+            0..=47 => self.add_nal(payload.to_vec()),
+            48 => {
+                // Aggregation packet
+                let mut p = &payload[2..];
+                while p.len() > 2 {
+                    let n = u16::from_be_bytes([p[0], p[1]]) as usize;
+                    if n == 0 || p.len() < 2 + n {
+                        break;
+                    }
+                    self.add_nal(p[2..2 + n].to_vec());
+                    p = &p[2 + n..];
+                }
+            }
+            49 => {
+                // Fragmentation unit
+                let fh = payload[2];
+                if fh & 0x80 != 0 {
+                    let mut nal = vec![(payload[0] & 0x81) | ((fh & 0x3f) << 1), payload[1]];
+                    nal.extend_from_slice(&payload[3..]);
+                    self.fu = Some(nal);
+                } else if let Some(f) = self.fu.as_mut() {
+                    f.extend_from_slice(&payload[3..]);
+                }
+                if fh & 0x40 != 0 {
+                    if let Some(nal) = self.fu.take() {
+                        self.add_nal(nal);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn is_param(&self, nal: &[u8]) -> bool {
+        match self.codec {
+            Some(Codec::H265) => matches!(
+                h265::nal_type(nal),
+                h265::NAL_VPS | h265::NAL_SPS | h265::NAL_PPS
+            ),
+            _ => matches!(h264::nal_type(nal), NAL_SPS | NAL_PPS),
+        }
+    }
+
+    fn is_key(&self, nal: &[u8]) -> bool {
+        match self.codec {
+            Some(Codec::H265) => h265::is_key(h265::nal_type(nal)),
+            _ => h264::nal_type(nal) == NAL_IDR,
+        }
+    }
+
+    fn add_nal(&mut self, nal: Vec<u8>) {
+        if self.codec == Some(Codec::H265) {
+            match h265::nal_type(&nal) {
+                h265::NAL_VPS => self.vps = Some(nal.clone()),
+                h265::NAL_SPS => self.sps = Some(nal.clone()),
+                h265::NAL_PPS => self.pps = Some(nal.clone()),
+                h265::NAL_AUD => return,
+                _ => {}
+            }
+            self.nals.push(nal);
+            return;
+        }
+        match h264::nal_type(&nal) {
+            NAL_SPS => self.sps = Some(nal.clone()),
+            NAL_PPS => self.pps = Some(nal.clone()),
+            NAL_AUD => return,
+            _ => {}
+        }
+        self.nals.push(nal);
+    }
+
+    fn flush(&mut self, out: &mut Vec<VideoEvent>) {
+        if self.nals.is_empty() {
+            return;
+        }
+        let nals = std::mem::take(&mut self.nals);
+        let ts = self.ts.unwrap_or(0);
+        let damaged = std::mem::replace(&mut self.damaged, false);
+        let key = nals.iter().any(|n| self.is_key(n));
+        if damaged && !key {
+            // A broken reference frame would smear until the next keyframe.
+            self.waiting_for_key = true;
+            return;
+        }
+        let h265 = self.codec == Some(Codec::H265);
+        let vps = if h265 {
+            self.vps.clone()
+        } else {
+            Some(Vec::new())
+        };
+        if let (Some(vps), Some(sps), Some(pps)) = (vps, &self.sps, &self.pps) {
+            let set = (vps, sps.clone(), pps.clone());
+            if self.config_sent_for.as_ref() != Some(&set) {
+                let ((w, h), codec, description) = if h265 {
+                    (
+                        h265::sps_dimensions(sps),
+                        h265::codec_string(sps),
+                        h265::hvcc(&set.0, sps, pps),
+                    )
+                } else {
+                    (
+                        h264::sps_dimensions(sps),
+                        h264::codec_string(sps),
+                        h264::avcc_from_sps_pps(sps, pps),
+                    )
+                };
+                out.push(VideoEvent::Config {
+                    codec,
+                    description,
+                    width: w,
+                    height: h,
+                });
+                self.config_sent_for = Some(set);
+            }
+        }
+        if self.config_sent_for.is_none() || (self.waiting_for_key && !key) {
+            return;
+        }
+        self.waiting_for_key = false;
+        let mut data = Vec::with_capacity(nals.iter().map(|n| n.len() + 4).sum());
+        for n in nals.iter().filter(|n| !self.is_param(n)) {
+            data.extend_from_slice(&(n.len() as u32).to_be_bytes());
+            data.extend_from_slice(n);
+        }
+        let first = *self.first_ts.get_or_insert(ts);
+        let timestamp_us = (ts.wrapping_sub(first) as i64) * 1_000_000 / 90_000;
+        out.push(VideoEvent::Frame {
+            key,
+            timestamp_us,
+            data,
+        });
+    }
+}
+
+/// Returns (header length, marker, sequence, timestamp).
+fn parse_rtp(p: &[u8]) -> Option<(usize, bool, u16, u32)> {
+    if p.len() < 12 || p[0] >> 6 != 2 {
+        return None;
+    }
+    let cc = (p[0] & 0x0f) as usize;
+    let ext = p[0] & 0x10 != 0;
+    let padding = p[0] & 0x20 != 0;
+    let marker = p[1] & 0x80 != 0;
+    let seq = u16::from_be_bytes([p[2], p[3]]);
+    let ts = u32::from_be_bytes([p[4], p[5], p[6], p[7]]);
+    let mut len = 12 + cc * 4;
+    if ext {
+        if p.len() < len + 4 {
+            return None;
+        }
+        let words = u16::from_be_bytes([p[len + 2], p[len + 3]]) as usize;
+        len += 4 + words * 4;
+    }
+    if padding {
+        let pad = *p.last()? as usize;
+        if p.len() < len + pad {
+            return None;
+        }
+        // Caller slices from len; trailing padding is tolerated by the decoder.
+    }
+    (p.len() >= len).then_some((len, marker, seq, ts))
+}
+
+/// After this long without packets the sender shown counts as gone, and the
+/// next sender on the port takes over.
+const SILENT: Duration = Duration::from_millis(1500);
+/// A sender quiet for this long is no longer listed as sending.
+const GONE: Duration = Duration::from_secs(5);
+
+/// Which sender a UDP stream shows. Several companions can push RTP to the
+/// same port (two vehicles that both default to the ground station's 5600);
+/// mixing their packets makes the picture flip between cameras at every
+/// keyframe. One sender is shown, the rest are dropped and reported.
+#[derive(Default)]
+pub(crate) struct Senders {
+    current: Option<SocketAddr>,
+    ssrc: Option<u32>,
+    seen: Vec<(SocketAddr, Instant)>,
+    reported: Option<(String, Vec<String>)>,
+    next_report: Option<Instant>,
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) enum Verdict {
+    /// From the sender shown.
+    Take,
+    /// From a new sender shown from now on (or the same one restarted):
+    /// start the picture over.
+    Switched,
+    /// From another sender.
+    Drop,
+}
+
+/// True if `want` (an address or `ip:port`) names `from`.
+fn names(want: &str, from: SocketAddr) -> bool {
+    want == from.ip().to_string() || want == from.to_string()
+}
+
+impl Senders {
+    /// Decide what to do with a packet from `from` with RTP SSRC `ssrc`.
+    /// `want` is the sender the user picked, if any.
+    pub(crate) fn accept(
+        &mut self,
+        from: SocketAddr,
+        ssrc: u32,
+        want: Option<&str>,
+        now: Instant,
+    ) -> Verdict {
+        let last_current = self
+            .current
+            .and_then(|c| self.seen.iter().find(|s| s.0 == c).map(|s| s.1));
+        match self.seen.iter_mut().find(|s| s.0 == from) {
+            Some(s) => s.1 = now,
+            None => self.seen.push((from, now)),
+        }
+        if self.current == Some(from) {
+            if self.ssrc != Some(ssrc) {
+                // The sender restarted its stream.
+                self.ssrc = Some(ssrc);
+                return Verdict::Switched;
+            }
+            return Verdict::Take;
+        }
+        let stale = last_current.is_none_or(|t| now.duration_since(t) > SILENT);
+        let wanted = want.is_some_and(|w| names(w, from));
+        let current_wanted = match (want, self.current) {
+            (Some(w), Some(c)) => names(w, c),
+            _ => false,
+        };
+        if stale || (wanted && !current_wanted) {
+            if stale {
+                // The sender shown went quiet and another took over: most
+                // likely the same vehicle on a new network (its address
+                // changed), so the old one is gone, not a second camera.
+                self.seen
+                    .retain(|s| s.0 == from || now.duration_since(s.1) <= SILENT);
+            }
+            self.current = Some(from);
+            self.ssrc = Some(ssrc);
+            self.next_report = None;
+            return Verdict::Switched;
+        }
+        Verdict::Drop
+    }
+
+    /// The senders to tell the UI about, when that changed: JSON with the
+    /// sender shown and every sender heard lately. Checked twice a second.
+    pub(crate) fn report(&mut self, port: u16, now: Instant) -> Option<String> {
+        if self.next_report.is_some_and(|t| now < t) {
+            return None;
+        }
+        self.next_report = Some(now + Duration::from_millis(500));
+        self.seen.retain(|s| now.duration_since(s.1) <= GONE);
+        let label = |a: SocketAddr, seen: &[(SocketAddr, Instant)]| {
+            // The address alone, unless one host sends more than one stream.
+            if seen.iter().filter(|s| s.0.ip() == a.ip()).count() > 1 {
+                a.to_string()
+            } else {
+                a.ip().to_string()
+            }
+        };
+        let mut all: Vec<String> = self.seen.iter().map(|s| label(s.0, &self.seen)).collect();
+        all.sort();
+        let shown = self
+            .current
+            .map(|c| label(c, &self.seen))
+            .unwrap_or_default();
+        let now_state = (shown, all);
+        let several = now_state.1.len() > 1;
+        let was_several = self.reported.as_ref().is_some_and(|r| r.1.len() > 1);
+        if self.reported.as_ref() == Some(&now_state) || (!several && !was_several) {
+            return None;
+        }
+        let detail = serde_json::json!({
+            "port": port,
+            "shown": now_state.0,
+            "sources": now_state.1,
+        })
+        .to_string();
+        self.reported = Some(now_state);
+        Some(detail)
+    }
+}
+
+/// How long a new stream waits for its port to come free.
+const PORT_FREE_WAIT: Duration = Duration::from_secs(2);
+
+/// Bind `host:port`, waiting up to `wait` while it is in use. When a view
+/// moves (for example the Fly view's swap button), the new stream starts
+/// before the old one on the same port has let go of it.
+async fn bind_port(host: &str, port: u16, wait: Duration) -> std::io::Result<UdpSocket> {
+    let until = Instant::now() + wait;
+    loop {
+        match UdpSocket::bind((host, port)).await {
+            Err(e) if e.kind() == std::io::ErrorKind::AddrInUse && Instant::now() < until => {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            r => return r,
+        }
+    }
+}
+
+// ------------------------------------------------------------ shared ports
+
+/// One packet heard on a shared port, or the reason the port stopped.
+#[derive(Clone)]
+enum Heard {
+    Packet(SocketAddr, Arc<[u8]>),
+    Failed(String),
+}
+
+/// Packets a slow view may fall behind by before it skips ahead (about two
+/// seconds of 1080p video).
+const HUB_BACKLOG: usize = 4096;
+
+/// One UDP port, shared by every view that receives on it. Several vehicles
+/// can send to the same port; each view shows one of them, so a sender can
+/// be opened in a view of its own (`udp://0.0.0.0:5600?from=10.0.0.2`)
+/// while the port's main view shows the others.
+struct Hub {
+    tx: broadcast::Sender<Heard>,
+    /// Senders that have a view of their own, by name (address or
+    /// `ip:port`), with how many views show each. The port's other views
+    /// leave them out.
+    pinned: Mutex<HashMap<String, usize>>,
+    /// The receive task; the socket is freed when the last view lets go.
+    task: tokio::task::AbortHandle,
+    failed: std::sync::atomic::AtomicBool,
+}
+
+impl Drop for Hub {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+impl Hub {
+    fn is_pinned(&self, from: SocketAddr) -> bool {
+        let p = self.pinned.lock().unwrap();
+        !p.is_empty() && p.keys().any(|w| names(w, from))
+    }
+}
+
+type HubKey = (String, u16);
+
+fn hubs() -> &'static Mutex<HashMap<HubKey, Weak<Hub>>> {
+    static HUBS: std::sync::OnceLock<Mutex<HashMap<HubKey, Weak<Hub>>>> =
+        std::sync::OnceLock::new();
+    HUBS.get_or_init(Default::default)
+}
+
+/// Opening ports one at a time, so two views starting together share one socket.
+fn opening() -> &'static tokio::sync::Mutex<()> {
+    static OPENING: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
+    OPENING.get_or_init(Default::default)
+}
+
+fn live_hub(key: &HubKey) -> Option<Arc<Hub>> {
+    hubs()
+        .lock()
+        .unwrap()
+        .get(key)
+        .and_then(Weak::upgrade)
+        .filter(|h| !h.failed.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// The hub for `host:port`, opening the port if no view has it open.
+async fn hub(host: &str, port: u16) -> std::io::Result<Arc<Hub>> {
+    let key = (host.to_string(), port);
+    if let Some(h) = live_hub(&key) {
+        return Ok(h);
+    }
+    let _one = opening().lock().await;
+    if let Some(h) = live_hub(&key) {
+        return Ok(h);
+    }
+    let sock = match host.parse::<std::net::IpAddr>() {
+        // Multicast: listen on the port and join the group.
+        Ok(std::net::IpAddr::V4(g)) if g.is_multicast() => {
+            let s = bind_port("0.0.0.0", port, PORT_FREE_WAIT).await?;
+            s.join_multicast_v4(g, std::net::Ipv4Addr::UNSPECIFIED)?;
+            s
+        }
+        Ok(std::net::IpAddr::V6(g)) if g.is_multicast() => {
+            let s = bind_port("::", port, PORT_FREE_WAIT).await?;
+            s.join_multicast_v6(&g, 0)?;
+            s
+        }
+        _ => bind_port(host, port, PORT_FREE_WAIT).await?,
+    };
+    let (tx, _) = broadcast::channel(HUB_BACKLOG);
+    let task_tx = tx.clone();
+    let task = tokio::spawn(async move {
+        let mut buf = vec![0u8; 65536];
+        let mut resets = 0u32;
+        loop {
+            match sock.recv_from(&mut buf).await {
+                Ok((n, from)) => {
+                    resets = 0;
+                    let _ = task_tx.send(Heard::Packet(from, Arc::from(&buf[..n])));
+                }
+                // Windows reports an ICMP "port unreachable" for an earlier
+                // send as an error on the next receive; the socket is fine.
+                Err(e) if e.kind() == std::io::ErrorKind::ConnectionReset && resets < 100 => {
+                    resets += 1;
+                }
+                Err(e) => {
+                    let _ = task_tx.send(Heard::Failed(e.to_string()));
+                    return;
+                }
+            }
+        }
+    })
+    .abort_handle();
+    let h = Arc::new(Hub {
+        tx,
+        pinned: Mutex::new(HashMap::new()),
+        task,
+        failed: false.into(),
+    });
+    let mut all = hubs().lock().unwrap();
+    all.retain(|_, w| w.strong_count() > 0);
+    all.insert(key, Arc::downgrade(&h));
+    Ok(h)
+}
+
+/// Marks a sender as shown in a view of its own while alive.
+struct Pin {
+    hub: Arc<Hub>,
+    name: String,
+}
+
+impl Pin {
+    fn new(hub: Arc<Hub>, name: &str) -> Self {
+        *hub.pinned
+            .lock()
+            .unwrap()
+            .entry(name.to_string())
+            .or_default() += 1;
+        Pin {
+            hub,
+            name: name.to_string(),
+        }
+    }
+}
+
+impl Drop for Pin {
+    fn drop(&mut self) {
+        let mut p = self.hub.pinned.lock().unwrap();
+        if let Some(n) = p.get_mut(&self.name) {
+            *n -= 1;
+            if *n == 0 {
+                p.remove(&self.name);
+            }
+        }
+    }
+}
+
+/// The sender a URL shows on its own: `udp://0.0.0.0:5600?from=10.0.0.2`
+/// (an address, or `ip:port` when one host sends more than one stream).
+pub fn pinned_sender(url: &url::Url) -> Option<String> {
+    url.query_pairs()
+        .find(|(k, _)| k == "from")
+        .map(|(_, v)| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+/// Receive raw RTP on the URL's port. `pick` names the sender to show when
+/// several send there (an address, or `ip:port`); `None` keeps the first.
+/// A URL with `?from=` shows only that sender, and the port's other views
+/// leave it out.
+pub async fn run_udp(
+    url: &url::Url,
+    tx: mpsc::Sender<VideoEvent>,
+    mut pick: watch::Receiver<Option<String>>,
+) -> Result<(), VideoError> {
+    let port = url.port().unwrap_or(5600);
+    let host = match url.host_str() {
+        Some(h) if !h.is_empty() => h.trim_matches(['[', ']']).to_string(),
+        _ => "0.0.0.0".to_string(),
+    };
+    let only = pinned_sender(url);
+    let hub = hub(&host, port)
+        .await
+        .map_err(|e| VideoError::Source(e.to_string()))?;
+    let mut rx = hub.tx.subscribe();
+    let _pin = only.as_deref().map(|w| Pin::new(hub.clone(), w));
+    let _ = tx
+        .send(VideoEvent::Status {
+            code: "video.waiting",
+            detail: Some(match &only {
+                Some(w) => format!("udp {port} from {w}"),
+                None => format!("udp {port}"),
+            }),
+        })
+        .await;
+    let mut d = Depack::None;
+    let mut senders = Senders::default();
+    let mut want = match &only {
+        Some(w) => Some(w.clone()),
+        None => pick.borrow_and_update().clone(),
+    };
+    let mut playing = false;
+    let mut stats = crate::stats::LinkStats::new("udp", Instant::now());
+    loop {
+        let (from, pkt) = match rx.recv().await {
+            Ok(Heard::Packet(from, pkt)) => (from, pkt),
+            Ok(Heard::Failed(e)) => {
+                hub.failed.store(true, std::sync::atomic::Ordering::Relaxed);
+                return Err(VideoError::Source(e));
+            }
+            // Fell behind: the depacketiser treats the gap as packet loss.
+            Err(broadcast::error::RecvError::Lagged(_)) => continue,
+            Err(broadcast::error::RecvError::Closed) => {
+                return Err(VideoError::Source("port closed".into()))
+            }
+        };
+        let pkt = &pkt[..];
+        let Some(format) = Format::of(pkt) else {
+            continue;
+        };
+        match &only {
+            Some(w) if !names(w, from) => continue,
+            None if hub.is_pinned(from) => continue,
+            _ => {}
+        }
+        if only.is_none() && pick.has_changed().unwrap_or(false) {
+            want = pick.borrow_and_update().clone();
+        }
+        // Plain TS has no SSRC; the sender's address tells streams apart.
+        let ssrc = match format {
+            Format::Ts => 0,
+            _ => u32::from_be_bytes([pkt[8], pkt[9], pkt[10], pkt[11]]),
+        };
+        let now = Instant::now();
+        let verdict = senders.accept(from, ssrc, want.as_deref(), now);
+        if let Some(detail) = senders.report(port, now) {
+            let ev = VideoEvent::Status {
+                code: "video.sources",
+                detail: Some(detail),
+            };
+            if tx.send(ev).await.is_err() {
+                return Ok(());
+            }
+        }
+        match verdict {
+            Verdict::Drop => continue,
+            Verdict::Switched => {
+                d = Depack::None;
+                stats.restart();
+            }
+            Verdict::Take => {}
+        }
+        if !d.fits(format) {
+            // First packet, or the sender changed what it sends.
+            d = Depack::new(format);
+            stats.restart();
+            stats.transport(match format {
+                Format::Rtp => "udp",
+                Format::RtpTs => "udp/rtp-ts",
+                Format::Ts => "udp/ts",
+            });
+        }
+        stats.from(from.to_string());
+        let events = match (&mut d, format) {
+            (Depack::Rtp(d), _) => {
+                let seq = u16::from_be_bytes([pkt[2], pkt[3]]);
+                let ts = u32::from_be_bytes([pkt[4], pkt[5], pkt[6], pkt[7]]);
+                stats.packet(pkt.len(), seq, ts, now);
+                d.push(pkt)
+            }
+            (Depack::Ts(d), Format::RtpTs) => {
+                let seq = u16::from_be_bytes([pkt[2], pkt[3]]);
+                let ts = u32::from_be_bytes([pkt[4], pkt[5], pkt[6], pkt[7]]);
+                stats.packet(pkt.len(), seq, ts, now);
+                d.push(crate::ts::rtp_ts_payload(pkt).unwrap_or_default())
+            }
+            (Depack::Ts(d), _) => {
+                let ev = d.push(pkt);
+                stats.datagram(pkt.len(), d.take_lost());
+                for e in &ev {
+                    if let VideoEvent::Frame { timestamp_us, .. } = e {
+                        stats.arrived((*timestamp_us * 9 / 100) as u32, now);
+                    }
+                }
+                ev
+            }
+            (Depack::None, _) => Vec::new(),
+        };
+        if let Some(ev) = stats.take(now) {
+            if tx.send(ev).await.is_err() {
+                return Ok(());
+            }
+        }
+        for ev in events {
+            if !playing && matches!(ev, VideoEvent::Frame { .. }) {
+                playing = true;
+                let _ = tx
+                    .send(VideoEvent::Status {
+                        code: "video.playing",
+                        detail: None,
+                    })
+                    .await;
+            }
+            match ev {
+                VideoEvent::Frame { .. } => match tx.try_send(ev) {
+                    Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
+                    Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+                },
+                other => {
+                    if tx.send(other).await.is_err() {
+                        return Ok(());
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What a UDP port receives, told from each datagram.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Format {
+    /// RTP with H.264/H.265 payloads.
+    Rtp,
+    /// RTP carrying MPEG-TS (payload type 33).
+    RtpTs,
+    /// Plain MPEG-TS datagrams.
+    Ts,
+}
+
+impl Format {
+    pub(crate) fn of(pkt: &[u8]) -> Option<Format> {
+        if crate::ts::is_ts(pkt) {
+            Some(Format::Ts)
+        } else if pkt.len() >= 12 && pkt[0] >> 6 == 2 {
+            Some(if crate::ts::rtp_ts_payload(pkt).is_some() {
+                Format::RtpTs
+            } else {
+                Format::Rtp
+            })
+        } else {
+            None
+        }
+    }
+}
+
+enum Depack {
+    None,
+    Rtp(H264Depacketizer),
+    Ts(crate::ts::TsDemuxer),
+}
+
+impl Depack {
+    fn new(f: Format) -> Self {
+        match f {
+            Format::Rtp => Depack::Rtp(H264Depacketizer::new()),
+            Format::RtpTs | Format::Ts => Depack::Ts(crate::ts::TsDemuxer::new()),
+        }
+    }
+
+    fn fits(&self, f: Format) -> bool {
+        matches!(
+            (self, f),
+            (Depack::Rtp(_), Format::Rtp) | (Depack::Ts(_), Format::RtpTs | Format::Ts)
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rtp(seq: u16, ts: u32, marker: bool, payload: &[u8]) -> Vec<u8> {
+        let mut p = vec![0x80, if marker { 0x80 | 96 } else { 96 }];
+        p.extend_from_slice(&seq.to_be_bytes());
+        p.extend_from_slice(&ts.to_be_bytes());
+        p.extend_from_slice(&[0, 0, 0, 1]);
+        p.extend_from_slice(payload);
+        p
+    }
+
+    #[test]
+    fn stap_and_fu() {
+        let sps = [0x67u8, 0x42, 0xc0, 0x1f, 0xda];
+        let pps = [0x68u8, 0xce, 0x3c, 0x80];
+        let mut d = H264Depacketizer::new();
+        // STAP-A with SPS + PPS
+        let mut stap = vec![24u8];
+        for n in [&sps[..], &pps[..]] {
+            stap.extend_from_slice(&(n.len() as u16).to_be_bytes());
+            stap.extend_from_slice(n);
+        }
+        assert!(d.push(&rtp(1, 1000, false, &stap)).is_empty());
+        // IDR in two FU-A fragments
+        let ev = d.push(&rtp(2, 1000, false, &[0x7c, 0x85, 1, 2, 3]));
+        assert!(ev.is_empty());
+        let ev = d.push(&rtp(3, 1000, true, &[0x7c, 0x45, 4, 5]));
+        assert_eq!(ev.len(), 2);
+        assert!(matches!(&ev[0], VideoEvent::Config { codec, .. } if codec == "avc1.42c01f"));
+        match &ev[1] {
+            VideoEvent::Frame { key, data, .. } => {
+                assert!(key);
+                assert_eq!(data, &[0, 0, 0, 6, 0x65, 1, 2, 3, 4, 5]);
+            }
+            _ => panic!(),
+        }
+        // A P frame after a lost packet is dropped until the next IDR.
+        assert!(d.push(&rtp(5, 4000, true, &[0x41, 9, 9])).is_empty());
+        let ev = d.push(&rtp(6, 7000, true, &[0x65, 1]));
+        assert!(matches!(&ev[0], VideoEvent::Frame { key: true, .. }));
+    }
+
+    #[test]
+    fn h265_ap_and_fu() {
+        let vps = [0x40u8, 0x01, 0x0c];
+        let sps = crate::h265::tests_sps();
+        let pps = [0x44u8, 0x01, 0xc1];
+        let mut d = H264Depacketizer::new();
+        // AP with VPS + SPS + PPS
+        let mut ap = vec![0x60u8, 0x01];
+        for n in [&vps[..], &sps[..], &pps[..]] {
+            ap.extend_from_slice(&(n.len() as u16).to_be_bytes());
+            ap.extend_from_slice(n);
+        }
+        assert!(d.push(&rtp(1, 1000, false, &ap)).is_empty());
+        // IDR_W_RADL (19) in two FUs
+        assert!(d
+            .push(&rtp(2, 1000, false, &[0x62, 0x01, 0x80 | 19, 1, 2]))
+            .is_empty());
+        let ev = d.push(&rtp(3, 1000, true, &[0x62, 0x01, 0x40 | 19, 3]));
+        assert_eq!(ev.len(), 2);
+        match &ev[0] {
+            VideoEvent::Config {
+                codec,
+                width,
+                height,
+                ..
+            } => {
+                assert!(codec.starts_with("hvc1.1."), "{codec}");
+                assert_eq!((*width, *height), (1920, 1080));
+            }
+            _ => panic!(),
+        }
+        match &ev[1] {
+            VideoEvent::Frame { key, data, .. } => {
+                assert!(key);
+                assert_eq!(data, &[0, 0, 0, 5, 19 << 1, 0x01, 1, 2, 3]);
+            }
+            _ => panic!(),
+        }
+    }
+    #[tokio::test]
+    async fn bind_waits_for_the_port_to_come_free() {
+        let old = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let port = old.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            drop(old);
+        });
+        let s = bind_port("127.0.0.1", port, Duration::from_secs(2))
+            .await
+            .unwrap();
+        assert_eq!(s.local_addr().unwrap().port(), port);
+    }
+
+    #[tokio::test]
+    async fn bind_gives_up_on_a_port_that_stays_in_use() {
+        let old = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let port = old.local_addr().unwrap().port();
+        let e = bind_port("127.0.0.1", port, Duration::from_millis(200))
+            .await
+            .unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::AddrInUse);
+    }
+
+    /// One camera pushing RTP H.264 to `port`: SPS/PPS + IDR, then P frames.
+    async fn camera(port: u16, sps: &'static [u8], ms: u64) {
+        let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let pps = [0x68u8, 0xce, 0x3c, 0x80];
+        let (mut seq, mut ts) = (0u16, 0u32);
+        for i in 0..200u32 {
+            let mut pkts = Vec::new();
+            if i % 10 == 0 {
+                let mut stap = vec![24u8];
+                for n in [sps, &pps[..]] {
+                    stap.extend_from_slice(&(n.len() as u16).to_be_bytes());
+                    stap.extend_from_slice(n);
+                }
+                pkts.push((false, stap));
+                pkts.push((true, vec![0x65, 1, 2, 3]));
+            } else {
+                pkts.push((true, vec![0x41, 4, 5, 6]));
+            }
+            for (m, pl) in pkts {
+                seq = seq.wrapping_add(1);
+                let _ = s.send_to(&rtp(seq, ts, m, &pl), ("127.0.0.1", port)).await;
+            }
+            ts = ts.wrapping_add(3000);
+            tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+        }
+    }
+
+    /// Codecs of the configs a UDP stream on `port` delivers while two
+    /// cameras send to it, how many frames came through, and the last
+    /// `video.sources` report. `pick` is set to `pick_later` after 400 ms.
+    async fn two_cameras(
+        port: u16,
+        pick_later: Option<&str>,
+    ) -> (Vec<String>, usize, Option<String>) {
+        let (tx, mut rx) = mpsc::channel(64);
+        let url = url::Url::parse(&format!("udp://127.0.0.1:{port}")).unwrap();
+        let (pick_tx, pick) = watch::channel(None);
+        let run = tokio::spawn(async move { run_udp(&url, tx, pick).await });
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let a = tokio::spawn(camera(port, &[0x67, 0x42, 0xc0, 0x1f, 0xda], 5));
+        tokio::time::sleep(std::time::Duration::from_millis(12)).await;
+        let b = tokio::spawn(camera(port, &[0x67, 0x64, 0x00, 0x28, 0xac], 5));
+        let (mut codecs, mut frames, mut sources) = (Vec::new(), 0, None);
+        let start = tokio::time::Instant::now();
+        let end = start + std::time::Duration::from_millis(900);
+        let mut picked = pick_later.is_none();
+        while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
+            if !picked && start.elapsed() > std::time::Duration::from_millis(400) {
+                picked = true;
+                pick_tx.send_replace(pick_later.map(String::from));
+            }
+            match ev {
+                VideoEvent::Config { codec, .. } => codecs.push(codec),
+                VideoEvent::Frame { .. } => frames += 1,
+                VideoEvent::Status {
+                    code: "video.sources",
+                    detail,
+                } => sources = detail,
+                _ => {}
+            }
+        }
+        a.abort();
+        b.abort();
+        run.abort();
+        (codecs, frames, sources)
+    }
+
+    /// Two cameras sending to the same port must not take turns on screen.
+    #[tokio::test]
+    async fn two_senders_one_port_show_one_camera() {
+        let (codecs, frames, sources) = two_cameras(45_611, None).await;
+        assert_eq!(codecs, ["avc1.42c01f"], "{codecs:?}");
+        // Every frame of the first camera, not just its keyframes.
+        assert!(frames > 80, "frames {frames}");
+        let s: serde_json::Value =
+            serde_json::from_str(&sources.expect("sources reported")).unwrap();
+        assert_eq!(s["port"], 45_611);
+        assert_eq!(s["sources"].as_array().unwrap().len(), 2, "{s}");
+    }
+
+    /// Picking the other sender switches to it and stays there.
+    #[tokio::test]
+    async fn pick_the_other_sender() {
+        // Both cameras send from 127.0.0.1, so they are told apart by port.
+        let port = 45_613;
+        let (tx, mut rx) = mpsc::channel(64);
+        let url = url::Url::parse(&format!("udp://127.0.0.1:{port}")).unwrap();
+        let (pick_tx, pick) = watch::channel(None);
+        let run = tokio::spawn(async move { run_udp(&url, tx, pick).await });
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let a = tokio::spawn(camera(port, &[0x67, 0x42, 0xc0, 0x1f, 0xda], 5));
+        tokio::time::sleep(std::time::Duration::from_millis(12)).await;
+        let b = tokio::spawn(camera(port, &[0x67, 0x64, 0x00, 0x28, 0xac], 5));
+        let mut codecs = Vec::new();
+        let mut other = None;
+        let end = tokio::time::Instant::now() + std::time::Duration::from_millis(1200);
+        while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
+            match ev {
+                VideoEvent::Config { codec, .. } => codecs.push(codec),
+                VideoEvent::Status {
+                    code: "video.sources",
+                    detail: Some(d),
+                } if other.is_none() => {
+                    let s: serde_json::Value = serde_json::from_str(&d).unwrap();
+                    let shown = s["shown"].as_str().unwrap().to_string();
+                    let o = s["sources"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_str().unwrap().to_string())
+                        .find(|v| *v != shown)
+                        .unwrap();
+                    pick_tx.send_replace(Some(o.clone()));
+                    other = Some(o);
+                }
+                _ => {}
+            }
+        }
+        a.abort();
+        b.abort();
+        run.abort();
+        assert!(other.is_some(), "no sources report");
+        assert_eq!(codecs, ["avc1.42c01f", "avc1.640028"], "{codecs:?}");
+    }
+
+    /// Codecs each view's configs carry, and its last `video.sources` report.
+    async fn watch_view(
+        url: &str,
+        until: tokio::time::Instant,
+    ) -> (Vec<String>, usize, Option<String>) {
+        let (tx, mut rx) = mpsc::channel(64);
+        let url = url::Url::parse(url).unwrap();
+        let run = tokio::spawn(async move { run_udp(&url, tx, watch::channel(None).1).await });
+        let (mut codecs, mut frames, mut sources) = (Vec::new(), 0, None);
+        while let Ok(Some(ev)) = tokio::time::timeout_at(until, rx.recv()).await {
+            match ev {
+                VideoEvent::Config { codec, .. } => codecs.push(codec),
+                VideoEvent::Frame { .. } => frames += 1,
+                VideoEvent::Status {
+                    code: "video.sources",
+                    detail,
+                } => sources = detail,
+                _ => {}
+            }
+        }
+        run.abort();
+        (codecs, frames, sources)
+    }
+
+    /// One sender opened in a view of its own (`?from=`): that view shows
+    /// only it, and the port's main view moves on to the other sender.
+    #[tokio::test]
+    async fn a_sender_in_its_own_view() {
+        let port = 45_615;
+        let a = tokio::spawn(camera(port, &[0x67, 0x42, 0xc0, 0x1f, 0xda], 5));
+        tokio::time::sleep(std::time::Duration::from_millis(12)).await;
+        let b = tokio::spawn(camera(port, &[0x67, 0x64, 0x00, 0x28, 0xac], 5));
+        // Both cameras send from 127.0.0.1 (200 frames each); find their ports.
+        let probe = watch_view(
+            &format!("udp://127.0.0.1:{port}"),
+            tokio::time::Instant::now() + std::time::Duration::from_millis(700),
+        )
+        .await;
+        let s: serde_json::Value = serde_json::from_str(&probe.2.expect("sources")).unwrap();
+        let shown = s["shown"].as_str().unwrap().to_string();
+        let other = s["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .find(|v| *v != shown)
+            .unwrap();
+        let end = tokio::time::Instant::now() + std::time::Duration::from_millis(2500);
+        let own = tokio::spawn({
+            let url = format!("udp://127.0.0.1:{port}?from={other}");
+            async move { watch_view(&url, end).await }
+        });
+        let main = tokio::spawn({
+            let url = format!("udp://127.0.0.1:{port}");
+            async move { watch_view(&url, end).await }
+        });
+        let (own, main) = (own.await.unwrap(), main.await.unwrap());
+        a.abort();
+        b.abort();
+        // The probe showed the other camera, so the main view keeps it.
+        let probed = probe.0[0].clone();
+        assert_eq!(own.0.len(), 1, "own view {own:?}");
+        assert_ne!(own.0[0], probed, "own view {own:?}");
+        assert_eq!(main.0, [probed], "main view {main:?}");
+        assert!(own.1 > 50, "own view frames {}", own.1);
+        assert!(main.1 > 50, "main view frames {}", main.1);
+        // The main view never lists the sender that has its own view.
+        assert!(main.2.is_none(), "main view sources {:?}", main.2);
+    }
+
+    fn addr(s: &str) -> SocketAddr {
+        s.parse().unwrap()
+    }
+
+    /// The vehicle moves to another network (UAVcast interface failover):
+    /// the same stream arrives from a new address. It takes over without a
+    /// "several senders" notice.
+    #[test]
+    fn sender_address_change_is_not_a_second_camera() {
+        let (wifi, modem) = (addr("192.168.1.20:40000"), addr("100.64.0.7:40000"));
+        let t = Instant::now();
+        let ms = |n| t + Duration::from_millis(n);
+        let mut s = Senders::default();
+        assert_eq!(s.accept(wifi, 1, None, t), Verdict::Switched);
+        assert_eq!(s.report(5600, t), None);
+        assert_eq!(s.accept(wifi, 1, None, ms(100)), Verdict::Take);
+        assert_eq!(s.accept(modem, 1, None, ms(1700)), Verdict::Switched);
+        assert_eq!(s.report(5600, ms(1700)), None);
+        assert_eq!(s.accept(modem, 1, None, ms(1720)), Verdict::Take);
+        assert_eq!(s.report(5600, ms(2300)), None);
+    }
+
+    #[test]
+    fn senders_keep_one_and_fail_over() {
+        let (a, b) = (addr("10.0.0.1:4000"), addr("10.0.0.2:4000"));
+        let t = Instant::now();
+        let ms = |n| t + Duration::from_millis(n);
+        let mut s = Senders::default();
+        assert_eq!(s.accept(a, 1, None, t), Verdict::Switched);
+        assert_eq!(s.accept(b, 2, None, ms(10)), Verdict::Drop);
+        assert_eq!(s.accept(a, 1, None, ms(20)), Verdict::Take);
+        let r: serde_json::Value = serde_json::from_str(&s.report(5600, ms(20)).unwrap()).unwrap();
+        assert_eq!(r["shown"], "10.0.0.1");
+        assert_eq!(r["sources"], serde_json::json!(["10.0.0.1", "10.0.0.2"]));
+        // Unchanged: not reported again.
+        assert_eq!(s.report(5600, ms(600)), None);
+        // The same sender restarting its stream starts the picture over.
+        assert_eq!(s.accept(a, 9, None, ms(700)), Verdict::Switched);
+        // A picked sender takes over at once, and keeps the picture.
+        assert_eq!(s.accept(b, 2, Some("10.0.0.2"), ms(800)), Verdict::Switched);
+        assert_eq!(s.accept(a, 9, Some("10.0.0.2"), ms(810)), Verdict::Drop);
+        // The one shown goes quiet: the other takes over.
+        assert_eq!(
+            s.accept(a, 9, Some("10.0.0.2"), ms(2400)),
+            Verdict::Switched
+        );
+        // Only one left sending: the notice clears, once.
+        let r: serde_json::Value =
+            serde_json::from_str(&s.report(5600, ms(6000)).unwrap()).unwrap();
+        assert_eq!(r["sources"], serde_json::json!(["10.0.0.1"]));
+        assert_eq!(s.accept(a, 9, None, ms(6100)), Verdict::Take);
+        assert_eq!(s.report(5600, ms(6600)), None);
+    }
+
+    #[tokio::test]
+    async fn mpeg_ts_over_udp_plays() {
+        use crate::ts::tests::Mux;
+        let port = 5718;
+        let url = url::Url::parse(&format!("udp://127.0.0.1:{port}")).unwrap();
+        let (tx, mut rx) = mpsc::channel(64);
+        let (_pick_tx, pick) = watch::channel(None);
+        let view = tokio::spawn(async move { run_udp(&url, tx, pick).await });
+        let send = tokio::spawn(async move {
+            let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let mut m = Mux::new(0x1b);
+            let sps = [0x67u8, 0x42, 0xc0, 0x1f, 0xda];
+            let pps = [0x68u8, 0xce, 0x3c, 0x80];
+            for i in 0..40u64 {
+                let mut es = Vec::new();
+                for n in [&sps[..], &pps[..], &[0x65, 1, 2, 3][..]] {
+                    es.extend_from_slice(&[0, 0, 0, 1]);
+                    es.extend_from_slice(n);
+                }
+                let mut dgram = m.psi();
+                for p in m.pes(i * 3000, &es, true) {
+                    dgram.extend(p);
+                }
+                let _ = s.send_to(&dgram, ("127.0.0.1", port)).await;
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+        let mut got = (false, 0, None);
+        let until = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < until && got.1 < 3 {
+            match tokio::time::timeout(Duration::from_millis(500), rx.recv()).await {
+                Ok(Some(VideoEvent::Config { codec, .. })) => got.0 = codec == "avc1.42c01f",
+                Ok(Some(VideoEvent::Frame { .. })) => got.1 += 1,
+                Ok(Some(VideoEvent::Status {
+                    code: "video.stats",
+                    detail,
+                })) => got.2 = detail,
+                _ => {}
+            }
+        }
+        send.abort();
+        view.abort();
+        assert!(got.0, "no H.264 config");
+        assert!(got.1 >= 3, "frames: {}", got.1);
+        let _ = got.2;
+    }
+}

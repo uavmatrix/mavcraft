@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} naghihintay",
+  "lost": "{{count}} nawala",
+  "armed": "{{count}} armed",
+  "disconnectAll": "Idiskonekta lahat",
+  "filter": "I-filter ang mga sasakyan",
+  "noMatch": "Walang tugmang sasakyan",
+  "cameras": "Mga camera",
+  "more": "Higit pa",
+  "copyId": "Kopyahin ang Connect ID",
+  "link": "Link",
+  "route": "Ruta",
+  "sysid": "System {{sysid}}",
+  "loss": "{{pct}}% nawala",
+  "rename": "Palitan ang pangalan",
+  "renameHint": "I-double click para palitan ang pangalan",
+  "linkCount_one": "{{count}} link",
+  "linkCount_other": "{{count}} na link",
+  "waitingMany": "Bukas ang mga link, naghihintay ng mga sasakyan…"
+}

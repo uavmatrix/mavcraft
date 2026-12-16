@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "Độ cao cất cánh",
+  "frame": "Hệ quy chiếu độ cao",
+  "speed": "Tốc độ bay hành trình (để tính thời gian)",
+  "spline": "Loại điểm đường bay",
+  "types": { "straight": "Thẳng", "spline": "Spline" },
+  "splineHelp": "Điểm spline đi qua từng điểm theo đường cong mượt (ArduCopter và Rover).",
+  "holdS": "Giữ tại điểm đường bay",
+  "acceptRadius": "Bán kính chấp nhận",
+  "acceptHelp": "0 dùng cài đặt riêng của phương tiện (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Kiểm tra độ cao",
+  "verifyHelp": "Các điểm đường bay mới cao hơn điểm home sẽ giữ nguyên độ cao so với mặt đất: phần chênh lệch địa hình so với home được cộng thêm. Dùng nguồn độ cao phía trên.",
+  "appliesNew": "Các thiết lập này áp dụng cho điểm đường bay bạn thêm từ bây giờ."
+}

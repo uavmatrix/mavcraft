@@ -1,0 +1,138 @@
+name: Build installers
+
+# Manual test build: unsigned installers for Windows, macOS and Linux (and,
+# when picked by name, Windows or Linux on 64-bit ARM) as
+# workflow artifacts (kept 3 days). Run it from the Actions tab when you want
+# to try a branch, and pick "platform" to build only one OS. Pushes and PRs
+# only run ci.yml; real releases are built by release.yml from a version tag.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which OS to build installers for
+        type: choice
+        default: all
+        options:
+          - all
+          - windows
+          - macos
+          - linux
+          - windows-arm64
+          - linux-arm64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.platform }}
+  cancel-in-progress: true
+
+jobs:
+  # Picks the matrix entries for the chosen platform, so unselected OSes get
+  # no runner at all.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+      names: ${{ steps.pick.outputs.names }}
+    steps:
+      - id: pick
+        env:
+          PLATFORM: ${{ inputs.platform || 'all' }}
+        run: |
+          all='[
+            {"platform":"linux","os":"ubuntu-22.04","name":"linux-x64","bundles":"deb,appimage","args":"","bundle":"target/release/bundle"},
+            {"platform":"windows","os":"windows-latest","name":"windows-x64","bundles":"nsis","args":"","bundle":"target/release/bundle"},
+            {"platform":"windows-arm64","os":"windows-11-arm","name":"windows-arm64","bundles":"nsis","args":"","bundle":"target/release/bundle"},
+            {"platform":"linux-arm64","os":"ubuntu-22.04-arm","name":"linux-arm64","bundles":"deb,appimage","args":"","bundle":"target/release/bundle"},
+            {"platform":"macos","os":"macos-latest","name":"macos-universal","bundles":"dmg","args":"--target universal-apple-darwin","bundle":"target/universal-apple-darwin/release/bundle"}
+          ]'
+          picked=$(jq -c --arg p "$PLATFORM" '[.[] | select(($p == "all" and (.platform | endswith("-arm64") | not)) or .platform == $p)]' <<<"$all")
+          if [ "$picked" = "[]" ]; then
+            echo "::error::Unknown platform '$PLATFORM'"
+            exit 1
+          fi
+          echo "matrix={\"include\":$picked}" >> "$GITHUB_OUTPUT"
+          echo "names=$(jq -c '[.[].name]' <<<"$picked")" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libgtk-3-dev
+      - name: Install UI dependencies
+        working-directory: app
+        run: npm ci
+      - name: Build
+        working-directory: app
+        shell: bash
+        # One installer format per OS: NSIS on Windows, deb + AppImage on Linux, dmg on macOS.
+        run: |
+          node ../scripts/third-party-notices.mjs --out app/src-tauri/THIRD_PARTY_NOTICES.txt
+          npx tauri build ${{ matrix.args }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"resources":{"THIRD_PARTY_NOTICES.txt":"THIRD_PARTY_NOTICES.txt","../../LICENSE":"LICENSE.txt"}}}'
+      - name: Upload installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: mavcraft-${{ matrix.name }}-${{ github.sha }}
+          if-no-files-found: error
+          # Keep storage low: installers only, kept a few days, and the
+          # cleanup job below removes older builds of the same branch.
+          retention-days: 3
+          compression-level: 0 # installers are already compressed
+          path: |
+            ${{ matrix.bundle }}/deb/*.deb
+            ${{ matrix.bundle }}/appimage/*.AppImage
+            ${{ matrix.bundle }}/nsis/*.exe
+            ${{ matrix.bundle }}/dmg/*.dmg
+
+  # Delete artifacts from older runs of this branch (lower run ids only, so
+  # two runs that overlap never delete the newer one's), so only the newest
+  # installers count towards the account's Actions storage. Only the
+  # platforms built in this run are touched: a Windows-only run keeps the
+  # last macOS and Linux installers.
+  cleanup:
+    needs: [plan, build]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete older artifacts for this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+          NAMES: ${{ needs.plan.outputs.names }}
+        run: |
+          page=1
+          while :; do
+            ids=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" \
+              --jq ".artifacts[] | select(.workflow_run.head_branch == env.BRANCH and .workflow_run.id < (env.RUN_ID|tonumber)) | select(.name as \$n | env.NAMES | fromjson | any(. as \$p | \$n | startswith(\"mavcraft-\" + \$p + \"-\"))) | .id")
+            count=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$page" --jq '.artifacts | length')
+            for id in $ids; do
+              echo "deleting artifact $id"
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+            done
+            [ "$count" -lt 100 ] && break
+            page=$((page+1))
+          done

@@ -1,0 +1,65 @@
+{
+  "button": "Hạ cánh",
+  "buttonTitle": "Thêm mẫu hạ cánh cho máy bay hoặc VTOL: bay vòng xuống, căn hướng, hạ cánh",
+  "planesOnly": "Mẫu hạ cánh dành cho máy bay và VTOL",
+  "kind": {
+    "fixedwing": "Cánh cố định",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Lượn xuống theo đoạn cuối và hạ cánh trên đường băng",
+    "vtol": "Bay đoạn cuối, chuyển sang lơ lửng trên điểm và hạ cánh thẳng đứng"
+  },
+  "vtolUnknown": "Đang chờ tham số của máy bay để biết nó có phải VTOL không, nên hiện chỉ đề xuất hạ cánh cánh cố định.",
+  "needsVtol": "Cần máy bay VTOL",
+  "close": "Đóng mẫu hạ cánh",
+  "vehicle": "Phương tiện",
+  "approachAlt": "Độ cao tiếp cận",
+  "landAlt": "Độ cao chạm đất",
+  "final": "Chiều dài đoạn cuối",
+  "finalVtol": "Chiều dài tiếp cận",
+  "slope": "Góc lượn",
+  "heading": "Hướng đoạn cuối",
+  "reverse": "Hạ cánh theo hướng ngược lại",
+  "radius": "Bán kính bay vòng",
+  "loiter": "Bay vòng xuống độ cao tiếp cận",
+  "loiterHelp": "Bay vòng xuống tại điểm bay vòng và giữ căn thẳng với đoạn cuối. Tắt: bay thẳng tới đầu đoạn cuối.",
+  "cw": "Thuận chiều kim đồng hồ",
+  "ccw": "Ngược chiều kim đồng hồ",
+  "stopCamera": "Dừng camera trước khi hạ cánh",
+  "stopCameraHelp": "Thêm một lệnh dừng cho mỗi lệnh camera mà nhiệm vụ khởi chạy (kích hoạt theo khoảng cách, ảnh, video).",
+  "stats": {
+    "slope": "Lượn",
+    "descent": "Hạ độ cao",
+    "vertical": "thẳng đứng",
+    "course": "Hướng",
+    "final": "Đoạn cuối",
+    "loiterDist": "Tới điểm bay vòng"
+  },
+  "warn": {
+    "steep": "Dốc hơn 8°: hầu hết máy bay không thể giữ như vậy mà không tăng tốc. Hãy làm đoạn cuối dài hơn hoặc độ cao tiếp cận thấp hơn.",
+    "shallow": "Thoai thoải hơn 2°: một đoạn cuối dài và thấp qua mọi thứ trước đường băng.",
+    "shortVtol": "Đoạn tiếp cận ngắn: máy bay có thể vượt qua điểm trước khi kịp giảm tốc để lơ lửng.",
+    "lowLoiter": "Độ cao tiếp cận thấp để bay vòng."
+  },
+  "px4Slope": "PX4 tự bay góc lượn tới điểm chạm đất (FW_LND_ANG); đoạn cuối đặt hướng mà nó đi vào.",
+  "rtlOff": "ArduPlane sẽ không arm với mẫu hạ cánh này khi RTL_AUTOLAND là 0. Đặt thành 2, để Quay về bay mẫu hạ cánh này?",
+  "rtlOffPx4": "Quay về sẽ bay về home (RTL_TYPE là 0). Thay vào đó dùng hạ cánh của nhiệm vụ cho Quay về?",
+  "rtlUse": "Đặt",
+  "rtlSet": "Quay về giờ sẽ bay hạ cánh của nhiệm vụ",
+  "insert": "Thêm hạ cánh",
+  "update": "Cập nhật hạ cánh",
+  "done": "Xong",
+  "inserted": "Đã thêm mẫu hạ cánh ({{count}} mục)",
+  "insertedReplacing": "Đã thêm mẫu hạ cánh thay cho lệnh Quay về ở cuối ({{count}} mục)",
+  "updated": "Đã cập nhật mẫu hạ cánh ({{count}} mục)",
+  "mapHelp": "Kéo hình thoi để di chuyển điểm chạm đất, và vòng tròn để xoay đoạn tiếp cận quanh nó.",
+  "map": {
+    "touchdown": "Chạm đất: kéo để di chuyển điểm hạ cánh",
+    "loiter": "Bay vòng: kéo để đổi đoạn tiếp cận",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane chỉ arm với chuỗi hạ cánh khi RTL_AUTOLAND được đặt (1 hoặc 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

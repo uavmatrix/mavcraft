@@ -1,0 +1,13 @@
+{
+  "title": "Uusi versio saatavilla",
+  "body": "{{appName}} {{version}} on saatavilla. Sinulla on {{current}}.",
+  "hint": "Voit päivittää {{appName}}n Sovellusasetuksista.",
+  "dontShow": "Älä näytä uudelleen",
+  "open": "Avaa Sovellusasetukset",
+  "close": "Sulje",
+  "updateNow": "Päivitä nyt",
+  "downloading": "Ladataan…",
+  "downloadingPct": "Ladataan… {{pct}} %",
+  "installing": "Asennetaan, {{appName}} käynnistyy uudelleen…",
+  "armed": "Ei armattuna. Disarmaa ensin tai päivitä laskeutumisen jälkeen."
+}

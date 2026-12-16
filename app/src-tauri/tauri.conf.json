@@ -1,0 +1,77 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MavCraft GCS",
+  "mainBinaryName": "mavcraft",
+  "identifier": "com.uavmatrix.oxide",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run dev",
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "MavCraft GCS",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "center": true,
+        "maximized": true,
+        "backgroundColor": "#0a0a0a"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Ground control station",
+    "longDescription": "Ground control station for ArduPilot and PX4 vehicles.",
+    "license": "GPL-3.0-or-later",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    },
+    "licenseFile": "installer/license.txt",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "installer/nsis-header.bmp",
+        "sidebarImage": "installer/nsis-sidebar.bmp",
+        "installerHooks": "installer/hooks.nsh"
+      }
+    },
+    "macOS": {
+      "entitlements": "Entitlements.plist"
+    },
+    "android": {
+      "minSdkVersion": 29
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFDMTY2RUI4MjUzNjgwQzQKUldURWdEWWx1RzRXckpEdFF4NFFHbllGN3VSMElZUU13MS9FOU9CZFdFWjFuZ20zck11UGZaL2YK",
+      "endpoints": [
+        "https://uavmatrix.com/api/updates/mavcraft/{{target}}/{{arch}}/{{current_version}}?bundle={{bundle_type}}"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

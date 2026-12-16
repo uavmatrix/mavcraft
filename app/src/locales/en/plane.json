@@ -1,0 +1,116 @@
+{
+  "written": "{{n}} parameters written",
+  "vtol": {
+    "ask": "Does this plane take off and land vertically with lift motors (a QuadPlane, a tiltrotor or a tailsitter)?",
+    "yes": "Yes, it takes off vertically",
+    "yesConfirm": "Click again to turn on VTOL (Q_ENABLE = 1)",
+    "no": "No? Nothing to change: press Next.",
+    "after": "Yes sets Q_ENABLE to 1. The VTOL settings (frame, lift motors, loop rate) appear after the autopilot reboots; the wizard then adds the QuadPlane steps.",
+    "enabled": "VTOL turned on. Reboot the autopilot to set up the lift motors.",
+    "on": "VTOL is on (Q_ENABLE = 1). Set the lift motor frame on the Frame page.",
+    "toFrame": "Open Frame",
+    "noParam": "This plane firmware was built without QuadPlane support."
+  },
+  "loop": {
+    "lead": "How often the autopilot runs its control loop. ArduPlane won't arm a QuadPlane below 100 Hz, and sets 300 Hz itself when VTOL is turned on.",
+    "param": "Main loop rate",
+    "tooLow": "{{rate}} Hz is below 100 Hz: the vehicle won't arm (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Set {{rate}} Hz",
+    "sizes": "Most QuadPlanes don't need more than 300 Hz. Very small ones (under 1 kg) may gain from 400 Hz; heavier ones only get bigger logs. Reboot after a change."
+  },
+  "hover": {
+    "lead": "The first takeoff of an untuned QuadPlane is the riskiest moment of its life. These values keep the first hover gentle.",
+    "mixMan": "Manual throttle mix",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 for the first flights.",
+    "thstHover": "Hover throttle",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 or lower than the expected hover throttle; low is safe. It is learned in flight later.",
+    "use": "Use first-flight values ({{values}})",
+    "alreadySet": "First-flight values are set",
+    "before": "Before the flight",
+    "prep": {
+      "1": "Check the motor order and direction on the Motor test page, and that the right frame is set.",
+      "2": "Check the motors spin cleanly at Q_M_SPIN_ARM and give a little thrust at Q_M_SPIN_MIN.",
+      "3": "Calibrate the radio and set up an arm/disarm switch, and test it.",
+      "4": "Pick a calm day. Keep spectators and yourself at a safe distance."
+    },
+    "flight": "First hover, in QSTABILIZE",
+    "steps": {
+      "1": "Switch to QSTABILIZE. Don't take off in QHOVER until the altitude hold has been tried in flight.",
+      "2": "Arm, then disarm straight away to check your disarm works.",
+      "3": "Arm again and raise the throttle slowly, watching for oscillation.",
+      "4": "As soon as it lifts off, put it back down gently and disarm.",
+      "5": "If it looked stable, take off again and hover about 1 m up.",
+      "6": "Give small (about 5°) roll and pitch inputs.",
+      "7": "Land at once if it oscillates. Lower the rate gains (Q_A_RAT_*) before trying again."
+    },
+    "source": "From ArduPilot's QuadPlane tuning process (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune raises the VTOL rate gains in flight until it sees an oscillation, then backs them off. It runs only in QHOVER, QLOITER and GUIDED.",
+    "enable": "Turn on Quicktune",
+    "axes": "Axes to tune",
+    "axis": { "roll": "Roll", "pitch": "Pitch", "yaw": "Yaw" },
+    "switch": "Quicktune switch:",
+    "threePos": "(3 positions: low stops and reverts, middle tunes, high saves)",
+    "twoPos": "(2 positions: high tunes, low stops and reverts; only the auto save time saves)",
+    "switchKind": "Switch type (QWIK_OPTIONS):",
+    "kind3": "3-position",
+    "kind2": "2-position",
+    "noAutoSave": "A 2-position switch can't save the tune: set Auto save below, or the gains go back when you switch low or land.",
+    "noSwitch": "No RC switch starts Quicktune yet (RCx_OPTION 181). Pick a spare 3-position switch channel (a 2-position switch also works once you set the switch type and an auto save time):",
+    "pick": "Channel…",
+    "channel": "RC{{n}} (now: {{now}})",
+    "useChannel": "Use for Quicktune",
+    "autoSave": "Auto save after",
+    "autoSaveHelp": "Saves the tune this many seconds after it finishes. 0 = save with the switch's high position.",
+    "flight": "Tuning flight",
+    "steps": {
+      "1": "Pick a calm day and an open area with good GPS. Watch the messages: the tune reports there.",
+      "2": "Put the Quicktune switch low, then arm and take off in QLOITER. Climb to about 3 m.",
+      "3": "Move the switch to tune. Moving the sticks pauses the tune; it carries on a few seconds after they're centred.",
+      "4": "If it oscillates hard, switch low to stop and go back to the old gains. It also stops by itself if it tilts more than QWIK_ANGLE_MAX.",
+      "5": "When it says it's done, switch high to save (or wait for the auto save).",
+      "6": "Land and disarm."
+    },
+    "source": "From ArduPilot's VTOL Quicktune page (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "On Return (RTL) the plane climbs or descends to this height above home and flies back. Set it above trees, masts and hills around the field.",
+    "alt": "Return altitude",
+    "altHelp": "Above home. -1 keeps the height it is at. Rally points use their own altitude.",
+    "vtol": "QuadPlane return",
+    "qMode": "VTOL landing on return",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Off: circle home as a plane",
+      "1": "Switch to QRTL near home",
+      "2": "VTOL approach",
+      "3": "Always QRTL instead of RTL"
+    },
+    "qAlt": "QRTL altitude",
+    "qAltHelp": "Height QRTL heads to first (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Before powering the servos for the first time: check no motor is on two outputs and limit the control surfaces, so a wrong trim or direction can't drive a servo into its end stop. Set trims and directions afterwards.",
+    "duplicate": "{{fn}} is on more than one output: {{outs}}. Each motor needs its own output.",
+    "travelLead": "Control surface travel ({{n}} outputs):",
+    "safe": "Limit to {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Limited to 1400–1600 µs",
+    "default": "Full travel {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "At full travel 1100–1900 µs",
+    "confirm": "Click again to write {{n}} values",
+    "vtolTitle": "VTOL outputs",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) and tilt rotors (Q_TILT_ENABLE) are both on. ArduPlane stops at boot with \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Keep one:",
+    "keepTilt": "It's a tiltrotor",
+    "keepTailsitter": "It's a tailsitter",
+    "singleDual": "A Single/Dual frame (Q_FRAME_CLASS 10) is either a tailsitter or a bicopter tiltrotor (Q_TILT_TYPE 3). Which is it?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bicopter tiltrotor",
+    "bicopterReadAgain": "Tilt rotors are on, but Q_TILT_TYPE hasn't been read yet. Pick Bicopter again to set it to 3 before you reboot, or the tailsitter turns on at boot too.",
+    "tiltOff": "{{outs}} drive a tilt servo, but tilt rotors are off (Q_TILT_ENABLE 0).",
+    "tiltOn": "Turn on tilt rotors",
+    "mask": "Motors that tilt (Q_TILT_MASK):",
+    "maskEmpty": "Tilt rotors are on but no motor is marked as tilting (Q_TILT_MASK 0). Tick the motors that tilt:",
+    "motor": "Motor {{n}}"
+  }
+}

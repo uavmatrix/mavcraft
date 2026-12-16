@@ -1,0 +1,23 @@
+{
+  "title": "Tandatangan mesej",
+  "help": "Tandatangan MAVLink 2: hanya stesen darat dengan kunci yang sama boleh mengarahkan kenderaan. Tetapkan kunci pada kenderaan dahulu, kemudian hidupkan tandatangan di sini.",
+  "passphrase": "Frasa laluan",
+  "passphrasePlaceholder": "Taip frasa laluan",
+  "fromPassphrase": "Hasilkan kunci",
+  "random": "Kunci rawak",
+  "key": "Kunci",
+  "show": "Tunjuk",
+  "hide": "Sembunyi",
+  "keyHelp": "64 digit heks. Frasa laluan yang sama menghasilkan kunci yang sama seperti dalam Mission Planner. Disimpan pada komputer ini sahaja.",
+  "sendKey": "Hantar kunci ke kenderaan",
+  "removeKey": "Buang kunci dari kenderaan",
+  "sent": "Kunci dihantar. Hidupkan tandatangan dan sambung semula.",
+  "removed": "Kunci dibuang dari kenderaan.",
+  "sign": "Tandatangani pautan saya",
+  "allowUnsigned": "Terima mesej tidak ditandatangani",
+  "allowUnsignedHelp": "Biarkan ini dihidupkan selagi sesetengah kenderaan atau radio belum ada kunci.",
+  "applies": "Terpakai untuk pautan yang dibuka mulai sekarang.",
+  "reconnect": "Sambung semula sekarang",
+  "noVehicle": "Sambung ke kenderaan untuk menghantar kunci kepadanya.",
+  "badKey": "Belum kunci yang sah."
+}

@@ -1,0 +1,65 @@
+{
+  "button": "Landung",
+  "buttonTitle": "Ein Landemuster für ein Flugzeug oder VTOL hinzufügen: abkreisen, ausrichten, landen",
+  "planesOnly": "Landemuster sind für Flugzeuge und VTOLs",
+  "kind": {
+    "fixedwing": "Starrflügler",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Auf dem Endanflug gleiten und auf der Piste landen",
+    "vtol": "Den Endanflug fliegen, über dem Punkt in den Schwebeflug wechseln und senkrecht landen"
+  },
+  "vtolUnknown": "Warte auf die Parameter des Flugzeugs, um zu erkennen, ob es ein VTOL ist. Daher wird nur eine Starrflügel-Landung angeboten.",
+  "needsVtol": "Braucht ein VTOL-Flugzeug",
+  "close": "Landemuster schließen",
+  "vehicle": "Fahrzeug",
+  "approachAlt": "Anflughöhe",
+  "landAlt": "Aufsetzhöhe",
+  "final": "Länge des Endanflugs",
+  "finalVtol": "Anfluglänge",
+  "slope": "Gleitwinkel",
+  "heading": "Endanflugkurs",
+  "reverse": "Von der anderen Seite landen",
+  "radius": "Kreisradius",
+  "loiter": "Bis zur Anflughöhe abkreisen",
+  "loiterHelp": "Am Kreispunkt absinken und am Endanflug ausgerichtet verlassen. Aus: direkt zum Beginn des Endanflugs fliegen.",
+  "cw": "Im Uhrzeigersinn",
+  "ccw": "Gegen den Uhrzeigersinn",
+  "stopCamera": "Kamera vor der Landung stoppen",
+  "stopCameraHelp": "Fügt vor jedem Kamerabefehl, den die Mission startet, einen Stopp hinzu (Entfernungsauslöser, Fotos, Video).",
+  "stats": {
+    "slope": "Gleitflug",
+    "descent": "Sinkflug",
+    "vertical": "senkrecht",
+    "course": "Kurs",
+    "final": "Endanflug",
+    "loiterDist": "Zum Kreispunkt"
+  },
+  "warn": {
+    "steep": "Steiler als 8°: Die meisten Flugzeuge können das nicht halten, ohne Geschwindigkeit zu gewinnen. Verlängere den Endanflug oder senke den Anflug.",
+    "shallow": "Flacher als 2°: ein langer, niedriger Endanflug über allem, was vor der Piste liegt.",
+    "shortVtol": "Ein kurzer Anflug: Das Flugzeug kann den Punkt passieren, bevor es auf Schwebeflug abgebremst ist.",
+    "lowLoiter": "Die Anflughöhe ist zum Kreisen niedrig."
+  },
+  "px4Slope": "PX4 fliegt seinen eigenen Gleitwinkel zum Aufsetzpunkt (FW_LND_ANG); der Endanflug legt die Richtung fest, aus der es kommt.",
+  "rtlOff": "ArduPlane lässt sich mit dieser Landung nicht scharf schalten, solange RTL_AUTOLAND 0 ist. Auf 2 setzen, damit Rückkehr diese Landung fliegt?",
+  "rtlOffPx4": "Rückkehr fliegt nach Hause (RTL_TYPE ist 0). Stattdessen die Landung der Mission für die Rückkehr nutzen?",
+  "rtlUse": "Setzen",
+  "rtlSet": "Rückkehr fliegt jetzt die Landung der Mission",
+  "insert": "Landung einfügen",
+  "update": "Landung aktualisieren",
+  "done": "Fertig",
+  "inserted": "Landemuster hinzugefügt ({{count}} Elemente)",
+  "insertedReplacing": "Landemuster anstelle der abschließenden Rückkehr hinzugefügt ({{count}} Elemente)",
+  "updated": "Landemuster aktualisiert ({{count}} Elemente)",
+  "mapHelp": "Ziehe die Raute, um den Aufsetzpunkt zu verschieben, und den Kreis, um den Anflug um ihn zu schwenken.",
+  "map": {
+    "touchdown": "Aufsetzen: ziehen, um die Landung zu verschieben",
+    "loiter": "Kreisen: ziehen, um den Anflug zu ändern",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane lässt sich nur mit einer Landesequenz scharf schalten, wenn RTL_AUTOLAND gesetzt ist (1 oder 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

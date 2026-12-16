@@ -1,0 +1,18 @@
+{
+  "title": "Diagnostics",
+  "help": "Quelque chose ne fonctionne pas ? Téléchargez un fichier de diagnostic et envoyez-le au support. Il contient le journal de l'application, les rapports de plantage, les informations système et de connexion, ainsi que vos réglages, sans les clés, jetons et mots de passe. Rien n'est envoyé ailleurs : vous choisissez où l'enregistrer et qui le reçoit.",
+  "download": "Télécharger les diagnostics…",
+  "saving": "Enregistrement…",
+  "saved": "Diagnostics enregistrés : {{path}}",
+  "includeFlight": "Inclure le journal de vol le plus récent (tlog)",
+  "crashHelp": "Un rapport de plantage a été enregistré. Téléchargez les diagnostics et envoyez le fichier au support, pour que nous puissions le corriger.",
+  "verbose": "Journalisation détaillée",
+  "verboseHelp": "Journalise beaucoup plus de détails. Activez-la, reproduisez le problème, puis téléchargez les diagnostics. Reste active après un redémarrage.",
+  "forced": "Défini par RUST_LOG pendant l'exécution de l'application.",
+  "appLog": "Journal de l'application",
+  "counts": "Depuis le démarrage : {{warnings}} avertissement(s), {{errors}} erreur(s)",
+  "showLog": "Afficher",
+  "hideLog": "Masquer",
+  "onlyProblems": "Avertissements et erreurs seulement",
+  "empty": "Rien n'est encore journalisé."
+}

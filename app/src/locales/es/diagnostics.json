@@ -1,0 +1,18 @@
+{
+  "title": "Diagnóstico",
+  "help": "¿Algo no funciona? Descarga un archivo de diagnóstico y envíalo a soporte. Contiene el registro de la app, los informes de fallos, datos del sistema y de la conexión, y tus ajustes sin claves, tokens ni contraseñas. No se envía nada: tú eliges dónde guardarlo y a quién dárselo.",
+  "download": "Descargar diagnóstico…",
+  "saving": "Guardando…",
+  "saved": "Diagnóstico guardado: {{path}}",
+  "includeFlight": "Incluir el registro de vuelo más reciente (tlog)",
+  "crashHelp": "Se guardó un informe de fallo. Descarga el diagnóstico y envía el archivo a soporte para que podamos corregirlo.",
+  "verbose": "Registro detallado",
+  "verboseHelp": "Registra mucho más detalle. Actívalo, reproduce el problema y descarga el diagnóstico. Sigue activo tras reiniciar.",
+  "forced": "Lo fija RUST_LOG mientras la app se ejecuta.",
+  "appLog": "Registro de la app",
+  "counts": "Desde el inicio: {{warnings}} avisos, {{errors}} errores",
+  "showLog": "Mostrar",
+  "hideLog": "Ocultar",
+  "onlyProblems": "Solo avisos y errores",
+  "empty": "Aún no hay nada registrado."
+}

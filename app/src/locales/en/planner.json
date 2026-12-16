@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "Takeoff altitude",
+  "frame": "Altitude frame",
+  "speed": "Cruise speed (for times)",
+  "spline": "Waypoint type",
+  "types": { "straight": "Straight", "spline": "Spline" },
+  "splineHelp": "Spline waypoints curve smoothly through each point (ArduCopter and Rover).",
+  "holdS": "Hold at waypoint",
+  "acceptRadius": "Acceptance radius",
+  "acceptHelp": "0 uses the vehicle's own setting (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Verify height",
+  "verifyHelp": "New waypoints above home keep the same height above the ground: the terrain difference to home is added. Uses the elevation source above.",
+  "appliesNew": "These apply to waypoints you add from now on."
+}

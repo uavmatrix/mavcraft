@@ -1,0 +1,38 @@
+{
+  "lead": "Setiap port bersiri pengawal penerbangan berkomunikasi dengan: radio telemetri dan komputer pendamping (MAVLink), GPS, penerima RC, telemetri ESC dan lain-lain. Perubahan berkuat kuasa selepas but semula.",
+  "board": "Papan",
+  "unknownBoard": "tidak diketahui",
+  "thisLink": "Pautan ini:",
+  "finding": "mencari portnya…",
+  "notFound": "port tidak diketahui",
+  "found": {
+    "probe": "disemak dengan kenderaan",
+    "usb": "sambungan USB",
+    "unknown": "tidak dapat dipastikan"
+  },
+  "checkAgain": "Semak semula",
+  "unknownHelp": "MavCraft tidak dapat memastikan port mana pautan ini melalui (sesetengah port mungkin mengabaikan permintaan kadar strim). Setiap port MAVLink dianggap mungkin membawanya: semak sebelum menukar mana-mana port.",
+  "note": {
+    "rcinTwice": "Lebih daripada satu port ditetapkan kepada RCIN. ArduPilot membaca penerima RC dari satu port sahaja.",
+    "usbNotMavlink": "SERIAL0 (biasanya USB) tidak ditetapkan kepada MAVLink, jadi stesen darat tidak dapat bersambung melalui USB.",
+    "noMavlink": "Tiada port ditetapkan kepada MAVLink: tiada stesen darat dapat bersambung selepas but semula."
+  },
+  "rebootPending": "But semula untuk menerapkan perubahan pada {{ports}}.",
+  "rebootConfirm": "But semula pengawal penerbangan sekarang? Pautan akan terputus beberapa saat.",
+  "reboot": "But semula",
+  "port": "Port",
+  "connector": "Penyambung",
+  "protocol": "Protokol",
+  "baud": "Baud",
+  "options": "Pilihan",
+  "noOptions": "Tiada",
+  "pendingOne": "Diubah: berkuat kuasa selepas but semula",
+  "channelHelp": "Saluran MAVLink: kadar strimnya ialah parameter SRn (4.7: MAVn+1)",
+  "autoBaud": "Protokol ini mengesan kadar baud sendiri; tetapan ini tidak digunakan.",
+  "thisLinkChip": "Pautan ini",
+  "lockedHelp": "MavCraft bersambung melalui port ini. Buka kunci untuk menukarnya.",
+  "unlockedHelp": "Tidak dikunci: perubahan boleh memutuskan pautan ini selepas but semula. Klik untuk mengunci semula.",
+  "maybeChip": "Mungkin pautan ini",
+  "maybeHelp": "MavCraft tidak dapat memastikan port mana ia bersambung, dan port ini menggunakan MAVLink.",
+  "footer": "Nama penyambung datang dari definisi papan ArduPilot untuk papan ini. Papan dari pengeluar lain mungkin mencetak nama berbeza pada casingnya."
+}

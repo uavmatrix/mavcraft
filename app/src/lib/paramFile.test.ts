@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { countDiff, defaultPicks, diffParams, formatParamFile, holdFor, parseParamFile } from "./paramFile";
+
+describe("parseParamFile", () => {
+  it("reads Mission Planner, ArduPilot and QGroundControl lines", () => {
+    const f = parseParamFile(
+      [
+        "# Onboard parameters for Vehicle 1",
+        "FRAME_CLASS,1",
+        "ANGLE_MAX 3000   # comment",
+        "1\t1\tRTL_ALT_M\t25.5\t9",
+        "atc_rat_rll_p,0.135",
+        "",
+        "@include other.parm",
+        "BAD_VALUE,abc",
+        "NOVALUE",
+      ].join("\r\n"),
+    );
+    expect([...f.values]).toEqual([
+      ["FRAME_CLASS", 1],
+      ["ANGLE_MAX", 3000],
+      ["RTL_ALT_M", 25.5],
+      ["ATC_RAT_RLL_P", 0.135],
+    ]);
+    expect(f.bad).toEqual([7, 8, 9]);
+  });
+
+  it("writes what it reads", () => {
+    const text = formatParamFile([
+      ["A_B", 1],
+      ["C", 0.1 + 0.2],
+    ]);
+    expect(text).toBe("A_B,1\nC,0.3\n");
+    expect([...parseParamFile(text).values]).toEqual([
+      ["A_B", 1],
+      ["C", 0.3],
+    ]);
+  });
+});
+
+describe("diffParams", () => {
+  const vehicle = {
+    FRAME_CLASS: { value: 1 },
+    RTL_ALT_M: { value: 15 },
+    ATC_RAT_RLL_P: { value: 0.135000005364418 },
+    INS_ACCOFFS_X: { value: 0.1 },
+    STAT_RUNTIME: { value: 100 },
+    ONLY_HERE: { value: 3 },
+  };
+
+  it("matches, converts 4.6 names to 4.7 and flags what to hold back", () => {
+    const file = parseParamFile("FRAME_CLASS,2\nRTL_ALT,2500\nATC_RAT_RLL_P,0.135\nINS_ACCOFFS_X,0.3\nSTAT_RUNTIME,5\nNOT_ON_VEHICLE,1\n").values;
+    const rows = diffParams(file, vehicle, null, "ardupilot");
+    const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+    expect(by.FRAME_CLASS).toMatchObject({ status: "changed", file: 2, vehicle: 1 });
+    expect(by.RTL_ALT_M).toMatchObject({ status: "changed", fileName: "RTL_ALT", file: 25, fileRaw: 2500, vehicle: 15 });
+    expect(by.ATC_RAT_RLL_P.status).toBe("same");
+    expect(by.INS_ACCOFFS_X).toMatchObject({ status: "changed", hold: "calibration" });
+    expect(by.STAT_RUNTIME).toMatchObject({ status: "changed", hold: "volatile" });
+    expect(by.NOT_ON_VEHICLE.status).toBe("fileOnly");
+    expect(by.ONLY_HERE).toMatchObject({ status: "vehicleOnly", vehicle: 3 });
+    expect(countDiff(rows)).toEqual({ changed: 4, same: 1, fileOnly: 1, vehicleOnly: 1 });
+    expect([...defaultPicks(rows)].sort()).toEqual(["FRAME_CLASS", "RTL_ALT_M"]);
+    expect([...defaultPicks(rows, true)].sort()).toEqual(["FRAME_CLASS", "INS_ACCOFFS_X", "RTL_ALT_M", "STAT_RUNTIME"]);
+  });
+
+  it("uses the docs' flags", () => {
+    expect(holdFor("FOO", { g: "", t: "f", ro: 1 })).toBe("readOnly");
+    expect(holdFor("BAR", { g: "", t: "f", cal: 1 })).toBe("calibration");
+    expect(holdFor("COMPASS_DEV_ID2")).toBe("readOnly");
+    expect(holdFor("FRAME_CLASS")).toBeUndefined();
+  });
+
+  it("does not rename on PX4", () => {
+    const rows = diffParams(new Map([["RTL_ALT", 30]]), { RTL_ALT_M: { value: 30 } }, null, "px4");
+    expect(rows.map((r) => r.status).sort()).toEqual(["fileOnly", "vehicleOnly"]);
+  });
+});

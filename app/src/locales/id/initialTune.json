@@ -1,0 +1,116 @@
+{
+  "lead": "Nilai awal untuk multicopter baru, dari ukuran baling-baling dan baterai: filter gyro dan rate, batas akselerasi, kurva thrust, dan tegangan baterai. Atur sebelum hover pertama, lalu terbangkan autotune. Centang yang ingin diubah; tidak ada yang dikirim sebelum Anda meninjau dan menulis.",
+  "leadQuadPlane": "Nilai awal untuk motor angkat QuadPlane (nilai Q_A_ dan Q_M_), dari ukuran baling-baling dan baterai. Atur sebelum hover VTOL pertama. Centang yang ingin diubah; tidak ada yang dikirim sebelum Anda meninjau dan menulis.",
+  "notMulti": "Penyetelan awal untuk multicopter dan QuadPlane ArduPilot. Kendaraan ini tidak memiliki nilai yang diatur oleh penyetelan ini.",
+  "inch": "in",
+  "in": {
+    "prop": "Ukuran baling-baling",
+    "cells": "Sel baterai",
+    "chemistry": "Jenis baterai",
+    "cellVolts": "Sel penuh / kosong",
+    "cellMax": "Tegangan sel saat penuh",
+    "cellMin": "Tegangan sel saat kosong",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "thrust linear, PWM 1100–1940 µs",
+    "safety": "Atur juga failsafe baterai dan fence dasar"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Kustom"
+  },
+  "err": {
+    "prop": "Ukuran baling-baling harus antara 1 dan 80 inci.",
+    "cells": "Jumlah sel harus bilangan bulat dari 1 sampai 24.",
+    "cellMax": "Tegangan sel penuh harus antara 3,5 dan 4,5 V.",
+    "cellMin": "Tegangan sel kosong harus antara 2,5 dan 3,8 V.",
+    "cellOrder": "Tegangan sel kosong harus lebih rendah daripada sel penuh.",
+    "cellGap": "Tegangan sel penuh dan kosong terlalu dekat: tegangan arming akan berada di atas tegangan baterai penuh."
+  },
+  "col": {
+    "param": "Nilai",
+    "vehicle": "Kendaraan",
+    "suggested": "Disarankan",
+    "change": "Perubahan"
+  },
+  "group": {
+    "filters": "Filter",
+    "accel": "Batas akselerasi",
+    "motors": "Motor dan thrust",
+    "battery": "Baterai",
+    "safety": "Failsafe dan fence"
+  },
+  "p": {
+    "gyroFilter": "Filter gyro",
+    "accelFilter": "Filter akselerometer",
+    "rollFltt": "Filter target rate roll",
+    "rollFltd": "Filter D-term rate roll",
+    "rollFlte": "Filter error rate roll",
+    "pitchFltt": "Filter target rate pitch",
+    "pitchFltd": "Filter D-term rate pitch",
+    "pitchFlte": "Filter error rate pitch",
+    "yawFltt": "Filter target rate yaw",
+    "yawFltd": "Filter D-term rate yaw",
+    "yawFlte": "Filter error rate yaw",
+    "rollFilt": "Filter rate roll",
+    "pitchFilt": "Filter rate pitch",
+    "yawFilt": "Filter rate yaw",
+    "accelRoll": "Akselerasi roll maks",
+    "accelPitch": "Akselerasi pitch maks",
+    "accelYaw": "Akselerasi yaw maks",
+    "acroYawP": "Gain rate yaw acro",
+    "acroYRate": "Rate yaw acro",
+    "thrMixMan": "Campuran throttle pada mode manual",
+    "thrustExpo": "Expo kurva thrust",
+    "thrustHover": "Thrust hover",
+    "pwmMin": "PWM motor min",
+    "pwmMax": "PWM motor maks",
+    "batVoltMax": "Tegangan baterai untuk skala thrust penuh (maks)",
+    "batVoltMin": "Tegangan baterai untuk skala thrust (min)",
+    "battArm": "Tegangan minimum untuk arming",
+    "battLow": "Tegangan baterai rendah",
+    "battCrit": "Tegangan baterai kritis",
+    "fsLowAct": "Aksi saat baterai rendah",
+    "fsCrtAct": "Aksi saat baterai kritis",
+    "fenceEnable": "Fence",
+    "fenceType": "Jenis fence",
+    "fenceAction": "Aksi saat melanggar fence",
+    "fenceAltMax": "Ketinggian maks fence",
+    "fenceRadius": "Radius fence",
+    "acczP": "P akselerasi vertikal",
+    "acczI": "I akselerasi vertikal"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Mendarat"
+    },
+    "fenceEnable": {
+      "1": "aktif"
+    },
+    "fenceType": {
+      "7": "ketinggian, lingkaran, poligon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, jika tidak RTL, jika tidak mendarat"
+    }
+  },
+  "already": "Sudah diatur",
+  "allSet": "Kendaraan sudah memiliki nilai-nilai ini.",
+  "picked_one": "{{count}} dari {{total}} perubahan dicentang",
+  "picked_other": "{{count}} dari {{total}} perubahan dicentang",
+  "reviewWrite_one": "Tinjau dan tulis {{count}} nilai",
+  "reviewWrite_other": "Tinjau dan tulis {{count}} nilai",
+  "next": "Setelah menulis",
+  "step1": "Hover dalam mode AltHold atau Loiter selama satu menit agar kendaraan mempelajari thrust hover-nya (Stabilize tidak mempelajarinya). Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
+  "step1Q": "Hover dalam mode QHOVER atau QLOITER selama satu menit agar kendaraan mempelajari thrust hover VTOL-nya. Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
+  "step2": "Mendarat dan disarm, lalu naikkan campuran throttle ke 0,5 dan atur pengontrol akselerasi vertikal dari thrust hover yang dipelajari.",
+  "hoverNow": "Thrust hover yang dipelajari: {{value}}",
+  "step3": "Atur harmonic notch dari log penerbangan:",
+  "step4": "Terbangkan autotune di setiap sumbu, lalu periksa hasilnya di grafik tuning.",
+  "step4Q": "Terbangkan QAUTOTUNE di setiap sumbu untuk menyetel pengontrol angkat, lalu periksa hasilnya di grafik tuning.",
+  "source": "Dari panduan tuning ArduPilot (Setting the Aircraft Up for Tuning). Ini adalah titik awal untuk frame umum; periksa setiap nilai sebelum terbang."
+}

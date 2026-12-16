@@ -1,0 +1,374 @@
+//! The flight logbook on the GCS: every fleet vehicle is sampled twice a
+//! second, its flights are logged when it disarms, and each vehicle is asked
+//! once for AUTOPILOT_VERSION so its flights go on the right aircraft (by the
+//! flight controller's serial number, not the system id that many drones share).
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use mavlink::dialects::ardupilotmega::{MavCmd, MavMessage, COMMAND_LONG_DATA};
+use serde::Serialize;
+
+use super::{CoreEvent, Gcs};
+use crate::logbook::{self, Book, Data, EndReason, Op, Sample, Tracker, Who};
+
+/// AUTOPILOT_VERSION message id, for MAV_CMD_REQUEST_MESSAGE.
+const MSG_AUTOPILOT_VERSION: f32 = 148.0;
+/// Asks for a vehicle's serial before giving up, and the time between them.
+const SERIAL_TRIES: u8 = 3;
+const SERIAL_RETRY: Duration = Duration::from_secs(5);
+
+/// A flight is ended as link lost after this long without telemetry, so a
+/// vehicle that never comes back is still logged without the operator
+/// disconnecting. Our own choice, not from a regulation: long enough that a
+/// drone out of range for a while and back keeps one flight.
+pub(crate) const SILENT_END: Duration = Duration::from_secs(600);
+
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+/// What a fleet vehicle has said about its flight controller serial, and
+/// which fleet entry it is (a new entry on the same system id is another
+/// vehicle, or the same one reconnected: its flight in progress ends).
+#[derive(Debug, Clone)]
+pub(crate) struct FcSerial {
+    /// Some(None): it answered without a serial.
+    pub(crate) serial: Option<Option<String>>,
+    asks: u8,
+    asked: Option<Instant>,
+    generation: u64,
+}
+
+impl Default for FcSerial {
+    fn default() -> Self {
+        FcSerial {
+            serial: None,
+            asks: 0,
+            asked: None,
+            generation: GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        }
+    }
+}
+
+impl FcSerial {
+    /// The vehicle's AUTOPILOT_VERSION arrived (asked for by anyone).
+    pub(crate) fn on_version(&mut self, uid: u64, uid2: &[u8; 18]) {
+        self.serial = Some(logbook::fc_serial(uid, uid2));
+    }
+
+    /// Time to ask (again)?
+    fn due(&mut self, now: Instant) -> bool {
+        if self.serial.is_some() || self.asks >= SERIAL_TRIES {
+            return false;
+        }
+        if self
+            .asked
+            .is_some_and(|t| now.duration_since(t) < SERIAL_RETRY)
+        {
+            return false;
+        }
+        self.asks += 1;
+        self.asked = Some(now);
+        true
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct LogbookState {
+    book: Book,
+    /// The flight in progress of each fleet vehicle, by system id.
+    trackers: BTreeMap<u8, Tracker>,
+    /// Who each vehicle was when last sampled, to log a flight after it left.
+    last_who: BTreeMap<u8, Who>,
+    /// The fleet entry each tracker belongs to (FcSerial generation).
+    generation: BTreeMap<u8, u64>,
+}
+
+/// The logbook for the UI, with the live state that isn't saved.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LogbookView {
+    pub data: Data,
+    pub path: Option<String>,
+    pub error: Option<String>,
+    /// The aircraft key of each fleet vehicle now, by system id.
+    pub fleet: BTreeMap<u8, String>,
+    /// Vehicles flying now: airborne seconds so far, by system id.
+    pub flying: BTreeMap<u8, f64>,
+    /// Day or night of each flight under the logbook's night rule, by id.
+    pub light: BTreeMap<String, logbook::Light>,
+    /// Share (0 to 1) of each flight's take-off to landing that was night, by id.
+    pub night: BTreeMap<String, f64>,
+}
+
+pub(crate) fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+impl Gcs {
+    /// Open the logbook file (once, at startup). Until then flights are
+    /// tracked but not saved.
+    pub fn open_logbook(&self, path: PathBuf) {
+        let book = Book::open(path, now_ms());
+        if let Some(e) = &book.error {
+            log::warn!("{e}");
+        }
+        self.inner.logbook.lock().unwrap().book = book;
+        self.emit(CoreEvent::LogbookChanged);
+    }
+
+    pub fn logbook(&self) -> LogbookView {
+        let fleet = self.logbook_keys();
+        let s = self.inner.logbook.lock().unwrap();
+        let rule = s.book.data.settings.night_rule;
+        let mut light = BTreeMap::new();
+        let mut night = BTreeMap::new();
+        for f in &s.book.data.flights {
+            let Some(p) = f.takeoff.or(f.landing) else {
+                continue;
+            };
+            let l = logbook::sun::light(rule, p.lat, p.lon, f.takeoff_ms, f.landing_ms);
+            let share = match l {
+                logbook::Light::Day => 0.0,
+                logbook::Light::Night => 1.0,
+                logbook::Light::Mixed => {
+                    logbook::sun::night_share(rule, p.lat, p.lon, f.takeoff_ms, f.landing_ms)
+                }
+            };
+            light.insert(f.id.clone(), l);
+            night.insert(f.id.clone(), share);
+        }
+        LogbookView {
+            data: s.book.data.clone(),
+            path: s.book.path().map(|p| p.display().to_string()),
+            error: s.book.error.clone(),
+            fleet,
+            flying: s
+                .trackers
+                .iter()
+                .filter_map(|(sys, t)| t.air_s().map(|a| (*sys, a)))
+                .collect(),
+            light,
+            night,
+        }
+    }
+
+    /// Apply a change from the UI and save.
+    pub fn logbook_apply(&self, op: Op) -> Result<(), crate::Error> {
+        {
+            let mut s = self.inner.logbook.lock().unwrap();
+            s.book
+                .data
+                .apply(op, now_ms())
+                .map_err(crate::Error::Rejected)?;
+            s.book.save().map_err(crate::Error::Io)?;
+        }
+        self.emit(CoreEvent::LogbookChanged);
+        Ok(())
+    }
+
+    /// End every flight in progress as it stands (the app is closing).
+    pub fn logbook_close(&self) {
+        let now = now_ms();
+        let mut guard = self.inner.logbook.lock().unwrap();
+        let s = &mut *guard;
+        let trackers = std::mem::take(&mut s.trackers);
+        let mut changed = false;
+        for (sys, mut t) in trackers {
+            if let (Some(d), Some(who)) = (t.finish(now, EndReason::LinkLost), s.last_who.get(&sys))
+            {
+                changed |= s.book.data.add_flight(who, d).is_some();
+            }
+        }
+        if changed {
+            let _ = s.book.save();
+        }
+    }
+
+    /// Mark a link as a simulator's (demo, built-in simulator): its flights
+    /// are logged as simulated.
+    pub fn mark_sim_link(&self, url: &str) {
+        self.inner
+            .fleet
+            .lock()
+            .unwrap()
+            .sim_links
+            .insert(url.to_string());
+    }
+
+    /// The link closed: a later link at the same address may be anything.
+    pub(crate) fn unmark_sim_link(&self, url: &str) {
+        self.inner.fleet.lock().unwrap().sim_links.remove(url);
+    }
+
+    pub(crate) fn is_sim_link(&self, url: &str) -> bool {
+        self.inner.fleet.lock().unwrap().sim_links.contains(url)
+    }
+
+    fn logbook_keys(&self) -> BTreeMap<u8, String> {
+        self.logbook_who()
+            .into_iter()
+            .map(|(s, w)| (s, w.key))
+            .collect()
+    }
+
+    /// Who each fleet vehicle is, for the logbook (replayed ones aren't).
+    fn logbook_who(&self) -> BTreeMap<u8, Who> {
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles
+            .iter()
+            .filter(|(_, e)| !e.link_url.starts_with("replay:"))
+            .map(|(sys, e)| (*sys, f.logbook_who(*sys, e)))
+            .collect()
+    }
+
+    /// Sample every fleet vehicle, end and log flights, ask for serials.
+    pub(crate) fn logbook_tick(&self) {
+        // A view-only window watches someone else's flights: not this
+        // operator's logbook.
+        if self.is_replaying()
+            || self
+                .inner
+                .view_only
+                .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            return;
+        }
+        let now = Instant::now();
+        let ms = now_ms();
+        let tlog = self.log_status().path;
+        let mut asks = Vec::new();
+        let mut samples = BTreeMap::new();
+        let mut present = BTreeMap::new();
+        let mut generation = BTreeMap::new();
+        let mut silent = Vec::new();
+        {
+            let mut f = self.inner.fleet.lock().unwrap();
+            for (sys, e) in f.vehicles.iter_mut() {
+                if e.link_url.starts_with("replay:") {
+                    continue;
+                }
+                if e.fc.due(now) {
+                    asks.push((*sys, e.compid));
+                }
+                // Only fresh telemetry: a vehicle whose link is quiet keeps
+                // its flight open until it is heard again (or leaves).
+                if e.health == crate::fleet::LinkHealth::Ok {
+                    samples.insert(*sys, Sample::from_telemetry(&e.state.snapshot()));
+                } else if e.last_seen.elapsed() > SILENT_END {
+                    silent.push(*sys);
+                }
+                generation.insert(*sys, e.fc.generation);
+            }
+            for (sys, e) in f.vehicles.iter() {
+                if !e.link_url.starts_with("replay:") {
+                    present.insert(*sys, f.logbook_who(*sys, e));
+                }
+            }
+        }
+        let mut logged = false;
+        {
+            let mut guard = self.inner.logbook.lock().unwrap();
+            let s = &mut *guard;
+            // End, as link lost and on the vehicle it was, a flight whose
+            // fleet entry was replaced (disconnected and another vehicle, or
+            // the same one, joined on its id) or that has been silent too long.
+            let ended: Vec<u8> = s
+                .trackers
+                .keys()
+                .filter(|sys| {
+                    silent.contains(sys)
+                        || matches!((s.generation.get(sys), generation.get(sys)), (Some(a), Some(b)) if a != b)
+                })
+                .copied()
+                .collect();
+            for sys in ended {
+                let mut tr = s.trackers.remove(&sys).unwrap();
+                if let (Some(d), Some(who)) =
+                    (tr.finish(ms, EndReason::LinkLost), s.last_who.get(&sys))
+                {
+                    logged |= s.book.data.add_flight(who, d).is_some();
+                }
+            }
+            for (sys, sample) in &samples {
+                let tr = s.trackers.entry(*sys).or_default();
+                let ended = tr.step(sample, ms, tlog.as_deref());
+                let open = tr.is_open();
+                if let Some(d) = ended {
+                    log::info!(
+                        target: "mavcraft::logbook",
+                        "flight logged: vehicle {sys}, {:.0} s airborne, max {:.0} m",
+                        d.air_s,
+                        d.max_alt_m
+                    );
+                    logged |= s.book.data.add_flight(&present[sys], d).is_some();
+                }
+                if !open {
+                    s.trackers.remove(sys);
+                }
+            }
+            // Vehicles that left the fleet while armed: logged as they were last seen.
+            let gone: Vec<u8> = s
+                .trackers
+                .keys()
+                .filter(|k| !present.contains_key(k))
+                .copied()
+                .collect();
+            for sys in gone {
+                let mut tr = s.trackers.remove(&sys).unwrap();
+                if let (Some(d), Some(who)) =
+                    (tr.finish(ms, EndReason::LinkLost), s.last_who.get(&sys))
+                {
+                    logged |= s.book.data.add_flight(who, d).is_some();
+                }
+            }
+            for (sys, who) in present {
+                s.last_who.insert(sys, who);
+            }
+            s.generation = generation;
+            if logged {
+                if let Err(e) = s.book.save() {
+                    log::warn!("logbook: {e}");
+                }
+            }
+        }
+        if logged {
+            self.emit(CoreEvent::LogbookChanged);
+        }
+        for (sys, comp) in asks {
+            let _ = self.send_to_vehicle(
+                sys,
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: MSG_AUTOPILOT_VERSION,
+                    command: MavCmd::MAV_CMD_REQUEST_MESSAGE,
+                    target_system: sys,
+                    target_component: comp,
+                    ..Default::default()
+                }),
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serial_is_asked_three_times_five_seconds_apart() {
+        let mut fc = FcSerial::default();
+        let t0 = Instant::now();
+        assert!(fc.due(t0));
+        assert!(!fc.due(t0 + Duration::from_secs(1)));
+        assert!(fc.due(t0 + Duration::from_secs(5)));
+        assert!(fc.due(t0 + Duration::from_secs(10)));
+        assert!(!fc.due(t0 + Duration::from_secs(60)));
+        let mut fc = FcSerial::default();
+        fc.on_version(0, &[0; 18]);
+        assert!(!fc.due(t0));
+        assert_eq!(fc.serial, Some(None));
+    }
+}

@@ -1,0 +1,116 @@
+{
+  "lead": "新多旋翼的起始值，根据螺旋桨尺寸和电池设定：陀螺仪和速率滤波器、加速度限制、推力曲线和电池电压。请在首次悬停前设置，然后进行自动调参。勾选需要更改的项；在您检查并写入之前，不会发送任何内容。",
+  "leadQuadPlane": "QuadPlane 升力电机的起始值（Q_A_ 和 Q_M_ 参数），根据螺旋桨尺寸和电池设定。请在首次 VTOL 悬停前设置。勾选需要更改的项；在您检查并写入之前，不会发送任何内容。",
+  "notMulti": "初始调参适用于 ArduPilot 多旋翼和 QuadPlane。此飞行器没有该调参所设置的任何参数。",
+  "inch": "in",
+  "in": {
+    "prop": "螺旋桨尺寸",
+    "cells": "电池节数",
+    "chemistry": "电池类型",
+    "cellVolts": "单节满电 / 空电",
+    "cellMax": "单节满电电压",
+    "cellMin": "单节空电电压",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "线性推力，PWM 1100–1940 µs",
+    "safety": "同时设置电池失控保护和基础电子围栏"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "自定义"
+  },
+  "err": {
+    "prop": "螺旋桨尺寸必须在 1 到 80 英寸之间。",
+    "cells": "节数必须是 1 到 24 之间的整数。",
+    "cellMax": "单节满电电压必须在 3.5 到 4.5 V 之间。",
+    "cellMin": "单节空电电压必须在 2.5 到 3.8 V 之间。",
+    "cellOrder": "单节空电电压必须低于单节满电电压。",
+    "cellGap": "单节满电与空电电压过于接近：武装电压会高于满电电池组的电压。"
+  },
+  "col": {
+    "param": "数值",
+    "vehicle": "飞行器",
+    "suggested": "建议值",
+    "change": "更改"
+  },
+  "group": {
+    "filters": "滤波器",
+    "accel": "加速度限制",
+    "motors": "电机与推力",
+    "battery": "电池",
+    "safety": "失控保护与电子围栏"
+  },
+  "p": {
+    "gyroFilter": "陀螺仪滤波器",
+    "accelFilter": "加速度计滤波器",
+    "rollFltt": "横滚速率目标滤波器",
+    "rollFltd": "横滚速率 D 项滤波器",
+    "rollFlte": "横滚速率误差滤波器",
+    "pitchFltt": "俯仰速率目标滤波器",
+    "pitchFltd": "俯仰速率 D 项滤波器",
+    "pitchFlte": "俯仰速率误差滤波器",
+    "yawFltt": "偏航速率目标滤波器",
+    "yawFltd": "偏航速率 D 项滤波器",
+    "yawFlte": "偏航速率误差滤波器",
+    "rollFilt": "横滚速率滤波器",
+    "pitchFilt": "俯仰速率滤波器",
+    "yawFilt": "偏航速率滤波器",
+    "accelRoll": "最大横滚加速度",
+    "accelPitch": "最大俯仰加速度",
+    "accelYaw": "最大偏航加速度",
+    "acroYawP": "Acro 偏航速率增益",
+    "acroYRate": "Acro 偏航速率",
+    "thrMixMan": "手动模式下的油门混合",
+    "thrustExpo": "推力曲线指数",
+    "thrustHover": "悬停推力",
+    "pwmMin": "电机 PWM 最小值",
+    "pwmMax": "电机 PWM 最大值",
+    "batVoltMax": "用于满推力缩放的电池电压（最大）",
+    "batVoltMin": "用于推力缩放的电池电压（最小）",
+    "battArm": "解锁所需的最低电压",
+    "battLow": "电池低电压",
+    "battCrit": "电池临界电压",
+    "fsLowAct": "电池低电压时的动作",
+    "fsCrtAct": "电池临界电压时的动作",
+    "fenceEnable": "电子围栏",
+    "fenceType": "电子围栏类型",
+    "fenceAction": "越过电子围栏时的动作",
+    "fenceAltMax": "电子围栏最大高度",
+    "fenceRadius": "电子围栏半径",
+    "acczP": "垂直加速度 P",
+    "acczI": "垂直加速度 I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "返航"
+    },
+    "fsCrtAct": {
+      "1": "降落"
+    },
+    "fenceEnable": {
+      "1": "开启"
+    },
+    "fenceType": {
+      "7": "高度、圆形、多边形"
+    },
+    "fenceAction": {
+      "3": "SmartRTL，否则返航，否则降落"
+    }
+  },
+  "already": "已设置",
+  "allSet": "该飞行器已具有这些值。",
+  "picked_one": "已勾选 {{count}} / {{total}} 项更改",
+  "picked_other": "已勾选 {{count}} / {{total}} 项更改",
+  "reviewWrite_one": "检查并写入 {{count}} 个值",
+  "reviewWrite_other": "检查并写入 {{count}} 个值",
+  "next": "写入之后",
+  "step1": "在 AltHold 或 Loiter 模式下悬停一分钟，让飞行器学习其悬停推力（Stabilize 不会学习）。留意振荡，如果飞行器抖动就降落。",
+  "step1Q": "在 QHOVER 或 QLOITER 模式下悬停一分钟，让飞行器学习其 VTOL 悬停推力。留意振荡，如果飞行器抖动就降落。",
+  "step2": "降落并解除武装，然后将油门混合提高到 0.5，并根据学习到的悬停推力设置垂直加速度控制器。",
+  "hoverNow": "已学习的悬停推力：{{value}}",
+  "step3": "根据飞行日志设置谐波陷波器：",
+  "step4": "在每个轴上执行自动调参，然后在调参图表上检查结果。",
+  "step4Q": "在每个轴上执行 QAUTOTUNE 以调节升力控制器，然后在调参图表上检查结果。",
+  "source": "摘自 ArduPilot 调参指南（Setting the Aircraft Up for Tuning）。这些是典型机架的起始点；飞行前请检查每个值。"
+}

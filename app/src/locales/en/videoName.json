@@ -1,0 +1,23 @@
+{
+  "camera": "Camera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Name and vehicle",
+  "name": "Stream name",
+  "namePlaceholder": "e.g. Belly cam",
+  "vehicle": "Comes from",
+  "auto": "Work it out",
+  "autoIs": "Work it out ({{name}})",
+  "none": "No vehicle",
+  "how": {
+    "user": "You picked this vehicle",
+    "link": "Camera of this direct link",
+    "address": "Sent from this vehicle's address",
+    "only": "The only vehicle connected"
+  },
+  "url": "Address",
+  "hud": "HUD",
+  "hudOtherHelp2": "The HUD shows {{hud}}, the active vehicle, over video from {{video}}.",
+  "hudOtherClick": "Click to make {{video}} active.",
+  "noCameraHelp": "{{hud}} has no camera, so the video stays on the last one.",
+  "noCamera": "no camera"
+}

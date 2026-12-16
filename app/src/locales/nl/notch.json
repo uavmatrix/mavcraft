@@ -1,0 +1,93 @@
+{
+  "fromLog": "Instellen vanuit een log",
+  "lead": "Zoek het motorgeluid in een vluchtlog en stel de harmonische notch in om het weg te filteren. De eigen gyro-samples van het log laten zien wat elke instelling zou doen, voordat er iets wordt geschreven.",
+  "open": "Log openen…",
+  "reading": "Lezen…",
+  "useReview": "{{name}} gebruiken",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Batchsamples",
+    "raw": "Ruwe IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} samples",
+  "windows_one": "{{count}} van {{total}} spectrum in de vlucht",
+  "windows_other": "{{count}} van {{total}} spectra in de vlucht",
+  "postLogged": "Samples na de filters gelogd",
+  "step1": "Log de gyro op volle snelheid",
+  "step1Body": "Batchlogging van IMU 1, voor en na de filters (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Wordt actief na een herstart.",
+  "setupLogging": "Logging instellen",
+  "step2": "Vlieg een korte zweefvlucht",
+  "step2Body": "Een minuut of twee zweven in een stabiele modus, met een paar zachte klimmen en dalingen zodat de motoren op verschillende snelheden draaien.",
+  "step3": "Download het log en open het hier",
+  "step3Body": "Download het .bin-log van de vlucht in het Logs-paneel en open het daarna met Log openen hierboven.",
+  "spectrum": "Gyroruis",
+  "axis": "As",
+  "ax": {
+    "rp": "Roll+pitch",
+    "x": "Roll",
+    "y": "Pitch",
+    "z": "Yaw"
+  },
+  "logX": "Log-Hz",
+  "line": {
+    "pre": "Voor de filters",
+    "post": "Na de filters (gelogd)",
+    "logged": "Filters in het log (schatting)",
+    "draft": "Met deze instellingen (schatting)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Ruisfrequentie tegen gas",
+  "trackEsc": "Ruisfrequentie tegen motorfrequentie (Hz)",
+  "trackPeak": "Ruispiek",
+  "trackNotch": "Notch",
+  "found": "Motorruis",
+  "peakAt": "Hz · {{db}} dB boven de ruisvloer",
+  "rms": {
+    "pre": "deg/s voor de filters",
+    "logged": "deg/s met de filters uit het log",
+    "draft": "deg/s met deze instellingen"
+  },
+  "f": {
+    "peak": "Ruispiek bij {{hz}} Hz, {{db}} dB boven de ruisvloer.",
+    "noPeak": "Geen duidelijke ruispiek ({{rms}} deg/s over de band). Een notch helpt weinig; het laagdoorlaatfilter is genoeg.",
+    "harmonic": "Harmonische {{n}} bij {{hz}} Hz.",
+    "otherPeak": "Nog een piek bij {{hz}} Hz ({{db}} dB) die geen harmonische van de motoren is: een frame-resonantie? Een tweede vaste notch daar kan helpen.",
+    "fixed": "De ruis blijft op {{hz}} Hz als het gas verandert, dus een vaste notch past.",
+    "esc": "De ruis volgt de motorsnelheid die de ESC's rapporteren (×{{ratio}}), dus de notch kan de ESC's volgen.",
+    "noThrottle": "Het log heeft geen gas, dus de notch kan er niet op worden ingesteld.",
+    "short_one": "Er is maar {{count}} spectrum in de vlucht. Zweef langer voor een betrouwbaarder antwoord.",
+    "short_other": "Er zijn maar {{count}} spectra in de vlucht. Zweef langer voor een betrouwbaarder antwoord.",
+    "notFlying": "Het voertuig vloog niet in dit log, dus het hele log is gebruikt. Motorruis is het best zichtbaar tijdens de vlucht.",
+    "postOnly": "Het log bevat alleen samples van na de filters, dus de ruis die zij wegfilteren is niet te zien. Log voor en na (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Bij de ruispiek: {{logged}} dB met de filters uit het log, {{suggested}} dB met de suggestie."
+  },
+  "suggested": "Voorgestelde notch",
+  "settings": "Notch",
+  "reset": "Terug naar suggestie",
+  "why": {
+    "throttle": "Volgt het gas: gecentreerd op het zweefruis, schuift mee met het gas.",
+    "esc": "Volgt de motorsnelheid uit de ESC-telemetrie. De middenfrequentie is het laagste wat het bereikt.",
+    "fixed": "Vast op de ruisfrequentie."
+  },
+  "vehicle": "Voertuig",
+  "new": "Nieuw",
+  "connectToWrite": "Verbind met het voertuig om deze instellingen te schrijven.",
+  "noNotch": "Dit voertuig heeft geen harmonische notch.",
+  "enableFirst": "De notch staat uit. Zet hem aan en herstart; daarna kunnen de instellingen worden geschreven.",
+  "turnOn": "De notch inschakelen",
+  "reboot": "Herstarten om het inschakelen af te ronden",
+  "rebootConfirm": "De autopilot nu herstarten?",
+  "rebooting": "Herstarten…",
+  "write_one": "{{count}} wijziging controleren en schrijven",
+  "write_other": "{{count}} wijzigingen controleren en schrijven",
+  "onVehicle": "Het voertuig heeft deze instellingen.",
+  "after": "Vlieg opnieuw en open het nieuwe log om het resultaat te controleren.",
+  "err": {
+    "notch_not_ardu_pilot": "Notch-instelling leest ArduPilot .bin-logs.",
+    "notch_no_gyro_data": "Dit log heeft geen gyro-samples met hoge frequentie. Zet batchlogging aan (stappen hieronder), vlieg en open het nieuwe log.",
+    "review_unknown_format": "Geen .bin- of .ulg-log.",
+    "review_empty": "Het log bevat geen leesbare berichten.",
+    "other": "Het log kon niet worden gelezen ({{code}})."
+  }
+}

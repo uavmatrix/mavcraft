@@ -1,0 +1,38 @@
+{
+  "lead": "Mihin lentokontrollerin kukin sarjaportti on yhteydessä: telemetriaradiot ja kumppanitietokoneet (MAVLink), GPS, RC-vastaanottimet, ESC-telemetria ja muuta. Muutokset tulevat voimaan uudelleenkäynnistyksen jälkeen.",
+  "board": "Piirilevy",
+  "unknownBoard": "ei tunnettu",
+  "thisLink": "Tämä yhteys:",
+  "finding": "etsitään sen porttia…",
+  "notFound": "porttia ei tunneta",
+  "found": {
+    "probe": "tarkistettu ilma-aluksen kanssa",
+    "usb": "USB-yhteys",
+    "unknown": "ei voitu päätellä"
+  },
+  "checkAgain": "Tarkista uudelleen",
+  "unknownHelp": "MavCraft ei pystynyt päättelemään, minkä portin kautta tämä yhteys kulkee (portti voi jättää huomiotta virran pyyntöjä). Jokaista MAVLink-porttia käsitellään kuin se voisi kuljettaa yhteyttä: tarkista ennen kuin muutat sitä.",
+  "note": {
+    "rcinTwice": "Useampi portti on asetettu RCIN:ksi. ArduPilot lukee RC-vastaanottimen vain yhdestä portista.",
+    "usbNotMavlink": "SERIAL0 (yleensä USB) ei ole asetettu MAVLinkiksi, joten maa-asema ei voi yhdistää USB:n kautta.",
+    "noMavlink": "Mikään portti ei ole asetettu MAVLinkiksi: maa-asema ei voi yhdistää uudelleenkäynnistyksen jälkeen."
+  },
+  "rebootPending": "Käynnistä uudelleen, jotta muutokset portteihin {{ports}} tulevat voimaan.",
+  "rebootConfirm": "Käynnistä lentokontrolleri nyt uudelleen? Yhteys katkeaa muutamaksi sekunniksi.",
+  "reboot": "Käynnistä uudelleen",
+  "port": "Portti",
+  "connector": "Liitin",
+  "protocol": "Protokolla",
+  "baud": "Baudinopeus",
+  "options": "Asetukset",
+  "noOptions": "Ei mitään",
+  "pendingOne": "Muutettu: tulee voimaan uudelleenkäynnistyksen jälkeen",
+  "channelHelp": "MAVLink-kanava: sen virran nopeudet ovat SRn- (4.7: MAVn+1) parametrit",
+  "autoBaud": "Tämä protokolla tunnistaa baudinopeuden itse, joten asetusta ei käytetä.",
+  "thisLinkChip": "Tämä yhteys",
+  "lockedHelp": "MavCraft on yhteydessä tämän portin kautta. Avaa lukitus muuttaaksesi sitä.",
+  "unlockedHelp": "Lukitus auki: muutos voi katkaista tämän yhteyden uudelleenkäynnistyksen jälkeen. Napsauta lukitaksesi uudelleen.",
+  "maybeChip": "Voi olla tämä yhteys",
+  "maybeHelp": "MavCraft ei pystynyt päättelemään, minkä portin kautta se on yhteydessä, ja tämä portti puhuu MAVLinkiä.",
+  "footer": "Liitinnimet tulevat ArduPilotin tämän piirilevyn määrityksestä. Muiden valmistajien piirilevyt voivat tulostaa kotelolle eri nimiä."
+}

@@ -1,0 +1,93 @@
+{
+  "fromLog": "Configurer depuis un journal",
+  "lead": "Repérez le bruit moteur dans un journal de vol et réglez le filtre coupe-bande harmonique pour le supprimer. Les échantillons gyroscopiques du journal montrent l'effet de chaque réglage avant toute écriture.",
+  "open": "Ouvrir un journal…",
+  "reading": "Lecture…",
+  "useReview": "Utiliser {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Échantillons par lots",
+    "raw": "IMU brut"
+  },
+  "rate": "{{rate}} Hz · {{n}} échantillons",
+  "windows_one": "{{count}} spectre sur {{total}} en vol",
+  "windows_other": "{{count}} spectres sur {{total}} en vol",
+  "postLogged": "Échantillons après filtres journalisés",
+  "step1": "Journaliser le gyroscope à plein débit",
+  "step1Body": "Journalisation par lots de l'IMU 1, avant et après les filtres (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Prend effet après un redémarrage.",
+  "setupLogging": "Configurer la journalisation",
+  "step2": "Faire un court stationnaire",
+  "step2Body": "Une à deux minutes de stationnaire dans un mode stable, avec quelques montées et descentes douces pour que les moteurs tournent à des vitesses différentes.",
+  "step3": "Télécharger le journal et l'ouvrir ici",
+  "step3Body": "Téléchargez le journal .bin du vol dans le panneau Journaux, puis ouvrez-le avec Ouvrir un journal ci-dessus.",
+  "spectrum": "Bruit du gyroscope",
+  "axis": "Axe",
+  "ax": {
+    "rp": "Roulis+tangage",
+    "x": "Roulis",
+    "y": "Tangage",
+    "z": "Lacet"
+  },
+  "logX": "Hz du journal",
+  "line": {
+    "pre": "Avant filtres",
+    "post": "Après filtres (journalisé)",
+    "logged": "Filtres du journal (estimation)",
+    "draft": "Avec ces réglages (estimation)",
+    "bands": "Coupe-bande"
+  },
+  "trackThrottle": "Fréquence du bruit selon les gaz",
+  "trackEsc": "Fréquence du bruit selon la fréquence moteur (Hz)",
+  "trackPeak": "Pic de bruit",
+  "trackNotch": "Coupe-bande",
+  "found": "Bruit moteur",
+  "peakAt": "Hz · {{db}} dB au-dessus du plancher",
+  "rms": {
+    "pre": "deg/s avant filtres",
+    "logged": "deg/s avec les filtres du journal",
+    "draft": "deg/s avec ces réglages"
+  },
+  "f": {
+    "peak": "Pic de bruit à {{hz}} Hz, {{db}} dB au-dessus du plancher.",
+    "noPeak": "Aucun pic de bruit net ({{rms}} deg/s dans la bande). Un coupe-bande ferait peu de chose ; le filtre passe-bas suffit.",
+    "harmonic": "Harmonique {{n}} à {{hz}} Hz.",
+    "otherPeak": "Un autre pic à {{hz}} Hz ({{db}} dB) qui n'est pas une harmonique des moteurs : une résonance de cadre ? Un second coupe-bande fixé là peut aider.",
+    "fixed": "Le bruit reste à {{hz}} Hz quand les gaz changent, un coupe-bande fixe lui convient.",
+    "esc": "Le bruit suit la vitesse moteur que les ESC rapportent (×{{ratio}}), donc le coupe-bande peut suivre les ESC.",
+    "noThrottle": "Le journal ne contient pas de gaz, le coupe-bande ne peut donc pas les suivre.",
+    "short_one": "Seulement {{count}} spectre en vol. Stationnez plus longtemps pour une réponse plus sûre.",
+    "short_other": "Seulement {{count}} spectres en vol. Stationnez plus longtemps pour une réponse plus sûre.",
+    "notFlying": "Le véhicule ne volait pas dans ce journal : tout le journal a été utilisé. Le bruit moteur apparaît mieux en vol.",
+    "postOnly": "Le journal ne contient que des échantillons issus d'après les filtres : le bruit qu'ils retirent ne peut pas être vu. Journalisez avant et après (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Au pic de bruit : {{logged}} dB avec les filtres du journal, {{suggested}} dB avec la suggestion."
+  },
+  "suggested": "Coupe-bande suggéré",
+  "settings": "Coupe-bande",
+  "reset": "Revenir à la suggestion",
+  "why": {
+    "throttle": "Suit les gaz : centré sur le bruit du stationnaire, monte avec les gaz.",
+    "esc": "Suit la vitesse moteur à partir de la télémétrie des ESC. La fréquence centrale est la plus basse qu'elle atteint.",
+    "fixed": "Fixe, sur la fréquence du bruit."
+  },
+  "vehicle": "Véhicule",
+  "new": "Nouveau",
+  "connectToWrite": "Connectez-vous au véhicule pour écrire ces réglages.",
+  "noNotch": "Ce véhicule n'a pas de coupe-bande harmonique.",
+  "enableFirst": "Le coupe-bande est désactivé. Activez-le et redémarrez ; ses réglages pourront alors être écrits.",
+  "turnOn": "Activer le coupe-bande",
+  "reboot": "Redémarrer pour finir l'activation",
+  "rebootConfirm": "Redémarrer le pilote automatique maintenant ?",
+  "rebooting": "Redémarrage…",
+  "write_one": "Vérifier et écrire {{count}} modification",
+  "write_other": "Vérifier et écrire {{count}} modifications",
+  "onVehicle": "Le véhicule a ces réglages.",
+  "after": "Revolez et ouvrez le nouveau journal pour vérifier le résultat.",
+  "err": {
+    "notch_not_ardu_pilot": "La configuration du coupe-bande lit les journaux .bin d'ArduPilot.",
+    "notch_no_gyro_data": "Ce journal ne contient pas d'échantillons gyroscopiques à haut débit. Activez la journalisation par lots (étapes ci-dessous), volez, puis ouvrez le nouveau journal.",
+    "review_unknown_format": "Ce n'est pas un journal .bin ou .ulg.",
+    "review_empty": "Le journal ne contient aucun message lisible.",
+    "other": "Impossible de lire le journal ({{code}})."
+  }
+}

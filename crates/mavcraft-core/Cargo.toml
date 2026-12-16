@@ -1,0 +1,44 @@
+[package]
+name = "mavcraft-core"
+description = "MAVLink link, vehicle state, parameters, missions and commands. No UI code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+mavlink.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+log.workspace = true
+serialport = { version = "4", default-features = false, features = ["usbportinfo-interface"] }
+num-traits = "0.2"
+ureq = "3"
+# Post-quantum (X25519MLKEM768) key exchange for every HTTPS client, see src/tls.rs.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"] }
+fs4 = { version = "1", default-features = false }
+flate2 = "1"
+lzma-rs = "0.3"
+quick-xml = "0.42"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+# UAVcast direct link (feature "uavmatrix"): drones by Connect ID over iroh.
+uavmatrix-link = { path = "../uavmatrix-link", optional = true }
+iroh = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+
+[features]
+default = ["uavmatrix"]
+# UAVmatrix services: the UAVcast direct link. Builds without it have no
+# uavlink: transport and never contact a UAVmatrix server for it.
+uavmatrix = ["dep:uavmatrix-link", "dep:iroh", "dep:tokio"]
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+mavcraft-sim = { path = "../mavcraft-sim" }
+uavmatrix-link = { path = "../uavmatrix-link" }
+iroh = { workspace = true }
+tokio = { workspace = true }
+env_logger = "0.11"

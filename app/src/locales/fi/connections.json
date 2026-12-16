@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} odottaa",
+  "lost": "{{count}} kadonnut",
+  "armed": "{{count}} viritetty",
+  "disconnectAll": "Katkaise kaikki",
+  "filter": "Suodata kulkuneuvoja",
+  "noMatch": "Ei osumia",
+  "cameras": "Kamerat",
+  "more": "Lisää",
+  "copyId": "Kopioi Connect ID",
+  "link": "Yhteys",
+  "route": "Reitti",
+  "sysid": "Järjestelmä {{sysid}}",
+  "loss": "{{pct}} % hävikki",
+  "rename": "Nimeä uudelleen",
+  "renameHint": "Nimeä uudelleen kaksoisnapsauttamalla",
+  "linkCount_one": "{{count}} yhteys",
+  "linkCount_other": "{{count}} yhteyttä",
+  "waitingMany": "Yhteydet auki, odotetaan aluksia…"
+}

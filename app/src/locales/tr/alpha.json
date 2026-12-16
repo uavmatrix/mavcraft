@@ -1,0 +1,6 @@
+{
+  "title": "Sürü modu alfa testinde",
+  "body": "{{appName}} sürü modu alfa aşamasında. Hatalarla karşılaşabilirsiniz; pervanesiz veya güvenli bir alanda test edin. Her araç için manuel kontrolü devralmaya hazır bir pilot bulundurun. Her aracın failsafe korumaları geçerli kalır.",
+  "dontShow": "Bir daha gösterme",
+  "ok": "Anladım"
+}

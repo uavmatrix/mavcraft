@@ -1,0 +1,38 @@
+{
+  "lead": "Womit jeder serielle Port des Flugcontrollers spricht: Telemetrie-Funkgeräte und Begleitcomputer (MAVLink), GPS, RC-Empfänger, ESC-Telemetrie und mehr. Änderungen wirken nach einem Neustart.",
+  "board": "Platine",
+  "unknownBoard": "nicht bekannt",
+  "thisLink": "Diese Verbindung:",
+  "finding": "suche seinen Port…",
+  "notFound": "Port nicht bekannt",
+  "found": {
+    "probe": "mit dem Fahrzeug geprüft",
+    "usb": "USB-Verbindung",
+    "unknown": "konnte nicht bestimmt werden"
+  },
+  "checkAgain": "Erneut prüfen",
+  "unknownHelp": "MavCraft konnte nicht feststellen, über welchen Port diese Verbindung läuft (ein Port ignoriert eventuell Anfragen zur Stream-Rate). Jeder MAVLink-Port wird so behandelt, als könnte er sie führen: Prüfe, bevor du einen änderst.",
+  "note": {
+    "rcinTwice": "Mehr als ein Port ist auf RCIN gesetzt. ArduPilot liest den RC-Empfänger nur von einem Port.",
+    "usbNotMavlink": "SERIAL0 (meist USB) ist nicht auf MAVLink gesetzt, daher kann sich eine Bodenstation nicht über USB verbinden.",
+    "noMavlink": "Kein Port ist auf MAVLink gesetzt: Nach einem Neustart kann sich keine Bodenstation verbinden."
+  },
+  "rebootPending": "Starte neu, um die Änderungen an {{ports}} zu übernehmen.",
+  "rebootConfirm": "Flugcontroller jetzt neu starten? Die Verbindung bricht für einige Sekunden ab.",
+  "reboot": "Neu starten",
+  "port": "Port",
+  "connector": "Anschluss",
+  "protocol": "Protokoll",
+  "baud": "Baud",
+  "options": "Optionen",
+  "noOptions": "Keine",
+  "pendingOne": "Geändert: wirkt nach einem Neustart",
+  "channelHelp": "MAVLink-Kanal: Seine Stream-Raten sind die Parameter SRn (4.7: MAVn+1)",
+  "autoBaud": "Dieses Protokoll erkennt die Baudrate selbst; die Einstellung wird nicht genutzt.",
+  "thisLinkChip": "Diese Verbindung",
+  "lockedHelp": "MavCraft ist über diesen Port verbunden. Entsperre ihn, um ihn zu ändern.",
+  "unlockedHelp": "Entsperrt: Eine Änderung kann diese Verbindung nach dem Neustart trennen. Klicke, um wieder zu sperren.",
+  "maybeChip": "Kann diese Verbindung sein",
+  "maybeHelp": "MavCraft konnte nicht feststellen, über welchen Port es verbunden ist, und dieser Port spricht MAVLink.",
+  "footer": "Die Anschlussnamen stammen aus der Platinendefinition von ArduPilot für diese Platine. Platinen anderer Hersteller tragen eventuell andere Namen auf dem Gehäuse."
+}

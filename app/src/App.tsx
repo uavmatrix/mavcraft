@@ -1,0 +1,134 @@
+import { useEffect, useState, type CSSProperties } from "react";
+import { SharedOverlays, useTheme, useWindowKeys } from "./components/WindowShell";
+import { Drawer, DrawerTabs } from "./components/Drawers";
+import { Rail } from "./components/Rail";
+import { UpdateNotice } from "./components/UpdateNotice";
+import { TopBar } from "./components/TopBar";
+import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
+import { startLogsBridge, useLogs } from "./lib/logs";
+import { startPreflight } from "./lib/preflight";
+import { inTauri } from "./lib/core";
+import { applyCot, applyGroundStation } from "./lib/groundStation";
+import { startFollowBridge } from "./lib/follow";
+import { startRemoteIdBridge } from "./lib/remoteId";
+import { startSigning } from "./lib/signing";
+import { startHighLatency } from "./lib/highLatency";
+import { startStreamRates } from "./lib/streamRates";
+import { live, useApp } from "./lib/store";
+import { FlyView } from "./views/FlyView";
+import { ParamsView } from "./views/ParamsView";
+import { PlanView } from "./views/PlanView";
+import { SetupView } from "./views/SetupView";
+import { ToolsView } from "./views/ToolsView";
+import { startToolsBridge } from "./lib/tools";
+import { startJoyBridge } from "./lib/joystick";
+import { startFleetBridge } from "./lib/fleet";
+import { startAlerts } from "./lib/alertsBridge";
+import { startSubWatch } from "./lib/sub";
+import { startEnergyLearning } from "./lib/energyLearn";
+import { startWarnRules } from "./lib/warnRulesBridge";
+import { startLogbook } from "./lib/logbook";
+import { startBatteryLog } from "./lib/battery";
+import { startMissionResume } from "./lib/missionResumeBridge";
+import { startVideoFollow } from "./lib/videoFollow";
+import { BetaNotice } from "./components/BetaNotice";
+import { ShareVideoKeeper } from "./components/ShareVideoKeeper";
+import { AppRoot } from "./lib/planDock";
+import { startOpenedFiles } from "./lib/openedFiles";
+import i18n from "./i18n";
+import { errorText } from "./lib/actions";
+
+export function App() {
+  const view = useApp((s) => s.view);
+  const replaying = useLogs((s) => !!s.replay);
+
+  useEffect(() => {
+    if (inTauri) {
+      void startLogsBridge();
+      void applyGroundStation().catch(() => {});
+      if (useApp.getState().settings.cotOut) {
+        // A saved target that no longer resolves: turn it off and say why,
+        // as the drawer does, rather than show it on with nothing sent.
+        applyCot().catch((e) => {
+          const s = useApp.getState();
+          s.setSettings({ cotOut: false });
+          s.toast("error", i18n.t("cot.error", { error: errorText(e) }));
+        });
+      }
+      startSigning();
+      startStreamRates();
+      startHighLatency();
+    }
+    startPreflight();
+  }, []);
+
+  useTheme();
+  // ⌘K, F11, H, V and 1-5: the same in every window (components/WindowShell.tsx).
+  useWindowKeys();
+
+  // Tools listen from the start: logs can download after landing on any view.
+  useEffect(() => void startToolsBridge(), []);
+  // The top bar shows joystick state on every view.
+  useEffect(() => void startJoyBridge(), []);
+  useEffect(() => {
+    if (inTauri) void startFleetBridge();
+  }, []);
+  // Your position, follow-me and trackers: the map and the fleet list show them.
+  useEffect(() => startFollowBridge(true), []);
+  // Remote ID: the operator's setup goes to the core, which sends it to vehicles.
+  useEffect(() => startRemoteIdBridge(), []);
+  useEffect(() => startAlerts(), []);
+  useEffect(() => startSubWatch(), []);
+  useEffect(() => void startEnergyLearning(), []);
+  useEffect(() => startWarnRules(), []);
+  // The logbook feeds the Preflight service-due row and the Tools dot, page open or not.
+  useEffect(() => startLogbook(), []);
+  // The battery logbook notes every smart pack seen and counts its flights.
+  useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
+  useEffect(() => startMissionResume(), []);
+  // The video under the HUD follows the active vehicle to its camera.
+  useEffect(() => startVideoFollow(), []);
+  // Logs and missions opened from Explorer/Finder ("Open with MavCraft").
+  useEffect(() => {
+    if (inTauri) void startOpenedFiles();
+  }, []);
+
+  // The Plan view portals its mission dock here, in front of the right tab rail.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const underRail = view === "setup" || view === "params" || view === "tools";
+
+  return (
+    <AppRoot.Provider value={root}>
+      <div ref={setRoot} className="h-full relative">
+        <Rail />
+        <TopBar />
+        {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers.
+            Pages run full width under the right tab rail, which floats over them; --under-rail
+            tells them how much to keep clear at the end (styles.css, .rail-pad). Fly and Plan
+            keep their floating cards clear of the rail and let only their maps run under it. */}
+        <main
+          className={`absolute start-[52px] top-[38px] bottom-0 isolate ${underRail ? "end-0" : "end-(--rail-w)"}`}
+          style={{ ...(replaying ? { bottom: REPLAY_BAR_H } : {}), ...(underRail ? { "--under-rail": "var(--rail-w)" } : {}) } as CSSProperties}
+          data-under-rail={underRail || undefined}
+        >
+          {view === "fly" && <FlyView />}
+          {view === "plan" && <PlanView />}
+          {view === "setup" && <SetupView />}
+          {view === "params" && <ParamsView />}
+          {view === "tools" && <ToolsView />}
+        </main>
+        {/* Off Fly, a share sending video keeps its streams running off screen. */}
+        {view !== "fly" && <ShareVideoKeeper />}
+        <ReplayBar />
+        {/* App drawers open from the left navigation, flight drawers from the right rail. */}
+        <Drawer side="left" />
+        <DrawerTabs />
+        <Drawer side="right" />
+        <SharedOverlays />
+        <UpdateNotice />
+        <BetaNotice />
+      </div>
+    </AppRoot.Provider>
+  );
+}
+

@@ -1,0 +1,58 @@
+{
+  "button": "Sa fleet",
+  "buttonTitle": "Ipadala ang planong ito sa ilang sasakyan, bawat isa sa sariling ruta",
+  "needTwo": "Kailangan ng dalawa o higit pang sasakyan sa fleet",
+  "title": "Ipadala sa fleet",
+  "help": "Bawat sasakyan ay makakakuha ng sariling kopya ng planong ito: magkatabi na may pagitan ng mga ruta, o sariling bahagi ng mga waypoint (survey lanes). Maaaring mas mataas ang lipad ng bawat isa kaysa sa nauna, at sunud-sunod silang magsisimula. Sinusuri muna ang mga ruta sa isa't isa sa paglipas ng oras bago ipadala.",
+  "vehicles": "Mga sasakyan",
+  "include": "Ipadala sa sasakyang ito",
+  "leaveOut": "Huwag isama ang sasakyang ito",
+  "pattern": {
+    "offset": "Magkatabi",
+    "split": "Hatiin ang mga lane"
+  },
+  "patternHelp": {
+    "offset": "Lumilipad ang bawat sasakyan sa buong plano, inilipat pagilid mula sa susunod",
+    "split": "Hinahati ang mga waypoint: bawat sasakyan ay lumilipad sa sarili nitong hanay ng mga lane"
+  },
+  "side": "Pagitan ng mga ruta",
+  "spread": "Ang mga ruta ay papunta sa",
+  "spreadOpt": {
+    "centre": "Paikot sa plano",
+    "right": "Pakanan",
+    "left": "Pakaliwa"
+  },
+  "altStep": "Hakbang sa taas",
+  "gap": "Pagitan ng simula",
+  "minSep": "Panatilihing hiwalay",
+  "pickVehicles": "Piliin ang mga sasakyang makakatanggap ng planong ito.",
+  "closest": "Pinakamalapit: {{dist}} sa pagitan ng {{a}} at {{b}}, {{time}} pagkatapos ng simula",
+  "tooClose": "Ang {{a}} at {{b}} ay magiging {{dist}} lang ang layo sa isa't isa {{time}} pagkatapos ng simula (panatilihing hiwalay {{min}}). Dagdagan ang pagitan, o magdagdag ng hakbang sa taas o pagitan ng simula.",
+  "mapTooClose": "{{a}} at {{b}}: {{dist}}",
+  "trailHint": "Ang mga ruta na mas malapit sa layong panatilihing hiwalay ay mananatiling malaya lamang sa pamamagitan ng hakbang sa taas o pagitan ng simula.",
+  "upload": "I-upload sa {{count}} sasakyan",
+  "uploadAnyway": "I-upload pa rin sa {{count}} sasakyan",
+  "armedHint": "I-disarm muna ang mga sasakyan: ipinapadala lang ang plano ng fleet sa lupa.",
+  "changed": "Nagbago ang plano pagkatapos ipadala. I-upload muli bago mag-start.",
+  "slideStart": "I-slide para simulan ang {{count}} sasakyan",
+  "releaseStart": "Bitawan para simulan",
+  "stopAll": "Itigil lahat",
+  "offsetNote": "Itinutugma ang mga sasakyan sa mga ruta mula kaliwa pakanan ayon sa kinaroroonan nila, kaya walang nagtatawid sa simula. Bawat isa ay lumilipad mula sa kinatatayuan nito.",
+  "splitNote": "Bawat sasakyan ay may takeoff at mga setting bago ang mga waypoint, sariling hanay ng mga lane, at mga row pagkatapos nito (return o landing).",
+  "check": {
+    "unsupported": "Hindi kilalang uri ng sasakyan: walang makukuha",
+    "noMission": "Hindi kayang lumipad ng misyon ang sasakyang ito",
+    "linkLost": "Nawala ang link",
+    "linkStale": "Mabagal ang link",
+    "noGps": "Wala pang GPS fix",
+    "lowBattery": "Baterya {{pct}} %",
+    "inMission": "Lumilipad ng misyon ngayon: papalitan ito nito",
+    "groundTakeoff": "May takeoff ang plano; didiretso sa lupa ang sasakyang ito",
+    "needsVtol": "May mga VTOL item ang plano; hindi VTOL ang sasakyang ito",
+    "planeNoTakeoff": "Kailangan ng eroplano ng takeoff item sa plano",
+    "outsideFence": "Nasa labas ng fence ang row {{n}}",
+    "noPosition": "Wala pang posisyon"
+  },
+  "partial": "Hindi lahat ng sasakyan ay nakatanggap ng misyon nila, at ang start gap at separation check ay umaasa sa lahat ng ito. I-upload muli, o alisin ang mga pumalya at i-upload ang bagong plano.",
+  "speedNote": "Bawat misyon ay makakatanggap ng pagbabago ng bilis papunta sa bilis ng plano pagkatapos ng takeoff, para lumipad ang mga sasakyan sa timing na sinuri dito."
+}

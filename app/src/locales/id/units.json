@@ -1,0 +1,23 @@
+{
+  "title": "Satuan",
+  "preset": "Sistem",
+  "presets": { "metric": "Metrik", "imperial": "Imperial", "aviation": "Penerbangan" },
+  "presetHelp": "Penerbangan: kaki untuk ketinggian, knot dan ft/min, meter untuk jarak.",
+  "custom": "Kustom",
+  "dist": "Jarak",
+  "alt": "Ketinggian",
+  "speed": "Kecepatan",
+  "vspeed": "Laju naik",
+  "temp": "Suhu",
+  "names": {
+    "m": "m",
+    "ft": "kaki",
+    "m/s": "m/dtk",
+    "km/h": "km/jam",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/mnt",
+    "C": "°C",
+    "F": "°F"
+  }
+}

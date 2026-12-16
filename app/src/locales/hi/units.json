@@ -1,0 +1,23 @@
+{
+  "title": "इकाइयाँ",
+  "preset": "प्रणाली",
+  "presets": { "metric": "मेट्रिक", "imperial": "इंपीरियल", "aviation": "एविएशन" },
+  "presetHelp": "एविएशन: ऊँचाई के लिए फ़ुट, नॉट और ft/min, दूरी के लिए मीटर।",
+  "custom": "कस्टम",
+  "dist": "दूरी",
+  "alt": "ऊँचाई",
+  "speed": "गति",
+  "vspeed": "चढ़ाई दर",
+  "temp": "तापमान",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

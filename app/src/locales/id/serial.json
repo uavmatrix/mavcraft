@@ -1,0 +1,38 @@
+{
+  "lead": "Setiap port serial flight controller berkomunikasi dengan: radio telemetri dan komputer pendamping (MAVLink), GPS, penerima RC, telemetri ESC, dan lainnya. Perubahan berlaku setelah restart.",
+  "board": "Board",
+  "unknownBoard": "tidak diketahui",
+  "thisLink": "Tautan ini:",
+  "finding": "mencari port-nya…",
+  "notFound": "port tidak diketahui",
+  "found": {
+    "probe": "diperiksa dengan kendaraan",
+    "usb": "koneksi USB",
+    "unknown": "tidak dapat dipastikan"
+  },
+  "checkAgain": "Periksa lagi",
+  "unknownHelp": "MavCraft tidak dapat memastikan port mana yang dipakai tautan ini (sebuah port mungkin mengabaikan permintaan rate stream). Setiap port MAVLink diperlakukan seolah bisa membawanya: periksa sebelum mengubah salah satunya.",
+  "note": {
+    "rcinTwice": "Lebih dari satu port diatur ke RCIN. ArduPilot hanya membaca penerima RC dari satu port.",
+    "usbNotMavlink": "SERIAL0 (biasanya USB) tidak diatur ke MAVLink, jadi stasiun darat tidak dapat terhubung lewat USB.",
+    "noMavlink": "Tidak ada port yang diatur ke MAVLink: tidak ada stasiun darat yang bisa terhubung setelah restart."
+  },
+  "rebootPending": "Restart untuk menerapkan perubahan pada {{ports}}.",
+  "rebootConfirm": "Restart flight controller sekarang? Tautan akan terputus beberapa detik.",
+  "reboot": "Restart",
+  "port": "Port",
+  "connector": "Konektor",
+  "protocol": "Protokol",
+  "baud": "Baud",
+  "options": "Opsi",
+  "noOptions": "Tidak ada",
+  "pendingOne": "Berubah: berlaku setelah restart",
+  "channelHelp": "Channel MAVLink: rate stream-nya ada di parameter SRn (4.7: MAVn+1)",
+  "autoBaud": "Protokol ini mendeteksi baud rate sendiri; pengaturan ini tidak dipakai.",
+  "thisLinkChip": "Tautan ini",
+  "lockedHelp": "MavCraft terhubung melalui port ini. Buka kunci untuk mengubahnya.",
+  "unlockedHelp": "Terbuka: perubahan dapat memutus tautan ini setelah restart. Klik untuk mengunci kembali.",
+  "maybeChip": "Mungkin tautan ini",
+  "maybeHelp": "MavCraft tidak dapat memastikan port mana yang dipakai untuk terhubung, dan port ini berbicara MAVLink.",
+  "footer": "Nama konektor berasal dari definisi board ArduPilot untuk board ini. Board dari pembuat lain mungkin mencetak nama yang berbeda di casing-nya."
+}

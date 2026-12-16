@@ -1,0 +1,14 @@
+{
+  "takeoffAlt": "Ketinggian berlepas",
+  "frame": "Bingkai ketinggian",
+  "speed": "Kelajuan jelajah (untuk masa)",
+  "spline": "Jenis titik laluan",
+  "types": { "straight": "Lurus", "spline": "Spline" },
+  "splineHelp": "Titik laluan spline melengkung licin melalui setiap titik (ArduCopter dan Rover).",
+  "holdS": "Tahan di titik laluan",
+  "acceptRadius": "Jejari penerimaan",
+  "acceptHelp": "0 guna tetapan kenderaan sendiri (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Sahkan ketinggian",
+  "verifyHelp": "Titik laluan baharu di atas home mengekalkan ketinggian yang sama di atas tanah: beza rupa bumi ke home ditambah. Menggunakan sumber ketinggian di atas.",
+  "appliesNew": "Ini terpakai untuk titik laluan yang anda tambah mulai sekarang."
+}

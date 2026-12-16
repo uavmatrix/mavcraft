@@ -1,0 +1,147 @@
+// Parameter files and comparing one with the vehicle. Pure, so it is tested
+// without a vehicle; the Params view does the reading and writing.
+//
+// Reads the three formats in use: Mission Planner's "NAME,VALUE", ArduPilot's
+// "NAME VALUE" (defaults files, SITL) and QGroundControl's tab-separated
+// "sysid compid NAME VALUE type". A file from the other ArduPilot release
+// (RTL_ALT in cm for a 4.7 vehicle with RTL_ALT_M in m) is matched and
+// converted through the rename table.
+import { resolveParam } from "./paramNames";
+import type { Doc, Docs } from "./paramDocs";
+import { docFor } from "./paramDocs";
+
+export interface ParamFile {
+  /** Values by name, in file order. Later lines win. */
+  values: Map<string, number>;
+  /** 1-based line numbers that could not be read. */
+  bad: number[];
+}
+
+const NAME = /^[A-Za-z][A-Za-z0-9_]{0,15}$/;
+
+/** Read a parameter file in any of the usual formats. */
+export function parseParamFile(text: string): ParamFile {
+  const values = new Map<string, number>();
+  const bad: number[] = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.replace(/(^|\s)#.*$/, "").trim();
+    if (!line) return;
+    const parts = line.split(/[,\s]+/).filter(Boolean);
+    let name: string | undefined;
+    let value: string | undefined;
+    if (parts.length >= 4 && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1]) && NAME.test(parts[2])) {
+      [, , name, value] = parts; // QGroundControl
+    } else if (parts.length >= 2 && NAME.test(parts[0])) {
+      [name, value] = parts;
+    }
+    const v = value === undefined ? NaN : Number(value);
+    if (!name || value === undefined || value.trim() === "" || !Number.isFinite(v)) {
+      bad.push(i + 1);
+      return;
+    }
+    values.set(name.toUpperCase(), v);
+  });
+  return { values, bad };
+}
+
+/** One value per line in Mission Planner's format, which every ground station reads. */
+export function formatParamFile(values: Iterable<[string, number]>): string {
+  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(9))));
+  return [...values].map(([n, v]) => `${n},${fmt(v)}\n`).join("");
+}
+
+/** Equal within float32 rounding (values travel as f32). */
+export const sameValue = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+
+export type DiffStatus = "changed" | "same" | "fileOnly" | "vehicleOnly";
+
+/** Why a changed value is left unticked at first. */
+export type Hold = "readOnly" | "calibration" | "volatile";
+
+export interface DiffRow {
+  /** The vehicle's name for it (the file's name when the vehicle lacks it). */
+  name: string;
+  /** The name in the file, when the vehicle uses the other release's name. */
+  fileName?: string;
+  /** The file's value in the vehicle's unit (undefined: vehicle only). */
+  file?: number;
+  /** The file's value as written in the file, when it had to be converted. */
+  fileRaw?: number;
+  vehicle?: number;
+  status: DiffStatus;
+  hold?: Hold;
+}
+
+/** Counters and ids that change on their own or are fixed by the hardware. */
+const VOLATILE =
+  /^(STAT_|STAT\d|FORMAT_VERSION$|SYS_NUM_RESETS$|SYSID_SW_|LOG_LASTFILE$|GND_ABS_PRESS|GND_TEMP$|BARO\d?_GND_PRESS$|BARO_GND_TEMP$|CMD_TOTAL$|CMD_INDEX$|SYS_PARAM_VER$|LND_FLIGHT_T_)/;
+const READ_ONLY = /(_DEVID|_DEV_ID\d*|_DEVID\d*)$/;
+/** One vehicle's calibration results: right for that vehicle only. */
+const CALIBRATION =
+  /^(INS_ACC\d?(OFFS|SCAL)|INS_GYR\d?OFFS|INS_ACC\d?_CALTEMP|INS_GYR\d?_CALTEMP|INS_TCAL\d?_|COMPASS_(OFS|DIA|ODI|MOT|SCALE)|AHRS_TRIM_|ARSPD\d?_OFFSET|RC\d+_(MIN|MAX|TRIM)$|CAL_(ACC|GYRO|MAG)\d_|SENS_BOARD_[XY]_OFF|TC_)/;
+
+/** Why a parameter shouldn't be copied from another vehicle by default. */
+export function holdFor(name: string, doc?: Doc): Hold | undefined {
+  if (doc?.ro || READ_ONLY.test(name)) return "readOnly";
+  if (doc?.vol || VOLATILE.test(name)) return "volatile";
+  if (doc?.cal || CALIBRATION.test(name)) return "calibration";
+  return undefined;
+}
+
+/**
+ * Compare a file with the vehicle. Rows come sorted by name; `changed` rows
+ * first is up to the view.
+ */
+export function diffParams(file: Map<string, number>, vehicle: Record<string, { value: number } | undefined>, docs?: Docs | null, firmware?: string | null): DiffRow[] {
+  const rows: DiffRow[] = [];
+  const matched = new Set<string>();
+  for (const [fileName, raw] of file) {
+    const r = resolveParam(vehicle, fileName, firmware);
+    if (!r) {
+      rows.push({
+        name: fileName,
+        file: raw,
+        status: "fileOnly",
+        hold: holdFor(fileName, docFor(docs, fileName)),
+      });
+      continue;
+    }
+    const value = r.alias ? r.alias.toPartner(raw) : raw;
+    const cur = vehicle[r.name]!.value;
+    matched.add(r.name);
+    rows.push({
+      name: r.name,
+      fileName: r.alias ? fileName : undefined,
+      file: value,
+      fileRaw: r.alias ? raw : undefined,
+      vehicle: cur,
+      status: sameValue(value, cur) ? "same" : "changed",
+      hold: holdFor(r.name, docFor(docs, r.name)),
+    });
+  }
+  for (const [name, p] of Object.entries(vehicle)) {
+    if (p && !matched.has(name)) rows.push({ name, vehicle: p.value, status: "vehicleOnly" });
+  }
+  // A file can name both releases' names for one parameter; keep the last.
+  const seen = new Map<string, DiffRow>();
+  for (const r of rows) if (!(r.status === "vehicleOnly" && seen.has(r.name))) seen.set(r.name, r);
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The rows ticked at first: every changed value that isn't held back. */
+export function defaultPicks(rows: DiffRow[], includeHeld = false): Set<string> {
+  return new Set(rows.filter((r) => r.status === "changed" && (includeHeld ? r.hold !== "readOnly" : !r.hold)).map((r) => r.name));
+}
+
+export interface DiffCounts {
+  changed: number;
+  same: number;
+  fileOnly: number;
+  vehicleOnly: number;
+}
+
+export function countDiff(rows: DiffRow[]): DiffCounts {
+  const c: DiffCounts = { changed: 0, same: 0, fileOnly: 0, vehicleOnly: 0 };
+  for (const r of rows) c[r.status]++;
+  return c;
+}
