@@ -74,6 +74,7 @@ export function Px4ModesPage() {
 export function Px4ArmingPage() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
+  const plane = useApp((s) => s.profile?.kind.class === "plane" && s.profile.kind.vtol !== "yes");
   return (
     <div>
       <SectionTitle>{t("setup.pages.arming")}</SectionTitle>
@@ -85,7 +86,9 @@ export function Px4ArmingPage() {
 
       <SectionTitle>{t("setup.px4.arm.flight")}</SectionTitle>
       <MetaParam name="MIS_TAKEOFF_ALT" label={t("setup.px4.arm.takeoffAlt")} />
-      <MetaParam name="MPC_XY_CRUISE" label={t("setup.wpSpeed")} />
+      {/* A fixed-wing flies its mission at the trim airspeed; MPC_* (multicopter
+          position control) are in its build too but do nothing on a plane. */}
+      {plane ? <MetaParam name="FW_AIRSPD_TRIM" label={t("setup.wpSpeed")} /> : <MetaParam name="MPC_XY_CRUISE" label={t("setup.wpSpeed")} />}
       <MetaParam name="MPC_XY_VEL_MAX" label={t("setup.px4.arm.maxSpeed")} />
       <MetaParam name="MPC_Z_VEL_MAX_UP" label={t("setup.climbSpeed")} />
       <MetaParam name="MPC_Z_VEL_MAX_DN" label={t("setup.px4.arm.descentSpeed")} />
