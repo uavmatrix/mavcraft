@@ -9,6 +9,8 @@ import { Pencil, Check, Plus, TriangleAlert, X } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { guard } from "../lib/safety";
+import { DANGER_AUX } from "../lib/actionButtons";
 import {
   acceptsSetServo,
   auxAllowed,
@@ -259,8 +261,11 @@ function RelayRow({ instance, cfg, update, editing, reported }: { instance: numb
   const name = cfg.relay[n]?.name ?? "";
   const send = async (v: boolean) => {
     setBusy(true);
-    const ok = await run(core.setRelay(instance, v));
-    if (ok !== undefined || !reported) setSent(v);
+    // While armed (or over a satellite link) this asks first, as a control panel relay button does.
+    await guard({ kind: "output", what: `RELAY${n} ${v ? "ON" : "OFF"}`, critical: false }, async () => {
+      const ok = await run(core.setRelay(instance, v));
+      if (ok !== undefined || !reported) setSent(v);
+    });
     setBusy(false);
   };
   return (
@@ -349,8 +354,11 @@ function AuxRow({ fn, usable, options, onChange, onRemove }: { fn: number; usabl
   const list = options.some((o) => o.v === fn) ? options : [...options, { v: fn, name: t("outputs.auxNotHere", { name: auxName(fn) }) }];
   const send = async (pos: 0 | 1 | 2) => {
     setBusy(true);
-    const ok = await run(core.auxFunction(fn, pos));
-    if (ok !== undefined) setSent(pos);
+    // Emergency stop, arm/disarm, parachute and the like always ask; any function asks while armed.
+    await guard({ kind: "aux", name: auxName(fn), danger: DANGER_AUX.has(fn) }, async () => {
+      const ok = await run(core.auxFunction(fn, pos));
+      if (ok !== undefined) setSent(pos);
+    });
     setBusy(false);
   };
   return (
