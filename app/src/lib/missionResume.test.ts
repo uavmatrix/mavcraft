@@ -59,6 +59,23 @@ describe("resume tracking", () => {
     expect(phaseOf(p, true, null)).toBe("continue");
   });
 
+  it("the mission's own Return item ends it (ArduPlane switches to RTL for it)", () => {
+    let r = track(EMPTY, { ...T("AUTO", 5), mission_state: 3, nav_command: 16 }, "AUTO", 1);
+    // Same tick: RTL mode and the current item is the mission's Return.
+    let a = track(r, { ...T("RTL", 6), mission_state: 3, nav_command: 20 }, "AUTO", 2);
+    expect(a).toMatchObject({ stoppedBy: "RTL", done: true });
+    expect(phaseOf(a, true, null)).toBeNull();
+    // HEARTBEAT first, then MISSION_CURRENT moves on to the Return item.
+    a = track(r, { ...T("RTL", 5), mission_state: 3, nav_command: 16 }, "AUTO", 2);
+    expect(a.done).toBe(false);
+    a = track(a, { ...T("RTL", 6), mission_state: 3, nav_command: 20 }, "AUTO", 3);
+    expect(a.done).toBe(true);
+    // RTL pressed part way: the current item stays a waypoint, the offer stays.
+    r = track(EMPTY, { ...T("AUTO", 3), nav_command: 16 }, "AUTO", 1);
+    r = track(r, { ...T("RTL", 3), nav_command: 16 }, "AUTO", 2);
+    expect(phaseOf(r, true, null)).toBe("continue");
+  });
+
   it("disarming in the mission mode stops it with no mode", () => {
     let r = track(EMPTY, T("AUTO", 7), "AUTO", 1);
     r = track(r, T("AUTO", 7, false), "AUTO", 2);

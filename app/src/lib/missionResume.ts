@@ -69,7 +69,7 @@ export function forgetResume(sysids: number[]) {
   if (changed) store.set({ records });
 }
 
-type Tel = Pick<Telemetry, "armed" | "mode" | "wp_current"> & Partial<Pick<Telemetry, "mission_state">>;
+type Tel = Pick<Telemetry, "armed" | "mode" | "wp_current"> & Partial<Pick<Telemetry, "mission_state" | "nav_command">>;
 
 /** MISSION_CURRENT.mission_state: every item of the mission was flown. */
 const MISSION_COMPLETE = 5;
@@ -95,13 +95,15 @@ export function track(rec: ResumeRecord, t: Tel, missionMode: string | null, now
     if (t.mission_state === MISSION_COMPLETE && rec.active && !rec.done) return { ...rec, done: true, at: now };
     return rec;
   }
-  const complete = t.mission_state === MISSION_COMPLETE;
+  // Its own Return item ends the mission too: ArduPlane switches to RTL mode for it.
+  const complete = t.mission_state === MISSION_COMPLETE || t.nav_command === NAV_RETURN_TO_LAUNCH;
   if (rec.active) {
     // Left the mission: by a mode change, or disarmed in the mission mode (landed at its end, or a crash).
     return { ...rec, active: false, stoppedAt: rec.wp, stoppedBy: t.mode === missionMode ? "" : t.mode, fp: null, at: now, done: rec.done || complete };
   }
   // HEARTBEAT and MISSION_CURRENT come apart: "complete" can arrive just after the mode change.
-  if (complete && rec.stoppedAt !== null && rec.readyAt === null && !rec.done) return { ...rec, done: true, at: now };
+  // (Or the mission's Return item: MISSION_CURRENT moves on to it just after the HEARTBEAT says RTL.)
+  if (complete && rec.stoppedAt !== null && rec.readyAt === null && !rec.done && (t.mission_state === MISSION_COMPLETE || t.wp_current > rec.stoppedAt)) return { ...rec, done: true, at: now };
   return rec;
 }
 
