@@ -306,7 +306,9 @@ function Palette() {
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") (e.preventDefault(), close());
-          if (e.key === "ArrowLeft" && e.target !== input.current) input.current?.focus();
+          // Left from a preview button goes back to the search; in a text box
+          // (the parameter value) it moves the cursor as usual.
+          if (e.key === "ArrowLeft" && e.target !== input.current && !(e.target instanceof HTMLInputElement)) input.current?.focus();
         }}
       >
         {/* Search */}
