@@ -372,14 +372,28 @@ const DO_LAND_START = 189;
  */
 async function enableAutoland(items: MissionItem[], target: SimInstance) {
   if (!items.some((it) => it.command === DO_LAND_START)) return;
+  // Still our simulator on its own link, and the vehicle whose parameters the app holds.
   const v = fleetLive.vehicles.find((x) => x.sysid === target.sysid && x.link === target.url);
-  if (v?.firmware !== "ardupilot" || v.class !== "plane") return;
+  if (!v || !isSimLink(v.link) || !useSim.getState().running.some((r) => r.sysid === target.sysid && r.url === target.url)) return;
+  if (v.firmware !== "ardupilot" || v.class !== "plane") return;
   const app = useApp.getState();
-  const now = app.t?.sysid === target.sysid ? paramValue(app.params, "RTL_AUTOLAND", "ardupilot") : undefined;
-  if (now === 1 || now === 2) return;
+  if (app.t?.sysid !== target.sysid) {
+    app.toast("warn", i18n.t("sim.autolandOff"));
+    return;
+  }
+  // Only "off" (0) is refused with a landing sequence; 1-3 are the user's choice of how Return lands.
+  if (paramValue(app.params, "RTL_AUTOLAND", "ardupilot") !== 0) return;
+  // A QuadPlane that returns in VTOL (Q_RTL_MODE) won't arm with RTL_AUTOLAND set either: leave it to the user.
+  const qRtl = paramValue(app.params, "Q_ENABLE", "ardupilot") === 1 ? paramValue(app.params, "Q_RTL_MODE", "ardupilot") : 0;
+  if (qRtl !== undefined && qRtl !== 0) {
+    app.toast("warn", i18n.t("sim.autolandOff"));
+    return;
+  }
   try {
-    await core.setParam("RTL_AUTOLAND", 2, target.sysid);
-    app.toast("info", i18n.t("sim.autolandSet"));
+    // ArduPilot answers a refused write with the old value.
+    const got = await core.setParam("RTL_AUTOLAND", 2, target.sysid);
+    if (got === 2) app.toast("info", i18n.t("sim.autolandSet"));
+    else app.toast("warn", i18n.t("sim.autolandOff"));
   } catch (e) {
     app.toast("warn", i18n.t("sim.autolandFailed", { error: errorText(e) }));
   }
