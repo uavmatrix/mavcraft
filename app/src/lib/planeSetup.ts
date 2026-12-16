@@ -195,7 +195,10 @@ export function servosCheck(p: Params): boolean | undefined {
 
 /** ArduPlane's Q_M_PWM_TYPE values that are digital (DShot150-1200): the
  *  autopilot then always uses 1000-2000 µs whatever Q_M_PWM_MIN/MAX say. */
-export const isDigitalPwmType = (v: number | undefined) => v !== undefined && v >= 4 && v <= 7;
+/** True for a DShot MOT_PWM_TYPE. Rover's list has an extra brushed type, so its
+ *  DShot values are 5-8 (AP_MotorsUGV); Copter and QuadPlane's are 4-7. */
+export const isDigitalPwmType = (v: number | undefined, cls?: VehicleClass | null) =>
+  v !== undefined && (cls === "rover" || cls === "boat" ? v >= 5 && v <= 8 : v >= 4 && v <= 7);
 
 /** The VTOL motor arming checks (AP_MotorsMulticopter::arming_checks) that the parameters alone can fail. */
 export type EscIssue = "spinMinHigh" | "spinArmAboveMin" | "pwmRange";

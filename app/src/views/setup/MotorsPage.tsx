@@ -15,6 +15,7 @@ import { beginOnVehicle, burstOnVehicle, stopThenRelease } from "../../lib/setup
 import { usePendingFrameReboot } from "../../components/FrameRebootNotice";
 import { escIssues, isDigitalPwmType, motorPrefix } from "../../lib/planeSetup";
 import { onlyFrameParams } from "../../lib/frameReboot";
+import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../lib/paramDocs";
 
 /** Shared for the session: confirming once covers both pages. */
 let propsOffConfirmed = false;
@@ -216,9 +217,20 @@ export function EscPage() {
   const pwmType = useApp((s) => s.params[`${prefix}PWM_TYPE`]?.value);
   const escCal = useApp((s) => s.params.ESC_CALIBRATION?.value);
   const issues = useApp((s) => escIssues(prefix, s.params).join(","));
+  const cls = useApp((s) => s.profile?.kind.class);
+  const sysid = useApp((s) => s.t?.sysid);
+  const docs = useParamDocs((s) => s.params);
+  useEffect(() => {
+    if (sysid) void loadArduPilotDocs(`${sysid}:ardupilot`);
+  }, [sysid]);
+  // Rover's MOT_PWM_TYPE numbers differ from Copter's (4 is BrushedBiPolar, DShot is 5-8):
+  // take the names from the vehicle's own docs; ours are Copter's (and QuadPlane's Q_M_).
+  const ownTypes = valueList(docFor(docs, `${prefix}PWM_TYPE`));
+  const ugv = cls === "rover" || cls === "boat";
+  const pwmTypes = ownTypes.length ? ownTypes : ugv ? null : PWM_TYPES.map((v) => ({ v, label: t(`setup.esc.type.${v}`) }));
   const [safe, setSafe] = useState(propsOffConfirmed);
   const [busy, setBusy] = useState(false);
-  const dshot = isDigitalPwmType(pwmType);
+  const dshot = isDigitalPwmType(pwmType, cls);
   const pending = escCal === 3;
 
   const armCal = async () => {
@@ -238,12 +250,11 @@ export function EscPage() {
             {t(`setup.esc.issue.${i}`, { p: prefix })}
           </p>
         ))}
-      <ParamSelect
-        name={`${prefix}PWM_TYPE`}
-        label={t("setup.esc.pwmType")}
-        help={t("setup.rebootNeeded")}
-        options={PWM_TYPES.map((v) => ({ v, label: t(`setup.esc.type.${v}`) }))}
-      />
+      {pwmTypes ? (
+        <ParamSelect name={`${prefix}PWM_TYPE`} label={t("setup.esc.pwmType")} help={t("setup.rebootNeeded")} options={pwmTypes} />
+      ) : (
+        <ParamNumber name={`${prefix}PWM_TYPE`} label={t("setup.esc.pwmType")} help={t("setup.rebootNeeded")} step={1} min={0} />
+      )}
       {dshot ? (
         // AP_MotorsMulticopter::update_throttle_range sets 1000-2000 itself when every motor output is digital.
         <Lead>{t("setup.esc.dshotRange")}</Lead>

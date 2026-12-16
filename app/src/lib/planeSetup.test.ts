@@ -3,6 +3,7 @@ import {
   asksVtol,
   duplicateMotors,
   escIssues,
+  isDigitalPwmType,
   firstHoverWrites,
   isQuadPlane,
   liftMotors,
@@ -134,5 +135,16 @@ describe("plane setup rules", () => {
     expect(rtlParam(P({ RTL_ALTITUDE: 100 }))).toEqual({ name: "RTL_ALTITUDE", scale: 1 });
     expect(rtlParam(P({ ALT_HOLD_RTL: 10000 }))).toEqual({ name: "ALT_HOLD_RTL", scale: 0.01 });
     expect(rtlParam(P({}))).toBeNull();
+  });
+});
+
+describe("isDigitalPwmType per vehicle", () => {
+  it("Copter and QuadPlane DShot is 4-7", () => {
+    expect([3, 4, 7, 8].map((v) => isDigitalPwmType(v, "copter"))).toEqual([false, true, true, false]);
+    expect(isDigitalPwmType(4, "plane")).toBe(true);
+  });
+  it("Rover DShot is 5-8 (4 is BrushedBiPolar)", () => {
+    expect([4, 5, 8].map((v) => isDigitalPwmType(v, "rover"))).toEqual([false, true, true]);
+    expect(isDigitalPwmType(4, "boat")).toBe(false);
   });
 });
