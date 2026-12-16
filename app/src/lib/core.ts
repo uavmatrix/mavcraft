@@ -1196,6 +1196,8 @@ export interface FleetVehicle {
   origin_alt: number;
   has_origin: boolean;
   wp_current: number;
+  /** MISSION_CURRENT.mission_state: 5 = flown to the end; 0 unknown. */
+  mission_state: number;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;
