@@ -16,6 +16,20 @@ const SHORTCUTS: { path: string; key: string }[] = [
   { path: "/fs/microsd", key: "px4sd" },
 ];
 
+/**
+ * Run a download or upload and always take its progress bar down at the end.
+ * The core only reports progress: a transfer that fails or is cancelled sends
+ * no last event, and an empty file ends at 0 of 0, so the bar (and the
+ * disabled Upload/Download buttons) would otherwise stay until a restart.
+ */
+async function transfer<T>(p: Promise<T>): Promise<T | undefined> {
+  try {
+    return await run(p);
+  } finally {
+    useTools.getState().set({ ftp: null });
+  }
+}
+
 export function FilesPage() {
   const { t } = useTranslation();
   const has = useHasVehicle();
@@ -83,11 +97,8 @@ export function FilesPage() {
           className="btn btn-primary"
           disabled={!!ftp}
           onClick={async () => {
-            const p = await run(tools.ftpUpload(path), undefined);
-            if (p) {
-              useTools.getState().set({ ftp: null });
-              void load(path);
-            }
+            const p = await transfer(tools.ftpUpload(path));
+            if (p) void load(path);
           }}
         >
           <Upload size={14} />
@@ -162,7 +173,7 @@ export function FilesPage() {
               return (
                 <tr key={e.name} className="group border-b border-line/50 hover:bg-raised/50">
                   <td className="px-3 py-1">
-                    <button className="flex items-center gap-2 text-start w-full" onClick={() => (e.dir ? load(full) : undefined)} onDoubleClick={() => !e.dir && run(tools.ftpDownload(full))}>
+                    <button className="flex items-center gap-2 text-start w-full" onClick={() => (e.dir ? load(full) : undefined)} onDoubleClick={() => !e.dir && !ftp && transfer(tools.ftpDownload(full))}>
                       {e.dir ? <Folder size={13} className="text-primary shrink-0" /> : <File size={13} className="text-dim shrink-0" />}
                       <span className={`num truncate ${e.dir ? "text-fg" : ""}`}>{e.name}</span>
                     </button>
@@ -171,7 +182,7 @@ export function FilesPage() {
                   <td className="px-2 py-0.5">
                     <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                       {!e.dir && (
-                        <button className="btn btn-ghost h-6 px-1.5" title={t("tools.files.download")} disabled={!!ftp} onClick={() => run(tools.ftpDownload(full))}>
+                        <button className="btn btn-ghost h-6 px-1.5" title={t("tools.files.download")} disabled={!!ftp} onClick={() => transfer(tools.ftpDownload(full))}>
                           <Download size={13} />
                         </button>
                       )}
