@@ -66,6 +66,19 @@ describe("values and bits", () => {
     expect(hasBit(2 ** 40 + 1, 40)).toBe(true);
     expect(withBit(-1, 0, false)).toBe(-2);
   });
+
+  it("reads a negative value as a 32-bit mask with the top bit set", () => {
+    // -1: every bit set; -2: every bit but bit 0.
+    for (let b = 0; b < 32; b++) expect(hasBit(-1, b)).toBe(true);
+    expect(hasBit(-2, 0)).toBe(false);
+    expect(hasBit(-2, 1)).toBe(true);
+    expect(hasBit(-(2 ** 31), 31)).toBe(true);
+    expect(hasBit(-(2 ** 31), 0)).toBe(false);
+    expect(withBit(-1, 1, false)).toBe(-3);
+    expect(withBit(-3, 1, true)).toBe(-1);
+    expect(withBit(-(2 ** 31), 31, false)).toBe(0);
+    expect(withBit(-2, 0, true)).toBe(-1);
+  });
 });
 
 describe("docs follow the shown vehicle", () => {
