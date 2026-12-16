@@ -144,7 +144,7 @@ export function SerialPage() {
       )}
 
       <div className="mx-3 rounded-lg border border-line overflow-hidden">
-        <div className="grid grid-cols-[92px_74px_minmax(150px,1fr)_104px_minmax(110px,0.8fr)_96px] gap-x-2 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
+        <div className="grid grid-cols-[92px_74px_minmax(150px,1fr)_120px_minmax(110px,0.8fr)_96px] gap-x-2 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
           <span>{t("serial.port")}</span>
           <span>{t("serial.connector")}</span>
           <span>{t("serial.protocol")}</span>
@@ -211,7 +211,7 @@ function PortLine({ row, name, role, channel, pending, unlocked, setUnlocked, op
   const set = row.options === undefined ? [] : bits.filter((b) => hasBit(row.options!, b.bit)).map((b) => b.label);
   return (
     <div
-      className={`grid grid-cols-[92px_74px_minmax(150px,1fr)_104px_minmax(110px,0.8fr)_96px] gap-x-2 items-center px-2 py-1 border-t border-line/60 text-[12px] ${
+      className={`grid grid-cols-[92px_74px_minmax(150px,1fr)_120px_minmax(110px,0.8fr)_96px] gap-x-2 items-center px-2 py-1 border-t border-line/60 text-[12px] ${
         role === "this" ? "bg-primary-soft/60" : ""
       } ${off ? "text-dim" : ""}`}
     >

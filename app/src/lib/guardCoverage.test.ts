@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 // Every UI path that arms, disarms, changes mode, takes off, starts a
-// mission, starts compass-motor calibration, erases a camera card or cuts a
+// mission, starts compass-motor calibration, sets a relay, runs an RC aux
+// function, erases a camera card or cuts a
 // balloon down must ask first: through guard() (lib/safety.ts) or a confirm
 // control (ConfirmButton's onConfirm, SlideToConfirm). This sweep fails when
 // a new call to one of those commands appears without one, so a button added
@@ -13,7 +14,7 @@ const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts
   eager: true,
 }) as Record<string, string>;
 
-const RISKY = /\bcore\.(arm|armAndTakeoff|armAndStartMission|setMode|takeoff|startMission|missionStartNow|missionContinueAt|compassMotStart|followStart|formationStart|cameraFormat|flightRelease|goAround)\(|\bscripting\.restart\(/;
+const RISKY = /\bcore\.(arm|armAndTakeoff|armAndStartMission|setMode|takeoff|startMission|missionStartNow|missionContinueAt|compassMotStart|setRelay|auxFunction|followStart|formationStart|cameraFormat|flightRelease|goAround)\(|\bscripting\.restart\(/;
 
 /**
  * Calls checked another way, each with how. The count must match, so a new
@@ -23,7 +24,9 @@ const REVIEWED: Record<string, { calls: number; why: string }> = {
   // doArm() runs only from the SlideToConfirm arm/disarm slider.
   "../components/VehicleActions.tsx": { calls: 1, why: "SlideToConfirm" },
   // sendButton() wraps every action in guarded(); buttonSend.test.ts checks it.
-  "./buttonSend.ts": { calls: 6, why: "guarded() in sendButton" },
+  "./buttonSend.ts": { calls: 8, why: "guarded() in sendButton" },
+  // Relay and aux rows send inside guard(), a line above the call.
+  "../components/OutputsDrawer.tsx": { calls: 2, why: "guard() in RelayRow and AuxRow send" },
   // startFollowing() sends through guarded() with the follow vehicle's armed state.
   "./follow.ts": { calls: 1, why: "guarded() in startFollowing" },
   // startFormation() runs only from the formation dialog's SlideToConfirm.
