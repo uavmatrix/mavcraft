@@ -198,5 +198,10 @@
     "motors": {
       "frameReboot": "Rammen er ændret, og autopiloten er ikke genstartet endnu: genstart først, så testen kører den nye rammes motorer."
     }
+  },
+  "fleet": {
+    "impact": {
+      "pauseMissionDone": "{{from}} → {{to}}: stopper. Missionen er færdig, så der er intet at fortsætte"
+    }
   }
 }

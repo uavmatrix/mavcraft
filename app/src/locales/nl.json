@@ -2854,7 +2854,8 @@
       "missionCurrent": "Zet de missie voort vanaf item {{n}}",
       "missionCurrentNow": "Vliegt nu naar item {{n}} en zet de missie voort",
       "jumpTag": "Zet de missie voort vanaf tag {{tag}}",
-      "jumpTagNow": "Springt nu naar tag {{tag}} en zet de missie voort"
+      "jumpTagNow": "Springt nu naar tag {{tag}} en zet de missie voort",
+      "pauseMissionDone": "{{from}} → {{to}}: stopt. De missie is klaar, dus er valt niets te hervatten"
     },
     "skip": {
       "alreadyArmed": "Al gescherpt",

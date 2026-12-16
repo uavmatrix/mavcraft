@@ -198,5 +198,10 @@
     "motors": {
       "frameReboot": "Rám se změnil a autopilot ještě nebyl restartován: nejdřív restartujte, aby test točil motory nového rámu."
     }
+  },
+  "fleet": {
+    "impact": {
+      "pauseMissionDone": "{{from}} → {{to}}: zastaví. Mise je dokončená, takže není co pokračovat"
+    }
   }
 }

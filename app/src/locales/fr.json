@@ -2910,7 +2910,8 @@
       "jumpTag": "Poursuit la mission depuis le repère {{tag}}",
       "jumpTagNow": "Saute au repère {{tag}} maintenant et poursuit la mission",
       "landStart": "Vole la séquence d'atterrissage de la mission",
-      "landPlaneCheck": "Vérifie s'il s'agit d'un QuadPlane, puis atterrit verticalement ou vole la séquence d'atterrissage"
+      "landPlaneCheck": "Vérifie s'il s'agit d'un QuadPlane, puis atterrit verticalement ou vole la séquence d'atterrissage",
+      "pauseMissionDone": "{{from}} → {{to}} : s'arrête. Sa mission est terminée, il n'y a donc rien à reprendre"
     },
     "skip": {
       "alreadyArmed": "Déjà armé",

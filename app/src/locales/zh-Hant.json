@@ -2861,7 +2861,8 @@
       "missionCurrent": "從項目 {{n}} 繼續任務",
       "missionCurrentNow": "立即飛往項目 {{n}} 並繼續任務",
       "jumpTag": "從標籤 {{tag}} 繼續任務",
-      "jumpTagNow": "立即跳至標籤 {{tag}} 並繼續任務"
+      "jumpTagNow": "立即跳至標籤 {{tag}} 並繼續任務",
+      "pauseMissionDone": "{{from}} → {{to}}：停下。任務已完成，沒有可繼續的內容"
     },
     "skip": {
       "alreadyArmed": "已經解鎖",

@@ -2910,7 +2910,8 @@
       "jumpTag": "タグ {{tag}} からミッションを続行します",
       "jumpTagNow": "今すぐタグ {{tag}} へジャンプし、ミッションを続行します",
       "landStart": "ミッションの着陸シーケンスを飛行します",
-      "landPlaneCheck": "QuadPlane かどうかを確認し、垂直着陸するか着陸シーケンスを飛行します"
+      "landPlaneCheck": "QuadPlane かどうかを確認し、垂直着陸するか着陸シーケンスを飛行します",
+      "pauseMissionDone": "{{from}} → {{to}}：停止します。ミッションは完了しているため、続行するものはありません"
     },
     "skip": {
       "alreadyArmed": "既にアーム済み",

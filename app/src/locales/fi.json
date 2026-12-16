@@ -2910,7 +2910,8 @@
       "jumpTag": "Jatkaa tehtävää tunnisteesta {{tag}}",
       "jumpTagNow": "Hyppää nyt tunnisteeseen {{tag}} ja jatkaa tehtävää",
       "landStart": "Lentää tehtävän laskeutumisjakson",
-      "landPlaneCheck": "Tarkistaa, onko se QuadPlane, ja laskeutuu sitten pystysuoraan tai lentää laskeutumisjakson"
+      "landPlaneCheck": "Tarkistaa, onko se QuadPlane, ja laskeutuu sitten pystysuoraan tai lentää laskeutumisjakson",
+      "pauseMissionDone": "{{from}} → {{to}}: pysähtyy. Lento-ohjelma on lennetty loppuun, joten jatkettavaa ei ole"
     },
     "skip": {
       "alreadyArmed": "Jo lukitsematon",
