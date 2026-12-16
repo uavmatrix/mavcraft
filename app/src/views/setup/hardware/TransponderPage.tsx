@@ -167,7 +167,7 @@ function IcaoRow({ name, label, help, generator }: { name: string; label: string
         maxLength={8}
         disabled={armed}
         onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
+        onBlur={() => commit()}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       />
       {generator && (
@@ -220,13 +220,14 @@ function SquawkRow() {
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   if (value === undefined) return null;
-  const commit = () => {
-    const n = Number(text);
-    if (!/^[0-7]{4}$/.test(text) || !validSquawk(n)) {
+  const commit = (code = text) => {
+    const n = Number(code);
+    if (!/^[0-7]{4}$/.test(code) || !validSquawk(n)) {
       useApp.getState().toast("warn", t("transponder.badSquawk"));
       return setText(shown);
     }
-    if (n !== value) void run(core.setParam("ADSB_SQUAWK", n), "transponder.squawkSet", { code: text });
+    setText(code);
+    if (n !== value) void run(core.setParam("ADSB_SQUAWK", n), "transponder.squawkSet", { code });
   };
   return (
     <Row label={t("transponder.setup.squawk")} help={t("transponder.setup.squawkHelp")} name="ADSB_SQUAWK">
@@ -235,11 +236,11 @@ function SquawkRow() {
         value={text}
         maxLength={4}
         onChange={(e) => setText(e.target.value.replace(/[^0-7]/g, ""))}
-        onBlur={commit}
+        onBlur={() => commit()}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       />
       {[1200, 7000].map((c) => (
-        <button key={c} className="btn h-6 font-mono" onClick={() => setText(fmtSquawk(c))}>
+        <button key={c} className="btn h-6 font-mono" onClick={() => commit(fmtSquawk(c))}>
           {fmtSquawk(c)}
         </button>
       ))}
