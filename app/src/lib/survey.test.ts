@@ -226,8 +226,11 @@ describe("placing in the mission", () => {
     const r = placeSurvey(m, shape, S({ takeoffReturn: true }), vehicle("ap-copter"), null, []);
     expect(r.mission.filter((i) => i.command === 20)).toHaveLength(1);
     expect(r.mission[r.mission.length - 1].command).toBe(20);
-    // A waypoint flies first: no takeoff mid-route (the Plan offers one at the start).
-    expect(r.mission.some((i) => i.command === 22)).toBe(false);
+    // A waypoint flies first: the takeoff goes right after home, not mid-route.
+    expect(r.mission[1].command).toBe(22);
+    expect(r.mission.filter((i) => i.command === 22)).toHaveLength(1);
+    expect(r.mission[r.block.start - 1].command).not.toBe(22);
+    expect(JSON.parse(r.block.rows).some((i: { command: number }) => i.command === 22)).toBe(false);
     expect(r.mission.map((i) => i.seq)).toEqual(r.mission.map((_, i) => i));
   });
 
