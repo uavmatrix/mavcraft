@@ -40,6 +40,7 @@
   "lon": "Longitudine",
   "height": "Altezza",
   "heightHelp": "Sopra l'ellissoide WGS84, non sul livello del mare",
+  "fixedNeedsPos": "Inserisci latitudine e longitudine dell'antenna della base per avviare. Se non le conosci, usa una volta «Survey-in» e riprendi la posizione misurata.",
   "fixedAcc": "Precisione posizione",
   "state": {
     "connecting": "Connessione in corso…",

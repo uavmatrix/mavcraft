@@ -236,7 +236,18 @@
     "px4LandDelayHelp": "−1 = krążenie, 0 = lądowanie od razu",
     "px4RtlType": "Trasa powrotu",
     "noBattMonitor": "Nie skonfigurowano monitora baterii (BATT_MONITOR = 0), więc brak progów baterii. Włącz monitor w Konfiguracji, a potem wczytaj parametry ponownie.",
-    "noBattParams": "Pojazd nie zgłasza parametrów failsafe baterii."
+    "noBattParams": "Pojazd nie zgłasza parametrów failsafe baterii.",
+    "shortAction": "Akcja krótkiego failsafe",
+    "shortTimeout": "Krótki failsafe po",
+    "longAction": "Akcja długiego failsafe",
+    "longTimeout": "Długi failsafe po",
+    "roverAction": "Akcja failsafe",
+    "roverActionHelp": "Po utracie radia lub GCS",
+    "roverTimeout": "Failsafe po",
+    "planeGcsHelp": "Uruchamia długi failsafe powyżej, po jego opóźnieniu",
+    "planeRtlAltHelp": "Nad punktem domowym; −1 zachowuje bieżącą wysokość",
+    "rtlRadius": "Promień krążenia nad domem",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; ujemny krąży przeciwnie do ruchu wskazówek zegara"
   },
   "firmware": {
     "ardupilot": "ArduPilot",

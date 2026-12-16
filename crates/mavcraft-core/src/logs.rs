@@ -40,6 +40,29 @@ impl LogEntry {
             format!("log_{}.{ext}", self.id)
         }
     }
+
+    /// Where to save it in `dir`, and whether that file is this log already
+    /// (same name and size). A file of another size under the name is
+    /// another log, never overwritten: without GPS time the name is only
+    /// the id, which starts again after an erase and is the same on every
+    /// drone, so `log_3.bin` gets `log_3-2.bin` and so on.
+    pub fn save_path(&self, fw: Firmware, dir: &std::path::Path) -> (std::path::PathBuf, bool) {
+        let name = self.file_name(fw);
+        let (stem, ext) = name.rsplit_once('.').unwrap_or((&name, ""));
+        for n in 1u32.. {
+            let path = if n == 1 {
+                dir.join(&name)
+            } else {
+                dir.join(format!("{stem}-{n}.{ext}"))
+            };
+            match std::fs::metadata(&path) {
+                Ok(m) if m.len() == self.size as u64 => return (path, true),
+                Ok(_) => continue,
+                Err(_) => return (path, false),
+            }
+        }
+        unreachable!()
+    }
 }
 
 /// Unix seconds to (year, month, day, hour, minute, second), UTC.
@@ -309,6 +332,29 @@ mod tests {
         assert_eq!(e.file_name(Firmware::Px4), "log_3.ulg");
         assert_eq!(civil(0), (1970, 1, 1, 0, 0, 0));
         assert_eq!(civil(951_782_400), (2000, 2, 29, 0, 0, 0));
+    }
+
+    #[test]
+    fn never_overwrites_another_log_under_the_same_name() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-logname-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let e = |size| LogEntry {
+            id: 3,
+            size,
+            time_utc: 0,
+        };
+        let fw = Firmware::ArduPilot;
+        assert_eq!(e(10).save_path(fw, &dir), (dir.join("log_3.bin"), false));
+        std::fs::write(dir.join("log_3.bin"), [0u8; 10]).unwrap();
+        // The same log again: already there.
+        assert_eq!(e(10).save_path(fw, &dir), (dir.join("log_3.bin"), true));
+        // Another log 3 (after an erase, or another drone): a new name.
+        assert_eq!(e(20).save_path(fw, &dir), (dir.join("log_3-2.bin"), false));
+        std::fs::write(dir.join("log_3-2.bin"), [0u8; 20]).unwrap();
+        assert_eq!(e(20).save_path(fw, &dir), (dir.join("log_3-2.bin"), true));
+        assert_eq!(e(30).save_path(fw, &dir), (dir.join("log_3-3.bin"), false));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

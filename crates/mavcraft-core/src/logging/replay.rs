@@ -338,9 +338,12 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
 /// `target` without replaying everything before it: the latest of each
 /// message type (most state is "last value wins"), the last 200 status
 /// texts, every parameter value and the latest of each named value (by name).
+/// "Latest" is per component: a companion computer, gimbal or camera shares
+/// the vehicle's system id and sends its own HEARTBEAT, ATTITUDE..., and the
+/// autopilot's last one must not be lost behind it.
 /// Fast enough to run on every scrub.
 pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
-    let mut latest: HashMap<u32, usize> = HashMap::new();
+    let mut latest: HashMap<(u32, u8), usize> = HashMap::new();
     let mut named: HashMap<(u32, String), usize> = HashMap::new();
     let mut texts = 0;
     let mut out = Vec::new();
@@ -364,7 +367,7 @@ pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
                     }
                     Some(_) => {}
                     None => {
-                        latest.entry(f.msgid).or_insert(i);
+                        latest.entry((f.msgid, f.compid)).or_insert(i);
                     }
                 }
             }
@@ -375,7 +378,7 @@ pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
                 }
             }
             id => {
-                latest.entry(id).or_insert(i);
+                latest.entry((id, f.compid)).or_insert(i);
             }
         }
     }
@@ -464,6 +467,34 @@ pub(crate) mod tests {
         let plan = seek_plan(&log, log.frames.len(), 1);
         assert_eq!(plan.len(), 2);
         assert_eq!(plan, vec![12, 13]);
+    }
+
+    #[test]
+    fn seek_keeps_the_autopilot_heartbeat_behind_a_companion() {
+        let t0 = 1_764_850_000_000_000u64;
+        let mut d = Vec::new();
+        frame(&mut d, t0, 0, hb(4, true)); // autopilot: GUIDED, armed
+                                           // A companion computer on the vehicle's system id, after it.
+        let companion = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+            mavtype: MavType::MAV_TYPE_ONBOARD_CONTROLLER,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_INVALID,
+            system_status: MavState::MAV_STATE_ACTIVE,
+            mavlink_version: 3,
+            ..Default::default()
+        });
+        d.extend_from_slice(&(t0 + 500_000).to_be_bytes());
+        d.extend_from_slice(&encode(
+            MavHeader {
+                system_id: 1,
+                component_id: 191,
+                sequence: 0,
+            },
+            &companion,
+        ));
+        let log = Tlog::from_bytes(d);
+        assert_eq!(log.frames.len(), 2);
+        let plan = seek_plan(&log, log.frames.len(), 1);
+        assert_eq!(plan, vec![0, 1], "both heartbeats, the autopilot's first");
     }
 
     fn nvf(name: &str, value: f32) -> MavMessage {

@@ -169,7 +169,9 @@ export function FirmwarePage() {
     setDfuMode(true);
   };
 
-  const step1 = board || vehicle ? "done" : "now";
+  // Found means the board id is known: a running firmware that reports none
+  // (SITL, some non-ArduPilot autopilots) still needs Find board.
+  const step1 = boardId !== null ? "done" : "now";
   const searchText =
     st.fwPhase?.phase === "reboot"
       ? t("tools.fw.live.rebooting")
@@ -352,8 +354,9 @@ export function FirmwarePage() {
             ) : listError ? (
               <p className="px-3 py-3 text-[12px] text-bad">
                 {listError}{" "}
+                {/* The error text says "press Try again": name the button that way. */}
                 <button className="underline" onClick={() => loadList()}>
-                  {t("tools.fw.retry")}
+                  {t("tools.fw.tryAgain")}
                 </button>
               </p>
             ) : shown.length === 0 ? (

@@ -92,7 +92,14 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
             VEHICLE,
             format!("heartbeat from #{sysid}:{compid} ({firmware:?} {class:?})"),
         ),
-        E::VehicleLost { sysid } => (Level::Warn, VEHICLE, format!("#{sysid} lost: no heartbeat")),
+        E::VehicleLost { sysid, gone: true } => (
+            Level::Info,
+            VEHICLE,
+            format!("#{sysid} left, no vehicle now"),
+        ),
+        E::VehicleLost { sysid, .. } => {
+            (Level::Warn, VEHICLE, format!("#{sysid} lost: no heartbeat"))
+        }
         E::ActiveVehicle {
             sysid,
             firmware,
@@ -329,7 +336,11 @@ mod tests {
         .unwrap();
         assert_eq!((l, t), (Level::Warn, "mavcraft::link"));
         assert!(s.contains("device unplugged"));
-        let (l, t, _) = describe(&CoreEvent::VehicleLost { sysid: 1 }).unwrap();
+        let (l, t, _) = describe(&CoreEvent::VehicleLost {
+            sysid: 1,
+            gone: false,
+        })
+        .unwrap();
         assert_eq!((l, t), (Level::Warn, "mavcraft::vehicle"));
     }
 

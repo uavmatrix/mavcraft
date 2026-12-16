@@ -3,6 +3,7 @@
 import { useTranslation } from "react-i18next";
 import { Crosshair, X } from "lucide-react";
 import { fmtDistance } from "../lib/geo";
+import { signedFixed } from "../lib/units";
 import { useRef } from "react";
 import { live, useApp } from "../lib/store";
 import { useBlocker } from "../lib/placement";
@@ -110,7 +111,7 @@ export function TrafficPanel() {
         <Stat label={t("adsb.tip.track")} value={a.track === null ? "—" : `${Math.round(a.track)}°`} />
       </div>
       <div className={`grid grid-cols-2 divide-x divide-line/60 border-t border-line/60 ${lost ? "opacity-50" : ""}`}>
-        <Stat label={t("adsb.tip.climb")} value={a.climb === null ? "—" : `${a.climb > 0 ? "+" : ""}${a.climb.toFixed(1)} m/s`} />
+        <Stat label={t("adsb.tip.climb")} value={a.climb === null ? "—" : `${signedFixed(a.climb, 1)} m/s`} />
         <Stat label={t("adsb.tip.dist")} value={a.dist === null ? "—" : fmtDistance(a.dist)} sub={a.bearing === null ? undefined : `${Math.round(a.bearing)}°`} />
       </div>
       <div className="border-t border-line/60 pt-1.5">

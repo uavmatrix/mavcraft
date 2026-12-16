@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = 선회 대기, 0 = 즉시 착륙",
     "px4RtlType": "복귀 경로",
     "noBattMonitor": "배터리 모니터가 설정되어 있지 않습니다(BATT_MONITOR가 0). 설정 화면에서 모니터를 켠 뒤 파라미터를 다시 불러오세요.",
-    "noBattParams": "기체가 배터리 페일세이프 파라미터를 보고하지 않습니다."
+    "noBattParams": "기체가 배터리 페일세이프 파라미터를 보고하지 않습니다.",
+    "shortAction": "짧은 페일세이프 동작",
+    "shortTimeout": "짧은 페일세이프 시간",
+    "longAction": "긴 페일세이프 동작",
+    "longTimeout": "긴 페일세이프 시간",
+    "roverAction": "페일세이프 동작",
+    "roverActionHelp": "무선 또는 GCS 연결이 끊길 때",
+    "roverTimeout": "페일세이프 시간",
+    "planeGcsHelp": "위의 긴 페일세이프를 지연 시간 후에 실행합니다",
+    "planeRtlAltHelp": "홈 기준 높이; −1은 현재 고도 유지",
+    "rtlRadius": "홈 선회 반경",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; 음수는 반시계 방향으로 선회"
   },
   "firmware": {
     "ardupilot": "ArduPilot",

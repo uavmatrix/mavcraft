@@ -40,6 +40,7 @@
   "lon": "Bujur",
   "height": "Tinggi",
   "heightHelp": "Di atas elipsoid WGS84, bukan permukaan laut",
+  "fixedNeedsPos": "Masukkan lintang dan bujur antena base untuk memulai. Jika tidak tahu, jalankan \"Survey-in\" sekali lalu pakai posisi yang terukur.",
   "fixedAcc": "Akurasi posisi",
   "state": {
     "connecting": "Menghubungkan…",

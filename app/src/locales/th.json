@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = วน, 0 = ลงจอดทันที",
     "px4RtlType": "เส้นทางกลับบ้าน",
     "noBattMonitor": "ยังไม่ได้ตั้งตัวตรวจวัดแบตเตอรี่ (BATT_MONITOR เป็น 0) อากาศยานจึงไม่มีเกณฑ์แบตเตอรี่ให้ตั้ง เปิดตัวตรวจวัดในการตั้งค่า แล้วโหลดพารามิเตอร์ใหม่",
-    "noBattParams": "อากาศยานไม่รายงานพารามิเตอร์ระบบป้องกันฉุกเฉินของแบตเตอรี่"
+    "noBattParams": "อากาศยานไม่รายงานพารามิเตอร์ระบบป้องกันฉุกเฉินของแบตเตอรี่",
+    "shortAction": "การทำงานของ failsafe ระยะสั้น",
+    "shortTimeout": "failsafe ระยะสั้นหลังจาก",
+    "longAction": "การทำงานของ failsafe ระยะยาว",
+    "longTimeout": "failsafe ระยะยาวหลังจาก",
+    "roverAction": "การทำงานของ failsafe",
+    "roverActionHelp": "เมื่อสัญญาณวิทยุหรือ GCS ขาด",
+    "roverTimeout": "failsafe หลังจาก",
+    "planeGcsHelp": "เรียกใช้ failsafe ระยะยาวด้านบน หลังจากช่วงหน่วงของมัน",
+    "planeRtlAltHelp": "เหนือจุด home; −1 คงความสูงปัจจุบัน",
+    "rtlRadius": "รัศมีบินวนที่จุด home",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; ค่าลบวนทวนเข็มนาฬิกา"
   },
   "firmware": {
     "ardupilot": "ArduPilot",

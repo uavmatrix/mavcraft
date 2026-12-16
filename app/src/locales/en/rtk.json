@@ -40,6 +40,7 @@
   "lon": "Longitude",
   "height": "Height",
   "heightHelp": "Above the WGS84 ellipsoid, not sea level",
+  "fixedNeedsPos": "Enter the base antenna's latitude and longitude to start. Survey-in once and use its position if you don't know it.",
   "fixedAcc": "Position accuracy",
   "state": {
     "connecting": "Connecting…",

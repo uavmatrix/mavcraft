@@ -11,7 +11,8 @@ import { core } from "../../lib/core";
 import { definePrefs } from "../../lib/prefs";
 import { filterGroups, groupHz, prettyAutopilot, prettyType } from "../../lib/inspector";
 import { tools, type InspectorSnapshot, type MsgGroup, type MsgStat } from "../../lib/tools";
-import { Header, NeedVehicle, useHasVehicle } from "./common";
+import { useApp } from "../../lib/store";
+import { Header, NeedVehicle } from "./common";
 import { linkLabel } from "../../lib/linkLabel";
 
 const RATES = [0, 1, 2, 5, 10, 25, 50];
@@ -22,7 +23,9 @@ const KINDS = ["autopilot", "gcs", "camera", "gimbal", "companion", "adsb", "rem
 
 export function InspectorPage() {
   const { t } = useTranslation();
-  const has = useHasVehicle();
+  // Shows what is on the links, vehicle or not: it is most needed when the
+  // vehicle has gone quiet, and for links with only a radio, gimbal or ADS-B.
+  const has = useApp((s) => s.connected);
   const prefs = useInspectorPrefs();
   const [snap, setSnap] = useState<InspectorSnapshot | null>(null);
   const [open, setOpen] = useState<string[]>([]);

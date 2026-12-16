@@ -108,13 +108,26 @@ pub fn parse_reply(buf: &[u8]) -> Option<(Reply, usize)> {
     let reply = match code {
         200 if head.contains("gnss/sourcetable") => Reply::Sourcetable,
         200 => Reply::Stream {
-            chunked: head.contains("transfer-encoding: chunked"),
+            chunked: is_chunked(&head),
         },
         401 | 403 => Reply::Unauthorized,
         404 => Reply::NotFound,
         _ => Reply::Other(status),
     };
     Some((reply, end))
+}
+
+/// The header says `Transfer-Encoding: chunked` (any case, any spacing
+/// after the colon, possibly in a list such as `gzip, chunked`).
+fn is_chunked(head: &str) -> bool {
+    head.lines().any(|l| {
+        l.split_once(':').is_some_and(|(name, value)| {
+            name.trim().eq_ignore_ascii_case("transfer-encoding")
+                && value
+                    .split(',')
+                    .any(|v| v.trim().eq_ignore_ascii_case("chunked"))
+        })
+    })
 }
 
 /// Decodes HTTP chunked transfer encoding as bytes arrive.
@@ -294,9 +307,14 @@ pub fn fetch_sourcetable(
         }
     }
     let (reply, at) = parse_reply(&buf).ok_or_else(|| TableError::Bad("no reply".into()))?;
+    // NTRIP 2.0 casters may send the sourcetable itself chunked (HTTP/1.1):
+    // without decoding, the size lines cut the STR lines and most mountpoints
+    // were lost.
+    let header_chunked = is_chunked(&String::from_utf8_lossy(&buf[..at]));
     let body = match reply {
-        Reply::Sourcetable | Reply::Stream { chunked: false } => buf[at..].to_vec(),
-        Reply::Stream { chunked: true } => {
+        Reply::Sourcetable if !header_chunked => buf[at..].to_vec(),
+        Reply::Stream { chunked: false } => buf[at..].to_vec(),
+        Reply::Sourcetable | Reply::Stream { chunked: true } => {
             let mut d = Dechunker::default();
             let mut out = Vec::new();
             d.push(&buf[at..], &mut out);
@@ -316,10 +334,13 @@ pub fn fetch_sourcetable(
 /// An NMEA GGA sentence for a position, with its checksum and CRLF.
 /// `utc_s` is seconds since midnight UTC.
 pub fn gga(lat: f64, lon: f64, alt_msl: f32, sats: u8, utc_s: f64) -> String {
-    let utc_s = utc_s.rem_euclid(86_400.0);
-    let h = (utc_s / 3600.0) as u32;
-    let m = ((utc_s % 3600.0) / 60.0) as u32;
-    let s = utc_s % 60.0;
+    // Round to the hundredths that are printed first, then split: rounding
+    // only the seconds turned 59.996 into "60.00" (e.g. 005960.00), which
+    // casters reject.
+    let cs = ((utc_s.rem_euclid(86_400.0) * 100.0).round() as u64) % 8_640_000;
+    let h = cs / 360_000;
+    let m = (cs / 6_000) % 60;
+    let s = (cs % 6_000) as f64 / 100.0;
     let dm = |v: f64, width: usize| {
         let a = v.abs();
         let d = a.trunc();
@@ -428,6 +449,57 @@ mod tests {
     }
 
     #[test]
+    fn chunked_header_spacing() {
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\ntransfer-encoding:chunked\r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: \t chunked \r\n"
+        ));
+        assert!(is_chunked(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n"
+        ));
+        assert!(!is_chunked("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n"));
+        let (r, _) = parse_reply(b"HTTP/1.1 200 OK\r\nTransfer-Encoding:chunked\r\n\r\n").unwrap();
+        assert_eq!(r, Reply::Stream { chunked: true });
+    }
+
+    #[test]
+    fn chunked_sourcetable_keeps_every_mountpoint() {
+        use std::io::{BufRead, BufReader};
+        let table: String = (0..300)
+            .map(|i| format!("STR;PAD{i:04};Site {i};RTCM 3.2;1074(1);2;GPS;NET;NOR;{:.2};10.00;0;0;sNTRIP;none;B;N;9600;\r\n", 50.0 + i as f64 / 100.0))
+            .collect::<String>()
+            + "ENDSOURCETABLE\r\n";
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut c, _) = listener.accept().unwrap();
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let mut line = String::new();
+            while r.read_line(&mut line).unwrap() > 2 {
+                line.clear();
+            }
+            let mut out = b"HTTP/1.1 200 OK\r\nNtrip-Version: Ntrip/2.0\r\nContent-Type: gnss/sourcetable\r\nTransfer-Encoding:chunked\r\n\r\n".to_vec();
+            for part in table.as_bytes().chunks(97) {
+                out.extend_from_slice(format!("{:x}\r\n", part.len()).as_bytes());
+                out.extend_from_slice(part);
+                out.extend_from_slice(b"\r\n");
+            }
+            out.extend_from_slice(b"0\r\n\r\n");
+            c.write_all(&out).unwrap();
+        });
+        let t = fetch_sourcetable("127.0.0.1", port, "", "", Version::V2, "test").unwrap();
+        server.join().unwrap();
+        assert_eq!(t.len(), 300);
+        assert_eq!(t[299].name, "PAD0299");
+        assert_eq!(t[299].bitrate, 9600);
+    }
+
+    #[test]
     fn sourcetable_lines() {
         let t = "SOURCETABLE 200 OK\r\nCAS;rtk2go.com;2101;x\r\nSTR;OSLO1;Oslo;RTCM 3.2;1005(10),1077(1);2;GPS+GLO;SNIP;NOR;59.91;10.75;1;0;sNTRIP;none;B;N;4800;\r\nSTR;VRS;Net;RTCM 3.3;;2;GPS;NET;NOR;60.0;11.0;1;1;x;none;B;Y;0\r\nENDSOURCETABLE\r\n";
         let m = parse_sourcetable(t);
@@ -439,6 +511,16 @@ mod tests {
         assert!(m[0].nmea && !m[0].network_solution && !m[0].fee);
         assert_eq!(m[0].bitrate, 4800);
         assert!(m[1].network_solution && m[1].fee);
+    }
+
+    #[test]
+    fn gga_time_never_shows_60_seconds() {
+        let g = gga(59.9, 10.7, 100.0, 12, 3599.996);
+        assert!(g.starts_with("$GPGGA,010000.00,"), "{g}");
+        let g = gga(59.9, 10.7, 100.0, 12, 86_399.999);
+        assert!(g.starts_with("$GPGGA,000000.00,"), "{g}");
+        let g = gga(59.9, 10.7, 100.0, 12, 45_296.12);
+        assert!(g.starts_with("$GPGGA,123456.12,"), "{g}");
     }
 
     #[test]

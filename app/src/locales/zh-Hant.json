@@ -236,7 +236,18 @@
     "px4LandDelayHelp": "−1 = 盤旋，0 = 立即降落",
     "px4RtlType": "返航路徑",
     "noBattMonitor": "未設定電池監測（BATT_MONITOR 為 0），因此沒有電池閾值可設定。請在設定中啟用電池監測，然後重新載入參數。",
-    "noBattParams": "飛行器未回報電池失控保護參數。"
+    "noBattParams": "飛行器未回報電池失控保護參數。",
+    "shortAction": "短時失控保護動作",
+    "shortTimeout": "短時失控保護延時",
+    "longAction": "長時失控保護動作",
+    "longTimeout": "長時失控保護延時",
+    "roverAction": "失控保護動作",
+    "roverActionHelp": "遙控或地面站失聯時",
+    "roverTimeout": "失控保護延時",
+    "planeGcsHelp": "在其延時後執行上方的長時失控保護",
+    "planeRtlAltHelp": "高於起飛點；−1 保持目前高度",
+    "rtlRadius": "返航點盤旋半徑",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD；負值為逆時針盤旋"
   },
   "firmware": {
     "ardupilot": "ArduPilot",

@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = loiter, 0 = lumapag agad",
     "px4RtlType": "Ruta ng pagbalik",
     "noBattMonitor": "Walang naka-set na battery monitor (BATT_MONITOR ay 0), kaya walang battery threshold na maitatakda sa sasakyan. I-on ang monitor sa Setup, saka i-reload ang mga parameter.",
-    "noBattParams": "Walang iniulat na battery failsafe parameter ang sasakyan."
+    "noBattParams": "Walang iniulat na battery failsafe parameter ang sasakyan.",
+    "shortAction": "Aksyon ng maikling failsafe",
+    "shortTimeout": "Maikling failsafe pagkalipas ng",
+    "longAction": "Aksyon ng mahabang failsafe",
+    "longTimeout": "Mahabang failsafe pagkalipas ng",
+    "roverAction": "Aksyon ng failsafe",
+    "roverActionHelp": "Kapag nawala ang radyo o GCS",
+    "roverTimeout": "Failsafe pagkalipas ng",
+    "planeGcsHelp": "Pinapatakbo ang mahabang failsafe sa itaas, pagkatapos ng delay nito",
+    "planeRtlAltHelp": "Sa itaas ng home; ang −1 ay pinapanatili ang kasalukuyang altitude",
+    "rtlRadius": "Radius ng loiter sa home",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; ang negatibo ay umiikot pakaliwa"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
