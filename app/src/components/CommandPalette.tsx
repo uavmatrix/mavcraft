@@ -739,7 +739,10 @@ function paramPreview(
           onSubmit={(e) => {
             e.preventDefault();
             const el = e.currentTarget.elements.namedItem("v") as HTMLInputElement;
-            write(Number(el.value.replace(",", ".")));
+            const text = el.value.trim().replace(",", ".");
+            // An empty box is not 0: Number("") would write 0 to the vehicle.
+            if (text === "") return;
+            write(Number(text));
           }}
         >
           <input key={`${name}:${value}`} name="v" defaultValue={Number.isFinite(value) ? String(value) : ""} className="input h-8 w-36 num text-[14px] text-end" aria-label={name} />
