@@ -1756,6 +1756,11 @@ struct Stream {
 /// froze an unrelated view on its last picture.
 const TOO_MANY_GRACE: Duration = Duration::from_secs(3);
 
+/// Counts the starts that went over [`MAX_STREAMS`]: only the latest one's
+/// grace timer may stop a stream, so an earlier overlap that already ended
+/// can't cut a later one short.
+static OVER_LIMIT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Stop the oldest streams while more than [`MAX_STREAMS`] run, telling each
 /// one's view why, so it doesn't sit frozen on its last picture.
 fn stop_extra_streams(streams: &mut std::collections::HashMap<u64, Stream>) {
@@ -1897,10 +1902,14 @@ fn video_start(
         },
     );
     if streams.len() > MAX_STREAMS {
+        use std::sync::atomic::Ordering;
+        let over = OVER_LIMIT.fetch_add(1, Ordering::SeqCst) + 1;
         let app = window.app_handle().clone();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(TOO_MANY_GRACE).await;
-            stop_extra_streams(&mut app.state::<AppState>().video.lock().unwrap());
+            if OVER_LIMIT.load(Ordering::SeqCst) == over {
+                stop_extra_streams(&mut app.state::<AppState>().video.lock().unwrap());
+            }
         });
     }
     id

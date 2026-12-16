@@ -198,5 +198,8 @@
     "motors": {
       "frameReboot": "Rám se změnil a autopilot ještě nebyl restartován: nejdřív restartujte, aby test točil motory nového rámu."
     }
+  },
+  "video": {
+    "tooMany": "Zastaveno: najednou bylo otevřeno příliš mnoho videostreamů. Jeden zavřete a pak tento otevřete znovu"
   }
 }

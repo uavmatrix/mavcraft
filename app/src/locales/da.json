@@ -198,5 +198,8 @@
     "motors": {
       "frameReboot": "Rammen er ændret, og autopiloten er ikke genstartet endnu: genstart først, så testen kører den nye rammes motorer."
     }
+  },
+  "video": {
+    "tooMany": "Stoppet: for mange videostreams var åbne på én gang. Luk én, og åbn så denne igen"
   }
 }

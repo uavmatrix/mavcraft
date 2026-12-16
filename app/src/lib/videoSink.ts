@@ -76,6 +76,10 @@ export function parseNetStats(detail?: string | null): NetStats | null {
 }
 
 /** Statuses that are news beside the picture, not a change of its state. */
+/** The core stopped the stream for good (more than its limit ran): the
+ *  sink stops too, so a frame still in the decoder can't say "playing". */
+export const TOO_MANY = "video.tooMany";
+
 const passesThrough = (code: unknown) => String(code).startsWith("video.record") || code === SOURCES || code === STATS;
 
 /** Several senders push RTP to a UDP stream's port; the detail lists them (see `parseSources`). */
@@ -308,7 +312,7 @@ export function createVideoSink(
     }
   }
 
-  return {
+  const sink: VideoSink = {
     push(buf) {
       const b = new Uint8Array(buf);
       const kind = b[0];
@@ -338,7 +342,11 @@ export function createVideoSink(
         const st = JSON.parse(td.decode(b.subarray(1)));
         // Recording problems and the list of senders don't affect playback.
         if (passesThrough(st.code)) onStatus({ code: st.code, detail: st.detail });
-        else if (st.code !== "video.playing") {
+        else if (st.code === TOO_MANY) {
+          playing = false;
+          sink.close();
+          onStatus({ code: st.code, detail: st.detail });
+        } else if (st.code !== "video.playing") {
           playing = false;
           onStatus({ code: st.code, detail: st.detail });
         } else if (!playing) onStatus({ code: "video.waitingKey" });
@@ -382,6 +390,7 @@ export function createVideoSink(
       return out;
     },
   };
+  return sink;
 }
 
 /** Stats with nothing measured (no decoder on this system). */

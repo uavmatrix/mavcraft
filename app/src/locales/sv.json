@@ -198,5 +198,8 @@
     "motors": {
       "frameReboot": "Ramen har ändrats och autopiloten har inte startats om: starta om först så att testet kör den nya ramens motorer."
     }
+  },
+  "video": {
+    "tooMany": "Stoppad: för många videoströmmar var öppna samtidigt. Stäng en och öppna sedan den här igen"
   }
 }
