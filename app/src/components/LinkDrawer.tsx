@@ -424,7 +424,9 @@ function GroundStationSection() {
     });
   };
   const commitSysid = () => {
-    const n = Math.round(Number(sysidDraft));
+    // An emptied or invalid box keeps the current ID: Number("") is 0, which
+    // used to become 1, the ID most autopilots use themselves.
+    const n = sysidDraft.trim() === "" ? NaN : Math.round(Number(sysidDraft));
     const v = Number.isFinite(n) ? Math.min(255, Math.max(1, n)) : s.settings.gcsSysid;
     setSysidDraft(String(v));
     if (v !== s.settings.gcsSysid) set({ gcsSysid: v });

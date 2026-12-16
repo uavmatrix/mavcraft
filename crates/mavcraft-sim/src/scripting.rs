@@ -40,8 +40,13 @@ fn run(name: &str, src: &str) -> Option<(MavSeverity, String)> {
                 .next()
                 .and_then(|s| s.trim().parse::<u8>().ok())
                 .unwrap_or(6);
-            if let Some(msg) = literal(args) {
-                return Some((severity(sev), cut(msg)));
+            // Only a plain string as the text: `string.format("%.2f V", v)` is
+            // formatted at run time, and sending its pattern shows "%.2f" raw.
+            let text = args.split_once(',').map_or("", |(_, t)| t.trim_start());
+            if text.starts_with(['"', '\'']) {
+                if let Some(msg) = literal(text) {
+                    return Some((severity(sev), cut(msg)));
+                }
             }
         }
     }
@@ -107,5 +112,20 @@ mod tests {
             (MavSeverity::MAV_SEVERITY_WARNING, "A ready".into())
         );
         assert_eq!(out[2].1, "Lua: /APM/scripts/b.lua:3: boom");
+    }
+
+    #[test]
+    fn skips_formatted_texts() {
+        let s = vec![(
+            "bat.lua".to_string(),
+            include_bytes!("scripts/battery_check.lua").to_vec(),
+        )];
+        assert_eq!(
+            run_all(&s),
+            vec![(
+                MavSeverity::MAV_SEVERITY_INFO,
+                "Battery check: watching 4S pack".into()
+            )]
+        );
     }
 }
