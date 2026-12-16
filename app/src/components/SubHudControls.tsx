@@ -40,7 +40,7 @@ export function SubHudControls() {
           <div ref={lights}>
             <LightsCard />
           </div>
-          <div ref={modes}>
+          <div ref={modes} className="mx-auto">
             <ModeBar />
           </div>
           <div ref={status}>
