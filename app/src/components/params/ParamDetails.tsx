@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCcw, X } from "lucide-react";
 import type { Param } from "../../lib/core";
-import { bitList, hasBit, valueList, withBit, type Doc } from "../../lib/paramDocs";
+import { bitList, enumOption, hasBit, valueList, withBit, type Doc } from "../../lib/paramDocs";
 import { paramAlias } from "../../lib/paramNames";
 import { unitLabel } from "../../lib/px4";
 
@@ -24,6 +24,7 @@ export function ParamDetails({ param, doc, def, docsLabel, canWrite, fmt, onWrit
   const { t } = useTranslation();
   const bits = bitList(doc);
   const values = valueList(doc);
+  const current = enumOption(values, param.value);
   const [mask, setMask] = useState(param.value);
   useEffect(() => setMask(param.value), [param.name, param.value]);
   const other = paramAlias(param.name);
@@ -88,7 +89,8 @@ export function ParamDetails({ param, doc, def, docsLabel, canWrite, fmt, onWrit
             <h6 className="text-[10.5px] font-semibold text-dim uppercase tracking-wider mb-1">{t("paramDocs.values")}</h6>
             <div className="space-y-px">
               {values.map((o) => {
-                const on = o.v === param.value;
+                // Float values come back from float32 (0.8 as 0.800000011).
+                const on = o === current;
                 return (
                   <button
                     key={o.v}
