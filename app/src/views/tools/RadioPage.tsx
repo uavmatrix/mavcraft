@@ -417,7 +417,15 @@ function OpenView({ error, setError }: { error: string | null; setError: (e: str
           <RefreshCw size={12} className={st.busy === "read" ? "animate-spin" : ""} />
           {t("sik.reload")}
         </button>
-        <button className="btn btn-ghost h-6 text-[11px]" disabled={!!st.busy} onClick={() => setFirmware(true)}>
+        <button
+          className="btn btn-ghost h-6 text-[11px]"
+          disabled={!!st.busy}
+          onClick={() => {
+            // One side panel at a time: both at once squeeze the settings unreadable.
+            st.set({ reviewing: false });
+            setFirmware(true);
+          }}
+        >
           <Upload size={12} />
           {t("sik.firmware")}
         </button>
@@ -524,7 +532,13 @@ function OpenView({ error, setError }: { error: string | null; setError: (e: str
             <RotateCcw size={12} />
             {t("sik.discard")}
           </button>
-          <button className="btn btn-primary h-7 text-[12px]" onClick={() => st.set({ reviewing: true })}>
+          <button
+            className="btn btn-primary h-7 text-[12px]"
+            onClick={() => {
+              setFirmware(false);
+              st.set({ reviewing: true });
+            }}
+          >
             {t("sik.review")}
           </button>
         </div>
