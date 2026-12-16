@@ -570,13 +570,12 @@ impl ULog {
             // Samples before the start only tell the state at 0:00; arming
             // and disarming before it is not part of this log.
             let mut pre: Option<bool> = None;
-            let mut start =
-                |pre: &mut Option<bool>, since: &mut Option<f64>, ev: &mut Vec<Event>| {
-                    if pre.take() == Some(true) {
-                        *since = Some(0.0);
-                        ev.push(Event::Armed { t: 0.0 });
-                    }
-                };
+            let start = |pre: &mut Option<bool>, since: &mut Option<f64>, ev: &mut Vec<Event>| {
+                if pre.take() == Some(true) {
+                    *since = Some(0.0);
+                    ev.push(Event::Armed { t: 0.0 });
+                }
+            };
             for (k, &t) in a.t.iter().enumerate() {
                 let on = a.v[k] as u32 == 2;
                 if t <= 0.0 {
