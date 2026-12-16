@@ -212,7 +212,10 @@ export function RadioPage() {
           key={r}
           name={`${map}${r}`}
           label={t(`setup.radio.role.${r.toLowerCase()}`)}
-          options={Array.from({ length: 8 }, (_, i) => ({ v: i + 1, label: t("setup.channel", { n: i + 1 }) }))}
+          // RCMAP_* and PX4's RC_MAP_* take channels 1-16, and 18 on PX4.
+          options={Array.from({ length: px4 ? 18 : 16 }, (_, i) => ({ v: i + 1, label: t("setup.channel", { n: i + 1 }) }))}
+          // Remapping or reversing a stick in flight swaps or flips the pilot's controls.
+          disabled={armed}
         />
       ))}
       <SectionTitle>{t("setup.radio.reverse")}</SectionTitle>
@@ -229,6 +232,7 @@ export function RadioPage() {
               key={name}
               title={name}
               className={`btn h-6 px-2 text-[11px] ${v ? "btn-primary" : ""}`}
+              disabled={armed}
               onClick={() => run(core.setParam(name, flip))}
             >
               CH{i + 1}
@@ -237,6 +241,7 @@ export function RadioPage() {
           );
         })}
       </div>
+      {armed && <p className="px-3 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
     </div>
   );
 }

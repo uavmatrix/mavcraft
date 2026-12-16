@@ -102,7 +102,11 @@ function TakeoffNeeded() {
       className="btn h-6 px-2 me-1 border-warn/60 bg-warn/10 text-warn hover:bg-warn/20"
       title={t("plan.noTakeoff.hint")}
       data-testid="plan-add-takeoff"
-      onClick={() => useApp.getState().set({ mission: withTakeoff(useApp.getState().mission, firmware, vtol), missionDirty: true })}
+      onClick={() => {
+        const { mission, selectedWp } = useApp.getState();
+        // The takeoff goes in as row 1: the picked row moves down with its item.
+        useApp.getState().set({ mission: withTakeoff(mission, firmware, vtol), missionDirty: true, selectedWp: selectedWp !== null && selectedWp >= 1 ? selectedWp + 1 : selectedWp });
+      }}
     >
       {t("plan.noTakeoff.add")}
     </button>

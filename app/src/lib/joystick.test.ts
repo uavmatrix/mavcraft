@@ -45,7 +45,9 @@ describe("joystick helpers", () => {
     expect(defaultAction("servo_hold", [])).toMatchObject({ type: "servo_hold", pwm: 1900, release_pwm: 1100 });
     expect(defaultHold("arm")).toBe(1000);
     expect(defaultHold("rtl")).toBe(0);
-    expect(actionLabel({ type: "relay", relay: 1, on: true })).toBe("Relay 1 On");
+    // Instance 0 is RELAY1, shown 1-based like the rest of the app.
+    expect(actionLabel({ type: "relay", relay: 0, on: true })).toBe("Relay 1 On");
+    expect(actionLabel({ type: "relay_toggle", relay: 1 })).toBe("Relay toggle 2");
   });
 
   it("warns when a gimbal axis also drives a channel", () => {

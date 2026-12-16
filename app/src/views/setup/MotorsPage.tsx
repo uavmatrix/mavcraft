@@ -67,12 +67,15 @@ export function MotorTestPage() {
   const canSpin = safe && !armed && multirotor && !frameWaits;
 
   // Live output per motor, by test letter.
-  const outOf = (test: number) => layout?.find((m) => m.test === test)?.out ?? test;
+  // Without a known layout the output behind each test letter is unknown
+  // (Betaflight X's motor A is output 2): show neither a number nor a bar then.
+  const outOf = (test: number) => layout?.find((m) => m.test === test)?.out;
   const bars = useRef<Record<number, HTMLDivElement | null>>({});
   const circles = useRef<Record<number, SVGCircleElement | null>>({});
   useLiveFrame((tel) => {
     for (const test of tests) {
-      const v = tel.servo?.[outOf(test) - 1] ?? 0;
+      const out = outOf(test);
+      const v = out === undefined ? 0 : (tel.servo?.[out - 1] ?? 0);
       const b = bars.current[test];
       if (b) b.style.width = `${Math.max(0, Math.min(100, (v - 1000) / 10))}%`;
       const c = circles.current[test];
@@ -158,7 +161,7 @@ export function MotorTestPage() {
                 className={`btn h-8 font-semibold ${active === n ? "btn-primary" : ""}`}
                 disabled={!canSpin}
                 onClick={() => spin(n)}
-                title={t("setup.motors.output", { n: outOf(n) })}
+                title={outOf(n) === undefined ? undefined : t("setup.motors.output", { n: outOf(n) })}
               >
                 {t("setup.motors.motor", { m: motorLetter(n) })}
               </button>
@@ -176,9 +179,10 @@ export function MotorTestPage() {
       </div>
       <div className="mx-3 mt-2">
         {tests.map((n) => (
-          <div key={n} className="grid grid-cols-[60px_1fr] items-center gap-2 h-[18px]">
-            <span className="text-[11px] text-dim num">
-              {motorLetter(n)} · {t("setup.motors.out", { n: outOf(n) })}
+          <div key={n} className="grid grid-cols-[72px_1fr] items-center gap-2 h-[18px]">
+            <span className="text-[11px] text-dim num whitespace-nowrap">
+              {motorLetter(n)}
+              {outOf(n) !== undefined && <> · {t("setup.motors.out", { n: outOf(n) })}</>}
             </span>
             <div className="h-2 rounded-xs bg-raised overflow-hidden">
               <div

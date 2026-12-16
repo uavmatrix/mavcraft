@@ -473,10 +473,11 @@ export function actionLabel(a: Action): string {
     case "mode":
       return `${base} ${t(`mode.${a.mode}`, { defaultValue: a.mode })}`;
     case "relay":
-      return `${base} ${a.relay} ${a.on ? t("joystick.on") : t("joystick.off")}`;
+      // Stored 0-based (the command's instance), shown 1-based like RELAY1.
+      return `${base} ${a.relay + 1} ${a.on ? t("joystick.on") : t("joystick.off")}`;
     case "relay_toggle":
     case "relay_repeat":
-      return `${base} ${a.relay}`;
+      return `${base} ${a.relay + 1}`;
     case "servo":
     case "servo_hold":
     case "servo_repeat":

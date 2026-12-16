@@ -41,18 +41,61 @@ export const useParamDocs = create<DocsState>(() => ({
 }));
 
 let loadedFor: string | null = null;
+let watching = false;
+/** Docs were dropped for a vehicle change: load the new vehicle's once it and its type are known. */
+let reloadWanted = false;
+
+/** The docs' owner: the caller's vehicle id plus its type, e.g. "1:ardupilot|plane". */
+export const docsOwner = (who: string, cls: string | null | undefined) => `${who}|${cls ?? "?"}`;
+
+/**
+ * True when docs loaded for `owner` no longer describe the shown vehicle:
+ * another sysid, or the same sysid now on another vehicle type (a copter and
+ * a plane both at the default SYSID 1, one after the other).
+ */
+export function docsStale(owner: string, sysid: number | undefined, cls: string | null | undefined): boolean {
+  const [who, was] = owner.split("|");
+  const id = Number(who.split(":")[0]);
+  if (sysid !== undefined && sysid !== id) return true;
+  // Loaded before the type was known ("?"): reload once it is.
+  return !!cls && was !== cls;
+}
 
 /**
  * Load the ArduPilot docs for the active vehicle once per vehicle (`who`
- * names it, e.g. "1:ardupilot"). Safe to call often.
+ * names it, e.g. "1:ardupilot"). Safe to call often. The docs are dropped as
+ * soon as the shown vehicle or its type changes: enum numbers differ per
+ * vehicle (Copter BATT_FS_LOW_ACT 2 = RTL, Plane 2 = Land), so another
+ * vehicle's table must never label this one's values.
  */
 export async function loadArduPilotDocs(who: string): Promise<void> {
-  if (!inTauri || loadedFor === who) return;
-  loadedFor = who;
-  useParamDocs.setState({ loading: true });
+  if (!inTauri) return;
+  // Imported here: the store pulls in much of the app.
+  const { useApp } = await import("./store");
+  if (!watching) {
+    watching = true;
+    useApp.subscribe((s) => {
+      if (loadedFor && docsStale(loadedFor, s.t?.sysid, s.profile?.kind.class)) {
+        clearArduPilotDocs();
+        reloadWanted = true;
+      }
+      // Load the new vehicle's own docs (pages only ask again when their
+      // sysid changes), as soon as its telemetry and type are both in.
+      if (reloadWanted && s.t?.firmware === "ardupilot" && s.t.sysid !== undefined && s.profile?.kind.class) {
+        reloadWanted = false;
+        void loadArduPilotDocs(`${s.t.sysid}:ardupilot`);
+      }
+    });
+  }
+  const owner = docsOwner(who, useApp.getState().profile?.kind.class);
+  if (loadedFor === owner) return;
+  reloadWanted = false;
+  loadedFor = owner;
+  // Never keep showing the previous vehicle's table while this one loads, or if it fails.
+  useParamDocs.setState({ params: null, key: null, source: null, loading: true });
   try {
     const d = await core.paramDocs();
-    if (loadedFor !== who) return;
+    if (loadedFor !== owner) return;
     useParamDocs.setState(
       d
         ? {
@@ -64,7 +107,7 @@ export async function loadArduPilotDocs(who: string): Promise<void> {
         : { params: null, key: null, source: null, loading: false },
     );
   } catch {
-    if (loadedFor === who) {
+    if (loadedFor === owner) {
       loadedFor = null;
       useParamDocs.setState({ loading: false });
     }

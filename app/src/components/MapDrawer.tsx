@@ -45,7 +45,8 @@ function NumberSetting({ value, onSave, min, max }: { value: number; onSave: (v:
   const [v, setV] = useState(String(value));
   useEffect(() => setV(String(value)), [value]);
   const commit = () => {
-    const n = Math.round(Number(v));
+    // An emptied box keeps the size: Number("") is 0, which became the minimum.
+    const n = v.trim() === "" ? NaN : Math.round(Number(v));
     if (!isFinite(n)) return setV(String(value));
     const c = Math.min(max, Math.max(min, n));
     setV(String(c));

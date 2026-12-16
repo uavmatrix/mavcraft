@@ -36,6 +36,12 @@ export interface ResumeRecord {
   fp: string | null;
   /** Wall-clock time of the last change, ms. */
   at: number;
+  /**
+   * The vehicle said it flew the whole mission (MISSION_CURRENT state
+   * complete): nothing is left to continue or rebuild, whatever mode it
+   * leaves for afterwards (an RTL pressed while it hovers at the last waypoint).
+   */
+  done?: boolean;
 }
 
 export const EMPTY: ResumeRecord = { wp: 0, active: false, stoppedAt: null, stoppedBy: "", readyAt: null, fp: null, at: 0 };
@@ -63,7 +69,10 @@ export function forgetResume(sysids: number[]) {
   if (changed) store.set({ records });
 }
 
-type Tel = Pick<Telemetry, "armed" | "mode" | "wp_current">;
+type Tel = Pick<Telemetry, "armed" | "mode" | "wp_current"> & Partial<Pick<Telemetry, "mission_state" | "nav_command">>;
+
+/** MISSION_CURRENT.mission_state: every item of the mission was flown. */
+const MISSION_COMPLETE = 5;
 
 /**
  * One telemetry step. `missionMode` is the vehicle's mission mode from the
@@ -81,14 +90,20 @@ export function track(rec: ResumeRecord, t: Tel, missionMode: string | null, now
     // until it is past the takeoff.
     if (rec.readyAt !== null && t.wp_current <= 1) return rec;
     if (t.wp_current > 0 && (t.wp_current !== rec.wp || !rec.active || rec.stoppedAt !== null || rec.readyAt !== null)) {
-      return { wp: t.wp_current, active: true, stoppedAt: null, stoppedBy: "", readyAt: null, fp: null, at: now };
+      return { wp: t.wp_current, active: true, stoppedAt: null, stoppedBy: "", readyAt: null, fp: null, at: now, done: t.mission_state === MISSION_COMPLETE };
     }
+    if (t.mission_state === MISSION_COMPLETE && rec.active && !rec.done) return { ...rec, done: true, at: now };
     return rec;
   }
+  // Its own Return item ends the mission too: ArduPlane switches to RTL mode for it.
+  const complete = t.mission_state === MISSION_COMPLETE || t.nav_command === NAV_RETURN_TO_LAUNCH;
   if (rec.active) {
     // Left the mission: by a mode change, or disarmed in the mission mode (landed at its end, or a crash).
-    return { ...rec, active: false, stoppedAt: rec.wp, stoppedBy: t.mode === missionMode ? "" : t.mode, fp: null, at: now };
+    return { ...rec, active: false, stoppedAt: rec.wp, stoppedBy: t.mode === missionMode ? "" : t.mode, fp: null, at: now, done: rec.done || complete };
   }
+  // HEARTBEAT and MISSION_CURRENT come apart: "complete" can arrive just after the mode change.
+  // (Or the mission's Return item: MISSION_CURRENT moves on to it just after the HEARTBEAT says RTL.)
+  if (complete && rec.stoppedAt !== null && rec.readyAt === null && !rec.done && (t.mission_state === MISSION_COMPLETE || t.wp_current > rec.stoppedAt)) return { ...rec, done: true, at: now };
   return rec;
 }
 

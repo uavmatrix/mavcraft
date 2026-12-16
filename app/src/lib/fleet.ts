@@ -523,7 +523,7 @@ function applyJobEvent(e: FleetJobEvent) {
       row.text = e.what === "turn" ? { key: "fleet.step.turn", vars: { s: row.delay ?? "?" } } : { key: "fleet.step.waiting", vars: { what: what(e.what) } };
       break;
     case "param": {
-      const key = e.name.includes("SYS") ? "fleet.note.sysid" : e.name.endsWith("LOITER_RAD") ? "fleet.note.loiterRadius" : e.name.startsWith("CIRCLE_") ? "fleet.note.param" : "fleet.note.rtlAlt";
+      const key = paramNoteKey(e.name);
       const r = (x: number) => Math.round(x * 10) / 10;
       row.notes.push({ key, vars: { from: e.from === null ? "?" : key === "fleet.note.param" ? r(e.from) : Math.round(e.from), to: key === "fleet.note.param" ? r(e.to) : Math.round(e.to), name: e.name } });
       onLoiterParam(e.sysid, e.name, e.from);
@@ -721,6 +721,18 @@ export async function refreshLinks() {
 
 /** Homes the operator set, to catch a vehicle that moves home on arming. */
 const homeWatch = newHomeWatch();
+
+/** Return-altitude parameters a fleet job sets before RTL (ArduPilot 4.6 and 4.7 names, PX4). */
+const RTL_ALT_PARAMS = ["RTL_ALT", "RTL_ALT_M", "RTL_ALTITUDE", "ALT_HOLD_RTL", "RTL_RETURN_ALT"];
+
+/** How a fleet job's parameter change is described: only return-altitude parameters say "Return altitude". */
+export function paramNoteKey(name: string): string {
+  if (name.includes("SYS")) return "fleet.note.sysid";
+  if (name.endsWith("LOITER_RAD")) return "fleet.note.loiterRadius";
+  if (RTL_ALT_PARAMS.includes(name)) return "fleet.note.rtlAlt";
+  // Anything else by its name: a plane takeoff's TKOFF_ALT, an orbit's CIRCLE_RADIUS.
+  return "fleet.note.param";
+}
 
 function onFleet(list: FleetVehicle[]) {
   // The list has caught up with the last switch (or that vehicle is gone): trust its flags again.

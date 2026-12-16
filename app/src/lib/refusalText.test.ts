@@ -33,3 +33,14 @@ describe("refusal hints", () => {
     expect(errorText({ code: "no_mission" })).toMatch(/holds no mission/);
   });
 });
+
+describe("link errors", () => {
+  it("reads the shell's JSON detail as a list", () => {
+    expect(errorText({ code: "open", detail: '["serial:/dev/ttyUSB9:1500000","No such file or directory"]' })).toBe(
+      "/dev/ttyUSB9 is not there. Check the USB cable or pick another port.",
+    );
+    expect(errorText({ code: "open", detail: '["serial:COM5:57600","Access is denied."]' })).toMatch(/^COM5 is in use by another program/);
+    expect(errorText({ code: "open", detail: '["tcpout:10.0.0.9:5760","Connection refused"]' })).toBe("Could not open the link tcpout:10.0.0.9:5760: Connection refused");
+    expect(errorText({ code: "io", detail: "[x] not json" })).toMatch(/\[x\] not json$/);
+  });
+});

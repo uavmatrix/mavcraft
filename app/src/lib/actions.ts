@@ -12,10 +12,10 @@ import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
 import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
 import { alertText, startTrafficBridge } from "./traffic";
-import { fmtAltitude, isHighAlt } from "./flight";
+import { flightToasts, fmtAltitude, isHighAlt } from "./flight";
 import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
 import { linkLabel } from "./linkLabel";
-import { vehicleName as vehicleLabel } from "./fleet";
+import { fleetLive, vehicleName as vehicleLabel } from "./fleet";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -67,6 +67,16 @@ export function refusalHint(why: string): string | null {
 
 export function errorText(e: unknown): string {
   if (isCoreError(e) && e.code === "mission_rejected") return missionRefusalText(e.detail).text;
+  // The shell sends a core error's several details as one JSON text
+  // ('["serial:COM5:57600","Access is denied"]'): read them back as a list.
+  if (isCoreError(e) && typeof e.detail === "string" && e.detail.startsWith("[")) {
+    try {
+      const d: unknown = JSON.parse(e.detail);
+      if (Array.isArray(d)) e = { ...e, detail: d.map(String) };
+    } catch {
+      /* plain text that starts with "[" */
+    }
+  }
   if (isCoreError(e) && e.code === "rejected" && typeof e.detail === "string") {
     const friendly = ftpErrorText(e.detail);
     if (friendly) return friendly;
@@ -394,7 +404,9 @@ async function handleEvent(e: CoreEvent) {
       if (!isSecondary) s.toast(e.threat === "warning" ? "error" : "warn", alertText(e));
       break;
     case "flightEvent":
-      if (!isSecondary) s.toast(e.event.kind === "landing" ? "ok" : "info", t(`flight.toast.${e.event.kind}`, { alt: fmtAltitude(e.event.at.alt) }));
+      // Launch, apogee and landing are news for the vehicles the flight card is for
+      // (balloons and rockets by default), not for every copter or plane that climbs.
+      if (!isSecondary && flightToasts(flightEventMavType(e.sysid, s.t))) s.toast(e.event.kind === "landing" ? "ok" : "info", t(`flight.toast.${e.event.kind}`, { alt: fmtAltitude(e.event.at.alt) }));
       break;
   }
 }
@@ -437,4 +449,9 @@ export function rememberLink(url: string) {
   const s = useApp.getState();
   const recent = [url, ...s.settings.recentLinks.filter((u) => u !== url)].slice(0, 5);
   s.setSettings({ lastLink: url, recentLinks: recent });
+}
+
+/** The MAV_TYPE of the vehicle a flight event came from: its fleet entry, else the active vehicle's when it is that one. */
+function flightEventMavType(sysid: number, t: { sysid: number; mav_type: number } | null | undefined): number | undefined {
+  return fleetLive.vehicles.find((v) => v.sysid === sysid)?.mav_type ?? (t?.sysid === sysid ? t.mav_type : undefined);
 }
