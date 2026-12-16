@@ -26,6 +26,7 @@ import {
 } from "../lib/preflight";
 import { Row, SectionTitle } from "./ParamControls";
 import { Fold } from "./Fold";
+import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { AutopilotChecksSection } from "./AutopilotChecks";
 
 const DOT: Record<Level, string> = { ok: "bg-ok", bad: "bg-bad", unknown: "bg-warn" };
@@ -234,6 +235,9 @@ function EditRow({
 }) {
   const { t } = useTranslation();
   const th = it.check ? THRESHOLDS[it.check] : undefined;
+  // The altitude limit is kept in metres and edited in the user's altitude unit.
+  const alt = it.check === "alt";
+  const u = useUnits();
   const label = it.label ?? (it.key ? t(it.key) : it.check ? t(`preflight.check.${it.check}`) : "");
   return (
     <div className="flex items-center gap-1 px-2 h-[30px] border-b border-line/40">
@@ -259,14 +263,14 @@ function EditRow({
             className="input h-6 w-16 num text-end text-[11px]"
             type="number"
             step={th.step}
-            min={th.min}
-            max={th.max}
-            placeholder={it.check === "battV" ? t("preflight.auto") : String(th.def)}
-            value={it.threshold ?? ""}
+            min={alt ? Math.floor(toDisplay("alt", th.min, u)) : th.min}
+            max={alt ? Math.ceil(toDisplay("alt", th.max, u)) : th.max}
+            placeholder={it.check === "battV" ? t("preflight.auto") : String(alt ? +toDisplay("alt", th.def, u).toFixed(1) : th.def)}
+            value={it.threshold === undefined ? "" : alt ? +toDisplay("alt", it.threshold, u).toFixed(1) : it.threshold}
             title={t(`preflight.thresholdHelp.${it.check}`)}
-            onChange={(e) => onChange({ threshold: e.target.value === "" ? undefined : Number(e.target.value) })}
+            onChange={(e) => onChange({ threshold: e.target.value === "" ? undefined : alt ? fromDisplay("alt", Number(e.target.value), u) : Number(e.target.value) })}
           />
-          <span className="text-[10px] text-dim w-3">{th.unit}</span>
+          <span className="text-[10px] text-dim w-3">{alt ? unitOf("alt", u) : th.unit}</span>
         </>
       )}
       <button className="btn btn-ghost h-6 w-6 p-0 text-dim hover:text-bad" title={t("preflight.remove")} onClick={onRemove}>

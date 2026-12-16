@@ -4,6 +4,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined), C
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 import type { Param, Telemetry } from "./core";
+import { UNIT_PRESETS } from "./units";
 import { computeChecklist, defaultItems, evaluate, moveItem, notePrearmMessages, profileOf, resetPrearm } from "./preflight";
 
 const good: Telemetry = {
@@ -72,6 +73,15 @@ describe("preflight checks", () => {
     expect(r.level).toBe("bad");
     expect(r.detail).toContain("Accel");
     expect(evaluate("prearm", px4, undefined, { ...ctx, now: 60_000 }).level).toBe("unknown");
+  });
+
+  it("shows the altitude check in the user's altitude unit", () => {
+    const ft = UNIT_PRESETS.imperial;
+    const r = evaluate("alt", { ...good, alt_rel: 1 }, 5, { ...ctx, units: ft });
+    expect(r.level).toBe("ok");
+    expect(r.value).toBe("3.3 ft");
+    expect(r.rule).toBe("< 16.4 ft");
+    expect(evaluate("alt", { ...good, alt_rel: 1 }, 5, { ...ctx, units: UNIT_PRESETS.metric }).rule).toBe("< 5 m");
   });
 
   it("needs every manual item ticked", () => {
