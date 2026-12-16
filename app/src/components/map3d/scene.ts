@@ -728,6 +728,12 @@ export class Scene3D {
 
   setCamera(mode: Camera3D) {
     if (mode === this.camera) return;
+    // Taking over a Chase or Top view (the wheel, a drag, the zoom buttons) hands it to Follow:
+    // carry on from where the camera is now instead of jumping to Follow's first angle.
+    const cam = this.widget.scene.camera;
+    if (mode === "follow" && (this.camera === "chase" || this.camera === "top") && !cam.transform.equals(Matrix4.IDENTITY)) {
+      this.pendingFollow = { heading: cam.heading, pitch: cam.pitch, range: Cartesian3.magnitude(cam.position) };
+    }
     this.camera = mode;
     const ctl = this.widget.scene.screenSpaceCameraController;
     ctl.enableInputs = mode !== "pilot";
@@ -981,6 +987,8 @@ export class Scene3D {
   }
 
   zoom(inwards: boolean) {
+    // Chase and Top put the camera back at their own distance every frame: zooming hands the view to Follow, as the wheel does.
+    if (this.camera === "chase" || this.camera === "top") this.opts.onUserCamera();
     const cam = this.widget.scene.camera;
     const c = this.centre();
     const d = c ? Cartesian3.distance(cam.positionWC, c) : 500;
