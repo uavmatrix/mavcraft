@@ -261,7 +261,18 @@
     "loadingParams": "Reading the vehicle's parameters ({{received}}/{{total}})…",
     "otherAutopilot": "This flight controller doesn't use the ArduPilot or PX4 safety parameters, so MavCraft can't show its failsafes the usual way. These of its own parameters look safety related. Check the autopilot's manual before changing them.",
     "otherAutopilotNone": "This flight controller doesn't use the ArduPilot or PX4 safety parameters, and none of its own parameters look safety related. Use Show all parameters to look through them.",
-    "otherParams": "Safety-looking parameters"
+    "otherParams": "Safety-looking parameters",
+    "shortAction": "Short failsafe action",
+    "shortTimeout": "Short failsafe after",
+    "longAction": "Long failsafe action",
+    "longTimeout": "Long failsafe after",
+    "roverAction": "Failsafe action",
+    "roverActionHelp": "On radio or GCS loss",
+    "roverTimeout": "Failsafe after",
+    "planeGcsHelp": "Runs the short and long failsafe above",
+    "planeRtlAltHelp": "Above home; −1 keeps the current altitude",
+    "rtlRadius": "Loiter radius at home",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negative circles counter-clockwise"
   },
   "firmware": {
     "ardupilot": "ArduPilot",

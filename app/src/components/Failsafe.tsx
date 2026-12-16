@@ -7,7 +7,7 @@ import { Fold } from "./Fold";
 import { paramValue, resolveParam } from "../lib/paramNames";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 import { AcflyFailsafe } from "../views/setup/acfly/AcflyPages";
-import { loadArduPilotDocs, useParamDocs } from "../lib/paramDocs";
+import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../lib/paramDocs";
 import { actionOptions } from "../lib/failsafeActions";
 
 export function FailsafeSettings() {
@@ -65,6 +65,17 @@ function ApFailsafe() {
     if (!o) return <ParamNumber name={name} label={label} step={1} />;
     return seg ? <ParamSeg name={name} label={label} options={o} /> : <ParamSelect name={name} label={label} options={o} />;
   };
+  // Plane's and Rover's own failsafe parameters: choices only from this vehicle's docs (a number until they load).
+  const own = (name: string, label: string, help?: string) => {
+    const o = valueList(docFor(docs, name));
+    return o.length ? <ParamSelect name={name} label={label} options={o} /> : <ParamNumber name={name} label={label} help={help} step={1} />;
+  };
+  const ownAct = (name: string) => {
+    const v = paramValue(params, name, fw);
+    if (v === undefined) return undefined;
+    return valueList(docFor(docs, name)).find((o) => o.v === v)?.label ?? String(v);
+  };
+  const planeRtl = paramValue(params, "RTL_ALTITUDE", fw);
   const rtlAlt = paramValue(params, "RTL_ALT", fw);
   const fence = paramValue(params, "FENCE_ENABLE", fw);
   return (
@@ -78,14 +89,26 @@ function ApFailsafe() {
         <ParamNumber name="BATT_CAPACITY" label={t("failsafe.capacity")} unit="mAh" step={100} min={0} />
       </Section>
 
-      <Section id="radio" title={t("failsafe.radio")} summary={act("FS_THR_ENABLE")}>
+      <Section id="radio" title={t("failsafe.radio")} summary={act("FS_THR_ENABLE") ?? ownAct("THR_FAILSAFE")}>
         {action("FS_THR_ENABLE", t("failsafe.rcAction"))}
         <ParamNumber name="FS_THR_VALUE" label={t("failsafe.rcPwm")} help={t("failsafe.rcPwmHelp")} unit="µs" step={5} min={910} max={1100} />
+        {/* Plane: radio loss, then a short and a long failsafe (they also act on GCS loss). */}
+        {own("THR_FAILSAFE", t("failsafe.rcAction"))}
+        <ParamNumber name="THR_FS_VALUE" label={t("failsafe.rcPwm")} help={t("failsafe.rcPwmHelp")} unit="µs" step={5} min={910} max={1100} />
+        {own("FS_SHORT_ACTN", t("failsafe.shortAction"))}
+        <ParamNumber name="FS_SHORT_TIMEOUT" label={t("failsafe.shortTimeout")} unit="s" step={0.5} min={1} max={100} />
+        {own("FS_LONG_ACTN", t("failsafe.longAction"))}
+        <ParamNumber name="FS_LONG_TIMEOUT" label={t("failsafe.longTimeout")} unit="s" step={0.5} min={1} max={300} />
+        {/* Rover: one action and delay for radio and GCS loss. */}
+        {own("FS_ACTION", t("failsafe.roverAction"), t("failsafe.roverActionHelp"))}
+        <ParamNumber name="FS_TIMEOUT" label={t("failsafe.roverTimeout")} unit="s" step={0.5} min={1} max={100} />
       </Section>
 
-      <Section id="gcs" title={t("failsafe.gcs")} summary={act("FS_GCS_ENABLE")}>
+      <Section id="gcs" title={t("failsafe.gcs")} summary={act("FS_GCS_ENABLE") ?? ownAct("FS_GCS_ENABL")}>
         {action("FS_GCS_ENABLE", t("failsafe.gcsAction"))}
         <ParamNumber name="FS_GCS_TIMEOUT" label={t("failsafe.gcsTimeout")} unit="s" step={1} min={2} max={120} />
+        {/* Plane: triggers the short/long failsafe above. */}
+        {own("FS_GCS_ENABL", t("failsafe.gcsAction"), t("failsafe.planeGcsHelp"))}
       </Section>
 
       <Section id="ekf" title={t("failsafe.ekf")} summary={act("FS_EKF_ACTION")}>
@@ -93,12 +116,15 @@ function ApFailsafe() {
         <ParamNumber name="FS_EKF_THRESH" label={t("failsafe.ekfThresh")} step={0.1} min={0} max={1} />
       </Section>
 
-      <Section id="return" title={t("failsafe.return")} summary={rtlAlt === undefined ? undefined : `${Math.round(rtlAlt / 100)} m`}>
+      <Section id="return" title={t("failsafe.return")} summary={rtlAlt !== undefined ? `${Math.round(rtlAlt / 100)} m` : planeRtl !== undefined && planeRtl >= 0 ? `${Math.round(planeRtl)} m` : undefined}>
         <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={300} />
         {/* Copter's RTL_SPEED is in cm/s, Rover's (and boat's) in m/s. */}
         <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={rtlSpeedScale(cls)} step={rtlSpeedScale(cls) === 1 ? 0.1 : 1} min={0} />
         <ParamNumber name="RTL_LOIT_TIME" label={t("failsafe.rtlLoiter")} unit="s" scale={0.001} step={1} min={0} />
         <ParamNumber name="LAND_SPEED" label={t("failsafe.landSpeed")} unit="m/s" scale={0.01} step={0.1} min={0.3} max={2} />
+        {/* Plane: in metres already; -1 keeps the altitude it has. */}
+        <ParamNumber name="RTL_ALTITUDE" label={t("failsafe.rtlAlt")} help={t("failsafe.planeRtlAltHelp")} unit="m" step={10} min={-1} />
+        <ParamNumber name="RTL_RADIUS" label={t("failsafe.rtlRadius")} help={t("failsafe.rtlRadiusHelp")} unit="m" step={10} />
       </Section>
 
       <Section id="fence" title={t("failsafe.fence")} summary={fence === undefined ? undefined : t(fence ? "common.on" : "common.off")}>
@@ -184,7 +210,7 @@ function NoBatteryMonitor() {
 export const rtlSpeedScale = (cls: string | undefined) => (cls === "rover" || cls === "boat" ? 1 : 0.01);
 
 // Every name the sections above read, to tell whether the vehicle uses them at all.
-const AP_NAMES = ["BATT_LOW_VOLT", "BATT_FS_LOW_ACT", "BATT_CRT_VOLT", "BATT_FS_CRT_ACT", "BATT_LOW_MAH", "BATT_CAPACITY", "BATT_MONITOR", "FS_THR_ENABLE", "FS_THR_VALUE", "FS_GCS_ENABLE", "FS_GCS_TIMEOUT", "FS_EKF_ACTION", "FS_EKF_THRESH", "RTL_ALT", "RTL_SPEED", "RTL_LOIT_TIME", "LAND_SPEED", "FENCE_ENABLE", "FENCE_ALT_MAX", "FENCE_RADIUS", "FENCE_ACTION"];
+const AP_NAMES = ["THR_FAILSAFE", "FS_SHORT_ACTN", "FS_LONG_ACTN", "FS_GCS_ENABL", "RTL_ALTITUDE", "FS_ACTION", "BATT_LOW_VOLT", "BATT_FS_LOW_ACT", "BATT_CRT_VOLT", "BATT_FS_CRT_ACT", "BATT_LOW_MAH", "BATT_CAPACITY", "BATT_MONITOR", "FS_THR_ENABLE", "FS_THR_VALUE", "FS_GCS_ENABLE", "FS_GCS_TIMEOUT", "FS_EKF_ACTION", "FS_EKF_THRESH", "RTL_ALT", "RTL_SPEED", "RTL_LOIT_TIME", "LAND_SPEED", "FENCE_ENABLE", "FENCE_ALT_MAX", "FENCE_RADIUS", "FENCE_ACTION"];
 const PX4_NAMES = ["COM_LOW_BAT_ACT", "BAT_LOW_THR", "BAT_CRIT_THR", "BAT_EMERGEN_THR", "NAV_RCL_ACT", "COM_RC_LOSS_T", "COM_RCL_EXCEPT", "NAV_DLL_ACT", "COM_DL_LOSS_T", "COM_OBL_RC_ACT", "COM_FAIL_ACT_T", "RTL_RETURN_ALT", "RTL_DESCEND_ALT", "RTL_LAND_DELAY", "RTL_TYPE", "MPC_LAND_SPEED", "GF_ACTION", "GF_MAX_HOR_DIST", "GF_MAX_VER_DIST"];
 
 /** Name parts that usually mean failsafe, return, battery, fence or arming on any autopilot. */
