@@ -1957,7 +1957,8 @@ export const core = {
   /** Store the caster password in the OS keychain (empty deletes it). */
   rtkSetPassword: (host: string, port: number, username: string, password: string) =>
     invoke<"keychain" | "session">("rtk_set_password", { host, port, username, password }),
-  rtkHasPassword: (host: string, port: number, username: string) => invoke<boolean>("rtk_has_password", { host, port, username }),
+  /** Where the caster password is kept: the OS keychain, this session only, or null when none is saved. */
+  rtkHasPassword: (host: string, port: number, username: string) => invoke<"keychain" | "session" | null>("rtk_has_password", { host, port, username }),
   rtkSourcetable: (host: string, port: number, username: string, version: "1" | "2") =>
     invoke<Mountpoint[]>("rtk_sourcetable", { host, port, username, version }),
 };
