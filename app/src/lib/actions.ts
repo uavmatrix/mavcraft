@@ -12,7 +12,7 @@ import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
 import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
 import { alertText, startTrafficBridge } from "./traffic";
-import { fmtAltitude, isHighAlt } from "./flight";
+import { flightToasts, fmtAltitude, isHighAlt } from "./flight";
 import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
 import { linkLabel } from "./linkLabel";
 import { vehicleName as vehicleLabel } from "./fleet";
@@ -394,7 +394,9 @@ async function handleEvent(e: CoreEvent) {
       if (!isSecondary) s.toast(e.threat === "warning" ? "error" : "warn", alertText(e));
       break;
     case "flightEvent":
-      if (!isSecondary) s.toast(e.event.kind === "landing" ? "ok" : "info", t(`flight.toast.${e.event.kind}`, { alt: fmtAltitude(e.event.at.alt) }));
+      // Launch, apogee and landing are news for the vehicles the flight card is for
+      // (balloons and rockets by default), not for every copter or plane that climbs.
+      if (!isSecondary && flightToasts(s.t?.mav_type)) s.toast(e.event.kind === "landing" ? "ok" : "info", t(`flight.toast.${e.event.kind}`, { alt: fmtAltitude(e.event.at.alt) }));
       break;
   }
 }
