@@ -214,9 +214,10 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
         setPorts(p);
         // The last port may be gone (adapter unplugged, another COM number):
         // the list would show the first port while Connect opened the old one.
-        if (!p.some((x) => x.name === serial)) setSerial(p[0]?.name ?? "");
+        // Checked against the selection now, not when the list was asked for.
+        setSerial((cur) => (p.some((x) => x.name === cur) ? cur : (p[0]?.name ?? "")));
       });
-  }, [kind, serial]);
+  }, [kind]);
   // MSP runs over serial or TCP only (INAV and Betaflight have no MSP over UDP).
   const viaMsp = msp && kind !== "udp";
   const url =
