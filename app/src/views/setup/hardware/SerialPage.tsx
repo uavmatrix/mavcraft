@@ -53,20 +53,27 @@ async function findLinkPort(who: string) {
 }
 
 // The values the vehicle booted with, as far as the page knows: taken when it
-// first sees the ports, dropped when parameters download again (another
-// vehicle) or a reboot goes out. A quick reboot (SITL, or a radio link that
-// doesn't time out) downloads no parameters, so without the reboot hook the
-// "Reboot to apply" banner stayed after the reboot that applied it.
+// first sees the ports (once a parameter download has finished), dropped when
+// parameters download again (another vehicle), and taken again when a reboot
+// goes out, even with this page closed. A quick reboot (SITL, or a radio link
+// that doesn't time out) downloads no parameters, so without the reboot hook
+// the "Reboot to apply" banner stayed after the reboot that applied it.
 const useBooted = create<{ v: Record<string, number> | null }>(() => ({ v: null }));
 useApp.subscribe((s, prev) => {
   if ((s.paramProgress && !prev.paramProgress) || s.t?.sysid !== prev.t?.sysid) useBooted.setState({ v: null });
 });
-onRebootSent((sent) =>
+onRebootSent((sent) => {
+  // The values the vehicle will boot with are the ones it has when the reboot goes out.
+  const { params, t } = useApp.getState();
+  const sysid = t?.sysid;
+  const rows = portRows(params);
   sent.then(
-    () => useBooted.setState({ v: null }),
+    () => {
+      if (useApp.getState().t?.sysid === sysid && !useApp.getState().paramProgress) useBooted.setState({ v: rows.length ? snapshot(rows) : null });
+    },
     () => {},
-  ),
-);
+  );
+});
 
 export function SerialPage() {
   const { t } = useTranslation();
@@ -88,8 +95,10 @@ export function SerialPage() {
 
   const rows = portRows(params);
   const booted = useBooted((s) => s.v);
+  // Mid-download, params still hold the previous set: wait for the new one.
+  const downloading = useApp((s) => !!s.paramProgress);
   useEffect(() => {
-    if (!booted && rows.length) useBooted.setState({ v: snapshot(rows) });
+    if (!booted && !downloading && rows.length) useBooted.setState({ v: snapshot(rows) });
   });
   const pending = booted ? needsReboot(rows, booted) : [];
   const names = boardPorts(gcs?.board_name, gcs?.board_id);
