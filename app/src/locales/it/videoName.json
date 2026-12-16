@@ -1,0 +1,23 @@
+{
+  "camera": "Telecamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Nome e veicolo",
+  "name": "Nome del flusso",
+  "namePlaceholder": "es. Telecamera ventrale",
+  "vehicle": "Proviene da",
+  "auto": "Calcolalo automaticamente",
+  "autoIs": "Automatico ({{name}})",
+  "none": "Nessun veicolo",
+  "how": {
+    "user": "Hai scelto questo veicolo",
+    "link": "Telecamera di questo collegamento diretto",
+    "address": "Inviato dall'indirizzo di questo veicolo",
+    "only": "L'unico veicolo collegato"
+  },
+  "url": "Indirizzo",
+  "hud": "HUD",
+  "hudOtherHelp2": "L'HUD mostra {{hud}}, il veicolo attivo, sopra il video di {{video}}.",
+  "hudOtherClick": "Clicca per rendere attivo {{video}}.",
+  "noCameraHelp": "{{hud}} non ha una telecamera, quindi il video resta sull'ultima.",
+  "noCamera": "nessuna telecamera"
+}

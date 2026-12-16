@@ -9,5 +9,7 @@
   "downloading": "Download in corso…",
   "downloadingPct": "Download in corso… {{pct}}%",
   "installing": "Installazione, {{appName}} si riavvia…",
-  "armed": "Non mentre il veicolo è armato. Disarmalo prima, o aggiorna dopo l'atterraggio."
+  "armed": "Non mentre il veicolo è armato. Disarmalo prima, o aggiorna dopo l'atterraggio.",
+  "download": "Scarica",
+  "mobileHint": "Viene scaricato nel browser. Apri il file per installarlo sopra questa versione; le tue impostazioni restano."
 }

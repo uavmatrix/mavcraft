@@ -63,10 +63,10 @@
     "on": "Naka-on ang manual servo mode. Binabalewala ng swashplate at tail ang mga stick hanggang i-off mo ito, umalis sa pahinang ito, o mag-arm.",
     "mode": {
       "0": "Off",
-      "4": "Min",
-      "3": "Zero thrust",
+      "1": "Mga stick",
       "2": "Max",
-      "1": "Mga stick"
+      "3": "Zero thrust",
+      "4": "Min"
     }
   },
   "col": {
@@ -79,7 +79,7 @@
     "angMin": "Blade pitch sa pinakamababa",
     "angMax": "Blade pitch sa pinakamataas",
     "angHelp": "Sinusukat sa mga blade. Hindi mag-a-arm ang ArduPilot hangga't hindi pareho ang mga ito nakatakda.",
-    "zero": "Zero-thrust pitch",
+    "zero": "Pitch sa zero thrust",
     "zeroHelp": "0° para sa simetrikong blade, bahagyang negatibo para sa cambered na blade.",
     "landMin": "Pinakamababang pitch kapag nakalapag",
     "landMinHelp": "Sa mga mode na nagpapanatili ng taas, humihinto ang collective dito sa lupa.",
@@ -133,7 +133,7 @@
     "timing": "Pag-spool up at mga limit",
     "ramp": "Oras ng ramp ng throttle",
     "rampHelp": "Oras para dalhin ang output mula idle hanggang buong bilis.",
-    "runup": "Rotor runup time",
+    "runup": "Oras ng rotor runup",
     "runupHelp": "Oras na kailangan ng rotor para maabot ang bilis. Dapat mas mahaba ito sa ramp.",
     "critical": "Kritikal na bilis ng rotor",
     "criticalHelp": "Sa ilalim nito, ituturing ng sasakyan na huminto ang rotor (autorotation, landing).",

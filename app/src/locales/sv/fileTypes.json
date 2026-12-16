@@ -1,0 +1,10 @@
+{
+  "title": "Öppna filer",
+  "what": "Telemetriloggar (.tlog), flyglogger (.bin, .ulg) och uppdrag (.plan, .waypoints) öppnas här när du dubbelklickar på dem: loggar i Logggranskning, uppdrag i Planera.",
+  "makeDefault": "Standardapp för loggar",
+  "choose": "Välj…",
+  "windowsHelp": "Windows låter bara dig ändra standardappen. På sidan som öppnas, välj {{name}} för .tlog, .bin och .ulg. Eller högerklicka på en logg › Öppna med › {{name}}, och bocka i Använd alltid.",
+  "macHelp": "I Finder, markera en .tlog-fil och tryck ⌘I. Under Öppna med, välj {{name}}, och sedan Ändra alla. Gör detsamma för .bin och .ulg.",
+  "linuxHelp": "Högerklicka på en .tlog-fil › Öppna med › {{name}}, och ange den som standard (installerat .deb- eller .rpm-paket).",
+  "notWhileArmed": "{{name}} öppnades inte medan fordonet är armerat. Öppna den från Verktyg › Loggar eller Planera efter landning."
+}

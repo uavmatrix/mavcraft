@@ -1,0 +1,97 @@
+{
+  "switchTitle": "지도를 평면(2D)으로 보거나 지형이 있는 3D로 보기",
+  "camera": {
+    "free": "자유",
+    "follow": "따라가기",
+    "chase": "추적",
+    "pilot": "조종사 시점",
+    "top": "위에서"
+  },
+  "cameraHelp": {
+    "free": "카메라를 직접 움직입니다",
+    "follow": "설정한 각도에서 기체와 함께 움직입니다",
+    "chase": "기체 뒤에서 비행 방향을 바라봅니다",
+    "pilot": "기체에서 앞을 바라봅니다",
+    "top": "기체 바로 위에서 아래를 내려다봅니다"
+  },
+  "cameraTitle": "카메라",
+  "layers": "레이어",
+  "layersTitle": "3D 보기 설정: 지형, 건물 및 키",
+  "chip": "지형 ×{{x}} · 건물: {{b}}",
+  "buildingsShort": {
+    "none": "없음",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "기울기 {{v}}°",
+  "north": "북쪽을 향하게 보기",
+  "zoomIn": "확대",
+  "zoomOut": "축소",
+  "dragHint": "핀을 위아래로 끌어 고도 설정 · Shift 끌기로 이동 · 클릭으로 추가",
+  "loading": "3D 불러오는 중…",
+  "noWebgl": "3D 보기에는 WebGL이 필요하지만 이 컴퓨터에서는 지원되지 않습니다.",
+  "back2d": "2D로 돌아가기",
+  "problem": {
+    "terrainKey": "Cesium World Terrain에는 키가 필요합니다. 무료 지형을 표시합니다",
+    "buildingsKey": "건물에는 키가 필요합니다. 지도 › 3D 보기에서 추가하세요",
+    "terrainFailed": "지형 소스가 응답하지 않았습니다. 무료 지형을 표시합니다",
+    "buildingsFailed": "건물을 불러오지 못했습니다. 지도 › 3D 보기에서 키를 확인하세요"
+  },
+  "leg": "구간 {{from}} → {{to}}이(가) {{what}} 위를 {{clear}} 여유로 지납니다(최소 {{min}}).",
+  "what": {
+    "terrain": "지면",
+    "building": "건물"
+  },
+  "fix": "WP {{seq}}을(를) {{z}}(으)로 올리기",
+  "more": "외 {{count}}개",
+  "clearBadge": "{{v}} 여유",
+  "clearBadgeTitle": "이 구간이 지면이나 건물에 최소 여유 거리보다 가깝게 접근합니다",
+  "usageWarn": "Google 3D: 이번 달 {{limit}}개 세션 중 {{used}}개 사용",
+  "section": "3D 보기",
+  "sectionHelp": "기본적으로 무료입니다. 지도가 앱이 이미 사용하는 고도 위에 입혀집니다. 건물에는 자신의 키가 필요합니다.",
+  "terrain": "지형 (지면 모양)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "무료 · 기본값 · 캐시되어 오프라인에서도 작동",
+    "cesium": "Cesium ion 토큰 필요"
+  },
+  "exaggeration": "과장",
+  "exaggerationHelp": "언덕을 더 높게 그려 지면을 읽기 쉽게 합니다. 숫자로 표시되는 높이는 실제 값을 유지합니다.",
+  "buildings": "건물 및 3D 표면",
+  "buildingsName": {
+    "none": "없음",
+    "osm": "OSM 건물",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "지형 위에 입힌 평면 지도",
+    "osm": "전 세계의 회색 상자 · Cesium ion 토큰",
+    "google": "질감이 있는 도시 및 지형 메시 · Google Maps 키 · 3D 지도 전용이며 HUD 뒤에는 표시되지 않음"
+  },
+  "freeTier": "무료 등급",
+  "paidByYou": "사용자가 지불",
+  "keys": "사용자 키",
+  "cesiumKey": "Cesium ion 토큰",
+  "googleKey": "Google Maps Platform 키",
+  "cesiumHelp": "Cesium의 Community 요금제는 개인 및 비상업적 용도에 무료입니다. 회사는 Cesium의 상업용 요금제가 필요합니다.",
+  "googleHelp": "Google은 사용자 계정에 요금을 청구합니다. 키에 대해 Map Tiles API를 켜세요. 지도 세션 하나는 최대 3시간 유지됩니다. Google 타일은 스트리밍으로만 받으며 오프라인 사용을 위해 저장되지 않습니다.",
+  "paste": "키 붙여넣기",
+  "test": "테스트",
+  "save": "저장",
+  "remove": "삭제",
+  "result": {
+    "ok": "작동함",
+    "bad": "거부됨",
+    "offline": "응답 없음"
+  },
+  "keychain": "키는 이 컴퓨터의 키체인에 보관되며 Cesium 또는 Google에만 전송되고 UAVmatrix로는 전송되지 않습니다.",
+  "session": "이 컴퓨터에는 키체인이 없어 앱을 닫을 때까지 키가 보관됩니다.",
+  "usage": "이번 달 (이 컴퓨터 기준)",
+  "usageLine": "Google 세션 {{google}}회 · Cesium ion 로드 {{ion}}회",
+  "limit": "나의 월간 Google 세션 예산",
+  "warn": "예산의 80 %를 넘으면 알리기"
+}

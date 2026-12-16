@@ -1,0 +1,39 @@
+{
+  "title": "Visión sintética",
+  "help": "El mapa que usas, extendido sobre el terreno y visto desde el vehículo. El terreno y los edificios vienen de los ajustes de vista 3D de arriba, siempre a su altura real. Las teselas 3D de Google no se usan aquí (cada carga es una sesión facturada).",
+  "behindHud": "Terreno detrás del HUD",
+  "behindHudHelp": "Donde el HUD no tiene vídeo debajo, muestra el terreno de delante en lugar de cielo y suelo planos. Se alinea con el horizonte del HUD y con su escala de cabeceo.",
+  "camera": "Cámara de terreno",
+  "cameraHelp": "Una vista de cámara del terreno, mostrada como un flujo de vídeo: en el panel principal, como mosaico o en su propia ventana. El campo de visión y la inclinación de abajo le aplican.",
+  "show": "Mostrar vista de terreno",
+  "shown": "Mostrando",
+  "name": "Vista de terreno (sintética)",
+  "kind": "sintética",
+  "tag": "Sintética",
+  "waiting": "Esperando la posición del vehículo…",
+  "settings": "Ajustes de visión sintética…",
+  "fov": "Campo de visión",
+  "fovHelp": "Igualar HUD mantiene el terreno en la escala de cabeceo del HUD. Personalizado: el campo de visión horizontal de tu cámara.",
+  "matchHud": "Igualar HUD",
+  "custom": "Personalizado",
+  "tiltFrom": "Inclinación de cámara",
+  "tiltSource": {
+    "fixed": "Fija",
+    "servo": "Salida de servo",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Inclinada desde la nariz un ángulo fijo (negativo mira hacia abajo), como una cámara FPV fija.",
+    "servo": "Inclinación leída de una salida de servo que mueve la inclinación de la cámara, con dos puntos de calibración.",
+    "gimbal": "Sigue el cabeceo y la guiñada que informa el gimbal, mantenida nivelada como una cámara estabilizada."
+  },
+  "tilt": "Inclinación",
+  "servo": "Salida de servo",
+  "servoNow": "ahora {{pwm}} µs → {{tilt}}°",
+  "servoNone": "sin señal",
+  "low": "Extremo bajo: PWM e inclinación",
+  "high": "Extremo alto: PWM e inclinación",
+  "servoFallback": "Sin señal en esa salida, la cámara mira al frente.",
+  "mission": "Trayectoria de misión",
+  "traffic": "Otros vehículos y tráfico"
+}

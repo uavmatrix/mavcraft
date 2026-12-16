@@ -10,6 +10,7 @@
   "usual": "Intervallo usuale da {{lo}} a {{hi}} {{unit}}",
   "outOfRange": "L'intervallo consentito è da {{lo}} a {{hi}} {{unit}}",
   "pending_one": "{{count}} modifica non ancora scritta",
+  "pending_many": "{{count}} modifiche non ancora scritte",
   "pending_other": "{{count}} modifiche non ancora scritte",
   "discard": "Scarta",
   "reviewWrite": "Rivedi e scrivi",
@@ -24,6 +25,7 @@
   },
   "review": {
     "title_one": "Scrivere {{count}} modifica?",
+    "title_many": "Scrivi {{count}} modifiche?",
     "title_other": "Scrivere {{count}} modifiche?",
     "lead": "Il veicolo usa questi valori subito. Dopo una modifica decolla con cautela e tieniti pronto ad atterrare.",
     "armed": "Il veicolo è armato. I nuovi valori hanno effetto immediato, in volo.",
@@ -36,9 +38,11 @@
     "warned": "Alcuni valori richiedono un secondo controllo.",
     "cancel": "Annulla",
     "write_one": "Scrivi {{count}} modifica",
+    "write_many": "Scrivi {{count}} modifiche",
     "write_other": "Scrivi {{count}} modifiche",
     "writing": "Scrittura in corso…",
     "written_one": "{{count}} valore scritto",
+    "written_many": "{{count}} valori scritti",
     "written_other": "{{count}} valori scritti",
     "failed": "Alcuni valori non sono stati scritti: {{list}}"
   },
@@ -55,7 +59,10 @@
     "notch": "Notch armonica",
     "notch2": "Seconda notch armonica"
   },
-  "slider": { "crisp": "Reattivo", "soft": "Morbido" },
+  "slider": {
+    "crisp": "Reattivo",
+    "soft": "Morbido"
+  },
   "p": {
     "rcFeel": "Sensazione RC",
     "rpSensitivity": "Sensibilità di rollio/beccheggio",
@@ -123,17 +130,61 @@
     "autotuneLevel": "Valori più alti danno una regolazione più decisa. 6 va bene per la maggior parte degli aerei."
   },
   "opt": {
-    "hoverLearn": { "0": "Disattivo", "1": "Apprendi", "2": "Apprendi e salva" },
-    "rateFf": { "0": "Disattivo", "1": "Attivo" },
-    "notchEnable": { "0": "Disattivo", "1": "Attivo" },
-    "notchMode": { "0": "Fisso", "1": "Gas", "2": "RPM", "3": "ESC", "4": "FFT", "5": "RPM 2" }
+    "hoverLearn": {
+      "0": "Disattivo",
+      "1": "Apprendi",
+      "2": "Apprendi e salva"
+    },
+    "rateFf": {
+      "0": "Disattivo",
+      "1": "Attivo"
+    },
+    "notchEnable": {
+      "0": "Disattivo",
+      "1": "Attivo"
+    },
+    "notchMode": {
+      "0": "Fisso",
+      "1": "Gas",
+      "2": "RPM",
+      "3": "ESC",
+      "4": "FFT",
+      "5": "RPM 2"
+    }
   },
   "bit": {
-    "autotuneAxes": { "0": "Rollio", "1": "Beccheggio", "2": "Imbardata", "3": "Imbardata D" },
-    "autotuneAxesQ": { "0": "Rollio", "1": "Beccheggio", "2": "Imbardata", "3": "Imbardata D" },
-    "notchHarmonics": { "0": "1ª", "1": "2ª", "2": "3ª", "3": "4ª", "4": "5ª", "5": "6ª", "6": "7ª", "7": "8ª" },
-    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
-    "logBatOpt": { "0": "Frequenza sensore", "1": "Dopo i filtri", "2": "Prima e dopo i filtri" }
+    "autotuneAxes": {
+      "0": "Rollio",
+      "1": "Beccheggio",
+      "2": "Imbardata",
+      "3": "Imbardata D"
+    },
+    "autotuneAxesQ": {
+      "0": "Rollio",
+      "1": "Beccheggio",
+      "2": "Imbardata",
+      "3": "Imbardata D"
+    },
+    "notchHarmonics": {
+      "0": "1ª",
+      "1": "2ª",
+      "2": "3ª",
+      "3": "4ª",
+      "4": "5ª",
+      "5": "6ª",
+      "6": "7ª",
+      "7": "8ª"
+    },
+    "logBatMask": {
+      "0": "IMU 1",
+      "1": "IMU 2",
+      "2": "IMU 3"
+    },
+    "logBatOpt": {
+      "0": "Frequenza sensore",
+      "1": "Dopo i filtri",
+      "2": "Prima e dopo i filtri"
+    }
   },
   "table": {
     "rate": "Controllori di velocità",
@@ -215,8 +266,21 @@
       "vibeY": "Y",
       "vibeZ": "Z"
     },
-    "axis": { "1": "PID rollio", "2": "PID beccheggio", "3": "PID imbardata", "4": "PID verticale", "5": "PID sterzo", "6": "PID atterraggio" },
-    "axisName": { "roll": "rollio", "pitch": "beccheggio", "yaw": "imbardata", "accz": "accelerazione verticale", "steer": "sterzo" },
+    "axis": {
+      "1": "PID rollio",
+      "2": "PID beccheggio",
+      "3": "PID imbardata",
+      "4": "PID verticale",
+      "5": "PID sterzo",
+      "6": "PID atterraggio"
+    },
+    "axisName": {
+      "roll": "rollio",
+      "pitch": "beccheggio",
+      "yaw": "imbardata",
+      "accz": "accelerazione verticale",
+      "steer": "sterzo"
+    },
     "add": "Valore",
     "addHelp": "Aggiungi qualsiasi valore che il veicolo invia",
     "search": "Filtra, es. ATTITUDE o servo3",

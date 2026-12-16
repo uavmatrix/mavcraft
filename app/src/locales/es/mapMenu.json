@@ -8,6 +8,26 @@
   "flyCoords": "Volar a coordenadas…",
   "takeoff": "Despegar…",
   "takeoffHint": "Elige la altitud; vista previa primero",
+  "orbit": "Orbitar aquí…",
+  "orbitHint": "Dar vueltas a este punto: radio, sentido y velocidad",
+  "orbitOne": "Elige un vehículo para orbitar",
+  "orbitNot": "Este vehículo no puede orbitar un punto",
+  "orbitCard": {
+    "title": "Orbitar aquí",
+    "radius": "Radio",
+    "direction": "Sentido",
+    "cw": "Horario",
+    "ccw": "Antihorario",
+    "speed": "Velocidad",
+    "ownSpeed": "Vuela a su propia velocidad aerodinámica",
+    "maxSpeed": "Como máximo {{v}} m/s con este radio",
+    "alt": "Altitud",
+    "drag": "Arrastra el control en el mapa para cambiar el radio.",
+    "centre": "Vuela primero al centro y luego hacia fuera hasta el círculo. Mantén la palanca de gas centrada: en modo Circle sigue subiendo y bajando.",
+    "next": "Siguiente",
+    "label": "Orbitar {{r}}",
+    "dragRunning": "Arrastra para cambiar el radio"
+  },
   "pointHere": "Apuntar la cámara aquí",
   "pointHereHint": "Región de interés: el vehículo y el gimbal miran a este punto",
   "pointCoords": "Apuntar la cámara a coordenadas…",
@@ -36,6 +56,7 @@
   "poi": {
     "title": "Puntos de interés",
     "count_one": "1 punto",
+    "count_many": "{{count}} puntos",
     "count_other": "{{count}} puntos",
     "add": "Añadir punto aquí",
     "addShort": "Añadir",
@@ -46,6 +67,7 @@
     "clear": "Eliminar todos los puntos",
     "default": "Punto {{n}}",
     "loaded_one": "1 punto cargado",
+    "loaded_many": "Cargados {{count}} puntos",
     "loaded_other": "{{count}} puntos cargados",
     "badFile": "No es un archivo de puntos"
   },
@@ -64,5 +86,13 @@
   "aboveHome": "m sobre casa",
   "next": "Siguiente",
   "point": "Apuntar cámara",
-  "jumpOne": "Un vehículo a la vez: cada uno tiene su propia misión"
+  "jumpOne": "Un vehículo a la vez: cada uno tiene su propia misión",
+  "simulateHere": "Simular aquí",
+  "simulateHereHint": "Iniciar ArduPilot SITL con el origen en este punto",
+  "setHomeSub": "Adonde vuelve el regreso al punto de despegue",
+  "setHomeVehicle": "Fijar el origen en el vehículo",
+  "setHomeVehicleHint": "Donde está ahora",
+  "noPosition": "Sin estimación de posición",
+  "originKept": "Ya fijado; ArduPilot lo conserva hasta reiniciar",
+  "originMoves": "Mueve el origen; la estimación de posición salta"
 }

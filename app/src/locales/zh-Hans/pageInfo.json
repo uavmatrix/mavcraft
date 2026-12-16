@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "关闭",
+    "ardupilotOnly": "仅 ArduPilot",
+    "heliOnly": "仅直升机",
+    "notOnHeli": "不适用于直升机",
+    "copterOnly": "仅多旋翼",
+    "subOnly": "仅 ArduSub",
+    "planeOnly": "仅固定翼",
+    "quadPlaneOnly": "仅 QuadPlane",
+    "noCanPort": "无 CAN 接口",
+    "noWifiModule": "未找到模块",
+    "notInFirmware": "固件中不包含",
+    "notForVehicle": "不适用于此飞行器",
+    "mspBoard": "不适用于 INAV 或 Betaflight",
+    "bfUntested": "目前仅支持 INAV"
+  },
+  "why": {
+    "noVehicle": "尚未连接飞行器。连接后此页面将打开并显示其设置。",
+    "ardupilotOnly": "这是 ArduPilot 的功能。当前连接的飞行器运行 PX4，不具备此功能。",
+    "heliOnly": "这些页面适用于运行 ArduCopter 直升机固件的传统直升机。当前连接的飞行器不是直升机。",
+    "notOnHeli": "直升机固件不包含此功能。旋翼转速和尾桨在直升机页面中设置。",
+    "copterOnly": "仅 ArduCopter 具备此功能。当前连接的飞行器是其他类型。",
+    "subOnly": "这些设置适用于 ArduSub（水下航行器）。当前连接的飞行器不是潜航器。",
+    "planeOnly": "仅 ArduPlane 具备此功能。当前连接的飞行器是其他类型。",
+    "quadPlaneOnly": "这适用于带 VTOL 升力电机的固定翼（QuadPlane、倾转旋翼、尾座式）。此飞机的 VTOL 已关闭：请开启 Q_ENABLE 并重启以进行设置。",
+    "noCanPort": "飞控没有 CAN 接口，因此没有可设置的 CAN 总线。",
+    "noWifiModule": "此飞行器未检测到 WiFi 遥测模块。当运行 MavESP8266（或 DroneBridge）的 ESP8266 或 ESP32 模块响应时，此页面将打开：将其接到设为 MAVLink 的遥测接口，波特率与模块一致，然后通过它或其他链路连接。",
+    "notInFirmware": "此飞控的固件编译时未包含此驱动。闪存较小的主板会省略部分驱动；自定义固件编译可以将其加回。",
+    "notForVehicle": "这不适用于当前连接的飞行器。",
+    "mspBoard": "此页面用于设置 ArduPilot 和 PX4 飞行器。当前连接的主板运行 INAV 或 Betaflight：MavCraft 通过 MSP 显示其飞行数据，并设置其飞行模式（设置 › Modes）、机架与混控（设置 › Frame）、加速度计和罗盘校准（设置 › Accelerometer、Compass）、串口（设置 › Ports）、接收机（设置 › Radio）、PID 与速率（设置 › Tuning）、电机测试（设置 › Motors）；在 INAV 上还可设置舵机（设置 › Servos）和 OSD 布局（设置 › OSD）。其余设置目前请在 INAV Configurator 或 Betaflight Configurator 中完成。",
+    "bfUntested": "MavCraft 可在 INAV 主板上进行此设置。目前尚不支持 Betaflight：Betaflight 的模拟器未包含此功能，因此 MavCraft 无法对其进行测试。目前请使用 Betaflight Configurator 进行设置。"
+  },
+  "needsTitle": "所需条件",
+  "whyTitle": "无法使用的原因",
+  "connect": "连接飞行器",
+  "enable": "开启",
+  "enabled": "{{param}} 已设置。请重启飞行器以完成。",
+  "reboot": "重启飞行器",
+  "rebootConfirm": "再次点击以重启",
+  "open": "打开{{page}}",
+  "offLead": "此飞行器上已关闭。请在下方开启。",
+  "pages": {
+    "frame": {
+      "what": "告诉自动驾驶仪它所驾驶的机型：机架类别与电机布局，以及飞控的安装方式。",
+      "needs": [
+        "已连接的飞行器"
+      ]
+    },
+    "modes": {
+      "what": "为遥控器上模式开关的每个位置选择飞行模式。",
+      "needs": [
+        "已连接的飞行器",
+        "带 3 位或 6 位开关、占用一个备用通道的遥控器"
+      ]
+    },
+    "accel": {
+      "what": "通过将飞行器依次保持在六个方向并使其水平，校准加速度计。",
+      "needs": [
+        "放在工作台上的已连接飞行器"
+      ]
+    },
+    "compass": {
+      "what": "通过在各个方向转动飞行器来校准罗盘，并选择自动驾驶仪优先使用的罗盘。",
+      "needs": [
+        "已连接的飞行器，远离金属和磁铁"
+      ]
+    },
+    "compassmot": {
+      "what": "测量电机电流对罗盘的干扰，并让自动驾驶仪在飞行中进行修正。",
+      "needs": [
+        "一架 ArduCopter 飞行器",
+        "装上螺旋桨，并将飞行器固定住",
+        "电池上装有电流传感器"
+      ]
+    },
+    "radio": {
+      "what": "校准遥控器的摇杆和开关，使自动驾驶仪能读取其完整行程。",
+      "needs": [
+        "已连接的飞行器",
+        "已接到飞控的 RC 接收机"
+      ]
+    },
+    "joystick": {
+      "what": "使用本计算机上的游戏手柄或操纵杆飞行，可代替或同时使用遥控发射机。",
+      "needs": [
+        "已插入本计算机的操纵杆或游戏手柄"
+      ]
+    },
+    "motors": {
+      "what": "单独启动每个电机，以检查其顺序和转向。",
+      "needs": [
+        "已连接的飞行器",
+        "拆下螺旋桨"
+      ]
+    },
+    "vtol": {
+      "what": "说明该固定翼是否可垂直起飞。选择“是”将开启其 VTOL 升力电机（Q_ENABLE）。",
+      "needs": [
+        "一架 ArduPlane 飞行器"
+      ]
+    },
+    "loopRate": {
+      "what": "设置自动驾驶仪运行控制环的频率。QuadPlane 至少需要 100 Hz；默认为 300 Hz。",
+      "needs": [
+        "一架 QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "为未调参的 QuadPlane 做首次悬停准备：安全的油门值和简短的飞行检查清单。",
+      "needs": [
+        "一架 QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "通过遥控开关，让自动驾驶仪在飞行中调整 VTOL 角速率增益。",
+      "needs": [
+        "一架 QuadPlane",
+        "遥控器上一个备用的 2 位或 3 位开关"
+      ]
+    },
+    "rtl": {
+      "what": "设置固定翼返航（RTL）时的飞行高度，以及 QuadPlane 到达后的降落方式。",
+      "needs": [
+        "一架 ArduPlane 飞行器"
+      ]
+    },
+    "esc": {
+      "what": "校准电调的油门范围并选择电机协议。",
+      "needs": [
+        "已连接的飞行器",
+        "拆下螺旋桨"
+      ]
+    },
+    "failsafe": {
+      "what": "飞行器在失去遥控、地面站链路或电池时的动作。",
+      "needs": [
+        "已连接的飞行器"
+      ]
+    },
+    "arming": {
+      "what": "自动驾驶仪在允许解锁前执行的检查。",
+      "needs": [
+        "已连接的飞行器"
+      ]
+    },
+    "heliSwash": {
+      "what": "设置传统直升机的斜盘舵机和总距角范围。",
+      "needs": [
+        "ArduCopter 直升机固件",
+        "一架斜盘式直升机"
+      ]
+    },
+    "heliRotor": {
+      "what": "设置传统直升机的旋翼转速控制：油门曲线或调速器、预热时间和斜坡。",
+      "needs": [
+        "ArduCopter 直升机固件"
+      ]
+    },
+    "heliTail": {
+      "what": "设置传统直升机的尾桨：舵机或直驱电机及其转向。",
+      "needs": [
+        "ArduCopter 直升机固件",
+        "一架单旋翼直升机"
+      ]
+    },
+    "tracker": {
+      "what": "设置天线跟踪器：地面上的平移与俯仰云台，使定向天线始终对准无人机。",
+      "needs": [
+        "运行 ArduPilot AntennaTracker 固件的跟踪器",
+        "与跟踪器的连接（USB、电台或 UDP）"
+      ]
+    },
+    "rtk": {
+      "what": "从 NTRIP 基站或您自己的基站将 RTK 修正数据流发送到飞行器的 GPS，以实现厘米级精度。",
+      "needs": [
+        "NTRIP 账户，或连接到本计算机的基准 GPS",
+        "飞行器上支持 RTK 的 GPS"
+      ]
+    },
+    "serial": {
+      "what": "选择飞控上每个串口所连接的设备：遥测、GPS、测距仪、电调遥测等。",
+      "needs": [
+        "一架 ArduPilot 飞行器"
+      ]
+    },
+    "battery": {
+      "what": "设置电池监测，使电压、电流和容量准确，并用电表进行校准。",
+      "needs": [
+        "连接到飞控的电源模块或智能电池"
+      ]
+    },
+    "servos": {
+      "what": "选择每个输出驱动的设备（电机、舵机、相机触发器、继电器）及其行程和方向。",
+      "needs": [
+        "一架 ArduPilot 飞行器"
+      ]
+    },
+    "airspeed": {
+      "what": "为固定翼和 VTOL 设置并校准空速传感器（皮托管）。",
+      "needs": [
+        "通过 I2C、CAN 或模拟引脚连接的空速传感器"
+      ]
+    },
+    "rangefinder": {
+      "what": "设置向下或向前的距离传感器（激光雷达、声呐、雷达）并检查其实时读数。",
+      "needs": [
+        "连接到串口、I2C 或 CAN 的测距仪"
+      ]
+    },
+    "flow": {
+      "what": "设置光流传感器，使飞行器在无 GPS 时也能保持位置。",
+      "needs": [
+        "一个光流传感器",
+        "一个向下测距仪"
+      ]
+    },
+    "gimbal": {
+      "what": "设置相机云台：类型、角度限制和遥控操作。",
+      "needs": [
+        "连接到串口、CAN 或舵机输出的云台"
+      ]
+    },
+    "parachute": {
+      "what": "设置回收降落伞：触发它的输出或继电器、允许触发的条件、遥控开关以及地面测试。",
+      "needs": [
+        "ArduCopter 或 ArduPlane（PX4：使用 Parachute 输出进行飞行终止）",
+        "由舵机输出或继电器驱动的降落伞释放装置"
+      ]
+    },
+    "sub": {
+      "what": "ArduSub 的摇杆按钮、灯光、相机俯仰和漏水检测器。",
+      "needs": [
+        "一架 ArduSub 飞行器"
+      ]
+    },
+    "transponder": {
+      "what": "设置 ADS-B 应答机或接收机：呼号、ICAO 地址、应答码以及其发送的内容。",
+      "needs": [
+        "通过串口连接的 ADS-B 应答机或接收机"
+      ]
+    },
+    "remoteid": {
+      "what": "设置 Remote ID 广播：操作员位置、标识以及解锁检查，许多国家要求如此。",
+      "needs": [
+        "Remote ID 模块，或内置 Remote ID 的主板",
+        "编译时包含 Open Drone ID 的固件"
+      ]
+    },
+    "osd": {
+      "what": "布局叠加在 FPV 视频上的屏幕显示（OSD）。",
+      "needs": [
+        "主板上的 OSD 芯片，或 MSP DisplayPort 视频系统"
+      ]
+    },
+    "wifi": {
+      "what": "设置 ESP8266 或 ESP32 WiFi 遥测模块：其自身网络或要加入的网络、密码、信道和串口波特率。",
+      "needs": [
+        "运行 MavESP8266 或 DroneBridge 的 ESP8266 或 ESP32 模块",
+        "接到设为 MAVLink 的飞控遥测接口"
+      ]
+    },
+    "can": {
+      "what": "在 CAN 总线上查找 DroneCAN 设备，设置其参数并更新其固件。",
+      "needs": [
+        "带 CAN 接口的飞控",
+        "DroneCAN GPS、电调、传感器或其他节点"
+      ]
+    },
+    "tuningInitial": {
+      "what": "首次飞行前，根据螺旋桨和电池计算初始滤波器、限值和电池比例。",
+      "needs": [
+        "一架 ArduCopter 或 QuadPlane 飞行器"
+      ]
+    },
+    "tuning": {
+      "what": "主要调参旋钮：飞行器的操控灵敏度与柔和程度。",
+      "needs": [
+        "已连接的飞行器"
+      ]
+    },
+    "tuningExt": {
+      "what": "并排显示每个速率和角度控制器的增益。",
+      "needs": [
+        "已连接的飞行器"
+      ]
+    },
+    "tuningGraph": {
+      "what": "调参时实时显示飞行器被要求的动作与其实际动作的对比曲线。",
+      "needs": [
+        "已连接的飞行器"
+      ]
+    },
+    "tuningNotch": {
+      "what": "在飞行日志中找出电机噪声频率，并设置谐波陷波滤波器将其滤除。",
+      "needs": [
+        "带批量采样的 ArduPilot 飞行日志（.bin）"
+      ]
+    }
+  }
+}

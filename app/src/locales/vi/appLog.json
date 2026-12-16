@@ -1,0 +1,31 @@
+{
+  "level": "Mức",
+  "filters": {
+    "all": "Tất cả",
+    "info": "Info trở lên",
+    "warn": "Cảnh báo trở lên",
+    "error": "Lỗi"
+  },
+  "search": "Tìm trong nhật ký",
+  "counts": "{{lines}} dòng · {{warnings}} cảnh báo · {{errors}} lỗi",
+  "countsTip": "Trong các dòng mà khung này đang giữ (5000 dòng mới nhất).",
+  "pause": "Tạm dừng",
+  "resume": "Tiếp tục",
+  "pauseTip": "Ngừng thêm dòng mới để bạn đọc",
+  "resumeTip": "Bắt kịp và tiếp tục thêm dòng mới",
+  "copy": "Sao chép",
+  "copyTip": "Sao chép các dòng đang hiện (đã áp dụng bộ lọc và tìm kiếm)",
+  "copied": "Đã sao chép {{count}} dòng nhật ký",
+  "clearTip": "Xóa khung này (tệp nhật ký vẫn được giữ)",
+  "noMatch": "Không có dòng nào khớp.",
+  "older": "Có {{count}} dòng cũ khớp chưa được vẽ. Sao chép sẽ lấy tất cả.",
+  "latest": "Đến mới nhất",
+  "export": "Xuất",
+  "exportTip": "Lưu ra tệp",
+  "exportShown": "Các dòng đang hiện ({{count}}) dạng .txt",
+  "exportFile": "Toàn bộ tệp nhật ký",
+  "exported": "Đã lưu {{path}}",
+  "exportFailed": "Không lưu được: {{error}}",
+  "exportText": "Các dòng đang hiện dạng văn bản (.txt)",
+  "exportCsv": "Các dòng đang hiện dạng CSV (.csv)"
+}

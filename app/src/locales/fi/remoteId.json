@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Lähetetään, valmis armaamaan",
-  "tone": { "ok": "Valmis", "warn": "Tarkista", "bad": "Ei valmis" },
+  "tone": {
+    "ok": "Valmis",
+    "warn": "Tarkista",
+    "bad": "Ei valmis"
+  },
   "enforced": "Tämä ilma-alus ei armaa, ennen kuin Remote ID on valmis (DID_OPTIONS).",
   "openSetup": "Remote ID -asetukset",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "Sijainti lakkasi tulemasta",
     "no_home": "Ilma-aluksella ei ole vielä kotipistettä",
     "not_set": "Pistettä ei ole syötetty",
-    "src": { "live": "Reaaliaikainen GPS", "takeoff": "Lähtöpiste", "fixed": "Kiinteä piste" },
+    "src": {
+      "live": "Reaaliaikainen GPS",
+      "takeoff": "Lähtöpiste",
+      "fixed": "Kiinteä piste"
+    },
     "value": "{{value}}",
     "notSet": "Ei asetettu",
     "fromTransmitter": "Ei aseteta tässä (lähettimen oma)",
@@ -37,7 +45,11 @@
       "checksum": "Tarkistusmerkki ei täsmää: kirjoitusvirhe tai väärä salainen osa"
     }
   },
-  "region": { "faa": "USA (FAA)", "eu": "EU (EASA)", "other": "Muu" },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Muu"
+  },
   "ua": {
     "0": "Ei ilmoitettu",
     "1": "Lentokone",
@@ -62,7 +74,12 @@
     "3": "UTM:n myöntämä tunnus",
     "4": "Istuntotunnus"
   },
-  "euCategory": { "0": "Ei ilmoitettu", "1": "Avoin", "2": "Erityinen", "3": "Sertifioitu" },
+  "euCategory": {
+    "0": "Ei ilmoitettu",
+    "1": "Avoin",
+    "2": "Erityinen",
+    "3": "Sertifioitu"
+  },
   "setup": {
     "lead": "Remote ID lähettää, kuka ja missä tämä ilma-alus on sekä missä sen operaattori on. Lähetin ottaa ilma-aluksen sijainnin autopilotilta. MavCraft lähettää muun: sijaintisi kerran sekunnissa, operaattoritunnuksesi, lyhyen kuvauksen ja ilma-alustunnuksen.",
     "legal": "Säännöt vaihtelevat maittain. Käytä operaattori- ja ilma-alusnumeroita, jotka sait rekisteröityessäsi, ja lähetintä, joka on hyväksytty lentoalueellasi.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Pakota armauksessa estää armauksen, kunnes lähetin, sijaintisi ja tunnukset ovat kunnossa.",
     "opt": {
       "0": "Pakota armauksessa",
-      "0Help": "Kieltäydy armaamasta, ennen kuin Remote ID on valmis",
       "1": "Salli sijainti ilman GPS:ää",
-      "1Help": "Älä ilmoita hätätilasta, kun lennetään ilman GPS-kiinnitystä",
       "2": "Lukitse ilma-alustunnus",
+      "0Help": "Kieltäydy armaamasta, ennen kuin Remote ID on valmis",
+      "1Help": "Älä ilmoita hätätilasta, kun lennetään ilman GPS-kiinnitystä",
       "2Help": "Tallentaa ensimmäisen vastaanotetun sarjanumeron lentokontrolleriin pysyvästi. Sitä ei voi myöhemmin muuttaa."
     },
     "baroAcc": "Ilmanpainemittarin tarkkuus",

@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Kapalı",
+    "ardupilotOnly": "Yalnızca ArduPilot",
+    "heliOnly": "Yalnızca helikopterler",
+    "notOnHeli": "Helikopterlerde yok",
+    "copterOnly": "Yalnızca multikopterler",
+    "subOnly": "Yalnızca ArduSub",
+    "planeOnly": "Yalnızca uçaklar",
+    "quadPlaneOnly": "Yalnızca QuadPlane'ler",
+    "noCanPort": "CAN portu yok",
+    "noWifiModule": "Modül bulunamadı",
+    "notInFirmware": "Firmware'de yok",
+    "notForVehicle": "Bu araç için değil",
+    "mspBoard": "INAV ya da Betaflight için değil",
+    "bfUntested": "Şimdilik yalnızca INAV"
+  },
+  "why": {
+    "noVehicle": "Henüz bağlı bir araç yok. Bir araç bağlayın, bu sayfa ayarlarıyla birlikte açılır.",
+    "ardupilotOnly": "Bu bir ArduPilot özelliğidir. Bağlı araç PX4 çalıştırıyor ve bu özelliğe sahip değil.",
+    "heliOnly": "Bu sayfalar, ArduCopter helikopter firmware'i çalıştıran geleneksel helikopterler içindir. Bağlı araç bunlardan biri değil.",
+    "notOnHeli": "Helikopter firmware'inde bu yok. Rotor hızı ve kuyruk, helikopter sayfalarında ayarlanır.",
+    "copterOnly": "Bunu yalnızca ArduCopter sunar. Bağlı araç başka bir türde.",
+    "subOnly": "Bu ayarlar ArduSub (sualtı araçları) içindir. Bağlı araç bir sualtı aracı değil.",
+    "planeOnly": "Bunu yalnızca ArduPlane sunar. Bağlı araç başka bir türde.",
+    "quadPlaneOnly": "Bu, VTOL kaldırma motorlu uçaklar (QuadPlane, tiltrotor, tailsitter) içindir. Bu uçakta VTOL kapalı: kurmak için Q_ENABLE'ı açın ve yeniden başlatın.",
+    "noCanPort": "Uçuş kontrolcüsünün CAN portu yok, bu yüzden kurulacak bir CAN veri yolu yok.",
+    "noWifiModule": "Bu araçta WiFi telemetri modülünden yanıt alınmadı. Sayfa, MavESP8266 (ya da DroneBridge) çalıştıran bir ESP8266 ya da ESP32 modülü yanıt verdiğinde açılır: modülü MAVLink olarak ayarlanmış bir telemetri portuna, modülle aynı baud hızında bağlayın ve ona ya da başka bir bağlantı üzerinden bağlanın.",
+    "notInFirmware": "Bu uçuş kontrolcüsünün firmware'i bu sürücü olmadan derlenmiş. Az flash belleği olan kartlar bazı sürücüleri dışarıda bırakır; özel bir firmware derlemesi bunu geri ekleyebilir.",
+    "notForVehicle": "Bu, bağlı araç için geçerli değil.",
+    "mspBoard": "Bu sayfa ArduPilot ve PX4 araçlarını kurar. Bağlı kart INAV ya da Betaflight çalıştırıyor: MavCraft uçuş verilerini gösterir ve MSP üzerinden uçuş modlarını (Setup › Modes), çerçeve ve mikseri (Setup › Frame), ivmeölçer ve pusula kalibrasyonunu (Setup › Accelerometer, Compass), seri portları (Setup › Ports), alıcıyı (Setup › Radio), PID'leri ve oranları (Setup › Tuning), motor testini (Setup › Motors) ve INAV'da servoları (Setup › Servos) ile OSD düzenini (Setup › OSD) kurar. Diğer ayarları şimdilik INAV Configurator ya da Betaflight Configurator ile yapın.",
+    "bfUntested": "MavCraft bunu INAV kartlarında kurar. Betaflight için henüz burada değil: Betaflight'ın simülatörü bu özellik olmadan derlendiği için MavCraft karşı test edilemedi. Şimdilik bunun için Betaflight Configurator kullanın."
+  },
+  "needsTitle": "Gerekenler",
+  "whyTitle": "Neden kullanılamıyor",
+  "connect": "Bir araç bağla",
+  "enable": "Aç",
+  "enabled": "{{param}} ayarlandı. Bitirmek için aracı yeniden başlatın.",
+  "reboot": "Aracı yeniden başlat",
+  "rebootConfirm": "Yeniden başlatmak için tekrar tıklayın",
+  "open": "{{page}} sayfasını aç",
+  "offLead": "Bu araçta kapalı. Aşağıdan açın.",
+  "pages": {
+    "frame": {
+      "what": "Otopilota ne uçurduğunu söyleyin: çerçeve sınıfı, motor düzeni ve uçuş kontrolcüsünün nasıl monte edildiği.",
+      "needs": [
+        "Bağlı bir araç"
+      ]
+    },
+    "modes": {
+      "what": "Kumandanızdaki mod anahtarının her konumu için uçuş modunu seçin.",
+      "needs": [
+        "Bağlı bir araç",
+        "Yedek bir kanalda 3 ya da 6 konumlu anahtarı olan bir kumanda"
+      ]
+    },
+    "accel": {
+      "what": "İvmeölçerleri, aracı altı konumda tutarak kalibre edin, sonra dengeleyin.",
+      "needs": [
+        "Tezgâhtaki bağlı bir araç"
+      ]
+    },
+    "compass": {
+      "what": "Aracı tüm yönlere çevirerek pusulaları kalibre edin ve otopilotun önce hangi pusulayı kullanacağını seçin.",
+      "needs": [
+        "Bağlı bir araç, metal ve mıknatıslardan uzakta"
+      ]
+    },
+    "compassmot": {
+      "what": "Motor akımının pusulayı ne kadar etkilediğini ölçün ve otopilotun bunu uçuşta düzeltmesini sağlayın.",
+      "needs": [
+        "Bir ArduCopter aracı",
+        "Pervaneler takılı ve araç bağlı",
+        "Bataryada bir akım sensörü"
+      ]
+    },
+    "radio": {
+      "what": "RC vericinizin kumanda çubuklarını ve anahtarlarını kalibre ederek otopilotun tam aralıklarını okumasını sağlayın.",
+      "needs": [
+        "Bağlı bir araç",
+        "Uçuş kontrolcüsüne bağlı bir RC alıcısı"
+      ]
+    },
+    "joystick": {
+      "what": "Bu bilgisayardaki bir gamepad ya da joystick ile uçurun; RC vericinin yerine ya da ona ek olarak.",
+      "needs": [
+        "Bu bilgisayara takılı bir joystick ya da gamepad"
+      ]
+    },
+    "motors": {
+      "what": "Her motoru tek tek döndürerek sırasını ve yönünü kontrol edin.",
+      "needs": [
+        "Bağlı bir araç",
+        "Pervaneler çıkarılmış"
+      ]
+    },
+    "vtol": {
+      "what": "Uçağın dikey kalkış yapıp yapmadığını belirtin. Evet derseniz VTOL kaldırma motorları açılır (Q_ENABLE).",
+      "needs": [
+        "Bir ArduPlane aracı"
+      ]
+    },
+    "loopRate": {
+      "what": "Otopilotun kontrol döngüsünü ne sıklıkla çalıştıracağını ayarlayın. Bir QuadPlane en az 100 Hz gerektirir; varsayılanı 300 Hz'dir.",
+      "needs": [
+        "Bir QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Ayarlanmamış bir QuadPlane'i ilk askıya hazırlayın: güvenli gaz değerleri ve kısa bir uçuş kontrol listesi.",
+      "needs": [
+        "Bir QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Otopilotun VTOL oran kazançlarını uçuşta, bir RC anahtarından ayarlamasını sağlayın.",
+      "needs": [
+        "Bir QuadPlane",
+        "Kumandada yedek bir 2 ya da 3 konumlu anahtar"
+      ]
+    },
+    "rtl": {
+      "what": "Uçağın Return (RTL) sırasında uçacağı yüksekliği ve bir QuadPlane'in oraya vardığında nasıl ineceğini ayarlayın.",
+      "needs": [
+        "Bir ArduPlane aracı"
+      ]
+    },
+    "esc": {
+      "what": "ESC'lerin gaz aralığını kalibre edin ve motor protokolünü seçin.",
+      "needs": [
+        "Bağlı bir araç",
+        "Pervaneler çıkarılmış"
+      ]
+    },
+    "failsafe": {
+      "what": "Araç kumandayı, yer istasyonu bağlantısını ya da bataryayı kaybettiğinde ne yapar.",
+      "needs": [
+        "Bağlı bir araç"
+      ]
+    },
+    "arming": {
+      "what": "Otopilotun silahlandırmanıza izin vermeden önce yaptığı kontroller.",
+      "needs": [
+        "Bağlı bir araç"
+      ]
+    },
+    "heliSwash": {
+      "what": "Geleneksel bir helikopterin swashplate servolarını ve kolektif pitch aralığını ayarlayın.",
+      "needs": [
+        "ArduCopter helikopter firmware'i",
+        "Swashplate'li bir helikopter"
+      ]
+    },
+    "heliRotor": {
+      "what": "Geleneksel bir helikopterin rotor hız kontrolünü ayarlayın: gaz eğrisi ya da governor, ısınma süresi ve rampa.",
+      "needs": [
+        "ArduCopter helikopter firmware'i"
+      ]
+    },
+    "heliTail": {
+      "what": "Geleneksel bir helikopterin kuyruğunu ayarlayın: servo ya da doğrudan tahrikli motor ve yönü.",
+      "needs": [
+        "ArduCopter helikopter firmware'i",
+        "Tek rotorlu bir helikopter"
+      ]
+    },
+    "tracker": {
+      "what": "Bir anten takipçisi kurun: yerdeki, yönlü anteni dronunuza doğrultulu tutan bir pan ve tilt başlığı.",
+      "needs": [
+        "ArduPilot AntennaTracker firmware'i çalıştıran bir takipçi",
+        "Takipçiye bir bağlantı (USB, radyo ya da UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Santimetre hassasiyeti için RTK düzeltmelerini bir NTRIP sunucusundan ya da kendi baz istasyonunuzdan aracın GPS'ine aktarın.",
+      "needs": [
+        "Bir NTRIP hesabı ya da bu bilgisayara bağlı bir baz GPS",
+        "Araçta RTK destekli bir GPS"
+      ]
+    },
+    "serial": {
+      "what": "Uçuş kontrolcüsündeki her seri portun neyle konuşacağını seçin: telemetri, GPS, mesafe sensörü, ESC telemetrisi ve diğerleri.",
+      "needs": [
+        "Bir ArduPilot aracı"
+      ]
+    },
+    "battery": {
+      "what": "Gerilim, akım ve kapasitenin doğru olması için batarya monitörünü ayarlayın ve bir ölçüme göre kalibre edin.",
+      "needs": [
+        "Uçuş kontrolcüsüne bağlı bir güç modülü ya da akıllı batarya"
+      ]
+    },
+    "servos": {
+      "what": "Her çıkışın neyi sürdüğünü (motorlar, servolar, kamera tetikleyici, röleler) ve aralığını ve yönünü seçin.",
+      "needs": [
+        "Bir ArduPilot aracı"
+      ]
+    },
+    "airspeed": {
+      "what": "Uçaklar ve VTOL'ler için bir hava hızı sensörünü (pitot tüpü) ayarlayın ve kalibre edin.",
+      "needs": [
+        "I2C, CAN ya da analog pine bağlı bir hava hızı sensörü"
+      ]
+    },
+    "rangefinder": {
+      "what": "Aşağı ya da ileri bakan bir mesafe sensörü (lidar, sonar, radar) kurun ve canlı okumasını kontrol edin.",
+      "needs": [
+        "Seri porta, I2C ya da CAN'e bağlı bir mesafe sensörü"
+      ]
+    },
+    "flow": {
+      "what": "Aracın GPS olmadan konumunu koruyabilmesi için bir optik akış sensörü kurun.",
+      "needs": [
+        "Bir optik akış sensörü",
+        "Aşağı bakan bir mesafe sensörü"
+      ]
+    },
+    "gimbal": {
+      "what": "Bir kamera gimbalini kurun: türü, açı sınırları ve RC kontrolü.",
+      "needs": [
+        "Seri porta, CAN'e ya da servo çıkışlarına bağlı bir gimbal"
+      ]
+    },
+    "parachute": {
+      "what": "Bir kurtarma paraşütünü kurun: onu açan çıkış ya da röle, ne zaman açılabileceği, bir RC anahtarı ve yerde test.",
+      "needs": [
+        "ArduCopter ya da ArduPlane (PX4: Parachute çıkışıyla uçuş sonlandırma)",
+        "Bir servo çıkışına ya da röleye bağlı paraşüt salıverme mekanizması"
+      ]
+    },
+    "sub": {
+      "what": "ArduSub'ın joystick düğmeleri, ışıkları, kamera eğimi ve sızıntı dedektörü.",
+      "needs": [
+        "Bir ArduSub aracı"
+      ]
+    },
+    "transponder": {
+      "what": "Bir ADS-B transponder ya da alıcısını kurun: çağrı işareti, ICAO adresi, squawk ve ne gönderdiği.",
+      "needs": [
+        "Seri porta bağlı bir ADS-B transponder ya da alıcı"
+      ]
+    },
+    "remoteid": {
+      "what": "Remote ID yayınını kurun: operatör konumu, kimlikler ve silahlandırma kontrolleri; birçok ülkenin gerektirdiği şekilde.",
+      "needs": [
+        "Bir Remote ID modülü ya da yerleşik Remote ID'li bir kart",
+        "Open Drone ID ile derlenmiş firmware"
+      ]
+    },
+    "osd": {
+      "what": "FPV videosunun üzerine çizilen ekran göstergesinin düzenini belirleyin.",
+      "needs": [
+        "Kartta bir OSD çipi ya da bir MSP DisplayPort video sistemi"
+      ]
+    },
+    "wifi": {
+      "what": "Bir ESP8266 ya da ESP32 WiFi telemetri modülünü kurun: kendi ağı ya da katılacağı ağ, şifresi, kanalı ve seri baud hızı.",
+      "needs": [
+        "MavESP8266 ya da DroneBridge çalıştıran bir ESP8266 ya da ESP32 modülü",
+        "MAVLink olarak ayarlanmış bir uçuş kontrolcüsü telemetri portuna bağlı"
+      ]
+    },
+    "can": {
+      "what": "CAN veri yolundaki DroneCAN cihazlarını bulun, parametrelerini ayarlayın ve firmware'lerini güncelleyin.",
+      "needs": [
+        "CAN portlu bir uçuş kontrolcüsü",
+        "DroneCAN GPS, ESC, sensör ya da diğer düğümler"
+      ]
+    },
+    "tuningInitial": {
+      "what": "İlk uçuştan önce, pervane ve bataryanıza göre başlangıç filtrelerini, sınırlarını ve batarya ölçeklemesini belirleyin.",
+      "needs": [
+        "Bir ArduCopter ya da QuadPlane aracı"
+      ]
+    },
+    "tuning": {
+      "what": "Ana ayar düğmeleri: aracın ne kadar keskin ya da yumuşak uçacağı.",
+      "needs": [
+        "Bağlı bir araç"
+      ]
+    },
+    "tuningExt": {
+      "what": "Her oran ve açı kontrolcüsü kazancı, yan yana.",
+      "needs": [
+        "Bağlı bir araç"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Ayar yaparken, aracın yapması istenen ile yaptığı şeyin canlı grafikleri.",
+      "needs": [
+        "Bağlı bir araç"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Bir uçuş kaydında motor gürültü frekanslarını bulun ve bunları kaldırmak için harmonik çentik filtresini ayarlayın.",
+      "needs": [
+        "Toplu örnekleme içeren bir ArduPilot uçuş kaydı (.bin)"
+      ]
+    }
+  }
+}

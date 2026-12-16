@@ -1,5 +1,7 @@
 {
   "scriptValues": "Scriptwaarden",
+  "scriptValueHelp": "{{name}}, verstuurd door een Lua-script op het voertuig. Wordt getoond zolang het voertuig het verstuurt.",
+  "noScriptValues": "Waarden die je Lua-scripts met gcs:send_named_float versturen, verschijnen hier.",
   "title": "Voertuiglabels",
   "show": "Toon",
   "modes": {

@@ -1,0 +1,39 @@
+{
+  "title": "Vision synthétique",
+  "help": "La carte que vous utilisez, drapée sur le relief et vue depuis le véhicule. Le relief et les bâtiments viennent des réglages de vue 3D ci-dessus, toujours à leur vraie hauteur. Les tuiles 3D Google ne sont pas utilisées ici (chaque chargement est une session facturée).",
+  "behindHud": "Relief derrière le HUD",
+  "behindHudHelp": "Là où le HUD n'a pas de vidéo, afficher le relief devant au lieu du simple ciel et sol. Il s'aligne sur l'horizon et l'échelle de tangage du HUD.",
+  "camera": "Caméra de relief",
+  "cameraHelp": "Une vue caméra du relief, affichée comme un flux vidéo : dans le panneau principal, en vignette ou dans sa propre fenêtre. Le champ de vision et l'inclinaison ci-dessous s'y appliquent.",
+  "show": "Afficher la vue du relief",
+  "shown": "Affiché",
+  "name": "Vue du relief (synthétique)",
+  "kind": "synthétique",
+  "tag": "Synthétique",
+  "waiting": "En attente de la position du véhicule…",
+  "settings": "Réglages de la vision synthétique…",
+  "fov": "Champ de vision",
+  "fovHelp": "Suivre HUD garde le relief sur l'échelle de tangage du HUD. Personnalisé : le champ de vision horizontal de votre caméra.",
+  "matchHud": "Suivre HUD",
+  "custom": "Personnalisé",
+  "tiltFrom": "Inclinaison de la caméra",
+  "tiltSource": {
+    "fixed": "Fixe",
+    "servo": "Sortie servo",
+    "gimbal": "Stabilisateur"
+  },
+  "tiltHelp": {
+    "fixed": "Inclinée depuis le nez d'un angle fixe (négatif regarde vers le bas), comme une caméra FPV fixe.",
+    "servo": "Inclinaison lue sur une sortie servo qui pilote la caméra, par deux points d'étalonnage.",
+    "gimbal": "Suit le tangage et le lacet signalés par le stabilisateur, maintenus à l'horizontale comme une caméra stabilisée."
+  },
+  "tilt": "Inclinaison",
+  "servo": "Sortie servo",
+  "servoNow": "maintenant {{pwm}} µs → {{tilt}}°",
+  "servoNone": "pas de signal",
+  "low": "Extrémité basse : PWM et inclinaison",
+  "high": "Extrémité haute : PWM et inclinaison",
+  "servoFallback": "Sans signal sur cette sortie, la caméra regarde droit devant.",
+  "mission": "Trajectoire de mission",
+  "traffic": "Autres véhicules et trafic"
+}

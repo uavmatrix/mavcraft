@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Mati",
+    "ardupilotOnly": "ArduPilot sahaja",
+    "heliOnly": "Helikopter sahaja",
+    "notOnHeli": "Tiada pada helikopter",
+    "copterOnly": "Copter sahaja",
+    "subOnly": "ArduSub sahaja",
+    "planeOnly": "Kapal terbang sahaja",
+    "quadPlaneOnly": "QuadPlane sahaja",
+    "noCanPort": "Tiada port CAN",
+    "noWifiModule": "Modul tidak dijumpai",
+    "notInFirmware": "Tiada dalam perisian tegar",
+    "notForVehicle": "Tidak untuk kenderaan ini",
+    "mspBoard": "Tidak untuk INAV atau Betaflight",
+    "bfUntested": "INAV sahaja buat masa ini"
+  },
+  "why": {
+    "noVehicle": "Tiada kenderaan disambungkan lagi. Sambungkan satu dan halaman ini dibuka dengan tetapannya.",
+    "ardupilotOnly": "Ini ciri ArduPilot. Kenderaan yang disambungkan menjalankan PX4, yang tidak mempunyainya.",
+    "heliOnly": "Halaman ini untuk helikopter tradisional yang menjalankan perisian tegar heli ArduCopter. Kenderaan yang disambungkan bukan satu.",
+    "notOnHeli": "Perisian tegar helikopter tidak mempunyai ini. Kelajuan rotor dan ekor ditetapkan pada halaman helikopter.",
+    "copterOnly": "Hanya ArduCopter mempunyai ini. Kenderaan yang disambungkan ialah jenis lain.",
+    "subOnly": "Tetapan ini untuk ArduSub (kenderaan bawah air). Kenderaan yang disambungkan bukan sub.",
+    "planeOnly": "Hanya ArduPlane mempunyai ini. Kenderaan yang disambungkan ialah jenis lain.",
+    "quadPlaneOnly": "Ini untuk kapal terbang dengan motor angkat VTOL (QuadPlane, tiltrotor, tailsitter). VTOL dimatikan pada kapal terbang ini: hidupkan Q_ENABLE dan mulakan semula untuk menyediakannya.",
+    "noCanPort": "Pengawal penerbangan tiada port CAN, jadi tiada bas CAN untuk disediakan.",
+    "noWifiModule": "Tiada modul telemetri WiFi didengar pada kenderaan ini. Halaman dibuka apabila modul ESP8266 atau ESP32 yang menjalankan MavESP8266 (atau DroneBridge) menjawab: sambungkannya dengan wayar ke port telemetri yang ditetapkan kepada MAVLink, pada kadar baud yang sama dengan modul, dan sambung melaluinya atau melalui pautan lain.",
+    "notInFirmware": "Perisian tegar pada pengawal penerbangan ini dibina tanpa pemacu ini. Papan dengan flash kecil meninggalkan sesetengah pemacu; binaan perisian tegar tersuai boleh menambahkannya semula.",
+    "notForVehicle": "Ini tidak terpakai untuk kenderaan yang disambungkan.",
+    "mspBoard": "Halaman ini menyediakan kenderaan ArduPilot dan PX4. Papan yang disambungkan menjalankan INAV atau Betaflight: MavCraft menunjukkan data penerbangannya dan menyediakan mod penerbangan (Setup › Modes), rangka dan pencampur (Setup › Frame), penentukuran accelerometer dan kompas (Setup › Accelerometer, Compass), port bersiri (Setup › Ports), penerima (Setup › Radio), PID dan kadar (Setup › Tuning), ujian motor (Setup › Motors) dan, pada INAV, servo (Setup › Servos) dan susun atur OSD (Setup › OSD) melalui MSP. Sediakan selebihnya dalam INAV Configurator atau Betaflight Configurator buat masa ini.",
+    "bfUntested": "MavCraft menyediakan ini pada papan INAV. Ia belum ada untuk Betaflight: simulator Betaflight dibina tanpanya, jadi MavCraft tidak dapat diuji dengannya. Gunakan Betaflight Configurator untuk ini buat masa ini."
+  },
+  "needsTitle": "Apa yang anda perlukan",
+  "whyTitle": "Kenapa ia tidak tersedia",
+  "connect": "Sambungkan kenderaan",
+  "enable": "Hidupkan",
+  "enabled": "{{param}} ditetapkan. Mulakan semula kenderaan untuk selesai.",
+  "reboot": "Mulakan semula kenderaan",
+  "rebootConfirm": "Klik sekali lagi untuk mulakan semula",
+  "open": "Buka {{page}}",
+  "offLead": "Dimatikan pada kenderaan ini. Hidupkannya di bawah.",
+  "pages": {
+    "frame": {
+      "what": "Beritahu autopilot apa yang diterbangnya: kelas rangka dan susun atur motor, dan cara pengawal penerbangan dipasang.",
+      "needs": [
+        "Kenderaan yang disambungkan"
+      ]
+    },
+    "modes": {
+      "what": "Pilih mod penerbangan untuk setiap kedudukan suis mod pada radio anda.",
+      "needs": [
+        "Kenderaan yang disambungkan",
+        "Radio dengan suis 3 atau 6 kedudukan pada saluran cadangan"
+      ]
+    },
+    "accel": {
+      "what": "Tentukur accelerometer dengan memegang kenderaan dalam enam kedudukan, kemudian aras-kannya.",
+      "needs": [
+        "Kenderaan yang disambungkan di atas bangku"
+      ]
+    },
+    "compass": {
+      "what": "Tentukur kompas dengan memusingkan kenderaan ke semua arah, dan pilih kompas mana autopilot gunakan dahulu.",
+      "needs": [
+        "Kenderaan yang disambungkan, jauh daripada logam dan magnet"
+      ]
+    },
+    "compassmot": {
+      "what": "Ukur berapa banyak arus motor mengganggu kompas, dan biarkan autopilot membetulkannya semasa terbang.",
+      "needs": [
+        "Kenderaan ArduCopter",
+        "Bilah dipasang dan kenderaan diikat",
+        "Sensor arus pada bateri"
+      ]
+    },
+    "radio": {
+      "what": "Tentukur kayu dan suis pemancar RC anda supaya autopilot membaca julat penuhnya.",
+      "needs": [
+        "Kenderaan yang disambungkan",
+        "Penerima RC yang disambungkan ke pengawal penerbangan"
+      ]
+    },
+    "joystick": {
+      "what": "Terbang dengan gamepad atau kayu bedik pada komputer ini, bukan atau sebagai tambahan kepada pemancar RC.",
+      "needs": [
+        "Kayu bedik atau gamepad dipasang pada komputer ini"
+      ]
+    },
+    "motors": {
+      "what": "Pusingkan setiap motor sendirian untuk menyemak susunan dan arahnya.",
+      "needs": [
+        "Kenderaan yang disambungkan",
+        "Bilah ditanggalkan"
+      ]
+    },
+    "vtol": {
+      "what": "Nyatakan sama ada kapal terbang berlepas secara menegak. Ya menghidupkan motor angkat VTOLnya (Q_ENABLE).",
+      "needs": [
+        "Kenderaan ArduPlane"
+      ]
+    },
+    "loopRate": {
+      "what": "Tetapkan kekerapan autopilot menjalankan gelung kawalannya. QuadPlane memerlukan sekurang-kurangnya 100 Hz; 300 Hz ialah lalainya.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Sediakan QuadPlane yang belum ditala untuk layang pertamanya: nilai throttle yang selamat dan senarai semak penerbangan ringkas.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Biarkan autopilot menala gandaan kadar VTOL dalam penerbangan, dari suis RC.",
+      "needs": [
+        "QuadPlane",
+        "Suis 2 atau 3 kedudukan cadangan pada radio"
+      ]
+    },
+    "rtl": {
+      "what": "Tetapkan ketinggian kapal terbang terbang pulang semasa Return (RTL), dan cara QuadPlane mendarat apabila sampai.",
+      "needs": [
+        "Kenderaan ArduPlane"
+      ]
+    },
+    "esc": {
+      "what": "Tentukur julat throttle ESC dan pilih protokol motor.",
+      "needs": [
+        "Kenderaan yang disambungkan",
+        "Bilah ditanggalkan"
+      ]
+    },
+    "failsafe": {
+      "what": "Apa yang dilakukan kenderaan apabila ia kehilangan radio, pautan stesen kawalan darat atau bateri.",
+      "needs": [
+        "Kenderaan yang disambungkan"
+      ]
+    },
+    "arming": {
+      "what": "Semakan yang dijalankan autopilot sebelum ia membenarkan anda bersenjata.",
+      "needs": [
+        "Kenderaan yang disambungkan"
+      ]
+    },
+    "heliSwash": {
+      "what": "Sediakan servo swashplate dan julat pic kolektif helikopter tradisional.",
+      "needs": [
+        "Perisian tegar heli ArduCopter",
+        "Helikopter swashplate"
+      ]
+    },
+    "heliRotor": {
+      "what": "Sediakan kawalan kelajuan rotor helikopter tradisional: lengkung throttle atau governor, masa pemanasan dan ramp.",
+      "needs": [
+        "Perisian tegar heli ArduCopter"
+      ]
+    },
+    "heliTail": {
+      "what": "Sediakan ekor helikopter tradisional: servo atau motor pacuan terus, dan arahnya.",
+      "needs": [
+        "Perisian tegar heli ArduCopter",
+        "Helikopter satu rotor"
+      ]
+    },
+    "tracker": {
+      "what": "Sediakan antena penjejak: kepala pan dan tilt di atas tanah yang mengekalkan antena berarah dihala ke drone anda.",
+      "needs": [
+        "Penjejak yang menjalankan perisian tegar ArduPilot AntennaTracker",
+        "Pautan ke penjejak (USB, radio atau UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Strim pembetulan RTK daripada pelayan NTRIP atau stesen pangkalan anda sendiri ke GPS kenderaan, untuk ketepatan sentimeter.",
+      "needs": [
+        "Akaun NTRIP atau GPS pangkalan disambungkan ke komputer ini",
+        "GPS RTK pada kenderaan"
+      ]
+    },
+    "serial": {
+      "what": "Pilih apa yang dihubungi setiap port bersiri pada pengawal penerbangan: telemetri, GPS, pengukur jarak, telemetri ESC dan lagi.",
+      "needs": [
+        "Kenderaan ArduPilot"
+      ]
+    },
+    "battery": {
+      "what": "Sediakan pemantau bateri supaya voltan, arus dan kapasiti betul, dan tentukurnya dengan meter.",
+      "needs": [
+        "Modul kuasa atau bateri pintar yang disambungkan ke pengawal penerbangan"
+      ]
+    },
+    "servos": {
+      "what": "Pilih apa yang dipacu setiap output (motor, servo, pencetus kamera, geganti) serta julat dan arahnya.",
+      "needs": [
+        "Kenderaan ArduPilot"
+      ]
+    },
+    "airspeed": {
+      "what": "Sediakan dan tentukur sensor kelajuan udara (tiub pitot) untuk kapal terbang dan VTOL.",
+      "needs": [
+        "Sensor kelajuan udara pada I2C, CAN atau pin analog"
+      ]
+    },
+    "rangefinder": {
+      "what": "Sediakan sensor jarak ke bawah atau ke hadapan (lidar, sonar, radar) dan semak bacaan langsungnya.",
+      "needs": [
+        "Pengukur jarak yang disambungkan ke port bersiri, I2C atau CAN"
+      ]
+    },
+    "flow": {
+      "what": "Sediakan sensor aliran optik supaya kenderaan boleh mengekalkan kedudukan tanpa GPS.",
+      "needs": [
+        "Sensor aliran optik",
+        "Pengukur jarak ke bawah"
+      ]
+    },
+    "gimbal": {
+      "what": "Sediakan gimbal kamera: jenisnya, had sudut dan kawalan RC.",
+      "needs": [
+        "Gimbal pada port bersiri, CAN atau output servo"
+      ]
+    },
+    "parachute": {
+      "what": "Sediakan payung terjun pemulihan: output atau geganti yang mencetusnya, bila ia boleh dicetuskan, suis RC, dan ujian tanah.",
+      "needs": [
+        "ArduCopter atau ArduPlane (PX4: penamatan penerbangan dengan output Parachute)",
+        "Lepasan payung terjun pada output servo atau geganti"
+      ]
+    },
+    "sub": {
+      "what": "Butang kayu bedik ArduSub, lampu, kecondongan kamera dan pengesan kebocoran.",
+      "needs": [
+        "Kenderaan ArduSub"
+      ]
+    },
+    "transponder": {
+      "what": "Sediakan transponder atau penerima ADS-B: callsign, alamat ICAO, squawk dan apa yang dihantarnya.",
+      "needs": [
+        "Transponder atau penerima ADS-B yang disambungkan ke port bersiri"
+      ]
+    },
+    "remoteid": {
+      "what": "Sediakan siaran Remote ID: kedudukan pengendali, ID dan semakan persenjataan, seperti yang diperlukan banyak negara.",
+      "needs": [
+        "Modul Remote ID, atau papan dengan Remote ID terbina dalam",
+        "Perisian tegar dibina dengan Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Susun atur paparan atas skrin yang dilukis di atas video FPV.",
+      "needs": [
+        "Cip OSD pada papan, atau sistem video MSP DisplayPort"
+      ]
+    },
+    "wifi": {
+      "what": "Sediakan modul telemetri WiFi ESP8266 atau ESP32: rangkaiannya sendiri atau rangkaian untuk disertai, kata laluannya, saluran dan kadar baud bersiri.",
+      "needs": [
+        "Modul ESP8266 atau ESP32 yang menjalankan MavESP8266 atau DroneBridge",
+        "Disambungkan dengan wayar ke port telemetri pengawal penerbangan yang ditetapkan kepada MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Cari peranti DroneCAN pada bas CAN, tetapkan parameternya dan kemas kini perisian tegarnya.",
+      "needs": [
+        "Pengawal penerbangan dengan port CAN",
+        "GPS, ESC, sensor atau nod DroneCAN lain"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Kira penapis permulaan, had dan penskalaan bateri daripada bilah dan bateri anda, sebelum penerbangan pertama.",
+      "needs": [
+        "Kenderaan ArduCopter atau QuadPlane"
+      ]
+    },
+    "tuning": {
+      "what": "Tombol penalaan utama: sejauh mana tajam dan sejauh mana lembut kenderaan terbang.",
+      "needs": [
+        "Kenderaan yang disambungkan"
+      ]
+    },
+    "tuningExt": {
+      "what": "Setiap gandaan pengawal kadar dan sudut, bersebelahan.",
+      "needs": [
+        "Kenderaan yang disambungkan"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Graf langsung apa yang diminta kenderaan berbanding apa yang dilakukannya, semasa anda menala.",
+      "needs": [
+        "Kenderaan yang disambungkan"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Cari frekuensi bunyi motor dalam log penerbangan dan tetapkan penapis takuk harmonik untuk membuangnya.",
+      "needs": [
+        "Log penerbangan ArduPilot (.bin) dengan pensampelan kelompok"
+      ]
+    }
+  }
+}

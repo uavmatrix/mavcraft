@@ -1,0 +1,23 @@
+{
+  "title": "Meddelandesignering",
+  "help": "MAVLink 2-signering: endast markstationer med samma nyckel kan styra farkosten. Sätt nyckeln på farkosten först, slå sedan på signering här.",
+  "passphrase": "Lösenfras",
+  "passphrasePlaceholder": "Skriv en lösenfras",
+  "fromPassphrase": "Skapa nyckel",
+  "random": "Slumpmässig nyckel",
+  "key": "Nyckel",
+  "show": "Visa",
+  "hide": "Dölj",
+  "keyHelp": "64 hexsiffror. Samma lösenfras ger samma nyckel som i Mission Planner. Sparas endast på den här datorn.",
+  "sendKey": "Skicka nyckel till farkost",
+  "removeKey": "Ta bort nyckel från farkost",
+  "sent": "Nyckeln skickad. Slå på signering och anslut igen.",
+  "removed": "Nyckeln borttagen från farkosten.",
+  "sign": "Signera mina länkar",
+  "allowUnsigned": "Acceptera osignerade meddelanden",
+  "allowUnsignedHelp": "Behåll detta på så länge vissa farkoster eller radios saknar nyckel.",
+  "applies": "Gäller länkar som öppnas från och med nu.",
+  "reconnect": "Anslut om nu",
+  "noVehicle": "Anslut till farkosten för att skicka nyckeln till den.",
+  "badKey": "Inte en giltig nyckel än."
+}

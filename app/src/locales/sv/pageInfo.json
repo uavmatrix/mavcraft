@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Av",
+    "ardupilotOnly": "Endast ArduPilot",
+    "heliOnly": "Endast helikoptrar",
+    "notOnHeli": "Inte för helikoptrar",
+    "copterOnly": "Endast kopter",
+    "subOnly": "Endast ArduSub",
+    "planeOnly": "Endast flygplan",
+    "quadPlaneOnly": "Endast QuadPlanes",
+    "noCanPort": "Ingen CAN-port",
+    "noWifiModule": "Ingen modul hittad",
+    "notInFirmware": "Inte i firmware",
+    "notForVehicle": "Gäller inte denna farkost",
+    "mspBoard": "Inte för INAV eller Betaflight",
+    "bfUntested": "Endast INAV just nu"
+  },
+  "why": {
+    "noVehicle": "Ingen farkost är ansluten än. Anslut en så öppnas den här sidan med dess inställningar.",
+    "ardupilotOnly": "Detta är en ArduPilot-funktion. Den anslutna farkosten kör PX4, som saknar den.",
+    "heliOnly": "Dessa sidor gäller traditionella helikoptrar som kör ArduCopter-heli-firmware. Den anslutna farkosten är inte en sådan.",
+    "notOnHeli": "Helikopter-firmware har inte detta. Rotorvarvtal och stjärt ställs in på helikoptersidorna.",
+    "copterOnly": "Endast ArduCopter har detta. Den anslutna farkosten är en annan typ.",
+    "subOnly": "Dessa inställningar gäller ArduSub (undervattensfarkoster). Den anslutna farkosten är inte en ubåt.",
+    "planeOnly": "Endast ArduPlane har detta. Den anslutna farkosten är en annan typ.",
+    "quadPlaneOnly": "Detta gäller flygplan med VTOL-lyftmotorer (QuadPlanes, tiltrotorer, tailsitters). VTOL är av på detta flygplan: slå på Q_ENABLE och starta om för att ställa in det.",
+    "noCanPort": "Flygkontrollen har ingen CAN-port, så det finns ingen CAN-buss att ställa in.",
+    "noWifiModule": "Ingen WiFi-telemetrimodul hördes på denna farkost. Sidan öppnas när en ESP8266- eller ESP32-modul som kör MavESP8266 (eller DroneBridge) svarar: anslut den till en telemetriport satt till MAVLink, med samma baudhastighet som modulen, och anslut via den eller över en annan länk.",
+    "notInFirmware": "Firmwaren på denna flygkontroll byggdes utan denna drivrutin. Kort med lite flashminne utelämnar vissa drivrutiner; en anpassad firmwarebygge kan lägga till den igen.",
+    "notForVehicle": "Detta gäller inte den anslutna farkosten.",
+    "mspBoard": "Denna sida ställer in ArduPilot- och PX4-farkoster. Det anslutna kortet kör INAV eller Betaflight: MavCraft visar dess flygdata och ställer in dess flygägen (Inställning › Lägen), ram och mixer (Inställning › Ram), accelerometer- och kompasskalibrering (Inställning › Accelerometer, Kompass), seriella portar (Inställning › Portar), mottagare (Inställning › Radio), PID och hastigheter (Inställning › Tuning), motortest (Inställning › Motorer) och, på INAV, servon (Inställning › Servon) samt OSD-layouten (Inställning › OSD) över MSP. Ställ in resten i INAV Configurator eller Betaflight Configurator just nu.",
+    "bfUntested": "MavCraft ställer in detta på INAV-kort. Det finns inte här för Betaflight ännu: Betaflights simulator byggs utan det, så MavCraft kunde inte testas mot den. Använd Betaflight Configurator för detta tills vidare."
+  },
+  "needsTitle": "Vad du behöver",
+  "whyTitle": "Varför det inte är tillgängligt",
+  "connect": "Anslut en farkost",
+  "enable": "Slå på",
+  "enabled": "{{param}} satt. Starta om farkosten för att slutföra.",
+  "reboot": "Starta om farkosten",
+  "rebootConfirm": "Klicka igen för att starta om",
+  "open": "Öppna {{page}}",
+  "offLead": "Avstängd på denna farkost. Slå på den nedan.",
+  "pages": {
+    "frame": {
+      "what": "Berätta för autopiloten vad den flyger: ramklassen och motorlayouten, och hur flygkontrollen är monterad.",
+      "needs": [
+        "En ansluten farkost"
+      ]
+    },
+    "modes": {
+      "what": "Välj flygläge för varje läge på omkopplaren på din radio.",
+      "needs": [
+        "En ansluten farkost",
+        "En radio med en 3- eller 6-lägesomkopplare på en ledig kanal"
+      ]
+    },
+    "accel": {
+      "what": "Kalibrera accelerometrarna genom att hålla farkosten i sex lägen, och jämna sedan ut den.",
+      "needs": [
+        "En ansluten farkost på bänken"
+      ]
+    },
+    "compass": {
+      "what": "Kalibrera kompasserna genom att vrida farkosten åt alla håll, och välj vilken kompass autopiloten använder först.",
+      "needs": [
+        "En ansluten farkost, borta från metall och magneter"
+      ]
+    },
+    "compassmot": {
+      "what": "Mät hur motorströmmen stör kompassen, och låt autopiloten korrigera för det i flygning.",
+      "needs": [
+        "En ArduCopter-farkost",
+        "Propellrar på och farkosten fastbunden",
+        "En strömsensor på batteriet"
+      ]
+    },
+    "radio": {
+      "what": "Kalibrera din RC-sändares spakar och omkopplare så att autopiloten läser deras fulla omfång.",
+      "needs": [
+        "En ansluten farkost",
+        "En RC-mottagare kopplad till flygkontrollen"
+      ]
+    },
+    "joystick": {
+      "what": "Flyg med en gamepad eller joystick på den här datorn i stället för, eller utöver, en RC-sändare.",
+      "needs": [
+        "En joystick eller gamepad inkopplad i den här datorn"
+      ]
+    },
+    "motors": {
+      "what": "Snurra varje motor för sig för att kontrollera dess ordning och riktning.",
+      "needs": [
+        "En ansluten farkost",
+        "Propellrar av"
+      ]
+    },
+    "vtol": {
+      "what": "Ange om flygplanet startar vertikalt. Ja slår på dess VTOL-lyftmotorer (Q_ENABLE).",
+      "needs": [
+        "Ett ArduPlane-fordon"
+      ]
+    },
+    "loopRate": {
+      "what": "Ställ in hur ofta autopiloten kör sin reglerloop. En QuadPlane behöver minst 100 Hz; 300 Hz är standard.",
+      "needs": [
+        "En QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Förbered en ej inställd QuadPlane för dess första svävning: säkra gasvärden och en kort flygchecklista.",
+      "needs": [
+        "En QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Låt autopiloten ställa in VTOL-hastighetsförstärkningarna i flygning, från en RC-omkopplare.",
+      "needs": [
+        "En QuadPlane",
+        "En ledig 2- eller 3-lägesomkopplare på radion"
+      ]
+    },
+    "rtl": {
+      "what": "Ställ in den höjd flygplanet flyger hem på vid Återvänd (RTL), och hur en QuadPlane landar när den kommer fram.",
+      "needs": [
+        "Ett ArduPlane-fordon"
+      ]
+    },
+    "esc": {
+      "what": "Kalibrera regulatorernas gasomfång och välj motorprotokoll.",
+      "needs": [
+        "En ansluten farkost",
+        "Propellrar av"
+      ]
+    },
+    "failsafe": {
+      "what": "Vad farkosten gör när den förlorar radion, markstationslänken eller batteriet.",
+      "needs": [
+        "En ansluten farkost"
+      ]
+    },
+    "arming": {
+      "what": "Kontrollerna autopiloten kör innan den låter dig armera.",
+      "needs": [
+        "En ansluten farkost"
+      ]
+    },
+    "heliSwash": {
+      "what": "Ställ in en traditionell helikopters swashplate-servon och kollektiva stigningsområde.",
+      "needs": [
+        "ArduCopter heli-firmware",
+        "En swashplate-helikopter"
+      ]
+    },
+    "heliRotor": {
+      "what": "Ställ in en traditionell helikopters rotorvarvtalsstyrning: gaskurva eller governor, uppvarvningstid och ramp.",
+      "needs": [
+        "ArduCopter heli-firmware"
+      ]
+    },
+    "heliTail": {
+      "what": "Ställ in en traditionell helikopters stjärt: servo eller direktdrivmotor, och dess riktning.",
+      "needs": [
+        "ArduCopter heli-firmware",
+        "En enrotorig helikopter"
+      ]
+    },
+    "tracker": {
+      "what": "Ställ in en antennspårare: ett panorerings- och lutningshuvud på marken som håller en riktantenn riktad mot din drönare.",
+      "needs": [
+        "En spårare som kör ArduPilot AntennaTracker-firmware",
+        "En länk till spåraren (USB, radio eller UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Strömma RTK-korrigeringar från en NTRIP-caster eller din egen basstation till farkostens GPS, för centimeterprecision.",
+      "needs": [
+        "Ett NTRIP-konto eller en bas-GPS ansluten till den här datorn",
+        "En RTK-kapabel GPS på farkosten"
+      ]
+    },
+    "serial": {
+      "what": "Välj vad varje seriell port på flygkontrollen pratar med: telemetri, GPS, avståndsmätare, regulatortelemetri och mer.",
+      "needs": [
+        "En ArduPilot-farkost"
+      ]
+    },
+    "battery": {
+      "what": "Ställ in batteriövervakaren så att spänning, ström och kapacitet stämmer, och kalibrera dem mot en mätare.",
+      "needs": [
+        "En strömmodul eller ett smart batteri kopplat till flygkontrollen"
+      ]
+    },
+    "servos": {
+      "what": "Välj vad varje utgång driver (motorer, servon, kamerautlösare, reläer) och dess omfång och riktning.",
+      "needs": [
+        "En ArduPilot-farkost"
+      ]
+    },
+    "airspeed": {
+      "what": "Ställ in och kalibrera en lufthastighetsgivare (pitotrör) för flygplan och VTOL.",
+      "needs": [
+        "En lufthastighetsgivare på I2C, CAN eller en analog stift"
+      ]
+    },
+    "rangefinder": {
+      "what": "Ställ in en nedåtriktad eller framåtriktad avståndsgivare (lidar, sonar, radar) och kontrollera dess live-avläsning.",
+      "needs": [
+        "En avståndsmätare kopplad till en seriell port, I2C eller CAN"
+      ]
+    },
+    "flow": {
+      "what": "Ställ in en optisk flödesgivare så att farkosten kan hålla position utan GPS.",
+      "needs": [
+        "En optisk flödesgivare",
+        "En nedåtriktad avståndsmätare"
+      ]
+    },
+    "gimbal": {
+      "what": "Ställ in en kameragimbal: dess typ, vinkelgränser och RC-styrning.",
+      "needs": [
+        "En gimbal på en seriell port, CAN eller servoutgångar"
+      ]
+    },
+    "parachute": {
+      "what": "Ställ in en räddningsfallskärm: utgången eller reläet som avfyrar den, när den får utlösas, en RC-omkopplare och ett test på marken.",
+      "needs": [
+        "ArduCopter eller ArduPlane (PX4: flygavbrott med en Fallskärm-utgång)",
+        "En fallskärmsutlösning på en servoutgång eller ett relä"
+      ]
+    },
+    "sub": {
+      "what": "ArduSubs joystickknappar, lampor, kameralutning och läckagedetektor.",
+      "needs": [
+        "En ArduSub-farkost"
+      ]
+    },
+    "transponder": {
+      "what": "Ställ in en ADS-B-transponder eller mottagare: anropssignal, ICAO-adress, squawk och vad den skickar.",
+      "needs": [
+        "En ADS-B-transponder eller mottagare kopplad till en seriell port"
+      ]
+    },
+    "remoteid": {
+      "what": "Ställ in Remote ID-sändning: operatörens position, ID:n och kontroller vid armering, vilket många länder kräver.",
+      "needs": [
+        "En Remote ID-modul, eller ett kort med Remote ID inbyggt",
+        "Firmware byggd med Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Lägg upp skärmvisningen som ritas över FPV-videon.",
+      "needs": [
+        "Ett OSD-chip på kortet, eller ett MSP DisplayPort-videosystem"
+      ]
+    },
+    "wifi": {
+      "what": "Ställ in en ESP8266- eller ESP32-WiFi-telemetrimodul: eget nätverk eller ett att ansluta till, lösenord, kanal och seriell baudhastighet.",
+      "needs": [
+        "En ESP8266- eller ESP32-modul som kör MavESP8266 eller DroneBridge",
+        "Kopplad till en flygkontrollens telemetriport satt till MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Hitta DroneCAN-enheter på CAN-bussen, ställ in deras parametrar och uppdatera deras firmware.",
+      "needs": [
+        "En flygkontroll med CAN-port",
+        "DroneCAN-GPS, regulatorer, givare eller andra noder"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Ta fram startfilter, gränser och batteriskalning utifrån dina propellrar och batteri, före första flygningen.",
+      "needs": [
+        "En ArduCopter- eller QuadPlane-farkost"
+      ]
+    },
+    "tuning": {
+      "what": "De viktigaste inställningsreglagen: hur skarpt och hur mjukt farkosten flyger.",
+      "needs": [
+        "En ansluten farkost"
+      ]
+    },
+    "tuningExt": {
+      "what": "Varje hastighets- och vinkelreglerförstärkning, sida vid sida.",
+      "needs": [
+        "En ansluten farkost"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Live-grafer över vad farkosten fick i uppdrag att göra mot vad den gjorde, medan du ställer in.",
+      "needs": [
+        "En ansluten farkost"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Hitta motorbrusfrekvenserna i en flyglogg och ställ in det harmoniska notch-filtret för att ta bort dem.",
+      "needs": [
+        "En ArduPilot-flyglogg (.bin) med batchsampling"
+      ]
+    }
+  }
+}

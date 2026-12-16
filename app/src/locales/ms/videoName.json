@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Nama dan kenderaan",
+  "name": "Nama strim",
+  "namePlaceholder": "cth. Kamera perut",
+  "vehicle": "Datang daripada",
+  "auto": "Tentukan sendiri",
+  "autoIs": "Tentukan sendiri ({{name}})",
+  "none": "Tiada kenderaan",
+  "how": {
+    "user": "Anda memilih kenderaan ini",
+    "link": "Kamera pautan langsung ini",
+    "address": "Dihantar dari alamat kenderaan ini",
+    "only": "Satu-satunya kenderaan yang disambungkan"
+  },
+  "url": "Alamat",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD memaparkan {{hud}}, kenderaan aktif, di atas video daripada {{video}}.",
+  "hudOtherClick": "Klik untuk menjadikan {{video}} aktif.",
+  "noCameraHelp": "{{hud}} tiada kamera, jadi video kekal pada yang terakhir.",
+  "noCamera": "tiada kamera"
+}

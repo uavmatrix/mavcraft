@@ -1,0 +1,10 @@
+{
+  "title": "Buka file",
+  "what": "Log telemetri (.tlog), log penerbangan (.bin, .ulg), dan misi (.plan, .waypoints) terbuka di sini saat Anda mengkliknya dua kali: log di Tinjau log, misi di Rencana.",
+  "makeDefault": "Aplikasi bawaan untuk log",
+  "choose": "Pilih…",
+  "windowsHelp": "Windows hanya membiarkan Anda yang mengubah aplikasi bawaan. Di halaman yang terbuka, pilih {{name}} untuk .tlog, .bin, dan .ulg. Atau klik kanan log › Buka dengan › {{name}}, lalu centang Selalu.",
+  "macHelp": "Di Finder, pilih file .tlog lalu tekan ⌘I. Di bawah Buka dengan, pilih {{name}}, lalu Ubah Semua. Lakukan hal yang sama untuk .bin dan .ulg.",
+  "linuxHelp": "Klik kanan file .tlog › Buka Dengan › {{name}}, lalu atur sebagai bawaan (paket .deb atau .rpm yang terpasang).",
+  "notWhileArmed": "{{name}} tidak dibuka saat wahana di-arm. Buka dari Alat › Log atau Rencana setelah mendarat."
+}

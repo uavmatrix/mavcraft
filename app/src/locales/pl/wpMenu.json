@@ -1,0 +1,18 @@
+{
+  "addHere": "Dodaj punkt trasy tutaj",
+  "addHereHint": "Na końcu planu; Zapisz go wysyła",
+  "edit": "Edytuj",
+  "editHint": "Otwiera jego wiersz w tabeli misji",
+  "editInPlan": "Edytuj w Planie",
+  "altitude": "Wysokość",
+  "set": "Ustaw",
+  "type": "Zmień typ",
+  "insertBefore": "Wstaw punkt trasy przed",
+  "insertAfter": "Wstaw punkt trasy po",
+  "moveEarlier": "Przesuń wcześniej",
+  "moveLater": "Przesuń później",
+  "flyFromHere": "Leć misją od tego miejsca",
+  "flyFromHereHint": "Ustawia to jako bieżący element pojazdu",
+  "writeFirst": "Najpierw Zapisz lub Odczytaj plan: pojazd może mieć inny",
+  "delete": "Usuń"
+}

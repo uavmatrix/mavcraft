@@ -1,0 +1,116 @@
+{
+  "lead": "Startvärden för en ny multikopter, utifrån propellerstorlek och batteri: gyro- och hastighetsfilter, accelerationsgränser, dragkraftskurva och batterispänningar. Ställ in dessa före första svävningen och flyg sedan autotune. Bocka för de du vill ändra; inget skickas förrän du granskat och skrivit.",
+  "leadQuadPlane": "Startvärden för en QuadPlanes lyftmotorer (Q_A_- och Q_M_-värden), utifrån propellerstorlek och batteri. Ställ in dessa före första VTOL-svävningen. Bocka för de du vill ändra; inget skickas förrän du granskat och skrivit.",
+  "notMulti": "Starttjusteringen gäller ArduPilot-multikoptrar och QuadPlanes. Den här farkosten har inget av de värden den ställer in.",
+  "inch": "in",
+  "in": {
+    "prop": "Propellerstorlek",
+    "cells": "Battericeller",
+    "chemistry": "Batterityp",
+    "cellVolts": "Cell full / tom",
+    "cellMax": "Cellspänning när full",
+    "cellMin": "Cellspänning när tom",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "linjär dragkraft, PWM 1100–1940 µs",
+    "safety": "Ställ också in batteri-failsafe och ett grundläggande staket"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-jon",
+    "custom": "Anpassad"
+  },
+  "err": {
+    "prop": "Propellerstorleken måste vara mellan 1 och 80 tum.",
+    "cells": "Antalet celler måste vara ett heltal från 1 till 24.",
+    "cellMax": "Fullcellspänningen måste vara mellan 3,5 och 4,5 V.",
+    "cellMin": "Tomcellspänningen måste vara mellan 2,5 och 3,8 V.",
+    "cellOrder": "Tomcellspänningen måste vara under den fulla.",
+    "cellGap": "Full- och tomcellspänningarna ligger för nära varandra: armeringsspänningen skulle ligga över ett fullt batteri."
+  },
+  "col": {
+    "param": "Värde",
+    "vehicle": "Farkost",
+    "suggested": "Föreslaget",
+    "change": "Ändring"
+  },
+  "group": {
+    "filters": "Filter",
+    "accel": "Accelerationsgränser",
+    "motors": "Motorer och dragkraft",
+    "battery": "Batteri",
+    "safety": "Failsafe och staket"
+  },
+  "p": {
+    "gyroFilter": "Gyrofilter",
+    "accelFilter": "Accelerometerfilter",
+    "rollFltt": "Rollhastighetens målfilter",
+    "rollFltd": "Rollhastighetens D-termfilter",
+    "rollFlte": "Rollhastighetens felfilter",
+    "pitchFltt": "Pitchhastighetens målfilter",
+    "pitchFltd": "Pitchhastighetens D-termfilter",
+    "pitchFlte": "Pitchhastighetens felfilter",
+    "yawFltt": "Girhastighetens målfilter",
+    "yawFltd": "Girhastighetens D-termfilter",
+    "yawFlte": "Girhastighetens felfilter",
+    "rollFilt": "Rollhastighetsfilter",
+    "pitchFilt": "Pitchhastighetsfilter",
+    "yawFilt": "Girhastighetsfilter",
+    "accelRoll": "Maximal rollacceleration",
+    "accelPitch": "Maximal pitchacceleration",
+    "accelYaw": "Maximal girhastighetsacceleration",
+    "acroYawP": "Acro-girhastighetens förstärkning",
+    "acroYRate": "Acro-girhastighet",
+    "thrMixMan": "Gasblandning i manuella lägen",
+    "thrustExpo": "Dragkraftskurvans expo",
+    "thrustHover": "Svävningsdragkraft",
+    "pwmMin": "Motor-PWM min",
+    "pwmMax": "Motor-PWM max",
+    "batVoltMax": "Batterispänning för full dragkraftsskalning (max)",
+    "batVoltMin": "Batterispänning för dragkraftsskalning (min)",
+    "battArm": "Lägsta spänning för armering",
+    "battLow": "Låg batterispänning",
+    "battCrit": "Kritisk batterispänning",
+    "fsLowAct": "Åtgärd vid lågt batteri",
+    "fsCrtAct": "Åtgärd vid kritiskt batteri",
+    "fenceEnable": "Staket",
+    "fenceType": "Staketyper",
+    "fenceAction": "Åtgärd vid staketbrott",
+    "fenceAltMax": "Staketets maxhöjd",
+    "fenceRadius": "Staketets radie",
+    "acczP": "Vertikal acceleration P",
+    "acczI": "Vertikal acceleration I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Landa"
+    },
+    "fenceEnable": {
+      "1": "på"
+    },
+    "fenceType": {
+      "7": "höjd, cirkel, polygon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, annars RTL, annars Landa"
+    }
+  },
+  "already": "Redan satt",
+  "allSet": "Farkosten har redan dessa värden.",
+  "picked_one": "{{count}} av {{total}} ändringar bockade",
+  "picked_other": "{{count}} av {{total}} ändringar bockade",
+  "reviewWrite_one": "Granska och skriv {{count}} värde",
+  "reviewWrite_other": "Granska och skriv {{count}} värden",
+  "next": "Efter skrivning",
+  "step1": "Sväva i AltHold eller Loiter i en minut så att farkosten lär sig sin svävningsdragkraft (Stabilize lär sig den inte). Håll utkik efter oscillation och landa om den skakar.",
+  "step2": "Landa och avväpna, höj sedan gasblandningen till 0,5 och ställ in regulatorn för vertikal acceleration utifrån den inlärda svävningsdragkraften.",
+  "hoverNow": "Inlärd svävningsdragkraft: {{value}}",
+  "step3": "Ställ in det harmoniska notch-filtret från en flygloggfil:",
+  "step4": "Flyg autotune på varje axel och kontrollera sedan resultatet i tuningsgrafen.",
+  "source": "Från ArduPilots tuningguide (Setting the Aircraft Up for Tuning). Dessa är startpunkter för en typisk ram; kontrollera varje värde innan du flyger.",
+  "step1Q": "Sväva i QHOVER eller QLOITER i en minut så att farkosten lär sig sin VTOL-svävningsdragkraft. Håll utkik efter oscillation och landa om den skakar.",
+  "step4Q": "Flyg QAUTOTUNE på varje axel för att ställa in lyftregulatorn, kontrollera sedan resultatet i tuningsgrafen."
+}

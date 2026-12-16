@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Näytä kartta tasona (2D) tai 3D-maastolla",
+  "camera": {
+    "free": "Vapaa",
+    "follow": "Seuraa",
+    "chase": "Takaa-ajo",
+    "pilot": "Lentäjä",
+    "top": "Ylhäältä"
+  },
+  "cameraHelp": {
+    "free": "Liikuta kameraa itse",
+    "follow": "Liikkuu ajoneuvon mukana asettamastasi kulmasta",
+    "chase": "Ajoneuvon takana, katsoen minne se lentää",
+    "pilot": "Ajoneuvosta, katsoen eteenpäin",
+    "top": "Suoraan alas ajoneuvon yllä"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Tasot",
+  "layersTitle": "3D-näkymän asetukset: maasto, rakennukset ja avaimet",
+  "chip": "Maasto ×{{x}} · Rakennukset: {{b}}",
+  "buildingsShort": {
+    "none": "ei mitään",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} maanpinnasta",
+  "tilt": "kallistus {{v}}°",
+  "north": "Käännä näkymä pohjoiseen",
+  "zoomIn": "Lähennä",
+  "zoomOut": "Loitonna",
+  "dragHint": "Vedä nastoja ylös tai alas korkeuden asettamiseksi · Shift-vedä siirtääksesi · Napsauta lisätäksesi",
+  "loading": "Ladataan 3D…",
+  "noWebgl": "3D-näkymä tarvitsee WebGL:n, jota tämä tietokone ei tarjoa.",
+  "back2d": "Takaisin 2D:hen",
+  "problem": {
+    "terrainKey": "Cesium World Terrain tarvitsee avaimesi: näytetään ilmainen maasto",
+    "buildingsKey": "Rakennukset tarvitsevat avaimesi: lisää se kohdassa Kartta › 3D-näkymä",
+    "terrainFailed": "Maastolähde ei vastannut: näytetään ilmainen maasto",
+    "buildingsFailed": "Rakennukset eivät latautuneet: tarkista avaimesi kohdassa Kartta › 3D-näkymä"
+  },
+  "leg": "Osuus {{from}} → {{to}} kulkee {{clear}} päästä kohteen {{what}} yli (min {{min}}).",
+  "what": {
+    "terrain": "maanpinta",
+    "building": "rakennukset"
+  },
+  "fix": "Nosta WP {{seq}} arvoon {{z}}",
+  "more": "+{{count}} lisää",
+  "clearBadge": "{{v}} vapaana",
+  "clearBadgeTitle": "Tämä osuus tulee lähemmäs kuin vähimmäisvälys maahan tai rakennuksiin",
+  "usageWarn": "Google 3D: {{used}} / {{limit}} istuntoa tässä kuussa",
+  "section": "3D-näkymä",
+  "sectionHelp": "Oletuksena ilmainen: karttasi asetetaan sovelluksen jo käyttämän korkeusmallin päälle. Rakennukset tarvitsevat oman avaimen.",
+  "terrain": "Maasto (maanpinnan muoto)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Ilmainen · oletus · välimuistissa ja toimii offline-tilassa",
+    "cesium": "Tarvitsee Cesium ion -tokenin"
+  },
+  "exaggeration": "Liioittelu",
+  "exaggerationHelp": "Piirtää mäet korkeammiksi, jotta maanpintaa on helpompi lukea. Numeroina ilmoitetut korkeudet pysyvät oikeina.",
+  "buildings": "Rakennukset ja 3D-pinta",
+  "buildingsName": {
+    "none": "Ei mitään",
+    "osm": "OSM-rakennukset",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Tasainen kartta maaston päällä",
+    "osm": "Harmaita laatikoita maailmanlaajuisesti · Cesium ion -token",
+    "google": "Tekstuuroitu kaupunki- ja maastoverkko · Google Maps -avaimesi · vain 3D-kartta, ei HUD:in takana"
+  },
+  "freeTier": "Ilmainen taso",
+  "paidByYou": "Sinun maksamasi",
+  "keys": "Avaimesi",
+  "cesiumKey": "Cesium ion -token",
+  "googleKey": "Google Maps Platform -avain",
+  "cesiumHelp": "Cesiumin Community-paketti on ilmainen henkilökohtaiseen ja ei-kaupalliseen käyttöön. Yritykset tarvitsevat Cesiumin kaupallisen paketin.",
+  "googleHelp": "Google laskuttaa omaa tiliäsi. Ota avaimelle käyttöön Map Tiles API. Yksi karttaistunto kestää enintään 3 h. Google-laatat striimataan vain, eikä niitä koskaan tallenneta offline-käyttöön.",
+  "paste": "Liitä avain",
+  "test": "Testaa",
+  "save": "Tallenna",
+  "remove": "Poista",
+  "result": {
+    "ok": "toimii",
+    "bad": "hylätty",
+    "offline": "ei vastausta"
+  },
+  "keychain": "Avaimet pysyvät tämän tietokoneen avainnipussa ja menevät vain Cesiumille tai Googlelle, ei koskaan UAVmatrixille.",
+  "session": "Tässä tietokoneessa ei ole avainnippua: avain säilytetään, kunnes sovellus suljetaan.",
+  "usage": "Tässä kuussa (tältä tietokoneelta)",
+  "usageLine": "{{google}} Google-istuntoa · {{ion}} Cesium ion -latausta",
+  "limit": "Kuukausittainen Google-istuntobudjettini",
+  "warn": "Varoita, kun ylitän 80 % budjetista"
+}

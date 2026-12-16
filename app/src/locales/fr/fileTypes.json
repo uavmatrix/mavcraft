@@ -1,0 +1,10 @@
+{
+  "title": "Fichiers ouverts",
+  "what": "Les journaux de télémétrie (.tlog), journaux de vol (.bin, .ulg) et missions (.plan, .waypoints) s’ouvrent ici en double-cliquant : journaux dans Analyse de journal, missions dans Plan.",
+  "makeDefault": "Application par défaut pour les journaux",
+  "choose": "Choisir…",
+  "windowsHelp": "Windows ne laisse que vous changer l’application par défaut. Dans la page qui s’ouvre, choisissez {{name}} pour .tlog, .bin et .ulg. Ou faites un clic droit sur un journal › Ouvrir avec › {{name}}, et cochez Toujours.",
+  "macHelp": "Dans le Finder, sélectionnez un fichier .tlog et appuyez sur ⌘I. Sous Ouvrir avec, choisissez {{name}}, puis Tout modifier. Faites de même pour .bin et .ulg.",
+  "linuxHelp": "Clic droit sur un fichier .tlog › Ouvrir avec › {{name}}, et définissez-le comme application par défaut (paquet .deb ou .rpm installé).",
+  "notWhileArmed": "{{name}} n’a pas été ouvert pendant que le véhicule est armé. Ouvrez-le depuis Outils › Journaux ou Plan après l’atterrissage."
+}

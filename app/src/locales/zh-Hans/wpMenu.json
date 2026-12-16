@@ -1,0 +1,18 @@
+{
+  "addHere": "在此添加航点",
+  "addHereHint": "添加到计划末尾；写入即可发送",
+  "edit": "编辑",
+  "editHint": "在任务表中打开其所在行",
+  "editInPlan": "在计划中编辑",
+  "altitude": "高度",
+  "set": "设置",
+  "type": "更改类型",
+  "insertBefore": "在之前插入航点",
+  "insertAfter": "在之后插入航点",
+  "moveEarlier": "前移",
+  "moveLater": "后移",
+  "flyFromHere": "从此处开始执行任务",
+  "flyFromHereHint": "将其设为飞行器的当前项",
+  "writeFirst": "请先写入或读取计划：飞行器上可能保存着另一份计划",
+  "delete": "删除"
+}

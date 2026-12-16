@@ -1,0 +1,23 @@
+{
+  "camera": "Camera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Naam en voertuig",
+  "name": "Streamnaam",
+  "namePlaceholder": "bijv. Buikcamera",
+  "vehicle": "Komt van",
+  "auto": "Automatisch bepalen",
+  "autoIs": "Automatisch bepalen ({{name}})",
+  "none": "Geen voertuig",
+  "how": {
+    "user": "Jij hebt dit voertuig gekozen",
+    "link": "Camera van deze directe verbinding",
+    "address": "Verzonden vanaf het adres van dit voertuig",
+    "only": "Het enige verbonden voertuig"
+  },
+  "url": "Adres",
+  "hud": "HUD",
+  "hudOtherHelp2": "De HUD toont {{hud}}, het actieve voertuig, over video van {{video}}.",
+  "hudOtherClick": "Klik om {{video}} actief te maken.",
+  "noCameraHelp": "{{hud}} heeft geen camera, dus de video blijft op de laatste.",
+  "noCamera": "geen camera"
+}

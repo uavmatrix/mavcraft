@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Tắt",
+    "ardupilotOnly": "Chỉ ArduPilot",
+    "heliOnly": "Chỉ trực thăng",
+    "notOnHeli": "Không có trên trực thăng",
+    "copterOnly": "Chỉ copter",
+    "subOnly": "Chỉ ArduSub",
+    "planeOnly": "Chỉ máy bay",
+    "quadPlaneOnly": "Chỉ QuadPlane",
+    "noCanPort": "Không có cổng CAN",
+    "noWifiModule": "Không tìm thấy module",
+    "notInFirmware": "Không có trong firmware",
+    "notForVehicle": "Không dành cho phương tiện này",
+    "mspBoard": "Không dành cho INAV hoặc Betaflight",
+    "bfUntested": "Hiện chỉ INAV"
+  },
+  "why": {
+    "noVehicle": "Chưa kết nối phương tiện nào. Hãy kết nối một phương tiện và trang này sẽ mở với các cài đặt của nó.",
+    "ardupilotOnly": "Đây là tính năng của ArduPilot. Phương tiện đang kết nối chạy PX4, không có tính năng này.",
+    "heliOnly": "Các trang này dành cho trực thăng truyền thống chạy firmware ArduCopter heli. Phương tiện đang kết nối không phải loại này.",
+    "notOnHeli": "Firmware trực thăng không có tính năng này. Tốc độ rotor và đuôi được thiết lập trên các trang của trực thăng.",
+    "copterOnly": "Chỉ ArduCopter có tính năng này. Phương tiện đang kết nối thuộc loại khác.",
+    "subOnly": "Các cài đặt này dành cho ArduSub (phương tiện dưới nước). Phương tiện đang kết nối không phải tàu ngầm.",
+    "planeOnly": "Chỉ ArduPlane có tính năng này. Phương tiện đang kết nối thuộc loại khác.",
+    "quadPlaneOnly": "Dành cho máy bay có động cơ nâng VTOL (QuadPlane, tiltrotor hoặc tailsitter). VTOL đang tắt trên máy bay này: hãy bật Q_ENABLE và khởi động lại để thiết lập.",
+    "noCanPort": "Bộ điều khiển bay không có cổng CAN, nên không có bus CAN để thiết lập.",
+    "noWifiModule": "Không nghe thấy module telemetry WiFi trên phương tiện này. Trang mở khi một module ESP8266 hoặc ESP32 chạy MavESP8266 (hoặc DroneBridge) phản hồi: nối nó vào cổng telemetry đặt thành MAVLink, cùng tốc độ baud với module, rồi kết nối qua nó hoặc qua đường khác.",
+    "notInFirmware": "Firmware trên bộ điều khiển bay này được build mà không có driver này. Các board ít bộ nhớ flash bỏ bớt một số driver; một bản build firmware tùy chỉnh có thể thêm lại.",
+    "notForVehicle": "Mục này không áp dụng cho phương tiện đang kết nối.",
+    "mspBoard": "Trang này thiết lập phương tiện ArduPilot và PX4. Board đang kết nối chạy INAV hoặc Betaflight: MavCraft hiển thị dữ liệu bay và thiết lập chế độ bay của nó (Setup › Modes), khung và mixer (Setup › Frame), hiệu chuẩn gia tốc kế và la bàn (Setup › Accelerometer, Compass), cổng nối tiếp (Setup › Ports), bộ thu (Setup › Radio), PID và tốc độ (Setup › Tuning), thử động cơ (Setup › Motors) và, trên INAV, servo (Setup › Servos) và bố cục OSD (Setup › OSD) qua MSP. Hiện tại hãy thiết lập phần còn lại trong INAV Configurator hoặc Betaflight Configurator.",
+    "bfUntested": "MavCraft thiết lập mục này trên board INAV. Hiện chưa có cho Betaflight: trình mô phỏng của Betaflight được build mà không có nó, nên MavCraft chưa thể kiểm thử. Hiện hãy dùng Betaflight Configurator cho mục này."
+  },
+  "needsTitle": "Bạn cần",
+  "whyTitle": "Vì sao không khả dụng",
+  "connect": "Kết nối phương tiện",
+  "enable": "Bật",
+  "enabled": "Đã đặt {{param}}. Khởi động lại phương tiện để hoàn tất.",
+  "reboot": "Khởi động lại phương tiện",
+  "rebootConfirm": "Nhấn lần nữa để khởi động lại",
+  "open": "Mở {{page}}",
+  "offLead": "Đang tắt trên phương tiện này. Bật bên dưới.",
+  "pages": {
+    "frame": {
+      "what": "Cho bộ điều khiển bay biết nó đang bay gì: lớp khung và cách bố trí động cơ, cùng cách lắp bộ điều khiển bay.",
+      "needs": [
+        "Một phương tiện đang kết nối"
+      ]
+    },
+    "modes": {
+      "what": "Chọn chế độ bay cho từng vị trí của công tắc chế độ trên tay điều khiển.",
+      "needs": [
+        "Một phương tiện đang kết nối",
+        "Tay điều khiển có công tắc 3 hoặc 6 vị trí trên một kênh rảnh"
+      ]
+    },
+    "accel": {
+      "what": "Hiệu chuẩn gia tốc kế bằng cách giữ phương tiện ở sáu tư thế, rồi cân bằng nó.",
+      "needs": [
+        "Một phương tiện đang kết nối trên băng thử"
+      ]
+    },
+    "compass": {
+      "what": "Hiệu chuẩn la bàn bằng cách xoay phương tiện theo mọi hướng, và chọn la bàn nào bộ điều khiển bay dùng trước.",
+      "needs": [
+        "Một phương tiện đang kết nối, tránh kim loại và nam châm"
+      ]
+    },
+    "compassmot": {
+      "what": "Đo mức dòng động cơ làm nhiễu la bàn, và để bộ điều khiển bay bù lại khi đang bay.",
+      "needs": [
+        "Một phương tiện ArduCopter",
+        "Cánh quạt lắp vào và phương tiện được buộc chặt",
+        "Một cảm biến dòng trên pin"
+      ]
+    },
+    "radio": {
+      "what": "Hiệu chuẩn cần và công tắc trên tay điều khiển RC để bộ điều khiển bay đọc được toàn bộ phạm vi.",
+      "needs": [
+        "Một phương tiện đang kết nối",
+        "Một bộ thu RC nối với bộ điều khiển bay"
+      ]
+    },
+    "joystick": {
+      "what": "Bay bằng tay cầm hoặc joystick trên máy tính này thay cho, hoặc cùng với, tay điều khiển RC.",
+      "needs": [
+        "Một joystick hoặc tay cầm cắm vào máy tính này"
+      ]
+    },
+    "motors": {
+      "what": "Quay từng động cơ riêng để kiểm tra thứ tự và chiều quay.",
+      "needs": [
+        "Một phương tiện đang kết nối",
+        "Tháo cánh quạt"
+      ]
+    },
+    "vtol": {
+      "what": "Cho biết máy bay có cất cánh thẳng đứng hay không. Có sẽ bật động cơ nâng VTOL (Q_ENABLE).",
+      "needs": [
+        "Một phương tiện ArduPlane"
+      ]
+    },
+    "loopRate": {
+      "what": "Đặt tần suất bộ điều khiển bay chạy vòng điều khiển. QuadPlane cần ít nhất 100 Hz; 300 Hz là mặc định.",
+      "needs": [
+        "Một QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Chuẩn bị QuadPlane chưa tinh chỉnh cho lần giữ độ cao đầu tiên: giá trị ga an toàn và danh sách kiểm tra bay ngắn.",
+      "needs": [
+        "Một QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Cho bộ điều khiển bay tự tinh chỉnh độ lợi tốc độ VTOL khi đang bay, từ một công tắc RC.",
+      "needs": [
+        "Một QuadPlane",
+        "Một công tắc 2 hoặc 3 vị trí rảnh trên tay điều khiển"
+      ]
+    },
+    "rtl": {
+      "what": "Đặt độ cao máy bay bay về nhà khi Return (RTL), và cách QuadPlane hạ cánh khi tới nơi.",
+      "needs": [
+        "Một phương tiện ArduPlane"
+      ]
+    },
+    "esc": {
+      "what": "Hiệu chuẩn dải ga của ESC và chọn giao thức động cơ.",
+      "needs": [
+        "Một phương tiện đang kết nối",
+        "Tháo cánh quạt"
+      ]
+    },
+    "failsafe": {
+      "what": "Phương tiện làm gì khi mất tín hiệu điều khiển, liên kết trạm mặt đất hoặc pin.",
+      "needs": [
+        "Một phương tiện đang kết nối"
+      ]
+    },
+    "arming": {
+      "what": "Các kiểm tra mà bộ điều khiển bay chạy trước khi cho phép bạn arm.",
+      "needs": [
+        "Một phương tiện đang kết nối"
+      ]
+    },
+    "heliSwash": {
+      "what": "Thiết lập servo đĩa nghiêng và dải bước chung của trực thăng truyền thống.",
+      "needs": [
+        "Firmware heli của ArduCopter",
+        "Một trực thăng đĩa nghiêng"
+      ]
+    },
+    "heliRotor": {
+      "what": "Thiết lập điều khiển tốc độ rotor của trực thăng truyền thống: đường cong ga hoặc bộ điều tốc, thời gian khởi động và độ tăng.",
+      "needs": [
+        "Firmware heli của ArduCopter"
+      ]
+    },
+    "heliTail": {
+      "what": "Thiết lập đuôi của trực thăng truyền thống: servo hoặc động cơ truyền động trực tiếp, và chiều quay.",
+      "needs": [
+        "Firmware heli của ArduCopter",
+        "Một trực thăng một rotor"
+      ]
+    },
+    "tracker": {
+      "what": "Thiết lập bộ theo dõi ăng-ten: đầu xoay ngang và dọc trên mặt đất giữ ăng-ten định hướng hướng về drone.",
+      "needs": [
+        "Bộ theo dõi chạy firmware ArduPilot AntennaTracker",
+        "Một kết nối tới bộ theo dõi (USB, radio hoặc UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Truyền hiệu chỉnh RTK từ máy chủ NTRIP hoặc trạm gốc của bạn đến GPS của phương tiện, để đạt độ chính xác centimet.",
+      "needs": [
+        "Tài khoản NTRIP hoặc một GPS trạm gốc kết nối với máy tính này",
+        "Một GPS hỗ trợ RTK trên phương tiện"
+      ]
+    },
+    "serial": {
+      "what": "Chọn mỗi cổng nối tiếp trên bộ điều khiển bay giao tiếp với gì: telemetry, GPS, cảm biến khoảng cách, telemetry ESC và nhiều hơn nữa.",
+      "needs": [
+        "Một phương tiện ArduPilot"
+      ]
+    },
+    "battery": {
+      "what": "Thiết lập bộ giám sát pin để điện áp, dòng và dung lượng đúng, và hiệu chuẩn chúng với một đồng hồ đo.",
+      "needs": [
+        "Một mô-đun nguồn hoặc pin thông minh nối với bộ điều khiển bay"
+      ]
+    },
+    "servos": {
+      "what": "Chọn mỗi đầu ra điều khiển gì (động cơ, servo, kích hoạt camera, rơ-le) cùng dải và chiều của nó.",
+      "needs": [
+        "Một phương tiện ArduPilot"
+      ]
+    },
+    "airspeed": {
+      "what": "Thiết lập và hiệu chuẩn cảm biến tốc độ không khí (ống pitot) cho máy bay và VTOL.",
+      "needs": [
+        "Một cảm biến tốc độ không khí qua I2C, CAN hoặc chân analog"
+      ]
+    },
+    "rangefinder": {
+      "what": "Thiết lập cảm biến khoảng cách hướng xuống hoặc hướng trước (lidar, sonar, radar) và kiểm tra số đọc trực tiếp.",
+      "needs": [
+        "Một cảm biến khoảng cách nối qua cổng nối tiếp, I2C hoặc CAN"
+      ]
+    },
+    "flow": {
+      "what": "Thiết lập cảm biến luồng quang để phương tiện giữ vị trí được mà không cần GPS.",
+      "needs": [
+        "Một cảm biến luồng quang",
+        "Một cảm biến khoảng cách hướng xuống"
+      ]
+    },
+    "gimbal": {
+      "what": "Thiết lập gimbal camera: loại, giới hạn góc và điều khiển RC.",
+      "needs": [
+        "Một gimbal trên cổng nối tiếp, CAN hoặc đầu ra servo"
+      ]
+    },
+    "parachute": {
+      "what": "Thiết lập dù cứu hộ: đầu ra hoặc rơ-le kích hoạt nó, lúc nào được phép kích hoạt, công tắc RC, và thử trên mặt đất.",
+      "needs": [
+        "ArduCopter hoặc ArduPlane (PX4: kết thúc bay với đầu ra Parachute)",
+        "Cơ cấu nhả dù trên đầu ra servo hoặc rơ-le"
+      ]
+    },
+    "sub": {
+      "what": "Nút joystick, đèn, góc nghiêng camera và cảm biến rò nước của ArduSub.",
+      "needs": [
+        "Một phương tiện ArduSub"
+      ]
+    },
+    "transponder": {
+      "what": "Thiết lập bộ phát hoặc bộ thu ADS-B: callsign, địa chỉ ICAO, squawk và những gì được gửi đi.",
+      "needs": [
+        "Một bộ phát hoặc bộ thu ADS-B nối với cổng nối tiếp"
+      ]
+    },
+    "remoteid": {
+      "what": "Thiết lập phát Remote ID: vị trí người điều khiển, ID và kiểm tra arm, theo yêu cầu của nhiều quốc gia.",
+      "needs": [
+        "Một module Remote ID, hoặc board đã có sẵn Remote ID",
+        "Firmware được build với Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Bố trí màn hình hiển thị trên màn hình (OSD) được vẽ đè lên video FPV.",
+      "needs": [
+        "Chip OSD trên board, hoặc một hệ thống video MSP DisplayPort"
+      ]
+    },
+    "wifi": {
+      "what": "Thiết lập module telemetry WiFi ESP8266 hoặc ESP32: mạng riêng hoặc mạng để tham gia, mật khẩu, kênh và tốc độ baud nối tiếp.",
+      "needs": [
+        "Một module ESP8266 hoặc ESP32 chạy MavESP8266 hoặc DroneBridge",
+        "Nối với cổng telemetry của bộ điều khiển bay đặt thành MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Tìm thiết bị DroneCAN trên bus CAN, đặt tham số và cập nhật firmware của chúng.",
+      "needs": [
+        "Một bộ điều khiển bay có cổng CAN",
+        "GPS, ESC, cảm biến hoặc nút DroneCAN khác"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Tính bộ lọc, giới hạn và tỷ lệ pin khởi đầu từ cánh quạt và pin của bạn, trước chuyến bay đầu tiên.",
+      "needs": [
+        "Một phương tiện ArduCopter hoặc QuadPlane"
+      ]
+    },
+    "tuning": {
+      "what": "Các núm tinh chỉnh chính: phương tiện bay nhạy hay mềm đến mức nào.",
+      "needs": [
+        "Một phương tiện đang kết nối"
+      ]
+    },
+    "tuningExt": {
+      "what": "Mọi hệ số độ lợi của bộ điều khiển tốc độ và góc, đặt cạnh nhau.",
+      "needs": [
+        "Một phương tiện đang kết nối"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Đồ thị trực tiếp so sánh điều phương tiện được yêu cầu làm với điều nó đã làm, trong khi bạn tinh chỉnh.",
+      "needs": [
+        "Một phương tiện đang kết nối"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Tìm các tần số tiếng ồn động cơ trong nhật ký bay và đặt bộ lọc notch hài để loại bỏ chúng.",
+      "needs": [
+        "Một nhật ký bay ArduPilot (.bin) có lấy mẫu theo lô"
+      ]
+    }
+  }
+}

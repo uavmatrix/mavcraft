@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Désactivé",
+    "ardupilotOnly": "ArduPilot uniquement",
+    "heliOnly": "Hélicoptères uniquement",
+    "notOnHeli": "Pas sur les hélicoptères",
+    "copterOnly": "Copters uniquement",
+    "subOnly": "ArduSub uniquement",
+    "planeOnly": "Avions uniquement",
+    "quadPlaneOnly": "QuadPlanes uniquement",
+    "noCanPort": "Pas de port CAN",
+    "noWifiModule": "Aucun module trouvé",
+    "notInFirmware": "Absent du micrologiciel",
+    "notForVehicle": "Pas pour ce véhicule",
+    "mspBoard": "Pas pour INAV ou Betaflight",
+    "bfUntested": "INAV uniquement pour l’instant"
+  },
+  "why": {
+    "noVehicle": "Aucun véhicule n’est encore connecté. Connectez-en un et cette page s’ouvre avec ses réglages.",
+    "ardupilotOnly": "C’est une fonction d’ArduPilot. Le véhicule connecté tourne sous PX4, qui ne la possède pas.",
+    "heliOnly": "Ces pages sont destinées aux hélicoptères traditionnels qui tournent sous le micrologiciel hélico d’ArduCopter. Le véhicule connecté n’en est pas un.",
+    "notOnHeli": "Le micrologiciel hélicoptère ne l’a pas. La vitesse du rotor et le rotor de queue se règlent sur les pages des hélicoptères.",
+    "copterOnly": "Seul ArduCopter l’a. Le véhicule connecté est d’un autre type.",
+    "subOnly": "Ces réglages sont pour ArduSub (véhicules sous-marins). Le véhicule connecté n’est pas un sous-marin.",
+    "planeOnly": "Seul ArduPlane l’a. Le véhicule connecté est d’un autre type.",
+    "quadPlaneOnly": "Ceci concerne les avions à moteurs de sustentation VTOL (QuadPlanes, tiltrotors, tailsitters). Le VTOL est désactivé sur cet avion : activez Q_ENABLE et redémarrez pour le configurer.",
+    "noCanPort": "Le contrôleur de vol n’a pas de port CAN, donc il n’y a pas de bus CAN à configurer.",
+    "noWifiModule": "Aucun module de télémétrie WiFi n’a été détecté sur ce véhicule. La page s’ouvre lorsqu’un module ESP8266 ou ESP32 exécutant MavESP8266 (ou DroneBridge) répond : reliez-le à un port de télémétrie réglé sur MAVLink, au même débit que le module, et connectez-vous via lui ou par une autre liaison.",
+    "notInFirmware": "Le micrologiciel de ce contrôleur de vol a été compilé sans ce pilote. Les cartes à faible mémoire flash excluent certains pilotes ; une compilation personnalisée peut le réintégrer.",
+    "notForVehicle": "Cela ne s’applique pas au véhicule connecté.",
+    "mspBoard": "Cette page configure les véhicules ArduPilot et PX4. La carte connectée tourne sous INAV ou Betaflight : MavCraft affiche ses données de vol et configure ses modes de vol (Configuration › Modes), son châssis et son mixeur (Configuration › Châssis), la calibration de l’accéléromètre et du compas (Configuration › Accéléromètre, Compas), les ports série (Configuration › Ports), le récepteur (Configuration › Radio), les PID et taux (Configuration › Réglage), le test moteur (Configuration › Moteurs) et, sur INAV, les servos (Configuration › Servos) et la disposition OSD (Configuration › OSD) via MSP. Configurez le reste dans INAV Configurator ou Betaflight Configurator pour l’instant.",
+    "bfUntested": "MavCraft configure ceci sur les cartes INAV. Ce n’est pas encore disponible pour Betaflight : le simulateur de Betaflight est compilé sans, donc MavCraft n’a pas pu être testé avec. Utilisez Betaflight Configurator pour cela pour l’instant."
+  },
+  "needsTitle": "Ce qu’il faut",
+  "whyTitle": "Pourquoi ce n’est pas disponible",
+  "connect": "Connecter un véhicule",
+  "enable": "Activer",
+  "enabled": "{{param}} réglé. Redémarrez le véhicule pour terminer.",
+  "reboot": "Redémarrer le véhicule",
+  "rebootConfirm": "Cliquez à nouveau pour redémarrer",
+  "open": "Ouvrir {{page}}",
+  "offLead": "Désactivé sur ce véhicule. Activez-le ci-dessous.",
+  "pages": {
+    "frame": {
+      "what": "Indiquer au pilote automatique ce qu’il pilote : la classe du châssis et la disposition des moteurs, ainsi que le montage du contrôleur de vol.",
+      "needs": [
+        "Un véhicule connecté"
+      ]
+    },
+    "modes": {
+      "what": "Choisir le mode de vol pour chaque position du sélecteur de mode de votre radio.",
+      "needs": [
+        "Un véhicule connecté",
+        "Une radio avec un sélecteur à 3 ou 6 positions sur un canal libre"
+      ]
+    },
+    "accel": {
+      "what": "Calibrer les accéléromètres en tenant le véhicule dans six positions, puis le mettre à niveau.",
+      "needs": [
+        "Un véhicule connecté sur le banc"
+      ]
+    },
+    "compass": {
+      "what": "Calibrer les compas en faisant tourner le véhicule dans toutes les directions, et choisir le compas que le pilote automatique utilise en premier.",
+      "needs": [
+        "Un véhicule connecté, loin du métal et des aimants"
+      ]
+    },
+    "compassmot": {
+      "what": "Mesurer l’influence du courant moteur sur le compas, et laisser le pilote automatique la corriger en vol.",
+      "needs": [
+        "Un véhicule ArduCopter",
+        "Hélices montées et véhicule attaché",
+        "Un capteur de courant sur la batterie"
+      ]
+    },
+    "radio": {
+      "what": "Calibrer les manches et interrupteurs de votre émetteur RC pour que le pilote automatique lise toute leur course.",
+      "needs": [
+        "Un véhicule connecté",
+        "Un récepteur RC relié au contrôleur de vol"
+      ]
+    },
+    "joystick": {
+      "what": "Piloter avec une manette ou un joystick sur cet ordinateur, à la place d’un émetteur RC ou en plus.",
+      "needs": [
+        "Un joystick ou une manette branché sur cet ordinateur"
+      ]
+    },
+    "motors": {
+      "what": "Faire tourner chaque moteur séparément pour vérifier son ordre et son sens.",
+      "needs": [
+        "Un véhicule connecté",
+        "Hélices retirées"
+      ]
+    },
+    "vtol": {
+      "what": "Indiquer si l’avion décolle verticalement. Oui active ses moteurs de sustentation VTOL (Q_ENABLE).",
+      "needs": [
+        "Un véhicule ArduPlane"
+      ]
+    },
+    "loopRate": {
+      "what": "Régler la fréquence à laquelle le pilote automatique exécute sa boucle de contrôle. Un QuadPlane a besoin d’au moins 100 Hz ; 300 Hz est sa valeur par défaut.",
+      "needs": [
+        "Un QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Préparer un QuadPlane non réglé à son premier stationnement : valeurs de gaz sûres et courte liste de contrôle de vol.",
+      "needs": [
+        "Un QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Laisser le pilote automatique régler les gains de taux VTOL en vol, depuis un interrupteur RC.",
+      "needs": [
+        "Un QuadPlane",
+        "Un interrupteur libre à 2 ou 3 positions sur la radio"
+      ]
+    },
+    "rtl": {
+      "what": "Régler la hauteur à laquelle l’avion vole pour rentrer (RTL), et la manière dont un QuadPlane atterrit à l’arrivée.",
+      "needs": [
+        "Un véhicule ArduPlane"
+      ]
+    },
+    "esc": {
+      "what": "Calibrer la plage de gaz des ESC et choisir le protocole moteur.",
+      "needs": [
+        "Un véhicule connecté",
+        "Hélices retirées"
+      ]
+    },
+    "failsafe": {
+      "what": "Ce que fait le véhicule lorsqu’il perd la radio, la liaison avec la station au sol ou la batterie.",
+      "needs": [
+        "Un véhicule connecté"
+      ]
+    },
+    "arming": {
+      "what": "Les contrôles que le pilote automatique effectue avant de vous laisser armer.",
+      "needs": [
+        "Un véhicule connecté"
+      ]
+    },
+    "heliSwash": {
+      "what": "Configurer les servos du plateau cyclique et la plage de pas collectif d’un hélicoptère traditionnel.",
+      "needs": [
+        "Micrologiciel hélico d’ArduCopter",
+        "Un hélicoptère à plateau cyclique"
+      ]
+    },
+    "heliRotor": {
+      "what": "Configurer la régulation de vitesse du rotor d’un hélicoptère traditionnel : courbe de gaz ou régulateur, durée de montée en régime et rampe.",
+      "needs": [
+        "Micrologiciel hélico d’ArduCopter"
+      ]
+    },
+    "heliTail": {
+      "what": "Configurer le rotor de queue d’un hélicoptère traditionnel : servo ou moteur à entraînement direct, et son sens.",
+      "needs": [
+        "Micrologiciel hélico d’ArduCopter",
+        "Un hélicoptère monorotor"
+      ]
+    },
+    "tracker": {
+      "what": "Configurer une antenne de poursuite : une tête panoramique et inclinable au sol qui garde une antenne directive pointée vers votre drone.",
+      "needs": [
+        "Un tracker exécutant le micrologiciel ArduPilot AntennaTracker",
+        "Une liaison avec le tracker (USB, radio ou UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Envoyer les corrections RTK d’un caster NTRIP ou de votre propre station de base vers le GPS du véhicule, pour une précision centimétrique.",
+      "needs": [
+        "Un compte NTRIP ou un GPS de base connecté à cet ordinateur",
+        "Un GPS compatible RTK sur le véhicule"
+      ]
+    },
+    "serial": {
+      "what": "Choisir à quoi sert chaque port série du contrôleur de vol : télémétrie, GPS, télémètre, télémétrie ESC et plus.",
+      "needs": [
+        "Un véhicule ArduPilot"
+      ]
+    },
+    "battery": {
+      "what": "Configurer le moniteur de batterie pour que la tension, le courant et la capacité soient justes, et les calibrer avec un appareil de mesure.",
+      "needs": [
+        "Un module de puissance ou une batterie intelligente reliée au contrôleur de vol"
+      ]
+    },
+    "servos": {
+      "what": "Choisir ce que chaque sortie pilote (moteurs, servos, déclencheur de caméra, relais) ainsi que sa plage et son sens.",
+      "needs": [
+        "Un véhicule ArduPilot"
+      ]
+    },
+    "airspeed": {
+      "what": "Configurer et calibrer un capteur de vitesse air (tube de Pitot) pour les avions et VTOL.",
+      "needs": [
+        "Un capteur de vitesse air en I2C, CAN ou sur une broche analogique"
+      ]
+    },
+    "rangefinder": {
+      "what": "Configurer un capteur de distance vers le bas ou vers l’avant (lidar, sonar, radar) et vérifier sa lecture en direct.",
+      "needs": [
+        "Un télémètre relié à un port série, en I2C ou en CAN"
+      ]
+    },
+    "flow": {
+      "what": "Configurer un capteur de flux optique pour que le véhicule puisse tenir sa position sans GPS.",
+      "needs": [
+        "Un capteur de flux optique",
+        "Un télémètre vers le bas"
+      ]
+    },
+    "gimbal": {
+      "what": "Configurer un cardan de caméra : son type, ses limites d’angle et sa commande RC.",
+      "needs": [
+        "Un cardan sur un port série, en CAN ou sur les sorties servo"
+      ]
+    },
+    "parachute": {
+      "what": "Configurer un parachute de récupération : la sortie ou le relais qui le déclenche, quand il peut se déclencher, un interrupteur RC, et un test au sol.",
+      "needs": [
+        "ArduCopter ou ArduPlane (PX4 : terminaison de vol avec une sortie Parachute)",
+        "Un largage de parachute sur une sortie servo ou un relais"
+      ]
+    },
+    "sub": {
+      "what": "Boutons de manette, lumières, inclinaison caméra et détecteur de fuite d’ArduSub.",
+      "needs": [
+        "Un véhicule ArduSub"
+      ]
+    },
+    "transponder": {
+      "what": "Configurer un transpondeur ou récepteur ADS-B : indicatif, adresse ICAO, code squawk et ce qu’il émet.",
+      "needs": [
+        "Un transpondeur ou récepteur ADS-B relié à un port série"
+      ]
+    },
+    "remoteid": {
+      "what": "Configurer la diffusion Remote ID : position de l’opérateur, identifiants et contrôles d’armement, comme l’exigent de nombreux pays.",
+      "needs": [
+        "Un module Remote ID, ou une carte avec Remote ID intégré",
+        "Micrologiciel compilé avec Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Organiser l’affichage à l’écran superposé à la vidéo FPV.",
+      "needs": [
+        "Une puce OSD sur la carte, ou un système vidéo MSP DisplayPort"
+      ]
+    },
+    "wifi": {
+      "what": "Configurer un module de télémétrie WiFi ESP8266 ou ESP32 : son propre réseau ou un réseau à rejoindre, son mot de passe, son canal et son débit série.",
+      "needs": [
+        "Un module ESP8266 ou ESP32 exécutant MavESP8266 ou DroneBridge",
+        "Relié à un port de télémétrie du contrôleur de vol réglé sur MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Trouver les appareils DroneCAN sur le bus CAN, régler leurs paramètres et mettre à jour leur micrologiciel.",
+      "needs": [
+        "Un contrôleur de vol avec un port CAN",
+        "Un GPS, des ESC, des capteurs ou d’autres nœuds DroneCAN"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Calculer les filtres, limites et échelle batterie de départ à partir de vos hélices et de votre batterie, avant le premier vol.",
+      "needs": [
+        "Un véhicule ArduCopter ou QuadPlane"
+      ]
+    },
+    "tuning": {
+      "what": "Les principaux réglages : à quel point le véhicule vole nerveusement ou souplement.",
+      "needs": [
+        "Un véhicule connecté"
+      ]
+    },
+    "tuningExt": {
+      "what": "Tous les gains des régulateurs de taux et d’angle, côte à côte.",
+      "needs": [
+        "Un véhicule connecté"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Graphiques en direct de ce que le véhicule a reçu comme consigne face à ce qu’il a fait, pendant le réglage.",
+      "needs": [
+        "Un véhicule connecté"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Trouver les fréquences de bruit moteur dans un journal de vol et régler le filtre notch harmonique pour les supprimer.",
+      "needs": [
+        "Un journal de vol ArduPilot (.bin) avec échantillonnage par lots"
+      ]
+    }
+  }
+}

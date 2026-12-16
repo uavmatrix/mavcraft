@@ -9,5 +9,7 @@
   "downloading": "Downloaden…",
   "downloadingPct": "Downloaden… {{pct}}%",
   "installing": "Installeren, {{appName}} start opnieuw…",
-  "armed": "Niet terwijl het voertuig armed is. Disarm het eerst, of werk bij na de landing."
+  "armed": "Niet terwijl het voertuig armed is. Disarm het eerst, of werk bij na de landing.",
+  "download": "Downloaden",
+  "mobileHint": "Het wordt gedownload in je browser. Open het bestand om het over deze versie te installeren; je instellingen blijven behouden."
 }

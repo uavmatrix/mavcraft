@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parameters geschreven",
+  "vtol": {
+    "ask": "Stijgt dit vliegtuig verticaal op en landt het verticaal met hefmotoren (een QuadPlane, een tiltrotor of een tailsitter)?",
+    "yes": "Ja, het stijgt verticaal op",
+    "yesConfirm": "Klik nogmaals om VTOL aan te zetten (Q_ENABLE = 1)",
+    "no": "Nee? Niets om te wijzigen: druk op Volgende.",
+    "after": "Ja zet Q_ENABLE op 1. De VTOL-instellingen (frame, hefmotoren, regelfrequentie) verschijnen nadat de autopilot is herstart; de wizard voegt daarna de QuadPlane-stappen toe.",
+    "enabled": "VTOL aangezet. Herstart de autopilot om de hefmotoren in te stellen.",
+    "on": "VTOL staat aan (Q_ENABLE = 1). Stel het hefmotorframe in op de pagina Frame.",
+    "toFrame": "Frame openen",
+    "noParam": "Deze vliegtuigfirmware is gebouwd zonder QuadPlane-ondersteuning."
+  },
+  "loop": {
+    "lead": "Hoe vaak de autopilot zijn regellus uitvoert. ArduPlane laat een QuadPlane niet armen onder 100 Hz, en zet 300 Hz zelf wanneer VTOL wordt aangezet.",
+    "param": "Hoofdlusfrequentie",
+    "tooLow": "{{rate}} Hz is lager dan 100 Hz: het voertuig arm niet (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Stel {{rate}} Hz in",
+    "sizes": "De meeste QuadPlanes hebben niet meer dan 300 Hz nodig. Heel kleine (onder 1 kg) kunnen baat hebben bij 400 Hz; zwaardere krijgen alleen grotere logs. Herstart na een wijziging."
+  },
+  "hover": {
+    "lead": "De eerste start van een niet-afgestelde QuadPlane is het riskantste moment van zijn leven. Deze waarden houden de eerste zweefvlucht zacht.",
+    "mixMan": "Handmatige gasmix",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0,1 voor de eerste vluchten.",
+    "thstHover": "Zweefgas",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0,25 of lager dan het verwachte zweefgas; laag is veilig. Het wordt later in de vlucht geleerd.",
+    "use": "Gebruik waarden voor eerste vlucht ({{values}})",
+    "alreadySet": "Waarden voor eerste vlucht zijn ingesteld",
+    "before": "Voor de vlucht",
+    "prep": {
+      "1": "Controleer de motorvolgorde en draairichting op de pagina Motortest, en dat het juiste frame is ingesteld.",
+      "2": "Controleer dat de motoren netjes draaien bij Q_M_SPIN_ARM en een beetje stuwkracht geven bij Q_M_SPIN_MIN.",
+      "3": "Kalibreer de zender en stel een arm/ontwapen-schakelaar in, en test hem.",
+      "4": "Kies een rustige dag. Houd toeschouwers en jezelf op veilige afstand."
+    },
+    "flight": "Eerste zweefvlucht, in QSTABILIZE",
+    "steps": {
+      "1": "Schakel over naar QSTABILIZE. Start niet in QHOVER voordat de hoogtehouding in de vlucht is geprobeerd.",
+      "2": "Arm, en ontwapen daarna meteen om te controleren dat ontwapenen werkt.",
+      "3": "Arm opnieuw en verhoog het gas langzaam, en let op trillingen.",
+      "4": "Zodra het loskomt, zet het voorzichtig terug neer en ontwapen.",
+      "5": "Als het stabiel leek, start opnieuw en zweef ongeveer 1 m hoog.",
+      "6": "Geef kleine (ongeveer 5°) roll- en pitch-invoer.",
+      "7": "Land direct als het trilt. Verlaag de rate-versterkingen (Q_A_RAT_*) voordat je opnieuw probeert."
+    },
+    "source": "Uit het afstemproces voor QuadPlane van ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune verhoogt de VTOL-rate-versterkingen in de vlucht tot het een trilling ziet, en draait ze dan terug. Het werkt alleen in QHOVER, QLOITER en GUIDED.",
+    "enable": "Quicktune aanzetten",
+    "axes": "Assen om af te stellen",
+    "axis": {
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw"
+    },
+    "switch": "Quicktune-schakelaar:",
+    "threePos": "(3 standen: laag stopt en herstelt, midden stemt af, hoog bewaart)",
+    "twoPos": "(2 standen: hoog stemt af, laag stopt en herstelt; alleen de automatische opslagtijd bewaart)",
+    "switchKind": "Schakeltype (QWIK_OPTIONS):",
+    "kind3": "3-standen",
+    "kind2": "2-standen",
+    "noAutoSave": "Een 2-standenschakelaar kan de afstelling niet bewaren: stel hieronder automatisch opslaan in, anders gaan de versterkingen terug als je laag schakelt of landt.",
+    "noSwitch": "Er is nog geen RC-schakelaar die Quicktune start (RCx_OPTION 181). Kies een vrij 3-standenschakelaarkanaal (een 2-standenschakelaar werkt ook zodra je het schakeltype en een automatische opslagtijd instelt):",
+    "pick": "Kanaal…",
+    "channel": "RC{{n}} (nu: {{now}})",
+    "useChannel": "Gebruik voor Quicktune",
+    "autoSave": "Automatisch opslaan na",
+    "autoSaveHelp": "Bewaart de afstelling zoveel seconden nadat hij klaar is. 0 = opslaan met de hoge stand van de schakelaar.",
+    "flight": "Afstelvlucht",
+    "steps": {
+      "1": "Kies een rustige dag en een open gebied met goede GPS. Let op de berichten: de afstelling meldt zich daar.",
+      "2": "Zet de Quicktune-schakelaar laag, arm en start in QLOITER. Klim naar ongeveer 3 m.",
+      "3": "Zet de schakelaar op afstellen. Sticks bewegen pauzeert de afstelling; ze loopt enkele seconden door nadat de sticks gecentreerd zijn.",
+      "4": "Als het hard trilt, zet de schakelaar laag om te stoppen en terug te gaan naar de oude versterkingen. Het stopt ook vanzelf als het meer dan QWIK_ANGLE_MAX kantelt.",
+      "5": "Als het zegt dat het klaar is, zet de schakelaar hoog om op te slaan (of wacht op het automatisch opslaan).",
+      "6": "Land en ontwapen."
+    },
+    "source": "Uit de VTOL Quicktune-pagina van ArduPilot (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Bij Terugkeren (RTL) klimt of daalt het vliegtuig naar deze hoogte boven de thuispositie en vliegt terug. Stel hem hoger in dan bomen, masten en heuvels rond het veld.",
+    "alt": "Terugkeerhoogte",
+    "altHelp": "Boven thuis. -1 houdt de hoogte waarop het nu is. Rally-punten gebruiken hun eigen hoogte.",
+    "vtol": "QuadPlane-terugkeer",
+    "qMode": "VTOL-landing bij terugkeer",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Uit: rond thuis cirkelen als een vliegtuig",
+      "1": "Overschakelen naar QRTL nabij thuis",
+      "2": "VTOL-nadering",
+      "3": "Altijd QRTL in plaats van RTL"
+    },
+    "qAlt": "QRTL-hoogte",
+    "qAltHelp": "Hoogte waar QRTL eerst naartoe gaat (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Voordat je de servo's voor de eerste keer van stroom voorziet: controleer dat geen motor op twee uitgangen staat en beperk de besturingsvlakken, zodat een verkeerde trim of richting een servo niet in zijn eindaanslag kan drijven. Stel trims en richtingen daarna in.",
+    "duplicate": "{{fn}} staat op meer dan één uitgang: {{outs}}. Elke motor heeft zijn eigen uitgang nodig.",
+    "travelLead": "Uitslag besturingsvlak ({{n}} uitgangen):",
+    "safe": "Beperk tot {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Beperkt tot 1400–1600 µs",
+    "default": "Volledige uitslag {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Op volledige uitslag 1100–1900 µs",
+    "confirm": "Klik nogmaals om {{n}} waarden te schrijven",
+    "vtolTitle": "VTOL-uitgangen",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) en tiltrotors (Q_TILT_ENABLE) staan beide aan. ArduPlane stopt bij het opstarten met \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Houd er één aan:",
+    "keepTilt": "Het is een tiltrotor",
+    "keepTailsitter": "Het is een tailsitter",
+    "singleDual": "Een Single/Dual-frame (Q_FRAME_CLASS 10) is een tailsitter of een bicopter-tiltrotor (Q_TILT_TYPE 3). Welke is het?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bicopter-tiltrotor",
+    "bicopterReadAgain": "Tiltrotors staan aan, maar Q_TILT_TYPE is nog niet gelezen. Kies Bicopter opnieuw om hem op 3 te zetten voordat je herstart, anders gaat de tailsitter ook bij het opstarten aan.",
+    "tiltOff": "{{outs}} sturen een tiltservo aan, maar tiltrotors staan uit (Q_TILT_ENABLE 0).",
+    "tiltOn": "Tiltrotors aanzetten",
+    "mask": "Motoren die kantelen (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotors staan aan, maar geen motor is aangemerkt als kantelend (Q_TILT_MASK 0). Vink de motoren aan die kantelen:",
+    "motor": "Motor {{n}}"
+  }
+}

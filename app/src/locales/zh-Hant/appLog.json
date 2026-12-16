@@ -1,0 +1,31 @@
+{
+  "level": "等級",
+  "filters": {
+    "all": "全部",
+    "info": "資訊以上",
+    "warn": "警告以上",
+    "error": "錯誤"
+  },
+  "search": "搜尋紀錄",
+  "counts": "{{lines}} 行 · {{warnings}} 個警告 · {{errors}} 個錯誤",
+  "countsTip": "此檢視中保留的行數（最新 5000 行）。",
+  "pause": "暫停",
+  "resume": "繼續",
+  "pauseTip": "停止加入新行，方便閱讀",
+  "resumeTip": "補上內容並繼續加入新行",
+  "copy": "複製",
+  "copyTip": "複製目前顯示的行（已套用篩選與搜尋）",
+  "copied": "已複製 {{count}} 行紀錄",
+  "clearTip": "清除此檢視（紀錄檔會保留）",
+  "noMatch": "沒有符合的行。",
+  "older": "另有 {{count}} 行符合但較舊的紀錄未顯示。複製會包含全部。",
+  "latest": "跳到最新",
+  "export": "匯出",
+  "exportTip": "儲存為檔案",
+  "exportShown": "顯示的行（{{count}}）為 .txt",
+  "exportFile": "整個紀錄檔",
+  "exported": "已儲存 {{path}}",
+  "exportFailed": "無法儲存：{{error}}",
+  "exportText": "顯示的列（.txt 文字）",
+  "exportCsv": "顯示的列（.csv）"
+}

@@ -84,6 +84,7 @@
   "copyTo": "Copiar para…",
   "copyHint": "Atribuir a estes tipos de veículo a disposição {{type}} (substitui a deles):",
   "copy_one": "Copiar para {{count}} tipo de veículo",
+  "copy_many": "Copiar para {{count}} tipos de veículo",
   "copy_other": "Copiar para {{count}} tipos de veículo",
   "copied": "Disposição do HUD copiada para {{list}}",
   "export": "Exportar",

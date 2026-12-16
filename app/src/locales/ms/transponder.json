@@ -5,8 +5,17 @@
   "title": "Transponder ADS-B",
   "squawk": "Squawk",
   "mode": "Mod",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Siap sedia", "on": "Hidup", "alt": "Altitud", "tx": "Hantar" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Siap sedia",
+    "on": "Hidup",
+    "alt": "Altitud",
+    "tx": "Hantar"
+  },
   "modeHelp": {
     "standby": "Dikuasakan tetapi senyap: tiada balasan kepada radar dan tiada ADS-B keluar.",
     "on": "Membalas radar (Mod A dan S) dan menghantar ADS-B keluar, tanpa ketinggian.",
@@ -142,7 +151,11 @@
     "special": "Sentiasa jejak",
     "specialHelp": "Alamat ICAO satu kapal terbang yang dijejaki pada jarak mana-mana (pesawat pengejar). Kosong = tiada.",
     "log": "Log trafik",
-    "logOpt": { "0": "Mati", "1": "Hanya kapal terbang sentiasa dijejak", "2": "Semua" },
+    "logOpt": {
+      "0": "Mati",
+      "1": "Hanya kapal terbang sentiasa dijejak",
+      "2": "Semua"
+    },
     "driver": "Pemacu",
     "temp": "Suhu",
     "faults": "Kerosakan",

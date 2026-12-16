@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Nimi ja ajoneuvo",
+  "name": "Virran nimi",
+  "namePlaceholder": "esim. Vatsakamera",
+  "vehicle": "Tulee",
+  "auto": "Selvitä itse",
+  "autoIs": "Selvitä itse ({{name}})",
+  "none": "Ei ajoneuvoa",
+  "how": {
+    "user": "Valitsit tämän ajoneuvon",
+    "link": "Tämän suoran linkin kamera",
+    "address": "Lähetetty tästä ajoneuvon osoitteesta",
+    "only": "Ainoa yhdistetty ajoneuvo"
+  },
+  "url": "Osoite",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD näyttää {{hud}}, aktiivisen ajoneuvon, videon {{video}} päällä.",
+  "hudOtherClick": "Napsauta tehdäksesi {{video}} aktiiviseksi.",
+  "noCameraHelp": "{{hud}}:lla ei ole kameraa, joten video pysyy viimeisessä.",
+  "noCamera": "ei kameraa"
+}

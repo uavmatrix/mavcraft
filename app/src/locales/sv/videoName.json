@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Namn och fordon",
+  "name": "Strömnamn",
+  "namePlaceholder": "t.ex. Magkamera",
+  "vehicle": "Kommer från",
+  "auto": "Räkna ut det",
+  "autoIs": "Räkna ut det ({{name}})",
+  "none": "Inget fordon",
+  "how": {
+    "user": "Du valde det här fordonet",
+    "link": "Kamera på den här direktlänken",
+    "address": "Skickad från det här fordonets adress",
+    "only": "Det enda anslutna fordonet"
+  },
+  "url": "Adress",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD:en visar {{hud}}, det aktiva fordonet, över video från {{video}}.",
+  "hudOtherClick": "Klicka för att göra {{video}} aktiv.",
+  "noCameraHelp": "{{hud}} har ingen kamera, så videon förblir på den senaste.",
+  "noCamera": "ingen kamera"
+}

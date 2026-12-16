@@ -21,6 +21,8 @@
     "extra": "振动、EKF 等"
   },
   "lowBandwidth": "低带宽",
+  "lora": "LoRa 跟踪器",
+  "loraHint": "约 0.2 kB/s：每秒发送一次位置和 HUD 数据，适用于基于 LoRa 的气球和火箭跟踪器",
   "fromAuto": "从自动模式开始",
   "estimate": "来自飞行器的数据约为 {{kb}} kB/s(在 57600 波特率下,无线电约可承载 5 kB/s)。",
   "fleetNote": "机队中的其他飞行器始终使用低速率。"

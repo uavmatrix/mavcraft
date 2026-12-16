@@ -5,8 +5,17 @@
   "title": "ADS-B 應答機",
   "squawk": "應答碼",
   "mode": "模式",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "待機", "on": "開啟", "alt": "高度", "tx": "發射" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "待機",
+    "on": "開啟",
+    "alt": "高度",
+    "tx": "發射"
+  },
   "modeHelp": {
     "standby": "已供電但保持靜默：不回應雷達，也不發送 ADS-B out。",
     "on": "回應雷達（模式 A 和 S），並發送不含高度的 ADS-B out。",
@@ -142,7 +151,11 @@
     "special": "始終追蹤",
     "specialHelp": "一架航空器的 ICAO 位址，無論距離遠近都會被追蹤（伴飛機）。留空 = 無。",
     "log": "記錄流量",
-    "logOpt": { "0": "關閉", "1": "僅始終追蹤的航空器", "2": "全部" },
+    "logOpt": {
+      "0": "關閉",
+      "1": "僅始終追蹤的航空器",
+      "2": "全部"
+    },
     "driver": "驅動",
     "temp": "溫度",
     "faults": "故障",

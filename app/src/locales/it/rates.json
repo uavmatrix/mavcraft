@@ -21,6 +21,8 @@
     "extra": "Vibrazioni, EKF e altro"
   },
   "lowBandwidth": "Banda bassa",
+  "lora": "Tracker LoRa",
+  "loraHint": "Circa 0,2 kB/s: posizione e HUD una volta al secondo, per tracker di palloni e razzi su LoRa",
   "fromAuto": "Parti da Automatico",
   "estimate": "Circa {{kb}} kB/s dal veicolo (a 57600 baud una radio trasporta circa 5 kB/s).",
   "fleetNote": "Gli altri veicoli di una flotta ricevono sempre frequenze basse."

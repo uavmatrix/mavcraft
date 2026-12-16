@@ -1,0 +1,31 @@
+{
+  "level": "Stufe",
+  "filters": {
+    "all": "Alle",
+    "info": "Info+",
+    "warn": "Warnungen+",
+    "error": "Fehler"
+  },
+  "search": "Protokoll durchsuchen",
+  "counts": "{{lines}} Zeilen · {{warnings}} Warnungen · {{errors}} Fehler",
+  "countsTip": "In den Zeilen dieser Ansicht (neueste 5000).",
+  "pause": "Pause",
+  "resume": "Fortsetzen",
+  "pauseTip": "Keine neuen Zeilen mehr hinzufügen, damit Sie lesen können",
+  "resumeTip": "Aufholen und neue Zeilen weiter hinzufügen",
+  "copy": "Kopieren",
+  "copyTip": "Angezeigte Zeilen kopieren (mit Filter und Suche)",
+  "copied": "{{count}} Protokollzeilen kopiert",
+  "clearTip": "Diese Ansicht leeren (die Protokolldatei bleibt erhalten)",
+  "noMatch": "Keine Zeilen gefunden.",
+  "older": "{{count}} ältere passende Zeilen nicht gezeichnet. Kopieren übernimmt alle.",
+  "latest": "Zum Neuesten springen",
+  "export": "Exportieren",
+  "exportTip": "In einer Datei speichern",
+  "exportShown": "Angezeigte Zeilen ({{count}}) als .txt",
+  "exportFile": "Gesamte Protokolldatei",
+  "exported": "{{path}} gespeichert",
+  "exportFailed": "Konnte nicht gespeichert werden: {{error}}",
+  "exportText": "Angezeigte Zeilen als Text (.txt)",
+  "exportCsv": "Angezeigte Zeilen als CSV (.csv)"
+}

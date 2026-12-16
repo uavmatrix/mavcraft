@@ -1,0 +1,39 @@
+{
+  "title": "Syntetické vidění",
+  "help": "Mapa, kterou používáte, přetažená přes terén a viděná z dronu. Terén a budovy pocházejí z nastavení 3D zobrazení výše, vždy ve skutečné výšce. Google 3D dlaždice se zde nepoužívají (každé načtení je zpoplatněná relace).",
+  "behindHud": "Terén za HUD",
+  "behindHudHelp": "Tam, kde pod HUD není video, ukázat terén před sebou místo prosté oblohy a země. Sedí na horizont a žebřík sklonu HUD.",
+  "camera": "Kamera terénu",
+  "cameraHelp": "Pohled kamery na terén, zobrazený jako videostream: v hlavním panelu, jako dlaždice nebo ve vlastním okně. Níže nastavený zorný úhel a náklon se na něj vztahují.",
+  "show": "Zobrazit pohled na terén",
+  "shown": "Zobrazeno",
+  "name": "Pohled na terén (syntetický)",
+  "kind": "syntetický",
+  "tag": "Syntetické",
+  "waiting": "Čeká se na pozici dronu…",
+  "settings": "Nastavení syntetického vidění…",
+  "fov": "Zorný úhel",
+  "fovHelp": "Shoda s HUD udrží terén na žebříku sklonu HUD. Vlastní: vodorovný zorný úhel vaší kamery.",
+  "matchHud": "Shoda s HUD",
+  "custom": "Vlastní",
+  "tiltFrom": "Náklon kamery",
+  "tiltSource": {
+    "fixed": "Pevný",
+    "servo": "Výstup serva",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Nakloněno od přídě o nastavený úhel (záporný hledí dolů), jako pevná FPV kamera.",
+    "servo": "Náklon čten z výstupu serva, které řídí náklon kamery, podle dvou kalibračních bodů.",
+    "gimbal": "Sleduje hlášený sklon a natočení gimbalu, udržováno vodorovně jako stabilizovaná kamera."
+  },
+  "tilt": "Náklon",
+  "servo": "Výstup serva",
+  "servoNow": "nyní {{pwm}} µs → {{tilt}}°",
+  "servoNone": "bez signálu",
+  "low": "Nízký konec: PWM a náklon",
+  "high": "Vysoký konec: PWM a náklon",
+  "servoFallback": "Bez signálu na tom výstupu se kamera dívá rovně dopředu.",
+  "mission": "Trasa mise",
+  "traffic": "Ostatní drony a provoz"
+}

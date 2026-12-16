@@ -21,7 +21,13 @@
   "sayCritical": "Autopilotin viestit",
   "statusSeverity": "Puhu viestit tasolta",
   "statusSeverityHelp": "Autopilotin lähettämät viestit (failsafet, lentoonlähtötarkistukset, EKF, kalibrointi) tältä tasolta ja sitä vakavammat. Kriittiset keskeyttävät; saman viestin toistot 15 s:n sisällä ohitetaan.",
-  "severity": { "2": "Kriittinen", "3": "Virhe", "4": "Varoitus", "5": "Huomio", "6": "Tieto" },
+  "severity": {
+    "2": "Kriittinen",
+    "3": "Virhe",
+    "4": "Varoitus",
+    "5": "Huomio",
+    "6": "Tieto"
+  },
   "sayTraffic": "ADS-B-liikennevaroitukset",
   "altCallout": "Korkeusilmoitukset",
   "altCalloutHelp": "Armattuna joka {{unit}} (0 = pois).",
@@ -36,6 +42,8 @@
   "battLowV": "Akun jännite vähissä",
   "battCritV": "Akun jännite kriittinen",
   "battVHelp": "Koko akkupaketin jännite. Hyödyllinen, jos akun prosenttilukema ei ole kalibroitu.",
+  "cellSpreadV": "Kennojen jänniteeron varoitus",
+  "cellSpreadHelp": "Ensimmäisen akun matalin ja korkein kenno. Vain akuille, jotka ilmoittavat kennonsa.",
   "rssiLow": "Radiosignaali heikko",
   "linkLossPct": "Yhteyden pakettihäviö",
   "altMax": "Korkeus kotipisteen yläpuolella",
@@ -65,7 +73,8 @@
     "distFar": "{{dist}} {{unit}} kotipisteestä, rajasi ylittyi",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Korkeus {{alt}} {{altUnit}}, nopeus {{spd}} {{spdUnit}}, akku {{pct}} prosenttia",
-    "readoutNoBattery": "Korkeus {{alt}} {{altUnit}}, nopeus {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Korkeus {{alt}} {{altUnit}}, nopeus {{spd}} {{spdUnit}}",
+    "cellSpread": "Akun kennot epätasaiset, {{mv}} millivoltin päässä toisistaan"
   },
   "unitWords": {
     "m": "metriä",

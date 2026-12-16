@@ -14,5 +14,6 @@
   "showLog": "Tampilkan",
   "hideLog": "Sembunyikan",
   "onlyProblems": "Hanya peringatan dan galat",
-  "empty": "Belum ada yang dicatat."
+  "empty": "Belum ada yang dicatat.",
+  "popOut": "Buka log aplikasi langsung di jendelanya sendiri"
 }

@@ -1,0 +1,120 @@
+{
+  "lead": "Výchozí hodnoty pro novou multikoptéru podle velikosti vrtulí a baterie: filtry gyra a rychlosti, limity zrychlení, křivka tahu a napětí baterie. Nastavte je před prvním visem, pak spusťte autotune. Zaškrtněte ty, které chcete změnit; nic se neodešle, dokud je nezkontrolujete a nezapíšete.",
+  "leadQuadPlane": "Výchozí hodnoty pro zvedací motory QuadPlane (hodnoty Q_A_ a Q_M_) podle velikosti vrtulí a baterie. Nastavte je před prvním VTOL visem. Zaškrtněte ty, které chcete změnit; nic se neodešle, dokud je nezkontrolujete a nezapíšete.",
+  "notMulti": "Počáteční ladění je pro multikoptéry ArduPilot a QuadPlane. Toto vozidlo nemá žádnou z hodnot, které nastavuje.",
+  "inch": "palců",
+  "in": {
+    "prop": "Velikost vrtule",
+    "cells": "Články baterie",
+    "chemistry": "Typ baterie",
+    "cellVolts": "Článek plný / prázdný",
+    "cellMax": "Napětí článku při nabití",
+    "cellMin": "Napětí článku při vybití",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lineární tah, PWM 1100–1940 µs",
+    "safety": "Nastavit také failsafe baterie a základní geofence"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Vlastní"
+  },
+  "err": {
+    "prop": "Velikost vrtule musí být mezi 1 a 80 palci.",
+    "cells": "Počet článků musí být celé číslo od 1 do 24.",
+    "cellMax": "Napětí plného článku musí být mezi 3,5 a 4,5 V.",
+    "cellMin": "Napětí prázdného článku musí být mezi 2,5 a 3,8 V.",
+    "cellOrder": "Napětí prázdného článku musí být nižší než plného.",
+    "cellGap": "Napětí plného a prázdného článku jsou příliš blízko: napětí pro zbrojení by bylo nad plným packem."
+  },
+  "col": {
+    "param": "Hodnota",
+    "vehicle": "Vozidlo",
+    "suggested": "Navrhováno",
+    "change": "Změna"
+  },
+  "group": {
+    "filters": "Filtry",
+    "accel": "Limity zrychlení",
+    "motors": "Motory a tah",
+    "battery": "Baterie",
+    "safety": "Failsafe a geofence"
+  },
+  "p": {
+    "gyroFilter": "Filtr gyra",
+    "accelFilter": "Filtr akcelerometru",
+    "rollFltt": "Filtr cílové rychlosti náklonu",
+    "rollFltd": "Filtr D-členu rychlosti náklonu",
+    "rollFlte": "Filtr chyby rychlosti náklonu",
+    "pitchFltt": "Filtr cílové rychlosti sklonu",
+    "pitchFltd": "Filtr D-členu rychlosti sklonu",
+    "pitchFlte": "Filtr chyby rychlosti sklonu",
+    "yawFltt": "Filtr cílové rychlosti natočení",
+    "yawFltd": "Filtr D-členu rychlosti natočení",
+    "yawFlte": "Filtr chyby rychlosti natočení",
+    "rollFilt": "Filtr rychlosti náklonu",
+    "pitchFilt": "Filtr rychlosti sklonu",
+    "yawFilt": "Filtr rychlosti natočení",
+    "accelRoll": "Maximální zrychlení náklonu",
+    "accelPitch": "Maximální zrychlení sklonu",
+    "accelYaw": "Maximální zrychlení natočení",
+    "acroYawP": "Zesílení rychlosti natočení v Acro",
+    "acroYRate": "Rychlost natočení v Acro",
+    "thrMixMan": "Míchání plynu v ručních režimech",
+    "thrustExpo": "Expo křivky tahu",
+    "thrustHover": "Tah při visu",
+    "pwmMin": "Minimální PWM motoru",
+    "pwmMax": "Maximální PWM motoru",
+    "batVoltMax": "Napětí baterie pro škálování plného tahu (max)",
+    "batVoltMin": "Napětí baterie pro škálování tahu (min)",
+    "battArm": "Minimální napětí pro zbrojení",
+    "battLow": "Napětí nízké baterie",
+    "battCrit": "Kritické napětí baterie",
+    "fsLowAct": "Akce při nízké baterii",
+    "fsCrtAct": "Akce při kritické baterii",
+    "fenceEnable": "Geofence",
+    "fenceType": "Typy geofence",
+    "fenceAction": "Akce při porušení geofence",
+    "fenceAltMax": "Maximální výška geofence",
+    "fenceRadius": "Poloměr geofence",
+    "acczP": "Svislé zrychlení P",
+    "acczI": "Svislé zrychlení I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Přistát"
+    },
+    "fenceEnable": {
+      "1": "zapnuto"
+    },
+    "fenceType": {
+      "7": "výška, kruh, mnohoúhelník"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, jinak RTL, jinak přistání"
+    }
+  },
+  "already": "Již nastaveno",
+  "allSet": "Vozidlo už tyto hodnoty má.",
+  "picked_one": "{{count}} z {{total}} změn zaškrtnuto",
+  "picked_few": "{{count}} z {{total}} změn zaškrtnuto",
+  "picked_many": "{{count}} z {{total}} změn zaškrtnuto",
+  "picked_other": "{{count}} z {{total}} změn zaškrtnuto",
+  "reviewWrite_one": "Zkontrolovat a zapsat {{count}} hodnotu",
+  "reviewWrite_few": "Zkontrolovat a zapsat {{count}} hodnoty",
+  "reviewWrite_many": "Zkontrolovat a zapsat {{count}} hodnot",
+  "reviewWrite_other": "Zkontrolovat a zapsat {{count}} hodnot",
+  "next": "Po zápisu",
+  "step1": "Visněte v AltHold nebo Loiter minutu, aby se vozidlo naučilo svůj tah při visu (Stabilize se jej neučí). Sledujte kmitání a pokud se třese, přistaňte.",
+  "step2": "Přistaňte a odzbrojte, pak zvyšte mix plynu na 0,5 a nastavte regulátor svislého zrychlení podle naučeného tahu při visu.",
+  "hoverNow": "Naučený tah při visu: {{value}}",
+  "step3": "Nastavte harmonický notch z letového záznamu:",
+  "step4": "Spusťte autotune na každé ose, pak výsledek zkontrolujte v grafu ladění.",
+  "source": "Z průvodce laděním ArduPilot (Setting the Aircraft Up for Tuning). Jsou to výchozí body pro typickou konstrukci; každou hodnotu před letem zkontrolujte.",
+  "step1Q": "Visněte v QHOVER nebo QLOITER minutu, aby se vozidlo naučilo svůj VTOL tah při visu. Sledujte kmitání a pokud se třese, přistaňte.",
+  "step4Q": "Spusťte QAUTOTUNE na každé ose pro doladění zvedacího regulátoru, pak výsledek zkontrolujte v grafu ladění."
+}

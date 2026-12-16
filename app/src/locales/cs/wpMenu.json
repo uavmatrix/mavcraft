@@ -1,0 +1,18 @@
+{
+  "addHere": "Přidat bod trasy sem",
+  "addHereHint": "Na konec plánu; Zápis jej odešle",
+  "edit": "Upravit",
+  "editHint": "Otevře jeho řádek v tabulce mise",
+  "editInPlan": "Upravit v Plánu",
+  "altitude": "Výška",
+  "set": "Nastavit",
+  "type": "Změnit typ",
+  "insertBefore": "Vložit bod trasy před",
+  "insertAfter": "Vložit bod trasy za",
+  "moveEarlier": "Posunout dříve",
+  "moveLater": "Posunout později",
+  "flyFromHere": "Letět misí od tohoto místa",
+  "flyFromHereHint": "Nastaví toto jako aktuální položku vozidla",
+  "writeFirst": "Nejprve zapište nebo přečtěte plán: vozidlo může mít jiný",
+  "delete": "Smazat"
+}

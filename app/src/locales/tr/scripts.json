@@ -16,6 +16,7 @@
   "applets": "Appletler",
   "new": "Yeni",
   "upload": "Yükle",
+  "uploaded_one": "{{count}} betik yüklendi",
   "uploaded_other": "{{count}} betik yüklendi",
   "namePlaceholder": "script_name.lua",
   "listFailed": "Betikler listelenemedi: {{error}}",

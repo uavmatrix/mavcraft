@@ -1,0 +1,31 @@
+{
+  "level": "수준",
+  "filters": {
+    "all": "전체",
+    "info": "정보 이상",
+    "warn": "경고 이상",
+    "error": "오류"
+  },
+  "search": "로그 검색",
+  "counts": "{{lines}}줄 · 경고 {{warnings}} · 오류 {{errors}}",
+  "countsTip": "이 화면이 보관하는 줄 기준입니다(최신 5000줄).",
+  "pause": "일시정지",
+  "resume": "재개",
+  "pauseTip": "읽을 수 있도록 새 줄 추가를 멈춥니다",
+  "resumeTip": "밀린 줄을 반영하고 새 줄 추가를 계속합니다",
+  "copy": "복사",
+  "copyTip": "표시된 줄을 복사합니다(필터와 검색 적용)",
+  "copied": "로그 {{count}}줄을 복사했습니다",
+  "clearTip": "이 화면을 비웁니다(로그 파일은 유지됨)",
+  "noMatch": "일치하는 줄이 없습니다.",
+  "older": "오래된 일치 줄 {{count}}개는 표시되지 않았습니다. 복사하면 모두 포함됩니다.",
+  "latest": "최신으로 이동",
+  "export": "내보내기",
+  "exportTip": "파일로 저장",
+  "exportShown": "표시된 줄({{count}}) .txt로 저장",
+  "exportFile": "전체 로그 파일",
+  "exported": "{{path}}에 저장했습니다",
+  "exportFailed": "저장할 수 없습니다: {{error}}",
+  "exportText": "표시된 행을 텍스트(.txt)로 저장",
+  "exportCsv": "표시된 행을 CSV(.csv)로 저장"
+}

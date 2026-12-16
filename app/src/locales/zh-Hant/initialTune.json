@@ -106,11 +106,11 @@
   "reviewWrite_other": "檢查並寫入 {{count}} 個值",
   "next": "寫入之後",
   "step1": "在 AltHold 或 Loiter 模式下懸停一分鐘，讓載具學習其懸停推力（Stabilize 不會學習）。留意振盪，若載具晃動就降落。",
-  "step1Q": "在 QHOVER 或 QLOITER 模式下懸停一分鐘，讓載具學習其 VTOL 懸停推力。留意振盪，若載具晃動就降落。",
   "step2": "降落並解除武裝，然後將油門混合提高到 0.5，並依學習到的懸停推力設定垂直加速度控制器。",
   "hoverNow": "已學習的懸停推力：{{value}}",
   "step3": "依飛行紀錄設定諧波陷波器：",
   "step4": "在每個軸上執行自動調參，然後在調參圖表上檢查結果。",
-  "step4Q": "在每個軸上執行 QAUTOTUNE 以調整升力控制器，然後在調參圖表上檢查結果。",
-  "source": "摘自 ArduPilot 調參指南（Setting the Aircraft Up for Tuning）。這些是典型機架的起始點；飛行前請檢查每個值。"
+  "source": "摘自 ArduPilot 調參指南（Setting the Aircraft Up for Tuning）。這些是典型機架的起始點；飛行前請檢查每個值。",
+  "step1Q": "在 QHOVER 或 QLOITER 模式下懸停一分鐘，讓載具學習其 VTOL 懸停推力。留意振盪，若載具晃動就降落。",
+  "step4Q": "在每個軸上執行 QAUTOTUNE 以調整升力控制器，然後在調參圖表上檢查結果。"
 }

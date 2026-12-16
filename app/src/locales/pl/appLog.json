@@ -1,0 +1,31 @@
+{
+  "level": "Poziom",
+  "filters": {
+    "all": "Wszystkie",
+    "info": "Info+",
+    "warn": "Ostrzeżenia+",
+    "error": "Błędy"
+  },
+  "search": "Szukaj w logu",
+  "counts": "{{lines}} wierszy · {{warnings}} ostrz. · {{errors}} błąd",
+  "countsTip": "W wierszach tego widoku (najnowsze 5000).",
+  "pause": "Pauza",
+  "resume": "Wznów",
+  "pauseTip": "Zatrzymaj dodawanie nowych wierszy, abyś mógł czytać",
+  "resumeTip": "Nadrób zaległości i dalej dodawaj nowe wiersze",
+  "copy": "Kopiuj",
+  "copyTip": "Kopiuj pokazane wiersze (z filtrem i wyszukiwaniem)",
+  "copied": "Skopiowano wierszy logu: {{count}}",
+  "clearTip": "Wyczyść ten widok (plik logu zostaje)",
+  "noMatch": "Brak pasujących wierszy.",
+  "older": "{{count}} starszych pasujących wierszy nie narysowano. Kopiuj zabierze wszystkie.",
+  "latest": "Przejdź do najnowszych",
+  "export": "Eksportuj",
+  "exportTip": "Zapisz do pliku",
+  "exportShown": "Pokazane wiersze ({{count}}) jako .txt",
+  "exportFile": "Cały plik logu",
+  "exported": "Zapisano {{path}}",
+  "exportFailed": "Nie udało się zapisać: {{error}}",
+  "exportText": "Pokazane wiersze jako tekst (.txt)",
+  "exportCsv": "Pokazane wiersze jako CSV (.csv)"
+}

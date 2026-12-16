@@ -1,0 +1,18 @@
+{
+  "addHere": "Wegpunkt hier hinzufügen",
+  "addHereHint": "Am Ende des Plans; Schreiben sendet ihn",
+  "edit": "Bearbeiten",
+  "editHint": "Öffnet seine Zeile in der Missionstabelle",
+  "editInPlan": "Im Plan bearbeiten",
+  "altitude": "Höhe",
+  "set": "Setzen",
+  "type": "Typ ändern",
+  "insertBefore": "Wegpunkt davor einfügen",
+  "insertAfter": "Wegpunkt danach einfügen",
+  "moveEarlier": "Früher verschieben",
+  "moveLater": "Später verschieben",
+  "flyFromHere": "Mission ab hier fliegen",
+  "flyFromHereHint": "Setzt dies als aktuelles Element des Fahrzeugs",
+  "writeFirst": "Schreiben oder Lesen Sie zuerst den Plan: Das Fahrzeug könnte einen anderen haben",
+  "delete": "Löschen"
+}

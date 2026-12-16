@@ -1,0 +1,281 @@
+{
+  "title": "Kontrola logu",
+  "open": "Otevřít log",
+  "close": "Zavřít log",
+  "loading": "Otevírání {{name}}…",
+  "exported": "{{format}} uloženo",
+  "exportTip": "Uložit trasu letu pro Google Earth (KML) nebo mapové nástroje (GPX)",
+  "tabs": {
+    "graph": "Graf",
+    "report": "Zpráva",
+    "photos": "Geotag",
+    "params": "Parametry"
+  },
+  "empty": {
+    "title": "Zkontrolovat letový log",
+    "body": "Otevřete log DataFlash (.bin) z ArduPilotu, ULog (.ulg) z PX4 nebo telemetrický log (.tlog), který MavCraft zaznamenal, nebo jej přetáhněte do okna. Vykreslete libovolnou hodnotu, přečtěte si automatickou zprávu, exportujte trasu do KML nebo GPX a geotagujte své fotky.",
+    "recent": "Nedávné logy"
+  },
+  "graph": {
+    "empty": "Vyberte graf nebo pole vlevo. Tažením přiblížíte na časový rozsah, rolováním zoomujete, pravým tažením posouváte, dvojklikem zobrazíte celý let.",
+    "axisFlip": "Přesunout na druhou osu",
+    "remove": "Odebrat",
+    "clear": "Vymazat",
+    "search": "Hledat zprávy a pole",
+    "msgTip": "{{count}} vzorků, {{hz}} Hz",
+    "back": "Zpět",
+    "backTip": "Zpět na předchozí přiblížení (pravý klik nebo Backspace)",
+    "resetTip": "Celý let, hodnoty přizpůsobeny (dvojklik)",
+    "fitY": "Přizpůsobit hodnoty",
+    "fitYTip": "Znovu přizpůsobit osy hodnot datům (dvojklik na osu pro jednu)",
+    "help": {
+      "title": "Myš a klávesy",
+      "drag": "Tažení: přiblížit na časový rozsah",
+      "box": "Shift + tažení: přiblížit na obdélník (čas a hodnoty)",
+      "wheel": "Rolování: přiblížit čas · Shift + rolování: posun",
+      "values": "Rolování nebo tažení na ose, případně Alt + rolování: přiblížit nebo posunout hodnoty",
+      "pan": "Pravé nebo prostřední tažení, Ctrl + tažení nebo Mezerník + tažení: posun",
+      "back": "Pravý klik nebo Backspace: zpět · dvojklik: celý let",
+      "keys": "← → posun · + − přiblížení · Home: celý let"
+    }
+  },
+  "presets": {
+    "attitude": "Postoj",
+    "vibration": "Vibrace",
+    "battery": "Baterie",
+    "gps": "GPS",
+    "altitude": "Výška",
+    "motors": "Motory",
+    "ekf": "EKF",
+    "compass": "Kompas"
+  },
+  "timeline": {
+    "armed": "Zapnuto"
+  },
+  "ev": {
+    "armed": "Zapnuto",
+    "disarmed": "Vypnuto",
+    "error": "Chyba {{sub}} (kód {{code}})",
+    "errorCleared": "{{sub}} vymazáno",
+    "event": "Událost {{id}}"
+  },
+  "evId": {
+    "15": "Automaticky zapnuto",
+    "17": "Možná přistál",
+    "18": "Přistál",
+    "19": "GPS ztraceno",
+    "21": "Začalo převrácení",
+    "22": "Převrácení dokončeno",
+    "25": "Domov nastaven",
+    "28": "Vzlétl",
+    "33": "Autotune úspěšné",
+    "34": "Autotune selhalo",
+    "37": "Zisky Autotune uloženy",
+    "41": "Geofence zapnut",
+    "42": "Geofence vypnut",
+    "51": "Padák vystřelen",
+    "54": "Motory nouzově zastaveny",
+    "55": "Nouzové zastavení motorů zrušeno",
+    "56": "Blokování motorů vypnuto",
+    "57": "Blokování motorů zapnuto",
+    "60": "Reset výšky EKF",
+    "61": "Přistání zrušeno pilotem",
+    "62": "Reset zatáčení EKF",
+    "67": "Primární GPS změněno"
+  },
+  "subsys": {
+    "1": "Hlavní",
+    "2": "Rádio",
+    "3": "Kompas",
+    "4": "Optický tok",
+    "5": "Failsafe rádia",
+    "6": "Failsafe baterie",
+    "7": "Failsafe GPS",
+    "8": "Failsafe spojení se stanicí",
+    "9": "Failsafe geofence",
+    "10": "Letový režim",
+    "11": "GPS",
+    "12": "Kontrola pádu",
+    "13": "Převrácení",
+    "14": "Autotune",
+    "15": "Padák",
+    "16": "Kontrola EKF",
+    "17": "Failsafe EKF",
+    "18": "Barometr",
+    "19": "CPU",
+    "20": "Failsafe ADS-B",
+    "21": "Terén",
+    "22": "Navigace",
+    "23": "Failsafe terénu",
+    "24": "Primární EKF",
+    "25": "Ztráta tahu",
+    "26": "Failsafe senzoru",
+    "27": "Failsafe úniku",
+    "28": "Vstup pilota",
+    "29": "Failsafe vibrací",
+    "30": "Vnitřní chyba",
+    "31": "Failsafe mrtvého počítání",
+    "other": "Podsystém {{n}}"
+  },
+  "errors": {
+    "unknown_format": "Toto není log DataFlash (.bin), ULog (.ulg) ani telemetrický log (.tlog).",
+    "empty": "Log neobsahuje žádné čitelné zprávy.",
+    "io": "Log nelze přečíst.",
+    "none": "Nejprve otevřete log.",
+    "stale": "Jiné okno otevřelo log, takže tento byl zavřen."
+  },
+  "status": {
+    "pass": "PASS",
+    "warn": "WARN",
+    "fail": "FAIL",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Na tomto letu nic neobvyklého.",
+    "warn": "Stojí za kontrolu před dalším letem.",
+    "fail": "Něco se pokazilo. Opravte to před dalším letem.",
+    "na": "Log neobsahuje dost dat ke kontrole."
+  },
+  "report": {
+    "running": "Kontrola logu…",
+    "show": "Zobrazit v grafu",
+    "showAt": "Zobrazit v {{time}}",
+    "note": "Kontroluje se pouze čas, kdy byl dron zapnutý. Kontroly vycházejí z průvodců ArduPilotu a PX4 pro čtení logů; ukazují pravděpodobné problémy, ale nemohou nahradit pohled na grafy."
+  },
+  "stats": {
+    "flightTime": "Čas se zapnutými motory",
+    "distance": "Vzdálenost",
+    "maxAlt": "Max. výška",
+    "maxSpeed": "Max. rychlost",
+    "duration": "Délka logu"
+  },
+  "events": {
+    "title_one": "{{count}} událost",
+    "title_few": "{{count}} události",
+    "title_many": "{{count}} událostí",
+    "title_other": "{{count}} událostí",
+    "none": "V tomto logu nejsou žádné události."
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibrace",
+      "noData": "Log neobsahuje data o vibracích.",
+      "ok": "Vibrace zůstaly nízké, nejvýše {{peak}} m/s² ({{axis}}), bez přetížení senzoru.",
+      "high": "Vibrace dosáhly {{peak}} m/s² na ose {{axis}} (v pořádku pod 30, problém nad 60). {{clips}} přetížení akcelerometru. Zkontrolujte vyvážení vrtulí a montáž letového kontroléru.",
+      "clipping": "Akcelerometry se přetížily {{clips}}krát: silné nárazy překročily jejich rozsah, i když průměrné vibrace ({{peak}} m/s²) vypadají v pořádku.",
+      "okPx4": "Vibrace zůstaly nízké (metrika {{peak}}), bez přetížení.",
+      "highPx4": "Metrika vibrací dosáhla {{peak}} (PX4 označuje nad 4,9 jako vysokou). {{clips}} přetížení akcelerometru. Zkontrolujte vyvážení vrtulí a montáž letového kontroléru."
+    },
+    "compass": {
+      "title": "Rušení kompasu",
+      "noData": "Log neobsahuje data kompasu.",
+      "ok": "Magnetické pole kompasu se s plynem téměř nemění ({{pct}} %).",
+      "interference": "Magnetické pole kompasu se mění o {{pct}} % s plynem (v pořádku pod 30 %). Napájecí vodiče nebo motory ruší kompas: přemístěte jej nebo proveďte kalibraci kompasu s motory.",
+      "okNoThrottle": "Síla magnetického pole kompasu vypadá normálně ({{field}}).",
+      "strength": "Síla magnetického pole kompasu ({{field}}) je mimo to, co by měla být zemská. Hledejte kov nebo magnety u kompasu a kalibrujte znovu."
+    },
+    "power": {
+      "title": "Napájení desky",
+      "noData": "Log neobsahuje napětí desky.",
+      "ok": "Napětí desky stabilní mezi {{min}} V a {{max}} V.",
+      "edge": "Napětí desky kleslo z {{min}} V na {{max}} V, blízko limitů (bezpečné je 4,8–5,4 V). Zkontrolujte napájecí modul nebo BEC.",
+      "unsteady": "Napětí desky kolísalo od {{min}} V do {{max}} V. Stabilnější zdroj zvýší spolehlivost senzorů.",
+      "out": "Napětí desky se pohybovalo od {{min}} V do {{max}} V, mimo to, co letový kontrolér unese. Před dalším letem opravte napájení."
+    },
+    "battery": {
+      "title": "Baterie",
+      "noData": "Log neobsahuje napětí baterie.",
+      "ok": "Nejnižší napětí baterie za letu {{min}} V ({{perCell}} V na článek, {{cells}} článků).",
+      "low": "Baterie klesla za letu na {{min}} V ({{perCell}} V na článek, {{cells}} článků). Přistávejte dříve, nebo použijte větší či čerstvější pack."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Log neobsahuje data GPS.",
+      "ok": "3D fix po celý let, HDOP až {{hdop}}, alespoň {{sats}} satelitů.",
+      "okPx4": "3D fix po celý let, přesnost {{eph}} m nebo lepší, alespoň {{sats}} satelitů.",
+      "weak": "Fix se udržel, ale HDOP dosáhlo {{hdop}} nebo satelity klesly na {{sats}}. Držení pozice může driftovat.",
+      "weakPx4": "Fix se udržel, ale přesnost dosáhla {{eph}} m nebo satelity klesly na {{sats}}. Držení pozice může driftovat.",
+      "glitch": "{{count}} výpadků GPS: pozice skočila dál, než dron mohl uletět.",
+      "lost": "GPS ztratilo 3D fix se zapnutými motory."
+    },
+    "ekf": {
+      "title": "Odhad polohy (EKF)",
+      "noData": "Log neobsahuje data EKF.",
+      "ok": "EKF se po celý let spoléhal na své senzory (poměry testů až {{ratio}}).",
+      "high": "Poměr testu EKF {{which}} dosáhl {{ratio}} (v pořádku pod 0,5). Některý senzor nesouhlasí s ostatními.",
+      "rejected": "Poměr testu EKF {{which}} dosáhl {{ratio}}: odmítl data senzoru. Zkontrolujte GPS, kompas a vibrace.",
+      "failsafe": "Failsafe EKF nebo kontrola EKF se spustila {{count}}krát."
+    },
+    "motors": {
+      "title": "Motory",
+      "notMulti": "Kontroluje se jen u multikoptér.",
+      "noData": "Log neobsahuje výstupy motorů.",
+      "ok": "Motory měly dostatečnou rezervu a zůstaly vyvážené.",
+      "saturated": "Motor byl na plném výkonu {{pct}} % letu (motor {{motor}} pracoval nejvíce). Dron může být příliš těžký, nebo je motor či vrtule slabá.",
+      "imbalance": "Motor {{motor}} pracuje o {{spread}} % víc než průměr. Zkontrolujte ohnuté rameno, zkroucený motor nebo těžiště."
+    },
+    "errors": {
+      "title": "Chyby a failsafe",
+      "ok": "Žádné chyby ani failsafe.",
+      "found": "{{count}} chyb(a), první od {{sub}}. Viz události níže.",
+      "foundPx4": "{{count}} chybových zpráv, první: {{text}}"
+    },
+    "logging": {
+      "title": "Logování",
+      "noData": "Nic ke kontrole.",
+      "ok": "V logu nejsou mezery.",
+      "dropped": "{{count}} zpráv logu bylo zahozeno. Použijte rychlejší SD kartu nebo loguj méně.",
+      "dropouts": "Log má {{count}} mezer (celkem {{ms}} ms). Použijte rychlejší SD kartu nebo loguj méně."
+    }
+  },
+  "params": {
+    "search": "Hledat parametry",
+    "count_one": "{{count}} parametr",
+    "count_few": "{{count}} parametry",
+    "count_many": "{{count}} parametrů",
+    "count_other": "{{count}} parametrů"
+  },
+  "geo": {
+    "intro": "Dejte svým fotkám polohu, ve které byl dron, když vznikla. Vyberte složku s fotkami z tohoto letu.",
+    "pick": "Vybrat složku s fotkami",
+    "change": "Jiná složka",
+    "found_one": "{{count}} fotka, {{withTime}} s časem",
+    "found_few": "{{count}} fotky, {{withTime}} s časem",
+    "found_many": "{{count}} fotek, {{withTime}} s časem",
+    "found_other": "{{count}} fotek, {{withTime}} s časem",
+    "match": "Přiřadit podle",
+    "byTrigger": "Snímky z kamery ({{count}})",
+    "byTime": "Čas fotky",
+    "skip": "Srovnat",
+    "skipHelp": "Posun, když kamera vynechala snímek nebo pořídila navíc",
+    "offset": "Posun",
+    "suggest": "Použít {{s}} s",
+    "offsetHelp": "Sekundy, které přidat k hodinám kamery pro získání UTC. Zahrňte časové pásmo (kamera na UTC+1 potřebuje −3600).",
+    "noLogTime": "Tento log nemá čas GPS, takže fotky lze přiřadit jen ke snímkům z kamery.",
+    "matched": "Umístěno {{matched}} z {{count}} fotek",
+    "countDiffers": "{{shots}} snímků, {{photos}} fotek",
+    "write_one": "Zapsat pozici do {{count}} fotky",
+    "write_few": "Zapsat pozice do {{count}} fotek",
+    "write_many": "Zapsat pozice do {{count}} fotek",
+    "write_other": "Zapsat pozice do {{count}} fotek",
+    "inPlace": "Přepsat původní fotky",
+    "inPlaceHelp": "Originály dostanou pozice. Pokud si nejste jisti, ponechte kopii.",
+    "copyHelp": "Označené kopie půjdou do složky \"geotagged\"; originály zůstanou nedotčené.",
+    "done_one": "Označena {{count}} fotka. Zobrazit složku",
+    "done_few": "Označeno {{count}} fotky. Zobrazit složku",
+    "done_many": "Označeno {{count}} fotek. Zobrazit složku",
+    "done_other": "Označeno {{count}} fotek. Zobrazit složku",
+    "someFailed_one": "{{count}} fotku se nepodařilo zapsat ({{first}})",
+    "someFailed_few": "{{count}} fotky se nepodařilo zapsat ({{first}})",
+    "someFailed_many": "{{count}} fotek se nepodařilo zapsat ({{first}})",
+    "someFailed_other": "{{count}} fotek se nepodařilo zapsat ({{first}})",
+    "alt": "{{alt}} m nad mořem",
+    "status": {
+      "ok": "Umístěno",
+      "noTime": "Ve fotce chybí čas",
+      "outside": "Mimo let",
+      "noTrigger": "Bez snímku z kamery",
+      "noLogTime": "Log nemá čas GPS"
+    }
+  }
+}

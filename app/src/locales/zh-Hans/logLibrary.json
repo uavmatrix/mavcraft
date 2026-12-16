@@ -1,0 +1,90 @@
+{
+  "filter": {
+    "all": "全部",
+    "recorded": "已录制",
+    "downloaded": "已下载",
+    "vehicle": "在飞行器上"
+  },
+  "search": "搜索名称、飞行器…",
+  "view": {
+    "table": "表格",
+    "cards": "飞行卡片"
+  },
+  "viewTip": "以表格或飞行卡片形式显示日志",
+  "openFile": "打开文件…",
+  "showFolder": "显示文件夹",
+  "show": "显示",
+  "showInFolder": "在文件夹中显示",
+  "recording": "录制中",
+  "recordingNow": "录制中",
+  "waiting": "飞行器发送数据后开始录制",
+  "notRecording": "遥测录制已关闭",
+  "recordError": "录制已停止：{{error}}",
+  "deleteAfter_other": "{{count}} 天后删除",
+  "settingsTitle": "录制设置",
+  "recordHelp": "每个连接都会保存为 .tlog。“仅在解锁时”会删除飞行器从未解锁过的会话。",
+  "usage": "日志占用 {{used}} · 剩余 {{free}}",
+  "today": "今天",
+  "yesterday": "昨天",
+  "col": {
+    "time": "时间",
+    "type": "类型",
+    "vehicle": "飞行器",
+    "length": "时长",
+    "armed": "解锁",
+    "size": "大小",
+    "notes": "备注"
+  },
+  "review": "回放分析",
+  "replay": "重放",
+  "replayTip": "在飞行视图中重放此次飞行，如同实时",
+  "more": "更多",
+  "delete": "删除",
+  "deleteConfirm": "永久删除？",
+  "deleted": "已删除 {{name}}",
+  "anon": "不含位置的副本",
+  "anonTip": "保存一份副本，将每个位置移至公海（保留形状、距离和航向），并去除 RTK/原始 GPS 数据，便于在不透露飞行地点的情况下分享",
+  "anonDone": "已保存 {{name}}（已移动 {{moved}} 个位置）",
+  "bench": "台架 · 未解锁",
+  "bookmarks_other": "{{count}} 个书签",
+  "reportOk": "报告正常",
+  "report": {
+    "warn": "{{check}}：警告",
+    "fail": "{{check}}：失败"
+  },
+  "unreadable": "无法读取",
+  "noTrack": "此日志中没有位置",
+  "hideBench_other": "隐藏台架会话（{{count}}）",
+  "hint": "双击日志即可回放分析。将 .bin、.ulg 或 .tlog 拖到窗口上即可打开。",
+  "noMatch": "没有符合搜索的日志。",
+  "empty": {
+    "title": "暂无日志",
+    "body": "每次连接的遥测都会记录在此，从飞行器下载的日志也会保存到同一文件夹。请连接飞行器，或从其他位置打开日志文件。"
+  },
+  "vehicleHelp": "存储在已连接飞行器上的日志。下载的日志会保存到日志文件夹，并显示在“全部”下。",
+  "vehicleClass": {
+    "copter": "多旋翼",
+    "plane": "固定翼",
+    "rover": "地面车",
+    "boat": "船",
+    "sub": "水下机器人",
+    "heli": "直升机",
+    "vtol": "VTOL",
+    "tracker": "天线跟踪器",
+    "blimp": "飞艇",
+    "other": "飞行器"
+  },
+  "back": "日志",
+  "backTip": "返回所有日志",
+  "clearSearch": "清除搜索",
+  "remote": {
+    "help": "飞行时将飞行日志流式传输到此电脑。无需 SD 卡。",
+    "start": "开始流式日志",
+    "stop": "停止",
+    "waiting": "等待飞行器。飞行器记录时即进行流式传输（解锁时，或使用 LOG_DISARMED 时始终）。",
+    "missing_other": "缺失 {{count}} 个数据块",
+    "needsBackend": "要将飞行日志流式传输到此电脑，请开启 MAVLink 日志（LOG_BACKEND_TYPE）。之后飞行器需要重启。",
+    "turnOn": "开启",
+    "turnedOn": "MAVLink 日志已开启。请重启飞行器以使用。"
+  }
+}

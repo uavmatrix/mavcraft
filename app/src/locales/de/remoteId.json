@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Sendet, bereit zum Scharfschalten",
-  "tone": { "ok": "Bereit", "warn": "Prüfen", "bad": "Nicht bereit" },
+  "tone": {
+    "ok": "Bereit",
+    "warn": "Prüfen",
+    "bad": "Nicht bereit"
+  },
   "enforced": "Dieses Fahrzeug lässt sich erst scharf schalten, wenn Remote ID bereit ist (DID_OPTIONS).",
   "openSetup": "Remote-ID-Setup",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "Die Position kommt nicht mehr",
     "no_home": "Das Fahrzeug hat noch keine Home-Position",
     "not_set": "Kein Punkt eingegeben",
-    "src": { "live": "Live-GPS", "takeoff": "Startpunkt", "fixed": "Fester Punkt" },
+    "src": {
+      "live": "Live-GPS",
+      "takeoff": "Startpunkt",
+      "fixed": "Fester Punkt"
+    },
     "value": "{{value}}",
     "notSet": "Nicht gesetzt",
     "fromTransmitter": "Hier nicht gesetzt (eigenes des Senders)",
@@ -37,7 +45,11 @@
       "checksum": "Das Prüfzeichen stimmt nicht: ein Tippfehler oder ein falscher geheimer Teil"
     }
   },
-  "region": { "faa": "USA (FAA)", "eu": "EU (EASA)", "other": "Andere" },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Andere"
+  },
   "ua": {
     "0": "Nicht angegeben",
     "1": "Flugzeug",
@@ -62,7 +74,12 @@
     "3": "Von UTM zugewiesene ID",
     "4": "Sitzungs-ID"
   },
-  "euCategory": { "0": "Nicht angegeben", "1": "Offen", "2": "Speziell", "3": "Zertifiziert" },
+  "euCategory": {
+    "0": "Nicht angegeben",
+    "1": "Offen",
+    "2": "Speziell",
+    "3": "Zertifiziert"
+  },
   "setup": {
     "lead": "Remote ID sendet, wer und wo sich dieses Luftfahrzeug befindet und wo sein Betreiber steht. Der Sender übernimmt die Position des Luftfahrzeugs vom Autopiloten. MavCraft sendet ihm alles andere: deinen Standort jede Sekunde, deine Betreiber-ID, eine kurze Beschreibung und die Luftfahrzeug-ID.",
     "legal": "Die Regeln unterscheiden sich von Land zu Land. Verwende die Betreiber- und Luftfahrzeugnummern, die du bei der Registrierung erhalten hast, und einen Sender, der dort zugelassen ist, wo du fliegst.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Erzwingen beim Scharfschalten blockiert das Scharfschalten, bis Sender, dein Standort und die IDs vorhanden sind.",
     "opt": {
       "0": "Beim Scharfschalten erzwingen",
-      "0Help": "Scharfschalten verweigern, bis Remote ID bereit ist",
       "1": "Position ohne GPS erlauben",
-      "1Help": "Keinen Notfall melden, wenn ohne GPS-Fix geflogen wird",
       "2": "Luftfahrzeug-ID sperren",
+      "0Help": "Scharfschalten verweigern, bis Remote ID bereit ist",
+      "1Help": "Keinen Notfall melden, wenn ohne GPS-Fix geflogen wird",
       "2Help": "Die erste empfangene Seriennummer dauerhaft im Flugcontroller speichern. Danach lässt sie sich nicht mehr ändern."
     },
     "baroAcc": "Genauigkeit des Barometers",

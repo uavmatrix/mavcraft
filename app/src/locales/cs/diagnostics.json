@@ -1,0 +1,19 @@
+{
+  "title": "Diagnostika",
+  "help": "Něco nefunguje? Stáhněte soubor diagnostiky a pošlete jej podpoře. Obsahuje protokol aplikace, hlášení o pádech, údaje o systému a spojích a vaše nastavení bez klíčů, tokenů a hesel. Nic se nikam neodesílá: vy vyberete, kam se uloží a kdo jej dostane.",
+  "download": "Stáhnout diagnostiku…",
+  "saving": "Ukládání…",
+  "saved": "Diagnostika uložena: {{path}}",
+  "includeFlight": "Zahrnout nejnovější letový záznam (tlog)",
+  "crashHelp": "Bylo uloženo hlášení o pádu. Stáhněte diagnostiku a pošlete soubor podpoře, abychom mohli chybu opravit.",
+  "verbose": "Podrobné protokolování",
+  "verboseHelp": "Protokoluje mnohem více podrobností. Zapněte, zopakujte problém a pak stáhněte diagnostiku. Zůstane zapnuté i po restartu.",
+  "forced": "Nastaveno proměnnou RUST_LOG během běhu aplikace.",
+  "appLog": "Protokol aplikace",
+  "counts": "Od spuštění: {{warnings}} varování, {{errors}} chyb",
+  "showLog": "Zobrazit",
+  "hideLog": "Skrýt",
+  "onlyProblems": "Jen varování a chyby",
+  "empty": "Zatím nic nezaprotokolováno.",
+  "popOut": "Otevřít živý protokol aplikace v samostatném okně"
+}

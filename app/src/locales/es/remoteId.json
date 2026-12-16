@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Transmitiendo, listo para armar",
-  "tone": { "ok": "Listo", "warn": "Revisar", "bad": "No listo" },
+  "tone": {
+    "ok": "Listo",
+    "warn": "Revisar",
+    "bad": "No listo"
+  },
   "enforced": "Este vehículo no se armará hasta que Remote ID esté listo (DID_OPTIONS).",
   "openSetup": "Configuración de Remote ID",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "La posición dejó de llegar",
     "no_home": "El vehículo aún no tiene punto de origen",
     "not_set": "No se ha introducido ningún punto",
-    "src": { "live": "GPS en vivo", "takeoff": "Punto de despegue", "fixed": "Punto fijo" },
+    "src": {
+      "live": "GPS en vivo",
+      "takeoff": "Punto de despegue",
+      "fixed": "Punto fijo"
+    },
     "value": "{{value}}",
     "notSet": "No definido",
     "fromTransmitter": "No definido aquí (del propio transmisor)",
@@ -37,7 +45,11 @@
       "checksum": "El carácter de control no coincide: un error de escritura o una parte secreta incorrecta"
     }
   },
-  "region": { "faa": "EE. UU. (FAA)", "eu": "UE (EASA)", "other": "Otro" },
+  "region": {
+    "faa": "EE. UU. (FAA)",
+    "eu": "UE (EASA)",
+    "other": "Otro"
+  },
   "ua": {
     "0": "No declarado",
     "1": "Avión",
@@ -62,7 +74,12 @@
     "3": "ID asignado por UTM",
     "4": "ID de sesión"
   },
-  "euCategory": { "0": "No declarado", "1": "Abierta", "2": "Específica", "3": "Certificada" },
+  "euCategory": {
+    "0": "No declarado",
+    "1": "Abierta",
+    "2": "Específica",
+    "3": "Certificada"
+  },
   "setup": {
     "lead": "Remote ID difunde quién es y dónde está esta aeronave, y dónde se encuentra su operador. El transmisor toma la posición de la aeronave desde el piloto automático. MavCraft envía todo lo demás: tu ubicación una vez por segundo, tu ID de operador, una breve descripción y el ID de la aeronave.",
     "legal": "Las normas varían según el país. Usa el número de operador y de aeronave que te dieron al registrarte, y un transmisor aprobado para la zona donde vuelas.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Exigir al armar impide armar hasta que el transmisor, tu ubicación y los ID estén listos.",
     "opt": {
       "0": "Exigir al armar",
-      "0Help": "No armar hasta que Remote ID esté listo",
       "1": "Permitir posición sin GPS",
-      "1Help": "No declarar emergencia al volar sin señal GPS",
       "2": "Bloquear ID de aeronave",
+      "0Help": "No armar hasta que Remote ID esté listo",
+      "1Help": "No declarar emergencia al volar sin señal GPS",
       "2Help": "Guardar para siempre en la controladora de vuelo el primer número de serie recibido. No se podrá cambiar después."
     },
     "baroAcc": "Precisión del barómetro",

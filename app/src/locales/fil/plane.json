@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} na parameter ang naisulat",
+  "vtol": {
+    "ask": "Lumilipad at lumalapag ba nang patayo ang eroplanong ito gamit ang lift motors (QuadPlane, tiltrotor, o tailsitter)?",
+    "yes": "Oo, lumilipad ito nang patayo",
+    "yesConfirm": "I-click ulit para buksan ang VTOL (Q_ENABLE = 1)",
+    "no": "Hindi? Walang babaguhin: pindutin ang Next.",
+    "after": "Itinatakda ng Oo ang Q_ENABLE sa 1. Lalabas ang mga VTOL setting (frame, lift motors, loop rate) pagkatapos mag-reboot ang autopilot; idadagdag ng wizard ang mga hakbang ng QuadPlane.",
+    "enabled": "Naka-on na ang VTOL. I-reboot ang autopilot para i-set up ang lift motors.",
+    "on": "Naka-on ang VTOL (Q_ENABLE = 1). Itakda ang lift motor frame sa Frame page.",
+    "toFrame": "Buksan ang Frame",
+    "noParam": "Ang firmware ng eroplanong ito ay ginawa nang walang suporta sa QuadPlane."
+  },
+  "loop": {
+    "lead": "Gaano kadalas patakbuhin ng autopilot ang control loop nito. Hindi magbi-b-arm ang ArduPlane ng QuadPlane kapag mababa sa 100 Hz, at itinatakda nito ang 300 Hz kapag naka-on ang VTOL.",
+    "param": "Main loop rate",
+    "tooLow": "Ang {{rate}} Hz ay mas mababa sa 100 Hz: hindi mag-a-arm ang sasakyan (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Itakda ang {{rate}} Hz",
+    "sizes": "Karamihan sa QuadPlane ay hindi kailangan ng higit sa 300 Hz. Ang napakaliliit (wala pang 1 kg) ay maaaring makinabang sa 400 Hz; ang mas mabibigat ay mas malalaking log lang ang makukuha. Mag-reboot pagkatapos ng pagbabago."
+  },
+  "hover": {
+    "lead": "Ang unang takeoff ng untuned na QuadPlane ang pinakamapanganib na sandali nito. Pinananatiling banayad ng mga value na ito ang unang hover.",
+    "mixMan": "Manual throttle mix",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 para sa mga unang lipad.",
+    "thstHover": "Hover throttle",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 o mas mababa sa inaasahang hover throttle; ligtas ang mababa. Matututunan ito habang lumilipad sa susunod.",
+    "use": "Gamitin ang mga value para sa unang lipad ({{values}})",
+    "alreadySet": "Nakatakda na ang mga value para sa unang lipad",
+    "before": "Bago ang lipad",
+    "prep": {
+      "1": "Suriin ang ayos at direksyon ng motor sa Motor test page, at tiyaking tama ang frame na nakatakda.",
+      "2": "Tiyaking malinis ang ikot ng mga motor sa Q_M_SPIN_ARM at may kaunting thrust sa Q_M_SPIN_MIN.",
+      "3": "I-calibrate ang radyo at mag-set up ng arm/disarm switch, at subukan ito.",
+      "4": "Pumili ng kalmadong araw. Panatilihing ligtas ang layo ng mga nanonood at ang sarili mo."
+    },
+    "flight": "Unang hover, sa QSTABILIZE",
+    "steps": {
+      "1": "Lumipat sa QSTABILIZE. Huwag mag-take off sa QHOVER hangga't hindi nasusubukan ang altitude hold habang lumilipad.",
+      "2": "Mag-arm, pagkatapos ay mag-disarm agad para tingnan kung gumagana ang disarm.",
+      "3": "Mag-arm ulit at dahan-dahang itaas ang throttle, habang binabantayan ang oscillation.",
+      "4": "Sa sandaling umangat ito, dahan-dahang ibaba ito at mag-disarm.",
+      "5": "Kung mukhang matatag, mag-take off ulit at mag-hover nang mga 1 m ang taas.",
+      "6": "Magbigay ng maliliit (mga 5°) na roll at pitch input.",
+      "7": "Lumapag agad kung nag-oscillate. Pababain ang rate gains (Q_A_RAT_*) bago subukan ulit."
+    },
+    "source": "Mula sa QuadPlane tuning process ng ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Itinataas ng Quicktune ang VTOL rate gains habang lumilipad hanggang makakita ito ng oscillation, saka ito binabawasan. Tumatakbo lang ito sa QHOVER, QLOITER, at GUIDED.",
+    "enable": "I-on ang Quicktune",
+    "axes": "Mga axis na i-tune",
+    "axis": {
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw"
+    },
+    "switch": "Quicktune switch:",
+    "threePos": "(3 posisyon: ang low ay humihinto at bumabalik, ang middle ay nag-tu-tune, ang high ay nagse-save)",
+    "twoPos": "(2 posisyon: ang high ay nag-tu-tune, ang low ay humihinto at bumabalik; ang auto save time lang ang nagse-save)",
+    "switchKind": "Uri ng switch (QWIK_OPTIONS):",
+    "kind3": "3-posisyon",
+    "kind2": "2-posisyon",
+    "noAutoSave": "Hindi kayang i-save ng 2-posisyon na switch ang tune: itakda ang Auto save sa ibaba, o babalik ang gains kapag inilipat mo sa low o lumapag.",
+    "noSwitch": "Wala pang RC switch na nagsisimula ng Quicktune (RCx_OPTION 181). Pumili ng dagdag na 3-posisyon na switch channel (gumagana rin ang 2-posisyon na switch kapag naitakda mo na ang uri ng switch at auto save time):",
+    "pick": "Channel…",
+    "channel": "RC{{n}} (ngayon: {{now}})",
+    "useChannel": "Gamitin para sa Quicktune",
+    "autoSave": "Auto save pagkatapos ng",
+    "autoSaveHelp": "Sine-save ang tune ilang segundo matapos itong matapos. 0 = i-save gamit ang high position ng switch.",
+    "flight": "Tuning flight",
+    "steps": {
+      "1": "Pumili ng kalmadong araw at bukas na lugar na may magandang GPS. Bantayan ang mga mensahe: doon iuulat ng tune ang progreso.",
+      "2": "Ilagay ang Quicktune switch sa low, saka mag-arm at mag-take off sa QLOITER. Umakyat sa mga 3 m.",
+      "3": "Ilipat ang switch sa tune. Ang paggalaw ng stick ay pansamantalang humihinto sa tune; magpapatuloy ito ng ilang segundo pagkatapos mabalik sa gitna ang mga stick.",
+      "4": "Kung malakas ang oscillation, ilipat sa low para huminto at bumalik sa lumang gains. Hihinto rin ito mag-isa kung tumagilid nang higit sa QWIK_ANGLE_MAX.",
+      "5": "Kapag sinabi nitong tapos na, ilipat sa high para i-save (o hintayin ang auto save).",
+      "6": "Lumapag at mag-disarm."
+    },
+    "source": "Mula sa VTOL Quicktune page ng ArduPilot (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Sa Return (RTL), aakyat o bababa ang eroplano sa taas na ito sa itaas ng home at lilipad pabalik. Itakda ito nang mas mataas sa mga puno, poste, at burol sa paligid ng lugar.",
+    "alt": "Taas ng pagbalik",
+    "altHelp": "Sa itaas ng home. Ang -1 ay pinananatili ang kasalukuyang taas. Ang rally points ay gumagamit ng sarili nilang altitude.",
+    "vtol": "Pagbalik ng QuadPlane",
+    "qMode": "VTOL landing sa pagbalik",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Naka-off: umikot sa home bilang eroplano",
+      "1": "Lumipat sa QRTL malapit sa home",
+      "2": "VTOL approach",
+      "3": "Laging QRTL sa halip na RTL"
+    },
+    "qAlt": "Taas ng QRTL",
+    "qAltHelp": "Taas na unang pupuntahan ng QRTL (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Bago bigyan ng kuryente ang mga servo sa unang pagkakataon: tiyaking walang motor na nasa dalawang output at limitahan ang mga control surface, para hindi maitulak ng maling trim o direksyon ang servo sa dulo ng saklaw nito. Itakda ang trim at direksyon pagkatapos.",
+    "duplicate": "Ang {{fn}} ay nasa higit sa isang output: {{outs}}. Kailangan ng bawat motor ang sarili nitong output.",
+    "travelLead": "Saklaw ng control surface ({{n}} output):",
+    "safe": "Limitahan sa {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Nilimitahan sa 1400–1600 µs",
+    "default": "Buong saklaw {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Sa buong saklaw na 1100–1900 µs",
+    "confirm": "I-click ulit para isulat ang {{n}} na value",
+    "vtolTitle": "VTOL outputs",
+    "bothOn": "Naka-on ang tailsitter (Q_TAILSIT_ENABLE) at tilt rotors (Q_TILT_ENABLE). Humihinto ang ArduPlane sa boot na may \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Panatilihin ang isa:",
+    "keepTilt": "Tiltrotor ito",
+    "keepTailsitter": "Tailsitter ito",
+    "singleDual": "Ang Single/Dual frame (Q_FRAME_CLASS 10) ay alinman sa tailsitter o bicopter tiltrotor (Q_TILT_TYPE 3). Alin ito?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bicopter tiltrotor",
+    "bicopterReadAgain": "Naka-on ang tilt rotors, pero hindi pa nababasa ang Q_TILT_TYPE. Piliin ulit ang Bicopter para itakda ito sa 3 bago mag-reboot, o mag-o-on din ang tailsitter sa boot.",
+    "tiltOff": "Ang {{outs}} ay nagpapagana ng tilt servo, pero naka-off ang tilt rotors (Q_TILT_ENABLE 0).",
+    "tiltOn": "I-on ang tilt rotors",
+    "mask": "Mga motor na tumatagilid (Q_TILT_MASK):",
+    "maskEmpty": "Naka-on ang tilt rotors pero walang motor na minarkahang tumatagilid (Q_TILT_MASK 0). Lagyan ng tsek ang mga motor na tumatagilid:",
+    "motor": "Motor {{n}}"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Syntetisk vision",
+  "help": "Kartan du använder, lagd över terrängen och sedd från farkosten. Terräng och byggnader kommer från 3D-visningsinställningarna ovan, alltid i verklig höjd. Google 3D-kakel används inte här (varje laddning är en fakturerad session).",
+  "behindHud": "Terräng bakom HUD:en",
+  "behindHudHelp": "Där HUD:en inte har någon video under sig, visa terrängen framför i stället för ren himmel och mark. Den radar upp sig mot HUD:ens horisont och tonhöjdsstege.",
+  "camera": "Terrängkamera",
+  "cameraHelp": "En kameravy av terrängen, visad som en videoström: i huvudpanelen, som en ruta eller i ett eget fönster. Synfält och lutning nedan gäller för den.",
+  "show": "Visa terrängvy",
+  "shown": "Visas",
+  "name": "Terrängvy (syntetisk)",
+  "kind": "syntetisk",
+  "tag": "Syntetisk",
+  "waiting": "Väntar på farkostens position…",
+  "settings": "Inställningar för syntetisk vision…",
+  "fov": "Synfält",
+  "fovHelp": "Matcha HUD håller terrängen på HUD:ens tonhöjdsstege. Egen: din kameras horisontella synfält.",
+  "matchHud": "Matcha HUD",
+  "custom": "Egen",
+  "tiltFrom": "Kameralutning",
+  "tiltSource": {
+    "fixed": "Fast",
+    "servo": "Servoutgång",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Lutad från nosen med en fast vinkel (negativ tittar nedåt), som en fast FPV-kamera.",
+    "servo": "Lutning läst från en servoutgång som driver kameralutningen, via två kalibreringspunkter.",
+    "gimbal": "Följer gimbalens rapporterade tonhöjd och gir, hållen vågrät som en stabiliserad kamera."
+  },
+  "tilt": "Lutning",
+  "servo": "Servoutgång",
+  "servoNow": "nu {{pwm}} µs → {{tilt}}°",
+  "servoNone": "ingen signal",
+  "low": "Lågt läge: PWM och lutning",
+  "high": "Högt läge: PWM och lutning",
+  "servoFallback": "Utan signal på den utgången tittar kameran rakt fram.",
+  "mission": "Uppdragsbana",
+  "traffic": "Andra farkoster och trafik"
+}

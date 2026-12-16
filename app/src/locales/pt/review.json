@@ -84,7 +84,6 @@
     "67": "GPS principal trocado"
   },
   "subsys": {
-    "other": "Subsistema {{n}}",
     "1": "Principal",
     "2": "Rádio",
     "3": "Bússola",
@@ -115,7 +114,8 @@
     "28": "Entrada do piloto",
     "29": "Failsafe de vibração",
     "30": "Erro interno",
-    "31": "Failsafe de navegação estimada"
+    "31": "Failsafe de navegação estimada",
+    "other": "Subsistema {{n}}"
   },
   "errors": {
     "unknown_format": "Este não é um log DataFlash (.bin) nem ULog (.ulg).",
@@ -151,6 +151,7 @@
   },
   "events": {
     "title_one": "{{count}} evento",
+    "title_many": "{{count}} eventos",
     "title_other": "{{count}} eventos",
     "none": "Nenhum evento neste log."
   },
@@ -229,6 +230,7 @@
   "params": {
     "search": "Buscar parâmetros",
     "count_one": "{{count}} parâmetro",
+    "count_many": "{{count}} parâmetros",
     "count_other": "{{count}} parâmetros"
   },
   "geo": {
@@ -236,6 +238,7 @@
     "pick": "Escolher pasta de fotos",
     "change": "Outra pasta",
     "found_one": "{{count}} foto, {{withTime}} com horário",
+    "found_many": "{{count}} fotos, {{withTime}} com horário",
     "found_other": "{{count}} fotos, {{withTime}} com horário",
     "match": "Combinar por",
     "byTrigger": "Disparos da câmera ({{count}})",
@@ -249,13 +252,16 @@
     "matched": "{{matched}} de {{count}} fotos posicionadas",
     "countDiffers": "{{shots}} disparos, {{photos}} fotos",
     "write_one": "Gravar posição em {{count}} foto",
+    "write_many": "Gravar posições em {{count}} fotos",
     "write_other": "Gravar posições em {{count}} fotos",
     "inPlace": "Sobrescrever as fotos originais",
     "inPlaceHelp": "As originais receberão as posições. Guarde uma cópia se não tiver certeza.",
     "copyHelp": "As cópias marcadas vão para uma pasta \"geotagged\"; as originais não são alteradas.",
     "done_one": "{{count}} foto marcada. Mostrar pasta",
+    "done_many": "{{count}} fotos marcadas. Mostrar pasta",
     "done_other": "{{count}} fotos marcadas. Mostrar pasta",
     "someFailed_one": "{{count}} foto não pôde ser gravada ({{first}})",
+    "someFailed_many": "Não foi possível gravar {{count}} fotos ({{first}})",
     "someFailed_other": "{{count}} fotos não puderam ser gravadas ({{first}})",
     "alt": "{{alt}} m acima do nível do mar",
     "status": {

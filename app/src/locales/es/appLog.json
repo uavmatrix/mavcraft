@@ -1,0 +1,31 @@
+{
+  "level": "Nivel",
+  "filters": {
+    "all": "Todo",
+    "info": "Info y superior",
+    "warn": "Avisos y superior",
+    "error": "Errores"
+  },
+  "search": "Buscar en el registro",
+  "counts": "{{lines}} líneas · {{warnings}} avisos · {{errors}} errores",
+  "countsTip": "En las líneas que guarda esta vista (las 5000 más recientes).",
+  "pause": "Pausar",
+  "resume": "Reanudar",
+  "pauseTip": "Deja de añadir líneas nuevas para poder leer",
+  "resumeTip": "Ponerse al día y seguir añadiendo líneas nuevas",
+  "copy": "Copiar",
+  "copyTip": "Copia las líneas mostradas (con filtro y búsqueda aplicados)",
+  "copied": "Copiadas {{count}} líneas de registro",
+  "clearTip": "Vaciar esta vista (el archivo de registro se conserva)",
+  "noMatch": "Ninguna línea coincide.",
+  "older": "{{count}} líneas coincidentes más antiguas no mostradas. Copiar las incluye todas.",
+  "latest": "Ir a la más reciente",
+  "export": "Exportar",
+  "exportTip": "Guardar en un archivo",
+  "exportShown": "Líneas mostradas ({{count}}) como .txt",
+  "exportFile": "Archivo de registro completo",
+  "exported": "Guardado en {{path}}",
+  "exportFailed": "No se pudo guardar: {{error}}",
+  "exportText": "Filas mostradas como texto (.txt)",
+  "exportCsv": "Filas mostradas como CSV (.csv)"
+}

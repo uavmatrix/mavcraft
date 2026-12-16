@@ -1,0 +1,23 @@
+{
+  "camera": "Camera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Tên và phương tiện",
+  "name": "Tên luồng",
+  "namePlaceholder": "ví dụ: Camera bụng",
+  "vehicle": "Lấy từ",
+  "auto": "Tự xác định",
+  "autoIs": "Tự xác định ({{name}})",
+  "none": "Không có phương tiện",
+  "how": {
+    "user": "Bạn đã chọn phương tiện này",
+    "link": "Camera của liên kết trực tiếp này",
+    "address": "Gửi từ địa chỉ của phương tiện này",
+    "only": "Phương tiện duy nhất đang kết nối"
+  },
+  "url": "Địa chỉ",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD hiển thị {{hud}}, phương tiện đang hoạt động, phủ lên video từ {{video}}.",
+  "hudOtherClick": "Nhấn để đặt {{video}} làm phương tiện đang hoạt động.",
+  "noCameraHelp": "{{hud}} không có camera, nên video vẫn là camera cuối cùng.",
+  "noCamera": "không có camera"
+}

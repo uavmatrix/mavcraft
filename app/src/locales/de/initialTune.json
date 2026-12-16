@@ -106,11 +106,11 @@
   "reviewWrite_other": "{{count}} Werte prüfen und schreiben",
   "next": "Nach dem Schreiben",
   "step1": "Schwebe eine Minute im Modus AltHold oder Loiter, damit das Fahrzeug seinen Schweb-Schub lernt (Stabilize lernt ihn nicht). Achte auf Schwingungen und lande, wenn es zittert.",
-  "step1Q": "Schwebe eine Minute im Modus QHOVER oder QLOITER, damit das Fahrzeug seinen VTOL-Schweb-Schub lernt. Achte auf Schwingungen und lande, wenn es zittert.",
   "step2": "Lande und entwaffne, dann erhöhe die Gasmischung auf 0,5 und setze den Regler für die vertikale Beschleunigung anhand des gelernten Schweb-Schubs.",
   "hoverNow": "Gelernter Schweb-Schub: {{value}}",
   "step3": "Richte die harmonische Kerbe anhand eines Flugprotokolls ein:",
   "step4": "Fliege AutoTune für jede Achse und prüfe das Ergebnis dann im Abstimmungsgraphen.",
-  "step4Q": "Fliege QAUTOTUNE auf jeder Achse, um den Hubregler abzustimmen, und prüfe das Ergebnis dann im Abstimmungsgraphen.",
-  "source": "Aus dem ArduPilot-Abstimmungsleitfaden (Setting the Aircraft Up for Tuning). Dies sind Startwerte für einen typischen Rahmen. Prüfe jeden Wert, bevor du fliegst."
+  "source": "Aus dem ArduPilot-Abstimmungsleitfaden (Setting the Aircraft Up for Tuning). Dies sind Startwerte für einen typischen Rahmen. Prüfe jeden Wert, bevor du fliegst.",
+  "step1Q": "Schwebe eine Minute im Modus QHOVER oder QLOITER, damit das Fahrzeug seinen VTOL-Schweb-Schub lernt. Achte auf Schwingungen und lande, wenn es zittert.",
+  "step4Q": "Fliege QAUTOTUNE auf jeder Achse, um den Hubregler abzustimmen, und prüfe das Ergebnis dann im Abstimmungsgraphen."
 }

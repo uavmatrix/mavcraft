@@ -1,0 +1,23 @@
+{
+  "camera": "카메라 {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "이름 및 기체",
+  "name": "스트림 이름",
+  "namePlaceholder": "예: 하부 카메라",
+  "vehicle": "출처",
+  "auto": "자동 판단",
+  "autoIs": "자동 판단 ({{name}})",
+  "none": "기체 없음",
+  "how": {
+    "user": "직접 선택한 기체",
+    "link": "이 직접 링크의 카메라",
+    "address": "이 기체 주소에서 전송됨",
+    "only": "연결된 유일한 기체"
+  },
+  "url": "주소",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD는 {{video}}의 영상 위에 활성 기체인 {{hud}}를 표시합니다.",
+  "hudOtherClick": "클릭하면 {{video}}을(를) 활성으로 설정합니다.",
+  "noCameraHelp": "{{hud}}에는 카메라가 없으므로 영상은 마지막 카메라에 머무릅니다.",
+  "noCamera": "카메라 없음"
+}

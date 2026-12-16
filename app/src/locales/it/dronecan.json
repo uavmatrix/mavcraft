@@ -1,6 +1,7 @@
 {
   "title": "DroneCAN",
   "subtitle_one": "In diretta tramite l'autopilota · {{count}} nodo",
+  "subtitle_many": "In tempo reale tramite l'autopilota · {{count}} nodi",
   "subtitle_other": "In diretta tramite l'autopilota · {{count}} nodi",
   "noBusShort": "Nessuna porta CAN usa DroneCAN",
   "noBus": "Nessuna porta CAN di questo autopilota usa ancora DroneCAN.",
@@ -92,8 +93,10 @@
   "reload": "Leggi di nuovo i parametri",
   "write_zero": "Scrivi",
   "write_one": "Scrivi 1 modifica",
+  "write_many": "Scrivi {{count}} modifiche",
   "write_other": "Scrivi {{count}} modifiche",
   "written_one": "1 parametro del nodo scritto",
+  "written_many": "{{count}} parametri del nodo scritti",
   "written_other": "{{count}} parametri del nodo scritti",
   "loadingParams": "Lettura dei parametri del nodo…",
   "noParams": "Il nodo non ha inviato i suoi parametri. Riprova con il pulsante di ricaricamento.",

@@ -1,0 +1,10 @@
+{
+  "title": "Dateien öffnen",
+  "what": "Telemetrie-Logs (.tlog), Flug-Logs (.bin, .ulg) und Missionen (.plan, .waypoints) öffnen sich hier per Doppelklick: Logs in der Log-Prüfung, Missionen im Plan.",
+  "makeDefault": "Standard-App für Logs",
+  "choose": "Wählen…",
+  "windowsHelp": "Windows lässt nur Sie die Standard-App ändern. Wählen Sie auf der sich öffnenden Seite für .tlog, .bin und .ulg {{name}}. Oder klicken Sie mit der rechten Maustaste auf ein Log › Öffnen mit › {{name}} und aktivieren Sie Immer.",
+  "macHelp": "Wählen Sie im Finder eine .tlog-Datei aus und drücken Sie ⌘I. Wählen Sie unter Öffnen mit {{name}}, dann Alle ändern. Tun Sie dasselbe für .bin und .ulg.",
+  "linuxHelp": "Rechtsklick auf eine .tlog-Datei › Öffnen mit › {{name}} und als Standard festlegen (installiertes .deb- oder .rpm-Paket).",
+  "notWhileArmed": "{{name}} wurde nicht geöffnet, während das Fluggerät scharf ist. Öffnen Sie es über Werkzeuge › Logs oder Plan nach der Landung."
+}

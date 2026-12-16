@@ -1,0 +1,90 @@
+{
+  "filter": {
+    "all": "すべて",
+    "recorded": "記録済み",
+    "downloaded": "ダウンロード済み",
+    "vehicle": "機体上"
+  },
+  "search": "名前、機体を検索…",
+  "view": {
+    "table": "表",
+    "cards": "飛行カード"
+  },
+  "viewTip": "ログを表形式または飛行カードで表示します",
+  "openFile": "ファイルを開く…",
+  "showFolder": "フォルダーを表示",
+  "show": "表示",
+  "showInFolder": "フォルダーで表示",
+  "recording": "記録中",
+  "recordingNow": "記録中",
+  "waiting": "機体がデータを送信すると記録を開始します",
+  "notRecording": "テレメトリーの記録はオフです",
+  "recordError": "記録を停止しました: {{error}}",
+  "deleteAfter_other": "{{count}}日後に削除",
+  "settingsTitle": "記録の設定",
+  "recordHelp": "すべての接続は.tlogとして保存されます。「アーム時のみ」を選ぶと、機体がアームされなかったセッションを削除します。",
+  "usage": "ログの使用量: {{used}} · 空き {{free}}",
+  "today": "今日",
+  "yesterday": "昨日",
+  "col": {
+    "time": "時刻",
+    "type": "種類",
+    "vehicle": "機体",
+    "length": "長さ",
+    "armed": "アーム",
+    "size": "サイズ",
+    "notes": "メモ"
+  },
+  "review": "レビュー",
+  "replay": "再生",
+  "replayTip": "飛行画面で、ライブのように飛行を再生します",
+  "more": "その他",
+  "delete": "削除",
+  "deleteConfirm": "完全に削除しますか?",
+  "deleted": "{{name}}を削除しました",
+  "anon": "位置情報なしでコピー",
+  "anonTip": "すべての位置を外洋に移動し（形状、距離、方位は保持）、RTK/生のGPSデータを除外したコピーを保存します。飛行場所を明かさずに共有できます",
+  "anonDone": "{{name}}を保存しました（{{moved}}件の位置を移動）",
+  "bench": "ベンチ · 非アーム",
+  "bookmarks_other": "ブックマーク{{count}}件",
+  "reportOk": "レポートOK",
+  "report": {
+    "warn": "{{check}}: 警告",
+    "fail": "{{check}}: 失敗"
+  },
+  "unreadable": "読み取れません",
+  "noTrack": "このログに位置情報がありません",
+  "hideBench_other": "ベンチのセッションを非表示（{{count}}件）",
+  "hint": "ログをダブルクリックするとレビューできます。.bin、.ulg、.tlogをウィンドウにドロップすると開きます。",
+  "noMatch": "検索に一致するログはありません。",
+  "empty": {
+    "title": "ログはまだありません",
+    "body": "すべての接続のテレメトリーがここに記録され、機体からダウンロードしたログも同じフォルダーに保存されます。機体を接続するか、別の場所からログファイルを開いてください。"
+  },
+  "vehicleHelp": "接続中の機体に保存されているログです。ダウンロードはログフォルダーに保存され、「すべて」に表示されます。",
+  "vehicleClass": {
+    "copter": "マルチコプター",
+    "plane": "飛行機",
+    "rover": "ローバー",
+    "boat": "ボート",
+    "sub": "サブマリン",
+    "heli": "ヘリコプター",
+    "vtol": "VTOL",
+    "tracker": "アンテナトラッカー",
+    "blimp": "飛行船",
+    "other": "機体"
+  },
+  "back": "ログ",
+  "backTip": "すべてのログに戻る",
+  "clearSearch": "検索をクリア",
+  "remote": {
+    "help": "飛行中、飛行ログをこのコンピューターにストリーミングします。SDカードは不要です。",
+    "start": "ログをストリーミング",
+    "stop": "停止",
+    "waiting": "機体を待機中です。機体は記録中（アーム中、またはLOG_DISARMEDで常時）にストリーミングします。",
+    "missing_other": "{{count}}ブロックが不足しています",
+    "needsBackend": "飛行ログをこのコンピューターにストリーミングするには、MAVLinkロギング（LOG_BACKEND_TYPE）をオンにしてください。その後、機体の再起動が必要です。",
+    "turnOn": "オンにする",
+    "turnedOn": "MAVLinkロギングがオンになりました。使用するには機体を再起動してください。"
+  }
+}

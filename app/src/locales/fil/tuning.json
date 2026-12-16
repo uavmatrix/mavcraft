@@ -55,7 +55,10 @@
     "notch": "Harmonic notch",
     "notch2": "Pangalawang harmonic notch"
   },
-  "slider": { "crisp": "Matalas", "soft": "Malambot" },
+  "slider": {
+    "crisp": "Matalas",
+    "soft": "Malambot"
+  },
   "p": {
     "rcFeel": "Pakiramdam ng RC",
     "rpSensitivity": "Sensitivity ng roll/pitch",
@@ -123,17 +126,61 @@
     "autotuneLevel": "Mas matalas na tuning kapag mas mataas. Bagay sa karamihan ng eroplano ang 6."
   },
   "opt": {
-    "hoverLearn": { "0": "Off", "1": "Matuto", "2": "Matuto at i-save" },
-    "rateFf": { "0": "Off", "1": "On" },
-    "notchEnable": { "0": "Off", "1": "On" },
-    "notchMode": { "0": "Nakapirmi", "1": "Throttle", "2": "RPM", "3": "ESC", "4": "FFT", "5": "RPM 2" }
+    "hoverLearn": {
+      "0": "Off",
+      "1": "Matuto",
+      "2": "Matuto at i-save"
+    },
+    "rateFf": {
+      "0": "Off",
+      "1": "On"
+    },
+    "notchEnable": {
+      "0": "Off",
+      "1": "On"
+    },
+    "notchMode": {
+      "0": "Nakapirmi",
+      "1": "Throttle",
+      "2": "RPM",
+      "3": "ESC",
+      "4": "FFT",
+      "5": "RPM 2"
+    }
   },
   "bit": {
-    "autotuneAxes": { "0": "Roll", "1": "Pitch", "2": "Yaw", "3": "Yaw D" },
-    "autotuneAxesQ": { "0": "Roll", "1": "Pitch", "2": "Yaw", "3": "Yaw D" },
-    "notchHarmonics": { "0": "1st", "1": "2nd", "2": "3rd", "3": "4th", "4": "5th", "5": "6th", "6": "7th", "7": "8th" },
-    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
-    "logBatOpt": { "0": "Sensor rate", "1": "Pagkatapos ng mga filter", "2": "Bago at pagkatapos ng mga filter" }
+    "autotuneAxes": {
+      "0": "Roll",
+      "1": "Pitch",
+      "2": "Yaw",
+      "3": "Yaw D"
+    },
+    "autotuneAxesQ": {
+      "0": "Roll",
+      "1": "Pitch",
+      "2": "Yaw",
+      "3": "Yaw D"
+    },
+    "notchHarmonics": {
+      "0": "1st",
+      "1": "2nd",
+      "2": "3rd",
+      "3": "4th",
+      "4": "5th",
+      "5": "6th",
+      "6": "7th",
+      "7": "8th"
+    },
+    "logBatMask": {
+      "0": "IMU 1",
+      "1": "IMU 2",
+      "2": "IMU 3"
+    },
+    "logBatOpt": {
+      "0": "Sensor rate",
+      "1": "Pagkatapos ng mga filter",
+      "2": "Bago at pagkatapos ng mga filter"
+    }
   },
   "table": {
     "rate": "Rate controllers",
@@ -155,22 +202,22 @@
     "rollRate": "Roll rate",
     "pitchRate": "Pitch rate",
     "yawRate": "Yaw rate",
-    "qRollRate": "VTOL roll rate",
-    "qPitchRate": "VTOL pitch rate",
-    "qYawRate": "VTOL yaw rate",
-    "fwRollRate": "Fixed-wing roll rate",
-    "fwPitchRate": "Fixed-wing pitch rate",
-    "fwYawRate": "Fixed-wing yaw rate",
-    "steerRate": "Steering rate",
+    "qRollRate": "Rate ng VTOL roll",
+    "qPitchRate": "Rate ng VTOL pitch",
+    "qYawRate": "Rate ng VTOL yaw",
+    "fwRollRate": "Rate ng fixed-wing roll",
+    "fwPitchRate": "Rate ng fixed-wing pitch",
+    "fwYawRate": "Rate ng fixed-wing yaw",
+    "steerRate": "Rate ng steering",
     "speed": "Bilis",
     "balance": "Balanse",
     "sail": "Pagkiling ng layag",
     "rollAngle": "Anggulo ng roll",
     "pitchAngle": "Anggulo ng pitch",
     "yawAngle": "Anggulo ng yaw",
-    "qRollAngle": "VTOL roll angle",
-    "qPitchAngle": "VTOL pitch angle",
-    "qYawAngle": "VTOL yaw angle",
+    "qRollAngle": "Anggulo ng VTOL roll",
+    "qPitchAngle": "Anggulo ng VTOL pitch",
+    "qYawAngle": "Anggulo ng VTOL yaw",
     "steerAngle": "Anggulo ng pagmamaneho",
     "accZ": "Vertical acceleration",
     "velZ": "Vertical velocity",
@@ -215,8 +262,21 @@
       "vibeY": "Y",
       "vibeZ": "Z"
     },
-    "axis": { "1": "PID roll", "2": "PID pitch", "3": "PID yaw", "4": "PID vertical", "5": "PID steering", "6": "PID landing" },
-    "axisName": { "roll": "roll", "pitch": "pitch", "yaw": "yaw", "accz": "vertical acceleration", "steer": "steering" },
+    "axis": {
+      "1": "PID roll",
+      "2": "PID pitch",
+      "3": "PID yaw",
+      "4": "PID vertical",
+      "5": "PID steering",
+      "6": "PID landing"
+    },
+    "axisName": {
+      "roll": "roll",
+      "pitch": "pitch",
+      "yaw": "yaw",
+      "accz": "vertical acceleration",
+      "steer": "steering"
+    },
     "add": "Value",
     "addHelp": "Magdagdag ng anumang value na ipinapadala ng sasakyan",
     "search": "Salain, hal. ATTITUDE o servo3",

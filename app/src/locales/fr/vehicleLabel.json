@@ -1,8 +1,14 @@
 {
   "scriptValues": "Valeurs de script",
+  "scriptValueHelp": "{{name}}, envoyé par un script Lua sur le véhicule. Affiché pendant que le véhicule l'envoie.",
+  "noScriptValues": "Les valeurs envoyées par vos scripts Lua avec gcs:send_named_float apparaissent ici.",
   "title": "Étiquettes des véhicules",
   "show": "Afficher",
-  "modes": { "off": "Arrêt", "fleet": "Flotte", "always": "Toujours" },
+  "modes": {
+    "off": "Arrêt",
+    "fleet": "Flotte",
+    "always": "Toujours"
+  },
   "showHelp": {
     "off": "Aucune étiquette au-dessus des véhicules. Survolez un véhicule pour ses détails.",
     "fleet": "Une étiquette au-dessus de chaque véhicule lorsqu'il y en a plusieurs, ou lorsque vous avez donné un nom au véhicule.",

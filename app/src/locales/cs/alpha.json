@@ -1,0 +1,6 @@
+{
+  "title": "Režim roje je v alfa testování",
+  "body": "Režim roje {{appName}} je v alfa verzi. Počítejte s chybami a testujte bez vrtulí nebo v bezpečném prostoru. Mějte připraveného pilota, který převezme ruční řízení každého vozidla. Failsafe každého vozidla stále platí.",
+  "dontShow": "Znovu nezobrazovat",
+  "ok": "Rozumím"
+}

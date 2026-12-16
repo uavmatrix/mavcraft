@@ -1,0 +1,29 @@
+{
+  "title": "Telemetrihastigheder",
+  "mode": "Hastigheder",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Brugerdefineret",
+    "vehicle": "Farkost"
+  },
+  "modeHelp": {
+    "auto": "Hurtig attitude for et jævnt HUD, resten efter behov. Bedes om igen, hvis farkosten dropper dem.",
+    "custom": "Dine hastigheder pr. gruppe i Hz. 0 slår en gruppe fra.",
+    "vehicle": "Bed om intet: farkostens SRx_ (ArduPilot) eller MAV_x (PX4) indstillinger bestemmer. Til forbindelser der deles med en anden jordstation."
+  },
+  "groups": {
+    "attitude": "Attitude",
+    "hud": "Hastighed og højde",
+    "position": "Position",
+    "status": "Status, GPS og batteri",
+    "rc": "RC ind og servo ud",
+    "sensors": "Rå sensorer",
+    "extra": "Vibration, EKF og mere"
+  },
+  "lowBandwidth": "Lav båndbredde",
+  "lora": "LoRa-tracker",
+  "loraHint": "Ca. 0,2 kB/s: position og HUD én gang i sekundet, til ballon- og raketrackere på LoRa",
+  "fromAuto": "Start fra Auto",
+  "estimate": "Ca. {{kb}} kB/s fra farkosten (ved 57600 baud bærer en radio ca. 5 kB/s).",
+  "fleetNote": "Andre farkoster i en flåde får altid lave hastigheder."
+}

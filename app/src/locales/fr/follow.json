@@ -52,7 +52,7 @@
   "youHelp": "Votre position, depuis la source réglée dans Connexions > Votre position",
   "map": {
     "you": "Vous",
-    "tracker": "Tracker {{id}} → {{target}} · az {{az}} el {{el}}"
+    "tracker": "Suiveur {{id}} → {{target}} · az {{az}} él {{el}}"
   },
   "menu": "Suivez-moi…",
   "menuHint": "Garder le véhicule à un décalage par rapport à vous",

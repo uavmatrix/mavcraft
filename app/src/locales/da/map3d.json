@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Vis kortet fladt (2D) eller i 3D med terræn",
+  "camera": {
+    "free": "Fri",
+    "follow": "Følg",
+    "chase": "Forfølg",
+    "pilot": "Pilot",
+    "top": "Top"
+  },
+  "cameraHelp": {
+    "free": "Flyt kameraet selv",
+    "follow": "Bevæger sig med køretøjet, fra den vinkel du har valgt",
+    "chase": "Bag køretøjet, kigger hen hvor det flyver",
+    "pilot": "Fra køretøjet, kigger fremad",
+    "top": "Lige ned over køretøjet"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Lag",
+  "layersTitle": "3D-visningsindstillinger: terræn, bygninger og dine nøgler",
+  "chip": "Terræn ×{{x}} · Bygninger: {{b}}",
+  "buildingsShort": {
+    "none": "ingen",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} over terræn",
+  "tilt": "hældning {{v}}°",
+  "north": "Vend visningen mod nord",
+  "zoomIn": "Zoom ind",
+  "zoomOut": "Zoom ud",
+  "dragHint": "Træk pins op eller ned for at sætte højde · Shift-træk for at flytte · Klik for at tilføje",
+  "loading": "Indlæser 3D…",
+  "noWebgl": "3D-visningen kræver WebGL, som denne computer ikke tilbyder.",
+  "back2d": "Tilbage til 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain kræver din nøgle: viser det gratis terræn",
+    "buildingsKey": "Bygninger kræver din nøgle: tilføj den under Kort › 3D-visning",
+    "terrainFailed": "Terrænkilden svarede ikke: viser det gratis terræn",
+    "buildingsFailed": "Bygninger blev ikke indlæst: kontrollér din nøgle under Kort › 3D-visning"
+  },
+  "leg": "Ben {{from}} → {{to}} passerer {{clear}} over {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "jorden",
+    "building": "bygninger"
+  },
+  "fix": "Hæv WP {{seq}} til {{z}}",
+  "more": "+{{count}} mere",
+  "clearBadge": "{{v}} fri",
+  "clearBadgeTitle": "Dette ben kommer tættere på end minimumsafstanden til jorden eller bygninger",
+  "usageWarn": "Google 3D: {{used}} af dine {{limit}} sessioner denne måned",
+  "section": "3D-visning",
+  "sectionHelp": "Gratis som standard: dit kort er draperet over den højde, appen allerede bruger. Bygninger kræver din egen nøgle.",
+  "terrain": "Terræn (jordform)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Gratis · standard · cachet og virker offline",
+    "cesium": "Kræver din Cesium ion-token"
+  },
+  "exaggeration": "Overdrivelse",
+  "exaggerationHelp": "Tegner bakker højere, så jorden er lettere at læse. Højder i tal forbliver korrekte.",
+  "buildings": "Bygninger og 3D-overflade",
+  "buildingsName": {
+    "none": "Ingen",
+    "osm": "OSM-bygninger",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Fladt kort draperet over terrænet",
+    "osm": "Grå kasser, verden over · Cesium ion-token",
+    "google": "Teksturreret by- og terrænmesh · din Google Maps-nøgle · kun 3D-kort, ikke bag HUD'et"
+  },
+  "freeTier": "Gratis niveau",
+  "paidByYou": "Betalt af dig",
+  "keys": "Dine nøgler",
+  "cesiumKey": "Cesium ion-token",
+  "googleKey": "Google Maps Platform-nøgle",
+  "cesiumHelp": "Cesiums Community-plan er gratis til personlig og ikke-kommerciel brug. Virksomheder skal bruge Cesiums kommercielle plan.",
+  "googleHelp": "Google fakturerer din egen konto. Slå Map Tiles API til for nøglen. En kortsession varer op til 3 t. Google-fliser streames kun og gemmes aldrig til offline brug.",
+  "paste": "Indsæt nøgle",
+  "test": "Test",
+  "save": "Gem",
+  "remove": "Fjern",
+  "result": {
+    "ok": "virker",
+    "bad": "afvist",
+    "offline": "intet svar"
+  },
+  "keychain": "Nøgler bliver i denne computers nøglering og sendes kun til Cesium eller Google, aldrig til UAVmatrix.",
+  "session": "Denne computer har ingen nøglering: nøglen gemmes, indtil appen lukkes.",
+  "usage": "Denne måned (fra denne computer)",
+  "usageLine": "{{google}} Google-sessioner · {{ion}} Cesium ion-indlæsninger",
+  "limit": "Mit månedlige Google-sessionsbudget",
+  "warn": "Advar mig efter 80 % af mit budget"
+}

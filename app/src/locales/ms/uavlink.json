@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Imbas kod QR pada halaman Akses Jauh drone ({{brand}}) untuk menyambung.",
+  "scan": {
+    "button": "Imbas QR",
+    "denied": "Akses kamera dimatikan. Benarkannya untuk aplikasi ini dalam tetapan Android untuk mengimbas kod QR.",
+    "notDrone": "Kod QR itu bukan drone {{brand}}. Imbas yang ada pada halaman Akses Jauh drone."
+  },
   "section": "Pautan terus {{brand}}",
   "sectionSummary": "Melalui 4G/5G dengan ID Sambungan",
   "help": "Capai kenderaan yang menjalankan {{brand}} melalui 4G/5G atau rangkaian lain, tanpa pemajuan port atau VPN. Dalam {{brand}}, buka Akses Jauh, hidupkannya dan salin ID Sambungan kenderaan.",
@@ -58,6 +64,20 @@
     "close": "Tutup",
     "working": "Memberi {{name}} ID {{to}}…",
     "done": "{{name}} kini ID {{to}} dan menyertai armada.",
-    "failed": "ID tidak berubah. Cuba lagi, atau tetapkan SYSID_THISMAV pada kenderaan."
+    "failed": "ID tidak berubah. Cuba lagi, atau tetapkan SYSID_THISMAV pada kenderaan.",
+    "notStarted": "Tidak dapat dimulakan: {{error}}",
+    "noFree": "Setiap ID sistem dari 1 hingga 250 telah diambil dalam armada, jadi MavCraft tidak dapat memilih yang kosong untuk {{name}}. Alih keluar kenderaan yang tidak lagi anda gunakan dahulu.",
+    "which": "Drone mana yang mendapat ID baharu?",
+    "newcomer": "tidak dipaparkan sekarang",
+    "inFleet": "dalam armada sekarang",
+    "armedShort": "Dilengan",
+    "newId": "ID baharu",
+    "idFree": "kosong",
+    "idRange": "Guna 1 hingga 250",
+    "idTaken": "{{id}} telah diambil",
+    "manual": "Tukar secara manual",
+    "manualHelp": "Papar {{name}} dalam armada dan buka Parameter pada tetapan ID-nya",
+    "chip": "ID sama dengan {{other}}",
+    "chipHelp": "Drone ini mempunyai ID sistem {{sysid}}, sama seperti {{other}}, jadi MavCraft tidak dapat memaparkannya. Klik untuk membetulkan."
   }
 }

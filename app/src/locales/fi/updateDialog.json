@@ -9,5 +9,7 @@
   "downloading": "Ladataan…",
   "downloadingPct": "Ladataan… {{pct}} %",
   "installing": "Asennetaan, {{appName}} käynnistyy uudelleen…",
-  "armed": "Ei armattuna. Disarmaa ensin tai päivitä laskeutumisen jälkeen."
+  "armed": "Ei armattuna. Disarmaa ensin tai päivitä laskeutumisen jälkeen.",
+  "download": "Lataa",
+  "mobileHint": "Se ladataan selaimeesi. Avaa tiedosto asentaaksesi sen tämän version päälle; asetuksesi säilyvät."
 }

@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Menyiarkan, sedia untuk ARM",
-  "tone": { "ok": "Sedia", "warn": "Semak", "bad": "Tidak sedia" },
+  "tone": {
+    "ok": "Sedia",
+    "warn": "Semak",
+    "bad": "Tidak sedia"
+  },
   "enforced": "Kenderaan ini tidak akan diarmkan sehingga Remote ID sedia (DID_OPTIONS).",
   "openSetup": "Persediaan Remote ID",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "Kedudukan berhenti tiba",
     "no_home": "Kenderaan belum mempunyai kedudukan home",
     "not_set": "Tiada titik dimasukkan",
-    "src": { "live": "GPS langsung", "takeoff": "Titik berlepas", "fixed": "Titik tetap" },
+    "src": {
+      "live": "GPS langsung",
+      "takeoff": "Titik berlepas",
+      "fixed": "Titik tetap"
+    },
     "value": "{{value}}",
     "notSet": "Tidak ditetapkan",
     "fromTransmitter": "Tidak ditetapkan di sini (milik pemancar)",
@@ -37,7 +45,11 @@
       "checksum": "Aksara semak tidak sepadan: silap taip, atau bahagian rahsia salah"
     }
   },
-  "region": { "faa": "AS (FAA)", "eu": "EU (EASA)", "other": "Lain-lain" },
+  "region": {
+    "faa": "AS (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Lain-lain"
+  },
   "ua": {
     "0": "Tidak diisytiharkan",
     "1": "Kapal terbang",
@@ -62,7 +74,12 @@
     "3": "ID ditugaskan UTM",
     "4": "ID sesi"
   },
-  "euCategory": { "0": "Tidak diisytiharkan", "1": "Terbuka", "2": "Khusus", "3": "Diperakui" },
+  "euCategory": {
+    "0": "Tidak diisytiharkan",
+    "1": "Terbuka",
+    "2": "Khusus",
+    "3": "Diperakui"
+  },
   "setup": {
     "lead": "Remote ID menyiarkan siapa dan di mana kapal terbang ini, dan di mana operatornya berada. Pemancar mengambil kedudukan kapal terbang daripada autopilot. MavCraft menghantar yang lain: lokasi anda sekali sesaat, ID operator anda, penerangan ringkas, dan ID kapal terbang.",
     "legal": "Peraturan berbeza mengikut negara. Gunakan nombor operator dan kapal terbang yang diberikan semasa pendaftaran, dan pemancar yang diluluskan di tempat anda terbang.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Kuatkuasa semasa ARM menghalang ARM sehingga pemancar, lokasi anda dan ID sedia.",
     "opt": {
       "0": "Kuatkuasa semasa ARM",
-      "0Help": "Enggan diarmkan sehingga Remote ID sedia",
       "1": "Benarkan kedudukan bukan GPS",
-      "1Help": "Jangan isytihar kecemasan apabila terbang tanpa kunci GPS",
       "2": "Kunci ID kapal terbang",
+      "0Help": "Enggan diarmkan sehingga Remote ID sedia",
+      "1Help": "Jangan isytihar kecemasan apabila terbang tanpa kunci GPS",
       "2Help": "Simpan nombor siri pertama yang diterima dalam pengawal penerbangan secara kekal. Ia tidak boleh ditukar selepas itu."
     },
     "baroAcc": "Ketepatan barometer",

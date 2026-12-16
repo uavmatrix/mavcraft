@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Hodnoty skriptu",
+  "scriptValueHelp": "{{name}}, posílá Lua skript na vozidle. Zobrazeno, dokud ji vozidlo posílá.",
+  "noScriptValues": "Hodnoty, které vaše Lua skripty posílají přes gcs:send_named_float, se zobrazí zde.",
+  "title": "Popisky vozidel",
+  "show": "Zobrazit",
+  "modes": {
+    "off": "Vypnuto",
+    "fleet": "Flotila",
+    "always": "Vždy"
+  },
+  "showHelp": {
+    "off": "Nad vozidly žádný popisek. Najetím na vozidlo zobrazíte jeho podrobnosti.",
+    "fleet": "Popisek nad každým vozidlem, je-li jich více, nebo když jste vozidlu dali název.",
+    "always": "Popisek nad každým vozidlem, i když je jediné."
+  },
+  "fields": "Popisek ukazuje",
+  "fieldsHelp": "Popisky ve flotile se odsunou nebo zmenší na název, aby se nepřekrývaly.",
+  "field": {
+    "name": "Název",
+    "mode": "Režim",
+    "armed": "Ozbrojení",
+    "alt": "Výška",
+    "speed": "Rychlost",
+    "climb": "Stoupání",
+    "battery": "Baterie %",
+    "voltage": "Napětí",
+    "gps": "GPS",
+    "home": "K domovu",
+    "wp": "Bod trasy",
+    "link": "Spojení"
+  },
+  "fieldHelp": {
+    "name": "Název vozidla, nastavený v jeho nabídce pod položkou Název a barva",
+    "mode": "Režim letu",
+    "armed": "Ozbrojeno, nebo bezpečné",
+    "alt": "Výška nad domovem",
+    "speed": "Rychlost vůči zemi",
+    "climb": "Rychlost stoupání nebo klesání",
+    "battery": "Zbývající baterie, žlutě pod 30 %, červeně pod 15 %",
+    "voltage": "Napětí baterie",
+    "gps": "Družice, nebo bez signálu",
+    "home": "Vzdálenost k domovu",
+    "wp": "Aktuální bod trasy a vzdálenost k němu v misi",
+    "link": "Kvalita spojení (přijaté pakety)"
+  },
+  "armedShort": "OZBROJEN",
+  "disarmedShort": "BEZPEČNÝ",
+  "noFix": "Bez signálu",
+  "sats": "{{n}} sat.",
+  "stale": "Spojení zastaralé",
+  "link": "Spojení",
+  "noLink": "Bez spojení"
+}

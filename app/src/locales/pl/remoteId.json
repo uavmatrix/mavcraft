@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Nadaje, gotowe do uzbrojenia",
-  "tone": { "ok": "Gotowe", "warn": "Sprawdź", "bad": "Niegotowe" },
+  "tone": {
+    "ok": "Gotowe",
+    "warn": "Sprawdź",
+    "bad": "Niegotowe"
+  },
   "enforced": "Ten pojazd nie uzbroi się, dopóki Remote ID nie będzie gotowe (DID_OPTIONS).",
   "openSetup": "Konfiguracja Remote ID",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "Pozycja przestała napływać",
     "no_home": "Pojazd nie ma jeszcze pozycji startowej",
     "not_set": "Nie wprowadzono punktu",
-    "src": { "live": "GPS na żywo", "takeoff": "Punkt startu", "fixed": "Punkt stały" },
+    "src": {
+      "live": "GPS na żywo",
+      "takeoff": "Punkt startu",
+      "fixed": "Punkt stały"
+    },
     "value": "{{value}}",
     "notSet": "Nie ustawiono",
     "fromTransmitter": "Nie ustawiono tutaj (własne ustawienie nadajnika)",
@@ -37,7 +45,11 @@
       "checksum": "Znak kontrolny się nie zgadza: literówka lub błędna tajna część"
     }
   },
-  "region": { "faa": "USA (FAA)", "eu": "UE (EASA)", "other": "Inne" },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "UE (EASA)",
+    "other": "Inne"
+  },
   "ua": {
     "0": "Nie zadeklarowano",
     "1": "Samolot",
@@ -62,7 +74,12 @@
     "3": "Identyfikator przydzielony przez UTM",
     "4": "Identyfikator sesji"
   },
-  "euCategory": { "0": "Nie zadeklarowano", "1": "Otwarta", "2": "Szczegółowa", "3": "Certyfikowana" },
+  "euCategory": {
+    "0": "Nie zadeklarowano",
+    "1": "Otwarta",
+    "2": "Szczegółowa",
+    "3": "Certyfikowana"
+  },
   "setup": {
     "lead": "Remote ID nadaje, kto i gdzie znajduje się ten statek powietrzny oraz gdzie stoi jego operator. Nadajnik pobiera pozycję statku z autopilota. MavCraft wysyła całą resztę: Twoją lokalizację raz na sekundę, Twój ID operatora, krótki opis i ID statku powietrznego.",
     "legal": "Przepisy różnią się w zależności od kraju. Użyj numerów operatora i statku powietrznego, które otrzymałeś przy rejestracji, oraz nadajnika zatwierdzonego w miejscu, w którym latasz.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Wymuszenie przy uzbrajaniu blokuje uzbrajanie, dopóki nadajnik, Twoja lokalizacja i ID nie będą w porządku.",
     "opt": {
       "0": "Wymuś przy uzbrajaniu",
-      "0Help": "Nie uzbrajaj, dopóki Remote ID nie będzie gotowe",
       "1": "Zezwól na pozycję bez GPS",
-      "1Help": "Nie zgłaszaj awarii, gdy lecisz bez fiksacji GPS",
       "2": "Zablokuj ID statku powietrznego",
+      "0Help": "Nie uzbrajaj, dopóki Remote ID nie będzie gotowe",
+      "1Help": "Nie zgłaszaj awarii, gdy lecisz bez fiksacji GPS",
       "2Help": "Trwale zapisz w kontrolerze lotu pierwszy odebrany numer seryjny. Później nie będzie można go zmienić."
     },
     "baroAcc": "Dokładność barometru",

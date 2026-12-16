@@ -1,0 +1,93 @@
+{
+  "fromLog": "Opsæt fra en log",
+  "lead": "Find motorstøjen i en flyvelog, og sæt den harmoniske notch til at fjerne den. Logens egne gyroprøver viser, hvad hver indstilling ville gøre, før noget skrives.",
+  "open": "Åbn log…",
+  "reading": "Læser…",
+  "useReview": "Brug {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Batch-prøver",
+    "raw": "Rå IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} prøver",
+  "windows_one": "{{count}} af {{total}} spektrum i flyvning",
+  "windows_other": "{{count}} af {{total}} spektre i flyvning",
+  "postLogged": "Prøver efter filtrene er logget",
+  "step1": "Log gyroen med fuld hastighed",
+  "step1Body": "Batchlogning af IMU 1, før og efter filtrene (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Træder i kraft efter en genstart.",
+  "setupLogging": "Opsæt logning",
+  "step2": "Flyv en kort svæven",
+  "step2Body": "Et minut eller to svæven i en stabil tilstand, med nogle forsigtige stigninger og fald, så motorerne kører med forskellige hastigheder.",
+  "step3": "Hent loggen, og åbn den her",
+  "step3Body": "Hent flyvningens .bin-log i Logs-skuffen, og åbn den derefter med Åbn log ovenfor.",
+  "spectrum": "Gyrostøj",
+  "axis": "Akse",
+  "ax": {
+    "rp": "Rul+pitch",
+    "x": "Rul",
+    "y": "Pitch",
+    "z": "Giring"
+  },
+  "logX": "Log Hz",
+  "line": {
+    "pre": "Før filtre",
+    "post": "Efter filtre (logget)",
+    "logged": "Filtre i loggen (estimat)",
+    "draft": "Med disse indstillinger (estimat)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Støjfrekvens mod gas",
+  "trackEsc": "Støjfrekvens mod motorfrekvens (Hz)",
+  "trackPeak": "Støjtop",
+  "trackNotch": "Notch",
+  "found": "Motorstøj",
+  "peakAt": "Hz · {{db}} dB over gulvet",
+  "rms": {
+    "pre": "grader/s før filtre",
+    "logged": "grader/s med loggens filtre",
+    "draft": "grader/s med disse indstillinger"
+  },
+  "f": {
+    "peak": "Støjtop ved {{hz}} Hz, {{db}} dB over gulvet.",
+    "noPeak": "Ingen tydelig støjtop ({{rms}} grader/s over båndet). En notch ville gøre lidt; lavpasfilteret er nok.",
+    "harmonic": "Harmonisk {{n}} ved {{hz}} Hz.",
+    "otherPeak": "En anden top ved {{hz}} Hz ({{db}} dB), der ikke er en harmonisk af motorerne: en rammeresonans? En anden notch sat dér kan hjælpe.",
+    "fixed": "Støjen bliver ved {{hz}} Hz, når gassen ændres, så en fast notch passer.",
+    "esc": "Støjen følger den motorhastighed, ESC'erne rapporterer (×{{ratio}}), så notchen kan følge ESC'erne.",
+    "noThrottle": "Loggen har ingen gas, så notchen kan ikke sættes til at følge den.",
+    "short_one": "Kun {{count}} spektrum i flyvning. Svæv længere for et sikrere svar.",
+    "short_other": "Kun {{count}} spektre i flyvning. Svæv længere for et sikrere svar.",
+    "notFlying": "Køretøjet fløj ikke i denne log, så hele loggen blev brugt. Motorstøj ses bedst i flyvning.",
+    "postOnly": "Loggen har kun prøver fra efter filtrene, så støjen, de fjerner, kan ikke ses. Log før og efter (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Ved støjtoppen: {{logged}} dB med loggens filtre, {{suggested}} dB med forslaget."
+  },
+  "suggested": "Foreslået notch",
+  "settings": "Notch",
+  "reset": "Tilbage til forslaget",
+  "why": {
+    "throttle": "Følger gassen: centreret på svævestøjen, flytter sig op med gassen.",
+    "esc": "Følger motorhastigheden fra ESC-telemetri. Centerfrekvensen er den laveste, den går ned til.",
+    "fixed": "Fast ved støjfrekvensen."
+  },
+  "vehicle": "Køretøj",
+  "new": "Ny",
+  "connectToWrite": "Forbind til køretøjet for at skrive disse indstillinger.",
+  "noNotch": "Dette køretøj har ingen harmonisk notch.",
+  "enableFirst": "Notchen er slået fra. Slå den til og genstart; så kan dens indstillinger skrives.",
+  "turnOn": "Slå notchen til",
+  "reboot": "Genstart for at fuldføre tændingen",
+  "rebootConfirm": "Genstart autopiloten nu?",
+  "rebooting": "Genstarter…",
+  "write_one": "Gennemgå og skriv {{count}} ændring",
+  "write_other": "Gennemgå og skriv {{count}} ændringer",
+  "onVehicle": "Køretøjet har disse indstillinger.",
+  "after": "Flyv igen, og åbn den nye log for at kontrollere resultatet.",
+  "err": {
+    "notch_not_ardu_pilot": "Notch-opsætning læser ArduPilot .bin-logs.",
+    "notch_no_gyro_data": "Denne log har ingen højhastigheds-gyroprøver. Slå batchlogning til (trinene nedenfor), flyv, og åbn den nye log.",
+    "review_unknown_format": "Ikke en .bin- eller .ulg-log.",
+    "review_empty": "Loggen har ingen læsbare beskeder.",
+    "other": "Kunne ikke læse loggen ({{code}})."
+  }
+}

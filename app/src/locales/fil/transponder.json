@@ -5,8 +5,17 @@
   "title": "ADS-B transponder",
   "squawk": "Squawk",
   "mode": "Mode",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Standby", "on": "On", "alt": "Alt", "tx": "Transmit" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Standby",
+    "on": "On",
+    "alt": "Alt",
+    "tx": "Transmit"
+  },
   "modeHelp": {
     "standby": "Naka-power pero tahimik: walang sagot sa radar at walang ADS-B out.",
     "on": "Sumasagot sa radar (Mode A at S) at nagpapadala ng ADS-B out, nang walang taas.",
@@ -133,7 +142,7 @@
       "2": "Squawk 7400 sa GCS failsafe",
       "3": "Panlabas na config ng Sagetech MXS"
     },
-    "traffic": "Traffic (ADS-B in)",
+    "traffic": "Trapiko (ADS-B in)",
     "trafficLead": "Aling aircraft ang sinusubaybayan, iniiwasan, at ipinapadala sa ground station ng autopilot.",
     "listMax": "Mga aircraft na sinusubaybayan",
     "listRadius": "Sa loob ng",
@@ -142,7 +151,11 @@
     "special": "Laging subaybayan",
     "specialHelp": "ICAO address ng isang aircraft na sinusubaybayan sa anumang layo (chase plane). Walang laman = wala.",
     "log": "I-log ang traffic",
-    "logOpt": { "0": "Off", "1": "Ang laging sinusubaybayang aircraft lang", "2": "Lahat" },
+    "logOpt": {
+      "0": "Off",
+      "1": "Ang laging sinusubaybayang aircraft lang",
+      "2": "Lahat"
+    },
     "driver": "Driver",
     "temp": "Temperatura",
     "faults": "Mga fault",

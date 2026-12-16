@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Bağlanmak için dronun Remote Access sayfasındaki ({{brand}}) QR kodunu okutun.",
+  "scan": {
+    "button": "QR tara",
+    "denied": "Kamera erişimi kapalı. QR kodlarını taramak için Android ayarlarında bu uygulamaya izin verin.",
+    "notDrone": "Bu QR kodu bir {{brand}} dronuna ait değil. Dronun Remote Access sayfasındakini okutun."
+  },
   "section": "{{brand}} doğrudan bağlantı",
   "sectionSummary": "Connect ID ile 4G/5G üzerinden",
   "help": "{{brand}} çalıştıran bir aracı 4G/5G veya başka bir ağ üzerinden, port yönlendirme ya da VPN olmadan bağlayın. {{brand}}'te Yer Kontrol İstasyonları'nı açın, Direct link'i etkinleştirin ve aracın Connect ID'sini kopyalayın.",
@@ -58,6 +64,20 @@
     "close": "Kapat",
     "working": "{{name}} için {{to}} kimliği veriliyor…",
     "done": "{{name}} artık {{to}} kimliğinde ve filoya katıldı.",
-    "failed": "Kimlik değişmedi. Tekrar deneyin ya da araçta SYSID_THISMAV ayarlayın."
+    "failed": "Kimlik değişmedi. Tekrar deneyin ya da araçta SYSID_THISMAV ayarlayın.",
+    "notStarted": "Başlatılamadı: {{error}}",
+    "noFree": "Filodaki 1 ile 250 arasındaki tüm sistem kimlikleri dolu, bu yüzden MavCraft {{name}} için boş bir tane seçemiyor. Önce artık kullanmadığınız bir aracı kaldırın.",
+    "which": "Hangi drone yeni bir kimlik alsın?",
+    "newcomer": "şimdi gösterilmiyor",
+    "inFleet": "şimdi filoda",
+    "armedShort": "Silahlı",
+    "newId": "Yeni kimlik",
+    "idFree": "boş",
+    "idRange": "1 ile 250 arasında kullanın",
+    "idTaken": "{{id}} dolu",
+    "manual": "Elle değiştir",
+    "manualHelp": "Filoda {{name}} aracını gösterin ve kimlik ayarında Parametreler'i açın",
+    "chip": "{{other}} ile aynı kimlik",
+    "chipHelp": "Bu drone, {{other}} ile aynı olan {{sysid}} sistem kimliğine sahip, bu yüzden MavCraft onu gösteremiyor. Düzeltmek için tıklayın."
   }
 }

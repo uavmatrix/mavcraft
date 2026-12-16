@@ -10,6 +10,7 @@
   "usual": "Plage habituelle de {{lo}} à {{hi}} {{unit}}",
   "outOfRange": "La plage autorisée va de {{lo}} à {{hi}} {{unit}}",
   "pending_one": "{{count}} modification non encore écrite",
+  "pending_many": "{{count}} modifications pas encore écrites",
   "pending_other": "{{count}} modifications non encore écrites",
   "discard": "Abandonner",
   "reviewWrite": "Vérifier et écrire",
@@ -24,6 +25,7 @@
   },
   "review": {
     "title_one": "Écrire {{count}} modification ?",
+    "title_many": "Écrire {{count}} modifications ?",
     "title_other": "Écrire {{count}} modifications ?",
     "lead": "Le véhicule les utilise immédiatement. Décollez avec précaution après une modification et soyez prêt à atterrir.",
     "armed": "Le véhicule est armé. Les nouvelles valeurs prennent effet immédiatement, en vol.",
@@ -36,9 +38,11 @@
     "warned": "Certaines valeurs demandent un second regard.",
     "cancel": "Annuler",
     "write_one": "Écrire {{count}} modification",
+    "write_many": "Écrire {{count}} modifications",
     "write_other": "Écrire {{count}} modifications",
     "writing": "Écriture…",
     "written_one": "{{count}} valeur écrite",
+    "written_many": "{{count}} valeurs écrites",
     "written_other": "{{count}} valeurs écrites",
     "failed": "Certaines valeurs n'ont pas été écrites : {{list}}"
   },
@@ -55,7 +59,10 @@
     "notch": "Coupe-bande harmonique",
     "notch2": "Second coupe-bande harmonique"
   },
-  "slider": { "crisp": "Ferme", "soft": "Souple" },
+  "slider": {
+    "crisp": "Ferme",
+    "soft": "Souple"
+  },
   "p": {
     "rcFeel": "Ressenti RC",
     "rpSensitivity": "Sensibilité roulis/tangage",
@@ -123,17 +130,61 @@
     "autotuneLevel": "Plus élevé donne un réglage plus vif. 6 convient à la plupart des avions."
   },
   "opt": {
-    "hoverLearn": { "0": "Arrêt", "1": "Apprendre", "2": "Apprendre et enregistrer" },
-    "rateFf": { "0": "Arrêt", "1": "Marche" },
-    "notchEnable": { "0": "Arrêt", "1": "Marche" },
-    "notchMode": { "0": "Fixe", "1": "Gaz", "2": "Régime", "3": "ESC", "4": "FFT", "5": "Régime 2" }
+    "hoverLearn": {
+      "0": "Arrêt",
+      "1": "Apprendre",
+      "2": "Apprendre et enregistrer"
+    },
+    "rateFf": {
+      "0": "Arrêt",
+      "1": "Marche"
+    },
+    "notchEnable": {
+      "0": "Arrêt",
+      "1": "Marche"
+    },
+    "notchMode": {
+      "0": "Fixe",
+      "1": "Gaz",
+      "2": "Régime",
+      "3": "ESC",
+      "4": "FFT",
+      "5": "Régime 2"
+    }
   },
   "bit": {
-    "autotuneAxes": { "0": "Roulis", "1": "Tangage", "2": "Lacet", "3": "Lacet D" },
-    "autotuneAxesQ": { "0": "Roulis", "1": "Tangage", "2": "Lacet", "3": "Lacet D" },
-    "notchHarmonics": { "0": "1re", "1": "2e", "2": "3e", "3": "4e", "4": "5e", "5": "6e", "6": "7e", "7": "8e" },
-    "logBatMask": { "0": "IMU 1", "1": "IMU 2", "2": "IMU 3" },
-    "logBatOpt": { "0": "Débit du capteur", "1": "Après filtres", "2": "Avant et après filtres" }
+    "autotuneAxes": {
+      "0": "Roulis",
+      "1": "Tangage",
+      "2": "Lacet",
+      "3": "Lacet D"
+    },
+    "autotuneAxesQ": {
+      "0": "Roulis",
+      "1": "Tangage",
+      "2": "Lacet",
+      "3": "Lacet D"
+    },
+    "notchHarmonics": {
+      "0": "1re",
+      "1": "2e",
+      "2": "3e",
+      "3": "4e",
+      "4": "5e",
+      "5": "6e",
+      "6": "7e",
+      "7": "8e"
+    },
+    "logBatMask": {
+      "0": "IMU 1",
+      "1": "IMU 2",
+      "2": "IMU 3"
+    },
+    "logBatOpt": {
+      "0": "Débit du capteur",
+      "1": "Après filtres",
+      "2": "Avant et après filtres"
+    }
   },
   "table": {
     "rate": "Contrôleurs de taux",
@@ -215,8 +266,21 @@
       "vibeY": "Y",
       "vibeZ": "Z"
     },
-    "axis": { "1": "PID roulis", "2": "PID tangage", "3": "PID lacet", "4": "PID vertical", "5": "PID direction", "6": "PID atterrissage" },
-    "axisName": { "roll": "roulis", "pitch": "tangage", "yaw": "lacet", "accz": "accélération verticale", "steer": "direction" },
+    "axis": {
+      "1": "PID roulis",
+      "2": "PID tangage",
+      "3": "PID lacet",
+      "4": "PID vertical",
+      "5": "PID direction",
+      "6": "PID atterrissage"
+    },
+    "axisName": {
+      "roll": "roulis",
+      "pitch": "tangage",
+      "yaw": "lacet",
+      "accz": "accélération verticale",
+      "steer": "direction"
+    },
     "add": "Valeur",
     "addHelp": "Ajouter n'importe quelle valeur envoyée par le véhicule",
     "search": "Filtrer, par ex. ATTITUDE ou servo3",

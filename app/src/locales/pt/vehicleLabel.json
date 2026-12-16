@@ -1,5 +1,7 @@
 {
   "scriptValues": "Valores de script",
+  "scriptValueHelp": "{{name}}, enviado por um script Lua no veículo. Exibido enquanto o veículo o envia.",
+  "noScriptValues": "Valores que seus scripts Lua enviam com gcs:send_named_float aparecem aqui.",
   "title": "Etiquetas de veículos",
   "show": "Mostrar",
   "modes": {

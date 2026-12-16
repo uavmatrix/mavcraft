@@ -21,7 +21,13 @@
   "sayCritical": "Mga mensahe ng autopilot",
   "statusSeverity": "Bigkasin ang mga mensahe mula sa",
   "statusSeverityHelp": "Mga mensaheng ipinapadala ng autopilot (failsafe, pre-arm check, EKF, calibration), ang antas na ito at mas malala pa. Ang mga kritikal ay pumuputol; ang mga inuulit sa loob ng 15 s ay nilalaktawan.",
-  "severity": { "2": "Kritikal", "3": "Error", "4": "Babala", "5": "Abiso", "6": "Impormasyon" },
+  "severity": {
+    "2": "Kritikal",
+    "3": "Error",
+    "4": "Babala",
+    "5": "Abiso",
+    "6": "Impormasyon"
+  },
   "sayTraffic": "Mga babala sa ADS-B traffic",
   "altCallout": "Mga tawag sa taas",
   "altCalloutHelp": "Habang naka-arm, bawat ilang {{unit}} (0 = naka-off).",
@@ -36,6 +42,8 @@
   "battLowV": "Mababang boltahe ng baterya",
   "battCritV": "Kritikal na boltahe ng baterya",
   "battVHelp": "Boltahe ng buong pack. Kapaki-pakinabang kapag hindi naka-calibrate ang porsyento ng baterya.",
+  "cellSpreadV": "Babala sa pagkakaiba ng cell",
+  "cellSpreadHelp": "Mula pinakamababa hanggang pinakamataas na cell ng unang baterya. Para lang sa mga bateryang nag-uulat ng kanilang cell.",
   "rssiLow": "Mahina ang signal ng radyo",
   "linkLossPct": "Packet loss ng link",
   "altMax": "Taas sa ibabaw ng home",
@@ -57,7 +65,7 @@
     "gpsBack": "Bumalik ang GPS fix",
     "rssiLow": "Mahina ang signal ng radyo, {{pct}} porsyento",
     "linkPoor": "Mahinang link, {{pct}} porsyentong packet loss",
-    "traffic": "Traffic, {{dist}} {{unit}}",
+    "traffic": "Trapiko, {{dist}} {{unit}}",
     "trafficNear": "May traffic sa malapit",
     "linkLost": "Nawala ang link",
     "linkBack": "Bumalik ang link",
@@ -65,7 +73,8 @@
     "distFar": "{{dist}} {{unit}} mula sa home, lampas sa limit mo",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Taas {{alt}} {{altUnit}}, bilis {{spd}} {{spdUnit}}, baterya {{pct}} porsyento",
-    "readoutNoBattery": "Taas {{alt}} {{altUnit}}, bilis {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Taas {{alt}} {{altUnit}}, bilis {{spd}} {{spdUnit}}",
+    "cellSpread": "Hindi pantay ang mga cell ng baterya, {{mv}} millivolt ang pagkakaiba"
   },
   "unitWords": {
     "m": "metro",

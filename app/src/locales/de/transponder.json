@@ -5,8 +5,17 @@
   "title": "ADS-B-Transponder",
   "squawk": "Squawk",
   "mode": "Modus",
-  "modeShort": { "standby": "STBY", "on": "EIN", "alt": "ALT" },
-  "modeName": { "standby": "Standby", "on": "Ein", "alt": "Höhe", "tx": "Senden" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "EIN",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Standby",
+    "on": "Ein",
+    "alt": "Höhe",
+    "tx": "Senden"
+  },
   "modeHelp": {
     "standby": "Eingeschaltet, aber still: keine Antworten auf Radar und kein ADS-B-Out.",
     "on": "Antwortet auf Radar (Modus A und S) und sendet ADS-B-Out, ohne Höhe.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Kein Transponder",
     "off": "Deaktiviert",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "uAvionix-Ping (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Immer verfolgen",
     "specialHelp": "ICAO-Adresse eines Luftfahrzeugs, das in jeder Entfernung verfolgt wird (ein Begleitflugzeug). Leer = keines.",
     "log": "Verkehr protokollieren",
-    "logOpt": { "0": "Aus", "1": "Nur das immer verfolgte Luftfahrzeug", "2": "Alle" },
+    "logOpt": {
+      "0": "Aus",
+      "1": "Nur das immer verfolgte Luftfahrzeug",
+      "2": "Alle"
+    },
     "driver": "Treiber",
     "temp": "Temperatur",
     "faults": "Störungen",

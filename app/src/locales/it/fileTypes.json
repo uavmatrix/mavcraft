@@ -1,0 +1,10 @@
+{
+  "title": "File aperti",
+  "what": "I log di telemetria (.tlog), i log di volo (.bin, .ulg) e le missioni (.plan, .waypoints) si aprono qui con doppio clic: i log in Analisi log, le missioni in Piano.",
+  "makeDefault": "App predefinita per i log",
+  "choose": "Scegli…",
+  "windowsHelp": "Windows permette solo a te di cambiare l'app predefinita. Nella pagina che si apre, scegli {{name}} per .tlog, .bin e .ulg. Oppure fai clic destro su un log › Apri con › {{name}}, e spunta Usa sempre.",
+  "macHelp": "In Finder, seleziona un file .tlog e premi ⌘I. In Apri con, scegli {{name}}, poi Cambia tutti. Fai lo stesso per .bin e .ulg.",
+  "linuxHelp": "Fai clic destro su un file .tlog › Apri con › {{name}}, e impostalo come predefinito (pacchetto .deb o .rpm installato).",
+  "notWhileArmed": "{{name}} non è stato aperto mentre il veicolo è armato. Aprilo da Strumenti › Log o Piano dopo l'atterraggio."
+}

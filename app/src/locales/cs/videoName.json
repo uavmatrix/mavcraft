@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Název a vozidlo",
+  "name": "Název streamu",
+  "namePlaceholder": "např. kamera pod trupem",
+  "vehicle": "Pochází z",
+  "auto": "Zjistit automaticky",
+  "autoIs": "Zjistit automaticky ({{name}})",
+  "none": "Žádné vozidlo",
+  "how": {
+    "user": "Vybrali jste toto vozidlo",
+    "link": "Kamera tohoto přímého spojení",
+    "address": "Odesláno z adresy tohoto vozidla",
+    "only": "Jediné připojené vozidlo"
+  },
+  "url": "Adresa",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD zobrazuje {{hud}}, aktivní vozidlo, nad videem z {{video}}.",
+  "hudOtherClick": "Kliknutím nastavíte {{video}} jako aktivní.",
+  "noCameraHelp": "{{hud}} nemá kameru, takže video zůstává u poslední.",
+  "noCamera": "bez kamery"
+}

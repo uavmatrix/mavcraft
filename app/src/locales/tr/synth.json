@@ -1,0 +1,39 @@
+{
+  "title": "Sentetik görüş",
+  "help": "Kullandığınız harita, araziye serilmiş ve araçtan görülen hâliyle. Arazi ve binalar, yukarıdaki 3B görünüm ayarlarından gelir ve her zaman gerçek yükseklikte çizilir. Google 3B karolar burada kullanılmaz (her yükleme ücretli bir oturumdur).",
+  "behindHud": "HUD'un arkasında arazi",
+  "behindHudHelp": "HUD'un altında video yoksa, düz gök ve zemin yerine önündeki araziyi gösterir. HUD'un ufku ve eğim merdiveni ile hizalanır.",
+  "camera": "Arazi kamerası",
+  "cameraHelp": "Arazinin kamera görünümü, bir video akışı gibi gösterilir: ana panelde, bir kare olarak ya da kendi penceresinde. Aşağıdaki görüş alanı ve eğim ona uygulanır.",
+  "show": "Arazi görünümünü göster",
+  "shown": "Gösteriliyor",
+  "name": "Arazi görünümü (sentetik)",
+  "kind": "sentetik",
+  "tag": "Sentetik",
+  "waiting": "Aracın konumu bekleniyor…",
+  "settings": "Sentetik görüş ayarları…",
+  "fov": "Görüş alanı",
+  "fovHelp": "HUD ile eşle, araziyi HUD'un eğim merdiveninde tutar. Özel: kameranızın yatay görüş alanı.",
+  "matchHud": "HUD ile eşle",
+  "custom": "Özel",
+  "tiltFrom": "Kamera eğimi",
+  "tiltSource": {
+    "fixed": "Sabit",
+    "servo": "Servo çıkışı",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Burundan belirli bir açıyla eğilir (negatif değer aşağı bakar), sabit bir FPV kamerası gibi.",
+    "servo": "Kamera eğimini süren bir servo çıkışından okunur; iki kalibrasyon noktasıyla.",
+    "gimbal": "Gimbalin bildirdiği eğim ve sapmayı izler; stabilize bir kamera gibi yatay tutulur."
+  },
+  "tilt": "Eğim",
+  "servo": "Servo çıkışı",
+  "servoNow": "şimdi {{pwm}} µs → {{tilt}}°",
+  "servoNone": "sinyal yok",
+  "low": "Alt uç: PWM ve eğim",
+  "high": "Üst uç: PWM ve eğim",
+  "servoFallback": "Bu çıkışta sinyal yokken kamera düz ileriye bakar.",
+  "mission": "Görev yolu",
+  "traffic": "Diğer araçlar ve trafik"
+}

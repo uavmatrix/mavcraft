@@ -1,8 +1,14 @@
 {
   "scriptValues": "スクリプトの値",
+  "scriptValueHelp": "{{name}}。機体上のLuaスクリプトから送信されています。機体が送信している間表示されます。",
+  "noScriptValues": "Luaスクリプトがgcs:send_named_floatで送信する値がここに表示されます。",
   "title": "機体のラベル",
   "show": "表示",
-  "modes": { "off": "オフ", "fleet": "フリート", "always": "常に" },
+  "modes": {
+    "off": "オフ",
+    "fleet": "フリート",
+    "always": "常に"
+  },
   "showHelp": {
     "off": "機体の上にラベルを表示しません。機体にカーソルを合わせると詳細を表示します。",
     "fleet": "機体が複数ある場合、または機体に名前を付けた場合に、すべての機体の上にラベルを表示します。",

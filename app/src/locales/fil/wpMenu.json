@@ -1,0 +1,18 @@
+{
+  "addHere": "Magdagdag ng waypoint dito",
+  "addHereHint": "Sa dulo ng plano; ipinapadala ito ng Write",
+  "edit": "I-edit",
+  "editHint": "Binubuksan ang hilera nito sa mission table",
+  "editInPlan": "I-edit sa Plan",
+  "altitude": "Altitude",
+  "set": "Itakda",
+  "type": "Palitan ang uri",
+  "insertBefore": "Magpasok ng waypoint bago",
+  "insertAfter": "Magpasok ng waypoint pagkatapos",
+  "moveEarlier": "Ilipat pauna",
+  "moveLater": "Ilipat pahuli",
+  "flyFromHere": "Lipadin ang mission mula dito",
+  "flyFromHereHint": "Itinatakda ito bilang kasalukuyang item ng sasakyan",
+  "writeFirst": "I-Write o Read muna ang plano: maaaring may iba itong hawak na plano ang sasakyan",
+  "delete": "Burahin"
+}

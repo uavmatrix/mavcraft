@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Naka-off",
+    "ardupilotOnly": "ArduPilot lang",
+    "heliOnly": "Helicopter lang",
+    "notOnHeli": "Wala sa helicopter",
+    "copterOnly": "Copter lang",
+    "subOnly": "ArduSub lang",
+    "planeOnly": "Eroplano lang",
+    "quadPlaneOnly": "QuadPlane lang",
+    "noCanPort": "Walang CAN port",
+    "noWifiModule": "Walang nakitang module",
+    "notInFirmware": "Wala sa firmware",
+    "notForVehicle": "Hindi para sa sasakyang ito",
+    "mspBoard": "Hindi para sa INAV o Betaflight",
+    "bfUntested": "INAV lang sa ngayon"
+  },
+  "why": {
+    "noVehicle": "Wala pang nakakonektang sasakyan. Ikonekta ang isa at magbubukas ang pahinang ito na may mga setting nito.",
+    "ardupilotOnly": "Tampok ito ng ArduPilot. Ang nakakonektang sasakyan ay PX4, na wala nito.",
+    "heliOnly": "Para ang mga pahinang ito sa tradisyonal na helicopter na tumatakbo sa ArduCopter heli firmware. Hindi ganoon ang nakakonektang sasakyan.",
+    "notOnHeli": "Walang ganito ang helicopter firmware. Naitatakda ang bilis ng rotor at buntot sa mga pahina ng helicopter.",
+    "copterOnly": "ArduCopter lang ang may ganito. Ibang uri ng sasakyan ang nakakonekta.",
+    "subOnly": "Para sa ArduSub (mga sasakyang nasa ilalim ng tubig) ang mga setting na ito. Hindi sub ang nakakonektang sasakyan.",
+    "planeOnly": "ArduPlane lang ang may ganito. Ibang uri ng sasakyan ang nakakonekta.",
+    "quadPlaneOnly": "Para ito sa mga eroplanong may VTOL lift motor (QuadPlane, tiltrotor, tailsitter). Naka-off ang VTOL sa eroplanong ito: i-on ang Q_ENABLE at mag-reboot para ma-setup ito.",
+    "noCanPort": "Walang CAN port ang flight controller, kaya walang CAN bus na maaayos.",
+    "noWifiModule": "Walang narinig na WiFi telemetry module sa sasakyang ito. Bumubukas ang pahina kapag sumagot ang ESP8266 o ESP32 module na tumatakbo sa MavESP8266 (o DroneBridge): ikabit ito sa telemetry port na nakatakda sa MAVLink, sa parehong baud rate ng module, at kumonekta dito o sa ibang link.",
+    "notInFirmware": "Ang firmware ng flight controller na ito ay ginawa nang walang driver na ito. Madalas iniiwan ng mga board na maliit ang flash ang ilang driver; maaaring idagdag ito ng custom na firmware build.",
+    "notForVehicle": "Hindi ito nalalapat sa nakakonektang sasakyan.",
+    "mspBoard": "Para sa mga sasakyang ArduPilot at PX4 ang pahinang ito. Ang nakakonektang board ay tumatakbo sa INAV o Betaflight: ipinapakita ng MavCraft ang flight data nito at inaayos ang mga flight mode nito (Setup › Modes), frame at mixer (Setup › Frame), calibration ng accelerometer at compass (Setup › Accelerometer, Compass), serial port (Setup › Ports), receiver (Setup › Radio), PID at rate (Setup › Tuning), motor test (Setup › Motors) at, sa INAV, servo (Setup › Servos) at OSD layout (Setup › OSD) sa pamamagitan ng MSP. Sa ngayon, ayusin ang iba sa INAV Configurator o Betaflight Configurator.",
+    "bfUntested": "Inaayos ito ng MavCraft sa mga INAV board. Wala pa ito para sa Betaflight: walang ganito ang simulator ng Betaflight, kaya hindi ito nasubukan ng MavCraft dito. Gamitin ang Betaflight Configurator para dito sa ngayon."
+  },
+  "needsTitle": "Ano ang kailangan mo",
+  "whyTitle": "Bakit hindi ito available",
+  "connect": "Ikonekta ang sasakyan",
+  "enable": "I-on",
+  "enabled": "Nakatakda ang {{param}}. Mag-reboot ang sasakyan para matapos.",
+  "reboot": "I-reboot ang sasakyan",
+  "rebootConfirm": "I-click ulit para mag-reboot",
+  "open": "Buksan ang {{page}}",
+  "offLead": "Naka-off sa sasakyang ito. I-on ito sa ibaba.",
+  "pages": {
+    "frame": {
+      "what": "Sabihin sa autopilot kung ano ang lumilipad: ang frame class at layout ng motor, at kung paano nakakabit ang flight controller.",
+      "needs": [
+        "Isang nakakonektang sasakyan"
+      ]
+    },
+    "modes": {
+      "what": "Pumili ng flight mode para sa bawat posisyon ng mode switch sa radyo mo.",
+      "needs": [
+        "Isang nakakonektang sasakyan",
+        "Radyo na may 3- o 6-posisyong switch sa isang bakanteng channel"
+      ]
+    },
+    "accel": {
+      "what": "I-calibrate ang mga accelerometer sa pamamagitan ng paghawak sa sasakyan sa anim na posisyon, saka ito ilapat nang pantay.",
+      "needs": [
+        "Isang nakakonektang sasakyan sa bench"
+      ]
+    },
+    "compass": {
+      "what": "I-calibrate ang mga compass sa pamamagitan ng pag-ikot ng sasakyan sa lahat ng direksyon, at piliin kung aling compass ang unang gagamitin ng autopilot.",
+      "needs": [
+        "Isang nakakonektang sasakyan, malayo sa metal at magnet"
+      ]
+    },
+    "compassmot": {
+      "what": "Sukatin kung gaano kalaki ang epekto ng motor current sa compass, at hayaang itama ito ng autopilot habang lumilipad.",
+      "needs": [
+        "Isang ArduCopter na sasakyan",
+        "Nakakabit ang mga propeller at nakatali ang sasakyan",
+        "Isang current sensor sa baterya"
+      ]
+    },
+    "radio": {
+      "what": "I-calibrate ang mga stick at switch ng iyong RC transmitter para mabasa ng autopilot ang buong saklaw ng mga ito.",
+      "needs": [
+        "Isang nakakonektang sasakyan",
+        "Isang RC receiver na nakakabit sa flight controller"
+      ]
+    },
+    "joystick": {
+      "what": "Lumipad gamit ang gamepad o joystick sa computer na ito, sa halip na o kasama ng RC transmitter.",
+      "needs": [
+        "Isang joystick o gamepad na nakasaksak sa computer na ito"
+      ]
+    },
+    "motors": {
+      "what": "Paikutin ang bawat motor nang hiwalay para suriin ang ayos at direksyon nito.",
+      "needs": [
+        "Isang nakakonektang sasakyan",
+        "Nakatanggal ang mga propeller"
+      ]
+    },
+    "vtol": {
+      "what": "Sabihin kung lumilipad nang patayo ang eroplano. Ang Oo ay bubuksan ang VTOL lift motors nito (Q_ENABLE).",
+      "needs": [
+        "Isang ArduPlane na sasakyan"
+      ]
+    },
+    "loopRate": {
+      "what": "Itakda kung gaano kadalas patakbuhin ng autopilot ang control loop nito. Kailangan ng QuadPlane ng hindi bababa sa 100 Hz; 300 Hz ang default nito.",
+      "needs": [
+        "Isang QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Ihanda ang untuned na QuadPlane para sa unang hover nito: ligtas na throttle values at maikling flight checklist.",
+      "needs": [
+        "Isang QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Hayaan ang autopilot na i-tune ang VTOL rate gains habang lumilipad, mula sa RC switch.",
+      "needs": [
+        "Isang QuadPlane",
+        "Isang dagdag na 2- o 3-position switch sa radyo"
+      ]
+    },
+    "rtl": {
+      "what": "Itakda ang taas na lilipad ang eroplano pauwi sa Return (RTL), at kung paano lalapag ang QuadPlane pagdating doon.",
+      "needs": [
+        "Isang ArduPlane na sasakyan"
+      ]
+    },
+    "esc": {
+      "what": "I-calibrate ang saklaw ng throttle ng mga ESC at piliin ang motor protocol.",
+      "needs": [
+        "Isang nakakonektang sasakyan",
+        "Nakatanggal ang mga propeller"
+      ]
+    },
+    "failsafe": {
+      "what": "Ano ang gagawin ng sasakyan kapag nawala ang radyo, ang link sa ground station, o ang baterya.",
+      "needs": [
+        "Isang nakakonektang sasakyan"
+      ]
+    },
+    "arming": {
+      "what": "Ang mga check na pinapatakbo ng autopilot bago ka nito payagang mag-arm.",
+      "needs": [
+        "Isang nakakonektang sasakyan"
+      ]
+    },
+    "heliSwash": {
+      "what": "I-set up ang swashplate servos at collective pitch range ng tradisyunal na helicopter.",
+      "needs": [
+        "ArduCopter heli firmware",
+        "Isang swashplate helicopter"
+      ]
+    },
+    "heliRotor": {
+      "what": "I-set up ang rotor speed control ng tradisyunal na helicopter: throttle curve o governor, run-up time at ramp.",
+      "needs": [
+        "ArduCopter heli firmware"
+      ]
+    },
+    "heliTail": {
+      "what": "I-set up ang tail ng tradisyunal na helicopter: servo o direct-drive motor, at ang direksyon nito.",
+      "needs": [
+        "ArduCopter heli firmware",
+        "Isang single-rotor helicopter"
+      ]
+    },
+    "tracker": {
+      "what": "I-set up ang antenna tracker: isang pan at tilt head sa lupa na nagpapanatiling nakaturo ang directional antenna sa iyong drone.",
+      "needs": [
+        "Isang tracker na may ArduPilot AntennaTracker firmware",
+        "Isang link sa tracker (USB, radyo, o UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "I-stream ang RTK corrections mula sa NTRIP caster o sa sarili mong base station papunta sa GPS ng sasakyan, para sa centimetre accuracy.",
+      "needs": [
+        "Isang NTRIP account o base GPS na nakakonekta sa computer na ito",
+        "Isang RTK-capable na GPS sa sasakyan"
+      ]
+    },
+    "serial": {
+      "what": "Piliin kung ano ang kinakausap ng bawat serial port sa flight controller: telemetry, GPS, rangefinder, ESC telemetry, at iba pa.",
+      "needs": [
+        "Isang ArduPilot na sasakyan"
+      ]
+    },
+    "battery": {
+      "what": "I-set up ang battery monitor para tama ang boltahe, kuryente, at kapasidad, at i-calibrate ang mga ito laban sa isang meter.",
+      "needs": [
+        "Isang power module o smart battery na nakakabit sa flight controller"
+      ]
+    },
+    "servos": {
+      "what": "Piliin kung ano ang pinapagana ng bawat output (motor, servo, camera trigger, relay) at ang saklaw at direksyon nito.",
+      "needs": [
+        "Isang ArduPilot na sasakyan"
+      ]
+    },
+    "airspeed": {
+      "what": "I-set up at i-calibrate ang airspeed sensor (pitot tube) para sa mga eroplano at VTOL.",
+      "needs": [
+        "Isang airspeed sensor sa I2C, CAN, o analog pin"
+      ]
+    },
+    "rangefinder": {
+      "what": "I-set up ang distance sensor na nakaharap pababa o pasulong (lidar, sonar, radar) at tingnan ang live reading nito.",
+      "needs": [
+        "Isang rangefinder na nakakabit sa serial port, I2C, o CAN"
+      ]
+    },
+    "flow": {
+      "what": "I-set up ang optical flow sensor para mapanatili ng sasakyan ang posisyon nito nang walang GPS.",
+      "needs": [
+        "Isang optical flow sensor",
+        "Isang rangefinder na nakaharap pababa"
+      ]
+    },
+    "gimbal": {
+      "what": "I-set up ang camera gimbal: ang uri nito, mga limitasyon ng anggulo, at RC control.",
+      "needs": [
+        "Isang gimbal sa serial port, CAN, o servo outputs"
+      ]
+    },
+    "parachute": {
+      "what": "I-set up ang recovery parachute: ang output o relay na nagpapaputok dito, kailan ito puwedeng pumutok, isang RC switch, at ground test.",
+      "needs": [
+        "ArduCopter o ArduPlane (PX4: flight termination gamit ang Parachute output)",
+        "Isang parachute release sa servo output o relay"
+      ]
+    },
+    "sub": {
+      "what": "Ang mga joystick button, ilaw, camera tilt, at leak detector ng ArduSub.",
+      "needs": [
+        "Isang ArduSub na sasakyan"
+      ]
+    },
+    "transponder": {
+      "what": "I-set up ang ADS-B transponder o receiver: callsign, ICAO address, squawk, at ang ipinapadala nito.",
+      "needs": [
+        "Isang ADS-B transponder o receiver na nakakabit sa serial port"
+      ]
+    },
+    "remoteid": {
+      "what": "I-set up ang Remote ID broadcast: lokasyon ng operator, mga ID, at arming checks, gaya ng hinihingi ng maraming bansa.",
+      "needs": [
+        "Isang Remote ID module, o board na may Remote ID built in",
+        "Firmware na built gamit ang Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Ayusin ang on-screen display na ipinapakita sa ibabaw ng FPV video.",
+      "needs": [
+        "Isang OSD chip sa board, o isang MSP DisplayPort video system"
+      ]
+    },
+    "wifi": {
+      "what": "I-set up ang ESP8266 o ESP32 WiFi telemetry module: sarili nitong network o isang sasalihan, ang password nito, channel, at serial baud rate.",
+      "needs": [
+        "Isang ESP8266 o ESP32 module na nagpapatakbo ng MavESP8266 o DroneBridge",
+        "Nakakabit sa telemetry port ng flight controller na nakatakda sa MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Hanapin ang mga DroneCAN device sa CAN bus, itakda ang kanilang parameters, at i-update ang kanilang firmware.",
+      "needs": [
+        "Isang flight controller na may CAN port",
+        "DroneCAN GPS, ESC, sensor, o iba pang node"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Alamin ang panimulang filter, limit, at battery scaling mula sa iyong props at baterya, bago ang unang lipad.",
+      "needs": [
+        "Isang ArduCopter o QuadPlane na sasakyan"
+      ]
+    },
+    "tuning": {
+      "what": "Ang pangunahing tuning knobs: gaano kabilis at gaano kalambot lumipad ang sasakyan.",
+      "needs": [
+        "Isang nakakonektang sasakyan"
+      ]
+    },
+    "tuningExt": {
+      "what": "Ang bawat rate at angle controller gain, magkakatabi.",
+      "needs": [
+        "Isang nakakonektang sasakyan"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Live graph ng hiniling sa sasakyan kumpara sa aktuwal nitong ginawa, habang nagtu-tune ka.",
+      "needs": [
+        "Isang nakakonektang sasakyan"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Hanapin ang mga frequency ng ingay ng motor sa flight log at itakda ang harmonic notch filter para alisin ang mga ito.",
+      "needs": [
+        "Isang ArduPilot flight log (.bin) na may batch sampling"
+      ]
+    }
+  }
+}

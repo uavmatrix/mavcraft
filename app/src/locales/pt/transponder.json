@@ -5,8 +5,17 @@
   "title": "Transponder ADS-B",
   "squawk": "Squawk",
   "mode": "Modo",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "Espera", "on": "Ligado", "alt": "Com altitude", "tx": "Transmissão" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "Espera",
+    "on": "Ligado",
+    "alt": "Com altitude",
+    "tx": "Transmissão"
+  },
   "modeHelp": {
     "standby": "Ligado, mas em silêncio: não responde ao radar e não envia ADS-B out.",
     "on": "Responde ao radar (modos A e S) e envia ADS-B out, sem altitude.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "Sem transponder",
     "off": "Desativado",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "Ping uAvionix (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "Sempre acompanhar",
     "specialHelp": "Endereço ICAO de uma aeronave acompanhada a qualquer distância (avião de escolta). Vazio = nenhuma.",
     "log": "Registrar tráfego",
-    "logOpt": { "0": "Desligado", "1": "Somente a aeronave sempre acompanhada", "2": "Todas" },
+    "logOpt": {
+      "0": "Desligado",
+      "1": "Somente a aeronave sempre acompanhada",
+      "2": "Todas"
+    },
     "driver": "Driver",
     "temp": "Temperatura",
     "faults": "Falhas",

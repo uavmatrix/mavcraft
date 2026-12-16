@@ -1,0 +1,23 @@
+{
+  "camera": "相機 {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "名稱與載具",
+  "name": "串流名稱",
+  "namePlaceholder": "例如：腹部相機",
+  "vehicle": "來源",
+  "auto": "自動判斷",
+  "autoIs": "自動判斷（{{name}}）",
+  "none": "無載具",
+  "how": {
+    "user": "由您選取此載具",
+    "link": "來自此直接連線的相機",
+    "address": "由此載具的位址發送",
+    "only": "唯一已連接的載具"
+  },
+  "url": "位址",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD 顯示 {{hud}}（作用中的載具），影像則來自 {{video}}。",
+  "hudOtherClick": "點擊可將 {{video}} 設為作用中。",
+  "noCameraHelp": "{{hud}} 沒有相機，因此影像會停留在最後一個來源。",
+  "noCamera": "無相機"
+}

@@ -1,4 +1,10 @@
 {
+  "scanHelp": "請掃描無人機「遠端存取」頁面上的 QR 碼（{{brand}}）以連接。",
+  "scan": {
+    "button": "掃描 QR",
+    "denied": "相機權限已關閉。請在 Android 設定中允許本應用程式使用相機，以掃描 QR 碼。",
+    "notDrone": "此 QR 碼不是 {{brand}} 無人機的。請掃描無人機「遠端存取」頁面上的 QR 碼。"
+  },
   "section": "{{brand}} 直連",
   "sectionSummary": "透過 Connect ID 走 4G/5G",
   "help": "透過 4G/5G 或其他任何網路連線執行 {{brand}} 的載具，無需連接埠轉送或 VPN。在 {{brand}} 中開啟「地面控制站」，啟用 Direct link 後複製載具的 Connect ID。",
@@ -58,6 +64,20 @@
     "close": "關閉",
     "working": "正在把 {{name}} 改為 ID {{to}}…",
     "done": "{{name}} 現在是 ID {{to}}，已加入機群。",
-    "failed": "ID 未改變。請重試，或在載具上設定 SYSID_THISMAV。"
+    "failed": "ID 未改變。請重試，或在載具上設定 SYSID_THISMAV。",
+    "notStarted": "無法啟動：{{error}}",
+    "noFree": "機群中 1 至 250 的所有系統 ID 都已被使用，因此 MavCraft 無法為 {{name}} 挑選可用的 ID。請先移除您不再使用的載具。",
+    "which": "哪一台無人機要取得新 ID？",
+    "newcomer": "目前未顯示",
+    "inFleet": "目前在機群中",
+    "armedShort": "已解鎖",
+    "newId": "新 ID",
+    "idFree": "可用",
+    "idRange": "請使用 1 至 250",
+    "idTaken": "{{id}} 已被使用",
+    "manual": "手動變更",
+    "manualHelp": "在機群中顯示 {{name}}，並開啟其 ID 設定的參數",
+    "chip": "與 {{other}} 的 ID 相同",
+    "chipHelp": "此無人機的系統 ID 為 {{sysid}}，與 {{other}} 相同，因此 MavCraft 無法顯示它。點擊即可修正。"
   }
 }

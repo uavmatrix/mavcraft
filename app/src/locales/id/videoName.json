@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Nama dan kendaraan",
+  "name": "Nama aliran",
+  "namePlaceholder": "mis. Kamera perut",
+  "vehicle": "Berasal dari",
+  "auto": "Tentukan otomatis",
+  "autoIs": "Tentukan otomatis ({{name}})",
+  "none": "Tidak ada kendaraan",
+  "how": {
+    "user": "Anda memilih kendaraan ini",
+    "link": "Kamera dari tautan langsung ini",
+    "address": "Dikirim dari alamat kendaraan ini",
+    "only": "Satu-satunya kendaraan yang terhubung"
+  },
+  "url": "Alamat",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD menampilkan {{hud}}, kendaraan aktif, di atas video dari {{video}}.",
+  "hudOtherClick": "Klik untuk menjadikan {{video}} aktif.",
+  "noCameraHelp": "{{hud}} tidak punya kamera, jadi video tetap di yang terakhir.",
+  "noCamera": "tanpa kamera"
+}

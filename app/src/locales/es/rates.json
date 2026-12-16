@@ -21,6 +21,8 @@
     "extra": "Vibración, EKF y más"
   },
   "lowBandwidth": "Ancho de banda bajo",
+  "lora": "Rastreador LoRa",
+  "loraHint": "Unos 0.2 kB/s: posición y HUD una vez por segundo, para rastreadores de globos y cohetes por LoRa",
   "fromAuto": "Partir de Automático",
   "estimate": "Unos {{kb}} kB/s desde el vehículo (a 57600 baudios, una radio transporta unos 5 kB/s).",
   "fleetNote": "Los demás vehículos de una flota siempre reciben frecuencias bajas."

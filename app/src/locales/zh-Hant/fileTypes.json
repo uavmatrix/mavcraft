@@ -1,0 +1,10 @@
+{
+  "title": "開啟檔案",
+  "what": "遙測紀錄（.tlog）、飛行紀錄（.bin、.ulg）與任務（.plan、.waypoints）在此雙擊時會開啟：紀錄會在「紀錄檢視」中開啟，任務則在「規劃」中開啟。",
+  "makeDefault": "紀錄的預設應用程式",
+  "choose": "選擇…",
+  "windowsHelp": "Windows 只允許你自己變更預設應用程式。在開啟的頁面中，請為 .tlog、.bin 與 .ulg 選擇 {{name}}。或在紀錄上按右鍵 › 開啟方式 › {{name}}，並勾選「一律」。",
+  "macHelp": "在 Finder 中選取 .tlog 檔案並按 ⌘I。在「打開方式」下選擇 {{name}}，然後按「全部更改」。對 .bin 與 .ulg 也做相同設定。",
+  "linuxHelp": "在 .tlog 檔案上按右鍵 › 開啟方式 › {{name}}，並將其設為預設（已安裝的 .deb 或 .rpm 套件）。",
+  "notWhileArmed": "飛行器解鎖時無法開啟 {{name}}。請在降落後從「工具 › 紀錄」或「規劃」開啟。"
+}

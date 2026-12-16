@@ -1,0 +1,97 @@
+{
+  "switchTitle": "以平面（2D）或带地形的三维（3D）显示地图",
+  "camera": {
+    "free": "自由",
+    "follow": "跟随",
+    "chase": "追踪",
+    "pilot": "机上视角",
+    "top": "俯视"
+  },
+  "cameraHelp": {
+    "free": "自行移动相机",
+    "follow": "随飞行器移动，保持您设定的角度",
+    "chase": "位于飞行器后方，朝向其飞行方向",
+    "pilot": "从飞行器上向前看",
+    "top": "正对飞行器垂直向下"
+  },
+  "cameraTitle": "相机",
+  "layers": "图层",
+  "layersTitle": "三维视图设置：地形、建筑和您的密钥",
+  "chip": "地形 ×{{x}} · 建筑：{{b}}",
+  "buildingsShort": {
+    "none": "无",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "离地 {{v}}",
+  "tilt": "俯仰 {{v}}°",
+  "north": "将视图朝向北方",
+  "zoomIn": "放大",
+  "zoomOut": "缩小",
+  "dragHint": "上下拖动图钉以设定高度 · Shift 加拖动以移动 · 点击添加",
+  "loading": "正在加载三维视图…",
+  "noWebgl": "三维视图需要 WebGL，而本计算机不支持。",
+  "back2d": "返回二维视图",
+  "problem": {
+    "terrainKey": "Cesium World Terrain 需要密钥：当前显示免费地形",
+    "buildingsKey": "建筑需要密钥：请在 地图 › 三维视图 中添加",
+    "terrainFailed": "地形数据源无响应：当前显示免费地形",
+    "buildingsFailed": "建筑未能加载：请在 地图 › 三维视图 中检查密钥"
+  },
+  "leg": "航段 {{from}} → {{to}} 在{{what}}上方的净空为 {{clear}}（最小 {{min}}）。",
+  "what": {
+    "terrain": "地面",
+    "building": "建筑"
+  },
+  "fix": "将航点 {{seq}} 抬高至 {{z}}",
+  "more": "另有 {{count}} 项",
+  "clearBadge": "净空 {{v}}",
+  "clearBadgeTitle": "该航段与地面或建筑的距离小于最小净空",
+  "usageWarn": "Google 3D：本月已用 {{used}} 次会话（共 {{limit}} 次）",
+  "section": "三维视图",
+  "sectionHelp": "默认免费：地图会覆盖在本应用已使用的高程数据之上。建筑需要您自己的密钥。",
+  "terrain": "地形（地面形状）",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "免费 · 默认 · 已缓存，可离线使用",
+    "cesium": "需要您的 Cesium ion 令牌"
+  },
+  "exaggeration": "夸张系数",
+  "exaggerationHelp": "将山丘绘制得更高，便于看清地面。数值中的高度保持真实。",
+  "buildings": "建筑与三维表面",
+  "buildingsName": {
+    "none": "无",
+    "osm": "OSM 建筑",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "平面地图覆盖于地形之上",
+    "osm": "全球范围的灰色方块 · Cesium ion 令牌",
+    "google": "带纹理的城市与地形网格 · 您的 Google Maps 密钥 · 仅用于三维地图，不显示在 HUD 之后"
+  },
+  "freeTier": "免费额度",
+  "paidByYou": "由您付费",
+  "keys": "您的密钥",
+  "cesiumKey": "Cesium ion 令牌",
+  "googleKey": "Google Maps Platform 密钥",
+  "cesiumHelp": "Cesium 的社区计划对个人及非商业用途免费。企业需使用 Cesium 的商业计划。",
+  "googleHelp": "费用由 Google 计入您自己的账户。请为该密钥启用 Map Tiles API。单次地图会话最长 3 小时。Google 图块仅用于流式传输，从不保存用于离线。",
+  "paste": "粘贴密钥",
+  "test": "测试",
+  "save": "保存",
+  "remove": "移除",
+  "result": {
+    "ok": "正常",
+    "bad": "被拒绝",
+    "offline": "无响应"
+  },
+  "keychain": "密钥保存在本计算机的钥匙串中，仅发送至 Cesium 或 Google，绝不会发送至 UAVmatrix。",
+  "session": "本计算机没有钥匙串：密钥将保留至应用关闭。",
+  "usage": "本月（来自本计算机）",
+  "usageLine": "{{google}} 次 Google 会话 · {{ion}} 次 Cesium ion 加载",
+  "limit": "我的每月 Google 会话预算",
+  "warn": "超过预算的 80% 时提醒我"
+}

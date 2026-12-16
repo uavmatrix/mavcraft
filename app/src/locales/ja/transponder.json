@@ -5,8 +5,17 @@
   "title": "ADS-B トランスポンダー",
   "squawk": "スコーク",
   "mode": "モード",
-  "modeShort": { "standby": "STBY", "on": "ON", "alt": "ALT" },
-  "modeName": { "standby": "待機", "on": "オン", "alt": "高度付き", "tx": "送信" },
+  "modeShort": {
+    "standby": "STBY",
+    "on": "ON",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "待機",
+    "on": "オン",
+    "alt": "高度付き",
+    "tx": "送信"
+  },
   "modeHelp": {
     "standby": "電源は入っていますが無音です: レーダーへの応答も ADS-B 送信もしません。",
     "on": "レーダーに応答 (モード A と S) し、高度なしで ADS-B を送信します。",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "トランスポンダーなし",
     "off": "無効",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "uAvionix ping（MAVLink）",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "常に追跡",
     "specialHelp": "どの距離でも追跡する 1 機の航空機の ICAO アドレス (追尾機)。空欄 = なし。",
     "log": "交通情報を記録",
-    "logOpt": { "0": "オフ", "1": "常に追跡する航空機のみ", "2": "すべて" },
+    "logOpt": {
+      "0": "オフ",
+      "1": "常に追跡する航空機のみ",
+      "2": "すべて"
+    },
     "driver": "ドライバー",
     "temp": "温度",
     "faults": "故障",

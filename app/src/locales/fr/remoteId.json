@@ -4,7 +4,11 @@
   "chipAria": "Remote ID, {{state}}",
   "title": "Remote ID",
   "allGood": "Diffusion active, prêt à armer",
-  "tone": { "ok": "Prêt", "warn": "À vérifier", "bad": "Pas prêt" },
+  "tone": {
+    "ok": "Prêt",
+    "warn": "À vérifier",
+    "bad": "Pas prêt"
+  },
   "enforced": "Ce véhicule ne s'armera pas tant que le Remote ID n'est pas prêt (DID_OPTIONS).",
   "openSetup": "Configuration du Remote ID",
   "check": {
@@ -23,7 +27,11 @@
     "stale": "La position ne vient plus",
     "no_home": "Le véhicule n'a pas encore de position de départ",
     "not_set": "Aucun point saisi",
-    "src": { "live": "GPS en direct", "takeoff": "Point de décollage", "fixed": "Point fixe" },
+    "src": {
+      "live": "GPS en direct",
+      "takeoff": "Point de décollage",
+      "fixed": "Point fixe"
+    },
     "value": "{{value}}",
     "notSet": "Non défini",
     "fromTransmitter": "Non défini ici (celui de l'émetteur)",
@@ -37,7 +45,11 @@
       "checksum": "Le caractère de contrôle ne correspond pas : une faute de frappe, ou une mauvaise partie secrète"
     }
   },
-  "region": { "faa": "États-Unis (FAA)", "eu": "UE (EASA)", "other": "Autre" },
+  "region": {
+    "faa": "États-Unis (FAA)",
+    "eu": "UE (EASA)",
+    "other": "Autre"
+  },
   "ua": {
     "0": "Non déclaré",
     "1": "Avion",
@@ -62,7 +74,12 @@
     "3": "ID attribué par UTM",
     "4": "ID de session"
   },
-  "euCategory": { "0": "Non déclarée", "1": "Ouverte", "2": "Spécifique", "3": "Certifiée" },
+  "euCategory": {
+    "0": "Non déclarée",
+    "1": "Ouverte",
+    "2": "Spécifique",
+    "3": "Certifiée"
+  },
   "setup": {
     "lead": "Le Remote ID diffuse qui et où se trouve cet aéronef, et où se trouve son opérateur. L'émetteur prend la position de l'aéronef depuis le pilote automatique. MavCraft lui envoie le reste : votre position chaque seconde, votre ID opérateur, une courte description et l'ID de l'aéronef.",
     "legal": "Les règles varient selon les pays. Utilisez les numéros d'opérateur et d'aéronef qui vous ont été attribués lors de l'enregistrement, et un émetteur approuvé pour la zone où vous volez.",
@@ -81,10 +98,10 @@
     "optionsHelp": "Appliquer à l'armement bloque l'armement tant que l'émetteur, votre position et les identifiants ne sont pas en place.",
     "opt": {
       "0": "Appliquer à l'armement",
-      "0Help": "Refuser d'armer tant que le Remote ID n'est pas prêt",
       "1": "Autoriser une position sans GPS",
-      "1Help": "Ne pas déclarer d'urgence lorsqu'on vole sans fix GPS",
       "2": "Verrouiller l'ID de l'aéronef",
+      "0Help": "Refuser d'armer tant que le Remote ID n'est pas prêt",
+      "1Help": "Ne pas déclarer d'urgence lorsqu'on vole sans fix GPS",
       "2Help": "Enregistre définitivement le premier numéro de série reçu dans le contrôleur de vol. Il ne peut plus être modifié ensuite."
     },
     "baroAcc": "Précision du baromètre",

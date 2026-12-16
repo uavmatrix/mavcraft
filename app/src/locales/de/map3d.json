@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Karte flach (2D) oder in 3D mit Gelände anzeigen",
+  "camera": {
+    "free": "Frei",
+    "follow": "Folgen",
+    "chase": "Verfolgen",
+    "pilot": "Pilot",
+    "top": "Oben"
+  },
+  "cameraHelp": {
+    "free": "Die Kamera selbst bewegen",
+    "follow": "Mit dem Fluggerät mitgehen, aus dem Winkel, den Sie eingestellt haben",
+    "chase": "Hinter dem Fluggerät, es in Flugrichtung ansehend",
+    "pilot": "Vom Fluggerät aus, nach vorn sehend",
+    "top": "Senkrecht von oben über dem Fluggerät"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Ebenen",
+  "layersTitle": "3D-Ansicht-Einstellungen: Gelände, Gebäude und Ihre Schlüssel",
+  "chip": "Gelände ×{{x}} · Gebäude: {{b}}",
+  "buildingsShort": {
+    "none": "keine",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "Neigung {{v}}°",
+  "north": "Ansicht nach Norden ausrichten",
+  "zoomIn": "Hineinzoomen",
+  "zoomOut": "Herauszoomen",
+  "dragHint": "Pins nach oben oder unten ziehen, um die Höhe festzulegen · Shift-Ziehen zum Verschieben · Klicken zum Hinzufügen",
+  "loading": "3D wird geladen…",
+  "noWebgl": "Die 3D-Ansicht benötigt WebGL, das dieser Computer nicht unterstützt.",
+  "back2d": "Zurück zu 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain benötigt Ihren Schlüssel: Es wird das kostenlose Gelände angezeigt",
+    "buildingsKey": "Gebäude benötigen Ihren Schlüssel: Fügen Sie ihn unter Map › 3D view hinzu",
+    "terrainFailed": "Die Geländequelle hat nicht geantwortet: Es wird das kostenlose Gelände angezeigt",
+    "buildingsFailed": "Gebäude konnten nicht geladen werden: Prüfen Sie Ihren Schlüssel unter Map › 3D view"
+  },
+  "leg": "Der Abschnitt {{from}} → {{to}} verläuft mit {{clear}} Abstand zu {{what}} (min. {{min}}).",
+  "what": {
+    "terrain": "dem Gelände",
+    "building": "den Gebäuden"
+  },
+  "fix": "WP {{seq}} auf {{z}} anheben",
+  "more": "+{{count}} weitere",
+  "clearBadge": "{{v}} frei",
+  "clearBadgeTitle": "Dieser Abschnitt kommt dem Gelände oder den Gebäuden näher als der Mindestabstand",
+  "usageWarn": "Google 3D: {{used}} von {{limit}} Sitzungen in diesem Monat",
+  "section": "3D-Ansicht",
+  "sectionHelp": "Standardmäßig kostenlos: Ihre Karte wird über die Höhendaten gelegt, die die App bereits nutzt. Gebäude benötigen einen eigenen Schlüssel.",
+  "terrain": "Gelände (Geländeform)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Kostenlos · Standard · zwischengespeichert und offline nutzbar",
+    "cesium": "Benötigt Ihr Cesium-ion-Token"
+  },
+  "exaggeration": "Überhöhung",
+  "exaggerationHelp": "Zeichnet Hügel höher, um das Gelände besser lesen zu können. Höhenangaben in Zahlen bleiben korrekt.",
+  "buildings": "Gebäude und 3D-Oberfläche",
+  "buildingsName": {
+    "none": "Keine",
+    "osm": "OSM-Gebäude",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Flache Karte, auf das Gelände gelegt",
+    "osm": "Graue Quader, weltweit · Cesium-ion-Token",
+    "google": "Texturierte Stadt- und Geländemodelle · Ihr Google-Maps-Schlüssel · nur in der 3D-Karte, nicht über dem HUD"
+  },
+  "freeTier": "Kostenlose Stufe",
+  "paidByYou": "Von Ihnen bezahlt",
+  "keys": "Ihre Schlüssel",
+  "cesiumKey": "Cesium-ion-Token",
+  "googleKey": "Google-Maps-Platform-Schlüssel",
+  "cesiumHelp": "Der Community-Tarif von Cesium ist für persönliche und nicht-kommerzielle Nutzung kostenlos. Unternehmen benötigen den kommerziellen Tarif von Cesium.",
+  "googleHelp": "Google rechnet über Ihr eigenes Konto ab. Aktivieren Sie die Map Tiles API für den Schlüssel. Eine Kartensitzung dauert bis zu 3 h. Google-Kacheln werden nur gestreamt und nie für die Offline-Nutzung gespeichert.",
+  "paste": "Schlüssel einfügen",
+  "test": "Testen",
+  "save": "Speichern",
+  "remove": "Entfernen",
+  "result": {
+    "ok": "funktioniert",
+    "bad": "abgelehnt",
+    "offline": "keine Antwort"
+  },
+  "keychain": "Schlüssel bleiben im Schlüsselbund dieses Computers und gehen nur an Cesium oder Google, niemals an UAVmatrix.",
+  "session": "Dieser Computer hat keinen Schlüsselbund: Der Schlüssel wird bis zum Schließen der App gespeichert.",
+  "usage": "Diesen Monat (von diesem Computer)",
+  "usageLine": "{{google}} Google-Sitzungen · {{ion}} Cesium-ion-Ladevorgänge",
+  "limit": "Mein monatliches Google-Sitzungskontingent",
+  "warn": "Warnen, wenn ich 80 % meines Kontingents überschreite"
+}

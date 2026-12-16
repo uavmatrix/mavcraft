@@ -1,0 +1,18 @@
+{
+  "addHere": "Tambah titik laluan di sini",
+  "addHereHint": "Di hujung pelan; Tulis menghantarnya",
+  "edit": "Sunting",
+  "editHint": "Membuka barisnya dalam jadual misi",
+  "editInPlan": "Sunting dalam Pelan",
+  "altitude": "Ketinggian",
+  "set": "Tetapkan",
+  "type": "Tukar jenis",
+  "insertBefore": "Masukkan titik laluan sebelum",
+  "insertAfter": "Masukkan titik laluan selepas",
+  "moveEarlier": "Alih lebih awal",
+  "moveLater": "Alih lebih lewat",
+  "flyFromHere": "Terbangkan misi dari sini",
+  "flyFromHereHint": "Menetapkan ini sebagai item semasa kenderaan",
+  "writeFirst": "Tulis atau Baca pelan dahulu: kenderaan mungkin memegang yang lain",
+  "delete": "Padam"
+}

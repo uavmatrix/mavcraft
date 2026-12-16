@@ -21,7 +21,13 @@
   "sayCritical": "오토파일럿 메시지",
   "statusSeverity": "다음 수준의 메시지를 읽기",
   "statusSeverityHelp": "오토파일럿이 보내는 메시지(페일세이프, 사전 무장 점검, EKF, 캘리브레이션)를 이 수준 이상에서 읽습니다. 위험 메시지는 다른 알림을 끊고 말하며, 15초 안의 반복은 건너뜁니다.",
-  "severity": { "2": "위험", "3": "오류", "4": "경고", "5": "알림", "6": "정보" },
+  "severity": {
+    "2": "위험",
+    "3": "오류",
+    "4": "경고",
+    "5": "알림",
+    "6": "정보"
+  },
   "sayTraffic": "ADS-B 트래픽 경고",
   "altCallout": "고도 안내",
   "altCalloutHelp": "무장 중 {{unit}} 단위로 일정 간격마다 알립니다(0 = 끔).",
@@ -36,6 +42,8 @@
   "battLowV": "배터리 저전압",
   "battCritV": "배터리 위험 전압",
   "battVHelp": "팩 전체 전압입니다. 배터리 %가 캘리브레이션되지 않았을 때 유용합니다.",
+  "cellSpreadV": "셀 편차 경고",
+  "cellSpreadHelp": "첫 번째 배터리의 가장 낮은 셀과 가장 높은 셀. 셀 정보를 보고하는 배터리에만 적용됩니다.",
   "rssiLow": "무선 신호 약함",
   "linkLossPct": "링크 패킷 손실",
   "altMax": "홈 기준 고도",
@@ -65,7 +73,8 @@
     "distFar": "홈에서 {{dist}} {{unit}}, 설정한 한계 초과",
     "altitude": "{{alt}} {{unit}}",
     "readout": "고도 {{alt}} {{altUnit}}, 속도 {{spd}} {{spdUnit}}, 배터리 {{pct}} 퍼센트",
-    "readoutNoBattery": "고도 {{alt}} {{altUnit}}, 속도 {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "고도 {{alt}} {{altUnit}}, 속도 {{spd}} {{spdUnit}}",
+    "cellSpread": "배터리 셀 불균형, 셀 간 전압 차 {{mv}} mV"
   },
   "unitWords": {
     "m": "미터",

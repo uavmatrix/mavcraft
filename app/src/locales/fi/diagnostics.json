@@ -14,5 +14,6 @@
   "showLog": "Näytä",
   "hideLog": "Piilota",
   "onlyProblems": "Vain varoitukset ja virheet",
-  "empty": "Mitään ei ole vielä kirjattu."
+  "empty": "Mitään ei ole vielä kirjattu.",
+  "popOut": "Avaa live-sovelluslokki omassa ikkunassaan"
 }

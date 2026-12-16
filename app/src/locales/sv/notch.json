@@ -1,0 +1,93 @@
+{
+  "fromLog": "Ställ in från en logg",
+  "lead": "Hitta motorbruset i en flyglogg och ställ in det harmoniska notch-filtret för att ta bort det. Loggens egna gyroprover visar vad varje inställning skulle göra innan något skrivs.",
+  "open": "Öppna logg…",
+  "reading": "Läser…",
+  "useReview": "Använd {{name}}",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Batchprover",
+    "raw": "Rå IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} prover",
+  "windows_one": "{{count}} av {{total}} spektrum i flygning",
+  "windows_other": "{{count}} av {{total}} spektrum i flygning",
+  "postLogged": "Prover efter filtren loggade",
+  "step1": "Logga gyrot med full hastighet",
+  "step1Body": "Batchloggning av IMU 1, före och efter filtren (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Träder i kraft efter en omstart.",
+  "setupLogging": "Ställ in loggning",
+  "step2": "Flyg en kort svävning",
+  "step2Body": "En minut eller två av svävning i ett stabilt läge, med några lugna stigningar och sänkningar så att motorerna går med olika varvtal.",
+  "step3": "Ladda ner loggen och öppna den här",
+  "step3Body": "Ladda ner flygningens .bin-logg i loggfönstret, öppna den sedan med Öppna logg ovan.",
+  "spectrum": "Gyrobrus",
+  "axis": "Axel",
+  "ax": {
+    "rp": "Roll+pitch",
+    "x": "Roll",
+    "y": "Pitch",
+    "z": "Gir"
+  },
+  "logX": "Logg-Hz",
+  "line": {
+    "pre": "Före filter",
+    "post": "Efter filter (loggat)",
+    "logged": "Filter i loggen (uppskattning)",
+    "draft": "Med dessa inställningar (uppskattning)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Brusfrekvens mot gas",
+  "trackEsc": "Brusfrekvens mot motorfrekvens (Hz)",
+  "trackPeak": "Brustopp",
+  "trackNotch": "Notch",
+  "found": "Motorbrus",
+  "peakAt": "Hz · {{db}} dB över golvet",
+  "rms": {
+    "pre": "grader/s före filter",
+    "logged": "grader/s med loggens filter",
+    "draft": "grader/s med dessa inställningar"
+  },
+  "f": {
+    "peak": "Brustopp vid {{hz}} Hz, {{db}} dB över golvet.",
+    "noPeak": "Ingen tydlig bruskopp ({{rms}} grader/s över bandet). En notch gör lite; lågpassfiltret räcker.",
+    "harmonic": "Harmonisk {{n}} vid {{hz}} Hz.",
+    "otherPeak": "En annan topp vid {{hz}} Hz ({{db}} dB) som inte är en övertonsfrekvens för motorerna: en ramresonans? En andra notch inställd där kan hjälpa.",
+    "fixed": "Bruset ligger kvar vid {{hz}} Hz när gasen ändras, så en fast notch passar.",
+    "esc": "Bruset följer motorvarvtalet som regulatorerna rapporterar (×{{ratio}}), så notchen kan följa regulatorerna.",
+    "noThrottle": "Loggen saknar gas, så notchen kan inte ställas in att följa den.",
+    "short_one": "Endast {{count}} spektrum i flygning. Sväva längre för ett säkrare svar.",
+    "short_other": "Endast {{count}} spektrum i flygning. Sväva längre för ett säkrare svar.",
+    "notFlying": "Farkosten flög inte i denna logg, så hela loggen användes. Motorbrus syns bäst i flygning.",
+    "postOnly": "Loggen har bara prover från efter filtren, så bruset de tar bort kan inte ses. Logga före och efter (INS_LOG_BAT_OPT 4).",
+    "atPeak": "Vid bruskoppen: {{logged}} dB med loggens filter, {{suggested}} dB med förslaget."
+  },
+  "suggested": "Föreslagen notch",
+  "settings": "Notch",
+  "reset": "Tillbaka till förslaget",
+  "why": {
+    "throttle": "Följer gasen: centrerad på svävningsbruset, rör sig uppåt med gasen.",
+    "esc": "Följer motorvarvtalet från regulatortelemetri. Mittfrekvensen är den lägsta den går ned till.",
+    "fixed": "Fast vid brusets frekvens."
+  },
+  "vehicle": "Farkost",
+  "new": "Ny",
+  "connectToWrite": "Anslut till farkosten för att skriva dessa inställningar.",
+  "noNotch": "Den här farkosten har inget harmoniskt notch-filter.",
+  "enableFirst": "Notchen är av. Slå på den och starta om; då kan dess inställningar skrivas.",
+  "turnOn": "Slå på notchen",
+  "reboot": "Starta om för att slutföra påslagningen",
+  "rebootConfirm": "Starta om autopiloten nu?",
+  "rebooting": "Startar om…",
+  "write_one": "Granska och skriv {{count}} ändring",
+  "write_other": "Granska och skriv {{count}} ändringar",
+  "onVehicle": "Farkosten har dessa inställningar.",
+  "after": "Flyg igen och öppna den nya loggen för att kontrollera resultatet.",
+  "err": {
+    "notch_not_ardu_pilot": "Notchinställningen läser ArduPilot .bin-loggar.",
+    "notch_no_gyro_data": "Den här loggen har inga gyroprover med hög hastighet. Slå på batchloggning (stegen nedan), flyg och öppna den nya loggen.",
+    "review_unknown_format": "Inte en .bin- eller .ulg-logg.",
+    "review_empty": "Loggen har inga läsbara meddelanden.",
+    "other": "Kunde inte läsa loggen ({{code}})."
+  }
+}

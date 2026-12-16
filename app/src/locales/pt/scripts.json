@@ -17,6 +17,7 @@
   "new": "Novo",
   "upload": "Enviar",
   "uploaded_one": "{{count}} script enviado",
+  "uploaded_many": "{{count}} scripts enviados",
   "uploaded_other": "{{count}} scripts enviados",
   "namePlaceholder": "script_name.lua",
   "listFailed": "Não foi possível listar os scripts: {{error}}",

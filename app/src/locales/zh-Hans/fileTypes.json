@@ -1,0 +1,10 @@
+{
+  "title": "打开文件",
+  "what": "遥测日志（.tlog）、飞行日志（.bin、.ulg）和任务（.plan、.waypoints）在双击时会在此打开：日志在日志回放中打开，任务在规划中打开。",
+  "makeDefault": "日志的默认应用",
+  "choose": "选择…",
+  "windowsHelp": "Windows 只允许你自己更改默认应用。在打开的页面中，为 .tlog、.bin 和 .ulg 选择 {{name}}。或右键点击日志 › 打开方式 › {{name}}，并勾选“始终”。",
+  "macHelp": "在访达中选择 .tlog 文件并按 ⌘I。在“打开方式”下选择 {{name}}，然后点击“全部更改”。对 .bin 和 .ulg 也如此操作。",
+  "linuxHelp": "右键点击 .tlog 文件 › 打开方式 › {{name}}，并将其设为默认（已安装的 .deb 或 .rpm 包）。",
+  "notWhileArmed": "{{name}} 未在飞行器解锁时打开。请在着陆后从“工具 › 日志”或“规划”中打开。"
+}

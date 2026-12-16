@@ -1,0 +1,23 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} čeká",
+  "lost": "{{count}} ztraceno",
+  "armed": "{{count}} uzbrojeno",
+  "disconnectAll": "Odpojit vše",
+  "filter": "Filtrovat vozidla",
+  "noMatch": "Žádné vozidlo neodpovídá",
+  "cameras": "Kamery",
+  "more": "Další",
+  "copyId": "Zkopírovat Connect ID",
+  "link": "Spoj",
+  "route": "Trasa",
+  "sysid": "Systém {{sysid}}",
+  "loss": "{{pct}} % ztrát",
+  "rename": "Přejmenovat",
+  "renameHint": "Dvojklikem přejmenujete",
+  "linkCount_one": "{{count}} spoj",
+  "linkCount_few": "{{count}} spoje",
+  "linkCount_many": "{{count}} spojů",
+  "linkCount_other": "{{count}} spojů",
+  "waitingMany": "Spoje otevřeny, čeká se na vozidla…"
+}

@@ -44,8 +44,10 @@
   "discard": "Scarta",
   "write": "Scrivi",
   "writeN_one": "Scrivi {{count}} modifica",
+  "writeN_many": "Scrivi {{count}} modifiche",
   "writeN_other": "Scrivi {{count}} modifiche",
   "written_one": "Scritta {{count}} impostazione OSD",
+  "written_many": "Scritte {{count}} impostazioni OSD",
   "written_other": "Scritte {{count}} impostazioni OSD",
   "armed": "Disarma per scrivere il layout OSD",
   "thisScreen": "Schermata {{n}}",
@@ -168,5 +170,6 @@
   },
   "noItemsYet": "Il veicolo elenca gli elementi di questa schermata quando è attiva: scrivi la modifica, poi riavvia il veicolo.",
   "overlap_one": "{{count}} elemento si sovrappone a un altro: {{items}}",
+  "overlap_many": "{{count}} elementi si sovrappongono: {{items}}",
   "overlap_other": "{{count}} elementi si sovrappongono: {{items}}"
 }

@@ -1,0 +1,23 @@
+{
+  "camera": "相机 {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "名称和飞行器",
+  "name": "流名称",
+  "namePlaceholder": "例如 机腹相机",
+  "vehicle": "来源",
+  "auto": "自动判断",
+  "autoIs": "自动判断（{{name}}）",
+  "none": "无飞行器",
+  "how": {
+    "user": "您选择了此飞行器",
+    "link": "来自此直连链路的相机",
+    "address": "来自此飞行器地址的发送",
+    "only": "唯一已连接的飞行器"
+  },
+  "url": "地址",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD 显示的是 {{hud}}（当前飞行器），叠加在来自 {{video}} 的视频上。",
+  "hudOtherClick": "点击将 {{video}} 设为当前。",
+  "noCameraHelp": "{{hud}} 没有相机，因此视频保持在上一个画面。",
+  "noCamera": "无相机"
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Ny version tillgänglig",
+  "body": "{{appName}} {{version}} finns att ladda ner. Du har {{current}}.",
+  "hint": "Du kan uppdatera {{appName}} under Appinställningar.",
+  "dontShow": "Visa inte igen",
+  "open": "Öppna Appinställningar",
+  "close": "Stäng",
+  "updateNow": "Uppdatera nu",
+  "downloading": "Laddar ner…",
+  "downloadingPct": "Laddar ner… {{pct}} %",
+  "installing": "Installerar, {{appName}} startar om…",
+  "armed": "Inte medan fordonet är armerat. Avarmera det först, eller uppdatera efter landning.",
+  "download": "Ladda ner",
+  "mobileHint": "Det laddas ner i webbläsaren. Öppna filen för att installera den över den här versionen; dina inställningar behålls."
+}

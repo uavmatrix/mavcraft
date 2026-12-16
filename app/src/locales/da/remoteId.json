@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: hvad udsendelsen kræver. Klik for detaljer.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Udsender, klar til arming",
+  "tone": {
+    "ok": "Klar",
+    "warn": "Tjek",
+    "bad": "Ikke klar"
+  },
+  "enforced": "Denne farkost armeres ikke, før Remote ID er klar (DID_OPTIONS).",
+  "openSetup": "Remote ID-opsætning",
+  "check": {
+    "transmitter": "Sender",
+    "location": "Din position",
+    "operator": "Operatør-ID",
+    "aircraft": "Luftfartøjs-ID",
+    "sending": "Sender"
+  },
+  "why": {
+    "noTransmitter": "Ikke hørt",
+    "transmitterQuiet": "Ingen status i nogle sekunder",
+    "goodToArm": "Klar til arming",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Ingen position. Angiv din position nedenfor.",
+    "stale": "Positionen er holdt op med at komme",
+    "no_home": "Farkosten har endnu ingen hjemmeposition",
+    "not_set": "Intet punkt angivet",
+    "src": {
+      "live": "Live-GPS",
+      "takeoff": "Startpunkt",
+      "fixed": "Fast punkt"
+    },
+    "value": "{{value}}",
+    "notSet": "Ikke sat",
+    "fromTransmitter": "Ikke sat her (senderens egen)",
+    "sendingOff": "Slået fra",
+    "sendingOk": "Hvert sekund",
+    "notSending": "Intet sendes",
+    "id": {
+      "too_long": "For lang: højst 20 tegn",
+      "bad_chars": "Kun almindelige bogstaver, cifre og symboler (ingen accenter eller mellemrum)",
+      "format": "Ikke i det rigtige format",
+      "checksum": "Kontroltegnet stemmer ikke: en tastefejl, eller en forkert hemmelig del"
+    }
+  },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Andet"
+  },
+  "ua": {
+    "0": "Ikke angivet",
+    "1": "Flyvemaskine",
+    "2": "Multirotor eller helikopter",
+    "3": "Gyroplan",
+    "4": "VTOL (hybrid løft)",
+    "5": "Ornitopter",
+    "6": "Svævefly",
+    "7": "Drage",
+    "8": "Fri ballon",
+    "9": "Fastgjort ballon",
+    "10": "Luftskib",
+    "11": "Frit fald eller faldskærm",
+    "12": "Raket",
+    "13": "Bundet luftfartøj",
+    "14": "Forhindring på jorden",
+    "15": "Andet"
+  },
+  "idType": {
+    "1": "Serienummer (ANSI/CTA-2063)",
+    "2": "CAA-registrering",
+    "3": "UTM-tildelt ID",
+    "4": "Sessions-ID"
+  },
+  "euCategory": {
+    "0": "Ikke angivet",
+    "1": "Open",
+    "2": "Specific",
+    "3": "Certified"
+  },
+  "setup": {
+    "lead": "Remote ID udsender hvem og hvor dette luftfartøj er, og hvor dets operatør står. Senderen henter luftfartøjets position fra autopiloten. MavCraft sender resten: din position én gang i sekundet, dit operatør-ID, en kort beskrivelse og luftfartøjets ID.",
+    "legal": "Reglerne er forskellige fra land til land. Brug de operatør- og luftfartøjsnumre, du fik ved registreringen, og en sender der er godkendt til det område, du flyver i.",
+    "notFitted": "Denne farkost har endnu ingen Remote ID. Slå det til nedenfor og forbind en Remote ID-sender (for eksempel ArduRemoteID) til en seriel port eller CAN-bussen.",
+    "vehicle": "Farkost",
+    "enable": "Remote ID",
+    "on": "Til",
+    "off": "Fra",
+    "none": "Ingen",
+    "mavPort": "Sender på seriel port",
+    "mavPortHelp": "Den serielle port senderen er forbundet til (MAVLink). Ingen når den sidder på CAN-bussen.",
+    "canDriver": "Sender på CAN",
+    "canDriverHelp": "CAN-driveren senderen er på (DroneCAN).",
+    "noPort": "Vælg den serielle port eller CAN-driver senderen er på, og genstart derefter.",
+    "options": "Indstillinger",
+    "optionsHelp": "Håndhæv ved arming blokerer armering, indtil senderen, din position og ID'erne er på plads.",
+    "opt": {
+      "0": "Håndhæv ved arming",
+      "1": "Tillad position uden GPS",
+      "2": "Lås luftfartøjs-ID",
+      "0Help": "Nægt at arme, indtil Remote ID er klar",
+      "1Help": "Erklær ikke nødsituation når der flyves uden GPS-fix",
+      "2Help": "Gem det første serienummer modtaget i flyvekontrolleren for altid. Det kan ikke ændres bagefter."
+    },
+    "baroAcc": "Barometerens nøjagtighed",
+    "baroAccHelp": "Barometerens lodrette nøjagtighed som monteret. -1 lader den være ukendt.",
+    "px4Arm": "Armeringstjek",
+    "aircraft": "Luftfartøjs-ID (farkost {{sysid}})",
+    "aircraftLead": "Hver farkost har sit eget. ArduPilot kræver det for at arme, medmindre ID'et er låst i flyvekontrolleren. Lad det stå tomt, hvis din sender sender sit eget serienummer.",
+    "uaType": "Luftfartøjstype",
+    "idType": "ID-type",
+    "uasId": "Luftfartøjs-ID",
+    "uasIdPlaceholder": "Ikke sat",
+    "serialHelp": "Som trykt på luftfartøjet eller senderen: 4-tegns producentkode, et længdetegn og serienummeret (uden O eller I).",
+    "uasIdHelp": "Op til 20 tegn.",
+    "operator": "Operatør",
+    "send": "Send til farkoster",
+    "sendHelp": "Din position og dine ID'er sendes til hver farkost med Remote ID, én gang i sekundet. Farkoster uden det får intet.",
+    "offNote": "Intet sendes. Farkoster der håndhæver Remote ID, armeres ikke.",
+    "offArmed": "Intet sendes. Den armerede farkost udsender ikke længere, hvor du er.",
+    "region": "Regler",
+    "regionHelp": {
+      "faa": "USA-regler: din live-position er påkrævet.",
+      "eu": "EU- og UK-regler: operatørnummer med kontrolcifre, start- eller fast placering tilladt.",
+      "other": "Andre lande: ID'er sendes som skrevet. Et EU- eller UK-operatørnummer sender aldrig sine 3 hemmelige tegn."
+    },
+    "operatorId": "Operatør-ID",
+    "operatorIdHelp": {
+      "faa": "Valgfrit i USA (FAA-registreringsnummer).",
+      "eu": "Dit fulde EU- eller UK-operatørnummer med de 3 hemmelige tegn til sidst. Kun de første 16 tegn udsendes.",
+      "other": "Dit operatørregistreringsnummer, op til 20 tegn. For et EU- eller UK-nummer udsendes kun de første 16 tegn."
+    },
+    "euBroadcast": "Gyldigt. Udsendes som {{id}}.",
+    "selfId": "Beskrivelse",
+    "selfIdHelp": "Valgfri, op til 23 tegn, udsendes som den er (\"Survey, field 4\").",
+    "euCategory": "Kategori",
+    "euClass": "Klasse",
+    "location": "Operatørens placering",
+    "locationSource": "Fra",
+    "faaLive": "USA-regler: din live-position (en GPS her, eller denne computers placering).",
+    "srcHelp": {
+      "live": "Din live-position: en GPS på denne computer eller netværket, eller denne computers placering.",
+      "takeoff": "Hver farkosts hjem (start)punkt.",
+      "fixed": "Et punkt du angiver, for eksempel hvor du står for dagen."
+    },
+    "point": "Punkt",
+    "pointHelp": "Breddegrad og længdegrad i grader, højde i meter over havets overflade (valgfri).",
+    "lat": "Breddegrad",
+    "lon": "Længdegrad",
+    "alt": "Højde m",
+    "badPoint": "Det er ikke en gyldig breddegrad og længdegrad.",
+    "useMine": "Brug min position nu",
+    "useHome": "Brug farkostens hjem"
+  }
+}

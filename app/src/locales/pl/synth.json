@@ -1,0 +1,39 @@
+{
+  "title": "Wizja syntetyczna",
+  "help": "Używana przez ciebie mapa, nałożona na teren i widziana z pojazdu. Teren i budynki pochodzą z ustawień widoku 3D powyżej, zawsze w prawdziwej wysokości. Kafelki Google 3D nie są tu używane (każde załadowanie to płatna sesja).",
+  "behindHud": "Teren za HUD",
+  "behindHudHelp": "Tam, gdzie HUD nie ma pod sobą wideo, pokaż teren z przodu zamiast zwykłego nieba i ziemi. Pasuje do linii horyzontu i drabinki pochylenia HUD.",
+  "camera": "Kamera terenu",
+  "cameraHelp": "Widok terenu z kamery, pokazywany jak strumień wideo: w głównym panelu, jako kafelek albo we własnym oknie. Dotyczą go poniższe pole widzenia i pochylenie.",
+  "show": "Pokaż widok terenu",
+  "shown": "Wyświetlane",
+  "name": "Widok terenu (syntetyczny)",
+  "kind": "syntetyczny",
+  "tag": "Syntetyczny",
+  "waiting": "Oczekiwanie na pozycję pojazdu…",
+  "settings": "Ustawienia wizji syntetycznej…",
+  "fov": "Pole widzenia",
+  "fovHelp": "Dopasuj HUD trzyma teren na drabince pochylenia HUD. Własne: poziome pole widzenia twojej kamery.",
+  "matchHud": "Dopasuj HUD",
+  "custom": "Własne",
+  "tiltFrom": "Pochylenie kamery",
+  "tiltSource": {
+    "fixed": "Stałe",
+    "servo": "Wyjście serwa",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Pochylone od nosa o ustawiony kąt (ujemny patrzy w dół), jak stała kamera FPV.",
+    "servo": "Pochylenie odczytywane z wyjścia serwa sterującego pochyleniem kamery, na podstawie dwóch punktów kalibracji.",
+    "gimbal": "Podąża za raportowanym przez gimbal pochyleniem i odchyleniem, utrzymywana w poziomie jak kamera stabilizowana."
+  },
+  "tilt": "Pochylenie",
+  "servo": "Wyjście serwa",
+  "servoNow": "teraz {{pwm}} µs → {{tilt}}°",
+  "servoNone": "brak sygnału",
+  "low": "Dolny koniec: PWM i pochylenie",
+  "high": "Górny koniec: PWM i pochylenie",
+  "servoFallback": "Bez sygnału na tym wyjściu kamera patrzy prosto przed siebie.",
+  "mission": "Ścieżka misji",
+  "traffic": "Inne pojazdy i ruch"
+}

@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parameter ditulis",
+  "vtol": {
+    "ask": "Adakah kapal terbang ini berlepas dan mendarat secara menegak dengan motor angkat (QuadPlane, tiltrotor atau tailsitter)?",
+    "yes": "Ya, ia berlepas secara menegak",
+    "yesConfirm": "Klik sekali lagi untuk menghidupkan VTOL (Q_ENABLE = 1)",
+    "no": "Tidak? Tiada apa perlu diubah: tekan Seterusnya.",
+    "after": "Ya menetapkan Q_ENABLE kepada 1. Tetapan VTOL (rangka, motor angkat, kadar gelung) muncul selepas autopilot dimulakan semula; wizard kemudian menambah langkah QuadPlane.",
+    "enabled": "VTOL dihidupkan. Mulakan semula autopilot untuk menyediakan motor angkat.",
+    "on": "VTOL dihidupkan (Q_ENABLE = 1). Tetapkan rangka motor angkat pada halaman Frame.",
+    "toFrame": "Buka Frame",
+    "noParam": "Perisian tegar kapal terbang ini dibina tanpa sokongan QuadPlane."
+  },
+  "loop": {
+    "lead": "Kekerapan autopilot menjalankan gelung kawalannya. ArduPlane tidak akan bersenjatakan QuadPlane di bawah 100 Hz, dan menetapkan 300 Hz sendiri apabila VTOL dihidupkan.",
+    "param": "Kadar gelung utama",
+    "tooLow": "{{rate}} Hz di bawah 100 Hz: kenderaan tidak akan bersenjata (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Tetapkan {{rate}} Hz",
+    "sizes": "Kebanyakan QuadPlane tidak memerlukan lebih 300 Hz. Yang sangat kecil (di bawah 1 kg) mungkin mendapat manfaat daripada 400 Hz; yang lebih berat hanya mendapat log yang lebih besar. Mulakan semula selepas perubahan."
+  },
+  "hover": {
+    "lead": "Penerbangan berlepas pertama QuadPlane yang belum ditala ialah saat paling berisiko dalam hayatnya. Nilai ini memastikan layang pertama lembut.",
+    "mixMan": "Campuran throttle manual",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 untuk penerbangan pertama.",
+    "thstHover": "Throttle layang",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 atau lebih rendah daripada throttle layang yang dijangka; rendah adalah selamat. Ia dipelajari dalam penerbangan kemudian.",
+    "use": "Guna nilai penerbangan pertama ({{values}})",
+    "alreadySet": "Nilai penerbangan pertama telah ditetapkan",
+    "before": "Sebelum penerbangan",
+    "prep": {
+      "1": "Semak susunan dan arah motor pada halaman Motor test, dan bahawa rangka yang betul ditetapkan.",
+      "2": "Semak motor berputar dengan bersih pada Q_M_SPIN_ARM dan beri sedikit tujahan pada Q_M_SPIN_MIN.",
+      "3": "Tentukur radio dan sediakan suis arm/disarm, dan uji.",
+      "4": "Pilih hari yang tenang. Pastikan penonton dan diri anda pada jarak yang selamat."
+    },
+    "flight": "Layang pertama, dalam QSTABILIZE",
+    "steps": {
+      "1": "Tukar kepada QSTABILIZE. Jangan berlepas dalam QHOVER sehingga penahanan ketinggian dicuba dalam penerbangan.",
+      "2": "Bersenjatakan, kemudian nyahbersenjata serta-merta untuk menyemak nyahbersenjata anda berfungsi.",
+      "3": "Bersenjatakan semula dan naikkan throttle perlahan-lahan, memerhati ayunan.",
+      "4": "Sebaik ia berlepas, letakkan semula dengan lembut dan nyahbersenjata.",
+      "5": "Jika ia kelihatan stabil, berlepas semula dan layang kira-kira 1 m ke atas.",
+      "6": "Beri input guling dan pic kecil (kira-kira 5°).",
+      "7": "Mendarat serta-merta jika ia berayun. Turunkan gandaan kadar (Q_A_RAT_*) sebelum mencuba lagi."
+    },
+    "source": "Daripada proses penalaan QuadPlane ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune menaikkan gandaan kadar VTOL dalam penerbangan sehingga ia nampak ayunan, kemudian menguranginya. Ia hanya berjalan dalam QHOVER, QLOITER dan GUIDED.",
+    "enable": "Hidupkan Quicktune",
+    "axes": "Paksi untuk ditala",
+    "axis": {
+      "roll": "Guling",
+      "pitch": "Pic",
+      "yaw": "Yaw"
+    },
+    "switch": "Suis Quicktune:",
+    "threePos": "(3 kedudukan: rendah berhenti dan kembali, tengah menala, tinggi menyimpan)",
+    "twoPos": "(2 kedudukan: tinggi menala, rendah berhenti dan kembali; hanya masa simpan auto yang menyimpan)",
+    "switchKind": "Jenis suis (QWIK_OPTIONS):",
+    "kind3": "3 kedudukan",
+    "kind2": "2 kedudukan",
+    "noAutoSave": "Suis 2 kedudukan tidak boleh menyimpan penalaan: tetapkan Simpan auto di bawah, atau gandaan kembali apabila anda menukar ke rendah atau mendarat.",
+    "noSwitch": "Tiada suis RC memulakan Quicktune lagi (RCx_OPTION 181). Pilih saluran suis 3 kedudukan cadangan (suis 2 kedudukan juga berfungsi sebaik anda tetapkan jenis suis dan masa simpan auto):",
+    "pick": "Saluran…",
+    "channel": "RC{{n}} (kini: {{now}})",
+    "useChannel": "Guna untuk Quicktune",
+    "autoSave": "Simpan auto selepas",
+    "autoSaveHelp": "Menyimpan penalaan sekian saat selepas ia selesai. 0 = simpan dengan kedudukan tinggi suis.",
+    "flight": "Penerbangan penalaan",
+    "steps": {
+      "1": "Pilih hari yang tenang dan kawasan terbuka dengan GPS yang baik. Perhatikan mesej: penalaan melaporkan di situ.",
+      "2": "Letakkan suis Quicktune ke rendah, kemudian bersenjatakan dan berlepas dalam QLOITER. Naik kira-kira 3 m.",
+      "3": "Alihkan suis untuk menala. Menggerakkan kayu bedik menjeda penalaan; ia diteruskan beberapa saat selepas kayu ditengahkan.",
+      "4": "Jika ia berayun kuat, tukar ke rendah untuk berhenti dan kembali ke gandaan lama. Ia juga berhenti sendiri jika condong lebih daripada QWIK_ANGLE_MAX.",
+      "5": "Apabila ia kata sudah selesai, tukar ke tinggi untuk simpan (atau tunggu simpan auto).",
+      "6": "Mendarat dan nyahbersenjata."
+    },
+    "source": "Daripada halaman VTOL Quicktune ArduPilot (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Pada Return (RTL) kapal terbang naik atau turun ke ketinggian ini di atas titik asal dan terbang pulang. Tetapkan di atas pokok, tiang dan bukit di sekeliling padang.",
+    "alt": "Ketinggian pulang",
+    "altHelp": "Di atas titik asal. -1 mengekalkan ketinggian semasa. Titik rally menggunakan ketinggiannya sendiri.",
+    "vtol": "Pulang QuadPlane",
+    "qMode": "Pendaratan VTOL semasa pulang",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Mati: berputar di atas titik asal sebagai kapal terbang",
+      "1": "Tukar kepada QRTL berhampiran titik asal",
+      "2": "Pendekatan VTOL",
+      "3": "Sentiasa QRTL dan bukan RTL"
+    },
+    "qAlt": "Ketinggian QRTL",
+    "qAltHelp": "Ketinggian yang QRTL tuju dahulu (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Sebelum menghidupkan servo buat kali pertama: semak tiada motor pada dua output dan hadkan permukaan kawalan, supaya trim atau arah yang salah tidak boleh memandu servo ke had hujungnya. Tetapkan trim dan arah selepas itu.",
+    "duplicate": "{{fn}} berada pada lebih satu output: {{outs}}. Setiap motor memerlukan outputnya sendiri.",
+    "travelLead": "Perjalanan permukaan kawalan ({{n}} output):",
+    "safe": "Hadkan kepada {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Dihadkan kepada 1400–1600 µs",
+    "default": "Perjalanan penuh {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Pada perjalanan penuh 1100–1900 µs",
+    "confirm": "Klik sekali lagi untuk menulis {{n}} nilai",
+    "vtolTitle": "Output VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) dan tiltrotor (Q_TILT_ENABLE) kedua-duanya dihidupkan. ArduPlane berhenti semasa boot dengan \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Kekalkan satu:",
+    "keepTilt": "Ia tiltrotor",
+    "keepTailsitter": "Ia tailsitter",
+    "singleDual": "Rangka Single/Dual (Q_FRAME_CLASS 10) ialah sama ada tailsitter atau tiltrotor bicopter (Q_TILT_TYPE 3). Yang mana?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Tiltrotor bicopter",
+    "bicopterReadAgain": "Tiltrotor dihidupkan, tetapi Q_TILT_TYPE belum dibaca. Pilih Bicopter sekali lagi untuk menetapkannya kepada 3 sebelum anda mulakan semula, atau tailsitter juga dihidupkan semasa boot.",
+    "tiltOff": "{{outs}} memacu servo tilt, tetapi tiltrotor dimatikan (Q_TILT_ENABLE 0).",
+    "tiltOn": "Hidupkan tiltrotor",
+    "mask": "Motor yang condong (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotor dihidupkan tetapi tiada motor ditanda sebagai condong (Q_TILT_MASK 0). Tandai motor yang condong:",
+    "motor": "Motor {{n}}"
+  }
+}

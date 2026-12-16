@@ -1,0 +1,18 @@
+{
+  "addHere": "ここにウェイポイントを追加",
+  "addHereHint": "プランの末尾に追加されます。書き込み（Write）で機体に送信",
+  "edit": "編集",
+  "editHint": "ミッションテーブルの該当行を開きます",
+  "editInPlan": "プランで編集",
+  "altitude": "高度",
+  "set": "設定",
+  "type": "種類を変更",
+  "insertBefore": "前にウェイポイントを挿入",
+  "insertAfter": "後にウェイポイントを挿入",
+  "moveEarlier": "前へ移動",
+  "moveLater": "後へ移動",
+  "flyFromHere": "ここからミッションを飛行",
+  "flyFromHereHint": "この項目を機体の現在の項目に設定します",
+  "writeFirst": "先にプランを書き込みまたは読み込みしてください：機体は別のプランを保持している可能性があります",
+  "delete": "削除"
+}

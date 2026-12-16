@@ -1,0 +1,10 @@
+{
+  "title": "ไฟล์ที่เปิด",
+  "what": "บันทึก telemetry (.tlog), บันทึกเที่ยวบิน (.bin, .ulg) และภารกิจ (.plan, .waypoints) จะเปิดที่นี่เมื่อดับเบิลคลิก บันทึกจะเปิดใน Log review ภารกิจจะเปิดใน Plan",
+  "makeDefault": "แอปเริ่มต้นสำหรับบันทึก",
+  "choose": "เลือก…",
+  "windowsHelp": "Windows อนุญาตให้เฉพาะคุณเปลี่ยนแอปเริ่มต้น ในหน้าที่เปิดขึ้น เลือก {{name}} สำหรับ .tlog, .bin และ .ulg หรือคลิกขวาที่บันทึก › Open with › {{name}} แล้วติ๊ก Always",
+  "macHelp": "ใน Finder เลือกไฟล์ .tlog แล้วกด ⌘I ภายใต้ Open with เลือก {{name}} แล้ว Change All ทำแบบเดียวกันกับ .bin และ .ulg",
+  "linuxHelp": "คลิกขวาไฟล์ .tlog › Open With › {{name}} แล้วตั้งเป็นค่าเริ่มต้น (แพ็กเกจ .deb หรือ .rpm ที่ติดตั้งแล้ว)",
+  "notWhileArmed": "ไม่ได้เปิด {{name}} ขณะที่อากาศยานอาร์มอยู่ เปิดจาก Tools › Logs หรือ Plan หลังลงจอด"
+}

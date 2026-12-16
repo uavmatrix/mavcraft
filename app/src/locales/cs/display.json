@@ -1,0 +1,5 @@
+{
+  "scale": "Velikost rozhraní",
+  "scaleHelp": "Zahrnuje všechna okna, mapy a HUD. Ctrl + a Ctrl − ji mění, Ctrl 0 ji vrátí na výchozí.",
+  "custom": "Vlastní"
+}

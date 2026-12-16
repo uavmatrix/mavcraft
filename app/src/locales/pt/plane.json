@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parâmetros gravados",
+  "vtol": {
+    "ask": "Este avião decola e pousa na vertical com motores de sustentação (um QuadPlane, um tiltrotor ou um tailsitter)?",
+    "yes": "Sim, decola na vertical",
+    "yesConfirm": "Clique novamente para ativar o VTOL (Q_ENABLE = 1)",
+    "no": "Não? Nada a alterar: pressione Próximo.",
+    "after": "Sim define Q_ENABLE como 1. As configurações VTOL (quadro, motores de sustentação, taxa do laço) aparecem depois que o piloto automático reinicia; o assistente então adiciona as etapas do QuadPlane.",
+    "enabled": "VTOL ativado. Reinicie o piloto automático para configurar os motores de sustentação.",
+    "on": "VTOL está ativo (Q_ENABLE = 1). Defina o quadro dos motores de sustentação na página Frame.",
+    "toFrame": "Abrir Frame",
+    "noParam": "Este firmware de avião foi compilado sem suporte a QuadPlane."
+  },
+  "loop": {
+    "lead": "Com que frequência o piloto automático executa seu laço de controle. O ArduPlane não arma um QuadPlane abaixo de 100 Hz e define 300 Hz sozinho quando o VTOL é ativado.",
+    "param": "Taxa do laço principal",
+    "tooLow": "{{rate}} Hz está abaixo de 100 Hz: o veículo não armará (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Definir {{rate}} Hz",
+    "sizes": "A maioria dos QuadPlanes não precisa de mais de 300 Hz. Os muito pequenos (abaixo de 1 kg) podem se beneficiar de 400 Hz; os mais pesados só geram logs maiores. Reinicie após uma alteração."
+  },
+  "hover": {
+    "lead": "A primeira decolagem de um QuadPlane sem ajuste é o momento mais arriscado da sua vida útil. Estes valores tornam o primeiro pairado suave.",
+    "mixMan": "Mistura manual de aceleração",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 para os primeiros voos.",
+    "thstHover": "Aceleração de pairado",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 ou menos que a aceleração de pairado esperada; baixo é seguro. Ele é aprendido em voo mais tarde.",
+    "use": "Usar valores do primeiro voo ({{values}})",
+    "alreadySet": "Os valores do primeiro voo já estão definidos",
+    "before": "Antes do voo",
+    "prep": {
+      "1": "Verifique a ordem e o sentido dos motores na página de teste de motores, e se o quadro correto está definido.",
+      "2": "Verifique se os motores giram de forma limpa em Q_M_SPIN_ARM e dão um pouco de empuxo em Q_M_SPIN_MIN.",
+      "3": "Calibre o rádio, configure uma chave de armar/desarmar e teste-a.",
+      "4": "Escolha um dia sem vento. Mantenha espectadores e você mesmo a uma distância segura."
+    },
+    "flight": "Primeiro pairado, em QSTABILIZE",
+    "steps": {
+      "1": "Mude para QSTABILIZE. Não decole em QHOVER até que a manutenção de altitude tenha sido testada em voo.",
+      "2": "Arme e desarme imediatamente para confirmar que o desarme funciona.",
+      "3": "Arme novamente e aumente a aceleração devagar, observando oscilações.",
+      "4": "Assim que ele sair do chão, pouse-o com suavidade e desarme.",
+      "5": "Se parecer estável, decole novamente e paire a cerca de 1 m de altura.",
+      "6": "Dê comandos pequenos (cerca de 5°) de rolagem e arfagem.",
+      "7": "Pouse imediatamente se oscilar. Reduza os ganhos de taxa (Q_A_RAT_*) antes de tentar de novo."
+    },
+    "source": "Do processo de ajuste de QuadPlane do ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "O Quicktune aumenta os ganhos de taxa VTOL em voo até ver uma oscilação, e então os reduz. Ele só roda em QHOVER, QLOITER e GUIDED.",
+    "enable": "Ativar Quicktune",
+    "axes": "Eixos para ajustar",
+    "axis": {
+      "roll": "Rolagem",
+      "pitch": "Arfagem",
+      "yaw": "Guinada"
+    },
+    "switch": "Chave do Quicktune:",
+    "threePos": "(3 posições: baixo para e reverte, meio ajusta, alto salva)",
+    "twoPos": "(2 posições: alto ajusta, baixo para e reverte; somente o tempo de salvamento automático salva)",
+    "switchKind": "Tipo de chave (QWIK_OPTIONS):",
+    "kind3": "3 posições",
+    "kind2": "2 posições",
+    "noAutoSave": "Uma chave de 2 posições não consegue salvar o ajuste: defina o Salvamento automático abaixo, ou os ganhos voltam quando você põe baixo ou pousa.",
+    "noSwitch": "Nenhuma chave do RC inicia o Quicktune ainda (RCx_OPTION 181). Escolha um canal de chave de 3 posições livre (uma chave de 2 posições também funciona depois de definir o tipo de chave e um tempo de salvamento automático):",
+    "pick": "Canal…",
+    "channel": "RC{{n}} (agora: {{now}})",
+    "useChannel": "Usar para o Quicktune",
+    "autoSave": "Salvar automaticamente após",
+    "autoSaveHelp": "Salva o ajuste este número de segundos após terminar. 0 = salvar com a posição alta da chave.",
+    "flight": "Voo de ajuste",
+    "steps": {
+      "1": "Escolha um dia sem vento e uma área aberta com bom GPS. Observe as mensagens: o ajuste informa o progresso ali.",
+      "2": "Coloque a chave do Quicktune em baixo, depois arme e decole em QLOITER. Suba até cerca de 3 m.",
+      "3": "Mova a chave para ajustar. Mover os manches pausa o ajuste; ele continua alguns segundos depois que eles são centralizados.",
+      "4": "Se oscilar forte, coloque a chave em baixo para parar e voltar aos ganhos antigos. Ele também para sozinho se inclinar mais que QWIK_ANGLE_MAX.",
+      "5": "Quando ele disser que terminou, mova a chave para cima para salvar (ou aguarde o salvamento automático).",
+      "6": "Pouse e desarme."
+    },
+    "source": "Da página de VTOL Quicktune do ArduPilot (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "No Retorno (RTL) o avião sobe ou desce até esta altura acima do ponto de origem e volta. Defina-a acima de árvores, mastros e morros ao redor do campo.",
+    "alt": "Altitude de retorno",
+    "altHelp": "Acima do ponto de origem. -1 mantém a altura atual. Os pontos de reunião usam a altitude própria.",
+    "vtol": "Retorno do QuadPlane",
+    "qMode": "Pouso VTOL no retorno",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Desligado: circula o ponto de origem como avião",
+      "1": "Muda para QRTL perto do ponto de origem",
+      "2": "Aproximação VTOL",
+      "3": "Sempre QRTL em vez de RTL"
+    },
+    "qAlt": "Altitude do QRTL",
+    "qAltHelp": "Altura para a qual o QRTL sobe primeiro (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Antes de energizar os servos pela primeira vez: verifique que nenhum motor está em duas saídas e limite as superfícies de controle, para que um trim ou sentido errado não leve um servo ao fim de curso. Defina os trims e sentidos depois.",
+    "duplicate": "{{fn}} está em mais de uma saída: {{outs}}. Cada motor precisa de sua própria saída.",
+    "travelLead": "Curso das superfícies de controle ({{n}} saídas):",
+    "safe": "Limitar a {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Limitado a 1400–1600 µs",
+    "default": "Curso completo {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Em curso completo de 1100–1900 µs",
+    "confirm": "Clique novamente para gravar {{n}} valores",
+    "vtolTitle": "Saídas VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) e tiltrotors (Q_TILT_ENABLE) estão ambos ativos. O ArduPlane para na inicialização com \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Mantenha um:",
+    "keepTilt": "É um tiltrotor",
+    "keepTailsitter": "É um tailsitter",
+    "singleDual": "Um quadro Single/Dual (Q_FRAME_CLASS 10) é um tailsitter ou um tiltrotor bicóptero (Q_TILT_TYPE 3). Qual é o seu?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Tiltrotor bicóptero",
+    "bicopterReadAgain": "Os tiltrotors estão ativos, mas o Q_TILT_TYPE ainda não foi lido. Escolha Bicóptero novamente para defini-lo como 3 antes de reiniciar, senão o tailsitter também liga na inicialização.",
+    "tiltOff": "{{outs}} acionam um servo de inclinação, mas os tiltrotors estão desligados (Q_TILT_ENABLE 0).",
+    "tiltOn": "Ativar tiltrotors",
+    "mask": "Motores que inclinam (Q_TILT_MASK):",
+    "maskEmpty": "Os tiltrotors estão ativos, mas nenhum motor está marcado como inclinável (Q_TILT_MASK 0). Marque os motores que inclinam:",
+    "motor": "Motor {{n}}"
+  }
+}

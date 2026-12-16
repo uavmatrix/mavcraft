@@ -1,5 +1,7 @@
 {
   "scriptValues": "Betik değerleri",
+  "scriptValueHelp": "{{name}}, aracın üzerindeki bir Lua betiği tarafından gönderilir. Araç gönderdiği sürece gösterilir.",
+  "noScriptValues": "Lua betiklerinizin gcs:send_named_float ile gönderdiği değerler burada görünür.",
   "title": "Araç etiketleri",
   "show": "Göster",
   "modes": {

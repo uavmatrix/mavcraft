@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Scriptværdier",
+  "scriptValueHelp": "{{name}}, sendt af et Lua-script på køretøjet. Vises, mens køretøjet sender den.",
+  "noScriptValues": "Værdier, dine Lua-scripts sender med gcs:send_named_float, vises her.",
+  "title": "Køretøjsetiketter",
+  "show": "Vis",
+  "modes": {
+    "off": "Fra",
+    "fleet": "Flåde",
+    "always": "Altid"
+  },
+  "showHelp": {
+    "off": "Ingen etiket over køretøjerne. Hold musen over et køretøj for dets detaljer.",
+    "fleet": "En etiket over hvert køretøj, når der er mere end ét, eller når du har givet køretøjet et navn.",
+    "always": "En etiket over hvert køretøj, også når det er det eneste."
+  },
+  "fields": "Etiketten viser",
+  "fieldsHelp": "Etiketter i en flåde flyttes til side eller krymper til navnet, i stedet for at dække hinanden.",
+  "field": {
+    "name": "Navn",
+    "mode": "Tilstand",
+    "armed": "Armeret",
+    "alt": "Højde",
+    "speed": "Hastighed",
+    "climb": "Stigning",
+    "battery": "Batteri %",
+    "voltage": "Spænding",
+    "gps": "GPS",
+    "home": "Til hjem",
+    "wp": "Waypoint",
+    "link": "Forbindelse"
+  },
+  "fieldHelp": {
+    "name": "Køretøjets navn, fra Navn og farve i dets menu",
+    "mode": "Flyvetilstand",
+    "armed": "Armeret eller sikret",
+    "alt": "Højde over hjemmepunkt",
+    "speed": "Hastighed over jorden",
+    "climb": "Stignings- eller synkehastighed",
+    "battery": "Resterende batteri, gul ved 30 %, rød ved 15 %",
+    "voltage": "Batterispænding",
+    "gps": "Satellitter, eller ingen fix",
+    "home": "Afstand til hjemmepunkt",
+    "wp": "Aktuelt waypoint og afstand til det, i en mission",
+    "link": "Forbindelseskvalitet (modtagne pakker)"
+  },
+  "armedShort": "ARMERET",
+  "disarmedShort": "SIKRET",
+  "noFix": "Ingen fix",
+  "sats": "{{n}} sat",
+  "stale": "Forbindelse forældet",
+  "link": "Forbindelse",
+  "noLink": "Ingen forbindelse"
+}

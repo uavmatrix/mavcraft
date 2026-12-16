@@ -1,0 +1,10 @@
+{
+  "title": "Otwieranie plików",
+  "what": "Logi telemetrii (.tlog), logi lotu (.bin, .ulg) i misje (.plan, .waypoints) otwierają się tutaj po dwukrotnym kliknięciu: logi w Przeglądzie logów, misje w Planie.",
+  "makeDefault": "Domyślna aplikacja dla logów",
+  "choose": "Wybierz…",
+  "windowsHelp": "Windows pozwala zmienić domyślną aplikację tylko tobie. Na stronie, która się otworzy, wybierz {{name}} dla .tlog, .bin i .ulg. Albo kliknij prawym przyciskiem log › Otwórz za pomocą › {{name}} i zaznacz Zawsze.",
+  "macHelp": "W Finderze zaznacz plik .tlog i naciśnij ⌘I. W sekcji Otwórz za pomocą wybierz {{name}}, potem Zmień wszystkie. Zrób to samo dla .bin i .ulg.",
+  "linuxHelp": "Kliknij prawym przyciskiem plik .tlog › Otwórz za pomocą › {{name}} i ustaw jako domyślną (zainstalowany pakiet .deb lub .rpm).",
+  "notWhileArmed": "{{name}} nie został otwarty, gdy pojazd jest uzbrojony. Otwórz go z Narzędzia › Logi albo Plan po wylądowaniu."
+}

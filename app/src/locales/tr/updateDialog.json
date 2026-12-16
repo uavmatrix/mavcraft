@@ -9,5 +9,7 @@
   "downloading": "İndiriliyor…",
   "downloadingPct": "İndiriliyor… %{{pct}}",
   "installing": "Yükleniyor, {{appName}} yeniden başlayacak…",
-  "armed": "Araç armlıyken olmaz. Önce disarm edin ya da inişten sonra güncelleyin."
+  "armed": "Araç armlıyken olmaz. Önce disarm edin ya da inişten sonra güncelleyin.",
+  "download": "İndir",
+  "mobileHint": "Tarayıcınızda indirilir. Dosyayı açarak bu sürümün üzerine kurun; ayarlarınız korunur."
 }

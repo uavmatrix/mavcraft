@@ -106,11 +106,11 @@
   "reviewWrite_other": "Tarkista ja kirjoita {{count}} arvoa",
   "next": "Kirjoittamisen jälkeen",
   "step1": "Leiju AltHold- tai Loiter-tilassa minuutin ajan, jotta ajoneuvo oppii leijuntatyönnön (Stabilize ei opi sitä). Seuraa värinää ja laskeudu, jos ajoneuvo tärisee.",
-  "step1Q": "Leiju QHOVER- tai QLOITER-tilassa minuutin ajan, jotta ajoneuvo oppii VTOL-leijuntatyönnön. Seuraa värinää ja laskeudu, jos ajoneuvo tärisee.",
   "step2": "Laskeudu ja poista aseistus, nosta kaasun sekoitus arvoon 0,5 ja aseta pystykiihtyvyyden säädin opitun leijuntatyönnön mukaan.",
   "hoverNow": "Opittu leijuntatyöntö: {{value}}",
   "step3": "Aseta harmoninen notch lentolokin perusteella:",
   "step4": "Lennä autotune jokaisella akselilla ja tarkista sitten tulos viritysgraafista.",
-  "step4Q": "Lennä QAUTOTUNE jokaisella akselilla viritääksesi nostosäätimen ja tarkista sitten tulos viritysgraafista.",
-  "source": "ArduPilotin viritysohjeesta (Setting the Aircraft Up for Tuning). Nämä ovat tyypillisen rungon lähtöarvoja; tarkista jokainen arvo ennen lentoa."
+  "source": "ArduPilotin viritysohjeesta (Setting the Aircraft Up for Tuning). Nämä ovat tyypillisen rungon lähtöarvoja; tarkista jokainen arvo ennen lentoa.",
+  "step1Q": "Leiju QHOVER- tai QLOITER-tilassa minuutin ajan, jotta ajoneuvo oppii VTOL-leijuntatyönnön. Seuraa värinää ja laskeudu, jos ajoneuvo tärisee.",
+  "step4Q": "Lennä QAUTOTUNE jokaisella akselilla viritääksesi nostosäätimen ja tarkista sitten tulos viritysgraafista."
 }

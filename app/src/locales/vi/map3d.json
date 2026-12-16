@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Hiện bản đồ phẳng (2D) hoặc 3D có địa hình",
+  "camera": {
+    "free": "Tự do",
+    "follow": "Theo dõi",
+    "chase": "Bám đuổi",
+    "pilot": "Phi công",
+    "top": "Từ trên"
+  },
+  "cameraHelp": {
+    "free": "Tự di chuyển camera",
+    "follow": "Di chuyển cùng phương tiện, theo góc bạn đặt",
+    "chase": "Phía sau phương tiện, nhìn về hướng nó bay",
+    "pilot": "Từ phương tiện, nhìn về phía trước",
+    "top": "Thẳng xuống phía trên phương tiện"
+  },
+  "cameraTitle": "Camera",
+  "layers": "Lớp",
+  "layersTitle": "Cài đặt góc nhìn 3D: địa hình, tòa nhà và khóa của bạn",
+  "chip": "Địa hình ×{{x}} · Tòa nhà: {{b}}",
+  "buildingsShort": {
+    "none": "không",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "nghiêng {{v}}°",
+  "north": "Hướng góc nhìn về phía bắc",
+  "zoomIn": "Phóng to",
+  "zoomOut": "Thu nhỏ",
+  "dragHint": "Kéo ghim lên hoặc xuống để đặt độ cao · Shift-kéo để di chuyển · Nhấp để thêm",
+  "loading": "Đang tải 3D…",
+  "noWebgl": "Góc nhìn 3D cần WebGL, mà máy tính này không hỗ trợ.",
+  "back2d": "Quay lại 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain cần khóa của bạn: đang hiện địa hình miễn phí",
+    "buildingsKey": "Tòa nhà cần khóa của bạn: thêm trong Map › 3D view",
+    "terrainFailed": "Nguồn địa hình không phản hồi: đang hiện địa hình miễn phí",
+    "buildingsFailed": "Tòa nhà không tải được: hãy kiểm tra khóa trong Map › 3D view"
+  },
+  "leg": "Đoạn {{from}} → {{to}} đi qua {{clear}} phía trên {{what}} (tối thiểu {{min}}).",
+  "what": {
+    "terrain": "mặt đất",
+    "building": "tòa nhà"
+  },
+  "fix": "Nâng WP {{seq}} lên {{z}}",
+  "more": "+{{count}} nữa",
+  "clearBadge": "{{v}} an toàn",
+  "clearBadgeTitle": "Đoạn bay này đến gần mặt đất hoặc tòa nhà hơn khoảng cách an toàn tối thiểu",
+  "usageWarn": "Google 3D: {{used}} trên {{limit}} phiên của bạn trong tháng này",
+  "section": "Góc nhìn 3D",
+  "sectionHelp": "Miễn phí theo mặc định: bản đồ của bạn được phủ lên độ cao mà ứng dụng đang dùng. Tòa nhà cần khóa riêng của bạn.",
+  "terrain": "Địa hình (hình dạng mặt đất)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Miễn phí · mặc định · được lưu đệm và hoạt động ngoại tuyến",
+    "cesium": "Cần token Cesium ion của bạn"
+  },
+  "exaggeration": "Phóng đại",
+  "exaggerationHelp": "Vẽ đồi cao hơn để dễ đọc địa hình hơn. Các độ cao bằng số vẫn đúng.",
+  "buildings": "Tòa nhà và bề mặt 3D",
+  "buildingsName": {
+    "none": "Không có",
+    "osm": "Tòa nhà OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Bản đồ phẳng phủ trên địa hình",
+    "osm": "Khối xám trên toàn thế giới · token Cesium ion",
+    "google": "Lưới thành phố và địa hình có kết cấu · khóa Google Maps của bạn · chỉ bản đồ 3D, không hiện sau HUD"
+  },
+  "freeTier": "Gói miễn phí",
+  "paidByYou": "Bạn trả phí",
+  "keys": "Khóa của bạn",
+  "cesiumKey": "Token Cesium ion",
+  "googleKey": "Khóa Google Maps Platform",
+  "cesiumHelp": "Gói Community của Cesium miễn phí cho mục đích cá nhân và phi thương mại. Công ty cần gói thương mại của Cesium.",
+  "googleHelp": "Google tính phí trên tài khoản của bạn. Hãy bật Map Tiles API cho khóa. Một phiên bản đồ kéo dài tối đa 3 giờ. Ô bản đồ Google chỉ được truyền trực tuyến, không bao giờ lưu để dùng ngoại tuyến.",
+  "paste": "Dán khóa",
+  "test": "Kiểm tra",
+  "save": "Lưu",
+  "remove": "Xóa",
+  "result": {
+    "ok": "hoạt động",
+    "bad": "bị từ chối",
+    "offline": "không phản hồi"
+  },
+  "keychain": "Khóa được giữ trong chuỗi khóa của máy tính này và chỉ gửi đến Cesium hoặc Google, không bao giờ đến UAVmatrix.",
+  "session": "Máy tính này không có chuỗi khóa: khóa được giữ đến khi đóng ứng dụng.",
+  "usage": "Tháng này (từ máy tính này)",
+  "usageLine": "{{google}} phiên Google · {{ion}} lượt tải Cesium ion",
+  "limit": "Ngân sách phiên Google hằng tháng của tôi",
+  "warn": "Cảnh báo khi vượt 80 % ngân sách"
+}

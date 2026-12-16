@@ -1,0 +1,90 @@
+{
+  "filter": {
+    "all": "全部",
+    "recorded": "已錄製",
+    "downloaded": "已下載",
+    "vehicle": "在飛行器上"
+  },
+  "search": "搜尋名稱、飛行器…",
+  "view": {
+    "table": "表格",
+    "cards": "飛行卡片"
+  },
+  "viewTip": "以表格或飛行卡片顯示紀錄",
+  "openFile": "開啟檔案…",
+  "showFolder": "顯示資料夾",
+  "show": "顯示",
+  "showInFolder": "在資料夾中顯示",
+  "recording": "錄製中",
+  "recordingNow": "錄製中",
+  "waiting": "飛行器開始傳送資料時即開始錄製",
+  "notRecording": "遙測錄製已關閉",
+  "recordError": "錄製已停止：{{error}}",
+  "deleteAfter_other": "{{count}} 天後刪除",
+  "settingsTitle": "錄製設定",
+  "recordHelp": "每條連線都會儲存為 .tlog。「僅解鎖時」會刪除飛行器從未解鎖的紀錄。",
+  "usage": "紀錄已用 {{used}} · 剩餘 {{free}}",
+  "today": "今天",
+  "yesterday": "昨天",
+  "col": {
+    "time": "時間",
+    "type": "類型",
+    "vehicle": "飛行器",
+    "length": "長度",
+    "armed": "解鎖",
+    "size": "大小",
+    "notes": "備註"
+  },
+  "review": "檢視",
+  "replay": "重播",
+  "replayTip": "在飛行畫面上重播此次飛行，如同即時",
+  "more": "更多",
+  "delete": "刪除",
+  "deleteConfirm": "永久刪除？",
+  "deleted": "已刪除 {{name}}",
+  "anon": "複製但不含位置",
+  "anonTip": "儲存一份副本，將所有位置移到開放海面（保留形狀、距離與航向），並移除 RTK／原始 GPS 資料，方便分享而不透露飛行地點",
+  "anonDone": "已儲存 {{name}}（已移動 {{moved}} 個位置）",
+  "bench": "測試台 · 未解鎖",
+  "bookmarks_other": "{{count}} 個書籤",
+  "reportOk": "報告正常",
+  "report": {
+    "warn": "{{check}}：警告",
+    "fail": "{{check}}：失敗"
+  },
+  "unreadable": "無法讀取",
+  "noTrack": "此紀錄中沒有位置",
+  "hideBench_other": "隱藏測試台工作階段（{{count}}）",
+  "hint": "連按兩下紀錄以檢視。將 .bin、.ulg 或 .tlog 拖到視窗上即可開啟。",
+  "noMatch": "沒有符合搜尋的紀錄。",
+  "empty": {
+    "title": "尚無紀錄",
+    "body": "每次連線的遙測都會記錄在此，從飛行器下載的紀錄也會存入同一資料夾。請連線飛行器，或從其他地方開啟紀錄檔案。"
+  },
+  "vehicleHelp": "儲存在已連線飛行器上的紀錄。下載的紀錄會存入紀錄資料夾，並顯示在「全部」中。",
+  "vehicleClass": {
+    "copter": "多旋翼",
+    "plane": "固定翼",
+    "rover": "地面車",
+    "boat": "船",
+    "sub": "水下機器人",
+    "heli": "直升機",
+    "vtol": "VTOL",
+    "tracker": "天線追蹤器",
+    "blimp": "飛艇",
+    "other": "飛行器"
+  },
+  "back": "紀錄",
+  "backTip": "返回所有紀錄",
+  "clearSearch": "清除搜尋",
+  "remote": {
+    "help": "飛行時將飛行紀錄串流到此電腦。無需 SD 卡即可使用。",
+    "start": "串流紀錄",
+    "stop": "停止",
+    "waiting": "等待飛行器。飛行器記錄時即會串流（解鎖時，或使用 LOG_DISARMED 時一律串流）。",
+    "missing_other": "缺少 {{count}} 個區塊",
+    "needsBackend": "要將飛行紀錄串流到此電腦，請開啟 MAVLink 紀錄（LOG_BACKEND_TYPE）。之後飛行器需要重新開機。",
+    "turnOn": "開啟",
+    "turnedOn": "MAVLink 紀錄已開啟。請重新開機飛行器以使用。"
+  }
+}

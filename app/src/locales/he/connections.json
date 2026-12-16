@@ -1,0 +1,22 @@
+{
+  "ok": "{{count}} תקינים",
+  "waiting": "{{count}} ממתינים",
+  "lost": "{{count}} אבודים",
+  "armed": "{{count}} חמושים",
+  "disconnectAll": "ניתוק הכול",
+  "filter": "סינון רכבים",
+  "noMatch": "אין רכב תואם",
+  "cameras": "מצלמות",
+  "more": "עוד",
+  "copyId": "העתקת מזהה Connect",
+  "link": "קישור",
+  "route": "נתיב",
+  "sysid": "מערכת {{sysid}}",
+  "loss": "איבוד {{pct}}%",
+  "rename": "שינוי שם",
+  "renameHint": "לחיצה כפולה לשינוי שם",
+  "linkCount_one": "קישור {{count}}",
+  "linkCount_two": "{{count}} קישורים",
+  "linkCount_other": "{{count}} קישורים",
+  "waitingMany": "הקישורים פתוחים, ממתינים לרכבים…"
+}

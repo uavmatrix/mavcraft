@@ -1,0 +1,90 @@
+{
+  "filter": {
+    "all": "Semua",
+    "recorded": "Dirakam",
+    "downloaded": "Dimuat turun",
+    "vehicle": "Pada kenderaan"
+  },
+  "search": "Cari nama, kenderaan…",
+  "view": {
+    "table": "Jadual",
+    "cards": "Kad penerbangan"
+  },
+  "viewTip": "Tunjuk log sebagai jadual atau kad penerbangan",
+  "openFile": "Buka fail…",
+  "showFolder": "Tunjuk folder",
+  "show": "Tunjuk",
+  "showInFolder": "Tunjuk dalam folder",
+  "recording": "Merakam",
+  "recordingNow": "Merakam",
+  "waiting": "Rakaman bermula apabila kenderaan menghantar data",
+  "notRecording": "Rakaman telemetri dimatikan",
+  "recordError": "Rakaman dihentikan: {{error}}",
+  "deleteAfter_other": "Padam selepas {{count}} hari",
+  "settingsTitle": "Tetapan rakaman",
+  "recordHelp": "Setiap pautan disimpan sebagai .tlog. Hanya apabila bersenjata memadam sesi yang kenderaan tidak pernah bersenjata.",
+  "usage": "Log menggunakan {{used}} · {{free}} kosong",
+  "today": "Hari ini",
+  "yesterday": "Semalam",
+  "col": {
+    "time": "Masa",
+    "type": "Jenis",
+    "vehicle": "Kenderaan",
+    "length": "Tempoh",
+    "armed": "Bersenjata",
+    "size": "Saiz",
+    "notes": "Nota"
+  },
+  "review": "Semak",
+  "replay": "Main semula",
+  "replayTip": "Main semula penerbangan pada paparan Fly, seolah-olah langsung",
+  "more": "Lagi",
+  "delete": "Padam",
+  "deleteConfirm": "Padam selama-lamanya?",
+  "deleted": "{{name}} dipadam",
+  "anon": "Salin tanpa lokasi",
+  "anonTip": "Simpan salinan dengan setiap kedudukan dialihkan ke laut terbuka (bentuk, jarak dan heading dikekalkan) dan data GPS RTK/mentah ditinggalkan, untuk dikongsi tanpa memberitahu di mana anda terbang",
+  "anonDone": "{{name}} disimpan ({{moved}} kedudukan dialihkan)",
+  "bench": "Bangku · tidak bersenjata",
+  "bookmarks_other": "{{count}} penanda",
+  "reportOk": "Laporan OK",
+  "report": {
+    "warn": "{{check}}: amaran",
+    "fail": "{{check}}: GAGAL"
+  },
+  "unreadable": "Tidak dapat dibaca",
+  "noTrack": "Tiada kedudukan dalam log ini",
+  "hideBench_other": "Sembunyi sesi bangku ({{count}})",
+  "hint": "Klik dua kali log untuk menyemaknya. Lepaskan fail .bin, .ulg atau .tlog pada tetingkap untuk membukanya.",
+  "noMatch": "Tiada log sepadan dengan carian.",
+  "empty": {
+    "title": "Belum ada log",
+    "body": "Telemetri daripada setiap sambungan direkod di sini, dan log yang anda muat turun daripada kenderaan masuk ke folder yang sama. Sambungkan kenderaan, atau buka fail log dari tempat lain."
+  },
+  "vehicleHelp": "Log yang disimpan pada kenderaan yang disambungkan. Muat turun pergi ke folder log dan muncul di bawah Semua.",
+  "vehicleClass": {
+    "copter": "Copter",
+    "plane": "Kapal terbang",
+    "rover": "Rover",
+    "boat": "Bot",
+    "sub": "Sub",
+    "heli": "Helikopter",
+    "vtol": "VTOL",
+    "tracker": "Antena penjejak",
+    "blimp": "Blimp",
+    "other": "Kenderaan"
+  },
+  "back": "Log",
+  "backTip": "Kembali ke semua log",
+  "clearSearch": "Kosongkan carian",
+  "remote": {
+    "help": "Strim log penerbangan ke komputer ini semasa ia terbang. Berfungsi tanpa kad SD.",
+    "start": "Strim log",
+    "stop": "Henti",
+    "waiting": "Menunggu kenderaan. Ia strim semasa ia merekod (bersenjata, atau sentiasa dengan LOG_DISARMED).",
+    "missing_other": "{{count}} blok hilang",
+    "needsBackend": "Untuk strim log penerbangan ke komputer ini, hidupkan rakaman MAVLink (LOG_BACKEND_TYPE). Kenderaan perlu dimulakan semula selepas itu.",
+    "turnOn": "Hidupkan",
+    "turnedOn": "Rakaman MAVLink dihidupkan. Mulakan semula kenderaan untuk menggunakannya."
+  }
+}

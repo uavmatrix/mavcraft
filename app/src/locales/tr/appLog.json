@@ -1,0 +1,31 @@
+{
+  "level": "Seviye",
+  "filters": {
+    "all": "Tümü",
+    "info": "Bilgi ve üstü",
+    "warn": "Uyarılar ve üstü",
+    "error": "Hatalar"
+  },
+  "search": "Günlükte ara",
+  "counts": "{{lines}} satır · {{warnings}} uyarı · {{errors}} hata",
+  "countsTip": "Bu görünümün tuttuğu satırlarda (en yeni 5000).",
+  "pause": "Duraklat",
+  "resume": "Sürdür",
+  "pauseTip": "Okuyabilmeniz için yeni satır eklemeyi durdur",
+  "resumeTip": "Yetişip yeni satır eklemeye devam et",
+  "copy": "Kopyala",
+  "copyTip": "Gösterilen satırları kopyala (filtre ve arama uygulanmış)",
+  "copied": "{{count}} günlük satırı kopyalandı",
+  "clearTip": "Bu görünümü temizle (günlük dosyası saklanır)",
+  "noMatch": "Hiçbir satır eşleşmiyor.",
+  "older": "Çizilmeyen {{count}} eski eşleşen satır var. Kopyala hepsini alır.",
+  "latest": "En yeniye git",
+  "export": "Dışa aktar",
+  "exportTip": "Bir dosyaya kaydet",
+  "exportShown": "Gösterilen satırlar ({{count}}) .txt olarak",
+  "exportFile": "Tüm günlük dosyası",
+  "exported": "{{path}} kaydedildi",
+  "exportFailed": "Kaydedilemedi: {{error}}",
+  "exportText": "Gösterilen satırlar metin olarak (.txt)",
+  "exportCsv": "Gösterilen satırlar CSV olarak (.csv)"
+}

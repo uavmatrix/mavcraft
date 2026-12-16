@@ -1,0 +1,19 @@
+{
+  "title": "Diagnostik",
+  "help": "Virker noget ikke? Download en diagnosefil og send den til support. Den indeholder app-loggen, nedbrudsrapporter, system- og forbindelsesdetaljer og dine indstillinger, med nøgler, tokens og adgangskoder fjernet. Intet sendes nogen steder: du vælger, hvor den gemmes, og hvem der får den.",
+  "download": "Download diagnostik…",
+  "saving": "Gemmer…",
+  "saved": "Diagnostik gemt: {{path}}",
+  "includeFlight": "Inkluder den nyeste flyvelog (tlog)",
+  "crashHelp": "En nedbrudsrapport er gemt. Download diagnostik og send filen til support, så vi kan rette det.",
+  "verbose": "Detaljeret logning",
+  "verboseHelp": "Logger meget mere detaljeret. Slå den til, få problemet til at ske igen, og download derefter diagnostik. Forbliver til efter en genstart.",
+  "forced": "Sat af RUST_LOG, mens appen kører.",
+  "appLog": "App-log",
+  "counts": "Siden start: {{warnings}} advarsel(er), {{errors}} fejl",
+  "showLog": "Vis",
+  "hideLog": "Skjul",
+  "onlyProblems": "Kun advarsler og fejl",
+  "empty": "Intet logget endnu.",
+  "popOut": "Åbn det live app-log i sit eget vindue"
+}

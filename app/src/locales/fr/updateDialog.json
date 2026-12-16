@@ -9,5 +9,7 @@
   "downloading": "Téléchargement…",
   "downloadingPct": "Téléchargement… {{pct}} %",
   "installing": "Installation, {{appName}} redémarre…",
-  "armed": "Impossible tant que le véhicule est armé. Désarmez-le d'abord, ou mettez à jour après l'atterrissage."
+  "armed": "Impossible tant que le véhicule est armé. Désarmez-le d'abord, ou mettez à jour après l'atterrissage.",
+  "download": "Télécharger",
+  "mobileHint": "Le téléchargement se fait dans votre navigateur. Ouvrez le fichier pour installer par-dessus cette version ; vos réglages sont conservés."
 }

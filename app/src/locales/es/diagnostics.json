@@ -14,5 +14,6 @@
   "showLog": "Mostrar",
   "hideLog": "Ocultar",
   "onlyProblems": "Solo avisos y errores",
-  "empty": "Aún no hay nada registrado."
+  "empty": "Aún no hay nada registrado.",
+  "popOut": "Abrir el registro de la app en vivo en su propia ventana"
 }

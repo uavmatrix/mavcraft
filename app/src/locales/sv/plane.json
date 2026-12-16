@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parametrar skrivna",
+  "vtol": {
+    "ask": "Startar och landar detta flygplan vertikalt med lyftmotorer (en QuadPlane, en tiltrotor eller en tailsitter)?",
+    "yes": "Ja, det startar vertikalt",
+    "yesConfirm": "Klicka igen för att slå på VTOL (Q_ENABLE = 1)",
+    "no": "Nej? Inget att ändra: tryck på Nästa.",
+    "after": "Ja sätter Q_ENABLE till 1. VTOL-inställningarna (ram, lyftmotorer, loopfrekvens) visas efter att autopiloten startat om; guiden lägger sedan till QuadPlane-stegen.",
+    "enabled": "VTOL påslaget. Starta om autopiloten för att ställa in lyftmotorerna.",
+    "on": "VTOL är på (Q_ENABLE = 1). Ställ in lyftmotorramen på sidan Ram.",
+    "toFrame": "Öppna Ram",
+    "noParam": "Denna flygplansfirmware byggdes utan QuadPlane-stöd."
+  },
+  "loop": {
+    "lead": "Hur ofta autopiloten kör sin reglerloop. ArduPlane armerar inte en QuadPlane under 100 Hz, och sätter 300 Hz själv när VTOL slås på.",
+    "param": "Huvudloopfrekvens",
+    "tooLow": "{{rate}} Hz är under 100 Hz: farkosten armeras inte (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Ställ in {{rate}} Hz",
+    "sizes": "De flesta QuadPlanes behöver inte mer än 300 Hz. Mycket små (under 1 kg) kan vinna på 400 Hz; tyngre får bara större loggar. Starta om efter en ändring."
+  },
+  "hover": {
+    "lead": "Första starten av en oinställd QuadPlane är den riskabelaste stunden i dess liv. Dessa värden gör den första svävningen mild.",
+    "mixMan": "Manuell gasblandning",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0,1 för de första flygningarna.",
+    "thstHover": "Svävningsgas",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0,25 eller lägre än förväntad svävningsgas; lågt är säkert. Den lärs in under flygning senare.",
+    "use": "Använd förstaflygningsvärden ({{values}})",
+    "alreadySet": "Förstaflygningsvärden är satta",
+    "before": "Före flygningen",
+    "prep": {
+      "1": "Kontrollera motorordningen och riktningen på motortestsidan, och att rätt ram är satt.",
+      "2": "Kontrollera att motorerna snurrar rent vid Q_M_SPIN_ARM och ger lite dragkraft vid Q_M_SPIN_MIN.",
+      "3": "Kalibrera radion och ställ in en arm/avväpna-omkopplare, och testa den.",
+      "4": "Välj en lugn dag. Håll åskådare och dig själv på säkert avstånd."
+    },
+    "flight": "Första svävningen, i QSTABILIZE",
+    "steps": {
+      "1": "Byt till QSTABILIZE. Starta inte i QHOVER förrän höjdhållningen prövats i flygning.",
+      "2": "Armera, avväpna sedan direkt för att kontrollera att avväpningen fungerar.",
+      "3": "Armera igen och höj gasen långsamt, och håll utkik efter oscillation.",
+      "4": "Så snart den lyfter, sätt ner den försiktigt och avväpna.",
+      "5": "Om den såg stabil ut, starta igen och sväva cirka 1 m upp.",
+      "6": "Ge små (cirka 5°) roll- och pitchkommandon.",
+      "7": "Landa genast om den oscillerar. Sänk hastighetsförstärkningarna (Q_A_RAT_*) innan du försöker igen."
+    },
+    "source": "Från ArduPilots QuadPlane-inställningsprocess (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune höjer VTOL-hastighetsförstärkningarna i flygning tills den ser en oscillation, och backar sedan av dem. Den körs bara i QHOVER, QLOITER och GUIDED.",
+    "enable": "Slå på Quicktune",
+    "axes": "Axlar att ställa in",
+    "axis": {
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Gir"
+    },
+    "switch": "Quicktune-omkopplare:",
+    "threePos": "(3 lägen: låg stoppar och återställer, mitten ställer in, hög sparar)",
+    "twoPos": "(2 lägen: hög ställer in, låg stoppar och återställer; endast den automatiska sparningstiden sparar)",
+    "switchKind": "Omkopplartyp (QWIK_OPTIONS):",
+    "kind3": "3-läges",
+    "kind2": "2-läges",
+    "noAutoSave": "En 2-lägesomkopplare kan inte spara inställningen: ställ in Autospara nedan, annars går förstärkningarna tillbaka när du växlar till låg eller landar.",
+    "noSwitch": "Ingen RC-omkopplare startar Quicktune ännu (RCx_OPTION 181). Välj en ledig 3-lägesomkopplarkanal (en 2-lägesomkopplare fungerar också när du ställt in omkopplartypen och en autosparningstid):",
+    "pick": "Kanal…",
+    "channel": "RC{{n}} (nu: {{now}})",
+    "useChannel": "Använd för Quicktune",
+    "autoSave": "Autospara efter",
+    "autoSaveHelp": "Sparar inställningen så många sekunder efter att den är klar. 0 = spara med omkopplarens höga läge.",
+    "flight": "Inställningsflygning",
+    "steps": {
+      "1": "Välj en lugn dag och ett öppet område med bra GPS. Håll utkik efter meddelandena: inställningen rapporterar där.",
+      "2": "Sätt Quicktune-omkopplaren låg, armera sedan och starta i QLOITER. Stig till cirka 3 m.",
+      "3": "Flytta omkopplaren till inställning. Att röra spakarna pausar inställningen; den fortsätter några sekunder efter att de centrerats.",
+      "4": "Om den oscillerar kraftigt, växla till låg för att stoppa och gå tillbaka till de gamla förstärkningarna. Den stoppar också av sig själv om den lutar mer än QWIK_ANGLE_MAX.",
+      "5": "När den säger att den är klar, växla till hög för att spara (eller vänta på autosparningen).",
+      "6": "Landa och avväpna."
+    },
+    "source": "Från ArduPilots VTOL Quicktune-sida (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Vid Återvänd (RTL) stiger eller sjunker flygplanet till denna höjd över hem och flyger tillbaka. Ställ in den över träd, master och kullar runt fältet.",
+    "alt": "Återvändshöjd",
+    "altHelp": "Över hem. -1 behåller höjden den har. Samlingspunkter använder sin egen höjd.",
+    "vtol": "QuadPlane-återvändning",
+    "qMode": "VTOL-landning vid återvändning",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Av: cirkla hem som ett flygplan",
+      "1": "Byt till QRTL nära hem",
+      "2": "VTOL-inflygning",
+      "3": "Alltid QRTL i stället för RTL"
+    },
+    "qAlt": "QRTL-höjd",
+    "qAltHelp": "Höjden QRTL går till först (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Innan du sätter spänning på servona för första gången: kontrollera att ingen motor ligger på två utgångar och begränsa styrytorna, så att en felaktig trim eller riktning inte kan driva ett servo mot dess ändstopp. Ställ in trimmar och riktningar efteråt.",
+    "duplicate": "{{fn}} ligger på fler än en utgång: {{outs}}. Varje motor behöver sin egen utgång.",
+    "travelLead": "Styrytans utslag ({{n}} utgångar):",
+    "safe": "Begränsa till {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Begränsat till 1400–1600 µs",
+    "default": "Fullt utslag {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Vid fullt utslag 1100–1900 µs",
+    "confirm": "Klicka igen för att skriva {{n}} värden",
+    "vtolTitle": "VTOL-utgångar",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) och tiltrotorer (Q_TILT_ENABLE) är båda på. ArduPlane stannar vid start med \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Behåll en:",
+    "keepTilt": "Det är en tiltrotor",
+    "keepTailsitter": "Det är en tailsitter",
+    "singleDual": "En Single/Dual-ram (Q_FRAME_CLASS 10) är antingen en tailsitter eller en bikopter-tiltrotor (Q_TILT_TYPE 3). Vilken är det?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bikopter-tiltrotor",
+    "bicopterReadAgain": "Tiltrotorer är på, men Q_TILT_TYPE har inte lästs än. Välj Bikopter igen för att sätta den till 3 innan du startar om, annars slås tailsittern på vid start också.",
+    "tiltOff": "{{outs}} driver en tiltservo, men tiltrotorer är av (Q_TILT_ENABLE 0).",
+    "tiltOn": "Slå på tiltrotorer",
+    "mask": "Motorer som tiltar (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotorer är på men ingen motor är markerad som tiltande (Q_TILT_MASK 0). Bocka i de motorer som tiltar:",
+    "motor": "Motor {{n}}"
+  }
+}

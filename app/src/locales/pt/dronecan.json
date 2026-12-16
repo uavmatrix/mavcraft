@@ -1,6 +1,7 @@
 {
   "title": "DroneCAN",
   "subtitle_one": "Ao vivo pelo autopiloto · {{count}} nó",
+  "subtitle_many": "Ao vivo pelo piloto automático · {{count}} nós",
   "subtitle_other": "Ao vivo pelo autopiloto · {{count}} nós",
   "noBusShort": "Nenhuma porta CAN usa DroneCAN",
   "noBus": "Nenhuma porta CAN deste autopiloto usa DroneCAN ainda.",
@@ -92,8 +93,10 @@
   "reload": "Ler os parâmetros de novo",
   "write_zero": "Gravar",
   "write_one": "Gravar 1 alteração",
+  "write_many": "Gravar {{count}} mudanças",
   "write_other": "Gravar {{count}} alterações",
   "written_one": "1 parâmetro do nó gravado",
+  "written_many": "{{count}} parâmetros de nó gravados",
   "written_other": "{{count}} parâmetros do nó gravados",
   "loadingParams": "Lendo os parâmetros do nó…",
   "noParams": "O nó não enviou seus parâmetros. Tente de novo com o botão de recarregar.",

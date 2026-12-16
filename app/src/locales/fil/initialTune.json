@@ -44,22 +44,22 @@
   "p": {
     "gyroFilter": "Gyro filter",
     "accelFilter": "Accel filter",
-    "rollFltt": "Roll rate target filter",
-    "rollFltd": "Roll rate D-term filter",
-    "rollFlte": "Roll rate error filter",
-    "pitchFltt": "Pitch rate target filter",
-    "pitchFltd": "Pitch rate D-term filter",
-    "pitchFlte": "Pitch rate error filter",
-    "yawFltt": "Yaw rate target filter",
-    "yawFltd": "Yaw rate D-term filter",
-    "yawFlte": "Yaw rate error filter",
-    "rollFilt": "Roll rate filter",
-    "pitchFilt": "Pitch rate filter",
-    "yawFilt": "Yaw rate filter",
+    "rollFltt": "Filter ng roll rate target",
+    "rollFltd": "Filter ng roll rate D-term",
+    "rollFlte": "Filter ng roll rate error",
+    "pitchFltt": "Filter ng pitch rate target",
+    "pitchFltd": "Filter ng pitch rate D-term",
+    "pitchFlte": "Filter ng pitch rate error",
+    "yawFltt": "Filter ng yaw rate target",
+    "yawFltd": "Filter ng yaw rate D-term",
+    "yawFlte": "Filter ng yaw rate error",
+    "rollFilt": "Filter ng roll rate",
+    "pitchFilt": "Filter ng pitch rate",
+    "yawFilt": "Filter ng yaw rate",
     "accelRoll": "Pinakamataas na roll acceleration",
     "accelPitch": "Pinakamataas na pitch acceleration",
     "accelYaw": "Pinakamataas na yaw acceleration",
-    "acroYawP": "Acro yaw rate gain",
+    "acroYawP": "Gain ng acro yaw rate",
     "acroYRate": "Acro yaw rate",
     "thrMixMan": "Throttle mix sa manual mode",
     "thrustExpo": "Expo ng thrust curve",
@@ -95,7 +95,7 @@
       "7": "altitude, circle, polygon"
     },
     "fenceAction": {
-      "3": "SmartRTL, else RTL, else Land"
+      "3": "SmartRTL, kung hindi RTL, kung hindi Land"
     }
   },
   "already": "Nakatakda na",
@@ -106,11 +106,11 @@
   "reviewWrite_other": "Repasuhin at isulat ang {{count}} na value",
   "next": "Pagkatapos isulat",
   "step1": "Mag-hover sa AltHold o Loiter nang isang minuto para matutunan ng sasakyan ang hover thrust nito (hindi ito natututunan ng Stabilize). Bantayan ang oscillation at mag-land kung nanginginig ito.",
-  "step1Q": "Mag-hover sa QHOVER o QLOITER nang isang minuto para matutunan ng sasakyan ang VTOL hover thrust nito. Bantayan ang oscillation at mag-land kung nanginginig ito.",
   "step2": "Mag-land at mag-disarm, saka itaas ang throttle mix sa 0.5 at itakda ang vertical acceleration controller base sa natutunang hover thrust.",
   "hoverNow": "Natutunang hover thrust: {{value}}",
   "step3": "Itakda ang harmonic notch mula sa flight log:",
   "step4": "Mag-autotune sa bawat axis, saka suriin ang resulta sa tuning graph.",
-  "step4Q": "Mag-QAUTOTUNE sa bawat axis para i-tune ang lift controller, saka suriin ang resulta sa tuning graph.",
-  "source": "Mula sa ArduPilot tuning guide (Setting the Aircraft Up for Tuning). Panimulang punto ito para sa karaniwang frame; suriin ang bawat value bago lumipad."
+  "source": "Mula sa ArduPilot tuning guide (Setting the Aircraft Up for Tuning). Panimulang punto ito para sa karaniwang frame; suriin ang bawat value bago lumipad.",
+  "step1Q": "Mag-hover sa QHOVER o QLOITER nang isang minuto para matutunan ng sasakyan ang VTOL hover thrust nito. Bantayan ang oscillation at mag-land kung nanginginig ito.",
+  "step4Q": "Mag-QAUTOTUNE sa bawat axis para i-tune ang lift controller, saka suriin ang resulta sa tuning graph."
 }

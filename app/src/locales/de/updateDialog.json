@@ -9,5 +9,7 @@
   "downloading": "Lade herunter…",
   "downloadingPct": "Lade herunter… {{pct}} %",
   "installing": "Installiere, {{appName}} startet neu…",
-  "armed": "Nicht bei scharfem Fahrzeug. Entwaffne es zuerst oder aktualisiere nach der Landung."
+  "armed": "Nicht bei scharfem Fahrzeug. Entwaffne es zuerst oder aktualisiere nach der Landung.",
+  "download": "Herunterladen",
+  "mobileHint": "Der Download erfolgt im Browser. Öffnen Sie die Datei, um diese Version zu installieren; Ihre Einstellungen bleiben erhalten."
 }

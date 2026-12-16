@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Quét mã QR trên trang Truy cập từ xa của drone ({{brand}}) để kết nối.",
+  "scan": {
+    "button": "Quét QR",
+    "denied": "Quyền truy cập camera đang tắt. Hãy cho phép ứng dụng này trong cài đặt Android để quét mã QR.",
+    "notDrone": "Mã QR này không phải của drone {{brand}}. Hãy quét mã trên trang Truy cập từ xa của drone."
+  },
   "section": "Kết nối trực tiếp {{brand}}",
   "sectionSummary": "Qua 4G/5G bằng Connect ID",
   "help": "Kết nối tới phương tiện đang chạy {{brand}} qua 4G/5G hoặc bất kỳ mạng nào khác, không cần chuyển tiếp cổng hay VPN. Trong {{brand}}, mở Truy cập từ xa, bật lên và sao chép Connect ID của phương tiện.",
@@ -58,6 +64,20 @@
     "close": "Đóng",
     "working": "Đang đặt ID {{to}} cho {{name}}…",
     "done": "{{name}} giờ là ID {{to}} và đã vào đội bay.",
-    "failed": "ID không đổi. Thử lại, hoặc đặt SYSID_THISMAV trên phương tiện."
+    "failed": "ID không đổi. Thử lại, hoặc đặt SYSID_THISMAV trên phương tiện.",
+    "notStarted": "Không thể khởi động: {{error}}",
+    "noFree": "Mọi ID hệ thống từ 1 đến 250 đều đã được dùng trong đội bay, nên MavCraft không thể chọn ID trống cho {{name}}. Hãy gỡ phương tiện không còn dùng trước.",
+    "which": "Drone nào sẽ nhận ID mới?",
+    "newcomer": "hiện chưa hiển thị",
+    "inFleet": "đang có trong đội bay",
+    "armedShort": "Đã cất cánh",
+    "newId": "ID mới",
+    "idFree": "trống",
+    "idRange": "Dùng từ 1 đến 250",
+    "idTaken": "{{id}} đã được dùng",
+    "manual": "Tự đổi",
+    "manualHelp": "Hiển thị {{name}} trong đội bay và mở Tham số tại cài đặt ID của nó",
+    "chip": "Trùng ID với {{other}}",
+    "chipHelp": "Drone này có ID hệ thống {{sysid}}, giống {{other}}, nên MavCraft không thể hiển thị. Nhấn để sửa."
   }
 }

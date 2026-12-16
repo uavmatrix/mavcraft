@@ -1,0 +1,18 @@
+{
+  "addHere": "Tilføj waypoint her",
+  "addHereHint": "Til sidst i planen; Skriv sender den",
+  "edit": "Rediger",
+  "editHint": "Åbner dens række i missionstabellen",
+  "editInPlan": "Rediger i Plan",
+  "altitude": "Højde",
+  "set": "Sæt",
+  "type": "Skift type",
+  "insertBefore": "Indsæt waypoint før",
+  "insertAfter": "Indsæt waypoint efter",
+  "moveEarlier": "Flyt tidligere",
+  "moveLater": "Flyt senere",
+  "flyFromHere": "Flyv missionen herfra",
+  "flyFromHereHint": "Sætter dette som køretøjets aktuelle punkt",
+  "writeFirst": "Skriv eller læs planen først: køretøjet kan have en anden",
+  "delete": "Slet"
+}

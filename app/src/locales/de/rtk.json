@@ -1,7 +1,7 @@
 {
   "title": "RTK-Korrekturen",
   "summaryOff": "Aus",
-  "summaryOn": "{{rate}} · {{fixed}}/{{count}} RTK fixed",
+  "summaryOn": "{{rate}} · {{fixed}}/{{count}} RTK-Fix",
   "source": "Quelle",
   "ntrip": "NTRIP-Caster",
   "serialBase": "Basis über seriell",

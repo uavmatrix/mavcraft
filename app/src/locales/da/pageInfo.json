@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Fra",
+    "ardupilotOnly": "Kun ArduPilot",
+    "heliOnly": "Kun helikoptere",
+    "notOnHeli": "Ikke på helikoptere",
+    "copterOnly": "Kun copters",
+    "subOnly": "Kun ArduSub",
+    "planeOnly": "Kun fly",
+    "quadPlaneOnly": "Kun QuadPlanes",
+    "noCanPort": "Ingen CAN-port",
+    "noWifiModule": "Intet modul fundet",
+    "notInFirmware": "Ikke i firmwaren",
+    "notForVehicle": "Ikke for dette køretøj",
+    "mspBoard": "Ikke til INAV eller Betaflight",
+    "bfUntested": "Kun INAV for nu"
+  },
+  "why": {
+    "noVehicle": "Intet køretøj er tilsluttet endnu. Tilslut et, så åbner denne side med dens indstillinger.",
+    "ardupilotOnly": "Dette er en ArduPilot-funktion. Det tilsluttede køretøj kører PX4, som ikke har den.",
+    "heliOnly": "Disse sider er til traditionelle helikoptere, der kører ArduCopter-heli-firmware. Det tilsluttede køretøj er ikke et.",
+    "notOnHeli": "Helikopterfirmware har ikke dette. Rotorhastighed og hale opsættes på helikoptersiderne.",
+    "copterOnly": "Kun ArduCopter har dette. Det tilsluttede køretøj er en anden type.",
+    "subOnly": "Disse indstillinger er til ArduSub (undervandskøretøjer). Det tilsluttede køretøj er ikke en ubåd.",
+    "planeOnly": "Kun ArduPlane har dette. Det tilsluttede køretøj er en anden type.",
+    "quadPlaneOnly": "Dette er til fly med VTOL-løftemotorer (QuadPlanes, tiltrotorer, tailsittere). VTOL er slået fra på dette fly: slå Q_ENABLE til og genstart for at opsætte det.",
+    "noCanPort": "Flyvekontrolleren har ingen CAN-port, så der er ingen CAN-bus at opsætte.",
+    "noWifiModule": "Intet WiFi-telemetrimodul blev hørt på dette køretøj. Siden åbner, når et ESP8266- eller ESP32-modul, der kører MavESP8266 (eller DroneBridge), svarer: forbind det til en telemetriport sat til MAVLink, med samme baudrate som modulet, og forbind gennem det eller over et andet link.",
+    "notInFirmware": "Firmwaren på denne flyvekontroller er bygget uden denne driver. Kort med lidt flash udelader nogle drivere; en brugerdefineret firmwarebygning kan tilføje den igen.",
+    "notForVehicle": "Dette gælder ikke for det tilsluttede køretøj.",
+    "mspBoard": "Denne side opsætter ArduPilot- og PX4-køretøjer. Det tilsluttede kort kører INAV eller Betaflight: MavCraft viser dets flyvedata og opsætter dets flyvetilstande (Setup › Modes), ramme og mixer (Setup › Frame), accelerometer- og kompaskalibrering (Setup › Accelerometer, Compass), seriel porte (Setup › Ports), modtager (Setup › Radio), PID'er og rates (Setup › Tuning), motortest (Setup › Motors) og, på INAV, servoer (Setup › Servos) og OSD-layoutet (Setup › OSD) over MSP. Opsæt resten i INAV Configurator eller Betaflight Configurator for nu.",
+    "bfUntested": "MavCraft opsætter dette på INAV-kort. Det er ikke her for Betaflight endnu: Betaflights simulator er bygget uden det, så MavCraft kunne ikke testes mod det. Brug Betaflight Configurator til dette for nu."
+  },
+  "needsTitle": "Hvad du skal bruge",
+  "whyTitle": "Hvorfor den ikke er tilgængelig",
+  "connect": "Tilslut et køretøj",
+  "enable": "Slå til",
+  "enabled": "{{param}} sat. Genstart køretøjet for at afslutte.",
+  "reboot": "Genstart køretøj",
+  "rebootConfirm": "Klik igen for at genstarte",
+  "open": "Åbn {{page}}",
+  "offLead": "Slået fra på dette køretøj. Slå den til nedenfor.",
+  "pages": {
+    "frame": {
+      "what": "Fortæl autopiloten, hvad den flyver: rammeklassen og motorlayoutet, og hvordan flyvekontrolleren er monteret.",
+      "needs": [
+        "Et tilsluttet køretøj"
+      ]
+    },
+    "modes": {
+      "what": "Vælg flyvetilstanden for hver position af flyvetilstandskontakten på din radio.",
+      "needs": [
+        "Et tilsluttet køretøj",
+        "En radio med en 3- eller 6-positions kontakt på en ledig kanal"
+      ]
+    },
+    "accel": {
+      "what": "Kalibrér accelerometrene ved at holde køretøjet i seks positioner, og nivellér det derefter.",
+      "needs": [
+        "Et tilsluttet køretøj på værkstedet"
+      ]
+    },
+    "compass": {
+      "what": "Kalibrér kompasserne ved at dreje køretøjet i alle retninger, og vælg hvilket kompas autopiloten bruger først.",
+      "needs": [
+        "Et tilsluttet køretøj, væk fra metal og magneter"
+      ]
+    },
+    "compassmot": {
+      "what": "Mål hvor meget motorstrøm forstyrrer kompasset, og lad autopiloten korrigere for det i flyvning.",
+      "needs": [
+        "Et ArduCopter-køretøj",
+        "Propeller monteret og køretøjet fastbundet",
+        "En strømsensor på batteriet"
+      ]
+    },
+    "radio": {
+      "what": "Kalibrér din RC-senders pinde og kontakter, så autopiloten læser deres fulde udslag.",
+      "needs": [
+        "Et tilsluttet køretøj",
+        "En RC-modtager forbundet til flyvekontrolleren"
+      ]
+    },
+    "joystick": {
+      "what": "Flyv med en gamepad eller joystick på denne computer i stedet for, eller sammen med, en RC-sender.",
+      "needs": [
+        "En joystick eller gamepad tilsluttet denne computer"
+      ]
+    },
+    "motors": {
+      "what": "Kør hver motor alene for at kontrollere dens rækkefølge og retning.",
+      "needs": [
+        "Et tilsluttet køretøj",
+        "Propeller af"
+      ]
+    },
+    "vtol": {
+      "what": "Angiv, om flyet starter lodret. Ja slår dets VTOL-løftemotorer til (Q_ENABLE).",
+      "needs": [
+        "Et ArduPlane-køretøj"
+      ]
+    },
+    "loopRate": {
+      "what": "Sæt hvor ofte autopiloten kører sin reguleringsloop. Et QuadPlane kræver mindst 100 Hz; 300 Hz er standard.",
+      "needs": [
+        "Et QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Forbered et ikke-tunet QuadPlane til dets første svæv: sikre gasværdier og en kort flyvechecklist.",
+      "needs": [
+        "Et QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Lad autopiloten tune VTOL-rategevinsterne i flyvning, fra en RC-kontakt.",
+      "needs": [
+        "Et QuadPlane",
+        "En ledig 2- eller 3-positions kontakt på radioen"
+      ]
+    },
+    "rtl": {
+      "what": "Sæt den højde flyet flyver hjem i ved Return (RTL), og hvordan et QuadPlane lander, når det er fremme.",
+      "needs": [
+        "Et ArduPlane-køretøj"
+      ]
+    },
+    "esc": {
+      "what": "Kalibrér ESC'ernes gasområde, og vælg motorprotokol.",
+      "needs": [
+        "Et tilsluttet køretøj",
+        "Propeller af"
+      ]
+    },
+    "failsafe": {
+      "what": "Hvad køretøjet gør, når det mister radioen, forbindelsen til jordstationen eller batteriet.",
+      "needs": [
+        "Et tilsluttet køretøj"
+      ]
+    },
+    "arming": {
+      "what": "De kontroller autopiloten kører, før den lader dig armere.",
+      "needs": [
+        "Et tilsluttet køretøj"
+      ]
+    },
+    "heliSwash": {
+      "what": "Opsæt en traditionel helikopters swashplate-servoer og kollektivt bladvinkelområde.",
+      "needs": [
+        "ArduCopter heli-firmware",
+        "En swashplate-helikopter"
+      ]
+    },
+    "heliRotor": {
+      "what": "Opsæt en traditionel helikopters rotorhastighedsstyring: gaskurve eller governor, opløbstid og rampe.",
+      "needs": [
+        "ArduCopter heli-firmware"
+      ]
+    },
+    "heliTail": {
+      "what": "Opsæt en traditionel helikopters hale: servo eller direkte-drevet motor, og dens retning.",
+      "needs": [
+        "ArduCopter heli-firmware",
+        "En enkeltrotor-helikopter"
+      ]
+    },
+    "tracker": {
+      "what": "Opsæt en antennesporer: et pan- og tilt-hoved på jorden, der holder en retningsantenne rettet mod din drone.",
+      "needs": [
+        "En tracker, der kører ArduPilot AntennaTracker-firmware",
+        "Et link til trackeren (USB, radio eller UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Stream RTK-korrektioner fra en NTRIP-caster eller din egen basestation til køretøjets GPS, for centimeternøjagtighed.",
+      "needs": [
+        "En NTRIP-konto eller en base-GPS tilsluttet denne computer",
+        "En RTK-kapabel GPS på køretøjet"
+      ]
+    },
+    "serial": {
+      "what": "Vælg hvad hver seriel port på flyvekontrolleren taler med: telemetri, GPS, afstandsmåler, ESC-telemetri og mere.",
+      "needs": [
+        "Et ArduPilot-køretøj"
+      ]
+    },
+    "battery": {
+      "what": "Opsæt batteriovervågningen, så spænding, strøm og kapacitet er rigtige, og kalibrér dem mod et måleinstrument.",
+      "needs": [
+        "Et strømmodul eller smart batteri forbundet til flyvekontrolleren"
+      ]
+    },
+    "servos": {
+      "what": "Vælg hvad hver udgang driver (motorer, servoer, kameraudløser, relæer) og dens område og retning.",
+      "needs": [
+        "Et ArduPilot-køretøj"
+      ]
+    },
+    "airspeed": {
+      "what": "Opsæt og kalibrér en lufthastighedssensor (pitotrør) til fly og VTOL'er.",
+      "needs": [
+        "En lufthastighedssensor på I2C, CAN eller en analog pin"
+      ]
+    },
+    "rangefinder": {
+      "what": "Opsæt en sensor for afstand nedad eller fremad (lidar, sonar, radar), og kontrollér dens levende aflæsning.",
+      "needs": [
+        "En afstandsmåler forbundet til en seriel port, I2C eller CAN"
+      ]
+    },
+    "flow": {
+      "what": "Opsæt en optisk flowsensor, så køretøjet kan holde position uden GPS.",
+      "needs": [
+        "En optisk flowsensor",
+        "En afstandsmåler nedad"
+      ]
+    },
+    "gimbal": {
+      "what": "Opsæt et kameragimbal: dets type, vinkelgrænser og RC-styring.",
+      "needs": [
+        "Et gimbal på en seriel port, CAN eller servoudgange"
+      ]
+    },
+    "parachute": {
+      "what": "Opsæt en redningsfaldskærm: udgangen eller relæet der udløser den, hvornår den må udløses, en RC-kontakt og en jordtest.",
+      "needs": [
+        "ArduCopter eller ArduPlane (PX4: flight termination med en Faldskærm-udgang)",
+        "En faldskærmsudløser på en servoudgang eller et relæ"
+      ]
+    },
+    "sub": {
+      "what": "ArduSubs joystick-knapper, lys, kameratilt og lækagedetektor.",
+      "needs": [
+        "Et ArduSub-køretøj"
+      ]
+    },
+    "transponder": {
+      "what": "Opsæt en ADS-B-transponder eller -modtager: kaldesignal, ICAO-adresse, squawk og hvad den sender.",
+      "needs": [
+        "En ADS-B-transponder eller -modtager forbundet til en seriel port"
+      ]
+    },
+    "remoteid": {
+      "what": "Opsæt Remote ID-udsendelse: operatørplacering, ID'er og armeringskontroller, som mange lande kræver.",
+      "needs": [
+        "Et Remote ID-modul, eller et kort med Remote ID indbygget",
+        "Firmware bygget med Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Lav layoutet af skærmvisningen, der tegnes over FPV-videoen.",
+      "needs": [
+        "En OSD-chip på kortet, eller et MSP DisplayPort-videosystem"
+      ]
+    },
+    "wifi": {
+      "what": "Opsæt et ESP8266- eller ESP32 WiFi-telemetrimodul: sit eget netværk eller et at tilslutte, dets adgangskode, kanal og seriel baudrate.",
+      "needs": [
+        "Et ESP8266- eller ESP32-modul, der kører MavESP8266 eller DroneBridge",
+        "Forbundet til en flyvekontroller-telemetriport sat til MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Find DroneCAN-enheder på CAN-bussen, sæt deres parametre og opdatér deres firmware.",
+      "needs": [
+        "En flyvekontroller med en CAN-port",
+        "DroneCAN-GPS, ESC'er, sensorer eller andre noder"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Find frem til startfiltre, grænser og batteriskalering ud fra dine propeller og batteri, før den første flyvning.",
+      "needs": [
+        "Et ArduCopter- eller QuadPlane-køretøj"
+      ]
+    },
+    "tuning": {
+      "what": "De vigtigste tuningknapper: hvor skarpt og hvor blødt køretøjet flyver.",
+      "needs": [
+        "Et tilsluttet køretøj"
+      ]
+    },
+    "tuningExt": {
+      "what": "Alle rate- og vinkelregulator-forstærkningerne, side om side.",
+      "needs": [
+        "Et tilsluttet køretøj"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Levende grafer over, hvad køretøjet blev bedt om at gøre, mod hvad det gjorde, mens du tuner.",
+      "needs": [
+        "Et tilsluttet køretøj"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Find motorstøjens frekvenser i en flyvelog, og sæt det harmoniske notch-filter til at fjerne dem.",
+      "needs": [
+        "En ArduPilot-flyvelog (.bin) med batch-prøvetagning"
+      ]
+    }
+  }
+}

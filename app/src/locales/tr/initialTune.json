@@ -106,11 +106,11 @@
   "reviewWrite_other": "{{count}} değeri gözden geçir ve yaz",
   "next": "Yazdıktan sonra",
   "step1": "Aracın askı itkisini öğrenmesi için AltHold veya Loiter modunda bir dakika askıda kalın (Stabilize bunu öğrenmez). Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
-  "step1Q": "Aracın VTOL askı itkisini öğrenmesi için QHOVER veya QLOITER modunda bir dakika askıda kalın. Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
   "step2": "İniş yapıp disarm edin, ardından gaz karışımını 0,5'e çıkarın ve dikey ivme denetleyicisini öğrenilen askı itkisine göre ayarlayın.",
   "hoverNow": "Öğrenilen askı itkisi: {{value}}",
   "step3": "Bir uçuş kaydından harmonik çentik filtresini ayarlayın:",
   "step4": "Her eksende autotune uçuşu yapın, ardından sonucu ayar grafiğinde kontrol edin.",
-  "step4Q": "Kaldırma denetleyicisini ayarlamak için her eksende QAUTOTUNE uçuşu yapın, ardından sonucu ayar grafiğinde kontrol edin.",
-  "source": "ArduPilot ayar kılavuzundan (Setting the Aircraft Up for Tuning). Bunlar tipik bir gövde için başlangıç noktalarıdır; uçmadan önce her değeri kontrol edin."
+  "source": "ArduPilot ayar kılavuzundan (Setting the Aircraft Up for Tuning). Bunlar tipik bir gövde için başlangıç noktalarıdır; uçmadan önce her değeri kontrol edin.",
+  "step1Q": "Aracın VTOL askı itkisini öğrenmesi için QHOVER veya QLOITER modunda bir dakika askıda kalın. Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
+  "step4Q": "Kaldırma denetleyicisini ayarlamak için her eksende QAUTOTUNE uçuşu yapın, ardından sonucu ayar grafiğinde kontrol edin."
 }

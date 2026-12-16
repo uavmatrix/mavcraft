@@ -1,4 +1,10 @@
 {
+  "scanHelp": "{{brand}}の機体の「リモートアクセス」ページにあるQRコードをスキャンして接続します。",
+  "scan": {
+    "button": "QRをスキャン",
+    "denied": "カメラへのアクセスがオフです。QRコードをスキャンするには、Androidの設定でこのアプリに許可してください。",
+    "notDrone": "このQRコードは{{brand}}の機体のものではありません。機体の「リモートアクセス」ページにあるものをスキャンしてください。"
+  },
   "section": "{{brand}} 直接リンク",
   "sectionSummary": "Connect ID による 4G/5G 経由",
   "help": "ポート開放や VPN なしで、4G/5G やその他のネットワーク越しに {{brand}} を実行している機体へ接続します。{{brand}} でリモートアクセスを開き、オンにしてから、機体の Connect ID をコピーしてください。",
@@ -58,6 +64,20 @@
     "close": "閉じる",
     "working": "{{name}} にID {{to}} を設定中…",
     "done": "{{name}} はID {{to}} になり、フリートに加わりました。",
-    "failed": "IDは変わりませんでした。再試行するか、機体で SYSID_THISMAV を設定してください。"
+    "failed": "IDは変わりませんでした。再試行するか、機体で SYSID_THISMAV を設定してください。",
+    "notStarted": "開始できませんでした：{{error}}",
+    "noFree": "機体リストでシステムID 1～250がすべて使用中のため、MavCraftは{{name}}に空いているIDを割り当てられません。使わなくなった機体を先に削除してください。",
+    "which": "どの機体に新しいIDを割り当てますか？",
+    "newcomer": "現在表示されていません",
+    "inFleet": "機体リストに登録済み",
+    "armedShort": "アーム済み",
+    "newId": "新しいID",
+    "idFree": "空き",
+    "idRange": "1～250を使用してください",
+    "idTaken": "{{id}}は使用中です",
+    "manual": "手動で変更",
+    "manualHelp": "機体リストで{{name}}を表示し、そのIDの設定でパラメータを開きます",
+    "chip": "{{other}}と同じID",
+    "chipHelp": "この機体のシステムIDは{{sysid}}で、{{other}}と同じです。MavCraftは表示できません。クリックして修正してください。"
   }
 }

@@ -1,4 +1,10 @@
 {
+  "scanHelp": "연결하려면 드론의 원격 접속 페이지({{brand}})에 있는 QR 코드를 스캔하세요.",
+  "scan": {
+    "button": "QR 스캔",
+    "denied": "카메라 접근이 꺼져 있습니다. QR 코드를 스캔하려면 Android 설정에서 이 앱에 허용하세요.",
+    "notDrone": "이 QR 코드는 {{brand}} 드론의 것이 아닙니다. 드론의 원격 접속 페이지에 있는 코드를 스캔하세요."
+  },
   "section": "{{brand}} 직접 링크",
   "sectionSummary": "Connect ID를 통한 4G/5G",
   "help": "포트 포워딩이나 VPN 없이 4G/5G 또는 다른 네트워크를 통해 {{brand}}를 실행하는 기체에 연결합니다. {{brand}}에서 원격 액세스를 열어 켠 뒤 기체의 Connect ID를 복사하세요.",
@@ -58,6 +64,20 @@
     "close": "닫기",
     "working": "{{name}}에 ID {{to}} 지정 중…",
     "done": "{{name}}은(는) 이제 ID {{to}}이며 편대에 합류했습니다.",
-    "failed": "ID가 바뀌지 않았습니다. 다시 시도하거나 기체에서 SYSID_THISMAV를 설정하세요."
+    "failed": "ID가 바뀌지 않았습니다. 다시 시도하거나 기체에서 SYSID_THISMAV를 설정하세요.",
+    "notStarted": "시작할 수 없음: {{error}}",
+    "noFree": "기체 목록에서 시스템 ID 1~250이 모두 사용 중이라 MavCraft가 {{name}}에 사용할 빈 ID를 고를 수 없습니다. 더 이상 쓰지 않는 기체를 먼저 제거하세요.",
+    "which": "어느 드론에 새 ID를 부여할까요?",
+    "newcomer": "지금 표시되지 않음",
+    "inFleet": "지금 기체 목록에 있음",
+    "armedShort": "시동됨",
+    "newId": "새 ID",
+    "idFree": "사용 가능",
+    "idRange": "1~250 사용",
+    "idTaken": "{{id}}은(는) 사용 중",
+    "manual": "직접 변경",
+    "manualHelp": "기체 목록에서 {{name}}을(를) 표시하고 ID 설정이 있는 매개변수를 엽니다",
+    "chip": "{{other}}와(과) ID 동일",
+    "chipHelp": "이 드론의 시스템 ID는 {{sysid}}로, {{other}}와(과) 같아서 MavCraft에 표시할 수 없습니다. 클릭하여 수정하세요."
   }
 }

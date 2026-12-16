@@ -1,0 +1,27 @@
+{
+  "title": "Enheter",
+  "preset": "System",
+  "presets": {
+    "metric": "Metriskt",
+    "imperial": "Imperial",
+    "aviation": "Flyg"
+  },
+  "presetHelp": "Flyg: ft för höjd, kn och ft/min, meter för avstånd.",
+  "custom": "Anpassat",
+  "dist": "Avstånd",
+  "alt": "Höjd",
+  "speed": "Hastighet",
+  "vspeed": "Stigningshastighet",
+  "temp": "Temperatur",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

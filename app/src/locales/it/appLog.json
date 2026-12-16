@@ -1,0 +1,31 @@
+{
+  "level": "Livello",
+  "filters": {
+    "all": "Tutti",
+    "info": "Info+",
+    "warn": "Avvisi+",
+    "error": "Errori"
+  },
+  "search": "Cerca nel registro",
+  "counts": "{{lines}} righe · {{warnings}} avvisi · {{errors}} errori",
+  "countsTip": "Nelle righe che questa vista contiene (le ultime 5000).",
+  "pause": "Pausa",
+  "resume": "Riprendi",
+  "pauseTip": "Smetti di aggiungere righe per poter leggere",
+  "resumeTip": "Recupera e continua ad aggiungere righe",
+  "copy": "Copia",
+  "copyTip": "Copia le righe mostrate (filtro e ricerca applicati)",
+  "copied": "Copiate {{count}} righe di registro",
+  "clearTip": "Svuota questa vista (il file di registro viene conservato)",
+  "noMatch": "Nessuna riga corrisponde.",
+  "older": "{{count}} righe corrispondenti più vecchie non disegnate. Copia le include tutte.",
+  "latest": "Vai all'ultima",
+  "export": "Esporta",
+  "exportTip": "Salva in un file",
+  "exportShown": "Righe mostrate ({{count}}) come .txt",
+  "exportFile": "Intero file di registro",
+  "exported": "Salvato {{path}}",
+  "exportFailed": "Impossibile salvare: {{error}}",
+  "exportText": "Righe mostrate come testo (.txt)",
+  "exportCsv": "Righe mostrate come CSV (.csv)"
+}

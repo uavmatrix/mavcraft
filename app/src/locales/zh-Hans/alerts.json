@@ -42,6 +42,8 @@
   "battLowV": "电池低电压",
   "battCritV": "电池严重低电压",
   "battVHelp": "整组电池的电压。当电池百分比未校准时很有用。",
+  "cellSpreadV": "电芯压差警告",
+  "cellSpreadHelp": "第一块电池的最低与最高电芯。仅适用于报告各电芯电压的电池。",
   "rssiLow": "无线电信号弱",
   "linkLossPct": "链路丢包率",
   "altMax": "离返航点的高度",
@@ -71,7 +73,8 @@
     "distFar": "离返航点 {{dist}} {{unit}},超过您的限制",
     "altitude": "{{alt}} {{unit}}",
     "readout": "高度 {{alt}} {{altUnit}},速度 {{spd}} {{spdUnit}},电池 {{pct}}%",
-    "readoutNoBattery": "高度 {{alt}} {{altUnit}},速度 {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "高度 {{alt}} {{altUnit}},速度 {{spd}} {{spdUnit}}",
+    "cellSpread": "电池电芯不均衡，相差 {{mv}} 毫伏"
   },
   "unitWords": {
     "m": "米",

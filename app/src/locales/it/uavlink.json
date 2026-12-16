@@ -1,4 +1,10 @@
 {
+  "scanHelp": "Inquadra il codice QR nella pagina Accesso remoto del drone ({{brand}}) per collegarti.",
+  "scan": {
+    "button": "Scansiona QR",
+    "denied": "L'accesso alla fotocamera è disattivato. Consentilo a questa app nelle impostazioni Android per scansionare i codici QR.",
+    "notDrone": "Questo codice QR non è di un drone {{brand}}. Inquadra quello nella pagina Accesso remoto del drone."
+  },
   "section": "Collegamento diretto {{brand}}",
   "sectionSummary": "Via 4G/5G con il Connect ID",
   "help": "Raggiungi un veicolo con {{brand}} via 4G/5G o qualsiasi altra rete, senza port forwarding né VPN. In {{brand}} apri Stazioni di Controllo a Terra, attiva Direct link e copia il Connect ID del veicolo.",
@@ -58,6 +64,20 @@
     "close": "Chiudi",
     "working": "Assegno a {{name}} l'ID {{to}}…",
     "done": "{{name}} ora ha l'ID {{to}} ed entra nella flotta.",
-    "failed": "L'ID non è cambiato. Riprova o imposta SYSID_THISMAV sul veicolo."
+    "failed": "L'ID non è cambiato. Riprova o imposta SYSID_THISMAV sul veicolo.",
+    "notStarted": "Impossibile avviare: {{error}}",
+    "noFree": "Tutti gli ID di sistema da 1 a 250 sono occupati nella flotta, quindi MavCraft non può sceglierne uno libero per {{name}}. Rimuovi prima un veicolo che non usi più.",
+    "which": "Quale drone riceve un nuovo ID?",
+    "newcomer": "non mostrato ora",
+    "inFleet": "nella flotta ora",
+    "armedShort": "Armato",
+    "newId": "Nuovo ID",
+    "idFree": "libero",
+    "idRange": "Usa da 1 a 250",
+    "idTaken": "{{id}} è occupato",
+    "manual": "Cambialo manualmente",
+    "manualHelp": "Mostra {{name}} nella flotta e apri i Parametri alla sua impostazione ID",
+    "chip": "Stesso ID di {{other}}",
+    "chipHelp": "Questo drone ha ID di sistema {{sysid}}, come {{other}}, quindi MavCraft non può mostrarlo. Clicca per correggere."
   }
 }

@@ -14,5 +14,6 @@
   "showLog": "显示",
   "hideLog": "隐藏",
   "onlyProblems": "仅警告和错误",
-  "empty": "尚无日志。"
+  "empty": "尚无日志。",
+  "popOut": "在独立窗口中打开实时应用日志"
 }

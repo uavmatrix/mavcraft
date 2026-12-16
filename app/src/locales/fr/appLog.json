@@ -1,0 +1,31 @@
+{
+  "level": "Niveau",
+  "filters": {
+    "all": "Tous",
+    "info": "Info et plus",
+    "warn": "Avertissements et plus",
+    "error": "Erreurs"
+  },
+  "search": "Rechercher dans le journal",
+  "counts": "{{lines}} lignes · {{warnings}} avert. · {{errors}} erreur",
+  "countsTip": "Dans les lignes que cette vue contient (les 5000 plus récentes).",
+  "pause": "Pause",
+  "resume": "Reprendre",
+  "pauseTip": "Arrêter d’ajouter de nouvelles lignes pour pouvoir lire",
+  "resumeTip": "Rattraper et continuer d’ajouter les nouvelles lignes",
+  "copy": "Copier",
+  "copyTip": "Copier les lignes affichées (filtre et recherche appliqués)",
+  "copied": "{{count}} lignes de journal copiées",
+  "clearTip": "Vider cette vue (le fichier journal est conservé)",
+  "noMatch": "Aucune ligne ne correspond.",
+  "older": "{{count}} lignes correspondantes plus anciennes non affichées. Copier les prend toutes.",
+  "latest": "Aller à la dernière",
+  "export": "Exporter",
+  "exportTip": "Enregistrer dans un fichier",
+  "exportShown": "Lignes affichées ({{count}}) en .txt",
+  "exportFile": "Fichier journal complet",
+  "exported": "Enregistré {{path}}",
+  "exportFailed": "Impossible d’enregistrer : {{error}}",
+  "exportText": "Lignes affichées en texte (.txt)",
+  "exportCsv": "Lignes affichées en CSV (.csv)"
+}

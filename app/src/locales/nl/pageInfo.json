@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Uit",
+    "ardupilotOnly": "Alleen ArduPilot",
+    "heliOnly": "Alleen helikopters",
+    "notOnHeli": "Niet op helikopters",
+    "copterOnly": "Alleen copters",
+    "subOnly": "Alleen ArduSub",
+    "planeOnly": "Alleen vliegtuigen",
+    "quadPlaneOnly": "Alleen QuadPlanes",
+    "noCanPort": "Geen CAN-poort",
+    "noWifiModule": "Geen module gevonden",
+    "notInFirmware": "Niet in firmware",
+    "notForVehicle": "Niet voor dit voertuig",
+    "mspBoard": "Niet voor INAV of Betaflight",
+    "bfUntested": "Voorlopig alleen INAV"
+  },
+  "why": {
+    "noVehicle": "Er is nog geen voertuig verbonden. Verbind er een en deze pagina opent met de instellingen.",
+    "ardupilotOnly": "Dit is een ArduPilot-functie. Het verbonden voertuig draait PX4, die deze niet heeft.",
+    "heliOnly": "Deze pagina's zijn voor traditionele helikopters met ArduCopter-heli-firmware. Het verbonden voertuig is er geen.",
+    "notOnHeli": "Heli-firmware heeft dit niet. Rotorsnelheid en staart worden ingesteld op de helikopterpagina's.",
+    "copterOnly": "Alleen ArduCopter heeft dit. Het verbonden voertuig is een ander type.",
+    "subOnly": "Deze instellingen zijn voor ArduSub (onderwatervoertuigen). Het verbonden voertuig is geen sub.",
+    "planeOnly": "Alleen ArduPlane heeft dit. Het verbonden voertuig is een ander type.",
+    "quadPlaneOnly": "Dit is voor vliegtuigen met VTOL-hefmotoren (QuadPlanes, tiltrotors, tailsitters). VTOL staat uit op dit vliegtuig: zet Q_ENABLE aan en herstart om het in te stellen.",
+    "noCanPort": "De vluchtcontroller heeft geen CAN-poort, dus er is geen CAN-bus om in te stellen.",
+    "noWifiModule": "Er is op dit voertuig geen WiFi-telemetriemodule gehoord. De pagina opent wanneer een ESP8266- of ESP32-module met MavESP8266 (of DroneBridge) antwoordt: sluit die aan op een telemetriepoort ingesteld op MAVLink, met dezelfde baudrate als de module, en verbind via die module of via een andere verbinding.",
+    "notInFirmware": "De firmware op deze vluchtcontroller is gebouwd zonder dit stuurprogramma. Borden met weinig flashgeheugen laten sommige stuurprogramma's weg; een eigen firmwarebuild kan het terugzetten.",
+    "notForVehicle": "Dit geldt niet voor het verbonden voertuig.",
+    "mspBoard": "Deze pagina stelt ArduPilot- en PX4-voertuigen in. Het verbonden bord draait INAV of Betaflight: MavCraft toont de vluchtdata ervan en stelt de vluchtmodi (Setup › Modes), frame en mixer (Setup › Frame), kalibratie van versneller en kompas (Setup › Accelerometer, Compass), seriële poorten (Setup › Ports), ontvanger (Setup › Radio), PID's en rates (Setup › Tuning), motortest (Setup › Motors) en, op INAV, servo's (Setup › Servos) en de OSD-indeling (Setup › OSD) via MSP. Stel de rest voorlopig in via INAV Configurator of Betaflight Configurator.",
+    "bfUntested": "MavCraft stelt dit in op INAV-borden. Voor Betaflight is het er nog niet: de simulator van Betaflight is zonder dit gebouwd, dus MavCraft kon er niet tegen getest worden. Gebruik hiervoor voorlopig Betaflight Configurator."
+  },
+  "needsTitle": "Wat je nodig hebt",
+  "whyTitle": "Waarom het niet beschikbaar is",
+  "connect": "Verbind een voertuig",
+  "enable": "Zet aan",
+  "enabled": "{{param}} ingesteld. Herstart het voertuig om af te ronden.",
+  "reboot": "Voertuig herstarten",
+  "rebootConfirm": "Klik nogmaals om te herstarten",
+  "open": "{{page}} openen",
+  "offLead": "Uitgeschakeld op dit voertuig. Zet het hieronder aan.",
+  "pages": {
+    "frame": {
+      "what": "Vertel de autopilot wat hij vliegt: de frameklasse en motorindeling, en hoe de vluchtcontroller is gemonteerd.",
+      "needs": [
+        "Een verbonden voertuig"
+      ]
+    },
+    "modes": {
+      "what": "Kies de vluchtmodus voor elke stand van de modusschakelaar op je zender.",
+      "needs": [
+        "Een verbonden voertuig",
+        "Een zender met een schakelaar van 3 of 6 standen op een vrij kanaal"
+      ]
+    },
+    "accel": {
+      "what": "Kalibreer de versnellers door het voertuig in zes standen te houden, en leg het daarna horizontaal.",
+      "needs": [
+        "Een verbonden voertuig op de werkbank"
+      ]
+    },
+    "compass": {
+      "what": "Kalibreer de kompassen door het voertuig in alle richtingen te draaien, en kies welk kompas de autopilot eerst gebruikt.",
+      "needs": [
+        "Een verbonden voertuig, uit de buurt van metaal en magneten"
+      ]
+    },
+    "compassmot": {
+      "what": "Meet hoeveel motorstroom het kompas verstoort, en laat de autopilot dat in de vlucht corrigeren.",
+      "needs": [
+        "Een ArduCopter-voertuig",
+        "Propellers erop en het voertuig vastgebonden",
+        "Een stroomsensor op de accu"
+      ]
+    },
+    "radio": {
+      "what": "Kalibreer de sticks en schakelaars van je RC-zender zodat de autopilot hun volledige bereik leest.",
+      "needs": [
+        "Een verbonden voertuig",
+        "Een RC-ontvanger aangesloten op de vluchtcontroller"
+      ]
+    },
+    "joystick": {
+      "what": "Vlieg met een gamepad of joystick op deze computer, in plaats van of naast een RC-zender.",
+      "needs": [
+        "Een joystick of gamepad aangesloten op deze computer"
+      ]
+    },
+    "motors": {
+      "what": "Laat elke motor afzonderlijk draaien om de volgorde en draairichting te controleren.",
+      "needs": [
+        "Een verbonden voertuig",
+        "Propellers eraf"
+      ]
+    },
+    "vtol": {
+      "what": "Geef aan of het vliegtuig verticaal opstijgt. Ja zet de VTOL-hefmotoren aan (Q_ENABLE).",
+      "needs": [
+        "Een ArduPlane-voertuig"
+      ]
+    },
+    "loopRate": {
+      "what": "Stel in hoe vaak de autopilot zijn regellus uitvoert. Een QuadPlane heeft minstens 100 Hz nodig; 300 Hz is de standaard.",
+      "needs": [
+        "Een QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Bereid een niet-afgestelde QuadPlane voor op de eerste zweefvlucht: veilige gaswaarden en een korte vluchtchecklist.",
+      "needs": [
+        "Een QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Laat de autopilot de VTOL-rate-versterkingen in de vlucht afstemmen, vanaf een RC-schakelaar.",
+      "needs": [
+        "Een QuadPlane",
+        "Een vrije 2- of 3-standenschakelaar op de zender"
+      ]
+    },
+    "rtl": {
+      "what": "Stel de hoogte in waarop het vliegtuig terugvliegt bij Terugkeren (RTL), en hoe een QuadPlane landt als het er is.",
+      "needs": [
+        "Een ArduPlane-voertuig"
+      ]
+    },
+    "esc": {
+      "what": "Kalibreer het gasbereik van de ESC's en kies het motorprotocol.",
+      "needs": [
+        "Een verbonden voertuig",
+        "Propellers eraf"
+      ]
+    },
+    "failsafe": {
+      "what": "Wat het voertuig doet als het de radio, de grondstationverbinding of de accu verliest.",
+      "needs": [
+        "Een verbonden voertuig"
+      ]
+    },
+    "arming": {
+      "what": "De controles die de autopilot uitvoert voordat hij je laat armen.",
+      "needs": [
+        "Een verbonden voertuig"
+      ]
+    },
+    "heliSwash": {
+      "what": "Stel de swashplate-servo's en het collectieve pitchbereik van een traditionele helikopter in.",
+      "needs": [
+        "ArduCopter heli-firmware",
+        "Een swashplate-helikopter"
+      ]
+    },
+    "heliRotor": {
+      "what": "Stel de rotorsnelheidsregeling van een traditionele helikopter in: gascurve of governor, looptijd bij opstarten en ramp.",
+      "needs": [
+        "ArduCopter heli-firmware"
+      ]
+    },
+    "heliTail": {
+      "what": "Stel de staart van een traditionele helikopter in: servo of direct aangedreven motor, en de draairichting.",
+      "needs": [
+        "ArduCopter heli-firmware",
+        "Een helikopter met één rotor"
+      ]
+    },
+    "tracker": {
+      "what": "Stel een antennetracker in: een pan- en tilt-kop op de grond die een richtantenne op je drone gericht houdt.",
+      "needs": [
+        "Een tracker met ArduPilot AntennaTracker-firmware",
+        "Een verbinding met de tracker (USB, radio of UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Stuur RTK-correcties van een NTRIP-server of je eigen basisstation naar de GPS van het voertuig, voor centimeternauwkeurigheid.",
+      "needs": [
+        "Een NTRIP-account of een basis-GPS aangesloten op deze computer",
+        "Een RTK-geschikte GPS op het voertuig"
+      ]
+    },
+    "serial": {
+      "what": "Kies waarmee elke seriële poort op de vluchtcontroller praat: telemetrie, GPS, afstandsmeter, ESC-telemetrie en meer.",
+      "needs": [
+        "Een ArduPilot-voertuig"
+      ]
+    },
+    "battery": {
+      "what": "Stel de accumonitor in zodat spanning, stroom en capaciteit kloppen, en kalibreer ze met een meter.",
+      "needs": [
+        "Een stroommodule of slimme accu aangesloten op de vluchtcontroller"
+      ]
+    },
+    "servos": {
+      "what": "Kies wat elke uitgang aanstuurt (motoren, servo's, camera-trigger, relais) en het bereik en de richting.",
+      "needs": [
+        "Een ArduPilot-voertuig"
+      ]
+    },
+    "airspeed": {
+      "what": "Stel een luchtsnelheidssensor (pitotbuis) in en kalibreer die voor vliegtuigen en VTOL's.",
+      "needs": [
+        "Een luchtsnelheidssensor op I2C, CAN of een analoge pin"
+      ]
+    },
+    "rangefinder": {
+      "what": "Stel een sensor voor afstand naar beneden of vooruit in (lidar, sonar, radar) en controleer de live waarde.",
+      "needs": [
+        "Een afstandsmeter aangesloten op een seriële poort, I2C of CAN"
+      ]
+    },
+    "flow": {
+      "what": "Stel een optische flowsensor in zodat het voertuig zonder GPS de positie kan vasthouden.",
+      "needs": [
+        "Een optische flowsensor",
+        "Een afstandsmeter naar beneden"
+      ]
+    },
+    "gimbal": {
+      "what": "Stel een cameragimbal in: het type, de hoekgrenzen en de RC-besturing.",
+      "needs": [
+        "Een gimbal op een seriële poort, CAN of servo-uitgangen"
+      ]
+    },
+    "parachute": {
+      "what": "Stel een reddingsparachute in: de uitgang of het relais dat hem afvuurt, wanneer hij mag afgaan, een RC-schakelaar, en een grondtest.",
+      "needs": [
+        "ArduCopter of ArduPlane (PX4: vluchtafbreking met een Parachute-uitgang)",
+        "Een parachutevrijgave op een servo-uitgang of een relais"
+      ]
+    },
+    "sub": {
+      "what": "De joystickknoppen, lampen, cameratilt en lekdetector van ArduSub.",
+      "needs": [
+        "Een ArduSub-voertuig"
+      ]
+    },
+    "transponder": {
+      "what": "Stel een ADS-B-transponder of -ontvanger in: roepnaam, ICAO-adres, squawk en wat hij verstuurt.",
+      "needs": [
+        "Een ADS-B-transponder of -ontvanger aangesloten op een seriële poort"
+      ]
+    },
+    "remoteid": {
+      "what": "Stel de Remote ID-uitzending in: locatie van de exploitant, ID's en arm-controles, zoals veel landen verplichten.",
+      "needs": [
+        "Een Remote ID-module, of een bord met Remote ID ingebouwd",
+        "Firmware gebouwd met Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Stel het beeldscherm in dat over de FPV-video wordt getekend.",
+      "needs": [
+        "Een OSD-chip op het bord, of een MSP DisplayPort-videosysteem"
+      ]
+    },
+    "wifi": {
+      "what": "Stel een ESP8266- of ESP32-WiFi-telemetriemodule in: het eigen netwerk of een netwerk om bij aan te sluiten, het wachtwoord, het kanaal en de seriële baudrate.",
+      "needs": [
+        "Een ESP8266- of ESP32-module met MavESP8266 of DroneBridge",
+        "Aangesloten op een telemetriepoort van de vluchtcontroller ingesteld op MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Zoek DroneCAN-apparaten op de CAN-bus, stel hun parameters in en werk hun firmware bij.",
+      "needs": [
+        "Een vluchtcontroller met een CAN-poort",
+        "DroneCAN-GPS, ESC's, sensoren of andere knooppunten"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Bereken startfilters, limieten en accuschaling op basis van je propellers en accu, vóór de eerste vlucht.",
+      "needs": [
+        "Een ArduCopter- of QuadPlane-voertuig"
+      ]
+    },
+    "tuning": {
+      "what": "De belangrijkste afstelknoppen: hoe scherp en hoe zacht het voertuig vliegt.",
+      "needs": [
+        "Een verbonden voertuig"
+      ]
+    },
+    "tuningExt": {
+      "what": "Elke rate- en hoekregelaarversterking, naast elkaar.",
+      "needs": [
+        "Een verbonden voertuig"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Live grafieken van wat het voertuig gevraagd werd te doen tegenover wat het deed, terwijl je afstelt.",
+      "needs": [
+        "Een verbonden voertuig"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Zoek de motorruisfrequenties in een vluchtlog en stel het harmonische notchfilter in om ze te verwijderen.",
+      "needs": [
+        "Een ArduPilot-vluchtlog (.bin) met batchbemonstering"
+      ]
+    }
+  }
+}

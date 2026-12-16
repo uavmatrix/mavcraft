@@ -9,5 +9,7 @@
   "downloading": "Đang tải…",
   "downloadingPct": "Đang tải… {{pct}}%",
   "installing": "Đang cài đặt, {{appName}} sẽ khởi động lại…",
-  "armed": "Không thể cập nhật khi phương tiện đang armed. Hãy disarm trước, hoặc cập nhật sau khi hạ cánh."
+  "armed": "Không thể cập nhật khi phương tiện đang armed. Hãy disarm trước, hoặc cập nhật sau khi hạ cánh.",
+  "download": "Tải về",
+  "mobileHint": "Tệp được tải bằng trình duyệt. Mở tệp để cài đặt đè lên phiên bản này; cài đặt của bạn được giữ nguyên."
 }

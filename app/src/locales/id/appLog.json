@@ -1,0 +1,31 @@
+{
+  "level": "Tingkat",
+  "filters": {
+    "all": "Semua",
+    "info": "Info+",
+    "warn": "Peringatan+",
+    "error": "Kesalahan"
+  },
+  "search": "Cari di log",
+  "counts": "{{lines}} baris · {{warnings}} peringatan · {{errors}} kesalahan",
+  "countsTip": "Dalam baris yang dimuat tampilan ini (5000 terbaru).",
+  "pause": "Jeda",
+  "resume": "Lanjutkan",
+  "pauseTip": "Berhenti menambah baris baru agar Anda bisa membaca",
+  "resumeTip": "Kejar ketertinggalan dan lanjutkan menambah baris baru",
+  "copy": "Salin",
+  "copyTip": "Salin baris yang ditampilkan (dengan filter dan pencarian)",
+  "copied": "{{count}} baris log disalin",
+  "clearTip": "Bersihkan tampilan ini (file log tetap disimpan)",
+  "noMatch": "Tidak ada baris yang cocok.",
+  "older": "{{count}} baris lama yang cocok tidak ditampilkan. Salin akan menyalin semuanya.",
+  "latest": "Lompat ke yang terbaru",
+  "export": "Ekspor",
+  "exportTip": "Simpan ke file",
+  "exportShown": "Baris yang ditampilkan ({{count}}) sebagai .txt",
+  "exportFile": "Seluruh file log",
+  "exported": "Tersimpan {{path}}",
+  "exportFailed": "Tidak bisa menyimpan: {{error}}",
+  "exportText": "Baris yang ditampilkan sebagai teks (.txt)",
+  "exportCsv": "Baris yang ditampilkan sebagai CSV (.csv)"
+}

@@ -21,7 +21,13 @@
   "sayCritical": "Messages du pilote automatique",
   "statusSeverity": "Annoncer les messages de",
   "statusSeverityHelp": "Messages envoyés par le pilote automatique (sécurités, contrôles pré-armement, EKF, calibration), à ce niveau et plus graves. Les messages critiques interrompent ; les répétitions dans les 15 s sont ignorées.",
-  "severity": { "2": "Critique", "3": "Erreur", "4": "Avertissement", "5": "Notice", "6": "Info" },
+  "severity": {
+    "2": "Critique",
+    "3": "Erreur",
+    "4": "Avertissement",
+    "5": "Notice",
+    "6": "Info"
+  },
   "sayTraffic": "Alertes de trafic ADS-B",
   "altCallout": "Annonces d'altitude",
   "altCalloutHelp": "Pendant l'armement, tous les {{unit}} (0 = désactivé).",
@@ -36,6 +42,8 @@
   "battLowV": "Tension batterie faible",
   "battCritV": "Tension batterie critique",
   "battVHelp": "Tension de la batterie complète. Utile lorsque le % de batterie n'est pas calibré.",
+  "cellSpreadV": "Alerte d’écart entre cellules",
+  "cellSpreadHelp": "De la cellule la plus basse à la plus haute de la première batterie. Uniquement pour les batteries qui signalent leurs cellules.",
   "rssiLow": "Signal radio faible",
   "linkLossPct": "Perte de paquets de liaison",
   "altMax": "Altitude au-dessus du départ",
@@ -65,7 +73,8 @@
     "distFar": "{{dist}} {{unit}} du départ, au-delà de votre limite",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Altitude {{alt}} {{altUnit}}, vitesse {{spd}} {{spdUnit}}, batterie {{pct}} pour cent",
-    "readoutNoBattery": "Altitude {{alt}} {{altUnit}}, vitesse {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Altitude {{alt}} {{altUnit}}, vitesse {{spd}} {{spdUnit}}",
+    "cellSpread": "Cellules de batterie inégales, écart de {{mv}} millivolts"
   },
   "unitWords": {
     "m": "mètres",

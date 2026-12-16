@@ -14,5 +14,6 @@
   "showLog": "Tunjuk",
   "hideLog": "Sembunyi",
   "onlyProblems": "Amaran dan ralat sahaja",
-  "empty": "Belum ada log."
+  "empty": "Belum ada log.",
+  "popOut": "Buka log aplikasi langsung dalam tetingkap sendiri"
 }

@@ -42,6 +42,8 @@
   "battLowV": "Voltaje bajo de batería",
   "battCritV": "Voltaje crítico de batería",
   "battVHelp": "Voltaje de todo el paquete. Útil cuando el porcentaje de batería no está calibrado.",
+  "cellSpreadV": "Aviso de dispersión de celdas",
+  "cellSpreadHelp": "De la celda más baja a la más alta de la primera batería. Solo para baterías que informan de sus celdas.",
   "rssiLow": "Señal de radio baja",
   "linkLossPct": "Pérdida de paquetes del enlace",
   "altMax": "Altitud sobre casa",
@@ -71,7 +73,8 @@
     "distFar": "{{dist}} {{unit}} de casa, más allá de tu límite",
     "altitude": "{{alt}} {{unit}}",
     "readout": "Altitud {{alt}} {{altUnit}}, velocidad {{spd}} {{spdUnit}}, batería {{pct}} por ciento",
-    "readoutNoBattery": "Altitud {{alt}} {{altUnit}}, velocidad {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "Altitud {{alt}} {{altUnit}}, velocidad {{spd}} {{spdUnit}}",
+    "cellSpread": "Celdas de batería desiguales, separadas {{mv}} milivoltios"
   },
   "unitWords": {
     "m": "metros",

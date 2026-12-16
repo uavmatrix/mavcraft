@@ -42,6 +42,8 @@
   "battLowV": "Batarya düşük voltajı",
   "battCritV": "Batarya kritik voltajı",
   "battVHelp": "Tüm paketin voltajı. Batarya % değeri kalibre edilmediğinde kullanışlıdır.",
+  "cellSpreadV": "Hücre farkı uyarısı",
+  "cellSpreadHelp": "İlk bataryanın en düşük ve en yüksek hücresi. Yalnızca hücrelerini bildiren bataryalar için.",
   "rssiLow": "Radyo sinyali düşük",
   "linkLossPct": "Bağlantı paket kaybı",
   "altMax": "Evin üzerindeki irtifa",
@@ -71,7 +73,8 @@
     "distFar": "Evden {{dist}} {{unit}}, sizin sınırınızın ötesinde",
     "altitude": "{{alt}} {{unit}}",
     "readout": "İrtifa {{alt}} {{altUnit}}, hız {{spd}} {{spdUnit}}, batarya yüzde {{pct}}",
-    "readoutNoBattery": "İrtifa {{alt}} {{altUnit}}, hız {{spd}} {{spdUnit}}"
+    "readoutNoBattery": "İrtifa {{alt}} {{altUnit}}, hız {{spd}} {{spdUnit}}",
+    "cellSpread": "Batarya hücreleri dengesiz, {{mv}} milivolt fark var"
   },
   "unitWords": {
     "m": "metre",

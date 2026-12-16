@@ -84,6 +84,7 @@
   "copyTo": "Copia in…",
   "copyHint": "Dai a questi tipi di veicolo il layout {{type}} (sostituisce il loro):",
   "copy_one": "Copia in {{count}} tipo di veicolo",
+  "copy_many": "Copia su {{count}} tipi di veicolo",
   "copy_other": "Copia in {{count}} tipi di veicolo",
   "copied": "Layout HUD copiato in {{list}}",
   "export": "Esporta",

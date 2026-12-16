@@ -1,8 +1,14 @@
 {
   "scriptValues": "Mga value ng script",
+  "scriptValueHelp": "{{name}}, ipinadala ng Lua script sa sasakyan. Ipinapakita habang ipinapadala ito ng sasakyan.",
+  "noScriptValues": "Lumalabas dito ang mga value na ipinapadala ng iyong Lua script gamit ang gcs:send_named_float.",
   "title": "Mga label ng sasakyan",
   "show": "Ipakita",
-  "modes": { "off": "Off", "fleet": "Fleet", "always": "Palagi" },
+  "modes": {
+    "off": "Off",
+    "fleet": "Fleet",
+    "always": "Palagi"
+  },
   "showHelp": {
     "off": "Walang label sa ibabaw ng mga sasakyan. Ituro ang sasakyan para makita ang detalye nito.",
     "fleet": "Label sa ibabaw ng bawat sasakyan kapag higit sa isa, o kapag binigyan mo ng pangalan ang sasakyan.",

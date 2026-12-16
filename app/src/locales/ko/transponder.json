@@ -5,8 +5,17 @@
   "title": "ADS-B 트랜스폰더",
   "squawk": "스쿼크",
   "mode": "모드",
-  "modeShort": { "standby": "대기", "on": "켬", "alt": "ALT" },
-  "modeName": { "standby": "대기", "on": "켬", "alt": "고도", "tx": "송신" },
+  "modeShort": {
+    "standby": "대기",
+    "on": "켬",
+    "alt": "ALT"
+  },
+  "modeName": {
+    "standby": "대기",
+    "on": "켬",
+    "alt": "고도",
+    "tx": "송신"
+  },
   "modeHelp": {
     "standby": "전원은 들어와 있지만 조용합니다: 레이더 응답도, ADS-B 송출도 없습니다.",
     "on": "레이더에 응답(모드 A 및 S)하고 고도 없이 ADS-B를 송출합니다.",
@@ -57,7 +66,7 @@
   "kind": {
     "none": "트랜스폰더 없음",
     "off": "사용 안 함",
-    "uavionix_mavlink": "uAvionix ping (MAVLink)",
+    "uavionix_mavlink": "uAvionix 핑 (MAVLink)",
     "sagetech": "Sagetech",
     "uavionix_ucp": "uAvionix UCP",
     "sagetech_mxs": "Sagetech MX",
@@ -142,7 +151,11 @@
     "special": "항상 추적",
     "specialHelp": "거리와 상관없이 추적할 항공기 한 대의 ICAO 주소(추적기 비행기 등). 비워 두면 없음.",
     "log": "트래픽 기록",
-    "logOpt": { "0": "끔", "1": "항상 추적 항공기만", "2": "전체" },
+    "logOpt": {
+      "0": "끔",
+      "1": "항상 추적 항공기만",
+      "2": "전체"
+    },
     "driver": "드라이버",
     "temp": "온도",
     "faults": "오류",

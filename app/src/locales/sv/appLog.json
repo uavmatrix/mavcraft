@@ -1,0 +1,31 @@
+{
+  "level": "Nivå",
+  "filters": {
+    "all": "Alla",
+    "info": "Info+",
+    "warn": "Varningar+",
+    "error": "Fel"
+  },
+  "search": "Sök i loggen",
+  "counts": "{{lines}} rader · {{warnings}} varn · {{errors}} fel",
+  "countsTip": "I raderna den här vyn innehåller (senaste 5000).",
+  "pause": "Pausa",
+  "resume": "Fortsätt",
+  "pauseTip": "Sluta lägga till nya rader så att du kan läsa",
+  "resumeTip": "Hämta det missade och fortsätt lägga till nya rader",
+  "copy": "Kopiera",
+  "copyTip": "Kopiera raderna som visas (filter och sökning tillämpade)",
+  "copied": "Kopierade {{count}} loggrader",
+  "clearTip": "Rensa den här vyn (loggfilen sparas)",
+  "noMatch": "Inga rader matchar.",
+  "older": "{{count}} äldre matchande rader ritas inte. Kopiera tar med alla.",
+  "latest": "Hoppa till senaste",
+  "export": "Exportera",
+  "exportTip": "Spara till en fil",
+  "exportShown": "Visade rader ({{count}}) som .txt",
+  "exportFile": "Hela loggfilen",
+  "exported": "Sparad {{path}}",
+  "exportFailed": "Kunde inte spara: {{error}}",
+  "exportText": "Visade rader som text (.txt)",
+  "exportCsv": "Visade rader som CSV (.csv)"
+}

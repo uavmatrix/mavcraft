@@ -1,0 +1,23 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Nazwa i pojazd",
+  "name": "Nazwa strumienia",
+  "namePlaceholder": "np. Kamera pod brzuchem",
+  "vehicle": "Pochodzi z",
+  "auto": "Ustal automatycznie",
+  "autoIs": "Ustal automatycznie ({{name}})",
+  "none": "Brak pojazdu",
+  "how": {
+    "user": "Wybrałeś ten pojazd",
+    "link": "Kamera tego bezpośredniego łącza",
+    "address": "Wysłane z adresu tego pojazdu",
+    "only": "Jedyny połączony pojazd"
+  },
+  "url": "Adres",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD pokazuje {{hud}}, aktywny pojazd, nad wideo z {{video}}.",
+  "hudOtherClick": "Kliknij, aby ustawić {{video}} jako aktywny.",
+  "noCameraHelp": "{{hud}} nie ma kamery, więc wideo pozostaje na ostatniej.",
+  "noCamera": "brak kamery"
+}

@@ -1,0 +1,31 @@
+{
+  "level": "Niveau",
+  "filters": {
+    "all": "Alles",
+    "info": "Info+",
+    "warn": "Waarschuwingen+",
+    "error": "Fouten"
+  },
+  "search": "Het logboek doorzoeken",
+  "counts": "{{lines}} regels · {{warnings}} waarschuwing · {{errors}} fout",
+  "countsTip": "In de regels die deze weergave bevat (nieuwste 5000).",
+  "pause": "Pauzeren",
+  "resume": "Hervatten",
+  "pauseTip": "Stop met nieuwe regels toevoegen zodat je kunt lezen",
+  "resumeTip": "Bijwerken en nieuwe regels blijven toevoegen",
+  "copy": "Kopiëren",
+  "copyTip": "Kopieer de getoonde regels (filter en zoekopdracht toegepast)",
+  "copied": "{{count}} logregels gekopieerd",
+  "clearTip": "Deze weergave leegmaken (het logbestand blijft bewaard)",
+  "noMatch": "Geen regels gevonden.",
+  "older": "{{count}} oudere overeenkomende regels niet getekend. Kopiëren neemt ze allemaal mee.",
+  "latest": "Naar de nieuwste",
+  "export": "Exporteren",
+  "exportTip": "Opslaan in een bestand",
+  "exportShown": "Getoonde regels ({{count}}) als .txt",
+  "exportFile": "Heel het logbestand",
+  "exported": "Opgeslagen {{path}}",
+  "exportFailed": "Kon niet opslaan: {{error}}",
+  "exportText": "Getoonde rijen als tekst (.txt)",
+  "exportCsv": "Getoonde rijen als CSV (.csv)"
+}

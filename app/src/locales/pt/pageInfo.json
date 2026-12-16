@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Desligado",
+    "ardupilotOnly": "Somente ArduPilot",
+    "heliOnly": "Somente helicópteros",
+    "notOnHeli": "Não em helicópteros",
+    "copterOnly": "Somente multirotores",
+    "subOnly": "Somente ArduSub",
+    "planeOnly": "Somente aviões",
+    "quadPlaneOnly": "Somente QuadPlanes",
+    "noCanPort": "Sem porta CAN",
+    "noWifiModule": "Nenhum módulo encontrado",
+    "notInFirmware": "Não está no firmware",
+    "notForVehicle": "Não se aplica a este veículo",
+    "mspBoard": "Não para INAV ou Betaflight",
+    "bfUntested": "Por enquanto, somente INAV"
+  },
+  "why": {
+    "noVehicle": "Nenhum veículo conectado ainda. Conecte um e esta página abre com as configurações dele.",
+    "ardupilotOnly": "Este é um recurso do ArduPilot. O veículo conectado usa PX4, que não o possui.",
+    "heliOnly": "Estas páginas são para helicópteros tradicionais com firmware de helicóptero do ArduCopter. O veículo conectado não é um deles.",
+    "notOnHeli": "O firmware de helicóptero não tem isto. A velocidade do rotor e a cauda são configuradas nas páginas de helicóptero.",
+    "copterOnly": "Somente o ArduCopter tem isto. O veículo conectado é de outro tipo.",
+    "subOnly": "Estas configurações são para o ArduSub (veículos submarinos). O veículo conectado não é um submarino.",
+    "planeOnly": "Somente o ArduPlane tem isto. O veículo conectado é de outro tipo.",
+    "quadPlaneOnly": "Isto é para aviões com motores de sustentação VTOL (QuadPlanes, tiltrotors, tailsitters). O VTOL está desligado neste avião: ative Q_ENABLE e reinicie para configurá-lo.",
+    "noCanPort": "A controladora de voo não tem porta CAN, portanto não há barramento CAN para configurar.",
+    "noWifiModule": "Nenhum módulo de telemetria WiFi foi detectado neste veículo. A página abre quando um módulo ESP8266 ou ESP32 com MavESP8266 (ou DroneBridge) responde: conecte-o a uma porta de telemetria configurada para MAVLink, na mesma taxa de transmissão do módulo, e conecte-se por ele ou por outro link.",
+    "notInFirmware": "O firmware desta controladora de voo foi compilado sem este driver. Placas com pouca memória flash deixam alguns drivers de fora; uma compilação de firmware personalizada pode incluí-lo novamente.",
+    "notForVehicle": "Isto não se aplica ao veículo conectado.",
+    "mspBoard": "Esta página configura veículos ArduPilot e PX4. A placa conectada roda INAV ou Betaflight: o MavCraft mostra seus dados de voo e configura seus modos de voo (Setup › Modes), quadro e mixer (Setup › Frame), calibração do acelerômetro e da bússola (Setup › Accelerometer, Compass), portas seriais (Setup › Ports), receptor (Setup › Radio), PIDs e taxas (Setup › Tuning), teste de motores (Setup › Motors) e, no INAV, servos (Setup › Servos) e o layout do OSD (Setup › OSD) via MSP. Configure o restante no INAV Configurator ou Betaflight Configurator por enquanto.",
+    "bfUntested": "O MavCraft configura isto em placas INAV. Ainda não está disponível para Betaflight: o simulador do Betaflight é compilado sem isso, então o MavCraft não pôde ser testado com ele. Use o Betaflight Configurator para isto por enquanto."
+  },
+  "needsTitle": "O que você precisa",
+  "whyTitle": "Por que não está disponível",
+  "connect": "Conectar um veículo",
+  "enable": "Ativar",
+  "enabled": "{{param}} definido. Reinicie o veículo para concluir.",
+  "reboot": "Reiniciar veículo",
+  "rebootConfirm": "Clique novamente para reiniciar",
+  "open": "Abrir {{page}}",
+  "offLead": "Desligado neste veículo. Ative abaixo.",
+  "pages": {
+    "frame": {
+      "what": "Informe ao piloto automático o que ele voa: a classe do quadro e o layout dos motores, e como a controladora de voo está montada.",
+      "needs": [
+        "Um veículo conectado"
+      ]
+    },
+    "modes": {
+      "what": "Escolha o modo de voo para cada posição da chave de modo no seu rádio.",
+      "needs": [
+        "Um veículo conectado",
+        "Um rádio com uma chave de 3 ou 6 posições em um canal livre"
+      ]
+    },
+    "accel": {
+      "what": "Calibre os acelerômetros mantendo o veículo em seis posições e depois nivele-o.",
+      "needs": [
+        "Um veículo conectado na bancada"
+      ]
+    },
+    "compass": {
+      "what": "Calibre as bússolas girando o veículo em todas as direções e escolha qual bússola o piloto automático usa primeiro.",
+      "needs": [
+        "Um veículo conectado, longe de metais e ímãs"
+      ]
+    },
+    "compassmot": {
+      "what": "Meça quanto a corrente dos motores perturba a bússola e deixe o piloto automático compensar isso em voo.",
+      "needs": [
+        "Um veículo ArduCopter",
+        "Hélices instaladas e o veículo amarrado",
+        "Um sensor de corrente na bateria"
+      ]
+    },
+    "radio": {
+      "what": "Calibre os manches e chaves do seu transmissor RC para que o piloto automático leia a faixa completa deles.",
+      "needs": [
+        "Um veículo conectado",
+        "Um receptor RC ligado à controladora de voo"
+      ]
+    },
+    "joystick": {
+      "what": "Voe com um controle de videogame ou joystick neste computador, em vez de um transmissor RC ou além dele.",
+      "needs": [
+        "Um joystick ou controle conectado a este computador"
+      ]
+    },
+    "motors": {
+      "what": "Acione cada motor separadamente para verificar sua ordem e sentido de rotação.",
+      "needs": [
+        "Um veículo conectado",
+        "Hélices removidas"
+      ]
+    },
+    "vtol": {
+      "what": "Diga se o avião decola na vertical. Sim ativa os motores de sustentação VTOL (Q_ENABLE).",
+      "needs": [
+        "Um veículo ArduPlane"
+      ]
+    },
+    "loopRate": {
+      "what": "Defina com que frequência o piloto automático executa seu laço de controle. Um QuadPlane precisa de pelo menos 100 Hz; 300 Hz é o padrão.",
+      "needs": [
+        "Um QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Prepare um QuadPlane sem ajuste para o primeiro pairado: valores seguros de aceleração e uma lista de verificação curta de voo.",
+      "needs": [
+        "Um QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Deixe o piloto automático ajustar os ganhos de taxa VTOL em voo, a partir de uma chave do RC.",
+      "needs": [
+        "Um QuadPlane",
+        "Uma chave extra de 2 ou 3 posições no rádio"
+      ]
+    },
+    "rtl": {
+      "what": "Defina a altura em que o avião voa para casa no Retorno (RTL), e como um QuadPlane pousa ao chegar.",
+      "needs": [
+        "Um veículo ArduPlane"
+      ]
+    },
+    "esc": {
+      "what": "Calibre a faixa de aceleração dos ESCs e escolha o protocolo dos motores.",
+      "needs": [
+        "Um veículo conectado",
+        "Hélices removidas"
+      ]
+    },
+    "failsafe": {
+      "what": "O que o veículo faz quando perde o rádio, o link com a estação de solo ou a bateria.",
+      "needs": [
+        "Um veículo conectado"
+      ]
+    },
+    "arming": {
+      "what": "As verificações que o piloto automático faz antes de permitir o armamento.",
+      "needs": [
+        "Um veículo conectado"
+      ]
+    },
+    "heliSwash": {
+      "what": "Configure os servos do prato cíclico e a faixa de passo coletivo de um helicóptero tradicional.",
+      "needs": [
+        "Firmware de helicóptero do ArduCopter",
+        "Um helicóptero com prato cíclico"
+      ]
+    },
+    "heliRotor": {
+      "what": "Configure o controle de velocidade do rotor de um helicóptero tradicional: curva de aceleração ou governador, tempo de aquecimento e rampa.",
+      "needs": [
+        "Firmware de helicóptero do ArduCopter"
+      ]
+    },
+    "heliTail": {
+      "what": "Configure a cauda de um helicóptero tradicional: servo ou motor de acionamento direto, e seu sentido.",
+      "needs": [
+        "Firmware de helicóptero do ArduCopter",
+        "Um helicóptero de rotor único"
+      ]
+    },
+    "tracker": {
+      "what": "Configure um rastreador de antena: uma cabeça de panorâmica e inclinação no solo que mantém uma antena direcional apontada para o seu drone.",
+      "needs": [
+        "Um rastreador com firmware AntennaTracker do ArduPilot",
+        "Um link com o rastreador (USB, rádio ou UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Envie correções RTK de um caster NTRIP ou da sua própria estação base ao GPS do veículo, para precisão de centímetros.",
+      "needs": [
+        "Uma conta NTRIP ou um GPS base conectado a este computador",
+        "Um GPS com suporte a RTK no veículo"
+      ]
+    },
+    "serial": {
+      "what": "Escolha com o que cada porta serial da controladora de voo se comunica: telemetria, GPS, telêmetro, telemetria de ESC e outros.",
+      "needs": [
+        "Um veículo ArduPilot"
+      ]
+    },
+    "battery": {
+      "what": "Configure o monitor de bateria para que tensão, corrente e capacidade fiquem corretas, e calibre-as com um medidor.",
+      "needs": [
+        "Um módulo de energia ou bateria inteligente ligado à controladora de voo"
+      ]
+    },
+    "servos": {
+      "what": "Escolha o que cada saída aciona (motores, servos, disparo de câmera, relés) e sua faixa e sentido.",
+      "needs": [
+        "Um veículo ArduPilot"
+      ]
+    },
+    "airspeed": {
+      "what": "Configure e calibre um sensor de velocidade aerodinâmica (tubo de Pitot) para aviões e VTOLs.",
+      "needs": [
+        "Um sensor de velocidade aerodinâmica em I2C, CAN ou pino analógico"
+      ]
+    },
+    "rangefinder": {
+      "what": "Configure um sensor de distância para baixo ou para frente (lidar, sonar, radar) e verifique a leitura ao vivo.",
+      "needs": [
+        "Um telêmetro ligado a uma porta serial, I2C ou CAN"
+      ]
+    },
+    "flow": {
+      "what": "Configure um sensor de fluxo óptico para que o veículo mantenha a posição sem GPS.",
+      "needs": [
+        "Um sensor de fluxo óptico",
+        "Um telêmetro voltado para baixo"
+      ]
+    },
+    "gimbal": {
+      "what": "Configure um gimbal de câmera: seu tipo, limites de ângulo e controle pelo RC.",
+      "needs": [
+        "Um gimbal em porta serial, CAN ou saídas de servo"
+      ]
+    },
+    "parachute": {
+      "what": "Configure um paraquedas de recuperação: a saída ou relé que o aciona, quando ele pode disparar, uma chave do RC e um teste em solo.",
+      "needs": [
+        "ArduCopter ou ArduPlane (PX4: terminação de voo com uma saída Parachute)",
+        "Um disparador de paraquedas em uma saída de servo ou relé"
+      ]
+    },
+    "sub": {
+      "what": "Botões do joystick, luzes, inclinação da câmera e detector de vazamento do ArduSub.",
+      "needs": [
+        "Um veículo ArduSub"
+      ]
+    },
+    "transponder": {
+      "what": "Configure um transponder ou receptor ADS-B: indicativo, endereço ICAO, squawk e o que ele transmite.",
+      "needs": [
+        "Um transponder ou receptor ADS-B ligado a uma porta serial"
+      ]
+    },
+    "remoteid": {
+      "what": "Configure a transmissão do Remote ID: localização do operador, identificadores e verificações de armamento, como exigem muitos países.",
+      "needs": [
+        "Um módulo Remote ID, ou uma placa com Remote ID integrado",
+        "Firmware compilado com Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Monte a tela na tela (OSD) desenhada sobre o vídeo FPV.",
+      "needs": [
+        "Um chip OSD na placa, ou um sistema de vídeo com MSP DisplayPort"
+      ]
+    },
+    "wifi": {
+      "what": "Configure um módulo de telemetria WiFi ESP8266 ou ESP32: sua própria rede ou uma à qual se juntar, a senha, o canal e a taxa de transmissão serial.",
+      "needs": [
+        "Um módulo ESP8266 ou ESP32 com MavESP8266 ou DroneBridge",
+        "Ligado a uma porta de telemetria da controladora de voo configurada para MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Encontre dispositivos DroneCAN no barramento CAN, defina seus parâmetros e atualize seus firmwares.",
+      "needs": [
+        "Uma controladora de voo com porta CAN",
+        "GPS, ESCs, sensores ou outros nós DroneCAN"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Calcule filtros iniciais, limites e escala da bateria a partir das suas hélices e bateria, antes do primeiro voo.",
+      "needs": [
+        "Um veículo ArduCopter ou QuadPlane"
+      ]
+    },
+    "tuning": {
+      "what": "Os principais botões de ajuste: quão ágil e quão suave o veículo voa.",
+      "needs": [
+        "Um veículo conectado"
+      ]
+    },
+    "tuningExt": {
+      "what": "Todos os ganhos dos controladores de taxa e de ângulo, lado a lado.",
+      "needs": [
+        "Um veículo conectado"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Gráficos ao vivo do que foi pedido ao veículo versus o que ele fez, enquanto você ajusta.",
+      "needs": [
+        "Um veículo conectado"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Encontre as frequências de ruído dos motores em um log de voo e configure o filtro notch harmônico para removê-las.",
+      "needs": [
+        "Um log de voo do ArduPilot (.bin) com amostragem em lote"
+      ]
+    }
+  }
+}

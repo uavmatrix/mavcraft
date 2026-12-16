@@ -1,0 +1,29 @@
+{
+  "title": "Rychlosti telemetrie",
+  "mode": "Rychlosti",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Vlastní",
+    "vehicle": "Dron"
+  },
+  "modeHelp": {
+    "auto": "Rychlý postoj pro plynulý HUD, ostatní podle potřeby. Znovu vyžádáno, pokud je dron vynechá.",
+    "custom": "Vaše rychlosti podle skupin v Hz. 0 skupinu vypne.",
+    "vehicle": "Nic nevyžadovat: rozhodují nastavení SRx_ (ArduPilot) nebo MAV_x (PX4) na dronu. Pro spojení sdílená s jinou pozemní stanicí."
+  },
+  "groups": {
+    "attitude": "Postoj",
+    "hud": "Rychlost a výška",
+    "position": "Pozice",
+    "status": "Stav, GPS a baterie",
+    "rc": "Vstup RC a výstup serv",
+    "sensors": "Surová čidla",
+    "extra": "Vibrace, EKF a další"
+  },
+  "lowBandwidth": "Nízká šířka pásma",
+  "lora": "LoRa tracker",
+  "loraHint": "Asi 0,2 kB/s: pozice a HUD jednou za sekundu, pro trackery balónů a raket na LoRa",
+  "fromAuto": "Začít z Auto",
+  "estimate": "Asi {{kb}} kB/s z dronu (při 57600 baudech rádio unese asi 5 kB/s).",
+  "fleetNote": "Ostatní drony flotily vždy dostávají nízké rychlosti."
+}

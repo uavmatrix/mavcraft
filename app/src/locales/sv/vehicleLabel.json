@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Skriptvärden",
+  "scriptValueHelp": "{{name}}, skickat av ett Lua-skript på fordonet. Visas medan fordonet skickar det.",
+  "noScriptValues": "Värden som dina Lua-skript skickar med gcs:send_named_float visas här.",
+  "title": "Fordonsetiketter",
+  "show": "Visa",
+  "modes": {
+    "off": "Av",
+    "fleet": "Flotta",
+    "always": "Alltid"
+  },
+  "showHelp": {
+    "off": "Ingen etikett ovanför fordonen. Hovra över ett fordon för dess detaljer.",
+    "fleet": "En etikett ovanför varje fordon när det finns fler än ett, eller när du gav fordonet ett namn.",
+    "always": "En etikett ovanför varje fordon, även om det bara finns ett."
+  },
+  "fields": "Etiketten visar",
+  "fieldsHelp": "Etiketter i en flotta flyttas åt sidan, eller krymper till namnet, i stället för att täcka varandra.",
+  "field": {
+    "name": "Namn",
+    "mode": "Läge",
+    "armed": "Armerad",
+    "alt": "Höjd",
+    "speed": "Hastighet",
+    "climb": "Stigning",
+    "battery": "Batteri %",
+    "voltage": "Spänning",
+    "gps": "GPS",
+    "home": "Till hem",
+    "wp": "Vägpunkt",
+    "link": "Länk"
+  },
+  "fieldHelp": {
+    "name": "Fordonets namn, från Namn och färg i dess meny",
+    "mode": "Flygläge",
+    "armed": "Armerad eller säkrad",
+    "alt": "Höjd över hem",
+    "speed": "Markhastighet",
+    "climb": "Stignings- eller sjunkhastighet",
+    "battery": "Återstående batteri, gult vid 30 %, rött vid 15 %",
+    "voltage": "Batterispänning",
+    "gps": "Satelliter, eller ingen fix",
+    "home": "Avstånd till hem",
+    "wp": "Aktuell vägpunkt och avstånd till den, i ett uppdrag",
+    "link": "Länkkvalitet (mottagna paket)"
+  },
+  "armedShort": "ARMERAD",
+  "disarmedShort": "SÄKRAD",
+  "noFix": "Ingen fix",
+  "sats": "{{n}} sat",
+  "stale": "Inaktuell länk",
+  "link": "Länk",
+  "noLink": "Ingen länk"
+}

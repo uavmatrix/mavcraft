@@ -1,0 +1,90 @@
+{
+  "filter": {
+    "all": "전체",
+    "recorded": "기록됨",
+    "downloaded": "다운로드됨",
+    "vehicle": "기체에 있음"
+  },
+  "search": "이름, 기체 검색…",
+  "view": {
+    "table": "표",
+    "cards": "비행 카드"
+  },
+  "viewTip": "로그를 표 또는 비행 카드로 보기",
+  "openFile": "파일 열기…",
+  "showFolder": "폴더 보기",
+  "show": "보기",
+  "showInFolder": "폴더에서 보기",
+  "recording": "기록 중",
+  "recordingNow": "기록 중",
+  "waiting": "기체가 데이터를 보내면 기록이 시작됩니다",
+  "notRecording": "텔레메트리 기록이 꺼져 있습니다",
+  "recordError": "기록이 중지되었습니다: {{error}}",
+  "deleteAfter_other": "{{count}}일 후 삭제",
+  "settingsTitle": "기록 설정",
+  "recordHelp": "모든 연결은 .tlog로 저장됩니다. '무장된 경우에만'을 선택하면 기체가 무장되지 않았던 세션은 삭제합니다.",
+  "usage": "로그 사용량 {{used}} · 여유 {{free}}",
+  "today": "오늘",
+  "yesterday": "어제",
+  "col": {
+    "time": "시간",
+    "type": "종류",
+    "vehicle": "기체",
+    "length": "길이",
+    "armed": "무장",
+    "size": "크기",
+    "notes": "메모"
+  },
+  "review": "검토",
+  "replay": "재생",
+  "replayTip": "비행 화면에서 실시간처럼 비행을 다시 재생합니다",
+  "more": "더보기",
+  "delete": "삭제",
+  "deleteConfirm": "영구히 삭제할까요?",
+  "deleted": "{{name}} 삭제됨",
+  "anon": "위치를 뺀 사본",
+  "anonTip": "모든 위치를 바다 쪽으로 옮긴 사본을 저장합니다(형태, 거리, 방향은 유지). RTK와 원시 GPS 데이터는 제외하며, 비행 장소를 밝히지 않고 공유할 때 사용하세요",
+  "anonDone": "{{name}} 저장됨 (위치 {{moved}}개 이동)",
+  "bench": "벤치 · 무장 안 됨",
+  "bookmarks_other": "책갈피 {{count}}개",
+  "reportOk": "보고서 정상",
+  "report": {
+    "warn": "{{check}}: 경고",
+    "fail": "{{check}}: 실패"
+  },
+  "unreadable": "읽을 수 없음",
+  "noTrack": "이 로그에 위치 정보가 없습니다",
+  "hideBench_other": "벤치 세션 숨기기 ({{count}})",
+  "hint": "로그를 더블클릭하면 검토할 수 있습니다. .bin, .ulg 또는 .tlog 파일을 창에 끌어 놓으면 열립니다.",
+  "noMatch": "검색과 일치하는 로그가 없습니다.",
+  "empty": {
+    "title": "아직 로그가 없습니다",
+    "body": "모든 연결의 텔레메트리가 여기에 기록되며, 기체에서 내려받은 로그도 같은 폴더에 저장됩니다. 기체를 연결하거나 다른 곳의 로그 파일을 여세요."
+  },
+  "vehicleHelp": "연결된 기체에 저장된 로그입니다. 내려받은 로그는 로그 폴더에 저장되며 전체 목록에 나타납니다.",
+  "vehicleClass": {
+    "copter": "코프터",
+    "plane": "비행기",
+    "rover": "로버",
+    "boat": "보트",
+    "sub": "서브",
+    "heli": "헬리콥터",
+    "vtol": "VTOL",
+    "tracker": "안테나 트래커",
+    "blimp": "비행선",
+    "other": "기체"
+  },
+  "back": "로그",
+  "backTip": "모든 로그로 돌아가기",
+  "clearSearch": "검색 지우기",
+  "remote": {
+    "help": "비행하는 동안 비행 로그를 이 컴퓨터로 스트리밍합니다. SD 카드가 없어도 작동합니다.",
+    "start": "로그 스트리밍",
+    "stop": "중지",
+    "waiting": "기체를 기다리는 중입니다. 기체가 기록하는 동안 스트리밍합니다(무장 상태, 또는 LOG_DISARMED 설정 시 항상).",
+    "missing_other": "블록 {{count}}개 누락",
+    "needsBackend": "비행 로그를 이 컴퓨터로 스트리밍하려면 MAVLink 로깅(LOG_BACKEND_TYPE)을 켜세요. 그 후 기체를 재부팅해야 합니다.",
+    "turnOn": "켜기",
+    "turnedOn": "MAVLink 로깅이 켜졌습니다. 사용하려면 기체를 재부팅하세요."
+  }
+}

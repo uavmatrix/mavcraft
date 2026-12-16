@@ -1,0 +1,31 @@
+{
+  "level": "Antas",
+  "filters": {
+    "all": "Lahat",
+    "info": "Info pataas",
+    "warn": "Babala pataas",
+    "error": "Mga error"
+  },
+  "search": "Hanapin sa log",
+  "counts": "{{lines}} linya · {{warnings}} babala · {{errors}} error",
+  "countsTip": "Sa mga linyang hawak ng view na ito (pinakabago 5000).",
+  "pause": "Pause",
+  "resume": "Ituloy",
+  "pauseTip": "Ihinto ang pagdaragdag ng bagong linya para makapagbasa",
+  "resumeTip": "Habulin at ipagpatuloy ang pagdaragdag ng bagong linya",
+  "copy": "Kopyahin",
+  "copyTip": "Kopyahin ang mga linyang nakikita (may filter at paghahanap)",
+  "copied": "Nakopya ang {{count}} linya ng log",
+  "clearTip": "Linisin ang view na ito (hindi nabubura ang log file)",
+  "noMatch": "Walang tumutugmang linya.",
+  "older": "{{count}} pang mas lumang tumutugmang linya ang hindi naipakita. Kinukuha ng Kopyahin ang lahat.",
+  "latest": "Tumalon sa pinakabago",
+  "export": "I-export",
+  "exportTip": "I-save sa file",
+  "exportShown": "Mga linyang nakikita ({{count}}) bilang .txt",
+  "exportFile": "Buong log file",
+  "exported": "Na-save ang {{path}}",
+  "exportFailed": "Hindi ma-save: {{error}}",
+  "exportText": "Mga hanay na nakikita bilang text (.txt)",
+  "exportCsv": "Mga hanay na nakikita bilang CSV (.csv)"
+}

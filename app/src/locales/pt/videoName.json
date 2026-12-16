@@ -1,0 +1,23 @@
+{
+  "camera": "Câmera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "menu": "Nome e veículo",
+  "name": "Nome do fluxo",
+  "namePlaceholder": "ex.: Câmera ventral",
+  "vehicle": "Vem de",
+  "auto": "Descobrir automaticamente",
+  "autoIs": "Descobrir automaticamente ({{name}})",
+  "none": "Nenhum veículo",
+  "how": {
+    "user": "Você escolheu este veículo",
+    "link": "Câmera deste link direto",
+    "address": "Enviado do endereço deste veículo",
+    "only": "O único veículo conectado"
+  },
+  "url": "Endereço",
+  "hud": "HUD",
+  "hudOtherHelp2": "O HUD mostra {{hud}}, o veículo ativo, sobre o vídeo de {{video}}.",
+  "hudOtherClick": "Clique para tornar {{video}} ativo.",
+  "noCameraHelp": "{{hud}} não tem câmera, então o vídeo permanece na última.",
+  "noCamera": "sem câmera"
+}

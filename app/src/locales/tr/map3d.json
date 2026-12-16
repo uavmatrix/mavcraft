@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Haritayı düz (2B) ya da arazili 3B olarak göster",
+  "camera": {
+    "free": "Serbest",
+    "follow": "Takip",
+    "chase": "Arkadan takip",
+    "pilot": "Pilot",
+    "top": "Üst"
+  },
+  "cameraHelp": {
+    "free": "Kamerayı kendiniz hareket ettirin",
+    "follow": "Ayarladığınız açıdan, araçla birlikte hareket eder",
+    "chase": "Aracın arkasında, uçtuğu yöne bakar",
+    "pilot": "Aracın içinden, ileriye bakar",
+    "top": "Aracın tam üzerinden aşağı bakar"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Katmanlar",
+  "layersTitle": "3B görünüm ayarları: arazi, binalar ve anahtarlarınız",
+  "chip": "Arazi ×{{x}} · Binalar: {{b}}",
+  "buildingsShort": {
+    "none": "yok",
+    "osm": "OSM",
+    "google": "Google 3B"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "eğim {{v}}°",
+  "north": "Görünümü kuzeye çevir",
+  "zoomIn": "Yakınlaştır",
+  "zoomOut": "Uzaklaştır",
+  "dragHint": "Yüksekliği ayarlamak için noktaları yukarı/aşağı sürükleyin · Taşımak için Shift ile sürükleyin · Eklemek için tıklayın",
+  "loading": "3B yükleniyor…",
+  "noWebgl": "3B görünüm WebGL gerektirir; bu bilgisayar bunu desteklemiyor.",
+  "back2d": "2B'ye dön",
+  "problem": {
+    "terrainKey": "Cesium World Terrain anahtarınızı gerektirir: ücretsiz arazi gösteriliyor",
+    "buildingsKey": "Binalar anahtarınızı gerektirir: Harita › 3B görünüm bölümünden ekleyin",
+    "terrainFailed": "Arazi kaynağı yanıt vermedi: ücretsiz arazi gösteriliyor",
+    "buildingsFailed": "Binalar yüklenemedi: Harita › 3B görünüm bölümündeki anahtarınızı kontrol edin"
+  },
+  "leg": "{{from}} → {{to}} bacağı, {{what}} üstünden {{clear}} mesafeyle geçiyor (asgari {{min}}).",
+  "what": {
+    "terrain": "zemin",
+    "building": "binalar"
+  },
+  "fix": "WP {{seq}} noktasını {{z}} yüksekliğe çıkar",
+  "more": "+{{count}} daha",
+  "clearBadge": "{{v}} açık",
+  "clearBadgeTitle": "Bu bacak, zemine ya da binalara asgari açıklık mesafesinden daha fazla yaklaşıyor",
+  "usageWarn": "Google 3B: bu ay {{limit}} oturumunuzun {{used}} tanesi kullanıldı",
+  "section": "3B görünüm",
+  "sectionHelp": "Varsayılan olarak ücretsiz: haritanız uygulamanın zaten kullandığı yükseklik verisi üzerine yerleştirilir. Binalar için kendi anahtarınız gerekir.",
+  "terrain": "Arazi (zemin şekli)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Ücretsiz · varsayılan · önbelleğe alınır ve çevrimdışı çalışır",
+    "cesium": "Cesium ion belirteci gerektirir"
+  },
+  "exaggeration": "Abartma",
+  "exaggerationHelp": "Tepeleri zemini daha iyi okumak için daha yüksek çizer. Sayısal yükseklikler gerçek kalır.",
+  "buildings": "Binalar ve 3B yüzey",
+  "buildingsName": {
+    "none": "Yok",
+    "osm": "OSM binaları",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Arazinin üzerine serilmiş düz harita",
+    "osm": "Dünya genelinde gri kutular · Cesium ion belirteci",
+    "google": "Dokulu şehir ve arazi ağı · Google Maps anahtarınız · yalnızca 3B harita, HUD'un üstünde değil"
+  },
+  "freeTier": "Ücretsiz katman",
+  "paidByYou": "Sizin tarafınızdan ödenir",
+  "keys": "Anahtarlarınız",
+  "cesiumKey": "Cesium ion belirteci",
+  "googleKey": "Google Maps Platform anahtarı",
+  "cesiumHelp": "Cesium'un Community planı kişisel ve ticari olmayan kullanım için ücretsizdir. Şirketler Cesium'un ticari planını gerektirir.",
+  "googleHelp": "Google, faturayı kendi hesabınıza keser. Anahtar için Map Tiles API'yi etkinleştirin. Bir harita oturumu en fazla 3 saat sürer. Google karoları yalnızca akış olarak kullanılır, çevrimdışı kullanım için hiçbir zaman kaydedilmez.",
+  "paste": "Anahtarı yapıştır",
+  "test": "Sına",
+  "save": "Kaydet",
+  "remove": "Kaldır",
+  "result": {
+    "ok": "çalışıyor",
+    "bad": "reddedildi",
+    "offline": "yanıt yok"
+  },
+  "keychain": "Anahtarlar bu bilgisayarın anahtarlığında kalır ve yalnızca Cesium ya da Google'a gönderilir, UAVmatrix'e asla gönderilmez.",
+  "session": "Bu bilgisayarda anahtarlık yok: anahtar uygulama kapanana kadar tutulur.",
+  "usage": "Bu ay (bu bilgisayardan)",
+  "usageLine": "{{google}} Google oturumu · {{ion}} Cesium ion yüklemesi",
+  "limit": "Aylık Google oturum bütçem",
+  "warn": "Bütçemin %80'ini aştığımda uyar"
+}

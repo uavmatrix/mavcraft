@@ -14,5 +14,6 @@
   "showLog": "Tonen",
   "hideLog": "Verbergen",
   "onlyProblems": "Alleen waarschuwingen en fouten",
-  "empty": "Nog niets gelogd."
+  "empty": "Nog niets gelogd.",
+  "popOut": "Het live app-logboek in een eigen venster openen"
 }

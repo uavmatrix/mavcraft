@@ -1,5 +1,7 @@
 {
   "scriptValues": "腳本數值",
+  "scriptValueHelp": "{{name}}，由載具上的 Lua 腳本傳送。於載具傳送期間顯示。",
+  "noScriptValues": "您的 Lua 腳本以 gcs:send_named_float 傳送的值會顯示於此。",
   "title": "載具標籤",
   "show": "顯示",
   "modes": {

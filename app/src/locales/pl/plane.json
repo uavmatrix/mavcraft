@@ -1,0 +1,120 @@
+{
+  "written": "{{n}} parametrów zapisanych",
+  "vtol": {
+    "ask": "Czy ten samolot startuje i ląduje pionowo na silnikach nośnych (QuadPlane, tiltrotor lub tailsitter)?",
+    "yes": "Tak, startuje pionowo",
+    "yesConfirm": "Kliknij ponownie, aby włączyć VTOL (Q_ENABLE = 1)",
+    "no": "Nie? Nic nie trzeba zmieniać: naciśnij Dalej.",
+    "after": "Tak ustawia Q_ENABLE na 1. Ustawienia VTOL (rama, silniki nośne, częstotliwość pętli) pojawią się po restarcie autopilota; kreator doda wtedy kroki QuadPlane.",
+    "enabled": "VTOL włączony. Zrestartuj autopilota, aby ustawić silniki nośne.",
+    "on": "VTOL jest włączony (Q_ENABLE = 1). Ustaw rodzaj silników nośnych na stronie Rama.",
+    "toFrame": "Otwórz Ramę",
+    "noParam": "Firmware tego samolotu zbudowano bez obsługi QuadPlane."
+  },
+  "loop": {
+    "lead": "Jak często autopilot wykonuje pętlę sterowania. ArduPlane nie uzbroi QuadPlane poniżej 100 Hz i sam ustawi 300 Hz, gdy włączysz VTOL.",
+    "param": "Częstotliwość pętli głównej",
+    "tooLow": "{{rate}} Hz jest poniżej 100 Hz: pojazd się nie uzbroi („quadplane needs SCHED_LOOP_RATE >= 100”).",
+    "set": "Ustaw {{rate}} Hz",
+    "sizes": "Większość QuadPlane nie potrzebuje więcej niż 300 Hz. Bardzo małe (poniżej 1 kg) mogą zyskać przy 400 Hz; cięższe tylko powiększają logi. Po zmianie zrestartuj."
+  },
+  "hover": {
+    "lead": "Pierwszy start nienastrojonego QuadPlane to najbardziej ryzykowny moment jego życia. Te wartości sprawiają, że pierwszy zawis jest łagodny.",
+    "mixMan": "Ręczne mieszanie gazu",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0,1 przy pierwszych lotach.",
+    "thstHover": "Gaz zawisu",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0,25 lub mniej niż oczekiwany gaz zawisu; niski jest bezpieczny. Później jest uczony w locie.",
+    "use": "Użyj wartości pierwszego lotu ({{values}})",
+    "alreadySet": "Wartości pierwszego lotu są ustawione",
+    "before": "Przed lotem",
+    "prep": {
+      "1": "Sprawdź kolejność i kierunek silników na stronie testu silników oraz czy ustawiona jest właściwa rama.",
+      "2": "Sprawdź, czy silniki kręcą się równo przy Q_M_SPIN_ARM i dają trochę ciągu przy Q_M_SPIN_MIN.",
+      "3": "Skalibruj radio i ustaw przełącznik uzbrojenia/rozbrojenia, a potem go przetestuj.",
+      "4": "Wybierz spokojny dzień. Zachowaj bezpieczną odległość dla widzów i siebie."
+    },
+    "flight": "Pierwszy zawis, w QSTABILIZE",
+    "steps": {
+      "1": "Przełącz na QSTABILIZE. Nie startuj w QHOVER, dopóki utrzymanie wysokości nie zostało sprawdzone w locie.",
+      "2": "Uzbrój, a potem od razu rozbrój, by sprawdzić, czy rozbrajanie działa.",
+      "3": "Uzbrój ponownie i powoli zwiększaj gaz, obserwując oscylacje.",
+      "4": "Gdy tylko oderwie się od ziemi, delikatnie opuść go z powrotem i rozbrój.",
+      "5": "Jeśli wyglądał stabilnie, startuj ponownie i zawiśnij około 1 m nad ziemią.",
+      "6": "Wykonaj małe (około 5°) wychylenia lotek i steru wysokości.",
+      "7": "Natychmiast ląduj, jeśli oscyluje. Obniż wzmocnienia prędkości kątowej (Q_A_RAT_*) przed kolejną próbą."
+    },
+    "source": "Z procesu strojenia QuadPlane ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune podnosi wzmocnienia VTOL w locie, aż zobaczy oscylację, a potem je cofa. Działa tylko w QHOVER, QLOITER i GUIDED.",
+    "enable": "Włącz Quicktune",
+    "axes": "Osie do strojenia",
+    "axis": {
+      "roll": "Przechył",
+      "pitch": "Pochylenie",
+      "yaw": "Odchylenie"
+    },
+    "switch": "Przełącznik Quicktune:",
+    "threePos": "(3 pozycje: dolna zatrzymuje i cofa, środkowa stroi, górna zapisuje)",
+    "twoPos": "(2 pozycje: góra stroi, dół zatrzymuje i cofa; zapisuje tylko czas auto zapisu)",
+    "switchKind": "Typ przełącznika (QWIK_OPTIONS):",
+    "kind3": "3-pozycyjny",
+    "kind2": "2-pozycyjny",
+    "noAutoSave": "Przełącznik 2-pozycyjny nie zapisze strojenia: ustaw poniżej Auto zapis, inaczej wzmocnienia wrócą, gdy przełączysz na dół lub wylądujesz.",
+    "noSwitch": "Żaden przełącznik RC jeszcze nie uruchamia Quicktune (RCx_OPTION 181). Wybierz wolny kanał przełącznika 3-pozycyjnego (przełącznik 2-pozycyjny też działa, gdy ustawisz typ przełącznika i czas auto zapisu):",
+    "pick": "Kanał…",
+    "channel": "RC{{n}} (teraz: {{now}})",
+    "useChannel": "Użyj do Quicktune",
+    "autoSave": "Auto zapis po",
+    "autoSaveHelp": "Zapisuje strojenie tyle sekund po jego zakończeniu. 0 = zapis pozycją górną przełącznika.",
+    "flight": "Lot strojący",
+    "steps": {
+      "1": "Wybierz spokojny dzień i otwarty teren z dobrym GPS. Obserwuj komunikaty: strojenie raportuje tam.",
+      "2": "Ustaw przełącznik Quicktune na dół, uzbrój i startuj w QLOITER. Wznieś się na około 3 m.",
+      "3": "Przełącz na strojenie. Ruch drążkami wstrzymuje strojenie; wznawia się po kilku sekundach od ich wycentrowania.",
+      "4": "Jeśli mocno oscyluje, przełącz na dół, aby zatrzymać i wrócić do starych wzmocnień. Zatrzyma się też sam, jeśli przechyli się bardziej niż QWIK_ANGLE_MAX.",
+      "5": "Gdy napisze, że gotowe, przełącz na górę, aby zapisać (albo poczekaj na auto zapis).",
+      "6": "Wyląduj i rozbrój."
+    },
+    "source": "Z strony ArduPilot VTOL Quicktune (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Przy Powrocie (RTL) samolot wznosi się lub opada do tej wysokości nad punktem startu i wraca. Ustaw ją powyżej drzew, masztów i wzgórz wokół lotniska.",
+    "alt": "Wysokość powrotu",
+    "altHelp": "Nad punktem startu. -1 zachowuje obecną wysokość. Punkty zbiórki używają własnej wysokości.",
+    "vtol": "Powrót QuadPlane",
+    "qMode": "Lądowanie VTOL przy powrocie",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Wyłączone: krąż nad punktem startu jak samolot",
+      "1": "Przełącz na QRTL w pobliżu punktu startu",
+      "2": "Podejście VTOL",
+      "3": "Zawsze QRTL zamiast RTL"
+    },
+    "qAlt": "Wysokość QRTL",
+    "qAltHelp": "Wysokość, na którą QRTL leci najpierw (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Przed pierwszym włączeniem zasilania serw: sprawdź, czy żaden silnik nie jest na dwóch wyjściach, i ogranicz powierzchnie sterowe, aby zły trym lub kierunek nie wepchnął serwa w ogranicznik. Trym i kierunki ustaw później.",
+    "duplicate": "{{fn}} jest na więcej niż jednym wyjściu: {{outs}}. Każdy silnik potrzebuje własnego wyjścia.",
+    "travelLead": "Skok powierzchni sterowych ({{n}} wyjść):",
+    "safe": "Ogranicz do {{min}}–{{max}} µs, trym {{trim}}",
+    "safeDone": "Ograniczono do 1400–1600 µs",
+    "default": "Pełny skok {{min}}–{{max}} µs, trym {{trim}}",
+    "defaultDone": "Pełny skok 1100–1900 µs",
+    "confirm": "Kliknij ponownie, aby zapisać {{n}} wartości",
+    "vtolTitle": "Wyjścia VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) i tiltrotory (Q_TILT_ENABLE) są włączone. ArduPlane zatrzymuje się przy starcie z komunikatem „set TAILSIT_ENABLE 0 or TILT_ENABLE 0”. Zostaw jedno:",
+    "keepTilt": "To tiltrotor",
+    "keepTailsitter": "To tailsitter",
+    "singleDual": "Rama Single/Dual (Q_FRAME_CLASS 10) to albo tailsitter, albo bikopter tiltrotor (Q_TILT_TYPE 3). Który to?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bikopter tiltrotor",
+    "bicopterReadAgain": "Tiltrotory są włączone, ale Q_TILT_TYPE nie został jeszcze odczytany. Wybierz Bikopter ponownie, aby ustawić go na 3 przed restartem, inaczej tailsitter też włączy się przy starcie.",
+    "tiltOff": "{{outs}} napędzają serwo pochylenia, ale tiltrotory są wyłączone (Q_TILT_ENABLE 0).",
+    "tiltOn": "Włącz tiltrotory",
+    "mask": "Silniki, które się przechylają (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotory są włączone, ale żaden silnik nie jest oznaczony jako przechylany (Q_TILT_MASK 0). Zaznacz silniki, które się przechylają:",
+    "motor": "Silnik {{n}}"
+  }
+}
