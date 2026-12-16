@@ -175,14 +175,21 @@ export function bitList(doc: Doc | undefined): { bit: number; label: string }[] 
     .sort((a, b) => a.bit - b.bit);
 }
 
+// A negative value is a 32-bit (int32) bitmask with its top bit set, as
+// the autopilot stores it: -1 has every bit set, -2 every bit but bit 0.
+const int32 = (v: number, bit: number) => v < 0 && v >= -(2 ** 31) && bit < 32;
+
 /** Whether bit `bit` is set in `value` (values beyond 32 bits too). */
 export function hasBit(value: number, bit: number): boolean {
-  return Math.floor(Math.abs(Math.round(value)) / 2 ** bit) % 2 === 1;
+  const v = Math.round(value);
+  if (int32(v, bit)) return ((v >>> bit) & 1) === 1;
+  return Math.floor(Math.abs(v) / 2 ** bit) % 2 === 1;
 }
 
 /** `value` with bit `bit` set or cleared. */
 export function withBit(value: number, bit: number, on: boolean): number {
   const v = Math.round(value);
+  if (int32(v, bit)) return on ? v | (1 << bit) : v & ~(1 << bit);
   if (v < 0 || bit >= 31) {
     const has = hasBit(v, bit);
     return has === on ? v : on ? v + 2 ** bit : v - 2 ** bit;
