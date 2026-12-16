@@ -291,14 +291,28 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     // The whole batch goes to the drone it started on; it stops if that changes.
     const target = shownSysid();
     let n = 0;
+    // Edits that were refused (bad value) or failed stay staged and are named,
+    // so a value the user typed is never dropped without a word. If the shown
+    // drone changes mid-batch this page is remounted for the new drone, so the
+    // rest can't stay staged; the warning still names them.
+    const kept: Record<string, string> = {};
     for (const name of pending) {
-      if (shownSysid() !== target) break;
+      if (shownSysid() !== target) {
+        kept[name] = edits[name];
+        continue;
+      }
       const v = Number(edits[name]);
-      if (!isFinite(v) || checkValue(docOf(name), v, params[name]?.ptype)) continue;
+      if (!isFinite(v) || checkValue(docOf(name), v, params[name]?.ptype)) {
+        kept[name] = edits[name];
+        continue;
+      }
       if ((await run(core.setParam(name, v, target))) !== undefined) n++;
+      else kept[name] = edits[name];
     }
-    setEdits({});
+    setEdits(kept);
     useApp.getState().toast("ok", t("params.writtenCount", { count: n }));
+    const left = Object.keys(kept);
+    if (left.length) useApp.getState().toast("warn", t("params.notWritten", { names: left.join(", ") }));
   };
 
   return (
@@ -478,6 +492,13 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                                   })
                                 }
                                 onKeyDown={async (e) => {
+                                  // An emptied field means "no change", never 0: Number("") is 0.
+                                  if (e.key === "Enter" && edits[p.name]?.trim() === "") {
+                                    const next = { ...edits };
+                                    delete next[p.name];
+                                    setEdits(next);
+                                    return;
+                                  }
                                   if (e.key === "Enter" && edited) {
                                     const v = Number(edits[p.name]);
                                     if (isFinite(v) && (await write(p.name, v))) {

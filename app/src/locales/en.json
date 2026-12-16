@@ -937,7 +937,8 @@
       "previewFirst": "Shows what each vehicle will do before anything is sent.",
       "opensAt": "Opens the {{drawer}} drawer at this setting.",
       "default": "Default {{value}}"
-    }
+    },
+    "notShown": "“{{label}}” isn't shown right now. It appears when the settings around it call for it."
   },
   "params": {
     "all": "All",
@@ -971,6 +972,7 @@
     "write_other": "Write {{count}} changes",
     "writtenCount_one": "Wrote {{count}} parameter",
     "writtenCount_other": "Wrote {{count}} parameters",
+    "notWritten": "Not written: {{names}}. Check the values and write again.",
     "unit": "Unit",
     "description": "Description",
     "reboot": "reboot needed",

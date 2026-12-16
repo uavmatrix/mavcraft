@@ -99,6 +99,8 @@ export function SilenceMenu() {
       <div
         ref={ref}
         role="menu"
+        // Escape closes this menu only, not the drawer under it.
+        data-modal
         data-silence-menu
         className="absolute panel bg-panel py-1 w-[260px] shadow-2xl text-[12.5px]"
         style={pos}

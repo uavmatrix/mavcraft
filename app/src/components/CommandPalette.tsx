@@ -261,7 +261,10 @@ function Palette() {
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
+      // Handled here: the dialog's own Escape (below) and the open drawer's
+      // must not see it too, or the first Escape closes everything.
       e.preventDefault();
+      e.stopPropagation();
       if (q) setQ("");
       else close();
     } else if (e.key === "ArrowDown") {
@@ -305,8 +308,11 @@ function Palette() {
         className="w-[min(900px,94vw)] h-[min(600px,78vh)] flex flex-col bg-panel/95 backdrop-blur-md border border-line rounded-2xl shadow-[0_30px_80px_rgba(0,0,0,.55)] overflow-hidden"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === "Escape") (e.preventDefault(), close());
-          if (e.key === "ArrowLeft" && e.target !== input.current) input.current?.focus();
+          // Stop it here so the drawer under the palette stays open.
+          if (e.key === "Escape") (e.preventDefault(), e.stopPropagation(), close());
+          // Left from a preview button goes back to the search; in a text box
+          // (the parameter value) it moves the cursor as usual.
+          if (e.key === "ArrowLeft" && e.target !== input.current && !(e.target instanceof HTMLInputElement)) input.current?.focus();
         }}
       >
         {/* Search */}
@@ -735,7 +741,10 @@ function paramPreview(
           onSubmit={(e) => {
             e.preventDefault();
             const el = e.currentTarget.elements.namedItem("v") as HTMLInputElement;
-            write(Number(el.value.replace(",", ".")));
+            const text = el.value.trim().replace(",", ".");
+            // An empty box is not 0: Number("") would write 0 to the vehicle.
+            if (text === "") return;
+            write(Number(text));
           }}
         >
           <input key={`${name}:${value}`} name="v" defaultValue={Number.isFinite(value) ? String(value) : ""} className="input h-8 w-36 num text-[14px] text-end" aria-label={name} />

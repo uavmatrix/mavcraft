@@ -9,6 +9,8 @@ export function NumField({
   min = 0,
   max,
   digits = 1,
+  disabled,
+  width = "w-16",
 }: {
   value: number;
   onCommit: (v: number) => void;
@@ -17,25 +19,33 @@ export function NumField({
   min?: number;
   max?: number;
   digits?: number;
+  disabled?: boolean;
+  /** Tailwind width class of the box. */
+  width?: string;
 }) {
   const shown = String(+value.toFixed(digits));
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
     const v = Number(text);
-    if (text.trim() === "" || !isFinite(v)) return setText(shown);
+    // Unchanged text commits nothing: the box shows a rounded value (394 ft
+    // for 120 m), and committing that back would move the setting a little.
+    if (text === shown || text.trim() === "" || !isFinite(v)) return setText(shown);
     const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
     if (c !== value) onCommit(c);
-    else setText(shown);
+    // Show what is saved now: a commit the caller rounds back to the same value
+    // (port 8554.4 → 8554) doesn't change `shown`, so the effect wouldn't reset it.
+    setText(shown);
   };
   return (
     <>
       <input
-        className="input w-16 num text-end"
+        className={`input ${width} num text-end`}
         type="number"
         step={step}
         min={min}
         max={max}
+        disabled={disabled}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}

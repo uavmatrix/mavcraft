@@ -13,8 +13,8 @@ export function LicencesDialog({ onClose }: { onClose: () => void }) {
   const [notices, setNotices] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
-    if (!inTauri) return setNotices(null);
-    invoke<string | null>("third_party_notices").then(setNotices, () => setNotices(null));
+    if (inTauri) invoke<string | null>("third_party_notices").then(setNotices, () => setNotices(null));
+    else setNotices(null);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

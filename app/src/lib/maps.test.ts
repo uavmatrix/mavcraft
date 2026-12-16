@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allLayers, countTiles, latToY, lonToX, resolveMap, setLayer, type MapSettings } from "./maps";
-import { DEFAULT_SETTINGS, migrateSettings } from "./store";
+import { DEFAULT_SETTINGS, migrateSaved, migrateSettings } from "./store";
 
 const base: MapSettings = {
   mapProvider: "osm",
@@ -104,5 +104,27 @@ describe("migrateSettings", () => {
     expect(old.hlLegendShow).toBe(false);
     expect("hlLegend" in old).toBe(false);
     expect(migrateSettings({ ...DEFAULT_SETTINGS, hlLegendShow: true }).hlLegendShow).toBe(true);
+  });
+});
+
+describe("migrateSaved", () => {
+  it("leaves today's saves alone", () => {
+    const raw = { adsbSource: "off", mapProvider: "osm" } as never;
+    expect(migrateSaved(raw)).toBe(raw);
+  });
+  it("migrates old keys once, so a later save does not bring them back", () => {
+    const m = migrateSaved({ adsbSbs: true, adsbSource: "off", theme: "light" } as never);
+    expect(m).toMatchObject({ adsbSource: "sbs", theme: "light" });
+    expect("adsbSbs" in m).toBe(false);
+    // The user then picks Off: saved as Off, with nothing left to migrate again.
+    const next = migrateSaved({ ...m, adsbSource: "off" });
+    expect(next.adsbSource).toBe("off");
+  });
+  it("keeps a custom tile URL as a custom provider instead of the raw default", () => {
+    const m = migrateSaved({ tileUrl: "https://x/{z}/{x}/{y}.png", mapProvider: "osm" } as never);
+    expect(m).toMatchObject({ mapProvider: "custom", customTileUrl: "https://x/{z}/{x}/{y}.png" });
+    expect("tileUrl" in m).toBe(false);
+    // Only keys the save had or the migration set, not every default.
+    expect("videoUrl" in m).toBe(false);
   });
 });

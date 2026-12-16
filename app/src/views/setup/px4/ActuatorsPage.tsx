@@ -8,7 +8,7 @@ import { useApp, useVehicle } from "../../../lib/store";
 import { rotorLayout, usePx4Meta } from "../../../lib/px4";
 import { Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { FrameDiagram, FrameLegend } from "../FrameDiagram";
-import { PropsOff } from "../MotorsPage";
+import { PropsOff, propsOffSoFar } from "../MotorsPage";
 import { Lead, Step, useLiveFrame } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { usePx4EscCal } from "./SensorPages";
@@ -26,7 +26,7 @@ export function Px4ActuatorsPage() {
   const armed = useVehicle((v) => v.armed, false);
   const layout = rotorLayout(params);
   const motors = params.CA_ROTOR_COUNT?.value ?? layout?.length ?? 4;
-  const [safe, setSafe] = useState(false);
+  const [safe, setSafe] = useState(propsOffSoFar);
   const [throttle, setThrottle] = useState(10);
   const [active, setActive] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -224,7 +224,7 @@ function Direction({ name }: { name: string }) {
 export function Px4EscPage() {
   usePx4MetaLoaded();
   const { cal, mine, running, step, armed, start, t } = usePx4EscCal();
-  const [safe, setSafe] = useState(false);
+  const [safe, setSafe] = useState(propsOffSoFar);
   const params = useApp((s) => s.params);
   const isMotor = (n: number) => {
     const f = params[`PWM_MAIN_FUNC${n}`]?.value ?? 0;

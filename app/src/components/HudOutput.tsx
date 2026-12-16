@@ -4,6 +4,7 @@ import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
 import { Check, Copy } from "lucide-react";
 import { Row } from "./ParamControls";
+import { NumField } from "./settings/NumField";
 import { HUD_OUT_FPS, HUD_OUT_SIZES, rtspUrls, startHudOutput, stopHudOutput, useHudOut, useHudOutPrefs, validTarget, type HudOutContent } from "../lib/hudOutput";
 
 const CONTENTS: HudOutContent[] = ["videoHud", "hud", "video"];
@@ -61,18 +62,7 @@ export function HudOutputSection() {
       {p.rtsp && (
         <>
           <Row label={t("hudOut.rtspPort")}>
-            <input
-              className="input w-20 num text-end"
-              type="number"
-              min={1}
-              max={65535}
-              disabled={busy}
-              value={p.rtspPort}
-              onChange={(e) => {
-                const v = Math.round(Number(e.target.value));
-                if (v > 0 && v < 65536) p.set({ rtspPort: v });
-              }}
-            />
+            <NumField value={p.rtspPort} digits={0} min={1} max={65535} width="w-20" disabled={busy} onCommit={(v) => p.set({ rtspPort: Math.round(v) })} />
           </Row>
           <Row label={t("hudOut.rtspLan")}>
             <Seg value={p.rtspLan} options={[false, true]} set={(rtspLan) => p.set({ rtspLan })} label={(v) => t(v ? "hudOut.lanAll" : "hudOut.lanThis")} disabled={busy} />
@@ -116,19 +106,8 @@ export function HudOutputSection() {
             <Seg value={p.fps} options={HUD_OUT_FPS} set={(fps) => p.set({ fps })} label={String} disabled={busy} />
           </Row>
           <Row label={t("hudOut.bitrate")}>
-            <input
-              className="input w-20 num text-end"
-              type="number"
-              min={300}
-              max={50000}
-              step={500}
-              disabled={busy}
-              value={p.kbps}
-              onChange={(e) => {
-                const v = Math.round(Number(e.target.value));
-                if (v >= 300 && v <= 50000) p.set({ kbps: v });
-              }}
-            />
+            {/* Commits on Enter or blur: checking each keystroke refused the first digit of "8000". */}
+            <NumField value={p.kbps} digits={0} min={300} max={50000} step={500} width="w-20" disabled={busy} onCommit={(v) => p.set({ kbps: Math.round(v) })} />
             <span className="text-xs text-dim">kbit/s</span>
           </Row>
           <Row label={t("hudOut.hudStyle")}>

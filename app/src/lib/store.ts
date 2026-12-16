@@ -474,13 +474,30 @@ export function migrateSettings(s: Settings & { tileUrl?: string; tileAttributio
 }
 
 /** The settings saved right now, as any window last wrote them. */
-function savedSettings(): Partial<Settings> {
+export function savedSettings(): Partial<Settings> {
   try {
     const raw = localStorage.getItem("mavcraft.settings");
-    return raw ? (JSON.parse(raw) as Partial<Settings>) : {};
+    return raw ? migrateSaved(JSON.parse(raw) as Partial<Settings>) : {};
   } catch {
     return {};
   }
+}
+
+/** Keys only older versions wrote; migrateSettings turns them into today's settings. */
+const LEGACY_KEYS = ["tileUrl", "tileAttribution", "adsbSbs", "hlLegend"];
+
+/**
+ * Saved settings as they are migrated on load. Without this, the next save
+ * merged the raw keys back: the old keys stayed in storage, so the migration ran
+ * again on every start (SBS came back after picking Off), and the raw values
+ * undid what it had set (a custom tile URL lost its provider).
+ */
+export function migrateSaved(raw: Partial<Settings>): Partial<Settings> {
+  if (!LEGACY_KEYS.some((k) => k in raw)) return raw;
+  const m = migrateSettings({ ...DEFAULT_SETTINGS, ...raw } as Settings) as unknown as Record<string, unknown>;
+  const d = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
+  // Keys the save had, and keys the migration set; not every default.
+  return Object.fromEntries(Object.entries(m).filter(([k, v]) => k in raw || v !== d[k])) as Partial<Settings>;
 }
 
 function loadSettings(): Settings {

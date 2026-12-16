@@ -743,6 +743,21 @@ function niceStep(span: number, n: number) {
   const m = raw / p;
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
 }
+/**
+ * Widen an auto-scaled graph range to at least one display step (10^-decimals)
+ * per tick, around its middle, so noise below the value's precision stays
+ * flat. Ends the gadget fixes stay where they are; raw fields (decimals < 0)
+ * keep their range.
+ */
+export function minSpan(lo: number, hi: number, decimals: number, ticks: number, fixedLo = false, fixedHi = false): [number, number] {
+  if (decimals < 0 || (fixedLo && fixedHi)) return [lo, hi];
+  const span = 10 ** -decimals * Math.max(2, ticks);
+  if (hi - lo >= span) return [lo, hi];
+  if (fixedLo) return [lo, lo + span];
+  if (fixedHi) return [hi - span, hi];
+  const mid = (lo + hi) / 2;
+  return [mid - span / 2, mid + span / 2];
+}
 const stepDecimals = (step: number) => (String(+step.toPrecision(3)).split(".")[1] ?? "").length;
 
 /**
@@ -831,6 +846,9 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
       if (g.max === undefined) yHi += pad;
       if (!(yHi > yLo)) yHi = yLo + 1;
     }
+    // Auto-scaled, never finer than the value is shown: a hovering copter's
+    // climb rate (±0.0003 m/s) filled the graph with noise on a 0.0001 axis.
+    [yLo, yHi] = minSpan(yLo, yHi, f.decimals, nTicks, g.min !== undefined, g.max !== undefined);
     const pad = (yHi - yLo) * 0.06;
     if (g.min === undefined) yLo -= pad;
     if (g.max === undefined) yHi += pad;
