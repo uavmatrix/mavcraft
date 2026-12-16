@@ -41,6 +41,11 @@ pub struct Recorder {
 /// not a pause: the file goes on from where it was.
 const MAX_GAP_US: i64 = 5_000_000;
 
+/// A step back in the stream's clock longer than this is a new clock. Shorter
+/// ones are B-frames: sent in decode order, they show before the frame that
+/// came ahead of them, a few frames back at most.
+const MAX_REORDER_US: i64 = 1_000_000;
+
 /// Frame length assumed until two frames have been seen (30 fps).
 const DEFAULT_FRAME_US: i64 = 33_333;
 
@@ -155,7 +160,8 @@ impl Recorder {
     /// that MavCraft starts again, or a camera that restarts, begins at 0
     /// again (or at a random RTP time). The file's time keeps running instead,
     /// the next frame one frame after the last, so the recording goes on
-    /// rather than piling the rest of it up at one instant.
+    /// rather than piling the rest of it up at one instant. Small steps back
+    /// are B-frames and keep their times.
     pub fn push(&mut self, key: bool, ts_us: i64, data: &[u8]) -> Result<(), VideoError> {
         if self.start_us.is_none() {
             if !key {
@@ -166,11 +172,11 @@ impl Recorder {
         let mut ts_us = ts_us + self.offset_us;
         if let Some((pts, _, _)) = &self.pending {
             let step = ts_us - pts;
-            if step <= 0 || step > MAX_GAP_US {
+            if !(-MAX_REORDER_US..=MAX_GAP_US).contains(&step) {
                 let next = pts + self.frame_us;
                 self.offset_us += next - ts_us;
                 ts_us = next;
-            } else {
+            } else if step > 0 {
                 self.frame_us = step;
             }
         }
@@ -374,6 +380,31 @@ mod tests {
                 );
             }
         }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// B-frames come in decode order, so their times step back a little:
+    /// that is no restart, and their times are kept as they are.
+    #[test]
+    fn b_frames_keep_their_times() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-rec-bframes-{}", std::process::id()));
+        let avcc = avcc_from_sps_pps(&SPS, &PPS);
+        let mut r = Recorder::create(&dir.join("t.mkv"), "avc1.42c01f", &avcc, 1280, 720).unwrap();
+        // I0 P3 B1 B2 P6 B4 B5 ... in frames of 33 ms.
+        let mut order = vec![0i64];
+        for g in 0..20i64 {
+            order.extend([3 * g + 3, 3 * g + 1, 3 * g + 2]);
+        }
+        for (i, f) in order.iter().enumerate() {
+            let nal: &[u8] = if i == 0 {
+                &[0, 0, 0, 2, 0x65, 0x88]
+            } else {
+                &[0, 0, 0, 2, 0x41, 0x9a]
+            };
+            r.push(i == 0, f * 33_333, nal).unwrap();
+            assert_eq!(r.pending.as_ref().unwrap().0, f * 33_333);
+        }
+        assert_eq!(r.offset_us, 0);
         let _ = std::fs::remove_dir_all(dir);
     }
 }
