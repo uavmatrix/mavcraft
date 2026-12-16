@@ -1,3 +1,4 @@
+import { LABEL_W, railLabelPx } from "../lib/railLabel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -111,10 +112,6 @@ function AppTabs() {
   );
 }
 
-/** Room for a navigation label: the rail's width less a small margin, wider than the 40 px button. */
-const LABEL_W = 50;
-/** Smallest font a label shrinks to before it ends in "…". */
-const LABEL_MIN_PX = 7;
 
 /**
  * A navigation label that fits the rail in every language: it may run wider
@@ -132,8 +129,7 @@ function RailLabel({ text }: { text: string }) {
     el.style.fontSize = "";
     const base = parseFloat(getComputedStyle(el).fontSize) || 10;
     const need = el.scrollWidth;
-    // Aim 2 px short: glyph widths don't scale exactly with the font size.
-    const fit = need > LABEL_W ? Math.max(LABEL_MIN_PX, Math.floor((base * (LABEL_W - 2) * 10) / need) / 10) : null;
+    const fit = railLabelPx(base, need);
     // Also set here: an unchanged size doesn't re-render, and the measurement cleared it.
     el.style.fontSize = fit ? `${fit}px` : "";
     setPx(fit);
