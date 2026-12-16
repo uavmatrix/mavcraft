@@ -57,6 +57,7 @@ impl From<SikError> for CmdError {
 
 /// What the page shows after opening or writing.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Radios {
     port: String,
     baud: u32,
