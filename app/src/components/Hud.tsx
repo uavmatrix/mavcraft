@@ -796,8 +796,11 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   // top right: link + clock
   c.textAlign = "right";
   c.font = font(10);
+  // The clock's width in its own font (its text size can differ from the connection's).
+  let clockW = c.measureText("00:00:00").width;
   if (begin("clock")) {
     c.font = font(10);
+    clockW = c.measureText("00:00:00").width;
     c.fillStyle = WHITE;
     c.fillText(new Date().toTimeString().slice(0, 8), w - pad, 22 * s);
     end();
@@ -805,9 +808,11 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if (begin("connection")) {
     c.font = font(10);
     const q = Math.max(0, 100 - tel.link_loss_pct);
-    if (P.icons) bars(c, w - pad - 64 * s, 13 * s, q, s);
+    // Left of the clock: its width grows with the clock's text size.
+    const x = w - pad - clockW - 6 * s;
+    if (P.icons) bars(c, x - 16.5 * s, 13 * s, q, s);
     c.fillStyle = SOFT;
-    c.fillText(`${q.toFixed(0)}%`, w - pad - (P.icons ? 68 : 62) * s, 22 * s);
+    c.fillText(`${q.toFixed(0)}%`, x - (P.icons ? 20.5 : 0) * s, 22 * s);
     end();
   }
   // waypoint line
