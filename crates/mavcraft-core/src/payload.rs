@@ -373,7 +373,13 @@ impl Store {
                 );
             }
             MavMessage::MOUNT_STATUS(m) => {
-                // Mount protocol: centidegrees, yaw relative to the nose.
+                // Mount protocol: centidegrees, yaw relative to the nose. It has
+                // no retract flag, so keep what the device status last said.
+                let retracted = self
+                    .attitudes
+                    .iter()
+                    .find(|x| x.0 == 1)
+                    .is_some_and(|x| x.1.retracted);
                 self.set_attitude(
                     1,
                     Attitude {
@@ -381,7 +387,7 @@ impl Store {
                         pitch: m.pointing_a as f32 / 100.0,
                         yaw: m.pointing_c as f32 / 100.0,
                         earth: false,
-                        retracted: false,
+                        retracted,
                         at: now,
                     },
                 );
@@ -1632,6 +1638,14 @@ mod tests {
         s.apply(
             &hdr(1),
             &att(vehicle | GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_RETRACT),
+            Instant::now(),
+        );
+        assert!(view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
+        // The legacy MOUNT_STATUS, interleaved with it, carries no retract
+        // flag and must not clear it.
+        s.apply(
+            &hdr(1),
+            &MavMessage::MOUNT_STATUS(MOUNT_STATUS_DATA::default()),
             Instant::now(),
         );
         assert!(view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
