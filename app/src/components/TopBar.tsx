@@ -133,7 +133,7 @@ export function TopBar() {
           <Chip tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`}>
             {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
           </Chip>
-          <Chip tone={batTone}>
+          <Chip tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}`}>
             {tel.battery_remaining >= 0 ? (
               <>
                 <span data-squeeze="3">{tel.battery_voltage.toFixed(1)} V · </span>
@@ -223,6 +223,8 @@ export function TopBar() {
 function useSqueeze() {
   const ref = useRef<HTMLElement>(null);
   const [level, setLevel] = useState(0);
+  // Bumped when the bar gets narrower, so it is measured again without waiting for other news.
+  const [, remeasure] = useState(0);
   // Before paint, so a step never shows: the chips are measured as they are now.
   useLayoutEffect(() => {
     const el = ref.current;
@@ -238,6 +240,7 @@ function useSqueeze() {
     const ro = new ResizeObserver(() => {
       const now = el.clientWidth;
       if (now > w + 1) setLevel(0);
+      else if (now < w - 1) remeasure((n) => n + 1);
       w = now;
     });
     ro.observe(el);
