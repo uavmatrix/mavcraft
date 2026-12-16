@@ -534,6 +534,8 @@ function OpenView({ error, setError }: { error: string | null; setError: (e: str
           </button>
           <button
             className="btn btn-primary h-7 text-[12px]"
+            // Not while flashing: closing the firmware panel would hide the install.
+            disabled={!!st.busy}
             onClick={() => {
               setFirmware(false);
               st.set({ reviewing: true });
