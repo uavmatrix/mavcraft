@@ -294,9 +294,16 @@ pub fn fetch_sourcetable(
         }
     }
     let (reply, at) = parse_reply(&buf).ok_or_else(|| TableError::Bad("no reply".into()))?;
+    // NTRIP 2.0 casters may send the sourcetable itself chunked (HTTP/1.1):
+    // without decoding, the size lines cut the STR lines and most mountpoints
+    // were lost.
+    let header_chunked = String::from_utf8_lossy(&buf[..at])
+        .to_ascii_lowercase()
+        .contains("transfer-encoding: chunked");
     let body = match reply {
-        Reply::Sourcetable | Reply::Stream { chunked: false } => buf[at..].to_vec(),
-        Reply::Stream { chunked: true } => {
+        Reply::Sourcetable if !header_chunked => buf[at..].to_vec(),
+        Reply::Stream { chunked: false } => buf[at..].to_vec(),
+        Reply::Sourcetable | Reply::Stream { chunked: true } => {
             let mut d = Dechunker::default();
             let mut out = Vec::new();
             d.push(&buf[at..], &mut out);
@@ -425,6 +432,38 @@ mod tests {
             assert_eq!(out, b"hello ab", "cut {cut}");
             assert!(d.done);
         }
+    }
+
+    #[test]
+    fn chunked_sourcetable_keeps_every_mountpoint() {
+        use std::io::{BufRead, BufReader};
+        let table: String = (0..300)
+            .map(|i| format!("STR;PAD{i:04};Site {i};RTCM 3.2;1074(1);2;GPS;NET;NOR;{:.2};10.00;0;0;sNTRIP;none;B;N;9600;\r\n", 50.0 + i as f64 / 100.0))
+            .collect::<String>()
+            + "ENDSOURCETABLE\r\n";
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut c, _) = listener.accept().unwrap();
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let mut line = String::new();
+            while r.read_line(&mut line).unwrap() > 2 {
+                line.clear();
+            }
+            let mut out = b"HTTP/1.1 200 OK\r\nNtrip-Version: Ntrip/2.0\r\nContent-Type: gnss/sourcetable\r\nTransfer-Encoding: chunked\r\n\r\n".to_vec();
+            for part in table.as_bytes().chunks(97) {
+                out.extend_from_slice(format!("{:x}\r\n", part.len()).as_bytes());
+                out.extend_from_slice(part);
+                out.extend_from_slice(b"\r\n");
+            }
+            out.extend_from_slice(b"0\r\n\r\n");
+            c.write_all(&out).unwrap();
+        });
+        let t = fetch_sourcetable("127.0.0.1", port, "", "", Version::V2, "test").unwrap();
+        server.join().unwrap();
+        assert_eq!(t.len(), 300);
+        assert_eq!(t[299].name, "PAD0299");
+        assert_eq!(t[299].bitrate, 9600);
     }
 
     #[test]
