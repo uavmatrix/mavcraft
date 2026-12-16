@@ -350,6 +350,9 @@ async function handleEvent(e: CoreEvent) {
         s.set({ vehicleSeen: false, vehicleLost: false, t: null });
         clearProfile();
         live.t = null;
+        // Takes its icon and trail off the map.
+        live.trail = [];
+        live.trailRev++;
         break;
       }
       s.set({ vehicleLost: true });
