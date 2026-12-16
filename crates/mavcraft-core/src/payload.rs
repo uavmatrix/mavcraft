@@ -545,6 +545,12 @@ pub(crate) struct Fallback {
 }
 
 impl Fallback {
+    /// Ask for MOUNT_STATUS only for a mount the panel drives with protocol v1:
+    /// no gimbal manager answered and the parameters set a mount up.
+    fn wants_mount_status(&self, managers: usize) -> bool {
+        managers == 0 && self.mount_v1()
+    }
+
     fn mount_v1(&self) -> bool {
         match (self.firmware, self.mount) {
             (Firmware::ArduPilot, Some(t)) => t > 0.0,
@@ -926,11 +932,15 @@ impl Gcs {
                 )
             };
             // Where the gimbals point, at a rate fit for the sliders.
+            let v1_mount = me.fallback().wants_mount_status(gimbals.len());
             for comp in gimbals {
                 me.message_interval(comp, MSG_GIMBAL_DEVICE_ATTITUDE_STATUS, 100_000.0);
                 me.message_interval(comp, MSG_GIMBAL_MANAGER_STATUS, 1_000_000.0);
             }
-            if me.fallback().mount_v1() {
+            // Only for a mount without a gimbal manager: ArduPilot 4.6 and later no
+            // longer send MOUNT_STATUS and answer the request with a
+            // "No ap_message for mavlink id (158)" message the user sees.
+            if v1_mount {
                 me.message_interval(me.target().1, MSG_MOUNT_STATUS, 200_000.0);
             }
             for comp in cameras {
@@ -1651,6 +1661,19 @@ mod tests {
         assert!(view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
         s.apply(&hdr(1), &att(vehicle), Instant::now());
         assert!(!view(&s, &no_fallback(), 0.0, Instant::now()).gimbals[0].retracted);
+    }
+
+    #[test]
+    fn mount_status_only_without_a_gimbal_manager() {
+        let fb = Fallback {
+            mount: Some(1.0),
+            ..no_fallback()
+        };
+        assert!(fb.wants_mount_status(0));
+        // ArduPilot 4.6 reports its mount as a gimbal manager and no longer sends
+        // MOUNT_STATUS; asking for it gets "No ap_message for mavlink id (158)".
+        assert!(!fb.wants_mount_status(1));
+        assert!(!no_fallback().wants_mount_status(0));
     }
 
     #[test]
