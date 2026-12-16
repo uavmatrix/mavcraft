@@ -200,6 +200,18 @@ export const useMessageLog = create<LogState>((set, get) => ({
   goTo: (id) => set({ focus: { id, n: ++focusN } }),
 }));
 
+/**
+ * Drop the app's own messages from `since` on (the demo's simulated traffic
+ * warnings and refusals once the demo ends), so none is left as a current
+ * problem under "Active now" or in the counts.
+ */
+export function dropAppItemsSince(since: number) {
+  if (mirroring) return;
+  const app = useMessageLog.getState().app;
+  const kept = app.filter((i) => i.at < since);
+  if (kept.length !== app.length) useMessageLog.setState({ app: kept });
+}
+
 /** Keep `autopilot` in step with the app store's messages (call with every change). */
 export function syncAutopilot(messages: StatusText[], sysid: number | null, now = Date.now()) {
   if (mirroring) return;
