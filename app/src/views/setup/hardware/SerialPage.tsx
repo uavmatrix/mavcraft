@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { ask, guard } from "../../../lib/safety";
+import { onRebootSent } from "../../../lib/rebootWatch";
 import { useApp, useVehicle } from "../../../lib/store";
 import { bitList, docFor, hasBit, loadArduPilotDocs, useParamDocs, valueList, withBit } from "../../../lib/paramDocs";
 import {
@@ -52,11 +53,26 @@ async function findLinkPort(who: string) {
 }
 
 // The values the vehicle booted with, as far as the page knows: taken when it
-// first sees the ports, dropped when parameters download again (a reboot or
-// another vehicle).
-let booted: Record<string, number> | null = null;
+// first sees the ports (once a parameter download has finished), dropped when
+// parameters download again (another vehicle), and taken again when a reboot
+// goes out, even with this page closed. A quick reboot (SITL, or a radio link
+// that doesn't time out) downloads no parameters, so without the reboot hook
+// the "Reboot to apply" banner stayed after the reboot that applied it.
+const useBooted = create<{ v: Record<string, number> | null }>(() => ({ v: null }));
 useApp.subscribe((s, prev) => {
-  if ((s.paramProgress && !prev.paramProgress) || s.t?.sysid !== prev.t?.sysid) booted = null;
+  if ((s.paramProgress && !prev.paramProgress) || s.t?.sysid !== prev.t?.sysid) useBooted.setState({ v: null });
+});
+onRebootSent((sent) => {
+  // The values the vehicle will boot with are the ones it has when the reboot goes out.
+  const { params, t } = useApp.getState();
+  const sysid = t?.sysid;
+  const rows = portRows(params);
+  sent.then(
+    () => {
+      if (useApp.getState().t?.sysid === sysid && !useApp.getState().paramProgress) useBooted.setState({ v: rows.length ? snapshot(rows) : null });
+    },
+    () => {},
+  );
 });
 
 export function SerialPage() {
@@ -78,8 +94,13 @@ export function SerialPage() {
   }, [who, fw, sysid]);
 
   const rows = portRows(params);
-  if (!booted && rows.length) booted = snapshot(rows);
-  const pending = needsReboot(rows, booted ?? {});
+  const booted = useBooted((s) => s.v);
+  // Mid-download, params still hold the previous set: wait for the new one.
+  const downloading = useApp((s) => !!s.paramProgress);
+  useEffect(() => {
+    if (!booted && !downloading && rows.length) useBooted.setState({ v: snapshot(rows) });
+  });
+  const pending = booted ? needsReboot(rows, booted) : [];
   const names = boardPorts(gcs?.board_name, gcs?.board_id);
   const board = boardLabel(gcs?.board_name, gcs?.board_id);
 
