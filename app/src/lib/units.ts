@@ -78,6 +78,12 @@ export function fixed(v: number, d: number): string {
   return s.startsWith("-") && Number(s) === 0 ? s.slice(1) : s;
 }
 
+/** `fixed` with a "+" in front of a value that is above zero once rounded: "+1.2", "0.0", "-1.2". */
+export function signedFixed(v: number, d: number): string {
+  const s = fixed(v, d);
+  return Number(s) > 0 ? `+${s}` : s;
+}
+
 export function fmtNum(dim: Dim, v: number, decimals = 1, u: UnitPrefs = prefs()): string {
   if (!isFinite(v)) return "—";
   // ft/min is big; decimals add noise.

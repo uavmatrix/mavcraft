@@ -624,7 +624,9 @@ export class Scene3D {
           billboard: blk
             ? { image: deliveryPinUrl(v.seq, selected !== null && selected >= blk.start && selected < blk.start + blk.count), width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }
             : { image: pin(String(v.seq), kind, selected === v.seq), width: 24, height: 24, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+          // Behind the HUD the pins sit along the horizon, where their tags would pile up on each other and on the HUD's own symbols.
           label: {
+            show: !this.opts.fpv,
             text: agl === null ? "" : aglText(agl),
             font: LABEL_FONT,
             showBackground: true,

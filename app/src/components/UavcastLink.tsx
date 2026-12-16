@@ -187,7 +187,7 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
             <div key={d.id} className="flex items-center gap-2 py-1">
               <Globe size={13} className="shrink-0 text-dim" />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm truncate">{d.name || shortId(d.id)}</span>
+                <span className="block text-sm truncate">{droneName(d.id)}</span>
                 <span className="block text-[10.5px] text-dim num truncate">{shortId(d.id)}</span>
               </span>
               <button className="btn btn-ghost h-6 w-6 p-0" title={t("uavlink.forget")} onClick={() => forgetDrone(d.id)}>
