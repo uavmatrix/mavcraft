@@ -316,10 +316,13 @@ pub fn fetch_sourcetable(
 /// An NMEA GGA sentence for a position, with its checksum and CRLF.
 /// `utc_s` is seconds since midnight UTC.
 pub fn gga(lat: f64, lon: f64, alt_msl: f32, sats: u8, utc_s: f64) -> String {
-    let utc_s = utc_s.rem_euclid(86_400.0);
-    let h = (utc_s / 3600.0) as u32;
-    let m = ((utc_s % 3600.0) / 60.0) as u32;
-    let s = utc_s % 60.0;
+    // Round to the hundredths that are printed first, then split: rounding
+    // only the seconds turned 59.996 into "60.00" (e.g. 005960.00), which
+    // casters reject.
+    let cs = ((utc_s.rem_euclid(86_400.0) * 100.0).round() as u64) % 8_640_000;
+    let h = cs / 360_000;
+    let m = (cs / 6_000) % 60;
+    let s = (cs % 6_000) as f64 / 100.0;
     let dm = |v: f64, width: usize| {
         let a = v.abs();
         let d = a.trunc();
@@ -439,6 +442,16 @@ mod tests {
         assert!(m[0].nmea && !m[0].network_solution && !m[0].fee);
         assert_eq!(m[0].bitrate, 4800);
         assert!(m[1].network_solution && m[1].fee);
+    }
+
+    #[test]
+    fn gga_time_never_shows_60_seconds() {
+        let g = gga(59.9, 10.7, 100.0, 12, 3599.996);
+        assert!(g.starts_with("$GPGGA,010000.00,"), "{g}");
+        let g = gga(59.9, 10.7, 100.0, 12, 86_399.999);
+        assert!(g.starts_with("$GPGGA,000000.00,"), "{g}");
+        let g = gga(59.9, 10.7, 100.0, 12, 45_296.12);
+        assert!(g.starts_with("$GPGGA,123456.12,"), "{g}");
     }
 
     #[test]
