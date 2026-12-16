@@ -66,7 +66,7 @@ import { mapCommand } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
-import { fmtUnit, fromDisplay, unitOf } from "../lib/units";
+import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
@@ -261,7 +261,10 @@ function Palette() {
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
+      // Handled here: the dialog's own Escape (below) and the open drawer's
+      // must not see it too, or the first Escape closes everything.
       e.preventDefault();
+      e.stopPropagation();
       if (q) setQ("");
       else close();
     } else if (e.key === "ArrowDown") {
@@ -305,8 +308,11 @@ function Palette() {
         className="w-[min(900px,94vw)] h-[min(600px,78vh)] flex flex-col bg-panel/95 backdrop-blur-md border border-line rounded-2xl shadow-[0_30px_80px_rgba(0,0,0,.55)] overflow-hidden"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === "Escape") (e.preventDefault(), close());
-          if (e.key === "ArrowLeft" && e.target !== input.current) input.current?.focus();
+          // Stop it here so the drawer under the palette stays open.
+          if (e.key === "Escape") (e.preventDefault(), e.stopPropagation(), close());
+          // Left from a preview button goes back to the search; in a text box
+          // (the parameter value) it moves the cursor as usual.
+          if (e.key === "ArrowLeft" && e.target !== input.current && !(e.target instanceof HTMLInputElement)) input.current?.focus();
         }}
       >
         {/* Search */}
@@ -735,7 +741,10 @@ function paramPreview(
           onSubmit={(e) => {
             e.preventDefault();
             const el = e.currentTarget.elements.namedItem("v") as HTMLInputElement;
-            write(Number(el.value.replace(",", ".")));
+            const text = el.value.trim().replace(",", ".");
+            // An empty box is not 0: Number("") would write 0 to the vehicle.
+            if (text === "") return;
+            write(Number(text));
           }}
         >
           <input key={`${name}:${value}`} name="v" defaultValue={Number.isFinite(value) ? String(value) : ""} className="input h-8 w-36 num text-[14px] text-end" aria-label={name} />
@@ -1008,11 +1017,12 @@ function commandItem(t: TFunction, c: Command, params: Record<string, Param>, by
     case "alt": {
       const alt = fromDisplay("alt", c.alt);
       const tel = live.t;
-      const from = tel ? Math.round(tel.alt_rel) : null;
+      // In the same unit as the label ("to 100 ft · now at 98 ft").
+      const from = tel ? Math.round(toDisplay("alt", tel.alt_rel)) : null;
       return {
         ...base,
         label: t("palette.cmd.alt", { alt: c.alt, unit: unitOf("alt") }),
-        detail: from !== null ? t("palette.cmd.altFrom", { from: Math.round(fromDisplay("alt", 0) + from), unit: "m" }) : undefined,
+        detail: from !== null ? t("palette.cmd.altFrom", { from, unit: unitOf("alt") }) : undefined,
         preview: true,
         run: () => {
           const p = live.t;

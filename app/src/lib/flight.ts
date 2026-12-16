@@ -67,6 +67,11 @@ export function cardShown(card: FlightPrefs["card"], kind: FlightKind): boolean 
   return card === "on" || (card === "auto" && kind !== "other");
 }
 
+/** Whether flight tracker events (launch, apogee, landing) pop up for a vehicle of this MAV_TYPE: when its flight card shows. */
+export function flightToasts(mavType: number | undefined, card: FlightPrefs["card"] = useFlightPrefs.getState().card): boolean {
+  return cardShown(card, flightKindOf(mavType));
+}
+
 /** Remember a balloon or rocket flight's last position (no more than every 5 s, or at once on landing). */
 export function remember(v: FlightView, now: number, prev: LastFlight | null): LastFlight | null {
   if (v.kind === "other" || !v.last || v.phase === "ground") return prev;

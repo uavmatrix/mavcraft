@@ -72,11 +72,17 @@ export function fromDisplay(dim: Dim, v: number, u: UnitPrefs = prefs()): number
 }
 
 /** "12.3" in the display unit, without the unit. */
+/** `v.toFixed(d)` without the minus of a value that rounds to zero: "0.0", never "-0.0". */
+export function fixed(v: number, d: number): string {
+  const s = v.toFixed(d);
+  return s.startsWith("-") && Number(s) === 0 ? s.slice(1) : s;
+}
+
 export function fmtNum(dim: Dim, v: number, decimals = 1, u: UnitPrefs = prefs()): string {
   if (!isFinite(v)) return "—";
   // ft/min is big; decimals add noise.
   const d = dim === "vspeed" && u.vspeed === "ft/min" ? 0 : decimals;
-  return toDisplay(dim, v, u).toFixed(d);
+  return fixed(toDisplay(dim, v, u), d);
 }
 
 /** "12.3 m/s". */

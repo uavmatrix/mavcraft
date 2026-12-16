@@ -3,6 +3,7 @@ import type { FlightForecast, FlightView } from "./core";
 import { field, level, setFieldProfile } from "./fields";
 import {
   cardShown,
+  flightToasts,
   climbRange,
   compass,
   flightDrawing,
@@ -88,6 +89,13 @@ describe("flight kinds", () => {
     expect(cardShown("auto", "other")).toBe(false);
     expect(cardShown("on", "other")).toBe(true);
     expect(cardShown("off", "rocket")).toBe(false);
+    // Launch/apogee/landing pop-ups follow the card: not for a plane or copter by default.
+    expect(flightToasts(1, "auto")).toBe(false);
+    expect(flightToasts(2, "auto")).toBe(false);
+    expect(flightToasts(8, "auto")).toBe(true);
+    expect(flightToasts(9, "auto")).toBe(true);
+    expect(flightToasts(1, "on")).toBe(true);
+    expect(flightToasts(9, "off")).toBe(false);
   });
 });
 

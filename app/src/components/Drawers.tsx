@@ -1,5 +1,6 @@
 // Right-edge tabs and the drawers they open. Every setting in the app lives in
 // one tab, one section and one control: at most three clicks.
+import { NumField } from "./settings/NumField";
 import { drawerDocUrl } from "../lib/docs";
 import { ReadMore } from "./ReadMore";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -79,6 +80,11 @@ export const APP_TABS: Tab[] = [
 export function inModal(target: EventTarget | null): boolean {
   const el = target as { closest?: (sel: string) => unknown } | null;
   return typeof el?.closest === "function" && !!el.closest('[aria-modal="true"], [data-modal]');
+}
+
+/** True while a modal dialog or a menu (right-click, page menu) is open anywhere in this window. */
+export function modalOpen(): boolean {
+  return !!document.querySelector('[aria-modal="true"], [data-modal], [role="menu"]');
 }
 
 /**
@@ -224,11 +230,23 @@ export function Drawer({ side }: { side: DrawerSide }) {
   // Stop above the replay bar and the Plan view's mission dock.
   const bottomH = useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !pinned && !useApp.getState().paletteOpen && !inModal(e.target)) set(left ? { appDrawer: null } : { drawer: null });
+    // Whether a dialog, menu or the palette was open when Escape went down. Read
+    // in the capture phase, before their own handlers close them: a dialog open
+    // over the drawer (Licences, a confirm, a menu) takes this Escape for itself,
+    // even when focus stayed on the button that opened it.
+    let taken = false;
+    const onKeyCapture = (e: KeyboardEvent) => {
+      if (e.key === "Escape") taken = useApp.getState().paletteOpen || inModal(e.target) || modalOpen();
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !taken && !e.defaultPrevented && !pinned) set(left ? { appDrawer: null } : { drawer: null });
+    };
+    window.addEventListener("keydown", onKeyCapture, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKeyCapture, true);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [pinned, set, left]);
   // A press outside an unpinned drawer closes it. Resize drags start inside the drawer and
   // capture the pointer, so a drag that ends outside the drawer does not reach this handler.
@@ -419,6 +437,9 @@ function VideoDrawer() {
   const { t } = useTranslation();
   const s = useApp();
   const [url, setUrl] = useState(s.settings.videoUrl);
+  // Follow the stream picked elsewhere (camera chip, video menu, a link's
+  // camera button), or Show would switch back to the old one.
+  useEffect(() => setUrl(s.settings.videoUrl), [s.settings.videoUrl]);
   const hudModes = ["full", "minimal", "off"] as const;
   const st = s.settings;
   return (
@@ -532,18 +553,8 @@ function VideoDrawer() {
         <OnOff on={s.settings.recordAutoDelete} set={(v) => s.setSettings({ recordAutoDelete: v })} />
       </Row>
       <Row label={t("video.maxStorage")}>
-        <input
-          className="input w-20 num text-end"
-          type="number"
-          min={1}
-          step={1}
-          disabled={!s.settings.recordAutoDelete}
-          value={s.settings.recordMaxGB}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            if (Number.isFinite(v) && v > 0) s.setSettings({ recordMaxGB: v });
-          }}
-        />
+        {/* Commits on Enter or blur, so the box can be emptied and retyped. */}
+        <NumField value={s.settings.recordMaxGB} digits={1} min={1} width="w-20" disabled={!s.settings.recordAutoDelete} onCommit={(v) => s.setSettings({ recordMaxGB: v })} />
         <span className="text-xs text-dim">GB</span>
       </Row>
       </Fold>
@@ -638,7 +649,12 @@ function CommitInput({ value, onCommit, className, numeric }: { value: string; o
       value={v}
       inputMode={numeric ? "numeric" : undefined}
       onChange={(e) => setV(e.target.value)}
-      onBlur={() => v !== value && onCommit(v)}
+      onBlur={() => {
+        if (v !== value) onCommit(v);
+        // Show what is saved: a refused value (port 99999, an empty host) snaps
+        // back, and an accepted one comes back through `value`.
+        setV(value);
+      }}
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
     />
   );

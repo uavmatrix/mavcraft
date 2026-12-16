@@ -1,6 +1,7 @@
 // Map drawer › 3D view: where terrain and buildings come from, terrain
 // exaggeration, the user's own Cesium ion token and Google key (in the OS
 // keychain), and this month's use of the paid services.
+import { NumField } from "./NumField";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, KeyRound, Lock, X } from "lucide-react";
@@ -98,15 +99,8 @@ export function Map3DSection() {
         <div className="num text-xs text-dim">{t("map3d.usageLine", { google: usage.google, ion: usage.ion })}</div>
       </div>
       <Row label={t("map3d.limit")}>
-        <input
-          className="input w-20 num text-end"
-          inputMode="numeric"
-          value={p.googleMonthlyLimit}
-          onChange={(e) => {
-            const n = Math.round(Number(e.target.value));
-            if (Number.isFinite(n) && n >= 0) p.set({ googleMonthlyLimit: n });
-          }}
-        />
+        {/* Commits on Enter or blur: saving each keystroke set the budget to 0 while the box was empty. */}
+        <NumField value={p.googleMonthlyLimit} digits={0} min={0} width="w-20" onCommit={(v) => p.set({ googleMonthlyLimit: Math.round(v) })} />
       </Row>
       <Row label={t("map3d.warn")}>
         <div className="seg">

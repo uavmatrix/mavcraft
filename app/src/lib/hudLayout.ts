@@ -274,7 +274,7 @@ export function defaultBoxes(w: number, h: number, o: BoxOpts): Record<string, B
     mode: b(pad - 2 * s, 9 * s, 120 * s, 17 * s),
     info: b(pad - 2 * s, 27 * s, 180 * s, Math.max(1, o.infoLines) * 13 * s + 2 * s),
     clock: b(w - pad - 52 * s, 12 * s, 54 * s, 14 * s),
-    connection: b(w - pad - 96 * s, 12 * s, 44 * s, 14 * s),
+    connection: b(w - pad - 102 * s, 12 * s, 48 * s, 14 * s),
     waypoint: b(w - pad - 110 * s, 27 * s, 112 * s, 13 * s),
     battery: b(pad - 2 * s, by - 24 * s, 230 * s, 28 * s),
     pills: b(pad - 2 * s, by - 39 * s, 78 * s, 16 * s),

@@ -192,6 +192,8 @@ function RecentLinks() {
   );
 }
 
+const BAUDS = ["9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"];
+
 /** A link by hand. `add`: opened next to the links already connected instead of replacing them. */
 function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
   const { t } = useTranslation();
@@ -210,9 +212,12 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
     if (kind === "serial")
       void core.serialPorts().then((p) => {
         setPorts(p);
-        if (!serial && p[0]) setSerial(p[0].name);
+        // The last port may be gone (adapter unplugged, another COM number):
+        // the list would show the first port while Connect opened the old one.
+        // Checked against the selection now, not when the list was asked for.
+        setSerial((cur) => (p.some((x) => x.name === cur) ? cur : (p[0]?.name ?? "")));
       });
-  }, [kind, serial]);
+  }, [kind]);
   // MSP runs over serial or TCP only (INAV and Betaflight have no MSP over UDP).
   const viaMsp = msp && kind !== "udp";
   const url =
@@ -274,7 +279,8 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
           </Row>
           <Row label={t("link.baud")}>
             <select className="input w-28 num" value={baud} onChange={(e) => setBaud(e.target.value)}>
-              {["9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"].map((b) => (
+              {/* A saved rate off the usual list (1500000) is listed too, so the box shows what Connect uses. */}
+              {[...new Set([...BAUDS, baud])].map((b) => (
                 <option key={b}>{b}</option>
               ))}
             </select>
@@ -424,7 +430,9 @@ function GroundStationSection() {
     });
   };
   const commitSysid = () => {
-    const n = Math.round(Number(sysidDraft));
+    // An emptied or invalid box keeps the current ID: Number("") is 0, which
+    // used to become 1, the ID most autopilots use themselves.
+    const n = sysidDraft.trim() === "" ? NaN : Math.round(Number(sysidDraft));
     const v = Number.isFinite(n) ? Math.min(255, Math.max(1, n)) : s.settings.gcsSysid;
     setSysidDraft(String(v));
     if (v !== s.settings.gcsSysid) set({ gcsSysid: v });

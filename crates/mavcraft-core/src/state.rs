@@ -351,6 +351,22 @@ impl Default for VehicleState {
 /// How often the command of the item being flown is confirmed with the vehicle.
 const NAV_RECHECK: std::time::Duration = std::time::Duration::from_secs(10);
 
+/// Within this many degrees of 0,0 (about 1 km) a position needs the GPS to agree.
+const NULL_ISLAND_DEG: f64 = 0.01;
+
+/// Whether GLOBAL_POSITION_INT's `lat`/`lon` is a real place. 0,0 is "none";
+/// so is a point just off it while the GPS is elsewhere or has nothing: until
+/// its EKF has an origin, ArduPilot (ArduPlane SITL for one) reports a
+/// position dead-reckoned from 0,0, which drew a trail from the Gulf of
+/// Guinea to the vehicle.
+fn real_position(lat: f64, lon: f64, has_gps: bool, gps_lat: f64, gps_lon: f64) -> bool {
+    let near = |a: f64, b: f64| a.abs() < NULL_ISLAND_DEG && b.abs() < NULL_ISLAND_DEG;
+    if lat == 0.0 && lon == 0.0 {
+        return false;
+    }
+    !near(lat, lon) || (has_gps && near(gps_lat, gps_lon))
+}
+
 fn nav_cmd(cmds: &[u16], seq: u16) -> u16 {
     cmds.get(usize::from(seq)).copied().unwrap_or(0)
 }
@@ -644,7 +660,7 @@ impl VehicleState {
                 t.lat = p.lat as f64 / 1e7;
                 t.lon = p.lon as f64 / 1e7;
                 t.alt_rel = p.relative_alt as f32 / 1000.0;
-                t.has_position = p.lat != 0 || p.lon != 0;
+                t.has_position = real_position(t.lat, t.lon, t.has_gps_pos, t.gps_lat, t.gps_lon);
                 t.vel_n = p.vx as f32 / 100.0;
                 t.vel_e = p.vy as f32 / 100.0;
                 t.vel_d = p.vz as f32 / 100.0;
@@ -1394,6 +1410,38 @@ mod tests {
             cog: u16::MAX,
             ..Default::default()
         })
+    }
+
+    #[test]
+    fn position_dead_reckoned_from_null_island_is_no_position() {
+        use mavlink::dialects::ardupilotmega::GLOBAL_POSITION_INT_DATA;
+        let gpi = |lat: i32, lon: i32| {
+            MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                lat,
+                lon,
+                hdg: u16::MAX,
+                ..Default::default()
+            })
+        };
+        let mut v = VehicleState::new();
+        // ArduPlane SITL before its EKF origin: 0.000099, -0.000034.
+        v.apply(0, &gpi(990, -344));
+        assert!(!v.telemetry.has_position);
+        // The GPS is in Canberra: still nothing.
+        v.apply(
+            1,
+            &gps_raw(-353_632_610, 1_491_652_300, GpsFixType::GPS_FIX_TYPE_3D_FIX),
+        );
+        v.apply(2, &gpi(990, -344));
+        assert!(!v.telemetry.has_position);
+        // Once the EKF has an origin, the real place.
+        v.apply(3, &gpi(-353_632_610, 1_491_652_300));
+        assert!(v.telemetry.has_position);
+        // A vehicle really near 0,0 (its GPS says so too) keeps its position.
+        let mut w = VehicleState::new();
+        w.apply(0, &gps_raw(5_000, -3_000, GpsFixType::GPS_FIX_TYPE_3D_FIX));
+        w.apply(1, &gpi(5_010, -3_000));
+        assert!(w.telemetry.has_position);
     }
 
     #[test]

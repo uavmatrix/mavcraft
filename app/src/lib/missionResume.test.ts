@@ -27,6 +27,55 @@ describe("resume tracking", () => {
     expect(track(r, T("AUTO", 5), "AUTO", 7)).toMatchObject({ active: true, stoppedAt: null });
   });
 
+  it("a mission flown to its end offers nothing to continue or rebuild", () => {
+    let r = track(EMPTY, T("AUTO", 6), "AUTO", 1);
+    expect(r.done).toBe(false);
+    // ArduCopter hovers at the last waypoint in AUTO with the mission complete.
+    r = track(r, { ...T("AUTO", 6), mission_state: 5 }, "AUTO", 2);
+    expect(r).toMatchObject({ active: true, wp: 6, done: true });
+    expect(track(r, { ...T("AUTO", 6), mission_state: 5 }, "AUTO", 3)).toBe(r);
+    // RTL pressed afterwards: no "continue" in the air, "done" once landed.
+    r = track(r, { ...T("RTL", 6), mission_state: 5 }, "AUTO", 4);
+    expect(r).toMatchObject({ stoppedAt: 6, stoppedBy: "RTL", done: true });
+    expect(phaseOf(r, true, null)).toBeNull();
+    expect(phaseOf(r, false, mission)).toBe("done");
+    // Not before the vehicle's mission is read (and checked to be the one flown).
+    expect(phaseOf(r, false, null)).toBeNull();
+    // Started again: a new run, not done.
+    expect(track(r, { ...T("AUTO", 3), mission_state: 3 }, "AUTO", 5)).toMatchObject({ active: true, done: false });
+  });
+
+  it("a complete report that comes just after the mode change still counts", () => {
+    let r = track(EMPTY, { ...T("AUTO", 6), mission_state: 3 }, "AUTO", 1);
+    // HEARTBEAT says RTL before MISSION_CURRENT says complete.
+    r = track(r, { ...T("RTL", 6), mission_state: 3 }, "AUTO", 2);
+    expect(r).toMatchObject({ stoppedAt: 6, stoppedBy: "RTL", done: false });
+    r = track(r, { ...T("RTL", 6), mission_state: 5 }, "AUTO", 3);
+    expect(r).toMatchObject({ stoppedAt: 6, done: true });
+    expect(phaseOf(r, true, null)).toBeNull();
+    // Left part way: still an offer to continue.
+    let p = track(EMPTY, { ...T("AUTO", 4), mission_state: 3 }, "AUTO", 1);
+    p = track(p, { ...T("RTL", 4), mission_state: 4 }, "AUTO", 2);
+    expect(phaseOf(p, true, null)).toBe("continue");
+  });
+
+  it("the mission's own Return item ends it (ArduPlane switches to RTL for it)", () => {
+    let r = track(EMPTY, { ...T("AUTO", 5), mission_state: 3, nav_command: 16 }, "AUTO", 1);
+    // Same tick: RTL mode and the current item is the mission's Return.
+    let a = track(r, { ...T("RTL", 6), mission_state: 3, nav_command: 20 }, "AUTO", 2);
+    expect(a).toMatchObject({ stoppedBy: "RTL", done: true });
+    expect(phaseOf(a, true, null)).toBeNull();
+    // HEARTBEAT first, then MISSION_CURRENT moves on to the Return item.
+    a = track(r, { ...T("RTL", 5), mission_state: 3, nav_command: 16 }, "AUTO", 2);
+    expect(a.done).toBe(false);
+    a = track(a, { ...T("RTL", 6), mission_state: 3, nav_command: 20 }, "AUTO", 3);
+    expect(a.done).toBe(true);
+    // RTL pressed part way: the current item stays a waypoint, the offer stays.
+    r = track(EMPTY, { ...T("AUTO", 3), nav_command: 16 }, "AUTO", 1);
+    r = track(r, { ...T("RTL", 3), nav_command: 16 }, "AUTO", 2);
+    expect(phaseOf(r, true, null)).toBe("continue");
+  });
+
   it("disarming in the mission mode stops it with no mode", () => {
     let r = track(EMPTY, T("AUTO", 7), "AUTO", 1);
     r = track(r, T("AUTO", 7, false), "AUTO", 2);
@@ -100,6 +149,9 @@ describe("what to offer", () => {
     expect(phaseOf(stopped, false, null)).toBeNull();
     expect(phaseOf(stopped, false, mission)).toBe("resume");
     expect(phaseOf({ ...stopped, stoppedAt: 7 }, false, mission)).toBe("done");
+    // Nothing on the vehicle: no "Mission complete, remove it?" card.
+    expect(phaseOf(stopped, false, [])).toBeNull();
+    expect(phaseOf(stopped, false, mission.slice(0, 1))).toBeNull();
     expect(phaseOf({ ...stopped, stoppedAt: null, readyAt: 3 }, false, mission)).toBe("ready");
   });
 });
