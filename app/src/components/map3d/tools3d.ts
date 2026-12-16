@@ -3,8 +3,8 @@
 // around home, camera footprints and the spot found from a video. Same state as the 2D map (useMapTools),
 // drawn draped on the ground and buildings. The 2D map keeps running hidden
 // underneath and does the bookkeeping (footprint polling, ending orbits).
-import { ClassificationType, ColorMaterialProperty, ConstantPositionProperty, ConstantProperty, type Entity, HeightReference, PolygonHierarchy, HorizontalOrigin, LabelStyle, PolylineDashMaterialProperty, VerticalOrigin } from "@cesium/engine";
-import { Cartesian2, Cartesian3, Color, Math as CMath } from "@cesium/core";
+import { ClassificationType, ColorMaterialProperty, ConstantPositionProperty, ConstantProperty, type Entity, HeightReference, HorizontalOrigin, LabelStyle, PolylineDashMaterialProperty, VerticalOrigin } from "@cesium/engine";
+import { Cartesian2, Cartesian3, Color, Math as CMath, PolygonHierarchy } from "@cesium/core";
 import i18n from "../../i18n";
 import { fmtDist } from "../../lib/fleetPlan";
 import { useFleet, vehicleColor } from "../../lib/fleet";
