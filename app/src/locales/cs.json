@@ -211,5 +211,8 @@
     "planeRtlAltHelp": "Nad domovem; −1 ponechá aktuální výšku",
     "rtlRadius": "Poloměr kroužení u domova",
     "rtlRadiusHelp": "0 = WP_LOITER_RAD; záporná hodnota krouží proti směru hodinových ručiček"
+  },
+  "video": {
+    "tooMany": "Zastaveno: najednou bylo otevřeno příliš mnoho videostreamů. Jeden zavřete a pak tento otevřete znovu"
   }
 }

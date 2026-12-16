@@ -1692,6 +1692,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Tùy chỉnh…",
     "stalled": "Không có hình trong vài giây",
+    "tooMany": "Đã dừng: có quá nhiều luồng video mở cùng lúc. Hãy đóng một luồng rồi mở lại luồng này",
     "senders": {
       "notice": "{{count}} nguồn video trên cổng {{port}}",
       "pick": "Chọn nguồn gửi để hiện",

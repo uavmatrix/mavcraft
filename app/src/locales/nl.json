@@ -1643,6 +1643,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Aangepast…",
     "stalled": "Al enkele seconden geen beeld",
+    "tooMany": "Gestopt: er stonden te veel videostreams tegelijk open. Sluit er een en open deze opnieuw",
     "senders": {
       "notice": "{{count}} videobronnen op poort {{port}}",
       "pick": "Kies welke zender",

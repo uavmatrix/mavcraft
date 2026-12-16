@@ -1643,6 +1643,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Özel…",
     "stalled": "Birkaç saniyedir görüntü yok",
+    "tooMany": "Durduruldu: aynı anda çok fazla video akışı açıktı. Birini kapatın, ardından bunu yeniden açın",
     "senders": {
       "notice": "{{port}} portunda {{count}} video kaynağı",
       "pick": "Gösterilecek göndericiyi seç",

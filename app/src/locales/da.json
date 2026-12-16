@@ -211,5 +211,8 @@
     "planeRtlAltHelp": "Over hjem; −1 beholder den aktuelle højde",
     "rtlRadius": "Loiter-radius ved hjem",
     "rtlRadiusHelp": "0 = WP_LOITER_RAD; negativ cirkler mod uret"
+  },
+  "video": {
+    "tooMany": "Stoppet: for mange videostreams var åbne på én gang. Luk én, og åbn så denne igen"
   }
 }
