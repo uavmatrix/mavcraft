@@ -507,6 +507,7 @@ export class Scene3D {
     // ground under the next click. Only a plan already there when the map opens is framed.
     if (!this.missionSeen) {
       this.missionSeen = true;
+      // Row 0 is the plan's home, so fewer than two rows means no waypoint yet.
       if (items.length < 2) this.framed = true;
     }
     this.mission = { items, legs, selected, minClearance, tops, editingDelivery };
