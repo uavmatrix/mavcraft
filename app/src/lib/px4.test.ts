@@ -108,6 +108,11 @@ describe("geometry", () => {
       vtol[`CA_ROTOR${i}_AZ`] = v(i === 4 ? 0 : -1);
     });
     expect(rotorLayout(vtol)!.map((m) => m.out)).toEqual([1, 2, 3, 4]);
+    // Non-unit axes keep their direction: (0, 0, -0.1) is still a lift rotor.
+    vtol.CA_ROTOR0_AZ = v(-0.1);
+    vtol.CA_ROTOR4_AX = v(0.1);
+    vtol.CA_ROTOR4_AZ = v(-0.01);
+    expect(rotorLayout(vtol)!.map((m) => m.out)).toEqual([1, 2, 3, 4]);
     // Fixed-wing with one motor in the nose.
     expect(rotorLayout({ CA_AIRFRAME: v(1), CA_ROTOR_COUNT: v(1), CA_ROTOR0_PX: v(0.3) })).toBeNull();
   });

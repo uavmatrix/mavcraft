@@ -138,8 +138,14 @@ export function rotorLayout(params: Record<string, { value: number }>): MotorPos
   for (let i = 0; i < n; i++) {
     // Only lift rotors (thrust axis down, CA_ROTORn_AZ about -1) belong on the
     // top view: a VTOL's pusher (AX 1, AZ 0) would be drawn as a fifth lift rotor.
+    // PX4 allows non-unit axis vectors (only the direction matters): normalise first.
     const az = params[`CA_ROTOR${i}_AZ`]?.value;
-    if (az !== undefined && Math.abs(az) < 0.5) continue;
+    if (az !== undefined) {
+      const ax = params[`CA_ROTOR${i}_AX`]?.value ?? 0;
+      const ay = params[`CA_ROTOR${i}_AY`]?.value ?? 0;
+      const len = Math.hypot(ax, ay, az);
+      if (len > 0 && Math.abs(az) / len < 0.5) continue;
+    }
     const x = params[`CA_ROTOR${i}_PX`]?.value ?? 0;
     const y = params[`CA_ROTOR${i}_PY`]?.value ?? 0;
     if (x === 0 && y === 0 && n > 1) return null; // geometry not set
