@@ -508,7 +508,7 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null): Missi
       const sel = app.selectedWp;
       app.set({ mission: out, missionDirty: true, selectedWp: sel !== null && sel >= 1 ? sel + 1 : sel });
     }
-    app.toast("info", i18n.t("sim.addedTakeoff", { alt: out[1].z }));
+    app.toast("info", i18n.t(cls === "vtol" ? "sim.addedTakeoffVtol" : cls === "plane" ? "sim.addedTakeoffPlane" : "sim.addedTakeoff", { alt: out[1].z }));
   }
   void firstGroundHit(out, groundElevation).then((hit) => {
     if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));

@@ -41,3 +41,33 @@ describe("Fly in simulator adds a takeoff", () => {
     expect(r.selectedWp).toBe(1);
   });
 });
+
+describe("Fly in simulator says which aircraft gets the takeoff", () => {
+  function toastFor(cls: "multirotor" | "plane" | "vtol") {
+    const toast = vi.fn();
+    useApp.setState({ mission: plan, missionDirty: false, selectedWp: null, toast });
+    const out = prepareSimPlan(plan, cls);
+    const call = toast.mock.calls.find(([kind]) => kind === "info");
+    return { text: String(call?.[1] ?? ""), alt: out[1].z };
+  }
+
+  it("names a plane, not a copter", () => {
+    const { text, alt } = toastFor("plane");
+    expect(text).toContain("plane");
+    expect(text).not.toContain("copter");
+    expect(text).toContain(`${alt} m`);
+  });
+
+  it("names a QuadPlane VTOL takeoff", () => {
+    const { text, alt } = toastFor("vtol");
+    expect(text).toContain("VTOL takeoff");
+    expect(text).toContain("QuadPlane");
+    expect(text).toContain(`${alt} m`);
+  });
+
+  it("keeps the copter wording for multirotors", () => {
+    const { text, alt } = toastFor("multirotor");
+    expect(text).toContain("copter");
+    expect(text).toContain(`${alt} m`);
+  });
+});

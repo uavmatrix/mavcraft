@@ -68,6 +68,8 @@
   "binaryHint": "For macOS, or a firmware you changed: build ArduPilot for SITL and pick the program here. Pick the model above that matches it.",
   "flyPlan": "Fly in simulator",
   "addedTakeoff": "Added a Takeoff to {{alt}} m as the first item: a copter won't start a mission from the ground without one",
+  "addedTakeoffPlane": "Added a Takeoff to {{alt}} m as the first item, so the plane takes off before it flies to the first waypoint",
+  "addedTakeoffVtol": "Added a VTOL takeoff to {{alt}} m as the first item, so the QuadPlane climbs straight up before it flies to the first waypoint",
   "intoTerrain": "The route to item {{n}} goes {{m}} m into the ground. The simulator flies over real terrain and will crash there: raise the waypoints (Plan › terrain profile shows where).",
   "autolandSet": "The plan has a landing sequence: set RTL_AUTOLAND to 2 on the simulator, as ArduPlane won't arm without it",
   "autolandOff": "The plan has a landing sequence and RTL_AUTOLAND is 0 on the simulator: ArduPlane won't arm until it is 1, 2 or 3 (Params, or Plan › Landing with the simulator connected)",
