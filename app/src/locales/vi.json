@@ -1694,6 +1694,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Tùy chỉnh…",
     "stalled": "Không có hình trong vài giây",
+    "tooMany": "Đã dừng: có quá nhiều luồng video mở cùng lúc. Hãy đóng một luồng rồi mở lại luồng này",
     "senders": {
       "notice": "{{count}} nguồn video trên cổng {{port}}",
       "pick": "Chọn nguồn gửi để hiện",
@@ -2923,7 +2924,8 @@
       "jumpTag": "Tiếp tục nhiệm vụ từ thẻ {{tag}}",
       "jumpTagNow": "Nhảy tới thẻ {{tag}} ngay và tiếp tục nhiệm vụ",
       "landStart": "Bay chuỗi hạ cánh của nhiệm vụ",
-      "landPlaneCheck": "Kiểm tra có phải QuadPlane không, rồi hạ cánh thẳng đứng hoặc bay chuỗi hạ cánh"
+      "landPlaneCheck": "Kiểm tra có phải QuadPlane không, rồi hạ cánh thẳng đứng hoặc bay chuỗi hạ cánh",
+      "pauseMissionDone": "{{from}} → {{to}}: dừng lại. Nhiệm vụ đã xong nên không còn gì để tiếp tục"
     },
     "skip": {
       "alreadyArmed": "Đã arm",

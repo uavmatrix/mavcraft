@@ -1645,6 +1645,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Özel…",
     "stalled": "Birkaç saniyedir görüntü yok",
+    "tooMany": "Durduruldu: aynı anda çok fazla video akışı açıktı. Birini kapatın, ardından bunu yeniden açın",
     "senders": {
       "notice": "{{port}} portunda {{count}} video kaynağı",
       "pick": "Gösterilecek göndericiyi seç",
@@ -2867,7 +2868,8 @@
       "missionCurrent": "Görevi {{n}} numaralı öğeden devam ettirir",
       "missionCurrentNow": "Şimdi {{n}} numaralı öğeye uçar ve görevi sürdürür",
       "jumpTag": "Görevi {{tag}} etiketinden devam ettirir",
-      "jumpTagNow": "Şimdi {{tag}} etiketine atlar ve görevi sürdürür"
+      "jumpTagNow": "Şimdi {{tag}} etiketine atlar ve görevi sürdürür",
+      "pauseMissionDone": "{{from}} → {{to}}: durur. Görevi bitti, devam ettirilecek bir şey yok"
     },
     "skip": {
       "alreadyArmed": "Zaten kilidi açık",

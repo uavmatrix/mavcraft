@@ -4,7 +4,7 @@
 // ten times a second so labels in a fleet never cover each other or an icon.
 import L from "leaflet";
 import i18n from "../i18n";
-import { activeVehicleColor, fleetLive, hasVehicleName, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
+import { activeVehicleColor, fleetLive, useFleet, vehicleLabelsShown, vehicleColor, vehicleName } from "../lib/fleet";
 import { live, useApp } from "../lib/store";
 import { isStale, telemetryAge } from "../lib/staleness";
 import { ICON_R, labelParts, noLinkAge, placeLabels, type LabelBox, type LabelSource, type Placed } from "../lib/vehicleLabel";
@@ -74,10 +74,8 @@ export function vehicleLabelLayer(map: L.Map, activeAt: () => L.LatLng | null) {
     const s = useApp.getState().settings;
     const fleet = fleetLive.vehicles;
     const tel = live.t;
-    // "With a fleet" also labels a lone vehicle the user gave a name.
     const many = fleet.length >= 2;
-    const show = s.vehicleLabel === "always" || (s.vehicleLabel === "fleet" && (many || (!!tel && hasVehicleName(tel.sysid))));
-    if (!show || s.vehicleLabelFields.length === 0) {
+    if (!vehicleLabelsShown(tel?.sysid)) {
       activeId = -1;
       for (const id of [...entries.keys()]) drop(id);
       return;

@@ -11,7 +11,7 @@ use mavlink::dialects::ardupilotmega::*;
 use mavlink::MavHeader;
 use serde::Serialize;
 
-use super::{our_sysid, wait_for, CoreEvent, Gcs, GCS_COMPID};
+use super::{our_sysid, CoreEvent, Gcs, GCS_COMPID};
 use crate::autopilot::Firmware;
 use crate::events::{self, HealthChecks, HealthReport, Metadata, SeqAction, SeqTracker};
 use crate::state::{Pushed, StatusText};
@@ -344,63 +344,19 @@ impl Gcs {
     /// Read the events metadata file from the vehicle: COMPONENT_METADATA
     /// names the general file, which names the events file.
     fn events_fetch(&self, comp: u8) -> Result<Arc<Metadata>, Error> {
-        if self.is_replaying() {
-            return Err(Error::NotConnected);
-        }
-        let (sys, _) = self.require_vehicle()?;
-        let sub = self.subscribe();
-        let mut general = None;
-        for id in [397.0f32, 395.0, 397.0] {
-            self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
-                command: MavCmd::MAV_CMD_REQUEST_MESSAGE,
-                param1: id,
-                target_system: sys,
-                target_component: comp,
-                ..Default::default()
-            }))?;
-            general = wait_for(&sub, Duration::from_secs(2), |m| match m {
-                MavMessage::COMPONENT_METADATA(c) => {
-                    Some((c.uri.to_str().unwrap_or("").to_string(), c.file_crc))
-                }
-                MavMessage::COMPONENT_INFORMATION(c) => Some((
-                    c.general_metadata_uri.to_str().unwrap_or("").to_string(),
-                    c.general_metadata_file_crc,
-                )),
-                _ => None,
-            })
-            .filter(|(uri, _)| !uri.trim_end_matches('\0').is_empty());
-            if general.is_some() {
-                break;
-            }
-        }
-        drop(sub);
-        let (uri, _) = general.ok_or(Error::Timeout("component metadata"))?;
-        let general = self.events_read(comp, uri.trim_end_matches('\0'))?;
-        let general = crate::camera_def::decode_file(&general)?;
-        let ev = events::events_uri(&general)
-            .ok_or_else(|| Error::BadFile("no events in the component metadata".into()))?;
+        let ev = self.metadata_uri(comp, crate::comp_metadata::TYPE_EVENTS)?;
         if let Some(m) = ev
             .crc
             .and_then(|c| cache().lock().unwrap().get(&c).cloned())
         {
             return Ok(m);
         }
-        let bytes = self.events_read(comp, &ev.uri)?;
+        let bytes = self.metadata_read(comp, &ev.uri)?;
         let meta = Arc::new(events::load(&bytes)?);
         if let Some(crc) = ev.crc {
             cache().lock().unwrap().insert(crc, meta.clone());
         }
         Ok(meta)
-    }
-
-    fn events_read(&self, comp: u8, uri: &str) -> Result<Vec<u8>, Error> {
-        let (on, path) = events::ftp_path(uri)
-            .ok_or_else(|| Error::BadFile(format!("metadata uri not supported: {uri}")))?;
-        let cancel = std::sync::atomic::AtomicBool::new(false);
-        match on {
-            Some(c) if c != comp => self.ftp_read_component(c, &path, &cancel),
-            _ => self.ftp_read(&path, &|_, _| {}, &cancel),
-        }
     }
 }
 

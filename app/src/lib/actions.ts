@@ -310,6 +310,15 @@ async function handleEvent(e: CoreEvent) {
       s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramsOf: null, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
       useHealth.setState({ status: null });
       clearAutopilotTexts();
+      // A demo started in another window (its Cmd-K palette) is a demo here too.
+      if (!demoStarting())
+        void core
+          .linkInfo()
+          .then((info) => {
+            const now = useApp.getState();
+            if (info.demo && !now.demo && now.linkUrl === info.url) now.set({ demo: true });
+          })
+          .catch(() => {});
       break;
     case "linkReconnecting":
       // The vehicle, parameters and mission stay; only the transport is reopened.

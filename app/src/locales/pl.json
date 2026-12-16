@@ -1657,6 +1657,7 @@
     "menuVideo": "Wideo",
     "aspectCustomMenu": "Własne…",
     "stalled": "Brak obrazu od kilku sekund",
+    "tooMany": "Zatrzymano: jednocześnie było otwartych zbyt wiele strumieni wideo. Zamknij jeden, a potem otwórz ten ponownie",
     "senders": {
       "notice": "{{count}} źródła wideo na porcie {{port}}",
       "pick": "Wybierz nadawcę",
@@ -2881,7 +2882,8 @@
       "missionCurrent": "Kontynuuje misję od elementu {{n}}",
       "missionCurrentNow": "Leci teraz do elementu {{n}} i kontynuuje misję",
       "jumpTag": "Kontynuuje misję od znacznika {{tag}}",
-      "jumpTagNow": "Skacze teraz do znacznika {{tag}} i kontynuuje misję"
+      "jumpTagNow": "Skacze teraz do znacznika {{tag}} i kontynuuje misję",
+      "pauseMissionDone": "{{from}} → {{to}}: zatrzymuje się. Misja jest zakończona, więc nie ma czego wznawiać"
     },
     "skip": {
       "alreadyArmed": "Już uzbrojony",

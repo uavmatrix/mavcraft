@@ -21,6 +21,7 @@ use crate::params::{self, Param, ParamStore};
 use crate::state::{StatusText, Telemetry, VehicleState};
 use crate::Error;
 
+mod comp_metadata;
 mod dronecan;
 mod eventlog;
 mod events;
@@ -37,6 +38,7 @@ mod terrain;
 mod tracker;
 pub mod vehicle_lock;
 
+pub use comp_metadata::VehicleParamMeta;
 pub use dronecan::{CanBusView, CanState};
 pub use events::{HealthStatus, MetaSource};
 pub use high_latency::HighLatencyLink;

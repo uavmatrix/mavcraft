@@ -27,3 +27,26 @@ export function actuatorSets(params: Record<string, { value: number } | undefine
   }
   return [...sets.entries()].sort((a, b) => a[0] - b[0]).map(([index, outputs]) => ({ index, outputs: outputs.sort() }));
 }
+
+const GROUP_ORDER = ["MAIN", "AUX"];
+
+/** Every output the vehicle has, from any driver's *_FUNCn parameter: PWM MAIN
+ *  first, then PWM AUX (the FMU outputs on boards with an I/O processor), then
+ *  the rest (UAVCAN_EC, SIM_GZ_EC, PCA9685…) by name. */
+export function px4OutputList(params: Record<string, { value: number } | undefined>): { param: string; group: string; n: number }[] {
+  const out: { param: string; group: string; n: number }[] = [];
+  for (const name of Object.keys(params)) {
+    const o = outputOf(name);
+    if (o && params[name] !== undefined) out.push({ param: name, ...o });
+  }
+  const rank = (g: string) => {
+    const i = GROUP_ORDER.indexOf(g);
+    return i < 0 ? GROUP_ORDER.length : i;
+  };
+  return out.sort((a, b) => rank(a.group) - rank(b.group) || a.group.localeCompare(b.group) || a.n - b.n);
+}
+
+/** The PWM_<group>_ prefix of a PWM output group ("MAIN" → "PWM_MAIN_"), or null for other drivers. */
+export function pwmPrefix(group: string): string | null {
+  return group === "MAIN" || group === "AUX" ? `PWM_${group}_` : null;
+}

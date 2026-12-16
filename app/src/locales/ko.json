@@ -1694,6 +1694,7 @@
     "menuVideo": "영상",
     "aspectCustomMenu": "사용자 지정…",
     "stalled": "몇 초 동안 화면이 없습니다",
+    "tooMany": "중지됨: 동시에 열린 영상 스트림이 너무 많습니다. 하나를 닫은 뒤 이 스트림을 다시 여세요",
     "senders": {
       "notice": "포트 {{port}}의 영상 소스 {{count}}개",
       "pick": "표시할 송출기 선택",
@@ -2923,7 +2924,8 @@
       "jumpTag": "태그 {{tag}}부터 미션을 계속",
       "jumpTagNow": "지금 태그 {{tag}}로 이동한 뒤 미션을 계속",
       "landStart": "미션의 착륙 시퀀스를 비행",
-      "landPlaneCheck": "QuadPlane인지 확인한 뒤 수직 착륙하거나 착륙 시퀀스를 비행"
+      "landPlaneCheck": "QuadPlane인지 확인한 뒤 수직 착륙하거나 착륙 시퀀스를 비행",
+      "pauseMissionDone": "{{from}} → {{to}}: 멈춥니다. 미션이 이미 끝나서 계속할 것이 없습니다"
     },
     "skip": {
       "alreadyArmed": "이미 무장됨",

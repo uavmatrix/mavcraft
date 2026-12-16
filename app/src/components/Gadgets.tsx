@@ -16,6 +16,7 @@ import { GadgetLookPanel, useAnchoredPos } from "./GadgetLookPanel";
 import { axisColor, boxStyle, contentStyle, gridColor, labelColor, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
+import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, popOutGadget } from "../lib/gadgetBoard";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
@@ -593,15 +594,17 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
     const target = isFinite(v) ? v : min;
     sm.current += (target - sm.current) * (1 - Math.exp(-dt * 14));
     const deg = toDeg(sm.current);
-    needle.current?.setAttribute("transform", `rotate(${deg} 100 100)`);
+    // Rounded so a needle that has settled stops touching the DOM.
+    const shown = Math.round(deg * 10) / 10;
+    if (needle.current) setAttr(needle.current, "transform", `rotate(${shown} 100 100)`);
     const lv = level(v, f.bad, warn, crit);
     if (value.current) {
-      value.current.textContent = fmt(v, f);
-      value.current.style.fill = COLORS[lv];
+      setText(value.current, fmt(v, f));
+      setStyle(value.current, "fill", COLORS[lv]);
     }
     if (prog.current) {
-      prog.current.setAttribute("d", arc(84, A0, Math.max(A0 + 0.01, deg)));
-      prog.current.style.stroke = lv === "ok" ? "var(--primary)" : COLORS[lv];
+      setAttr(prog.current, "d", arc(84, A0, Math.max(A0 + 0.01, shown)));
+      setStyle(prog.current, "stroke", lv === "ok" ? "var(--primary)" : COLORS[lv]);
     }
   });
 
@@ -671,8 +674,8 @@ function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
   const value = useRef<HTMLSpanElement>(null);
   useLive(f, (v) => {
     if (!value.current) return;
-    value.current.textContent = fmt(v, f);
-    value.current.style.color = COLORS[level(v, f.bad, warn, crit)];
+    setText(value.current, fmt(v, f));
+    setStyle(value.current, "color", COLORS[level(v, f.bad, warn, crit)]);
   });
   const size = Math.max(18, Math.min(g.h * 0.5, g.w * 0.26)) * valueScale(g.look);
   return (
@@ -705,10 +708,10 @@ function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
     sm.current += ((isFinite(v) ? v : min) - sm.current) * (1 - Math.exp(-dt * 10));
     const lv = level(v, f.bad, warn, crit);
     if (fill.current) {
-      fill.current.style.width = `${pct(sm.current)}%`;
-      fill.current.style.background = lv === "ok" ? "var(--primary)" : COLORS[lv];
+      setStyle(fill.current, "width", `${Math.round(pct(sm.current) * 10) / 10}%`);
+      setStyle(fill.current, "background", lv === "ok" ? "var(--primary)" : COLORS[lv]);
     }
-    if (value.current) value.current.textContent = `${fmt(v, f)} ${f.unit}`;
+    if (value.current) setText(value.current, `${fmt(v, f)} ${f.unit}`);
   });
   return (
     <div className="h-full flex flex-col justify-center gap-1.5 px-3">
@@ -831,7 +834,7 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
       if (V[i] > hi) hi = V[i];
     }
     const has = lo <= hi;
-    if (stats.current) stats.current.textContent = has ? `↓${fmt(lo, f)}  ↑${fmt(hi, f)}` : "";
+    if (stats.current) setText(stats.current, has ? `↓${fmt(lo, f)}  ↑${fmt(hi, f)}` : "");
 
     // Y scale: fixed ends where set, the rest from the data, snapped to ticks.
     const fs = L?.axisSize ?? 9;
@@ -1029,8 +1032,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   useLive(f, (v, dt) => {
     acc.current += dt;
     if (value.current) {
-      value.current.textContent = fmt(v, f);
-      value.current.style.color = COLORS[level(v, f.bad, warn, crit)];
+      setText(value.current, fmt(v, f));
+      setStyle(value.current, "color", COLORS[level(v, f.bad, warn, crit)]);
     }
     const now = performance.now();
     if (acc.current >= SAMPLE_S) {

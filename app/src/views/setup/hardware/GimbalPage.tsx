@@ -7,7 +7,7 @@ import { channelWith, isPwmMount, MOUNT_AXES, MOUNT_TYPES, moveAssignment, servo
 import { useApp, useVehicle } from "../../../lib/store";
 import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { Lead } from "../common";
-import { MetaParam, useChannelOptions, usePx4MetaLoaded } from "../px4/MetaParam";
+import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { ChannelSelect, namedOptions, Notice } from "./common";
 
 export function GimbalPage() {
@@ -95,7 +95,6 @@ function ApGimbalPage() {
 function Px4GimbalPage() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
-  const channels = useChannelOptions();
   const modeIn = useParam("MNT_MODE_IN");
   return (
     <div>
@@ -108,9 +107,9 @@ function Px4GimbalPage() {
           <MetaParam name="MNT_MODE_OUT" label={t("hardware.gimbal.output")} />
           <MetaParam name="MNT_RC_IN_MODE" label={t("hardware.gimbal.rcMode")} />
           <SectionTitle>{t("hardware.gimbal.rcInputs")}</SectionTitle>
-          <MetaParam name="MNT_MAN_ROLL" label={t("hardware.gimbal.axis.roll")} options={channels} />
-          <MetaParam name="MNT_MAN_PITCH" label={t("hardware.gimbal.axis.pitch")} options={channels} />
-          <MetaParam name="MNT_MAN_YAW" label={t("hardware.gimbal.axis.yaw")} options={channels} />
+          <MetaParam name="MNT_MAN_ROLL" label={t("hardware.gimbal.axis.roll")} />
+          <MetaParam name="MNT_MAN_PITCH" label={t("hardware.gimbal.axis.pitch")} />
+          <MetaParam name="MNT_MAN_YAW" label={t("hardware.gimbal.axis.yaw")} />
           <SectionTitle>{t("hardware.gimbal.limits")}</SectionTitle>
           <MetaParam name="MNT_MIN_PITCH" label={t("hardware.gimbal.pitchMin")} />
           <MetaParam name="MNT_MAX_PITCH" label={t("hardware.gimbal.pitchMax")} />

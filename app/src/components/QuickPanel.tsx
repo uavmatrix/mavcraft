@@ -10,6 +10,7 @@ import { field, fieldLabel, fmtValue, hasName, isMav, level, type Level } from "
 import { live, type GadgetCfg } from "../lib/store";
 import { QUICK_MAX_COLS, quickCols, quickRows } from "../lib/quickValues";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
+import { setStyle, setText } from "../lib/domWrite";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
 
@@ -63,8 +64,8 @@ export function QuickPanel({
         if (!el) return;
         const v = tel || isMav(f.key) ? f.get(tel!) : NaN;
         const s = fmtValue(v, f.decimals);
-        if (el.textContent !== s) el.textContent = s;
-        el.style.color = COLORS[level(v, f.bad, f.warn, f.crit)];
+        setText(el, s);
+        setStyle(el, "color", COLORS[level(v, f.bad, f.warn, f.crit)]);
       });
     };
     draw();

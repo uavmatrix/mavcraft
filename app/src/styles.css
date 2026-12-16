@@ -798,3 +798,13 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 .mvx-preview-range { appearance: none; -webkit-appearance: none; height: 6px; border-radius: 3px; background-color: var(--color-line, #333); background-size: 100% 100%; cursor: pointer; display: block; }
 .mvx-preview-range::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 16px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px #0a0a0a, 0 0 4px rgba(0, 0, 0, 0.6); }
 .mvx-preview-range::-moz-range-thumb { width: 4px; height: 16px; border: none; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px #0a0a0a; }
+
+/* A narrow top bar hides its less needed parts a step at a time (TopBar.tsx, useSqueeze). */
+[data-squeeze-level="1"] [data-squeeze="1"],
+[data-squeeze-level="2"] [data-squeeze="1"],
+[data-squeeze-level="2"] [data-squeeze="2"],
+[data-squeeze-level="3"] [data-squeeze="1"],
+[data-squeeze-level="3"] [data-squeeze="2"],
+[data-squeeze-level="3"] [data-squeeze="3"] {
+  display: none !important;
+}

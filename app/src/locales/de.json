@@ -1694,6 +1694,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Benutzerdefiniert…",
     "stalled": "Seit einigen Sekunden kein Bild",
+    "tooMany": "Gestoppt: Zu viele Videostreams waren gleichzeitig offen. Schließe einen und öffne diesen dann erneut",
     "senders": {
       "notice": "{{count}} Videoquellen auf Port {{port}}",
       "pick": "Welchen Sender anzeigen",
@@ -2923,7 +2924,8 @@
       "jumpTag": "Setzt die Mission ab Marke {{tag}} fort",
       "jumpTagNow": "Springt jetzt zu Marke {{tag}} und setzt die Mission fort",
       "landStart": "Fliegt die Landesequenz der Mission",
-      "landPlaneCheck": "Prüft, ob es ein QuadPlane ist, und landet dann senkrecht oder fliegt die Landesequenz"
+      "landPlaneCheck": "Prüft, ob es ein QuadPlane ist, und landet dann senkrecht oder fliegt die Landesequenz",
+      "pauseMissionDone": "{{from}} → {{to}}: hält an. Die Mission ist beendet, es gibt nichts fortzusetzen"
     },
     "skip": {
       "alreadyArmed": "Bereits scharf",

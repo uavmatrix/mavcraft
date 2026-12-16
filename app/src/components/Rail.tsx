@@ -1,3 +1,4 @@
+import { LABEL_W, railLabelPx } from "../lib/railLabel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -54,7 +55,7 @@ export function Rail() {
         >
           <span className="flex w-full min-w-0 flex-col items-center gap-0.5">
             <Icon size={17} strokeWidth={1.8} />
-            <span className="block w-full min-w-0 truncate text-center">{t(key)}</span>
+            <RailLabel text={t(key)} />
           </span>
         </button>
       ))}
@@ -100,14 +101,47 @@ function AppTabs() {
           >
             {on && <span className="absolute start-0 top-2 bottom-2 w-0.5 rounded-sm bg-primary" />}
             {level && <i className="drawer-chip-badge" data-level={level}>!</i>}
-            <span className="flex flex-col items-center gap-0.5 max-w-[48px]">
+            <span className="flex flex-col items-center gap-0.5">
               <Icon size={17} strokeWidth={1.8} />
-              <span className="truncate max-w-full">{label}</span>
+              <RailLabel text={label} />
             </span>
           </button>
         );
       })}
     </div>
+  );
+}
+
+
+/**
+ * A navigation label that fits the rail in every language: it may run wider
+ * than its button, up to the rail's width, and its font shrinks to fit a
+ * long word ("Parametreler", "Herramientas", "Настройка") instead of cutting
+ * it to "Param…". Only below LABEL_MIN_PX does it end in "…".
+ */
+function RailLabel({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [px, setPx] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Measure at the inherited size, then shrink in proportion.
+    el.style.fontSize = "";
+    const base = parseFloat(getComputedStyle(el).fontSize) || 10;
+    const need = el.scrollWidth;
+    const fit = railLabelPx(base, need);
+    // Also set here: an unchanged size doesn't re-render, and the measurement cleared it.
+    el.style.fontSize = fit ? `${fit}px` : "";
+    setPx(fit);
+  }, [text]);
+  return (
+    <span
+      ref={ref}
+      className="block truncate text-center whitespace-nowrap"
+      style={{ maxWidth: LABEL_W, width: "max-content", ...(px ? { fontSize: px } : {}) }}
+    >
+      {text}
+    </span>
   );
 }
 

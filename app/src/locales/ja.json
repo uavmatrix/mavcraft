@@ -1694,6 +1694,7 @@
     "menuVideo": "映像",
     "aspectCustomMenu": "カスタム…",
     "stalled": "数秒間映像がありません",
+    "tooMany": "停止しました: 同時に開いている映像ストリームが多すぎます。1つ閉じてから、これをもう一度開いてください",
     "senders": {
       "notice": "ポート {{port}} に映像ソースが {{count}} 件あります",
       "pick": "送信元を選んで表示",
@@ -2923,7 +2924,8 @@
       "jumpTag": "タグ {{tag}} からミッションを続行します",
       "jumpTagNow": "今すぐタグ {{tag}} へジャンプし、ミッションを続行します",
       "landStart": "ミッションの着陸シーケンスを飛行します",
-      "landPlaneCheck": "QuadPlane かどうかを確認し、垂直着陸するか着陸シーケンスを飛行します"
+      "landPlaneCheck": "QuadPlane かどうかを確認し、垂直着陸するか着陸シーケンスを飛行します",
+      "pauseMissionDone": "{{from}} → {{to}}：停止します。ミッションは完了しているため、続行するものはありません"
     },
     "skip": {
       "alreadyArmed": "既にアーム済み",

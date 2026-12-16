@@ -47,8 +47,9 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
 
   // The Fleet panel watches the fleet as the Fly map window does; the main window owns pairing.
   // Setup, Parameters and Tools windows watch it too: their selector names the drone they act on.
+  // Messages too: Active now drops a PreArm refusal once that drone is armed, active or not.
   useEffect(() => {
-    if (!inTauri || home.view === "messages") return;
+    if (!inTauri) return;
     if (home.view === "fleet") startFollowBridge(false);
     void startFleetBridge(true).catch(() => {});
   }, [home]);

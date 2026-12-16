@@ -1694,6 +1694,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Custom…",
     "stalled": "Walang larawan nang ilang segundo",
+    "tooMany": "Itinigil: masyadong maraming video stream ang bukas nang sabay. Isara ang isa, saka buksan ulit ito",
     "senders": {
       "notice": "{{count}} video source sa port {{port}}",
       "pick": "Ipakita kung aling sender",
@@ -2923,7 +2924,8 @@
       "jumpTag": "Ipagpapatuloy ang misyon mula sa tag {{tag}}",
       "jumpTagNow": "Tatalon sa tag {{tag}} ngayon at ipagpapatuloy ang misyon",
       "landStart": "Susundan ang landing sequence ng misyon",
-      "landPlaneCheck": "Susuriin kung QuadPlane ito, saka lalapag nang patayo o susundan ang landing sequence"
+      "landPlaneCheck": "Susuriin kung QuadPlane ito, saka lalapag nang patayo o susundan ang landing sequence",
+      "pauseMissionDone": "{{from}} → {{to}}: hihinto. Tapos na ang misyon nito, kaya walang maipagpapatuloy"
     },
     "skip": {
       "alreadyArmed": "Naka-arm na",

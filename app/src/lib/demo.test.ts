@@ -28,6 +28,7 @@ import { useApp } from "./store";
 import { startDemoMode, stopDemoMode, userDisconnected, wireDemo } from "./demo";
 import { useFleet } from "./fleet";
 import { EMPTY, useResume } from "./missionResume";
+import { activeRows, groupRows, useMessageLog } from "./messageLog";
 
 describe("demo mode and a vehicle still sending on the usual port", () => {
   beforeEach(() => {
@@ -103,5 +104,46 @@ describe("stopping the demo", () => {
     });
     await stopDemoMode();
     expect(Object.keys(useResume.getState().records)).toEqual(["9"]);
+  });
+
+  beforeEach(() => {
+    wireDemo();
+    h.core.startDemoMode.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("takes the demo's own warnings with it, so none stays under Active now", async () => {
+    useMessageLog.setState({ app: [] });
+    const log = useMessageLog.getState();
+    log.add({ severity: 4, text: "Real link lost", source: "app", sysid: null, at: Date.now() - 60_000 });
+    useApp.getState().set({ connected: false, demo: false });
+    expect(await startDemoMode()).toBe(true);
+    log.add({ severity: 2, text: "Traffic warning: LNOHX, 1.40 km, +30 m", source: "alert", sysid: null });
+    await stopDemoMode();
+    const app = useMessageLog.getState().app;
+    const texts = app.map((i) => i.text);
+    expect(texts).toContain("Real link lost");
+    expect(texts.filter((x) => x.startsWith("Traffic"))).toEqual([]);
+    expect(activeRows(groupRows(app, true, 120_000), Date.now()).filter((r) => r.item.text.startsWith("Traffic"))).toEqual([]);
+  });
+
+  it("a demo the app found running (--demo-mode) and a Connect that ends it", () => {
+    useMessageLog.setState({ app: [] });
+    useApp.getState().set({ connected: false, demo: false });
+    // startBridge adopts the core's demo without startSim.
+    useApp.getState().set({ connected: true, demo: true });
+    useMessageLog.getState().add({ severity: 4, text: "Traffic: LNOHA, 2.87 km, +7 m", source: "alert", sysid: null });
+    // A real link opened from Connections: no demo-ended event.
+    useApp.getState().set({ demo: false, linkUrl: "tcp:127.0.0.1:5760" });
+    useMessageLog.getState().add({ severity: 4, text: "Real vehicle warning", source: "app", sysid: null });
+    expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Real vehicle warning"]);
+  });
+
+  it("also when a real vehicle ends it", async () => {
+    useMessageLog.setState({ app: [] });
+    useApp.getState().set({ connected: false, demo: false });
+    expect(await startDemoMode()).toBe(true);
+    useMessageLog.getState().add({ severity: 4, text: "Traffic: LNOHA, 2.87 km, +7 m", source: "alert", sysid: null });
+    h.ended?.({ reason: "vehicle", url: "udpin:0.0.0.0:14550", error: null });
+    expect(useMessageLog.getState().app.map((i) => i.text)).toEqual([]);
   });
 });

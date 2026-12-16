@@ -1643,6 +1643,7 @@
     "menuVideo": "影片",
     "aspectCustomMenu": "自訂…",
     "stalled": "數秒內沒有畫面",
+    "tooMany": "已停止：同時開啟的影片串流過多。請關閉一個，然後重新開啟此影片",
     "senders": {
       "notice": "連接埠 {{port}} 上有 {{count}} 個影片來源",
       "pick": "選擇要顯示的來源",
@@ -2874,7 +2875,8 @@
       "missionCurrent": "從項目 {{n}} 繼續任務",
       "missionCurrentNow": "立即飛往項目 {{n}} 並繼續任務",
       "jumpTag": "從標籤 {{tag}} 繼續任務",
-      "jumpTagNow": "立即跳至標籤 {{tag}} 並繼續任務"
+      "jumpTagNow": "立即跳至標籤 {{tag}} 並繼續任務",
+      "pauseMissionDone": "{{from}} → {{to}}：停下。任務已完成，沒有可繼續的內容"
     },
     "skip": {
       "alreadyArmed": "已經解鎖",
