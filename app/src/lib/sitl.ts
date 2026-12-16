@@ -17,6 +17,7 @@ import { forgetOpenLinks } from "./savedFleets";
 import { isSimLink, simLinks } from "./simLinks";
 import { useApp } from "./store";
 import { groundElevation } from "./offline";
+import { paramValue } from "./paramNames";
 import { missingTakeoff, withTakeoff } from "./mission";
 import { firstGroundHit } from "./terrainProfile";
 import { goView } from "./calCancel";
@@ -345,6 +346,7 @@ async function uploadWhenReady(items: MissionItem[], target: SimInstance) {
         const app = useApp.getState();
         if (app.t?.sysid === target.sysid) app.set({ mission: items, missionDirty: false });
         app.toast("ok", i18n.t("sim.planUploaded", { count: items.length - 1 }));
+        await enableAutoland(items, target);
         void announceReady(target);
         return;
       }
@@ -357,6 +359,44 @@ async function uploadWhenReady(items: MissionItem[], target: SimInstance) {
   if (useSim.getState().pendingPlan !== items) return;
   useSim.getState().set({ pendingPlan: null });
   if (failed) useApp.getState().toast("error", i18n.t("sim.planFailed"));
+}
+
+/** MAV_CMD_DO_LAND_START: where a landing sequence begins. */
+const DO_LAND_START = 189;
+
+/**
+ * ArduPlane refuses to arm with a landing sequence in its mission while
+ * RTL_AUTOLAND is 0 ("PreArm: DO_LAND_START set and RTL_AUTOLAND disable"),
+ * and a plan made without the vehicle can't have set it. On the simulator,
+ * which is ours, turn it on (2: Return flies the landing sequence) and say so.
+ */
+async function enableAutoland(items: MissionItem[], target: SimInstance) {
+  if (!items.some((it) => it.command === DO_LAND_START)) return;
+  // Still our simulator on its own link, and the vehicle whose parameters the app holds.
+  const v = fleetLive.vehicles.find((x) => x.sysid === target.sysid && x.link === target.url);
+  if (!v || !isSimLink(v.link) || !useSim.getState().running.some((r) => r.sysid === target.sysid && r.url === target.url)) return;
+  if (v.firmware !== "ardupilot" || v.class !== "plane") return;
+  const app = useApp.getState();
+  if (app.t?.sysid !== target.sysid) {
+    app.toast("warn", i18n.t("sim.autolandOff"));
+    return;
+  }
+  // Only "off" (0) is refused with a landing sequence; 1-3 are the user's choice of how Return lands.
+  if (paramValue(app.params, "RTL_AUTOLAND", "ardupilot") !== 0) return;
+  // A QuadPlane that returns in VTOL (Q_RTL_MODE) won't arm with RTL_AUTOLAND set either: leave it to the user.
+  const qRtl = paramValue(app.params, "Q_ENABLE", "ardupilot") === 1 ? paramValue(app.params, "Q_RTL_MODE", "ardupilot") : 0;
+  if (qRtl !== undefined && qRtl !== 0) {
+    app.toast("warn", i18n.t("sim.autolandOff"));
+    return;
+  }
+  try {
+    // ArduPilot answers a refused write with the old value.
+    const got = await core.setParam("RTL_AUTOLAND", 2, target.sysid);
+    if (got === 2) app.toast("info", i18n.t("sim.autolandSet"));
+    else app.toast("warn", i18n.t("sim.autolandOff"));
+  } catch (e) {
+    app.toast("warn", i18n.t("sim.autolandFailed", { error: errorText(e) }));
+  }
 }
 
 /** MAV_SYS_STATUS_PREARM_CHECK: the autopilot's pre-arm checks pass. */
