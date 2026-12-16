@@ -227,13 +227,20 @@ fn download_one(
             },
         )
     };
+    // One download at a time, from picking its file name to renaming the
+    // finished file: the after-landing download and the Logs page could
+    // otherwise pick the same free name and write the same .part file.
+    // (They share the vehicle's link, so they would not run faster anyway.)
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     if let Err(e) = std::fs::create_dir_all(dir) {
         fail("io".into(), Some(e.to_string()));
         return None;
     }
-    let path = dir.join(entry.file_name(gcs.firmware()));
-    // Already have it (same size): done.
-    if std::fs::metadata(&path).is_ok_and(|m| m.len() == entry.size as u64) {
+    // Already have it (same name and size): done. Another log under the
+    // same name is kept; this one gets a free name.
+    let (path, have) = entry.save_path(gcs.firmware(), dir);
+    if have {
         let p = path.to_string_lossy().to_string();
         emit(
             app,
