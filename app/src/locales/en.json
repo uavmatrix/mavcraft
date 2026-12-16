@@ -971,7 +971,7 @@
     "write_other": "Write {{count}} changes",
     "writtenCount_one": "Wrote {{count}} parameter",
     "writtenCount_other": "Wrote {{count}} parameters",
-    "notWritten": "Not written, still staged: {{names}}. Check the values.",
+    "notWritten": "Not written: {{names}}. Check the values and write again.",
     "unit": "Unit",
     "description": "Description",
     "reboot": "reboot needed",

@@ -292,7 +292,9 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     const target = shownSysid();
     let n = 0;
     // Edits that were refused (bad value) or failed stay staged and are named,
-    // so a value the user typed is never dropped without a word.
+    // so a value the user typed is never dropped without a word. If the shown
+    // drone changes mid-batch this page is remounted for the new drone, so the
+    // rest can't stay staged; the warning still names them.
     const kept: Record<string, string> = {};
     for (const name of pending) {
       if (shownSysid() !== target) {
