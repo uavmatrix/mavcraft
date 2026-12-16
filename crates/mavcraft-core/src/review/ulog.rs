@@ -546,6 +546,14 @@ impl ULog {
                 if modes.last().is_some_and(|m| m.name == name) {
                     continue;
                 }
+                // Only the last mode before the start counts: earlier ones
+                // would be zero-length spans at 0:00.
+                if t == 0.0 {
+                    if let Some(m) = modes.last_mut().filter(|m| m.t0 == 0.0) {
+                        m.name = name;
+                        continue;
+                    }
+                }
                 if let Some(m) = modes.last_mut() {
                     m.t1 = t;
                 }
@@ -559,9 +567,23 @@ impl ULog {
         let mut armed = Vec::new();
         if let Some(a) = log.column("vehicle_status", "arming_state") {
             let mut since: Option<f64> = None;
+            // Samples before the start only tell the state at 0:00; arming
+            // and disarming before it is not part of this log.
+            let mut pre: Option<bool> = None;
+            let mut start =
+                |pre: &mut Option<bool>, since: &mut Option<f64>, ev: &mut Vec<Event>| {
+                    if pre.take() == Some(true) {
+                        *since = Some(0.0);
+                        ev.push(Event::Armed { t: 0.0 });
+                    }
+                };
             for (k, &t) in a.t.iter().enumerate() {
-                let t = t.max(0.0);
                 let on = a.v[k] as u32 == 2;
+                if t <= 0.0 {
+                    pre = Some(on);
+                    continue;
+                }
+                start(&mut pre, &mut since, &mut ev);
                 match (on, since) {
                     (true, None) => {
                         since = Some(t);
@@ -575,6 +597,7 @@ impl ULog {
                     _ => {}
                 }
             }
+            start(&mut pre, &mut since, &mut ev);
             if let Some(t0) = since {
                 armed.push([t0, end]);
             }

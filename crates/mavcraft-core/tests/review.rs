@@ -584,6 +584,37 @@ fn ulog_events_never_before_the_start() {
     assert_eq!(info.armed[0][0], 0.0, "{:?}", info.armed);
     assert!(info.events.iter().all(|e| e.t() >= 0.0));
     assert!(info.modes.iter().all(|m| m.t0 >= 0.0));
+
+    // Logger start after a mode change (s=20): one mode span at 0:00, the
+    // one in use then, and no zero-length leftovers.
+    let mut bytes = px4_ulg(1.5);
+    bytes[8..16].copy_from_slice(&25_000_000u64.to_le_bytes());
+    let log = open(bytes, "later.ulg");
+    let info = log.info();
+    assert_eq!(
+        info.modes.iter().filter(|m| m.t0 == 0.0).count(),
+        1,
+        "{:?}",
+        info.modes
+    );
+    assert!(info.modes.iter().all(|m| m.t1 > m.t0), "{:?}", info.modes);
+    let armed_at_0 = info
+        .events
+        .iter()
+        .filter(|e| matches!(e, Event::Armed { t } if *t == 0.0));
+    assert_eq!(armed_at_0.count(), 1);
+
+    // Logger start after the vehicle armed and disarmed again (s=5..55):
+    // nothing armed in this log at all.
+    let mut bytes = px4_ulg(1.5);
+    bytes[8..16].copy_from_slice(&58_000_000u64.to_le_bytes());
+    let log = open(bytes, "after.ulg");
+    let info = log.info();
+    assert!(info.armed.is_empty(), "{:?}", info.armed);
+    assert!(!info
+        .events
+        .iter()
+        .any(|e| matches!(e, Event::Armed { .. } | Event::Disarmed { .. })));
 }
 
 #[test]
