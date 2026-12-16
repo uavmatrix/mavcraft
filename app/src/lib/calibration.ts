@@ -269,7 +269,8 @@ export interface MotorPos {
 type Raw = [out: number, angle: number, dir: "cw" | "ccw", test: number][];
 const m = (raw: Raw): MotorPos[] => raw.map(([out, angle, dir, test]) => ({ out, angle, cw: dir === "cw", test }));
 
-/** Motor layouts for the common ArduCopter frames, keyed `class:type`. */
+/** Motor layouts for the common ArduCopter frames, keyed `class:type`
+ *  (from AP_MotorsMatrix: angle, yaw factor + = CCW, test order). */
 const LAYOUTS: Record<string, MotorPos[]> = {
   "1:0": m([
     [1, 90, "ccw", 2],
@@ -288,6 +289,46 @@ const LAYOUTS: Record<string, MotorPos[]> = {
     [2, -135, "cw", 3],
     [3, -45, "ccw", 4],
     [4, 135, "ccw", 2],
+  ]),
+  // V: X positions with different yaw factors (+ = CCW in AP_MotorsMatrix).
+  "1:2": m([
+    [1, 45, "ccw", 1],
+    [2, -135, "ccw", 3],
+    [3, -45, "cw", 4],
+    [4, 135, "cw", 2],
+  ]),
+  // Plus with reversed motors.
+  "1:6": m([
+    [1, 90, "cw", 2],
+    [2, -90, "cw", 4],
+    [3, 0, "ccw", 1],
+    [4, 180, "ccw", 3],
+  ]),
+  // Betaflight X: output 1 is the rear right motor.
+  "1:12": m([
+    [1, 135, "cw", 2],
+    [2, 45, "ccw", 1],
+    [3, -135, "ccw", 3],
+    [4, -45, "cw", 4],
+  ]),
+  "1:13": m([
+    [1, 45, "ccw", 1],
+    [2, -45, "cw", 4],
+    [3, -135, "ccw", 3],
+    [4, 135, "cw", 2],
+  ]),
+  "1:14": m([
+    [1, 45, "ccw", 1],
+    [2, 135, "cw", 2],
+    [3, -135, "ccw", 3],
+    [4, -45, "cw", 4],
+  ]),
+  // Betaflight X, reversed motors.
+  "1:18": m([
+    [1, 135, "ccw", 2],
+    [2, 45, "cw", 1],
+    [3, -135, "cw", 3],
+    [4, -45, "ccw", 4],
   ]),
   "2:0": m([
     [1, 0, "cw", 1],
