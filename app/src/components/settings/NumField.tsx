@@ -23,7 +23,9 @@ export function NumField({
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
     const v = Number(text);
-    if (text.trim() === "" || !isFinite(v)) return setText(shown);
+    // Unchanged text commits nothing: the box shows a rounded value (394 ft
+    // for 120 m), and committing that back would move the setting a little.
+    if (text === shown || text.trim() === "" || !isFinite(v)) return setText(shown);
     const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
     if (c !== value) onCommit(c);
     else setText(shown);
