@@ -22,17 +22,30 @@ export function VehicleLogs() {
   const [busy, setBusy] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
   const progress = useTools((s) => s.logs);
+  // Log ids are per vehicle and start again after an erase.
+  const sysid = useVehicle((v) => v.sysid, 0);
 
   const refresh = async () => {
     setLoading(true);
     const l = await run(tools.logList());
     setLoading(false);
-    if (l) setList([...l].reverse()); // newest first
+    if (!l) return;
+    setList([...l].reverse()); // newest first
+    const ids = new Set(l.map((x) => x.id));
+    setSel((s) => new Set([...s].filter((id) => ids.has(id))));
   };
+
+  // Another vehicle: its logs, not the last one's list, ticks and "Saved".
+  useEffect(() => {
+    setList(null);
+    setSel(new Set());
+    setConfirmErase(false);
+    forgetFinished();
+  }, [sysid]);
 
   useEffect(() => {
     if (has && !armedAp) void refresh();
-  }, [has, armedAp]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [has, armedAp, sysid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const download = async (ids: number[]) => {
     if (!ids.length) return;
@@ -151,7 +164,11 @@ export function VehicleLogs() {
               onClick={async () => {
                 if (!confirmErase) return setConfirmErase(true);
                 setConfirmErase(false);
-                await run(tools.logEraseAll(), "tools.logs.erased");
+                const erased = await run(tools.logEraseAll().then(() => true), "tools.logs.erased");
+                if (!erased) return;
+                // The ids are reused by the next logs: nothing is downloaded or picked any more.
+                setSel(new Set());
+                forgetFinished();
                 setTimeout(refresh, 800);
               }}
             >
@@ -163,6 +180,13 @@ export function VehicleLogs() {
       ) : null}
     </div>
   );
+}
+
+/** Drop the "Saved" and "Failed" marks; downloads still running keep their bar. */
+function forgetFinished() {
+  const s = useTools.getState();
+  const keep = Object.fromEntries(Object.entries(s.logs).filter(([, p]) => !p.path && !p.error));
+  s.set({ logs: keep });
 }
 
 function toggle(s: Set<number>, id: number) {
