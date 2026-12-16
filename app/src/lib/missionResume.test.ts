@@ -39,8 +39,24 @@ describe("resume tracking", () => {
     expect(r).toMatchObject({ stoppedAt: 6, stoppedBy: "RTL", done: true });
     expect(phaseOf(r, true, null)).toBeNull();
     expect(phaseOf(r, false, mission)).toBe("done");
+    // Not before the vehicle's mission is read (and checked to be the one flown).
+    expect(phaseOf(r, false, null)).toBeNull();
     // Started again: a new run, not done.
     expect(track(r, { ...T("AUTO", 3), mission_state: 3 }, "AUTO", 5)).toMatchObject({ active: true, done: false });
+  });
+
+  it("a complete report that comes just after the mode change still counts", () => {
+    let r = track(EMPTY, { ...T("AUTO", 6), mission_state: 3 }, "AUTO", 1);
+    // HEARTBEAT says RTL before MISSION_CURRENT says complete.
+    r = track(r, { ...T("RTL", 6), mission_state: 3 }, "AUTO", 2);
+    expect(r).toMatchObject({ stoppedAt: 6, stoppedBy: "RTL", done: false });
+    r = track(r, { ...T("RTL", 6), mission_state: 5 }, "AUTO", 3);
+    expect(r).toMatchObject({ stoppedAt: 6, done: true });
+    expect(phaseOf(r, true, null)).toBeNull();
+    // Left part way: still an offer to continue.
+    let p = track(EMPTY, { ...T("AUTO", 4), mission_state: 3 }, "AUTO", 1);
+    p = track(p, { ...T("RTL", 4), mission_state: 4 }, "AUTO", 2);
+    expect(phaseOf(p, true, null)).toBe("continue");
   });
 
   it("disarming in the mission mode stops it with no mode", () => {

@@ -95,10 +95,13 @@ export function track(rec: ResumeRecord, t: Tel, missionMode: string | null, now
     if (t.mission_state === MISSION_COMPLETE && rec.active && !rec.done) return { ...rec, done: true, at: now };
     return rec;
   }
+  const complete = t.mission_state === MISSION_COMPLETE;
   if (rec.active) {
     // Left the mission: by a mode change, or disarmed in the mission mode (landed at its end, or a crash).
-    return { ...rec, active: false, stoppedAt: rec.wp, stoppedBy: t.mode === missionMode ? "" : t.mode, fp: null, at: now };
+    return { ...rec, active: false, stoppedAt: rec.wp, stoppedBy: t.mode === missionMode ? "" : t.mode, fp: null, at: now, done: rec.done || complete };
   }
+  // HEARTBEAT and MISSION_CURRENT come apart: "complete" can arrive just after the mode change.
+  if (complete && rec.stoppedAt !== null && rec.readyAt === null && !rec.done) return { ...rec, done: true, at: now };
   return rec;
 }
 
