@@ -196,6 +196,12 @@ describe("frameLayout", () => {
     expect(first?.angle).toBe(45);
   });
 
+  it("Betaflight X: motor A (front right) is output 2", () => {
+    const layout = frameLayout(1, 12)!;
+    expect(layout.find((m) => m.test === 1)).toMatchObject({ out: 2, angle: 45, cw: false });
+    expect(layout.find((m) => m.out === 1)).toMatchObject({ test: 2, angle: 135, cw: true });
+  });
+
   it("returns null for an unknown layout", () => {
     expect(frameLayout(9, 9)).toBeNull();
   });
@@ -204,7 +210,13 @@ describe("frameLayout", () => {
     const keys: [number, number][] = [
       [1, 0],
       [1, 1],
+      [1, 2],
       [1, 3],
+      [1, 6],
+      [1, 12],
+      [1, 13],
+      [1, 14],
+      [1, 18],
       [2, 0],
       [2, 1],
       [3, 0],
