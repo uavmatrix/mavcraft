@@ -11,7 +11,7 @@ import { field, fieldLabel, isMav } from "../lib/fields";
 import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
 import { batteryLevel, useAlerts } from "../lib/alerts";
-import { fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
+import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred } from "../lib/canvasText";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
@@ -635,7 +635,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       c.font = font(16, 600);
       c.fillStyle = WHITE;
       c.textAlign = "right";
-      c.fillText(`${(-alt).toFixed(altFt ? 0 : 1)}`, w - 14 * s, cy);
+      c.fillText(fixed(-alt, altFt ? 0 : 1), w - 14 * s, cy);
       end();
     }
   } else if (full) {
@@ -668,7 +668,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       c.font = font(16, 600);
       c.fillStyle = WHITE;
       c.textAlign = "left";
-      c.fillText(`${spd.toFixed(1)}`, 14 * s, cy);
+      c.fillText(fixed(spd, 1), 14 * s, cy);
       end();
     }
     if (begin("alt")) {
@@ -676,7 +676,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       c.font = font(16, 600);
       c.fillStyle = WHITE;
       c.textAlign = "right";
-      c.fillText(`${alt.toFixed(altFt ? 0 : 1)}`, w - 14 * s, cy);
+      c.fillText(fixed(alt, altFt ? 0 : 1), w - 14 * s, cy);
       end();
     }
   }
@@ -750,10 +750,10 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.fillStyle = SOFT;
     let ly = 36 * s;
     if (on("speed") && sub) {
-      c.fillText(`${toDisplay("speed", tel.groundspeed, u).toFixed(1)} ${unitOf("speed", u)}`, pad, ly);
+      c.fillText(`${fixed(toDisplay("speed", tel.groundspeed, u), 1)} ${unitOf("speed", u)}`, pad, ly);
       ly += 13 * s;
     } else if (on("speed")) {
-      c.fillText(`AS ${toDisplay("speed", tel.airspeed, u).toFixed(1)}  GS ${toDisplay("speed", tel.groundspeed, u).toFixed(1)} ${unitOf("speed", u)}`, pad, ly);
+      c.fillText(`AS ${fixed(toDisplay("speed", tel.airspeed, u), 1)}  GS ${fixed(toDisplay("speed", tel.groundspeed, u), 1)} ${unitOf("speed", u)}`, pad, ly);
       ly += 13 * s;
     }
     // Wind: an arrow turned to the nose (up is a tailwind), then where it comes from and how strong.
@@ -774,7 +774,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       ly += 13 * s;
     }
     if (on("aoa") && tel.has_aoa) {
-      c.fillText(`AOA ${tel.aoa.toFixed(1)}°  SSA ${tel.ssa.toFixed(1)}°`, pad, ly);
+      c.fillText(`AOA ${fixed(tel.aoa, 1)}°  SSA ${fixed(tel.ssa, 1)}°`, pad, ly);
       ly += 13 * s;
     }
     if (on("xtrack") && tel.wp_dist > 0) {
@@ -897,7 +897,7 @@ function valueText(tel: Telemetry, k: string, L: Labels): string | null {
   const f = field(k);
   const v = f.get(tel);
   if (!Number.isFinite(v)) return null;
-  const txt = f.decimals < 0 ? String(+v.toPrecision(6)) : v.toFixed(f.decimals);
+  const txt = f.decimals < 0 ? String(+v.toPrecision(6)) : fixed(v, f.decimals);
   return `${userLabel(k, L)} ${txt}${f.unit ? " " + f.unit : ""}`;
 }
 
@@ -1239,7 +1239,7 @@ function tape(
   c.fillStyle = WHITE;
   c.font = font(12, 600);
   c.textAlign = "center";
-  fillTextCentred(c, value.toFixed(Math.abs(value) >= 1000 ? 0 : 1), x, cy);
+  fillTextCentred(c, fixed(value, Math.abs(value) >= 1000 ? 0 : 1), x, cy);
   // unit under the tape
   if (unit) {
     c.fillStyle = SOFT;
