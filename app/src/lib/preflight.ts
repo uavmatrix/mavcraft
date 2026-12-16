@@ -423,7 +423,21 @@ export function startPreflight() {
   started = true;
   let armed = useApp.getState().t?.armed ?? false;
   let link = useApp.getState().linkUrl;
+  let sysid = useApp.getState().t?.sysid ?? null;
   useApp.subscribe((s, prev) => {
+    // Another drone made active (a fleet on one link): its checklist starts
+    // fresh, so items ticked and PreArm text seen on the last one don't count for it.
+    const id = s.t?.sysid ?? null;
+    if (id !== null && id !== sysid) {
+      const switched = sysid !== null;
+      sysid = id;
+      if (switched) {
+        resetPrearm();
+        resetTicks();
+        // Its armed state is not an arm or disarm (nothing to log).
+        armed = s.t?.armed ?? false;
+      }
+    }
     if (s.messages !== prev.messages) notePrearmMessages(s.messages);
     if (s.linkUrl !== link) {
       link = s.linkUrl;

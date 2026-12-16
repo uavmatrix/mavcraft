@@ -4,7 +4,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined), C
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 import type { Param, Telemetry } from "./core";
-import { computeChecklist, defaultItems, evaluate, moveItem, notePrearmMessages, profileOf, resetPrearm } from "./preflight";
+import { computeChecklist, defaultItems, evaluate, freshPrearm, moveItem, notePrearmMessages, profileOf, resetPrearm, startPreflight, toggleTick, usePreflight } from "./preflight";
+import { useApp } from "./store";
 
 const good: Telemetry = {
   sysid: 1, compid: 1, firmware: "ardupilot", class: "copter", mav_type: 2, armed: false, custom_mode: 5, mode: "LOITER",
@@ -120,5 +121,25 @@ describe("maintenance row", () => {
     expect(evaluate("maintenance", null, undefined, { ...ctx, maintenance: null }).level).toBe("unknown");
     const c = computeChecklist("copter", [{ id: "a.maintenance", kind: "auto", check: "maintenance" }], good, {}, { ...ctx, maintenance: m });
     expect(c.complete).toBe(true);
+  });
+});
+
+describe("preflight with several drones", () => {
+  it("starts afresh when another drone becomes active", () => {
+    startPreflight();
+    useApp.setState({ t: { ...good, sysid: 1 } });
+    toggleTick("m.props");
+    useApp.setState({ messages: [{ severity: 2, text: "PreArm: Compass not calibrated", t_ms: 1 }] });
+    expect(usePreflight.getState().ticked).toEqual({ "m.props": true });
+    expect(freshPrearm()).toContain("Compass");
+    // The fleet switch clears t first, then the other drone's telemetry arrives.
+    useApp.setState({ t: null });
+    useApp.setState({ t: { ...good, sysid: 2 } });
+    expect(usePreflight.getState().ticked).toEqual({});
+    expect(freshPrearm()).toBeNull();
+    // The same drone's telemetry again keeps what was ticked.
+    toggleTick("m.props");
+    useApp.setState({ t: { ...good, sysid: 2, seq: 2 } });
+    expect(usePreflight.getState().ticked).toEqual({ "m.props": true });
   });
 });
