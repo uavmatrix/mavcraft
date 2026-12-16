@@ -79,7 +79,8 @@ describe("docs follow the shown vehicle", () => {
     expect(docsStale(o, 1, null)).toBe(false);
     expect(docsStale(o, undefined, undefined)).toBe(false);
   });
-  it("loaded before the type was known are kept: the core served this vehicle's own", () => {
-    expect(docsStale(docsOwner("1:ardupilot", null), 1, "rover")).toBe(false);
+  it("loaded before the type was known are reloaded once it is", () => {
+    expect(docsStale(docsOwner("1:ardupilot", null), 1, "rover")).toBe(true);
+    expect(docsStale(docsOwner("1:ardupilot", null), 1, null)).toBe(false);
   });
 });

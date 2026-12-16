@@ -42,6 +42,8 @@ export const useParamDocs = create<DocsState>(() => ({
 
 let loadedFor: string | null = null;
 let watching = false;
+/** Docs were dropped for a vehicle change: load the new vehicle's once it and its type are known. */
+let reloadWanted = false;
 
 /** The docs' owner: the caller's vehicle id plus its type, e.g. "1:ardupilot|plane". */
 export const docsOwner = (who: string, cls: string | null | undefined) => `${who}|${cls ?? "?"}`;
@@ -55,7 +57,8 @@ export function docsStale(owner: string, sysid: number | undefined, cls: string 
   const [who, was] = owner.split("|");
   const id = Number(who.split(":")[0]);
   if (sysid !== undefined && sysid !== id) return true;
-  return !!cls && was !== "?" && was !== cls;
+  // Loaded before the type was known ("?"): reload once it is.
+  return !!cls && was !== cls;
 }
 
 /**
@@ -72,14 +75,21 @@ export async function loadArduPilotDocs(who: string): Promise<void> {
   if (!watching) {
     watching = true;
     useApp.subscribe((s) => {
-      if (!loadedFor || !docsStale(loadedFor, s.t?.sysid, s.profile?.kind.class)) return;
-      clearArduPilotDocs();
-      // Load the new vehicle's own docs (pages only ask again when their sysid changes).
-      if (s.t?.firmware === "ardupilot" && s.profile?.kind.class) void loadArduPilotDocs(`${s.t.sysid}:ardupilot`);
+      if (loadedFor && docsStale(loadedFor, s.t?.sysid, s.profile?.kind.class)) {
+        clearArduPilotDocs();
+        reloadWanted = true;
+      }
+      // Load the new vehicle's own docs (pages only ask again when their
+      // sysid changes), as soon as its telemetry and type are both in.
+      if (reloadWanted && s.t?.firmware === "ardupilot" && s.t.sysid !== undefined && s.profile?.kind.class) {
+        reloadWanted = false;
+        void loadArduPilotDocs(`${s.t.sysid}:ardupilot`);
+      }
     });
   }
   const owner = docsOwner(who, useApp.getState().profile?.kind.class);
   if (loadedFor === owner) return;
+  reloadWanted = false;
   loadedFor = owner;
   // Never keep showing the previous vehicle's table while this one loads, or if it fails.
   useParamDocs.setState({ params: null, key: null, source: null, loading: true });
