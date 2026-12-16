@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UNIT_PRESETS, fixed, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
+import { UNIT_PRESETS, fixed, signedFixed, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
 
 const M = UNIT_PRESETS.metric;
 const I = UNIT_PRESETS.imperial;
@@ -12,6 +12,14 @@ describe("units", () => {
     expect(fmtNum("alt", -0.06, 1, M)).toBe("-0.1");
     expect(fixed(-0.0001, 2)).toBe("0.00");
     expect(fixed(-1.5, 0)).toBe("-2");
+  });
+
+  it("signs only values that round above or below zero", () => {
+    expect(signedFixed(0.3, 0)).toBe("0");
+    expect(signedFixed(-0.3, 0)).toBe("0");
+    expect(signedFixed(0.04, 1)).toBe("0.0");
+    expect(signedFixed(0.6, 0)).toBe("+1");
+    expect(signedFixed(-2.25, 1)).toBe("-2.3");
   });
 
   it("converts both ways", () => {

@@ -40,6 +40,7 @@
   "lon": "Länge",
   "height": "Höhe",
   "heightHelp": "Über dem WGS84-Ellipsoid, nicht über dem Meeresspiegel",
+  "fixedNeedsPos": "Gib Breiten- und Längengrad der Basisantenne ein, um zu starten. Kennst du sie nicht, nutze einmal „Einmessen“ und übernimm die gemessene Position.",
   "fixedAcc": "Positionsgenauigkeit",
   "state": {
     "connecting": "Verbinde…",

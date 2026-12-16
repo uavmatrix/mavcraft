@@ -70,7 +70,7 @@ export function AirspaceCheck() {
         {t("airspace.chip", { count })}
       </button>
       {open && (
-        <div className="absolute start-0 bottom-7 z-800 w-[320px] max-h-[360px] overflow-auto panel bg-panel shadow-xl py-1 text-xs" onMouseLeave={() => setOpen(false)}>
+        <div className="absolute start-0 bottom-7 z-800 w-[320px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs" onMouseLeave={() => setOpen(false)}>
           {conflicts.length > 0 && <div className="px-2 pb-1 text-dim">{t("airspace.enters")}</div>}
           {conflicts.map(line)}
           {near.length > 0 && <div className="px-2 pt-1.5 pb-1 text-dim">{t("airspace.nearAirports", { dist: fmtDistance(prefs.ringKm * 1000) })}</div>}

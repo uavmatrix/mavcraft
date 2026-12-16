@@ -167,6 +167,10 @@ pub enum CoreEvent {
     },
     VehicleLost {
         sysid: u8,
+        /// The vehicle left the fleet on purpose (its link was closed, it was
+        /// forgotten or unpaired, or it took another id) and no other vehicle
+        /// took its place: nothing was lost, there is just no vehicle now.
+        gone: bool,
     },
     StatusText(StatusText),
     /// A message already sent was replaced by a fuller copy of the same news
@@ -719,7 +723,7 @@ impl Gcs {
             join_bounded(link.threads);
         }
         self.op_link(&link.url, false);
-        self.fleet_drop_link(link.id);
+        self.fleet_drop_link(link.id, !from_reader);
         self.emit(CoreEvent::LinkRemoved {
             url: link.url,
             reason,
@@ -1289,7 +1293,10 @@ impl Gcs {
     pub(crate) fn report_active_lost(&self) {
         let sys = self.inner.target_sys.load(Ordering::SeqCst);
         if sys != 0 && !self.inner.active_lost.swap(true, Ordering::SeqCst) {
-            self.emit(CoreEvent::VehicleLost { sysid: sys });
+            self.emit(CoreEvent::VehicleLost {
+                sysid: sys,
+                gone: false,
+            });
         }
     }
 

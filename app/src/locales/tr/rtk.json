@@ -40,6 +40,7 @@
   "lon": "Boylam",
   "height": "Yükseklik",
   "heightHelp": "Deniz seviyesine göre değil, WGS84 elipsoidine göre",
+  "fixedNeedsPos": "Başlamak için baz anteninin enlem ve boylamını girin. Bilmiyorsanız bir kez \"Ölçüm\" kullanın ve ölçülen konumu alın.",
   "fixedAcc": "Konum doğruluğu",
   "state": {
     "connecting": "Bağlanıyor…",

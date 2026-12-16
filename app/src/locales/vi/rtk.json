@@ -40,6 +40,7 @@
   "lon": "Kinh độ",
   "height": "Độ cao",
   "heightHelp": "So với elipsoid WGS84, không phải mực nước biển",
+  "fixedNeedsPos": "Nhập vĩ độ và kinh độ của ăng-ten trạm gốc để bắt đầu. Nếu không biết, hãy dùng \"Khảo sát\" một lần rồi lấy vị trí đo được.",
   "fixedAcc": "Độ chính xác vị trí",
   "state": {
     "connecting": "Đang kết nối…",

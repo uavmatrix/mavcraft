@@ -47,7 +47,8 @@ export { simLinks };
 
 export const isReplayLink = (url: string) => url.startsWith("replay:");
 
-const LINK_RE = /^(udp|udpin|udpout|tcp|tcpout|serial):\S+:\d{1,7}$|^udp:\d{1,5}$/;
+// INAV and Betaflight boards: "msp:serial:COM5:115200", "msp:tcp:127.0.0.1:5761".
+const LINK_RE = /^(udp|udpin|udpout|tcp|tcpout|serial|msp:serial|msp:tcp):\S+:\d{1,7}$|^udp:\d{1,5}$/;
 
 /** A link URL as the core takes it, or null. Connect IDs are checked strictly. */
 export function cleanLink(url: unknown): string | null {

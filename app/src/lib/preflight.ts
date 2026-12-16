@@ -180,13 +180,13 @@ const PREARM_FRESH_MS = 40_000;
 
 /** Arrival time (performance.now()) of the newest pre-arm failure message. */
 let lastPrearm: { text: string; at: number } | null = null;
-let seenMessages = 0;
+/** The messages already looked at. The list is capped (oldest dropped) and its newest can be replaced, so neither a count nor a position says what is new. */
+let seen = new Set<StatusText>();
 
 /** Note pre-arm failures as they arrive (the messages list carries link time, not wall time). */
 export function notePrearmMessages(messages: StatusText[], now = performance.now()) {
-  if (messages.length < seenMessages) seenMessages = 0;
-  for (const m of messages.slice(seenMessages)) if (PREARM_RE.test(m.text)) lastPrearm = { text: m.text, at: now };
-  seenMessages = messages.length;
+  for (const m of messages) if (!seen.has(m) && PREARM_RE.test(m.text)) lastPrearm = { text: m.text, at: now };
+  seen = new Set(messages);
 }
 
 /** The newest pre-arm failure message, while it is still fresh. */
@@ -194,7 +194,7 @@ export const freshPrearm = (now = performance.now()): string | null => (lastPrea
 
 export function resetPrearm() {
   lastPrearm = null;
-  seenMessages = 0;
+  seen = new Set();
 }
 
 const FIX = ["—", "—", "2D", "3D", "DGPS", "RTK float", "RTK fixed"];
