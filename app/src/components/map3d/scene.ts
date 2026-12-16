@@ -241,6 +241,7 @@ export class Scene3D {
   private drag: { seq: number; startY: number; mpp: number; shift: boolean; moved: boolean; dz: number; at?: { lat: number; lon: number } } | null = null;
   private destroyed = false;
   private framed = false;
+  private missionSeen = false;
 
   constructor(el: HTMLElement, opts: SceneOptions) {
     this.opts = opts;
@@ -502,6 +503,13 @@ export class Scene3D {
   /** Draw the route from its terrain profile: pins with height over ground,
    *  the path, a curtain down to the ground, and red where it comes too close. */
   setMission(items: MissionItem[], profile: Profile | null, legs: LegClearance[], selected: number | null, minClearance: number, tops: (number | null)[] | null, editingDelivery: number | null = null) {
+    // A plan that starts empty is built by clicking: framing its first leg would move the
+    // ground under the next click. Only a plan already there when the map opens is framed.
+    if (!this.missionSeen) {
+      this.missionSeen = true;
+      // Row 0 is the plan's home, so fewer than two rows means no waypoint yet.
+      if (items.length < 2) this.framed = true;
+    }
     this.mission = { items, legs, selected, minClearance, tops, editingDelivery };
     this.profile = profile;
     this.redrawMission();
@@ -644,10 +652,18 @@ export class Scene3D {
         if (blk) this.deliveryPins.add(v.seq);
         this.missionEntities.push(e);
       }
-      // Warning flags at the worst point of each low leg.
+      // Warning flags at the worst point of each low leg. Two legs whose worst points sit at the
+      // waypoint between them (a sample or two apart) would stack two flags: keep the lower one.
+      const flags: { l: LegClearance; k: number }[] = [];
       for (const l of legs) {
         const k = p.samples.findIndex((s) => Math.abs(s.d - l.d) < 1e-6);
-        const a = k >= 0 ? p.planned[k] : null;
+        if (k < 0) continue;
+        const same = flags.findIndex((f) => Math.abs(f.k - k) <= 2);
+        if (same < 0) flags.push({ l, k });
+        else if (l.clearance < flags[same].l.clearance) flags[same] = { l, k };
+      }
+      for (const { l, k } of flags) {
+        const a = p.planned[k];
         if (a === null) continue;
         this.missionEntities.push(
           ents.add({

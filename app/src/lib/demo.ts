@@ -10,6 +10,7 @@ import { linkLabel } from "./linkLabel";
 import { forgetLoadedFleet, isReplayLink } from "./savedFleets";
 import { useFleet } from "./fleet";
 import { forgetResume } from "./missionResume";
+import { dropDemoItems, setDemoLogging } from "./messageLog";
 
 /** Set while a simulator starts, so its link opening doesn't clear the demo flag. */
 let starting = false;
@@ -81,6 +82,11 @@ export async function startSim(start: () => Promise<void>, okKey = "demo.started
     return false;
   } finally {
     starting = false;
+    // It didn't start (or a vehicle took over): nothing is simulated now.
+    if (!useApp.getState().demo) {
+      dropDemoItems();
+      setDemoLogging(false);
+    }
   }
 }
 
@@ -125,8 +131,16 @@ let wired = false;
 export function wireDemo() {
   if (wired) return;
   wired = true;
-  // A real link opened (not a log replay): the next demo may watch for a vehicle again.
   useApp.subscribe((s, prev) => {
+    // The app's messages while a demo runs are about simulated vehicles: they go
+    // when it ends, however it ends (Stop, a real vehicle, Connect, Disconnect).
+    // A simulator replacing another (starting) is still the same demo.
+    if (s.demo && !prev.demo) setDemoLogging(true);
+    else if (!s.demo && prev.demo && !starting) {
+      dropDemoItems();
+      setDemoLogging(false);
+    }
+    // A real link opened (not a log replay): the next demo may watch for a vehicle again.
     if (s.connected && !s.demo && !starting && !(prev.connected && !prev.demo) && !isReplayLink(s.linkUrl ?? "")) setUserLeftLink(false);
   });
   void onDemoEnded((e) => {

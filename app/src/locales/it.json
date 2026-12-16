@@ -1643,6 +1643,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Personalizzato…",
     "stalled": "Nessuna immagine da alcuni secondi",
+    "tooMany": "Interrotto: troppi flussi video aperti contemporaneamente. Chiudine uno, poi riapri questo",
     "senders": {
       "notice": "{{count}} sorgenti video sulla porta {{port}}",
       "pick": "Scegli quale mittente mostrare",

@@ -9,12 +9,22 @@ import { useTranslation } from "react-i18next";
 import { ArrowUpToLine, Droplet, Minus, Plus, RotateCw, Sun, Thermometer } from "lucide-react";
 import { useApp } from "../lib/store";
 import { fmtNum, unitOf, useUnits } from "../lib/units";
+import { useBlocker } from "../lib/placement";
 import { SUB_BAR_MODES, controlsFit, fmtTurns, pct, press, subModeLabel, subOf } from "../lib/sub";
 
 export function SubHudControls() {
   const box = useRef<HTMLDivElement>(null);
+  const lights = useRef<HTMLDivElement>(null);
+  const modes = useRef<HTMLDivElement>(null);
+  const status = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(false);
   const isSub = useApp((s) => !!subOf(s.t));
+  // On the main view the cards are fixed parts of it: the telemetry strip,
+  // gadgets and the joystick step around them. (Inside the small panel the
+  // placement scope is off and these do nothing.)
+  useBlocker("subLights", lights);
+  useBlocker("subModes", modes);
+  useBlocker("subStatus", status);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -27,9 +37,15 @@ export function SubHudControls() {
     <div ref={box} className="absolute inset-0 pointer-events-none" data-sub-controls>
       {fit && (
         <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-3">
-          <LightsCard />
-          <ModeBar />
-          <StatusCard />
+          <div ref={lights}>
+            <LightsCard />
+          </div>
+          <div ref={modes} className="mx-auto">
+            <ModeBar />
+          </div>
+          <div ref={status}>
+            <StatusCard />
+          </div>
         </div>
       )}
     </div>

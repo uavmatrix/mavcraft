@@ -563,7 +563,19 @@ fn px4_ulg(vibe: f32) -> Vec<u8> {
             w.data(cam, &Body::default().u64(t).f64(lat).f64(LON0).f32(150.0).0);
         }
     }
+    // Arming refused on the ground: the vehicle's checks working, not a fault.
+    w.text(b'2', 2_000_000, "Preflight Fail: Accel Sensor 0 missing");
+    w.text(
+        b'2',
+        3_000_000,
+        "Arming denied: Resolve system health failures first",
+    );
     w.text(b'3', 30_000_000, "Navigation error: something");
+    // An arming check message while armed doesn't count either.
+    w.text(b'2', 31_000_000, "Arming denied: already armed");
+    // After landing, disarmed: an arming check, and a real error, both outside the flight.
+    w.text(b'2', 58_000_000, "PreArm: Throttle below failsafe");
+    w.text(b'2', 59_000_000, "Critical: navigation failure");
     w.buf
 }
 
@@ -589,9 +601,58 @@ fn ulog_flight() {
     let e = r.checks.iter().find(|c| c.id == "errors").unwrap();
     assert_eq!(e.status, Status::Warn);
     assert_eq!(e.values["text"], "Navigation error: something");
+    assert_eq!(
+        e.values["count"], 1,
+        "arming checks on the ground don't count"
+    );
 
     let bad = analyze(&open(px4_ulg(12.0), "bad.ulg"));
     assert_eq!(status(&bad, "vibration"), Status::Fail);
+}
+
+/// A log whose header starts after the vehicle armed: the arming sample is
+/// stamped before t=0, and the timeline starts at 0:00, not "-0:01".
+#[test]
+fn ulog_events_never_before_the_start() {
+    let mut bytes = px4_ulg(1.5);
+    // Logger start 8 s into boot; the vehicle armed at 7 s.
+    bytes[8..16].copy_from_slice(&8_000_000u64.to_le_bytes());
+    let log = open(bytes, "late.ulg");
+    let info = log.info();
+    assert_eq!(info.armed[0][0], 0.0, "{:?}", info.armed);
+    assert!(info.events.iter().all(|e| e.t() >= 0.0));
+    assert!(info.modes.iter().all(|m| m.t0 >= 0.0));
+
+    // Logger start after a mode change (s=20): one mode span at 0:00, the
+    // one in use then, and no zero-length leftovers.
+    let mut bytes = px4_ulg(1.5);
+    bytes[8..16].copy_from_slice(&25_000_000u64.to_le_bytes());
+    let log = open(bytes, "later.ulg");
+    let info = log.info();
+    assert_eq!(
+        info.modes.iter().filter(|m| m.t0 == 0.0).count(),
+        1,
+        "{:?}",
+        info.modes
+    );
+    assert!(info.modes.iter().all(|m| m.t1 > m.t0), "{:?}", info.modes);
+    let armed_at_0 = info
+        .events
+        .iter()
+        .filter(|e| matches!(e, Event::Armed { t } if *t == 0.0));
+    assert_eq!(armed_at_0.count(), 1);
+
+    // Logger start after the vehicle armed and disarmed again (s=5..55):
+    // nothing armed in this log at all.
+    let mut bytes = px4_ulg(1.5);
+    bytes[8..16].copy_from_slice(&58_000_000u64.to_le_bytes());
+    let log = open(bytes, "after.ulg");
+    let info = log.info();
+    assert!(info.armed.is_empty(), "{:?}", info.armed);
+    assert!(!info
+        .events
+        .iter()
+        .any(|e| matches!(e, Event::Armed { .. } | Event::Disarmed { .. })));
 }
 
 #[test]

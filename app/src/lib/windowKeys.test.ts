@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyAction, type KeyContext } from "./windowKeys";
+import { keyAction, swallowsKey, type KeyContext } from "./windowKeys";
 
 const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods });
 const main: KeyContext = { popout: false, inField: false, paletteOpen: false, overlay: false };
@@ -38,5 +38,11 @@ describe("shortcuts in every window", () => {
     expect(keyAction(key("2"), { ...main, paletteOpen: true })).toBeNull();
     expect(keyAction(key("v", { altKey: true }), main)).toBeNull();
     expect(keyAction(key("f", { ctrlKey: true }), popout)).toBeNull();
+  });
+
+  it("a view key doesn't also type its digit into the new view's search box", () => {
+    expect(swallowsKey(keyAction(key("4"), main)!)).toBe(true);
+    expect(swallowsKey(keyAction(key("k", { ctrlKey: true }), main)!)).toBe(true);
+    expect(swallowsKey(keyAction(key("h"), main)!)).toBe(false);
   });
 });

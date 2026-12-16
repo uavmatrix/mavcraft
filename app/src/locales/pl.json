@@ -1655,6 +1655,7 @@
     "menuVideo": "Wideo",
     "aspectCustomMenu": "Własne…",
     "stalled": "Brak obrazu od kilku sekund",
+    "tooMany": "Zatrzymano: jednocześnie było otwartych zbyt wiele strumieni wideo. Zamknij jeden, a potem otwórz ten ponownie",
     "senders": {
       "notice": "{{count}} źródła wideo na porcie {{port}}",
       "pick": "Wybierz nadawcę",

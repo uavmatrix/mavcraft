@@ -212,6 +212,9 @@
     "rtlRadius": "Poloměr kroužení u domova",
     "rtlRadiusHelp": "0 = WP_LOITER_RAD; záporná hodnota krouží proti směru hodinových ručiček"
   },
+  "video": {
+    "tooMany": "Zastaveno: najednou bylo otevřeno příliš mnoho videostreamů. Jeden zavřete a pak tento otevřete znovu"
+  },
   "fleet": {
     "impact": {
       "pauseMissionDone": "{{from}} → {{to}}: zastaví. Mise je dokončená, takže není co pokračovat"

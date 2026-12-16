@@ -971,9 +971,14 @@ fn errors(log: &ReviewLog, df: bool) -> Check {
     let mut crit = 0u64;
     let mut first = None;
     let mut first_text = String::new();
+    // Like the other checks, only the armed time when the log has some. A
+    // refused arming ("PreArm: Need 3D Fix", "Preflight Fail: ...", sent as
+    // critical) is the vehicle's checks doing their job on the ground, not a
+    // fault in flight.
+    let no_armed = log.info().armed.is_empty();
     for e in ev {
         if let Event::Text { t, level, text } = e {
-            if *level <= 3 {
+            if *level <= 3 && (no_armed || log.armed_at(*t)) && !is_arming_check(text) {
                 if *level <= 2 {
                     crit += 1;
                 } else {
@@ -1000,6 +1005,15 @@ fn errors(log: &ReviewLog, df: bool) -> Check {
         .v("count", errs + crit)
         .v("text", first_text)
         .at(first)
+}
+
+/// A message about the vehicle refusing to arm (ArduPilot "PreArm:"/"Arm:",
+/// PX4 "Preflight Fail:"/"Arming denied").
+fn is_arming_check(text: &str) -> bool {
+    let t = text.trim_start().to_ascii_lowercase();
+    ["prearm", "arm:", "preflight fail", "arming denied"]
+        .iter()
+        .any(|p| t.starts_with(p))
 }
 
 fn logging(log: &ReviewLog, df: bool) -> Check {

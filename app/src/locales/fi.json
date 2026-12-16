@@ -1692,6 +1692,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Mukautettu…",
     "stalled": "Ei kuvaa muutamaan sekuntiin",
+    "tooMany": "Pysäytetty: liian monta videostreamia oli auki yhtä aikaa. Sulje yksi ja avaa tämä sitten uudelleen",
     "senders": {
       "notice": "{{count}} videolähdettä portissa {{port}}",
       "pick": "Näytä, mikä lähettäjä",

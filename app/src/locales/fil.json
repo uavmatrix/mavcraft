@@ -1692,6 +1692,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Custom…",
     "stalled": "Walang larawan nang ilang segundo",
+    "tooMany": "Itinigil: masyadong maraming video stream ang bukas nang sabay. Isara ang isa, saka buksan ulit ito",
     "senders": {
       "notice": "{{count}} video source sa port {{port}}",
       "pick": "Ipakita kung aling sender",

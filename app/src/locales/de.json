@@ -1692,6 +1692,7 @@
     "menuVideo": "Video",
     "aspectCustomMenu": "Benutzerdefiniert…",
     "stalled": "Seit einigen Sekunden kein Bild",
+    "tooMany": "Gestoppt: Zu viele Videostreams waren gleichzeitig offen. Schließe einen und öffne diesen dann erneut",
     "senders": {
       "notice": "{{count}} Videoquellen auf Port {{port}}",
       "pick": "Welchen Sender anzeigen",
