@@ -2704,7 +2704,7 @@ impl Gcs {
                 }
                 let hold =
                     hold_mode(v.fw, v.class).ok_or_else(|| Error::NotForVehicle("hold".into()))?;
-                let pause = autopilot::pause_method(v.kind, &tel.mode)
+                let mut pause = autopilot::pause_method(v.kind, &tel.mode)
                     .ok_or_else(|| Error::NotForVehicle("pause".into()))?;
                 if self.fleet_paused(sys).is_some() {
                     return Ok(Outcome::Skipped("alreadyPaused"));
@@ -2713,6 +2713,13 @@ impl Gcs {
                 // mission mode would start it again from item 1, so Pause
                 // only holds and Continue isn't offered.
                 let finished = tel.mission_state == autopilot::MISSION_STATE_COMPLETE;
+                // Nothing left to pause in place either: just hold.
+                if finished
+                    && autopilot::auto_mode(v.fw, v.class)
+                        .is_some_and(|m| tel.mode.eq_ignore_ascii_case(m))
+                {
+                    pause = autopilot::Pause::HoldMode { resumable: false };
+                }
                 let how = match pause {
                     autopilot::Pause::Command => {
                         match self.command_to(

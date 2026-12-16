@@ -351,6 +351,9 @@ describe("pause, continue and change altitude", () => {
   it("Pause after a finished mission only holds: there is nothing to continue", () => {
     const p = planAction("pause", [veh(1, { class: "rover", armed: true, mode: "AUTO", mission_state: 5 })]);
     expect(p.rows[0].impact).toEqual({ key: "fleet.impact.pauseMissionDone", vars: { from: "AUTO", to: "HOLD" } });
+    // ArduCopter pauses AUTO in place, but not a finished one: it holds (BRAKE).
+    const c = planAction("pause", [veh(1, { armed: true, mode: "AUTO", mission_state: 5 })]);
+    expect(c.rows[0].impact?.key).toBe("fleet.impact.pauseMissionDone");
   });
 
   it("outside a mission, Pause is Hold", () => {
