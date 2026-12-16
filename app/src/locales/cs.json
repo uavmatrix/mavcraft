@@ -219,5 +219,9 @@
     "impact": {
       "pauseMissionDone": "{{from}} → {{to}}: zastaví. Mise je dokončená, takže není co pokračovat"
     }
+  },
+  "mode": {
+    "MOTOR_DETECT": "Detekce motorů",
+    "SURFTRAK": "Surftrak"
   }
 }

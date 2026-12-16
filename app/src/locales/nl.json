@@ -626,7 +626,9 @@
     "POSCTL_SLOW": "Positie langzaam",
     "ORBIT": "Baan",
     "VTOL_TAKEOFF": "VTOL-opstijgen",
-    "TERMINATION": "Beëindigen"
+    "TERMINATION": "Beëindigen",
+    "MOTOR_DETECT": "Motordetectie",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "Vliegen",

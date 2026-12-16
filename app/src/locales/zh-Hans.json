@@ -625,7 +625,9 @@
     "POSCTL_SLOW": "慢速位置",
     "ORBIT": "环绕",
     "VTOL_TAKEOFF": "VTOL 起飞",
-    "TERMINATION": "终止"
+    "TERMINATION": "终止",
+    "MOTOR_DETECT": "电机检测",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "飞行",

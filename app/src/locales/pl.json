@@ -628,7 +628,9 @@
     "POSCTL_SLOW": "Pozycja wolno",
     "ORBIT": "Orbita",
     "VTOL_TAKEOFF": "Start VTOL",
-    "TERMINATION": "Zakończenie"
+    "TERMINATION": "Zakończenie",
+    "MOTOR_DETECT": "Wykrywanie silników",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "Lot",

@@ -628,7 +628,9 @@
     "POSCTL_SLOW": "Позиция, медленно",
     "ORBIT": "Орбита",
     "VTOL_TAKEOFF": "Взлёт VTOL",
-    "TERMINATION": "Прекращение"
+    "TERMINATION": "Прекращение",
+    "MOTOR_DETECT": "Определение моторов",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "Полёт",

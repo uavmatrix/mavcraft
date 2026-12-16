@@ -646,7 +646,9 @@
     "POSCTL_SLOW": "POSCTL_SLOW",
     "ORBIT": "ORBIT",
     "VTOL_TAKEOFF": "VTOL_TAKEOFF",
-    "TERMINATION": "TERMINATION"
+    "TERMINATION": "TERMINATION",
+    "MOTOR_DETECT": "모터 감지",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "비행",

@@ -219,5 +219,9 @@
     "impact": {
       "pauseMissionDone": "{{from}} → {{to}}: stopper. Missionen er færdig, så der er intet at fortsætte"
     }
+  },
+  "mode": {
+    "MOTOR_DETECT": "Motorgenkendelse",
+    "SURFTRAK": "Surftrak"
   }
 }
