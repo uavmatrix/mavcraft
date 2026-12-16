@@ -231,9 +231,10 @@ fn download_one(
         fail("io".into(), Some(e.to_string()));
         return None;
     }
-    let path = dir.join(entry.file_name(gcs.firmware()));
-    // Already have it (same size): done.
-    if std::fs::metadata(&path).is_ok_and(|m| m.len() == entry.size as u64) {
+    // Already have it (same name and size): done. Another log under the
+    // same name is kept; this one gets a free name.
+    let (path, have) = entry.save_path(gcs.firmware(), dir);
+    if have {
         let p = path.to_string_lossy().to_string();
         emit(
             app,
