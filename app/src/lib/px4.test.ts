@@ -99,6 +99,26 @@ describe("geometry", () => {
     expect(rotorLayout({ CA_ROTOR_COUNT: { value: 4 } })).toBeNull();
   });
 
+  it("draws only lift rotors: no VTOL pusher, no fixed-wing motor", () => {
+    const v = (x: number) => ({ value: x });
+    // Standard VTOL (PX4 SIH): four lift rotors, rotor 4 a pusher at the tail.
+    const vtol: Record<string, { value: number }> = { CA_AIRFRAME: v(2), CA_ROTOR_COUNT: v(5) };
+    [[0.2, 0.2], [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [-0.3, 0]].forEach(([x, y], i) => {
+      vtol[`CA_ROTOR${i}_PX`] = v(x);
+      vtol[`CA_ROTOR${i}_PY`] = v(y);
+      vtol[`CA_ROTOR${i}_AX`] = v(i === 4 ? 1 : 0);
+      vtol[`CA_ROTOR${i}_AZ`] = v(i === 4 ? 0 : -1);
+    });
+    expect(rotorLayout(vtol)!.map((m) => m.out)).toEqual([1, 2, 3, 4]);
+    // Non-unit axes keep their direction: (0, 0, -0.1) is still a lift rotor.
+    vtol.CA_ROTOR0_AZ = v(-0.1);
+    vtol.CA_ROTOR4_AX = v(0.1);
+    vtol.CA_ROTOR4_AZ = v(-0.01);
+    expect(rotorLayout(vtol)!.map((m) => m.out)).toEqual([1, 2, 3, 4]);
+    // Fixed-wing with one motor in the nose.
+    expect(rotorLayout({ CA_AIRFRAME: v(1), CA_ROTOR_COUNT: v(1), CA_ROTOR0_PX: v(0.3) })).toBeNull();
+  });
+
   it("previews airframes from the bundled list", () => {
     const quad = (frames.airframes as { id: number }[]).find((a) => a.id === 4001) as Parameters<typeof airframeLayout>[0];
     expect(airframeLayout(quad)).toHaveLength(4);
