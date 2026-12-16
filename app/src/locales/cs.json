@@ -198,5 +198,9 @@
     "motors": {
       "frameReboot": "Rám se změnil a autopilot ještě nebyl restartován: nejdřív restartujte, aby test točil motory nového rámu."
     }
+  },
+  "mode": {
+    "MOTOR_DETECT": "Detekce motorů",
+    "SURFTRAK": "Surftrak"
   }
 }

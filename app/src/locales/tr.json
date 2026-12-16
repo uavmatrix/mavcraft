@@ -615,7 +615,9 @@
     "POSCTL_SLOW": "Konum yavaş",
     "ORBIT": "Yörünge",
     "VTOL_TAKEOFF": "VTOL kalkış",
-    "TERMINATION": "Sonlandırma"
+    "TERMINATION": "Sonlandırma",
+    "MOTOR_DETECT": "Motor algılama",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "Uç",

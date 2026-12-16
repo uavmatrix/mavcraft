@@ -198,5 +198,9 @@
     "motors": {
       "frameReboot": "Ramen har ändrats och autopiloten har inte startats om: starta om först så att testet kör den nya ramens motorer."
     }
+  },
+  "mode": {
+    "MOTOR_DETECT": "Motoridentifiering",
+    "SURFTRAK": "Surftrak"
   }
 }

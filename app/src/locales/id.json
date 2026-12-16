@@ -635,7 +635,9 @@
     "POSCTL_SLOW": "Posisi Lambat",
     "ORBIT": "Orbit",
     "VTOL_TAKEOFF": "Lepas landas VTOL",
-    "TERMINATION": "Terminasi"
+    "TERMINATION": "Terminasi",
+    "MOTOR_DETECT": "Deteksi motor",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "Terbang",

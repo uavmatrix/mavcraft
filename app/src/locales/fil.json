@@ -635,7 +635,9 @@
     "POSCTL_SLOW": "Position Slow",
     "ORBIT": "Orbit",
     "VTOL_TAKEOFF": "VTOL Takeoff",
-    "TERMINATION": "Termination"
+    "TERMINATION": "Termination",
+    "MOTOR_DETECT": "Pagtukoy ng motor",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "Lipad",

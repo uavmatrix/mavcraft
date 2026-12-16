@@ -635,7 +635,9 @@
     "POSCTL_SLOW": "POSCTL_SLOW",
     "ORBIT": "ORBIT",
     "VTOL_TAKEOFF": "VTOL_TAKEOFF",
-    "TERMINATION": "TERMINATION"
+    "TERMINATION": "TERMINATION",
+    "MOTOR_DETECT": "Moottorien tunnistus",
+    "SURFTRAK": "Surftrak"
   },
   "nav": {
     "fly": "Lennä",

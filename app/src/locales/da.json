@@ -198,5 +198,9 @@
     "motors": {
       "frameReboot": "Rammen er ændret, og autopiloten er ikke genstartet endnu: genstart først, så testen kører den nye rammes motorer."
     }
+  },
+  "mode": {
+    "MOTOR_DETECT": "Motorgenkendelse",
+    "SURFTRAK": "Surftrak"
   }
 }
