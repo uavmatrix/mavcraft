@@ -48,8 +48,9 @@ fn a_plane_after_a_copter_at_the_same_id_drops_the_copters_parameters() {
     let gcs = Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e)));
     gcs.connect(&udp(port)).unwrap();
     let sim = Sim::start_with(&format!("udpout:127.0.0.1:{port}"), SimOptions::default()).unwrap();
+    // The whole list: the sim sends it sorted, a few at a time.
     wait_until("the copter's parameters", Duration::from_secs(15), || {
-        gcs.param("SYSID_THISMAV") == Some(1.0)
+        gcs.params_owner() == Some(1)
     });
     assert!(gcs.param("WPNAV_SPEED").is_some(), "copter parameter");
     drop(sim);
@@ -96,7 +97,7 @@ fn a_px4_board_after_ardupilot_at_the_same_id_loads_its_own_parameters() {
     gcs.connect(&udp(port)).unwrap();
     let ap = Sim::start_with(&format!("udpout:127.0.0.1:{port}"), SimOptions::default()).unwrap();
     wait_until("ArduPilot parameters", Duration::from_secs(15), || {
-        gcs.param("SYSID_THISMAV") == Some(1.0)
+        gcs.params_owner() == Some(1)
     });
     drop(ap);
     sleep(Duration::from_millis(500));

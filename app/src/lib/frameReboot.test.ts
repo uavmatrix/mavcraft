@@ -112,12 +112,12 @@ describe("QuadPlane frame reboot", () => {
 describe("another vehicle behind the same id", () => {
   it("forgets what the old one booted with", () => {
     resetFrameBoot();
-    noteVehicleKind(7, "ardupilot:copter");
+    expect(noteVehicleKind(7, "ardupilot:copter")).toBe(false);
     noteParamsLoaded(7, p({ SCHED_LOOP_RATE: 400 }) as never);
-    noteVehicleKind(7, "ardupilot:copter");
+    expect(noteVehicleKind(7, "ardupilot:copter")).toBe(false);
     expect(useFrameBoot.getState().booted[7]).toEqual({ SCHED_LOOP_RATE: 400 });
     // A plane at the same id: its 50 Hz is not a pending change.
-    noteVehicleKind(7, "ardupilot:plane");
+    expect(noteVehicleKind(7, "ardupilot:plane")).toBe(true);
     expect(useFrameBoot.getState().booted[7]).toBeUndefined();
     noteParamsLoaded(7, p({ SCHED_LOOP_RATE: 50 }) as never);
     expect(pending(7, { SCHED_LOOP_RATE: 50 })).toEqual([]);

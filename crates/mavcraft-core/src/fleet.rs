@@ -1523,9 +1523,17 @@ impl Gcs {
             let mut f = self.inner.fleet.lock().unwrap();
             let old_comp = self.inner.target_comp.load(Ordering::SeqCst);
             // Park the old vehicle's parameters if they are complete.
+            // Only while they are still that vehicle's: its entry follows
+            // its HEARTBEAT, so a vehicle of another kind now behind the
+            // same id (a swapped airframe) must not get the old store back.
             let old_params = std::mem::take(&mut *self.inner.params.lock().unwrap());
+            let old_class = self.inner.state.lock().unwrap().telemetry.class;
             if let Some(e) = f.vehicles.get_mut(&old) {
-                if old_params.total > 0 && old_params.len() >= old_params.total {
+                if old_params.total > 0
+                    && old_params.len() >= old_params.total
+                    && old_params.firmware == e.firmware
+                    && old_class == Some(e.class)
+                {
                     e.params = Some(old_params);
                 }
             }

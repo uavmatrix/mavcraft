@@ -104,17 +104,19 @@ const kinds: Record<number, string> = {};
  * kind than before means another vehicle behind the same id (a copter
  * swapped for a plane, both SYSID 1): what the old one booted with says
  * nothing about it, or its own values would show as "reboot to apply".
+ * Returns true when the kind changed.
  */
-export function noteVehicleKind(sysid: number, kind: string) {
+export function noteVehicleKind(sysid: number, kind: string): boolean {
   const was = kinds[sysid];
   kinds[sysid] = kind;
-  if (was === undefined || was === kind) return;
+  if (was === undefined || was === kind) return false;
   const booted = { ...useFrameBoot.getState().booted };
   const fresh = { ...useFrameBoot.getState().fresh };
   delete booted[sysid];
   delete fresh[sysid];
   save(booted);
   saveFresh(fresh);
+  return true;
 }
 
 /** A new app session (main window start): what the vehicles booted with is not known yet. */

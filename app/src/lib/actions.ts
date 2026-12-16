@@ -171,7 +171,8 @@ export async function loadProfile() {
   const p = await core.vehicleProfile().catch(() => null);
   if (turn !== profileTurn) return;
   const sysid = useApp.getState().t?.sysid;
-  if (p?.kind && sysid) noteVehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`);
+  // Another kind of vehicle: parameter replies still on their way are the old one's.
+  if (p?.kind && sysid && noteVehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`)) vehicleSwitches.n++;
   useApp.getState().set({ profile: p, modes: p?.kind && p.commands.supported ? p.modes : [] });
 }
 
@@ -323,7 +324,9 @@ async function handleEvent(e: CoreEvent) {
     }
     case "vehicleFound":
       s.set({ vehicleSeen: true, vehicleLost: false });
-      noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`);
+      // Another kind of vehicle behind this id: parameter replies still on
+      // their way (paramsLoaded below) are the old one's, so drop them.
+      if (noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`)) vehicleSwitches.n++;
       void core.healthStatus().then((status) => useHealth.setState({ status }), () => {});
       void loadProfile();
       if (useApp.getState().demo) onDemoVehicle();
