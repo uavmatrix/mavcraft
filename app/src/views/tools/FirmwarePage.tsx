@@ -352,8 +352,9 @@ export function FirmwarePage() {
             ) : listError ? (
               <p className="px-3 py-3 text-[12px] text-bad">
                 {listError}{" "}
+                {/* The error text says "press Try again": name the button that way. */}
                 <button className="underline" onClick={() => loadList()}>
-                  {t("tools.fw.retry")}
+                  {t("tools.fw.tryAgain")}
                 </button>
               </p>
             ) : shown.length === 0 ? (
