@@ -6151,6 +6151,7 @@
     "onlyMode": "Chỉ chuyển sang {{mode}}",
     "onlyModeTip": "Đổi chế độ mà không arm. Không có gì xảy ra cho đến khi phương tiện được arm.",
     "checks": {
+      "failing_zero": "Phương tiện báo rằng hiện không thể arm",
       "failing_other": "{{count}} kiểm tra arm đang không đạt",
       "ok": "Không có kiểm tra arm nào báo lỗi",
       "unknown": "Chưa có báo cáo kiểm tra arm",

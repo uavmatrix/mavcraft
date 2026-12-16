@@ -6180,6 +6180,7 @@
     "onlyMode": "Skift kun til {{mode}}",
     "onlyModeTip": "Skift tilstand uden at arme. Intet sker, før køretøjet er armeret.",
     "checks": {
+      "failing_zero": "Fartøjet siger, at det ikke kan armeres lige nu",
       "failing_one": "{{count}} armeringskontrol fejler",
       "failing_other": "{{count}} armeringskontroller fejler",
       "ok": "Ingen fejlende armeringskontroller rapporteret",

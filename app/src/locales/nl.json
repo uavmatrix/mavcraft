@@ -6182,6 +6182,7 @@
     "onlyMode": "Alleen naar {{mode}} schakelen",
     "onlyModeTip": "De modus wijzigen zonder te activeren. Er gebeurt niets tot het voertuig gearmd is.",
     "checks": {
+      "failing_zero": "Het voertuig meldt dat het nu niet kan worden ingeschakeld",
       "failing_one": "{{count}} activeringscontrole faalt",
       "failing_other": "{{count}} activeringscontroles falen",
       "ok": "Geen falende activeringscontroles gemeld",

@@ -6180,6 +6180,7 @@
     "onlyMode": "Byt bara till {{mode}}",
     "onlyModeTip": "Byt läge utan att armera. Ingenting händer förrän fordonet är armerat.",
     "checks": {
+      "failing_zero": "Farkosten säger att den inte kan armeras just nu",
       "failing_one": "{{count}} armeringskontroll misslyckas",
       "failing_other": "{{count}} armeringskontroller misslyckas",
       "ok": "Inga misslyckade armeringskontroller rapporterade",

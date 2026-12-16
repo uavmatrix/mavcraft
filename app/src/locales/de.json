@@ -6182,6 +6182,7 @@
     "onlyMode": "Nur zu {{mode}} wechseln",
     "onlyModeTip": "Den Modus ohne Scharfschalten ändern. Nichts passiert, bis das Fluggerät scharf ist.",
     "checks": {
+      "failing_zero": "Das Fahrzeug meldet, dass es gerade nicht scharf geschaltet werden kann",
       "failing_one": "{{count}} Scharfschalt-Prüfung schlägt fehl",
       "failing_other": "{{count}} Scharfschalt-Prüfungen schlagen fehl",
       "ok": "Keine fehlgeschlagenen Scharfschalt-Prüfungen gemeldet",

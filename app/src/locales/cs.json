@@ -6306,6 +6306,7 @@
     "onlyMode": "Jen přepnout na {{mode}}",
     "onlyModeTip": "Změní režim bez uzbrojení. Nic se nestane, dokud není vozidlo uzbrojeno.",
     "checks": {
+      "failing_zero": "Vozidlo hlásí, že teď nemůže aktivovat motory",
       "failing_one": "{{count}} kontrola před uzbrojením selhává",
       "failing_few": "{{count}} kontroly před uzbrojením selhávají",
       "failing_many": "{{count}} kontrol před uzbrojením selhává",

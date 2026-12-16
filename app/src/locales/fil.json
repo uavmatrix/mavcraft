@@ -6182,6 +6182,7 @@
     "onlyMode": "Lumipat lang sa {{mode}}",
     "onlyModeTip": "Baguhin ang mode nang hindi nag-a-arm. Walang mangyayari hangga't hindi naka-arm ang sasakyan.",
     "checks": {
+      "failing_zero": "Sinasabi ng sasakyan na hindi ito ma-arm ngayon",
       "failing_one": "{{count}} arming check ang bigo",
       "failing_other": "{{count}} na arming check ang bigo",
       "ok": "Walang iniulat na bigong arming check",

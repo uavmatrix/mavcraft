@@ -6182,6 +6182,7 @@
     "onlyMode": "Vain vaihda tilaan {{mode}}",
     "onlyModeTip": "Vaihda tila ilman armausta. Mitään ei tapahdu ennen kuin ajoneuvo on armattu.",
     "checks": {
+      "failing_zero": "Kulkuneuvo ilmoittaa, ettei sitä voi virittää juuri nyt",
       "failing_one": "{{count}} armauksen tarkistus epäonnistuu",
       "failing_other": "{{count}} armauksen tarkistusta epäonnistuu",
       "ok": "Ei epäonnistuvia armauksen tarkistuksia",

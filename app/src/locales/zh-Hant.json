@@ -6146,6 +6146,7 @@
     "onlyMode": "僅切換至 {{mode}}",
     "onlyModeTip": "不解鎖即變更模式。飛行器解鎖前不會有任何動作。",
     "checks": {
+      "failing_zero": "飛行器回報目前無法解鎖",
       "failing_other": "{{count}} 項解鎖檢查未通過",
       "ok": "未回報未通過的解鎖檢查",
       "unknown": "尚未回報解鎖檢查",

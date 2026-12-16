@@ -6151,6 +6151,7 @@
     "onlyMode": "Hanya beralih ke {{mode}}",
     "onlyModeTip": "Ubah mode tanpa arming. Tidak ada yang terjadi sampai wahana di-arm.",
     "checks": {
+      "failing_zero": "Wahana melaporkan bahwa saat ini tidak bisa di-arm",
       "failing_other": "{{count}} pemeriksaan arming gagal",
       "ok": "Tidak ada pemeriksaan arming yang gagal dilaporkan",
       "unknown": "Pemeriksaan arming belum dilaporkan",

@@ -91,6 +91,7 @@
   "search": "חיפוש בין {{count}} פרמטרים",
   "searchEmpty": "חיפוש פרמטרים",
   "reload": "קריאת הפרמטרים שוב",
+  "write_zero": "כתיבה",
   "write_one": "כתיבת שינוי אחד",
   "write_two": "כתיבת {{count}} שינויים",
   "write_other": "כתיבת {{count}} שינויים",

@@ -92,6 +92,7 @@
   "search": "Hledat v {{count}} parametrech",
   "searchEmpty": "Hledat parametry",
   "reload": "Znovu načíst parametry",
+  "write_zero": "Zapsat",
   "write_one": "Zapsat 1 změnu",
   "write_few": "Zapsat {{count}} změny",
   "write_many": "Zapsat {{count}} změn",

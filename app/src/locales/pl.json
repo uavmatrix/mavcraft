@@ -6308,6 +6308,7 @@
     "onlyMode": "Tylko przełącz na {{mode}}",
     "onlyModeTip": "Zmień tryb bez uzbrajania. Nic się nie stanie, dopóki pojazd nie zostanie uzbrojony.",
     "checks": {
+      "failing_zero": "Pojazd zgłasza, że nie może się teraz uzbroić",
       "failing_one": "{{count}} kontrola uzbrojenia nie przechodzi",
       "failing_few": "{{count}} kontrole uzbrojenia nie przechodzą",
       "failing_many": "{{count}} kontroli uzbrojenia nie przechodzi",

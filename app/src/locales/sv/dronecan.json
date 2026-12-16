@@ -90,6 +90,7 @@
   "search": "Sök bland {{count}} parametrar",
   "searchEmpty": "Sök parametrar",
   "reload": "Läs parametrarna igen",
+  "write_zero": "Skriv",
   "write_one": "Skriv 1 ändring",
   "write_other": "Skriv {{count}} ändringar",
   "written_one": "1 nodparameter skriven",

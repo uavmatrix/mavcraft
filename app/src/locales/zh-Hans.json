@@ -6146,6 +6146,7 @@
     "onlyMode": "仅切换到 {{mode}}",
     "onlyModeTip": "在不解锁的情况下更改模式。飞行器解锁前不会有任何动作。",
     "checks": {
+      "failing_zero": "飞行器报告当前无法解锁",
       "failing_other": "{{count}} 项解锁检查未通过",
       "ok": "飞行器未报告未通过的解锁检查",
       "unknown": "尚未报告解锁检查结果",

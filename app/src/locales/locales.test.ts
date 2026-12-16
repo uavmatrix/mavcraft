@@ -96,6 +96,8 @@ function requiredKeys(code: string): Map<string, string> {
     if (groups.has(base)) continue;
     groups.add(base);
     for (const c of cats) need.set(`${base}_${c}`, en.has(`${base}_${c}`) ? `${base}_${c}` : `${base}_other`);
+    // i18next uses _zero for count 0 in every language, so an English _zero text needs a translation too.
+    if (en.has(`${base}_zero`)) need.set(`${base}_zero`, `${base}_zero`);
   }
   return need;
 }

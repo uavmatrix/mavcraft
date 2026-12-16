@@ -6151,6 +6151,7 @@
     "onlyMode": "Tukar kepada {{mode}} sahaja",
     "onlyModeTip": "Tukar mod tanpa bersenjata. Tiada apa berlaku sehingga kenderaan bersenjata.",
     "checks": {
+      "failing_zero": "Kenderaan melaporkan ia tidak boleh di-arm sekarang",
       "failing_other": "{{count}} semakan persenjataan gagal",
       "ok": "Tiada semakan persenjataan gagal dilaporkan",
       "unknown": "Semakan persenjataan belum dilaporkan",

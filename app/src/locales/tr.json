@@ -6182,6 +6182,7 @@
     "onlyMode": "Yalnızca {{mode}} moduna geç",
     "onlyModeTip": "Modu silahlamadan değiştir. Araç silahlanana kadar hiçbir şey olmaz.",
     "checks": {
+      "failing_zero": "Araç şu anda arm edilemeyeceğini bildiriyor",
       "failing_one": "{{count}} silahlama kontrolü başarısız",
       "failing_other": "{{count}} silahlama kontrolü başarısız",
       "ok": "Başarısız silahlama kontrolü bildirilmedi",

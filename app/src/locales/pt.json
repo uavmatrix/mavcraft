@@ -6245,6 +6245,7 @@
     "onlyMode": "Apenas mudar para {{mode}}",
     "onlyModeTip": "Muda o modo sem armar. Nada acontece até o veículo ser armado.",
     "checks": {
+      "failing_zero": "O veículo informa que não pode ser armado agora",
       "failing_one": "{{count}} verificação de armamento falhando",
       "failing_many": "{{count}} verificações de armamento falhando",
       "failing_other": "{{count}} verificações de armamento falhando",
