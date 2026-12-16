@@ -139,7 +139,15 @@ export function placeSurvey(
   const after = rest.slice(at);
   const takeoff = s.takeoffReturn && !rest.some((it) => TAKEOFFS.has(it.command));
   const rtl = s.takeoffReturn && v.family !== "ground" && !after.some((it) => ENDS.has(it.command)) && !before.some((it, i) => i > 0 && ENDS.has(it.command));
-  const items = surveyItems(plan, s, v, { takeoff, rtl });
+  let items = surveyItems(plan, s, v, { takeoff, rtl });
+  // After waypoints the takeoff would come mid-route: it goes first, right after home.
+  const tk = takeoff && at > 0 && before.slice(1).some((it) => it.command >= 16 && it.command <= 95 && isNavWithPosition(it)) ? items.findIndex((it) => TAKEOFFS.has(it.command)) : -1;
+  if (tk >= 0) {
+    const row = items[tk];
+    items = items.filter((_, i) => i !== tk);
+    const next = renumber([before[0], row, ...before.slice(1), ...items, ...after]);
+    return { mission: next, block: { start: at + 1, rows: JSON.stringify(next.slice(at + 1, at + 1 + items.length).map(strip)) }, plan };
+  }
   const next = renumber([...before, ...items, ...after]);
   return { mission: next, block: { start: at, rows: JSON.stringify(next.slice(at, at + items.length).map(strip)) }, plan };
 }

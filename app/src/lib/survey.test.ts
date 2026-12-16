@@ -226,9 +226,28 @@ describe("placing in the mission", () => {
     const r = placeSurvey(m, shape, S({ takeoffReturn: true }), vehicle("ap-copter"), null, []);
     expect(r.mission.filter((i) => i.command === 20)).toHaveLength(1);
     expect(r.mission[r.mission.length - 1].command).toBe(20);
-    // There was no takeoff, so one is added at the start of the survey.
-    expect(r.mission[2].command).toBe(22);
+    // A waypoint flies first: the takeoff goes right after home, not mid-route.
+    expect(r.mission[1].command).toBe(22);
+    expect(r.mission.filter((i) => i.command === 22)).toHaveLength(1);
+    expect(r.mission[r.block.start - 1].command).not.toBe(22);
+    expect(JSON.parse(r.block.rows).some((i: { command: number }) => i.command === 22)).toBe(false);
     expect(r.mission.map((i) => i.seq)).toEqual(r.mission.map((_, i) => i));
+  });
+
+  it("adds the takeoff when the survey is the first thing flown", () => {
+    const r = placeSurvey([home], shape, S({ takeoffReturn: true }), vehicle("ap-copter"), null, []);
+    expect(r.mission[1].command).toBe(22);
+    expect(r.mission.filter((i) => i.command === 22)).toHaveLength(1);
+    // Before an existing waypoint, the survey is still first.
+    const m = [home, { ...wp(0, 0), x: HOME.lat + 0.0001, y: HOME.lon }];
+    const first = placeSurvey(m, shape, S({ takeoffReturn: true }), vehicle("ap-copter"), null, [0]);
+    expect(first.mission[1].command).toBe(22);
+    // A positioned setup row (ROI, set home) isn't flown: the survey's takeoff stays its first row.
+    const roi = { ...wp(0, 0), command: 195, x: HOME.lat + 0.0001, y: HOME.lon };
+    const setup = placeSurvey([home, roi], shape, S({ takeoffReturn: true }), vehicle("ap-copter"), null, []);
+    expect(setup.mission[1].command).toBe(195);
+    expect(setup.mission[2].command).toBe(22);
+    expect(setup.block.start).toBe(2);
   });
 
   it("updates its own rows in place, and inserts anew once they were edited", () => {
