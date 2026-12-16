@@ -783,6 +783,24 @@ pub(crate) fn euler(q: [f32; 4]) -> Option<(f32, f32, f32)> {
     Some((roll.to_degrees(), pitch.to_degrees(), yaw.to_degrees()))
 }
 
+/// The streams to ask for once the search is done, as (component, message
+/// id, interval µs): each v2 gimbal's attitude and manager status, and
+/// MOUNT_STATUS from the autopilot only for a mount that doesn't speak the
+/// gimbal v2 protocol. ArduPilot 4.4+ has no MOUNT_STATUS any more and
+/// answers a request for it with "No ap_message for mavlink id (158)" in the
+/// pilot's messages on every connect.
+fn stream_requests(gimbals: &[u8], fb: &Fallback, autopilot: u8) -> Vec<(u8, f32, f32)> {
+    let mut out = Vec::new();
+    for &comp in gimbals {
+        out.push((comp, MSG_GIMBAL_DEVICE_ATTITUDE_STATUS, 100_000.0));
+        out.push((comp, MSG_GIMBAL_MANAGER_STATUS, 1_000_000.0));
+    }
+    if gimbals.is_empty() && fb.mount_v1() {
+        out.push((autopilot, MSG_MOUNT_STATUS, 200_000.0));
+    }
+    out
+}
+
 fn text(b: &[u8]) -> String {
     let end = b.iter().position(|c| *c == 0).unwrap_or(b.len());
     String::from_utf8_lossy(&b[..end]).trim().to_string()
@@ -914,17 +932,9 @@ impl Gcs {
                 )
             };
             // Where the gimbals point, at a rate fit for the sliders.
-            let v2 = !gimbals.is_empty();
-            for comp in gimbals {
-                me.message_interval(comp, MSG_GIMBAL_DEVICE_ATTITUDE_STATUS, 100_000.0);
-                me.message_interval(comp, MSG_GIMBAL_MANAGER_STATUS, 1_000_000.0);
-            }
-            // MOUNT_STATUS only for a mount that doesn't speak the gimbal v2
-            // protocol: ArduPilot 4.4+ has no MOUNT_STATUS any more and
-            // answers the request with "No ap_message for mavlink id (158)"
-            // in the pilot's messages on every connect.
-            if !v2 && me.fallback().mount_v1() {
-                me.message_interval(me.target().1, MSG_MOUNT_STATUS, 200_000.0);
+            let autopilot = me.target().1;
+            for (comp, msg, us) in stream_requests(&gimbals, &me.fallback(), autopilot) {
+                me.message_interval(comp, msg, us);
             }
             for comp in cameras {
                 me.request_message(comp, MSG_CAMERA_SETTINGS);
@@ -1648,6 +1658,26 @@ mod tests {
                 "MNT_MODE_IN {mode}"
             );
         }
+    }
+
+    #[test]
+    fn mount_status_is_only_asked_for_without_a_v2_gimbal() {
+        let fb = Fallback {
+            firmware: Firmware::ArduPilot,
+            mount: Some(1.0),
+            ..no_fallback()
+        };
+        let ids = |r: Vec<(u8, f32, f32)>| {
+            r.into_iter()
+                .map(|(c, m, _)| (c, m as u32))
+                .collect::<Vec<_>>()
+        };
+        // A mount that answered the gimbal manager search: v2 streams only, no 158.
+        assert_eq!(ids(stream_requests(&[1], &fb, 1)), vec![(1, 285), (1, 281)]);
+        // The same mount parameters and no v2 manager: the v1 fallback.
+        assert_eq!(ids(stream_requests(&[], &fb, 1)), vec![(1, 158)]);
+        // No mount at all: nothing.
+        assert!(stream_requests(&[], &no_fallback(), 1).is_empty());
     }
 
     #[test]
