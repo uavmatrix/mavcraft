@@ -537,7 +537,9 @@ impl Gcs {
     fn replay_message(&self, r: &Replay, t_us: u64, sysid: u8, hdr: MavHeader, msg: MavMessage) {
         if hdr.system_id as u8 == sysid {
             match &msg {
-                MavMessage::HEARTBEAT(_) => {
+                // The autopilot's own: a companion or gimbal heartbeat on the
+                // same system id doesn't keep a lost vehicle "linked".
+                MavMessage::HEARTBEAT(_) if hdr.component_id == r.info.lock().unwrap().compid => {
                     r.last_hb_us.store(t_us, Ordering::Relaxed);
                     r.real_hb_us.store(t_us, Ordering::Relaxed);
                     r.on_hl.store(false, Ordering::Relaxed);
