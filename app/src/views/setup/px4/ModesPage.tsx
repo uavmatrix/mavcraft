@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp, useVehicle } from "../../../lib/store";
-import { px4ModeSlot, PX4_SLOT_MODES } from "../../../lib/px4";
+import { px4ModeSlot, px4SlotModes, usePx4Meta } from "../../../lib/px4";
 import { ParamSelect, SectionTitle } from "../../../components/ParamControls";
 import { Lead, useLiveFrame } from "../common";
 import { MetaParam, useChannelOptions, usePx4MetaLoaded } from "./MetaParam";
@@ -15,7 +15,12 @@ export function Px4ModesPage() {
   const ch = params.RC_MAP_FLTMODE?.value ?? 0;
   const mode = useVehicle((v) => v.mode, "");
   const channels = useChannelOptions();
-  const opts = PX4_SLOT_MODES.map((m) => ({ v: m.v, label: m.mode ? t(`mode.${m.mode}`, { defaultValue: m.mode }) : t("setup.px4.unassigned") }));
+  // The modes this vehicle's firmware has (its own metadata when it served it).
+  const slotValues = usePx4Meta((s) => s.params?.COM_FLTMODE1?.v);
+  const opts = px4SlotModes(slotValues).map((m) => ({
+    v: m.v,
+    label: m.mode ? t(`mode.${m.mode}`, { defaultValue: m.label ?? m.mode }) : m.v === -1 ? t("setup.px4.unassigned") : (m.label ?? String(m.v)),
+  }));
   const min = params[`RC${ch}_MIN`]?.value ?? 1000;
   const max = params[`RC${ch}_MAX`]?.value ?? 2000;
   const rev = (params[`RC${ch}_REV`]?.value ?? 1) < 0;

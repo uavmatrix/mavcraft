@@ -792,6 +792,15 @@ export interface HealthStatus {
   lost: number;
 }
 
+/** A vehicle's own parameter metadata (PX4 serves it over MAVFTP). */
+export interface VehicleParamMeta {
+  /** Firmware version from AUTOPILOT_VERSION, e.g. "1.16.0". */
+  version: string | null;
+  crc: number | null;
+  /** JSON object: parameter name to `ParamMeta` (lib/px4.ts). */
+  params: string;
+}
+
 export interface FlightMode {
   custom_mode: number;
   name: string;
@@ -1683,6 +1692,8 @@ export const core = {
   statusMessages: () => invoke<StatusText[]>("status_messages"),
   healthStatus: () => invoke<HealthStatus>("health_status"),
   runPrearmChecks: () => invoke<void>("run_prearm_checks"),
+  /** The vehicle's own parameter metadata; `expect` names the vehicle it is for. */
+  vehicleParamMeta: (expect: number) => invoke<VehicleParamMeta>("vehicle_param_meta", { expect }),
   arm: (arm: boolean, force = false) => invoke<void>("arm", { arm, force }),
   flightModes: () => invoke<FlightMode[]>("flight_modes"),
   vehicleProfile: () => invoke<VehicleProfile>("vehicle_profile"),

@@ -1,0 +1,246 @@
+{
+ "parameters": [
+  {
+   "category": "Standard",
+   "decimalPlaces": 2,
+   "default": 0.15,
+   "group": "Battery Calibration",
+   "increment": 0.01,
+   "longDesc": "Sets the threshold when the battery will be reported as low. This has to be higher than the critical threshold.",
+   "max": 0.5,
+   "min": 0.12,
+   "name": "BAT_LOW_THR",
+   "shortDesc": "Low threshold",
+   "type": "Float",
+   "units": "norm"
+  },
+  {
+   "category": "Developer",
+   "default": 22027,
+   "group": "Circuit Breaker",
+   "longDesc": "Setting this parameter to 22027 will disable IO safety. WARNING: ENABLING THIS CIRCUIT BREAKER IS AT OWN RISK",
+   "max": 22027,
+   "min": 0,
+   "name": "CBRK_IO_SAFETY",
+   "shortDesc": "Circuit breaker for IO safety",
+   "type": "Int32"
+  },
+  {
+   "category": "Standard",
+   "default": -1,
+   "group": "Commander",
+   "longDesc": "If the main switch channel is in this range the selected flight mode will be applied.",
+   "name": "COM_FLTMODE1",
+   "shortDesc": "Mode slot 1",
+   "type": "Int32",
+   "values": [
+    {
+     "description": "Unassigned",
+     "value": -1
+    },
+    {
+     "description": "Manual",
+     "value": 0
+    },
+    {
+     "description": "Altitude",
+     "value": 1
+    },
+    {
+     "description": "Position",
+     "value": 2
+    },
+    {
+     "description": "Mission",
+     "value": 3
+    },
+    {
+     "description": "Hold",
+     "value": 4
+    },
+    {
+     "description": "Return",
+     "value": 5
+    },
+    {
+     "description": "Acro",
+     "value": 6
+    },
+    {
+     "description": "Offboard",
+     "value": 7
+    },
+    {
+     "description": "Stabilized",
+     "value": 8
+    },
+    {
+     "description": "Position Slow",
+     "value": 9
+    },
+    {
+     "description": "Takeoff",
+     "value": 10
+    },
+    {
+     "description": "Land",
+     "value": 11
+    },
+    {
+     "description": "Follow Me",
+     "value": 12
+    },
+    {
+     "description": "Precision Land",
+     "value": 13
+    },
+    {
+     "description": "External Mode 1",
+     "value": 100
+    },
+    {
+     "description": "External Mode 2",
+     "value": 101
+    },
+    {
+     "description": "External Mode 3",
+     "value": 102
+    },
+    {
+     "description": "External Mode 4",
+     "value": 103
+    },
+    {
+     "description": "External Mode 5",
+     "value": 104
+    },
+    {
+     "description": "External Mode 6",
+     "value": 105
+    },
+    {
+     "description": "External Mode 7",
+     "value": 106
+    },
+    {
+     "description": "External Mode 8",
+     "value": 107
+    }
+   ]
+  },
+  {
+   "category": "Standard",
+   "default": 0,
+   "group": "Commander",
+   "longDesc": "Action the system takes at critical battery. See also BAT_CRIT_THR and BAT_EMERGEN_THR for definition of battery states.",
+   "name": "COM_LOW_BAT_ACT",
+   "shortDesc": "Battery failsafe mode",
+   "type": "Int32",
+   "values": [
+    {
+     "description": "Warning",
+     "value": 0
+    },
+    {
+     "description": "Land mode",
+     "value": 2
+    },
+    {
+     "description": "Return at critical level, land at emergency level",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "bitmask": [
+    {
+     "description": "Mission",
+     "index": 0
+    },
+    {
+     "description": "Hold",
+     "index": 1
+    },
+    {
+     "description": "Offboard",
+     "index": 2
+    }
+   ],
+   "category": "Standard",
+   "default": 0,
+   "group": "Commander",
+   "longDesc": "Specify modes in which RC loss is ignored and the failsafe action not triggered.",
+   "max": 7,
+   "min": 0,
+   "name": "COM_RCL_EXCEPT",
+   "shortDesc": "RC loss exceptions",
+   "type": "Int32"
+  },
+  {
+   "category": "Standard",
+   "default": 1,
+   "group": "EKF2",
+   "name": "EKF2_EN",
+   "shortDesc": "EKF2 enable",
+   "type": "Int32",
+   "values": [
+    {
+     "description": "Disabled",
+     "value": 0
+    },
+    {
+     "description": "Enabled",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "category": "Standard",
+   "default": 1.0,
+   "group": "Radio Calibration",
+   "longDesc": "Set to -1 to reverse channel.",
+   "max": 1.0,
+   "min": -1.0,
+   "name": "RC1_REV",
+   "shortDesc": "RC channel 1 reverse",
+   "type": "Float",
+   "values": [
+    {
+     "description": "Reverse",
+     "value": -1.0
+    },
+    {
+     "description": "Normal",
+     "value": 1.0
+    }
+   ]
+  },
+  {
+   "category": "Standard",
+   "default": 0,
+   "group": "Sensors",
+   "longDesc": "This parameter defines the rotation of the FMU board relative to the platform.",
+   "max": 40,
+   "min": -1,
+   "name": "SENS_BOARD_ROT",
+   "rebootRequired": true,
+   "shortDesc": "Board rotation",
+   "type": "Int32",
+   "values": [
+    {
+     "description": "No rotation",
+     "value": 0
+    },
+    {
+     "description": "Yaw 45°",
+     "value": 1
+    },
+    {
+     "description": "Yaw 90°",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "version": 1
+}

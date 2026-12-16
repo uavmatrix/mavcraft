@@ -573,6 +573,16 @@ fn health_status(state: State<'_, AppState>) -> mavcraft_core::gcs::HealthStatus
     state.gcs.health_status()
 }
 
+/// The shown vehicle's own parameter metadata (PX4 serves it over MAVFTP),
+/// so Setup offers what its firmware has. Errors when it serves none.
+#[tauri::command]
+async fn vehicle_param_meta(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+) -> CmdResult<mavcraft_core::gcs::VehicleParamMeta> {
+    blocking_for(&state.gcs, expect, |g| g.vehicle_param_meta()).await
+}
+
 /// Ask the vehicle to run its arming checks and report them now.
 #[tauri::command]
 fn run_prearm_checks(state: State<'_, AppState>) -> CmdResult<()> {
@@ -2481,6 +2491,7 @@ pub fn run() {
             video_detect,
             status_messages,
             health_status,
+            vehicle_param_meta,
             run_prearm_checks,
             param_defaults,
             mav_fields,

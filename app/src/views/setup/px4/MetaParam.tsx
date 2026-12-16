@@ -6,10 +6,10 @@ import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp } from "../../../lib/store";
-import { enumOptions, loadPx4Meta, unitLabel, usePx4Meta } from "../../../lib/px4";
+import { enumOptions, loadPx4Meta, px4ChannelValues, unitLabel, usePx4Meta } from "../../../lib/px4";
 import { ParamNumber, ParamSelect, ParamSeg, Row, useParam } from "../../../components/ParamControls";
 
-/** Load PX4 metadata when a PX4 page mounts. */
+/** Load PX4 metadata when a PX4 page mounts (the vehicle's own when it serves it). */
 export function usePx4MetaLoaded() {
   useEffect(() => void loadPx4Meta(), []);
   return usePx4Meta((s) => s.params !== null);
@@ -102,10 +102,12 @@ function BitmaskRow({ name, label, help, bits, value }: { name: string; label: s
   );
 }
 
-/** RC channel options 0 (unassigned) .. 18 for PX4's RC_MAP_* parameters. */
+/** RC channel options, 0 (unassigned) and the channels the vehicle's
+ *  RC_MAP_FLTMODE metadata lists (1..18 without it), for PX4's RC_MAP_* parameters. */
 export function useChannelOptions() {
   const { t } = useTranslation();
-  return [{ v: 0, label: t("setup.px4.unassigned") }, ...Array.from({ length: 18 }, (_, i) => ({ v: i + 1, label: t("setup.channel", { n: i + 1 }) }))];
+  const meta = usePx4Meta((s) => s.params?.RC_MAP_FLTMODE);
+  return px4ChannelValues(meta).map((v) => ({ v, label: v === 0 ? t("setup.px4.unassigned") : t("setup.channel", { n: v }) }));
 }
 
 /** Whether the vehicle has every one of these parameters. */
