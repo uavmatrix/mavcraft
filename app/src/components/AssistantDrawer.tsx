@@ -33,14 +33,14 @@ export function AssistantDrawer() {
   useEffect(() => {
     if (picked === null && !ok) useAiTab.setState({ tab: "settings" });
   }, [picked, ok]);
-  // A key was just saved, or the switch turned on, and it is ready: go to Chat.
-  const keySaved = !!keys[prefs.provider];
-  const was = useRef({ keySaved, enabled: prefs.enabled });
+  // The switch was just turned on and it is ready: go to Chat. (Saving a key
+  // does the same, in saveKey; a provider switch or a key state loading later
+  // doesn't.)
+  const wasOn = useRef(prefs.enabled);
   useEffect(() => {
-    const turnedOn = (keySaved && !was.current.keySaved) || (prefs.enabled && !was.current.enabled);
-    if (turnedOn && ok) useAiTab.setState({ tab: null });
-    was.current = { keySaved, enabled: prefs.enabled };
-  }, [keySaved, prefs.enabled, ok]);
+    if (prefs.enabled && !wasOn.current && ok) useAiTab.setState({ tab: null });
+    wasOn.current = prefs.enabled;
+  }, [prefs.enabled, ok]);
   const tab = picked ?? (ok ? "chat" : "settings");
   return (
     <div className="flex flex-col h-full" data-ai-tab={tab}>
