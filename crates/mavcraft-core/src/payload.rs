@@ -914,11 +914,16 @@ impl Gcs {
                 )
             };
             // Where the gimbals point, at a rate fit for the sliders.
+            let v2 = !gimbals.is_empty();
             for comp in gimbals {
                 me.message_interval(comp, MSG_GIMBAL_DEVICE_ATTITUDE_STATUS, 100_000.0);
                 me.message_interval(comp, MSG_GIMBAL_MANAGER_STATUS, 1_000_000.0);
             }
-            if me.fallback().mount_v1() {
+            // MOUNT_STATUS only for a mount that doesn't speak the gimbal v2
+            // protocol: ArduPilot 4.4+ has no MOUNT_STATUS any more and
+            // answers the request with "No ap_message for mavlink id (158)"
+            // in the pilot's messages on every connect.
+            if !v2 && me.fallback().mount_v1() {
                 me.message_interval(me.target().1, MSG_MOUNT_STATUS, 200_000.0);
             }
             for comp in cameras {
