@@ -240,7 +240,18 @@
     "px4LandDelayHelp": "−1 = kreisen, 0 = sofort landen",
     "px4RtlType": "Rückkehrweg",
     "noBattMonitor": "Kein Akkumonitor eingerichtet (BATT_MONITOR ist 0), daher hat das Fahrzeug keine Akku-Schwellen zum Einstellen. Schalte in Setup einen Monitor ein und lade dann die Parameter neu.",
-    "noBattParams": "Das Fahrzeug meldet keine Akku-Failsafe-Parameter."
+    "noBattParams": "Das Fahrzeug meldet keine Akku-Failsafe-Parameter.",
+    "shortAction": "Aktion kurzer Failsafe",
+    "shortTimeout": "Kurzer Failsafe nach",
+    "longAction": "Aktion langer Failsafe",
+    "longTimeout": "Langer Failsafe nach",
+    "roverAction": "Failsafe-Aktion",
+    "roverActionHelp": "Bei Funk- oder GCS-Verlust",
+    "roverTimeout": "Failsafe nach",
+    "planeGcsHelp": "Löst den langen Failsafe oben aus, nach dessen Verzögerung",
+    "planeRtlAltHelp": "Über Home; −1 behält die aktuelle Höhe",
+    "rtlRadius": "Kreisradius über Home",
+    "rtlRadiusHelp": "0 = WP_LOITER_RAD; negativ kreist gegen den Uhrzeigersinn"
   },
   "firmware": {
     "ardupilot": "ArduPilot",
