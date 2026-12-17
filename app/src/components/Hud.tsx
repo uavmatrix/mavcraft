@@ -15,7 +15,7 @@ import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred } from "../lib/canvasText";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
-import { ARC_DEFAULT, FIXED, LADDER_STEP, VALUE_PREFIX, currentHudVehicle, hudBoxes, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { ARC_DEFAULT, FIXED, LADDER_STEP, headingTapeW, VALUE_PREFIX, currentHudVehicle, hudBoxes, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
 import { useSynth } from "../lib/synthView";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { mapColor } from "../lib/videoOwner";
@@ -557,7 +557,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   c.shadowBlur = 3;
 
   // ----- heading tape ---------------------------------------------------------
-  const tapeW = Math.min(w * 0.62, 360 * s);
+  const tapeW = headingTapeW(w, s);
   const tapeY = 16 * s;
   const pxPerHdg = tapeW / 90;
   if (begin("heading")) {
