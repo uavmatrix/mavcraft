@@ -671,6 +671,8 @@ export interface SubTelemetry {
   has_cam_pitch: boolean;
   /** 0..1 */
   lights1: number;
+  /** Lights 1 drive an output (no servo on the lights function: false, and the buttons change nothing). */
+  has_lights1?: boolean | null;
   lights2: number;
   pilot_gain: number;
   tether_turns: number;
