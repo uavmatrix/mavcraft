@@ -211,7 +211,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       zIndexOffset: 1000,
     });
     if (!editable) vehicle.on("contextmenu", activeMenu).on("click", activeClick);
-    const fleet = editable ? null : fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : undefined);
+    // Plan shows the other vehicles too, without moving the view.
+    const fleet = fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : undefined, { still: editable });
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
     // Plan too: the same right-click menu, measuring and points of interest as Fly.

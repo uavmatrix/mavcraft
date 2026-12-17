@@ -224,18 +224,20 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         tag = tagText(named ? { ...t, named } : t, t.sysid, silent);
       }
       scene.updateVehicle(t, icon, t ? tag : "");
+      // The other vehicles on Plan too, as on the 2D Plan map.
+      if (fleetLive.rev !== lastFleet) {
+        lastFleet = fleetLive.rev;
+        scene.updateFleet(
+          useFleet.getState().vehicles,
+          t?.sysid ?? null,
+          (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
+          // No tags on Plan, as for the active vehicle and on the 2D Plan map.
+          (v) => (editable ? "" : tagText(v, t?.sysid)),
+        );
+      }
       if (!editable) {
         tools?.frame();
         extras?.frame();
-        if (fleetLive.rev !== lastFleet) {
-          lastFleet = fleetLive.rev;
-          scene.updateFleet(
-            useFleet.getState().vehicles,
-            t?.sysid ?? null,
-            (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
-            (v) => tagText(v, t?.sysid),
-          );
-        }
       }
       // ADS-B traffic on Plan too, as on the 2D Plan map.
       if (live.trafficRev !== lastTraffic) {
