@@ -55,7 +55,7 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
     const [net, cams] = await Promise.all([core.videoDetect(on), captureSources(false)]);
     const found = [...net, ...cams];
     const st = useApp.getState();
-    st.set({ videoSources: found });
+    st.set({ videoSources: withPlaying(found, st) });
     // Only video from the vehicle starts by itself: never a laptop's webcam.
     if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto) {
       showVideo(net[0].url);
@@ -68,6 +68,34 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
   } finally {
     useApp.getState().set({ videoDetecting: false });
   }
+}
+
+/** UDP ports the core listens on for video without a URL (`UDP_PORTS` in mavcraft-video's detect.rs). */
+const DETECT_UDP_PORTS = [5600, 5601, 5602];
+
+/**
+ * The sources just found, plus the ones that play now. A UDP port can't be
+ * probed while a stream here holds it, so a camera on screen (in the Fly
+ * panel, a card or its own window) would drop out of the list as soon as it
+ * played, taking its place chips and Stop with it. A camera found earlier
+ * keeps its row and place in the list; a stream on one of the probed ports
+ * (restored after a restart, say) gets one too.
+ */
+function withPlaying(found: VideoSource[], s: AppStore): VideoSource[] {
+  const playing = (url: string) => videoPlaces(url, s).length > 0;
+  const out: VideoSource[] = [];
+  for (const v of s.videoSources) {
+    const now = found.find((f) => f.url === v.url);
+    if (now) out.push(now);
+    else if (v.kind !== "capture" && playing(v.url)) out.push(v);
+  }
+  for (const f of found) if (!out.some((o) => o.url === f.url)) out.push(f);
+  for (const url of [...shownStreams(), ...s.detached]) {
+    if (out.some((o) => o.url === url)) continue;
+    const m = /^udp:\/\/0\.0\.0\.0:(\d+)$/.exec(url);
+    if (m && DETECT_UDP_PORTS.includes(Number(m[1]))) out.push({ url, kind: "udp", from: null });
+  }
+  return out;
 }
 
 /** Capture devices as sources. `ask`: may ask for camera access (a user's click). */
