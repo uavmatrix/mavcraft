@@ -2931,6 +2931,7 @@
     "my_gcs": "Le véhicule n'accepte la surcharge RC que depuis l'ID de station sol (SYSID_MYGCS)",
     "unknown_vehicle": "Ce véhicule ne fait pas partie de la flotte",
     "cancelled": "Annulé",
+    "log_gone": "Ce journal n'est plus sur le véhicule. Actualisez la liste.",
     "pair_while_armed": "Un véhicule de la flotte est armé. Confirmez pour appairer quand même",
     "pair_closed": "La fenêtre d'appairage est fermée. Appuyez d'abord sur Appairer",
     "sysid_clash": "Cet ID système est déjà dans la flotte",

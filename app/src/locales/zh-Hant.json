@@ -2885,6 +2885,7 @@
     "my_gcs": "載具只接受來自地面站系統 ID（SYSID_MYGCS）的 RC 覆寫",
     "unknown_vehicle": "該載具不在機群中",
     "cancelled": "已取消",
+    "log_gone": "此日誌已不在載具上。請重新整理清單。",
     "pair_while_armed": "機群中有載具已解鎖。請確認以仍然配對",
     "pair_closed": "配對視窗已關閉。請先按配對",
     "sysid_clash": "該系統 ID 已在機群中",

@@ -2887,6 +2887,7 @@
     "my_gcs": "Phương tiện chỉ chấp nhận RC override từ trạm mặt đất có ID (SYSID_MYGCS)",
     "unknown_vehicle": "Phương tiện đó không có trong đội bay",
     "cancelled": "Đã hủy",
+    "log_gone": "Nhật ký này không còn trên phương tiện. Hãy làm mới danh sách.",
     "pair_while_armed": "Có phương tiện trong đội đang arm. Xác nhận để vẫn ghép nối",
     "pair_closed": "Cửa sổ Ghép nối đã đóng. Hãy nhấn Ghép nối trước",
     "sysid_clash": "ID hệ thống đó đã có trong đội bay",

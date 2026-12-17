@@ -10,7 +10,7 @@ use std::time::Duration;
 use mavcraft_core::autopilot::Firmware;
 use mavcraft_core::ftp::Listing;
 use mavcraft_core::inspector::{BoardInfo as VehicleBoard, Inspector, InspectorSnapshot};
-use mavcraft_core::logs::{LandingWatch, LogEntry};
+use mavcraft_core::logs::{pick_logs, LandingWatch, LogEntry};
 use mavcraft_core::scripting::{self, AppletIndex, ScriptsListing};
 use mavcraft_core::{Gcs, LinkConfig};
 use mavcraft_firmware::bootloader::Bootloader;
@@ -607,14 +607,27 @@ pub async fn log_download(state: State<'_, ToolsState>, ids: Vec<u16>) -> CmdRes
     blocking(move || {
         let list = g.log_list().map_err(CmdError::from)?;
         let mut out = Vec::new();
-        for id in ids {
+        for pick in pick_logs(&list, &ids) {
             if cancel.load(Ordering::SeqCst) {
                 break;
             }
-            if let Some(e) = list.iter().find(|e| e.id == id) {
-                if let Some(p) = download_one(&g, &app, e, &dir, false, &cancel) {
-                    out.push(p);
+            match pick {
+                Ok(e) => {
+                    if let Some(p) = download_one(&g, &app, e, &dir, false, &cancel) {
+                        out.push(p);
+                    }
                 }
+                // Erased or renumbered since the list on screen was read:
+                // say so on its row instead of skipping it silently.
+                Err(id) => emit(
+                    &app,
+                    ToolsEvent::LogFailed {
+                        id,
+                        code: "log_gone".into(),
+                        detail: None,
+                        auto: false,
+                    },
+                ),
             }
         }
         Ok(out)

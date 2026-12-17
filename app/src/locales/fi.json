@@ -2900,6 +2900,7 @@
     "my_gcs": "Kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta (SYSID_MYGCS)",
     "unknown_vehicle": "Kulkuneuvoa ei ole laivastossa",
     "cancelled": "Peruttu",
+    "log_gone": "Tätä lokia ei ole enää kulkuneuvossa. Päivitä luettelo.",
     "pair_while_armed": "Laivaston kulkuneuvo on lukitsematon. Vahvista, jos haluat yhdistää silti",
     "pair_closed": "Yhdistysikkuna on suljettu. Paina ensin Yhdistä",
     "sysid_clash": "Tämä järjestelmätunnus on jo laivastossa",

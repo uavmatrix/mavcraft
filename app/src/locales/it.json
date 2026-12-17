@@ -2931,6 +2931,7 @@
     "my_gcs": "Il veicolo accetta l'override RC solo dalla stazione di terra con ID (SYSID_MYGCS)",
     "unknown_vehicle": "Quel veicolo non è nella flotta",
     "cancelled": "Annullato",
+    "log_gone": "Questo log non è più sul veicolo. Aggiorna l'elenco.",
     "pair_while_armed": "Un veicolo della flotta è armato. Conferma per associarlo comunque",
     "pair_closed": "La finestra di associazione è chiusa. Premi prima Associa",
     "sysid_clash": "Quell'ID di sistema è già nella flotta",

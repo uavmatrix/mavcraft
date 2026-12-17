@@ -2900,6 +2900,7 @@
     "my_gcs": "Tumatanggap lang ang sasakyan ng RC override mula sa ground station id (SYSID_MYGCS)",
     "unknown_vehicle": "Wala sa fleet ang sasakyang iyon",
     "cancelled": "Nakansela",
+    "log_gone": "Wala na sa sasakyan ang log na ito. I-refresh ang listahan.",
     "pair_while_armed": "Naka-arm ang isang fleet vehicle. Kumpirmahin para mag-pair pa rin",
     "pair_closed": "Sarado ang Pair window. Pindutin muna ang Pair",
     "sysid_clash": "Nasa fleet na ang system ID na iyon",

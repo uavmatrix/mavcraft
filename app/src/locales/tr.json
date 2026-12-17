@@ -2900,6 +2900,7 @@
     "my_gcs": "Araç yalnızca yer kontrol kimliği (SYSID_MYGCS) üzerinden RC geçersiz kılmayı kabul ediyor",
     "unknown_vehicle": "Bu araç filoda değil",
     "cancelled": "İptal edildi",
+    "log_gone": "Bu kayıt artık araçta değil. Listeyi yenileyin.",
     "pair_while_armed": "Bir filo aracının kilidi açık. Yine de eşleştirmek için onaylayın",
     "pair_closed": "Eşleştirme penceresi kapalı. Önce Eşleştir'e basın",
     "sysid_clash": "Bu sistem kimliği zaten filoda",

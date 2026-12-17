@@ -2899,6 +2899,7 @@
     "my_gcs": "Farkosten accepterar bara RC-override från markstations-id (SYSID_MYGCS)",
     "unknown_vehicle": "Den farkosten finns inte i flottan",
     "cancelled": "Avbruten",
+    "log_gone": "Loggen finns inte längre på farkosten. Uppdatera listan.",
     "pair_while_armed": "En flottfarkost är armerad. Bekräfta för att koppla ihop ändå",
     "pair_closed": "Kopplingsfönstret är stängt. Tryck på Koppla först",
     "sysid_clash": "Det systemid:t finns redan i flottan",

@@ -2931,6 +2931,7 @@
     "my_gcs": "O veículo aceita override de RC apenas da estação de controle com id (SYSID_MYGCS)",
     "unknown_vehicle": "Este veículo não está na frota",
     "cancelled": "Cancelado",
+    "log_gone": "Este log não está mais no veículo. Atualize a lista.",
     "pair_while_armed": "Um veículo da frota está armado. Confirme para parear mesmo assim",
     "pair_closed": "A janela de pareamento está fechada. Pressione Parear primeiro",
     "sysid_clash": "Este ID de sistema já está na frota",

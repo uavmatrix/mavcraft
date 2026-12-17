@@ -2931,6 +2931,7 @@
     "my_gcs": "El vehículo solo acepta el control RC desde el id de estación terrestre (SYSID_MYGCS)",
     "unknown_vehicle": "Ese vehículo no está en la flota",
     "cancelled": "Cancelado",
+    "log_gone": "Este registro ya no está en el vehículo. Actualice la lista.",
     "pair_while_armed": "Un vehículo de la flota está armado. Confirma para vincularlo de todos modos",
     "pair_closed": "La ventana de vinculación está cerrada. Pulsa Vincular primero",
     "sysid_clash": "Ese ID de sistema ya está en la flota",

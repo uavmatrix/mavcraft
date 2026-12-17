@@ -2885,6 +2885,7 @@
     "my_gcs": "该飞行器仅接受来自地面站 ID(SYSID_MYGCS)的遥控覆盖",
     "unknown_vehicle": "该飞行器不在机队中",
     "cancelled": "已取消",
+    "log_gone": "该日志已不在飞行器上。请刷新列表。",
     "pair_while_armed": "机队中有飞行器已解锁。确认后仍要配对",
     "pair_closed": "配对窗口已关闭。请先点击配对",
     "sysid_clash": "该系统 ID 已在机队中",

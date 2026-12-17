@@ -2900,6 +2900,7 @@
     "my_gcs": "The vehicle only accepts RC override from ground station id (SYSID_MYGCS)",
     "unknown_vehicle": "That vehicle is not in the fleet",
     "cancelled": "Cancelled",
+    "log_gone": "This log is no longer on the vehicle. Refresh the list.",
     "pair_while_armed": "A fleet vehicle is armed. Confirm to pair anyway",
     "pair_closed": "The Pair window is closed. Press Pair first",
     "sysid_clash": "That system ID is already in the fleet",

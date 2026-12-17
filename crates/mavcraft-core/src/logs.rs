@@ -65,6 +65,15 @@ impl LogEntry {
     }
 }
 
+/// The logs asked for by id, in that order, from the vehicle's current
+/// `list`: `Err(id)` for an id the vehicle no longer has (erased, or the list
+/// on screen is from before a reboot).
+pub fn pick_logs<'a>(list: &'a [LogEntry], ids: &[u16]) -> Vec<Result<&'a LogEntry, u16>> {
+    ids.iter()
+        .map(|&id| list.iter().find(|e| e.id == id).ok_or(id))
+        .collect()
+}
+
 /// Unix seconds to (year, month, day, hour, minute, second), UTC.
 pub fn civil(t: i64) -> (i64, u32, u32, u32, u32, u32) {
     let days = t.div_euclid(86_400);
@@ -311,6 +320,23 @@ impl LandingWatch {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn pick_logs_names_the_ids_that_are_gone() {
+        let e = |id| LogEntry {
+            id,
+            size: 10,
+            time_utc: 0,
+        };
+        let list = [e(1), e(2), e(5)];
+        let got: Vec<Result<u16, u16>> = pick_logs(&list, &[5, 3, 1])
+            .into_iter()
+            .map(|r| r.map(|e| e.id))
+            .collect();
+        assert_eq!(got, vec![Ok(5), Err(3), Ok(1)]);
+        assert!(pick_logs(&[], &[1]).iter().all(|r| r.is_err()));
+    }
+
     use super::*;
 
     #[test]

@@ -2900,6 +2900,7 @@
     "my_gcs": "Het voertuig accepteert RC-override alleen van grondstation-ID (SYSID_MYGCS)",
     "unknown_vehicle": "Dat voertuig zit niet in de vloot",
     "cancelled": "Geannuleerd",
+    "log_gone": "Dit log staat niet meer op het voertuig. Vernieuw de lijst.",
     "pair_while_armed": "Een vlootvoertuig is gescherpt. Bevestig om toch te koppelen",
     "pair_closed": "Het koppelvenster is gesloten. Druk eerst op Koppelen",
     "sysid_clash": "Die systeem-ID zit al in de vloot",

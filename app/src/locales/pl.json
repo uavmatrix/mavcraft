@@ -2962,6 +2962,7 @@
     "my_gcs": "Pojazd akceptuje nadpisanie RC tylko od stacji naziemnej o ID (SYSID_MYGCS)",
     "unknown_vehicle": "Tego pojazdu nie ma we flocie",
     "cancelled": "Anulowano",
+    "log_gone": "Tego logu nie ma już na pojeździe. Odśwież listę.",
     "pair_while_armed": "Pojazd floty jest uzbrojony. Potwierdź, aby mimo to sparować",
     "pair_closed": "Okno parowania jest zamknięte. Najpierw naciśnij Paruj",
     "sysid_clash": "Ten identyfikator systemu jest już we flocie",

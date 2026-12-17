@@ -2887,6 +2887,7 @@
     "my_gcs": "Kendaraan hanya menerima RC override dari ID stasiun darat (SYSID_MYGCS)",
     "unknown_vehicle": "Kendaraan itu tidak ada di armada",
     "cancelled": "Dibatalkan",
+    "log_gone": "Log ini sudah tidak ada di kendaraan. Muat ulang daftarnya.",
     "pair_while_armed": "Kendaraan armada sedang armed. Konfirmasi untuk tetap memasangkan",
     "pair_closed": "Jendela Pair sudah ditutup. Tekan Pair terlebih dahulu",
     "sysid_clash": "ID sistem itu sudah ada di armada",

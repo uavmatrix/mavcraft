@@ -2961,6 +2961,7 @@
     "my_gcs": "Vozidlo přijímá RC přepisování jen od pozemní stanice s id (SYSID_MYGCS)",
     "unknown_vehicle": "Toto vozidlo není v flotile",
     "cancelled": "Zrušeno",
+    "log_gone": "Tento log už ve vozidle není. Obnovte seznam.",
     "pair_while_armed": "Vozidlo z flotily je zbrojené. Potvrďte pro spárování i tak",
     "pair_closed": "Okno Párovat je zavřené. Nejdřív stiskněte Párovat",
     "sysid_clash": "Toto ID systému už je ve flotile",

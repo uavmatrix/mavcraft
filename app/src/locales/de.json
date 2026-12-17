@@ -2900,6 +2900,7 @@
     "my_gcs": "Das Fahrzeug akzeptiert RC-Override nur von der Bodenstation mit ID (SYSID_MYGCS)",
     "unknown_vehicle": "Dieses Fahrzeug ist nicht in der Flotte",
     "cancelled": "Abgebrochen",
+    "log_gone": "Dieses Log ist nicht mehr auf dem Fahrzeug. Aktualisieren Sie die Liste.",
     "pair_while_armed": "Ein Flottenfahrzeug ist scharf. Bestätige, um trotzdem zu koppeln",
     "pair_closed": "Das Fenster Koppeln ist geschlossen. Drücke zuerst Koppeln",
     "sysid_clash": "Diese System-ID ist bereits in der Flotte",

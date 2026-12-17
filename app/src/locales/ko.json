@@ -2887,6 +2887,7 @@
     "my_gcs": "기체는 SYSID_MYGCS에 지정된 지상국 ID에서만 RC 오버라이드를 받습니다",
     "unknown_vehicle": "그 기체는 편대에 없습니다",
     "cancelled": "취소됨",
+    "log_gone": "이 로그는 더 이상 기체에 없습니다. 목록을 새로 고치세요.",
     "pair_while_armed": "편대 기체 하나가 무장되어 있습니다. 그래도 페어링하려면 확인하세요",
     "pair_closed": "페어링 창이 닫혀 있습니다. 먼저 페어링을 누르세요",
     "sysid_clash": "그 시스템 ID는 이미 편대에 있습니다",

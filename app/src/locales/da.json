@@ -2899,6 +2899,7 @@
     "my_gcs": "Fartøjet accepterer kun RC-override fra jordstations-id (SYSID_MYGCS)",
     "unknown_vehicle": "Det fartøj er ikke i flåden",
     "cancelled": "Annulleret",
+    "log_gone": "Denne log findes ikke længere på fartøjet. Opdater listen.",
     "pair_while_armed": "Et flådefartøj er armeret. Bekræft for at parre alligevel",
     "pair_closed": "Parvinduet er lukket. Tryk på Par først",
     "sysid_clash": "Det system-ID findes allerede i flåden",
