@@ -692,16 +692,35 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   }
   // Arm state under the horizon centre
   if (begin("arm")) {
+    const armText = tel.armed ? L.armed : L.disarmed;
+    // Pre-arm checks, while disarmed (only when the autopilot reports the bit).
+    const prearm = on("prearm") && !tel.armed && tel.sensors_present & PREARM_BIT ? (tel.sensors_health & PREARM_BIT) !== 0 : null;
+    // The pitch ladder runs behind this text (its -10° line sits on the
+    // second line when level): a dark plate keeps it readable, unless the
+    // layout gives the element a plate of its own.
+    if (lay.els.arm?.bg === undefined) {
+      c.font = sans(12, 700);
+      let tw = c.measureText(armText).width;
+      if (prearm !== null) {
+        c.font = sans(10, 600);
+        tw = Math.max(tw, c.measureText(prearm ? L.prearmOk : L.prearmBad).width);
+      }
+      c.save();
+      c.shadowBlur = 0;
+      c.fillStyle = "rgba(8,8,10,0.72)";
+      c.beginPath();
+      c.roundRect(cx - tw / 2 - 5 * s, cy + 31 * s, tw + 10 * s, (prearm !== null ? 29 : 15) * s, 4 * s);
+      c.fill();
+      c.restore();
+    }
     c.font = sans(12, 700);
     c.textAlign = "center";
     c.fillStyle = tel.armed ? RED : GREEN;
-    c.fillText(tel.armed ? L.armed : L.disarmed, cx, cy + 42 * s);
-    // Pre-arm checks, while disarmed (only when the autopilot reports the bit).
-    if (on("prearm") && !tel.armed && tel.sensors_present & PREARM_BIT) {
-      const ok = (tel.sensors_health & PREARM_BIT) !== 0;
+    c.fillText(armText, cx, cy + 42 * s);
+    if (prearm !== null) {
       c.font = sans(10, 600);
-      c.fillStyle = ok ? GREEN : YELLOW;
-      c.fillText(ok ? L.prearmOk : L.prearmBad, cx, cy + 56 * s);
+      c.fillStyle = prearm ? GREEN : YELLOW;
+      c.fillText(prearm ? L.prearmOk : L.prearmBad, cx, cy + 56 * s);
     }
     end();
   }
