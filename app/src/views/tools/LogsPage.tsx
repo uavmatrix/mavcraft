@@ -6,7 +6,7 @@ import { Check, Download, LineChart, RefreshCw, Trash2 } from "lucide-react";
 import { run } from "../../lib/actions";
 import { openLog } from "../../lib/review";
 import { refreshLibrary } from "../../lib/logLibrary";
-import { fmtBytes, frac, openTools, tools, useTools, type LogEntry } from "../../lib/tools";
+import { fmtBytes, frac, newestFirst, openTools, tools, useTools, type LogEntry } from "../../lib/tools";
 import { Bar, fmtTime, NeedVehicle, useHasVehicle } from "./common";
 import { useVehicle } from "../../lib/store";
 import { RemoteLogBar } from "./RemoteLogBar";
@@ -35,7 +35,7 @@ export function VehicleLogs() {
     if (mine !== req.current) return;
     setLoading(false);
     if (!l) return;
-    setList([...l].reverse()); // newest first
+    setList(newestFirst(l));
     const ids = new Set(l.map((x) => x.id));
     setSel((s) => new Set([...s].filter((id) => ids.has(id))));
   };
