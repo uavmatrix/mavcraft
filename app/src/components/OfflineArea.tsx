@@ -82,13 +82,13 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
       {!imported && (
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted flex-1">{t("map.offline.zooms")}</span>
-          <select className="input h-6 w-14 num text-xs" value={draft.minZoom} onChange={(e) => patch({ minZoom: Number(e.target.value) })}>
+          <select className="input h-6 w-16 num text-xs" value={draft.minZoom} onChange={(e) => patch({ minZoom: Number(e.target.value) })}>
             {ZOOMS.map((z) => (
               <option key={z}>{z}</option>
             ))}
           </select>
           <span className="text-dim">–</span>
-          <select className="input h-6 w-14 num text-xs" value={draft.maxZoom} onChange={(e) => patch({ maxZoom: Number(e.target.value) })}>
+          <select className="input h-6 w-16 num text-xs" value={draft.maxZoom} onChange={(e) => patch({ maxZoom: Number(e.target.value) })}>
             {ZOOMS.map((z) => (
               <option key={z}>{z}</option>
             ))}
