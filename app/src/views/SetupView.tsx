@@ -187,8 +187,11 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
                     <span className="text-warn font-bold">!</span>
                   ) : null}
                 </span>
-                <span className="flex-1 min-w-0 truncate">{t(fw === "px4" ? `setup.px4.pages.${p}` : `setup.pages.${p}`, { defaultValue: t(`setup.pages.${p}`) })}</span>
-                {hint && <span className="ms-1 shrink-0 max-w-[84px] truncate text-[9.5px] text-dim group-hover:hidden">{hint}</span>}
+                {/* The page name keeps the row; a reason why it's unavailable goes under it, so neither is cut short. */}
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <span className="truncate">{t(fw === "px4" ? `setup.px4.pages.${p}` : `setup.pages.${p}`, { defaultValue: t(`setup.pages.${p}`) })}</span>
+                  {hint && <span className="truncate text-[9.5px] leading-tight text-dim">{hint}</span>}
+                </span>
                 <span className="w-5 shrink-0" aria-hidden />
               </button>
               <PopOutButton pageKey={`setup:${p}`} active={page === p} />
