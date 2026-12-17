@@ -42,7 +42,14 @@ pub struct H264Depacketizer {
     nals: Vec<Vec<u8>>,
     fu: Option<Vec<u8>>,
     ts: Option<u32>,
-    first_ts: Option<u32>,
+    /// RTP timestamp of the last frame sent and the time since the first one,
+    /// in 90 kHz ticks, unwrapped (see `frame_time`).
+    last_ts: Option<u32>,
+    elapsed: i64,
+    /// The latest frame time so far and the last step forward to it, for jumps
+    /// (`frame_time`).
+    latest: i64,
+    step: i64,
     last_seq: Option<u16>,
     damaged: bool,
     waiting_for_key: bool,
@@ -303,8 +310,7 @@ impl H264Depacketizer {
             data.extend_from_slice(&(n.len() as u32).to_be_bytes());
             data.extend_from_slice(n);
         }
-        let first = *self.first_ts.get_or_insert(ts);
-        let timestamp_us = (ts.wrapping_sub(first) as i64) * 1_000_000 / 90_000;
+        let timestamp_us = self.frame_time(ts) * 1_000_000 / 90_000;
         out.push(VideoEvent::Frame {
             key,
             timestamp_us,
@@ -312,6 +318,35 @@ impl H264Depacketizer {
         });
     }
 }
+
+impl H264Depacketizer {
+    /// Ticks since the first frame for RTP timestamp `ts`. Each step from the
+    /// last frame counts signed, so a frame stamped before the first one
+    /// (B-frames, packets reordered) comes out a little negative rather than
+    /// 13 hours ahead, and the 32-bit timestamp wrapping changes nothing. A
+    /// jump of more than `MAX_JUMP` (the sender restarted with a new random
+    /// timestamp base) counts as one frame, so playback and recording go on.
+    fn frame_time(&mut self, ts: u32) -> i64 {
+        if let Some(last) = self.last_ts {
+            let d = i64::from(ts.wrapping_sub(last) as i32);
+            if d.abs() > MAX_JUMP {
+                self.elapsed = self.latest + if self.step > 0 { self.step } else { 3_000 };
+            } else {
+                self.elapsed += d;
+            }
+            if self.elapsed > self.latest {
+                self.step = self.elapsed - self.latest;
+                self.latest = self.elapsed;
+            }
+        }
+        self.last_ts = Some(ts);
+        self.elapsed
+    }
+}
+
+/// A step between two frames' RTP timestamps longer than this (10 s at 90 kHz)
+/// is a new timestamp base, not time passing.
+const MAX_JUMP: i64 = 900_000;
 
 /// Returns (header length, marker, sequence, timestamp).
 fn parse_rtp(p: &[u8]) -> Option<(usize, bool, u16, u32)> {
@@ -947,6 +982,40 @@ mod tests {
         ev.iter()
             .filter(|e| matches!(e, VideoEvent::Frame { .. }))
             .count()
+    }
+
+    fn times(ev: &[VideoEvent]) -> Vec<i64> {
+        ev.iter()
+            .filter_map(|e| match e {
+                VideoEvent::Frame { timestamp_us, .. } => Some(*timestamp_us),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn frame_times_before_the_first_wrap_and_jump() {
+        // playing() showed a keyframe at RTP time 1000.
+        let mut d = playing();
+        // A B-frame stamped one frame before the first: slightly negative, not 13 h.
+        assert_eq!(
+            times(&d.push(&rtp(3, 1000u32.wrapping_sub(3000), true, &[0x41, 1]))),
+            [-33_333]
+        );
+        assert_eq!(times(&d.push(&rtp(4, 4000, true, &[0x41, 2]))), [33_333]);
+        // The 32-bit RTP clock wrapping goes on counting forward.
+        let mut w = H264Depacketizer::new();
+        w.frame_time(u32::MAX - 1499);
+        assert_eq!(w.frame_time(1500), 3_000);
+        // A sender restart with a new random base counts as one frame step.
+        assert_eq!(
+            times(&d.push(&rtp(5, 2_000_000_000, true, &[0x41, 3]))),
+            [66_666]
+        );
+        assert_eq!(
+            times(&d.push(&rtp(6, 2_000_003_000, true, &[0x41, 4]))),
+            [100_000]
+        );
     }
 
     #[test]

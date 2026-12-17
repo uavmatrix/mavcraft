@@ -18,6 +18,8 @@
   },
   "homeAuto": "Käytä dronen kotipistettä",
   "homeAutoHint": "Unohda valittu paikka: aloita yhdistetyn dronen kotipisteestä tai viimeksi yhdistetyn kotipisteestä",
+  "homeAutoTown": "Käytä oletuspaikkaa",
+  "homeAutoTownHint": "Unohda valittu paikka: aloita oletuspaikasta, kunnes drooni on yhdistetty",
   "pin": "Simulaattorin koti · vedä minua",
   "vehicle": "Ajoneuvo",
   "class": {

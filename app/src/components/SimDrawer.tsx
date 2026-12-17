@@ -12,6 +12,7 @@ import {
   SIM_CLASSES,
   SIM_SPEEDS,
   autoSimHome,
+  autoSimHomeFrom,
   classAvailable,
   framesOf,
   progressText,
@@ -59,6 +60,8 @@ export function SimDrawer() {
   // Re-render when the automatic home moves (the drone's home arrives); a string so telemetry ticks don't.
   const homeKey = useApp(() => JSON.stringify(simHome()));
   const home = useMemo(() => JSON.parse(homeKey) as ReturnType<typeof simHome>, [homeKey]);
+  // With no drone connected now or before, forgetting the picked spot goes back to the default spot, not a drone's home.
+  const autoFrom = useApp(() => autoSimHomeFrom());
   const prebuilt = !!info && info.programs.length > 0;
   const canStart = !!info && classAvailable(info, cls, p.useBinary) && (!p.useBinary || p.binary.trim() !== "");
   const pickClass = (c: SimClass) => {
@@ -79,8 +82,8 @@ export function SimDrawer() {
           <div className="text-[11px] mt-0.5 flex items-center gap-1.5 flex-wrap" data-testid="sim-home-from">
             <span className="text-muted">{t(`sim.homeFrom.${home.from}`)}</span>
             {(home.from === "picked" || home.from === "plan") && (
-              <button className="text-primary hover:underline" onClick={autoSimHome} title={t("sim.homeAutoHint")}>
-                {t("sim.homeAuto")}
+              <button className="text-primary hover:underline" onClick={autoSimHome} title={t(autoFrom === "town" ? "sim.homeAutoTownHint" : "sim.homeAutoHint")}>
+                {t(autoFrom === "town" ? "sim.homeAutoTown" : "sim.homeAuto")}
               </button>
             )}
           </div>

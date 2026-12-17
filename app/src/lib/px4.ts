@@ -464,6 +464,33 @@ export function startPx4CalBridge() {
   });
 }
 
+/** How long the vehicle has to say "[cal] calibration started" once it accepted the command. */
+export const PX4_CAL_START_MS = 5000;
+let attempts = 0;
+
+/** A new calibration attempt, taken before its command is sent: watches of
+ *  older attempts stop counting from here, even while this command waits for
+ *  its answer. */
+export function newPx4CalAttempt(): number {
+  return ++attempts;
+}
+
+/**
+ * After attempt `attempt`'s command was accepted: if the vehicle hasn't said it
+ * started within `ms`, put the screen back to idle and call `onNoStart`.
+ * Covers every kind (sides, quick ones, ESC, airspeed), whichever page is open.
+ * Does nothing once a newer attempt has begun.
+ */
+export function watchPx4CalStart(attempt: number, onNoStart: () => void, ms = PX4_CAL_START_MS) {
+  setTimeout(() => {
+    if (attempt !== attempts) return;
+    const st = usePx4Cal.getState();
+    if (st.cal.status !== "starting") return;
+    st.set({ ...PX4_CAL_IDLE });
+    onNoStart();
+  }, ms);
+}
+
 /** Whether a calibration of any kind is running on the vehicle. */
 export const px4CalBusy = (s: Px4CalState) => s.status === "running" || s.status === "starting";
 
