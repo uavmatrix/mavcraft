@@ -13,6 +13,7 @@ import { useApp } from "../lib/store";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { NumField } from "./settings/NumField";
 
 /** At most this many arming check lines; the rest are counted. */
 const MAX_CHECKS = 6;
@@ -81,20 +82,19 @@ export function ArmFirstDialog() {
         {ask.intent === "takeoff" && (
           <label className="flex items-center gap-2 px-4 pb-2 text-[12px]">
             {t("actions.takeoffAlt")}
-            <input
-              type="number"
-              className="input h-6 w-16 num text-end text-[12px]"
-              value={+toDisplay("alt", ask.alt, u).toFixed(1)}
-              min={1}
+            {/* Commits on Enter or blur, at least 1 m, like the Vehicle drawer's box. */}
+            <NumField
+              value={toDisplay("alt", ask.alt, u)}
+              digits={1}
+              min={+toDisplay("alt", 1, u).toFixed(1)}
               disabled={busy}
-              onChange={(e) => {
-                const n = fromDisplay("alt", Number(e.target.value), u);
-                if (!Number.isFinite(n) || n < 0) return;
+              unit={unitOf("alt", u)}
+              onCommit={(v) => {
+                const n = Math.max(1, fromDisplay("alt", v, u));
                 useArmFirst.setState({ ask: { ...ask, alt: n } });
                 setSettings({ takeoffAlt: n });
               }}
             />
-            <span className="text-[11px] text-dim">{unitOf("alt", u)}</span>
           </label>
         )}
 
