@@ -6238,8 +6238,7 @@
         "takeoff": "Mag-arm at mag-takeoff na lang",
         "mission": "Mag-arm at lipadin na lang ang mission"
       }
-    },
-    "heliTakeoff": "Hindi maaaring mag-arm at lumipad nang sabay ang helicopter: i-arm nang naka-off ang motor interlock, i-on ang interlock, hintaying umabot sa bilis ang rotor, saka lumipad."
+    }
   },
   "webviewTooOld": {
     "title": "Masyadong luma ang web view ng device na ito",

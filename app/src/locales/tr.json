@@ -6238,8 +6238,7 @@
         "takeoff": "Bunun yerine silahla ve kalk",
         "mission": "Bunun yerine silahla ve görevi uçur"
       }
-    },
-    "heliTakeoff": "Bir helikopter tek adımda arm edilip kalkamaz: motor kilidi kapalıyken arm edin, kilidi açın, rotorun devrine ulaşmasını bekleyin, sonra kalkış yapın."
+    }
   },
   "webviewTooOld": {
     "title": "Bu cihazın web görünümü çok eski",

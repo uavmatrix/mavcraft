@@ -6236,8 +6236,7 @@
         "takeoff": "Arm og tag af i stedet",
         "mission": "Arm og flyv missionen i stedet"
       }
-    },
-    "heliTakeoff": "En helikopter kan ikke armeres og lette i ét trin: armér med motorinterlocken slået fra, slå interlocken til, vent til rotoren har nået sit omdrejningstal, og let derefter."
+    }
   },
   "webviewTooOld": {
     "title": "Enhedens webvisning er for gammel",

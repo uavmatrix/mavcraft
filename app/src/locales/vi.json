@@ -6202,8 +6202,7 @@
         "takeoff": "Thay vào đó, arm và cất cánh",
         "mission": "Thay vào đó, arm và bay nhiệm vụ"
       }
-    },
-    "heliTakeoff": "Trực thăng không thể vừa kích hoạt vừa cất cánh trong một lần: kích hoạt khi khóa liên động động cơ đang tắt, bật khóa liên động, đợi cánh quạt đạt tốc độ rồi mới cất cánh."
+    }
   },
   "webviewTooOld": {
     "title": "Web view của thiết bị này quá cũ",

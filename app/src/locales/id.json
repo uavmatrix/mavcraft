@@ -6202,8 +6202,7 @@
         "takeoff": "Arm dan lepas landas saja",
         "mission": "Arm dan terbangkan misi saja"
       }
-    },
-    "heliTakeoff": "Helikopter tidak bisa di-arm dan lepas landas sekaligus: arm dengan interlock motor mati, nyalakan interlock, tunggu rotor mencapai kecepatannya, lalu lepas landas."
+    }
   },
   "webviewTooOld": {
     "title": "Web view perangkat ini terlalu lama",

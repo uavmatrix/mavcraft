@@ -6306,8 +6306,7 @@
         "takeoff": "Armar y despegar en su lugar",
         "mission": "Armar y volar la misión en su lugar"
       }
-    },
-    "heliTakeoff": "Un helicóptero no puede armarse y despegar de una vez: ármalo con el bloqueo de motor desactivado, activa el bloqueo, espera a que el rotor alcance su velocidad y despega."
+    }
   },
   "webviewTooOld": {
     "title": "La vista web de este dispositivo es demasiado antigua",

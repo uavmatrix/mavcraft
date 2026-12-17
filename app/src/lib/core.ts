@@ -208,14 +208,7 @@ export type SpeedType = "air" | "ground";
 
 /** The active vehicle's kind, modes and command meanings, read together. */
 export interface VehicleProfile {
-  kind: {
-    firmware: Firmware;
-    class: VehicleClass;
-    vtol: Vtol;
-    flavor?: Flavor;
-    /** A traditional helicopter: its rotor runs only with the motor interlock on. */
-    heli?: boolean;
-  };
+  kind: { firmware: Firmware; class: VehicleClass; vtol: Vtol; flavor?: Flavor };
   modes: FlightMode[];
   commands: VehicleCommands;
 }
@@ -1169,8 +1162,6 @@ export interface FleetVehicle {
   vtol: Vtol;
   /** HEARTBEAT type (MAV_TYPE): picks the frame's map icon. */
   mav_type: number;
-  /** A traditional helicopter (core `Kind::heli`). */
-  heli?: boolean;
   commands: VehicleCommands;
   active: boolean;
   link: string;

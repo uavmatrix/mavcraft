@@ -6238,8 +6238,7 @@
         "takeoff": "In plaats daarvan activeren en opstijgen",
         "mission": "In plaats daarvan activeren en de missie vliegen"
       }
-    },
-    "heliTakeoff": "Een helikopter kan niet in één keer armen en opstijgen: arm met de motorinterlock uit, zet de interlock aan, wacht tot de rotor op toeren is en stijg dan op."
+    }
   },
   "webviewTooOld": {
     "title": "De webweergave van dit apparaat is te oud",

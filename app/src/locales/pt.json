@@ -6306,8 +6306,7 @@
         "takeoff": "Armar e decolar em vez disso",
         "mission": "Armar e voar a missão em vez disso"
       }
-    },
-    "heliTakeoff": "Um helicóptero não pode armar e descolar de uma só vez: arme com o bloqueio do motor desligado, ligue o bloqueio, espere que o rotor atinja a velocidade e depois descole."
+    }
   },
   "webviewTooOld": {
     "title": "A web view deste dispositivo é antiga demais",

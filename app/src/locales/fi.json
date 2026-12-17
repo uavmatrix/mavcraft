@@ -6238,8 +6238,7 @@
         "takeoff": "Armaa ja lennä sen sijaan",
         "mission": "Armaa ja lennä tehtävä sen sijaan"
       }
-    },
-    "heliTakeoff": "Helikopteria ei voi virittää ja nostaa ilmaan yhdellä kertaa: viritä moottorilukitus pois päältä, kytke lukitus päälle, odota että roottori saavuttaa kierroksensa ja nouse sitten."
+    }
   },
   "webviewTooOld": {
     "title": "Tämän laitteen verkkonäkymä on liian vanha",

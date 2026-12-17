@@ -45,22 +45,7 @@ export function openArmFirst(a: Omit<ArmFirstAsk, "alt" | "sysid"> & { alt?: num
   const s = useApp.getState();
   const sysid = a.sysid ?? s.t?.sysid;
   if (!sysid) return;
-  // A helicopter refuses to arm with its motor interlock on, and won't take
-  // off until the interlock is on and the rotor has run up: one slide can't do both.
-  if (a.intent === "takeoff" && isHeli(sysid)) {
-    s.toast("warn", i18n.t("armFirst.heliTakeoff"));
-    return;
-  }
   useArmFirst.setState({ ask: { alt: s.settings.takeoffAlt, ...a, sysid }, busy: false, error: null, forActive: s.t?.sysid === sysid });
-}
-
-/** Whether vehicle `sysid` is a traditional helicopter (from the core's kind). */
-export function isHeli(sysid: number): boolean {
-  if (isActive(sysid)) {
-    const k = useApp.getState().profile?.kind;
-    if (k) return !!k.heli;
-  }
-  return !!useFleet.getState().vehicles.find((v) => v.sysid === sysid)?.heli;
 }
 
 /** Whether `sysid` is the vehicle on the link (the active one): its commands go the direct way. */

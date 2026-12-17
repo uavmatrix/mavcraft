@@ -6236,8 +6236,7 @@
         "takeoff": "Armera och ta av i stället",
         "mission": "Armera och flyg uppdraget i stället"
       }
-    },
-    "heliTakeoff": "En helikopter kan inte armeras och lyfta i ett steg: armera med motorinterlocken av, slå på interlocken, vänta tills rotorn nått varvtal och lyft sedan."
+    }
   },
   "webviewTooOld": {
     "title": "Enhetens webbvy är för gammal",

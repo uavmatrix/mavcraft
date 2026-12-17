@@ -6306,8 +6306,7 @@
         "takeoff": "Armer et décoller à la place",
         "mission": "Armer et lancer la mission à la place"
       }
-    },
-    "heliTakeoff": "Un hélicoptère ne peut pas s'armer et décoller d'un seul geste : armez-le avec le verrouillage moteur coupé, activez le verrouillage, attendez que le rotor atteigne sa vitesse, puis décollez."
+    }
   },
   "webviewTooOld": {
     "title": "La vue web de cet appareil est trop ancienne",
