@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import type { FleetVehicle, MissionItem, VehicleCommands } from "./core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { core, type FleetVehicle, type MissionItem, type VehicleCommands } from "./core";
 import { useFleet } from "./fleet";
-import { offerStart, openFleetMission, planKey, recompute, sendable, useFleetMission } from "./fleetMission";
+import { offerStart, openFleetMission, planKey, startAll, startable, recompute, sendable, useFleetMission } from "./fleetMission";
 import { localFrame } from "./missionSync";
 import { CMD } from "./mission";
 import { useApp } from "./store";
@@ -91,12 +91,33 @@ describe("Send to fleet while the plan is flown", () => {
 
 describe("the start slide", () => {
   it("shows once every vehicle has the plan, and stays while the start runs", () => {
-    expect(offerStart(3, false, false, false)).toBe(true);
-    expect(offerStart(3, false, true, true)).toBe(true);
+    expect(offerStart(3, false, false, false, false)).toBe(true);
+    expect(offerStart(3, false, true, true, false)).toBe(true);
   });
   it("goes once they are flying, after a change and before every upload is done", () => {
-    expect(offerStart(3, false, false, true)).toBe(false);
-    expect(offerStart(3, true, false, false)).toBe(false);
-    expect(offerStart(0, false, false, false)).toBe(false);
+    expect(offerStart(3, false, false, true, true)).toBe(false);
+    expect(offerStart(3, true, false, false, false)).toBe(false);
+    expect(offerStart(0, false, false, false, false)).toBe(false);
+  });
+  it("stays away after a start, before the fleet list shows them armed", () => {
+    expect(offerStart(3, false, false, false, true)).toBe(false);
+  });
+});
+
+describe("starting the fleet", () => {
+  it("sends nothing while a target is already armed", async () => {
+    useFleet.setState({ vehicles: [veh(1, 0), veh(2, 20)], selection: [], jobs: {} });
+    useApp.setState({ mission: [home, wp(1, 0, 200), wp(2, 200, 200)] });
+    openFleetMission();
+    const st = useFleetMission.getState();
+    const done = { state: "done" as const, text: { key: "fleet.step.done" }, notes: [], attempt: 0, started: 0 };
+    useFleet.setState({ jobs: { 7: { rows: { 1: { ...done, sysid: 1 }, 2: { ...done, sysid: 2 } } } as never } });
+    st.set({ uploadJob: 7, sent: planKey(st.plan) });
+    expect(startable()).toEqual([1, 2]);
+    const run = vi.spyOn(core, "fleetRun").mockResolvedValue(9);
+    useFleet.setState({ vehicles: [veh(1, 0, { armed: true }), veh(2, 20)] });
+    await startAll();
+    expect(run).not.toHaveBeenCalled();
+    run.mockRestore();
   });
 });

@@ -244,7 +244,7 @@ export function FleetMissionPanel() {
         {changed && <p className="text-warn leading-snug">{t("fleetMission.changed")}</p>}
 
         {partial && !changed && <p className="text-warn leading-snug">{t("fleetMission.partial")}</p>}
-        {offerStart(ready.length, changed, !!starting, anyArmed) && (
+        {offerStart(ready.length, changed, !!starting, anyArmed, !!startJob && Object.values(startJob.rows).some((r) => r.state === "done")) && (
           <SlideToConfirm
             label={t("fleetMission.slideStart", { count: ready.length })}
             releaseLabel={t("fleetMission.releaseStart")}
