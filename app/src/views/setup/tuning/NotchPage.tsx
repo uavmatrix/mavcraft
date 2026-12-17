@@ -5,7 +5,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { create } from "zustand";
 import { AlertTriangle, Check, FolderOpen, Info, RotateCcw, ScrollText } from "lucide-react";
 import { SectionTitle } from "../../../components/ParamControls";
 import { ConfirmButton } from "../../../components/VehicleActions";
@@ -32,7 +31,7 @@ import {
   type NotchField,
   type NotchParams,
 } from "../../../lib/notch";
-import { onRebootSent } from "../../../lib/rebootWatch";
+import { useFrameBoot } from "../../../lib/frameReboot";
 import { useReview } from "../../../lib/review";
 import { useApp } from "../../../lib/store";
 import { edit, openReview, useTune } from "../../../lib/tuneStore";
@@ -104,26 +103,10 @@ export function NotchPage() {
   );
 }
 
-// INS_LOG_BAT_MASK takes effect at boot. The value the vehicle booted with,
-// as far as the app knows: taken when the page first sees it (once a
-// parameter download has finished), dropped when parameters download again
-// or another vehicle is picked, and taken again when a reboot goes out.
+// INS_LOG_BAT_MASK takes effect at boot. What the vehicle booted with is
+// tracked per vehicle by lib/frameReboot.ts (kept across parameter downloads
+// and vehicle switches, updated by an accepted reboot).
 const MASK = "INS_LOG_BAT_MASK";
-const useBootedMask = create<{ v: number | null }>(() => ({ v: null }));
-useApp.subscribe((s, prev) => {
-  if ((s.paramProgress && !prev.paramProgress) || s.t?.sysid !== prev.t?.sysid) useBootedMask.setState({ v: null });
-});
-onRebootSent((sent) => {
-  const { params, t } = useApp.getState();
-  const sysid = t?.sysid;
-  const v = params[MASK]?.value;
-  sent.then(
-    () => {
-      if (useApp.getState().t?.sysid === sysid && !useApp.getState().paramProgress) useBootedMask.setState({ v: v ?? null });
-    },
-    () => {},
-  );
-});
 
 /** Before a log is open: what a log needs and how to get one. */
 function GetALog() {
@@ -132,14 +115,11 @@ function GetALog() {
   const fw = useApp((s) => s.t?.firmware);
   const connected = !!useApp((s) => s.t?.sysid);
   const armed = !!useApp((s) => s.t?.armed);
-  const downloading = useApp((s) => !!s.paramProgress);
+  const paramsOf = useApp((s) => s.paramsOf);
   const todo = loggingPlan(params, fw);
   const mask = params[MASK]?.value;
   const known = mask !== undefined;
-  const booted = useBootedMask((s) => s.v);
-  useEffect(() => {
-    if (booted === null && !downloading && mask !== undefined) useBootedMask.setState({ v: mask });
-  });
+  const booted = useFrameBoot((s) => (paramsOf === null ? undefined : s.booted[paramsOf]?.[MASK]));
   // Logging was just turned on: the vehicle starts it at the next boot.
   const needsReboot = connected && known && todo.length === 0 && booted === 0 && mask !== 0;
   const [rebooting, setRebooting] = useState(false);

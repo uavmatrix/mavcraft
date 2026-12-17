@@ -24,18 +24,23 @@ export const FRAME_BOOT_PARAMS = ["Q_FRAME_CLASS", "Q_FRAME_TYPE", "Q_TILT_TYPE"
  *  and the loop rate. Until the reboot the old values still run. */
 export const VTOL_BOOT_PARAMS = ["Q_ENABLE", "Q_TILT_ENABLE", "Q_TAILSIT_ENABLE", "Q_M_PWM_TYPE", "SCHED_LOOP_RATE"] as const;
 const ALL_BOOT_PARAMS: readonly string[] = [...FRAME_BOOT_PARAMS, ...VTOL_BOOT_PARAMS];
+/** Boot-only parameters whose booted value is tracked the same way for
+ *  another page (Setup › Notch: batch sampling starts at boot), but which
+ *  don't hold the motor test or show the frame reboot notice. */
+export const OTHER_BOOT_PARAMS = ["INS_LOG_BAT_MASK"] as const;
+const TRACKED: readonly string[] = [...ALL_BOOT_PARAMS, ...OTHER_BOOT_PARAMS];
 
 type Values = Record<string, number>;
 type Params = Record<string, { value: number } | undefined>;
 
-const isBootParam = (name: string) => ALL_BOOT_PARAMS.includes(name);
+const isTracked = (name: string) => TRACKED.includes(name);
 /** Only the frame itself changed (the motor test would spin the old frame's motors). */
 export const onlyFrameParams = (names: string[]) => names.every((n) => (FRAME_BOOT_PARAMS as readonly string[]).includes(n));
 
-/** The boot-only frame values present in `params`. */
+/** The tracked boot-only values present in `params`. */
 export function bootValues(params: Params): Values {
   const out: Values = {};
-  for (const n of ALL_BOOT_PARAMS) {
+  for (const n of TRACKED) {
     const v = params[n]?.value;
     if (v !== undefined) out[n] = v;
   }
@@ -155,13 +160,13 @@ export function noteParamsLoaded(sysid: number | null, params: Params) {
  * needed (so the caller can say so once).
  */
 export function noteParamChanged(sysid: number | null, name: string, before: number | undefined, after: number): boolean {
-  if (sysid === null || !isBootParam(name) || before === undefined) return false;
+  if (sysid === null || !isTracked(name) || before === undefined) return false;
   const since = useFrameBoot.getState().fresh[sysid];
   if (since !== undefined && !since.includes(name)) saveFresh({ ...useFrameBoot.getState().fresh, [sysid]: [...since, name] });
   const booted = useFrameBoot.getState().booted[sysid] ?? {};
   const was = booted[name] ?? before;
   if (booted[name] === undefined) setBooted(sysid, { ...booted, [name]: before });
-  return before === was && after !== was;
+  return ALL_BOOT_PARAMS.includes(name) && before === was && after !== was;
 }
 
 /**

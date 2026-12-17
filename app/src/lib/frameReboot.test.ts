@@ -123,3 +123,25 @@ describe("another vehicle behind the same id", () => {
     expect(pending(7, { SCHED_LOOP_RATE: 50 })).toEqual([]);
   });
 });
+
+describe("batch sampling mask (Setup › Notch)", () => {
+  it("keeps the booted value across downloads, without the frame notice or toast", () => {
+    resetFrameBoot();
+    noteParamsLoaded(1, p({ INS_LOG_BAT_MASK: 0 }));
+    expect(noteParamChanged(1, "INS_LOG_BAT_MASK", 0, 1)).toBe(false);
+    expect(pending(1, { INS_LOG_BAT_MASK: 1 })).toEqual([]);
+    // Parameters read again (or the vehicle picked again): still booted with 0.
+    noteParamsLoaded(1, p({ INS_LOG_BAT_MASK: 1 }));
+    expect(useFrameBoot.getState().booted[1].INS_LOG_BAT_MASK).toBe(0);
+  });
+
+  it("takes the new value once a reboot is accepted", async () => {
+    resetFrameBoot();
+    noteParamsLoaded(1, p({ INS_LOG_BAT_MASK: 0 }));
+    noteParamChanged(1, "INS_LOG_BAT_MASK", 0, 1);
+    const sent = Promise.resolve();
+    trackReboot(sent, 1, p({ INS_LOG_BAT_MASK: 1 }));
+    await sent;
+    expect(useFrameBoot.getState().booted[1].INS_LOG_BAT_MASK).toBe(1);
+  });
+});
