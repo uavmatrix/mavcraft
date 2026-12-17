@@ -19,7 +19,7 @@ describe("mission helpers", () => {
   });
 });
 
-import { legs, missingPosition, movedTo, moveRows, waypointAfter } from "./mission";
+import { legs, loiterRadius, missingPosition, movedTo, moveRows, waypointAfter } from "./mission";
 
 describe("waypoint grid", () => {
   const home = newWaypoint(0, 59.9, 10.7, 0, 0);
@@ -32,6 +32,11 @@ describe("waypoint grid", () => {
     expect(L[2].grad).toBeCloseTo((20 / 111) * 100, -1);
     expect(L[2].az).toBeCloseTo(0, 0);
     expect(L[2].eta!).toBeGreaterThan(L[1].eta!);
+  });
+  it("reads the loiter radius from the right parameter", () => {
+    expect(loiterRadius({ ...newWaypoint(1, 1, 1, 50), command: 31, param2: -80 })).toBe(80);
+    expect(loiterRadius({ ...newWaypoint(1, 1, 1, 50), command: 18, param3: 60 })).toBe(60);
+    expect(loiterRadius(newWaypoint(1, 1, 1, 50))).toBe(0);
   });
   it("compares rows in different frames by their height above home", () => {
     // Home at 585 m above sea level; a row at 583 m sea level is 2 m below it, not 583 m up.

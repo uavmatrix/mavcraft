@@ -49,6 +49,7 @@ import {
 } from "@cesium/core";
 import type { MissionItem, Telemetry, TrafficTarget, FleetVehicle } from "../../lib/core";
 import { inTauri } from "../../lib/core";
+import { loiterRadius } from "../../lib/mission";
 import { declutterTags } from "../../lib/labelDeclutter";
 import type { ResolvedLayer, ResolvedMap } from "../../lib/maps";
 import { tileBase } from "../../lib/offline";
@@ -738,6 +739,22 @@ export class Scene3D {
         this.pins.set(v.seq, e);
         if (blk) this.deliveryPins.add(v.seq);
         this.missionEntities.push(e);
+      }
+      // Loiter circles at the row's height, as the 2D map draws them (planes circle there).
+      for (const v of p.vertices) {
+        const it = items[v.seq];
+        const r = it ? loiterRadius(it) : 0;
+        if (v.seq === 0 || r <= 0 || v.amsl === null) continue;
+        const ring: Cartesian3[] = [];
+        const k = 111_320;
+        const kx = k * Math.cos((v.lat * Math.PI) / 180);
+        for (let j = 0; j <= 64; j++) {
+          const a = (j / 64) * 2 * Math.PI;
+          ring.push(this.pos(v.lat + (r * Math.cos(a)) / k, v.lon + (r * Math.sin(a)) / kx, v.amsl));
+        }
+        this.missionEntities.push(
+          ents.add({ polyline: { positions: ring, width: 1.5, material: new PolylineDashMaterialProperty({ color: MAGENTA.withAlpha(0.85), dashLength: 10 }), arcType: 0 } }),
+        );
       }
       // Warning flags at the worst point of each low leg. Two legs whose worst points sit at the
       // waypoint between them (a sample or two apart) would stack two flags: keep the lower one.
