@@ -238,6 +238,7 @@
     "output": "Wyjście",
     "rcMode": "Tryb wejścia RC",
     "rangeRoll": "Zakres przechylenia",
+    "rangePitch": "Zakres pochylenia",
     "rangeYaw": "Zakres odchylenia"
   },
   "mot": {

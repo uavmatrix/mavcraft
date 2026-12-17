@@ -1629,7 +1629,20 @@
       "stop": "Henti semua",
       "notMultirotor": "Ujian motor di sini menggunakan susun atur motor multikopter, jadi ia hanya untuk kopter dan QuadPlane. Pada kenderaan lain nombor motor bermaksud lain (pada rover, motor 1 ialah throttle).",
       "frameReboot": "Rangka berubah dan autopilot belum dimulakan semula: mulakan semula dahulu supaya ujian memutar motor rangka baharu.",
-      "bootReboot": "{{params}} telah diubah dan autopilot hanya membacanya semasa ia bermula: but semula dahulu, kemudian uji motor."
+      "bootReboot": "{{params}} telah diubah dan autopilot hanya membacanya semasa ia bermula: but semula dahulu, kemudian uji motor.",
+      "ugvLead": "Gerakkan setiap output secara berasingan untuk menyemak pendawaian dan arah. Kenderaan akan arm sendiri untuk ujian dan disarm apabila ia tamat.",
+      "wheelsOff": "Roda terangkat dari tanah",
+      "wheelsOffHelp": "Roda akan berpusing dan stereng akan bergerak.",
+      "ugvHint": "Di bawah 0 bergerak ke belakang, atau membelok ke kiri.",
+      "ugvNone": "Tiada output pendikit atau stereng ditetapkan. Berikan fungsi kepada output di Persediaan › Output servo (Pendikit, Stereng, Pendikit kiri, Pendikit kanan).",
+      "ugvRc": "Ujian memerlukan radio yang telah ditentukur (Persediaan › Radio).",
+      "ugv": {
+        "throttle": "Pendikit",
+        "steering": "Stereng",
+        "throttleLeft": "Pendikit kiri",
+        "throttleRight": "Pendikit kanan",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokol ESC",
@@ -1877,6 +1890,10 @@
         "takeoffAlt": "Ketinggian berlepas",
         "maxSpeed": "Kelajuan mendatar maksimum",
         "descentSpeed": "Kelajuan turun"
+      },
+      "rebootToSee": {
+        "title": "But semula untuk melihat tetapan ini.",
+        "body": "PX4 hanya memulakan pemacu ini semasa but dan menyenaraikan tetapannya selepas itu. But semula sekarang dan MavCraft akan membaca parameter sekali lagi."
       }
     },
     "cal": {
@@ -6193,6 +6210,10 @@
         "title": "Tiada misi pada kenderaan",
         "body": "Kenderaan tidak memegang misi untuk diterbangkan. Tulis rancangan kepadanya dalam Plan dahulu."
       }
+    },
+    "heli": {
+      "title": "Helikopter: putarkan rotor dahulu",
+      "body": "Helikopter tradisional tidak boleh dibersenjatakan dan berlepas dalam satu langkah. Bersenjatakan dengan suis motor interlock pada RC anda dimatikan, kemudian hidupkannya untuk memutarkan rotor. Berlepas atau mulakan misi apabila rotor mencapai kelajuannya."
     },
     "refused": "Kenderaan menolak",
     "switchFailed": "Tidak dapat bertukar kepada {{name}}, jadi tiada apa dihantar.",

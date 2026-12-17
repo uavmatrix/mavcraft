@@ -238,6 +238,7 @@
     "output": "Output",
     "rcMode": "Mode input RC",
     "rangeRoll": "Rentang roll",
+    "rangePitch": "Rentang pitch",
     "rangeYaw": "Rentang yaw"
   },
   "mot": {

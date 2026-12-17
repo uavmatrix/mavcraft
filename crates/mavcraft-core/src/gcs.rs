@@ -396,6 +396,10 @@ pub(crate) struct Inner {
     pub(crate) trackers: Mutex<crate::tracker::Store>,
     /// One servo test at a time: an ACK can't tell which axis it answers.
     pub(crate) tracker_servo_test: Mutex<()>,
+    /// The rover or boat motor test started here, if one may still run
+    /// (see `calibration.rs`). Held while a start or stop is on the wire,
+    /// so a stop waits for the start before it and then ends it.
+    pub(crate) ugv_motor_test: Mutex<crate::calibration::UgvTestRun>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
     /// Balloon and rocket flight tracking of the active vehicle.
@@ -504,6 +508,7 @@ impl Gcs {
                 formations: Default::default(),
                 trackers: Default::default(),
                 tracker_servo_test: Mutex::new(()),
+                ugv_motor_test: Default::default(),
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),
@@ -780,6 +785,7 @@ impl Gcs {
             join_bounded(link.threads);
         }
         self.op_link(&link.url, false);
+        self.forget_logged_link(link.id);
         self.fleet_drop_link(link.id, !from_reader);
         self.emit(CoreEvent::LinkRemoved {
             url: link.url,
@@ -853,7 +859,7 @@ impl Gcs {
             self.inner.subs.lock().unwrap().clear();
             // The reader may block in a read for up to its timeout.
             join_bounded(link.threads);
-            self.close_log(&link.url);
+            self.close_log(&link.url, true);
             self.emit(CoreEvent::LinkClosed {
                 url: link.url,
                 reason: None,
@@ -861,6 +867,9 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // Also when no link was installed (closed while reconnecting): the
+        // next vehicle may reuse these ids.
+        self.forget_logged_vehicles();
         // No vehicle any more: telemetry goes back to empty, or the UI keeps
         // drawing the last one (its HUD, map icon) after a Disconnect or a
         // stopped simulator.
@@ -906,7 +915,12 @@ impl Gcs {
                     self.remote_id_on_raw(&raw);
                     self.remote_log_on_raw(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
+                        let describes =
+                            Self::describes_vehicle(raw.message_id()).then(|| msg.clone());
                         self.on_message(hdr, msg, Some(&src));
+                        if let Some(msg) = describes {
+                            self.log_remember(&raw, &msg, &src);
+                        }
                     }
                 }
                 Err(e) => {
@@ -966,11 +980,11 @@ impl Gcs {
                         // Keep the vehicle, parameters and mission: only the
                         // transport went away. Reopen it in the background.
                         l.halt();
-                        self.close_log(&l.url);
+                        self.close_log(&l.url, false);
                         self.start_reconnect(cfg, l.id, l.url.clone(), reason);
                     } else if let Some(l) = old {
                         l.halt();
-                        self.close_log(&l.url);
+                        self.close_log(&l.url, true);
                         // Nothing is left open: extra links still being
                         // reopened go with the rest.
                         self.stop_extra_reconnects();
@@ -1380,6 +1394,7 @@ impl Gcs {
         // ones: drop them and set the vehicle up again, as for a new one.
         if let MavMessage::HEARTBEAT(h) = &msg {
             if !self.is_replaying() && self.reset_if_vehicle_changed(sysid, h) {
+                self.forget_logged_vehicle(sysid);
                 let fw = Firmware::from_autopilot(h.autopilot);
                 let class = VehicleClass::from_mav_type(h.mavtype);
                 log::info!("vehicle {sysid} is now {fw:?} {class:?}: reloading its parameters");

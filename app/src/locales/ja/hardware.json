@@ -238,6 +238,7 @@
     "output": "出力",
     "rcMode": "RC 入力モード",
     "rangeRoll": "ロールの範囲",
+    "rangePitch": "ピッチ範囲",
     "rangeYaw": "ヨーの範囲"
   },
   "mot": {

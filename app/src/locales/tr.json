@@ -1642,7 +1642,20 @@
       "stop": "Hepsini durdur",
       "notMultirotor": "Burada motor testi çok rotorlu motor düzenini kullanır; bu yüzden yalnızca kopterler ve QuadPlane'ler içindir. Diğer araçlarda motor numaraları başka anlam taşır (bir karada, 1 numaralı motor gazdır).",
       "frameReboot": "Gövde değişti ve otopilot henüz yeniden başlatılmadı: önce yeniden başlatın, böylece test yeni gövdenin motorlarını döndürür.",
-      "bootReboot": "{{params}} değişti ve otopilot bunu yalnızca başlarken okur: önce yeniden başlatın, sonra motorları test edin."
+      "bootReboot": "{{params}} değişti ve otopilot bunu yalnızca başlarken okur: önce yeniden başlatın, sonra motorları test edin.",
+      "ugvLead": "Kablolamayı ve yönü kontrol etmek için her çıkışı tek başına çalıştırın. Araç test için kendini kurar ve test bitince kurulumu kaldırır.",
+      "wheelsOff": "Tekerlekler yerden yukarıda",
+      "wheelsOffHelp": "Tekerlekler dönecek ve direksiyon hareket edecek.",
+      "ugvHint": "0'ın altı geri gider veya sola döner.",
+      "ugvNone": "Gaz ya da direksiyon çıkışı ayarlanmamış. Kurulum › Servo çıkışları bölümünde çıkışlara bir işlev verin (Gaz, Direksiyon, Sol gaz, Sağ gaz).",
+      "ugvRc": "Test için kalibre edilmiş bir kumanda gerekir (Kurulum › Radyo).",
+      "ugv": {
+        "throttle": "Gaz",
+        "steering": "Direksiyon",
+        "throttleLeft": "Sol gaz",
+        "throttleRight": "Sağ gaz",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC protokolü",
@@ -1890,6 +1903,10 @@
         "takeoffAlt": "Kalkış irtifası",
         "maxSpeed": "Maks. yatay hız",
         "descentSpeed": "Alçalma hızı"
+      },
+      "rebootToSee": {
+        "title": "Bu ayarları görmek için yeniden başlatın.",
+        "body": "PX4 bu sürücüyü yalnızca açılışta başlatır ve ayarlarını ancak ondan sonra gösterir. Şimdi yeniden başlatın, MavCraft parametreleri yeniden okusun."
       }
     },
     "cal": {
@@ -6227,6 +6244,10 @@
         "title": "Araçta görev yok",
         "body": "Araçta uçacak bir görev yok. Önce Planla bölümünde planı araca yazın."
       }
+    },
+    "heli": {
+      "title": "Helikopter: önce rotoru devre alın",
+      "body": "Geleneksel bir helikopter tek adımda arm edilip kalkış yapamaz. Kumandanızdaki motor interlock anahtarı kapalıyken arm edin, ardından rotoru devre almak için anahtarı açın. Rotor devrine ulaşınca kalkış yapın veya görevi başlatın."
     },
     "refused": "Araç reddetti",
     "switchFailed": "{{name}} moduna geçilemedi, bu yüzden hiçbir şey gönderilmedi.",

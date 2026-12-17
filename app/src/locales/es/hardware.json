@@ -238,6 +238,7 @@
     "output": "Salida",
     "rcMode": "Modo de entrada RC",
     "rangeRoll": "Rango de alabeo",
+    "rangePitch": "Rango de cabeceo",
     "rangeYaw": "Rango de guiñada"
   },
   "mot": {

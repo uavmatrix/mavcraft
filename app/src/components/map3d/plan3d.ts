@@ -26,7 +26,6 @@ import type { GroundPick, Scene3D } from "./scene";
 type LL = [number, number];
 const AREA = "#f97316";
 const PATH = "#22d3ee";
-const MAGENTA = "#e040fb";
 const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 const HANDLE = (color: string, fill: string, size = 14) =>
   svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 14 14"><rect x="1.5" y="1.5" width="11" height="11" rx="2" fill="${fill}" stroke="${color}" stroke-width="2"/></svg>`);
@@ -44,13 +43,6 @@ const distM = (a: LatLon, b: LatLon) => {
   return Math.hypot((b.lat - a.lat) * 111_320, (b.lon - a.lon) * 111_320 * k);
 };
 
-/** Loiter radius drawn for a mission row, m (0: not a loiter, or no radius set); as on the 2D map. */
-function loiterRadius(it: { command: number; param2: number; param3: number }): number {
-  if (it.command === 31) return Math.abs(it.param2);
-  if (it.command === 17 || it.command === 18 || it.command === 19) return Math.abs(it.param3);
-  return 0;
-}
-
 export function plan3d(scene: Scene3D) {
   const draw = new Draw3D(scene);
   const render = () => scene.widget.scene.requestRender();
@@ -60,12 +52,7 @@ export function plan3d(scene: Scene3D) {
   const items = (): Item[] => {
     const out: Item[] = [];
     const app = useApp.getState();
-    // Mission loiter circles.
-    app.mission.forEach((it, i) => {
-      if (i === 0 || !isNavWithPosition(it)) return;
-      const r = loiterRadius(it);
-      if (r > 0) out.push({ k: `wl-${i}`, line: circle({ lat: it.x, lon: it.y }, r), color: MAGENTA, width: 1.5, dash: 10, alpha: 0.8 });
-    });
+    // Mission loiter circles: drawn at their height by the scene itself (redrawMission), on every 3D map.
     // Survey.
     const sh = useSurvey.getState().shape;
     if (sh) {

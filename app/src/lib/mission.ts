@@ -49,6 +49,13 @@ export function usesAlt(it: MissionItem) {
   return def ? def.pos || !!def.alt : it.frame !== FRAME_MISSION;
 }
 
+/** Loiter radius of a mission row, m, as the maps draw it (0: not a loiter, or no radius set). */
+export function loiterRadius(it: MissionItem): number {
+  if (it.command === 31) return Math.abs(it.param2); // LOITER_TO_ALT
+  if (it.command === 17 || it.command === 18 || it.command === 19) return Math.abs(it.param3); // LOITER_UNLIM, _TURNS, _TIME
+  return 0;
+}
+
 export function newWaypoint(seq: number, lat: number, lon: number, alt: number, frame = FRAME_RELATIVE): MissionItem {
   return { seq, frame, command: CMD.NAV_WAYPOINT, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: lon, z: alt };
 }

@@ -1642,7 +1642,20 @@
       "stop": "Alles stoppen",
       "notMultirotor": "De motortest hier gebruikt de indeling van multicopter-motoren, dus hij is alleen voor copters en QuadPlanes. Bij andere voertuigen betekenen motornummers iets anders (op een rover is motor 1 de gas).",
       "frameReboot": "Het frame is gewijzigd en de autopilot is nog niet herstart: herstart eerst, zodat de test de motoren van het nieuwe frame laat draaien.",
-      "bootReboot": "{{params}} is gewijzigd en de autopilot leest het alleen bij het opstarten: herstart eerst en test daarna de motoren."
+      "bootReboot": "{{params}} is gewijzigd en de autopilot leest het alleen bij het opstarten: herstart eerst en test daarna de motoren.",
+      "ugvLead": "Stuur elke uitgang apart aan om bedrading en richting te controleren. Het voertuig armt zichzelf voor de test en disarmt als die klaar is.",
+      "wheelsOff": "Wielen van de grond",
+      "wheelsOffHelp": "De wielen gaan draaien en de besturing beweegt.",
+      "ugvHint": "Onder 0 rijdt achteruit of stuurt naar links.",
+      "ugvNone": "Er is geen gas- of stuuruitgang ingesteld. Geef de uitgangen een functie onder Setup › Servo-uitgangen (Gas, Besturing, Gas links, Gas rechts).",
+      "ugvRc": "De test heeft een gekalibreerde zender nodig (Setup › Radio).",
+      "ugv": {
+        "throttle": "Gas",
+        "steering": "Besturing",
+        "throttleLeft": "Gas links",
+        "throttleRight": "Gas rechts",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-protocol",
@@ -1890,6 +1903,10 @@
         "takeoffAlt": "Opstijghoogte",
         "maxSpeed": "Max. horizontale snelheid",
         "descentSpeed": "Dalsnelheid"
+      },
+      "rebootToSee": {
+        "title": "Herstart om deze instellingen te zien.",
+        "body": "PX4 start deze driver pas bij het opstarten en toont de instellingen pas daarna. Herstart nu, dan leest MavCraft de parameters opnieuw."
       }
     },
     "cal": {
@@ -6227,6 +6244,10 @@
         "title": "Geen missie op het voertuig",
         "body": "Het voertuig heeft geen missie om te vliegen. Schrijf eerst het plan ernaartoe in Plannen."
       }
+    },
+    "heli": {
+      "title": "Helikopter: laat eerst de rotor op toeren komen",
+      "body": "Een traditionele helikopter kan niet in één stap gearmd worden en opstijgen. Arm met de motor-interlockschakelaar op je zender uit, en zet hem daarna aan om de rotor op toeren te laten komen. Stijg op of start de missie zodra de rotor op toeren is."
     },
     "refused": "Het voertuig weigerde",
     "switchFailed": "Kon niet naar {{name}} schakelen, dus er is niets verzonden.",

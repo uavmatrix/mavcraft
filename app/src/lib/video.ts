@@ -10,7 +10,7 @@ import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
 import { videoTitle } from "./videoOwner";
 import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
 import { isSynthView, SYNTH_VIEW } from "./synthView";
-import { noteHudWindow } from "./hudGuard";
+import { forgetHudWindow, noteHudWindow } from "./hudGuard";
 
 /** Set once the user stops video, so auto-detect doesn't start it again this session. */
 let userStopped = false;
@@ -445,6 +445,7 @@ async function detachVideoHere(url: string, hud?: boolean) {
   s.set({ detached: [...s.detached, url] });
   const back = () => {
     detachedWindows.delete(url);
+    forgetHudWindow(label);
     const st = useApp.getState();
     st.set({ detached: st.detached.filter((u) => u !== url) });
   };
@@ -698,7 +699,10 @@ async function detachHudHere() {
   // The HUD leaves this window's views while its own window is open, and comes back when that closes.
   useApp.getState().set({ hudDetached: true });
   noteHudWindow(HUD_LABEL);
-  const back = () => useApp.getState().set({ hudDetached: false });
+  const back = () => {
+    forgetHudWindow(HUD_LABEL);
+    useApp.getState().set({ hudDetached: false });
+  };
   void w.once("tauri://destroyed", back);
   void w.once("tauri://error", (e) => {
     back();

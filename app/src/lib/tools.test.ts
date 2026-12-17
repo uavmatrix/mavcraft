@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardFit, fileShortcuts, installSteps, frac, fmtBytes, joinPath, linkIsUsb, parentPath, px4SdRoot, rankChoices, type FirmwareChoice } from "./tools";
+import { boardFit, fileShortcuts, installSteps, frac, fmtBytes, joinPath, linkIsUsb, newestFirst, parentPath, px4SdRoot, rankChoices, type FirmwareChoice } from "./tools";
 
 describe("tools", () => {
   it("formats byte counts", () => {
@@ -91,6 +91,27 @@ describe("install steps", () => {
   });
   it("leaves out download and reconnect when they don't apply", () => {
     expect(installSteps({ ...base, fromUrl: false, reconnect: false }).map((x) => x.key)).toEqual(["board", "erase", "program", "verify", "restart"]);
+  });
+});
+
+describe("newestFirst", () => {
+  it("orders PX4's logs by date, not by id", () => {
+    // PX4 SITL numbered these as it found them on the card.
+    const px4 = [
+      { id: 0, size: 1, time_utc: 1_797_000_840 },
+      { id: 1, size: 1, time_utc: 1_797_000_000 },
+      { id: 2, size: 1, time_utc: 1_797_001_020 },
+    ];
+    expect(newestFirst(px4).map((l) => l.id)).toEqual([2, 0, 1]);
+  });
+  it("falls back to ids when a log has no date", () => {
+    const ap = [
+      { id: 1, size: 1, time_utc: 0 },
+      { id: 3, size: 1, time_utc: 1_797_000_000 },
+      { id: 2, size: 1, time_utc: 0 },
+    ];
+    expect(newestFirst(ap).map((l) => l.id)).toEqual([3, 2, 1]);
+    expect(newestFirst([])).toEqual([]);
   });
 });
 

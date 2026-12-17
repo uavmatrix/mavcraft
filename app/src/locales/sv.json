@@ -1641,7 +1641,20 @@
       "stop": "Stoppa alla",
       "notMultirotor": "Motortestet här använder multikopterns motorlayout, så det är bara för kopter och QuadPlanes. På andra fordon betyder motornummer annat (på en rover är motor 1 gasen).",
       "frameReboot": "Ramen har ändrats och autopiloten har inte startats om: starta om först så att testet kör den nya ramens motorer.",
-      "bootReboot": "{{params}} ändrades, och autopiloten läser den bara när den startar: starta om först och testa sedan motorerna."
+      "bootReboot": "{{params}} ändrades, och autopiloten läser den bara när den startar: starta om först och testa sedan motorerna.",
+      "ugvLead": "Kör varje utgång för sig för att kontrollera kablage och riktning. Fordonet armerar sig självt för testet och desarmerar när det är klart.",
+      "wheelsOff": "Hjulen fria från marken",
+      "wheelsOffHelp": "Hjulen kommer att snurra och styrningen röra sig.",
+      "ugvHint": "Under 0 kör bakåt eller styr åt vänster.",
+      "ugvNone": "Ingen gas- eller styrutgång är inställd. Ge utgångarna en funktion under Inställning › Servoutgångar (Gas, Styrning, Gas vänster, Gas höger).",
+      "ugvRc": "Testet kräver en kalibrerad radio (Inställning › Radio).",
+      "ugv": {
+        "throttle": "Gas",
+        "steering": "Styrning",
+        "throttleLeft": "Gas vänster",
+        "throttleRight": "Gas höger",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-protokoll",
@@ -1889,6 +1902,10 @@
         "takeoffAlt": "Startaltitud",
         "maxSpeed": "Max horisontell hastighet",
         "descentSpeed": "Nedstigningshastighet"
+      },
+      "rebootToSee": {
+        "title": "Starta om för att se de här inställningarna.",
+        "body": "PX4 startar den här drivrutinen först när den bootar och visar inställningarna först därefter. Starta om nu så läser MavCraft parametrarna igen."
       }
     },
     "cal": {
@@ -6225,6 +6242,10 @@
         "title": "Inget uppdrag på fordonet",
         "body": "Fordonet har inget uppdrag att flyga. Skriv planen till det under Planera först."
       }
+    },
+    "heli": {
+      "title": "Helikopter: varva upp rotorn först",
+      "body": "En traditionell helikopter kan inte armeras och lyfta i ett steg. Armera med motor interlock-brytaren på din radio avslagen och slå sedan på den för att varva upp rotorn. Lyft eller starta uppdraget när rotorn har nått sitt varvtal."
     },
     "refused": "Fordonet nekade",
     "switchFailed": "Kunde inte byta till {{name}}, så ingenting skickades.",

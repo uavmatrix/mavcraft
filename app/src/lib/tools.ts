@@ -28,6 +28,14 @@ export interface LogEntry {
   time_utc: number;
 }
 
+/** The vehicle's logs, newest first. ArduPilot numbers its logs in order, but
+ *  PX4 numbers them as it finds them on the card (not by date), so when every
+ *  log has a date, the date decides. Pure. */
+export function newestFirst(list: LogEntry[]): LogEntry[] {
+  const dated = list.length > 0 && list.every((l) => l.time_utc > 0);
+  return [...list].sort((a, b) => (dated ? b.time_utc - a.time_utc : 0) || b.id - a.id);
+}
+
 export interface MsgStat {
   /** Unique across groups: the group key and the message id. */
   key: string;

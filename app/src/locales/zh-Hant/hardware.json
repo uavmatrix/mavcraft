@@ -238,6 +238,7 @@
     "output": "輸出",
     "rcMode": "遙控輸入模式",
     "rangeRoll": "橫滾範圍",
+    "rangePitch": "俯仰範圍",
     "rangeYaw": "偏航範圍"
   },
   "mot": {

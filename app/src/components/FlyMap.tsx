@@ -13,7 +13,7 @@ import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lu
 import { useMap3d } from "../lib/map3d";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
-import { CMD, isNavWithPosition } from "../lib/mission";
+import { CMD, isNavWithPosition, loiterRadius } from "../lib/mission";
 import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { syncTrail } from "../lib/trailLine";
@@ -123,12 +123,6 @@ function distM(lat1: number, lon1: number, lat2: number, lon2: number) {
 const LOITER_TO_ALT = 31;
 const VTOL_LAND = 85;
 
-/** Loiter radius drawn for a mission row, m (0: not a loiter, or no radius set). */
-function loiterRadius(it: MissionItem): number {
-  if (it.command === LOITER_TO_ALT) return Math.abs(it.param2);
-  if (it.command === 17 || it.command === 18 || it.command === 19) return Math.abs(it.param3);
-  return 0;
-}
 
 /** Where a plane circling `c` (radius r) leaves on a tangent towards `next`. */
 function tangentExit(c: MissionItem, r: number, ccw: boolean, next: MissionItem): [number, number] {
