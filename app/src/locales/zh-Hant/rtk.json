@@ -73,7 +73,8 @@
     "float": "RTK 浮點解",
     "dgps": "DGPS",
     "fix": "3D 定位",
-    "none": "無定位"
+    "none": "無定位",
+    "lost": "連線中斷"
   },
   "surveying": "測量中",
   "surveyDone": "已找到基站位置，正在傳送修正資料",

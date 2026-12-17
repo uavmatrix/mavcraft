@@ -75,7 +75,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "Fix 3D",
-    "none": "Pas de fix"
+    "none": "Pas de fix",
+    "lost": "Liaison perdue"
   },
   "surveying": "Relevé en cours",
   "surveyDone": "Position de la base trouvée, envoi des corrections",

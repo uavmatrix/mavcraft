@@ -74,7 +74,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "Kunci 3D",
-    "none": "Tiada kunci"
+    "none": "Tiada kunci",
+    "lost": "Pautan hilang"
   },
   "surveying": "Sedang meninjau",
   "surveyDone": "Kedudukan asas ditemui, menghantar pembetulan",

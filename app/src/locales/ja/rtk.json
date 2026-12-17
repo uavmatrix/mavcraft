@@ -74,7 +74,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "3D 測位",
-    "none": "測位なし"
+    "none": "測位なし",
+    "lost": "リンク切断"
   },
   "surveying": "サーベイイン中",
   "surveyDone": "基地局の位置を確定し、補正を送信します",

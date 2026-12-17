@@ -1,7 +1,7 @@
 // RTK corrections: the saved settings, and the small pure helpers the RTK
 // Setup page and the top bar chip use (labels, fix kinds, distances).
 import { create } from "zustand";
-import { core, type Mountpoint, type RtkBase, type RtkSource, type RtkStatus } from "./core";
+import { core, type LinkHealth, type Mountpoint, type RtkBase, type RtkSource, type RtkStatus } from "./core";
 import { definePrefs } from "./prefs";
 import { distanceM } from "./geo";
 
@@ -93,6 +93,17 @@ export function sortMountpoints(list: Mountpoint[], from: [number, number] | nul
   }));
   out.sort((a, b) => (a.distM ?? Infinity) - (b.distM ?? Infinity) || a.name.localeCompare(b.name));
   return out;
+}
+
+/** A vehicle's row in the RTK panel: its fix, or "lost" while its link is down
+ *  (the last fix it reported is old news then). */
+export function vehicleFix(v: { gps_fix: number; health: LinkHealth }): FixKind | "lost" {
+  return v.health === "lost" ? "lost" : fixKind(v.gps_fix);
+}
+
+/** Vehicles in RTK fixed, of all vehicles: one whose link is lost doesn't count as fixed. */
+export function fixedCount(vehicles: { gps_fix: number; health: LinkHealth }[]): { fixed: number; count: number } {
+  return { fixed: vehicles.filter((v) => vehicleFix(v) === "fixed").length, count: vehicles.length };
 }
 
 /** Corrections are flowing but stale (nothing for 5 s). */

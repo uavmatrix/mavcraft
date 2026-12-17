@@ -74,7 +74,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "Fix 3D",
-    "none": "Tanpa fix"
+    "none": "Tanpa fix",
+    "lost": "Tautan hilang"
   },
   "surveying": "Sedang survei",
   "surveyDone": "Posisi base ditemukan, mengirim koreksi",

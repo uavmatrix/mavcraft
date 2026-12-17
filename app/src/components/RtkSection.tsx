@@ -10,15 +10,16 @@ import { errorText, run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { distanceM } from "../lib/geo";
-import { fixKind, isStale, rateText, refreshRtk, rtcmKind, sortMountpoints, sourceFrom, useRtk, useRtkPrefs, watchRtk, type FixKind } from "../lib/rtk";
+import { fixedCount, isStale, rateText, refreshRtk, rtcmKind, sortMountpoints, sourceFrom, useRtk, useRtkPrefs, vehicleFix, watchRtk, type FixKind } from "../lib/rtk";
 import { Row, SectionTitle } from "./ParamControls";
 
-const FIX_CLASS: Record<FixKind, string> = {
+const FIX_CLASS: Record<FixKind | "lost", string> = {
   fixed: "bg-ok/15 text-ok border-ok/40",
   float: "bg-warn/15 text-warn border-warn/40",
   dgps: "bg-raised text-muted border-line",
   fix: "bg-raised text-muted border-line",
   none: "bg-bad/10 text-bad border-bad/40",
+  lost: "bg-bad/10 text-bad border-bad/40",
 };
 
 /** Keeps the status fresh while something shows it. */
@@ -34,8 +35,7 @@ export function useRtkSummary(): string {
   const vehicles = useFleet((f) => f.vehicles);
   if (!s || s.state === "off") return t("rtk.summaryOff");
   if (s.state !== "streaming") return stateText(t, s);
-  const fixed = vehicles.filter((v) => fixKind(v.gps_fix) === "fixed").length;
-  return t("rtk.summaryOn", { rate: rateText(s.rateBps), fixed, count: vehicles.length });
+  return t("rtk.summaryOn", { rate: rateText(s.rateBps), ...fixedCount(vehicles) });
 }
 
 type T = ReturnType<typeof useTranslation>["t"];
@@ -387,11 +387,11 @@ function RtkRunning({ s }: { s: RtkStatus }) {
       <div className="border-t border-line/60">
         {vehicles.length === 0 && <p className="px-3 py-1.5 text-[10.5px] text-dim">{t("rtk.noVehicles")}</p>}
         {vehicles.map((v) => {
-          const k = fixKind(v.gps_fix);
+          const k = vehicleFix(v);
           return (
             <div key={v.sysid} className="flex items-center gap-2 px-3 py-1">
               <span className="text-xs truncate flex-1">{vehicleName(v.sysid)}</span>
-              <span className="text-[10.5px] text-dim num">{t("rtk.sats", { count: v.gps_sats })}</span>
+              {k !== "lost" && <span className="text-[10.5px] text-dim num">{t("rtk.sats", { count: v.gps_sats })}</span>}
               <span className={`text-[10px] font-semibold px-1.5 rounded-sm border ${FIX_CLASS[k]}`}>{t(`rtk.fix.${k}`)}</span>
             </div>
           );

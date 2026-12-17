@@ -74,7 +74,8 @@
     "float": "RTK-float",
     "dgps": "DGPS",
     "fix": "3D-fix",
-    "none": "Intet fix"
+    "none": "Intet fix",
+    "lost": "Forbindelse tabt"
   },
   "surveying": "Måler op",
   "surveyDone": "Basisposition fundet, sender korrektioner",
