@@ -1084,6 +1084,17 @@
     "warn_many": "{{count}} tratte sotto il margine (minimo {{clearance}} {{unit}})",
     "warn_other": "{{count}} tratti sotto la distanza minima (più basso {{clearance}} {{unit}})",
     "warnHint": "Seleziona il primo tratto troppo basso",
+    "hit_one": "{{count}} tratta tocca il suolo",
+    "hit_many": "{{count}} tratte toccano il suolo",
+    "hit_other": "{{count}} tratte toccano il suolo",
+    "low_one": "{{count}} tratta troppo vicina al suolo",
+    "low_many": "{{count}} tratte troppo vicine al suolo",
+    "low_other": "{{count}} tratte troppo vicine al suolo",
+    "chipHint": "Tratte che entrano nel suolo o negli edifici, o che si avvicinano oltre il margine minimo da terra. Clicca per vederle.",
+    "checkNote": "Verificato rispetto alle altezze del terreno scelte in Mappa › Elevazione, e agli edifici quando la vista 3D li ha misurati. Solo a scopo di pianificazione.",
+    "writeWarn_one": "{{count}} tratta di questa missione finisce nel suolo. Controlla l'avviso del terreno prima del volo.",
+    "writeWarn_many": "{{count}} tratte di questa missione finiscono nel suolo. Controlla l'avviso del terreno prima del volo.",
+    "writeWarn_other": "{{count}} tratte di questa missione finiscono nel suolo. Controlla l'avviso del terreno prima del volo.",
     "clear": "Libero dal terreno",
     "ground": "Suolo",
     "clearance": "Distanza",
@@ -1662,7 +1673,20 @@
       "stop": "Ferma tutti",
       "notMultirotor": "Il test motori qui usa la disposizione dei multirotori, quindi vale solo per copter e QuadPlane. Su altri veicoli i numeri dei motori significano altro (su un rover il motore 1 è l'acceleratore).",
       "frameReboot": "Il telaio è cambiato e l'autopilota non si è ancora riavviato: riavvia prima, così il test fa girare i motori del nuovo telaio.",
-      "bootReboot": "{{params}} è cambiato e l'autopilota lo legge solo all'avvio: riavvia prima, poi prova i motori."
+      "bootReboot": "{{params}} è cambiato e l'autopilota lo legge solo all'avvio: riavvia prima, poi prova i motori.",
+      "ugvLead": "Aziona ogni uscita da sola per controllare cablaggio e verso. Il veicolo si arma da solo per il test e si disarma alla fine.",
+      "wheelsOff": "Ruote sollevate da terra",
+      "wheelsOffHelp": "Le ruote gireranno e lo sterzo si muoverà.",
+      "ugvHint": "Sotto 0 va indietro o sterza a sinistra.",
+      "ugvNone": "Nessuna uscita di motore o sterzo configurata. Assegna una funzione alle uscite in Configura › Uscite servo (Motore, Sterzo, Motore sinistro, Motore destro).",
+      "ugvRc": "Il test richiede una radio calibrata (Configura › Radiocomando).",
+      "ugv": {
+        "throttle": "Motore",
+        "steering": "Sterzo",
+        "throttleLeft": "Motore sinistro",
+        "throttleRight": "Motore destro",
+        "motor": "Motore {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protocollo ESC",
@@ -1721,7 +1745,8 @@
       "qStep3": "Disattiva l'interruttore di sicurezza e arma. Lo stick del gas ora comanda ogni motore di sollevamento.",
       "qStep4": "Porta lo stick del gas al massimo, poi collega la batteria e attendi che gli ESC emettano un bip.",
       "qStep5": "Riporta lo stick del gas a zero e disarma. Gli ESC emettono un bip per confermare che l'intervallo è memorizzato.",
-      "qStep6": "Riporta Q_ESC_CAL a 0 (torna a 0 anche al riavvio successivo)."
+      "qStep6": "Riporta Q_ESC_CAL a 0 (torna a 0 anche al riavvio successivo).",
+      "manual": "Questo firmware non ha un'impostazione per la calibrazione degli ESC. Calibra ogni ESC come indica il suo manuale: collega il cavo di segnale direttamente al canale motore della ricevente, calibra con lo stick motore della radio, poi ricollegalo all'autopilota."
     },
     "frame": {
       "front": "Anteriore",
@@ -1867,7 +1892,11 @@
         "rotorCount": "Motori",
         "posX": "Avanti (m)",
         "posY": "Destra (m)",
-        "direction": "Direzione"
+        "direction": "Direzione",
+        "surfaces": "Superfici di controllo",
+        "surface": "Superficie di controllo {{n}}",
+        "surfaceLead": "Trascina un cursore e rilascia per muovere quella superficie, e controlla che si muova nel verso giusto. PX4 la riporta in posizione dopo tre secondi.",
+        "center": "Centra"
       },
       "esc": {
         "protocolGroup": "Gruppo di uscite {{n}}",

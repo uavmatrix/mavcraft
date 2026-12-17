@@ -1103,6 +1103,20 @@
     "warn_many": "{{count}} úseků pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
     "warn_other": "{{count}} úseků pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
     "warnHint": "Vyberte první úsek, který je příliš nízko",
+    "hit_one": "{{count}} úsek zasahuje do země",
+    "hit_few": "{{count}} úseky zasahují do země",
+    "hit_many": "{{count}} úseků zasahuje do země",
+    "hit_other": "{{count}} úseků zasahuje do země",
+    "low_one": "{{count}} úsek je příliš blízko země",
+    "low_few": "{{count}} úseky jsou příliš blízko země",
+    "low_many": "{{count}} úseků je příliš blízko země",
+    "low_other": "{{count}} úseků je příliš blízko země",
+    "chipHint": "Úseky, které zasahují do země nebo budov, nebo se přiblíží pod minimální bezpečnou výšku nad terénem. Kliknutím je zobrazíte.",
+    "checkNote": "Kontrolováno podle výšek terénu zvolených v Mapa › Nadmořská výška a podle budov, pokud je 3D zobrazení změřilo. Pouze pro plánování.",
+    "writeWarn_one": "{{count}} úsek této mise jde do země. Před letem zkontrolujte varování o terénu.",
+    "writeWarn_few": "{{count}} úseky této mise jdou do země. Před letem zkontrolujte varování o terénu.",
+    "writeWarn_many": "{{count}} úseků této mise jde do země. Před letem zkontrolujte varování o terénu.",
+    "writeWarn_other": "{{count}} úseků této mise jde do země. Před letem zkontrolujte varování o terénu.",
     "clear": "Bez kolize s terénem",
     "ground": "Země",
     "clearance": "Odstup",
@@ -1689,7 +1703,20 @@
       "stop": "Zastavit vše",
       "notMultirotor": "Test motorů zde používá rozložení motorů multikoptér, proto je určen jen pro kopter a QuadPlane. U jiných vozidel čísla motorů znamenají něco jiného (u roveru je motor 1 plyn).",
       "frameReboot": "Rám se změnil a autopilot ještě nebyl restartován: nejdřív restartujte, aby test točil motory nového rámu.",
-      "bootReboot": "{{params}} se změnily a autopilot je načte až při startu: nejprve restartujte, pak otestujte motory."
+      "bootReboot": "{{params}} se změnily a autopilot je načte až při startu: nejprve restartujte, pak otestujte motory.",
+      "ugvLead": "Spusťte každý výstup zvlášť a zkontrolujte zapojení a směr. Vozidlo se pro test samo odjistí a po jeho skončení zase zajistí.",
+      "wheelsOff": "Kola nad zemí",
+      "wheelsOffHelp": "Kola se budou točit a řízení se bude hýbat.",
+      "ugvHint": "Pod 0 jede dozadu, nebo zatáčí doleva.",
+      "ugvNone": "Není nastaven žádný výstup plynu ani řízení. Přiřaďte výstupům funkci v Nastavení › Výstupy serv (Plyn, Řízení, Plyn vlevo, Plyn vpravo).",
+      "ugvRc": "Test vyžaduje zkalibrovanou vysílačku (Nastavení › Rádio).",
+      "ugv": {
+        "throttle": "Plyn",
+        "steering": "Řízení",
+        "throttleLeft": "Plyn vlevo",
+        "throttleRight": "Plyn vpravo",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokol ESC",
@@ -1748,7 +1775,8 @@
       "qStep3": "Vypněte bezpečnostní spínač a vyzbrojte. Plynová páka nyní řídí všechny motory zdvihu.",
       "qStep4": "Přesuňte plynovou páku na maximum, pak připojte baterii a počkejte, až ESC pípnou.",
       "qStep5": "Snižte plynovou páku na nulu a odzbrojte. ESC pípnou, čímž potvrdí uložení rozsahu.",
-      "qStep6": "Nastavte Q_ESC_CAL zpět na 0 (také se resetuje při dalším startu)."
+      "qStep6": "Nastavte Q_ESC_CAL zpět na 0 (také se resetuje při dalším startu).",
+      "manual": "Tento firmware nemá nastavení kalibrace ESC. Kalibrujte každý ESC podle jeho návodu: zapojte jeho signálový kabel přímo do kanálu plynu přijímače, kalibrujte páčkou plynu na vysílačce a pak ho zapojte zpět do autopilota."
     },
     "frame": {
       "front": "Přední",
@@ -1894,7 +1922,11 @@
         "rotorCount": "Motory",
         "posX": "Vpředu (m)",
         "posY": "Vpravo (m)",
-        "direction": "Směr"
+        "direction": "Směr",
+        "surfaces": "Řídicí plochy",
+        "surface": "Řídicí plocha {{n}}",
+        "surfaceLead": "Posuňte posuvník a pusťte ho, aby se plocha pohnula, a ověřte, že se pohybuje správným směrem. PX4 ji po třech sekundách vrátí.",
+        "center": "Na střed"
       },
       "esc": {
         "protocolGroup": "Skupina výstupů {{n}}",

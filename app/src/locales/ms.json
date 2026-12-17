@@ -1059,6 +1059,11 @@
     "warn_one": "{{count}} kaki di bawah jarak bebas (terendah {{clearance}} {{unit}})",
     "warn_other": "{{count}} kaki di bawah jarak bebas (terendah {{clearance}} {{unit}})",
     "warnHint": "Pilih kaki pertama yang terlalu rendah",
+    "hit_other": "{{count}} segmen menyentuh tanah",
+    "low_other": "{{count}} segmen terlalu dekat dengan tanah",
+    "chipHint": "Segmen yang memasuki tanah atau bangunan, atau lebih dekat daripada ketinggian selamat minimum. Klik untuk melihatnya.",
+    "checkNote": "Disemak terhadap ketinggian rupa bumi yang dipilih di bawah Peta › Ketinggian, dan bangunan apabila paparan 3D mengukurnya. Untuk perancangan sahaja.",
+    "writeWarn_other": "{{count}} segmen misi ini memasuki tanah. Semak amaran rupa bumi sebelum terbang.",
     "clear": "Bebas daripada rupa bumi",
     "ground": "Tanah",
     "clearance": "Jarak bebas",
@@ -1624,7 +1629,20 @@
       "stop": "Henti semua",
       "notMultirotor": "Ujian motor di sini menggunakan susun atur motor multikopter, jadi ia hanya untuk kopter dan QuadPlane. Pada kenderaan lain nombor motor bermaksud lain (pada rover, motor 1 ialah throttle).",
       "frameReboot": "Rangka berubah dan autopilot belum dimulakan semula: mulakan semula dahulu supaya ujian memutar motor rangka baharu.",
-      "bootReboot": "{{params}} telah diubah dan autopilot hanya membacanya semasa ia bermula: but semula dahulu, kemudian uji motor."
+      "bootReboot": "{{params}} telah diubah dan autopilot hanya membacanya semasa ia bermula: but semula dahulu, kemudian uji motor.",
+      "ugvLead": "Gerakkan setiap output secara berasingan untuk menyemak pendawaian dan arah. Kenderaan akan arm sendiri untuk ujian dan disarm apabila ia tamat.",
+      "wheelsOff": "Roda terangkat dari tanah",
+      "wheelsOffHelp": "Roda akan berpusing dan stereng akan bergerak.",
+      "ugvHint": "Di bawah 0 bergerak ke belakang, atau membelok ke kiri.",
+      "ugvNone": "Tiada output pendikit atau stereng ditetapkan. Berikan fungsi kepada output di Persediaan › Output servo (Pendikit, Stereng, Pendikit kiri, Pendikit kanan).",
+      "ugvRc": "Ujian memerlukan radio yang telah ditentukur (Persediaan › Radio).",
+      "ugv": {
+        "throttle": "Pendikit",
+        "steering": "Stereng",
+        "throttleLeft": "Pendikit kiri",
+        "throttleRight": "Pendikit kanan",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokol ESC",
@@ -1683,7 +1701,8 @@
       "qStep3": "Matikan suis keselamatan dan bersenjatakan. Tongkat throttle kini memacu setiap motor angkat.",
       "qStep4": "Gerakkan tongkat throttle ke maksimum, kemudian sambungkan bateri dan tunggu ESC berbunyi bip.",
       "qStep5": "Turunkan tongkat throttle ke sifar dan nyahsenjata. ESC berbunyi bip untuk menyatakan julat telah disimpan.",
-      "qStep6": "Tetapkan Q_ESC_CAL kembali kepada 0 (ia juga ditetapkan semula pada but seterusnya)."
+      "qStep6": "Tetapkan Q_ESC_CAL kembali kepada 0 (ia juga ditetapkan semula pada but seterusnya).",
+      "manual": "Perisian tegar ini tiada tetapan penentukuran ESC. Tentukur setiap ESC seperti dalam manualnya: palamkan wayar isyaratnya terus ke saluran pendikit penerima, tentukur dengan batang pendikit pemancar, kemudian palamkan semula ke autopilot."
     },
     "frame": {
       "front": "Depan",
@@ -1829,7 +1848,11 @@
         "rotorCount": "Motor",
         "posX": "Depan (m)",
         "posY": "Kanan (m)",
-        "direction": "Arah"
+        "direction": "Arah",
+        "surfaces": "Permukaan kawalan",
+        "surface": "Permukaan kawalan {{n}}",
+        "surfaceLead": "Seret peluncur dan lepaskan untuk menggerakkan permukaan itu, dan pastikan ia bergerak ke arah yang betul. PX4 mengembalikannya selepas tiga saat.",
+        "center": "Tengahkan"
       },
       "esc": {
         "protocolGroup": "Kumpulan output {{n}}",

@@ -1059,6 +1059,11 @@
     "warn_one": "{{count}} đoạn dưới khoảng sáng (thấp nhất {{clearance}} {{unit}})",
     "warn_other": "{{count}} đoạn dưới khoảng sáng (thấp nhất {{clearance}} {{unit}})",
     "warnHint": "Chọn đoạn đầu tiên quá thấp",
+    "hit_other": "{{count}} đoạn chạm đất",
+    "low_other": "{{count}} đoạn quá gần mặt đất",
+    "chipHint": "Các đoạn đi vào mặt đất hoặc tòa nhà, hoặc đến gần hơn độ cao an toàn tối thiểu. Nhấp để xem.",
+    "checkNote": "Được kiểm tra theo độ cao địa hình đã chọn trong Bản đồ › Độ cao và theo tòa nhà khi chế độ xem 3D đo được. Chỉ để lên kế hoạch.",
+    "writeWarn_other": "{{count}} đoạn của nhiệm vụ này đi vào mặt đất. Kiểm tra cảnh báo địa hình trước khi bay.",
     "clear": "Không chạm địa hình",
     "ground": "Mặt đất",
     "clearance": "Khoảng sáng",
@@ -1624,7 +1629,20 @@
       "stop": "Dừng tất cả",
       "notMultirotor": "Kiểm tra động cơ ở đây dùng bố trí động cơ đa rotor, nên chỉ dành cho copter và QuadPlane. Trên phương tiện khác, số động cơ có nghĩa khác (trên rover, động cơ 1 là ga).",
       "frameReboot": "Khung đã thay đổi và bộ lái tự động chưa khởi động lại: hãy khởi động lại trước để bài kiểm tra quay động cơ của khung mới.",
-      "bootReboot": "{{params}} đã thay đổi và bộ điều khiển bay chỉ đọc khi khởi động: hãy khởi động lại trước, rồi kiểm tra động cơ."
+      "bootReboot": "{{params}} đã thay đổi và bộ điều khiển bay chỉ đọc khi khởi động: hãy khởi động lại trước, rồi kiểm tra động cơ.",
+      "ugvLead": "Chạy từng đầu ra riêng để kiểm tra dây nối và chiều quay. Phương tiện tự arm để thử và tự disarm khi xong.",
+      "wheelsOff": "Bánh xe nhấc khỏi mặt đất",
+      "wheelsOffHelp": "Bánh xe sẽ quay và hệ lái sẽ chuyển động.",
+      "ugvHint": "Dưới 0 là chạy lùi, hoặc lái sang trái.",
+      "ugvNone": "Chưa đặt đầu ra ga hay lái nào. Gán chức năng cho đầu ra trong Thiết lập › Đầu ra servo (Ga, Lái, Ga trái, Ga phải).",
+      "ugvRc": "Bài thử cần bộ điều khiển đã hiệu chuẩn (Thiết lập › Sóng điều khiển).",
+      "ugv": {
+        "throttle": "Ga",
+        "steering": "Lái",
+        "throttleLeft": "Ga trái",
+        "throttleRight": "Ga phải",
+        "motor": "Động cơ {{n}}"
+      }
     },
     "esc": {
       "protocol": "Giao thức ESC",
@@ -1683,7 +1701,8 @@
       "qStep3": "Tắt công tắc an toàn và arm. Cần ga lúc này điều khiển mọi động cơ nâng.",
       "qStep4": "Đưa cần ga lên tối đa, rồi cắm pin và chờ ESC kêu bíp.",
       "qStep5": "Hạ cần ga về 0 và disarm. ESC kêu bíp để báo dải đã được lưu.",
-      "qStep6": "Đặt Q_ESC_CAL về 0 (nó cũng tự đặt lại khi khởi động lần sau)."
+      "qStep6": "Đặt Q_ESC_CAL về 0 (nó cũng tự đặt lại khi khởi động lần sau).",
+      "manual": "Firmware này không có thiết lập hiệu chuẩn ESC. Hiệu chuẩn từng ESC theo hướng dẫn của nó: cắm dây tín hiệu thẳng vào kênh ga của bộ thu, hiệu chuẩn bằng cần ga của tay điều khiển, rồi cắm lại vào autopilot."
     },
     "frame": {
       "front": "Phía trước",
@@ -1829,7 +1848,11 @@
         "rotorCount": "Động cơ",
         "posX": "Phía trước (m)",
         "posY": "Bên phải (m)",
-        "direction": "Chiều quay"
+        "direction": "Chiều quay",
+        "surfaces": "Bề mặt điều khiển",
+        "surface": "Bề mặt điều khiển {{n}}",
+        "surfaceLead": "Kéo thanh trượt rồi thả để di chuyển bề mặt đó, và kiểm tra nó di chuyển đúng hướng. PX4 đưa nó về sau ba giây.",
+        "center": "Về giữa"
       },
       "esc": {
         "protocolGroup": "Nhóm đầu ra {{n}}",

@@ -1084,6 +1084,17 @@
     "warn_many": "{{count}} trechos abaixo da folga (menor {{clearance}} {{unit}})",
     "warn_other": "{{count}} trechos abaixo da folga (mais baixo {{clearance}} {{unit}})",
     "warnHint": "Seleciona o primeiro trecho baixo demais",
+    "hit_one": "{{count}} trecho toca o solo",
+    "hit_many": "{{count}} trechos tocam o solo",
+    "hit_other": "{{count}} trechos tocam o solo",
+    "low_one": "{{count}} trecho muito próximo do solo",
+    "low_many": "{{count}} trechos muito próximos do solo",
+    "low_other": "{{count}} trechos muito próximos do solo",
+    "chipHint": "Trechos que atingem o solo ou edifícios, ou que ficam mais próximos do que a altura mínima de segurança. Clique para vê-los.",
+    "checkNote": "Verificado com as alturas do terreno escolhidas em Mapa › Elevação, e com os edifícios quando a visão 3D os mediu. Apenas para planejamento.",
+    "writeWarn_one": "{{count}} trecho desta missão atinge o solo. Verifique o aviso de terreno antes de voar.",
+    "writeWarn_many": "{{count}} trechos desta missão atingem o solo. Verifique o aviso de terreno antes de voar.",
+    "writeWarn_other": "{{count}} trechos desta missão atingem o solo. Verifique o aviso de terreno antes de voar.",
     "clear": "Livre do terreno",
     "ground": "Solo",
     "clearance": "Folga",
@@ -1662,7 +1673,20 @@
       "stop": "Parar todos",
       "notMultirotor": "O teste de motores aqui usa o layout de multirrotor, então serve só para copters e QuadPlanes. Em outros veículos, os números dos motores significam outra coisa (em um rover, o motor 1 é o acelerador).",
       "frameReboot": "A estrutura mudou e o piloto automático ainda não reiniciou: reinicie primeiro para que o teste gire os motores da nova estrutura.",
-      "bootReboot": "{{params}} foi alterado, e o piloto automático só o lê ao iniciar: reinicie primeiro e depois teste os motores."
+      "bootReboot": "{{params}} foi alterado, e o piloto automático só o lê ao iniciar: reinicie primeiro e depois teste os motores.",
+      "ugvLead": "Acione cada saída sozinha para verificar a ligação e o sentido. O veículo arma-se sozinho para o teste e desarma quando ele acaba.",
+      "wheelsOff": "Rodas fora do chão",
+      "wheelsOffHelp": "As rodas vão girar e a direção vai se mover.",
+      "ugvHint": "Abaixo de 0 anda para trás ou vira à esquerda.",
+      "ugvNone": "Nenhuma saída de acelerador ou direção está configurada. Dê uma função às saídas em Configurar › Saídas de servo (Acelerador, Direção, Acelerador esquerdo, Acelerador direito).",
+      "ugvRc": "O teste precisa de um rádio calibrado (Configurar › Rádio).",
+      "ugv": {
+        "throttle": "Acelerador",
+        "steering": "Direção",
+        "throttleLeft": "Acelerador esquerdo",
+        "throttleRight": "Acelerador direito",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protocolo do ESC",
@@ -1721,7 +1745,8 @@
       "qStep3": "Desligue a chave de segurança e arme. O acelerador agora comanda todos os motores de sustentação.",
       "qStep4": "Leve o acelerador ao máximo, depois conecte a bateria e aguarde os ESCs apitarem.",
       "qStep5": "Abaixe o acelerador até zero e desarme. Os ESCs apitam para indicar que a faixa foi armazenada.",
-      "qStep6": "Defina Q_ESC_CAL de volta para 0 (ele também é redefinido na próxima inicialização)."
+      "qStep6": "Defina Q_ESC_CAL de volta para 0 (ele também é redefinido na próxima inicialização).",
+      "manual": "Este firmware não tem ajuste de calibração de ESC. Calibre cada ESC como diz o manual dele: ligue o cabo de sinal diretamente ao canal de acelerador do receptor, calibre com o manche de acelerador do rádio e depois volte a ligá-lo ao piloto automático."
     },
     "frame": {
       "front": "Frente",
@@ -1867,7 +1892,11 @@
         "rotorCount": "Motores",
         "posX": "Frente (m)",
         "posY": "Direita (m)",
-        "direction": "Direção"
+        "direction": "Direção",
+        "surfaces": "Superfícies de controle",
+        "surface": "Superfície de controle {{n}}",
+        "surfaceLead": "Arraste um controle deslizante e solte para mover essa superfície, e confira se ela se move no sentido certo. O PX4 a devolve após três segundos.",
+        "center": "Centralizar"
       },
       "esc": {
         "protocolGroup": "Grupo de saída {{n}}",

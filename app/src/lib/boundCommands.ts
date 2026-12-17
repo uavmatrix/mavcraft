@@ -72,6 +72,8 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "set_params",
   "sub_map_buttons",
   "transponder_callsign",
+  "ugv_motor_test",
+  "ugv_motor_test_stop",
   "vehicle_param_meta",
   "wifi_bridge_reset",
   "wifi_bridge_write",
