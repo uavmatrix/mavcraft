@@ -30,6 +30,7 @@ import { useMissionCache } from "../lib/missionCache";
 import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 import { firmwareKey } from "../lib/acfly";
 import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
+import { linkName } from "../lib/linkNames";
 
 function Chip({ tone = "ok", children, title, onClick, shrink }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void; shrink?: boolean }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -78,12 +79,12 @@ export function TopBar() {
   const onUavlink = s.connected && (isUavlink(s.linkUrl) || links.some(isUavlink));
   useEffect(() => watchUavlinks(onUavlink), [onUavlink]);
   // With several links open, the chip names the one the shown vehicle is heard on,
-  // not the first one opened (which may be an idle UDP port).
+  // not the first one opened (which may be an idle UDP port), by the name the user gave it.
   const vehicleLink = useFleet((f) => (tel ? f.vehicles.find((v) => v.sysid === tel.sysid)?.link : undefined));
   const linkUrl = (vehicleLink && links.includes(vehicleLink) ? vehicleLink : null) ?? s.linkUrl;
   const uav = useUavLinkFor(s.connected && isUavlink(linkUrl) ? uavlinkId(linkUrl) : null);
   const uavSum = s.connected && isUavlink(linkUrl) ? linkSummary(uav) : null;
-  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(linkUrl) ? uavlinkId(linkUrl) : null), state: uavSum.text }) : linkUrl;
+  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(linkUrl) ? uavlinkId(linkUrl) : null), state: uavSum.text }) : (linkUrl && linkName(linkUrl)) || linkUrl;
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
