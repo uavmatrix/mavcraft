@@ -4,7 +4,7 @@
 import { create } from "zustand";
 import i18n from "../i18n";
 import { core, type UavLink } from "./core";
-import { DEFAULT_SETTINGS, useApp, type Settings } from "./store";
+import { DEFAULT_SETTINGS, useApp, type LinkCam, type LinkCamPlace, type Settings } from "./store";
 import { dropOpenLink } from "./savedFleets";
 import { cleanLinkName, linkName } from "./linkNames";
 
@@ -118,6 +118,8 @@ export function forgetDrone(id: string) {
   s.setSettings({
     uavcastDrones: s.settings.uavcastDrones.filter((d) => d.id !== id),
     recentLinks: s.settings.recentLinks.filter((u) => u !== `${UAVLINK_PREFIX}${id}`),
+    // Its cameras are not to come back either.
+    linkVideoRestore: s.settings.linkVideoRestore.filter((p) => p.id !== id),
     // Never reconnect on startup to a drone the user forgot.
     ...(s.settings.lastLink === `${UAVLINK_PREFIX}${id}` ? { lastLink: DEFAULT_SETTINGS.lastLink } : {}),
   });
@@ -204,12 +206,76 @@ export function linkSummary(l: UavLink | undefined): {
   };
 }
 
-/** Keep the local camera URLs links have used, newest first, so stale ones can be hidden. */
+/** Keep the local camera URLs links have used, newest first, so stale ones can be hidden,
+ *  and which drone and camera each one was, so a view of it can come back on the next port. */
 function rememberLinkVideo(links: UavLink[]) {
   const s = useApp.getState();
   const known = s.settings.linkVideoUrls;
-  const fresh = links.flatMap((l) => l.videoUrls).filter((u) => !known.includes(u));
-  if (fresh.length) s.setSettings({ linkVideoUrls: [...fresh, ...known].slice(0, 40) });
+  const cams: LinkCam[] = links.flatMap((l) => l.videoUrls.map((url, n) => ({ url, id: l.id, n })));
+  const fresh = cams.map((c) => c.url).filter((u) => !known.includes(u));
+  const newCams = cams.filter((c) => !s.settings.linkVideoCams.some((k) => k.url === c.url && k.id === c.id && k.n === c.n));
+  const patch: Partial<Settings> = {};
+  if (fresh.length) patch.linkVideoUrls = [...fresh, ...known].slice(0, 40);
+  if (newCams.length) {
+    const urls = new Set(newCams.map((c) => c.url));
+    patch.linkVideoCams = [...newCams, ...s.settings.linkVideoCams.filter((k) => !urls.has(k.url))].slice(0, 40);
+  }
+  if (Object.keys(patch).length) s.setSettings(patch);
+}
+
+/** The drone and camera a direct link camera URL is (or was, on an earlier run). */
+export function linkCamOf(url: string): { id: string; n: number } | null {
+  for (const l of useUavlink.getState().links) {
+    const n = l.videoUrls.indexOf(url);
+    if (n >= 0) return { id: l.id, n };
+  }
+  const k = useApp.getState().settings.linkVideoCams.find((c) => c.url === url);
+  return k ? { id: k.id, n: k.n } : null;
+}
+
+/** The local URL of drone `id`'s camera `n` (0-based): now, or the last one it had. */
+export function linkCamUrl(id: string, n: number): string | null {
+  const l = useUavlink.getState().links.find((k) => k.id === id);
+  if (l?.videoUrls[n]) return l.videoUrls[n];
+  return useApp.getState().settings.linkVideoCams.find((c) => c.id === id && c.n === n)?.url ?? null;
+}
+
+/** Restored cameras whose own window is still opening (not yet in `detached`). */
+const opening = new Set<string>();
+
+/**
+ * For a camera that turns up: whether it is a direct link camera that has yet
+ * to go back where it was (lib/video.ts starts or shows new cameras, which would
+ * take its place first): its drone has places still to restore, or its window
+ * is still opening. Null when no open link known here has it: not a direct link
+ * camera, or one whose link this window hasn't heard about yet.
+ */
+export function linkCamPending(url: string): boolean | null {
+  const l = useUavlink.getState().links.find((k) => k.videoUrls.includes(url));
+  if (!l) return null;
+  return opening.has(url) || useApp.getState().settings.linkVideoRestore.some((p) => p.id === l.id);
+}
+
+/** How many places to bring back are kept. */
+const RESTORE_KEEP = 24;
+
+/** Places that, with `add`, show the same drone camera in the same kind of place only once. */
+function withPlace(list: LinkCamPlace[], add: LinkCamPlace[]): LinkCamPlace[] {
+  const same = (a: LinkCamPlace, b: LinkCamPlace) => a.id === b.id && a.n === b.n && a.place === b.place;
+  return [...add, ...list.filter((p) => !add.some((a) => same(a, p)))].slice(0, RESTORE_KEEP);
+}
+
+/**
+ * Note that a direct link camera, shown at `place`, is to come back there once
+ * its drone's link opens again (on new local ports). False for a URL that was
+ * never a known link camera. Main window only.
+ */
+export function keepLinkCamPlace(url: string, place: Omit<LinkCamPlace, "id" | "n">): boolean {
+  const cam = linkCamOf(url);
+  if (!cam) return false;
+  const s = useApp.getState();
+  s.setSettings({ linkVideoRestore: withPlace(s.settings.linkVideoRestore, [{ ...cam, ...place }]) });
+  return true;
 }
 
 /** A camera arriving over a direct link, by name: "Egeland · Camera 1". Null for any other URL. */
@@ -248,7 +314,10 @@ const handedToHud = new Set<string>();
 /**
  * Keep direct link video tidy: views of local ports that no open link serves
  * any more go away (each link gets new ports, so they would only ever wait for
- * video), and when a link's first camera starts arriving it plays in the HUD,
+ * video). Where they were shown is noted by drone and camera number, and when
+ * that drone's link opens again they come back there on its new ports. When a
+ * link's first camera starts arriving (and nothing was noted for the Fly
+ * panel) it plays in the HUD,
  * in place of whatever stream was there, rather than in a view of its own.
  * Call with no links at startup, before any link opens.
  */
@@ -258,12 +327,64 @@ export function tidyLinkVideo(links: UavLink[]) {
   const live = new Set(links.flatMap((l) => l.videoUrls));
   const stale = (u: string) => !live.has(u) && isStaleLinkVideo(u);
   const patch: Partial<Settings> = {};
-  let tiles = st.videoTiles.filter((v) => !stale(v.url));
+  // Where the cameras going away were shown, to show them there again when their drone is back.
+  const keep: LinkCamPlace[] = [];
+  const keepAt = (url: string, place: Omit<LinkCamPlace, "id" | "n">) => {
+    const cam = linkCamOf(url);
+    if (cam) keep.push({ ...cam, ...place });
+  };
+  let tiles = st.videoTiles.filter((v) => {
+    if (!stale(v.url)) return true;
+    keepAt(v.url, { place: "tile", x: v.x, y: v.y, w: v.w, min: st.minimized.includes(v.url) });
+    return false;
+  });
   // The HUD's video from a link that has closed would only ever wait for video: stop it.
   // Only a camera a link is known to have used: a stream set up by hand on a local port stays.
   const mainStale = st.videoAutoStart && !live.has(st.videoUrl) && st.linkVideoUrls.includes(st.videoUrl);
-  if (mainStale) patch.videoAutoStart = false;
-  const main = st.videoAutoStart && !mainStale ? st.videoUrl : "";
+  if (mainStale) {
+    patch.videoAutoStart = false;
+    keepAt(st.videoUrl, { place: "main" });
+  }
+  // Its cameras' own windows close; they open again with the link.
+  const closing: string[] = [];
+  for (const url of s.detached) {
+    if (!stale(url) || !linkCamOf(url)) continue;
+    keepAt(url, { place: "window", hud: st.videoWindowHudFor?.[url] });
+    closing.push(url);
+  }
+  let main = st.videoAutoStart && !mainStale ? st.videoUrl : "";
+  let restore = keep.length ? withPlace(st.linkVideoRestore, keep) : st.linkVideoRestore;
+  const windows: { url: string; hud?: boolean }[] = [];
+  const minimized = new Set(st.minimized);
+  for (const l of links) {
+    if (l.access !== "granted" || !l.videoUrls.length) continue;
+    const back = restore.filter((p) => p.id === l.id);
+    if (!back.length) continue;
+    restore = restore.filter((p) => p.id !== l.id);
+    // The drone's cameras are back where the user had them: none goes to the HUD on its own.
+    handedToHud.add(l.videoUrls[0]);
+    for (const p of [...back].sort((a, b) => (a.place === "main" ? -1 : b.place === "main" ? 1 : 0))) {
+      const url = l.videoUrls[p.n];
+      // The drone has fewer cameras now.
+      if (!url) continue;
+      if (p.place === "main") {
+        // Not over a camera of an open link the user (or the link before) put there.
+        if (main && live.has(main)) continue;
+        main = url;
+        tiles = tiles.filter((v) => v.url !== url);
+        patch.videoUrl = url;
+        patch.videoAutoStart = true;
+      } else if (p.place === "tile") {
+        if (url === main || tiles.some((v) => v.url === url)) continue;
+        tiles = [...tiles, { url, x: p.x ?? 12, y: p.y ?? 12, w: p.w ?? 360 }];
+        if (p.min) minimized.add(url);
+      } else {
+        windows.push({ url, hud: p.hud });
+        opening.add(url);
+      }
+    }
+  }
+  if (restore !== st.linkVideoRestore) patch.linkVideoRestore = restore;
   for (const l of links) {
     if (l.access !== "granted" || !l.videoUrls.length || handedToHud.has(l.videoUrls[0])) continue;
     const first = l.videoUrls.find((_, i) => l.camerasActive[i]);
@@ -277,12 +398,27 @@ export function tidyLinkVideo(links: UavLink[]) {
     patch.recentVideo = [first, ...st.recentVideo.filter((u) => u !== first)].slice(0, 6);
     break;
   }
-  if (tiles.length !== st.videoTiles.length) {
-    const gone = new Set(st.videoTiles.filter((v) => !tiles.includes(v)).map((v) => v.url));
+  if (tiles.length !== st.videoTiles.length || tiles.some((v, i) => v !== st.videoTiles[i])) {
+    const on = new Set(tiles.map((v) => v.url));
+    const gone = new Set(st.videoTiles.filter((v) => !on.has(v.url)).map((v) => v.url));
     patch.videoTiles = tiles;
-    patch.minimized = st.minimized.filter((m) => !gone.has(m));
+    const min = [...minimized].filter((m) => !gone.has(m));
+    if (min.length !== st.minimized.length || min.some((m, i) => m !== st.minimized[i])) patch.minimized = min;
   }
   if (Object.keys(patch).length) s.setSettings(patch);
+  // Streams that were in windows of their own open there again, and the windows of a closed
+  // link's cameras close (the video module imports this one).
+  if (windows.length || closing.length)
+    void import("./video").then(async (v) => {
+      for (const url of closing) await v.attachVideo(url).catch(() => {});
+      // One at a time: each notes its window in the store when it opens. A window of the
+      // same camera on its old port (same label) must be gone first, or it would just be focused.
+      for (const w of windows) {
+        await v.videoWindowGone(w.url).catch(() => {});
+        await v.detachVideo(w.url, w.hud).catch(() => {});
+        opening.delete(w.url);
+      }
+    });
 }
 
 /** The first UDP port from 14551 up that no open link listens on: one port per drone. */

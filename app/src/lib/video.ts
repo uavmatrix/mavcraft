@@ -6,7 +6,7 @@ import { core, type VideoSource } from "./core";
 import { useApp, type AppStore, type Settings } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
-import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
+import { isStaleLinkVideo, linkCameraLabel, linkCamOf, linkCamPending, linkCamUrl } from "./uavlink";
 import { videoTitle } from "./videoOwner";
 import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
 import { isSynthView, SYNTH_VIEW } from "./synthView";
@@ -57,9 +57,12 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
     const st = useApp.getState();
     st.set({ videoSources: withPlaying(found, st) });
     // Only video from the vehicle starts by itself: never a laptop's webcam.
-    if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto && roomForStream(net[0].url)) {
-      showVideo(net[0].url);
-      st.toast("ok", i18n.t("video.autoFound", { url: net[0].url }));
+    // Not a direct link camera that is to go back where it was (or whose link isn't known here yet).
+    // Nor one already on screen (a card) or in its own window.
+    const first = net.find((v) => !waitsForLink(v) && !shownStreams().includes(v.url) && !st.detached.includes(v.url));
+    if (autoStart && first && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto && roomForStream(first.url)) {
+      showVideo(first.url);
+      st.toast("ok", i18n.t("video.autoFound", { url: first.url }));
     }
     if (st.settings.videoAuto) showNewCameras(net);
     return found;
@@ -68,6 +71,16 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
   } finally {
     useApp.getState().set({ videoDetecting: false });
   }
+}
+
+/**
+ * A direct link camera that goes back where it was before its link closed
+ * (lib/uavlink.ts tidyLinkVideo), or whose link this window hasn't heard about
+ * yet: it waits for the next look rather than start or show on its own.
+ */
+function waitsForLink(v: VideoSource): boolean {
+  const pending = linkCamPending(v.url);
+  return pending === true || (pending === null && v.kind === "uavcast");
 }
 
 /** UDP ports the core listens on for video without a URL (`UDP_PORTS` in mavcraft-video's detect.rs). */
@@ -381,8 +394,11 @@ export function toggleRecordingAnywhere(url: string) {
 
 /** A stream window's label: the same for the same stream, so its size and
  *  place on screen are remembered between runs. Labels allow only a few
- *  characters, so the URL is written in hex. */
+ *  characters, so the URL is written in hex. A direct link camera, whose local
+ *  port changes on every run, goes by its drone and number instead. */
 export function videoWindowLabel(url: string): string {
+  const cam = linkCamOf(url);
+  if (cam && /^[0-9a-z]+$/.test(cam.id)) return `video-cam-${cam.id}-${cam.n}`;
   let hex = "";
   for (const b of new TextEncoder().encode(url)) hex += b.toString(16).padStart(2, "0");
   return `video-${hex}`;
@@ -390,6 +406,8 @@ export function videoWindowLabel(url: string): string {
 
 /** The stream a window label made by `videoWindowLabel` shows, or null. */
 export function videoWindowUrl(label: string): string | null {
+  const cam = /^video-cam-([0-9a-z]+)-(\d+)$/.exec(label);
+  if (cam) return linkCamUrl(cam[1], Number(cam[2]));
   const m = /^video-((?:[0-9a-f]{2})+)$/.exec(label);
   if (!m) return null;
   const bytes = new Uint8Array(m[1].length / 2);
@@ -503,6 +521,15 @@ async function focusDetached(url: string) {
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const w = await WebviewWindow.getByLabel(label);
   await w?.setFocus();
+}
+
+/** Wait (up to `ms`) until no window has `url`'s label any more: one closing under the same
+ *  label (a direct link camera's, on its old port) would otherwise be focused instead of opened. */
+export async function videoWindowGone(url: string, ms = 3000) {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const label = videoWindowLabel(url);
+  const end = Date.now() + ms;
+  while (Date.now() < end && (await WebviewWindow.getByLabel(label).catch(() => null))) await new Promise((r) => setTimeout(r, 100));
 }
 
 /** Close a stream's own window, so it shows here again. */
@@ -680,7 +707,9 @@ function showNewCameras(found: VideoSource[]) {
   const s = useApp.getState();
   for (const v of found) {
     if (seenSources.has(v.url) || v.kind === "capture") continue;
+    if (waitsForLink(v)) continue;
     seenSources.add(v.url);
+    if (s.detached.includes(v.url)) continue;
     if (!s.settings.videoAutoStart || !s.settings.videoUrl) continue;
     if (shownStreams().includes(v.url) || !roomForStream(v.url)) continue;
     addVideoTile(v.url);
