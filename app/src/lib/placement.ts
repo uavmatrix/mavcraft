@@ -209,6 +209,8 @@ export function leastCovering(
     ys.add(t.y);
     ys.add(t.y + t.h - h);
     ys.add(t.y + TITLE_H + gap);
+    // Its own title bar just above the card, when it goes under.
+    ys.add(t.y - Math.min(h, TITLE_H));
   }
   let best: Rect | null = null;
   let bestCover = Infinity;
