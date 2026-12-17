@@ -20,6 +20,8 @@
   },
   "homeAuto": "Użyj punktu startu drona",
   "homeAutoHint": "Zapomnij wybrane miejsce: zacznij od punktu startu połączonego drona lub ostatniego połączonego",
+  "homeAutoTown": "Użyj domyślnego miejsca",
+  "homeAutoTownHint": "Zapomnij wybrane miejsce: startuj w domyślnym miejscu, dopóki nie zostanie podłączony dron",
   "pin": "Punkt startu symulatora · przeciągnij mnie",
   "vehicle": "Pojazd",
   "class": {
