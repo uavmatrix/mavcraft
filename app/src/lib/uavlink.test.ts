@@ -82,10 +82,12 @@ describe("direct link video", () => {
     const s = useApp.getState().settings;
     expect(s.videoTiles.map((v) => v.url)).toEqual(["rtsp://10.0.0.9:8554/cam"]);
     expect(s.videoAutoStart).toBe(false);
-    // A stream set up by hand keeps playing.
-    useApp.getState().setSettings({ videoUrl: "udp://0.0.0.0:5600", videoAutoStart: true });
-    tidyLinkVideo([]);
-    expect(useApp.getState().settings.videoAutoStart).toBe(true);
+    // A stream set up by hand keeps playing, even on a high loopback port.
+    for (const url of ["udp://0.0.0.0:5600", "udp://127.0.0.1:55000"]) {
+      useApp.getState().setSettings({ videoUrl: url, videoAutoStart: true });
+      tidyLinkVideo([]);
+      expect(useApp.getState().settings.videoAutoStart).toBe(true);
+    }
   });
 
   it("plays the link's only camera in the HUD, not in a view of its own", () => {

@@ -255,8 +255,10 @@ export function tidyLinkVideo(links: UavLink[]) {
   const stale = (u: string) => !live.has(u) && isStaleLinkVideo(u);
   const patch: Partial<Settings> = {};
   let tiles = st.videoTiles.filter((v) => !stale(v.url));
-  // The HUD's own stream stops too, rather than retrying a port nothing listens on.
-  const mainStale = st.videoAutoStart && stale(st.videoUrl);
+  // The HUD's own stream stops too, rather than retrying a port nothing listens
+  // on: only a port a link is known to have used, never a guess by port number
+  // (a stream set up by hand on a high loopback port keeps playing).
+  const mainStale = st.videoAutoStart && !live.has(st.videoUrl) && st.linkVideoUrls.includes(st.videoUrl);
   if (mainStale) patch.videoAutoStart = false;
   const main = st.videoAutoStart && !mainStale ? st.videoUrl : "";
   for (const l of links) {
