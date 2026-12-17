@@ -2656,7 +2656,6 @@
     "decoderFallback": "{{decoder}} epäonnistui tässä virrassa, käytetään automaattista purkua",
     "decoderSoftware": "Laitteistopurkaja epäonnistui tässä virrassa toistuvasti, käytetään ohjelmistopurkajaa",
     "inUse": "Käytössä",
-    "inUseNone": "Tässä ikkunassa ei toisteta videota",
     "inUseHardware": "Laitteisto · {{name}}",
     "inUseSoftware": "Ohjelmisto",
     "inUseMixed": "Sekalainen",

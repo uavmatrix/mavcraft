@@ -2655,7 +2655,6 @@
     "decoderFallback": "{{decoder}} misslyckades på den här strömmen, använder automatisk avkodning",
     "decoderSoftware": "Hårdvaruavkodaren fortsatte att misslyckas på den här strömmen, använder mjukvaruavkodaren",
     "inUse": "Används",
-    "inUseNone": "Ingen video spelas i det här fönstret",
     "inUseHardware": "Hårdvara · {{name}}",
     "inUseSoftware": "Mjukvara",
     "inUseMixed": "Blandat",

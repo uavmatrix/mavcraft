@@ -2683,7 +2683,6 @@
     "decoderFallback": "{{decoder}} נכשל בזרם הזה, עובר לפענוח אוטומטי",
     "decoderSoftware": "מפענח החומרה המשיך להיכשל בזרם הזה, לכן נעשה שימוש במפענח התוכנה",
     "inUse": "בשימוש",
-    "inUseNone": "אין וידאו שמתנגן בחלון זה",
     "inUseHardware": "חומרה · {{name}}",
     "inUseSoftware": "תוכנה",
     "inUseMixed": "מעורב",

@@ -2711,7 +2711,6 @@
     "decoderFallback": "{{decoder}} na tomto streamu selhal, používá se automatické dekódování",
     "decoderSoftware": "Hardwarový dekodér na tomto streamu opakovaně selhával, používá se softwarový dekodér",
     "inUse": "Používá se",
-    "inUseNone": "V tomto okně se nepřehrává žádné video",
     "inUseHardware": "Hardware · {{name}}",
     "inUseSoftware": "Software",
     "inUseMixed": "Smíšené",

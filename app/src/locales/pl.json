@@ -2712,7 +2712,6 @@
     "decoderFallback": "{{decoder}} nie działa w tym strumieniu, używam dekodowania automatycznego",
     "decoderSoftware": "Dekoder sprzętowy wciąż zawodził na tym strumieniu; używany jest dekoder programowy",
     "inUse": "W użyciu",
-    "inUseNone": "W tym oknie nie jest odtwarzane żadne wideo",
     "inUseHardware": "Sprzętowy · {{name}}",
     "inUseSoftware": "Programowy",
     "inUseMixed": "Mieszany",

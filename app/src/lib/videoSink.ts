@@ -34,7 +34,9 @@ export type DecoderWhy =
 
 /** The decoder a stream really uses, which "Automatic" doesn't say. */
 export interface DecoderInUse {
-  hardware: boolean;
+  /** True for the graphics card, false for software, null where the web
+   *  engine was left to choose ("no-preference") and doesn't say which. */
+  hardware: boolean | null;
   why: DecoderWhy;
   codec: string;
   /** The decoder error behind a fallback ("hwErrors", "forcedFailed"). */
@@ -276,6 +278,12 @@ export function createVideoSink(
     if (lastCfg) void configure(lastCfg);
     return true;
   };
+  // No decoder runs (gave up, or none fits): nothing to report as in use.
+  const noDecoder = () => {
+    if (!inUse) return;
+    inUse = null;
+    opts.onDecoder?.(null);
+  };
   const ctx = canvas.getContext("2d")!;
   const td = new TextDecoder();
   let decoder: VideoDecoder | null = null;
@@ -346,6 +354,7 @@ export function createVideoSink(
         // The closed decoder takes no more frames: set it up again with the
         // same config; the next keyframe starts the picture.
         if (lastCfg && ++failsInARow <= MAX_FAILS_IN_A_ROW) void configure(lastCfg);
+        else noDecoder();
       },
     });
 
@@ -378,6 +387,7 @@ export function createVideoSink(
     if (id !== configId) return;
     if (!chosen) {
       if (fallBack(cfg.codec)) return;
+      noDecoder();
       onStatus({ code: cfg.codec.startsWith("hvc1") || cfg.codec.startsWith("hev1") ? "video.hevcUnsupported" : "video.codecUnsupported", detail: cfg.codec });
       return;
     }
@@ -385,19 +395,26 @@ export function createVideoSink(
       if (decoder && decoder.state !== "closed") decoder.close();
       decoder = makeDecoder();
       decoder.configure(chosen);
-      // "no-preference" is only tried once "prefer-hardware" was refused,
-      // so the web engine then decodes in software.
-      usingHw = chosen.hardwareAcceleration === "prefer-hardware";
+      // WebCodecs never says which decoder it picked. Chromium (WebView2,
+      // Android) only accepts "prefer-hardware" with a hardware decoder and
+      // "prefer-software" with a software one; "no-preference" leaves the
+      // choice to the engine, so it is reported as unknown.
+      const hint = chosen.hardwareAcceleration;
+      const hardware = hint === "prefer-hardware" ? true : hint === "prefer-software" ? false : null;
+      usingHw = hardware !== false;
       needKey = true;
-      const why: DecoderWhy = fellBack ? "forcedFailed" : forced ? "setting" : softwareOnly ? "hwErrors" : usingHw ? "auto" : "noHardware";
+      // The reason that explains the decoder running now comes first.
+      const why: DecoderWhy = forced ? "setting" : softwareOnly ? "hwErrors" : fellBack ? "forcedFailed" : hardware === false ? "noHardware" : "auto";
       const error = why === "forcedFailed" ? fallbackError : why === "hwErrors" ? hwError : undefined;
-      const next: DecoderInUse = { hardware: usingHw, why, codec: cfg.codec, ...(error ? { error } : {}) };
+      const next: DecoderInUse = { hardware, why, codec: cfg.codec, ...(error ? { error } : {}) };
       if (!inUse || inUse.hardware !== next.hardware || inUse.why !== next.why || inUse.codec !== next.codec || inUse.error !== next.error) {
         inUse = next;
         opts.onDecoder?.(next);
       }
     } catch (e) {
-      if (!fallBack(String(e))) onStatus({ code: "video.decodeError", detail: String(e) });
+      if (fallBack(String(e))) return;
+      noDecoder();
+      onStatus({ code: "video.decodeError", detail: String(e) });
     }
   }
 
@@ -454,10 +471,7 @@ export function createVideoSink(
       configId++;
       if (decoder && decoder.state !== "closed") decoder.close();
       decoder = null;
-      if (inUse) {
-        inUse = null;
-        opts.onDecoder?.(null);
-      }
+      noDecoder();
     },
     decoderInUse: () => inUse,
     takeFrameCount() {

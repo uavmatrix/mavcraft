@@ -2656,7 +2656,6 @@
     "decoderFallback": "{{decoder}} werkte niet met deze stream, automatisch decoderen wordt gebruikt",
     "decoderSoftware": "De hardwaredecoder faalde steeds op deze stream; de softwaredecoder wordt gebruikt",
     "inUse": "In gebruik",
-    "inUseNone": "Er speelt geen video in dit venster",
     "inUseHardware": "Hardware · {{name}}",
     "inUseSoftware": "Software",
     "inUseMixed": "Gemengd",

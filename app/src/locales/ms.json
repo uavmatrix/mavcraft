@@ -2646,7 +2646,6 @@
     "decoderFallback": "{{decoder}} gagal pada strim ini, menggunakan penyahkodan automatik",
     "decoderSoftware": "Penyahkod perkakasan terus gagal pada strim ini, menggunakan penyahkod perisian",
     "inUse": "Digunakan",
-    "inUseNone": "Tiada video dimainkan dalam tetingkap ini",
     "inUseHardware": "Perkakasan · {{name}}",
     "inUseSoftware": "Perisian",
     "inUseMixed": "Bercampur",

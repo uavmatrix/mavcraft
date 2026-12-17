@@ -2646,7 +2646,6 @@
     "decoderFallback": "このストリームで {{decoder}} が失敗したため、自動デコードを使用します",
     "decoderSoftware": "このストリームでハードウェアデコーダーが失敗し続けたため、ソフトウェアデコーダーを使用します",
     "inUse": "使用中",
-    "inUseNone": "このウィンドウで再生中の映像はありません",
     "inUseHardware": "ハードウェア · {{name}}",
     "inUseSoftware": "ソフトウェア",
     "inUseMixed": "混在",

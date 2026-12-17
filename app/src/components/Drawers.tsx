@@ -611,20 +611,22 @@ function DecodingSummary() {
   const pref = useApp((s) => s.settings.videoDecoder);
   const used = useApp((s) => s.videoDecoders);
   const kinds = [...new Set(Object.values(used).map((d) => d.hardware))];
-  const now = kinds.length === 1 ? (kinds[0] ? t("video.stats.hardware") : t("video.stats.software")) : kinds.length > 1 ? t("video.inUseMixed") : null;
+  const now = kinds.length > 1 ? t("video.inUseMixed") : kinds[0] === true ? t("video.stats.hardware") : kinds[0] === false ? t("video.stats.software") : null;
   return <>{[t(`video.decoder.${pref}`), now].filter(Boolean).join(" · ")}</>;
 }
 
-/** What each playing stream really decodes with, and why when it isn't the obvious choice. */
+/** What each decoded stream really decodes with, and why when it isn't the
+ *  obvious choice. Hidden while nothing is decoded here (MJPEG and capture
+ *  devices are shown by the web engine without a decoder of ours). */
 function DecoderInUseRow() {
   const { t } = useTranslation();
   const used = useApp((s) => s.videoDecoders);
   const entries = Object.entries(used);
+  if (entries.length === 0) return null;
   return (
     <div className="px-3 py-1.5 border-b border-line/60" data-testid="decoder-in-use">
       <div className="flex items-baseline gap-2">
         <span className="text-sm shrink-0">{t("video.inUse")}</span>
-        {entries.length === 0 && <span className="text-xs text-dim ms-auto">{t("video.inUseNone")}</span>}
         {entries.length === 1 && <DecoderInUseValue d={entries[0][1]} className="ms-auto text-end" />}
       </div>
       {entries.length === 1 && <DecoderInUseWhy d={entries[0][1]} />}
@@ -647,7 +649,7 @@ function DecoderInUseValue({ d, className = "" }: { d: DecoderInUse; className?:
   const odd = d.why === "hwErrors" || d.why === "forcedFailed";
   return (
     <span className={`text-xs ${odd ? "text-warn" : "text-fg"} ${className}`}>
-      <span className={`inline-block h-1.5 w-1.5 rounded-full me-1.5 align-middle ${d.hardware ? "bg-ok" : odd ? "bg-warn" : "bg-dim"}`} aria-hidden />
+      <span className={`inline-block h-1.5 w-1.5 rounded-full me-1.5 align-middle ${odd ? "bg-warn" : d.hardware ? "bg-ok" : "bg-dim"}`} aria-hidden />
       {decoderInUseLabel(d, t)}
     </span>
   );

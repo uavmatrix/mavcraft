@@ -2656,7 +2656,6 @@
     "decoderFallback": "{{decoder}} ist bei diesem Stream fehlgeschlagen, automatische Dekodierung wird genutzt",
     "decoderSoftware": "Der Hardware-Decoder ist bei diesem Stream immer wieder fehlgeschlagen, daher wird der Software-Decoder genutzt",
     "inUse": "Aktiv",
-    "inUseNone": "In diesem Fenster läuft kein Video",
     "inUseHardware": "Hardware · {{name}}",
     "inUseSoftware": "Software",
     "inUseMixed": "Gemischt",

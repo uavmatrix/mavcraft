@@ -2644,7 +2644,6 @@
     "decoderFallback": "{{decoder}} 無法解碼此串流，已改用自動解碼",
     "decoderSoftware": "硬體解碼器在此視訊串流上反覆出錯，已改用軟體解碼器",
     "inUse": "使用中",
-    "inUseNone": "此視窗中沒有正在播放的影片",
     "inUseHardware": "硬體 · {{name}}",
     "inUseSoftware": "軟體",
     "inUseMixed": "混合",

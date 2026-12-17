@@ -2684,7 +2684,6 @@
     "decoderFallback": "{{decoder}} a échoué sur ce flux, décodage automatique utilisé",
     "decoderSoftware": "Le décodeur matériel a continué d'échouer sur ce flux, le décodeur logiciel est utilisé",
     "inUse": "Utilisé",
-    "inUseNone": "Aucune vidéo en lecture dans cette fenêtre",
     "inUseHardware": "Matériel · {{name}}",
     "inUseSoftware": "Logiciel",
     "inUseMixed": "Mixte",

@@ -2644,7 +2644,6 @@
     "decoderFallback": "{{decoder}} 无法解码此码流,已改用自动解码",
     "decoderSoftware": "硬件解码器在此视频流上反复出错，已改用软件解码器",
     "inUse": "正在使用",
-    "inUseNone": "此窗口中没有正在播放的视频",
     "inUseHardware": "硬件 · {{name}}",
     "inUseSoftware": "软件",
     "inUseMixed": "混合",

@@ -2646,7 +2646,6 @@
     "decoderFallback": "{{decoder}}이(가) 이 스트림에서 실패하여 자동 디코딩을 사용합니다",
     "decoderSoftware": "하드웨어 디코더가 이 스트림에서 계속 실패하여 소프트웨어 디코더를 사용합니다",
     "inUse": "사용 중",
-    "inUseNone": "이 창에서 재생 중인 영상이 없습니다",
     "inUseHardware": "하드웨어 · {{name}}",
     "inUseSoftware": "소프트웨어",
     "inUseMixed": "혼합",

@@ -2656,7 +2656,6 @@
     "decoderFallback": "Nabigo ang {{decoder}} sa stream na ito, gumagamit ng automatic decoding",
     "decoderSoftware": "Paulit-ulit na nabigo ang hardware decoder sa stream na ito, gumagamit ng software decoder",
     "inUse": "Ginagamit",
-    "inUseNone": "Walang video na tumutugtog sa window na ito",
     "inUseHardware": "Hardware · {{name}}",
     "inUseSoftware": "Software",
     "inUseMixed": "Halo-halo",

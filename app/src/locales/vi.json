@@ -2646,7 +2646,6 @@
     "decoderFallback": "{{decoder}} lỗi trên luồng này, chuyển sang giải mã tự động",
     "decoderSoftware": "Bộ giải mã phần cứng liên tục lỗi trên luồng này, đang dùng bộ giải mã phần mềm",
     "inUse": "Đang dùng",
-    "inUseNone": "Không có video nào đang phát trong cửa sổ này",
     "inUseHardware": "Phần cứng · {{name}}",
     "inUseSoftware": "Phần mềm",
     "inUseMixed": "Hỗn hợp",

@@ -160,6 +160,8 @@ describe("decoder errors", () => {
     }
     // The first decoder plus at most five set-ups again.
     expect(FakeDecoder.made.length).toBeLessThanOrEqual(6);
+    // Given up: no decoder is reported as in use.
+    expect(sink.decoderInUse()).toBeNull();
   });
 });
 

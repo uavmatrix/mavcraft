@@ -2655,7 +2655,6 @@
     "decoderFallback": "{{decoder}} fejlede på denne stream, bruger automatisk afkodning",
     "decoderSoftware": "Hardwaredekoderen fejlede gentagne gange på denne stream, så softwaredekoderen bruges",
     "inUse": "I brug",
-    "inUseNone": "Ingen video afspilles i dette vindue",
     "inUseHardware": "Hardware · {{name}}",
     "inUseSoftware": "Software",
     "inUseMixed": "Blandet",

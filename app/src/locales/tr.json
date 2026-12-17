@@ -2656,7 +2656,6 @@
     "decoderFallback": "{{decoder}} bu yayında başarısız oldu, otomatik çözme kullanılıyor",
     "decoderSoftware": "Donanım kod çözücü bu yayında sürekli hata verdi; yazılım kod çözücü kullanılıyor",
     "inUse": "Kullanımda",
-    "inUseNone": "Bu pencerede oynatılan video yok",
     "inUseHardware": "Donanım · {{name}}",
     "inUseSoftware": "Yazılım",
     "inUseMixed": "Karışık",

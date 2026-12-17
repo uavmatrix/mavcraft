@@ -2684,7 +2684,6 @@
     "decoderFallback": "{{decoder}} falló con este flujo, usando decodificación automática",
     "decoderSoftware": "El decodificador por hardware fallaba una y otra vez en esta transmisión; se usa el decodificador por software",
     "inUse": "En uso",
-    "inUseNone": "No se reproduce vídeo en esta ventana",
     "inUseHardware": "Hardware · {{name}}",
     "inUseSoftware": "Software",
     "inUseMixed": "Mixto",

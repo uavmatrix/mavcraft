@@ -2646,7 +2646,6 @@
     "decoderFallback": "{{decoder}} gagal pada stream ini, memakai dekode otomatis",
     "decoderSoftware": "Dekoder perangkat keras terus gagal pada stream ini, memakai dekoder perangkat lunak",
     "inUse": "Digunakan",
-    "inUseNone": "Tidak ada video yang diputar di jendela ini",
     "inUseHardware": "Perangkat keras · {{name}}",
     "inUseSoftware": "Perangkat lunak",
     "inUseMixed": "Campuran",
