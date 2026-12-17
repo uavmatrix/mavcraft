@@ -60,6 +60,11 @@ pub struct SubTelemetry {
     /// Lights 1 and 2, 0..1.
     pub lights1: f32,
     pub lights2: f32,
+    /// Lights 1 drive an output. ArduSub reports the output of its lights
+    /// function (RCIN9) even when no servo has it: then the value is out of
+    /// 0..1 (-1.375) and the Brighter and Dimmer buttons change nothing.
+    /// None until "Lights1" itself has been heard.
+    pub has_lights1: Option<bool>,
     /// Pilot gain, 0..1.
     pub pilot_gain: f32,
     /// Tether turns since arming (whole turns, signed).
@@ -81,6 +86,13 @@ pub struct SubTelemetry {
     /// frame Depth hold's target is set in.
     #[serde(skip)]
     local_up: Option<f32>,
+}
+
+/// Whether ArduSub's "Lights1"/"Lights2" value is a lights output's level
+/// (0..1). With no servo on the lights function it sends an out-of-range
+/// value made from an output of 0 µs (-1.375).
+fn lights_output(x: f32) -> bool {
+    (-0.01..=1.01).contains(&x)
 }
 
 /// ArduSub repeats "Leak Detected" every 20 s while a probe is wet. Without
@@ -164,7 +176,8 @@ impl SubTelemetry {
                         true
                     }
                     "Lights1" => {
-                        self.lights1 = x;
+                        self.has_lights1 = Some(lights_output(x));
+                        self.lights1 = x.clamp(0.0, 1.0);
                         true
                     }
                     "Lights2" => {
@@ -592,6 +605,10 @@ mod tests {
     #[test]
     fn named_values_fill_the_sub_state() {
         let mut s = SubTelemetry::default();
+        // Other values first: whether the lights drive an output is still unknown.
+        s.apply(SUB, 0, &nvf("CamTilt", 0.5));
+        assert!(s.has_info);
+        assert_eq!(s.has_lights1, None);
         for (n, v) in [
             ("Lights1", 0.6),
             ("CamTilt", 0.25),
@@ -612,6 +629,12 @@ mod tests {
             ),
             (0.6, 0.25, 0.5, 1.0, 1.5)
         );
+        assert_eq!(s.has_lights1, Some(true));
+        // No servo on the lights function: ArduSub's value is out of range.
+        let mut dark = SubTelemetry::default();
+        dark.apply(SUB, 0, &nvf("Lights1", -1.375));
+        assert_eq!(dark.has_lights1, Some(false));
+        assert_eq!(dark.lights1, 0.0);
         // Someone else's script values are not the sub's.
         let mut o = SubTelemetry::default();
         o.apply(SUB, 0, &nvf("batt_temp", 3.0));

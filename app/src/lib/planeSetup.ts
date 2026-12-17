@@ -223,6 +223,18 @@ export function motorPrefix(p: Params): "MOT_" | "Q_M_" {
   return p.MOT_PWM_TYPE === undefined && p.Q_M_PWM_TYPE !== undefined ? "Q_M_" : "MOT_";
 }
 
+/** What the ESC page's calibration section offers. ArduCopter calibrates on the
+ *  next power-up through ESC_CALIBRATION; a QuadPlane's lift motors through
+ *  Q_ESC_CAL. ArduRover and plain ArduPlane have neither ("manual": the ESC
+ *  is calibrated the way its manual says, from the transmitter). DShot needs none. */
+export type EscCalKind = "dshot" | "quadplane" | "onBoot" | "manual";
+
+export function escCalKind(p: Params, dshot: boolean): EscCalKind {
+  if (dshot) return "dshot";
+  if (motorPrefix(p) === "Q_M_") return "quadplane";
+  return p.ESC_CALIBRATION !== undefined ? "onBoot" : "manual";
+}
+
 // ------------------------------------------------------------------ loop rate
 
 /** ArduPlane refuses to arm a QuadPlane below 100 Hz; 300 is its QuadPlane default. */

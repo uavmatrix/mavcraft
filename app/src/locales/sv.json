@@ -1063,6 +1063,14 @@
     "warn_one": "{{count}} ben under marginalen (lägst {{clearance}} {{unit}})",
     "warn_other": "{{count}} ben under marginalen (lägst {{clearance}} {{unit}})",
     "warnHint": "Välj det första benet som är för lågt",
+    "hit_one": "{{count}} sträcka når marken",
+    "hit_other": "{{count}} sträckor når marken",
+    "low_one": "{{count}} sträcka för nära marken",
+    "low_other": "{{count}} sträckor för nära marken",
+    "chipHint": "Sträckor som går ner i marken eller byggnader, eller kommer närmare än minsta frigång. Klicka för att se dem.",
+    "checkNote": "Kontrollerat mot terränghöjderna som valts under Karta › Höjd, och byggnader när 3D-vyn mätt dem. Endast för planering.",
+    "writeWarn_one": "{{count}} sträcka i det här uppdraget går ner i marken. Kontrollera terrängvarningen före flygning.",
+    "writeWarn_other": "{{count}} sträckor i det här uppdraget går ner i marken. Kontrollera terrängvarningen före flygning.",
     "clear": "Fri från terräng",
     "ground": "Mark",
     "clearance": "Marginal",
@@ -1633,7 +1641,20 @@
       "stop": "Stoppa alla",
       "notMultirotor": "Motortestet här använder multikopterns motorlayout, så det är bara för kopter och QuadPlanes. På andra fordon betyder motornummer annat (på en rover är motor 1 gasen).",
       "frameReboot": "Ramen har ändrats och autopiloten har inte startats om: starta om först så att testet kör den nya ramens motorer.",
-      "bootReboot": "{{params}} ändrades, och autopiloten läser den bara när den startar: starta om först och testa sedan motorerna."
+      "bootReboot": "{{params}} ändrades, och autopiloten läser den bara när den startar: starta om först och testa sedan motorerna.",
+      "ugvLead": "Kör varje utgång för sig för att kontrollera kablage och riktning. Fordonet armerar sig självt för testet och desarmerar när det är klart.",
+      "wheelsOff": "Hjulen fria från marken",
+      "wheelsOffHelp": "Hjulen kommer att snurra och styrningen röra sig.",
+      "ugvHint": "Under 0 kör bakåt eller styr åt vänster.",
+      "ugvNone": "Ingen gas- eller styrutgång är inställd. Ge utgångarna en funktion under Inställning › Servoutgångar (Gas, Styrning, Gas vänster, Gas höger).",
+      "ugvRc": "Testet kräver en kalibrerad radio (Inställning › Radio).",
+      "ugv": {
+        "throttle": "Gas",
+        "steering": "Styrning",
+        "throttleLeft": "Gas vänster",
+        "throttleRight": "Gas höger",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-protokoll",
@@ -1692,7 +1713,8 @@
       "qStep3": "Stäng av säkerhetsknappen och armera. Gasspaken driver nu varje lyftmotor.",
       "qStep4": "Flytta gasspaken till maximum, anslut sedan batteriet och vänta på att ESC:erna piper.",
       "qStep5": "Sänk gasspaken till noll och avarmera. ESC:erna piper för att säga att intervallet är sparat.",
-      "qStep6": "Sätt Q_ESC_CAL tillbaka till 0 (den nollställs också vid nästa start)."
+      "qStep6": "Sätt Q_ESC_CAL tillbaka till 0 (den nollställs också vid nästa start).",
+      "manual": "Den här firmwaren har ingen inställning för ESC-kalibrering. Kalibrera varje ESC som dess manual beskriver: koppla signalkabeln direkt till mottagarens gaskanal, kalibrera med sändarens gasspak och koppla sedan tillbaka den till autopiloten."
     },
     "frame": {
       "front": "Fram",
@@ -1838,7 +1860,11 @@
         "rotorCount": "Motorer",
         "posX": "Framåt (m)",
         "posY": "Höger (m)",
-        "direction": "Riktning"
+        "direction": "Riktning",
+        "surfaces": "Roderytor",
+        "surface": "Roderyta {{n}}",
+        "surfaceLead": "Dra i ett reglage och släpp för att röra ytan, och kontrollera att den rör sig åt rätt håll. PX4 ställer tillbaka den efter tre sekunder.",
+        "center": "Centrera"
       },
       "esc": {
         "protocolGroup": "Utgångsgrupp {{n}}",
@@ -6211,6 +6237,10 @@
         "title": "Inget uppdrag på fordonet",
         "body": "Fordonet har inget uppdrag att flyga. Skriv planen till det under Planera först."
       }
+    },
+    "heli": {
+      "title": "Helikopter: varva upp rotorn först",
+      "body": "En traditionell helikopter kan inte armeras och lyfta i ett steg. Armera med motor interlock-brytaren på din radio avslagen och slå sedan på den för att varva upp rotorn. Lyft eller starta uppdraget när rotorn har nått sitt varvtal."
     },
     "refused": "Fordonet nekade",
     "switchFailed": "Kunde inte byta till {{name}}, så ingenting skickades.",

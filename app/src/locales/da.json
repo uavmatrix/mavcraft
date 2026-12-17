@@ -1063,6 +1063,14 @@
     "warn_one": "{{count}} ben under frihøjde (laveste {{clearance}} {{unit}})",
     "warn_other": "{{count}} ben under frihøjde (laveste {{clearance}} {{unit}})",
     "warnHint": "Vælg det første ben, der er for lavt",
+    "hit_one": "{{count}} segment rammer jorden",
+    "hit_other": "{{count}} segmenter rammer jorden",
+    "low_one": "{{count}} segment for tæt på jorden",
+    "low_other": "{{count}} segmenter for tæt på jorden",
+    "chipHint": "Segmenter der går ned i terræn eller bygninger, eller kommer tættere end minimum frihøjde. Klik for at se dem.",
+    "checkNote": "Kontrolleret mod terrænhøjderne valgt under Kort › Højde, og bygninger når 3D-visningen har målt dem. Kun til planlægning.",
+    "writeWarn_one": "{{count}} segment af denne mission går ned i jorden. Tjek terrænadvarslen før flyvning.",
+    "writeWarn_other": "{{count}} segmenter af denne mission går ned i jorden. Tjek terrænadvarslen før flyvning.",
     "clear": "Fri for terræn",
     "ground": "Jord",
     "clearance": "Frihøjde",
@@ -1633,7 +1641,20 @@
       "stop": "Stop alle",
       "notMultirotor": "Motortesten her bruger multikopter-motorlayoutet, så den er kun til koptere og QuadPlanes. På andre køretøjer betyder motornumrene noget andet (på en rover er motor 1 gassen).",
       "frameReboot": "Rammen er ændret, og autopiloten er ikke genstartet endnu: genstart først, så testen kører den nye rammes motorer.",
-      "bootReboot": "{{params}} er ændret, og autopiloten læser det først, når den starter: genstart først, og test derefter motorerne."
+      "bootReboot": "{{params}} er ændret, og autopiloten læser det først, når den starter: genstart først, og test derefter motorerne.",
+      "ugvLead": "Kør hver udgang for sig for at tjekke ledninger og retning. Fartøjet armerer sig selv til testen og afarmerer, når den slutter.",
+      "wheelsOff": "Hjulene fri af jorden",
+      "wheelsOffHelp": "Hjulene vil dreje, og styringen vil bevæge sig.",
+      "ugvHint": "Under 0 kører baglæns eller styrer til venstre.",
+      "ugvNone": "Ingen udgang til gas eller styring er sat op. Giv udgangene en funktion under Opsætning › Servoudgange (Gas, Styring, Gas venstre, Gas højre).",
+      "ugvRc": "Testen kræver en kalibreret radio (Opsætning › Radio).",
+      "ugv": {
+        "throttle": "Gas",
+        "steering": "Styring",
+        "throttleLeft": "Gas venstre",
+        "throttleRight": "Gas højre",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-protokol",
@@ -1692,7 +1713,8 @@
       "qStep3": "Slå sikkerhedskontakten fra, og arm. Gasstikket driver nu alle løftemotorer.",
       "qStep4": "Flyt gasstikket til maksimum, tilslut derefter batteriet, og vent på at ESC'erne bipper.",
       "qStep5": "Før gasstikket til nul, og disarm. ESC'erne bipper for at sige, at området er gemt.",
-      "qStep6": "Sæt Q_ESC_CAL tilbage til 0 (den nulstilles også ved næste opstart)."
+      "qStep6": "Sæt Q_ESC_CAL tilbage til 0 (den nulstilles også ved næste opstart).",
+      "manual": "Denne firmware har ingen indstilling til ESC-kalibrering. Kalibrér hver ESC som dens manual beskriver: sæt signalledningen direkte i modtagerens gaskanal, kalibrér med senderens gaspind, og sæt den så tilbage i autopiloten."
     },
     "frame": {
       "front": "Front",
@@ -1838,7 +1860,11 @@
         "rotorCount": "Motorer",
         "posX": "Fremad (m)",
         "posY": "Højre (m)",
-        "direction": "Retning"
+        "direction": "Retning",
+        "surfaces": "Rorflader",
+        "surface": "Rorflade {{n}}",
+        "surfaceLead": "Træk en skyder og slip for at flytte fladen, og tjek at den bevæger sig den rigtige vej. PX4 sætter den tilbage efter tre sekunder.",
+        "center": "Centrér"
       },
       "esc": {
         "protocolGroup": "Udgangsgruppe {{n}}",
@@ -6211,6 +6237,10 @@
         "title": "Ingen mission på køretøjet",
         "body": "Køretøjet har ingen mission at flyve. Skriv planen til det under Plan først."
       }
+    },
+    "heli": {
+      "title": "Helikopter: kør rotoren op først",
+      "body": "En traditionel helikopter kan ikke armeres og lette i ét trin. Armér med motor interlock-kontakten på din RC slået fra, og slå den så til for at køre rotoren op. Let eller start missionen, når rotoren er oppe i omdrejninger."
     },
     "refused": "Køretøjet afviste",
     "switchFailed": "Kunne ikke skifte til {{name}}, så intet blev sendt.",

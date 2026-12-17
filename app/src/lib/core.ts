@@ -671,6 +671,8 @@ export interface SubTelemetry {
   has_cam_pitch: boolean;
   /** 0..1 */
   lights1: number;
+  /** Lights 1 drive an output (no servo on the lights function: false, and the buttons change nothing). */
+  has_lights1?: boolean | null;
   lights2: number;
   pilot_gain: number;
   tether_turns: number;
@@ -1783,6 +1785,12 @@ export const core = {
   motorTest: (motor: number, pct: number, seconds: number, count = 1) =>
     invoke<void>("motor_test", { motor, pct, seconds, count }),
   motorTestStop: (motors: number) => invoke<void>("motor_test_stop", { motors }),
+  /** ArduRover / boat motor test: output 1 throttle, 2 steering, 3 throttle left, 4 throttle right; pct -100..100. */
+  /** `expect`: the vehicle it is for (refused if another is active). */
+  ugvMotorTest: (output: number, pct: number, seconds: number, expect?: number) =>
+    invoke<void>("ugv_motor_test", { output, pct, seconds, ...(expect !== undefined ? { expect } : {}) }),
+  /** Ends a rover motor test started here (the rover disarms); does nothing when none runs. */
+  ugvMotorTestStop: (expect?: number) => invoke<void>("ugv_motor_test_stop", expect !== undefined ? { expect } : {}),
   /** `expect`: the drone the ranges were captured on (default: the one shown). */
   rcCalSave: (channels: RcChannelCal[], expect?: number) => invoke<number>("rc_cal_save", { channels, ...(expect !== undefined ? { expect } : {}) }),
   escCalArm: () => invoke<void>("esc_cal_arm"),
@@ -1796,6 +1804,8 @@ export const core = {
   /** `fn` is a MAVLink actuator function: motor n = n, servo n = 32 + n. */
   actuatorTest: (fn: number, value: number, seconds: number) => invoke<void>("actuator_test", { function: fn, value, seconds }),
   actuatorTestStop: (count: number) => invoke<void>("actuator_test_stop", { count }),
+  /** End the test on these output functions (servo n is 32 + n); NaN is made in the core. */
+  actuatorTestRelease: (functions: number[]) => invoke<void>("actuator_test_release", { functions }),
   // servo, relay and aux functions
   /** Output `channel` is 1-based. */
   setServo: (channel: number, pwm: number) => invoke<void>("set_servo", { channel, pwm }),

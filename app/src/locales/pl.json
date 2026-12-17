@@ -1104,6 +1104,20 @@
     "warn_many": "{{count}} odcinków poniżej prześwitu (najniżej {{clearance}} {{unit}})",
     "warn_other": "{{count}} odcinka poniżej prześwitu (najniżej {{clearance}} {{unit}})",
     "warnHint": "Zaznacz pierwszy odcinek, który jest za nisko",
+    "hit_one": "{{count}} odcinek dotyka ziemi",
+    "hit_few": "{{count}} odcinki dotykają ziemi",
+    "hit_many": "{{count}} odcinków dotyka ziemi",
+    "hit_other": "{{count}} odcinków dotyka ziemi",
+    "low_one": "{{count}} odcinek zbyt blisko ziemi",
+    "low_few": "{{count}} odcinki zbyt blisko ziemi",
+    "low_many": "{{count}} odcinków zbyt blisko ziemi",
+    "low_other": "{{count}} odcinków zbyt blisko ziemi",
+    "chipHint": "Odcinki wchodzące w ziemię lub budynki albo zbliżające się bliżej niż minimalny prześwit. Kliknij, aby je zobaczyć.",
+    "checkNote": "Sprawdzane względem wysokości terenu wybranych w Mapa › Wysokość oraz budynków, gdy widok 3D je zmierzył. Tylko do planowania.",
+    "writeWarn_one": "{{count}} odcinek tej misji wchodzi w ziemię. Przed lotem sprawdź ostrzeżenie o terenie.",
+    "writeWarn_few": "{{count}} odcinki tej misji wchodzą w ziemię. Przed lotem sprawdź ostrzeżenie o terenie.",
+    "writeWarn_many": "{{count}} odcinków tej misji wchodzi w ziemię. Przed lotem sprawdź ostrzeżenie o terenie.",
+    "writeWarn_other": "{{count}} odcinków tej misji wchodzi w ziemię. Przed lotem sprawdź ostrzeżenie o terenie.",
     "clear": "Nad terenem",
     "ground": "Grunt",
     "clearance": "Prześwit",
@@ -1690,7 +1704,20 @@
       "stop": "Zatrzymaj wszystkie",
       "notMultirotor": "Test silników używa układu silników wielowirnika, więc jest tylko dla helikopterów wielowirnikowych i QuadPlane. W innych pojazdach numery silników oznaczają co innego (w łaziku silnik 1 to przepustnica).",
       "frameReboot": "Rama się zmieniła, a autopilot nie został jeszcze uruchomiony ponownie: najpierw uruchom go ponownie, aby test kręcił silnikami nowej ramy.",
-      "bootReboot": "Zmieniono {{params}}, a autopilot odczytuje je dopiero przy starcie: najpierw zrestartuj, potem testuj silniki."
+      "bootReboot": "Zmieniono {{params}}, a autopilot odczytuje je dopiero przy starcie: najpierw zrestartuj, potem testuj silniki.",
+      "ugvLead": "Uruchamiaj każde wyjście osobno, by sprawdzić okablowanie i kierunek. Pojazd sam się uzbraja na czas testu i rozbraja po jego końcu.",
+      "wheelsOff": "Koła nad ziemią",
+      "wheelsOffHelp": "Koła będą się kręcić, a układ kierowniczy będzie się ruszał.",
+      "ugvHint": "Poniżej 0 jedzie do tyłu lub skręca w lewo.",
+      "ugvNone": "Nie ustawiono wyjścia przepustnicy ani skrętu. Nadaj wyjściom funkcję w Konfiguracja › Wyjścia serw (Przepustnica, Skręt, Przepustnica lewa, Przepustnica prawa).",
+      "ugvRc": "Test wymaga skalibrowanej aparatury (Konfiguracja › Radio).",
+      "ugv": {
+        "throttle": "Przepustnica",
+        "steering": "Skręt",
+        "throttleLeft": "Przepustnica lewa",
+        "throttleRight": "Przepustnica prawa",
+        "motor": "Silnik {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokół ESC",
@@ -1749,7 +1776,8 @@
       "qStep3": "Wyłącz przełącznik bezpieczeństwa i uzbrój. Drążek przepustnicy steruje teraz każdym silnikiem nośnym.",
       "qStep4": "Przesuń drążek przepustnicy na maksimum, następnie podłącz akumulator i poczekaj, aż regulatory wydadzą sygnał dźwiękowy.",
       "qStep5": "Opuść drążek przepustnicy do zera i rozbrój. Regulatory wydadzą sygnał dźwiękowy, potwierdzając zapisanie zakresu.",
-      "qStep6": "Ustaw Q_ESC_CAL z powrotem na 0 (zeruje się też przy następnym starcie)."
+      "qStep6": "Ustaw Q_ESC_CAL z powrotem na 0 (zeruje się też przy następnym starcie).",
+      "manual": "Ten firmware nie ma ustawienia kalibracji ESC. Skalibruj każdy ESC zgodnie z jego instrukcją: podłącz przewód sygnałowy bezpośrednio do kanału przepustnicy odbiornika, skalibruj drążkiem przepustnicy na aparaturze, a potem podłącz go z powrotem do autopilota."
     },
     "frame": {
       "front": "Przód",
@@ -1895,7 +1923,11 @@
         "rotorCount": "Silniki",
         "posX": "Przód (m)",
         "posY": "Prawo (m)",
-        "direction": "Kierunek"
+        "direction": "Kierunek",
+        "surfaces": "Powierzchnie sterowe",
+        "surface": "Powierzchnia sterowa {{n}}",
+        "surfaceLead": "Przeciągnij suwak i puść, aby poruszyć powierzchnią, i sprawdź, czy rusza się we właściwą stronę. PX4 przywraca ją po trzech sekundach.",
+        "center": "Wyśrodkuj"
       },
       "esc": {
         "protocolGroup": "Grupa wyjść {{n}}",
@@ -6339,6 +6371,10 @@
         "title": "Brak misji w pojeździe",
         "body": "Pojazd nie ma misji do wykonania. Najpierw zapisz do niego plan w Planuj."
       }
+    },
+    "heli": {
+      "title": "Helikopter: najpierw rozpędź wirnik",
+      "body": "Klasycznego helikoptera nie da się uzbroić i poderwać w jednym kroku. Uzbrój z wyłączonym przełącznikiem motor interlock w aparaturze, a następnie włącz go, aby rozpędzić wirnik. Wystartuj lub rozpocznij misję, gdy wirnik osiągnie obroty."
     },
     "refused": "Pojazd odmówił",
     "switchFailed": "Nie udało się przełączyć na {{name}}, więc nic nie wysłano.",

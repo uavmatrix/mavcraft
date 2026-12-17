@@ -291,19 +291,19 @@ impl Gcs {
 
     /// Stop the actuator test on `count` motors at once.
     pub fn actuator_test_stop(&self, count: u8) -> Result<(), Error> {
+        let motors: Vec<u8> = (0..count.max(1)).map(|n| ACTUATOR_MOTOR1 + n).collect();
+        self.actuator_test_release(&motors)
+    }
+
+    /// Hand these output functions (motors from 1, servos from 33) back to
+    /// the autopilot at once: a test value of NaN ends their test. NaN
+    /// doesn't survive the UI's JSON, so it is made here.
+    pub fn actuator_test_release(&self, functions: &[u8]) -> Result<(), Error> {
         let mut res = Ok(());
-        for n in 0..count.max(1) {
+        for &f in functions {
             let r = self.command_once(
                 MavCmd::MAV_CMD_ACTUATOR_TEST,
-                [
-                    f32::NAN,
-                    0.0,
-                    0.0,
-                    0.0,
-                    (ACTUATOR_MOTOR1 + n) as f32,
-                    0.0,
-                    0.0,
-                ],
+                [f32::NAN, 0.0, 0.0, 0.0, f as f32, 0.0, 0.0],
                 Duration::from_millis(800),
             );
             if res.is_ok() {

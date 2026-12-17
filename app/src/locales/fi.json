@@ -1064,6 +1064,14 @@
     "warn_one": "{{count}} lenkki väliä alempana (alin {{clearance}} {{unit}})",
     "warn_other": "{{count}} lenkkiä väliä alempana (alin {{clearance}} {{unit}})",
     "warnHint": "Valitse ensimmäinen liian matala lenkki",
+    "hit_one": "{{count}} osuus osuu maahan",
+    "hit_other": "{{count}} osuutta osuu maahan",
+    "low_one": "{{count}} osuus liian lähellä maata",
+    "low_other": "{{count}} osuutta liian lähellä maata",
+    "chipHint": "Osuudet, jotka menevät maahan tai rakennuksiin tai tulevat lähemmäs kuin vähimmäisvapaakorkeus. Napsauta nähdäksesi ne.",
+    "checkNote": "Tarkistettu Kartta › Korkeus -kohdassa valittuja maastokorkeuksia vastaan, ja rakennuksia vastaan, kun 3D-näkymä mittasi ne. Vain suunnitteluun.",
+    "writeWarn_one": "{{count}} tämän tehtävän osuus menee maahan. Tarkista maastovaroitus ennen lentoa.",
+    "writeWarn_other": "{{count}} tämän tehtävän osuutta menee maahan. Tarkista maastovaroitus ennen lentoa.",
     "clear": "Maaston yläpuolella",
     "ground": "Maa",
     "clearance": "Väli",
@@ -1634,7 +1642,20 @@
       "stop": "Pysäytä kaikki",
       "notMultirotor": "Tämä moottoritesti käyttää monikopterin moottoriasettelua, joten se on tarkoitettu vain koptereille ja QuadPlaneille. Muilla kulkuneuvoilla moottorinumeroilla on eri merkitys (maaajoneuvossa moottori 1 on kaasu).",
       "frameReboot": "Runko muuttui eikä autopilottia ole vielä käynnistetty uudelleen: käynnistä ensin uudelleen, jotta testi pyörittää uuden rungon moottoreita.",
-      "bootReboot": "{{params}} muuttui, ja autopilotti lukee sen vasta käynnistyessään: käynnistä ensin uudelleen ja testaa sitten moottorit."
+      "bootReboot": "{{params}} muuttui, ja autopilotti lukee sen vasta käynnistyessään: käynnistä ensin uudelleen ja testaa sitten moottorit.",
+      "ugvLead": "Aja jokaista lähtöä erikseen ja tarkista johdotus ja suunta. Ajoneuvo virittää itsensä testiä varten ja purkaa virityksen, kun testi loppuu.",
+      "wheelsOff": "Pyörät irti maasta",
+      "wheelsOffHelp": "Pyörät pyörivät ja ohjaus liikkuu.",
+      "ugvHint": "Alle 0 ajaa taaksepäin tai kääntää vasemmalle.",
+      "ugvNone": "Kaasu- tai ohjauslähtöä ei ole asetettu. Anna lähdöille toiminto kohdassa Setup › Servolähdöt (Kaasu, Ohjaus, Kaasu vasen, Kaasu oikea).",
+      "ugvRc": "Testi vaatii kalibroidun radion (Setup › Radio).",
+      "ugv": {
+        "throttle": "Kaasu",
+        "steering": "Ohjaus",
+        "throttleLeft": "Kaasu vasen",
+        "throttleRight": "Kaasu oikea",
+        "motor": "Moottori {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-protokolla",
@@ -1693,7 +1714,8 @@
       "qStep3": "Kytke turvakytkin pois ja aseistu. Kaasutikku ohjaa nyt jokaista nostomoottoria.",
       "qStep4": "Vie kaasutikku maksimiin, kytke akku ja odota, että ESC:t piippaavat.",
       "qStep5": "Laske kaasutikku nollaan ja riisu aseistus. ESC:t piippaavat ilmoittaakseen alueen tallentuneen.",
-      "qStep6": "Aseta Q_ESC_CAL takaisin arvoon 0 (se palautuu myös seuraavassa käynnistyksessä)."
+      "qStep6": "Aseta Q_ESC_CAL takaisin arvoon 0 (se palautuu myös seuraavassa käynnistyksessä).",
+      "manual": "Tässä firmwaressa ei ole ESC-kalibroinnin asetusta. Kalibroi jokainen ESC sen ohjeen mukaan: kytke signaalijohto suoraan vastaanottimen kaasukanavaan, kalibroi lähettimen kaasusauvalla ja kytke se sitten takaisin autopilottiin."
     },
     "frame": {
       "front": "Etu",
@@ -1839,7 +1861,11 @@
         "rotorCount": "Moottorit",
         "posX": "Eteen (m)",
         "posY": "Oikealle (m)",
-        "direction": "Suunta"
+        "direction": "Suunta",
+        "surfaces": "Ohjainpinnat",
+        "surface": "Ohjainpinta {{n}}",
+        "surfaceLead": "Vedä liukusäädintä ja päästä irti liikuttaaksesi pintaa, ja tarkista, että se liikkuu oikeaan suuntaan. PX4 palauttaa sen kolmen sekunnin kuluttua.",
+        "center": "Keskitä"
       },
       "esc": {
         "protocolGroup": "Lähtöryhmä {{n}}",
@@ -6213,6 +6239,10 @@
         "title": "Ajoneuvolla ei ole tehtävää",
         "body": "Ajoneuvolla ei ole tehtävää lennettäväksi. Kirjoita suunnitelma siihen ensin Suunnittelu-näkymässä."
       }
+    },
+    "heli": {
+      "title": "Helikopteri: kiihdytä roottori ensin",
+      "body": "Perinteistä helikopteria ei voi armata ja nostaa ilmaan yhdellä kertaa. Armaa radio-ohjaimen moottorin lukituskytkin (motor interlock) pois päältä, ja kytke se sitten päälle kiihdyttääksesi roottorin. Nouse ilmaan tai aloita tehtävä, kun roottori on täysillä kierroksilla."
     },
     "refused": "Ajoneuvo kieltäytyi",
     "switchFailed": "Tilaan {{name}} vaihtaminen ei onnistunut, joten mitään ei lähetetty.",
