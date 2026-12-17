@@ -39,6 +39,7 @@ import { MenuRow, OverflowRow, type OverflowItem } from "../components/plan/Over
 import { blockAt, deliveryBlocks, fitWinchHolds, gapOutsideBlocks, nudgeTarget, pv, winchTiming, withWholeBlocks } from "../lib/delivery";
 import { DeliveryRow } from "../components/DeliveryRow";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
+import { TerrainCheck, groundHits } from "../components/plan/TerrainCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
 import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
 import { PreviewBar, PreviewButton } from "../components/plan/MissionPreview";
@@ -257,6 +258,8 @@ export function PlanView() {
     if (items.length < 2) return s.toast("warn", t("plan.empty"));
     const severe = useAirspaceCheck.getState().conflicts.filter((c) => c.airspace.category === "prohibited" || c.airspace.category === "restricted");
     if (severe.length) s.toast("warn", t("airspace.uploadWarn", { name: airspaceTitle(severe[0].airspace), count: severe.length }));
+    const hit = await groundHits(items);
+    if (hit) s.toast("warn", t("profile.writeWarn", { count: hit }));
     // The vehicle the plan goes to: the chip next to Write follows this one write.
     const sysid = live.t?.sysid ?? 0;
     // Winch drops get holds long enough for this vehicle's winch (planned offline or for another one).
@@ -498,6 +501,7 @@ export function PlanView() {
               <PlanSyncChip />
               <Px4Needs />
               <TakeoffNeeded />
+              <TerrainCheck />
               <AirspaceCheck />
               <button className="btn h-6 px-2 shrink-0" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
                 <Download size={13} /> <span className="max-lg:hidden">{t("plan.read")}</span>

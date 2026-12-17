@@ -1064,6 +1064,14 @@
     "warn_one": "{{count}} Abschnitt unter Mindestabstand (niedrigster {{clearance}} {{unit}})",
     "warn_other": "{{count}} Abschnitte unter Mindestabstand (niedrigster {{clearance}} {{unit}})",
     "warnHint": "Wähle den ersten Abschnitt, der zu niedrig ist",
+    "hit_one": "{{count}} Segment trifft den Boden",
+    "hit_other": "{{count}} Segmente treffen den Boden",
+    "low_one": "{{count}} Segment zu nah am Boden",
+    "low_other": "{{count}} Segmente zu nah am Boden",
+    "chipHint": "Segmente, die in den Boden oder in Gebäude reichen oder die minimale Freigabehöhe unterschreiten. Klicken, um sie anzuzeigen.",
+    "checkNote": "Geprüft anhand der Geländehöhen unter Karte › Höhe und Gebäuden, wenn die 3D-Ansicht sie gemessen hat. Nur zur Planung.",
+    "writeWarn_one": "{{count}} Segment dieser Mission geht in den Boden. Prüfen Sie die Geländewarnung vor dem Flug.",
+    "writeWarn_other": "{{count}} Segmente dieser Mission gehen in den Boden. Prüfen Sie die Geländewarnung vor dem Flug.",
     "clear": "Frei vom Gelände",
     "ground": "Boden",
     "clearance": "Abstand",
@@ -1693,7 +1701,8 @@
       "qStep3": "Sicherheitsschalter ausschalten und scharfschalten. Der Gashebel steuert jetzt jeden Hubmotor.",
       "qStep4": "Gashebel auf Maximum stellen, dann den Akku anschließen und warten, bis die Regler piepen.",
       "qStep5": "Gashebel auf null zurücknehmen und entschärfen. Die Regler piepen, um zu bestätigen, dass der Bereich gespeichert ist.",
-      "qStep6": "Q_ESC_CAL wieder auf 0 setzen (es wird auch beim nächsten Start zurückgesetzt)."
+      "qStep6": "Q_ESC_CAL wieder auf 0 setzen (es wird auch beim nächsten Start zurückgesetzt).",
+      "manual": "Diese Firmware hat keine Einstellung für die ESC-Kalibrierung. Kalibriere jeden ESC so, wie seine Anleitung es beschreibt: Signalkabel direkt in den Gaskanal des Empfängers stecken, mit dem Gashebel des Senders kalibrieren, dann wieder in den Autopiloten stecken."
     },
     "frame": {
       "front": "Vorne",
@@ -1839,7 +1848,11 @@
         "rotorCount": "Motoren",
         "posX": "Vorwärts (m)",
         "posY": "Rechts (m)",
-        "direction": "Drehrichtung"
+        "direction": "Drehrichtung",
+        "surfaces": "Steuerflächen",
+        "surface": "Steuerfläche {{n}}",
+        "surfaceLead": "Zieh einen Regler und lass los, um die Fläche zu bewegen, und prüfe, ob sie sich in die richtige Richtung bewegt. PX4 stellt sie nach drei Sekunden zurück.",
+        "center": "Mitte"
       },
       "esc": {
         "protocolGroup": "Ausgangsgruppe {{n}}",

@@ -13,7 +13,7 @@ import { FrameDiagram, FrameLegend } from "./FrameDiagram";
 import { Lead, Step, useLiveFrame } from "./common";
 import { beginOnVehicle, burstOnVehicle, stopThenRelease } from "../../lib/setupVehicle";
 import { usePendingFrameReboot } from "../../components/FrameRebootNotice";
-import { escIssues, isDigitalPwmType, motorPrefix } from "../../lib/planeSetup";
+import { escCalKind, escIssues, isDigitalPwmType, motorPrefix } from "../../lib/planeSetup";
 import { onlyFrameParams } from "../../lib/frameReboot";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../lib/paramDocs";
 
@@ -231,6 +231,8 @@ export function EscPage() {
   const [safe, setSafe] = useState(propsOffConfirmed);
   const [busy, setBusy] = useState(false);
   const dshot = isDigitalPwmType(pwmType, cls);
+  // ESC_CALIBRATION is ArduCopter's; ArduRover and plain ArduPlane have none.
+  const calKind = useApp((s) => escCalKind(s.params, dshot));
   const pending = escCal === 3;
 
   const armCal = async () => {
@@ -269,10 +271,17 @@ export function EscPage() {
       <ParamNumber name={`${prefix}SPIN_MAX`} label={t("setup.esc.spinMax")} step={0.01} min={0.8} max={1} />
 
       <SectionTitle>{t("setup.esc.title")}</SectionTitle>
-      {dshot ? (
+      {calKind === "dshot" ? (
         <Lead>{t("setup.esc.dshot")}</Lead>
-      ) : quad ? (
+      ) : calKind === "quadplane" ? (
         <QuadPlaneEscCal />
+      ) : calKind === "manual" ? (
+        <>
+          <PropsOff onChange={setSafe} />
+          <Lead>
+            <span data-testid="esc-cal-manual">{t("setup.esc.manual")}</span>
+          </Lead>
+        </>
       ) : (
         <>
           <Lead>{t("setup.esc.lead")}</Lead>

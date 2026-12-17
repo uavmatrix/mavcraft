@@ -26,6 +26,10 @@ export const isSub = (t: Telemetry | null | undefined) => !!subOf(t);
  */
 export const diveCardShown = (t: Telemetry | null | undefined) => !t?.class || isSub(t);
 
+/** The sub reports no lights output (no servo on its lights function): the lights buttons change nothing.
+ *  Unknown (null) until the sub's Lights1 value itself has arrived. */
+export const noLights = (s: SubTelemetry | null | undefined) => s?.has_lights1 === false;
+
 /** Modes on the sub mode bar, in the order a pilot steps through them. SURFACE is its own button. */
 export const SUB_BAR_MODES = ["MANUAL", "STABILIZE", "ALT_HOLD", "POSHOLD", "SURFTRAK"] as const;
 
