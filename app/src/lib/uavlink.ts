@@ -132,10 +132,13 @@ export const useUavLinkFor = (id: string | null) => useUavlink((s) => (id ? s.li
 let timer: ReturnType<typeof setInterval> | null = null;
 /** Bumped whenever polling starts or stops, so an answer to a stopped poll is dropped. */
 let generation = 0;
+/** Whether the running poll only reads the list (a pop-out window). */
+let watchReadOnly = false;
 
 /** Poll the core once a second while any UAVcast link is open. `readOnly`: only keep the list, change no settings (pop-out windows). */
 export function watchUavlinks(active: boolean, readOnly = false) {
   if (active && !timer) {
+    watchReadOnly = readOnly;
     const mine = ++generation;
     const tick = () =>
       void core
@@ -157,6 +160,9 @@ export function watchUavlinks(active: boolean, readOnly = false) {
     timer = null;
     generation++;
     useUavlink.setState({ links: [] });
+    // The last link closed (Disconnect all, or a switch to another link): its
+    // camera views would only ever wait for video now.
+    if (!watchReadOnly) tidyLinkVideo([]);
   }
 }
 
@@ -253,7 +259,11 @@ export function tidyLinkVideo(links: UavLink[]) {
   const stale = (u: string) => !live.has(u) && isStaleLinkVideo(u);
   const patch: Partial<Settings> = {};
   let tiles = st.videoTiles.filter((v) => !stale(v.url));
-  const main = st.videoAutoStart ? st.videoUrl : "";
+  // The HUD's video from a link that has closed would only ever wait for video: stop it.
+  // Only a camera a link is known to have used: a stream set up by hand on a local port stays.
+  const mainStale = st.videoAutoStart && !live.has(st.videoUrl) && st.linkVideoUrls.includes(st.videoUrl);
+  if (mainStale) patch.videoAutoStart = false;
+  const main = st.videoAutoStart && !mainStale ? st.videoUrl : "";
   for (const l of links) {
     if (l.access !== "granted" || !l.videoUrls.length || handedToHud.has(l.videoUrls[0])) continue;
     const first = l.videoUrls.find((_, i) => l.camerasActive[i]);

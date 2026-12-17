@@ -35,6 +35,8 @@
       "hud": "Bật/tắt HUD",
       "swap": "Đổi bản đồ và video",
       "fullscreen": "Bật/tắt toàn màn hình",
+      "popFullscreen": "Cửa sổ riêng: bật hoặc tắt toàn màn hình",
+      "popLeave": "Cửa sổ riêng: thoát toàn màn hình",
       "palette": "Bảng lệnh",
       "views": "Chuyển khung nhìn",
       "close": "Đóng ngăn kéo",
@@ -646,7 +648,8 @@
     },
     "noGpsAtOrigin": "Không có GPS · tại gốc EKF",
     "ekfOrigin": "Gốc EKF",
-    "ekfOriginTip": "Gốc EKF · cao {{alt}} m so với mực nước biển"
+    "ekfOriginTip": "Gốc EKF · cao {{alt}} m so với mực nước biển",
+    "tilesFailing": "Không tải được ô bản đồ. Hãy kiểm tra mạng hoặc chọn bản đồ khác"
   },
   "messages": {
     "none": "Không có thông báo",
@@ -1603,7 +1606,9 @@
         "throttle": "Ga",
         "yaw": "Yaw",
         "mode": "Chế độ"
-      }
+      },
+      "px4NotCalibrated": "PX4 bỏ qua bộ điều khiển cho đến khi được hiệu chuẩn tại đây.",
+      "px4NoSticks": "PX4 bỏ qua bộ điều khiển cho đến khi ít nhất một cần có kênh. Hãy chọn bên dưới."
     },
     "motors": {
       "title": "Kiểm tra động cơ",
@@ -1808,7 +1813,9 @@
         "noCompass": "Không tìm thấy la bàn.",
         "compassN": "La bàn {{n}}",
         "priority": "Ưu tiên",
-        "fixedYawHelp": "Hướng phương tiện theo một hướng thật đã biết. Dùng vị trí GPS và mô hình từ trường toàn cầu."
+        "fixedYawHelp": "Hướng phương tiện theo một hướng thật đã biết. Dùng vị trí GPS và mô hình từ trường toàn cầu.",
+        "ended": "Phương tiện đã dừng hiệu chuẩn mà không có kết quả. Có thể nó đã khởi động lại. Hãy hiệu chuẩn lại.",
+        "stuck": "Phương tiện từ chối dừng hiệu chuẩn và có thể đã bị treo. Nếu vẫn treo, hãy tắt rồi bật lại nguồn."
       },
       "act": {
         "lead": "Kiểm tra vị trí và chiều quay của từng động cơ. PX4 dừng mỗi lần kiểm tra sau hai giây.",
@@ -2874,6 +2881,7 @@
     "unknown_param": "Tham số không xác định",
     "bad_file": "Không đọc được tệp",
     "io": "Lỗi",
+    "log_gone": "Không còn trên phương tiện",
     "replaying": "Không khả dụng khi đang phát lại nhật ký",
     "update_check": "Không kết nối được máy chủ cập nhật",
     "update_download": "Tải bản cập nhật thất bại",
@@ -2905,6 +2913,7 @@
     "fw_armed": "Phương tiện đang arm. Hãy disarm trước khi cài firmware.",
     "armed": "Không thực hiện được khi phương tiện đã arm. Hãy disarm trước.",
     "view_only": "Chỉ xem: thiết bị này không thay đổi phương tiện. Hãy hỏi phi công.",
+    "drone_view_only": "Chỉ xem: chủ drone cho phép máy tính này xem, không điều khiển. Chủ có thể cấp toàn quyền trong UAVcast tại Trạm điều khiển mặt đất › Liên kết trực tiếp.",
     "not_armed": "Hãy arm phương tiện trước (trượt để arm), rồi cất cánh.",
     "waiting_for_position": "Chưa arm: phương tiện chưa có vị trí GPS nên sẽ từ chối nhiệm vụ. Hãy đợi cho đến khi ước lượng vị trí dùng GPS (trình mô phỏng cần khoảng 40 s sau khi khởi động).",
     "no_mission": "Chưa arm: phương tiện không có nhiệm vụ. Hãy ghi kế hoạch vào nó trong Kế hoạch trước.",
@@ -3310,6 +3319,8 @@
       "status": "Trạng thái",
       "saved": "Đã lưu",
       "failed": "Thất bại",
+      "empty": "Trống",
+      "emptyHelp": "Phương tiện liệt kê nhật ký này nhưng chưa có dữ liệu, nên không có gì để tải xuống.",
       "summary_one": "{{count}} nhật ký · {{size}}",
       "summary_other": "{{count}} nhật ký · {{size}}",
       "erase": "Xóa tất cả",
@@ -3322,6 +3333,7 @@
       "reset": "Đặt lại",
       "autoSaved": "Đã lưu nhật ký {{id}} vào thư mục nhật ký",
       "autoFailed": "Nhật ký {{id}} thất bại: {{error}}",
+      "gone": "Nhật ký {{id}} không còn trên phương tiện. Danh sách đã được làm mới.",
       "savedOne": "Đã lưu nhật ký {{id}}"
     },
     "fw": {

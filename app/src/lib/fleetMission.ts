@@ -181,6 +181,17 @@ export function startable(): number[] {
 }
 
 /**
+ * Whether the card offers its start slide: every vehicle has the plan as it
+ * is now, and they aren't flying it already. While the start runs the slide
+ * stays (busy). Once it has started any of them (`started`), it doesn't come
+ * back until the plan is uploaded again, even in the moment before the fleet
+ * list shows them armed; a start that started none can be tried again.
+ */
+export function offerStart(ready: number, changed: boolean, starting: boolean, anyArmed: boolean, started: boolean): boolean {
+  return ready > 0 && !changed && (starting || (!anyArmed && !started));
+}
+
+/**
  * Start every vehicle that got its mission, one after another with the gap
  * between them: take off to the mission's takeoff height, then fly it.
  * Only from the card's slide-to-confirm.
@@ -189,6 +200,8 @@ export async function startAll() {
   const st = useFleetMission.getState();
   const targets = startable();
   if (!targets.length || !st.plan) return;
+  // Already flying: a second start would send takeoff to vehicles in the air.
+  if (useFleet.getState().vehicles.some((v) => targets.includes(v.sysid) && v.armed)) return;
   const fallback = useApp.getState().settings.takeoffAlt;
   const alts: [number, number][] = targets.map((s) => {
     const row = st.plan!.rows.find((r) => r.sysid === s)!;

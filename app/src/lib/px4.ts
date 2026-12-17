@@ -30,6 +30,8 @@ export interface ParamMeta {
   r?: 1;
   /** Developer / advanced. */
   adv?: 1;
+  /** Changed by the vehicle itself (learned values, counters, calibration). */
+  vol?: 1;
   /** Enum values. */
   v?: Record<string, string>;
   /** Bitmask bits. */
@@ -43,6 +45,8 @@ export interface Airframe {
   class: string;
   /** [x forward, y right, ccw] per rotor, in PX4 rotor order. */
   rotors?: [number, number, number][];
+  /** A simulator airframe (SITL, SIH, Gazebo): named when a vehicle runs one, never offered in the picker. */
+  sim?: number;
 }
 
 /** Where the parameter metadata comes from: the vehicle's own file or the copy bundled with the app. */
@@ -244,7 +248,7 @@ export function airframeClassOf(cls: string, vtol: string | undefined): string |
 export function airframeGroups(list: Airframe[]): [string, Airframe[]][] {
   const order = ["Copter", "Plane", "VTOL", "Rover", "Underwater Robot", "Airship", "Autogyro", "Balloon", "Spacecraft"];
   const m = new Map<string, Airframe[]>();
-  for (const a of list) m.set(a.class, [...(m.get(a.class) ?? []), a]);
+  for (const a of list) if (!a.sim) m.set(a.class, [...(m.get(a.class) ?? []), a]);
   for (const v of m.values()) v.sort((a, b) => a.id - b.id);
   return [...m.entries()].sort((a, b) => {
     const ia = order.indexOf(a[0]);

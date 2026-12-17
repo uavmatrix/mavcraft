@@ -50,6 +50,8 @@
   "rail": "Pembantu AI",
   "off": "Pembantu dimatikan.",
   "offHelp": "Hidupkannya dalam tab Tetapan dan tambah kunci API anda sendiri. Ia hanya membaca dan mencadangkan; ia tidak pernah menghantar apa-apa kepada pengawal penerbangan.",
+  "offHelpCustom": "Hidupkan dalam tab Tetapan dan masukkan alamat serta model pelayan anda sendiri; kunci API adalah pilihan. Ia hanya membaca dan mencadangkan; ia tidak pernah menghantar apa-apa ke pengawal penerbangan.",
+  "onlyReads": "Ia hanya membaca dan mencadangkan; ia tidak pernah menghantar apa-apa kepada pengawal penerbangan.",
   "openSettings": "Buka Tetapan",
   "needKey": "Tambah kunci API dalam tab Tetapan untuk bermula.",
   "needModel": "Masukkan nama model pelayan anda dalam tab Tetapan untuk bermula.",

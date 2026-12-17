@@ -110,10 +110,19 @@ impl Gcs {
     }
 
     pub fn log_list(&self) -> Result<Vec<LogEntry>, Error> {
+        self.log_list_checked().map(|(entries, _)| entries)
+    }
+
+    /// The vehicle's logs, oldest first, and whether every log it said it
+    /// has arrived (a lossy link can drop LOG_ENTRY messages even after four
+    /// tries, so a log missing from an incomplete list may still be there).
+    pub fn log_list_checked(&self) -> Result<(Vec<LogEntry>, bool), Error> {
         let (sys, comp) = self.require_vehicle()?;
         self.logs_allowed()?;
         let sub = self.subscribe();
         let mut entries: Vec<LogEntry> = Vec::new();
+        // Every id the vehicle listed, empty ones too: they count towards num_logs.
+        let mut seen: Vec<u16> = Vec::new();
         let mut expected: Option<u16> = None;
         for _ in 0..4 {
             self.send(&MavMessage::LOG_REQUEST_LIST(LOG_REQUEST_LIST_DATA {
@@ -132,18 +141,23 @@ impl Gcs {
                 if e.num_logs == 0 {
                     break;
                 }
-                if !entries.iter().any(|x| x.id == e.id) {
-                    entries.push(LogEntry {
-                        id: e.id,
-                        size: e.size,
-                        time_utc: e.time_utc,
-                    });
+                if !seen.contains(&e.id) {
+                    seen.push(e.id);
+                    // ArduPilot lists the log it has just opened (log 1 right
+                    // after Erase all) with size 0: nothing to download yet.
+                    if e.size > 0 {
+                        entries.push(LogEntry {
+                            id: e.id,
+                            size: e.size,
+                            time_utc: e.time_utc,
+                        });
+                    }
                 }
-                if entries.len() >= e.num_logs as usize {
+                if seen.len() >= e.num_logs as usize {
                     break;
                 }
             }
-            if expected.is_some_and(|n| entries.len() >= n as usize) {
+            if expected.is_some_and(|n| seen.len() >= n as usize) {
                 break;
             }
         }
@@ -155,7 +169,8 @@ impl Gcs {
             return Err(Error::Timeout("log list"));
         }
         entries.sort_by_key(|e| e.id);
-        Ok(entries)
+        let complete = expected.is_some_and(|n| seen.len() >= n as usize);
+        Ok((entries, complete))
     }
 
     /// Download one log into `out`. Uses MAVFTP on ArduPilot when the file is

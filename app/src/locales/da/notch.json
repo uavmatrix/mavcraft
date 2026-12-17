@@ -20,7 +20,7 @@
   "step2": "Flyv en kort svæven",
   "step2Body": "Et minut eller to svæven i en stabil tilstand, med nogle forsigtige stigninger og fald, så motorerne kører med forskellige hastigheder.",
   "step3": "Hent loggen, og åbn den her",
-  "step3Body": "Hent flyvningens .bin-log i Logs-skuffen, og åbn den derefter med Åbn log ovenfor.",
+  "step3Body": "Hent flyvningens .bin-log under Værktøjer › Logs › På køretøjet, og åbn den derefter med Åbn log ovenfor.",
   "spectrum": "Gyrostøj",
   "axis": "Akse",
   "ax": {

@@ -92,9 +92,10 @@ export function holdOpenLinks(on: boolean) {
 }
 
 /** Keep the links open now as the ones to reopen next start. Called whenever the core's list changes. */
-export function noteOpenLinks(links: string[], connected: boolean, demo: boolean) {
-  // Simulators are gone after a restart: never reopen their links.
-  links = links.filter((u) => !simLinks.has(u));
+export function noteOpenLinks(links: string[], connected: boolean, demo: boolean, sims: string[] = []) {
+  // Simulators are gone after a restart: never reopen their links. The core
+  // knows its own (the demo's links open before it reports `demo`).
+  links = links.filter((u) => !simLinks.has(u) && !sims.includes(u));
   if (restoring || demo || !connected || links.length === 0) return;
   // A replay stands in for the live links only for a while: they stay "last time".
   if (links.some(isReplayLink)) return;
@@ -174,7 +175,7 @@ export async function reopenAfterReplay(settleMs = 400) {
     pending = failed;
     const after = await core.linkInfo().catch(() => null);
     if (mine !== session) return;
-    if (after) noteOpenLinks(after.links ?? [], after.connected, after.demo);
+    if (after) noteOpenLinks(after.links ?? [], after.connected, after.demo, after.simLinks);
     const st = useApp.getState();
     const opened = links.length - failed.length;
     if (opened) st.toast("ok", i18n.t("fleets.backAfterReplay", { count: opened }));
@@ -256,7 +257,7 @@ export async function restoreOtherLinks(main: string, want: string[]) {
   pending = failed;
   const info = await core.linkInfo().catch(() => null);
   if (mine !== session) return;
-  if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo);
+  if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
   const opened = rest.length - failed.length;
   const s = useApp.getState();
   if (opened) s.toast("ok", i18n.t("fleets.restored", { count: opened }));
@@ -383,7 +384,7 @@ async function openAll(fleet: SavedFleet) {
   if (failed.length < fleet.links.length) useSavedFleets.getState().set({ loadedId: fleet.id });
   const info = await core.linkInfo().catch(() => null);
   if (mine !== session) return;
-  if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo);
+  if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
   const st = useApp.getState();
   if (failed.length === fleet.links.length) st.toast("error", i18n.t("fleets.openFailedAll", { name: fleet.name }));
   else if (failed.length) st.toast("warn", i18n.t("fleets.openedSome", { name: fleet.name, count: fleet.links.length - failed.length, total: fleet.links.length }));

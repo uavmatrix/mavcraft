@@ -8,7 +8,7 @@ import { openLog } from "../../lib/review";
 import { refreshLibrary } from "../../lib/logLibrary";
 import { fmtBytes, frac, openTools, tools, useTools, type LogEntry } from "../../lib/tools";
 import { Bar, fmtTime, NeedVehicle, useHasVehicle } from "./common";
-import { useVehicle } from "../../lib/store";
+import { useApp, useVehicle } from "../../lib/store";
 import { RemoteLogBar } from "./RemoteLogBar";
 
 export function VehicleLogs() {
@@ -32,12 +32,13 @@ export function VehicleLogs() {
     const mine = ++req.current;
     setLoading(true);
     const l = await run(tools.logList());
-    if (mine !== req.current) return;
+    if (mine !== req.current) return false;
     setLoading(false);
-    if (!l) return;
+    if (!l) return false;
     setList([...l].reverse()); // newest first
-    const ids = new Set(l.map((x) => x.id));
+    const ids = new Set(l.filter((x) => x.size > 0).map((x) => x.id));
     setSel((s) => new Set([...s].filter((id) => ids.has(id))));
+    return true;
   };
 
   // Another vehicle: its logs, not the last one's list and ticks.
@@ -73,10 +74,16 @@ export function VehicleLogs() {
     await run(tools.logDownload(ids));
     setBusy(false);
     void refreshLibrary();
+    // A log that is no longer on the vehicle: show what is there now.
+    const after = useTools.getState().logs;
+    const gone = ids.filter((id) => after[id]?.gone);
+    if (gone.length && (await refresh())) for (const id of gone) useApp.getState().toast("warn", t("tools.logs.gone", { id }));
   };
 
   const total = list?.reduce((a, l) => a + l.size, 0) ?? 0;
-  const allSel = !!list?.length && list.every((l) => sel.has(l.id));
+  // ArduPilot lists an empty log right after an erase: nothing to download.
+  const real = list?.filter((l) => l.size > 0) ?? [];
+  const allSel = real.length > 0 && real.every((l) => sel.has(l.id));
   const ardupilot = useVehicle((v) => v.firmware === "ardupilot", false);
 
   return (
@@ -95,7 +102,7 @@ export function VehicleLogs() {
               </button>
             ) : (
               <>
-                <button className="btn" disabled={!list?.length || armedAp} onClick={() => list?.length && download([list[0].id])}>
+                <button className="btn" disabled={!real.length || armedAp} onClick={() => real.length && download([real[0].id])}>
                   <Download size={14} />
                   {t("tools.logs.newest")}
                 </button>
@@ -121,7 +128,7 @@ export function VehicleLogs() {
             <thead>
               <tr className="text-[10.5px] text-dim text-start border-b border-line">
                 <th className="w-8 px-3 py-1">
-                  <input type="checkbox" className="accent-(--primary)" checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(list.map((l) => l.id)))} />
+                  <input type="checkbox" className="accent-(--primary)" checked={allSel} disabled={!real.length} onChange={() => setSel(allSel ? new Set() : new Set(real.map((l) => l.id)))} />
                 </th>
                 <th className="font-normal py-1 w-14">{t("tools.logs.id")}</th>
                 <th className="font-normal py-1 w-40">{t("tools.logs.date")}</th>
@@ -132,10 +139,22 @@ export function VehicleLogs() {
             <tbody>
               {list.map((l) => {
                 const p = progress[l.id];
+                const empty = l.size === 0;
                 return (
-                  <tr key={l.id} className="border-b border-line/50 hover:bg-raised/50" onClick={() => setSel((s) => toggle(s, l.id))}>
+                  <tr
+                    key={l.id}
+                    className={`border-b border-line/50 ${empty ? "text-dim" : "hover:bg-raised/50"}`}
+                    onClick={() => !empty && setSel((s) => toggle(s, l.id))}
+                  >
                     <td className="px-3 py-1">
-                      <input type="checkbox" className="accent-(--primary)" checked={sel.has(l.id)} onChange={() => setSel((s) => toggle(s, l.id))} onClick={(e) => e.stopPropagation()} />
+                      <input
+                        type="checkbox"
+                        className="accent-(--primary)"
+                        disabled={empty}
+                        checked={sel.has(l.id)}
+                        onChange={() => setSel((s) => toggle(s, l.id))}
+                        onClick={(e) => e.stopPropagation()}
+                      />
                     </td>
                     <td className="py-1 num">{l.id}</td>
                     <td className="py-1 num text-muted">{fmtTime(l.time_utc)}</td>
@@ -164,6 +183,10 @@ export function VehicleLogs() {
                         </span>
                       ) : p && p.total > 0 ? (
                         <Bar value={frac(p)} />
+                      ) : empty ? (
+                        <span className="text-[11px] text-dim" title={t("tools.logs.emptyHelp")}>
+                          {t("tools.logs.empty")}
+                        </span>
                       ) : null}
                     </td>
                   </tr>

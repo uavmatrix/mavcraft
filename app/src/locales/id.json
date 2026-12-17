@@ -35,6 +35,8 @@
       "hud": "Tampilkan/sembunyikan HUD",
       "swap": "Tukar peta dan video",
       "fullscreen": "Layar penuh aktif atau nonaktif",
+      "popFullscreen": "Jendela terpisah: layar penuh aktif atau nonaktif",
+      "popLeave": "Jendela terpisah: keluar dari layar penuh",
       "palette": "Palet perintah",
       "views": "Pindah tampilan",
       "close": "Tutup panel",
@@ -646,7 +648,8 @@
     },
     "noGpsAtOrigin": "Tanpa GPS · di origin EKF",
     "ekfOrigin": "Origin EKF",
-    "ekfOriginTip": "Origin EKF · {{alt}} m di atas permukaan laut"
+    "ekfOriginTip": "Origin EKF · {{alt}} m di atas permukaan laut",
+    "tilesFailing": "Ubin peta tidak termuat. Periksa jaringan atau pilih peta lain"
   },
   "messages": {
     "none": "Tidak ada pesan",
@@ -1603,7 +1606,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "PX4 mengabaikan radio sampai dikalibrasi di sini.",
+      "px4NoSticks": "PX4 mengabaikan radio sampai setidaknya satu stik punya kanal. Pilih di bawah."
     },
     "motors": {
       "title": "Tes motor",
@@ -1808,7 +1813,9 @@
         "noCompass": "Kompas tidak ditemukan.",
         "compassN": "Kompas {{n}}",
         "priority": "Prioritas",
-        "fixedYawHelp": "Arahkan kendaraan ke heading sejati yang diketahui. Memakai posisi GPS dan model magnet bumi."
+        "fixedYawHelp": "Arahkan kendaraan ke heading sejati yang diketahui. Memakai posisi GPS dan model magnet bumi.",
+        "ended": "Wahana berhenti mengkalibrasi tanpa hasil. Mungkin wahana dimulai ulang. Kalibrasi lagi.",
+        "stuck": "Wahana menolak menghentikan kalibrasi dan mungkin macet. Jika tetap macet, matikan lalu nyalakan lagi dayanya."
       },
       "act": {
         "lead": "Periksa posisi dan arah setiap motor. PX4 menghentikan setiap tes setelah dua detik.",
@@ -2874,6 +2881,7 @@
     "unknown_param": "Parameter tidak dikenal",
     "bad_file": "File tidak dapat dibaca",
     "io": "Galat",
+    "log_gone": "Sudah tidak ada di wahana",
     "replaying": "Tidak tersedia saat memutar ulang log",
     "update_check": "Tidak dapat menghubungi server pembaruan",
     "update_download": "Unduhan pembaruan gagal",
@@ -2905,6 +2913,7 @@
     "fw_armed": "Kendaraan armed. Disarm sebelum memasang firmware.",
     "armed": "Tidak bisa saat kendaraan armed. Disarm dulu.",
     "view_only": "Hanya lihat: perangkat ini tidak mengubah kendaraan. Tanyakan kepada pilot.",
+    "drone_view_only": "Hanya lihat: pemilik drone mengizinkan komputer ini menonton, bukan mengendalikan. Pemilik dapat memberi akses penuh di UAVcast pada Stasiun Kendali Darat › Tautan langsung.",
     "not_armed": "Arm kendaraan dulu (geser untuk arm), baru takeoff.",
     "waiting_for_position": "Tidak di-arm: kendaraan belum memiliki posisi GPS, sehingga akan menolak misi. Tunggu sampai estimasi posisinya memakai GPS (simulator memerlukan sekitar 40 d setelah dimulai).",
     "no_mission": "Tidak di-arm: kendaraan tidak memiliki misi. Tulis rencana ke kendaraan di Rencana dulu.",
@@ -3310,6 +3319,8 @@
       "status": "Status",
       "saved": "Tersimpan",
       "failed": "Gagal",
+      "empty": "Kosong",
+      "emptyHelp": "Wahana mencantumkan log ini tetapi belum berisi data, jadi tidak ada yang bisa diunduh.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} log · {{size}}",
       "erase": "Hapus semua",
@@ -3322,6 +3333,7 @@
       "reset": "Atur ulang",
       "autoSaved": "Log {{id}} disimpan ke folder log",
       "autoFailed": "Log {{id}} gagal: {{error}}",
+      "gone": "Log {{id}} sudah tidak ada di wahana. Daftar telah diperbarui.",
       "savedOne": "Log {{id}} disimpan"
     },
     "fw": {

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { Row } from "./ParamControls";
 import { NumField } from "./settings/NumField";
 import { Fold } from "./Fold";
@@ -15,6 +16,7 @@ import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
+import { useFlightModes } from "../lib/flightModes";
 import { flightButtons } from "../lib/vehicleButtons";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
@@ -42,9 +44,12 @@ export function ConfirmButton({ className = "", onConfirm, children, confirmText
 export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const s = useApp();
+  const modes = useFlightModes();
   const tel = s.t;
   // From the settings, not a copy: Map › Planning and the arm prompt change it too.
   const alt = s.settings.takeoffAlt;
+  // In the user's altitude unit, like Map › Planning's takeoff height (the same setting, kept in metres).
+  const u = useUnits();
   const [arming, setArming] = useState(false);
   const disabled = !s.vehicleSeen;
   // What each button means on this vehicle, from the core. A button that
@@ -125,8 +130,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       {!compact && fb.takeoff && (
         <Row label={t("actions.takeoffAlt")}>
           {/* Commits on Enter or blur; an emptied box keeps the height (it used to save 0 m). */}
-          <NumField value={alt} digits={1} min={1} onCommit={(v) => s.setSettings({ takeoffAlt: v })} />
-          <span className="text-xs text-dim">m</span>
+          <NumField value={toDisplay("alt", alt, u)} digits={1} min={+toDisplay("alt", 1, u).toFixed(1)} unit={unitOf("alt", u)} onCommit={(v) => s.setSettings({ takeoffAlt: fromDisplay("alt", v, u) })} />
         </Row>
       )}
       {!compact && cmds?.speed && (
@@ -138,8 +142,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       {/* Flight modes are a flight control, not a setting: open by default
           like Actions, so changing mode never needs an extra tap to unfold. */}
       <Fold id="modes" defaultOpen title={t("actions.modes")} summary={tel?.mode ? t(`mode.${tel.mode}`, { defaultValue: tel.mode }) : undefined}>
-      {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
-      {compact && s.modes.length > 0 && (
+      {modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
+      {compact && modes.length > 0 && (
         <div className="px-3 pb-1.5">
           <select
             className="input w-full"
@@ -150,8 +154,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
               if (mode !== tel?.mode) void changeMode(mode);
             }}
           >
-            {!s.modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
-            {s.modes.map((m) => (
+            {!modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
+            {modes.map((m) => (
               <option key={m.name} value={m.name}>
                 {t(`mode.${m.name}`, { defaultValue: m.name })}
               </option>
@@ -160,7 +164,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       <div className="grid grid-cols-3 gap-1 px-3">
-        {(compact ? s.modes.filter((m) => QUICK_MODES.includes(m.name)) : s.modes).map((m) => (
+        {(compact ? modes.filter((m) => QUICK_MODES.includes(m.name)) : modes).map((m) => (
           <button
             key={m.name}
             disabled={disabled}

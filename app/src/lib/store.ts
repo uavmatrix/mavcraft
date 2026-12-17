@@ -46,6 +46,14 @@ export const live: {
   planCenter: [number, number] | null;
 } = { t: null, at: 0, trail: [], trailRev: 0, ghost: [], traffic: [], trafficRev: 0, panTo: null, fitTo: null, mapCenter: null, planCenter: null };
 
+/** No vehicle any more (its link closed, or it was let go): clear its telemetry and take its icon and trail off the maps. */
+export function clearLiveVehicle() {
+  live.t = null;
+  live.trail = [];
+  // The maps take the vehicle off when the trail revision changes with no telemetry (FlyMap.tsx).
+  live.trailRev++;
+}
+
 export type View = "fly" | "plan" | "setup" | "params" | "tools";
 export type DrawerId = "link" | "sim" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "status" | "share" | "assistant" | "logs" | "app" | "help";
 /** App drawers open from the left rail; flight drawers from the right one. */
@@ -902,7 +910,8 @@ export const useApp = create<AppStore>((set, get) => ({
 
 // The Messages panel lists every autopilot text as it comes.
 useApp.subscribe((s, prev) => {
-  if (s.messages !== prev.messages) syncAutopilot(s.messages, s.t?.sysid ?? null);
+  // Id 0 is no vehicle (telemetry not filled in yet): never list "Vehicle 0".
+  if (s.messages !== prev.messages) syncAutopilot(s.messages, s.t?.sysid || null);
 });
 
 export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>

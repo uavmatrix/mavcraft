@@ -485,3 +485,47 @@ export function useFloating(key: string, ref: RefObject<HTMLElement | null>, o: 
   if (!scoped || !managed || !bounds.w) return null;
   return ready && placed ? placed : clampInto(want, bounds);
 }
+
+/**
+ * The part of the view to draw a big instrument in (the HUD as the main
+ * view), clear of the floating cards and blockers in `taken`. Of all the
+ * rectangles between their edges, those where a `dw` × `dh` design scales up
+ * nearly the most (within 10 %) qualify, and the largest of them wins: a
+ * little scale is worth giving up for a view that isn't cut short beside a
+ * row of buttons. When nothing clear is at least `minShare` of the whole
+ * view's scale (too many cards), the whole view: an instrument drawn too
+ * small to read is worse than one partly covered.
+ */
+export function clearArea(taken: Rect[], b: Bounds, dw: number, dh: number, minShare = 0.5, gap = GAP): Rect {
+  const whole = { x: 0, y: 0, w: b.w, h: b.h };
+  const inside = taken.filter((r) => r.w > 0 && r.h > 0 && r.x < b.w && r.y < b.h && r.x + r.w > 0 && r.y + r.h > 0);
+  if (!inside.length || !b.w || !b.h) return whole;
+  const scale = (r: Rect) => Math.min(r.w / dw, r.h / dh);
+  const lefts = [0, ...inside.map((r) => r.x + r.w + gap)].filter((v) => v < b.w);
+  const rights = [b.w, ...inside.map((r) => r.x - gap)].filter((v) => v > 0);
+  const tops = [0, ...inside.map((r) => r.y + r.h + gap)].filter((v) => v < b.h);
+  const bottoms = [b.h, ...inside.map((r) => r.y - gap)].filter((v) => v > 0);
+  const clear: { r: Rect; s: number }[] = [];
+  for (const x0 of lefts)
+    for (const x1 of rights) {
+      if (x1 <= x0) continue;
+      for (const y0 of tops)
+        for (const y1 of bottoms) {
+          if (y1 <= y0) continue;
+          const r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+          if (!inside.some((t) => hits(r, t))) clear.push({ r, s: scale(r) });
+        }
+    }
+  // A loop, not Math.max(...): with many cards there can be more candidates than a call takes arguments.
+  let top = 0;
+  for (const c of clear) if (c.s > top) top = c.s;
+  if (!clear.length || top < minShare * scale(whole)) return whole;
+  let best = clear[0].r;
+  let area = -1;
+  for (const c of clear)
+    if (c.s >= top * 0.9 && c.r.w * c.r.h > area) {
+      best = c.r;
+      area = c.r.w * c.r.h;
+    }
+  return best;
+}

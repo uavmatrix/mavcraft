@@ -35,6 +35,8 @@
       "hud": "Mostrar u ocultar HUD",
       "swap": "Intercambiar mapa y vídeo",
       "fullscreen": "Activar o desactivar pantalla completa",
+      "popFullscreen": "Ventana separada: pantalla completa sí o no",
+      "popLeave": "Ventana separada: salir de pantalla completa",
       "palette": "Paleta de comandos",
       "views": "Cambiar vistas",
       "close": "Cerrar panel",
@@ -658,7 +660,8 @@
     },
     "noGpsAtOrigin": "Sin GPS · en el origen EKF",
     "ekfOrigin": "Origen EKF",
-    "ekfOriginTip": "Origen EKF · {{alt}} m sobre el nivel del mar"
+    "ekfOriginTip": "Origen EKF · {{alt}} m sobre el nivel del mar",
+    "tilesFailing": "Las teselas del mapa no se cargan. Revisa la red o elige otro mapa"
   },
   "messages": {
     "none": "No hay mensajes",
@@ -1641,7 +1644,9 @@
         "throttle": "Gases",
         "yaw": "Guiñada",
         "mode": "Modo"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignora la radio hasta que la calibres aquí.",
+      "px4NoSticks": "PX4 ignora la radio hasta que al menos un stick tenga un canal. Elígelos abajo."
     },
     "motors": {
       "title": "Prueba de motores",
@@ -1846,7 +1851,9 @@
         "noCompass": "No se encontró ninguna brújula.",
         "compassN": "Brújula {{n}}",
         "priority": "Prioridad",
-        "fixedYawHelp": "Orienta el vehículo a un rumbo verdadero conocido. Usa la posición GPS y el modelo magnético mundial."
+        "fixedYawHelp": "Orienta el vehículo a un rumbo verdadero conocido. Usa la posición GPS y el modelo magnético mundial.",
+        "ended": "El vehículo dejó de calibrar sin un resultado. Puede que se haya reiniciado. Calibra de nuevo.",
+        "stuck": "El vehículo se negó a detener la calibración y puede estar bloqueado. Si sigue así, apágalo y vuelve a encenderlo."
       },
       "act": {
         "lead": "Comprueba la posición y el sentido de giro de cada motor. PX4 detiene cada prueba a los dos segundos.",
@@ -2918,6 +2925,7 @@
     "unknown_param": "Parámetro desconocido",
     "bad_file": "No se pudo leer el archivo",
     "io": "Error",
+    "log_gone": "Ya no está en el vehículo",
     "replaying": "No disponible durante la reproducción de un registro",
     "update_check": "No se pudo contactar con el servidor de actualizaciones",
     "update_download": "La descarga de la actualización falló",
@@ -2949,6 +2957,7 @@
     "fw_armed": "El vehículo está armado. Desármalo antes de instalar el firmware.",
     "armed": "No mientras el vehículo está armado. Desármalo primero.",
     "view_only": "Solo visualización: este dispositivo no cambia el vehículo. Pregunte al piloto.",
+    "drone_view_only": "Solo visualización: el propietario del dron permite a este ordenador mirar, no controlar. Puede dar acceso completo en UAVcast, en Estaciones de tierra › Enlace directo.",
     "not_armed": "Arma primero el vehículo (desliza para armar) y luego despega.",
     "waiting_for_position": "No armado: el vehículo todavía no tiene posición GPS, así que rechazaría la misión. Espere a que su estimación de posición use GPS (un simulador necesita unos 40 s tras arrancar).",
     "no_mission": "No armado: el vehículo no tiene ninguna misión. Escriba antes el plan en Plan.",
@@ -3355,6 +3364,8 @@
       "status": "Estado",
       "saved": "Guardado",
       "failed": "Fallido",
+      "empty": "Vacío",
+      "emptyHelp": "El vehículo muestra este registro, pero aún no contiene datos, así que no hay nada que descargar.",
       "summary_one": "{{count}} registro · {{size}}",
       "summary_many": "{{count}} registros · {{size}}",
       "summary_other": "{{count}} registros · {{size}}",
@@ -3368,6 +3379,7 @@
       "reset": "Restablecer",
       "autoSaved": "Registro {{id}} guardado en la carpeta de registros",
       "autoFailed": "El registro {{id}} falló: {{error}}",
+      "gone": "El registro {{id}} ya no está en el vehículo. La lista se ha actualizado.",
       "savedOne": "Registro {{id}} guardado"
     },
     "fw": {

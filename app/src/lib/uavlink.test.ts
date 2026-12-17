@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {} }));
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { forgetDrone, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort } from "./uavlink";
-import type { UavLink } from "./core";
+import { forgetDrone, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort, watchUavlinks } from "./uavlink";
+import { core, type UavLink } from "./core";
 
 const a = "a".repeat(64);
 const b = "b".repeat(64);
@@ -94,6 +94,45 @@ describe("direct link video", () => {
     tidyLinkVideo(useUavlink.getState().links);
     s = useApp.getState().settings;
     expect(s.videoUrl).toBe("udp://0.0.0.0:5600");
+  });
+});
+
+describe("closing the last direct link", () => {
+  it("takes its camera views away and stops the HUD's video from it", async () => {
+    const cams = ["udp://127.0.0.1:44346", "udp://127.0.0.1:52744"];
+    const open = { id: b, access: "granted", videoUrls: cams, camerasActive: [true, true] } as unknown as UavLink;
+    let links = [open];
+    (core as unknown as { uavlinkInfo: () => Promise<{ links: UavLink[] }> }).uavlinkInfo = () => Promise.resolve({ links });
+    useApp.getState().setSettings({
+      linkVideoUrls: cams,
+      videoAuto: true,
+      videoAutoStart: true,
+      videoUrl: cams[0],
+      videoTiles: [
+        { url: cams[1], x: 0, y: 0, w: 360 },
+        { url: "rtsp://10.0.0.9:8554/cam", x: 0, y: 0, w: 360 },
+      ],
+    });
+    watchUavlinks(true);
+    await vi.waitFor(() => expect(useUavlink.getState().links).toHaveLength(1));
+    // Still open: nothing changes.
+    expect(useApp.getState().settings.videoTiles).toHaveLength(2);
+
+    // Disconnect all: polling stops with the last link.
+    links = [];
+    watchUavlinks(false);
+    const s = useApp.getState().settings;
+    expect(s.videoTiles.map((v) => v.url)).toEqual(["rtsp://10.0.0.9:8554/cam"]);
+    expect(s.videoAutoStart).toBe(false);
+  });
+
+  it("leaves the HUD's own stream alone, even on a high local port", () => {
+    useUavlink.setState({ links: [] });
+    for (const url of ["udp://0.0.0.0:5600", "udp://127.0.0.1:55000"]) {
+      useApp.getState().setSettings({ linkVideoUrls: [], videoAutoStart: true, videoUrl: url });
+      tidyLinkVideo([]);
+      expect(useApp.getState().settings.videoAutoStart).toBe(true);
+    }
   });
 });
 
