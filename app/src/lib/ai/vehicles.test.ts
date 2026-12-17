@@ -101,3 +101,31 @@ describe("the drones the assistant knows", () => {
     expect(nameOf(early, 9)).toBe("system 9");
   });
 });
+
+describe("names never land on another drone", () => {
+  const rows = vehicleRows({ vehicles: [veh(40, "Copter 40"), veh(10, "DF10"), veh(50, "DF50")], links: [], vehicleNames: {}, fleets: [] }, null, false);
+  const name = (q: string) => {
+    const r = resolveVehicle(rows, q);
+    return "vehicle" in r ? r.vehicle.name : "none" in r ? null : "ambiguous";
+  };
+
+  it("a system id that isn't there matches nothing, not system 40", () => {
+    expect(name("4")).toBeNull();
+    expect(name("copter 4")).toBeNull();
+    expect(name("system 40")).toBe("Copter 40");
+  });
+
+  it("a number in a name never runs on into a longer one", () => {
+    expect(name("DF1")).toBeNull();
+    expect(name("DF5")).toBeNull();
+    expect(name("df10")).toBe("DF10");
+    expect(name("arm df50 now")).toBe("DF50");
+    expect(name("copter")).toBe("Copter 40");
+  });
+
+  it("only starts of words match a part of a name", () => {
+    const r = vehicleRows({ vehicles: [veh(1, "Egeland")], links: [], vehicleNames: {}, fleets: [] }, null, false);
+    expect("vehicle" in resolveVehicle(r, "gel")).toBe(false);
+    expect("vehicle" in resolveVehicle(r, "ege")).toBe(true);
+  });
+});

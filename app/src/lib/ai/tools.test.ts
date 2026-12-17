@@ -26,6 +26,7 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     docs,
     messages: [{ severity: 3, text: "PreArm: Compass not calibrated", sysid: 1 }],
     vehicles: [],
+    vehicleLinks: {},
     telemetry: null,
     appSettings: settingRows(),
     settingsIndex: [{ drawer: "map", label: "Dark map" }],

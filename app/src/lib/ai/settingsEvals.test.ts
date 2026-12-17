@@ -43,6 +43,7 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     docs: null,
     messages: [],
     vehicles: [],
+    vehicleLinks: {},
     telemetry: null,
     appSettings: settingRows(),
     panels: [],

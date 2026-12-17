@@ -19,7 +19,7 @@ import type { Proposal } from "../lib/ai/tools";
 import { Markdown } from "./Markdown";
 import { usePanelRequest } from "../lib/panelRequest";
 import { isPhone } from "../lib/platform";
-import { showVehicle } from "../lib/fleetDirectory";
+import { fleetDirectory, showVehicle } from "../lib/fleetDirectory";
 
 export function AssistantDrawer() {
   const { t } = useTranslation();
@@ -404,17 +404,21 @@ function OpenCard({ p }: { p: Extract<Proposal, { kind: "open" }> }) {
   );
 }
 
-/** Show another connected drone (the HUD, Setup, Parameters and Tools follow it). Nothing is sent to a drone. */
+/** Show another connected drone (the HUD, Setup, Parameters and Tools follow it), as a click in the Fleet panel does. */
 function VehicleCard({ p }: { p: Extract<Proposal, { kind: "vehicle" }> }) {
   const { t } = useTranslation();
-  const shownNow = useApp((s) => s.t?.sysid === p.sysid);
+  const shownId = useApp((s) => s.t?.sysid);
   const [failed, setFailed] = useState(false);
+  // The same drone on the same link: never another drone that took its system id since.
+  const same = () => fleetDirectory().vehicles.some((v) => v.sysid === p.sysid && v.link === p.link);
+  const shownNow = shownId === p.sysid && same();
   return (
     <div className="flex flex-col gap-0.5 self-start">
       <button
         className="btn h-7 px-2 text-xs"
         disabled={shownNow}
         onClick={() => {
+          if (!same()) return setFailed(true);
           setFailed(false);
           void showVehicle(p.sysid).then((ok) => setFailed(!ok));
         }}

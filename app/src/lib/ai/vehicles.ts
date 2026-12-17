@@ -175,13 +175,29 @@ export function resolveVehicle(rows: AiVehicle[], query: string): Resolved {
   const names = (r: AiVehicle) => [r.name, ...r.aliases].map(norm).filter(Boolean);
   const exact = pick(rows.filter((r) => names(r).includes(q)));
   if (exact) return exact;
+  // A system id asked for: that id or nothing (never system 40 for "4").
   const id = /^(?:(?:system|sysid|sys|id|vehicle|drone|copter|multicopter|plane|rover|boat|sub|helicopter|heli|vtol|quadplane)\s*)?#?\s*(\d{1,3})$/.exec(q);
-  if (id) {
-    const bySysid = pick(rows.filter((r) => r.sysid === Number(id[1])));
-    if (bySysid) return bySysid;
-  }
-  const part = pick(rows.filter((r) => names(r).some((n) => n.length >= 3 && (n.includes(q) || q.includes(n)))));
+  if (id) return pick(rows.filter((r) => r.sysid === Number(id[1]))) ?? { none: true };
+  const part = pick(rows.filter((r) => names(r).some((n) => n.length >= 3 && (within(n, q, false) || within(q, n, true)))));
   return part ?? { none: true };
+}
+
+const alnum = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
+const digit = (c: string | undefined) => !!c && /\d/.test(c);
+
+/**
+ * `needle` in `hay` starting at a word: "dav" in "david pi5", "egeland" in
+ * "the egeland drone". A number never runs on ("df1" is not in "df10"), and
+ * with `whole` the needle must end a word too.
+ */
+function within(hay: string, needle: string, whole: boolean): boolean {
+  for (let i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + 1)) {
+    const end = i + needle.length;
+    if (alnum(hay[i - 1])) continue;
+    if (whole ? alnum(hay[end]) : digit(needle[needle.length - 1]) && digit(hay[end])) continue;
+    return true;
+  }
+  return false;
 }
 
 /** The name to show for a system id (messages, results): the fleet's name, else "system N". */

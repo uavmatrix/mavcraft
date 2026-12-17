@@ -70,6 +70,7 @@ function acfly(over: Partial<AiContext> = {}): AiContext {
     docs: ACFLY_DOCS,
     messages: [],
     vehicles: [],
+    vehicleLinks: {},
     telemetry: null,
     appSettings: settingRows(),
     settingsIndex: [{ drawer: "map", label: "Dark map" }],

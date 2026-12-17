@@ -30,6 +30,7 @@ function ctx(): AiContext {
     docs: {},
     messages: [],
     vehicles: [],
+    vehicleLinks: {},
     telemetry: null,
     appSettings: [],
     settingsIndex: [],

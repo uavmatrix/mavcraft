@@ -27,10 +27,12 @@ export function snapshot(share: AiShare): AiContext {
   const t = s.t;
   // ACFLY says PX4, but PX4's parameter docs don't describe it.
   const docs: Docs | null = t?.flavor === "acfly" ? ACFLY_DOCS : t?.firmware === "px4" ? (usePx4Meta.getState().params as Docs | null) : t?.firmware === "ardupilot" ? useParamDocs.getState().params : null;
-  const vehicles = vehicleRows(fleetDirectory(), t ? { sysid: t.sysid, firmware: t.firmware, flavor: t.flavor, class: t.class, armed: t.armed, mode: t.mode } : null, share.telemetry);
+  const dir = fleetDirectory();
+  const vehicles = vehicleRows(dir, t ? { sysid: t.sysid, firmware: t.firmware, flavor: t.flavor, class: t.class, armed: t.armed, mode: t.mode } : null, share.telemetry);
   const shown = t ? vehicles.find((v) => v.sysid === t.sysid) : undefined;
   return {
     vehicles,
+    vehicleLinks: Object.fromEntries(dir.vehicles.map((v) => [v.sysid, v.link])),
     vehicle: t
       ? {
           id: vehicleKey(s) ?? "",
@@ -50,8 +52,9 @@ export function snapshot(share: AiShare): AiContext {
     defaults: share.params ? { ...s.paramDefaults } : {},
     docs: share.params ? docs : null,
     // Each text with the vehicle that sent it: texts from every drone in the fleet come in here.
+    // All the store keeps: recent_messages filters by drone first, then takes the newest.
     messages: share.messages
-      ? s.messages.slice(-80).map((m) => ({ severity: m.severity, text: m.from ? m.from.text : m.text, ...(m.detail ? { detail: m.detail } : {}), sysid: logItemFor(m)?.sysid ?? m.from?.sysid ?? t?.sysid ?? null }))
+      ? s.messages.map((m) => ({ severity: m.severity, text: m.from ? m.from.text : m.text, ...(m.detail ? { detail: m.detail } : {}), sysid: logItemFor(m)?.sysid ?? m.from?.sysid ?? t?.sysid ?? null }))
       : [],
     telemetry: share.telemetry && t ? { ...t } : null,
     appSettings: share.settings ? settingRows() : [],

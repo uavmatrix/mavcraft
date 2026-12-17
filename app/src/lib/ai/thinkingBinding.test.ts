@@ -22,6 +22,7 @@ function ctx(over: Partial<NonNullable<AiContext["vehicle"]>> = {}): AiContext {
     docs: {},
     messages: [],
     vehicles: [],
+    vehicleLinks: {},
     telemetry: null,
     appSettings: [],
     settingsIndex: [],

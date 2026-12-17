@@ -361,11 +361,18 @@ export function directory(): Directory {
   const uav = (url: string) => (url.startsWith("uavlink:") ? s.uavcastDrones.find((d) => d.id === url.slice("uavlink:".length)) : undefined);
   const link = (url: string, isOpen: boolean): DirectoryLink => {
     const d = uav(url);
-    return { url, name: linkName(url), ...(d?.boardName ? { boardName: d.boardName } : {}), label: linkLabel(url), open: isOpen };
+    return { url, name: linkName(url) || fleetNames[url] || "", ...(d?.boardName ? { boardName: d.boardName } : {}), label: linkLabel(url), open: isOpen };
   };
   const urls = new Set(open);
   for (const v of vehicles) urls.add(v.link);
-  const remembered = [...s.uavcastDrones.map((d) => `uavlink:${d.id}`), ...Object.keys(s.linkNames ?? {})].filter((u) => !urls.has(u));
+  const fleets = useSavedFleets.getState().fleets;
+  // Names saved with a fleet, for links no longer in the UAVcast list or renamed links.
+  const fleetNames: Record<string, string> = {};
+  for (const f of fleets) {
+    for (const d of f.drones) if (d.name) fleetNames[`uavlink:${d.id}`] ??= d.name;
+    for (const [u, n] of Object.entries(f.names ?? {})) if (n) fleetNames[u] ??= n;
+  }
+  const remembered = [...new Set([...s.uavcastDrones.map((d) => `uavlink:${d.id}`), ...Object.keys(s.linkNames ?? {}), ...fleets.flatMap((f) => f.links).filter((u) => u.startsWith("uavlink:") || fleetNames[u])])].filter((u) => !urls.has(u));
   const names: Record<number, string> = {};
   for (const [k, m] of Object.entries(s.vehicleMeta)) if (m?.name) names[Number(k)] = m.name;
   return {
@@ -402,11 +409,11 @@ export function directory(): Directory {
     }),
     links: [...[...urls].map((u) => link(u, true)), ...remembered.map((u) => link(u, false))],
     vehicleNames: names,
-    fleets: useSavedFleets.getState().fleets.map((f) => ({ name: f.name, links: [...f.links] })),
+    fleets: fleets.map((f) => ({ name: f.name, links: [...f.links] })),
   };
 }
 setFleetDirectory(directory);
-// Showing a vehicle is MavCraft's own choice of drone; nothing goes to a flight controller.
+// The assistant's Show card does what a click in the Fleet panel does (fleetDirectory.ts says what that sends).
 setVehicleShower(makeActive);
 
 /** `list` with only `sysid` marked active (the core already switched to it). */

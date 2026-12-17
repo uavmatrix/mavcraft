@@ -126,13 +126,20 @@ describe("eval: 'why can't I arm Egeland?' with four UAVcast drones", () => {
     expect(msgs.messages.every((x) => x.vehicle === "Egeland")).toBe(true);
     // A button that shows Egeland; nothing was sent to any drone.
     expect(show.card).toBe(true);
-    expect(r.proposals).toEqual([{ kind: "vehicle", sysid: 3, name: "Egeland" }]);
+    expect(r.proposals).toEqual([{ kind: "vehicle", sysid: 3, name: "Egeland", link: "uavlink:3" }]);
     expect(calls).toEqual([]);
     const shower = vi.fn(async () => true);
     setVehicleShower(shower);
     expect(await showVehicle(3)).toBe(true);
     expect(shower).toHaveBeenCalledWith(3);
     expect(calls).toEqual([]);
+  });
+
+  it("finds a drone's texts even after many newer texts from other drones", () => {
+    const flood = Array.from({ length: 150 }, (_, i) => own(`EKF3 IMU${i % 2} is using GPS`, 6));
+    useApp.setState({ messages: [other(3, "Egeland", "PreArm: Throttle below failsafe"), ...flood] });
+    const r = runTool("recent_messages", { vehicle: "Egeland", limit: 5 }, snapshot(share)).content as { messages: { text: string }[] };
+    expect(r.messages.map((x) => x.text)).toEqual(["PreArm: Throttle below failsafe"]);
   });
 
   it("without a name, every message says which drone it came from", () => {

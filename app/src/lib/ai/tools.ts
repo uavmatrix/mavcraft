@@ -56,6 +56,8 @@ export interface AiContext {
   messages: AiMessage[];
   /** Every drone the user knows by name: the fleet, open links and drones from earlier (vehicles.ts). */
   vehicles: AiVehicle[];
+  /** Each connected drone's link URL by system id: binds a Show card to that drone. Never given to the model. */
+  vehicleLinks: Record<number, string>;
   telemetry: Telemetry | null;
   /** MavCraft's own settings the assistant can change, with current values (appSettings.ts; empty without the settings share). */
   appSettings: SettingRow[];
@@ -105,8 +107,14 @@ export type Proposal =
       applied?: boolean;
     }
   | { kind: "open"; drawer: DrawerId; label: string }
-  /** Make another connected drone the shown one, on the user's click (nothing is sent to a drone). */
-  | { kind: "vehicle"; sysid: number; name: string }
+  /** Make another connected drone the shown one, on the user's click (like a click in the Fleet panel). */
+  | {
+      kind: "vehicle";
+      sysid: number;
+      name: string;
+      /** Its link: the card only acts while that drone is still on it, never on another drone that takes its id. */
+      link: string;
+    }
   /** A page or drawer of the app (knowledge.ts). */
   | { kind: "page"; target: Target; title: string; where: string }
   /** A Control panel button: added to the Fly view only on the user's click, then they review it in its editor. */
@@ -271,7 +279,7 @@ export const TOOLS: ToolDef[] = [
     kind: "propose",
     needs: "always",
     description:
-      "Offer a button that makes another connected drone the shown one in MavCraft (the HUD, Setup, Parameters and Tools then show it). Parameters, parameter docs and live telemetry are read only from the shown drone: use this when the user asks about the parameters or setup of a drone that isn't shown. Changes nothing on any drone.",
+      "Offer a button that makes another connected drone the shown one in MavCraft (the HUD, Setup, Parameters and Tools then show it), exactly like clicking it in the Fleet panel: its parameters load, MavCraft asks it for full-rate telemetry, and a log stream running from the shown drone stops. It arms, commands and changes nothing on a drone. Parameters, parameter docs and live telemetry are read only from the shown drone: use this when the user asks about the parameters or setup of a drone that isn't shown.",
     input_schema: obj({ vehicle: { type: "string", description: "The drone's name or system id." } }, ["vehicle"]),
   },
 
@@ -457,7 +465,9 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       const v = r.vehicle;
       if (v.shown) return { content: { shown: true, note: `${v.name} is already the shown vehicle.` } };
       if (v.sysid === null || v.state === "not_connected" || v.state === "no_vehicle_heard") return { content: { error: `${v.name} is not connected (${v.status}), so it can't be shown` }, isError: true };
-      return { content: { card: true, note: `The card's button shows ${v.name}; nothing is sent to the drone.` }, proposal: { kind: "vehicle", sysid: v.sysid, name: v.name } };
+      const link = ctx.vehicleLinks[v.sysid];
+      if (!link) return { content: { error: `${v.name} is not connected, so it can't be shown` }, isError: true };
+      return { content: { card: true, note: `The card's button shows ${v.name}, like clicking it in the Fleet panel (a log stream from the shown drone would stop). It arms, commands and changes nothing on a drone.` }, proposal: { kind: "vehicle", sysid: v.sysid, name: v.name, link } };
     }
 
     case "find_params": {

@@ -74,15 +74,16 @@ export function fleetDirectory(): Directory {
 }
 
 /**
- * lib/fleet.ts gives the function that makes a vehicle the shown one. That is
- * a choice inside MavCraft (which drone the HUD, Setup and Parameters show),
- * nothing is sent to a flight controller.
+ * lib/fleet.ts gives the function that makes a vehicle the shown one, the
+ * same as clicking it in the Fleet panel: its parameters load, MavCraft asks
+ * it for full-rate telemetry (the old one for less) and a log stream from the
+ * old one stops. It arms, commands and changes nothing on a drone.
  */
 export function setVehicleShower(f: (sysid: number) => Promise<boolean>) {
   shower = f;
 }
 
-/** Show this vehicle in Setup, Parameters, Tools and the HUD (a user's click on an assistant card). */
+/** Show this vehicle in Setup, Parameters, Tools and the HUD, as a click in the Fleet panel does (a user's click on an assistant card). */
 export function showVehicle(sysid: number): Promise<boolean> {
   return shower(sysid);
 }
