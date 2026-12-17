@@ -231,6 +231,8 @@ export function VideoMenu() {
   const statsShown = !!target && s.settings.videoStats.includes(target);
   const aim = target ? s.settings.videoTapAim[target] : undefined;
   const synthShown = shown.includes(SYNTH_VIEW);
+  // Out in its own window, the stream's state is only known there: this window would say "Video off".
+  const stateText = !!target && s.detached.includes(target) ? t("video.place.windowHelp") : t(s.videoState, { codec: s.videoDetail });
 
   return (
     <div
@@ -266,8 +268,8 @@ export function VideoMenu() {
       >
         {target ? t(isTile ? "video.closeTile" : "video.stop") : t("video.show")}
         {!isTile && !ownWindow && (
-          <span className="ms-auto text-[10.5px] text-dim truncate max-w-[150px]" title={t(s.videoState, { codec: s.videoDetail })}>
-            {t(s.videoState, { codec: s.videoDetail })}
+          <span className="ms-auto text-[10.5px] text-dim truncate max-w-[150px]" title={stateText}>
+            {stateText}
           </span>
         )}
       </Item>
