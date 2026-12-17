@@ -31,7 +31,10 @@ const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" 
 const KIND_ICON = { udp: Radio, tcp: Network, serial: Usb, uav: Globe } as const;
 
 /** Links with this many rows or more get a filter box. */
-const FILTER_FROM = 5;
+export const FILTER_FROM = 5;
+
+/** The filter that applies: none once the box is gone (fewer links), so no row stays hidden with no way to clear it. */
+export const activeFilter = (filter: string, count: number) => (count >= FILTER_FROM ? filter : "");
 
 export function linkKind(url: string): keyof typeof KIND_ICON {
   if (url.startsWith(UAVLINK_PREFIX)) return "uav";
