@@ -1818,7 +1818,8 @@
         "noCompass": "Kein Kompass gefunden.",
         "compassN": "Kompass {{n}}",
         "priority": "Priorität",
-        "fixedYawHelp": "Richte das Fahrzeug auf einen bekannten wahren Kurs aus. Nutzt die GPS-Position und das Weltmagnetmodell."
+        "fixedYawHelp": "Richte das Fahrzeug auf einen bekannten wahren Kurs aus. Nutzt die GPS-Position und das Weltmagnetmodell.",
+        "stalled": "Das Fahrzeug meldet die Kalibrierung nicht mehr. Starten Sie es neu und versuchen Sie es erneut."
       },
       "act": {
         "lead": "Prüfe Position und Drehrichtung jedes Motors. PX4 stoppt jeden Test nach zwei Sekunden.",

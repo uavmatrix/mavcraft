@@ -1846,7 +1846,8 @@
         "noCompass": "Aucun compas détecté.",
         "compassN": "Compas {{n}}",
         "priority": "Priorité",
-        "fixedYawHelp": "Orientez le véhicule vers un cap vrai connu. Utilise la position GPS et le modèle magnétique mondial."
+        "fixedYawHelp": "Orientez le véhicule vers un cap vrai connu. Utilise la position GPS et le modèle magnétique mondial.",
+        "stalled": "Le véhicule ne rend plus compte de l'étalonnage. Redémarrez-le, puis réessayez."
       },
       "act": {
         "lead": "Vérifiez la position et le sens de chaque moteur. PX4 arrête chaque test après deux secondes.",

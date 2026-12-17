@@ -1817,7 +1817,8 @@
         "noCompass": "Ingen kompass hittades.",
         "compassN": "Kompass {{n}}",
         "priority": "Prioritet",
-        "fixedYawHelp": "Peka fordonet mot en känd sann kurs. Använder GPS-positionen och den världsomspännande magnetmodellen."
+        "fixedYawHelp": "Peka fordonet mot en känd sann kurs. Använder GPS-positionen och den världsomspännande magnetmodellen.",
+        "stalled": "Farkosten slutade rapportera kalibreringen. Starta om den och försök igen."
       },
       "act": {
         "lead": "Kontrollera varje motors position och riktning. PX4 stoppar varje test efter två sekunder.",

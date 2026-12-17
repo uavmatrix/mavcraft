@@ -1808,7 +1808,8 @@
         "noCompass": "Kompas tidak ditemukan.",
         "compassN": "Kompas {{n}}",
         "priority": "Prioritas",
-        "fixedYawHelp": "Arahkan kendaraan ke heading sejati yang diketahui. Memakai posisi GPS dan model magnet bumi."
+        "fixedYawHelp": "Arahkan kendaraan ke heading sejati yang diketahui. Memakai posisi GPS dan model magnet bumi.",
+        "stalled": "Kendaraan berhenti melaporkan kalibrasi. Mulai ulang kendaraan, lalu coba lagi."
       },
       "act": {
         "lead": "Periksa posisi dan arah setiap motor. PX4 menghentikan setiap tes setelah dua detik.",

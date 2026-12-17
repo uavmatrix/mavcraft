@@ -1808,7 +1808,8 @@
         "noCompass": "Tiada kompas dijumpai.",
         "compassN": "Kompas {{n}}",
         "priority": "Keutamaan",
-        "fixedYawHelp": "Halakan kenderaan ke tajuk benar yang diketahui. Guna kedudukan GPS dan model medan magnet dunia."
+        "fixedYawHelp": "Halakan kenderaan ke tajuk benar yang diketahui. Guna kedudukan GPS dan model medan magnet dunia.",
+        "stalled": "Kenderaan berhenti melaporkan penentukuran. Mulakan semula kenderaan, kemudian cuba lagi."
       },
       "act": {
         "lead": "Semak kedudukan dan arah setiap motor. PX4 menghentikan setiap ujian selepas dua saat.",

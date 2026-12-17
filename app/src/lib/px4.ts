@@ -4,6 +4,7 @@
 // calibration state machine driven by the vehicle's `[cal]` messages, and
 // helpers for PX4's flight mode switch and rotor geometry.
 import { create } from "zustand";
+import i18n from "../i18n";
 import { core, inTauri, onCoreEvent, type Px4CalStep } from "./core";
 import type { MotorPos } from "./calibration";
 
@@ -452,6 +453,7 @@ export function startPx4CalBridge() {
   void onCoreEvent((e) => {
     const st = usePx4Cal.getState();
     if (e.type === "px4Cal") {
+      lastStepAt = Date.now();
       const { type: _t, ...step } = e;
       st.set(px4CalReduce(st.cal, step as Px4CalStep));
     } else if (e.type === "activeVehicle") {
@@ -462,6 +464,7 @@ export function startPx4CalBridge() {
       if (st.cal.status === "running" || st.cal.status === "starting") st.set({ ...st.cal, status: "failed", note: "" });
     }
   });
+  setInterval(() => void checkPx4CalStalled(), 2000);
 }
 
 /** How long the vehicle has to say "[cal] calibration started" once it accepted the command. */
@@ -489,6 +492,35 @@ export function watchPx4CalStart(attempt: number, onNoStart: () => void, ms = PX
     st.set({ ...PX4_CAL_IDLE });
     onNoStart();
   }, ms);
+}
+
+/** Calibrations that run by themselves for a few seconds and report as they
+ *  go. The others wait for the operator (sides, ESC battery, blowing into the
+ *  pitot) and may rightly stay quiet for long. */
+const SELF_RUNNING = ["gyro", "level", "baro", "accel_quick"];
+/** No word from a self-running calibration for this long: the vehicle is stuck. */
+export const PX4_CAL_STALL_MS = 30_000;
+let lastStepAt = 0;
+
+/** Whether `s` is a self-running calibration the vehicle has said nothing
+ *  about for `PX4_CAL_STALL_MS` (PX4's commander can hang in one, e.g. baro on
+ *  SIH, and then refuses Cancel as busy). Pure. */
+export function px4CalStalled(s: Px4CalState, lastStep: number, now: number): boolean {
+  return s.status === "running" && SELF_RUNNING.includes(s.sensor) && now - lastStep >= PX4_CAL_STALL_MS;
+}
+
+/** Give up on a stalled calibration: the screen says so and the drone is let
+ *  go (a restart of the vehicle ends the hang). Checked every few seconds. */
+export function checkPx4CalStalled(now = Date.now()): boolean {
+  const st = usePx4Cal.getState();
+  if (!px4CalStalled(st.cal, lastStepAt, now)) return false;
+  st.set({ ...st.cal, status: "failed", current: null, note: i18n.t("setup.px4.cal.stalled") });
+  return true;
+}
+
+/** Note when a calibration step came (tests; the bridge does it for core events). */
+export function notePx4CalStep(at = Date.now()) {
+  lastStepAt = at;
 }
 
 /** Whether a calibration of any kind is running on the vehicle. */

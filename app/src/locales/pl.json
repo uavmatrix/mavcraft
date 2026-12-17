@@ -1874,7 +1874,8 @@
         "noCompass": "Nie znaleziono kompasu.",
         "compassN": "Kompas {{n}}",
         "priority": "Priorytet",
-        "fixedYawHelp": "Skieruj pojazd na znany kurs rzeczywisty. Używa pozycji GPS i modelu pola magnetycznego Ziemi."
+        "fixedYawHelp": "Skieruj pojazd na znany kurs rzeczywisty. Używa pozycji GPS i modelu pola magnetycznego Ziemi.",
+        "stalled": "Pojazd przestał raportować kalibrację. Uruchom go ponownie i spróbuj jeszcze raz."
       },
       "act": {
         "lead": "Sprawdź położenie i kierunek każdego silnika. PX4 zatrzymuje każdy test po dwóch sekundach.",

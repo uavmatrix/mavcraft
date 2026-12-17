@@ -1818,7 +1818,8 @@
         "noCompass": "Walang nakitang compass.",
         "compassN": "Compass {{n}}",
         "priority": "Priyoridad",
-        "fixedYawHelp": "Ituro ang sasakyan sa kilalang true heading. Gumagamit ng GPS position at world magnetic model."
+        "fixedYawHelp": "Ituro ang sasakyan sa kilalang true heading. Gumagamit ng GPS position at world magnetic model.",
+        "stalled": "Huminto ang sasakyan sa pag-uulat ng kalibrasyon. I-restart ito, saka subukang muli."
       },
       "act": {
         "lead": "Suriin ang posisyon at direksyon ng bawat motor. Hihinto ang PX4 sa bawat test pagkatapos ng dalawang segundo.",

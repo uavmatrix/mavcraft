@@ -173,10 +173,12 @@ export function QuickPx4({ kind, title, help }: { kind: Px4CalKind; title: strin
   const armed = useVehicle((v) => v.armed, false);
   const mine = cal.sensor === SENSOR_OF[kind] && (kind !== "accel_quick" || cal.status !== "idle");
   const running = mine && px4CalBusy(cal);
+  // Why it failed (the vehicle's reason, or that it stopped answering) replaces the help.
+  const failed = mine && cal.status === "failed";
   return (
     <div className={`rounded-md border p-2 flex flex-col gap-1 ${running ? "border-primary" : "border-line"}`}>
       <b className="text-[12px]">{title}</b>
-      <span className="text-[10.5px] text-dim leading-snug flex-1">{running && cal.note ? cal.note : help}</span>
+      <span className={`text-[10.5px] leading-snug flex-1 ${failed && cal.note ? "text-bad" : "text-dim"}`}>{(running || failed) && cal.note ? cal.note : help}</span>
       {running ? (
         <>
           <div className="h-1.5 mt-1 rounded-sm bg-raised overflow-hidden">

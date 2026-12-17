@@ -1873,7 +1873,8 @@
         "noCompass": "Žádný kompas nenalezen.",
         "compassN": "Kompas {{n}}",
         "priority": "Priorita",
-        "fixedYawHelp": "Nasměrujte vozidlo na známý pravý kurz. Používá pozici GPS a světový model magnetického pole."
+        "fixedYawHelp": "Nasměrujte vozidlo na známý pravý kurz. Používá pozici GPS a světový model magnetického pole.",
+        "stalled": "Vozidlo přestalo hlásit průběh kalibrace. Restartujte ho a zkuste to znovu."
       },
       "act": {
         "lead": "Zkontrolujte polohu a směr každého motoru. PX4 každý test zastaví po dvou sekundách.",

@@ -8,7 +8,11 @@ import {
   checkValue,
   enumOptions,
   PX4_CAL_IDLE,
+  checkPx4CalStalled,
+  notePx4CalStep,
+  PX4_CAL_STALL_MS,
   px4CalReduce,
+  px4CalStalled,
   px4ModeSlot,
   rotorLayout,
   unitLabel,
@@ -231,5 +235,29 @@ describe("watchPx4CalStart", () => {
       vi.useRealTimers();
       usePx4Cal.getState().set({ ...PX4_CAL_IDLE });
     }
+  });
+});
+
+describe("px4CalStalled", () => {
+  const running = (sensor: string): Px4CalState => ({ ...PX4_CAL_IDLE, status: "running", sensor });
+  it("gives up on a self-running calibration the vehicle went quiet in (baro hanging PX4's commander)", () => {
+    expect(px4CalStalled(running("baro"), 1000, 1000 + PX4_CAL_STALL_MS - 1)).toBe(false);
+    expect(px4CalStalled(running("baro"), 1000, 1000 + PX4_CAL_STALL_MS)).toBe(true);
+    expect(px4CalStalled(running("gyro"), 0, PX4_CAL_STALL_MS)).toBe(true);
+  });
+  it("leaves calibrations that wait for the operator, and finished ones", () => {
+    for (const sensor of ["accel", "mag", "esc", "airspeed"]) expect(px4CalStalled(running(sensor), 0, 10 * PX4_CAL_STALL_MS)).toBe(false);
+    expect(px4CalStalled({ ...running("baro"), status: "done" }, 0, 10 * PX4_CAL_STALL_MS)).toBe(false);
+  });
+  it("fails the screen with a reason once stalled", () => {
+    usePx4Cal.getState().set(running("baro"));
+    notePx4CalStep(5000);
+    expect(checkPx4CalStalled(5000 + 1000)).toBe(false);
+    expect(usePx4Cal.getState().cal.status).toBe("running");
+    expect(checkPx4CalStalled(5000 + PX4_CAL_STALL_MS)).toBe(true);
+    const c = usePx4Cal.getState().cal;
+    expect(c.status).toBe("failed");
+    expect(c.note).not.toBe("");
+    usePx4Cal.getState().set({ ...PX4_CAL_IDLE });
   });
 });
