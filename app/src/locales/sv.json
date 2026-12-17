@@ -648,7 +648,8 @@
     },
     "noGpsAtOrigin": "Ingen GPS · vid EKF-origo",
     "ekfOrigin": "EKF-origo",
-    "ekfOriginTip": "EKF-origo · {{alt}} m över havet"
+    "ekfOriginTip": "EKF-origo · {{alt}} m över havet",
+    "tilesFailing": "Kartrutorna laddas inte. Kontrollera nätverket eller välj en annan karta"
   },
   "messages": {
     "none": "Inga meddelanden",

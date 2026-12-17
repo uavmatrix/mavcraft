@@ -646,7 +646,8 @@
     },
     "noGpsAtOrigin": "GPS 없음 · EKF 원점",
     "ekfOrigin": "EKF 원점",
-    "ekfOriginTip": "EKF 원점 · 해발 {{alt}} m"
+    "ekfOriginTip": "EKF 원점 · 해발 {{alt}} m",
+    "tilesFailing": "지도 타일이 로드되지 않습니다. 네트워크를 확인하거나 다른 지도를 선택하세요"
   },
   "messages": {
     "none": "메시지 없음",

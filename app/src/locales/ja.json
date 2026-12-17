@@ -646,7 +646,8 @@
     },
     "noGpsAtOrigin": "GPS なし · EKF 原点",
     "ekfOrigin": "EKF 原点",
-    "ekfOriginTip": "EKF 原点 · 海抜 {{alt}} m"
+    "ekfOriginTip": "EKF 原点 · 海抜 {{alt}} m",
+    "tilesFailing": "地図タイルを読み込めません。ネットワークを確認するか、別の地図を選んでください"
   },
   "messages": {
     "none": "メッセージはありません",

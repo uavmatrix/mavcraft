@@ -649,7 +649,8 @@
     },
     "noGpsAtOrigin": "Geen GPS · op EKF-oorsprong",
     "ekfOrigin": "EKF-oorsprong",
-    "ekfOriginTip": "EKF-oorsprong · {{alt}} m boven zeeniveau"
+    "ekfOriginTip": "EKF-oorsprong · {{alt}} m boven zeeniveau",
+    "tilesFailing": "Kaarttegels laden niet. Controleer het netwerk of kies een andere kaart"
   },
   "messages": {
     "none": "Geen berichten",

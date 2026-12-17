@@ -649,7 +649,8 @@
     },
     "noGpsAtOrigin": "GPS yok · EKF başlangıç noktasında",
     "ekfOrigin": "EKF başlangıcı",
-    "ekfOriginTip": "EKF başlangıcı · deniz seviyesinden {{alt}} m yukarıda"
+    "ekfOriginTip": "EKF başlangıcı · deniz seviyesinden {{alt}} m yukarıda",
+    "tilesFailing": "Harita karoları yüklenmiyor. Ağı kontrol edin veya başka bir harita seçin"
   },
   "messages": {
     "none": "Mesaj yok",

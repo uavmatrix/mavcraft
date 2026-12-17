@@ -658,7 +658,8 @@
     },
     "noGpsAtOrigin": "Nessun GPS · all'origine EKF",
     "ekfOrigin": "Origine EKF",
-    "ekfOriginTip": "Origine EKF · {{alt}} m sopra il livello del mare"
+    "ekfOriginTip": "Origine EKF · {{alt}} m sopra il livello del mare",
+    "tilesFailing": "Le tessere della mappa non si caricano. Controlla la rete o scegli un'altra mappa"
   },
   "messages": {
     "none": "Nessun messaggio",

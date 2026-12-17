@@ -666,7 +666,8 @@
     },
     "noGpsAtOrigin": "Bez GPS · na počátku EKF",
     "ekfOrigin": "Počátek EKF",
-    "ekfOriginTip": "Počátek EKF · {{alt}} m nad hladinou moře"
+    "ekfOriginTip": "Počátek EKF · {{alt}} m nad hladinou moře",
+    "tilesFailing": "Dlaždice mapy se nenačítají. Zkontrolujte síť nebo vyberte jinou mapu"
   },
   "messages": {
     "none": "Žádné zprávy",

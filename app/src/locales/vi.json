@@ -646,7 +646,8 @@
     },
     "noGpsAtOrigin": "Không có GPS · tại gốc EKF",
     "ekfOrigin": "Gốc EKF",
-    "ekfOriginTip": "Gốc EKF · cao {{alt}} m so với mực nước biển"
+    "ekfOriginTip": "Gốc EKF · cao {{alt}} m so với mực nước biển",
+    "tilesFailing": "Không tải được ô bản đồ. Hãy kiểm tra mạng hoặc chọn bản đồ khác"
   },
   "messages": {
     "none": "Không có thông báo",

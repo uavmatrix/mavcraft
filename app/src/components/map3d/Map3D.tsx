@@ -34,6 +34,8 @@ import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
 import { save3d, saved3d, viewKey } from "../../lib/flyMapView";
+import { newTileHealth, noteTile } from "../../lib/tileHealth";
+import { TilesFailing } from "../TilesFailing";
 
 /** A click on a vehicle or traffic icon on the 3D Fly map; true when used. */
 function pickThing(what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean): boolean {
@@ -262,9 +264,18 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     };
   }, [editable]);
 
-  // Imagery follows the map settings.
+  // Imagery follows the map settings. Its tiles are counted: when none load, the map says so.
+  const [tilesFailing, setTilesFailing] = useState(false);
   useEffect(() => {
-    sceneRef.current?.setImagery(resolveMap(useApp.getState().settings, JSON.parse(importedKey)));
+    const scene = sceneRef.current;
+    setTilesFailing(false);
+    if (!scene) return;
+    const health = newTileHealth();
+    scene.onTile = (ok) => setTilesFailing(noteTile(health, ok));
+    scene.setImagery(resolveMap(useApp.getState().settings, JSON.parse(importedKey)));
+    return () => {
+      scene.onTile = null;
+    };
   }, [mapKey, importedKey, failed]);
 
   // Terrain and buildings.
@@ -409,6 +420,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
           {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
         </button>
       )}
+      {tilesFailing && <TilesFailing className={`z-10 ${problem && googleNear ? "top-[76px]" : problem || googleNear ? "top-11" : "top-2.5"}`} />}
       {/* Compass, zoom and tilt, right side under the top buttons (the 2D/3D chip folds into the top bar on Fly). */}
       <div className={`absolute end-2.5 ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
         <button

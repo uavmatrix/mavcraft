@@ -331,6 +331,9 @@ export class Scene3D {
   // ---------------------------------------------------------------- sources
 
   /** Map imagery: the base map the user picked on the 2D map, from the tile store. */
+  /** Told of each base map tile: loaded or failed. */
+  onTile: ((ok: boolean) => void) | null = null;
+
   setImagery(m: ResolvedMap) {
     const layers = this.widget.imageryLayers;
     layers.removeAll();
@@ -349,8 +352,23 @@ export class Scene3D {
         credit: credit ? new Credit(credit, false) : undefined,
       });
       // Missing tiles are normal (zooms or areas the source lacks); a listener
-      // keeps Cesium from logging each one.
-      p.errorEvent.addEventListener(() => undefined);
+      // keeps Cesium from logging each one. The base map's tiles are counted,
+      // so a map whose tiles all fail can say so (lib/tileHealth.ts).
+      const base = l === m.base;
+      p.errorEvent.addEventListener(() => {
+        if (base) this.onTile?.(false);
+      });
+      if (base) {
+        const request = p.requestImage.bind(p);
+        p.requestImage = (x, y, level, req) => {
+          const r = request(x, y, level, req);
+          void r?.then(
+            (img) => img && this.onTile?.(true),
+            () => {},
+          );
+          return r;
+        };
+      }
       const layer = new ImageryLayer(p);
       if (m.filterDark) {
         layer.brightness = 0.55;

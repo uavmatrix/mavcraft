@@ -649,7 +649,8 @@
     },
     "noGpsAtOrigin": "Kein GPS · am EKF-Ursprung",
     "ekfOrigin": "EKF-Ursprung",
-    "ekfOriginTip": "EKF-Ursprung · {{alt}} m über dem Meeresspiegel"
+    "ekfOriginTip": "EKF-Ursprung · {{alt}} m über dem Meeresspiegel",
+    "tilesFailing": "Kartenkacheln werden nicht geladen. Netzwerk prüfen oder eine andere Karte wählen"
   },
   "messages": {
     "none": "Keine Meldungen",

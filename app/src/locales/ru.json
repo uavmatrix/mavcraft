@@ -667,7 +667,8 @@
     },
     "noGpsAtOrigin": "Нет GPS · в точке начала EKF",
     "ekfOrigin": "Начало EKF",
-    "ekfOriginTip": "Начало EKF · {{alt}} м над уровнем моря"
+    "ekfOriginTip": "Начало EKF · {{alt}} м над уровнем моря",
+    "tilesFailing": "Тайлы карты не загружаются. Проверьте сеть или выберите другую карту"
   },
   "messages": {
     "none": "Нет сообщений",

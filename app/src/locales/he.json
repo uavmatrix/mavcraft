@@ -657,7 +657,8 @@
     },
     "noGpsAtOrigin": "אין GPS · בנקודת המוצא של EKF",
     "ekfOrigin": "נקודת מוצא EKF",
-    "ekfOriginTip": "נקודת מוצא EKF · {{alt}} מ׳ מעל פני הים"
+    "ekfOriginTip": "נקודת מוצא EKF · {{alt}} מ׳ מעל פני הים",
+    "tilesFailing": "אריחי המפה לא נטענים. בדקו את הרשת או בחרו מפה אחרת"
   },
   "messages": {
     "none": "אין הודעות",

@@ -646,7 +646,8 @@
     },
     "noGpsAtOrigin": "Tanpa GPS · di origin EKF",
     "ekfOrigin": "Origin EKF",
-    "ekfOriginTip": "Origin EKF · {{alt}} m di atas permukaan laut"
+    "ekfOriginTip": "Origin EKF · {{alt}} m di atas permukaan laut",
+    "tilesFailing": "Ubin peta tidak termuat. Periksa jaringan atau pilih peta lain"
   },
   "messages": {
     "none": "Tidak ada pesan",

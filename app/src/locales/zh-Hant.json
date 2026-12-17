@@ -645,7 +645,8 @@
     },
     "noGpsAtOrigin": "無 GPS · 位於 EKF 原點",
     "ekfOrigin": "EKF 原點",
-    "ekfOriginTip": "EKF 原點 · 海拔以上 {{alt}} m"
+    "ekfOriginTip": "EKF 原點 · 海拔以上 {{alt}} m",
+    "tilesFailing": "地圖圖磚無法載入。請檢查網路或改用其他地圖"
   },
   "messages": {
     "none": "沒有訊息",

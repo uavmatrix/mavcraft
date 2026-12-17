@@ -649,7 +649,8 @@
     },
     "noGpsAtOrigin": "Ei GPS:ää · EKF-origossa",
     "ekfOrigin": "EKF-origo",
-    "ekfOriginTip": "EKF-origo · {{alt}} m merenpinnan yläpuolella"
+    "ekfOriginTip": "EKF-origo · {{alt}} m merenpinnan yläpuolella",
+    "tilesFailing": "Karttatiilet eivät lataudu. Tarkista verkko tai valitse toinen kartta"
   },
   "messages": {
     "none": "Ei viestejä",

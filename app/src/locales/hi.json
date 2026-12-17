@@ -649,7 +649,8 @@
     },
     "noGpsAtOrigin": "कोई GPS नहीं · EKF ओरिजिन पर",
     "ekfOrigin": "EKF ओरिजिन",
-    "ekfOriginTip": "EKF ओरिजिन · समुद्र तल से {{alt}} m ऊपर"
+    "ekfOriginTip": "EKF ओरिजिन · समुद्र तल से {{alt}} m ऊपर",
+    "tilesFailing": "मैप टाइलें लोड नहीं हो रहीं। नेटवर्क जाँचें या कोई दूसरा मैप चुनें"
   },
   "messages": {
     "none": "कोई संदेश नहीं",

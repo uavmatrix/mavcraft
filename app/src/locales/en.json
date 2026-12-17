@@ -649,7 +649,8 @@
     },
     "noGpsAtOrigin": "No GPS · at EKF origin",
     "ekfOrigin": "EKF origin",
-    "ekfOriginTip": "EKF origin · {{alt}} m above sea level"
+    "ekfOriginTip": "EKF origin · {{alt}} m above sea level",
+    "tilesFailing": "Map tiles aren't loading. Check the network or pick another map"
   },
   "messages": {
     "none": "No messages",
