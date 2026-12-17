@@ -210,6 +210,12 @@ export function setSimHome(lat: number, lon: number, from: "picked" | "plan" = "
 }
 
 /** Forget the picked spot: the home follows the drone again. */
+/** Where the simulator would start once the picked spot is forgotten ("drone", "lastDrone" or "town"). */
+export function autoSimHomeFrom(): SimHomeFrom {
+  const p = useSimPrefs.getState();
+  return chooseSimHome({ saved: { lat: 0, lon: 0, from: "" }, droneHome: liveDroneHome(), lastDroneHome: { lat: p.droneLat, lon: p.droneLon } }).from;
+}
+
 export function autoSimHome() {
   useSimPrefs.getState().set({ homeFrom: "" });
 }
