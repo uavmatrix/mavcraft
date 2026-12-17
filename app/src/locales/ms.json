@@ -35,6 +35,8 @@
       "hud": "Tukar HUD",
       "swap": "Tukar peta dan video",
       "fullscreen": "Skrin penuh hidup atau mati",
+      "popFullscreen": "Tetingkap berasingan: skrin penuh hidup atau mati",
+      "popLeave": "Tetingkap berasingan: keluar daripada skrin penuh",
       "palette": "Palet arahan",
       "views": "Tukar paparan",
       "close": "Tutup laci",

@@ -35,6 +35,8 @@
       "hud": "HUD aan- of uitzetten",
       "swap": "Kaart en video wisselen",
       "fullscreen": "Volledig scherm aan of uit",
+      "popFullscreen": "Los venster: volledig scherm aan of uit",
+      "popLeave": "Los venster: volledig scherm verlaten",
       "palette": "Opdrachtenpalet",
       "views": "Weergaven wisselen",
       "close": "Lade sluiten",

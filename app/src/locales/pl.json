@@ -35,6 +35,8 @@
       "hud": "Przełącz HUD",
       "swap": "Zamień mapę i wideo",
       "fullscreen": "Włącz lub wyłącz pełny ekran",
+      "popFullscreen": "Osobne okno: pełny ekran włącz lub wyłącz",
+      "popLeave": "Osobne okno: wyjdź z pełnego ekranu",
       "palette": "Paleta poleceń",
       "views": "Przełączaj widoki",
       "close": "Zamknij panel",

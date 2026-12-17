@@ -35,6 +35,8 @@
       "hud": "Tampilkan/sembunyikan HUD",
       "swap": "Tukar peta dan video",
       "fullscreen": "Layar penuh aktif atau nonaktif",
+      "popFullscreen": "Jendela terpisah: layar penuh aktif atau nonaktif",
+      "popLeave": "Jendela terpisah: keluar dari layar penuh",
       "palette": "Palet perintah",
       "views": "Pindah tampilan",
       "close": "Tutup panel",

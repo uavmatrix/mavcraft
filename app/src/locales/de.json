@@ -35,6 +35,8 @@
       "hud": "HUD ein-/ausschalten",
       "swap": "Karte und Video tauschen",
       "fullscreen": "Vollbild ein oder aus",
+      "popFullscreen": "Eigenes Fenster: Vollbild ein oder aus",
+      "popLeave": "Eigenes Fenster: Vollbild verlassen",
       "palette": "Befehlspalette",
       "views": "Ansichten wechseln",
       "close": "Seitenleiste schließen",

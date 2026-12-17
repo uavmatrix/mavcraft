@@ -35,6 +35,8 @@
       "hud": "Mostrar u ocultar HUD",
       "swap": "Intercambiar mapa y vídeo",
       "fullscreen": "Activar o desactivar pantalla completa",
+      "popFullscreen": "Ventana separada: pantalla completa sí o no",
+      "popLeave": "Ventana separada: salir de pantalla completa",
       "palette": "Paleta de comandos",
       "views": "Cambiar vistas",
       "close": "Cerrar panel",

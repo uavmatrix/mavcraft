@@ -35,6 +35,8 @@
       "hud": "Slå HUD til eller fra",
       "swap": "Byt kort og video",
       "fullscreen": "Fuld skærm til eller fra",
+      "popFullscreen": "Separat vindue: fuld skærm til eller fra",
+      "popLeave": "Separat vindue: forlad fuld skærm",
       "palette": "Kommandopalet",
       "views": "Skift visning",
       "close": "Luk panelet",

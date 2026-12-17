@@ -35,6 +35,8 @@
       "hud": "Přepnout HUD",
       "swap": "Prohodit mapu a video",
       "fullscreen": "Celá obrazovka zapnuta nebo vypnuta",
+      "popFullscreen": "Samostatné okno: celá obrazovka zapnuta nebo vypnuta",
+      "popLeave": "Samostatné okno: ukončit celou obrazovku",
       "palette": "Paleta příkazů",
       "views": "Přepínat zobrazení",
       "close": "Zavřít panel",

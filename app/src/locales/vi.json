@@ -35,6 +35,8 @@
       "hud": "Bật/tắt HUD",
       "swap": "Đổi bản đồ và video",
       "fullscreen": "Bật/tắt toàn màn hình",
+      "popFullscreen": "Cửa sổ riêng: bật hoặc tắt toàn màn hình",
+      "popLeave": "Cửa sổ riêng: thoát toàn màn hình",
       "palette": "Bảng lệnh",
       "views": "Chuyển khung nhìn",
       "close": "Đóng ngăn kéo",

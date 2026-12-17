@@ -35,6 +35,8 @@
       "hud": "HUD'u aç/kapat",
       "swap": "Harita ve videoyu değiştir",
       "fullscreen": "Tam ekranı aç veya kapat",
+      "popFullscreen": "Ayrı pencere: tam ekran açık veya kapalı",
+      "popLeave": "Ayrı pencere: tam ekrandan çık",
       "palette": "Komut paleti",
       "views": "Görünümler arasında geçiş",
       "close": "Çekmeceyi kapat",
