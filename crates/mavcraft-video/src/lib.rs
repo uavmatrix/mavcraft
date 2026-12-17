@@ -127,7 +127,7 @@ pub async fn run_with(
                 tx,
                 Some(FIRST_FRAME),
                 STALL,
-                false,
+                None,
             )
             .await
         }
@@ -137,7 +137,15 @@ pub async fn run_with(
         // is only waiting for a whole keyframe; starting the port again would
         // not bring one sooner.
         "udp" | "rtp" => {
-            watchdog(rtp::run_udp(&parsed, itx, pick), irx, tx, None, STALL, true).await
+            watchdog(
+                rtp::run_udp(&parsed, itx, pick),
+                irx,
+                tx,
+                None,
+                STALL,
+                Some(NO_FRAME_LIMIT),
+            )
+            .await
         }
         _ => Err(VideoError::Unsupported(url.into())),
     }
@@ -158,15 +166,16 @@ pub const NO_FRAME_LIMIT: Duration = Duration::from_secs(15);
 
 /// Pass events from a source to `tx`, ending the source when frames stop
 /// for `stall` ([`STALL`]). `first` limits the wait for the first frame, if set.
-/// With `packets_count`, a stream that has played stays alive while its
-/// transport statistics report bytes arriving, even with no whole frame.
+/// With `packets_keep`, a stream that has played stays alive while its
+/// transport statistics report bytes arriving, even with no whole frame, but
+/// no longer than that since its last frame.
 async fn watchdog(
     src: impl std::future::Future<Output = Result<(), VideoError>>,
     mut rx: mpsc::Receiver<VideoEvent>,
     tx: mpsc::Sender<VideoEvent>,
     first: Option<Duration>,
     stall: Duration,
-    packets_count: bool,
+    packets_keep: Option<Duration>,
 ) -> Result<(), VideoError> {
     tokio::pin!(src);
     let mut deadline = first.map(|d| Instant::now() + d);
@@ -197,12 +206,11 @@ async fn watchdog(
                         }
                     }
                     other => {
-                        if packets_count
-                            && deadline.is_some()
-                            && last_frame.elapsed() < NO_FRAME_LIMIT
-                            && bytes_arrived(&other)
-                        {
-                            deadline = Some(Instant::now() + stall);
+                        if let Some(limit) = packets_keep {
+                            if deadline.is_some() && bytes_arrived(&other) {
+                                let cap = last_frame + limit;
+                                deadline = Some((Instant::now() + stall).min(cap));
+                            }
                         }
                         if tx.send(other).await.is_err() {
                             return Ok(());
@@ -417,7 +425,7 @@ mod tests {
         let (tx, mut rx) = mpsc::channel(64);
         let t = Instant::now();
         let stall = Duration::from_millis(200);
-        let r = watchdog(frames_then_silence(itx, 5), irx, tx, None, stall, false).await;
+        let r = watchdog(frames_then_silence(itx, 5), irx, tx, None, stall, None).await;
         assert!(matches!(r, Err(VideoError::Stalled)), "{r:?}");
         assert!(t.elapsed() >= stall);
         let mut n = 0;
@@ -455,11 +463,36 @@ mod tests {
             tx,
             None,
             Duration::from_millis(100),
-            true,
+            Some(NO_FRAME_LIMIT),
         );
         assert!(tokio::time::timeout(Duration::from_millis(500), w)
             .await
             .is_err());
+    }
+
+    #[tokio::test]
+    async fn udp_bytes_without_frames_end_at_the_limit() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, _rx) = mpsc::channel(64);
+        let t = Instant::now();
+        let limit = Duration::from_millis(300);
+        let w = watchdog(
+            frame_then_stats(itx, 5000),
+            irx,
+            tx,
+            None,
+            Duration::from_millis(100),
+            Some(limit),
+        );
+        let r = tokio::time::timeout(Duration::from_secs(2), w)
+            .await
+            .unwrap();
+        assert!(matches!(r, Err(VideoError::Stalled)));
+        let e = t.elapsed();
+        assert!(
+            e >= limit && e < limit + Duration::from_millis(100),
+            "{e:?}"
+        );
     }
 
     #[tokio::test]
@@ -472,7 +505,7 @@ mod tests {
             tx,
             None,
             Duration::from_millis(100),
-            true,
+            Some(NO_FRAME_LIMIT),
         );
         let r = tokio::time::timeout(Duration::from_millis(500), w)
             .await
@@ -490,7 +523,7 @@ mod tests {
             tx,
             None,
             Duration::from_millis(100),
-            false,
+            None,
         );
         let r = tokio::time::timeout(Duration::from_millis(500), w)
             .await
@@ -508,7 +541,7 @@ mod tests {
             tx,
             None,
             Duration::from_millis(50),
-            true,
+            Some(NO_FRAME_LIMIT),
         );
         assert!(tokio::time::timeout(Duration::from_millis(300), w)
             .await
@@ -520,7 +553,7 @@ mod tests {
         let (itx, irx) = mpsc::channel(8);
         let (tx, _rx) = mpsc::channel(64);
         let first = Some(Duration::from_millis(100));
-        let r = watchdog(frames_then_silence(itx, 0), irx, tx, first, STALL, false).await;
+        let r = watchdog(frames_then_silence(itx, 0), irx, tx, first, STALL, None).await;
         assert!(matches!(r, Err(VideoError::Stalled)));
     }
 
@@ -532,7 +565,7 @@ mod tests {
             let _ = itx.send(frame()).await;
             Err(VideoError::Source("gone".into()))
         };
-        let r = watchdog(src, irx, tx, None, STALL, false).await;
+        let r = watchdog(src, irx, tx, None, STALL, None).await;
         assert!(matches!(r, Err(VideoError::Source(_))));
         assert!(rx.try_recv().is_ok());
     }

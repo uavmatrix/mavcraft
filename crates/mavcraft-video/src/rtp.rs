@@ -487,20 +487,30 @@ async fn bind_port(host: &str, port: u16, wait: Duration) -> std::io::Result<Udp
 /// overflows and drops the end of it, which damages every keyframe.
 pub(crate) const RECV_BUFFER: usize = 4 * 1024 * 1024;
 
-/// Bind a UDP socket with a [`RECV_BUFFER`] receive buffer. The system may
-/// give less than asked; that is not an error.
+/// Bind a UDP socket with a [`RECV_BUFFER`] receive buffer, trying each
+/// address `host` resolves to in turn like `UdpSocket::bind`. The system may
+/// give a smaller buffer than asked; that is not an error.
 async fn bind_large(host: &str, port: u16) -> std::io::Result<UdpSocket> {
-    let addr = tokio::net::lookup_host((host, port))
-        .await?
-        .next()
-        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "no address"))?;
+    let mut last = None;
+    for addr in tokio::net::lookup_host((host, port)).await? {
+        match bind_large_at(addr) {
+            Ok(s) => return Ok(s),
+            Err(e) => last = Some(e),
+        }
+    }
+    Err(last.unwrap_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::InvalidInput, "no address to bind")
+    }))
+}
+
+fn bind_large_at(addr: SocketAddr) -> std::io::Result<UdpSocket> {
     let sock = socket2::Socket::new(
         socket2::Domain::for_address(addr),
         socket2::Type::DGRAM,
         Some(socket2::Protocol::UDP),
     )?;
     if let Err(e) = sock.set_recv_buffer_size(RECV_BUFFER) {
-        log::debug!("video: could not enlarge receive buffer on port {port}: {e}");
+        log::debug!("video: could not enlarge receive buffer on {addr}: {e}");
     }
     sock.bind(&addr.into())?;
     sock.set_nonblocking(true)?;
