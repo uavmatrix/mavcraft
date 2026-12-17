@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Mountain } from "lucide-react";
 import { useApp } from "../../lib/store";
+import type { MissionItem } from "../../lib/core";
 import { groundElevation } from "../../lib/offline";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, topsFor, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
@@ -17,6 +18,21 @@ import { fmtNum, unitOf, useUnits } from "../../lib/units";
 /** Legs that go into the ground or a building (clearance under zero). */
 export const hitsGround = (legs: LegClearance[]) => legs.filter((l) => l.clearance < 0);
 
+/** How many legs of `mission` go into the ground. Uses the chip's check when it was made for this
+ *  very mission, else checks now (a check still running must not let Write through unwarned).
+ *  Null when the ground isn't known in time. */
+export async function groundHits(mission: MissionItem[], waitMs = 3000): Promise<number | null> {
+  if (useApp.getState().settings.elevationProvider === "off" || mission.length < 2) return 0;
+  const low = useLowLegs.getState();
+  if (low.mission === mission) return hitsGround(low.legs).length;
+  const minClearance = useProfilePrefs.getState().minClearance;
+  const timeout = new Promise<null>((r) => window.setTimeout(() => r(null), waitMs));
+  const p = await Promise.race([computeProfile(mission, minClearance, groundElevation).catch(() => null), timeout]);
+  if (!p) return null;
+  const tops = topsFor(p, useBuildingTops.getState(), useMap3d.getState().buildings);
+  return hitsGround(legClearance(p, tops, minClearance, (seq) => mission[seq]?.z ?? 0)).length;
+}
+
 export function TerrainCheck() {
   const { t } = useTranslation();
   useUnits((u) => u.alt);
@@ -24,15 +40,18 @@ export function TerrainCheck() {
   const provider = useApp((s) => s.settings.elevationProvider);
   const minClearance = useProfilePrefs((p) => p.minClearance);
   const buildings = useMap3d((s) => s.buildings);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  // The last check and what it was made for: while a newer one runs, its legs still show, but
+  // its fixes (heights and row numbers of the plan before the edit) are not offered.
+  const [checked, setChecked] = useState<{ profile: Profile; mission: MissionItem[]; minClearance: number } | null>(null);
   const [open, setOpen] = useState(false);
+  const fresh = !!checked && checked.mission === mission && checked.minClearance === minClearance;
 
   // Recompute after edits settle; a newer run wins.
   useEffect(() => {
     let stale = false;
     const timer = window.setTimeout(async () => {
       const p = provider !== "off" && mission.length > 1 ? await computeProfile(mission, minClearance, groundElevation).catch(() => null) : null;
-      if (!stale) setProfile(p);
+      if (!stale) setChecked(p ? { profile: p, mission, minClearance } : null);
     }, 400);
     return () => {
       stale = true;
@@ -40,11 +59,17 @@ export function TerrainCheck() {
     };
   }, [mission, minClearance, provider]);
 
+  const profile = checked?.profile ?? null;
   const tops = useBuildingTops((st) => topsFor(profile, st, buildings));
-  const legs = useMemo(() => (profile ? legClearance(profile, tops, minClearance, (seq) => mission[seq]?.z ?? 0) : []), [profile, tops, minClearance, mission]);
-  useEffect(() => useLowLegs.setState({ legs }), [legs]);
+  const legs = useMemo(
+    () => (checked ? legClearance(checked.profile, tops, checked.minClearance, (seq) => checked.mission[seq]?.z ?? 0) : []),
+    [checked, tops],
+  );
+  useEffect(() => {
+    if (fresh || !checked) useLowLegs.setState({ legs, mission: checked?.mission ?? null });
+  }, [legs, fresh, checked]);
   // Leaving the Plan view clears the badges and red legs.
-  useEffect(() => () => useLowLegs.setState({ legs: [] }), []);
+  useEffect(() => () => useLowLegs.setState({ legs: [], mission: null }), []);
 
   if (!legs.length) return null;
   const hit = hitsGround(legs).length;
@@ -79,7 +104,7 @@ export function TerrainCheck() {
               <button className="flex-1 min-w-0 text-start" onClick={() => select(l.seq)}>
                 {t("map3d.leg", { from: l.fromSeq, to: l.seq, clear: alt(l.clearance), what: t(`map3d.what.${l.by}`), min: alt(minClearance) })}
               </button>
-              {l.fix && (
+              {l.fix && fresh && (
                 <button className="text-primary font-semibold hover:underline whitespace-nowrap" onClick={() => raise(l)}>
                   {t("map3d.fix", { seq: l.fix.seq, z: alt(l.fix.z) })}
                 </button>
