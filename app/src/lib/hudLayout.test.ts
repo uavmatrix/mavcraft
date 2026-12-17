@@ -24,8 +24,7 @@ import {
   GRID_X,
   ladderAngles,
   ladderMajor,
-  rollTicks,
-} from "./hudLayout";
+  rollTicks, armGap, rungHits } from "./hudLayout";
 import { DEFAULT_HUD, useApp } from "./store";
 
 const empty = { els: {}, hidden: [], values: [] };
@@ -221,5 +220,32 @@ describe("line, text and ladder styles", () => {
   it("clears every style key with Back to default", () => {
     const l = withStyle({ els: { heading: { lw: 2, fs: 1.2 } }, hidden: [], values: [] }, "heading", { lw: undefined, fs: undefined });
     expect(l.els.heading).toBeUndefined();
+  });
+});
+
+describe("arm state gap in the pitch ladder", () => {
+  const def = defaultBoxes(560, 360, { infoLines: 4, values: [] }).arm;
+  it("covers the arm text, wider when the text is", () => {
+    expect(armGap(def, undefined, 560, 360, 60, true, 1)).toEqual(def);
+    const wide = armGap(def, undefined, 560, 360, 200, true, 1);
+    expect(wide.w).toBe(212);
+    expect(wide.x + wide.w / 2).toBeCloseTo(def.x + def.w / 2);
+    // Only "Armed": one line high.
+    expect(armGap(def, undefined, 560, 360, 60, false, 1).h).toBe(16);
+  });
+  it("follows the arm text where the layout moved it", () => {
+    const g = armGap(def, { x: 0.5, y: 0.2, k: 2 }, 560, 360, 60, true, 1);
+    expect(g.w).toBe(def.w * 2);
+    expect(g.y + g.h / 2).toBeCloseTo(72);
+  });
+  it("leaves out the rungs that cross the text", () => {
+    // The default HUD: centre (280, 188); the -10 rung at level flight is 52 px below it.
+    const cx = 280;
+    const cy = 188;
+    expect(rungHits(cx, cy, 0, 52, 56, def)).toBe(true);
+    expect(rungHits(cx, cy, 0, -52, 56, def)).toBe(false);
+    expect(rungHits(cx, cy, 0, 104, 56, def)).toBe(false);
+    // Upside down the same rung turns above the centre, clear of the text.
+    expect(rungHits(cx, cy, Math.PI, 52, 56, def)).toBe(false);
   });
 });

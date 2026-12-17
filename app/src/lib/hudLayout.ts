@@ -320,6 +320,38 @@ export function place(def: Box, st: HudElStyle | undefined, w: number, h: number
   return { box: { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh }, k, dx: cx - dcx * k, dy: cy - dcy * k };
 }
 
+/**
+ * The gap kept clear in the pitch ladder for the arm state text, so ladder
+ * lines never run through "Disarmed" or "Ready to arm". `def` is the arm
+ * element's default box and `st` its layout style (it may be moved or
+ * scaled); `textW` is the widest of its lines, measured in the default
+ * drawing; `twoLines` is false when only the arm state shows.
+ */
+export function armGap(def: Box, st: HudElStyle | undefined, w: number, h: number, textW: number, twoLines: boolean, s: number): Box {
+  const p = place(def, st, w, h);
+  const gw = Math.max(p.box.w, (textW + 12 * s) * p.k);
+  const gh = twoLines ? p.box.h : Math.min(p.box.h, 16 * s * p.k);
+  return { x: p.box.x + p.box.w / 2 - gw / 2, y: p.box.y, w: gw, h: gh };
+}
+
+/**
+ * Does a pitch ladder rung cross `box`? The rung is `y` below the ladder's
+ * centre (cx, cy) and reaches `reach` to each side (its numbers included);
+ * the ladder turns with the roll (radians), as the HUD draws it.
+ */
+export function rungHits(cx: number, cy: number, roll: number, y: number, reach: number, box: Box): boolean {
+  const cos = Math.cos(-roll);
+  const sin = Math.sin(-roll);
+  const N = 24;
+  for (let i = 0; i <= N; i++) {
+    const x = -reach + (2 * reach * i) / N;
+    const px = cx + x * cos - y * sin;
+    const py = cy + x * sin + y * cos;
+    if (px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h) return true;
+  }
+  return false;
+}
+
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const round = (v: number, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
 

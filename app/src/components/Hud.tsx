@@ -15,7 +15,7 @@ import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred } from "../lib/canvasText";
 import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
-import { ARC_DEFAULT, FIXED, LADDER_STEP, VALUE_PREFIX, currentHudVehicle, hudBoxes, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { ARC_DEFAULT, FIXED, armGap, rungHits, LADDER_STEP, VALUE_PREFIX, currentHudVehicle, hudBoxes, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
 import { useSynth } from "../lib/synthView";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { mapColor } from "../lib/videoOwner";
@@ -460,6 +460,28 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if (begin("rollpitch")) {
     glow(c, transparent ? 3 : 0);
     c.save();
+    // Rungs that would cross the arm state text under the centre are left out, so it stays readable.
+    let gap: { x: number; y: number; w: number; h: number } | null = null;
+    const armBox = tel && on("arm") ? (cur.boxes ?? hudBoxes(w, h, P.user.length, lay.values)).arm : undefined;
+    if (tel && armBox) {
+      const fs = lay.els.arm?.fs ?? 1;
+      const armFont = (px: number, weight: number) => `${lay.els.arm?.fw ?? weight} ${Math.round(px * s * fs * 10) / 10}px Inter, system-ui, sans-serif`;
+      const twoLines = on("prearm") && !tel.armed && (tel.sensors_present & PREARM_BIT) !== 0;
+      c.font = armFont(12, 700);
+      let tw = c.measureText(tel.armed ? L.armed : L.disarmed).width;
+      if (twoLines) {
+        c.font = armFont(10, 600);
+        tw = Math.max(tw, c.measureText(L.prearmOk).width, c.measureText(L.prearmBad).width);
+      }
+      // Elements move only in the full HUD (begin() places them from cur.boxes).
+      const moved = (id: string) => (cur.boxes && !FIXED.includes(id) ? lay.els[id] : undefined);
+      const g = armGap(armBox, moved("arm"), w, h, tw, twoLines, s);
+      // begin() may have moved and scaled the ladder: the gap in its coordinates.
+      const rpBox = cur.boxes?.rollpitch;
+      const rpSt = moved("rollpitch");
+      const at = rpBox && rpSt && (rpSt.x !== undefined || rpSt.k !== undefined) ? place(rpBox, rpSt, w, h) : { dx: 0, dy: 0, k: 1 };
+      gap = { x: (g.x - at.dx) / at.k, y: (g.y - at.dy) / at.k, w: g.w / at.k, h: g.h / at.k };
+    }
     c.translate(cx, cy);
     c.rotate(-sm.roll);
     // pitch ladder (clipped so it stays tidy); its spacing and range come from the layout
@@ -481,6 +503,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       if (y < -top - 12 * s || y > bottom + 12 * s) continue;
       const major = ladderMajor(deg, step);
       const half = (major ? 34 : 16) * s;
+      if (gap && rungHits(cx, cy, sm.roll, y, half + (major ? 22 : 0) * s, gap)) continue;
       c.setLineDash(deg < 0 ? [5 * s * Math.max(1, LW), 4 * s * Math.max(1, LW)] : []);
       c.beginPath();
       c.moveTo(-half, y);
