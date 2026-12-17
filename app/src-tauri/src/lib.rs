@@ -1902,6 +1902,17 @@ impl StreamCtl {
         Ok(())
     }
 
+    /// The file being written, or the one waiting for a config. Once open it
+    /// is the recorder's own path: H.265 always goes to `.mkv`, whatever
+    /// format was asked for.
+    fn recording_path(&self) -> Option<String> {
+        self.recorder
+            .as_ref()
+            .map(|r| r.path().to_path_buf())
+            .or_else(|| self.record_to.clone())
+            .map(|p| p.display().to_string())
+    }
+
     /// Close the file. Returns its path when any frame was written.
     fn stop_recording(&mut self) -> Option<String> {
         self.record_to = None;
@@ -2158,7 +2169,7 @@ fn video_record(
         return Ok(c.stop_recording());
     }
     if c.record_to.is_some() {
-        return Ok(c.record_to.as_ref().map(|p| p.display().to_string()));
+        return Ok(c.recording_path());
     }
     let dir = app
         .path()
@@ -2184,7 +2195,7 @@ fn video_record(
         path = dir.join(format!("{stem}-{n}.{ext}"));
         n += 1;
     }
-    c.record_to = Some(path.clone());
+    c.record_to = Some(path);
     if let Err(e) = c.open_recorder() {
         c.record_to = None;
         return Err(CmdError {
@@ -2192,7 +2203,8 @@ fn video_record(
             detail: Some(e),
         });
     }
-    Ok(Some(path.display().to_string()))
+    // The file actually written: an H.265 stream's goes to .mkv.
+    Ok(c.recording_path())
 }
 
 struct AbortOnDrop<T>(tokio::task::JoinHandle<T>);
