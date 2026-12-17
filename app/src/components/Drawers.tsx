@@ -454,10 +454,10 @@ function VideoDrawer() {
   const hudModes = ["full", "minimal", "off"] as const;
   const st = s.settings;
   // The main stream is in its own window, where this window can't see its state ("Video off" here).
-  const stateText = st.videoAutoStart && st.videoUrl && s.detached.includes(st.videoUrl) ? t("video.detached") : t(s.videoState, { codec: s.videoDetail });
+  const sourceState = st.videoAutoStart && st.videoUrl && s.detached.includes(st.videoUrl) ? t("video.detached") : t(s.videoState, { codec: s.videoDetail });
   return (
     <div>
-      <Fold id="source" defaultOpen title={t("video.source")} summary={stateText}>
+      <Fold id="source" defaultOpen title={t("video.source")} summary={sourceState}>
       <div className="px-3 pb-1">
         <input className="input w-full num" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="rtsp://… · udp://0.0.0.0:5600 · http://…/mjpg" />
         <p className="text-[10.5px] text-dim mt-1">{t("video.urlHelp")}</p>
@@ -478,7 +478,7 @@ function VideoDrawer() {
         </button>
       </div>
       <Row label={t("video.state")}>
-        <span className="text-xs text-muted">{stateText}</span>
+        <span className="text-xs text-muted">{sourceState}</span>
       </Row>
       </Fold>
       <Fold id="sources" title={t("video.sources")} summary={t("fold.found", { count: s.videoSources.length })}>
