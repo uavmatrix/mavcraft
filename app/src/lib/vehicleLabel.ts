@@ -2,11 +2,11 @@
 // show, how they read, and where each label goes so that labels in a fleet
 // never sit on top of each other or on another vehicle's icon.
 import type { TFunction } from "i18next";
-import type { NamedValue } from "./core";
+import type { Firmware, NamedValue, VehicleClass } from "./core";
 import { fmtValue } from "./fields";
 import { staleAge } from "./staleness";
 import { fmtDist, fmtNum, prefs, unitOf } from "./units";
-import { modeLabelOf } from "./modeLabel";
+import { modeLabel } from "./modeName";
 
 /** Values a label can show. Kept to what every vehicle in a fleet reports. */
 export const LABEL_FIELDS = ["name", "mode", "armed", "alt", "speed", "climb", "battery", "voltage", "gps", "home", "wp", "link"] as const;
@@ -43,6 +43,9 @@ export interface LabelSource {
   age_ms?: number;
   /** Values scripts send by name. */
   named?: NamedValue[];
+  /** Names the mode the vehicle's own way (a sub's Depth hold). */
+  firmware?: Firmware | null;
+  class?: VehicleClass | null;
 }
 
 export type Tone = "" | "warn" | "crit" | "ok" | "nolink" | "never";
@@ -91,7 +94,7 @@ export function labelParts(v: LabelSource, fields: readonly string[], t: TFuncti
     }
     switch (f) {
       case "mode":
-        if (v.mode) out.push({ f, text: modeLabelOf(v.mode, v.sysid), tone: "" });
+        if (v.mode) out.push({ f, text: modeLabel(v.mode, v), tone: "" });
         break;
       case "armed":
         out.push({ f, text: t(v.armed ? "vehicleLabel.armedShort" : "vehicleLabel.disarmedShort"), tone: v.armed ? "warn" : "" });
