@@ -43,6 +43,13 @@ describe("Fly map views", () => {
     mem.set("mavcraft.mapWindowView.2d", "{not json");
     expect(saved3d("window")).toBeNull();
     expect(saved2d("window")).toBeNull();
+    // Right numbers, wrong kinds elsewhere: a string "false" must not turn following on.
+    mem.set("mavcraft.mapWindowView.2d", JSON.stringify({ ...view2, follow: "false" }));
+    expect(saved2d("window")).toBeNull();
+    mem.set("mavcraft.mapWindowView.2d", JSON.stringify({ ...view2, centered: "yes" }));
+    expect(saved2d("window")).toBeNull();
+    mem.set("mavcraft.mapWindowView.3d", JSON.stringify({ ...view3, follow: { heading: 1, pitch: "x", range: 5 } }));
+    expect(saved3d("window")).toBeNull();
   });
 
   it("saves when the page goes away", () => {

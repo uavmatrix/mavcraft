@@ -57,8 +57,19 @@ function store(kind: "2d" | "3d", key: string, v: unknown) {
   }
 }
 
-const valid2d = (v: View2D | null): v is View2D => !!v && Array.isArray(v.center) && v.center.length === 2 && v.center.every(Number.isFinite) && Number.isFinite(v.zoom);
-const valid3d = (v: View3D | null): v is View3D => !!v && Array.isArray(v.position) && v.position.length === 3 && v.position.every(Number.isFinite) && [v.heading, v.pitch, v.roll].every(Number.isFinite);
+const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const valid2d = (v: View2D | null): v is View2D =>
+  !!v &&
+  Array.isArray(v.center) &&
+  v.center.length === 2 &&
+  v.center.every(num) &&
+  num(v.zoom) &&
+  typeof v.follow === "boolean" &&
+  (v.centered === "" || v.centered === "est" || v.centered === "fix") &&
+  typeof v.fleetFitted === "boolean";
+const validFollow = (f: View3D["follow"]) => f === null || (typeof f === "object" && num(f.heading) && num(f.pitch) && num(f.range));
+const valid3d = (v: View3D | null): v is View3D =>
+  !!v && Array.isArray(v.position) && v.position.length === 3 && v.position.every(num) && [v.heading, v.pitch, v.roll].every(num) && validFollow(v.follow);
 
 export const saved2d = (key: string): View2D | null => {
   const v = views2d.get(key) ?? load<View2D>("2d", key);
