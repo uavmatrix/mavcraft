@@ -7,7 +7,7 @@ import { fleetLive, makeActive, select, useFleet, vehicleColor } from "../lib/fl
 import { live, useApp } from "../lib/store";
 import { linesHtml, pxPerMetre, updateLines } from "./headingLines";
 import { syncTip } from "./vehicleTip";
-import { syncTrail } from "../lib/trailLine";
+import { trailLayer, type TrailLayer } from "./trailLayer";
 import { mapSpot, spotNoteKey } from "../lib/mapSpot";
 import i18n from "../i18n";
 import { unwrapDeg } from "../lib/angles";
@@ -18,7 +18,7 @@ import { vehicleIconSize } from "../lib/fleet";
 
 interface Entry {
   marker: L.Marker;
-  trail: L.Polyline;
+  trail: TrailLayer;
   key: string;
   trailLen: number;
 }
@@ -136,8 +136,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
           L.DomEvent.stop(ev);
           useFleet.getState().set({ menu: { x: ev.originalEvent.clientX, y: ev.originalEvent.clientY, sysid: v.sysid } });
         });
-        const trail = L.polyline([], { color: vehicleColor(v.sysid), weight: 1.6, opacity: 0.5, interactive: false });
-        group.addLayer(trail);
+        const trail = trailLayer(group, { color: vehicleColor(v.sysid), weight: 1.6, opacity: 0.5, interactive: false });
         group.addLayer(marker);
         e = { marker, trail, key, trailLen: 0 };
         entries.set(v.sysid, e);
@@ -172,7 +171,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
       updateLines(el, lines && !silent ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
       syncTip(e.marker, cfg.hlTooltip, v);
       const tr = fleetLive.trails[v.sysid] ?? [];
-      if (tr.length !== e.trailLen) e.trailLen = syncTrail(e.trail, tr, e.trailLen, L.latLng);
+      if (tr.length !== e.trailLen) e.trailLen = e.trail.sync(tr);
       if (!still && follow === v.sysid && !map.getBounds().pad(-0.2).contains([spot.lat, spot.lon])) map.panTo([spot.lat, spot.lon], snap ? { animate: false } : { animate: true, duration: 0.4 });
     }
     snap = false;
@@ -180,7 +179,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
     for (const [sysid, e] of entries) {
       if (seen.has(sysid)) continue;
       group.removeLayer(e.marker);
-      group.removeLayer(e.trail);
+      e.trail.remove();
       entries.delete(sysid);
     }
     // Following the active vehicle again once it is the one followed.

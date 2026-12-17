@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { syncTrail, type TrailLine } from "./trailLine";
+import { ChunkedTrail, type TrailLine } from "./trailLine";
 
 /** A stand-in for a Leaflet polyline that counts the full redraws it would do. */
 function fakeLine() {
@@ -23,35 +23,63 @@ function fakeLine() {
 
 const pts = (n: number) => Array.from({ length: n }, (_, i) => [59 + i * 1e-5, 10] as [number, number]);
 
-describe("syncTrail", () => {
-  it("draws a long trail on a new map with one rebuild, not one redraw per point", () => {
-    const line = fakeLine();
-    const trail = pts(5000);
-    expect(syncTrail(line, trail, 0, (p) => p)).toBe(5000);
-    expect(line.rebuilds).toBe(1);
-    expect(line.redraws).toBe(0);
-    expect(line.own.length).toBe(5000);
+describe("ChunkedTrail", () => {
+  function host() {
+    const made: ReturnType<typeof fakeLine>[] = [];
+    const dropped: ReturnType<typeof fakeLine>[] = [];
+    return {
+      made,
+      dropped,
+      make: (p: [number, number][]) => {
+        const l = fakeLine();
+        l.own.push(...p);
+        made.push(l);
+        return l;
+      },
+      drop: (l: ReturnType<typeof fakeLine>) => dropped.push(l),
+    };
+  }
+  /** The trail as drawn: the pieces joined, without their shared end points. */
+  const joined = (lines: readonly ReturnType<typeof fakeLine>[]) => lines.flatMap((l, i) => (i ? l.own.slice(1) : l.own));
+
+  it("draws a long trail as pieces that share their end points", () => {
+    const h = host();
+    const tr = new ChunkedTrail(h, (p: [number, number]) => p, 100);
+    const trail = pts(1000);
+    expect(tr.sync(trail)).toBe(1000);
+    expect(tr.pieces.length).toBe(11); // 100 + 10 x 99 covers 1090 >= 1000
+    expect(tr.pieces.every((l) => l.own.length <= 100)).toBe(true);
+    expect(joined(tr.pieces)).toEqual(trail);
   });
 
-  it("appends new points with one redraw however many arrived", () => {
-    const line = fakeLine();
-    const trail = pts(4000);
-    syncTrail(line, trail.slice(0, 1000), 0, (p) => p);
-    expect(syncTrail(line, trail, 1000, (p) => p)).toBe(4000);
-    expect(line.redraws).toBe(1);
-    expect(line.own.length).toBe(4000);
-    expect(line.own[3999]).toEqual(trail[3999]);
-    expect(line.extended.length).toBe(3000);
+  it("redraws only the last piece for new points and starts a new piece when it is full", () => {
+    const h = host();
+    const tr = new ChunkedTrail(h, (p: [number, number]) => p, 100);
+    const trail = pts(1000);
+    tr.sync(trail.slice(0, 150)); // pieces of 100 and 51
+    const first = tr.pieces[0];
+    expect(tr.sync(trail.slice(0, 160))).toBe(160);
+    expect(first.redraws).toBe(0);
+    expect(tr.pieces[1].redraws).toBe(1);
+    expect(tr.sync(trail.slice(0, 260))).toBe(260);
+    expect(first.redraws).toBe(0);
+    expect(tr.pieces.every((l) => l.own.length <= 100)).toBe(true);
+    expect(joined(tr.pieces)).toEqual(trail.slice(0, 260));
+    for (let n = 261; n <= 1000; n++) tr.sync(trail.slice(0, n));
+    expect(joined(tr.pieces)).toEqual(trail);
+    expect(tr.pieces.every((l) => l.own.length <= 100)).toBe(true);
   });
 
-  it("rebuilds after the trail was trimmed or cleared, and does nothing when unchanged", () => {
-    const line = fakeLine();
-    syncTrail(line, pts(10), 0, (p) => p);
-    expect(syncTrail(line, pts(10), 10, (p) => p)).toBe(10);
-    expect(line.rebuilds).toBe(1);
-    expect(syncTrail(line, pts(4), 10, (p) => p)).toBe(4);
-    expect(line.rebuilds).toBe(2);
-    expect(syncTrail(line, [], 4, (p) => p)).toBe(0);
-    expect(line.own.length).toBe(0);
+  it("rebuilds after a trim or a clear and takes the old pieces off", () => {
+    const h = host();
+    const tr = new ChunkedTrail(h, (p: [number, number]) => p, 100);
+    const trail = pts(500);
+    tr.sync(trail);
+    const old = [...tr.pieces];
+    expect(tr.sync(trail.slice(200))).toBe(300);
+    expect(h.dropped).toEqual(old);
+    expect(joined(tr.pieces)).toEqual(trail.slice(200));
+    expect(tr.sync([])).toBe(0);
+    expect(tr.pieces.length).toBe(0);
   });
 });
