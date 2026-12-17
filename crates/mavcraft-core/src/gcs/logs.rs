@@ -10,10 +10,10 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use mavlink::dialects::ardupilotmega::{MavCmd, MavMessage, COMMAND_LONG_DATA};
+use mavlink::dialects::ardupilotmega::{MavAutopilot, MavCmd, MavMessage, COMMAND_LONG_DATA};
 use mavlink::{MAVLinkMessageRaw, MavHeader, Message};
 
-use super::{header, ActiveLink, CoreEvent, Gcs};
+use super::{header, ActiveLink, CoreEvent, Gcs, LinkRef};
 use crate::autopilot::{Firmware, VehicleClass};
 use crate::link::Connection;
 use crate::logging::oplog::{self, OpWriter};
@@ -133,17 +133,8 @@ impl Gcs {
             self.emit(CoreEvent::LogStarted {
                 path: p.display().to_string(),
             });
-            self.ask_version_for_log();
         }
         let msg = MavMessage::parse(raw.version(), raw.message_id(), raw.payload()).ok()?;
-        if matches!(raw.message_id(), 22 | 148 | 253) {
-            self.inner.logs.live.lock().unwrap().remember(
-                raw.system_id() as u8,
-                raw.component_id(),
-                &msg,
-                bytes,
-            );
-        }
         Some((
             MavHeader {
                 system_id: raw.system_id() as _,
@@ -217,12 +208,42 @@ impl Gcs {
         });
     }
 
-    /// A new log started without the vehicle's version (it is sent once
-    /// when a link opens, and a reconnect forgets it): ask for it again so
-    /// the log names the firmware. Nothing is waited for.
-    fn ask_version_for_log(&self) {
-        let (sys, comp) = self.target();
-        if sys == 0
+    /// Note a frame that says what a vehicle is (heartbeat, version,
+    /// banner, parameter) for later telemetry logs. Called after
+    /// `on_message`, so a first heartbeat has picked the vehicle. Only the
+    /// link a vehicle belongs to counts: another link's vehicle with the
+    /// same ids, refused by the fleet, must not overwrite it.
+    pub(super) fn log_remember(&self, raw: &MAVLinkMessageRaw, msg: &MavMessage, src: &LinkRef) {
+        let sysid = raw.system_id() as u8;
+        if self
+            .inner
+            .fleet
+            .lock()
+            .unwrap()
+            .link_of(sysid)
+            .is_some_and(|id| id != src.id)
+        {
+            return;
+        }
+        let headed = self.inner.logs.live.lock().unwrap().remember(
+            src.id,
+            sysid,
+            raw.component_id(),
+            msg,
+            raw_bytes(raw),
+        );
+        if let (true, MavMessage::HEARTBEAT(h)) = (headed, msg) {
+            self.ask_version_for_log(sysid, raw.component_id(), h.autopilot);
+        }
+    }
+
+    /// The vehicle was just heard in a log that lacks its version (it is
+    /// sent once when a link opens, and a reconnect forgets it): ask for it
+    /// again, over the link it was just heard on, so the log names the
+    /// firmware. Nothing is waited for.
+    fn ask_version_for_log(&self, sys: u8, comp: u8, autopilot: MavAutopilot) {
+        if autopilot == MavAutopilot::MAV_AUTOPILOT_INVALID
+            || self.target() != (sys, comp)
             || self.is_replaying()
             || self.inner.logs.live.lock().unwrap().knows_version(sys)
         {
@@ -231,7 +252,7 @@ impl Gcs {
         let me = self.clone();
         thread::spawn(move || {
             let mut cmds = vec![(MavCmd::MAV_CMD_REQUEST_MESSAGE, 148.0)];
-            if me.firmware() == Firmware::ArduPilot {
+            if Firmware::from_autopilot(autopilot) == Firmware::ArduPilot {
                 cmds.push((MavCmd::MAV_CMD_DO_SEND_BANNER, 0.0));
             }
             for (command, param1) in cmds {
@@ -262,10 +283,26 @@ impl Gcs {
         }
     }
 
-    /// Another vehicle took the id: its logs must not carry the old one's
-    /// version and parameters.
-    pub(super) fn forget_logged_vehicle(&self) {
+    /// Another vehicle took system id `sysid`: its logs must not carry the
+    /// old one's version and parameters.
+    pub(super) fn forget_logged_vehicle(&self, sysid: u8) {
+        self.inner.logs.live.lock().unwrap().forget_vehicle(sysid);
+    }
+
+    /// A link was removed for good (one of several): its vehicles' header
+    /// frames go with it.
+    pub(super) fn forget_logged_link(&self, link: u32) {
+        self.inner.logs.live.lock().unwrap().forget_link(link);
+    }
+
+    /// Every link closed: no vehicle's header frames are kept.
+    pub(super) fn forget_logged_vehicles(&self) {
         self.inner.logs.live.lock().unwrap().forget_vehicles();
+    }
+
+    /// Frames `log_remember` wants: heartbeat, parameter, version, text.
+    pub(super) fn describes_vehicle(msgid: u32) -> bool {
+        matches!(msgid, 0 | 22 | 148 | 253)
     }
 
     /// The vehicle's armed state changed or was seen, for the telemetry log.

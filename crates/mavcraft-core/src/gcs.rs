@@ -723,6 +723,7 @@ impl Gcs {
             join_bounded(link.threads);
         }
         self.op_link(&link.url, false);
+        self.forget_logged_link(link.id);
         self.fleet_drop_link(link.id, !from_reader);
         self.emit(CoreEvent::LinkRemoved {
             url: link.url,
@@ -803,6 +804,9 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // Also when no link was installed (closed while reconnecting): the
+        // next vehicle may reuse these ids.
+        self.forget_logged_vehicles();
         // The next vehicle may reuse this one's system id: forget its packs.
         *self.inner.battery.lock().unwrap() = Default::default();
     }
@@ -843,7 +847,12 @@ impl Gcs {
                     self.remote_id_on_raw(&raw);
                     self.remote_log_on_raw(&raw);
                     if let Some((hdr, msg)) = self.log_rx(&raw) {
+                        let describes =
+                            Self::describes_vehicle(raw.message_id()).then(|| msg.clone());
                         self.on_message(hdr, msg, Some(&src));
+                        if let Some(msg) = describes {
+                            self.log_remember(&raw, &msg, &src);
+                        }
                     }
                 }
                 Err(e) => {
@@ -1157,7 +1166,7 @@ impl Gcs {
         // ones: drop them and set the vehicle up again, as for a new one.
         if let MavMessage::HEARTBEAT(h) = &msg {
             if !self.is_replaying() && self.reset_if_vehicle_changed(sysid, h) {
-                self.forget_logged_vehicle();
+                self.forget_logged_vehicle(sysid);
                 let fw = Firmware::from_autopilot(h.autopilot);
                 let class = VehicleClass::from_mav_type(h.mavtype);
                 log::info!("vehicle {sysid} is now {fw:?} {class:?}: reloading its parameters");

@@ -2,7 +2,7 @@
 //! received after a link opens, so listening on a port with nothing on it
 //! leaves no empty files behind.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mavlink::dialects::ardupilotmega::MavMessage;
@@ -34,6 +34,8 @@ struct Session {
     armed_seen: bool,
     /// Armed right now, to spot the disarm that ends a flight.
     armed: bool,
+    /// Components whose remembered header frames are in this log already.
+    headed: BTreeSet<(u8, u8)>,
 }
 
 /// What the logger is doing, for the UI.
@@ -65,10 +67,16 @@ pub struct LiveLog {
     error: Option<String>,
     /// Frames that say what each vehicle is (its version, firmware banner and
     /// parameters), as last heard. The vehicle sends them once when the link
-    /// opens, so they're copied to the top of every later log of the link:
-    /// a flight logged after the first one still names its firmware and has
-    /// its parameters.
+    /// opens, so they're copied into every later log of the link, right
+    /// after the vehicle's first heartbeat there (so a replay has picked
+    /// the vehicle when they come): a flight logged after the first one
+    /// still names its firmware and has its parameters.
     header: BTreeMap<HeaderKey, Vec<u8>>,
+    /// Each component's (MAV_TYPE, MAV_AUTOPILOT), from its heartbeats: a
+    /// different vehicle behind the same ids doesn't get the old one's header.
+    kinds: BTreeMap<(u8, u8), (u8, u8)>,
+    /// The link each system's header frames came from.
+    links: BTreeMap<u8, u32>,
 }
 
 /// (system id, component id, kind, parameter name). Kind orders the
@@ -94,6 +102,8 @@ impl Default for LiveLog {
             recent: Vec::new(),
             error: None,
             header: BTreeMap::new(),
+            kinds: BTreeMap::new(),
+            links: BTreeMap::new(),
         }
     }
 }
@@ -148,10 +158,28 @@ impl LiveLog {
         started
     }
 
-    /// Note a decoded frame from the vehicle that describes it, to copy into
-    /// later logs. Call after `on_rx` for the same frame.
-    pub fn remember(&mut self, sysid: u8, compid: u8, msg: &MavMessage, raw: &[u8]) {
+    /// Note a decoded frame that `link` delivered from a vehicle it is the
+    /// link of: what describes the vehicle is kept for later logs, and its
+    /// first heartbeat in a log brings what was kept into it. Call after
+    /// `on_rx` for the same frame. Returns true when this heartbeat put the
+    /// component's header into the current log.
+    pub fn remember(
+        &mut self,
+        link: u32,
+        sysid: u8,
+        compid: u8,
+        msg: &MavMessage,
+        raw: &[u8],
+    ) -> bool {
         let key = match msg {
+            MavMessage::HEARTBEAT(h) => {
+                return self.on_heartbeat(
+                    link,
+                    sysid,
+                    compid,
+                    (h.mavtype as u8, h.autopilot as u8),
+                );
+            }
             MavMessage::AUTOPILOT_VERSION(_) => (sysid, compid, 0, String::new()),
             MavMessage::STATUSTEXT(t) if is_banner(t.text.to_str().unwrap_or("")) => {
                 (sysid, compid, 1, String::new())
@@ -159,27 +187,83 @@ impl LiveLog {
             MavMessage::PARAM_VALUE(p) => {
                 let name = crate::camera_def::id_text(&p.param_id[..]);
                 if name.is_empty() {
-                    return;
+                    return false;
                 }
                 (sysid, compid, 2, name)
             }
-            _ => return,
+            _ => return false,
         };
         if self.header.len() >= HEADER_MAX && !self.header.contains_key(&key) {
-            return;
+            return false;
         }
+        self.links.insert(sysid, link);
         self.header.insert(key, raw.to_vec());
+        false
+    }
+
+    fn on_heartbeat(&mut self, link: u32, sysid: u8, compid: u8, kind: (u8, u8)) -> bool {
+        if self
+            .kinds
+            .insert((sysid, compid), kind)
+            .is_some_and(|k| k != kind)
+        {
+            // Another vehicle (or firmware) behind the same ids.
+            self.header.retain(|k, _| (k.0, k.1) != (sysid, compid));
+        }
+        if self.links.get(&sysid).is_some_and(|&l| l != link) {
+            return false;
+        }
+        let Some(s) = &mut self.session else {
+            return false;
+        };
+        if !s.headed.insert((sysid, compid)) {
+            return false;
+        }
+        let frames: Vec<Vec<u8>> = self
+            .header
+            .iter()
+            .filter(|(k, _)| (k.0, k.1) == (sysid, compid))
+            .map(|(_, v)| v.clone())
+            .collect();
+        let t = now_us();
+        for raw in frames {
+            self.write(t, &raw);
+        }
+        true
     }
 
     /// The link closed for good, or another vehicle took the id: what it
     /// said about its vehicles is not for the next one.
     pub fn forget_vehicles(&mut self) {
         self.header.clear();
+        self.kinds.clear();
+        self.links.clear();
+    }
+
+    /// Another vehicle took system id `sysid`.
+    pub fn forget_vehicle(&mut self, sysid: u8) {
+        self.header.retain(|k, _| k.0 != sysid);
+        self.kinds.retain(|k, _| k.0 != sysid);
+        self.links.remove(&sysid);
+    }
+
+    /// One of several links was removed: its vehicles go with it.
+    pub fn forget_link(&mut self, link: u32) {
+        let gone: Vec<u8> = self
+            .links
+            .iter()
+            .filter(|(_, &l)| l == link)
+            .map(|(&s, _)| s)
+            .collect();
+        for sysid in gone {
+            self.forget_vehicle(sysid);
+        }
     }
 
     /// The link dropped and is reconnecting. Parameters are kept (as the
     /// app keeps them), but the vehicle may come back with other firmware:
-    /// its version and banner are asked for again when the next log starts.
+    /// its version and banner are asked for again when it is heard in the
+    /// next log.
     pub fn forget_versions(&mut self) {
         self.header.retain(|k, _| k.2 == 2);
     }
@@ -208,15 +292,12 @@ impl LiveLog {
                     start_us: t,
                     armed_seen: false,
                     armed: false,
+                    headed: BTreeSet::new(),
                 });
                 self.recent.clear();
                 self.error = None;
                 for e in std::mem::take(&mut self.pending) {
                     self.op(e);
-                }
-                let header: Vec<Vec<u8>> = self.header.values().cloned().collect();
-                for raw in header {
-                    self.write(t, &raw);
                 }
                 Some(path)
             }
@@ -498,7 +579,7 @@ mod tests {
         let rx = |live: &mut LiveLog, m: &MavMessage| {
             let raw = encode(h, m);
             let started = live.on_rx(&raw);
-            live.remember(1, 1, m, &raw);
+            live.remember(7, 1, 1, m, &raw);
             started
         };
         let first = rx(&mut live, &hb).expect("first log");
@@ -533,6 +614,52 @@ mod tests {
             crate::review::ReviewLog::from_bytes(fourth.clone(), std::fs::read(&fourth).unwrap())
                 .unwrap();
         assert_eq!(log.info().firmware, "ArduPilot");
+        assert!(log.params().is_empty());
+
+        // The header comes right after the vehicle's first heartbeat, so a
+        // replay has picked the vehicle when the parameters come.
+        rx(&mut live, &hb);
+        rx(&mut live, &param);
+        live.close();
+        let fifth = rx(&mut live, &hb).expect("fifth log");
+        live.close();
+        let frames = crate::logging::Tlog::open(&fifth).unwrap();
+        let ids: Vec<u32> = frames.frames.iter().map(|f| f.msgid).collect();
+        assert_eq!(&ids[..2], &[0, 22], "{ids:?}");
+
+        // Another kind of vehicle behind the same ids: nothing of the old one.
+        let plane = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+            mavtype: MavType::MAV_TYPE_FIXED_WING,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        });
+        let sixth = rx(&mut live, &plane).expect("sixth log");
+        live.close();
+        let log =
+            crate::review::ReviewLog::from_bytes(sixth.clone(), std::fs::read(&sixth).unwrap())
+                .unwrap();
+        assert!(log.params().is_empty());
+
+        // A vehicle on another link with the same ids doesn't get the header,
+        // and removing its own link forgets it.
+        rx(&mut live, &hb);
+        rx(&mut live, &param);
+        live.close();
+        let raw = encode(h, &hb);
+        live.on_rx(&raw).expect("seventh log");
+        assert!(!live.remember(8, 1, 1, &hb, &raw));
+        assert!(live.remember(7, 1, 1, &hb, &raw));
+        live.close();
+        live.forget_link(7);
+        let raw = encode(h, &hb);
+        live.on_rx(&raw).expect("eighth log");
+        assert!(live.remember(7, 1, 1, &hb, &raw));
+        assert!(!live.knows_version(1));
+        let eighth = live.status().path.map(PathBuf::from).unwrap();
+        live.close();
+        let log =
+            crate::review::ReviewLog::from_bytes(eighth.clone(), std::fs::read(&eighth).unwrap())
+                .unwrap();
         assert!(log.params().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
