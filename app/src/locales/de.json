@@ -6053,6 +6053,7 @@
     "water": "Wasser",
     "dimmer": "Dimmer",
     "brighter": "Heller",
+    "lightsOff": "Kein Lichtpegel: ArduSub steuert die Lichter nur, solange ein Joystick Steuerbefehle sendet, und nur über einen Ausgang, der auf die Lichter gesetzt ist (RCIN9).",
     "gainUp": "Mehr Verstärkung",
     "gainDown": "Weniger Verstärkung",
     "modes": "Modi",

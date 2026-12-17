@@ -6110,6 +6110,7 @@
     "water": "Eau",
     "dimmer": "Variateur",
     "brighter": "Plus lumineux",
+    "lightsOff": "Pas de niveau d'éclairage : ArduSub ne pilote les lumières que lorsqu'un joystick envoie des commandes, et seulement sur une sortie réglée pour les lumières (RCIN9).",
     "gainUp": "Plus de gain",
     "gainDown": "Moins de gain",
     "modes": "Modes",

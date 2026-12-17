@@ -6053,6 +6053,7 @@
     "water": "Water",
     "dimmer": "Dimmer",
     "brighter": "Feller",
+    "lightsOff": "Geen lichtniveau: ArduSub stuurt de lampen alleen aan zolang een joystick besturing stuurt, en alleen op een uitgang die voor de lampen is ingesteld (RCIN9).",
     "gainUp": "Meer versterking",
     "gainDown": "Minder versterking",
     "modes": "Modi",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SubTelemetry, Telemetry } from "./core";
-import { DIVE_SPAN_S, diveCardShown, floorDepth, fmtClock, fmtTurns, graphRange, nextTarget, noLights, pushSample, subOf } from "./sub";
+import { DIVE_SPAN_S, diveCardShown, floorDepth, fmtClock, fmtTurns, graphRange, lightsLevel, nextTarget, noLights, pushSample, subOf } from "./sub";
 
 const sub = (p: Partial<SubTelemetry> = {}): SubTelemetry =>
   ({ depth: 3, has_depth: true, target_depth: 0, has_target: false, bottom: 0, has_bottom: false, ...p }) as SubTelemetry;
@@ -51,6 +51,22 @@ describe("sub helpers", () => {
     const [lo, hi] = graphRange([{ depth: 10, target: 11, floor: NaN }]);
     expect(lo).toBeLessThan(10);
     expect(hi - lo).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("lightsLevel", () => {
+  it("takes ArduSub's 0..1 level", () => {
+    expect(lightsLevel(0)).toBe(0);
+    expect(lightsLevel(0.375)).toBe(0.375);
+    expect(lightsLevel(1)).toBe(1);
+  });
+  it("is no level when nothing drives the lights output (PWM 0 reads -1.375)", () => {
+    expect(lightsLevel(-1.375)).toBeNull();
+    expect(lightsLevel(3)).toBeNull();
+    expect(lightsLevel(-0.005)).toBeNull();
+    expect(lightsLevel(1.005)).toBeNull();
+    expect(lightsLevel(NaN)).toBeNull();
+    expect(lightsLevel(undefined)).toBeNull();
   });
 });
 

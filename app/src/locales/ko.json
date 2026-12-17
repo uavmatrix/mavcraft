@@ -6028,6 +6028,7 @@
     "water": "수중",
     "dimmer": "디머",
     "brighter": "밝게",
+    "lightsOff": "조명 수준 없음: ArduSub는 조이스틱이 조종 입력을 보내는 동안에만, 그리고 조명으로 설정된 출력(RCIN9)에서만 조명을 제어합니다.",
     "gainUp": "게인 올리기",
     "gainDown": "게인 내리기",
     "modes": "모드",

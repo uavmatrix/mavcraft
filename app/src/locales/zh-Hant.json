@@ -6023,6 +6023,7 @@
     "water": "水",
     "dimmer": "調暗",
     "brighter": "調亮",
+    "lightsOff": "沒有燈光亮度：只有在搖桿傳送控制時，ArduSub 才會驅動燈光，而且只在設為燈光的輸出 (RCIN9) 上。",
     "gainUp": "提高增益",
     "gainDown": "降低增益",
     "modes": "模式",

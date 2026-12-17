@@ -6028,6 +6028,7 @@
     "water": "Air",
     "dimmer": "Malapkan",
     "brighter": "Cerahkan",
+    "lightsOff": "Tiada tahap lampu: ArduSub mengawal lampu hanya semasa joystick menghantar kawalan, dan hanya pada output yang ditetapkan untuk lampu (RCIN9).",
     "gainUp": "Tambah gandaan",
     "gainDown": "Kurangkan gandaan",
     "modes": "Mod",

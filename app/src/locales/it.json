@@ -6110,6 +6110,7 @@
     "water": "Acqua",
     "dimmer": "Dimmer",
     "brighter": "Più luminoso",
+    "lightsOff": "Nessun livello luci: ArduSub comanda le luci solo mentre un joystick invia comandi, e solo su un'uscita impostata per le luci (RCIN9).",
     "gainUp": "Più guadagno",
     "gainDown": "Meno guadagno",
     "modes": "Modi",

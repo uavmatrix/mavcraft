@@ -6028,6 +6028,7 @@
     "water": "Nước",
     "dimmer": "Giảm sáng",
     "brighter": "Sáng hơn",
+    "lightsOff": "Không có mức đèn: ArduSub chỉ điều khiển đèn khi cần điều khiển đang gửi lệnh, và chỉ trên đầu ra được đặt cho đèn (RCIN9).",
     "gainUp": "Tăng độ lợi",
     "gainDown": "Giảm độ lợi",
     "modes": "Chế độ",

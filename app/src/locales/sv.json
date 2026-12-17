@@ -6051,6 +6051,7 @@
     "water": "Vatten",
     "dimmer": "Dimmer",
     "brighter": "Ljusare",
+    "lightsOff": "Ingen ljusnivå: ArduSub styr lamporna bara medan en joystick skickar styrning, och bara på en utgång inställd för lamporna (RCIN9).",
     "gainUp": "Mer förstärkning",
     "gainDown": "Mindre förstärkning",
     "modes": "Lägen",
