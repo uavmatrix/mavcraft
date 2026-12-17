@@ -884,7 +884,7 @@ impl Format {
     pub(crate) fn of(pkt: &[u8]) -> Option<Format> {
         if crate::ts::is_ts(pkt) {
             Some(Format::Ts)
-        } else if pkt.len() >= 12 && pkt[0] >> 6 == 2 {
+        } else if pkt.len() >= 12 && pkt[0] >> 6 == 2 && !is_rtcp(pkt) {
             Some(if crate::ts::rtp_ts_payload(pkt).is_some() {
                 Format::RtpTs
             } else {
@@ -894,6 +894,15 @@ impl Format {
             None
         }
     }
+}
+
+/// RTCP (sender reports and the like, RFC 3550) looks like RTP at first glance.
+/// A sender writes it to the port above its video port, which is often the
+/// next camera's port (5600 and 5601), so it must not count as video, or as a
+/// second sender there. Its packet types are 192..=223 in the second byte
+/// (RFC 5761 keeps RTP payload types clear of them).
+fn is_rtcp(pkt: &[u8]) -> bool {
+    matches!(pkt[1], 192..=223)
 }
 
 enum Depack {
@@ -1299,6 +1308,26 @@ mod tests {
         assert!(main.1 > 50, "main view frames {}", main.1);
         // The main view never lists the sender that has its own view.
         assert!(main.2.is_none(), "main view sources {:?}", main.2);
+    }
+
+    /// RTCP from the camera on the port below (ffmpeg sends it to port + 1)
+    /// is not video: it must not show up as a second sender here.
+    #[test]
+    fn rtcp_is_not_a_video_sender() {
+        // Sender report: V=2, RC=0, PT=200, length 6, SSRC, NTP/RTP timestamps, counts.
+        let mut sr = vec![0x80, 200, 0x00, 0x06, 0x12, 0x34, 0x56, 0x78];
+        sr.extend_from_slice(&[0; 20]);
+        assert_eq!(Format::of(&sr), None);
+        // Receiver report, SDES and BYE too.
+        for pt in [201u8, 202, 203] {
+            let p = [0x81, pt, 0x00, 0x02, 0, 0, 0, 1, 0, 0, 0, 0];
+            assert_eq!(Format::of(&p), None, "pt {pt}");
+        }
+        // H.264 RTP (dynamic payload type 96), with and without the marker bit.
+        let rtp = [0x80, 96, 0x00, 0x01, 0, 0, 0, 0, 0, 0, 0, 1, 0x65];
+        assert_eq!(Format::of(&rtp), Some(Format::Rtp));
+        let marked = [0x80, 0x80 | 96, 0x00, 0x01, 0, 0, 0, 0, 0, 0, 0, 1, 0x65];
+        assert_eq!(Format::of(&marked), Some(Format::Rtp));
     }
 
     fn addr(s: &str) -> SocketAddr {
