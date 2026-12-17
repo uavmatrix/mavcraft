@@ -15,6 +15,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 
 import { useApp } from "./store";
 import { detachMainPanel, detachVideo, detectVideo, mainPanelOut, offeredCamera, setVideoWindowHud, showVideoUnderHud, videoWindowHasHud, openSenderWindow, removeVideoTile, senderOf, senderUrl, sourceName } from "./video";
+import { windowTitle } from "./windowTitle";
 
 const cam = (url: string) => ({ url, kind: "rtsp", name: url } as never);
 
@@ -103,7 +104,7 @@ describe("one sender per view", () => {
     await vi.waitFor(() => expect(opened).toHaveBeenCalled());
     const [, opts] = opened.mock.calls[0] as [string, { url: string; title: string }];
     expect(opts.url).toBe(`index.html#video=${encodeURIComponent("udp://0.0.0.0:5600?from=10.0.0.1")}`);
-    expect(opts.title).toBe("10.0.0.1 · port 5600");
+    expect(opts.title).toBe(windowTitle("10.0.0.1 · port 5600"));
   });
 });
 
