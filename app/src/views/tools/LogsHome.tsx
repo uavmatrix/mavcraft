@@ -361,7 +361,8 @@ function Actions({ f, compact }: { f: LibraryFile; compact?: boolean }) {
 function useRecording() {
   const path = useLogs((s) => s.status?.path ?? null);
   const bytes = useLogs((s) => s.status?.bytes ?? 0);
-  return { path, bytes };
+  const start = useLogs((s) => s.status?.start_us ?? 0);
+  return { path, bytes, start };
 }
 
 function RecordingChip() {
@@ -405,7 +406,8 @@ function Table({ files }: { files: LibraryFile[] }) {
             const live = f.path === rec.path;
             const s = summaries[f.path];
             const on = sel === f.path;
-            const len = s ? s.duration_s : f.duration_s;
+            // The summary of a log being written is of the part on disk when it was read.
+            const len = live && rec.start ? (Date.now() * 1000 - rec.start) / 1e6 : s ? s.duration_s : f.duration_s;
             return (
               <tr
                 key={f.path}
