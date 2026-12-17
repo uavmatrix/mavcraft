@@ -768,6 +768,9 @@ const stepDecimals = (step: number) => (String(+step.toPrecision(3)).split(".")[
  * gadget fixes min or max), X axis in seconds back from now, warn/crit lines,
  * min/max over the window, and a hover readout of the exact value and time.
  */
+/** The CSS colours a spark graph draws with. */
+const SPARK_VARS = ["--line", "--dim", "--fg", "--primary", "--warn", "--bad", "--raised"];
+
 function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   const { t } = useTranslation();
   const { warn, crit } = range(g, f);
@@ -780,6 +783,10 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   const acc = useRef(SAMPLE_S);
   const hover = useRef<number | null>(null);
   const dirty = useRef(true);
+  // Theme colours, read from CSS every 2 s or after a look change, not on each
+  // 10 Hz draw (getComputedStyle forces a style recalculation each time).
+  const colours = useRef<{ at: number; vals: Map<string, string> }>({ at: -Infinity, vals: new Map() });
+  const theme = useApp((s) => s.settings.theme);
   const nowLabel = t("gadget.now");
 
   // Match the backing store to the element size and screen density.
@@ -797,7 +804,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   }, []);
   useEffect(() => {
     dirty.current = true;
-  }, [g.min, g.max, g.warn, g.crit, span, f, g.look]);
+    colours.current.at = -Infinity;
+  }, [g.min, g.max, g.warn, g.crit, span, f, g.look, theme]);
 
   const draw = (now: number) => {
     const c = canvas.current;
@@ -808,8 +816,13 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     const H = c.clientHeight;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const css = getComputedStyle(c);
-    const col = (v: string) => css.getPropertyValue(v).trim() || "#888";
+    const pal = colours.current;
+    if (now - pal.at > 2000) {
+      const css = getComputedStyle(c);
+      pal.at = now;
+      pal.vals = new Map(SPARK_VARS.map((v) => [v, css.getPropertyValue(v).trim() || "#888"]));
+    }
+    const col = (v: string) => pal.vals.get(v) ?? "#888";
     const cLine = col("--line");
     const cDim = col("--dim");
     const cFg = col("--fg");
