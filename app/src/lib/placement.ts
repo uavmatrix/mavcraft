@@ -174,6 +174,14 @@ export function leastCovering(want: Rect, fixed: Rect[], placed: Rect[], weights
     ys.add(t.y + t.h + gap);
     ys.add(t.y - gap - h);
   }
+  // Partly over a card: lined up with its edges, or just under its title bar, so it stays readable.
+  for (const t of placed) {
+    xs.add(t.x);
+    xs.add(t.x + t.w - w);
+    ys.add(t.y);
+    ys.add(t.y + t.h - h);
+    ys.add(t.y + TITLE_H + gap);
+  }
   let best: Rect | null = null;
   let bestCover = Infinity;
   let bestCost = Infinity;

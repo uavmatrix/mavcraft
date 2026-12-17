@@ -145,6 +145,14 @@ describe("no room left", () => {
     expect(out["tile:d"]).not.toEqual(out["tile:e"]);
   });
 
+  it("doesn't hide one card exactly under another in a narrow view either", () => {
+    const narrow = { w: 360, h: 400 };
+    const three = ["a", "b", "c"].map((k) => ({ key: `tile:${k}`, want: tile(0, 0), order: 30 }));
+    const out = solve(three, [], narrow);
+    const rects = three.map((t) => out[t.key]);
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(rects[i]).not.toEqual(rects[j]);
+  });
+
   it("covers a card rather than the Fly panel", () => {
     const out = solve([panel, ...cards, { key: "tile:d", want: tile(10, 10), order: 30 }], [], small);
     const covered = area(out["tile:d"], out.mainPanel);
