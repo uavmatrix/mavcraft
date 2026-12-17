@@ -124,10 +124,14 @@ export function groupRows(items: LogItem[], group: boolean, windowMs: number): L
  * Warnings and errors that look current: within the last 30 s, or a repeat
  * that has not missed two of its beats yet. A "PreArm: ..." refusal is over
  * once its vehicle is armed (`armed` lists those vehicles' system ids).
+ * `since`: when another kind of vehicle took over a system id (wall clock,
+ * `useNewVehicle`); what came from that id before is the old vehicle's.
  */
-export function activeRows(rows: LogRow[], now: number, armed: ReadonlySet<number> = new Set()): LogRow[] {
+export function activeRows(rows: LogRow[], now: number, armed: ReadonlySet<number> = new Set(), since: Readonly<Record<number, number>> = {}): LogRow[] {
   return rows.filter((r) => {
     if (r.item.severity > 4) return false;
+    // Another vehicle behind the same id now: the old one's alarms are over.
+    if (r.item.sysid !== null && r.last < (since[r.item.sysid] ?? 0)) return false;
     if (r.item.sysid !== null && armed.has(r.item.sysid) && r.item.text.startsWith("PreArm")) return false;
     const hold = Math.max(30_000, r.every ? r.every * 2000 + 2000 : 0);
     return now - r.last <= hold;
@@ -245,4 +249,14 @@ export const isMuted = (text: string) => useMessagePrefs.getState().muted.includ
 export function toastSeconds(kind: "info" | "ok" | "warn" | "error"): number {
   const p = useMessagePrefs.getState();
   return kind === "error" ? p.critSec : kind === "warn" ? p.warnSec : p.infoSec;
+}
+
+/**
+ * When another kind of vehicle took over a system id (a sub swapped for a
+ * copter, both SYSID 1), wall clock ms: Active now drops the old one's alarms.
+ */
+export const useNewVehicle = create<Record<number, number>>(() => ({}));
+
+export function noteNewVehicle(sysid: number, at = Date.now()) {
+  useNewVehicle.setState({ [sysid]: at });
 }

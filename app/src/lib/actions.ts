@@ -4,7 +4,7 @@ import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, typ
 import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
-import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
+import { carryLogItem, isMuted, logItemFor, noteNewVehicle, useMessagePrefs } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
 import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
@@ -182,8 +182,19 @@ export async function loadProfile() {
   if (turn !== profileTurn) return;
   const sysid = useApp.getState().t?.sysid;
   // Another kind of vehicle: parameter replies still on their way are the old one's.
-  if (p?.kind && sysid && noteVehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`)) vehicleSwitches.n++;
+  if (p?.kind && sysid) vehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`);
   useApp.getState().set({ profile: p, modes: p?.kind && p.commands.supported ? p.modes : [] });
+}
+
+/**
+ * The vehicle at `sysid` is of `kind`. Another kind than before is another
+ * vehicle behind the same id: parameter replies still on their way are the
+ * old one's, and so are its alarms in Active now.
+ */
+function vehicleKind(sysid: number, kind: string) {
+  if (!noteVehicleKind(sysid, kind)) return;
+  vehicleSwitches.n++;
+  noteNewVehicle(sysid);
 }
 
 /** Forget the active vehicle's profile (link closed). */
@@ -345,7 +356,7 @@ async function handleEvent(e: CoreEvent) {
       s.set({ vehicleSeen: true, vehicleLost: false });
       // Another kind of vehicle behind this id: parameter replies still on
       // their way (paramsLoaded below) are the old one's, so drop them.
-      if (noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`)) vehicleSwitches.n++;
+      vehicleKind(e.sysid, `${e.firmware}:${e.class}`);
       void core.healthStatus().then((status) => useHealth.setState({ status }), () => {});
       void loadProfile();
       if (useApp.getState().demo) onDemoVehicle();

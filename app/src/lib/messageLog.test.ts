@@ -41,6 +41,12 @@ describe("activeRows", () => {
     expect(activeRows(rows, 100_000, new Set([1])).map((r) => r.item.text)).toEqual(["Battery low", "PreArm: Compass not calibrated"]);
     expect(activeRows(rows, 100_000).map((r) => r.item.text)).toHaveLength(3);
   });
+
+  it("drops the alarms of the vehicle another kind replaced on the same id", () => {
+    const rows = groupRows([item("Leak Detected", 90_000, { sysid: 1, severity: 2 }), item("Battery low", 91_000, { sysid: 2 }), item("PreArm: Throttle below failsafe", 96_000, { sysid: 1 })], true, 60_000);
+    // A copter took over SYSID 1 at 95 s: the sub's leak is over, the copter's own text stays.
+    expect(activeRows(rows, 100_000, new Set(), { 1: 95_000 }).map((r) => r.item.text)).toEqual(["PreArm: Throttle below failsafe", "Battery low"]);
+  });
 });
 
 describe("levels", () => {
