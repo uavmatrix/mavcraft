@@ -36,9 +36,13 @@ export function heliFrame(fw: Firmware | null | undefined, p: Params): HeliFrame
  * off until it is switched on and the rotor has run up to speed. The app
  * doesn't drive the interlock itself; the pilot's switch does.
  */
-export function armsAndTakesOffInOneStep(fw: Firmware | null | undefined, p: Params): boolean {
-  return heliFrame(fw, p) === null;
+export function armsAndTakesOffInOneStep(fw: Firmware | null | undefined, mavType: number | null | undefined, p: Params): boolean {
+  // Before the parameters load, the HEARTBEAT type already says helicopter.
+  return heliFrame(fw, p) === null && !(fw === "ardupilot" && mavType === MAV_TYPE_HELICOPTER);
 }
+
+/** MAV_TYPE_HELICOPTER: what ArduCopter heli firmware says in its HEARTBEAT. */
+const MAV_TYPE_HELICOPTER = 4;
 
 export function heliPageApplies(page: HeliPage, fw: Firmware | null | undefined, p: Params): boolean {
   const f = heliFrame(fw, p);

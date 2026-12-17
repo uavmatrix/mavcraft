@@ -32,7 +32,8 @@ export function ArmFirstDialog() {
   // armed (no position yet, no mission) holds the slide until it clears.
   const block = useApp((s) => (ask?.intent === "mission" && forActive ? (missionBlocks(s.t)[0] ?? null) : null));
   // A traditional helicopter: arming and the rotor run-up go through the pilot's RC interlock switch, so no slide.
-  const runup = useApp((s) => forActive && !armsAndTakesOffInOneStep(s.t?.firmware, s.params));
+  // For a fleet vehicle that isn't active yet only its HEARTBEAT is known here; armFirstGo checks again once it is active.
+  const runup = useApp((s) => (forActive ? !armsAndTakesOffInOneStep(s.t?.firmware, s.t?.mav_type, s.params) : !!fleetV && !armsAndTakesOffInOneStep(fleetV.firmware, fleetV.mav_type, {})));
 
   // Another vehicle became active, or this one was armed some other way: the
   // question is moot. Not while a refusal is shown: arming may have worked and

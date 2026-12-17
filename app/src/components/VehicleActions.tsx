@@ -52,7 +52,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const off = (has: unknown) => disabled || !cmds?.supported || !has;
   // A traditional helicopter arms with the RC motor interlock off and runs the rotor up on that switch:
   // no one-click "arm and take off" (or start the mission) there, a note says how instead.
-  const runup = !armsAndTakesOffInOneStep(tel?.firmware, s.params);
+  const runup = !armsAndTakesOffInOneStep(tel?.firmware, tel?.mav_type, s.params);
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
   const armPrompt = usePreflight((p) => p.armPrompt) && !armed;

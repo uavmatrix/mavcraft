@@ -48,11 +48,14 @@ describe("which helicopter this is", () => {
     expect(heliFrame("ardupilot", P({ H_RSC_MODE: 1, H_COL_MIN: 1250 }))).toBe("quad");
   });
   it("a helicopter can't arm and take off in one step (rotor run-up on the RC interlock)", () => {
-    expect(armsAndTakesOffInOneStep("ardupilot", P(SINGLE))).toBe(false);
-    expect(armsAndTakesOffInOneStep("ardupilot", P({ H_RSC_MODE: 1, H_COL_MIN: 1250 }))).toBe(false);
-    expect(armsAndTakesOffInOneStep("ardupilot", P({ FRAME_CLASS: 1, MOT_SPIN_MIN: 0.15 }))).toBe(true);
-    expect(armsAndTakesOffInOneStep("px4", P(SINGLE))).toBe(true);
-    expect(armsAndTakesOffInOneStep(null, {})).toBe(true);
+    expect(armsAndTakesOffInOneStep("ardupilot", 2, P(SINGLE))).toBe(false);
+    expect(armsAndTakesOffInOneStep("ardupilot", 2, P({ H_RSC_MODE: 1, H_COL_MIN: 1250 }))).toBe(false);
+    expect(armsAndTakesOffInOneStep("ardupilot", 2, P({ FRAME_CLASS: 1, MOT_SPIN_MIN: 0.15 }))).toBe(true);
+    expect(armsAndTakesOffInOneStep("px4", 4, P(SINGLE))).toBe(true);
+    expect(armsAndTakesOffInOneStep(null, null, {})).toBe(true);
+    // Before its parameters load, a heli says so in its HEARTBEAT.
+    expect(armsAndTakesOffInOneStep("ardupilot", 4, {})).toBe(false);
+    expect(armsAndTakesOffInOneStep("ardupilot", 2, {})).toBe(true);
   });
   it("pages show only on heli frames; HeliQuad has no tail page", () => {
     expect(heliPageApplies("heliSwash", "ardupilot", P({ FRAME_CLASS: 1 }))).toBe(false);
