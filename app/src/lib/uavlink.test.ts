@@ -355,6 +355,17 @@ describe("direct link cameras after a restart", () => {
     expect(useApp.getState().settings.linkVideoRestore).toEqual([{ id: c, n: 1, place: "window", hud: true }]);
     expect(videoMock.detachVideo).toHaveBeenCalledTimes(1);
     expect(videoMock.attachVideo).not.toHaveBeenCalled();
+    // The next poll, same link and port: not tried again.
+    tidyLinkVideo(useUavlink.getState().links);
+    await flush();
+    expect(videoMock.detachVideo).toHaveBeenCalledTimes(1);
+    // The link comes back on other ports: tried there.
+    const next = ["udp://127.0.0.1:59201", "udp://127.0.0.1:59202"];
+    useUavlink.setState({ links: [granted(next)] });
+    tidyLinkVideo(useUavlink.getState().links);
+    await vi.waitFor(() => expect(videoMock.detachVideo).toHaveBeenCalledWith(next[1], true));
+    await flush();
+    expect(useApp.getState().settings.linkVideoRestore).toEqual([]);
     useUavlink.setState({ links: [] });
     useApp.getState().setSettings({ linkVideoRestore: [] });
   });

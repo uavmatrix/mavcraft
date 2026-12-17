@@ -242,6 +242,9 @@ export function linkCamUrl(id: string, n: number): string | null {
 
 /** Drone cameras ("<id>#<n>") whose own window is queued to open again. */
 const queuedWindows = new Set<string>();
+/** Drone cameras whose window failed to open, by the URL tried: not tried again on that URL
+ *  (each poll would), only once the link brings the camera on another port. */
+const failedWindows = new Map<string, string>();
 
 /**
  * For a camera that turns up: whether it is a direct link camera that has yet
@@ -392,7 +395,7 @@ export function tidyLinkVideo(links: UavLink[]) {
         if (p.min) minimized.add(url);
       } else {
         const k = `${l.id}#${p.n}`;
-        if (queuedWindows.has(k)) continue;
+        if (queuedWindows.has(k) || failedWindows.get(k) === url) continue;
         queuedWindows.add(k);
         windows.push({ id: l.id, n: p.n, hud: p.hud });
       }
@@ -445,6 +448,7 @@ export function tidyLinkVideo(links: UavLink[]) {
         queuedWindows.delete(`${w.id}#${w.n}`);
         // Checked again after opening: the link may have closed, or the drone been forgotten, meanwhile.
         const now = urlNow();
+        if (opened) failedWindows.delete(`${w.id}#${w.n}`);
         if (opened && now === url) {
           const st = useApp.getState();
           st.setSettings({ linkVideoRestore: st.settings.linkVideoRestore.filter((p) => !same(p)) });
@@ -453,6 +457,7 @@ export function tidyLinkVideo(links: UavLink[]) {
         // Not wanted there any more: it closes. Its place stays noted for the drone's next link
         // (unless forgotten), also when the window failed to open.
         if (opened && url) await v.attachVideo(url).catch(() => {});
+        else if (url && now === url) failedWindows.set(`${w.id}#${w.n}`, url);
         // The link came back on other ports meanwhile: open it there.
         if (now && now !== url) retry = true;
       }
