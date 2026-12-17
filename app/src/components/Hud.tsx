@@ -13,7 +13,7 @@ import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/stor
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred } from "../lib/canvasText";
-import { climbRange, isHighAlt, tapeSteps } from "../lib/flight";
+import { climbRange, hudMode, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
 import { ARC_DEFAULT, FIXED, LADDER_STEP, headingTapeW, VALUE_PREFIX, currentHudVehicle, hudBoxes, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
 import { useSynth } from "../lib/synthView";
@@ -714,7 +714,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if (begin("mode")) {
     c.font = sans(14, 700);
     c.fillStyle = WHITE;
-    const modeText = (sub ? subModeLabel(tel.mode) : tel.mode) || "—";
+    const modeText = (sub ? subModeLabel(tel.mode) : hudMode(tel.mav_type, tel.mode)) || "—";
     c.fillText(modeText, pad, 22 * s);
     // With several vehicles, say whose HUD this is: a dot in its map colour, then its name.
     const who = hudOwner(tel.sysid);
