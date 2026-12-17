@@ -6093,7 +6093,8 @@
       "rtl": "Návrat a přistání",
       "land": "Přistání",
       "loiter": "Kroužení",
-      "air": "Ve vzduchu"
+      "air": "Ve vzduchu",
+      "stop": "Zastaví a drží pozici"
     },
     "rates": "Stoupání / klesání",
     "defaults": "Výchozí",

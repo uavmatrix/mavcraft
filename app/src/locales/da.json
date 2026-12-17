@@ -5985,7 +5985,8 @@
       "rtl": "Retur og landing",
       "land": "Landing",
       "loiter": "Loiter",
-      "air": "I luften"
+      "air": "I luften",
+      "stop": "Stopper og holder"
     },
     "rates": "Stigning / nedstigning",
     "defaults": "Standarder",

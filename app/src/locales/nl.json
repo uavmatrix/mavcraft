@@ -5987,7 +5987,8 @@
       "rtl": "Terugkeren en landen",
       "land": "Landing",
       "loiter": "Loiter",
-      "air": "In de lucht"
+      "air": "In de lucht",
+      "stop": "Stopt en blijft staan"
     },
     "rates": "Stijging / daling",
     "defaults": "Standaardwaarden",

@@ -17,7 +17,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { CMD, fmtDuration, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { CMD, fmtDuration, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
 import { homeItem, withVehicleHome } from "../lib/homeItem";
@@ -218,7 +218,7 @@ export function PlanView() {
     const blk = blockAt(blocks, row);
     const i = blk ? blk.start + blk.count - 1 : row;
     const b = base();
-    const wp = withPlannerDefaults(waypointAfter(b, i, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()));
+    const wp = withPlannerDefaults(waypointAfter(b, i, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()));
     update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
     void verifyHeight(i + 1);
   };
@@ -336,7 +336,7 @@ export function PlanView() {
     const b = base();
     const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
     // Start where the item before it is (or the middle of the map), never at 0°, 0°.
-    const it = withCommand({ ...newWaypoint(at, 0, 0, s.settings.defaultWpAlt, defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
+    const it = withCommand({ ...newWaypoint(at, 0, 0, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
     update([...b.slice(0, at), it, ...b.slice(at)], [at]);
   };
 
@@ -346,7 +346,9 @@ export function PlanView() {
     const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? firmware : "ardupilot", s.vehicleSeen ? vehicleClass : "copter", s.vehicleSeen && vtol).model;
     return { up: m.up, down: m.down };
   }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
-  const L = useMemo(() => legs(items, s.settings.planSpeed, rates), [items, s.settings.planSpeed, rates]);
+  // A rover or boat ignores waypoint altitude: no gradient, no climb time, no default height to pick.
+  const surface = ignoresAltitude(firmware, vehicleClass);
+  const L = useMemo(() => legs(items, s.settings.planSpeed, rates, surface), [items, s.settings.planSpeed, rates, surface]);
   const statsOpen = useEnergy((e) => e.open);
   // The column names follow the picked row (not a delivery's rows: its group line has its own columns).
   const plainSel = sel.filter((k) => !blockAt(blocks, k));
@@ -519,19 +521,24 @@ export function PlanView() {
               </button>
               <Sep />
               <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
-              <label className="flex items-center gap-1 text-dim shrink-0">
-                {/* On narrow windows the words go, so the pinned controls and the ⋯ menu still fit. */}
-                <span className="max-lg:hidden">{t("plan.defaultAlt")}</span>
-                <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
-                {unitOf("alt")}
-              </label>
-              <select className="input h-6 px-1 text-xs shrink-0" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
-                {framesFor(firmware).map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {t(f.key)}
-                  </option>
-                ))}
-              </select>
+              {/* A rover or boat ignores waypoint altitude: its new waypoints go in at 0, so there is no height or frame to pick. */}
+              {!surface && (
+                <>
+                  <label className="flex items-center gap-1 text-dim shrink-0">
+                    {/* On narrow windows the words go, so the pinned controls and the ⋯ menu still fit. */}
+                    <span className="max-lg:hidden">{t("plan.defaultAlt")}</span>
+                    <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
+                    {unitOf("alt")}
+                  </label>
+                  <select className="input h-6 px-1 text-xs shrink-0" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
+                    {framesFor(firmware).map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {t(f.key)}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
               <label className="flex items-center gap-1 text-dim shrink-0">
                 <span className="max-lg:hidden">{t("plan.speed")}</span>
                 <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
@@ -964,7 +971,9 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
   const hasAlt = usesAlt(it);
   const pkeys = ["param1", "param2", "param3", "param4"] as const;
   // The leg into this row comes too close to the ground or buildings.
-  const low = useLowLegs((s) => s.legs.find((l) => l.seq === i));
+  // Not on a rover or boat: it drives on the ground or water, whatever the row's altitude says.
+  const surface = useApp((a) => ignoresAltitude(a.t?.firmware, a.t?.class));
+  const low = useLowLegs((s) => (surface ? undefined : s.legs.find((l) => l.seq === i)));
   return (
     <div
       data-row={inner ? undefined : i}

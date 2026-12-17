@@ -5965,7 +5965,8 @@
       "rtl": "Bay về và hạ cánh",
       "land": "Hạ cánh",
       "loiter": "Lượn",
-      "air": "Đang trên không"
+      "air": "Đang trên không",
+      "stop": "Dừng và giữ vị trí"
     },
     "rates": "Tốc độ leo / hạ",
     "defaults": "Mặc định",

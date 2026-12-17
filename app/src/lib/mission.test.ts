@@ -19,7 +19,7 @@ describe("mission helpers", () => {
   });
 });
 
-import { legs, missingPosition, movedTo, moveRows, waypointAfter } from "./mission";
+import { fmtDuration, ignoresAltitude, legs, missingPosition, movedTo, moveRows, newWaypointAlt, waypointAfter } from "./mission";
 
 describe("waypoint grid", () => {
   const home = newWaypoint(0, 59.9, 10.7, 0, 0);
@@ -44,6 +44,34 @@ describe("waypoint grid", () => {
     // A home with no spot yet: no leg (or gradient) from it.
     const L2 = legs([{ ...h, x: 0, y: 0 }, abs], 10);
     expect(L2[1].grad).toBeNull();
+  });
+  it("gives a rover or boat no gradient and no climb time", () => {
+    const air = legs([home, a, b], 10, { up: 1, down: 1 });
+    const boat = legs([home, a, b], 10, { up: 1, down: 1 }, true);
+    expect(boat.map((l) => l.grad)).toEqual([null, null, null]);
+    expect(boat[2].dist).toBeCloseTo(air[2].dist!, 6);
+    expect(boat[2].az).toBeCloseTo(air[2].az!, 6);
+    // Horizontal time only: 30 m up at 1 m/s would take longer than the first leg.
+    expect(boat[1].eta).toBeCloseTo(boat[1].dist! / 10, 6);
+    expect(air[1].eta).toBeCloseTo(30, 6);
+    expect(boat[2].eta).toBeCloseTo((boat[1].dist! + boat[2].dist!) / 10, 6);
+  });
+  it("rounds a duration before splitting it into minutes and seconds", () => {
+    expect(fmtDuration(59.6)).toBe("1:00");
+    expect(fmtDuration(119.5)).toBe("2:00");
+    expect(fmtDuration(3599.7)).toBe("1:00:00");
+    expect(fmtDuration(84.2)).toBe("1:24");
+  });
+  it("knows which vehicles ignore waypoint altitude", () => {
+    expect(ignoresAltitude("ardupilot", "rover")).toBe(true);
+    expect(ignoresAltitude("ardupilot", "boat")).toBe(true);
+    expect(ignoresAltitude("px4", "rover")).toBe(true);
+    expect(ignoresAltitude("ardupilot", "sub")).toBe(false);
+    expect(ignoresAltitude("ardupilot", "copter")).toBe(false);
+    expect(ignoresAltitude(undefined, "boat")).toBe(false);
+    expect(newWaypointAlt(30, "ardupilot", "boat")).toBe(0);
+    expect(newWaypointAlt(30, "ardupilot", "plane")).toBe(30);
+    expect(newWaypointAlt(30, null, null)).toBe(30);
   });
   it("moves rows but never home", () => {
     const c = newWaypoint(3, 1, 1, 1);

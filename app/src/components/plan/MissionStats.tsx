@@ -9,7 +9,7 @@ import { BatteryMedium, ChevronDown, ChevronRight } from "lucide-react";
 import type { MissionItem } from "../../lib/core";
 import { useApp } from "../../lib/store";
 import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
-import { fmtDuration } from "../../lib/mission";
+import { fmtDuration, ignoresAltitude } from "../../lib/mission";
 import { batteryEstimate, batteryParams, heightOverGround, missionStats, newTrack, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
@@ -35,15 +35,17 @@ export function useMissionStats() {
 
   const profile = useStatsProfile((p) => (p.items === items ? p.profile : null));
   const groundAt = useMemo(() => groundLookup(profile), [profile]);
+  // A rover or boat drives at the height of the ground or water: no climb, descent or heights.
+  const surface = ignoresAltitude(firmware, cls);
   const speeds = useMemo(() => (vehicleSeen ? vehicleSpeeds(params, firmware, cls, vtol) : null), [vehicleSeen, params, firmware, cls, vtol]);
   const { stats, track } = useMemo(() => {
-    const model = { ...(speeds?.model ?? vehicleSpeeds({}, "ardupilot", "copter").model), cruise: planSpeed };
+    const model = { ...(speeds?.model ?? (surface ? vehicleSpeeds({}, firmware, cls) : vehicleSpeeds({}, "ardupilot", "copter")).model), cruise: planSpeed };
     // The same walk gives the preview's timeline (MissionPreview.tsx).
     const track = newTrack();
     const [lat, lon, alt] = vHome.split(",").map(Number);
     const plan = withVehicleHome(items, vHome ? { lat, lon, alt } : null);
-    return { stats: missionStats(plan, model, { groundAt, track }), track };
-  }, [items, vHome, speeds, planSpeed, groundAt]);
+    return { stats: missionStats(plan, model, { groundAt, track, surface }), track };
+  }, [items, vHome, speeds, planSpeed, groundAt, surface, firmware, cls]);
 
   const learned = vehicleSeen && firmware ? learnedAll[vehicleKey({ firmware, class: cls, sysid })] : undefined;
   const amps = manualA > 0 ? manualA : (learned?.amps ?? null);
@@ -52,7 +54,7 @@ export function useMissionStats() {
   const startPct = vehicleSeen && !armed && remaining >= 0 && remaining <= 100 ? remaining : 100;
   const bp = useMemo(() => (vehicleSeen ? batteryParams(params, firmware) : { capacity: null, lowMah: null, critMah: null }), [vehicleSeen, params, firmware]);
   const battery = stats ? batteryEstimate(stats.time.total, { ...bp, amps, startPct }) : null;
-  return { items, stats, track, speeds, battery, amps, ampsFrom, learned, startPct, capacity: bp.capacity, profile };
+  return { items, stats, track, speeds, battery, amps, ampsFrom, learned, startPct, capacity: bp.capacity, profile, surface };
 }
 
 /** The terrain profile of the mission in the store, shared by the summary and the panel. */
@@ -147,7 +149,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 export function MissionStatsPanel() {
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`);
-  const { stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity, profile } = useMissionStats();
+  const { stats, speeds, battery, amps, ampsFrom, learned, startPct, capacity, profile, surface } = useMissionStats();
   const hog = useMemo(() => heightOverGround(profile), [profile]);
   const planSpeed = useApp((s) => s.settings.planSpeed);
   const setSettings = useApp((s) => s.setSettings);
@@ -158,7 +160,8 @@ export function MissionStatsPanel() {
   const dur = (s: number) => fmtDuration(s) || "0:00";
   const alt = (m: number) => fmtUnit("alt", m, 0);
   const vehicleCruise = speeds?.cruise ?? null;
-  const endKey = stats.end === "rtl" ? "rtl" : stats.end === "land" ? "land" : stats.end === "loiter" ? "loiter" : "air";
+  // A rover or boat that runs out of mission stops where it is (ArduRover holds), nothing to warn about.
+  const endKey = stats.end === "rtl" ? "rtl" : stats.end === "land" ? "land" : stats.end === "loiter" ? "loiter" : surface ? "stop" : "air";
 
   return (
     <div className="grid gap-x-6 gap-y-2 px-3 py-2 text-xs border-b border-line shrink-0 bg-panel" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 250px))" }}>
@@ -179,9 +182,14 @@ export function MissionStatsPanel() {
         <Cell label={t("missionStats.distance")} value={fmtDist(stats.distance)} cls="font-semibold" />
         <Cell label={t("missionStats.returnDistance")} value={fmtDist(stats.returnDistance)} />
         <Cell label={t("missionStats.maxFromHome")} value={fmtDist(stats.maxFromHome)} />
-        <Cell label={t("missionStats.maxAlt")} value={alt(stats.maxAlt)} />
-        <Cell label={t("missionStats.minAgl")} value={hog ? alt(hog.min) : "—"} hint={t("missionStats.aglHint")} />
-        <Cell label={t("missionStats.maxAgl")} value={hog ? alt(hog.max) : "—"} hint={t("missionStats.aglHint")} />
+        {/* A rover or boat has no height to show. */}
+        {!surface && (
+          <>
+            <Cell label={t("missionStats.maxAlt")} value={alt(stats.maxAlt)} />
+            <Cell label={t("missionStats.minAgl")} value={hog ? alt(hog.min) : "—"} hint={t("missionStats.aglHint")} />
+            <Cell label={t("missionStats.maxAgl")} value={hog ? alt(hog.max) : "—"} hint={t("missionStats.aglHint")} />
+          </>
+        )}
       </Group>
       <Group title={t("missionStats.battery")}>
         {battery ? (
@@ -220,7 +228,9 @@ export function MissionStatsPanel() {
       <Group title={t("missionStats.more")}>
         <Cell label={t("missionStats.photos")} value={String(stats.photos)} />
         <Cell label={t("missionStats.ends")} value={t(`missionStats.end.${endKey}`)} cls={endKey === "air" ? "text-warn" : ""} />
-        <Cell label={t("missionStats.rates")} value={speeds ? `↑${fmtUnit("vspeed", speeds.model.up)} ↓${fmtUnit("vspeed", speeds.model.down)}` : t("missionStats.defaults")} hint={t(speeds ? "missionStats.ratesVehicle" : "missionStats.ratesDefault")} />
+        {!surface && (
+          <Cell label={t("missionStats.rates")} value={speeds ? `↑${fmtUnit("vspeed", speeds.model.up)} ↓${fmtUnit("vspeed", speeds.model.down)}` : t("missionStats.defaults")} hint={t(speeds ? "missionStats.ratesVehicle" : "missionStats.ratesDefault")} />
+        )}
         {vehicleCruise !== null && Math.abs(vehicleCruise - planSpeed) > 0.05 && (
           <button className="btn btn-ghost h-5 px-1 text-xs justify-start text-primary" onClick={() => setSettings({ planSpeed: vehicleCruise })} title={t("missionStats.useVehicleSpeedHint")}>
             {t("missionStats.useVehicleSpeed", { speed: `${toDisplay("speed", vehicleCruise).toFixed(1)} ${unitOf("speed")}` })}

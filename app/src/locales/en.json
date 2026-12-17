@@ -5986,7 +5986,8 @@
       "rtl": "Return and land",
       "land": "Landing",
       "loiter": "Loiter",
-      "air": "In the air"
+      "air": "In the air",
+      "stop": "Stops and holds"
     },
     "rates": "Climb / descent",
     "defaults": "Defaults",

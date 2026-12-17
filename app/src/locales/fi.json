@@ -5987,7 +5987,8 @@
       "rtl": "Paluu ja laskeutuminen",
       "land": "Laskeutuminen",
       "loiter": "Kiertäminen",
-      "air": "Ilmassa"
+      "air": "Ilmassa",
+      "stop": "Pysähtyy ja pysyy"
     },
     "rates": "Nousu / lasku",
     "defaults": "Oletukset",
