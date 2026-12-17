@@ -42,6 +42,9 @@ describe("direct link cameras in source lists", () => {
     expect(isStaleLinkVideo("udp://127.0.0.1:5600")).toBe(false);
     // From a link before these were remembered: a system-picked local port.
     expect(isStaleLinkVideo("udp://127.0.0.1:54759")).toBe(true);
+    // Linux hands out ports from 32768.
+    expect(isStaleLinkVideo("udp://127.0.0.1:38411")).toBe(true);
+    expect(isStaleLinkVideo("udp://127.0.0.1:14550")).toBe(false);
   });
 });
 

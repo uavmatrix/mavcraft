@@ -220,14 +220,20 @@ export function linkCameraBrand(url: string): string {
   return droneBrand(useUavlink.getState().links.find((l) => l.videoUrls.includes(url))?.id);
 }
 
+/**
+ * The lowest port a system hands out when asked for any free one: 49152 on
+ * Windows and macOS (the IANA range), 32768 on Linux (ip_local_port_range).
+ */
+const EPHEMERAL_FROM = 32768;
+
 /** A local port an earlier direct link used, which no open link serves now. */
 export function isStaleLinkVideo(url: string): boolean {
   if (useUavlink.getState().links.some((l) => l.videoUrls.includes(url))) return false;
   if (useApp.getState().settings.linkVideoUrls.includes(url)) return true;
   // Links from before these were remembered: a local port the system handed out
-  // (49152 and up) is a link camera, never a stream someone set up by hand.
+  // is a link camera, never a stream someone set up by hand.
   const port = /^udp:\/\/127\.0\.0\.1:(\d+)\/?$/.exec(url)?.[1];
-  return !!port && Number(port) >= 49152;
+  return !!port && Number(port) >= EPHEMERAL_FROM;
 }
 
 /** Links whose camera has gone to the HUD already, by their first camera URL
