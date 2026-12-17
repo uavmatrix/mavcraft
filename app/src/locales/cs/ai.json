@@ -93,7 +93,10 @@
     "undone": "Vráceno",
     "show": "Zobrazit",
     "changedSince": "Od té doby se změnilo znovu, takže zůstalo, jak je.",
-    "confirmAlarm": "Ovlivňuje alarmy a varování: mění se jen po stisku Použít."
+    "confirmAlarm": "Ovlivňuje alarmy a varování: mění se jen po stisku Použít.",
+    "showVehicle": "Zobrazit {{name}}",
+    "vehicleShown": "Zobrazeno: {{name}}",
+    "vehicleGone": "{{name}} teď není připojen"
   },
   "warn": {
     "armed": "Vozidlo je uzbrojeno. Měňte na zemi, pokud nevíte, že je to za letu bezpečné.",

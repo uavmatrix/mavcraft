@@ -93,7 +93,10 @@
     "undone": "Ångrad",
     "show": "Visa",
     "changedSince": "Ändrad igen sedan dess, så den lämnades som den är.",
-    "confirmAlarm": "Påverkar larm och varningar: ändras först när du trycker på Verkställ."
+    "confirmAlarm": "Påverkar larm och varningar: ändras först när du trycker på Verkställ.",
+    "showVehicle": "Visa {{name}}",
+    "vehicleShown": "Visar {{name}}",
+    "vehicleGone": "{{name}} är inte ansluten nu"
   },
   "warn": {
     "armed": "Fordonet är armerat. Ändra det på marken om du inte vet att det är säkert i luften.",

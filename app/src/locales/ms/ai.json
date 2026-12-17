@@ -93,7 +93,10 @@
     "undone": "Dibuat asal",
     "show": "Tunjuk",
     "changedSince": "Telah berubah semula sejak itu, jadi ia dibiarkan seperti sedia ada.",
-    "confirmAlarm": "Menjejaskan penggera dan amaran: hanya berubah apabila anda tekan Apply."
+    "confirmAlarm": "Menjejaskan penggera dan amaran: hanya berubah apabila anda tekan Apply.",
+    "showVehicle": "Tunjukkan {{name}}",
+    "vehicleShown": "Menunjukkan {{name}}",
+    "vehicleGone": "{{name}} tidak disambungkan sekarang"
   },
   "warn": {
     "armed": "Kenderaan bersenjata. Tukarnya di darat melainkan anda tahu ia selamat semasa penerbangan.",

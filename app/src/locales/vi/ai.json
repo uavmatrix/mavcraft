@@ -93,7 +93,10 @@
     "undone": "Đã hoàn tác",
     "show": "Hiện",
     "changedSince": "Đã đổi lại sau đó, nên giữ nguyên như hiện tại.",
-    "confirmAlarm": "Ảnh hưởng đến báo động và cảnh báo: chỉ đổi khi bạn nhấn Áp dụng."
+    "confirmAlarm": "Ảnh hưởng đến báo động và cảnh báo: chỉ đổi khi bạn nhấn Áp dụng.",
+    "showVehicle": "Hiển thị {{name}}",
+    "vehicleShown": "Đang hiển thị {{name}}",
+    "vehicleGone": "{{name}} hiện không được kết nối"
   },
   "warn": {
     "armed": "Phương tiện đã arm. Hãy đổi khi đang ở mặt đất, trừ khi bạn chắc chắn an toàn khi bay.",

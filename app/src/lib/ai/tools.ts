@@ -6,7 +6,16 @@
 // A proposal reaches the vehicle only when the user presses Write in
 // MavCraft's own Params page (apply.ts stages it there). tools.test.ts and
 // noVehicleAccess.test.ts hold this in place.
-import type { Param, StatusText, Telemetry } from "../core";
+import type { Param, Telemetry } from "../core";
+import { nameOf, resolveVehicle, type AiVehicle } from "./vehicles";
+
+/** A vehicle's text (STATUSTEXT) and the vehicle it came from. */
+export interface AiMessage {
+  severity: number;
+  text: string;
+  detail?: string;
+  sysid: number | null;
+}
 import { docFor, valueLabel, valueList, bitList, type Doc, type Docs } from "../paramDocs";
 import { checkValue } from "../px4";
 import { BAUDS, baudRate, isMavlink, PROTOCOLS, portRows, setBits } from "../serialPorts";
@@ -26,6 +35,10 @@ export interface AiContext {
   vehicle: {
     /** Which vehicle on which link (context.vehicleKey); a proposal is bound to it. */
     id: string;
+    /** The name MavCraft shows for it. */
+    name: string;
+    /** Its connection as the Connections drawer shows it. */
+    link?: string;
     sysid: number;
     firmware: string | null;
     flavor?: string;
@@ -39,7 +52,10 @@ export interface AiContext {
   params: Record<string, Param>;
   defaults: Record<string, number>;
   docs: Docs | null;
-  messages: StatusText[];
+  /** Texts from every vehicle, newest last, each with the system id that sent it. */
+  messages: AiMessage[];
+  /** Every drone the user knows by name: the fleet, open links and drones from earlier (vehicles.ts). */
+  vehicles: AiVehicle[];
   telemetry: Telemetry | null;
   /** MavCraft's own settings the assistant can change, with current values (appSettings.ts; empty without the settings share). */
   appSettings: SettingRow[];
@@ -89,6 +105,8 @@ export type Proposal =
       applied?: boolean;
     }
   | { kind: "open"; drawer: DrawerId; label: string }
+  /** Make another connected drone the shown one, on the user's click (nothing is sent to a drone). */
+  | { kind: "vehicle"; sysid: number; name: string }
   /** A page or drawer of the app (knowledge.ts). */
   | { kind: "page"; target: Target; title: string; where: string }
   /** A Control panel button: added to the Fly view only on the user's click, then they review it in its editor. */
@@ -144,11 +162,20 @@ const obj = (properties: Record<string, unknown>, required: string[] = []): Tool
 
 export const TOOLS: ToolDef[] = [
   {
+    name: "list_vehicles",
+    kind: "read",
+    needs: "always",
+    description:
+      "Every drone the user knows in MavCraft, by the names the app shows: each vehicle in the fleet (name, other names such as the connection name or UAVcast board name, system id, connection, state, which one is shown, armed, mode, type), open connections where no vehicle has been heard, and drones from earlier that are not connected now (saved UAVcast drones, renamed connections, saved fleets). Call it whenever the user names a drone or asks about 'my drones'.",
+    input_schema: obj({}),
+  },
+  {
     name: "get_vehicle",
     kind: "read",
     needs: "always",
-    description: "The connected vehicle: system id, firmware (ardupilot/px4), autopilot flavour, class (copter, plane...), armed state, flight mode, parameter docs release and board. Null when nothing is connected.",
-    input_schema: obj({}),
+    description:
+      "One vehicle: name, system id, connection, state (connected, link lost, not connected), firmware (ardupilot/px4), autopilot flavour, class (copter, plane...), armed state, flight mode. Without `vehicle`: the shown vehicle (the one Setup, Parameters, Tools and the HUD show), with its parameter docs release. `vehicle`: the name the user used (any case), or a system id.",
+    input_schema: obj({ vehicle: { type: "string", description: "The drone's name as the user said it (e.g. 'Egeland', 'DF3'), or its system id." } }),
   },
   {
     name: "find_params",
@@ -176,8 +203,9 @@ export const TOOLS: ToolDef[] = [
     name: "recent_messages",
     kind: "read",
     needs: "messages",
-    description: "The vehicle's latest messages (STATUSTEXT), newest last, with severity (0 emergency ... 7 debug). PreArm reasons show up here.",
-    input_schema: obj({ limit: { type: "integer", minimum: 1, maximum: 80 } }),
+    description:
+      "The latest messages (STATUSTEXT) from the drones, newest last, each with the vehicle's name and system id and its severity (0 emergency ... 7 debug). PreArm reasons show up here. Pass `vehicle` (name or system id) to get only that drone's messages, e.g. when the user asks why one drone won't arm.",
+    input_schema: obj({ vehicle: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 80 } }),
   },
   {
     name: "live_telemetry",
@@ -238,7 +266,15 @@ export const TOOLS: ToolDef[] = [
     needs: "always",
     description: "Give the user a button that opens a MavCraft page or drawer (id from find_settings, e.g. setup.joystick, setup.modes, view.plan). Use it with every how-to answer that points to a page.",
     input_schema: obj({ id: { type: "string" } }, ["id"]),
+  },  {
+    name: "show_vehicle",
+    kind: "propose",
+    needs: "always",
+    description:
+      "Offer a button that makes another connected drone the shown one in MavCraft (the HUD, Setup, Parameters and Tools then show it). Parameters, parameter docs and live telemetry are read only from the shown drone: use this when the user asks about the parameters or setup of a drone that isn't shown. Changes nothing on any drone.",
+    input_schema: obj({ vehicle: { type: "string", description: "The drone's name or system id." } }, ["vehicle"]),
   },
+
   {
     name: "propose_button",
     kind: "propose",
@@ -367,6 +403,11 @@ function upper(s: unknown): string {
     .toUpperCase();
 }
 
+/** The drones the user may mean, by name, with their state: for "no such drone" answers. */
+function knownNames(ctx: AiContext) {
+  return ctx.vehicles.map((v) => ({ name: v.name, ...(v.aliases.length ? { aliases: v.aliases } : {}), sysid: v.sysid, state: v.status }));
+}
+
 /** Run one tool on the snapshot. Pure: same input and context, same answer. */
 export function runTool(name: string, input: Record<string, unknown>, ctx: AiContext): ToolResult {
   const def = TOOLS.find((t) => t.name === name);
@@ -376,8 +417,48 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
   const noVehicle = { content: { error: "no vehicle connected, or its parameters have not loaded yet" }, isError: true };
 
   switch (name) {
-    case "get_vehicle":
-      return { content: ctx.vehicle ? { ...ctx.vehicle, paramCount: Object.keys(ctx.params).length, docsLoaded: !!ctx.docs } : null };
+    case "list_vehicles": {
+      const connected = ctx.vehicles.filter((v) => v.sysid !== null && v.state !== "not_connected" && v.state !== "no_vehicle_heard");
+      return {
+        content: {
+          shown: ctx.vehicle?.name ?? null,
+          connected: connected.length,
+          vehicles: ctx.vehicles,
+          note: "Parameters and live telemetry are read from the shown vehicle only.",
+        },
+      };
+    }
+
+    case "get_vehicle": {
+      const shownRow = () => (ctx.vehicle ? ctx.vehicles.find((v) => v.sysid === ctx.vehicle!.sysid) : undefined);
+      const shown = () => (ctx.vehicle ? { ...shownRow(), ...ctx.vehicle, shown: true, paramCount: Object.keys(ctx.params).length, docsLoaded: !!ctx.docs } : null);
+      const q = String(input.vehicle ?? "").trim();
+      if (!q) return { content: shown() ?? { error: "no vehicle connected", known: knownNames(ctx) } };
+      const r = resolveVehicle(ctx.vehicles, q);
+      if ("ambiguous" in r) return { content: { error: `more than one drone matches "${q}"; ask the user which one`, matches: r.ambiguous } };
+      if ("none" in r) return { content: { error: `no drone called "${q}" is known to MavCraft (not connected now, and not saved from earlier)`, known: knownNames(ctx) }, isError: true };
+      const v = r.vehicle;
+      if (ctx.vehicle && v.sysid === ctx.vehicle.sysid && v.shown) return { content: shown() };
+      if (v.state === "not_connected") return { content: { ...v, note: `${v.name} is not connected now. Say so plainly; the user connects it from the Connections drawer.` } };
+      if (v.state === "no_vehicle_heard") return { content: { ...v, note: `The connection to ${v.name} is open, but no vehicle has been heard on it: the drone may be off, or its flight controller is not talking to it.` } };
+      return {
+        content: {
+          ...v,
+          note: `${v.name} is connected but not the shown vehicle (${ctx.vehicle?.name ?? "none"}). recent_messages with vehicle "${v.name}" gives its texts; its parameters and live telemetry are only read once it is shown: offer show_vehicle.`,
+        },
+      };
+    }
+
+    case "show_vehicle": {
+      const q = String(input.vehicle ?? "").trim();
+      const r = resolveVehicle(ctx.vehicles, q);
+      if ("ambiguous" in r) return { content: { error: `more than one drone matches "${q}"`, matches: r.ambiguous.map((v) => v.name) }, isError: true };
+      if ("none" in r) return { content: { error: `no drone called "${q}"`, known: knownNames(ctx) }, isError: true };
+      const v = r.vehicle;
+      if (v.shown) return { content: { shown: true, note: `${v.name} is already the shown vehicle.` } };
+      if (v.sysid === null || v.state === "not_connected" || v.state === "no_vehicle_heard") return { content: { error: `${v.name} is not connected (${v.status}), so it can't be shown` }, isError: true };
+      return { content: { card: true, note: `The card's button shows ${v.name}; nothing is sent to the drone.` }, proposal: { kind: "vehicle", sysid: v.sysid, name: v.name } };
+    }
 
     case "find_params": {
       if (!Object.keys(ctx.params).length) return noVehicle;
@@ -391,7 +472,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
           ? names.filter((n) => !byName.includes(n) && `${docOf(n)?.s ?? ""} ${docOf(n)?.l ?? ""}`.toLowerCase().includes(words))
           : [];
       const hits = [...byName, ...byDoc];
-      return { content: { total: hits.length, params: hits.slice(0, limit).map((n) => brief(n, ctx.params[n], docOf(n))) } };
+      return { content: { vehicle: ctx.vehicle?.name, total: hits.length, params: hits.slice(0, limit).map((n) => brief(n, ctx.params[n], docOf(n))) } };
     }
 
     case "param_details": {
@@ -444,14 +525,27 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
 
     case "recent_messages": {
       const limit = Math.min(Number(input.limit) || 30, 80);
-      return { content: ctx.messages.slice(-limit).map((m) => ({ severity: m.severity, text: m.text, detail: m.detail })) };
+      const q = String(input.vehicle ?? "").trim();
+      let list = ctx.messages;
+      let about: string | undefined;
+      if (q) {
+        const r = resolveVehicle(ctx.vehicles, q);
+        if ("ambiguous" in r) return { content: { error: `more than one drone matches "${q}"`, matches: r.ambiguous.map((v) => v.name) }, isError: true };
+        if ("none" in r) return { content: { error: `no drone called "${q}"`, known: knownNames(ctx) }, isError: true };
+        const v = r.vehicle;
+        if (v.sysid === null || v.state === "not_connected") return { content: { vehicle: v.name, state: v.status, messages: [], note: `${v.name} is not connected now, so there are no messages from it.` } };
+        list = list.filter((m) => m.sysid === v.sysid);
+        about = v.name;
+      }
+      const messages = list.slice(-limit).map((m) => ({ vehicle: nameOf(ctx.vehicles, m.sysid), sysid: m.sysid, severity: m.severity, text: m.text, ...(m.detail ? { detail: m.detail } : {}) }));
+      return { content: about ? { vehicle: about, messages } : messages };
     }
 
     case "live_telemetry": {
       const t = ctx.telemetry;
       if (!t) return noVehicle;
       const pick = ["armed", "mode", "roll", "pitch", "yaw", "heading", "airspeed", "groundspeed", "climb", "alt_rel", "alt_msl", "lat", "lon", "has_position", "gps_fix", "gps_sats", "gps_hdop", "battery_voltage", "battery_current", "battery_remaining", "link_loss_pct", "throttle"] as const;
-      const out: Record<string, unknown> = {};
+      const out: Record<string, unknown> = { vehicle: ctx.vehicle?.name };
       for (const k of pick) out[k] = (t as unknown as Record<string, unknown>)[k];
       return { content: out };
     }

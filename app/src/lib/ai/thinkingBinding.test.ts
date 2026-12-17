@@ -16,11 +16,12 @@ import type { AiContext } from "./tools";
 
 function ctx(over: Partial<NonNullable<AiContext["vehicle"]>> = {}): AiContext {
   return {
-    vehicle: { id: "udp#1:1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "STABILIZE", release: null, board: null, ...over },
+    vehicle: { id: "udp#1:1", name: "Copter 1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "STABILIZE", release: null, board: null, ...over },
     params: {},
     defaults: {},
     docs: {},
     messages: [],
+    vehicles: [],
     telemetry: null,
     appSettings: [],
     settingsIndex: [],

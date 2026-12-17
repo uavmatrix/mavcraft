@@ -6,7 +6,7 @@
 // anything to the flight controller (lib/ai).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, Copy, ExternalLink, LayoutGrid, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, LayoutGrid, Eye, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
 import { addToFly, type AddResult, applySetting, openPage, openSetting, putInPlan, settingMark, showSettingRow, stageInParams, undoSetting, useApplied, useSettingMarks, type PutResult } from "../lib/ai/apply";
 import { fmtDuration } from "../lib/mission";
@@ -19,6 +19,7 @@ import type { Proposal } from "../lib/ai/tools";
 import { Markdown } from "./Markdown";
 import { usePanelRequest } from "../lib/panelRequest";
 import { isPhone } from "../lib/platform";
+import { showVehicle } from "../lib/fleetDirectory";
 
 export function AssistantDrawer() {
   const { t } = useTranslation();
@@ -272,6 +273,8 @@ function Answer({ item }: { item: ChatItem }) {
           <OpenCard key={i} p={p} />
         ) : p.kind === "page" ? (
           <PageCard key={i} p={p} />
+        ) : p.kind === "vehicle" ? (
+          <VehicleCard key={i} p={p} />
         ) : p.kind === "mission" ? (
           <MissionCard key={i} p={p} />
         ) : p.kind === "button" ? (
@@ -398,6 +401,30 @@ function OpenCard({ p }: { p: Extract<Proposal, { kind: "open" }> }) {
       <ExternalLink size={12} />
       {t("ai.card.openDrawer", { drawer: t(`drawer.${p.drawer}`) })} › {p.label}
     </button>
+  );
+}
+
+/** Show another connected drone (the HUD, Setup, Parameters and Tools follow it). Nothing is sent to a drone. */
+function VehicleCard({ p }: { p: Extract<Proposal, { kind: "vehicle" }> }) {
+  const { t } = useTranslation();
+  const shownNow = useApp((s) => s.t?.sysid === p.sysid);
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="flex flex-col gap-0.5 self-start">
+      <button
+        className="btn h-7 px-2 text-xs"
+        disabled={shownNow}
+        onClick={() => {
+          setFailed(false);
+          void showVehicle(p.sysid).then((ok) => setFailed(!ok));
+        }}
+        data-ai-card="vehicle"
+      >
+        {shownNow ? <Check size={12} /> : <Eye size={12} />}
+        {shownNow ? t("ai.card.vehicleShown", { name: p.name }) : t("ai.card.showVehicle", { name: p.name })}
+      </button>
+      {failed && !shownNow && <small className="text-[10.5px] text-warn">{t("ai.card.vehicleGone", { name: p.name })}</small>}
+    </div>
   );
 }
 

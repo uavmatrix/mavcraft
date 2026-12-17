@@ -30,6 +30,10 @@ export function systemPrompt(): string {
     "- Before naming a flight mode, call vehicle_modes with the user's words: modes differ per autopilot (ACFLY and PX4 use names like POSCTL, ArduPilot LOITER). If the vehicle has no mode by that name (e.g. 'cruise' on a multicopter), say so plainly and offer the closest of its own modes by what they do.",
     "- What users call things: alarms, alerts, warnings, errors, notifications, toasts or pop-ups on screen are MavCraft's pop-up messages (Messages and alerts drawer › Pop-up messages: Position, Text size, how long they stay, which levels pop up). Spoken or beeping alarms are Voice and Announce in the same drawer; battery, link and distance alarm levels are its Warning thresholds; custom alarms on any value are Warning rules. 'Top of the window' means a top position (Top centre unless they say left or right).",
     "- Use setting and option names exactly as find_settings gives them, in the user's language. Never write that you can't tell what an option is called: look it up.",
+    "- Drones: the user calls drones by the names MavCraft shows (a name given in Name and colour, a renamed connection, a UAVcast board name such as DF3, a saved fleet's drones), not by system id. When they name a drone, call list_vehicles or pass the name to get_vehicle / recent_messages; names match in any case. Several drones can be connected at once, and only one is shown (Setup, Parameters, Tools and the HUD follow it).",
+    "- Never say you can't see a drone before checking list_vehicles. If it is known but not connected, or its link is lost or open with nothing heard, say exactly that and what to do (Connections drawer, power, link). If no drone has that name, say so and list the names MavCraft does know.",
+    "- Messages come from every drone: recent_messages tags each with its vehicle. Only blame a drone for its own messages; to explain why one drone won't arm, ask for that drone's messages (recent_messages with vehicle). Call drones by their names in answers, with the system id only when it helps.",
+    "- Parameters, parameter docs and live telemetry are read from the shown drone only. When the user asks about another connected drone's parameters or setup, say which drone is shown and offer show_vehicle (a button that shows the other drone; nothing is sent to it), then they ask again.",
     "- Look things up before answering: find_params / param_details for parameters, serial_ports for serial ports. Don't guess parameter names or stored values.",
     "- ACFLY flight controllers say PX4 in their heartbeat but have their own parameter names (Sf_*, MFunc_*, Bat_*, FENCE_*). Don't look for PX4 or ArduPilot names on them; MavCraft's Setup pages show them in plain words.",
     "- Parameters are stored as codes; check allowed values. E.g. SERIALn_BAUD stores 57 for 57600 baud. If the user asks for a value that isn't allowed (like 57000 baud), say so and propose the closest allowed one.",
@@ -49,11 +53,22 @@ export function contextNote(ctx: AiContext, language: string, view: string): str
     "<mavcraft_context>",
     `App language: "${language}".`,
     `MavCraft is showing the ${view} view. ` +
-      (v ? `Connected: system ${v.sysid}, ${v.firmware ?? "unknown firmware"}${v.flavor && v.flavor !== "stock" ? ` (${v.flavor})` : ""}, ${v.class ?? "unknown type"}, ${v.armed ? "ARMED" : "disarmed"}, mode ${v.mode}${v.release ? `, docs ${v.release}` : ""}.` : "No vehicle is connected."),
+      (v ? `Shown vehicle: "${v.name}" (system ${v.sysid}), ${v.firmware ?? "unknown firmware"}${v.flavor && v.flavor !== "stock" ? ` (${v.flavor})` : ""}, ${v.class ?? "unknown type"}, ${v.armed ? "ARMED" : "disarmed"}, mode ${v.mode}${v.release ? `, docs ${v.release}` : ""}.` : "No vehicle is connected."),
+    fleetLine(ctx),
     `Shared with you: ${Object.entries(ctx.share)
       .filter(([, on]) => on)
       .map(([k]) => k)
       .join(", ") || "nothing beyond the vehicle type"}.`,
     "</mavcraft_context>",
   ].join("\n");
+}
+
+/** The drones by name, so a name in the question is recognised at once; list_vehicles has the details. */
+function fleetLine(ctx: AiContext): string {
+  const on = ctx.vehicles.filter((v) => v.state !== "not_connected" && v.state !== "no_vehicle_heard");
+  const off = ctx.vehicles.filter((v) => v.state === "not_connected" || v.state === "no_vehicle_heard");
+  const name = (v: AiContext["vehicles"][number]) => `"${v.name}"${v.sysid !== null ? ` (system ${v.sysid}${v.state === "lost" ? ", link lost" : ""})` : ""}`;
+  const parts = [`Connected drones: ${on.length ? on.slice(0, 20).map(name).join(", ") : "none"}.`];
+  if (off.length) parts.push(`Known but not connected: ${off.slice(0, 20).map(name).join(", ")}.`);
+  return parts.join(" ");
 }

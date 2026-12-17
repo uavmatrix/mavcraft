@@ -93,7 +93,10 @@
     "undone": "Cofnięto",
     "show": "Pokaż",
     "changedSince": "Zmieniono ponownie od tamtej pory, więc zostawiono bez zmian.",
-    "confirmAlarm": "Dotyczy alarmów i ostrzeżeń: zmienia się tylko po naciśnięciu Zastosuj."
+    "confirmAlarm": "Dotyczy alarmów i ostrzeżeń: zmienia się tylko po naciśnięciu Zastosuj.",
+    "showVehicle": "Pokaż {{name}}",
+    "vehicleShown": "Pokazano {{name}}",
+    "vehicleGone": "{{name}} nie jest teraz połączony"
   },
   "warn": {
     "armed": "Pojazd jest uzbrojony. Zmieniaj na ziemi, chyba że wiesz, że w locie jest to bezpieczne.",

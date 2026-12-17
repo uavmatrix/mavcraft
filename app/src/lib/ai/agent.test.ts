@@ -24,11 +24,12 @@ import type { AiContext } from "./tools";
 
 function ctx(): AiContext {
   return {
-    vehicle: { id: "udp#1:1", sysid: 1, firmware: "ardupilot", class: "copter", armed: true, mode: "LOITER", release: null, board: null },
+    vehicle: { id: "udp#1:1", name: "Copter 1", sysid: 1, firmware: "ardupilot", class: "copter", armed: true, mode: "LOITER", release: null, board: null },
     params: { SERIAL0_BAUD: { name: "SERIAL0_BAUD", value: 115, ptype: 4, index: 0 } },
     defaults: {},
     docs: {},
     messages: [],
+    vehicles: [],
     telemetry: null,
     appSettings: [],
     settingsIndex: [],
@@ -110,6 +111,6 @@ describe("assistant conversation", () => {
     const c = () => ({ ...ctx(), share: { params: false, settings: false, messages: false, telemetry: false, mission: false } });
     await converse("openai", "gpt-5.5", "", [], "hi", c, m.send, { language: "en", view: "fly" });
     const names = (m.bodies[0] as { tools: { function: { name: string } }[] }).tools.map((t) => t.function.name);
-    expect(names.sort()).toEqual(["find_settings", "get_vehicle", "open_page", "propose_button", "show_setting", "vehicle_modes"]);
+    expect(names.sort()).toEqual(["find_settings", "get_vehicle", "list_vehicles", "open_page", "propose_button", "show_setting", "show_vehicle", "vehicle_modes"]);
   });
 });

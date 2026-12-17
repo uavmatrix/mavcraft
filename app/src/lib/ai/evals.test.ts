@@ -60,7 +60,7 @@ function plan(over: Partial<PlanContext> = {}): PlanContext {
 /** Bernt's DF3: an ACFLY board, connected over UDP. */
 function acfly(over: Partial<AiContext> = {}): AiContext {
   return {
-    vehicle: { id: "udp:14550#1:1", sysid: 1, firmware: "px4", flavor: "acfly", class: "copter", armed: false, mode: "POSCTL", release: null, board: null },
+    vehicle: { id: "udp:14550#1:1", name: "Copter 1", sysid: 1, firmware: "px4", flavor: "acfly", class: "copter", armed: false, mode: "POSCTL", release: null, board: null },
     params: {
       Sf_RtSpeed: { name: "Sf_RtSpeed", value: 300, ptype: 9, index: 0 },
       MFunc_Bt1AF1: { name: "MFunc_Bt1AF1", value: 1, ptype: 1, index: 1 },
@@ -69,6 +69,7 @@ function acfly(over: Partial<AiContext> = {}): AiContext {
     defaults: {},
     docs: ACFLY_DOCS,
     messages: [],
+    vehicles: [],
     telemetry: null,
     appSettings: settingRows(),
     settingsIndex: [{ drawer: "map", label: "Dark map" }],
@@ -339,7 +340,7 @@ describe("open_page", () => {
 /** An ArduPilot copter with an unused output 10 (a release servo), on UDP. */
 function copter(over: Partial<AiContext> = {}): AiContext {
   return acfly({
-    vehicle: { id: "udp:14550#1:1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: "Copter-4.6", board: null },
+    vehicle: { id: "udp:14550#1:1", name: "Copter 1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: "Copter-4.6", board: null },
     params: {
       SERVO10_FUNCTION: { name: "SERVO10_FUNCTION", value: 0, ptype: 4, index: 0 },
       SERVO1_FUNCTION: { name: "SERVO1_FUNCTION", value: 33, ptype: 4, index: 1 },

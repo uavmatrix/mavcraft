@@ -93,7 +93,10 @@
     "undone": "Annullato",
     "show": "Mostra",
     "changedSince": "Modificato di nuovo da allora, quindi è stato lasciato com'è.",
-    "confirmAlarm": "Riguarda allarmi e avvisi: cambia solo quando premi Applica."
+    "confirmAlarm": "Riguarda allarmi e avvisi: cambia solo quando premi Applica.",
+    "showVehicle": "Mostra {{name}}",
+    "vehicleShown": "{{name}} visualizzato",
+    "vehicleGone": "{{name}} non è connesso ora"
   },
   "warn": {
     "armed": "Il veicolo è armato. Modificalo a terra, a meno che tu non sia sicuro che sia sicuro in volo.",

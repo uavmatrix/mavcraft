@@ -93,7 +93,10 @@
     "undone": "Deshecho",
     "show": "Mostrar",
     "changedSince": "Se ha vuelto a cambiar desde entonces, así que se dejó como está.",
-    "confirmAlarm": "Afecta a alarmas y avisos: solo cambia al pulsar Aplicar."
+    "confirmAlarm": "Afecta a alarmas y avisos: solo cambia al pulsar Aplicar.",
+    "showVehicle": "Mostrar {{name}}",
+    "vehicleShown": "Mostrando {{name}}",
+    "vehicleGone": "{{name}} no está conectado ahora"
   },
   "warn": {
     "armed": "El vehículo está armado. Cámbialo en tierra salvo que sepas que es seguro en vuelo.",

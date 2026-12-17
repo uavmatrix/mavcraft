@@ -93,7 +93,10 @@
     "undone": "Undone",
     "show": "Show",
     "changedSince": "Changed again since, so it was left as it is.",
-    "confirmAlarm": "Affects alarms and warnings: changes only when you press Apply."
+    "confirmAlarm": "Affects alarms and warnings: changes only when you press Apply.",
+    "showVehicle": "Show {{name}}",
+    "vehicleShown": "Showing {{name}}",
+    "vehicleGone": "{{name}} is not connected now"
   },
   "warn": {
     "armed": "The vehicle is armed. Change it on the ground unless you know it is safe in flight.",

@@ -93,7 +93,10 @@
     "undone": "已復原",
     "show": "顯示",
     "changedSince": "之後又有變更，因此保留現狀。",
-    "confirmAlarm": "影響警報與警告：只有在你按下套用時才會變更。"
+    "confirmAlarm": "影響警報與警告：只有在你按下套用時才會變更。",
+    "showVehicle": "顯示 {{name}}",
+    "vehicleShown": "正在顯示 {{name}}",
+    "vehicleGone": "{{name}} 目前未連線"
   },
   "warn": {
     "armed": "飛行器已解鎖。除非你確定飛行中安全，否則請在地面變更。",
