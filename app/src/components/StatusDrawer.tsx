@@ -283,6 +283,7 @@ function ValuesPane() {
                   row={it.row}
                   top={it.top}
                   label={label(it.row.key)}
+                  unit={TEXT.has(it.row.key) ? "" : field(it.row.key).unit}
                   pinned={pinned.has(it.row.key)}
                   onPin={onPin}
                   onMenu={onMenu}
@@ -336,6 +337,7 @@ const ValueRow = memo(function ValueRow({
   row,
   top,
   label,
+  unit,
   pinned,
   onPin,
   onMenu,
@@ -344,6 +346,8 @@ const ValueRow = memo(function ValueRow({
   row: StatusRow;
   top: number;
   label: string;
+  /** Passed in, so a units change (which re-renders the pane) reaches the memoised row. */
+  unit: string;
   pinned: boolean;
   onPin: (key: string) => void;
   onMenu: (x: number, y: number, row: StatusRow) => void;
@@ -351,7 +355,6 @@ const ValueRow = memo(function ValueRow({
 }) {
   const { t } = useTranslation();
   const text = TEXT.has(row.key);
-  const unit = text ? "" : field(row.key).unit;
   const tip = row.src ? (row.group === "mavlink" ? undefined : row.src) : undefined;
   return (
     <div
