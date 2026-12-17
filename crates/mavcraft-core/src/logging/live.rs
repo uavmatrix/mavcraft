@@ -2,8 +2,10 @@
 //! received after a link opens, so listening on a port with nothing on it
 //! leaves no empty files behind.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use mavlink::dialects::ardupilotmega::MavMessage;
 use serde::Serialize;
 
 use super::export::telemetry_csv;
@@ -61,7 +63,20 @@ pub struct LiveLog {
     recent: Vec<OpEntry>,
     /// Last start or write failure, for the UI.
     error: Option<String>,
+    /// Frames that say what each vehicle is (its version, firmware banner and
+    /// parameters), as last heard. The vehicle sends them once when the link
+    /// opens, so they're copied to the top of every later log of the link:
+    /// a flight logged after the first one still names its firmware and has
+    /// its parameters.
+    header: BTreeMap<HeaderKey, Vec<u8>>,
 }
+
+/// (system id, component id, kind, parameter name). Kind orders the
+/// version before the banner before the parameters.
+type HeaderKey = (u8, u8, u8, String);
+
+/// Most header frames kept: a few vehicles' parameters.
+const HEADER_MAX: usize = 8000;
 
 impl Default for LiveLog {
     fn default() -> Self {
@@ -78,6 +93,7 @@ impl Default for LiveLog {
             pending: Vec::new(),
             recent: Vec::new(),
             error: None,
+            header: BTreeMap::new(),
         }
     }
 }
@@ -132,6 +148,34 @@ impl LiveLog {
         started
     }
 
+    /// Note a decoded frame from the vehicle that describes it, to copy into
+    /// later logs. Call after `on_rx` for the same frame.
+    pub fn remember(&mut self, sysid: u8, compid: u8, msg: &MavMessage, raw: &[u8]) {
+        let key = match msg {
+            MavMessage::AUTOPILOT_VERSION(_) => (sysid, compid, 0, String::new()),
+            MavMessage::STATUSTEXT(t) if is_banner(t.text.to_str().unwrap_or("")) => {
+                (sysid, compid, 1, String::new())
+            }
+            MavMessage::PARAM_VALUE(p) => {
+                let name = crate::camera_def::id_text(&p.param_id[..]);
+                if name.is_empty() {
+                    return;
+                }
+                (sysid, compid, 2, name)
+            }
+            _ => return,
+        };
+        if self.header.len() >= HEADER_MAX && !self.header.contains_key(&key) {
+            return;
+        }
+        self.header.insert(key, raw.to_vec());
+    }
+
+    /// The link closed: what it said about its vehicles is not for the next one.
+    pub fn forget_vehicles(&mut self) {
+        self.header.clear();
+    }
+
     /// A frame we sent. Only logged inside a running log.
     pub fn on_tx(&mut self, raw: &[u8]) {
         if self.session.is_some() {
@@ -156,6 +200,10 @@ impl LiveLog {
                 self.error = None;
                 for e in std::mem::take(&mut self.pending) {
                     self.op(e);
+                }
+                let header: Vec<Vec<u8>> = self.header.values().cloned().collect();
+                for raw in header {
+                    self.write(t, &raw);
                 }
                 Some(path)
             }
@@ -264,6 +312,13 @@ impl LiveLog {
                 .and_then(|d| fs4::available_space(d).ok()),
         }
     }
+}
+
+/// The firmware's own name line, sent when a link opens
+/// ("ArduCopter V4.6.2 (abc123)", "PX4 v1.16.0").
+pub(crate) fn is_banner(text: &str) -> bool {
+    let t = text.trim_end_matches('\0').trim();
+    (t.starts_with("Ardu") || t.starts_with("PX4")) && (t.contains(" v") || t.contains(" V"))
 }
 
 /// Delete the `.tlog`s in `dir` last written more than `days` days ago, with
@@ -386,6 +441,77 @@ mod tests {
         let mut live = LiveLog::default();
         live.configure(true, Some(dir.clone()), LogOptions::default());
         assert!(live.status().free_bytes.is_some_and(|b| b > 0));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn later_logs_start_with_what_the_vehicle_is() {
+        use crate::logging::tlog::encode;
+        use mavlink::dialects::ardupilotmega::*;
+        use mavlink::MavHeader;
+        let dir = tmp("header");
+        let mut live = LiveLog::default();
+        let opts = LogOptions {
+            after_flight: true,
+            keep_unarmed: true,
+            ..LogOptions::default()
+        };
+        live.configure(true, Some(dir.clone()), opts);
+        let h = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
+        let hb = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+            mavtype: MavType::MAV_TYPE_QUADROTOR,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        });
+        let mut text = [0u8; 50];
+        text[..23].copy_from_slice(b"ArduCopter V4.6.2 (abc)");
+        let banner = MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+            severity: MavSeverity::MAV_SEVERITY_INFO,
+            text: text.into(),
+            ..Default::default()
+        });
+        let mut id = [0u8; 16];
+        id[..9].copy_from_slice(b"WPNAV_SPD");
+        let param = MavMessage::PARAM_VALUE(PARAM_VALUE_DATA {
+            param_id: id.into(),
+            param_value: 750.0,
+            param_type: MavParamType::MAV_PARAM_TYPE_REAL32,
+            ..Default::default()
+        });
+        let rx = |live: &mut LiveLog, m: &MavMessage| {
+            let raw = encode(h, m);
+            let started = live.on_rx(&raw);
+            live.remember(1, 1, m, &raw);
+            started
+        };
+        let first = rx(&mut live, &hb).expect("first log");
+        rx(&mut live, &banner);
+        rx(&mut live, &param);
+        live.on_armed(true);
+        live.on_armed(false); // first flight done
+        let second = rx(&mut live, &hb).expect("second log");
+        assert_ne!(first, second);
+        live.on_armed(true);
+        live.on_armed(false);
+        let log = crate::review::ReviewLog::from_bytes(
+            second.clone(),
+            std::fs::read(&second).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(log.info().firmware, "ArduCopter V4.6.2 (abc)");
+        assert_eq!(log.params(), vec![("WPNAV_SPD".to_string(), 750.0)]);
+        // A closed link forgets them: another vehicle may come next.
+        live.forget_vehicles();
+        let third = rx(&mut live, &hb).expect("third log");
+        live.close();
+        let log =
+            crate::review::ReviewLog::from_bytes(third.clone(), std::fs::read(&third).unwrap())
+                .unwrap();
+        assert_eq!(log.info().firmware, "ArduPilot");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

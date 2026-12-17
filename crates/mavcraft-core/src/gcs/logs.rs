@@ -135,6 +135,14 @@ impl Gcs {
             });
         }
         let msg = MavMessage::parse(raw.version(), raw.message_id(), raw.payload()).ok()?;
+        if matches!(raw.message_id(), 22 | 148 | 253) {
+            self.inner.logs.live.lock().unwrap().remember(
+                raw.system_id() as u8,
+                raw.component_id(),
+                &msg,
+                bytes,
+            );
+        }
         Some((
             MavHeader {
                 system_id: raw.system_id() as _,
@@ -214,7 +222,9 @@ impl Gcs {
             return;
         }
         self.op_link(url, false);
-        self.inner.logs.live.lock().unwrap().close();
+        let mut live = self.inner.logs.live.lock().unwrap();
+        live.close();
+        live.forget_vehicles();
     }
 
     /// The vehicle's armed state changed or was seen, for the telemetry log.
