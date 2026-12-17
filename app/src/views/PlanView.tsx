@@ -1059,6 +1059,11 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
 
 function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean; onInsert: () => void }) {
   const { t } = useTranslation();
+  // A home row without a spot (planned with no drone): the plan uses the vehicle's home, so show that one.
+  const vHome = useApp((a) => (a.t?.has_home ? `${a.t.home_lat},${a.t.home_lon},${a.t.home_alt}` : ""));
+  const own = it.x !== 0 || it.y !== 0;
+  const [lat, lon, alt] = own ? [it.x, it.y, it.z] : vHome ? vHome.split(",").map(Number) : [NaN, NaN, NaN];
+  const shown = Number.isFinite(lat) && Number.isFinite(lon);
   return (
     <div
       className={`grid gap-1 px-2 py-1 items-center border-b border-line/50 text-xs text-muted ${blocked ? "bg-warn/10 shadow-[inset_0_0_0_1px_var(--warn)]" : ""}`}
@@ -1072,10 +1077,10 @@ function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean;
       <span />
       <span />
       <span />
-      <span className="num text-end">{it.x ? it.x.toFixed(7) : "—"}</span>
-      <span className="num text-end">{it.y ? it.y.toFixed(7) : "—"}</span>
-      <span className="num text-end">{it.z.toFixed(1)}</span>
-      <span>{t("plan.frame.absolute")}</span>
+      <span className="num text-end">{shown ? lat.toFixed(7) : "—"}</span>
+      <span className="num text-end">{shown ? lon.toFixed(7) : "—"}</span>
+      <span className="num text-end">{shown ? fmtNum("alt", alt, 1) : "—"}</span>
+      <span>{shown ? t("plan.frame.absolute") : ""}</span>
       <span />
       <span />
       <span />
@@ -1137,9 +1142,10 @@ function ensureHome(items: MissionItem[]): MissionItem[] {
     param2: 0,
     param3: 0,
     param4: 0,
-    x: tel?.home_lat ?? 0,
-    y: tel?.home_lon ?? 0,
-    z: 0,
+    // Home's height is above sea level (ArduPilot sends it so in row 0).
+    x: tel?.has_home ? tel.home_lat : 0,
+    y: tel?.has_home ? tel.home_lon : 0,
+    z: tel?.has_home ? tel.home_alt : 0,
   };
   return items.length ? renumber([home, ...items]) : [home];
 }
