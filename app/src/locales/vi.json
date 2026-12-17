@@ -2905,6 +2905,7 @@
     "fw_armed": "Phương tiện đang arm. Hãy disarm trước khi cài firmware.",
     "armed": "Không thực hiện được khi phương tiện đã arm. Hãy disarm trước.",
     "view_only": "Chỉ xem: thiết bị này không thay đổi phương tiện. Hãy hỏi phi công.",
+    "drone_view_only": "Chỉ xem: chủ drone cho phép máy tính này xem, không điều khiển. Chủ có thể cấp toàn quyền trong UAVcast tại Trạm điều khiển mặt đất › Liên kết trực tiếp.",
     "not_armed": "Hãy arm phương tiện trước (trượt để arm), rồi cất cánh.",
     "waiting_for_position": "Chưa arm: phương tiện chưa có vị trí GPS nên sẽ từ chối nhiệm vụ. Hãy đợi cho đến khi ước lượng vị trí dùng GPS (trình mô phỏng cần khoảng 40 s sau khi khởi động).",
     "no_mission": "Chưa arm: phương tiện không có nhiệm vụ. Hãy ghi kế hoạch vào nó trong Kế hoạch trước.",

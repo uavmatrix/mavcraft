@@ -2918,6 +2918,7 @@
     "fw_armed": "Naka-arm ang sasakyan. I-disarm ito bago mag-install ng firmware.",
     "armed": "Hindi puwede habang naka-arm ang sasakyan. I-disarm muna ito.",
     "view_only": "View lang: hindi binabago ng device na ito ang sasakyan. Magtanong sa piloto.",
+    "drone_view_only": "Panonood lang: pinapayagan ng may-ari ng drone ang computer na ito na manood, hindi magkontrol. Maibibigay niya ang buong access sa UAVcast sa Ground Control Stations › Direct link.",
     "not_armed": "I-arm muna ang sasakyan (I-slide para i-arm), saka i-take off.",
     "waiting_for_position": "Hindi naka-arm: wala pang posisyon ng GPS ang sasakyan, kaya tatanggihan nito ang mission. Maghintay hanggang gumamit ng GPS ang tantya ng posisyon nito (kailangan ng simulator ng mga 40 s pagkatapos magsimula).",
     "no_mission": "Hindi naka-arm: walang mission ang sasakyan. Isulat muna ang plano dito sa Plan.",

@@ -2918,6 +2918,7 @@
     "fw_armed": "Kulkuneuvo on lukitsematon. Lukitse se ennen laiteohjelmiston asentamista.",
     "armed": "Ei kulkuneuvon ollessa lukitsematon. Lukitse se ensin.",
     "view_only": "Vain katselu: tämä laite ei muuta ajoneuvoa. Kysy lentäjältä.",
+    "drone_view_only": "Vain katselu: dronen omistaja sallii tämän tietokoneen vain seurata, ei ohjata. Täyden pääsyn voi antaa UAVcastissa kohdassa Maa-asemat › Suora yhteys.",
     "not_armed": "Armaa kulkuneuvo ensin (liu’uta armataksesi), sitten nosta ilmaan.",
     "waiting_for_position": "Ei aseistettu: ajoneuvolla ei ole vielä GPS-sijaintia, joten se hylkäisi tehtävän. Odota, kunnes sen sijaintiarvio käyttää GPS:ää (simulaattori tarvitsee noin 40 s käynnistyksen jälkeen).",
     "no_mission": "Ei aseistettu: ajoneuvolla ei ole tehtävää. Kirjoita siihen suunnitelma ensin kohdassa Suunnittelu.",

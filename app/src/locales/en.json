@@ -2918,6 +2918,7 @@
     "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
     "armed": "Not while the vehicle is armed. Disarm it first.",
     "view_only": "View only: this device doesn't change the vehicle. Ask the pilot.",
+    "drone_view_only": "View only: the drone's owner lets this computer watch, not control. They can give full access in UAVcast under Ground Control Stations › Direct link.",
     "not_armed": "Not armed, so nothing was sent. Use Arm and take off to arm it and take off in one slide.",
     "waiting_for_position": "Not armed: the vehicle has no GPS position yet, so it would refuse the mission. Wait until its position estimate uses GPS (a simulator needs about 40 s after it starts).",
     "no_mission": "Not armed: the vehicle holds no mission. Write the plan to it in Plan first.",

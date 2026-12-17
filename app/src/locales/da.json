@@ -2917,6 +2917,7 @@
     "fw_armed": "Fartøjet er armeret. Afarm det, før firmware installeres.",
     "armed": "Ikke mens fartøjet er armeret. Afarm det først.",
     "view_only": "Kun visning: denne enhed ændrer ikke fartøjet. Spørg piloten.",
+    "drone_view_only": "Kun visning: dronens ejer lader denne computer se med, ikke styre. Ejeren kan give fuld adgang i UAVcast under Jordkontrolstationer › Direkte forbindelse.",
     "not_armed": "Ikke armeret, så intet blev sendt. Brug Arm og start for at armere og starte i ét skub.",
     "waiting_for_position": "Ikke armeret: fartøjet har endnu ingen GPS-position, så det ville afvise missionen. Vent, til dets positionsestimat bruger GPS (en simulator skal bruge ca. 40 s efter start).",
     "no_mission": "Ikke armeret: fartøjet har ingen mission. Skriv planen til det i Plan først.",

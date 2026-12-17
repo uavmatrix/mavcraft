@@ -2905,6 +2905,7 @@
     "fw_armed": "Kenderaan diarmkan. Nyahdiarmkannya sebelum memasang perisian tegar.",
     "armed": "Tidak semasa kenderaan diarmkan. Nyahdiarmkannya dahulu.",
     "view_only": "Lihat sahaja: peranti ini tidak menukar kenderaan. Tanya juruterbang.",
+    "drone_view_only": "Lihat sahaja: pemilik dron membenarkan komputer ini menonton, bukan mengawal. Pemilik boleh memberi akses penuh dalam UAVcast di Stesen Kawalan Darat › Pautan terus.",
     "not_armed": "ARM kenderaan dahulu (Luncur untuk ARM), kemudian berlepas.",
     "waiting_for_position": "Tidak bersenjata: kenderaan belum mempunyai kedudukan GPS, jadi ia akan menolak misi. Tunggu sehingga anggaran kedudukannya menggunakan GPS (simulator memerlukan kira-kira 40 s selepas bermula).",
     "no_mission": "Tidak bersenjata: kenderaan tidak memegang misi. Tulis pelan kepadanya dalam Plan dahulu.",

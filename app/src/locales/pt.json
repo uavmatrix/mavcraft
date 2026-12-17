@@ -2949,6 +2949,7 @@
     "fw_armed": "O veículo está armado. Desarme-o antes de instalar o firmware.",
     "armed": "Não com o veículo armado. Desarme-o primeiro.",
     "view_only": "Somente visualização: este dispositivo não altera o veículo. Peça ao piloto.",
+    "drone_view_only": "Só visualização: o dono do drone deixa este computador ver, não controlar. Ele pode dar acesso total no UAVcast, em Estações de solo › Ligação direta.",
     "not_armed": "Arme o veículo primeiro (deslize para armar) e depois decole.",
     "waiting_for_position": "Não armado: o veículo ainda não tem posição GPS, então recusaria a missão. Aguarde até que a estimativa de posição use GPS (um simulador precisa de cerca de 40 s após iniciar).",
     "no_mission": "Não armado: o veículo não tem missão. Grave o plano nele em Plano primeiro.",

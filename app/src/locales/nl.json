@@ -2918,6 +2918,7 @@
     "fw_armed": "Het voertuig is gescherpt. Ontwapen het voordat je firmware installeert.",
     "armed": "Niet terwijl het voertuig is gescherpt. Ontwapen het eerst.",
     "view_only": "Alleen weergave: dit apparaat wijzigt het voertuig niet. Vraag de piloot.",
+    "drone_view_only": "Alleen kijken: de eigenaar van de drone laat deze computer meekijken, niet besturen. Volledige toegang kan in UAVcast onder Grondstations › Directe verbinding.",
     "not_armed": "Scherp eerst het voertuig (schuif om te scherpzetten) en stijg daarna op.",
     "waiting_for_position": "Niet bewapend: het voertuig heeft nog geen GPS-positie, dus het zou de missie weigeren. Wacht tot de positieschatting GPS gebruikt (een simulator heeft ongeveer 40 s nodig na de start).",
     "no_mission": "Niet bewapend: het voertuig heeft geen missie. Schrijf eerst het plan ernaartoe in Plan.",
