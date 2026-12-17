@@ -1888,6 +1888,44 @@ impl Drop for FakeFdm {
     }
 }
 
+/// Starts Betaflight SITL and returns it with a pilot on its MSP port,
+/// starting it again when that port is dead.
+///
+/// The SITL's TCP thread runs `dyad_update()` while the main thread opens
+/// the port (serial_tcp.c `tcpReconfigure`: `dyad_newStream()`, then
+/// `dyad_listenEx()`). dyad is not thread-safe: when an update lands between
+/// the two, `destroyClosedStreams()` frees the new stream, which is still
+/// CLOSED. The socket listens anyway, so connecting works, but nothing ever
+/// accepts it: no "New connection on UART1" and no MSP answer. Real boards
+/// have no dyad, so this is the simulator's bug, not MavCraft's.
+fn start_betaflight(bin: &str) -> (Proc, PathBuf, Pilot) {
+    const ATTEMPTS: u32 = 3;
+    for attempt in 1..=ATTEMPTS {
+        let (sitl, dir) = start(bin, &[], "betaflight");
+        let mut pilot = Pilot::connect(5761);
+        let t = Instant::now();
+        // The SITL answers MSP only once its simulator link is up.
+        while t.elapsed() < Duration::from_secs(30) {
+            if pilot.req(1, &[]).is_some() {
+                return (sitl, dir, pilot);
+            }
+            let err = std::fs::read_to_string(dir.join("sitl.err")).unwrap_or_default();
+            if t.elapsed() > Duration::from_secs(5) && !err.contains("New connection on UART1") {
+                break;
+            }
+            sleep(Duration::from_millis(100));
+        }
+        if attempt == ATTEMPTS {
+            // Panic with the SITL still alive, so its drop prints the logs.
+            panic!("Betaflight SITL never served MSP on TCP 5761 ({ATTEMPTS} starts)");
+        }
+        eprintln!("Betaflight SITL MSP port dead (attempt {attempt} of {ATTEMPTS}), restarting it");
+        drop(pilot);
+        drop(sitl);
+    }
+    unreachable!()
+}
+
 #[test]
 fn betaflight_sitl_over_msp() {
     let Ok(bin) = std::env::var("BETAFLIGHT_SITL") else {
@@ -1895,13 +1933,12 @@ fn betaflight_sitl_over_msp() {
         return;
     };
     let _one = ONE_SITL.lock().unwrap_or_else(|e| e.into_inner());
-    let (mut sitl, _dir) = start(&bin, &[], "betaflight");
     let fdm = FakeFdm::start(9003);
     let sticks = Sticks::udp(9004);
 
     // Betaflight SITL has one MSP port, UART1 on TCP 5761 (5760 + 1). Set
     // the switches up there first, then hand the port to MavCraft.
-    let mut pilot = Pilot::connect(5761);
+    let (mut sitl, _dir, mut pilot) = start_betaflight(&bin);
     pilot.mode_range(0, 0, 0); // ARM on channel 5
     pilot.mode_range(1, 1, 1); // ANGLE on channel 6
                                // BEEPER (13) linked to ANGLE (1), with no range of its own (the 7-byte
