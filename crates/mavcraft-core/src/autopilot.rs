@@ -660,6 +660,14 @@ pub fn multirotor_motor_test(k: Kind) -> bool {
             || (k.class == VehicleClass::Plane && k.vtol == Vtol::Yes))
 }
 
+/// Whether MAV_CMD_DO_MOTOR_TEST runs ArduRover's own motor test
+/// (AP_MotorsUGV: throttle, steering, left and right throttle): ArduPilot
+/// rovers and boats. See `calibration::ugv_motor_test_params`.
+pub fn ugv_motor_test(k: Kind) -> bool {
+    k.firmware == Firmware::ArduPilot
+        && (k.class == VehicleClass::Rover || k.class == VehicleClass::Boat)
+}
+
 /// Whether compass-motor calibration (compassmot) exists on this vehicle:
 /// ArduCopter only. ArduPlane, Rover and PX4 have no such command, and a
 /// QuadPlane's lift motors can't be run this way.

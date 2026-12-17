@@ -1254,6 +1254,25 @@ async fn motor_test_stop(state: State<'_, AppState>, motors: u8) -> CmdResult<()
 }
 
 #[tauri::command]
+async fn ugv_motor_test(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    output: u8,
+    pct: f32,
+    seconds: f32,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| {
+        g.ugv_motor_test(output, pct, seconds)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn ugv_motor_test_stop(state: State<'_, AppState>, expect: Option<u8>) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, |g| g.ugv_motor_test_stop()).await
+}
+
+#[tauri::command]
 async fn rc_cal_save(
     state: State<'_, AppState>,
     expect: Option<u8>,
@@ -2668,6 +2687,8 @@ pub fn run() {
             mag_cal_fixed_yaw,
             motor_test,
             motor_test_stop,
+            ugv_motor_test,
+            ugv_motor_test_stop,
             rc_cal_save,
             esc_cal_arm,
             set_params,

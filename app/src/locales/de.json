@@ -1642,7 +1642,20 @@
       "stop": "Alle stoppen",
       "notMultirotor": "Der Motortest nutzt hier das Multikopter-Motorlayout und ist daher nur für Copter und QuadPlanes gedacht. Bei anderen Fahrzeugen bedeuten Motornummern etwas anderes (bei einem Rover ist Motor 1 das Gas).",
       "frameReboot": "Der Rahmen wurde geändert und der Autopilot noch nicht neu gestartet: Erst neu starten, damit der Test die Motoren des neuen Rahmens dreht.",
-      "bootReboot": "{{params}} wurde geändert, und der Autopilot liest es nur beim Start. Starten Sie zuerst neu, dann testen Sie die Motoren."
+      "bootReboot": "{{params}} wurde geändert, und der Autopilot liest es nur beim Start. Starten Sie zuerst neu, dann testen Sie die Motoren.",
+      "ugvLead": "Jeden Ausgang einzeln ansteuern, um Verkabelung und Richtung zu prüfen. Das Fahrzeug schärft sich für den Test selbst und entschärft sich, wenn er endet.",
+      "wheelsOff": "Räder vom Boden",
+      "wheelsOffHelp": "Die Räder drehen sich und die Lenkung bewegt sich.",
+      "ugvHint": "Unter 0 fährt rückwärts oder lenkt nach links.",
+      "ugvNone": "Kein Gas- oder Lenkausgang eingerichtet. Weise den Ausgängen unter Setup › Servoausgänge eine Funktion zu (Gas, Lenkung, Gas links, Gas rechts).",
+      "ugvRc": "Der Test braucht eine kalibrierte Fernsteuerung (Setup › Funk).",
+      "ugv": {
+        "throttle": "Gas",
+        "steering": "Lenkung",
+        "throttleLeft": "Gas links",
+        "throttleRight": "Gas rechts",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-Protokoll",

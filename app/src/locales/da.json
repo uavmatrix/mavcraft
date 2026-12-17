@@ -1641,7 +1641,20 @@
       "stop": "Stop alle",
       "notMultirotor": "Motortesten her bruger multikopter-motorlayoutet, så den er kun til koptere og QuadPlanes. På andre køretøjer betyder motornumrene noget andet (på en rover er motor 1 gassen).",
       "frameReboot": "Rammen er ændret, og autopiloten er ikke genstartet endnu: genstart først, så testen kører den nye rammes motorer.",
-      "bootReboot": "{{params}} er ændret, og autopiloten læser det først, når den starter: genstart først, og test derefter motorerne."
+      "bootReboot": "{{params}} er ændret, og autopiloten læser det først, når den starter: genstart først, og test derefter motorerne.",
+      "ugvLead": "Kør hver udgang for sig for at tjekke ledninger og retning. Fartøjet armerer sig selv til testen og afarmerer, når den slutter.",
+      "wheelsOff": "Hjulene fri af jorden",
+      "wheelsOffHelp": "Hjulene vil dreje, og styringen vil bevæge sig.",
+      "ugvHint": "Under 0 kører baglæns eller styrer til venstre.",
+      "ugvNone": "Ingen udgang til gas eller styring er sat op. Giv udgangene en funktion under Opsætning › Servoudgange (Gas, Styring, Gas venstre, Gas højre).",
+      "ugvRc": "Testen kræver en kalibreret radio (Opsætning › Radio).",
+      "ugv": {
+        "throttle": "Gas",
+        "steering": "Styring",
+        "throttleLeft": "Gas venstre",
+        "throttleRight": "Gas højre",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-protokol",

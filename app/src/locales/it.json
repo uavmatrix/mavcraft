@@ -1673,7 +1673,20 @@
       "stop": "Ferma tutti",
       "notMultirotor": "Il test motori qui usa la disposizione dei multirotori, quindi vale solo per copter e QuadPlane. Su altri veicoli i numeri dei motori significano altro (su un rover il motore 1 è l'acceleratore).",
       "frameReboot": "Il telaio è cambiato e l'autopilota non si è ancora riavviato: riavvia prima, così il test fa girare i motori del nuovo telaio.",
-      "bootReboot": "{{params}} è cambiato e l'autopilota lo legge solo all'avvio: riavvia prima, poi prova i motori."
+      "bootReboot": "{{params}} è cambiato e l'autopilota lo legge solo all'avvio: riavvia prima, poi prova i motori.",
+      "ugvLead": "Aziona ogni uscita da sola per controllare cablaggio e verso. Il veicolo si arma da solo per il test e si disarma alla fine.",
+      "wheelsOff": "Ruote sollevate da terra",
+      "wheelsOffHelp": "Le ruote gireranno e lo sterzo si muoverà.",
+      "ugvHint": "Sotto 0 va indietro o sterza a sinistra.",
+      "ugvNone": "Nessuna uscita di motore o sterzo configurata. Assegna una funzione alle uscite in Configura › Uscite servo (Motore, Sterzo, Motore sinistro, Motore destro).",
+      "ugvRc": "Il test richiede una radio calibrata (Configura › Radiocomando).",
+      "ugv": {
+        "throttle": "Motore",
+        "steering": "Sterzo",
+        "throttleLeft": "Motore sinistro",
+        "throttleRight": "Motore destro",
+        "motor": "Motore {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protocollo ESC",

@@ -1642,7 +1642,20 @@
       "stop": "Pysäytä kaikki",
       "notMultirotor": "Tämä moottoritesti käyttää monikopterin moottoriasettelua, joten se on tarkoitettu vain koptereille ja QuadPlaneille. Muilla kulkuneuvoilla moottorinumeroilla on eri merkitys (maaajoneuvossa moottori 1 on kaasu).",
       "frameReboot": "Runko muuttui eikä autopilottia ole vielä käynnistetty uudelleen: käynnistä ensin uudelleen, jotta testi pyörittää uuden rungon moottoreita.",
-      "bootReboot": "{{params}} muuttui, ja autopilotti lukee sen vasta käynnistyessään: käynnistä ensin uudelleen ja testaa sitten moottorit."
+      "bootReboot": "{{params}} muuttui, ja autopilotti lukee sen vasta käynnistyessään: käynnistä ensin uudelleen ja testaa sitten moottorit.",
+      "ugvLead": "Aja jokaista lähtöä erikseen ja tarkista johdotus ja suunta. Ajoneuvo virittää itsensä testiä varten ja purkaa virityksen, kun testi loppuu.",
+      "wheelsOff": "Pyörät irti maasta",
+      "wheelsOffHelp": "Pyörät pyörivät ja ohjaus liikkuu.",
+      "ugvHint": "Alle 0 ajaa taaksepäin tai kääntää vasemmalle.",
+      "ugvNone": "Kaasu- tai ohjauslähtöä ei ole asetettu. Anna lähdöille toiminto kohdassa Setup › Servolähdöt (Kaasu, Ohjaus, Kaasu vasen, Kaasu oikea).",
+      "ugvRc": "Testi vaatii kalibroidun radion (Setup › Radio).",
+      "ugv": {
+        "throttle": "Kaasu",
+        "steering": "Ohjaus",
+        "throttleLeft": "Kaasu vasen",
+        "throttleRight": "Kaasu oikea",
+        "motor": "Moottori {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-protokolla",

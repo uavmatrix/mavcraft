@@ -1642,7 +1642,20 @@
       "stop": "Itigil lahat",
       "notMultirotor": "Ang motor test dito ay gumagamit ng layout ng multicopter motor, kaya para lang ito sa copter at QuadPlane. Sa ibang sasakyan, iba ang kahulugan ng mga numero ng motor (sa rover, ang motor 1 ay throttle).",
       "frameReboot": "Nagbago ang frame at hindi pa nare-reboot ang autopilot: mag-reboot muna para paikutin ng test ang mga motor ng bagong frame.",
-      "bootReboot": "Nagbago ang {{params}} at binabasa ito ng autopilot kapag nagsimula lang: mag-reboot muna, saka subukan ang mga motor."
+      "bootReboot": "Nagbago ang {{params}} at binabasa ito ng autopilot kapag nagsimula lang: mag-reboot muna, saka subukan ang mga motor.",
+      "ugvLead": "Patakbuhin ang bawat output nang mag-isa para suriin ang wiring at direksyon. Kusang mag-a-arm ang sasakyan para sa test at magdi-disarm kapag tapos na.",
+      "wheelsOff": "Nakaangat ang mga gulong sa lupa",
+      "wheelsOffHelp": "Iikot ang mga gulong at gagalaw ang steering.",
+      "ugvHint": "Kapag mas mababa sa 0, paatras ito o liliko pakaliwa.",
+      "ugvNone": "Walang naka-set up na output para sa throttle o steering. Bigyan ng function ang mga output sa Setup › Servo outputs (Throttle, Steering, Throttle sa kaliwa, Throttle sa kanan).",
+      "ugvRc": "Kailangan ng test ang naka-calibrate na radyo (Setup › Radyo).",
+      "ugv": {
+        "throttle": "Throttle",
+        "steering": "Steering",
+        "throttleLeft": "Throttle sa kaliwa",
+        "throttleRight": "Throttle sa kanan",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC protocol",

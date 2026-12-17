@@ -1673,7 +1673,20 @@
       "stop": "Tout arrêter",
       "notMultirotor": "Le test moteurs utilise ici la disposition multirotor, il ne concerne donc que les copters et les QuadPlanes. Sur les autres véhicules, les numéros de moteurs ont une autre signification (sur un rover, le moteur 1 est la propulsion).",
       "frameReboot": "Le châssis a changé et l'autopilote n'a pas encore redémarré : redémarrez d'abord pour que le test fasse tourner les moteurs du nouveau châssis.",
-      "bootReboot": "{{params}} a changé et l'autopilote ne le lit qu'au démarrage : redémarrez d'abord, puis testez les moteurs."
+      "bootReboot": "{{params}} a changé et l'autopilote ne le lit qu'au démarrage : redémarrez d'abord, puis testez les moteurs.",
+      "ugvLead": "Actionnez chaque sortie seule pour vérifier le câblage et le sens. Le véhicule s'arme de lui-même pour le test et se désarme à la fin.",
+      "wheelsOff": "Roues décollées du sol",
+      "wheelsOffHelp": "Les roues vont tourner et la direction va bouger.",
+      "ugvHint": "En dessous de 0, recule ou braque à gauche.",
+      "ugvNone": "Aucune sortie de gaz ou de direction n'est configurée. Donnez une fonction aux sorties dans Configuration › Sorties servo (Gaz, Direction, Gaz gauche, Gaz droite).",
+      "ugvRc": "Le test demande une radio calibrée (Configuration › Radio).",
+      "ugv": {
+        "throttle": "Gaz",
+        "steering": "Direction",
+        "throttleLeft": "Gaz gauche",
+        "throttleRight": "Gaz droite",
+        "motor": "Moteur {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protocole ESC",

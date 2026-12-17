@@ -1703,7 +1703,20 @@
       "stop": "Zastavit vše",
       "notMultirotor": "Test motorů zde používá rozložení motorů multikoptér, proto je určen jen pro kopter a QuadPlane. U jiných vozidel čísla motorů znamenají něco jiného (u roveru je motor 1 plyn).",
       "frameReboot": "Rám se změnil a autopilot ještě nebyl restartován: nejdřív restartujte, aby test točil motory nového rámu.",
-      "bootReboot": "{{params}} se změnily a autopilot je načte až při startu: nejprve restartujte, pak otestujte motory."
+      "bootReboot": "{{params}} se změnily a autopilot je načte až při startu: nejprve restartujte, pak otestujte motory.",
+      "ugvLead": "Spusťte každý výstup zvlášť a zkontrolujte zapojení a směr. Vozidlo se pro test samo odjistí a po jeho skončení zase zajistí.",
+      "wheelsOff": "Kola nad zemí",
+      "wheelsOffHelp": "Kola se budou točit a řízení se bude hýbat.",
+      "ugvHint": "Pod 0 jede dozadu, nebo zatáčí doleva.",
+      "ugvNone": "Není nastaven žádný výstup plynu ani řízení. Přiřaďte výstupům funkci v Nastavení › Výstupy serv (Plyn, Řízení, Plyn vlevo, Plyn vpravo).",
+      "ugvRc": "Test vyžaduje zkalibrovanou vysílačku (Nastavení › Rádio).",
+      "ugv": {
+        "throttle": "Plyn",
+        "steering": "Řízení",
+        "throttleLeft": "Plyn vlevo",
+        "throttleRight": "Plyn vpravo",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokol ESC",

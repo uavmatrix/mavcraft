@@ -1642,7 +1642,20 @@
       "stop": "Stop all",
       "notMultirotor": "Motor test here uses the multicopter motor layout, so it is only for copters and QuadPlanes. On other vehicles motor numbers mean other things (on a rover, motor 1 is the throttle).",
       "frameReboot": "The frame changed and the autopilot hasn't rebooted yet: reboot first, so the test spins the new frame's motors.",
-      "bootReboot": "{{params}} changed and the autopilot reads it only when it starts: reboot first, then test the motors."
+      "bootReboot": "{{params}} changed and the autopilot reads it only when it starts: reboot first, then test the motors.",
+      "ugvLead": "Drive each output on its own to check the wiring and direction. The vehicle arms itself for the test and disarms when it ends.",
+      "wheelsOff": "Wheels off the ground",
+      "wheelsOffHelp": "The wheels will turn and the steering will move.",
+      "ugvHint": "Below 0 runs backwards, or steers left.",
+      "ugvNone": "No throttle or steering output is set up. Give the outputs a function on Setup › Servo outputs (Throttle, Ground steering, Throttle left, Throttle right).",
+      "ugvRc": "The test needs a calibrated radio (Setup › Radio).",
+      "ugv": {
+        "throttle": "Throttle",
+        "steering": "Steering",
+        "throttleLeft": "Throttle left",
+        "throttleRight": "Throttle right",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC protocol",

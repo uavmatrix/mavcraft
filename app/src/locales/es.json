@@ -1673,7 +1673,20 @@
       "stop": "Detener todos",
       "notMultirotor": "La prueba de motores aquí usa la disposición de motores de multirrotor, así que solo sirve para copters y QuadPlanes. En otros vehículos los números de motor significan otra cosa (en un rover, el motor 1 es el acelerador).",
       "frameReboot": "El bastidor cambió y el autopiloto aún no se ha reiniciado: reinicia primero para que la prueba mueva los motores del nuevo bastidor.",
-      "bootReboot": "{{params}} cambió y el autopiloto lo lee solo al arrancar: reinicie primero y luego pruebe los motores."
+      "bootReboot": "{{params}} cambió y el autopiloto lo lee solo al arrancar: reinicie primero y luego pruebe los motores.",
+      "ugvLead": "Mueve cada salida por separado para comprobar el cableado y el sentido. El vehículo se arma solo para la prueba y se desarma al terminar.",
+      "wheelsOff": "Ruedas sin tocar el suelo",
+      "wheelsOffHelp": "Las ruedas girarán y la dirección se moverá.",
+      "ugvHint": "Por debajo de 0 va hacia atrás o gira a la izquierda.",
+      "ugvNone": "No hay ninguna salida de acelerador ni de dirección configurada. Asigna una función a las salidas en Configurar › Salidas de servo (Acelerador, Dirección, Acelerador izquierdo, Acelerador derecho).",
+      "ugvRc": "La prueba necesita una radio calibrada (Configurar › Radiocontrol).",
+      "ugv": {
+        "throttle": "Acelerador",
+        "steering": "Dirección",
+        "throttleLeft": "Acelerador izquierdo",
+        "throttleRight": "Acelerador derecho",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protocolo ESC",
