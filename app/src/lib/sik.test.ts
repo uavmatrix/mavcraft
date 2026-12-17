@@ -82,6 +82,7 @@ describe("sik page logic", () => {
   it("formats values", () => {
     expect(formatValue("MIN_FREQ", 915000).text).toBe("915.000");
     expect(formatValue("SERIAL_SPEED", 57).text).toBe("57600");
+    expect(formatValue("AIR_SPEED", 64).text).toBe("64 kbps");
     expect(formatValue("MAVLINK", 0).key).toBe("sik.mavlink.raw");
     expect(formatValue("ENCRYPTION_LEVEL", 1).text).toBe("AES-128");
     expect(serialBaud(115)).toBe(115200);
