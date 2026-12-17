@@ -492,7 +492,7 @@ function Cards({ files }: { files: LibraryFile[] }) {
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
             {g.files.map((f) => (
               <div key={f.path} ref={visible(f.path)}>
-                <Card f={f} s={summaries[f.path]} live={f.path === rec.path ? rec.bytes : undefined} />
+                <Card f={f} s={summaries[f.path]} live={f.path === rec.path ? rec : undefined} />
               </div>
             ))}
           </div>
@@ -502,11 +502,12 @@ function Cards({ files }: { files: LibraryFile[] }) {
   );
 }
 
-/** `live`: the log is being recorded, with this many bytes written so far. */
-function Card({ f, s, live }: { f: LibraryFile; s: LogSummary | null | false | undefined; live?: number }) {
+/** `live`: the log is being recorded (bytes written so far, start time). */
+function Card({ f, s, live }: { f: LibraryFile; s: LogSummary | null | false | undefined; live?: { bytes: number; start: number } }) {
   const { t } = useTranslation();
   const d = s ? trackPath(s.track, 400, 120) : "";
-  const len = s && s.flight_s > 0 ? s.flight_s : s ? s.duration_s : f.duration_s;
+  const len =
+    live?.start ? (Date.now() * 1000 - live.start) / 1e6 : s && s.flight_s > 0 ? s.flight_s : s ? s.duration_s : f.duration_s;
   return (
     <div className="rounded-lg border border-line bg-panel overflow-hidden flex flex-col" onDoubleClick={() => void review(f.path)}>
       <div className="relative h-[120px] bg-[#18211d]">
@@ -553,7 +554,7 @@ function Card({ f, s, live }: { f: LibraryFile; s: LogSummary | null | false | u
             {f.name}
           </span>
           <span className="flex-1" />
-          <span className="num text-dim text-[10.5px]">{fmtSize(live !== undefined ? Math.max(f.size, live) : f.size)}</span>
+          <span className="num text-dim text-[10.5px]">{fmtSize(live !== undefined ? Math.max(f.size, live.bytes) : f.size)}</span>
         </div>
         <div className="flex items-center">
           <Actions f={f} compact />
