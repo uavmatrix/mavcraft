@@ -2622,7 +2622,7 @@
     "hudOutTip": "HUD đang ở cửa sổ riêng. Nhấn để đưa về đây.",
     "hudWindowLost": "Cửa sổ HUD ngừng phản hồi nên HUD đã quay lại cửa sổ chính.",
     "closeWindow": "Đóng cửa sổ này",
-    "foundCount": "Tìm thấy {{n}} camera, chưa hiển thị. Nhấp để hiện",
+    "foundCount_other": "Tìm thấy {{count}} camera, chưa hiển thị. Nhấp để hiện",
     "minimize": "Thu nhỏ",
     "restore": "Khôi phục",
     "chipHud": "HUD",

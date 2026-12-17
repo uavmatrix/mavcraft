@@ -2620,7 +2620,7 @@
     "hudOutTip": "HUD 在独立窗口中。点击将其移回此处。",
     "hudWindowLost": "HUD 窗口无响应，HUD 已回到主窗口。",
     "closeWindow": "关闭此窗口",
-    "foundCount": "找到 {{n}} 个相机，但不在屏幕上。点击显示",
+    "foundCount_other": "找到 {{count}} 个相机，但不在屏幕上。点击显示",
     "minimize": "最小化",
     "restore": "还原",
     "chipHud": "HUD",

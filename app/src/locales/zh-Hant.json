@@ -2620,7 +2620,7 @@
     "hudOutTip": "HUD 在獨立視窗中。按一下將其移回此處。",
     "hudWindowLost": "HUD 視窗沒有回應，HUD 已回到主視窗。",
     "closeWindow": "關閉此視窗",
-    "foundCount": "找到 {{n}} 個攝影機，但不在畫面上。點擊即可顯示",
+    "foundCount_other": "找到 {{count}} 個攝影機，但不在畫面上。點擊即可顯示",
     "minimize": "最小化",
     "restore": "還原",
     "chipHud": "HUD",
