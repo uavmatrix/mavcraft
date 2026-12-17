@@ -21,7 +21,7 @@ import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 import { UavcastConnect, UavlinkLabel } from "./UavcastLink";
 import { isMspLink, linkTransport, MSP_PREFIX } from "../lib/linkLabel";
-import { ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
+import { activeFilter, ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
 import { forgetLoadedFleet } from "../lib/savedFleets";
@@ -86,7 +86,10 @@ function StatusCard() {
     );
   }
   const shown = links.length ? links : s.linkUrl ? [s.linkUrl] : [];
-  const rows = shown.filter((u) => linkMatches(filter, u, vehicles.filter((v) => v.link === u), linkText(u)));
+  // With fewer links the box goes away, and so does what was typed in it.
+  const q = activeFilter(filter, shown.length);
+  if (filter && !q) setFilter("");
+  const rows = shown.filter((u) => linkMatches(q, u, vehicles.filter((v) => v.link === u), linkText(u)));
   return (
     <div className="m-3 rounded-md border border-line bg-raised/40 overflow-hidden border-s-2 border-l-primary">
       <ConnectionSummary links={shown} />
@@ -97,7 +100,7 @@ function StatusCard() {
           {rows.map((u) => (
             <ConnectionRow key={u} url={u} removable={shown.length > 1} />
           ))}
-          {filter && !rows.length && <p className="px-3 py-2 text-[10.5px] text-dim">{t("connections.noMatch")}</p>}
+          {q && !rows.length && <p className="px-3 py-2 text-[10.5px] text-dim">{t("connections.noMatch")}</p>}
         </>
       )}
     </div>

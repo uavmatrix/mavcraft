@@ -4,6 +4,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined), C
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 import {
+  headingTapeW,
   addValue,
   cleanLayout,
   defaultBoxes,
@@ -269,5 +270,17 @@ describe("arm state gap in the pitch ladder", () => {
     // Pick the rung's y so its line passes through the box centre when turned.
     const yy = xAt * Math.sin(roll) + y * Math.cos(roll);
     expect(rungHits(280, 188, roll, yy, 400, 0.5, small)).toBe(true);
+  });
+});
+
+describe("heading tape width", () => {
+  it("leaves room for the mode and clock lines in a narrow HUD", () => {
+    // 560 x 360 design: 150 px kept on each side.
+    expect(headingTapeW(560, 1)).toBe(260);
+    // A wide HUD keeps the full tape.
+    expect(headingTapeW(1000, 1)).toBe(360);
+    expect(headingTapeW(1120, 2)).toBe(520);
+    // Never shorter than 120 px.
+    expect(headingTapeW(300, 1)).toBe(120);
   });
 });

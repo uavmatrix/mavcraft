@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { core, type Px4CalKind } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
-import { PX4_CAL_IDLE, PX4_SIDES, px4CalBusy, SIDE_POSE, startPx4CalBridge, usePx4Cal, type Px4Side } from "../../../lib/px4";
+import { PX4_CAL_IDLE, PX4_SIDES, px4CalBusy, SIDE_POSE, startPx4CalBridge, usePx4Cal, newPx4CalAttempt, watchPx4CalStart, type Px4Side } from "../../../lib/px4";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Pose3D } from "../AccelPage";
 import { Lead } from "../common";
@@ -15,6 +15,7 @@ import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { OrientationPicker } from "../../../components/BoardOrientation";
 import { cancelCalibration, useCalEscape } from "../../../lib/calCancel";
 import { beginOnVehicle, releaseVehicle } from "../../../lib/setupVehicle";
+import { fixedYawDeg } from "../../../lib/calibration";
 
 /** Cancel for a running PX4 calibration, with its Esc hint. */
 function CancelCal({ className = "" }: { className?: string }) {
@@ -37,16 +38,21 @@ function usePx4CalEscape() {
 
 /** Start a PX4 calibration and track it in `usePx4Cal`. */
 export function useStartPx4Cal() {
+  const { t } = useTranslation();
   const set = usePx4Cal((s) => s.set);
   useEffect(startPx4CalBridge, []);
   return async (kind: Px4CalKind) => {
     if (!(await beginOnVehicle("px4Cal"))) return;
+    const attempt = newPx4CalAttempt();
     set({ ...PX4_CAL_IDLE, status: "starting", sensor: kind });
     const ok = await run(core.px4CalStart(kind));
     if (ok === undefined) {
       set({ ...PX4_CAL_IDLE });
       releaseVehicle("px4Cal");
+      return;
     }
+    // Accepted but never started (busy commander, no such sensor): don't stay "Starting…".
+    watchPx4CalStart(attempt, () => useApp.getState().toast("error", t("setup.accel.noStart")));
   };
 }
 
@@ -73,19 +79,6 @@ function SideCal({ kind }: { kind: "accel" | "mag" }) {
   const running = busy && mine;
   const otherBusy = busy && !mine;
   const next: Px4Side = cal.current ?? (PX4_SIDES.find((s) => !cal.done.includes(s)) as Px4Side) ?? "down";
-
-  // No answer within 5 s: the vehicle didn't start.
-  useEffect(() => {
-    if (cal.status !== "starting") return;
-    const id = setTimeout(() => {
-      const c = usePx4Cal.getState().cal;
-      if (c.status === "starting") {
-        usePx4Cal.getState().set({ ...PX4_CAL_IDLE });
-        useApp.getState().toast("error", t("setup.accel.noStart"));
-      }
-    }, 5000);
-    return () => clearTimeout(id);
-  }, [cal.status, t]);
 
   const status = mine ? cal.status : "idle";
   return (
@@ -235,7 +228,8 @@ export function Px4CompassPage() {
   usePx4MetaLoaded();
   const params = useApp((s) => s.params);
   const armed = useVehicle((v) => v.armed, false);
-  const [yaw, setYaw] = useState(0);
+  // Text, not a number: an empty field must not be sent as heading 0 (north).
+  const [yaw, setYaw] = useState("");
   const [busy, setBusy] = useState(false);
   usePx4CalEscape();
   const mags = [0, 1, 2, 3].filter((i) => (params[`CAL_MAG${i}_ID`]?.value ?? 0) !== 0);
@@ -264,14 +258,16 @@ export function Px4CompassPage() {
       <SectionTitle>{t("setup.compass.large")}</SectionTitle>
       <Lead>{t("setup.px4.cal.fixedYawHelp")}</Lead>
       <div className="px-3 flex items-center gap-2">
-        <input className="input h-7 w-[80px] num text-end" type="number" min={0} max={359} value={yaw} onChange={(e) => setYaw(Number(e.target.value))} />
+        <input className="input h-7 w-[80px] num text-end" inputMode="decimal" placeholder="0–359" value={yaw} onChange={(e) => setYaw(e.target.value)} />
         <span className="text-xs text-dim">°</span>
         <button
           className="btn"
           disabled={armed || busy}
           onClick={async () => {
+            const v = fixedYawDeg(yaw);
+            if (v === null) return useApp.getState().toast("warn", t("setup.compass.yawRange"));
             setBusy(true);
-            await run(core.magCalFixedYaw(yaw), "setup.compass.fixedDone");
+            await run(core.magCalFixedYaw(v), "setup.compass.fixedDone");
             setBusy(false);
           }}
         >
