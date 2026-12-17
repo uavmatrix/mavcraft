@@ -42,7 +42,10 @@ pub struct H264Depacketizer {
     nals: Vec<Vec<u8>>,
     fu: Option<Vec<u8>>,
     ts: Option<u32>,
-    first_ts: Option<u32>,
+    /// The RTP timestamp of the last frame sent, and its time in 90 kHz ticks
+    /// since the first frame (signed: a frame shown before the first one, such
+    /// as a B-frame sent after its keyframe, comes out negative, not 13 h on).
+    last_ts: Option<(u32, i64)>,
     last_seq: Option<u16>,
     damaged: bool,
     waiting_for_key: bool,
@@ -303,13 +306,25 @@ impl H264Depacketizer {
             data.extend_from_slice(&(n.len() as u32).to_be_bytes());
             data.extend_from_slice(n);
         }
-        let first = *self.first_ts.get_or_insert(ts);
-        let timestamp_us = (ts.wrapping_sub(first) as i64) * 1_000_000 / 90_000;
+        let ticks = frame_ticks(self.last_ts, ts);
+        self.last_ts = Some((ts, ticks));
+        let timestamp_us = ticks * 1_000_000 / 90_000;
         out.push(VideoEvent::Frame {
             key,
             timestamp_us,
             data,
         });
+    }
+}
+
+/// 90 kHz ticks since the first frame for a frame stamped `ts`, given the last
+/// frame's stamp and ticks. Steps are taken as signed, so a frame stamped a
+/// little before the last one (reordered, or a B-frame) goes back a little,
+/// and the 32-bit stamp wrapping round (every 13 h) keeps counting up.
+fn frame_ticks(last: Option<(u32, i64)>, ts: u32) -> i64 {
+    match last {
+        None => 0,
+        Some((last_ts, ticks)) => ticks + i64::from(ts.wrapping_sub(last_ts) as i32),
     }
 }
 
@@ -947,6 +962,28 @@ mod tests {
         ev.iter()
             .filter(|e| matches!(e, VideoEvent::Frame { .. }))
             .count()
+    }
+
+    #[test]
+    fn frames_before_the_first_get_small_negative_times() {
+        let mut d = playing(); // a keyframe at 1000
+        let at = |ev: Vec<VideoEvent>| match ev.as_slice() {
+            [VideoEvent::Frame { timestamp_us, .. }] => *timestamp_us,
+            _ => panic!("one frame"),
+        };
+        // A B-frame shown 1/30 s before the keyframe it follows.
+        assert_eq!(
+            at(d.push(&rtp(3, 1000u32.wrapping_sub(3000), true, &[0x41, 1]))),
+            -33_333
+        );
+        assert_eq!(at(d.push(&rtp(4, 1000 + 3000, true, &[0x41, 2]))), 33_333);
+    }
+
+    #[test]
+    fn frame_times_count_on_past_the_stamp_wrapping() {
+        assert_eq!(frame_ticks(None, 7), 0);
+        assert_eq!(frame_ticks(Some((u32::MAX - 999, 50)), 2000), 50 + 3000);
+        assert_eq!(frame_ticks(Some((10, 0)), u32::MAX - 2989), -3000);
     }
 
     #[test]
