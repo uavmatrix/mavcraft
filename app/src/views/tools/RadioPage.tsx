@@ -335,14 +335,12 @@ function Editor({ name, spec, value, changed, warn, max, freq, onChange }: { nam
     const values = spec.values.includes(value) ? spec.values : [...spec.values, value].sort((a, b) => a - b);
     return (
       <select className={cls} value={value} onChange={(e) => onChange(Number(e.target.value))}>
-        {values.map((v) => {
-          const f = formatValue(name, v);
-          return (
+        {values.map((v) => (
             <option key={v} value={v}>
-              {f.key ? t(f.key) : f.text}
+              {/* The per-radio serial speed box is too narrow for "baud"; 57600 reads as baud anyway. */}
+              {fmt(t, name, v, spec, name !== "SERIAL_SPEED")}
             </option>
-          );
-        })}
+          ))}
       </select>
     );
   }
@@ -526,7 +524,7 @@ function OpenView({ error, setError }: { error: string | null; setError: (e: str
       {rows.length > 0 && !st.reviewing && (
         <div className="shrink-0 border-t border-line bg-panel px-4 h-12 flex items-center gap-3">
           <span className="text-[12px] truncate">
-            <b className="text-primary">{t("sik.changes", { count: rows.length })}</b> <span className="text-dim">· {rows.slice(0, 2).map((x) => rowSummary(t, x)).join(" · ")}</span>
+            <b className="text-primary">{t("sik.changes", { count: rows.length })}</b> <span className="text-dim">· {rows.slice(0, 2).map((x) => rowSummary(t, x, r.specs[x.name])).join(" · ")}</span>
           </span>
           <button className="btn btn-ghost h-7 text-[12px] ms-auto" onClick={() => setDraft(emptyDraft())}>
             <RotateCcw size={12} />
@@ -552,14 +550,18 @@ function OpenView({ error, setError }: { error: string | null; setError: (e: str
   );
 }
 
-function fmt(t: TFunction, name: string, v: number): string {
+/** A value as the editors show it: On/Off for switches, numbers with their unit ("64 kbps"). */
+function fmt(t: TFunction, name: string, v: number, spec?: Spec, withUnit = true): string {
+  if (spec?.kind === "bool") return t(v ? "sik.on" : "sik.off");
   const f = formatValue(name, v);
-  return f.key ? t(f.key) : f.text;
+  if (f.key) return t(f.key);
+  const unit = withUnit ? unitOf(name, spec) : "";
+  return unit ? `${f.text} ${unit}` : f.text;
 }
 
-function rowSummary(t: TFunction, x: ReviewRow): string {
+function rowSummary(t: TFunction, x: ReviewRow, spec?: Spec): string {
   if (x.name === "KEY") return t("sik.key");
-  return `${label(t, x.name)} ${fmt(t, x.name, x.from)} → ${fmt(t, x.name, x.to)}`;
+  return `${label(t, x.name)} ${fmt(t, x.name, x.from, spec)} → ${fmt(t, x.name, x.to, spec)}`;
 }
 
 // ---------------------------------------------------------------- review
@@ -611,10 +613,10 @@ function ReviewPanel({ rows, setError }: { rows: ReviewRow[]; setError: (e: stri
             <span className="flex-1 min-w-0 truncate">{x.name === "KEY" ? t("sik.key") : label(t, x.name)}</span>
             {x.name !== "KEY" && (
               <>
-                <span className="num text-dim line-through">{fmt(t, x.name, x.from)}</span>
-                {x.fromAir !== undefined && <span className="num text-dim line-through">/{fmt(t, x.name, x.fromAir)}</span>}
+                <span className="num text-dim line-through">{fmt(t, x.name, x.from, r.specs[x.name])}</span>
+                {x.fromAir !== undefined && <span className="num text-dim line-through">/{fmt(t, x.name, x.fromAir, r.specs[x.name])}</span>}
                 <ChevronRight size={12} className="text-dim" />
-                <span className="num text-primary">{fmt(t, x.name, x.to)}</span>
+                <span className="num text-primary">{fmt(t, x.name, x.to, r.specs[x.name])}</span>
               </>
             )}
             <span className="text-[10px] px-1 rounded bg-raised text-muted w-12 text-center shrink-0">{t(`sik.side.${x.side}`)}</span>
