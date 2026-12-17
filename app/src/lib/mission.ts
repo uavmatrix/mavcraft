@@ -23,6 +23,26 @@ export function isNavWithPosition(it: MissionItem) {
   return pos && it.frame !== FRAME_MISSION && (it.x !== 0 || it.y !== 0);
 }
 
+/**
+ * A ground or surface vehicle that ignores waypoint altitude: ArduPilot (and PX4)
+ * Rover and boats drive every waypoint at the height of the ground or water, so
+ * the planner gives no height, gradient or climb time. A Sub is not one: its
+ * altitude is depth.
+ */
+export function ignoresAltitude(firmware: string | null | undefined, vehicleClass: string | null | undefined): boolean {
+  return (firmware === "ardupilot" || firmware === "px4") && (vehicleClass === "rover" || vehicleClass === "boat");
+}
+
+/** The altitude new waypoints get: the planner's default, or 0 on a vehicle that ignores it. */
+export function newWaypointAlt(defaultAlt: number, firmware: string | null | undefined, vehicleClass: string | null | undefined): number {
+  return ignoresAltitude(firmware, vehicleClass) ? 0 : defaultAlt;
+}
+
+/** A new waypoint as the vehicle will fly it: at 0 on a rover or boat, whatever height the row before it has. */
+export function surfaceAlt(wp: MissionItem, firmware: string | null | undefined, vehicleClass: string | null | undefined): MissionItem {
+  return ignoresAltitude(firmware, vehicleClass) ? { ...wp, z: 0 } : wp;
+}
+
 /** True if the command uses the altitude column. */
 export function usesAlt(it: MissionItem) {
   const def = commandDef(it.command);
@@ -106,9 +126,11 @@ export function heightAboveHome(it: MissionItem, homeAlt?: number) {
  * Per-row distance, gradient, bearing and ETA, like a ground station's waypoint
  * grid. `speed` is the cruise speed in m/s; DO_CHANGE_SPEED rows change it.
  * `rates` are the climb and descent rates in m/s (the vehicle's, when known).
+ * `surface`: a vehicle that ignores altitude (ignoresAltitude): no gradient and
+ * no climb or descent time.
  */
-export function legs(items: MissionItem[], speed: number, rates: { up: number; down: number } = { up: 2.5, down: 2.5 }): Leg[] {
-  const vz = (dz: number) => (dz >= 0 ? dz / rates.up : -dz / rates.down);
+export function legs(items: MissionItem[], speed: number, rates: { up: number; down: number } = { up: 2.5, down: 2.5 }, surface = false): Leg[] {
+  const vz = (dz: number) => (surface ? 0 : dz >= 0 ? dz / rates.up : -dz / rates.down);
   let prev: MissionItem | null = null;
   let prevAlt = 0;
   // Rows in different frames compare by their height above home: a sea-level
@@ -135,7 +157,7 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
         const d = distanceM(prev.x, prev.y, it.x, it.y);
         out.dist = d;
         out.az = d > 0.5 ? bearingDeg(prev.x, prev.y, it.x, it.y) : null;
-        out.grad = d > 0.5 ? ((h(it) - prevAlt) / d) * 100 : null;
+        out.grad = d > 0.5 && !surface ? ((h(it) - prevAlt) / d) * 100 : null;
         t += Math.max(d / v, vz(h(it) - prevAlt));
       }
       prev = it;
@@ -214,8 +236,10 @@ export function waypointAfter(items: MissionItem[], i: number, alt: number, fram
 
 export function fmtDuration(s: number | null): string {
   if (s === null || !isFinite(s)) return "";
-  const m = Math.floor(s / 60);
-  const ss = Math.round(s % 60);
+  // Round first: 59.6 s is 1:00, not 0:60.
+  const r = Math.round(s);
+  const m = Math.floor(r / 60);
+  const ss = r % 60;
   return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(ss).padStart(2, "0")}` : `${m}:${String(ss).padStart(2, "0")}`;
 }
 

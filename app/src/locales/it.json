@@ -6074,7 +6074,8 @@
       "rtl": "Ritorno e atterraggio",
       "land": "Atterraggio",
       "loiter": "Orbita",
-      "air": "In aria"
+      "air": "In aria",
+      "stop": "Si ferma e resta in posizione"
     },
     "rates": "Salita / discesa",
     "defaults": "Predefiniti",

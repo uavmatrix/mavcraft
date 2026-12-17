@@ -6074,7 +6074,8 @@
       "rtl": "Retornar e pousar",
       "land": "Pouso",
       "loiter": "Loiter",
-      "air": "No ar"
+      "air": "No ar",
+      "stop": "Para e aguarda"
     },
     "rates": "Subida / descida",
     "defaults": "Padrões",

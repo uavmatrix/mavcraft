@@ -6017,7 +6017,8 @@
       "rtl": "Dön ve in",
       "land": "İniş",
       "loiter": "Loiter",
-      "air": "Havada"
+      "air": "Havada",
+      "stop": "Durur ve bekler"
     },
     "rates": "Tırmanma / alçalma",
     "defaults": "Varsayılanlar",

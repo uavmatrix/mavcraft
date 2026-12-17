@@ -294,6 +294,11 @@ export interface StatsOptions {
   groundAt?: (seq: number) => number | null;
   /** Filled in with the flight as a timeline (see Track). */
   track?: Track;
+  /**
+   * A rover or boat (lib/mission.ts ignoresAltitude): it drives every row at the
+   * height of the ground or water, so no climb, descent or return height.
+   */
+  surface?: boolean;
 }
 
 /**
@@ -306,7 +311,8 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
   if (!home || !items.slice(1).some((it) => isNavWithPosition(it) || it.command === CMD.NAV_TAKEOFF || it.command === NAV_VTOL_TAKEOFF)) return null;
   const homeOk = home.x !== 0 || home.y !== 0;
   const time = { total: 0, cruise: 0, climb: 0, descent: 0, hold: 0, ret: 0 };
-  const out: MissionStats = { time, distance: 0, returnDistance: 0, maxFromHome: 0, maxAlt: opt.startAlt ?? 0, photos: 0, end: "air", endless: false, open: false, terrainGuessed: false };
+  const startAlt = opt.surface ? 0 : (opt.startAlt ?? 0);
+  const out: MissionStats = { time, distance: 0, returnDistance: 0, maxFromHome: 0, maxAlt: startAlt, photos: 0, end: "air", endless: false, open: false, terrainGuessed: false };
   const { order, endless } = flightOrder(items);
   out.endless = endless;
   const track = opt.track;
@@ -322,7 +328,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
 
   let lat = homeOk ? home.x : NaN;
   let lon = homeOk ? home.y : NaN;
-  let alt = opt.startAlt ?? 0;
+  let alt = startAlt;
   let v = m.cruise > 0 ? m.cruise : DEFAULT_MODEL.cruise;
   // DO_CHANGE_SPEED can change the climb and descent rates too.
   let up = m.up;
@@ -349,6 +355,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
   const shot = (at: number) => track?.shots.push(at);
 
   const rel = (it: MissionItem) => {
+    if (opt.surface) return 0;
     if (ABSOLUTE_FRAMES.has(it.frame)) return it.z - home.z;
     if (TERRAIN_FRAMES.has(it.frame)) {
       const g = opt.groundAt?.(it.seq) ?? null;
@@ -517,7 +524,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         out.end = m.fixedWing ? "loiter" : "rtl";
         if (!homeOk) break;
         stop();
-        if (m.rtlAlt !== null && alt < m.rtlAlt) vertical(m.rtlAlt, "ret");
+        if (!opt.surface && m.rtlAlt !== null && alt < m.rtlAlt) vertical(m.rtlAlt, "ret");
         legTo(home.x, home.y, alt, m.rtlSpeed ?? v, true);
         stop("ret");
         if (!m.fixedWing) {

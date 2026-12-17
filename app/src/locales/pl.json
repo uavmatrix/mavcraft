@@ -6131,7 +6131,8 @@
       "rtl": "Powrót i lądowanie",
       "land": "Lądowanie",
       "loiter": "Krążenie",
-      "air": "W powietrzu"
+      "air": "W powietrzu",
+      "stop": "Zatrzymuje się i czeka"
     },
     "rates": "Wznoszenie / opadanie",
     "defaults": "Domyślne",

@@ -5992,7 +5992,8 @@
       "rtl": "Kembali dan mendarat",
       "land": "Pendaratan",
       "loiter": "Loiter",
-      "air": "Di udara"
+      "air": "Di udara",
+      "stop": "Berhenti dan kekal"
     },
     "rates": "Naik / turun",
     "defaults": "Lalai",

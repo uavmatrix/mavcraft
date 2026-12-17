@@ -6074,7 +6074,8 @@
       "rtl": "Retour et atterrissage",
       "land": "Atterrissage",
       "loiter": "Attente",
-      "air": "En vol"
+      "air": "En vol",
+      "stop": "S'arrête et attend"
     },
     "rates": "Montée / descente",
     "defaults": "Valeurs par défaut",

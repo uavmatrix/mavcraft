@@ -6074,7 +6074,8 @@
       "rtl": "Regresar y aterrizar",
       "land": "Aterrizaje",
       "loiter": "Loiter",
-      "air": "En el aire"
+      "air": "En el aire",
+      "stop": "Se detiene y espera"
     },
     "rates": "Ascenso / descenso",
     "defaults": "Valores por defecto",

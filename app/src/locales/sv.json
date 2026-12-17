@@ -6015,7 +6015,8 @@
       "rtl": "Återvänd och landa",
       "land": "Landning",
       "loiter": "Loiter",
-      "air": "I luften"
+      "air": "I luften",
+      "stop": "Stannar och väntar"
     },
     "rates": "Stigning / sjunkning",
     "defaults": "Standard",

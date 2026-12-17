@@ -6017,7 +6017,8 @@
       "rtl": "Rückkehr und Landung",
       "land": "Landung",
       "loiter": "Loiter",
-      "air": "In der Luft"
+      "air": "In der Luft",
+      "stop": "Stoppt und hält"
     },
     "rates": "Steig- / Sinkrate",
     "defaults": "Standardwerte",

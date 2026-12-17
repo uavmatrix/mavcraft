@@ -56,6 +56,21 @@ describe("missionStats", () => {
     expect(s.maxAlt).toBe(20);
   });
 
+  it("gives a rover or boat no climb, descent or return height", () => {
+    const m = { ...plain, rtlAlt: 30 };
+    const plan = [home(), wp(100, 0, 30), wp(200, 0, 30), rtl()];
+    const s = missionStats(plan, m, { surface: true, startAlt: 10 })!;
+    // 200 m out and 200 m back at 10 m/s, nothing vertical.
+    expect(s.time.climb).toBe(0);
+    expect(s.time.descent).toBe(0);
+    expect(s.time.cruise).toBeCloseTo(20, 1);
+    expect(s.time.ret).toBeCloseTo(20, 1);
+    expect(s.time.total).toBeCloseTo(40, 1);
+    expect(s.maxAlt).toBe(0);
+    // The same plan for an aircraft climbs 30 m at 2 m/s first.
+    expect(missionStats(plan, m)!.time.climb).toBeGreaterThan(0);
+  });
+
   it("lets a long climb dominate a short leg", () => {
     const s = missionStats([home(), takeoff(10), wp(10, 0, 50)], plain)!;
     // 40 m at 2 m/s takes longer than 10 m at 10 m/s.
