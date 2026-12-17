@@ -50,6 +50,7 @@
   "rail": "KI-Assistent",
   "off": "Der Assistent ist aus.",
   "offHelp": "Schalten Sie ihn im Reiter Einstellungen ein und fügen Sie Ihren eigenen API-Schlüssel hinzu. Er liest und schlägt nur vor; er sendet nie etwas an die Flugsteuerung.",
+  "onlyReads": "Er liest und schlägt nur vor; er sendet nie etwas an die Flugsteuerung.",
   "openSettings": "Einstellungen öffnen",
   "needKey": "Fügen Sie im Reiter Einstellungen einen API-Schlüssel hinzu, um zu beginnen.",
   "needModel": "Gib im Tab Einstellungen den Modellnamen deines Servers ein, um zu starten.",

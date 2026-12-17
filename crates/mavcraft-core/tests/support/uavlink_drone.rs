@@ -1,5 +1,8 @@
 //! Shared by the direct link tests: a stand-in for the UAVcast drone service.
 
+// Each test uses some of these helpers.
+#![allow(dead_code)]
+
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::thread::sleep;
@@ -29,6 +32,17 @@ pub fn start_drone(
     rt: &tokio::runtime::Runtime,
     approve_after: Duration,
     hello: Arc<Mutex<Option<String>>>,
+) -> (String, SocketAddr, u16) {
+    start_drone_with(rt, approve_after, hello, false)
+}
+
+/// [`start_drone`], with `view_only`: once approved, this ground station may
+/// only watch, and the drone drops its MAVLink.
+pub fn start_drone_with(
+    rt: &tokio::runtime::Runtime,
+    approve_after: Duration,
+    hello: Arc<Mutex<Option<String>>>,
+    view_only: bool,
 ) -> (String, SocketAddr, u16) {
     rt.block_on(async move {
         let drone = Endpoint::builder(presets::Minimal)
@@ -64,7 +78,8 @@ pub fn start_drone(
                                     Some(String::from_utf8_lossy(&d[1..]).into())
                             }
                             Some(&CH_MAVLINK)
-                                if granted.load(std::sync::atomic::Ordering::SeqCst) =>
+                                if !view_only
+                                    && granted.load(std::sync::atomic::Ordering::SeqCst) =>
                             {
                                 let to = *sim_addr.lock().unwrap();
                                 if let Some(to) = to {
@@ -91,7 +106,7 @@ pub fn start_drone(
                     _ = tick.tick() => {
                         let ok = start.elapsed() >= approve_after;
                         granted.store(ok, std::sync::atomic::Ordering::SeqCst);
-                        let _ = conn.send_datagram([&[CH_CTRL, ok as u8, 0, 0][..], &654_321u32.to_le_bytes()].concat().into());
+                        let _ = conn.send_datagram([&[CH_CTRL, ok as u8, view_only as u8, 0][..], &654_321u32.to_le_bytes()].concat().into());
                         if ok {
                             let _ = conn.send_datagram([&[CH_VIDEO][..], b"rtp-cam-1"].concat().into());
                         }

@@ -35,6 +35,8 @@
       "hud": "Mostra/nascondi HUD",
       "swap": "Scambia mappa e video",
       "fullscreen": "Attiva o disattiva schermo intero",
+      "popFullscreen": "Finestra separata: schermo intero sì o no",
+      "popLeave": "Finestra separata: esci dallo schermo intero",
       "palette": "Palette dei comandi",
       "views": "Cambia vista",
       "close": "Chiudi pannello",
@@ -1641,7 +1643,9 @@
         "throttle": "Gas",
         "yaw": "Imbardata",
         "mode": "Modalità"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignora la radio finché non viene calibrata qui.",
+      "px4NoSticks": "PX4 ignora la radio finché almeno uno stick non ha un canale. Sceglili qui sotto."
     },
     "motors": {
       "title": "Test motori",
@@ -1846,7 +1850,9 @@
         "noCompass": "Nessuna bussola trovata.",
         "compassN": "Bussola {{n}}",
         "priority": "Priorità",
-        "fixedYawHelp": "Punta il veicolo verso una prua vera nota. Usa la posizione GPS e il modello magnetico mondiale."
+        "fixedYawHelp": "Punta il veicolo verso una prua vera nota. Usa la posizione GPS e il modello magnetico mondiale.",
+        "ended": "Il veicolo ha interrotto la calibrazione senza un risultato. Potrebbe essersi riavviato. Calibra di nuovo.",
+        "stuck": "Il veicolo ha rifiutato di interrompere la calibrazione e potrebbe essere bloccato. Se resta bloccato, spegnilo e riaccendilo."
       },
       "act": {
         "lead": "Controlla la posizione e il senso di rotazione di ogni motore. PX4 interrompe ogni test dopo due secondi.",
@@ -2949,6 +2955,7 @@
     "fw_armed": "Il veicolo è armato. Disarmalo prima di installare il firmware.",
     "armed": "Non mentre il veicolo è armato. Disarmalo prima.",
     "view_only": "Solo visualizzazione: questo dispositivo non modifica il veicolo. Chiedi al pilota.",
+    "drone_view_only": "Solo visione: il proprietario del drone consente a questo computer di guardare, non di controllare. Può dare l'accesso completo in UAVcast, in Stazioni di terra › Collegamento diretto.",
     "not_armed": "Arma prima il veicolo (scorri per armare), poi decolla.",
     "waiting_for_position": "Non armato: il veicolo non ha ancora una posizione GPS, quindi rifiuterebbe la missione. Attendi che la sua stima di posizione usi il GPS (un simulatore impiega circa 40 s dall'avvio).",
     "no_mission": "Non armato: il veicolo non contiene una missione. Scrivi prima il piano su di esso in Piano.",
@@ -3355,6 +3362,8 @@
       "status": "Stato",
       "saved": "Salvato",
       "failed": "Non riuscito",
+      "empty": "Vuoto",
+      "emptyHelp": "Il veicolo elenca questo log ma non contiene ancora dati, quindi non c’è nulla da scaricare.",
       "summary_one": "{{count}} registro · {{size}}",
       "summary_many": "{{count}} log · {{size}}",
       "summary_other": "{{count}} registri · {{size}}",

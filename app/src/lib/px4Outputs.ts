@@ -50,3 +50,14 @@ export function px4OutputList(params: Record<string, { value: number } | undefin
 export function pwmPrefix(group: string): string | null {
   return group === "MAIN" || group === "AUX" ? `PWM_${group}_` : null;
 }
+
+/** The PWM output timer groups the vehicle has (PWM_MAIN_TIMn, PWM_AUX_TIMn),
+ *  each setting the protocol of its outputs. n starts at 0, like PX4's. */
+export function px4TimerGroups(params: Record<string, { value: number } | undefined>): { group: "MAIN" | "AUX"; n: number }[] {
+  const out: { group: "MAIN" | "AUX"; n: number }[] = [];
+  for (const name of Object.keys(params)) {
+    const m = /^PWM_(MAIN|AUX)_TIM(\d+)$/.exec(name);
+    if (m && params[name] !== undefined) out.push({ group: m[1] as "MAIN" | "AUX", n: Number(m[2]) });
+  }
+  return out.sort((a, b) => (a.group === b.group ? a.n - b.n : a.group === "MAIN" ? -1 : 1));
+}

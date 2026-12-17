@@ -20,6 +20,7 @@ import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../l
 import { CMD, fmtDuration, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
+import { homeItem, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
@@ -1059,6 +1060,11 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
 
 function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean; onInsert: () => void }) {
   const { t } = useTranslation();
+  // A home row without a spot (planned with no drone): the plan uses the vehicle's home, so show that one.
+  const vHome = useApp((a) => (a.t?.has_home ? `${a.t.home_lat},${a.t.home_lon},${a.t.home_alt}` : ""));
+  const own = it.x !== 0 || it.y !== 0;
+  const [lat, lon, alt] = own ? [it.x, it.y, it.z] : vHome ? vHome.split(",").map(Number) : [NaN, NaN, NaN];
+  const shown = Number.isFinite(lat) && Number.isFinite(lon);
   return (
     <div
       className={`grid gap-1 px-2 py-1 items-center border-b border-line/50 text-xs text-muted ${blocked ? "bg-warn/10 shadow-[inset_0_0_0_1px_var(--warn)]" : ""}`}
@@ -1072,10 +1078,10 @@ function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean;
       <span />
       <span />
       <span />
-      <span className="num text-end">{it.x ? it.x.toFixed(7) : "—"}</span>
-      <span className="num text-end">{it.y ? it.y.toFixed(7) : "—"}</span>
-      <span className="num text-end">{it.z.toFixed(1)}</span>
-      <span>{t("plan.frame.absolute")}</span>
+      <span className="num text-end">{shown ? lat.toFixed(7) : "—"}</span>
+      <span className="num text-end">{shown ? lon.toFixed(7) : "—"}</span>
+      <span className="num text-end">{shown ? fmtNum("alt", alt, 1) : "—"}</span>
+      <span>{shown ? t("plan.frame.absolute") : ""}</span>
       <span />
       <span />
       <span />
@@ -1125,21 +1131,9 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
   );
 }
 
-/** ArduPilot expects item 0 to be home; make sure there is one. */
+/** ArduPilot expects item 0 to be home; make sure there is one (lib/homeItem.ts). */
 function ensureHome(items: MissionItem[]): MissionItem[] {
-  if (items.length && items[0].frame === 0 && items[0].command === CMD.NAV_WAYPOINT) return items;
-  const tel = live.t;
-  const home: MissionItem = {
-    seq: 0,
-    frame: 0,
-    command: CMD.NAV_WAYPOINT,
-    param1: 0,
-    param2: 0,
-    param3: 0,
-    param4: 0,
-    x: tel?.home_lat ?? 0,
-    y: tel?.home_lon ?? 0,
-    z: 0,
-  };
+  if (items.length && items[0].frame === 0 && items[0].command === CMD.NAV_WAYPOINT) return withVehicleHome(items);
+  const home = homeItem();
   return items.length ? renumber([home, ...items]) : [home];
 }

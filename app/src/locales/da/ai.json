@@ -50,6 +50,7 @@
   "rail": "AI-assistent",
   "off": "Assistenten er slået fra.",
   "offHelp": "Slå den til på fanen Indstillinger og tilføj din egen API-nøgle. Den læser og foreslår kun; den sender aldrig noget til flyvecontrolleren.",
+  "onlyReads": "Den læser og foreslår kun; den sender aldrig noget til flyvecontrolleren.",
   "openSettings": "Åbn Indstillinger",
   "needKey": "Tilføj en API-nøgle på fanen Indstillinger for at starte.",
   "needModel": "Angiv modelnavnet for din server under fanen Indstillinger for at komme i gang.",

@@ -6,6 +6,7 @@ import { inTauri } from "../../../lib/core";
 import { useApp } from "../../../lib/store";
 import { ACTION_TYPES, captureTravel, defaultAction, finishCal, joy, type Action, type AxisCal, type JoyLive, type Profile, type Source } from "../../../lib/joystick";
 import { modeLabelOf } from "../../../lib/modeLabel";
+import { useFlightModes } from "../../../lib/flightModes";
 
 export type Frame = (l: JoyLive) => void;
 
@@ -120,7 +121,7 @@ export function NumInput({ value, onChange, min = 800, max = 2200, w = "w-[54px]
 
 export function ActionSelect({ action, onChange }: { action: Action; onChange: (a: Action) => void }) {
   const { t } = useTranslation();
-  const modes = useApp((s) => s.modes).map((m) => m.name);
+  const modes = useFlightModes().map((m) => m.name);
   return (
     <select className="input h-[22px] text-[11px] py-0" value={action.type} onChange={(e) => onChange(defaultAction(e.target.value as Action["type"], modes))}>
       {ACTION_TYPES.map((a) => (
@@ -134,7 +135,7 @@ export function ActionSelect({ action, onChange }: { action: Action; onChange: (
 
 export function ActionParams({ action: a, onChange }: { action: Action; onChange: (a: Action) => void }) {
   const { t } = useTranslation();
-  const modes = useApp((s) => s.modes);
+  const modes = useFlightModes();
   const field = (name: string, value: number, set: (v: number) => void, min: number, max: number, w = "w-[54px]") => (
     <span className="flex items-center gap-1 text-[10.5px] text-dim">
       {t(`joystick.param.${name}`)}

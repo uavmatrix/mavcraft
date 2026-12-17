@@ -5,7 +5,7 @@ import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteVehicleKind, r
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
-import { live, useApp, vehicleSwitches } from "./store";
+import { clearLiveVehicle, live, useApp, vehicleSwitches } from "./store";
 import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
 import { scheduleVideoDetect } from "./video";
@@ -337,7 +337,7 @@ async function handleEvent(e: CoreEvent) {
       s.set({ reconnecting: null, connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null });
       clearProfile();
       forgetVehicles();
-      live.t = null;
+      clearLiveVehicle();
       if (e.reason) s.toast("error", t("link.closedReason", { reason: e.reason }));
       break;
     }
@@ -358,10 +358,7 @@ async function handleEvent(e: CoreEvent) {
         // vehicle took over: back to waiting for one, with no lost-link alarm.
         s.set({ vehicleSeen: false, vehicleLost: false, t: null });
         clearProfile();
-        live.t = null;
-        // Takes its icon and trail off the map.
-        live.trail = [];
-        live.trailRev++;
+        clearLiveVehicle();
         break;
       }
       s.set({ vehicleLost: true });
