@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapSpot, spotNoteKey } from "./mapSpot";
+import { homeSpot, mapSpot, spotNoteKey } from "./mapSpot";
 
 const base = { lat: 0, lon: 0, has_position: false, gps_lat: 0, gps_lon: 0, has_gps_pos: false, home_lat: 0, home_lon: 0, has_home: false };
 
@@ -28,5 +28,21 @@ describe("mapSpot", () => {
     expect(spotNoteKey("live")).toBe("");
     expect(spotNoteKey("gps")).toBe("map.noGpsLastKnown");
     expect(spotNoteKey("home")).toBe("map.noGpsAtHome");
+  });
+});
+
+describe("homeSpot", () => {
+  const v = { home_lat: 59.9, home_lon: 10.7, has_home: true };
+  it("is the vehicle's home on the Fly map", () => {
+    expect(homeSpot(v)).toEqual({ lat: 59.9, lon: 10.7, from: "vehicle" });
+    expect(homeSpot({ ...v, has_home: false })).toBeNull();
+    expect(homeSpot(null)).toBeNull();
+  });
+  it("is the plan's home on the Plan map, also with no vehicle", () => {
+    expect(homeSpot(null, { x: 60.1, y: 11.2 })).toEqual({ lat: 60.1, lon: 11.2, from: "plan" });
+    expect(homeSpot(v, { x: 60.1, y: 11.2 })?.from).toBe("plan");
+    // A plan whose home has no place yet (0, 0): the vehicle's.
+    expect(homeSpot(v, { x: 0, y: 0 })?.from).toBe("vehicle");
+    expect(homeSpot(null, { x: 0, y: 0 })).toBeNull();
   });
 });

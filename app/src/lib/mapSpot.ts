@@ -45,3 +45,14 @@ export function mapSpot(v: SpotInput | null | undefined): MapSpot | null {
 export function spotNoteKey(source: SpotSource): string {
   return source === "gps" ? "map.noGpsLastKnown" : source === "home" ? "map.noGpsAtHome" : source === "origin" ? "map.noGpsAtOrigin" : "";
 }
+
+/**
+ * Where the map draws home's H. On a Plan map, the plan's own home (its first
+ * row, `plan`) when it has a place, as the 3D Plan map does; else, and always
+ * on the Fly map, the vehicle's home. Null when neither is known.
+ */
+export function homeSpot(v: Pick<SpotInput, "home_lat" | "home_lon" | "has_home"> | null | undefined, plan?: { x: number; y: number } | null): { lat: number; lon: number; from: "plan" | "vehicle" } | null {
+  if (plan && valid(plan.x, plan.y)) return { lat: plan.x, lon: plan.y, from: "plan" };
+  if (v?.has_home && valid(v.home_lat, v.home_lon)) return { lat: v.home_lat, lon: v.home_lon, from: "vehicle" };
+  return null;
+}

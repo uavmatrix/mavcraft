@@ -223,6 +223,8 @@ export class Scene3D {
   private fleetB = new Map<number, { b: Billboard; l: Label; icon: string }>();
   private trafficB = new Map<string, { b: Billboard; l: Label; icon: string }>();
   private home: Billboard;
+  /** The Plan map draws the plan's own home pin (its first row). */
+  private planHome = false;
   // Mission, as entities (changes only on edits).
   private missionEntities: Entity[] = [];
   private pins = new Map<number, Entity>();
@@ -542,6 +544,7 @@ export class Scene3D {
     this.missionEntities = [];
     this.pins.clear();
     this.deliveryPins.clear();
+    this.planHome = false;
     const p = this.profile;
     const { items, legs, selected, minClearance, tops, editingDelivery } = this.mission;
     const blocks = deliveryBlocks(items);
@@ -606,6 +609,9 @@ export class Scene3D {
       // Home, on the ground (the Fly view moves it with the vehicle's home).
       const h0 = p.vertices[0];
       if (h0?.seq === 0 && p.homeGround !== null && this.opts.editable) {
+        this.planHome = true;
+        // One home: the plan's, not the vehicle's next to it.
+        this.home.show = false;
         this.missionEntities.push(
           ents.add({ position: this.pos(h0.lat, h0.lon, p.homeGround), billboard: { image: homePin(), width: 26, height: 26, disableDepthTestDistance: Number.POSITIVE_INFINITY } }),
         );
@@ -808,11 +814,11 @@ export class Scene3D {
         if (this.trailPts.length > 4000) this.trailPts.splice(0, 500);
         this.trail.positions = this.trailPts;
       }
-      // Plan draws the plan's own home pin (its first row) instead: one home, as on the 2D Plan map.
-      if (t.has_home && !this.opts.editable) {
+      // Plan draws the plan's own home pin (its first row) instead, when it has one: one home, as on the 2D Plan map.
+      if (t.has_home && (!this.opts.editable || !this.planHome)) {
         this.home.position = this.pos(t.home_lat, t.home_lon, t.home_alt);
         this.home.show = true;
-      }
+      } else if (this.home.show) this.home.show = false;
     }
     if (!this.vehicle.show && this.camera !== "pilot" && !this.opts.fpv) this.vehicle.show = true;
     // No tag when the "Vehicle label" setting hides labels (an empty tag would still draw its plate).
