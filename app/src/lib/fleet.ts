@@ -724,7 +724,7 @@ export async function refreshLinks() {
   if (!info) return;
   const links = info.links ?? (info.url ? [info.url] : []);
   useFleet.getState().set({ links });
-  noteOpenLinks(links, info.connected, info.demo);
+  noteOpenLinks(links, info.connected, info.demo, info.simLinks);
   // Removing the first link promotes another; the connection chip follows it.
   const s = useApp.getState();
   if (info.connected && info.url !== s.linkUrl) s.set({ linkUrl: info.url });

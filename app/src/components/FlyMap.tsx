@@ -56,6 +56,8 @@ import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { homeSpot, mapSpot, spotNoteKey } from "../lib/mapSpot";
+import { newTileHealth, noteTile } from "../lib/tileHealth";
+import { TilesFailing } from "./TilesFailing";
 import i18n from "../i18n";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
@@ -165,6 +167,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   });
   const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
   const [problem, setProblem] = useState<string | null>(null);
+  const [tilesFailing, setTilesFailing] = useState(false);
   const [zoom, setZoom] = useState(restore?.zoom ?? 16);
   const readout = useRef<HTMLDivElement>(null);
   const buttons = useRef<HTMLDivElement>(null);
@@ -202,7 +205,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       zIndexOffset: 1000,
     });
     if (!editable) vehicle.on("contextmenu", activeMenu).on("click", activeClick);
-    const fleet = editable ? null : fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : undefined);
+    // Plan shows the other vehicles too, without moving the view.
+    const fleet = fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : undefined, { still: editable });
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
     // Plan too: the same right-click menu, measuring and points of interest as Fly.
@@ -472,6 +476,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const map = mapRef.current!;
     const m = resolveMap(useApp.getState().settings, JSON.parse(importedKey));
     setProblem(m.problem);
+    setTilesFailing(false);
     map.getContainer().classList.toggle("mvx-map-dark", useApp.getState().settings.mapDark);
     if (!m.base || m.problem) return;
     const dark = m.filterDark ? "mvx-dark-tiles" : "";
@@ -488,6 +493,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       updateWhenZooming: false,
     });
     const overlay = m.overlay ? tileLayer(m.overlay, { zIndex: 2, keepBuffer: 6, updateWhenZooming: false }) : null;
+    // The base map's tiles are counted: when none load, the map says so (as the 3D map does).
+    const health = newTileHealth();
+    // Off once another map replaces this one: its late tiles don't count.
+    let counting = true;
+    layer.on("tileload", () => counting && setTilesFailing(noteTile(health, true)));
+    layer.on("tileerror", () => counting && setTilesFailing(noteTile(health, false)));
     backdrop.addTo(map);
     layer.addTo(map);
     overlay?.addTo(map);
@@ -517,6 +528,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     };
     const warmTimer = inTauri ? window.setInterval(warm, 3000) : 0;
     return () => {
+      counting = false;
       clearInterval(warmTimer);
       backdrop.remove();
       layer.remove();
@@ -801,6 +813,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
           {t(problem)}
         </button>
       )}
+      {!problem && tilesFailing && !in3d && <TilesFailing className="top-3 z-500" />}
       {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
       <div ref={readout} style={{ display: "none" }} className="absolute end-[46px] bottom-[28px] z-500 h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
         <span className="text-muted" />

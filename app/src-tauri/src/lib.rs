@@ -479,16 +479,26 @@ struct LinkInfo {
     url: Option<String>,
     /// Every open link (the first is `url`).
     links: Vec<String>,
+    /// The open links that are the app's own simulators: gone after a restart.
+    #[serde(rename = "simLinks")]
+    sim_links: Vec<String>,
     demo: bool,
     vehicle: bool,
 }
 
 #[tauri::command]
 fn link_info(state: State<'_, AppState>) -> LinkInfo {
+    let links = state.gcs.link_urls();
+    let sim_links = links
+        .iter()
+        .filter(|u| state.gcs.is_sim_link(u))
+        .cloned()
+        .collect();
     LinkInfo {
         connected: state.gcs.is_connected(),
         url: state.gcs.link_url(),
-        links: state.gcs.link_urls(),
+        links,
+        sim_links,
         demo: state.sim.lock().unwrap().is_some() || !state.fleet_sims.lock().unwrap().is_empty(),
         vehicle: state.gcs.target().0 != 0,
     }

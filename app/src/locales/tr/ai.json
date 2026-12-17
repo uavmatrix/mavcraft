@@ -50,6 +50,7 @@
   "rail": "YZ asistanı",
   "off": "Asistan kapalı.",
   "offHelp": "Ayarlar sekmesinden açın ve kendi API anahtarınızı ekleyin. Yalnızca okur ve önerir; uçuş kontrolcüsüne hiçbir şey göndermez.",
+  "offHelpCustom": "Ayarlar sekmesinden açın ve kendi sunucunuzun adresini ve modelini girin; API anahtarı isteğe bağlıdır. Yalnızca okur ve önerir; uçuş kontrolcüsüne asla bir şey göndermez.",
   "onlyReads": "Yalnızca okur ve önerir; uçuş kontrolcüsüne hiçbir şey göndermez.",
   "openSettings": "Ayarları aç",
   "needKey": "Başlamak için Ayarlar sekmesinde bir API anahtarı ekleyin.",

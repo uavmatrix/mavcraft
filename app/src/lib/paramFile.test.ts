@@ -90,6 +90,37 @@ describe("diffParams", () => {
     expect(diffParams(f.values, vehicle, null, "ardupilot").find((r) => r.name === "FRAME_CLASS")).toMatchObject({ file: 3 });
   });
 
+  it("holds back what a PX4 vehicle learns or calibrates for itself", () => {
+    const px4 = {
+      COM_FLIGHT_UUID: { value: 12 },
+      COM_MODE0_HASH: { value: 1 },
+      EKF2_MAG_DECL: { value: 3.1 },
+      CAL_BARO0_OFF: { value: 10 },
+      CAL_BARO0_ID: { value: 1 },
+      SENS_DPRES_OFF: { value: 0.4 },
+      ASPD_SCALE_1: { value: 1.1 },
+      MPC_XY_VEL_MAX: { value: 12 },
+    };
+    const file = parseParamFile(
+      "COM_FLIGHT_UUID,40\nCOM_MODE0_HASH,9\nEKF2_MAG_DECL,-2\nCAL_BARO0_OFF,-3\nCAL_BARO0_ID,5\nSENS_DPRES_OFF,1.2\nASPD_SCALE_1,0.9\nMPC_XY_VEL_MAX,8\n",
+    );
+    const rows = diffParams(file.values, px4, null, "px4");
+    const hold = Object.fromEntries(rows.map((r) => [r.name, r.hold]));
+    expect(hold).toMatchObject({
+      COM_FLIGHT_UUID: "volatile",
+      COM_MODE0_HASH: "volatile",
+      EKF2_MAG_DECL: "volatile",
+      CAL_BARO0_OFF: "calibration",
+      CAL_BARO0_ID: "calibration",
+      SENS_DPRES_OFF: "calibration",
+      ASPD_SCALE_1: "calibration",
+    });
+    expect([...defaultPicks(rows)]).toEqual(["MPC_XY_VEL_MAX"]);
+    // PX4's metadata flags its calibration results volatile: still calibration.
+    expect(holdFor("CAL_ACC0_XOFF", { g: "", t: "f", vol: 1 })).toBe("calibration");
+    expect(holdFor("SOME_LEARNED", { g: "", t: "f", vol: 1 })).toBe("volatile");
+  });
+
   it("does not rename on PX4", () => {
     const rows = diffParams(new Map([["RTL_ALT", 30]]), { RTL_ALT_M: { value: 30 } }, null, "px4");
     expect(rows.map((r) => r.status).sort()).toEqual(["fileOnly", "vehicleOnly"]);

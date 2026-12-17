@@ -651,7 +651,8 @@
     },
     "noGpsAtOrigin": "Geen GPS · op EKF-oorsprong",
     "ekfOrigin": "EKF-oorsprong",
-    "ekfOriginTip": "EKF-oorsprong · {{alt}} m boven zeeniveau"
+    "ekfOriginTip": "EKF-oorsprong · {{alt}} m boven zeeniveau",
+    "tilesFailing": "Kaarttegels laden niet. Controleer het netwerk of kies een andere kaart"
   },
   "messages": {
     "none": "Geen berichten",
@@ -1822,7 +1823,9 @@
         "noCompass": "Geen kompas gevonden.",
         "compassN": "Kompas {{n}}",
         "priority": "Prioriteit",
-        "fixedYawHelp": "Richt het voertuig op een bekende ware koers. Gebruikt de GPS-positie en het wereldwijde magnetische model."
+        "fixedYawHelp": "Richt het voertuig op een bekende ware koers. Gebruikt de GPS-positie en het wereldwijde magnetische model.",
+        "ended": "Het voertuig is gestopt met kalibreren zonder resultaat. Het is mogelijk herstart. Kalibreer opnieuw.",
+        "stuck": "Het voertuig weigerde de kalibratie te stoppen en hangt misschien. Blijft het hangen, zet het dan uit en weer aan."
       },
       "act": {
         "lead": "Controleer de positie en draairichting van elke motor. PX4 stopt elke test na twee seconden.",
@@ -2891,6 +2894,7 @@
     "unknown_param": "Onbekende parameter",
     "bad_file": "Bestand kon niet worden gelezen",
     "io": "Fout",
+    "log_gone": "Staat niet meer op het voertuig",
     "replaying": "Niet beschikbaar tijdens het afspelen van een logboek",
     "update_check": "De updateserver kon niet worden bereikt",
     "update_download": "Het downloaden van de update is mislukt",
@@ -3342,6 +3346,7 @@
       "reset": "Resetten",
       "autoSaved": "Logboek {{id}} opgeslagen in de logboekmap",
       "autoFailed": "Logboek {{id}} mislukt: {{error}}",
+      "gone": "Log {{id}} staat niet meer op het voertuig. De lijst is vernieuwd.",
       "savedOne": "Logboek {{id}} opgeslagen"
     },
     "fw": {

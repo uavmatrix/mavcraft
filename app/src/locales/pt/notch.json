@@ -21,7 +21,7 @@
   "step2": "Faça um pouco de voo pairado",
   "step2Body": "Um ou dois minutos de voo pairado em um modo estável, com algumas subidas e descidas suaves para que os motores girem em velocidades diferentes.",
   "step3": "Baixe o log e abra aqui",
-  "step3Body": "Baixe o log .bin do voo gaveta Logs e depois abra-o com Abrir log, acima.",
+  "step3Body": "Transfira o log .bin do voo em Ferramentas › Logs › No veículo e depois abra-o com Abrir log, acima.",
   "spectrum": "Ruído do giroscópio",
   "axis": "Eixo",
   "ax": {

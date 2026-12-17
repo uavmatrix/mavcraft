@@ -50,6 +50,7 @@
   "rail": "Assistente de IA",
   "off": "O assistente está desligado.",
   "offHelp": "Ligue-o na aba Configurações e adicione sua própria chave de API. Ele lê e sugere apenas; nunca envia nada ao controlador de voo.",
+  "offHelpCustom": "Ative-o no separador Definições e indique o endereço e o modelo do seu próprio servidor; a chave de API é opcional. Só lê e sugere; nunca envia nada para a controladora de voo.",
   "onlyReads": "Ele lê e sugere apenas; nunca envia nada ao controlador de voo.",
   "openSettings": "Abrir Configurações",
   "needKey": "Adicione uma chave de API na aba Configurações para começar.",

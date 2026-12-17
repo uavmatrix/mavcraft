@@ -8,6 +8,7 @@ import { core, type Px4CalKind } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
 import { PX4_CAL_IDLE, PX4_SIDES, px4CalBusy, SIDE_POSE, startPx4CalBridge, usePx4Cal, newPx4CalAttempt, watchPx4CalStart, type Px4Side } from "../../../lib/px4";
+import { startPx4CalWatch } from "../../../lib/px4CalWatch";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Pose3D } from "../AccelPage";
 import { Lead } from "../common";
@@ -40,7 +41,10 @@ function usePx4CalEscape() {
 export function useStartPx4Cal() {
   const { t } = useTranslation();
   const set = usePx4Cal((s) => s.set);
-  useEffect(startPx4CalBridge, []);
+  useEffect(() => {
+    startPx4CalBridge();
+    startPx4CalWatch();
+  }, []);
   return async (kind: Px4CalKind) => {
     if (!(await beginOnVehicle("px4Cal"))) return;
     const attempt = newPx4CalAttempt();
@@ -176,7 +180,7 @@ export function QuickPx4({ kind, title, help }: { kind: Px4CalKind; title: strin
   return (
     <div className={`rounded-md border p-2 flex flex-col gap-1 ${running ? "border-primary" : "border-line"}`}>
       <b className="text-[12px]">{title}</b>
-      <span className="text-[10.5px] text-dim leading-snug flex-1">{running && cal.note ? cal.note : help}</span>
+      <span className="text-[10.5px] text-dim leading-snug flex-1">{(running || (mine && cal.status === "failed")) && cal.note ? cal.note : help}</span>
       {running ? (
         <>
           <div className="h-1.5 mt-1 rounded-sm bg-raised overflow-hidden">
