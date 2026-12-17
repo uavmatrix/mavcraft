@@ -6,7 +6,7 @@ import { core, type VideoSource } from "./core";
 import { useApp, type AppStore, type Settings } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
-import { isStaleLinkVideo, linkCameraLabel, linkCamOf, linkCamPending, linkCamUrl } from "./uavlink";
+import { isStaleLinkVideo, linkCameraKey, linkCameraLabel, linkCamOf, linkCamPending, linkCamUrl } from "./uavlink";
 import { videoTitle } from "./videoOwner";
 import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
 import { isSynthView, SYNTH_VIEW } from "./synthView";
@@ -695,25 +695,36 @@ export function availableCameras(): { url: string; kind: string }[] {
   return out;
 }
 
-/** Sources already handled this session, so each one is shown automatically only once. */
-const seenSources = new Set<string>();
+/** How many cameras the "shown once" list keeps. */
+const AUTO_SHOWN_KEEP = 50;
 
 /**
  * A camera that turns up while a stream is already playing is shown as a tile
- * straight away, if there is room. Once the user closes that tile it is not
- * shown again: it goes back to the "camera found" offer, so they can bring it back.
+ * straight away, if there is room. Each camera only once, also across restarts
+ * (settings.videoAutoShown; a direct link camera by drone and number, since its
+ * local port changes): once the user closes that tile it is not shown
+ * again, it goes back to the "camera found" offer, so they can bring it back.
  */
 function showNewCameras(found: VideoSource[]) {
   const s = useApp.getState();
-  for (const v of found) {
-    if (seenSources.has(v.url) || v.kind === "capture") continue;
-    if (waitsForLink(v)) continue;
-    seenSources.add(v.url);
-    if (s.detached.includes(v.url)) continue;
-    if (!s.settings.videoAutoStart || !s.settings.videoUrl) continue;
-    if (shownStreams().includes(v.url) || !roomForStream(v.url)) continue;
-    addVideoTile(v.url);
+  const before = s.settings.videoAutoShown;
+  // A direct link camera gets a new local port on every run: it goes by drone and number.
+  // One whose link this window hasn't heard about yet, or that goes back where it was, waits.
+  const key = (v: VideoSource) => linkCameraKey(v.url) ?? (v.kind === "uavcast" ? null : v.url);
+  const fresh = found.filter((v) => v.kind !== "capture" && !waitsForLink(v) && key(v) !== null && !before.includes(key(v)!));
+  if (!fresh.length) return;
+  const keys: string[] = [];
+  for (const v of fresh) {
+    const st = useApp.getState().settings;
+    const onScreen = useApp.getState().detached.includes(v.url) || shownStreams().includes(v.url);
+    // No room for it now (stream limit, cards included): it gets its card once there is, so not noted yet.
+    if (!onScreen && !roomForStream(v.url)) continue;
+    if (!onScreen && st.videoAutoStart && !!st.videoUrl && !addVideoTile(v.url)) continue;
+    keys.push(key(v)!);
   }
+  if (!keys.length) return;
+  const now = useApp.getState().settings.videoAutoShown;
+  useApp.getState().setSettings({ videoAutoShown: [...keys, ...now.filter((k) => !keys.includes(k))].slice(0, AUTO_SHOWN_KEEP) });
 }
 
 /** A camera that was found but isn't showing yet, to offer once a stream already plays. */

@@ -180,3 +180,88 @@ describe("direct link cameras that go back where they were", () => {
     expect(videoWindowUrl(videoWindowLabel("rtsp://10.0.0.5/cam"))).toBe("rtsp://10.0.0.5/cam");
   });
 });
+
+describe("cameras shown once on their own", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    useApp.getState().setSettings({
+      videoAuto: true,
+      videoAutoStart: true,
+      videoUrl: "rtsp://a",
+      videoTiles: [],
+      minimized: [],
+      videoMaxStreams: 6,
+      videoAutoShown: [],
+    } as never);
+    useApp.setState({ detached: [], videoSources: [], videoDetecting: false } as never);
+    (core as { videoDetect?: unknown }).videoDetect = async () => [
+      { url: "rtsp://a", kind: "rtsp", from: null },
+      { url: "rtsp://y", kind: "rtsp", from: null },
+    ];
+  });
+
+  it("shows a new camera as a card once, and remembers that in the settings", async () => {
+    await detectVideo(false);
+    expect(tiles()).toEqual(["rtsp://y"]);
+    expect(useApp.getState().settings.videoAutoShown).toEqual(["rtsp://a", "rtsp://y"]);
+    // Closed by the user: the next look doesn't bring it back.
+    useApp.getState().setSettings({ videoTiles: [] });
+    await detectVideo(false);
+    expect(tiles()).toEqual([]);
+  });
+
+  it("a camera closed before a restart stays closed (the list is saved), but can still be added by hand", async () => {
+    // What the settings hold after a restart: no tile, the camera shown once before.
+    useApp.getState().setSettings({ videoAutoShown: ["rtsp://y", "rtsp://a"] });
+    await detectVideo(false);
+    expect(tiles()).toEqual([]);
+    expect(addVideoTile("rtsp://y", true)).toBe(true);
+    expect(tiles()).toEqual(["rtsp://y"]);
+  });
+
+  it("a camera with no room yet (stream limit) gets its card once there is room", async () => {
+    useApp.getState().setSettings({ videoMaxStreams: 1 } as never);
+    await detectVideo(false);
+    expect(tiles()).toEqual([]);
+    expect(useApp.getState().settings.videoAutoShown).toEqual(["rtsp://a"]);
+    useApp.getState().setSettings({ videoMaxStreams: 2 } as never);
+    await detectVideo(false);
+    expect(tiles()).toEqual(["rtsp://y"]);
+    expect(useApp.getState().settings.videoAutoShown).toEqual(["rtsp://y", "rtsp://a"]);
+  });
+
+  it("a camera found while only cards play and they fill the limit waits for room too", async () => {
+    useApp.getState().setSettings({ videoAutoStart: false, videoMaxStreams: 1, videoTiles: [{ url: "rtsp://b", x: 0, y: 0, w: 300 }] } as never);
+    (core as { videoDetect?: unknown }).videoDetect = async () => [{ url: "rtsp://y", kind: "rtsp", from: null }];
+    await detectVideo(false);
+    expect(useApp.getState().settings.videoAutoShown).toEqual([]);
+    // Room again, and the Fly panel plays: now it gets its card.
+    useApp.getState().setSettings({ videoAutoStart: true, videoMaxStreams: 3 } as never);
+    await detectVideo(false);
+    expect(tiles()).toEqual(["rtsp://b", "rtsp://y"]);
+  });
+
+  it("knows a direct link camera by drone and number, as its local port changes on every run", async () => {
+    const id = "d".repeat(64);
+    const link = (urls: string[]) => ({ links: [{ id, access: "granted", videoUrls: urls, camerasActive: urls.map(() => true) }] }) as never;
+    const found = (urls: string[]) => async () => urls.map((url, i) => ({ url, kind: "uavcast", from: String(i + 1) }));
+    // Not known to this window yet: wait for the next look.
+    useUavlink.setState({ links: [] });
+    (core as { videoDetect?: unknown }).videoDetect = found(["udp://127.0.0.1:40001", "udp://127.0.0.1:40002"]);
+    await detectVideo(false);
+    expect(tiles()).toEqual([]);
+    expect(useApp.getState().settings.videoAutoShown).toEqual([]);
+
+    useUavlink.setState(link(["udp://127.0.0.1:40001", "udp://127.0.0.1:40002"]));
+    await detectVideo(false);
+    expect(tiles()).toEqual(["udp://127.0.0.1:40001", "udp://127.0.0.1:40002"]);
+    expect(useApp.getState().settings.videoAutoShown).toEqual([`${id}#1`, `${id}#2`]);
+
+    // Camera 2 closed; next run, new ports: camera 2 stays closed.
+    useApp.getState().setSettings({ videoTiles: [] });
+    useUavlink.setState(link(["udp://127.0.0.1:50001", "udp://127.0.0.1:50002"]));
+    (core as { videoDetect?: unknown }).videoDetect = found(["udp://127.0.0.1:50001", "udp://127.0.0.1:50002"]);
+    await detectVideo(false);
+    expect(tiles()).toEqual([]);
+  });
+});

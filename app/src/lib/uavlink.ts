@@ -287,6 +287,16 @@ export function linkCameraLabel(url: string): string | null {
   return null;
 }
 
+/** A direct link camera by drone and number ("<drone id>#2"), the same on every run while
+ *  its local port changes. Null for any other URL. */
+export function linkCameraKey(url: string): string | null {
+  for (const l of useUavlink.getState().links) {
+    const i = l.videoUrls.indexOf(url);
+    if (i >= 0) return `${l.id}#${i + 1}`;
+  }
+  return null;
+}
+
 /** The brand of the drone a direct-link camera comes from ("Acme"), for the source list. */
 export function linkCameraBrand(url: string): string {
   return droneBrand(useUavlink.getState().links.find((l) => l.videoUrls.includes(url))?.id);
