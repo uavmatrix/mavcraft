@@ -166,8 +166,9 @@ describe("no room left", () => {
     const card = { rect: { x: 150, y: 60, w: 100, h: 60 }, weight: 1, layer: 650 };
     const want = { x: 0, y: 50, w: 400, h: 150 };
     const box = { w: 400, h: 200 };
-    // Under the card (a gadget under a video tile): its own title bar stays out from under the card.
-    expect(leastCovering(want, [], [card], box, 8, undefined, { weight: 1, layer: 600 }).y).toBe(0);
+    // Under the card (a gadget under a video tile): its own title bar stays out from under the card,
+    // ending at the card's top edge, the nearest such spot to the wanted y.
+    expect(leastCovering(want, [], [card], box, 8, undefined, { weight: 1, layer: 600 }).y).toBe(32);
     // Over it: the card is hidden either way, so it stays nearest its wanted spot.
     expect(leastCovering(want, [], [card], box, 8, undefined, { weight: 1, layer: 700 }).y).toBe(50);
   });
