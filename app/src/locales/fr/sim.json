@@ -19,6 +19,8 @@
   },
   "homeAuto": "Utiliser le départ du drone",
   "homeAutoHint": "Oublier l'emplacement choisi : partir du départ du drone connecté, ou du dernier connecté",
+  "homeAutoTown": "Utiliser l'emplacement par défaut",
+  "homeAutoTownHint": "Oublier l'emplacement choisi : démarrer à l'emplacement par défaut jusqu'à ce qu'un drone ait été connecté",
   "pin": "Départ du simulateur · faites-moi glisser",
   "vehicle": "Véhicule",
   "class": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VERTICAL, anchorRect, belowCards, clearArea, clampInto, freeSpot, hits, nearestFree, solve, type Rect } from "./placement";
+import { GAP, VERTICAL, anchorRect, belowCards, clampInto, clearArea, freeSpot, hits, liftAbove, nearestFree, solve, type Rect } from "./placement";
 
 // A 1200 x 700 Fly view (log strip already taken off).
 const view = { w: 1200, h: 700 };
@@ -184,5 +184,26 @@ describe("clearArea", () => {
       { x: 760, y: 0, w: 590, h: 680 },
     ];
     expect(clearArea(cards, view, 560, 360)).toEqual({ x: 0, y: 0, w: 1350, h: 680 });
+  });
+});
+
+describe("liftAbove", () => {
+  // The sub's mode bar along the bottom of a 900 px tall view.
+  const bar = { x: 400, y: 840, w: 460, h: 34 };
+  it("rises above a bar in its way", () => {
+    // A 30 px pop-up centred over the bar, its bottom at 870.
+    expect(liftAbove([bar], 560, 700, 30, 870)).toBe(870 - (840 - GAP));
+  });
+  it("stays put when nothing is in its way", () => {
+    expect(liftAbove([bar], 50, 200, 30, 870)).toBe(0);
+    expect(liftAbove([{ ...bar, y: 500 }], 560, 700, 30, 870)).toBe(0);
+    expect(liftAbove([], 560, 700, 30, 870)).toBe(0);
+  });
+  it("rises past cards stacked above each other", () => {
+    const above = { x: 500, y: 790, w: 100, h: 44 };
+    expect(liftAbove([bar, above], 560, 700, 30, 870)).toBe(870 - (790 - GAP));
+  });
+  it("stays put rather than leave the top of the view", () => {
+    expect(liftAbove([bar], 560, 700, 835, 870)).toBe(0);
   });
 });
