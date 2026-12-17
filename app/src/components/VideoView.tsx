@@ -8,7 +8,7 @@ import { ExternalLink } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
-import { attachVideo, DEMO_CAMERA_2, isDemoCamera, maxStreams, openSenderWindow, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
+import { attachVideo, coreStreamLimit, DEMO_CAMERA_2, isDemoCamera, openSenderWindow, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
 import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type DecoderInUse, type NetStats, type VideoSources } from "../lib/videoSink";
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
@@ -221,7 +221,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       else if (n > 0 && st.videoState === "video.stalled") st.set({ videoState: "video.playing" });
     }, 1000);
     let streamId: number | undefined;
-    const started = videoStart(url, (buf) => alive && sink.push(buf), useApp.getState().settings.videoSource[url], maxStreams());
+    const started = videoStart(url, (buf) => alive && sink.push(buf), useApp.getState().settings.videoSource[url], coreStreamLimit());
     started
       .then((id) => {
         streamId = id;

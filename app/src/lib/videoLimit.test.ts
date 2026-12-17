@@ -7,7 +7,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel: a
 vi.mock("@tauri-apps/api/event", () => ({ emit: async (_e: string, p: unknown) => void emitted.push(p) }));
 
 import { useApp } from "./store";
-import { addVideoTile, dockVideo, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING } from "./video";
+import { addVideoTile, coreStreamLimit, dockVideo, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING } from "./video";
 
 const tiles = () => useApp.getState().settings.videoTiles.map((t) => t.url);
 
@@ -72,5 +72,33 @@ describe("stream limit over every window", () => {
     expect(st.videoUrl).toBe("rtsp://z");
     expect(st.minimized).toEqual([]);
     expect(closed.length).toBe(1);
+  });
+});
+
+describe("a lowered limit", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    useApp.getState().setSettings({
+      videoAutoStart: true,
+      videoUrl: "rtsp://a",
+      videoTiles: [
+        { url: "rtsp://b", x: 12, y: 12, w: 360 },
+        { url: "rtsp://c", x: 12, y: 230, w: 360 },
+        { url: "rtsp://d", x: 12, y: 430, w: 360 },
+      ],
+      minimized: [],
+      videoMaxStreams: 6,
+    } as never);
+    useApp.setState({ detached: [] } as never);
+  });
+
+  it("keeps the streams on screen playing: the core gets at least their number", () => {
+    expect(coreStreamLimit()).toBe(6);
+    useApp.getState().setSettings({ videoMaxStreams: 2 });
+    expect(coreStreamLimit()).toBe(4);
+    // New streams wait until enough are closed.
+    expect(addVideoTile("rtsp://e")).toBe(false);
+    useApp.getState().setSettings({ videoTiles: [] } as never);
+    expect(coreStreamLimit()).toBe(2);
   });
 });

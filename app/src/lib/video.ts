@@ -137,6 +137,17 @@ export function shownStreams(): string[] {
 }
 
 /**
+ * The limit to give the core with each stream start. The core stops the main
+ * window's oldest streams while more than that run there, so a limit lowered
+ * below what is on screen froze cards that were already playing, at the next
+ * swap or new card. Streams already on screen keep playing; the lower limit
+ * applies to new ones (`roomForStream` refuses them until enough are closed).
+ */
+export function coreStreamLimit(): number {
+  return Math.max(maxStreams(), shownStreams().length);
+}
+
+/**
  * Whether `url` fits in this window beside its other streams. A tile popped out
  * to its own window keeps its place here (it comes back to it), so it still
  * counts; streams opened straight into windows of their own don't: pop-out
