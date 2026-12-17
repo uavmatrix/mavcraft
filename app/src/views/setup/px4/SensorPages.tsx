@@ -174,7 +174,7 @@ export function QuickPx4({ kind, title, help }: { kind: Px4CalKind; title: strin
   return (
     <div className={`rounded-md border p-2 flex flex-col gap-1 ${running ? "border-primary" : "border-line"}`}>
       <b className="text-[12px]">{title}</b>
-      <span className="text-[10.5px] text-dim leading-snug flex-1">{running && cal.note ? cal.note : help}</span>
+      <span className="text-[10.5px] text-dim leading-snug flex-1">{(running || (mine && cal.status === "failed")) && cal.note ? cal.note : help}</span>
       {running ? (
         <>
           <div className="h-1.5 mt-1 rounded-sm bg-raised overflow-hidden">
