@@ -10,6 +10,7 @@ import { NumField } from "./settings/NumField";
 import { Fold } from "./Fold";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
+import { shortcutPages } from "../lib/setupAvailability";
 import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
@@ -169,7 +170,10 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           </Fold>
           <Fold id="setup" title={t("setup.drawerTitle")}>
           <div className="grid grid-cols-3 gap-1 px-3">
-            {CORE_SETUP_PAGES.filter((p) => p !== "failsafe").map((p) => (
+            {shortcutPages(
+              CORE_SETUP_PAGES.filter((p) => p !== "failsafe"),
+              { fw: s.t?.firmware, cls: s.t?.class, params: s.params, wifiBridge: !!s.t?.wifi_bridge },
+            ).map((p) => (
               <button key={p} className="btn h-6 text-[11px] px-1" onClick={() => openSetup(p)}>
                 {t(`setup.pages.${p}`)}
               </button>
