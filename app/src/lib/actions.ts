@@ -338,6 +338,9 @@ async function handleEvent(e: CoreEvent) {
       clearProfile();
       forgetVehicles();
       live.t = null;
+      // Takes the old vehicle's icon and trail off the map.
+      live.trail = [];
+      live.trailRev++;
       if (e.reason) s.toast("error", t("link.closedReason", { reason: e.reason }));
       break;
     }
