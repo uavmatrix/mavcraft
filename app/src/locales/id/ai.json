@@ -50,6 +50,7 @@
   "rail": "Asisten AI",
   "off": "Asisten mati.",
   "offHelp": "Nyalakan di tab Pengaturan dan tambahkan kunci API Anda sendiri. Asisten hanya membaca dan menyarankan; tidak pernah mengirim apa pun ke pengendali penerbangan.",
+  "onlyReads": "Asisten hanya membaca dan menyarankan; tidak pernah mengirim apa pun ke pengendali penerbangan.",
   "openSettings": "Buka Pengaturan",
   "needKey": "Tambahkan kunci API di tab Pengaturan untuk memulai.",
   "needModel": "Masukkan nama model server Anda di tab Pengaturan untuk memulai.",
