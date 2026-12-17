@@ -238,6 +238,7 @@
     "output": "출력",
     "rcMode": "RC 입력 모드",
     "rangeRoll": "롤 범위",
+    "rangePitch": "피치 범위",
     "rangeYaw": "요 범위"
   },
   "mot": {

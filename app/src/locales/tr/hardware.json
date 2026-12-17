@@ -238,6 +238,7 @@
     "output": "Çıkış",
     "rcMode": "RC giriş modu",
     "rangeRoll": "Roll aralığı",
+    "rangePitch": "Yunuslama aralığı",
     "rangeYaw": "Yaw aralığı"
   },
   "mot": {

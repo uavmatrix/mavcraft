@@ -1872,6 +1872,10 @@
         "takeoffAlt": "Takeoff altitude",
         "maxSpeed": "Max horizontal speed",
         "descentSpeed": "Descent speed"
+      },
+      "rebootToSee": {
+        "title": "Reboot to see these settings.",
+        "body": "PX4 starts this driver only when it boots and lists its settings after that. Reboot now and MavCraft reads the parameters again."
       }
     },
     "cal": {

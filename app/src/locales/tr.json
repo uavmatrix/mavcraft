@@ -1872,6 +1872,10 @@
         "takeoffAlt": "Kalkış irtifası",
         "maxSpeed": "Maks. yatay hız",
         "descentSpeed": "Alçalma hızı"
+      },
+      "rebootToSee": {
+        "title": "Bu ayarları görmek için yeniden başlatın.",
+        "body": "PX4 bu sürücüyü yalnızca açılışta başlatır ve ayarlarını ancak ondan sonra gösterir. Şimdi yeniden başlatın, MavCraft parametreleri yeniden okusun."
       }
     },
     "cal": {

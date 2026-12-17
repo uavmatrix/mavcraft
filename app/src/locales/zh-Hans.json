@@ -1860,6 +1860,10 @@
         "takeoffAlt": "起飞高度",
         "maxSpeed": "最大水平速度",
         "descentSpeed": "下降速度"
+      },
+      "rebootToSee": {
+        "title": "重启后才能看到这些设置。",
+        "body": "PX4 只在启动时运行此驱动，之后才列出其设置。现在重启，MavCraft 会重新读取参数。"
       }
     },
     "cal": {

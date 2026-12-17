@@ -238,6 +238,7 @@
     "output": "Udgang",
     "rcMode": "RC-indgangstilstand",
     "rangeRoll": "Rulleområde",
+    "rangePitch": "Pitchområde",
     "rangeYaw": "Giringsområde"
   },
   "mot": {

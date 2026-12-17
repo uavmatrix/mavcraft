@@ -238,6 +238,7 @@
     "output": "Sortie",
     "rcMode": "Mode d'entrée RC",
     "rangeRoll": "Plage de roulis",
+    "rangePitch": "Plage de tangage",
     "rangeYaw": "Plage de lacet"
   },
   "mot": {

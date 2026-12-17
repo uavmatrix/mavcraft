@@ -238,6 +238,7 @@
     "output": "יציאה",
     "rcMode": "מצב כניסת RC",
     "rangeRoll": "טווח גלגול",
+    "rangePitch": "טווח עלרוד",
     "rangeYaw": "טווח יאו"
   },
   "mot": {

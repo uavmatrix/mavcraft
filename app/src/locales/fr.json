@@ -1900,6 +1900,10 @@
         "takeoffAlt": "Altitude de décollage",
         "maxSpeed": "Vitesse horizontale max",
         "descentSpeed": "Vitesse de descente"
+      },
+      "rebootToSee": {
+        "title": "Redémarrez pour voir ces réglages.",
+        "body": "PX4 ne démarre ce pilote qu'au démarrage et n'affiche ses réglages qu'ensuite. Redémarrez maintenant et MavCraft relira les paramètres."
       }
     },
     "cal": {

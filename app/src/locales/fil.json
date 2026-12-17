@@ -1872,6 +1872,10 @@
         "takeoffAlt": "Taas ng takeoff",
         "maxSpeed": "Pinakamataas na pahalang na bilis",
         "descentSpeed": "Bilis ng pagbaba"
+      },
+      "rebootToSee": {
+        "title": "I-reboot para makita ang mga setting na ito.",
+        "body": "Sinisimulan lang ng PX4 ang driver na ito kapag nag-boot ito, at saka lang ipinapakita ang mga setting nito. Mag-reboot ngayon at babasahin muli ng MavCraft ang mga parameter."
       }
     },
     "cal": {

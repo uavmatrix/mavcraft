@@ -1927,6 +1927,10 @@
         "takeoffAlt": "Výška vzletu",
         "maxSpeed": "Max. vodorovná rychlost",
         "descentSpeed": "Rychlost klesání"
+      },
+      "rebootToSee": {
+        "title": "Restartujte, abyste viděli tato nastavení.",
+        "body": "PX4 spouští tento ovladač jen při startu a jeho nastavení zobrazí až potom. Restartujte teď a MavCraft parametry načte znovu."
       }
     },
     "cal": {

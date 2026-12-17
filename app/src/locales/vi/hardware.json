@@ -238,6 +238,7 @@
     "output": "Đầu ra",
     "rcMode": "Chế độ đầu vào RC",
     "rangeRoll": "Dải roll",
+    "rangePitch": "Phạm vi góc chúc",
     "rangeYaw": "Dải yaw"
   },
   "mot": {

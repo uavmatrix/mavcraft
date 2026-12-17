@@ -1872,6 +1872,10 @@
         "takeoffAlt": "Opstijghoogte",
         "maxSpeed": "Max. horizontale snelheid",
         "descentSpeed": "Dalsnelheid"
+      },
+      "rebootToSee": {
+        "title": "Herstart om deze instellingen te zien.",
+        "body": "PX4 start deze driver pas bij het opstarten en toont de instellingen pas daarna. Herstart nu, dan leest MavCraft de parameters opnieuw."
       }
     },
     "cal": {

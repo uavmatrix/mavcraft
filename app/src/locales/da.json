@@ -1871,6 +1871,10 @@
         "takeoffAlt": "Takeoff-højde",
         "maxSpeed": "Maks. vandret hastighed",
         "descentSpeed": "Nedstigningshastighed"
+      },
+      "rebootToSee": {
+        "title": "Genstart for at se disse indstillinger.",
+        "body": "PX4 starter først denne driver, når den booter, og viser dens indstillinger derefter. Genstart nu, så læser MavCraft parametrene igen."
       }
     },
     "cal": {

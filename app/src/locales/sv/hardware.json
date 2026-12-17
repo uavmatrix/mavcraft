@@ -238,6 +238,7 @@
     "output": "Utgång",
     "rcMode": "RC-ingångsläge",
     "rangeRoll": "Rollomfång",
+    "rangePitch": "Tippområde",
     "rangeYaw": "Girområde"
   },
   "mot": {

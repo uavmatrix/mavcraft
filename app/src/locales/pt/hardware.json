@@ -238,6 +238,7 @@
     "output": "Saída",
     "rcMode": "Modo de entrada RC",
     "rangeRoll": "Faixa de rolagem",
+    "rangePitch": "Intervalo de arfagem",
     "rangeYaw": "Faixa de guinada"
   },
   "mot": {
