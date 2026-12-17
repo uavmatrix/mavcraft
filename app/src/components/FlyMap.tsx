@@ -209,7 +209,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     traffic.current = addTrafficLayer(map, { show: st.adsbShow, labels: st.adsbLabels, selectable: !editable });
     // Back from another page during a replay: draw its whole-flight track at once (lastGhost below skips the refit).
     const ghost = L.polyline(restore ? live.ghost : [], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
-    const trail = trailLayer(map, { color: "#f97316", weight: 2, opacity: 0.7 });
+    const trail = trailLayer(map, { color: "#f97316", weight: 2, opacity: 0.7, interactive: false });
     // A ghost track already framed before the user left is drawn above but not framed again.
     let lastGhost: [number, number][] = restore ? live.ghost : [];
     let lastTrailRev = live.trailRev;
