@@ -14,6 +14,7 @@ import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
+import { landAsMode, noTakeoff } from "../lib/landButton";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -52,6 +53,9 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
   const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
+  // A rover or sub has no takeoff; its Land is a mode (Hold, Surface) and says so.
+  const takeoff = !noTakeoff(cmds);
+  const landMode = landAsMode(cmds);
   const doArm = (arm: boolean) => {
     setArming(true);
     void run(core.arm(arm), arm ? "actions.armed" : "actions.disarmed").finally(() => setArming(false));
@@ -76,7 +80,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           {armPrompt && <ArmPrompt onArm={() => doArm(true)} />}
         </div>
         {/* Disarmed: the button opens "Needs arming first" (arm and take off in one slide), never a takeoff that does nothing. */}
-        {armed ? (
+        {!takeoff ? null : armed ? (
           <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
             {t("actions.takeoff", { alt })}
           </ConfirmButton>
@@ -99,7 +103,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         </button>
         {/* A plane whose parameters haven't loaded: the core asks it whether it is a QuadPlane. */}
         <button className="btn" disabled={off(cmds?.land || s.profile?.kind.vtol === "unknown")} onClick={() => run(core.land())}>
-          {t("actions.land")}
+          {landMode ? t(`mode.${landMode}`, { defaultValue: landMode }) : t("actions.land")}
         </button>
         {canAbortLanding(cmds, tel) && (
           <button className="btn col-span-2 border-warn/60 text-warn bg-warn/10" title={t("actions.abortLandingTip")} onClick={() => void abortLanding()}>
@@ -112,7 +116,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           </ConfirmButton>
         )}
       </div>
-      {!compact && (
+      {!compact && takeoff && (
         <Row label={t("actions.takeoffAlt")}>
           {/* Commits on Enter or blur; an emptied box keeps the height (it used to save 0 m). */}
           <NumField value={alt} digits={1} min={1} onCommit={(v) => s.setSettings({ takeoffAlt: v })} />
