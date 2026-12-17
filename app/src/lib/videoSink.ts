@@ -218,6 +218,9 @@ export function cleanGpuName(raw: string): string | null {
     .replace(/\s{2,}/g, " ")
     .trim();
   if (!s || /^(SwiftShader|llvmpipe|Software|Microsoft Basic Render)/i.test(s) || /swiftshader|llvmpipe/i.test(s)) return null;
+  // WebKit (macOS, and WebKitGTK on Linux) hides the real card behind this
+  // name on every computer, so it says nothing (an "Apple GPU" on a Linux PC).
+  if (/^Apple GPU$/i.test(s)) return null;
   return s;
 }
 
