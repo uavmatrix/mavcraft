@@ -342,6 +342,9 @@ pub(crate) struct Inner {
     pub(crate) upload_locks: Mutex<HashMap<u8, Arc<Mutex<()>>>>,
     /// ATTITUDE messages since the stream watchdog last looked.
     pub(crate) attitude_count: AtomicU32,
+    /// The active vehicle's last boot time seen, `sysid << 32 | time_boot_ms`
+    /// (0: none yet), to notice when it restarts (`rebooted`).
+    boot_ms: AtomicU64,
     /// Telemetry log, operator log and replay.
     logs: logs::Logs,
     /// ADS-B traffic from the vehicle and the SBS server.
@@ -465,6 +468,7 @@ impl Gcs {
                 tx_lock: Mutex::new(()),
                 upload_locks: Mutex::new(HashMap::new()),
                 attitude_count: AtomicU32::new(0),
+                boot_ms: AtomicU64::new(0),
                 logs: Default::default(),
                 traffic: Default::default(),
                 radio: Default::default(),
@@ -1192,6 +1196,16 @@ impl Gcs {
         if matches!(msg, MavMessage::ATTITUDE(_)) {
             self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
         }
+        // Restarted faster than the link-lost timeout (a reboot from Setup
+        // takes ArduPilot SITL about a second): it is never lost, so nothing
+        // else would notice. Parameters a feature adds only after a reboot
+        // (BATT2_* once BATT2_MONITOR is set) would never show, and the
+        // cached ones may be stale: set it up again as when it was found.
+        if !self.is_replaying() && self.rebooted(sysid, &msg) {
+            log::info!("vehicle {sysid} restarted: reloading its parameters");
+            let me = self.clone();
+            thread::spawn(move || me.on_vehicle_found());
+        }
         // set_active swaps the state, parameters and target while holding
         // these locks, so checking the target under each lock keeps a
         // message from the old vehicle out of the new vehicle's stores.
@@ -1287,6 +1301,20 @@ impl Gcs {
         } else if n >= want {
             *retries = 0;
         }
+    }
+
+    /// True when the active vehicle's clock (`time_boot_ms` of ATTITUDE or
+    /// SYSTEM_TIME) went back by more than a second: it restarted. Only
+    /// remembers the time for other messages.
+    pub(crate) fn rebooted(&self, sysid: u8, msg: &MavMessage) -> bool {
+        let ms = match msg {
+            MavMessage::ATTITUDE(a) => a.time_boot_ms,
+            MavMessage::SYSTEM_TIME(t) => t.time_boot_ms,
+            _ => return false,
+        };
+        let now = (sysid as u64) << 32 | ms as u64;
+        let prev = self.inner.boot_ms.swap(now, Ordering::SeqCst);
+        is_restart(prev, now)
     }
 
     /// The active vehicle's link is lost: tell the UI once until it is heard again.
@@ -3059,6 +3087,46 @@ pub(crate) fn refusal_reason(said: &[(u8, String)], recent: &[String]) -> Option
                 && WORDS.iter().any(|w| low.contains(w))
         })
         .map(|(_, text)| text.clone())
+}
+
+/// Two packed boot times (`sysid << 32 | time_boot_ms`, 0 = none) of the
+/// same vehicle where the clock went back by more than a second: a restart.
+/// A few hundred ms back is a message reordered on the link; 49 days of
+/// `time_boot_ms` wrapping around is ignored.
+pub(crate) fn is_restart(prev: u64, now: u64) -> bool {
+    if prev == 0 || prev >> 32 != now >> 32 {
+        return false;
+    }
+    let (was, is) = (prev as u32, now as u32);
+    is < was && was - is > 1000 && was < u32::MAX - 60_000
+}
+
+#[cfg(test)]
+mod restart_tests {
+    use super::is_restart;
+
+    const fn at(sysid: u8, ms: u32) -> u64 {
+        (sysid as u64) << 32 | ms as u64
+    }
+
+    #[test]
+    fn a_clock_going_back_is_a_restart() {
+        // Up for a minute, then a reboot: its first attitude ~3 s after boot.
+        assert!(is_restart(at(1, 60_000), at(1, 3_000)));
+        assert!(is_restart(at(1, 9_000), at(1, 0)));
+    }
+
+    #[test]
+    fn running_on_reordered_or_another_vehicle_is_not() {
+        assert!(!is_restart(at(1, 60_000), at(1, 60_020)));
+        // A message reordered on the link.
+        assert!(!is_restart(at(1, 60_000), at(1, 59_700)));
+        // Nothing seen yet, or another vehicle's clock.
+        assert!(!is_restart(0, at(1, 10)));
+        assert!(!is_restart(at(2, 60_000), at(1, 3_000)));
+        // time_boot_ms wrapping after 49.7 days.
+        assert!(!is_restart(at(1, u32::MAX - 10), at(1, 50)));
+    }
 }
 
 #[cfg(test)]
