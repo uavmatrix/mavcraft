@@ -314,3 +314,15 @@ export function canFlash(info: RadioInfo): boolean {
 export function validKey(k: string): boolean {
   return /^[0-9a-fA-F]{32}$/.test(k);
 }
+
+/**
+ * The port the radio setup opens. A port picked before wins while it is still
+ * there (the demo radios only in Demo mode, where they are listed). Otherwise
+ * Demo mode opens the demo radios (a real port would only fail there), else the
+ * port the vehicle link uses (usually the radio), else the first port.
+ */
+export function pickRadioPort(o: { saved: string; ports: string[]; linkPort: string | null; demo: boolean }): string {
+  if (o.saved && (o.ports.includes(o.saved) || (o.demo && o.saved === DEMO_PORT))) return o.saved;
+  if (o.demo) return DEMO_PORT;
+  return o.linkPort ?? o.ports[0] ?? "";
+}

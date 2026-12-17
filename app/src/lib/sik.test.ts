@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dbm, differing, emptyDraft, formatValue, groundOnBoth, HISTORY, linkFields, perRadioFields, plan, pushSample, serialBaud, shown, validKey, warnings, canFlash, type Radios, type Spec } from "./sik";
+import { dbm, differing, emptyDraft, formatValue, groundOnBoth, HISTORY, linkFields, perRadioFields, plan, pushSample, serialBaud, shown, validKey, warnings, canFlash, DEMO_PORT, pickRadioPort, type Radios, type Spec } from "./sik";
 
 const base: Record<string, number> = { FORMAT: 25, SERIAL_SPEED: 57, AIR_SPEED: 64, NETID: 25, TXPOWER: 20, ECC: 0, MAVLINK: 1, OPPRESEND: 0, MIN_FREQ: 915000, MAX_FREQ: 928000, NUM_CHANNELS: 50, DUTY_CYCLE: 100, LBT_RSSI: 0, MANCHESTER: 0, RTSCTS: 0, MAX_WINDOW: 131 };
 const regs = (o: Record<string, number> = {}) => Object.entries({ ...base, ...o }).map(([name, value], index) => ({ bank: "S", index, name, value }));
@@ -101,5 +101,17 @@ describe("sik page logic", () => {
     expect(validKey("0011")).toBe(false);
     expect(canFlash(radio())).toBe(true);
     expect(canFlash({ ...radio(), board: 0x99 })).toBe(false);
+  });
+
+  it("opens the demo radios in Demo mode and a real port otherwise", () => {
+    const ports = ["/dev/ttyS0", "/dev/ttyUSB0"];
+    expect(pickRadioPort({ saved: "", ports, linkPort: null, demo: true })).toBe(DEMO_PORT);
+    expect(pickRadioPort({ saved: "", ports, linkPort: null, demo: false })).toBe("/dev/ttyS0");
+    expect(pickRadioPort({ saved: "", ports, linkPort: "/dev/ttyUSB0", demo: false })).toBe("/dev/ttyUSB0");
+    // A port picked before wins while it is still there.
+    expect(pickRadioPort({ saved: "/dev/ttyUSB0", ports, linkPort: null, demo: true })).toBe("/dev/ttyUSB0");
+    // The demo radios picked in a past demo aren't offered outside Demo mode.
+    expect(pickRadioPort({ saved: DEMO_PORT, ports, linkPort: null, demo: false })).toBe("/dev/ttyS0");
+    expect(pickRadioPort({ saved: "/dev/gone", ports: [], linkPort: null, demo: false })).toBe("");
   });
 });

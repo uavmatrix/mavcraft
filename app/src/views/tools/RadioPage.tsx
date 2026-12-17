@@ -19,6 +19,7 @@ import {
   emptyDraft,
   firmwareOf,
   formatValue,
+  pickRadioPort,
   groundOnBoth,
   linkFields,
   perRadioFields,
@@ -146,7 +147,7 @@ function ClosedView({ error, setError }: { error: string | null; setError: (e: s
   }, []);
   // Prefer the port the vehicle link uses (that's usually the radio).
   const linkPort = linkUrl?.startsWith("serial:") ? linkUrl.slice(7).replace(/:\d+$/, "") : null;
-  const port = prefs.port && (ports.some((p) => p.name === prefs.port) || prefs.port === DEMO_PORT) ? prefs.port : (linkPort ?? ports[0]?.name ?? (demo ? DEMO_PORT : ""));
+  const port = pickRadioPort({ saved: prefs.port, ports: ports.map((p) => p.name), linkPort, demo });
 
   const doOpen = async () => {
     setError(null);
