@@ -4,7 +4,8 @@
  * Leaflet's `addLatLng` re-projects and re-clips the WHOLE line on every call,
  * so adding the points one by one costs O(n²): a map opened on a trail of a
  * few thousand points (an app left running for hours) froze for seconds on its
- * first frame. New points are appended in one go and the line is redrawn once.
+ * first frame. New points are appended in one go and the line is redrawn once,
+ * and a long trail is split into pieces so that redraw stays short.
  */
 export interface TrailLine<P> {
   getLatLngs(): unknown;
@@ -13,26 +14,87 @@ export interface TrailLine<P> {
   redraw(): unknown;
 }
 
+/** Points per piece of a chunked trail. */
+export const TRAIL_CHUNK = 256;
+
 /**
- * Draw `points` on `line`, which already shows the first `drawn` of them.
- * Returns how many points the line shows now. `toPoint` makes the line's own
- * point type (`L.latLng`).
+ * A long trail drawn as several lines of at most `size` points each, so a new
+ * point re-projects and repaints only the last piece, not the whole trail
+ * (Leaflet's `redraw` projects every point of a line and repaints its whole
+ * bounds). Neighbouring pieces share their end point, so the line has no gaps.
  */
-export function syncTrail<P>(line: TrailLine<P>, points: [number, number][], drawn: number, toPoint: (p: [number, number]) => P): number {
-  const n = points.length;
-  if (n === drawn) return drawn;
-  // Cleared, trimmed or drawn for the first time: one rebuild.
-  if (n < drawn || drawn === 0) {
-    line.setLatLngs(points);
+export class ChunkedTrail<P, Line extends TrailLine<P>> {
+  private lines: Line[] = [];
+  private counts: number[] = [];
+  private drawn = 0;
+
+  constructor(
+    private readonly host: { make: (points: [number, number][]) => Line; drop: (line: Line) => void },
+    private readonly toPoint: (p: [number, number]) => P,
+    readonly size = TRAIL_CHUNK,
+  ) {}
+
+  /** The pieces drawn now (to restyle them). */
+  get pieces(): readonly Line[] {
+    return this.lines;
+  }
+
+  /** Draw `points`, of which the first ones drawn last time are unchanged. Returns how many are drawn. */
+  sync(points: [number, number][]): number {
+    const n = points.length;
+    if (n === this.drawn) return n;
+    // Cleared, trimmed or drawn for the first time: one rebuild.
+    if (n < this.drawn || this.drawn === 0) return this.reset(points);
+    let i = this.drawn;
+    const last = this.lines.length - 1;
+    const room = this.size - this.counts[last];
+    if (room > 0) {
+      const line = this.lines[last];
+      const own = line.getLatLngs() as P[];
+      const bounds = line.getBounds();
+      const end = Math.min(n, i + room);
+      for (; i < end; i++) {
+        const p = this.toPoint(points[i]);
+        own.push(p);
+        bounds.extend(p);
+      }
+      this.counts[last] += end - this.drawn;
+      line.redraw();
+    }
+    // New pieces start at the last point drawn, so the line stays joined.
+    while (i < n) {
+      const end = Math.min(n, i - 1 + this.size);
+      this.add(points.slice(i - 1, end));
+      i = end;
+    }
+    this.drawn = n;
     return n;
   }
-  const own = line.getLatLngs() as P[];
-  const bounds = line.getBounds();
-  for (let i = drawn; i < n; i++) {
-    const p = toPoint(points[i]);
-    own.push(p);
-    bounds.extend(p);
+
+  /** Redraw from scratch (the trail was replaced). */
+  reset(points: [number, number][]): number {
+    this.clear();
+    const n = points.length;
+    for (let start = 0; start < n; ) {
+      const end = Math.min(n, start + this.size);
+      this.add(points.slice(start, end));
+      if (end === n) break;
+      start = end - 1;
+    }
+    this.drawn = n;
+    return n;
   }
-  line.redraw();
-  return n;
+
+  /** Take every piece off the map. */
+  clear() {
+    for (const l of this.lines) this.host.drop(l);
+    this.lines = [];
+    this.counts = [];
+    this.drawn = 0;
+  }
+
+  private add(points: [number, number][]) {
+    this.lines.push(this.host.make(points));
+    this.counts.push(points.length);
+  }
 }

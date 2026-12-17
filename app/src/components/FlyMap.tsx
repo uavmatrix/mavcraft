@@ -16,7 +16,7 @@ import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, loiterRadius } from "../lib/mission";
 import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
-import { syncTrail } from "../lib/trailLine";
+import { trailLayer } from "./trailLayer";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
 import { useLowLegs } from "../lib/clearance";
 import { addTrafficLayer } from "./trafficLayer";
@@ -209,7 +209,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     traffic.current = addTrafficLayer(map, { show: st.adsbShow, labels: st.adsbLabels, selectable: !editable });
     // Back from another page during a replay: draw its whole-flight track at once (lastGhost below skips the refit).
     const ghost = L.polyline(restore ? live.ghost : [], { color: "#f97316", weight: 2, opacity: 0.28, dashArray: "4 5", interactive: false }).addTo(map);
-    const trail = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.7 }).addTo(map);
+    const trail = trailLayer(map, { color: "#f97316", weight: 2, opacity: 0.7, interactive: false });
     // A ghost track already framed before the user left is drawn above but not framed again.
     let lastGhost: [number, number][] = restore ? live.ghost : [];
     let lastTrailRev = live.trailRev;
@@ -288,8 +288,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       // vehicle still sends empty telemetry, so live.t alone can't tell.
       if (live.trailRev !== lastTrailRev && (!live.t || !useApp.getState().vehicleSeen)) {
         lastTrailRev = live.trailRev;
-        trail.setLatLngs([]);
-        lastTrailLen = 0;
+        lastTrailLen = trail.reset([]);
         vehicle.remove();
         home.remove();
         origin.remove();
@@ -409,11 +408,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const n = live.trail.length;
       if (live.trailRev !== lastTrailRev) {
         lastTrailRev = live.trailRev;
-        trail.setLatLngs(live.trail);
-        lastTrailLen = n;
+        lastTrailLen = trail.reset(live.trail);
       } else if (n !== lastTrailLen) {
         // Append new points in one go; rebuild only when the trail was cleared or trimmed.
-        lastTrailLen = syncTrail(trail, live.trail, lastTrailLen, L.latLng);
+        lastTrailLen = trail.sync(live.trail);
       }
     };
     const frame = () => {
