@@ -83,11 +83,13 @@ export function ConnectionSummary({ links }: { links: string[] }) {
     <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-line">
       <i className={`w-2 h-2 rounded-full shrink-0 ${DOT[worst]}`} />
       <div className="flex-1 min-w-0">
-        <b className="block text-sm truncate">
+        {/* These wrap rather than cut off: next to "Disconnect all" a drawer has room for
+            "Connected · 5 links" but not "· 0 vehicles", and the count is the point. */}
+        <b className="block text-sm leading-snug">
           {summaryTitle(t, s.demo, links.length, vehicles.length)}
         </b>
         {state ? (
-          <span className="block text-[10.5px] text-dim truncate">{state}</span>
+          <span className="block text-[10.5px] leading-snug text-dim">{state}</span>
         ) : (
           !s.demo &&
           many && (
@@ -100,7 +102,7 @@ export function ConnectionSummary({ links }: { links: string[] }) {
           )
         )}
       </div>
-      <button className="btn btn-danger h-7" onClick={() => void guard({ kind: "disconnect" }, () => {
+      <button className="btn btn-danger h-7 shrink-0" onClick={() => void guard({ kind: "disconnect" }, () => {
           // During a log replay this ends the replay, and the live links come back.
           if (useLogs.getState().replay) return closeReplay();
           forgetOpenLinks();
