@@ -33,7 +33,7 @@ import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
-import { areaRev, lastArea, rangeForZoom, save3d, saved3d, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
+import { areaRev, lastArea, rangeForZoom, save3d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
 import { newTileHealth, noteTile } from "../../lib/tileHealth";
 import { TilesFailing } from "../TilesFailing";
 import { useBlocker } from "../../lib/placement";
@@ -287,6 +287,13 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       }
     };
     raf = requestAnimationFrame(loop);
+    // Kept only when the page is left; switching 3D off forgets it, so 3D
+    // next opens where the 2D map is looking.
+    const saveView = () => {
+      if (!editable && (placed || !useMap3d.getState().fly)) save3d(viewKey(windowed), useMap3d.getState().fly ? { ...scene.saveView(), areaRev: ownRev } : null);
+    };
+    // The map window closing ends its page without this cleanup running.
+    const stopSaving = editable || !windowed ? null : saveOnClose(saveView);
     return () => {
       cancelAnimationFrame(raf);
       offMoveEnd?.();
@@ -296,9 +303,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       airspace?.remove();
       plan?.remove();
       preview?.remove();
-      // Kept only when the page is left; switching 3D off forgets it, so 3D
-      // next opens where the 2D map is looking.
-      if (!editable && (placed || !useMap3d.getState().fly)) save3d(viewKey(windowed), useMap3d.getState().fly ? { ...scene.saveView(), areaRev: ownRev } : null);
+      stopSaving?.();
+      saveView();
       if (view3d.pick === pick3d) view3d.pick = null;
       scene.destroy();
       sceneRef.current = null;
