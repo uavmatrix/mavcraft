@@ -3328,6 +3328,8 @@
       "status": "Tila",
       "saved": "Tallennettu",
       "failed": "Epäonnistui",
+      "empty": "Tyhjä",
+      "emptyHelp": "Alus listaa tämän lokin, mutta siinä ei ole vielä tietoja, joten ladattavaa ei ole.",
       "summary_one": "{{count}} loki · {{size}}",
       "summary_other": "{{count}} lokia · {{size}}",
       "erase": "Poista kaikki",

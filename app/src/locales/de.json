@@ -3328,6 +3328,8 @@
       "status": "Status",
       "saved": "Gespeichert",
       "failed": "Fehlgeschlagen",
+      "empty": "Leer",
+      "emptyHelp": "Das Fahrzeug listet dieses Log, es enthält aber noch keine Daten, daher gibt es nichts herunterzuladen.",
       "summary_one": "{{count}} Protokoll · {{size}}",
       "summary_other": "{{count}} Protokolle · {{size}}",
       "erase": "Alle löschen",

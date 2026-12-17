@@ -3328,6 +3328,8 @@
       "status": "Status",
       "saved": "Opgeslagen",
       "failed": "Mislukt",
+      "empty": "Leeg",
+      "emptyHelp": "Het voertuig toont deze log, maar er staat nog geen data in, dus er valt niets te downloaden.",
       "summary_one": "{{count}} logboek · {{size}}",
       "summary_other": "{{count}} logboeken · {{size}}",
       "erase": "Alles wissen",

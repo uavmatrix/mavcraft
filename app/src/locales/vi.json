@@ -3315,6 +3315,8 @@
       "status": "Trạng thái",
       "saved": "Đã lưu",
       "failed": "Thất bại",
+      "empty": "Trống",
+      "emptyHelp": "Phương tiện liệt kê nhật ký này nhưng chưa có dữ liệu, nên không có gì để tải xuống.",
       "summary_one": "{{count}} nhật ký · {{size}}",
       "summary_other": "{{count}} nhật ký · {{size}}",
       "erase": "Xóa tất cả",

@@ -3391,6 +3391,8 @@
       "status": "Stav",
       "saved": "Uloženo",
       "failed": "Selhalo",
+      "empty": "Prázdný",
+      "emptyHelp": "Vozidlo tento log uvádí, ale zatím neobsahuje žádná data, takže není co stáhnout.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_few": "{{count}} logy · {{size}}",
       "summary_many": "{{count}} logů · {{size}}",

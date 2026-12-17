@@ -3360,6 +3360,8 @@
       "status": "Status",
       "saved": "Salvo",
       "failed": "Falhou",
+      "empty": "Vazio",
+      "emptyHelp": "O veículo lista este log, mas ainda não tem dados, por isso não há nada para transferir.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_many": "{{count}} logs · {{size}}",
       "summary_other": "{{count}} logs · {{size}}",

@@ -3360,6 +3360,8 @@
       "status": "Estado",
       "saved": "Guardado",
       "failed": "Fallido",
+      "empty": "Vacío",
+      "emptyHelp": "El vehículo muestra este registro, pero aún no contiene datos, así que no hay nada que descargar.",
       "summary_one": "{{count}} registro · {{size}}",
       "summary_many": "{{count}} registros · {{size}}",
       "summary_other": "{{count}} registros · {{size}}",

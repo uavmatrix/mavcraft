@@ -3313,6 +3313,8 @@
       "status": "狀態",
       "saved": "已儲存",
       "failed": "失敗",
+      "empty": "空",
+      "emptyHelp": "載具列出了此日誌，但其中尚無資料，因此沒有可下載的內容。",
       "summary_one": "{{count}} 個紀錄 · {{size}}",
       "summary_other": "{{count}} 個紀錄 · {{size}}",
       "erase": "全部清除",

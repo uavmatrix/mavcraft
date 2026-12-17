@@ -3327,6 +3327,8 @@
       "status": "Status",
       "saved": "Sparad",
       "failed": "Misslyckades",
+      "empty": "Tom",
+      "emptyHelp": "Farkosten listar den här loggen men den innehåller inga data än, så det finns inget att hämta.",
       "summary_one": "{{count}} logg · {{size}}",
       "summary_other": "{{count}} loggar · {{size}}",
       "erase": "Radera alla",

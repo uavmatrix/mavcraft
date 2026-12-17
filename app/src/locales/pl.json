@@ -3392,6 +3392,8 @@
       "status": "Status",
       "saved": "Zapisano",
       "failed": "Błąd",
+      "empty": "Pusty",
+      "emptyHelp": "Pojazd wyświetla ten log, ale nie zawiera on jeszcze danych, więc nie ma czego pobrać.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_few": "{{count}} logi · {{size}}",
       "summary_many": "{{count}} logów · {{size}}",

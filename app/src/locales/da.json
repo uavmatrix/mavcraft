@@ -3327,6 +3327,8 @@
       "status": "Status",
       "saved": "Gemt",
       "failed": "Mislykkedes",
+      "empty": "Tom",
+      "emptyHelp": "Fartøjet viser denne log, men den indeholder endnu ingen data, så der er intet at hente.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} logs · {{size}}",
       "erase": "Slet alle",
