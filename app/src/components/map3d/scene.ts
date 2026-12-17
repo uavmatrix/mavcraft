@@ -334,7 +334,11 @@ export class Scene3D {
   /** Told of each base map tile: loaded or failed. */
   onTile: ((ok: boolean) => void) | null = null;
 
+  /** Bumped with every setImagery, so tiles of a replaced map aren't counted. */
+  private imageryGen = 0;
+
   setImagery(m: ResolvedMap) {
+    this.imageryGen++;
     const layers = this.widget.imageryLayers;
     layers.removeAll();
     if (!m.base || m.problem) return;
@@ -354,16 +358,20 @@ export class Scene3D {
       // Missing tiles are normal (zooms or areas the source lacks); a listener
       // keeps Cesium from logging each one. The base map's tiles are counted,
       // so a map whose tiles all fail can say so (lib/tileHealth.ts).
+      // Only this imagery's tiles count: a request still in flight from the map
+      // shown before reports nothing once another one replaced it.
       const base = l === m.base;
-      p.errorEvent.addEventListener(() => {
-        if (base) this.onTile?.(false);
-      });
+      const gen = this.imageryGen;
+      const note = (ok: boolean) => {
+        if (base && gen === this.imageryGen) this.onTile?.(ok);
+      };
+      p.errorEvent.addEventListener(() => note(false));
       if (base) {
         const request = p.requestImage.bind(p);
         p.requestImage = (x, y, level, req) => {
           const r = request(x, y, level, req);
           void r?.then(
-            (img) => img && this.onTile?.(true),
+            (img) => img && note(true),
             () => {},
           );
           return r;

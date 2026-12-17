@@ -498,8 +498,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const overlay = m.overlay ? tileLayer(m.overlay, { zIndex: 2, keepBuffer: 6, updateWhenZooming: false }) : null;
     // The base map's tiles are counted: when none load, the map says so (as the 3D map does).
     const health = newTileHealth();
-    layer.on("tileload", () => setTilesFailing(noteTile(health, true)));
-    layer.on("tileerror", () => setTilesFailing(noteTile(health, false)));
+    // Off once another map replaces this one: its late tiles don't count.
+    let counting = true;
+    layer.on("tileload", () => counting && setTilesFailing(noteTile(health, true)));
+    layer.on("tileerror", () => counting && setTilesFailing(noteTile(health, false)));
     backdrop.addTo(map);
     layer.addTo(map);
     overlay?.addTo(map);
@@ -529,6 +531,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     };
     const warmTimer = inTauri ? window.setInterval(warm, 3000) : 0;
     return () => {
+      counting = false;
       clearInterval(warmTimer);
       backdrop.remove();
       layer.remove();
