@@ -410,9 +410,11 @@ export function tidyLinkVideo(links: UavLink[]) {
   // link's cameras close (the video module imports this one).
   if (windows.length || closing.length)
     void import("./video").then(async (v) => {
-      for (const url of closing) void v.attachVideo(url).catch(() => {});
-      // One at a time: each notes its window in the store when it opens.
+      for (const url of closing) await v.attachVideo(url).catch(() => {});
+      // One at a time: each notes its window in the store when it opens. A window of the
+      // same camera on its old port (same label) must be gone first, or it would just be focused.
       for (const w of windows) {
+        await v.videoWindowGone(w.url).catch(() => {});
         await v.detachVideo(w.url, w.hud).catch(() => {});
         opening.delete(w.url);
       }

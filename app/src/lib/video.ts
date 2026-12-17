@@ -523,6 +523,15 @@ async function focusDetached(url: string) {
   await w?.setFocus();
 }
 
+/** Wait (up to `ms`) until no window has `url`'s label any more: one closing under the same
+ *  label (a direct link camera's, on its old port) would otherwise be focused instead of opened. */
+export async function videoWindowGone(url: string, ms = 3000) {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const label = videoWindowLabel(url);
+  const end = Date.now() + ms;
+  while (Date.now() < end && (await WebviewWindow.getByLabel(label).catch(() => null))) await new Promise((r) => setTimeout(r, 100));
+}
+
 /** Close a stream's own window, so it shows here again. */
 export async function attachVideo(url: string) {
   const label = detachedWindows.get(url) ?? videoWindowLabel(url);
