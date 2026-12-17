@@ -1,5 +1,5 @@
 import type { GadgetLook } from "./gadgetLook";
-import type { VideoSources } from "./videoSink";
+import type { DecoderInUse, VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
 import type { PanelTemplate } from "./panelTemplates";
 import { create } from "zustand";
@@ -624,6 +624,8 @@ export interface AppStore {
   videoMenu: { x: number; y: number; url?: string } | null;
   /** Streams that more than one sender pushes to (UDP), by URL: who sends, who is shown. */
   videoSenders: Record<string, VideoSources>;
+  /** The decoder each playing stream in this window really uses, by URL (Video drawer > Decoding, stats card). */
+  videoDecoders: Record<string, DecoderInUse>;
   /** Streams being recorded, by URL: when it started and the file. */
   recording: Record<string, { since: number; path: string }>;
   /** Streams other windows are recording (shared by lib/windowBridge.ts). */
@@ -760,6 +762,7 @@ export const useApp = create<AppStore>((set, get) => ({
   videoDetecting: false,
   videoMenu: null,
   videoSenders: {},
+  videoDecoders: {},
   recording: {},
   recordingElsewhere: {},
   detached: [],

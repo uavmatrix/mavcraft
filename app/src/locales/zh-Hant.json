@@ -2643,6 +2643,16 @@
     },
     "decoderFallback": "{{decoder}} 無法解碼此串流，已改用自動解碼",
     "decoderSoftware": "硬體解碼器在此視訊串流上反覆出錯，已改用軟體解碼器",
+    "inUse": "使用中",
+    "inUseNone": "此視窗中沒有正在播放的影片",
+    "inUseHardware": "硬體 · {{name}}",
+    "inUseSoftware": "軟體",
+    "inUseMixed": "混合",
+    "inUseWhy": {
+      "noHardware": "顯示卡無法解碼此影片（{{codec}}），因此使用軟體解碼。",
+      "hwErrors": "此串流上的硬體解碼器在一分鐘內失敗了 3 次，已切換到軟體解碼。變更影片解碼器會再次嘗試硬體。",
+      "forcedFailed": "強制的解碼器在此串流上失敗，因此使用自動解碼。變更影片解碼器會再次嘗試。"
+    },
     "hevcUnsupported": "此電腦沒有 H.265（HEVC）解碼器。請在相機上使用 H.264，或使用具備 HEVC 硬體解碼的電腦",
     "lowLatency": "低延遲模式",
     "lowLatencyHelp": "跳過延遲的影格以獲得最短延遲。關閉則畫面較流暢，但延遲稍高。",

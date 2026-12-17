@@ -2645,6 +2645,16 @@
     },
     "decoderFallback": "{{decoder}} gagal pada stream ini, memakai dekode otomatis",
     "decoderSoftware": "Dekoder perangkat keras terus gagal pada stream ini, memakai dekoder perangkat lunak",
+    "inUse": "Digunakan",
+    "inUseNone": "Tidak ada video yang diputar di jendela ini",
+    "inUseHardware": "Perangkat keras · {{name}}",
+    "inUseSoftware": "Perangkat lunak",
+    "inUseMixed": "Campuran",
+    "inUseWhy": {
+      "noHardware": "Kartu grafis tidak bisa mendekode video ini ({{codec}}), jadi didekode dengan perangkat lunak.",
+      "hwErrors": "Beralih ke perangkat lunak karena dekoder perangkat keras gagal 3 kali dalam satu menit pada stream ini. Mengubah Dekoder video akan mencoba perangkat keras lagi.",
+      "forcedFailed": "Dekoder yang dipaksakan gagal pada stream ini, jadi dekode otomatis digunakan. Mengubah Dekoder video akan mencobanya lagi."
+    },
     "hevcUnsupported": "Komputer ini tidak punya dekoder H.265 (HEVC). Gunakan H.264 pada kamera, atau PC dengan dekode perangkat keras HEVC",
     "lowLatency": "Mode latensi rendah",
     "lowLatencyHelp": "Melewati frame terlambat untuk jeda terpendek. Mati memberikan gambar lebih mulus dengan jeda sedikit lebih besar",

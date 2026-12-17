@@ -2710,6 +2710,16 @@
     },
     "decoderFallback": "{{decoder}} na tomto streamu selhal, používá se automatické dekódování",
     "decoderSoftware": "Hardwarový dekodér na tomto streamu opakovaně selhával, používá se softwarový dekodér",
+    "inUse": "Používá se",
+    "inUseNone": "V tomto okně se nepřehrává žádné video",
+    "inUseHardware": "Hardware · {{name}}",
+    "inUseSoftware": "Software",
+    "inUseMixed": "Smíšené",
+    "inUseWhy": {
+      "noHardware": "Grafická karta toto video ({{codec}}) neumí dekódovat, proto se dekóduje softwarově.",
+      "hwErrors": "Přepnuto na software, protože hardwarový dekodér na tomto streamu selhal 3krát během minuty. Změna nastavení Dekodér videa zkusí hardware znovu.",
+      "forcedFailed": "Vynucený dekodér na tomto streamu selhal, proto se používá automatické dekódování. Změna nastavení Dekodér videa to zkusí znovu."
+    },
     "hevcUnsupported": "Tento počítač nemá dekodér H.265 (HEVC). Na kameře použijte H.264, nebo PC s hardwarovým dekódováním HEVC",
     "lowLatency": "Režim nízké latence",
     "lowLatencyHelp": "Přeskakuje opožděné snímky pro nejkratší zpoždění. Vypnuto dá plynulejší obraz s o něco větším zpožděním",

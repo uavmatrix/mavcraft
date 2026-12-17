@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseSources, statusOnlySink, type VideoStatus } from "./videoSink";
+import { cleanGpuName, parseSources, statusOnlySink, type DecoderInUse, type VideoStatus } from "./videoSink";
 
 const status = (code: string, detail: string | null) => {
   const json = new TextEncoder().encode(JSON.stringify({ type: "status", code, detail }));
@@ -93,10 +93,11 @@ describe("decoder errors", () => {
     const seen: string[] = [];
     const logs: string[] = [];
     let software = 0;
-    const sink = createVideoSink(canvas, (s) => seen.push(s.code), { onLog: (m) => logs.push(m), onSoftware: () => software++ });
+    const decoders: (DecoderInUse | null)[] = [];
+    const sink = createVideoSink(canvas, (s) => seen.push(s.code), { onLog: (m) => logs.push(m), onSoftware: () => software++, onDecoder: (d) => decoders.push(d) });
     sink.push(config());
     await tick();
-    return { sink, seen, logs, software: () => software };
+    return { sink, seen, logs, software: () => software, decoders };
   }
 
   afterEach(() => vi.unstubAllGlobals());
@@ -117,6 +118,24 @@ describe("decoder errors", () => {
     sink.push(frame(false));
     expect(fresh.decoded).toBe(2);
     expect(seen.at(-1)).toBe("video.playing");
+  });
+
+  it("says which decoder is in use, and why it moved to software", async () => {
+    const { sink, decoders } = await setup();
+    expect(sink.decoderInUse()).toEqual({ hardware: true, why: "auto", codec: "avc1.42c01f" });
+    for (let i = 0; i < 3; i++) {
+      sink.push(frame(true));
+      sink.push(frame(true, true));
+      await tick();
+    }
+    expect(sink.decoderInUse()).toEqual({ hardware: false, why: "hwErrors", codec: "avc1.42c01f", error: "Decoding error." });
+    // Set-ups again with the same decoder aren't news.
+    expect(decoders.length).toBe(2);
+    sink.reconfigure();
+    await tick();
+    expect(sink.decoderInUse()?.why).toBe("auto");
+    sink.close();
+    expect(decoders.at(-1)).toBeNull();
   });
 
   it("moves to the software decoder when the hardware one keeps failing", async () => {
@@ -141,5 +160,20 @@ describe("decoder errors", () => {
     }
     // The first decoder plus at most five set-ups again.
     expect(FakeDecoder.made.length).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("graphics card name", () => {
+  it("reads the card from the WebGL renderer string", () => {
+    expect(cleanGpuName("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)")).toBe("NVIDIA GeForce RTX 3060");
+    expect(cleanGpuName("ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)")).toBe("Intel UHD Graphics 620");
+    expect(cleanGpuName("ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)")).toBe("AMD Radeon Graphics");
+    expect(cleanGpuName("ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)")).toBe("Apple M1");
+    expect(cleanGpuName("Mesa Intel(R) UHD Graphics 630 (CFL GT2)")).toBe("Mesa Intel UHD Graphics 630 (CFL GT2)");
+  });
+  it("gives no name for software renderers", () => {
+    expect(cleanGpuName("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)")).toBeNull();
+    expect(cleanGpuName("llvmpipe (LLVM 15.0.7, 256 bits)")).toBeNull();
+    expect(cleanGpuName("")).toBeNull();
   });
 });

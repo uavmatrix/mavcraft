@@ -2645,6 +2645,16 @@
     },
     "decoderFallback": "{{decoder}} gagal pada strim ini, menggunakan penyahkodan automatik",
     "decoderSoftware": "Penyahkod perkakasan terus gagal pada strim ini, menggunakan penyahkod perisian",
+    "inUse": "Digunakan",
+    "inUseNone": "Tiada video dimainkan dalam tetingkap ini",
+    "inUseHardware": "Perkakasan · {{name}}",
+    "inUseSoftware": "Perisian",
+    "inUseMixed": "Bercampur",
+    "inUseWhy": {
+      "noHardware": "Kad grafik tidak dapat menyahkod video ini ({{codec}}), jadi ia dinyahkod dengan perisian.",
+      "hwErrors": "Bertukar kepada perisian kerana penyahkod perkakasan gagal 3 kali dalam seminit pada strim ini. Menukar Penyahkod video akan mencuba perkakasan sekali lagi.",
+      "forcedFailed": "Penyahkod yang dipaksa gagal pada strim ini, jadi penyahkodan automatik digunakan. Menukar Penyahkod video akan mencubanya sekali lagi."
+    },
     "hevcUnsupported": "Komputer ini tiada penyahkod H.265 (HEVC). Guna H.264 pada kamera, atau PC dengan penyahkodan perkakasan HEVC",
     "lowLatency": "Mod kependaman rendah",
     "lowLatencyHelp": "Melangkau bingkai lewat untuk kelewatan paling pendek. Mati memberi gambar yang lebih lancar dengan kelewatan sedikit lebih",

@@ -2643,6 +2643,16 @@
     },
     "decoderFallback": "{{decoder}} 无法解码此码流,已改用自动解码",
     "decoderSoftware": "硬件解码器在此视频流上反复出错，已改用软件解码器",
+    "inUse": "正在使用",
+    "inUseNone": "此窗口中没有正在播放的视频",
+    "inUseHardware": "硬件 · {{name}}",
+    "inUseSoftware": "软件",
+    "inUseMixed": "混合",
+    "inUseWhy": {
+      "noHardware": "显卡无法解码此视频（{{codec}}），因此使用软件解码。",
+      "hwErrors": "此视频流上的硬件解码器在一分钟内失败了 3 次，已切换到软件解码。更改视频解码器会再次尝试硬件。",
+      "forcedFailed": "强制的解码器在此视频流上失败，因此使用自动解码。更改视频解码器会再次尝试。"
+    },
     "hevcUnsupported": "此计算机没有 H.265(HEVC)解码器。请在相机上使用 H.264,或使用支持 HEVC 硬件解码的电脑",
     "lowLatency": "低延迟模式",
     "lowLatencyHelp": "跳过延迟的帧以获得最短延迟。关闭后画面更流畅,但延迟略高",

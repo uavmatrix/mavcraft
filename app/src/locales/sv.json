@@ -2654,6 +2654,16 @@
     },
     "decoderFallback": "{{decoder}} misslyckades på den här strömmen, använder automatisk avkodning",
     "decoderSoftware": "Hårdvaruavkodaren fortsatte att misslyckas på den här strömmen, använder mjukvaruavkodaren",
+    "inUse": "Används",
+    "inUseNone": "Ingen video spelas i det här fönstret",
+    "inUseHardware": "Hårdvara · {{name}}",
+    "inUseSoftware": "Mjukvara",
+    "inUseMixed": "Blandat",
+    "inUseWhy": {
+      "noHardware": "Grafikkortet kan inte avkoda den här videon ({{codec}}), så den avkodas i mjukvara.",
+      "hwErrors": "Bytt till mjukvara eftersom hårdvaruavkodaren misslyckades 3 gånger inom en minut på den här strömmen. Att ändra Videoavkodare provar hårdvaran igen.",
+      "forcedFailed": "Den tvingade avkodaren misslyckades på den här strömmen, så automatisk avkodning används. Att ändra Videoavkodare provar den igen."
+    },
     "hevcUnsupported": "Den här datorn saknar H.265 (HEVC)-avkodare. Använd H.264 på kameran, eller en dator med HEVC-hårdvaruavkodning",
     "lowLatency": "Läge för låg latens",
     "lowLatencyHelp": "Hoppar över sena bildrutor för kortaste fördröjning. Av ger en jämnare bild med lite mer fördröjning",

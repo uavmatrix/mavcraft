@@ -2655,6 +2655,16 @@
     },
     "decoderFallback": "{{decoder}} epäonnistui tässä virrassa, käytetään automaattista purkua",
     "decoderSoftware": "Laitteistopurkaja epäonnistui tässä virrassa toistuvasti, käytetään ohjelmistopurkajaa",
+    "inUse": "Käytössä",
+    "inUseNone": "Tässä ikkunassa ei toisteta videota",
+    "inUseHardware": "Laitteisto · {{name}}",
+    "inUseSoftware": "Ohjelmisto",
+    "inUseMixed": "Sekalainen",
+    "inUseWhy": {
+      "noHardware": "Näytönohjain ei pysty purkamaan tätä videota ({{codec}}), joten se puretaan ohjelmistolla.",
+      "hwErrors": "Siirrytty ohjelmistoon, koska laitteistopurkaja epäonnistui tässä virrassa 3 kertaa minuutin sisällä. Videon purkajan vaihtaminen kokeilee laitteistoa uudelleen.",
+      "forcedFailed": "Pakotettu purkaja epäonnistui tässä virrassa, joten käytetään automaattista purkua. Videon purkajan vaihtaminen kokeilee sitä uudelleen."
+    },
     "hevcUnsupported": "Tässä tietokoneessa ei ole H.265 (HEVC) -purkajaa. Käytä kamerassa H.264:ää tai HEVC-laitteistopurkua tukevaa tietokonetta",
     "lowLatency": "Matalan viiveen tila",
     "lowLatencyHelp": "Ohittaa myöhästyneet kehykset lyhimmän viiveen saavuttamiseksi. Pois päältä antaa tasaisemman kuvan hieman suuremmalla viiveellä",
