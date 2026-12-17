@@ -120,7 +120,9 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   const wifiBridge = useApp((s) => !!s.t?.wifi_bridge);
   const ctx = { fw, cls, params, wifiBridge };
   const stateOf = (p: SetupPage) => setupPageState(p, ctx);
-  const linkUp = useApp((s) => s.connected);
+  // A link is open and a vehicle answered on it: its parameters are on the way.
+  // A listening link with nobody on it (the usual UDP port) is no vehicle yet.
+  const linkUp = useApp((s) => s.connected && s.vehicleSeen);
   const connected = !!fw && Object.keys(params).length > 0;
   const states = Object.fromEntries(SETUP_PAGES.map((p) => [p, stateOf(p)])) as Record<SetupPage, PageState>;
   const unusable = (p: SetupPage) => states[p].kind === "unavailable";
