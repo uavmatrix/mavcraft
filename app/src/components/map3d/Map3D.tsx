@@ -34,6 +34,8 @@ import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
 import { save3d, saved3d, viewKey } from "../../lib/flyMapView";
+import { newTileHealth, noteTile } from "../../lib/tileHealth";
+import { TilesFailing } from "../TilesFailing";
 import { useBlocker } from "../../lib/placement";
 
 /** A click on a vehicle or traffic icon on the 3D Fly map; true when used. */
@@ -222,18 +224,20 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         tag = tagText(named ? { ...t, named } : t, t.sysid, silent);
       }
       scene.updateVehicle(t, icon, t ? tag : "");
+      // The other vehicles on Plan too, as on the 2D Plan map.
+      if (fleetLive.rev !== lastFleet) {
+        lastFleet = fleetLive.rev;
+        scene.updateFleet(
+          useFleet.getState().vehicles,
+          t?.sysid ?? null,
+          (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
+          // No tags on Plan, as for the active vehicle and on the 2D Plan map.
+          (v) => (editable ? "" : tagText(v, t?.sysid)),
+        );
+      }
       if (!editable) {
         tools?.frame();
         extras?.frame();
-        if (fleetLive.rev !== lastFleet) {
-          lastFleet = fleetLive.rev;
-          scene.updateFleet(
-            useFleet.getState().vehicles,
-            t?.sysid ?? null,
-            (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
-            (v) => tagText(v, t?.sysid),
-          );
-        }
       }
       // ADS-B traffic on Plan too, as on the 2D Plan map.
       if (live.trafficRev !== lastTraffic) {
@@ -267,9 +271,18 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     };
   }, [editable]);
 
-  // Imagery follows the map settings.
+  // Imagery follows the map settings. Its tiles are counted: when none load, the map says so.
+  const [tilesFailing, setTilesFailing] = useState(false);
   useEffect(() => {
-    sceneRef.current?.setImagery(resolveMap(useApp.getState().settings, JSON.parse(importedKey)));
+    const scene = sceneRef.current;
+    setTilesFailing(false);
+    if (!scene) return;
+    const health = newTileHealth();
+    scene.onTile = (ok) => setTilesFailing(noteTile(health, ok));
+    scene.setImagery(resolveMap(useApp.getState().settings, JSON.parse(importedKey)));
+    return () => {
+      scene.onTile = null;
+    };
   }, [mapKey, importedKey, failed]);
 
   // Terrain and buildings.
@@ -414,6 +427,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
           {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
         </button>
       )}
+      {tilesFailing && <TilesFailing className={`z-10 ${problem && googleNear ? "top-[76px]" : problem || googleNear ? "top-11" : "top-2.5"}`} />}
       {/* Compass, zoom and tilt, right side under the top buttons (the 2D/3D chip folds into the top bar on Fly). */}
       <div ref={buttons} className={`absolute end-2.5 ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
         <button

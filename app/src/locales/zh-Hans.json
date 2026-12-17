@@ -647,7 +647,8 @@
     },
     "noGpsAtOrigin": "无 GPS · 位于 EKF 原点",
     "ekfOrigin": "EKF 原点",
-    "ekfOriginTip": "EKF 原点 · 海拔 {{alt}} m"
+    "ekfOriginTip": "EKF 原点 · 海拔 {{alt}} m",
+    "tilesFailing": "地图瓦片无法加载。请检查网络或换用其他地图"
   },
   "messages": {
     "none": "暂无消息",
@@ -2878,6 +2879,7 @@
     "unknown_param": "未知参数",
     "bad_file": "无法读取文件",
     "io": "错误",
+    "log_gone": "已不在飞行器上",
     "replaying": "回放日志时不可用",
     "update_check": "无法连接更新服务器",
     "update_download": "更新下载失败",
@@ -3329,6 +3331,7 @@
       "reset": "重置",
       "autoSaved": "已将日志 {{id}} 保存到日志文件夹",
       "autoFailed": "日志 {{id}} 失败:{{error}}",
+      "gone": "日志 {{id}} 已不在飞行器上。列表已刷新。",
       "savedOne": "已保存日志 {{id}}"
     },
     "fw": {

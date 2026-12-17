@@ -110,6 +110,13 @@ impl Gcs {
     }
 
     pub fn log_list(&self) -> Result<Vec<LogEntry>, Error> {
+        self.log_list_checked().map(|(entries, _)| entries)
+    }
+
+    /// The vehicle's logs, oldest first, and whether every log it said it
+    /// has arrived (a lossy link can drop LOG_ENTRY messages even after four
+    /// tries, so a log missing from an incomplete list may still be there).
+    pub fn log_list_checked(&self) -> Result<(Vec<LogEntry>, bool), Error> {
         let (sys, comp) = self.require_vehicle()?;
         self.logs_allowed()?;
         let sub = self.subscribe();
@@ -162,7 +169,8 @@ impl Gcs {
             return Err(Error::Timeout("log list"));
         }
         entries.sort_by_key(|e| e.id);
-        Ok(entries)
+        let complete = expected.is_some_and(|n| seen.len() >= n as usize);
+        Ok((entries, complete))
     }
 
     /// Download one log into `out`. Uses MAVFTP on ArduPilot when the file is
