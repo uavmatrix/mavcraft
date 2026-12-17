@@ -33,7 +33,7 @@ import crash from "./fixtures/sitl-crash.digest.json";
 import crashMoment from "./fixtures/sitl-crash.moment64.json";
 import vibration from "./fixtures/sitl-vibration.digest.json";
 
-const LOGS = "/home/pilot/Documents/MavCraft GCS/Logs";
+const LOGS = "/home/pilot/Documents/GCS/Logs";
 const FILES: AiLogFile[] = [
   { path: `${LOGS}/2026-12-17 21-40-02.tlog`, name: "2026-12-17 21-40-02.tlog", kind: "tlog", size: 2_400_000, modified_us: 1.7663e15, start_us: 1.7663e15, duration_s: 330 },
   { path: `${LOGS}/00000003.BIN`, name: "00000003.BIN", kind: "bin", size: 22_425_600, modified_us: 1.7663e15, start_us: 1.7663e15, duration_s: 319 },
