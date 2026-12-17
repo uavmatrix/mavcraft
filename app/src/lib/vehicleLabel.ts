@@ -6,6 +6,7 @@ import type { NamedValue } from "./core";
 import { fmtValue } from "./fields";
 import { staleAge } from "./staleness";
 import { fmtDist, fmtNum, prefs, unitOf } from "./units";
+import { modeLabelOf } from "./modeLabel";
 
 /** Values a label can show. Kept to what every vehicle in a fleet reports. */
 export const LABEL_FIELDS = ["name", "mode", "armed", "alt", "speed", "climb", "battery", "voltage", "gps", "home", "wp", "link"] as const;
@@ -90,7 +91,7 @@ export function labelParts(v: LabelSource, fields: readonly string[], t: TFuncti
     }
     switch (f) {
       case "mode":
-        if (v.mode) out.push({ f, text: t(`mode.${v.mode}`, { defaultValue: v.mode }), tone: "" });
+        if (v.mode) out.push({ f, text: modeLabelOf(v.mode, v.sysid), tone: "" });
         break;
       case "armed":
         out.push({ f, text: t(v.armed ? "vehicleLabel.armedShort" : "vehicleLabel.disarmedShort"), tone: v.armed ? "warn" : "" });

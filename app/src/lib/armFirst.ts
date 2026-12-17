@@ -13,6 +13,7 @@ import { guard } from "./safety";
 import { makeActive, useFleet, vehicleName } from "./fleet";
 import type { ActionKind } from "./fleetPlan";
 import { useApp } from "./store";
+import { modeLabelOf } from "./modeLabel";
 
 export { waitsForArming, type ArmIntent } from "./armIntent";
 
@@ -204,5 +205,5 @@ export async function armFirstOnlyMode(): Promise<boolean> {
 
 /** Say that a mode was accepted but the disarmed vehicle won't do anything yet. */
 export function noteDisarmedMode(mode: string) {
-  useApp.getState().toast("warn", i18n.t("armFirst.disarmedMode", { mode: i18n.t(`mode.${mode}`, { defaultValue: mode }) }));
+  useApp.getState().toast("warn", i18n.t("armFirst.disarmedMode", { mode: modeLabelOf(mode) }));
 }

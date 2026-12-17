@@ -109,6 +109,7 @@ import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { modeLabelOf } from "../lib/modeLabel";
 
 const ICON: Record<IconName, LucideIcon> = {
   home: House,
@@ -150,7 +151,7 @@ export const iconOf = (b: ActionButton): LucideIcon => ICON[isIcon(b.icon) ? b.i
 
 // ------------------------------------------------------------ text
 
-const modeName = (t: TFunction, m: string) => t(`mode.${m}`, { defaultValue: m });
+const modeName = (m: string) => modeLabelOf(m);
 
 /** The button's own label, or its action's name. */
 export function buttonLabel(t: TFunction, b: ActionButton): string {
@@ -168,7 +169,7 @@ export function faceLabel(t: TFunction, b: ActionButton, on: boolean): string {
 export function actionLabel(t: TFunction, a: ButtonAction): string {
   switch (a.type) {
     case "mode":
-      return modeName(t, a.mode);
+      return modeName(a.mode);
     case "servo":
       return t("gadget.btn.short.servo", { n: a.channel });
     case "relay":
@@ -189,11 +190,11 @@ export function describe(t: TFunction, a: ButtonAction, ctx: ButtonCtx): string 
   const cmds = ctx.profile?.commands;
   switch (a.type) {
     case "rtl":
-      return t("gadget.btn.desc.rtl", { mode: modeName(t, cmds?.rtl ?? "RTL") });
+      return t("gadget.btn.desc.rtl", { mode: modeName(cmds?.rtl ?? "RTL") });
     case "hold":
-      return t("gadget.btn.desc.hold", { mode: modeName(t, cmds?.hold ?? "HOLD") });
+      return t("gadget.btn.desc.hold", { mode: modeName(cmds?.hold ?? "HOLD") });
     case "mode":
-      return t("gadget.btn.desc.mode", { mode: modeName(t, a.mode) });
+      return t("gadget.btn.desc.mode", { mode: modeName(a.mode) });
     case "takeoff":
       return t("gadget.btn.desc.takeoff", { alt: a.alt });
     case "speed":
@@ -1313,7 +1314,7 @@ function RuleRow({ c, modes, onChange, onRemove }: { c: Cond; modes: string[]; o
                 {!modes.includes(String(c.x)) && <option value={String(c.x)}>{String(c.x)}</option>}
                 {modes.map((m) => (
                   <option key={m} value={m}>
-                    {t(`mode.${m}`, { defaultValue: m })}
+                    {modeLabelOf(m)}
                   </option>
                 ))}
               </select>
@@ -1430,7 +1431,7 @@ function ActionParams({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; o
             {!names.includes(a.mode) && <option value={a.mode}>{a.mode} ⚠</option>}
             {names.map((m) => (
               <option key={m} value={m}>
-                {t(`mode.${m}`, { defaultValue: m })}
+                {modeLabelOf(m)}
               </option>
             ))}
           </select>

@@ -27,6 +27,7 @@ import {
 } from "./actionButtons";
 import { blockingRule, OP_SIGN, shownUnit, sourceIndex, sourceKind, toShown, type Cond } from "./buttonRules";
 import { field, fieldLabel, fmtValue } from "./fields";
+import { modeLabelOf } from "./modeLabel";
 
 /** Why a button is off, in words. */
 export function whyText(av: Avail): string {
@@ -55,7 +56,7 @@ export function condText(c: Cond | undefined): string {
   const yes = (c.op === "eq") === (c.x === 1);
   if (k === "armed") return i18n.t(yes ? "gadget.btn.rule.armed" : "gadget.btn.rule.notArmed");
   if (k === "relay") return i18n.t(yes ? "gadget.btn.rule.relayOn" : "gadget.btn.rule.relayOff", { n: sourceIndex(c.v) });
-  if (k === "mode") return i18n.t(c.op === "eq" ? "gadget.btn.rule.modeIs" : "gadget.btn.rule.modeIsNot", { mode: i18n.t(`mode.${c.x}`, { defaultValue: String(c.x) }) });
+  if (k === "mode") return i18n.t(c.op === "eq" ? "gadget.btn.rule.modeIs" : "gadget.btn.rule.modeIsNot", { mode: modeLabelOf(String(c.x)) });
   const unit = k === "servo" || k === "rc" ? "µs" : shownUnit(c.v);
   const x = typeof c.x === "number" ? (k === "field" ? fmtValue(toShown(c.v, c.x), field(c.v).decimals) : fmtValue(c.x, 0)) : c.x;
   return `${sourceText(c.v)} ${OP_SIGN[c.op]} ${x}${unit ? ` ${unit}` : ""}`;

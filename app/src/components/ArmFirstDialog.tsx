@@ -12,6 +12,7 @@ import { useFleet, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
 import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { modeLabelOf } from "../lib/modeLabel";
 
 /** At most this many arming check lines; the rest are counted. */
 const MAX_CHECKS = 6;
@@ -55,7 +56,7 @@ export function ArmFirstDialog() {
   }, [ask]);
 
   if (!ask) return null;
-  const mode = ask.mode ? t(`mode.${ask.mode}`, { defaultValue: ask.mode }) : "";
+  const mode = ask.mode ? modeLabelOf(ask.mode, ask.sysid) : "";
   const name = vehicleName(ask.sysid);
   const vars = { mode, name, alt: ask.alt };
   const body = ask.mode ? `armFirst.body.${ask.intent}Mode` : `armFirst.body.${ask.intent}`;

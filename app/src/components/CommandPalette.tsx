@@ -88,6 +88,7 @@ import {
   type Ranges,
   type Section,
 } from "../lib/palette";
+import { modeLabelOf } from "../lib/modeLabel";
 
 const LIVE_FIELDS = [...FIELDS, ...STATUS_FIELDS];
 const PAINT_MS = 250;
@@ -777,7 +778,7 @@ function vehicleLabel(): string {
 function stateLabel(t: TFunction): string {
   const v = vehicleNow();
   if (!v.connected) return t("palette.state.offline");
-  return `${t(v.armed ? "palette.state.armed" : "palette.state.disarmed")} · ${t(`mode.${v.mode}`, { defaultValue: v.mode })}`;
+  return `${t(v.armed ? "palette.state.armed" : "palette.state.disarmed")} · ${modeLabelOf(v.mode)}`;
 }
 
 /** What the vehicle is doing now, for suggestions. */
@@ -861,7 +862,7 @@ function buildItems(
     veh("tools.safetyOn", t("tools.vehicle.safetyOn"), undefined, () => void run(tools.setSafety(true), "tools.vehicle.safetyIsOn"), "safety switch"),
   );
   for (const m of modes) {
-    const name = t(`mode.${m.name}`, { defaultValue: m.name });
+    const name = modeLabelOf(m.name);
     out.push({
       id: `mode.${m.name}`,
       group: "modes",

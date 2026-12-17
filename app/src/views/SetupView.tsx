@@ -70,6 +70,7 @@ import { FirstHoverPage, LoopRatePage, QuicktunePage, RtlPage, VtolPage } from "
 import { SETUP_PAGES, VTOL_PAGES, type SetupPage } from "../lib/setupPages";
 import { FOREIGN_PX4_PAGES, foreignPx4 } from "../lib/foreignBoard";
 import { ForeignBoardPage } from "../components/ForeignBoardPage";
+import { modeLabelOf } from "../lib/modeLabel";
 export { SETUP_PAGES, type SetupPage };
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
@@ -396,7 +397,7 @@ function ModesPage() {
   // The slots store mode *numbers*, which mean different modes on each kind
   // of vehicle. Offer only a table read for this very vehicle, never a stale one.
   const ready = !!profile && profile.commands.supported && profile.kind.firmware === fw && profile.kind.class === cls;
-  const opts = ready ? profile.modes.map((m) => ({ v: m.custom_mode, label: t(`mode.${m.name}`, { defaultValue: m.name }) })) : [];
+  const opts = ready ? profile.modes.map((m) => ({ v: m.custom_mode, label: modeLabelOf(m.name) })) : [];
   // The active slot lights up as the mode switch moves; drawn without re-rendering.
   const slots = useRef<(HTMLDivElement | null)[]>([]);
   const pwmEl = useRef<HTMLSpanElement>(null);
@@ -424,7 +425,7 @@ function ModesPage() {
           {t("setup.modes.switchPwm", { n: ch })} <span ref={pwmEl} className="num text-fg" />
         </span>
         <span>
-          {t("setup.modes.current")} <b className="text-fg">{mode ? t(`mode.${mode}`, { defaultValue: mode }) : "–"}</b>
+          {t("setup.modes.current")} <b className="text-fg">{mode ? modeLabelOf(mode) : "–"}</b>
         </span>
       </div>
       <ParamSelect

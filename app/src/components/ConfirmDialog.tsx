@@ -6,6 +6,7 @@ import { AlertTriangle } from "lucide-react";
 import { answer, useConfirm } from "../lib/safety";
 import { activeVehicleColor, useFleet } from "../lib/fleet";
 import { ArmedChip, VehicleIdentity } from "./SetupVehicleBar";
+import { modeLabelOf } from "../lib/modeLabel";
 
 export function ConfirmDialog() {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export function ConfirmDialog() {
   };
 
   if (!q) return null;
-  const vars = { ...q.vars, mode: q.vars?.mode ? t(`mode.${q.vars.mode}`, { defaultValue: String(q.vars.mode) }) : undefined };
+  const vars = { ...q.vars, mode: q.vars?.mode ? modeLabelOf(String(q.vars.mode), q.vehicle) : undefined };
   return (
     <div className="fixed inset-0 z-3000 bg-black/45 grid place-items-center p-4" onMouseDown={() => answer(false)}>
       <div
