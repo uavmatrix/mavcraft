@@ -6,7 +6,7 @@ import { core, type VideoSource } from "./core";
 import { useApp, type AppStore, type Settings } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
-import { isStaleLinkVideo, linkCameraLabel, linkCamPending } from "./uavlink";
+import { isStaleLinkVideo, linkCameraLabel, linkCamOf, linkCamPending, linkCamUrl } from "./uavlink";
 import { videoTitle } from "./videoOwner";
 import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
 import { isSynthView, SYNTH_VIEW } from "./synthView";
@@ -58,7 +58,8 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
     st.set({ videoSources: withPlaying(found, st) });
     // Only video from the vehicle starts by itself: never a laptop's webcam.
     // Not a direct link camera that is to go back where it was (or whose link isn't known here yet).
-    const first = net.find((v) => !waitsForLink(v));
+    // Nor one already on screen (a card) or in its own window.
+    const first = net.find((v) => !waitsForLink(v) && !shownStreams().includes(v.url) && !st.detached.includes(v.url));
     if (autoStart && first && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto && roomForStream(first.url)) {
       showVideo(first.url);
       st.toast("ok", i18n.t("video.autoFound", { url: first.url }));
@@ -393,8 +394,11 @@ export function toggleRecordingAnywhere(url: string) {
 
 /** A stream window's label: the same for the same stream, so its size and
  *  place on screen are remembered between runs. Labels allow only a few
- *  characters, so the URL is written in hex. */
+ *  characters, so the URL is written in hex. A direct link camera, whose local
+ *  port changes on every run, goes by its drone and number instead. */
 export function videoWindowLabel(url: string): string {
+  const cam = linkCamOf(url);
+  if (cam && /^[0-9a-z]+$/.test(cam.id)) return `video-cam-${cam.id}-${cam.n}`;
   let hex = "";
   for (const b of new TextEncoder().encode(url)) hex += b.toString(16).padStart(2, "0");
   return `video-${hex}`;
@@ -402,6 +406,8 @@ export function videoWindowLabel(url: string): string {
 
 /** The stream a window label made by `videoWindowLabel` shows, or null. */
 export function videoWindowUrl(label: string): string | null {
+  const cam = /^video-cam-([0-9a-z]+)-(\d+)$/.exec(label);
+  if (cam) return linkCamUrl(cam[1], Number(cam[2]));
   const m = /^video-((?:[0-9a-f]{2})+)$/.exec(label);
   if (!m) return null;
   const bytes = new Uint8Array(m[1].length / 2);

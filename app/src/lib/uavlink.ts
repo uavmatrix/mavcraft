@@ -233,6 +233,13 @@ export function linkCamOf(url: string): { id: string; n: number } | null {
   return k ? { id: k.id, n: k.n } : null;
 }
 
+/** The local URL of drone `id`'s camera `n` (0-based): now, or the last one it had. */
+export function linkCamUrl(id: string, n: number): string | null {
+  const l = useUavlink.getState().links.find((k) => k.id === id);
+  if (l?.videoUrls[n]) return l.videoUrls[n];
+  return useApp.getState().settings.linkVideoCams.find((c) => c.id === id && c.n === n)?.url ?? null;
+}
+
 /** Restored cameras whose own window is still opening (not yet in `detached`). */
 const opening = new Set<string>();
 
@@ -402,9 +409,13 @@ export function tidyLinkVideo(links: UavLink[]) {
   // Streams that were in windows of their own open there again, and the windows of a closed
   // link's cameras close (the video module imports this one).
   if (windows.length || closing.length)
-    void import("./video").then((v) => {
+    void import("./video").then(async (v) => {
       for (const url of closing) void v.attachVideo(url).catch(() => {});
-      for (const w of windows) void v.detachVideo(w.url, w.hud).catch(() => {}).finally(() => opening.delete(w.url));
+      // One at a time: each notes its window in the store when it opens.
+      for (const w of windows) {
+        await v.detachVideo(w.url, w.hud).catch(() => {});
+        opening.delete(w.url);
+      }
     });
 }
 

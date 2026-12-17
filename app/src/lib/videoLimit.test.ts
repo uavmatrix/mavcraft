@@ -9,7 +9,7 @@ vi.mock("@tauri-apps/api/event", () => ({ emit: async (_e: string, p: unknown) =
 import { useApp } from "./store";
 import { useUavlink } from "./uavlink";
 import { core } from "./core";
-import { addVideoTile, coreStreamLimit, detectVideo, dockVideo, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING } from "./video";
+import { addVideoTile, coreStreamLimit, detectVideo, dockVideo, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING, videoWindowLabel, videoWindowUrl } from "./video";
 
 const tiles = () => useApp.getState().settings.videoTiles.map((t) => t.url);
 
@@ -151,5 +151,32 @@ describe("direct link cameras that go back where they were", () => {
     await detectVideo(true);
     expect(useApp.getState().settings.videoAutoStart).toBe(false);
     expect(tiles()).toEqual([]);
+  });
+
+  it("don't start in the Fly panel once they are back in a card, and keep their window's label across ports", async () => {
+    const id = "f".repeat(64);
+    const cams = ["udp://127.0.0.1:42001"];
+    useUavlink.setState({ links: [{ id, access: "granted", videoUrls: cams, camerasActive: [true] }] } as never);
+    useApp.getState().setSettings({
+      videoAuto: true,
+      videoAutoStart: false,
+      videoUrl: "",
+      videoTiles: [{ url: cams[0], x: 5, y: 5, w: 300 }],
+      linkVideoRestore: [],
+      linkVideoCams: [{ url: "udp://127.0.0.1:39999", id, n: 0 }],
+    } as never);
+    useApp.setState({ detached: [], videoSources: [], videoDetecting: false } as never);
+    (core as { videoDetect?: unknown }).videoDetect = async () => [{ url: cams[0], kind: "uavcast", from: "1" }];
+    await detectVideo(true);
+    expect(useApp.getState().settings.videoAutoStart).toBe(false);
+
+    const label = videoWindowLabel(cams[0]);
+    expect(label).toBe(`video-cam-${id}-0`);
+    // The same window on the last run's port, and back to the URL it shows now.
+    expect(videoWindowLabel("udp://127.0.0.1:39999")).toBe(label);
+    expect(videoWindowUrl(label)).toBe(cams[0]);
+    useUavlink.setState({ links: [] });
+    expect(videoWindowUrl(label)).toBe("udp://127.0.0.1:39999");
+    expect(videoWindowUrl(videoWindowLabel("rtsp://10.0.0.5/cam"))).toBe("rtsp://10.0.0.5/cam");
   });
 });
