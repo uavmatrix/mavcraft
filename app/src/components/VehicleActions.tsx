@@ -14,6 +14,7 @@ import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
+import { useFlightModes } from "../lib/flightModes";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -40,6 +41,7 @@ export function ConfirmButton({ className = "", onConfirm, children, confirmText
 export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const s = useApp();
+  const modes = useFlightModes();
   const tel = s.t;
   // From the settings, not a copy: Map › Planning and the arm prompt change it too.
   const alt = s.settings.takeoffAlt;
@@ -127,9 +129,9 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       </Fold>
       {/* Flight modes are a flight control, not a setting: open by default
           like Actions, so changing mode never needs an extra tap to unfold. */}
-      <Fold id="modes" defaultOpen title={t("actions.modes")} summary={tel?.mode ? t(`mode.${tel.mode}`, { defaultValue: tel.mode }) : undefined}>
-      {s.modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
-      {compact && s.modes.length > 0 && (
+      <Fold id="modes" defaultOpen title={t("actionmodes")} summary={tel?.mode ? t(`mode.${tel.mode}`, { defaultValue: tel.mode }) : undefined}>
+      {modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
+      {compact && modes.length > 0 && (
         <div className="px-3 pb-1.5">
           <select
             className="input w-full"
@@ -140,8 +142,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
               if (mode !== tel?.mode) void changeMode(mode);
             }}
           >
-            {!s.modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
-            {s.modes.map((m) => (
+            {!modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
+            {modes.map((m) => (
               <option key={m.name} value={m.name}>
                 {t(`mode.${m.name}`, { defaultValue: m.name })}
               </option>
@@ -150,7 +152,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       <div className="grid grid-cols-3 gap-1 px-3">
-        {(compact ? s.modes.filter((m) => QUICK_MODES.includes(m.name)) : s.modes).map((m) => (
+        {(compact ? modes.filter((m) => QUICK_MODES.includes(m.name)) : modes).map((m) => (
           <button
             key={m.name}
             disabled={disabled}
