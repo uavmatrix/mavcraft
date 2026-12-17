@@ -2655,6 +2655,15 @@
     },
     "decoderFallback": "{{decoder}} bu yayında başarısız oldu, otomatik çözme kullanılıyor",
     "decoderSoftware": "Donanım kod çözücü bu yayında sürekli hata verdi; yazılım kod çözücü kullanılıyor",
+    "inUse": "Kullanımda",
+    "inUseHardware": "Donanım · {{name}}",
+    "inUseSoftware": "Yazılım",
+    "inUseMixed": "Karışık",
+    "inUseWhy": {
+      "noHardware": "Ekran kartı bu videoyu ({{codec}}) çözemiyor, bu yüzden yazılımla çözülüyor.",
+      "hwErrors": "Donanım çözücü bu akışta bir dakika içinde 3 kez başarısız olduğu için yazılıma geçildi. Video çözücüyü değiştirmek donanımı yeniden dener.",
+      "forcedFailed": "Zorlanan çözücü bu akışta başarısız oldu, bu yüzden otomatik çözme kullanılıyor. Video çözücüyü değiştirmek onu yeniden dener."
+    },
     "hevcUnsupported": "Bu bilgisayarda H.265 (HEVC) çözücü yok. Kamerada H.264 kullanın veya HEVC donanım çözmesi olan bir bilgisayar kullanın",
     "lowLatency": "Düşük gecikme modu",
     "lowLatencyHelp": "En kısa gecikme için geç gelen kareleri atlar. Kapalıyken görüntü daha pürüzsüz olur ama gecikme biraz artar",

@@ -2655,6 +2655,15 @@
     },
     "decoderFallback": "{{decoder}} ist bei diesem Stream fehlgeschlagen, automatische Dekodierung wird genutzt",
     "decoderSoftware": "Der Hardware-Decoder ist bei diesem Stream immer wieder fehlgeschlagen, daher wird der Software-Decoder genutzt",
+    "inUse": "Aktiv",
+    "inUseHardware": "Hardware · {{name}}",
+    "inUseSoftware": "Software",
+    "inUseMixed": "Gemischt",
+    "inUseWhy": {
+      "noHardware": "Die Grafikkarte kann dieses Video ({{codec}}) nicht dekodieren, daher wird es per Software dekodiert.",
+      "hwErrors": "Auf Software umgestellt, weil der Hardware-Decoder bei diesem Stream 3-mal innerhalb einer Minute fehlgeschlagen ist. Eine Änderung beim Videodecoder versucht die Hardware erneut.",
+      "forcedFailed": "Der erzwungene Decoder ist bei diesem Stream fehlgeschlagen, daher wird automatisch dekodiert. Eine Änderung beim Videodecoder versucht es erneut."
+    },
     "hevcUnsupported": "Dieser Computer hat keinen H.265-(HEVC-)Decoder. Nutze H.264 an der Kamera oder einen PC mit HEVC-Hardware-Dekodierung",
     "lowLatency": "Modus niedrige Latenz",
     "lowLatencyHelp": "Überspringt verspätete Bilder für die kürzeste Verzögerung. Aus ergibt ein flüssigeres Bild mit etwas mehr Verzögerung",

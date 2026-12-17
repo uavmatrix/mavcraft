@@ -2683,6 +2683,15 @@
     },
     "decoderFallback": "{{decoder}} a échoué sur ce flux, décodage automatique utilisé",
     "decoderSoftware": "Le décodeur matériel a continué d'échouer sur ce flux, le décodeur logiciel est utilisé",
+    "inUse": "Utilisé",
+    "inUseHardware": "Matériel · {{name}}",
+    "inUseSoftware": "Logiciel",
+    "inUseMixed": "Mixte",
+    "inUseWhy": {
+      "noHardware": "La carte graphique ne peut pas décoder cette vidéo ({{codec}}), elle est donc décodée par logiciel.",
+      "hwErrors": "Passé au logiciel car le décodeur matériel a échoué 3 fois en une minute sur ce flux. Modifier Décodeur vidéo réessaie le matériel.",
+      "forcedFailed": "Le décodeur forcé a échoué sur ce flux, le décodage automatique est donc utilisé. Modifier Décodeur vidéo le réessaie."
+    },
     "hevcUnsupported": "Cet ordinateur n'a pas de décodeur H.265 (HEVC). Utilisez H.264 sur la caméra, ou un PC avec décodage matériel HEVC",
     "lowLatency": "Mode faible latence",
     "lowLatencyHelp": "Ignore les images en retard pour un délai minimal. Désactivé donne une image plus fluide avec un peu plus de délai",

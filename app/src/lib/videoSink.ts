@@ -15,6 +15,32 @@ export interface VideoSink {
   takeFrameCount(): number;
   /** What the decoder saw since the last call (for the stats overlay). */
   takeStats(): DecodeStats;
+  /** The decoder this stream uses now, and why; null before it is set up. */
+  decoderInUse(): DecoderInUse | null;
+}
+
+/** Why a stream uses the decoder it does (see `DecoderInUse`). */
+export type DecoderWhy =
+  /** Automatic picked the graphics card. */
+  | "auto"
+  /** The user forced this decoder in Video decoder. */
+  | "setting"
+  /** Automatic, but the graphics card can't decode this codec/size, so software. */
+  | "noHardware"
+  /** Automatic, but the hardware decoder kept failing on this stream (`HW_ERRORS_TO_SOFTWARE`). */
+  | "hwErrors"
+  /** The forced decoder failed on this stream, so automatic took over. */
+  | "forcedFailed";
+
+/** The decoder a stream really uses, which "Automatic" doesn't say. */
+export interface DecoderInUse {
+  /** True for the graphics card, false for software, null where the web
+   *  engine was left to choose ("no-preference") and doesn't say which. */
+  hardware: boolean | null;
+  why: DecoderWhy;
+  codec: string;
+  /** The decoder error behind a fallback ("hwErrors", "forcedFailed"). */
+  error?: string;
 }
 
 /** Decoder-side numbers for one interval; see `takeStats`. */
@@ -147,6 +173,54 @@ export function hardwareDecoderName(): string {
   return "VA-API";
 }
 
+/** The hardware decoder as people read it: "Direct3D 11 (NVIDIA GeForce RTX 3060)". */
+export function hardwareDecoderLabel(): string {
+  const g = gpuName();
+  return g ? `${hardwareDecoderName()} (${g})` : hardwareDecoderName();
+}
+
+let gpu: string | null | undefined;
+
+/**
+ * The graphics card the app's web engine draws with ("NVIDIA GeForce RTX
+ * 3060"), read once from WebGL; null where it isn't told. On a laptop with
+ * two GPUs the video decoder normally runs on this one too.
+ */
+export function gpuName(): string | null {
+  if (gpu !== undefined) return gpu;
+  gpu = null;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    const ext = gl?.getExtension("WEBGL_debug_renderer_info");
+    const raw = gl && ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? "") : "";
+    gpu = cleanGpuName(raw);
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  } catch {
+    /* no WebGL: no name */
+  }
+  return gpu;
+}
+
+/** "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)" → "NVIDIA GeForce RTX 3060". */
+export function cleanGpuName(raw: string): string | null {
+  let s = raw.trim();
+  const angle = /^ANGLE \((.*)\)$/.exec(s);
+  if (angle) {
+    const parts = angle[1].split(", ");
+    s = parts.length >= 2 ? parts[1] : parts[0];
+  }
+  s = s
+    .replace(/^ANGLE Metal Renderer:\s*/i, "")
+    .replace(/\s*\(0x[0-9a-f]+\)/gi, "")
+    .replace(/\s+(Direct3D|OpenGL|Vulkan|Metal).*$/i, "")
+    .replace(/\s*\/PCIe\/SSE2$/i, "")
+    .replace(/\((R|TM)\)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (!s || /^(SwiftShader|llvmpipe|Software|Microsoft Basic Render)/i.test(s) || /swiftshader|llvmpipe/i.test(s)) return null;
+  return s;
+}
+
 /** Decoder errors within this window that make an automatic stream give up
  *  on the hardware decoder and use the software one. */
 export const HW_ERRORS_TO_SOFTWARE = 3;
@@ -175,6 +249,8 @@ export function createVideoSink(
     onFallback?: (pref: DecoderPref, detail: string) => void;
     onSoftware?: (detail: string) => void;
     onLog?: (message: string) => void;
+    /** The decoder in use changed (set up, moved to software, closed: null). */
+    onDecoder?: (d: DecoderInUse | null) => void;
   } = {},
 ): VideoSink {
   const prefs = (): SinkPrefs => opts.prefs?.() ?? { decoder: "auto", lowLatency: true };
@@ -187,15 +263,26 @@ export function createVideoSink(
   let softwareOnly = false;
   let hwErrors: number[] = [];
   let usingHw = false;
+  let inUse: DecoderInUse | null = null;
+  // The error that moved this stream off its decoder, for "why".
+  let fallbackError: string | undefined;
+  let hwError: string | undefined;
   // Errors in a row without a picture in between: stop setting the decoder up
   // again past a few, so a config it rejects outright can't loop.
   let failsInARow = 0;
   const fallBack = (detail: string) => {
     if (!forced || fellBack) return false;
     fellBack = true;
+    fallbackError = detail;
     opts.onFallback?.(prefs().decoder, detail);
     if (lastCfg) void configure(lastCfg);
     return true;
+  };
+  // No decoder runs (gave up, or none fits): nothing to report as in use.
+  const noDecoder = () => {
+    if (!inUse) return;
+    inUse = null;
+    opts.onDecoder?.(null);
   };
   const ctx = canvas.getContext("2d")!;
   const td = new TextDecoder();
@@ -259,6 +346,7 @@ export function createVideoSink(
           hwErrors = [...hwErrors.filter((t) => now - t < HW_ERROR_WINDOW_MS), now];
           if (hwErrors.length >= HW_ERRORS_TO_SOFTWARE) {
             softwareOnly = true;
+            hwError = e.message;
             opts.onLog?.(`video: hardware decoder failed ${hwErrors.length} times in a minute; using the software decoder for this stream`);
             opts.onSoftware?.(e.message);
           }
@@ -266,6 +354,7 @@ export function createVideoSink(
         // The closed decoder takes no more frames: set it up again with the
         // same config; the next keyframe starts the picture.
         if (lastCfg && ++failsInARow <= MAX_FAILS_IN_A_ROW) void configure(lastCfg);
+        else noDecoder();
       },
     });
 
@@ -298,6 +387,7 @@ export function createVideoSink(
     if (id !== configId) return;
     if (!chosen) {
       if (fallBack(cfg.codec)) return;
+      noDecoder();
       onStatus({ code: cfg.codec.startsWith("hvc1") || cfg.codec.startsWith("hev1") ? "video.hevcUnsupported" : "video.codecUnsupported", detail: cfg.codec });
       return;
     }
@@ -305,10 +395,26 @@ export function createVideoSink(
       if (decoder && decoder.state !== "closed") decoder.close();
       decoder = makeDecoder();
       decoder.configure(chosen);
-      usingHw = chosen.hardwareAcceleration !== "prefer-software";
+      // WebCodecs never says which decoder it picked. Chromium (WebView2,
+      // Android) only accepts "prefer-hardware" with a hardware decoder and
+      // "prefer-software" with a software one; "no-preference" leaves the
+      // choice to the engine, so it is reported as unknown.
+      const hint = chosen.hardwareAcceleration;
+      const hardware = hint === "prefer-hardware" ? true : hint === "prefer-software" ? false : null;
+      usingHw = hardware !== false;
       needKey = true;
+      // The reason that explains the decoder running now comes first.
+      const why: DecoderWhy = forced ? "setting" : softwareOnly ? "hwErrors" : fellBack ? "forcedFailed" : hardware === false ? "noHardware" : "auto";
+      const error = why === "forcedFailed" ? fallbackError : why === "hwErrors" ? hwError : undefined;
+      const next: DecoderInUse = { hardware, why, codec: cfg.codec, ...(error ? { error } : {}) };
+      if (!inUse || inUse.hardware !== next.hardware || inUse.why !== next.why || inUse.codec !== next.codec || inUse.error !== next.error) {
+        inUse = next;
+        opts.onDecoder?.(next);
+      }
     } catch (e) {
-      if (!fallBack(String(e))) onStatus({ code: "video.decodeError", detail: String(e) });
+      if (fallBack(String(e))) return;
+      noDecoder();
+      onStatus({ code: "video.decodeError", detail: String(e) });
     }
   }
 
@@ -357,6 +463,7 @@ export function createVideoSink(
       failsInARow = 0;
       softwareOnly = false;
       hwErrors = [];
+      fallbackError = hwError = undefined;
       if (lastCfg) void configure(lastCfg);
     },
     close() {
@@ -364,7 +471,9 @@ export function createVideoSink(
       configId++;
       if (decoder && decoder.state !== "closed") decoder.close();
       decoder = null;
+      noDecoder();
     },
+    decoderInUse: () => inUse,
     takeFrameCount() {
       const n = frames;
       frames = 0;
@@ -424,5 +533,6 @@ export function statusOnlySink(onStatus: (s: VideoStatus) => void): VideoSink {
     close() {},
     takeFrameCount: () => 0,
     takeStats: emptyDecodeStats,
+    decoderInUse: () => null,
   };
 }

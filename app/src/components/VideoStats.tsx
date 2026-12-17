@@ -8,6 +8,8 @@ import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { hardwareDecoderName } from "../lib/videoSink";
+import { decoderInUseLabel, decoderInUseWhy } from "../lib/videoDecoder";
+import { useApp } from "../lib/store";
 import { setVideoStats } from "../lib/video";
 import {
   codecLabel,
@@ -130,14 +132,24 @@ function Card({ url, stats, grade, onClose }: { url: string; stats: StreamStats;
   const skipped = h.slice(-5).reduce((a, x) => a + x.skipped, 0);
   const errors = h.reduce((a, x) => a + x.errors, 0);
   const gopSecs = stats.gop && inFps > 0 ? stats.gop / inFps : null;
-  const decoder =
-    stats.hardware === null ? "–" : stats.hardware ? `${t("video.stats.hardware")} · ${hardwareDecoderName()}` : t("video.stats.software");
+  // The sink's own report says why (moved to software after errors, etc.).
+  const inUse = useApp((s) => s.videoDecoders[url]);
+  const why = inUse ? decoderInUseWhy(inUse, t) : null;
+  const decoder = inUse ? (
+    <Warn on={inUse.why === "hwErrors" || inUse.why === "forcedFailed"}>{decoderInUseLabel(inUse, t)}</Warn>
+  ) : stats.hardware === null ? (
+    "–"
+  ) : stats.hardware ? (
+    `${t("video.stats.hardware")} · ${hardwareDecoderName()}`
+  ) : (
+    t("video.stats.software")
+  );
   const transport = stats.transport ? t(`video.stats.transport.${stats.transport.replace("/", "_")}`, { defaultValue: stats.transport.toUpperCase() }) : "–";
 
   const rows: [string, React.ReactNode, string?][] = [
     [t("video.stats.resolution"), stats.width ? `${stats.width}×${stats.height}` : "–"],
     [t("video.stats.codec"), codecLabel(stats.codec), stats.codec ?? undefined],
-    [t("video.stats.decoder"), decoder],
+    [t("video.stats.decoder"), decoder, inUse ? [decoderInUseLabel(inUse, t), why, inUse.error].filter(Boolean).join("\n") : undefined],
     [
       t("video.stats.keyframes"),
       stats.gop ? t("video.stats.gop", { n: stats.gop, s: gopSecs !== null ? gopSecs.toFixed(1) : "–" }) : "–",

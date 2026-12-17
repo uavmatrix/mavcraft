@@ -2655,6 +2655,15 @@
     },
     "decoderFallback": "{{decoder}} failed on this stream, using automatic decoding",
     "decoderSoftware": "The hardware decoder kept failing on this stream, using the software decoder",
+    "inUse": "In use",
+    "inUseHardware": "Hardware · {{name}}",
+    "inUseSoftware": "Software",
+    "inUseMixed": "Mixed",
+    "inUseWhy": {
+      "noHardware": "The graphics card can't decode this video ({{codec}}), so it is decoded in software.",
+      "hwErrors": "Moved to software because the hardware decoder failed 3 times within a minute on this stream. Changing Video decoder tries the hardware again.",
+      "forcedFailed": "The forced decoder failed on this stream, so automatic decoding is used. Changing Video decoder tries it again."
+    },
     "hevcUnsupported": "This computer has no H.265 (HEVC) decoder. Use H.264 on the camera, or a PC with HEVC hardware decoding",
     "lowLatency": "Low latency mode",
     "lowLatencyHelp": "Skips late frames for the shortest delay. Off gives a smoother picture with a little more delay",

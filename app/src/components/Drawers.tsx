@@ -15,7 +15,8 @@ import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
 import { SourceName } from "./SourceName";
 import { ASPECTS, detectVideo, findCaptureDevices, maxStreams, setAspect, showVideo, STREAMS_CEILING, stopVideo } from "../lib/video";
-import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
+import { decoderSupport, hardwareDecoderName, type DecoderInUse } from "../lib/videoSink";
+import { decoderInUseLabel, decoderInUseWhy } from "../lib/videoDecoder";
 import { useBlocker } from "../lib/placement";
 import { drawerSide, useApp, type DrawerId, type DrawerSide } from "../lib/store";
 import { usePlanDockH } from "../lib/planDock";
@@ -536,8 +537,9 @@ function VideoDrawer() {
       </Row>
       <AspectRow url={s.settings.videoUrl} />
       </Fold>
-      <Fold id="decoding" title={t("video.decoding")} summary={t(`video.decoder.${st.videoDecoder}`)}>
+      <Fold id="decoding" title={t("video.decoding")} summary={<DecodingSummary />}>
       <DecoderRow />
+      <DecoderInUseRow />
       <Row label={t("video.lowLatency")} help={t("video.lowLatencyHelp")}>
         <OnOff on={s.settings.videoLowLatency} set={(v) => s.setSettings({ videoLowLatency: v })} />
       </Row>
@@ -600,6 +602,68 @@ function DecoderRow() {
         ))}
       </select>
     </Row>
+  );
+}
+
+/** Fold summary: the setting, and what the streams really use ("Automatic · Hardware"). */
+function DecodingSummary() {
+  const { t } = useTranslation();
+  const pref = useApp((s) => s.settings.videoDecoder);
+  const used = useApp((s) => s.videoDecoders);
+  const kinds = [...new Set(Object.values(used).map((d) => d.hardware))];
+  const now = kinds.length > 1 ? t("video.inUseMixed") : kinds[0] === true ? t("video.stats.hardware") : kinds[0] === false ? t("video.stats.software") : null;
+  return <>{[t(`video.decoder.${pref}`), now].filter(Boolean).join(" · ")}</>;
+}
+
+/** What each decoded stream really decodes with, and why when it isn't the
+ *  obvious choice. Hidden while nothing is decoded here (MJPEG and capture
+ *  devices are shown by the web engine without a decoder of ours). */
+function DecoderInUseRow() {
+  const { t } = useTranslation();
+  const used = useApp((s) => s.videoDecoders);
+  const entries = Object.entries(used);
+  if (entries.length === 0) return null;
+  return (
+    <div className="px-3 py-1.5 border-b border-line/60" data-testid="decoder-in-use">
+      <div className="flex items-baseline gap-2">
+        <span className="text-sm shrink-0">{t("video.inUse")}</span>
+        {entries.length === 1 && <DecoderInUseValue d={entries[0][1]} className="ms-auto text-end" />}
+      </div>
+      {entries.length === 1 && <DecoderInUseWhy d={entries[0][1]} />}
+      {entries.length > 1 &&
+        entries.map(([url, d]) => (
+          <div key={url} className="mt-1">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <SourceName url={url} className="text-xs text-muted" />
+              <DecoderInUseValue d={d} className="ms-auto text-end shrink-0" />
+            </div>
+            <DecoderInUseWhy d={d} />
+          </div>
+        ))}
+    </div>
+  );
+}
+
+function DecoderInUseValue({ d, className = "" }: { d: DecoderInUse; className?: string }) {
+  const { t } = useTranslation();
+  const odd = d.why === "hwErrors" || d.why === "forcedFailed";
+  return (
+    <span className={`text-xs ${odd ? "text-warn" : "text-fg"} ${className}`}>
+      <span className={`inline-block h-1.5 w-1.5 rounded-full me-1.5 align-middle ${odd ? "bg-warn" : d.hardware ? "bg-ok" : "bg-dim"}`} aria-hidden />
+      {decoderInUseLabel(d, t)}
+    </span>
+  );
+}
+
+function DecoderInUseWhy({ d }: { d: DecoderInUse }) {
+  const { t } = useTranslation();
+  const why = decoderInUseWhy(d, t);
+  if (!why) return null;
+  return (
+    <div className="text-[10.5px] text-dim mt-0.5">
+      {why}
+      {d.error && <span className="num break-all">{` (${d.error})`}</span>}
+    </div>
   );
 }
 

@@ -2655,6 +2655,15 @@
     },
     "decoderFallback": "{{decoder}} werkte niet met deze stream, automatisch decoderen wordt gebruikt",
     "decoderSoftware": "De hardwaredecoder faalde steeds op deze stream; de softwaredecoder wordt gebruikt",
+    "inUse": "In gebruik",
+    "inUseHardware": "Hardware · {{name}}",
+    "inUseSoftware": "Software",
+    "inUseMixed": "Gemengd",
+    "inUseWhy": {
+      "noHardware": "De videokaart kan deze video ({{codec}}) niet decoderen, dus wordt hij in software gedecodeerd.",
+      "hwErrors": "Overgeschakeld naar software omdat de hardwaredecoder op deze stream 3 keer binnen een minuut faalde. Videodecoder wijzigen probeert de hardware opnieuw.",
+      "forcedFailed": "De geforceerde decoder faalde op deze stream, dus wordt automatisch gedecodeerd. Videodecoder wijzigen probeert hem opnieuw."
+    },
     "hevcUnsupported": "Deze computer heeft geen H.265 (HEVC)-decoder. Gebruik H.264 op de camera, of een pc met HEVC-hardwaredecodering",
     "lowLatency": "Modus lage latentie",
     "lowLatencyHelp": "Slaat late frames over voor de kortste vertraging. Uit geeft een vloeiender beeld met iets meer vertraging",

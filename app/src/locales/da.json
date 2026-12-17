@@ -2654,6 +2654,15 @@
     },
     "decoderFallback": "{{decoder}} fejlede på denne stream, bruger automatisk afkodning",
     "decoderSoftware": "Hardwaredekoderen fejlede gentagne gange på denne stream, så softwaredekoderen bruges",
+    "inUse": "I brug",
+    "inUseHardware": "Hardware · {{name}}",
+    "inUseSoftware": "Software",
+    "inUseMixed": "Blandet",
+    "inUseWhy": {
+      "noHardware": "Grafikkortet kan ikke afkode denne video ({{codec}}), så den afkodes i software.",
+      "hwErrors": "Skiftet til software, fordi hardwaredekoderen fejlede 3 gange inden for et minut på denne stream. Ændring af Videodekoder prøver hardwaren igen.",
+      "forcedFailed": "Den tvungne dekoder fejlede på denne stream, så automatisk afkodning bruges. Ændring af Videodekoder prøver den igen."
+    },
     "hevcUnsupported": "Denne computer har ingen H.265 (HEVC)-dekoder. Brug H.264 på kameraet, eller en pc med HEVC-hardwareafkodning",
     "lowLatency": "Lav latenstilstand",
     "lowLatencyHelp": "Springer sene billeder over for kortest mulig forsinkelse. Fra giver et roligere billede med lidt mere forsinkelse",

@@ -2655,6 +2655,15 @@
     },
     "decoderFallback": "Nabigo ang {{decoder}} sa stream na ito, gumagamit ng automatic decoding",
     "decoderSoftware": "Paulit-ulit na nabigo ang hardware decoder sa stream na ito, gumagamit ng software decoder",
+    "inUse": "Ginagamit",
+    "inUseHardware": "Hardware · {{name}}",
+    "inUseSoftware": "Software",
+    "inUseMixed": "Halo-halo",
+    "inUseWhy": {
+      "noHardware": "Hindi kaya ng graphics card na i-decode ang video na ito ({{codec}}), kaya sa software ito dine-decode.",
+      "hwErrors": "Lumipat sa software dahil pumalya nang 3 beses sa loob ng isang minuto ang hardware decoder sa stream na ito. Susubukan ulit ang hardware kapag binago ang Video decoder.",
+      "forcedFailed": "Pumalya ang pinilit na decoder sa stream na ito, kaya awtomatikong pag-decode ang ginagamit. Susubukan ulit ito kapag binago ang Video decoder."
+    },
     "hevcUnsupported": "Walang H.265 (HEVC) decoder ang computer na ito. Gumamit ng H.264 sa camera, o PC na may HEVC hardware decoding",
     "lowLatency": "Low latency mode",
     "lowLatencyHelp": "Nilalaktawan ang mga late frame para sa pinakamaikling delay. Kapag naka-off, mas maayos ang larawan pero may kaunting delay",

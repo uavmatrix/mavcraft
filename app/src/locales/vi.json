@@ -2645,6 +2645,15 @@
     },
     "decoderFallback": "{{decoder}} lỗi trên luồng này, chuyển sang giải mã tự động",
     "decoderSoftware": "Bộ giải mã phần cứng liên tục lỗi trên luồng này, đang dùng bộ giải mã phần mềm",
+    "inUse": "Đang dùng",
+    "inUseHardware": "Phần cứng · {{name}}",
+    "inUseSoftware": "Phần mềm",
+    "inUseMixed": "Hỗn hợp",
+    "inUseWhy": {
+      "noHardware": "Card đồ họa không giải mã được video này ({{codec}}), nên video được giải mã bằng phần mềm.",
+      "hwErrors": "Đã chuyển sang phần mềm vì bộ giải mã phần cứng lỗi 3 lần trong một phút trên luồng này. Đổi Bộ giải mã video sẽ thử lại phần cứng.",
+      "forcedFailed": "Bộ giải mã bắt buộc đã lỗi trên luồng này, nên dùng giải mã tự động. Đổi Bộ giải mã video sẽ thử lại."
+    },
     "hevcUnsupported": "Máy tính này không có bộ giải mã H.265 (HEVC). Hãy dùng H.264 trên camera, hoặc một PC có giải mã HEVC bằng phần cứng",
     "lowLatency": "Chế độ độ trễ thấp",
     "lowLatencyHelp": "Bỏ qua khung hình đến muộn để có độ trễ ngắn nhất. Tắt sẽ cho hình mượt hơn nhưng trễ hơn một chút",

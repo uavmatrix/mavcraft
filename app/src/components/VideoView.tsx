@@ -10,7 +10,7 @@ import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
 import { attachVideo, DEMO_CAMERA_2, isDemoCamera, maxStreams, openSenderWindow, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
 import { DemoCamera } from "./DemoCamera";
-import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type NetStats, type VideoSources } from "../lib/videoSink";
+import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type DecoderInUse, type NetStats, type VideoSources } from "../lib/videoSink";
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
 import { VideoStats } from "./VideoStats";
 import { SourceName } from "./SourceName";
@@ -171,6 +171,10 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       const { [url]: _, ...rest } = useApp.getState().videoSenders;
       useApp.getState().set({ videoSenders: v ? { ...rest, [url]: v } : rest });
     };
+    const setDecoder = (d: DecoderInUse | null) => {
+      const { [url]: _, ...rest } = useApp.getState().videoDecoders;
+      useApp.getState().set({ videoDecoders: d ? { ...rest, [url]: d } : rest });
+    };
     const onStatus = (st: { code: string; detail?: string | null }) => {
       if (!alive) return;
       if (st.code === SOURCES) return setSenders(parseSources(st.detail));
@@ -191,6 +195,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
             alive && useApp.getState().toast("warn", i18n.t("video.decoderFallback", { decoder: i18n.t(`video.decoder.${pref}`) }) + (detail ? ` (${detail})` : "")),
           onSoftware: () => alive && useApp.getState().toast("warn", i18n.t("video.decoderSoftware")),
           onLog: (m) => reportUiError(m),
+          onDecoder: (d) => alive && setDecoder(d),
         })
       : statusOnlySink(onStatus);
     sinkRef.current = sink;
@@ -232,6 +237,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       alive = false;
       idRef.current = undefined;
       setSenders(null);
+      setDecoder(null);
       clearInterval(fpsTimer);
       setStats(null);
       streamEnding(url, streamId);

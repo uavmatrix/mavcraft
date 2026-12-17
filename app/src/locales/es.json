@@ -2683,6 +2683,15 @@
     },
     "decoderFallback": "{{decoder}} falló con este flujo, usando decodificación automática",
     "decoderSoftware": "El decodificador por hardware fallaba una y otra vez en esta transmisión; se usa el decodificador por software",
+    "inUse": "En uso",
+    "inUseHardware": "Hardware · {{name}}",
+    "inUseSoftware": "Software",
+    "inUseMixed": "Mixto",
+    "inUseWhy": {
+      "noHardware": "La tarjeta gráfica no puede decodificar este vídeo ({{codec}}), así que se decodifica por software.",
+      "hwErrors": "Se pasó a software porque el decodificador por hardware falló 3 veces en un minuto en este stream. Cambiar Decodificador de vídeo vuelve a probar el hardware.",
+      "forcedFailed": "El decodificador forzado falló en este stream, así que se usa la decodificación automática. Cambiar Decodificador de vídeo lo vuelve a probar."
+    },
     "hevcUnsupported": "Este equipo no tiene decodificador H.265 (HEVC). Usa H.264 en la cámara o un PC con decodificación HEVC por hardware",
     "lowLatency": "Modo de baja latencia",
     "lowLatencyHelp": "Omite los fotogramas atrasados para el retardo más corto. Desactivado ofrece una imagen más fluida con algo más de retardo",
