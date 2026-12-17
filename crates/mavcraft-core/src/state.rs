@@ -425,6 +425,27 @@ impl VehicleState {
         }
     }
 
+    /// Another vehicle behind the same system id (a plane swapped for a
+    /// copter on the same radio or SITL port): forget everything about the
+    /// old one (its messages, telemetry, sub/parachute state, cached plan),
+    /// so none of it is shown as the new vehicle's. The link's own counters
+    /// and clock stay: the link is the same.
+    pub fn forget_vehicle(&mut self) {
+        let fresh = Self::new();
+        let seq = self.telemetry.seq;
+        let (sysid, compid) = (self.telemetry.sysid, self.telemetry.compid);
+        *self = Self {
+            stats: std::mem::take(&mut self.stats),
+            opened: self.opened,
+            last_heartbeat: self.last_heartbeat,
+            log_time_us: self.log_time_us,
+            ..fresh
+        };
+        self.telemetry.seq = seq;
+        self.telemetry.sysid = sysid;
+        self.telemetry.compid = compid;
+    }
+
     /// Whether a heading from `src` may replace the current one: only when no
     /// better source has been heard lately. Every valid message counts as
     /// heard, also one that doesn't get to set the heading.
@@ -1072,6 +1093,31 @@ mod tests {
             Pushed::Added(_)
         ));
         assert_eq!(v.messages.len(), 2);
+    }
+
+    #[test]
+    fn another_vehicle_behind_the_id_starts_clean() {
+        let mut v = VehicleState::new();
+        v.telemetry.sysid = 1;
+        v.telemetry.class = Some(VehicleClass::Plane);
+        v.telemetry.mode = "QHOVER".into();
+        v.telemetry.seq = 42;
+        v.telemetry.sub.leak = true;
+        v.set_mission_commands(vec![16, 16, 21]);
+        v.apply(3, &text(0, 0, "Angle assist"));
+        assert_eq!(v.messages.len(), 1);
+        let received = v.stats.received;
+        v.forget_vehicle();
+        assert!(v.messages.is_empty(), "the old vehicle's messages");
+        assert_eq!(v.telemetry.class, None);
+        assert_eq!(v.telemetry.mode, "");
+        assert!(!v.telemetry.sub.leak);
+        assert_eq!(v.telemetry.battery_remaining, -1, "as for a new vehicle");
+        assert!(v.mission_cmds.is_empty());
+        // The link is the same: its id, counters and sequence go on.
+        assert_eq!(v.telemetry.sysid, 1);
+        assert_eq!(v.telemetry.seq, 43); // 42, and one for the text
+        assert_eq!(v.stats.received, received);
     }
 
     #[test]

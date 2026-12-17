@@ -232,6 +232,17 @@ export function syncAutopilot(messages: StatusText[], sysid: number | null, now 
   useMessageLog.setState({ autopilot: messages.map((m) => autopilotItem(m, offset, sysid)) });
 }
 
+/**
+ * Another vehicle behind `sysid` (a plane swapped for a copter on the same
+ * port and id): the texts that came from the old one, which the active
+ * vehicle's carry no `from` and would be listed under the new one's name.
+ * `active` is the system id of the active vehicle.
+ */
+export function dropVehicleTexts(messages: StatusText[], sysid: number, active: number): StatusText[] {
+  const kept = messages.filter((m) => (m.from ? m.from.sysid !== sysid : active !== sysid));
+  return kept.length === messages.length ? messages : kept;
+}
+
 /** Mute or unmute a text (it no longer pops up or speaks). */
 export function setMuted(text: string, on: boolean) {
   const p = useMessagePrefs.getState();

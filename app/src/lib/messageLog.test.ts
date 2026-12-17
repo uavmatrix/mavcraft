@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { activeRows, groupRows, levelOf, logItemFor, popsUp, syncAutopilot, useMessageLog, type LogItem } from "./messageLog";
+import { activeRows, dropVehicleTexts, groupRows, levelOf, logItemFor, popsUp, syncAutopilot, useMessageLog, type LogItem } from "./messageLog";
 import { useApp } from "./store";
 
 let n = 0;
@@ -93,5 +93,24 @@ describe("pop-ups", () => {
     useApp.getState().toast("ok", "Saved");
     expect(useMessageLog.getState().app.length).toBe(before);
     expect(useApp.getState().toasts[0].item).toBeUndefined();
+  });
+});
+
+describe("another vehicle behind an id", () => {
+  const own = { severity: 6, text: "Angle assist", t_ms: 1000 };
+  const other = { severity: 4, text: "Plane 2: Low battery", t_ms: 2e12, from: { sysid: 2, text: "Low battery" } };
+  const fromOne = { severity: 4, text: "Plane 1: Angle assist", t_ms: 2e12, from: { sysid: 1, text: "Angle assist" } };
+
+  it("drops the active vehicle's texts and those tagged with its id", () => {
+    expect(dropVehicleTexts([own, other, fromOne], 1, 1)).toEqual([other]);
+  });
+
+  it("drops only a fleet vehicle's texts when it is not the active one", () => {
+    expect(dropVehicleTexts([own, other, fromOne], 2, 1)).toEqual([own, fromOne]);
+  });
+
+  it("keeps the same list when nothing goes", () => {
+    const list = [other];
+    expect(dropVehicleTexts(list, 1, 1)).toBe(list);
   });
 });

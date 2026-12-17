@@ -18,6 +18,14 @@ export function subOf(t: Telemetry | null | undefined): SubTelemetry | null {
 
 export const isSub = (t: Telemetry | null | undefined) => !!subOf(t);
 
+/**
+ * Whether the Dive card shows on the Fly view: with a sub, and while no
+ * vehicle is known yet (it waits for its sub, saying so). Hidden while
+ * another kind of vehicle is active, such as a copter that took the sub's
+ * place on the same id; it stays in the layout and comes back with a sub.
+ */
+export const diveCardShown = (t: Telemetry | null | undefined) => !t?.class || isSub(t);
+
 /** Modes on the sub mode bar, in the order a pilot steps through them. SURFACE is its own button. */
 export const SUB_BAR_MODES = ["MANUAL", "STABILIZE", "ALT_HOLD", "POSHOLD", "SURFTRAK"] as const;
 
