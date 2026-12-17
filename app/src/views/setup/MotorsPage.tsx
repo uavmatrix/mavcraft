@@ -16,12 +16,13 @@ import { usePendingFrameReboot } from "../../components/FrameRebootNotice";
 import { escIssues, isDigitalPwmType, motorPrefix } from "../../lib/planeSetup";
 import { onlyFrameParams } from "../../lib/frameReboot";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../lib/paramDocs";
+import { UgvMotorTest } from "./UgvMotorTest";
 
 /** Shared for the session: confirming once covers both pages. */
 let propsOffConfirmed = false;
 export const propsOffSoFar = () => propsOffConfirmed;
 
-export function PropsOff({ onChange }: { onChange: (v: boolean) => void }) {
+export function PropsOff({ onChange, label, help }: { onChange: (v: boolean) => void; label?: string; help?: string }) {
   const { t } = useTranslation();
   const [on, setOn] = useState(propsOffConfirmed);
   return (
@@ -36,13 +37,20 @@ export function PropsOff({ onChange }: { onChange: (v: boolean) => void }) {
         }}
       />
       <span>
-        <b>{t("setup.motors.propsOff")}</b> <span className="text-muted">{t("setup.motors.propsOffHelp")}</span>
+        <b>{label ?? t("setup.motors.propsOff")}</b> <span className="text-muted">{help ?? t("setup.motors.propsOffHelp")}</span>
       </span>
     </label>
   );
 }
 
 export function MotorTestPage() {
+  const kind = useApp((s) => s.profile?.kind);
+  // ArduRover and boats have their own motor test (throttle, steering, left and right).
+  if (kind?.firmware === "ardupilot" && (kind.class === "rover" || kind.class === "boat")) return <UgvMotorTest boat={kind.class === "boat"} />;
+  return <MultirotorMotorTest />;
+}
+
+function MultirotorMotorTest() {
   const { t } = useTranslation();
   // A QuadPlane's lift motors use Q_FRAME_CLASS / Q_FRAME_TYPE.
   const fc = useApp((s) => (s.params.FRAME_CLASS ?? s.params.Q_FRAME_CLASS)?.value ?? 1);

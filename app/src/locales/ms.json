@@ -1621,7 +1621,20 @@
       "stop": "Henti semua",
       "notMultirotor": "Ujian motor di sini menggunakan susun atur motor multikopter, jadi ia hanya untuk kopter dan QuadPlane. Pada kenderaan lain nombor motor bermaksud lain (pada rover, motor 1 ialah throttle).",
       "frameReboot": "Rangka berubah dan autopilot belum dimulakan semula: mulakan semula dahulu supaya ujian memutar motor rangka baharu.",
-      "bootReboot": "{{params}} telah diubah dan autopilot hanya membacanya semasa ia bermula: but semula dahulu, kemudian uji motor."
+      "bootReboot": "{{params}} telah diubah dan autopilot hanya membacanya semasa ia bermula: but semula dahulu, kemudian uji motor.",
+      "ugvLead": "Gerakkan setiap output secara berasingan untuk menyemak pendawaian dan arah. Kenderaan akan arm sendiri untuk ujian dan disarm apabila ia tamat.",
+      "wheelsOff": "Roda terangkat dari tanah",
+      "wheelsOffHelp": "Roda akan berpusing dan stereng akan bergerak.",
+      "ugvHint": "Di bawah 0 bergerak ke belakang, atau membelok ke kiri.",
+      "ugvNone": "Tiada output pendikit atau stereng ditetapkan. Berikan fungsi kepada output di Persediaan › Output servo (Pendikit, Stereng, Pendikit kiri, Pendikit kanan).",
+      "ugvRc": "Ujian memerlukan radio yang telah ditentukur (Persediaan › Radio).",
+      "ugv": {
+        "throttle": "Pendikit",
+        "steering": "Stereng",
+        "throttleLeft": "Pendikit kiri",
+        "throttleRight": "Pendikit kanan",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokol ESC",

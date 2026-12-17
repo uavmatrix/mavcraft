@@ -1687,7 +1687,20 @@
       "stop": "Zatrzymaj wszystkie",
       "notMultirotor": "Test silników używa układu silników wielowirnika, więc jest tylko dla helikopterów wielowirnikowych i QuadPlane. W innych pojazdach numery silników oznaczają co innego (w łaziku silnik 1 to przepustnica).",
       "frameReboot": "Rama się zmieniła, a autopilot nie został jeszcze uruchomiony ponownie: najpierw uruchom go ponownie, aby test kręcił silnikami nowej ramy.",
-      "bootReboot": "Zmieniono {{params}}, a autopilot odczytuje je dopiero przy starcie: najpierw zrestartuj, potem testuj silniki."
+      "bootReboot": "Zmieniono {{params}}, a autopilot odczytuje je dopiero przy starcie: najpierw zrestartuj, potem testuj silniki.",
+      "ugvLead": "Uruchamiaj każde wyjście osobno, by sprawdzić okablowanie i kierunek. Pojazd sam się uzbraja na czas testu i rozbraja po jego końcu.",
+      "wheelsOff": "Koła nad ziemią",
+      "wheelsOffHelp": "Koła będą się kręcić, a układ kierowniczy będzie się ruszał.",
+      "ugvHint": "Poniżej 0 jedzie do tyłu lub skręca w lewo.",
+      "ugvNone": "Nie ustawiono wyjścia przepustnicy ani skrętu. Nadaj wyjściom funkcję w Konfiguracja › Wyjścia serw (Przepustnica, Skręt, Przepustnica lewa, Przepustnica prawa).",
+      "ugvRc": "Test wymaga skalibrowanej aparatury (Konfiguracja › Radio).",
+      "ugv": {
+        "throttle": "Przepustnica",
+        "steering": "Skręt",
+        "throttleLeft": "Przepustnica lewa",
+        "throttleRight": "Przepustnica prawa",
+        "motor": "Silnik {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokół ESC",

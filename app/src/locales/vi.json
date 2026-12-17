@@ -1621,7 +1621,20 @@
       "stop": "Dừng tất cả",
       "notMultirotor": "Kiểm tra động cơ ở đây dùng bố trí động cơ đa rotor, nên chỉ dành cho copter và QuadPlane. Trên phương tiện khác, số động cơ có nghĩa khác (trên rover, động cơ 1 là ga).",
       "frameReboot": "Khung đã thay đổi và bộ lái tự động chưa khởi động lại: hãy khởi động lại trước để bài kiểm tra quay động cơ của khung mới.",
-      "bootReboot": "{{params}} đã thay đổi và bộ điều khiển bay chỉ đọc khi khởi động: hãy khởi động lại trước, rồi kiểm tra động cơ."
+      "bootReboot": "{{params}} đã thay đổi và bộ điều khiển bay chỉ đọc khi khởi động: hãy khởi động lại trước, rồi kiểm tra động cơ.",
+      "ugvLead": "Chạy từng đầu ra riêng để kiểm tra dây nối và chiều quay. Phương tiện tự arm để thử và tự disarm khi xong.",
+      "wheelsOff": "Bánh xe nhấc khỏi mặt đất",
+      "wheelsOffHelp": "Bánh xe sẽ quay và hệ lái sẽ chuyển động.",
+      "ugvHint": "Dưới 0 là chạy lùi, hoặc lái sang trái.",
+      "ugvNone": "Chưa đặt đầu ra ga hay lái nào. Gán chức năng cho đầu ra trong Thiết lập › Đầu ra servo (Ga, Lái, Ga trái, Ga phải).",
+      "ugvRc": "Bài thử cần bộ điều khiển đã hiệu chuẩn (Thiết lập › Sóng điều khiển).",
+      "ugv": {
+        "throttle": "Ga",
+        "steering": "Lái",
+        "throttleLeft": "Ga trái",
+        "throttleRight": "Ga phải",
+        "motor": "Động cơ {{n}}"
+      }
     },
     "esc": {
       "protocol": "Giao thức ESC",

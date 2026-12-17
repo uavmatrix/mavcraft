@@ -1621,7 +1621,20 @@
       "stop": "Hentikan semua",
       "notMultirotor": "Tes motor di sini memakai tata letak motor multikopter, jadi hanya untuk copter dan QuadPlane. Pada kendaraan lain nomor motor berarti hal lain (pada rover, motor 1 adalah throttle).",
       "frameReboot": "Rangka berubah dan autopilot belum dimulai ulang: mulai ulang dulu agar uji memutar motor rangka baru.",
-      "bootReboot": "{{params}} berubah dan autopilot hanya membacanya saat mulai: reboot dulu, lalu uji motor."
+      "bootReboot": "{{params}} berubah dan autopilot hanya membacanya saat mulai: reboot dulu, lalu uji motor.",
+      "ugvLead": "Jalankan tiap output sendiri-sendiri untuk memeriksa kabel dan arah. Kendaraan arm sendiri untuk tes dan disarm saat tes selesai.",
+      "wheelsOff": "Roda terangkat dari tanah",
+      "wheelsOffHelp": "Roda akan berputar dan kemudi akan bergerak.",
+      "ugvHint": "Di bawah 0 berjalan mundur, atau berbelok ke kiri.",
+      "ugvNone": "Belum ada output throttle atau kemudi. Beri fungsi pada output di Setup › Output servo (Throttle, Kemudi, Throttle kiri, Throttle kanan).",
+      "ugvRc": "Tes butuh radio yang sudah dikalibrasi (Setup › Radio).",
+      "ugv": {
+        "throttle": "Throttle",
+        "steering": "Kemudi",
+        "throttleLeft": "Throttle kiri",
+        "throttleRight": "Throttle kanan",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokol ESC",

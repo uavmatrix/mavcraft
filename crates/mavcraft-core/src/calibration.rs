@@ -456,6 +456,43 @@ impl Gcs {
         res
     }
 
+    /// ArduRover's and a boat's motor test: drive `output` (1 throttle,
+    /// 2 steering, 3 throttle left, 4 throttle right; see
+    /// [`ugv_motor_test_params`]) at `pct` percent (-100..100, negative is
+    /// backwards or steering left) for `seconds`. Only while disarmed: the
+    /// rover arms itself for the test and disarms when it ends. A new test
+    /// replaces the running one.
+    pub fn ugv_motor_test(&self, output: u8, pct: f32, seconds: f32) -> Result<(), Error> {
+        self.require_disarmed()?;
+        let kind = self.require_kind()?;
+        if !crate::autopilot::ugv_motor_test(kind) {
+            return Err(Error::NotForVehicle("motor test".into()));
+        }
+        let p = ugv_motor_test_params(output, pct, seconds)?;
+        self.command_once(MavCmd::MAV_CMD_DO_MOTOR_TEST, p, Duration::from_secs(3))
+    }
+
+    /// End a rover or boat motor test now. The test arms the rover, so with
+    /// the vehicle disarmed there is nothing to stop. Otherwise a zero
+    /// throttle with no time left takes the test's place and ends it: the
+    /// rover disarms. Call it only for a test started here, as it ends with
+    /// a disarm.
+    pub fn ugv_motor_test_stop(&self) -> Result<(), Error> {
+        let kind = self.require_kind()?;
+        if !crate::autopilot::ugv_motor_test(kind) {
+            return Err(Error::NotForVehicle("motor test".into()));
+        }
+        if !self.telemetry().armed {
+            return Ok(());
+        }
+        let p = ugv_motor_test_params(1, 0.0, 0.0)?;
+        self.command_once(
+            MavCmd::MAV_CMD_DO_MOTOR_TEST,
+            p,
+            Duration::from_millis(1500),
+        )
+    }
+
     /// Ask for message `id` at `hz` (0 = the vehicle's default rate). Fire and forget.
     pub fn set_message_rate(&self, id: u32, hz: f32) -> Result<(), Error> {
         let (sys, comp) = self.require_vehicle()?;
@@ -501,6 +538,31 @@ impl Gcs {
     }
 }
 
+/// MAV_CMD_DO_MOTOR_TEST for ArduRover and boats (Rover/motor_test.cpp,
+/// AP_MotorsUGV::motor_test_order). `output`: 1 throttle (SERVOn_FUNCTION 70
+/// Throttle or 33 Motor1), 2 steering (26 GroundSteering or 34 Motor2),
+/// 3 throttle left (73 or 35 Motor3), 4 throttle right (74 or 36 Motor4).
+/// 5 (mainsail) is refused by ArduRover 4.6 as an invalid motor. Throttle
+/// type 0 is percent, -100..100 (the vehicle takes whole percent); the
+/// vehicle caps the time at 30 s.
+pub fn ugv_motor_test_params(output: u8, pct: f32, seconds: f32) -> Result<[f32; 7], Error> {
+    if !(1..=4).contains(&output)
+        || !(-100.0..=100.0).contains(&pct)
+        || !(0.0..=30.0).contains(&seconds)
+    {
+        return Err(Error::Rejected("out of range".into()));
+    }
+    Ok([
+        output as f32,
+        0.0, // MOTOR_TEST_THROTTLE_PERCENT
+        pct.round(),
+        seconds,
+        0.0,
+        0.0,
+        0.0,
+    ])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -526,5 +588,52 @@ mod tests {
         assert_eq!(motor_count(2), 6);
         assert_eq!(motor_count(3), 8);
         assert_eq!(motor_count(7), 3);
+    }
+
+    #[test]
+    fn ugv_motor_test_command() {
+        // Throttle left at 20 % backwards for 2 s.
+        assert_eq!(
+            ugv_motor_test_params(3, -20.0, 2.0).unwrap(),
+            [3.0, 0.0, -20.0, 2.0, 0.0, 0.0, 0.0]
+        );
+        // Whole percent, as the vehicle reads it.
+        assert_eq!(ugv_motor_test_params(2, 12.6, 1.0).unwrap()[2], 13.0);
+        assert!(ugv_motor_test_params(4, 100.0, 30.0).is_ok());
+        assert!(ugv_motor_test_params(1, -100.0, 0.0).is_ok());
+        // No output 0, and no mainsail (5): ArduRover 4.6 refuses it.
+        for bad in [
+            (0, 10.0, 1.0),
+            (5, 10.0, 1.0),
+            (1, 101.0, 1.0),
+            (1, -101.0, 1.0),
+            (1, 10.0, 31.0),
+            (1, 10.0, -1.0),
+            (1, f32::NAN, 1.0),
+        ] {
+            assert!(
+                ugv_motor_test_params(bad.0, bad.1, bad.2).is_err(),
+                "{bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn ugv_motor_test_only_on_rovers_and_boats() {
+        use crate::autopilot::{ugv_motor_test, Firmware, Flavor, Kind, VehicleClass, Vtol};
+        let k = |firmware, class| Kind {
+            firmware,
+            class,
+            vtol: Vtol::No,
+            flavor: Flavor::Stock,
+        };
+        assert!(ugv_motor_test(k(Firmware::ArduPilot, VehicleClass::Rover)));
+        assert!(ugv_motor_test(k(Firmware::ArduPilot, VehicleClass::Boat)));
+        assert!(!ugv_motor_test(k(
+            Firmware::ArduPilot,
+            VehicleClass::Copter
+        )));
+        assert!(!ugv_motor_test(k(Firmware::ArduPilot, VehicleClass::Plane)));
+        assert!(!ugv_motor_test(k(Firmware::Px4, VehicleClass::Rover)));
     }
 }

@@ -1659,7 +1659,20 @@
       "stop": "Parar todos",
       "notMultirotor": "O teste de motores aqui usa o layout de multirrotor, então serve só para copters e QuadPlanes. Em outros veículos, os números dos motores significam outra coisa (em um rover, o motor 1 é o acelerador).",
       "frameReboot": "A estrutura mudou e o piloto automático ainda não reiniciou: reinicie primeiro para que o teste gire os motores da nova estrutura.",
-      "bootReboot": "{{params}} foi alterado, e o piloto automático só o lê ao iniciar: reinicie primeiro e depois teste os motores."
+      "bootReboot": "{{params}} foi alterado, e o piloto automático só o lê ao iniciar: reinicie primeiro e depois teste os motores.",
+      "ugvLead": "Acione cada saída sozinha para verificar a ligação e o sentido. O veículo arma-se sozinho para o teste e desarma quando ele acaba.",
+      "wheelsOff": "Rodas fora do chão",
+      "wheelsOffHelp": "As rodas vão girar e a direção vai se mover.",
+      "ugvHint": "Abaixo de 0 anda para trás ou vira à esquerda.",
+      "ugvNone": "Nenhuma saída de acelerador ou direção está configurada. Dê uma função às saídas em Configurar › Saídas de servo (Acelerador, Direção, Acelerador esquerdo, Acelerador direito).",
+      "ugvRc": "O teste precisa de um rádio calibrado (Configurar › Rádio).",
+      "ugv": {
+        "throttle": "Acelerador",
+        "steering": "Direção",
+        "throttleLeft": "Acelerador esquerdo",
+        "throttleRight": "Acelerador direito",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protocolo do ESC",
