@@ -38,6 +38,8 @@ pub enum LinkConfig {
 pub enum LinkGuard {
     Uavlink(crate::uavlink::Guard),
     Msp(crate::msp::Guard),
+    /// The relay that holds a listening UDP port (see [`crate::udp_hub`]).
+    UdpHub(crate::udp_hub::Hub),
 }
 
 impl Default for LinkConfig {
@@ -188,12 +190,26 @@ impl LinkConfig {
                     .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
                 Ok((signed(conn), None, Waker(Wake::Tcp(wake))))
             }
-            LinkConfig::Udp { port, .. } => {
+            LinkConfig::Udp { bind, port } => {
+                // Several vehicles may send to this port: a relay answers
+                // each at its own address (see `udp_hub`).
+                let err = |e: std::io::Error| Error::Open(self.to_url(), e.to_string());
+                let (sock, hub) = crate::udp_hub::open(
+                    &format!("{bind}:{port}"),
+                    crate::signing::config(),
+                    crate::signing::allows_unsigned(),
+                )
+                .map_err(err)?;
+                let conn = UdpConfig::from_socket(sock, UdpMode::Udpout)
+                    .map_err(err)?
+                    .read_timeout(Duration::from_millis(200))
+                    .connect::<MavMessage>()
+                    .map_err(err)?;
                 let wake = match crate::signing::config() {
                     Some(c) => Wake::UdpIn(*port, c),
                     None => Wake::Nothing,
                 };
-                Ok((self.open()?, None, Waker(wake)))
+                Ok((signed(conn), Some(LinkGuard::UdpHub(hub)), Waker(wake)))
             }
             _ => Ok((self.open()?, None, Waker(Wake::Nothing))),
         }
