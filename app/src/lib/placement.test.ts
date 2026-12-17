@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VERTICAL, anchorRect, belowCards, clampInto, freeSpot, hits, nearestFree, solve, type Rect } from "./placement";
+import { VERTICAL, anchorRect, belowCards, clampInto, freeSpot, hits, hudRoom, nearestFree, solve, type Rect } from "./placement";
 
 // A 1200 x 700 Fly view (log strip already taken off).
 const view = { w: 1200, h: 700 };
@@ -155,5 +155,24 @@ describe("belowCards", () => {
     const cards = [{ x: 400, y: 8, w: 200, h: 34 }, { x: 300, y: 50, w: 400, h: 302 }];
     expect(belowCards(cards, 1000, 360, 300, 30, 8)).toBe(8);
     expect(belowCards(cards, 1000, 800, 300, 30, 8)).toBe(360);
+  });
+});
+
+describe("hudRoom", () => {
+  const b = { w: 1200, h: 550 };
+  it("moves the main-view HUD right of the left cards and below the top ones", () => {
+    const mainPanel = { x: 10, y: 10, w: 380, h: 250 };
+    const tele = { x: 10, y: 496, w: 407, h: 44 };
+    const flight = { x: 869, y: 46, w: 325, h: 36 };
+    expect(hudRoom([mainPanel, tele, flight], b, 0, 48)).toEqual({ left: 425, top: 90 });
+  });
+  it("keeps the fleet inset and ignores cards placed in the middle or low down", () => {
+    const dial = { x: 600, y: 300, w: 190, h: 190 };
+    expect(hudRoom([dial], b, 400, 48)).toEqual({ left: 400, top: 48 });
+  });
+  it("never takes more than half the width or a third of the height", () => {
+    const wide = { x: 0, y: 0, w: 590, h: 100 };
+    const tall = { x: 700, y: 40, w: 200, h: 400 };
+    expect(hudRoom([wide, tall], b, 0, 48)).toEqual({ left: 598, top: 550 / 3 });
   });
 });

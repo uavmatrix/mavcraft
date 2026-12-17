@@ -467,3 +467,26 @@ export function useFloating(key: string, ref: RefObject<HTMLElement | null>, o: 
   if (!scoped || !managed || !bounds.w) return null;
   return ready && placed ? placed : clampInto(want, bounds);
 }
+
+/**
+ * Where the HUD goes when it is the Fly view's main view: the room left of
+ * nothing important. Cards down the left side (the small map panel, the
+ * telemetry strip) move its left edge right of them, and cards along the top
+ * (the flight controls) move its top edge below them, so none covers the
+ * mode, speed tape, battery or clock. `left` and `top` are the least insets
+ * (the fleet list, the corner buttons). Never more than half the width or a
+ * third of the height: past that the HUD keeps its room and a card may cover it.
+ */
+export function hudRoom(cards: Rect[], b: Bounds, left: number, top: number): { left: number; top: number } {
+  if (!b.w || !b.h) return { left, top };
+  let l = left;
+  const rest: Rect[] = [];
+  for (const r of cards) {
+    if (r.x < b.w * 0.25 && r.w < b.w * 0.5) l = Math.max(l, r.x + r.w + GAP);
+    else rest.push(r);
+  }
+  l = Math.min(l, b.w * 0.5);
+  let t = top;
+  for (const r of rest) if (r.y < top + b.h * 0.15 && r.x + r.w > l) t = Math.max(t, r.y + r.h + GAP);
+  return { left: Math.max(left, l), top: Math.max(top, Math.min(t, b.h / 3)) };
+}

@@ -37,7 +37,7 @@ import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
 import { TELE_SIZES } from "../lib/teleStrip";
 import { swapsOnDoubleClick } from "../lib/swapView";
-import { ORDER, PlacementScope, VERTICAL, settle, useBlocker, useFloating, usePlacementRoot } from "../lib/placement";
+import { ORDER, PlacementScope, VERTICAL, hudRoom, settle, useBlocker, useFloating, usePlacement, usePlacementRoot } from "../lib/placement";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -325,6 +325,7 @@ function SwapSlot({
 function HudInPlace({ inset }: { inset: number }) {
   const { t } = useTranslation();
   const hudOut = useApp(hudOutOf);
+  const room = usePlacement(useShallow((p) => hudRoom(Object.values(p.placed), p.bounds, inset, 48)));
   if (hudOut)
     return (
       <div className="absolute inset-0 grid place-items-center bg-bg text-muted text-sm">
@@ -338,8 +339,9 @@ function HudInPlace({ inset }: { inset: number }) {
     );
   return (
     <div className="absolute inset-0 bg-black">
-      {/* Clear of the fleet list on the left and the corner buttons on top, so nothing covers a tape or readout. */}
-      <div className="absolute top-12 bottom-0 end-0" style={{ left: inset }}>
+      {/* Clear of the fleet list, the cards down the left (small map, telemetry) and the
+          corner buttons and flight controls on top, so nothing covers a tape or readout. */}
+      <div className="absolute bottom-0 end-0" style={{ left: room.left, top: room.top }}>
         <Hud mode="full" />
       </div>
     </div>
