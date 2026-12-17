@@ -2892,6 +2892,7 @@
     "unknown_param": "Ukendt parameter",
     "bad_file": "Filen kunne ikke læses",
     "io": "Fejl",
+    "log_gone": "Findes ikke længere på fartøjet",
     "replaying": "Ikke tilgængelig under afspilning af et log",
     "update_check": "Kunne ikke nå opdateringsserveren",
     "update_download": "Hentning af opdateringen mislykkedes",
@@ -3343,6 +3344,7 @@
       "reset": "Nulstil",
       "autoSaved": "Gemte log {{id}} i logmappen",
       "autoFailed": "Log {{id}} mislykkedes: {{error}}",
+      "gone": "Log {{id}} findes ikke længere på fartøjet. Listen er opdateret.",
       "savedOne": "Gemte log {{id}}"
     },
     "fw": {

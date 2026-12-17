@@ -2892,6 +2892,7 @@
     "unknown_param": "Okänd parameter",
     "bad_file": "Kunde inte läsa filen",
     "io": "Fel",
+    "log_gone": "Finns inte längre på farkosten",
     "replaying": "Inte tillgängligt vid uppspelning av en logg",
     "update_check": "Kunde inte nå uppdateringsservern",
     "update_download": "Nedladdningen av uppdateringen misslyckades",
@@ -3343,6 +3344,7 @@
       "reset": "Återställ",
       "autoSaved": "Sparade logg {{id}} i loggmappen",
       "autoFailed": "Logg {{id}} misslyckades: {{error}}",
+      "gone": "Logg {{id}} finns inte längre på farkosten. Listan har uppdaterats.",
       "savedOne": "Sparade logg {{id}}"
     },
     "fw": {

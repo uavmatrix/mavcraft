@@ -2880,6 +2880,7 @@
     "unknown_param": "Parameter tidak diketahui",
     "bad_file": "Tidak dapat membaca fail",
     "io": "Ralat",
+    "log_gone": "Sudah tiada pada kenderaan",
     "replaying": "Tidak tersedia semasa memainkan semula log",
     "update_check": "Tidak dapat mencapai pelayan kemas kini",
     "update_download": "Muat turun kemas kini gagal",
@@ -3331,6 +3332,7 @@
       "reset": "Set semula",
       "autoSaved": "Log {{id}} disimpan dalam folder log",
       "autoFailed": "Log {{id}} gagal: {{error}}",
+      "gone": "Log {{id}} sudah tiada pada kenderaan. Senarai telah dimuat semula.",
       "savedOne": "Log {{id}} disimpan"
     },
     "fw": {

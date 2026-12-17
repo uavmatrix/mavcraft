@@ -2924,6 +2924,7 @@
     "unknown_param": "Parámetro desconocido",
     "bad_file": "No se pudo leer el archivo",
     "io": "Error",
+    "log_gone": "Ya no está en el vehículo",
     "replaying": "No disponible durante la reproducción de un registro",
     "update_check": "No se pudo contactar con el servidor de actualizaciones",
     "update_download": "La descarga de la actualización falló",
@@ -3377,6 +3378,7 @@
       "reset": "Restablecer",
       "autoSaved": "Registro {{id}} guardado en la carpeta de registros",
       "autoFailed": "El registro {{id}} falló: {{error}}",
+      "gone": "El registro {{id}} ya no está en el vehículo. La lista se ha actualizado.",
       "savedOne": "Registro {{id}} guardado"
     },
     "fw": {

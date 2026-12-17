@@ -2924,6 +2924,7 @@
     "unknown_param": "Parâmetro desconhecido",
     "bad_file": "Não foi possível ler o arquivo",
     "io": "Erro",
+    "log_gone": "Já não está no veículo",
     "replaying": "Indisponível durante a reprodução de um log",
     "update_check": "Não foi possível contatar o servidor de atualização",
     "update_download": "Falha no download da atualização",
@@ -3377,6 +3378,7 @@
       "reset": "Redefinir",
       "autoSaved": "Log {{id}} salvo na pasta de logs",
       "autoFailed": "Falha no log {{id}}: {{error}}",
+      "gone": "O log {{id}} já não está no veículo. A lista foi atualizada.",
       "savedOne": "Log {{id}} salvo"
     },
     "fw": {

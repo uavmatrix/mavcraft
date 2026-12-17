@@ -2924,6 +2924,7 @@
     "unknown_param": "Paramètre inconnu",
     "bad_file": "Impossible de lire le fichier",
     "io": "Erreur",
+    "log_gone": "N’est plus sur le véhicule",
     "replaying": "Non disponible pendant le rejeu d'un journal",
     "update_check": "Impossible de joindre le serveur de mise à jour",
     "update_download": "Le téléchargement de la mise à jour a échoué",
@@ -3377,6 +3378,7 @@
       "reset": "Réinitialiser",
       "autoSaved": "Journal {{id}} enregistré dans le dossier des journaux",
       "autoFailed": "Échec du journal {{id}} : {{error}}",
+      "gone": "Le journal {{id}} n’est plus sur le véhicule. La liste a été actualisée.",
       "savedOne": "Journal {{id}} enregistré"
     },
     "fw": {
