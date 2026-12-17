@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose } from "./flyMapView";
+import { areaRev, lastArea, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
 
 const view2 = { center: [59.9, 10.7] as [number, number], zoom: 15, follow: false, centered: "fix" as const, fleetFitted: true };
 const view3 = { position: [3e6, 6e5, 5.5e6] as [number, number, number], heading: 1, pitch: -0.5, roll: 0, follow: null };
@@ -38,6 +38,16 @@ describe("Fly map views", () => {
     expect(saved3d("window")).toBeNull();
   });
 
+  it("drops the area count of a view stored by an earlier page", () => {
+    save3d("window", { ...view3, areaRev: 4 });
+    expect(saved3d("window")?.areaRev).toBe(4);
+    const stored = new Map(mem);
+    resetFlyMapViews();
+    mem = stored;
+    vi.stubGlobal("localStorage", { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
+    expect(saved3d("window")).toEqual({ ...view3, areaRev: undefined });
+  });
+
   it("ignores a broken stored view", () => {
     mem.set("mavcraft.mapWindowView.3d", JSON.stringify({ position: [1, "x"], heading: 0 }));
     mem.set("mavcraft.mapWindowView.2d", "{not json");
@@ -61,5 +71,38 @@ describe("Fly map views", () => {
     expect(save).toHaveBeenCalledOnce();
     stop();
     expect(listeners.has("pagehide")).toBe(false);
+  });
+});
+
+describe("last area looked at", () => {
+  beforeEach(resetFlyMapViews);
+
+  it("is kept per window", () => {
+    expect(lastArea(viewKey(false))).toBeNull();
+    setArea(viewKey(false), { center: [60, 10], zoom: 18, centered: "fix" });
+    expect(lastArea("main")?.zoom).toBe(18);
+    expect(lastArea(viewKey(true))).toBeNull();
+  });
+
+  it("converts a 2D zoom to a 3D camera distance and back", () => {
+    const fov = (60 * Math.PI) / 180;
+    const r = rangeForZoom(17, 60, 900, fov);
+    // About 0.6 m a pixel at zoom 17 at 60° N: 900 px is ~540 m tall, seen from ~470 m.
+    expect(r).toBeGreaterThan(400);
+    expect(r).toBeLessThan(550);
+    expect(zoomForRange(r, 60, 900, fov)).toBeCloseTo(17, 6);
+    // Closer is more zoomed in.
+    expect(zoomForRange(r / 4, 60, 900, fov)).toBeCloseTo(19, 6);
+  });
+
+  it("counts area changes per window, so a restored 3D camera knows it is stale", () => {
+    expect(areaRev("main")).toBe(0);
+    setArea("main", { center: [1, 2], zoom: 15, centered: "" });
+    const at = areaRev("main");
+    expect(areaRev(viewKey(true))).toBe(0);
+    setArea("main", { center: [1, 3], zoom: 15, centered: "fix" });
+    expect(areaRev("main")).toBe(at + 1);
+    resetFlyMapViews();
+    expect(areaRev("main")).toBe(0);
   });
 });

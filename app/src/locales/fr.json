@@ -1084,6 +1084,17 @@
     "warn_many": "{{count}} segments sous la garde ({{clearance}} {{unit}} au plus bas)",
     "warn_other": "{{count}} tronçons sous le dégagement (le plus bas {{clearance}} {{unit}})",
     "warnHint": "Sélectionner le premier tronçon trop bas",
+    "hit_one": "{{count}} segment touche le sol",
+    "hit_many": "{{count}} segments touchent le sol",
+    "hit_other": "{{count}} segments touchent le sol",
+    "low_one": "{{count}} segment trop proche du sol",
+    "low_many": "{{count}} segments trop proches du sol",
+    "low_other": "{{count}} segments trop proches du sol",
+    "chipHint": "Segments qui pénètrent dans le sol ou les bâtiments, ou passent sous la hauteur de dégagement minimale. Cliquez pour les afficher.",
+    "checkNote": "Vérifié par rapport aux altitudes du terrain choisies dans Carte › Élévation, et aux bâtiments lorsque la vue 3D les a mesurés. Uniquement pour la planification.",
+    "writeWarn_one": "{{count}} segment de cette mission pénètre dans le sol. Vérifiez l'avertissement de terrain avant le vol.",
+    "writeWarn_many": "{{count}} segments de cette mission pénètrent dans le sol. Vérifiez l'avertissement de terrain avant le vol.",
+    "writeWarn_other": "{{count}} segments de cette mission pénètrent dans le sol. Vérifiez l'avertissement de terrain avant le vol.",
     "clear": "Dégagé du terrain",
     "ground": "Sol",
     "clearance": "Dégagement",
@@ -1721,7 +1732,8 @@
       "qStep3": "Désactivez l'interrupteur de sécurité et armez. La manette des gaz commande maintenant chaque moteur de sustentation.",
       "qStep4": "Poussez la manette des gaz au maximum, puis branchez la batterie et attendez que les ESC émettent des bips.",
       "qStep5": "Ramenez la manette des gaz à zéro et désarmez. Les ESC émettent des bips pour indiquer que la plage est enregistrée.",
-      "qStep6": "Remettez Q_ESC_CAL à 0 (il revient aussi à 0 au prochain démarrage)."
+      "qStep6": "Remettez Q_ESC_CAL à 0 (il revient aussi à 0 au prochain démarrage).",
+      "manual": "Ce firmware n'a pas de réglage d'étalonnage des ESC. Étalonnez chaque ESC comme l'indique son manuel : branchez son câble de signal directement sur la voie des gaz du récepteur, étalonnez avec le manche des gaz de l'émetteur, puis rebranchez-le sur l'autopilote."
     },
     "frame": {
       "front": "Avant",
@@ -1867,7 +1879,11 @@
         "rotorCount": "Moteurs",
         "posX": "Avant (m)",
         "posY": "Droite (m)",
-        "direction": "Sens"
+        "direction": "Sens",
+        "surfaces": "Gouvernes",
+        "surface": "Gouverne {{n}}",
+        "surfaceLead": "Faites glisser un curseur puis relâchez pour bouger cette gouverne, et vérifiez qu'elle bouge dans le bon sens. PX4 la remet en place après trois secondes.",
+        "center": "Centrer"
       },
       "esc": {
         "protocolGroup": "Groupe de sorties {{n}}",

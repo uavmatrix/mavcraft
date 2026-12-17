@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   asksVtol,
   duplicateMotors,
+  escCalKind,
   escIssues,
   isDigitalPwmType,
   firstHoverWrites,
@@ -146,5 +147,19 @@ describe("isDigitalPwmType per vehicle", () => {
   it("Rover DShot is 5-8 (4 is BrushedBiPolar)", () => {
     expect([4, 5, 8].map((v) => isDigitalPwmType(v, "rover"))).toEqual([false, true, true]);
     expect(isDigitalPwmType(4, "boat")).toBe(false);
+  });
+});
+
+describe("escCalKind", () => {
+  it("offers ESC_CALIBRATION only where the firmware has it", () => {
+    // ArduCopter.
+    expect(escCalKind(P({ MOT_PWM_TYPE: 0, ESC_CALIBRATION: 0 }), false)).toBe("onBoot");
+    // ArduRover: MOT_PWM_TYPE but no ESC_CALIBRATION.
+    expect(escCalKind(P({ MOT_PWM_TYPE: 0, MOT_PWM_MIN: 1000 }), false)).toBe("manual");
+    // Plain ArduPlane: neither.
+    expect(escCalKind(P({ THR_MAX: 100 }), false)).toBe("manual");
+    // QuadPlane lift motors: Q_ESC_CAL.
+    expect(escCalKind(P({ Q_M_PWM_TYPE: 0, Q_ESC_CAL: 0 }), false)).toBe("quadplane");
+    expect(escCalKind(P({ MOT_PWM_TYPE: 6, ESC_CALIBRATION: 0 }), true)).toBe("dshot");
   });
 });
