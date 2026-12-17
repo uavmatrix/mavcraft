@@ -125,6 +125,41 @@ describe("solve", () => {
   });
 });
 
+describe("no room left", () => {
+  // A crowded view: the Fly panel and cards fill it, so a card that turns up has no free spot.
+  const small = { w: 760, h: 480 };
+  const panel = { key: "mainPanel", want: { x: 10, y: 10, w: 380, h: 250 }, order: 10 };
+  const cards = [
+    { key: "tile:a", want: tile(398, 10), order: 30 },
+    { key: "tile:b", want: tile(10, 250), order: 30 },
+    { key: "tile:c", want: tile(398, 244), order: 30 },
+  ];
+  const area = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+  it("doesn't pile new cards on one spot", () => {
+    const extra = [
+      { key: "tile:d", want: tile(10, 10), order: 30 },
+      { key: "tile:e", want: tile(10, 10), order: 30 },
+    ];
+    const out = solve([panel, ...cards, ...extra], [], small);
+    expect(out["tile:d"]).not.toEqual(out["tile:e"]);
+  });
+
+  it("covers a card rather than the Fly panel", () => {
+    const out = solve([panel, ...cards, { key: "tile:d", want: tile(10, 10), order: 30 }], [], small);
+    const covered = area(out["tile:d"], out.mainPanel);
+    const coveredCards = cards.reduce((n, c) => n + area(out["tile:d"], out[c.key]), 0);
+    expect(covered).toBeLessThan(coveredCards);
+    expect(covered).toBeLessThan(area(tile(10, 10), panel.want));
+  });
+
+  it("still keeps out from under a drawer", () => {
+    const drawer = { key: "drawer", rect: { x: 560, y: 0, w: 200, h: 480 } };
+    const out = solve([panel, ...cards, { key: "tile:d", want: tile(10, 10), order: 30 }], [drawer], small);
+    expect(hits(out["tile:d"], drawer.rect)).toBe(false);
+  });
+});
+
 describe("anchors", () => {
   it("turns edge distances into a spot", () => {
     expect(anchorRect({ left: 10, bottom: 10 }, 500, 34, view)).toEqual({ x: 10, y: 656, w: 500, h: 34 });
