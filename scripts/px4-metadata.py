@@ -87,6 +87,8 @@ def entry(name, d, group, i, k):
         e["u"] = str(d["unit"])
     if d.get("reboot_required"):
         e["r"] = 1
+    if d.get("volatile"):
+        e["vol"] = 1
     if d.get("category") == "Developer":
         e["adv"] = 1
     if t == "e" and isinstance(d.get("values"), dict):
