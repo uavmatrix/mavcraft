@@ -181,7 +181,10 @@ def airframes(src):
     # Some simulator ids are also real airframes on a flight controller
     # (4001 Generic Quadcopter, Gazebo x500 in SITL): the real one wins.
     seen = {a["id"] for a in out}
+    class_of_type = {a["type"]: a["class"] for a in out if a["type"]}
     for a in sim_airframes(src):
+        if a["class"] == "Simulation":
+            a["class"] = class_of_type.get(a["type"]) or ("Rover" if "Boat" in a["name"] else "Simulation")
         if a["id"] not in seen:
             seen.add(a["id"])
             out.append(a)
