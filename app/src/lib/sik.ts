@@ -76,6 +76,16 @@ export type SikEvent = { kind: "step"; step: WriteStep } | { kind: "flash"; prog
 /** The pretend port of the simulated radios (Demo mode). */
 export const DEMO_PORT = "demo";
 
+/** The port the radio page offers first: the one picked last time if it is
+ *  still there, else the vehicle link's port, else in Demo mode the demo
+ *  radios (a computer's built-in serial port is no radio), else the first port. */
+export function defaultRadioPort(saved: string, ports: string[], linkPort: string | null, demo: boolean): string {
+  if (saved && (ports.includes(saved) || (saved === DEMO_PORT && demo))) return saved;
+  if (linkPort) return linkPort;
+  if (demo) return DEMO_PORT;
+  return ports[0] ?? "";
+}
+
 export const sik = {
   open: (port: string, baud: number) => invoke<Radios>("sik_open", { port, baud }),
   read: () => invoke<Radios>("sik_read"),
