@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inModal } from "./Drawers";
+import { drawerIssues, inModal } from "./Drawers";
 
 // Just enough of an element for closest(): `inside` lists the selectors it sits within.
 const el = (inside: string[]) => ({
@@ -15,5 +15,17 @@ describe("drawer outside-press check", () => {
     expect(inModal(el([]) as unknown as EventTarget)).toBe(false);
     expect(inModal(null)).toBe(false);
     expect(inModal({} as EventTarget)).toBe(false);
+  });
+});
+
+describe("drawer issue lines", () => {
+  const notConnected = { level: "warn" as const, key: "notConnected" };
+  const lost = { level: "error" as const, key: "linkLost" };
+  it("leave Not connected to the Connections drawer's own card", () => {
+    expect(drawerIssues("link", [notConnected])).toEqual([]);
+    expect(drawerIssues("link", [lost, notConnected])).toEqual([lost]);
+  });
+  it("keep it in other drawers, and drop ok lines", () => {
+    expect(drawerIssues("vehicle", [notConnected, { level: "ok", key: "preflightDone" }])).toEqual([notConnected]);
   });
 });

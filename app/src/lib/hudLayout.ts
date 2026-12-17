@@ -250,6 +250,16 @@ export interface BoxOpts {
 /** HUD design scale: the drawing is laid out for 560 x 360. */
 export const hudScale = (w: number, h: number) => Math.min(w / 560, h / 360);
 
+/** Room kept on each side of the heading tape, in design pixels. */
+const HEADING_SIDE = 150;
+
+/**
+ * The heading tape's width: centred across the top, it leaves room on each
+ * side for the mode and speed lines (left) and the link and clock (right),
+ * so in a narrow HUD it gets shorter instead of running over them.
+ */
+export const headingTapeW = (w: number, s: number) => Math.max(120 * s, Math.min(w * 0.62, 360 * s, w - 2 * HEADING_SIDE * s));
+
 /**
  * Where each element sits by default, in HUD pixels. These match what
  * components/Hud.tsx draws; the editor's handles and the move and resize
@@ -261,7 +271,7 @@ export function defaultBoxes(w: number, h: number, o: BoxOpts): Record<string, B
   const cy = h / 2 + 8 * s;
   const pad = 10 * s;
   const by = h - pad;
-  const tapeW = Math.min(w * 0.62, 360 * s);
+  const tapeW = headingTapeW(w, s);
   const b = (x: number, y: number, bw: number, bh: number): Box => ({ x, y, w: bw, h: bh });
   const out: Record<string, Box> = {
     horizon: b(0, 0, w, h),

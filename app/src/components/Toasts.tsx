@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
-import { useBlocker } from "../lib/placement";
+import { liftAbove, useBlocker, usePlacement } from "../lib/placement";
 import { TOAST_VISIBLE, useApp, type Toast } from "../lib/store";
 import { useMessageLog, useMessagePrefs, type TextSize, type ToastPos } from "../lib/messageLog";
 import { POPOUT } from "../lib/popout";
@@ -22,6 +22,8 @@ const PLACE: Record<ToastPos, string> = {
   bottom: "bottom-3 start-1/2 -translate-x-1/2 items-center",
   "bottom-right": "bottom-3 items-end",
 };
+/** Fixed control bars along the bottom of the Fly view that pop-ups at the bottom rise above (the sub's cards). */
+const BOTTOM_BARS = ["subLights", "subModes", "subStatus"];
 /** Lines a grouped card shows before "+N more". */
 const LINES = 4;
 export const TOAST_PX: Record<TextSize, number> = { s: 11, m: 12, l: 14, xl: 16 };
@@ -38,7 +40,18 @@ export function Toasts() {
   // In the Fly view, pop-ups at the bottom sit just above the Messages strip.
   const logH = useLogHeight();
   const onFly = useApp((x) => x.view === "fly") && !POPOUT;
-  const lift = onFly && pos.startsWith("bottom") ? { bottom: logH + 12 } : undefined;
+  // ...and above the sub's mode bar and cards there: a leak alarm must not hide Surface.
+  const bars = usePlacement((p) => p.blockers);
+  const [rise, setRise] = useState(0);
+  const atBottom = onFly && pos.startsWith("bottom");
+  useLayoutEffect(() => {
+    const el = box.current;
+    const r = el?.getBoundingClientRect();
+    const cards = BOTTOM_BARS.flatMap((k) => (bars[k] ? [{ x: bars[k].left, y: bars[k].top, w: bars[k].w, h: bars[k].h }] : []));
+    const next = atBottom && r && cards.length ? liftAbove(cards, r.left, r.right, r.height, window.innerHeight - logH - 12) : 0;
+    if (next !== rise) setRise(next);
+  });
+  const lift = atBottom ? { bottom: logH + 12 + rise } : undefined;
   const rightDrawer = useApp((x) => (x.drawer ? (x.settings.drawerWidth ?? 340) : 0));
   const leftDrawer = useApp((x) => (x.appDrawer ? (x.settings.appDrawerWidth ?? 340) : 0));
   const side = pos.endsWith("left") ? { left: 64 + leftDrawer } : pos.endsWith("right") ? { right: `calc(var(--rail-w) + ${rightDrawer + 12}px)` } : undefined;

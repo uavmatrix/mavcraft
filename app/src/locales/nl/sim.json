@@ -18,6 +18,8 @@
   },
   "homeAuto": "Gebruik de thuispositie van de drone",
   "homeAutoHint": "Vergeet de gekozen plek: start op de thuispositie van de verbonden drone, of de laatst verbonden",
+  "homeAutoTown": "Standaardplek gebruiken",
+  "homeAutoTownHint": "Gekozen plek vergeten: start op de standaardplek tot er een drone is verbonden",
   "pin": "Simulator-thuispositie · sleep mij",
   "vehicle": "Voertuig",
   "class": {

@@ -18,6 +18,8 @@
   },
   "homeAuto": "Använd drönarens hem",
   "homeAutoHint": "Glöm den valda platsen: starta vid hemmet för den anslutna drönaren, eller den senaste du anslöt",
+  "homeAutoTown": "Använd standardplatsen",
+  "homeAutoTownHint": "Glöm den valda platsen: starta på standardplatsen tills en drönare har anslutits",
   "pin": "Simulatorns hem · dra mig",
   "vehicle": "Farkost",
   "class": {

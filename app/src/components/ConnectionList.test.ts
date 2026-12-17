@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import i18n from "../i18n";
-import { linkKind, linkMatches, linkText, linkTone, summaryTitle } from "./ConnectionList";
+import { activeFilter, linkKind, linkMatches, linkText, linkTone, summaryTitle } from "./ConnectionList";
 import { linkSummary, type UavLink } from "../lib/uavlink";
 
 const uav = (o: Partial<UavLink> = {}): UavLink => ({
@@ -90,5 +90,13 @@ describe("connection rows", () => {
     expect(linkMatches("com5", "serial:COM5:115200", [], "COM5 · 115200 baud")).toBe(true);
     expect(linkMatches("loiter", "udpin:0.0.0.0:14550", [{ sysid: 4, mode: "LOITER" }], "UDP")).toBe(true);
     expect(linkMatches("auto", "udpin:0.0.0.0:14550", [{ sysid: 4, mode: "LOITER" }], "UDP")).toBe(false);
+  });
+});
+
+describe("connections filter", () => {
+  it("applies only while its box shows (five links or more)", () => {
+    expect(activeFilter("14550", 5)).toBe("14550");
+    expect(activeFilter("14550", 4)).toBe("");
+    expect(activeFilter("", 9)).toBe("");
   });
 });
