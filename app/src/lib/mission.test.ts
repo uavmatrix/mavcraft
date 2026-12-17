@@ -19,7 +19,7 @@ describe("mission helpers", () => {
   });
 });
 
-import { fmtDuration, ignoresAltitude, legs, missingPosition, movedTo, moveRows, newWaypointAlt, waypointAfter } from "./mission";
+import { fmtDuration, ignoresAltitude, legs, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
 
 describe("waypoint grid", () => {
   const home = newWaypoint(0, 59.9, 10.7, 0, 0);
@@ -72,6 +72,13 @@ describe("waypoint grid", () => {
     expect(newWaypointAlt(30, "ardupilot", "boat")).toBe(0);
     expect(newWaypointAlt(30, "ardupilot", "plane")).toBe(30);
     expect(newWaypointAlt(30, null, null)).toBe(30);
+  });
+  it("inserts a rover or boat waypoint at 0 even after a 30 m row", () => {
+    const prev = newWaypoint(1, 1, 1, 30);
+    const wp = waypointAfter([home, prev], 1, 0, 3);
+    expect(wp.z).toBe(30);
+    expect(surfaceAlt(wp, "ardupilot", "boat").z).toBe(0);
+    expect(surfaceAlt(wp, "ardupilot", "copter").z).toBe(30);
   });
   it("moves rows but never home", () => {
     const c = newWaypoint(3, 1, 1, 1);

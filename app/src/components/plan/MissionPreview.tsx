@@ -99,7 +99,7 @@ export function PreviewBar() {
   const playing = usePreview((p) => p.playing);
   const time = usePreview((p) => p.t);
   const prefs = usePreviewPrefs();
-  const { items, stats, track, amps, startPct, capacity } = useMissionStats();
+  const { items, stats, track, amps, startPct, capacity, surface } = useMissionStats();
   const vehicle = useVehicle();
   const camera = useSurveyPrefs((s) => s.camera);
   const portrait = useSurveyPrefs((s) => s.portrait);
@@ -197,7 +197,8 @@ export function PreviewBar() {
   }, [poseKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => window.clearTimeout(lookup.current.timer), []);
 
-  const agl = pose && homeGround !== null && ground !== null ? homeGround + pose.alt - ground : null;
+  // A rover or boat stays on the ground or water: no height over it, nothing to clear.
+  const agl = !surface && pose && homeGround !== null && ground !== null ? homeGround + pose.alt - ground : null;
   const cam = pose ? model.cams[Math.max(0, pose.k)] : undefined;
   const aim = pose && cam ? aimAt(cam, pose, prefs.pitch) : null;
 
@@ -235,7 +236,7 @@ export function PreviewBar() {
         lat: pose.lat,
         lon: pose.lon,
         alt: pose.alt,
-        amsl: homeGround !== null ? homeGround + pose.alt : homeOk ? home.z + pose.alt : null,
+        amsl: surface ? (ground ?? homeGround) : homeGround !== null ? homeGround + pose.alt : homeOk ? home.z + pose.alt : null,
         heading: pose.heading,
         camYaw: aim.yaw,
         camPitch: aim.pitch,
@@ -333,8 +334,8 @@ export function PreviewBar() {
             <span className="text-dim">#{pose.seq}</span> {rowName}
           </span>
           <span className="flex-1" />
-          <Stat label={t("preview.alt")} value={fmtUnit("alt", pose.alt, 0)} />
-          <Stat label={t("preview.agl")} value={agl === null ? "–" : fmtUnit("alt", agl, 0)} cls={aglClass} title={t("preview.aglHint", { min: fmtUnit("alt", minClearance, 0) })} />
+          {!surface && <Stat label={t("preview.alt")} value={fmtUnit("alt", pose.alt, 0)} />}
+          {!surface && <Stat label={t("preview.agl")} value={agl === null ? "–" : fmtUnit("alt", agl, 0)} cls={aglClass} title={t("preview.aglHint", { min: fmtUnit("alt", minClearance, 0) })} />}
           <Stat label={t("preview.battery")} value={left === null ? "–" : `${Math.round(left)}%`} cls={battClass} title={t(left === null ? "preview.batteryNone" : "preview.batteryHint")} />
           {stats.photos > 0 && <Stat label={t("preview.photos")} value={`${shotsNow}/${stats.photos}`} />}
           <button className={`btn btn-ghost h-6 w-6 p-0 ${prefs.camera ? "text-primary" : ""}`} title={t("preview.cameraToggle")} onClick={() => prefs.set({ camera: !prefs.camera })} aria-pressed={prefs.camera}>

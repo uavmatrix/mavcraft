@@ -38,6 +38,11 @@ export function newWaypointAlt(defaultAlt: number, firmware: string | null | und
   return ignoresAltitude(firmware, vehicleClass) ? 0 : defaultAlt;
 }
 
+/** A new waypoint as the vehicle will fly it: at 0 on a rover or boat, whatever height the row before it has. */
+export function surfaceAlt(wp: MissionItem, firmware: string | null | undefined, vehicleClass: string | null | undefined): MissionItem {
+  return ignoresAltitude(firmware, vehicleClass) ? { ...wp, z: 0 } : wp;
+}
+
 /** True if the command uses the altitude column. */
 export function usesAlt(it: MissionItem) {
   const def = commandDef(it.command);
