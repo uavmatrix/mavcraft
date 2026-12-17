@@ -39,7 +39,9 @@
     "settings": "{{appName}}in asetukset",
     "settingsHelp": "Kartta, video, yksiköt, gadgetit ja se, missä laatikossa kukin asetus on.",
     "messages": "Ajoneuvon viestit ja PreArm-syyt",
-    "messagesHelp": "Viimeaikaiset tilatekstit, jotta se voi selittää PreArm-virheen.",
+    "messagesHelp": "Viimeisimmät tilaviestit, PreArm-syyt ja aluksen kunto (anturit, EKF, tärinä, GPS, akku, yhteys).",
+    "logs": "Lentolokit ja sovelluksen loki",
+    "logsHelp": "Tämän tietokoneen lokit, jotta se voi selittää maahansyöksyn, failsafen tai tärinän: tapahtumat, virheet ja lukemat, ei koskaan sijainteja. Myös sovelluksen oma loki.",
     "telemetry": "Live-telemetria ja sijainti",
     "telemetryHelp": "Pois: ajoneuvon live-sijaintia ei lähetetä.",
     "mission": "Muokattava tehtävä ja karttaalue",
@@ -70,7 +72,9 @@
     "three": "Miksi ajoneuvoni ei armaudu?",
     "four": "Aseta SERIAL2 57600 baudiin telemetria-radiolleni",
     "five": "Lisää 6 välipistettä 40 metrin ympyrään kodin ympärillä",
-    "six": "Mitä akun varavoimaohjaus tekee tällä ajoneuvolla?"
+    "six": "Mitä akun varavoimaohjaus tekee tällä ajoneuvolla?",
+    "crash": "Miksi viimeisin lentoni päättyi maahansyöksyyn?",
+    "vibe": "Onko tärinä kunnossa viimeisimmällä lennollani?"
   },
   "card": {
     "param": "Ehdotettu muutos · ei lähetetty",

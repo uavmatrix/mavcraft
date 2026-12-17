@@ -39,7 +39,9 @@
     "settings": "Réglages de {{appName}}",
     "settingsHelp": "Carte, vidéo, unités, gadgets, et le tiroir où se trouve chaque réglage.",
     "messages": "Messages du véhicule et raisons PreArm",
-    "messagesHelp": "Messages d’état récents, pour pouvoir expliquer un échec PreArm.",
+    "messagesHelp": "Messages d'état récents, raisons PreArm et état du véhicule (capteurs, EKF, vibrations, GPS, batterie, liaison).",
+    "logs": "Journaux de vol et journal de l'application",
+    "logsHelp": "Les journaux de cet ordinateur, pour expliquer un crash, un failsafe ou des vibrations : événements, erreurs et mesures, jamais les positions. Ainsi que le journal de l'application.",
     "telemetry": "Télémétrie et position en direct",
     "telemetryHelp": "Désactivé : la position en direct du véhicule n’est pas envoyée.",
     "mission": "La mission en cours de modification et la zone de carte",
@@ -70,7 +72,9 @@
     "three": "Pourquoi mon véhicule ne s’arme-t-il pas ?",
     "four": "Régler SERIAL2 à 57600 bauds pour ma radio de télémétrie",
     "five": "Ajouter 6 points de passage sur un cercle de 40 m autour de l’origine",
-    "six": "Que fait le failsafe batterie sur ce véhicule ?"
+    "six": "Que fait le failsafe batterie sur ce véhicule ?",
+    "crash": "Pourquoi mon dernier vol s'est-il écrasé ?",
+    "vibe": "Les vibrations de mon dernier vol sont-elles correctes ?"
   },
   "card": {
     "param": "Modification suggérée · non envoyée",

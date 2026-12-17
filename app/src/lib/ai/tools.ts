@@ -29,6 +29,8 @@ import { draftMission, type MissionDraft, type MissionRequest, type PlanContext 
 import { matchModes, modeRows } from "./modes";
 import { buttonFloor, cleanButton, confirmAtLeast, CONFIRMS, ICONS, COLORS, type ActionButton, type Confirm } from "../actionButtons";
 import { acceptsSetServo, isFlightCritical, servoFunctionName } from "../outputs";
+import { LOG_TOOLS } from "./logTools";
+import { searchTopics, type Autopilot } from "./troubleshoot";
 
 /** Everything a tool may look at, copied out of the stores (context.ts). */
 export interface AiContext {
@@ -69,7 +71,30 @@ export interface AiContext {
   plan: PlanContext | null;
   /** Control panels open on the Fly view: a new button can go into one of them. */
   panels: { id: string; title: string; buttons: string[] }[];
+  /** The shown vehicle's health: arming checks, sensors, EKF, GPS, battery, link (context.ts healthOf). Null without the messages share. */
+  health?: AiHealth | null;
+  /** The log open in Log review, if any (logs share). */
+  reviewLog?: string | null;
   share: AiShare;
+}
+
+/** The shown vehicle's state of health, as vehicle_health returns it. */
+export interface AiHealth {
+  canArm: boolean | null;
+  /** Reasons it can't arm (PreArm texts, PX4 health checks), by component. */
+  checks: { component: string; level: string; text: string; detail?: string; params?: string[] }[];
+  /** PX4: which modes can be armed in. */
+  armableModes?: { mode: string; canArm: boolean; current: boolean }[];
+  /** SYS_STATUS sensors the autopilot reports unhealthy (or present but off). */
+  sensorsBad: string[];
+  sensorsOff: string[];
+  ekf: { flags: number; velocity: number; posHoriz: number; posVert: number; compass: number } | null;
+  vibration: { x: number; y: number; z: number } | null;
+  gps: { fix: number; sats: number; hdop: number };
+  battery: { voltage: number; current: number; remaining: number; cellMin?: number };
+  link: { lossPct: number; msgsPerS: number; rssi?: number; remRssi?: number; rcRssi?: number; heartbeatAgeMs?: number; highLatency?: boolean };
+  cpuLoad?: number;
+  systemStatus?: number;
 }
 
 export type Proposal =
@@ -169,6 +194,29 @@ const POINT_ACTIONS = {
 const obj = (properties: Record<string, unknown>, required: string[] = []): ToolDef["input_schema"] => ({ type: "object", properties, required, additionalProperties: false });
 
 export const TOOLS: ToolDef[] = [
+  {
+    name: "vehicle_health",
+    description:
+      "The shown vehicle's health now: can it arm and every reason it can't (ArduPilot PreArm texts, PX4 health and arming checks with the modes it may arm in), sensors the autopilot reports unhealthy, EKF variances and flags, vibration, GPS fix/satellites/HDOP, battery, link quality (loss %, messages per second, RSSI). Call it for 'why won't it arm', 'is it OK to fly', 'what's wrong with my drone' and before any diagnosis of the live vehicle.",
+    kind: "read",
+    needs: "messages",
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: "changed_params",
+    description: "Parameters on the shown vehicle that differ from their defaults (what the user or a setup changed), optionally only names containing some text. Good for 'what did I change', reviewing a setup, or comparing with a failing log.",
+    kind: "read",
+    needs: "params",
+    input_schema: { type: "object", properties: { query: { type: "string" }, limit: { type: "integer" } }, required: [], additionalProperties: false },
+  },
+  {
+    name: "troubleshoot",
+    description:
+      "Expert troubleshooting notes for a problem, from ArduPilot/PX4 documentation and field experience: usual causes (most likely first), what to check in MavCraft, live and in a log, the parameters involved, the fix, and pages to open. Covers: won't arm / PreArm and arming errors, compass, accel/gyro, GPS, EKF, vibration, crash investigation, unexpected RTL/Land/failsafes, battery, brownout, thrust loss/motor/ESC, flips on takeoff, toilet bowling, altitude problems, tuning/oscillation, RC, telemetry link, video, logging, missions, planes/VTOL, ACFLY. Call it with the user's words or the autopilot's message text before explaining a problem.",
+    kind: "read",
+    needs: "always",
+    input_schema: { type: "object", properties: { query: { type: "string", description: "The problem in the user's words, or the autopilot's message text." } }, required: ["query"], additionalProperties: false },
+  },
   {
     name: "list_vehicles",
     kind: "read",
@@ -373,7 +421,7 @@ export const TOOLS: ToolDef[] = [
 
 /** The tools the model is offered: those the user's share switches allow. */
 export function toolsFor(share: AiShare): ToolDef[] {
-  return TOOLS.filter((t) => t.needs === "always" || share[t.needs]);
+  return [...TOOLS, ...LOG_TOOLS].filter((t) => t.needs === "always" || share[t.needs]);
 }
 
 const MAX_RESULTS = 60;
@@ -425,6 +473,67 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
   const noVehicle = { content: { error: "no vehicle connected, or its parameters have not loaded yet" }, isError: true };
 
   switch (name) {
+    case "vehicle_health": {
+      if (!ctx.vehicle) return { content: { error: "no vehicle is shown; list_vehicles tells whether any is connected", known: knownNames(ctx) }, isError: true };
+      if (!ctx.health) return { content: { error: "the vehicle's health isn't known yet (no status heard)" }, isError: true };
+      const h = ctx.health;
+      return {
+        content: {
+          vehicle: ctx.vehicle.name,
+          armed: ctx.vehicle.armed,
+          mode: ctx.vehicle.mode,
+          ...h,
+          notes: [
+            h.canArm === null ? "The autopilot hasn't said whether it can arm (older firmware or no pre-arm bit); go by the checks and messages." : undefined,
+            ctx.vehicle.firmware === "ardupilot" ? "ArduPilot repeats each failing PreArm text every 30 s while disarmed; texts older than 40 s are dropped." : undefined,
+            h.ekf ? "EKF variances are test ratios: under 0.5 good, 0.5-0.8 marginal, over 0.8 the EKF is close to rejecting that sensor." : undefined,
+            h.vibration ? "Vibration m/s/s: under 15 good, over 30 a problem, over 60 bad." : undefined,
+          ].filter(Boolean),
+        },
+      };
+    }
+
+    case "changed_params": {
+      if (!Object.keys(ctx.params).length) return noVehicle;
+      if (!Object.keys(ctx.defaults).length) return { content: { error: "this vehicle didn't report its default values, so changes can't be told apart; use find_params" }, isError: true };
+      const q = upper(input.query);
+      const limit = Math.min(Number(input.limit) || 80, 200);
+      const changed = Object.keys(ctx.params)
+        .sort()
+        .filter((n) => (!q || n.toUpperCase().includes(q)) && ctx.defaults[n] !== undefined && Math.abs(ctx.params[n].value - ctx.defaults[n]) > 1e-6 * Math.max(1, Math.abs(ctx.defaults[n])));
+      // Calibration values always differ: listed apart, by count.
+      const cal = changed.filter((n) => docOf(n)?.cal || /(_OFS|OFFS|_DIA|_ODI|_SCAL|_MOT[XYZ]|_ID\d*$|_DEVID|CAL_|_ORIENT_?)/.test(n));
+      const rest = changed.filter((n) => !cal.includes(n));
+      return {
+        content: {
+          vehicle: ctx.vehicle?.name,
+          changed: rest.length,
+          params: rest.slice(0, limit).map((n) => ({ ...brief(n, ctx.params[n], docOf(n)), default: ctx.defaults[n], defaultName: valueLabel(docOf(n), ctx.defaults[n]) })),
+          calibrationAndIds: cal.length,
+        },
+      };
+    }
+
+    case "troubleshoot": {
+      const ap: Autopilot | null = ctx.vehicle?.flavor === "acfly" ? "acfly" : ctx.vehicle?.firmware === "px4" ? "px4" : ctx.vehicle?.firmware === "ardupilot" ? "ardupilot" : null;
+      const topics = searchTopics(String(input.query ?? ""), ap, 3);
+      if (!topics.length) return { content: { topics: [], note: "No notes for that; answer from your own ArduPilot/PX4 knowledge, and check the vehicle (vehicle_health, recent_messages) or a log (read_log) for evidence." } };
+      return {
+        content: {
+          autopilot: ap,
+          topics: topics.map((t) => ({
+            title: t.title,
+            causes: t.causes,
+            check: t.check,
+            fix: t.fix,
+            params: t.params?.filter((p) => !Object.keys(ctx.params).length || Object.keys(ctx.params).some((n) => n.toUpperCase().startsWith(p.toUpperCase().replace(/N_|N$/, "")))),
+            pages: (t.pages ?? []).filter((id) => featureById(id)?.open).map((id) => ({ id, title: featureById(id)!.title })),
+          })),
+          note: "General notes: confirm with this vehicle's own messages, parameters or log before naming the cause. Offer open_page for a page that fixes it.",
+        },
+      };
+    }
+
     case "list_vehicles": {
       const connected = ctx.vehicles.filter((v) => v.sysid !== null && v.state !== "not_connected" && v.state !== "no_vehicle_heard");
       return {

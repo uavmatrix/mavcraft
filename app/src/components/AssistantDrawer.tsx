@@ -150,7 +150,7 @@ function Chat({ ok }: { ok: boolean }) {
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 flex flex-col gap-3">
         {!items.length && (
           <div className="flex flex-col gap-1.5" data-ai-examples>
-            {(["one", "two", "three", "four", "five", "six"] as const).map((k) => (
+            {(["crash", "three", "vibe", "one", "two", "six"] as const).map((k) => (
               <button key={k} className="text-start text-xs text-muted border border-line rounded-lg px-2.5 py-1.5 hover:text-fg hover:bg-raised" onClick={() => submit(t(`ai.examples.${k}`))}>
                 {t(`ai.examples.${k}`)}
               </button>

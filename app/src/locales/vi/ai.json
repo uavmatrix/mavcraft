@@ -39,7 +39,9 @@
     "settings": "Cài đặt của {{appName}}",
     "settingsHelp": "Bản đồ, video, đơn vị, tiện ích, và ngăn kéo nào chứa từng cài đặt.",
     "messages": "Thông báo của phương tiện và lý do PreArm",
-    "messagesHelp": "Các thông báo trạng thái gần đây, để trợ lý giải thích được lỗi PreArm.",
+    "messagesHelp": "Tin nhắn trạng thái gần đây, lý do PreArm và tình trạng phương tiện (cảm biến, EKF, rung, GPS, pin, liên kết).",
+    "logs": "Nhật ký bay và nhật ký ứng dụng",
+    "logsHelp": "Nhật ký trên máy tính này, để giải thích một vụ rơi, failsafe hoặc rung: sự kiện, lỗi và số đo, không bao giờ có vị trí. Cả nhật ký riêng của ứng dụng.",
     "telemetry": "Telemetry trực tiếp và vị trí",
     "telemetryHelp": "Tắt: vị trí trực tiếp của phương tiện không được gửi.",
     "mission": "Nhiệm vụ đang chỉnh sửa và vùng bản đồ",
@@ -70,7 +72,9 @@
     "three": "Tại sao phương tiện của tôi không arm được?",
     "four": "Đặt SERIAL2 thành 57600 baud cho bộ thu phát telemetry của tôi",
     "five": "Thêm 6 waypoint trên vòng tròn 40 m quanh điểm nhà",
-    "six": "Failsafe pin làm gì trên phương tiện này?"
+    "six": "Failsafe pin làm gì trên phương tiện này?",
+    "crash": "Vì sao chuyến bay gần nhất của tôi bị rơi?",
+    "vibe": "Độ rung trong chuyến bay gần nhất của tôi có ổn không?"
   },
   "card": {
     "param": "Đề xuất thay đổi · chưa gửi",

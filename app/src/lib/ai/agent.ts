@@ -9,6 +9,7 @@ import { buildBody, isThinkingBindingError, parseAnswer, withoutThinking, type T
 import { contextNote, systemPrompt } from "./prompt";
 import { modelOf, shareOf, useAiPrefs, type AiProvider } from "./settings";
 import { runTool, toolsFor, type AiContext, type Proposal, type ToolResult } from "./tools";
+import { appLogSource, LOG_TOOL_NAMES, runLogTool, type LogSource } from "./logTools";
 import type { MissionItem } from "../core";
 import { airspaceTitle, limitsText } from "../airspace";
 import { checkMissionAirspace, type AirspaceResult } from "../airspaceCheck";
@@ -107,7 +108,7 @@ type Prefs = ReturnType<typeof useAiPrefs.getState>;
 /** What the provider history was sent under: a change of any part starts a new history. */
 function consentKey(p: Prefs): string {
   const share = shareOf(p);
-  return JSON.stringify([p.enabled, p.provider, modelOf(p), p.baseUrls?.[p.provider] ?? "", share.params, share.settings, share.messages, share.telemetry, share.mission]);
+  return JSON.stringify([p.enabled, p.provider, modelOf(p), p.baseUrls?.[p.provider] ?? "", share.params, share.settings, share.messages, share.telemetry, share.mission, share.logs]);
 }
 
 // Turning the assistant off, or changing what it may read or where it sends,
@@ -145,7 +146,7 @@ export async function converse(
   question: string,
   ctx: () => AiContext,
   send: Send,
-  meta: { language: string; view: string; checkAirspace?: AirspaceCheck; applySetting?: (p: Extract<Proposal, { kind: "setting" }>) => boolean },
+  meta: { language: string; view: string; checkAirspace?: AirspaceCheck; applySetting?: (p: Extract<Proposal, { kind: "setting" }>) => boolean; logs?: LogSource },
   cancelled: () => boolean = () => false,
 ): Promise<{ turns: Turn[]; text: string; looked: string[]; proposals: Proposal[]; stop: string }> {
   // The changing context rides in front of the question; the system prompt never changes (see prompt.ts).
@@ -182,7 +183,14 @@ export async function converse(
     const results = [];
     for (const call of a.calls) {
       // A tool the model wasn't offered is refused like an unknown one.
-      const r: ToolResult = tools.some((t) => t.name === call.name) ? runTool(call.name, call.input, c) : { content: { error: `no tool named ${call.name}` }, isError: true };
+      const offered = tools.some((t) => t.name === call.name);
+      const r: ToolResult = !offered
+        ? { content: { error: `no tool named ${call.name}` }, isError: true }
+        : LOG_TOOL_NAMES.has(call.name)
+          ? meta.logs
+            ? await runLogTool(call.name, call.input, c, meta.logs)
+            : { content: { error: "logs can't be read here" }, isError: true }
+          : runTool(call.name, call.input, c);
       if (r.proposal?.kind === "mission" && meta.checkAirspace) await withAirspace(r, meta.checkAirspace);
       if (r.proposal?.kind === "setting") applyNow(r, meta.applySetting);
       if (!looked.includes(call.name)) looked.push(call.name);
@@ -228,7 +236,7 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
   try {
     await loadDocs();
     if (gen !== generation) return;
-    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? (items) => checkMissionAirspace(items, true) : undefined, applySetting: applyHere }, () => gen !== generation);
+    const r = await converse(provider, model, prefs.baseUrls?.[provider] ?? "", history, q, () => snapshot(share), send, { language: i18n.language, view: useApp.getState().view, checkAirspace: share.mission ? (items) => checkMissionAirspace(items, true) : undefined, applySetting: applyHere, logs: appLogSource }, () => gen !== generation);
     if (gen !== generation) return keepChanged();
     const item: ChatItem = { id: nextId++, role: "assistant", text: r.text, looked: r.looked, proposals: r.proposals };
     if (r.stop === "refusal") item.error = { key: "ai.err.refusal" };

@@ -39,7 +39,9 @@
     "settings": "{{appName}} settings",
     "settingsHelp": "Map, video, units, gadgets, and which drawer each setting lives in.",
     "messages": "Vehicle messages and PreArm reasons",
-    "messagesHelp": "Recent status texts, so it can explain a PreArm failure.",
+    "messagesHelp": "Recent status texts, PreArm reasons and the vehicle's health (sensors, EKF, vibration, GPS, battery, link).",
+    "logs": "Flight logs and the app log",
+    "logsHelp": "Logs on this computer, so it can explain a crash, failsafe or vibration: events, errors and readings, never positions. Also the app's own log.",
     "telemetry": "Live telemetry and position",
     "telemetryHelp": "Off: the vehicle's live position isn't sent.",
     "mission": "The mission being edited and the map area",
@@ -70,7 +72,9 @@
     "three": "Why won't my vehicle arm?",
     "four": "Set SERIAL2 to 57600 baud for my telemetry radio",
     "five": "Add 6 waypoints in a 40 m circle around home",
-    "six": "What does the battery failsafe do on this vehicle?"
+    "six": "What does the battery failsafe do on this vehicle?",
+    "crash": "Why did my last flight crash?",
+    "vibe": "Is the vibration OK in my last flight?"
   },
   "card": {
     "param": "Suggested change · not sent",

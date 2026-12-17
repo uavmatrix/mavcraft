@@ -39,7 +39,9 @@
     "settings": "Tetapan {{appName}}",
     "settingsHelp": "Peta, video, unit, gajet, dan laci mana setiap tetapan berada.",
     "messages": "Mesej kenderaan dan sebab PreArm",
-    "messagesHelp": "Teks status terkini, supaya ia boleh menerangkan kegagalan PreArm.",
+    "messagesHelp": "Mesej status terkini, sebab PreArm dan kesihatan kenderaan (penderia, EKF, getaran, GPS, bateri, pautan).",
+    "logs": "Log penerbangan dan log aplikasi",
+    "logsHelp": "Log pada komputer ini, supaya ia boleh menerangkan nahas, failsafe atau getaran: peristiwa, ralat dan bacaan, tidak sekali-kali kedudukan. Juga log aplikasi itu sendiri.",
     "telemetry": "Telemetri langsung dan kedudukan",
     "telemetryHelp": "Mati: kedudukan langsung kenderaan tidak dihantar.",
     "mission": "Misi yang sedang disunting dan kawasan peta",
@@ -70,7 +72,9 @@
     "three": "Kenapa kenderaan saya tidak mahu bersenjata?",
     "four": "Tetapkan SERIAL2 kepada 57600 baud untuk radio telemetri saya",
     "five": "Tambah 6 waypoint dalam bulatan 40 m di sekeliling titik asal",
-    "six": "Apa yang dilakukan failsafe bateri pada kenderaan ini?"
+    "six": "Apa yang dilakukan failsafe bateri pada kenderaan ini?",
+    "crash": "Kenapa penerbangan terakhir saya terhempas?",
+    "vibe": "Adakah getaran dalam penerbangan terakhir saya OK?"
   },
   "card": {
     "param": "Perubahan yang dicadangkan · belum dihantar",

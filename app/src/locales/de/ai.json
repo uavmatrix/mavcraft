@@ -39,7 +39,9 @@
     "settings": "Einstellungen von {{appName}}",
     "settingsHelp": "Karte, Video, Einheiten, Gadgets und in welcher Schublade jede Einstellung liegt.",
     "messages": "Meldungen des Fluggeräts und PreArm-Gründe",
-    "messagesHelp": "Aktuelle Statusmeldungen, damit er einen PreArm-Fehler erklären kann.",
+    "messagesHelp": "Aktuelle Statusmeldungen, PreArm-Gründe und der Zustand des Fluggeräts (Sensoren, EKF, Vibration, GPS, Akku, Verbindung).",
+    "logs": "Flug-Logs und das App-Log",
+    "logsHelp": "Logs auf diesem Computer, damit er einen Absturz, Failsafe oder Vibrationen erklären kann: Ereignisse, Fehler und Messwerte, nie Positionen. Dazu das eigene Log der App.",
     "telemetry": "Live-Telemetrie und Position",
     "telemetryHelp": "Aus: Die Live-Position des Fluggeräts wird nicht gesendet.",
     "mission": "Die bearbeitete Mission und der Kartenausschnitt",
@@ -70,7 +72,9 @@
     "three": "Warum lässt sich mein Fluggerät nicht scharf schalten?",
     "four": "SERIAL2 für mein Telemetriefunk auf 57600 Baud setzen",
     "five": "6 Wegpunkte in einem Kreis von 40 m um Home hinzufügen",
-    "six": "Was macht der Akku-Failsafe bei diesem Fluggerät?"
+    "six": "Was macht der Akku-Failsafe bei diesem Fluggerät?",
+    "crash": "Warum ist mein letzter Flug abgestürzt?",
+    "vibe": "Sind die Vibrationen in meinem letzten Flug in Ordnung?"
   },
   "card": {
     "param": "Vorgeschlagene Änderung · nicht gesendet",

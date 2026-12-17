@@ -14,6 +14,7 @@
 
 pub mod analysis;
 pub mod dataflash;
+pub mod digest;
 pub mod exif;
 pub mod export;
 pub mod geotag;

@@ -12,7 +12,7 @@ import { Row, SectionTitle } from "../ParamControls";
 import { ReadMore } from "../ReadMore";
 import { AI_DOCS } from "../../lib/docs";
 
-const SHARE: (keyof AiShare)[] = ["params", "settings", "messages", "mission", "telemetry"];
+const SHARE: (keyof AiShare)[] = ["params", "settings", "messages", "logs", "mission", "telemetry"];
 
 /** App drawer: where the assistant's settings went, with a button that opens them. */
 export function AiLink() {

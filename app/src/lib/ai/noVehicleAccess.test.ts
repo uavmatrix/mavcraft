@@ -78,6 +78,14 @@ describe("the assistant can't reach the flight controller", () => {
     expect([...fleet.matchAll(/setVehicleShower\(([^)]*)\)/g)].map((m) => m[1])).toEqual(["makeActive"]);
   });
 
+  it("aiCore only calls the provider, the key, and read-only log commands", () => {
+    const core = Object.values(import.meta.glob("../core.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>)[0];
+    const block = core.slice(core.indexOf("export const aiCore = {"), core.indexOf("};", core.indexOf("export const aiCore = {")));
+    const cmds = [...block.matchAll(/invoke<[^>]*>\("([a-z_]+)"/g)].map((m) => m[1]).sort();
+    // ai_log_* are in src-tauri/src/ai_logs.rs (log files only); logs_library lists the log folders, review_summary reads one log, diag_recent is the app log.
+    expect(cmds).toEqual(["ai_chat", "ai_key_saved", "ai_key_set", "ai_log_digest", "ai_log_query", "ai_models", "diag_recent", "logs_library", "review_summary"]);
+  });
+
   it("the shell side has no vehicle access either", () => {
     const rs = Object.values(shell)[0].split("#[cfg(test)]")[0];
     for (const w of ["mavcraft_core", "mavlink", "Gcs", "AppState", "tauri::State", "set_param"]) expect(rs).not.toContain(w);

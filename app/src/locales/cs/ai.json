@@ -39,7 +39,9 @@
     "settings": "Nastavení {{appName}}",
     "settingsHelp": "Mapa, video, jednotky, gadgety a to, ve kterém panelu je které nastavení.",
     "messages": "Zprávy vozidla a důvody PreArm",
-    "messagesHelp": "Nedávné stavové texty, aby mohl vysvětlit selhání PreArm.",
+    "messagesHelp": "Nedávné stavové zprávy, důvody PreArm a stav vozidla (senzory, EKF, vibrace, GPS, baterie, spojení).",
+    "logs": "Letové logy a log aplikace",
+    "logsHelp": "Logy v tomto počítači, aby mohl vysvětlit havárii, failsafe nebo vibrace: události, chyby a hodnoty, nikdy polohy. Také vlastní log aplikace.",
     "telemetry": "Živá telemetrie a poloha",
     "telemetryHelp": "Vypnuto: živá poloha vozidla se neposílá.",
     "mission": "Upravovaná mise a oblast mapy",
@@ -70,7 +72,9 @@
     "three": "Proč se mi vozidlo neuzbrojí?",
     "four": "Nastav SERIAL2 na 57600 baud pro mé telemetrické rádio",
     "five": "Přidej 6 waypointů v kruhu o poloměru 40 m kolem domova",
-    "six": "Co dělá failsafe baterie u tohoto vozidla?"
+    "six": "Co dělá failsafe baterie u tohoto vozidla?",
+    "crash": "Proč můj poslední let skončil havárií?",
+    "vibe": "Jsou vibrace v mém posledním letu v pořádku?"
   },
   "card": {
     "param": "Navrhovaná změna · neodesláno",

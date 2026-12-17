@@ -39,7 +39,9 @@
     "settings": "{{appName}} ayarları",
     "settingsHelp": "Harita, video, birimler, göstergeler ve her ayarın hangi çekmecede olduğu.",
     "messages": "Araç mesajları ve PreArm nedenleri",
-    "messagesHelp": "Son durum metinleri; PreArm hatasını açıklayabilsin diye.",
+    "messagesHelp": "Son durum mesajları, PreArm nedenleri ve aracın sağlığı (sensörler, EKF, titreşim, GPS, batarya, bağlantı).",
+    "logs": "Uçuş günlükleri ve uygulama günlüğü",
+    "logsHelp": "Bu bilgisayardaki günlükler; bir düşüşü, failsafe'i veya titreşimi açıklayabilmesi için: olaylar, hatalar ve ölçümler, asla konumlar değil. Uygulamanın kendi günlüğü de.",
     "telemetry": "Canlı telemetri ve konum",
     "telemetryHelp": "Kapalıyken aracın canlı konumu gönderilmez.",
     "mission": "Düzenlenen görev ve harita alanı",
@@ -70,7 +72,9 @@
     "three": "Aracım neden silahlanmıyor?",
     "four": "Telemetri radyom için SERIAL2'yi 57600 baud yap",
     "five": "Ev noktasının etrafına 40 m çapında 6 waypoint ekle",
-    "six": "Bu araçta batarya failsafe ne yapar?"
+    "six": "Bu araçta batarya failsafe ne yapar?",
+    "crash": "Son uçuşum neden düştü?",
+    "vibe": "Son uçuşumdaki titreşim normal mi?"
   },
   "card": {
     "param": "Önerilen değişiklik · gönderilmedi",

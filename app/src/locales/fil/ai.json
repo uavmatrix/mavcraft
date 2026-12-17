@@ -39,7 +39,9 @@
     "settings": "Mga setting ng {{appName}}",
     "settingsHelp": "Map, video, units, gadget, at kung aling drawer ang kinaroroonan ng bawat setting.",
     "messages": "Mga mensahe ng sasakyan at dahilan ng PreArm",
-    "messagesHelp": "Mga kamakailang status text, para maipaliwanag nito ang pagkabigo ng PreArm.",
+    "messagesHelp": "Mga kamakailang status text, mga dahilan ng PreArm at kalusugan ng sasakyan (sensors, EKF, vibration, GPS, baterya, link).",
+    "logs": "Mga flight log at ang log ng app",
+    "logsHelp": "Mga log sa computer na ito, para maipaliwanag nito ang pagbagsak, failsafe o vibration: mga event, error at reading, hindi kailanman ang mga posisyon. Pati ang sariling log ng app.",
     "telemetry": "Live telemetry at posisyon",
     "telemetryHelp": "Naka-off: hindi ipinapadala ang live na posisyon ng sasakyan.",
     "mission": "Ang mission na ine-edit at ang bahagi ng mapa",
@@ -70,7 +72,9 @@
     "three": "Bakit hindi mag-arm ang sasakyan ko?",
     "four": "Itakda ang SERIAL2 sa 57600 baud para sa telemetry radio ko",
     "five": "Magdagdag ng 6 na waypoint sa 40 m na bilog sa paligid ng home",
-    "six": "Ano ang ginagawa ng battery failsafe sa sasakyang ito?"
+    "six": "Ano ang ginagawa ng battery failsafe sa sasakyang ito?",
+    "crash": "Bakit bumagsak ang huling flight ko?",
+    "vibe": "Ayos ba ang vibration sa huling flight ko?"
   },
   "card": {
     "param": "Iminumungkahing pagbabago · hindi ipinadala",
