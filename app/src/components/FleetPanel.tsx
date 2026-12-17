@@ -171,14 +171,14 @@ export function FleetPanel({ windowed = false }: { windowed?: boolean }) {
 
       <div className={windowed ? "flex-1 min-h-[96px] overflow-y-auto" : "max-h-[260px] overflow-y-auto"}>
         {vehicles.map((v) => (
-          <VehicleRow key={v.sysid} v={v} name={vehicleName(v.sysid)} selected={selection.includes(v.sysid)} switching={switching === v.sysid} />
+          <VehicleRow key={v.sysid} v={v} name={vehicleName(v.sysid)} color={vehicleColor(v.sysid)} selected={selection.includes(v.sysid)} switching={switching === v.sysid} />
         ))}
       </div>
       <GroundRowsM />
 
       <NewVehiclesM />
 
-      <FormationBarsM />
+      <FormationBars />
       <GroupBarM />
     </div>
   );
@@ -207,17 +207,16 @@ export function rowShows(v: FleetVehicle): string {
   ].join("|");
 }
 
-type RowProps = { v: FleetVehicle; name: string; selected: boolean; switching: boolean };
+type RowProps = { v: FleetVehicle; name: string; color: string; selected: boolean; switching: boolean };
 const sameRow = (a: RowProps, b: RowProps) =>
-  a.name === b.name && a.selected === b.selected && a.switching === b.switching && (a.v === b.v || rowShows(a.v) === rowShows(b.v));
+  a.name === b.name && a.color === b.color && a.selected === b.selected && a.switching === b.switching && (a.v === b.v || rowShows(a.v) === rowShows(b.v));
 
 // The parts below the rows read their own stores; the panel's 4 Hz re-render needn't reach them.
+// (Not the formation bars: they name their vehicles from settings and refresh with the fleet.)
 const GroundRowsM = memo(GroundRows);
-const FormationBarsM = memo(FormationBars);
 
-const VehicleRow = memo(function VehicleRow({ v, name, selected, switching }: RowProps) {
+const VehicleRow = memo(function VehicleRow({ v, name, color, selected, switching }: RowProps) {
   const { t } = useTranslation();
-  const color = vehicleColor(v.sysid);
   const lost = v.health === "lost";
   const pinned = useApp((s) => s.settings.hudPinned);
   const fromYou = useFollow((s) => followLine(s.o.follow, v.sysid, t));
@@ -502,6 +501,8 @@ export function modeMenuSpot(at: Pick<DOMRect, "left" | "top" | "bottom">, vw: n
 
 function ModeMenu({ at, targets, onClose }: { at: DOMRect; targets: number[]; onClose: () => void }) {
   const { t } = useTranslation();
+  // Re-render when a vehicle's modes arrive or change (fleetModes reads them from the store).
+  useFleet((f) => f.modes);
   const { common, partial } = fleetModes(targets);
   const spot = modeMenuSpot(at, window.innerWidth, window.innerHeight);
   return (
