@@ -2,7 +2,7 @@
 // vehicles waiting to be added, and the group command bar. Click selects, Shift/Ctrl-click adds,
 // double-click makes a vehicle active, right-click opens its menu.
 import { isMspLink, linkTransport } from "../lib/linkLabel";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Crown, ExternalLink, Home, Pin, Layers, Minus, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
 import { core, type FleetVehicle, type PairCandidate } from "../lib/core";
@@ -171,20 +171,51 @@ export function FleetPanel({ windowed = false }: { windowed?: boolean }) {
 
       <div className={windowed ? "flex-1 min-h-[96px] overflow-y-auto" : "max-h-[260px] overflow-y-auto"}>
         {vehicles.map((v) => (
-          <VehicleRow key={v.sysid} v={v} selected={selection.includes(v.sysid)} switching={switching === v.sysid} />
+          <VehicleRow key={v.sysid} v={v} name={vehicleName(v.sysid)} selected={selection.includes(v.sysid)} switching={switching === v.sysid} />
         ))}
       </div>
-      <GroundRows />
+      <GroundRowsM />
 
-      <NewVehicles />
+      <NewVehiclesM />
 
-      <FormationBars />
-      <GroupBar />
+      <FormationBarsM />
+      <GroupBarM />
     </div>
   );
 }
 
-function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boolean; switching: boolean }) {
+/**
+ * What a vehicle row shows, as shown (rounded like the row rounds it). The
+ * fleet list is new four times a second; a row re-renders only when this
+ * changes, not for every sub-metre or sub-degree wobble.
+ */
+export function rowShows(v: FleetVehicle): string {
+  return [
+    v.sysid,
+    v.health,
+    // Seconds since last heard: in the row when lost, in the health dot's tooltip when not OK.
+    v.health === "ok" ? "" : Math.round(v.age_ms / 1000),
+    Math.round(v.heading),
+    v.active,
+    v.mode,
+    v.airborne ? v.alt_rel.toFixed(0) : "",
+    v.has_home && v.dist_to_home > 5 ? fmtShort(v.dist_to_home) : "",
+    v.warning ?? "",
+    v.armed,
+    v.battery_remaining,
+    v.battery_voltage.toFixed(1),
+  ].join("|");
+}
+
+type RowProps = { v: FleetVehicle; name: string; selected: boolean; switching: boolean };
+const sameRow = (a: RowProps, b: RowProps) =>
+  a.name === b.name && a.selected === b.selected && a.switching === b.switching && (a.v === b.v || rowShows(a.v) === rowShows(b.v));
+
+// The parts below the rows read their own stores; the panel's 4 Hz re-render needn't reach them.
+const GroundRowsM = memo(GroundRows);
+const FormationBarsM = memo(FormationBars);
+
+const VehicleRow = memo(function VehicleRow({ v, name, selected, switching }: RowProps) {
   const { t } = useTranslation();
   const color = vehicleColor(v.sysid);
   const lost = v.health === "lost";
@@ -211,7 +242,7 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         <div className="flex items-center gap-1.5">
-          <span className="text-[12.5px] font-semibold truncate">{vehicleName(v.sysid)}</span>
+          <span className="text-[12.5px] font-semibold truncate">{name}</span>
           {v.active && (
             <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold uppercase tracking-wide text-primary" title={t("fleet.activeHelp")}>
               <Crown size={9} /> {t("fleet.active")}
@@ -238,7 +269,7 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
       <HealthDot v={v} />
     </div>
   );
-}
+}, sameRow);
 
 function fmtShort(d: number) {
   return d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
@@ -268,6 +299,8 @@ function linkShort(url: string): string {
  * user added for it joins by itself; any other new system id waits here for
  * the user to add it, so commands never go to a vehicle nobody picked.
  */
+const NewVehiclesM = memo(NewVehicles);
+
 function NewVehicles() {
   const { t } = useTranslation();
   // Select the parts, not a new array each time (zustand would loop).
@@ -366,10 +399,14 @@ const ACTIONS: { kind: ActionKind; icon: React.ReactNode; tone?: string }[] = [
 
 /** Who group commands go to: the selection, or the whole fleet. */
 export function useTargets() {
-  const vehicles = useFleet((f) => f.vehicles);
+  // The ids as one string: the same array until a vehicle comes or goes, not a new one each fleet update.
+  const ids = useFleet((f) => f.vehicles.map((v) => v.sysid).join(","));
   const selection = useFleet((f) => f.selection);
-  return selection.length ? selection : vehicles.map((v) => v.sysid);
+  const all = useMemo(() => (ids ? ids.split(",").map(Number) : []), [ids]);
+  return selection.length ? selection : all;
 }
+
+const GroupBarM = memo(GroupBar);
 
 function GroupBar() {
   const { t } = useTranslation();
