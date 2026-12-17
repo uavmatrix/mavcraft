@@ -105,7 +105,11 @@ export function learnBoardNames(links: UavLink[]) {
 }
 
 /** Remember (or rename) a drone; most recent first. */
+/** Drones forgotten in this run: none of their cameras' places is noted again (until added back). */
+const forgottenDrones = new Set<string>();
+
 export function rememberDrone(id: string, name: string) {
+  forgottenDrones.delete(id);
   const s = useApp.getState();
   const old = s.settings.uavcastDrones.find((d) => d.id === id);
   // Keep what the drone told us about itself (board name, brand).
@@ -114,6 +118,7 @@ export function rememberDrone(id: string, name: string) {
 }
 
 export function forgetDrone(id: string) {
+  forgottenDrones.add(id);
   const s = useApp.getState();
   s.setSettings({
     uavcastDrones: s.settings.uavcastDrones.filter((d) => d.id !== id),
@@ -278,7 +283,7 @@ function withPlace(list: LinkCamPlace[], add: LinkCamPlace[]): LinkCamPlace[] {
  */
 export function keepLinkCamPlace(url: string, place: Omit<LinkCamPlace, "id" | "n">): boolean {
   const cam = linkCamOf(url);
-  if (!cam) return false;
+  if (!cam || forgottenDrones.has(cam.id)) return false;
   const s = useApp.getState();
   s.setSettings({ linkVideoRestore: withPlace(s.settings.linkVideoRestore, [{ ...cam, ...place }]) });
   return true;
@@ -347,7 +352,7 @@ export function tidyLinkVideo(links: UavLink[]) {
   const keep: LinkCamPlace[] = [];
   const keepAt = (url: string, place: Omit<LinkCamPlace, "id" | "n">) => {
     const cam = linkCamOf(url);
-    if (cam) keep.push({ ...cam, ...place });
+    if (cam && !forgottenDrones.has(cam.id)) keep.push({ ...cam, ...place });
   };
   let tiles = st.videoTiles.filter((v) => {
     if (!stale(v.url)) return true;

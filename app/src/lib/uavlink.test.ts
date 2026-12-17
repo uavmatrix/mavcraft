@@ -371,6 +371,30 @@ describe("direct link cameras after a restart", () => {
     useUavlink.setState({ links: [] });
     useApp.getState().setSettings({ linkVideoRestore: [] });
   });
+
+  it("don't note a forgotten drone's window again when a poll sees its link gone while it opens", async () => {
+    const fresh = ["udp://127.0.0.1:59301", "udp://127.0.0.1:59302"];
+    windowSetup(fresh);
+    useApp.getState().setSettings({ linkVideoUrls: fresh });
+    videoMock.detachVideo.mockImplementationOnce(async (url: string) => {
+      // The window is on the list; the drone is forgotten and a poll sees its link gone.
+      useApp.setState({ detached: [url] } as never);
+      forgetDrone(c);
+      useUavlink.setState({ links: [] });
+      tidyLinkVideo([]);
+    });
+    useUavlink.setState({ links: [granted(fresh)] });
+    tidyLinkVideo(useUavlink.getState().links);
+    await vi.waitFor(() => expect(videoMock.attachVideo).toHaveBeenCalledWith(fresh[1]));
+    await flush();
+    expect(useApp.getState().settings.linkVideoRestore).toEqual([]);
+    expect(keepLinkCamPlace(fresh[1], { place: "window" })).toBe(false);
+    // Added back: its cameras' places are noted again.
+    rememberDrone(c, "C");
+    expect(keepLinkCamPlace(fresh[1], { place: "window" })).toBe(true);
+    useApp.getState().setSettings({ linkVideoRestore: [] });
+    useApp.setState({ detached: [] } as never);
+  });
 });
 
 describe("nextUdpPort", () => {
