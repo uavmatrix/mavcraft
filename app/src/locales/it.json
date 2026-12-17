@@ -6306,7 +6306,8 @@
         "takeoff": "Arma e decolla invece",
         "mission": "Arma e vola la missione invece"
       }
-    }
+    },
+    "heliTakeoff": "Un elicottero non può armarsi e decollare in un solo passo: armalo con l'interlock motore disattivato, attiva l'interlock, attendi che il rotore raggiunga la velocità, poi decolla."
   },
   "webviewTooOld": {
     "title": "La web view di questo dispositivo è troppo vecchia",

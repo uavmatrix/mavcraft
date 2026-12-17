@@ -6237,7 +6237,8 @@
         "takeoff": "Arm and take off instead",
         "mission": "Arm and fly the mission instead"
       }
-    }
+    },
+    "heliTakeoff": "A helicopter can't arm and take off in one go: arm with the motor interlock off, turn the interlock on, wait for the rotor to reach speed, then take off."
   },
   "webviewTooOld": {
     "title": "This device’s web view is too old",

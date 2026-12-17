@@ -6372,7 +6372,8 @@
         "takeoff": "Místo toho uzbrojit a vzlétnout",
         "mission": "Místo toho uzbrojit a letět misi"
       }
-    }
+    },
+    "heliTakeoff": "Vrtulník nelze odjistit a vzlétnout najednou: odjistěte jej s vypnutým blokováním motoru, zapněte blokování, počkejte, až rotor dosáhne otáček, a pak vzlétněte."
   },
   "webviewTooOld": {
     "title": "Webové zobrazení tohoto zařízení je příliš staré",

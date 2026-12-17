@@ -6238,7 +6238,8 @@
         "takeoff": "Stattdessen scharf schalten und starten",
         "mission": "Stattdessen scharf schalten und Mission fliegen"
       }
-    }
+    },
+    "heliTakeoff": "Ein Hubschrauber kann nicht in einem Schritt scharf geschaltet werden und abheben: mit ausgeschaltetem Motor-Interlock scharf schalten, Interlock einschalten, warten, bis der Rotor seine Drehzahl erreicht, dann abheben."
   },
   "webviewTooOld": {
     "title": "Die Web-Ansicht dieses Geräts ist zu alt",

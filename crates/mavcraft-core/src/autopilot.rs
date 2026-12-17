@@ -548,6 +548,10 @@ pub struct Kind {
     pub vtol: Vtol,
     /// An autopilot that only says it is `firmware` (ACFLY says PX4).
     pub flavor: Flavor,
+    /// A traditional helicopter (ArduCopter heli firmware, HEARTBEAT type
+    /// helicopter): its rotor runs only with the motor interlock on, and
+    /// some multicopter modes don't exist on it.
+    pub heli: bool,
 }
 
 impl Kind {
@@ -563,6 +567,9 @@ impl Kind {
             class,
             vtol: Vtol::detect(firmware, mav_type, q_enable),
             flavor: Flavor::Stock,
+            heli: firmware == Firmware::ArduPilot
+                && class == VehicleClass::Copter
+                && mav_type == MavType::MAV_TYPE_HELICOPTER as u32,
         }
     }
 
@@ -579,6 +586,7 @@ impl Kind {
         class: VehicleClass::Other,
         vtol: Vtol::No,
         flavor: Flavor::Stock,
+        heli: false,
     };
 
     pub fn supported(&self) -> bool {
@@ -599,7 +607,19 @@ impl Kind {
         let q_only = self.firmware == Firmware::ArduPilot
             && self.class == VehicleClass::Plane
             && (m.name.starts_with('Q') || m.name == "LOITER_ALT_QLAND");
-        !(q_only && self.vtol == Vtol::No)
+        if q_only && self.vtol == Vtol::No {
+            return false;
+        }
+        if self.firmware == Firmware::ArduPilot && self.class == VehicleClass::Copter {
+            // ArduCopter 4.6: THROW refuses to start on a heli (mode_throw.cpp),
+            // AUTOROTATE on anything but a heli (mode_autorotate.cpp).
+            return match m.name {
+                "THROW" => !self.heli,
+                "AUTOROTATE" => self.heli,
+                _ => true,
+            };
+        }
+        true
     }
 
     /// Look up a mode by name in this vehicle's own table.
@@ -672,6 +692,7 @@ pub fn compassmot_supported(k: Kind) -> bool {
 pub fn same_vehicle(now: Kind, then: Kind) -> bool {
     now.firmware == then.firmware
         && now.class == then.class
+        && now.heli == then.heli
         && (now.vtol == then.vtol || now.vtol == Vtol::Unknown || then.vtol == Vtol::Unknown)
 }
 
@@ -1210,6 +1231,7 @@ mod tests {
             class,
             vtol: Vtol::No,
             flavor: Flavor::Stock,
+            heli: false,
         };
         let copter = k(Firmware::ArduPilot, VehicleClass::Copter);
         let ready = EKF_POS_HORIZ_ABS | 0x0f;
@@ -1244,6 +1266,7 @@ mod tests {
             class,
             vtol,
             flavor: Flavor::Stock,
+            heli: false,
         };
         assert!(compassmot_supported(k(
             Firmware::ArduPilot,
@@ -1279,6 +1302,7 @@ mod tests {
             class,
             vtol,
             flavor: Flavor::Stock,
+            heli: false,
         };
         let o = orbit_method(k(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No)).unwrap();
         assert_eq!(
@@ -1391,6 +1415,7 @@ mod tests {
             class,
             vtol,
             flavor: Flavor::Stock,
+            heli: false,
         }
     }
 
@@ -1947,6 +1972,26 @@ mod tests {
             on_disk, text,
             "run with UPDATE_FIXTURES=1 to refresh the UI fixture"
         );
+    }
+
+    #[test]
+    fn heli_modes() {
+        let heli_type = MavType::MAV_TYPE_HELICOPTER as u32;
+        let quad_type = MavType::MAV_TYPE_QUADROTOR as u32;
+        let heli = Kind::new(Firmware::ArduPilot, VehicleClass::Copter, heli_type, None);
+        let quad = Kind::new(Firmware::ArduPilot, VehicleClass::Copter, quad_type, None);
+        assert!(heli.heli && !quad.heli);
+        // PX4 says helicopter too, but has no such modes.
+        assert!(!Kind::new(Firmware::Px4, VehicleClass::Copter, heli_type, None).heli);
+        let names = |k: Kind| k.modes().iter().map(|m| m.name).collect::<Vec<_>>();
+        assert!(!names(heli).contains(&"THROW") && names(heli).contains(&"AUTOROTATE"));
+        assert!(names(quad).contains(&"THROW") && !names(quad).contains(&"AUTOROTATE"));
+        assert!(heli.mode("THROW").is_none() && quad.mode("AUTOROTATE").is_none());
+        // Same numbers otherwise: a heli is a copter for every other command.
+        assert_eq!(heli.mode("LOITER"), quad.mode("LOITER"));
+        assert_eq!(heli.commands().rtl, quad.commands().rtl);
+        // A heli answering where a quad was is another vehicle.
+        assert!(!same_vehicle(heli, quad));
     }
 
     #[test]

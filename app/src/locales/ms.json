@@ -6202,7 +6202,8 @@
         "takeoff": "Bersenjata dan berlepas sebagai gantinya",
         "mission": "Bersenjata dan terbangkan misi sebagai gantinya"
       }
-    }
+    },
+    "heliTakeoff": "Helikopter tidak boleh di-arm dan berlepas sekali gus: arm dengan interlock motor dimatikan, hidupkan interlock, tunggu rotor mencapai kelajuannya, kemudian berlepas."
   },
   "webviewTooOld": {
     "title": "Paparan web peranti ini terlalu lama",

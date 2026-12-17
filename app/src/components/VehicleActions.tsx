@@ -52,6 +52,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
   const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
+  // A heli arms with its interlock off and takes off once the rotor runs: never in one go.
+  const heli = !!s.profile?.kind.heli;
   const doArm = (arm: boolean) => {
     setArming(true);
     void run(core.arm(arm), arm ? "actions.armed" : "actions.disarmed").finally(() => setArming(false));
@@ -81,7 +83,13 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             {t("actions.takeoff", { alt })}
           </ConfirmButton>
         ) : (
-          <button className="btn" disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t("armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
+          <button
+            className="btn"
+            disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown") || heli}
+            title={t(heli ? "armFirst.heliTakeoff" : "armFirst.buttonTip")}
+            onClick={() => void takeoffOrArm(alt)}
+            data-arm-takeoff
+          >
             {t("armFirst.button.takeoff", { alt })}
           </button>
         )}
@@ -101,6 +109,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         <button className="btn" disabled={off(cmds?.land || s.profile?.kind.vtol === "unknown")} onClick={() => run(core.land())}>
           {t("actions.land")}
         </button>
+        {heli && !armed && <p className="col-span-2 text-[11px] leading-snug text-muted">{t("armFirst.heliTakeoff")}</p>}
         {canAbortLanding(cmds, tel) && (
           <button className="btn col-span-2 border-warn/60 text-warn bg-warn/10" title={t("actions.abortLandingTip")} onClick={() => void abortLanding()}>
             {t("actions.abortLanding")}

@@ -6374,7 +6374,8 @@
         "takeoff": "Uzbrój i wystartuj zamiast tego",
         "mission": "Uzbrój i wykonaj zamiast tego misję"
       }
-    }
+    },
+    "heliTakeoff": "Helikopter nie może uzbroić się i wystartować za jednym razem: uzbrój go z wyłączoną blokadą silnika, włącz blokadę, poczekaj, aż wirnik osiągnie obroty, potem startuj."
   },
   "webviewTooOld": {
     "title": "Widok WWW na tym urządzeniu jest za stary",

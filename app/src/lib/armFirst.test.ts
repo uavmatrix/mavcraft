@@ -88,3 +88,21 @@ describe("commands that need arming", () => {
     expect(sent()).toEqual([]);
   });
 });
+
+describe("helicopter takeoff", () => {
+  it("doesn't offer arm and take off in one slide on a heli, and says why", async () => {
+    const p = profile("ardupilot", "copter");
+    vehicle({ ...p, kind: { ...p.kind, heli: true } });
+    expect(await takeoffOrArm(10)).toBe(false);
+    expect(useArmFirst.getState().ask).toBeNull();
+    expect(sent()).toEqual([]);
+    expect(toasts().at(-1)).toMatchObject({ kind: "warn" });
+    expect(toasts().at(-1)?.text).toMatch(/interlock/);
+  });
+
+  it("still asks on a multicopter", async () => {
+    vehicle(profile("ardupilot", "copter"));
+    expect(await takeoffOrArm(10)).toBe(false);
+    expect(useArmFirst.getState().ask).toMatchObject({ intent: "takeoff", alt: 10 });
+  });
+});

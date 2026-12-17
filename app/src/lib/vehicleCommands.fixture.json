@@ -64,7 +64,6 @@
       "FOLLOW",
       "ZIGZAG",
       "SYSTEMID",
-      "AUTOROTATE",
       "AUTO_RTL"
     ],
     "vtol": "no"
