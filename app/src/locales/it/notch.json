@@ -21,7 +21,7 @@
   "step2": "Fai un breve volo stazionario",
   "step2Body": "Uno o due minuti di hover in una modalità stabile, con qualche salita e discesa dolce, così i motori girano a velocità diverse.",
   "step3": "Scarica il log e aprilo qui",
-  "step3Body": "Scarica il log .bin del volo dal cassetto Log, poi aprilo con Apri log, qui sopra.",
+  "step3Body": "Scarica il log .bin del volo in Strumenti › Registri › Sul veicolo, poi aprilo con Apri log, qui sopra.",
   "spectrum": "Rumore del giroscopio",
   "axis": "Asse",
   "ax": {

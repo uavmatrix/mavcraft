@@ -668,7 +668,8 @@
     },
     "noGpsAtOrigin": "Bez GPS · na počátku EKF",
     "ekfOrigin": "Počátek EKF",
-    "ekfOriginTip": "Počátek EKF · {{alt}} m nad hladinou moře"
+    "ekfOriginTip": "Počátek EKF · {{alt}} m nad hladinou moře",
+    "tilesFailing": "Dlaždice mapy se nenačítají. Zkontrolujte síť nebo vyberte jinou mapu"
   },
   "messages": {
     "none": "Žádné zprávy",
@@ -2954,6 +2955,7 @@
     "unknown_param": "Neznámý parametr",
     "bad_file": "Soubor nelze přečíst",
     "io": "Chyba",
+    "log_gone": "Už není na vozidle",
     "replaying": "Není k dispozici při přehrávání logu",
     "update_check": "Nelze se spojit s aktualizačním serverem",
     "update_download": "Stahování aktualizace selhalo",
@@ -3409,6 +3411,7 @@
       "reset": "Obnovit",
       "autoSaved": "Log {{id}} uložen do složky logů",
       "autoFailed": "Log {{id}} selhal: {{error}}",
+      "gone": "Log {{id}} už na vozidle není. Seznam byl obnoven.",
       "savedOne": "Log {{id}} uložen"
     },
     "fw": {

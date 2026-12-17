@@ -20,7 +20,7 @@
   "step2": "Einen kurzen Schwebeflug fliegen",
   "step2Body": "Ein bis zwei Minuten Schweben in einem ruhigen Modus, mit einigen sanften Steig- und Sinkflügen, damit die Motoren mit unterschiedlicher Drehzahl laufen.",
   "step3": "Das Protokoll herunterladen und hier öffnen",
-  "step3Body": "Lade das .bin-Protokoll des Flugs im Seitenmenü Protokolle herunter und öffne es dann mit Protokoll öffnen oben.",
+  "step3Body": "Lade das .bin-Protokoll des Flugs unter Werkzeuge › Protokolle › Auf dem Fluggerät herunter und öffne es dann mit Protokoll öffnen oben.",
   "spectrum": "Kreiselrauschen",
   "axis": "Achse",
   "ax": {
