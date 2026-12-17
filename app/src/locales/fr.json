@@ -2861,7 +2861,19 @@
     },
     "dock": "Mettre dans la fenêtre principale",
     "maxStreamsSetting": "Flux simultanés au maximum",
-    "maxStreamsSettingHelp": "Cartes vidéo pouvant être lues ensemble dans la fenêtre principale. Les flux dans leur propre fenêtre ne comptent pas. Chaque flux est décodé séparément, un ordinateur lent peut donc en demander moins."
+    "maxStreamsSettingHelp": "Cartes vidéo pouvant être lues ensemble dans la fenêtre principale. Les flux dans leur propre fenêtre ne comptent pas. Chaque flux est décodé séparément, un ordinateur lent peut donc en demander moins.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Lu dans le panneau de vol, sous le HUD",
+      "card": "Carte",
+      "cardHelp": "Lu comme carte dans la fenêtre principale",
+      "window": "Fenêtre",
+      "windowHelp": "Lu dans sa propre fenêtre",
+      "panelAction": "Afficher dans le panneau HUD",
+      "cardAction": "Ajouter comme carte",
+      "windowAction": "Ouvrir dans sa propre fenêtre",
+      "more": "Autres façons d'afficher cette caméra"
+    }
   },
   "ftpErrors": {
     "nocard": "Le pilote automatique n'a pas de carte SD, ou ne parvient pas à la lire. Insérez une carte FAT32 et redémarrez le pilote automatique. Les dossiers intégrés comme @SYS fonctionnent toujours.",

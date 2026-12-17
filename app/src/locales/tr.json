@@ -2830,7 +2830,19 @@
     },
     "dock": "Ana pencereye koy",
     "maxStreamsSetting": "Aynı anda en fazla akış",
-    "maxStreamsSettingHelp": "Ana pencerede birlikte oynatılabilen video kartları. Kendi penceresindeki akışlar sayılmaz. Her akış ayrı çözüldüğünden yavaş bir bilgisayar daha azına ihtiyaç duyabilir."
+    "maxStreamsSettingHelp": "Ana pencerede birlikte oynatılabilen video kartları. Kendi penceresindeki akışlar sayılmaz. Her akış ayrı çözüldüğünden yavaş bir bilgisayar daha azına ihtiyaç duyabilir.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Uçuş panelinde, HUD altında oynatılıyor",
+      "card": "Kart",
+      "cardHelp": "Ana pencerede kart olarak oynatılıyor",
+      "window": "Pencere",
+      "windowHelp": "Kendi penceresinde oynatılıyor",
+      "panelAction": "HUD panelinde göster",
+      "cardAction": "Kart olarak ekle",
+      "windowAction": "Kendi penceresinde aç",
+      "more": "Bu kamerayı göstermenin diğer yolları"
+    }
   },
   "ftpErrors": {
     "nocard": "Otopilotta SD kart yok ya da okunamadı. FAT32 kart takın ve otopilotu yeniden başlatın. @SYS gibi yerleşik klasörler yine çalışır.",

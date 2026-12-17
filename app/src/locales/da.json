@@ -2829,7 +2829,19 @@
     },
     "dock": "Sæt i hovedvinduet",
     "maxStreamsSetting": "Flest streams ad gangen",
-    "maxStreamsSettingHelp": "Videokort, der kan afspilles samtidig i hovedvinduet. Streams i egne vinduer tæller ikke med. Hver stream afkodes for sig, så en langsom computer kan have brug for færre."
+    "maxStreamsSettingHelp": "Videokort, der kan afspilles samtidig i hovedvinduet. Streams i egne vinduer tæller ikke med. Hver stream afkodes for sig, så en langsom computer kan have brug for færre.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Afspilles i flypanelet under HUD",
+      "card": "Kort",
+      "cardHelp": "Afspilles som kort i hovedvinduet",
+      "window": "Vindue",
+      "windowHelp": "Afspilles i sit eget vindue",
+      "panelAction": "Vis i HUD-panelet",
+      "cardAction": "Tilføj som kort",
+      "windowAction": "Åbn i eget vindue",
+      "more": "Flere måder at vise dette kamera på"
+    }
   },
   "ftpErrors": {
     "nocard": "Autopiloten har intet SD-kort, eller den kunne ikke læse det. Sæt et FAT32-kort i og genstart autopiloten. Indbyggede mapper som @SYS virker stadig.",

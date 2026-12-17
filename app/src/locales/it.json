@@ -2861,7 +2861,19 @@
     },
     "dock": "Metti nella finestra principale",
     "maxStreamsSetting": "Massimo di stream insieme",
-    "maxStreamsSettingHelp": "Schede video che possono essere riprodotte insieme nella finestra principale. Gli stream in finestre proprie non contano. Ogni stream viene decodificato da solo, quindi un computer lento potrebbe averne bisogno di meno."
+    "maxStreamsSettingHelp": "Schede video che possono essere riprodotte insieme nella finestra principale. Gli stream in finestre proprie non contano. Ogni stream viene decodificato da solo, quindi un computer lento potrebbe averne bisogno di meno.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "In riproduzione nel pannello di volo, sotto l'HUD",
+      "card": "Scheda",
+      "cardHelp": "In riproduzione come scheda nella finestra principale",
+      "window": "Finestra",
+      "windowHelp": "In riproduzione nella propria finestra",
+      "panelAction": "Mostra nel pannello HUD",
+      "cardAction": "Aggiungi come scheda",
+      "windowAction": "Apri in una finestra propria",
+      "more": "Altri modi per mostrare questa telecamera"
+    }
   },
   "ftpErrors": {
     "nocard": "L'autopilota non ha una scheda SD, o non riesce a leggerla. Inserisci una scheda FAT32 e riavvia l'autopilota. Le cartelle integrate come @SYS funzionano comunque.",

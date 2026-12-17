@@ -2892,7 +2892,19 @@
     },
     "dock": "Umieść w oknie głównym",
     "maxStreamsSetting": "Najwięcej strumieni naraz",
-    "maxStreamsSettingHelp": "Karty wideo, które mogą działać jednocześnie w oknie głównym. Strumienie we własnych oknach się nie liczą. Każdy strumień jest dekodowany osobno, więc wolny komputer może potrzebować mniej."
+    "maxStreamsSettingHelp": "Karty wideo, które mogą działać jednocześnie w oknie głównym. Strumienie we własnych oknach się nie liczą. Każdy strumień jest dekodowany osobno, więc wolny komputer może potrzebować mniej.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Odtwarzane w panelu lotu, pod HUD",
+      "card": "Karta",
+      "cardHelp": "Odtwarzane jako karta w oknie głównym",
+      "window": "Okno",
+      "windowHelp": "Odtwarzane we własnym oknie",
+      "panelAction": "Pokaż w panelu HUD",
+      "cardAction": "Dodaj jako kartę",
+      "windowAction": "Otwórz we własnym oknie",
+      "more": "Więcej sposobów pokazania tej kamery"
+    }
   },
   "ftpErrors": {
     "nocard": "Autopilot nie ma karty SD albo nie może jej odczytać. Włóż kartę FAT32 i zrestartuj autopilota. Wbudowane foldery, np. @SYS, nadal działają.",

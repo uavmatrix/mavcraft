@@ -2815,7 +2815,19 @@
     },
     "dock": "放回主窗口",
     "maxStreamsSetting": "同时最多视频流",
-    "maxStreamsSettingHelp": "主窗口中可同时播放的视频卡片数量。单独窗口中的视频流不计入。每路视频流单独解码，较慢的电脑可能需要设少一些。"
+    "maxStreamsSettingHelp": "主窗口中可同时播放的视频卡片数量。单独窗口中的视频流不计入。每路视频流单独解码，较慢的电脑可能需要设少一些。",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "正在飞行面板中播放（HUD 下方）",
+      "card": "卡片",
+      "cardHelp": "正在主窗口中以卡片播放",
+      "window": "窗口",
+      "windowHelp": "正在独立窗口中播放",
+      "panelAction": "在 HUD 面板中显示",
+      "cardAction": "添加为卡片",
+      "windowAction": "在独立窗口中打开",
+      "more": "显示此摄像头的更多方式"
+    }
   },
   "ftpErrors": {
     "nocard": "飞控没有 SD 卡,或无法读取。请插入 FAT32 格式的卡并重启飞控。@SYS 等内置文件夹仍可使用。",

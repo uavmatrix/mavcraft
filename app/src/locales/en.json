@@ -2830,7 +2830,19 @@
     },
     "dock": "Put in main window",
     "maxStreamsSetting": "Most streams at once",
-    "maxStreamsSettingHelp": "Video cards that can play together in the main window. Streams in their own windows don't count. Each stream is decoded on its own, so a slow computer may need fewer."
+    "maxStreamsSettingHelp": "Video cards that can play together in the main window. Streams in their own windows don't count. Each stream is decoded on its own, so a slow computer may need fewer.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Playing in the Fly panel, under the HUD",
+      "card": "Card",
+      "cardHelp": "Playing as a card in the main window",
+      "window": "Window",
+      "windowHelp": "Playing in its own window",
+      "panelAction": "Show in the HUD panel",
+      "cardAction": "Add as a card",
+      "windowAction": "Open in its own window",
+      "more": "More ways to show this camera"
+    }
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",

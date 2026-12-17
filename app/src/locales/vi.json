@@ -2817,7 +2817,19 @@
     },
     "dock": "Đưa vào cửa sổ chính",
     "maxStreamsSetting": "Số luồng tối đa cùng lúc",
-    "maxStreamsSettingHelp": "Các thẻ video có thể phát cùng lúc trong cửa sổ chính. Luồng ở cửa sổ riêng không được tính. Mỗi luồng được giải mã riêng, nên máy tính chậm có thể cần ít hơn."
+    "maxStreamsSettingHelp": "Các thẻ video có thể phát cùng lúc trong cửa sổ chính. Luồng ở cửa sổ riêng không được tính. Mỗi luồng được giải mã riêng, nên máy tính chậm có thể cần ít hơn.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Đang phát trong bảng bay, dưới HUD",
+      "card": "Thẻ",
+      "cardHelp": "Đang phát dạng thẻ trong cửa sổ chính",
+      "window": "Cửa sổ",
+      "windowHelp": "Đang phát trong cửa sổ riêng",
+      "panelAction": "Hiện trong bảng HUD",
+      "cardAction": "Thêm dạng thẻ",
+      "windowAction": "Mở trong cửa sổ riêng",
+      "more": "Thêm cách hiển thị camera này"
+    }
   },
   "ftpErrors": {
     "nocard": "Bộ điều khiển bay không có thẻ SD, hoặc không đọc được thẻ. Hãy lắp thẻ FAT32 và khởi động lại bộ điều khiển. Các thư mục tích hợp như @SYS vẫn hoạt động.",
