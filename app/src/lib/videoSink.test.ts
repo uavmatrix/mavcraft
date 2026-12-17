@@ -177,5 +177,7 @@ describe("graphics card name", () => {
     expect(cleanGpuName("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)")).toBeNull();
     expect(cleanGpuName("llvmpipe (LLVM 15.0.7, 256 bits)")).toBeNull();
     expect(cleanGpuName("")).toBeNull();
+    // WebKit's stand-in name, given on Linux too.
+    expect(cleanGpuName("Apple GPU")).toBeNull();
   });
 });
