@@ -26,6 +26,7 @@ import { hudWindowShown } from "../lib/video";
 import { holdHudHeartbeat } from "../lib/hudGuard";
 import { WINDOW } from "../lib/popout";
 import { inTauri } from "../lib/core";
+import { modeShown } from "../lib/modeShown";
 
 /** Windows whose HUD the main window counts on (lib/hudGuard.ts). */
 const BEATS = inTauri && (WINDOW.kind === "video" || WINDOW.kind === "hud");
@@ -714,7 +715,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if (begin("mode")) {
     c.font = sans(14, 700);
     c.fillStyle = WHITE;
-    const modeText = (sub ? subModeLabel(tel.mode) : tel.mode) || "—";
+    const modeText = modeShown(tel) ? (sub ? subModeLabel(tel.mode) : tel.mode) : "—";
     c.fillText(modeText, pad, 22 * s);
     // With several vehicles, say whose HUD this is: a dot in its map colour, then its name.
     const who = hudOwner(tel.sysid);
