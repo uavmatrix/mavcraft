@@ -10,10 +10,12 @@ import { NumField } from "./settings/NumField";
 import { Fold } from "./Fold";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
+import { shortcutPages } from "../lib/setupAvailability";
 import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
+import { flightButtons } from "../lib/vehicleButtons";
 import { armsAndTakesOffInOneStep } from "../lib/heli";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
@@ -50,6 +52,11 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   // doesn't apply (takeoff on a rover, anything on an unknown type) is off.
   const cmds = s.profile?.commands;
   const off = (has: unknown) => disabled || !cmds?.supported || !has;
+  // No takeoff on a rover, boat or sub; Land and Return named by what they do there (Hold, Surface).
+  const fb = flightButtons(s.profile);
+  const modeName = (m: string) => t(`mode.${m}`, { defaultValue: m });
+  // Mission takes the full row when the buttons would otherwise leave a gap (a rover: mission, Return, Hold).
+  const missionCls = !fb.takeoff && fb.land ? "btn col-span-2" : "btn";
   // A traditional helicopter arms with the RC motor interlock off and runs the rotor up on that switch:
   // no one-click "arm and take off" (or start the mission) there, a note says how instead.
   const runup = !armsAndTakesOffInOneStep(tel?.firmware, tel?.mav_type, s.params);
@@ -80,31 +87,34 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           {armPrompt && <ArmPrompt onArm={() => doArm(true)} />}
         </div>
         {/* Disarmed: the button opens "Needs arming first" (arm and take off in one slide), never a takeoff that does nothing. */}
+        {fb.takeoff &&
+          (armed ? (
+            <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
+              {t("actions.takeoff", { alt })}
+            </ConfirmButton>
+          ) : (
+            <button className="btn" disabled={runup || off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
+              {t("armFirst.button.takeoff", { alt })}
+            </button>
+          ))}
         {armed ? (
-          <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
-            {t("actions.takeoff", { alt })}
-          </ConfirmButton>
-        ) : (
-          <button className="btn" disabled={runup || off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
-            {t("armFirst.button.takeoff", { alt })}
-          </button>
-        )}
-        {armed ? (
-          <ConfirmButton disabled={off(cmds?.mission)} className="btn" confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
+          <ConfirmButton disabled={off(cmds?.mission)} className={missionCls} confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
             {t("actions.startMission")}
           </ConfirmButton>
         ) : (
-          <button className="btn" disabled={runup || off(cmds?.mission)} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void missionOrArm()} data-arm-mission>
+          <button className={missionCls} disabled={runup || off(cmds?.mission)} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void missionOrArm()} data-arm-mission>
             {t("armFirst.button.mission")}
           </button>
         )}
         <button className="btn" disabled={off(cmds?.rtl)} onClick={() => run(core.rtl())}>
-          {t("actions.rtl")}
+          {fb.rtlMode ? modeName(fb.rtlMode) : t("actions.rtl")}
         </button>
         {/* A plane whose parameters haven't loaded: the core asks it whether it is a QuadPlane. */}
-        <button className="btn" disabled={off(cmds?.land || s.profile?.kind.vtol === "unknown")} onClick={() => run(core.land())}>
-          {t("actions.land")}
-        </button>
+        {fb.land && (
+          <button className="btn" disabled={off(cmds?.land || s.profile?.kind.vtol === "unknown")} onClick={() => run(core.land())}>
+            {fb.landMode ? modeName(fb.landMode) : t("actions.land")}
+          </button>
+        )}
         {runup && (
           <div className="col-span-2 text-[11px] leading-snug" data-heli-runup>
             <div className="font-semibold text-warn">{t("armFirst.heli.title")}</div>
@@ -122,7 +132,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           </ConfirmButton>
         )}
       </div>
-      {!compact && (
+      {!compact && fb.takeoff && (
         <Row label={t("actions.takeoffAlt")}>
           {/* Commits on Enter or blur; an emptied box keeps the height (it used to save 0 m). */}
           <NumField value={alt} digits={1} min={1} onCommit={(v) => s.setSettings({ takeoffAlt: v })} />
@@ -179,7 +189,10 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           </Fold>
           <Fold id="setup" title={t("setup.drawerTitle")}>
           <div className="grid grid-cols-3 gap-1 px-3">
-            {CORE_SETUP_PAGES.filter((p) => p !== "failsafe").map((p) => (
+            {shortcutPages(
+              CORE_SETUP_PAGES.filter((p) => p !== "failsafe"),
+              { fw: s.t?.firmware, cls: s.t?.class, params: s.params, wifiBridge: !!s.t?.wifi_bridge },
+            ).map((p) => (
               <button key={p} className="btn h-6 text-[11px] px-1" onClick={() => openSetup(p)}>
                 {t(`setup.pages.${p}`)}
               </button>

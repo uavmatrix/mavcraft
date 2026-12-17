@@ -156,6 +156,24 @@ export function belowCards(cards: Rect[], viewW: number, viewH: number, w: numbe
   return viewH && top + h > viewH ? first : top;
 }
 
+/**
+ * How far a stack anchored to the bottom must rise to sit above the `cards`
+ * in its way: the stack spans `x0`..`x1` across and is `h` tall, its bottom at
+ * `bottom` (all in one coordinate system, y down). For pop-ups that must not
+ * hide a fixed control bar along the bottom (the sub's mode bar). Returns 0
+ * when nothing is in the way, and also when rising would leave the top of
+ * `view`: a pop-up that can't be seen is worse than a covered card.
+ */
+export function liftAbove(cards: Rect[], x0: number, x1: number, h: number, bottom: number, viewTop = 0, gap = GAP): number {
+  if (x1 <= x0 || h <= 0) return 0;
+  let line = bottom;
+  // The highest card in the way decides; one above another moves the stack again.
+  for (const r of [...cards].sort((a, b) => b.y + b.h - (a.y + a.h))) {
+    if (r.x < x1 && r.x + r.w > x0 && r.y < line && r.y + r.h > line - h) line = r.y - gap;
+  }
+  return line - h < viewTop ? 0 : bottom - line;
+}
+
 /** A spot given by distances from the view's edges, as CSS would. */
 export type Anchor = {
   left?: number;

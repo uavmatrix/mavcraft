@@ -22,6 +22,15 @@ export function flightKindOf(mavType: number | undefined): FlightKind {
 /** A balloon or rocket: the HUD, gadgets and Fly view use their wide ranges. */
 export const isHighAlt = (mavType: number | undefined) => flightKindOf(mavType) !== "other";
 
+/**
+ * Whether the top bar shows a flight mode chip. A balloon or rocket mostly
+ * has no flight modes (its mode is UNKNOWN): it shows its flight phase there
+ * instead. One that flies an autopilot with modes keeps the mode chip.
+ */
+export function showsModeChip(mavType: number | undefined, mode: string, modeCount: number): boolean {
+  return !isHighAlt(mavType) || (modeCount > 0 && mode !== "UNKNOWN");
+}
+
 export interface FlightPrefs extends FlightSettings {
   /** The flight card: "auto" shows it for balloons and rockets, "on" for any vehicle. */
   card: "auto" | "on" | "off";
