@@ -16,7 +16,7 @@ import { VideoStats } from "./VideoStats";
 import { SourceName } from "./SourceName";
 import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
-import { Hud } from "./Hud";
+import { HudOverlay, useVideoLabelSpot } from "./HudOverlay";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { setHudVideoSource } from "../lib/hudOutput";
 import { HudOutBadge } from "./HudOutput";
@@ -82,9 +82,7 @@ function DemoStream({ url, hud, compact = false, primary = true }: Props) {
       {/* The second camera's tile names it in its title bar. */}
       <DemoCamera compact={compact} label={hud === "off" && url !== DEMO_CAMERA_2} clip={url === DEMO_CAMERA_2 ? 2 : 1} />
       {hud !== "off" && (
-        <div className="absolute inset-0 pointer-events-none">
-          <Hud mode={hud} transparent />
-        </div>
+        <HudOverlay mode={hud} />
       )}
       {url !== DEMO_CAMERA_2 && <TapAim url={url} />}
       {primary && url !== DEMO_CAMERA_2 && <HudOutBadge />}
@@ -128,9 +126,7 @@ function SynthStream({ url, hud, compact = false }: Props) {
       </Suspense>
       {!ready && <div className="absolute inset-0 grid place-items-center text-muted text-sm pointer-events-none">{t("synth.waiting")}</div>}
       {hud !== "off" && (
-        <div className="absolute inset-0 pointer-events-none">
-          <Hud mode={hud} transparent />
-        </div>
+        <HudOverlay mode={hud} />
       )}
       {hud === "off" && !compact && (
         <span className="absolute start-2 top-2 px-1.5 rounded-[3px] bg-black/60 text-white/80 text-[10.5px] pointer-events-none">{t("synth.tag")}</span>
@@ -149,6 +145,8 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   const [fps, setFps] = useState(0);
   const isMjpeg = /^https?:\/\//i.test(url);
   const away = useApp((s) => !standalone && s.detached.includes(url));
+  // The Fly view's main video: the telemetry strip, cards and HUD keep clear of its name in the corner.
+  const labelSpot = useVideoLabelSpot<HTMLDivElement>(label);
   const mjpeg = useMjpeg(isMjpeg && !away ? url : null);
   const aspect = useApp((s) => s.settings.videoAspect[url]);
   const decoderPref = useApp((s) => s.settings.videoDecoder);
@@ -311,9 +309,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
         </div>
       )}
       {hud !== "off" && (
-        <div className="absolute inset-0 pointer-events-none">
-          <Hud mode={hud} transparent />
-        </div>
+        <HudOverlay mode={hud} />
       )}
       {playing && <TapAim url={url} />}
       <RecBadge url={url} />
@@ -323,7 +319,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
         ((showFps && !isMjpeg) || label) && (
-          <div className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">
+          <div ref={labelSpot} className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">
             {label && <SourceName url={url} className="text-white/90" />}
             {showFps && !isMjpeg && <span className="num shrink-0">{fps} fps</span>}
           </div>
