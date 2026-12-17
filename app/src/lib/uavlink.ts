@@ -113,7 +113,12 @@ export function rememberDrone(id: string, name: string) {
   s.setSettings({ uavcastDrones: [entry, ...s.settings.uavcastDrones.filter((d) => d.id !== id)].slice(0, 20) });
 }
 
+/** When each drone was last forgotten (a count, not a time): restores queued before that drop. */
+let forgets = 0;
+const forgotten = new Map<string, number>();
+
 export function forgetDrone(id: string) {
+  forgotten.set(id, ++forgets);
   const s = useApp.getState();
   s.setSettings({
     uavcastDrones: s.settings.uavcastDrones.filter((d) => d.id !== id),
@@ -408,8 +413,14 @@ export function tidyLinkVideo(links: UavLink[]) {
   if (Object.keys(patch).length) s.setSettings(patch);
   // Streams that were in windows of their own open there again, and the windows of a closed
   // link's cameras close (the video module imports this one).
+  const queued = forgets;
   if (windows.length || closing.length)
     void import("./video").then(async (v) => {
+      // Forgotten while this waited: its window is not noted again.
+      const forgot = (url: string) => {
+        const id = linkCamOf(url)?.id;
+        return !!id && (forgotten.get(id) ?? 0) > queued;
+      };
       for (const url of closing) await v.attachVideo(url).catch(() => {});
       // One at a time: each notes its window in the store when it opens. A window of the
       // same camera on its old port (same label) must be gone first, or it would just be focused.
@@ -423,7 +434,7 @@ export function tidyLinkVideo(links: UavLink[]) {
         // The link closed (or opened again on other ports) meanwhile: the window waits for
         // the drone's next link again, and one that opened all the same closes.
         if (!servedNow(w.url)) {
-          renoted = keepLinkCamPlace(w.url, { place: "window", hud: w.hud }) || renoted;
+          if (!forgot(w.url)) renoted = keepLinkCamPlace(w.url, { place: "window", hud: w.hud }) || renoted;
           await v.attachVideo(w.url).catch(() => {});
         }
       }
