@@ -93,6 +93,20 @@ pub(crate) fn io_err(e: impl std::fmt::Display) -> CmdError {
 
 pub(crate) type CmdResult<T> = Result<T, CmdError>;
 
+/// How the app names itself to servers (NTRIP casters, the weather and
+/// airspace services): `MavCraftGCS/0.1.0`. The version comes from the
+/// package: the Tauri config has none, so reading it there always gave `/0`.
+pub(crate) fn app_agent(app: &AppHandle) -> String {
+    agent_name(
+        app.config().product_name.as_deref(),
+        &app.package_info().version.to_string(),
+    )
+}
+
+fn agent_name(product: Option<&str>, version: &str) -> String {
+    format!("{}/{version}", product.unwrap_or("app").replace(' ', ""))
+}
+
 /// Telemetry channels by window label.
 type TelemetryChannels = Arc<Mutex<std::collections::HashMap<String, Channel<Telemetry>>>>;
 /// ADS-B traffic channels by window label.
@@ -2994,5 +3008,19 @@ mod stream_limit_tests {
     fn limit_stays_in_range() {
         assert_eq!(clamp_max_streams(0), 1);
         assert_eq!(clamp_max_streams(99), STREAMS_CEILING);
+    }
+}
+
+#[cfg(test)]
+mod agent_tests {
+    use super::agent_name;
+
+    #[test]
+    fn names_the_app_and_its_version() {
+        assert_eq!(
+            agent_name(Some("MavCraft GCS"), "0.1.0"),
+            "MavCraftGCS/0.1.0"
+        );
+        assert_eq!(agent_name(None, "1.2.3"), "app/1.2.3");
     }
 }

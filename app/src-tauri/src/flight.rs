@@ -40,7 +40,7 @@ pub async fn flight_forecast(
     state: State<'_, AppState>,
     request: Request,
 ) -> CmdResult<Forecast> {
-    let ua = user_agent(&app);
+    let ua = crate::app_agent(&app);
     blocking(&state.gcs, move |g| {
         g.flight_forecast(SONDEHUB_TAWHIRI, &request, &ua)
     })
@@ -56,15 +56,6 @@ pub fn flight_clear_forecast(state: State<'_, AppState>) {
 #[tauri::command]
 pub async fn flight_release(state: State<'_, AppState>, release: Release) -> CmdResult<()> {
     blocking(&state.gcs, move |g| g.release(release)).await
-}
-
-fn user_agent(app: &AppHandle) -> String {
-    let c = app.config();
-    format!(
-        "{}/{}",
-        c.product_name.as_deref().unwrap_or("app").replace(' ', ""),
-        c.version.as_deref().unwrap_or("0")
-    )
 }
 
 pub(crate) fn stop_sim() {
