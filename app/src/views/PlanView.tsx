@@ -20,6 +20,7 @@ import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../l
 import { CMD, fmtDuration, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, px4MissionNeeds, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
+import { homeItem } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
@@ -1130,22 +1131,9 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
   );
 }
 
-/** ArduPilot expects item 0 to be home; make sure there is one. */
+/** ArduPilot expects item 0 to be home; make sure there is one (lib/homeItem.ts). */
 function ensureHome(items: MissionItem[]): MissionItem[] {
   if (items.length && items[0].frame === 0 && items[0].command === CMD.NAV_WAYPOINT) return items;
-  const tel = live.t;
-  const home: MissionItem = {
-    seq: 0,
-    frame: 0,
-    command: CMD.NAV_WAYPOINT,
-    param1: 0,
-    param2: 0,
-    param3: 0,
-    param4: 0,
-    // Home's height is above sea level (ArduPilot sends it so in row 0).
-    x: tel?.has_home ? tel.home_lat : 0,
-    y: tel?.has_home ? tel.home_lon : 0,
-    z: tel?.has_home ? tel.home_alt : 0,
-  };
+  const home = homeItem();
   return items.length ? renumber([home, ...items]) : [home];
 }
