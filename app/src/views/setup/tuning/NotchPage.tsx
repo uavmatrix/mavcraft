@@ -14,6 +14,7 @@ import {
   axisOf,
   fieldValue,
   harmonicsOf,
+  loggingNeedsReboot,
   loggingPlan,
   MODE,
   notchApi,
@@ -102,21 +103,50 @@ export function NotchPage() {
   );
 }
 
+/** Reboot the autopilot from this page, then read its parameters again
+ *  (turning the notch on adds its other parameters at boot). */
+function useNotchReboot(onDone?: () => void) {
+  const [rebooting, setRebooting] = useState(false);
+  const reboot = async () => {
+    setRebooting(true);
+    const sent = await run(core.reboot().then(() => true), "actions.rebooting");
+    if (sent) onDone?.();
+    for (let i = 0; sent && i < 8; i++) {
+      await new Promise((r) => setTimeout(r, 4000));
+      try {
+        await core.refreshParams();
+        if (paramValueNow(PREFIX + "FREQ") !== undefined) break;
+      } catch {
+        /* still rebooting */
+      }
+    }
+    setRebooting(false);
+  };
+  return { rebooting, reboot };
+}
+
 /** Before a log is open: what a log needs and how to get one. */
 function GetALog() {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);
-  const connected = !!useApp((s) => s.t?.sysid);
+  const sysid = useApp((s) => s.t?.sysid);
+  const armed = !!useApp((s) => s.t?.armed);
+  const connected = !!sysid;
   const todo = loggingPlan(params, fw);
   const known = params["INS_LOG_BAT_MASK"] !== undefined;
+  const rebootFor = useNotch((s) => s.loggingRebootFor);
+  const { rebooting, reboot } = useNotchReboot(() => useNotch.getState().set({ loggingRebootFor: null }));
   const stage = () => {
     for (const [n, v] of todo) edit(n, v);
+    // Batch logging starts at boot: once these are written, offer the reboot.
+    useNotch.getState().set({ loggingRebootFor: sysid ?? null });
     openReview();
   };
+  const needsReboot = connected && loggingNeedsReboot(rebootFor, sysid, todo, known);
   const steps: { done?: boolean; title: string; body: string; action?: React.ReactNode }[] = [
     {
-      done: known && todo.length === 0,
+      done: known && todo.length === 0 && !needsReboot,
       title: t("notch.step1"),
       body: t("notch.step1Body"),
       action:
@@ -124,6 +154,10 @@ function GetALog() {
           <button className="btn btn-primary h-6 text-[12px]" onClick={stage}>
             {t("notch.setupLogging")}
           </button>
+        ) : needsReboot ? (
+          <ConfirmButton className="btn btn-primary h-6 text-[12px]" disabled={armed || rebooting} confirmText={t("notch.rebootConfirm")} onConfirm={reboot}>
+            {rebooting ? t("notch.rebooting") : t("actions.reboot")}
+          </ConfirmButton>
         ) : undefined,
     },
     { title: t("notch.step2"), body: t("notch.step2Body") },
@@ -727,7 +761,7 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
   const writing = useTune((s) => s.writing);
   const veh = vehicleNotch(params, fw);
   const plan = writePlan(draft, params, fw);
-  const [rebooting, setRebooting] = useState(false);
+  const { rebooting, reboot } = useNotchReboot();
   const sugg = a.suggestion?.notch;
   const setField = (f: NotchField, v: number) => set({ draft: withField(draft, f, v) });
 
@@ -735,22 +769,6 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
     for (const [n, v] of plan.values) edit(n, v);
     openReview();
   };
-  const reboot = async () => {
-    setRebooting(true);
-    await run(core.reboot(), "actions.rebooting");
-    // The notch's other parameters appear after the reboot: read them again.
-    for (let i = 0; i < 8; i++) {
-      await new Promise((r) => setTimeout(r, 4000));
-      try {
-        await core.refreshParams();
-        if (paramValueNow(PREFIX + "FREQ") !== undefined) break;
-      } catch {
-        /* still rebooting */
-      }
-    }
-    setRebooting(false);
-  };
-
   return (
     <div className="rounded-lg border border-line bg-panel px-3 py-2.5">
       <div className="flex items-center">

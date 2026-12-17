@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  loggingNeedsReboot,
   axisOf,
   harmonicsOf,
   loggingPlan,
@@ -122,5 +123,18 @@ describe("helpers", () => {
     const out = withDraft(set, draft);
     expect(out.notches[0]).toBe(draft);
     expect(out.notches[1].freq).toBe(60);
+  });
+});
+
+describe("loggingNeedsReboot", () => {
+  it("offers a reboot once the logging values written from the page are on the vehicle", () => {
+    expect(loggingNeedsReboot(1, 1, [], true)).toBe(true);
+  });
+  it("not while values are left to write, for another drone, or when nothing was set up here", () => {
+    expect(loggingNeedsReboot(1, 1, [["INS_LOG_BAT_MASK", 1]], true)).toBe(false);
+    expect(loggingNeedsReboot(1, 2, [], true)).toBe(false);
+    expect(loggingNeedsReboot(null, 1, [], true)).toBe(false);
+    expect(loggingNeedsReboot(1, undefined, [], true)).toBe(false);
+    expect(loggingNeedsReboot(1, 1, [], false)).toBe(false);
   });
 });
