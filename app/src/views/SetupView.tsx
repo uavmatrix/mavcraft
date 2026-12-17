@@ -76,10 +76,6 @@ const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (H
 const isTuning = (p: SetupPage) => (TUNING_PAGES as readonly string[]).includes(p);
 const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]).includes(p);
 
-/** Pages every vehicle has; the rest are optional hardware or heli pages (always listed, dimmed when the vehicle can't use them).
- *  QuadPlane pages and the plane's RTL altitude are plane-only. RTK corrections and the antenna tracker sit with optional hardware but belong to the ground station, so they always show. */
-export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && !(VTOL_PAGES as readonly string[]).includes(p) && p !== "rtl" && p !== "rtk" && p !== "tracker");
-
 const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "vehicle", pages: ["frame", "modes"] },
   { id: "vtol", pages: [...VTOL_PAGES] },

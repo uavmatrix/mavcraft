@@ -6,7 +6,7 @@ import type { Firmware, VehicleClass } from "./core";
 import { BATT_MAX, battPrefix, HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "./hardware";
 import { HELI_PAGES, heliFrame, heliPageApplies, type HeliPage } from "./heli";
 import { tunePrefix } from "./initialTune";
-import { VTOL_PAGES, type SetupPage } from "./setupPages";
+import { SETUP_PAGES, VTOL_PAGES, type SetupPage } from "./setupPages";
 
 type Params = Record<string, { value: number } | undefined>;
 
@@ -180,3 +180,22 @@ export function setupPageGoto(page: SetupPage, fw: Firmware | null | undefined):
 
 /** Usable: the page itself opens. */
 export const pageUsable = (s: PageState) => s.kind === "ok" || s.kind === "off";
+
+/** Pages every vehicle has: the Vehicle drawer's shortcuts before a vehicle is known. Failsafe sits in its own drawer. */
+const COMMON_DRAWER_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && !(VTOL_PAGES as readonly string[]).includes(p) && !["failsafe", "rtl", "rtk", "tracker"].includes(p));
+/** Pages only some vehicles have that still belong among the shortcuts: helicopter rotor setup, QuadPlane, the plane's return altitude, the sub's buttons. */
+const VEHICLE_DRAWER_PAGES: SetupPage[] = [...HELI_PAGES, ...VTOL_PAGES, "rtl", "sub"];
+
+/**
+ * The Setup shortcuts in the Vehicle drawer, by the same rules as the Setup
+ * page list: the vehicle's own pages (swashplate, rotor and tail on a heli;
+ * QuadPlane pages on a plane) join, and pages it can't use (motor test and
+ * ESCs on a heli, Initial tune on a rover) drop out. Without a vehicle: the
+ * pages every vehicle has.
+ */
+export function drawerSetupPages(ctx: SetupContext): SetupPage[] {
+  const pages = SETUP_PAGES.filter((p) => COMMON_DRAWER_PAGES.includes(p) || VEHICLE_DRAWER_PAGES.includes(p));
+  const known = !!ctx.fw && Object.keys(ctx.params).length > 0;
+  if (!known) return pages.filter((p) => COMMON_DRAWER_PAGES.includes(p));
+  return pages.filter((p) => setupPageState(p, ctx).kind !== "unavailable");
+}

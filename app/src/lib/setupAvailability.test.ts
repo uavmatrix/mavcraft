@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setupPageState, type SetupContext } from "./setupAvailability";
+import { drawerSetupPages, setupPageState, type SetupContext } from "./setupAvailability";
 import { SETUP_PAGES } from "./setupPages";
 
 const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -108,5 +108,43 @@ describe("plane and QuadPlane pages", () => {
       expect(setupPageState("compassmot", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
       for (const page of ["servos", "osd"] as const) expect(setupPageState(page, ctx)).toEqual(fw === "inav" ? { kind: "ok" } : { kind: "unavailable", why: "bfUntested" });
     }
+  });
+});
+
+describe("Vehicle drawer Setup shortcuts", () => {
+  const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value }]));
+  const common = ["frame", "modes", "accel", "compass", "radio", "joystick", "motors", "esc", "arming", "tuningInitial", "tuning", "tuningExt", "tuningGraph", "tuningNotch"];
+
+  it("lists the pages every vehicle has before a vehicle is known", () => {
+    expect(drawerSetupPages({ fw: null, cls: null, params: {} })).toEqual(common);
+  });
+
+  it("gives a helicopter its rotor pages instead of motor test and ESCs", () => {
+    const pages = drawerSetupPages({ fw: "ardupilot", cls: "copter", params: P({ H_RSC_MODE: 1, H_SW_TYPE: 0, H_COL_MIN: 1250, H_TAIL_TYPE: 0 }) });
+    expect(pages).toEqual(expect.arrayContaining(["heliSwash", "heliRotor", "heliTail", "frame", "radio"]));
+    for (const p of ["motors", "esc", "tuningInitial", "vtol", "rtl", "sub"]) expect(pages).not.toContain(p);
+  });
+
+  it("keeps motor test on a multicopter and leaves out other vehicles' pages", () => {
+    const pages = drawerSetupPages({ fw: "ardupilot", cls: "copter", params: P({ FRAME_CLASS: 1, ATC_RAT_RLL_P: 0.1, MOT_THST_EXPO: 0.65 }) });
+    expect(pages).toEqual(common);
+  });
+
+  it("adds the QuadPlane pages and the return altitude on a QuadPlane", () => {
+    const pages = drawerSetupPages({ fw: "ardupilot", cls: "plane", params: P({ Q_ENABLE: 1, QWIK_ENABLE: 0 }) });
+    expect(pages).toEqual(expect.arrayContaining(["vtol", "loopRate", "firstHover", "quicktune", "rtl"]));
+    expect(pages).not.toContain("heliRotor");
+    // A plain plane gets the VTOL question (where QuadPlane is switched on), not the hover pages.
+    const plain = drawerSetupPages({ fw: "ardupilot", cls: "plane", params: P({ Q_ENABLE: 0 }) });
+    expect(plain).toContain("vtol");
+    expect(plain).not.toContain("firstHover");
+    expect(plain).not.toContain("tuningInitial");
+  });
+
+  it("gives a sub its button page and a rover nothing that flies", () => {
+    expect(drawerSetupPages({ fw: "ardupilot", cls: "sub", params: P({ JS_GAIN_DEFAULT: 0.5, FRAME_CONFIG: 1 }) })).toContain("sub");
+    const rover = drawerSetupPages({ fw: "ardupilot", cls: "rover", params: P({ FRAME_CLASS: 1, CRUISE_SPEED: 2 }) });
+    for (const p of ["tuningInitial", "vtol", "rtl", "heliRotor", "sub"]) expect(rover).not.toContain(p);
+    expect(rover).toContain("motors");
   });
 });

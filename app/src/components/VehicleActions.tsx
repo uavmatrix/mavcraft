@@ -1,6 +1,6 @@
 // Arm/disarm, takeoff, return, land, mission start and flight modes.
 import { changeMode, missionOrArm, takeoffOrArm } from "../lib/armFirst";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
@@ -9,7 +9,8 @@ import { Row } from "./ParamControls";
 import { NumField } from "./settings/NumField";
 import { Fold } from "./Fold";
 import { SlideToConfirm } from "./SlideToConfirm";
-import { CORE_SETUP_PAGES, openSetup } from "../views/SetupView";
+import { openSetup } from "../views/SetupView";
+import { drawerSetupPages } from "../lib/setupAvailability";
 import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
@@ -52,6 +53,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
   const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
+  // The Setup shortcuts this vehicle can use (rotor pages on a heli, no motor test there).
+  const setupPages = useMemo(() => drawerSetupPages({ fw: tel?.firmware, cls: tel?.class, params: s.params, wifiBridge: !!tel?.wifi_bridge }), [tel?.firmware, tel?.class, s.params, tel?.wifi_bridge]);
   const doArm = (arm: boolean) => {
     setArming(true);
     void run(core.arm(arm), arm ? "actions.armed" : "actions.disarmed").finally(() => setArming(false));
@@ -169,7 +172,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           </Fold>
           <Fold id="setup" title={t("setup.drawerTitle")}>
           <div className="grid grid-cols-3 gap-1 px-3">
-            {CORE_SETUP_PAGES.filter((p) => p !== "failsafe").map((p) => (
+            {setupPages.map((p) => (
               <button key={p} className="btn h-6 text-[11px] px-1" onClick={() => openSetup(p)}>
                 {t(`setup.pages.${p}`)}
               </button>
