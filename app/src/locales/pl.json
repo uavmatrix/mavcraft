@@ -6342,7 +6342,11 @@
     },
     "heli": {
       "title": "Helikopter: najpierw rozpędź wirnik",
-      "body": "Klasycznego helikoptera nie da się uzbroić i poderwać w jednym kroku. Uzbrój z wyłączonym przełącznikiem motor interlock w aparaturze, a następnie włącz go, aby rozpędzić wirnik. Wystartuj lub rozpocznij misję, gdy wirnik osiągnie obroty."
+      "body": "Klasycznego helikoptera nie da się uzbroić i poderwać w jednym kroku. Uzbrój z wyłączonym przełącznikiem motor interlock w aparaturze, a następnie włącz go, aby rozpędzić wirnik. Wystartuj lub rozpocznij misję, gdy wirnik osiągnie obroty.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Wł.",
+      "interlockOff": "Wył.",
+      "interlockOffTip": "Motor interlock jest wyłączony: włącz go i pozwól wirnikowi się rozpędzić, zanim wystartujesz lub uruchomisz misję."
     },
     "refused": "Pojazd odmówił",
     "switchFailed": "Nie udało się przełączyć na {{name}}, więc nic nie wysłano.",

@@ -61,6 +61,33 @@ export function armsAndTakesOffInOneStep(fw: Firmware | null | undefined, mavTyp
   return !isHeli(fw, mavType, p);
 }
 
+/** RCn_OPTION for the motor interlock switch. */
+const AUX_MOTOR_INTERLOCK = 32;
+/** RC_OPTIONS bit that makes switches honour RCn_REVERSED. */
+const ALLOW_SWITCH_REV = 1 << 7;
+
+/**
+ * Where a heli's motor interlock switch is, from the RC input ArduCopter
+ * reads: "on" lets the rotor run up (the switch in its middle or high
+ * position, as ArduCopter reads a 3-position switch: below 1200 µs is low).
+ * Null when it can't be told: not a heli, no RC channel set to the
+ * interlock, no RC signal on it, or rotor speed control in passthrough
+ * (H_RSC_MODE 1), where the throttle channel decides.
+ */
+export function interlock(fw: Firmware | null | undefined, mavType: number | null | undefined, p: Params, rc: readonly number[] | null | undefined): { ch: number; on: boolean } | null {
+  if (!isHeli(fw, mavType, p) || val(p, "H_RSC_MODE") === 1) return null;
+  for (let ch = 1; ch <= 16; ch++) {
+    if (p[`RC${ch}_OPTION`]?.value !== AUX_MOTOR_INTERLOCK) continue;
+    const pwm = rc?.[ch - 1] ?? 0;
+    // ArduCopter ignores a switch outside 800..2200 µs (no signal).
+    if (pwm <= 800 || pwm >= 2200) return null;
+    const reversed = val(p, `RC${ch}_REVERSED`) === 1 && (val(p, "RC_OPTIONS") & ALLOW_SWITCH_REV) !== 0;
+    const low = pwm < 1200;
+    return { ch, on: reversed ? pwm <= 1800 : !low };
+  }
+  return null;
+}
+
 export function heliPageApplies(page: HeliPage, fw: Firmware | null | undefined, p: Params): boolean {
   const f = heliFrame(fw, p);
   if (!f) return false;

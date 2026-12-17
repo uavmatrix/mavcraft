@@ -6185,7 +6185,11 @@
     },
     "heli": {
       "title": "Trực thăng: hãy cho rotor quay trước",
-      "body": "Trực thăng truyền thống không thể arm và cất cánh trong một bước. Arm khi công tắc motor interlock trên tay điều khiển đang tắt, sau đó bật nó lên để rotor quay lên tốc độ. Cất cánh hoặc bắt đầu nhiệm vụ khi rotor đã đạt tốc độ."
+      "body": "Trực thăng truyền thống không thể arm và cất cánh trong một bước. Arm khi công tắc motor interlock trên tay điều khiển đang tắt, sau đó bật nó lên để rotor quay lên tốc độ. Cất cánh hoặc bắt đầu nhiệm vụ khi rotor đã đạt tốc độ.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Bật",
+      "interlockOff": "Tắt",
+      "interlockOffTip": "Motor interlock đang tắt: hãy bật lên và để rotor đạt tốc độ trước khi cất cánh hoặc bắt đầu nhiệm vụ."
     },
     "refused": "Phương tiện từ chối",
     "switchFailed": "Không chuyển được sang {{name}}, nên chưa gửi gì.",

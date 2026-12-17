@@ -6216,7 +6216,11 @@
     },
     "heli": {
       "title": "Helikopteri: kiihdytä roottori ensin",
-      "body": "Perinteistä helikopteria ei voi armata ja nostaa ilmaan yhdellä kertaa. Armaa radio-ohjaimen moottorin lukituskytkin (motor interlock) pois päältä, ja kytke se sitten päälle kiihdyttääksesi roottorin. Nouse ilmaan tai aloita tehtävä, kun roottori on täysillä kierroksilla."
+      "body": "Perinteistä helikopteria ei voi armata ja nostaa ilmaan yhdellä kertaa. Armaa radio-ohjaimen moottorin lukituskytkin (motor interlock) pois päältä, ja kytke se sitten päälle kiihdyttääksesi roottorin. Nouse ilmaan tai aloita tehtävä, kun roottori on täysillä kierroksilla.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Päällä",
+      "interlockOff": "Pois",
+      "interlockOffTip": "Motor interlock on pois päältä: kytke se päälle ja anna roottorin kiihtyä ennen nousua tai tehtävän aloittamista."
     },
     "refused": "Ajoneuvo kieltäytyi",
     "switchFailed": "Tilaan {{name}} vaihtaminen ei onnistunut, joten mitään ei lähetetty.",
