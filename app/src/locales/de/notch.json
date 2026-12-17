@@ -17,6 +17,7 @@
   "step1": "Kreisel mit voller Rate protokollieren",
   "step1Body": "Batch-Protokollierung von IMU 1, vor und nach den Filtern (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Wirkt nach einem Neustart.",
   "setupLogging": "Protokollierung einrichten",
+  "rebootToLog": "Neustart, um die Aufzeichnung zu starten",
   "step2": "Einen kurzen Schwebeflug fliegen",
   "step2Body": "Ein bis zwei Minuten Schweben in einem ruhigen Modus, mit einigen sanften Steig- und Sinkflügen, damit die Motoren mit unterschiedlicher Drehzahl laufen.",
   "step3": "Das Protokoll herunterladen und hier öffnen",

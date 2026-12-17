@@ -17,6 +17,7 @@
   "step1": "Kirjaa gyro täydellä nopeudella",
   "step1Body": "IMU 1:n erälokitus ennen ja jälkeen suodattimien (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Tulee voimaan uudelleenkäynnistyksen jälkeen.",
   "setupLogging": "Määritä lokitus",
+  "rebootToLog": "Käynnistä uudelleen aloittaaksesi lokituksen",
   "step2": "Lennä lyhyt leijunta",
   "step2Body": "Minuutti tai kaksi leijuntaa vakaassa tilassa, muutama varovainen nousu ja lasku, jotta moottorit pyörivät eri nopeuksilla.",
   "step3": "Lataa loki ja avaa se tässä",

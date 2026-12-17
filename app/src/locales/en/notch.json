@@ -17,6 +17,7 @@
   "step1": "Log the gyro at full rate",
   "step1Body": "Batch logging of IMU 1, before and after the filters (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Takes effect after a reboot.",
   "setupLogging": "Set up logging",
+  "rebootToLog": "Reboot to start logging",
   "step2": "Fly a short hover",
   "step2Body": "A minute or two of hover in a steady mode, with a few gentle climbs and descents so the motors run at different speeds.",
   "step3": "Download the log and open it here",

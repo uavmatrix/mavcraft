@@ -17,6 +17,7 @@
   "step1": "Ghi nhật ký gyro ở tốc độ đầy đủ",
   "step1Body": "Ghi nhật ký theo lô của IMU 1, trước và sau các bộ lọc (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Có hiệu lực sau khi khởi động lại.",
   "setupLogging": "Thiết lập ghi nhật ký",
+  "rebootToLog": "Khởi động lại để bắt đầu ghi nhật ký",
   "step2": "Bay lơ lửng ngắn",
   "step2Body": "Một hoặc hai phút lơ lửng ở chế độ ổn định, cùng vài lần lên xuống nhẹ để động cơ chạy ở các tốc độ khác nhau.",
   "step3": "Tải nhật ký và mở tại đây",

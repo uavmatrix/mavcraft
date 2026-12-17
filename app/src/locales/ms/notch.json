@@ -17,6 +17,7 @@
   "step1": "Log gyro pada kadar penuh",
   "step1Body": "Pengelogan kelompok IMU 1, sebelum dan selepas penapis (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Berkuat kuasa selepas but semula.",
   "setupLogging": "Sediakan pengelogan",
+  "rebootToLog": "But semula untuk mula merekod log",
   "step2": "Terbang layang pendek",
   "step2Body": "Seminit atau dua layang dalam mod stabil, dengan beberapa pendakian dan turunan perlahan supaya motor berjalan pada kelajuan berbeza.",
   "step3": "Muat turun log dan bukanya di sini",

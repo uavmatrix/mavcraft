@@ -18,6 +18,7 @@
   "step1": "Registre o giroscópio em taxa total",
   "step1Body": "Registro em lote da IMU 1, antes e depois dos filtros (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Tem efeito após uma reinicialização.",
   "setupLogging": "Configurar registro",
+  "rebootToLog": "Reiniciar para começar a registar",
   "step2": "Faça um pouco de voo pairado",
   "step2Body": "Um ou dois minutos de voo pairado em um modo estável, com algumas subidas e descidas suaves para que os motores girem em velocidades diferentes.",
   "step3": "Baixe o log e abra aqui",

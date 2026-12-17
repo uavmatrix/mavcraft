@@ -17,6 +17,7 @@
   "step1": "I-log ang gyro sa buong rate",
   "step1Body": "Batch logging ng IMU 1, bago at pagkatapos ng mga filter (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Magkakabisa pagkatapos ng reboot.",
   "setupLogging": "I-set up ang logging",
+  "rebootToLog": "I-reboot para simulan ang pag-log",
   "step2": "Lumipad ng maikling hover",
   "step2Body": "Isa o dalawang minutong hover sa matatag na mode, na may ilang banayad na pag-akyat at pagbaba para tumakbo ang mga motor sa iba't ibang bilis.",
   "step3": "I-download ang log at buksan dito",

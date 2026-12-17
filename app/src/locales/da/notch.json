@@ -17,6 +17,7 @@
   "step1": "Log gyroen med fuld hastighed",
   "step1Body": "Batchlogning af IMU 1, før og efter filtrene (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Træder i kraft efter en genstart.",
   "setupLogging": "Opsæt logning",
+  "rebootToLog": "Genstart for at starte logning",
   "step2": "Flyv en kort svæven",
   "step2Body": "Et minut eller to svæven i en stabil tilstand, med nogle forsigtige stigninger og fald, så motorerne kører med forskellige hastigheder.",
   "step3": "Hent loggen, og åbn den her",

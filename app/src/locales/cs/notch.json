@@ -19,6 +19,7 @@
   "step1": "Zaznamenávat gyro při plné rychlosti",
   "step1Body": "Dávkové logování IMU 1, před filtry i po nich (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Projeví se po restartu.",
   "setupLogging": "Nastavit logování",
+  "rebootToLog": "Restartovat a začít logovat",
   "step2": "Nalétat krátké zavěšení",
   "step2Body": "Minutu nebo dvě visu v klidném režimu, s několika jemnými výstupy a sestupy, aby motory běžely různými otáčkami.",
   "step3": "Stáhnout log a otevřít jej zde",

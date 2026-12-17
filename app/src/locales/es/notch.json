@@ -18,6 +18,7 @@
   "step1": "Registra el giroscopio a máxima frecuencia",
   "step1Body": "Registro por lotes de la IMU 1, antes y después de los filtros (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Se aplica tras un reinicio.",
   "setupLogging": "Configurar el registro",
+  "rebootToLog": "Reiniciar para empezar a registrar",
   "step2": "Haz un vuelo estacionario corto",
   "step2Body": "Uno o dos minutos de vuelo estacionario en un modo estable, con algunos ascensos y descensos suaves para que los motores giren a distintas velocidades.",
   "step3": "Descarga el registro y ábrelo aquí",

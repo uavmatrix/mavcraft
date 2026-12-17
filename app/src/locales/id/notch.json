@@ -17,6 +17,7 @@
   "step1": "Catat giroskop pada rate penuh",
   "step1Body": "Pencatatan batch IMU 1, sebelum dan sesudah filter (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Berlaku setelah restart.",
   "setupLogging": "Atur pencatatan",
+  "rebootToLog": "Mulai ulang untuk mulai mencatat log",
   "step2": "Terbangkan hover singkat",
   "step2Body": "Satu hingga dua menit hover dalam mode stabil, dengan beberapa naik dan turun pelan agar motor berputar pada kecepatan berbeda.",
   "step3": "Unduh log dan buka di sini",

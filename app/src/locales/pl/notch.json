@@ -19,6 +19,7 @@
   "step1": "Zapisuj żyroskop z pełną częstotliwością",
   "step1Body": "Wsadowe zapisywanie IMU 1, przed i po filtrach (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Działa po restarcie.",
   "setupLogging": "Skonfiguruj zapis",
+  "rebootToLog": "Uruchom ponownie, aby zacząć logowanie",
   "step2": "Wykonaj krótki lot zawisu",
   "step2Body": "Minutę lub dwie zawisu w stabilnym trybie, z kilkoma łagodnymi wznoszeniami i opadaniami, żeby silniki pracowały z różną prędkością.",
   "step3": "Pobierz log i otwórz go tutaj",

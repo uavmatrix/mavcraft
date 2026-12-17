@@ -18,6 +18,7 @@
   "step1": "Registra il giroscopio a piena frequenza",
   "step1Body": "Registrazione batch della IMU 1, prima e dopo i filtri (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Ha effetto dopo un riavvio.",
   "setupLogging": "Configura la registrazione",
+  "rebootToLog": "Riavvia per iniziare la registrazione",
   "step2": "Fai un breve volo stazionario",
   "step2Body": "Uno o due minuti di hover in una modalità stabile, con qualche salita e discesa dolce, così i motori girano a velocità diverse.",
   "step3": "Scarica il log e aprilo qui",

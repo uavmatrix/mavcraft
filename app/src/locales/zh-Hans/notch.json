@@ -17,6 +17,7 @@
   "step1": "以全速率记录陀螺仪",
   "step1Body": "记录 IMU 1 的批量数据，包括滤波前后（INS_LOG_BAT_MASK 1，INS_LOG_BAT_OPT 4）。重启后生效。",
   "setupLogging": "设置记录",
+  "rebootToLog": "重启以开始记录",
   "step2": "进行一次短暂悬停飞行",
   "step2Body": "在稳定模式下悬停一两分钟，并轻柔地爬升和下降几次，使电机转速发生变化。",
   "step3": "下载日志并在此打开",

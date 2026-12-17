@@ -17,6 +17,7 @@
   "step1": "Jiroskopu tam hızda kaydedin",
   "step1Body": "IMU 1'in filtrelerden önce ve sonra toplu kaydı (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Yeniden başlatmadan sonra etkinleşir.",
   "setupLogging": "Kaydı ayarla",
+  "rebootToLog": "Kaydı başlatmak için yeniden başlat",
   "step2": "Kısa bir askıda uçuş yapın",
   "step2Body": "Sabit bir modda bir ya da iki dakika askıda kalın; motorların farklı hızlarda dönmesi için birkaç hafif yükseliş ve alçalış yapın.",
   "step3": "Kaydı indirin ve burada açın",
