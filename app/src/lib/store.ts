@@ -169,6 +169,9 @@ export interface Settings {
   videoFollowsActive: boolean;
   /** Most video streams playing at once, over every window together (lib/video.ts maxStreams, 1..12). */
   videoMaxStreams: number;
+  /** Cameras already shown once on their own as a card when they turned up (lib/video.ts),
+   *  kept across restarts so one the user closed stays closed. Newest first. */
+  videoAutoShown: string[];
   /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
   videoDecoder: VideoDecoderPref;
   /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
@@ -409,6 +412,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hudPinned: false,
   videoFollowsActive: true,
   videoMaxStreams: 6,
+  videoAutoShown: [],
   planOpen: true,
   planH: 300,
   planSpeed: 10,
