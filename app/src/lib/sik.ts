@@ -280,6 +280,9 @@ export function formatValue(name: string, v: number, spec?: Spec): { text: strin
       return { text: (v / 1000).toFixed(3) };
     case "SERIAL_SPEED":
       return { text: String(serialBaud(v)) };
+    case "AIR_SPEED":
+      // The list and the review show the unit; the bare number reads like a baud rate.
+      return { text: `${v} kbps` };
     case "MAVLINK":
       return { text: "", key: `sik.mavlink.${v === 0 ? "raw" : v === 2 ? "lowLatency" : "mavlink"}` };
     case "ENCRYPTION_LEVEL":
