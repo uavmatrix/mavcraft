@@ -85,7 +85,9 @@ export function TopBar() {
   const uav = useUavLinkFor(s.connected && isUavlink(linkUrl) ? uavlinkId(linkUrl) : null);
   const uavSum = s.connected && isUavlink(linkUrl) ? linkSummary(uav) : null;
   const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(linkUrl) ? uavlinkId(linkUrl) : null), state: uavSum.text }) : (linkUrl && linkName(linkUrl)) || linkUrl;
-  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
+  // A retry on another link (say the primary one) says nothing about the link this chip names.
+  const reconnecting = s.reconnecting && s.reconnecting.url === linkUrl ? s.reconnecting : null;
+  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
     <header
@@ -203,7 +205,7 @@ export function TopBar() {
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents" hidden={phone}>
             <Chip shrink tone={linkTone} title={s.connected ? linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
-              {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
+              {s.connected ? (reconnecting ? t("link.reconnectingChip", { n: reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
               {s.connected && tel ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
             </Chip>
           </span>
