@@ -14,8 +14,9 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 
 import { useApp } from "./store";
-import { detachMainPanel, detachVideo, detectVideo, mainPanelOut, offeredCamera, setVideoWindowHud, showVideoUnderHud, videoWindowHasHud, openSenderWindow, removeVideoTile, senderOf, senderUrl, sourceName } from "./video";
+import { detachMainPanel, detachVideo, detectVideo, mainPanelOut, videoWindowLabel, offeredCamera, setVideoWindowHud, showVideoUnderHud, videoWindowHasHud, openSenderWindow, removeVideoTile, senderOf, senderUrl, sourceName } from "./video";
 import { windowTitle } from "./windowTitle";
+import { hudBeat } from "./hudGuard";
 
 const cam = (url: string) => ({ url, kind: "rtsp", name: url } as never);
 
@@ -152,14 +153,17 @@ describe("popping out the Fly panel", () => {
     const s = useApp.getState();
     expect(s.detached).toContain("rtsp://main");
     expect(videoWindowHasHud("rtsp://main")).toBe(true);
-    // The panel steps aside: its window shows the same thing.
-    expect(mainPanelOut(s)).toBe(true);
+    // The panel stays until the window has its HUD on screen, then steps aside: its window shows the same thing.
+    expect(mainPanelOut(s)).toBe(false);
+    hudBeat(videoWindowLabel("rtsp://main"));
+    expect(mainPanelOut(useApp.getState())).toBe(true);
   });
 
   it("takes the HUD along even when the panel shows it in a panel of its own", async () => {
     useApp.getState().setSettings({ hudOverVideo: "off" });
     await detachMainPanel();
     expect(videoWindowHasHud("rtsp://main")).toBe(true);
+    hudBeat(videoWindowLabel("rtsp://main"));
     expect(mainPanelOut(useApp.getState())).toBe(true);
   });
 
