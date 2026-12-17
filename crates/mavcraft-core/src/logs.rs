@@ -169,7 +169,7 @@ impl Gcs {
             return Err(Error::Timeout("log list"));
         }
         entries.sort_by_key(|e| e.id);
-        let complete = expected.is_some_and(|n| entries.len() >= n as usize);
+        let complete = expected.is_some_and(|n| seen.len() >= n as usize);
         Ok((entries, complete))
     }
 
