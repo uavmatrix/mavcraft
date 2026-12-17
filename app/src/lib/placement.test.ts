@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GAP, VERTICAL, anchorRect, belowCards, clampInto, clearArea, freeSpot, hits, liftAbove, nearestFree, solve, type Rect } from "./placement";
+import { GAP, VERTICAL, anchorRect, belowCards, clampInto, clearArea, freeSpot, hits, leastCovering, liftAbove, nearestFree, solve, type Rect } from "./placement";
 
 // A 1200 x 700 Fly view (log strip already taken off).
 const view = { w: 1200, h: 700 };
@@ -159,6 +159,17 @@ describe("no room left", () => {
     const coveredCards = cards.reduce((n, c) => n + area(out["tile:d"], out[c.key]), 0);
     expect(covered).toBeLessThan(coveredCards);
     expect(covered).toBeLessThan(area(tile(10, 10), panel.want));
+  });
+
+  it("an item drawn under a card minds its own title bar, one drawn over it the card's", () => {
+    // A small card in the middle; a wide item that can't miss it.
+    const card = { rect: { x: 150, y: 60, w: 100, h: 60 }, weight: 1, layer: 650 };
+    const want = { x: 0, y: 50, w: 400, h: 150 };
+    const box = { w: 400, h: 200 };
+    // Under the card (a gadget under a video tile): its own title bar stays out from under the card.
+    expect(leastCovering(want, [], [card], box, 8, undefined, { weight: 1, layer: 600 }).y).toBe(0);
+    // Over it: the card is hidden either way, so it stays nearest its wanted spot.
+    expect(leastCovering(want, [], [card], box, 8, undefined, { weight: 1, layer: 700 }).y).toBe(50);
   });
 
   it("still keeps out from under a drawer", () => {
