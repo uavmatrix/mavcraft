@@ -605,7 +605,7 @@ pub async fn log_download(state: State<'_, ToolsState>, ids: Vec<u16>) -> CmdRes
     let dir = logs_dir(&app, &state.auto.lock().unwrap().dir);
     cancel.store(false, Ordering::SeqCst);
     blocking(move || {
-        let list = g.log_list().map_err(CmdError::from)?;
+        let (list, complete) = g.log_list_checked().map_err(CmdError::from)?;
         let mut out = Vec::new();
         for id in ids {
             if cancel.load(Ordering::SeqCst) {
@@ -618,12 +618,14 @@ pub async fn log_download(state: State<'_, ToolsState>, ids: Vec<u16>) -> CmdRes
                     }
                 }
                 // Erased, or the vehicle restarted its numbering since the
-                // list was shown: say so instead of doing nothing.
+                // list was shown: say so instead of doing nothing. Only a
+                // complete list proves that; a lossy link may have dropped
+                // its entry, so then it is a timeout.
                 None => emit(
                     &app,
                     ToolsEvent::LogFailed {
                         id,
-                        code: "log_gone".into(),
+                        code: if complete { "log_gone" } else { "timeout" }.into(),
                         detail: None,
                         auto: false,
                     },
