@@ -50,6 +50,7 @@
   "rail": "Assistente AI",
   "off": "L'assistente è spento.",
   "offHelp": "Attivalo nella scheda Impostazioni e aggiungi la tua chiave API. Legge e suggerisce soltanto; non invia mai nulla al controller di volo.",
+  "onlyReads": "Legge e suggerisce soltanto; non invia mai nulla al controller di volo.",
   "openSettings": "Apri Impostazioni",
   "needKey": "Aggiungi una chiave API nella scheda Impostazioni per iniziare.",
   "needModel": "Inserisci il nome del modello del tuo server nella scheda Impostazioni per iniziare.",

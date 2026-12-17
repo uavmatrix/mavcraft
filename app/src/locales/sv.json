@@ -35,6 +35,8 @@
       "hud": "Växla HUD",
       "swap": "Byt karta och video",
       "fullscreen": "Helskärm på eller av",
+      "popFullscreen": "Utbrutet fönster: helskärm på eller av",
+      "popLeave": "Utbrutet fönster: lämna helskärm",
       "palette": "Kommandopalett",
       "views": "Byt vy",
       "close": "Stäng lådan",
@@ -1613,7 +1615,9 @@
         "throttle": "Gas",
         "yaw": "Gir",
         "mode": "Läge"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignorerar radion tills den är kalibrerad här.",
+      "px4NoSticks": "PX4 ignorerar radion tills minst en spak har en kanal. Välj dem nedan."
     },
     "motors": {
       "title": "Motortest",
@@ -2918,6 +2922,7 @@
     "fw_armed": "Farkosten är armerad. Avaktivera den innan du installerar firmware.",
     "armed": "Inte medan farkosten är armerad. Avaktivera den först.",
     "view_only": "Endast visning: den här enheten ändrar inte farkosten. Fråga piloten.",
+    "drone_view_only": "Endast visning: drönarens ägare låter den här datorn titta, inte styra. Ägaren kan ge full åtkomst i UAVcast under Markstationer › Direktlänk.",
     "not_armed": "Inte armerad, så inget skickades. Använd Arma och starta för att armera och starta i ett drag.",
     "waiting_for_position": "Inte armerad: farkosten har ingen GPS-position ännu, så den skulle vägra uppdraget. Vänta tills dess positionsuppskattning använder GPS (en simulator behöver ungefär 40 s efter start).",
     "no_mission": "Inte armerad: farkosten har inget uppdrag. Skriv planen till den i Plan först.",
@@ -3323,6 +3328,8 @@
       "status": "Status",
       "saved": "Sparad",
       "failed": "Misslyckades",
+      "empty": "Tom",
+      "emptyHelp": "Farkosten listar den här loggen men den innehåller inga data än, så det finns inget att hämta.",
       "summary_one": "{{count}} logg · {{size}}",
       "summary_other": "{{count}} loggar · {{size}}",
       "erase": "Radera alla",
@@ -3718,7 +3725,8 @@
       "done": "Installerade {{what}}. Kortet startade om till ArduPilot; anslut till det över USB.",
       "doneBootloader": "ArduPilot-bootloadern finns på kortet. Letar efter det nu för att installera firmware.",
       "failHelp": "Inget är förlorat: sätt kortet i DFU-läge igen (håll BOOT medan du sätter i det) och tryck på Installera.",
-      "inavHelp": "INAVs egna releasebygg, ett per korttarget, från github.com/iNavFlight/inav. Det anslutna kortets target fylls i. Säkerhetskopiera dess inställningar i INAV Configurator först (CLI: diff all): en ny version kan nollställa dem.",
+      "inavHelp": "INAVs egna releasebygg, ett per korttarget, från github.com/iNavFlight/inav. Säkerhetskopiera dess inställningar i INAV Configurator först (CLI: diff all): en ny version kan nollställa dem.",
+      "inavHelpBoard": "INAVs egna releasebygg, ett per korttarget, från github.com/iNavFlight/inav. Det anslutna kortets target fylls i. Säkerhetskopiera dess inställningar i INAV Configurator först (CLI: diff all): en ny version kan nollställa dem.",
       "mspBoard": "Ansluten: {{fw}} {{version}}, target {{target}}",
       "mspRestartHelp": "Startar om kortet i DFU-läge över dess länk, så du behöver inte hålla in BOOT. Länken avslutas; kortet kommer tillbaka som en DFU-enhet.",
       "mspRestart": "Starta om i DFU-läge",

@@ -254,6 +254,20 @@ export function loggingPlan(params: Params, fw?: string | null): [string, number
   }).map(([n, v]) => [n, n === "INS_LOG_BAT_MASK" ? 1 : v]);
 }
 
+/** Whether to offer a reboot after setting up logging: the logging values are
+ *  on the vehicle (nothing left to write) and they were written from this page
+ *  for this drone since its last reboot. Pure. */
+export function loggingNeedsReboot(rebootFor: number[], sysid: number | undefined, todo: [string, number][], known: boolean): boolean {
+  return known && todo.length === 0 && sysid !== undefined && rebootFor.includes(sysid);
+}
+
+/** `list` with `sysid` added (`on`) or taken out. Pure. */
+export function markLoggingReboot(list: number[], sysid: number | undefined, on: boolean): number[] {
+  if (sysid === undefined) return list;
+  if (on) return list.includes(sysid) ? list : [...list, sysid];
+  return list.includes(sysid) ? list.filter((x) => x !== sysid) : list;
+}
+
 /** The filter set to estimate: the log's, with notch 1 replaced by `draft`. */
 export function withDraft(logged: FilterSet, draft: NotchParams): FilterSet {
   const notches = [...logged.notches];
@@ -272,6 +286,9 @@ interface NotchStore {
   axis: Axis;
   /** Frequency axis in log scale. */
   logX: boolean;
+  /** Drones whose logging was set up here and still need a reboot to start
+   *  batch logging (INS_LOG_BAT_* take effect at boot). */
+  loggingRebootFor: number[];
   set: (p: Partial<NotchStore>) => void;
 }
 
@@ -284,5 +301,6 @@ export const useNotch = create<NotchStore>((set) => ({
   est: null,
   axis: "rp",
   logX: false,
+  loggingRebootFor: [],
   set: (p) => set(p),
 }));

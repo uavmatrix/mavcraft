@@ -35,6 +35,8 @@
       "hud": "Přepnout HUD",
       "swap": "Prohodit mapu a video",
       "fullscreen": "Celá obrazovka zapnuta nebo vypnuta",
+      "popFullscreen": "Samostatné okno: celá obrazovka zapnuta nebo vypnuta",
+      "popLeave": "Samostatné okno: ukončit celou obrazovku",
       "palette": "Paleta příkazů",
       "views": "Přepínat zobrazení",
       "close": "Zavřít panel",
@@ -1669,7 +1671,9 @@
         "throttle": "Plyn",
         "yaw": "Zatočení",
         "mode": "Režim"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignoruje rádio, dokud ho tady nezkalibrujete.",
+      "px4NoSticks": "PX4 ignoruje rádio, dokud alespoň jedna páka nemá kanál. Vyberte je níže."
     },
     "motors": {
       "title": "Test motorů",
@@ -2980,6 +2984,7 @@
     "fw_armed": "Vozidlo je zbrojené. Před instalací firmwaru jej odzbrojte.",
     "armed": "Nelze, dokud je vozidlo zbrojené. Nejprve jej odzbrojte.",
     "view_only": "Pouze prohlížení: toto zařízení vozidlo nemění. Zeptejte se pilota.",
+    "drone_view_only": "Pouze sledování: majitel dronu tomuto počítači povolil jen sledovat, ne ovládat. Plný přístup může dát v UAVcast v části Pozemní stanice › Přímé spojení.",
     "not_armed": "Nezbrojeno, nic nebylo odesláno. Pro zbrojení a vzlet v jednom posunu použijte Zbrojit a vzlétnout.",
     "waiting_for_position": "Nezbrojeno: vozidlo zatím nemá GPS pozici, takže by misi odmítlo. Počkejte, až jeho odhad pozice použije GPS (simulátor potřebuje asi 40 s po startu).",
     "no_mission": "Nezbrojeno: vozidlo nemá misi. Nejprve zapište plán do něj v Plánu.",
@@ -3387,6 +3392,8 @@
       "status": "Stav",
       "saved": "Uloženo",
       "failed": "Selhalo",
+      "empty": "Prázdný",
+      "emptyHelp": "Vozidlo tento log uvádí, ale zatím neobsahuje žádná data, takže není co stáhnout.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_few": "{{count}} logy · {{size}}",
       "summary_many": "{{count}} logů · {{size}}",
@@ -3788,7 +3795,8 @@
       "done": "Instalováno: {{what}}. Deska se restartovala do ArduPilot; připojte se k ní přes USB.",
       "doneBootloader": "Bootloader ArduPilot je na desce. Hledám ji nyní, aby se nainstaloval firmware.",
       "failHelp": "Nic se neztratilo: přepněte desku znovu do režimu DFU (podržte BOOT při připojování) a stiskněte Instalovat.",
-      "inavHelp": "Vlastní vydané buildy INAV, jeden na cíl desky, z github.com/iNavFlight/inav. Cíl připojené desky je vyplněn. Nejprve zálohujte její nastavení v INAV Configurator (CLI: diff all): nová verze jej může resetovat.",
+      "inavHelp": "Vlastní vydané buildy INAV, jeden na cíl desky, z github.com/iNavFlight/inav. Nejprve zálohujte její nastavení v INAV Configurator (CLI: diff all): nová verze jej může resetovat.",
+      "inavHelpBoard": "Vlastní vydané buildy INAV, jeden na cíl desky, z github.com/iNavFlight/inav. Cíl připojené desky je vyplněn. Nejprve zálohujte její nastavení v INAV Configurator (CLI: diff all): nová verze jej může resetovat.",
       "mspBoard": "Připojeno: {{fw}} {{version}}, cíl {{target}}",
       "mspRestartHelp": "Restartuje desku do režimu DFU přes její spojení, takže nemusíte držet BOOT. Spojení skončí; deska se vrátí jako zařízení DFU.",
       "mspRestart": "Restartovat do režimu DFU",

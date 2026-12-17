@@ -10,7 +10,7 @@
 // and layout.ts opens the same pages again on the next start.
 import { create } from "zustand";
 import i18n from "../i18n";
-import branding from "../branding.json";
+import { windowTitle } from "./windowTitle";
 import { mainOnly } from "./popout";
 import { useApp } from "./store";
 import { isSetupPage, type SetupPage } from "./setupPages";
@@ -72,7 +72,7 @@ export function pageTitle(r: PageRef): string {
 }
 
 /** The window's title bar: the page, then the app. */
-export const pageWindowTitle = (r: PageRef) => `${pageTitle(r)} · ${branding.name}`;
+export const pageWindowTitle = (r: PageRef) => windowTitle(pageTitle(r));
 
 /** Open a page in its own window, or bring its window to the front. The main window opens it. */
 export const openPageWindow = mainOnly("openPageWindow", openPageWindowHere);

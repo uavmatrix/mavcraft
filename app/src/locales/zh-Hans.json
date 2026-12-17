@@ -35,6 +35,8 @@
       "hud": "切换 HUD",
       "swap": "交换地图与视频",
       "fullscreen": "切换全屏",
+      "popFullscreen": "独立窗口：开关全屏",
+      "popLeave": "独立窗口：退出全屏",
       "palette": "命令面板",
       "views": "切换视图",
       "close": "关闭抽屉",
@@ -1602,7 +1604,9 @@
         "throttle": "油门",
         "yaw": "偏航",
         "mode": "模式"
-      }
+      },
+      "px4NotCalibrated": "在此完成校准之前，PX4 会忽略遥控器。",
+      "px4NoSticks": "在至少一个摇杆分配通道之前，PX4 会忽略遥控器。请在下方选择。"
     },
     "motors": {
       "title": "电机测试",
@@ -2904,6 +2908,7 @@
     "fw_armed": "飞行器已解锁。安装固件前请先上锁。",
     "armed": "飞行器已解锁时不可执行。请先上锁。",
     "view_only": "仅查看：此设备不会更改飞行器。请询问飞手。",
+    "drone_view_only": "仅查看：无人机所有者只允许这台电脑观看，不能控制。所有者可以在 UAVcast 的 地面站 › 直连 中授予完全访问权限。",
     "not_armed": "请先解锁飞行器（滑动解锁），然后起飞。",
     "waiting_for_position": "未解锁：飞行器尚无 GPS 位置，因此会拒绝任务。请等待其位置估计使用 GPS（模拟器启动后约需 40 秒）。",
     "no_mission": "未解锁：飞行器上没有任务。请先在 规划 中将任务写入飞行器。",
@@ -3309,6 +3314,8 @@
       "status": "状态",
       "saved": "已保存",
       "failed": "失败",
+      "empty": "空",
+      "emptyHelp": "飞行器列出了此日志，但其中还没有数据，因此没有可下载的内容。",
       "summary_one": "{{count}} 个日志 · {{size}}",
       "summary_other": "{{count}} 个日志 · {{size}}",
       "erase": "全部清除",
@@ -3703,7 +3710,8 @@
       "done": "已安装 {{what}}。飞控板已重启进入 ArduPilot；请通过 USB 连接。",
       "doneBootloader": "ArduPilot 引导程序已写入飞控板。正在查找它，以安装固件。",
       "failHelp": "没有任何数据丢失：请让飞控板再次进入 DFU 模式（插入时按住 BOOT），然后点击安装。",
-      "inavHelp": "INAV 官方发布版本，每个飞控目标一个，来自 github.com/iNavFlight/inav。已自动填入所连接飞控板的目标。安装前请先在 INAV Configurator 中备份其设置（CLI：diff all）：新版本可能会将其重置。",
+      "inavHelp": "INAV 官方发布版本，每个飞控目标一个，来自 github.com/iNavFlight/inav。安装前请先在 INAV Configurator 中备份其设置（CLI：diff all）：新版本可能会将其重置。",
+      "inavHelpBoard": "INAV 官方发布版本，每个飞控目标一个，来自 github.com/iNavFlight/inav。已自动填入所连接飞控板的目标。安装前请先在 INAV Configurator 中备份其设置（CLI：diff all）：新版本可能会将其重置。",
       "mspBoard": "已连接：{{fw}} {{version}}，目标 {{target}}",
       "mspRestartHelp": "通过链路让飞控板重启进入 DFU 模式，因此无需按住 BOOT。链路会断开；飞控板会以 DFU 设备的身份重新出现。",
       "mspRestart": "重启进入 DFU 模式",

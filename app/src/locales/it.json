@@ -35,6 +35,8 @@
       "hud": "Mostra/nascondi HUD",
       "swap": "Scambia mappa e video",
       "fullscreen": "Attiva o disattiva schermo intero",
+      "popFullscreen": "Finestra separata: schermo intero sì o no",
+      "popLeave": "Finestra separata: esci dallo schermo intero",
       "palette": "Palette dei comandi",
       "views": "Cambia vista",
       "close": "Chiudi pannello",
@@ -1642,7 +1644,9 @@
         "throttle": "Gas",
         "yaw": "Imbardata",
         "mode": "Modalità"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignora la radio finché non viene calibrata qui.",
+      "px4NoSticks": "PX4 ignora la radio finché almeno uno stick non ha un canale. Sceglili qui sotto."
     },
     "motors": {
       "title": "Test motori",
@@ -2950,6 +2954,7 @@
     "fw_armed": "Il veicolo è armato. Disarmalo prima di installare il firmware.",
     "armed": "Non mentre il veicolo è armato. Disarmalo prima.",
     "view_only": "Solo visualizzazione: questo dispositivo non modifica il veicolo. Chiedi al pilota.",
+    "drone_view_only": "Solo visione: il proprietario del drone consente a questo computer di guardare, non di controllare. Può dare l'accesso completo in UAVcast, in Stazioni di terra › Collegamento diretto.",
     "not_armed": "Arma prima il veicolo (scorri per armare), poi decolla.",
     "waiting_for_position": "Non armato: il veicolo non ha ancora una posizione GPS, quindi rifiuterebbe la missione. Attendi che la sua stima di posizione usi il GPS (un simulatore impiega circa 40 s dall'avvio).",
     "no_mission": "Non armato: il veicolo non contiene una missione. Scrivi prima il piano su di esso in Piano.",
@@ -3356,6 +3361,8 @@
       "status": "Stato",
       "saved": "Salvato",
       "failed": "Non riuscito",
+      "empty": "Vuoto",
+      "emptyHelp": "Il veicolo elenca questo log ma non contiene ancora dati, quindi non c’è nulla da scaricare.",
       "summary_one": "{{count}} registro · {{size}}",
       "summary_many": "{{count}} log · {{size}}",
       "summary_other": "{{count}} registri · {{size}}",
@@ -3754,7 +3761,8 @@
       "done": "Installato {{what}}. La scheda si è riavviata con ArduPilot; collegati via USB.",
       "doneBootloader": "Il bootloader ArduPilot è sulla scheda. Ora la cerco per installare il firmware.",
       "failHelp": "Non si perde nulla: rimetti la scheda in modalità DFU (tieni premuto BOOT mentre la colleghi) e premi Installa.",
-      "inavHelp": "Le build di rilascio ufficiali di INAV, una per ogni target di scheda, da github.com/iNavFlight/inav. Il target della scheda collegata viene inserito automaticamente. Prima salva le sue impostazioni in INAV Configurator (CLI: diff all): una nuova versione potrebbe ripristinarle.",
+      "inavHelp": "Le build di rilascio ufficiali di INAV, una per ogni target di scheda, da github.com/iNavFlight/inav. Prima salva le sue impostazioni in INAV Configurator (CLI: diff all): una nuova versione potrebbe ripristinarle.",
+      "inavHelpBoard": "Le build di rilascio ufficiali di INAV, una per ogni target di scheda, da github.com/iNavFlight/inav. Il target della scheda collegata viene inserito automaticamente. Prima salva le sue impostazioni in INAV Configurator (CLI: diff all): una nuova versione potrebbe ripristinarle.",
       "mspBoard": "Collegata: {{fw}} {{version}}, target {{target}}",
       "mspRestartHelp": "Riavvia la scheda in modalità DFU tramite il suo collegamento, così non serve tenere premuto BOOT. Il collegamento termina; la scheda torna come dispositivo DFU.",
       "mspRestart": "Riavvia in modalità DFU",

@@ -35,6 +35,8 @@
       "hud": "Toggle HUD",
       "swap": "Swap map and video",
       "fullscreen": "Full screen on or off",
+      "popFullscreen": "Pop-out window: full screen on or off",
+      "popLeave": "Pop-out window: leave full screen",
       "palette": "Command palette",
       "views": "Switch views",
       "close": "Close drawer",
@@ -1614,7 +1616,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignores the radio until it is calibrated here.",
+      "px4NoSticks": "PX4 ignores the radio until at least one stick has a channel. Pick them below."
     },
     "motors": {
       "title": "Motor test",
@@ -2919,6 +2923,7 @@
     "fw_armed": "The vehicle is armed. Disarm it before installing firmware.",
     "armed": "Not while the vehicle is armed. Disarm it first.",
     "view_only": "View only: this device doesn't change the vehicle. Ask the pilot.",
+    "drone_view_only": "View only: the drone's owner lets this computer watch, not control. They can give full access in UAVcast under Ground Control Stations › Direct link.",
     "not_armed": "Not armed, so nothing was sent. Use Arm and take off to arm it and take off in one slide.",
     "waiting_for_position": "Not armed: the vehicle has no GPS position yet, so it would refuse the mission. Wait until its position estimate uses GPS (a simulator needs about 40 s after it starts).",
     "no_mission": "Not armed: the vehicle holds no mission. Write the plan to it in Plan first.",
@@ -3324,6 +3329,8 @@
       "status": "Status",
       "saved": "Saved",
       "failed": "Failed",
+      "empty": "Empty",
+      "emptyHelp": "The vehicle lists this log but it holds no data yet, so there is nothing to download.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} logs · {{size}}",
       "erase": "Erase all",
@@ -3719,7 +3726,8 @@
       "done": "Installed {{what}}. The board restarted into ArduPilot; connect to it over USB.",
       "doneBootloader": "The ArduPilot bootloader is on the board. Looking for it now to install the firmware.",
       "failHelp": "Nothing is lost: put the board in DFU mode again (hold BOOT while plugging in) and press Install.",
-      "inavHelp": "INAV's own release builds, one per board target, from github.com/iNavFlight/inav. The connected board's target is filled in. Back up its settings in INAV Configurator first (CLI: diff all): a new version may reset them.",
+      "inavHelp": "INAV's own release builds, one per board target, from github.com/iNavFlight/inav. Back up its settings in INAV Configurator first (CLI: diff all): a new version may reset them.",
+      "inavHelpBoard": "INAV's own release builds, one per board target, from github.com/iNavFlight/inav. The connected board's target is filled in. Back up its settings in INAV Configurator first (CLI: diff all): a new version may reset them.",
       "mspBoard": "Connected: {{fw}} {{version}}, target {{target}}",
       "mspRestartHelp": "Restarts the board into DFU mode over its link, so you don't need to hold BOOT. The link ends; the board comes back as a DFU device.",
       "mspRestart": "Restart into DFU mode",

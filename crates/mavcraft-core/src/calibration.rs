@@ -107,6 +107,14 @@ impl RcChannelCal {
     }
 }
 
+/// PX4's RC_CHAN_CNT after a radio calibration: the receiver's channel count
+/// (RC_CHANNELS chancount), at least up to the highest calibrated channel, at
+/// most PX4's 18.
+pub fn px4_rc_chan_count(receiver: u8, channels: &[RcChannelCal]) -> u8 {
+    let highest = channels.iter().map(|c| c.ch).max().unwrap_or(0);
+    receiver.max(highest).min(18)
+}
+
 /// Number of motors for an ArduCopter FRAME_CLASS (for motor test buttons).
 pub fn motor_count(frame_class: u8) -> u8 {
     match frame_class {
@@ -488,7 +496,16 @@ impl Gcs {
         if let Some(bad) = channels.iter().find(|c| !c.is_valid()) {
             return Err(Error::Rejected(format!("channel {} range", bad.ch)));
         }
-        let values: Vec<(String, f64)> = channels.iter().flat_map(|c| c.params()).collect();
+        let mut values: Vec<(String, f64)> = channels.iter().flat_map(|c| c.params()).collect();
+        // PX4 takes RC input only once RC_CHAN_CNT (the channel count seen at
+        // calibration) is non-zero; a fresh vehicle has 0.
+        if self.firmware() == crate::autopilot::Firmware::Px4 && self.param("RC_CHAN_CNT").is_some()
+        {
+            let count = px4_rc_chan_count(self.telemetry().rc_count, channels);
+            if count > 0 {
+                values.push(("RC_CHAN_CNT".to_string(), count as f64));
+            }
+        }
         self.set_params(&values)?;
         Ok(channels.len())
     }
@@ -504,6 +521,21 @@ impl Gcs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn px4_channel_count() {
+        let ch = |ch| RcChannelCal {
+            ch,
+            min: 1000,
+            max: 2000,
+            trim: 1500,
+        };
+        assert_eq!(px4_rc_chan_count(8, &[ch(1), ch(4)]), 8);
+        // No RC_CHANNELS yet: the highest calibrated channel.
+        assert_eq!(px4_rc_chan_count(0, &[ch(1), ch(6)]), 6);
+        assert_eq!(px4_rc_chan_count(0, &[]), 0);
+        assert_eq!(px4_rc_chan_count(24, &[ch(1)]), 18);
+    }
 
     #[test]
     fn rc_validation() {
