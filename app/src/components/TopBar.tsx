@@ -77,9 +77,13 @@ export function TopBar() {
   const links = useFleet((f) => f.links);
   const onUavlink = s.connected && (isUavlink(s.linkUrl) || links.some(isUavlink));
   useEffect(() => watchUavlinks(onUavlink), [onUavlink]);
-  const uav = useUavLinkFor(s.connected && isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null);
-  const uavSum = s.connected && isUavlink(s.linkUrl) ? linkSummary(uav) : null;
-  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null), state: uavSum.text }) : s.linkUrl;
+  // With several links open, the chip names the one the shown vehicle is heard on,
+  // not the first one opened (which may be an idle UDP port).
+  const vehicleLink = useFleet((f) => (tel ? f.vehicles.find((v) => v.sysid === tel.sysid)?.link : undefined));
+  const linkUrl = (vehicleLink && links.includes(vehicleLink) ? vehicleLink : null) ?? s.linkUrl;
+  const uav = useUavLinkFor(s.connected && isUavlink(linkUrl) ? uavlinkId(linkUrl) : null);
+  const uavSum = s.connected && isUavlink(linkUrl) ? linkSummary(uav) : null;
+  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(linkUrl) ? uavlinkId(linkUrl) : null), state: uavSum.text }) : linkUrl;
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
@@ -197,7 +201,7 @@ export function TopBar() {
           <SharingChip />
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents" hidden={phone}>
-            <Chip shrink tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
+            <Chip shrink tone={linkTone} title={s.connected ? linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
               {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
               {s.connected && tel ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
             </Chip>
