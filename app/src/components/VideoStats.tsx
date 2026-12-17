@@ -11,6 +11,7 @@ import { hardwareDecoderName } from "../lib/videoSink";
 import { decoderInUseLabel, decoderInUseWhy } from "../lib/videoDecoder";
 import { useApp } from "../lib/store";
 import { setVideoStats } from "../lib/video";
+import { useVideoLabelSpot } from "./HudOverlay";
 import {
   codecLabel,
   codecShort,
@@ -53,9 +54,12 @@ export const VideoStats = memo(function VideoStats({ url, stats, compact = false
   const loss = mean(h, "lossPct", 3);
   const res = resolutionLabel(stats.width, stats.height);
   const sep = <span className="text-white/35">·</span>;
+  // On the main video: the telemetry strip, the cards and the HUD keep clear of the chip.
+  const spot = useVideoLabelSpot<HTMLDivElement>(label, "videoStats");
 
   return (
     <div
+      ref={spot}
       className="absolute start-2 bottom-2 flex flex-col items-start gap-1.5 pointer-events-auto num text-white"
       onContextMenu={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}

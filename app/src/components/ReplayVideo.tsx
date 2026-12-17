@@ -6,7 +6,7 @@ import { Minus, Plus } from "lucide-react";
 import type { HudMode } from "../lib/store";
 import { fmtClock, logsApi, replayPos, replayVideoStart, useLogs, type Recording } from "../lib/logs";
 import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
-import { Hud } from "./Hud";
+import { HudOverlay } from "./HudOverlay";
 
 /** The recording to show now: the one playing at the replay position, else the next. */
 export function useReplayRecording(): Recording | null {
@@ -72,9 +72,7 @@ export function ReplayVideo({ rec, hud, compact = false }: { rec: Recording; hud
         </div>
       )}
       {hud !== "off" && (
-        <div className="absolute inset-0 pointer-events-none">
-          <Hud mode={hud} transparent />
-        </div>
+        <HudOverlay mode={hud} />
       )}
       {!compact && (
         <div className="absolute start-2 bottom-2 flex items-center gap-1 rounded-sm bg-black/55 px-1 py-0.5 text-[10.5px] num text-white/80 opacity-0 group-hover:opacity-100 transition-opacity">

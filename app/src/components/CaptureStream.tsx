@@ -12,7 +12,7 @@ import { VideoStats } from "./VideoStats";
 import { SourceName } from "./SourceName";
 import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
-import { Hud } from "./Hud";
+import { HudOverlay, useVideoLabelSpot } from "./HudOverlay";
 import { setHudVideoSource } from "../lib/hudOutput";
 
 /** Seconds between attempts to open a device that is missing, busy or was unplugged. */
@@ -178,6 +178,8 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
   // The frame rate in a corner, unless the HUD is over the picture: there it
   // covered the HUD's battery line (Stream stats still show it).
   const showFps = playing && !compact && hud === "off";
+  // The Fly view's main video: the telemetry strip, cards and HUD keep clear of its name in the corner.
+  const labelSpot = useVideoLabelSpot<HTMLDivElement>(label);
   return (
     <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       <video
@@ -198,16 +200,14 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
         </div>
       )}
       {hud !== "off" && (
-        <div className="absolute inset-0 pointer-events-none">
-          <Hud mode={hud} transparent />
-        </div>
+        <HudOverlay mode={hud} />
       )}
       {playing && <TapAim url={url} />}
       {statsOn && stats ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
         (showFps || label) && (
-          <div className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">
+          <div ref={labelSpot} className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">
             {label && <SourceName url={url} className="text-white/90" />}
             {showFps && <span className="num shrink-0">{fps} fps</span>}
           </div>

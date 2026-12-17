@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
+import { HudBox } from "../components/HudOverlay";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
 import { LeakBanner } from "../components/LeakBanner";
@@ -255,7 +256,7 @@ export function FlyView() {
           <PlacementScope.Provider value={videoAt === "main"}>
             {/* Right-click on the small video opens the panel's menu (a live stream's own menu comes first). */}
             <div className="absolute inset-0" {...(videoAt === "main" ? swipeHandlers : { onContextMenu: openVideoMenu })}>
-              {video(videoAt === "panel")}
+              <MainHudBox on={videoAt === "main"}>{video(videoAt === "panel")}</MainHudBox>
             </div>
           </PlacementScope.Provider>,
           videoHost,
@@ -344,6 +345,12 @@ function HudInPlace() {
       </div>
     </div>
   );
+}
+
+/** Over the main video, the HUD goes where nothing floating covers it, as when it is the main view. */
+function MainHudBox({ on, children }: { on: boolean; children: React.ReactNode }) {
+  const area = useHudArea();
+  return <HudBox.Provider value={on ? area : null}>{children}</HudBox.Provider>;
 }
 
 /** The HUD's design size (lib/hudLayout.ts hudScale): it scales to fit the smaller of the two. */
