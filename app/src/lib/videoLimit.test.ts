@@ -7,7 +7,8 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel: a
 vi.mock("@tauri-apps/api/event", () => ({ emit: async (_e: string, p: unknown) => void emitted.push(p) }));
 
 import { useApp } from "./store";
-import { addVideoTile, coreStreamLimit, dockVideo, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING } from "./video";
+import { core } from "./core";
+import { addVideoTile, coreStreamLimit, detectVideo, dockVideo, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING } from "./video";
 
 const tiles = () => useApp.getState().settings.videoTiles.map((t) => t.url);
 
@@ -99,6 +100,28 @@ describe("a lowered limit", () => {
     // New streams wait until enough are closed.
     expect(addVideoTile("rtsp://e")).toBe(false);
     useApp.getState().setSettings({ videoTiles: [] } as never);
+    expect(coreStreamLimit()).toBe(2);
+  });
+});
+
+describe("auto-start after connecting", () => {
+  it("doesn't start a stream into the empty panel when the cards fill the limit", async () => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    useApp.getState().setSettings({
+      videoAuto: true,
+      videoAutoStart: false,
+      videoUrl: "",
+      videoTiles: [
+        { url: "rtsp://b", x: 12, y: 12, w: 360 },
+        { url: "rtsp://c", x: 12, y: 230, w: 360 },
+      ],
+      minimized: [],
+      videoMaxStreams: 2,
+    } as never);
+    useApp.setState({ detached: [], videoSources: [] } as never);
+    (core as { videoDetect?: unknown }).videoDetect = async () => [{ url: "rtsp://z", kind: "rtsp", from: null }];
+    await detectVideo(true);
+    expect(useApp.getState().settings.videoAutoStart).toBe(false);
     expect(coreStreamLimit()).toBe(2);
   });
 });

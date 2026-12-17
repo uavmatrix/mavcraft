@@ -57,7 +57,7 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
     const st = useApp.getState();
     st.set({ videoSources: found });
     // Only video from the vehicle starts by itself: never a laptop's webcam.
-    if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto) {
+    if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto && roomForStream(net[0].url)) {
       showVideo(net[0].url);
       st.toast("ok", i18n.t("video.autoFound", { url: net[0].url }));
     }
