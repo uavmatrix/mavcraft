@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VERTICAL, anchorRect, belowCards, clampInto, freeSpot, hits, nearestFree, solve, type Rect } from "./placement";
+import { VERTICAL, anchorRect, belowCards, clearArea, clampInto, freeSpot, hits, nearestFree, solve, type Rect } from "./placement";
 
 // A 1200 x 700 Fly view (log strip already taken off).
 const view = { w: 1200, h: 700 };
@@ -155,5 +155,34 @@ describe("belowCards", () => {
     const cards = [{ x: 400, y: 8, w: 200, h: 34 }, { x: 300, y: 50, w: 400, h: 302 }];
     expect(belowCards(cards, 1000, 360, 300, 30, 8)).toBe(8);
     expect(belowCards(cards, 1000, 800, 300, 30, 8)).toBe(360);
+  });
+});
+
+describe("clearArea", () => {
+  const view = { w: 1350, h: 680 };
+  it("is the whole view with nothing over it", () => {
+    expect(clearArea([], view, 560, 360)).toEqual({ x: 0, y: 0, w: 1350, h: 680 });
+  });
+  it("steps past a card in the top left corner and a strip along the bottom", () => {
+    const map = { x: 10, y: 10, w: 380, h: 250 };
+    const strip = { x: 10, y: 625, w: 512, h: 45 };
+    const r = clearArea([map, strip], view, 560, 360);
+    expect([map, strip].some((c) => hits(r, c))).toBe(false);
+    // Beside the card, above the strip: still most of the view's height.
+    expect(r).toEqual({ x: 398, y: 0, w: 952, h: 617 });
+  });
+  it("keeps clear of the corner buttons along the top", () => {
+    const buttons = { x: 1130, y: 10, w: 210, h: 30 };
+    const r = clearArea([buttons], view, 560, 360);
+    expect(hits(r, buttons)).toBe(false);
+    // Under them, full width: nearly as big as beside them, and not cut short on the right.
+    expect(r).toEqual({ x: 0, y: 48, w: 1350, h: 632 });
+  });
+  it("gives up when the clear part would be too small to read", () => {
+    const cards = [
+      { x: 0, y: 0, w: 600, h: 680 },
+      { x: 760, y: 0, w: 590, h: 680 },
+    ];
+    expect(clearArea(cards, view, 560, 360)).toEqual({ x: 0, y: 0, w: 1350, h: 680 });
   });
 });
