@@ -160,6 +160,27 @@ export const initialState = (): AlertState => ({
   last: {},
 });
 
+/**
+ * The alert state for `sysid` when it becomes the active vehicle. A drone
+ * seen before keeps what was already said about it (battery low, GPS lost,
+ * weak link), so switching between drones doesn't repeat those alerts; only
+ * its mode and arming start fresh, so a change made while another drone was
+ * active isn't announced as news. A new drone starts from scratch. Keeps the
+ * states in `states` (at most 64 drones).
+ */
+export function stateForVehicle(states: Map<number, AlertState>, sysid: number): AlertState {
+  let s = states.get(sysid);
+  if (!s) {
+    s = initialState();
+    if (states.size >= 64) states.delete(states.keys().next().value as number);
+    states.set(sysid, s);
+  } else {
+    s.mode = "";
+    s.armed = null;
+  }
+  return s;
+}
+
 /** Critical alerts repeat this often while they last, ms. */
 export const REPEAT_CRIT_MS = 30_000;
 

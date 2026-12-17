@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALERT_DEFAULTS, batteryLevel, evaluate, initialState, type AlertPrefs } from "./alerts";
+import { ALERT_DEFAULTS, batteryLevel, evaluate, initialState, stateForVehicle, type AlertPrefs, type AlertState } from "./alerts";
 import type { Telemetry } from "./core";
 import { UNIT_PRESETS } from "./units";
 
@@ -32,6 +32,28 @@ function run(steps: Partial<Telemetry>[], p: AlertPrefs = P, u = M, dt = 200) {
 }
 
 describe("alerts", () => {
+  it("doesn't repeat a drone's battery warning each time it becomes active again", () => {
+    const states = new Map<number, AlertState>();
+    const low = { battery_remaining: 20 };
+    const keys: string[] = [];
+    let now = 0;
+    // Drone 1 and 2 both low; the pilot switches 1 → 2 → 1 → 2.
+    for (const sysid of [1, 2, 1, 2]) {
+      const s = stateForVehicle(states, sysid);
+      for (let i = 0; i < 3; i++) for (const a of evaluate(s, { ...base, ...low, sysid }, P, (now += 200), M)) keys.push(`${sysid}:${a.key}`);
+    }
+    expect(keys).toEqual(["1:batteryLowPct", "2:batteryLowPct"]);
+    // A step to critical while another drone was active is still news.
+    const s1 = stateForVehicle(states, 1);
+    expect(evaluate(s1, { ...base, sysid: 1, battery_remaining: 10 }, P, (now += 200), M).map((a) => a.key)).toEqual(["batteryCritPct"]);
+  });
+  it("doesn't announce a mode or arming change made while another drone was active", () => {
+    const states = new Map<number, AlertState>();
+    evaluate(stateForVehicle(states, 1), { ...base }, P, 0, M);
+    evaluate(stateForVehicle(states, 2), { ...base, sysid: 2 }, P, 200, M);
+    const back = evaluate(stateForVehicle(states, 1), { ...base, mode: "RTL", armed: true }, P, 400, M);
+    expect(back).toEqual([]);
+  });
   it("warns once when the cells drift apart, again only after they come back", () => {
     const wide = { has_cells: true, battery_cell_spread: 0.35 };
     const ok = { has_cells: true, battery_cell_spread: 0.05 };
