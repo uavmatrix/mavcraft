@@ -34,6 +34,7 @@ import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
 import { save3d, saved3d, viewKey } from "../../lib/flyMapView";
+import { useBlocker } from "../../lib/placement";
 
 /** A click on a vehicle or traffic icon on the 3D Fly map; true when used. */
 function pickThing(what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean): boolean {
@@ -75,6 +76,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
   const el = useRef<HTMLDivElement>(null);
   const credits = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Scene3D | null>(null);
+  // Gadgets, video tiles and other cards keep clear of the compass, zoom and tilt, as of the 2D map's buttons.
+  const buttons = useRef<HTMLDivElement>(null);
+  useBlocker("map3dButtons", buttons);
   const [failed, setFailed] = useState(false);
   const [problem, setProblem] = useState<SourceProblem>(null);
   const [cam, setCam] = useState({ heading: 0, pitch: -0.7 });
@@ -411,7 +415,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         </button>
       )}
       {/* Compass, zoom and tilt, right side under the top buttons (the 2D/3D chip folds into the top bar on Fly). */}
-      <div className={`absolute end-2.5 ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
+      <div ref={buttons} className={`absolute end-2.5 ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
         <button
           className="w-[46px] h-[46px] rounded-full bg-panel/85 border border-line grid place-items-center hover:border-primary"
           title={t("map3d.north")}
