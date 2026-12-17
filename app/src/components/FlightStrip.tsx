@@ -26,6 +26,7 @@ import { releaseParachute, parachuteShown, parachuteTarget } from "../lib/parach
 import { SlideToConfirm } from "./SlideToConfirm";
 import { deliveryShown } from "../lib/deliveryFly";
 import { DeliveryFlyPanel } from "./DeliveryFly";
+import { modeLabelOf } from "../lib/modeLabel";
 
 /** What a control sees: the vehicles it would command (never empty). */
 export interface StripCtx {
@@ -342,7 +343,7 @@ function SpeedPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
         </button>
       </div>
       {notNow.length > 0 && (
-        <span className="text-[11px] text-warn">{t("speed.modeHint", { mode: t(`mode.${notNow[0].mode}`, { defaultValue: notNow[0].mode }) })}</span>
+        <span className="text-[11px] text-warn">{t("speed.modeHint", { mode: modeLabelOf(notNow[0].mode, notNow[0].sysid) })}</span>
       )}
       <button className="btn btn-primary h-7" disabled={!armed.length || !validSpeed(ms)} onClick={() => void go()}>
         {t("flightStrip.speedApply", { speed: `${val} ${unit}` })}

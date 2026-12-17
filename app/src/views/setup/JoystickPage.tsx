@@ -42,6 +42,7 @@ import { definePrefs } from "../../lib/prefs";
 import { detectDrawing, JOY_VIEWS, type JoyView } from "../../lib/joystickLayout";
 import { ActionParams, ActionSelect, ButtonsSource, NumInput, PctInput, uniq, useCalibration, useFrame, useJoyLive, type LiveApi } from "./joystick/shared";
 import { ControllerView } from "./joystick/ControllerView";
+import { modeLabelOf } from "../../lib/modeLabel";
 import { useFlightModes } from "../../lib/flightModes";
 
 /** The drawing someone picked for a device, by device key; absent means the one that fits it. */
@@ -783,7 +784,7 @@ function OutputSettings({ profile, update, deviceKey, connected }: { profile: Pr
           {!modes.some((m) => m.name === profile.loss_mode) && profile.loss_mode && <option value={profile.loss_mode}>{profile.loss_mode}</option>}
           {modes.map((m) => (
             <option key={m.name} value={m.name}>
-              {t(`mode.${m.name}`, { defaultValue: m.name })}
+              {modeLabelOf(m.name)}
             </option>
           ))}
         </select>,

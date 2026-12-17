@@ -116,3 +116,11 @@ describe("label placement", () => {
     expect(placed.get(1)).toMatchObject({ spot: "above", hidden: false, compact: false });
   });
 });
+
+describe("vehicle label mode", () => {
+  it("names a sub's ALT_HOLD Depth hold", () => {
+    const sub = { ...v, mode: "ALT_HOLD", firmware: "ardupilot", class: "sub" } as const;
+    expect(labelParts(sub, ["mode"], t)[0].text).toBe("Depth hold");
+    expect(labelParts({ ...v, mode: "ALT_HOLD" }, ["mode"], t)[0].text).toBe("Alt hold");
+  });
+});

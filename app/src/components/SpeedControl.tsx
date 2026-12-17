@@ -8,6 +8,7 @@ import { speedLabelKey, speedNow, speedTakesEffect } from "../lib/speed";
 import { changeSpeed, useSpeedUi } from "../lib/speedControl";
 import { useApp } from "../lib/store";
 import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
+import { modeLabelOf } from "../lib/modeLabel";
 
 /** Step of − and + in the shown unit. */
 const STEP: Record<string, number> = { "m/s": 1, "km/h": 5, mph: 2, kn: 2 };
@@ -90,7 +91,7 @@ export function SpeedControl({ autoFocus = false, onSent }: { autoFocus?: boolea
         </button>
       </div>
       {why && <div className="text-[10.5px] text-dim">{why}</div>}
-      {!why && !speedTakesEffect(modes, mode) && <div className="text-[10.5px] text-warn">{t("speed.modeHint", { mode: t(`mode.${mode}`, { defaultValue: mode }) })}</div>}
+      {!why && !speedTakesEffect(modes, mode) && <div className="text-[10.5px] text-warn">{t("speed.modeHint", { mode: modeLabelOf(mode ?? "") })}</div>}
     </div>
   );
 }

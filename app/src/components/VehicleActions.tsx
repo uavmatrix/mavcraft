@@ -16,6 +16,7 @@ import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
+import { modeLabelOf } from "../lib/modeLabel";
 import { useFlightModes } from "../lib/flightModes";
 import { flightButtons } from "../lib/vehicleButtons";
 import { armsAndTakesOffInOneStep, interlock } from "../lib/heli";
@@ -59,7 +60,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const off = (has: unknown) => disabled || !cmds?.supported || !has;
   // No takeoff on a rover, boat or sub; Land and Return named by what they do there (Hold, Surface).
   const fb = flightButtons(s.profile);
-  const modeName = (m: string) => t(`mode.${m}`, { defaultValue: m });
+  const modeName = (m: string) => modeLabelOf(m);
   // Mission takes the full row when the buttons would otherwise leave a gap (a rover: mission, Return, Hold).
   const missionCls = !fb.takeoff && fb.land ? "btn col-span-2" : "btn";
   // A traditional helicopter arms with the RC motor interlock off and runs the rotor up on that switch:
@@ -166,7 +167,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       </Fold>
       {/* Flight modes are a flight control, not a setting: open by default
           like Actions, so changing mode never needs an extra tap to unfold. */}
-      <Fold id="modes" defaultOpen title={t("actions.modes")} summary={tel?.mode ? t(`mode.${tel.mode}`, { defaultValue: tel.mode }) : undefined}>
+      <Fold id="modes" defaultOpen title={t("actions.modes")} summary={tel?.mode ? modeLabelOf(tel.mode) : undefined}>
       {modes.length === 0 && <p className="px-3 text-xs text-dim">{t(s.vehicleSeen && s.profile && !cmds?.supported ? "actions.unsupported" : "actions.noModes")}</p>}
       {compact && modes.length > 0 && (
         <div className="px-3 pb-1.5">
@@ -182,7 +183,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             {!modes.some((m) => m.name === tel?.mode) && <option value={tel?.mode ?? ""}>{tel?.mode ?? "—"}</option>}
             {modes.map((m) => (
               <option key={m.name} value={m.name}>
-                {t(`mode.${m.name}`, { defaultValue: m.name })}
+                {modeLabelOf(m.name)}
               </option>
             ))}
           </select>
@@ -196,7 +197,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             onClick={() => tel?.mode !== m.name && void changeMode(m.name)}
             className={`h-6 rounded-[5px] text-[11px] font-medium border ${tel?.mode === m.name ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-110"}`}
           >
-            {t(`mode.${m.name}`, { defaultValue: m.name })}
+            {modeLabelOf(m.name)}
           </button>
         ))}
       </div>

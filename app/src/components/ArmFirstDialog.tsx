@@ -13,6 +13,7 @@ import { useApp } from "../lib/store";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { modeLabelOf } from "../lib/modeLabel";
 import { armsAndTakesOffInOneStep } from "../lib/heli";
 import { NumField } from "./settings/NumField";
 
@@ -63,7 +64,7 @@ export function ArmFirstDialog() {
   }, [ask]);
 
   if (!ask) return null;
-  const mode = ask.mode ? t(`mode.${ask.mode}`, { defaultValue: ask.mode }) : "";
+  const mode = ask.mode ? modeLabelOf(ask.mode, ask.sysid) : "";
   const name = vehicleName(ask.sysid);
   const vars = { mode, name, alt: ask.alt };
   const body = ask.mode ? `armFirst.body.${ask.intent}Mode` : `armFirst.body.${ask.intent}`;

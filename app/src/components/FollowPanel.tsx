@@ -26,6 +26,7 @@ import { useApp } from "../lib/store";
 import { linkLabel } from "../lib/linkLabel";
 import { Dial } from "./TrackerDial";
 import { openSetup } from "../views/SetupView";
+import { modeLabelOf } from "../lib/modeLabel";
 
 const PLACEMENTS: Placement[] = ["above", "behind", "left", "right"];
 
@@ -275,14 +276,14 @@ function FollowPopover({ sysid, x, y }: { sysid: number; x: number; y: number })
         : !flying
           ? t("follow.why.notFlying")
           : null;
-  const hold = v.commands.hold ? t(`mode.${v.commands.hold}`, { defaultValue: v.commands.hold }) : null;
+  const hold = v.commands.hold ? modeLabelOf(v.commands.hold, sysid) : null;
 
   const start = async () => {
     if (!how) return;
     setBusy(true);
     setErr(null);
     try {
-      if (await startFollowing(sysid, vehicleName(sysid), t(`mode.${how.mode}`, { defaultValue: how.mode }), v.armed)) close();
+      if (await startFollowing(sysid, vehicleName(sysid), modeLabelOf(how.mode, sysid), v.armed)) close();
     } catch (e) {
       setErr(errorText(e, t));
     } finally {
@@ -291,7 +292,7 @@ function FollowPopover({ sysid, x, y }: { sysid: number; x: number; y: number })
   };
 
   return (
-    <Popover x={x} y={y} onClose={close} title={t("follow.popTitle", { name: vehicleName(sysid) })} sub={mine && follow.distance !== null ? t("follow.fromYou", { d: Math.round(follow.distance) }) : how ? t("follow.popSub", { mode: t(`mode.${how.mode}`, { defaultValue: how.mode }) }) : undefined}>
+    <Popover x={x} y={y} onClose={close} title={t("follow.popTitle", { name: vehicleName(sysid) })} sub={mine && follow.distance !== null ? t("follow.fromYou", { d: Math.round(follow.distance) }) : how ? t("follow.popSub", { mode: modeLabelOf(how.mode, sysid) }) : undefined}>
       <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-dim mb-1.5">{t("follow.position")}</div>
       {circles ? (
         <div className="text-[11.5px] text-muted mb-2">{t("follow.circles")}</div>

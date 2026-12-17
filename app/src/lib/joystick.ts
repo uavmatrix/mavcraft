@@ -13,6 +13,7 @@ import { errorText } from "./actions";
 import { useApp } from "./store";
 import { paramValue } from "./paramNames";
 import { useFleet, vehicleName } from "./fleet";
+import { modeLabelOf } from "./modeLabel";
 
 export const CHANNELS = 18;
 
@@ -471,7 +472,7 @@ export function actionLabel(a: Action): string {
   const base = t(`joystick.action.${a.type}`);
   switch (a.type) {
     case "mode":
-      return `${base} ${t(`mode.${a.mode}`, { defaultValue: a.mode })}`;
+      return `${base} ${modeLabelOf(a.mode)}`;
     case "relay":
       // Stored 0-based (the command's instance), shown 1-based like RELAY1.
       return `${base} ${a.relay + 1} ${a.on ? t("joystick.on") : t("joystick.off")}`;

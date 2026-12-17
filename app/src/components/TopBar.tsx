@@ -33,6 +33,7 @@ import { useFlightModes } from "../lib/flightModes";
 import { showsModeChip, useFlight } from "../lib/flight";
 import type { FlightPhase } from "../lib/core";
 import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
+import { modeLabelOf } from "../lib/modeLabel";
 import { linkName } from "../lib/linkNames";
 
 function Chip({ tone = "ok", children, title, onClick, shrink }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void; shrink?: boolean }) {
@@ -415,11 +416,11 @@ function JoyChip() {
   // Named whenever there is more than one vehicle to drive.
   const name = st.enabled && st.vehicle && fleetShown ? vehicleName(st.vehicle) : null;
   const why = waiting ? joyWaitText(waiting, st.vehicle) : "";
-  const modeName = ignored ? t(`mode.${ignored.mode}`, { defaultValue: ignored.mode }) : "";
+  const modeName = ignored ? modeLabelOf(ignored.mode) : "";
   const ignoredText = ignored
     ? `${t(ignored.nudge ? "joystick.ignored.nudge" : "joystick.ignored.text", { mode: modeName })} ${
         ignored.use.length
-          ? t("joystick.ignored.useModes", { modes: ignored.use.map((m) => t(`mode.${m}`, { defaultValue: m })).join(", ") })
+          ? t("joystick.ignored.useModes", { modes: ignored.use.map((m) => modeLabelOf(m)).join(", ") })
           : t("joystick.ignored.useManual")
       }`
     : "";
@@ -468,7 +469,7 @@ function JoyChip() {
                     void changeMode(m);
                   }}
                 >
-                  {t("joystick.ignored.switchTo", { mode: t(`mode.${m}`, { defaultValue: m }) })}
+                  {t("joystick.ignored.switchTo", { mode: modeLabelOf(m) })}
                 </button>
               ))}
             </div>
@@ -571,7 +572,7 @@ function ModePicker({ mode }: { mode: string }) {
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
-  const label = (m: string) => t(`mode.${m}`, { defaultValue: m });
+  const label = (m: string) => modeLabelOf(m);
   return (
     <div ref={box} className="relative">
       <button

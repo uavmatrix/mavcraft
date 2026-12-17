@@ -69,6 +69,7 @@ import { FormationOverlay } from "./FormationPanel";
 import { formationOf, formationWingmen, openFormation, useFormation } from "../lib/formation";
 import { firmwareKey } from "../lib/acfly";
 import { linkLabel } from "../lib/linkLabel";
+import { modeLabelOf } from "../lib/modeLabel";
 
 /** Translate a plan message; mode names in it are shown by their labels. */
 export function useMsg() {
@@ -275,7 +276,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
               {v.active && <Crown size={11} className="text-primary" />}
             </div>
             <div className="text-[10.5px] text-dim num truncate">
-              {t("fleet.menuSub", { sysid, firmware: t(`firmware.${firmwareKey(v.firmware, v.flavor)}`), mode: t(`mode.${v.mode}`, { defaultValue: v.mode }) })}
+              {t("fleet.menuSub", { sysid, firmware: t(`firmware.${firmwareKey(v.firmware, v.flavor)}`), mode: modeLabelOf(v.mode, v.sysid) })}
             </div>
             <div className="text-[10px] text-dim num truncate" title={v.link}>
               {linkLabel(v.link)}
@@ -418,7 +419,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
           </div>
         )}
         <Sep />
-        <Item icon={<Play size={13} />} label={t("fleet.menu.mode")} hint={t(`mode.${v.mode}`, { defaultValue: v.mode })} chevron open={sub === "mode"} onClick={() => setSub(sub === "mode" ? null : "mode")} />
+        <Item icon={<Play size={13} />} label={t("fleet.menu.mode")} hint={modeLabelOf(v.mode, v.sysid)} chevron open={sub === "mode"} onClick={() => setSub(sub === "mode" ? null : "mode")} />
         {sub === "mode" && (
           <div className="ps-8 pe-2 pb-1 max-h-[200px] overflow-y-auto">
             {modes.length === 0 && <div className="text-[11px] text-dim px-1.5 py-1">{t("fleet.noModes")}</div>}
@@ -430,7 +431,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
                 onClick={() => act("mode", { mode: m })}
               >
                 <span className="w-3">{m === v.mode && <Check size={12} />}</span>
-                {t(`mode.${m}`, { defaultValue: m })}
+                {modeLabelOf(m, v.sysid)}
               </button>
             ))}
           </div>
@@ -728,9 +729,9 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   );
 }
 
-function rowState(v: { armed: boolean; airborne: boolean; mode: string; alt_rel: number } | undefined, t: TFunction) {
+function rowState(v: { sysid: number; armed: boolean; airborne: boolean; mode: string; alt_rel: number } | undefined, t: TFunction) {
   if (!v) return "";
-  const m = t(`mode.${v.mode}`, { defaultValue: v.mode });
+  const m = modeLabelOf(v.mode, v.sysid);
   if (v.airborne) return `${m} · ${v.alt_rel.toFixed(0)} m`;
   return `${m} · ${t(v.armed ? "fleet.armedShort" : "fleet.disarmedShort")}`;
 }

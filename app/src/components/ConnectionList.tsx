@@ -25,6 +25,7 @@ import type { HighLatencyLink } from "../lib/core";
 import { firmwareKey } from "../lib/acfly";
 import { openClash } from "./LinkClashPrompt";
 import { useAnchoredMenu } from "./useAnchoredMenu";
+import { modeLabelOf } from "../lib/modeLabel";
 
 type Tone = "ok" | "warn" | "bad";
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
@@ -262,7 +263,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
               {title}
             </span>
             {on.some((v) => v.armed) && <span className="text-[9px] leading-none px-1 py-[2px] rounded-sm bg-bad text-white font-bold tracking-wide shrink-0">{t("fleet.armedShort")}</span>}
-            {lead && <span className="text-[11px] font-normal text-muted truncate">{t(`mode.${lead.mode}`, { defaultValue: lead.mode })}</span>}
+            {lead && <span className="text-[11px] font-normal text-muted truncate">{modeLabelOf(lead.mode, lead.sysid)}</span>}
             {lead && lead.battery_remaining >= 0 && (
               <span className={`ms-auto ps-1 num text-[11px] font-normal shrink-0 ${lead.battery_remaining < 30 ? "text-bad" : lead.battery_remaining < 50 ? "text-warn" : "text-muted"}`}>{lead.battery_remaining}%</span>
             )}

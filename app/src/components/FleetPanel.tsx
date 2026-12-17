@@ -38,6 +38,7 @@ import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 import { FLEET_PAGE, openPageWindow } from "../lib/pageWindows";
 import { isMobile } from "../lib/platform";
 import { setMinimized } from "../lib/video";
+import { modeLabelOf } from "../lib/modeLabel";
 
 export function HealthDot({ v, size = 7 }: { v: Pick<FleetVehicle, "health" | "age_ms">; size?: number }) {
   const { t } = useTranslation();
@@ -226,7 +227,7 @@ function VehicleRow({ v, selected, switching }: { v: FleetVehicle; selected: boo
           {switching && <span className="text-[10px] text-dim animate-pulse">{t("fleet.switching")}</span>}
         </div>
         <div className="text-[10.5px] text-dim num truncate">
-          {t(`mode.${v.mode}`, { defaultValue: v.mode })}
+          {modeLabelOf(v.mode, v.sysid)}
           {v.airborne && ` · ${v.alt_rel.toFixed(0)} m`}
           {fromYou ? ` · ${fromYou}` : v.has_home && v.dist_to_home > 5 && ` · ${fmtShort(v.dist_to_home)}`}
           {lost && ` · ${t("fleet.lostFor", { s: Math.round(v.age_ms / 1000) })}`}

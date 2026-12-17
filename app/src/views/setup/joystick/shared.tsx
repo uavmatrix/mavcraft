@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { inTauri } from "../../../lib/core";
 import { useApp } from "../../../lib/store";
 import { ACTION_TYPES, captureTravel, defaultAction, finishCal, joy, type Action, type AxisCal, type JoyLive, type Profile, type Source } from "../../../lib/joystick";
+import { modeLabelOf } from "../../../lib/modeLabel";
 import { useFlightModes } from "../../../lib/flightModes";
 
 export type Frame = (l: JoyLive) => void;
@@ -164,7 +165,7 @@ export function ActionParams({ action: a, onChange }: { action: Action; onChange
           {!modes.some((m) => m.name === a.mode) && <option value={a.mode}>{a.mode || "—"}</option>}
           {modes.map((m) => (
             <option key={m.name} value={m.name}>
-              {t(`mode.${m.name}`, { defaultValue: m.name })}
+              {modeLabelOf(m.name)}
             </option>
           ))}
         </select>
