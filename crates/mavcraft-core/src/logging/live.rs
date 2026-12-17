@@ -497,11 +497,9 @@ mod tests {
         assert_ne!(first, second);
         live.on_armed(true);
         live.on_armed(false);
-        let log = crate::review::ReviewLog::from_bytes(
-            second.clone(),
-            std::fs::read(&second).unwrap(),
-        )
-        .unwrap();
+        let log =
+            crate::review::ReviewLog::from_bytes(second.clone(), std::fs::read(&second).unwrap())
+                .unwrap();
         assert_eq!(log.info().firmware, "ArduCopter V4.6.2 (abc)");
         assert_eq!(log.params(), vec![("WPNAV_SPD".to_string(), 750.0)]);
         // A closed link forgets them: another vehicle may come next.
