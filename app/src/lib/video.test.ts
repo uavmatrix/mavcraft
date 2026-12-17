@@ -49,7 +49,7 @@ describe("new cameras while a stream plays", () => {
   });
 
   it("respects the stream limit", async () => {
-    useApp.getState().setSettings({ videoTiles: [{ url: "rtsp://t1", x: 0, y: 0, w: 360 }, { url: "rtsp://t2", x: 0, y: 0, w: 360 }] } as never);
+    useApp.getState().setSettings({ videoMaxStreams: 3, videoTiles: [{ url: "rtsp://t1", x: 0, y: 0, w: 360 }, { url: "rtsp://t2", x: 0, y: 0, w: 360 }] } as never);
     detect.mockResolvedValue([cam("rtsp://main"), cam("rtsp://t1"), cam("rtsp://t2"), cam("rtsp://third")]);
     await detectVideo(false);
     expect(useApp.getState().settings.videoTiles.map((t) => t.url)).toEqual(["rtsp://t1", "rtsp://t2"]);

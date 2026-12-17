@@ -5,12 +5,12 @@
 // (remembered for the next video window), F or a double-click toggles full screen.
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleDot, Eye, EyeOff, Maximize, Square } from "lucide-react";
+import { CircleDot, Eye, EyeOff, Maximize, PictureInPicture2, Square } from "lucide-react";
 import { useApp } from "../lib/store";
 import { inTauri } from "../lib/core";
 import { startFleetBridge } from "../lib/fleet";
 import { watchUavlinks } from "../lib/uavlink";
-import { canRecord, setVideoWindowHud, toggleRecording, videoWindowHasHud } from "../lib/video";
+import { canRecord, DOCK_REFUSED, dockVideo, setVideoWindowHud, toggleRecording, videoWindowHasHud } from "../lib/video";
 import { VideoView } from "./VideoView";
 import { useWindowTitle, VideoTitle } from "./VideoTitle";
 import { PopoutShell, toggleFullscreen } from "./WindowShell";
@@ -29,6 +29,21 @@ export function DetachedVideo({ url }: { url: string }) {
     watchUavlinks(true, true);
     return () => watchUavlinks(false);
   }, []);
+  // "Put in main window" refused there (it is full): say so here, where it was clicked.
+  useEffect(() => {
+    if (!inTauri) return;
+    let off: (() => void) | undefined;
+    let gone = false;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen<{ url: string; n: number }>(DOCK_REFUSED, (e) => {
+        if (e.payload.url === url) useApp.getState().toast("warn", t("video.maxStreams", { n: e.payload.n }));
+      }).then((u) => (gone ? u() : (off = u))),
+    );
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, [url, t]);
   // The window's own title follows the stream's name ("DF3 · Camera 1"), for the taskbar.
   useWindowTitle(url);
 
@@ -59,6 +74,9 @@ export function DetachedVideo({ url }: { url: string }) {
           onClick={() => setHudOn(!hudOn)}
         >
           {hudOn ? <Eye size={13} /> : <EyeOff size={13} />}
+        </button>
+        <button className={btn} title={t("video.dock")} onClick={() => void dockVideo(url)}>
+          <PictureInPicture2 size={13} />
         </button>
         <button className={btn} title={t("video.fullscreen")} onClick={() => void toggleFullscreen()}>
           <Maximize size={13} />

@@ -1741,8 +1741,24 @@ async fn camera_mode(
 
 // ------------------------------------------------------------------ video
 
-/// Most streams running at once.
-const MAX_STREAMS: usize = 3;
+/// Most streams running at once in the main window until the UI says
+/// otherwise (its "Most streams at once" setting, sent with each start).
+/// Pop-out windows have no limit: each holds the streams the user opened there.
+const DEFAULT_MAX_STREAMS: usize = 6;
+/// The highest limit the UI may set: each stream is its own decoder.
+const STREAMS_CEILING: usize = 12;
+/// The main window's limit now.
+static MAX_STREAMS: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(DEFAULT_MAX_STREAMS);
+
+fn max_streams() -> usize {
+    MAX_STREAMS.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// The limit for a value from the UI, kept within 1..=STREAMS_CEILING.
+fn clamp_max_streams(n: usize) -> usize {
+    n.clamp(1, STREAMS_CEILING)
+}
 
 /// One running stream: its task and the state recording needs.
 struct Stream {
@@ -1759,11 +1775,11 @@ struct Stream {
     channel: Channel<InvokeResponseBody>,
 }
 
-/// How long more than [`MAX_STREAMS`] may run before the oldest is stopped.
-/// A view that moves (a stream popped out to its own window, a swap) starts
-/// the stream in its new place before the old place lets go of it, so for a
-/// moment there is one more than the limit. Stopping the oldest at once then
-/// froze an unrelated view on its last picture.
+/// How long more than [`MAX_STREAMS`] may run in the main window before its
+/// oldest is stopped. A view that moves (a stream popped out to its own
+/// window, a swap) starts the stream in its new place before the old place
+/// lets go of it, so for a moment there is one more than the limit. Stopping
+/// the oldest at once then froze an unrelated view on its last picture.
 const TOO_MANY_GRACE: Duration = Duration::from_secs(3);
 
 /// Counts the starts that went over [`MAX_STREAMS`]: only the latest one's
@@ -1771,14 +1787,34 @@ const TOO_MANY_GRACE: Duration = Duration::from_secs(3);
 /// can't cut a later one short.
 static OVER_LIMIT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Stop the oldest streams while more than [`MAX_STREAMS`] run, telling each
-/// one's view why, so it doesn't sit frozen on its last picture.
+/// Whether streams shown in `window` count towards the limit: only the main
+/// window's do. A pop-out never stops another stream, nor is stopped for one.
+fn limited_window(window: &str) -> bool {
+    window == "main"
+}
+
+/// The ids of the main window's streams to stop, oldest first, so that at
+/// most `max` are left there. Streams in other windows are never picked.
+fn extra_streams<'a>(windows: impl Iterator<Item = (u64, &'a str)>, max: usize) -> Vec<u64> {
+    let mut ids: Vec<u64> = windows
+        .filter(|(_, w)| limited_window(w))
+        .map(|(id, _)| id)
+        .collect();
+    ids.sort_unstable();
+    let over = ids.len().saturating_sub(max);
+    ids.truncate(over);
+    ids
+}
+
+/// Stop the main window's oldest streams while more than [`MAX_STREAMS`] run
+/// there, telling each one's view why, so it doesn't sit frozen on its last picture.
 fn stop_extra_streams(streams: &mut std::collections::HashMap<u64, Stream>) {
-    while streams.len() > MAX_STREAMS {
-        let oldest = *streams.keys().min().unwrap();
-        if let Some(s) = streams.remove(&oldest) {
+    let max = max_streams();
+    let extra = extra_streams(streams.iter().map(|(id, s)| (*id, s.window.as_str())), max);
+    for id in extra {
+        if let Some(s) = streams.remove(&id) {
             log::info!(
-                "video: more than {MAX_STREAMS} streams, stopping stream {oldest} ({})",
+                "video: more than {max} streams in the main window, stopping stream {id} ({})",
                 s.url
             );
             s.handle.abort();
@@ -1840,8 +1876,9 @@ impl Drop for StreamCtl {
     }
 }
 
-/// Start a video source. Several can run at once (up to three); a fourth
-/// that is still running a few seconds later stops the oldest. Frames arrive
+/// Start a video source. Several can run at once: up to `max` in the main
+/// window (the UI's setting, default six), where one more that is still
+/// running a few seconds later stops the oldest; pop-out windows have no limit. Frames arrive
 /// on `channel` as binary messages: byte 0 = kind (0 config JSON, 1 frame, 2 status JSON). For frames:
 /// byte 1 = keyframe flag, bytes 2..10 = timestamp µs (i64 LE), rest = data.
 #[tauri::command]
@@ -1851,7 +1888,11 @@ fn video_start(
     url: String,
     channel: Channel<InvokeResponseBody>,
     source: Option<String>,
+    max: Option<usize>,
 ) -> u64 {
+    if let Some(n) = max {
+        MAX_STREAMS.store(clamp_max_streams(n), std::sync::atomic::Ordering::SeqCst);
+    }
     let id = state
         .video_seq
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
@@ -1911,7 +1952,11 @@ fn video_start(
             channel: view,
         },
     );
-    if streams.len() > MAX_STREAMS {
+    let in_window = streams
+        .values()
+        .filter(|s| limited_window(&s.window))
+        .count();
+    if limited_window(window.label()) && in_window > max_streams() {
         use std::sync::atomic::Ordering;
         let over = OVER_LIMIT.fetch_add(1, Ordering::SeqCst) + 1;
         let app = window.app_handle().clone();
@@ -2882,4 +2927,34 @@ pub fn run() {
             }
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod stream_limit_tests {
+    use super::{clamp_max_streams, extra_streams, STREAMS_CEILING};
+
+    #[test]
+    fn only_the_main_windows_oldest_streams_are_stopped() {
+        let streams = [
+            (1, "main"),
+            (2, "video-a"),
+            (3, "main"),
+            (4, "video-b"),
+            (5, "main"),
+        ];
+        assert_eq!(extra_streams(streams.iter().copied(), 2), vec![1]);
+        assert_eq!(extra_streams(streams.iter().copied(), 3), Vec::<u64>::new());
+    }
+
+    #[test]
+    fn pop_outs_have_no_limit() {
+        let streams: Vec<(u64, &str)> = (1..=20).map(|i| (i, "video-x")).collect();
+        assert!(extra_streams(streams.into_iter(), 1).is_empty());
+    }
+
+    #[test]
+    fn limit_stays_in_range() {
+        assert_eq!(clamp_max_streams(0), 1);
+        assert_eq!(clamp_max_streams(99), STREAMS_CEILING);
+    }
 }

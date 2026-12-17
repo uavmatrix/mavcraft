@@ -2818,7 +2818,10 @@
       "unsupported": "Capture devices aren't supported on this system",
       "format": "Capture format",
       "formatAuto": "Best up to 1080p30"
-    }
+    },
+    "dock": "Put in main window",
+    "maxStreamsSetting": "Most streams at once",
+    "maxStreamsSettingHelp": "Video cards that can play together in the main window. Streams in their own windows don't count. Each stream is decoded on its own, so a slow computer may need fewer."
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",

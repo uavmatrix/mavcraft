@@ -2880,7 +2880,10 @@
       "unsupported": "Urządzenia przechwytujące nie są obsługiwane w tym systemie",
       "format": "Format przechwytywania",
       "formatAuto": "Najlepszy do 1080p30"
-    }
+    },
+    "dock": "Umieść w oknie głównym",
+    "maxStreamsSetting": "Najwięcej strumieni naraz",
+    "maxStreamsSettingHelp": "Karty wideo, które mogą działać jednocześnie w oknie głównym. Strumienie we własnych oknach się nie liczą. Każdy strumień jest dekodowany osobno, więc wolny komputer może potrzebować mniej."
   },
   "ftpErrors": {
     "nocard": "Autopilot nie ma karty SD albo nie może jej odczytać. Włóż kartę FAT32 i zrestartuj autopilota. Wbudowane foldery, np. @SYS, nadal działają.",

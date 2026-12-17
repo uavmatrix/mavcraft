@@ -2817,7 +2817,10 @@
       "unsupported": "Insamlingsenheter stöds inte på det här systemet",
       "format": "Insamlingsformat",
       "formatAuto": "Bäst upp till 1080p30"
-    }
+    },
+    "dock": "Lägg i huvudfönstret",
+    "maxStreamsSetting": "Flest strömmar samtidigt",
+    "maxStreamsSettingHelp": "Videokort som kan spelas samtidigt i huvudfönstret. Strömmar i egna fönster räknas inte. Varje ström avkodas för sig, så en långsam dator kan behöva färre."
   },
   "ftpErrors": {
     "nocard": "Autopiloten har inget SD-kort, eller kunde inte läsa det. Sätt i ett FAT32-kort och starta om autopiloten. Inbyggda mappar som @SYS fungerar fortfarande.",

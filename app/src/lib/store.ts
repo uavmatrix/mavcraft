@@ -159,6 +159,8 @@ export interface Settings {
   hudPinned: boolean;
   /** The main video switches to the active vehicle's camera when another vehicle becomes active (lib/videoFollow.ts). */
   videoFollowsActive: boolean;
+  /** Most video streams playing at once, over every window together (lib/video.ts maxStreams, 1..12). */
+  videoMaxStreams: number;
   /** Which video decoder WebCodecs should use: automatic, forced software or forced GPU. */
   videoDecoder: VideoDecoderPref;
   /** Decode for the lowest delay (skips late frames) instead of the smoothest picture. */
@@ -393,6 +395,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fleetPanel: null,
   hudPinned: false,
   videoFollowsActive: true,
+  videoMaxStreams: 6,
   planOpen: true,
   planH: 300,
   planSpeed: 10,

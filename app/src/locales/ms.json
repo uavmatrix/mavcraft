@@ -2805,7 +2805,10 @@
       "unsupported": "Peranti tangkapan tidak disokong pada sistem ini",
       "format": "Format tangkapan",
       "formatAuto": "Terbaik sehingga 1080p30"
-    }
+    },
+    "dock": "Letak dalam tetingkap utama",
+    "maxStreamsSetting": "Strim paling banyak serentak",
+    "maxStreamsSettingHelp": "Kad video yang boleh dimainkan serentak dalam tetingkap utama. Strim dalam tetingkap sendiri tidak dikira. Setiap strim dinyahkod sendiri, jadi komputer perlahan mungkin perlukan kurang."
   },
   "ftpErrors": {
     "nocard": "Autopilot tiada kad SD, atau tidak dapat membacanya. Masukkan kad FAT32 dan but semula autopilot. Folder terbina dalam seperti @SYS masih berfungsi.",

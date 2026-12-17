@@ -16,6 +16,7 @@ import {
   SquareDashedMousePointer,
   ExternalLink,
   LogIn,
+  PictureInPicture2,
   Eye,
   EyeOff,
   Gauge,
@@ -61,7 +62,8 @@ import {
   shownStreams,
   showVideoUnderHud,
   toggleRecordingAnywhere,
-  MAX_STREAMS,
+  dockVideo,
+  maxStreams,
   recentSources,
   sourceName,
 } from "../lib/video";
@@ -208,7 +210,7 @@ export function VideoMenu() {
   const recording = !!target && !!(s.recording[target] || s.recordingElsewhere[target]);
   // In a stream's own window the stream is already out: offer to close the window instead.
   const ownWindow = WINDOW.kind === "video" && !!target && target === WINDOW.url;
-  const full = shown.length >= MAX_STREAMS;
+  const full = shownStreams().length >= maxStreams(s.settings);
   // The Fly panel's stream (main window only): pops out with the HUD, or as video alone.
   const mainWithHud = !POPOUT && !!target && target === current;
   // The stream showing now, then recent ones, then what detection found.
@@ -278,9 +280,15 @@ export function VideoMenu() {
         {recording && <span className="ms-auto h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />}
       </Item>
       {ownWindow ? (
-        <Item icon={LogIn} onClick={() => (void closeThisWindow(), close())}>
-          {t("video.closeWindow")}
-        </Item>
+        <>
+          {/* Back into the main window as a floating card (or to its own place there). */}
+          <Item icon={PictureInPicture2} onClick={() => (void dockVideo(target), close())}>
+            {t("video.dock")}
+          </Item>
+          <Item icon={LogIn} onClick={() => (void closeThisWindow(), close())}>
+            {t("video.closeWindow")}
+          </Item>
+        </>
       ) : (
         <>
           {/* The main stream pops out with the HUD over it, or as video alone. */}

@@ -2849,7 +2849,10 @@
       "unsupported": "Dispositivos de captura não são suportados neste sistema",
       "format": "Formato de captura",
       "formatAuto": "Melhor até 1080p30"
-    }
+    },
+    "dock": "Colocar na janela principal",
+    "maxStreamsSetting": "Máximo de transmissões ao mesmo tempo",
+    "maxStreamsSettingHelp": "Cartões de vídeo que podem tocar juntos na janela principal. Transmissões em janelas próprias não contam. Cada uma é decodificada sozinha, então um computador lento pode precisar de menos."
   },
   "ftpErrors": {
     "nocard": "O autopiloto não tem cartão SD, ou não conseguiu lê-lo. Insira um cartão FAT32 e reinicie o autopiloto. Pastas internas como @SYS continuam funcionando.",

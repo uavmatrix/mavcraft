@@ -10,6 +10,7 @@ import { keepStream, keptStreams, type KeepIo } from "../lib/shareKeep";
 import { wantVideo } from "../lib/shareVideo";
 import { useApp } from "../lib/store";
 import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
+import { maxStreams } from "../lib/video";
 import { isPhone } from "../lib/platform";
 
 const io: KeepIo = {
@@ -18,7 +19,7 @@ const io: KeepIo = {
     createVideoSink(canvas, onStatus, {
       prefs: () => ({ decoder: useApp.getState().settings.videoDecoder, lowLatency: useApp.getState().settings.videoLowLatency }),
     }),
-  start: (url, onMessage) => videoStart(url, onMessage, useApp.getState().settings.videoSource[url]),
+  start: (url, onMessage) => videoStart(url, onMessage, useApp.getState().settings.videoSource[url], maxStreams()),
   stop: (id) => core.videoStop(id),
 };
 
