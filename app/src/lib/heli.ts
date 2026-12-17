@@ -29,6 +29,27 @@ export function heliFrame(fw: Firmware | null | undefined, p: Params): HeliFrame
   return "quad";
 }
 
+/** MAV_TYPE_HELICOPTER: what a heli says in its HEARTBEAT before its parameters load. */
+const MAV_TYPE_HELICOPTER = 4;
+
+/**
+ * Copter modes a traditional heli can't fly: heli firmware refuses Throw
+ * and Flip (ModeThrow/ModeFlip init fail on HELI_FRAME) and doesn't build
+ * Sport (4.6). They stay in the core's Copter table, so the mode pickers
+ * drop them here.
+ */
+export const HELI_NO_MODES: ReadonlySet<string> = new Set(["THROW", "FLIP", "SPORT"]);
+
+/** Whether this is ArduCopter heli firmware: from its parameters, or its HEARTBEAT type until they load. */
+export function isHeli(fw: Firmware | null | undefined, mavType: number | null | undefined, p: Params): boolean {
+  return heliFrame(fw, p) !== null || (fw === "ardupilot" && mavType === MAV_TYPE_HELICOPTER);
+}
+
+/** The modes to offer the pilot: all of them, less the ones a heli can't fly. */
+export function pilotModes<M extends { name: string }>(modes: M[], heli: boolean): M[] {
+  return heli ? modes.filter((m) => !HELI_NO_MODES.has(m.name)) : modes;
+}
+
 /**
  * Whether one command can arm the vehicle and take off (or start a mission).
  * Not on a traditional helicopter: ArduCopter refuses to arm while the RC
@@ -37,12 +58,8 @@ export function heliFrame(fw: Firmware | null | undefined, p: Params): HeliFrame
  * doesn't drive the interlock itself; the pilot's switch does.
  */
 export function armsAndTakesOffInOneStep(fw: Firmware | null | undefined, mavType: number | null | undefined, p: Params): boolean {
-  // Before the parameters load, the HEARTBEAT type already says helicopter.
-  return heliFrame(fw, p) === null && !(fw === "ardupilot" && mavType === MAV_TYPE_HELICOPTER);
+  return !isHeli(fw, mavType, p);
 }
-
-/** MAV_TYPE_HELICOPTER: what ArduCopter heli firmware says in its HEARTBEAT. */
-const MAV_TYPE_HELICOPTER = 4;
 
 export function heliPageApplies(page: HeliPage, fw: Firmware | null | undefined, p: Params): boolean {
   const f = heliFrame(fw, p);

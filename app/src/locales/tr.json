@@ -35,6 +35,8 @@
       "hud": "HUD'u aç/kapat",
       "swap": "Harita ve videoyu değiştir",
       "fullscreen": "Tam ekranı aç veya kapat",
+      "popFullscreen": "Ayrı pencere: tam ekran açık veya kapalı",
+      "popLeave": "Ayrı pencere: tam ekrandan çık",
       "palette": "Komut paleti",
       "views": "Görünümler arasında geçiş",
       "close": "Çekmeceyi kapat",
@@ -1613,7 +1615,9 @@
         "throttle": "Gaz",
         "yaw": "Yaw",
         "mode": "Mod"
-      }
+      },
+      "px4NotCalibrated": "PX4, burada kalibre edilene kadar kumandayı yok sayar.",
+      "px4NoSticks": "PX4, en az bir çubuğa kanal atanana kadar kumandayı yok sayar. Aşağıdan seçin."
     },
     "motors": {
       "title": "Motor testi",
@@ -2918,6 +2922,7 @@
     "fw_armed": "Araç kilidi açık. Yazılım yüklemeden önce kilitleyin.",
     "armed": "Araç kilidi açıkken yapılamaz. Önce kilitleyin.",
     "view_only": "Yalnızca görüntüleme: bu cihaz aracı değiştirmez. Pilota sorun.",
+    "drone_view_only": "Yalnızca izleme: dronun sahibi bu bilgisayarın izlemesine izin veriyor, kontrol etmesine değil. Tam erişimi UAVcast'te Yer Kontrol İstasyonları › Doğrudan bağlantı altında verebilir.",
     "not_armed": "Önce aracın kilidini açın (kilidi açmak için kaydırın), sonra kalkış yapın.",
     "waiting_for_position": "Silahlı değil: araçın henüz GPS konumu yok, bu yüzden görevi reddeder. Konum tahmini GPS kullanana kadar bekleyin (simülatör başladıktan sonra yaklaşık 40 sn gerekir).",
     "no_mission": "Silahlı değil: araçta görev yok. Önce Plan'dan planı ona yazın.",
@@ -3323,6 +3328,8 @@
       "status": "Durum",
       "saved": "Kaydedildi",
       "failed": "Başarısız",
+      "empty": "Boş",
+      "emptyHelp": "Araç bu kaydı listeliyor ama henüz veri içermiyor, indirilecek bir şey yok.",
       "summary_one": "{{count}} günlük · {{size}}",
       "summary_other": "{{count}} günlük · {{size}}",
       "erase": "Tümünü sil",
