@@ -68,6 +68,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   // Where the heli's RC motor interlock switch is (null when it can't be told).
   const lock = interlock(tel?.firmware, tel?.mav_type, s.params, tel?.rc);
   // Armed with the interlock off, the rotor isn't turning: ArduCopter refuses takeoff and a mission won't lift off.
+  // Read from the RC switch only: a GCS aux command (function 32) can turn the interlock on with
+  // the switch still low, so this warns but never blocks Takeoff or Start mission.
   const lockOff = runup && !!tel?.armed && lock !== null && !lock.on;
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
@@ -99,7 +101,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         {fb.takeoff &&
           (armed ? (
             <span className="contents" title={lockOff ? t("armFirst.heli.interlockOffTip") : undefined}>
-              <ConfirmButton disabled={lockOff || off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn w-full" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
+              <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn w-full" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
                 {t("actions.takeoff", { alt })}
               </ConfirmButton>
             </span>
@@ -109,7 +111,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             </button>
           ))}
         {armed ? (
-          <ConfirmButton disabled={lockOff || off(cmds?.mission)} className={missionCls} confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
+          <ConfirmButton disabled={off(cmds?.mission)} className={missionCls} confirmText={confirm} onConfirm={() => run(core.startMission(), "actions.missionStarted")}>
             {t("actions.startMission")}
           </ConfirmButton>
         ) : (
