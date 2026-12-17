@@ -93,7 +93,10 @@
     "undone": "Diurungkan",
     "show": "Tampilkan",
     "changedSince": "Sudah berubah lagi sejak itu, jadi dibiarkan apa adanya.",
-    "confirmAlarm": "Memengaruhi alarm dan peringatan: hanya berubah saat Anda menekan Terapkan."
+    "confirmAlarm": "Memengaruhi alarm dan peringatan: hanya berubah saat Anda menekan Terapkan.",
+    "showVehicle": "Tampilkan {{name}}",
+    "vehicleShown": "Menampilkan {{name}}",
+    "vehicleGone": "{{name}} sedang tidak terhubung"
   },
   "warn": {
     "armed": "Wahana sudah di-arm. Ubah saat di darat kecuali Anda yakin aman saat terbang.",

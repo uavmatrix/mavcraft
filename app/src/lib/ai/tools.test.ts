@@ -20,11 +20,13 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     STAT_RUNTIME: { g: "STAT", t: "i", s: "Total run time", ro: 1 },
   };
   return {
-    vehicle: { id: "udp#1:1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: "Copter-4.6", board: null },
+    vehicle: { id: "udp#1:1", name: "Copter 1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: "Copter-4.6", board: null },
     params,
     defaults: { RTL_ALT: 1500 },
     docs,
-    messages: [{ severity: 3, text: "PreArm: Compass not calibrated", t_ms: 1 }],
+    messages: [{ severity: 3, text: "PreArm: Compass not calibrated", sysid: 1 }],
+    vehicles: [],
+    vehicleLinks: {},
     telemetry: null,
     appSettings: settingRows(),
     settingsIndex: [{ drawer: "map", label: "Dark map" }],
@@ -123,10 +125,10 @@ describe("assistant tools", () => {
 
   it("follows the share switches", () => {
     const share = { params: false, settings: false, messages: false, telemetry: false, mission: false };
-    expect(toolsFor(share).map((t) => t.name).sort()).toEqual(["find_settings", "get_vehicle", "open_page", "propose_button", "show_setting", "vehicle_modes"]);
+    expect(toolsFor(share).map((t) => t.name).sort()).toEqual(["find_settings", "get_vehicle", "list_vehicles", "open_page", "propose_button", "show_setting", "show_vehicle", "vehicle_modes"]);
     expect(runTool("find_params", { query: "SERIAL" }, ctx({ share })).isError).toBe(true);
     expect(runTool("live_telemetry", {}, ctx()).isError).toBe(true);
-    expect(runTool("recent_messages", {}, ctx()).content).toEqual([{ severity: 3, text: "PreArm: Compass not calibrated", detail: undefined }]);
+    expect(runTool("recent_messages", {}, ctx()).content).toEqual([{ vehicle: "system 1", sysid: 1, severity: 3, text: "PreArm: Compass not calibrated" }]);
   });
 
   it("changes only listed app settings, with checked values", () => {

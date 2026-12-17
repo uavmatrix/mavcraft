@@ -93,7 +93,10 @@
     "undone": "Kumottu",
     "show": "Näytä",
     "changedSince": "Muutettu uudelleen sen jälkeen, joten se jätettiin ennalleen.",
-    "confirmAlarm": "Vaikuttaa hälytyksiin ja varoituksiin: muuttuu vain kun painat Käytä."
+    "confirmAlarm": "Vaikuttaa hälytyksiin ja varoituksiin: muuttuu vain kun painat Käytä.",
+    "showVehicle": "Näytä {{name}}",
+    "vehicleShown": "{{name}} näytetään",
+    "vehicleGone": "{{name}} ei ole nyt yhdistetty"
   },
   "warn": {
     "armed": "Ajoneuvo on armattu. Muuta se maassa, ellet tiedä, että se on turvallinen lennon aikana.",

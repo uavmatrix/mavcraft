@@ -93,7 +93,10 @@
     "undone": "Desfeito",
     "show": "Mostrar",
     "changedSince": "Alterado de novo depois, então foi deixado como está.",
-    "confirmAlarm": "Afeta alarmes e avisos: muda só quando você pressiona Aplicar."
+    "confirmAlarm": "Afeta alarmes e avisos: muda só quando você pressiona Aplicar.",
+    "showVehicle": "Mostrar {{name}}",
+    "vehicleShown": "A mostrar {{name}}",
+    "vehicleGone": "{{name}} não está ligado agora"
   },
   "warn": {
     "armed": "O veículo está armado. Mude no solo, a não ser que saiba que é seguro em voo.",

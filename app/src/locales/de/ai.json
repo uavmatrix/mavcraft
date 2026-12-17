@@ -93,7 +93,10 @@
     "undone": "Rückgängig gemacht",
     "show": "Anzeigen",
     "changedSince": "Seitdem erneut geändert, daher unverändert gelassen.",
-    "confirmAlarm": "Betrifft Alarme und Warnungen: Änderung nur, wenn Sie auf Übernehmen drücken."
+    "confirmAlarm": "Betrifft Alarme und Warnungen: Änderung nur, wenn Sie auf Übernehmen drücken.",
+    "showVehicle": "{{name}} anzeigen",
+    "vehicleShown": "{{name}} wird angezeigt",
+    "vehicleGone": "{{name}} ist gerade nicht verbunden"
   },
   "warn": {
     "armed": "Das Fluggerät ist scharf. Ändern Sie es am Boden, außer Sie wissen, dass es im Flug sicher ist.",

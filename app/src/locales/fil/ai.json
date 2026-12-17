@@ -93,7 +93,10 @@
     "undone": "Na-undo",
     "show": "Ipakita",
     "changedSince": "Nabago ulit mula noon, kaya iniwan ito sa dati.",
-    "confirmAlarm": "Nakakaapekto sa mga alarma at babala: nagbabago lang kapag pinindot mo ang Apply."
+    "confirmAlarm": "Nakakaapekto sa mga alarma at babala: nagbabago lang kapag pinindot mo ang Apply.",
+    "showVehicle": "Ipakita ang {{name}}",
+    "vehicleShown": "Ipinapakita ang {{name}}",
+    "vehicleGone": "Hindi nakakonekta ngayon ang {{name}}"
   },
   "warn": {
     "armed": "Naka-arm ang sasakyan. Baguhin ito sa lupa maliban kung alam mong ligtas ito habang lumilipad.",

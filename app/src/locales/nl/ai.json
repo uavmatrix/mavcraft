@@ -93,7 +93,10 @@
     "undone": "Ongedaan gemaakt",
     "show": "Tonen",
     "changedSince": "Sindsdien opnieuw gewijzigd, dus laten staan zoals het is.",
-    "confirmAlarm": "Raakt alarmen en waarschuwingen: wijzigt alleen wanneer je op Toepassen drukt."
+    "confirmAlarm": "Raakt alarmen en waarschuwingen: wijzigt alleen wanneer je op Toepassen drukt.",
+    "showVehicle": "{{name}} tonen",
+    "vehicleShown": "{{name}} wordt getoond",
+    "vehicleGone": "{{name}} is nu niet verbonden"
   },
   "warn": {
     "armed": "Het voertuig is gearmd. Wijzig het op de grond tenzij je weet dat het veilig is in de vlucht.",

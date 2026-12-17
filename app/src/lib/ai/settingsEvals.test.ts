@@ -37,11 +37,13 @@ type SettingProposal = Extract<Proposal, { kind: "setting" }>;
 
 function ctx(over: Partial<AiContext> = {}): AiContext {
   return {
-    vehicle: { id: "udp:14550#1:1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: null, board: null },
+    vehicle: { id: "udp:14550#1:1", name: "Copter 1", sysid: 1, firmware: "ardupilot", class: "copter", armed: false, mode: "LOITER", release: null, board: null },
     params: {},
     defaults: {},
     docs: null,
     messages: [],
+    vehicles: [],
+    vehicleLinks: {},
     telemetry: null,
     appSettings: settingRows(),
     panels: [],

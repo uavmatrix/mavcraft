@@ -93,7 +93,10 @@
     "undone": "已撤销",
     "show": "显示",
     "changedSince": "此后再次更改，因此保持原样。",
-    "confirmAlarm": "影响警报和警告：仅在你按下“应用”时更改。"
+    "confirmAlarm": "影响警报和警告：仅在你按下“应用”时更改。",
+    "showVehicle": "显示 {{name}}",
+    "vehicleShown": "正在显示 {{name}}",
+    "vehicleGone": "{{name}} 当前未连接"
   },
   "warn": {
     "armed": "飞行器已解锁。除非确认飞行中安全，否则请在地面更改。",

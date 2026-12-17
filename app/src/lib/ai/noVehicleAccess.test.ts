@@ -69,6 +69,15 @@ describe("the assistant can't reach the flight controller", () => {
     }
   });
 
+  it("the drone directory (names for the assistant) imports nothing, and fleet.ts only lets it show a vehicle", () => {
+    const dir = Object.values(import.meta.glob("../fleetDirectory.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>)[0];
+    expect(dir).not.toMatch(/^\s*import\s/m);
+    expect(dir).not.toMatch(/\bcore\.|invoke\s*[<(]/);
+    const fleet = Object.values(import.meta.glob("../fleet.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>)[0];
+    // Showing a vehicle is MavCraft's own choice of drone (no MAVLink to a flight controller).
+    expect([...fleet.matchAll(/setVehicleShower\(([^)]*)\)/g)].map((m) => m[1])).toEqual(["makeActive"]);
+  });
+
   it("the shell side has no vehicle access either", () => {
     const rs = Object.values(shell)[0].split("#[cfg(test)]")[0];
     for (const w of ["mavcraft_core", "mavlink", "Gcs", "AppState", "tauri::State", "set_param"]) expect(rs).not.toContain(w);

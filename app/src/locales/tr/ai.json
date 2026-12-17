@@ -93,7 +93,10 @@
     "undone": "Geri alındı",
     "show": "Göster",
     "changedSince": "Bundan sonra yeniden değiştirildi, bu yüzden olduğu gibi bırakıldı.",
-    "confirmAlarm": "Alarm ve uyarıları etkiler: yalnızca Uygula'ya bastığınızda değişir."
+    "confirmAlarm": "Alarm ve uyarıları etkiler: yalnızca Uygula'ya bastığınızda değişir.",
+    "showVehicle": "{{name}} göster",
+    "vehicleShown": "{{name}} gösteriliyor",
+    "vehicleGone": "{{name}} şu anda bağlı değil"
   },
   "warn": {
     "armed": "Araç silahlı. Uçuşta güvenli olduğunu bilmiyorsanız yerde değiştirin.",

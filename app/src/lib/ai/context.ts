@@ -13,6 +13,9 @@ import { settingRows } from "./settingStores";
 import type { AiShare } from "./settings";
 import { ACFLY_DOCS } from "./acflyDocs";
 import type { PlanContext } from "./missionPlan";
+import { fleetDirectory } from "../fleetDirectory";
+import { logItemFor } from "../messageLog";
+import { vehicleRows } from "./vehicles";
 
 /** Which vehicle, on which link, the app is showing now (null when none). */
 export function vehicleKey(s: { t: { sysid: number; compid: number } | null; linkUrl?: string | null } = useApp.getState()): string | null {
@@ -24,10 +27,17 @@ export function snapshot(share: AiShare): AiContext {
   const t = s.t;
   // ACFLY says PX4, but PX4's parameter docs don't describe it.
   const docs: Docs | null = t?.flavor === "acfly" ? ACFLY_DOCS : t?.firmware === "px4" ? (usePx4Meta.getState().params as Docs | null) : t?.firmware === "ardupilot" ? useParamDocs.getState().params : null;
+  const dir = fleetDirectory();
+  const vehicles = vehicleRows(dir, t ? { sysid: t.sysid, firmware: t.firmware, flavor: t.flavor, class: t.class, armed: t.armed, mode: t.mode } : null, share.telemetry);
+  const shown = t ? vehicles.find((v) => v.sysid === t.sysid) : undefined;
   return {
+    vehicles,
+    vehicleLinks: Object.fromEntries(dir.vehicles.map((v) => [v.sysid, v.link])),
     vehicle: t
       ? {
           id: vehicleKey(s) ?? "",
+          name: shown?.name ?? `system ${t.sysid}`,
+          ...(shown?.link ? { link: shown.link } : {}),
           sysid: t.sysid,
           firmware: t.firmware,
           flavor: t.flavor,
@@ -41,7 +51,11 @@ export function snapshot(share: AiShare): AiContext {
     params: share.params ? { ...s.params } : {},
     defaults: share.params ? { ...s.paramDefaults } : {},
     docs: share.params ? docs : null,
-    messages: share.messages ? s.messages.slice(-80) : [],
+    // Each text with the vehicle that sent it: texts from every drone in the fleet come in here.
+    // All the store keeps: recent_messages filters by drone first, then takes the newest.
+    messages: share.messages
+      ? s.messages.map((m) => ({ severity: m.severity, text: m.from ? m.from.text : m.text, ...(m.detail ? { detail: m.detail } : {}), sysid: logItemFor(m)?.sysid ?? m.from?.sysid ?? t?.sysid ?? null }))
+      : [],
     telemetry: share.telemetry && t ? { ...t } : null,
     appSettings: share.settings ? settingRows() : [],
     settingsIndex: share.settings ? SETTINGS_INDEX.map((e) => ({ drawer: e.drawer, label: i18n.t(e.key), kw: e.kw })) : [],

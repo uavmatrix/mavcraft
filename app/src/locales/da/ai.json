@@ -93,7 +93,10 @@
     "undone": "Fortrudt",
     "show": "Vis",
     "changedSince": "Ændret igen siden, så den blev ladet være, som den er.",
-    "confirmAlarm": "Påvirker alarmer og advarsler: ændres kun når du trykker Anvend."
+    "confirmAlarm": "Påvirker alarmer og advarsler: ændres kun når du trykker Anvend.",
+    "showVehicle": "Vis {{name}}",
+    "vehicleShown": "Viser {{name}}",
+    "vehicleGone": "{{name}} er ikke forbundet nu"
   },
   "warn": {
     "armed": "Køretøjet er armeret. Ændr det på jorden, medmindre du ved, at det er sikkert i luften.",
