@@ -25,6 +25,7 @@ import {
   type SurveyShape,
   type SurveyVehicle,
 } from "./survey";
+import { homeItem } from "./homeItem";
 
 export const useSurveyPrefs = definePrefs<SurveySettings & { planFor: string }>("survey", { ...SURVEY_DEFAULTS, planFor: "ap-copter" });
 
@@ -194,18 +195,3 @@ function posOrHome(): LatLon {
   return { lat: 59.9118, lon: 10.7509 };
 }
 
-function homeItem(): MissionItem {
-  const t = live.t;
-  return {
-    seq: 0,
-    frame: 0,
-    command: CMD.NAV_WAYPOINT,
-    param1: 0,
-    param2: 0,
-    param3: 0,
-    param4: 0,
-    x: t?.has_home ? t.home_lat : (t?.lat ?? 0),
-    y: t?.has_home ? t.home_lon : (t?.lon ?? 0),
-    z: 0,
-  };
-}

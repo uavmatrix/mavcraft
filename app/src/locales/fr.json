@@ -35,6 +35,8 @@
       "hud": "Afficher/masquer le HUD",
       "swap": "Inverser la carte et la vidéo",
       "fullscreen": "Plein écran activé ou désactivé",
+      "popFullscreen": "Fenêtre détachée : plein écran activé ou désactivé",
+      "popLeave": "Fenêtre détachée : quitter le plein écran",
       "palette": "Palette de commandes",
       "views": "Changer de vue",
       "close": "Fermer le panneau",
@@ -658,7 +660,8 @@
     },
     "noGpsAtOrigin": "Pas de GPS · à l'origine EKF",
     "ekfOrigin": "Origine EKF",
-    "ekfOriginTip": "Origine EKF · {{alt}} m au-dessus du niveau de la mer"
+    "ekfOriginTip": "Origine EKF · {{alt}} m au-dessus du niveau de la mer",
+    "tilesFailing": "Les tuiles de la carte ne se chargent pas. Vérifiez le réseau ou choisissez une autre carte"
   },
   "messages": {
     "none": "Aucun message",
@@ -1641,7 +1644,9 @@
         "throttle": "Gaz",
         "yaw": "Lacet",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignore la radiocommande tant qu'elle n'est pas étalonnée ici.",
+      "px4NoSticks": "PX4 ignore la radiocommande tant qu'aucun manche n'a de voie. Choisissez-les ci-dessous."
     },
     "motors": {
       "title": "Test moteurs",
@@ -1846,7 +1851,9 @@
         "noCompass": "Aucun compas détecté.",
         "compassN": "Compas {{n}}",
         "priority": "Priorité",
-        "fixedYawHelp": "Orientez le véhicule vers un cap vrai connu. Utilise la position GPS et le modèle magnétique mondial."
+        "fixedYawHelp": "Orientez le véhicule vers un cap vrai connu. Utilise la position GPS et le modèle magnétique mondial.",
+        "ended": "Le véhicule a arrêté l'étalonnage sans résultat. Il a peut-être redémarré. Étalonnez à nouveau.",
+        "stuck": "Le véhicule a refusé d'arrêter l'étalonnage et est peut-être bloqué. S'il reste bloqué, coupez puis rétablissez son alimentation."
       },
       "act": {
         "lead": "Vérifiez la position et le sens de chaque moteur. PX4 arrête chaque test après deux secondes.",
@@ -2918,6 +2925,7 @@
     "unknown_param": "Paramètre inconnu",
     "bad_file": "Impossible de lire le fichier",
     "io": "Erreur",
+    "log_gone": "N’est plus sur le véhicule",
     "replaying": "Non disponible pendant le rejeu d'un journal",
     "update_check": "Impossible de joindre le serveur de mise à jour",
     "update_download": "Le téléchargement de la mise à jour a échoué",
@@ -2949,6 +2957,7 @@
     "fw_armed": "Le véhicule est armé. Désarmez-le avant d'installer le firmware.",
     "armed": "Impossible tant que le véhicule est armé. Désarmez-le d'abord.",
     "view_only": "Affichage seul : cet appareil ne modifie pas le véhicule. Demandez au pilote.",
+    "drone_view_only": "Lecture seule : le propriétaire du drone autorise cet ordinateur à regarder, pas à piloter. Il peut donner un accès complet dans UAVcast, sous Stations sol › Liaison directe.",
     "not_armed": "Armez d’abord le véhicule (Glisser pour armer), puis décollez.",
     "waiting_for_position": "Non armé : le véhicule n'a pas encore de position GPS, il refuserait donc la mission. Attendez que son estimation de position utilise le GPS (un simulateur demande environ 40 s après son démarrage).",
     "no_mission": "Non armé : le véhicule ne contient aucune mission. Écrivez-lui d'abord le plan dans Plan.",
@@ -3355,6 +3364,8 @@
       "status": "État",
       "saved": "Enregistré",
       "failed": "Échec",
+      "empty": "Vide",
+      "emptyHelp": "Le véhicule liste ce journal, mais il ne contient encore aucune donnée : rien à télécharger.",
       "summary_one": "{{count}} journal · {{size}}",
       "summary_many": "{{count}} journaux · {{size}}",
       "summary_other": "{{count}} journaux · {{size}}",
@@ -3368,6 +3379,7 @@
       "reset": "Réinitialiser",
       "autoSaved": "Journal {{id}} enregistré dans le dossier des journaux",
       "autoFailed": "Échec du journal {{id}} : {{error}}",
+      "gone": "Le journal {{id}} n’est plus sur le véhicule. La liste a été actualisée.",
       "savedOne": "Journal {{id}} enregistré"
     },
     "fw": {

@@ -35,6 +35,8 @@
       "hud": "Slå HUD til eller fra",
       "swap": "Byt kort og video",
       "fullscreen": "Fuld skærm til eller fra",
+      "popFullscreen": "Separat vindue: fuld skærm til eller fra",
+      "popLeave": "Separat vindue: forlad fuld skærm",
       "palette": "Kommandopalet",
       "views": "Skift visning",
       "close": "Luk panelet",
@@ -648,7 +650,8 @@
     },
     "noGpsAtOrigin": "Ingen GPS · ved EKF-origo",
     "ekfOrigin": "EKF-origo",
-    "ekfOriginTip": "EKF-origo · {{alt}} m over havets overflade"
+    "ekfOriginTip": "EKF-origo · {{alt}} m over havets overflade",
+    "tilesFailing": "Kortfliserne indlæses ikke. Tjek netværket, eller vælg et andet kort"
   },
   "messages": {
     "none": "Ingen beskeder",
@@ -1612,7 +1615,9 @@
         "throttle": "Gas",
         "yaw": "Giro",
         "mode": "Tilstand"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignorerer radioen, indtil den er kalibreret her.",
+      "px4NoSticks": "PX4 ignorerer radioen, indtil mindst én pind har en kanal. Vælg dem nedenfor."
     },
     "motors": {
       "title": "Motortest",
@@ -1817,7 +1822,9 @@
         "noCompass": "Intet kompas fundet.",
         "compassN": "Kompas {{n}}",
         "priority": "Prioritet",
-        "fixedYawHelp": "Peg køretøjet mod en kendt sand kurs. Bruger GPS-positionen og den verdensomspændende magnetiske model."
+        "fixedYawHelp": "Peg køretøjet mod en kendt sand kurs. Bruger GPS-positionen og den verdensomspændende magnetiske model.",
+        "ended": "Fartøjet stoppede kalibreringen uden et resultat. Det kan være genstartet. Kalibrer igen.",
+        "stuck": "Fartøjet nægtede at stoppe kalibreringen og kan sidde fast. Hvis det bliver ved, så sluk og tænd det."
       },
       "act": {
         "lead": "Tjek hver motors position og retning. PX4 stopper hver test efter to sekunder.",
@@ -2886,6 +2893,7 @@
     "unknown_param": "Ukendt parameter",
     "bad_file": "Filen kunne ikke læses",
     "io": "Fejl",
+    "log_gone": "Findes ikke længere på fartøjet",
     "replaying": "Ikke tilgængelig under afspilning af et log",
     "update_check": "Kunne ikke nå opdateringsserveren",
     "update_download": "Hentning af opdateringen mislykkedes",
@@ -2917,6 +2925,7 @@
     "fw_armed": "Fartøjet er armeret. Afarm det, før firmware installeres.",
     "armed": "Ikke mens fartøjet er armeret. Afarm det først.",
     "view_only": "Kun visning: denne enhed ændrer ikke fartøjet. Spørg piloten.",
+    "drone_view_only": "Kun visning: dronens ejer lader denne computer se med, ikke styre. Ejeren kan give fuld adgang i UAVcast under Jordkontrolstationer › Direkte forbindelse.",
     "not_armed": "Ikke armeret, så intet blev sendt. Brug Arm og start for at armere og starte i ét skub.",
     "waiting_for_position": "Ikke armeret: fartøjet har endnu ingen GPS-position, så det ville afvise missionen. Vent, til dets positionsestimat bruger GPS (en simulator skal bruge ca. 40 s efter start).",
     "no_mission": "Ikke armeret: fartøjet har ingen mission. Skriv planen til det i Plan først.",
@@ -3322,6 +3331,8 @@
       "status": "Status",
       "saved": "Gemt",
       "failed": "Mislykkedes",
+      "empty": "Tom",
+      "emptyHelp": "Fartøjet viser denne log, men den indeholder endnu ingen data, så der er intet at hente.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} logs · {{size}}",
       "erase": "Slet alle",
@@ -3334,6 +3345,7 @@
       "reset": "Nulstil",
       "autoSaved": "Gemte log {{id}} i logmappen",
       "autoFailed": "Log {{id}} mislykkedes: {{error}}",
+      "gone": "Log {{id}} findes ikke længere på fartøjet. Listen er opdateret.",
       "savedOne": "Gemte log {{id}}"
     },
     "fw": {

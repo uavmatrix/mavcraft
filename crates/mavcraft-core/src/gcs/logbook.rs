@@ -204,7 +204,8 @@ impl Gcs {
         self.inner.fleet.lock().unwrap().sim_links.remove(url);
     }
 
-    pub(crate) fn is_sim_link(&self, url: &str) -> bool {
+    /// The link is one of the app's own simulators (demo, built-in simulator).
+    pub fn is_sim_link(&self, url: &str) -> bool {
         self.inner.fleet.lock().unwrap().sim_links.contains(url)
     }
 

@@ -309,6 +309,27 @@ pub struct UavlinkInfo {
     pub error: Option<String>,
 }
 
+/// The open link to drone `id` has only view-only access: the drone drops
+/// anything that would change it.
+pub fn is_view_only(id: &str) -> bool {
+    #[cfg(feature = "uavmatrix")]
+    {
+        let Some(id) = normalize_id(id) else {
+            return false;
+        };
+        let e = registry().lock().unwrap().get(&id).and_then(Weak::upgrade);
+        e.is_some_and(|e| {
+            let s = imp::status_of(&e);
+            s.access == uavmatrix_link::LinkAccess::Granted && s.view_only
+        })
+    }
+    #[cfg(not(feature = "uavmatrix"))]
+    {
+        let _ = id;
+        false
+    }
+}
+
 /// Every drone link that is open.
 pub fn links() -> Vec<UavlinkInfo> {
     #[cfg(feature = "uavmatrix")]

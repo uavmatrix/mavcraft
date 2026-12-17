@@ -342,6 +342,8 @@ pub(crate) struct Inner {
     pub(crate) upload_locks: Mutex<HashMap<u8, Arc<Mutex<()>>>>,
     /// ATTITUDE messages since the stream watchdog last looked.
     pub(crate) attitude_count: AtomicU32,
+    /// The active vehicle's boot clock, to notice when it restarts (`rebooted`).
+    boot: Mutex<BootTrack>,
     /// Telemetry log, operator log and replay.
     logs: logs::Logs,
     /// ADS-B traffic from the vehicle and the SBS server.
@@ -465,6 +467,7 @@ impl Gcs {
                 tx_lock: Mutex::new(()),
                 upload_locks: Mutex::new(HashMap::new()),
                 attitude_count: AtomicU32::new(0),
+                boot: Mutex::new(BootTrack::default()),
                 logs: Default::default(),
                 traffic: Default::default(),
                 radio: Default::default(),
@@ -803,6 +806,11 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // No vehicle any more: telemetry goes back to empty, or the UI keeps
+        // drawing the last one (its HUD, map icon) after a Disconnect or a
+        // stopped simulator.
+        self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+        *self.inner.state.lock().unwrap() = VehicleState::new();
         // The next vehicle may reuse this one's system id: forget its packs.
         *self.inner.battery.lock().unwrap() = Default::default();
     }
@@ -1192,6 +1200,30 @@ impl Gcs {
         if matches!(msg, MavMessage::ATTITUDE(_)) {
             self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
         }
+        // Restarted faster than the link-lost timeout (a reboot from Setup
+        // takes ArduPilot SITL about a second): it is never lost, so nothing
+        // else would notice. Parameters a feature adds only after a reboot
+        // (BATT2_* once BATT2_MONITOR is set) would never show, and the
+        // cached ones may be stale: set it up again as when it was found.
+        if !self.is_replaying() && self.rebooted(sysid, &msg) {
+            log::info!("vehicle {sysid} restarted: reloading its parameters");
+            // What was under way with it (a parameter download, a takeoff
+            // sequence) was for the vehicle before the restart: cancel it, and
+            // start the list afresh rather than join a download whose names
+            // and indices are the old boot's.
+            {
+                let mut store = self.inner.params.lock().unwrap();
+                if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+                    self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+                    let fw = store.firmware;
+                    *store = ParamStore::default();
+                    store.firmware = fw;
+                }
+            }
+            // Bound to this vehicle: a switch to another one meanwhile stops it.
+            let me = self.for_vehicle(Some(sysid));
+            thread::spawn(move || me.on_vehicle_found());
+        }
         // set_active swaps the state, parameters and target while holding
         // these locks, so checking the target under each lock keeps a
         // message from the old vehicle out of the new vehicle's stores.
@@ -1287,6 +1319,21 @@ impl Gcs {
         } else if n >= want {
             *retries = 0;
         }
+    }
+
+    /// True when the active vehicle's clock (`time_boot_ms` of ATTITUDE or
+    /// SYSTEM_TIME) went back: it restarted (see `BootTrack::step`).
+    pub(crate) fn rebooted(&self, sysid: u8, msg: &MavMessage) -> bool {
+        let ms = match msg {
+            MavMessage::ATTITUDE(a) => a.time_boot_ms,
+            MavMessage::SYSTEM_TIME(t) => t.time_boot_ms,
+            _ => return false,
+        };
+        self.inner
+            .boot
+            .lock()
+            .unwrap()
+            .step(sysid, ms, Instant::now())
     }
 
     /// The active vehicle's link is lost: tell the UI once until it is heard again.
@@ -3059,6 +3106,112 @@ pub(crate) fn refusal_reason(said: &[(u8, String)], recent: &[String]) -> Option
                 && WORDS.iter().any(|w| low.contains(w))
         })
         .map(|(_, text)| text.clone())
+}
+
+/// The active vehicle's boot clock as last seen, to tell a restart from
+/// messages that arrive out of order.
+#[derive(Default)]
+pub(crate) struct BootTrack {
+    sysid: u8,
+    /// `time_boot_ms` last seen; `None` before any.
+    ms: Option<u32>,
+    /// After a restart: the old boot's clock and when the restart was seen.
+    /// For a while, frames of the old boot still in flight (at or above the
+    /// old clock less a second) are ignored, so they don't count as yet
+    /// another restart when the new boot's next frame comes.
+    old: Option<(u32, Instant)>,
+}
+
+/// How long after a restart late frames of the old boot are ignored.
+const OLD_BOOT_FRAMES: Duration = Duration::from_secs(10);
+
+impl BootTrack {
+    /// One `time_boot_ms` from `sysid`, seen `now`. True when the clock went
+    /// back by more than a second: the vehicle restarted. A few hundred ms
+    /// back is a message reordered on the link; another vehicle's clock
+    /// starts over; 49 days of `time_boot_ms` wrapping around is ignored.
+    pub(crate) fn step(&mut self, sysid: u8, ms: u32, now: Instant) -> bool {
+        if self.sysid != sysid {
+            *self = BootTrack {
+                sysid,
+                ms: Some(ms),
+                old: None,
+            };
+            return false;
+        }
+        if let Some((old, at)) = self.old {
+            if now.duration_since(at) > OLD_BOOT_FRAMES {
+                self.old = None;
+            } else if ms >= old.saturating_sub(1000) {
+                return false;
+            }
+        }
+        let Some(was) = self.ms.replace(ms) else {
+            return false;
+        };
+        let restarted = ms < was && was - ms > 1000 && was < u32::MAX - 60_000;
+        if restarted {
+            self.old = Some((was, now));
+        }
+        restarted
+    }
+}
+
+#[cfg(test)]
+mod restart_tests {
+    use super::BootTrack;
+    use std::time::{Duration, Instant};
+
+    /// Restarts seen for a sequence of (sysid, time_boot_ms), 100 ms apart.
+    fn restarts(seq: &[(u8, u32)]) -> Vec<usize> {
+        let mut b = BootTrack::default();
+        let t0 = Instant::now();
+        seq.iter()
+            .enumerate()
+            .filter(|(i, (id, ms))| b.step(*id, *ms, t0 + Duration::from_millis(*i as u64 * 100)))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    #[test]
+    fn a_clock_going_back_is_a_restart() {
+        // Up for a minute, then a reboot: its first attitude ~3 s after boot.
+        assert_eq!(
+            restarts(&[(1, 60_000), (1, 60_100), (1, 3_000), (1, 3_100)]),
+            [2]
+        );
+        assert_eq!(restarts(&[(1, 9_000), (1, 0)]), [1]);
+    }
+
+    #[test]
+    fn late_frames_of_the_old_boot_dont_count_twice() {
+        assert_eq!(
+            restarts(&[(1, 60_000), (1, 3_000), (1, 59_980), (1, 3_020), (1, 3_120)]),
+            [1]
+        );
+    }
+
+    #[test]
+    fn running_on_reordered_or_another_vehicle_is_not() {
+        assert!(restarts(&[(1, 60_000), (1, 60_020)]).is_empty());
+        // A message reordered on the link.
+        assert!(restarts(&[(1, 60_000), (1, 59_700), (1, 60_100)]).is_empty());
+        // Another vehicle's clock starts over.
+        assert!(restarts(&[(2, 60_000), (1, 3_000)]).is_empty());
+        // time_boot_ms wrapping after 49.7 days.
+        assert!(restarts(&[(1, u32::MAX - 10), (1, 50)]).is_empty());
+    }
+
+    #[test]
+    fn a_second_restart_later_is_seen() {
+        let mut b = BootTrack::default();
+        let t0 = Instant::now();
+        assert!(!b.step(1, 60_000, t0));
+        assert!(b.step(1, 3_000, t0 + Duration::from_millis(100)));
+        // Up for a minute and a half, rebooted again.
+        assert!(!b.step(1, 90_000, t0 + Duration::from_secs(87)));
+        assert!(b.step(1, 2_500, t0 + Duration::from_secs(88)));
+    }
 }
 
 #[cfg(test)]

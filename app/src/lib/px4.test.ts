@@ -129,6 +129,16 @@ describe("geometry", () => {
     expect(groups[0][0]).toBe("Copter");
   });
 
+  it("names simulator airframes but never offers them", () => {
+    const list = frames.airframes as Parameters<typeof airframeGroups>[0];
+    expect(list.find((a) => a.id === 10040)?.name).toBe("QuadrotorX SITL for SIH");
+    // A real airframe keeps its id when a simulator one uses it too.
+    expect(list.filter((a) => a.id === 4001).map((a) => a.name)).toEqual(["Generic Quadcopter"]);
+    const offered = airframeGroups(list).flatMap(([, items]) => items);
+    expect(offered.some((a) => a.sim)).toBe(false);
+    expect(offered.some((a) => a.id === 4001)).toBe(true);
+  });
+
   it("opens an unknown airframe on the vehicle's own kind", () => {
     const names = airframeGroups(frames.airframes as Parameters<typeof airframeGroups>[0]).map(([c]) => c);
     for (const [cls, vtol, want] of [["plane", "no", "Plane"], ["plane", "yes", "VTOL"], ["copter", "unknown", "Copter"], ["rover", "no", "Rover"]] as const) {

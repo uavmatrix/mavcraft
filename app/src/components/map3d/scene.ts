@@ -20,6 +20,7 @@ import {
   Material,
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
+  SceneTransforms,
   SkyAtmosphere,
   UrlTemplateImageryProvider,
   VerticalOrigin,
@@ -59,6 +60,7 @@ import { fmtNum, unitOf } from "../../lib/units";
 import i18n from "../../i18n";
 import { geoidHeight } from "./geoid";
 import type { View3D } from "../../lib/flyMapView";
+import { placeLabels, type LabelBox } from "../../lib/vehicleLabel";
 import { dragMetres, drawHeight, frame } from "./terrainMath";
 import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
@@ -192,21 +194,35 @@ function svgImage(svg: string): HTMLImageElement {
 
 const LABEL_FONT = "500 12px 'JetBrains Mono', ui-monospace, monospace";
 const LABEL_BG = new Color(0.04, 0.04, 0.04, 0.78);
-/** A traffic tag's height and width on screen (11 px text on its plate), for decluttering. */
-const TAG_H = 18;
-const tagWidths = new Map<string, number>();
-let tagCtx: CanvasRenderingContext2D | null = null;
-function tagWidth(text: string): number {
-  let w = tagWidths.get(text);
+/** An ADS-B tag's height and width on screen (11 px text on its plate), for decluttering. */
+const TRAFFIC_TAG_H = 18;
+const trafficWidths = new Map<string, number>();
+let trafficCtx: CanvasRenderingContext2D | null = null;
+function trafficTagWidth(text: string): number {
+  let w = trafficWidths.get(text);
   if (w === undefined) {
-    tagCtx ??= document.createElement("canvas").getContext("2d");
-    if (tagCtx) tagCtx.font = "500 11px Inter, sans-serif";
-    w = (tagCtx?.measureText(text).width ?? text.length * 6.5) + 14;
-    if (tagWidths.size > 500) tagWidths.clear();
-    tagWidths.set(text, w);
+    trafficCtx ??= document.createElement("canvas").getContext("2d");
+    if (trafficCtx) trafficCtx.font = "500 11px Inter, sans-serif";
+    w = (trafficCtx?.measureText(text).width ?? text.length * 6.5) + 14;
+    if (trafficWidths.size > 500) trafficWidths.clear();
+    trafficWidths.set(text, w);
   }
   return w;
 }
+/** Cesium's default label background padding, px. */
+const TAG_PAD = { x: 7, y: 5 };
+/** A one-line tag's height with its background, px. */
+const TAG_H = 15 + 2 * TAG_PAD.y;
+let measureCtx: CanvasRenderingContext2D | null = null;
+/** A tag's width with its background, px. */
+function tagWidth(text: string): number {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return text.length * 7.2 + 2 * TAG_PAD.x;
+  measureCtx.font = LABEL_FONT;
+  return Math.ceil(measureCtx.measureText(text).width) + 2 * TAG_PAD.x;
+}
+/** The tag cut to its first part (the name when it shows one), for crowded views. */
+const tagName = (text: string) => text.split("  ")[0];
 
 /** What a waypoint pin entity carries, for picking. */
 interface PinTag {
@@ -231,12 +247,15 @@ export class Scene3D {
   private lines: PolylineCollection;
   private vehicle: Billboard;
   private vehicleTag: Label;
+  /** The active vehicle's tag as wanted; layoutTags() decides how much of it shows, and where. */
+  private vehicleTagText = "";
+  private vehicleTagWanted = false;
   private vehicleIcon = "";
   private drop: Polyline;
   private trail: Polyline;
   private trailPts: Cartesian3[] = [];
   private trailLast: { lat: number; lon: number; alt: number } | null = null;
-  private fleetB = new Map<number, { b: Billboard; l: Label; icon: string }>();
+  private fleetB = new Map<number, { b: Billboard; l: Label; icon: string; text: string }>();
   private trafficB = new Map<string, { b: Billboard; l: Label; icon: string }>();
   private home: Billboard;
   // Mission, as entities (changes only on edits).
@@ -308,8 +327,12 @@ export class Scene3D {
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     });
 
+    // Vehicle tags placed like the 2D map's labels: never over another tag or icon;
     // ADS-B tags keep out of each other's way and inside the view, as the camera moves.
-    scene.preRender.addEventListener(() => this.declutterTraffic());
+    scene.preRender.addEventListener(() => {
+      this.layoutTags();
+      this.declutterTraffic();
+    });
 
     this.handler = new ScreenSpaceEventHandler(scene.canvas);
     this.wireInput();
@@ -350,7 +373,14 @@ export class Scene3D {
   // ---------------------------------------------------------------- sources
 
   /** Map imagery: the base map the user picked on the 2D map, from the tile store. */
+  /** Told of each base map tile: loaded or failed. */
+  onTile: ((ok: boolean) => void) | null = null;
+
+  /** Bumped with every setImagery, so tiles of a replaced map aren't counted. */
+  private imageryGen = 0;
+
   setImagery(m: ResolvedMap) {
+    this.imageryGen++;
     const layers = this.widget.imageryLayers;
     layers.removeAll();
     if (!m.base || m.problem) return;
@@ -368,8 +398,27 @@ export class Scene3D {
         credit: credit ? new Credit(credit, false) : undefined,
       });
       // Missing tiles are normal (zooms or areas the source lacks); a listener
-      // keeps Cesium from logging each one.
-      p.errorEvent.addEventListener(() => undefined);
+      // keeps Cesium from logging each one. The base map's tiles are counted,
+      // so a map whose tiles all fail can say so (lib/tileHealth.ts).
+      // Only this imagery's tiles count: a request still in flight from the map
+      // shown before reports nothing once another one replaced it.
+      const base = l === m.base;
+      const gen = this.imageryGen;
+      const note = (ok: boolean) => {
+        if (base && gen === this.imageryGen) this.onTile?.(ok);
+      };
+      p.errorEvent.addEventListener(() => note(false));
+      if (base) {
+        const request = p.requestImage.bind(p);
+        p.requestImage = (x, y, level, req) => {
+          const r = request(x, y, level, req);
+          void r?.then(
+            (img) => img && note(true),
+            () => {},
+          );
+          return r;
+        };
+      }
       const layer = new ImageryLayer(p);
       if (m.filterDark) {
         layer.brightness = 0.55;
@@ -393,6 +442,7 @@ export class Scene3D {
       this.heightRev++;
       this.trailPts = [];
       this.trailLast = null;
+      this.syncHome();
     }
     let problem: SourceProblem = null;
     if (s.cesiumKey) Ion.defaultAccessToken = s.cesiumKey;
@@ -531,7 +581,30 @@ export class Scene3D {
     }
     this.mission = { items, legs, selected, minClearance, tops, editingDelivery };
     this.profile = profile;
+    const h = items[0];
+    this.planHome = h && (h.x !== 0 || h.y !== 0) ? { lat: h.x, lon: h.y, alt: h.z } : null;
     this.redrawMission();
+    this.syncHome();
+  }
+
+  private planHome: { lat: number; lon: number; alt: number } | null = null;
+  private vehHome: { lat: number; lon: number; alt: number } | null = null;
+  private homeKey = "";
+  /**
+   * One home pin, as on the 2D maps (lib/mapSpot.ts homeSpot): Fly shows the
+   * vehicle's home; Plan the plan's own home row, else the vehicle's. The
+   * plan's home sits on the ground (its row's height above sea level until the
+   * terrain under it is known).
+   */
+  private syncHome() {
+    const plan = this.opts.editable ? this.planHome : null;
+    const at = plan ? { lat: plan.lat, lon: plan.lon, alt: this.profile?.homeGround ?? plan.alt } : this.vehHome;
+    const key = at ? `${at.lat},${at.lon},${at.alt},${this.heightRev}` : "";
+    if (key === this.homeKey) return;
+    this.homeKey = key;
+    if (at) this.home.position = this.pos(at.lat, at.lon, at.alt);
+    this.home.show = !!at;
+    this.widget.scene.requestRender();
   }
 
   private mission: {
@@ -622,13 +695,6 @@ export class Scene3D {
       });
       flush();
       flushBad();
-      // Home, on the ground (the Fly view moves it with the vehicle's home).
-      const h0 = p.vertices[0];
-      if (h0?.seq === 0 && p.homeGround !== null && this.opts.editable) {
-        this.missionEntities.push(
-          ents.add({ position: this.pos(h0.lat, h0.lon, p.homeGround), billboard: { image: homePin(), width: 26, height: 26, disableDepthTestDistance: Number.POSITIVE_INFINITY } }),
-        );
-      }
       // Pins and stems.
       for (const v of p.vertices) {
         if (v.seq === 0 || v.amsl === null) continue;
@@ -792,6 +858,7 @@ export class Scene3D {
       if (this.vehicle.show) {
         this.vehicle.show = false;
         this.vehicleTag.show = false;
+        this.vehicleTagWanted = false;
         this.drop.show = false;
         scene.requestRender();
       }
@@ -808,8 +875,8 @@ export class Scene3D {
     }
     const at = this.pos(v.lat, v.lon, v.alt);
     // The tag changes without moving too (no link, mode, battery).
-    if (this.vehicleTag.text !== tag) {
-      this.vehicleTag.text = tag;
+    if (this.vehicleTagText !== tag) {
+      this.vehicleTagText = tag;
       scene.requestRender();
     }
     if (moved) {
@@ -827,17 +894,14 @@ export class Scene3D {
         if (this.trailPts.length > 4000) this.trailPts.splice(0, 500);
         this.trail.positions = this.trailPts;
       }
-      // Plan draws the plan's own home pin (its first row) instead: one home, as on the 2D Plan map.
-      if (t.has_home && !this.opts.editable) {
-        this.home.position = this.pos(t.home_lat, t.home_lon, t.home_alt);
-        this.home.show = true;
-      }
     }
+    this.vehHome = t.has_home ? { lat: t.home_lat, lon: t.home_lon, alt: t.home_alt } : null;
+    this.syncHome();
     if (!this.vehicle.show && this.camera !== "pilot" && !this.opts.fpv) this.vehicle.show = true;
     // No tag when the "Vehicle label" setting hides labels (an empty tag would still draw its plate).
     const tagShown = this.vehicle.show && tag !== "";
-    if (this.vehicleTag.show !== tagShown) {
-      this.vehicleTag.show = tagShown;
+    if (this.vehicleTagWanted !== tagShown) {
+      this.vehicleTagWanted = tagShown;
       scene.requestRender();
     }
     // The icon points along the heading as seen on screen.
@@ -932,6 +996,7 @@ export class Scene3D {
             disableDepthTestDistance: Number.POSITIVE_INFINITY,
           }),
           icon: "",
+          text: "",
         };
         this.fleetB.set(v.sysid, e);
       }
@@ -948,9 +1013,8 @@ export class Scene3D {
       }
       e.b.rotation = -CMath.toRadians(v.heading) + this.widget.scene.camera.heading;
       const label = labelOf(v);
-      if (e.l.text !== label || e.l.show !== (label !== "")) {
-        e.l.text = label;
-        e.l.show = label !== "";
+      if (e.text !== label) {
+        e.text = label;
         changed = true;
       }
     }
@@ -962,6 +1026,43 @@ export class Scene3D {
       changed = true;
     }
     if (changed) this.widget.scene.requestRender();
+  }
+
+  /**
+   * Give each vehicle tag a spot as the 2D map does (placeLabels): above its
+   * vehicle when there is room, else below, right or left, else the name
+   * only, else hidden. The active vehicle's tag always shows. Runs before
+   * every render, so tags move with the camera.
+   */
+  private layoutTags() {
+    const scene = this.widget.scene;
+    const items: { id: number; l: Label; text: string; at: Cartesian3; r: number }[] = [];
+    if (this.vehicleTagWanted) items.push({ id: -1, l: this.vehicleTag, text: this.vehicleTagText, at: this.vehicleTag.position, r: 26 });
+    else this.vehicleTag.show = false;
+    for (const [id, e] of this.fleetB) {
+      if (e.text) items.push({ id, l: e.l, text: e.text, at: e.b.position, r: 18 });
+      else e.l.show = false;
+    }
+    const boxes: LabelBox[] = [];
+    for (const it of items) {
+      const p = SceneTransforms.worldToWindowCoordinates(scene, it.at, new Cartesian2());
+      if (!p) {
+        it.l.show = false;
+        continue;
+      }
+      boxes.push({ id: it.id, x: p.x, y: p.y, w: tagWidth(it.text), wCompact: tagWidth(tagName(it.text)), h: TAG_H, prio: it.id === -1 ? 0 : 1, r: it.r });
+    }
+    const placed = placeLabels(boxes, { w: scene.canvas.clientWidth, h: scene.canvas.clientHeight });
+    for (const it of items) {
+      const p = placed.get(it.id);
+      if (!p) continue;
+      it.l.show = !p.hidden;
+      it.l.text = p.compact ? tagName(it.text) : it.text;
+      it.l.horizontalOrigin = HorizontalOrigin.LEFT;
+      it.l.verticalOrigin = VerticalOrigin.TOP;
+      const off = it.l.pixelOffset;
+      if (off.x !== p.dx || off.y !== p.dy) it.l.pixelOffset = new Cartesian2(p.dx, p.dy);
+    }
   }
 
   /** Each traffic tag right or left of its icon, a line up or down, or hidden (lib/labelDeclutter.ts); nearest first. */
@@ -976,11 +1077,11 @@ export class Scene3D {
         e.l.show = false;
         continue;
       }
-      shown.push({ e, at, d: Cartesian3.distance(cam, e.b.position), w: tagWidth(e.l.text) });
+      shown.push({ e, at, d: Cartesian3.distance(cam, e.b.position), w: trafficTagWidth(e.l.text) });
     }
     shown.sort((a, b) => a.d - b.d);
     const spots = declutterTags(
-      shown.map((s) => ({ x: s.at.x, y: s.at.y, w: s.w, h: TAG_H })),
+      shown.map((s) => ({ x: s.at.x, y: s.at.y, w: s.w, h: TRAFFIC_TAG_H })),
       { w: scene.canvas.clientWidth, h: scene.canvas.clientHeight },
     );
     shown.forEach(({ e }, i) => {

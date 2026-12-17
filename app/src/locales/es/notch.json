@@ -21,7 +21,7 @@
   "step2": "Haz un vuelo estacionario corto",
   "step2Body": "Uno o dos minutos de vuelo estacionario en un modo estable, con algunos ascensos y descensos suaves para que los motores giren a distintas velocidades.",
   "step3": "Descarga el registro y ábrelo aquí",
-  "step3Body": "Descarga el registro .bin del vuelo desde el cajón de Registros y luego ábrelo con Abrir registro, arriba.",
+  "step3Body": "Descarga el registro .bin del vuelo en Herramientas › Registros › En el vehículo y luego ábrelo con Abrir registro, arriba.",
   "spectrum": "Ruido del giroscopio",
   "axis": "Eje",
   "ax": {

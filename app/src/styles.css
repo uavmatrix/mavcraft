@@ -70,6 +70,9 @@
   --route: #d61fd6;
   --hud-sky: #2c5d8f;
   --hud-ground: #6b4a2b;
+  /* The left navigation rail: white like the top bar in the light theme (a 25% darker
+     panel there turned the grey icons and labels nearly unreadable), darker in dark. */
+  --nav-bg: var(--panel);
   color-scheme: light;
 }
 
@@ -88,6 +91,7 @@
   --warn: oklch(0.84 0.16 85);
   --bad: oklch(0.7 0.19 22);
   --route: #e040fb;
+  --nav-bg: color-mix(in oklch, var(--panel), black 25%);
   color-scheme: dark;
 }
 

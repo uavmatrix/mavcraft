@@ -80,6 +80,15 @@ describe("links open last time", () => {
     expect(useSavedFleets.getState().lastOpen).toEqual([]);
   });
 
+  it("leave out the core's own simulators, even before it reports demo", () => {
+    // The demo's links open a moment before the core says demo is on.
+    const demo = ["udpin:127.0.0.1:14600", "udpin:127.0.0.1:14601"];
+    noteOpenLinks(demo, true, false, demo);
+    expect(useSavedFleets.getState().lastOpen).toEqual([]);
+    noteOpenLinks(["udpin:0.0.0.0:14550", ...demo], true, false, demo);
+    expect(useSavedFleets.getState().lastOpen).toEqual(["udpin:0.0.0.0:14550"]);
+  });
+
   it("come back on start next to the main link, and failed ones are kept for next time", async () => {
     useApp.getState().set({ connected: true });
     const want = ["udpin:0.0.0.0:14550", `uavlink:${a}`, `uavlink:${b}`];

@@ -35,6 +35,8 @@
       "hud": "Tukar HUD",
       "swap": "Tukar peta dan video",
       "fullscreen": "Skrin penuh hidup atau mati",
+      "popFullscreen": "Tetingkap berasingan: skrin penuh hidup atau mati",
+      "popLeave": "Tetingkap berasingan: keluar daripada skrin penuh",
       "palette": "Palet arahan",
       "views": "Tukar paparan",
       "close": "Tutup laci",
@@ -646,7 +648,8 @@
     },
     "noGpsAtOrigin": "Tiada GPS · di asal EKF",
     "ekfOrigin": "Asal EKF",
-    "ekfOriginTip": "Asal EKF · {{alt}} m di atas aras laut"
+    "ekfOriginTip": "Asal EKF · {{alt}} m di atas aras laut",
+    "tilesFailing": "Jubin peta tidak dimuatkan. Semak rangkaian atau pilih peta lain"
   },
   "messages": {
     "none": "Tiada mesej",
@@ -1603,7 +1606,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mod"
-      }
+      },
+      "px4NotCalibrated": "PX4 mengabaikan radio sehingga ia ditentukur di sini.",
+      "px4NoSticks": "PX4 mengabaikan radio sehingga sekurang-kurangnya satu kayu bedik mempunyai saluran. Pilih di bawah."
     },
     "motors": {
       "title": "Ujian motor",
@@ -1808,7 +1813,9 @@
         "noCompass": "Tiada kompas dijumpai.",
         "compassN": "Kompas {{n}}",
         "priority": "Keutamaan",
-        "fixedYawHelp": "Halakan kenderaan ke tajuk benar yang diketahui. Guna kedudukan GPS dan model medan magnet dunia."
+        "fixedYawHelp": "Halakan kenderaan ke tajuk benar yang diketahui. Guna kedudukan GPS dan model medan magnet dunia.",
+        "ended": "Kenderaan berhenti menentukur tanpa keputusan. Ia mungkin telah dimulakan semula. Tentukur sekali lagi.",
+        "stuck": "Kenderaan enggan menghentikan penentukuran dan mungkin tersekat. Jika ia kekal tersekat, matikan dan hidupkan semula kuasanya."
       },
       "act": {
         "lead": "Semak kedudukan dan arah setiap motor. PX4 menghentikan setiap ujian selepas dua saat.",
@@ -2874,6 +2881,7 @@
     "unknown_param": "Parameter tidak diketahui",
     "bad_file": "Tidak dapat membaca fail",
     "io": "Ralat",
+    "log_gone": "Sudah tiada pada kenderaan",
     "replaying": "Tidak tersedia semasa memainkan semula log",
     "update_check": "Tidak dapat mencapai pelayan kemas kini",
     "update_download": "Muat turun kemas kini gagal",
@@ -2905,6 +2913,7 @@
     "fw_armed": "Kenderaan diarmkan. Nyahdiarmkannya sebelum memasang perisian tegar.",
     "armed": "Tidak semasa kenderaan diarmkan. Nyahdiarmkannya dahulu.",
     "view_only": "Lihat sahaja: peranti ini tidak menukar kenderaan. Tanya juruterbang.",
+    "drone_view_only": "Lihat sahaja: pemilik dron membenarkan komputer ini menonton, bukan mengawal. Pemilik boleh memberi akses penuh dalam UAVcast di Stesen Kawalan Darat › Pautan terus.",
     "not_armed": "ARM kenderaan dahulu (Luncur untuk ARM), kemudian berlepas.",
     "waiting_for_position": "Tidak bersenjata: kenderaan belum mempunyai kedudukan GPS, jadi ia akan menolak misi. Tunggu sehingga anggaran kedudukannya menggunakan GPS (simulator memerlukan kira-kira 40 s selepas bermula).",
     "no_mission": "Tidak bersenjata: kenderaan tidak memegang misi. Tulis pelan kepadanya dalam Plan dahulu.",
@@ -3310,6 +3319,8 @@
       "status": "Status",
       "saved": "Disimpan",
       "failed": "Gagal",
+      "empty": "Kosong",
+      "emptyHelp": "Kenderaan menyenaraikan log ini tetapi ia belum mengandungi data, jadi tiada apa untuk dimuat turun.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} log · {{size}}",
       "erase": "Padam semua",
@@ -3322,6 +3333,7 @@
       "reset": "Set semula",
       "autoSaved": "Log {{id}} disimpan dalam folder log",
       "autoFailed": "Log {{id}} gagal: {{error}}",
+      "gone": "Log {{id}} sudah tiada pada kenderaan. Senarai telah dimuat semula.",
       "savedOne": "Log {{id}} disimpan"
     },
     "fw": {

@@ -50,6 +50,8 @@
   "rail": "AI asistent",
   "off": "Asistent je vypnutý.",
   "offHelp": "Zapněte jej v záložce Nastavení a přidejte svůj vlastní klíč API. Čte a jen navrhuje; nikdy nic neposílá letovému kontroléru.",
+  "offHelpCustom": "Zapněte ho na kartě Nastavení a zadejte adresu a model vlastního serveru; klíč API je volitelný. Jen čte a navrhuje; řídicí jednotce letu nikdy nic neposílá.",
+  "onlyReads": "Čte a jen navrhuje; nikdy nic neposílá letovému kontroléru.",
   "openSettings": "Otevřít Nastavení",
   "needKey": "Pro začátek přidejte klíč API v záložce Nastavení.",
   "needModel": "Pro začátek zadejte na kartě Nastavení název modelu svého serveru.",

@@ -8,7 +8,8 @@
 import { create } from "zustand";
 import type { GeoFeature, LatLon, MissionItem, PlanFence, RallyPoint } from "./core";
 import { distanceM } from "./geo";
-import { CMD, FRAME_GLOBAL, newWaypoint, renumber } from "./mission";
+import { homeItem } from "./homeItem";
+import { newWaypoint, renumber } from "./mission";
 import { withPlannerDefaults } from "./planner";
 
 // ------------------------------------------------------------ targets
@@ -117,11 +118,12 @@ export function featuresToWaypoints(features: GeoFeature[], o: WaypointOptions):
   );
 }
 
-/** Append `wps` to a mission (or start one with a home slot). */
-export function appendWaypoints(mission: MissionItem[], wps: MissionItem[], home?: LatLon | null): MissionItem[] {
-  const base = mission.length
-    ? mission
-    : [{ seq: 0, frame: FRAME_GLOBAL, command: CMD.NAV_WAYPOINT, param1: 0, param2: 0, param3: 0, param4: 0, x: home?.lat ?? 0, y: home?.lon ?? 0, z: 0 } as MissionItem];
+/**
+ * Append `wps` to a mission, or start one with a home row: `home` when given
+ * (e.g. the row being replaced), else the vehicle's home with its height.
+ */
+export function appendWaypoints(mission: MissionItem[], wps: MissionItem[], home?: MissionItem | null): MissionItem[] {
+  const base = mission.length ? mission : [home ? { ...home } : homeItem()];
   return renumber([...base, ...wps]);
 }
 

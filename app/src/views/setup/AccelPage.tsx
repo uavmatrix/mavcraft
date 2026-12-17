@@ -135,7 +135,7 @@ export function AccelPage() {
   };
   const next = () => {
     if (accel.status !== "running" || waiting) return;
-    setCal({ accel: { ...accel, confirmed: accel.pos } });
+    setCal({ accel: { status: "running", pos: accel.pos, confirmed: accel.pos, confirmedAt: Date.now(), resent: 0 } });
     void run(core.accelCalNext(accel.pos));
   };
   const once = async (key: "level" | "simple" | "gyro" | "baro", send: () => Promise<void>, ok: string) => {

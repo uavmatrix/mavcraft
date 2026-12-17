@@ -21,7 +21,7 @@
   "step2": "Faire un court stationnaire",
   "step2Body": "Une à deux minutes de stationnaire dans un mode stable, avec quelques montées et descentes douces pour que les moteurs tournent à des vitesses différentes.",
   "step3": "Télécharger le journal et l'ouvrir ici",
-  "step3Body": "Téléchargez le journal .bin du vol dans le panneau Journaux, puis ouvrez-le avec Ouvrir un journal ci-dessus.",
+  "step3Body": "Téléchargez le journal .bin du vol dans Outils › Journaux › Sur le véhicule, puis ouvrez-le avec Ouvrir un journal ci-dessus.",
   "spectrum": "Bruit du gyroscope",
   "axis": "Axe",
   "ax": {

@@ -35,6 +35,8 @@
       "hud": "HUD aan- of uitzetten",
       "swap": "Kaart en video wisselen",
       "fullscreen": "Volledig scherm aan of uit",
+      "popFullscreen": "Los venster: volledig scherm aan of uit",
+      "popLeave": "Los venster: volledig scherm verlaten",
       "palette": "Opdrachtenpalet",
       "views": "Weergaven wisselen",
       "close": "Lade sluiten",
@@ -649,7 +651,8 @@
     },
     "noGpsAtOrigin": "Geen GPS · op EKF-oorsprong",
     "ekfOrigin": "EKF-oorsprong",
-    "ekfOriginTip": "EKF-oorsprong · {{alt}} m boven zeeniveau"
+    "ekfOriginTip": "EKF-oorsprong · {{alt}} m boven zeeniveau",
+    "tilesFailing": "Kaarttegels laden niet. Controleer het netwerk of kies een andere kaart"
   },
   "messages": {
     "none": "Geen berichten",
@@ -1613,7 +1616,9 @@
         "throttle": "Gas",
         "yaw": "Gier",
         "mode": "Modus"
-      }
+      },
+      "px4NotCalibrated": "PX4 negeert de zender totdat die hier gekalibreerd is.",
+      "px4NoSticks": "PX4 negeert de zender totdat minstens één stick een kanaal heeft. Kies ze hieronder."
     },
     "motors": {
       "title": "Motortest",
@@ -1818,7 +1823,9 @@
         "noCompass": "Geen kompas gevonden.",
         "compassN": "Kompas {{n}}",
         "priority": "Prioriteit",
-        "fixedYawHelp": "Richt het voertuig op een bekende ware koers. Gebruikt de GPS-positie en het wereldwijde magnetische model."
+        "fixedYawHelp": "Richt het voertuig op een bekende ware koers. Gebruikt de GPS-positie en het wereldwijde magnetische model.",
+        "ended": "Het voertuig is gestopt met kalibreren zonder resultaat. Het is mogelijk herstart. Kalibreer opnieuw.",
+        "stuck": "Het voertuig weigerde de kalibratie te stoppen en hangt misschien. Blijft het hangen, zet het dan uit en weer aan."
       },
       "act": {
         "lead": "Controleer de positie en draairichting van elke motor. PX4 stopt elke test na twee seconden.",
@@ -2887,6 +2894,7 @@
     "unknown_param": "Onbekende parameter",
     "bad_file": "Bestand kon niet worden gelezen",
     "io": "Fout",
+    "log_gone": "Staat niet meer op het voertuig",
     "replaying": "Niet beschikbaar tijdens het afspelen van een logboek",
     "update_check": "De updateserver kon niet worden bereikt",
     "update_download": "Het downloaden van de update is mislukt",
@@ -2918,6 +2926,7 @@
     "fw_armed": "Het voertuig is gescherpt. Ontwapen het voordat je firmware installeert.",
     "armed": "Niet terwijl het voertuig is gescherpt. Ontwapen het eerst.",
     "view_only": "Alleen weergave: dit apparaat wijzigt het voertuig niet. Vraag de piloot.",
+    "drone_view_only": "Alleen kijken: de eigenaar van de drone laat deze computer meekijken, niet besturen. Volledige toegang kan in UAVcast onder Grondstations › Directe verbinding.",
     "not_armed": "Scherp eerst het voertuig (schuif om te scherpzetten) en stijg daarna op.",
     "waiting_for_position": "Niet bewapend: het voertuig heeft nog geen GPS-positie, dus het zou de missie weigeren. Wacht tot de positieschatting GPS gebruikt (een simulator heeft ongeveer 40 s nodig na de start).",
     "no_mission": "Niet bewapend: het voertuig heeft geen missie. Schrijf eerst het plan ernaartoe in Plan.",
@@ -3323,6 +3332,8 @@
       "status": "Status",
       "saved": "Opgeslagen",
       "failed": "Mislukt",
+      "empty": "Leeg",
+      "emptyHelp": "Het voertuig toont deze log, maar er staat nog geen data in, dus er valt niets te downloaden.",
       "summary_one": "{{count}} logboek · {{size}}",
       "summary_other": "{{count}} logboeken · {{size}}",
       "erase": "Alles wissen",
@@ -3335,6 +3346,7 @@
       "reset": "Resetten",
       "autoSaved": "Logboek {{id}} opgeslagen in de logboekmap",
       "autoFailed": "Logboek {{id}} mislukt: {{error}}",
+      "gone": "Log {{id}} staat niet meer op het voertuig. De lijst is vernieuwd.",
       "savedOne": "Logboek {{id}} opgeslagen"
     },
     "fw": {
