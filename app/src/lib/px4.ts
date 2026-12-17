@@ -464,6 +464,27 @@ export function startPx4CalBridge() {
   });
 }
 
+/** How long the vehicle has to say "[cal] calibration started" once it accepted the command. */
+export const PX4_CAL_START_MS = 5000;
+let startWatch = 0;
+
+/**
+ * After a calibration command was accepted: if the vehicle hasn't said it
+ * started within `ms`, put the screen back to idle and call `onNoStart`.
+ * Covers every kind (sides, quick ones, ESC, airspeed), whichever page is open.
+ * A newer start replaces the watch.
+ */
+export function watchPx4CalStart(onNoStart: () => void, ms = PX4_CAL_START_MS) {
+  const id = ++startWatch;
+  setTimeout(() => {
+    if (id !== startWatch) return;
+    const st = usePx4Cal.getState();
+    if (st.cal.status !== "starting") return;
+    st.set({ ...PX4_CAL_IDLE });
+    onNoStart();
+  }, ms);
+}
+
 /** Whether a calibration of any kind is running on the vehicle. */
 export const px4CalBusy = (s: Px4CalState) => s.status === "running" || s.status === "starting";
 

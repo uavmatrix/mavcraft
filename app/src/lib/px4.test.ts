@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   airframeClassOf,
   px4CalAfterSwitch,
@@ -12,6 +12,8 @@ import {
   px4ModeSlot,
   rotorLayout,
   unitLabel,
+  usePx4Cal,
+  watchPx4CalStart,
   type Px4CalState,
 } from "./px4";
 import type { Px4CalStep } from "./core";
@@ -166,6 +168,52 @@ describe("px4CalAfterSwitch", () => {
     for (const status of ["starting", "running"] as const) {
       const s = { ...PX4_CAL_IDLE, status, pct: 40 };
       expect(px4CalAfterSwitch(s)).toBe(s);
+    }
+  });
+});
+
+describe("watchPx4CalStart", () => {
+  it("puts an ESC or airspeed calibration the vehicle never started back to idle", () => {
+    vi.useFakeTimers();
+    try {
+      for (const sensor of ["esc", "airspeed"]) {
+        usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "starting", sensor });
+        let told = 0;
+        watchPx4CalStart(() => told++, 5000);
+        vi.advanceTimersByTime(4999);
+        expect(usePx4Cal.getState().cal.status).toBe("starting");
+        vi.advanceTimersByTime(1);
+        expect(usePx4Cal.getState().cal).toEqual(PX4_CAL_IDLE);
+        expect(told).toBe(1);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("leaves a calibration that started, and an older watch leaves a newer start", () => {
+    vi.useFakeTimers();
+    try {
+      usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "starting", sensor: "esc" });
+      let told = 0;
+      watchPx4CalStart(() => told++, 5000);
+      usePx4Cal.getState().set(px4CalReduce(usePx4Cal.getState().cal, { kind: "started", sensor: "esc" }));
+      vi.advanceTimersByTime(6000);
+      expect(usePx4Cal.getState().cal.status).toBe("running");
+
+      usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "starting", sensor: "baro" });
+      watchPx4CalStart(() => told++, 5000);
+      vi.advanceTimersByTime(3000);
+      usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "starting", sensor: "gyro" });
+      watchPx4CalStart(() => told++, 5000);
+      vi.advanceTimersByTime(2500);
+      expect(usePx4Cal.getState().cal.sensor).toBe("gyro");
+      expect(usePx4Cal.getState().cal.status).toBe("starting");
+      vi.advanceTimersByTime(2500);
+      expect(usePx4Cal.getState().cal.status).toBe("idle");
+      expect(told).toBe(1);
+    } finally {
+      vi.useRealTimers();
+      usePx4Cal.getState().set({ ...PX4_CAL_IDLE });
     }
   });
 });
