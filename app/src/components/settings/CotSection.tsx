@@ -16,6 +16,10 @@ export function CotSection() {
   const [callsign, setCallsign] = useState(settings.cotCallsign);
   const [status, setStatus] = useState<CotStatus | null>(null);
   const on = settings.cotOut;
+  // Follow the setting when it changes elsewhere (⌘K palette, the assistant,
+  // another window, a settings import), not only when typed here.
+  useEffect(() => setTarget(settings.cotTarget), [settings.cotTarget]);
+  useEffect(() => setCallsign(settings.cotCallsign), [settings.cotCallsign]);
 
   const set = (p: Partial<AppSettings>) => {
     const s = useApp.getState();
