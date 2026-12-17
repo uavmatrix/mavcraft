@@ -2861,7 +2861,19 @@
     },
     "dock": "Poner en la ventana principal",
     "maxStreamsSetting": "Máximo de transmisiones a la vez",
-    "maxStreamsSettingHelp": "Tarjetas de vídeo que pueden reproducirse a la vez en la ventana principal. Las transmisiones en ventanas propias no cuentan. Cada una se decodifica por separado, así que un ordenador lento puede necesitar menos."
+    "maxStreamsSettingHelp": "Tarjetas de vídeo que pueden reproducirse a la vez en la ventana principal. Las transmisiones en ventanas propias no cuentan. Cada una se decodifica por separado, así que un ordenador lento puede necesitar menos.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Se reproduce en el panel de vuelo, bajo el HUD",
+      "card": "Tarjeta",
+      "cardHelp": "Se reproduce como tarjeta en la ventana principal",
+      "window": "Ventana",
+      "windowHelp": "Se reproduce en su propia ventana",
+      "panelAction": "Mostrar en el panel del HUD",
+      "cardAction": "Añadir como tarjeta",
+      "windowAction": "Abrir en su propia ventana",
+      "more": "Más formas de mostrar esta cámara"
+    }
   },
   "ftpErrors": {
     "nocard": "El piloto automático no tiene tarjeta SD o no pudo leerla. Inserta una tarjeta FAT32 y reinicia el piloto automático. Las carpetas integradas, como @SYS, siguen funcionando.",

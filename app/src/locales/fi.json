@@ -2830,7 +2830,19 @@
     },
     "dock": "Siirrä pääikkunaan",
     "maxStreamsSetting": "Enintään striimejä kerralla",
-    "maxStreamsSettingHelp": "Videokortit, jotka voivat toistua yhtä aikaa pääikkunassa. Omissa ikkunoissaan olevia striimejä ei lasketa. Jokainen striimi puretaan erikseen, joten hidas tietokone voi tarvita vähemmän."
+    "maxStreamsSettingHelp": "Videokortit, jotka voivat toistua yhtä aikaa pääikkunassa. Omissa ikkunoissaan olevia striimejä ei lasketa. Jokainen striimi puretaan erikseen, joten hidas tietokone voi tarvita vähemmän.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Toistetaan lentopaneelissa HUDin alla",
+      "card": "Kortti",
+      "cardHelp": "Toistetaan korttina pääikkunassa",
+      "window": "Ikkuna",
+      "windowHelp": "Toistetaan omassa ikkunassaan",
+      "panelAction": "Näytä HUD-paneelissa",
+      "cardAction": "Lisää korttina",
+      "windowAction": "Avaa omaan ikkunaan",
+      "more": "Lisää tapoja näyttää tämä kamera"
+    }
   },
   "ftpErrors": {
     "nocard": "Lentokontrollerissa ei ole SD-korttia tai sitä ei voitu lukea. Aseta FAT32-kortti ja käynnistä lentokontrolleri uudelleen. Sisäänrakennetut kansiot, kuten @SYS, toimivat yhä.",

@@ -2817,7 +2817,19 @@
     },
     "dock": "Letak dalam tetingkap utama",
     "maxStreamsSetting": "Strim paling banyak serentak",
-    "maxStreamsSettingHelp": "Kad video yang boleh dimainkan serentak dalam tetingkap utama. Strim dalam tetingkap sendiri tidak dikira. Setiap strim dinyahkod sendiri, jadi komputer perlahan mungkin perlukan kurang."
+    "maxStreamsSettingHelp": "Kad video yang boleh dimainkan serentak dalam tetingkap utama. Strim dalam tetingkap sendiri tidak dikira. Setiap strim dinyahkod sendiri, jadi komputer perlahan mungkin perlukan kurang.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Dimainkan dalam panel terbang, di bawah HUD",
+      "card": "Kad",
+      "cardHelp": "Dimainkan sebagai kad dalam tetingkap utama",
+      "window": "Tetingkap",
+      "windowHelp": "Dimainkan dalam tetingkapnya sendiri",
+      "panelAction": "Tunjuk dalam panel HUD",
+      "cardAction": "Tambah sebagai kad",
+      "windowAction": "Buka dalam tetingkapnya sendiri",
+      "more": "Cara lain untuk menunjukkan kamera ini"
+    }
   },
   "ftpErrors": {
     "nocard": "Autopilot tiada kad SD, atau tidak dapat membacanya. Masukkan kad FAT32 dan but semula autopilot. Folder terbina dalam seperti @SYS masih berfungsi.",

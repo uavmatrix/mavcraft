@@ -52,6 +52,7 @@ import { HelpDrawer } from "./HelpDrawer";
 import { StatusDrawer } from "./StatusDrawer";
 import { ShareDrawer } from "./ShareDrawer";
 import { linkCameraBrand } from "../lib/uavlink";
+import { VideoPlaceChips, VideoSourceActions } from "./VideoSourceActions";
 
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
 
@@ -472,16 +473,9 @@ function VideoDrawer() {
       {s.videoSources.map((v) => (
         <div key={v.url} className="flex items-center gap-2 px-3 py-1 border-b border-line/60">
           <SourceName url={v.url} className="flex-1 text-xs" />
+          <VideoPlaceChips url={v.url} />
           <span className="text-[10px] text-dim">{v.kind === "uavcast" ? linkCameraBrand(v.url) : t(`video.kind.${v.kind}`)}</span>
-          <button
-            className="btn h-6"
-            onClick={() => {
-              setUrl(v.url);
-              showVideo(v.url);
-            }}
-          >
-            {t("video.show")}
-          </button>
+          <VideoSourceActions url={v.url} onShow={() => setUrl(v.url)} />
         </div>
       ))}
       <div className="px-3 py-2">

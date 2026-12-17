@@ -2830,7 +2830,19 @@
     },
     "dock": "Ilagay sa pangunahing window",
     "maxStreamsSetting": "Pinakamaraming stream nang sabay",
-    "maxStreamsSettingHelp": "Mga video card na puwedeng tumakbo nang sabay sa pangunahing window. Hindi binibilang ang mga stream na nasa sarili nilang window. Hiwalay na dine-decode ang bawat stream, kaya maaaring kailanganin ng mabagal na computer ang mas kaunti."
+    "maxStreamsSettingHelp": "Mga video card na puwedeng tumakbo nang sabay sa pangunahing window. Hindi binibilang ang mga stream na nasa sarili nilang window. Hiwalay na dine-decode ang bawat stream, kaya maaaring kailanganin ng mabagal na computer ang mas kaunti.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Nagpe-play sa Fly panel, sa ilalim ng HUD",
+      "card": "Card",
+      "cardHelp": "Nagpe-play bilang card sa pangunahing window",
+      "window": "Window",
+      "windowHelp": "Nagpe-play sa sarili nitong window",
+      "panelAction": "Ipakita sa HUD panel",
+      "cardAction": "Idagdag bilang card",
+      "windowAction": "Buksan sa sarili nitong window",
+      "more": "Iba pang paraan para ipakita ang camera na ito"
+    }
   },
   "ftpErrors": {
     "nocard": "Walang SD card ang autopilot, o hindi ito mabasa. Ipasok ang FAT32 card at i-reboot ang autopilot. Gumagana pa rin ang mga built-in folder tulad ng @SYS.",

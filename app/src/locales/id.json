@@ -2817,7 +2817,19 @@
     },
     "dock": "Taruh di jendela utama",
     "maxStreamsSetting": "Stream terbanyak sekaligus",
-    "maxStreamsSettingHelp": "Kartu video yang bisa diputar bersamaan di jendela utama. Stream di jendela sendiri tidak dihitung. Setiap stream didekode sendiri, jadi komputer lambat mungkin perlu lebih sedikit."
+    "maxStreamsSettingHelp": "Kartu video yang bisa diputar bersamaan di jendela utama. Stream di jendela sendiri tidak dihitung. Setiap stream didekode sendiri, jadi komputer lambat mungkin perlu lebih sedikit.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Diputar di panel terbang, di bawah HUD",
+      "card": "Kartu",
+      "cardHelp": "Diputar sebagai kartu di jendela utama",
+      "window": "Jendela",
+      "windowHelp": "Diputar di jendelanya sendiri",
+      "panelAction": "Tampilkan di panel HUD",
+      "cardAction": "Tambahkan sebagai kartu",
+      "windowAction": "Buka di jendelanya sendiri",
+      "more": "Cara lain menampilkan kamera ini"
+    }
   },
   "ftpErrors": {
     "nocard": "Autopilot tidak punya kartu SD, atau tidak dapat membacanya. Masukkan kartu FAT32 dan restart autopilot. Folder bawaan seperti @SYS tetap bisa dipakai.",

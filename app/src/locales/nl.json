@@ -2830,7 +2830,19 @@
     },
     "dock": "In hoofdvenster zetten",
     "maxStreamsSetting": "Meeste streams tegelijk",
-    "maxStreamsSettingHelp": "Videokaarten die tegelijk in het hoofdvenster kunnen spelen. Streams in een eigen venster tellen niet mee. Elke stream wordt apart gedecodeerd, dus een trage computer heeft er misschien minder nodig."
+    "maxStreamsSettingHelp": "Videokaarten die tegelijk in het hoofdvenster kunnen spelen. Streams in een eigen venster tellen niet mee. Elke stream wordt apart gedecodeerd, dus een trage computer heeft er misschien minder nodig.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Speelt in het vliegpaneel, onder de HUD",
+      "card": "Kaart",
+      "cardHelp": "Speelt als kaart in het hoofdvenster",
+      "window": "Venster",
+      "windowHelp": "Speelt in een eigen venster",
+      "panelAction": "Tonen in het HUD-paneel",
+      "cardAction": "Toevoegen als kaart",
+      "windowAction": "Openen in een eigen venster",
+      "more": "Meer manieren om deze camera te tonen"
+    }
   },
   "ftpErrors": {
     "nocard": "De autopiloot heeft geen SD-kaart of kan deze niet lezen. Plaats een FAT32-kaart en herstart de autopiloot. Ingebouwde mappen zoals @SYS werken nog wel.",

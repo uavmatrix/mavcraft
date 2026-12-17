@@ -145,13 +145,16 @@ export function roomForStream(url: string): boolean {
   return shownStreams().filter((u) => u !== url).length < maxStreams();
 }
 
-/** Show `url` as another stream tile, beside the main one. False when it didn't fit. */
-export function addVideoTile(url: string): boolean {
+/**
+ * Show `url` as another stream tile, beside the main one. False when it didn't fit.
+ * With nothing on screen it becomes the main stream instead, unless `card` asks for a card.
+ */
+export function addVideoTile(url: string, card = false): boolean {
   const s = useApp.getState();
   const shown = shownStreams();
   if (shown.includes(url)) return (s.toast("info", i18n.t("video.alreadyShown")), true);
   if (!roomForStream(url)) return (s.toast("warn", i18n.t("video.maxStreams", { n: maxStreams() })), false);
-  if (!shown.length) return (showVideo(url), true);
+  if (!shown.length && !card) return (showVideo(url), true);
   const recent = [url, ...s.settings.recentVideo.filter((u) => u !== url)].slice(0, 6);
   // Stack new tiles down the left side of the Fly view: the first free spot
   // under the HUD panel, or beside it once that column is full.
@@ -480,7 +483,8 @@ export const dockVideo = mainOnly("dockVideo", dockVideoHere);
 /** Sent to every window when the main window can't take a stream: the pop-out showing it says why. */
 export const DOCK_REFUSED = "mavcraft://video-dock-refused";
 
-async function dockVideoHere(url: string) {
+/** `card`: with nothing else on screen it still lands as a card, not in the Fly panel. */
+async function dockVideoHere(url: string, card = false) {
   const s = useApp.getState();
   // Also for a popped-out tile: the limit may have been lowered while it was out,
   // and the core would then stop another of this window's streams for it.
@@ -491,7 +495,7 @@ async function dockVideoHere(url: string) {
     await emit(DOCK_REFUSED, { url, n }).catch(() => {});
     return;
   }
-  if (!shownStreams().includes(url)) addVideoTile(url);
+  if (!shownStreams().includes(url)) addVideoTile(url, card);
   // Wherever it lands (the Fly panel or a tile), it must be on screen, not a chip in the rail.
   const st = useApp.getState().settings;
   const place = st.videoUrl === url ? "mainPanel" : url;
@@ -523,6 +527,64 @@ export function makeMain(url: string) {
     s.setSettings({ videoTiles: tiles });
   }
   showVideo(url);
+}
+
+/** Where a stream plays from the main window's point of view. */
+export type VideoPlace = "panel" | "card" | "window";
+
+/** Where `url` plays now: the Fly panel (under the HUD), a card in the main window, or its own window. */
+export function videoPlaces(url: string, s: Pick<AppStore, "detached" | "settings"> = useApp.getState()): VideoPlace[] {
+  if (s.detached.includes(url)) return ["window"];
+  const out: VideoPlace[] = [];
+  if (s.settings.videoAutoStart && s.settings.videoUrl === url) out.push("panel");
+  if (s.settings.videoTiles.some((v) => v.url === url)) out.push("card");
+  return out;
+}
+
+/**
+ * Show `url` in the Fly panel, under the HUD (the drawer's Show). A card showing
+ * it swaps places with the panel's stream; its own window closes, so it plays here.
+ * Main window only.
+ */
+export async function showInPanel(url: string) {
+  const s = useApp.getState();
+  const panelOn = s.settings.videoAutoStart && !!s.settings.videoUrl;
+  // Replacing the panel's stream keeps the count; a new stream needs room.
+  if (!panelOn && !shownStreams().includes(url) && !roomForStream(url)) {
+    s.toast("warn", i18n.t("video.maxStreams", { n: maxStreams() }));
+    return;
+  }
+  const out = s.detached.includes(url);
+  makeMain(url);
+  if (out) await attachVideo(url);
+}
+
+/**
+ * Show `url` as a floating card in the main window. From its own window it
+ * comes back here (dockVideo). Main window only.
+ */
+export async function showAsCard(url: string) {
+  const s = useApp.getState();
+  if (s.detached.includes(url)) return dockVideo(url, true);
+  const tile = s.settings.videoTiles.some((v) => v.url === url);
+  if (tile) {
+    if (s.settings.minimized.includes(url)) setMinimized(url, false);
+    return;
+  }
+  addVideoTile(url, true);
+}
+
+/** Show `url` in its own window, wherever it plays now. Pop-out windows have no stream limit. */
+export function showInWindow(url: string) {
+  return detachVideo(url);
+}
+
+/** Stop `url` wherever it plays: its window closes, its card goes, the panel's stream stops. */
+export async function stopEverywhere(url: string) {
+  const s = useApp.getState();
+  const out = s.detached.includes(url);
+  closeStream(url);
+  if (out) await attachVideo(url);
 }
 
 /** Recently used stream URLs, without local ports of direct links that have closed. */

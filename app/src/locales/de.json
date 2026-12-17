@@ -2830,7 +2830,19 @@
     },
     "dock": "Ins Hauptfenster",
     "maxStreamsSetting": "Höchstens gleichzeitige Streams",
-    "maxStreamsSettingHelp": "Videokarten, die gleichzeitig im Hauptfenster laufen können. Streams in eigenen Fenstern zählen nicht. Jeder Stream wird einzeln dekodiert, ein langsamer Computer braucht also eventuell weniger."
+    "maxStreamsSettingHelp": "Videokarten, die gleichzeitig im Hauptfenster laufen können. Streams in eigenen Fenstern zählen nicht. Jeder Stream wird einzeln dekodiert, ein langsamer Computer braucht also eventuell weniger.",
+    "place": {
+      "panel": "HUD",
+      "panelHelp": "Läuft im Flugbereich unter dem HUD",
+      "card": "Karte",
+      "cardHelp": "Läuft als Karte im Hauptfenster",
+      "window": "Fenster",
+      "windowHelp": "Läuft in einem eigenen Fenster",
+      "panelAction": "Im HUD-Bereich anzeigen",
+      "cardAction": "Als Karte hinzufügen",
+      "windowAction": "In eigenem Fenster öffnen",
+      "more": "Weitere Möglichkeiten, diese Kamera anzuzeigen"
+    }
   },
   "ftpErrors": {
     "nocard": "Der Autopilot hat keine SD-Karte oder kann sie nicht lesen. Stecke eine FAT32-Karte ein und starte den Autopiloten neu. Eingebaute Ordner wie @SYS funktionieren weiterhin.",
