@@ -1064,6 +1064,14 @@
     "warn_one": "{{count}} lenkki väliä alempana (alin {{clearance}} {{unit}})",
     "warn_other": "{{count}} lenkkiä väliä alempana (alin {{clearance}} {{unit}})",
     "warnHint": "Valitse ensimmäinen liian matala lenkki",
+    "hit_one": "{{count}} osuus osuu maahan",
+    "hit_other": "{{count}} osuutta osuu maahan",
+    "low_one": "{{count}} osuus liian lähellä maata",
+    "low_other": "{{count}} osuutta liian lähellä maata",
+    "chipHint": "Osuudet, jotka menevät maahan tai rakennuksiin tai tulevat lähemmäs kuin vähimmäisvapaakorkeus. Napsauta nähdäksesi ne.",
+    "checkNote": "Tarkistettu Kartta › Korkeus -kohdassa valittuja maastokorkeuksia vastaan, ja rakennuksia vastaan, kun 3D-näkymä mittasi ne. Vain suunnitteluun.",
+    "writeWarn_one": "{{count}} tämän tehtävän osuus menee maahan. Tarkista maastovaroitus ennen lentoa.",
+    "writeWarn_other": "{{count}} tämän tehtävän osuutta menee maahan. Tarkista maastovaroitus ennen lentoa.",
     "clear": "Maaston yläpuolella",
     "ground": "Maa",
     "clearance": "Väli",
@@ -1839,7 +1847,11 @@
         "rotorCount": "Moottorit",
         "posX": "Eteen (m)",
         "posY": "Oikealle (m)",
-        "direction": "Suunta"
+        "direction": "Suunta",
+        "surfaces": "Ohjainpinnat",
+        "surface": "Ohjainpinta {{n}}",
+        "surfaceLead": "Vedä liukusäädintä ja päästä irti liikuttaaksesi pintaa, ja tarkista, että se liikkuu oikeaan suuntaan. PX4 palauttaa sen kolmen sekunnin kuluttua.",
+        "center": "Keskitä"
       },
       "esc": {
         "protocolGroup": "Lähtöryhmä {{n}}",

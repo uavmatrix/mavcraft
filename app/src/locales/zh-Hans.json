@@ -1057,6 +1057,11 @@
     "warn_one": "{{count}} 段低于最小离地高度（最低 {{clearance}} {{unit}}）",
     "warn_other": "{{count}} 段低于最小离地高度（最低 {{clearance}} {{unit}}）",
     "warnHint": "选择第一段过低的航段",
+    "hit_other": "{{count}} 个航段触地",
+    "low_other": "{{count}} 个航段离地面过近",
+    "chipHint": "进入地面或建筑物，或比最小离地安全高度更近的航段。点击查看。",
+    "checkNote": "根据“地图 › 海拔”中选择的地形高度进行检查；3D 视图测量到的建筑物也会纳入检查。仅供规划使用。",
+    "writeWarn_other": "本任务有 {{count}} 个航段会低于地面。飞行前请检查地形警告。",
     "clear": "高于地形",
     "ground": "地面",
     "clearance": "离地高度",
@@ -1827,7 +1832,11 @@
         "rotorCount": "电机",
         "posX": "前向(m)",
         "posY": "右向(m)",
-        "direction": "方向"
+        "direction": "方向",
+        "surfaces": "舵面",
+        "surface": "舵面 {{n}}",
+        "surfaceLead": "拖动滑块后松开即可移动该舵面，检查其方向是否正确。PX4 会在三秒后让它回位。",
+        "center": "回中"
       },
       "esc": {
         "protocolGroup": "输出组 {{n}}",

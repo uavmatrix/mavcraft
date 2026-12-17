@@ -1059,6 +1059,11 @@
     "warn_one": "{{count}} 区間が離隔不足 (最低 {{clearance}} {{unit}})",
     "warn_other": "{{count}} 区間が離隔不足 (最低 {{clearance}} {{unit}})",
     "warnHint": "低すぎる最初の区間を選択",
+    "hit_other": "{{count}} 区間が地面に接触",
+    "low_other": "{{count}} 区間が地面に近すぎます",
+    "chipHint": "地面や建物に入る、または最低クリアランスより近づく区間。クリックして表示します。",
+    "checkNote": "マップ › 標高 で選択した地形の高さと、3D表示で計測された建物に対して確認しています。計画用のみです。",
+    "writeWarn_other": "このミッションの {{count}} 区間が地面に入ります。飛行前に地形の警告を確認してください。",
     "clear": "地形との離隔は十分",
     "ground": "地面",
     "clearance": "離隔",
@@ -1829,7 +1834,11 @@
         "rotorCount": "モーター",
         "posX": "前方 (m)",
         "posY": "右方 (m)",
-        "direction": "回転方向"
+        "direction": "回転方向",
+        "surfaces": "操縦翼面",
+        "surface": "操縦翼面 {{n}}",
+        "surfaceLead": "スライダーをドラッグして離すとその翼面が動きます。正しい向きに動くか確認してください。PX4 は 3 秒後に元に戻します。",
+        "center": "中央"
       },
       "esc": {
         "protocolGroup": "出力グループ {{n}}",

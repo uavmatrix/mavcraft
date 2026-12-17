@@ -1064,6 +1064,14 @@
     "warn_one": "{{count}} leg below clearance (lowest {{clearance}} {{unit}})",
     "warn_other": "{{count}} legs below clearance (lowest {{clearance}} {{unit}})",
     "warnHint": "Select the first leg that is too low",
+    "hit_one": "{{count}} leg hits the ground",
+    "hit_other": "{{count}} legs hit the ground",
+    "low_one": "{{count}} leg too close to the ground",
+    "low_other": "{{count}} legs too close to the ground",
+    "chipHint": "Legs that go into the ground or buildings, or come closer than the minimum clearance. Click to see them.",
+    "checkNote": "Checked against the terrain heights picked under Map › Elevation, and buildings when the 3D view measured them. For planning only.",
+    "writeWarn_one": "{{count}} leg of this mission goes into the ground. Check the terrain warning before flying.",
+    "writeWarn_other": "{{count}} legs of this mission go into the ground. Check the terrain warning before flying.",
     "clear": "Clear of terrain",
     "ground": "Ground",
     "clearance": "Clearance",
@@ -1839,7 +1847,11 @@
         "rotorCount": "Motors",
         "posX": "Forward (m)",
         "posY": "Right (m)",
-        "direction": "Direction"
+        "direction": "Direction",
+        "surfaces": "Control surfaces",
+        "surface": "Control surface {{n}}",
+        "surfaceLead": "Drag a slider and let go to move that surface, and check it moves the right way. PX4 puts it back after three seconds.",
+        "center": "Center"
       },
       "esc": {
         "protocolGroup": "Output group {{n}}",
