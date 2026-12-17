@@ -1368,3 +1368,106 @@ fn home_at_vehicle_and_ekf_origin() {
     assert!(dist_m((v2.origin_lat, v2.origin_lon), t2) < 0.5);
     assert!((v2.origin_alt - 95.0).abs() < 0.01);
 }
+
+fn tcp_sim(port: u16, sysid: u8) -> std::thread::JoinHandle<Sim> {
+    // tcpin waits for the ground station to connect: start it on its own thread.
+    std::thread::spawn(move || {
+        Sim::start_with(
+            &format!("tcpin:127.0.0.1:{port}"),
+            SimOptions {
+                sysid,
+                home: fleet_home(1),
+                px4: false,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+    })
+}
+
+/// A drone on a second TCP (or serial) link reboots: its link closes from
+/// the drone's end. It must be reopened like the first link is, with the
+/// drone kept (shown as lost meanwhile), not removed for good.
+#[test]
+fn second_tcp_link_comes_back_after_the_vehicle_restarts() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([1, 2]);
+    gcs.connect(&udp(14890)).unwrap();
+    let _a = sim(14890, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    let port = 15790;
+    let tcp = LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port,
+    };
+    let url = tcp.to_url();
+    let add = |gcs: &Gcs| {
+        let t = Instant::now();
+        while gcs.add_link(&tcp).is_err() {
+            assert!(t.elapsed() < Duration::from_secs(5), "tcp connect");
+            sleep(Duration::from_millis(50));
+        }
+    };
+    let h = tcp_sim(port, 2);
+    add(&gcs);
+    let b = h.join().unwrap();
+    wait_until("vehicle 2", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 2)
+    });
+    gcs.set_active(2).unwrap();
+
+    // The drone restarts: its end of the TCP link goes away.
+    drop(b);
+    wait_until("reconnecting", Duration::from_secs(10), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::LinkReconnecting { url: u, .. } if *u == url))
+    });
+    // Still the user's link and drone, still the drone flown.
+    assert!(gcs.link_urls().contains(&url));
+    assert!(gcs.fleet().iter().any(|v| v.sysid == 2));
+    assert_eq!(gcs.target().0, 2);
+    assert!(!events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|e| matches!(e, CoreEvent::LinkRemoved { .. })));
+
+    // It comes back on its own once the drone listens again.
+    let _b = tcp_sim(port, 2).join().unwrap();
+    wait_until("restored", Duration::from_secs(10), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::LinkRestored { url: u } if *u == url))
+    });
+    assert_eq!(gcs.link_urls().iter().filter(|u| **u == url).count(), 1);
+    let before = gcs.telemetry().seq;
+    wait_until("telemetry again", Duration::from_secs(5), || {
+        gcs.telemetry().seq > before && gcs.telemetry().sysid == 2
+    });
+    assert_eq!(gcs.target().0, 2);
+
+    // Removing it while it is being reopened stops that for good.
+    drop(_b);
+    let n = events.lock().unwrap().len();
+    wait_until("reconnecting again", Duration::from_secs(10), || {
+        events.lock().unwrap()[n..]
+            .iter()
+            .any(|e| matches!(e, CoreEvent::LinkReconnecting { .. }))
+    });
+    gcs.remove_link(&url).unwrap();
+    assert!(!gcs.link_urls().contains(&url));
+    wait_until("vehicle 2 left", Duration::from_secs(3), || {
+        gcs.fleet().iter().all(|v| v.sysid != 2)
+    });
+    let _late = tcp_sim(port, 2);
+    sleep(Duration::from_secs(4));
+    assert!(!gcs.link_urls().contains(&url));
+    assert!(gcs.fleet().iter().all(|v| v.sysid != 2));
+    gcs.disconnect();
+}

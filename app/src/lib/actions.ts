@@ -326,7 +326,8 @@ async function handleEvent(e: CoreEvent) {
       s.set({ reconnecting: { url: e.url, attempt: e.attempt } });
       break;
     case "linkRestored":
-      s.set({ reconnecting: null });
+      // Another link may still be reopening: only its own restore clears it.
+      if (!s.reconnecting || s.reconnecting.url === e.url) s.set({ reconnecting: null });
       s.toast("ok", t("link.restored", { url: linkLabel(e.url) }));
       break;
     case "linkClosed": {
