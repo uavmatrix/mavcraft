@@ -20,7 +20,7 @@
   "step2": "Lennä lyhyt leijunta",
   "step2Body": "Minuutti tai kaksi leijuntaa vakaassa tilassa, muutama varovainen nousu ja lasku, jotta moottorit pyörivät eri nopeuksilla.",
   "step3": "Lataa loki ja avaa se tässä",
-  "step3Body": "Lataa lennon .bin-loki Lokit-laatikosta ja avaa se yllä olevalla Avaa loki -painikkeella.",
+  "step3Body": "Lataa lennon .bin-loki kohdasta Työkalut › Lokit › Ajoneuvolla ja avaa se yllä olevalla Avaa loki -painikkeella.",
   "spectrum": "Gyron kohina",
   "axis": "Akseli",
   "ax": {
