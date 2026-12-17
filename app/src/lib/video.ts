@@ -477,8 +477,25 @@ export async function attachVideo(url: string) {
  */
 export const dockVideo = mainOnly("dockVideo", dockVideoHere);
 
+/** Sent to every window when the main window can't take a stream: the pop-out showing it says why. */
+export const DOCK_REFUSED = "mavcraft://video-dock-refused";
+
 async function dockVideoHere(url: string) {
-  if (!shownStreams().includes(url) && !addVideoTile(url)) return;
+  const s = useApp.getState();
+  // Also for a popped-out tile: the limit may have been lowered while it was out,
+  // and the core would then stop another of this window's streams for it.
+  if (!roomForStream(url)) {
+    const n = maxStreams();
+    s.toast("warn", i18n.t("video.maxStreams", { n }));
+    const { emit } = await import("@tauri-apps/api/event");
+    await emit(DOCK_REFUSED, { url, n }).catch(() => {});
+    return;
+  }
+  if (!shownStreams().includes(url)) addVideoTile(url);
+  // Wherever it lands (the Fly panel or a tile), it must be on screen, not a chip in the rail.
+  const st = useApp.getState().settings;
+  const place = st.videoUrl === url ? "mainPanel" : url;
+  if (st.minimized.includes(place)) setMinimized(place, false);
   await attachVideo(url);
 }
 

@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./core", () => ({ core: {} }));
+const closed: string[] = [];
+const emitted: unknown[] = [];
+vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel: async (l: string) => ({ close: async () => void closed.push(l) }) } }));
+vi.mock("@tauri-apps/api/event", () => ({ emit: async (_e: string, p: unknown) => void emitted.push(p) }));
 
 import { useApp } from "./store";
-import { addVideoTile, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING } from "./video";
+import { addVideoTile, dockVideo, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING } from "./video";
 
 const tiles = () => useApp.getState().settings.videoTiles.map((t) => t.url);
 
@@ -47,5 +51,26 @@ describe("stream limit over every window", () => {
     expect(roomForStream("rtsp://b")).toBe(true);
     // A stream from its own window needs a free place.
     expect(roomForStream("rtsp://x")).toBe(false);
+  });
+
+  it("Put in main window refuses a popped-out tile when the limit was lowered, and says so to the pop-out", async () => {
+    closed.length = 0;
+    emitted.length = 0;
+    useApp.setState({ detached: ["rtsp://c"] } as never);
+    useApp.getState().setSettings({ videoMaxStreams: 2 });
+    await dockVideo("rtsp://c");
+    expect(closed).toEqual([]);
+    expect(emitted).toEqual([{ url: "rtsp://c", n: 2 }]);
+  });
+
+  it("Put in main window restores a minimized Fly panel it lands in", async () => {
+    closed.length = 0;
+    useApp.getState().setSettings({ videoUrl: "", videoAutoStart: false, videoTiles: [], minimized: ["mainPanel"] } as never);
+    useApp.setState({ detached: ["rtsp://z"] } as never);
+    await dockVideo("rtsp://z");
+    const st = useApp.getState().settings;
+    expect(st.videoUrl).toBe("rtsp://z");
+    expect(st.minimized).toEqual([]);
+    expect(closed.length).toBe(1);
   });
 });
