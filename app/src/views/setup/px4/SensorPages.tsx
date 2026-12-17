@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { core, type Px4CalKind } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
-import { PX4_CAL_IDLE, PX4_SIDES, px4CalBusy, SIDE_POSE, startPx4CalBridge, usePx4Cal, watchPx4CalStart, type Px4Side } from "../../../lib/px4";
+import { PX4_CAL_IDLE, PX4_SIDES, px4CalBusy, SIDE_POSE, startPx4CalBridge, usePx4Cal, newPx4CalAttempt, watchPx4CalStart, type Px4Side } from "../../../lib/px4";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Pose3D } from "../AccelPage";
 import { Lead } from "../common";
@@ -42,6 +42,7 @@ export function useStartPx4Cal() {
   useEffect(startPx4CalBridge, []);
   return async (kind: Px4CalKind) => {
     if (!(await beginOnVehicle("px4Cal"))) return;
+    const attempt = newPx4CalAttempt();
     set({ ...PX4_CAL_IDLE, status: "starting", sensor: kind });
     const ok = await run(core.px4CalStart(kind));
     if (ok === undefined) {
@@ -50,7 +51,7 @@ export function useStartPx4Cal() {
       return;
     }
     // Accepted but never started (busy commander, no such sensor): don't stay "Starting…".
-    watchPx4CalStart(() => useApp.getState().toast("error", t("setup.accel.noStart")));
+    watchPx4CalStart(attempt, () => useApp.getState().toast("error", t("setup.accel.noStart")));
   };
 }
 

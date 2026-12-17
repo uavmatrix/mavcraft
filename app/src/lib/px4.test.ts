@@ -12,6 +12,7 @@ import {
   px4ModeSlot,
   rotorLayout,
   unitLabel,
+  newPx4CalAttempt,
   usePx4Cal,
   watchPx4CalStart,
   type Px4CalState,
@@ -177,9 +178,10 @@ describe("watchPx4CalStart", () => {
     vi.useFakeTimers();
     try {
       for (const sensor of ["esc", "airspeed"]) {
+        const a = newPx4CalAttempt();
         usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "starting", sensor });
         let told = 0;
-        watchPx4CalStart(() => told++, 5000);
+        watchPx4CalStart(a, () => told++, 5000);
         vi.advanceTimersByTime(4999);
         expect(usePx4Cal.getState().cal.status).toBe("starting");
         vi.advanceTimersByTime(1);
@@ -190,25 +192,39 @@ describe("watchPx4CalStart", () => {
       vi.useRealTimers();
     }
   });
-  it("leaves a calibration that started, and an older watch leaves a newer start", () => {
+  it("leaves a calibration that started", () => {
     vi.useFakeTimers();
     try {
+      const a = newPx4CalAttempt();
       usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "starting", sensor: "esc" });
       let told = 0;
-      watchPx4CalStart(() => told++, 5000);
+      watchPx4CalStart(a, () => told++, 5000);
       usePx4Cal.getState().set(px4CalReduce(usePx4Cal.getState().cal, { kind: "started", sensor: "esc" }));
       vi.advanceTimersByTime(6000);
       expect(usePx4Cal.getState().cal.status).toBe("running");
-
+      expect(told).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      usePx4Cal.getState().set({ ...PX4_CAL_IDLE });
+    }
+  });
+  it("an older watch leaves a retry whose command is still waiting for its answer", () => {
+    vi.useFakeTimers();
+    try {
+      let told = 0;
+      const a = newPx4CalAttempt();
       usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "starting", sensor: "baro" });
-      watchPx4CalStart(() => told++, 5000);
+      watchPx4CalStart(a, () => told++, 5000);
       vi.advanceTimersByTime(3000);
+      // Cancelled and started again: B's command hasn't been answered yet, so no watch of its own.
+      const b = newPx4CalAttempt();
       usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "starting", sensor: "gyro" });
-      watchPx4CalStart(() => told++, 5000);
       vi.advanceTimersByTime(2500);
-      expect(usePx4Cal.getState().cal.sensor).toBe("gyro");
-      expect(usePx4Cal.getState().cal.status).toBe("starting");
-      vi.advanceTimersByTime(2500);
+      expect(usePx4Cal.getState().cal).toMatchObject({ status: "starting", sensor: "gyro" });
+      expect(told).toBe(0);
+      // B accepted, then silent: its own watch ends it.
+      watchPx4CalStart(b, () => told++, 5000);
+      vi.advanceTimersByTime(5000);
       expect(usePx4Cal.getState().cal.status).toBe("idle");
       expect(told).toBe(1);
     } finally {
