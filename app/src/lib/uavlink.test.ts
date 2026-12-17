@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./core", () => ({ core: {} }));
+vi.mock("./core", () => ({ core: { uavlinkInfo: () => new Promise(() => {}) } }));
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { forgetDrone, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort } from "./uavlink";
+import { forgetDrone, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort, watchUavlinks } from "./uavlink";
 import type { UavLink } from "./core";
 
 const a = "a".repeat(64);
@@ -63,6 +63,29 @@ describe("direct link video", () => {
     const s = useApp.getState().settings;
     expect(s.videoTiles.map((v) => v.url)).toEqual(["rtsp://10.0.0.9:8554/cam"]);
     expect(s.minimized).toEqual([]);
+  });
+
+  it("drops the views and stops the HUD stream of a link once every link has closed", () => {
+    const cam = "udp://127.0.0.1:41234";
+    useUavlink.setState({ links: [] });
+    useApp.getState().setSettings({
+      linkVideoUrls: [cam],
+      videoUrl: cam,
+      videoAutoStart: true,
+      videoTiles: [
+        { url: cam, x: 0, y: 0, w: 360 },
+        { url: "rtsp://10.0.0.9:8554/cam", x: 0, y: 0, w: 360 },
+      ],
+    });
+    watchUavlinks(true);
+    watchUavlinks(false); // Disconnect all
+    const s = useApp.getState().settings;
+    expect(s.videoTiles.map((v) => v.url)).toEqual(["rtsp://10.0.0.9:8554/cam"]);
+    expect(s.videoAutoStart).toBe(false);
+    // A stream set up by hand keeps playing.
+    useApp.getState().setSettings({ videoUrl: "udp://0.0.0.0:5600", videoAutoStart: true });
+    tidyLinkVideo([]);
+    expect(useApp.getState().settings.videoAutoStart).toBe(true);
   });
 
   it("plays the link's only camera in the HUD, not in a view of its own", () => {

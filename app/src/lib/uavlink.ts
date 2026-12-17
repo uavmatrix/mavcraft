@@ -130,6 +130,8 @@ export const useUavlink = create<{ links: UavLink[] }>(() => ({ links: [] }));
 export const useUavLinkFor = (id: string | null) => useUavlink((s) => (id ? s.links.find((l) => l.id === id) : undefined));
 
 let timer: ReturnType<typeof setInterval> | null = null;
+/** The running poll is a pop-out's, which changes no settings. */
+let watchReadOnly = false;
 /** Bumped whenever polling starts or stops, so an answer to a stopped poll is dropped. */
 let generation = 0;
 
@@ -157,7 +159,11 @@ export function watchUavlinks(active: boolean, readOnly = false) {
     timer = null;
     generation++;
     useUavlink.setState({ links: [] });
+    // Every direct link closed (Disconnect all, or the last one): its camera
+    // ports are gone, so their views would only wait for video.
+    if (!watchReadOnly) tidyLinkVideo([]);
   }
+  if (active) watchReadOnly = readOnly;
 }
 
 /** The drone answers, but no MAVLink comes from it (no flight controller talking, or telemetry not shared). */
@@ -249,7 +255,10 @@ export function tidyLinkVideo(links: UavLink[]) {
   const stale = (u: string) => !live.has(u) && isStaleLinkVideo(u);
   const patch: Partial<Settings> = {};
   let tiles = st.videoTiles.filter((v) => !stale(v.url));
-  const main = st.videoAutoStart ? st.videoUrl : "";
+  // The HUD's own stream stops too, rather than retrying a port nothing listens on.
+  const mainStale = st.videoAutoStart && stale(st.videoUrl);
+  if (mainStale) patch.videoAutoStart = false;
+  const main = st.videoAutoStart && !mainStale ? st.videoUrl : "";
   for (const l of links) {
     if (l.access !== "granted" || !l.videoUrls.length || handedToHud.has(l.videoUrls[0])) continue;
     const first = l.videoUrls.find((_, i) => l.camerasActive[i]);
