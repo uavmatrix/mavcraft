@@ -1084,6 +1084,17 @@
     "warn_many": "{{count}} tramos por debajo de la separación (la más baja {{clearance}} {{unit}})",
     "warn_other": "{{count}} tramos por debajo de la separación (más bajo {{clearance}} {{unit}})",
     "warnHint": "Selecciona el primer tramo demasiado bajo",
+    "hit_one": "{{count}} tramo toca el suelo",
+    "hit_many": "{{count}} tramos tocan el suelo",
+    "hit_other": "{{count}} tramos tocan el suelo",
+    "low_one": "{{count}} tramo demasiado cerca del suelo",
+    "low_many": "{{count}} tramos demasiado cerca del suelo",
+    "low_other": "{{count}} tramos demasiado cerca del suelo",
+    "chipHint": "Tramos que entran en el suelo o en edificios, o que se acercan más que la altura libre mínima. Haz clic para verlos.",
+    "checkNote": "Comprobado con las alturas del terreno elegidas en Mapa › Elevación, y con los edificios cuando la vista 3D los midió. Solo para planificación.",
+    "writeWarn_one": "{{count}} tramo de esta misión entra en el suelo. Revisa la advertencia de terreno antes de volar.",
+    "writeWarn_many": "{{count}} tramos de esta misión entran en el suelo. Revisa la advertencia de terreno antes de volar.",
+    "writeWarn_other": "{{count}} tramos de esta misión entran en el suelo. Revisa la advertencia de terreno antes de volar.",
     "clear": "Libre de terreno",
     "ground": "Suelo",
     "clearance": "Separación",
@@ -1721,7 +1732,8 @@
       "qStep3": "Desactive el interruptor de seguridad y arme. Ahora la palanca de acelerador controla todos los motores de sustentación.",
       "qStep4": "Lleve la palanca de acelerador al máximo, conecte la batería y espere a que los ESC pitén.",
       "qStep5": "Baje la palanca de acelerador a cero y desarme. Los ESC pitan para indicar que el rango está guardado.",
-      "qStep6": "Vuelva a poner Q_ESC_CAL en 0 (también se restablece en el siguiente arranque)."
+      "qStep6": "Vuelva a poner Q_ESC_CAL en 0 (también se restablece en el siguiente arranque).",
+      "manual": "Este firmware no tiene ajuste de calibración de ESC. Calibra cada ESC como indica su manual: conecta su cable de señal directamente al canal de acelerador del receptor, calibra con la palanca de acelerador de la emisora y vuelve a conectarlo al autopiloto."
     },
     "frame": {
       "front": "Frontal",
@@ -1867,7 +1879,11 @@
         "rotorCount": "Motores",
         "posX": "Adelante (m)",
         "posY": "Derecha (m)",
-        "direction": "Sentido"
+        "direction": "Sentido",
+        "surfaces": "Superficies de control",
+        "surface": "Superficie de control {{n}}",
+        "surfaceLead": "Arrastra un control deslizante y suéltalo para mover esa superficie, y comprueba que se mueve en la dirección correcta. PX4 la devuelve a su sitio tras tres segundos.",
+        "center": "Centrar"
       },
       "esc": {
         "protocolGroup": "Grupo de salida {{n}}",

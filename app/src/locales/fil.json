@@ -1064,6 +1064,14 @@
     "warn_one": "{{count}} leg sa ibaba ng clearance (pinakamababa {{clearance}} {{unit}})",
     "warn_other": "{{count}} na leg sa ibaba ng clearance (pinakamababa {{clearance}} {{unit}})",
     "warnHint": "Piliin ang unang leg na masyadong mababa",
+    "hit_one": "Tumama sa lupa ang {{count}} segment",
+    "hit_other": "Tumama sa lupa ang {{count}} na segment",
+    "low_one": "{{count}} segment na masyadong malapit sa lupa",
+    "low_other": "{{count}} na segment na masyadong malapit sa lupa",
+    "chipHint": "Mga segment na pumapasok sa lupa o mga gusali, o lumalapit sa minimum na clearance. I-click para makita ang mga ito.",
+    "checkNote": "Sinuri laban sa taas ng terrain na pinili sa ilalim ng Mapa › Elevation, at mga gusali kapag sinukat ng 3D view. Para lamang sa pagpaplano.",
+    "writeWarn_one": "Ang {{count}} segment ng misyong ito ay pumapasok sa lupa. Suriin ang babala sa terrain bago lumipad.",
+    "writeWarn_other": "Ang {{count}} na segment ng misyong ito ay pumapasok sa lupa. Suriin ang babala sa terrain bago lumipad.",
     "clear": "Malinaw sa terrain",
     "ground": "Lupa",
     "clearance": "Clearance",
@@ -1693,7 +1701,8 @@
       "qStep3": "I-off ang safety switch at mag-arm. Ang throttle stick na ang magpapatakbo sa bawat lift motor.",
       "qStep4": "Itulak ang throttle stick sa maximum, saka ikonekta ang baterya at hintayin na mag-beep ang mga ESC.",
       "qStep5": "Ibaba ang throttle stick sa zero at mag-disarm. Magbi-beep ang mga ESC para sabihin na nai-save ang saklaw.",
-      "qStep6": "Itakda ulit ang Q_ESC_CAL sa 0 (bumabalik din ito sa 0 sa susunod na boot)."
+      "qStep6": "Itakda ulit ang Q_ESC_CAL sa 0 (bumabalik din ito sa 0 sa susunod na boot).",
+      "manual": "Walang setting para sa ESC calibration ang firmware na ito. I-calibrate ang bawat ESC ayon sa manual nito: isaksak ang signal lead nito diretso sa throttle channel ng receiver, mag-calibrate gamit ang throttle stick ng transmitter, saka ibalik ito sa autopilot."
     },
     "frame": {
       "front": "Harap",
@@ -1839,7 +1848,11 @@
         "rotorCount": "Mga motor",
         "posX": "Pasulong (m)",
         "posY": "Kanan (m)",
-        "direction": "Direksyon"
+        "direction": "Direksyon",
+        "surfaces": "Mga control surface",
+        "surface": "Control surface {{n}}",
+        "surfaceLead": "I-drag ang slider at bitawan para igalaw ang surface na iyon, at tingnan kung tama ang direksyon nito. Ibinabalik ito ng PX4 pagkalipas ng tatlong segundo.",
+        "center": "Igitna"
       },
       "esc": {
         "protocolGroup": "Output group {{n}}",
