@@ -6201,6 +6201,10 @@
         "body": "Das Fluggerät hat keine Mission zum Fliegen gespeichert. Schreiben Sie den Plan zuerst unter Plan auf das Fluggerät."
       }
     },
+    "heli": {
+      "title": "Hubschrauber: zuerst den Rotor hochfahren",
+      "body": "Ein klassischer Hubschrauber kann nicht in einem Schritt scharf geschaltet werden und starten. Mit ausgeschaltetem Motor-Interlock-Schalter an der Fernsteuerung scharf schalten, dann den Schalter einschalten, um den Rotor hochzufahren. Starten oder die Mission beginnen, sobald der Rotor seine Drehzahl erreicht hat."
+    },
     "refused": "Das Fluggerät hat abgelehnt",
     "switchFailed": "Wechsel zu {{name}} nicht möglich, daher wurde nichts gesendet.",
     "onlyMode": "Nur zu {{mode}} wechseln",

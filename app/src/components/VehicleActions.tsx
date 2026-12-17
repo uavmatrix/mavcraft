@@ -14,6 +14,7 @@ import { shouldArmNow, usePreflight } from "../lib/preflight";
 import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
+import { armsAndTakesOffInOneStep } from "../lib/heli";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -49,6 +50,9 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   // doesn't apply (takeoff on a rover, anything on an unknown type) is off.
   const cmds = s.profile?.commands;
   const off = (has: unknown) => disabled || !cmds?.supported || !has;
+  // A traditional helicopter arms with the RC motor interlock off and runs the rotor up on that switch:
+  // no one-click "arm and take off" (or start the mission) there, a note says how instead.
+  const runup = !armsAndTakesOffInOneStep(tel?.firmware, s.params);
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
   const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
@@ -81,7 +85,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             {t("actions.takeoff", { alt })}
           </ConfirmButton>
         ) : (
-          <button className="btn" disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t("armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
+          <button className="btn" disabled={runup || off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
             {t("armFirst.button.takeoff", { alt })}
           </button>
         )}
@@ -90,7 +94,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             {t("actions.startMission")}
           </ConfirmButton>
         ) : (
-          <button className="btn" disabled={off(cmds?.mission)} title={t("armFirst.buttonTip")} onClick={() => void missionOrArm()} data-arm-mission>
+          <button className="btn" disabled={runup || off(cmds?.mission)} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void missionOrArm()} data-arm-mission>
             {t("armFirst.button.mission")}
           </button>
         )}
@@ -101,6 +105,12 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         <button className="btn" disabled={off(cmds?.land || s.profile?.kind.vtol === "unknown")} onClick={() => run(core.land())}>
           {t("actions.land")}
         </button>
+        {runup && (
+          <div className="col-span-2 text-[11px] leading-snug" data-heli-runup>
+            <div className="font-semibold text-warn">{t("armFirst.heli.title")}</div>
+            <div className="text-dim">{t("armFirst.heli.body")}</div>
+          </div>
+        )}
         {canAbortLanding(cmds, tel) && (
           <button className="btn col-span-2 border-warn/60 text-warn bg-warn/10" title={t("actions.abortLandingTip")} onClick={() => void abortLanding()}>
             {t("actions.abortLanding")}

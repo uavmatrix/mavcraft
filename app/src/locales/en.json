@@ -6200,6 +6200,10 @@
         "body": "The vehicle holds no mission to fly. Write the plan to it in Plan first."
       }
     },
+    "heli": {
+      "title": "Helicopter: run up the rotor first",
+      "body": "A traditional helicopter can't arm and take off in one step. Arm with the motor interlock switch on your RC off, then switch it on to run up the rotor. Take off or start the mission once the rotor is at speed."
+    },
     "refused": "The vehicle refused",
     "switchFailed": "Couldn't switch to {{name}}, so nothing was sent.",
     "onlyMode": "Only switch to {{mode}}",

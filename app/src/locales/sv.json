@@ -6199,6 +6199,10 @@
         "body": "Fordonet har inget uppdrag att flyga. Skriv planen till det under Planera först."
       }
     },
+    "heli": {
+      "title": "Helikopter: varva upp rotorn först",
+      "body": "En traditionell helikopter kan inte armeras och lyfta i ett steg. Armera med motor interlock-brytaren på din radio avslagen och slå sedan på den för att varva upp rotorn. Lyft eller starta uppdraget när rotorn har nått sitt varvtal."
+    },
     "refused": "Fordonet nekade",
     "switchFailed": "Kunde inte byta till {{name}}, så ingenting skickades.",
     "onlyMode": "Byt bara till {{mode}}",

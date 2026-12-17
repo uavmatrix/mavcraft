@@ -6264,6 +6264,10 @@
         "body": "Le véhicule ne contient aucune mission à voler. Envoyez-lui d’abord le plan dans Plan."
       }
     },
+    "heli": {
+      "title": "Hélicoptère : lancez d'abord le rotor",
+      "body": "Un hélicoptère classique ne peut pas s'armer et décoller en une seule étape. Armez avec l'interrupteur de motor interlock de votre radiocommande sur arrêt, puis basculez-le pour lancer le rotor. Décollez ou démarrez la mission une fois le rotor à son régime."
+    },
     "refused": "Le véhicule a refusé",
     "switchFailed": "Impossible de passer en {{name}}, rien n’a été envoyé.",
     "onlyMode": "Passer seulement en {{mode}}",

@@ -6325,6 +6325,10 @@
         "body": "Vozidlo nemá žádnou misi k letu. Nejdřív mu nahrajte plán v záložce Plán."
       }
     },
+    "heli": {
+      "title": "Vrtulník: nejprve roztočte rotor",
+      "body": "Klasický vrtulník nelze uzbrojit a vzlétnout jedním krokem. Uzbrojte s vypnutým přepínačem motor interlock na vysílačce, pak ho zapněte, aby se rotor roztočil. Vzlétněte nebo spusťte misi, až bude rotor v otáčkách."
+    },
     "refused": "Vozidlo odmítlo",
     "switchFailed": "Nepodařilo se přepnout na {{name}}, takže nebylo nic odesláno.",
     "onlyMode": "Jen přepnout na {{mode}}",

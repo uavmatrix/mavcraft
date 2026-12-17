@@ -6264,6 +6264,10 @@
         "body": "Il veicolo non ha una missione da volare. Caricala prima dalla scheda Piano."
       }
     },
+    "heli": {
+      "title": "Elicottero: porta prima in giri il rotore",
+      "body": "Un elicottero tradizionale non può armarsi e decollare in un solo passo. Arma con l'interruttore motor interlock della radio spento, poi accendilo per portare in giri il rotore. Decolla o avvia la missione quando il rotore è a regime."
+    },
     "refused": "Il veicolo ha rifiutato",
     "switchFailed": "Impossibile passare a {{name}}, quindi non è stato inviato nulla.",
     "onlyMode": "Passa solo a {{mode}}",
