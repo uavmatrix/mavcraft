@@ -14,7 +14,7 @@ import { ResizeGrip } from "./ResizeGrip";
 import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
 import { SourceName } from "./SourceName";
-import { ASPECTS, detectVideo, findCaptureDevices, maxStreams, setAspect, showInPanel, STREAMS_CEILING, stopVideo } from "../lib/video";
+import { ASPECTS, detectVideo, findCaptureDevices, maxStreams, setAspect, showInPanel, stopEverywhere, STREAMS_CEILING } from "../lib/video";
 import { decoderSupport, hardwareDecoderName, type DecoderInUse } from "../lib/videoSink";
 import { decoderInUseLabel, decoderInUseWhy } from "../lib/videoDecoder";
 import { useBlocker } from "../lib/placement";
@@ -453,9 +453,11 @@ function VideoDrawer() {
   useEffect(() => setUrl(s.settings.videoUrl), [s.settings.videoUrl]);
   const hudModes = ["full", "minimal", "off"] as const;
   const st = s.settings;
+  // The main stream is in its own window, where this window can't see its state ("Video off" here).
+  const sourceState = st.videoAutoStart && st.videoUrl && s.detached.includes(st.videoUrl) ? t("video.detached") : t(s.videoState, { codec: s.videoDetail });
   return (
     <div>
-      <Fold id="source" defaultOpen title={t("video.source")} summary={t(s.videoState, { codec: s.videoDetail })}>
+      <Fold id="source" defaultOpen title={t("video.source")} summary={sourceState}>
       <div className="px-3 pb-1">
         <input className="input w-full num" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="rtsp://… · udp://0.0.0.0:5600 · http://…/mjpg" />
         <p className="text-[10.5px] text-dim mt-1">{t("video.urlHelp")}</p>
@@ -471,12 +473,12 @@ function VideoDrawer() {
         >
           {t("video.show")}
         </button>
-        <button className="btn flex-1" disabled={!s.settings.videoAutoStart} onClick={stopVideo}>
+        <button className="btn flex-1" disabled={!s.settings.videoAutoStart} onClick={() => void stopEverywhere(st.videoUrl)}>
           {t("video.stop")}
         </button>
       </div>
       <Row label={t("video.state")}>
-        <span className="text-xs text-muted">{t(s.videoState, { codec: s.videoDetail })}</span>
+        <span className="text-xs text-muted">{sourceState}</span>
       </Row>
       </Fold>
       <Fold id="sources" title={t("video.sources")} summary={t("fold.found", { count: s.videoSources.length })}>
