@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, withCommand, withTakeoff } from "./mission";
+import { CMD, homeItemFrom, isNavWithPosition, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, withCommand, withTakeoff } from "./mission";
 import type { MissionItem } from "./core";
 
 describe("mission helpers", () => {
@@ -136,5 +136,18 @@ describe("withTakeoff on a QuadPlane", () => {
     const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 58.29, y: 8.29, z: 0 };
     const wp: MissionItem = { ...home, seq: 1, frame: 3, x: 58.3, z: 40 };
     expect(withTakeoff([home, wp], "ardupilot", true)[1]).toMatchObject({ command: 84, z: 40 });
+  });
+});
+
+describe("homeItemFrom", () => {
+  const t = { has_home: true, home_lat: 59.9, home_lon: 10.7, home_alt: 142.5, has_position: true, lat: 59.91, lon: 10.71, alt_msl: 180 };
+  it("is the vehicle's home at its height above sea level", () => {
+    expect(homeItemFrom(t)).toMatchObject({ seq: 0, frame: 0, command: CMD.NAV_WAYPOINT, x: 59.9, y: 10.7, z: 142.5 });
+  });
+  it("is where the vehicle is when it has no home yet", () => {
+    expect(homeItemFrom({ ...t, has_home: false })).toMatchObject({ x: 59.91, y: 10.71, z: 180 });
+  });
+  it("has no place or height without a vehicle", () => {
+    expect(homeItemFrom(null)).toMatchObject({ x: 0, y: 0, z: 0 });
   });
 });

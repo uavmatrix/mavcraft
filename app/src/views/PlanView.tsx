@@ -1074,8 +1074,9 @@ function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean;
       <span />
       <span className="num text-end">{it.x ? it.x.toFixed(7) : "—"}</span>
       <span className="num text-end">{it.y ? it.y.toFixed(7) : "—"}</span>
-      <span className="num text-end">{it.z.toFixed(1)}</span>
-      <span>{t("plan.frame.absolute")}</span>
+      {/* Home is above sea level; with no home yet (no vehicle) there is no height to show either. */}
+      <span className="num text-end">{it.x || it.y ? it.z.toFixed(1) : "—"}</span>
+      <span>{it.x || it.y ? t("plan.frame.absolute") : ""}</span>
       <span />
       <span />
       <span />

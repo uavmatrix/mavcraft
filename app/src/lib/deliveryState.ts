@@ -5,7 +5,7 @@
 // for editing one at a time.
 import { create } from "zustand";
 import type { MissionItem } from "./core";
-import { CMD, renumber } from "./mission";
+import { CMD, homeItemFrom, renumber } from "./mission";
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -148,17 +148,5 @@ export function commitDelivery(): { ok: boolean; count: number; updated: boolean
 }
 
 function homeItem(): MissionItem {
-  const t = live.t;
-  return {
-    seq: 0,
-    frame: 0,
-    command: CMD.NAV_WAYPOINT,
-    param1: 0,
-    param2: 0,
-    param3: 0,
-    param4: 0,
-    x: t?.has_home ? t.home_lat : (t?.lat ?? 0),
-    y: t?.has_home ? t.home_lon : (t?.lon ?? 0),
-    z: 0,
-  };
+  return homeItemFrom(live.t);
 }

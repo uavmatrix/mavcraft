@@ -1,4 +1,4 @@
-import type { MissionItem } from "./core";
+import type { MissionItem, Telemetry } from "./core";
 import { bearingDeg, distanceM } from "./geo";
 import { commandDef, defaultFrameFor } from "./missionCommands";
 
@@ -27,6 +27,17 @@ export function isNavWithPosition(it: MissionItem) {
 export function usesAlt(it: MissionItem) {
   const def = commandDef(it.command);
   return def ? def.pos || !!def.alt : it.frame !== FRAME_MISSION;
+}
+
+/**
+ * Row 0 of a new mission: home, from the vehicle when it knows one (else
+ * where it is now), at its height above sea level as the autopilot keeps it
+ * (the plan's absolute heights are measured from it). Without a vehicle: 0, 0
+ * and 0, shown as "no home yet".
+ */
+export function homeItemFrom(t: Pick<Telemetry, "has_home" | "home_lat" | "home_lon" | "home_alt" | "has_position" | "lat" | "lon" | "alt_msl"> | null | undefined): MissionItem {
+  const at = t?.has_home ? { x: t.home_lat, y: t.home_lon, z: t.home_alt } : t?.has_position ? { x: t.lat, y: t.lon, z: t.alt_msl } : { x: 0, y: 0, z: 0 };
+  return { seq: 0, frame: 0, command: CMD.NAV_WAYPOINT, param1: 0, param2: 0, param3: 0, param4: 0, ...at };
 }
 
 export function newWaypoint(seq: number, lat: number, lon: number, alt: number, frame = FRAME_RELATIVE): MissionItem {
