@@ -716,9 +716,10 @@ function showNewCameras(found: VideoSource[]) {
   const keys: string[] = [];
   for (const v of fresh) {
     const st = useApp.getState().settings;
-    // No room for it now (stream limit): it gets its card once there is, so not noted yet.
-    const show = !useApp.getState().detached.includes(v.url) && st.videoAutoStart && !!st.videoUrl && !shownStreams().includes(v.url);
-    if (show && (!roomForStream(v.url) || !addVideoTile(v.url))) continue;
+    const onScreen = useApp.getState().detached.includes(v.url) || shownStreams().includes(v.url);
+    // No room for it now (stream limit, cards included): it gets its card once there is, so not noted yet.
+    if (!onScreen && !roomForStream(v.url)) continue;
+    if (!onScreen && st.videoAutoStart && !!st.videoUrl && !addVideoTile(v.url)) continue;
     keys.push(key(v)!);
   }
   if (!keys.length) return;

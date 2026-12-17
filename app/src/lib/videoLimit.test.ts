@@ -230,6 +230,17 @@ describe("cameras shown once on their own", () => {
     expect(useApp.getState().settings.videoAutoShown).toEqual(["rtsp://y", "rtsp://a"]);
   });
 
+  it("a camera found while only cards play and they fill the limit waits for room too", async () => {
+    useApp.getState().setSettings({ videoAutoStart: false, videoMaxStreams: 1, videoTiles: [{ url: "rtsp://b", x: 0, y: 0, w: 300 }] } as never);
+    (core as { videoDetect?: unknown }).videoDetect = async () => [{ url: "rtsp://y", kind: "rtsp", from: null }];
+    await detectVideo(false);
+    expect(useApp.getState().settings.videoAutoShown).toEqual([]);
+    // Room again, and the Fly panel plays: now it gets its card.
+    useApp.getState().setSettings({ videoAutoStart: true, videoMaxStreams: 3 } as never);
+    await detectVideo(false);
+    expect(tiles()).toEqual(["rtsp://b", "rtsp://y"]);
+  });
+
   it("knows a direct link camera by drone and number, as its local port changes on every run", async () => {
     const id = "d".repeat(64);
     const link = (urls: string[]) => ({ links: [{ id, access: "granted", videoUrls: urls, camerasActive: urls.map(() => true) }] }) as never;
