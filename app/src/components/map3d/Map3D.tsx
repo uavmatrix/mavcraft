@@ -230,10 +230,11 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
             (v) => tagText(v, t?.sysid),
           );
         }
-        if (live.trafficRev !== lastTraffic) {
-          lastTraffic = live.trafficRev;
-          scene.updateTraffic(live.traffic, app.settings.adsbShow, () => vehicleIconSvg("plane", "#5ab0ff", 22, "outline"));
-        }
+      }
+      // ADS-B traffic on Plan too, as on the 2D Plan map.
+      if (live.trafficRev !== lastTraffic) {
+        lastTraffic = live.trafficRev;
+        scene.updateTraffic(live.traffic, app.settings.adsbShow, () => vehicleIconSvg("plane", "#5ab0ff", 22, "outline"));
       }
       // Ground under the vehicle (for the drop line), now and then.
       if (t?.has_position && now - groundAt > 1000) {
