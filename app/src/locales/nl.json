@@ -1692,7 +1692,8 @@
       "qStep3": "Zet de veiligheidsschakelaar uit en arm. De gashendel stuurt nu elke hefmotor aan.",
       "qStep4": "Zet de gashendel op maximum, sluit daarna de accu aan en wacht tot de ESC's piepen.",
       "qStep5": "Zet de gashendel op nul en ontwapen. De ESC's piepen om aan te geven dat het bereik is opgeslagen.",
-      "qStep6": "Zet Q_ESC_CAL terug op 0 (dat gebeurt ook bij de volgende start)."
+      "qStep6": "Zet Q_ESC_CAL terug op 0 (dat gebeurt ook bij de volgende start).",
+      "manual": "Deze firmware heeft geen instelling voor ESC-kalibratie. Kalibreer elke ESC zoals de handleiding zegt: steek de signaalkabel direct in het gaskanaal van de ontvanger, kalibreer met de gasstick van de zender en steek hem daarna terug in de autopilot."
     },
     "frame": {
       "front": "Voorkant",

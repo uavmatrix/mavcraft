@@ -1692,7 +1692,8 @@
       "qStep3": "Kytke turvakytkin pois ja aseistu. Kaasutikku ohjaa nyt jokaista nostomoottoria.",
       "qStep4": "Vie kaasutikku maksimiin, kytke akku ja odota, että ESC:t piippaavat.",
       "qStep5": "Laske kaasutikku nollaan ja riisu aseistus. ESC:t piippaavat ilmoittaakseen alueen tallentuneen.",
-      "qStep6": "Aseta Q_ESC_CAL takaisin arvoon 0 (se palautuu myös seuraavassa käynnistyksessä)."
+      "qStep6": "Aseta Q_ESC_CAL takaisin arvoon 0 (se palautuu myös seuraavassa käynnistyksessä).",
+      "manual": "Tässä firmwaressa ei ole ESC-kalibroinnin asetusta. Kalibroi jokainen ESC sen ohjeen mukaan: kytke signaalijohto suoraan vastaanottimen kaasukanavaan, kalibroi lähettimen kaasusauvalla ja kytke se sitten takaisin autopilottiin."
     },
     "frame": {
       "front": "Etu",

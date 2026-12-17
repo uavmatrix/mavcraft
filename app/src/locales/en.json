@@ -1692,7 +1692,8 @@
       "qStep3": "Turn the safety switch off and arm. The throttle stick now drives every lift motor.",
       "qStep4": "Move the throttle stick to maximum, then connect the battery and wait for the ESCs to beep.",
       "qStep5": "Lower the throttle stick to zero and disarm. The ESCs beep to say the range is stored.",
-      "qStep6": "Set Q_ESC_CAL back to 0 (it also resets at the next boot)."
+      "qStep6": "Set Q_ESC_CAL back to 0 (it also resets at the next boot).",
+      "manual": "This firmware has no ESC calibration setting. Calibrate each ESC the way its manual says: plug its signal lead straight into the receiver's throttle channel, calibrate with the transmitter's throttle stick, then plug it back into the autopilot."
     },
     "frame": {
       "front": "Front",

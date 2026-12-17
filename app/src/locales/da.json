@@ -1691,7 +1691,8 @@
       "qStep3": "Slå sikkerhedskontakten fra, og arm. Gasstikket driver nu alle løftemotorer.",
       "qStep4": "Flyt gasstikket til maksimum, tilslut derefter batteriet, og vent på at ESC'erne bipper.",
       "qStep5": "Før gasstikket til nul, og disarm. ESC'erne bipper for at sige, at området er gemt.",
-      "qStep6": "Sæt Q_ESC_CAL tilbage til 0 (den nulstilles også ved næste opstart)."
+      "qStep6": "Sæt Q_ESC_CAL tilbage til 0 (den nulstilles også ved næste opstart).",
+      "manual": "Denne firmware har ingen indstilling til ESC-kalibrering. Kalibrér hver ESC som dens manual beskriver: sæt signalledningen direkte i modtagerens gaskanal, kalibrér med senderens gaspind, og sæt den så tilbage i autopiloten."
     },
     "frame": {
       "front": "Front",
