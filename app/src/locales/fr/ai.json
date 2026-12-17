@@ -50,6 +50,7 @@
   "rail": "Assistant IA",
   "off": "L’assistant est désactivé.",
   "offHelp": "Activez-le dans l’onglet Réglages et ajoutez votre propre clé API. Il lit et suggère seulement ; il n’envoie jamais rien au contrôleur de vol.",
+  "offHelpCustom": "Activez-le dans l’onglet Réglages et saisissez l’adresse et le modèle de votre propre serveur ; la clé API est facultative. Il lit et suggère seulement ; il n’envoie jamais rien au contrôleur de vol.",
   "onlyReads": "Il lit et suggère seulement ; il n’envoie jamais rien au contrôleur de vol.",
   "openSettings": "Ouvrir les réglages",
   "needKey": "Ajoutez une clé API dans l’onglet Réglages pour commencer.",
