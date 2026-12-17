@@ -271,7 +271,9 @@ export function warnings(r: Radios, rows: ReviewRow[]): string[] {
 
 /** How a value reads: frequencies in MHz, serial speeds in baud, on/off… Returns
  * [text, i18n key or null]: a key means the text is a translation key. */
-export function formatValue(name: string, v: number): { text: string; key?: string } {
+export function formatValue(name: string, v: number, spec?: Spec): { text: string; key?: string } {
+  // On/off settings (ECC, OPPRESEND, MANCHESTER, RTSCTS) read as words, as in their editors.
+  if (spec?.kind === "bool" && (v === 0 || v === 1)) return { text: "", key: v ? "sik.on" : "sik.off" };
   switch (name) {
     case "MIN_FREQ":
     case "MAX_FREQ":

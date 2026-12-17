@@ -84,6 +84,10 @@ describe("sik page logic", () => {
     expect(formatValue("SERIAL_SPEED", 57).text).toBe("57600");
     expect(formatValue("MAVLINK", 0).key).toBe("sik.mavlink.raw");
     expect(formatValue("ENCRYPTION_LEVEL", 1).text).toBe("AES-128");
+    // On/off settings read as Off/On, not 0/1 (review list and change summary).
+    expect(formatValue("ECC", 1, specs.ECC).key).toBe("sik.on");
+    expect(formatValue("MANCHESTER", 0, specs.MANCHESTER).key).toBe("sik.off");
+    expect(formatValue("ECC", 1).text).toBe("1");
     expect(serialBaud(115)).toBe(115200);
     expect(Math.round(dbm(190))).toBe(-27);
   });
