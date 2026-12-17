@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actuatorSets, outputOf, px4OutputList, pwmPrefix } from "./px4Outputs";
+import { actuatorSets, outputOf, px4OutputList, pwmPrefix, escTimerGroups } from "./px4Outputs";
 
 describe("px4 outputs", () => {
   it("reads output names from any driver", () => {
@@ -24,5 +24,14 @@ describe("px4OutputList", () => {
     expect(list[2]!.param).toBe("PWM_AUX_FUNC1");
     expect(pwmPrefix("AUX")).toBe("PWM_AUX_");
     expect(pwmPrefix("UAVCAN_EC")).toBeNull();
+  });
+});
+
+describe("escTimerGroups", () => {
+  it("lists the timer groups the board has", () => {
+    expect(escTimerGroups({ PWM_MAIN_TIM0: { value: 400 }, PWM_MAIN_TIM1: { value: -5 }, PWM_MAIN_TIM3: { value: 400 } })).toEqual([0, 1, 3]);
+  });
+  it("is empty on SIH, which has no PWM outputs", () => {
+    expect(escTimerGroups({ SYS_AUTOSTART: { value: 10040 } })).toEqual([]);
   });
 });

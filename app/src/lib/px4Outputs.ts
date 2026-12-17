@@ -50,3 +50,12 @@ export function px4OutputList(params: Record<string, { value: number } | undefin
 export function pwmPrefix(group: string): string | null {
   return group === "MAIN" || group === "AUX" ? `PWM_${group}_` : null;
 }
+
+/** The MAIN output timer groups the board has (`PWM_MAIN_TIMn`, 0-based), each
+ *  with its own ESC protocol. None on the simulators and on boards whose
+ *  outputs aren't on timers. */
+export function escTimerGroups(params: Record<string, { value: number } | undefined>): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < 16; i++) if (params[`PWM_MAIN_TIM${i}`] !== undefined) out.push(i);
+  return out;
+}
