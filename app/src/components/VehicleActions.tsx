@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { Row } from "./ParamControls";
 import { NumField } from "./settings/NumField";
 import { Fold } from "./Fold";
@@ -43,6 +44,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const tel = s.t;
   // From the settings, not a copy: Map › Planning and the arm prompt change it too.
   const alt = s.settings.takeoffAlt;
+  // In the user's altitude unit, like Map › Planning's takeoff height (the same setting, kept in metres).
+  const u = useUnits();
   const [arming, setArming] = useState(false);
   const disabled = !s.vehicleSeen;
   // What each button means on this vehicle, from the core. A button that
@@ -115,8 +118,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <Row label={t("actions.takeoffAlt")}>
           {/* Commits on Enter or blur; an emptied box keeps the height (it used to save 0 m). */}
-          <NumField value={alt} digits={1} min={1} onCommit={(v) => s.setSettings({ takeoffAlt: v })} />
-          <span className="text-xs text-dim">m</span>
+          <NumField value={toDisplay("alt", alt, u)} digits={1} min={+toDisplay("alt", 1, u).toFixed(1)} unit={unitOf("alt", u)} onCommit={(v) => s.setSettings({ takeoffAlt: fromDisplay("alt", v, u) })} />
         </Row>
       )}
       {!compact && cmds?.speed && (

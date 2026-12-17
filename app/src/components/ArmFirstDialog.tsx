@@ -10,6 +10,7 @@ import { useAutopilotChecks } from "../lib/autopilotChecks";
 import { useChecklist } from "../lib/preflight";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
+import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
 
@@ -27,6 +28,8 @@ export function ArmFirstDialog() {
   const forActive = useArmFirst((a) => a.forActive);
   const fleetV = useFleet((f) => (ask ? f.vehicles.find((v) => v.sysid === ask.sysid) : undefined));
   const setSettings = useApp((s) => s.setSettings);
+  // The height is kept in metres and shown in the user's altitude unit.
+  const u = useUnits();
   // Start mission on the active vehicle: what ArduPilot would refuse once
   // armed (no position yet, no mission) holds the slide until it clears.
   const block = useApp((s) => (ask?.intent === "mission" && forActive ? (missionBlocks(s.t)[0] ?? null) : null));
@@ -81,17 +84,17 @@ export function ArmFirstDialog() {
             <input
               type="number"
               className="input h-6 w-16 num text-end text-[12px]"
-              value={ask.alt}
+              value={+toDisplay("alt", ask.alt, u).toFixed(1)}
               min={1}
               disabled={busy}
               onChange={(e) => {
-                const n = Number(e.target.value);
+                const n = fromDisplay("alt", Number(e.target.value), u);
                 if (!Number.isFinite(n) || n < 0) return;
                 useArmFirst.setState({ ask: { ...ask, alt: n } });
                 setSettings({ takeoffAlt: n });
               }}
             />
-            <span className="text-[11px] text-dim">m</span>
+            <span className="text-[11px] text-dim">{unitOf("alt", u)}</span>
           </label>
         )}
 
