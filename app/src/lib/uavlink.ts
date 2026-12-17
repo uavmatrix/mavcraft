@@ -427,7 +427,7 @@ export function tidyLinkVideo(links: UavLink[]) {
       for (const url of closing) await v.attachVideo(url).catch(() => {});
       // One at a time: each notes its window in the store when it opens. A window of the
       // same camera on its old port (same label) must be gone first, or it would just be focused.
-      let missed = false;
+      let retry = false;
       for (const w of windows) {
         const same = (p: LinkCamPlace) => p.id === w.id && p.n === w.n && p.place === "window";
         // Where the camera is now; none once its link has closed or its place was dropped (Forget).
@@ -437,20 +437,27 @@ export function tidyLinkVideo(links: UavLink[]) {
           await v.videoWindowGone(url).catch(() => {});
           url = urlNow();
         }
-        if (url) await v.detachVideo(url, w.hud).catch(() => {});
+        let opened = false;
+        if (url) {
+          await v.detachVideo(url, w.hud).catch(() => {});
+          opened = await v.videoWindowOpen(url).catch(() => false);
+        }
         queuedWindows.delete(`${w.id}#${w.n}`);
-        if (url && servedUrl(w.id, w.n) === url) {
+        // Checked again after opening: the link may have closed, or the drone been forgotten, meanwhile.
+        const now = urlNow();
+        if (opened && now === url) {
           const st = useApp.getState();
           st.setSettings({ linkVideoRestore: st.settings.linkVideoRestore.filter((p) => !same(p)) });
           continue;
         }
-        // Its link closed (or came back on other ports) meanwhile: the place stays noted for
-        // the drone's next link, and a window that opened all the same closes.
-        missed = true;
-        if (url) await v.attachVideo(url).catch(() => {});
+        // Not wanted there any more: it closes. Its place stays noted for the drone's next link
+        // (unless forgotten), also when the window failed to open.
+        if (opened && url) await v.attachVideo(url).catch(() => {});
+        // The link came back on other ports meanwhile: open it there.
+        if (now && now !== url) retry = true;
       }
       // A link that came back while these waited gets its windows now.
-      if (missed) tidyLinkVideo(useUavlink.getState().links);
+      if (retry) tidyLinkVideo(useUavlink.getState().links);
     });
 }
 

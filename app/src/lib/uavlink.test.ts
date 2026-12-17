@@ -5,6 +5,7 @@ const videoMock = vi.hoisted(() => ({
   attachVideo: vi.fn(async (_url: string) => {}),
   detachVideo: vi.fn(async (_url: string, _hud?: boolean) => {}),
   videoWindowGone: vi.fn(async (_url: string) => {}),
+  videoWindowOpen: vi.fn(async (_url: string) => true),
 }));
 vi.mock("./video", () => videoMock);
 
@@ -328,6 +329,34 @@ describe("direct link cameras after a restart", () => {
     await flush();
     expect(videoMock.detachVideo).not.toHaveBeenCalled();
     expect(useApp.getState().settings.linkVideoRestore).toEqual([]);
+  });
+
+  it("close a window whose drone is forgotten while it opens", async () => {
+    const fresh = ["udp://127.0.0.1:59001", "udp://127.0.0.1:59002"];
+    windowSetup(fresh);
+    // Forgotten while the window opens; the link still shows until the next poll.
+    videoMock.detachVideo.mockImplementationOnce(async () => forgetDrone(c));
+    useUavlink.setState({ links: [granted(fresh)] });
+    tidyLinkVideo(useUavlink.getState().links);
+    await vi.waitFor(() => expect(videoMock.attachVideo).toHaveBeenCalledWith(fresh[1]));
+    expect(useApp.getState().settings.linkVideoRestore).toEqual([]);
+  });
+
+  it("keep a window's place when its window fails to open", async () => {
+    const fresh = ["udp://127.0.0.1:59101", "udp://127.0.0.1:59102"];
+    windowSetup(fresh);
+    videoMock.videoWindowOpen.mockClear();
+    videoMock.videoWindowOpen.mockImplementationOnce(async () => false);
+    useUavlink.setState({ links: [granted(fresh)] });
+    tidyLinkVideo(useUavlink.getState().links);
+    await vi.waitFor(() => expect(videoMock.videoWindowOpen).toHaveBeenCalled());
+    await flush();
+    // Noted for a later link, and not tried again at once.
+    expect(useApp.getState().settings.linkVideoRestore).toEqual([{ id: c, n: 1, place: "window", hud: true }]);
+    expect(videoMock.detachVideo).toHaveBeenCalledTimes(1);
+    expect(videoMock.attachVideo).not.toHaveBeenCalled();
+    useUavlink.setState({ links: [] });
+    useApp.getState().setSettings({ linkVideoRestore: [] });
   });
 });
 
