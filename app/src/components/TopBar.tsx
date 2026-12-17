@@ -29,6 +29,8 @@ import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
 import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 import { firmwareKey } from "../lib/acfly";
+import { showsModeChip, useFlight } from "../lib/flight";
+import type { FlightPhase } from "../lib/core";
 import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
 
 function Chip({ tone = "ok", children, title, onClick, shrink }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void; shrink?: boolean }) {
@@ -129,7 +131,7 @@ export function TopBar() {
               {t("hud.disarmed")}
             </button>
           )}
-          <ModePicker mode={tel.mode} />
+          {showsModeChip(tel.mav_type, tel.mode, s.modes.length) ? <ModePicker mode={tel.mode} /> : <FlightPhaseChip sysid={tel.sysid} />}
           <Chip tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`}>
             {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
           </Chip>
@@ -525,6 +527,20 @@ function RecChip() {
       {t("video.rec")}
       {urls.length > 1 ? ` ${urls.length}` : ""}
     </button>
+  );
+}
+
+const PHASE_TONE: Record<FlightPhase, "ok" | "warn" | "off"> = { ground: "off", ascent: "ok", float: "ok", descent: "warn", landed: "off" };
+
+/** A balloon's or rocket's flight phase, where other vehicles show their mode (it has none); nothing until the tracker has it. */
+function FlightPhaseChip({ sysid }: { sysid: number }) {
+  const { t } = useTranslation();
+  const view = useFlight((f) => (f.view?.sysid === sysid ? f.view : null));
+  if (!view) return null;
+  return (
+    <Chip tone={PHASE_TONE[view.phase]} title={t(`flight.title.${view.kind}`)}>
+      {t(`flight.phase.${view.phase}`)}
+    </Chip>
   );
 }
 
