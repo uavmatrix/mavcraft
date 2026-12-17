@@ -121,22 +121,121 @@ export interface Blocker {
 
 /**
  * Place every item: in order, each at the nearest free spot. When the view is
- * too small for everything, an item that finds no room stays at its own spot
- * (still clear of drawers and buttons if it can be) and may overlap a card.
+ * too small for everything, an item that finds no room goes where it covers
+ * the least of what is already placed (the panels count more than cards), still
+ * clear of drawers and buttons if it can be. Before, it stayed at its own spot:
+ * several new cards then piled up on one spot, over the Fly panel.
  */
 export function solve(items: Floating[], blockers: Blocker[], bounds: Bounds, gap = GAP): Record<string, Rect> {
   const out: Record<string, Rect> = {};
   const solid = blockers.filter((b) => !b.transient).map((b) => b.rect);
   const all = blockers.map((b) => b.rect);
   const placed: Rect[] = [];
+  const others: Covered[] = [];
   for (const it of [...items].sort((a, b) => a.order - b.order || (a.key < b.key ? -1 : 1))) {
     const fixed = it.dodgeTransient ? all : solid;
-    // No room among the others: at least stay out from under the drawers and buttons.
-    const r = freeSpot(it.want, [...fixed, ...placed], bounds, gap, it.bias) ?? nearestFree(it.want, fixed, bounds, gap, it.bias);
+    // No room among the others: cover as little of them as can be, out from under the drawers and buttons.
+    const me = { weight: it.order < ORDER.videoTile ? PANEL_WEIGHT : 1, layer: layerOf(it.order) };
+    const r = freeSpot(it.want, [...fixed, ...placed], bounds, gap, it.bias) ?? leastCovering(it.want, fixed, others, bounds, gap, it.bias, me);
     out[it.key] = r;
     placed.push(r);
+    others.push({ rect: r, ...me });
   }
   return out;
+}
+
+/**
+ * Which items draw over which (their z-index classes): video tiles (z-650) and
+ * the on-screen joystick (z-650) over gadgets (z-610), over the panels, the
+ * telemetry strip and the flight and resume cards (z-600), over the heading
+ * legend (z-500).
+ */
+function layerOf(order: number): number {
+  if (order >= ORDER.stickBar) return 650;
+  if (order >= ORDER.videoTile && order < ORDER.teleStrip) return 650;
+  if (order === ORDER.gadget) return 610;
+  if (order === ORDER.headingLegend) return 500;
+  return 600;
+}
+
+/** A placed item, for scoring a spot that overlaps it: how much it counts and what it draws over. */
+export type Covered = { rect: Rect; weight: number; layer: number };
+
+/** How much more covering a panel (the Fly panel, HUD, fleet) counts than covering a card. */
+const PANEL_WEIGHT = 4;
+
+/** A card's title bar, px: covering it hides the card's name and its buttons. */
+const TITLE_H = 28;
+
+/** The area `a` and `b` share. */
+function overlapArea(a: Rect, b: Rect): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+/**
+ * For an item with no free spot: the spot clear of `fixed` (drawers, buttons)
+ * that hides the least, the nearest to `want` among equals. Where it overlaps
+ * an item drawn under it, that item is hidden (a panel counts more, a title bar
+ * with its name and buttons as much as a panel); where the other is drawn over
+ * it, it is this item that is hidden. Two cards that want the same spot no
+ * longer land exactly on top of each other. When nothing is clear of `fixed`,
+ * as nearestFree.
+ */
+export function leastCovering(
+  want: Rect,
+  fixed: Rect[],
+  placed: Covered[],
+  bounds: Bounds,
+  gap = GAP,
+  bias: Bias = EVEN,
+  me: { weight: number; layer: number } = { weight: 1, layer: Infinity },
+): Rect {
+  const start = clampInto(want, bounds);
+  const { w, h } = start;
+  const xs = new Set([start.x, 0, bounds.w - w]);
+  const ys = new Set([start.y, 0, bounds.h - h]);
+  for (const t of [...fixed, ...placed.map((p) => p.rect)]) {
+    xs.add(t.x + t.w + gap);
+    xs.add(t.x - gap - w);
+    ys.add(t.y + t.h + gap);
+    ys.add(t.y - gap - h);
+  }
+  // Partly over a card: lined up with its edges, or just under its title bar, so it stays readable.
+  for (const { rect: t } of placed) {
+    xs.add(t.x);
+    xs.add(t.x + t.w - w);
+    ys.add(t.y);
+    ys.add(t.y + t.h - h);
+    ys.add(t.y + TITLE_H + gap);
+  }
+  let best: Rect | null = null;
+  let bestCover = Infinity;
+  let bestCost = Infinity;
+  for (const x of xs) {
+    if (x < 0 || x + w > bounds.w) continue;
+    for (const y of ys) {
+      if (y < 0 || y + h > bounds.h) continue;
+      const c = { x, y, w, h };
+      if (fixed.some((t) => hits(c, t, gap))) continue;
+      let cover = 0;
+      for (const p of placed) {
+        // Drawn over the other: it is hidden, else this one is. A title bar (name and buttons) counts as much as a panel.
+        const [under, over, k] = me.layer >= p.layer ? [p.rect, c, p.weight] : [c, p.rect, me.weight];
+        cover += overlapArea(over, under) * k + overlapArea(over, { ...under, h: Math.min(under.h, TITLE_H) }) * (PANEL_WEIGHT - 1);
+      }
+      const cost = bias.wx * Math.abs(x - want.x) + bias.wy * Math.abs(y - want.y);
+      // Rounded, so a sliver less cover doesn't send the item across the view.
+      const coverKey = Math.round(cover / 100);
+      if (coverKey < bestCover || (coverKey === bestCover && cost < bestCost)) {
+        best = c;
+        bestCover = coverKey;
+        bestCost = cost;
+      }
+    }
+  }
+  return best ?? nearestFree(want, fixed, bounds, gap, bias);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GAP, VERTICAL, anchorRect, belowCards, clampInto, clearArea, freeSpot, hits, liftAbove, nearestFree, solve, type Rect } from "./placement";
+import { GAP, VERTICAL, anchorRect, belowCards, clampInto, clearArea, freeSpot, hits, leastCovering, liftAbove, nearestFree, solve, type Rect } from "./placement";
 
 // A 1200 x 700 Fly view (log strip already taken off).
 const view = { w: 1200, h: 700 };
@@ -122,6 +122,60 @@ describe("solve", () => {
     }
     // Everything still fits, so nothing overlaps.
     for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(hits(rects[i], rects[j])).toBe(false);
+  });
+});
+
+describe("no room left", () => {
+  // A crowded view: the Fly panel and cards fill it, so a card that turns up has no free spot.
+  const small = { w: 760, h: 480 };
+  const panel = { key: "mainPanel", want: { x: 10, y: 10, w: 380, h: 250 }, order: 10 };
+  const cards = [
+    { key: "tile:a", want: tile(398, 10), order: 30 },
+    { key: "tile:b", want: tile(10, 250), order: 30 },
+    { key: "tile:c", want: tile(398, 244), order: 30 },
+  ];
+  const area = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+  it("doesn't pile new cards on one spot", () => {
+    const extra = [
+      { key: "tile:d", want: tile(10, 10), order: 30 },
+      { key: "tile:e", want: tile(10, 10), order: 30 },
+    ];
+    const out = solve([panel, ...cards, ...extra], [], small);
+    expect(out["tile:d"]).not.toEqual(out["tile:e"]);
+  });
+
+  it("doesn't hide one card exactly under another in a narrow view either", () => {
+    const narrow = { w: 360, h: 400 };
+    const three = ["a", "b", "c"].map((k) => ({ key: `tile:${k}`, want: tile(0, 0), order: 30 }));
+    const out = solve(three, [], narrow);
+    const rects = three.map((t) => out[t.key]);
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(rects[i]).not.toEqual(rects[j]);
+  });
+
+  it("covers a card rather than the Fly panel", () => {
+    const out = solve([panel, ...cards, { key: "tile:d", want: tile(10, 10), order: 30 }], [], small);
+    const covered = area(out["tile:d"], out.mainPanel);
+    const coveredCards = cards.reduce((n, c) => n + area(out["tile:d"], out[c.key]), 0);
+    expect(covered).toBeLessThan(coveredCards);
+    expect(covered).toBeLessThan(area(tile(10, 10), panel.want));
+  });
+
+  it("an item drawn under a card minds its own title bar, one drawn over it the card's", () => {
+    // A small card in the middle; a wide item that can't miss it.
+    const card = { rect: { x: 150, y: 60, w: 100, h: 60 }, weight: 1, layer: 650 };
+    const want = { x: 0, y: 50, w: 400, h: 150 };
+    const box = { w: 400, h: 200 };
+    // Under the card (a gadget under a video tile): its own title bar stays out from under the card.
+    expect(leastCovering(want, [], [card], box, 8, undefined, { weight: 1, layer: 600 }).y).toBe(0);
+    // Over it: the card is hidden either way, so it stays nearest its wanted spot.
+    expect(leastCovering(want, [], [card], box, 8, undefined, { weight: 1, layer: 700 }).y).toBe(50);
+  });
+
+  it("still keeps out from under a drawer", () => {
+    const drawer = { key: "drawer", rect: { x: 560, y: 0, w: 200, h: 480 } };
+    const out = solve([panel, ...cards, { key: "tile:d", want: tile(10, 10), order: 30 }], [drawer], small);
+    expect(hits(out["tile:d"], drawer.rect)).toBe(false);
   });
 });
 
