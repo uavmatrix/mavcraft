@@ -57,9 +57,11 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
     const st = useApp.getState();
     st.set({ videoSources: withPlaying(found, st) });
     // Only video from the vehicle starts by itself: never a laptop's webcam.
-    if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto && roomForStream(net[0].url)) {
-      showVideo(net[0].url);
-      st.toast("ok", i18n.t("video.autoFound", { url: net[0].url }));
+    // Not a direct link camera that is to go back where it was (or whose link isn't known here yet).
+    const first = net.find((v) => !waitsForLink(v));
+    if (autoStart && first && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto && roomForStream(first.url)) {
+      showVideo(first.url);
+      st.toast("ok", i18n.t("video.autoFound", { url: first.url }));
     }
     if (st.settings.videoAuto) showNewCameras(net);
     return found;
@@ -68,6 +70,16 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
   } finally {
     useApp.getState().set({ videoDetecting: false });
   }
+}
+
+/**
+ * A direct link camera that goes back where it was before its link closed
+ * (lib/uavlink.ts tidyLinkVideo), or whose link this window hasn't heard about
+ * yet: it waits for the next look rather than start or show on its own.
+ */
+function waitsForLink(v: VideoSource): boolean {
+  const pending = linkCamPending(v.url);
+  return pending === true || (pending === null && v.kind === "uavcast");
 }
 
 /** UDP ports the core listens on for video without a URL (`UDP_PORTS` in mavcraft-video's detect.rs). */
@@ -680,10 +692,7 @@ function showNewCameras(found: VideoSource[]) {
   const s = useApp.getState();
   for (const v of found) {
     if (seenSources.has(v.url) || v.kind === "capture") continue;
-    // A direct link camera goes back where it was before its link closed (lib/uavlink.ts
-    // tidyLinkVideo); one whose link isn't known here yet waits for the next look.
-    const pending = linkCamPending(v.url);
-    if (pending || (pending === null && v.kind === "uavcast")) continue;
+    if (waitsForLink(v)) continue;
     seenSources.add(v.url);
     if (s.detached.includes(v.url)) continue;
     if (!s.settings.videoAutoStart || !s.settings.videoUrl) continue;

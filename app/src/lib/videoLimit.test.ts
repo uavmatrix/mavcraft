@@ -7,6 +7,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel: a
 vi.mock("@tauri-apps/api/event", () => ({ emit: async (_e: string, p: unknown) => void emitted.push(p) }));
 
 import { useApp } from "./store";
+import { useUavlink } from "./uavlink";
 import { core } from "./core";
 import { addVideoTile, coreStreamLimit, detectVideo, dockVideo, DEFAULT_MAX_STREAMS, maxStreams, offeredCameras, roomForStream, STREAMS_CEILING } from "./video";
 
@@ -123,5 +124,32 @@ describe("auto-start after connecting", () => {
     await detectVideo(true);
     expect(useApp.getState().settings.videoAutoStart).toBe(false);
     expect(coreStreamLimit()).toBe(2);
+  });
+});
+
+describe("direct link cameras that go back where they were", () => {
+  it("don't start in the empty Fly panel before their places are restored", async () => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    const id = "e".repeat(64);
+    const cams = ["udp://127.0.0.1:41001", "udp://127.0.0.1:41002"];
+    useApp.getState().setSettings({
+      videoAuto: true,
+      videoAutoStart: false,
+      videoUrl: "",
+      videoTiles: [],
+      minimized: [],
+      videoMaxStreams: 6,
+      linkVideoRestore: [{ id, n: 1, place: "main" }],
+    } as never);
+    useApp.setState({ detached: [], videoSources: [], videoDetecting: false } as never);
+    (core as { videoDetect?: unknown }).videoDetect = async () => cams.map((url, i) => ({ url, kind: "uavcast", from: String(i + 1) }));
+    // The link isn't known here yet, then it is but its places are still to come back.
+    useUavlink.setState({ links: [] });
+    await detectVideo(true);
+    expect(useApp.getState().settings.videoAutoStart).toBe(false);
+    useUavlink.setState({ links: [{ id, access: "granted", videoUrls: cams, camerasActive: [true, true] }] } as never);
+    await detectVideo(true);
+    expect(useApp.getState().settings.videoAutoStart).toBe(false);
+    expect(tiles()).toEqual([]);
   });
 });

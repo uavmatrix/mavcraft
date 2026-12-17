@@ -186,6 +186,41 @@ describe("direct link cameras after a restart", () => {
     expect(useApp.getState().settings.videoUrl).toBe(now[1]);
   });
 
+  it("a restored card keeps its camera out of the HUD, and a closed link's windows are noted", () => {
+    useUavlink.setState({ links: [] });
+    useApp.getState().setSettings({
+      videoAuto: true,
+      videoAutoStart: false,
+      videoUrl: "",
+      videoTiles: [],
+      minimized: [],
+      linkVideoCams: now.map((url, n) => ({ url, id: c, n })),
+      linkVideoRestore: [{ id: c, n: 0, place: "tile", x: 5, y: 6, w: 300 }],
+    });
+    const fresh = ["udp://127.0.0.1:53001", "udp://127.0.0.1:53002"];
+    useUavlink.setState({ links: [{ ...granted(fresh), camerasActive: [true, true] }] });
+    tidyLinkVideo(useUavlink.getState().links);
+    tidyLinkVideo(useUavlink.getState().links);
+    let s = useApp.getState().settings;
+    expect(s.videoTiles.map((v) => v.url)).toEqual([fresh[0]]);
+    // Not moved into the Fly panel by the first-camera handoff.
+    expect(s.videoAutoStart).toBe(false);
+
+    // The link closes while camera 2 is in its own window: noted, to open again with the link.
+    useApp.getState().setSettings({ linkVideoCams: fresh.map((url, n) => ({ url, id: c, n })), linkVideoUrls: fresh, videoWindowHudFor: { [fresh[1]]: true } });
+    useApp.setState({ detached: [fresh[1]] } as never);
+    useUavlink.setState({ links: [] });
+    tidyLinkVideo([]);
+    s = useApp.getState().settings;
+    expect(s.linkVideoRestore).toEqual(
+      expect.arrayContaining([
+        { id: c, n: 1, place: "window", hud: true },
+        { id: c, n: 0, place: "tile", x: 5, y: 6, w: 300, min: false },
+      ]),
+    );
+    useApp.setState({ detached: [] } as never);
+  });
+
   it("skip a camera the drone no longer has, and forget a forgotten drone's", () => {
     useApp.getState().setSettings({
       videoTiles: [],

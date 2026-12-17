@@ -233,17 +233,20 @@ export function linkCamOf(url: string): { id: string; n: number } | null {
   return k ? { id: k.id, n: k.n } : null;
 }
 
+/** Restored cameras whose own window is still opening (not yet in `detached`). */
+const opening = new Set<string>();
+
 /**
- * For a camera that turns up: whether it is a direct link camera that is still
- * to go back to where it was (lib/video.ts shows new cameras as cards, which
- * would take its place first). Null when no open link known here has it: not a
- * direct link camera, or one whose link this window hasn't heard about yet.
+ * For a camera that turns up: whether it is a direct link camera that has yet
+ * to go back where it was (lib/video.ts starts or shows new cameras, which would
+ * take its place first): its drone has places still to restore, or its window
+ * is still opening. Null when no open link known here has it: not a direct link
+ * camera, or one whose link this window hasn't heard about yet.
  */
 export function linkCamPending(url: string): boolean | null {
   const l = useUavlink.getState().links.find((k) => k.videoUrls.includes(url));
   if (!l) return null;
-  const n = l.videoUrls.indexOf(url);
-  return useApp.getState().settings.linkVideoRestore.some((p) => p.id === l.id && p.n === n);
+  return opening.has(url) || useApp.getState().settings.linkVideoRestore.some((p) => p.id === l.id);
 }
 
 /** How many places to bring back are kept. */
@@ -335,6 +338,13 @@ export function tidyLinkVideo(links: UavLink[]) {
     patch.videoAutoStart = false;
     keepAt(st.videoUrl, { place: "main" });
   }
+  // Its cameras' own windows close; they open again with the link.
+  const closing: string[] = [];
+  for (const url of s.detached) {
+    if (!stale(url) || !linkCamOf(url)) continue;
+    keepAt(url, { place: "window", hud: st.videoWindowHudFor?.[url] });
+    closing.push(url);
+  }
   let main = st.videoAutoStart && !mainStale ? st.videoUrl : "";
   let restore = keep.length ? withPlace(st.linkVideoRestore, keep) : st.linkVideoRestore;
   const windows: { url: string; hud?: boolean }[] = [];
@@ -344,6 +354,8 @@ export function tidyLinkVideo(links: UavLink[]) {
     const back = restore.filter((p) => p.id === l.id);
     if (!back.length) continue;
     restore = restore.filter((p) => p.id !== l.id);
+    // The drone's cameras are back where the user had them: none goes to the HUD on its own.
+    handedToHud.add(l.videoUrls[0]);
     for (const p of [...back].sort((a, b) => (a.place === "main" ? -1 : b.place === "main" ? 1 : 0))) {
       const url = l.videoUrls[p.n];
       // The drone has fewer cameras now.
@@ -352,7 +364,6 @@ export function tidyLinkVideo(links: UavLink[]) {
         // Not over a camera of an open link the user (or the link before) put there.
         if (main && live.has(main)) continue;
         main = url;
-        handedToHud.add(l.videoUrls[0]);
         tiles = tiles.filter((v) => v.url !== url);
         patch.videoUrl = url;
         patch.videoAutoStart = true;
@@ -360,7 +371,10 @@ export function tidyLinkVideo(links: UavLink[]) {
         if (url === main || tiles.some((v) => v.url === url)) continue;
         tiles = [...tiles, { url, x: p.x ?? 12, y: p.y ?? 12, w: p.w ?? 360 }];
         if (p.min) minimized.add(url);
-      } else windows.push({ url, hud: p.hud });
+      } else {
+        windows.push({ url, hud: p.hud });
+        opening.add(url);
+      }
     }
   }
   if (restore !== st.linkVideoRestore) patch.linkVideoRestore = restore;
@@ -385,8 +399,13 @@ export function tidyLinkVideo(links: UavLink[]) {
     if (min.length !== st.minimized.length || min.some((m, i) => m !== st.minimized[i])) patch.minimized = min;
   }
   if (Object.keys(patch).length) s.setSettings(patch);
-  // Streams that were in windows of their own open there again (the video module imports this one).
-  if (windows.length) void import("./video").then((v) => windows.forEach((w) => void v.detachVideo(w.url, w.hud).catch(() => {})));
+  // Streams that were in windows of their own open there again, and the windows of a closed
+  // link's cameras close (the video module imports this one).
+  if (windows.length || closing.length)
+    void import("./video").then((v) => {
+      for (const url of closing) void v.attachVideo(url).catch(() => {});
+      for (const w of windows) void v.detachVideo(w.url, w.hud).catch(() => {}).finally(() => opening.delete(w.url));
+    });
 }
 
 /** The first UDP port from 14551 up that no open link listens on: one port per drone. */
