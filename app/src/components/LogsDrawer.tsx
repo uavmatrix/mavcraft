@@ -115,7 +115,7 @@ export function LogsDrawer() {
         <span className="text-sm">{t("logs.maxAge")}</span>
         <div className="seg flex">
           {MAX_AGE_CHOICES.map((d) => (
-            <button key={d} className="flex-1 whitespace-nowrap" data-on={ls.maxAgeDays === d} onClick={() => void configureLogging({ maxAgeDays: d })}>
+            <button key={d} className="flex-auto whitespace-nowrap px-1.5" data-on={ls.maxAgeDays === d} onClick={() => void configureLogging({ maxAgeDays: d })}>
               {d ? t("logs.days", { count: d }) : t("logs.never")}
             </button>
           ))}
