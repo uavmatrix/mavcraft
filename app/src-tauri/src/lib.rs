@@ -94,8 +94,9 @@ pub(crate) fn io_err(e: impl std::fmt::Display) -> CmdError {
 pub(crate) type CmdResult<T> = Result<T, CmdError>;
 
 /// How the app names itself to servers (NTRIP casters, the weather and
-/// airspace services): `MavCraftGCS/0.1.0`. The version comes from the
-/// package: the Tauri config has none, so reading it there always gave `/0`.
+/// airspace services): the product name without spaces, a slash and the
+/// version. The version comes from the package: the Tauri config has none,
+/// so reading it there always gave `/0`.
 pub(crate) fn app_agent(app: &AppHandle) -> String {
     agent_name(
         app.config().product_name.as_deref(),
@@ -3018,8 +3019,8 @@ mod agent_tests {
     #[test]
     fn names_the_app_and_its_version() {
         assert_eq!(
-            agent_name(Some("MavCraft GCS"), "0.1.0"),
-            "MavCraftGCS/0.1.0"
+            agent_name(Some("Acme Ground Station"), "0.1.0"),
+            "AcmeGroundStation/0.1.0"
         );
         assert_eq!(agent_name(None, "1.2.3"), "app/1.2.3");
     }
