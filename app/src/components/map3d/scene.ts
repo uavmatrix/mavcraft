@@ -808,11 +808,12 @@ export class Scene3D {
         if (this.trailPts.length > 4000) this.trailPts.splice(0, 500);
         this.trail.positions = this.trailPts;
       }
-      // Plan draws the plan's own home pin (its first row) instead: one home, as on the 2D Plan map.
-      if (t.has_home && !this.opts.editable) {
+      // Plan draws the plan's own home pin (its first row) instead when it has one: one home, as on the 2D Plan map.
+      const planHomeShown = this.opts.editable && this.profile?.vertices[0]?.seq === 0;
+      if (t.has_home && !planHomeShown) {
         this.home.position = this.pos(t.home_lat, t.home_lon, t.home_alt);
         this.home.show = true;
-      }
+      } else if (this.home.show) this.home.show = false;
     }
     if (!this.vehicle.show && this.camera !== "pilot" && !this.opts.fpv) this.vehicle.show = true;
     // No tag when the "Vehicle label" setting hides labels (an empty tag would still draw its plate).
