@@ -238,6 +238,11 @@ export interface Settings {
   highLatencyLinks: string[];
   /** Camera URLs a direct link has used (local ports), so old ones are not offered as recent. */
   linkVideoUrls: string[];
+  /** Which drone and camera (0-based) each of those local URLs was, newest first. */
+  linkVideoCams: LinkCam[];
+  /** Where direct link cameras were shown (Fly panel, cards, own windows) when their link
+   *  closed or the app quit, to show them there again on the drone's new local ports. */
+  linkVideoRestore: LinkCamPlace[];
   /** Which way the Connect section opens: nearby links or UAVcast by Connect ID. */
   connectTab: "nearby" | "uavcast";
   /** Connect automatically on startup (auto-detect, or the last link). */
@@ -413,6 +418,8 @@ export const DEFAULT_SETTINGS: Settings = {
   linkNames: {},
   highLatencyLinks: [],
   linkVideoUrls: [],
+  linkVideoCams: [],
+  linkVideoRestore: [],
   connectTab: "nearby",
   autoConnect: true,
   updateCheck: true,
@@ -522,6 +529,26 @@ function loadSettings(): Settings {
 }
 
 export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight";
+
+/** A direct link camera by its drone and number (0-based), and the local URL it played on. */
+export interface LinkCam {
+  url: string;
+  id: string;
+  n: number;
+}
+
+/** Where a direct link camera was shown: the Fly panel ("main"), a card (its spot, size and whether minimized) or its own window. */
+export interface LinkCamPlace {
+  id: string;
+  n: number;
+  place: "main" | "tile" | "window";
+  x?: number;
+  y?: number;
+  w?: number;
+  min?: boolean;
+  /** A window: with the HUD over the video. */
+  hud?: boolean;
+}
 
 export interface GadgetCfg {
   id: string;

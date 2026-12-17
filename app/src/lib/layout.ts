@@ -10,7 +10,7 @@ import { TOOLS_PAGES, useTools, type ToolsPage } from "./tools";
 import { detachHud, detachVideo, HUD_LABEL, videoWindowUrl } from "./video";
 import { detachMap, MAP_LABEL } from "./mapWindow";
 import { openPageWindow, pageOfLabel, parsePageKey, usePageWindows, type PageKey } from "./pageWindows";
-import { isStaleLinkVideo, tidyLinkVideo } from "./uavlink";
+import { isStaleLinkVideo, keepLinkCamPlace, tidyLinkVideo } from "./uavlink";
 
 const KEY = "mavcraft.layout";
 const VIEWS: View[] = ["fly", "plan", "setup", "params", "tools"];
@@ -119,7 +119,8 @@ export function startLayout() {
   if (saved.setupPage) app.setupPage = saved.setupPage;
   useApp.setState(app);
   // Views of a direct link's local ports from the last run: the link gets new
-  // ports when it opens again, so they would only wait for video.
+  // ports when it opens again, so they would only wait for video. They are
+  // noted by drone and camera, and come back on the new ports.
   tidyLinkVideo([]);
   if (saved.toolsPage) useTools.setState({ page: saved.toolsPage });
 
@@ -160,7 +161,12 @@ export function startLayout() {
 export async function restoreWindows() {
   if (!inTauri) return;
   const { videoWindows = [], hudWindow = false, mapWindow = false, pageWindows = [] } = saved;
-  for (const url of videoWindows.filter((u) => !isStaleLinkVideo(u))) await detachVideo(url).catch(() => {});
+  for (const url of videoWindows) {
+    // A direct link camera gets a new local port when its link opens again: its
+    // window opens then (lib/uavlink.ts tidyLinkVideo), on the new port.
+    if (isStaleLinkVideo(url)) keepLinkCamPlace(url, { place: "window", hud: useApp.getState().settings.videoWindowHudFor?.[url] });
+    else await detachVideo(url).catch(() => {});
+  }
   if (hudWindow) await detachHud().catch(() => {});
   if (mapWindow) await detachMap().catch(() => {});
   for (const key of pageWindows) await openPageWindow(key).catch(() => {});

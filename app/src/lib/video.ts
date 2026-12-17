@@ -6,7 +6,7 @@ import { core, type VideoSource } from "./core";
 import { useApp, type AppStore, type Settings } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
 import { mainOnly } from "./popout";
-import { isStaleLinkVideo, linkCameraLabel } from "./uavlink";
+import { isStaleLinkVideo, linkCameraLabel, linkCamPending } from "./uavlink";
 import { videoTitle } from "./videoOwner";
 import { captureUrl, isCapture, listCaptureDevices, parseCapture } from "./capture";
 import { isSynthView, SYNTH_VIEW } from "./synthView";
@@ -680,7 +680,12 @@ function showNewCameras(found: VideoSource[]) {
   const s = useApp.getState();
   for (const v of found) {
     if (seenSources.has(v.url) || v.kind === "capture") continue;
+    // A direct link camera goes back where it was before its link closed (lib/uavlink.ts
+    // tidyLinkVideo); one whose link isn't known here yet waits for the next look.
+    const pending = linkCamPending(v.url);
+    if (pending || (pending === null && v.kind === "uavcast")) continue;
     seenSources.add(v.url);
+    if (s.detached.includes(v.url)) continue;
     if (!s.settings.videoAutoStart || !s.settings.videoUrl) continue;
     if (shownStreams().includes(v.url) || !roomForStream(v.url)) continue;
     addVideoTile(v.url);

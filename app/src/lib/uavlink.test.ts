@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {} }));
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { forgetDrone, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort, watchUavlinks } from "./uavlink";
+import { forgetDrone, keepLinkCamPlace, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort, watchUavlinks } from "./uavlink";
 import { core, type UavLink } from "./core";
 
 const a = "a".repeat(64);
@@ -133,6 +133,79 @@ describe("closing the last direct link", () => {
       tidyLinkVideo([]);
       expect(useApp.getState().settings.videoAutoStart).toBe(true);
     }
+  });
+});
+
+describe("direct link cameras after a restart", () => {
+  const c = "c".repeat(64);
+  const old = ["udp://127.0.0.1:41001", "udp://127.0.0.1:41002", "udp://127.0.0.1:41003"];
+  const now = ["udp://127.0.0.1:52001", "udp://127.0.0.1:52002", "udp://127.0.0.1:52003"];
+  const granted = (videoUrls: string[]) => ({ id: c, access: "granted", videoUrls, camerasActive: videoUrls.map(() => false) }) as unknown as UavLink;
+
+  it("come back in the same places on the drone's new local ports", () => {
+    useUavlink.setState({ links: [] });
+    // What the last run saved: camera 2 in the Fly panel, camera 1 in a minimized card, camera 3 in a card.
+    useApp.getState().setSettings({
+      videoAuto: true,
+      linkVideoUrls: old,
+      linkVideoCams: old.map((url, n) => ({ url, id: c, n })),
+      linkVideoRestore: [],
+      videoAutoStart: true,
+      videoUrl: old[1],
+      videoTiles: [
+        { url: old[0], x: 40, y: 300, w: 320 },
+        { url: old[2], x: 400, y: 20, w: 360 },
+        { url: "rtsp://10.0.0.9:8554/cam", x: 0, y: 0, w: 360 },
+      ],
+      minimized: [old[0]],
+    });
+    // Startup, before any link opens: the old ports go, their places are noted.
+    tidyLinkVideo([]);
+    let s = useApp.getState().settings;
+    expect(s.videoTiles.map((v) => v.url)).toEqual(["rtsp://10.0.0.9:8554/cam"]);
+    expect(s.videoAutoStart).toBe(false);
+    expect(s.linkVideoRestore).toHaveLength(3);
+
+    // The drone's link opens, with new ports.
+    useUavlink.setState({ links: [granted(now)] });
+    tidyLinkVideo(useUavlink.getState().links);
+    s = useApp.getState().settings;
+    expect(s.videoUrl).toBe(now[1]);
+    expect(s.videoAutoStart).toBe(true);
+    expect(s.videoTiles).toEqual([
+      { url: "rtsp://10.0.0.9:8554/cam", x: 0, y: 0, w: 360 },
+      { url: now[0], x: 40, y: 300, w: 320 },
+      { url: now[2], x: 400, y: 20, w: 360 },
+    ]);
+    expect(s.minimized).toEqual([now[0]]);
+    expect(s.linkVideoRestore).toEqual([]);
+
+    // Its first camera arriving doesn't take the Fly panel back from camera 2.
+    useUavlink.setState({ links: [{ ...granted(now), camerasActive: [true, true, true] }] });
+    tidyLinkVideo(useUavlink.getState().links);
+    expect(useApp.getState().settings.videoUrl).toBe(now[1]);
+  });
+
+  it("skip a camera the drone no longer has, and forget a forgotten drone's", () => {
+    useApp.getState().setSettings({
+      videoTiles: [],
+      minimized: [],
+      videoAutoStart: false,
+      linkVideoRestore: [{ id: c, n: 2, place: "tile", x: 1, y: 2, w: 300 }],
+    });
+    useUavlink.setState({ links: [granted(now.slice(0, 2))] });
+    tidyLinkVideo(useUavlink.getState().links);
+    let s = useApp.getState().settings;
+    expect(s.videoTiles).toEqual([]);
+    expect(s.linkVideoRestore).toEqual([]);
+
+    useUavlink.setState({ links: [] });
+    useApp.getState().setSettings({ linkVideoCams: [{ url: old[0], id: c, n: 0 }] });
+    expect(keepLinkCamPlace(old[0], { place: "window" })).toBe(true);
+    expect(keepLinkCamPlace("udp://0.0.0.0:5600", { place: "window" })).toBe(false);
+    forgetDrone(c);
+    s = useApp.getState().settings;
+    expect(s.linkVideoRestore).toEqual([]);
   });
 });
 
