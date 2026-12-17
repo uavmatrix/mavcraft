@@ -72,6 +72,7 @@ import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
 import { useAiTab } from "../lib/ai/settings";
 import { forgetOpenLinks } from "../lib/savedFleets";
+import { useFlightModes } from "../lib/flightModes";
 import {
   GROUP_ORDER,
   parseCommand,
@@ -136,6 +137,7 @@ export function CommandPalette() {
 function Palette() {
   const { t } = useTranslation();
   const s = useApp();
+  const modes = useFlightModes();
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [sel, setSel] = useState(0);
@@ -152,17 +154,17 @@ function Palette() {
   const meta = s.t?.firmware === "px4" ? px4Meta : null;
 
   // ---------------------------------------------------------------- items
-  const items = useMemo(() => buildItems(t, s.demo, s.modes, s.params, s.settings, s.mission, meta), [t, s.demo, s.modes, s.params, s.settings, s.mission, meta]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => buildItems(t, s.demo, modes, s.params, s.settings, s.mission, meta), [t, s.demo, modes, s.params, s.settings, s.mission, meta]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   const cmd = useMemo(
     () =>
       parseCommand(
         q,
-        s.modes.map((m) => m.name),
+        modes.map((m) => m.name),
         (n) => !!s.params[n],
       ),
-    [q, s.modes, s.params],
+    [q, modes, s.params],
   );
   const cmdItem = useMemo(() => (cmd ? commandItem(t, cmd, s.params, byId) : null), [cmd, t, s.params, byId]);
 

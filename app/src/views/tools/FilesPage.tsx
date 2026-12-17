@@ -3,18 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, Download, File, Folder, FolderPlus, Pencil, RefreshCw, Trash2, Upload } from "lucide-react";
 import { errorText, ftpErrorText, run } from "../../lib/actions";
-import { fmtBytes, frac, joinPath, parentPath, tools, useTools, type DirEntry } from "../../lib/tools";
+import { fileShortcuts, fmtBytes, frac, joinPath, parentPath, px4SdRoot, tools, useTools, type DirEntry } from "../../lib/tools";
+import { useApp } from "../../lib/store";
 import { Bar, Header, NeedVehicle, useHasVehicle } from "./common";
-
-/** Folders worth one click: ArduPilot's SD card, scripts, logs and virtual files, PX4's SD card. */
-const SHORTCUTS: { path: string; key: string }[] = [
-  { path: "/", key: "root" },
-  { path: "/APM", key: "apm" },
-  { path: "/APM/LOGS", key: "logs" },
-  { path: "/APM/scripts", key: "scripts" },
-  { path: "@SYS", key: "sys" },
-  { path: "/fs/microsd", key: "px4sd" },
-];
 
 export function FilesPage() {
   // A transfer runs from its button until its command returns (a download
@@ -46,6 +37,9 @@ export function FilesPage() {
   const [edit, setEdit] = useState<{ kind: "rename" | "mkdir"; from?: string; value: string } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const ftp = useTools((s) => s.ftp);
+  const firmware = useApp((s) => s.t?.firmware);
+  const [sdRoot, setSdRoot] = useState("/fs/microsd");
+  const shortcuts = fileShortcuts(firmware, sdRoot);
 
   const load = useCallback(
     async (p: string) => {
@@ -55,6 +49,7 @@ export function FilesPage() {
       try {
         const l = await tools.ftpList(p);
         setEntries(l.entries);
+        if (p === "/") setSdRoot(px4SdRoot(l.entries));
         setProblem(l.problem ? (ftpErrorText(l.problem) ?? l.problem) : null);
         setPath(p);
       } catch (e) {
@@ -112,7 +107,7 @@ export function FilesPage() {
       </Header>
 
       <div className="flex flex-wrap items-center gap-1 px-3 py-1.5 border-b border-line text-[11.5px]">
-        {SHORTCUTS.map((s) => (
+        {shortcuts.map((s) => (
           <button key={s.path} onClick={() => load(s.path)} className={`px-1.5 py-0.5 rounded-sm ${path === s.path ? "bg-primary-soft text-primary" : "text-muted hover:text-fg hover:bg-raised"}`}>
             {t(`tools.files.places.${s.key}`)}
           </button>

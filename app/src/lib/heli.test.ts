@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bladePitch, collectivePwm, heliFrame, heliIssues, heliPageApplies, heliStatus, swashServos, tailFunctions, throttleCurve } from "./heli";
+import { bladePitch, collectivePwm, heliFrame, heliIssues, heliPageApplies, heliStatus, isHeli, pilotModes, swashServos, tailFunctions, throttleCurve } from "./heli";
 import { ardupilotStatus } from "./setupStatus";
 
 const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -169,5 +169,22 @@ describe("helpers", () => {
     expect(tailFunctions(1)).toEqual([36, 39]);
     expect(tailFunctions(2)).toEqual([36, 32]);
     expect(tailFunctions(3)).toEqual([36]);
+  });
+});
+
+describe("heli flight modes", () => {
+  const copterModes = ["STABILIZE", "ALT_HOLD", "LOITER", "SPORT", "FLIP", "THROW", "AUTOROTATE"].map((name, i) => ({ custom_mode: i, name }));
+  const heliParams = { H_RSC_MODE: { value: 1 }, H_SW_TYPE: { value: 3 } };
+
+  it("knows a heli by its parameters, or by its heartbeat before they load", () => {
+    expect(isHeli("ardupilot", 2, heliParams)).toBe(true);
+    expect(isHeli("ardupilot", 4, {})).toBe(true);
+    expect(isHeli("ardupilot", 2, {})).toBe(false);
+    expect(isHeli("px4", 4, {})).toBe(false);
+  });
+
+  it("drops Throw, Flip and Sport on a heli only", () => {
+    expect(pilotModes(copterModes, true).map((m) => m.name)).toEqual(["STABILIZE", "ALT_HOLD", "LOITER", "AUTOROTATE"]);
+    expect(pilotModes(copterModes, false)).toBe(copterModes);
   });
 });

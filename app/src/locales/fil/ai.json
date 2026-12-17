@@ -50,6 +50,7 @@
   "rail": "AI assistant",
   "off": "Naka-off ang assistant.",
   "offHelp": "I-on ito sa Settings tab at magdagdag ng sarili mong API key. Bumabasa at nagmumungkahi lang ito; hindi ito nagpapadala ng kahit ano sa flight controller.",
+  "onlyReads": "Bumabasa at nagmumungkahi lang ito; hindi ito nagpapadala ng kahit ano sa flight controller.",
   "openSettings": "Buksan ang Settings",
   "needKey": "Magdagdag ng API key sa Settings tab para magsimula.",
   "needModel": "Ilagay ang pangalan ng model ng iyong server sa tab na Settings para magsimula.",

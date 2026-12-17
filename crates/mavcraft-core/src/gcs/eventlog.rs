@@ -216,14 +216,7 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
             "mavcraft::calibration",
             format!("PX4 {step:?}"),
         ),
-        E::TrafficAlert(a) if !a.demo => (
-            Level::Warn,
-            "mavcraft::adsb",
-            format!(
-                "traffic {} {} {:?} at {:?} m, {:?} m above",
-                a.icao, a.callsign, a.threat, a.dist, a.dalt
-            ),
-        ),
+        E::TrafficAlert(a) if !a.demo => (Level::Warn, "mavcraft::adsb", traffic_line(a)),
         E::FlightEvent { sysid, event } => (
             Level::Info,
             VEHICLE,
@@ -246,6 +239,26 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
         | E::CompassMot(_)
         | E::LogbookChanged => return None,
     })
+}
+
+/// "traffic 4CA2B1 SAS123 Warning, 850 m away, 40 m above", leaving out what isn't known.
+fn traffic_line(a: &crate::adsb::TrafficAlert) -> String {
+    let mut s = format!("traffic {}", a.icao);
+    if !a.callsign.trim().is_empty() {
+        s += &format!(" {}", a.callsign.trim());
+    }
+    s += &format!(" {:?}", a.threat);
+    if let Some(d) = a.dist {
+        s += &format!(", {d:.0} m away");
+    }
+    if let Some(h) = a.dalt {
+        if h < 0.0 {
+            s += &format!(", {:.0} m below", -h);
+        } else {
+            s += &format!(", {h:.0} m above");
+        }
+    }
+    s
 }
 
 fn describe_op(op: &OpKind) -> Option<(Level, &'static str, String)> {
@@ -370,6 +383,26 @@ mod tests {
         assert_eq!((l, t), (Level::Info, "mavcraft::command"));
         assert!(s.contains("[1, -]"));
         assert_eq!(describe_op(&op("denied")).unwrap().0, Level::Warn);
+    }
+
+    #[test]
+    fn traffic_alerts_read_without_option_wrappers() {
+        let alert = |dist, dalt| crate::adsb::TrafficAlert {
+            icao: "4CA2B1".into(),
+            callsign: "SAS123  ".into(),
+            threat: crate::adsb::Threat::Warning,
+            dist,
+            dalt,
+            demo: false,
+            internet: false,
+        };
+        let (l, t, s) =
+            describe(&CoreEvent::TrafficAlert(alert(Some(850.4), Some(-40.0)))).unwrap();
+        assert_eq!((l, t), (Level::Warn, "mavcraft::adsb"));
+        assert_eq!(s, "traffic 4CA2B1 SAS123 Warning, 850 m away, 40 m below");
+        let (_, _, s) = describe(&CoreEvent::TrafficAlert(alert(None, None))).unwrap();
+        assert_eq!(s, "traffic 4CA2B1 SAS123 Warning");
+        assert!(!s.contains("Some") && !s.contains("None"));
     }
 
     #[test]

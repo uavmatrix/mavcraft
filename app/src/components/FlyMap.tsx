@@ -55,7 +55,7 @@ import { HeadingLegend } from "./HeadingLegend";
 import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
-import { mapSpot, spotNoteKey } from "../lib/mapSpot";
+import { homeSpot, mapSpot, spotNoteKey } from "../lib/mapSpot";
 import i18n from "../i18n";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
@@ -287,6 +287,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const tel = live.t;
       proximity?.frame(tel);
       // Without a position estimate, the GPS's last known spot or home (marked "No GPS").
+      // Home: the vehicle's, or on Plan the plan's own (shown with no drone too).
+      const hs = homeSpot(tel, editable ? useApp.getState().mission[0] : null);
+      if (hs) {
+        const hl = home.getLatLng();
+        if (hl.lat !== hs.lat || hl.lng !== hs.lon) home.setLatLng([hs.lat, hs.lon]);
+        if (!map.hasLayer(home)) home.addTo(map);
+      } else if (map.hasLayer(home)) home.remove();
       const spot = mapSpot(tel);
       if (!tel || !spot) return;
       const pos: [number, number] = [spot.lat, spot.lon];
@@ -374,11 +381,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         lastHdg = hdg;
         const inner = (vehicle.getElement()?.querySelector(".mvx-veh") as HTMLElement | null) ?? null;
         if (inner) inner.style.transform = `rotate(${hdg}deg)`;
-      }
-      if (tel.has_home) {
-        const hl = home.getLatLng();
-        if (hl.lat !== tel.home_lat || hl.lng !== tel.home_lon) home.setLatLng([tel.home_lat, tel.home_lon]);
-        if (!map.hasLayer(home)) home.addTo(map);
       }
       const showOrigin = !editable && tel.has_origin && (!tel.has_home || distM(tel.home_lat, tel.home_lon, tel.origin_lat, tel.origin_lon) > ORIGIN_UNDER_HOME_M);
       if (showOrigin) {
