@@ -51,8 +51,8 @@ describe("noLights", () => {
   it("says so only when the sub reports no lights output", () => {
     expect(noLights(s({ has_lights1: false }))).toBe(true);
     expect(noLights(s({}))).toBe(false);
-    // Before the sub's values arrive, or from an older core without the flag: not known.
-    expect(noLights(s({ has_info: false, has_lights1: false }))).toBe(false);
+    // Before Lights1 arrives (other values may already have), or from an older core: not known.
+    expect(noLights(s({ has_lights1: null }))).toBe(false);
     expect(noLights(s({ has_lights1: undefined }))).toBe(false);
     expect(noLights(null)).toBe(false);
   });
