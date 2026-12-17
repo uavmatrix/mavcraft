@@ -523,6 +523,21 @@ async function focusDetached(url: string) {
   await w?.setFocus();
 }
 
+/**
+ * Whether `url`'s own window opened: waits until it exists (true) or opening it
+ * failed and it was taken off the list again (false). No time limit, so a
+ * window that is slow to come is still known about when it does.
+ */
+export async function videoWindowOpen(url: string): Promise<boolean> {
+  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+  const label = videoWindowLabel(url);
+  for (;;) {
+    if (await WebviewWindow.getByLabel(label).catch(() => null)) return true;
+    if (!useApp.getState().detached.includes(url)) return false;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
 /** Wait (up to `ms`) until no window has `url`'s label any more: one closing under the same
  *  label (a direct link camera's, on its old port) would otherwise be focused instead of opened. */
 export async function videoWindowGone(url: string, ms = 3000) {

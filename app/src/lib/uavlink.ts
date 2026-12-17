@@ -105,7 +105,11 @@ export function learnBoardNames(links: UavLink[]) {
 }
 
 /** Remember (or rename) a drone; most recent first. */
+/** Drones forgotten in this run: none of their cameras' places is noted again (until added back). */
+const forgottenDrones = new Set<string>();
+
 export function rememberDrone(id: string, name: string) {
+  forgottenDrones.delete(id);
   const s = useApp.getState();
   const old = s.settings.uavcastDrones.find((d) => d.id === id);
   // Keep what the drone told us about itself (board name, brand).
@@ -114,6 +118,7 @@ export function rememberDrone(id: string, name: string) {
 }
 
 export function forgetDrone(id: string) {
+  forgottenDrones.add(id);
   const s = useApp.getState();
   s.setSettings({
     uavcastDrones: s.settings.uavcastDrones.filter((d) => d.id !== id),
@@ -242,18 +247,24 @@ export function linkCamUrl(id: string, n: number): string | null {
 
 /** Drone cameras ("<id>#<n>") whose own window is queued to open again. */
 const queuedWindows = new Set<string>();
+/** Drone cameras whose window failed to open, by the URL tried: not tried again on that URL
+ *  (each poll would), only once the link brings the camera on another port. */
+const failedWindows = new Map<string, string>();
 
 /**
  * For a camera that turns up: whether it is a direct link camera that has yet
  * to go back where it was (lib/video.ts starts or shows new cameras, which would
  * take its place first): its drone has places still to restore (a window's
- * place stays noted until the window is open). Null when no open link known here has it: not a direct link
+ * place stays noted until the window is open; one that failed to open on this
+ * port holds nothing back). Null when no open link known here has it: not a direct link
  * camera, or one whose link this window hasn't heard about yet.
  */
 export function linkCamPending(url: string): boolean | null {
   const l = useUavlink.getState().links.find((k) => k.videoUrls.includes(url));
   if (!l) return null;
-  return useApp.getState().settings.linkVideoRestore.some((p) => p.id === l.id);
+  // A window that failed to open on this port isn't tried again here: it holds nothing back.
+  const failed = (p: LinkCamPlace) => p.place === "window" && failedWindows.get(`${p.id}#${p.n}`) === l.videoUrls[p.n];
+  return useApp.getState().settings.linkVideoRestore.some((p) => p.id === l.id && !failed(p));
 }
 
 /** How many places to bring back are kept. */
@@ -272,7 +283,7 @@ function withPlace(list: LinkCamPlace[], add: LinkCamPlace[]): LinkCamPlace[] {
  */
 export function keepLinkCamPlace(url: string, place: Omit<LinkCamPlace, "id" | "n">): boolean {
   const cam = linkCamOf(url);
-  if (!cam) return false;
+  if (!cam || forgottenDrones.has(cam.id)) return false;
   const s = useApp.getState();
   s.setSettings({ linkVideoRestore: withPlace(s.settings.linkVideoRestore, [{ ...cam, ...place }]) });
   return true;
@@ -341,7 +352,7 @@ export function tidyLinkVideo(links: UavLink[]) {
   const keep: LinkCamPlace[] = [];
   const keepAt = (url: string, place: Omit<LinkCamPlace, "id" | "n">) => {
     const cam = linkCamOf(url);
-    if (cam) keep.push({ ...cam, ...place });
+    if (cam && !forgottenDrones.has(cam.id)) keep.push({ ...cam, ...place });
   };
   let tiles = st.videoTiles.filter((v) => {
     if (!stale(v.url)) return true;
@@ -392,7 +403,7 @@ export function tidyLinkVideo(links: UavLink[]) {
         if (p.min) minimized.add(url);
       } else {
         const k = `${l.id}#${p.n}`;
-        if (queuedWindows.has(k)) continue;
+        if (queuedWindows.has(k) || failedWindows.get(k) === url) continue;
         queuedWindows.add(k);
         windows.push({ id: l.id, n: p.n, hud: p.hud });
       }
@@ -427,7 +438,7 @@ export function tidyLinkVideo(links: UavLink[]) {
       for (const url of closing) await v.attachVideo(url).catch(() => {});
       // One at a time: each notes its window in the store when it opens. A window of the
       // same camera on its old port (same label) must be gone first, or it would just be focused.
-      let missed = false;
+      let retry = false;
       for (const w of windows) {
         const same = (p: LinkCamPlace) => p.id === w.id && p.n === w.n && p.place === "window";
         // Where the camera is now; none once its link has closed or its place was dropped (Forget).
@@ -437,20 +448,29 @@ export function tidyLinkVideo(links: UavLink[]) {
           await v.videoWindowGone(url).catch(() => {});
           url = urlNow();
         }
-        if (url) await v.detachVideo(url, w.hud).catch(() => {});
+        let opened = false;
+        if (url) {
+          await v.detachVideo(url, w.hud).catch(() => {});
+          opened = await v.videoWindowOpen(url).catch(() => false);
+        }
         queuedWindows.delete(`${w.id}#${w.n}`);
-        if (url && servedUrl(w.id, w.n) === url) {
+        // Checked again after opening: the link may have closed, or the drone been forgotten, meanwhile.
+        const now = urlNow();
+        if (opened) failedWindows.delete(`${w.id}#${w.n}`);
+        if (opened && now === url) {
           const st = useApp.getState();
           st.setSettings({ linkVideoRestore: st.settings.linkVideoRestore.filter((p) => !same(p)) });
           continue;
         }
-        // Its link closed (or came back on other ports) meanwhile: the place stays noted for
-        // the drone's next link, and a window that opened all the same closes.
-        missed = true;
-        if (url) await v.attachVideo(url).catch(() => {});
+        // Not wanted there any more: it closes. Its place stays noted for the drone's next link
+        // (unless forgotten), also when the window failed to open.
+        if (opened && url) await v.attachVideo(url).catch(() => {});
+        else if (url && now === url) failedWindows.set(`${w.id}#${w.n}`, url);
+        // The link came back on other ports meanwhile: open it there.
+        if (now && now !== url) retry = true;
       }
       // A link that came back while these waited gets its windows now.
-      if (missed) tidyLinkVideo(useUavlink.getState().links);
+      if (retry) tidyLinkVideo(useUavlink.getState().links);
     });
 }
 
