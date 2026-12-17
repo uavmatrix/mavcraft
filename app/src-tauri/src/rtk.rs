@@ -39,15 +39,6 @@ fn load(acct: &str) -> Option<String> {
     entry(acct).and_then(|e| e.get_password().ok())
 }
 
-fn agent(app: &AppHandle) -> String {
-    let c = app.config();
-    format!(
-        "{}/{}",
-        c.product_name.as_deref().unwrap_or("app").replace(' ', ""),
-        c.version.as_deref().unwrap_or("0")
-    )
-}
-
 /// Start corrections from `source`, or stop with `null`. An NTRIP source
 /// gets its password from the keychain.
 #[tauri::command]
@@ -71,7 +62,7 @@ pub async fn rtk_start(
         }
         s
     });
-    let ua = agent(&app);
+    let ua = crate::app_agent(&app);
     let g = state.gcs.clone();
     // Stopping a source joins its thread: not on the UI's thread.
     tauri::async_runtime::spawn_blocking(move || g.rtk(source, &ua))
@@ -163,7 +154,7 @@ pub async fn rtk_sourcetable(
     username: String,
     version: Version,
 ) -> CmdResult<Vec<Mountpoint>> {
-    let ua = agent(&app);
+    let ua = crate::app_agent(&app);
     tauri::async_runtime::spawn_blocking(move || {
         let host = host.trim().to_string();
         let pass = if username.trim().is_empty() {

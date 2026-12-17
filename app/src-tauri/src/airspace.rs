@@ -108,12 +108,7 @@ fn get(
 /// and tell the UI when it is ready.
 pub fn setup(app: &AppHandle) {
     let st = AirspaceState::default();
-    let c = app.config();
-    *st.agent_name.lock().unwrap() = format!(
-        "{}/{} (+https://uavmatrix.com)",
-        c.product_name.as_deref().unwrap_or("app").replace(' ', ""),
-        c.version.as_deref().unwrap_or("0")
-    );
+    *st.agent_name.lock().unwrap() = format!("{} (+https://uavmatrix.com)", crate::app_agent(app));
     app.manage(st);
     let Ok(dir) = app.path().app_data_dir() else {
         return;
