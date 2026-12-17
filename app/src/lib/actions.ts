@@ -330,6 +330,10 @@ async function handleEvent(e: CoreEvent) {
       if (!s.reconnecting || s.reconnecting.url === e.url) s.set({ reconnecting: null });
       s.toast("ok", t("link.restored", { url: linkLabel(e.url) }));
       break;
+    case "linkRemoved":
+      // A link removed while it was being reopened isn't reconnecting any more.
+      if (s.reconnecting?.url === e.url) s.set({ reconnecting: null });
+      break;
     case "linkClosed": {
       const epoch = linkEpoch;
       const info = await core.linkInfo();

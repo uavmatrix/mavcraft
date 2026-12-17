@@ -464,6 +464,7 @@ impl Gcs {
         };
         *self.inner.link.lock().unwrap() = Some(ActiveLink {
             id: 0,
+            gen: self.inner.link_gen.load(Ordering::SeqCst),
             conn: None,
             stop,
             url: url.clone(),

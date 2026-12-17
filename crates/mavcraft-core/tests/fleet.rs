@@ -1392,8 +1392,8 @@ fn tcp_sim(port: u16, sysid: u8) -> std::thread::JoinHandle<Sim> {
 fn second_tcp_link_comes_back_after_the_vehicle_restarts() {
     let (gcs, events) = gcs();
     gcs.set_paired([1, 2]);
-    gcs.connect(&udp(14890)).unwrap();
-    let _a = sim(14890, 1, 0);
+    gcs.connect(&udp(14897)).unwrap();
+    let _a = sim(14897, 1, 0);
     wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
 
     let port = 15790;
@@ -1470,4 +1470,88 @@ fn second_tcp_link_comes_back_after_the_vehicle_restarts() {
     assert!(!gcs.link_urls().contains(&url));
     assert!(gcs.fleet().iter().all(|v| v.sysid != 2));
     gcs.disconnect();
+}
+
+/// Both drones restart, each on its own TCP link: whichever comes back first
+/// becomes the first link, the other joins it, and both drones stay.
+#[test]
+fn two_tcp_links_both_come_back_in_any_order() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([1, 2]);
+    let tcp = |port| LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port,
+    };
+    let (pa, pb) = (15791, 15792);
+    let open = |cfg: &LinkConfig, first: bool| {
+        let t = Instant::now();
+        while if first {
+            gcs.connect(cfg)
+        } else {
+            gcs.add_link(cfg)
+        }
+        .is_err()
+        {
+            assert!(t.elapsed() < Duration::from_secs(5), "tcp connect");
+            sleep(Duration::from_millis(50));
+        }
+    };
+    let h = tcp_sim(pa, 1);
+    open(&tcp(pa), true);
+    let a = h.join().unwrap();
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    gcs.expect_vehicle_on(&tcp(pb).to_url());
+    let h = tcp_sim(pb, 2);
+    open(&tcp(pb), false);
+    let b = h.join().unwrap();
+    wait_until("vehicle 2", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 2)
+    });
+
+    // Both drones restart: the first link goes, then the other one.
+    drop(a);
+    wait_until("first link reopening", Duration::from_secs(10), || {
+        events.lock().unwrap().iter().any(
+            |e| matches!(e, CoreEvent::LinkReconnecting { url, .. } if *url == tcp(pa).to_url()),
+        )
+    });
+    drop(b);
+    wait_until("both reopening", Duration::from_secs(10), || {
+        events.lock().unwrap().iter().any(
+            |e| matches!(e, CoreEvent::LinkReconnecting { url, .. } if *url == tcp(pb).to_url()),
+        )
+    });
+    assert!(!gcs.is_connected());
+    assert_eq!(gcs.link_urls().len(), 2);
+    assert_eq!(gcs.fleet().len(), 2);
+
+    // The one that was first comes back first: it is the first link again.
+    let _a = tcp_sim(pa, 1).join().unwrap();
+    wait_until("first restored", Duration::from_secs(10), || {
+        gcs.is_connected()
+    });
+    assert_eq!(gcs.link_url(), Some(tcp(pa).to_url()));
+    let _b = tcp_sim(pb, 2).join().unwrap();
+    wait_until("both restored", Duration::from_secs(10), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| matches!(e, CoreEvent::LinkRestored { .. }))
+            .count()
+            == 2
+    });
+    assert!(!gcs.is_reconnecting());
+    let mut urls = gcs.link_urls();
+    urls.sort();
+    assert_eq!(urls, vec![tcp(pa).to_url(), tcp(pb).to_url()]);
+    assert_eq!(gcs.fleet().len(), 2);
+    // Both are heard on their new links.
+    gcs.set_active(2).unwrap();
+    let before = gcs.telemetry().seq;
+    wait_until("vehicle 2 telemetry", Duration::from_secs(5), || {
+        gcs.telemetry().seq > before && gcs.telemetry().sysid == 2
+    });
+    gcs.disconnect();
+    assert!(gcs.link_urls().is_empty());
 }
