@@ -14,7 +14,7 @@ import { ResizeGrip } from "./ResizeGrip";
 import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
 import { SourceName } from "./SourceName";
-import { ASPECTS, detectVideo, findCaptureDevices, maxStreams, setAspect, showVideo, STREAMS_CEILING, stopVideo } from "../lib/video";
+import { ASPECTS, detectVideo, findCaptureDevices, maxStreams, setAspect, showInPanel, STREAMS_CEILING, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName, type DecoderInUse } from "../lib/videoSink";
 import { decoderInUseLabel, decoderInUseWhy } from "../lib/videoDecoder";
 import { useBlocker } from "../lib/placement";
@@ -464,8 +464,10 @@ function VideoDrawer() {
         <button
           className="btn btn-primary flex-1"
           // Show the stream in its usual place: the main view is the user's
-          // own choice (Main view below, or the swap button).
-          onClick={() => showVideo(url)}
+          // own choice (Main view below, or the swap button). A card already
+          // showing it swaps with the panel's stream, and a stream that would
+          // be one too many is refused, as from the Sources list's Show.
+          onClick={() => void showInPanel(url.trim())}
         >
           {t("video.show")}
         </button>

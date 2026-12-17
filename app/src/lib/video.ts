@@ -34,7 +34,7 @@ export function showVideo(url: string) {
 function showVideoUnderHudHere(url: string) {
   const s = useApp.getState();
   const wasOff = !(s.settings.videoAutoStart && !!s.settings.videoUrl);
-  makeMain(url);
+  if (!makeMain(url)) return;
   if (wasOff && s.settings.hudOverVideo === "off" && !hudWindowShown(s)) s.setSettings({ hudOverVideo: "full" });
 }
 
@@ -522,16 +522,25 @@ export function replaceStream(url: string, next: string) {
   if (aspect) useApp.getState().setSettings({ videoAspect: { ...rest, [next]: aspect } });
 }
 
-/** Make `url` the main stream. A tile showing it swaps places with the old main stream. */
-export function makeMain(url: string) {
+/**
+ * Make `url` the main stream. A tile showing it swaps places with the old main stream.
+ * False when it didn't fit: with the Fly panel empty it is one more stream, and
+ * the main window may already show as many as it can (the core would stop its oldest).
+ */
+export function makeMain(url: string): boolean {
   const s = useApp.getState();
   const tile = s.settings.videoTiles.find((v) => v.url === url);
   const old = s.settings.videoAutoStart ? s.settings.videoUrl : "";
+  if (!old && !tile && !roomForStream(url)) {
+    s.toast("warn", i18n.t("video.maxStreams", { n: maxStreams() }));
+    return false;
+  }
   if (tile) {
     const tiles = s.settings.videoTiles.flatMap((v) => (v.url !== url ? [v] : old && old !== url ? [{ ...v, url: old }] : []));
     s.setSettings({ videoTiles: tiles });
   }
   showVideo(url);
+  return true;
 }
 
 /** Where a stream plays from the main window's point of view. */
@@ -553,14 +562,9 @@ export function videoPlaces(url: string, s: Pick<AppStore, "detached" | "setting
  */
 export async function showInPanel(url: string) {
   const s = useApp.getState();
-  const panelOn = s.settings.videoAutoStart && !!s.settings.videoUrl;
-  // Replacing the panel's stream keeps the count; a new stream needs room.
-  if (!panelOn && !shownStreams().includes(url) && !roomForStream(url)) {
-    s.toast("warn", i18n.t("video.maxStreams", { n: maxStreams() }));
-    return;
-  }
   const out = s.detached.includes(url);
-  makeMain(url);
+  // Replacing the panel's stream keeps the count; a new stream needs room (makeMain says so).
+  if (!makeMain(url)) return;
   // It must be on screen, not a chip in the rail.
   if (useApp.getState().settings.minimized.includes("mainPanel")) setMinimized("mainPanel", false);
   if (out) await attachVideo(url);
