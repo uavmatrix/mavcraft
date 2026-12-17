@@ -19,6 +19,9 @@
   },
   "homeAuto": "Usa la home del drone",
   "homeAutoHint": "Dimentica il punto scelto: parti dalla home del drone collegato, o dell'ultimo collegato",
+  "homeAutoLast": "Usa la home dell'ultimo drone",
+  "homeAutoTown": "Usa il punto predefinito",
+  "homeAutoTownHint": "Dimentica il punto scelto: parti dal punto predefinito finché non si collega un drone",
   "pin": "Home del simulatore · trascinami",
   "vehicle": "Veicolo",
   "class": {

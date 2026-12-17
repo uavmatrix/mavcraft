@@ -18,6 +18,9 @@
   },
   "homeAuto": "Dronun başlangıç noktasını kullan",
   "homeAutoHint": "Seçilen noktayı unut: bağlı dronun ya da son bağladığınız dronun başlangıç noktasında başla",
+  "homeAutoLast": "Son dronun başlangıç noktasını kullan",
+  "homeAutoTown": "Varsayılan konumu kullan",
+  "homeAutoTownHint": "Seçilen konumu unut: bir dron bağlanana kadar varsayılan konumdan başla",
   "pin": "Simülatör başlangıcı · beni sürükleyin",
   "vehicle": "Araç",
   "class": {

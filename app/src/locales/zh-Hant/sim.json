@@ -17,6 +17,9 @@
   },
   "homeAuto": "使用無人機的起始點",
   "homeAutoHint": "捨棄已選取的位置：從已連接的無人機，或您上次連接的無人機起始點開始",
+  "homeAutoLast": "使用上一架無人機的起始點",
+  "homeAutoTown": "使用預設位置",
+  "homeAutoTownHint": "忘記所選位置：在連接無人機之前從預設位置開始",
   "pin": "模擬器起始點 · 可拖曳",
   "vehicle": "載具",
   "class": {

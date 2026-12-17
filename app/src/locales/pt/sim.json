@@ -19,6 +19,9 @@
   },
   "homeAuto": "Usar a origem do drone",
   "homeAutoHint": "Esquecer o ponto escolhido: iniciar na origem do drone conectado, ou do último que você conectou",
+  "homeAutoLast": "Usar a origem do último drone",
+  "homeAutoTown": "Usar o local padrão",
+  "homeAutoTownHint": "Esquecer o local escolhido: começar no local padrão até um drone ser conectado",
   "pin": "Origem do simulador · arraste-me",
   "vehicle": "Veículo",
   "class": {

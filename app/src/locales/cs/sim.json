@@ -20,6 +20,9 @@
   },
   "homeAuto": "Použít domov dronu",
   "homeAutoHint": "Zapomenout vybrané místo: začít v domově připojeného dronu, nebo posledního připojeného",
+  "homeAutoLast": "Použít domov posledního dronu",
+  "homeAutoTown": "Použít výchozí místo",
+  "homeAutoTownHint": "Zapomenout vybrané místo: začít na výchozím místě, dokud se nepřipojí dron",
   "pin": "Domov simulátoru · přetáhni mě",
   "vehicle": "Dron",
   "class": {

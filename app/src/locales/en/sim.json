@@ -18,6 +18,9 @@
   },
   "homeAuto": "Use the drone's home",
   "homeAutoHint": "Forget the picked spot: start at the home of the connected drone, or the last one you connected",
+  "homeAutoLast": "Use the last drone's home",
+  "homeAutoTown": "Use the default spot",
+  "homeAutoTownHint": "Forget the picked spot: start at the default spot until a drone is connected",
   "pin": "Simulator home · drag me",
   "vehicle": "Vehicle",
   "class": {

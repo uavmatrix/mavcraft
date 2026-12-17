@@ -17,6 +17,9 @@
   },
   "homeAuto": "Pakai home drone",
   "homeAutoHint": "Lupakan lokasi yang dipilih: mulai di home drone yang terhubung, atau drone terakhir yang Anda hubungkan",
+  "homeAutoLast": "Pakai home drone terakhir",
+  "homeAutoTown": "Pakai lokasi bawaan",
+  "homeAutoTownHint": "Lupakan lokasi yang dipilih: mulai di lokasi bawaan sampai drone tersambung",
   "pin": "Home simulator · seret saya",
   "vehicle": "Kendaraan",
   "class": {

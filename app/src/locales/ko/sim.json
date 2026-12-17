@@ -17,6 +17,9 @@
   },
   "homeAuto": "기체의 홈 사용",
   "homeAutoHint": "선택한 위치를 잊고, 연결된 기체 또는 마지막으로 연결한 기체의 홈에서 시작합니다",
+  "homeAutoLast": "마지막 기체의 홈 사용",
+  "homeAutoTown": "기본 위치 사용",
+  "homeAutoTownHint": "선택한 위치 잊기: 기체가 연결될 때까지 기본 위치에서 시작",
   "pin": "시뮬레이터 홈 · 끌어서 이동",
   "vehicle": "기체",
   "class": {

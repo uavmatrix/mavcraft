@@ -44,5 +44,17 @@ export function chooseSimHome(i: SimHomeInputs): SimHome {
   return { ...DEFAULT_SIM_HOME, from: "town" };
 }
 
+/**
+ * The "go back to automatic" link for a picked spot: what the simulator would
+ * start at without it, so with no drone connected it doesn't offer the
+ * drone's home. Keys under `sim.`: label and hint.
+ */
+export function autoHomeKeys(i: Omit<SimHomeInputs, "saved">): { label: string; hint: string } {
+  const from = chooseSimHome({ ...i, saved: { lat: 0, lon: 0, from: "" } }).from;
+  if (from === "drone") return { label: "homeAuto", hint: "homeAutoHint" };
+  if (from === "lastDrone") return { label: "homeAutoLast", hint: "homeAutoHint" };
+  return { label: "homeAutoTown", hint: "homeAutoTownHint" };
+}
+
 /** Longitude into [-180, 180): the map lets you pan past ±180°. */
 export const wrapLon = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;

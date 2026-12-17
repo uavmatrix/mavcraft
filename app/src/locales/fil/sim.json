@@ -18,6 +18,9 @@
   },
   "homeAuto": "Gamitin ang home ng drone",
   "homeAutoHint": "Kalimutan ang napiling lugar: magsimula sa home ng nakakonektang drone, o ng huling nakonekta mo",
+  "homeAutoLast": "Gamitin ang home ng huling drone",
+  "homeAutoTown": "Gamitin ang default na lugar",
+  "homeAutoTownHint": "Kalimutan ang napiling lugar: magsimula sa default na lugar hanggang may maikonektang drone",
   "pin": "Home ng simulator · i-drag ako",
   "vehicle": "Sasakyan",
   "class": {

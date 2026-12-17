@@ -22,7 +22,7 @@ import { missingTakeoff, withTakeoff } from "./mission";
 import { firstGroundHit } from "./terrainProfile";
 import { goView } from "./calCancel";
 import { forgetResume } from "./missionResume";
-import { chooseSimHome, validPos, wrapLon, type SimHome, type SimHomeFrom } from "./simHome";
+import { autoHomeKeys, chooseSimHome, validPos, wrapLon, type SimHome, type SimHomeFrom } from "./simHome";
 
 export type SimClass = "multirotor" | "plane" | "vtol" | "heli" | "rover" | "sub";
 export type SimProgram = "copter" | "heli" | "plane" | "rover" | "sub";
@@ -210,6 +210,12 @@ export function setSimHome(lat: number, lon: number, from: "picked" | "plan" = "
 }
 
 /** Forget the picked spot: the home follows the drone again. */
+/** The label and hint keys of the drawer's "back to automatic" link (lib/simHome.ts autoHomeKeys). */
+export function simAutoHomeKeys() {
+  const p = useSimPrefs.getState();
+  return autoHomeKeys({ droneHome: liveDroneHome(), lastDroneHome: { lat: p.droneLat, lon: p.droneLon } });
+}
+
 export function autoSimHome() {
   useSimPrefs.getState().set({ homeFrom: "" });
 }

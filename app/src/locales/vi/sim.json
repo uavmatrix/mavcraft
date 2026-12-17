@@ -17,6 +17,9 @@
   },
   "homeAuto": "Dùng điểm nhà của drone",
   "homeAutoHint": "Bỏ vị trí đã chọn: bắt đầu tại điểm nhà của drone đang kết nối, hoặc drone kết nối lần cuối",
+  "homeAutoLast": "Dùng điểm nhà của drone gần nhất",
+  "homeAutoTown": "Dùng vị trí mặc định",
+  "homeAutoTownHint": "Bỏ vị trí đã chọn: bắt đầu ở vị trí mặc định cho đến khi kết nối drone",
   "pin": "Điểm nhà mô phỏng · kéo tôi",
   "vehicle": "Phương tiện",
   "class": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SIM_HOME, chooseSimHome, wrapLon } from "./simHome";
+import { DEFAULT_SIM_HOME, autoHomeKeys, chooseSimHome, wrapLon } from "./simHome";
 
 const none = { lat: 0, lon: 0, from: "" };
 const DRONE = { lat: 60.1, lon: 11.1 };
@@ -32,5 +32,14 @@ describe("wrapLon", () => {
     expect(wrapLon(-181)).toBeCloseTo(179);
     expect(wrapLon(540)).toBeCloseTo(-180);
     expect(wrapLon(10.75)).toBeCloseTo(10.75);
+  });
+});
+
+describe("autoHomeKeys", () => {
+  it("offers the drone's home only when there is one", () => {
+    expect(autoHomeKeys({ droneHome: { lat: 60, lon: 10 } }).label).toBe("homeAuto");
+    expect(autoHomeKeys({ droneHome: null, lastDroneHome: { lat: 60, lon: 10 } }).label).toBe("homeAutoLast");
+    // No drone now or before: back to the default spot, said as such.
+    expect(autoHomeKeys({ droneHome: null, lastDroneHome: { lat: 0, lon: 0 } })).toEqual({ label: "homeAutoTown", hint: "homeAutoTownHint" });
   });
 });

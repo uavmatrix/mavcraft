@@ -18,6 +18,9 @@
   },
   "homeAuto": "Brug dronens hjem",
   "homeAutoHint": "Glem det valgte sted: start ved den forbundne drones hjem, eller den sidste du forbandt",
+  "homeAutoLast": "Brug den seneste drones hjem",
+  "homeAutoTown": "Brug standardstedet",
+  "homeAutoTownHint": "Glem det valgte sted: start på standardstedet, indtil en drone er forbundet",
   "pin": "Simulatorens hjem · træk mig",
   "vehicle": "Farkost",
   "class": {
