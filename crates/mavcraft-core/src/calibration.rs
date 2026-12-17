@@ -10,6 +10,7 @@ use std::time::Duration;
 use mavlink::dialects::ardupilotmega::*;
 use serde::{Deserialize, Serialize};
 
+use crate::autopilot::Firmware;
 use crate::gcs::{wait_for, CoreEvent, Gcs};
 use crate::Error;
 
@@ -105,6 +106,19 @@ impl RcChannelCal {
             && self.max >= self.min + 200
             && (self.min..=self.max).contains(&self.trim)
     }
+}
+
+/// The parameters a radio calibration writes. PX4 also keeps how many
+/// channels were calibrated in `RC_CHAN_CNT` (`chan_cnt`): its RC checks and
+/// other ground stations read it, and it stays 0 (uncalibrated) otherwise.
+pub fn rc_cal_values(channels: &[RcChannelCal], chan_cnt: bool) -> Vec<(String, f64)> {
+    let mut values: Vec<(String, f64)> = channels.iter().flat_map(|c| c.params()).collect();
+    if chan_cnt {
+        if let Some(n) = channels.iter().map(|c| c.ch).max() {
+            values.push(("RC_CHAN_CNT".into(), n as f64));
+        }
+    }
+    values
 }
 
 /// Number of motors for an ArduCopter FRAME_CLASS (for motor test buttons).
@@ -488,8 +502,8 @@ impl Gcs {
         if let Some(bad) = channels.iter().find(|c| !c.is_valid()) {
             return Err(Error::Rejected(format!("channel {} range", bad.ch)));
         }
-        let values: Vec<(String, f64)> = channels.iter().flat_map(|c| c.params()).collect();
-        self.set_params(&values)?;
+        let chan_cnt = self.firmware() == Firmware::Px4 && self.param("RC_CHAN_CNT").is_some();
+        self.set_params(&rc_cal_values(channels, chan_cnt))?;
         Ok(channels.len())
     }
 
@@ -503,6 +517,24 @@ impl Gcs {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn px4_radio_calibration_sets_the_channel_count() {
+        let c = |ch| RcChannelCal {
+            ch,
+            min: 1000,
+            max: 2000,
+            trim: 1500,
+        };
+        let px4 = rc_cal_values(&[c(1), c(2), c(3), c(8)], true);
+        assert_eq!(px4.len(), 13);
+        assert_eq!(px4.last().unwrap(), &("RC_CHAN_CNT".to_string(), 8.0));
+        let ap = rc_cal_values(&[c(1), c(2)], false);
+        assert_eq!(ap.len(), 6);
+        assert!(!ap.iter().any(|(n, _)| n == "RC_CHAN_CNT"));
+        assert!(rc_cal_values(&[], true).is_empty());
+    }
+
     use super::*;
 
     #[test]
