@@ -289,9 +289,7 @@ impl TlogLog {
         for (_, m) in self.vehicle_msgs(&[253]) {
             if let MavMessage::STATUSTEXT(s) = m {
                 let t = text_of(&s);
-                if (t.starts_with("Ardu") || t.starts_with("PX4"))
-                    && (t.contains(" v") || t.contains(" V"))
-                {
+                if crate::logging::live::is_banner(&t) {
                     return t;
                 }
             }
