@@ -1011,6 +1011,8 @@ export class Scene3D {
               fillColor: Color.fromCssColorString("#5ab0ff"),
               pixelOffset: new Cartesian2(14, 0),
               horizontalOrigin: HorizontalOrigin.LEFT,
+              // Centred on the icon's line, as declutterTags places it.
+              verticalOrigin: VerticalOrigin.CENTER,
               disableDepthTestDistance: Number.POSITIVE_INFINITY,
             }),
             icon: "",
