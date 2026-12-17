@@ -495,6 +495,9 @@ async function dockVideoHere(url: string, card = false) {
     await emit(DOCK_REFUSED, { url, n }).catch(() => {});
     return;
   }
+  // Asked for a card while it was the Fly panel's stream: it leaves the panel and becomes a card.
+  const st0 = useApp.getState().settings;
+  if (card && st0.videoAutoStart && st0.videoUrl === url) stopVideo();
   if (!shownStreams().includes(url)) addVideoTile(url, card);
   // Wherever it lands (the Fly panel or a tile), it must be on screen, not a chip in the rail.
   const st = useApp.getState().settings;
@@ -556,6 +559,8 @@ export async function showInPanel(url: string) {
   }
   const out = s.detached.includes(url);
   makeMain(url);
+  // It must be on screen, not a chip in the rail.
+  if (useApp.getState().settings.minimized.includes("mainPanel")) setMinimized("mainPanel", false);
   if (out) await attachVideo(url);
 }
 

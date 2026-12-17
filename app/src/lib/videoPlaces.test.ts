@@ -40,7 +40,7 @@ describe("where a found camera plays, and moving it", () => {
     void showAsCard("rtsp://a");
     expect(tiles()).toEqual(["rtsp://a"]);
     expect(st().videoAutoStart).toBe(false);
-    expect(videoPlaces("rtsp://a")).toEqual(["card"]);
+    expect(closed).toEqual([videoWindowLabel("rtsp://a")]);
   });
 
   it("Show in the HUD panel turns a card into the panel's stream", async () => {
@@ -91,5 +91,20 @@ describe("where a found camera plays, and moving it", () => {
     await showInWindow("rtsp://b");
     await stopEverywhere("rtsp://b");
     expect(closed).toEqual([videoWindowLabel("rtsp://b")]);
+  });
+
+  it("the panel's stream popped out comes back as a card when asked for a card", async () => {
+    useApp.getState().setSettings({ videoAutoStart: true, videoUrl: "rtsp://a" } as never);
+    await showInWindow("rtsp://a");
+    await showAsCard("rtsp://a");
+    expect(tiles()).toEqual(["rtsp://a"]);
+    expect(st().videoAutoStart).toBe(false);
+    expect(closed).toEqual([videoWindowLabel("rtsp://a")]);
+  });
+
+  it("Show in the HUD panel restores a minimized panel", async () => {
+    useApp.getState().setSettings({ minimized: ["mainPanel"] } as never);
+    await showInPanel("rtsp://a");
+    expect(st().minimized).toEqual([]);
   });
 });
