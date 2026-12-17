@@ -123,6 +123,19 @@ describe("cancelCalibration", () => {
     expect(sent()).toEqual(["px4_cal_cancel"]);
     expect(usePx4Cal.getState().cal.status).toBe("cancelled");
   });
+
+  it("lets go of a PX4 calibration the vehicle refuses to stop", async () => {
+    vehicle("px4");
+    invoke.mockImplementation(async (cmd: unknown) => {
+      if (cmd === "px4_cal_cancel") throw { code: "rejected", message: "temporarily rejected" };
+      return undefined;
+    });
+    usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "running", sensor: "baro" });
+    expect(await cancelCalibration()).toBe(true);
+    const cal = usePx4Cal.getState().cal;
+    expect(cal.status).toBe("failed");
+    expect(cal.note).toMatch(/power-cycle/);
+  });
 });
 
 describe("goView", () => {

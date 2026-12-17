@@ -1817,7 +1817,9 @@
         "noCompass": "Intet kompas fundet.",
         "compassN": "Kompas {{n}}",
         "priority": "Prioritet",
-        "fixedYawHelp": "Peg køretøjet mod en kendt sand kurs. Bruger GPS-positionen og den verdensomspændende magnetiske model."
+        "fixedYawHelp": "Peg køretøjet mod en kendt sand kurs. Bruger GPS-positionen og den verdensomspændende magnetiske model.",
+        "ended": "Fartøjet stoppede kalibreringen uden et resultat. Det kan være genstartet. Kalibrer igen.",
+        "stuck": "Fartøjet nægtede at stoppe kalibreringen og kan sidde fast. Hvis det bliver ved, så sluk og tænd det."
       },
       "act": {
         "lead": "Tjek hver motors position og retning. PX4 stopper hver test efter to sekunder.",

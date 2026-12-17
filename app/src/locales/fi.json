@@ -1818,7 +1818,9 @@
         "noCompass": "Kompassia ei löytynyt.",
         "compassN": "Kompassi {{n}}",
         "priority": "Prioriteetti",
-        "fixedYawHelp": "Suuntaa kulkuneuvo tunnettuun todelliseen suuntaan. Käyttää GPS-sijaintia ja maailman magneettimallia."
+        "fixedYawHelp": "Suuntaa kulkuneuvo tunnettuun todelliseen suuntaan. Käyttää GPS-sijaintia ja maailman magneettimallia.",
+        "ended": "Alus lopetti kalibroinnin ilman tulosta. Se on ehkä käynnistynyt uudelleen. Kalibroi uudelleen.",
+        "stuck": "Alus kieltäytyi lopettamasta kalibrointia ja voi olla jumissa. Jos se pysyy jumissa, katkaise siitä virta ja kytke uudelleen."
       },
       "act": {
         "lead": "Tarkista jokaisen moottorin paikka ja suunta. PX4 pysäyttää kunkin testin kahden sekunnin jälkeen.",

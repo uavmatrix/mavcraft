@@ -8,6 +8,7 @@ import { core, type Px4CalKind } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
 import { PX4_CAL_IDLE, PX4_SIDES, px4CalBusy, SIDE_POSE, startPx4CalBridge, usePx4Cal, type Px4Side } from "../../../lib/px4";
+import { startPx4CalWatch } from "../../../lib/px4CalWatch";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Pose3D } from "../AccelPage";
 import { Lead } from "../common";
@@ -38,7 +39,10 @@ function usePx4CalEscape() {
 /** Start a PX4 calibration and track it in `usePx4Cal`. */
 export function useStartPx4Cal() {
   const set = usePx4Cal((s) => s.set);
-  useEffect(startPx4CalBridge, []);
+  useEffect(() => {
+    startPx4CalBridge();
+    startPx4CalWatch();
+  }, []);
   return async (kind: Px4CalKind) => {
     if (!(await beginOnVehicle("px4Cal"))) return;
     set({ ...PX4_CAL_IDLE, status: "starting", sensor: kind });
@@ -73,19 +77,6 @@ function SideCal({ kind }: { kind: "accel" | "mag" }) {
   const running = busy && mine;
   const otherBusy = busy && !mine;
   const next: Px4Side = cal.current ?? (PX4_SIDES.find((s) => !cal.done.includes(s)) as Px4Side) ?? "down";
-
-  // No answer within 5 s: the vehicle didn't start.
-  useEffect(() => {
-    if (cal.status !== "starting") return;
-    const id = setTimeout(() => {
-      const c = usePx4Cal.getState().cal;
-      if (c.status === "starting") {
-        usePx4Cal.getState().set({ ...PX4_CAL_IDLE });
-        useApp.getState().toast("error", t("setup.accel.noStart"));
-      }
-    }, 5000);
-    return () => clearTimeout(id);
-  }, [cal.status, t]);
 
   const status = mine ? cal.status : "idle";
   return (

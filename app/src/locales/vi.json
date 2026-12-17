@@ -1808,7 +1808,9 @@
         "noCompass": "Không tìm thấy la bàn.",
         "compassN": "La bàn {{n}}",
         "priority": "Ưu tiên",
-        "fixedYawHelp": "Hướng phương tiện theo một hướng thật đã biết. Dùng vị trí GPS và mô hình từ trường toàn cầu."
+        "fixedYawHelp": "Hướng phương tiện theo một hướng thật đã biết. Dùng vị trí GPS và mô hình từ trường toàn cầu.",
+        "ended": "Phương tiện đã dừng hiệu chuẩn mà không có kết quả. Có thể nó đã khởi động lại. Hãy hiệu chuẩn lại.",
+        "stuck": "Phương tiện từ chối dừng hiệu chuẩn và có thể đã bị treo. Nếu vẫn treo, hãy tắt rồi bật lại nguồn."
       },
       "act": {
         "lead": "Kiểm tra vị trí và chiều quay của từng động cơ. PX4 dừng mỗi lần kiểm tra sau hai giây.",

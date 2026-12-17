@@ -1818,7 +1818,9 @@
         "noCompass": "No compass found.",
         "compassN": "Compass {{n}}",
         "priority": "Priority",
-        "fixedYawHelp": "Point the vehicle to a known true heading. Uses the GPS position and the world magnetic model."
+        "fixedYawHelp": "Point the vehicle to a known true heading. Uses the GPS position and the world magnetic model.",
+        "ended": "The vehicle stopped calibrating without a result. It may have restarted. Calibrate again.",
+        "stuck": "The vehicle refused to stop the calibration and may be stuck. If it stays stuck, power-cycle it."
       },
       "act": {
         "lead": "Check each motor's position and direction. PX4 stops each test after two seconds.",
