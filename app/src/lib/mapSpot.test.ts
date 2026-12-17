@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapSpot, spotNoteKey } from "./mapSpot";
+import { homeSpot, mapSpot, spotNoteKey } from "./mapSpot";
 
 const base = { lat: 0, lon: 0, has_position: false, gps_lat: 0, gps_lon: 0, has_gps_pos: false, home_lat: 0, home_lon: 0, has_home: false };
 
@@ -28,5 +28,22 @@ describe("mapSpot", () => {
     expect(spotNoteKey("live")).toBe("");
     expect(spotNoteKey("gps")).toBe("map.noGpsLastKnown");
     expect(spotNoteKey("home")).toBe("map.noGpsAtHome");
+  });
+});
+
+describe("homeSpot", () => {
+  const base = { lat: 0, lon: 0, has_position: false, home_lat: 0, home_lon: 0, has_home: false };
+  it("is the vehicle's home on Fly", () => {
+    expect(homeSpot({ ...base, home_lat: 60, home_lon: 11, has_home: true })).toEqual({ lat: 60, lon: 11 });
+    expect(homeSpot(base)).toBeNull();
+    expect(homeSpot(null)).toBeNull();
+  });
+  it("is the plan's own home on Plan, with or without a drone", () => {
+    expect(homeSpot(null, { x: 59.9, y: 10.7 })).toEqual({ lat: 59.9, lon: 10.7 });
+    expect(homeSpot({ ...base, home_lat: 60, home_lon: 11, has_home: true }, { x: 59.9, y: 10.7 })).toEqual({ lat: 59.9, lon: 10.7 });
+  });
+  it("falls back to the vehicle's home while the plan's home has no spot", () => {
+    expect(homeSpot({ ...base, home_lat: 60, home_lon: 11, has_home: true }, { x: 0, y: 0 })).toEqual({ lat: 60, lon: 11 });
+    expect(homeSpot(null, { x: 0, y: 0 })).toBeNull();
   });
 });
