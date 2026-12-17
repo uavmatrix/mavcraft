@@ -804,8 +804,13 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   }, []);
   useEffect(() => {
     dirty.current = true;
+  }, [g.min, g.max, g.warn, g.crit, span, f, g.look]);
+  // Only the accent (it sets --primary on the gadget) and the app theme change the colours.
+  const accent = g.look?.accent;
+  useEffect(() => {
     colours.current.at = -Infinity;
-  }, [g.min, g.max, g.warn, g.crit, span, f, g.look, theme]);
+    dirty.current = true;
+  }, [accent, theme]);
 
   const draw = (now: number) => {
     const c = canvas.current;
