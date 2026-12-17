@@ -668,7 +668,8 @@
     },
     "noGpsAtOrigin": "Bez GPS · na počátku EKF",
     "ekfOrigin": "Počátek EKF",
-    "ekfOriginTip": "Počátek EKF · {{alt}} m nad hladinou moře"
+    "ekfOriginTip": "Počátek EKF · {{alt}} m nad hladinou moře",
+    "tilesFailing": "Dlaždice mapy se nenačítají. Zkontrolujte síť nebo vyberte jinou mapu"
   },
   "messages": {
     "none": "Žádné zprávy",
@@ -1102,6 +1103,20 @@
     "warn_many": "{{count}} úseků pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
     "warn_other": "{{count}} úseků pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
     "warnHint": "Vyberte první úsek, který je příliš nízko",
+    "hit_one": "{{count}} úsek zasahuje do země",
+    "hit_few": "{{count}} úseky zasahují do země",
+    "hit_many": "{{count}} úseků zasahuje do země",
+    "hit_other": "{{count}} úseků zasahuje do země",
+    "low_one": "{{count}} úsek je příliš blízko země",
+    "low_few": "{{count}} úseky jsou příliš blízko země",
+    "low_many": "{{count}} úseků je příliš blízko země",
+    "low_other": "{{count}} úseků je příliš blízko země",
+    "chipHint": "Úseky, které zasahují do země nebo budov, nebo se přiblíží pod minimální bezpečnou výšku nad terénem. Kliknutím je zobrazíte.",
+    "checkNote": "Kontrolováno podle výšek terénu zvolených v Mapa › Nadmořská výška a podle budov, pokud je 3D zobrazení změřilo. Pouze pro plánování.",
+    "writeWarn_one": "{{count}} úsek této mise jde do země. Před letem zkontrolujte varování o terénu.",
+    "writeWarn_few": "{{count}} úseky této mise jdou do země. Před letem zkontrolujte varování o terénu.",
+    "writeWarn_many": "{{count}} úseků této mise jde do země. Před letem zkontrolujte varování o terénu.",
+    "writeWarn_other": "{{count}} úseků této mise jde do země. Před letem zkontrolujte varování o terénu.",
     "clear": "Bez kolize s terénem",
     "ground": "Země",
     "clearance": "Odstup",
@@ -1747,7 +1762,8 @@
       "qStep3": "Vypněte bezpečnostní spínač a vyzbrojte. Plynová páka nyní řídí všechny motory zdvihu.",
       "qStep4": "Přesuňte plynovou páku na maximum, pak připojte baterii a počkejte, až ESC pípnou.",
       "qStep5": "Snižte plynovou páku na nulu a odzbrojte. ESC pípnou, čímž potvrdí uložení rozsahu.",
-      "qStep6": "Nastavte Q_ESC_CAL zpět na 0 (také se resetuje při dalším startu)."
+      "qStep6": "Nastavte Q_ESC_CAL zpět na 0 (také se resetuje při dalším startu).",
+      "manual": "Tento firmware nemá nastavení kalibrace ESC. Kalibrujte každý ESC podle jeho návodu: zapojte jeho signálový kabel přímo do kanálu plynu přijímače, kalibrujte páčkou plynu na vysílačce a pak ho zapojte zpět do autopilota."
     },
     "frame": {
       "front": "Přední",
@@ -1893,7 +1909,11 @@
         "rotorCount": "Motory",
         "posX": "Vpředu (m)",
         "posY": "Vpravo (m)",
-        "direction": "Směr"
+        "direction": "Směr",
+        "surfaces": "Řídicí plochy",
+        "surface": "Řídicí plocha {{n}}",
+        "surfaceLead": "Posuňte posuvník a pusťte ho, aby se plocha pohnula, a ověřte, že se pohybuje správným směrem. PX4 ji po třech sekundách vrátí.",
+        "center": "Na střed"
       },
       "esc": {
         "protocolGroup": "Skupina výstupů {{n}}",
@@ -2954,6 +2974,7 @@
     "unknown_param": "Neznámý parametr",
     "bad_file": "Soubor nelze přečíst",
     "io": "Chyba",
+    "log_gone": "Už není na vozidle",
     "replaying": "Není k dispozici při přehrávání logu",
     "update_check": "Nelze se spojit s aktualizačním serverem",
     "update_download": "Stahování aktualizace selhalo",
@@ -3409,6 +3430,7 @@
       "reset": "Obnovit",
       "autoSaved": "Log {{id}} uložen do složky logů",
       "autoFailed": "Log {{id}} selhal: {{error}}",
+      "gone": "Log {{id}} už na vozidle není. Seznam byl obnoven.",
       "savedOne": "Log {{id}} uložen"
     },
     "fw": {

@@ -20,7 +20,7 @@
   "step2": "Flyg en kort svävning",
   "step2Body": "En minut eller två av svävning i ett stabilt läge, med några lugna stigningar och sänkningar så att motorerna går med olika varvtal.",
   "step3": "Ladda ner loggen och öppna den här",
-  "step3Body": "Ladda ner flygningens .bin-logg i loggfönstret, öppna den sedan med Öppna logg ovan.",
+  "step3Body": "Ladda ner flygningens .bin-logg under Verktyg › Loggar › På farkosten, öppna den sedan med Öppna logg ovan.",
   "spectrum": "Gyrobrus",
   "axis": "Axel",
   "ax": {

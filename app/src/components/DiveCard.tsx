@@ -13,7 +13,7 @@ import { pick, refOf, send, stream, usePayload, watchPayload } from "../lib/payl
 import type { GadgetCfg } from "../lib/store";
 import { useApp } from "../lib/store";
 import { fmtNum, toDisplay, unitOf, useUnits } from "../lib/units";
-import { DEPTH_STEP, fmtTurns, graphRange, lightsLevel, pct, press, stepDepth, subModeLabel, subOf, useDive, type DiveSample } from "../lib/sub";
+import { DEPTH_STEP, fmtTurns, graphRange, lightsLevel, noLights, pct, press, stepDepth, subModeLabel, subOf, useDive, type DiveSample } from "../lib/sub";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
 
 export type DiveMenuAt = { x: number; y: number };
@@ -142,6 +142,9 @@ function LightsTilt() {
   const { t } = useTranslation();
   const level = useApp((s) => lightsLevel(subOf(s.t)?.lights1));
   const lights = level ?? 0;
+  // No servo on the lights function: Brighter and Dimmer would change nothing.
+  const dark = useApp((s) => noLights(subOf(s.t)));
+  const noOut = dark ? t("sub.setup.noOutput") : undefined;
   const tilt = useApp((s) => (subOf(s.t)?.has_cam_pitch ? subOf(s.t)!.cam_pitch : null));
   const view = usePayload((p) => p.view);
   useEffect(() => watchPayload(), []);
@@ -162,18 +165,18 @@ function LightsTilt() {
         <div className={head}>
           <Sun size={10} />
           {t("sub.lights")}
-          <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal" title={level === null ? t("sub.lightsOff") : undefined}>
-            {level === null ? "—" : `${pct(lights)}%`}
+          <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal" title={noOut ?? (level === null ? t("sub.lightsOff") : undefined)}>
+            {dark || level === null ? "—" : `${pct(lights)}%`}
           </span>
         </div>
         <div className="flex items-center gap-2 mt-1">
-          <button className={sq} title={t("sub.dimmer")} aria-label={t("sub.dimmer")} onClick={() => void press("lights1_dimmer")}>
+          <button className={sq} title={noOut ?? t("sub.dimmer")} aria-label={t("sub.dimmer")} disabled={dark} onClick={() => void press("lights1_dimmer")}>
             <Minus size={12} />
           </button>
           <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden" role="meter" aria-valuenow={level === null ? undefined : Math.round(lights * 100)} aria-valuetext={level === null ? t("sub.lightsOff") : undefined} aria-valuemin={0} aria-valuemax={100} aria-label={t("sub.lights")}>
             <div className="h-full bg-[#facc15]" style={{ width: `${pct(lights)}%` }} />
           </div>
-          <button className={sq} title={t("sub.brighter")} aria-label={t("sub.brighter")} onClick={() => void press("lights1_brighter")}>
+          <button className={sq} title={noOut ?? t("sub.brighter")} aria-label={t("sub.brighter")} disabled={dark} onClick={() => void press("lights1_brighter")}>
             <Plus size={12} />
           </button>
         </div>

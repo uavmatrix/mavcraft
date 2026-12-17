@@ -650,7 +650,8 @@
     },
     "noGpsAtOrigin": "Ingen GPS · vid EKF-origo",
     "ekfOrigin": "EKF-origo",
-    "ekfOriginTip": "EKF-origo · {{alt}} m över havet"
+    "ekfOriginTip": "EKF-origo · {{alt}} m över havet",
+    "tilesFailing": "Kartrutorna laddas inte. Kontrollera nätverket eller välj en annan karta"
   },
   "messages": {
     "none": "Inga meddelanden",
@@ -1062,6 +1063,14 @@
     "warn_one": "{{count}} ben under marginalen (lägst {{clearance}} {{unit}})",
     "warn_other": "{{count}} ben under marginalen (lägst {{clearance}} {{unit}})",
     "warnHint": "Välj det första benet som är för lågt",
+    "hit_one": "{{count}} sträcka når marken",
+    "hit_other": "{{count}} sträckor når marken",
+    "low_one": "{{count}} sträcka för nära marken",
+    "low_other": "{{count}} sträckor för nära marken",
+    "chipHint": "Sträckor som går ner i marken eller byggnader, eller kommer närmare än minsta frigång. Klicka för att se dem.",
+    "checkNote": "Kontrollerat mot terränghöjderna som valts under Karta › Höjd, och byggnader när 3D-vyn mätt dem. Endast för planering.",
+    "writeWarn_one": "{{count}} sträcka i det här uppdraget går ner i marken. Kontrollera terrängvarningen före flygning.",
+    "writeWarn_other": "{{count}} sträckor i det här uppdraget går ner i marken. Kontrollera terrängvarningen före flygning.",
     "clear": "Fri från terräng",
     "ground": "Mark",
     "clearance": "Marginal",
@@ -1691,7 +1700,8 @@
       "qStep3": "Stäng av säkerhetsknappen och armera. Gasspaken driver nu varje lyftmotor.",
       "qStep4": "Flytta gasspaken till maximum, anslut sedan batteriet och vänta på att ESC:erna piper.",
       "qStep5": "Sänk gasspaken till noll och avarmera. ESC:erna piper för att säga att intervallet är sparat.",
-      "qStep6": "Sätt Q_ESC_CAL tillbaka till 0 (den nollställs också vid nästa start)."
+      "qStep6": "Sätt Q_ESC_CAL tillbaka till 0 (den nollställs också vid nästa start).",
+      "manual": "Den här firmwaren har ingen inställning för ESC-kalibrering. Kalibrera varje ESC som dess manual beskriver: koppla signalkabeln direkt till mottagarens gaskanal, kalibrera med sändarens gasspak och koppla sedan tillbaka den till autopiloten."
     },
     "frame": {
       "front": "Fram",
@@ -1837,7 +1847,11 @@
         "rotorCount": "Motorer",
         "posX": "Framåt (m)",
         "posY": "Höger (m)",
-        "direction": "Riktning"
+        "direction": "Riktning",
+        "surfaces": "Roderytor",
+        "surface": "Roderyta {{n}}",
+        "surfaceLead": "Dra i ett reglage och släpp för att röra ytan, och kontrollera att den rör sig åt rätt håll. PX4 ställer tillbaka den efter tre sekunder.",
+        "center": "Centrera"
       },
       "esc": {
         "protocolGroup": "Utgångsgrupp {{n}}",
@@ -2892,6 +2906,7 @@
     "unknown_param": "Okänd parameter",
     "bad_file": "Kunde inte läsa filen",
     "io": "Fel",
+    "log_gone": "Finns inte längre på farkosten",
     "replaying": "Inte tillgängligt vid uppspelning av en logg",
     "update_check": "Kunde inte nå uppdateringsservern",
     "update_download": "Nedladdningen av uppdateringen misslyckades",
@@ -3343,6 +3358,7 @@
       "reset": "Återställ",
       "autoSaved": "Sparade logg {{id}} i loggmappen",
       "autoFailed": "Logg {{id}} misslyckades: {{error}}",
+      "gone": "Logg {{id}} finns inte längre på farkosten. Listan har uppdaterats.",
       "savedOne": "Sparade logg {{id}}"
     },
     "fw": {

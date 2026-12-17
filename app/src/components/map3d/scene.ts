@@ -20,6 +20,7 @@ import {
   Material,
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
+  SceneTransforms,
   SkyAtmosphere,
   UrlTemplateImageryProvider,
   VerticalOrigin,
@@ -48,6 +49,7 @@ import {
 } from "@cesium/core";
 import type { MissionItem, Telemetry, TrafficTarget, FleetVehicle } from "../../lib/core";
 import { inTauri } from "../../lib/core";
+import { declutterTags } from "../../lib/labelDeclutter";
 import type { ResolvedLayer, ResolvedMap } from "../../lib/maps";
 import { tileBase } from "../../lib/offline";
 import { cameraOffset, countUse, pilotView, replacesTerrain, type Buildings3D, type Camera3D, type Terrain3D } from "../../lib/map3d";
@@ -58,6 +60,7 @@ import { fmtNum, unitOf } from "../../lib/units";
 import i18n from "../../i18n";
 import { geoidHeight } from "./geoid";
 import type { View3D } from "../../lib/flyMapView";
+import { placeLabels, type LabelBox } from "../../lib/vehicleLabel";
 import { dragMetres, drawHeight, frame } from "./terrainMath";
 import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
@@ -191,6 +194,35 @@ function svgImage(svg: string): HTMLImageElement {
 
 const LABEL_FONT = "500 12px 'JetBrains Mono', ui-monospace, monospace";
 const LABEL_BG = new Color(0.04, 0.04, 0.04, 0.78);
+/** An ADS-B tag's height and width on screen (11 px text on its plate), for decluttering. */
+const TRAFFIC_TAG_H = 18;
+const trafficWidths = new Map<string, number>();
+let trafficCtx: CanvasRenderingContext2D | null = null;
+function trafficTagWidth(text: string): number {
+  let w = trafficWidths.get(text);
+  if (w === undefined) {
+    trafficCtx ??= document.createElement("canvas").getContext("2d");
+    if (trafficCtx) trafficCtx.font = "500 11px Inter, sans-serif";
+    w = (trafficCtx?.measureText(text).width ?? text.length * 6.5) + 14;
+    if (trafficWidths.size > 500) trafficWidths.clear();
+    trafficWidths.set(text, w);
+  }
+  return w;
+}
+/** Cesium's default label background padding, px. */
+const TAG_PAD = { x: 7, y: 5 };
+/** A one-line tag's height with its background, px. */
+const TAG_H = 15 + 2 * TAG_PAD.y;
+let measureCtx: CanvasRenderingContext2D | null = null;
+/** A tag's width with its background, px. */
+function tagWidth(text: string): number {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return text.length * 7.2 + 2 * TAG_PAD.x;
+  measureCtx.font = LABEL_FONT;
+  return Math.ceil(measureCtx.measureText(text).width) + 2 * TAG_PAD.x;
+}
+/** The tag cut to its first part (the name when it shows one), for crowded views. */
+const tagName = (text: string) => text.split("  ")[0];
 
 /** What a waypoint pin entity carries, for picking. */
 interface PinTag {
@@ -215,12 +247,15 @@ export class Scene3D {
   private lines: PolylineCollection;
   private vehicle: Billboard;
   private vehicleTag: Label;
+  /** The active vehicle's tag as wanted; layoutTags() decides how much of it shows, and where. */
+  private vehicleTagText = "";
+  private vehicleTagWanted = false;
   private vehicleIcon = "";
   private drop: Polyline;
   private trail: Polyline;
   private trailPts: Cartesian3[] = [];
   private trailLast: { lat: number; lon: number; alt: number } | null = null;
-  private fleetB = new Map<number, { b: Billboard; l: Label; icon: string }>();
+  private fleetB = new Map<number, { b: Billboard; l: Label; icon: string; text: string }>();
   private trafficB = new Map<string, { b: Billboard; l: Label; icon: string }>();
   private home: Billboard;
   // Mission, as entities (changes only on edits).
@@ -231,6 +266,8 @@ export class Scene3D {
   private steering = false;
   /** A restored follow angle and distance, applied when the follow camera next picks up the vehicle. */
   private pendingFollow: View3D["follow"] = null;
+  /** Where frameArea()/frameRoute() last pointed the camera, and from where (viewArea() before terrain loads). */
+  private aimed: { target: Cartesian3; from: Cartesian3 } | null = null;
   private lastVeh: { lat: number; lon: number; alt: number; hdg: number } | null = null;
   private groundUnderVehicle: number | null = null;
   /** A handle (survey corner, landing point, fence corner ...) being dragged: its key. */
@@ -292,6 +329,13 @@ export class Scene3D {
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     });
 
+    // Vehicle tags placed like the 2D map's labels: never over another tag or icon;
+    // ADS-B tags keep out of each other's way and inside the view, as the camera moves.
+    scene.preRender.addEventListener(() => {
+      this.layoutTags();
+      this.declutterTraffic();
+    });
+
     this.handler = new ScreenSpaceEventHandler(scene.canvas);
     this.wireInput();
     if (opts.fpv) {
@@ -331,7 +375,14 @@ export class Scene3D {
   // ---------------------------------------------------------------- sources
 
   /** Map imagery: the base map the user picked on the 2D map, from the tile store. */
+  /** Told of each base map tile: loaded or failed. */
+  onTile: ((ok: boolean) => void) | null = null;
+
+  /** Bumped with every setImagery, so tiles of a replaced map aren't counted. */
+  private imageryGen = 0;
+
   setImagery(m: ResolvedMap) {
+    this.imageryGen++;
     const layers = this.widget.imageryLayers;
     layers.removeAll();
     if (!m.base || m.problem) return;
@@ -349,8 +400,27 @@ export class Scene3D {
         credit: credit ? new Credit(credit, false) : undefined,
       });
       // Missing tiles are normal (zooms or areas the source lacks); a listener
-      // keeps Cesium from logging each one.
-      p.errorEvent.addEventListener(() => undefined);
+      // keeps Cesium from logging each one. The base map's tiles are counted,
+      // so a map whose tiles all fail can say so (lib/tileHealth.ts).
+      // Only this imagery's tiles count: a request still in flight from the map
+      // shown before reports nothing once another one replaced it.
+      const base = l === m.base;
+      const gen = this.imageryGen;
+      const note = (ok: boolean) => {
+        if (base && gen === this.imageryGen) this.onTile?.(ok);
+      };
+      p.errorEvent.addEventListener(() => note(false));
+      if (base) {
+        const request = p.requestImage.bind(p);
+        p.requestImage = (x, y, level, req) => {
+          const r = request(x, y, level, req);
+          void r?.then(
+            (img) => img && note(true),
+            () => {},
+          );
+          return r;
+        };
+      }
       const layer = new ImageryLayer(p);
       if (m.filterDark) {
         layer.brightness = 0.55;
@@ -715,6 +785,35 @@ export class Scene3D {
     return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude) };
   }
 
+  /** The middle of the view and how far the camera is from it (m), or null when the view looks above the horizon. */
+  viewArea(): { lat: number; lon: number; range: number } | null {
+    const scene = this.widget.scene;
+    // The ground itself (terrain), so the spot doesn't slide away over high ground.
+    // Just framed, before the terrain there has loaded: the spot it was framed on.
+    const aimed = this.aimed && Cartesian3.equalsEpsilon(scene.camera.positionWC, this.aimed.from, 0, 0.01) ? this.aimed.target : undefined;
+    const p = this.centre() ?? aimed ?? scene.camera.pickEllipsoid(new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2), scene.globe.ellipsoid);
+    if (!p) return null;
+    const g = Cartographic.fromCartesian(p);
+    return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude), range: Cartesian3.distance(scene.camera.positionWC, p) };
+  }
+
+  /** The camera's vertical field of view (radians) and the view's height in pixels. */
+  viewSize(): { heightPx: number; fovY: number } {
+    const scene = this.widget.scene;
+    return { heightPx: scene.canvas.clientHeight || 1, fovY: (scene.camera.frustum as { fovy?: number }).fovy ?? CMath.toRadians(60) };
+  }
+
+  /** Look at `lat`/`lon` on ground `ground` (m AMSL) from `range` metres, tilted as frameRoute does unless `heading`/`pitch` (radians) are given. */
+  frameArea(lat: number, lon: number, range: number, ground: number, heading = 0, pitch = CMath.toRadians(-42)) {
+    const cam = this.widget.scene.camera;
+    cam.lookAtTransform(Matrix4.IDENTITY);
+    const target = Cartesian3.fromDegrees(lon, lat, this.H(ground, lat, lon));
+    cam.lookAt(target, new HeadingPitchRange(heading, pitch, range));
+    cam.lookAtTransform(Matrix4.IDENTITY);
+    this.aimed = { target, from: Cartesian3.clone(cam.positionWC) };
+    this.widget.scene.requestRender();
+  }
+
   /** Point the camera at the whole route, or at `points` standing on ground `ground` (m AMSL), tilted. */
   frameRoute(points?: { lat: number; lon: number }[], ground?: number) {
     const pts = points ?? this.profile?.vertices ?? [];
@@ -732,6 +831,7 @@ export class Scene3D {
     const span = Math.max(Cartesian3.distance(Cartesian3.fromDegrees(f.west, f.south), Cartesian3.fromDegrees(f.east, f.north)), 300);
     cam.lookAt(target, new HeadingPitchRange(0, CMath.toRadians(-42), span * 1.1));
     cam.lookAtTransform(Matrix4.IDENTITY);
+    this.aimed = { target, from: Cartesian3.clone(cam.positionWC) };
     this.widget.scene.requestRender();
   }
 
@@ -757,6 +857,12 @@ export class Scene3D {
     this.pendingFollow = v.follow;
     this.steering = false;
     this.widget.scene.requestRender();
+  }
+
+  /** The distance the Follow camera takes when it next starts following (keeping a restored angle). */
+  setPendingFollowRange(range: number) {
+    const p = this.pendingFollow;
+    this.pendingFollow = { heading: p?.heading ?? this.widget.scene.camera.heading, pitch: p?.pitch ?? CMath.toRadians(-30), range };
   }
 
   // ---------------------------------------------------------------- live
@@ -790,6 +896,7 @@ export class Scene3D {
       if (this.vehicle.show) {
         this.vehicle.show = false;
         this.vehicleTag.show = false;
+        this.vehicleTagWanted = false;
         this.drop.show = false;
         scene.requestRender();
       }
@@ -806,8 +913,8 @@ export class Scene3D {
     }
     const at = this.pos(v.lat, v.lon, v.alt);
     // The tag changes without moving too (no link, mode, battery).
-    if (this.vehicleTag.text !== tag) {
-      this.vehicleTag.text = tag;
+    if (this.vehicleTagText !== tag) {
+      this.vehicleTagText = tag;
       scene.requestRender();
     }
     if (moved) {
@@ -831,8 +938,8 @@ export class Scene3D {
     if (!this.vehicle.show && this.camera !== "pilot" && !this.opts.fpv) this.vehicle.show = true;
     // No tag when the "Vehicle label" setting hides labels (an empty tag would still draw its plate).
     const tagShown = this.vehicle.show && tag !== "";
-    if (this.vehicleTag.show !== tagShown) {
-      this.vehicleTag.show = tagShown;
+    if (this.vehicleTagWanted !== tagShown) {
+      this.vehicleTagWanted = tagShown;
       scene.requestRender();
     }
     // The icon points along the heading as seen on screen.
@@ -927,6 +1034,7 @@ export class Scene3D {
             disableDepthTestDistance: Number.POSITIVE_INFINITY,
           }),
           icon: "",
+          text: "",
         };
         this.fleetB.set(v.sysid, e);
       }
@@ -943,9 +1051,8 @@ export class Scene3D {
       }
       e.b.rotation = -CMath.toRadians(v.heading) + this.widget.scene.camera.heading;
       const label = labelOf(v);
-      if (e.l.text !== label || e.l.show !== (label !== "")) {
-        e.l.text = label;
-        e.l.show = label !== "";
+      if (e.text !== label) {
+        e.text = label;
         changed = true;
       }
     }
@@ -957,6 +1064,72 @@ export class Scene3D {
       changed = true;
     }
     if (changed) this.widget.scene.requestRender();
+  }
+
+  /**
+   * Give each vehicle tag a spot as the 2D map does (placeLabels): above its
+   * vehicle when there is room, else below, right or left, else the name
+   * only, else hidden. The active vehicle's tag always shows. Runs before
+   * every render, so tags move with the camera.
+   */
+  private layoutTags() {
+    const scene = this.widget.scene;
+    const items: { id: number; l: Label; text: string; at: Cartesian3; r: number }[] = [];
+    if (this.vehicleTagWanted) items.push({ id: -1, l: this.vehicleTag, text: this.vehicleTagText, at: this.vehicleTag.position, r: 26 });
+    else this.vehicleTag.show = false;
+    for (const [id, e] of this.fleetB) {
+      if (e.text) items.push({ id, l: e.l, text: e.text, at: e.b.position, r: 18 });
+      else e.l.show = false;
+    }
+    const boxes: LabelBox[] = [];
+    for (const it of items) {
+      const p = SceneTransforms.worldToWindowCoordinates(scene, it.at, new Cartesian2());
+      if (!p) {
+        it.l.show = false;
+        continue;
+      }
+      boxes.push({ id: it.id, x: p.x, y: p.y, w: tagWidth(it.text), wCompact: tagWidth(tagName(it.text)), h: TAG_H, prio: it.id === -1 ? 0 : 1, r: it.r });
+    }
+    const placed = placeLabels(boxes, { w: scene.canvas.clientWidth, h: scene.canvas.clientHeight });
+    for (const it of items) {
+      const p = placed.get(it.id);
+      if (!p) continue;
+      it.l.show = !p.hidden;
+      it.l.text = p.compact ? tagName(it.text) : it.text;
+      it.l.horizontalOrigin = HorizontalOrigin.LEFT;
+      it.l.verticalOrigin = VerticalOrigin.TOP;
+      const off = it.l.pixelOffset;
+      if (off.x !== p.dx || off.y !== p.dy) it.l.pixelOffset = new Cartesian2(p.dx, p.dy);
+    }
+  }
+
+  /** Each traffic tag right or left of its icon, a line up or down, or hidden (lib/labelDeclutter.ts); nearest first. */
+  private declutterTraffic() {
+    if (!this.trafficB.size) return;
+    const scene = this.widget.scene;
+    const cam = scene.camera.positionWC;
+    const shown: { e: { b: Billboard; l: Label }; at: Cartesian2; d: number; w: number }[] = [];
+    for (const e of this.trafficB.values()) {
+      const at = scene.cartesianToCanvasCoordinates(e.b.position, new Cartesian2());
+      if (!at) {
+        e.l.show = false;
+        continue;
+      }
+      shown.push({ e, at, d: Cartesian3.distance(cam, e.b.position), w: trafficTagWidth(e.l.text) });
+    }
+    shown.sort((a, b) => a.d - b.d);
+    const spots = declutterTags(
+      shown.map((s) => ({ x: s.at.x, y: s.at.y, w: s.w, h: TRAFFIC_TAG_H })),
+      { w: scene.canvas.clientWidth, h: scene.canvas.clientHeight },
+    );
+    shown.forEach(({ e }, i) => {
+      const p = spots[i];
+      if (e.l.show !== p.show) e.l.show = p.show;
+      const origin = p.side === "right" ? HorizontalOrigin.LEFT : HorizontalOrigin.RIGHT;
+      if (e.l.horizontalOrigin !== origin) e.l.horizontalOrigin = origin;
+      const ox = p.side === "right" ? 14 : -14;
+      if (e.l.pixelOffset.x !== ox || e.l.pixelOffset.y !== p.dy) e.l.pixelOffset = new Cartesian2(ox, p.dy);
+    });
   }
 
   updateTraffic(ts: TrafficTarget[], show: boolean, icon: (t: TrafficTarget) => string) {
@@ -977,6 +1150,8 @@ export class Scene3D {
               fillColor: Color.fromCssColorString("#5ab0ff"),
               pixelOffset: new Cartesian2(14, 0),
               horizontalOrigin: HorizontalOrigin.LEFT,
+              // Centred on the icon's line, as declutterTags places it.
+              verticalOrigin: VerticalOrigin.CENTER,
               disableDepthTestDistance: Number.POSITIVE_INFINITY,
             }),
             icon: "",

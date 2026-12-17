@@ -648,7 +648,8 @@
     },
     "noGpsAtOrigin": "Tanpa GPS · di origin EKF",
     "ekfOrigin": "Origin EKF",
-    "ekfOriginTip": "Origin EKF · {{alt}} m di atas permukaan laut"
+    "ekfOriginTip": "Origin EKF · {{alt}} m di atas permukaan laut",
+    "tilesFailing": "Ubin peta tidak termuat. Periksa jaringan atau pilih peta lain"
   },
   "messages": {
     "none": "Tidak ada pesan",
@@ -1058,6 +1059,11 @@
     "warn_one": "{{count}} segmen di bawah jarak bebas (terendah {{clearance}} {{unit}})",
     "warn_other": "{{count}} segmen di bawah jarak bebas (terendah {{clearance}} {{unit}})",
     "warnHint": "Pilih segmen pertama yang terlalu rendah",
+    "hit_other": "{{count}} segmen menyentuh tanah",
+    "low_other": "{{count}} segmen terlalu dekat dengan tanah",
+    "chipHint": "Segmen yang masuk ke tanah atau bangunan, atau lebih dekat dari jarak aman minimum. Klik untuk melihatnya.",
+    "checkNote": "Diperiksa terhadap ketinggian medan yang dipilih di Peta › Elevasi, dan bangunan saat tampilan 3D mengukurnya. Hanya untuk perencanaan.",
+    "writeWarn_other": "{{count}} segmen misi ini masuk ke tanah. Periksa peringatan medan sebelum terbang.",
     "clear": "Bebas dari terrain",
     "ground": "Tanah",
     "clearance": "Jarak bebas",
@@ -1682,7 +1688,8 @@
       "qStep3": "Matikan saklar pengaman dan arm. Tuas throttle sekarang menggerakkan setiap motor pengangkat.",
       "qStep4": "Dorong tuas throttle ke maksimum, lalu sambungkan baterai dan tunggu ESC berbunyi bip.",
       "qStep5": "Turunkan tuas throttle ke nol dan disarm. ESC berbunyi bip untuk menandakan rentang sudah tersimpan.",
-      "qStep6": "Atur Q_ESC_CAL kembali ke 0 (juga akan kembali saat boot berikutnya)."
+      "qStep6": "Atur Q_ESC_CAL kembali ke 0 (juga akan kembali saat boot berikutnya).",
+      "manual": "Firmware ini tidak punya pengaturan kalibrasi ESC. Kalibrasi tiap ESC sesuai manualnya: colokkan kabel sinyalnya langsung ke kanal throttle receiver, kalibrasi dengan stik throttle transmitter, lalu colokkan kembali ke autopilot."
     },
     "frame": {
       "front": "Depan",
@@ -1828,7 +1835,11 @@
         "rotorCount": "Motor",
         "posX": "Maju (m)",
         "posY": "Kanan (m)",
-        "direction": "Arah"
+        "direction": "Arah",
+        "surfaces": "Bidang kendali",
+        "surface": "Bidang kendali {{n}}",
+        "surfaceLead": "Geser slider lalu lepas untuk menggerakkan bidang itu, dan periksa arah geraknya benar. PX4 mengembalikannya setelah tiga detik.",
+        "center": "Tengahkan"
       },
       "esc": {
         "protocolGroup": "Grup output {{n}}",
@@ -2880,6 +2891,7 @@
     "unknown_param": "Parameter tidak dikenal",
     "bad_file": "File tidak dapat dibaca",
     "io": "Galat",
+    "log_gone": "Sudah tidak ada di wahana",
     "replaying": "Tidak tersedia saat memutar ulang log",
     "update_check": "Tidak dapat menghubungi server pembaruan",
     "update_download": "Unduhan pembaruan gagal",
@@ -3331,6 +3343,7 @@
       "reset": "Atur ulang",
       "autoSaved": "Log {{id}} disimpan ke folder log",
       "autoFailed": "Log {{id}} gagal: {{error}}",
+      "gone": "Log {{id}} sudah tidak ada di wahana. Daftar telah diperbarui.",
       "savedOne": "Log {{id}} disimpan"
     },
     "fw": {

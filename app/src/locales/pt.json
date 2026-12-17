@@ -660,7 +660,8 @@
     },
     "noGpsAtOrigin": "Sem GPS · na origem do EKF",
     "ekfOrigin": "Origem do EKF",
-    "ekfOriginTip": "Origem do EKF · {{alt}} m acima do nível do mar"
+    "ekfOriginTip": "Origem do EKF · {{alt}} m acima do nível do mar",
+    "tilesFailing": "Os blocos do mapa não carregam. Verifique a rede ou escolha outro mapa"
   },
   "messages": {
     "none": "Nenhuma mensagem",
@@ -1083,6 +1084,17 @@
     "warn_many": "{{count}} trechos abaixo da folga (menor {{clearance}} {{unit}})",
     "warn_other": "{{count}} trechos abaixo da folga (mais baixo {{clearance}} {{unit}})",
     "warnHint": "Seleciona o primeiro trecho baixo demais",
+    "hit_one": "{{count}} trecho toca o solo",
+    "hit_many": "{{count}} trechos tocam o solo",
+    "hit_other": "{{count}} trechos tocam o solo",
+    "low_one": "{{count}} trecho muito próximo do solo",
+    "low_many": "{{count}} trechos muito próximos do solo",
+    "low_other": "{{count}} trechos muito próximos do solo",
+    "chipHint": "Trechos que atingem o solo ou edifícios, ou que ficam mais próximos do que a altura mínima de segurança. Clique para vê-los.",
+    "checkNote": "Verificado com as alturas do terreno escolhidas em Mapa › Elevação, e com os edifícios quando a visão 3D os mediu. Apenas para planejamento.",
+    "writeWarn_one": "{{count}} trecho desta missão atinge o solo. Verifique o aviso de terreno antes de voar.",
+    "writeWarn_many": "{{count}} trechos desta missão atingem o solo. Verifique o aviso de terreno antes de voar.",
+    "writeWarn_other": "{{count}} trechos desta missão atingem o solo. Verifique o aviso de terreno antes de voar.",
     "clear": "Livre do terreno",
     "ground": "Solo",
     "clearance": "Folga",
@@ -1720,7 +1732,8 @@
       "qStep3": "Desligue a chave de segurança e arme. O acelerador agora comanda todos os motores de sustentação.",
       "qStep4": "Leve o acelerador ao máximo, depois conecte a bateria e aguarde os ESCs apitarem.",
       "qStep5": "Abaixe o acelerador até zero e desarme. Os ESCs apitam para indicar que a faixa foi armazenada.",
-      "qStep6": "Defina Q_ESC_CAL de volta para 0 (ele também é redefinido na próxima inicialização)."
+      "qStep6": "Defina Q_ESC_CAL de volta para 0 (ele também é redefinido na próxima inicialização).",
+      "manual": "Este firmware não tem ajuste de calibração de ESC. Calibre cada ESC como diz o manual dele: ligue o cabo de sinal diretamente ao canal de acelerador do receptor, calibre com o manche de acelerador do rádio e depois volte a ligá-lo ao piloto automático."
     },
     "frame": {
       "front": "Frente",
@@ -1866,7 +1879,11 @@
         "rotorCount": "Motores",
         "posX": "Frente (m)",
         "posY": "Direita (m)",
-        "direction": "Direção"
+        "direction": "Direção",
+        "surfaces": "Superfícies de controle",
+        "surface": "Superfície de controle {{n}}",
+        "surfaceLead": "Arraste um controle deslizante e solte para mover essa superfície, e confira se ela se move no sentido certo. O PX4 a devolve após três segundos.",
+        "center": "Centralizar"
       },
       "esc": {
         "protocolGroup": "Grupo de saída {{n}}",
@@ -2924,6 +2941,7 @@
     "unknown_param": "Parâmetro desconhecido",
     "bad_file": "Não foi possível ler o arquivo",
     "io": "Erro",
+    "log_gone": "Já não está no veículo",
     "replaying": "Indisponível durante a reprodução de um log",
     "update_check": "Não foi possível contatar o servidor de atualização",
     "update_download": "Falha no download da atualização",
@@ -3377,6 +3395,7 @@
       "reset": "Redefinir",
       "autoSaved": "Log {{id}} salvo na pasta de logs",
       "autoFailed": "Falha no log {{id}}: {{error}}",
+      "gone": "O log {{id}} já não está no veículo. A lista foi atualizada.",
       "savedOne": "Log {{id}} salvo"
     },
     "fw": {

@@ -10,7 +10,7 @@ import { ArrowUpToLine, Droplet, Minus, Plus, RotateCw, Sun, Thermometer } from 
 import { useApp } from "../lib/store";
 import { fmtNum, unitOf, useUnits } from "../lib/units";
 import { useBlocker } from "../lib/placement";
-import { SUB_BAR_MODES, controlsFit, fmtTurns, lightsLevel, pct, press, subModeLabel, subOf } from "../lib/sub";
+import { SUB_BAR_MODES, controlsFit, fmtTurns, lightsLevel, noLights, pct, press, subModeLabel, subOf } from "../lib/sub";
 
 export function SubHudControls() {
   const box = useRef<HTMLDivElement>(null);
@@ -53,7 +53,7 @@ export function SubHudControls() {
 }
 
 const card = "pointer-events-auto rounded-lg bg-black/70 border border-white/10 backdrop-blur-[2px] text-white shadow-[0_6px_20px_rgba(0,0,0,.4)]";
-const mini = "h-5 w-5 grid place-items-center rounded bg-white/10 hover:bg-white/20 text-white/90";
+const mini = "h-5 w-5 grid place-items-center rounded bg-white/10 enabled:hover:bg-white/20 text-white/90 disabled:opacity-40";
 
 /** Five steps, filled to the value: the look of the mock's level bars. */
 function Steps({ v, color }: { v: number; color: string }) {
@@ -73,11 +73,13 @@ function LightsCard() {
   const lights = useApp((s) => lightsLevel(subOf(s.t)?.lights1));
   const gain = useApp((s) => subOf(s.t)?.pilot_gain ?? 0);
   const info = useApp((s) => !!subOf(s.t)?.has_info);
+  // No servo on the lights function: Brighter and Dimmer would change nothing.
+  const dark = useApp((s) => noLights(subOf(s.t)));
   const wTemp = useApp((s) => (subOf(s.t)?.has_water ? subOf(s.t)!.water_temp : null));
   const wBar = useApp((s) => (subOf(s.t)?.has_water ? subOf(s.t)!.water_pressure : null));
   return (
     <div className={`${card} flex items-stretch gap-4 px-3 py-2`}>
-      <Level label={t("sub.lights")} icon={<Sun size={10} />} value={info && lights !== null ? pct(lights) : "—"} unit={lights === null ? "" : "%"} title={info && lights === null ? t("sub.lightsOff") : undefined} bar={<Steps v={lights ?? 0} color="#facc15" />} down={() => void press("lights1_dimmer")} up={() => void press("lights1_brighter")} downLabel={t("sub.dimmer")} upLabel={t("sub.brighter")} />
+      <Level label={t("sub.lights")} icon={<Sun size={10} />} value={info && !dark && lights !== null ? pct(lights) : "—"} unit={lights === null ? "" : "%"} title={info && !dark && lights === null ? t("sub.lightsOff") : undefined} bar={<Steps v={lights ?? 0} color="#facc15" />} down={() => void press("lights1_dimmer")} up={() => void press("lights1_brighter")} downLabel={t("sub.dimmer")} upLabel={t("sub.brighter")} off={dark ? t("sub.setup.noOutput") : undefined} />
       <Level label={t("sub.gain")} value={info ? pct(gain) : "—"} unit="%" bar={<Steps v={gain} color="#f97316" />} down={() => void press("gain_dec")} up={() => void press("gain_inc")} downLabel={t("sub.gainDown")} upLabel={t("sub.gainUp")} />
       <div className="min-w-[64px]">
         <div className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-white/60">{t("sub.water")}</div>
@@ -91,7 +93,8 @@ function LightsCard() {
   );
 }
 
-function Level(p: { label: string; icon?: React.ReactNode; title?: string; value: string; unit: string; bar: React.ReactNode; down: () => void; up: () => void; downLabel: string; upLabel: string }) {
+/** `off`: why the buttons can't work (shown as their tooltip; they are disabled). */
+function Level(p: { label: string; icon?: React.ReactNode; title?: string; value: string; unit: string; bar: React.ReactNode; down: () => void; up: () => void; downLabel: string; upLabel: string; off?: string }) {
   return (
     <div className="min-w-[92px]" title={p.title}>
       <div className="flex items-center gap-1 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-white/60">
@@ -104,10 +107,10 @@ function Level(p: { label: string; icon?: React.ReactNode; title?: string; value
           <span className="text-[11px] text-white/60 ms-0.5">{p.unit}</span>
         </span>
         <span className="ms-auto flex gap-1">
-          <button className={mini} title={p.downLabel} aria-label={p.downLabel} onClick={p.down}>
+          <button className={mini} title={p.off ?? p.downLabel} aria-label={p.downLabel} onClick={p.down} disabled={!!p.off}>
             <Minus size={11} />
           </button>
-          <button className={mini} title={p.upLabel} aria-label={p.upLabel} onClick={p.up}>
+          <button className={mini} title={p.off ?? p.upLabel} aria-label={p.upLabel} onClick={p.up} disabled={!!p.off}>
             <Plus size={11} />
           </button>
         </span>

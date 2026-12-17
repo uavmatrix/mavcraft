@@ -671,6 +671,8 @@ export interface SubTelemetry {
   has_cam_pitch: boolean;
   /** 0..1 */
   lights1: number;
+  /** Lights 1 drive an output (no servo on the lights function: false, and the buttons change nothing). */
+  has_lights1?: boolean | null;
   lights2: number;
   pilot_gain: number;
   tether_turns: number;
@@ -1796,6 +1798,8 @@ export const core = {
   /** `fn` is a MAVLink actuator function: motor n = n, servo n = 32 + n. */
   actuatorTest: (fn: number, value: number, seconds: number) => invoke<void>("actuator_test", { function: fn, value, seconds }),
   actuatorTestStop: (count: number) => invoke<void>("actuator_test_stop", { count }),
+  /** End the test on these output functions (servo n is 32 + n); NaN is made in the core. */
+  actuatorTestRelease: (functions: number[]) => invoke<void>("actuator_test_release", { functions }),
   // servo, relay and aux functions
   /** Output `channel` is 1-based. */
   setServo: (channel: number, pwm: number) => invoke<void>("set_servo", { channel, pwm }),

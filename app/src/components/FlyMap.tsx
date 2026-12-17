@@ -1,4 +1,4 @@
-import { save2d, saved2d, viewKey } from "../lib/flyMapView";
+import { lastArea, save2d, saved2d, setArea, viewKey } from "../lib/flyMapView";
 import { limitZoom } from "./mapZoomLimit";
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
@@ -18,6 +18,7 @@ import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { syncTrail } from "../lib/trailLine";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
+import { useLowLegs } from "../lib/clearance";
 import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
@@ -56,6 +57,8 @@ import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { homeSpot, mapSpot, spotNoteKey } from "../lib/mapSpot";
+import { newTileHealth, noteTile } from "../lib/tileHealth";
+import { TilesFailing } from "./TilesFailing";
 import i18n from "../i18n";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
@@ -159,8 +162,22 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   const mapRef = useRef<L.Map | null>(null);
   const missionLayer = useRef<L.LayerGroup | null>(null);
   const traffic = useRef<ReturnType<typeof addTrafficLayer> | null>(null);
-  // Coming back from another page: the Fly map as it was left (Plan starts afresh).
-  const [restore] = useState(() => (editable ? null : saved2d(viewKey(windowed))));
+  // Coming back from another page: the Fly map as it was left, but over the
+  // area last looked at on the Plan map (unless it follows the vehicle, then
+  // only at that zoom). The Plan map opens over the area the Fly map showed.
+  // Areas from either page, 2D or 3D: lib/flyMapView.ts.
+  const [restore] = useState(() => {
+    if (editable) return null;
+    const r = saved2d(viewKey(windowed));
+    const a = lastArea(viewKey(windowed));
+    if (!r || !a) return r;
+    // A first fix seen on the other map counts as centred here too, so it doesn't pull this map off the area.
+    const rank = { "": 0, est: 1, fix: 2 } as const;
+    const centered = rank[a.centered] > rank[r.centered] ? a.centered : r.centered;
+    return { ...r, center: r.follow ? r.center : a.center, zoom: a.zoom, centered };
+  });
+  // Opening the page for the first time: over the area last looked at, if any.
+  const [area] = useState(() => (restore ? null : lastArea(viewKey(windowed))));
   const [follow, setFollow] = useState(restore ? restore.follow : !editable);
   const followRef = useRef(follow);
   followRef.current = follow;
@@ -171,7 +188,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   });
   const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
   const [problem, setProblem] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(restore?.zoom ?? 16);
+  const [tilesFailing, setTilesFailing] = useState(false);
+  const [zoom, setZoom] = useState(restore?.zoom ?? area?.zoom ?? 16);
   const readout = useRef<HTMLDivElement>(null);
   const buttons = useRef<HTMLDivElement>(null);
   useBlocker("mapButtons", buttons);
@@ -190,7 +208,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // No +/- buttons: scroll, pinch and double-click zoom.
     const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true });
     limitZoom(map);
-    map.setView(restore?.center ?? start, Math.max(restore?.zoom ?? 16, map.getMinZoom()), { animate: false });
+    map.setView(restore?.center ?? area?.center ?? start, Math.max(restore?.zoom ?? area?.zoom ?? 16, map.getMinZoom()), { animate: false });
     mapRef.current = map;
     missionLayer.current = L.layerGroup().addTo(map);
     const st = useApp.getState().settings;
@@ -208,7 +226,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       zIndexOffset: 1000,
     });
     if (!editable) vehicle.on("contextmenu", activeMenu).on("click", activeClick);
-    const fleet = editable ? null : fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : undefined);
+    // Plan shows the other vehicles too, without moving the view.
+    const fleet = fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : area ? { fitted: true } : undefined, { still: editable });
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
     // Plan too: the same right-click menu, measuring and points of interest as Fly.
@@ -233,7 +252,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let originAlt = NaN;
     let shown = false;
     // "est": centred on a last known spot without a fix; "fix": on a real fix.
-    let centered: "" | "est" | "fix" = restore?.centered ?? "";
+    let centered: "" | "est" | "fix" = restore?.centered ?? area?.centered ?? "";
     // After a restore, a follow that has to catch up with a vehicle that moved
     // while the map was away jumps there instead of gliding.
     let snapFollow = !!restore;
@@ -416,21 +435,30 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const f = useFleet.getState();
       if (f.follow !== null || f.fitAll) f.set({ follow: null, fitAll: false });
     });
+    let offShown = () => {};
     {
       const c = () => {
         const p = map.getCenter();
         if (!editable) live.mapCenter = [p.lat, p.lng];
         // In 3D the Leaflet map is hidden and stale: the 3D view publishes the Plan centre then.
         else if (!useMap3d.getState().plan || isPhone) live.planCenter = [p.lat, p.lng];
+        // The area for the other page's map to open over, while this map is the one shown.
+        const m3 = useMap3d.getState();
+        if (isPhone || !(editable ? m3.plan : m3.fly)) setArea(viewKey(windowed), { center: [p.lat, p.lng], zoom: map.getZoom(), centered });
       };
       c();
       map.on("moveend", c);
+      // Back from 3D the Leaflet view shows again without moving: publish it, as the area now on screen.
+      offShown = useMap3d.subscribe((m3, prev) => {
+        if ((editable ? prev.plan && !m3.plan : prev.fly && !m3.fly) && !isPhone) c();
+      });
     }
     // Keep tiles filling the box when the log strip or a panel resizes it.
     const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     ro.observe(el.current!);
     return () => {
       cancelAnimationFrame(raf);
+      offShown();
       if (!editable) {
         const c = map.getCenter();
         save2d(viewKey(windowed), { center: [c.lat, c.lng], zoom: map.getZoom(), follow: followRef.current, centered, fleetFitted: fleet?.fitted() ?? false });
@@ -478,6 +506,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const map = mapRef.current!;
     const m = resolveMap(useApp.getState().settings, JSON.parse(importedKey));
     setProblem(m.problem);
+    setTilesFailing(false);
     map.getContainer().classList.toggle("mvx-map-dark", useApp.getState().settings.mapDark);
     if (!m.base || m.problem) return;
     const dark = m.filterDark ? "mvx-dark-tiles" : "";
@@ -494,6 +523,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       updateWhenZooming: false,
     });
     const overlay = m.overlay ? tileLayer(m.overlay, { zIndex: 2, keepBuffer: 6, updateWhenZooming: false }) : null;
+    // The base map's tiles are counted: when none load, the map says so (as the 3D map does).
+    const health = newTileHealth();
+    // Off once another map replaces this one: its late tiles don't count.
+    let counting = true;
+    layer.on("tileload", () => counting && setTilesFailing(noteTile(health, true)));
+    layer.on("tileerror", () => counting && setTilesFailing(noteTile(health, false)));
     backdrop.addTo(map);
     layer.addTo(map);
     overlay?.addTo(map);
@@ -523,6 +558,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     };
     const warmTimer = inTauri ? window.setInterval(warm, 3000) : 0;
     return () => {
+      counting = false;
       clearInterval(warmTimer);
       backdrop.remove();
       layer.remove();
@@ -692,6 +728,27 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     };
   }, [editable]);
 
+  // Plan: legs that go into the ground (red) or come closer than the minimum
+  // clearance (amber), as the 3D Plan map draws them; the dot is the closest point.
+  const lowLegs = useLowLegs((s) => s.legs);
+  useEffect(() => {
+    if (!editable || !lowLegs.length) return;
+    const map = mapRef.current!;
+    const g = L.layerGroup().addTo(map);
+    const at = (seq: number): [number, number] | null => {
+      const it = mission[seq];
+      return it && (it.x !== 0 || it.y !== 0) ? [it.x, it.y] : null;
+    };
+    for (const l of lowLegs) {
+      const a = at(l.fromSeq);
+      const b = at(l.seq);
+      const color = l.clearance < 0 ? "#ef4444" : "#f59e0b";
+      if (a && b) g.addLayer(L.polyline([a, b], { color, weight: 6, opacity: 0.75, interactive: false }));
+      g.addLayer(L.circleMarker([l.lat, l.lon], { radius: 5, color: "#fff", weight: 1.5, fillColor: color, fillOpacity: 1, interactive: false }));
+    }
+    return () => void g.remove();
+  }, [editable, lowLegs, mission]);
+
   // Mission overlay
   useEffect(() => {
     const layer = missionLayer.current!;
@@ -807,6 +864,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
           {t(problem)}
         </button>
       )}
+      {!problem && tilesFailing && !in3d && <TilesFailing className="top-3 z-500" />}
       {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
       <div ref={readout} style={{ display: "none" }} className="absolute end-[46px] bottom-[28px] z-500 h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
         <span className="text-muted" />

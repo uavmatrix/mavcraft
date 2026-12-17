@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SubTelemetry, Telemetry } from "./core";
-import { DIVE_SPAN_S, floorDepth, fmtClock, fmtTurns, graphRange, lightsLevel, nextTarget, pushSample, subOf } from "./sub";
+import { DIVE_SPAN_S, floorDepth, fmtClock, fmtTurns, graphRange, lightsLevel, nextTarget, noLights, pushSample, subOf } from "./sub";
 
 const sub = (p: Partial<SubTelemetry> = {}): SubTelemetry =>
   ({ depth: 3, has_depth: true, target_depth: 0, has_target: false, bottom: 0, has_bottom: false, ...p }) as SubTelemetry;
@@ -59,5 +59,17 @@ describe("lightsLevel", () => {
     expect(lightsLevel(1.005)).toBeNull();
     expect(lightsLevel(NaN)).toBeNull();
     expect(lightsLevel(undefined)).toBeNull();
+  });
+});
+
+describe("noLights", () => {
+  const s = (o: Partial<SubTelemetry>) => ({ has_info: true, has_lights1: true, ...o }) as SubTelemetry;
+  it("says so only when the sub reports no lights output", () => {
+    expect(noLights(s({ has_lights1: false }))).toBe(true);
+    expect(noLights(s({}))).toBe(false);
+    // Before Lights1 arrives (other values may already have), or from an older core: not known.
+    expect(noLights(s({ has_lights1: null }))).toBe(false);
+    expect(noLights(s({ has_lights1: undefined }))).toBe(false);
+    expect(noLights(null)).toBe(false);
   });
 });

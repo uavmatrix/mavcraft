@@ -651,7 +651,8 @@
     },
     "noGpsAtOrigin": "No GPS · at EKF origin",
     "ekfOrigin": "EKF origin",
-    "ekfOriginTip": "EKF origin · {{alt}} m above sea level"
+    "ekfOriginTip": "EKF origin · {{alt}} m above sea level",
+    "tilesFailing": "Map tiles aren't loading. Check the network or pick another map"
   },
   "messages": {
     "none": "No messages",
@@ -1063,6 +1064,14 @@
     "warn_one": "{{count}} leg below clearance (lowest {{clearance}} {{unit}})",
     "warn_other": "{{count}} legs below clearance (lowest {{clearance}} {{unit}})",
     "warnHint": "Select the first leg that is too low",
+    "hit_one": "{{count}} leg hits the ground",
+    "hit_other": "{{count}} legs hit the ground",
+    "low_one": "{{count}} leg too close to the ground",
+    "low_other": "{{count}} legs too close to the ground",
+    "chipHint": "Legs that go into the ground or buildings, or come closer than the minimum clearance. Click to see them.",
+    "checkNote": "Checked against the terrain heights picked under Map › Elevation, and buildings when the 3D view measured them. For planning only.",
+    "writeWarn_one": "{{count}} leg of this mission goes into the ground. Check the terrain warning before flying.",
+    "writeWarn_other": "{{count}} legs of this mission go into the ground. Check the terrain warning before flying.",
     "clear": "Clear of terrain",
     "ground": "Ground",
     "clearance": "Clearance",
@@ -1692,7 +1701,8 @@
       "qStep3": "Turn the safety switch off and arm. The throttle stick now drives every lift motor.",
       "qStep4": "Move the throttle stick to maximum, then connect the battery and wait for the ESCs to beep.",
       "qStep5": "Lower the throttle stick to zero and disarm. The ESCs beep to say the range is stored.",
-      "qStep6": "Set Q_ESC_CAL back to 0 (it also resets at the next boot)."
+      "qStep6": "Set Q_ESC_CAL back to 0 (it also resets at the next boot).",
+      "manual": "This firmware has no ESC calibration setting. Calibrate each ESC the way its manual says: plug its signal lead straight into the receiver's throttle channel, calibrate with the transmitter's throttle stick, then plug it back into the autopilot."
     },
     "frame": {
       "front": "Front",
@@ -1838,7 +1848,11 @@
         "rotorCount": "Motors",
         "posX": "Forward (m)",
         "posY": "Right (m)",
-        "direction": "Direction"
+        "direction": "Direction",
+        "surfaces": "Control surfaces",
+        "surface": "Control surface {{n}}",
+        "surfaceLead": "Drag a slider and let go to move that surface, and check it moves the right way. PX4 puts it back after three seconds.",
+        "center": "Center"
       },
       "esc": {
         "protocolGroup": "Output group {{n}}",
@@ -2893,6 +2907,7 @@
     "unknown_param": "Unknown parameter",
     "bad_file": "Could not read the file",
     "io": "Error",
+    "log_gone": "No longer on the vehicle",
     "replaying": "Not available while replaying a log",
     "update_check": "Could not reach the update server",
     "update_download": "The update download failed",
@@ -3344,6 +3359,7 @@
       "reset": "Reset",
       "autoSaved": "Saved log {{id}} to the logs folder",
       "autoFailed": "Log {{id}} failed: {{error}}",
+      "gone": "Log {{id}} is no longer on the vehicle. The list has been refreshed.",
       "savedOne": "Saved log {{id}}"
     },
     "fw": {
