@@ -15,6 +15,7 @@ import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { OrientationPicker } from "../../../components/BoardOrientation";
 import { cancelCalibration, useCalEscape } from "../../../lib/calCancel";
 import { beginOnVehicle, releaseVehicle } from "../../../lib/setupVehicle";
+import { fixedYawDeg } from "../../../lib/calibration";
 
 /** Cancel for a running PX4 calibration, with its Esc hint. */
 function CancelCal({ className = "" }: { className?: string }) {
@@ -235,7 +236,8 @@ export function Px4CompassPage() {
   usePx4MetaLoaded();
   const params = useApp((s) => s.params);
   const armed = useVehicle((v) => v.armed, false);
-  const [yaw, setYaw] = useState(0);
+  // Text, not a number: an empty field must not be sent as heading 0 (north).
+  const [yaw, setYaw] = useState("");
   const [busy, setBusy] = useState(false);
   usePx4CalEscape();
   const mags = [0, 1, 2, 3].filter((i) => (params[`CAL_MAG${i}_ID`]?.value ?? 0) !== 0);
@@ -264,14 +266,16 @@ export function Px4CompassPage() {
       <SectionTitle>{t("setup.compass.large")}</SectionTitle>
       <Lead>{t("setup.px4.cal.fixedYawHelp")}</Lead>
       <div className="px-3 flex items-center gap-2">
-        <input className="input h-7 w-[80px] num text-end" type="number" min={0} max={359} value={yaw} onChange={(e) => setYaw(Number(e.target.value))} />
+        <input className="input h-7 w-[80px] num text-end" inputMode="decimal" placeholder="0–359" value={yaw} onChange={(e) => setYaw(e.target.value)} />
         <span className="text-xs text-dim">°</span>
         <button
           className="btn"
           disabled={armed || busy}
           onClick={async () => {
+            const v = fixedYawDeg(yaw);
+            if (v === null) return useApp.getState().toast("warn", t("setup.compass.yawRange"));
             setBusy(true);
-            await run(core.magCalFixedYaw(yaw), "setup.compass.fixedDone");
+            await run(core.magCalFixedYaw(v), "setup.compass.fixedDone");
             setBusy(false);
           }}
         >
