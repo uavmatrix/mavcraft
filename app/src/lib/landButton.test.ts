@@ -18,5 +18,8 @@ describe("Land and Takeoff controls per vehicle", () => {
     expect(noTakeoff(c({ takeoff: "guided_nav_takeoff" }))).toBe(false);
     expect(noTakeoff(c({ supported: false }))).toBe(false);
     expect(noTakeoff(undefined)).toBe(false);
+    // A plane before Q_ENABLE loads: its Takeoff finds out.
+    expect(noTakeoff(c({ takeoff: null }), "unknown")).toBe(false);
+    expect(noTakeoff(c({ takeoff: null }), "no")).toBe(true);
   });
 });

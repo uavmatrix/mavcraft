@@ -54,7 +54,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const armed = tel?.armed ?? false;
   const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
   // A rover or sub has no takeoff; its Land is a mode (Hold, Surface) and says so.
-  const takeoff = !noTakeoff(cmds);
+  const takeoff = !noTakeoff(cmds, s.profile?.kind.vtol);
   const landMode = landAsMode(cmds);
   const doArm = (arm: boolean) => {
     setArming(true);
