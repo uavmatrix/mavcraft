@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
-import { useBlocker } from "../lib/placement";
+import { useBlocker, usePlacement } from "../lib/placement";
+import { toastBottom } from "../lib/toastLift";
 import { TOAST_VISIBLE, useApp, type Toast } from "../lib/store";
 import { useMessageLog, useMessagePrefs, type TextSize, type ToastPos } from "../lib/messageLog";
 import { POPOUT } from "../lib/popout";
@@ -38,7 +39,9 @@ export function Toasts() {
   // In the Fly view, pop-ups at the bottom sit just above the Messages strip.
   const logH = useLogHeight();
   const onFly = useApp((x) => x.view === "fly") && !POPOUT;
-  const lift = onFly && pos.startsWith("bottom") ? { bottom: logH + 12 } : undefined;
+  // The HUD's bottom controls (a sub's mode bar) stay clear too: an alarm must not cover Surface.
+  const bottom = usePlacement((p) => toastBottom(logH + 12, window.innerHeight, p.blockers));
+  const lift = onFly && pos.startsWith("bottom") ? { bottom } : undefined;
   const rightDrawer = useApp((x) => (x.drawer ? (x.settings.drawerWidth ?? 340) : 0));
   const leftDrawer = useApp((x) => (x.appDrawer ? (x.settings.appDrawerWidth ?? 340) : 0));
   const side = pos.endsWith("left") ? { left: 64 + leftDrawer } : pos.endsWith("right") ? { right: `calc(var(--rail-w) + ${rightDrawer + 12}px)` } : undefined;
