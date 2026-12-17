@@ -219,6 +219,17 @@ describe("cameras shown once on their own", () => {
     expect(tiles()).toEqual(["rtsp://y"]);
   });
 
+  it("a camera with no room yet (stream limit) gets its card once there is room", async () => {
+    useApp.getState().setSettings({ videoMaxStreams: 1 } as never);
+    await detectVideo(false);
+    expect(tiles()).toEqual([]);
+    expect(useApp.getState().settings.videoAutoShown).toEqual(["rtsp://a"]);
+    useApp.getState().setSettings({ videoMaxStreams: 2 } as never);
+    await detectVideo(false);
+    expect(tiles()).toEqual(["rtsp://y"]);
+    expect(useApp.getState().settings.videoAutoShown).toEqual(["rtsp://y", "rtsp://a"]);
+  });
+
   it("knows a direct link camera by drone and number, as its local port changes on every run", async () => {
     const id = "d".repeat(64);
     const link = (urls: string[]) => ({ links: [{ id, access: "granted", videoUrls: urls, camerasActive: urls.map(() => true) }] }) as never;

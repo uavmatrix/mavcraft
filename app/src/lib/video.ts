@@ -713,15 +713,17 @@ function showNewCameras(found: VideoSource[]) {
   const key = (v: VideoSource) => linkCameraKey(v.url) ?? (v.kind === "uavcast" ? null : v.url);
   const fresh = found.filter((v) => v.kind !== "capture" && !waitsForLink(v) && key(v) !== null && !before.includes(key(v)!));
   if (!fresh.length) return;
-  const keys = fresh.map((v) => key(v)!);
-  s.setSettings({ videoAutoShown: [...keys, ...before.filter((k) => !keys.includes(k))].slice(0, AUTO_SHOWN_KEEP) });
+  const keys: string[] = [];
   for (const v of fresh) {
-    if (useApp.getState().detached.includes(v.url)) continue;
     const st = useApp.getState().settings;
-    if (!st.videoAutoStart || !st.videoUrl) continue;
-    if (shownStreams().includes(v.url) || !roomForStream(v.url)) continue;
-    addVideoTile(v.url);
+    // No room for it now (stream limit): it gets its card once there is, so not noted yet.
+    const show = !useApp.getState().detached.includes(v.url) && st.videoAutoStart && !!st.videoUrl && !shownStreams().includes(v.url);
+    if (show && (!roomForStream(v.url) || !addVideoTile(v.url))) continue;
+    keys.push(key(v)!);
   }
+  if (!keys.length) return;
+  const now = useApp.getState().settings.videoAutoShown;
+  useApp.getState().setSettings({ videoAutoShown: [...keys, ...now.filter((k) => !keys.includes(k))].slice(0, AUTO_SHOWN_KEEP) });
 }
 
 /** A camera that was found but isn't showing yet, to offer once a stream already plays. */
