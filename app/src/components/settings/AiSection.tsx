@@ -160,7 +160,8 @@ export function AiSection() {
           {where === "session" ? t("ai.keySession") : t("ai.keyHelp")}
         </em>
       </div>
-      <Row label={t("ai.serverUrl")} help={provider === "custom" ? t("ai.providerHelp.custom") : t("ai.serverUrlHelp")}>
+      {/* Own server: the Provider row above already says what kind of server; don't repeat it here. */}
+      <Row label={t("ai.serverUrl")} help={provider === "custom" ? undefined : t("ai.serverUrlHelp")}>
         <input
           className="input num text-xs w-[180px]"
           spellCheck={false}
