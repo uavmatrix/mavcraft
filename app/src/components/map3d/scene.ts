@@ -48,6 +48,7 @@ import {
 } from "@cesium/core";
 import type { MissionItem, Telemetry, TrafficTarget, FleetVehicle } from "../../lib/core";
 import { inTauri } from "../../lib/core";
+import { declutterTags } from "../../lib/labelDeclutter";
 import type { ResolvedLayer, ResolvedMap } from "../../lib/maps";
 import { tileBase } from "../../lib/offline";
 import { cameraOffset, countUse, pilotView, replacesTerrain, type Buildings3D, type Camera3D, type Terrain3D } from "../../lib/map3d";
@@ -191,6 +192,21 @@ function svgImage(svg: string): HTMLImageElement {
 
 const LABEL_FONT = "500 12px 'JetBrains Mono', ui-monospace, monospace";
 const LABEL_BG = new Color(0.04, 0.04, 0.04, 0.78);
+/** A traffic tag's height and width on screen (11 px text on its plate), for decluttering. */
+const TAG_H = 18;
+const tagWidths = new Map<string, number>();
+let tagCtx: CanvasRenderingContext2D | null = null;
+function tagWidth(text: string): number {
+  let w = tagWidths.get(text);
+  if (w === undefined) {
+    tagCtx ??= document.createElement("canvas").getContext("2d");
+    if (tagCtx) tagCtx.font = "500 11px Inter, sans-serif";
+    w = (tagCtx?.measureText(text).width ?? text.length * 6.5) + 14;
+    if (tagWidths.size > 500) tagWidths.clear();
+    tagWidths.set(text, w);
+  }
+  return w;
+}
 
 /** What a waypoint pin entity carries, for picking. */
 interface PinTag {
@@ -291,6 +307,9 @@ export class Scene3D {
       horizontalOrigin: HorizontalOrigin.CENTER,
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     });
+
+    // ADS-B tags keep out of each other's way and inside the view, as the camera moves.
+    scene.preRender.addEventListener(() => this.declutterTraffic());
 
     this.handler = new ScreenSpaceEventHandler(scene.canvas);
     this.wireInput();
@@ -943,6 +962,35 @@ export class Scene3D {
       changed = true;
     }
     if (changed) this.widget.scene.requestRender();
+  }
+
+  /** Each traffic tag right or left of its icon, a line up or down, or hidden (lib/labelDeclutter.ts); nearest first. */
+  private declutterTraffic() {
+    if (!this.trafficB.size) return;
+    const scene = this.widget.scene;
+    const cam = scene.camera.positionWC;
+    const shown: { e: { b: Billboard; l: Label }; at: Cartesian2; d: number; w: number }[] = [];
+    for (const e of this.trafficB.values()) {
+      const at = scene.cartesianToCanvasCoordinates(e.b.position, new Cartesian2());
+      if (!at) {
+        e.l.show = false;
+        continue;
+      }
+      shown.push({ e, at, d: Cartesian3.distance(cam, e.b.position), w: tagWidth(e.l.text) });
+    }
+    shown.sort((a, b) => a.d - b.d);
+    const spots = declutterTags(
+      shown.map((s) => ({ x: s.at.x, y: s.at.y, w: s.w, h: TAG_H })),
+      { w: scene.canvas.clientWidth, h: scene.canvas.clientHeight },
+    );
+    shown.forEach(({ e }, i) => {
+      const p = spots[i];
+      if (e.l.show !== p.show) e.l.show = p.show;
+      const origin = p.side === "right" ? HorizontalOrigin.LEFT : HorizontalOrigin.RIGHT;
+      if (e.l.horizontalOrigin !== origin) e.l.horizontalOrigin = origin;
+      const ox = p.side === "right" ? 14 : -14;
+      if (e.l.pixelOffset.x !== ox || e.l.pixelOffset.y !== p.dy) e.l.pixelOffset = new Cartesian2(ox, p.dy);
+    });
   }
 
   updateTraffic(ts: TrafficTarget[], show: boolean, icon: (t: TrafficTarget) => string) {
