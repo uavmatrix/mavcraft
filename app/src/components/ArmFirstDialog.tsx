@@ -13,6 +13,7 @@ import { useApp } from "../lib/store";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { armsAndTakesOffInOneStep } from "../lib/heli";
 import { NumField } from "./settings/NumField";
 
 /** At most this many arming check lines; the rest are counted. */
@@ -34,6 +35,9 @@ export function ArmFirstDialog() {
   // Start mission on the active vehicle: what ArduPilot would refuse once
   // armed (no position yet, no mission) holds the slide until it clears.
   const block = useApp((s) => (ask?.intent === "mission" && forActive ? (missionBlocks(s.t)[0] ?? null) : null));
+  // A traditional helicopter: arming and the rotor run-up go through the pilot's RC interlock switch, so no slide.
+  // For a fleet vehicle that isn't active yet only its HEARTBEAT is known here; armFirstGo checks again once it is active.
+  const runup = useApp((s) => (forActive ? !armsAndTakesOffInOneStep(s.t?.firmware, s.t?.mav_type, s.params) : !!fleetV && !armsAndTakesOffInOneStep(fleetV.firmware, fleetV.mav_type, {})));
 
   // Another vehicle became active, or this one was armed some other way: the
   // question is moot. Not while a refusal is shown: arming may have worked and
@@ -72,7 +76,8 @@ export function ArmFirstDialog() {
             <div id="armfirst-title" className="text-[14px] font-semibold">
               {t("armFirst.title")}
             </div>
-            <p className="text-[12px] text-muted mt-1">{t(body, vars)}</p>
+            {/* "Arm it and ... in one slide" doesn't hold on a helicopter: its note below says what does. */}
+            {!runup && <p className="text-[12px] text-muted mt-1">{t(body, vars)}</p>}
           </div>
           <button className="btn btn-ghost h-6 w-6 p-0 grid place-items-center shrink-0" aria-label={t("common.close")} disabled={busy} onClick={closeArmFirst}>
             <X size={13} />
@@ -107,6 +112,13 @@ export function ArmFirstDialog() {
           </div>
         )}
 
+        {runup && (
+          <div className="mx-4 mb-2 rounded-md border border-warn/50 bg-warn/10 px-2.5 py-2 text-[12px]" role="status" data-arm-first-heli>
+            <div className="font-semibold text-warn">{t("armFirst.heli.title")}</div>
+            <div className="mt-0.5 text-muted">{t("armFirst.heli.body")}</div>
+          </div>
+        )}
+
         {error && (
           <div className="mx-4 mb-2 rounded-md border border-bad/50 bg-bad/10 px-2.5 py-2 text-[12px]" role="alert" data-arm-first-error>
             <div className="font-semibold text-bad">{t("armFirst.refused")}</div>
@@ -115,14 +127,16 @@ export function ArmFirstDialog() {
         )}
 
         <div className="px-4 pb-3.5 pt-1 flex flex-col gap-2">
-          <SlideToConfirm
-            label={t(ask.intent === "takeoff" ? "armFirst.slide.takeoff" : "armFirst.slide.mission", vars)}
-            releaseLabel={t("armFirst.release")}
-            tone="primary"
-            busy={busy}
-            disabled={busy || !!block || (ask.intent === "takeoff" && !(ask.alt >= 1))}
-            onConfirm={() => void armFirstGo()}
-          />
+          {!runup && (
+            <SlideToConfirm
+              label={t(ask.intent === "takeoff" ? "armFirst.slide.takeoff" : "armFirst.slide.mission", vars)}
+              releaseLabel={t("armFirst.release")}
+              tone="primary"
+              busy={busy}
+              disabled={busy || !!block || (ask.intent === "takeoff" && !(ask.alt >= 1))}
+              onConfirm={() => void armFirstGo()}
+            />
+          )}
           <div className="flex justify-end gap-2">
             {ask.mode && (
               <button className="btn" disabled={busy} onClick={() => void armFirstOnlyMode()} title={t("armFirst.onlyModeTip")}>

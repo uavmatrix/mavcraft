@@ -6193,6 +6193,10 @@
         "body": "Wahana tidak menyimpan misi untuk diterbangkan. Tulis rencana ke wahana di Rencana terlebih dahulu."
       }
     },
+    "heli": {
+      "title": "Helikopter: putar rotor terlebih dahulu",
+      "body": "Helikopter konvensional tidak bisa di-arm dan lepas landas dalam satu langkah. Arm dengan sakelar motor interlock pada RC Anda mati, lalu nyalakan untuk memutar rotor. Lepas landas atau mulai misi setelah rotor mencapai putarannya."
+    },
     "refused": "Wahana menolak",
     "switchFailed": "Tidak bisa beralih ke {{name}}, jadi tidak ada yang dikirim.",
     "onlyMode": "Hanya beralih ke {{mode}}",

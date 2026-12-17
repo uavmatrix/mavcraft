@@ -6227,6 +6227,10 @@
         "body": "Araçta uçacak bir görev yok. Önce Planla bölümünde planı araca yazın."
       }
     },
+    "heli": {
+      "title": "Helikopter: önce rotoru devre alın",
+      "body": "Geleneksel bir helikopter tek adımda arm edilip kalkış yapamaz. Kumandanızdaki motor interlock anahtarı kapalıyken arm edin, ardından rotoru devre almak için anahtarı açın. Rotor devrine ulaşınca kalkış yapın veya görevi başlatın."
+    },
     "refused": "Araç reddetti",
     "switchFailed": "{{name}} moduna geçilemedi, bu yüzden hiçbir şey gönderilmedi.",
     "onlyMode": "Yalnızca {{mode}} moduna geç",

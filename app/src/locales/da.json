@@ -6225,6 +6225,10 @@
         "body": "Køretøjet har ingen mission at flyve. Skriv planen til det under Plan først."
       }
     },
+    "heli": {
+      "title": "Helikopter: kør rotoren op først",
+      "body": "En traditionel helikopter kan ikke armeres og lette i ét trin. Armér med motor interlock-kontakten på din RC slået fra, og slå den så til for at køre rotoren op. Let eller start missionen, når rotoren er oppe i omdrejninger."
+    },
     "refused": "Køretøjet afviste",
     "switchFailed": "Kunne ikke skifte til {{name}}, så intet blev sendt.",
     "onlyMode": "Skift kun til {{mode}}",

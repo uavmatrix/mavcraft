@@ -50,6 +50,17 @@ export function pilotModes<M extends { name: string }>(modes: M[], heli: boolean
   return heli ? modes.filter((m) => !HELI_NO_MODES.has(m.name)) : modes;
 }
 
+/**
+ * Whether one command can arm the vehicle and take off (or start a mission).
+ * Not on a traditional helicopter: ArduCopter refuses to arm while the RC
+ * motor interlock switch is on ("Motor Interlock Enabled"), and won't lift
+ * off until it is switched on and the rotor has run up to speed. The app
+ * doesn't drive the interlock itself; the pilot's switch does.
+ */
+export function armsAndTakesOffInOneStep(fw: Firmware | null | undefined, mavType: number | null | undefined, p: Params): boolean {
+  return !isHeli(fw, mavType, p);
+}
+
 export function heliPageApplies(page: HeliPage, fw: Firmware | null | undefined, p: Params): boolean {
   const f = heliFrame(fw, p);
   if (!f) return false;

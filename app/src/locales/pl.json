@@ -6359,6 +6359,10 @@
         "body": "Pojazd nie ma misji do wykonania. Najpierw zapisz do niego plan w Planuj."
       }
     },
+    "heli": {
+      "title": "Helikopter: najpierw rozpędź wirnik",
+      "body": "Klasycznego helikoptera nie da się uzbroić i poderwać w jednym kroku. Uzbrój z wyłączonym przełącznikiem motor interlock w aparaturze, a następnie włącz go, aby rozpędzić wirnik. Wystartuj lub rozpocznij misję, gdy wirnik osiągnie obroty."
+    },
     "refused": "Pojazd odmówił",
     "switchFailed": "Nie udało się przełączyć na {{name}}, więc nic nie wysłano.",
     "onlyMode": "Tylko przełącz na {{mode}}",

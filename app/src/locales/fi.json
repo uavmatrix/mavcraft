@@ -6227,6 +6227,10 @@
         "body": "Ajoneuvolla ei ole tehtävää lennettäväksi. Kirjoita suunnitelma siihen ensin Suunnittelu-näkymässä."
       }
     },
+    "heli": {
+      "title": "Helikopteri: kiihdytä roottori ensin",
+      "body": "Perinteistä helikopteria ei voi armata ja nostaa ilmaan yhdellä kertaa. Armaa radio-ohjaimen moottorin lukituskytkin (motor interlock) pois päältä, ja kytke se sitten päälle kiihdyttääksesi roottorin. Nouse ilmaan tai aloita tehtävä, kun roottori on täysillä kierroksilla."
+    },
     "refused": "Ajoneuvo kieltäytyi",
     "switchFailed": "Tilaan {{name}} vaihtaminen ei onnistunut, joten mitään ei lähetetty.",
     "onlyMode": "Vain vaihda tilaan {{mode}}",

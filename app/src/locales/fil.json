@@ -6227,6 +6227,10 @@
         "body": "Walang mission na lilipadin ang sasakyan. Isulat muna ang plano dito sa Plan."
       }
     },
+    "heli": {
+      "title": "Helicopter: paikutin muna ang rotor",
+      "body": "Hindi maaaring i-arm at mag-takeoff nang sabay ang tradisyonal na helicopter. Mag-arm habang naka-off ang motor interlock switch sa iyong RC, saka ito i-on para paikutin ang rotor. Mag-takeoff o simulan ang mission kapag nasa tamang bilis na ang rotor."
+    },
     "refused": "Tinanggihan ng sasakyan",
     "switchFailed": "Hindi makalipat sa {{name}}, kaya walang ipinadala.",
     "onlyMode": "Lumipat lang sa {{mode}}",
