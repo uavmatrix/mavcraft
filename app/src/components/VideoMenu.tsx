@@ -231,8 +231,8 @@ export function VideoMenu() {
   const statsShown = !!target && s.settings.videoStats.includes(target);
   const aim = target ? s.settings.videoTapAim[target] : undefined;
   const synthShown = shown.includes(SYNTH_VIEW);
-  // Out in its own window, the stream's state is only known there: this window would say "Video off".
-  const stateText = !!target && s.detached.includes(target) ? t("video.place.windowHelp") : t(s.videoState, { codec: s.videoDetail });
+  // Out in its own window, the stream's state is only known there: say where it is, not "Video off".
+  const stateText = !!target && s.detached.includes(target) ? t("video.detached") : t(s.videoState, { codec: s.videoDetail });
 
   return (
     <div
