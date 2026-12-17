@@ -46,7 +46,12 @@ pub struct H264Depacketizer {
     last_seq: Option<u16>,
     damaged: bool,
     waiting_for_key: bool,
+    /// Damaged keyframes skipped in a row.
+    damaged_keys: u32,
 }
+
+/// Damaged keyframes skipped in a row before one is shown anyway.
+const SHOW_DAMAGED_KEY_AFTER: u32 = 3;
 
 impl H264Depacketizer {
     pub fn new() -> Self {
@@ -245,6 +250,18 @@ impl H264Depacketizer {
             // A broken reference frame would smear until the next keyframe.
             self.waiting_for_key = true;
             return;
+        }
+        if damaged && self.damaged_keys < SHOW_DAMAGED_KEY_AFTER {
+            // A keyframe missing slices decodes with green bands that smear
+            // through every frame after it: keep the last good picture and
+            // wait for a whole one. If keyframes keep arriving broken (a very
+            // lossy link), show one anyway rather than nothing at all.
+            self.damaged_keys += 1;
+            self.waiting_for_key = true;
+            return;
+        }
+        if key {
+            self.damaged_keys = 0;
         }
         let h265 = self.codec == Some(Codec::H265);
         let vps = if h265 {
@@ -455,13 +472,39 @@ const PORT_FREE_WAIT: Duration = Duration::from_secs(2);
 async fn bind_port(host: &str, port: u16, wait: Duration) -> std::io::Result<UdpSocket> {
     let until = Instant::now() + wait;
     loop {
-        match UdpSocket::bind((host, port)).await {
+        match bind_large(host, port).await {
             Err(e) if e.kind() == std::io::ErrorKind::AddrInUse && Instant::now() < until => {
                 tokio::time::sleep(Duration::from_millis(50)).await;
             }
             r => return r,
         }
     }
+}
+
+/// Receive buffer asked for on a video port. A keyframe reaches the port as
+/// one burst of a few hundred kilobytes (the direct link hands a whole frame
+/// over at once); the operating system's default buffer (64 KB on Windows)
+/// overflows and drops the end of it, which damages every keyframe.
+pub(crate) const RECV_BUFFER: usize = 4 * 1024 * 1024;
+
+/// Bind a UDP socket with a [`RECV_BUFFER`] receive buffer. The system may
+/// give less than asked; that is not an error.
+async fn bind_large(host: &str, port: u16) -> std::io::Result<UdpSocket> {
+    let addr = tokio::net::lookup_host((host, port))
+        .await?
+        .next()
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "no address"))?;
+    let sock = socket2::Socket::new(
+        socket2::Domain::for_address(addr),
+        socket2::Type::DGRAM,
+        Some(socket2::Protocol::UDP),
+    )?;
+    if let Err(e) = sock.set_recv_buffer_size(RECV_BUFFER) {
+        log::debug!("video: could not enlarge receive buffer on port {port}: {e}");
+    }
+    sock.bind(&addr.into())?;
+    sock.set_nonblocking(true)?;
+    UdpSocket::from_std(sock.into())
 }
 
 // ------------------------------------------------------------ shared ports
@@ -872,6 +915,53 @@ mod tests {
         assert!(d.push(&rtp(5, 4000, true, &[0x41, 9, 9])).is_empty());
         let ev = d.push(&rtp(6, 7000, true, &[0x65, 1]));
         assert!(matches!(&ev[0], VideoEvent::Frame { key: true, .. }));
+    }
+
+    /// A depacketiser that has shown one whole keyframe (packets 1-2).
+    fn playing() -> H264Depacketizer {
+        let mut d = H264Depacketizer::new();
+        let mut stap = vec![24u8];
+        for n in [
+            &[0x67u8, 0x42, 0xc0, 0x1f, 0xda][..],
+            &[0x68u8, 0xce, 0x3c, 0x80][..],
+        ] {
+            stap.extend_from_slice(&(n.len() as u16).to_be_bytes());
+            stap.extend_from_slice(n);
+        }
+        assert!(d.push(&rtp(1, 1000, false, &stap)).is_empty());
+        assert_eq!(d.push(&rtp(2, 1000, true, &[0x65, 1])).len(), 2);
+        d
+    }
+
+    fn frames(ev: &[VideoEvent]) -> usize {
+        ev.iter()
+            .filter(|e| matches!(e, VideoEvent::Frame { .. }))
+            .count()
+    }
+
+    #[test]
+    fn damaged_keyframe_is_not_shown() {
+        let mut d = playing();
+        // Packet 3 (one slice of this keyframe) is lost.
+        assert_eq!(frames(&d.push(&rtp(4, 4000, true, &[0x65, 2]))), 0);
+        // The P frames after it wait too.
+        assert_eq!(frames(&d.push(&rtp(5, 7000, true, &[0x41, 3]))), 0);
+        // The next whole keyframe plays.
+        assert_eq!(frames(&d.push(&rtp(6, 10000, true, &[0x65, 4]))), 1);
+        assert_eq!(frames(&d.push(&rtp(7, 13000, true, &[0x41, 5]))), 1);
+    }
+
+    #[test]
+    fn damaged_keyframes_in_a_row_are_shown_in_the_end() {
+        let mut d = playing();
+        let mut seq = 2u16;
+        let mut ts = 1000u32;
+        for i in 0..SHOW_DAMAGED_KEY_AFTER + 1 {
+            seq += 2; // one packet lost before each keyframe
+            ts += 3000;
+            let n = frames(&d.push(&rtp(seq, ts, true, &[0x65, 9])));
+            assert_eq!(n, usize::from(i == SHOW_DAMAGED_KEY_AFTER), "keyframe {i}");
+        }
     }
 
     #[test]

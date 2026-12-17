@@ -121,11 +121,24 @@ pub async fn run_with(
     let (itx, irx) = mpsc::channel(8);
     match parsed.scheme() {
         "rtsp" | "rtsps" => {
-            watchdog(run_rtsp(parsed, itx), irx, tx, Some(FIRST_FRAME), STALL).await
+            watchdog(
+                run_rtsp(parsed, itx),
+                irx,
+                tx,
+                Some(FIRST_FRAME),
+                STALL,
+                false,
+            )
+            .await
         }
         // Nothing arriving on a UDP port is the normal state until a vehicle
         // sends, so only a stream that stopped counts as stalled.
-        "udp" | "rtp" => watchdog(rtp::run_udp(&parsed, itx, pick), irx, tx, None, STALL).await,
+        // Packets still arriving means the sender is there and the picture
+        // is only waiting for a whole keyframe; starting the port again would
+        // not bring one sooner.
+        "udp" | "rtp" => {
+            watchdog(rtp::run_udp(&parsed, itx, pick), irx, tx, None, STALL, true).await
+        }
         _ => Err(VideoError::Unsupported(url.into())),
     }
 }
@@ -139,18 +152,25 @@ pub const STALL: Duration = Duration::from_secs(4);
 /// An RTSP session that connected but delivered no frame for this long is
 /// started again too.
 pub const FIRST_FRAME: Duration = Duration::from_secs(15);
+/// A UDP stream whose packets keep arriving is started again anyway once it
+/// has gone this long without a whole frame.
+pub const NO_FRAME_LIMIT: Duration = Duration::from_secs(15);
 
 /// Pass events from a source to `tx`, ending the source when frames stop
 /// for `stall` ([`STALL`]). `first` limits the wait for the first frame, if set.
+/// With `packets_count`, a stream that has played stays alive while its
+/// transport statistics report bytes arriving, even with no whole frame.
 async fn watchdog(
     src: impl std::future::Future<Output = Result<(), VideoError>>,
     mut rx: mpsc::Receiver<VideoEvent>,
     tx: mpsc::Sender<VideoEvent>,
     first: Option<Duration>,
     stall: Duration,
+    packets_count: bool,
 ) -> Result<(), VideoError> {
     tokio::pin!(src);
     let mut deadline = first.map(|d| Instant::now() + d);
+    let mut last_frame = Instant::now();
     let mut done: Option<Result<(), VideoError>> = None;
     loop {
         let stalled = async {
@@ -168,6 +188,7 @@ async fn watchdog(
                 };
                 match ev {
                     VideoEvent::Frame { .. } => {
+                        last_frame = Instant::now();
                         deadline = Some(Instant::now() + stall);
                         // Drop frames rather than build latency if the UI is slow.
                         match tx.try_send(ev) {
@@ -176,6 +197,13 @@ async fn watchdog(
                         }
                     }
                     other => {
+                        if packets_count
+                            && deadline.is_some()
+                            && last_frame.elapsed() < NO_FRAME_LIMIT
+                            && bytes_arrived(&other)
+                        {
+                            deadline = Some(Instant::now() + stall);
+                        }
                         if tx.send(other).await.is_err() {
                             return Ok(());
                         }
@@ -187,6 +215,20 @@ async fn watchdog(
                 return Err(VideoError::Stalled);
             }
         }
+    }
+}
+
+/// Whether `ev` is a transport statistics report with bytes in it.
+fn bytes_arrived(ev: &VideoEvent) -> bool {
+    match ev {
+        VideoEvent::Status {
+            code: "video.stats",
+            detail: Some(d),
+        } => serde_json::from_str::<serde_json::Value>(d)
+            .ok()
+            .and_then(|v| v.get("bytes")?.as_u64())
+            .is_some_and(|b| b > 0),
+        _ => false,
     }
 }
 
@@ -375,7 +417,7 @@ mod tests {
         let (tx, mut rx) = mpsc::channel(64);
         let t = Instant::now();
         let stall = Duration::from_millis(200);
-        let r = watchdog(frames_then_silence(itx, 5), irx, tx, None, stall).await;
+        let r = watchdog(frames_then_silence(itx, 5), irx, tx, None, stall, false).await;
         assert!(matches!(r, Err(VideoError::Stalled)), "{r:?}");
         assert!(t.elapsed() >= stall);
         let mut n = 0;
@@ -383,6 +425,77 @@ mod tests {
             n += 1;
         }
         assert_eq!(n, 5);
+    }
+
+    fn stats(bytes: u64) -> VideoEvent {
+        VideoEvent::Status {
+            code: "video.stats",
+            detail: Some(format!(
+                "{{\"transport\":\"udp\",\"secs\":1.0,\"lost\":3,\"bytes\":{bytes}}}"
+            )),
+        }
+    }
+
+    /// One frame, then only statistics reports with `bytes` in them.
+    async fn frame_then_stats(tx: mpsc::Sender<VideoEvent>, bytes: u64) -> Result<(), VideoError> {
+        let _ = tx.send(frame()).await;
+        loop {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            let _ = tx.send(stats(bytes)).await;
+        }
+    }
+
+    #[tokio::test]
+    async fn udp_packets_without_a_whole_frame_keep_the_stream() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, _rx) = mpsc::channel(64);
+        let w = watchdog(
+            frame_then_stats(itx, 5000),
+            irx,
+            tx,
+            None,
+            Duration::from_millis(100),
+            true,
+        );
+        assert!(tokio::time::timeout(Duration::from_millis(500), w)
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn udp_with_no_bytes_still_stalls() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, _rx) = mpsc::channel(64);
+        let w = watchdog(
+            frame_then_stats(itx, 0),
+            irx,
+            tx,
+            None,
+            Duration::from_millis(100),
+            true,
+        );
+        let r = tokio::time::timeout(Duration::from_millis(500), w)
+            .await
+            .unwrap();
+        assert!(matches!(r, Err(VideoError::Stalled)));
+    }
+
+    #[tokio::test]
+    async fn rtsp_stats_do_not_keep_a_stalled_stream() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, _rx) = mpsc::channel(64);
+        let w = watchdog(
+            frame_then_stats(itx, 5000),
+            irx,
+            tx,
+            None,
+            Duration::from_millis(100),
+            false,
+        );
+        let r = tokio::time::timeout(Duration::from_millis(500), w)
+            .await
+            .unwrap();
+        assert!(matches!(r, Err(VideoError::Stalled)));
     }
 
     #[tokio::test]
@@ -395,6 +508,7 @@ mod tests {
             tx,
             None,
             Duration::from_millis(50),
+            true,
         );
         assert!(tokio::time::timeout(Duration::from_millis(300), w)
             .await
@@ -406,7 +520,7 @@ mod tests {
         let (itx, irx) = mpsc::channel(8);
         let (tx, _rx) = mpsc::channel(64);
         let first = Some(Duration::from_millis(100));
-        let r = watchdog(frames_then_silence(itx, 0), irx, tx, first, STALL).await;
+        let r = watchdog(frames_then_silence(itx, 0), irx, tx, first, STALL, false).await;
         assert!(matches!(r, Err(VideoError::Stalled)));
     }
 
@@ -418,7 +532,7 @@ mod tests {
             let _ = itx.send(frame()).await;
             Err(VideoError::Source("gone".into()))
         };
-        let r = watchdog(src, irx, tx, None, STALL).await;
+        let r = watchdog(src, irx, tx, None, STALL, false).await;
         assert!(matches!(r, Err(VideoError::Source(_))));
         assert!(rx.try_recv().is_ok());
     }
