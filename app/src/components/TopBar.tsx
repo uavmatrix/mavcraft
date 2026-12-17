@@ -15,6 +15,7 @@ import { paramValue } from "../lib/paramNames";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { openSetup } from "../views/SetupView";
 import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
+import { chipLink } from "../lib/linkLabel";
 import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { SetupChip } from "../views/setup/Wizard";
@@ -77,9 +78,12 @@ export function TopBar() {
   const links = useFleet((f) => f.links);
   const onUavlink = s.connected && (isUavlink(s.linkUrl) || links.some(isUavlink));
   useEffect(() => watchUavlinks(onUavlink), [onUavlink]);
-  const uav = useUavLinkFor(s.connected && isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null);
-  const uavSum = s.connected && isUavlink(s.linkUrl) ? linkSummary(uav) : null;
-  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null), state: uavSum.text }) : s.linkUrl;
+  // The link the active vehicle is on, which need not be the first one opened.
+  const chipUrl = useFleet((f) => chipLink(s.linkUrl, f.vehicles, tel?.sysid));
+  const onUav = s.connected && isUavlink(chipUrl);
+  const uav = useUavLinkFor(onUav ? uavlinkId(chipUrl!) : null);
+  const uavSum = onUav ? linkSummary(uav) : null;
+  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(uavlinkId(chipUrl!)), state: uavSum.text }) : chipUrl;
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
@@ -197,7 +201,7 @@ export function TopBar() {
           <SharingChip />
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents" hidden={phone}>
-            <Chip shrink tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
+            <Chip shrink tone={linkTone} title={s.connected ? chipUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
               {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
               {s.connected && tel ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
             </Chip>

@@ -43,3 +43,13 @@ export function linkLabel(url: string | null | undefined): string {
   }
   return linkText(url);
 }
+
+/**
+ * The link the top bar's chip names: the one the active vehicle is heard on,
+ * else the primary link. With several links open the primary one can be an
+ * idle UDP port while the vehicle flies on another (a direct link).
+ */
+export function chipLink(primary: string | null, vehicles: { sysid: number; link: string }[], active: number | null | undefined): string | null {
+  const v = active == null ? undefined : vehicles.find((x) => x.sysid === active);
+  return v?.link || primary;
+}

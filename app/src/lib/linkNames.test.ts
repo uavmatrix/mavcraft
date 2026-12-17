@@ -3,7 +3,7 @@ import { useApp } from "./store";
 import { useFleet, vehicleName, setVehicleMeta } from "./fleet";
 import { cleanLinkName, linkName, linkNamesFor, setLinkName } from "./linkNames";
 import { linkAddress, linkText } from "../components/ConnectionList";
-import { linkLabel } from "./linkLabel";
+import { chipLink, linkLabel } from "./linkLabel";
 import type { FleetVehicle, UavLink } from "./core";
 import { DEFAULT_BRAND, defaultBrand, droneBrand, droneName, learnBoardNames, rememberDrone, useUavlink } from "./uavlink";
 
@@ -169,5 +169,20 @@ describe("linkLabel", () => {
     setLinkName("udpin:0.0.0.0:14550", "Plane");
     expect(linkLabel("udpin:0.0.0.0:14550")).toBe("Plane");
     expect(linkLabel(null)).toBe("");
+  });
+});
+
+describe("the top bar's link chip", () => {
+  const vs = [
+    { sysid: 1, link: "uavlink:" + "a".repeat(64) },
+    { sysid: 2, link: "udpin:0.0.0.0:14551" },
+  ];
+  it("names the link the active vehicle is on, not the first link opened", () => {
+    expect(chipLink("udpin:0.0.0.0:14550", vs, 1)).toBe(vs[0].link);
+    expect(chipLink("udpin:0.0.0.0:14550", vs, 2)).toBe("udpin:0.0.0.0:14551");
+  });
+  it("falls back to the primary link without a known active vehicle", () => {
+    expect(chipLink("udpin:0.0.0.0:14550", vs, undefined)).toBe("udpin:0.0.0.0:14550");
+    expect(chipLink("udpin:0.0.0.0:14550", vs, 7)).toBe("udpin:0.0.0.0:14550");
   });
 });
