@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { lastArea, rangeForZoom, resetFlyMapViews, setArea, viewKey, zoomForRange } from "./flyMapView";
+import { areaRev, lastArea, rangeForZoom, resetFlyMapViews, setArea, viewKey, zoomForRange } from "./flyMapView";
 
 describe("last area looked at", () => {
   beforeEach(resetFlyMapViews);
@@ -20,5 +20,16 @@ describe("last area looked at", () => {
     expect(zoomForRange(r, 60, 900, fov)).toBeCloseTo(17, 6);
     // Closer is more zoomed in.
     expect(zoomForRange(r / 4, 60, 900, fov)).toBeCloseTo(19, 6);
+  });
+
+  it("counts area changes per window, so a restored 3D camera knows it is stale", () => {
+    expect(areaRev("main")).toBe(0);
+    setArea("main", { center: [1, 2], zoom: 15, centered: "" });
+    const at = areaRev("main");
+    expect(areaRev(viewKey(true))).toBe(0);
+    setArea("main", { center: [1, 3], zoom: 15, centered: "fix" });
+    expect(areaRev("main")).toBe(at + 1);
+    resetFlyMapViews();
+    expect(areaRev("main")).toBe(0);
   });
 });

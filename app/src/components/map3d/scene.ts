@@ -231,6 +231,8 @@ export class Scene3D {
   private steering = false;
   /** A restored follow angle and distance, applied when the follow camera next picks up the vehicle. */
   private pendingFollow: View3D["follow"] = null;
+  /** Where frameArea()/frameRoute() last pointed the camera, and from where (viewArea() before terrain loads). */
+  private aimed: { target: Cartesian3; from: Cartesian3 } | null = null;
   private lastVeh: { lat: number; lon: number; alt: number; hdg: number } | null = null;
   private groundUnderVehicle: number | null = null;
   /** A handle (survey corner, landing point, fence corner ...) being dragged: its key. */
@@ -702,7 +704,9 @@ export class Scene3D {
   viewArea(): { lat: number; lon: number; range: number } | null {
     const scene = this.widget.scene;
     // The ground itself (terrain), so the spot doesn't slide away over high ground.
-    const p = this.centre() ?? scene.camera.pickEllipsoid(new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2), scene.globe.ellipsoid);
+    // Just framed, before the terrain there has loaded: the spot it was framed on.
+    const aimed = this.aimed && Cartesian3.equalsEpsilon(scene.camera.positionWC, this.aimed.from, 0, 0.01) ? this.aimed.target : undefined;
+    const p = this.centre() ?? aimed ?? scene.camera.pickEllipsoid(new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2), scene.globe.ellipsoid);
     if (!p) return null;
     const g = Cartographic.fromCartesian(p);
     return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude), range: Cartesian3.distance(scene.camera.positionWC, p) };
@@ -714,12 +718,14 @@ export class Scene3D {
     return { heightPx: scene.canvas.clientHeight || 1, fovY: (scene.camera.frustum as { fovy?: number }).fovy ?? CMath.toRadians(60) };
   }
 
-  /** Look at `lat`/`lon` on ground `ground` (m AMSL) from `range` metres, tilted as frameRoute does. */
-  frameArea(lat: number, lon: number, range: number, ground: number) {
+  /** Look at `lat`/`lon` on ground `ground` (m AMSL) from `range` metres, tilted as frameRoute does unless `heading`/`pitch` (radians) are given. */
+  frameArea(lat: number, lon: number, range: number, ground: number, heading = 0, pitch = CMath.toRadians(-42)) {
     const cam = this.widget.scene.camera;
     cam.lookAtTransform(Matrix4.IDENTITY);
-    cam.lookAt(Cartesian3.fromDegrees(lon, lat, this.H(ground, lat, lon)), new HeadingPitchRange(0, CMath.toRadians(-42), Math.max(range, 50)));
+    const target = Cartesian3.fromDegrees(lon, lat, this.H(ground, lat, lon));
+    cam.lookAt(target, new HeadingPitchRange(heading, pitch, range));
     cam.lookAtTransform(Matrix4.IDENTITY);
+    this.aimed = { target, from: Cartesian3.clone(cam.positionWC) };
     this.widget.scene.requestRender();
   }
 
@@ -740,6 +746,7 @@ export class Scene3D {
     const span = Math.max(Cartesian3.distance(Cartesian3.fromDegrees(f.west, f.south), Cartesian3.fromDegrees(f.east, f.north)), 300);
     cam.lookAt(target, new HeadingPitchRange(0, CMath.toRadians(-42), span * 1.1));
     cam.lookAtTransform(Matrix4.IDENTITY);
+    this.aimed = { target, from: Cartesian3.clone(cam.positionWC) };
     this.widget.scene.requestRender();
   }
 
@@ -765,6 +772,12 @@ export class Scene3D {
     this.pendingFollow = v.follow;
     this.steering = false;
     this.widget.scene.requestRender();
+  }
+
+  /** The distance the Follow camera takes when it next starts following (keeping a restored angle). */
+  setPendingFollowRange(range: number) {
+    const p = this.pendingFollow;
+    this.pendingFollow = { heading: p?.heading ?? this.widget.scene.camera.heading, pitch: p?.pitch ?? CMath.toRadians(-30), range };
   }
 
   // ---------------------------------------------------------------- live

@@ -33,7 +33,7 @@ import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
-import { lastArea, rangeForZoom, save3d, saved3d, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
+import { areaRev, lastArea, rangeForZoom, save3d, saved3d, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
 
 /** A click on a vehicle or traffic icon on the 3D Fly map; true when used. */
 function pickThing(what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean): boolean {
@@ -176,6 +176,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     const pick3d = (x: number, y: number) => scene.pickClient(x, y);
     if (editable) view3d.pick = pick3d;
     scene.setCamera(editable ? "free" : useMap3d.getState().camera);
+    // The area as this map last left it: saved with the camera, so another page's map that opens
+    // before this one closes still counts as having moved it.
+    let ownRev = 0;
     // On the Plan map, new items with no position go to the middle of what is shown.
     const publishCentre = () => {
       const a = scene.viewArea();
@@ -185,23 +188,43 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       const { heightPx, fovY } = scene.viewSize();
       const zoom = Math.min(Math.max(zoomForRange(a.range, a.lat, heightPx, fovY), 2), 21);
       setArea(viewKey(windowed), { center: [a.lat, a.lon], zoom, centered: live.t?.has_position ? "fix" : "" });
+      ownRev = areaRev(viewKey(windowed));
     };
     const offMoveEnd = scene.widget.scene.camera.moveEnd.addEventListener(publishCentre);
-    // Back from another page: the Fly camera exactly as it was left.
-    const restore = editable ? null : saved3d(viewKey(windowed));
+    // Back from another page: the Fly camera exactly as it was left, unless
+    // another map (the Plan map) looked at another area since: then over that
+    // area, from the same angle, as the 2D Fly map does.
+    const key = viewKey(windowed);
+    const restore = editable ? null : saved3d(key);
+    const area = lastArea(key);
+    const areaMoved = !!area && (!restore || restore.areaRev !== areaRev(key));
+    // A restored camera matches the area it was saved with, not a newer one (until it is framed there).
+    ownRev = restore ? (restore.areaRev ?? 0) : areaRev(key);
     if (restore) scene.restoreView(restore);
+    const { heightPx, fovY } = scene.viewSize();
+    const areaRange = area ? rangeForZoom(area.zoom, area.center[0], heightPx, fovY) : 0;
+    // The Follow camera keeps following the vehicle; it takes the area's distance.
+    if (!editable && area && areaMoved && useMap3d.getState().camera === "follow") scene.setPendingFollowRange(areaRange);
     // Else start where the 2D map was looking (or the vehicle).
     const tel = live.t;
     const c = restore ? null : tel?.has_position ? { lat: tel.lat, lon: tel.lon } : live.mapCenter ? { lat: live.mapCenter[0], lon: live.mapCenter[1] } : null;
     // On the Plan map the route is framed instead, once it is drawn; with no
     // route, it opens over the area last looked at on any map (the Fly map, say).
-    const area = editable ? lastArea(viewKey(windowed)) : null;
     const routeFramed = editable && useApp.getState().mission.length > 1;
-    if (!routeFramed && area) {
+    // Until the camera is put somewhere it shows the whole globe: not a view to come back to.
+    let placed = !!restore;
+    const place = (f: () => void) => {
+      if (scene.widget.isDestroyed()) return;
+      f();
+      placed = true;
+    };
+    if (!routeFramed && area && areaMoved && (editable || useMap3d.getState().camera === "free")) {
       const [lat, lon] = area.center;
-      const { heightPx, fovY } = scene.viewSize();
-      void groundElevation(lat, lon).then((g) => !scene.widget.isDestroyed() && scene.frameArea(lat, lon, rangeForZoom(area.zoom, lat, heightPx, fovY), g ?? 0));
-    } else if (!routeFramed && c) void groundElevation(c.lat, c.lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute([c], g ?? 0));
+      const cam = scene.widget.scene.camera;
+      const angle = restore ? ([cam.heading, cam.pitch] as const) : null;
+      void groundElevation(lat, lon).then((g) => place(() => (angle ? scene.frameArea(lat, lon, areaRange, g ?? 0, angle[0], angle[1]) : scene.frameArea(lat, lon, areaRange, g ?? 0))));
+    } else if (!routeFramed && c) void groundElevation(c.lat, c.lon).then((g) => place(() => scene.frameRoute([c], g ?? 0)));
+    else placed = true;
 
     let raf = 0;
     let last = 0;
@@ -266,7 +289,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       preview?.remove();
       // Kept only when the page is left; switching 3D off forgets it, so 3D
       // next opens where the 2D map is looking.
-      if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);
+      if (!editable && (placed || !useMap3d.getState().fly)) save3d(viewKey(windowed), useMap3d.getState().fly ? { ...scene.saveView(), areaRev: ownRev } : null);
       if (view3d.pick === pick3d) view3d.pick = null;
       scene.destroy();
       sceneRef.current = null;

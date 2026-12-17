@@ -23,6 +23,8 @@ export interface View3D {
   roll: number;
   /** Follow camera: angle and distance from the vehicle. */
   follow: { heading: number; pitch: number; range: number } | null;
+  /** areaRev() when this was saved: a newer area (looked at on the Plan map) moves the camera there. */
+  areaRev?: number;
 }
 
 /** Keyed by where the map lives: the main window or the map pop-out window. */
@@ -41,6 +43,7 @@ export function resetFlyMapViews() {
   views2d.clear();
   views3d.clear();
   areas.clear();
+  revs.clear();
 }
 
 /**
@@ -57,9 +60,24 @@ export interface Area {
 }
 
 const areas = new Map<string, Area>();
+const revs = new Map<string, number>();
 
 export const lastArea = (key: string) => areas.get(key) ?? null;
-export const setArea = (key: string, a: Area) => void areas.set(key, a);
+export function setArea(key: string, a: Area) {
+  const was = areas.get(key);
+  areas.set(key, a);
+  // A map opening over the area (its zoom rounded, say) hasn't moved it.
+  if (!was || !sameArea(was, a)) revs.set(key, (revs.get(key) ?? 0) + 1);
+}
+/** About the same view: zoom within half a step, centres within ~50 screen pixels. */
+function sameArea(a: Area, b: Area): boolean {
+  if (Math.abs(a.zoom - b.zoom) >= 0.5) return false;
+  const k = Math.cos((a.center[0] * Math.PI) / 180);
+  const m = Math.hypot(a.center[0] - b.center[0], (a.center[1] - b.center[1]) * k) * 111320;
+  return m < 50 * metresPerPx(Math.min(a.zoom, b.zoom), a.center[0]);
+}
+/** Counts the times the area for `key` really moved, to tell whether it changed since a view was saved. */
+export const areaRev = (key: string) => revs.get(key) ?? 0;
 
 /** Metres per screen pixel of a web map at `zoom` and latitude `lat`. */
 const metresPerPx = (zoom: number, lat: number) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;

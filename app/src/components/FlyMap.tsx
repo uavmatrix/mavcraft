@@ -167,7 +167,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     if (editable) return null;
     const r = saved2d(viewKey(windowed));
     const a = lastArea(viewKey(windowed));
-    return r && a ? { ...r, center: r.follow ? r.center : a.center, zoom: a.zoom } : r;
+    if (!r || !a) return r;
+    // A first fix seen on the other map counts as centred here too, so it doesn't pull this map off the area.
+    const rank = { "": 0, est: 1, fix: 2 } as const;
+    const centered = rank[a.centered] > rank[r.centered] ? a.centered : r.centered;
+    return { ...r, center: r.follow ? r.center : a.center, zoom: a.zoom, centered };
   });
   // Opening the page for the first time: over the area last looked at, if any.
   const [area] = useState(() => (restore ? null : lastArea(viewKey(windowed))));
@@ -424,6 +428,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const f = useFleet.getState();
       if (f.follow !== null || f.fitAll) f.set({ follow: null, fitAll: false });
     });
+    let offShown = () => {};
     {
       const c = () => {
         const p = map.getCenter();
@@ -436,12 +441,17 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       };
       c();
       map.on("moveend", c);
+      // Back from 3D the Leaflet view shows again without moving: publish it, as the area now on screen.
+      offShown = useMap3d.subscribe((m3, prev) => {
+        if ((editable ? prev.plan && !m3.plan : prev.fly && !m3.fly) && !isPhone) c();
+      });
     }
     // Keep tiles filling the box when the log strip or a panel resizes it.
     const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     ro.observe(el.current!);
     return () => {
       cancelAnimationFrame(raf);
+      offShown();
       if (!editable) {
         const c = map.getCenter();
         save2d(viewKey(windowed), { center: [c.lat, c.lng], zoom: map.getZoom(), follow: followRef.current, centered, fleetFitted: fleet?.fitted() ?? false });
