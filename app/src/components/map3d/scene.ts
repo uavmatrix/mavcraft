@@ -698,6 +698,31 @@ export class Scene3D {
     return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude) };
   }
 
+  /** The middle of the view and how far the camera is from it (m), or null when the view looks above the horizon. */
+  viewArea(): { lat: number; lon: number; range: number } | null {
+    const scene = this.widget.scene;
+    // The ground itself (terrain), so the spot doesn't slide away over high ground.
+    const p = this.centre() ?? scene.camera.pickEllipsoid(new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2), scene.globe.ellipsoid);
+    if (!p) return null;
+    const g = Cartographic.fromCartesian(p);
+    return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude), range: Cartesian3.distance(scene.camera.positionWC, p) };
+  }
+
+  /** The camera's vertical field of view (radians) and the view's height in pixels. */
+  viewSize(): { heightPx: number; fovY: number } {
+    const scene = this.widget.scene;
+    return { heightPx: scene.canvas.clientHeight || 1, fovY: (scene.camera.frustum as { fovy?: number }).fovy ?? CMath.toRadians(60) };
+  }
+
+  /** Look at `lat`/`lon` on ground `ground` (m AMSL) from `range` metres, tilted as frameRoute does. */
+  frameArea(lat: number, lon: number, range: number, ground: number) {
+    const cam = this.widget.scene.camera;
+    cam.lookAtTransform(Matrix4.IDENTITY);
+    cam.lookAt(Cartesian3.fromDegrees(lon, lat, this.H(ground, lat, lon)), new HeadingPitchRange(0, CMath.toRadians(-42), Math.max(range, 50)));
+    cam.lookAtTransform(Matrix4.IDENTITY);
+    this.widget.scene.requestRender();
+  }
+
   /** Point the camera at the whole route, or at `points` standing on ground `ground` (m AMSL), tilted. */
   frameRoute(points?: { lat: number; lon: number }[], ground?: number) {
     const pts = points ?? this.profile?.vertices ?? [];

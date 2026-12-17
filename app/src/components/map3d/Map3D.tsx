@@ -33,7 +33,7 @@ import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
-import { save3d, saved3d, viewKey } from "../../lib/flyMapView";
+import { lastArea, rangeForZoom, save3d, saved3d, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
 
 /** A click on a vehicle or traffic icon on the 3D Fly map; true when used. */
 function pickThing(what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean): boolean {
@@ -178,18 +178,30 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     scene.setCamera(editable ? "free" : useMap3d.getState().camera);
     // On the Plan map, new items with no position go to the middle of what is shown.
     const publishCentre = () => {
-      const c = scene.viewCentre();
-      if (c) live.planCenter = [c.lat, c.lon];
+      const a = scene.viewArea();
+      if (!a) return;
+      if (editable) live.planCenter = [a.lat, a.lon];
+      // The area for the other page's map to open over (see FlyMap).
+      const { heightPx, fovY } = scene.viewSize();
+      const zoom = Math.min(Math.max(zoomForRange(a.range, a.lat, heightPx, fovY), 2), 21);
+      setArea(viewKey(windowed), { center: [a.lat, a.lon], zoom, centered: live.t?.has_position ? "fix" : "" });
     };
-    const offMoveEnd = editable ? scene.widget.scene.camera.moveEnd.addEventListener(publishCentre) : undefined;
+    const offMoveEnd = scene.widget.scene.camera.moveEnd.addEventListener(publishCentre);
     // Back from another page: the Fly camera exactly as it was left.
     const restore = editable ? null : saved3d(viewKey(windowed));
     if (restore) scene.restoreView(restore);
     // Else start where the 2D map was looking (or the vehicle).
     const tel = live.t;
     const c = restore ? null : tel?.has_position ? { lat: tel.lat, lon: tel.lon } : live.mapCenter ? { lat: live.mapCenter[0], lon: live.mapCenter[1] } : null;
-    // On the Plan map the route is framed instead, once it is drawn.
-    if (c && !(editable && useApp.getState().mission.length > 1)) void groundElevation(c.lat, c.lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute([c], g ?? 0));
+    // On the Plan map the route is framed instead, once it is drawn; with no
+    // route, it opens over the area last looked at on any map (the Fly map, say).
+    const area = editable ? lastArea(viewKey(windowed)) : null;
+    const routeFramed = editable && useApp.getState().mission.length > 1;
+    if (!routeFramed && area) {
+      const [lat, lon] = area.center;
+      const { heightPx, fovY } = scene.viewSize();
+      void groundElevation(lat, lon).then((g) => !scene.widget.isDestroyed() && scene.frameArea(lat, lon, rangeForZoom(area.zoom, lat, heightPx, fovY), g ?? 0));
+    } else if (!routeFramed && c) void groundElevation(c.lat, c.lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute([c], g ?? 0));
 
     let raf = 0;
     let last = 0;
