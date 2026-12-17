@@ -282,6 +282,9 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
 
   const shown = isMjpeg ? { code: mjpeg.code, detail: null } : status;
   const playing = shown.code === "video.playing";
+  // The frame rate in a corner, unless the HUD is over the picture: there it
+  // covered the HUD's battery line (Stream stats still show it).
+  const showFps = playing && !compact && hud === "off";
   return (
     <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       {isMjpeg ? (
@@ -319,10 +322,10 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
-        ((playing && !compact && !isMjpeg) || label) && (
+        ((showFps && !isMjpeg) || label) && (
           <div className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">
             {label && <SourceName url={url} className="text-white/90" />}
-            {playing && !compact && !isMjpeg && <span className="num shrink-0">{fps} fps</span>}
+            {showFps && !isMjpeg && <span className="num shrink-0">{fps} fps</span>}
           </div>
         )
       )}
