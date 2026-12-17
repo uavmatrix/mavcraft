@@ -34,6 +34,9 @@ const KIND_ICON = { udp: Radio, tcp: Network, serial: Usb, uav: Globe } as const
 /** Links with this many rows or more get a filter box. */
 const FILTER_FROM = 5;
 
+/** The filter that applies with `count` links: none once the box is gone, so no row stays hidden by text that can't be seen. */
+export const activeFilter = (filter: string, count: number) => (count >= FILTER_FROM ? filter : "");
+
 export function linkKind(url: string): keyof typeof KIND_ICON {
   if (url.startsWith(UAVLINK_PREFIX)) return "uav";
   url = linkTransport(url);

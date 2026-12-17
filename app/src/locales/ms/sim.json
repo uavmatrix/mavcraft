@@ -17,6 +17,8 @@
   },
   "homeAuto": "Guna rumah drone",
   "homeAutoHint": "Lupakan lokasi yang dipilih: mulakan di rumah drone yang disambungkan, atau yang terakhir anda sambungkan",
+  "homeAutoTown": "Guna lokasi lalai",
+  "homeAutoTownHint": "Lupakan lokasi yang dipilih: mula di lokasi lalai sehingga dron pernah disambungkan",
   "pin": "Rumah simulator · seret saya",
   "vehicle": "Kenderaan",
   "class": {

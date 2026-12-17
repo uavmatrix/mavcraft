@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core, type MagProgress, type MagReport } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { fitnessGrade, magFailed, magNeedsAccept, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
+import { fitnessGrade, fixedYawDeg, magFailed, magNeedsAccept, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamSeg, SectionTitle } from "../../components/ParamControls";
 import { OrientationPicker } from "../../components/BoardOrientation";
@@ -61,8 +61,8 @@ export function CompassPage() {
   };
   useCalEscape(mag.running);
   const fixedYaw = async () => {
-    const v = Number(yaw);
-    if (!isFinite(v) || v < 0 || v >= 360 || yaw.trim() === "") return useApp.getState().toast("warn", t("setup.compass.yawRange"));
+    const v = fixedYawDeg(yaw);
+    if (v === null) return useApp.getState().toast("warn", t("setup.compass.yawRange"));
     setBusy(true);
     await run(core.magCalFixedYaw(v), "setup.compass.fixedDone");
     setBusy(false);
