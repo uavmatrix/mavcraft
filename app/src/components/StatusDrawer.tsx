@@ -4,7 +4,7 @@
 // so telemetry never re-renders React; the row list is rebuilt only when the
 // set of values changes (a new message type arrives). Star a value to pin it to
 // the Quick values gadget on the Fly view; right-click for more.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, Gauge, Search, Star, StarOff, X } from "lucide-react";
 import { FIELDS, field, fieldLabel, fmtValue, isMav, level, rawToDisplay } from "../lib/fields";
@@ -184,6 +184,28 @@ function ValuesPane() {
   const groupsShown = GROUPS.filter((g) => counts.has(g));
   const allCollapsed = groupsShown.length > 0 && groupsShown.every((g) => collapsed.includes(g));
   const togglePin = (k: string) => (pinned.has(k) ? unpinValue(k) : pinValue(k));
+  // Rows get the same callbacks on every render (scrolling re-renders the
+  // pane), so the memoised rows skip it and their value cells stay attached.
+  const pinRef = useRef(togglePin);
+  pinRef.current = togglePin;
+  const onPin = useCallback((k: string) => pinRef.current(k), []);
+  const onMenu = useCallback((x: number, y: number, row: StatusRow) => setMenu({ x, y, row }), []);
+  const paintRef = useRef(paintOne);
+  paintRef.current = paintOne;
+  const cellRefs = useRef(new Map<string, (el: HTMLElement | null) => void>());
+  const cellFor = (key: string) => {
+    let f = cellRefs.current.get(key);
+    if (!f) {
+      f = (el) => {
+        if (el) {
+          cells.current.set(key, el);
+          paintRef.current(key, el);
+        } else cells.current.delete(key);
+      };
+      cellRefs.current.set(key, f);
+    }
+    return f;
+  };
   const messages = snap.current.msgs.length;
 
   const head = (it: Extract<VItem, { kind: "head" }>, sticky = false) => {
@@ -261,15 +283,11 @@ function ValuesPane() {
                   row={it.row}
                   top={it.top}
                   label={label(it.row.key)}
+                  unit={TEXT.has(it.row.key) ? "" : field(it.row.key).unit}
                   pinned={pinned.has(it.row.key)}
-                  onPin={() => togglePin(it.row.key)}
-                  onMenu={(x, y) => setMenu({ x, y, row: it.row })}
-                  cell={(el) => {
-                    if (el) {
-                      cells.current.set(it.row.key, el);
-                      paintOne(it.row.key, el);
-                    } else cells.current.delete(it.row.key);
-                  }}
+                  onPin={onPin}
+                  onMenu={onMenu}
+                  cell={cellFor(it.row.key)}
                 />
               ),
             )}
@@ -315,10 +333,11 @@ function lowerBound(items: VItem[], y: number): number {
   return Math.max(0, lo - 1);
 }
 
-function ValueRow({
+const ValueRow = memo(function ValueRow({
   row,
   top,
   label,
+  unit,
   pinned,
   onPin,
   onMenu,
@@ -327,14 +346,15 @@ function ValueRow({
   row: StatusRow;
   top: number;
   label: string;
+  /** Passed in, so a units change (which re-renders the pane) reaches the memoised row. */
+  unit: string;
   pinned: boolean;
-  onPin: () => void;
-  onMenu: (x: number, y: number) => void;
+  onPin: (key: string) => void;
+  onMenu: (x: number, y: number, row: StatusRow) => void;
   cell: (el: HTMLElement | null) => void;
 }) {
   const { t } = useTranslation();
   const text = TEXT.has(row.key);
-  const unit = text ? "" : field(row.key).unit;
   const tip = row.src ? (row.group === "mavlink" ? undefined : row.src) : undefined;
   return (
     <div
@@ -343,7 +363,7 @@ function ValueRow({
       title={tip}
       onContextMenu={(e) => {
         e.preventDefault();
-        onMenu(e.clientX, e.clientY);
+        onMenu(e.clientX, e.clientY, row);
       }}
     >
       <span className={`flex-1 min-w-0 truncate ${row.group === "mavlink" ? "num text-[11px]" : ""}`}>{label}</span>
@@ -359,14 +379,14 @@ function ValueRow({
           aria-pressed={pinned}
           aria-label={t(pinned ? "status.unpin" : "status.pin", { what: label })}
           title={t(pinned ? "status.unpin" : "status.pin", { what: label })}
-          onClick={onPin}
+          onClick={() => onPin(row.key)}
         >
           <Star size={11} fill={pinned ? "currentColor" : "none"} />
         </button>
       )}
     </div>
   );
-}
+});
 
 function RowMenu({
   at,
