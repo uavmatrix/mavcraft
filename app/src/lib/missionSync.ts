@@ -3,7 +3,7 @@
 // and the routes are checked against each other over time before anything
 // is sent. Pure functions (tested); the card is FleetMissionPanel.tsx.
 import type { FleetVehicle, MissionItem } from "./core";
-import { CMD, isNavWithPosition, renumber, usesAlt } from "./mission";
+import { CMD, heightAboveHome, isNavWithPosition, renumber, usesAlt } from "./mission";
 import { commandDef } from "./missionCommands";
 import { inZone, type FenceZone } from "./geofence";
 
@@ -64,17 +64,8 @@ function routeRows(items: MissionItem[]) {
   return out;
 }
 
-/** Frames whose height is above home (or the ground there), not above sea level. */
-const RELATIVE_FRAMES = [3, 6, 10, 11];
-
-/**
- * Height above home of a row, in metres. Sea-level heights (frame 0 or 5)
- * need the home's sea-level height; without it they are taken as they are.
- */
-export function heightAboveHome(it: MissionItem, homeAlt?: number) {
-  if (RELATIVE_FRAMES.includes(it.frame)) return it.z;
-  return homeAlt !== undefined && (it.frame === 0 || it.frame === 5) ? it.z - homeAlt : it.z;
-}
+// Kept here too for the modules that import it from missionSync.
+export { heightAboveHome };
 
 const norm = (x: number, y: number): [number, number] => {
   const l = Math.hypot(x, y);
