@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PX4_CAL_IDLE, type Px4CalState } from "./px4";
-import { ENDED_MS, MAV_STATE_CALIBRATING, NO_START_MS, px4CalWatchStep, WATCH_IDLE, type Px4CalWatch } from "./px4CalWatch";
+import { ENDED_MS, MAV_STATE_CALIBRATING, px4CalWatchStep, WATCH_IDLE, type Px4CalWatch } from "./px4CalWatch";
 
 const STANDBY = 3;
 const starting: Px4CalState = { ...PX4_CAL_IDLE, status: "starting", sensor: "baro" };
@@ -20,15 +20,15 @@ function feed(cal: Px4CalState, samples: [number, number | undefined][]) {
 
 describe("px4CalWatchStep", () => {
   it("does nothing while no calibration runs", () => {
-    expect(px4CalWatchStep(PX4_CAL_IDLE, { since: 5, sawCal: true, offSince: 1 }, STANDBY, 1e6)).toEqual({ w: WATCH_IDLE, verdict: null });
+    expect(px4CalWatchStep(PX4_CAL_IDLE, { sawCal: true, offSince: 1 }, STANDBY, 1e6)).toEqual({ w: WATCH_IDLE, verdict: null });
   });
 
-  it("says a calibration never started when the vehicle never calibrates", () => {
-    expect(feed(starting, [[1000, STANDBY], [3000, STANDBY], [1000 + NO_START_MS, STANDBY]])).toEqual([null, null, "noStart"]);
+  it("leaves a calibration that hasn't started to the start watch", () => {
+    expect(feed(starting, [[1000, STANDBY], [60_000, STANDBY]])).toEqual([null, null]);
   });
 
-  it("shows it running when the vehicle calibrates but its first text was lost", () => {
-    expect(feed(starting, [[1000, MAV_STATE_CALIBRATING], [1000 + NO_START_MS, MAV_STATE_CALIBRATING]])).toEqual([null, "running"]);
+  it("ends a calibration that was starting when the vehicle left the calibrating state", () => {
+    expect(feed(starting, [[0, MAV_STATE_CALIBRATING], [1000, STANDBY], [1000 + ENDED_MS, STANDBY]])).toEqual([null, null, "ended"]);
   });
 
   it("keeps waiting for a long calibration the vehicle still runs", () => {
