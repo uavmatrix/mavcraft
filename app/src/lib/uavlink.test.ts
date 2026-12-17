@@ -249,26 +249,36 @@ describe("direct link cameras after a restart", () => {
     expect(s.linkVideoRestore).toEqual([]);
   });
 
-  it("keep a window waiting when the link closes before it opens", async () => {
-    const fresh = ["udp://127.0.0.1:54001", "udp://127.0.0.1:54002"];
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  const windowSetup = (urls: string[]) => {
     useApp.getState().setSettings({
       videoTiles: [],
       minimized: [],
-      videoAutoStart: false,
-      linkVideoCams: fresh.map((url, n) => ({ url, id: c, n })),
+      videoAuto: true,
+      videoAutoStart: true,
+      videoUrl: "rtsp://10.0.0.9/own",
+      linkVideoCams: urls.map((url, n) => ({ url, id: c, n })),
       linkVideoRestore: [{ id: c, n: 1, place: "window", hud: true }],
     });
     useApp.setState({ detached: [] } as never);
     videoMock.detachVideo.mockClear();
     videoMock.attachVideo.mockClear();
+    videoMock.videoWindowGone.mockClear();
+  };
+
+  it("keep a window waiting when the link closes before it opens", async () => {
+    const fresh = ["udp://127.0.0.1:54001", "udp://127.0.0.1:54002"];
+    windowSetup(fresh);
     // Disconnect all while the old window is still closing.
     videoMock.videoWindowGone.mockImplementationOnce(async () => {
       useUavlink.setState({ links: [] });
     });
     useUavlink.setState({ links: [granted(fresh)] });
     tidyLinkVideo(useUavlink.getState().links);
-    expect(useApp.getState().settings.linkVideoRestore).toEqual([]);
-    await vi.waitFor(() => expect(videoMock.attachVideo).toHaveBeenCalledWith(fresh[1]));
+    // Noted until the window is open.
+    expect(useApp.getState().settings.linkVideoRestore).toEqual([{ id: c, n: 1, place: "window", hud: true }]);
+    await vi.waitFor(() => expect(videoMock.videoWindowGone).toHaveBeenCalled());
+    await flush();
     expect(videoMock.detachVideo).not.toHaveBeenCalled();
     expect(useApp.getState().settings.linkVideoRestore).toEqual([{ id: c, n: 1, place: "window", hud: true }]);
 
@@ -277,21 +287,36 @@ describe("direct link cameras after a restart", () => {
     useUavlink.setState({ links: [granted(next)] });
     tidyLinkVideo(useUavlink.getState().links);
     await vi.waitFor(() => expect(videoMock.detachVideo).toHaveBeenCalledWith(next[1], true));
+    await flush();
     expect(useApp.getState().settings.linkVideoRestore).toEqual([]);
+  });
+
+  it("open the window on the new port when the link comes back on other ports while it waits", async () => {
+    const fresh = ["udp://127.0.0.1:57001", "udp://127.0.0.1:57002"];
+    const next = ["udp://127.0.0.1:58001", "udp://127.0.0.1:58002"];
+    windowSetup(fresh);
+    videoMock.videoWindowGone.mockImplementationOnce(async () => {
+      // The link drops and opens again at once, its first camera already sending.
+      useUavlink.setState({ links: [] });
+      tidyLinkVideo([]);
+      useUavlink.setState({ links: [{ ...granted(next), camerasActive: [true, true] }] });
+      tidyLinkVideo(useUavlink.getState().links);
+    });
+    useUavlink.setState({ links: [granted(fresh)] });
+    tidyLinkVideo(useUavlink.getState().links);
+    await vi.waitFor(() => expect(videoMock.detachVideo).toHaveBeenCalled());
+    await flush();
+    expect(videoMock.detachVideo).toHaveBeenCalledTimes(1);
+    expect(videoMock.detachVideo).toHaveBeenCalledWith(next[1], true);
+    const s = useApp.getState().settings;
+    expect(s.linkVideoRestore).toEqual([]);
+    // The first-camera handoff left the user's own stream in the Fly panel.
+    expect(s.videoUrl).toBe("rtsp://10.0.0.9/own");
   });
 
   it("forget a window whose drone is forgotten while it waits", async () => {
     const fresh = ["udp://127.0.0.1:56001", "udp://127.0.0.1:56002"];
-    useApp.getState().setSettings({
-      videoTiles: [],
-      minimized: [],
-      videoAutoStart: false,
-      linkVideoCams: fresh.map((url, n) => ({ url, id: c, n })),
-      linkVideoRestore: [{ id: c, n: 1, place: "window" }],
-    });
-    useApp.setState({ detached: [] } as never);
-    videoMock.attachVideo.mockClear();
-    videoMock.detachVideo.mockClear();
+    windowSetup(fresh);
     // Disconnect, then Forget, while the old window is still closing.
     videoMock.videoWindowGone.mockImplementationOnce(async () => {
       useUavlink.setState({ links: [] });
@@ -299,7 +324,8 @@ describe("direct link cameras after a restart", () => {
     });
     useUavlink.setState({ links: [granted(fresh)] });
     tidyLinkVideo(useUavlink.getState().links);
-    await vi.waitFor(() => expect(videoMock.attachVideo).toHaveBeenCalledWith(fresh[1]));
+    await vi.waitFor(() => expect(videoMock.videoWindowGone).toHaveBeenCalled());
+    await flush();
     expect(videoMock.detachVideo).not.toHaveBeenCalled();
     expect(useApp.getState().settings.linkVideoRestore).toEqual([]);
   });
