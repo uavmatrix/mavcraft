@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { Telemetry } from "./core";
 import { cancelCalibration, cancelQuestion, goView, runningCal } from "./calCancel";
-import { accelOnPos, ACCEL_FAILED, ACCEL_SUCCESS, MOT_IDLE, useCal } from "./calibration";
+import { accelLost, accelOnPos, ACCEL_FAILED, ACCEL_LOST_MS, ACCEL_RESENDS, ACCEL_SUCCESS, MOT_IDLE, useCal } from "./calibration";
 import { PX4_CAL_IDLE, usePx4Cal } from "./px4";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
@@ -65,6 +65,25 @@ describe("accelOnPos", () => {
     expect(accelOnPos(c, 3)).toBe(c);
     const s = { ...run, status: "cancelling" as const };
     expect(accelOnPos(s, 3)).toBe(s);
+  });
+});
+
+describe("accelLost", () => {
+  const sampling = { status: "running" as const, pos: 2, confirmed: 2, confirmedAt: 10_000, resent: 0 };
+  it("waits while the vehicle's last request crossed the confirmation", () => {
+    expect(accelLost(sampling, 2, 10_000 + ACCEL_LOST_MS - 1)).toBe("wait");
+  });
+  it("sends a lost confirmation again when the vehicle keeps asking for the same position", () => {
+    expect(accelLost(sampling, 2, 10_000 + ACCEL_LOST_MS)).toBe("resend");
+  });
+  it("gives the button back after a few resends", () => {
+    expect(accelLost({ ...sampling, resent: ACCEL_RESENDS }, 2, 10_000 + ACCEL_LOST_MS)).toBe("ask");
+  });
+  it("leaves a new position, an unconfirmed one and other states alone", () => {
+    expect(accelLost(sampling, 3, 99_999)).toBe("wait");
+    expect(accelLost({ ...sampling, confirmed: 1 }, 2, 99_999)).toBe("wait");
+    expect(accelLost({ status: "running", pos: 2, confirmed: 2 }, 2, 99_999)).toBe("wait");
+    expect(accelLost({ ...sampling, status: "cancelling" }, 2, 99_999)).toBe("wait");
   });
 });
 
