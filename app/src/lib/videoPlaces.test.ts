@@ -40,7 +40,7 @@ describe("where a found camera plays, and moving it", () => {
     void showAsCard("rtsp://a");
     expect(tiles()).toEqual(["rtsp://a"]);
     expect(st().videoAutoStart).toBe(false);
-    expect(closed).toEqual([videoWindowLabel("rtsp://a")]);
+    expect(videoPlaces("rtsp://a")).toEqual(["card"]);
   });
 
   it("Show in the HUD panel turns a card into the panel's stream", async () => {
