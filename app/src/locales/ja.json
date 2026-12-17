@@ -3310,6 +3310,8 @@
       "status": "状態",
       "saved": "保存済み",
       "failed": "失敗",
+      "empty": "空",
+      "emptyHelp": "機体はこのログを一覧に出していますが、まだデータがないためダウンロードするものはありません。",
       "summary_one": "ログ {{count}} 件 · {{size}}",
       "summary_other": "ログ {{count}} 件 · {{size}}",
       "erase": "すべて消去",

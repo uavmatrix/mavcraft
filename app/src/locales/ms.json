@@ -3310,6 +3310,8 @@
       "status": "Status",
       "saved": "Disimpan",
       "failed": "Gagal",
+      "empty": "Kosong",
+      "emptyHelp": "Kenderaan menyenaraikan log ini tetapi ia belum mengandungi data, jadi tiada apa untuk dimuat turun.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} log · {{size}}",
       "erase": "Padam semua",

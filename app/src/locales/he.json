@@ -3354,6 +3354,8 @@
       "status": "סטטוס",
       "saved": "נשמר",
       "failed": "נכשל",
+      "empty": "ריק",
+      "emptyHelp": "הכלי מציג את היומן הזה אבל עדיין אין בו נתונים, ולכן אין מה להוריד.",
       "summary_one": "יומן {{count}} · {{size}}",
       "summary_two": "{{count}} יומנים · {{size}}",
       "summary_other": "{{count}} יומנים · {{size}}",

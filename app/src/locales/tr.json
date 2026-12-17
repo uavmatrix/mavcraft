@@ -3323,6 +3323,8 @@
       "status": "Durum",
       "saved": "Kaydedildi",
       "failed": "Başarısız",
+      "empty": "Boş",
+      "emptyHelp": "Araç bu kaydı listeliyor ama henüz veri içermiyor, indirilecek bir şey yok.",
       "summary_one": "{{count}} günlük · {{size}}",
       "summary_other": "{{count}} günlük · {{size}}",
       "erase": "Tümünü sil",

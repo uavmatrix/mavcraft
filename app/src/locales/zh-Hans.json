@@ -3308,6 +3308,8 @@
       "status": "状态",
       "saved": "已保存",
       "failed": "失败",
+      "empty": "空",
+      "emptyHelp": "飞行器列出了此日志，但其中还没有数据，因此没有可下载的内容。",
       "summary_one": "{{count}} 个日志 · {{size}}",
       "summary_other": "{{count}} 个日志 · {{size}}",
       "erase": "全部清除",

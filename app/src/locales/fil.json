@@ -3323,6 +3323,8 @@
       "status": "Katayuan",
       "saved": "Na-save",
       "failed": "Nabigo",
+      "empty": "Walang laman",
+      "emptyHelp": "Nakalista ng sasakyan ang log na ito pero wala pa itong laman, kaya walang ida-download.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} na log · {{size}}",
       "erase": "Burahin lahat",

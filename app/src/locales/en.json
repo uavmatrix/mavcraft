@@ -3323,6 +3323,8 @@
       "status": "Status",
       "saved": "Saved",
       "failed": "Failed",
+      "empty": "Empty",
+      "emptyHelp": "The vehicle lists this log but it holds no data yet, so there is nothing to download.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} logs · {{size}}",
       "erase": "Erase all",

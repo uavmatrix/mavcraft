@@ -3355,6 +3355,8 @@
       "status": "Stato",
       "saved": "Salvato",
       "failed": "Non riuscito",
+      "empty": "Vuoto",
+      "emptyHelp": "Il veicolo elenca questo log ma non contiene ancora dati, quindi non c’è nulla da scaricare.",
       "summary_one": "{{count}} registro · {{size}}",
       "summary_many": "{{count}} log · {{size}}",
       "summary_other": "{{count}} registri · {{size}}",

@@ -3355,6 +3355,8 @@
       "status": "État",
       "saved": "Enregistré",
       "failed": "Échec",
+      "empty": "Vide",
+      "emptyHelp": "Le véhicule liste ce journal, mais il ne contient encore aucune donnée : rien à télécharger.",
       "summary_one": "{{count}} journal · {{size}}",
       "summary_many": "{{count}} journaux · {{size}}",
       "summary_other": "{{count}} journaux · {{size}}",

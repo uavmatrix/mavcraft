@@ -3310,6 +3310,8 @@
       "status": "상태",
       "saved": "저장됨",
       "failed": "실패",
+      "empty": "비어 있음",
+      "emptyHelp": "기체가 이 로그를 표시하지만 아직 데이터가 없어 다운로드할 것이 없습니다.",
       "summary_one": "로그 {{count}}개 · {{size}}",
       "summary_other": "로그 {{count}}개 · {{size}}",
       "erase": "모두 지우기",
