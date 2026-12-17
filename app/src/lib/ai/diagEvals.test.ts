@@ -96,6 +96,7 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     docs: null,
     messages: [{ severity: 3, text: "PreArm: Compasses inconsistent", sysid: 1 }],
     vehicles: [],
+    vehicleLinks: {},
     telemetry: null,
     appSettings: [],
     settingsIndex: [],
