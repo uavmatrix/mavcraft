@@ -1673,7 +1673,20 @@
       "stop": "Parar todos",
       "notMultirotor": "O teste de motores aqui usa o layout de multirrotor, então serve só para copters e QuadPlanes. Em outros veículos, os números dos motores significam outra coisa (em um rover, o motor 1 é o acelerador).",
       "frameReboot": "A estrutura mudou e o piloto automático ainda não reiniciou: reinicie primeiro para que o teste gire os motores da nova estrutura.",
-      "bootReboot": "{{params}} foi alterado, e o piloto automático só o lê ao iniciar: reinicie primeiro e depois teste os motores."
+      "bootReboot": "{{params}} foi alterado, e o piloto automático só o lê ao iniciar: reinicie primeiro e depois teste os motores.",
+      "ugvLead": "Acione cada saída sozinha para verificar a ligação e o sentido. O veículo arma-se sozinho para o teste e desarma quando ele acaba.",
+      "wheelsOff": "Rodas fora do chão",
+      "wheelsOffHelp": "As rodas vão girar e a direção vai se mover.",
+      "ugvHint": "Abaixo de 0 anda para trás ou vira à esquerda.",
+      "ugvNone": "Nenhuma saída de acelerador ou direção está configurada. Dê uma função às saídas em Configurar › Saídas de servo (Acelerador, Direção, Acelerador esquerdo, Acelerador direito).",
+      "ugvRc": "O teste precisa de um rádio calibrado (Configurar › Rádio).",
+      "ugv": {
+        "throttle": "Acelerador",
+        "steering": "Direção",
+        "throttleLeft": "Acelerador esquerdo",
+        "throttleRight": "Acelerador direito",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protocolo do ESC",
@@ -1921,6 +1934,10 @@
         "takeoffAlt": "Altitude de decolagem",
         "maxSpeed": "Velocidade horizontal máxima",
         "descentSpeed": "Velocidade de descida"
+      },
+      "rebootToSee": {
+        "title": "Reinicie para ver estas definições.",
+        "body": "O PX4 só inicia este controlador no arranque e só depois mostra as suas definições. Reinicie agora e o MavCraft volta a ler os parâmetros."
       }
     },
     "cal": {
@@ -6293,6 +6310,10 @@
         "title": "Sem missão no veículo",
         "body": "O veículo não tem missão para voar. Envie o plano a ele em Planejar primeiro."
       }
+    },
+    "heli": {
+      "title": "Helicóptero: acelere o rotor primeiro",
+      "body": "Um helicóptero tradicional não pode armar e decolar num só passo. Arme com o interruptor de motor interlock do seu rádio desligado e depois ligue-o para acelerar o rotor. Decole ou inicie a missão quando o rotor estiver na rotação."
     },
     "refused": "O veículo recusou",
     "switchFailed": "Não foi possível mudar para {{name}}, então nada foi enviado.",

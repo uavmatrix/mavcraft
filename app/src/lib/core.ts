@@ -1785,6 +1785,12 @@ export const core = {
   motorTest: (motor: number, pct: number, seconds: number, count = 1) =>
     invoke<void>("motor_test", { motor, pct, seconds, count }),
   motorTestStop: (motors: number) => invoke<void>("motor_test_stop", { motors }),
+  /** ArduRover / boat motor test: output 1 throttle, 2 steering, 3 throttle left, 4 throttle right; pct -100..100. */
+  /** `expect`: the vehicle it is for (refused if another is active). */
+  ugvMotorTest: (output: number, pct: number, seconds: number, expect?: number) =>
+    invoke<void>("ugv_motor_test", { output, pct, seconds, ...(expect !== undefined ? { expect } : {}) }),
+  /** Ends a rover motor test started here (the rover disarms); does nothing when none runs. */
+  ugvMotorTestStop: (expect?: number) => invoke<void>("ugv_motor_test_stop", expect !== undefined ? { expect } : {}),
   /** `expect`: the drone the ranges were captured on (default: the one shown). */
   rcCalSave: (channels: RcChannelCal[], expect?: number) => invoke<number>("rc_cal_save", { channels, ...(expect !== undefined ? { expect } : {}) }),
   escCalArm: () => invoke<void>("esc_cal_arm"),

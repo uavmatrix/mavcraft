@@ -18,6 +18,14 @@ export function subOf(t: Telemetry | null | undefined): SubTelemetry | null {
 
 export const isSub = (t: Telemetry | null | undefined) => !!subOf(t);
 
+/**
+ * Whether the Dive card shows on the Fly view: with a sub, and while no
+ * vehicle is known yet (it waits for its sub, saying so). Hidden while
+ * another kind of vehicle is active, such as a copter that took the sub's
+ * place on the same id; it stays in the layout and comes back with a sub.
+ */
+export const diveCardShown = (t: Telemetry | null | undefined) => !t?.class || isSub(t);
+
 /** The sub reports no lights output (no servo on its lights function): the lights buttons change nothing.
  *  Unknown (null) until the sub's Lights1 value itself has arrived. */
 export const noLights = (s: SubTelemetry | null | undefined) => s?.has_lights1 === false;

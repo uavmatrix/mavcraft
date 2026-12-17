@@ -238,6 +238,7 @@
     "output": "Ausgang",
     "rcMode": "RC-Eingangsmodus",
     "rangeRoll": "Rollbereich",
+    "rangePitch": "Nickbereich",
     "rangeYaw": "Gierbereich"
   },
   "mot": {

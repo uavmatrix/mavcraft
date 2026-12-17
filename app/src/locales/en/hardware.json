@@ -238,6 +238,7 @@
     "output": "Output",
     "rcMode": "RC input mode",
     "rangeRoll": "Roll range",
+    "rangePitch": "Pitch range",
     "rangeYaw": "Yaw range"
   },
   "mot": {

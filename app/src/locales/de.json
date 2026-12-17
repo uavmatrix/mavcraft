@@ -1642,7 +1642,20 @@
       "stop": "Alle stoppen",
       "notMultirotor": "Der Motortest nutzt hier das Multikopter-Motorlayout und ist daher nur für Copter und QuadPlanes gedacht. Bei anderen Fahrzeugen bedeuten Motornummern etwas anderes (bei einem Rover ist Motor 1 das Gas).",
       "frameReboot": "Der Rahmen wurde geändert und der Autopilot noch nicht neu gestartet: Erst neu starten, damit der Test die Motoren des neuen Rahmens dreht.",
-      "bootReboot": "{{params}} wurde geändert, und der Autopilot liest es nur beim Start. Starten Sie zuerst neu, dann testen Sie die Motoren."
+      "bootReboot": "{{params}} wurde geändert, und der Autopilot liest es nur beim Start. Starten Sie zuerst neu, dann testen Sie die Motoren.",
+      "ugvLead": "Jeden Ausgang einzeln ansteuern, um Verkabelung und Richtung zu prüfen. Das Fahrzeug schärft sich für den Test selbst und entschärft sich, wenn er endet.",
+      "wheelsOff": "Räder vom Boden",
+      "wheelsOffHelp": "Die Räder drehen sich und die Lenkung bewegt sich.",
+      "ugvHint": "Unter 0 fährt rückwärts oder lenkt nach links.",
+      "ugvNone": "Kein Gas- oder Lenkausgang eingerichtet. Weise den Ausgängen unter Setup › Servoausgänge eine Funktion zu (Gas, Lenkung, Gas links, Gas rechts).",
+      "ugvRc": "Der Test braucht eine kalibrierte Fernsteuerung (Setup › Funk).",
+      "ugv": {
+        "throttle": "Gas",
+        "steering": "Lenkung",
+        "throttleLeft": "Gas links",
+        "throttleRight": "Gas rechts",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "ESC-Protokoll",
@@ -1890,6 +1903,10 @@
         "takeoffAlt": "Starthöhe",
         "maxSpeed": "Max. Horizontalgeschwindigkeit",
         "descentSpeed": "Sinkgeschwindigkeit"
+      },
+      "rebootToSee": {
+        "title": "Neu starten, um diese Einstellungen zu sehen.",
+        "body": "PX4 startet diesen Treiber erst beim Booten und zeigt seine Einstellungen erst danach. Jetzt neu starten, dann liest MavCraft die Parameter erneut."
       }
     },
     "cal": {
@@ -6227,6 +6244,10 @@
         "title": "Keine Mission auf dem Fluggerät",
         "body": "Das Fluggerät hat keine Mission zum Fliegen gespeichert. Schreiben Sie den Plan zuerst unter Plan auf das Fluggerät."
       }
+    },
+    "heli": {
+      "title": "Hubschrauber: zuerst den Rotor hochfahren",
+      "body": "Ein klassischer Hubschrauber kann nicht in einem Schritt scharf geschaltet werden und starten. Mit ausgeschaltetem Motor-Interlock-Schalter an der Fernsteuerung scharf schalten, dann den Schalter einschalten, um den Rotor hochzufahren. Starten oder die Mission beginnen, sobald der Rotor seine Drehzahl erreicht hat."
     },
     "refused": "Das Fluggerät hat abgelehnt",
     "switchFailed": "Wechsel zu {{name}} nicht möglich, daher wurde nichts gesendet.",

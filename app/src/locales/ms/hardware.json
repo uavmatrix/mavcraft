@@ -238,6 +238,7 @@
     "output": "Output",
     "rcMode": "Mod input RC",
     "rangeRoll": "Julat roll",
+    "rangePitch": "Julat pic",
     "rangeYaw": "Julat yaw"
   },
   "mot": {

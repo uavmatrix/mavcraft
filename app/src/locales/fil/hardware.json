@@ -238,6 +238,7 @@
     "output": "Output",
     "rcMode": "Mode ng RC input",
     "rangeRoll": "Saklaw ng roll",
+    "rangePitch": "Saklaw ng pitch",
     "rangeYaw": "Saklaw ng yaw"
   },
   "mot": {

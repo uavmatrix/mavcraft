@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SubTelemetry, Telemetry } from "./core";
-import { DIVE_SPAN_S, floorDepth, fmtClock, fmtTurns, graphRange, lightsLevel, nextTarget, noLights, pushSample, subOf } from "./sub";
+import { DIVE_SPAN_S, diveCardShown, floorDepth, fmtClock, fmtTurns, graphRange, lightsLevel, nextTarget, noLights, pushSample, subOf } from "./sub";
 
 const sub = (p: Partial<SubTelemetry> = {}): SubTelemetry =>
   ({ depth: 3, has_depth: true, target_depth: 0, has_target: false, bottom: 0, has_bottom: false, ...p }) as SubTelemetry;
@@ -12,6 +12,14 @@ describe("sub helpers", () => {
     expect(subOf({ class: "sub", firmware: "px4", sub: s } as unknown as Telemetry)).toBeNull();
     expect(subOf({ class: "copter", firmware: "ardupilot", sub: s } as unknown as Telemetry)).toBeNull();
     expect(subOf(null)).toBeNull();
+  });
+
+  it("the Dive card shows with a sub or before any vehicle, not over another kind", () => {
+    expect(diveCardShown(null)).toBe(true);
+    expect(diveCardShown({ class: null } as unknown as Telemetry)).toBe(true);
+    expect(diveCardShown({ class: "sub", firmware: "ardupilot", sub: sub() } as unknown as Telemetry)).toBe(true);
+    // A copter started on the sub's port and id.
+    expect(diveCardShown({ class: "copter", firmware: "ardupilot", sub: sub() } as unknown as Telemetry)).toBe(false);
   });
 
   it("nextTarget steps from the target, else the depth, never above the surface", () => {

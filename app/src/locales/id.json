@@ -1629,7 +1629,20 @@
       "stop": "Hentikan semua",
       "notMultirotor": "Tes motor di sini memakai tata letak motor multikopter, jadi hanya untuk copter dan QuadPlane. Pada kendaraan lain nomor motor berarti hal lain (pada rover, motor 1 adalah throttle).",
       "frameReboot": "Rangka berubah dan autopilot belum dimulai ulang: mulai ulang dulu agar uji memutar motor rangka baru.",
-      "bootReboot": "{{params}} berubah dan autopilot hanya membacanya saat mulai: reboot dulu, lalu uji motor."
+      "bootReboot": "{{params}} berubah dan autopilot hanya membacanya saat mulai: reboot dulu, lalu uji motor.",
+      "ugvLead": "Jalankan tiap output sendiri-sendiri untuk memeriksa kabel dan arah. Kendaraan arm sendiri untuk tes dan disarm saat tes selesai.",
+      "wheelsOff": "Roda terangkat dari tanah",
+      "wheelsOffHelp": "Roda akan berputar dan kemudi akan bergerak.",
+      "ugvHint": "Di bawah 0 berjalan mundur, atau berbelok ke kiri.",
+      "ugvNone": "Belum ada output throttle atau kemudi. Beri fungsi pada output di Setup › Output servo (Throttle, Kemudi, Throttle kiri, Throttle kanan).",
+      "ugvRc": "Tes butuh radio yang sudah dikalibrasi (Setup › Radio).",
+      "ugv": {
+        "throttle": "Throttle",
+        "steering": "Kemudi",
+        "throttleLeft": "Throttle kiri",
+        "throttleRight": "Throttle kanan",
+        "motor": "Motor {{n}}"
+      }
     },
     "esc": {
       "protocol": "Protokol ESC",
@@ -1877,6 +1890,10 @@
         "takeoffAlt": "Ketinggian lepas landas",
         "maxSpeed": "Kecepatan horizontal maks",
         "descentSpeed": "Kecepatan turun"
+      },
+      "rebootToSee": {
+        "title": "Mulai ulang untuk melihat pengaturan ini.",
+        "body": "PX4 hanya menjalankan driver ini saat boot dan baru menampilkan pengaturannya setelah itu. Mulai ulang sekarang dan MavCraft akan membaca parameter lagi."
       }
     },
     "cal": {
@@ -6193,6 +6210,10 @@
         "title": "Tidak ada misi di wahana",
         "body": "Wahana tidak menyimpan misi untuk diterbangkan. Tulis rencana ke wahana di Rencana terlebih dahulu."
       }
+    },
+    "heli": {
+      "title": "Helikopter: putar rotor terlebih dahulu",
+      "body": "Helikopter konvensional tidak bisa di-arm dan lepas landas dalam satu langkah. Arm dengan sakelar motor interlock pada RC Anda mati, lalu nyalakan untuk memutar rotor. Lepas landas atau mulai misi setelah rotor mencapai putarannya."
     },
     "refused": "Wahana menolak",
     "switchFailed": "Tidak bisa beralih ke {{name}}, jadi tidak ada yang dikirim.",

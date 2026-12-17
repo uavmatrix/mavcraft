@@ -238,6 +238,7 @@
     "output": "Uscita",
     "rcMode": "Modalità ingresso RC",
     "rangeRoll": "Intervallo rollio",
+    "rangePitch": "Intervallo di beccheggio",
     "rangeYaw": "Intervallo imbardata"
   },
   "mot": {

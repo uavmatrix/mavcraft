@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bladePitch, collectivePwm, heliFrame, heliIssues, heliPageApplies, heliStatus, isHeli, pilotModes, swashServos, tailFunctions, throttleCurve } from "./heli";
+import { armsAndTakesOffInOneStep, bladePitch, collectivePwm, heliFrame, heliIssues, heliPageApplies, heliStatus, isHeli, pilotModes, swashServos, tailFunctions, throttleCurve } from "./heli";
 import { ardupilotStatus } from "./setupStatus";
 
 const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -46,6 +46,16 @@ describe("which helicopter this is", () => {
     expect(heliFrame("ardupilot", P(SINGLE))).toBe("single");
     expect(heliFrame("ardupilot", P({ H_RSC_MODE: 1, H_SW_TYPE: 3, H_SW2_TYPE: 3, H_DUAL_MODE: 0 }))).toBe("dual");
     expect(heliFrame("ardupilot", P({ H_RSC_MODE: 1, H_COL_MIN: 1250 }))).toBe("quad");
+  });
+  it("a helicopter can't arm and take off in one step (rotor run-up on the RC interlock)", () => {
+    expect(armsAndTakesOffInOneStep("ardupilot", 2, P(SINGLE))).toBe(false);
+    expect(armsAndTakesOffInOneStep("ardupilot", 2, P({ H_RSC_MODE: 1, H_COL_MIN: 1250 }))).toBe(false);
+    expect(armsAndTakesOffInOneStep("ardupilot", 2, P({ FRAME_CLASS: 1, MOT_SPIN_MIN: 0.15 }))).toBe(true);
+    expect(armsAndTakesOffInOneStep("px4", 4, P(SINGLE))).toBe(true);
+    expect(armsAndTakesOffInOneStep(null, null, {})).toBe(true);
+    // Before its parameters load, a heli says so in its HEARTBEAT.
+    expect(armsAndTakesOffInOneStep("ardupilot", 4, {})).toBe(false);
+    expect(armsAndTakesOffInOneStep("ardupilot", 2, {})).toBe(true);
   });
   it("pages show only on heli frames; HeliQuad has no tail page", () => {
     expect(heliPageApplies("heliSwash", "ardupilot", P({ FRAME_CLASS: 1 }))).toBe(false);

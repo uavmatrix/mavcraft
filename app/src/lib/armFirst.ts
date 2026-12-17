@@ -13,6 +13,7 @@ import { guard } from "./safety";
 import { makeActive, useFleet, vehicleName } from "./fleet";
 import type { ActionKind } from "./fleetPlan";
 import { useApp } from "./store";
+import { armsAndTakesOffInOneStep } from "./heli";
 
 export { waitsForArming, type ArmIntent } from "./armIntent";
 
@@ -139,6 +140,13 @@ export async function armFirstGo(): Promise<boolean> {
   if (!a || st.busy) return false;
   useArmFirst.setState({ busy: true, error: null });
   if (!(await toTarget(a))) return false;
+  // Checked again now the target is active, with its parameters: a heli
+  // can't arm and lift off in one go (its RC motor interlock does the run-up).
+  const app = useApp.getState();
+  if (!armsAndTakesOffInOneStep(app.t?.firmware, app.t?.mav_type, app.params)) {
+    useArmFirst.setState({ busy: false, error: i18n.t("armFirst.heli.body") });
+    return false;
+  }
   try {
     const sent =
       a.intent === "takeoff"

@@ -4,7 +4,7 @@ import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, typ
 import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
-import { carryLogItem, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
+import { carryLogItem, dropVehicleTexts, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { clearLiveVehicle, live, useApp, vehicleSwitches } from "./store";
 import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
@@ -350,7 +350,14 @@ async function handleEvent(e: CoreEvent) {
       s.set({ vehicleSeen: true, vehicleLost: false });
       // Another kind of vehicle behind this id: parameter replies still on
       // their way (paramsLoaded below) are the old one's, so drop them.
-      if (noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`)) vehicleSwitches.n++;
+      if (noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`)) {
+        vehicleSwitches.n++;
+        // ...and the old one's messages and checks aren't the new one's
+        // (the core forgets them too).
+        s.set({ messages: dropVehicleTexts(s.messages, e.sysid, e.sysid) });
+        useHealth.setState({ status: null });
+        clearAutopilotTexts();
+      }
       void core.healthStatus().then((status) => useHealth.setState({ status }), () => {});
       void loadProfile();
       if (useApp.getState().demo) onDemoVehicle();
