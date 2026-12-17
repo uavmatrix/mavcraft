@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fixKind, isStale, rateText, rtcmKind, rtkChip, sortMountpoints, sourceFrom, useRtkPrefs } from "./rtk";
+import { fixKind, fixedCount, isStale, rateText, rtcmKind, rtkChip, sortMountpoints, sourceFrom, useRtkPrefs, vehicleFix } from "./rtk";
 import type { Mountpoint, RtkStatus } from "./core";
 
 const defaults = useRtkPrefs.defaults;
@@ -107,5 +107,20 @@ describe("rtkChip", () => {
     expect(rtkChip({ ...base, state: "waiting" }, 6)).toEqual({ tone: "warn", kind: "waiting" });
     expect(rtkChip({ ...base, state: "error", code: "connect" }, 6)).toEqual({ tone: "bad", kind: "error" });
     expect(rtkChip({ ...base, ageMs: 8400 }, 6)).toEqual({ tone: "bad", kind: "stale", staleS: 8 });
+  });
+});
+
+describe("vehicles whose link is lost", () => {
+  const v = (gps_fix: number, health: "ok" | "stale" | "lost") => ({ gps_fix, health });
+
+  it("shows the link lost, not the last fix it reported", () => {
+    expect(vehicleFix(v(6, "lost"))).toBe("lost");
+    expect(vehicleFix(v(6, "stale"))).toBe("fixed");
+    expect(vehicleFix(v(5, "ok"))).toBe("float");
+  });
+
+  it("doesn't count a lost vehicle as RTK fixed", () => {
+    expect(fixedCount([v(6, "ok"), v(6, "ok"), v(6, "lost")])).toEqual({ fixed: 2, count: 3 });
+    expect(fixedCount([])).toEqual({ fixed: 0, count: 0 });
   });
 });

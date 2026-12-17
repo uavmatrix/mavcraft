@@ -74,7 +74,8 @@
     "float": "RTK drijvend",
     "dgps": "DGPS",
     "fix": "3D-fix",
-    "none": "Geen fix"
+    "none": "Geen fix",
+    "lost": "Verbinding verloren"
   },
   "surveying": "Inmeting bezig",
   "surveyDone": "Basispositie gevonden, correcties verzenden",

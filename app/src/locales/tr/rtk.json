@@ -74,7 +74,8 @@
     "float": "RTK kayan",
     "dgps": "DGPS",
     "fix": "3B çözüm",
-    "none": "Çözüm yok"
+    "none": "Çözüm yok",
+    "lost": "Bağlantı koptu"
   },
   "surveying": "Ölçüm yapılıyor",
   "surveyDone": "Baz konumu bulundu, düzeltmeler gönderiliyor",

@@ -74,7 +74,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "3D-kiinnitys",
-    "none": "Ei kiinnitystä"
+    "none": "Ei kiinnitystä",
+    "lost": "Yhteys katkesi"
   },
   "surveying": "Mitataan",
   "surveyDone": "Tukiaseman sijainti löytyi, lähetetään korjauksia",

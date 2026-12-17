@@ -76,7 +76,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "3D fix",
-    "none": "Bez fixu"
+    "none": "Bez fixu",
+    "lost": "Spoj ztracen"
   },
   "surveying": "Probíhá zaměření",
   "surveyDone": "Pozice základny nalezena, odesílání korekcí",

@@ -74,7 +74,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "Fix 3D",
-    "none": "Chưa có fix"
+    "none": "Chưa có fix",
+    "lost": "Mất liên kết"
   },
   "surveying": "Đang khảo sát",
   "surveyDone": "Đã tìm được vị trí trạm gốc, đang gửi dữ liệu hiệu chỉnh",

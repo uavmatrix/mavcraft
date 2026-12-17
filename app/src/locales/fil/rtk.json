@@ -74,7 +74,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "3D fix",
-    "none": "Walang fix"
+    "none": "Walang fix",
+    "lost": "Nawala ang link"
   },
   "surveying": "Nagsa-survey",
   "surveyDone": "Nakita ang posisyon ng base, nagpapadala ng correction",

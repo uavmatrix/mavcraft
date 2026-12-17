@@ -74,7 +74,8 @@
     "float": "RTK float",
     "dgps": "DGPS",
     "fix": "3D 고정",
-    "none": "고정 없음"
+    "none": "고정 없음",
+    "lost": "링크 끊김"
   },
   "surveying": "서베이 인 진행 중",
   "surveyDone": "기준국 위치를 찾았습니다. 보정 데이터를 전송합니다",

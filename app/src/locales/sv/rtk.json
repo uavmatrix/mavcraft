@@ -74,7 +74,8 @@
     "float": "RTK-flytande",
     "dgps": "DGPS",
     "fix": "3D-fix",
-    "none": "Ingen fix"
+    "none": "Ingen fix",
+    "lost": "Länk förlorad"
   },
   "surveying": "Survey pågår",
   "surveyDone": "Basposition hittad, skickar korrigeringar",
