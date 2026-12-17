@@ -498,7 +498,9 @@ export function clearArea(taken: Rect[], b: Bounds, dw: number, dh: number, minS
           if (!inside.some((t) => hits(r, t))) clear.push({ r, s: scale(r) });
         }
     }
-  const top = Math.max(0, ...clear.map((c) => c.s));
+  // A loop, not Math.max(...): with many cards there can be more candidates than a call takes arguments.
+  let top = 0;
+  for (const c of clear) if (c.s > top) top = c.s;
   if (!clear.length || top < minShare * scale(whole)) return whole;
   let best = clear[0].r;
   let area = -1;

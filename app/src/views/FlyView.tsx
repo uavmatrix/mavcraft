@@ -25,6 +25,7 @@ import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
+import { controlsFit, subOf } from "../lib/sub";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
@@ -358,13 +359,18 @@ function useHudArea(): Rect | null {
   const blockers = usePlacement((p) => p.blockers);
   const origin = usePlacement((p) => p.origin);
   const bounds = usePlacement((p) => p.bounds);
+  const sub = useApp((s) => !!subOf(s.t));
   return useMemo(() => {
     if (!origin || !bounds.w) return null;
     const solid = blockersOf({ origin, bounds, blockers, placed, items: {} })
       .filter((b) => !b.transient && !ownBlocker(b.key))
       .map((b) => b.rect);
-    return clearArea([...Object.values(placed), ...solid], bounds, HUD_W, HUD_H);
-  }, [placed, blockers, origin, bounds]);
+    const area = clearArea([...Object.values(placed), ...solid], bounds, HUD_W, HUD_H);
+    // A sub's lights, gain, mode and status controls live on the HUD and hide when it is
+    // too small for them: they win over keeping clear of a card.
+    if (sub && !controlsFit(area.w, area.h) && controlsFit(bounds.w, bounds.h - 48)) return { x: 0, y: 48, w: bounds.w, h: bounds.h - 48 };
+    return area;
+  }, [placed, blockers, origin, bounds, sub]);
 }
 
 const FLEET_W = 380;
