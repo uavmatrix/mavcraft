@@ -37,7 +37,9 @@ fn commands_to_a_view_only_drone_are_refused_at_once() {
         .unwrap();
 
     // Telemetry still comes: the vehicle shows up.
-    wait_until("vehicle", Duration::from_secs(20), || gcs.target().0 == 1);
+    wait_until("vehicle", Duration::from_secs(20), || {
+        gcs.target().0 == 1 && gcs.vehicle_kind().supported()
+    });
     wait_until("view only", Duration::from_secs(5), || {
         uavlink::is_view_only(&drone_id)
     });

@@ -64,7 +64,11 @@ fn vehicle_over_the_direct_link() {
         .starts_with("MavCraft"));
 
     // Approved: the vehicle shows up and answers commands.
-    wait_until("vehicle", Duration::from_secs(20), || gcs.target().0 == 1);
+    // The kind (autopilot, frame) comes from its heartbeat a moment after the
+    // target is set; commands before that are refused as UnsupportedVehicle.
+    wait_until("vehicle", Duration::from_secs(20), || {
+        gcs.target().0 == 1 && gcs.vehicle_kind().supported()
+    });
     gcs.set_mode("LOITER").unwrap();
     let link = uavlink::links()
         .into_iter()
