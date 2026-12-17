@@ -61,6 +61,53 @@ pub struct LiveLog {
     recent: Vec<OpEntry>,
     /// Last start or write failure, for the UI.
     error: Option<String>,
+    /// What each vehicle said about its firmware on connect, for the logs
+    /// started after it (see `remember_intro`).
+    intro: Vec<IntroFrame>,
+}
+
+/// A frame naming a vehicle's firmware: its AUTOPILOT_VERSION, or the
+/// "ArduCopter V4.6.2 (…)" / "PX4 v1.16" banner STATUSTEXT. The autopilot
+/// sends them once, on connect, so a log started at a later disarm would
+/// otherwise only say "ArduPilot". Each new log starts with the latest ones.
+struct IntroFrame {
+    sysid: u8,
+    compid: u8,
+    msgid: u32,
+    raw: Vec<u8>,
+}
+
+const AUTOPILOT_VERSION: u32 = 148;
+const STATUSTEXT: u32 = 253;
+/// Vehicles × kinds kept; more is a link full of noise, not a fleet.
+const MAX_INTRO: usize = 32;
+
+/// (sysid, compid, msgid, payload) of a raw MAVLink 1 or 2 frame.
+fn frame_parts(raw: &[u8]) -> Option<(u8, u8, u32, &[u8])> {
+    match *raw.first()? {
+        0xFD if raw.len() >= 10 => {
+            let len = raw[1] as usize;
+            let msgid = raw[7] as u32 | (raw[8] as u32) << 8 | (raw[9] as u32) << 16;
+            Some((raw[5], raw[6], msgid, raw.get(10..10 + len)?))
+        }
+        0xFE if raw.len() >= 6 => {
+            let len = raw[1] as usize;
+            Some((raw[3], raw[4], raw[5] as u32, raw.get(6..6 + len)?))
+        }
+        _ => None,
+    }
+}
+
+/// A STATUSTEXT payload that is a firmware banner ("ArduPlane V4.6.0 (…)",
+/// "PX4 v1.16.0"), the same test Log review uses to name the firmware.
+fn is_banner(payload: &[u8]) -> bool {
+    let text = payload.get(1..).unwrap_or_default();
+    let end = text.iter().position(|&b| b == 0).unwrap_or(text.len());
+    let Ok(t) = std::str::from_utf8(&text[..end]) else {
+        return false;
+    };
+    let t = t.trim();
+    (t.starts_with("Ardu") || t.starts_with("PX4")) && (t.contains(" v") || t.contains(" V"))
 }
 
 impl Default for LiveLog {
@@ -78,6 +125,7 @@ impl Default for LiveLog {
             pending: Vec::new(),
             recent: Vec::new(),
             error: None,
+            intro: Vec::new(),
         }
     }
 }
@@ -127,9 +175,42 @@ impl LiveLog {
         let mut started = None;
         if self.session.is_none() && self.enabled {
             started = self.start(t);
+            // Later logs of this session: say again which firmware the
+            // vehicles run (not this frame's own: it is written next).
+            if started.is_some() {
+                for i in 0..self.intro.len() {
+                    if self.intro[i].raw.as_slice() != raw {
+                        let f = std::mem::take(&mut self.intro[i].raw);
+                        self.write(t, &f);
+                        self.intro[i].raw = f;
+                    }
+                }
+            }
         }
+        self.remember_intro(raw);
         self.write(t, raw);
         started
+    }
+
+    /// Keep the latest AUTOPILOT_VERSION and firmware banner of each vehicle.
+    fn remember_intro(&mut self, raw: &[u8]) {
+        let Some((sysid, compid, msgid, payload)) = frame_parts(raw) else {
+            return;
+        };
+        if msgid != AUTOPILOT_VERSION && !(msgid == STATUSTEXT && is_banner(payload)) {
+            return;
+        }
+        let same = |f: &IntroFrame| f.sysid == sysid && f.compid == compid && f.msgid == msgid;
+        if let Some(f) = self.intro.iter_mut().find(|f| same(f)) {
+            f.raw = raw.to_vec();
+        } else if self.intro.len() < MAX_INTRO {
+            self.intro.push(IntroFrame {
+                sysid,
+                compid,
+                msgid,
+                raw: raw.to_vec(),
+            });
+        }
     }
 
     /// A frame we sent. Only logged inside a running log.
@@ -402,6 +483,81 @@ mod tests {
         assert_eq!(live.close(), Some(path.clone()));
         assert!(path.exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn later_logs_name_the_firmware_the_vehicle_gave_on_connect() {
+        use crate::logging::tlog::encode;
+        use mavlink::dialects::ardupilotmega::{
+            MavAutopilot, MavMessage, MavModeFlag, MavType, HEARTBEAT_DATA, STATUSTEXT_DATA,
+        };
+        use mavlink::MavHeader;
+        let dir = tmp("intro");
+        let mut live = LiveLog::default();
+        let opts = LogOptions {
+            after_flight: true,
+            keep_unarmed: true,
+            csv: false,
+            max_age_days: 0,
+        };
+        live.configure(true, Some(dir.clone()), opts);
+        let h = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
+        let hb = |armed: bool| {
+            encode(
+                h,
+                &MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                    autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                    mavtype: MavType::MAV_TYPE_QUADROTOR,
+                    base_mode: if armed {
+                        MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED
+                    } else {
+                        MavModeFlag::empty()
+                    },
+                    ..Default::default()
+                }),
+            )
+        };
+        let text = |s: &str| {
+            let mut t = [0u8; 50];
+            t[..s.len()].copy_from_slice(s.as_bytes());
+            encode(
+                h,
+                &MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                    text: t.into(),
+                    ..Default::default()
+                }),
+            )
+        };
+        // Connect: the banner comes once, in the first log.
+        live.on_rx(&hb(false));
+        live.on_rx(&text("ArduCopter V4.6.2 (5b6ef4a9)"));
+        live.on_rx(&text("Frame: QUAD/X"));
+        live.on_rx(&hb(true));
+        live.on_armed(true);
+        live.on_armed(false);
+        // The next flight's log starts at the next frame.
+        let second = live.on_rx(&hb(false)).expect("second log");
+        live.on_rx(&hb(true));
+        live.on_armed(true);
+        live.on_armed(false);
+        let log =
+            crate::review::ReviewLog::from_bytes(second.clone(), std::fs::read(&second).unwrap())
+                .unwrap();
+        assert_eq!(log.info().firmware, "ArduCopter V4.6.2 (5b6ef4a9)");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn banner_test_matches_review() {
+        assert!(is_banner(b"\x06ArduPlane V4.6.0 (abc)\0\0"));
+        assert!(is_banner(b"\x06PX4 v1.16.0"));
+        assert!(!is_banner(b"\x02PreArm: Voltage too low"));
+        assert!(!is_banner(b"\x06Frame: QUAD/X"));
+        assert!(!is_banner(b""));
     }
 
     #[test]
