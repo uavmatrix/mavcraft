@@ -1615,7 +1615,9 @@
         "throttle": "Gaz",
         "yaw": "Yaw",
         "mode": "Mod"
-      }
+      },
+      "px4NotCalibrated": "PX4, burada kalibre edilene kadar kumandayı yok sayar.",
+      "px4NoSticks": "PX4, en az bir çubuğa kanal atanana kadar kumandayı yok sayar. Aşağıdan seçin."
     },
     "motors": {
       "title": "Motor testi",

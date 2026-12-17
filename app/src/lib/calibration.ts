@@ -404,3 +404,12 @@ export function motorCount(frameClass: number): number {
 }
 
 export const motorLetter = (test: number) => String.fromCharCode(64 + test);
+
+/** Why PX4 ignores the radio, or null when it uses it: PX4 takes RC input only
+ *  once RC_CHAN_CNT (set by a radio calibration) is non-zero and at least one
+ *  of roll, pitch, throttle and yaw has a channel. Pure. */
+export function px4RadioIgnored(params: Record<string, { value: number } | undefined>): "notCalibrated" | "noSticks" | null {
+  if (!((params.RC_CHAN_CNT?.value ?? 0) > 0)) return "notCalibrated";
+  const mapped = ["ROLL", "PITCH", "THROTTLE", "YAW"].some((r) => (params[`RC_MAP_${r}`]?.value ?? 0) > 0);
+  return mapped ? null : "noSticks";
+}

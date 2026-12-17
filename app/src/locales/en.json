@@ -1615,7 +1615,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignores the radio until it is calibrated here.",
+      "px4NoSticks": "PX4 ignores the radio until at least one stick has a channel. Pick them below."
     },
     "motors": {
       "title": "Motor test",

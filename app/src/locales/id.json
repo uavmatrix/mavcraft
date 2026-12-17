@@ -1605,7 +1605,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "PX4 mengabaikan radio sampai dikalibrasi di sini.",
+      "px4NoSticks": "PX4 mengabaikan radio sampai setidaknya satu stik punya kanal. Pilih di bawah."
     },
     "motors": {
       "title": "Tes motor",

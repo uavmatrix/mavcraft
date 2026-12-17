@@ -1605,7 +1605,9 @@
         "throttle": "Ga",
         "yaw": "Yaw",
         "mode": "Chế độ"
-      }
+      },
+      "px4NotCalibrated": "PX4 bỏ qua bộ điều khiển cho đến khi được hiệu chuẩn tại đây.",
+      "px4NoSticks": "PX4 bỏ qua bộ điều khiển cho đến khi ít nhất một cần có kênh. Hãy chọn bên dưới."
     },
     "motors": {
       "title": "Kiểm tra động cơ",

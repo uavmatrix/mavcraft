@@ -1643,7 +1643,9 @@
         "throttle": "Acelerador",
         "yaw": "Guinada",
         "mode": "Modo"
-      }
+      },
+      "px4NotCalibrated": "O PX4 ignora o rádio até que seja calibrado aqui.",
+      "px4NoSticks": "O PX4 ignora o rádio até que pelo menos um stick tenha um canal. Escolha-os abaixo."
     },
     "motors": {
       "title": "Teste de motores",

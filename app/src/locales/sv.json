@@ -1614,7 +1614,9 @@
         "throttle": "Gas",
         "yaw": "Gir",
         "mode": "Läge"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignorerar radion tills den är kalibrerad här.",
+      "px4NoSticks": "PX4 ignorerar radion tills minst en spak har en kanal. Välj dem nedan."
     },
     "motors": {
       "title": "Motortest",
