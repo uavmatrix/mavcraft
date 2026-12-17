@@ -2982,6 +2982,7 @@
     "fw_armed": "Pojazd jest uzbrojony. Przed instalacją oprogramowania rozbrój go.",
     "armed": "Niedostępne, gdy pojazd jest uzbrojony. Najpierw go rozbrój.",
     "view_only": "Tylko podgląd: to urządzenie nie zmienia pojazdu. Zapytaj pilota.",
+    "drone_view_only": "Tylko podgląd: właściciel drona pozwala temu komputerowi oglądać, a nie sterować. Pełny dostęp może nadać w UAVcast w sekcji Stacje naziemne › Połączenie bezpośrednie.",
     "not_armed": "Najpierw uzbrój pojazd (przesuń, aby uzbroić), a potem wystartuj.",
     "waiting_for_position": "Nie uzbrojono: pojazd nie ma jeszcze pozycji GPS, więc odrzuciłby misję. Poczekaj, aż jego szacowanie pozycji będzie używać GPS (symulatorowi potrzeba około 40 s po starcie).",
     "no_mission": "Nie uzbrojono: pojazd nie ma misji. Najpierw zapisz do niego plan w Plan.",

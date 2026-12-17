@@ -2981,6 +2981,7 @@
     "fw_armed": "Vozidlo je zbrojené. Před instalací firmwaru jej odzbrojte.",
     "armed": "Nelze, dokud je vozidlo zbrojené. Nejprve jej odzbrojte.",
     "view_only": "Pouze prohlížení: toto zařízení vozidlo nemění. Zeptejte se pilota.",
+    "drone_view_only": "Pouze sledování: majitel dronu tomuto počítači povolil jen sledovat, ne ovládat. Plný přístup může dát v UAVcast v části Pozemní stanice › Přímé spojení.",
     "not_armed": "Nezbrojeno, nic nebylo odesláno. Pro zbrojení a vzlet v jednom posunu použijte Zbrojit a vzlétnout.",
     "waiting_for_position": "Nezbrojeno: vozidlo zatím nemá GPS pozici, takže by misi odmítlo. Počkejte, až jeho odhad pozice použije GPS (simulátor potřebuje asi 40 s po startu).",
     "no_mission": "Nezbrojeno: vozidlo nemá misi. Nejprve zapište plán do něj v Plánu.",

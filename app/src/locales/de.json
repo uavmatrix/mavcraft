@@ -2920,6 +2920,7 @@
     "fw_armed": "Das Fahrzeug ist scharf. Entwaffne es, bevor du Firmware installierst.",
     "armed": "Nicht bei scharfem Fahrzeug. Entwaffne es zuerst.",
     "view_only": "Nur Ansicht: Dieses Gerät verändert das Fahrzeug nicht. Fragen Sie den Piloten.",
+    "drone_view_only": "Nur Ansicht: Der Besitzer der Drohne erlaubt diesem Computer nur zuzusehen, nicht zu steuern. Vollen Zugriff kann er in UAVcast unter Bodenstationen › Direktverbindung geben.",
     "not_armed": "Schalte das Fahrzeug zuerst scharf (Zum Scharfschalten schieben), dann hebe ab.",
     "waiting_for_position": "Nicht scharf: Das Fahrzeug hat noch keine GPS-Position, daher würde es die Mission ablehnen. Warten Sie, bis seine Positionsschätzung GPS verwendet (ein Simulator braucht etwa 40 s nach dem Start).",
     "no_mission": "Nicht scharf: Das Fahrzeug hat keine Mission gespeichert. Schreiben Sie zuerst den Plan unter Plan auf das Fahrzeug.",

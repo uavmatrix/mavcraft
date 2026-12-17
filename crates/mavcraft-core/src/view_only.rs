@@ -31,12 +31,29 @@ pub(crate) fn refused() -> mavlink::error::MessageWriteError {
     ))
 }
 
+/// Marker for a message not sent because the drone's owner gave this computer
+/// view-only access over the UAVcast direct link: the drone would drop it, so
+/// the caller hears why at once instead of waiting for an answer that never
+/// comes.
+pub(crate) const REFUSED_BY_DRONE: &str = "view only on the drone: refused to send";
+
+/// The write error `Gcs::tx` returns for a message to a view-only drone.
+pub(crate) fn refused_by_drone() -> mavlink::error::MessageWriteError {
+    mavlink::error::MessageWriteError::Io(std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        REFUSED_BY_DRONE,
+    ))
+}
+
 /// A write error as a core error: [`crate::Error::ViewOnly`] when view only
-/// refused it, otherwise an I/O error. Callers that retry (fleet commands,
-/// parameter writes) stop on it instead of sending once view only is off.
+/// refused it, [`crate::Error::DroneViewOnly`] when the drone's owner did,
+/// otherwise an I/O error. Callers that retry (fleet commands, parameter
+/// writes) stop on it instead of sending once view only is off.
 pub(crate) fn io_err(e: impl std::fmt::Display) -> crate::Error {
     let s = e.to_string();
-    if s.contains(REFUSED) {
+    if s.contains(REFUSED_BY_DRONE) {
+        crate::Error::DroneViewOnly
+    } else if s.contains(REFUSED) {
         crate::Error::ViewOnly
     } else if crate::gcs::vehicle_lock::is_wrong_vehicle(&s) {
         // A bound handle's message for another vehicle, stopped at the wire.
@@ -123,6 +140,10 @@ mod tests {
     #[test]
     fn a_refused_send_is_a_view_only_error() {
         assert!(matches!(io_err(refused()), crate::Error::ViewOnly));
+        assert!(matches!(
+            io_err(refused_by_drone()),
+            crate::Error::DroneViewOnly
+        ));
         let other = mavlink::error::MessageWriteError::Io(std::io::Error::other("broken pipe"));
         assert!(matches!(io_err(other), crate::Error::Io(_)));
     }

@@ -2920,6 +2920,7 @@
     "fw_armed": "Araç kilidi açık. Yazılım yüklemeden önce kilitleyin.",
     "armed": "Araç kilidi açıkken yapılamaz. Önce kilitleyin.",
     "view_only": "Yalnızca görüntüleme: bu cihaz aracı değiştirmez. Pilota sorun.",
+    "drone_view_only": "Yalnızca izleme: dronun sahibi bu bilgisayarın izlemesine izin veriyor, kontrol etmesine değil. Tam erişimi UAVcast'te Yer Kontrol İstasyonları › Doğrudan bağlantı altında verebilir.",
     "not_armed": "Önce aracın kilidini açın (kilidi açmak için kaydırın), sonra kalkış yapın.",
     "waiting_for_position": "Silahlı değil: araçın henüz GPS konumu yok, bu yüzden görevi reddeder. Konum tahmini GPS kullanana kadar bekleyin (simülatör başladıktan sonra yaklaşık 40 sn gerekir).",
     "no_mission": "Silahlı değil: araçta görev yok. Önce Plan'dan planı ona yazın.",

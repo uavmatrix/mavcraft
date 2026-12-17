@@ -2907,6 +2907,7 @@
     "fw_armed": "Kendaraan armed. Disarm sebelum memasang firmware.",
     "armed": "Tidak bisa saat kendaraan armed. Disarm dulu.",
     "view_only": "Hanya lihat: perangkat ini tidak mengubah kendaraan. Tanyakan kepada pilot.",
+    "drone_view_only": "Hanya lihat: pemilik drone mengizinkan komputer ini menonton, bukan mengendalikan. Pemilik dapat memberi akses penuh di UAVcast pada Stasiun Kendali Darat › Tautan langsung.",
     "not_armed": "Arm kendaraan dulu (geser untuk arm), baru takeoff.",
     "waiting_for_position": "Tidak di-arm: kendaraan belum memiliki posisi GPS, sehingga akan menolak misi. Tunggu sampai estimasi posisinya memakai GPS (simulator memerlukan sekitar 40 d setelah dimulai).",
     "no_mission": "Tidak di-arm: kendaraan tidak memiliki misi. Tulis rencana ke kendaraan di Rencana dulu.",

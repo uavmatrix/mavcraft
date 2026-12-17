@@ -2919,6 +2919,7 @@
     "fw_armed": "Farkosten är armerad. Avaktivera den innan du installerar firmware.",
     "armed": "Inte medan farkosten är armerad. Avaktivera den först.",
     "view_only": "Endast visning: den här enheten ändrar inte farkosten. Fråga piloten.",
+    "drone_view_only": "Endast visning: drönarens ägare låter den här datorn titta, inte styra. Ägaren kan ge full åtkomst i UAVcast under Markstationer › Direktlänk.",
     "not_armed": "Inte armerad, så inget skickades. Använd Arma och starta för att armera och starta i ett drag.",
     "waiting_for_position": "Inte armerad: farkosten har ingen GPS-position ännu, så den skulle vägra uppdraget. Vänta tills dess positionsuppskattning använder GPS (en simulator behöver ungefär 40 s efter start).",
     "no_mission": "Inte armerad: farkosten har inget uppdrag. Skriv planen till den i Plan först.",
