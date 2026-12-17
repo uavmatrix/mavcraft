@@ -23,3 +23,20 @@ export function homeItem(): MissionItem {
     z: t?.has_home && Number.isFinite(t.home_alt) ? t.home_alt : 0,
   };
 }
+
+/** The vehicle's home (above sea level), or null while it has none. */
+export function vehicleHome(): { lat: number; lon: number; alt: number } | null {
+  const t = live.t;
+  return t?.has_home ? { lat: t.home_lat, lon: t.home_lon, alt: Number.isFinite(t.home_alt) ? t.home_alt : 0 } : null;
+}
+
+/**
+ * The plan with a home row that has no spot yet (planned with no drone) filled
+ * in from the vehicle's home, the home the plan is flown from. What the home
+ * row shows, mission stats, Save and Write all use it, so they agree.
+ */
+export function withVehicleHome(items: MissionItem[], home = vehicleHome()): MissionItem[] {
+  const h = items[0];
+  if (!h || h.x !== 0 || h.y !== 0 || !home) return items;
+  return [{ ...h, x: home.lat, y: home.lon, z: home.alt }, ...items.slice(1)];
+}
