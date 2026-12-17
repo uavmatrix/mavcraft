@@ -180,3 +180,20 @@ export function setupPageGoto(page: SetupPage, fw: Firmware | null | undefined):
 
 /** Usable: the page itself opens. */
 export const pageUsable = (s: PageState) => s.kind === "ok" || s.kind === "off";
+
+/**
+ * The Setup shortcuts a vehicle drawer offers out of `pages`: the ones this
+ * vehicle can use. A page that points elsewhere on it (a heli's motor test →
+ * its rotor pages) gives way to that vehicle's own pages in its place.
+ * Without a vehicle (parameters not loaded) every page stays.
+ */
+export function shortcutPages(pages: readonly SetupPage[], ctx: SetupContext): SetupPage[] {
+  const out: SetupPage[] = [];
+  const add = (p: SetupPage) => !out.includes(p) && out.push(p);
+  for (const p of pages) {
+    const st = setupPageState(p, ctx);
+    if (st.kind !== "unavailable") add(p);
+    else if (st.why === "notOnHeli" && st.goto) for (const h of HELI_PAGES) if (setupPageState(h, ctx).kind === "ok") add(h);
+  }
+  return out;
+}
