@@ -1732,7 +1732,8 @@
       "qStep3": "Desligue a chave de segurança e arme. O acelerador agora comanda todos os motores de sustentação.",
       "qStep4": "Leve o acelerador ao máximo, depois conecte a bateria e aguarde os ESCs apitarem.",
       "qStep5": "Abaixe o acelerador até zero e desarme. Os ESCs apitam para indicar que a faixa foi armazenada.",
-      "qStep6": "Defina Q_ESC_CAL de volta para 0 (ele também é redefinido na próxima inicialização)."
+      "qStep6": "Defina Q_ESC_CAL de volta para 0 (ele também é redefinido na próxima inicialização).",
+      "manual": "Este firmware não tem ajuste de calibração de ESC. Calibre cada ESC como diz o manual dele: ligue o cabo de sinal diretamente ao canal de acelerador do receptor, calibre com o manche de acelerador do rádio e depois volte a ligá-lo ao piloto automático."
     },
     "frame": {
       "front": "Frente",

@@ -1763,7 +1763,8 @@
       "qStep3": "Wyłącz przełącznik bezpieczeństwa i uzbrój. Drążek przepustnicy steruje teraz każdym silnikiem nośnym.",
       "qStep4": "Przesuń drążek przepustnicy na maksimum, następnie podłącz akumulator i poczekaj, aż regulatory wydadzą sygnał dźwiękowy.",
       "qStep5": "Opuść drążek przepustnicy do zera i rozbrój. Regulatory wydadzą sygnał dźwiękowy, potwierdzając zapisanie zakresu.",
-      "qStep6": "Ustaw Q_ESC_CAL z powrotem na 0 (zeruje się też przy następnym starcie)."
+      "qStep6": "Ustaw Q_ESC_CAL z powrotem na 0 (zeruje się też przy następnym starcie).",
+      "manual": "Ten firmware nie ma ustawienia kalibracji ESC. Skalibruj każdy ESC zgodnie z jego instrukcją: podłącz przewód sygnałowy bezpośrednio do kanału przepustnicy odbiornika, skalibruj drążkiem przepustnicy na aparaturze, a potem podłącz go z powrotem do autopilota."
     },
     "frame": {
       "front": "Przód",

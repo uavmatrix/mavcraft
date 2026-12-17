@@ -1762,7 +1762,8 @@
       "qStep3": "Vypněte bezpečnostní spínač a vyzbrojte. Plynová páka nyní řídí všechny motory zdvihu.",
       "qStep4": "Přesuňte plynovou páku na maximum, pak připojte baterii a počkejte, až ESC pípnou.",
       "qStep5": "Snižte plynovou páku na nulu a odzbrojte. ESC pípnou, čímž potvrdí uložení rozsahu.",
-      "qStep6": "Nastavte Q_ESC_CAL zpět na 0 (také se resetuje při dalším startu)."
+      "qStep6": "Nastavte Q_ESC_CAL zpět na 0 (také se resetuje při dalším startu).",
+      "manual": "Tento firmware nemá nastavení kalibrace ESC. Kalibrujte každý ESC podle jeho návodu: zapojte jeho signálový kabel přímo do kanálu plynu přijímače, kalibrujte páčkou plynu na vysílačce a pak ho zapojte zpět do autopilota."
     },
     "frame": {
       "front": "Přední",

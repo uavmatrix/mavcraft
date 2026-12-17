@@ -1701,7 +1701,8 @@
       "qStep3": "Sicherheitsschalter ausschalten und scharfschalten. Der Gashebel steuert jetzt jeden Hubmotor.",
       "qStep4": "Gashebel auf Maximum stellen, dann den Akku anschließen und warten, bis die Regler piepen.",
       "qStep5": "Gashebel auf null zurücknehmen und entschärfen. Die Regler piepen, um zu bestätigen, dass der Bereich gespeichert ist.",
-      "qStep6": "Q_ESC_CAL wieder auf 0 setzen (es wird auch beim nächsten Start zurückgesetzt)."
+      "qStep6": "Q_ESC_CAL wieder auf 0 setzen (es wird auch beim nächsten Start zurückgesetzt).",
+      "manual": "Diese Firmware hat keine Einstellung für die ESC-Kalibrierung. Kalibriere jeden ESC so, wie seine Anleitung es beschreibt: Signalkabel direkt in den Gaskanal des Empfängers stecken, mit dem Gashebel des Senders kalibrieren, dann wieder in den Autopiloten stecken."
     },
     "frame": {
       "front": "Vorne",

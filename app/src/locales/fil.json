@@ -1701,7 +1701,8 @@
       "qStep3": "I-off ang safety switch at mag-arm. Ang throttle stick na ang magpapatakbo sa bawat lift motor.",
       "qStep4": "Itulak ang throttle stick sa maximum, saka ikonekta ang baterya at hintayin na mag-beep ang mga ESC.",
       "qStep5": "Ibaba ang throttle stick sa zero at mag-disarm. Magbi-beep ang mga ESC para sabihin na nai-save ang saklaw.",
-      "qStep6": "Itakda ulit ang Q_ESC_CAL sa 0 (bumabalik din ito sa 0 sa susunod na boot)."
+      "qStep6": "Itakda ulit ang Q_ESC_CAL sa 0 (bumabalik din ito sa 0 sa susunod na boot).",
+      "manual": "Walang setting para sa ESC calibration ang firmware na ito. I-calibrate ang bawat ESC ayon sa manual nito: isaksak ang signal lead nito diretso sa throttle channel ng receiver, mag-calibrate gamit ang throttle stick ng transmitter, saka ibalik ito sa autopilot."
     },
     "frame": {
       "front": "Harap",

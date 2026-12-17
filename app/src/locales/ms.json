@@ -1688,7 +1688,8 @@
       "qStep3": "Matikan suis keselamatan dan bersenjatakan. Tongkat throttle kini memacu setiap motor angkat.",
       "qStep4": "Gerakkan tongkat throttle ke maksimum, kemudian sambungkan bateri dan tunggu ESC berbunyi bip.",
       "qStep5": "Turunkan tongkat throttle ke sifar dan nyahsenjata. ESC berbunyi bip untuk menyatakan julat telah disimpan.",
-      "qStep6": "Tetapkan Q_ESC_CAL kembali kepada 0 (ia juga ditetapkan semula pada but seterusnya)."
+      "qStep6": "Tetapkan Q_ESC_CAL kembali kepada 0 (ia juga ditetapkan semula pada but seterusnya).",
+      "manual": "Perisian tegar ini tiada tetapan penentukuran ESC. Tentukur setiap ESC seperti dalam manualnya: palamkan wayar isyaratnya terus ke saluran pendikit penerima, tentukur dengan batang pendikit pemancar, kemudian palamkan semula ke autopilot."
     },
     "frame": {
       "front": "Depan",

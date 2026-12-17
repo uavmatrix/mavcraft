@@ -1700,7 +1700,8 @@
       "qStep3": "Stäng av säkerhetsknappen och armera. Gasspaken driver nu varje lyftmotor.",
       "qStep4": "Flytta gasspaken till maximum, anslut sedan batteriet och vänta på att ESC:erna piper.",
       "qStep5": "Sänk gasspaken till noll och avarmera. ESC:erna piper för att säga att intervallet är sparat.",
-      "qStep6": "Sätt Q_ESC_CAL tillbaka till 0 (den nollställs också vid nästa start)."
+      "qStep6": "Sätt Q_ESC_CAL tillbaka till 0 (den nollställs också vid nästa start).",
+      "manual": "Den här firmwaren har ingen inställning för ESC-kalibrering. Kalibrera varje ESC som dess manual beskriver: koppla signalkabeln direkt till mottagarens gaskanal, kalibrera med sändarens gasspak och koppla sedan tillbaka den till autopiloten."
     },
     "frame": {
       "front": "Fram",

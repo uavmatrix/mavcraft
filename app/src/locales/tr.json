@@ -1701,7 +1701,8 @@
       "qStep3": "Güvenlik anahtarını kapatın ve silahlayın. Gaz kolu artık her kaldırma motorunu sürer.",
       "qStep4": "Gaz kolunu maksimuma getirin, sonra bataryayı bağlayın ve ESC'lerin bip sesini bekleyin.",
       "qStep5": "Gaz kolunu sıfıra indirin ve silahsızlandırın. Aralık kaydedildiğinde ESC'ler bip sesi çıkarır.",
-      "qStep6": "Q_ESC_CAL değerini 0'a geri alın (bir sonraki açılışta da sıfırlanır)."
+      "qStep6": "Q_ESC_CAL değerini 0'a geri alın (bir sonraki açılışta da sıfırlanır).",
+      "manual": "Bu yazılımda ESC kalibrasyon ayarı yok. Her ESC'yi kılavuzunda yazdığı gibi kalibre edin: sinyal kablosunu doğrudan alıcının gaz kanalına takın, kumandanın gaz çubuğuyla kalibre edin, sonra yeniden otopilota takın."
     },
     "frame": {
       "front": "Ön",

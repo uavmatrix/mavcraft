@@ -1688,7 +1688,8 @@
       "qStep3": "Tắt công tắc an toàn và arm. Cần ga lúc này điều khiển mọi động cơ nâng.",
       "qStep4": "Đưa cần ga lên tối đa, rồi cắm pin và chờ ESC kêu bíp.",
       "qStep5": "Hạ cần ga về 0 và disarm. ESC kêu bíp để báo dải đã được lưu.",
-      "qStep6": "Đặt Q_ESC_CAL về 0 (nó cũng tự đặt lại khi khởi động lần sau)."
+      "qStep6": "Đặt Q_ESC_CAL về 0 (nó cũng tự đặt lại khi khởi động lần sau).",
+      "manual": "Firmware này không có thiết lập hiệu chuẩn ESC. Hiệu chuẩn từng ESC theo hướng dẫn của nó: cắm dây tín hiệu thẳng vào kênh ga của bộ thu, hiệu chuẩn bằng cần ga của tay điều khiển, rồi cắm lại vào autopilot."
     },
     "frame": {
       "front": "Phía trước",

@@ -1732,7 +1732,8 @@
       "qStep3": "Désactivez l'interrupteur de sécurité et armez. La manette des gaz commande maintenant chaque moteur de sustentation.",
       "qStep4": "Poussez la manette des gaz au maximum, puis branchez la batterie et attendez que les ESC émettent des bips.",
       "qStep5": "Ramenez la manette des gaz à zéro et désarmez. Les ESC émettent des bips pour indiquer que la plage est enregistrée.",
-      "qStep6": "Remettez Q_ESC_CAL à 0 (il revient aussi à 0 au prochain démarrage)."
+      "qStep6": "Remettez Q_ESC_CAL à 0 (il revient aussi à 0 au prochain démarrage).",
+      "manual": "Ce firmware n'a pas de réglage d'étalonnage des ESC. Étalonnez chaque ESC comme l'indique son manuel : branchez son câble de signal directement sur la voie des gaz du récepteur, étalonnez avec le manche des gaz de l'émetteur, puis rebranchez-le sur l'autopilote."
     },
     "frame": {
       "front": "Avant",

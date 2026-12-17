@@ -1688,7 +1688,8 @@
       "qStep3": "Matikan saklar pengaman dan arm. Tuas throttle sekarang menggerakkan setiap motor pengangkat.",
       "qStep4": "Dorong tuas throttle ke maksimum, lalu sambungkan baterai dan tunggu ESC berbunyi bip.",
       "qStep5": "Turunkan tuas throttle ke nol dan disarm. ESC berbunyi bip untuk menandakan rentang sudah tersimpan.",
-      "qStep6": "Atur Q_ESC_CAL kembali ke 0 (juga akan kembali saat boot berikutnya)."
+      "qStep6": "Atur Q_ESC_CAL kembali ke 0 (juga akan kembali saat boot berikutnya).",
+      "manual": "Firmware ini tidak punya pengaturan kalibrasi ESC. Kalibrasi tiap ESC sesuai manualnya: colokkan kabel sinyalnya langsung ke kanal throttle receiver, kalibrasi dengan stik throttle transmitter, lalu colokkan kembali ke autopilot."
     },
     "frame": {
       "front": "Depan",

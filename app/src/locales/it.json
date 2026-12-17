@@ -1732,7 +1732,8 @@
       "qStep3": "Disattiva l'interruttore di sicurezza e arma. Lo stick del gas ora comanda ogni motore di sollevamento.",
       "qStep4": "Porta lo stick del gas al massimo, poi collega la batteria e attendi che gli ESC emettano un bip.",
       "qStep5": "Riporta lo stick del gas a zero e disarma. Gli ESC emettono un bip per confermare che l'intervallo è memorizzato.",
-      "qStep6": "Riporta Q_ESC_CAL a 0 (torna a 0 anche al riavvio successivo)."
+      "qStep6": "Riporta Q_ESC_CAL a 0 (torna a 0 anche al riavvio successivo).",
+      "manual": "Questo firmware non ha un'impostazione per la calibrazione degli ESC. Calibra ogni ESC come indica il suo manuale: collega il cavo di segnale direttamente al canale motore della ricevente, calibra con lo stick motore della radio, poi ricollegalo all'autopilota."
     },
     "frame": {
       "front": "Anteriore",
