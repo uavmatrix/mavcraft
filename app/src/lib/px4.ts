@@ -43,6 +43,8 @@ export interface Airframe {
   class: string;
   /** [x forward, y right, ccw] per rotor, in PX4 rotor order. */
   rotors?: [number, number, number][];
+  /** A simulator airframe (SITL, SIH, Gazebo): named when a vehicle runs one, never offered in the picker. */
+  sim?: number;
 }
 
 /** Where the parameter metadata comes from: the vehicle's own file or the copy bundled with the app. */
@@ -244,7 +246,7 @@ export function airframeClassOf(cls: string, vtol: string | undefined): string |
 export function airframeGroups(list: Airframe[]): [string, Airframe[]][] {
   const order = ["Copter", "Plane", "VTOL", "Rover", "Underwater Robot", "Airship", "Autogyro", "Balloon", "Spacecraft"];
   const m = new Map<string, Airframe[]>();
-  for (const a of list) m.set(a.class, [...(m.get(a.class) ?? []), a]);
+  for (const a of list) if (!a.sim) m.set(a.class, [...(m.get(a.class) ?? []), a]);
   for (const v of m.values()) v.sort((a, b) => a.id - b.id);
   return [...m.entries()].sort((a, b) => {
     const ia = order.indexOf(a[0]);
@@ -462,6 +464,33 @@ export function startPx4CalBridge() {
       if (st.cal.status === "running" || st.cal.status === "starting") st.set({ ...st.cal, status: "failed", note: "" });
     }
   });
+}
+
+/** How long the vehicle has to say "[cal] calibration started" once it accepted the command. */
+export const PX4_CAL_START_MS = 5000;
+let attempts = 0;
+
+/** A new calibration attempt, taken before its command is sent: watches of
+ *  older attempts stop counting from here, even while this command waits for
+ *  its answer. */
+export function newPx4CalAttempt(): number {
+  return ++attempts;
+}
+
+/**
+ * After attempt `attempt`'s command was accepted: if the vehicle hasn't said it
+ * started within `ms`, put the screen back to idle and call `onNoStart`.
+ * Covers every kind (sides, quick ones, ESC, airspeed), whichever page is open.
+ * Does nothing once a newer attempt has begun.
+ */
+export function watchPx4CalStart(attempt: number, onNoStart: () => void, ms = PX4_CAL_START_MS) {
+  setTimeout(() => {
+    if (attempt !== attempts) return;
+    const st = usePx4Cal.getState();
+    if (st.cal.status !== "starting") return;
+    st.set({ ...PX4_CAL_IDLE });
+    onNoStart();
+  }, ms);
 }
 
 /** Whether a calibration of any kind is running on the vehicle. */

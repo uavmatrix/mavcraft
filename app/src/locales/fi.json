@@ -35,6 +35,8 @@
       "hud": "Näytä tai piilota HUD",
       "swap": "Vaihda kartta ja video",
       "fullscreen": "Koko näyttö päälle tai pois",
+      "popFullscreen": "Erillinen ikkuna: koko näyttö päälle tai pois",
+      "popLeave": "Erillinen ikkuna: poistu koko näytöstä",
       "palette": "Komentovalikko",
       "views": "Vaihda näkymiä",
       "close": "Sulje laatikko",
@@ -1613,7 +1615,9 @@
         "throttle": "Kaasu",
         "yaw": "Yaw",
         "mode": "Tila"
-      }
+      },
+      "px4NotCalibrated": "PX4 ei käytä radiota ennen kuin se on kalibroitu täällä.",
+      "px4NoSticks": "PX4 ei käytä radiota ennen kuin vähintään yhdellä sauvalla on kanava. Valitse ne alta."
     },
     "motors": {
       "title": "Moottoritesti",
@@ -2918,6 +2922,7 @@
     "fw_armed": "Kulkuneuvo on lukitsematon. Lukitse se ennen laiteohjelmiston asentamista.",
     "armed": "Ei kulkuneuvon ollessa lukitsematon. Lukitse se ensin.",
     "view_only": "Vain katselu: tämä laite ei muuta ajoneuvoa. Kysy lentäjältä.",
+    "drone_view_only": "Vain katselu: dronen omistaja sallii tämän tietokoneen vain seurata, ei ohjata. Täyden pääsyn voi antaa UAVcastissa kohdassa Maa-asemat › Suora yhteys.",
     "not_armed": "Armaa kulkuneuvo ensin (liu’uta armataksesi), sitten nosta ilmaan.",
     "waiting_for_position": "Ei aseistettu: ajoneuvolla ei ole vielä GPS-sijaintia, joten se hylkäisi tehtävän. Odota, kunnes sen sijaintiarvio käyttää GPS:ää (simulaattori tarvitsee noin 40 s käynnistyksen jälkeen).",
     "no_mission": "Ei aseistettu: ajoneuvolla ei ole tehtävää. Kirjoita siihen suunnitelma ensin kohdassa Suunnittelu.",
@@ -3323,6 +3328,8 @@
       "status": "Tila",
       "saved": "Tallennettu",
       "failed": "Epäonnistui",
+      "empty": "Tyhjä",
+      "emptyHelp": "Alus listaa tämän lokin, mutta siinä ei ole vielä tietoja, joten ladattavaa ei ole.",
       "summary_one": "{{count}} loki · {{size}}",
       "summary_other": "{{count}} lokia · {{size}}",
       "erase": "Poista kaikki",
@@ -3718,7 +3725,8 @@
       "done": "Asennettu {{what}}. Kortti käynnistyi uudelleen ArduPilotiin; yhdistä siihen USB:n kautta.",
       "doneBootloader": "ArduPilotin käynnistysohjelma on kortilla. Etsitään sitä nyt laiteohjelmiston asentamiseksi.",
       "failHelp": "Mitään ei menetetty: aseta kortti uudelleen DFU-tilaan (pidä BOOT pohjassa kytkiessäsi) ja paina Asenna.",
-      "inavHelp": "INAVin omat julkaisuversiot, yksi kullekin kortin kohteelle, osoitteesta github.com/iNavFlight/inav. Kytketyn kortin kohde on täytetty. Varmuuskopioi sen asetukset INAV Configuratorissa ensin (CLI: diff all): uusi versio voi nollata ne.",
+      "inavHelp": "INAVin omat julkaisuversiot, yksi kullekin kortin kohteelle, osoitteesta github.com/iNavFlight/inav. Varmuuskopioi sen asetukset INAV Configuratorissa ensin (CLI: diff all): uusi versio voi nollata ne.",
+      "inavHelpBoard": "INAVin omat julkaisuversiot, yksi kullekin kortin kohteelle, osoitteesta github.com/iNavFlight/inav. Kytketyn kortin kohde on täytetty. Varmuuskopioi sen asetukset INAV Configuratorissa ensin (CLI: diff all): uusi versio voi nollata ne.",
       "mspBoard": "Yhdistetty: {{fw}} {{version}}, kohde {{target}}",
       "mspRestartHelp": "Käynnistää kortin uudelleen DFU-tilaan sen yhteyden kautta, joten BOOT-painiketta ei tarvitse pitää pohjassa. Yhteys päättyy; kortti palaa DFU-laitteena.",
       "mspRestart": "Käynnistä uudelleen DFU-tilaan",

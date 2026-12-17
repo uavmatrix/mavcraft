@@ -244,7 +244,8 @@ export function FleetMissionPanel() {
         {changed && <p className="text-warn leading-snug">{t("fleetMission.changed")}</p>}
 
         {partial && !changed && <p className="text-warn leading-snug">{t("fleetMission.partial")}</p>}
-        {ready.length > 0 && !changed && (
+        {/* Once they fly, starting again would take off and restart every mission: Stop all is the control then. */}
+        {ready.length > 0 && !changed && !anyArmed && (
           <SlideToConfirm
             label={t("fleetMission.slideStart", { count: ready.length })}
             releaseLabel={t("fleetMission.releaseStart")}

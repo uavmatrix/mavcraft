@@ -1,7 +1,7 @@
 // Runs the alert rules on live telemetry in the main window: speaks, beeps
 // and shows toasts. Quiet while a log is replayed.
 import i18n from "../i18n";
-import { evaluate, initialState, isUnitVar, useAlerts, type Alert } from "./alerts";
+import { evaluate, initialState, isUnitVar, stateForVehicle, useAlerts, type Alert, type AlertState } from "./alerts";
 import { useLogs } from "./logs";
 import { beep, say } from "./speech";
 import { useApp } from "./store";
@@ -47,24 +47,34 @@ export function startAlerts() {
   if (started) return;
   started = true;
   let state = initialState();
+  const states = new Map<number, AlertState>();
   let lastSys = 0;
   // "This flight" silences end when their vehicle disarms, whichever vehicle is active.
   dropFlightSilences();
   let armed = new Map<number, boolean>();
   useFleet.subscribe((f, prev) => {
-    if (f.vehicles !== prev.vehicles) armed = noteArmed(armed, f.vehicles);
+    if (f.vehicles !== prev.vehicles) {
+      armed = noteArmed(armed, f.vehicles);
+      // A drone that left (closed, forgotten, every link closed) starts
+      // afresh if it or another drone with its id comes back.
+      const here = new Set(f.vehicles.map((v) => v.sysid));
+      for (const id of [...states.keys()]) if (!here.has(id)) states.delete(id);
+      if (!here.has(lastSys)) lastSys = 0;
+    }
   });
   useApp.subscribe((s, prev) => {
     if (useLogs.getState().replay) return;
     const p = useAlerts.getState();
-    // a new vehicle starts from scratch
-    if (s.t && s.t.sysid !== lastSys) {
+    // Another drone became active: its own state, so alerts already given
+    // for it (battery low) aren't repeated on every switch back to it.
+    // (Id 0: telemetry not yet named for a drone; nothing to say.)
+    if (s.t && s.t.sysid && s.t.sysid !== lastSys) {
       lastSys = s.t.sysid;
-      state = initialState();
+      state = stateForVehicle(states, s.t.sysid);
     }
     // Disarmed: "this flight" silences end.
     if (prev.t?.armed && s.t && !s.t.armed && s.t.sysid === prev.t.sysid) endFlight(s.t.sysid);
-    if (s.t && s.t !== prev.t) for (const a of evaluate(state, s.t, p, performance.now())) emit(a);
+    if (s.t && s.t.sysid && s.t !== prev.t) for (const a of evaluate(state, s.t, p, performance.now())) emit(a);
     // link to the vehicle lost and back
     // A lost vehicle that was then closed or forgotten (vehicleSeen goes false
     // with it) didn't come back: say nothing.

@@ -35,6 +35,8 @@
       "hud": "Przełącz HUD",
       "swap": "Zamień mapę i wideo",
       "fullscreen": "Włącz lub wyłącz pełny ekran",
+      "popFullscreen": "Osobne okno: pełny ekran włącz lub wyłącz",
+      "popLeave": "Osobne okno: wyjdź z pełnego ekranu",
       "palette": "Paleta poleceń",
       "views": "Przełączaj widoki",
       "close": "Zamknij panel",
@@ -1669,7 +1671,9 @@
         "throttle": "Przepustnica",
         "yaw": "Yaw",
         "mode": "Tryb"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignoruje aparaturę, dopóki nie zostanie tu skalibrowana.",
+      "px4NoSticks": "PX4 ignoruje aparaturę, dopóki co najmniej jeden drążek nie ma kanału. Wybierz je poniżej."
     },
     "motors": {
       "title": "Test silników",
@@ -2980,6 +2984,7 @@
     "fw_armed": "Pojazd jest uzbrojony. Przed instalacją oprogramowania rozbrój go.",
     "armed": "Niedostępne, gdy pojazd jest uzbrojony. Najpierw go rozbrój.",
     "view_only": "Tylko podgląd: to urządzenie nie zmienia pojazdu. Zapytaj pilota.",
+    "drone_view_only": "Tylko podgląd: właściciel drona pozwala temu komputerowi oglądać, a nie sterować. Pełny dostęp może nadać w UAVcast w sekcji Stacje naziemne › Połączenie bezpośrednie.",
     "not_armed": "Najpierw uzbrój pojazd (przesuń, aby uzbroić), a potem wystartuj.",
     "waiting_for_position": "Nie uzbrojono: pojazd nie ma jeszcze pozycji GPS, więc odrzuciłby misję. Poczekaj, aż jego szacowanie pozycji będzie używać GPS (symulatorowi potrzeba około 40 s po starcie).",
     "no_mission": "Nie uzbrojono: pojazd nie ma misji. Najpierw zapisz do niego plan w Plan.",
@@ -3387,6 +3392,8 @@
       "status": "Status",
       "saved": "Zapisano",
       "failed": "Błąd",
+      "empty": "Pusty",
+      "emptyHelp": "Pojazd wyświetla ten log, ale nie zawiera on jeszcze danych, więc nie ma czego pobrać.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_few": "{{count}} logi · {{size}}",
       "summary_many": "{{count}} logów · {{size}}",
@@ -3788,7 +3795,8 @@
       "done": "Zainstalowano {{what}}. Płytka uruchomiła się w ArduPilot; połącz się z nią przez USB.",
       "doneBootloader": "Bootloader ArduPilot jest na płytce. Szukam jej teraz, aby zainstalować firmware.",
       "failHelp": "Nic nie zginęło: ponownie ustaw płytkę w trybie DFU (przytrzymaj BOOT podczas podłączania) i naciśnij Zainstaluj.",
-      "inavHelp": "Oficjalne wydania INAV, po jednym na cel płytki, z github.com/iNavFlight/inav. Cel podłączonej płytki jest wypełniony. Najpierw wykonaj kopię zapasową jej ustawień w INAV Configurator (CLI: diff all): nowa wersja może je zresetować.",
+      "inavHelp": "Oficjalne wydania INAV, po jednym na cel płytki, z github.com/iNavFlight/inav. Najpierw wykonaj kopię zapasową jej ustawień w INAV Configurator (CLI: diff all): nowa wersja może je zresetować.",
+      "inavHelpBoard": "Oficjalne wydania INAV, po jednym na cel płytki, z github.com/iNavFlight/inav. Cel podłączonej płytki jest wypełniony. Najpierw wykonaj kopię zapasową jej ustawień w INAV Configurator (CLI: diff all): nowa wersja może je zresetować.",
       "mspBoard": "Podłączono: {{fw}} {{version}}, cel {{target}}",
       "mspRestartHelp": "Restartuje płytkę w tryb DFU przez jej łącze, więc nie trzeba przytrzymywać BOOT. Łącze się kończy; płytka wraca jako urządzenie DFU.",
       "mspRestart": "Uruchom ponownie w trybie DFU",

@@ -35,6 +35,8 @@
       "hud": "Slå HUD til eller fra",
       "swap": "Byt kort og video",
       "fullscreen": "Fuld skærm til eller fra",
+      "popFullscreen": "Separat vindue: fuld skærm til eller fra",
+      "popLeave": "Separat vindue: forlad fuld skærm",
       "palette": "Kommandopalet",
       "views": "Skift visning",
       "close": "Luk panelet",
@@ -1612,7 +1614,9 @@
         "throttle": "Gas",
         "yaw": "Giro",
         "mode": "Tilstand"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignorerer radioen, indtil den er kalibreret her.",
+      "px4NoSticks": "PX4 ignorerer radioen, indtil mindst én pind har en kanal. Vælg dem nedenfor."
     },
     "motors": {
       "title": "Motortest",
@@ -2917,6 +2921,7 @@
     "fw_armed": "Fartøjet er armeret. Afarm det, før firmware installeres.",
     "armed": "Ikke mens fartøjet er armeret. Afarm det først.",
     "view_only": "Kun visning: denne enhed ændrer ikke fartøjet. Spørg piloten.",
+    "drone_view_only": "Kun visning: dronens ejer lader denne computer se med, ikke styre. Ejeren kan give fuld adgang i UAVcast under Jordkontrolstationer › Direkte forbindelse.",
     "not_armed": "Ikke armeret, så intet blev sendt. Brug Arm og start for at armere og starte i ét skub.",
     "waiting_for_position": "Ikke armeret: fartøjet har endnu ingen GPS-position, så det ville afvise missionen. Vent, til dets positionsestimat bruger GPS (en simulator skal bruge ca. 40 s efter start).",
     "no_mission": "Ikke armeret: fartøjet har ingen mission. Skriv planen til det i Plan først.",
@@ -3322,6 +3327,8 @@
       "status": "Status",
       "saved": "Gemt",
       "failed": "Mislykkedes",
+      "empty": "Tom",
+      "emptyHelp": "Fartøjet viser denne log, men den indeholder endnu ingen data, så der er intet at hente.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} logs · {{size}}",
       "erase": "Slet alle",
@@ -3717,7 +3724,8 @@
       "done": "Installerede {{what}}. Controlleren genstartede i ArduPilot; forbind til den over USB.",
       "doneBootloader": "ArduPilot-bootloaderen er på controlleren. Leder efter den nu for at installere firmwaren.",
       "failHelp": "Intet er tabt: sæt controlleren i DFU-tilstand igen (hold BOOT nede, mens du sætter den i), og tryk på Installer.",
-      "inavHelp": "INAVs egne udgivelsesbuilds, én pr. controllermål, fra github.com/iNavFlight/inav. Den tilsluttede controllers mål er udfyldt. Tag en sikkerhedskopi af dens indstillinger i INAV Configurator først (CLI: diff all): en ny version kan nulstille dem.",
+      "inavHelp": "INAVs egne udgivelsesbuilds, én pr. controllermål, fra github.com/iNavFlight/inav. Tag en sikkerhedskopi af dens indstillinger i INAV Configurator først (CLI: diff all): en ny version kan nulstille dem.",
+      "inavHelpBoard": "INAVs egne udgivelsesbuilds, én pr. controllermål, fra github.com/iNavFlight/inav. Den tilsluttede controllers mål er udfyldt. Tag en sikkerhedskopi af dens indstillinger i INAV Configurator først (CLI: diff all): en ny version kan nulstille dem.",
       "mspBoard": "Tilsluttet: {{fw}} {{version}}, mål {{target}}",
       "mspRestartHelp": "Genstarter controlleren i DFU-tilstand over dens link, så du ikke skal holde BOOT. Linket afbrydes; controlleren kommer tilbage som en DFU-enhed.",
       "mspRestart": "Genstart i DFU-tilstand",

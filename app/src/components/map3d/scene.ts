@@ -374,6 +374,7 @@ export class Scene3D {
       this.heightRev++;
       this.trailPts = [];
       this.trailLast = null;
+      this.syncHome();
     }
     let problem: SourceProblem = null;
     if (s.cesiumKey) Ion.defaultAccessToken = s.cesiumKey;
@@ -512,7 +513,30 @@ export class Scene3D {
     }
     this.mission = { items, legs, selected, minClearance, tops, editingDelivery };
     this.profile = profile;
+    const h = items[0];
+    this.planHome = h && (h.x !== 0 || h.y !== 0) ? { lat: h.x, lon: h.y, alt: h.z } : null;
     this.redrawMission();
+    this.syncHome();
+  }
+
+  private planHome: { lat: number; lon: number; alt: number } | null = null;
+  private vehHome: { lat: number; lon: number; alt: number } | null = null;
+  private homeKey = "";
+  /**
+   * One home pin, as on the 2D maps (lib/mapSpot.ts homeSpot): Fly shows the
+   * vehicle's home; Plan the plan's own home row, else the vehicle's. The
+   * plan's home sits on the ground (its row's height above sea level until the
+   * terrain under it is known).
+   */
+  private syncHome() {
+    const plan = this.opts.editable ? this.planHome : null;
+    const at = plan ? { lat: plan.lat, lon: plan.lon, alt: this.profile?.homeGround ?? plan.alt } : this.vehHome;
+    const key = at ? `${at.lat},${at.lon},${at.alt},${this.heightRev}` : "";
+    if (key === this.homeKey) return;
+    this.homeKey = key;
+    if (at) this.home.position = this.pos(at.lat, at.lon, at.alt);
+    this.home.show = !!at;
+    this.widget.scene.requestRender();
   }
 
   private mission: {
@@ -603,13 +627,6 @@ export class Scene3D {
       });
       flush();
       flushBad();
-      // Home, on the ground (the Fly view moves it with the vehicle's home).
-      const h0 = p.vertices[0];
-      if (h0?.seq === 0 && p.homeGround !== null && this.opts.editable) {
-        this.missionEntities.push(
-          ents.add({ position: this.pos(h0.lat, h0.lon, p.homeGround), billboard: { image: homePin(), width: 26, height: 26, disableDepthTestDistance: Number.POSITIVE_INFINITY } }),
-        );
-      }
       // Pins and stems.
       for (const v of p.vertices) {
         if (v.seq === 0 || v.amsl === null) continue;
@@ -808,12 +825,9 @@ export class Scene3D {
         if (this.trailPts.length > 4000) this.trailPts.splice(0, 500);
         this.trail.positions = this.trailPts;
       }
-      // Plan draws the plan's own home pin (its first row) instead: one home, as on the 2D Plan map.
-      if (t.has_home && !this.opts.editable) {
-        this.home.position = this.pos(t.home_lat, t.home_lon, t.home_alt);
-        this.home.show = true;
-      }
     }
+    this.vehHome = t.has_home ? { lat: t.home_lat, lon: t.home_lon, alt: t.home_alt } : null;
+    this.syncHome();
     if (!this.vehicle.show && this.camera !== "pilot" && !this.opts.fpv) this.vehicle.show = true;
     // No tag when the "Vehicle label" setting hides labels (an empty tag would still draw its plate).
     const tagShown = this.vehicle.show && tag !== "";
