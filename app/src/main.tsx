@@ -28,6 +28,7 @@ import { serveMapWindow } from "./lib/mapWindow";
 import { POPOUT, WINDOW } from "./lib/popout";
 import { startLoiterBridge } from "./lib/loiterRadius";
 import { pageWindowTitle, parsePageKey } from "./lib/pageWindows";
+import { windowTitle } from "./lib/windowTitle";
 import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
 import { startSubWatch } from "./lib/sub";
@@ -46,7 +47,9 @@ const MAP = WINDOW.kind === "map";
 const PAGE = WINDOW.kind === "page" ? parsePageKey(WINDOW.page) : null;
 
 const oneSender = videoUrl ? senderOf(videoUrl) : null;
-document.title = PAGE ? pageWindowTitle(PAGE) : oneSender ? i18n.t("video.senders.named", oneSender) : videoUrl ?? (HUD ? i18n.t("video.hudWindow") : MAP ? i18n.t("map.window.title") : BOARD ? i18n.t("gadget.board") : branding.windowTitle);
+// Pop-outs: what the window shows, then the app ("Map · <app>"), like the titles they open with.
+const popTitle = oneSender ? i18n.t("video.senders.named", oneSender) : (videoUrl ?? (HUD ? i18n.t("video.hudWindow") : MAP ? i18n.t("map.window.title") : BOARD ? i18n.t("gadget.board") : null));
+document.title = PAGE ? pageWindowTitle(PAGE) : popTitle ? windowTitle(popTitle) : branding.windowTitle;
 // The main window opens on the view and drawer it was closed with.
 if (!POPOUT) {
   startLayout();
