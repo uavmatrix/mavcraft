@@ -183,8 +183,13 @@ def airframes(src):
     seen = {a["id"] for a in out}
     class_of_type = {a["type"]: a["class"] for a in out if a["type"]}
     for a in sim_airframes(src):
-        if a["class"] == "Simulation":
-            a["class"] = class_of_type.get(a["type"]) or ("Rover" if "Boat" in a["name"] else "Simulation")
+        # A type real airframes share (Autogyro, Free-Flyer...) says the class
+        # better than the defaults file a simulator airframe starts from (TF-G1
+        # starts from the fixed-wing defaults but is an autogyro).
+        if a["type"] in class_of_type:
+            a["class"] = class_of_type[a["type"]]
+        elif a["class"] == "Simulation":
+            a["class"] = "Rover" if "Boat" in a["name"] else "Simulation"
         if a["id"] not in seen:
             seen.add(a["id"])
             out.append(a)
