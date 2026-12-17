@@ -651,7 +651,8 @@
     },
     "noGpsAtOrigin": "Ei GPS:ää · EKF-origossa",
     "ekfOrigin": "EKF-origo",
-    "ekfOriginTip": "EKF-origo · {{alt}} m merenpinnan yläpuolella"
+    "ekfOriginTip": "EKF-origo · {{alt}} m merenpinnan yläpuolella",
+    "tilesFailing": "Karttatiilet eivät lataudu. Tarkista verkko tai valitse toinen kartta"
   },
   "messages": {
     "none": "Ei viestejä",
@@ -1822,7 +1823,9 @@
         "noCompass": "Kompassia ei löytynyt.",
         "compassN": "Kompassi {{n}}",
         "priority": "Prioriteetti",
-        "fixedYawHelp": "Suuntaa kulkuneuvo tunnettuun todelliseen suuntaan. Käyttää GPS-sijaintia ja maailman magneettimallia."
+        "fixedYawHelp": "Suuntaa kulkuneuvo tunnettuun todelliseen suuntaan. Käyttää GPS-sijaintia ja maailman magneettimallia.",
+        "ended": "Alus lopetti kalibroinnin ilman tulosta. Se on ehkä käynnistynyt uudelleen. Kalibroi uudelleen.",
+        "stuck": "Alus kieltäytyi lopettamasta kalibrointia ja voi olla jumissa. Jos se pysyy jumissa, katkaise siitä virta ja kytke uudelleen."
       },
       "act": {
         "lead": "Tarkista jokaisen moottorin paikka ja suunta. PX4 pysäyttää kunkin testin kahden sekunnin jälkeen.",
@@ -2891,6 +2894,7 @@
     "unknown_param": "Tuntematon parametri",
     "bad_file": "Tiedostoa ei voitu lukea",
     "io": "Virhe",
+    "log_gone": "Ei enää aluksessa",
     "replaying": "Ei käytettävissä lokin toiston aikana",
     "update_check": "Päivityspalvelimeen ei saatu yhteyttä",
     "update_download": "Päivityksen lataus epäonnistui",
@@ -3342,6 +3346,7 @@
       "reset": "Palauta",
       "autoSaved": "Loki {{id}} tallennettu lokikansioon",
       "autoFailed": "Loki {{id}} epäonnistui: {{error}}",
+      "gone": "Lokia {{id}} ei ole enää aluksessa. Luettelo on päivitetty.",
       "savedOne": "Loki {{id}} tallennettu"
     },
     "fw": {

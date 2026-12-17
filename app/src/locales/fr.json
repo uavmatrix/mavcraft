@@ -660,7 +660,8 @@
     },
     "noGpsAtOrigin": "Pas de GPS · à l'origine EKF",
     "ekfOrigin": "Origine EKF",
-    "ekfOriginTip": "Origine EKF · {{alt}} m au-dessus du niveau de la mer"
+    "ekfOriginTip": "Origine EKF · {{alt}} m au-dessus du niveau de la mer",
+    "tilesFailing": "Les tuiles de la carte ne se chargent pas. Vérifiez le réseau ou choisissez une autre carte"
   },
   "messages": {
     "none": "Aucun message",
@@ -1850,7 +1851,9 @@
         "noCompass": "Aucun compas détecté.",
         "compassN": "Compas {{n}}",
         "priority": "Priorité",
-        "fixedYawHelp": "Orientez le véhicule vers un cap vrai connu. Utilise la position GPS et le modèle magnétique mondial."
+        "fixedYawHelp": "Orientez le véhicule vers un cap vrai connu. Utilise la position GPS et le modèle magnétique mondial.",
+        "ended": "Le véhicule a arrêté l'étalonnage sans résultat. Il a peut-être redémarré. Étalonnez à nouveau.",
+        "stuck": "Le véhicule a refusé d'arrêter l'étalonnage et est peut-être bloqué. S'il reste bloqué, coupez puis rétablissez son alimentation."
       },
       "act": {
         "lead": "Vérifiez la position et le sens de chaque moteur. PX4 arrête chaque test après deux secondes.",
@@ -2922,6 +2925,7 @@
     "unknown_param": "Paramètre inconnu",
     "bad_file": "Impossible de lire le fichier",
     "io": "Erreur",
+    "log_gone": "N’est plus sur le véhicule",
     "replaying": "Non disponible pendant le rejeu d'un journal",
     "update_check": "Impossible de joindre le serveur de mise à jour",
     "update_download": "Le téléchargement de la mise à jour a échoué",
@@ -3375,6 +3379,7 @@
       "reset": "Réinitialiser",
       "autoSaved": "Journal {{id}} enregistré dans le dossier des journaux",
       "autoFailed": "Échec du journal {{id}} : {{error}}",
+      "gone": "Le journal {{id}} n’est plus sur le véhicule. La liste a été actualisée.",
       "savedOne": "Journal {{id}} enregistré"
     },
     "fw": {

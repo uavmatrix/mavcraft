@@ -50,6 +50,7 @@
   "rail": "AI-assistent",
   "off": "De assistent staat uit.",
   "offHelp": "Zet hem aan in het tabblad Instellingen en voeg je eigen API-sleutel toe. Hij leest en stelt alleen voor; hij stuurt nooit iets naar de vluchtcontroller.",
+  "offHelpCustom": "Zet hem aan op het tabblad Instellingen en vul het adres en model van je eigen server in; een API-sleutel is optioneel. Hij leest en doet alleen voorstellen; hij stuurt nooit iets naar de vluchtcontroller.",
   "onlyReads": "Hij leest en stelt alleen voor; hij stuurt nooit iets naar de vluchtcontroller.",
   "openSettings": "Instellingen openen",
   "needKey": "Voeg een API-sleutel toe in het tabblad Instellingen om te beginnen.",
