@@ -57,7 +57,7 @@ import { openSetup, SETUP_PAGES } from "../views/SetupView";
 import { setupPageState } from "../lib/setupAvailability";
 import { openWizard } from "../views/setup/Wizard";
 import { goView } from "../lib/calCancel";
-import { openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
+import { newestFirst, openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
 import { joyEnable, joy, useJoy } from "../lib/joystick";
 import { FIELDS, field, fieldLabel, fmtValue, level } from "../lib/fields";
 import { STATUS_FIELDS, statusGroupOf } from "../lib/status";
@@ -1073,7 +1073,7 @@ async function downloadNewestLog() {
   openTools("logs");
   const list = await run(tools.logList());
   if (!list?.length) return;
-  const newest = list.reduce((a, b) => (b.id > a.id ? b : a));
+  const newest = newestFirst(list)[0];
   await run(tools.logDownload([newest.id]), "tools.logs.savedOne", { id: newest.id });
 }
 
