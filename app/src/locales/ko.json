@@ -35,6 +35,8 @@
       "hud": "HUD 켜기/끄기",
       "swap": "지도와 영상 전환",
       "fullscreen": "전체 화면 켜기/끄기",
+      "popFullscreen": "분리된 창: 전체 화면 켜기 또는 끄기",
+      "popLeave": "분리된 창: 전체 화면 끝내기",
       "palette": "명령 팔레트",
       "views": "화면 전환",
       "close": "서랍 닫기",
@@ -1603,7 +1605,9 @@
         "throttle": "스로틀",
         "yaw": "요",
         "mode": "모드"
-      }
+      },
+      "px4NotCalibrated": "여기서 캘리브레이션하기 전까지 PX4는 조종기 입력을 무시합니다.",
+      "px4NoSticks": "스틱 하나 이상에 채널을 지정하기 전까지 PX4는 조종기 입력을 무시합니다. 아래에서 선택하세요."
     },
     "motors": {
       "title": "모터 테스트",
@@ -1808,7 +1812,9 @@
         "noCompass": "나침반을 찾지 못했습니다.",
         "compassN": "나침반 {{n}}",
         "priority": "우선순위",
-        "fixedYawHelp": "기체를 알려진 실제 방위로 향하게 하세요. GPS 위치와 세계 자기 모델을 사용합니다."
+        "fixedYawHelp": "기체를 알려진 실제 방위로 향하게 하세요. GPS 위치와 세계 자기 모델을 사용합니다.",
+        "ended": "기체가 결과 없이 캘리브레이션을 멈췄습니다. 재시작되었을 수 있습니다. 다시 캘리브레이션하세요.",
+        "stuck": "기체가 캘리브레이션 중지를 거부했으며 멈춰 있을 수 있습니다. 계속 멈춰 있으면 전원을 껐다 켜세요."
       },
       "act": {
         "lead": "각 모터의 위치와 방향을 확인하세요. PX4는 각 테스트를 2초 뒤에 멈춥니다.",
@@ -2905,6 +2911,7 @@
     "fw_armed": "기체가 무장되어 있습니다. 펌웨어를 설치하기 전에 무장 해제하세요.",
     "armed": "기체가 무장된 상태에서는 할 수 없습니다. 먼저 무장 해제하세요.",
     "view_only": "보기 전용: 이 장치는 기체를 변경하지 않습니다. 조종사에게 요청하세요.",
+    "drone_view_only": "보기 전용: 드론 소유자가 이 컴퓨터에 보기만 허용했고 제어는 허용하지 않았습니다. 소유자는 UAVcast의 지상국 › 직접 링크에서 전체 권한을 줄 수 있습니다.",
     "not_armed": "먼저 기체를 무장하세요(밀어서 무장). 그다음 이륙하세요.",
     "waiting_for_position": "무장 불가: 기체에 아직 GPS 위치가 없어 임무를 거부합니다. 위치 추정이 GPS를 사용할 때까지 기다리세요(시뮬레이터는 시작 후 약 40초 필요).",
     "no_mission": "무장 불가: 기체에 임무가 없습니다. 먼저 계획에서 기체에 임무를 기록하세요.",
@@ -3310,6 +3317,8 @@
       "status": "상태",
       "saved": "저장됨",
       "failed": "실패",
+      "empty": "비어 있음",
+      "emptyHelp": "기체가 이 로그를 표시하지만 아직 데이터가 없어 다운로드할 것이 없습니다.",
       "summary_one": "로그 {{count}}개 · {{size}}",
       "summary_other": "로그 {{count}}개 · {{size}}",
       "erase": "모두 지우기",
@@ -3704,7 +3713,8 @@
       "done": "{{what}} 설치 완료. 보드가 ArduPilot으로 재시작되었습니다. USB로 연결하세요.",
       "doneBootloader": "ArduPilot 부트로더가 보드에 설치되었습니다. 이제 펌웨어를 설치하기 위해 찾는 중입니다.",
       "failHelp": "잃은 것은 없습니다: 보드를 다시 DFU 모드로 전환(연결하면서 BOOT 누르기)하고 설치를 누르세요.",
-      "inavHelp": "INAV 공식 릴리스 빌드로, 보드 대상마다 하나씩 github.com/iNavFlight/inav에서 제공됩니다. 연결된 보드의 대상이 자동으로 입력됩니다. 먼저 INAV Configurator에서 설정을 백업하세요(CLI: diff all). 새 버전은 설정을 초기화할 수 있습니다.",
+      "inavHelp": "INAV 공식 릴리스 빌드로, 보드 대상마다 하나씩 github.com/iNavFlight/inav에서 제공됩니다. 먼저 INAV Configurator에서 설정을 백업하세요(CLI: diff all). 새 버전은 설정을 초기화할 수 있습니다.",
+      "inavHelpBoard": "INAV 공식 릴리스 빌드로, 보드 대상마다 하나씩 github.com/iNavFlight/inav에서 제공됩니다. 연결된 보드의 대상이 자동으로 입력됩니다. 먼저 INAV Configurator에서 설정을 백업하세요(CLI: diff all). 새 버전은 설정을 초기화할 수 있습니다.",
       "mspBoard": "연결됨: {{fw}} {{version}}, 대상 {{target}}",
       "mspRestartHelp": "링크를 통해 보드를 DFU 모드로 재시작하므로 BOOT를 누를 필요가 없습니다. 링크는 끊기고, 보드는 DFU 장치로 돌아옵니다.",
       "mspRestart": "DFU 모드로 재시작",

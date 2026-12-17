@@ -209,6 +209,13 @@ impl Gcs {
             .insert(key(conn), url.to_string());
     }
 
+    /// `conn` is a UAVcast direct link whose drone gives this computer view-only access.
+    pub(crate) fn on_view_only_drone(&self, conn: &Connection) -> bool {
+        let url = self.inner.hl.lock().unwrap().open.get(&key(conn)).cloned();
+        url.and_then(|u| u.strip_prefix("uavlink:").map(crate::uavlink::is_view_only))
+            .unwrap_or(false)
+    }
+
     pub(crate) fn hl_link_closed(&self, conn: &Connection) {
         self.inner.hl.lock().unwrap().open.remove(&key(conn));
     }

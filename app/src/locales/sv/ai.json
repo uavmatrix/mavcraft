@@ -50,6 +50,8 @@
   "rail": "AI-assistent",
   "off": "Assistenten är av.",
   "offHelp": "Slå på den under fliken Inställningar och lägg till din egen API-nyckel. Den läser och föreslår bara; den skickar aldrig något till flygkontrollen.",
+  "offHelpCustom": "Slå på den på fliken Inställningar och ange din egen servers adress och modell; en API-nyckel är valfri. Den läser och föreslår bara; den skickar aldrig något till färdstyrningen.",
+  "onlyReads": "Den läser och föreslår bara; den skickar aldrig något till flygkontrollen.",
   "openSettings": "Öppna inställningar",
   "needKey": "Lägg till en API-nyckel under fliken Inställningar för att börja.",
   "needModel": "Ange modellnamnet för din server på fliken Inställningar för att börja.",

@@ -50,6 +50,8 @@
   "rail": "Trợ lý AI",
   "off": "Trợ lý đang tắt.",
   "offHelp": "Bật trong tab Cài đặt và thêm khóa API của riêng bạn. Trợ lý chỉ đọc và đề xuất; nó không bao giờ gửi gì đến bộ điều khiển bay.",
+  "offHelpCustom": "Bật trong thẻ Cài đặt và nhập địa chỉ cùng mô hình của máy chủ riêng của bạn; khóa API là tùy chọn. Trợ lý chỉ đọc và gợi ý; không bao giờ gửi gì tới bộ điều khiển bay.",
+  "onlyReads": "Trợ lý chỉ đọc và đề xuất; nó không bao giờ gửi gì đến bộ điều khiển bay.",
   "openSettings": "Mở Cài đặt",
   "needKey": "Thêm khóa API trong tab Cài đặt để bắt đầu.",
   "needModel": "Nhập tên mô hình của máy chủ trong thẻ Cài đặt để bắt đầu.",

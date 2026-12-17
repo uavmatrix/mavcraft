@@ -50,6 +50,8 @@
   "rail": "Asystent AI",
   "off": "Asystent jest wyłączony.",
   "offHelp": "Włącz go w zakładce Ustawienia i dodaj swój klucz API. Tylko czyta i podpowiada; nigdy nie wysyła niczego do kontrolera lotu.",
+  "offHelpCustom": "Włącz go w karcie Ustawienia i podaj adres oraz model własnego serwera; klucz API jest opcjonalny. Tylko czyta i podpowiada; nigdy nic nie wysyła do kontrolera lotu.",
+  "onlyReads": "Tylko czyta i podpowiada; nigdy nie wysyła niczego do kontrolera lotu.",
   "openSettings": "Otwórz Ustawienia",
   "needKey": "Dodaj klucz API w zakładce Ustawienia, aby zacząć.",
   "needModel": "Aby zacząć, wpisz nazwę modelu swojego serwera na karcie Ustawienia.",

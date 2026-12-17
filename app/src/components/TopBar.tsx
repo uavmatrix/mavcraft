@@ -29,7 +29,11 @@ import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
 import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 import { firmwareKey } from "../lib/acfly";
+import { useFlightModes } from "../lib/flightModes";
+import { showsModeChip, useFlight } from "../lib/flight";
+import type { FlightPhase } from "../lib/core";
 import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
+import { linkName } from "../lib/linkNames";
 
 function Chip({ tone = "ok", children, title, onClick, shrink }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void; shrink?: boolean }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
@@ -77,10 +81,16 @@ export function TopBar() {
   const links = useFleet((f) => f.links);
   const onUavlink = s.connected && (isUavlink(s.linkUrl) || links.some(isUavlink));
   useEffect(() => watchUavlinks(onUavlink), [onUavlink]);
-  const uav = useUavLinkFor(s.connected && isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null);
-  const uavSum = s.connected && isUavlink(s.linkUrl) ? linkSummary(uav) : null;
-  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(s.linkUrl) ? uavlinkId(s.linkUrl) : null), state: uavSum.text }) : s.linkUrl;
-  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : s.reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
+  // With several links open, the chip names the one the shown vehicle is heard on,
+  // not the first one opened (which may be an idle UDP port), by the name the user gave it.
+  const vehicleLink = useFleet((f) => (tel ? f.vehicles.find((v) => v.sysid === tel.sysid)?.link : undefined));
+  const linkUrl = (vehicleLink && links.includes(vehicleLink) ? vehicleLink : null) ?? s.linkUrl;
+  const uav = useUavLinkFor(s.connected && isUavlink(linkUrl) ? uavlinkId(linkUrl) : null);
+  const uavSum = s.connected && isUavlink(linkUrl) ? linkSummary(uav) : null;
+  const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(linkUrl) ? uavlinkId(linkUrl) : null), state: uavSum.text }) : (linkUrl && linkName(linkUrl)) || linkUrl;
+  // A retry on another link (say the primary one) says nothing about the link this chip names.
+  const reconnecting = s.reconnecting && s.reconnecting.url === linkUrl ? s.reconnecting : null;
+  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
     <header
@@ -129,7 +139,7 @@ export function TopBar() {
               {t("hud.disarmed")}
             </button>
           )}
-          <ModePicker mode={tel.mode} />
+          {showsModeChip(tel.mav_type, tel.mode, s.modes.length) ? <ModePicker mode={tel.mode} /> : <FlightPhaseChip sysid={tel.sysid} />}
           <Chip tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`}>
             {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
           </Chip>
@@ -197,8 +207,8 @@ export function TopBar() {
           <SharingChip />
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents" hidden={phone}>
-            <Chip shrink tone={linkTone} title={s.connected ? s.linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
-              {s.connected ? (s.reconnecting ? t("link.reconnectingChip", { n: s.reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
+            <Chip shrink tone={linkTone} title={s.connected ? linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
+              {s.connected ? (reconnecting ? t("link.reconnectingChip", { n: reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
               {s.connected && tel ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
             </Chip>
           </span>
@@ -528,10 +538,24 @@ function RecChip() {
   );
 }
 
+const PHASE_TONE: Record<FlightPhase, "ok" | "warn" | "off"> = { ground: "off", ascent: "ok", float: "ok", descent: "warn", landed: "off" };
+
+/** A balloon's or rocket's flight phase, where other vehicles show their mode (it has none); nothing until the tracker has it. */
+function FlightPhaseChip({ sysid }: { sysid: number }) {
+  const { t } = useTranslation();
+  const view = useFlight((f) => (f.view?.sysid === sysid ? f.view : null));
+  if (!view) return null;
+  return (
+    <Chip tone={PHASE_TONE[view.phase]} title={t(`flight.title.${view.kind}`)}>
+      {t(`flight.phase.${view.phase}`)}
+    </Chip>
+  );
+}
+
 /** The flight mode, in the primary colour: click for every mode, one click to switch. */
 function ModePicker({ mode }: { mode: string }) {
   const { t } = useTranslation();
-  const modes = useApp((s) => s.modes);
+  const modes = useFlightModes();
   const openDrawer = useApp((s) => s.openDrawer);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);

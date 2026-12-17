@@ -35,6 +35,8 @@
       "hud": "Tukar HUD",
       "swap": "Tukar peta dan video",
       "fullscreen": "Skrin penuh hidup atau mati",
+      "popFullscreen": "Tetingkap berasingan: skrin penuh hidup atau mati",
+      "popLeave": "Tetingkap berasingan: keluar daripada skrin penuh",
       "palette": "Palet arahan",
       "views": "Tukar paparan",
       "close": "Tutup laci",
@@ -1603,7 +1605,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mod"
-      }
+      },
+      "px4NotCalibrated": "PX4 mengabaikan radio sehingga ia ditentukur di sini.",
+      "px4NoSticks": "PX4 mengabaikan radio sehingga sekurang-kurangnya satu kayu bedik mempunyai saluran. Pilih di bawah."
     },
     "motors": {
       "title": "Ujian motor",
@@ -1808,7 +1812,9 @@
         "noCompass": "Tiada kompas dijumpai.",
         "compassN": "Kompas {{n}}",
         "priority": "Keutamaan",
-        "fixedYawHelp": "Halakan kenderaan ke tajuk benar yang diketahui. Guna kedudukan GPS dan model medan magnet dunia."
+        "fixedYawHelp": "Halakan kenderaan ke tajuk benar yang diketahui. Guna kedudukan GPS dan model medan magnet dunia.",
+        "ended": "Kenderaan berhenti menentukur tanpa keputusan. Ia mungkin telah dimulakan semula. Tentukur sekali lagi.",
+        "stuck": "Kenderaan enggan menghentikan penentukuran dan mungkin tersekat. Jika ia kekal tersekat, matikan dan hidupkan semula kuasanya."
       },
       "act": {
         "lead": "Semak kedudukan dan arah setiap motor. PX4 menghentikan setiap ujian selepas dua saat.",
@@ -2905,6 +2911,7 @@
     "fw_armed": "Kenderaan diarmkan. Nyahdiarmkannya sebelum memasang perisian tegar.",
     "armed": "Tidak semasa kenderaan diarmkan. Nyahdiarmkannya dahulu.",
     "view_only": "Lihat sahaja: peranti ini tidak menukar kenderaan. Tanya juruterbang.",
+    "drone_view_only": "Lihat sahaja: pemilik dron membenarkan komputer ini menonton, bukan mengawal. Pemilik boleh memberi akses penuh dalam UAVcast di Stesen Kawalan Darat › Pautan terus.",
     "not_armed": "ARM kenderaan dahulu (Luncur untuk ARM), kemudian berlepas.",
     "waiting_for_position": "Tidak bersenjata: kenderaan belum mempunyai kedudukan GPS, jadi ia akan menolak misi. Tunggu sehingga anggaran kedudukannya menggunakan GPS (simulator memerlukan kira-kira 40 s selepas bermula).",
     "no_mission": "Tidak bersenjata: kenderaan tidak memegang misi. Tulis pelan kepadanya dalam Plan dahulu.",
@@ -3310,6 +3317,8 @@
       "status": "Status",
       "saved": "Disimpan",
       "failed": "Gagal",
+      "empty": "Kosong",
+      "emptyHelp": "Kenderaan menyenaraikan log ini tetapi ia belum mengandungi data, jadi tiada apa untuk dimuat turun.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} log · {{size}}",
       "erase": "Padam semua",
@@ -3704,7 +3713,8 @@
       "done": "Dipasang {{what}}. Papan dimulakan semula ke ArduPilot; sambung kepadanya melalui USB.",
       "doneBootloader": "Bootloader ArduPilot ada pada papan. Mencarinya sekarang untuk memasang perisian tegar.",
       "failHelp": "Tiada yang hilang: letakkan papan dalam mod DFU semula (tahan BOOT semasa memasang) dan tekan Pasang.",
-      "inavHelp": "Binaan keluaran rasmi INAV, satu untuk setiap sasaran papan, dari github.com/iNavFlight/inav. Sasaran papan yang disambungkan diisi secara automatik. Sandarkan tetapannya dalam INAV Configurator dahulu (CLI: diff all): versi baharu mungkin menetapkannya semula.",
+      "inavHelp": "Binaan keluaran rasmi INAV, satu untuk setiap sasaran papan, dari github.com/iNavFlight/inav. Sandarkan tetapannya dalam INAV Configurator dahulu (CLI: diff all): versi baharu mungkin menetapkannya semula.",
+      "inavHelpBoard": "Binaan keluaran rasmi INAV, satu untuk setiap sasaran papan, dari github.com/iNavFlight/inav. Sasaran papan yang disambungkan diisi secara automatik. Sandarkan tetapannya dalam INAV Configurator dahulu (CLI: diff all): versi baharu mungkin menetapkannya semula.",
       "mspBoard": "Disambungkan: {{fw}} {{version}}, sasaran {{target}}",
       "mspRestartHelp": "Memulakan semula papan ke mod DFU melalui pautannya, jadi anda tidak perlu menahan BOOT. Pautan akan tamat; papan kembali sebagai peranti DFU.",
       "mspRestart": "Mulakan semula ke mod DFU",

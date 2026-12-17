@@ -81,16 +81,17 @@ export interface DiffRow {
 
 /** Counters and ids that change on their own or are fixed by the hardware. */
 const VOLATILE =
-  /^(STAT_|STAT\d|FORMAT_VERSION$|SYS_NUM_RESETS$|SYSID_SW_|LOG_LASTFILE$|GND_ABS_PRESS|GND_TEMP$|BARO\d?_GND_PRESS$|BARO_GND_TEMP$|CMD_TOTAL$|CMD_INDEX$|SYS_PARAM_VER$|LND_FLIGHT_T_)/;
+  /^(STAT_|STAT\d|FORMAT_VERSION$|SYS_NUM_RESETS$|SYSID_SW_|LOG_LASTFILE$|GND_ABS_PRESS|GND_TEMP$|BARO\d?_GND_PRESS$|BARO_GND_TEMP$|CMD_TOTAL$|CMD_INDEX$|SYS_PARAM_VER$|LND_FLIGHT_T_|COM_FLIGHT_UUID$|COM_MODE\d+_HASH$|EKF2_MAG_DECL$)/;
 const READ_ONLY = /(_DEVID|_DEV_ID\d*|_DEVID\d*)$/;
 /** One vehicle's calibration results: right for that vehicle only. */
 const CALIBRATION =
-  /^(INS_ACC\d?(OFFS|SCAL)|INS_GYR\d?OFFS|INS_ACC\d?_CALTEMP|INS_GYR\d?_CALTEMP|INS_TCAL\d?_|COMPASS_(OFS|DIA|ODI|MOT|SCALE)|AHRS_TRIM_|ARSPD\d?_OFFSET|RC\d+_(MIN|MAX|TRIM)$|CAL_(ACC|GYRO|MAG)\d_|SENS_BOARD_[XY]_OFF|TC_)/;
+  /^(INS_ACC\d?(OFFS|SCAL)|INS_GYR\d?OFFS|INS_ACC\d?_CALTEMP|INS_GYR\d?_CALTEMP|INS_TCAL\d?_|COMPASS_(OFS|DIA|ODI|MOT|SCALE)|AHRS_TRIM_|ARSPD\d?_OFFSET|RC\d+_(MIN|MAX|TRIM)$|CAL_(ACC|GYRO|MAG|BARO)\d_|SENS_BOARD_[XY]_OFF|SENS_DPRES_OFF$|ASPD_SCALE_\d$|TC_)/;
 
 /** Why a parameter shouldn't be copied from another vehicle by default. */
 export function holdFor(name: string, doc?: Doc): Hold | undefined {
   if (doc?.ro || READ_ONLY.test(name)) return "readOnly";
-  if (doc?.vol || VOLATILE.test(name)) return "volatile";
+  // PX4 marks its calibration results volatile too: they read as calibration.
+  if ((doc?.vol && !CALIBRATION.test(name)) || VOLATILE.test(name)) return "volatile";
   if (doc?.cal || CALIBRATION.test(name)) return "calibration";
   return undefined;
 }

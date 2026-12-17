@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fixedYawDeg,
   MOT_IDLE,
   calAfterSwitch,
   motOnStatus,
@@ -15,6 +16,7 @@ import {
   poseRotate,
   POSE_UPRIGHT,
   ACCEL_POSES,
+  px4RadioIgnored,
   rcResults,
   setTrims,
   type RcRange,
@@ -130,6 +132,16 @@ describe("rcResults", () => {
       { min: 0, max: 0, trim: 0 },
     ]);
     expect(out.map((r) => r.ch)).toEqual([2]);
+  });
+});
+
+describe("px4RadioIgnored", () => {
+  const v = (value: number) => ({ value });
+  it("says why PX4 ignores the radio", () => {
+    expect(px4RadioIgnored({ RC_CHAN_CNT: v(0), RC_MAP_ROLL: v(1) })).toBe("notCalibrated");
+    expect(px4RadioIgnored({ RC_MAP_ROLL: v(1) })).toBe("notCalibrated");
+    expect(px4RadioIgnored({ RC_CHAN_CNT: v(8), RC_MAP_ROLL: v(0), RC_MAP_PITCH: v(0), RC_MAP_THROTTLE: v(0), RC_MAP_YAW: v(0) })).toBe("noSticks");
+    expect(px4RadioIgnored({ RC_CHAN_CNT: v(8), RC_MAP_THROTTLE: v(3) })).toBeNull();
   });
 });
 
@@ -314,5 +326,22 @@ describe("calAfterSwitch", () => {
   it("keeps a calibration that is still running", () => {
     const accel = { status: "running" as const, pos: 3, confirmed: 2 };
     expect(calAfterSwitch({ accel, mag, mot: MOT_IDLE }).accel).toBe(accel);
+  });
+});
+
+describe("fixedYawDeg", () => {
+  it("reads a heading in 0..359", () => {
+    expect(fixedYawDeg("0")).toBe(0);
+    expect(fixedYawDeg(" 90 ")).toBe(90);
+    expect(fixedYawDeg("359,5")).toBe(359.5);
+  });
+  it("refuses an empty field instead of sending north", () => {
+    expect(fixedYawDeg("")).toBeNull();
+    expect(fixedYawDeg("  ")).toBeNull();
+  });
+  it("refuses out of range and junk", () => {
+    expect(fixedYawDeg("360")).toBeNull();
+    expect(fixedYawDeg("-1")).toBeNull();
+    expect(fixedYawDeg("abc")).toBeNull();
   });
 });

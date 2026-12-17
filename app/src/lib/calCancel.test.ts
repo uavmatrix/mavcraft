@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { Telemetry } from "./core";
 import { cancelCalibration, cancelQuestion, goView, runningCal } from "./calCancel";
-import { accelOnPos, ACCEL_FAILED, ACCEL_SUCCESS, MOT_IDLE, useCal } from "./calibration";
+import { accelLost, accelOnPos, ACCEL_FAILED, ACCEL_LOST_MS, ACCEL_RESENDS, ACCEL_SUCCESS, MOT_IDLE, useCal } from "./calibration";
 import { PX4_CAL_IDLE, usePx4Cal } from "./px4";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
@@ -68,6 +68,25 @@ describe("accelOnPos", () => {
   });
 });
 
+describe("accelLost", () => {
+  const sampling = { status: "running" as const, pos: 2, confirmed: 2, confirmedAt: 10_000, resent: 0 };
+  it("waits while the vehicle's last request crossed the confirmation", () => {
+    expect(accelLost(sampling, 2, 10_000 + ACCEL_LOST_MS - 1)).toBe("wait");
+  });
+  it("sends a lost confirmation again when the vehicle keeps asking for the same position", () => {
+    expect(accelLost(sampling, 2, 10_000 + ACCEL_LOST_MS)).toBe("resend");
+  });
+  it("gives the button back after a few resends", () => {
+    expect(accelLost({ ...sampling, resent: ACCEL_RESENDS }, 2, 10_000 + ACCEL_LOST_MS)).toBe("ask");
+  });
+  it("leaves a new position, an unconfirmed one and other states alone", () => {
+    expect(accelLost(sampling, 3, 99_999)).toBe("wait");
+    expect(accelLost({ ...sampling, confirmed: 1 }, 2, 99_999)).toBe("wait");
+    expect(accelLost({ status: "running", pos: 2, confirmed: 2 }, 2, 99_999)).toBe("wait");
+    expect(accelLost({ ...sampling, status: "cancelling" }, 2, 99_999)).toBe("wait");
+  });
+});
+
 describe("cancelCalibration", () => {
   it("reboots an ArduPilot accelerometer calibration only after the operator agrees", async () => {
     vehicle("ardupilot");
@@ -122,6 +141,19 @@ describe("cancelCalibration", () => {
     expect(await cancelCalibration()).toBe(true);
     expect(sent()).toEqual(["px4_cal_cancel"]);
     expect(usePx4Cal.getState().cal.status).toBe("cancelled");
+  });
+
+  it("lets go of a PX4 calibration the vehicle refuses to stop", async () => {
+    vehicle("px4");
+    invoke.mockImplementation(async (cmd: unknown) => {
+      if (cmd === "px4_cal_cancel") throw { code: "rejected", message: "temporarily rejected" };
+      return undefined;
+    });
+    usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "running", sensor: "baro" });
+    expect(await cancelCalibration()).toBe(true);
+    const cal = usePx4Cal.getState().cal;
+    expect(cal.status).toBe("failed");
+    expect(cal.note).toMatch(/power-cycle/);
   });
 });
 

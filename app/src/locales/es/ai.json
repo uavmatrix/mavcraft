@@ -50,6 +50,8 @@
   "rail": "Asistente de IA",
   "off": "El asistente está desactivado.",
   "offHelp": "Actívalo en la pestaña Ajustes y añade tu propia clave de API. Solo lee y sugiere; nunca envía nada a la controladora de vuelo.",
+  "offHelpCustom": "Actívalo en la pestaña Ajustes e introduce la dirección y el modelo de tu propio servidor; la clave de API es opcional. Solo lee y sugiere; nunca envía nada a la controladora de vuelo.",
+  "onlyReads": "Solo lee y sugiere; nunca envía nada a la controladora de vuelo.",
   "openSettings": "Abrir Ajustes",
   "needKey": "Añade una clave de API en la pestaña Ajustes para empezar.",
   "needModel": "Escribe el nombre del modelo de tu servidor en la pestaña Ajustes para empezar.",

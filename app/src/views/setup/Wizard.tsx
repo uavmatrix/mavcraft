@@ -192,7 +192,8 @@ export function WizardReview({ m }: { m: Model }) {
             <div key={s} className="flex items-center gap-2 px-3 py-1.5 text-[12px]">
               <span className={`w-4 h-4 rounded-full grid place-items-center text-[10px] font-semibold ${DOT[st]}`}>{st === "done" ? "✓" : st === "needed" ? "!" : st === "skipped" ? "–" : "·"}</span>
               <span className="flex-1">{stepLabel(t, m.firmware, s)}</span>
-              <span className={`text-[11px] ${st === "needed" ? "text-warn" : "text-dim"}`}>{t(`wizard.state.${st}`)}</span>
+              {/* A step still to do says nothing ("todo" is empty, which i18next shows as its key). */}
+              {st !== "todo" && <span className={`text-[11px] ${st === "needed" ? "text-warn" : "text-dim"}`}>{t(`wizard.state.${st}`)}</span>}
               {st !== "done" && (
                 <button className="btn btn-ghost h-[22px] px-2 text-[11px]" onClick={() => go(s)}>
                   {t("wizard.open")}

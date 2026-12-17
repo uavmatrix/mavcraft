@@ -172,6 +172,14 @@ impl Gcs {
             // retries stops here rather than sending once view only is off.
             return Err(crate::view_only::refused());
         }
+        // A drone that lets this computer only watch drops the rest: say so now.
+        if !view_only && !crate::view_only::allows(msg) && self.on_view_only_drone(conn) {
+            log::debug!(
+                "view only on the drone: dropped {}",
+                mavlink::Message::message_name(msg)
+            );
+            return Err(crate::view_only::refused_by_drone());
+        }
         {
             let mut live = self.inner.logs.live.lock().unwrap();
             if live.status().path.is_some() {

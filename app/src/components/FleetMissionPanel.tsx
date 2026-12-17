@@ -12,7 +12,7 @@ import { useApp } from "../lib/store";
 import { useFleet, vehicleColor, vehicleName, type RowState } from "../lib/fleet";
 import { fmtDist, useUnits } from "../lib/units";
 import { fmtDuration } from "../lib/mission";
-import { closeFleetMission, openFleetMission, planKey, recompute, partlyUploaded, sendable, startAll, startable, stopFleetMission, uploadAll, useFleetMission, useSyncPrefs } from "../lib/fleetMission";
+import { closeFleetMission, offerStart, openFleetMission, planKey, recompute, partlyUploaded, sendable, startAll, startable, stopFleetMission, uploadAll, useFleetMission, useSyncPrefs } from "../lib/fleetMission";
 import { cancelSurvey } from "../lib/surveyState";
 import { cancelLanding } from "../lib/landingState";
 import { cancelDelivery } from "../lib/deliveryState";
@@ -244,7 +244,8 @@ export function FleetMissionPanel() {
         {changed && <p className="text-warn leading-snug">{t("fleetMission.changed")}</p>}
 
         {partial && !changed && <p className="text-warn leading-snug">{t("fleetMission.partial")}</p>}
-        {ready.length > 0 && !changed && (
+        {/* Once they fly, starting again would take off and restart every mission: Stop all is the control then. */}
+        {offerStart(ready.length, changed, !!starting, anyArmed, !!startJob && Object.values(startJob.rows).some((r) => r.state === "done")) && (
           <SlideToConfirm
             label={t("fleetMission.slideStart", { count: ready.length })}
             releaseLabel={t("fleetMission.releaseStart")}

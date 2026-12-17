@@ -20,7 +20,7 @@
   "step2": "Terbangkan hover singkat",
   "step2Body": "Satu hingga dua menit hover dalam mode stabil, dengan beberapa naik dan turun pelan agar motor berputar pada kecepatan berbeda.",
   "step3": "Unduh log dan buka di sini",
-  "step3Body": "Unduh log .bin penerbangan di panel Log, lalu buka dengan Buka log di atas.",
+  "step3Body": "Unduh log .bin penerbangan di Alat › Log › Di wahana, lalu buka dengan Buka log di atas.",
   "spectrum": "Noise giroskop",
   "axis": "Sumbu",
   "ax": {
