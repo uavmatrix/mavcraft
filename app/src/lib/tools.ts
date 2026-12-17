@@ -247,7 +247,7 @@ export interface ToolsStore {
   /** Current MAVFTP transfer. */
   ftp: (Progress & { op: string; path: string }) | null;
   /** Per-log download progress and results. */
-  logs: Record<number, Progress & { path?: string; error?: string }>;
+  logs: Record<number, Progress & { path?: string; error?: string; gone?: boolean }>;
   /** The vehicle (system id) `logs` belongs to: log ids are per vehicle. */
   logsOwner: number | null;
   autoLogs: boolean;
@@ -354,7 +354,9 @@ export async function startToolsBridge() {
         break;
       case "logFailed": {
         const msg = errorText({ code: e.code, detail: e.detail });
-        st().set({ logs: { ...st().logs, [e.id]: { done: 0, total: 0, error: msg } } });
+        const gone = e.code === "log_gone";
+        st().set({ logs: { ...st().logs, [e.id]: { done: 0, total: 0, error: msg, ...(gone ? { gone } : {}) } } });
+        if (gone && !e.auto) useApp.getState().toast("warn", t("tools.logs.gone", { id: e.id }));
         if (e.auto) useApp.getState().toast("error", t("tools.logs.autoFailed", { id: e.id, error: msg }));
         break;
       }

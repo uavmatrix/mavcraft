@@ -2918,6 +2918,7 @@
     "unknown_param": "Parametro sconosciuto",
     "bad_file": "Impossibile leggere il file",
     "io": "Errore",
+    "log_gone": "Non è più sul veicolo",
     "replaying": "Non disponibile durante la riproduzione di un registro",
     "update_check": "Impossibile raggiungere il server degli aggiornamenti",
     "update_download": "Download dell'aggiornamento non riuscito",
@@ -3368,6 +3369,7 @@
       "reset": "Ripristina",
       "autoSaved": "Registro {{id}} salvato nella cartella dei registri",
       "autoFailed": "Registro {{id}} non riuscito: {{error}}",
+      "gone": "Il log {{id}} non è più sul veicolo. L’elenco è stato aggiornato.",
       "savedOne": "Registro {{id}} salvato"
     },
     "fw": {

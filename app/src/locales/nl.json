@@ -2887,6 +2887,7 @@
     "unknown_param": "Onbekende parameter",
     "bad_file": "Bestand kon niet worden gelezen",
     "io": "Fout",
+    "log_gone": "Staat niet meer op het voertuig",
     "replaying": "Niet beschikbaar tijdens het afspelen van een logboek",
     "update_check": "De updateserver kon niet worden bereikt",
     "update_download": "Het downloaden van de update is mislukt",
@@ -3335,6 +3336,7 @@
       "reset": "Resetten",
       "autoSaved": "Logboek {{id}} opgeslagen in de logboekmap",
       "autoFailed": "Logboek {{id}} mislukt: {{error}}",
+      "gone": "Log {{id}} staat niet meer op het voertuig. De lijst is vernieuwd.",
       "savedOne": "Logboek {{id}} opgeslagen"
     },
     "fw": {

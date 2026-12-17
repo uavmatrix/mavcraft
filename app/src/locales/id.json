@@ -2874,6 +2874,7 @@
     "unknown_param": "Parameter tidak dikenal",
     "bad_file": "File tidak dapat dibaca",
     "io": "Galat",
+    "log_gone": "Sudah tidak ada di wahana",
     "replaying": "Tidak tersedia saat memutar ulang log",
     "update_check": "Tidak dapat menghubungi server pembaruan",
     "update_download": "Unduhan pembaruan gagal",
@@ -3322,6 +3323,7 @@
       "reset": "Atur ulang",
       "autoSaved": "Log {{id}} disimpan ke folder log",
       "autoFailed": "Log {{id}} gagal: {{error}}",
+      "gone": "Log {{id}} sudah tidak ada di wahana. Daftar telah diperbarui.",
       "savedOne": "Log {{id}} disimpan"
     },
     "fw": {

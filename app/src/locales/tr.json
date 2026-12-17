@@ -2887,6 +2887,7 @@
     "unknown_param": "Bilinmeyen parametre",
     "bad_file": "Dosya okunamadı",
     "io": "Hata",
+    "log_gone": "Artık araçta değil",
     "replaying": "Günlük tekrar oynatılırken kullanılamaz",
     "update_check": "Güncelleme sunucusuna ulaşılamadı",
     "update_download": "Güncelleme indirmesi başarısız oldu",
@@ -3335,6 +3336,7 @@
       "reset": "Sıfırla",
       "autoSaved": "{{id}} numaralı günlük günlük klasörüne kaydedildi",
       "autoFailed": "{{id}} numaralı günlük başarısız: {{error}}",
+      "gone": "{{id}} numaralı kayıt artık araçta değil. Liste yenilendi.",
       "savedOne": "{{id}} numaralı günlük kaydedildi"
     },
     "fw": {

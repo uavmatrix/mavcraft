@@ -73,6 +73,9 @@ export function VehicleLogs() {
     await run(tools.logDownload(ids));
     setBusy(false);
     void refreshLibrary();
+    // A log that is no longer on the vehicle: show what is there now.
+    const after = useTools.getState().logs;
+    if (ids.some((id) => after[id]?.gone)) void refresh();
   };
 
   const total = list?.reduce((a, l) => a + l.size, 0) ?? 0;

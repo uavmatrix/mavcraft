@@ -2949,6 +2949,7 @@
     "unknown_param": "Nieznany parametr",
     "bad_file": "Nie udało się odczytać pliku",
     "io": "Błąd",
+    "log_gone": "Nie ma już na pojeździe",
     "replaying": "Niedostępne podczas odtwarzania logu",
     "update_check": "Nie udało się połączyć z serwerem aktualizacji",
     "update_download": "Pobieranie aktualizacji nie powiodło się",
@@ -3401,6 +3402,7 @@
       "reset": "Resetuj",
       "autoSaved": "Zapisano log {{id}} w folderze logów",
       "autoFailed": "Log {{id}} nie powiódł się: {{error}}",
+      "gone": "Logu {{id}} nie ma już na pojeździe. Lista została odświeżona.",
       "savedOne": "Zapisano log {{id}}"
     },
     "fw": {

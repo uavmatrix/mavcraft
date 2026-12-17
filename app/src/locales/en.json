@@ -2887,6 +2887,7 @@
     "unknown_param": "Unknown parameter",
     "bad_file": "Could not read the file",
     "io": "Error",
+    "log_gone": "No longer on the vehicle",
     "replaying": "Not available while replaying a log",
     "update_check": "Could not reach the update server",
     "update_download": "The update download failed",
@@ -3335,6 +3336,7 @@
       "reset": "Reset",
       "autoSaved": "Saved log {{id}} to the logs folder",
       "autoFailed": "Log {{id}} failed: {{error}}",
+      "gone": "Log {{id}} is no longer on the vehicle. The list has been refreshed.",
       "savedOne": "Saved log {{id}}"
     },
     "fw": {

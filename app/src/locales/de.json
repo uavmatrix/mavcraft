@@ -2887,6 +2887,7 @@
     "unknown_param": "Unbekannter Parameter",
     "bad_file": "Datei konnte nicht gelesen werden",
     "io": "Fehler",
+    "log_gone": "Nicht mehr auf dem Fahrzeug",
     "replaying": "Nicht verfügbar bei der Wiedergabe eines Protokolls",
     "update_check": "Update-Server nicht erreichbar",
     "update_download": "Der Update-Download ist fehlgeschlagen",
@@ -3335,6 +3336,7 @@
       "reset": "Zurücksetzen",
       "autoSaved": "Protokoll {{id}} im Protokollordner gespeichert",
       "autoFailed": "Protokoll {{id}} fehlgeschlagen: {{error}}",
+      "gone": "Log {{id}} ist nicht mehr auf dem Fahrzeug. Die Liste wurde aktualisiert.",
       "savedOne": "Protokoll {{id}} gespeichert"
     },
     "fw": {

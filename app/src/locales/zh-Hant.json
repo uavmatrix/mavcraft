@@ -2872,6 +2872,7 @@
     "unknown_param": "未知的參數",
     "bad_file": "無法讀取檔案",
     "io": "錯誤",
+    "log_gone": "已不在載具上",
     "replaying": "重播紀錄時無法使用",
     "update_check": "無法連線至更新伺服器",
     "update_download": "更新下載失敗",
@@ -3320,6 +3321,7 @@
       "reset": "重設",
       "autoSaved": "已將紀錄 {{id}} 儲存至紀錄資料夾",
       "autoFailed": "紀錄 {{id}} 失敗：{{error}}",
+      "gone": "日誌 {{id}} 已不在載具上。清單已重新整理。",
       "savedOne": "已儲存紀錄 {{id}}"
     },
     "fw": {

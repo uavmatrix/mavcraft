@@ -611,10 +611,23 @@ pub async fn log_download(state: State<'_, ToolsState>, ids: Vec<u16>) -> CmdRes
             if cancel.load(Ordering::SeqCst) {
                 break;
             }
-            if let Some(e) = list.iter().find(|e| e.id == id) {
-                if let Some(p) = download_one(&g, &app, e, &dir, false, &cancel) {
-                    out.push(p);
+            match list.iter().find(|e| e.id == id) {
+                Some(e) => {
+                    if let Some(p) = download_one(&g, &app, e, &dir, false, &cancel) {
+                        out.push(p);
+                    }
                 }
+                // Erased, or the vehicle restarted its numbering since the
+                // list was shown: say so instead of doing nothing.
+                None => emit(
+                    &app,
+                    ToolsEvent::LogFailed {
+                        id,
+                        code: "log_gone".into(),
+                        detail: None,
+                        auto: false,
+                    },
+                ),
             }
         }
         Ok(out)
