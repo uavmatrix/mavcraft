@@ -393,6 +393,48 @@ function hudOwner(sysid: number): { name: string; color: string; pinned: boolean
   return out;
 }
 
+let tapeRoomCache: { key: string; out: number } | null = null;
+/**
+ * The widest heading tape that clears the mode, vehicle name and speed line
+ * at top left and the link and clock at top right (in their default places).
+ * On a narrow HUD the tape ran over them. Never less than a third of the HUD.
+ */
+function tapeRoom(c: CanvasRenderingContext2D, w: number, s: number, tel: Telemetry, lay: HudLayout, P: HudPrefs, font: (px: number, weight?: number) => string, sans: (px: number, weight?: number) => string, sub: unknown): number {
+  const moved = (id: string) => lay.hidden.includes(id) || lay.els[id]?.x !== undefined || lay.els[id]?.k !== undefined;
+  const modeText = moved("mode") ? "" : (sub ? subModeLabel(tel.mode) : tel.mode) || "—";
+  const who = moved("mode") ? null : hudOwner(tel.sysid);
+  const u = prefs();
+  // Digits as zeros: the tape keeps its width while the numbers change.
+  const line =
+    moved("info") || lay.hidden.includes("speed")
+      ? ""
+      : (sub ? `${fixed(toDisplay("speed", tel.groundspeed, u), 1)} ${unitOf("speed", u)}` : `AS ${fixed(toDisplay("speed", tel.airspeed, u), 1)}  GS ${fixed(toDisplay("speed", tel.groundspeed, u), 1)} ${unitOf("speed", u)}`).replace(/[0-9]/g, "0");
+  const clock = !moved("clock");
+  const conn = !moved("connection");
+  const key = `${w}|${s}|${font(10)}|${sans(14, 700)}|${modeText}|${who?.name ?? ""}|${who?.pinned ?? ""}|${line}|${clock}|${conn}|${P.icons}`;
+  if (tapeRoomCache?.key === key) return tapeRoomCache.out;
+  const pad = 10 * s;
+  const gap = 8 * s;
+  let left = 0;
+  if (modeText) {
+    c.font = sans(14, 700);
+    left = c.measureText(modeText).width;
+    if (who) {
+      c.font = sans(11, 600);
+      left += 20 * s + c.measureText(who.name).width + (who.pinned ? 12 * s : 0);
+    }
+  }
+  c.font = font(10);
+  if (line) left = Math.max(left, c.measureText(line).width);
+  let right = 0;
+  if (clock) right += c.measureText("00:00:00").width + 6 * s;
+  if (conn) right += c.measureText("100%").width + (P.icons ? 20.5 * s : 0);
+  const half = Math.min(w / 2 - pad - left - gap, w / 2 - pad - right - gap);
+  const out = Math.max(w / 3, 2 * half);
+  tapeRoomCache = { key, out };
+  return out;
+}
+
 function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle, clear = true) {
   resetStyle();
   try {
@@ -557,7 +599,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   c.shadowBlur = 3;
 
   // ----- heading tape ---------------------------------------------------------
-  const tapeW = Math.min(w * 0.62, 360 * s);
+  const tapeW = Math.min(w * 0.62, 360 * s, full && tel ? tapeRoom(c, w, s, tel, lay, P, font, sans, subOf(tel)) : Infinity);
   const tapeY = 16 * s;
   const pxPerHdg = tapeW / 90;
   if (begin("heading")) {
