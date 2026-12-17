@@ -324,32 +324,65 @@ export function place(def: Box, st: HudElStyle | undefined, w: number, h: number
  * The gap kept clear in the pitch ladder for the arm state text, so ladder
  * lines never run through "Disarmed" or "Ready to arm". `def` is the arm
  * element's default box and `st` its layout style (it may be moved or
- * scaled); `textW` is the widest of its lines, measured in the default
- * drawing; `twoLines` is false when only the arm state shows.
+ * scaled). The text's own size: `textW` is the widest of its lines as drawn
+ * (before the layout's scale), `fs` its text size multiplier, `twoLines`
+ * false when only the arm state shows. Its baselines are fixed (12 and 26
+ * design px under the box's top edge, as Hud.tsx draws them).
  */
-export function armGap(def: Box, st: HudElStyle | undefined, w: number, h: number, textW: number, twoLines: boolean, s: number): Box {
+export function armGap(def: Box, st: HudElStyle | undefined, w: number, h: number, textW: number, twoLines: boolean, s: number, fs = 1): Box {
   const p = place(def, st, w, h);
-  const gw = Math.max(p.box.w, (textW + 12 * s) * p.k);
-  const gh = twoLines ? p.box.h : Math.min(p.box.h, 16 * s * p.k);
-  return { x: p.box.x + p.box.w / 2 - gw / 2, y: p.box.y, w: gw, h: gh };
+  const base1 = def.y + 11 * s;
+  const base2 = def.y + 25 * s;
+  // Ascent and descent of the 12 px and 10 px lines, with a little air.
+  const top = Math.min(def.y, base1 - 12 * s * fs * 0.85);
+  const bottom = twoLines ? Math.max(def.y + def.h, base2 + 10 * s * fs * 0.35) : base1 + 12 * s * fs * 0.35;
+  const gw = Math.max(def.w, textW + 12 * s);
+  const x = def.x + def.w / 2 - gw / 2;
+  return { x: p.dx + p.k * x, y: p.dy + p.k * top, w: p.k * gw, h: p.k * (bottom - top) };
 }
 
 /**
  * Does a pitch ladder rung cross `box`? The rung is `y` below the ladder's
- * centre (cx, cy) and reaches `reach` to each side (its numbers included);
- * the ladder turns with the roll (radians), as the HUD draws it.
+ * centre (cx, cy), reaches `reach` to each side (its numbers included) and
+ * `band` above and below its line (end ticks, numbers, stroke); the ladder
+ * turns with the roll (radians), as the HUD draws it. An exact test of the
+ * turned rectangle against the box (separating axes).
  */
-export function rungHits(cx: number, cy: number, roll: number, y: number, reach: number, box: Box): boolean {
+export function rungHits(cx: number, cy: number, roll: number, y: number, reach: number, band: number, box: Box): boolean {
   const cos = Math.cos(-roll);
   const sin = Math.sin(-roll);
-  const N = 24;
-  for (let i = 0; i <= N; i++) {
-    const x = -reach + (2 * reach * i) / N;
-    const px = cx + x * cos - y * sin;
-    const py = cy + x * sin + y * cos;
-    if (px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h) return true;
+  const at = (x: number, yy: number): [number, number] => [cx + x * cos - yy * sin, cy + x * sin + yy * cos];
+  const rung = [at(-reach, y - band), at(reach, y - band), at(reach, y + band), at(-reach, y + band)];
+  const rect: [number, number][] = [
+    [box.x, box.y],
+    [box.x + box.w, box.y],
+    [box.x + box.w, box.y + box.h],
+    [box.x, box.y + box.h],
+  ];
+  const axes: [number, number][] = [
+    [1, 0],
+    [0, 1],
+    [cos, sin],
+    [-sin, cos],
+  ];
+  for (const [ax, ay] of axes) {
+    let aMin = Infinity;
+    let aMax = -Infinity;
+    let bMin = Infinity;
+    let bMax = -Infinity;
+    for (const [px, py] of rung) {
+      const d = px * ax + py * ay;
+      aMin = Math.min(aMin, d);
+      aMax = Math.max(aMax, d);
+    }
+    for (const [px, py] of rect) {
+      const d = px * ax + py * ay;
+      bMin = Math.min(bMin, d);
+      bMax = Math.max(bMax, d);
+    }
+    if (aMax < bMin || bMax < aMin) return false;
   }
-  return false;
+  return true;
 }
 
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

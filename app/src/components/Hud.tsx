@@ -475,7 +475,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       }
       // Elements move only in the full HUD (begin() places them from cur.boxes).
       const moved = (id: string) => (cur.boxes && !FIXED.includes(id) ? lay.els[id] : undefined);
-      const g = armGap(armBox, moved("arm"), w, h, tw, twoLines, s);
+      const g = armGap(armBox, moved("arm"), w, h, tw, twoLines, s, fs);
       // begin() may have moved and scaled the ladder: the gap in its coordinates.
       const rpBox = cur.boxes?.rollpitch;
       const rpSt = moved("rollpitch");
@@ -503,7 +503,8 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
       if (y < -top - 12 * s || y > bottom + 12 * s) continue;
       const major = ladderMajor(deg, step);
       const half = (major ? 34 : 16) * s;
-      if (gap && rungHits(cx, cy, sm.roll, y, half + (major ? 22 : 0) * s, gap)) continue;
+      // A major rung's numbers reach past its ends, and they and its ticks reach above and below its line.
+      if (gap && rungHits(cx, cy, sm.roll, y, half + (major ? (5 + 14 * FS) * s : 0), major ? Math.max(7, 6.5 * FS) * s : 2 * s * Math.max(1, LW), gap)) continue;
       c.setLineDash(deg < 0 ? [5 * s * Math.max(1, LW), 4 * s * Math.max(1, LW)] : []);
       c.beginPath();
       c.moveTo(-half, y);
