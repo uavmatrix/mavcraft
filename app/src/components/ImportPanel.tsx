@@ -7,7 +7,6 @@ import { Layers, MapPin, Route, Spline, Hexagon, X } from "lucide-react";
 import type { GeoFeature } from "../lib/core";
 import { appendWaypoints, featuresToWaypoints, summarize, useImportTargets, useOverlays, usePendingImport, waypointPoints } from "../lib/planImport";
 import { defaultFrameFor, framesFor } from "../lib/missionCommands";
-import { planHome } from "../lib/planner";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
 
@@ -48,7 +47,9 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
   const apply = () => {
     if (action === "waypoints") {
       const wps = featuresToWaypoints(chosen, { alt, frame, tolerance: tol, fileAlt: fileAlt && hasAlt });
-      const mission = appendWaypoints(replace ? [] : s.mission, wps, planHome(s.mission));
+      const kept = s.mission[0];
+      const home = kept && (kept.x !== 0 || kept.y !== 0) ? kept : null;
+      const mission = appendWaypoints(replace ? [] : s.mission, wps, home);
       s.set({ mission, missionDirty: true, selectedWp: null });
       s.toast("ok", t("planImport.addedWaypoints", { count: wps.length }));
     } else if (action === "overlay") {
