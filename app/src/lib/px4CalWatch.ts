@@ -43,8 +43,10 @@ export function px4CalWatchStep(cal: Px4CalState, w: Px4CalWatch, sysStatus: num
     const next = { ...watch, sawCal: true, offSince: null };
     return { w: next, verdict: cal.status === "starting" && now - watch.since >= NO_START_MS ? "running" : null };
   }
-  if (!watch.sawCal) {
-    return { w: watch, verdict: cal.status === "starting" && now - watch.since >= NO_START_MS ? "noStart" : null };
+  // "running" means the start text came: that's evidence enough, even if no
+  // heartbeat sample caught the calibrating state (a short calibration, a lost heartbeat).
+  if (!watch.sawCal && cal.status !== "running") {
+    return { w: watch, verdict: now - watch.since >= NO_START_MS ? "noStart" : null };
   }
   const offSince = watch.offSince ?? now;
   return { w: { ...watch, offSince }, verdict: now - offSince >= ENDED_MS ? "ended" : null };
@@ -56,6 +58,11 @@ let watch: Px4CalWatch = WATCH_IDLE;
 /** Check the running PX4 calibration once a second. Safe to call more than once. */
 export function startPx4CalWatch() {
   if (timer) return;
+  // A calibration that ended resets the watch at once, so a retry before the
+  // next tick never inherits the last attempt's timers.
+  usePx4Cal.subscribe((s) => {
+    if (!px4CalBusy(s.cal)) watch = WATCH_IDLE;
+  });
   timer = setInterval(() => {
     const st = usePx4Cal.getState();
     const app = useApp.getState();

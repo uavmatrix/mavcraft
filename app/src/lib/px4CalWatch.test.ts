@@ -39,6 +39,10 @@ describe("px4CalWatchStep", () => {
     expect(feed(running, [[0, MAV_STATE_CALIBRATING], [1000, STANDBY], [1000 + ENDED_MS - 1, STANDBY], [1000 + ENDED_MS, STANDBY]])).toEqual([null, null, null, "ended"]);
   });
 
+  it("ends a running calibration even when no heartbeat caught the calibrating state", () => {
+    expect(feed(running, [[0, STANDBY], [ENDED_MS - 1, STANDBY], [ENDED_MS, STANDBY]])).toEqual([null, null, "ended"]);
+  });
+
   it("waits out the vehicle's short standby gap after done, and telemetry gaps", () => {
     // Back to calibrating before ENDED_MS: not ended.
     expect(feed(running, [[0, MAV_STATE_CALIBRATING], [1000, STANDBY], [3000, MAV_STATE_CALIBRATING], [9000, undefined], [20000, MAV_STATE_CALIBRATING]])).toEqual([null, null, null, null, null]);
