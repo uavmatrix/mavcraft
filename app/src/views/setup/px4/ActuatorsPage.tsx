@@ -31,6 +31,8 @@ export function Px4ActuatorsPage() {
   const armed = useVehicle((v) => v.armed, false);
   const layout = rotorLayout(params);
   const motors = params.CA_ROTOR_COUNT?.value ?? layout?.length ?? 4;
+  // Planes and VTOLs: ailerons, elevons, rudder... (PX4 numbers them from 0, as servo 1..8).
+  const surfaces = Math.max(0, Math.min(8, params.CA_SV_CS_COUNT?.value ?? 0));
   const [safe, setSafe] = useState(propsOffSoFar);
   const [throttle, setThrottle] = useState(10);
   const [active, setActive] = useState<number | null>(null);
@@ -144,6 +146,8 @@ export function Px4ActuatorsPage() {
           motor's output or its position in flight loses that motor. Like the
           stick mapping on the Radio page, they wait until the vehicle is disarmed. */}
       <fieldset disabled={armed} className="min-w-0">
+      {surfaces > 0 && <SurfaceTest count={surfaces} canMove={!armed} />}
+
       <SectionTitle>{t("setup.px4.act.outputs")}</SectionTitle>
       {armed && <p className="px-3 pb-1 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       <div className="mx-3 rounded-lg border border-line">
@@ -208,6 +212,10 @@ export function Px4ActuatorsPage() {
           <MetaParam name={`CA_ROTOR${i}_PY`} label={t("setup.px4.act.posY")} />
           <Direction name={`CA_ROTOR${i}_KM`} />
         </div>
+      ))}
+      {params.CA_SV_CS_COUNT !== undefined && <MetaParam name="CA_SV_CS_COUNT" label={t("setup.px4.act.surfaces")} />}
+      {Array.from({ length: surfaces }, (_, i) => (
+        <MetaParam key={i} name={`CA_SV_CS${i}_TYPE`} label={t("setup.px4.act.surface", { n: i + 1 })} />
       ))}
       </fieldset>
     </div>
@@ -296,5 +304,73 @@ export function Px4EscPage() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** PX4 output function of Servo 1 (MAV_CMD_ACTUATOR_TEST); servo n is 32 + n. */
+const SERVO1 = 33;
+/** How long PX4 holds a tested surface before putting it back. */
+const TEST_SECONDS = 3;
+
+/**
+ * Move each control surface through PX4's actuator test, to check that it
+ * moves and moves the right way. PX4 puts the surface back after the test's
+ * timeout; letting go or Center sends it back at once.
+ */
+function SurfaceTest({ count, canMove }: { count: number; canMove: boolean }) {
+  const { t } = useTranslation();
+  const params = useApp((s) => s.params);
+  const types = usePx4Meta((s) => s.params?.CA_SV_CS0_TYPE?.v);
+  const [pos, setPos] = useState<Record<number, number>>({});
+  const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+  useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
+  const send = async (i: number, v: number) => {
+    if (!canMove || !(await burstOnVehicle("actuators"))) return;
+    void run(core.actuatorTest(SERVO1 + i, v / 100, TEST_SECONDS));
+    // PX4 puts the surface back when the test ends; so does the slider.
+    clearTimeout(timers.current[i]);
+    timers.current[i] = setTimeout(() => setPos((p) => ({ ...p, [i]: 0 })), TEST_SECONDS * 1000);
+  };
+  const center = (i: number) => {
+    clearTimeout(timers.current[i]);
+    setPos((p) => ({ ...p, [i]: 0 }));
+    void run(core.actuatorTest(SERVO1 + i, Number.NaN, 0));
+  };
+  return (
+    <>
+      <SectionTitle>{t("setup.px4.act.surfaces")}</SectionTitle>
+      <Lead>{t("setup.px4.act.surfaceLead")}</Lead>
+      <div className="mx-3 rounded-lg border border-line">
+        {Array.from({ length: count }, (_, i) => {
+          const type = params[`CA_SV_CS${i}_TYPE`]?.value;
+          const name = (type !== undefined && types?.[String(type)]) || t("setup.px4.act.surface", { n: i + 1 });
+          const v = pos[i] ?? 0;
+          return (
+            <div key={i} className="grid grid-cols-[150px_1fr_44px_auto] gap-2 items-center px-2 h-[30px] border-b border-line/40 last:border-0">
+              <span className="text-[11.5px] truncate" title={`Servo ${i + 1}`}>
+                {name}
+              </span>
+              <input
+                type="range"
+                min={-100}
+                max={100}
+                step={5}
+                value={v}
+                disabled={!canMove}
+                aria-label={name}
+                onChange={(e) => setPos((p) => ({ ...p, [i]: Number(e.target.value) }))}
+                onPointerUp={() => void send(i, v)}
+                onKeyUp={() => void send(i, v)}
+                className="w-full accent-(--primary)"
+              />
+              <span className="text-[11px] num text-end">{v}%</span>
+              <button className="btn btn-ghost h-6 px-2 text-[11px]" disabled={!canMove} onClick={() => center(i)}>
+                {t("setup.px4.act.center")}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }

@@ -1832,7 +1832,11 @@
         "rotorCount": "Motors",
         "posX": "Forward (m)",
         "posY": "Right (m)",
-        "direction": "Direction"
+        "direction": "Direction",
+        "surfaces": "Control surfaces",
+        "surface": "Control surface {{n}}",
+        "surfaceLead": "Drag a slider and let go to move that surface, and check it moves the right way. PX4 puts it back after three seconds.",
+        "center": "Center"
       },
       "esc": {
         "protocolGroup": "Output group {{n}}",

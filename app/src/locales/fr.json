@@ -1860,7 +1860,11 @@
         "rotorCount": "Moteurs",
         "posX": "Avant (m)",
         "posY": "Droite (m)",
-        "direction": "Sens"
+        "direction": "Sens",
+        "surfaces": "Gouvernes",
+        "surface": "Gouverne {{n}}",
+        "surfaceLead": "Faites glisser un curseur puis relâchez pour bouger cette gouverne, et vérifiez qu'elle bouge dans le bon sens. PX4 la remet en place après trois secondes.",
+        "center": "Centrer"
       },
       "esc": {
         "protocolGroup": "Groupe de sorties {{n}}",

@@ -1831,7 +1831,11 @@
         "rotorCount": "Motorer",
         "posX": "Fremad (m)",
         "posY": "Højre (m)",
-        "direction": "Retning"
+        "direction": "Retning",
+        "surfaces": "Rorflader",
+        "surface": "Rorflade {{n}}",
+        "surfaceLead": "Træk en skyder og slip for at flytte fladen, og tjek at den bevæger sig den rigtige vej. PX4 sætter den tilbage efter tre sekunder.",
+        "center": "Centrér"
       },
       "esc": {
         "protocolGroup": "Udgangsgruppe {{n}}",

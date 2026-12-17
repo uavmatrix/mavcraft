@@ -1860,7 +1860,11 @@
         "rotorCount": "Motores",
         "posX": "Adelante (m)",
         "posY": "Derecha (m)",
-        "direction": "Sentido"
+        "direction": "Sentido",
+        "surfaces": "Superficies de control",
+        "surface": "Superficie de control {{n}}",
+        "surfaceLead": "Arrastra un control deslizante y suéltalo para mover esa superficie, y comprueba que se mueve en la dirección correcta. PX4 la devuelve a su sitio tras tres segundos.",
+        "center": "Centrar"
       },
       "esc": {
         "protocolGroup": "Grupo de salida {{n}}",

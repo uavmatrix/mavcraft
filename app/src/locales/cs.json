@@ -1887,7 +1887,11 @@
         "rotorCount": "Motory",
         "posX": "Vpředu (m)",
         "posY": "Vpravo (m)",
-        "direction": "Směr"
+        "direction": "Směr",
+        "surfaces": "Řídicí plochy",
+        "surface": "Řídicí plocha {{n}}",
+        "surfaceLead": "Posuňte posuvník a pusťte ho, aby se plocha pohnula, a ověřte, že se pohybuje správným směrem. PX4 ji po třech sekundách vrátí.",
+        "center": "Na střed"
       },
       "esc": {
         "protocolGroup": "Skupina výstupů {{n}}",

@@ -1820,7 +1820,11 @@
         "rotorCount": "电机",
         "posX": "前向(m)",
         "posY": "右向(m)",
-        "direction": "方向"
+        "direction": "方向",
+        "surfaces": "舵面",
+        "surface": "舵面 {{n}}",
+        "surfaceLead": "拖动滑块后松开即可移动该舵面，检查其方向是否正确。PX4 会在三秒后让它回位。",
+        "center": "回中"
       },
       "esc": {
         "protocolGroup": "输出组 {{n}}",

@@ -1832,7 +1832,11 @@
         "rotorCount": "Motoren",
         "posX": "Voorwaarts (m)",
         "posY": "Rechts (m)",
-        "direction": "Richting"
+        "direction": "Richting",
+        "surfaces": "Stuurvlakken",
+        "surface": "Stuurvlak {{n}}",
+        "surfaceLead": "Sleep een schuifregelaar en laat los om dat vlak te bewegen, en controleer of het de goede kant op beweegt. PX4 zet het na drie seconden terug.",
+        "center": "Centreren"
       },
       "esc": {
         "protocolGroup": "Uitgangsgroep {{n}}",

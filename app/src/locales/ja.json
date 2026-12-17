@@ -1822,7 +1822,11 @@
         "rotorCount": "モーター",
         "posX": "前方 (m)",
         "posY": "右方 (m)",
-        "direction": "回転方向"
+        "direction": "回転方向",
+        "surfaces": "操縦翼面",
+        "surface": "操縦翼面 {{n}}",
+        "surfaceLead": "スライダーをドラッグして離すとその翼面が動きます。正しい向きに動くか確認してください。PX4 は 3 秒後に元に戻します。",
+        "center": "中央"
       },
       "esc": {
         "protocolGroup": "出力グループ {{n}}",

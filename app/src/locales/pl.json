@@ -1888,7 +1888,11 @@
         "rotorCount": "Silniki",
         "posX": "Przód (m)",
         "posY": "Prawo (m)",
-        "direction": "Kierunek"
+        "direction": "Kierunek",
+        "surfaces": "Powierzchnie sterowe",
+        "surface": "Powierzchnia sterowa {{n}}",
+        "surfaceLead": "Przeciągnij suwak i puść, aby poruszyć powierzchnią, i sprawdź, czy rusza się we właściwą stronę. PX4 przywraca ją po trzech sekundach.",
+        "center": "Wyśrodkuj"
       },
       "esc": {
         "protocolGroup": "Grupa wyjść {{n}}",

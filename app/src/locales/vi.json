@@ -1822,7 +1822,11 @@
         "rotorCount": "Động cơ",
         "posX": "Phía trước (m)",
         "posY": "Bên phải (m)",
-        "direction": "Chiều quay"
+        "direction": "Chiều quay",
+        "surfaces": "Bề mặt điều khiển",
+        "surface": "Bề mặt điều khiển {{n}}",
+        "surfaceLead": "Kéo thanh trượt rồi thả để di chuyển bề mặt đó, và kiểm tra nó di chuyển đúng hướng. PX4 đưa nó về sau ba giây.",
+        "center": "Về giữa"
       },
       "esc": {
         "protocolGroup": "Nhóm đầu ra {{n}}",
