@@ -27,7 +27,7 @@ import { groundElevation, importedSets, useOffline } from "../../lib/offline";
 import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
-import { legClearance, samplesKey, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
+import { legClearance, samplesKey, useBuildingTops, type LegClearance } from "../../lib/clearance";
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
@@ -258,7 +258,6 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       if (view3d.pick === pick3d) view3d.pick = null;
       scene.destroy();
       sceneRef.current = null;
-      if (editable) useLowLegs.setState({ legs: [] });
     };
   }, [editable]);
 
@@ -359,7 +358,6 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         const l = p ? legClearance(p, tops, minClearance, zOf) : [];
         scene.setMission(items, p, l, selected, minClearance, tops, editable ? editedBlockStart(items) : null);
         setLegs(l);
-        if (editable) useLowLegs.setState({ legs: l });
       };
       draw();
       if (p && surface.split("#")[0] !== "none") {

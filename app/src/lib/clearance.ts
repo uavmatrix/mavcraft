@@ -135,6 +135,6 @@ export function topsFor(p: Profile | null, st: BuildingTops, buildings: string):
   return st.key === samplesKey(p.samples) ? st.tops : null;
 }
 
-/** The legs that are too low, for the Plan table's badges. Set by whoever
- *  measured them last (the 3D Plan view or the profile strip). */
+/** The legs that are too low, for the Plan table's badges, the toolbar chip
+ *  and the 2D Plan map's red legs. Set by the Plan toolbar's TerrainCheck. */
 export const useLowLegs = create<{ legs: LegClearance[] }>(() => ({ legs: [] }));

@@ -18,6 +18,7 @@ import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { syncTrail } from "../lib/trailLine";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
+import { useLowLegs } from "../lib/clearance";
 import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
@@ -689,6 +690,27 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       map.off("click", onClick);
     };
   }, [editable]);
+
+  // Plan: legs that go into the ground (red) or come closer than the minimum
+  // clearance (amber), as the 3D Plan map draws them; the dot is the closest point.
+  const lowLegs = useLowLegs((s) => s.legs);
+  useEffect(() => {
+    if (!editable || !lowLegs.length) return;
+    const map = mapRef.current!;
+    const g = L.layerGroup().addTo(map);
+    const at = (seq: number): [number, number] | null => {
+      const it = mission[seq];
+      return it && (it.x !== 0 || it.y !== 0) ? [it.x, it.y] : null;
+    };
+    for (const l of lowLegs) {
+      const a = at(l.fromSeq);
+      const b = at(l.seq);
+      const color = l.clearance < 0 ? "#ef4444" : "#f59e0b";
+      if (a && b) g.addLayer(L.polyline([a, b], { color, weight: 6, opacity: 0.75, interactive: false }));
+      g.addLayer(L.circleMarker([l.lat, l.lon], { radius: 5, color: "#fff", weight: 1.5, fillColor: color, fillOpacity: 1, interactive: false }));
+    }
+    return () => void g.remove();
+  }, [editable, lowLegs, mission]);
 
   // Mission overlay
   useEffect(() => {
