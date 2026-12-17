@@ -178,6 +178,45 @@ def airframes(src):
                 if i in rotors
             ]
         out.append(a)
+    # Some simulator ids are also real airframes on a flight controller
+    # (4001 Generic Quadcopter, Gazebo x500 in SITL): the real one wins.
+    seen = {a["id"] for a in out}
+    for a in sim_airframes(src):
+        if a["id"] not in seen:
+            seen.add(a["id"])
+            out.append(a)
+    return out
+
+
+# The simulator airframes (SITL, SIH, Gazebo) live apart from the real ones.
+# They are listed only so a vehicle running one shows its name; the picker
+# hides them ("sim": 1).
+SIM_CLASS = {"mc": "Copter", "fw": "Plane", "vtol": "VTOL", "rover": "Rover", "uuv": "Underwater Robot", "airship": "Airship"}
+
+
+def sim_airframes(src):
+    out = []
+    d = os.path.join(src, "ROMFS/px4fmu_common/init.d-posix/airframes")
+    for fn in sorted(os.listdir(d)):
+        m = re.match(r"^(\d+)_", fn)
+        if not m or "." in fn:
+            continue
+        meta, cls = {}, None
+        with open(os.path.join(d, fn), errors="replace") as f:
+            for line in f:
+                h = re.match(r"^#\s*@(\w+)\s+(.*)$", line)
+                if h:
+                    meta.setdefault(h.group(1), h.group(2).strip())
+                c = re.search(r"rc\.(\w+?)_defaults", line)
+                if c and cls is None:
+                    cls = SIM_CLASS.get(c.group(1))
+        if "name" not in meta:
+            continue
+        typ = meta.get("type", "")
+        if cls is None:
+            # Variants that source another airframe: go by the type.
+            cls = "Rover" if "Rover" in typ else "Copter" if "rotor" in typ else "Simulation"
+        out.append({"id": int(m.group(1)), "name": meta["name"], "type": typ, "class": cls, "sim": 1})
     return out
 
 
