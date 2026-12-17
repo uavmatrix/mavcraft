@@ -1579,7 +1579,8 @@ impl Gcs {
 
     /// True when the active vehicle's HEARTBEAT names another vehicle type
     /// (class) or autopilot than the one its state and parameters are for,
-    /// and then drops its parameters (the store keeps the new firmware).
+    /// and then drops its parameters (the store keeps the new firmware),
+    /// messages and telemetry.
     /// Checked and reset under the parameter and state locks, in that
     /// order, as `set_active` swaps them: a switch to another vehicle in
     /// between is seen here (target changed) and its store left alone.
@@ -1591,7 +1592,7 @@ impl Gcs {
         h: &mavlink::dialects::ardupilotmega::HEARTBEAT_DATA,
     ) -> bool {
         let mut p = self.inner.params.lock().unwrap();
-        let state = self.inner.state.lock().unwrap();
+        let mut state = self.inner.state.lock().unwrap();
         if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
             return false;
         }
@@ -1606,6 +1607,14 @@ impl Gcs {
         if changed {
             *p = ParamStore::default();
             p.firmware = fw;
+            // Its messages and telemetry are the old vehicle's too.
+            state.forget_vehicle();
+        }
+        drop(state);
+        drop(p);
+        if changed {
+            // And so are PX4's health report and event metadata.
+            self.events_reset();
         }
         changed
     }

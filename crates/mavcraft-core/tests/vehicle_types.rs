@@ -67,6 +67,8 @@ struct FakeState {
     gimbal: bool,
     /// Parameters written with PARAM_SET (echoed back).
     params: std::collections::BTreeMap<String, f32>,
+    /// A STATUSTEXT sent with every heartbeat.
+    text: Option<String>,
 }
 
 /// A minimal autopilot: heartbeats and position, ACKs every command and
@@ -113,6 +115,7 @@ impl Fake {
             alt: 0.0,
             gimbal,
             params: Default::default(),
+            text: None,
         }));
         let got = Arc::new(Mutex::new(Vec::new()));
         let stop = Arc::new(AtomicBool::new(false));
@@ -125,7 +128,7 @@ impl Fake {
             let (conn, st, stop) = (conn.clone(), st.clone(), stop.clone());
             thread::spawn(move || {
                 while !stop.load(Ordering::SeqCst) {
-                    let (hb, pos, gimbal) = {
+                    let (hb, pos, gimbal, text) = {
                         let s = st.lock().unwrap();
                         let mut base = MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED;
                         if s.armed {
@@ -148,6 +151,7 @@ impl Fake {
                                 ..Default::default()
                             },
                             s.gimbal,
+                            s.text.clone(),
                         )
                     };
                     if gimbal {
@@ -163,6 +167,16 @@ impl Fake {
                     }
                     let _ = conn.send(&hdr(1), &MavMessage::HEARTBEAT(hb));
                     let _ = conn.send(&hdr(1), &MavMessage::GLOBAL_POSITION_INT(pos));
+                    if let Some(text) = text {
+                        let _ = conn.send(
+                            &hdr(1),
+                            &MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                                severity: MavSeverity::MAV_SEVERITY_INFO,
+                                text: text.as_str().into(),
+                                ..Default::default()
+                            }),
+                        );
+                    }
                     sleep(Duration::from_millis(100));
                 }
             });
@@ -711,6 +725,34 @@ fn a_vehicle_that_changes_type_gets_the_new_numbers() {
             .custom_mode,
         11
     );
+    gcs.disconnect();
+}
+
+#[test]
+fn a_vehicle_that_changes_type_forgets_the_old_ones_messages() {
+    // A tailsitter SITL stopped and a Copter started on the same port and
+    // system id: the plane's texts are not the copter's.
+    let (fake, gcs, _ev) = single(
+        15157,
+        AP,
+        MavType::MAV_TYPE_VTOL_TAILSITTER_QUADROTOR,
+        Some(1.0),
+    );
+    let said = |g: &Gcs| g.status_messages().iter().any(|m| m.text == "Angle assist");
+    fake.st.lock().unwrap().text = Some("Angle assist".into());
+    wait_until("plane text", Duration::from_secs(3), || said(&gcs));
+    {
+        let mut s = fake.st.lock().unwrap();
+        s.text = None;
+        s.mavtype = MavType::MAV_TYPE_QUADROTOR;
+        s.custom_mode = 0;
+    }
+    wait_until("copter", Duration::from_secs(3), || {
+        gcs.telemetry().class == Some(VehicleClass::Copter)
+    });
+    sleep(Duration::from_millis(300));
+    assert!(!said(&gcs), "the plane's messages are gone");
+    assert_eq!(gcs.telemetry().sysid, 1);
     gcs.disconnect();
 }
 

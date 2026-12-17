@@ -8,7 +8,7 @@ import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { BatteryFull, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
-import { subOf } from "../lib/sub";
+import { diveCardShown, subOf } from "../lib/sub";
 import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
@@ -262,7 +262,9 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
 /** The gadgets on this surface: the Fly view, or the gadget board in its own window. */
 export function GadgetLayer() {
   const all = useApp((s) => s.settings.gadgets);
-  const gadgets = all.filter((g) => g.board === BOARD);
+  // The Dive card is the sub's: not over another kind of vehicle.
+  const dive = useApp((s) => diveCardShown(s.t));
+  const gadgets = all.filter((g) => g.board === BOARD && (dive || g.kind !== "dive"));
   // Raw values gadgets show, and those control panel button rules read.
   const ruleKeys = (g: (typeof gadgets)[number]) => (g.buttons ?? []).flatMap((b) => [...(b.litWhen ? [b.litWhen.v] : []), ...(b.offWhen ?? []).map((c) => c.v)]);
   // The Flight controls row keeps its buttons in its own prefs (one list per kind of vehicle).

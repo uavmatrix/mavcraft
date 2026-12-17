@@ -1140,6 +1140,9 @@ impl Gcs {
                         // the old vehicle: never hand them to the new one.
                         if fw != e.firmware || class != e.class {
                             e.params = None;
+                            // Nor its messages, warning and telemetry.
+                            e.state.forget_vehicle();
+                            e.warning = None;
                         }
                         e.firmware = fw;
                         e.class = class;
