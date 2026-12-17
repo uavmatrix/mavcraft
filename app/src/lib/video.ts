@@ -57,7 +57,7 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
     const st = useApp.getState();
     st.set({ videoSources: withPlaying(found, st) });
     // Only video from the vehicle starts by itself: never a laptop's webcam.
-    if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto) {
+    if (autoStart && net.length && !st.settings.videoAutoStart && !userStopped && st.settings.videoAuto && roomForStream(net[0].url)) {
       showVideo(net[0].url);
       st.toast("ok", i18n.t("video.autoFound", { url: net[0].url }));
     }
@@ -162,6 +162,17 @@ export function maxStreams(settings: Pick<Settings, "videoMaxStreams"> = useApp.
 export function shownStreams(): string[] {
   const s = useApp.getState().settings;
   return [...(s.videoAutoStart && s.videoUrl ? [s.videoUrl] : []), ...s.videoTiles.map((v) => v.url)];
+}
+
+/**
+ * The limit to give the core with each stream start. The core stops the main
+ * window's oldest streams while more than that run there, so a limit lowered
+ * below what is on screen froze cards that were already playing, at the next
+ * swap or new card. Streams already on screen keep playing; the lower limit
+ * applies to new ones (`roomForStream` refuses them until enough are closed).
+ */
+export function coreStreamLimit(): number {
+  return Math.max(maxStreams(), shownStreams().length);
 }
 
 /**
