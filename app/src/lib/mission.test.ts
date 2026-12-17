@@ -33,6 +33,18 @@ describe("waypoint grid", () => {
     expect(L[2].az).toBeCloseTo(0, 0);
     expect(L[2].eta!).toBeGreaterThan(L[1].eta!);
   });
+  it("compares rows in different frames by their height above home", () => {
+    // Home at 585 m above sea level; a row at 583 m sea level is 2 m below it, not 583 m up.
+    const h = newWaypoint(0, 59.9, 10.7, 585, 0);
+    const abs = newWaypoint(1, 59.9, 10.702, 583, 0);
+    const rel = newWaypoint(2, 59.901, 10.702, 18, 3);
+    const L = legs([h, abs, rel], 10);
+    expect(L[1].grad!).toBeCloseTo((-2 / L[1].dist!) * 100, 3);
+    expect(L[2].grad!).toBeCloseTo((20 / L[2].dist!) * 100, 3);
+    // A home with no spot yet: no leg (or gradient) from it.
+    const L2 = legs([{ ...h, x: 0, y: 0 }, abs], 10);
+    expect(L2[1].grad).toBeNull();
+  });
   it("moves rows but never home", () => {
     const c = newWaypoint(3, 1, 1, 1);
     const out = moveRows([home, a, b, c], [3], 1);

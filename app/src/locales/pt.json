@@ -660,7 +660,8 @@
     },
     "noGpsAtOrigin": "Sem GPS · na origem do EKF",
     "ekfOrigin": "Origem do EKF",
-    "ekfOriginTip": "Origem do EKF · {{alt}} m acima do nível do mar"
+    "ekfOriginTip": "Origem do EKF · {{alt}} m acima do nível do mar",
+    "tilesFailing": "Os blocos do mapa não carregam. Verifique a rede ou escolha outro mapa"
   },
   "messages": {
     "none": "Nenhuma mensagem",
@@ -1850,7 +1851,9 @@
         "noCompass": "Nenhuma bússola encontrada.",
         "compassN": "Bússola {{n}}",
         "priority": "Prioridade",
-        "fixedYawHelp": "Aponte o veículo para um rumo verdadeiro conhecido. Usa a posição do GPS e o modelo magnético da Terra."
+        "fixedYawHelp": "Aponte o veículo para um rumo verdadeiro conhecido. Usa a posição do GPS e o modelo magnético da Terra.",
+        "ended": "O veículo parou de calibrar sem resultado. Pode ter reiniciado. Calibre novamente.",
+        "stuck": "O veículo recusou parar a calibração e pode estar travado. Se continuar travado, desligue e ligue-o novamente."
       },
       "act": {
         "lead": "Verifique a posição e a direção de cada motor. O PX4 para cada teste após dois segundos.",
@@ -2922,6 +2925,7 @@
     "unknown_param": "Parâmetro desconhecido",
     "bad_file": "Não foi possível ler o arquivo",
     "io": "Erro",
+    "log_gone": "Já não está no veículo",
     "replaying": "Indisponível durante a reprodução de um log",
     "update_check": "Não foi possível contatar o servidor de atualização",
     "update_download": "Falha no download da atualização",
@@ -3375,6 +3379,7 @@
       "reset": "Redefinir",
       "autoSaved": "Log {{id}} salvo na pasta de logs",
       "autoFailed": "Falha no log {{id}}: {{error}}",
+      "gone": "O log {{id}} já não está no veículo. A lista foi atualizada.",
       "savedOne": "Log {{id}} salvo"
     },
     "fw": {

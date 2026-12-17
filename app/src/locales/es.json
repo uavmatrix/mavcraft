@@ -660,7 +660,8 @@
     },
     "noGpsAtOrigin": "Sin GPS · en el origen EKF",
     "ekfOrigin": "Origen EKF",
-    "ekfOriginTip": "Origen EKF · {{alt}} m sobre el nivel del mar"
+    "ekfOriginTip": "Origen EKF · {{alt}} m sobre el nivel del mar",
+    "tilesFailing": "Las teselas del mapa no se cargan. Revisa la red o elige otro mapa"
   },
   "messages": {
     "none": "No hay mensajes",
@@ -1850,7 +1851,9 @@
         "noCompass": "No se encontró ninguna brújula.",
         "compassN": "Brújula {{n}}",
         "priority": "Prioridad",
-        "fixedYawHelp": "Orienta el vehículo a un rumbo verdadero conocido. Usa la posición GPS y el modelo magnético mundial."
+        "fixedYawHelp": "Orienta el vehículo a un rumbo verdadero conocido. Usa la posición GPS y el modelo magnético mundial.",
+        "ended": "El vehículo dejó de calibrar sin un resultado. Puede que se haya reiniciado. Calibra de nuevo.",
+        "stuck": "El vehículo se negó a detener la calibración y puede estar bloqueado. Si sigue así, apágalo y vuelve a encenderlo."
       },
       "act": {
         "lead": "Comprueba la posición y el sentido de giro de cada motor. PX4 detiene cada prueba a los dos segundos.",
@@ -2922,6 +2925,7 @@
     "unknown_param": "Parámetro desconocido",
     "bad_file": "No se pudo leer el archivo",
     "io": "Error",
+    "log_gone": "Ya no está en el vehículo",
     "replaying": "No disponible durante la reproducción de un registro",
     "update_check": "No se pudo contactar con el servidor de actualizaciones",
     "update_download": "La descarga de la actualización falló",
@@ -3375,6 +3379,7 @@
       "reset": "Restablecer",
       "autoSaved": "Registro {{id}} guardado en la carpeta de registros",
       "autoFailed": "El registro {{id}} falló: {{error}}",
+      "gone": "El registro {{id}} ya no está en el vehículo. La lista se ha actualizado.",
       "savedOne": "Registro {{id}} guardado"
     },
     "fw": {

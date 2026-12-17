@@ -651,7 +651,8 @@
     },
     "noGpsAtOrigin": "GPS yok · EKF başlangıç noktasında",
     "ekfOrigin": "EKF başlangıcı",
-    "ekfOriginTip": "EKF başlangıcı · deniz seviyesinden {{alt}} m yukarıda"
+    "ekfOriginTip": "EKF başlangıcı · deniz seviyesinden {{alt}} m yukarıda",
+    "tilesFailing": "Harita karoları yüklenmiyor. Ağı kontrol edin veya başka bir harita seçin"
   },
   "messages": {
     "none": "Mesaj yok",
@@ -1822,7 +1823,9 @@
         "noCompass": "Pusula bulunamadı.",
         "compassN": "Pusula {{n}}",
         "priority": "Öncelik",
-        "fixedYawHelp": "Aracı bilinen gerçek bir baş yönüne çevirin. GPS konumunu ve dünya manyetik modelini kullanır."
+        "fixedYawHelp": "Aracı bilinen gerçek bir baş yönüne çevirin. GPS konumunu ve dünya manyetik modelini kullanır.",
+        "ended": "Araç kalibrasyonu sonuç vermeden durdurdu. Yeniden başlamış olabilir. Tekrar kalibre edin.",
+        "stuck": "Araç kalibrasyonu durdurmayı reddetti ve takılmış olabilir. Takılı kalırsa gücünü kapatıp yeniden açın."
       },
       "act": {
         "lead": "Her motorun konumunu ve yönünü kontrol edin. PX4 her testi iki saniye sonra durdurur.",
@@ -2891,6 +2894,7 @@
     "unknown_param": "Bilinmeyen parametre",
     "bad_file": "Dosya okunamadı",
     "io": "Hata",
+    "log_gone": "Artık araçta değil",
     "replaying": "Günlük tekrar oynatılırken kullanılamaz",
     "update_check": "Güncelleme sunucusuna ulaşılamadı",
     "update_download": "Güncelleme indirmesi başarısız oldu",
@@ -3342,6 +3346,7 @@
       "reset": "Sıfırla",
       "autoSaved": "{{id}} numaralı günlük günlük klasörüne kaydedildi",
       "autoFailed": "{{id}} numaralı günlük başarısız: {{error}}",
+      "gone": "{{id}} numaralı kayıt artık araçta değil. Liste yenilendi.",
       "savedOne": "{{id}} numaralı günlük kaydedildi"
     },
     "fw": {

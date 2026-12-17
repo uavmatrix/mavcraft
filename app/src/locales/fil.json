@@ -651,7 +651,8 @@
     },
     "noGpsAtOrigin": "Walang GPS · nasa EKF origin",
     "ekfOrigin": "EKF origin",
-    "ekfOriginTip": "EKF origin · {{alt}} m sa itaas ng dagat"
+    "ekfOriginTip": "EKF origin · {{alt}} m sa itaas ng dagat",
+    "tilesFailing": "Hindi naglo-load ang mga tile ng mapa. Suriin ang network o pumili ng ibang mapa"
   },
   "messages": {
     "none": "Walang mensahe",
@@ -1822,7 +1823,9 @@
         "noCompass": "Walang nakitang compass.",
         "compassN": "Compass {{n}}",
         "priority": "Priyoridad",
-        "fixedYawHelp": "Ituro ang sasakyan sa kilalang true heading. Gumagamit ng GPS position at world magnetic model."
+        "fixedYawHelp": "Ituro ang sasakyan sa kilalang true heading. Gumagamit ng GPS position at world magnetic model.",
+        "ended": "Huminto ang sasakyan sa pag-calibrate nang walang resulta. Maaaring nag-restart ito. Mag-calibrate ulit.",
+        "stuck": "Tumanggi ang sasakyan na ihinto ang pag-calibrate at maaaring na-stuck ito. Kung manatiling stuck, patayin at buksan ulit ang power nito."
       },
       "act": {
         "lead": "Suriin ang posisyon at direksyon ng bawat motor. Hihinto ang PX4 sa bawat test pagkatapos ng dalawang segundo.",
@@ -2891,6 +2894,7 @@
     "unknown_param": "Hindi kilalang parameter",
     "bad_file": "Hindi mabasa ang file",
     "io": "Error",
+    "log_gone": "Wala na sa sasakyan",
     "replaying": "Hindi available habang nagre-replay ng log",
     "update_check": "Hindi maabot ang update server",
     "update_download": "Nabigo ang pag-download ng update",
@@ -3342,6 +3346,7 @@
       "reset": "I-reset",
       "autoSaved": "Na-save ang log {{id}} sa logs folder",
       "autoFailed": "Nabigo ang log {{id}}: {{error}}",
+      "gone": "Wala na sa sasakyan ang log {{id}}. Na-refresh na ang listahan.",
       "savedOne": "Na-save ang log {{id}}"
     },
     "fw": {

@@ -46,6 +46,9 @@ pub struct ParamMeta {
     /// Developer / advanced.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub adv: Option<u8>,
+    /// Changed by the vehicle itself (learned values, counters, calibration).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vol: Option<u8>,
     /// Enum values: value → label.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub v: Option<BTreeMap<String, String>>,
@@ -140,6 +143,11 @@ fn entry(p: &Json) -> Option<(String, ParamMeta)> {
             .unwrap_or(false)
             .then_some(1),
         adv: (p.get("category").and_then(Json::as_str) == Some("Developer")).then_some(1),
+        vol: p
+            .get("volatile")
+            .and_then(Json::as_bool)
+            .unwrap_or(false)
+            .then_some(1),
         v: if boolean { None } else { v },
         b,
     };
@@ -219,6 +227,9 @@ mod tests {
         assert_eq!(m["CBRK_IO_SAFETY"].t, "i");
         assert_eq!(m["SENS_BOARD_ROT"].r, Some(1));
         assert_eq!(m["SENS_BOARD_ROT"].adv, None);
+        // Learned by the vehicle: never copied from another one by default.
+        assert_eq!(m["EKF2_MAG_DECL"].vol, Some(1));
+        assert_eq!(m["SENS_BOARD_ROT"].vol, None);
         // A float with listed values keeps its float type and its labels.
         let rev = &m["RC1_REV"];
         assert_eq!(rev.t, "f");

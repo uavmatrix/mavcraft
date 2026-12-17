@@ -247,6 +247,9 @@ pub type EventSink = Arc<dyn Fn(CoreEvent) + Send + Sync>;
 
 pub(crate) struct ActiveLink {
     pub(crate) id: u32,
+    /// `link_gen` when it opened: a link from before a connect or
+    /// disconnect is never reopened.
+    gen: u64,
     /// `None` while replaying a log.
     pub(crate) conn: Option<Arc<Connection>>,
     stop: Arc<AtomicBool>,
@@ -314,7 +317,12 @@ pub(crate) struct Inner {
     /// Bumped by connect and disconnect; a reconnect loop stops when it changes.
     link_gen: AtomicU64,
     /// URL of the first link while it is being reopened.
-    reconnecting: Mutex<Option<String>>,
+    /// With the failed link's id, for its vehicles.
+    reconnecting: Mutex<Option<(String, u32)>>,
+    /// Extra links being reopened after they failed, by URL, each with the
+    /// token of its reconnect loop (a loop stops when its entry goes).
+    reconnecting_extra: Mutex<BTreeMap<String, u64>>,
+    reconnect_seq: AtomicU64,
     /// Every vehicle heard on any link, by system id.
     pub(crate) fleet: Mutex<Fleet>,
     /// Subscriptions to messages from every vehicle, with the sender's system id.
@@ -342,6 +350,8 @@ pub(crate) struct Inner {
     pub(crate) upload_locks: Mutex<HashMap<u8, Arc<Mutex<()>>>>,
     /// ATTITUDE messages since the stream watchdog last looked.
     pub(crate) attitude_count: AtomicU32,
+    /// The active vehicle's boot clock, to notice when it restarts (`rebooted`).
+    boot: Mutex<BootTrack>,
     /// Telemetry log, operator log and replay.
     logs: logs::Logs,
     /// ADS-B traffic from the vehicle and the SBS server.
@@ -450,6 +460,8 @@ impl Gcs {
                 link_seq: AtomicU32::new(1),
                 link_gen: AtomicU64::new(0),
                 reconnecting: Mutex::new(None),
+                reconnecting_extra: Mutex::new(BTreeMap::new()),
+                reconnect_seq: AtomicU64::new(1),
                 fleet: Mutex::new(Fleet::default()),
                 fleet_subs: Mutex::new(Vec::new()),
                 job_seq: AtomicU64::new(1),
@@ -465,6 +477,7 @@ impl Gcs {
                 tx_lock: Mutex::new(()),
                 upload_locks: Mutex::new(HashMap::new()),
                 attitude_count: AtomicU32::new(0),
+                boot: Mutex::new(BootTrack::default()),
                 logs: Default::default(),
                 traffic: Default::default(),
                 radio: Default::default(),
@@ -590,7 +603,8 @@ impl Gcs {
             .collect()
     }
 
-    /// Every open link: the first one, then the extra ones.
+    /// Every link: the first one, then the extra ones, then links that
+    /// failed and are being reopened (they are still the user's links).
     pub fn link_urls(&self) -> Vec<String> {
         let mut v: Vec<String> = self.link_url().into_iter().collect();
         v.extend(
@@ -601,6 +615,16 @@ impl Gcs {
                 .iter()
                 .map(|l| l.url.clone()),
         );
+        if let Some((url, _)) = self.inner.reconnecting.lock().unwrap().as_ref() {
+            if !v.contains(url) {
+                v.push(url.clone());
+            }
+        }
+        for url in self.inner.reconnecting_extra.lock().unwrap().keys() {
+            if !v.contains(url) {
+                v.push(url.clone());
+            }
+        }
         v
     }
 
@@ -652,6 +676,7 @@ impl Gcs {
         };
         Ok(ActiveLink {
             id,
+            gen: self.inner.link_gen.load(Ordering::SeqCst),
             conn: Some(conn),
             stop,
             url,
@@ -688,6 +713,38 @@ impl Gcs {
     pub fn remove_link(&self, url: &str) -> Result<(), Error> {
         self.pin_link(url, None);
         self.unmark_sim_link(url);
+        // An extra link being reopened: stop that and drop its vehicles.
+        if let Some(old_id) = self.cancel_extra_reconnect(url) {
+            self.fleet_drop_link(old_id, true);
+            self.emit(CoreEvent::LinkRemoved {
+                url: url.into(),
+                reason: None,
+            });
+            return Ok(());
+        }
+        // The first link, being reopened: with nothing else open that is
+        // closing every link; else stop reopening it and drop its vehicles.
+        let waiting = {
+            let r = self.inner.reconnecting.lock().unwrap();
+            r.as_ref().filter(|(u, _)| u == url).map(|(_, id)| *id)
+        };
+        if let Some(old_id) = waiting {
+            if !self.is_connected() {
+                self.disconnect();
+                return Ok(());
+            }
+            let mut r = self.inner.reconnecting.lock().unwrap();
+            if r.as_ref().is_some_and(|(u, _)| u == url) {
+                r.take();
+                drop(r);
+                self.fleet_drop_link(old_id, true);
+                self.emit(CoreEvent::LinkRemoved {
+                    url: url.into(),
+                    reason: None,
+                });
+            }
+            return Ok(());
+        }
         let primary = self.link_url().as_deref() == Some(url);
         if primary {
             let next = {
@@ -768,11 +825,12 @@ impl Gcs {
         // first, so a vehicle with the same id on the next link can't
         // continue it.
         self.remote_log_stop();
-        // Stops a reconnect loop; the UI still needs to hear the link closed.
-        self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
+        // Stops every reconnect loop; the UI still needs to hear the link
+        // closed. Extra links waiting to be reopened go with the rest.
+        self.stop_extra_reconnects();
         self.events_reset();
         self.wifi_bridge_forget_all();
-        if let Some(url) = self.inner.reconnecting.lock().unwrap().take() {
+        if let Some((url, _)) = self.inner.reconnecting.lock().unwrap().take() {
             self.emit(CoreEvent::LinkClosed { url, reason: None });
         }
         let extra: Vec<ActiveLink> = self.inner.extra_links.lock().unwrap().drain(..).collect();
@@ -803,6 +861,11 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // No vehicle any more: telemetry goes back to empty, or the UI keeps
+        // drawing the last one (its HUD, map icon) after a Disconnect or a
+        // stopped simulator.
+        self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+        *self.inner.state.lock().unwrap() = VehicleState::new();
         // The next vehicle may reuse this one's system id: forget its packs.
         *self.inner.battery.lock().unwrap() = Default::default();
     }
@@ -874,6 +937,10 @@ impl Gcs {
     }
 
     /// A reader gave up on its link: drop the link without joining ourselves.
+    /// A link that can be reopened (TCP, serial) is, in the background, with
+    /// its vehicles kept (they show as lost meanwhile): a drone rebooting
+    /// closes its TCP or USB link, and must come back on it, also when it is
+    /// not the first or only link.
     fn reader_failed(&self, id: u32, reason: String) {
         let primary = self.inner.link.lock().unwrap().as_ref().map(|l| l.id) == Some(id);
         if primary {
@@ -886,7 +953,7 @@ impl Gcs {
                 Some(next) => {
                     let old = self.inner.link.lock().unwrap().replace(next);
                     if let Some(old) = old {
-                        self.close_link(old, Some(reason), true);
+                        self.extra_failed(old, reason);
                     }
                 }
                 None => {
@@ -904,6 +971,9 @@ impl Gcs {
                     } else if let Some(l) = old {
                         l.halt();
                         self.close_log(&l.url);
+                        // Nothing is left open: extra links still being
+                        // reopened go with the rest.
+                        self.stop_extra_reconnects();
                         self.inner.fleet.lock().unwrap().reset();
                         self.inner.target_sys.store(0, Ordering::SeqCst);
                         self.emit(CoreEvent::LinkClosed {
@@ -922,23 +992,95 @@ impl Gcs {
                     .map(|i| extra.remove(i))
             };
             if let Some(l) = link {
-                self.close_link(l, Some(reason), true);
+                self.extra_failed(l, reason);
             }
         }
     }
 
-    /// Reopen the first link with backoff (0.5 s growing to 3 s) until it
-    /// opens or the user connects elsewhere or disconnects.
-    fn start_reconnect(&self, cfg: LinkConfig, old_id: u32, url: String, reason: String) {
-        let gen = self.inner.link_gen.load(Ordering::SeqCst);
-        *self.inner.reconnecting.lock().unwrap() = Some(url.clone());
+    /// A link that is not (or no longer) the first one failed: reopen it in
+    /// the background as an extra link if it can be, else close it.
+    fn extra_failed(&self, link: ActiveLink, reason: String) {
+        let cfg = LinkConfig::parse(&link.url)
+            .ok()
+            .filter(LinkConfig::can_reconnect);
+        let Some(cfg) = cfg else {
+            self.close_link(link, Some(reason), true);
+            return;
+        };
+        link.halt();
+        self.op_link(&link.url, false);
+        self.start_extra_reconnect(cfg, &link, reason);
+    }
+
+    /// Bump `link_gen` (every reconnect loop stops) and forget the extra
+    /// links waiting to be reopened, with their pins and simulator marks.
+    /// Done under the waiting list's lock, so a reader failing at the same
+    /// moment can't register a reopen after it (`start_extra_reconnect`).
+    fn stop_extra_reconnects(&self) {
+        let urls: Vec<String> = {
+            let mut waiting = self.inner.reconnecting_extra.lock().unwrap();
+            self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
+            std::mem::take(&mut *waiting).into_keys().collect()
+        };
+        for url in urls {
+            self.pin_link(&url, None);
+            self.unmark_sim_link(&url);
+        }
+    }
+
+    /// Ask every vehicle heard on a reopened link for its telemetry again
+    /// (a restarted autopilot is back to its default rates): full rates for
+    /// the active vehicle, the fleet set for the others.
+    fn request_streams_after_reopen(&self, link_id: u32) -> usize {
+        let active = self.inner.target_sys.load(Ordering::SeqCst);
+        let on_link: Vec<(u8, u8, Arc<Connection>)> = self
+            .inner
+            .fleet
+            .lock()
+            .unwrap()
+            .vehicles
+            .iter()
+            .filter(|(_, e)| e.link_id == link_id)
+            .map(|(s, e)| (*s, e.compid, e.conn.clone()))
+            .collect();
+        for (sys, comp, conn) in &on_link {
+            self.request_streams_on(conn, *sys, *comp, *sys == active);
+        }
+        on_link.len()
+    }
+
+    /// Stop reopening an extra link. The failed link's id, if it was being reopened.
+    fn cancel_extra_reconnect(&self, url: &str) -> Option<u32> {
+        let token = self.inner.reconnecting_extra.lock().unwrap().remove(url)?;
+        // The token's low 32 bits are the failed link's id.
+        Some(token as u32)
+    }
+
+    /// Reopen a failed extra link with backoff (0.5 s growing to 3 s) until it
+    /// opens, the user removes it, or every link is closed.
+    fn start_extra_reconnect(&self, cfg: LinkConfig, link: &ActiveLink, reason: String) {
+        let (old_id, url, gen) = (link.id, link.url.clone(), link.gen);
+        let token = (self.inner.reconnect_seq.fetch_add(1, Ordering::SeqCst) << 32) | old_id as u64;
+        {
+            // A connect or disconnect since this link opened: it is not
+            // the user's link any more, don't bring it back.
+            let mut waiting = self.inner.reconnecting_extra.lock().unwrap();
+            if self.inner.link_gen.load(Ordering::SeqCst) != gen {
+                return;
+            }
+            waiting.insert(url.clone(), token);
+        }
         let me = self.clone();
         let spawned = thread::Builder::new()
             .name("link-reconnect".into())
             .spawn(move || {
+                let still = |me: &Gcs| {
+                    me.inner.link_gen.load(Ordering::SeqCst) == gen
+                        && me.inner.reconnecting_extra.lock().unwrap().get(&url) == Some(&token)
+                };
                 let mut delay = Duration::from_millis(500);
                 for attempt in 1u32.. {
-                    if me.inner.link_gen.load(Ordering::SeqCst) != gen {
+                    if !still(&me) {
                         return;
                     }
                     me.emit(CoreEvent::LinkReconnecting {
@@ -948,7 +1090,78 @@ impl Gcs {
                     });
                     thread::sleep(delay);
                     delay = (delay * 2).min(Duration::from_secs(3));
-                    if me.inner.link_gen.load(Ordering::SeqCst) != gen {
+                    if !still(&me) {
+                        return;
+                    }
+                    let Ok(link) = me.open_link(&cfg) else {
+                        continue;
+                    };
+                    // Install it unless the user removed it or closed every
+                    // link while it opened (checked under the lists' locks).
+                    let mut first = me.inner.link.lock().unwrap();
+                    let mut extra = me.inner.extra_links.lock().unwrap();
+                    let mut waiting = me.inner.reconnecting_extra.lock().unwrap();
+                    if me.inner.link_gen.load(Ordering::SeqCst) != gen
+                        || waiting.get(&url) != Some(&token)
+                    {
+                        drop((waiting, extra, first));
+                        link.halt();
+                        return;
+                    }
+                    waiting.remove(&url);
+                    drop(waiting);
+                    let id = link.id;
+                    if let Some(conn) = &link.conn {
+                        me.inner.fleet.lock().unwrap().rebind_link(old_id, id, conn);
+                    }
+                    // Every link failed and this one is back first: it is
+                    // the first link now (one still being reopened joins
+                    // it as an extra link, see `start_reconnect`).
+                    if first.is_none() {
+                        *first = Some(link);
+                    } else {
+                        extra.push(link);
+                    }
+                    drop((extra, first));
+                    me.op_link(&url, true);
+                    me.emit(CoreEvent::LinkRestored { url: url.clone() });
+                    me.request_streams_after_reopen(id);
+                    return;
+                }
+            });
+        if let Err(e) = spawned {
+            log::error!("could not start the reconnect thread: {e}");
+        }
+    }
+
+    /// Reopen the first link with backoff (0.5 s growing to 3 s) until it
+    /// opens or the user connects elsewhere or disconnects.
+    fn start_reconnect(&self, cfg: LinkConfig, old_id: u32, url: String, reason: String) {
+        let gen = self.inner.link_gen.load(Ordering::SeqCst);
+        *self.inner.reconnecting.lock().unwrap() = Some((url.clone(), old_id));
+        let me = self.clone();
+        let spawned = thread::Builder::new()
+            .name("link-reconnect".into())
+            .spawn(move || {
+                // Stops on a connect or disconnect, or once the user removed it.
+                let still = |me: &Gcs| {
+                    me.inner.link_gen.load(Ordering::SeqCst) == gen
+                        && me.inner.reconnecting.lock().unwrap().as_ref().map(|r| &r.0)
+                            == Some(&url)
+                };
+                let mut delay = Duration::from_millis(500);
+                for attempt in 1u32.. {
+                    if !still(&me) {
+                        return;
+                    }
+                    me.emit(CoreEvent::LinkReconnecting {
+                        url: url.clone(),
+                        reason: reason.clone(),
+                        attempt,
+                    });
+                    thread::sleep(delay);
+                    delay = (delay * 2).min(Duration::from_secs(3));
+                    if !still(&me) {
                         return;
                     }
                     let Ok(link) = me.open_link(&cfg) else {
@@ -956,25 +1169,35 @@ impl Gcs {
                     };
                     // Install it unless the user moved on while it opened.
                     let mut slot = me.inner.link.lock().unwrap();
-                    if me.inner.link_gen.load(Ordering::SeqCst) != gen || slot.is_some() {
-                        drop(slot);
-                        link.halt();
-                        return;
+                    {
+                        let mut r = me.inner.reconnecting.lock().unwrap();
+                        if me.inner.link_gen.load(Ordering::SeqCst) != gen
+                            || r.as_ref().map(|r| &r.0) != Some(&url)
+                        {
+                            drop((r, slot));
+                            link.halt();
+                            return;
+                        }
+                        r.take();
                     }
+                    let id = link.id;
                     if let Some(conn) = &link.conn {
-                        me.inner
-                            .fleet
-                            .lock()
-                            .unwrap()
-                            .rebind_link(old_id, link.id, conn);
+                        me.inner.fleet.lock().unwrap().rebind_link(old_id, id, conn);
                     }
-                    *slot = Some(link);
+                    // An extra link that came back first took the first
+                    // place (`start_extra_reconnect`): this one joins it.
+                    if slot.is_some() {
+                        me.inner.extra_links.lock().unwrap().push(link);
+                    } else {
+                        *slot = Some(link);
+                    }
                     drop(slot);
-                    me.inner.reconnecting.lock().unwrap().take();
                     me.op_link(&url, true);
                     me.emit(CoreEvent::LinkRestored { url: url.clone() });
                     // Streams were requested on the old link; ask again.
-                    me.request_streams();
+                    if me.request_streams_after_reopen(id) == 0 {
+                        me.request_streams();
+                    }
                     return;
                 }
             });
@@ -1192,6 +1415,30 @@ impl Gcs {
         if matches!(msg, MavMessage::ATTITUDE(_)) {
             self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
         }
+        // Restarted faster than the link-lost timeout (a reboot from Setup
+        // takes ArduPilot SITL about a second): it is never lost, so nothing
+        // else would notice. Parameters a feature adds only after a reboot
+        // (BATT2_* once BATT2_MONITOR is set) would never show, and the
+        // cached ones may be stale: set it up again as when it was found.
+        if !self.is_replaying() && self.rebooted(sysid, &msg) {
+            log::info!("vehicle {sysid} restarted: reloading its parameters");
+            // What was under way with it (a parameter download, a takeoff
+            // sequence) was for the vehicle before the restart: cancel it, and
+            // start the list afresh rather than join a download whose names
+            // and indices are the old boot's.
+            {
+                let mut store = self.inner.params.lock().unwrap();
+                if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
+                    self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+                    let fw = store.firmware;
+                    *store = ParamStore::default();
+                    store.firmware = fw;
+                }
+            }
+            // Bound to this vehicle: a switch to another one meanwhile stops it.
+            let me = self.for_vehicle(Some(sysid));
+            thread::spawn(move || me.on_vehicle_found());
+        }
         // set_active swaps the state, parameters and target while holding
         // these locks, so checking the target under each lock keeps a
         // message from the old vehicle out of the new vehicle's stores.
@@ -1287,6 +1534,21 @@ impl Gcs {
         } else if n >= want {
             *retries = 0;
         }
+    }
+
+    /// True when the active vehicle's clock (`time_boot_ms` of ATTITUDE or
+    /// SYSTEM_TIME) went back: it restarted (see `BootTrack::step`).
+    pub(crate) fn rebooted(&self, sysid: u8, msg: &MavMessage) -> bool {
+        let ms = match msg {
+            MavMessage::ATTITUDE(a) => a.time_boot_ms,
+            MavMessage::SYSTEM_TIME(t) => t.time_boot_ms,
+            _ => return false,
+        };
+        self.inner
+            .boot
+            .lock()
+            .unwrap()
+            .step(sysid, ms, Instant::now())
     }
 
     /// The active vehicle's link is lost: tell the UI once until it is heard again.
@@ -3059,6 +3321,112 @@ pub(crate) fn refusal_reason(said: &[(u8, String)], recent: &[String]) -> Option
                 && WORDS.iter().any(|w| low.contains(w))
         })
         .map(|(_, text)| text.clone())
+}
+
+/// The active vehicle's boot clock as last seen, to tell a restart from
+/// messages that arrive out of order.
+#[derive(Default)]
+pub(crate) struct BootTrack {
+    sysid: u8,
+    /// `time_boot_ms` last seen; `None` before any.
+    ms: Option<u32>,
+    /// After a restart: the old boot's clock and when the restart was seen.
+    /// For a while, frames of the old boot still in flight (at or above the
+    /// old clock less a second) are ignored, so they don't count as yet
+    /// another restart when the new boot's next frame comes.
+    old: Option<(u32, Instant)>,
+}
+
+/// How long after a restart late frames of the old boot are ignored.
+const OLD_BOOT_FRAMES: Duration = Duration::from_secs(10);
+
+impl BootTrack {
+    /// One `time_boot_ms` from `sysid`, seen `now`. True when the clock went
+    /// back by more than a second: the vehicle restarted. A few hundred ms
+    /// back is a message reordered on the link; another vehicle's clock
+    /// starts over; 49 days of `time_boot_ms` wrapping around is ignored.
+    pub(crate) fn step(&mut self, sysid: u8, ms: u32, now: Instant) -> bool {
+        if self.sysid != sysid {
+            *self = BootTrack {
+                sysid,
+                ms: Some(ms),
+                old: None,
+            };
+            return false;
+        }
+        if let Some((old, at)) = self.old {
+            if now.duration_since(at) > OLD_BOOT_FRAMES {
+                self.old = None;
+            } else if ms >= old.saturating_sub(1000) {
+                return false;
+            }
+        }
+        let Some(was) = self.ms.replace(ms) else {
+            return false;
+        };
+        let restarted = ms < was && was - ms > 1000 && was < u32::MAX - 60_000;
+        if restarted {
+            self.old = Some((was, now));
+        }
+        restarted
+    }
+}
+
+#[cfg(test)]
+mod restart_tests {
+    use super::BootTrack;
+    use std::time::{Duration, Instant};
+
+    /// Restarts seen for a sequence of (sysid, time_boot_ms), 100 ms apart.
+    fn restarts(seq: &[(u8, u32)]) -> Vec<usize> {
+        let mut b = BootTrack::default();
+        let t0 = Instant::now();
+        seq.iter()
+            .enumerate()
+            .filter(|(i, (id, ms))| b.step(*id, *ms, t0 + Duration::from_millis(*i as u64 * 100)))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    #[test]
+    fn a_clock_going_back_is_a_restart() {
+        // Up for a minute, then a reboot: its first attitude ~3 s after boot.
+        assert_eq!(
+            restarts(&[(1, 60_000), (1, 60_100), (1, 3_000), (1, 3_100)]),
+            [2]
+        );
+        assert_eq!(restarts(&[(1, 9_000), (1, 0)]), [1]);
+    }
+
+    #[test]
+    fn late_frames_of_the_old_boot_dont_count_twice() {
+        assert_eq!(
+            restarts(&[(1, 60_000), (1, 3_000), (1, 59_980), (1, 3_020), (1, 3_120)]),
+            [1]
+        );
+    }
+
+    #[test]
+    fn running_on_reordered_or_another_vehicle_is_not() {
+        assert!(restarts(&[(1, 60_000), (1, 60_020)]).is_empty());
+        // A message reordered on the link.
+        assert!(restarts(&[(1, 60_000), (1, 59_700), (1, 60_100)]).is_empty());
+        // Another vehicle's clock starts over.
+        assert!(restarts(&[(2, 60_000), (1, 3_000)]).is_empty());
+        // time_boot_ms wrapping after 49.7 days.
+        assert!(restarts(&[(1, u32::MAX - 10), (1, 50)]).is_empty());
+    }
+
+    #[test]
+    fn a_second_restart_later_is_seen() {
+        let mut b = BootTrack::default();
+        let t0 = Instant::now();
+        assert!(!b.step(1, 60_000, t0));
+        assert!(b.step(1, 3_000, t0 + Duration::from_millis(100)));
+        // Up for a minute and a half, rebooted again.
+        assert!(!b.step(1, 90_000, t0 + Duration::from_secs(87)));
+        assert!(b.step(1, 2_500, t0 + Duration::from_secs(88)));
+    }
 }
 
 #[cfg(test)]

@@ -7,12 +7,13 @@ import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { CMD, renumber } from "./mission";
 import { definePrefs } from "./prefs";
-import { live, useApp } from "./store";
+import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { currentVehicle, useSurvey } from "./surveyState";
 import { useLanding } from "./landingState";
 import { DELIVERY_SETTINGS, blockAt, defaultDelivery, deliveryBlocks, deliveryItems, methodsFor, winchTiming, type Delivery, type DeliverySettings, type DropMethod } from "./delivery";
 import type { LatLon, SurveyVehicle } from "./survey";
+import { homeItem } from "./homeItem";
 
 export interface DeliveryPrefs extends DeliverySettings {
   /** The method a new delivery starts with. */
@@ -147,18 +148,3 @@ export function commitDelivery(): { ok: boolean; count: number; updated: boolean
   return { ok: true, count: (JSON.parse(r.block.rows) as unknown[]).length, updated };
 }
 
-function homeItem(): MissionItem {
-  const t = live.t;
-  return {
-    seq: 0,
-    frame: 0,
-    command: CMD.NAV_WAYPOINT,
-    param1: 0,
-    param2: 0,
-    param3: 0,
-    param4: 0,
-    x: t?.has_home ? t.home_lat : (t?.lat ?? 0),
-    y: t?.has_home ? t.home_lon : (t?.lon ?? 0),
-    z: 0,
-  };
-}

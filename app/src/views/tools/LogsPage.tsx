@@ -8,7 +8,7 @@ import { openLog } from "../../lib/review";
 import { refreshLibrary } from "../../lib/logLibrary";
 import { fmtBytes, frac, openTools, tools, useTools, type LogEntry } from "../../lib/tools";
 import { Bar, fmtTime, NeedVehicle, useHasVehicle } from "./common";
-import { useVehicle } from "../../lib/store";
+import { useApp, useVehicle } from "../../lib/store";
 import { RemoteLogBar } from "./RemoteLogBar";
 
 export function VehicleLogs() {
@@ -32,12 +32,13 @@ export function VehicleLogs() {
     const mine = ++req.current;
     setLoading(true);
     const l = await run(tools.logList());
-    if (mine !== req.current) return;
+    if (mine !== req.current) return false;
     setLoading(false);
-    if (!l) return;
+    if (!l) return false;
     setList([...l].reverse()); // newest first
     const ids = new Set(l.filter((x) => x.size > 0).map((x) => x.id));
     setSel((s) => new Set([...s].filter((id) => ids.has(id))));
+    return true;
   };
 
   // Another vehicle: its logs, not the last one's list and ticks.
@@ -73,6 +74,10 @@ export function VehicleLogs() {
     await run(tools.logDownload(ids));
     setBusy(false);
     void refreshLibrary();
+    // A log that is no longer on the vehicle: show what is there now.
+    const after = useTools.getState().logs;
+    const gone = ids.filter((id) => after[id]?.gone);
+    if (gone.length && (await refresh())) for (const id of gone) useApp.getState().toast("warn", t("tools.logs.gone", { id }));
   };
 
   const total = list?.reduce((a, l) => a + l.size, 0) ?? 0;

@@ -651,7 +651,8 @@
     },
     "noGpsAtOrigin": "Kein GPS · am EKF-Ursprung",
     "ekfOrigin": "EKF-Ursprung",
-    "ekfOriginTip": "EKF-Ursprung · {{alt}} m über dem Meeresspiegel"
+    "ekfOriginTip": "EKF-Ursprung · {{alt}} m über dem Meeresspiegel",
+    "tilesFailing": "Kartenkacheln werden nicht geladen. Netzwerk prüfen oder eine andere Karte wählen"
   },
   "messages": {
     "none": "Keine Meldungen",
@@ -1822,7 +1823,9 @@
         "noCompass": "Kein Kompass gefunden.",
         "compassN": "Kompass {{n}}",
         "priority": "Priorität",
-        "fixedYawHelp": "Richte das Fahrzeug auf einen bekannten wahren Kurs aus. Nutzt die GPS-Position und das Weltmagnetmodell."
+        "fixedYawHelp": "Richte das Fahrzeug auf einen bekannten wahren Kurs aus. Nutzt die GPS-Position und das Weltmagnetmodell.",
+        "ended": "Das Fahrzeug hat die Kalibrierung ohne Ergebnis beendet. Es wurde vielleicht neu gestartet. Kalibriere erneut.",
+        "stuck": "Das Fahrzeug hat das Beenden der Kalibrierung abgelehnt und hängt vielleicht. Wenn es hängen bleibt, schalte es aus und wieder ein."
       },
       "act": {
         "lead": "Prüfe Position und Drehrichtung jedes Motors. PX4 stoppt jeden Test nach zwei Sekunden.",
@@ -2891,6 +2894,7 @@
     "unknown_param": "Unbekannter Parameter",
     "bad_file": "Datei konnte nicht gelesen werden",
     "io": "Fehler",
+    "log_gone": "Nicht mehr auf dem Fahrzeug",
     "replaying": "Nicht verfügbar bei der Wiedergabe eines Protokolls",
     "update_check": "Update-Server nicht erreichbar",
     "update_download": "Der Update-Download ist fehlgeschlagen",
@@ -3342,6 +3346,7 @@
       "reset": "Zurücksetzen",
       "autoSaved": "Protokoll {{id}} im Protokollordner gespeichert",
       "autoFailed": "Protokoll {{id}} fehlgeschlagen: {{error}}",
+      "gone": "Log {{id}} ist nicht mehr auf dem Fahrzeug. Die Liste wurde aktualisiert.",
       "savedOne": "Protokoll {{id}} gespeichert"
     },
     "fw": {

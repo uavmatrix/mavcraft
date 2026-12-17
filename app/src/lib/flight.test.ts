@@ -24,6 +24,7 @@ import {
   parseLaunchTime,
   validRelease,
   showsModeChip,
+  hudMode,
   MAV_TYPE_FREE_BALLOON,
   MAV_TYPE_ROCKET,
   type LastFlight,
@@ -318,5 +319,14 @@ describe("showsModeChip", () => {
     expect(showsModeChip(2, "UNKNOWN", 0)).toBe(true);
     expect(showsModeChip(2, "LOITER", 20)).toBe(true);
     expect(showsModeChip(MAV_TYPE_FREE_BALLOON, "AUTO", 20)).toBe(true);
+  });
+});
+
+describe("hudMode", () => {
+  it("writes no Unknown mode on a balloon's or rocket's HUD", () => {
+    expect(hudMode(MAV_TYPE_FREE_BALLOON, "UNKNOWN")).toBe("");
+    expect(hudMode(MAV_TYPE_ROCKET, "UNKNOWN")).toBe("");
+    expect(hudMode(MAV_TYPE_FREE_BALLOON, "AUTO")).toBe("AUTO");
+    expect(hudMode(2, "UNKNOWN")).toBe("UNKNOWN");
   });
 });

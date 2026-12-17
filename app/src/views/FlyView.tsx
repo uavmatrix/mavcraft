@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
@@ -25,6 +25,7 @@ import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
+import { controlsFit, subOf } from "../lib/sub";
 import { useLogs } from "../lib/logs";
 import { ReplayVideo, useReplayRecording } from "../components/ReplayVideo";
 import { VirtualSticks } from "../components/VirtualSticks";
@@ -37,7 +38,7 @@ import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
 import { TELE_SIZES } from "../lib/teleStrip";
 import { swapsOnDoubleClick } from "../lib/swapView";
-import { ORDER, PlacementScope, VERTICAL, settle, useBlocker, useFloating, usePlacementRoot } from "../lib/placement";
+import { ORDER, PlacementScope, VERTICAL, blockersOf, clearArea, settle, useBlocker, useFloating, usePlacement, usePlacementRoot, type Rect } from "../lib/placement";
 
 export function FlyView() {
   const { t } = useTranslation();
@@ -81,8 +82,6 @@ export function FlyView() {
   const messagesOut = usePageWindows((p) => messagesPoppedOut(p.open));
   const fleetOut = usePageWindows((p) => fleetPoppedOut(p.open));
   const fleetShown = useFleetShown() && !replaying;
-  // The Fleet card on the view: not while it is in its own window or minimized into the navigation.
-  const fleetCard = fleetShown && !isPhone && !fleetOut && !s.settings.minimized.includes("fleetPanel");
   const armed = useApp((a) => a.t?.armed ?? false);
   // Everything floating over the view is placed by lib/placement.ts.
   const root = useRef<HTMLDivElement>(null);
@@ -120,10 +119,10 @@ export function FlyView() {
           {videoMain ? (
             <SwapSlot host={videoHost} onSwap={isMobile ? undefined : swap} />
           ) : mapOut ? (
-            <HudInPlace inset={fleetCard ? FLEET_W + 20 : 0} />
+            <HudInPlace />
           ) : hudMain ? (
             <SwapSlot onSwap={swap} onContextMenu={openVideoMenu}>
-              <HudInPlace inset={fleetCard ? FLEET_W + 20 : 0} />
+              <HudInPlace />
             </SwapSlot>
           ) : (
             <SwapSlot host={mapHost} />
@@ -322,9 +321,10 @@ function SwapSlot({
 }
 
 /** The HUD filling the view while the map is in its own window and there is no video. */
-function HudInPlace({ inset }: { inset: number }) {
+function HudInPlace() {
   const { t } = useTranslation();
   const hudOut = useApp(hudOutOf);
+  const area = useHudArea();
   if (hudOut)
     return (
       <div className="absolute inset-0 grid place-items-center bg-bg text-muted text-sm">
@@ -338,12 +338,39 @@ function HudInPlace({ inset }: { inset: number }) {
     );
   return (
     <div className="absolute inset-0 bg-black">
-      {/* Clear of the fleet list on the left and the corner buttons on top, so nothing covers a tape or readout. */}
-      <div className="absolute top-12 bottom-0 end-0" style={{ left: inset }}>
+      {/* Clear of the cards, the telemetry strip, the drawers and the corner buttons, so nothing covers a tape or readout. */}
+      <div className="absolute" style={area ? { left: area.x, top: area.y, width: area.w, height: area.h } : { left: 0, top: 48, right: 0, bottom: 0 }}>
         <Hud mode="full" />
       </div>
     </div>
   );
+}
+
+/** The HUD's design size (lib/hudLayout.ts hudScale): it scales to fit the smaller of the two. */
+const HUD_W = 560;
+const HUD_H = 360;
+
+/** Blockers that belong to the HUD itself (a sub's controls drawn over it): the HUD doesn't step around them. */
+const ownBlocker = (key: string) => key.startsWith("sub");
+
+/** Where the HUD goes as the main view: the largest part clear of everything floating over it (lib/placement.ts). */
+function useHudArea(): Rect | null {
+  const placed = usePlacement((p) => p.placed);
+  const blockers = usePlacement((p) => p.blockers);
+  const origin = usePlacement((p) => p.origin);
+  const bounds = usePlacement((p) => p.bounds);
+  const sub = useApp((s) => !!subOf(s.t));
+  return useMemo(() => {
+    if (!origin || !bounds.w) return null;
+    const solid = blockersOf({ origin, bounds, blockers, placed, items: {} })
+      .filter((b) => !b.transient && !ownBlocker(b.key))
+      .map((b) => b.rect);
+    const area = clearArea([...Object.values(placed), ...solid], bounds, HUD_W, HUD_H);
+    // A sub's lights, gain, mode and status controls live on the HUD and hide when it is
+    // too small for them: they win over keeping clear of a card.
+    if (sub && !controlsFit(area.w, area.h) && controlsFit(bounds.w, bounds.h - 48)) return { x: 0, y: 48, w: bounds.w, h: bounds.h - 48 };
+    return area;
+  }, [placed, blockers, origin, bounds, sub]);
 }
 
 const FLEET_W = 380;

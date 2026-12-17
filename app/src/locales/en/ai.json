@@ -50,6 +50,7 @@
   "rail": "AI assistant",
   "off": "The assistant is off.",
   "offHelp": "Turn it on in the Settings tab and add your own API key. It reads and suggests only; it never sends anything to the flight controller.",
+  "offHelpCustom": "Turn it on in the Settings tab and enter your own server's address and model; an API key is optional. It reads and suggests only; it never sends anything to the flight controller.",
   "onlyReads": "It reads and suggests only; it never sends anything to the flight controller.",
   "openSettings": "Open Settings",
   "needKey": "Add an API key in the Settings tab to start.",
