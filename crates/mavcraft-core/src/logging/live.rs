@@ -171,9 +171,22 @@ impl LiveLog {
         self.header.insert(key, raw.to_vec());
     }
 
-    /// The link closed: what it said about its vehicles is not for the next one.
+    /// The link closed for good, or another vehicle took the id: what it
+    /// said about its vehicles is not for the next one.
     pub fn forget_vehicles(&mut self) {
         self.header.clear();
+    }
+
+    /// The link dropped and is reconnecting. Parameters are kept (as the
+    /// app keeps them), but the vehicle may come back with other firmware:
+    /// its version and banner are asked for again when the next log starts.
+    pub fn forget_versions(&mut self) {
+        self.header.retain(|k, _| k.2 == 2);
+    }
+
+    /// Whether the header has the version or banner of `sysid`.
+    pub fn knows_version(&self, sysid: u8) -> bool {
+        self.header.keys().any(|k| k.0 == sysid && k.2 < 2)
     }
 
     /// A frame we sent. Only logged inside a running log.
@@ -502,14 +515,25 @@ mod tests {
                 .unwrap();
         assert_eq!(log.info().firmware, "ArduCopter V4.6.2 (abc)");
         assert_eq!(log.params(), vec![("WPNAV_SPD".to_string(), 750.0)]);
-        // A closed link forgets them: another vehicle may come next.
-        live.forget_vehicles();
+        // A reconnect keeps the parameters but not the version.
+        live.forget_versions();
+        assert!(!live.knows_version(1));
         let third = rx(&mut live, &hb).expect("third log");
         live.close();
         let log =
             crate::review::ReviewLog::from_bytes(third.clone(), std::fs::read(&third).unwrap())
                 .unwrap();
         assert_eq!(log.info().firmware, "ArduPilot");
+        assert_eq!(log.params().len(), 1);
+        // A closed link forgets them: another vehicle may come next.
+        live.forget_vehicles();
+        let fourth = rx(&mut live, &hb).expect("fourth log");
+        live.close();
+        let log =
+            crate::review::ReviewLog::from_bytes(fourth.clone(), std::fs::read(&fourth).unwrap())
+                .unwrap();
+        assert_eq!(log.info().firmware, "ArduPilot");
+        assert!(log.params().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

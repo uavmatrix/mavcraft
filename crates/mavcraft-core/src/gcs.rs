@@ -795,7 +795,7 @@ impl Gcs {
             self.inner.subs.lock().unwrap().clear();
             // The reader may block in a read for up to its timeout.
             join_bounded(link.threads);
-            self.close_log(&link.url);
+            self.close_log(&link.url, true);
             self.emit(CoreEvent::LinkClosed {
                 url: link.url,
                 reason: None,
@@ -899,11 +899,11 @@ impl Gcs {
                         // Keep the vehicle, parameters and mission: only the
                         // transport went away. Reopen it in the background.
                         l.halt();
-                        self.close_log(&l.url);
+                        self.close_log(&l.url, false);
                         self.start_reconnect(cfg, l.id, l.url.clone(), reason);
                     } else if let Some(l) = old {
                         l.halt();
-                        self.close_log(&l.url);
+                        self.close_log(&l.url, true);
                         self.inner.fleet.lock().unwrap().reset();
                         self.inner.target_sys.store(0, Ordering::SeqCst);
                         self.emit(CoreEvent::LinkClosed {
@@ -1157,6 +1157,7 @@ impl Gcs {
         // ones: drop them and set the vehicle up again, as for a new one.
         if let MavMessage::HEARTBEAT(h) = &msg {
             if !self.is_replaying() && self.reset_if_vehicle_changed(sysid, h) {
+                self.forget_logged_vehicle();
                 let fw = Firmware::from_autopilot(h.autopilot);
                 let class = VehicleClass::from_mav_type(h.mavtype);
                 log::info!("vehicle {sysid} is now {fw:?} {class:?}: reloading its parameters");
