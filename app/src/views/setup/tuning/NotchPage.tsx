@@ -15,6 +15,7 @@ import {
   fieldValue,
   harmonicsOf,
   loggingNeedsReboot,
+  markLoggingReboot,
   loggingPlan,
   MODE,
   notchApi,
@@ -34,6 +35,7 @@ import {
 } from "../../../lib/notch";
 import { useReview } from "../../../lib/review";
 import { useApp } from "../../../lib/store";
+import { onRebootSent } from "../../../lib/rebootWatch";
 import { edit, openReview, useTune } from "../../../lib/tuneStore";
 import { Lead } from "../common";
 import { PendingBar, ReviewDialog } from "./TuneControls";
@@ -103,15 +105,14 @@ export function NotchPage() {
   );
 }
 
-/** Reboot the autopilot from this page, then read its parameters again
- *  (turning the notch on adds its other parameters at boot). */
-function useNotchReboot(onDone?: () => void) {
+/** Reboot the autopilot from this page. With `reread`, read its parameters
+ *  again afterwards: turning the notch on adds its other parameters at boot. */
+function useNotchReboot(reread: boolean) {
   const [rebooting, setRebooting] = useState(false);
   const reboot = async () => {
     setRebooting(true);
     const sent = await run(core.reboot().then(() => true), "actions.rebooting");
-    if (sent) onDone?.();
-    for (let i = 0; sent && i < 8; i++) {
+    for (let i = 0; sent && reread && i < 8; i++) {
       await new Promise((r) => setTimeout(r, 4000));
       try {
         await core.refreshParams();
@@ -125,6 +126,20 @@ function useNotchReboot(onDone?: () => void) {
   return { rebooting, reboot };
 }
 
+// A reboot sent to a drone from anywhere in this window (this page, Tools,
+// the Vehicle drawer) starts its batch logging: stop asking for one.
+onRebootSent((sent) => {
+  const sysid = useApp.getState().t?.sysid;
+  sent.then(
+    () => {
+      const st = useNotch.getState();
+      const next = markLoggingReboot(st.loggingRebootFor, sysid, false);
+      if (next !== st.loggingRebootFor) st.set({ loggingRebootFor: next });
+    },
+    () => {},
+  );
+});
+
 /** Before a log is open: what a log needs and how to get one. */
 function GetALog() {
   const { t } = useTranslation();
@@ -136,11 +151,11 @@ function GetALog() {
   const todo = loggingPlan(params, fw);
   const known = params["INS_LOG_BAT_MASK"] !== undefined;
   const rebootFor = useNotch((s) => s.loggingRebootFor);
-  const { rebooting, reboot } = useNotchReboot(() => useNotch.getState().set({ loggingRebootFor: null }));
+  const { rebooting, reboot } = useNotchReboot(false);
   const stage = () => {
     for (const [n, v] of todo) edit(n, v);
     // Batch logging starts at boot: once these are written, offer the reboot.
-    useNotch.getState().set({ loggingRebootFor: sysid ?? null });
+    useNotch.getState().set({ loggingRebootFor: markLoggingReboot(useNotch.getState().loggingRebootFor, sysid, true) });
     openReview();
   };
   const needsReboot = connected && loggingNeedsReboot(rebootFor, sysid, todo, known);
@@ -761,7 +776,7 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
   const writing = useTune((s) => s.writing);
   const veh = vehicleNotch(params, fw);
   const plan = writePlan(draft, params, fw);
-  const { rebooting, reboot } = useNotchReboot();
+  const { rebooting, reboot } = useNotchReboot(true);
   const sugg = a.suggestion?.notch;
   const setField = (f: NotchField, v: number) => set({ draft: withField(draft, f, v) });
 

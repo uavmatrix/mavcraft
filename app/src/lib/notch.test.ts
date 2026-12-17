@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   loggingNeedsReboot,
+  markLoggingReboot,
   axisOf,
   harmonicsOf,
   loggingPlan,
@@ -128,13 +129,30 @@ describe("helpers", () => {
 
 describe("loggingNeedsReboot", () => {
   it("offers a reboot once the logging values written from the page are on the vehicle", () => {
-    expect(loggingNeedsReboot(1, 1, [], true)).toBe(true);
+    expect(loggingNeedsReboot([1], 1, [], true)).toBe(true);
+    expect(loggingNeedsReboot([2, 1], 1, [], true)).toBe(true);
   });
   it("not while values are left to write, for another drone, or when nothing was set up here", () => {
-    expect(loggingNeedsReboot(1, 1, [["INS_LOG_BAT_MASK", 1]], true)).toBe(false);
-    expect(loggingNeedsReboot(1, 2, [], true)).toBe(false);
-    expect(loggingNeedsReboot(null, 1, [], true)).toBe(false);
-    expect(loggingNeedsReboot(1, undefined, [], true)).toBe(false);
-    expect(loggingNeedsReboot(1, 1, [], false)).toBe(false);
+    expect(loggingNeedsReboot([1], 1, [["INS_LOG_BAT_MASK", 1]], true)).toBe(false);
+    expect(loggingNeedsReboot([1], 2, [], true)).toBe(false);
+    expect(loggingNeedsReboot([], 1, [], true)).toBe(false);
+    expect(loggingNeedsReboot([1], undefined, [], true)).toBe(false);
+    expect(loggingNeedsReboot([1], 1, [], false)).toBe(false);
+  });
+});
+
+describe("markLoggingReboot", () => {
+  it("keeps one entry per drone: setting up B leaves A waiting", () => {
+    let l = markLoggingReboot([], 1, true);
+    l = markLoggingReboot(l, 2, true);
+    expect(markLoggingReboot(l, 2, true)).toBe(l);
+    expect(l).toEqual([1, 2]);
+    // B reboots: A still waits.
+    expect(markLoggingReboot(l, 2, false)).toEqual([1]);
+  });
+  it("changes nothing for an unknown drone or one not waiting", () => {
+    const l = [1];
+    expect(markLoggingReboot(l, undefined, true)).toBe(l);
+    expect(markLoggingReboot(l, 3, false)).toBe(l);
   });
 });
