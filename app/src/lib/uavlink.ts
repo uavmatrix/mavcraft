@@ -413,12 +413,28 @@ export function tidyLinkVideo(links: UavLink[]) {
       for (const url of closing) await v.attachVideo(url).catch(() => {});
       // One at a time: each notes its window in the store when it opens. A window of the
       // same camera on its old port (same label) must be gone first, or it would just be focused.
+      let renoted = false;
       for (const w of windows) {
-        await v.videoWindowGone(w.url).catch(() => {});
-        await v.detachVideo(w.url, w.hud).catch(() => {});
+        if (servedNow(w.url)) {
+          await v.videoWindowGone(w.url).catch(() => {});
+          if (servedNow(w.url)) await v.detachVideo(w.url, w.hud).catch(() => {});
+        }
         opening.delete(w.url);
+        // The link closed (or opened again on other ports) meanwhile: the window waits for
+        // the drone's next link again, and one that opened all the same closes.
+        if (!servedNow(w.url)) {
+          renoted = keepLinkCamPlace(w.url, { place: "window", hud: w.hud }) || renoted;
+          await v.attachVideo(w.url).catch(() => {});
+        }
       }
+      // A link that opened again while these waited gets its window now.
+      if (renoted) tidyLinkVideo(useUavlink.getState().links);
     });
+}
+
+/** A camera an open, granted link serves right now. */
+function servedNow(url: string): boolean {
+  return useUavlink.getState().links.some((l) => l.access === "granted" && l.videoUrls.includes(url));
 }
 
 /** The first UDP port from 14551 up that no open link listens on: one port per drone. */
