@@ -15,6 +15,7 @@ import {
   type PairingState,
 } from "./core";
 import { errorText, loadProfile, popAutopilot, run } from "./actions";
+import { dropVehicleTexts } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
@@ -779,6 +780,15 @@ function onFleet(list: FleetVehicle[]) {
     // Flavor too: an ACFLY board first looks like PX4 and has other modes.
     const kind = `${v.firmware}/${v.class}/${v.flavor ?? "stock"}`;
     if (!f.modes[v.sysid] || modesKind[v.sysid] !== kind) {
+      // Another kind of vehicle behind a fleet id: the old one's texts aren't
+      // the new one's (the active vehicle's are dropped on vehicleFound).
+      const was = modesKind[v.sysid];
+      const active = useApp.getState().t?.sysid ?? -1;
+      if (was !== undefined && was !== kind && v.sysid !== active) {
+        const s = useApp.getState();
+        const messages = dropVehicleTexts(s.messages, v.sysid, active);
+        if (messages !== s.messages) s.set({ messages });
+      }
       modesKind[v.sysid] = kind;
       useFleet.getState().set({ modes: { ...useFleet.getState().modes, [v.sysid]: [] } });
       void core

@@ -1333,6 +1333,12 @@ impl Gcs {
             // Its messages and telemetry are the old vehicle's too.
             state.forget_vehicle();
         }
+        drop(state);
+        drop(p);
+        if changed {
+            // And so are PX4's health report and event metadata.
+            self.events_reset();
+        }
         changed
     }
 
