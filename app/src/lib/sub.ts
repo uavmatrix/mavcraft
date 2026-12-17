@@ -51,7 +51,7 @@ export const pct = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 10
  * or no MANUAL_CONTROL in the last RC_OVERRIDE_TIME. Then it says -1.375.
  */
 export function lightsLevel(v: number | null | undefined): number | null {
-  return v !== null && v !== undefined && Number.isFinite(v) && v >= -0.01 && v <= 1.01 ? Math.max(0, Math.min(1, v)) : null;
+  return v !== null && v !== undefined && Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
 }
 
 /** Tether turns since arming, signed ("+1.5"). */

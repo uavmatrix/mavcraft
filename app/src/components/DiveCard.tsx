@@ -170,7 +170,7 @@ function LightsTilt() {
           <button className={sq} title={t("sub.dimmer")} aria-label={t("sub.dimmer")} onClick={() => void press("lights1_dimmer")}>
             <Minus size={12} />
           </button>
-          <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden" role="meter" aria-valuenow={Math.round(lights * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={t("sub.lights")}>
+          <div className="flex-1 h-1.5 rounded-full bg-raised overflow-hidden" role="meter" aria-valuenow={level === null ? undefined : Math.round(lights * 100)} aria-valuetext={level === null ? t("sub.lightsOff") : undefined} aria-valuemin={0} aria-valuemax={100} aria-label={t("sub.lights")}>
             <div className="h-full bg-[#facc15]" style={{ width: `${pct(lights)}%` }} />
           </div>
           <button className={sq} title={t("sub.brighter")} aria-label={t("sub.brighter")} onClick={() => void press("lights1_brighter")}>

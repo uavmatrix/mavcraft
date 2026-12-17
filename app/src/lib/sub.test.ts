@@ -55,6 +55,8 @@ describe("lightsLevel", () => {
   it("is no level when nothing drives the lights output (PWM 0 reads -1.375)", () => {
     expect(lightsLevel(-1.375)).toBeNull();
     expect(lightsLevel(3)).toBeNull();
+    expect(lightsLevel(-0.005)).toBeNull();
+    expect(lightsLevel(1.005)).toBeNull();
     expect(lightsLevel(NaN)).toBeNull();
     expect(lightsLevel(undefined)).toBeNull();
   });
