@@ -22,8 +22,11 @@ export function MetaParam({
   scale = 1,
   unit,
   options,
+  like,
 }: {
   name: string;
+  /** Use this parameter's metadata when `name` has none (PWM_AUX_TIMn like PWM_MAIN_TIM0). */
+  like?: string;
   label: string;
   help?: string;
   /** Shown value = stored value × scale (e.g. 100 for a 0..1 ratio shown in %). */
@@ -33,7 +36,7 @@ export function MetaParam({
   options?: { v: number; label: string }[];
 }) {
   const { t } = useTranslation();
-  const meta = usePx4Meta((s) => s.params?.[name]);
+  const meta = usePx4Meta((s) => s.params?.[name] ?? (like ? s.params?.[like] : undefined));
   const value = useParam(name);
   if (value === undefined) return null;
   const tip = meta?.s ?? undefined;

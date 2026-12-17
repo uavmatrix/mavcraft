@@ -256,7 +256,7 @@ export function Px4EscPage() {
         <>
           <SectionTitle>{t("setup.esc.protocol")}</SectionTitle>
           {timers.map(({ group, n }) => (
-            <MetaParam key={group + n} name={`PWM_${group}_TIM${n}`} label={`${mixed ? `${group} · ` : ""}${t("setup.px4.esc.protocolGroup", { n: n + 1 })}`} />
+            <MetaParam key={group + n} name={`PWM_${group}_TIM${n}`} like="PWM_MAIN_TIM0" label={`${mixed ? `${group} · ` : ""}${t("setup.px4.esc.protocolGroup", { n: n + 1 })}`} />
           ))}
         </>
       )}
