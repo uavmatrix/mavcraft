@@ -2,7 +2,7 @@
 // from the core land in `useCal`, so a running calibration survives switching
 // pages in Setup.
 import { create } from "zustand";
-import { onCoreEvent, type CompassMotStatus, type MagProgress, type MagReport, type RcChannelCal } from "./core";
+import { core, onCoreEvent, type CompassMotStatus, type MagProgress, type MagReport, type RcChannelCal } from "./core";
 import { compassMotOutcome, type CompassMotResult } from "./hardware";
 
 /** The 6 accelerometer positions in the order ArduPilot asks for them. */
@@ -74,6 +74,27 @@ export interface AccelState {
   status: AccelStatus;
   pos: number;
   confirmed: number;
+  /** When `confirmed` was last sent (ms, Date.now()) and how often it was sent again. */
+  confirmedAt?: number;
+  resent?: number;
+}
+
+/**
+ * ArduPilot asks for the position it waits for once a second and goes quiet
+ * while it takes the samples. Asked again for the confirmed position this
+ * long after confirming it: the confirmation was lost on the link.
+ */
+export const ACCEL_LOST_MS = 2000;
+/** Lost confirmations sent again by themselves; after that the button comes back. */
+export const ACCEL_RESENDS = 3;
+
+/** What to do when the vehicle asks for `pos` again: wait (its request
+ *  crossed the confirmation), send the confirmation again, or give the
+ *  button back so the operator confirms by hand. Pure. */
+export function accelLost(a: AccelState, pos: number, now: number): "wait" | "resend" | "ask" {
+  if (a.status !== "running" || a.pos !== pos || a.confirmed !== pos || a.confirmedAt === undefined) return "wait";
+  if (now - a.confirmedAt < ACCEL_LOST_MS) return "wait";
+  return (a.resent ?? 0) < ACCEL_RESENDS ? "resend" : "ask";
 }
 
 /** The accelerometer state after the vehicle asks for position `pos`. Pure.
@@ -144,6 +165,19 @@ export function startCalBridge() {
     const s = useCal.getState();
     switch (e.type) {
       case "accelCalPos": {
+        // The vehicle still asks for the position confirmed seconds ago: the
+        // confirmation never got there (a lost packet), so the page would
+        // say "Sampling…" forever. Send it again, then give the button back.
+        const lost = accelLost(s.accel, e.pos, Date.now());
+        if (lost === "resend") {
+          s.set({ accel: { ...s.accel, confirmedAt: Date.now(), resent: (s.accel.resent ?? 0) + 1 } });
+          void core.accelCalNext(e.pos).catch(() => {});
+          break;
+        }
+        if (lost === "ask") {
+          s.set({ accel: { status: "running", pos: e.pos, confirmed: 0 } });
+          break;
+        }
         const next = accelOnPos(s.accel, e.pos);
         if (next !== s.accel) s.set({ accel: next });
         break;
@@ -404,3 +438,12 @@ export function motorCount(frameClass: number): number {
 }
 
 export const motorLetter = (test: number) => String.fromCharCode(64 + test);
+
+/** Why PX4 ignores the radio, or null when it uses it: PX4 takes RC input only
+ *  once RC_CHAN_CNT (set by a radio calibration) is non-zero and at least one
+ *  of roll, pitch, throttle and yaw has a channel. Pure. */
+export function px4RadioIgnored(params: Record<string, { value: number } | undefined>): "notCalibrated" | "noSticks" | null {
+  if (!((params.RC_CHAN_CNT?.value ?? 0) > 0)) return "notCalibrated";
+  const mapped = ["ROLL", "PITCH", "THROTTLE", "YAW"].some((r) => (params[`RC_MAP_${r}`]?.value ?? 0) > 0);
+  return mapped ? null : "noSticks";
+}

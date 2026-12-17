@@ -35,6 +35,8 @@
       "hud": "I-toggle ang HUD",
       "swap": "Palitan ang mapa at video",
       "fullscreen": "Buong screen on o off",
+      "popFullscreen": "Hiwalay na window: full screen on o off",
+      "popLeave": "Hiwalay na window: umalis sa full screen",
       "palette": "Command palette",
       "views": "Lumipat ng view",
       "close": "Isara ang drawer",
@@ -1613,7 +1615,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "Hindi pinapansin ng PX4 ang radyo hangga't hindi ito na-calibrate dito.",
+      "px4NoSticks": "Hindi pinapansin ng PX4 ang radyo hangga't walang channel ang kahit isang stick. Piliin ang mga ito sa ibaba."
     },
     "motors": {
       "title": "Motor test",
@@ -1818,7 +1822,9 @@
         "noCompass": "Walang nakitang compass.",
         "compassN": "Compass {{n}}",
         "priority": "Priyoridad",
-        "fixedYawHelp": "Ituro ang sasakyan sa kilalang true heading. Gumagamit ng GPS position at world magnetic model."
+        "fixedYawHelp": "Ituro ang sasakyan sa kilalang true heading. Gumagamit ng GPS position at world magnetic model.",
+        "ended": "Huminto ang sasakyan sa pag-calibrate nang walang resulta. Maaaring nag-restart ito. Mag-calibrate ulit.",
+        "stuck": "Tumanggi ang sasakyan na ihinto ang pag-calibrate at maaaring na-stuck ito. Kung manatiling stuck, patayin at buksan ulit ang power nito."
       },
       "act": {
         "lead": "Suriin ang posisyon at direksyon ng bawat motor. Hihinto ang PX4 sa bawat test pagkatapos ng dalawang segundo.",
@@ -2918,6 +2924,7 @@
     "fw_armed": "Naka-arm ang sasakyan. I-disarm ito bago mag-install ng firmware.",
     "armed": "Hindi puwede habang naka-arm ang sasakyan. I-disarm muna ito.",
     "view_only": "View lang: hindi binabago ng device na ito ang sasakyan. Magtanong sa piloto.",
+    "drone_view_only": "Panonood lang: pinapayagan ng may-ari ng drone ang computer na ito na manood, hindi magkontrol. Maibibigay niya ang buong access sa UAVcast sa Ground Control Stations › Direct link.",
     "not_armed": "I-arm muna ang sasakyan (I-slide para i-arm), saka i-take off.",
     "waiting_for_position": "Hindi naka-arm: wala pang posisyon ng GPS ang sasakyan, kaya tatanggihan nito ang mission. Maghintay hanggang gumamit ng GPS ang tantya ng posisyon nito (kailangan ng simulator ng mga 40 s pagkatapos magsimula).",
     "no_mission": "Hindi naka-arm: walang mission ang sasakyan. Isulat muna ang plano dito sa Plan.",
@@ -3323,6 +3330,8 @@
       "status": "Katayuan",
       "saved": "Na-save",
       "failed": "Nabigo",
+      "empty": "Walang laman",
+      "emptyHelp": "Nakalista ng sasakyan ang log na ito pero wala pa itong laman, kaya walang ida-download.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} na log · {{size}}",
       "erase": "Burahin lahat",

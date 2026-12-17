@@ -1,6 +1,7 @@
 // Video source handling shared by the drawer, the right-click menu and startup
 // auto-detection.
 import i18n from "../i18n";
+import { windowTitle } from "./windowTitle";
 import { core, type VideoSource } from "./core";
 import { useApp, type AppStore, type Settings } from "./store";
 import { VERTICAL, placementBounds, settle } from "./placement";
@@ -433,7 +434,7 @@ async function detachVideoHere(url: string, hud?: boolean) {
   if (open) return void (await open.setFocus());
   const w = new WebviewWindow(label, {
     url: `index.html#video=${encodeURIComponent(url)}`,
-    title: sourceName(url).text,
+    title: windowTitle(sourceName(url).text),
     width: 960,
     height: 540,
     minWidth: 320,
@@ -688,7 +689,7 @@ async function detachHudHere() {
   }
   const w = new WebviewWindow(HUD_LABEL, {
     url: "index.html#hud",
-    title: i18n.t("video.hudWindow"),
+    title: windowTitle(i18n.t("video.hudWindow")),
     width: 760,
     height: 500,
     minWidth: 320,

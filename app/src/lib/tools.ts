@@ -426,3 +426,24 @@ export interface RemoteLogStatus {
   idle_ms: number | null;
   error: string | null;
 }
+
+/** Folders worth one click: ArduPilot's SD card, logs, scripts and virtual
+ *  files; PX4's SD card and logs. Each autopilot gets only its own (ArduPilot's
+ *  folders don't exist on PX4). PX4 keeps its SD card at /fs/microsd on a
+ *  flight controller and at the root in SITL (`sdRoot`). Pure. */
+export function fileShortcuts(firmware: string | null | undefined, sdRoot = "/fs/microsd"): { path: string; key: string }[] {
+  const ardupilot = [
+    { path: "/APM", key: "apm" },
+    { path: "/APM/LOGS", key: "logs" },
+    { path: "/APM/scripts", key: "scripts" },
+    { path: "@SYS", key: "sys" },
+  ];
+  const px4 = [...(sdRoot === "/" ? [] : [{ path: sdRoot, key: "px4sd" }]), { path: joinPath(sdRoot, "log"), key: "logs" }];
+  const rest = firmware === "ardupilot" ? ardupilot : firmware === "px4" ? px4 : [...ardupilot, { path: "/fs/microsd", key: "px4sd" }];
+  return [{ path: "/", key: "root" }, ...rest];
+}
+
+/** Where a PX4 vehicle keeps its SD card, from its root listing: SITL has the log folder at the root. */
+export function px4SdRoot(rootEntries: DirEntry[]): string {
+  return rootEntries.some((e) => e.dir && e.name === "log") && !rootEntries.some((e) => e.dir && e.name === "fs") ? "/" : "/fs/microsd";
+}

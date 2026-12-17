@@ -2,6 +2,7 @@
 // (for a second monitor). More gadgets can be added there. Closing the window
 // returns every gadget on it to the Fly view.
 import i18n from "../i18n";
+import { windowTitle } from "./windowTitle";
 import { core } from "./core";
 import { useApp, type Cockpit, type GadgetCfg } from "./store";
 import { cleanButton, type ActionButton } from "./actionButtons";
@@ -39,7 +40,7 @@ async function ensureBoard(w: number, h: number): Promise<boolean> {
   const pos = useApp.getState().settings.gadgetBoardPos;
   const win = new WebviewWindow(LABEL, {
     url: `index.html#gadgets=${BOARD_ID}`,
-    title: i18n.t("gadget.board"),
+    title: windowTitle(i18n.t("gadget.board")),
     width: Math.max(160, w),
     height: Math.max(120, h),
     minWidth: 160,

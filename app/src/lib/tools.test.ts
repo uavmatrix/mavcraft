@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardFit, installSteps, frac, fmtBytes, joinPath, linkIsUsb, newestFirst, parentPath, rankChoices, type FirmwareChoice } from "./tools";
+import { boardFit, fileShortcuts, installSteps, frac, fmtBytes, joinPath, linkIsUsb, newestFirst, parentPath, px4SdRoot, rankChoices, type FirmwareChoice } from "./tools";
 
 describe("tools", () => {
   it("formats byte counts", () => {
@@ -112,5 +112,20 @@ describe("newestFirst", () => {
     ];
     expect(newestFirst(ap).map((l) => l.id)).toEqual([3, 2, 1]);
     expect(newestFirst([])).toEqual([]);
+  });
+});
+
+describe("file shortcuts", () => {
+  const keys = (l: { key: string; path: string }[]) => l.map((s) => `${s.key}=${s.path}`);
+  it("offers each autopilot only its own folders", () => {
+    expect(keys(fileShortcuts("ardupilot"))).toEqual(["root=/", "apm=/APM", "logs=/APM/LOGS", "scripts=/APM/scripts", "sys=@SYS"]);
+    expect(keys(fileShortcuts("px4"))).toEqual(["root=/", "px4sd=/fs/microsd", "logs=/fs/microsd/log"]);
+    expect(keys(fileShortcuts("px4", "/"))).toEqual(["root=/", "logs=/log"]);
+    expect(fileShortcuts(null).length).toBe(6);
+  });
+  it("finds PX4's SD card at the root in SITL", () => {
+    const d = (name: string) => ({ name, dir: true, size: 0 });
+    expect(px4SdRoot([d("eeprom"), d("log"), { name: "dataman", dir: false, size: 1 }])).toBe("/");
+    expect(px4SdRoot([d("fs"), d("dev"), d("proc")])).toBe("/fs/microsd");
   });
 });

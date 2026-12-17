@@ -14,6 +14,7 @@ import { batteryEstimate, batteryParams, heightOverGround, missionStats, newTrac
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
+import { withVehicleHome } from "../../lib/homeItem";
 
 /** Speeds, stats and battery for the mission in the store, recomputed on edits. */
 export function useMissionStats() {
@@ -27,6 +28,8 @@ export function useMissionStats() {
   const vtol = useApp((s) => s.profile?.kind.vtol === "yes");
   const armed = useApp((s) => s.t?.armed ?? false);
   const remaining = useApp((s) => s.t?.battery_remaining ?? -1);
+  // A home row planned with no drone measures from the vehicle's home once one is known (lib/homeItem.ts).
+  const vHome = useApp((s) => (s.t?.has_home ? `${s.t.home_lat},${s.t.home_lon},${s.t.home_alt}` : ""));
   const learnedAll = useEnergy((e) => e.learned);
   const manualA = useEnergy((e) => e.manualA);
 
@@ -37,8 +40,10 @@ export function useMissionStats() {
     const model = { ...(speeds?.model ?? vehicleSpeeds({}, "ardupilot", "copter").model), cruise: planSpeed };
     // The same walk gives the preview's timeline (MissionPreview.tsx).
     const track = newTrack();
-    return { stats: missionStats(items, model, { groundAt, track }), track };
-  }, [items, speeds, planSpeed, groundAt]);
+    const [lat, lon, alt] = vHome.split(",").map(Number);
+    const plan = withVehicleHome(items, vHome ? { lat, lon, alt } : null);
+    return { stats: missionStats(plan, model, { groundAt, track }), track };
+  }, [items, vHome, speeds, planSpeed, groundAt]);
 
   const learned = vehicleSeen && firmware ? learnedAll[vehicleKey({ firmware, class: cls, sysid })] : undefined;
   const amps = manualA > 0 ? manualA : (learned?.amps ?? null);

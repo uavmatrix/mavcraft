@@ -110,15 +110,18 @@ export function LogsDrawer() {
           </button>
         </div>
       </Row>
-      <Row label={t("logs.maxAge")} help={t("logs.maxAgeHelp")}>
-        <div className="seg">
+      {/* Five choices don't fit beside the label in the drawer: they get their own line. */}
+      <div className="px-3 py-1.5 border-b border-line/60 flex flex-col gap-1">
+        <span className="text-sm">{t("logs.maxAge")}</span>
+        <div className="seg flex">
           {MAX_AGE_CHOICES.map((d) => (
-            <button key={d} data-on={ls.maxAgeDays === d} onClick={() => void configureLogging({ maxAgeDays: d })}>
+            <button key={d} className="flex-auto whitespace-nowrap px-1.5" data-on={ls.maxAgeDays === d} onClick={() => void configureLogging({ maxAgeDays: d })}>
               {d ? t("logs.days", { count: d }) : t("logs.never")}
             </button>
           ))}
         </div>
-      </Row>
+        <em className="not-italic text-[10.5px] text-dim">{t("logs.maxAgeHelp")}</em>
+      </div>
       <Row label={t("logs.csv")} help={t("logs.csvHelp")}>
         <div className="seg">
           <button data-on={ls.csv} onClick={() => void configureLogging({ csv: true })}>

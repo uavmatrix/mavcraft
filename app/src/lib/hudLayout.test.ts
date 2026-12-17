@@ -25,8 +25,7 @@ import {
   GRID_X,
   ladderAngles,
   ladderMajor,
-  rollTicks,
-} from "./hudLayout";
+  rollTicks, armGap, rungHits } from "./hudLayout";
 import { DEFAULT_HUD, useApp } from "./store";
 
 const empty = { els: {}, hidden: [], values: [] };
@@ -222,6 +221,55 @@ describe("line, text and ladder styles", () => {
   it("clears every style key with Back to default", () => {
     const l = withStyle({ els: { heading: { lw: 2, fs: 1.2 } }, hidden: [], values: [] }, "heading", { lw: undefined, fs: undefined });
     expect(l.els.heading).toBeUndefined();
+  });
+});
+
+describe("arm state gap in the pitch ladder", () => {
+  const def = defaultBoxes(560, 360, { infoLines: 4, values: [] }).arm;
+  it("covers the arm text, wider when the text is", () => {
+    const g = armGap(def, undefined, 560, 360, 60, true, 1);
+    expect(g.x).toBe(def.x);
+    expect(g.w).toBe(def.w);
+    expect(g.y).toBeLessThanOrEqual(def.y);
+    expect(g.y + g.h).toBeGreaterThanOrEqual(def.y + def.h);
+    const wide = armGap(def, undefined, 560, 360, 200, true, 1);
+    expect(wide.w).toBe(212);
+    expect(wide.x + wide.w / 2).toBeCloseTo(def.x + def.w / 2);
+    // Only "Armed": one line high.
+    expect(armGap(def, undefined, 560, 360, 60, false, 1).h).toBeLessThan(20);
+  });
+  it("grows upwards with a bigger text size (the baselines stay)", () => {
+    const big = armGap(def, undefined, 560, 360, 60, true, 1, 2);
+    // The 24 px line's top, above its baseline at 11 px under the box's top.
+    expect(big.y).toBeLessThanOrEqual(def.y + 11 - 24 * 0.85 + 0.01);
+  });
+  it("follows the arm text where the layout moved it", () => {
+    const g = armGap(def, { x: 0.5, y: 0.2, k: 2 }, 560, 360, 60, true, 1);
+    expect(g.w).toBe(def.w * 2);
+    expect(g.y + g.h / 2).toBeCloseTo(72, 0);
+  });
+  it("leaves out the rungs that cross the text", () => {
+    // The default HUD: centre (280, 188); the -10 rung at level flight is 52 px below it.
+    const cx = 280;
+    const cy = 188;
+    expect(rungHits(cx, cy, 0, 52, 56, 7, def)).toBe(true);
+    expect(rungHits(cx, cy, 0, -52, 56, 7, def)).toBe(false);
+    expect(rungHits(cx, cy, 0, 104, 56, 7, def)).toBe(false);
+    // Just above the box, only its ticks and numbers reach in.
+    expect(rungHits(cx, cy, 0, def.y - cy - 4, 56, 0, def)).toBe(false);
+    expect(rungHits(cx, cy, 0, def.y - cy - 4, 56, 7, def)).toBe(true);
+    // Upside down the same rung turns above the centre, clear of the text.
+    expect(rungHits(cx, cy, Math.PI, 52, 56, 7, def)).toBe(false);
+  });
+  it("catches a long rung crossing a small gap at any roll", () => {
+    const small = { x: 300, y: 250, w: 4, h: 4 };
+    // A long thin rung through the small box, turned 30 degrees: no sample points needed.
+    const roll = Math.PI / 6;
+    const y = 252 - 188;
+    const xAt = 302 - 280;
+    // Pick the rung's y so its line passes through the box centre when turned.
+    const yy = xAt * Math.sin(roll) + y * Math.cos(roll);
+    expect(rungHits(280, 188, roll, yy, 400, 0.5, small)).toBe(true);
   });
 });
 
