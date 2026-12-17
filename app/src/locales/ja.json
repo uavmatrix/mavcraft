@@ -648,7 +648,8 @@
     },
     "noGpsAtOrigin": "GPS なし · EKF 原点",
     "ekfOrigin": "EKF 原点",
-    "ekfOriginTip": "EKF 原点 · 海抜 {{alt}} m"
+    "ekfOriginTip": "EKF 原点 · 海抜 {{alt}} m",
+    "tilesFailing": "地図タイルを読み込めません。ネットワークを確認するか、別の地図を選んでください"
   },
   "messages": {
     "none": "メッセージはありません",
@@ -2880,6 +2881,7 @@
     "unknown_param": "不明なパラメーター",
     "bad_file": "ファイルを読み込めませんでした",
     "io": "エラー",
+    "log_gone": "機体にもうありません",
     "replaying": "ログのリプレイ中は利用できません",
     "update_check": "アップデートサーバーに接続できませんでした",
     "update_download": "アップデートのダウンロードに失敗しました",
@@ -3331,6 +3333,7 @@
       "reset": "リセット",
       "autoSaved": "ログ {{id}} をログフォルダーに保存しました",
       "autoFailed": "ログ {{id}} に失敗しました: {{error}}",
+      "gone": "ログ {{id}} は機体にもうありません。一覧を更新しました。",
       "savedOne": "ログ {{id}} を保存しました"
     },
     "fw": {

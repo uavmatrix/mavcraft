@@ -195,6 +195,17 @@
    ]
   },
   {
+   "category": "System",
+   "decimalPlaces": 1,
+   "default": 0.0,
+   "group": "EKF2",
+   "name": "EKF2_MAG_DECL",
+   "shortDesc": "Magnetic declination",
+   "type": "Float",
+   "units": "deg",
+   "volatile": true
+  },
+  {
    "category": "Standard",
    "default": 1.0,
    "group": "Radio Calibration",

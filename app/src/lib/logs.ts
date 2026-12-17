@@ -10,6 +10,7 @@ import { guardLinkChange } from "./safety";
 import { errorText } from "./actions";
 import { dropLinksForReplay, keepLinksForReplay, reopenAfterReplay, useSavedFleets } from "./savedFleets";
 import { live, useApp } from "./store";
+import { refreshLibrary } from "./logLibrary";
 
 export type OpKind =
   | { kind: "link"; url: string; open: boolean }
@@ -212,6 +213,8 @@ export async function configureLogging(p: Partial<LogSettings>) {
   }
   const status = await logsApi.configure(s);
   useLogs.getState().set({ status });
+  // A shorter "delete old logs" deletes them right away: drop them from the list now.
+  if (p.maxAgeDays) void refreshLibrary();
 }
 
 // ---------------------------------------------------------------- bridge

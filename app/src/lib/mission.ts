@@ -83,6 +83,18 @@ export interface Leg {
   eta: number | null;
 }
 
+/** Frames whose height is above home (or the ground there), not above sea level. */
+const RELATIVE_FRAMES = [3, 6, 10, 11];
+
+/**
+ * Height above home of a row, in metres. Sea-level heights (frame 0 or 5)
+ * need the home's sea-level height; without it they are taken as they are.
+ */
+export function heightAboveHome(it: MissionItem, homeAlt?: number) {
+  if (RELATIVE_FRAMES.includes(it.frame)) return it.z;
+  return homeAlt !== undefined && (it.frame === 0 || it.frame === 5) ? it.z - homeAlt : it.z;
+}
+
 /**
  * Per-row distance, gradient, bearing and ETA, like a ground station's waypoint
  * grid. `speed` is the cruise speed in m/s; DO_CHANGE_SPEED rows change it.
@@ -92,6 +104,11 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
   const vz = (dz: number) => (dz >= 0 ? dz / rates.up : -dz / rates.down);
   let prev: MissionItem | null = null;
   let prevAlt = 0;
+  // Rows in different frames compare by their height above home: a sea-level
+  // row needs home's sea-level height (row 0, once it has a spot).
+  const home = items[0];
+  const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : undefined;
+  const h = (it: MissionItem) => heightAboveHome(it, homeAlt);
   let t = 0;
   let v = speed > 0 ? speed : 5;
   return items.map((it, i) => {
@@ -103,19 +120,19 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
     if (it.command === CMD.DO_CHANGE_SPEED && it.param2 > 0) v = it.param2;
     const def = commandDef(it.command);
     if (it.command === CMD.NAV_TAKEOFF) {
-      t += vz(it.z - prevAlt);
-      prevAlt = it.z;
+      t += vz(h(it) - prevAlt);
+      prevAlt = h(it);
     }
     if (isNavWithPosition(it)) {
       if (prev) {
         const d = distanceM(prev.x, prev.y, it.x, it.y);
         out.dist = d;
         out.az = d > 0.5 ? bearingDeg(prev.x, prev.y, it.x, it.y) : null;
-        out.grad = d > 0.5 ? ((it.z - prevAlt) / d) * 100 : null;
-        t += Math.max(d / v, vz(it.z - prevAlt));
+        out.grad = d > 0.5 ? ((h(it) - prevAlt) / d) * 100 : null;
+        t += Math.max(d / v, vz(h(it) - prevAlt));
       }
       prev = it;
-      prevAlt = it.z;
+      prevAlt = h(it);
     }
     out.eta = t;
     if (def?.holdS) t += Math.max(0, def.holdS([it.param1, it.param2, it.param3, it.param4]));

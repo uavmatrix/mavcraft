@@ -651,7 +651,8 @@
     },
     "noGpsAtOrigin": "Ei GPS:ää · EKF-origossa",
     "ekfOrigin": "EKF-origo",
-    "ekfOriginTip": "EKF-origo · {{alt}} m merenpinnan yläpuolella"
+    "ekfOriginTip": "EKF-origo · {{alt}} m merenpinnan yläpuolella",
+    "tilesFailing": "Karttatiilet eivät lataudu. Tarkista verkko tai valitse toinen kartta"
   },
   "messages": {
     "none": "Ei viestejä",
@@ -2893,6 +2894,7 @@
     "unknown_param": "Tuntematon parametri",
     "bad_file": "Tiedostoa ei voitu lukea",
     "io": "Virhe",
+    "log_gone": "Ei enää aluksessa",
     "replaying": "Ei käytettävissä lokin toiston aikana",
     "update_check": "Päivityspalvelimeen ei saatu yhteyttä",
     "update_download": "Päivityksen lataus epäonnistui",
@@ -3344,6 +3346,7 @@
       "reset": "Palauta",
       "autoSaved": "Loki {{id}} tallennettu lokikansioon",
       "autoFailed": "Loki {{id}} epäonnistui: {{error}}",
+      "gone": "Lokia {{id}} ei ole enää aluksessa. Luettelo on päivitetty.",
       "savedOne": "Loki {{id}} tallennettu"
     },
     "fw": {

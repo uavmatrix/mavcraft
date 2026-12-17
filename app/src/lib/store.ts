@@ -910,7 +910,8 @@ export const useApp = create<AppStore>((set, get) => ({
 
 // The Messages panel lists every autopilot text as it comes.
 useApp.subscribe((s, prev) => {
-  if (s.messages !== prev.messages) syncAutopilot(s.messages, s.t?.sysid ?? null);
+  // Id 0 is no vehicle (telemetry not filled in yet): never list "Vehicle 0".
+  if (s.messages !== prev.messages) syncAutopilot(s.messages, s.t?.sysid || null);
 });
 
 export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
