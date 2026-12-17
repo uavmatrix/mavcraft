@@ -101,6 +101,7 @@ describe("closing the last direct link", () => {
     let links = [open];
     (core as unknown as { uavlinkInfo: () => Promise<{ links: UavLink[] }> }).uavlinkInfo = () => Promise.resolve({ links });
     useApp.getState().setSettings({
+      linkVideoUrls: cams,
       videoAuto: true,
       videoAutoStart: true,
       videoUrl: cams[0],
@@ -122,11 +123,13 @@ describe("closing the last direct link", () => {
     expect(s.videoAutoStart).toBe(false);
   });
 
-  it("leaves the HUD's own stream alone", () => {
+  it("leaves the HUD's own stream alone, even on a high local port", () => {
     useUavlink.setState({ links: [] });
-    useApp.getState().setSettings({ videoAutoStart: true, videoUrl: "udp://0.0.0.0:5600" });
-    tidyLinkVideo([]);
-    expect(useApp.getState().settings.videoAutoStart).toBe(true);
+    for (const url of ["udp://0.0.0.0:5600", "udp://127.0.0.1:55000"]) {
+      useApp.getState().setSettings({ linkVideoUrls: [], videoAutoStart: true, videoUrl: url });
+      tidyLinkVideo([]);
+      expect(useApp.getState().settings.videoAutoStart).toBe(true);
+    }
   });
 });
 

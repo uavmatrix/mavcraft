@@ -256,7 +256,8 @@ export function tidyLinkVideo(links: UavLink[]) {
   const patch: Partial<Settings> = {};
   let tiles = st.videoTiles.filter((v) => !stale(v.url));
   // The HUD's video from a link that has closed would only ever wait for video: stop it.
-  const mainStale = st.videoAutoStart && stale(st.videoUrl);
+  // Only a camera a link is known to have used: a stream set up by hand on a local port stays.
+  const mainStale = st.videoAutoStart && !live.has(st.videoUrl) && st.linkVideoUrls.includes(st.videoUrl);
   if (mainStale) patch.videoAutoStart = false;
   const main = st.videoAutoStart && !mainStale ? st.videoUrl : "";
   for (const l of links) {
