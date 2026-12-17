@@ -1890,6 +1890,10 @@
         "takeoffAlt": "이륙 고도",
         "maxSpeed": "최대 수평 속도",
         "descentSpeed": "하강 속도"
+      },
+      "rebootToSee": {
+        "title": "이 설정을 보려면 재부팅하세요.",
+        "body": "PX4는 부팅할 때만 이 드라이버를 시작하고 그 후에 설정을 보여 줍니다. 지금 재부팅하면 MavCraft가 파라미터를 다시 읽습니다."
       }
     },
     "cal": {

@@ -1903,6 +1903,10 @@
         "takeoffAlt": "Starthöhe",
         "maxSpeed": "Max. Horizontalgeschwindigkeit",
         "descentSpeed": "Sinkgeschwindigkeit"
+      },
+      "rebootToSee": {
+        "title": "Neu starten, um diese Einstellungen zu sehen.",
+        "body": "PX4 startet diesen Treiber erst beim Booten und zeigt seine Einstellungen erst danach. Jetzt neu starten, dann liest MavCraft die Parameter erneut."
       }
     },
     "cal": {

@@ -1934,6 +1934,10 @@
         "takeoffAlt": "Altitud de despegue",
         "maxSpeed": "Velocidad horizontal máxima",
         "descentSpeed": "Velocidad de descenso"
+      },
+      "rebootToSee": {
+        "title": "Reinicia para ver estos ajustes.",
+        "body": "PX4 solo inicia este controlador al arrancar y muestra sus ajustes después. Reinicia ahora y MavCraft volverá a leer los parámetros."
       }
     },
     "cal": {

@@ -1934,6 +1934,10 @@
         "takeoffAlt": "Quota di decollo",
         "maxSpeed": "Velocità orizzontale massima",
         "descentSpeed": "Velocità di discesa"
+      },
+      "rebootToSee": {
+        "title": "Riavvia per vedere queste impostazioni.",
+        "body": "PX4 avvia questo driver solo all'avvio e ne mostra le impostazioni solo dopo. Riavvia ora e MavCraft rileggerà i parametri."
       }
     },
     "cal": {

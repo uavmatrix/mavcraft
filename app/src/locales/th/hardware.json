@@ -238,6 +238,7 @@
     "output": "เอาต์พุต",
     "rcMode": "โหมดอินพุต RC",
     "rangeRoll": "ช่วงโรล",
+    "rangePitch": "ช่วงพิตช์",
     "rangeYaw": "ช่วงยอว์"
   },
   "mot": {

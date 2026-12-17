@@ -1890,6 +1890,10 @@
         "takeoffAlt": "Ketinggian lepas landas",
         "maxSpeed": "Kecepatan horizontal maks",
         "descentSpeed": "Kecepatan turun"
+      },
+      "rebootToSee": {
+        "title": "Mulai ulang untuk melihat pengaturan ini.",
+        "body": "PX4 hanya menjalankan driver ini saat boot dan baru menampilkan pengaturannya setelah itu. Mulai ulang sekarang dan MavCraft akan membaca parameter lagi."
       }
     },
     "cal": {

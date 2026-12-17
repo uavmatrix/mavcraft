@@ -1965,6 +1965,10 @@
         "takeoffAlt": "Wysokość startu",
         "maxSpeed": "Maks. prędkość pozioma",
         "descentSpeed": "Prędkość zniżania"
+      },
+      "rebootToSee": {
+        "title": "Uruchom ponownie, aby zobaczyć te ustawienia.",
+        "body": "PX4 uruchamia ten sterownik tylko przy starcie i dopiero potem pokazuje jego ustawienia. Uruchom ponownie teraz, a MavCraft odczyta parametry jeszcze raz."
       }
     },
     "cal": {

@@ -1902,6 +1902,10 @@
         "takeoffAlt": "Startaltitud",
         "maxSpeed": "Max horisontell hastighet",
         "descentSpeed": "Nedstigningshastighet"
+      },
+      "rebootToSee": {
+        "title": "Starta om för att se de här inställningarna.",
+        "body": "PX4 startar den här drivrutinen först när den bootar och visar inställningarna först därefter. Starta om nu så läser MavCraft parametrarna igen."
       }
     },
     "cal": {

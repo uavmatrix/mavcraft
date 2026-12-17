@@ -238,6 +238,7 @@
     "output": "Výstup",
     "rcMode": "Režim vstupu RC",
     "rangeRoll": "Rozsah náklonu",
+    "rangePitch": "Rozsah klopení",
     "rangeYaw": "Rozsah natočení"
   },
   "mot": {

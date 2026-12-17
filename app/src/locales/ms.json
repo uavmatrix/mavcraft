@@ -1890,6 +1890,10 @@
         "takeoffAlt": "Ketinggian berlepas",
         "maxSpeed": "Kelajuan mendatar maksimum",
         "descentSpeed": "Kelajuan turun"
+      },
+      "rebootToSee": {
+        "title": "But semula untuk melihat tetapan ini.",
+        "body": "PX4 hanya memulakan pemacu ini semasa but dan menyenaraikan tetapannya selepas itu. But semula sekarang dan MavCraft akan membaca parameter sekali lagi."
       }
     },
     "cal": {

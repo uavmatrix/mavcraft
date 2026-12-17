@@ -1890,6 +1890,10 @@
         "takeoffAlt": "Độ cao cất cánh",
         "maxSpeed": "Tốc độ ngang tối đa",
         "descentSpeed": "Tốc độ hạ"
+      },
+      "rebootToSee": {
+        "title": "Khởi động lại để xem các cài đặt này.",
+        "body": "PX4 chỉ khởi chạy trình điều khiển này khi khởi động và chỉ hiện các cài đặt của nó sau đó. Khởi động lại ngay để MavCraft đọc lại các tham số."
       }
     },
     "cal": {

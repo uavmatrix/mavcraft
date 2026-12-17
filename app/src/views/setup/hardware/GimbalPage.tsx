@@ -8,6 +8,7 @@ import { useApp, useVehicle } from "../../../lib/store";
 import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
+import { RebootToSee } from "../px4/RebootToSee";
 import { ChannelSelect, namedOptions, Notice } from "./common";
 
 export function GimbalPage() {
@@ -96,13 +97,16 @@ function Px4GimbalPage() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
   const modeIn = useParam("MNT_MODE_IN");
+  // The gimbal driver starts at boot; until then PX4 lists none of its settings.
+  const started = useApp((s) => s.params.MNT_MODE_OUT !== undefined);
   return (
     <div>
       <SectionTitle>{t("setup.pages.gimbal")}</SectionTitle>
       <Lead>{t("hardware.gimbal.lead")}</Lead>
       <MetaParam name="MNT_MODE_IN" label={t("hardware.gimbal.input")} />
       {modeIn === -1 && <Notice>{t("hardware.gimbal.none")}</Notice>}
-      {modeIn !== undefined && modeIn !== -1 && (
+      {modeIn !== undefined && modeIn !== -1 && !started && <RebootToSee />}
+      {modeIn !== undefined && modeIn !== -1 && started && (
         <>
           <MetaParam name="MNT_MODE_OUT" label={t("hardware.gimbal.output")} />
           <MetaParam name="MNT_RC_IN_MODE" label={t("hardware.gimbal.rcMode")} />
@@ -113,6 +117,8 @@ function Px4GimbalPage() {
           <SectionTitle>{t("hardware.gimbal.limits")}</SectionTitle>
           <MetaParam name="MNT_MIN_PITCH" label={t("hardware.gimbal.pitchMin")} />
           <MetaParam name="MNT_MAX_PITCH" label={t("hardware.gimbal.pitchMax")} />
+          {/* PX4 1.16 and older: one pitch range (MNT_MIN/MAX_PITCH came later). */}
+          <MetaParam name="MNT_RANGE_PITCH" label={t("hardware.gimbal.rangePitch")} />
           <MetaParam name="MNT_RANGE_ROLL" label={t("hardware.gimbal.rangeRoll")} />
           <MetaParam name="MNT_RANGE_YAW" label={t("hardware.gimbal.rangeYaw")} />
         </>
