@@ -1612,7 +1612,9 @@
         "throttle": "Gas",
         "yaw": "Giro",
         "mode": "Tilstand"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignorerer radioen, indtil den er kalibreret her.",
+      "px4NoSticks": "PX4 ignorerer radioen, indtil mindst én pind har en kanal. Vælg dem nedenfor."
     },
     "motors": {
       "title": "Motortest",

@@ -1613,7 +1613,9 @@
         "throttle": "Gas",
         "yaw": "Gier",
         "mode": "Modus"
-      }
+      },
+      "px4NotCalibrated": "PX4 negeert de zender totdat die hier gekalibreerd is.",
+      "px4NoSticks": "PX4 negeert de zender totdat minstens één stick een kanaal heeft. Kies ze hieronder."
     },
     "motors": {
       "title": "Motortest",

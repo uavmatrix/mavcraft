@@ -1669,7 +1669,9 @@
         "throttle": "Przepustnica",
         "yaw": "Yaw",
         "mode": "Tryb"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignoruje aparaturę, dopóki nie zostanie tu skalibrowana.",
+      "px4NoSticks": "PX4 ignoruje aparaturę, dopóki co najmniej jeden drążek nie ma kanału. Wybierz je poniżej."
     },
     "motors": {
       "title": "Test silników",

@@ -1603,7 +1603,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mod"
-      }
+      },
+      "px4NotCalibrated": "PX4 mengabaikan radio sehingga ia ditentukur di sini.",
+      "px4NoSticks": "PX4 mengabaikan radio sehingga sekurang-kurangnya satu kayu bedik mempunyai saluran. Pilih di bawah."
     },
     "motors": {
       "title": "Ujian motor",

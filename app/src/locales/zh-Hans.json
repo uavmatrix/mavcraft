@@ -1601,7 +1601,9 @@
         "throttle": "油门",
         "yaw": "偏航",
         "mode": "模式"
-      }
+      },
+      "px4NotCalibrated": "在此完成校准之前，PX4 会忽略遥控器。",
+      "px4NoSticks": "在至少一个摇杆分配通道之前，PX4 会忽略遥控器。请在下方选择。"
     },
     "motors": {
       "title": "电机测试",

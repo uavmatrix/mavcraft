@@ -1613,7 +1613,9 @@
         "throttle": "Gas",
         "yaw": "Gieren",
         "mode": "Modus"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignoriert die Fernsteuerung, bis sie hier kalibriert ist.",
+      "px4NoSticks": "PX4 ignoriert die Fernsteuerung, bis mindestens ein Knüppel einen Kanal hat. Wähle sie unten."
     },
     "motors": {
       "title": "Motortest",

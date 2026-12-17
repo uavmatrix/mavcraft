@@ -1613,7 +1613,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "Hindi pinapansin ng PX4 ang radyo hangga't hindi ito na-calibrate dito.",
+      "px4NoSticks": "Hindi pinapansin ng PX4 ang radyo hangga't walang channel ang kahit isang stick. Piliin ang mga ito sa ibaba."
     },
     "motors": {
       "title": "Motor test",

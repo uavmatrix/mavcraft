@@ -1641,7 +1641,9 @@
         "throttle": "Gaz",
         "yaw": "Lacet",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignore la radiocommande tant qu'elle n'est pas étalonnée ici.",
+      "px4NoSticks": "PX4 ignore la radiocommande tant qu'aucun manche n'a de voie. Choisissez-les ci-dessous."
     },
     "motors": {
       "title": "Test moteurs",

@@ -1613,7 +1613,9 @@
         "throttle": "Kaasu",
         "yaw": "Yaw",
         "mode": "Tila"
-      }
+      },
+      "px4NotCalibrated": "PX4 ei käytä radiota ennen kuin se on kalibroitu täällä.",
+      "px4NoSticks": "PX4 ei käytä radiota ennen kuin vähintään yhdellä sauvalla on kanava. Valitse ne alta."
     },
     "motors": {
       "title": "Moottoritesti",

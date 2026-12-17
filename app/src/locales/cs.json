@@ -1668,7 +1668,9 @@
         "throttle": "Plyn",
         "yaw": "Zatočení",
         "mode": "Režim"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignoruje rádio, dokud ho tady nezkalibrujete.",
+      "px4NoSticks": "PX4 ignoruje rádio, dokud alespoň jedna páka nemá kanál. Vyberte je níže."
     },
     "motors": {
       "title": "Test motorů",

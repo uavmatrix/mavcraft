@@ -1641,7 +1641,9 @@
         "throttle": "Gases",
         "yaw": "Guiñada",
         "mode": "Modo"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignora la radio hasta que la calibres aquí.",
+      "px4NoSticks": "PX4 ignora la radio hasta que al menos un stick tenga un canal. Elígelos abajo."
     },
     "motors": {
       "title": "Prueba de motores",
