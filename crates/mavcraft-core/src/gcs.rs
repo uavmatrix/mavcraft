@@ -386,6 +386,10 @@ pub(crate) struct Inner {
     pub(crate) trackers: Mutex<crate::tracker::Store>,
     /// One servo test at a time: an ACK can't tell which axis it answers.
     pub(crate) tracker_servo_test: Mutex<()>,
+    /// The rover or boat motor test started here, if one may still run
+    /// (see `calibration.rs`). Held while a start or stop is on the wire,
+    /// so a stop waits for the start before it and then ends it.
+    pub(crate) ugv_motor_test: Mutex<crate::calibration::UgvTestRun>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
     /// Balloon and rocket flight tracking of the active vehicle.
@@ -491,6 +495,7 @@ impl Gcs {
                 formations: Default::default(),
                 trackers: Default::default(),
                 tracker_servo_test: Mutex::new(()),
+                ugv_motor_test: Default::default(),
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),

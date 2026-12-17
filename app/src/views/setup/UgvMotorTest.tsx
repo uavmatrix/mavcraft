@@ -3,13 +3,13 @@
 // for the test and disarms when it ends; a new test takes the running one's place.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { core } from "../../lib/core";
-import { run } from "../../lib/actions";
+import { core, isCoreError } from "../../lib/core";
+import { errorText, run } from "../../lib/actions";
 import { useApp, useVehicle } from "../../lib/store";
 import { SectionTitle } from "../../components/ParamControls";
 import { Lead, useLiveFrame } from "./common";
-import { burstOnVehicle, stopThenRelease } from "../../lib/setupVehicle";
-import { ugvMotorOutputs } from "../../lib/ugvMotorTest";
+import { burstOnVehicle, shownSysid, stopThenRelease } from "../../lib/setupVehicle";
+import { UgvTestTracker, ugvMotorOutputs } from "../../lib/ugvMotorTest";
 import { PropsOff, propsOffSoFar } from "./MotorsPage";
 
 export function UgvMotorTest({ boat }: { boat: boolean }) {
@@ -17,13 +17,14 @@ export function UgvMotorTest({ boat }: { boat: boolean }) {
   const armed = useVehicle((v) => v.armed, false);
   const params = useApp((s) => s.params);
   const outputs = useMemo(() => ugvMotorOutputs(params), [params]);
-  const [safe, setSafe] = useState(propsOffSoFar());
+  const [safe, setSafe] = useState(() => propsOffSoFar(boat ? "props" : "wheels"));
   const [pct, setPct] = useState(20);
   const [secs, setSecs] = useState(2);
   const [active, setActive] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Stop only a test started here: stopping ends with the vehicle disarming.
-  const ran = useRef(false);
+  // Stop only a test started here that may still run: stopping ends with the
+  // vehicle disarming, so a rover armed otherwise is left alone.
+  const tests = useRef(new UgvTestTracker());
   const canSpin = safe && !armed && outputs.length > 0;
 
   // Live PWM of each output's servos.
@@ -36,28 +37,39 @@ export function UgvMotorTest({ boat }: { boat: boolean }) {
   });
   useEffect(() => () => clearTimeout(timer.current), []);
   // Leaving the page ends a running test while the vehicle is still held.
-  useEffect(() => () => stopThenRelease("motorTest", () => (ran.current ? core.ugvMotorTestStop() : Promise.resolve())), []);
+  useEffect(() => () => stopThenRelease("motorTest", () => endTest(tests.current)), []);
 
   const spin = async (test: number) => {
     if (!canSpin) return;
     if (!(await burstOnVehicle("motorTest", secs * 1000 + 3000))) return;
-    ran.current = true;
+    const sysid = shownSysid();
+    const started = tests.current.start(sysid, secs, Date.now());
     setActive(test);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setActive(null), secs * 1000);
-    void run(core.ugvMotorTest(test, pct, secs));
+    try {
+      await core.ugvMotorTest(test, pct, secs, sysid ?? undefined);
+    } catch (e) {
+      // Refused: it never ran. Without an answer it may be running, so Stop still ends it.
+      if (!(isCoreError(e) && e.code === "timeout")) {
+        tests.current.failed(started.id);
+        clearTimeout(timer.current);
+        setActive(null);
+      }
+      useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app" });
+    }
   };
   const stop = () => {
     clearTimeout(timer.current);
     setActive(null);
-    if (ran.current) void run(core.ugvMotorTestStop());
+    void run(endTest(tests.current));
   };
 
   return (
     <div>
       <SectionTitle>{t("setup.motors.title")}</SectionTitle>
       <Lead>{t("setup.motors.ugvLead")}</Lead>
-      <PropsOff onChange={setSafe} label={boat ? undefined : t("setup.motors.wheelsOff")} help={boat ? undefined : t("setup.motors.wheelsOffHelp")} />
+      <PropsOff onChange={setSafe} wheels={!boat} />
       {armed && active === null && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {outputs.length === 0 && Object.keys(params).length > 0 && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.ugvNone")}</p>}
       <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex flex-col gap-2 max-w-[560px]">
@@ -120,4 +132,12 @@ export function UgvMotorTest({ boat }: { boat: boolean }) {
       <p className="px-3 pt-2 text-[10.5px] text-dim max-w-[560px]">{t("setup.motors.ugvRc")}</p>
     </div>
   );
+}
+
+/** Stop the test this page started, on the vehicle it runs on, if it may still run. */
+async function endTest(tests: UgvTestTracker): Promise<void> {
+  const r = tests.running(Date.now());
+  if (!r) return;
+  await core.ugvMotorTestStop(r.sysid ?? undefined);
+  tests.stopped(r.id);
 }

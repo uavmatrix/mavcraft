@@ -39,3 +39,45 @@ export function ugvMotorOutputs(params: Record<string, Pick<Param, "value"> | un
   }
   return out;
 }
+
+/** A motor test started from this page: the vehicle it runs on and when it ends by itself (ms). */
+export interface UgvTestRun {
+  id: number;
+  sysid: number | null;
+  until: number;
+}
+
+/** Slack after a test's own end for the vehicle to finish it and disarm. */
+const SLACK_MS = 1000;
+
+/**
+ * The test this page started, if one may still run. Stop sends only while one
+ * does: stopping ends with the rover disarming, so a rover armed otherwise,
+ * or after its test has ended, is left alone.
+ */
+export class UgvTestTracker {
+  private run: UgvTestRun | null = null;
+  private seq = 0;
+
+  /** A test of `secs` seconds is being started on `sysid`. */
+  start(sysid: number | null, secs: number, now: number): UgvTestRun {
+    this.run = { id: ++this.seq, sysid, until: now + secs * 1000 + SLACK_MS };
+    return this.run;
+  }
+
+  /** The start of `id` was refused: it never ran. */
+  failed(id: number) {
+    if (this.run?.id === id) this.run = null;
+  }
+
+  /** The test that may still run, or null (a test that ended by itself is forgotten). */
+  running(now: number): UgvTestRun | null {
+    if (this.run && now >= this.run.until) this.run = null;
+    return this.run;
+  }
+
+  /** `id` was stopped. */
+  stopped(id: number) {
+    if (this.run?.id === id) this.run = null;
+  }
+}

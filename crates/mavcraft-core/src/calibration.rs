@@ -5,7 +5,7 @@
 //! The flows follow the ArduPilot MAVLink protocols. PX4 gets its own
 //! implementation later; the commands here check the firmware where it matters.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
 use serde::{Deserialize, Serialize};
@@ -460,37 +460,46 @@ impl Gcs {
     /// 2 steering, 3 throttle left, 4 throttle right; see
     /// [`ugv_motor_test_params`]) at `pct` percent (-100..100, negative is
     /// backwards or steering left) for `seconds`. Only while disarmed: the
-    /// rover arms itself for the test and disarms when it ends. A new test
-    /// replaces the running one.
+    /// rover arms itself for the test and disarms when it ends.
     pub fn ugv_motor_test(&self, output: u8, pct: f32, seconds: f32) -> Result<(), Error> {
+        let mut run = self.inner.ugv_motor_test.lock().unwrap();
         self.require_disarmed()?;
         let kind = self.require_kind()?;
         if !crate::autopilot::ugv_motor_test(kind) {
             return Err(Error::NotForVehicle("motor test".into()));
         }
         let p = ugv_motor_test_params(output, pct, seconds)?;
-        self.command_once(MavCmd::MAV_CMD_DO_MOTOR_TEST, p, Duration::from_secs(3))
+        let (sys, _) = self.require_vehicle()?;
+        let res = self.command_once(MavCmd::MAV_CMD_DO_MOTOR_TEST, p, Duration::from_secs(3));
+        run.after_start(sys, seconds, Instant::now(), &res);
+        res
     }
 
-    /// End a rover or boat motor test now. The test arms the rover, so with
-    /// the vehicle disarmed there is nothing to stop. Otherwise a zero
-    /// throttle with no time left takes the test's place and ends it: the
-    /// rover disarms. Call it only for a test started here, as it ends with
-    /// a disarm.
+    /// End the rover or boat motor test started here, now: a zero throttle
+    /// with no time left takes its place and the rover disarms. Sent only
+    /// while a test this GCS started on the active vehicle may still run,
+    /// whatever the last HEARTBEAT said (the vehicle arms for the test a
+    /// moment after accepting it), and never to a rover armed otherwise.
     pub fn ugv_motor_test_stop(&self) -> Result<(), Error> {
+        let mut run = self.inner.ugv_motor_test.lock().unwrap();
         let kind = self.require_kind()?;
         if !crate::autopilot::ugv_motor_test(kind) {
             return Err(Error::NotForVehicle("motor test".into()));
         }
-        if !self.telemetry().armed {
+        let (sys, _) = self.require_vehicle()?;
+        if !run.running(sys, Instant::now()) {
             return Ok(());
         }
         let p = ugv_motor_test_params(1, 0.0, 0.0)?;
-        self.command_once(
+        let res = self.command_once(
             MavCmd::MAV_CMD_DO_MOTOR_TEST,
             p,
             Duration::from_millis(1500),
-        )
+        );
+        if res.is_ok() {
+            run.clear();
+        }
+        res
     }
 
     /// Ask for message `id` at `hz` (0 = the vehicle's default rate). Fire and forget.
@@ -535,6 +544,50 @@ impl Gcs {
     pub fn esc_cal_arm(&self) -> Result<(), Error> {
         self.require_disarmed()?;
         self.set_param("ESC_CALIBRATION", 3.0).map(|_| ())
+    }
+}
+
+/// The rover or boat motor test this GCS started: the vehicle it runs on
+/// and when it ends by itself (the vehicle then disarms).
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct UgvTestRun(Option<(u8, Instant)>);
+
+impl UgvTestRun {
+    /// Some slack after the test's own end for the vehicle to finish it.
+    const SLACK: Duration = Duration::from_secs(1);
+
+    /// Record the outcome of starting a `seconds` long test on `sys`. An
+    /// accepted start, or one whose ACK never came (it may be running),
+    /// runs until its end; a refused one never started.
+    pub fn after_start(&mut self, sys: u8, seconds: f32, now: Instant, res: &Result<(), Error>) {
+        match res {
+            Ok(()) | Err(Error::Timeout(_)) => {
+                let secs = if seconds.is_finite() {
+                    seconds.clamp(0.0, 30.0)
+                } else {
+                    0.0
+                };
+                self.0 = Some((sys, now + Duration::from_secs_f32(secs) + Self::SLACK));
+            }
+            Err(_) => self.0 = None,
+        }
+    }
+
+    /// Whether a test started here may still run on `sys`. Forgets a test
+    /// that has ended by itself.
+    pub fn running(&mut self, sys: u8, now: Instant) -> bool {
+        match self.0 {
+            Some((_, end)) if now >= end => {
+                self.0 = None;
+                false
+            }
+            Some((s, _)) => s == sys,
+            None => false,
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.0 = None;
     }
 }
 
@@ -616,6 +669,33 @@ mod tests {
                 "{bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn ugv_motor_test_stop_only_for_a_test_started_here() {
+        let t0 = Instant::now();
+        let mut run = UgvTestRun::default();
+        // Nothing started here: a rover armed otherwise is left alone.
+        assert!(!run.running(1, t0));
+        // A refused start never ran.
+        run.after_start(1, 2.0, t0, &Err(Error::Rejected("x".into())));
+        assert!(!run.running(1, t0));
+        // An accepted start runs on its vehicle until it ends by itself,
+        // before any HEARTBEAT says armed.
+        run.after_start(1, 2.0, t0, &Ok(()));
+        assert!(run.running(1, t0));
+        assert!(run.running(1, t0 + Duration::from_millis(2900)));
+        // Not on another vehicle.
+        assert!(!run.running(2, t0));
+        // Ended by itself: forgotten, also for a later stop.
+        assert!(!run.running(1, t0 + Duration::from_secs(4)));
+        assert!(!run.running(1, t0));
+        // A start whose ACK was lost may be running.
+        run.after_start(3, 1.0, t0, &Err(Error::Timeout("calibration")));
+        assert!(run.running(3, t0));
+        // Stopped.
+        run.clear();
+        assert!(!run.running(3, t0));
     }
 
     #[test]
