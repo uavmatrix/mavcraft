@@ -38,7 +38,7 @@ export function Rail() {
   const { t } = useTranslation();
   const view = useApp((s) => s.view);
   return (
-    <nav className="absolute start-0 top-0 bottom-0 w-[52px] bg-[color-mix(in_oklch,var(--panel),black_25%)] border-e border-line flex flex-col items-center gap-1.5 z-30">
+    <nav className="absolute start-0 top-0 bottom-0 w-[52px] bg-[var(--nav-bg)] border-e border-line flex flex-col items-center gap-1.5 z-30">
       <span className="h-[38px] grid place-items-center shrink-0" title={branding.name}>
         <LogoMark size={30} />
       </span>
@@ -196,7 +196,7 @@ const CHIP =
   "text-muted bg-fg/[0.025] shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:text-primary hover:bg-primary-soft hover:shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--primary),transparent_55%)] focus-visible:outline-none focus-visible:text-primary focus-visible:shadow-[inset_0_0_0_1px_var(--primary)]";
 
 function RecDot() {
-  return <i data-rec className="absolute top-1 end-1 w-[5px] h-[5px] rounded-full bg-bad shadow-[0_0_0_2px_color-mix(in_oklch,var(--panel),black_25%)] group-hover:hidden" />;
+  return <i data-rec className="absolute top-1 end-1 w-[5px] h-[5px] rounded-full bg-bad shadow-[0_0_0_2px_var(--nav-bg)] group-hover:hidden" />;
 }
 
 /**
