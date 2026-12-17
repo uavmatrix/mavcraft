@@ -1829,7 +1829,11 @@
         "rotorCount": "Motor",
         "posX": "Maju (m)",
         "posY": "Kanan (m)",
-        "direction": "Arah"
+        "direction": "Arah",
+        "surfaces": "Bidang kendali",
+        "surface": "Bidang kendali {{n}}",
+        "surfaceLead": "Geser slider lalu lepas untuk menggerakkan bidang itu, dan periksa arah geraknya benar. PX4 mengembalikannya setelah tiga detik.",
+        "center": "Tengahkan"
       },
       "esc": {
         "protocolGroup": "Grup output {{n}}",

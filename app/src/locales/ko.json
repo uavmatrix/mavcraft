@@ -1829,7 +1829,11 @@
         "rotorCount": "모터",
         "posX": "전방 (m)",
         "posY": "우측 (m)",
-        "direction": "방향"
+        "direction": "방향",
+        "surfaces": "조종면",
+        "surface": "조종면 {{n}}",
+        "surfaceLead": "슬라이더를 끌었다 놓으면 해당 조종면이 움직입니다. 올바른 방향으로 움직이는지 확인하세요. PX4가 3초 뒤 원위치로 되돌립니다.",
+        "center": "중앙"
       },
       "esc": {
         "protocolGroup": "출력 그룹 {{n}}",

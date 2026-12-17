@@ -1829,7 +1829,11 @@
         "rotorCount": "Motor",
         "posX": "Depan (m)",
         "posY": "Kanan (m)",
-        "direction": "Arah"
+        "direction": "Arah",
+        "surfaces": "Permukaan kawalan",
+        "surface": "Permukaan kawalan {{n}}",
+        "surfaceLead": "Seret peluncur dan lepaskan untuk menggerakkan permukaan itu, dan pastikan ia bergerak ke arah yang betul. PX4 mengembalikannya selepas tiga saat.",
+        "center": "Tengahkan"
       },
       "esc": {
         "protocolGroup": "Kumpulan output {{n}}",

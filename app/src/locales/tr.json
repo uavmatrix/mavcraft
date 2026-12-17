@@ -1839,7 +1839,11 @@
         "rotorCount": "Motorlar",
         "posX": "İleri (m)",
         "posY": "Sağ (m)",
-        "direction": "Yön"
+        "direction": "Yön",
+        "surfaces": "Kontrol yüzeyleri",
+        "surface": "Kontrol yüzeyi {{n}}",
+        "surfaceLead": "O yüzeyi hareket ettirmek için bir kaydırıcıyı sürükleyip bırakın ve doğru yöne hareket ettiğini kontrol edin. PX4 onu üç saniye sonra geri alır.",
+        "center": "Ortala"
       },
       "esc": {
         "protocolGroup": "Çıkış grubu {{n}}",

@@ -1839,7 +1839,11 @@
         "rotorCount": "Motoren",
         "posX": "Vorwärts (m)",
         "posY": "Rechts (m)",
-        "direction": "Drehrichtung"
+        "direction": "Drehrichtung",
+        "surfaces": "Steuerflächen",
+        "surface": "Steuerfläche {{n}}",
+        "surfaceLead": "Zieh einen Regler und lass los, um die Fläche zu bewegen, und prüfe, ob sie sich in die richtige Richtung bewegt. PX4 stellt sie nach drei Sekunden zurück.",
+        "center": "Mitte"
       },
       "esc": {
         "protocolGroup": "Ausgangsgruppe {{n}}",

@@ -1839,7 +1839,11 @@
         "rotorCount": "Mga motor",
         "posX": "Pasulong (m)",
         "posY": "Kanan (m)",
-        "direction": "Direksyon"
+        "direction": "Direksyon",
+        "surfaces": "Mga control surface",
+        "surface": "Control surface {{n}}",
+        "surfaceLead": "I-drag ang slider at bitawan para igalaw ang surface na iyon, at tingnan kung tama ang direksyon nito. Ibinabalik ito ng PX4 pagkalipas ng tatlong segundo.",
+        "center": "Igitna"
       },
       "esc": {
         "protocolGroup": "Output group {{n}}",

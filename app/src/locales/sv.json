@@ -1838,7 +1838,11 @@
         "rotorCount": "Motorer",
         "posX": "Framåt (m)",
         "posY": "Höger (m)",
-        "direction": "Riktning"
+        "direction": "Riktning",
+        "surfaces": "Roderytor",
+        "surface": "Roderyta {{n}}",
+        "surfaceLead": "Dra i ett reglage och släpp för att röra ytan, och kontrollera att den rör sig åt rätt håll. PX4 ställer tillbaka den efter tre sekunder.",
+        "center": "Centrera"
       },
       "esc": {
         "protocolGroup": "Utgångsgrupp {{n}}",
