@@ -18,6 +18,8 @@
   },
   "homeAuto": "Das Home der Drohne verwenden",
   "homeAutoHint": "Den gewählten Ort vergessen: am Home der verbundenen Drohne starten oder der zuletzt verbundenen",
+  "homeAutoTown": "Standardort verwenden",
+  "homeAutoTownHint": "Gewählten Ort vergessen: am Standardort starten, bis eine Drohne verbunden wurde",
   "pin": "Simulator-Home · zum Ziehen",
   "vehicle": "Fahrzeug",
   "class": {

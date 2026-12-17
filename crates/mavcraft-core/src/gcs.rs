@@ -803,6 +803,11 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // No vehicle any more: telemetry goes back to empty, or the UI keeps
+        // drawing the last one (its HUD, map icon) after a Disconnect or a
+        // stopped simulator.
+        self.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+        *self.inner.state.lock().unwrap() = VehicleState::new();
         // The next vehicle may reuse this one's system id: forget its packs.
         *self.inner.battery.lock().unwrap() = Default::default();
     }

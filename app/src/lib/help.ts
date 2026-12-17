@@ -27,6 +27,9 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: "F11", label: "app.keys.fullscreen", group: "general" },
   { keys: "B", label: "app.keys.bookmark", group: "general" },
   { keys: "Esc", label: "app.keys.close", group: "general" },
+  // Only pop-out windows (video, HUD, map…) take these, see lib/windowKeys.ts.
+  { keys: "F", label: "app.keys.popFullscreen", group: "general" },
+  { keys: "Esc", label: "app.keys.popLeave", group: "general" },
   { keys: "1–5", label: "app.keys.views", group: "views" },
   { keys: "Space", label: "app.keys.replayPlay", group: "replay" },
   { keys: "← →", label: "app.keys.replaySeek", group: "replay" },

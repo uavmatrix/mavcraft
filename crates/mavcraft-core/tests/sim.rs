@@ -629,3 +629,25 @@ fn cursor_on_target_sends_the_fleet() {
     wait_until("status", Duration::from_secs(3), || out.status().sent >= 1);
     out.stop();
 }
+
+/// Disconnect forgets the vehicle: telemetry goes back to empty even while
+/// the simulator keeps sending, so the UI doesn't draw the old vehicle again.
+#[test]
+fn disconnect_clears_the_vehicle_telemetry() {
+    let (_sim, gcs, _events) = setup(14698, false);
+    gcs.set_mode("GUIDED").unwrap();
+    gcs.arm(true, false).unwrap();
+    wait_until("armed with a position", Duration::from_secs(5), || {
+        let t = gcs.telemetry();
+        t.armed && t.has_position && t.mode == "GUIDED"
+    });
+    gcs.disconnect();
+    for _ in 0..3 {
+        let t = gcs.telemetry();
+        assert_eq!(t.sysid, 0);
+        assert!(!t.has_position);
+        assert!(!t.armed);
+        assert!(t.mode.is_empty(), "{}", t.mode);
+        sleep(Duration::from_millis(300));
+    }
+}

@@ -176,4 +176,8 @@ pub enum Error {
     /// This ground station is set to view only: it does not change the vehicle.
     #[error("view only: this ground station does not change the vehicle")]
     ViewOnly,
+    /// The drone's owner gave this computer view-only access over the
+    /// UAVcast direct link: the drone drops anything that would change it.
+    #[error("view only: the drone's owner allows watching, not control")]
+    DroneViewOnly,
 }

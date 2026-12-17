@@ -13,6 +13,7 @@ import { mapColor, videoOwner } from "../lib/videoOwner";
 import { sourceName } from "../lib/video";
 import { cameraFor } from "../lib/videoFollow";
 import { SourceName } from "./SourceName";
+import { windowTitle } from "../lib/windowTitle";
 
 /** The active vehicle (the HUD's), or null. */
 function useActive() {
@@ -131,7 +132,7 @@ export function useWindowTitle(url: string) {
   useFleet((s) => s.vehicles.length);
   useApp((s) => s.settings.videoNames);
   useApp((s) => s.videoSenders[url]?.shown);
-  const text = sourceName(url).text;
+  const text = windowTitle(sourceName(url).text);
   useEffect(() => {
     document.title = text;
     void import("@tauri-apps/api/window")

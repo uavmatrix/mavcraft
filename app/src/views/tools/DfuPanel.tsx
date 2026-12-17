@@ -426,7 +426,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
             </table>
           )}
         </div>
-        <p className="px-3 py-1.5 border-t border-line text-[11px] text-dim">{want === "inav" ? t("tools.dfu.inavHelp") : want === "ardupilot" ? t("tools.dfu.pickHelp") : t("tools.dfu.blHelp")}</p>
+        <p className="px-3 py-1.5 border-t border-line text-[11px] text-dim">{want === "inav" ? t(msp?.firmware === "inav" ? "tools.dfu.inavHelpBoard" : "tools.dfu.inavHelp") : want === "ardupilot" ? t("tools.dfu.pickHelp") : t("tools.dfu.blHelp")}</p>
       </section>
 
       {/* 3. Install */}
