@@ -193,3 +193,35 @@ describe("popping out the Fly panel", () => {
     expect(Object.keys(useApp.getState().settings.videoWindowHudFor)).toHaveLength(20);
   });
 });
+
+describe("playing cameras stay in the found list", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    useApp.getState().setSettings({ videoAuto: false, videoAutoStart: true, videoUrl: "udp://0.0.0.0:5600", videoTiles: [], videoDismissed: [] } as never);
+    useApp.setState({ videoSources: [], detached: [] } as never);
+  });
+
+  it("keeps a found camera that plays now, though its port can't be probed", async () => {
+    useApp.setState({ videoSources: [{ url: "udp://0.0.0.0:5600", kind: "udp", from: "10.0.0.5" }, { url: "udp://0.0.0.0:5601", kind: "udp", from: "10.0.0.6" }] } as never);
+    useApp.getState().setSettings({ videoTiles: [{ url: "udp://0.0.0.0:5601", x: 0, y: 0, w: 360 }] } as never);
+    detect.mockResolvedValue([cam("udp://0.0.0.0:5602")]);
+    await detectVideo(false);
+    expect(useApp.getState().videoSources.map((v) => v.url)).toEqual(["udp://0.0.0.0:5600", "udp://0.0.0.0:5601", "udp://0.0.0.0:5602"]);
+    expect(useApp.getState().videoSources[0].from).toBe("10.0.0.5");
+  });
+
+  it("drops a camera that is gone and not on screen", async () => {
+    useApp.setState({ videoSources: [{ url: "udp://0.0.0.0:5601", kind: "udp", from: null }] } as never);
+    detect.mockResolvedValue([]);
+    await detectVideo(false);
+    expect(useApp.getState().videoSources.map((v) => v.url)).toEqual(["udp://0.0.0.0:5600"]);
+  });
+
+  it("lists a probed port that plays in its own window after a restart", async () => {
+    useApp.getState().setSettings({ videoAutoStart: false } as never);
+    useApp.setState({ detached: ["udp://0.0.0.0:5602", "rtsp://cam/x"] } as never);
+    detect.mockResolvedValue([]);
+    await detectVideo(false);
+    expect(useApp.getState().videoSources).toEqual([{ url: "udp://0.0.0.0:5602", kind: "udp", from: null }]);
+  });
+});
