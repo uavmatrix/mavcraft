@@ -71,7 +71,17 @@ export function Px4ActuatorsPage() {
   // Leaving the page stops the outputs while the drone is still held, then lets it go.
   const count = useRef(motors);
   count.current = motors;
-  useEffect(() => () => stopThenRelease("actuators", () => core.actuatorTestStop(count.current)), []);
+  const surfaceCount = useRef(0);
+  surfaceCount.current = surfaces;
+  useEffect(
+    () => () =>
+      stopThenRelease("actuators", async () => {
+        await core.actuatorTestStop(count.current).catch(() => {});
+        // A tested control surface stays out until its test ends: end it too.
+        if (surfaceCount.current > 0) await core.actuatorTestRelease(surfaceFunctions(surfaceCount.current));
+      }),
+    [],
+  );
   const spin = async (m: number) => {
     if (!canSpin) return;
     if (!(await burstOnVehicle("actuators"))) return;
@@ -311,6 +321,8 @@ export function Px4EscPage() {
 const SERVO1 = 33;
 /** How long PX4 holds a tested surface before putting it back. */
 const TEST_SECONDS = 3;
+/** The actuator-test functions of the first `n` control surfaces. */
+const surfaceFunctions = (n: number) => Array.from({ length: n }, (_, i) => SERVO1 + i);
 
 /**
  * Move each control surface through PX4's actuator test, to check that it
@@ -334,7 +346,7 @@ function SurfaceTest({ count, canMove }: { count: number; canMove: boolean }) {
   const center = (i: number) => {
     clearTimeout(timers.current[i]);
     setPos((p) => ({ ...p, [i]: 0 }));
-    void run(core.actuatorTest(SERVO1 + i, Number.NaN, 0));
+    void run(core.actuatorTestRelease([SERVO1 + i]));
   };
   return (
     <>

@@ -1337,6 +1337,12 @@ async fn actuator_test_stop(state: State<'_, AppState>, count: u8) -> CmdResult<
     blocking(&state.gcs, move |g| g.actuator_test_stop(count)).await
 }
 
+/// End the test on these output functions (servos from 33) at once.
+#[tauri::command]
+async fn actuator_test_release(state: State<'_, AppState>, functions: Vec<u8>) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.actuator_test_release(&functions)).await
+}
+
 // ------------------------------------------------------------------ servo, relay and aux
 
 #[tauri::command]
@@ -2662,6 +2668,7 @@ pub fn run() {
             px4_set_airframe,
             actuator_test,
             actuator_test_stop,
+            actuator_test_release,
             set_servo,
             parachute,
             gripper,
