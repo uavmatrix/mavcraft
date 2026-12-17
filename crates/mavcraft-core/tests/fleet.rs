@@ -272,6 +272,8 @@ fn switch_active_vehicle_and_forget() {
     let other = if first == 2 { 3 } else { 2 };
     gcs.set_active(other).unwrap();
     assert_eq!(gcs.target().0, other);
+    // Named at once, not id 0 until the new vehicle's next message.
+    assert_eq!(gcs.telemetry().sysid, other);
     assert!(events
         .lock()
         .unwrap()
@@ -287,6 +289,7 @@ fn switch_active_vehicle_and_forget() {
     });
     // Back again: the first vehicle's parameters come from the cache.
     gcs.set_active(first).unwrap();
+    assert_eq!(gcs.telemetry().sysid, first);
     wait_until("cached params", Duration::from_secs(3), || {
         gcs.param("SYSID_THISMAV") == Some(first as f64)
     });
