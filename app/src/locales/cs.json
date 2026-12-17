@@ -668,7 +668,8 @@
     },
     "noGpsAtOrigin": "Bez GPS · na počátku EKF",
     "ekfOrigin": "Počátek EKF",
-    "ekfOriginTip": "Počátek EKF · {{alt}} m nad hladinou moře"
+    "ekfOriginTip": "Počátek EKF · {{alt}} m nad hladinou moře",
+    "tilesFailing": "Dlaždice mapy se nenačítají. Zkontrolujte síť nebo vyberte jinou mapu"
   },
   "messages": {
     "none": "Žádné zprávy",
@@ -1877,7 +1878,9 @@
         "noCompass": "Žádný kompas nenalezen.",
         "compassN": "Kompas {{n}}",
         "priority": "Priorita",
-        "fixedYawHelp": "Nasměrujte vozidlo na známý pravý kurz. Používá pozici GPS a světový model magnetického pole."
+        "fixedYawHelp": "Nasměrujte vozidlo na známý pravý kurz. Používá pozici GPS a světový model magnetického pole.",
+        "ended": "Vozidlo přestalo kalibrovat bez výsledku. Možná se restartovalo. Kalibrujte znovu.",
+        "stuck": "Vozidlo odmítlo kalibraci zastavit a může být zaseknuté. Pokud zůstane zaseknuté, vypněte a zapněte ho."
       },
       "act": {
         "lead": "Zkontrolujte polohu a směr každého motoru. PX4 každý test zastaví po dvou sekundách.",
@@ -2952,6 +2955,7 @@
     "unknown_param": "Neznámý parametr",
     "bad_file": "Soubor nelze přečíst",
     "io": "Chyba",
+    "log_gone": "Už není na vozidle",
     "replaying": "Není k dispozici při přehrávání logu",
     "update_check": "Nelze se spojit s aktualizačním serverem",
     "update_download": "Stahování aktualizace selhalo",
@@ -3407,6 +3411,7 @@
       "reset": "Obnovit",
       "autoSaved": "Log {{id}} uložen do složky logů",
       "autoFailed": "Log {{id}} selhal: {{error}}",
+      "gone": "Log {{id}} už na vozidle není. Seznam byl obnoven.",
       "savedOne": "Log {{id}} uložen"
     },
     "fw": {

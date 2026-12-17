@@ -24,7 +24,9 @@ interface Entry {
 }
 
 /** Attach the fleet layer; returns `frame` (call every animation frame) and `remove`. */
-export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fitted: boolean }) {
+export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fitted: boolean }, opts: { still?: boolean } = {}) {
+  // The Plan map shows the fleet but never moves its view: following and framing are the Fly map's.
+  const still = !!opts.still;
   const group = L.layerGroup().addTo(map);
   const entries = new Map<number, Entry>();
   let rev = -1;
@@ -40,7 +42,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
   let lastFit = 0;
   // A pan is caught by FlyMap's dragstart; zooming by hand ends "fit all" here.
   const byHand = () => {
-    if (useFleet.getState().fitAll) useFleet.getState().set({ fitAll: false });
+    if (!still && useFleet.getState().fitAll) useFleet.getState().set({ fitAll: false });
   };
   const box = map.getContainer();
   const onClick = (e: MouseEvent) => (e.target as HTMLElement).closest?.(".leaflet-control-zoom") && byHand();
@@ -70,7 +72,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
   const frame = () => {
     const f = useFleet.getState();
     const sel = `${f.selection.join(",")}|${f.fitAll}`;
-    if (f.follow !== follow) {
+    if (!still && f.follow !== follow) {
       follow = f.follow;
       const v = fleetLive.vehicles.find((x) => x.sysid === follow);
       if (v?.has_position) map.setView([v.lat, v.lon], Math.max(map.getZoom(), 16), { animate: true });
@@ -94,7 +96,9 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
     const fleet = list.length >= 2;
     // Show the whole fleet once when it first appears.
     const placed = list.filter((v) => v.has_position);
-    if (!fitted && placed.length >= 2) {
+    if (still) {
+      // No framing.
+    } else if (!fitted && placed.length >= 2) {
       fitted = true;
       map.fitBounds(L.latLngBounds(placed.map((v) => [v.lat, v.lon] as [number, number])), { padding: [120, 120], maxZoom: 19, animate: false });
     } else if (f.fitAll && follow === null && placed.length >= 2) {
@@ -169,7 +173,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
       syncTip(e.marker, cfg.hlTooltip, v);
       const tr = fleetLive.trails[v.sysid] ?? [];
       if (tr.length !== e.trailLen) e.trailLen = syncTrail(e.trail, tr, e.trailLen, L.latLng);
-      if (follow === v.sysid && !map.getBounds().pad(-0.2).contains([spot.lat, spot.lon])) map.panTo([spot.lat, spot.lon], snap ? { animate: false } : { animate: true, duration: 0.4 });
+      if (!still && follow === v.sysid && !map.getBounds().pad(-0.2).contains([spot.lat, spot.lon])) map.panTo([spot.lat, spot.lon], snap ? { animate: false } : { animate: true, duration: 0.4 });
     }
     snap = false;
     if (!fleet && group.hasLayer(activeRing)) group.removeLayer(activeRing);
@@ -180,7 +184,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
       entries.delete(sysid);
     }
     // Following the active vehicle again once it is the one followed.
-    if (follow !== null && list.find((x) => x.sysid === follow)?.active) {
+    if (!still && follow !== null && list.find((x) => x.sysid === follow)?.active) {
       useFleet.getState().set({ follow: null });
       followActive();
     }

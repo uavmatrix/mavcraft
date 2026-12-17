@@ -1578,6 +1578,12 @@ impl Gcs {
                 let mut state = self.inner.state.lock().unwrap();
                 *store = p;
                 *state = e.state.clone();
+                // The fleet's copy is kept by the fleet reader, which never
+                // names the vehicle (only the active reader does): without
+                // this the UI saw id 0 until its next message arrived, and
+                // took it for another drone ("Vehicle 0" on texts, alerts).
+                state.telemetry.sysid = sysid;
+                state.telemetry.compid = e.compid;
                 self.inner.target_comp.store(e.compid, Ordering::SeqCst);
                 self.inner.target_sys.store(sysid, Ordering::SeqCst);
             }

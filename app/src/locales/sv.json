@@ -650,7 +650,8 @@
     },
     "noGpsAtOrigin": "Ingen GPS · vid EKF-origo",
     "ekfOrigin": "EKF-origo",
-    "ekfOriginTip": "EKF-origo · {{alt}} m över havet"
+    "ekfOriginTip": "EKF-origo · {{alt}} m över havet",
+    "tilesFailing": "Kartrutorna laddas inte. Kontrollera nätverket eller välj en annan karta"
   },
   "messages": {
     "none": "Inga meddelanden",
@@ -1821,7 +1822,9 @@
         "noCompass": "Ingen kompass hittades.",
         "compassN": "Kompass {{n}}",
         "priority": "Prioritet",
-        "fixedYawHelp": "Peka fordonet mot en känd sann kurs. Använder GPS-positionen och den världsomspännande magnetmodellen."
+        "fixedYawHelp": "Peka fordonet mot en känd sann kurs. Använder GPS-positionen och den världsomspännande magnetmodellen.",
+        "ended": "Fordonet slutade kalibrera utan resultat. Det kan ha startats om. Kalibrera igen.",
+        "stuck": "Fordonet vägrade stoppa kalibreringen och kan ha hängt sig. Om det fortsätter, stäng av och slå på strömmen igen."
       },
       "act": {
         "lead": "Kontrollera varje motors position och riktning. PX4 stoppar varje test efter två sekunder.",
@@ -2890,6 +2893,7 @@
     "unknown_param": "Okänd parameter",
     "bad_file": "Kunde inte läsa filen",
     "io": "Fel",
+    "log_gone": "Finns inte längre på farkosten",
     "replaying": "Inte tillgängligt vid uppspelning av en logg",
     "update_check": "Kunde inte nå uppdateringsservern",
     "update_download": "Nedladdningen av uppdateringen misslyckades",
@@ -3341,6 +3345,7 @@
       "reset": "Återställ",
       "autoSaved": "Sparade logg {{id}} i loggmappen",
       "autoFailed": "Logg {{id}} misslyckades: {{error}}",
+      "gone": "Logg {{id}} finns inte längre på farkosten. Listan har uppdaterats.",
       "savedOne": "Sparade logg {{id}}"
     },
     "fw": {

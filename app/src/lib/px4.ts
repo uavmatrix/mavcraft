@@ -30,6 +30,8 @@ export interface ParamMeta {
   r?: 1;
   /** Developer / advanced. */
   adv?: 1;
+  /** Changed by the vehicle itself (learned values, counters, calibration). */
+  vol?: 1;
   /** Enum values. */
   v?: Record<string, string>;
   /** Bitmask bits. */

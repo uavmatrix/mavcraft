@@ -48,10 +48,12 @@ describe("waypoints from shapes", () => {
 
   it("appends after the mission, or starts one with a home slot", () => {
     const wps = featuresToWaypoints([spot], { alt: 30, frame: 3, tolerance: 0, fileAlt: false });
-    const m = appendWaypoints([], wps, { lat: 59.9, lon: 10.7 });
+    const home = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 59.9, y: 10.7, z: 112 };
+    const m = appendWaypoints([], wps, home);
     expect(m).toHaveLength(2);
     expect(m[0].frame).toBe(0);
     expect(m[0].x).toBe(59.9);
+    expect(m[0].z).toBe(112);
     expect(m[1].seq).toBe(1);
     expect(appendWaypoints(m, wps)).toHaveLength(3);
   });

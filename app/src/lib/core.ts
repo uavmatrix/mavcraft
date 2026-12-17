@@ -1121,6 +1121,8 @@ export interface LinkInfo {
   url: string | null;
   /** Every open link; the first is `url`. */
   links: string[];
+  /** The open links that are the app's own simulators (demo, built-in simulator). */
+  simLinks?: string[];
   demo: boolean;
   vehicle: boolean;
 }
