@@ -14,7 +14,7 @@ import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { usePx4EscCal } from "./SensorPages";
 import { cancelCalibration } from "../../../lib/calCancel";
 import { burstOnVehicle, stopThenRelease } from "../../../lib/setupVehicle";
-import { px4OutputList, pwmPrefix } from "../../../lib/px4Outputs";
+import { px4OutputList, px4TimerGroups, pwmPrefix } from "../../../lib/px4Outputs";
 
 /** PX4 output function numbers (PWM_MAIN_FUNCn): motors are 101..112. */
 const MOTOR1 = 101;
@@ -246,12 +246,20 @@ export function Px4EscPage() {
     const f = params[param]?.value ?? 0;
     return pre && params[`${pre}MIN${n}`] !== undefined && f >= MOTOR1 && f < MOTOR1 + 12 ? [{ pre, group, n }] : [];
   });
+  // Protocol timer groups the board really has: MAIN, and AUX (the DShot-capable
+  // FMU outputs) on boards with an I/O processor. SITL has none.
+  const timers = px4TimerGroups(params);
+  const mixed = new Set(timers.map((x) => x.group)).size > 1;
   return (
     <div>
-      <SectionTitle>{t("setup.esc.protocol")}</SectionTitle>
-      <MetaParam name="PWM_MAIN_TIM0" label={t("setup.px4.esc.protocolGroup", { n: 1 })} />
-      <MetaParam name="PWM_MAIN_TIM1" label={t("setup.px4.esc.protocolGroup", { n: 2 })} />
-      <MetaParam name="PWM_MAIN_TIM2" label={t("setup.px4.esc.protocolGroup", { n: 3 })} />
+      {timers.length > 0 && (
+        <>
+          <SectionTitle>{t("setup.esc.protocol")}</SectionTitle>
+          {timers.map(({ group, n }) => (
+            <MetaParam key={group + n} name={`PWM_${group}_TIM${n}`} label={`${mixed ? `${group} · ` : ""}${t("setup.px4.esc.protocolGroup", { n: n + 1 })}`} />
+          ))}
+        </>
+      )}
 
       <SectionTitle>{t("setup.esc.title")}</SectionTitle>
       <Lead>{t("setup.px4.esc.lead")}</Lead>
@@ -284,7 +292,7 @@ export function Px4EscPage() {
         <p className="text-[10.5px] text-dim mt-2">{t("setup.esc.dshot")}</p>
       </div>
 
-      <SectionTitle>{t("setup.px4.esc.range")}</SectionTitle>
+      {outputs.length > 0 && <SectionTitle>{t("setup.px4.esc.range")}</SectionTitle>}
       {outputs.map(({ pre, group, n }) => (
         <div key={pre + n} className="grid grid-cols-3 border-b border-line/60">
           <div className="col-span-3 px-3 pt-1 text-[10.5px] text-dim">
