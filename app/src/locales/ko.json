@@ -2622,7 +2622,7 @@
     "hudOutTip": "HUD가 별도 창에 있습니다. 클릭하면 여기로 다시 가져옵니다.",
     "hudWindowLost": "HUD 창이 응답하지 않아 HUD를 기본 창으로 되돌렸습니다.",
     "closeWindow": "이 창 닫기",
-    "foundCount": "카메라 {{n}}대를 찾았지만 화면에 없습니다. 클릭하여 표시",
+    "foundCount_other": "카메라 {{count}}대를 찾았지만 화면에 없습니다. 클릭하여 표시",
     "minimize": "최소화",
     "restore": "복원",
     "chipHud": "HUD",

@@ -2622,7 +2622,7 @@
     "hudOutTip": "HUDは別ウィンドウに表示中です。クリックするとここに戻します。",
     "hudWindowLost": "HUDウィンドウが応答しなくなったため、HUDをメインウィンドウに戻しました。",
     "closeWindow": "このウィンドウを閉じる",
-    "foundCount": "カメラを {{n}} 台検出しましたが、画面に表示されていません。クリックして表示",
+    "foundCount_other": "カメラを {{count}} 台検出しましたが、画面に表示されていません。クリックして表示",
     "minimize": "最小化",
     "restore": "元に戻す",
     "chipHud": "HUD",

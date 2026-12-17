@@ -2622,7 +2622,7 @@
     "hudOutTip": "HUD berada dalam tetingkapnya sendiri. Klik untuk membawanya kembali ke sini.",
     "hudWindowLost": "Tetingkap HUD berhenti bertindak balas, jadi HUD kembali ke tetingkap utama.",
     "closeWindow": "Tutup tetingkap ini",
-    "foundCount": "{{n}} kamera dijumpai, tidak di skrin. Klik untuk tunjuk",
+    "foundCount_other": "{{count}} kamera dijumpai, tidak di skrin. Klik untuk tunjuk",
     "minimize": "Kecilkan",
     "restore": "Pulihkan",
     "chipHud": "HUD",
