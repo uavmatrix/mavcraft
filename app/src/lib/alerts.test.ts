@@ -54,6 +54,15 @@ describe("alerts", () => {
     const back = evaluate(stateForVehicle(states, 1), { ...base, mode: "RTL", armed: true }, P, 400, M);
     expect(back).toEqual([]);
   });
+  it("doesn't announce waypoints passed while another drone was active", () => {
+    const states = new Map<number, AlertState>();
+    evaluate(stateForVehicle(states, 1), { ...base, armed: true, wp_current: 1 }, P, 0, M);
+    evaluate(stateForVehicle(states, 2), { ...base, sysid: 2 }, P, 200, M);
+    const s1 = stateForVehicle(states, 1);
+    expect(evaluate(s1, { ...base, armed: true, wp_current: 5 }, P, 400, M).map((a) => a.key)).toEqual([]);
+    // Progress from then on is announced as usual.
+    expect(evaluate(s1, { ...base, armed: true, wp_current: 6 }, P, 600, M).map((a) => a.key)).toEqual(["waypoint"]);
+  });
   it("warns once when the cells drift apart, again only after they come back", () => {
     const wide = { has_cells: true, battery_cell_spread: 0.35 };
     const ok = { has_cells: true, battery_cell_spread: 0.05 };

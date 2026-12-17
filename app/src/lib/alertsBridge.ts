@@ -53,7 +53,14 @@ export function startAlerts() {
   dropFlightSilences();
   let armed = new Map<number, boolean>();
   useFleet.subscribe((f, prev) => {
-    if (f.vehicles !== prev.vehicles) armed = noteArmed(armed, f.vehicles);
+    if (f.vehicles !== prev.vehicles) {
+      armed = noteArmed(armed, f.vehicles);
+      // A drone that left (closed, forgotten, every link closed) starts
+      // afresh if it or another drone with its id comes back.
+      const here = new Set(f.vehicles.map((v) => v.sysid));
+      for (const id of [...states.keys()]) if (!here.has(id)) states.delete(id);
+      if (!here.has(lastSys)) lastSys = 0;
+    }
   });
   useApp.subscribe((s, prev) => {
     if (useLogs.getState().replay) return;

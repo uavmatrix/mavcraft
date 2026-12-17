@@ -165,7 +165,8 @@ export const initialState = (): AlertState => ({
  * seen before keeps what was already said about it (battery low, GPS lost,
  * weak link), so switching between drones doesn't repeat those alerts; only
  * its mode and arming start fresh, so a change made while another drone was
- * active isn't announced as news. A new drone starts from scratch. Keeps the
+ * active isn't announced as news, nor its waypoint progress. A new drone
+ * starts from scratch. Keeps the
  * states in `states` (at most 64 drones).
  */
 export function stateForVehicle(states: Map<number, AlertState>, sysid: number): AlertState {
@@ -177,6 +178,8 @@ export function stateForVehicle(states: Map<number, AlertState>, sysid: number):
   } else {
     s.mode = "";
     s.armed = null;
+    // Waypoints it passed while inactive aren't news either.
+    s.wp = 0;
   }
   return s;
 }
