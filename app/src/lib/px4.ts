@@ -45,6 +45,20 @@ export interface Airframe {
   rotors?: [number, number, number][];
 }
 
+/** PX4's simulator-only airframes (SITL with the SIH simulator). They are not
+ *  in PX4's airframe metadata, which lists only what runs on a flight controller. */
+export const PX4_SITL_AIRFRAMES: Airframe[] = [
+  { id: 10040, name: "SIH Quadcopter X", type: "Quadrotor x", class: "Copter" },
+  { id: 10041, name: "SIH Airplane", type: "Standard Plane", class: "Plane" },
+  { id: 10042, name: "SIH Tailsitter", type: "VTOL Tailsitter", class: "VTOL" },
+  { id: 10043, name: "SIH Standard VTOL", type: "Standard VTOL", class: "VTOL" },
+];
+
+/** The airframe with SYS_AUTOSTART `id`: from the metadata, else a simulator one. */
+export function px4AirframeOf(list: Airframe[] | null | undefined, id: number): Airframe | undefined {
+  return list?.find((a) => a.id === id) ?? PX4_SITL_AIRFRAMES.find((a) => a.id === id);
+}
+
 /** Where the parameter metadata comes from: the vehicle's own file or the copy bundled with the app. */
 export type Px4MetaSource = "vehicle" | "bundled";
 

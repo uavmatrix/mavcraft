@@ -8,6 +8,7 @@ import {
   checkValue,
   enumOptions,
   PX4_CAL_IDLE,
+  px4AirframeOf,
   px4CalReduce,
   px4ModeSlot,
   rotorLayout,
@@ -167,5 +168,17 @@ describe("px4CalAfterSwitch", () => {
       const s = { ...PX4_CAL_IDLE, status, pct: 40 };
       expect(px4CalAfterSwitch(s)).toBe(s);
     }
+  });
+});
+
+describe("px4AirframeOf", () => {
+  const list = [{ id: 4001, name: "Generic Quadcopter", type: "Quadrotor x", class: "Copter" }];
+  it("names PX4's SIH simulator airframes, which the metadata doesn't list", () => {
+    expect(px4AirframeOf(list, 10040)?.name).toBe("SIH Quadcopter X");
+    expect(px4AirframeOf(null, 10043)).toMatchObject({ class: "VTOL", type: "Standard VTOL" });
+  });
+  it("takes the metadata's own airframe first, and knows nothing of a custom id", () => {
+    expect(px4AirframeOf(list, 4001)?.name).toBe("Generic Quadcopter");
+    expect(px4AirframeOf(list, 123456)).toBeUndefined();
   });
 });

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
-import { airframeClassOf, airframeGroups, rotorLayout, usePx4Meta, type Airframe } from "../../../lib/px4";
+import { airframeClassOf, airframeGroups, px4AirframeOf, rotorLayout, usePx4Meta, type Airframe } from "../../../lib/px4";
 import { airframeGlyph, airframeIconSvg } from "../../../components/airframeIcon";
 import { SectionTitle } from "../../../components/ParamControls";
 import { FrameDiagram, FrameLegend } from "../FrameDiagram";
@@ -21,7 +21,7 @@ export function Px4AirframePage() {
   const params = useApp((s) => s.params);
   const armed = useVehicle((v) => v.armed, false);
   const groups = useMemo(() => (list ? airframeGroups(list) : []), [list]);
-  const currentFrame = list?.find((a) => a.id === current);
+  const currentFrame = px4AirframeOf(list, current);
   const [cls, setCls] = useState<string | null>(null);
   const [pick, setPick] = useState<Airframe | null>(null);
   const [busy, setBusy] = useState(false);
