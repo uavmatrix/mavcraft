@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useApp } from "./store";
-import { checkHudWindows, hudBeat, hudWindows, noteHudWindow, onSomeMonitor, STALE_MS } from "./hudGuard";
+import { checkHudWindows, forgetHudWindow, hudBeat, hudWindows, noteHudWindow, onSomeMonitor, STALE_MS } from "./hudGuard";
 import { HUD_LABEL, hudOut, mainPanelOut, videoWindowLabel } from "./video";
 
 const notMin = () => false;
@@ -14,6 +14,7 @@ describe("never losing the HUD", () => {
   it("brings the HUD back when its window stops answering, and hides it again when it answers", () => {
     useApp.setState({ hudDetached: true } as never);
     noteHudWindow(HUD_LABEL, 0);
+    hudBeat(HUD_LABEL, 0);
     expect(checkHudWindows(STALE_MS - 1, notMin)).toEqual([]);
     expect(hudOut(useApp.getState())).toBe(true);
     expect(checkHudWindows(STALE_MS + 1, notMin)).toEqual([HUD_LABEL]);
@@ -30,11 +31,33 @@ describe("never losing the HUD", () => {
     const label = videoWindowLabel("rtsp://main");
     expect(hudWindows()).toEqual([label]);
     noteHudWindow(label, 0);
+    hudBeat(label, 0);
     expect(checkHudWindows(STALE_MS + 1, notMin)).toEqual([label]);
     // Lost: the Fly panel comes back.
     expect(mainPanelOut(useApp.getState())).toBe(false);
     // Still watched while lost, so it can come back.
     expect(hudWindows()).toEqual([label]);
+  });
+
+  it("keeps the HUD in the main window until a new window answers, without a message", () => {
+    useApp.setState({ hudDetached: true } as never);
+    noteHudWindow(HUD_LABEL, 0);
+    // A busy computer can take a long time to start a new window: the HUD stays here meanwhile.
+    expect(hudOut(useApp.getState())).toBe(false);
+    expect(checkHudWindows(STALE_MS * 20, notMin)).toEqual([]);
+    expect(hudOut(useApp.getState())).toBe(false);
+    // Its first beat: the HUD is out.
+    hudBeat(HUD_LABEL, STALE_MS * 20);
+    expect(hudOut(useApp.getState())).toBe(true);
+    // From then on, silence counts.
+    expect(checkHudWindows(STALE_MS * 21 + 1, notMin)).toEqual([HUD_LABEL]);
+  });
+
+  it("forgets a closed window", () => {
+    useApp.setState({ hudDetached: true } as never);
+    noteHudWindow(HUD_LABEL, 0);
+    forgetHudWindow(HUD_LABEL);
+    expect(useApp.getState().hudStale).toEqual([]);
   });
 
   it("leaves a minimized window alone", () => {

@@ -4,6 +4,8 @@
 // - each pop-out whose HUD is mounted sends a heartbeat to the main window; if it
 //   stops (the window hung or its webview crashed), the HUD comes back in the
 //   main window at once, with a message, and goes away again if beats resume;
+// - a new window can take many seconds to start on a busy computer: the main
+//   window keeps its own HUD until the new window's first beat, without a message;
 // - a window that ends up on no monitor (one unplugged, or a restart on fewer
 //   screens) is moved back onto the main monitor;
 // - a closed window brings the HUD back through its "destroyed" event (lib/video.ts).
@@ -22,16 +24,28 @@ const MIN_VISIBLE = { w: 120, h: 60 };
 
 /** Main window: when each HUD window was opened and last answered. */
 const lastBeat = new Map<string, number>();
+/** Main window: windows opened that haven't answered yet (still loading). */
+const loading = new Set<string>();
 
-/** Main window: a window that shows the HUD was opened (it gets STALE_MS to load before it counts as lost). */
+/** Main window: a window that shows the HUD was opened. Until its first beat it
+ *  is loading: the main window keeps the HUD meanwhile, and says nothing. */
 export function noteHudWindow(label: string, now = Date.now()) {
   lastBeat.set(label, now);
+  loading.add(label);
+  setStale(label, true);
+}
+
+/** Main window: a HUD window closed. */
+export function forgetHudWindow(label: string) {
+  lastBeat.delete(label);
+  loading.delete(label);
   setStale(label, false);
 }
 
 /** Main window: a heartbeat came in. */
 export function hudBeat(label: string, now = Date.now()) {
   lastBeat.set(label, now);
+  loading.delete(label);
   setStale(label, false);
 }
 
@@ -65,6 +79,8 @@ export function checkHudWindows(now: number, minimized: (label: string) => boole
       lastBeat.set(label, now);
       continue;
     }
+    // Still loading: the main window shows the HUD until its first beat.
+    if (loading.has(label)) continue;
     const last = lastBeat.get(label);
     if (last === undefined) {
       lastBeat.set(label, now);
