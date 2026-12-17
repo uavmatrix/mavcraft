@@ -276,9 +276,12 @@ export function EscPage() {
       ) : calKind === "quadplane" ? (
         <QuadPlaneEscCal />
       ) : calKind === "manual" ? (
-        <Lead>
-          <span data-testid="esc-cal-manual">{t("setup.esc.manual")}</span>
-        </Lead>
+        <>
+          <PropsOff onChange={setSafe} />
+          <Lead>
+            <span data-testid="esc-cal-manual">{t("setup.esc.manual")}</span>
+          </Lead>
+        </>
       ) : (
         <>
           <Lead>{t("setup.esc.lead")}</Lead>
