@@ -69,6 +69,11 @@ pub(crate) fn config() -> Option<SigningConfig> {
         .map(|(k, allow)| SigningConfig::new(k, 0, true, allow))
 }
 
+/// Signing is on and unsigned messages (MAVLink 1 too) are accepted.
+pub(crate) fn allows_unsigned() -> bool {
+    SIGNING.lock().unwrap().is_none_or(|(_, allow)| allow)
+}
+
 /// MAVLink signing timestamp: 10 µs units since 1 January 2015 UTC.
 pub fn timestamp_now() -> u64 {
     const EPOCH_2015: u64 = 1_420_070_400;

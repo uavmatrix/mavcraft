@@ -194,7 +194,12 @@ impl LinkConfig {
                 // Several vehicles may send to this port: a relay answers
                 // each at its own address (see `udp_hub`).
                 let err = |e: std::io::Error| Error::Open(self.to_url(), e.to_string());
-                let (sock, hub) = crate::udp_hub::open(&format!("{bind}:{port}")).map_err(err)?;
+                let (sock, hub) = crate::udp_hub::open(
+                    &format!("{bind}:{port}"),
+                    crate::signing::config(),
+                    crate::signing::allows_unsigned(),
+                )
+                .map_err(err)?;
                 let conn = UdpConfig::from_socket(sock, UdpMode::Udpout)
                     .map_err(err)?
                     .read_timeout(Duration::from_millis(200))

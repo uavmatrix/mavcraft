@@ -19,11 +19,14 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::MavMessage;
-use mavlink::{MavlinkVersion, Message};
+use mavlink::{MAVLinkV2MessageRaw, MavlinkVersion, Message, SigningConfig, SigningData};
 
 /// An address not heard from for this long gets no more broadcasts.
 const PEER_TTL: Duration = Duration::from_secs(60);
 const POLL: Duration = Duration::from_millis(100);
+/// Most addresses remembered: a sender rotating its port can't make every
+/// broadcast go out thousands of times.
+const MAX_PEERS: usize = 64;
 
 #[derive(Default)]
 struct Peers {
@@ -34,10 +37,17 @@ struct Peers {
 }
 
 impl Peers {
-    fn heard(&mut self, from: SocketAddr, sysid: Option<u8>, now: Instant) {
+    /// `from` sent valid frames from `sysids`.
+    fn heard(&mut self, from: SocketAddr, sysids: &[u8], now: Instant) {
+        if !self.seen.contains_key(&from) && self.seen.len() >= MAX_PEERS {
+            if let Some(old) = self.seen.iter().min_by_key(|(_, t)| **t).map(|(a, _)| *a) {
+                self.seen.remove(&old);
+                self.by_sysid.retain(|_, a| *a != old);
+            }
+        }
         self.seen.insert(from, now);
-        if let Some(s) = sysid {
-            self.by_sysid.insert(s, from);
+        for s in sysids {
+            self.by_sysid.insert(*s, from);
         }
     }
 
@@ -56,13 +66,51 @@ impl Peers {
     }
 }
 
-/// The sender's system id of the first MAVLink frame in a datagram.
-fn source_sysid(d: &[u8]) -> Option<u8> {
-    match d.first()? {
-        0xFD => d.get(5).copied(),
-        0xFE => d.get(3).copied(),
-        _ => None,
+/// The senders of the complete, checksum-valid frames at the start of a
+/// datagram (a router may pack several), in order. With message signing
+/// on, only frames whose signature checks out (or unsigned ones, when the
+/// link takes them). Reading stops at the first frame that isn't valid.
+fn valid_sources(d: &[u8], signing: Option<&SigningData>, allow_unsigned: bool) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < d.len() {
+        let f = &d[i..];
+        let (head, len, signed, msgid, sysid) = match f[0] {
+            0xFD if f.len() >= 10 => (
+                10,
+                usize::from(f[1]),
+                f[2] & 1 != 0,
+                u32::from(f[7]) | u32::from(f[8]) << 8 | u32::from(f[9]) << 16,
+                f[5],
+            ),
+            0xFE if f.len() >= 6 => (6, usize::from(f[1]), false, u32::from(f[5]), f[3]),
+            _ => break,
+        };
+        let end = head + len + 2;
+        let total = end + if signed { 13 } else { 0 };
+        if f.len() < total {
+            break;
+        }
+        let crc = u16::from_le_bytes([f[end - 2], f[end - 1]]);
+        if mavlink::calculate_crc(&f[1..end - 2], MavMessage::extra_crc(msgid)) != crc {
+            break;
+        }
+        if let Some(sd) = signing {
+            let ok = if f[0] == 0xFD {
+                let mut raw = [0u8; mavlink::consts::MAX_FRAME_SIZE];
+                raw[..total].copy_from_slice(&f[..total]);
+                sd.verify_signature(&MAVLinkV2MessageRaw::from_bytes_unparsed(raw))
+            } else {
+                allow_unsigned
+            };
+            if !ok {
+                break;
+            }
+        }
+        out.push(sysid);
+        i += total;
     }
+    out
 }
 
 /// The system a frame is addressed to; `None` for a broadcast or a frame
@@ -110,8 +158,13 @@ fn gone(e: &std::io::Error) -> bool {
 }
 
 /// Listen on `addr`. Returns the socket the MAVLink connection uses (it
-/// talks to the relay only) and the relay.
-pub fn open(addr: &str) -> std::io::Result<(UdpSocket, Hub)> {
+/// talks to the relay only) and the relay. With `signing`, a vehicle's
+/// address is learned only from frames signed with the link's key.
+pub fn open(
+    addr: &str,
+    signing: Option<SigningConfig>,
+    allow_unsigned: bool,
+) -> std::io::Result<(UdpSocket, Hub)> {
     let public = UdpSocket::bind(addr)?;
     let inner = UdpSocket::bind("127.0.0.1:0")?;
     let link = UdpSocket::bind("127.0.0.1:0")?;
@@ -133,15 +186,18 @@ pub fn open(addr: &str) -> std::io::Result<(UdpSocket, Hub)> {
         thread::Builder::new()
             .name("udp-hub-in".into())
             .spawn(move || {
+                let signing = signing.map(SigningData::from_config);
                 let mut buf = [0u8; 65536];
                 while !stop.load(Ordering::SeqCst) {
                     match public.recv_from(&mut buf) {
                         Ok((n, from)) => {
                             let d = &buf[..n];
-                            peers
-                                .lock()
-                                .unwrap()
-                                .heard(from, source_sysid(d), Instant::now());
+                            // Only a valid frame makes its sender a peer: noise
+                            // or a forged header can't divert a vehicle's commands.
+                            let ids = valid_sources(d, signing.as_ref(), allow_unsigned);
+                            if !ids.is_empty() {
+                                peers.lock().unwrap().heard(from, &ids, Instant::now());
+                            }
                             let _ = inner.send(d);
                         }
                         Err(e) if gone(&e) => break,
@@ -152,12 +208,12 @@ pub fn open(addr: &str) -> std::io::Result<(UdpSocket, Hub)> {
     };
     // Out: the link to the vehicle each frame is for.
     let down = {
-        let stop = stop.clone();
-        thread::Builder::new()
+        let stop_out = stop.clone();
+        let spawned = thread::Builder::new()
             .name("udp-hub-out".into())
             .spawn(move || {
                 let mut buf = [0u8; 65536];
-                while !stop.load(Ordering::SeqCst) {
+                while !stop_out.load(Ordering::SeqCst) {
                     match inner.recv(&mut buf) {
                         Ok(n) => {
                             let d = &buf[..n];
@@ -170,7 +226,18 @@ pub fn open(addr: &str) -> std::io::Result<(UdpSocket, Hub)> {
                         Err(_) => {}
                     }
                 }
-            })?
+            });
+        match spawned {
+            Ok(t) => t,
+            Err(e) => {
+                // Don't leave the in-thread holding the port.
+                drop(Hub {
+                    stop: stop.clone(),
+                    threads: vec![up],
+                });
+                return Err(e);
+            }
+        }
     };
     Ok((
         link,
@@ -205,12 +272,31 @@ mod tests {
             ..Default::default()
         });
         let d = frame(255, &cmd);
-        assert_eq!(source_sysid(&d), Some(255));
+        assert_eq!(valid_sources(&d, None, true), vec![255]);
         assert_eq!(target_sysid(&d), Some(7));
         let rtcm = MavMessage::GPS_RTCM_DATA(GPS_RTCM_DATA_DATA::default());
         assert_eq!(target_sysid(&frame(255, &rtcm)), None);
         assert_eq!(target_sysid(&[0xFD, 1]), None);
-        assert_eq!(source_sysid(&[]), None);
+        assert!(valid_sources(&[], None, true).is_empty());
+        // A bare header or a bad checksum makes no one a peer.
+        assert!(valid_sources(&[0xFD, 0, 0, 0, 0, 4], None, true).is_empty());
+        let mut bad = d.clone();
+        let n = bad.len();
+        bad[n - 1] ^= 0xFF;
+        assert!(valid_sources(&bad, None, true).is_empty());
+        // Every frame of a packed datagram counts.
+        let hb = MavMessage::HEARTBEAT(Default::default());
+        let mut two = frame(3, &hb);
+        two.extend(frame(7, &hb));
+        assert_eq!(valid_sources(&two, None, true), vec![3, 7]);
+        // With signing on, an unsigned frame counts only if the link takes those.
+        let cfg = SigningConfig::new([7; 32], 0, true, false);
+        assert!(valid_sources(&two, Some(&SigningData::from_config(cfg)), false).is_empty());
+        let cfg = SigningConfig::new([7; 32], 0, true, true);
+        assert_eq!(
+            valid_sources(&two, Some(&SigningData::from_config(cfg)), true),
+            vec![3, 7]
+        );
     }
 
     #[test]
@@ -219,8 +305,8 @@ mod tests {
         let now = Instant::now();
         let a: SocketAddr = "10.0.0.1:14550".parse().unwrap();
         let b: SocketAddr = "10.0.0.2:14550".parse().unwrap();
-        p.heard(a, Some(1), now);
-        p.heard(b, Some(2), now);
+        p.heard(a, &[1], now);
+        p.heard(b, &[2], now);
         assert_eq!(p.route(Some(2), now), vec![b]);
         let mut all = p.route(None, now);
         all.sort();
@@ -230,9 +316,29 @@ mod tests {
         assert_eq!(p.route(Some(0), now).len(), 2);
         // Quiet for a minute: no more broadcasts, and not routed to.
         let later = now + PEER_TTL + Duration::from_secs(1);
-        p.heard(a, Some(1), later);
+        p.heard(a, &[1], later);
         assert_eq!(p.route(None, later), vec![a]);
         assert_eq!(p.route(Some(2), later), vec![a]);
+    }
+
+    #[test]
+    fn remembers_a_bounded_number_of_addresses() {
+        let mut p = Peers::default();
+        let t0 = Instant::now();
+        for i in 0..(MAX_PEERS as u16 + 10) {
+            let a = SocketAddr::from(([10, 0, 0, 1], 1000 + i));
+            p.heard(
+                a,
+                &[(i % 200) as u8],
+                t0 + Duration::from_millis(u64::from(i)),
+            );
+        }
+        assert_eq!(p.seen.len(), MAX_PEERS);
+        // The oldest went, with its route.
+        assert!(!p
+            .seen
+            .contains_key(&SocketAddr::from(([10, 0, 0, 1], 1000))));
+        assert!(!p.by_sysid.contains_key(&0));
     }
 
     #[test]
@@ -243,7 +349,7 @@ mod tests {
             .unwrap()
             .port();
         let addr = format!("127.0.0.1:{port}");
-        let (sock, _hub) = open(&addr).unwrap();
+        let (sock, _hub) = open(&addr, None, true).unwrap();
         let gcs = UdpConfig::from_socket(sock, UdpMode::Udpout)
             .unwrap()
             .connect::<MavMessage>()
@@ -301,7 +407,7 @@ mod tests {
         let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
         let addr = probe.local_addr().unwrap().to_string();
         drop(probe);
-        let (_s, hub) = open(&addr).unwrap();
+        let (_s, hub) = open(&addr, None, true).unwrap();
         assert!(UdpSocket::bind(&addr).is_err());
         drop(hub);
         UdpSocket::bind(&addr).unwrap();
