@@ -357,10 +357,28 @@ function Actions({ f, compact }: { f: LibraryFile; compact?: boolean }) {
   );
 }
 
+/** The log being written right now: its file on disk lags behind (buffered), and it isn't finished. */
+function useRecording() {
+  const path = useLogs((s) => s.status?.path ?? null);
+  const bytes = useLogs((s) => s.status?.bytes ?? 0);
+  return { path, bytes };
+}
+
+function RecordingChip() {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded bg-bad/15 text-[10.5px] text-bad whitespace-nowrap">
+      <i className="w-1.5 h-1.5 rounded-full bg-bad animate-pulse" />
+      {t("logLibrary.recordingNow")}
+    </span>
+  );
+}
+
 function Table({ files }: { files: LibraryFile[] }) {
   const { t } = useTranslation();
   const visible = useWhenVisible();
   const summaries = useLibrary((s) => s.summaries);
+  const rec = useRecording();
   const [sel, setSel] = useState<string | null>(null);
   return (
     <table className="w-full text-[12px] whitespace-nowrap">
@@ -384,6 +402,7 @@ function Table({ files }: { files: LibraryFile[] }) {
             </td>
           </tr>
           {g.files.map((f) => {
+            const live = f.path === rec.path;
             const s = summaries[f.path];
             const on = sel === f.path;
             const len = s ? s.duration_s : f.duration_s;
@@ -410,19 +429,20 @@ function Table({ files }: { files: LibraryFile[] }) {
                 </td>
                 <td className="num text-end px-2">{fmtLen(len)}</td>
                 <td className={`num text-end px-2 ${s && s.flight_s > 0 ? "" : "text-dim"}`}>{s && s.flight_s > 0 ? fmtLen(s.flight_s) : s ? "—" : ""}</td>
-                <td className="num text-end text-muted px-2">{fmtSize(f.size)}</td>
+                <td className="num text-end text-muted px-2">{fmtSize(live ? Math.max(f.size, rec.bytes) : f.size)}</td>
                 <td className="px-2">
                   <span className="flex items-center gap-1">
+                    {live && <RecordingChip />}
                     {s === null && <Loader2 size={11} className="animate-spin text-dim" />}
-                    {s === false && <span className="text-dim text-[10.5px]">{t("logLibrary.unreadable")}</span>}
-                    {isBench(f, s) && <span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded bg-raised text-[10.5px] text-muted whitespace-nowrap">{t("logLibrary.bench")}</span>}
+                    {s === false && !live && <span className="text-dim text-[10.5px]">{t("logLibrary.unreadable")}</span>}
+                    {!live && isBench(f, s) && <span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded bg-raised text-[10.5px] text-muted whitespace-nowrap">{t("logLibrary.bench")}</span>}
                     {f.bookmarks > 0 && (
                       <span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded bg-raised text-[10.5px] text-muted whitespace-nowrap" title={t("logLibrary.bookmarks", { count: f.bookmarks })}>
                         <Bookmark size={10} />
                         {f.bookmarks}
                       </span>
                     )}
-                    {s && !isBench(f, s) && <ReportChip s={s} />}
+                    {s && !live && !isBench(f, s) && <ReportChip s={s} />}
                   </span>
                 </td>
                 <td className="text-end pe-2">
@@ -450,9 +470,12 @@ function Cards({ files }: { files: LibraryFile[] }) {
   const { t } = useTranslation();
   const visible = useWhenVisible();
   const summaries = useLibrary((s) => s.summaries);
+  const rec = useRecording();
   const [hideBench, setHideBench] = useState(true);
-  const list = hideBench ? files.filter((f) => !isBench(f, summaries[f.path])) : files;
-  const bench = files.length - files.filter((f) => !isBench(f, summaries[f.path])).length;
+  // The log being recorded hasn't flown yet, but it isn't a bench session either.
+  const bench1 = (f: LibraryFile) => f.path !== rec.path && isBench(f, summaries[f.path]);
+  const list = hideBench ? files.filter((f) => !bench1(f)) : files;
+  const bench = files.length - files.filter((f) => !bench1(f)).length;
   return (
     <div className="p-3 flex flex-col gap-3">
       {bench > 0 && (
@@ -467,7 +490,7 @@ function Cards({ files }: { files: LibraryFile[] }) {
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
             {g.files.map((f) => (
               <div key={f.path} ref={visible(f.path)}>
-                <Card f={f} s={summaries[f.path]} />
+                <Card f={f} s={summaries[f.path]} live={f.path === rec.path ? rec.bytes : undefined} />
               </div>
             ))}
           </div>
@@ -477,7 +500,8 @@ function Cards({ files }: { files: LibraryFile[] }) {
   );
 }
 
-function Card({ f, s }: { f: LibraryFile; s: LogSummary | null | false | undefined }) {
+/** `live`: the log is being recorded, with this many bytes written so far. */
+function Card({ f, s, live }: { f: LibraryFile; s: LogSummary | null | false | undefined; live?: number }) {
   const { t } = useTranslation();
   const d = s ? trackPath(s.track, 400, 120) : "";
   const len = s && s.flight_s > 0 ? s.flight_s : s ? s.duration_s : f.duration_s;
@@ -489,13 +513,22 @@ function Card({ f, s }: { f: LibraryFile; s: LogSummary | null | false | undefin
             <path d={d} fill="none" stroke="var(--primary)" strokeWidth={1.8} strokeLinejoin="round" />
           </svg>
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center text-[11px] text-dim">{s === null || s === undefined ? <Loader2 size={13} className="animate-spin" /> : t("logLibrary.noTrack")}</span>
+          <span className="absolute inset-0 flex items-center justify-center text-[11px] text-dim">
+            {s === null || s === undefined || (s === false && live !== undefined) ? <Loader2 size={13} className="animate-spin" /> : t("logLibrary.noTrack")}
+          </span>
         )}
         <span className="absolute start-2 top-2 inline-flex items-center h-[18px] px-1.5 rounded bg-black/60 text-[10.5px] num text-fg">{fmtTimeOfDay(f.start_us)}</span>
-        {s && !isBench(f, s) && (
+        {live !== undefined ? (
           <span className="absolute end-2 top-2">
-            <ReportChip s={s} />
+            <RecordingChip />
           </span>
+        ) : (
+          s &&
+          !isBench(f, s) && (
+            <span className="absolute end-2 top-2">
+              <ReportChip s={s} />
+            </span>
+          )
         )}
       </div>
       <div className="px-2.5 pt-2 pb-2.5 flex flex-col gap-1.5 text-[12px]">
@@ -518,7 +551,7 @@ function Card({ f, s }: { f: LibraryFile; s: LogSummary | null | false | undefin
             {f.name}
           </span>
           <span className="flex-1" />
-          <span className="num text-dim text-[10.5px]">{fmtSize(f.size)}</span>
+          <span className="num text-dim text-[10.5px]">{fmtSize(live !== undefined ? Math.max(f.size, live) : f.size)}</span>
         </div>
         <div className="flex items-center">
           <Actions f={f} compact />
