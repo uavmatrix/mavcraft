@@ -6376,7 +6376,11 @@
     },
     "heli": {
       "title": "Vrtulník: nejprve roztočte rotor",
-      "body": "Klasický vrtulník nelze uzbrojit a vzlétnout jedním krokem. Uzbrojte s vypnutým přepínačem motor interlock na vysílačce, pak ho zapněte, aby se rotor roztočil. Vzlétněte nebo spusťte misi, až bude rotor v otáčkách."
+      "body": "Klasický vrtulník nelze uzbrojit a vzlétnout jedním krokem. Uzbrojte s vypnutým přepínačem motor interlock na vysílačce, pak ho zapněte, aby se rotor roztočil. Vzlétněte nebo spusťte misi, až bude rotor v otáčkách.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Zapnuto",
+      "interlockOff": "Vypnuto",
+      "interlockOffTip": "Motor interlock je vypnutý: zapněte ho a nechte rotor roztočit, než vzlétnete nebo spustíte misi."
     },
     "refused": "Vozidlo odmítlo",
     "switchFailed": "Nepodařilo se přepnout na {{name}}, takže nebylo nic odesláno.",

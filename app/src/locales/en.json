@@ -6245,7 +6245,11 @@
     },
     "heli": {
       "title": "Helicopter: run up the rotor first",
-      "body": "A traditional helicopter can't arm and take off in one step. Arm with the motor interlock switch on your RC off, then switch it on to run up the rotor. Take off or start the mission once the rotor is at speed."
+      "body": "A traditional helicopter can't arm and take off in one step. Arm with the motor interlock switch on your RC off, then switch it on to run up the rotor. Take off or start the mission once the rotor is at speed.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "On",
+      "interlockOff": "Off",
+      "interlockOffTip": "The motor interlock is off: switch it on and let the rotor run up before you take off or start the mission."
     },
     "refused": "The vehicle refused",
     "switchFailed": "Couldn't switch to {{name}}, so nothing was sent.",

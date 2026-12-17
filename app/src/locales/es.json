@@ -6312,7 +6312,11 @@
     },
     "heli": {
       "title": "Helicóptero: acelera primero el rotor",
-      "body": "Un helicóptero tradicional no puede armarse y despegar en un solo paso. Arma con el interruptor de motor interlock de tu emisora apagado y luego enciéndelo para acelerar el rotor. Despega o inicia la misión cuando el rotor esté a régimen."
+      "body": "Un helicóptero tradicional no puede armarse y despegar en un solo paso. Arma con el interruptor de motor interlock de tu emisora apagado y luego enciéndelo para acelerar el rotor. Despega o inicia la misión cuando el rotor esté a régimen.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Activado",
+      "interlockOff": "Desactivado",
+      "interlockOffTip": "El motor interlock está desactivado: actívalo y deja que el rotor alcance su velocidad antes de despegar o iniciar la misión."
     },
     "refused": "El vehículo lo rechazó",
     "switchFailed": "No se pudo cambiar a {{name}}, así que no se envió nada.",

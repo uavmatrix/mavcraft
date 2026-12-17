@@ -6312,7 +6312,11 @@
     },
     "heli": {
       "title": "Hélicoptère : lancez d'abord le rotor",
-      "body": "Un hélicoptère classique ne peut pas s'armer et décoller en une seule étape. Armez avec l'interrupteur de motor interlock de votre radiocommande sur arrêt, puis basculez-le pour lancer le rotor. Décollez ou démarrez la mission une fois le rotor à son régime."
+      "body": "Un hélicoptère classique ne peut pas s'armer et décoller en une seule étape. Armez avec l'interrupteur de motor interlock de votre radiocommande sur arrêt, puis basculez-le pour lancer le rotor. Décollez ou démarrez la mission une fois le rotor à son régime.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Activé",
+      "interlockOff": "Désactivé",
+      "interlockOffTip": "Le motor interlock est désactivé : activez-le et laissez le rotor monter en régime avant de décoller ou de lancer la mission."
     },
     "refused": "Le véhicule a refusé",
     "switchFailed": "Impossible de passer en {{name}}, rien n’a été envoyé.",

@@ -6212,7 +6212,11 @@
     },
     "heli": {
       "title": "Helikopter: putarkan rotor dahulu",
-      "body": "Helikopter tradisional tidak boleh dibersenjatakan dan berlepas dalam satu langkah. Bersenjatakan dengan suis motor interlock pada RC anda dimatikan, kemudian hidupkannya untuk memutarkan rotor. Berlepas atau mulakan misi apabila rotor mencapai kelajuannya."
+      "body": "Helikopter tradisional tidak boleh dibersenjatakan dan berlepas dalam satu langkah. Bersenjatakan dengan suis motor interlock pada RC anda dimatikan, kemudian hidupkannya untuk memutarkan rotor. Berlepas atau mulakan misi apabila rotor mencapai kelajuannya.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Hidup",
+      "interlockOff": "Mati",
+      "interlockOffTip": "Motor interlock dimatikan: hidupkannya dan biarkan rotor mencapai kelajuan sebelum berlepas atau memulakan misi."
     },
     "refused": "Kenderaan menolak",
     "switchFailed": "Tidak dapat bertukar kepada {{name}}, jadi tiada apa dihantar.",

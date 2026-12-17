@@ -6212,7 +6212,11 @@
     },
     "heli": {
       "title": "Helikopter: putar rotor terlebih dahulu",
-      "body": "Helikopter konvensional tidak bisa di-arm dan lepas landas dalam satu langkah. Arm dengan sakelar motor interlock pada RC Anda mati, lalu nyalakan untuk memutar rotor. Lepas landas atau mulai misi setelah rotor mencapai putarannya."
+      "body": "Helikopter konvensional tidak bisa di-arm dan lepas landas dalam satu langkah. Arm dengan sakelar motor interlock pada RC Anda mati, lalu nyalakan untuk memutar rotor. Lepas landas atau mulai misi setelah rotor mencapai putarannya.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Aktif",
+      "interlockOff": "Mati",
+      "interlockOffTip": "Motor interlock mati: nyalakan dan biarkan rotor mencapai putarannya sebelum lepas landas atau memulai misi."
     },
     "refused": "Wahana menolak",
     "switchFailed": "Tidak bisa beralih ke {{name}}, jadi tidak ada yang dikirim.",

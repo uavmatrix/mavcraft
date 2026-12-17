@@ -18,7 +18,7 @@ import { SpeedControl } from "./SpeedControl";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
 import { useFlightModes } from "../lib/flightModes";
 import { flightButtons } from "../lib/vehicleButtons";
-import { armsAndTakesOffInOneStep } from "../lib/heli";
+import { armsAndTakesOffInOneStep, interlock } from "../lib/heli";
 
 /** A button that needs a second click within 3 s, for actions that move the vehicle. */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
@@ -65,6 +65,12 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   // A traditional helicopter arms with the RC motor interlock off and runs the rotor up on that switch:
   // no one-click "arm and take off" (or start the mission) there, a note says how instead.
   const runup = !armsAndTakesOffInOneStep(tel?.firmware, tel?.mav_type, s.params);
+  // Where the heli's RC motor interlock switch is (null when it can't be told).
+  const lock = interlock(tel?.firmware, tel?.mav_type, s.params, tel?.rc);
+  // Armed with the interlock off, the rotor isn't turning: ArduCopter refuses takeoff and a mission won't lift off.
+  // Read from the RC switch only: a GCS aux command (function 32) can turn the interlock on with
+  // the switch still low, so this warns but never blocks Takeoff or Start mission.
+  const lockOff = runup && !!tel?.armed && lock !== null && !lock.on;
   const confirm = t("actions.confirm");
   const armed = tel?.armed ?? false;
   const armPrompt = usePreflight((p) => p.armPrompt) && !armed;
@@ -94,9 +100,11 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         {/* Disarmed: the button opens "Needs arming first" (arm and take off in one slide), never a takeoff that does nothing. */}
         {fb.takeoff &&
           (armed ? (
-            <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
-              {t("actions.takeoff", { alt })}
-            </ConfirmButton>
+            <span className="contents" title={lockOff ? t("armFirst.heli.interlockOffTip") : undefined}>
+              <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn w-full" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
+                {t("actions.takeoff", { alt })}
+              </ConfirmButton>
+            </span>
           ) : (
             <button className="btn" disabled={runup || off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
               {t("armFirst.button.takeoff", { alt })}
@@ -124,6 +132,13 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
           <div className="col-span-2 text-[11px] leading-snug" data-heli-runup>
             <div className="font-semibold text-warn">{t("armFirst.heli.title")}</div>
             <div className="text-dim">{t("armFirst.heli.body")}</div>
+            {lock && (
+              <div className="mt-1 flex items-center gap-1.5" data-heli-interlock={lock.on ? "on" : "off"}>
+                <span className="text-dim">{t("armFirst.heli.interlock", { ch: lock.ch })}</span>
+                <span className={`font-semibold ${lock.on ? "text-ok" : "text-warn"}`}>{t(lock.on ? "armFirst.heli.interlockOn" : "armFirst.heli.interlockOff")}</span>
+              </div>
+            )}
+            {lockOff && <div className="mt-0.5 text-warn">{t("armFirst.heli.interlockOffTip")}</div>}
           </div>
         )}
         {canAbortLanding(cmds, tel) && (

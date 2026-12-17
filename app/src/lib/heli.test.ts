@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armsAndTakesOffInOneStep, bladePitch, collectivePwm, heliFrame, heliIssues, heliPageApplies, heliStatus, isHeli, pilotModes, swashServos, tailFunctions, throttleCurve } from "./heli";
+import { armsAndTakesOffInOneStep, interlock, bladePitch, collectivePwm, heliFrame, heliIssues, heliPageApplies, heliStatus, isHeli, pilotModes, swashServos, tailFunctions, throttleCurve } from "./heli";
 import { ardupilotStatus } from "./setupStatus";
 
 const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -196,5 +196,26 @@ describe("heli flight modes", () => {
   it("drops Throw, Flip and Sport on a heli only", () => {
     expect(pilotModes(copterModes, true).map((m) => m.name)).toEqual(["STABILIZE", "ALT_HOLD", "LOITER", "AUTOROTATE"]);
     expect(pilotModes(copterModes, false)).toBe(copterModes);
+  });
+});
+
+describe("heli motor interlock", () => {
+  const H = { ...SINGLE, H_RSC_MODE: 2, RC8_OPTION: 32 };
+  const rc = (ch8: number) => [1500, 1500, 1000, 1500, 1800, 1000, 1000, ch8];
+  it("reads the RC switch set to motor interlock the way ArduCopter does", () => {
+    expect(interlock("ardupilot", 4, P(H), rc(1000))).toEqual({ ch: 8, on: false });
+    expect(interlock("ardupilot", 4, P(H), rc(1500))).toEqual({ ch: 8, on: true });
+    expect(interlock("ardupilot", 4, P(H), rc(2000))).toEqual({ ch: 8, on: true });
+  });
+  it("follows a reversed switch only when RC_OPTIONS allows it", () => {
+    expect(interlock("ardupilot", 4, P({ ...H, RC8_REVERSED: 1 }), rc(1000))).toEqual({ ch: 8, on: false });
+    expect(interlock("ardupilot", 4, P({ ...H, RC8_REVERSED: 1, RC_OPTIONS: 128 }), rc(1000))).toEqual({ ch: 8, on: true });
+    expect(interlock("ardupilot", 4, P({ ...H, RC8_REVERSED: 1, RC_OPTIONS: 128 }), rc(2000))).toEqual({ ch: 8, on: false });
+  });
+  it("can't tell without a switch, an RC signal, in passthrough or on a multicopter", () => {
+    expect(interlock("ardupilot", 4, P({ ...SINGLE, H_RSC_MODE: 2 }), rc(1000))).toBeNull();
+    expect(interlock("ardupilot", 4, P(H), rc(0))).toBeNull();
+    expect(interlock("ardupilot", 4, P({ ...H, H_RSC_MODE: 1 }), rc(1000))).toBeNull();
+    expect(interlock("ardupilot", 2, P({ FRAME_CLASS: 1, RC8_OPTION: 32 }), rc(1000))).toBeNull();
   });
 });

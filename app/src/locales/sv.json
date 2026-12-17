@@ -6244,7 +6244,11 @@
     },
     "heli": {
       "title": "Helikopter: varva upp rotorn först",
-      "body": "En traditionell helikopter kan inte armeras och lyfta i ett steg. Armera med motor interlock-brytaren på din radio avslagen och slå sedan på den för att varva upp rotorn. Lyft eller starta uppdraget när rotorn har nått sitt varvtal."
+      "body": "En traditionell helikopter kan inte armeras och lyfta i ett steg. Armera med motor interlock-brytaren på din radio avslagen och slå sedan på den för att varva upp rotorn. Lyft eller starta uppdraget när rotorn har nått sitt varvtal.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "På",
+      "interlockOff": "Av",
+      "interlockOffTip": "Motor interlock är av: slå på den och låt rotorn varva upp innan du lyfter eller startar uppdraget."
     },
     "refused": "Fordonet nekade",
     "switchFailed": "Kunde inte byta till {{name}}, så ingenting skickades.",

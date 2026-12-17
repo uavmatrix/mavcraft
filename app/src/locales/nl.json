@@ -6246,7 +6246,11 @@
     },
     "heli": {
       "title": "Helikopter: laat eerst de rotor op toeren komen",
-      "body": "Een traditionele helikopter kan niet in één stap gearmd worden en opstijgen. Arm met de motor-interlockschakelaar op je zender uit, en zet hem daarna aan om de rotor op toeren te laten komen. Stijg op of start de missie zodra de rotor op toeren is."
+      "body": "Een traditionele helikopter kan niet in één stap gearmd worden en opstijgen. Arm met de motor-interlockschakelaar op je zender uit, en zet hem daarna aan om de rotor op toeren te laten komen. Stijg op of start de missie zodra de rotor op toeren is.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Aan",
+      "interlockOff": "Uit",
+      "interlockOffTip": "De motor interlock staat uit: zet hem aan en laat de rotor op toeren komen voordat je opstijgt of de missie start."
     },
     "refused": "Het voertuig weigerde",
     "switchFailed": "Kon niet naar {{name}} schakelen, dus er is niets verzonden.",

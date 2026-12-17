@@ -6246,7 +6246,11 @@
     },
     "heli": {
       "title": "Helikopter: önce rotoru devre alın",
-      "body": "Geleneksel bir helikopter tek adımda arm edilip kalkış yapamaz. Kumandanızdaki motor interlock anahtarı kapalıyken arm edin, ardından rotoru devre almak için anahtarı açın. Rotor devrine ulaşınca kalkış yapın veya görevi başlatın."
+      "body": "Geleneksel bir helikopter tek adımda arm edilip kalkış yapamaz. Kumandanızdaki motor interlock anahtarı kapalıyken arm edin, ardından rotoru devre almak için anahtarı açın. Rotor devrine ulaşınca kalkış yapın veya görevi başlatın.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Açık",
+      "interlockOff": "Kapalı",
+      "interlockOffTip": "Motor interlock kapalı: kalkıştan veya göreve başlamadan önce açın ve rotorun devrine ulaşmasını bekleyin."
     },
     "refused": "Araç reddetti",
     "switchFailed": "{{name}} moduna geçilemedi, bu yüzden hiçbir şey gönderilmedi.",

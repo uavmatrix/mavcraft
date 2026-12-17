@@ -6246,7 +6246,11 @@
     },
     "heli": {
       "title": "Helicopter: paikutin muna ang rotor",
-      "body": "Hindi maaaring i-arm at mag-takeoff nang sabay ang tradisyonal na helicopter. Mag-arm habang naka-off ang motor interlock switch sa iyong RC, saka ito i-on para paikutin ang rotor. Mag-takeoff o simulan ang mission kapag nasa tamang bilis na ang rotor."
+      "body": "Hindi maaaring i-arm at mag-takeoff nang sabay ang tradisyonal na helicopter. Mag-arm habang naka-off ang motor interlock switch sa iyong RC, saka ito i-on para paikutin ang rotor. Mag-takeoff o simulan ang mission kapag nasa tamang bilis na ang rotor.",
+      "interlock": "Motor interlock (RC{{ch}})",
+      "interlockOn": "Naka-on",
+      "interlockOff": "Naka-off",
+      "interlockOffTip": "Naka-off ang motor interlock: i-on ito at hayaang umikot nang husto ang rotor bago lumipad o simulan ang misyon."
     },
     "refused": "Tinanggihan ng sasakyan",
     "switchFailed": "Hindi makalipat sa {{name}}, kaya walang ipinadala.",

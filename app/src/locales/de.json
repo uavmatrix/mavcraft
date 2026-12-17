@@ -6246,7 +6246,11 @@
     },
     "heli": {
       "title": "Hubschrauber: zuerst den Rotor hochfahren",
-      "body": "Ein klassischer Hubschrauber kann nicht in einem Schritt scharf geschaltet werden und starten. Mit ausgeschaltetem Motor-Interlock-Schalter an der Fernsteuerung scharf schalten, dann den Schalter einschalten, um den Rotor hochzufahren. Starten oder die Mission beginnen, sobald der Rotor seine Drehzahl erreicht hat."
+      "body": "Ein klassischer Hubschrauber kann nicht in einem Schritt scharf geschaltet werden und starten. Mit ausgeschaltetem Motor-Interlock-Schalter an der Fernsteuerung scharf schalten, dann den Schalter einschalten, um den Rotor hochzufahren. Starten oder die Mission beginnen, sobald der Rotor seine Drehzahl erreicht hat.",
+      "interlock": "Motor-Interlock (RC{{ch}})",
+      "interlockOn": "Ein",
+      "interlockOff": "Aus",
+      "interlockOffTip": "Der Motor-Interlock ist aus: Schalte ihn ein und lass den Rotor hochlaufen, bevor du startest oder die Mission beginnst."
     },
     "refused": "Das Fluggerät hat abgelehnt",
     "switchFailed": "Wechsel zu {{name}} nicht möglich, daher wurde nichts gesendet.",
