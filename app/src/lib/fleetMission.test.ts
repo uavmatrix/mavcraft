@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FleetVehicle, MissionItem, VehicleCommands } from "./core";
 import { useFleet } from "./fleet";
-import { openFleetMission, planKey, recompute, sendable, useFleetMission } from "./fleetMission";
+import { offerStart, openFleetMission, planKey, recompute, sendable, useFleetMission } from "./fleetMission";
 import { localFrame } from "./missionSync";
 import { CMD } from "./mission";
 import { useApp } from "./store";
@@ -86,5 +86,17 @@ describe("Send to fleet while the plan is flown", () => {
     useFleet.setState({ vehicles: [veh(1, 30, { armed: true }), veh(2, 60, { armed: true }), veh(3, 90, { armed: true })] });
     useFleet.setState({ vehicles: [veh(1, 300), veh(2, 320), veh(3, 340)] });
     expect(planKey(useFleetMission.getState().plan)).not.toBe(sent);
+  });
+});
+
+describe("the start slide", () => {
+  it("shows once every vehicle has the plan, and stays while the start runs", () => {
+    expect(offerStart(3, false, false, false)).toBe(true);
+    expect(offerStart(3, false, true, true)).toBe(true);
+  });
+  it("goes once they are flying, after a change and before every upload is done", () => {
+    expect(offerStart(3, false, false, true)).toBe(false);
+    expect(offerStart(3, true, false, false)).toBe(false);
+    expect(offerStart(0, false, false, false)).toBe(false);
   });
 });

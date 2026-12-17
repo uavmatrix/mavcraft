@@ -181,6 +181,16 @@ export function startable(): number[] {
 }
 
 /**
+ * Whether the card offers its start slide: every vehicle has the plan as it
+ * is now, and they aren't flying it already. While the start runs the slide
+ * stays (busy); once it has started them, armed vehicles get Stop all, not
+ * another start.
+ */
+export function offerStart(ready: number, changed: boolean, starting: boolean, anyArmed: boolean): boolean {
+  return ready > 0 && !changed && (starting || !anyArmed);
+}
+
+/**
  * Start every vehicle that got its mission, one after another with the gap
  * between them: take off to the mission's takeoff height, then fly it.
  * Only from the card's slide-to-confirm.
