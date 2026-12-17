@@ -6126,6 +6126,7 @@
     "water": "Voda",
     "dimmer": "Stmívač",
     "brighter": "Jasněji",
+    "lightsOff": "Žádná úroveň světel: ArduSub řídí světla jen tehdy, když joystick posílá ovládání, a jen na výstupu nastaveném pro světla (RCIN9).",
     "gainUp": "Více zesílení",
     "gainDown": "Méně zesílení",
     "modes": "Režimy",

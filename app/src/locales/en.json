@@ -6019,6 +6019,7 @@
     "water": "Water",
     "dimmer": "Dimmer",
     "brighter": "Brighter",
+    "lightsOff": "No lights level: ArduSub drives the lights only while a joystick sends control, and only on an output set to the lights (RCIN9).",
     "gainUp": "More gain",
     "gainDown": "Less gain",
     "modes": "Modes",

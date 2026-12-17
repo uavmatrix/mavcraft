@@ -6020,6 +6020,7 @@
     "water": "Tubig",
     "dimmer": "Dimmer",
     "brighter": "Mas maliwanag",
+    "lightsOff": "Walang antas ng ilaw: kinokontrol lang ng ArduSub ang mga ilaw habang nagpapadala ng kontrol ang joystick, at sa output lang na nakatakda sa mga ilaw (RCIN9).",
     "gainUp": "Dagdagan ang gain",
     "gainDown": "Bawasan ang gain",
     "modes": "Mga mode",

@@ -6018,6 +6018,7 @@
     "water": "Vand",
     "dimmer": "Dæmper",
     "brighter": "Lysere",
+    "lightsOff": "Intet lysniveau: ArduSub styrer kun lyset, mens et joystick sender styring, og kun på en udgang sat til lyset (RCIN9).",
     "gainUp": "Mere forstærkning",
     "gainDown": "Mindre forstærkning",
     "modes": "Tilstande",

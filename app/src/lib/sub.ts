@@ -44,6 +44,16 @@ export function nextTarget(s: SubTelemetry, delta: number): number {
 /** 0..1 as a whole percentage. */
 export const pct = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}`;
 
+/**
+ * The lights level ArduSub reports (Lights1, 0..1), or null when it is no
+ * level at all. ArduSub works it out from the lights output's PWM, and that
+ * output is 0 when nothing drives it: no output set to the lights (RCIN9),
+ * or no MANUAL_CONTROL in the last RC_OVERRIDE_TIME. Then it says -1.375.
+ */
+export function lightsLevel(v: number | null | undefined): number | null {
+  return v !== null && v !== undefined && Number.isFinite(v) && v >= -0.01 && v <= 1.01 ? Math.max(0, Math.min(1, v)) : null;
+}
+
 /** Tether turns since arming, signed ("+1.5"). */
 export function fmtTurns(turns: number): string {
   const r = Math.round(turns * 2) / 2;

@@ -6128,6 +6128,7 @@
     "water": "Woda",
     "dimmer": "Ściemniacz",
     "brighter": "Jaśniej",
+    "lightsOff": "Brak poziomu świateł: ArduSub steruje światłami tylko wtedy, gdy joystick wysyła sterowanie, i tylko na wyjściu ustawionym na światła (RCIN9).",
     "gainUp": "Więcej wzmocnienia",
     "gainDown": "Mniej wzmocnienia",
     "modes": "Tryby",

@@ -5998,6 +5998,7 @@
     "water": "Air",
     "dimmer": "Peredup",
     "brighter": "Lebih terang",
+    "lightsOff": "Tidak ada level lampu: ArduSub mengendalikan lampu hanya saat joystick mengirim kendali, dan hanya pada output yang diatur untuk lampu (RCIN9).",
     "gainUp": "Gain lebih tinggi",
     "gainDown": "Gain lebih rendah",
     "modes": "Mode",

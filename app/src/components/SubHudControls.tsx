@@ -10,7 +10,7 @@ import { ArrowUpToLine, Droplet, Minus, Plus, RotateCw, Sun, Thermometer } from 
 import { useApp } from "../lib/store";
 import { fmtNum, unitOf, useUnits } from "../lib/units";
 import { useBlocker } from "../lib/placement";
-import { SUB_BAR_MODES, controlsFit, fmtTurns, pct, press, subModeLabel, subOf } from "../lib/sub";
+import { SUB_BAR_MODES, controlsFit, fmtTurns, lightsLevel, pct, press, subModeLabel, subOf } from "../lib/sub";
 
 export function SubHudControls() {
   const box = useRef<HTMLDivElement>(null);
@@ -70,14 +70,14 @@ function Steps({ v, color }: { v: number; color: string }) {
 function LightsCard() {
   const { t } = useTranslation();
   useUnits((u) => u.temp);
-  const lights = useApp((s) => subOf(s.t)?.lights1 ?? 0);
+  const lights = useApp((s) => lightsLevel(subOf(s.t)?.lights1));
   const gain = useApp((s) => subOf(s.t)?.pilot_gain ?? 0);
   const info = useApp((s) => !!subOf(s.t)?.has_info);
   const wTemp = useApp((s) => (subOf(s.t)?.has_water ? subOf(s.t)!.water_temp : null));
   const wBar = useApp((s) => (subOf(s.t)?.has_water ? subOf(s.t)!.water_pressure : null));
   return (
     <div className={`${card} flex items-stretch gap-4 px-3 py-2`}>
-      <Level label={t("sub.lights")} icon={<Sun size={10} />} value={info ? pct(lights) : "—"} unit="%" bar={<Steps v={lights} color="#facc15" />} down={() => void press("lights1_dimmer")} up={() => void press("lights1_brighter")} downLabel={t("sub.dimmer")} upLabel={t("sub.brighter")} />
+      <Level label={t("sub.lights")} icon={<Sun size={10} />} value={info && lights !== null ? pct(lights) : "—"} unit={lights === null ? "" : "%"} title={info && lights === null ? t("sub.lightsOff") : undefined} bar={<Steps v={lights ?? 0} color="#facc15" />} down={() => void press("lights1_dimmer")} up={() => void press("lights1_brighter")} downLabel={t("sub.dimmer")} upLabel={t("sub.brighter")} />
       <Level label={t("sub.gain")} value={info ? pct(gain) : "—"} unit="%" bar={<Steps v={gain} color="#f97316" />} down={() => void press("gain_dec")} up={() => void press("gain_inc")} downLabel={t("sub.gainDown")} upLabel={t("sub.gainUp")} />
       <div className="min-w-[64px]">
         <div className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-white/60">{t("sub.water")}</div>
@@ -91,9 +91,9 @@ function LightsCard() {
   );
 }
 
-function Level(p: { label: string; icon?: React.ReactNode; value: string; unit: string; bar: React.ReactNode; down: () => void; up: () => void; downLabel: string; upLabel: string }) {
+function Level(p: { label: string; icon?: React.ReactNode; title?: string; value: string; unit: string; bar: React.ReactNode; down: () => void; up: () => void; downLabel: string; upLabel: string }) {
   return (
-    <div className="min-w-[92px]">
+    <div className="min-w-[92px]" title={p.title}>
       <div className="flex items-center gap-1 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-white/60">
         {p.icon}
         {p.label}

@@ -6020,6 +6020,7 @@
     "water": "Vesi",
     "dimmer": "Himmennin",
     "brighter": "Kirkkaampi",
+    "lightsOff": "Ei valotasoa: ArduSub ohjaa valoja vain, kun ohjain lähettää ohjausta, ja vain valoille asetetussa lähdössä (RCIN9).",
     "gainUp": "Enemmän vahvistusta",
     "gainDown": "Vähemmän vahvistusta",
     "modes": "Tilat",
