@@ -1822,7 +1822,9 @@
         "noCompass": "Pusula bulunamadı.",
         "compassN": "Pusula {{n}}",
         "priority": "Öncelik",
-        "fixedYawHelp": "Aracı bilinen gerçek bir baş yönüne çevirin. GPS konumunu ve dünya manyetik modelini kullanır."
+        "fixedYawHelp": "Aracı bilinen gerçek bir baş yönüne çevirin. GPS konumunu ve dünya manyetik modelini kullanır.",
+        "ended": "Araç kalibrasyonu sonuç vermeden durdurdu. Yeniden başlamış olabilir. Tekrar kalibre edin.",
+        "stuck": "Araç kalibrasyonu durdurmayı reddetti ve takılmış olabilir. Takılı kalırsa gücünü kapatıp yeniden açın."
       },
       "act": {
         "lead": "Her motorun konumunu ve yönünü kontrol edin. PX4 her testi iki saniye sonra durdurur.",

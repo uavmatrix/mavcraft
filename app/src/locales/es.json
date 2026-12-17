@@ -1850,7 +1850,9 @@
         "noCompass": "No se encontró ninguna brújula.",
         "compassN": "Brújula {{n}}",
         "priority": "Prioridad",
-        "fixedYawHelp": "Orienta el vehículo a un rumbo verdadero conocido. Usa la posición GPS y el modelo magnético mundial."
+        "fixedYawHelp": "Orienta el vehículo a un rumbo verdadero conocido. Usa la posición GPS y el modelo magnético mundial.",
+        "ended": "El vehículo dejó de calibrar sin un resultado. Puede que se haya reiniciado. Calibra de nuevo.",
+        "stuck": "El vehículo se negó a detener la calibración y puede estar bloqueado. Si sigue así, apágalo y vuelve a encenderlo."
       },
       "act": {
         "lead": "Comprueba la posición y el sentido de giro de cada motor. PX4 detiene cada prueba a los dos segundos.",

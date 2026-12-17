@@ -1850,7 +1850,9 @@
         "noCompass": "Nenhuma bússola encontrada.",
         "compassN": "Bússola {{n}}",
         "priority": "Prioridade",
-        "fixedYawHelp": "Aponte o veículo para um rumo verdadeiro conhecido. Usa a posição do GPS e o modelo magnético da Terra."
+        "fixedYawHelp": "Aponte o veículo para um rumo verdadeiro conhecido. Usa a posição do GPS e o modelo magnético da Terra.",
+        "ended": "O veículo parou de calibrar sem resultado. Pode ter reiniciado. Calibre novamente.",
+        "stuck": "O veículo recusou parar a calibração e pode estar travado. Se continuar travado, desligue e ligue-o novamente."
       },
       "act": {
         "lead": "Verifique a posição e a direção de cada motor. O PX4 para cada teste após dois segundos.",

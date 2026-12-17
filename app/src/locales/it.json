@@ -1850,7 +1850,9 @@
         "noCompass": "Nessuna bussola trovata.",
         "compassN": "Bussola {{n}}",
         "priority": "Priorità",
-        "fixedYawHelp": "Punta il veicolo verso una prua vera nota. Usa la posizione GPS e il modello magnetico mondiale."
+        "fixedYawHelp": "Punta il veicolo verso una prua vera nota. Usa la posizione GPS e il modello magnetico mondiale.",
+        "ended": "Il veicolo ha interrotto la calibrazione senza un risultato. Potrebbe essersi riavviato. Calibra di nuovo.",
+        "stuck": "Il veicolo ha rifiutato di interrompere la calibrazione e potrebbe essere bloccato. Se resta bloccato, spegnilo e riaccendilo."
       },
       "act": {
         "lead": "Controlla la posizione e il senso di rotazione di ogni motore. PX4 interrompe ogni test dopo due secondi.",

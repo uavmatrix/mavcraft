@@ -14,6 +14,7 @@
 // Level, simple, gyro and baro on ArduPilot finish within seconds, inside the
 // command itself, and can't be interrupted; they don't show a Cancel.
 import { useEffect } from "react";
+import i18n from "../i18n";
 import { core } from "./core";
 import { run } from "./actions";
 import { ask, type Ask } from "./safety";
@@ -99,8 +100,13 @@ export async function cancelCalibration(leaving = false): Promise<boolean> {
       // PX4 confirms with "[cal] calibration cancelled"; if that never comes
       // (no answer), don't leave the page looking busy.
       const c = usePx4Cal.getState();
-      if (ok !== undefined && px4CalBusy(c.cal)) c.set({ ...c.cal, status: "cancelled", current: null });
-      return ok !== undefined;
+      if (!px4CalBusy(c.cal)) return true;
+      if (ok !== undefined) c.set({ ...c.cal, status: "cancelled", current: null });
+      // Refused or unanswered: the calibration is stuck inside the vehicle
+      // (PX4 then refuses a reboot too). Don't hold Setup hostage: say so and
+      // let the operator power-cycle it.
+      else c.set({ ...c.cal, status: "failed", current: null, holdStill: false, note: i18n.t("setup.px4.cal.stuck") });
+      return true;
     }
   }
 }

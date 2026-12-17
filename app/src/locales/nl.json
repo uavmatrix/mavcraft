@@ -1822,7 +1822,9 @@
         "noCompass": "Geen kompas gevonden.",
         "compassN": "Kompas {{n}}",
         "priority": "Prioriteit",
-        "fixedYawHelp": "Richt het voertuig op een bekende ware koers. Gebruikt de GPS-positie en het wereldwijde magnetische model."
+        "fixedYawHelp": "Richt het voertuig op een bekende ware koers. Gebruikt de GPS-positie en het wereldwijde magnetische model.",
+        "ended": "Het voertuig is gestopt met kalibreren zonder resultaat. Het is mogelijk herstart. Kalibreer opnieuw.",
+        "stuck": "Het voertuig weigerde de kalibratie te stoppen en hangt misschien. Blijft het hangen, zet het dan uit en weer aan."
       },
       "act": {
         "lead": "Controleer de positie en draairichting van elke motor. PX4 stopt elke test na twee seconden.",
