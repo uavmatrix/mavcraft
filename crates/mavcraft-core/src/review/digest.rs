@@ -646,8 +646,8 @@ fn outputs(log: &ReviewLog) -> Option<Value> {
         let Some(s) = stats(&c) else { continue };
         let lo = s.get("min").and_then(Value::as_f64).unwrap_or(0.0);
         let hi = s.get("max").and_then(Value::as_f64).unwrap_or(0.0);
-        // Unused outputs sit still.
-        if (hi - lo).abs() < 1.0 && log.info().format != Format::ULog {
+        // Unused outputs sit still; one held at full (> 1800 us) is evidence, not unused.
+        if (hi - lo).abs() < 1.0 && hi <= 1800.0 && log.info().format != Format::ULog {
             continue;
         }
         if hi <= 0.0 {
@@ -683,7 +683,17 @@ fn ending(log: &ReviewLog, vitals: &[(String, Column)]) -> Value {
         .iter()
         .find(|e| matches!(e, Event::Error { subsys: 12 | 25, code, .. } if *code > 0));
     let last_span = info.armed.last().copied();
-    let ended_armed = last_span.is_some_and(|s| s[1] >= end - 0.5);
+    // The last arm/disarm event says how it ended; with none, an armed span
+    // reaching the end of the log means it was still armed.
+    let last_arm_event = info.events.iter().rev().find_map(|e| match e {
+        Event::Armed { .. } => Some(true),
+        Event::Disarmed { .. } => Some(false),
+        _ => None,
+    });
+    let ended_armed = match last_arm_event {
+        Some(armed) => armed && last_span.is_some_and(|s| s[1] >= end - 0.5),
+        None => last_span.is_some_and(|s| s[1] >= end - 0.5),
+    };
     let t_end = last_span.map(|s| s[1]).unwrap_or(end);
     let mut v = Map::new();
     v.insert("logEndsAt".into(), round(end, 1));
@@ -767,7 +777,7 @@ fn ending(log: &ReviewLog, vitals: &[(String, Column)]) -> Value {
     // The moment things went wrong, when that wasn't at the very end (a
     // vehicle that crashed and sat there armed): first loss of attitude or
     // fast fall in the air, or the autopilot's own crash report.
-    if let Some((t, why)) = incident(log, vitals, crash_err.map(|e| e.t())) {
+    if let Some((t, why)) = incident(log, vitals, crash_err.map(|e| e.t()), ended_armed) {
         flags.push(format!("incident at {t:.1} s: {why}"));
         let ev: Vec<Value> = info
             .events
@@ -818,12 +828,16 @@ fn ending(log: &ReviewLog, vitals: &[(String, Column)]) -> Value {
     Value::Object(v)
 }
 
-/// When the flight went wrong: tilt past 60 degrees (copters) or a fall
+/// When the flight went wrong: tilt past 60 degrees (copters), a fall
 /// faster than 6 m/s while in the air, or the autopilot's crash report.
+/// A plane may descend that fast on purpose, so for anything but a copter a
+/// fast fall only counts when the log also ends armed (it never landed and
+/// disarmed).
 fn incident(
     log: &ReviewLog,
     vitals: &[(String, Column)],
     crash_t: Option<f64>,
+    ended_armed: bool,
 ) -> Option<(f64, String)> {
     let get = |id: &str| vitals.iter().find(|(k, _)| k == id).map(|(_, c)| c);
     let alt = get("alt");
@@ -857,7 +871,8 @@ fn incident(
             }
         }
     }
-    if let Some(a) = alt {
+    let fall_counts = log.info().vehicle == VehicleClass::Copter || ended_armed;
+    if let Some(a) = alt.filter(|_| fall_counts) {
         let mut j = 0;
         for i in 0..a.t.len() {
             while j < i && a.t[i] - a.t[j] > 1.0 {
@@ -995,6 +1010,25 @@ fn resolve_key(log: &ReviewLog, message: &str) -> Option<String> {
     })
 }
 
+/// Whether a log field holds a geographic position (latitude/longitude),
+/// in any of the formats. Those never go to the assistant.
+pub fn is_position(message: &str, field: &str) -> bool {
+    let f = field.to_ascii_lowercase();
+    let m = message.to_ascii_uppercase();
+    if f.starts_with("lat") && !f.starts_with("lateral")
+        || f.starts_with("lon") && !f.starts_with("longitudinal")
+        || f.starts_with("lng")
+    {
+        return true;
+    }
+    // Mission items carry latitude/longitude in x/y.
+    (m.starts_with("MISSION_ITEM")
+        || m.starts_with("SET_POSITION_TARGET_GLOBAL")
+        || m.starts_with("POSITION_TARGET_GLOBAL")
+        || m.starts_with("COMMAND_INT"))
+        && (f == "x" || f == "y")
+}
+
 /// A field between two times: statistics and a coarse shape (`points`
 /// buckets of min/max), for looking at what a value did.
 pub fn field_stats(
@@ -1016,11 +1050,17 @@ pub fn field_stats(
     let Some(fname) = fname else {
         return json!({"error": format!("{key} has no field {field}"), "fields": log.fields(&key)});
     };
+    if is_position(&key, &fname) {
+        return json!({"error": format!("{key}.{fname} is a position; positions are never shared with the assistant")});
+    }
     let Some(col) = log.column(&key, &fname) else {
         return json!({"error": "could not read that field"});
     };
     let a = t0.unwrap_or(f64::NEG_INFINITY);
     let b = t1.unwrap_or(f64::INFINITY);
+    if a.is_nan() || b.is_nan() || a > b {
+        return json!({"error": "`from` must be before `to`"});
+    }
     let (ts, vs) = col.slice(a, b);
     let mut c = Column {
         t: ts.to_vec(),
@@ -1117,7 +1157,8 @@ pub fn window(log: &ReviewLog, t: f64, before: f64, after: f64) -> Value {
             let moving = vs.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |m, x| {
                 (m.0.min(*x), m.1.max(*x))
             });
-            if !(moving.1 > 0.0 && moving.1 - moving.0 > 1.0) {
+            // Skip outputs that sit still, but keep one held at full (> 1800 us).
+            if !(moving.1 > 0.0 && (moving.1 - moving.0 > 1.0 || moving.1 > 1800.0)) {
                 continue;
             }
             let row: Vec<Value> = (0..=steps)
@@ -1152,6 +1193,20 @@ pub fn window(log: &ReviewLog, t: f64, before: f64, after: f64) -> Value {
     })
 }
 
+/// A stored value as written: float32 precision (7 significant digits), no rounding beyond that.
+fn exact(v: f64) -> Value {
+    if !v.is_finite() {
+        return Value::Null;
+    }
+    if v == v.trunc() && v.abs() < 1e15 {
+        return json!(v as i64);
+    }
+    format!("{v:.6e}")
+        .parse::<f64>()
+        .map(|x| json!(x))
+        .unwrap_or(Value::Null)
+}
+
 /// Parameters in the log whose name contains `query`.
 pub fn find_params(log: &ReviewLog, query: &str) -> Value {
     let q = query.trim().to_uppercase();
@@ -1165,7 +1220,7 @@ pub fn find_params(log: &ReviewLog, query: &str) -> Value {
     let list: Map<String, Value> = seen
         .into_iter()
         .take(150)
-        .map(|(n, v)| (n, num(v)))
+        .map(|(n, v)| (n, exact(v)))
         .collect();
     json!({"total": total, "params": list, "note": "values as stored when the log was written"})
 }
@@ -1283,6 +1338,82 @@ mod tests {
         assert_eq!(f["field"], "Alt");
         assert!(f["stats"]["max"].as_f64().unwrap() >= 29.9);
         assert!(find_fields(&log, "desroll")["matches"][0]["message"] == "ATT");
+        // Reversed bounds are a tool error, not a panic.
+        let r = field_stats(&log, "CTUN", "Alt", Some(15.0), Some(5.0), false, 20);
+        assert!(r["error"].is_string(), "{r}");
+    }
+
+    #[test]
+    fn positions_stay_home() {
+        for (m, f) in [
+            ("GPS", "Lat"),
+            ("GPS", "Lng"),
+            ("GLOBAL_POSITION_INT", "lat"),
+            ("GLOBAL_POSITION_INT", "lon"),
+            ("vehicle_global_position", "latitude_deg"),
+            ("MISSION_ITEM_INT", "x"),
+            ("CMD", "Lng"),
+        ] {
+            assert!(is_position(m, f), "{m}.{f}");
+        }
+        for (m, f) in [
+            ("GPS", "Alt"),
+            ("CTUN", "Alt"),
+            ("LOCAL_POSITION_NED", "x"),
+            ("vehicle_local_position", "x"),
+            ("ATT", "Roll"),
+        ] {
+            assert!(!is_position(m, f), "{m}.{f}");
+        }
+        let mut w = Writer::new();
+        w.fmt(135, "GPS", "QLLf", "TimeUS,Lat,Lng,Alt");
+        for i in 0..10u64 {
+            w.msg(
+                "GPS",
+                &[
+                    V::U(1_000_000 + i * 100_000),
+                    V::I(-353_632_621),
+                    V::I(1_491_652_374),
+                    V::F(584.0),
+                ],
+            );
+        }
+        let log = ReviewLog::from_bytes("gps.bin".into(), w.buf).unwrap();
+        let r = field_stats(&log, "GPS", "Lat", None, None, false, 10);
+        assert!(r["error"].as_str().unwrap().contains("position"), "{r}");
+        assert!(!r.to_string().contains("3536"));
+        assert!(field_stats(&log, "GPS", "Alt", None, None, false, 10)["stats"].is_object());
+    }
+
+    #[test]
+    fn disarm_at_the_very_end_is_a_disarm() {
+        let mut w = Writer::new();
+        w.fmt(132, "CTUN", "Qfff", "TimeUS,ThO,ThH,Alt");
+        w.fmt(134, "EV", "QB", "TimeUS,Id");
+        w.msg("EV", &[V::U(1_000_000), V::U(10)]);
+        for i in 0..=90u64 {
+            w.msg(
+                "CTUN",
+                &[
+                    V::U(1_000_000 + i * 100_000),
+                    V::F(0.3),
+                    V::F(0.4),
+                    V::F(0.0),
+                ],
+            );
+        }
+        w.msg("EV", &[V::U(10_000_000), V::U(11)]);
+        let log = ReviewLog::from_bytes("short.bin".into(), w.buf).unwrap();
+        let end = &digest(&log)["ending"];
+        assert_eq!(end["armedAtEndOfLog"], json!(false), "{end}");
+        assert!(end["lastDisarmAt"].is_number(), "{end}");
+    }
+
+    #[test]
+    fn params_keep_their_precision() {
+        assert_eq!(exact(0.0036_f32 as f64), json!(0.0036));
+        assert_eq!(exact(0.00012345678), json!(0.0001234568));
+        assert_eq!(exact(57600.0), json!(57600));
     }
 }
 

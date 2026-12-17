@@ -13,7 +13,7 @@ import type { AiContext, ToolDef, ToolResult } from "./tools";
 /** Where log data comes from: the app shell, or a fake in tests. */
 export interface LogSource {
   library(): Promise<AiLogFile[]>;
-  summary?(path: string): Promise<{ report?: string; worst?: string | null; flight_s?: number; firmware?: string; vehicle?: string; max_alt_m?: number; distance_m?: number } | null>;
+  summary?(path: string): Promise<{ start_utc_us?: number | null; report?: string; worst?: string | null; flight_s?: number; firmware?: string; vehicle?: string; max_alt_m?: number; distance_m?: number } | null>;
   digest(path: string): Promise<unknown>;
   query(path: string, q: Record<string, unknown> & { what: "fields" | "stats" | "window" | "events" | "params" }): Promise<unknown>;
   appLog(limit: number): Promise<string[]>;
@@ -130,7 +130,10 @@ function row(f: AiLogFile) {
     name: f.name,
     path: f.path,
     type: f.kind === "tlog" ? "telemetry recorded by MavCraft (.tlog)" : f.kind === "bin" ? "onboard ArduPilot log (.bin)" : "onboard PX4 log (.ulg)",
-    started: iso(f.start_us || f.modified_us),
+    // A .tlog's start is when recording began; for a downloaded onboard log the library only knows the
+    // file date (download or copy time). The flight's own clock comes from its summary below.
+    started: f.kind === "tlog" ? iso(f.start_us || f.modified_us) : null,
+    fileDate: iso(f.modified_us),
     lengthS: Math.round(f.duration_s),
     sizeMb: Math.round((f.size / 1e6) * 10) / 10,
   };
@@ -181,6 +184,7 @@ export async function runLogTool(name: string, input: Record<string, unknown>, c
         await Promise.all(
           rows.slice(0, 8).map(async (r) => {
             const s = await src.summary!(String(r.path)).catch(() => null);
+            if (s?.start_utc_us) r.started = iso(s.start_utc_us);
             if (s) Object.assign(r, { firmware: s.firmware, vehicle: s.vehicle, flightS: s.flight_s !== undefined ? Math.round(s.flight_s) : undefined, report: s.report, worstCheck: s.worst ?? undefined });
           }),
         );
@@ -190,7 +194,7 @@ export async function runLogTool(name: string, input: Record<string, unknown>, c
           total: list.length,
           openInLogReview: ctx.reviewLog ?? null,
           logs: rows,
-          note: files.length ? "Onboard logs (.bin/.ulg) have far more detail than telemetry logs. A log still on the vehicle must be downloaded first: Logs page > On the vehicle (offer open_page logs)." : "No logs on this computer yet. Onboard logs are downloaded on the Logs page > On the vehicle; telemetry is recorded while connected.",
+          note: files.length ? "started = when the flight began (null when the log has no GPS clock); fileDate = when the file was written here, for an onboard log the download date. Onboard logs (.bin/.ulg) have far more detail than telemetry logs. A log still on the vehicle must be downloaded first: Logs page > On the vehicle (offer open_page logs)." : "No logs on this computer yet. Onboard logs are downloaded on the Logs page > On the vehicle; telemetry is recorded while connected.",
         },
       };
     }

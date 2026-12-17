@@ -46,7 +46,7 @@ export const TOPICS: Topic[] = [
       "MavCraft: the top bar 'Can't arm' chip and Preflight drawer > Autopilot checks list every reason with the Setup page that fixes it.",
     ],
     fix: [
-      "Fix the reason the autopilot names (look up that text with troubleshoot). Arm in a mode that doesn't need GPS (Stabilize / Alt hold; PX4 Hold or Stabilized) to test motors.",
+      "Fix the reason the autopilot names (look up that text with troubleshoot). Arm in a mode that doesn't need a position estimate (ArduPilot Stabilize / Alt hold; PX4 Stabilized or Altitude, not Hold, which holds position) to test motors, if the vehicle supports it (vehicle_modes).",
       "Don't disable arming checks (ARMING_CHECK / ARMING_SKIPCHK, PX4 CBRK_*) to get airborne: they protect the aircraft.",
     ],
     params: ["ARMING_CHECK", "ARMING_SKIPCHK", "BRD_SAFETY_DEFLT", "BATT_ARM_VOLT", "COM_ARM_WO_GPS", "COM_PREARM_MODE"],
@@ -68,7 +68,7 @@ export const TOPICS: Topic[] = [
       "Live: heading vs the real nose direction; log MAG.MagX/Y/Z per instance and the report's 'compass' check (field change with throttle = interference).",
     ],
     fix: [
-      "Calibrate outside away from metal (Setup > Compass). Disable the internal compass when an external GPS/compass is fitted (COMPASS_USE2 / COMPASS_USE3 = 0 or set its priority last).",
+      "Calibrate outside away from metal (Setup > Compass). When an external GPS/compass is fitted and the internal one is the problem, first find which priority slot holds which compass (Setup > Compass shows each device, internal or external, in priority order). COMPASS_USE/USE2/USE3 belong to priority slots 1/2/3, not to a fixed device, so set Use off for the slot holding the internal compass there. Moving a compass last in priority does not stop it being used.",
       "Twist power wires, move the GPS mast up and away from power. Run compassmot (Setup > Compass motor interference) when the field changes with throttle.",
     ],
     params: ["COMPASS_USE", "COMPASS_ORIENT", "COMPASS_OFS_X", "COMPASS_PRIO1_ID", "CAL_MAG0_ROT", "EKF2_MAG_TYPE"],
