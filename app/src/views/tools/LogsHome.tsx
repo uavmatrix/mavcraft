@@ -99,6 +99,9 @@ export function LogsHome() {
   useEffect(() => {
     void refreshLibrary();
     if (!inTauri) return;
+    // A pop-out window has no status until asked: ask now, so the log being
+    // recorded isn't shown as unreadable meanwhile.
+    void logsApi.status().then((s) => useLogs.getState().set({ status: s }));
     // The running log grows and new logs appear: keep the list and the status fresh.
     const id = setInterval(() => {
       void logsApi.status().then((s) => useLogs.getState().set({ status: s }));
@@ -362,13 +365,16 @@ function useRecording() {
   const path = useLogs((s) => s.status?.path ?? null);
   const bytes = useLogs((s) => s.status?.bytes ?? 0);
   const start = useLogs((s) => s.status?.start_us ?? 0);
-  return { path, bytes, start };
+  // Until the recorder was asked, any log may be the one being written:
+  // its summary says nothing yet (shown as still loading).
+  const known = useLogs((s) => s.status !== null) || !inTauri;
+  return { path, bytes, start, known };
 }
 
 function RecordingChip() {
   const { t } = useTranslation();
   return (
-    <span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded bg-bad/15 text-[10.5px] text-bad whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded bg-raised text-[10.5px] text-fg whitespace-nowrap">
       <i className="w-1.5 h-1.5 rounded-full bg-bad animate-pulse" />
       {t("logLibrary.recordingNow")}
     </span>
@@ -404,7 +410,7 @@ function Table({ files }: { files: LibraryFile[] }) {
           </tr>
           {g.files.map((f) => {
             const live = f.path === rec.path;
-            const s = summaries[f.path];
+            const s = rec.known ? summaries[f.path] : undefined;
             const on = sel === f.path;
             // The summary of a log being written is of the part on disk when it was read.
             const len = live && rec.start ? (Date.now() * 1000 - rec.start) / 1e6 : s ? s.duration_s : f.duration_s;
@@ -475,7 +481,7 @@ function Cards({ files }: { files: LibraryFile[] }) {
   const rec = useRecording();
   const [hideBench, setHideBench] = useState(true);
   // The log being recorded hasn't flown yet, but it isn't a bench session either.
-  const bench1 = (f: LibraryFile) => f.path !== rec.path && isBench(f, summaries[f.path]);
+  const bench1 = (f: LibraryFile) => rec.known && f.path !== rec.path && isBench(f, summaries[f.path]);
   const list = hideBench ? files.filter((f) => !bench1(f)) : files;
   const bench = files.length - files.filter((f) => !bench1(f)).length;
   return (
@@ -492,7 +498,7 @@ function Cards({ files }: { files: LibraryFile[] }) {
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
             {g.files.map((f) => (
               <div key={f.path} ref={visible(f.path)}>
-                <Card f={f} s={summaries[f.path]} live={f.path === rec.path ? rec : undefined} />
+                <Card f={f} s={rec.known ? summaries[f.path] : undefined} live={f.path === rec.path ? rec : undefined} />
               </div>
             ))}
           </div>
@@ -517,7 +523,7 @@ function Card({ f, s, live }: { f: LibraryFile; s: LogSummary | null | false | u
           </svg>
         ) : (
           <span className="absolute inset-0 flex items-center justify-center text-[11px] text-dim">
-            {s === null || s === undefined || (s === false && live !== undefined) ? <Loader2 size={13} className="animate-spin" /> : t("logLibrary.noTrack")}
+            {s === null || s === undefined ? <Loader2 size={13} className="animate-spin" /> : live !== undefined ? null : t("logLibrary.noTrack")}
           </span>
         )}
         <span className="absolute start-2 top-2 inline-flex items-center h-[18px] px-1.5 rounded bg-black/60 text-[10.5px] num text-fg">{fmtTimeOfDay(f.start_us)}</span>
