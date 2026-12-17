@@ -35,6 +35,8 @@
       "hud": "切換 HUD",
       "swap": "交換地圖與影片",
       "fullscreen": "切換全螢幕",
+      "popFullscreen": "獨立視窗：開關全螢幕",
+      "popLeave": "獨立視窗：退出全螢幕",
       "palette": "命令面板",
       "views": "切換檢視",
       "close": "關閉抽屜",

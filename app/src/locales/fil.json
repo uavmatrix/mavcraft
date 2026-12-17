@@ -35,6 +35,8 @@
       "hud": "I-toggle ang HUD",
       "swap": "Palitan ang mapa at video",
       "fullscreen": "Buong screen on o off",
+      "popFullscreen": "Hiwalay na window: full screen on o off",
+      "popLeave": "Hiwalay na window: umalis sa full screen",
       "palette": "Command palette",
       "views": "Lumipat ng view",
       "close": "Isara ang drawer",

@@ -35,6 +35,8 @@
       "hud": "HUD 켜기/끄기",
       "swap": "지도와 영상 전환",
       "fullscreen": "전체 화면 켜기/끄기",
+      "popFullscreen": "분리된 창: 전체 화면 켜기 또는 끄기",
+      "popLeave": "분리된 창: 전체 화면 끝내기",
       "palette": "명령 팔레트",
       "views": "화면 전환",
       "close": "서랍 닫기",

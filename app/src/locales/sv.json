@@ -35,6 +35,8 @@
       "hud": "Växla HUD",
       "swap": "Byt karta och video",
       "fullscreen": "Helskärm på eller av",
+      "popFullscreen": "Utbrutet fönster: helskärm på eller av",
+      "popLeave": "Utbrutet fönster: lämna helskärm",
       "palette": "Kommandopalett",
       "views": "Byt vy",
       "close": "Stäng lådan",

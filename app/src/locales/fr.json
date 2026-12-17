@@ -35,6 +35,8 @@
       "hud": "Afficher/masquer le HUD",
       "swap": "Inverser la carte et la vidéo",
       "fullscreen": "Plein écran activé ou désactivé",
+      "popFullscreen": "Fenêtre détachée : plein écran activé ou désactivé",
+      "popLeave": "Fenêtre détachée : quitter le plein écran",
       "palette": "Palette de commandes",
       "views": "Changer de vue",
       "close": "Fermer le panneau",

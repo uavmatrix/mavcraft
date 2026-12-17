@@ -35,6 +35,8 @@
       "hud": "Toggle HUD",
       "swap": "Swap map and video",
       "fullscreen": "Full screen on or off",
+      "popFullscreen": "Pop-out window: full screen on or off",
+      "popLeave": "Pop-out window: leave full screen",
       "palette": "Command palette",
       "views": "Switch views",
       "close": "Close drawer",

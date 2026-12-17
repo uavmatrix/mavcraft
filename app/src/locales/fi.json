@@ -35,6 +35,8 @@
       "hud": "Näytä tai piilota HUD",
       "swap": "Vaihda kartta ja video",
       "fullscreen": "Koko näyttö päälle tai pois",
+      "popFullscreen": "Erillinen ikkuna: koko näyttö päälle tai pois",
+      "popLeave": "Erillinen ikkuna: poistu koko näytöstä",
       "palette": "Komentovalikko",
       "views": "Vaihda näkymiä",
       "close": "Sulje laatikko",
