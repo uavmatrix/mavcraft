@@ -169,6 +169,22 @@ fn logs_list_and_download() {
         sleep(Duration::from_millis(50));
     }
     assert_eq!(gcs.log_list().unwrap().len(), 3);
+
+    // Erase all: ArduPilot then lists the log it has just opened, empty.
+    // That is not a log to download.
+    gcs.log_erase_all().unwrap();
+    let t = std::time::Instant::now();
+    while sim
+        .files
+        .lock()
+        .unwrap()
+        .get("/APM/LOGS/00000002.BIN")
+        .is_some()
+        && t.elapsed() < Duration::from_secs(5)
+    {
+        sleep(Duration::from_millis(50));
+    }
+    assert!(gcs.log_list().unwrap().is_empty());
 }
 
 #[test]

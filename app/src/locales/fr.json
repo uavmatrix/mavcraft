@@ -35,6 +35,8 @@
       "hud": "Afficher/masquer le HUD",
       "swap": "Inverser la carte et la vidéo",
       "fullscreen": "Plein écran activé ou désactivé",
+      "popFullscreen": "Fenêtre détachée : plein écran activé ou désactivé",
+      "popLeave": "Fenêtre détachée : quitter le plein écran",
       "palette": "Palette de commandes",
       "views": "Changer de vue",
       "close": "Fermer le panneau",
@@ -1641,7 +1643,9 @@
         "throttle": "Gaz",
         "yaw": "Lacet",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "PX4 ignore la radiocommande tant qu'elle n'est pas étalonnée ici.",
+      "px4NoSticks": "PX4 ignore la radiocommande tant qu'aucun manche n'a de voie. Choisissez-les ci-dessous."
     },
     "motors": {
       "title": "Test moteurs",
@@ -2950,6 +2954,7 @@
     "fw_armed": "Le véhicule est armé. Désarmez-le avant d'installer le firmware.",
     "armed": "Impossible tant que le véhicule est armé. Désarmez-le d'abord.",
     "view_only": "Affichage seul : cet appareil ne modifie pas le véhicule. Demandez au pilote.",
+    "drone_view_only": "Lecture seule : le propriétaire du drone autorise cet ordinateur à regarder, pas à piloter. Il peut donner un accès complet dans UAVcast, sous Stations sol › Liaison directe.",
     "not_armed": "Armez d’abord le véhicule (Glisser pour armer), puis décollez.",
     "waiting_for_position": "Non armé : le véhicule n'a pas encore de position GPS, il refuserait donc la mission. Attendez que son estimation de position utilise le GPS (un simulateur demande environ 40 s après son démarrage).",
     "no_mission": "Non armé : le véhicule ne contient aucune mission. Écrivez-lui d'abord le plan dans Plan.",
@@ -3356,6 +3361,8 @@
       "status": "État",
       "saved": "Enregistré",
       "failed": "Échec",
+      "empty": "Vide",
+      "emptyHelp": "Le véhicule liste ce journal, mais il ne contient encore aucune donnée : rien à télécharger.",
       "summary_one": "{{count}} journal · {{size}}",
       "summary_many": "{{count}} journaux · {{size}}",
       "summary_other": "{{count}} journaux · {{size}}",
@@ -3755,7 +3762,8 @@
       "done": "{{what}} installé. La carte a redémarré sous ArduPilot ; connectez-vous à elle par USB.",
       "doneBootloader": "Le bootloader ArduPilot est sur la carte. Recherche de la carte pour installer le firmware.",
       "failHelp": "Rien n'est perdu : remettez la carte en mode DFU (maintenez BOOT pendant le branchement) et appuyez sur Installer.",
-      "inavHelp": "Les versions officielles d'INAV, une par cible de carte, depuis github.com/iNavFlight/inav. La cible de la carte connectée est remplie automatiquement. Sauvegardez d'abord ses réglages dans INAV Configurator (CLI : diff all) : une nouvelle version peut les réinitialiser.",
+      "inavHelp": "Les versions officielles d'INAV, une par cible de carte, depuis github.com/iNavFlight/inav. Sauvegardez d'abord ses réglages dans INAV Configurator (CLI : diff all) : une nouvelle version peut les réinitialiser.",
+      "inavHelpBoard": "Les versions officielles d'INAV, une par cible de carte, depuis github.com/iNavFlight/inav. La cible de la carte connectée est remplie automatiquement. Sauvegardez d'abord ses réglages dans INAV Configurator (CLI : diff all) : une nouvelle version peut les réinitialiser.",
       "mspBoard": "Connectée : {{fw}} {{version}}, cible {{target}}",
       "mspRestartHelp": "Redémarre la carte en mode DFU via sa liaison, donc inutile de maintenir BOOT. La liaison se coupe ; la carte revient en tant que périphérique DFU.",
       "mspRestart": "Redémarrer en mode DFU",

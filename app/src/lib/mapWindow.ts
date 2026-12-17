@@ -7,6 +7,7 @@
 // map, the geofence and rally points (they live in the main window's Plan
 // view) and the trails flown before the pop-out opened.
 import i18n from "../i18n";
+import { windowTitle } from "./windowTitle";
 import type { MissionItem } from "./core";
 import { fleetLive } from "./fleet";
 import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
@@ -46,7 +47,7 @@ async function detachMapHere() {
   }
   const w = new WebviewWindow(MAP_LABEL, {
     url: `index.html${MAP_HASH}`,
-    title: i18n.t("map.window.title"),
+    title: windowTitle(i18n.t("map.window.title")),
     width: 1280,
     height: 800,
     minWidth: 480,

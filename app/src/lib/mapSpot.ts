@@ -45,3 +45,15 @@ export function mapSpot(v: SpotInput | null | undefined): MapSpot | null {
 export function spotNoteKey(source: SpotSource): string {
   return source === "gps" ? "map.noGpsLastKnown" : source === "home" ? "map.noGpsAtHome" : source === "origin" ? "map.noGpsAtOrigin" : "";
 }
+
+/**
+ * Where the map's home (H) goes. Fly: the vehicle's home. Plan: the plan's own
+ * home (its first row) when that has a spot, else the vehicle's, the same home
+ * the plan's distances and heights use (lib/planner.ts planHome). So a plan
+ * opened with no drone connected still shows its home.
+ */
+export function homeSpot(v: SpotInput | null | undefined, planHome?: { x: number; y: number } | null): { lat: number; lon: number } | null {
+  if (planHome && valid(planHome.x, planHome.y)) return { lat: planHome.x, lon: planHome.y };
+  if (v?.has_home && valid(v.home_lat, v.home_lon)) return { lat: v.home_lat, lon: v.home_lon };
+  return null;
+}

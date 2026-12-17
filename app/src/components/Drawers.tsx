@@ -389,12 +389,21 @@ const ISSUE_ACTIONS: Record<string, { to: DrawerId; key: string }> = {
   linkLost: { to: "link", key: "drawer.issueAction.link" },
 };
 
+/**
+ * The issues a drawer lists at its top: its warnings and errors, less any the
+ * drawer already says in its own words (Connections opens on a "Not
+ * connected" card, so a second "Not connected" line above it is noise).
+ */
+export function drawerIssues(id: DrawerId, issues: TabIssue[]): TabIssue[] {
+  return issues.filter((i) => i.level !== "ok" && !(id === "link" && i.key === "notConnected"));
+}
+
 /** Why this drawer's tab is amber or red: one line per active warning or error, worst first. */
 function DrawerIssues({ id }: { id: DrawerId }) {
   const { t } = useTranslation();
   const st = useTabStates()[id];
   const showDrawer = useApp((s) => s.showDrawer);
-  const issues = st?.issues.filter((i) => i.level !== "ok") ?? [];
+  const issues = drawerIssues(id, st?.issues ?? []);
   if (!issues.length) return null;
   return (
     <ul role="status" aria-label={t("drawer.issues")} className="drawer-issues" data-level={st!.level}>

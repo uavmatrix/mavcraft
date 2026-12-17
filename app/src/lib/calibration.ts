@@ -205,6 +205,14 @@ export function magNeedsAccept(mag: CalStore["mag"]): boolean {
   return !mag.running && reports.length > 0 && reports.every((r) => r.status === MAG_SUCCESS) && reports.some((r) => !r.autosaved);
 }
 
+
+/** The heading typed for a fixed-yaw compass calibration, in degrees, or null
+ *  when the field is empty or out of 0..359 (an empty field is not north). */
+export function fixedYawDeg(text: string): number | null {
+  if (text.trim() === "") return null;
+  const v = Number(text.replace(",", "."));
+  return Number.isFinite(v) && v >= 0 && v < 360 ? v : null;
+}
 /** Compass fit quality from the RMS residual (milligauss). ArduPilot's default
  *  acceptance limit (COMPASS_CAL_FIT) is 16. */
 export function fitnessGrade(fitness: number): "good" | "ok" | "poor" {
@@ -396,3 +404,12 @@ export function motorCount(frameClass: number): number {
 }
 
 export const motorLetter = (test: number) => String.fromCharCode(64 + test);
+
+/** Why PX4 ignores the radio, or null when it uses it: PX4 takes RC input only
+ *  once RC_CHAN_CNT (set by a radio calibration) is non-zero and at least one
+ *  of roll, pitch, throttle and yaw has a channel. Pure. */
+export function px4RadioIgnored(params: Record<string, { value: number } | undefined>): "notCalibrated" | "noSticks" | null {
+  if (!((params.RC_CHAN_CNT?.value ?? 0) > 0)) return "notCalibrated";
+  const mapped = ["ROLL", "PITCH", "THROTTLE", "YAW"].some((r) => (params[`RC_MAP_${r}`]?.value ?? 0) > 0);
+  return mapped ? null : "noSticks";
+}

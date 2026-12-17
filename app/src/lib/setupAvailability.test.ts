@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setupPageState, type SetupContext } from "./setupAvailability";
+import { setupPageState, shortcutPages, type SetupContext } from "./setupAvailability";
 import { SETUP_PAGES } from "./setupPages";
 
 const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -108,5 +108,20 @@ describe("plane and QuadPlane pages", () => {
       expect(setupPageState("compassmot", ctx)).toEqual({ kind: "unavailable", why: "mspBoard" });
       for (const page of ["servos", "osd"] as const) expect(setupPageState(page, ctx)).toEqual(fw === "inav" ? { kind: "ok" } : { kind: "unavailable", why: "bfUntested" });
     }
+  });
+});
+
+describe("vehicle drawer Setup shortcuts", () => {
+  const pages = ["frame", "modes", "accel", "motors", "esc", "arming", "tuningInitial"] as const;
+  it("offers a helicopter its rotor pages instead of motor test and ESCs", () => {
+    const heli: SetupContext = { fw: "ardupilot", cls: "copter", params: P({ H_RSC_MODE: 1, H_SW_TYPE: 0, H_COL_MIN: 1250, H_TAIL_TYPE: 0 }) };
+    expect(shortcutPages(pages, heli)).toEqual(["frame", "modes", "accel", "heliSwash", "heliRotor", "heliTail", "arming"]);
+  });
+  it("keeps a multicopter's pages, and every page before parameters load", () => {
+    const quad: SetupContext = { fw: "ardupilot", cls: "copter", params: P({ FRAME_CLASS: 1, INS_ACCOFFS_X: 0, ATC_RAT_RLL_P: 0.1 }) };
+    const got = shortcutPages(pages, quad);
+    expect(got.slice(0, 6)).toEqual(["frame", "modes", "accel", "motors", "esc", "arming"]);
+    expect(got.some((p) => p.startsWith("heli"))).toBe(false);
+    expect(shortcutPages(pages, { fw: undefined, cls: undefined, params: {} })).toEqual([...pages]);
   });
 });

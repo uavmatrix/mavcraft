@@ -35,6 +35,8 @@
       "hud": "Tampilkan/sembunyikan HUD",
       "swap": "Tukar peta dan video",
       "fullscreen": "Layar penuh aktif atau nonaktif",
+      "popFullscreen": "Jendela terpisah: layar penuh aktif atau nonaktif",
+      "popLeave": "Jendela terpisah: keluar dari layar penuh",
       "palette": "Palet perintah",
       "views": "Pindah tampilan",
       "close": "Tutup panel",
@@ -1603,7 +1605,9 @@
         "throttle": "Throttle",
         "yaw": "Yaw",
         "mode": "Mode"
-      }
+      },
+      "px4NotCalibrated": "PX4 mengabaikan radio sampai dikalibrasi di sini.",
+      "px4NoSticks": "PX4 mengabaikan radio sampai setidaknya satu stik punya kanal. Pilih di bawah."
     },
     "motors": {
       "title": "Tes motor",
@@ -2906,6 +2910,7 @@
     "fw_armed": "Kendaraan armed. Disarm sebelum memasang firmware.",
     "armed": "Tidak bisa saat kendaraan armed. Disarm dulu.",
     "view_only": "Hanya lihat: perangkat ini tidak mengubah kendaraan. Tanyakan kepada pilot.",
+    "drone_view_only": "Hanya lihat: pemilik drone mengizinkan komputer ini menonton, bukan mengendalikan. Pemilik dapat memberi akses penuh di UAVcast pada Stasiun Kendali Darat › Tautan langsung.",
     "not_armed": "Arm kendaraan dulu (geser untuk arm), baru takeoff.",
     "waiting_for_position": "Tidak di-arm: kendaraan belum memiliki posisi GPS, sehingga akan menolak misi. Tunggu sampai estimasi posisinya memakai GPS (simulator memerlukan sekitar 40 d setelah dimulai).",
     "no_mission": "Tidak di-arm: kendaraan tidak memiliki misi. Tulis rencana ke kendaraan di Rencana dulu.",
@@ -3311,6 +3316,8 @@
       "status": "Status",
       "saved": "Tersimpan",
       "failed": "Gagal",
+      "empty": "Kosong",
+      "emptyHelp": "Wahana mencantumkan log ini tetapi belum berisi data, jadi tidak ada yang bisa diunduh.",
       "summary_one": "{{count}} log · {{size}}",
       "summary_other": "{{count}} log · {{size}}",
       "erase": "Hapus semua",
@@ -3706,7 +3713,8 @@
       "done": "Terpasang {{what}}. Board dimulai ulang ke ArduPilot; hubungkan melalui USB.",
       "doneBootloader": "Bootloader ArduPilot sudah ada di board. Sekarang mencarinya untuk memasang firmware.",
       "failHelp": "Tidak ada yang hilang: masukkan board ke mode DFU lagi (tahan BOOT sambil mencolokkan) dan tekan Pasang.",
-      "inavHelp": "Build rilis resmi INAV, satu untuk setiap target board, dari github.com/iNavFlight/inav. Target board yang terhubung sudah terisi. Cadangkan pengaturannya di INAV Configurator dulu (CLI: diff all): versi baru dapat mengatur ulangnya.",
+      "inavHelp": "Build rilis resmi INAV, satu untuk setiap target board, dari github.com/iNavFlight/inav. Cadangkan pengaturannya di INAV Configurator dulu (CLI: diff all): versi baru dapat mengatur ulangnya.",
+      "inavHelpBoard": "Build rilis resmi INAV, satu untuk setiap target board, dari github.com/iNavFlight/inav. Target board yang terhubung sudah terisi. Cadangkan pengaturannya di INAV Configurator dulu (CLI: diff all): versi baru dapat mengatur ulangnya.",
       "mspBoard": "Terhubung: {{fw}} {{version}}, target {{target}}",
       "mspRestartHelp": "Memulai ulang board ke mode DFU melalui link-nya, sehingga Anda tidak perlu menahan BOOT. Link berakhir; board kembali sebagai perangkat DFU.",
       "mspRestart": "Mulai ulang ke mode DFU",

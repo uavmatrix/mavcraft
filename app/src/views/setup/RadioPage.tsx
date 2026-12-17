@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { captureRc, rcResults, setTrims, type RcRange } from "../../lib/calibration";
+import { captureRc, px4RadioIgnored, rcResults, setTrims, type RcRange } from "../../lib/calibration";
 import { live, useApp, useVehicle } from "../../lib/store";
 import { ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead, pct, Step, useLiveFrame } from "./common";
@@ -37,6 +37,9 @@ export function RadioPage() {
   const modeCh = px4 ? params.RC_MAP_FLTMODE?.value : params.FLTMODE_CH?.value;
   if (modeCh && !roles[modeCh]) roles[modeCh] = t("setup.radio.role.mode");
   const throttleCh = params[`${map}THROTTLE`]?.value ?? 3;
+  // PX4 ignores the radio until it is calibrated (RC_CHAN_CNT > 0) and at
+  // least one stick has a channel (rc_update's "RC calibrated").
+  const px4Ignored = px4 && params.RC_CHAN_CNT !== undefined ? px4RadioIgnored(params) : null;
 
   // Faster RC updates while this page is open; back to the normal rate after.
   useEffect(() => {
@@ -204,9 +207,11 @@ export function RadioPage() {
           )}
         </div>
         {armed && <p className="text-[11px] text-warn mt-2">{t("setup.disarmFirst")}</p>}
+        {px4Ignored === "notCalibrated" && phase === "idle" && <p className="text-[11px] text-warn mt-2">{t("setup.radio.px4NotCalibrated")}</p>}
       </div>
 
       <SectionTitle>{t("setup.radio.mapping")}</SectionTitle>
+      {px4Ignored === "noSticks" && <p className="px-3 pb-1 text-[11px] text-warn">{t("setup.radio.px4NoSticks")}</p>}
       {(["ROLL", "PITCH", "THROTTLE", "YAW"] as const).map((r) => (
         <ParamSelect
           key={r}

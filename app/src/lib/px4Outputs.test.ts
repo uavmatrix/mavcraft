@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actuatorSets, outputOf, px4OutputList, pwmPrefix } from "./px4Outputs";
+import { actuatorSets, outputOf, px4OutputList, px4TimerGroups, pwmPrefix } from "./px4Outputs";
 
 describe("px4 outputs", () => {
   it("reads output names from any driver", () => {
@@ -24,5 +24,18 @@ describe("px4OutputList", () => {
     expect(list[2]!.param).toBe("PWM_AUX_FUNC1");
     expect(pwmPrefix("AUX")).toBe("PWM_AUX_");
     expect(pwmPrefix("UAVCAN_EC")).toBeNull();
+  });
+});
+
+describe("px4TimerGroups", () => {
+  it("lists only the timer groups the vehicle has, MAIN first", () => {
+    const v = { value: 400 };
+    expect(px4TimerGroups({ PWM_AUX_TIM1: v, PWM_MAIN_TIM0: v, PWM_AUX_TIM0: v, PWM_MAIN_FUNC1: { value: 101 } })).toEqual([
+      { group: "MAIN", n: 0 },
+      { group: "AUX", n: 0 },
+      { group: "AUX", n: 1 },
+    ]);
+    // SITL: no PWM timers, so the ESC page shows no empty Protocol section.
+    expect(px4TimerGroups({ SIM_GZ_EC_FUNC1: { value: 101 } })).toEqual([]);
   });
 });

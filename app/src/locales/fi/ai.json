@@ -50,6 +50,7 @@
   "rail": "Tekoälyavustaja",
   "off": "Avustaja on pois päältä.",
   "offHelp": "Kytke se päälle Asetukset-välilehdeltä ja lisää oma API-avaimesi. Se lukee ja ehdottaa vain; se ei koskaan lähetä mitään lentokontrollerille.",
+  "onlyReads": "Se lukee ja ehdottaa vain; se ei koskaan lähetä mitään lentokontrollerille.",
   "openSettings": "Avaa Asetukset",
   "needKey": "Lisää API-avain Asetukset-välilehdellä aloittaaksesi.",
   "needModel": "Aloita kirjoittamalla palvelimesi mallin nimi Asetukset-välilehdelle.",

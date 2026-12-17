@@ -23,6 +23,9 @@ import {
   launchTimeInput,
   parseLaunchTime,
   validRelease,
+  showsModeChip,
+  MAV_TYPE_FREE_BALLOON,
+  MAV_TYPE_ROCKET,
   type LastFlight,
 } from "./flight";
 import { UNIT_PRESETS } from "./units";
@@ -304,3 +307,16 @@ describe("GPS dynamic model", () => {
   });
 });
 
+
+describe("showsModeChip", () => {
+  it("shows a balloon's or rocket's phase, not an Unknown mode", () => {
+    expect(showsModeChip(MAV_TYPE_FREE_BALLOON, "UNKNOWN", 0)).toBe(false);
+    expect(showsModeChip(MAV_TYPE_ROCKET, "UNKNOWN", 0)).toBe(false);
+    expect(showsModeChip(MAV_TYPE_ROCKET, "UNKNOWN", 5)).toBe(false);
+  });
+  it("keeps the mode chip for other vehicles and for a balloon with modes", () => {
+    expect(showsModeChip(2, "UNKNOWN", 0)).toBe(true);
+    expect(showsModeChip(2, "LOITER", 20)).toBe(true);
+    expect(showsModeChip(MAV_TYPE_FREE_BALLOON, "AUTO", 20)).toBe(true);
+  });
+});

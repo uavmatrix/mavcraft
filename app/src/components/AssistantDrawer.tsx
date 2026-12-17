@@ -124,7 +124,8 @@ function Chat({ ok }: { ok: boolean }) {
       <div className="p-4 flex flex-col gap-3 text-sm" data-ai-off>
         <Sparkles size={22} className="text-primary" />
         <b>{!prefs.enabled ? t("ai.off") : prefs.provider === "custom" ? t("ai.needModel") : t("ai.needKey")}</b>
-        <p className="text-muted text-xs leading-relaxed">{t("ai.offHelp")}</p>
+        {/* Once it is on, "turn it on and add a key" is wrong (and a custom server needs no key): the line above says what is missing. */}
+        <p className="text-muted text-xs leading-relaxed">{t(prefs.enabled ? "ai.onlyReads" : "ai.offHelp")}</p>
         <button className="btn btn-primary self-start" onClick={() => useAiTab.setState({ tab: "settings" })}>
           <Settings2 size={13} />
           {t("ai.openSettings")}

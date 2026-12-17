@@ -149,6 +149,11 @@ impl Files {
             }
             MavMessage::LOG_ERASE(_) => {
                 self.files.retain(|p, _| !p.starts_with("/APM/LOGS/"));
+                // Like ArduPilot: numbering starts again and log 1 is opened
+                // at once, so the list shows an empty log 1 until it is written.
+                self.files
+                    .insert("/APM/LOGS/00000001.BIN".into(), Vec::new());
+                self.next_log = 2;
                 vec![]
             }
             _ => vec![],

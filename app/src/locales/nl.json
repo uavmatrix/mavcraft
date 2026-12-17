@@ -35,6 +35,8 @@
       "hud": "HUD aan- of uitzetten",
       "swap": "Kaart en video wisselen",
       "fullscreen": "Volledig scherm aan of uit",
+      "popFullscreen": "Los venster: volledig scherm aan of uit",
+      "popLeave": "Los venster: volledig scherm verlaten",
       "palette": "Opdrachtenpalet",
       "views": "Weergaven wisselen",
       "close": "Lade sluiten",
@@ -1613,7 +1615,9 @@
         "throttle": "Gas",
         "yaw": "Gier",
         "mode": "Modus"
-      }
+      },
+      "px4NotCalibrated": "PX4 negeert de zender totdat die hier gekalibreerd is.",
+      "px4NoSticks": "PX4 negeert de zender totdat minstens één stick een kanaal heeft. Kies ze hieronder."
     },
     "motors": {
       "title": "Motortest",
@@ -2919,6 +2923,7 @@
     "fw_armed": "Het voertuig is gescherpt. Ontwapen het voordat je firmware installeert.",
     "armed": "Niet terwijl het voertuig is gescherpt. Ontwapen het eerst.",
     "view_only": "Alleen weergave: dit apparaat wijzigt het voertuig niet. Vraag de piloot.",
+    "drone_view_only": "Alleen kijken: de eigenaar van de drone laat deze computer meekijken, niet besturen. Volledige toegang kan in UAVcast onder Grondstations › Directe verbinding.",
     "not_armed": "Scherp eerst het voertuig (schuif om te scherpzetten) en stijg daarna op.",
     "waiting_for_position": "Niet bewapend: het voertuig heeft nog geen GPS-positie, dus het zou de missie weigeren. Wacht tot de positieschatting GPS gebruikt (een simulator heeft ongeveer 40 s nodig na de start).",
     "no_mission": "Niet bewapend: het voertuig heeft geen missie. Schrijf eerst het plan ernaartoe in Plan.",
@@ -3324,6 +3329,8 @@
       "status": "Status",
       "saved": "Opgeslagen",
       "failed": "Mislukt",
+      "empty": "Leeg",
+      "emptyHelp": "Het voertuig toont deze log, maar er staat nog geen data in, dus er valt niets te downloaden.",
       "summary_one": "{{count}} logboek · {{size}}",
       "summary_other": "{{count}} logboeken · {{size}}",
       "erase": "Alles wissen",
@@ -3720,7 +3727,8 @@
       "done": "{{what}} geïnstalleerd. De board is herstart in ArduPilot; maak er via USB verbinding mee.",
       "doneBootloader": "De ArduPilot-bootloader staat op de board. Nu zoeken naar de board om de firmware te installeren.",
       "failHelp": "Er is niets verloren: zet de board opnieuw in DFU-modus (houd BOOT ingedrukt bij het aansluiten) en druk op Installeren.",
-      "inavHelp": "INAV's eigen releasebuilds, één per boarddoel, van github.com/iNavFlight/inav. Het doel van de aangesloten board is ingevuld. Maak eerst een back-up van de instellingen in INAV Configurator (CLI: diff all): een nieuwe versie kan ze resetten.",
+      "inavHelp": "INAV's eigen releasebuilds, één per boarddoel, van github.com/iNavFlight/inav. Maak eerst een back-up van de instellingen in INAV Configurator (CLI: diff all): een nieuwe versie kan ze resetten.",
+      "inavHelpBoard": "INAV's eigen releasebuilds, één per boarddoel, van github.com/iNavFlight/inav. Het doel van de aangesloten board is ingevuld. Maak eerst een back-up van de instellingen in INAV Configurator (CLI: diff all): een nieuwe versie kan ze resetten.",
       "mspBoard": "Verbonden: {{fw}} {{version}}, doel {{target}}",
       "mspRestartHelp": "Herstart de board in DFU-modus via zijn verbinding, zodat je BOOT niet hoeft in te drukken. De verbinding eindigt; de board komt terug als DFU-apparaat.",
       "mspRestart": "Herstarten in DFU-modus",

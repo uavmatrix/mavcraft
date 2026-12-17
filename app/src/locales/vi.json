@@ -35,6 +35,8 @@
       "hud": "Bật/tắt HUD",
       "swap": "Đổi bản đồ và video",
       "fullscreen": "Bật/tắt toàn màn hình",
+      "popFullscreen": "Cửa sổ riêng: bật hoặc tắt toàn màn hình",
+      "popLeave": "Cửa sổ riêng: thoát toàn màn hình",
       "palette": "Bảng lệnh",
       "views": "Chuyển khung nhìn",
       "close": "Đóng ngăn kéo",
@@ -1603,7 +1605,9 @@
         "throttle": "Ga",
         "yaw": "Yaw",
         "mode": "Chế độ"
-      }
+      },
+      "px4NotCalibrated": "PX4 bỏ qua bộ điều khiển cho đến khi được hiệu chuẩn tại đây.",
+      "px4NoSticks": "PX4 bỏ qua bộ điều khiển cho đến khi ít nhất một cần có kênh. Hãy chọn bên dưới."
     },
     "motors": {
       "title": "Kiểm tra động cơ",
@@ -2906,6 +2910,7 @@
     "fw_armed": "Phương tiện đang arm. Hãy disarm trước khi cài firmware.",
     "armed": "Không thực hiện được khi phương tiện đã arm. Hãy disarm trước.",
     "view_only": "Chỉ xem: thiết bị này không thay đổi phương tiện. Hãy hỏi phi công.",
+    "drone_view_only": "Chỉ xem: chủ drone cho phép máy tính này xem, không điều khiển. Chủ có thể cấp toàn quyền trong UAVcast tại Trạm điều khiển mặt đất › Liên kết trực tiếp.",
     "not_armed": "Hãy arm phương tiện trước (trượt để arm), rồi cất cánh.",
     "waiting_for_position": "Chưa arm: phương tiện chưa có vị trí GPS nên sẽ từ chối nhiệm vụ. Hãy đợi cho đến khi ước lượng vị trí dùng GPS (trình mô phỏng cần khoảng 40 s sau khi khởi động).",
     "no_mission": "Chưa arm: phương tiện không có nhiệm vụ. Hãy ghi kế hoạch vào nó trong Kế hoạch trước.",
@@ -3311,6 +3316,8 @@
       "status": "Trạng thái",
       "saved": "Đã lưu",
       "failed": "Thất bại",
+      "empty": "Trống",
+      "emptyHelp": "Phương tiện liệt kê nhật ký này nhưng chưa có dữ liệu, nên không có gì để tải xuống.",
       "summary_one": "{{count}} nhật ký · {{size}}",
       "summary_other": "{{count}} nhật ký · {{size}}",
       "erase": "Xóa tất cả",
@@ -3706,7 +3713,8 @@
       "done": "Đã cài {{what}}. Bo mạch đã khởi động lại vào ArduPilot; kết nối với nó qua USB.",
       "doneBootloader": "Bootloader ArduPilot đã có trên bo mạch. Đang tìm nó để cài firmware.",
       "failHelp": "Không mất gì: đưa bo mạch vào chế độ DFU lần nữa (giữ BOOT khi cắm) và nhấn Cài đặt.",
-      "inavHelp": "Các bản phát hành chính thức của INAV, mỗi mục tiêu bo mạch một bản, từ github.com/iNavFlight/inav. Mục tiêu của bo mạch đang kết nối được điền sẵn. Hãy sao lưu cài đặt của nó trong INAV Configurator trước (CLI: diff all): phiên bản mới có thể đặt lại chúng.",
+      "inavHelp": "Các bản phát hành chính thức của INAV, mỗi mục tiêu bo mạch một bản, từ github.com/iNavFlight/inav. Hãy sao lưu cài đặt của nó trong INAV Configurator trước (CLI: diff all): phiên bản mới có thể đặt lại chúng.",
+      "inavHelpBoard": "Các bản phát hành chính thức của INAV, mỗi mục tiêu bo mạch một bản, từ github.com/iNavFlight/inav. Mục tiêu của bo mạch đang kết nối được điền sẵn. Hãy sao lưu cài đặt của nó trong INAV Configurator trước (CLI: diff all): phiên bản mới có thể đặt lại chúng.",
       "mspBoard": "Đã kết nối: {{fw}} {{version}}, mục tiêu {{target}}",
       "mspRestartHelp": "Khởi động lại bo mạch vào chế độ DFU qua kết nối của nó, nên bạn không cần giữ BOOT. Kết nối sẽ kết thúc; bo mạch quay lại như một thiết bị DFU.",
       "mspRestart": "Khởi động lại vào chế độ DFU",
