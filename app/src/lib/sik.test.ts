@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dbm, differing, emptyDraft, formatValue, groundOnBoth, HISTORY, linkFields, perRadioFields, plan, pushSample, serialBaud, shown, validKey, warnings, canFlash, type Radios, type Spec } from "./sik";
+import { dbm, defaultRadioPort, DEMO_PORT, differing, emptyDraft, formatValue, groundOnBoth, HISTORY, linkFields, perRadioFields, plan, pushSample, serialBaud, shown, validKey, warnings, canFlash, type Radios, type Spec } from "./sik";
 
 const base: Record<string, number> = { FORMAT: 25, SERIAL_SPEED: 57, AIR_SPEED: 64, NETID: 25, TXPOWER: 20, ECC: 0, MAVLINK: 1, OPPRESEND: 0, MIN_FREQ: 915000, MAX_FREQ: 928000, NUM_CHANNELS: 50, DUTY_CYCLE: 100, LBT_RSSI: 0, MANCHESTER: 0, RTSCTS: 0, MAX_WINDOW: 131 };
 const regs = (o: Record<string, number> = {}) => Object.entries({ ...base, ...o }).map(([name, value], index) => ({ bank: "S", index, name, value }));
@@ -106,5 +106,25 @@ describe("sik page logic", () => {
     expect(validKey("0011")).toBe(false);
     expect(canFlash(radio())).toBe(true);
     expect(canFlash({ ...radio(), board: 0x99 })).toBe(false);
+  });
+});
+
+describe("defaultRadioPort", () => {
+  const ports = ["/dev/ttyS0", "/dev/ttyUSB0"];
+  it("offers the demo radios in Demo mode, not the computer's first serial port", () => {
+    expect(defaultRadioPort("", ports, null, true)).toBe(DEMO_PORT);
+  });
+  it("keeps the port picked last time while it is there", () => {
+    expect(defaultRadioPort("/dev/ttyUSB0", ports, null, true)).toBe("/dev/ttyUSB0");
+    expect(defaultRadioPort(DEMO_PORT, ports, null, true)).toBe(DEMO_PORT);
+    expect(defaultRadioPort(DEMO_PORT, ports, null, false)).toBe("/dev/ttyS0");
+    expect(defaultRadioPort("/dev/ttyACM9", ports, null, false)).toBe("/dev/ttyS0");
+  });
+  it("prefers the vehicle link's port", () => {
+    expect(defaultRadioPort("", ports, "/dev/ttyUSB0", true)).toBe("/dev/ttyUSB0");
+    expect(defaultRadioPort("", ports, "/dev/ttyUSB0", false)).toBe("/dev/ttyUSB0");
+  });
+  it("is empty with no ports outside Demo mode", () => {
+    expect(defaultRadioPort("", [], null, false)).toBe("");
   });
 });
