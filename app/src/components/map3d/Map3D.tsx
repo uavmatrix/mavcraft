@@ -33,7 +33,7 @@ import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
-import { save3d, saved3d, viewKey } from "../../lib/flyMapView";
+import { save3d, saved3d, saveOnClose, viewKey } from "../../lib/flyMapView";
 
 /** A click on a vehicle or traffic icon on the 3D Fly map; true when used. */
 function pickThing(what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean): boolean {
@@ -243,6 +243,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       }
     };
     raf = requestAnimationFrame(loop);
+    const saveView = () => save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);
+    // The map window closing ends its page without this cleanup running.
+    const stopSaving = editable || !windowed ? null : saveOnClose(saveView);
     return () => {
       cancelAnimationFrame(raf);
       offMoveEnd?.();
@@ -254,7 +257,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       preview?.remove();
       // Kept only when the page is left; switching 3D off forgets it, so 3D
       // next opens where the 2D map is looking.
-      if (!editable) save3d(viewKey(windowed), useMap3d.getState().fly ? scene.saveView() : null);
+      stopSaving?.();
+      if (!editable) saveView();
       if (view3d.pick === pick3d) view3d.pick = null;
       scene.destroy();
       sceneRef.current = null;

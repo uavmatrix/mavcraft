@@ -1,4 +1,4 @@
-import { save2d, saved2d, viewKey } from "../lib/flyMapView";
+import { save2d, saved2d, saveOnClose, viewKey } from "../lib/flyMapView";
 import { limitZoom } from "./mapZoomLimit";
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
@@ -427,12 +427,16 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // Keep tiles filling the box when the log strip or a panel resizes it.
     const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     ro.observe(el.current!);
+    const saveView = () => {
+      const c = map.getCenter();
+      save2d(viewKey(windowed), { center: [c.lat, c.lng], zoom: map.getZoom(), follow: followRef.current, centered, fleetFitted: fleet?.fitted() ?? false });
+    };
+    // The map window closing ends its page without this cleanup running.
+    const stopSaving = editable || !windowed ? null : saveOnClose(saveView);
     return () => {
       cancelAnimationFrame(raf);
-      if (!editable) {
-        const c = map.getCenter();
-        save2d(viewKey(windowed), { center: [c.lat, c.lng], zoom: map.getZoom(), follow: followRef.current, centered, fleetFitted: fleet?.fitted() ?? false });
-      }
+      stopSaving?.();
+      if (!editable) saveView();
       geofence();
       airspace();
       ground?.();
