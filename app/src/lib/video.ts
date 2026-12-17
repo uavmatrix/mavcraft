@@ -523,15 +523,17 @@ async function focusDetached(url: string) {
   await w?.setFocus();
 }
 
-/** Whether `url`'s own window opened: waits up to `ms` for it to exist. False when opening it failed. */
-export async function videoWindowOpen(url: string, ms = 5000): Promise<boolean> {
+/**
+ * Whether `url`'s own window opened: waits until it exists (true) or opening it
+ * failed and it was taken off the list again (false). No time limit, so a
+ * window that is slow to come is still known about when it does.
+ */
+export async function videoWindowOpen(url: string): Promise<boolean> {
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const label = videoWindowLabel(url);
-  const end = Date.now() + ms;
   for (;;) {
     if (await WebviewWindow.getByLabel(label).catch(() => null)) return true;
-    // A window that failed to open is taken off the list again.
-    if (!useApp.getState().detached.includes(url) || Date.now() >= end) return false;
+    if (!useApp.getState().detached.includes(url)) return false;
     await new Promise((r) => setTimeout(r, 100));
   }
 }

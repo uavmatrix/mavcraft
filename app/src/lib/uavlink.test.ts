@@ -10,7 +10,7 @@ const videoMock = vi.hoisted(() => ({
 vi.mock("./video", () => videoMock);
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { forgetDrone, keepLinkCamPlace, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort, watchUavlinks } from "./uavlink";
+import { forgetDrone, keepLinkCamPlace, linkCamPending, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort, watchUavlinks } from "./uavlink";
 import { core, type UavLink } from "./core";
 
 const a = "a".repeat(64);
@@ -359,6 +359,8 @@ describe("direct link cameras after a restart", () => {
     tidyLinkVideo(useUavlink.getState().links);
     await flush();
     expect(videoMock.detachVideo).toHaveBeenCalledTimes(1);
+    // Nor does it hold the drone's other cameras back from showing.
+    expect(linkCamPending(fresh[0])).toBe(false);
     // The link comes back on other ports: tried there.
     const next = ["udp://127.0.0.1:59201", "udp://127.0.0.1:59202"];
     useUavlink.setState({ links: [granted(next)] });

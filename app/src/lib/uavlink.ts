@@ -250,13 +250,16 @@ const failedWindows = new Map<string, string>();
  * For a camera that turns up: whether it is a direct link camera that has yet
  * to go back where it was (lib/video.ts starts or shows new cameras, which would
  * take its place first): its drone has places still to restore (a window's
- * place stays noted until the window is open). Null when no open link known here has it: not a direct link
+ * place stays noted until the window is open; one that failed to open on this
+ * port holds nothing back). Null when no open link known here has it: not a direct link
  * camera, or one whose link this window hasn't heard about yet.
  */
 export function linkCamPending(url: string): boolean | null {
   const l = useUavlink.getState().links.find((k) => k.videoUrls.includes(url));
   if (!l) return null;
-  return useApp.getState().settings.linkVideoRestore.some((p) => p.id === l.id);
+  // A window that failed to open on this port isn't tried again here: it holds nothing back.
+  const failed = (p: LinkCamPlace) => p.place === "window" && failedWindows.get(`${p.id}#${p.n}`) === l.videoUrls[p.n];
+  return useApp.getState().settings.linkVideoRestore.some((p) => p.id === l.id && !failed(p));
 }
 
 /** How many places to bring back are kept. */
