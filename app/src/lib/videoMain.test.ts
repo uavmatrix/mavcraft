@@ -22,6 +22,7 @@ describe("three streams at once keep their own windows", () => {
       ],
       minimized: [],
       videoDismissed: [],
+      videoMaxStreams: 3,
     } as never);
     useApp.setState({ videoSources: [] } as never);
   });

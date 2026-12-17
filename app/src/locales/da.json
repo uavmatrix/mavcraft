@@ -2817,7 +2817,10 @@
       "unsupported": "Optagelsesenheder understøttes ikke på dette system",
       "format": "Optagelsesformat",
       "formatAuto": "Bedst op til 1080p30"
-    }
+    },
+    "dock": "Sæt i hovedvinduet",
+    "maxStreamsSetting": "Flest streams ad gangen",
+    "maxStreamsSettingHelp": "Videokort, der kan afspilles samtidig i hovedvinduet. Streams i egne vinduer tæller ikke med. Hver stream afkodes for sig, så en langsom computer kan have brug for færre."
   },
   "ftpErrors": {
     "nocard": "Autopiloten har intet SD-kort, eller den kunne ikke læse det. Sæt et FAT32-kort i og genstart autopiloten. Indbyggede mapper som @SYS virker stadig.",

@@ -2849,7 +2849,10 @@
       "unsupported": "Les périphériques de capture ne sont pas pris en charge sur ce système",
       "format": "Format de capture",
       "formatAuto": "Meilleur jusqu'à 1080p30"
-    }
+    },
+    "dock": "Mettre dans la fenêtre principale",
+    "maxStreamsSetting": "Flux simultanés au maximum",
+    "maxStreamsSettingHelp": "Cartes vidéo pouvant être lues ensemble dans la fenêtre principale. Les flux dans leur propre fenêtre ne comptent pas. Chaque flux est décodé séparément, un ordinateur lent peut donc en demander moins."
   },
   "ftpErrors": {
     "nocard": "Le pilote automatique n'a pas de carte SD, ou ne parvient pas à la lire. Insérez une carte FAT32 et redémarrez le pilote automatique. Les dossiers intégrés comme @SYS fonctionnent toujours.",

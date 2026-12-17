@@ -2818,7 +2818,10 @@
       "unsupported": "Kaappauslaitteita ei tueta tässä järjestelmässä",
       "format": "Kaappausmuoto",
       "formatAuto": "Paras, enintään 1080p30"
-    }
+    },
+    "dock": "Siirrä pääikkunaan",
+    "maxStreamsSetting": "Enintään striimejä kerralla",
+    "maxStreamsSettingHelp": "Videokortit, jotka voivat toistua yhtä aikaa pääikkunassa. Omissa ikkunoissaan olevia striimejä ei lasketa. Jokainen striimi puretaan erikseen, joten hidas tietokone voi tarvita vähemmän."
   },
   "ftpErrors": {
     "nocard": "Lentokontrollerissa ei ole SD-korttia tai sitä ei voitu lukea. Aseta FAT32-kortti ja käynnistä lentokontrolleri uudelleen. Sisäänrakennetut kansiot, kuten @SYS, toimivat yhä.",

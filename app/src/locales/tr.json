@@ -2818,7 +2818,10 @@
       "unsupported": "Bu sistemde yakalama cihazları desteklenmiyor",
       "format": "Yakalama biçimi",
       "formatAuto": "1080p30'a kadar en iyisi"
-    }
+    },
+    "dock": "Ana pencereye koy",
+    "maxStreamsSetting": "Aynı anda en fazla akış",
+    "maxStreamsSettingHelp": "Ana pencerede birlikte oynatılabilen video kartları. Kendi penceresindeki akışlar sayılmaz. Her akış ayrı çözüldüğünden yavaş bir bilgisayar daha azına ihtiyaç duyabilir."
   },
   "ftpErrors": {
     "nocard": "Otopilotta SD kart yok ya da okunamadı. FAT32 kart takın ve otopilotu yeniden başlatın. @SYS gibi yerleşik klasörler yine çalışır.",

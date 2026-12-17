@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Camera, CirclePlus, Loader2, Plus, Radar, Usb } from "lucide-react";
 import { useApp } from "../lib/store";
 import { SourceName } from "./SourceName";
-import { addVideoTile, availableCameras, detectVideo, findCaptureDevices, MAX_STREAMS, offeredCameras, openAddCamera, shownStreams } from "../lib/video";
+import { addVideoTile, availableCameras, detectVideo, findCaptureDevices, maxStreams, offeredCameras, openAddCamera, shownStreams } from "../lib/video";
 
 export function AddCameraMenu() {
   const { t } = useTranslation();
@@ -65,7 +65,7 @@ export function AddCameraMenu() {
 
   if (!at) return null;
   const cams = availableCameras();
-  const full = shownStreams().length >= MAX_STREAMS;
+  const full = shownStreams().length >= maxStreams();
   const add = (u: string) => {
     addVideoTile(u.trim());
     close();
@@ -84,7 +84,7 @@ export function AddCameraMenu() {
         <Camera size={13} className="text-primary" /> {t("video.addCamera")}
       </div>
       {full ? (
-        <p className="px-3 py-1 text-xs text-warn">{t("video.maxStreams", { n: MAX_STREAMS })}</p>
+        <p className="px-3 py-1 text-xs text-warn">{t("video.maxStreams", { n: maxStreams() })}</p>
       ) : (
         <>
           <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("video.sources")}</div>

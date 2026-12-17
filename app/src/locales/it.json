@@ -2849,7 +2849,10 @@
       "unsupported": "I dispositivi di acquisizione non sono supportati su questo sistema",
       "format": "Formato di acquisizione",
       "formatAuto": "Migliore fino a 1080p30"
-    }
+    },
+    "dock": "Metti nella finestra principale",
+    "maxStreamsSetting": "Massimo di stream insieme",
+    "maxStreamsSettingHelp": "Schede video che possono essere riprodotte insieme nella finestra principale. Gli stream in finestre proprie non contano. Ogni stream viene decodificato da solo, quindi un computer lento potrebbe averne bisogno di meno."
   },
   "ftpErrors": {
     "nocard": "L'autopilota non ha una scheda SD, o non riesce a leggerla. Inserisci una scheda FAT32 e riavvia l'autopilota. Le cartelle integrate come @SYS funzionano comunque.",

@@ -2012,10 +2012,11 @@ export function onCoreEvent(cb: (e: CoreEvent) => void): Promise<UnlistenFn> {
 }
 
 /** Start a video source; raw binary messages arrive on `onMessage`. `source`
- *  picks the sender to show when several push to a UDP stream's port. */
-export function videoStart(url: string, onMessage: (buf: ArrayBuffer) => void, source?: string | null) {
+ *  picks the sender to show when several push to a UDP stream's port. `max`
+ *  is the most streams at once (the setting); the core stops the oldest past it. */
+export function videoStart(url: string, onMessage: (buf: ArrayBuffer) => void, source?: string | null, max?: number) {
   const ch = new Channel<ArrayBuffer | number[]>();
   // Raw bodies normally arrive as ArrayBuffer; older IPC paths send a number array.
   ch.onmessage = (m) => onMessage(m instanceof ArrayBuffer ? m : new Uint8Array(m).buffer);
-  return invoke<number>("video_start", { url, channel: ch, source: source ?? null });
+  return invoke<number>("video_start", { url, channel: ch, source: source ?? null, max: max ?? null });
 }

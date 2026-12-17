@@ -2849,7 +2849,10 @@
       "unsupported": "Los dispositivos de captura no son compatibles con este sistema",
       "format": "Formato de captura",
       "formatAuto": "Mejor hasta 1080p30"
-    }
+    },
+    "dock": "Poner en la ventana principal",
+    "maxStreamsSetting": "Máximo de transmisiones a la vez",
+    "maxStreamsSettingHelp": "Tarjetas de vídeo que pueden reproducirse a la vez en la ventana principal. Las transmisiones en ventanas propias no cuentan. Cada una se decodifica por separado, así que un ordenador lento puede necesitar menos."
   },
   "ftpErrors": {
     "nocard": "El piloto automático no tiene tarjeta SD o no pudo leerla. Inserta una tarjeta FAT32 y reinicia el piloto automático. Las carpetas integradas, como @SYS, siguen funcionando.",

@@ -2805,7 +2805,10 @@
       "unsupported": "Hệ thống này không hỗ trợ thiết bị thu video",
       "format": "Định dạng thu",
       "formatAuto": "Tốt nhất tới 1080p30"
-    }
+    },
+    "dock": "Đưa vào cửa sổ chính",
+    "maxStreamsSetting": "Số luồng tối đa cùng lúc",
+    "maxStreamsSettingHelp": "Các thẻ video có thể phát cùng lúc trong cửa sổ chính. Luồng ở cửa sổ riêng không được tính. Mỗi luồng được giải mã riêng, nên máy tính chậm có thể cần ít hơn."
   },
   "ftpErrors": {
     "nocard": "Bộ điều khiển bay không có thẻ SD, hoặc không đọc được thẻ. Hãy lắp thẻ FAT32 và khởi động lại bộ điều khiển. Các thư mục tích hợp như @SYS vẫn hoạt động.",

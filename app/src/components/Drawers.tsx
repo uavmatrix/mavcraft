@@ -14,7 +14,7 @@ import { ResizeGrip } from "./ResizeGrip";
 import { Wordmark } from "./Wordmark";
 import { useDiag } from "../lib/diag";
 import { SourceName } from "./SourceName";
-import { ASPECTS, detectVideo, findCaptureDevices, setAspect, showVideo, stopVideo } from "../lib/video";
+import { ASPECTS, detectVideo, findCaptureDevices, maxStreams, setAspect, showVideo, STREAMS_CEILING, stopVideo } from "../lib/video";
 import { decoderSupport, hardwareDecoderName } from "../lib/videoSink";
 import { useBlocker } from "../lib/placement";
 import { drawerSide, useApp, type DrawerId, type DrawerSide } from "../lib/store";
@@ -521,6 +521,9 @@ function VideoDrawer() {
             {t("common.off")}
           </button>
         </div>
+      </Row>
+      <Row label={t("video.maxStreamsSetting")} help={t("video.maxStreamsSettingHelp")}>
+        <NumField value={maxStreams(s.settings)} digits={0} min={1} max={STREAMS_CEILING} width="w-16" onCommit={(v) => s.setSettings({ videoMaxStreams: Math.round(v) })} />
       </Row>
       <Row label={t("video.mainView")}>
         <div className="seg">

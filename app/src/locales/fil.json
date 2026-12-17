@@ -2818,7 +2818,10 @@
       "unsupported": "Hindi suportado ang mga capture device sa sistemang ito",
       "format": "Format ng capture",
       "formatAuto": "Pinakamahusay hanggang 1080p30"
-    }
+    },
+    "dock": "Ilagay sa pangunahing window",
+    "maxStreamsSetting": "Pinakamaraming stream nang sabay",
+    "maxStreamsSettingHelp": "Mga video card na puwedeng tumakbo nang sabay sa pangunahing window. Hindi binibilang ang mga stream na nasa sarili nilang window. Hiwalay na dine-decode ang bawat stream, kaya maaaring kailanganin ng mabagal na computer ang mas kaunti."
   },
   "ftpErrors": {
     "nocard": "Walang SD card ang autopilot, o hindi ito mabasa. Ipasok ang FAT32 card at i-reboot ang autopilot. Gumagana pa rin ang mga built-in folder tulad ng @SYS.",

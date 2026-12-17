@@ -2818,7 +2818,10 @@
       "unsupported": "Aufnahmegeräte werden auf diesem System nicht unterstützt",
       "format": "Aufnahmeformat",
       "formatAuto": "Bestes bis 1080p30"
-    }
+    },
+    "dock": "Ins Hauptfenster",
+    "maxStreamsSetting": "Höchstens gleichzeitige Streams",
+    "maxStreamsSettingHelp": "Videokarten, die gleichzeitig im Hauptfenster laufen können. Streams in eigenen Fenstern zählen nicht. Jeder Stream wird einzeln dekodiert, ein langsamer Computer braucht also eventuell weniger."
   },
   "ftpErrors": {
     "nocard": "Der Autopilot hat keine SD-Karte oder kann sie nicht lesen. Stecke eine FAT32-Karte ein und starte den Autopiloten neu. Eingebaute Ordner wie @SYS funktionieren weiterhin.",

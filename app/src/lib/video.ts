@@ -118,8 +118,16 @@ export function scheduleVideoDetect() {
 
 // ------------------------------------------------------------ several streams
 
-/** Most streams at once, main stream included (the core enforces it too). */
-export const MAX_STREAMS = 3;
+/** Default for the most streams at once in the main window (setting `videoMaxStreams`). Pop-out windows have no limit. */
+export const DEFAULT_MAX_STREAMS = 6;
+/** The highest the setting goes: each stream is its own decoder. */
+export const STREAMS_CEILING = 12;
+
+/** Most streams at once in the main window: the setting, kept within 1..STREAMS_CEILING. */
+export function maxStreams(settings: Pick<Settings, "videoMaxStreams"> = useApp.getState().settings): number {
+  const n = Math.round(Number(settings.videoMaxStreams));
+  return Number.isFinite(n) ? Math.min(STREAMS_CEILING, Math.max(1, n)) : DEFAULT_MAX_STREAMS;
+}
 
 /** Every stream URL on screen in this window: the main one, then the tiles. */
 export function shownStreams(): string[] {
@@ -127,13 +135,23 @@ export function shownStreams(): string[] {
   return [...(s.videoAutoStart && s.videoUrl ? [s.videoUrl] : []), ...s.videoTiles.map((v) => v.url)];
 }
 
-/** Show `url` as another stream tile, beside the main one. */
-export function addVideoTile(url: string) {
+/**
+ * Whether `url` fits in this window beside its other streams. A tile popped out
+ * to its own window keeps its place here (it comes back to it), so it still
+ * counts; streams opened straight into windows of their own don't: pop-out
+ * windows have no limit.
+ */
+export function roomForStream(url: string): boolean {
+  return shownStreams().filter((u) => u !== url).length < maxStreams();
+}
+
+/** Show `url` as another stream tile, beside the main one. False when it didn't fit. */
+export function addVideoTile(url: string): boolean {
   const s = useApp.getState();
   const shown = shownStreams();
-  if (shown.includes(url)) return s.toast("info", i18n.t("video.alreadyShown"));
-  if (!shown.length) return showVideo(url);
-  if (shown.length >= MAX_STREAMS) return s.toast("warn", i18n.t("video.maxStreams", { n: MAX_STREAMS }));
+  if (shown.includes(url)) return (s.toast("info", i18n.t("video.alreadyShown")), true);
+  if (!roomForStream(url)) return (s.toast("warn", i18n.t("video.maxStreams", { n: maxStreams() })), false);
+  if (!shown.length) return (showVideo(url), true);
   const recent = [url, ...s.settings.recentVideo.filter((u) => u !== url)].slice(0, 6);
   // Stack new tiles down the left side of the Fly view: the first free spot
   // under the HUD panel, or beside it once that column is full.
@@ -143,6 +161,7 @@ export function addVideoTile(url: string) {
     ? settle(`tile:${url}`, { x: 10, y: 10, w, h: (w * 9) / 16 + 24 }, VERTICAL)
     : { x: 12, y: 12 + n * (Math.round((w * 9) / 16) + 40) };
   s.setSettings({ videoTiles: [...s.settings.videoTiles, { url, x: Math.round(spot.x), y: Math.round(spot.y), w }], recentVideo: recent });
+  return true;
 }
 
 export function removeVideoTile(url: string) {
@@ -444,11 +463,23 @@ async function focusDetached(url: string) {
 
 /** Close a stream's own window, so it shows here again. */
 export async function attachVideo(url: string) {
-  const label = detachedWindows.get(url);
-  if (!label) return;
+  const label = detachedWindows.get(url) ?? videoWindowLabel(url);
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-  const w = await WebviewWindow.getByLabel(label);
+  const w = await WebviewWindow.getByLabel(label).catch(() => null);
   await w?.close();
+}
+
+/**
+ * Put a stream from its own window into the main window as a floating card,
+ * then close that window. A stream that already has its place here (the Fly
+ * panel's, or a tile that was popped out) just goes back to it.
+ * From a pop-out, the main window does it.
+ */
+export const dockVideo = mainOnly("dockVideo", dockVideoHere);
+
+async function dockVideoHere(url: string) {
+  if (!shownStreams().includes(url) && !addVideoTile(url)) return;
+  await attachVideo(url);
 }
 
 /** Show `next` where `url` shows now (the same device in another format, say). */
@@ -522,7 +553,7 @@ function showNewCameras(found: VideoSource[]) {
     if (seenSources.has(v.url) || v.kind === "capture") continue;
     seenSources.add(v.url);
     if (!s.settings.videoAutoStart || !s.settings.videoUrl) continue;
-    if (shownStreams().includes(v.url) || shownStreams().length >= MAX_STREAMS) continue;
+    if (shownStreams().includes(v.url) || !roomForStream(v.url)) continue;
     addVideoTile(v.url);
   }
 }
@@ -538,7 +569,7 @@ export function offeredCamera(): string | null {
  */
 export function offeredCameras(): string[] {
   const s = useApp.getState();
-  if (shownStreams().length >= MAX_STREAMS) return [];
+  if (shownStreams().length >= maxStreams()) return [];
   const shown = new Set(shownStreams());
   // Capture devices are the user's own to pick, not news from the vehicle.
   return s.videoSources.filter((v) => v.kind !== "capture" && !shown.has(v.url) && !s.videoDismissed.includes(v.url)).map((v) => v.url);
