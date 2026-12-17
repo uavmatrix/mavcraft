@@ -650,7 +650,8 @@
     },
     "noGpsAtOrigin": "Ingen GPS · ved EKF-origo",
     "ekfOrigin": "EKF-origo",
-    "ekfOriginTip": "EKF-origo · {{alt}} m over havets overflade"
+    "ekfOriginTip": "EKF-origo · {{alt}} m over havets overflade",
+    "tilesFailing": "Kortfliserne indlæses ikke. Tjek netværket, eller vælg et andet kort"
   },
   "messages": {
     "none": "Ingen beskeder",

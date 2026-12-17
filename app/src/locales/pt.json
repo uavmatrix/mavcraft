@@ -660,7 +660,8 @@
     },
     "noGpsAtOrigin": "Sem GPS · na origem do EKF",
     "ekfOrigin": "Origem do EKF",
-    "ekfOriginTip": "Origem do EKF · {{alt}} m acima do nível do mar"
+    "ekfOriginTip": "Origem do EKF · {{alt}} m acima do nível do mar",
+    "tilesFailing": "Os blocos do mapa não carregam. Verifique a rede ou escolha outro mapa"
   },
   "messages": {
     "none": "Nenhuma mensagem",

@@ -647,7 +647,8 @@
     },
     "noGpsAtOrigin": "无 GPS · 位于 EKF 原点",
     "ekfOrigin": "EKF 原点",
-    "ekfOriginTip": "EKF 原点 · 海拔 {{alt}} m"
+    "ekfOriginTip": "EKF 原点 · 海拔 {{alt}} m",
+    "tilesFailing": "地图瓦片无法加载。请检查网络或换用其他地图"
   },
   "messages": {
     "none": "暂无消息",

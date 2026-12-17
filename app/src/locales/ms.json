@@ -648,7 +648,8 @@
     },
     "noGpsAtOrigin": "Tiada GPS · di asal EKF",
     "ekfOrigin": "Asal EKF",
-    "ekfOriginTip": "Asal EKF · {{alt}} m di atas aras laut"
+    "ekfOriginTip": "Asal EKF · {{alt}} m di atas aras laut",
+    "tilesFailing": "Jubin peta tidak dimuatkan. Semak rangkaian atau pilih peta lain"
   },
   "messages": {
     "none": "Tiada mesej",

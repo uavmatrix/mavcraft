@@ -651,7 +651,8 @@
     },
     "noGpsAtOrigin": "Walang GPS · nasa EKF origin",
     "ekfOrigin": "EKF origin",
-    "ekfOriginTip": "EKF origin · {{alt}} m sa itaas ng dagat"
+    "ekfOriginTip": "EKF origin · {{alt}} m sa itaas ng dagat",
+    "tilesFailing": "Hindi naglo-load ang mga tile ng mapa. Suriin ang network o pumili ng ibang mapa"
   },
   "messages": {
     "none": "Walang mensahe",

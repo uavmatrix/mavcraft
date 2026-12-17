@@ -669,7 +669,8 @@
     },
     "noGpsAtOrigin": "Brak GPS · w początku EKF",
     "ekfOrigin": "Początek EKF",
-    "ekfOriginTip": "Początek EKF · {{alt}} m n.p.m."
+    "ekfOriginTip": "Początek EKF · {{alt}} m n.p.m.",
+    "tilesFailing": "Kafelki mapy się nie wczytują. Sprawdź sieć lub wybierz inną mapę"
   },
   "messages": {
     "none": "Brak wiadomości",
