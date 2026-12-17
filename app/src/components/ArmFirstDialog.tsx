@@ -10,8 +10,10 @@ import { useAutopilotChecks } from "../lib/autopilotChecks";
 import { useChecklist } from "../lib/preflight";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
+import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { NumField } from "./settings/NumField";
 
 /** At most this many arming check lines; the rest are counted. */
 const MAX_CHECKS = 6;
@@ -27,6 +29,8 @@ export function ArmFirstDialog() {
   const forActive = useArmFirst((a) => a.forActive);
   const fleetV = useFleet((f) => (ask ? f.vehicles.find((v) => v.sysid === ask.sysid) : undefined));
   const setSettings = useApp((s) => s.setSettings);
+  // The height is kept in metres and shown in the user's altitude unit.
+  const u = useUnits();
   // Start mission on the active vehicle: what ArduPilot would refuse once
   // armed (no position yet, no mission) holds the slide until it clears.
   const block = useApp((s) => (ask?.intent === "mission" && forActive ? (missionBlocks(s.t)[0] ?? null) : null));
@@ -78,20 +82,19 @@ export function ArmFirstDialog() {
         {ask.intent === "takeoff" && (
           <label className="flex items-center gap-2 px-4 pb-2 text-[12px]">
             {t("actions.takeoffAlt")}
-            <input
-              type="number"
-              className="input h-6 w-16 num text-end text-[12px]"
-              value={ask.alt}
-              min={1}
+            {/* Commits on Enter or blur, at least 1 m, like the Vehicle drawer's box. */}
+            <NumField
+              value={toDisplay("alt", ask.alt, u)}
+              digits={1}
+              min={+toDisplay("alt", 1, u).toFixed(1)}
               disabled={busy}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (!Number.isFinite(n) || n < 0) return;
+              unit={unitOf("alt", u)}
+              onCommit={(v) => {
+                const n = Math.max(1, fromDisplay("alt", v, u));
                 useArmFirst.setState({ ask: { ...ask, alt: n } });
                 setSettings({ takeoffAlt: n });
               }}
             />
-            <span className="text-[11px] text-dim">m</span>
           </label>
         )}
 
