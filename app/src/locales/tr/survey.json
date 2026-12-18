@@ -154,6 +154,7 @@
     "fromBattery": "Bu aracın bataryasından {{min}} dk kullan",
     "fromBatteryHelp": "Batarya parametrelerinden ve uçuşta öğrenilen (ya da Görev istatistiklerinde girilen) akımdan paket boyutu",
     "tooShort": "Bir batarya alana gidip dönemez ve tarama için zaman kalmaz. Daha fazla uçuş süresine izin verin veya yedeği azaltın.",
+    "noHome": "Önce ev konumunu ayarlayın: her uçuş orada başlar ve biter.",
     "flightN": "Uçuş {{n}} / {{total}}",
     "prev": "Önceki uçuş",
     "next": "Sonraki uçuş",

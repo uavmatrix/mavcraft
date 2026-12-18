@@ -154,6 +154,7 @@
     "fromBattery": "Käytä {{min}} min tämän ajoneuvon akusta",
     "fromBatteryHelp": "Akkupaketin koko akkuasetuksista ja lennon aikana opitusta virrasta (tai Tehtävän tilastoista syötetty)",
     "tooShort": "Yksi akku ei riitä alueelle ja takaisin niin, että mittaukselle jää aikaa. Salli pidempi lentoaika tai pienempi varaus.",
+    "noHome": "Aseta ensin koti: jokainen lento alkaa ja päättyy sinne.",
     "flightN": "Lento {{n}} / {{total}}",
     "prev": "Edellinen lento",
     "next": "Seuraava lento",

@@ -154,6 +154,7 @@
     "fromBattery": "Use {{min}} min from this vehicle's battery",
     "fromBatteryHelp": "Pack size from the battery parameters and the current learned in flight (or typed in Mission stats)",
     "tooShort": "One battery can't reach the area and back with time to survey. Allow more flight time, or less reserve.",
+    "noHome": "Set home first: every flight starts and ends there.",
     "flightN": "Flight {{n}} of {{total}}",
     "prev": "Previous flight",
     "next": "Next flight",

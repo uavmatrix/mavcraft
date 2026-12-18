@@ -45,19 +45,6 @@ export class FollowError extends Error {
   }
 }
 
-/** Seconds spent climbing and descending between the relative waypoints of `rows`, from `z0`. */
-export function verticalTime(rows: MissionItem[], z0: number, climb: number, sink: number): number {
-  let t = 0;
-  let z = z0;
-  for (const it of rows) {
-    if (!isWp(it)) continue;
-    const dz = it.z - z;
-    t += dz > 0 ? dz / Math.max(0.2, climb) : -dz / Math.max(0.2, sink);
-    z = it.z;
-  }
-  return t;
-}
-
 const R = 6371000;
 function dist(a: LatLon, b: LatLon): number {
   const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);

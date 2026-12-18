@@ -154,6 +154,7 @@
     "fromBattery": "Gamitin ang {{min}} min mula sa baterya ng sasakyang ito",
     "fromBatteryHelp": "Sukat ng pack mula sa mga parameter ng baterya at sa kasalukuyang natutunan habang lumilipad (o itinype sa Mission stats)",
     "tooShort": "Hindi kayang abutin ng isang baterya ang lugar at makabalik na may oras pang i-survey. Dagdagan ang oras ng flight, o bawasan ang reserba.",
+    "noHome": "Itakda muna ang home: dito nagsisimula at nagtatapos ang bawat flight.",
     "flightN": "Flight {{n}} ng {{total}}",
     "prev": "Nakaraang flight",
     "next": "Susunod na flight",

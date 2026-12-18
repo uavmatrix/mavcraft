@@ -154,6 +154,7 @@
     "fromBattery": "Usar {{min}} min da bateria deste veículo",
     "fromBatteryHelp": "Capacidade pelos parâmetros da bateria e pela corrente aprendida em voo (ou digitada nas Estatísticas da missão)",
     "tooShort": "Uma bateria não alcança a área e volta com tempo para o levantamento. Aumente o tempo de voo ou reduza a reserva.",
+    "noHome": "Defina primeiro a posição inicial: cada voo começa e termina aí.",
     "flightN": "Voo {{n}} de {{total}}",
     "prev": "Voo anterior",
     "next": "Próximo voo",

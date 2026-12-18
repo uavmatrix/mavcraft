@@ -284,6 +284,23 @@ describe("one flight per battery", () => {
     expect(planSurvey(far, { ...s, splitMinutes: 2 }, HOME, HOME).splitTooShort).toBe(true);
   });
 
+  it("needs a home to split, and times the whole mission (the rows around the survey too)", async () => {
+    const shape: SurveyShape = { kind: "grid", pts: rect(400, 300, 100, 100), center: HOME, radius: 5 };
+    const sp = S({ angle: 90, split: true, splitMinutes: 10, splitReserve: 0, takeoffReturn: true });
+    const none = planSurvey(shape, sp, null, null);
+    expect(planProblem(none)).toBe("noHome");
+    const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: HOME.lat, y: HOME.lon, z: 0 };
+    // Flights sized on their own still fit once timed as written, every one of them.
+    const n = placeSurvey([home], shape, sp, copter, null, []).plan.sorties!.length;
+    expect(n).toBeGreaterThan(1);
+    for (let k = 0; k < n; k++) await expect(followPlaced(placeSurvey([home], shape, sp, copter, null, [], k), sp, async () => 0)).resolves.toBeTruthy();
+    // A long hold before the survey replays in every flight: it no longer fits.
+    const hold: MissionItem = { ...home, seq: 1, command: 19, param1: 400, frame: 3, z: 30 };
+    const held = placeSurvey([home, hold], shape, sp, copter, null, [1]);
+    expect(held.plan.sorties?.length).toBeGreaterThan(1);
+    await expect(followPlaced(held, sp, async () => 0)).rejects.toMatchObject({ reason: "tooLong" });
+  });
+
   it("writes each flight as a mission of its own, with takeoff and return", () => {
     const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: HOME.lat, y: HOME.lon, z: 0 };
     const a = placeSurvey([home], shape, { ...s, takeoffReturn: true }, copter, null, [], 0);

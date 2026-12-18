@@ -154,6 +154,7 @@
     "fromBattery": "Använd {{min}} min från fordonets batteri",
     "fromBatteryHelp": "Batteristorlek från batteriparametrarna och strömmen som lärts in under flygning (eller angetts i Uppdragsstatistik)",
     "tooShort": "Ett batteri räcker inte för att nå området och återvända med tid för inspektion. Tillåt mer flygtid eller mindre reserv.",
+    "noHome": "Ange hem först: varje flygning startar och slutar där.",
     "flightN": "Flygning {{n}} av {{total}}",
     "prev": "Föregående flygning",
     "next": "Nästa flygning",

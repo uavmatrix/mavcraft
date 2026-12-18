@@ -154,6 +154,7 @@
     "fromBattery": "Guna {{min}} min daripada bateri kenderaan ini",
     "fromBatteryHelp": "Saiz pek daripada parameter bateri dan arus yang dipelajari semasa penerbangan (atau yang ditaip dalam Statistik misi)",
     "tooShort": "Satu bateri tidak dapat sampai ke kawasan dan kembali dengan masa untuk tinjauan. Benarkan lebih masa penerbangan, atau kurangkan rizab.",
+    "noHome": "Tetapkan home dahulu: setiap penerbangan bermula dan berakhir di situ.",
     "flightN": "Penerbangan {{n}} daripada {{total}}",
     "prev": "Penerbangan sebelumnya",
     "next": "Penerbangan seterusnya",

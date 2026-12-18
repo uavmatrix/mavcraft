@@ -154,6 +154,7 @@
     "fromBattery": "Użyj {{min}} min z baterii tego pojazdu",
     "fromBatteryHelp": "Pojemność z parametrów baterii i aktualny pobór wyuczony w locie (lub wpisany w Statystykach misji)",
     "tooShort": "Jedna bateria nie wystarczy, by dolecieć do obszaru i wrócić z czasem na przegląd. Zwiększ czas lotu lub zmniejsz rezerwę.",
+    "noHome": "Najpierw ustaw punkt startowy: każdy lot tam się zaczyna i kończy.",
     "flightN": "Lot {{n}} z {{total}}",
     "prev": "Poprzedni lot",
     "next": "Następny lot",

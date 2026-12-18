@@ -154,6 +154,7 @@
     "fromBattery": "Dùng {{min}} phút từ pin của thiết bị này",
     "fromBatteryHelp": "Dung lượng lấy từ thông số pin và dòng điện đo được khi bay (hoặc nhập trong Thống kê nhiệm vụ)",
     "tooShort": "Một pin không đủ để bay tới khu vực, khảo sát và quay về. Hãy cho phép thời gian bay dài hơn hoặc giảm phần dự trữ.",
+    "noHome": "Hãy đặt vị trí home trước: mọi chuyến bay đều bắt đầu và kết thúc ở đó.",
     "flightN": "Chuyến {{n}} / {{total}}",
     "prev": "Chuyến trước",
     "next": "Chuyến tiếp theo",

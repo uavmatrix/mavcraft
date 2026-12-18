@@ -154,6 +154,7 @@
     "fromBattery": "Gunakan {{min}} menit dari baterai wahana ini",
     "fromBatteryHelp": "Ukuran paket dari parameter baterai dan arus yang dipelajari saat terbang (atau diisi di Mission stats)",
     "tooShort": "Satu baterai tidak cukup untuk mencapai area dan kembali dengan waktu untuk survei. Tambah waktu terbang, atau kurangi cadangan.",
+    "noHome": "Atur home terlebih dahulu: setiap penerbangan dimulai dan berakhir di sana.",
     "flightN": "Penerbangan {{n}} dari {{total}}",
     "prev": "Penerbangan sebelumnya",
     "next": "Penerbangan berikutnya",

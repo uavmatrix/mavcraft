@@ -498,7 +498,9 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
                     {t("survey.split.fromBattery", { min: battery.toFixed(1) })}
                   </button>
                 )}
-                {plan.splitTooShort ? (
+                {plan.splitNoHome ? (
+                  <p className="text-bad">{t("survey.split.noHome")}</p>
+                ) : plan.splitTooShort ? (
                   <p className="text-bad">{t("survey.split.tooShort")}</p>
                 ) : so ? (
                   <div className="rounded-md border border-line bg-bg/60 px-2 py-1.5 space-y-1" data-testid="survey-flights">
@@ -583,6 +585,7 @@ function followError(e: unknown): string {
   if (e instanceof FollowError) return t(e.reason === "noHome" ? "survey.follow.noHome" : useApp.getState().settings.elevationProvider === "off" ? "survey.follow.off" : "survey.follow.noData");
   if (e === "blocked") return t("survey.areas.blocked");
   if (e === "tooShort") return t("survey.split.tooShort");
+  if (e === "noHome") return t("survey.split.noHome");
   return String((e as { detail?: string })?.detail ?? e);
 }
 

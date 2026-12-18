@@ -154,6 +154,7 @@
     "fromBattery": "Brug {{min}} min fra dette køretøjs batteri",
     "fromBatteryHelp": "Pakkestørrelse fra batteriparametrene og den aktuelle lærte strøm under flyvning (eller indtastet under Missionsstatistik)",
     "tooShort": "Ét batteri kan ikke nå området og tilbage med tid til kortlægning. Tillad mere flyvetid eller mindre reserve.",
+    "noHome": "Sæt hjem først: hver flyvning starter og slutter der.",
     "flightN": "Flyvning {{n}} af {{total}}",
     "prev": "Forrige flyvning",
     "next": "Næste flyvning",

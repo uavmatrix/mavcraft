@@ -154,6 +154,7 @@
     "fromBattery": "Použít {{min}} min z baterie tohoto vozidla",
     "fromBatteryHelp": "Kapacita podle parametrů baterie a aktuálně naučené hodnoty za letu (nebo zadané v Statistikách mise)",
     "tooShort": "Jedna baterie nedosáhne oblasti a zpět s časem na mapování. Povolte delší dobu letu nebo menší rezervu.",
+    "noHome": "Nejprve nastavte domovskou pozici: každý let tam začíná i končí.",
     "flightN": "Let {{n}} z {{total}}",
     "prev": "Předchozí let",
     "next": "Další let",

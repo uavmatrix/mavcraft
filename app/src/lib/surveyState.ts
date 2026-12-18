@@ -30,7 +30,8 @@ import {
   type SurveyVehicle,
 } from "./survey";
 import { homeItem, vehicleHome } from "./homeItem";
-import { FollowError, followTerrain, verticalTime, type Elevation, type FollowResult } from "./terrainFollow";
+import { FollowError, followTerrain, type Elevation, type FollowResult } from "./terrainFollow";
+import { DEFAULT_MODEL, missionStats } from "./missionStats";
 
 export const useSurveyPrefs = definePrefs<SurveySettings & { planFor: string }>("survey", { ...SURVEY_DEFAULTS, planFor: "ap-copter" });
 
@@ -298,23 +299,35 @@ export async function followPlaced(
   s: SurveySettings,
   elev: Elevation,
 ): Promise<{ mission: MissionItem[]; block: Block; follow: FollowResult | null }> {
-  if (!r.follow || !s.terrainFollow) return { mission: r.mission, block: r.block, follow: null };
   const count = (JSON.parse(r.block.rows) as unknown[]).length;
-  const f = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.datum, elev, { tolerance: s.followTolerance, step: s.followStep });
-  // A split flight was sized before the ground was known: add the climbs and descents over it and check it still fits.
+  const f = r.follow && s.terrainFollow ? await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.datum, elev, { tolerance: s.followTolerance, step: s.followStep }) : null;
+  const mission = f ? f.items : r.mission;
+  checkFlightTime(r, s, mission, count);
+  return { mission, block: f ? surveyBlock(f.items, r.block.start, f.count) : r.block, follow: f };
+}
+
+/**
+ * One flight per battery: the flights were sized on the survey alone, flat. The
+ * written mission also flies the rows before and after it (waypoints, holds)
+ * and, with terrain following, the climbs over the ground: time the whole
+ * mission and refuse it when that pushes the flight past the battery.
+ */
+function checkFlightTime(r: ReturnType<typeof placeSurvey>, s: SurveySettings, mission: MissionItem[], count: number) {
   const so = r.plan.sorties?.[r.sortie] ?? r.plan.single;
-  if (so) {
-    const rows = (z: MissionItem[], n: number) => z.slice(r.block.start, r.block.start + n);
-    const flat = verticalTime(rows(r.mission, count), 0, s.climbRate, s.sinkRate);
-    const hilly = verticalTime(rows(f.items, f.count), 0, s.climbRate, s.sinkRate);
-    const time = so.time + Math.max(0, hilly - flat);
-    if (time > splitBudget(s) + 1) {
-      const e = new FollowError("tooLong");
-      e.minutes = time / 60;
-      throw e;
-    }
+  if (!so) return;
+  const model = { ...DEFAULT_MODEL, cruise: r.plan.stats.speed, up: s.climbRate, down: s.sinkRate };
+  // The same flight on its own (home, the survey's rows, a return), as it was sized.
+  const rows = r.mission.slice(r.block.start, r.block.start + count);
+  const alone = renumber([r.mission[0], ...rows, ...(rows.some((it) => ENDS.has(it.command)) ? [] : [{ ...r.mission[0], command: CMD.NAV_RETURN_TO_LAUNCH, x: 0, y: 0, z: 0 }])]);
+  const all = missionStats(mission, model);
+  const own = missionStats(alone, model);
+  if (!all || !own) return;
+  const time = so.time + Math.max(0, all.time.total - own.time.total);
+  if (time > splitBudget(s) + 1) {
+    const e = new FollowError("tooLong");
+    e.minutes = time / 60;
+    throw e;
   }
-  return { mission: f.items, block: surveyBlock(f.items, r.block.start, f.count), follow: f };
 }
 
 /**

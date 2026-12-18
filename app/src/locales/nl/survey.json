@@ -154,6 +154,7 @@
     "fromBattery": "Gebruik {{min}} min van de accu van dit voertuig",
     "fromBatteryHelp": "Pakketgrootte uit de accuparameters en de tijdens de vlucht geleerde stroom (of ingevoerd in Missiestatistieken)",
     "tooShort": "Eén accu kan het gebied niet bereiken en terugkeren met tijd om te inspecteren. Geef meer vliegtijd of minder reserve.",
+    "noHome": "Stel eerst home in: elke vlucht begint en eindigt daar.",
     "flightN": "Vlucht {{n}} van {{total}}",
     "prev": "Vorige vlucht",
     "next": "Volgende vlucht",

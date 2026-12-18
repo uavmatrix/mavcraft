@@ -154,6 +154,7 @@
     "fromBattery": "{{min}} Min. aus dem Akku dieses Fahrzeugs nutzen",
     "fromBatteryHelp": "Packgröße aus den Akkuparametern und dem im Flug gelernten Strom (oder in den Missionsstatistiken eingegeben)",
     "tooShort": "Ein Akku reicht nicht für Hin- und Rückflug zum Gebiet mit Zeit zum Vermessen. Mehr Flugzeit oder weniger Reserve zulassen.",
+    "noHome": "Zuerst Home setzen: Jeder Flug startet und endet dort.",
     "flightN": "Flug {{n}} von {{total}}",
     "prev": "Vorheriger Flug",
     "next": "Nächster Flug",

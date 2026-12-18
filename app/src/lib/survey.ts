@@ -572,6 +572,8 @@ export interface SurveyPlan {
   sorties?: Sortie[];
   /** Split asked for, but one battery can't even reach the area and back. */
   splitTooShort?: boolean;
+  /** Split asked for, but there is no home (or start) to fly each flight from. */
+  splitNoHome?: boolean;
   /** Detour points from the end of the survey to home around no-fly zones (camera off); flown before the return. */
   back?: LatLon[];
   /** Where the vehicle goes after the survey (home, or the next waypoint); `back` leads there. */
@@ -586,9 +588,10 @@ export function followOn(s: SurveySettings, kind: SurveyKind, v: SurveyVehicle |
 }
 
 /** Why the survey can't be written: a way blocked by no-fly zones, or a battery too short to split it. */
-export function planProblem(plan: SurveyPlan): "blocked" | "tooShort" | null {
+export function planProblem(plan: SurveyPlan): "blocked" | "tooShort" | "noHome" | null {
   if (plan.stats.blocked) return "blocked";
   if (plan.splitTooShort) return "tooShort";
+  if (plan.splitNoHome) return "noHome";
   return null;
 }
 
@@ -674,6 +677,7 @@ export function planSurvey(shape: SurveyShape, s: SurveySettings, from: LatLon |
     back,
     exit: exit ?? undefined,
   };
+  if (s.split && !structure && passes.length && !base) plan.splitNoHome = true;
   if (s.split && !structure && passes.length && base) {
     const r = splitSorties(passes, s, speed, sp.trigger, base, from ?? base, exit, zones, margin, F);
     if (r.blocked) plan.stats.blocked = true;
