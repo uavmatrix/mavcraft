@@ -1,0 +1,9 @@
+{
+  "title": "Painikkeet",
+  "row": "Rivi",
+  "column": "Sarake",
+  "grid": "Ruudukko",
+  "cols": "Painikesarakkeet",
+  "colsN": "{{n}} saraketta",
+  "inGroup": "Painikkeet ryhmässä {{name}}"
+}

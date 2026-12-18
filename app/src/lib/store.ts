@@ -589,8 +589,10 @@ export interface GadgetCfg {
   locked?: boolean;
   /** Control panel ("buttons"): its action buttons, in order. */
   buttons?: ActionButton[];
-  /** Control panel: columns (absent: up to 3). */
+  /** Control panel: columns (absent: up to 3). Flight controls: columns when `flow` is "grid" (absent: 2). */
   cols?: number;
+  /** Flight controls: how its buttons are laid out (absent: "row"). */
+  flow?: "row" | "column" | "grid";
   /** Control panel and Flight controls: a small heading. */
   title?: string;
   /**

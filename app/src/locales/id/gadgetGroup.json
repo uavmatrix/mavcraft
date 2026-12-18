@@ -25,7 +25,8 @@
   "layouts": {
     "row": "Baris",
     "column": "Kolom",
-    "grid": "Kisi"
+    "grid": "Kisi",
+    "free": "Bebas"
   },
   "cols": "Kolom",
   "align": "Rata",
@@ -47,5 +48,16 @@
   "groupButton": "Grup…",
   "newWith": "Grup baru dengan gadget ini",
   "addTo": "Pindahkan ke {{name}}",
-  "leave": "Keluarkan dari grup"
+  "leave": "Keluarkan dari grup",
+  "tag": "Grup",
+  "menuHead": "Grup: {{name}}",
+  "look": "Tampilan kartu",
+  "fit": "Sesuaikan kartu dengan gadget",
+  "resize": "Seret untuk memperbesar kartu. Klik dua kali untuk menyesuaikannya dengan gadget",
+  "popOut": "Keluarkan grup ke jendelanya sendiri",
+  "backToFly": "Kembali ke tampilan Terbang",
+  "freeHint": "Seret setiap gadget melalui bilah abu-abunya ke mana saja di dalam grup. Tepi akan menempel ke gadget lain; tahan Alt untuk menempatkannya secara bebas.",
+  "oneHint": "Tata letak mengatur gadget dalam grup ini, jadi dengan satu gadget tidak ada yang bergerak. Tambahkan gadget lain, atau pilih Bebas.",
+  "dragFree": "Seret untuk menempatkannya di mana saja dalam grup, atau keluarkan dari grup untuk menghapusnya",
+  "gadgetSettings": "Pengaturan gadget"
 }

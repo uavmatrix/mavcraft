@@ -25,7 +25,8 @@
   "layouts": {
     "row": "Baris",
     "column": "Lajur",
-    "grid": "Grid"
+    "grid": "Grid",
+    "free": "Bebas"
   },
   "cols": "Lajur",
   "align": "Jajar",
@@ -47,5 +48,16 @@
   "groupButton": "Kumpulkan…",
   "newWith": "Kumpulan baharu dengan gajet ini",
   "addTo": "Alih ke {{name}}",
-  "leave": "Keluarkan daripada kumpulan"
+  "leave": "Keluarkan daripada kumpulan",
+  "tag": "Kumpulan",
+  "menuHead": "Kumpulan: {{name}}",
+  "look": "Rupa kad",
+  "fit": "Muatkan kad kepada gajet",
+  "resize": "Seret untuk membesarkan kad. Klik dua kali untuk memuatkannya kepada gajet",
+  "popOut": "Keluarkan kumpulan ke tetingkap sendiri",
+  "backToFly": "Kembali ke paparan Terbang",
+  "freeHint": "Seret setiap gajet melalui bar kelabunya ke mana-mana dalam kumpulan. Tepi akan melekat pada gajet lain; tahan Alt untuk meletakkannya secara bebas.",
+  "oneHint": "Susun atur menyusun gajet dalam kumpulan ini, jadi dengan satu gajet tiada apa yang bergerak. Tambah gajet lain, atau pilih Bebas.",
+  "dragFree": "Seret untuk meletakkannya di mana-mana dalam kumpulan, atau keluar daripada kumpulan untuk mengeluarkannya",
+  "gadgetSettings": "Tetapan gajet"
 }

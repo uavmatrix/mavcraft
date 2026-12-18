@@ -1,0 +1,9 @@
+{
+  "title": "Przyciski",
+  "row": "Wiersz",
+  "column": "Kolumna",
+  "grid": "Siatka",
+  "cols": "Kolumny przycisków",
+  "colsN": "{{n}} kolumn",
+  "inGroup": "Przyciski w: {{name}}"
+}

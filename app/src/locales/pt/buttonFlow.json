@@ -1,0 +1,9 @@
+{
+  "title": "Botões",
+  "row": "Linha",
+  "column": "Coluna",
+  "grid": "Grade",
+  "cols": "Colunas de botões",
+  "colsN": "{{n}} colunas",
+  "inGroup": "Botões em {{name}}"
+}

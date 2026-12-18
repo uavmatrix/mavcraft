@@ -27,7 +27,8 @@
   "layouts": {
     "row": "Række",
     "column": "Kolonne",
-    "grid": "Gitter"
+    "grid": "Gitter",
+    "free": "Fri"
   },
   "cols": "Kolonner",
   "align": "Justering",
@@ -49,5 +50,16 @@
   "groupButton": "Gruppe…",
   "newWith": "Ny gruppe med denne gadget",
   "addTo": "Flyt til {{name}}",
-  "leave": "Fjern fra gruppen"
+  "leave": "Fjern fra gruppen",
+  "tag": "Gruppe",
+  "menuHead": "Gruppe: {{name}}",
+  "look": "Kortudseende",
+  "fit": "Tilpas kort til gadgets",
+  "resize": "Træk for at gøre kortet større. Dobbeltklik for at tilpasse det til gadgets",
+  "popOut": "Skub gruppen ud i eget vindue",
+  "backToFly": "Tilbage til flyvevisningen",
+  "freeHint": "Træk hver gadget i dens grå bjælke hvorsomhelst i gruppen. Kanter fastgør sig til de andre gadgets; hold Alt nede for at placere den frit.",
+  "oneHint": "Layoutet arrangerer gadgets i denne gruppe, så med én gadget flytter intet sig. Tilføj en anden gadget, eller vælg Fri.",
+  "dragFree": "Træk for at placere den hvorsomhelst i gruppen, eller ud af gruppen for at fjerne den",
+  "gadgetSettings": "Gadgetindstillinger"
 }

@@ -6,22 +6,25 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Boxes, ChevronDown, ChevronRight, GripHorizontal, Lock, LockOpen, LogOut, Plus, Settings2, Trash2, Ungroup, X } from "lucide-react";
+import { ArrowDownToLine, Boxes, ChevronDown, ChevronRight, ExternalLink, GripHorizontal, Lock, LockOpen, LogOut, Maximize2, Palette, Plus, Settings2, Trash2, Ungroup, X } from "lucide-react";
 import { useApp, type GadgetCfg } from "../lib/store";
-import { BOARD } from "../lib/gadgetBoard";
+import { BOARD, groupBackToFly, popOutGroup } from "../lib/gadgetBoard";
 import { ORDER, VERTICAL, placementBounds, settle, useFloating } from "../lib/placement";
 import { fieldLabel } from "../lib/fields";
-import { boxStyle } from "../lib/gadgetLook";
+import { boxStyle, cleanLook, type GadgetLook } from "../lib/gadgetLook";
 import {
   GROUP_GAPS,
   GROUP_PAD,
   OPEN_ADD_GADGET,
   addToGroup,
   createGroup,
+  freeLayout,
   groupOf,
   joinNextGadget,
+  membersOf,
   removeFromGroup,
   removeGroupAndGadgets,
+  type Spot,
   ungroup,
   updateGroup,
   useGroupDrop,
@@ -32,9 +35,15 @@ import {
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
 import { TitleAbove, TitleFields, TitleInRow } from "./GroupTitle";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
-import { useAnchoredPos } from "./GadgetLookPanel";
+import { check, slider, useAnchoredPos } from "./GadgetLookPanel";
+import { FlowFields } from "./FlightGadget";
 
 const EMPTY = { w: 200, h: 64 };
+
+function patchGadget(id: string, p: Partial<GadgetCfg>) {
+  const s = useApp.getState();
+  s.setSettings({ gadgets: s.settings.gadgets.map((g) => (g.id === id ? { ...g, ...p } : g)) });
+}
 
 /** What a gadget is called in lists: its title, its kind, or the value it shows. */
 export function gadgetName(t: TFunction, g: GadgetCfg) {
@@ -77,6 +86,9 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
   const [settings, setSettings] = useState(false);
   const [adding, setAdding] = useState(false);
   const over = useGroupDrop((s) => s.over === gr.id);
+  // The group's own bar is hovered: its whole box lights up, so it reads as the group's (not a gadget's).
+  const [hot, setHot] = useState(false);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const spot = useFloating(`group:${gr.id}`, box, { at: gr, order: ORDER.gadget, off: !!BOARD });
   const r = drag ?? (spot ? { x: spot.x, y: spot.y } : gr);
 
@@ -116,6 +128,12 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     window.addEventListener("pointerup", up);
   };
 
+  /** The whole group, laid out as it is, to the gadget board window. */
+  const popOut = () => {
+    const el = box.current;
+    void popOutGroup(gr.id, { w: el?.offsetWidth ?? 300, h: el?.offsetHeight ?? 120 });
+  };
+
   /** Break up the group, leaving every gadget where it is on screen. */
   const breakUp = () => {
     const parent = (box.current?.offsetParent as HTMLElement | null)?.getBoundingClientRect() ?? { left: 0, top: 0 };
@@ -136,6 +154,35 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
   };
 
   const pad = gr.collapsed ? 0 : frame || empty ? GROUP_PAD : 0;
+  // Free layout: each gadget where it was put. A size set by the corner is the least the content takes.
+  const free = layout === "free" ? freeLayout(members, gr.spots, gap) : null;
+  const minW = size?.w ?? gr.w ?? 0;
+  const minH = size?.h ?? gr.h ?? 0;
+  // In a card made wider than its gadgets, a row lines them up along it as the line-up says.
+  const justify = gr.align === "center" ? "center" : gr.align === "end" ? "flex-end" : undefined;
+
+  /** Drag the corner: the card's least content size (it still grows to fit its gadgets). */
+  const startSize = (e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (gr.locked || e.button !== 0 || !inner.current) return;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const s0 = { w: inner.current.offsetWidth, h: inner.current.offsetHeight };
+    let cur = s0;
+    const move = (ev: PointerEvent) => {
+      cur = { w: Math.max(40, Math.round(s0.w + ev.clientX - x0)), h: Math.max(30, Math.round(s0.h + ev.clientY - y0)) };
+      setSize(cur);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setSize(null);
+      updateGroup(gr.id, { w: cur.w, h: cur.h });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   // The band title fills the row's height: measured from the gadgets beside it.
   const inner = useRef<HTMLDivElement>(null);
   const [rowH, setRowH] = useState(0);
@@ -186,13 +233,24 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
         {t("gadgetGroup.emptyHint")}
       </span>
     </button>
+  ) : layout === "free" ? (
+    <div ref={inner} data-group-content className="relative" style={{ width: Math.max(free!.w, minW), height: Math.max(free!.h, minH) }}>
+      {members.map((m) => (
+        <div key={m.id} className="absolute" style={{ left: free!.at[m.id].x, top: free!.at[m.id].y }}>
+          {render(m)}
+        </div>
+      ))}
+    </div>
   ) : (
     <div
       ref={inner}
+      data-group-content
       className={layout === "grid" ? "grid" : "flex"}
       style={{
         gap,
-        ...(layout === "grid" ? { gridTemplateColumns: `repeat(${Math.max(1, Math.min(gr.cols ?? 2, members.length))}, max-content)`, alignItems: gr.align ?? "start" } : { flexDirection: layout === "column" ? "column" : "row", alignItems: gr.align ?? "start" }),
+        minWidth: minW || undefined,
+        minHeight: minH || undefined,
+        ...(layout === "grid" ? { gridTemplateColumns: `repeat(${Math.max(1, Math.min(gr.cols ?? 2, members.length))}, max-content)`, alignItems: gr.align ?? "start", justifyContent: justify } : { flexDirection: layout === "column" ? "column" : "row", alignItems: gr.align ?? "start", justifyContent: layout === "row" ? justify : undefined }),
       }}
     >
       {members.map(render)}
@@ -211,22 +269,30 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     >
       {title && !gr.collapsed && <TitleAbove cfg={gr} onRename={rename} />}
       <div
-        className={`relative rounded-xl border ${frame ? "border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)]" : "border-transparent"} ${over ? "ring-2 ring-primary/80" : ""}`}
-        style={frame ? boxStyle(undefined) : undefined}
+        className={`relative rounded-xl border ${frame ? "border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)]" : "border-transparent"} ${over ? "ring-2 ring-primary/80" : hot ? "ring-2 ring-primary/60 ring-offset-2 ring-offset-transparent" : ""}`}
+        style={frame ? boxStyle(gr.look) : undefined}
       >
         <div className={`flex ${side ? "flex-row items-stretch" : "flex-col"}`} style={{ padding: pad, gap: titleNode ? 0 : titleTop ? 4 : 0 }}>
           {!gr.collapsed && (titleNode ?? titleTop)}
           {content}
         </div>
       </div>
-      {/* hover chrome on the bottom edge (gadgets keep theirs on top): move, settings, add, collapse, ungroup */}
+      {/* The group's bar, on the bottom edge (a gadget's own bar is on its top edge, grey and unlabelled):
+          labelled "Group" in the accent colour, and the whole group lights up while it is hovered. */}
       <div
-        className={`absolute start-1/2 -translate-x-1/2 -bottom-2.5 z-2 h-5 px-2 rounded-full bg-raised border border-primary/50 text-dim flex items-center gap-1.5 opacity-0 group-hover/grp:opacity-100 focus-within:opacity-100 transition-opacity touch-none ${gr.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
+        className={`absolute start-1/2 -translate-x-1/2 -bottom-3 z-2 h-6 ps-1 pe-2 rounded-full bg-[color-mix(in_oklch,var(--primary)_22%,var(--raised))] border border-primary text-fg flex items-center gap-1.5 opacity-0 group-hover/grp:opacity-100 focus-within:opacity-100 transition-opacity touch-none whitespace-nowrap shadow-[0_4px_12px_rgba(0,0,0,.4)] ${gr.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={startMove}
+        onPointerEnter={() => setHot(true)}
+        onPointerLeave={() => setHot(false)}
         title={gr.locked ? t("gadgetGroup.locked") : t("gadgetGroup.drag")}
+        data-group-bar
       >
-        {gr.locked ? <Lock size={10} /> : <GripHorizontal size={12} />}
-        <Boxes size={11} className="text-primary" />
+        <span className="inline-flex items-center gap-1 h-4 px-1.5 rounded-full bg-primary text-[color:var(--bg)] text-[9.5px] font-bold uppercase tracking-wider">
+          <Boxes size={10} />
+          {t("gadgetGroup.tag")}
+        </span>
+        {gr.locked ? <Lock size={10} className="text-dim" /> : <GripHorizontal size={12} className="text-dim" />}
+        {title && <span className="max-w-[90px] truncate text-[10.5px] font-semibold">{title}</span>}
         <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => setSettings(!settings)} title={t("gadgetGroup.settings")}>
           <Settings2 size={11} />
         </button>
@@ -234,16 +300,42 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
           <Plus size={12} />
         </button>
         {!gr.collapsed && collapseBtn}
+        {BOARD ? (
+          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => groupBackToFly(gr.id)} title={t("gadgetGroup.backToFly")}>
+            <ArrowDownToLine size={11} />
+          </button>
+        ) : (
+          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={popOut} title={t("gadgetGroup.popOut")}>
+            <ExternalLink size={11} />
+          </button>
+        )}
         <button className="hover:text-bad" onPointerDown={(e) => e.stopPropagation()} onClick={breakUp} title={t("gadgetGroup.ungroup")}>
           <X size={12} />
         </button>
       </div>
+      {!gr.locked && !gr.collapsed && !empty && (
+        <div
+          className="absolute end-0 bottom-0 z-2 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover/grp:opacity-100 touch-none"
+          style={{ background: "linear-gradient(135deg, transparent 50%, var(--primary) 50%, var(--primary) 60%, transparent 60%, transparent 72%, var(--primary) 72%, var(--primary) 82%, transparent 82%)" }}
+          onPointerDown={startSize}
+          data-group-resize
+          onDoubleClick={() => updateGroup(gr.id, { w: undefined, h: undefined })}
+          title={t("gadgetGroup.resize")}
+        />
+      )}
       {settings && <GroupSettings gr={gr} anchor={box} onClose={() => setSettings(false)} />}
       {adding && <GroupAdd gr={gr} anchor={box} onClose={() => setAdding(false)} />}
       {menu && (
         <MenuBox at={menu} label={t("gadgetGroup.menu")} onClose={() => setMenu(null)} returnFocus={() => box.current?.focus()}>
+          <div className="px-3 pt-1 pb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+            <Boxes size={11} />
+            <span className="truncate">{t("gadgetGroup.menuHead", { name: title || t("gadgetGroup.untitled") })}</span>
+          </div>
           <Item icon={Settings2} onClick={() => (setMenu(null), setSettings(true))}>
             {t("gadgetGroup.settings")}
+          </Item>
+          <Item icon={Palette} onClick={() => (setMenu(null), setSettings(true))}>
+            {t("gadgetGroup.look")}
           </Item>
           <Item icon={Plus} onClick={() => (setMenu(null), setAdding(true))}>
             {t("gadgetGroup.add")}
@@ -254,6 +346,20 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
           <Item icon={gr.locked ? LockOpen : Lock} onClick={() => (setMenu(null), updateGroup(gr.id, { locked: !gr.locked || undefined }))}>
             {gr.locked ? t("gadgetGroup.unlock") : t("gadgetGroup.lock")}
           </Item>
+          {(gr.w || gr.h) && (
+            <Item icon={Maximize2} onClick={() => (setMenu(null), updateGroup(gr.id, { w: undefined, h: undefined }))}>
+              {t("gadgetGroup.fit")}
+            </Item>
+          )}
+          {BOARD ? (
+            <Item icon={ArrowDownToLine} onClick={() => (setMenu(null), groupBackToFly(gr.id))}>
+              {t("gadgetGroup.backToFly")}
+            </Item>
+          ) : (
+            <Item icon={ExternalLink} disabled={empty} onClick={() => (setMenu(null), popOut())}>
+              {t("gadgetGroup.popOut")}
+            </Item>
+          )}
           <Sep />
           <Item icon={Ungroup} onClick={() => (setMenu(null), breakUp())}>
             {t("gadgetGroup.ungroup")}
@@ -329,6 +435,25 @@ function GroupSettings({ gr, anchor, onClose }: { gr: GadgetGroup; anchor: React
   const { t } = useTranslation();
   const set = (p: Partial<GadgetGroup>) => updateGroup(gr.id, p);
   const layout = gr.layout ?? "row";
+  const gadgets = useApp((s) => s.settings.gadgets);
+  const members = membersOf(gr, gadgets);
+  const flights = members.filter((g) => g.kind === "flight");
+  const look = gr.look ?? {};
+  const saveLook = (p: Partial<GadgetLook>) => set({ look: cleanLook({ ...look, ...p }) });
+  /** To Free: every gadget keeps the spot it has now, so nothing jumps. */
+  const pickLayout = (v: GroupLayout) => {
+    if (v !== "free") return set({ layout: v });
+    const el = document.querySelector(`[data-gadget-group="${gr.id}"] [data-group-content]`);
+    const r0 = el?.getBoundingClientRect();
+    const spots: Record<string, Spot> = {};
+    if (el && r0)
+      el.querySelectorAll<HTMLElement>("[data-gadget-id]").forEach((m) => {
+        if (m.closest("[data-gadget-group]") !== el.closest("[data-gadget-group]")) return;
+        const r = m.getBoundingClientRect();
+        spots[m.dataset.gadgetId!] = { x: Math.round(r.left - r0.left), y: Math.round(r.top - r0.top) };
+      });
+    set({ layout: "free", spots });
+  };
   return (
     <Panel anchor={anchor} deps={[gr.x, gr.y, layout]} width={270} onClose={onClose}>
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadgetGroup.settings")}</div>
@@ -337,22 +462,56 @@ function GroupSettings({ gr, anchor, onClose }: { gr: GadgetGroup; anchor: React
       <Seg<GroupLayout>
         label={t("gadgetGroup.layout")}
         value={layout}
-        options={(["row", "column", "grid"] as GroupLayout[]).map((v) => ({ v, label: t(`gadgetGroup.layouts.${v}`) }))}
-        onChange={(v) => set({ layout: v })}
+        options={(["row", "column", "grid", "free"] as GroupLayout[]).map((v) => ({ v, label: t(`gadgetGroup.layouts.${v}`) }))}
+        onChange={pickLayout}
       />
+      {layout === "free" ? (
+        <div className="text-[11px] text-dim" data-group-hint="free">
+          {t("gadgetGroup.freeHint")}
+        </div>
+      ) : (
+        members.length < 2 && (
+          <div className="text-[11px] text-dim" data-group-hint="one">
+            {t("gadgetGroup.oneHint")}
+          </div>
+        )
+      )}
       {layout === "grid" && (
         <Seg<number> label={t("gadgetGroup.cols")} value={gr.cols ?? 2} options={[2, 3, 4, 5, 6].map((v) => ({ v, label: String(v) }))} onChange={(v) => set({ cols: v })} />
       )}
-      <Seg<GroupAlign>
-        label={t("gadgetGroup.align")}
-        value={gr.align ?? "start"}
-        options={(["start", "center", "end"] as GroupAlign[]).map((v) => ({ v, label: t(`gadgetGroup.aligns.${layout === "column" ? "col" : "row"}.${v}`) }))}
-        onChange={(v) => set({ align: v })}
-      />
+      {layout !== "free" && (
+        <Seg<GroupAlign>
+          label={t("gadgetGroup.align")}
+          value={gr.align ?? "start"}
+          options={(["start", "center", "end"] as GroupAlign[]).map((v) => ({ v, label: t(`gadgetGroup.aligns.${layout === "column" ? "col" : "row"}.${v}`) }))}
+          onChange={(v) => set({ align: v })}
+        />
+      )}
       <Seg<number> label={t("gadgetGroup.gap")} value={gr.gap ?? 6} options={GROUP_GAPS.map((v) => ({ v, label: `${v}` }))} onChange={(v) => set({ gap: v })} />
+      {flights.map((g) => (
+        <FlowFields key={g.id} g={g} update={(p) => patchGadget(g.id, p)} label={t("buttonFlow.inGroup", { name: gadgetName(t, g) })} />
+      ))}
+      <div className="h-px bg-line" />
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadgetGroup.look")}</div>
       <Toggle label={t("gadgetGroup.frame")} on={gr.frame ?? true} onChange={(v) => set({ frame: v ? undefined : false })} />
+      {(gr.frame ?? true) && (
+        <div className="grid gap-0.5" data-group-look>
+          {slider(t, look, saveLook, "bg", t("gadgetLook.opacity"), "%")}
+          <div className="flex flex-wrap gap-x-3">
+            {check(t, look, saveLook, "blur", t("gadgetLook.blur"))}
+            {check(t, look, saveLook, "border", t("gadgetLook.border"))}
+            {check(t, look, saveLook, "shadow", t("gadgetLook.shadow"))}
+          </div>
+        </div>
+      )}
       <Toggle label={t("gadgetGroup.seamless")} on={!!gr.seamless} onChange={(v) => set({ seamless: v || undefined })} />
       <Toggle label={t("gadgetGroup.lockAll")} on={!!gr.locked} onChange={(v) => set({ locked: v || undefined })} />
+      {(gr.w || gr.h) && (
+        <button className="btn h-6" onClick={() => set({ w: undefined, h: undefined })}>
+          <Maximize2 size={11} />
+          {t("gadgetGroup.fit")}
+        </button>
+      )}
       <button className="btn h-6" onClick={onClose}>
         {t("common.close")}
       </button>

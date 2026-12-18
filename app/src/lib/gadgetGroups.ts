@@ -5,8 +5,10 @@
 import { create } from "zustand";
 import { useApp, type GadgetCfg } from "./store";
 import type { TitleStyle } from "./groupTitle";
+import { cleanLook, type GadgetLook } from "./gadgetLook";
 
-export type GroupLayout = "row" | "column" | "grid";
+export type GroupLayout = "row" | "column" | "grid" | "free";
+export type Spot = { x: number; y: number };
 export type GroupAlign = "start" | "center" | "end";
 
 export interface GadgetGroup {
@@ -21,8 +23,10 @@ export interface GadgetGroup {
   titleStyle?: TitleStyle;
   /** Accent colour key from lib/gadgetLook ACCENTS. */
   titleColor?: string;
-  /** Side by side (default), stacked, or a grid of `cols` columns. */
+  /** Side by side (default), stacked, a grid of `cols` columns, or free (each where it was put: `spots`). */
   layout?: GroupLayout;
+  /** Free layout: each gadget's top-left inside the group, px. A gadget without one goes below the rest. */
+  spots?: Record<string, Spot>;
   cols?: number;
   /** Space between gadgets, px (default 6). */
   gap?: number;
@@ -35,6 +39,13 @@ export interface GadgetGroup {
   /** Only the title shows. */
   collapsed?: boolean;
   locked?: boolean;
+  /** The card's look (background opacity, blur, border, shadow), as a gadget's Appearance. */
+  look?: GadgetLook;
+  /** Smallest size of the card's content, px (set by dragging its corner); it still grows to fit. */
+  w?: number;
+  h?: number;
+  /** Popped out to the gadget board: where it was on the Fly view, to go back to. */
+  home?: Spot;
 }
 
 export const GROUP_GAPS = [0, 4, 6, 10, 16];
@@ -80,12 +91,101 @@ export function addToGroup(groupId: string, gadgetId: string, index?: number) {
   );
 }
 
+/**
+ * Free layout: where each gadget sits inside the group, and the room they
+ * take. A gadget with no spot yet goes at the left, below all the others.
+ */
+export function freeLayout(members: { id: string; w: number; h: number }[], spots: Record<string, Spot> | undefined, gap: number) {
+  const at: Record<string, Spot> = {};
+  let bottom = 0;
+  for (const m of members) {
+    const p = spots?.[m.id];
+    if (p) (at[m.id] = p), (bottom = Math.max(bottom, p.y + m.h));
+  }
+  for (const m of members) {
+    if (at[m.id]) continue;
+    at[m.id] = { x: 0, y: bottom ? bottom + gap : 0 };
+    bottom = at[m.id].y + m.h;
+  }
+  // No overlaps: a gadget that grew (or was dropped onto another) pushes the ones below it down.
+  const placed: { x: number; y: number; w: number; h: number }[] = [];
+  for (const m of [...members].sort((a, b) => at[a.id].y - at[b.id].y || at[a.id].x - at[b.id].x)) {
+    const p = { ...at[m.id] };
+    for (let hit = true; hit; ) {
+      hit = false;
+      for (const o of placed)
+        if (p.x < o.x + o.w && p.x + m.w > o.x && p.y < o.y + o.h && p.y + m.h > o.y) {
+          p.y = o.y + o.h + gap;
+          hit = true;
+        }
+    }
+    at[m.id] = p;
+    placed.push({ ...p, w: m.w, h: m.h });
+  }
+  const w = Math.max(0, ...members.map((m) => at[m.id].x + m.w));
+  const h = Math.max(0, ...members.map((m) => at[m.id].y + m.h));
+  return { at, w, h };
+}
+
+/**
+ * Free layout: a dragged gadget's spot, pulled onto the other gadgets' edges
+ * (and the group's own left/top) when within `near` px, so lining up is easy.
+ */
+export function snapSpot(p: Spot, size: { w: number; h: number }, others: { x: number; y: number; w: number; h: number }[], near = 6): Spot {
+  const xs = [0, ...others.flatMap((o) => [o.x, o.x + o.w])];
+  const ys = [0, ...others.flatMap((o) => [o.y, o.y + o.h])];
+  const pick = (v: number, len: number, lines: number[]) => {
+    let best = v;
+    let d = near + 1;
+    for (const l of lines)
+      for (const c of [l, l - len]) {
+        const dd = Math.abs(v - c);
+        if (dd < d) (d = dd), (best = c);
+      }
+    return best;
+  };
+  return { x: Math.round(pick(p.x, size.w, xs)), y: Math.round(pick(p.y, size.h, ys)) };
+}
+
+/** Spots moved so the top-left one is at 0,0, and by how much (the group moves the other way to keep them still). */
+export function normSpots(spots: Record<string, Spot>) {
+  const list = Object.values(spots);
+  if (!list.length) return { spots, dx: 0, dy: 0 };
+  const dx = Math.min(...list.map((p) => p.x));
+  const dy = Math.min(...list.map((p) => p.y));
+  if (!dx && !dy) return { spots, dx, dy };
+  return { spots: Object.fromEntries(Object.entries(spots).map(([k, p]) => [k, { x: p.x - dx, y: p.y - dy }])), dx, dy };
+}
+
+/**
+ * Free layout: put a gadget at `spot` inside the group (it joins when not in
+ * it yet). `known` are the other gadgets' spots as drawn now, so none moves.
+ * The group shifts so its top-left gadget stays at its corner.
+ */
+export function placeInGroup(groupId: string, gadgetId: string, spot: Spot, known: Record<string, Spot> = {}) {
+  save(
+    groupsOf().map((gr) => {
+      if (gr.id !== groupId) return gr.items.includes(gadgetId) ? { ...gr, items: gr.items.filter((i) => i !== gadgetId), ...dropSpot(gr, gadgetId) } : gr;
+      const items = gr.items.includes(gadgetId) ? gr.items : [...gr.items, gadgetId];
+      const all = { ...known, ...gr.spots, [gadgetId]: { x: Math.round(spot.x), y: Math.round(spot.y) } };
+      const n = normSpots(Object.fromEntries(Object.entries(all).filter(([k]) => items.includes(k))));
+      return { ...gr, items, spots: n.spots, x: Math.max(0, Math.round(gr.x + n.dx)), y: Math.max(0, Math.round(gr.y + n.dy)) };
+    }),
+  );
+}
+
+const dropSpot = (gr: GadgetGroup, id: string): Partial<GadgetGroup> => {
+  if (!gr.spots?.[id]) return {};
+  const { [id]: _gone, ...spots } = gr.spots;
+  return { spots };
+};
+
 /** Take a gadget out of its group and leave it at `at` (its old spot when absent). */
 export function removeFromGroup(gadgetId: string, at?: { x: number; y: number }) {
   const s = useApp.getState();
   const gadgets = at ? s.settings.gadgets.map((g) => (g.id === gadgetId ? { ...g, x: Math.round(at.x), y: Math.round(at.y) } : g)) : undefined;
   save(
-    groupsOf().map((gr) => (gr.items.includes(gadgetId) ? { ...gr, items: gr.items.filter((i) => i !== gadgetId) } : gr)),
+    groupsOf().map((gr) => (gr.items.includes(gadgetId) ? { ...gr, items: gr.items.filter((i) => i !== gadgetId), ...dropSpot(gr, gadgetId) } : gr)),
     gadgets,
   );
 }
@@ -115,7 +215,7 @@ export function removeGroupAndGadgets(id: string) {
   );
 }
 
-const LAYOUTS: GroupLayout[] = ["row", "column", "grid"];
+const LAYOUTS: GroupLayout[] = ["row", "column", "grid", "free"];
 const ALIGNS: GroupAlign[] = ["start", "center", "end"];
 const TITLE_STYLES = ["tab", "inline", "border", "band"];
 
@@ -136,9 +236,20 @@ export function loadGroups(raw: unknown, ids: Map<string, string>, board: string
     if (TITLE_STYLES.includes(g.titleStyle as string)) out.titleStyle = g.titleStyle;
     if (typeof g.titleColor === "string") out.titleColor = g.titleColor;
     if (LAYOUTS.includes(g.layout as GroupLayout)) out.layout = g.layout;
+    if (g.spots && typeof g.spots === "object") {
+      const spots: Record<string, Spot> = {};
+      for (const [k, p] of Object.entries(g.spots)) if (ids.has(k) && num(p?.x, -1e4, 1e4) !== undefined && num(p?.y, -1e4, 1e4) !== undefined) spots[ids.get(k)!] = { x: Math.round(p.x), y: Math.round(p.y) };
+      if (Object.keys(spots).length) out.spots = spots;
+    }
     if (num(g.cols, 1, 6) !== undefined) out.cols = Math.round(num(g.cols, 1, 6)!);
     if (num(g.gap, 0, 32) !== undefined) out.gap = num(g.gap, 0, 32);
     if (ALIGNS.includes(g.align as GroupAlign)) out.align = g.align;
+    if (g.look && typeof g.look === "object") {
+      const look = cleanLook(g.look);
+      if (look) out.look = look;
+    }
+    if (num(g.w, 40, 4000) !== undefined) out.w = Math.round(num(g.w, 40, 4000)!);
+    if (num(g.h, 30, 4000) !== undefined) out.h = Math.round(num(g.h, 30, 4000)!);
     for (const k of ["frame", "seamless", "collapsed", "locked"] as const) if (typeof g[k] === "boolean") out[k] = g[k];
     return [out];
   });
@@ -146,7 +257,7 @@ export function loadGroups(raw: unknown, ids: Map<string, string>, board: string
 
 /** A group as saved in a cockpit: no board. */
 export function stripGroup(g: GadgetGroup): GadgetGroup {
-  const { board: _b, ...rest } = g;
+  const { board: _b, home: _h, ...rest } = g;
   return rest;
 }
 

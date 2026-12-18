@@ -1,0 +1,9 @@
+{
+  "title": "버튼",
+  "row": "가로",
+  "column": "세로",
+  "grid": "격자",
+  "cols": "버튼 열",
+  "colsN": "{{n}}열",
+  "inGroup": "{{name}}의 버튼"
+}

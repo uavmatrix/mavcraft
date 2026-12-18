@@ -3,7 +3,6 @@
   "newHint": "Une boîte pour regrouper des gadgets, avec un titre",
   "untitled": "Groupe",
   "count_one": "{{count}} gadget",
-  "count_many": "{{count}} gadgets",
   "count_other": "{{count}} gadgets",
   "aria": "{{name}}, groupe de {{n}} gadgets. Clic droit pour les options",
   "menu": "Groupe",
@@ -23,13 +22,13 @@
   "lockAll": "Verrouiller la position et les gadgets",
   "ungroup": "Dissocier (garder les gadgets)",
   "removeAll_one": "Supprimer avec son gadget",
-  "removeAll_many": "Supprimer avec ses {{count}} gadgets",
   "removeAll_other": "Supprimer avec ses {{count}} gadgets",
   "layout": "Disposition",
   "layouts": {
     "row": "Ligne",
     "column": "Colonne",
-    "grid": "Grille"
+    "grid": "Grille",
+    "free": "Libre"
   },
   "cols": "Colonnes",
   "align": "Aligner",
@@ -51,5 +50,18 @@
   "groupButton": "Grouper…",
   "newWith": "Nouveau groupe avec ce gadget",
   "addTo": "Déplacer vers {{name}}",
-  "leave": "Sortir du groupe"
+  "leave": "Sortir du groupe",
+  "tag": "Groupe",
+  "menuHead": "Groupe : {{name}}",
+  "look": "Style de carte",
+  "fit": "Ajuster la carte aux gadgets",
+  "resize": "Glisser pour agrandir la carte. Double-cliquer pour l'ajuster aux gadgets",
+  "popOut": "Détacher le groupe dans sa propre fenêtre",
+  "backToFly": "Retour à la vue de vol",
+  "freeHint": "Glissez chaque gadget par sa barre grise n'importe où dans le groupe. Les bords s'alignent sur les autres gadgets ; maintenez Alt pour le placer librement.",
+  "oneHint": "La disposition organise les gadgets de ce groupe, donc avec un seul gadget rien ne bouge. Ajoutez-en un autre, ou choisissez Libre.",
+  "dragFree": "Glisser pour le placer n'importe où dans le groupe, ou hors du groupe pour le retirer",
+  "gadgetSettings": "Réglages du gadget",
+  "count_many": "{{count}} gadgets",
+  "removeAll_many": "Supprimer avec ses {{count}} gadgets"
 }

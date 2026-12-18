@@ -27,7 +27,8 @@
   "layouts": {
     "row": "Rij",
     "column": "Kolom",
-    "grid": "Raster"
+    "grid": "Raster",
+    "free": "Vrij"
   },
   "cols": "Kolommen",
   "align": "Uitlijnen",
@@ -49,5 +50,16 @@
   "groupButton": "Groeperen…",
   "newWith": "Nieuwe groep met deze gadget",
   "addTo": "Verplaatsen naar {{name}}",
-  "leave": "Uit de groep halen"
+  "leave": "Uit de groep halen",
+  "tag": "Groep",
+  "menuHead": "Groep: {{name}}",
+  "look": "Kaartweergave",
+  "fit": "Kaart aan gadgets aanpassen",
+  "resize": "Sleep om de kaart groter te maken. Dubbelklik om hem aan de gadgets aan te passen",
+  "popOut": "Groep in een eigen venster plaatsen",
+  "backToFly": "Terug naar de vluchtweergave",
+  "freeHint": "Sleep elk gadget aan de grijze balk naar elke plek in de groep. Randen klikken vast aan de andere gadgets; houd Alt ingedrukt om het vrij te plaatsen.",
+  "oneHint": "Indeling rangschikt de gadgets in deze groep, dus met één gadget verandert er niets. Voeg een ander gadget toe of kies Vrij.",
+  "dragFree": "Sleep om het overal in de groep te plaatsen, of naar buiten om het uit de groep te halen",
+  "gadgetSettings": "Gadgetinstellingen"
 }

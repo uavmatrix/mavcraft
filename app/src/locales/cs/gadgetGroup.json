@@ -2,8 +2,6 @@
   "new": "Skupina",
   "newHint": "Box, který drží gadgety pohromadě, s názvem",
   "untitled": "Skupina",
-  "count_few": "{{count}} gadgety",
-  "count_many": "{{count}} gadgetů",
   "count_one": "{{count}} gadget",
   "count_other": "{{count}} gadgetů",
   "aria": "{{name}}, skupina {{n}} gadgetů. Pravé tlačítko pro možnosti",
@@ -23,15 +21,14 @@
   "unlock": "Odemknout skupinu",
   "lockAll": "Zamknout polohu a gadgety",
   "ungroup": "Rozdělit (gadgety zůstanou)",
-  "removeAll_few": "Odebrat i s jeho {{count}} gadgety",
-  "removeAll_many": "Odebrat i s jeho {{count}} gadgety",
   "removeAll_one": "Odebrat i s jeho gadgetem",
   "removeAll_other": "Odebrat i s jeho {{count}} gadgety",
   "layout": "Rozvržení",
   "layouts": {
     "row": "Řádek",
     "column": "Sloupec",
-    "grid": "Mřížka"
+    "grid": "Mřížka",
+    "free": "Volné"
   },
   "cols": "Sloupce",
   "align": "Zarovnat",
@@ -53,5 +50,20 @@
   "groupButton": "Seskupit…",
   "newWith": "Nová skupina s tímto gadgetem",
   "addTo": "Přesunout do {{name}}",
-  "leave": "Vyjmout ze skupiny"
+  "leave": "Vyjmout ze skupiny",
+  "tag": "Skupina",
+  "menuHead": "Skupina: {{name}}",
+  "look": "Vzhled karty",
+  "fit": "Přizpůsobit kartu gadgetům",
+  "resize": "Tažením zvětšíte kartu. Dvojklikem ji přizpůsobíte gadgetům",
+  "popOut": "Vysunout skupinu do vlastního okna",
+  "backToFly": "Zpět na letový pohled",
+  "freeHint": "Přetáhněte každý gadget za šedou lištu kamkoli do skupiny. Okraje se přichytávají k ostatním gadgetům; podržením klávesy Alt jej umístíte volně.",
+  "oneHint": "Rozložení uspořádá gadgety v této skupině, takže s jediným gadgetem se nic nepohne. Přidejte další gadget, nebo zvolte Volné.",
+  "dragFree": "Přetažením jej umístíte kamkoli do skupiny, nebo ven ze skupiny, čímž jej z ní vyjmete",
+  "gadgetSettings": "Nastavení gadgetu",
+  "count_few": "{{count}} gadgety",
+  "count_many": "{{count}} gadgetů",
+  "removeAll_few": "Odebrat i s jeho {{count}} gadgety",
+  "removeAll_many": "Odebrat i s jeho {{count}} gadgety"
 }

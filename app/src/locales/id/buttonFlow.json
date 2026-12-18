@@ -1,0 +1,9 @@
+{
+  "title": "Tombol",
+  "row": "Baris",
+  "column": "Kolom",
+  "grid": "Kisi",
+  "cols": "Kolom tombol",
+  "colsN": "{{n}} kolom",
+  "inGroup": "Tombol di {{name}}"
+}
