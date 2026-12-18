@@ -5,11 +5,11 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Columns3, ExternalLink, ListTree, Lock, Palette, LockOpen, Plus, Star, Trash2, X } from "lucide-react";
+import { Columns3, ListTree, Lock, Palette, LockOpen, Plus, Star, Trash2, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, hasName, isMav, level, type Level } from "../lib/fields";
 import { live, type GadgetCfg } from "../lib/store";
 import { QUICK_MAX_COLS, quickCols, quickRows } from "../lib/quickValues";
-import { MenuBox, Item, Sep } from "./GadgetMenu";
+import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { setStyle, setText } from "../lib/domWrite";
 
 const COLORS: Record<Level, string> = { ok: "" /* fine: none, so Appearance can colour it */, warn: "var(--warn)", crit: "var(--bad)" };
@@ -19,7 +19,7 @@ export type QuickMenuAt = { x: number; y: number; i?: number };
 export interface QuickFrame {
   /** Open the gadget appearance panel. */
   appearance: () => void;
-  popOut?: () => void;
+  moves?: MoveTo[];
   toggleLock: () => void;
   remove: () => void;
   /** Open the value picker: to replace value `i`, or to add one. */
@@ -182,11 +182,7 @@ function QuickMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at: Q
       <Item icon={Palette} onClick={run(frame.appearance)}>
         {t("gadgetLook.open")}
       </Item>
-      {frame.popOut && (
-        <Item icon={ExternalLink} onClick={run(frame.popOut)}>
-          {t("gadget.popOut")}
-        </Item>
-      )}
+      <MoveItems moves={frame.moves} run={run} />
       <Item icon={g.locked ? LockOpen : Lock} onClick={run(frame.toggleLock)}>
         {g.locked ? t("gadget.unlock") : t("gadget.lock")}
       </Item>

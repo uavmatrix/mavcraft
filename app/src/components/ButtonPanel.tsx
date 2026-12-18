@@ -19,7 +19,6 @@ import {
   Compass,
   Copy,
   Crosshair,
-  ExternalLink,
   Fan,
   Gauge,
   Flag,
@@ -107,7 +106,7 @@ import { auxName, auxOptions, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, S
 import { useApp, type GadgetCfg } from "../lib/store";
 import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
-import { MenuBox, Item, Sep } from "./GadgetMenu";
+import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
 import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
@@ -292,7 +291,7 @@ export type PanelMenuAt = { x: number; y: number; button?: string };
 export interface PanelFrame {
   /** Open the gadget appearance panel. */
   appearance: () => void;
-  popOut?: () => void;
+  moves?: MoveTo[];
   toggleLock: () => void;
   remove: () => void;
 }
@@ -637,11 +636,7 @@ export function ButtonPanel({
           <Item icon={Palette} onClick={run(frame.appearance)}>
             {t("gadgetLook.open")}
           </Item>
-          {frame.popOut && (
-            <Item icon={ExternalLink} onClick={run(frame.popOut)}>
-              {t("gadget.popOut")}
-            </Item>
-          )}
+          <MoveItems moves={frame.moves} run={run} />
           <Item icon={g.locked ? LockOpen : Lock} onClick={run(frame.toggleLock)}>
             {g.locked ? t("gadget.unlock") : t("gadget.lock")}
           </Item>

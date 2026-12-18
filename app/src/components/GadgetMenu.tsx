@@ -4,8 +4,32 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Boxes, Copy, ExternalLink, ListTree, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, Boxes, Copy, ExternalLink, ListTree, Map as MapIcon, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
 import type { GadgetCfg, GadgetKind } from "../lib/store";
+import type { Destination } from "../lib/gadgetBoard";
+
+/** A place a gadget (or group) can be moved to, and the move. */
+export interface MoveTo {
+  to: Destination;
+  run: () => void;
+}
+
+export const MOVE_ICON: Record<Destination, LucideIcon> = { fly: ArrowDownToLine, map: MapIcon, board: ExternalLink };
+export const MOVE_KEY: Record<Destination, string> = { fly: "gadgetMove.toFly", map: "gadgetMove.toMap", board: "gadgetMove.toBoard" };
+
+/** Menu rows: one per place it can be moved to. */
+export function MoveItems({ moves, run }: { moves?: MoveTo[]; run: (f: () => void) => () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {(moves ?? []).map((m) => (
+        <Item key={m.to} icon={MOVE_ICON[m.to]} onClick={run(m.run)}>
+          <span data-move-to={m.to}>{t(MOVE_KEY[m.to])}</span>
+        </Item>
+      ))}
+    </>
+  );
+}
 
 export const GADGET_KINDS: GadgetKind[] = ["dial", "readout", "bar", "spark"];
 
@@ -16,8 +40,8 @@ export interface GadgetActions {
   changeValue: () => void;
   setKind: (k: GadgetKind) => void;
   duplicate: () => void;
-  /** Absent on the gadget board, where the gadget already has its own window. */
-  popOut?: () => void;
+  /** Other places it can go (Fly view, map window, gadget board); never the one it is on. */
+  moves?: MoveTo[];
   resetRange: () => void;
   toggleLock: () => void;
   remove: () => void;
@@ -85,11 +109,7 @@ export function GadgetMenu({
           {t("gadgetGroup.groupButton")}
         </Item>
       )}
-      {actions.popOut && (
-        <Item icon={ExternalLink} onClick={run(actions.popOut)}>
-          {t("gadget.popOut")}
-        </Item>
-      )}
+      <MoveItems moves={actions.moves} run={run} />
       <Item icon={RotateCcw} disabled={!hasCustomRange(g)} onClick={run(actions.resetRange)}>
         {t("gadget.resetRange")}
       </Item>

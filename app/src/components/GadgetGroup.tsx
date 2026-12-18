@@ -6,9 +6,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ArrowDownToLine, Boxes, ChevronDown, ChevronRight, ExternalLink, GripHorizontal, Lock, LockOpen, LogOut, Maximize2, Palette, Plus, Settings2, Trash2, Ungroup, X } from "lucide-react";
+import { Boxes, ChevronDown, ChevronRight, GripHorizontal, Lock, LockOpen, LogOut, Maximize2, Palette, Plus, Settings2, Trash2, Ungroup, X } from "lucide-react";
 import { useApp, type GadgetCfg } from "../lib/store";
-import { BOARD, groupBackToFly, popOutGroup } from "../lib/gadgetBoard";
+import { BOARD, SURFACE, destinations, moveGroup, surfaceEl } from "../lib/gadgetBoard";
+import { MoveButton } from "./GadgetMove";
 import { ORDER, VERTICAL, placementBounds, settle, useFloating } from "../lib/placement";
 import { fieldLabel } from "../lib/fields";
 import { boxStyle, cleanLook, type GadgetLook } from "../lib/gadgetLook";
@@ -34,7 +35,7 @@ import {
 } from "../lib/gadgetGroups";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
 import { TitleAbove, TitleFields, TitleInRow } from "./GroupTitle";
-import { MenuBox, Item, Sep } from "./GadgetMenu";
+import { MenuBox, Item, MoveItems, Sep } from "./GadgetMenu";
 import { check, slider, useAnchoredPos } from "./GadgetLookPanel";
 import { FlowFields } from "./FlightGadget";
 
@@ -70,11 +71,11 @@ export function gadgetName(t: TFunction, g: GadgetCfg) {
 
 /** A new, empty group, upper right of the view (left of the + Gadget button). */
 export function addGadgetGroup(items: string[] = [], at?: { x: number; y: number }) {
-  const view = document.querySelector(BOARD ? "[data-gadget-board]" : "[data-fly-view]") as HTMLElement | null;
+  const view = surfaceEl();
   const W = view?.clientWidth ?? 1200;
   let spot = at ?? { x: Math.max(0, W - EMPTY.w - 160), y: 48 };
   if (!at && !BOARD && placementBounds()) spot = settle("group:new", { ...spot, ...EMPTY }, VERTICAL);
-  return createGroup(spot, BOARD, items);
+  return createGroup(spot, SURFACE, items);
 }
 
 /** Group's box: floats, lays out its gadgets, shows the title, takes drops. */
@@ -128,11 +129,14 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     window.addEventListener("pointerup", up);
   };
 
-  /** The whole group, laid out as it is, to the gadget board window. */
-  const popOut = () => {
-    const el = box.current;
-    void popOutGroup(gr.id, { w: el?.offsetWidth ?? 300, h: el?.offsetHeight ?? 120 });
-  };
+  /** The whole group, laid out as it is, to another place: the Fly view, the map window or the gadget board. */
+  const moves = (empty ? [] : destinations(gr.board)).map((to) => ({
+    to,
+    run: () => {
+      const el = box.current;
+      moveGroup(gr.id, to, { w: el?.offsetWidth ?? 300, h: el?.offsetHeight ?? 120 });
+    },
+  }));
 
   /** Break up the group, leaving every gadget where it is on screen. */
   const breakUp = () => {
@@ -300,15 +304,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
           <Plus size={12} />
         </button>
         {!gr.collapsed && collapseBtn}
-        {BOARD ? (
-          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => groupBackToFly(gr.id)} title={t("gadgetGroup.backToFly")}>
-            <ArrowDownToLine size={11} />
-          </button>
-        ) : (
-          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={popOut} title={t("gadgetGroup.popOut")}>
-            <ExternalLink size={11} />
-          </button>
-        )}
+        <MoveButton moves={moves} title={t("gadgetMove.groupTitle")} />
         <button className="hover:text-bad" onPointerDown={(e) => e.stopPropagation()} onClick={breakUp} title={t("gadgetGroup.ungroup")}>
           <X size={12} />
         </button>
@@ -351,15 +347,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
               {t("gadgetGroup.fit")}
             </Item>
           )}
-          {BOARD ? (
-            <Item icon={ArrowDownToLine} onClick={() => (setMenu(null), groupBackToFly(gr.id))}>
-              {t("gadgetGroup.backToFly")}
-            </Item>
-          ) : (
-            <Item icon={ExternalLink} disabled={empty} onClick={() => (setMenu(null), popOut())}>
-              {t("gadgetGroup.popOut")}
-            </Item>
-          )}
+          <MoveItems moves={moves} run={(f) => () => (setMenu(null), f())} />
           <Sep />
           <Item icon={Ungroup} onClick={() => (setMenu(null), breakUp())}>
             {t("gadgetGroup.ungroup")}
@@ -524,7 +512,7 @@ function GroupAdd({ gr, anchor, onClose }: { gr: GadgetGroup; anchor: React.RefO
   const { t } = useTranslation();
   const gadgets = useApp((s) => s.settings.gadgets);
   const groups = useApp((s) => s.settings.gadgetGroups ?? []);
-  const here = gadgets.filter((g) => (g.board ?? undefined) === (BOARD ?? undefined) && !gr.items.includes(g.id));
+  const here = gadgets.filter((g) => (g.board ?? undefined) === (SURFACE ?? undefined) && !gr.items.includes(g.id));
   return (
     <Panel anchor={anchor} deps={[gr.x, gr.y]} onClose={onClose}>
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadgetGroup.addExisting")}</div>
@@ -559,7 +547,7 @@ function GroupAdd({ gr, anchor, onClose }: { gr: GadgetGroup; anchor: React.RefO
 /** A gadget's Group button: start a group with it, move it to another, or take it out. */
 export function GroupPicker({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.RefObject<HTMLElement | null>; onClose: () => void }) {
   const { t } = useTranslation();
-  const groups = useApp((s) => s.settings.gadgetGroups ?? []).filter((gr) => (gr.board ?? undefined) === (BOARD ?? undefined));
+  const groups = useApp((s) => s.settings.gadgetGroups ?? []).filter((gr) => (gr.board ?? undefined) === (SURFACE ?? undefined));
   const mine = groupOf(g.id, groups);
   const done = (f: () => void) => () => {
     f();

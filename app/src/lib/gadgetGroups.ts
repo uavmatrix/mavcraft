@@ -13,7 +13,7 @@ export type GroupAlign = "start" | "center" | "end";
 
 export interface GadgetGroup {
   id: string;
-  /** Set while the group sits on the gadget board window, not the Fly view. */
+  /** Set while the group sits on the gadget board window ("map": the map window), not the Fly view. */
   board?: string;
   x: number;
   y: number;
@@ -46,6 +46,8 @@ export interface GadgetGroup {
   h?: number;
   /** Popped out to the gadget board: where it was on the Fly view, to go back to. */
   home?: Spot;
+  /** Where it was in the map window the last time it was there. */
+  mapAt?: Spot;
 }
 
 export const GROUP_GAPS = [0, 4, 6, 10, 16];
@@ -257,7 +259,7 @@ export function loadGroups(raw: unknown, ids: Map<string, string>, board: string
 
 /** A group as saved in a cockpit: no board. */
 export function stripGroup(g: GadgetGroup): GadgetGroup {
-  const { board: _b, home: _h, ...rest } = g;
+  const { board: _b, home: _h, mapAt: _m, ...rest } = g;
   return rest;
 }
 

@@ -7,6 +7,8 @@ import { core } from "./core";
 import { useApp, type Cockpit, type GadgetCfg } from "./store";
 import { leaveGroups, loadGroups, membersOf, pruneGroups, stripGroup } from "./gadgetGroups";
 import { cleanButton, type ActionButton } from "./actionButtons";
+import { WINDOW, mainOnly } from "./popout";
+import { detachMap } from "./mapWindow";
 
 const cleanButtons = (xs: unknown): ActionButton[] => (Array.isArray(xs) ? xs.flatMap((x, i) => cleanButton(x, `${newId()}${i}`) ?? []) : []);
 
@@ -22,6 +24,37 @@ export const BOARD: string | undefined = (() => {
   const m = /^#gadgets=(\w+)$/.exec(location.hash);
   return m ? m[1] : undefined;
 })();
+
+/** Gadgets (and groups) in the Fly map's own window carry this as their `board`. */
+export const MAP_SURFACE = "map";
+
+/**
+ * Where gadgets added in this window go: undefined for the Fly view, the board
+ * id in the gadget board window, MAP_SURFACE in the map window. Gadgets on the
+ * map window stay there while the map is back in the Fly view, and show again
+ * the next time it pops out.
+ */
+export const SURFACE: string | undefined = BOARD ?? (WINDOW.kind === "map" ? MAP_SURFACE : undefined);
+
+/** Places a gadget can be moved to. */
+export type Destination = "fly" | "map" | "board";
+
+export const surfaceOf = (board: string | undefined): Destination => (!board ? "fly" : board === MAP_SURFACE ? "map" : "board");
+
+/** The element gadgets in this window are laid out in. */
+export function surfaceEl(): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  return document.querySelector(BOARD ? "[data-gadget-board]" : SURFACE === MAP_SURFACE ? "[data-map-window]" : "[data-fly-view]");
+}
+
+/** Where a gadget (or group) on `from` can go: every place but the one it is on. */
+export function destinations(from: string | undefined): Destination[] {
+  const here = surfaceOf(from);
+  return (["fly", "map", "board"] as Destination[]).filter((d) => d !== here);
+}
+
+/** Leaving the map window: where it was there, to go back to next time. */
+const mapAtOf = (x: { board?: string; x: number; y: number; mapAt?: { x: number; y: number } }) => (x.board === MAP_SURFACE ? { mapAt: { x: x.x, y: x.y } } : x.mapAt ? { mapAt: x.mapAt } : {});
 
 let watching = false;
 
@@ -69,7 +102,8 @@ export async function popOutGadget(id: string) {
   const open = !!(await boardWindow());
   // A new board holds just this gadget; an open one gets it below the others.
   const y = open ? boardBottom() : BAR;
-  const moved: GadgetCfg = { ...g, board: BOARD_ID, home: { x: g.x, y: g.y }, x: PAD, y };
+  // From the map window, the Fly view spot it had stays the one to go back to.
+  const moved: GadgetCfg = { ...g, ...mapAtOf(g), board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y }, x: PAD, y };
   // A grouped gadget leaves its group: the group stays on the Fly view.
   s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []), ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(g.w + PAD * 2, g.h + BAR + PAD);
@@ -83,12 +117,12 @@ export async function popOutGroup(id: string, size: { w: number; h: number }) {
   const s = useApp.getState();
   const groups = s.settings.gadgetGroups ?? [];
   const gr = groups.find((x) => x.id === id);
-  if (!gr || gr.board) return;
+  if (!gr || gr.board === BOARD_ID) return;
   const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
   const open = !!(await boardWindow());
   const y = open ? boardBottom() : BAR;
-  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, board: BOARD_ID, home: { x: g.x, y: g.y } } : g));
-  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, board: BOARD_ID, home: { x: x.x, y: x.y }, x: PAD, y } : x));
+  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y } } : g));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), board: BOARD_ID, home: x.board ? x.home : { x: x.x, y: x.y }, x: PAD, y } : x));
   s.setSettings({ gadgets, gadgetGroups, ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(size.w + PAD * 2, size.h + BAR + PAD);
 }
@@ -105,6 +139,60 @@ function boardBottom() {
   return Math.max(BAR, ...bottoms);
 }
 
+/** Pop a gadget out to the board from any window (only the main window opens it). */
+export const popOutGadgetAnywhere = mainOnly("popOutGadget", popOutGadget);
+/** Pop a group out to the board from any window. */
+export const popOutGroupAnywhere = mainOnly("popOutGroup", popOutGroup);
+
+/** Top left of the map window, below its 2D/3D chip, a step down and right for each one already there. */
+function mapSpot() {
+  const s = useApp.getState();
+  const n = s.settings.gadgets.filter((g) => g.board === MAP_SURFACE).length + (s.settings.gadgetGroups ?? []).filter((g) => g.board === MAP_SURFACE).length;
+  return { x: 12 + 24 * (n % 8), y: 56 + 24 * (n % 8) };
+}
+
+/**
+ * Move a gadget to the map window: where it was the last time it was there,
+ * or top left. The map pops out if it isn't out already.
+ */
+export function gadgetToMap(id: string) {
+  const s = useApp.getState();
+  const g = s.settings.gadgets.find((x) => x.id === id);
+  if (!g || g.board === MAP_SURFACE) return;
+  const at = g.mapAt ?? mapSpot();
+  const moved: GadgetCfg = { ...g, board: MAP_SURFACE, home: g.board ? g.home : { x: g.x, y: g.y }, x: at.x, y: at.y };
+  s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []) });
+  void detachMap();
+}
+
+/** Move a whole group, with its gadgets, to the map window. */
+export function groupToMap(id: string) {
+  const s = useApp.getState();
+  const groups = s.settings.gadgetGroups ?? [];
+  const gr = groups.find((x) => x.id === id);
+  if (!gr || gr.board === MAP_SURFACE) return;
+  const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
+  const at = gr.mapAt ?? mapSpot();
+  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, board: MAP_SURFACE, home: g.board ? g.home : { x: g.x, y: g.y } } : g));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, board: MAP_SURFACE, home: x.board ? x.home : { x: x.x, y: x.y }, x: at.x, y: at.y } : x));
+  s.setSettings({ gadgets, gadgetGroups });
+  void detachMap();
+}
+
+/** Move a gadget to another place: the Fly view, the map window or the gadget board. */
+export function moveGadget(id: string, to: Destination) {
+  if (to === "fly") return gadgetBackToFly(id);
+  if (to === "map") return gadgetToMap(id);
+  void popOutGadgetAnywhere(id);
+}
+
+/** Move a group to another place; `size` is its box as drawn (a new board window opens to fit it). */
+export function moveGroup(id: string, to: Destination, size: { w: number; h: number }) {
+  if (to === "fly") return groupBackToFly(id);
+  if (to === "map") return groupToMap(id);
+  void popOutGroupAnywhere(id, size);
+}
+
 /** Board window: send a group (and its gadgets) back to the Fly view, where it was. */
 export function groupBackToFly(id: string) {
   const s = useApp.getState();
@@ -112,9 +200,9 @@ export function groupBackToFly(id: string) {
   const gr = groups.find((x) => x.id === id);
   if (!gr || !gr.board) return;
   const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
-  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...strip(g), ...(g.home ?? {}) } : g));
+  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...strip(g), ...(g.home ?? {}), ...mapAtOf(g) } : g));
   const home = gr.home ?? { x: 400, y: 48 };
-  const gadgetGroups = groups.map((x) => (x.id === id ? { ...stripGroup(x), x: home.x, y: home.y } : x));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...stripGroup(x), x: home.x, y: home.y, ...mapAtOf(x) } : x));
   s.setSettings({ gadgets, gadgetGroups });
 }
 
@@ -125,7 +213,7 @@ export function gadgetBackToFly(id: string) {
   if (!g || !g.board) return;
   const home = g.home ?? { x: 400, y: 48 };
   s.setSettings({
-    gadgets: s.settings.gadgets.map((x) => (x.id === id ? { ...strip(x), x: home.x, y: home.y } : x)),
+    gadgets: s.settings.gadgets.map((x) => (x.id === id ? { ...strip(x), x: home.x, y: home.y, ...mapAtOf(x) } : x)),
     gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []),
   });
 }
@@ -135,7 +223,7 @@ export function gadgetBackToFly(id: string) {
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 /** A cockpit's gadgets, as stored: no board or home, fresh ids when loaded. */
 const strip = (g: GadgetCfg): GadgetCfg => {
-  const { board: _b, home: _h, ...rest } = g;
+  const { board: _b, home: _h, mapAt: _m, ...rest } = g;
   return rest;
 };
 
@@ -242,19 +330,21 @@ export async function importCockpit(): Promise<string | null> {
 function closeBoardGadgets() {
   const s = useApp.getState();
   const active = s.settings.cockpits.find((c) => c.id === s.settings.activeCockpit);
-  const onBoard = s.settings.gadgets.filter((g) => g.board);
-  const boardGroups = (s.settings.gadgetGroups ?? []).filter((g) => g.board);
+  // The map window's gadgets stay with it: only the board's are handled here.
+  const isBoard = (b: string | undefined) => !!b && b !== MAP_SURFACE;
+  const onBoard = s.settings.gadgets.filter((g) => isBoard(g.board));
+  const boardGroups = (s.settings.gadgetGroups ?? []).filter((g) => isBoard(g.board));
   const cockpits = active ? s.settings.cockpits.map((c) => (c.id === active.id ? { ...c, gadgets: onBoard.map(strip), groups: boardGroups.map(stripGroup) } : c)) : s.settings.cockpits;
   let n = 0;
   const gadgets = s.settings.gadgets.flatMap((g) => {
-    if (!g.board) return [g];
+    if (!isBoard(g.board)) return [g];
     if (!g.home && active) return [];
     const home = g.home ?? { x: Math.max(400, window.innerWidth - g.w - 120), y: 48 + 24 * n++ };
     return [{ ...strip(g), x: home.x, y: home.y }];
   });
   // The board's groups close with their cockpit; without one they come to the Fly view with their gadgets.
   // A group popped out from the Fly view goes back where it was.
-  const groups = (s.settings.gadgetGroups ?? []).flatMap((g) => (!g.board ? [g] : g.home ? [{ ...stripGroup(g), ...g.home }] : active ? [] : [{ ...stripGroup(g), y: g.y + 48 }]));
+  const groups = (s.settings.gadgetGroups ?? []).flatMap((g) => (!isBoard(g.board) ? [g] : g.home ? [{ ...stripGroup(g), ...g.home }] : active ? [] : [{ ...stripGroup(g), y: g.y + 48 }]));
   s.setSettings({ gadgets, cockpits, gadgetGroups: pruneGroups(gadgets, groups), activeCockpit: null });
 }
 
@@ -267,7 +357,7 @@ export async function watchBoard() {
     const s = useApp.getState();
     const onBoard = s.settings.gadgets.filter((g) => g.board === BOARD_ID);
     // Gadgets on any other board can't be shown: bring them back to the Fly view.
-    if (s.settings.gadgets.some((g) => g.board && g.board !== BOARD_ID)) closeBoardGadgets();
+    if (s.settings.gadgets.some((g) => g.board && g.board !== BOARD_ID && g.board !== MAP_SURFACE)) closeBoardGadgets();
     if (!onBoard.length) return;
     const c = s.settings.cockpits.find((x) => x.id === s.settings.activeCockpit);
     const w = c?.w ?? Math.max(...onBoard.map((g) => g.x + g.w)) + PAD;

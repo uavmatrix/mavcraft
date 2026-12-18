@@ -5,20 +5,20 @@
 // what the sensors see and what avoidance does is decided in the core.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, Compass, ExternalLink, Lock, Palette, LockOpen, Radar, Ruler, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Compass, Lock, Palette, LockOpen, Radar, Ruler, Trash2 } from "lucide-react";
 import type { ProximityView } from "../lib/core";
 import { LEVEL_COLOR, arcPath, directionKey, hasData, radarRange, rings, sectorLevel, stateTone, useProximity, watchProximity, wedgePath } from "../lib/proximity";
 import { fmtNum, fmtUnit, useUnits } from "../lib/units";
 import type { GadgetCfg } from "../lib/store";
 import { detailScale } from "../lib/gadgetLook";
-import { Item, MenuBox, Sep } from "./GadgetMenu";
+import { Item, MenuBox, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 
 export type RadarMenuAt = { x: number; y: number };
 
 export interface RadarFrame {
   /** Open the gadget appearance panel. */
   appearance: () => void;
-  popOut?: () => void;
+  moves?: MoveTo[];
   toggleLock: () => void;
   remove: () => void;
   update: (p: Partial<GadgetCfg>) => void;
@@ -216,11 +216,7 @@ function RadarMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at: R
       <Item icon={Palette} onClick={run(frame.appearance)}>
         {t("gadgetLook.open")}
       </Item>
-      {frame.popOut && (
-        <Item icon={ExternalLink} onClick={run(frame.popOut)}>
-          {t("gadget.popOut")}
-        </Item>
-      )}
+      <MoveItems moves={frame.moves} run={run} />
       <Item icon={g.locked ? LockOpen : Lock} onClick={run(frame.toggleLock)}>
         {g.locked ? t("gadget.unlock") : t("gadget.lock")}
       </Item>

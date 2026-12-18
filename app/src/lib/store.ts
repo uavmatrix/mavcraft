@@ -581,10 +581,12 @@ export interface GadgetCfg {
   crit?: number;
   /** Graph: seconds of history shown (default 30). */
   span?: number;
-  /** Set while the gadget sits on the gadget board window, not the Fly view. */
+  /** Set while the gadget sits on the gadget board window ("map": the map window), not the Fly view. */
   board?: string;
   /** Where it was on the Fly view before it was popped out, to return it there. */
   home?: { x: number; y: number };
+  /** Where it was in the map window the last time it was there. */
+  mapAt?: { x: number; y: number };
   /** Position and size are fixed: no dragging or resizing. */
   locked?: boolean;
   /** Control panel ("buttons"): its action buttons, in order. */
