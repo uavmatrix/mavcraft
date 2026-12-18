@@ -410,7 +410,10 @@ impl Output {
                 timestamp_us,
                 data,
             } => self.frame(*key, *timestamp_us, data),
-            VideoEvent::Status { .. } => Ok(()),
+            // Passthrough output carries the picture only.
+            VideoEvent::Status { .. }
+            | VideoEvent::AudioConfig { .. }
+            | VideoEvent::Audio { .. } => Ok(()),
         }
     }
 

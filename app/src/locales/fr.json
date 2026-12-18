@@ -2915,6 +2915,18 @@
       "cardAction": "Ajouter comme carte",
       "windowAction": "Ouvrir dans sa propre fenêtre",
       "more": "Autres façons d'afficher cette caméra"
+    },
+    "sound": {
+      "menu": "Son",
+      "turnOn": "Activer le son",
+      "turnOff": "Couper le son",
+      "none": "Le son est activé, mais rien n'arrive de ce flux",
+      "noMic": "Cet appareil n'a pas de microphone",
+      "blocked": "Cliquez pour autoriser l'application à jouer du son",
+      "unsupported": "Cet ordinateur ne peut pas lire le son de ce flux ({{detail}})",
+      "failed": "Le son ne peut pas être lu : {{detail}}",
+      "volume": "Volume du son vidéo",
+      "volumeHelp": "Activez ou coupez le son de chaque vidéo avec le bouton haut-parleur sur la vidéo, ou depuis son menu clic droit. UAVcast envoie le son d'une caméra sur son port vidéo + 2."
     }
   },
   "ftpErrors": {

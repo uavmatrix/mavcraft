@@ -1819,6 +1819,8 @@ struct Stream {
     ctl: Arc<Mutex<StreamCtl>>,
     /// The sender to show when several send to a UDP port (see `video_source`).
     pick: tokio::sync::watch::Sender<Option<String>>,
+    /// Sound on for this stream (see `video_audio`).
+    audio: tokio::sync::watch::Sender<bool>,
     /// The source URL, for the HUD output's "video only" tap.
     url: String,
     /// Where its frames go, to tell its view when the stream is stopped for
@@ -1941,8 +1943,10 @@ impl Drop for StreamCtl {
 /// Start a video source. Several can run at once: up to `max` in the main
 /// window (the UI's setting, default six), where one more that is still
 /// running a few seconds later stops the oldest; pop-out windows have no limit. Frames arrive
-/// on `channel` as binary messages: byte 0 = kind (0 config JSON, 1 frame, 2 status JSON). For frames:
-/// byte 1 = keyframe flag, bytes 2..10 = timestamp µs (i64 LE), rest = data.
+/// on `channel` as binary messages: byte 0 = kind (0 config JSON, 1 frame, 2 status JSON,
+/// 3 audio config JSON, 4 audio frame). For frames: byte 1 = keyframe flag, bytes 2..10 =
+/// timestamp µs (i64 LE), rest = data; audio frames: bytes 1..9 = timestamp µs, rest = data.
+/// `audio` turns the stream's sound on from the start (see `video_audio`).
 #[tauri::command]
 fn video_start(
     window: tauri::Window,
@@ -1951,6 +1955,7 @@ fn video_start(
     channel: Channel<InvokeResponseBody>,
     source: Option<String>,
     max: Option<usize>,
+    audio: Option<bool>,
 ) -> u64 {
     if let Some(n) = max {
         MAX_STREAMS.store(clamp_max_streams(n), std::sync::atomic::Ordering::SeqCst);
@@ -1962,6 +1967,7 @@ fn video_start(
     let ctl = Arc::new(Mutex::new(StreamCtl::default()));
     let task_ctl = ctl.clone();
     let (pick, pick_rx) = tokio::sync::watch::channel(source);
+    let (audio, audio_rx) = tokio::sync::watch::channel(audio.unwrap_or(false));
     let stream_url = url.clone();
     let view = channel.clone();
     let handle = tauri::async_runtime::spawn(async move {
@@ -1969,9 +1975,10 @@ fn video_start(
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
             let u = url.clone();
             let p = pick_rx.clone();
+            let a = audio_rx.clone();
             // Abort the source with this task, so its socket is freed at once.
             let mut src = AbortOnDrop(tokio::spawn(async move {
-                mavcraft_video::run_with(&u, tx, p).await
+                mavcraft_video::run_audio(&u, tx, p, a).await
             }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
@@ -2010,6 +2017,7 @@ fn video_start(
             window: window.label().to_string(),
             ctl,
             pick,
+            audio,
             url: stream_url,
             channel: view,
         },
@@ -2038,6 +2046,15 @@ fn video_start(
 fn video_source(state: State<'_, AppState>, id: u64, source: Option<String>) {
     if let Some(s) = state.video.lock().unwrap().get(&id) {
         s.pick.send_replace(source);
+    }
+}
+
+/// Turn stream `id`'s sound on or off. Off, no sound reaches the UI; a UDP
+/// stream also stops listening on its audio port.
+#[tauri::command]
+fn video_audio(state: State<'_, AppState>, id: u64, on: bool) {
+    if let Some(s) = state.video.lock().unwrap().get(&id) {
+        s.audio.send_replace(on);
     }
 }
 
@@ -2076,7 +2093,10 @@ fn record_event(ctl: &Mutex<StreamCtl>, ev: &VideoEvent, channel: &Channel<Invok
             Some(r) => r.push(*key, *timestamp_us, data).map_err(|e| e.to_string()),
             None => Ok(()),
         },
-        VideoEvent::Status { .. } => Ok(()),
+        // Recordings are video only.
+        VideoEvent::Status { .. } | VideoEvent::AudioConfig { .. } | VideoEvent::Audio { .. } => {
+            Ok(())
+        }
     };
     if let Err(e) = res {
         c.stop_recording();
@@ -2313,9 +2333,10 @@ pub fn run() {
         // USB capture devices (webcams, HDMI/analog grabbers) play through
         // the webview's own camera support: the OS capture stack hands
         // frames straight to a <video>, with nothing decoded here. Only our
-        // own pages ask, and only for video.
+        // own pages ask: for video, and for the microphone that belongs to
+        // the same device when the user turns its sound on.
         .on_permission_request(|webview, kind| match kind {
-            tauri::webview::PermissionKind::Camera
+            tauri::webview::PermissionKind::Camera | tauri::webview::PermissionKind::Microphone
                 if webview.url().is_ok_and(|u| is_own_page(&u)) =>
             {
                 tauri::webview::PermissionResponse::Allow
@@ -2649,6 +2670,7 @@ pub fn run() {
             video_stop,
             video_record,
             video_source,
+            video_audio,
             hudout::hud_out_start,
             hudout::hud_out_push,
             hudout::hud_out_stop,

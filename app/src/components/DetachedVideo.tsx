@@ -6,6 +6,7 @@
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleDot, Eye, EyeOff, Maximize, PictureInPicture2, Square } from "lucide-react";
+import { SoundButton } from "./SoundButton";
 import { useApp } from "../lib/store";
 import { inTauri } from "../lib/core";
 import { startFleetBridge } from "../lib/fleet";
@@ -68,6 +69,7 @@ export function DetachedVideo({ url }: { url: string }) {
             {recording ? <Square size={12} /> : <CircleDot size={13} />}
           </button>
         )}
+        <SoundButton url={url} className={btn} size={13} />
         <button
           className={btn}
           title={t("video.toggleHud")}

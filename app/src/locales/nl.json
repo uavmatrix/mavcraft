@@ -2880,6 +2880,18 @@
       "cardAction": "Toevoegen als kaart",
       "windowAction": "Openen in een eigen venster",
       "more": "Meer manieren om deze camera te tonen"
+    },
+    "sound": {
+      "menu": "Geluid",
+      "turnOn": "Geluid aanzetten",
+      "turnOff": "Geluid uitzetten",
+      "none": "Geluid staat aan, maar er komt niets binnen van deze stream",
+      "noMic": "Dit apparaat heeft geen microfoon",
+      "blocked": "Klik zodat de app geluid mag afspelen",
+      "unsupported": "Deze computer kan het geluid van deze stream niet afspelen ({{detail}})",
+      "failed": "Geluid kan niet worden afgespeeld: {{detail}}",
+      "volume": "Volume van videogeluid",
+      "volumeHelp": "Zet het geluid van elke video aan of uit met de luidsprekerknop op de video of via het rechtsklikmenu. UAVcast stuurt het geluid van een camera naar zijn videopoort + 2."
     }
   },
   "ftpErrors": {

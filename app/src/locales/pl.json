@@ -2950,6 +2950,18 @@
       "cardAction": "Dodaj jako kartę",
       "windowAction": "Otwórz we własnym oknie",
       "more": "Więcej sposobów pokazania tej kamery"
+    },
+    "sound": {
+      "menu": "Dźwięk",
+      "turnOn": "Włącz dźwięk",
+      "turnOff": "Wyłącz dźwięk",
+      "none": "Dźwięk jest włączony, ale z tego strumienia nic nie dociera",
+      "noMic": "To urządzenie nie ma mikrofonu",
+      "blocked": "Kliknij, aby aplikacja mogła odtwarzać dźwięk",
+      "unsupported": "Ten komputer nie może odtworzyć dźwięku tego strumienia ({{detail}})",
+      "failed": "Nie można odtworzyć dźwięku: {{detail}}",
+      "volume": "Głośność dźwięku wideo",
+      "volumeHelp": "Dźwięk każdego wideo włączasz i wyłączasz przyciskiem głośnika na wideo lub w jego menu pod prawym przyciskiem. UAVcast wysyła dźwięk kamery na jej port wideo + 2."
     }
   },
   "ftpErrors": {

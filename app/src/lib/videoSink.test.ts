@@ -120,6 +120,28 @@ describe("decoder errors", () => {
     expect(seen.at(-1)).toBe("video.playing");
   });
 
+  it("hands sound to the audio player and keeps playing through sound statuses", async () => {
+    vi.resetModules();
+    vi.stubGlobal("VideoDecoder", FakeDecoder);
+    vi.stubGlobal("EncodedVideoChunk", FakeChunk);
+    vi.stubGlobal("window", { VideoDecoder: FakeDecoder });
+    const { createVideoSink } = await import("./videoSink");
+    const canvas = { width: 0, height: 0, getContext: () => ({ drawImage() {} }) } as unknown as HTMLCanvasElement;
+    const seen: string[] = [];
+    const audio: number[] = [];
+    const sink = createVideoSink(canvas, (st) => seen.push(st.code), { onAudio: (b) => audio.push(b[0]) });
+    sink.push(config());
+    await tick();
+    sink.push(frame(true));
+    sink.push(new Uint8Array([3, ...new TextEncoder().encode("{}")]).buffer);
+    sink.push(new Uint8Array([4, 0, 0, 0, 0, 0, 0, 0, 0, 0xfc]).buffer);
+    sink.push(status("audio.available", "opus"));
+    sink.push(frame(false));
+    expect(audio).toEqual([3, 4]);
+    // The sound status passes through: the stream stays playing.
+    expect(seen).toEqual(["video.playing", "audio.available"]);
+  });
+
   it("says which decoder is in use, and why it moved to software", async () => {
     const { sink, decoders } = await setup();
     expect(sink.decoderInUse()).toEqual({ hardware: true, why: "auto", codec: "avc1.42c01f" });

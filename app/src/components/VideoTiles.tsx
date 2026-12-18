@@ -4,6 +4,7 @@ import { swapsOnDoubleClick } from "../lib/swapView";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleDot, ExternalLink, Maximize2, Minus, Square, X } from "lucide-react";
+import { SoundButton } from "./SoundButton";
 import { create } from "zustand";
 import { useApp, type VideoTile } from "../lib/store";
 import { canRecord, DEMO_CAMERA_2, detachVideo, makeMain, removeVideoTile, setMinimized, toggleRecording } from "../lib/video";
@@ -158,6 +159,11 @@ function Tile({
           >
             {recording ? <Square size={11} /> : <CircleDot size={12} />}
           </BarBtn>
+          <SoundButton
+            url={tile.url}
+            size={12}
+            className="h-5 w-5 grid place-items-center rounded-sm hover:bg-raised text-muted hover:text-fg"
+          />
           <BarBtn title={t("video.makeMain")} onClick={() => makeMain(tile.url)}>
             <Maximize2 size={11} />
           </BarBtn>

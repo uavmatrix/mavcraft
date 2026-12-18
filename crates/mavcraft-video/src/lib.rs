@@ -9,6 +9,11 @@
 //!   A multicast address (`udp://239.0.0.1:5600`) joins that group.
 //!
 //! MJPEG over HTTP is played directly by the UI and does not pass through here.
+//!
+//! Sound: an RTSP stream's audio track (Opus, AAC, G.711) and, for `udp://`,
+//! RTP audio on the video port + 2 (UAVcast Pro sends Opus there) are passed
+//! on as encoded audio frames while the UI has sound on for the stream (see
+//! [`run_audio`]). The UI decodes and plays them.
 
 pub mod detect;
 mod h264;
@@ -35,6 +40,7 @@ use serde::Serialize;
 use tokio::sync::{mpsc, watch};
 
 pub use h264::avcc_from_sps_pps;
+pub use rtp::AUDIO_PORT_OFFSET;
 
 /// What the UI receives.
 #[derive(Debug, Clone, Serialize)]
@@ -54,6 +60,19 @@ pub enum VideoEvent {
         timestamp_us: i64,
         data: Vec<u8>,
     },
+    /// (Re)configure the audio decoder. `codec` is a WebCodecs codec string
+    /// ("opus", "mp4a.40.2", "ulaw", "alaw"); `description` is the AAC
+    /// AudioSpecificConfig, empty otherwise. Fields go to the UI in camelCase
+    /// (`sampleRate`), as WebCodecs names them.
+    #[serde(rename_all = "camelCase")]
+    AudioConfig {
+        codec: String,
+        sample_rate: u32,
+        channels: u16,
+        description: Vec<u8>,
+    },
+    /// One encoded audio frame.
+    Audio { timestamp_us: i64, data: Vec<u8> },
     /// Connection state for the UI, as a code it can translate.
     Status {
         code: &'static str,
@@ -63,8 +82,9 @@ pub enum VideoEvent {
 
 impl VideoEvent {
     /// Binary form sent to the UI: byte 0 is the kind (0 config, 1 frame,
-    /// 2 status). Frames carry `[1, key, ts_us: i64 LE, data...]`; config and
-    /// status carry JSON.
+    /// 2 status, 3 audio config, 4 audio frame). Frames carry
+    /// `[1, key, ts_us: i64 LE, data...]`, audio frames
+    /// `[4, ts_us: i64 LE, data...]`; the others carry JSON.
     pub fn to_wire(&self) -> Vec<u8> {
         match self {
             VideoEvent::Frame {
@@ -77,6 +97,18 @@ impl VideoEvent {
                 b.push(*key as u8);
                 b.extend_from_slice(&timestamp_us.to_le_bytes());
                 b.extend_from_slice(data);
+                b
+            }
+            VideoEvent::Audio { timestamp_us, data } => {
+                let mut b = Vec::with_capacity(data.len() + 9);
+                b.push(4);
+                b.extend_from_slice(&timestamp_us.to_le_bytes());
+                b.extend_from_slice(data);
+                b
+            }
+            VideoEvent::AudioConfig { .. } => {
+                let mut b = vec![3];
+                b.extend(serde_json::to_vec(self).unwrap_or_default());
                 b
             }
             VideoEvent::Config { .. } => {
@@ -102,6 +134,10 @@ pub enum VideoError {
     /// Frames stopped coming (see [`STALL`]).
     #[error("no video for a few seconds, reconnecting")]
     Stalled,
+    /// Sound was turned on for an RTSP stream that set up video only: its
+    /// session opens again with the audio track.
+    #[error("opening the stream again with sound")]
+    Reopen,
 }
 
 /// Run a source until the receiver is dropped or the task is aborted.
@@ -117,19 +153,41 @@ pub async fn run_with(
     tx: mpsc::Sender<VideoEvent>,
     pick: watch::Receiver<Option<String>>,
 ) -> Result<(), VideoError> {
+    run_audio(url, tx, pick, watch::channel(false).1).await
+}
+
+/// Like [`run_with`]; while `audio` is true the stream's sound is passed on
+/// too ([`VideoEvent::AudioConfig`], [`VideoEvent::Audio`]). An RTSP stream
+/// says whether it has sound with an `audio.available` or `audio.none` status
+/// (detail: the codec); a UDP stream listens for RTP audio on its port + 2
+/// only while `audio` is true.
+pub async fn run_audio(
+    url: &str,
+    tx: mpsc::Sender<VideoEvent>,
+    pick: watch::Receiver<Option<String>>,
+    audio: watch::Receiver<bool>,
+) -> Result<(), VideoError> {
     let parsed = url::Url::parse(url).map_err(|_| VideoError::Unsupported(url.into()))?;
     let (itx, irx) = mpsc::channel(8);
     match parsed.scheme() {
         "rtsp" | "rtsps" => {
-            watchdog(
-                run_rtsp(parsed, itx),
-                irx,
-                tx,
-                Some(FIRST_FRAME),
-                STALL,
-                None,
-            )
-            .await
+            let (mut itx, mut irx) = (itx, irx);
+            loop {
+                let r = watchdog(
+                    run_rtsp(parsed.clone(), itx, audio.clone()),
+                    irx,
+                    tx.clone(),
+                    Some(FIRST_FRAME),
+                    STALL,
+                    None,
+                )
+                .await;
+                if !matches!(r, Err(VideoError::Reopen)) {
+                    return r;
+                }
+                log::info!("video: sound turned on, opening the RTSP stream again with audio");
+                (itx, irx) = mpsc::channel(8);
+            }
         }
         // Nothing arriving on a UDP port is the normal state until a vehicle
         // sends, so only a stream that stopped counts as stalled.
@@ -138,7 +196,7 @@ pub async fn run_with(
         // not bring one sooner.
         "udp" | "rtp" => {
             watchdog(
-                rtp::run_udp(&parsed, itx, pick),
+                rtp::run_udp_audio(&parsed, itx, pick, audio),
                 irx,
                 tx,
                 None,
@@ -205,6 +263,11 @@ async fn watchdog(
                             Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
                         }
                     }
+                    // Sound is dropped rather than delayed too.
+                    VideoEvent::Audio { .. } => match tx.try_send(ev) {
+                        Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
+                        Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+                    },
                     other => {
                         if let Some(limit) = packets_keep {
                             if deadline.is_some() && bytes_arrived(&other) {
@@ -240,7 +303,45 @@ fn bytes_arrived(ev: &VideoEvent) -> bool {
     }
 }
 
-async fn run_rtsp(mut url: url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(), VideoError> {
+/// Waits for the sound switch to change and returns its new value. A switch
+/// nobody holds any more never changes.
+pub(crate) async fn audio_changed(rx: &mut watch::Receiver<bool>) -> bool {
+    if rx.changed().await.is_err() {
+        std::future::pending::<()>().await;
+    }
+    *rx.borrow_and_update()
+}
+
+/// The WebCodecs codec string for an RTSP audio track MavCraft can play.
+fn rtsp_audio_codec(encoding: &str, rfc6381: Option<&str>) -> Option<String> {
+    Some(match encoding {
+        "opus" => "opus".into(),
+        "mpeg4-generic" => rfc6381.unwrap_or("mp4a.40.2").into(),
+        "pcmu" => "ulaw".into(),
+        "pcma" => "alaw".into(),
+        _ => return None,
+    })
+}
+
+fn audio_config(codec: &str, p: &retina::codec::AudioParameters) -> VideoEvent {
+    VideoEvent::AudioConfig {
+        codec: codec.to_string(),
+        sample_rate: p.clock_rate(),
+        channels: p.channels().get(),
+        // Only AAC needs its AudioSpecificConfig.
+        description: if codec.starts_with("mp4a") {
+            p.extra_data().to_vec()
+        } else {
+            Vec::new()
+        },
+    }
+}
+
+async fn run_rtsp(
+    mut url: url::Url,
+    tx: mpsc::Sender<VideoEvent>,
+    mut audio: watch::Receiver<bool>,
+) -> Result<(), VideoError> {
     let src = |e: retina::Error| VideoError::Source(e.to_string());
     let transport = if url.fragment() == Some("udp") {
         "udp"
@@ -280,13 +381,58 @@ async fn run_rtsp(mut url: url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(),
         .iter()
         .position(|s| s.media() == "video" && matches!(s.encoding_name(), "h264" | "h265"))
         .ok_or_else(|| VideoError::Source("no H.264/H.265 video in this stream".into()))?;
-    session
-        .setup(
-            idx,
-            SetupOptions::default().transport(transport.parse::<Transport>().unwrap_or_default()),
-        )
-        .await
-        .map_err(src)?;
+    // The first audio track MavCraft can play, if any.
+    let audio_track = session.streams().iter().enumerate().find_map(|(i, s)| {
+        if s.media() != "audio" {
+            return None;
+        }
+        let rfc = match s.parameters() {
+            Some(ParametersRef::Audio(a)) => a.rfc6381_codec().map(str::to_string),
+            _ => None,
+        };
+        rtsp_audio_codec(s.encoding_name(), rfc.as_deref()).map(|c| (i, c))
+    });
+    let other_audio = session
+        .streams()
+        .iter()
+        .find(|s| s.media() == "audio")
+        .map(|s| s.encoding_name().to_string());
+    let _ = tx
+        .send(VideoEvent::Status {
+            code: if audio_track.is_some() {
+                "audio.available"
+            } else {
+                "audio.none"
+            },
+            detail: audio_track.as_ref().map(|(_, c)| c.clone()).or(other_audio),
+        })
+        .await;
+    let setup =
+        || SetupOptions::default().transport(transport.parse::<Transport>().unwrap_or_default());
+    session.setup(idx, setup()).await.map_err(src)?;
+    // Sound is set up only while it is on: an audio track a camera sends
+    // badly must not cost the picture of everyone who never listens.
+    let mut sound = *audio.borrow_and_update();
+    let audio_idx = match &audio_track {
+        Some((i, _)) if sound => match session.setup(*i, setup()).await {
+            Ok(_) => Some(*i),
+            Err(e) => {
+                log::warn!("video: could not set up the audio track: {e}");
+                let _ = tx
+                    .send(VideoEvent::Status {
+                        code: "audio.failed",
+                        detail: Some(e.to_string()),
+                    })
+                    .await;
+                None
+            }
+        },
+        _ => None,
+    };
+    let audio_codec = audio_track
+        .as_ref()
+        .map(|(_, c)| c.clone())
+        .unwrap_or_default();
     let mut playing = session
         .play(PlayOptions::default())
         .await
@@ -301,6 +447,7 @@ async fn run_rtsp(mut url: url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(),
         .await;
 
     let mut configured = false;
+    let mut audio_configured = false;
     let mut stats = stats::LinkStats::new(
         if transport == "udp" {
             "rtsp/udp"
@@ -334,50 +481,92 @@ async fn run_rtsp(mut url: url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(),
             return Ok(());
         }
     }
-    while let Some(item) = playing.next().await {
-        if let CodecItem::VideoFrame(f) = item.map_err(src)? {
-            if f.has_new_parameters() || !configured {
-                if let Some(cfg) = send_config(playing.streams()[f.stream_id()].parameters()) {
-                    configured = true;
-                    if tx.send(cfg).await.is_err() {
+    loop {
+        let item = tokio::select! {
+            item = playing.next() => match item {
+                Some(item) => item,
+                None => return Ok(()),
+            },
+            on = audio_changed(&mut audio) => {
+                sound = on;
+                // Turned on with no audio set up: the session opens again
+                // with it (the caller does that at once).
+                if on && audio_idx.is_none() && audio_track.is_some() {
+                    return Err(VideoError::Reopen);
+                }
+                // The UI's decoder starts over after sound was off.
+                audio_configured = false;
+                continue;
+            }
+        };
+        match item.map_err(src)? {
+            CodecItem::VideoFrame(f) => {
+                if f.has_new_parameters() || !configured {
+                    if let Some(cfg) = send_config(playing.streams()[f.stream_id()].parameters()) {
+                        configured = true;
+                        if tx.send(cfg).await.is_err() {
+                            return Ok(());
+                        }
+                    }
+                }
+                if !configured {
+                    continue;
+                }
+                let ts = f.timestamp();
+                let us = ts.elapsed() * 1_000_000 / ts.clock_rate().get() as i64;
+                let now = std::time::Instant::now();
+                stats.frame(
+                    f.data().len(),
+                    f.loss(),
+                    ts.timestamp() as u32,
+                    ts.clock_rate().get(),
+                    now,
+                );
+                if let Some(ev) = stats.take(now) {
+                    if tx.send(ev).await.is_err() {
                         return Ok(());
                     }
                 }
-            }
-            if !configured {
-                continue;
-            }
-            let ts = f.timestamp();
-            let us = ts.elapsed() * 1_000_000 / ts.clock_rate().get() as i64;
-            let now = std::time::Instant::now();
-            stats.frame(
-                f.data().len(),
-                f.loss(),
-                ts.timestamp() as u32,
-                ts.clock_rate().get(),
-                now,
-            );
-            if let Some(ev) = stats.take(now) {
-                if tx.send(ev).await.is_err() {
-                    return Ok(());
+                let ev = VideoEvent::Frame {
+                    key: f.is_random_access_point(),
+                    timestamp_us: us,
+                    data: f.into_data(),
+                };
+                // Drop frames rather than build latency if the UI is slow.
+                match tx.try_send(ev) {
+                    Ok(()) => {}
+                    Err(mpsc::error::TrySendError::Full(_)) => {
+                        log::debug!("video: UI behind, dropping frame")
+                    }
+                    Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
                 }
             }
-            let ev = VideoEvent::Frame {
-                key: f.is_random_access_point(),
-                timestamp_us: us,
-                data: f.into_data(),
-            };
-            // Drop frames rather than build latency if the UI is slow.
-            match tx.try_send(ev) {
-                Ok(()) => {}
-                Err(mpsc::error::TrySendError::Full(_)) => {
-                    log::debug!("video: UI behind, dropping frame")
+            CodecItem::AudioFrame(f) if sound && Some(f.stream_id()) == audio_idx => {
+                if !audio_configured {
+                    if let Some(ParametersRef::Audio(p)) =
+                        playing.streams()[f.stream_id()].parameters()
+                    {
+                        audio_configured = true;
+                        if tx.send(audio_config(&audio_codec, p)).await.is_err() {
+                            return Ok(());
+                        }
+                    } else {
+                        continue;
+                    }
                 }
-                Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+                let ts = f.timestamp();
+                let ev = VideoEvent::Audio {
+                    timestamp_us: ts.elapsed() * 1_000_000 / ts.clock_rate().get() as i64,
+                    data: f.data().to_vec(),
+                };
+                match tx.try_send(ev) {
+                    Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
+                    Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+                }
             }
+            _ => {}
         }
     }
-    Ok(())
 }
 
 fn urldecode(s: &str) -> String {
@@ -568,6 +757,30 @@ mod tests {
         let r = watchdog(src, irx, tx, None, STALL, None).await;
         assert!(matches!(r, Err(VideoError::Source(_))));
         assert!(rx.try_recv().is_ok());
+    }
+
+    #[test]
+    fn audio_wire_format() {
+        let cfg = VideoEvent::AudioConfig {
+            codec: "opus".into(),
+            sample_rate: 48000,
+            channels: 2,
+            description: vec![],
+        }
+        .to_wire();
+        assert_eq!(cfg[0], 3);
+        let v: serde_json::Value = serde_json::from_slice(&cfg[1..]).unwrap();
+        assert_eq!(v["sampleRate"], 48000);
+        assert_eq!(v["channels"], 2);
+        assert_eq!(v["codec"], "opus");
+        let f = VideoEvent::Audio {
+            timestamp_us: 20_000,
+            data: vec![0xfc, 1],
+        }
+        .to_wire();
+        assert_eq!(f[0], 4);
+        assert_eq!(i64::from_le_bytes(f[1..9].try_into().unwrap()), 20_000);
+        assert_eq!(&f[9..], &[0xfc, 1]);
     }
 
     #[test]

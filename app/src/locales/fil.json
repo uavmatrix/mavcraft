@@ -2880,6 +2880,18 @@
       "cardAction": "Idagdag bilang card",
       "windowAction": "Buksan sa sarili nitong window",
       "more": "Iba pang paraan para ipakita ang camera na ito"
+    },
+    "sound": {
+      "menu": "Tunog",
+      "turnOn": "I-on ang tunog",
+      "turnOff": "I-off ang tunog",
+      "none": "Naka-on ang tunog, pero walang dumarating mula sa stream na ito",
+      "noMic": "Walang mikropono ang device na ito",
+      "blocked": "I-click para makapagpatugtog ng tunog ang app",
+      "unsupported": "Hindi kayang patugtugin ng computer na ito ang tunog ng stream na ito ({{detail}})",
+      "failed": "Hindi mapatugtog ang tunog: {{detail}}",
+      "volume": "Lakas ng tunog ng video",
+      "volumeHelp": "I-on o i-off ang tunog ng bawat video gamit ang speaker button sa video, o mula sa right-click menu nito. Ipinapadala ng UAVcast ang tunog ng camera sa video port nito + 2."
     }
   },
   "ftpErrors": {

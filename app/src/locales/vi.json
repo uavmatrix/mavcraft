@@ -2863,6 +2863,18 @@
       "cardAction": "Thêm dạng thẻ",
       "windowAction": "Mở trong cửa sổ riêng",
       "more": "Thêm cách hiển thị camera này"
+    },
+    "sound": {
+      "menu": "Âm thanh",
+      "turnOn": "Bật âm thanh",
+      "turnOff": "Tắt âm thanh",
+      "none": "Âm thanh đang bật, nhưng không có âm thanh nào từ luồng này",
+      "noMic": "Thiết bị này không có micrô",
+      "blocked": "Nhấp để cho phép ứng dụng phát âm thanh",
+      "unsupported": "Máy tính này không phát được âm thanh của luồng này ({{detail}})",
+      "failed": "Không phát được âm thanh: {{detail}}",
+      "volume": "Âm lượng video",
+      "volumeHelp": "Bật hoặc tắt âm thanh của từng video bằng nút loa trên video, hoặc từ menu chuột phải của nó. UAVcast gửi âm thanh của camera tới cổng video của nó + 2."
     }
   },
   "ftpErrors": {

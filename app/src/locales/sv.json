@@ -2879,6 +2879,18 @@
       "cardAction": "Lägg till som kort",
       "windowAction": "Öppna i eget fönster",
       "more": "Fler sätt att visa den här kameran"
+    },
+    "sound": {
+      "menu": "Ljud",
+      "turnOn": "Slå på ljud",
+      "turnOff": "Stäng av ljud",
+      "none": "Ljudet är på, men inget kommer från den här strömmen",
+      "noMic": "Den här enheten har ingen mikrofon",
+      "blocked": "Klicka för att låta appen spela upp ljud",
+      "unsupported": "Den här datorn kan inte spela upp den här strömmens ljud ({{detail}})",
+      "failed": "Ljudet kan inte spelas upp: {{detail}}",
+      "volume": "Volym för videoljud",
+      "volumeHelp": "Slå på eller av varje videos ljud med högtalarknappen på videon eller i dess högerklicksmeny. UAVcast skickar en kameras ljud till dess videoport + 2."
     }
   },
   "ftpErrors": {

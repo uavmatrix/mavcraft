@@ -4,5 +4,7 @@
 <dict>
   <key>NSCameraUsageDescription</key>
   <string>Shows video from USB capture devices and webcams, such as an HDMI grabber on your video receiver.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Plays the sound of USB capture devices and webcams when you turn a video's sound on.</string>
 </dict>
 </plist>

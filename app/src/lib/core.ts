@@ -1787,6 +1787,8 @@ export const core = {
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
   /** Show another sender on a UDP stream's port (from its sources notice); null for the first. */
   videoSource: (id: number, source: string | null) => invoke<void>("video_source", { id, source }),
+  /** Turn a running stream's sound on or off. */
+  videoAudio: (id: number, on: boolean) => invoke<void>("video_audio", { id, on }),
   /** Start or stop recording a stream to MP4; returns the file. */
   videoRecord: (id: number, on: boolean, format?: string, maxMb?: number | null) =>
     invoke<string | null>("video_record", { id, on, format, maxMb }),
@@ -2046,10 +2048,11 @@ export function onCoreEvent(cb: (e: CoreEvent) => void): Promise<UnlistenFn> {
 
 /** Start a video source; raw binary messages arrive on `onMessage`. `source`
  *  picks the sender to show when several push to a UDP stream's port. `max`
- *  is the most streams at once (the setting); the core stops the oldest past it. */
-export function videoStart(url: string, onMessage: (buf: ArrayBuffer) => void, source?: string | null, max?: number) {
+ *  is the most streams at once (the setting); the core stops the oldest past it.
+ *  `audio` starts it with its sound on (see `core.videoAudio`). */
+export function videoStart(url: string, onMessage: (buf: ArrayBuffer) => void, source?: string | null, max?: number, audio?: boolean) {
   const ch = new Channel<ArrayBuffer | number[]>();
   // Raw bodies normally arrive as ArrayBuffer; older IPC paths send a number array.
   ch.onmessage = (m) => onMessage(m instanceof ArrayBuffer ? m : new Uint8Array(m).buffer);
-  return invoke<number>("video_start", { url, channel: ch, source: source ?? null, max: max ?? null });
+  return invoke<number>("video_start", { url, channel: ch, source: source ?? null, max: max ?? null, audio: audio ?? false });
 }

@@ -2880,6 +2880,18 @@
       "cardAction": "Add as a card",
       "windowAction": "Open in its own window",
       "more": "More ways to show this camera"
+    },
+    "sound": {
+      "menu": "Sound",
+      "turnOn": "Turn sound on",
+      "turnOff": "Turn sound off",
+      "none": "Sound is on, but none is arriving from this stream",
+      "noMic": "This device has no microphone",
+      "blocked": "Click to let the app play sound",
+      "unsupported": "This computer can't play this stream's sound ({{detail}})",
+      "failed": "Sound can't play: {{detail}}",
+      "volume": "Video sound volume",
+      "volumeHelp": "Turn each video's sound on or off with the speaker button on the video, or from its right-click menu. UAVcast sends a camera's sound to its video port + 2."
     }
   },
   "ftpErrors": {

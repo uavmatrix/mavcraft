@@ -2915,6 +2915,18 @@
       "cardAction": "Aggiungi come scheda",
       "windowAction": "Apri in una finestra propria",
       "more": "Altri modi per mostrare questa telecamera"
+    },
+    "sound": {
+      "menu": "Audio",
+      "turnOn": "Attiva l'audio",
+      "turnOff": "Disattiva l'audio",
+      "none": "L'audio è attivo, ma da questo flusso non arriva nulla",
+      "noMic": "Questo dispositivo non ha un microfono",
+      "blocked": "Fai clic per consentire all'app di riprodurre l'audio",
+      "unsupported": "Questo computer non può riprodurre l'audio di questo flusso ({{detail}})",
+      "failed": "Impossibile riprodurre l'audio: {{detail}}",
+      "volume": "Volume dell'audio video",
+      "volumeHelp": "Attiva o disattiva l'audio di ogni video con il pulsante altoparlante sul video o dal suo menu del clic destro. UAVcast invia l'audio di una telecamera alla sua porta video + 2."
     }
   },
   "ftpErrors": {

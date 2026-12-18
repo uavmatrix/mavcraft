@@ -2863,6 +2863,18 @@
       "cardAction": "Tambahkan sebagai kartu",
       "windowAction": "Buka di jendelanya sendiri",
       "more": "Cara lain menampilkan kamera ini"
+    },
+    "sound": {
+      "menu": "Suara",
+      "turnOn": "Nyalakan suara",
+      "turnOff": "Matikan suara",
+      "none": "Suara menyala, tetapi tidak ada yang datang dari stream ini",
+      "noMic": "Perangkat ini tidak punya mikrofon",
+      "blocked": "Klik agar aplikasi boleh memutar suara",
+      "unsupported": "Komputer ini tidak dapat memutar suara stream ini ({{detail}})",
+      "failed": "Suara tidak dapat diputar: {{detail}}",
+      "volume": "Volume suara video",
+      "volumeHelp": "Nyalakan atau matikan suara tiap video dengan tombol speaker di video, atau dari menu klik kanannya. UAVcast mengirim suara kamera ke port videonya + 2."
     }
   },
   "ftpErrors": {

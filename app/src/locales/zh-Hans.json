@@ -2861,6 +2861,18 @@
       "cardAction": "添加为卡片",
       "windowAction": "在独立窗口中打开",
       "more": "显示此摄像头的更多方式"
+    },
+    "sound": {
+      "menu": "声音",
+      "turnOn": "打开声音",
+      "turnOff": "关闭声音",
+      "none": "声音已打开，但此视频流没有传来声音",
+      "noMic": "此设备没有麦克风",
+      "blocked": "点击以允许应用播放声音",
+      "unsupported": "此电脑无法播放此视频流的声音（{{detail}}）",
+      "failed": "无法播放声音：{{detail}}",
+      "volume": "视频音量",
+      "volumeHelp": "用视频上的扬声器按钮或其右键菜单打开或关闭每个视频的声音。UAVcast 会把摄像头的声音发送到其视频端口 + 2。"
     }
   },
   "ftpErrors": {

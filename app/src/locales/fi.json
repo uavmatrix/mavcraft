@@ -2880,6 +2880,18 @@
       "cardAction": "Lisää korttina",
       "windowAction": "Avaa omaan ikkunaan",
       "more": "Lisää tapoja näyttää tämä kamera"
+    },
+    "sound": {
+      "menu": "Ääni",
+      "turnOn": "Laita ääni päälle",
+      "turnOff": "Laita ääni pois",
+      "none": "Ääni on päällä, mutta tästä lähteestä ei tule ääntä",
+      "noMic": "Tässä laitteessa ei ole mikrofonia",
+      "blocked": "Napsauta, jotta sovellus saa toistaa ääntä",
+      "unsupported": "Tämä tietokone ei pysty toistamaan tämän lähteen ääntä ({{detail}})",
+      "failed": "Ääntä ei voi toistaa: {{detail}}",
+      "volume": "Videon äänenvoimakkuus",
+      "volumeHelp": "Laita kunkin videon ääni päälle tai pois videon kaiutinpainikkeella tai sen hiiren oikean painikkeen valikosta. UAVcast lähettää kameran äänen sen videoporttiin + 2."
     }
   },
   "ftpErrors": {

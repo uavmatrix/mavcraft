@@ -2949,6 +2949,18 @@
       "cardAction": "Přidat jako kartu",
       "windowAction": "Otevřít ve vlastním okně",
       "more": "Další způsoby zobrazení této kamery"
+    },
+    "sound": {
+      "menu": "Zvuk",
+      "turnOn": "Zapnout zvuk",
+      "turnOff": "Vypnout zvuk",
+      "none": "Zvuk je zapnutý, ale z tohoto streamu žádný nepřichází",
+      "noMic": "Toto zařízení nemá mikrofon",
+      "blocked": "Klikněte, aby aplikace mohla přehrávat zvuk",
+      "unsupported": "Tento počítač nedokáže přehrát zvuk tohoto streamu ({{detail}})",
+      "failed": "Zvuk nelze přehrát: {{detail}}",
+      "volume": "Hlasitost zvuku videa",
+      "volumeHelp": "Zvuk každého videa zapnete nebo vypnete tlačítkem reproduktoru na videu nebo v jeho nabídce pravého tlačítka. UAVcast posílá zvuk kamery na její video port + 2."
     }
   },
   "ftpErrors": {

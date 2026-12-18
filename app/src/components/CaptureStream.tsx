@@ -14,6 +14,7 @@ import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { HudOverlay, useVideoLabelSpot } from "./HudOverlay";
 import { setHudVideoSource } from "../lib/hudOutput";
+import { micOf, playMediaStream, publishSound, type SoundInfo } from "../lib/videoAudio";
 
 /** Seconds between attempts to open a device that is missing, busy or was unplugged. */
 const RETRY_S = 3;
@@ -38,6 +39,11 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
   const statsOn = useApp((s) => s.settings.videoStats.includes(url));
   const [stats, setStats] = useState<StreamStats | null>(null);
   const spec = parseCapture(url);
+  // Sound: the device's own microphone (a capture card's HDMI audio, a webcam's mic), when turned on.
+  const soundOn = useApp((s) => s.settings.videoAudio.includes(url));
+  const volume = useApp((s) => s.settings.videoVolume);
+  const [sound, setSound] = useState<SoundInfo>({ available: null, state: null });
+  const [deviceId, setDeviceId] = useState<string | null>(null);
   // The primary feed is what the HUD output and the shared view send.
   useEffect(() => {
     const get = () => video.current;
@@ -90,6 +96,7 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
         const track = stream.getVideoTracks()[0];
         const got = track?.getSettings();
         if (got?.deviceId) rememberDevice({ id: got.deviceId, name: track.label || spec.name });
+        setDeviceId(got?.deviceId ?? id);
         track?.addEventListener("ended", () => {
           report("video.capture.lost");
           again();
@@ -105,6 +112,9 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
     })();
     return () => {
       alive = false;
+      // Drops the mic with the session: a reconnect or another device
+      // opens its own again.
+      setDeviceId(null);
       if (retry) clearTimeout(retry);
       navigator.mediaDevices?.removeEventListener?.("devicechange", onDeviceChange);
       stream?.getTracks().forEach((tr) => tr.stop());
@@ -114,6 +124,54 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
     // spec is derived from url.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, attempt, primary]);
+
+  // The device's microphone while sound is on.
+  const volRef = useRef(volume);
+  volRef.current = volume;
+  const playerRef = useRef<ReturnType<typeof playMediaStream> | null>(null);
+  useEffect(() => {
+    if (!soundOn || !deviceId) return;
+    let alive = true;
+    let mic: MediaStream | null = null;
+    setSound((o) => ({ ...o, state: "waiting", failed: false }));
+    void (async () => {
+      try {
+        const id = await micOf(deviceId);
+        if (!alive) return;
+        if (!id) return setSound({ available: false, state: null, failed: true, detail: "mic" });
+        mic = await navigator.mediaDevices.getUserMedia({
+          // The sound as the device sends it: no call-style processing.
+          audio: { deviceId: { exact: id }, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        if (!alive) return void mic.getTracks().forEach((tr) => tr.stop());
+        const p = playMediaStream(mic, (state, detail) => alive && setSound((o) => ({ ...o, available: true, state, detail: detail ?? o.detail })));
+        p.setVolume(volRef.current);
+        playerRef.current = p;
+      } catch (e) {
+        if (alive) setSound((o) => ({ ...o, state: "error", detail: String(e) }));
+      }
+    })();
+    return () => {
+      alive = false;
+      playerRef.current?.close();
+      playerRef.current = null;
+      mic?.getTracks().forEach((tr) => tr.stop());
+      setSound((o) => ({ ...o, state: null }));
+    };
+  }, [soundOn, deviceId]);
+  useEffect(() => playerRef.current?.setVolume(volume), [volume]);
+  // The title bars' sound buttons show what this view knows.
+  useEffect(() => {
+    const st = useApp.getState();
+    publishSound(url, sound, st.set, st.videoSound);
+  }, [url, sound]);
+  useEffect(
+    () => () => {
+      const st = useApp.getState();
+      publishSound(url, null, st.set, st.videoSound);
+    },
+    [url],
+  );
 
   // Count frames as they are shown, for the fps label and stats overlay.
   useEffect(() => {

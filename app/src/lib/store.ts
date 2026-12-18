@@ -1,3 +1,4 @@
+import type { SoundInfo } from "./videoAudio";
 import type { GadgetLook } from "./gadgetLook";
 import type { DecoderInUse, VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
@@ -185,6 +186,10 @@ export interface Settings {
   videoAspect: Record<string, number>;
   /** Streams (by URL) that show the live stats overlay: fps, resolution, bitrate, loss and so on. Off by default. */
   videoStats: string[];
+  /** Streams (by URL) with their sound on. Off by default, so no stream starts making noise by itself. */
+  videoAudio: string[];
+  /** Volume of video sound, 0..1. */
+  videoVolume: number;
   /** Streams (by URL) where a click aims a gimbal at that spot, and which vehicle, gimbal and camera they show. Off by default. */
   videoTapAim: Record<string, TapAimBinding>;
   /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
@@ -393,6 +398,8 @@ export const DEFAULT_SETTINGS: Settings = {
   videoNames: {},
   videoVehicle: {},
   videoStats: [],
+  videoAudio: [],
+  videoVolume: 1,
   videoTapAim: {},
   videoSource: {},
   recordFormat: "mp4",
@@ -663,6 +670,8 @@ export interface AppStore {
   videoMenu: { x: number; y: number; url?: string } | null;
   /** Streams that more than one sender pushes to (UDP), by URL: who sends, who is shown. */
   videoSenders: Record<string, VideoSources>;
+  /** What each playing stream's view knows about its sound (has any, playing, problem), by URL; for the sound buttons. */
+  videoSound: Record<string, SoundInfo>;
   /** The decoder each playing stream in this window really uses, by URL (Video drawer > Decoding, stats card). */
   videoDecoders: Record<string, DecoderInUse>;
   /** Streams being recorded, by URL: when it started and the file. */
@@ -801,6 +810,7 @@ export const useApp = create<AppStore>((set, get) => ({
   videoDetecting: false,
   videoMenu: null,
   videoSenders: {},
+  videoSound: {},
   videoDecoders: {},
   recording: {},
   recordingElsewhere: {},

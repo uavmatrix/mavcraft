@@ -2861,6 +2861,18 @@
       "cardAction": "新增為卡片",
       "windowAction": "在獨立視窗中開啟",
       "more": "顯示此攝影機的更多方式"
+    },
+    "sound": {
+      "menu": "聲音",
+      "turnOn": "開啟聲音",
+      "turnOff": "關閉聲音",
+      "none": "聲音已開啟，但此串流沒有傳來聲音",
+      "noMic": "此裝置沒有麥克風",
+      "blocked": "點擊以允許應用程式播放聲音",
+      "unsupported": "此電腦無法播放此串流的聲音（{{detail}}）",
+      "failed": "無法播放聲音：{{detail}}",
+      "volume": "影片音量",
+      "volumeHelp": "用影片上的喇叭按鈕或其右鍵選單開啟或關閉每段影片的聲音。UAVcast 會把攝影機的聲音傳送到其影片連接埠 + 2。"
     }
   },
   "ftpErrors": {
