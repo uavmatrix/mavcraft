@@ -24,7 +24,7 @@ import { SHOWS, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButt
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
-import { TitleFields, TitleInRow } from "./GroupTitle";
+import { TitleFields, TitleInRow, TitleRoom } from "./GroupTitle";
 import { SlideToConfirm } from "./SlideToConfirm";
 
 const ITEM = new Map(FLIGHT_STRIP.map((i) => [i.id, i]));
@@ -351,6 +351,7 @@ export function FlightGadget({
     <div className="h-full flex items-center" style={{ padding: PAD }}>
       <div ref={row} className="flex flex-none items-center gap-1" data-flight-row role="toolbar" aria-label={title ?? t("flightStrip.label")}>
         {title && (style === "inline" || style === "band") && <TitleInRow cfg={g} height={FLIGHT_ROW_H - 2} inset={PAD} onRename={() => setNaming(true)} />}
+        {visible.length === 0 && !edit && <TitleRoom cfg={g} />}
         {visible.length === 0 && !edit && !title && (
           // Nothing to show now: a quiet label keeps the gadget there to right-click.
           <span className="inline-flex items-center gap-1.5 h-[26px] px-2 text-[11px] text-dim" title={t("flightBar.emptyHint")}>

@@ -328,6 +328,10 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
   // A Flight controls row is as tall as its row plus a title over its top edge, whatever was stored.
   const lift = cfg.kind === "flight" ? titleLift(cleanTitle(cfg.title), titleStyleOf(cfg.titleStyle)) : 0;
   const g = cfg.kind === "flight" ? { ...cfg, h: FLIGHT_ROW_H + lift } : cfg;
+  // Store that height too: placement and stacking (the gadget board above all) read the stored one.
+  useEffect(() => {
+    if (g.h !== cfg.h) updateGadget(cfg.id, { h: g.h });
+  }, [cfg.id, cfg.h, g.h]);
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const f = field(g.field);
