@@ -61,5 +61,6 @@
   "freeHint": "I-drag ang bawat gadget sa pamamagitan ng grey bar nito kahit saan sa grupo. Didikit ang mga gilid sa ibang gadget; pindutin ang Alt para ilagay ito nang malaya.",
   "oneHint": "Inaayos ng Layout ang mga gadget sa grupong ito, kaya kapag isa lang ang gadget, walang gumagalaw. Magdagdag ng isa pang gadget, o piliin ang Free.",
   "dragFree": "I-drag para ilagay ito kahit saan sa grupo, o palabas ng grupo para alisin ito",
-  "gadgetSettings": "Mga setting ng gadget"
+  "gadgetSettings": "Mga setting ng gadget",
+  "expandHint": "I-double-click o i-click ang arrow para palawakin. I-drag para ilipat"
 }

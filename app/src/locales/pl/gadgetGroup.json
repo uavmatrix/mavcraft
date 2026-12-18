@@ -62,6 +62,7 @@
   "oneHint": "Układ porządkuje gadżety w tej grupie, więc przy jednym gadżecie nic się nie przesuwa. Dodaj kolejny gadżet lub wybierz Swobodny.",
   "dragFree": "Przeciągnij, aby umieścić go w dowolnym miejscu grupy, lub poza grupę, aby go z niej usunąć",
   "gadgetSettings": "Ustawienia gadżetu",
+  "expandHint": "Kliknij dwukrotnie lub kliknij strzałkę, aby rozwinąć. Przeciągnij, aby przesunąć",
   "count_few": "{{count}} gadżety",
   "count_many": "{{count}} gadżetów",
   "removeAll_few": "Usuń razem z {{count}} gadżetami",

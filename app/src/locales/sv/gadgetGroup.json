@@ -61,5 +61,6 @@
   "freeHint": "Dra varje gadget i dess grå list till valfri plats i gruppen. Kanter fastnar mot de andra gadgetarna; håll ned Alt för att placera den fritt.",
   "oneHint": "Layouten ordnar gadgetarna i den här gruppen, så med en gadget flyttas ingenting. Lägg till en till gadget eller välj Fri.",
   "dragFree": "Dra för att placera den var som helst i gruppen, eller ut ur gruppen för att ta bort den",
-  "gadgetSettings": "Gadgetinställningar"
+  "gadgetSettings": "Gadgetinställningar",
+  "expandHint": "Dubbelklicka eller klicka på pilen för att fälla ut. Dra för att flytta"
 }

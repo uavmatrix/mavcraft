@@ -59,5 +59,6 @@
   "freeHint": "Kéo từng gadget bằng thanh xám của nó đến bất kỳ vị trí nào trong nhóm. Các cạnh sẽ bắt vào gadget khác; giữ Alt để đặt tự do.",
   "oneHint": "Bố cục sắp xếp các gadget trong nhóm này, nên khi chỉ có một gadget thì không có gì di chuyển. Thêm một gadget khác, hoặc chọn Tự do.",
   "dragFree": "Kéo để đặt ở bất kỳ vị trí nào trong nhóm, hoặc kéo ra ngoài nhóm để gỡ khỏi nhóm",
-  "gadgetSettings": "Cài đặt gadget"
+  "gadgetSettings": "Cài đặt gadget",
+  "expandHint": "Nhấp đúp hoặc nhấp vào mũi tên để mở rộng. Kéo để di chuyển"
 }

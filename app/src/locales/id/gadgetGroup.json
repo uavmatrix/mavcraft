@@ -59,5 +59,6 @@
   "freeHint": "Seret setiap gadget melalui bilah abu-abunya ke mana saja di dalam grup. Tepi akan menempel ke gadget lain; tahan Alt untuk menempatkannya secara bebas.",
   "oneHint": "Tata letak mengatur gadget dalam grup ini, jadi dengan satu gadget tidak ada yang bergerak. Tambahkan gadget lain, atau pilih Bebas.",
   "dragFree": "Seret untuk menempatkannya di mana saja dalam grup, atau keluarkan dari grup untuk menghapusnya",
-  "gadgetSettings": "Pengaturan gadget"
+  "gadgetSettings": "Pengaturan gadget",
+  "expandHint": "Klik dua kali atau klik panah untuk membuka. Seret untuk memindahkan"
 }

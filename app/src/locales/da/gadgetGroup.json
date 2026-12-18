@@ -61,5 +61,6 @@
   "freeHint": "Træk hver gadget i dens grå bjælke hvorsomhelst i gruppen. Kanter fastgør sig til de andre gadgets; hold Alt nede for at placere den frit.",
   "oneHint": "Layoutet arrangerer gadgets i denne gruppe, så med én gadget flytter intet sig. Tilføj en anden gadget, eller vælg Fri.",
   "dragFree": "Træk for at placere den hvorsomhelst i gruppen, eller ud af gruppen for at fjerne den",
-  "gadgetSettings": "Gadgetindstillinger"
+  "gadgetSettings": "Gadgetindstillinger",
+  "expandHint": "Dobbeltklik eller klik på pilen for at udvide. Træk for at flytte"
 }
