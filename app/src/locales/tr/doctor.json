@@ -130,6 +130,11 @@
       "title": "Sizin anahtarınızla imzalı",
       "why": "{{signed}} imzalı mesaj MavCraft'ın anahtarıyla doğrulandı."
     },
+    "unsignedRejected": {
+      "title": "MavCraft bu aracın imzasız mesajlarını atıyor",
+      "why": "{{unsigned}} imzasız mesaj geldi, ancak İmzasız mesajları kabul et kapalı olduğundan MavCraft bağlantıları bunları atıyor.",
+      "fix": "Aracın imzalaması için aynı anahtarı araca ayarlayın.\nYa da Bağlantılar › Gelişmiş › Mesaj imzalama bölümünde İmzasız mesajları kabul et seçeneğini açın."
+    },
     "onlyGcs": {
       "title": "Burada yalnızca bir yer istasyonu var (kimlik {{ids}}), araç yok",
       "why": "Tek heartbeat'ler bir yer istasyonundan geliyor: başka bir uygulama veya MAVProxy kendi mesajlarını iletiyor, ama arkasında araç yok.",

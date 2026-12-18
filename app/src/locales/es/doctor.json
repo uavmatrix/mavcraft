@@ -133,6 +133,11 @@
       "title": "Firmado con tu clave",
       "why": "{{signed}} mensajes firmados se verifican con la clave de MavCraft."
     },
+    "unsignedRejected": {
+      "title": "MavCraft descarta los mensajes sin firmar de este vehículo",
+      "why": "Han llegado {{unsigned}} mensajes sin firmar, pero Aceptar mensajes sin firmar está desactivado, así que los enlaces de MavCraft los descartan.",
+      "fix": "Configura la misma clave en el vehículo para que firme.\nO activa Aceptar mensajes sin firmar en Conexiones › Avanzado › Firma de mensajes."
+    },
     "onlyGcs": {
       "title": "Aquí solo hay una estación terrestre (ID {{ids}}), sin vehículo",
       "why": "Los únicos heartbeats vienen de una estación terrestre: otra app o MAVProxy reenvía sus propios mensajes, pero no hay ningún vehículo detrás.",

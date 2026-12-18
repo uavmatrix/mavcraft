@@ -16,6 +16,10 @@ use crate::{io_err, AppState, CmdResult};
 #[derive(Default)]
 pub struct DoctorState {
     cancel: Mutex<Option<Arc<AtomicBool>>>,
+    /// Held for a whole check, link closed and reopened included, so two
+    /// windows never probe at once: a new check cancels the old one and
+    /// waits for it to give the port back.
+    busy: Arc<Mutex<()>>,
 }
 
 /// Reopen a link closed for the test, next to any others.
@@ -45,7 +49,16 @@ pub async fn doctor_run(
     if let Some(old) = state.cancel.lock().unwrap().replace(cancel.clone()) {
         old.store(true, Ordering::Relaxed);
     }
+    let busy = state.busy.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _turn = busy.lock().unwrap_or_else(|e| e.into_inner());
+        if cancel.load(Ordering::Relaxed) {
+            // A newer check started while this one waited.
+            return Report {
+                cancelled: true,
+                ..Report::new(&target)
+            };
+        }
         let held = g.link_urls().into_iter().find(|u| target.held_by(u));
         if let (Some(url), false) = (&held, pause) {
             return Report::held(&target, url);

@@ -130,6 +130,11 @@
       "title": "Mit deinem Schlüssel signiert",
       "why": "{{signed}} signierte Nachrichten sind mit dem Schlüssel von MavCraft gültig."
     },
+    "unsignedRejected": {
+      "title": "MavCraft verwirft die unsignierten Nachrichten dieses Fahrzeugs",
+      "why": "{{unsigned}} unsignierte Nachrichten sind eingegangen, aber Unsignierte Nachrichten akzeptieren ist deaktiviert, daher verwirft MavCraft sie über seine Verbindungen.",
+      "fix": "Setze denselben Schlüssel am Fahrzeug, damit es signiert.\nOder aktiviere Unsignierte Nachrichten akzeptieren unter Verbindungen › Erweitert › Nachrichtensignierung."
+    },
     "onlyGcs": {
       "title": "Hier nur eine Bodenstation (ID {{ids}}), kein Fahrzeug",
       "why": "Die einzigen Heartbeats stammen von einer Bodenstation: Eine andere App oder MAVProxy leitet ihre eigenen Nachrichten weiter, dahinter steckt aber kein Fahrzeug.",

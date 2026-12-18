@@ -130,6 +130,11 @@
       "title": "Signed with your key",
       "why": "{{signed}} signed messages check out with MavCraft's key."
     },
+    "unsignedRejected": {
+      "title": "MavCraft drops this vehicle's unsigned messages",
+      "why": "{{unsigned}} unsigned messages arrived, but Accept unsigned messages is off, so MavCraft's links drop them.",
+      "fix": "Set the same key on the vehicle so it signs.\nOr turn on Accept unsigned messages in Connections › Advanced › Message signing."
+    },
     "onlyGcs": {
       "title": "Only a ground station here (ID {{ids}}), no vehicle",
       "why": "The only heartbeats come from a ground station: another app or MAVProxy forwards its own messages, but no vehicle is behind it.",

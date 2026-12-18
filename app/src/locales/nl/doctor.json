@@ -130,6 +130,11 @@
       "title": "Ondertekend met jouw sleutel",
       "why": "{{signed}} ondertekende berichten kloppen met de sleutel van MavCraft."
     },
+    "unsignedRejected": {
+      "title": "MavCraft negeert de ongetekende berichten van dit voertuig",
+      "why": "Er zijn {{unsigned}} ongetekende berichten binnengekomen, maar Ongetekende berichten accepteren staat uit, dus MavCraft's koppelingen negeren ze.",
+      "fix": "Stel op het voertuig dezelfde sleutel in zodat het ondertekent.\nOf zet Ongetekende berichten accepteren aan onder Verbindingen › Geavanceerd › Berichtondertekening."
+    },
     "onlyGcs": {
       "title": "Hier alleen een grondstation (ID {{ids}}), geen voertuig",
       "why": "De enige heartbeats komen van een grondstation: een andere app of MAVProxy stuurt zijn eigen berichten door, maar er zit geen voertuig achter.",

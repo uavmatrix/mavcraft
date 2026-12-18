@@ -130,6 +130,11 @@
       "title": "Nakapirma gamit ang iyong key",
       "why": "Tama ang {{signed}} na signed na mensahe sa key ng MavCraft."
     },
+    "unsignedRejected": {
+      "title": "Tinatanggihan ng MavCraft ang mga hindi naka-sign na mensahe ng sasakyang ito",
+      "why": "Dumating ang {{unsigned}} hindi naka-sign na mensahe, pero naka-off ang Tanggapin ang mga hindi naka-sign na mensahe, kaya tinatanggal ito ng mga link ng MavCraft.",
+      "fix": "Itakda ang parehong key sa sasakyan para ito mag-sign.\nO i-on ang Tanggapin ang mga hindi naka-sign na mensahe sa Mga koneksyon › Advanced › Pag-sign ng mensahe."
+    },
     "onlyGcs": {
       "title": "Ground station lang dito (ID {{ids}}), walang sasakyan",
       "why": "Mula sa ground station lang nanggagaling ang mga heartbeat: ipinapasa ng ibang app o ng MAVProxy ang sarili nilang mensahe, pero walang sasakyan sa likod nito.",

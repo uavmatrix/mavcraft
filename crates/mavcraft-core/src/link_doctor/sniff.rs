@@ -216,8 +216,11 @@ fn mavlink_frames(b: &[u8], key: Option<&[u8; 32]>, s: &mut Sniff) {
             i += 1;
             continue;
         };
+        // A header that claims more than is here may be noise before
+        // whole frames: look on from the next byte.
         if i + total > b.len() {
-            break;
+            i += 1;
+            continue;
         }
         let crc_at = i + hdr + len;
         let crc = u16::from_le_bytes([b[crc_at], b[crc_at + 1]]);

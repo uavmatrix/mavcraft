@@ -133,6 +133,11 @@
       "title": "Assinado com a sua chave",
       "why": "{{signed}} mensagens assinadas conferem com a chave do MavCraft."
     },
+    "unsignedRejected": {
+      "title": "O MavCraft descarta as mensagens não assinadas deste veículo",
+      "why": "Chegaram {{unsigned}} mensagens não assinadas, mas Aceitar mensagens não assinadas está desativado, então os links do MavCraft as descartam.",
+      "fix": "Defina a mesma chave no veículo para que ele assine.\nOu ative Aceitar mensagens não assinadas em Conexões › Avançado › Assinatura de mensagens."
+    },
     "onlyGcs": {
       "title": "Só uma estação de terra aqui (ID {{ids}}), sem veículo",
       "why": "Os únicos heartbeats vêm de uma estação de terra: outro app ou o MAVProxy encaminha as próprias mensagens, mas nenhum veículo está por trás.",

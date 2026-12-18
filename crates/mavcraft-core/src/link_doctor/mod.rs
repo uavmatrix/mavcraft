@@ -67,6 +67,11 @@ impl Target {
         match (self, &l) {
             (Target::Serial { port, .. }, _) => l.serial_port() == Some(port.as_str()),
             (Target::Udp { port }, L::Udp { port: p, .. }) => p == port,
+            (Target::Tcp { host, port }, L::Tcp { host: h, port: p })
+            | (Target::Tcp { host, port }, L::MspTcp { host: h, port: p })
+            | (Target::Udpout { host, port }, L::UdpOut { host: h, port: p }) => {
+                p == port && h.eq_ignore_ascii_case(host)
+            }
             _ => false,
         }
     }
@@ -267,7 +272,7 @@ pub struct Report {
 }
 
 impl Report {
-    fn new(target: &Target) -> Self {
+    pub fn new(target: &Target) -> Self {
         Report {
             target: target.clone(),
             device: None,
@@ -323,6 +328,8 @@ pub struct Options {
     pub gcs_sysid: u8,
     /// Our signing key, to check signed messages with.
     pub key: Option<[u8; 32]>,
+    /// With a key: whether our links take unsigned messages too.
+    pub allow_unsigned: bool,
     pub cancel: Arc<AtomicBool>,
     /// How long to listen at each baud rate, and once MAVLink is heard.
     pub dwell: Duration,
@@ -338,6 +345,7 @@ impl Default for Options {
         Options {
             gcs_sysid: crate::gcs::our_sysid(),
             key: crate::signing::key(),
+            allow_unsigned: crate::signing::allows_unsigned(),
             cancel: Arc::new(AtomicBool::new(false)),
             dwell: Duration::from_millis(1300),
             long: Duration::from_millis(3000),
@@ -426,6 +434,9 @@ fn listen(io: &mut dyn Port, opt: &Options) -> io::Result<Listened> {
             match s.protocol() {
                 // MAVLink: stay a little longer for every sender and the signing.
                 Protocol::Mavlink => until = until.max(opt.long.as_millis() as u64),
+                // One good MAVLink frame: a vehicle sending only a heartbeat
+                // a second needs longer for the next one.
+                _ if s.mav_v1 + s.mav_v2 > 0 => until = until.max(opt.long.as_millis() as u64),
                 Protocol::Msp | Protocol::Nmea | Protocol::Ubx | Protocol::Crsf if el >= 600 => {
                     break
                 }
@@ -593,8 +604,8 @@ pub fn diagnose_serial(
         // A quiet USB-serial adapter may be a SiK radio that hears no drone.
         if radio_like
             && s.bytes == 0
-            && sik_tried < 2
-            && (b == 57600 || b == 115200 || Some(b) == baud)
+            && sik_tried < crate::sik::at::BAUDS.len()
+            && (crate::sik::at::BAUDS.contains(&b) || Some(b) == baud)
         {
             sik_tried += 1;
             progress(Progress {
@@ -748,11 +759,21 @@ fn explain_mavlink(r: &mut Report, s: &Sniff, opt: &Options) {
         let a = [("signed", s.mav_signed.to_string())];
         r.findings.push(if opt.key.is_none() {
             finding("signedNoKey", Level::Error, &a)
-        } else if s.mav_signed_ok == 0 {
+        } else if s.mav_signed_ok < s.mav_signed {
+            // Any frame that fails: a vehicle on another key is dropped,
+            // even when another one here matches.
             finding("signedWrongKey", Level::Error, &a)
         } else {
             finding("signedOk", Level::Info, &a)
         });
+    }
+    let unsigned = (s.mav_v1 + s.mav_v2).saturating_sub(s.mav_signed);
+    if opt.key.is_some() && !opt.allow_unsigned && unsigned > 0 {
+        r.findings.push(finding(
+            "unsignedRejected",
+            Level::Error,
+            &[("unsigned", unsigned.to_string())],
+        ));
     }
     if vehicles.is_empty() {
         let gcs: Vec<u8> = s

@@ -127,6 +127,11 @@
       "title": "Đã ký bằng khóa của bạn",
       "why": "{{signed}} thông điệp có ký đã được xác minh đúng bằng khóa của MavCraft."
     },
+    "unsignedRejected": {
+      "title": "MavCraft loại bỏ các tin nhắn không ký từ phương tiện này",
+      "why": "Đã nhận {{unsigned}} tin nhắn không ký, nhưng Chấp nhận tin nhắn không ký đang tắt nên các liên kết của MavCraft sẽ loại bỏ chúng.",
+      "fix": "Đặt cùng một khóa trên phương tiện để phương tiện ký tin nhắn.\nHoặc bật Chấp nhận tin nhắn không ký trong Kết nối › Nâng cao › Ký tin nhắn."
+    },
     "onlyGcs": {
       "title": "Chỉ có trạm mặt đất ở đây (ID {{ids}}), không có phương tiện",
       "why": "Các heartbeat duy nhất đến từ một trạm mặt đất: một ứng dụng khác hoặc MAVProxy chuyển tiếp thông điệp của chính nó, nhưng phía sau không có phương tiện nào.",

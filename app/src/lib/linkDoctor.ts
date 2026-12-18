@@ -114,6 +114,7 @@ export type DoctorAction = "signing" | "groundId" | "yourPosition" | "radio" | "
 const ACTIONS: Record<string, DoctorAction> = {
   signedNoKey: "signing",
   signedWrongKey: "signing",
+  unsignedRejected: "signing",
   sameIdAsGcs: "groundId",
   otherGcsSameId: "groundId",
   isNmea: "yourPosition",
@@ -262,7 +263,9 @@ export const useDoctor = create<DoctorStore>((set) => ({
   report: null,
   error: null,
   set: (p) => set(p),
-  setForm: (p) => set((s) => ({ form: { ...s.form, ...p } })),
+  // A report belongs to the target it checked: its buttons (close that
+  // link and check, Connect) must not act on an edited form.
+  setForm: (p) => set((s) => ({ form: { ...s.form, ...p }, report: s.running ? s.report : null, error: null })),
 }));
 
 /** The target the form describes, or null while it isn't complete. */
@@ -294,12 +297,13 @@ export async function runDoctor(pause = false) {
   const s = useDoctor.getState();
   const target = formTarget(s.form);
   if (!target || s.running) return;
-  if (!listening && inTauri) {
-    listening = true;
-    await listen<DoctorProgress>("link-doctor", (e) => useDoctor.getState().set({ progress: e.payload }));
-  }
+  // Running before the first await, so a second click can't start another.
   s.set({ running: true, progress: null, report: null, error: null, startedAt: Date.now() });
   try {
+    if (!listening && inTauri) {
+      listening = true;
+      await listen<DoctorProgress>("link-doctor", (e) => useDoctor.getState().set({ progress: e.payload }));
+    }
     const report = await doctorCore.run(target, pause);
     useDoctor.getState().set({ report });
   } catch (e) {

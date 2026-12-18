@@ -127,6 +127,11 @@
       "title": "Ditandatangani dengan kunci anda",
       "why": "{{signed}} mesej yang ditandatangani disahkan dengan kunci MavCraft."
     },
+    "unsignedRejected": {
+      "title": "MavCraft menggugurkan mesej tidak ditandatangani daripada kenderaan ini",
+      "why": "{{unsigned}} mesej tidak ditandatangani diterima, tetapi Terima mesej tidak ditandatangani dimatikan, jadi pautan MavCraft menggugurkannya.",
+      "fix": "Tetapkan kunci yang sama pada kenderaan supaya ia menandatangani.\nAtau hidupkan Terima mesej tidak ditandatangani dalam Sambungan › Lanjutan › Tandatangan mesej."
+    },
     "onlyGcs": {
       "title": "Hanya stesen darat di sini (ID {{ids}}), tiada kenderaan",
       "why": "Satu-satunya heartbeat datang daripada stesen darat: aplikasi lain atau MAVProxy memajukan mesejnya sendiri, tetapi tiada kenderaan di belakangnya.",

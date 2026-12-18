@@ -127,6 +127,11 @@
       "title": "Ditandatangani dengan kunci Anda",
       "why": "{{signed}} pesan bertanda tangan cocok dengan kunci MavCraft."
     },
+    "unsignedRejected": {
+      "title": "MavCraft membuang pesan tanpa tanda tangan dari kendaraan ini",
+      "why": "{{unsigned}} pesan tanpa tanda tangan diterima, tetapi Terima pesan tanpa tanda tangan dinonaktifkan, jadi tautan MavCraft membuangnya.",
+      "fix": "Atur kunci yang sama di kendaraan agar kendaraan menandatangani.\nAtau aktifkan Terima pesan tanpa tanda tangan di Koneksi › Lanjutan › Signing pesan."
+    },
     "onlyGcs": {
       "title": "Hanya ada stasiun darat di sini (ID {{ids}}), tanpa kendaraan",
       "why": "Satu-satunya heartbeat berasal dari stasiun darat: aplikasi lain atau MAVProxy meneruskan pesannya sendiri, tetapi tidak ada kendaraan di belakangnya.",

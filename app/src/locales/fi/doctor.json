@@ -130,6 +130,11 @@
       "title": "Allekirjoitettu omalla avaimellasi",
       "why": "{{signed}} allekirjoitettua viestiä täsmää MavCraftin avaimeen."
     },
+    "unsignedRejected": {
+      "title": "MavCraft hylkää tämän ajoneuvon allekirjoittamattomat viestit",
+      "why": "{{unsigned}} allekirjoittamatonta viestiä saapui, mutta Hyväksy allekirjoittamattomat viestit on pois käytöstä, joten MavCraftin yhteydet hylkäävät ne.",
+      "fix": "Aseta sama avain ajoneuvoon, jotta se allekirjoittaa.\nTai ota käyttöön Hyväksy allekirjoittamattomat viestit kohdassa Yhteydet › Lisäasetukset › Viestien allekirjoitus."
+    },
     "onlyGcs": {
       "title": "Täällä on vain maa-asema (tunnus {{ids}}), ei ajoneuvoa",
       "why": "Ainoat sykkeet tulevat maa-asemalta: toinen sovellus tai MAVProxy välittää omia viestejään, mutta sen takana ei ole ajoneuvoa.",

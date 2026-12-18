@@ -130,6 +130,11 @@
       "title": "Signeret med din nøgle",
       "why": "{{signed}} signerede beskeder bekræfter sig med MavCraft-nøglen."
     },
+    "unsignedRejected": {
+      "title": "MavCraft fjerner dette køretøjs usignerede beskeder",
+      "why": "{{unsigned}} usignerede beskeder er modtaget, men Accepter usignerede beskeder er slået fra, så MavCraft's links fjerner dem.",
+      "fix": "Angiv den samme nøgle på køretøjet, så det signerer.\nEller slå Accepter usignerede beskeder til under Forbindelser › Avanceret › Beskedsignering."
+    },
     "onlyGcs": {
       "title": "Kun en jordstation her (ID {{ids}}), intet køretøj",
       "why": "De eneste heartbeats kommer fra en jordstation: en anden app eller MAVProxy videresender sine egne beskeder, men der er intet køretøj bag den.",

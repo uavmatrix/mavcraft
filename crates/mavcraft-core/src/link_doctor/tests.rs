@@ -18,6 +18,8 @@ struct FakePort {
     pending: VecDeque<u8>,
     written: Vec<u8>,
     noise_everywhere: bool,
+    /// Time between chunks, ms.
+    every: u64,
 }
 
 impl FakePort {
@@ -32,6 +34,7 @@ impl FakePort {
             pending: VecDeque::new(),
             written: Vec::new(),
             noise_everywhere: false,
+            every: 100,
         }
     }
     fn talks(mut self, baud: u32, chunk: Vec<u8>) -> Self {
@@ -63,7 +66,7 @@ impl Port for FakePort {
         let talking = self.talks_at == Some(self.baud);
         if (talking || self.noise_everywhere) && self.next <= end {
             self.now = self.next.max(self.now);
-            self.next = self.now + 100;
+            self.next = self.now + self.every;
             let chunk: Vec<u8> = if talking {
                 self.chunk.clone()
             } else {
@@ -101,6 +104,7 @@ fn opts() -> Options {
     Options {
         gcs_sysid: 255,
         key: None,
+        allow_unsigned: true,
         ..Default::default()
     }
 }
@@ -353,6 +357,32 @@ fn mavlink_problems() {
         b.extend(hb(1, 1, i, 2, 3));
     }
     assert!(check(b, &o).has("duplicates"));
+    // Two vehicles signing with different keys, only one ours: still a
+    // wrong key for the other.
+    let mut b = Vec::new();
+    for i in 0..3u8 {
+        b.extend(sign_v2(hb(1, 1, i, 2, 3), &key, 6000 + u64::from(i)));
+        b.extend(sign_v2(hb(2, 1, i, 2, 3), &[3; 32], 6000 + u64::from(i)));
+    }
+    let r = check(b, &right);
+    assert!(
+        r.has("signedWrongKey") && !r.has("signedOk"),
+        "{:?}",
+        codes(&r)
+    );
+    // Our links sign and drop unsigned messages: an unsigned vehicle is
+    // shut out.
+    let strict = Options {
+        key: Some(key),
+        allow_unsigned: false,
+        ..opts()
+    };
+    let mut b = Vec::new();
+    for i in 0..3u8 {
+        b.extend(hb(1, 1, i, 2, 3));
+    }
+    assert!(check(b.clone(), &strict).has("unsignedRejected"));
+    assert!(!check(b, &right).has("unsignedRejected"));
 }
 
 fn fast() -> Options {
@@ -574,4 +604,47 @@ fn open_errors_are_named() {
     assert_eq!(code("Input/output error", false, false), "openFailed");
     let f = classify_open_error("Device or resource busy", false, false, "/dev/ttyACM0");
     assert_eq!(f.args.get("port").map(String::as_str), Some("/dev/ttyACM0"));
+}
+
+#[test]
+fn a_vehicle_sending_one_heartbeat_a_second_is_heard() {
+    // The first heartbeat lands at 1000 ms (after the GCS poke), the next a
+    // second later: past the normal dwell, so the doctor must wait on.
+    let mut port = FakePort::new(57600).talks(57600, hb(1, 1, 0, 2, 3));
+    port.every = 1000;
+    port.next = 1000;
+    let o = Options {
+        long: Duration::from_millis(2500),
+        ..opts()
+    };
+    let dev = adapter("/dev/ttyUSB0");
+    let r = run_fake(port, &dev, Some(57600), &o);
+    assert!(r.has("vehicleFound"), "{:?}", codes(&r));
+}
+
+#[test]
+fn noise_claiming_a_long_frame_hides_nothing() {
+    let mut b = vec![0xfd, 0xff, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00];
+    b.extend(hb(1, 1, 0, 2, 3));
+    b.extend(hb(1, 1, 1, 2, 3));
+    let s = sniff::sniff(&b, None);
+    assert_eq!(s.mav_v2, 2);
+    assert_eq!(s.vehicles().count(), 1);
+}
+
+#[test]
+fn tcp_and_udp_send_links_are_held() {
+    let t = Target::Tcp {
+        host: "127.0.0.1".into(),
+        port: 5760,
+    };
+    assert!(t.held_by("tcpout:127.0.0.1:5760"));
+    assert!(t.held_by("msp:tcp:127.0.0.1:5760"));
+    assert!(!t.held_by("tcpout:127.0.0.1:5761"));
+    let u = Target::Udpout {
+        host: "10.0.0.2".into(),
+        port: 14550,
+    };
+    assert!(u.held_by("udpout:10.0.0.2:14550"));
+    assert!(!u.held_by("udpin:0.0.0.0:14550"));
 }

@@ -52,7 +52,7 @@ describe("link doctor", () => {
   it("has words for every finding the core can report", () => {
     // Every code in crates/mavcraft-core/src/link_doctor/mod.rs and Report::held.
     const codes = [
-      "vehicleFound", "manyVehicles", "isMsp", "wrongBaud", "signedNoKey", "signedWrongKey", "signedOk", "onlyGcs", "noVehicleHeartbeat",
+      "vehicleFound", "manyVehicles", "isMsp", "wrongBaud", "signedNoKey", "signedWrongKey", "signedOk", "unsignedRejected", "onlyGcs", "noVehicleHeartbeat",
       "sysidClash", "sameIdAsGcs", "otherGcsSameId", "badCrc", "duplicates", "mavlink1", "manySenders", "isNmea", "isUbx", "isCrsf", "isText",
       "noProtocol", "silentUsb", "silentUart", "silentGps", "silent", "sikNoRemote", "sikNoData", "portMissing", "noPorts", "portBusy",
       "permissionDenied", "openFailed", "readFailed", "inBootloader", "deviceGps", "deviceEsp", "deviceBluetooth", "udpBusy", "udpSilent",

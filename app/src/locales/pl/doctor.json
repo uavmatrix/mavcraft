@@ -136,6 +136,11 @@
       "title": "Podpisano Twoim kluczem",
       "why": "{{signed}} podpisanych wiadomości zgadza się z kluczem MavCraft."
     },
+    "unsignedRejected": {
+      "title": "MavCraft odrzuca niepodpisane wiadomości tego pojazdu",
+      "why": "Otrzymano {{unsigned}} niepodpisanych wiadomości, ale opcja Akceptuj niepodpisane wiadomości jest wyłączona, więc łącza MavCraft je odrzucają.",
+      "fix": "Ustaw ten sam klucz w pojeździe, aby podpisywał wiadomości.\nLub włącz Akceptuj niepodpisane wiadomości w Połączenia › Zaawansowane › Podpisywanie wiadomości."
+    },
     "onlyGcs": {
       "title": "Tu jest tylko stacja naziemna (ID {{ids}}), bez pojazdu",
       "why": "Jedyne heartbeaty pochodzą ze stacji naziemnej: inna aplikacja lub MAVProxy przekazuje własne wiadomości, ale za nią nie ma pojazdu.",

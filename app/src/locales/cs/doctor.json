@@ -136,6 +136,11 @@
       "title": "Podepsáno vaším klíčem",
       "why": "{{signed}} podepsaných zpráv odpovídá klíči MavCraftu."
     },
+    "unsignedRejected": {
+      "title": "MavCraft zahazuje nepodepsané zprávy tohoto vozidla",
+      "why": "Přišlo {{unsigned}} nepodepsaných zpráv, ale možnost Přijímat nepodepsané zprávy je vypnutá, takže je MavCraft spoje zahodí.",
+      "fix": "Nastavte na vozidle stejný klíč, aby zprávy podepisovalo.\nNebo zapněte Přijímat nepodepsané zprávy v Připojení › Pokročilé › Podepisování zpráv."
+    },
     "onlyGcs": {
       "title": "Tady je jen pozemní stanice (ID {{ids}}), žádné vozidlo",
       "why": "Jediné heartbeaty přicházejí z pozemní stanice: jiná aplikace nebo MAVProxy přeposílá vlastní zprávy, ale za ní není žádné vozidlo.",

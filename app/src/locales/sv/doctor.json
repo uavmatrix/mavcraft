@@ -130,6 +130,11 @@
       "title": "Signerad med din nyckel",
       "why": "{{signed}} signerade meddelanden stämmer med MavCrafts nyckel."
     },
+    "unsignedRejected": {
+      "title": "MavCraft släpper de osignerade meddelandena från det här fordonet",
+      "why": "{{unsigned}} osignerade meddelanden kom in, men Acceptera osignerade meddelanden är avstängt, så MavCraft:s länkar släpper dem.",
+      "fix": "Ange samma nyckel i fordonet så att det signerar.\nEller aktivera Acceptera osignerade meddelanden under Anslutningar › Avancerat › Meddelandesignering."
+    },
     "onlyGcs": {
       "title": "Endast en markstation här (ID {{ids}}), ingen farkost",
       "why": "De enda heartbeats kommer från en markstation: en annan app eller MAVProxy vidarebefordrar sina egna meddelanden, men ingen farkost finns bakom.",

@@ -133,6 +133,11 @@
       "title": "Signé avec votre clé",
       "why": "{{signed}} messages signés sont valides avec la clé de MavCraft."
     },
+    "unsignedRejected": {
+      "title": "MavCraft ignore les messages non signés de ce véhicule",
+      "why": "{{unsigned}} messages non signés sont arrivés, mais Accepter les messages non signés est désactivé, donc les liaisons de MavCraft les ignorent.",
+      "fix": "Définissez la même clé sur le véhicule pour qu'il signe.\nOu activez Accepter les messages non signés dans Connexions › Avancé › Signature des messages."
+    },
     "onlyGcs": {
       "title": "Seule une station sol ici (ID {{ids}}), pas de véhicule",
       "why": "Les seuls heartbeats viennent d'une station sol : une autre application ou MAVProxy transmet ses propres messages, mais aucun véhicule n'est derrière.",
