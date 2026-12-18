@@ -10,7 +10,7 @@
 // must have elevation data: a missing one refuses the whole plan rather than
 // guess a height.
 import type { MissionItem } from "./core";
-import { CMD, FRAME_RELATIVE, isNavWithPosition, renumber } from "./mission";
+import { CMD, FRAME_RELATIVE, isRoutePoint, renumber } from "./mission";
 
 export interface LatLon {
   lat: number;
@@ -137,7 +137,7 @@ export async function followTerrain(
   const rtlIn = rows.findIndex((it) => it.command === CMD.NAV_RETURN_TO_LAUNCH);
   const lastWp = legs.length ? legs[legs.length - 1].row : -1;
   // An RTL after the block counts when only commands without a position come between (a servo, a camera command).
-  const nextNav = mission.slice(block.start + block.count).find((it) => it.command === CMD.NAV_RETURN_TO_LAUNCH || isNavWithPosition(it) || it.command === CMD.NAV_LAND);
+  const nextNav = mission.slice(block.start + block.count).find((it) => it.command === CMD.NAV_RETURN_TO_LAUNCH || isRoutePoint(it) || it.command === CMD.NAV_LAND);
   const rtlRow = rtlIn > lastWp ? rtlIn : rtlIn < 0 && nextNav?.command === CMD.NAV_RETURN_TO_LAUNCH ? rows.length : -1;
   if (rtlRow >= 0 && pos && prevAgl !== null && lastWp >= 0 && dist(pos, home) > 1) {
     const len = dist(pos, home);

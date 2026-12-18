@@ -127,8 +127,8 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
   const [terrain, setTerrain] = useState<{ key: string; r: FollowResult | null; err: string | null } | null>(null);
   const elevProvider = useApp((a) => a.settings.elevationProvider);
   const following = !!shape && followOn(s, shape.kind, v);
-  // Read again when the mission's rows, the elevation source or anything else that moves the heights changes.
-  const tKey = shape && following && v ? JSON.stringify([shape, s, mission.map((it) => [it.command, it.frame, it.x, it.y, it.z]), block, sel, k, vid, elevProvider]) : "";
+  // Read again when the mission's rows (their params time holds), the elevation source or anything else that moves the heights changes.
+  const tKey = shape && following && v ? JSON.stringify([shape, s, mission.map((it) => [it.command, it.frame, it.param1, it.param2, it.param3, it.param4, it.x, it.y, it.z]), block, sel, k, vid, elevProvider]) : "";
   useEffect(() => {
     if (!tKey || !shape || !v) return;
     let gone = false;

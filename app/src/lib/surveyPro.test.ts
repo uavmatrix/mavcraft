@@ -165,6 +165,11 @@ describe("no-fly zones", () => {
     const at = r.mission.findIndex((i, n) => n > 0 && i.command === 16 && i.x === nextWp.lat && i.y === nextWp.lon);
     const prev = r.mission.slice(0, at).filter((i) => i.command === 16).pop()!;
     expect(blockedIntervals(f.to({ lat: prev.x, lon: prev.y }), f.to(nextWp), [sh.holes![0].map(f.to)], 4.9)).toEqual([]);
+    // A camera target (ROI) before an RTL is not where the vehicle goes: the way on is still home, round the zone.
+    const roi: MissionItem = { ...m(195, f.from({ x: 50, y: 300 }), 1), frame: 3 };
+    const r2 = placeSurvey([m(16, f.from({ x: 50, y: 0 }), 0), roi, m(20, null, 2)], sh, st, copter, null, [0]);
+    expect(r2.plan.exit).toEqual(f.from({ x: 50, y: 0 }));
+    expect(r2.plan.back?.length).toBeGreaterThan(0);
     // The next waypoint inside a zone: refused.
     const inside = f.from({ x: 50, y: 70 });
     expect(placeSurvey([m(16, homeLL, 0), m(16, inside, 1)], sh, st, copter, null, [0]).problem).toBe("blocked");

@@ -4,7 +4,7 @@
 // mission are untouched, "Update" replaces them in place.
 import { create } from "zustand";
 import type { MissionItem } from "./core";
-import { CMD, isNavWithPosition, renumber } from "./mission";
+import { CMD, isNavWithPosition, isRoutePoint, renumber } from "./mission";
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -204,8 +204,8 @@ export function homeOf(mission: MissionItem[], from: LatLon | null): LatLon | nu
  * position in between are skipped.
  */
 export function exitPoint(rest: MissionItem[], at: number, home: LatLon | null, rtlAdded: boolean): LatLon | null {
-  const next = rest.slice(at).find((it) => ENDS.has(it.command) || isNavWithPosition(it));
-  if (next && next.command !== CMD.NAV_RETURN_TO_LAUNCH && isNavWithPosition(next) && (next.x !== 0 || next.y !== 0)) return { lat: next.x, lon: next.y };
+  const next = rest.slice(at).find((it) => ENDS.has(it.command) || isRoutePoint(it));
+  if (next && next.command !== CMD.NAV_RETURN_TO_LAUNCH && isRoutePoint(next) && (next.x !== 0 || next.y !== 0)) return { lat: next.x, lon: next.y };
   if (next || rtlAdded) return home;
   return null;
 }
@@ -228,7 +228,7 @@ useGeo.subscribe((g, prev) => {
 
 /** Where the vehicle is before the survey: the last positioned row before `at`, else home. */
 export function startPoint(mission: MissionItem[], at: number): LatLon | null {
-  for (let i = Math.min(at, mission.length) - 1; i >= 0; i--) if (isNavWithPosition(mission[i]) || (i === 0 && mission[0].x !== 0)) return { lat: mission[i].x, lon: mission[i].y };
+  for (let i = Math.min(at, mission.length) - 1; i >= 0; i--) if (isRoutePoint(mission[i]) || (i === 0 && mission[0].x !== 0)) return { lat: mission[i].x, lon: mission[i].y };
   const t = live.t;
   if (t?.has_home) return { lat: t.home_lat, lon: t.home_lon };
   return null;
