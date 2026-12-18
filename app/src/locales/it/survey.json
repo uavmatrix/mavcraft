@@ -126,7 +126,8 @@
     "result": "Segue il suolo con {{added}} waypoint aggiuntivi. Suolo da {{low}} a {{high}} {{unit}} rispetto a casa.",
     "noHome": "Imposta prima la casa: le altezze sono calcolate rispetto al suolo in corrispondenza della casa.",
     "off": "I dati di elevazione sono disattivati. Attivali nel cassetto Mappa per seguire il terreno.",
-    "noData": "Nessun dato di elevazione per parte della rotta. Sposta l'area o scarica l'elevazione per essa mentre sei online."
+    "noData": "Nessun dato di elevazione per parte della rotta. Sposta l'area o scarica l'elevazione per essa mentre sei online.",
+    "tooLong": "Con le salite sopra il terreno questo volo dura {{min}} min, più di quanto consenta una batteria. Aumenta la riserva per dividerlo in più voli."
   },
   "areas": {
     "title": "Aree e zone di divieto",

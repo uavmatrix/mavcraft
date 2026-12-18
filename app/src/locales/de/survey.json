@@ -126,7 +126,8 @@
     "result": "Folgt dem Gelände mit {{added}} zusätzlichen Wegpunkten. Gelände von {{low}} bis {{high}} {{unit}} gegenüber Home.",
     "noHome": "Zuerst Home setzen: Höhen werden gegenüber dem Gelände am Home berechnet.",
     "off": "Höhendaten sind aus. Im Kartenbereich einschalten, um dem Gelände zu folgen.",
-    "noData": "Für einen Teil der Route fehlen Höhendaten. Bereich verschieben oder die Höhendaten bei bestehender Verbindung herunterladen."
+    "noData": "Für einen Teil der Route fehlen Höhendaten. Bereich verschieben oder die Höhendaten bei bestehender Verbindung herunterladen.",
+    "tooLong": "Mit den Steigflügen über das Gelände dauert dieser Flug {{min}} min, länger als ein Akku reicht. Reserve erhöhen, um ihn auf mehr Flüge aufzuteilen."
   },
   "areas": {
     "title": "Gebiete und Flugverbotszonen",

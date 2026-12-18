@@ -126,7 +126,8 @@
     "result": "Follows the ground with {{added}} extra waypoints. Ground from {{low}} to {{high}} {{unit}} against home.",
     "noHome": "Set home first: heights are worked out against the ground at home.",
     "off": "Elevation data is off. Turn it on in the Map drawer to follow terrain.",
-    "noData": "No elevation data for part of the route. Move the area, or download elevation for it while online."
+    "noData": "No elevation data for part of the route. Move the area, or download elevation for it while online.",
+    "tooLong": "With the climbs over the ground this flight takes {{min}} min, more than one battery allows. Raise the reserve to split it into more flights."
   },
   "areas": {
     "title": "Areas and no-fly zones",

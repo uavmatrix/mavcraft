@@ -126,7 +126,8 @@
     "result": "Podąża za terenem, dodano {{added}} punktów pośrednich. Ziemia od {{low}} do {{high}} {{unit}} względem punktu domowego.",
     "noHome": "Najpierw ustaw punkt domowy: wysokości są liczone względem ziemi w punkcie domowym.",
     "off": "Dane wysokościowe są wyłączone. Włącz je w szufladzie Mapa, aby podążać za terenem.",
-    "noData": "Brak danych wysokościowych dla części trasy. Przesuń obszar lub pobierz dane wysokościowe dla niego, gdy jesteś online."
+    "noData": "Brak danych wysokościowych dla części trasy. Przesuń obszar lub pobierz dane wysokościowe dla niego, gdy jesteś online.",
+    "tooLong": "Wraz ze wznoszeniem nad terenem ten lot trwa {{min}} min, dłużej niż pozwala jedna bateria. Zwiększ rezerwę, aby podzielić go na więcej lotów."
   },
   "areas": {
     "title": "Obszary i strefy zakazu lotów",

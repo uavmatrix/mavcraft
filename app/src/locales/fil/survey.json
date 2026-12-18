@@ -126,7 +126,8 @@
     "result": "Sumusunod sa lupa na may {{added}} karagdagang waypoint. Lupa mula {{low}} hanggang {{high}} {{unit}} laban sa home.",
     "noHome": "Itakda muna ang home: kinukwenta ang mga taas laban sa lupa sa home.",
     "off": "Naka-off ang elevation data. I-on ito sa Map drawer para sundan ang terrain.",
-    "noData": "Walang elevation data para sa bahagi ng ruta. Ilipat ang lugar, o i-download ang elevation para dito habang online."
+    "noData": "Walang elevation data para sa bahagi ng ruta. Ilipat ang lugar, o i-download ang elevation para dito habang online.",
+    "tooLong": "Dahil sa pag-akyat sa ibabaw ng lupa, aabot ang flight na ito sa {{min}} min, higit sa kaya ng isang baterya. Taasan ang reserve para hatiin ito sa mas maraming flight."
   },
   "areas": {
     "title": "Mga lugar at no-fly zone",

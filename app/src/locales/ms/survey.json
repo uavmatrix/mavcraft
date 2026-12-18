@@ -126,7 +126,8 @@
     "result": "Mengikuti tanah dengan {{added}} titik laluan tambahan. Tanah dari {{low}} hingga {{high}} {{unit}} berbanding rumah.",
     "noHome": "Tetapkan rumah dahulu: ketinggian dikira berbanding tanah di rumah.",
     "off": "Data ketinggian dimatikan. Hidupkannya dalam laci Peta untuk mengikuti rupa bumi.",
-    "noData": "Tiada data ketinggian untuk sebahagian laluan. Alih kawasan, atau muat turun ketinggian untuknya semasa dalam talian."
+    "noData": "Tiada data ketinggian untuk sebahagian laluan. Alih kawasan, atau muat turun ketinggian untuknya semasa dalam talian.",
+    "tooLong": "Dengan pendakian di atas rupa bumi, penerbangan ini mengambil {{min}} min, lebih daripada yang dibenarkan oleh satu bateri. Naikkan rizab untuk membahagikannya kepada lebih banyak penerbangan."
   },
   "areas": {
     "title": "Kawasan dan zon larangan terbang",

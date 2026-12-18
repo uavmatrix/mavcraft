@@ -126,7 +126,8 @@
     "result": "Seuraa maastoa lisäämällä {{added}} välipistettä. Maanpinta {{low}}–{{high}} {{unit}} kotipisteeseen nähden.",
     "noHome": "Aseta ensin koti: korkeudet lasketaan kotipisteen maanpintaa vasten.",
     "off": "Korkeustiedot ovat pois käytöstä. Ota ne käyttöön Kartta-valikosta seuraamaan maastoa.",
-    "noData": "Osalla reittiä ei ole korkeustietoja. Siirrä aluetta tai lataa sen korkeustiedot yhteyden ollessa päällä."
+    "noData": "Osalla reittiä ei ole korkeustietoja. Siirrä aluetta tai lataa sen korkeustiedot yhteyden ollessa päällä.",
+    "tooLong": "Maaston yli nousujen kanssa tämä lento kestää {{min}} min, enemmän kuin yksi akku riittää. Kasvata varausta, niin lento jaetaan useampaan osaan."
   },
   "areas": {
     "title": "Alueet ja lentokieltoalueet",

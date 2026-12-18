@@ -126,7 +126,8 @@
     "result": "Följer marken med {{added}} extra vägpunkter. Mark från {{low}} till {{high}} {{unit}} mot hem.",
     "noHome": "Ange hem först: höjder beräknas mot marken vid hem.",
     "off": "Höjddata är av. Slå på det i Karta-lådan för att följa terrängen.",
-    "noData": "Ingen höjddata för en del av rutten. Flytta området eller ladda ner höjddata för det när du är online."
+    "noData": "Ingen höjddata för en del av rutten. Flytta området eller ladda ner höjddata för det när du är online.",
+    "tooLong": "Med stigningarna över terrängen tar den här flygningen {{min}} min, mer än ett batteri räcker till. Höj reserven för att dela upp den i fler flygningar."
   },
   "areas": {
     "title": "Områden och flygförbudszoner",

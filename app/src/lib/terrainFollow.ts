@@ -38,9 +38,24 @@ export interface FollowResult {
 }
 
 export class FollowError extends Error {
-  constructor(public reason: "noHome" | "noData", public at?: LatLon) {
+  /** tooLong: the flight with the climbs and descents over the ground, minutes. */
+  public minutes?: number;
+  constructor(public reason: "noHome" | "noData" | "tooLong", public at?: LatLon) {
     super(reason);
   }
+}
+
+/** Seconds spent climbing and descending between the relative waypoints of `rows`, from `z0`. */
+export function verticalTime(rows: MissionItem[], z0: number, climb: number, sink: number): number {
+  let t = 0;
+  let z = z0;
+  for (const it of rows) {
+    if (!isWp(it)) continue;
+    const dz = it.z - z;
+    t += dz > 0 ? dz / Math.max(0.2, climb) : -dz / Math.max(0.2, sink);
+    z = it.z;
+  }
+  return t;
 }
 
 const R = 6371000;
@@ -114,6 +129,8 @@ export async function followTerrain(
     agl0: number;
     agl1: number;
     n: number;
+    /** The way home before the return: waypoints go in before `row` (the RTL, or the end of the block), `tpl` is copied for them. */
+    home?: { tpl: number };
   }
   const legs: Leg[] = [];
   let pos = start;
@@ -128,6 +145,15 @@ export async function followTerrain(
     pos = to;
     prevAgl = agl1;
   });
+  // A return to launch after the survey flies straight home at whatever height it has: profile that leg too and
+  // end over home at the survey height, so RTL only has to come down.
+  const rtlIn = rows.findIndex((it) => it.command === CMD.NAV_RETURN_TO_LAUNCH);
+  const lastWp = legs.length ? legs[legs.length - 1].row : -1;
+  const rtlRow = rtlIn > lastWp ? rtlIn : rtlIn < 0 && mission[block.start + block.count]?.command === CMD.NAV_RETURN_TO_LAUNCH ? rows.length : -1;
+  if (rtlRow >= 0 && pos && prevAgl !== null && lastWp >= 0 && dist(pos, home) > 1) {
+    const len = dist(pos, home);
+    legs.push({ row: rtlRow, from: pos, to: home, agl0: prevAgl, agl1: prevAgl, n: Math.max(1, Math.ceil(len / step)), home: { tpl: lastWp } });
+  }
   // Keep the number of reads sane on huge surveys: widen the step instead.
   const total = legs.reduce((a, l) => a + l.n + 1, 0);
   const widen = total > 40000 ? total / 40000 : 1;
@@ -172,7 +198,13 @@ export async function followTerrain(
       .map((k) => ({ ...rows[l.row], x: a.pts[k].lat, y: a.pts[k].lon, z: +z[k].toFixed(2), param1: 0, param2: 0, param3: 0, param4: 0 }));
     // The first leg starts wherever the vehicle was (a takeoff height, the previous waypoint's height), which
     // need not be this height over the ground there: climb or sink to it on the spot before leaving.
-    if (a.leg === 0 && start && a.d[n] > 1) extra.unshift({ ...rows[l.row], x: start.lat, y: start.lon, z: +z[0].toFixed(2), param1: 0, param2: 0, param3: 0, param4: 0 });
+    if (a.leg === 0 && start && a.d[n] > 1 && !l.home) extra.unshift({ ...rows[l.row], x: start.lat, y: start.lon, z: +z[0].toFixed(2), param1: 0, param2: 0, param3: 0, param4: 0 });
+    if (l.home) {
+      const tpl = rows[l.home.tpl];
+      const wp = (k: number) => ({ ...tpl, x: a.pts[k].lat, y: a.pts[k].lon, z: +z[k].toFixed(2), param1: 0, param2: 0, param3: 0, param4: 0 });
+      insertBefore.set(l.row, [...keep.filter((k) => k > 0 && k < n).map(wp), wp(n)]);
+      continue;
+    }
     if (extra.length) insertBefore.set(l.row, extra);
     newZ.set(l.row, +z[n].toFixed(2));
   }
@@ -186,6 +218,11 @@ export async function followTerrain(
     }
     out.push(newZ.has(i) ? { ...it, z: newZ.get(i)! } : it);
   });
+  const tail = insertBefore.get(rows.length);
+  if (tail) {
+    out.push(...tail);
+    added += tail.length;
+  }
   const items = renumber([...mission.slice(0, block.start), ...out, ...mission.slice(block.start + block.count)]);
   return { items, added, count: out.length, groundMin: isFinite(gMin) ? gMin : 0, groundMax: isFinite(gMax) ? gMax : 0, homeGround };
 }

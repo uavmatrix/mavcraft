@@ -16,6 +16,7 @@ import {
   kindsFor,
   longestEdgeAngle,
   planProblem,
+  splitBudget,
   planSurvey,
   sortiePlan,
   surveyItems,
@@ -29,7 +30,7 @@ import {
   type SurveyVehicle,
 } from "./survey";
 import { homeItem, vehicleHome } from "./homeItem";
-import { followTerrain, type Elevation, type FollowResult } from "./terrainFollow";
+import { FollowError, followTerrain, verticalTime, type Elevation, type FollowResult } from "./terrainFollow";
 
 export const useSurveyPrefs = definePrefs<SurveySettings & { planFor: string }>("survey", { ...SURVEY_DEFAULTS, planFor: "ap-copter" });
 
@@ -241,7 +242,7 @@ export function placeSurvey(
   block: Block | null,
   sel: number[],
   sortie = 0,
-): { mission: MissionItem[]; block: Block; plan: SurveyPlan; from: LatLon | null; home: LatLon | null; datum: LatLon | null; follow: boolean; problem: ReturnType<typeof planProblem> } {
+): { mission: MissionItem[]; block: Block; plan: SurveyPlan; from: LatLon | null; home: LatLon | null; datum: LatLon | null; follow: boolean; problem: ReturnType<typeof planProblem>; sortie: number } {
   const base = mission.length ? mission : [homeItem()];
   const { at, remove } = insertion(base, block, sel);
   const rest = [...base.slice(0, at), ...base.slice(at + remove)];
@@ -261,17 +262,20 @@ export function placeSurvey(
   const after = rest.slice(at);
   const takeoff = s.takeoffReturn && !rest.some((it) => TAKEOFFS.has(it.command));
   const rtl = s.takeoffReturn && v.family !== "ground" && !after.some((it) => ENDS.has(it.command)) && !before.some((it, i) => i > 0 && ENDS.has(it.command));
-  let items = surveyItems(plan, s, v, { takeoff, rtl });
+  // An RTL already right after the survey: the way home round the zones still goes in before it.
+  const following = after.find((it) => ENDS.has(it.command) || isNavWithPosition(it));
+  const returns = !!following && following.command === CMD.NAV_RETURN_TO_LAUNCH;
+  let items = surveyItems(plan, s, v, { takeoff, rtl, returns });
   // After waypoints the takeoff would come mid-route: it goes first, right after home.
   const tk = takeoff && at > 0 && before.slice(1).some((it) => it.command >= 16 && it.command <= 95 && isNavWithPosition(it)) ? items.findIndex((it) => TAKEOFFS.has(it.command)) : -1;
   if (tk >= 0) {
     const row = items[tk];
     items = items.filter((_, i) => i !== tk);
     const next = renumber([before[0], row, ...before.slice(1), ...items, ...after]);
-    return { mission: next, block: { start: at + 1, rows: JSON.stringify(next.slice(at + 1, at + 1 + items.length).map(strip)) }, plan: whole, from, home, datum, follow, problem };
+    return { mission: next, block: { start: at + 1, rows: JSON.stringify(next.slice(at + 1, at + 1 + items.length).map(strip)) }, plan: whole, from, home, datum, follow, problem, sortie: k };
   }
   const next = renumber([...before, ...items, ...after]);
-  return { mission: next, block: { start: at, rows: JSON.stringify(next.slice(at, at + items.length).map(strip)) }, plan: whole, from, home, datum, follow, problem };
+  return { mission: next, block: { start: at, rows: JSON.stringify(next.slice(at, at + items.length).map(strip)) }, plan: whole, from, home, datum, follow, problem, sortie: k };
 }
 
 /** The placed survey with terrain following applied to its rows (when the settings ask for it). */
@@ -283,6 +287,19 @@ export async function followPlaced(
   if (!r.follow || !s.terrainFollow) return { mission: r.mission, block: r.block, follow: null };
   const count = (JSON.parse(r.block.rows) as unknown[]).length;
   const f = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.datum, elev, { tolerance: s.followTolerance, step: s.followStep });
+  // A split flight was sized before the ground was known: add the climbs and descents over it and check it still fits.
+  const so = r.plan.sorties?.[r.sortie];
+  if (so) {
+    const rows = (z: MissionItem[], n: number) => z.slice(r.block.start, r.block.start + n);
+    const flat = verticalTime(rows(r.mission, count), 0, s.climbRate, s.sinkRate);
+    const hilly = verticalTime(rows(f.items, f.count), 0, s.climbRate, s.sinkRate);
+    const time = so.time + Math.max(0, hilly - flat);
+    if (time > splitBudget(s) + 1) {
+      const e = new FollowError("tooLong");
+      e.minutes = time / 60;
+      throw e;
+    }
+  }
   return { mission: f.items, block: surveyBlock(f.items, r.block.start, f.count), follow: f };
 }
 

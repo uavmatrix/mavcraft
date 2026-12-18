@@ -3,6 +3,7 @@ import type { MissionItem } from "./core";
 import { PLAN_VEHICLES, SURVEY_DEFAULTS, frameAt, planProblem, planSurvey, sortiePlan, surveyItems, type LatLon, type Pass, type SurveySettings, type SurveyShape } from "./survey";
 import { blockedIntervals, clipPolyline, insetPolygon, laneCells, routeAround, signedArea, type XY } from "./surveyGeo";
 import { followTerrain, simplify, FollowError } from "./terrainFollow";
+import { followPlaced } from "./surveyState";
 import { placeSurvey, ringsOf, surveyLines } from "./surveyState";
 
 const HOME: LatLon = { lat: -35.363261, lon: 149.16523 };
@@ -119,6 +120,35 @@ describe("no-fly zones", () => {
       }
     }
     expect(wpSince).toBe(detourWps.size);
+  });
+
+  it("keeps the way home round a zone when an RTL is already there", () => {
+    const sh: SurveyShape = { kind: "grid", pts: rect(100, 60, 0, 100), center: HOME, radius: 5, holes: [rect(160, 20, -30, 60)] };
+    const homeLL = f.from({ x: 50, y: 0 });
+    const m = (cmd: number, p: LatLon | null, seq: number): MissionItem => ({ seq, frame: 3, command: cmd, param1: 0, param2: 0, param3: 0, param4: 0, x: p?.lat ?? 0, y: p?.lon ?? 0, z: p ? 20 : 0 });
+    const r = placeSurvey([m(16, homeLL, 0), m(22, null, 1), m(20, null, 2)], sh, S({ angle: 90, holeMargin: 5, takeoffReturn: true }), copter, null, []);
+    const rtl = r.mission.findIndex((i) => i.command === 20);
+    expect(r.mission.filter((i) => i.command === 20).length).toBe(1);
+    const lastWp = r.mission.slice(0, rtl).filter((i) => i.command === 16).pop()!;
+    expect(blockedIntervals(f.to({ lat: lastWp.x, lon: lastWp.y }), f.to(homeLL), [sh.holes![0].map(f.to)], 4.9)).toEqual([]);
+  });
+
+  it("routes and budgets the first flight of a split survey from the waypoint it follows", () => {
+    // Home south of a wall; the survey is inserted after a waypoint north of it, beside the area.
+    const area = rect(200, 200, 0, 100);
+    const wall = rect(400, 20, -100, 40);
+    const homeLL = f.from({ x: 100, y: 0 });
+    const wpLL = f.from({ x: -30, y: 150 });
+    const sh: SurveyShape = { kind: "grid", pts: area, center: HOME, radius: 5, holes: [wall] };
+    const plan = planSurvey(sh, S({ angle: 90, holeMargin: 5, alt: 30, split: true, splitMinutes: 6, splitReserve: 0, speed: 5 }), wpLL, homeLL);
+    expect(plan.splitTooShort).toBeFalsy();
+    expect(plan.stats.blocked).toBe(false);
+    expect(plan.sorties!.length).toBeGreaterThan(1);
+    // Flight 1 goes straight on from the waypoint: no detour round the wall to get to its first lane.
+    expect(plan.sorties![0].passes[0].via ?? []).toEqual([]);
+    expect(surveyLines(plan, wpLL, homeLL, 0).approach[0]).toEqual(wpLL);
+    // Later flights start at home and go round the wall.
+    expect(plan.sorties![1].passes[0].via?.length).toBeGreaterThan(0);
   });
 
   it("gives a corridor its line handles with its zones", () => {
@@ -309,6 +339,34 @@ describe("terrain following", () => {
     // First waypoint over home at the survey height above home's ground, then the legs.
     expect(f.to({ lat: wps[0].x, lon: wps[0].y }).x).toBeCloseTo(0, 0);
     expect(wps[0].z).toBeCloseTo(50 + (await ridge(HOME.lat, HOME.lon)) - 100, 1);
+  });
+
+  it("follows the ground on the way home before the return, and refuses a split flight the climbs make too long", async () => {
+    // The survey lies beyond the ridge: the way home crosses it.
+    const beyond: SurveyShape = { kind: "grid", pts: rect(60, 60, 300, 20), center: HOME, radius: 5 };
+    const st = { ...s, takeoffReturn: true };
+    const r = placeSurvey([home], beyond, st, copter, null, []);
+    const count = (JSON.parse(r.block.rows) as unknown[]).length;
+    const out = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.home, ridge, { tolerance: 2, step: 5 });
+    const rtl = out.items.findIndex((i) => i.command === 20);
+    const before = out.items.slice(0, rtl).filter((i) => i.command === 16 && i.seq > 0);
+    const end = before[before.length - 1];
+    // Ends over home at the survey height there, having climbed over the ridge on the way.
+    expect(f.to({ lat: end.x, lon: end.y }).x).toBeCloseTo(0, 0);
+    expect(end.z).toBeCloseTo(50 + (await ridge(HOME.lat, HOME.lon)) - 100, 0);
+    const homeward = before.slice(before.findIndex((i) => f.to({ lat: i.x, lon: i.y }).x < 290));
+    expect(Math.max(...homeward.map((i) => i.z))).toBeGreaterThan(85);
+    // Split with a budget the flat estimate just fits: the ridge climbs push it over and Insert is refused.
+    const tight = { ...st, split: true, splitReserve: 0, climbRate: 0.5, sinkRate: 0.5 };
+    const big: SurveyShape = { kind: "grid", pts: rect(120, 120, 300, 20), center: HOME, radius: 5 };
+    let minutes = 1;
+    let placed = placeSurvey([home], big, { ...tight, splitMinutes: minutes }, copter, null, []);
+    while (!(placed.plan.sorties && placed.plan.sorties.length >= 2) && minutes < 60) {
+      minutes += 0.5;
+      placed = placeSurvey([home], big, { ...tight, splitMinutes: minutes }, copter, null, []);
+    }
+    expect(placed.plan.sorties?.length).toBeGreaterThanOrEqual(2);
+    await expect(followPlaced(placed, { ...tight, splitMinutes: minutes }, ridge)).rejects.toMatchObject({ reason: "tooLong" });
   });
 
   it("measures from a real home only, and stays off where its controls are hidden", async () => {

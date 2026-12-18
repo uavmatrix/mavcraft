@@ -126,7 +126,8 @@
     "result": "Sigue el terreno con {{added}} waypoints adicionales. Suelo de {{low}} a {{high}} {{unit}} respecto al origen.",
     "noHome": "Defina primero el origen: las alturas se calculan respecto al suelo del origen.",
     "off": "Los datos de elevación están desactivados. Actívelos en el panel de Mapa para seguir el terreno.",
-    "noData": "Faltan datos de elevación para parte de la ruta. Mueva el área o descargue la elevación para ella con conexión."
+    "noData": "Faltan datos de elevación para parte de la ruta. Mueva el área o descargue la elevación para ella con conexión.",
+    "tooLong": "Con las subidas sobre el terreno este vuelo dura {{min}} min, más de lo que permite una batería. Aumenta la reserva para dividirlo en más vuelos."
   },
   "areas": {
     "title": "Áreas y zonas de vuelo prohibido",

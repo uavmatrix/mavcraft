@@ -126,7 +126,8 @@
     "result": "Suit le sol avec {{added}} points de passage supplémentaires. Sol de {{low}} à {{high}} {{unit}} par rapport au point d'origine.",
     "noHome": "Définissez d'abord le point d'origine : les hauteurs sont calculées par rapport au sol au point d'origine.",
     "off": "Les données d'altitude sont désactivées. Activez-les dans le tiroir Carte pour suivre le terrain.",
-    "noData": "Pas de données d'altitude pour une partie de la route. Déplacez la zone, ou téléchargez l'altitude pour celle-ci en ligne."
+    "noData": "Pas de données d'altitude pour une partie de la route. Déplacez la zone, ou téléchargez l'altitude pour celle-ci en ligne.",
+    "tooLong": "Avec les montées au-dessus du relief, ce vol dure {{min}} min, plus qu'une batterie ne le permet. Augmentez la réserve pour le répartir en plus de vols."
   },
   "areas": {
     "title": "Zones et zones d'exclusion",

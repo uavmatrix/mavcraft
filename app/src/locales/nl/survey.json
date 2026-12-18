@@ -126,7 +126,8 @@
     "result": "Volgt de grond met {{added}} extra waypoints. Grond van {{low}} tot {{high}} {{unit}} ten opzichte van thuis.",
     "noHome": "Stel eerst thuis in: hoogtes worden berekend ten opzichte van de grond op thuis.",
     "off": "Hoogtegegevens staan uit. Zet ze aan in het kaartpaneel om het terrein te volgen.",
-    "noData": "Geen hoogtegegevens voor een deel van de route. Verplaats het gebied of download hoogtegegevens ervoor terwijl je online bent."
+    "noData": "Geen hoogtegegevens voor een deel van de route. Verplaats het gebied of download hoogtegegevens ervoor terwijl je online bent.",
+    "tooLong": "Met de klimmen over het terrein duurt deze vlucht {{min}} min, langer dan één accu toelaat. Verhoog de reserve om hem in meer vluchten te verdelen."
   },
   "areas": {
     "title": "Gebieden en no-fly zones",

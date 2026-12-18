@@ -579,16 +579,18 @@ function fmtSigned(m: number): string {
 
 function followError(e: unknown): string {
   const t = (k: string) => i18n.t(k);
+  if (e instanceof FollowError && e.reason === "tooLong") return i18n.t("survey.follow.tooLong", { min: (e.minutes ?? 0).toFixed(1) });
   if (e instanceof FollowError) return t(e.reason === "noHome" ? "survey.follow.noHome" : useApp.getState().settings.elevationProvider === "off" ? "survey.follow.off" : "survey.follow.noData");
   if (e === "blocked") return t("survey.areas.blocked");
   if (e === "tooShort") return t("survey.split.tooShort");
   return String((e as { detail?: string })?.detail ?? e);
 }
 
-/** Exclusion fence zones as no-fly polygons (circles as 24 corners). */
+/** Exclusion fence zones as no-fly polygons (circles as 24 corners, drawn round the circle so none of it is left out). */
 function fenceHoles(zones: FenceZone[]): LatLon[][] {
+  const out = 1 / Math.cos(Math.PI / 24);
   return zones.map((z) => (z.kind === "circle" && z.points[0] ? Array.from({ length: 24 }, (_, i) => {
-    const [lat, lon] = destination(z.points[0].lat, z.points[0].lon, Math.max(1, z.radius), (i * 360) / 24);
+    const [lat, lon] = destination(z.points[0].lat, z.points[0].lon, Math.max(1, z.radius) * out, (i * 360) / 24);
     return { lat, lon };
   }) : z.points.map((p) => ({ lat: p.lat, lon: p.lon }))));
 }

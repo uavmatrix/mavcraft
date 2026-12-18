@@ -126,7 +126,8 @@
     "result": "Segue o solo com {{added}} waypoints extras. Solo de {{low}} a {{high}} {{unit}} em relação ao ponto inicial.",
     "noHome": "Defina o ponto inicial primeiro: as alturas são calculadas em relação ao solo no ponto inicial.",
     "off": "Os dados de elevação estão desativados. Ative-os no menu Mapa para seguir o terreno.",
-    "noData": "Não há dados de elevação para parte da rota. Mova a área ou baixe a elevação dela enquanto estiver online."
+    "noData": "Não há dados de elevação para parte da rota. Mova a área ou baixe a elevação dela enquanto estiver online.",
+    "tooLong": "Com as subidas sobre o terreno este voo dura {{min}} min, mais do que uma bateria permite. Aumente a reserva para o dividir em mais voos."
   },
   "areas": {
     "title": "Áreas e zonas de voo proibido",

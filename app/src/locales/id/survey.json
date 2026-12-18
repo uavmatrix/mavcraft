@@ -126,7 +126,8 @@
     "result": "Mengikuti permukaan dengan {{added}} titik jalur tambahan. Permukaan dari {{low}} hingga {{high}} {{unit}} terhadap home.",
     "noHome": "Atur home terlebih dahulu: tinggi dihitung terhadap permukaan di home.",
     "off": "Data elevasi nonaktif. Aktifkan di laci Peta untuk mengikuti medan.",
-    "noData": "Tidak ada data elevasi untuk sebagian rute. Pindahkan area, atau unduh elevasi untuknya saat online."
+    "noData": "Tidak ada data elevasi untuk sebagian rute. Pindahkan area, atau unduh elevasi untuknya saat online.",
+    "tooLong": "Dengan tanjakan di atas medan, penerbangan ini memakan {{min}} menit, lebih dari kemampuan satu baterai. Naikkan cadangan untuk membaginya menjadi lebih banyak penerbangan."
   },
   "areas": {
     "title": "Area dan zona larangan terbang",

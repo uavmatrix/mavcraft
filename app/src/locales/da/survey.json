@@ -126,7 +126,8 @@
     "result": "Følger terrænet med {{added}} ekstra waypoints. Terræn fra {{low}} til {{high}} {{unit}} i forhold til hjem.",
     "noHome": "Angiv hjem først: højderne beregnes i forhold til terrænet ved hjem.",
     "off": "Højdedata er slået fra. Slå det til i Kort-panelet for at følge terrænet.",
-    "noData": "Ingen højdedata for en del af ruten. Flyt området, eller hent højdedata for det, mens du er online."
+    "noData": "Ingen højdedata for en del af ruten. Flyt området, eller hent højdedata for det, mens du er online.",
+    "tooLong": "Med stigningerne over terrænet tager denne flyvning {{min}} min, mere end ét batteri rækker til. Hæv reserven for at dele den i flere flyvninger."
   },
   "areas": {
     "title": "Områder og no-fly zoner",

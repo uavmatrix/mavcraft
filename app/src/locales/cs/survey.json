@@ -126,7 +126,8 @@
     "result": "Sleduje terén s {{added}} dodatečnými body trasy. Terén od {{low}} do {{high}} {{unit}} vůči domovu.",
     "noHome": "Nejprve nastavte domov: výšky se počítají vůči terénu v domově.",
     "off": "Výšková data jsou vypnutá. Zapněte je v panelu Mapa, aby mise sledovala terén.",
-    "noData": "Pro část trasy nejsou výškové údaje. Přesuňte oblast nebo si je při připojení k internetu stáhněte."
+    "noData": "Pro část trasy nejsou výškové údaje. Přesuňte oblast nebo si je při připojení k internetu stáhněte.",
+    "tooLong": "Se stoupáním nad terénem trvá tento let {{min}} min, déle než vydrží jedna baterie. Zvyšte rezervu, aby se rozdělil do více letů."
   },
   "areas": {
     "title": "Oblasti a zóny zákazu letu",

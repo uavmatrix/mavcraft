@@ -126,7 +126,8 @@
     "result": "{{added}} ek rota noktasıyla araziyi takip eder. Eve göre yer {{low}} ile {{high}} {{unit}} arasında.",
     "noHome": "Önce ev konumunu ayarlayın: yükseklikler evdeki yere göre hesaplanır.",
     "off": "Yükseklik verisi kapalı. Arazi takibi için Harita çekmecesinden açın.",
-    "noData": "Rotanın bir bölümü için yükseklik verisi yok. Alanı taşıyın veya çevrimiçiyken bu bölge için yükseklik verisini indirin."
+    "noData": "Rotanın bir bölümü için yükseklik verisi yok. Alanı taşıyın veya çevrimiçiyken bu bölge için yükseklik verisini indirin.",
+    "tooLong": "Arazi üzerindeki tırmanışlarla bu uçuş {{min}} dk sürüyor, tek bir bataryanın izin verdiğinden fazla. Daha fazla uçuşa bölmek için yedeği artırın."
   },
   "areas": {
     "title": "Alanlar ve uçuşa yasak bölgeler",

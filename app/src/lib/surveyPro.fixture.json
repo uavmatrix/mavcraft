@@ -986,6 +986,19 @@
    },
    {
     "seq": 26,
+    "frame": 3,
+    "command": 16,
+    "autocontinue": true,
+    "param1": 0,
+    "param2": 0,
+    "param3": 0,
+    "param4": 0,
+    "x": -35.363261,
+    "y": 149.16523,
+    "z": 20
+   },
+   {
+    "seq": 27,
     "frame": 2,
     "command": 20,
     "autocontinue": true,

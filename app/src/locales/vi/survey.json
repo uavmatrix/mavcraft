@@ -126,7 +126,8 @@
     "result": "Bám theo địa hình với {{added}} điểm đi qua bổ sung. Mặt đất từ {{low}} đến {{high}} {{unit}} so với điểm nhà.",
     "noHome": "Hãy đặt điểm nhà trước: độ cao được tính so với mặt đất tại điểm nhà.",
     "off": "Dữ liệu độ cao đang tắt. Bật trong ngăn Bản đồ để bám theo địa hình.",
-    "noData": "Thiếu dữ liệu độ cao cho một phần tuyến bay. Di chuyển khu vực, hoặc tải dữ liệu độ cao cho khu vực này khi có mạng."
+    "noData": "Thiếu dữ liệu độ cao cho một phần tuyến bay. Di chuyển khu vực, hoặc tải dữ liệu độ cao cho khu vực này khi có mạng.",
+    "tooLong": "Tính cả các đoạn leo theo địa hình, chuyến bay này mất {{min}} phút, nhiều hơn một pin cho phép. Tăng mức dự phòng để chia thành nhiều chuyến hơn."
   },
   "areas": {
     "title": "Khu vực và vùng cấm bay",

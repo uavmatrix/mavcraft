@@ -588,6 +588,11 @@ export function planProblem(plan: SurveyPlan): "blocked" | "tooShort" | null {
   return null;
 }
 
+/** Seconds of flying one battery gives a split survey's flight: the flight time less the reserve. */
+export function splitBudget(s: SurveySettings): number {
+  return Math.max(0, s.splitMinutes) * 60 * (1 - Math.min(90, Math.max(0, s.splitReserve)) / 100);
+}
+
 /** Work out the passes and stats for a survey. `from` is where the vehicle is before it (home or the previous waypoint). */
 export function planSurvey(shape: SurveyShape, s: SurveySettings, from: LatLon | null, home: LatLon | null = from): SurveyPlan {
   const structure = shape.kind === "structure";
@@ -660,7 +665,7 @@ export function planSurvey(shape: SurveyShape, s: SurveySettings, from: LatLon |
     back,
   };
   if (s.split && !structure && passes.length && base) {
-    const r = splitSorties(passes, s, speed, sp.trigger, base, zones, margin, F);
+    const r = splitSorties(passes, s, speed, sp.trigger, base, from ?? base, zones, margin, F);
     if (r.blocked) plan.stats.blocked = true;
     if (r.sorties === null) plan.splitTooShort = true;
     else if (r.sorties.length > 1) plan.sorties = r.sorties;
@@ -892,13 +897,13 @@ function cutPass(p: Pass, len: number): [Pass, Pass] | null {
  * pass too long for any flight is cut partway. Null when one battery can't
  * even get to the area and back with a minute of surveying.
  */
-function splitSorties(passes: Pass[], s: SurveySettings, speed: number, trigger: number, home: LatLon, zones: XY[][], margin: number, F: Frame): { sorties: Sortie[] | null; blocked: boolean } {
-  const sorties = splitWalk(passes, s, speed, trigger, home, zones, margin, F);
+function splitSorties(passes: Pass[], s: SurveySettings, speed: number, trigger: number, home: LatLon, first: LatLon, zones: XY[][], margin: number, F: Frame): { sorties: Sortie[] | null; blocked: boolean } {
+  const sorties = splitWalk(passes, s, speed, trigger, home, first, zones, margin, F);
   return { sorties: sorties === null ? null : sorties.out, blocked: sorties?.blocked ?? false };
 }
 
-function splitWalk(passes: Pass[], s: SurveySettings, speed: number, trigger: number, home: LatLon, zones: XY[][], margin: number, F: Frame): { out: Sortie[]; blocked: boolean } | null {
-  const budget = Math.max(0, s.splitMinutes) * 60 * (1 - Math.min(90, Math.max(0, s.splitReserve)) / 100);
+function splitWalk(passes: Pass[], s: SurveySettings, speed: number, trigger: number, home: LatLon, first: LatLon, zones: XY[][], margin: number, F: Frame): { out: Sortie[]; blocked: boolean } | null {
+  const budget = splitBudget(s);
   const fixed = Math.max(1, s.alt) / Math.max(0.2, s.climbRate) + Math.max(1, s.alt) / Math.max(0.2, s.sinkRate);
   const nodes = zones.length ? detourNodes(zones, margin) : [];
   let blocked = false;
@@ -918,7 +923,14 @@ function splitWalk(passes: Pass[], s: SurveySettings, speed: number, trigger: nu
     const flight: Pass[] = [];
     let used = fixed;
     let dist = 0;
-    let pos = home;
+    // The first flight goes on from where the vehicle is before the survey (home, or the waypoint it follows); the rest start at home.
+    let pos = out.length ? home : first;
+    // Getting there costs battery too (at least the straight way from home; the mission before it is the user's own).
+    if (!out.length && first !== home) {
+      const pre = flatDist(home, first);
+      dist += pre;
+      used += pre / speed;
+    }
     for (;;) {
       const p = queue[0];
       if (!p) break;
@@ -987,6 +999,8 @@ export interface ItemOptions {
   takeoff: boolean;
   /** Append a return to launch. */
   rtl: boolean;
+  /** A return to launch already follows the survey: still fly the way home round the zones before it. */
+  returns?: boolean;
 }
 
 /** Why a vehicle can't get a takeoff item, or null when it can. */
@@ -1046,7 +1060,7 @@ export function surveyItems(plan: SurveyPlan, s: SurveySettings, v: SurveyVehicl
   if (plan.roi) out.push(item(CMD_DO_SET_ROI_NONE, FRAME_MISSION, [0, 0, 0, 0]));
   // The way home round the zones, at the last pass's height, before the return.
   const last = plan.passes[plan.passes.length - 1];
-  if (opt.rtl && last) for (const q of plan.back ?? []) out.push(wp(q, altOf(last)));
+  if ((opt.rtl || opt.returns) && last) for (const q of plan.back ?? []) out.push(wp(q, altOf(last)));
   if (opt.rtl) out.push(item(CMD.NAV_RETURN_TO_LAUNCH, FRAME_MISSION, [0, 0, 0, 0]));
   return out;
 }
