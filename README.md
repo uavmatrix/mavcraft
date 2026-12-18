@@ -12,6 +12,8 @@
 **A fast, modern, open-source ground control station for ArduPilot and PX4.**
 
 A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux, and as an app on Android phones and tablets.
+Highly customizable, with tons of options: gadget layouts and groups in any window, a HUD layout editor, appearance for every gadget, pop-out windows, custom action buttons and 26 languages.
+
 Rust core, Tauri shell, React interface.
 
 [![CI](https://github.com/uavmatrix/mavcraft/actions/workflows/ci.yml/badge.svg)](https://github.com/uavmatrix/mavcraft/actions/workflows/ci.yml)
@@ -47,7 +49,8 @@ Or point it at [ArduPilot SITL](https://ardupilot.org/dev/docs/sitl-simulator-so
 - **One app for ArduPilot and PX4**, aiming at full Mission Planner depth: setup, calibration, tuning, parameters, logs and tools, not just flying.
 - **Native on all three desktops.** No Mono, no Wine, one universal macOS app for Apple silicon and Intel.
 - **Built for many vehicles.** Fly a fleet with group commands, formation flight, per-vehicle safety checks and a preview before anything is sent.
-- **Video first.** Up to three streams at once over RTSP or RTP/UDP, with a stats overlay, tap-to-aim gimbal control, object tracking (draw a box on the video) and finding any spot in the video on the map.
+- **Video first.** Several streams at once over RTSP, RTP/UDP or MPEG-TS (six in the main window by default, more in pop-out windows), with a stats overlay, tap-to-aim gimbal control, object tracking (draw a box on the video) and finding any spot in the video on the map.
+- **Customizable.** Arrange gadgets in groups in any window, edit the HUD layout, style every gadget's appearance, pop out maps and video, and build your own action buttons.
 - **Fast.** The MAVLink link, logging and video run in Rust, so the UI stays smooth with heavy telemetry.
 - **Free and open source** under GPLv3, with no account needed.
 
@@ -57,7 +60,7 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 
 | Area | What you get |
 | --- | --- |
-| **Fly** | HUD, map, telemetry gadgets and up to three video streams at once, over RTSP or RTP/UDP |
+| **Fly** | HUD, 2D or 3D map, telemetry gadgets and several video streams at once, over RTSP, RTP/UDP or MPEG-TS |
 | **Plan** | Waypoint missions, survey grids and corridors, geofences, rally points, landing patterns, KML/SHP and QGC `.plan` import, terrain profile and mission time/battery estimates |
 | **Setup** | Frame, radio, accelerometer, compass and ESC calibration, flight modes, failsafes, tuning, firmware install and a searchable parameter tree with docs, for ArduPilot and PX4 |
 | **Logs** | Automatic `.tlog` logging and replay with synced video, `.bin` and `.ulg` log review with graphs, and CSV, KML and GPX export |
@@ -67,7 +70,7 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 | **UAVcast direct link** | Reach a drone running UAVcast-Pro over 4G/5G by its Connect ID, with no port forwarding or VPN; telemetry, cameras and the UAVcast dashboard |
 | **Fleet** | Several vehicles at once, with group commands and a preview before anything is sent |
 | **Safety** | Commands are picked per vehicle type, confirmations while armed, and link-loss handling |
-| **+ many more** | RTK corrections (NTRIP), Lua scripts, Remote ID, terrain following, OSD editor, DroneCAN, SiK radio setup, traditional helicopters, harmonic notch setup, follow-me, MAVLink inspector, link signing, warning rules, offline maps and 26 languages |
+| **+ many more** | RTK corrections (NTRIP), Lua scripts, Remote ID, terrain following, OSD editor, DroneCAN, SiK radio setup, traditional helicopters, harmonic notch setup, follow-me, MAVLink inspector, link signing, warning rules, offline maps, a built-in ArduPilot simulator, INAV and Betaflight boards (MSP), an opt-in AI assistant that uses your own API key, and 26 languages |
 
 <table>
   <tr>
@@ -150,7 +153,7 @@ MavCraft GCS is built in close partnership with AI. Much of the code is written 
 AI writes, people decide. Every change is directed, reviewed and merged by a human maintainer, and the parts that matter most get the most scrutiny:
 
 - **Safety rules live in one place.** Commands are chosen per vehicle type in the Rust core, with confirmations while armed, and the UI can't send its own.
-- **Tested against real autopilots.** Before every release, integration tests fly real ArduPilot and PX4 SITL builds (Copter, Plane, QuadPlane, Rover, Sub and helicopter) and check that each control does what it says, alongside the built-in simulator and unit tests.
+- **Tested against real autopilots.** Before every release, integration tests fly real ArduPilot SITL builds (Copter, Plane, QuadPlane, Rover, Sub and helicopter), PX4 SITL and INAV and Betaflight SITL, and check that each control does what it says, alongside the built-in simulator and unit tests.
 - **Strict CI.** Formatting, Clippy with no warnings, type checks and licence checks gate every merge.
 
 If you spot something that looks wrong, it may well be. Please [tell us](https://github.com/uavmatrix/mavcraft/issues/new?template=bug_report.yml).
