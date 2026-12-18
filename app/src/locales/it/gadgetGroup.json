@@ -62,6 +62,7 @@
   "oneHint": "La disposizione organizza i gadget di questo gruppo, quindi con un solo gadget non si sposta nulla. Aggiungine un altro, oppure scegli Libero.",
   "dragFree": "Trascina per posizionarlo in un punto qualsiasi del gruppo, o fuori dal gruppo per rimuoverlo",
   "gadgetSettings": "Impostazioni gadget",
+  "expandHint": "Doppio clic o clic sulla freccia per espandere. Trascina per spostare",
   "count_many": "{{count}} gadget",
   "removeAll_many": "Rimuovi insieme ai suoi {{count}} gadget"
 }

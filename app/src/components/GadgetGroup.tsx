@@ -62,6 +62,8 @@ export function gadgetName(t: TFunction, g: GadgetCfg) {
       return t("battery.title");
     case "dive":
       return t("sub.dive");
+    case "weather":
+      return t("weather.gadgetTitle");
     case "flight":
       return t("flightStrip.label");
     default:
@@ -230,7 +232,11 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     <button
       className="shrink-0 grid place-items-center w-4 h-4 rounded text-dim hover:text-fg"
       onPointerDown={(e) => e.stopPropagation()}
-      onClick={() => updateGroup(gr.id, { collapsed: !gr.collapsed || undefined })}
+      onClick={() => {
+        // Collapsing removes the bar before its pointer-leave can clear the highlight.
+        setHot(false);
+        updateGroup(gr.id, { collapsed: !gr.collapsed || undefined });
+      }}
       title={gr.collapsed ? t("gadgetGroup.expand") : t("gadgetGroup.collapse")}
       aria-expanded={!gr.collapsed}
     >
@@ -239,8 +245,25 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
   );
 
   const content = gr.collapsed ? (
-    <div className="flex items-center gap-1.5 h-7 px-2 text-[11px] text-dim whitespace-nowrap">
-      {collapseBtn}
+    // Collapsed: no bar over it. The chip drags the group; a double-click or its arrow expands it.
+    <div
+      className={`flex items-center gap-1.5 h-7 ps-1 pe-2 text-[11px] text-dim whitespace-nowrap touch-none ${gr.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
+      onPointerDown={startMove}
+      onDoubleClick={() => updateGroup(gr.id, { collapsed: undefined })}
+      title={t("gadgetGroup.expandHint")}
+      data-group-chip
+    >
+      <button
+        className="shrink-0 grid place-items-center w-6 h-6 rounded-md text-fg hover:bg-raised hover:text-primary"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => updateGroup(gr.id, { collapsed: undefined })}
+        title={t("gadgetGroup.expand")}
+        aria-label={t("gadgetGroup.expand")}
+        aria-expanded={false}
+        data-group-expand
+      >
+        <ChevronRight size={14} />
+      </button>
       <Boxes size={12} />
       <span className="font-semibold text-fg">{title || t("gadgetGroup.untitled")}</span>
       <span>{t("gadgetGroup.count", { count: members.length })}</span>
@@ -302,6 +325,8 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
       </div>
       {/* The group's bar, on the bottom edge (a gadget's own bar is on its top edge, grey and unlabelled):
           labelled "Group" in the accent colour, and the whole group lights up while it is hovered. */}
+      {/* Not while collapsed: the chip itself drags, its arrow expands, and right-click has the rest. */}
+      {!gr.collapsed && (
       <div
         className={`absolute start-1/2 -translate-x-1/2 -bottom-3 z-2 h-6 ps-1 pe-2 rounded-full bg-[color-mix(in_oklch,var(--primary)_22%,var(--raised))] border border-primary text-fg flex items-center gap-1.5 opacity-0 group-hover/grp:opacity-100 focus-within:opacity-100 transition-opacity touch-none whitespace-nowrap shadow-[0_4px_12px_rgba(0,0,0,.4)] ${gr.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={startMove}
@@ -322,12 +347,13 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
         <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => setAdding(!adding)} title={t("gadgetGroup.add")}>
           <Plus size={12} />
         </button>
-        {!gr.collapsed && collapseBtn}
+        {collapseBtn}
         <MoveButton moves={moves} title={t("gadgetMove.groupTitle")} />
         <button className="hover:text-bad" onPointerDown={(e) => e.stopPropagation()} onClick={breakUp} title={t("gadgetGroup.ungroup")}>
           <X size={12} />
         </button>
       </div>
+      )}
       {!gr.locked && !gr.collapsed && !empty && (
         <div
           className="absolute end-0 bottom-0 z-2 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover/grp:opacity-100 touch-none"
@@ -355,7 +381,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
           <Item icon={Plus} onClick={() => (setMenu(null), setAdding(true))}>
             {t("gadgetGroup.add")}
           </Item>
-          <Item icon={gr.collapsed ? ChevronDown : ChevronRight} onClick={() => (setMenu(null), updateGroup(gr.id, { collapsed: !gr.collapsed || undefined }))}>
+          <Item icon={gr.collapsed ? ChevronDown : ChevronRight} onClick={() => (setMenu(null), setHot(false), updateGroup(gr.id, { collapsed: !gr.collapsed || undefined }))}>
             {gr.collapsed ? t("gadgetGroup.expand") : t("gadgetGroup.collapse")}
           </Item>
           <Item icon={gr.locked ? LockOpen : Lock} onClick={() => (setMenu(null), updateGroup(gr.id, { locked: !gr.locked || undefined }))}>

@@ -3305,7 +3305,8 @@
       "shell": "Shell",
       "vehicle": "Kendaraan",
       "scripts": "Skrip",
-      "applog": "Log aplikasi"
+      "applog": "Log aplikasi",
+      "doctor": "Dokter Tautan"
     },
     "kw": {
       "files": "mavftp ftp file kartu sd skrip lua jelajah unggah",
@@ -3318,7 +3319,8 @@
       "shell": "mavlink shell nsh konsol terminal serial passthrough serial_control gps telem baris perintah",
       "vehicle": "restart saklar keamanan bootloader gyro baro board",
       "scripts": "lua skrip scripting applet editor scr_enable mulai ulang",
-      "applog": "log aplikasi app log debug error peringatan diagnostik memecahkan masalah langsung tail konsol console"
+      "applog": "log aplikasi app log debug error peringatan diagnostik memecahkan masalah langsung tail konsol console",
+      "doctor": "link doctor Dokter Tautan diagnosa koneksi masalah tidak terhubung port sibuk baud rate driver heartbeat serial udp tcp firewall sysid bentrok signing"
     },
     "palette": {
       "newestLog": "Unduh log terbaru",
@@ -3978,7 +3980,8 @@
       "sbs": "Server SBS",
       "vehicle": "Kendaraan",
       "demo": "Lalu lintas demo (bukan nyata)",
-      "internet": "Internet · {{name}} (tertunda)"
+      "internet": "Internet · {{name}} (tertunda)",
+      "ogn": "OGN (glider)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4026,6 +4029,20 @@
       "banner": "Lalu lintas demo · bukan nyata",
       "stoppedArmed": "Lalu lintas demo dihentikan: kendaraan di-arm",
       "stopShort": "Berhenti"
+    },
+    "ogn": {
+      "title": "Glider (OGN)",
+      "show": "Tampilkan glider dan paraglider",
+      "help": "Pelacak FLARM, FANET, dan OGN dari Open Glider Network, melalui internet. Ditampilkan bersama lalu lintas lain; terlambat beberapa detik.",
+      "radiusHelp": "Di sekitar wahana, atau peta jika tidak ada wahana.",
+      "names": "Registrasi dan nama",
+      "namesHelp": "Dari basis data perangkat OGN. Nama pemilik yang memilih keluar tidak pernah ditampilkan, dan pesawat yang diminta untuk tidak dilacak tidak pernah ditampilkan.",
+      "noCentre": "Menunggu posisi wahana atau peta…",
+      "connecting": "Menghubungkan ke Open Glider Network…",
+      "connected_other": "{{count}} pesawat · {{messages}} pesan",
+      "error": "Tidak terhubung: {{error}} (coba lagi dalam {{s}} d)",
+      "terms": "ODbL, privasi pemilik dihormati",
+      "hidden_other": "{{count}} disembunyikan atas pilihan pemilik"
     }
   },
   "joystick": {

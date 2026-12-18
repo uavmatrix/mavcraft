@@ -62,6 +62,7 @@
   "oneHint": "O layout organiza os gadgets deste grupo, então com um só gadget nada se move. Adicione outro gadget ou escolha Livre.",
   "dragFree": "Arraste para posicioná-lo em qualquer ponto do grupo, ou para fora dele para removê-lo",
   "gadgetSettings": "Configurações do gadget",
+  "expandHint": "Clique duas vezes ou clique na seta para expandir. Arraste para mover",
   "count_many": "{{count}} medidores",
   "removeAll_many": "Remover com os seus {{count}} medidores"
 }

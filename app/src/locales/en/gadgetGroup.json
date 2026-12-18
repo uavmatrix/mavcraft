@@ -61,5 +61,6 @@
   "freeHint": "Drag each gadget by its grey bar to anywhere in the group. Edges snap to the other gadgets; hold Alt to place it freely.",
   "oneHint": "Layout arranges the gadgets in this group, so with one gadget nothing moves. Add another gadget, or pick Free.",
   "dragFree": "Drag to place it anywhere in the group, or out of it to take it out",
-  "gadgetSettings": "Gadget settings"
+  "gadgetSettings": "Gadget settings",
+  "expandHint": "Double-click or click the arrow to expand. Drag to move"
 }

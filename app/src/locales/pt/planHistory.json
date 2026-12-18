@@ -1,0 +1,15 @@
+{
+  "undo": "Desfazer",
+  "redo": "Refazer",
+  "found": "Plano não salvo da última sessão",
+  "items": "Itens da missão: {{n}}",
+  "zones": "Zonas de cerca: {{n}}",
+  "rally": "Pontos de encontro: {{n}}",
+  "savedAt": "salvo {{when}}",
+  "restore": "Restaurar",
+  "discard": "Descartar",
+  "later": "Decidir depois",
+  "startToast": "Um plano não salvo da última sessão foi mantido. Abra Plano para restaurá-lo.",
+  "keyUndo": "Desfazer uma edição do plano",
+  "keyRedo": "Refazer uma edição do plano"
+}

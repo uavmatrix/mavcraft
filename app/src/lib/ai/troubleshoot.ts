@@ -294,9 +294,9 @@ export const TOPICS: Topic[] = [
       "Network: firewall blocks UDP, the drone sends to another IP, Wi-Fi power saving.",
     ],
     check: ["app_log 'link' / 'serial' / 'udp' lines; vehicle_health link loss % and messages per second; list_vehicles shows each link's state."],
-    fix: ["Match baud and protocol (serial_ports), close other ground stations, use Setup > SiK radio to read both radios, lower stream rates (App > Telemetry rates)."],
+    fix: ["Run Tools > Link Doctor on the port or address: it finds the baud rate and protocol, a busy port, a radio that can't hear the drone, ID clashes and signing. Match baud and protocol (serial_ports), close other ground stations, use Setup > SiK radio to read both radios, lower stream rates (App > Telemetry rates)."],
     params: ["SERIAL1_PROTOCOL", "SERIAL1_BAUD", "SR1_POSITION", "MAV_0_RATE"],
-    pages: ["tools.radio", "setup.serial", "tools.applog"],
+    pages: ["tools.doctor", "tools.radio", "setup.serial", "tools.applog"],
   },
   {
     id: "video",

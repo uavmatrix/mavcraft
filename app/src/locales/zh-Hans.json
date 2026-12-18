@@ -3303,7 +3303,8 @@
       "shell": "命令行",
       "vehicle": "飞行器",
       "scripts": "脚本",
-      "applog": "应用日志"
+      "applog": "应用日志",
+      "doctor": "链路医生"
     },
     "kw": {
       "files": "mavftp ftp 文件 files sd 卡 scripts lua 浏览 browse 上传 upload",
@@ -3316,7 +3317,8 @@
       "shell": "mavlink shell nsh 控制台 终端 串口 透传 passthrough serial_control gps telem 命令行",
       "vehicle": "重启 reboot 安全开关 safety switch bootloader 陀螺仪 gyro 气压计 baro 飞控 board",
       "scripts": "lua scripts scripting applets editor scr_enable restart 脚本 应用 编辑器 重启",
-      "applog": "应用日志 调试 错误 警告 诊断 故障排除 实时 跟踪 控制台"
+      "applog": "应用日志 调试 错误 警告 诊断 故障排除 实时 跟踪 控制台",
+      "doctor": "链路医生 link doctor 诊断 连接 问题 无法连接 端口 占用 波特率 baud rate 驱动 driver 心跳 heartbeat 串口 serial UDP TCP 防火墙 firewall sysid 冲突 签名 signing"
     },
     "palette": {
       "newestLog": "下载最新日志",
@@ -3975,7 +3977,8 @@
       "sbs": "SBS 服务器",
       "vehicle": "飞行器",
       "demo": "演示空中交通(非真实)",
-      "internet": "互联网 · {{name}}(有延迟)"
+      "internet": "互联网 · {{name}}(有延迟)",
+      "ogn": "OGN（滑翔机）"
     },
     "tip": {
       "icao": "ICAO",
@@ -4023,6 +4026,20 @@
       "banner": "演示空中交通 · 非真实",
       "stoppedArmed": "演示空中交通已停止:飞行器已解锁",
       "stopShort": "停止"
+    },
+    "ogn": {
+      "title": "滑翔机（OGN）",
+      "show": "显示滑翔机和滑翔伞",
+      "help": "来自 Open Glider Network 的 FLARM、FANET 和 OGN 追踪器，通过互联网获取。与其他航空器一同显示；延迟数秒。",
+      "radiusHelp": "以飞行器为中心；没有飞行器时以地图为中心。",
+      "names": "注册号和名称",
+      "namesHelp": "来自 OGN 设备数据库。选择隐藏的所有者永不显示名称，要求不被追踪的设备永不显示。",
+      "noCentre": "等待飞行器或地图位置…",
+      "connecting": "正在连接 Open Glider Network…",
+      "connected_other": "{{count}} 架航空器 · {{messages}} 条消息",
+      "error": "未连接：{{error}}（{{s}} s 后重试）",
+      "terms": "ODbL，尊重所有者隐私",
+      "hidden_other": "{{count}} 个因所有者选择而隐藏"
     }
   },
   "joystick": {

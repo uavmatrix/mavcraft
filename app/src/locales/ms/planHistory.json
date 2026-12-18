@@ -1,0 +1,15 @@
+{
+  "undo": "Buat asal",
+  "redo": "Buat semula",
+  "found": "Pelan belum disimpan dari sesi lepas",
+  "items": "Item misi: {{n}}",
+  "zones": "Zon pagar: {{n}}",
+  "rally": "Titik himpunan: {{n}}",
+  "savedAt": "disimpan {{when}}",
+  "restore": "Pulihkan",
+  "discard": "Buang",
+  "later": "Tentukan kemudian",
+  "startToast": "Pelan yang belum disimpan dari sesi lepas telah disimpan. Buka Plan untuk memulihkannya.",
+  "keyUndo": "Buat asal suntingan Plan",
+  "keyRedo": "Buat semula suntingan Plan"
+}

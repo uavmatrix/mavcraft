@@ -16,6 +16,7 @@ thiserror.workspace = true
 log.workspace = true
 serialport = { version = "4", default-features = false, features = ["usbportinfo-interface"] }
 num-traits = "0.2"
+sha2 = "0.10"
 ureq = "3"
 # Post-quantum (X25519MLKEM768) key exchange for every HTTPS client, see src/tls.rs.
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"] }

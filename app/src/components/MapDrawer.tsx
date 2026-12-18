@@ -17,6 +17,7 @@ import { VehicleLabelSection } from "./VehicleLabelSettings";
 import { CursorInfoSettings } from "./CursorInfo";
 import { AdsbSettings } from "./Drawers";
 import { AirspaceSection } from "./AirspaceSection";
+import { WeatherSection } from "./WeatherSection";
 import { Map3DSection } from "./settings/Map3DSection";
 import { SynthSection } from "./settings/SynthSection";
 
@@ -158,6 +159,7 @@ export function MapDrawer() {
       <OfflineSection />
 
       <AirspaceSection />
+      <WeatherSection />
 
       <Fold id="tokens" title={t("map.tokens")} summary={tokensSet ? t("map.summary.keys", { count: tokensSet }) : t("map.summary.notSet")}>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("map.tokensHelp")}</p>

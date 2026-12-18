@@ -1,0 +1,352 @@
+{
+  "intro": "Sinusuri ang serial port, UDP port o TCP address na parang totoong koneksyon, at sinasabi kung bakit hindi ito kumokonekta: nawawala o abalang port, maling baud rate (sinusubukan lahat), GPS o receiver sa halip na flight controller, radyong hindi naririnig ang drone, dalawang sasakyang iisa ang ID, signing, ang firewall.",
+  "kinds": {
+    "serial": "Serial / USB",
+    "udp": "UDP listen",
+    "tcp": "TCP",
+    "udpout": "UDP send"
+  },
+  "anyBaud": "Subukan ang bawat baud rate",
+  "baudHelp": "Unang susubukan ang baud rate na pipiliin mo.",
+  "udpHelp": "Nakikinig na parang UDP link; isara muna ang mga link sa port na ito.",
+  "tcpHelp": "SITL, MAVProxy, WiFi bridge (5760, 5762, 23).",
+  "udpoutHelp": "Nagpapadala ng heartbeat doon at naghihintay ng sagot.",
+  "refreshPorts": "Hanapin muli ang mga port",
+  "run": "Patakbuhin ang mga check",
+  "running": "Sinusuri…",
+  "seconds_one": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Binubuksan…",
+    "baud": "Nakikinig sa {{baud}} baud…",
+    "sik": "Tinatanong ang radyo sa {{baud}} baud…",
+    "listen": "Nakikinig…",
+    "connect": "Kumokonekta…"
+  },
+  "verdict": {
+    "works": "May nakitang gumaganang link",
+    "problem": "May nakitang problema",
+    "nothing": "Walang nakita",
+    "cancelled": "Itinigil"
+  },
+  "verdictHelp": {
+    "works": "Kumonekta gamit ang mga setting na gumana.",
+    "problem": "Nasa ibaba ang nakitang problema at kung paano ito ayusin.",
+    "nothing": "Walang check na nakapagpatakbo.",
+    "cancelled": "Itinigil ang mga check bago matapos."
+  },
+  "connectWith": "Kumonekta gamit ang {{url}}",
+  "add": "Idagdag",
+  "addHelp": "Idagdag ang link na ito sa tabi ng mga nakakonektang link",
+  "added": "Naidagdag ang link",
+  "alreadyOpen": "Nakakonekta na",
+  "howToFix": "Paano ayusin",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "IP address ng computer na ito",
+  "details": "Mga detalye",
+  "took": "inabot ng {{s}} s",
+  "copy": "Kopyahin ang ulat",
+  "copied": "Nakopya",
+  "device": "Device",
+  "deviceKind": {
+    "autopilot": "Flight controller (USB)",
+    "bootloader": "Bootloader ng flight controller",
+    "stmVcp": "STM32 board (INAV, Betaflight o ArduPilot)",
+    "adapter": "USB-serial adapter o telemetry radio",
+    "gps": "GPS receiver",
+    "esp": "ESP32 / ESP8266 board",
+    "bluetooth": "Bluetooth serial port",
+    "other": "Serial port"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Narinig",
+    "bytes": "Bytes",
+    "frames": "Frames",
+    "time": "Oras"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF receiver",
+    "text": "Teksto",
+    "unknown": "Mga bytes na hindi ma-decode",
+    "silent": "Wala"
+  },
+  "poked": "nagpadala ng heartbeat",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · sira: {{bad}} · signed: {{signed}}",
+  "heartbeats_one": "{{count}} heartbeat",
+  "heartbeats_other": "{{count}} na heartbeat",
+  "signed": "signed",
+  "senders": "Mga nagpapadala",
+  "packets_one": "{{count}} packet",
+  "packets_other": "{{count}} na packet",
+  "sik": "SiK radio",
+  "remoteYes": "sumasagot ang radyo ng drone",
+  "remoteNo": "hindi sumasagot ang radyo ng drone",
+  "portsHere": "Mga port sa computer na ito",
+  "checkThis": "Hindi kumokonekta? Tingnan ang link na ito",
+  "checkHelp": "Buksan ang Link Doctor sa port o address na ito",
+  "action": {
+    "signing": "Buksan ang Pirma",
+    "groundId": "Buksan ang MAVLink System ID",
+    "yourPosition": "Buksan ang Iyong posisyon",
+    "radio": "Buksan ang Telemetry radio",
+    "firmware": "Buksan ang Firmware",
+    "pauseAndTest": "Isara ang link na iyon at tingnan"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Nakita ang sasakyang {{sysid}}: {{name}}",
+      "why": "Nagpapadala ito ng heartbeat bilang system {{sysid}}, component {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} sasakyan sa link na ito (mga ID {{ids}})",
+      "why": "Ipinapakita ng MavCraft ang bawat isa; pumili ng isa gamit ang vehicle selector."
+    },
+    "isMsp": {
+      "title": "INAV o Betaflight board (MSP)",
+      "why": "Sumasagot ito ng MSP, hindi MAVLink.{{variant}}",
+      "fix": "Kumonekta gamit ang protocol na naka-set sa MSP. Ginagawa iyon ng Connect sa itaas."
+    },
+    "wrongBaud": {
+      "title": "Maling baud rate: {{found}} ang gamit nito, hindi {{asked}}",
+      "why": "Sa {{asked}} baud, walang saysay ang mga bytes; sa {{found}}, nababasa ang mga ito.",
+      "fix": "Kumonekta sa {{found}} baud. Ginagawa iyon ng Connect sa itaas.\nO baguhin ang port speed ng flight controller (SERIALn_BAUD) at ang serial speed ng radyo sa {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Nagsa-sign ng mga mensahe ang sasakyan",
+      "why": "Dumating ang {{signed}} na naka-sign na mensahe. Maaaring balewalain ng sasakyang nagsa-sign ang mga hindi naka-sign na command, at hindi nagsa-sign ang MavCraft (naka-off ang I-sign ang aking mga link).",
+      "fix": "Ilagay ang key o passphrase ng sasakyan sa Mga koneksyon › Advanced › Pag-sign ng mensahe at i-on ang I-sign ang aking mga link.\nO alisin ang key sa sasakyan sa pamamagitan ng USB."
+    },
+    "signedWrongKey": {
+      "title": "Hindi tugma ang signing key",
+      "why": "Iba ang key na ginagamit ng sasakyan kaysa sa MavCraft, kaya tinatanggihan nito ang ipinapadala ng MavCraft at tinatanggihan naman ng MavCraft ang ipinapadala nito.",
+      "fix": "Ilagay ang key o passphrase ng sasakyan sa Mga koneksyon › Advanced › Pag-sign ng mensahe."
+    },
+    "signedOk": {
+      "title": "Nakapirma gamit ang iyong key",
+      "why": "Tama ang {{signed}} na signed na mensahe sa key ng MavCraft."
+    },
+    "unsignedRejected": {
+      "title": "Tinatanggihan ng MavCraft ang mga hindi naka-sign na mensahe ng sasakyang ito",
+      "why": "Dumating ang {{unsigned}} hindi naka-sign na mensahe, pero naka-off ang Tanggapin ang mga hindi naka-sign na mensahe, kaya tinatanggal ito ng mga link ng MavCraft.",
+      "fix": "Itakda ang parehong key sa sasakyan para ito mag-sign.\nO i-on ang Tanggapin ang mga hindi naka-sign na mensahe sa Mga koneksyon › Advanced › Pag-sign ng mensahe."
+    },
+    "onlyGcs": {
+      "title": "Ground station lang dito (ID {{ids}}), walang sasakyan",
+      "why": "Mula sa ground station lang nanggagaling ang mga heartbeat: ipinapasa ng ibang app o ng MAVProxy ang sarili nilang mensahe, pero walang sasakyan sa likod nito.",
+      "fix": "Tiyaking konektado ang router o forwarder sa sasakyan.\nTiyaking may power ang flight controller at nagpapadala ng MAVLink ang port nito."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, pero walang heartbeat mula sa sasakyan",
+      "why": "May dumarating na mensahe (mula sa {{senders}}), pero walang HEARTBEAT mula sa sasakyan, kaya hindi ito maidadagdag ng MavCraft.",
+      "fix": "Sa ArduPilot, itakda ang protocol ng port sa MAVLink2 (SERIALn_PROTOCOL = 2) at ang stream rate nito sa mahigit 0; sa PX4, tingnan ang MAV_n_MODE.\nMaaaring sinasala ng router ang mga heartbeat."
+    },
+    "sysidClash": {
+      "title": "Dalawang sasakyan ang gumagamit ng iisang ID ({{ids}})",
+      "why": "May mga mensaheng may iisang system ID mula sa dalawang sender: nagkakahalo ang kanilang sequence number, o sinasabi nilang magkaibang sasakyan sila. Pagsasamahin sila ng MavCraft sa iisa.",
+      "fix": "Bigyan ng sariling ID ang bawat sasakyan: SYSID_THISMAV sa ArduPilot, MAV_SYS_ID sa PX4, tapos i-reboot ito."
+    },
+    "sameIdAsGcs": {
+      "title": "Gamit ng sasakyan ang ID ng MavCraft ({{sysid}})",
+      "why": "Nagpapadala rin ang MavCraft bilang system {{sysid}}, kaya maaaring akalain ng sasakyan na sarili niyang mensahe ang sa MavCraft at balewalain ang mga ito.",
+      "fix": "Palitan ang MAVLink System ID ng ground station sa Mga koneksyon › Advanced.\nO bigyan ng ibang ID ang sasakyan."
+    },
+    "otherGcsSameId": {
+      "title": "Gamit ng ibang ground station ang ID ng MavCraft ({{sysid}})",
+      "why": "Nalilito ang sasakyan kapag may dalawang ground station na iisa ang ID: pumapalya ang paglipat ng parameter at mission.",
+      "fix": "Bigyan ng ibang MAVLink System ID ang MavCraft sa Mga koneksyon › Advanced, o palitan ang sa kabilang ground station."
+    },
+    "badCrc": {
+      "title": "{{percent}} % ng mga mensahe ay dumarating na sira",
+      "why": "Mali ang kanilang checksum: mahinang radio link, baud rate na halos tama lang, o mahahaba o walang shield na wire.",
+      "fix": "Tingnan ang mga antenna at distansya.\nGumamit ng mas maikli o naka-shield na cable.\nSubukan ang mas mababang baud rate sa magkabilang dulo."
+    },
+    "duplicates": {
+      "title": "Dalawang beses dumarating ang bawat mensahe",
+      "why": "May dalawang ruta na nagdadala ng parehong sasakyan dito, halimbawa dalawang forwarder, o mavlink-router at MAVProxy nang sabay.",
+      "fix": "Panatilihin ang isang forwarder na nagpapadala sa port na ito."
+    },
+    "mavlink1": {
+      "title": "MAVLink 1 lang",
+      "why": "Gumagana ito, pero kailangan ng signing at mas bagong mensahe ang MAVLink 2.",
+      "fix": "Itakda ang protocol ng port sa MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} computer ang nagpapadala sa port na ito",
+      "why": "Nakalista ang mga ito sa Mga detalye. Ayos lang iyon kung bawat isa ay ibang sasakyan."
+    },
+    "isNmea": {
+      "title": "Isa itong GPS (NMEA sa {{baud}} baud)",
+      "why": "Nagpapadala ito ng position sentences ({{kinds}}), hindi MAVLink. Hindi ito flight controller.",
+      "fix": "Para ipakita ang sarili mong posisyon sa mapa, gamitin ito sa Mga Koneksyon › Iyong posisyon.\nPara kumonekta sa drone, piliin ang sarili nitong port."
+    },
+    "isUbx": {
+      "title": "Isa itong u-blox GPS",
+      "why": "Nagsasalita ito ng u-blox binary (UBX), hindi MAVLink.",
+      "fix": "Bilang RTK base station, gamitin ang Setup › Mga RTK correction.\nPara kumonekta sa drone, piliin ang sarili nitong port."
+    },
+    "isCrsf": {
+      "title": "Isa itong CRSF receiver o ExpressLRS / Crossfire module",
+      "why": "Nagpapadala ito ng CRSF (sticks at link quality), hindi MAVLink.",
+      "fix": "Para sa telemetry sa pamamagitan ng ExpressLRS, itakda ang link mode ng module sa MAVLink (ELRS 3.5 o mas bago) at ang port ng flight controller sa MAVLink2."
+    },
+    "isText": {
+      "title": "Teksto ang ipinapadala ng port, hindi MAVLink",
+      "why": "Sabi nito: “{{sample}}”. Console, command line, modem, o boot message iyan.",
+      "fix": "Piliin ang MAVLink port ng flight controller, o itakda ang protocol ng port na ito sa MAVLink2 sa flight controller.\nIsara muna ang command line (CLI) ng board."
+    },
+    "noProtocol": {
+      "title": "May dumarating na data, pero walang nababasa",
+      "why": "May dumarating na bytes, pero walang MAVLink, MSP, GPS, o CRSF sa karaniwang baud rate.",
+      "fix": "Tingnan ang port speed ng flight controller (SERIALn_BAUD) at ng radyo.\nMaaaring baligtad ang signal (SBUS) o ibang protocol ang gamit ng port."
+    },
+    "silentUsb": {
+      "title": "Nakakonekta ang board pero walang ipinapadala",
+      "why": "Nabuksan ang USB port, pero walang dumating na MAVLink, kahit pagkatapos magpadala ng heartbeat ang MavCraft.",
+      "fix": "Maghintay na matapos mag-start (hanggang 10 s), o tanggalin at isaksak muli.\nMaaaring hindi MAVLink ang protocol ng USB port (SERIAL0_PROTOCOL sa ArduPilot).\nMaaaring nasa bootloader pa rin ang board na kakakabit lang ng firmware."
+    },
+    "silentUart": {
+      "title": "Walang dumarating sa {{port}}",
+      "why": "Gumagana ang adapter, pero walang ipinadala ang kabilang dulo sa anumang baud rate.",
+      "fix": "Naka-power ba ang drone?\nPalitan ang mga wire (TX sa RX, RX sa TX) at ikonekta ang ground.\nItakda ang port ng flight controller sa MAVLink2 (SERIALn_PROTOCOL = 2) sa karaniwang baud rate."
+    },
+    "silentGps": {
+      "title": "Walang ipinapadala ang GPS",
+      "why": "Nabuksan ang port, pero walang dumating sa anumang baud rate.",
+      "fix": "Tingnan ang power at wiring nito; may ilang GPS na nagpapadala lang pagkatapos i-configure."
+    },
+    "silent": {
+      "title": "Walang dumarating sa {{port}}",
+      "why": "Nabuksan ang port, pero walang dumating sa anumang baud rate.",
+      "fix": "Naka-power at nakasaksak ba ang device?\nTingnan ang wiring at ang port settings sa kabilang dulo."
+    },
+    "sikNoRemote": {
+      "title": "Gumagana ang radyo mo, pero hindi nito naririnig ang radyo ng drone",
+      "why": "Sumasagot ang SiK radio sa {{port}} ({{banner}}, NetID {{netid}}), pero ang katapat nito sa drone ay hindi sumasagot.",
+      "fix": "I-power ang drone.\nKailangan ng parehong radyo ang parehong NetID, frequency, at air speed: ikumpara ang mga ito sa Mga Tool › Telemetry radio.\nTingnan ang mga antenna at lumapit pa."
+    },
+    "sikNoData": {
+      "title": "Naririnig ng mga radyo ang isa't isa, pero walang ipinapadala ang flight controller",
+      "why": "Sumasagot ang dalawang SiK radio ({{banner}}), kaya gumagana ang radio link. Walang dumarating mula sa flight controller sa pamamagitan nila.",
+      "fix": "Sa flight controller, itakda ang port ng radyo sa MAVLink2 (SERIALn_PROTOCOL = 2) sa serial speed ng radyo (karaniwan 57600).\nTingnan ang mga wire sa pagitan ng radyo ng drone at ng flight controller (TX sa RX)."
+    },
+    "portMissing": {
+      "title": "Wala sa computer na ito ang {{port}}",
+      "why": "Maaaring natanggal ito, o iba na ang pangalan nito ngayon.",
+      "fix_windows": "Pumili ng port sa ibaba.\nKung hindi lumalabas ang device, maaaring kailangan ng Windows ang driver nito (CP210x, CH340, o FTDI): tingnan sa Device Manager sa ilalim ng Other devices.\nAng ibang USB cable ay charging lang: subukan ang iba.",
+      "fix_linux": "Pumili ng port sa ibaba.\nPatakbuhin ang dmesg pagkatapos isaksak para makita kung ano ang nakita ng system.\nSa Ubuntu, maaaring kunin ng brltty package ang mga CH340 adapter: alisin ito.",
+      "fix_macos": "Pumili ng port sa ibaba.\nKailangan ng mga CH340 adapter ang WCH driver sa mga lumang macOS.\nAng ibang USB cable ay charging lang: subukan ang iba."
+    },
+    "noPorts": {
+      "title": "Walang serial port sa computer na ito",
+      "why": "Hindi nakikita ang device.",
+      "fix_windows": "Isaksak muli ang device, at subukan ang ibang USB cable (may mga charging lang).\nMaaaring kailangan ng Windows ang driver nito (CP210x, CH340, o FTDI): tingnan sa Device Manager sa ilalim ng Other devices.",
+      "fix_linux": "Isaksak muli ang device, at subukan ang ibang USB cable (may mga charging lang).\nPatakbuhin ang dmesg pagkatapos isaksak. Sa Ubuntu, maaaring kunin ng brltty package ang mga CH340 adapter: alisin ito.",
+      "fix_macos": "Isaksak muli ang device, at subukan ang ibang USB cable (may mga charging lang).\nKailangan ng mga CH340 adapter ang WCH driver sa mga lumang macOS."
+    },
+    "portBusy": {
+      "title": "Ginagamit ng ibang program ang {{port}}",
+      "why": "Isang program lang ang maaaring magbukas ng serial port sa isang pagkakataon.",
+      "fix_windows": "Isara ang Mission Planner, QGroundControl, MAVProxy, serial terminal, o Arduino IDE, o idiskonekta roon, tapos tingnan muli.",
+      "fix_linux": "Isara ang ibang ground station o terminal, tapos tingnan muli. Maaari ring kunin ng ModemManager ang mga bagong port sa loob ng ilang segundo.",
+      "fix_macos": "Isara ang ibang ground station o terminal, tapos tingnan muli."
+    },
+    "permissionDenied": {
+      "title": "Walang pahintulot na buksan ang {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Isara ang ibang programang maaaring humahawak nito, tapos tingnan muli.",
+      "fix_linux": "Idagdag ang sarili mo sa dialout group: sudo usermod -aG dialout $USER, tapos mag-log out at mag-log in muli.",
+      "fix_macos": "Tiyaking walang ibang user o program ang humahawak sa port."
+    },
+    "openFailed": {
+      "title": "Hindi mabuksan",
+      "why": "{{detail}}",
+      "fix": "Tanggalin ang device, isaksak muli, at tingnan muli."
+    },
+    "readFailed": {
+      "title": "Pumalya ang pagbasa mula sa {{port}}",
+      "why": "{{detail}}",
+      "fix": "Tanggalin ang device, isaksak muli, at tingnan muli."
+    },
+    "inBootloader": {
+      "title": "Nasa bootloader ang board",
+      "why": "{{product}} ang bootloader. Nananatili ito roon ng ilang segundo pagkatapos mag-power up, o pagkatapos pumalyang flash, at hindi ito nagpapadala ng MAVLink.",
+      "fix": "Maghintay ng ilang segundo at tingnan muli.\nKung nanatili ito roon, mag-install ng firmware sa Mga Tool › Firmware."
+    },
+    "deviceGps": {
+      "title": "Isang u-blox GPS ang USB device",
+      "why": "Sinasabi iyon ng USB ID nito."
+    },
+    "deviceEsp": {
+      "title": "Isang ESP32 o ESP8266 ang USB device",
+      "why": "Kadalasang kumokonekta ang WiFi bridge (DroneBridge, ESP-Link) sa pamamagitan ng WiFi (UDP o TCP), hindi sa port na ito."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth serial port",
+      "why": "Dapat naka-pair at naka-on ang Bluetooth device."
+    },
+    "udpBusy": {
+      "title": "Okupado na ang UDP port {{port}}",
+      "why": "May ibang program na nakikinig dito: Mission Planner, QGroundControl, MAVProxy, o mavlink-router.",
+      "fix": "Isara ito, o ipasa nito sa ibang port (halimbawa 14551) at doon makinig."
+    },
+    "udpSilent": {
+      "title": "Walang dumarating sa UDP port {{port}}",
+      "why": "Walang packet na dumating sa loob ng 4 na segundo.",
+      "fix": "Dapat magpadala ang sasakyan o router sa {{ip}}, port {{port}}.\nPayagan ang MavCraft sa firewall (itatanong ito ng Windows sa unang pagkakataon; kung tumanggi ka, payagan ito sa Windows Defender Firewall).\nDapat nasa parehong network o VPN ang dalawa."
+    },
+    "udpNotMavlink": {
+      "title": "May dumarating na packet, pero hindi ito MAVLink",
+      "why": "May ibang nagpapadala sa UDP port {{port}}.",
+      "fix": "Tingnan kung ano ang nagpapadala sa port na ito, o gumamit ng iba."
+    },
+    "tcpRefused": {
+      "title": "Walang nakikinig sa {{host}}:{{port}}",
+      "why": "Sumagot ang computer pero tinanggihan ang koneksyon.",
+      "fix": "Simulan ang SITL, MAVProxy, o ang bridge, o tingnan ang port number.\nTumatanggap ang SITL ng isang ground station sa bawat port."
+    },
+    "tcpTimeout": {
+      "title": "Walang sagot mula sa {{host}}",
+      "why": "Nag-timeout ang koneksyon: maling address, naka-off ang device o nasa ibang network, o hinaharangan ito ng firewall.",
+      "fix": "Tingnan ang IP address at tiyaking nasa parehong network ang dalawa."
+    },
+    "tcpFailed": {
+      "title": "Hindi makakonekta sa {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "Isinara ng {{host}}:{{port}} ang koneksyon",
+      "why": "Tinanggap nito ang koneksyon at agad na binitawan. Maaaring may isa nang client ang server na tumatanggap ng iisang client (tulad ng SITL).",
+      "fix": "Isara ang ibang ground station, o kumonekta sa susunod nitong port."
+    },
+    "tcpSilent": {
+      "title": "Nakakonekta, pero walang dumarating",
+      "why": "Walang ipinadala ang {{host}}:{{port}}, kahit pagkatapos magpadala ng heartbeat ang MavCraft.",
+      "fix": "Maaaring hindi pa nakakonekta ang server sa sasakyan: tingnan ang sarili nitong koneksyon."
+    },
+    "dnsFailed": {
+      "title": "Hindi mahanap ang {{host}}",
+      "why": "Walang address na tumutugma sa pangalan.",
+      "fix": "Tingnan ang spelling, o gamitin ang IP address."
+    },
+    "udpoutRefused": {
+      "title": "Walang nakikinig sa {{host}}:{{port}}",
+      "why": "Sinasabi ng computer doon na sarado ang UDP port.",
+      "fix": "Tingnan ang port number at kung nakikinig doon ang panig ng sasakyan."
+    },
+    "udpoutSilent": {
+      "title": "Walang sagot mula sa {{host}}:{{port}}",
+      "why": "Nagpadala ang MavCraft ng heartbeat sa loob ng 4 na segundo at walang bumalik.",
+      "fix": "Tingnan ang address at port; maaaring hinaharangan ng firewall ang mga sagot."
+    },
+    "usedByMavcraft": {
+      "title": "Bukas na ito sa MavCraft",
+      "why": "Ginagamit ito ng link na {{link}}. Para masuri ito, isasara ang link na iyon habang tinitingnan at muling bubuksan pagkatapos.",
+      "fix": "I-disarm muna: hindi maaabot ang sasakyan sa link na iyon habang tinitingnan."
+    }
+  }
+}

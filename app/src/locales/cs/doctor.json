@@ -1,0 +1,358 @@
+{
+  "intro": "Zkontroluje sériový port, UDP port nebo TCP adresu tak, jak by se k nim připojovalo spojení, a řekne vám, proč se nepřipojuje: chybějící nebo obsazený port, špatná přenosová rychlost (zkusí všechny), GPS nebo přijímač místo letového kontroleru, rádio, které dron neslyší, dvě vozidla se stejným ID, podepisování, firewall.",
+  "kinds": {
+    "serial": "Sériový / USB",
+    "udp": "UDP naslouchání",
+    "tcp": "TCP",
+    "udpout": "UDP odesílání"
+  },
+  "anyBaud": "Zkusit všechny přenosové rychlosti",
+  "baudHelp": "Nejdřív se zkusí rychlost, kterou zvolíte.",
+  "udpHelp": "Naslouchá jako UDP spojení; nejdřív zavřete spojení na tomto portu.",
+  "tcpHelp": "SITL, MAVProxy, WiFi mosty (5760, 5762, 23).",
+  "udpoutHelp": "Posílá tam heartbeaty a čeká na odpověď.",
+  "refreshPorts": "Znovu hledat porty",
+  "run": "Spustit kontroly",
+  "running": "Kontroluji…",
+  "seconds_one": "{{count}} s",
+  "seconds_few": "{{count}} s",
+  "seconds_many": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Otevírám…",
+    "baud": "Naslouchám na {{baud}} Bd…",
+    "sik": "Dotazuji se rádia na {{baud}} Bd…",
+    "listen": "Naslouchám…",
+    "connect": "Připojuji…"
+  },
+  "verdict": {
+    "works": "Nalezeno funkční spojení",
+    "problem": "Nalezen problém",
+    "nothing": "Nic nenalezeno",
+    "cancelled": "Zastaveno"
+  },
+  "verdictHelp": {
+    "works": "Připojte se s nastavením, které fungovalo.",
+    "problem": "Co bylo nalezeno a jak to opravit, je níže.",
+    "nothing": "Nebyla spuštěna žádná kontrola.",
+    "cancelled": "Kontroly byly zastaveny před koncem."
+  },
+  "connectWith": "Připojit s {{url}}",
+  "add": "Přidat",
+  "addHelp": "Přidat toto spojení vedle připojených",
+  "added": "Spojení přidáno",
+  "alreadyOpen": "Už připojeno",
+  "howToFix": "Jak opravit",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "IP adresa tohoto počítače",
+  "details": "Podrobnosti",
+  "took": "trvalo {{s}} s",
+  "copy": "Kopírovat hlášení",
+  "copied": "Zkopírováno",
+  "device": "Zařízení",
+  "deviceKind": {
+    "autopilot": "Letový kontroler (USB)",
+    "bootloader": "Bootloader letového kontroleru",
+    "stmVcp": "Deska STM32 (INAV, Betaflight nebo ArduPilot)",
+    "adapter": "USB-sériový adaptér nebo telemetrické rádio",
+    "gps": "GPS přijímač",
+    "esp": "Deska ESP32 / ESP8266",
+    "bluetooth": "Bluetooth sériový port",
+    "other": "Sériový port"
+  },
+  "col": {
+    "baud": "Bd",
+    "heard": "Slyšeno",
+    "bytes": "Bajty",
+    "frames": "Rámce",
+    "time": "Čas"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF přijímač",
+    "text": "Text",
+    "unknown": "Bajty, které se nedekódují",
+    "silent": "Nic"
+  },
+  "poked": "odeslal heartbeat",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · poškozeno: {{bad}} · podepsáno: {{signed}}",
+  "heartbeats_one": "{{count}} heartbeat",
+  "heartbeats_few": "{{count}} heartbeaty",
+  "heartbeats_many": "{{count}} heartbeatů",
+  "heartbeats_other": "{{count}} heartbeatu",
+  "signed": "podepsáno",
+  "senders": "Odesílatelé",
+  "packets_one": "{{count}} paket",
+  "packets_few": "{{count}} pakety",
+  "packets_many": "{{count}} paketů",
+  "packets_other": "{{count}} paketu",
+  "sik": "SiK rádio",
+  "remoteYes": "rádio dronu odpovídá",
+  "remoteNo": "rádio dronu neodpovídá",
+  "portsHere": "Porty na tomto počítači",
+  "checkThis": "Nepřipojuje se? Zkontrolujte toto spojení",
+  "checkHelp": "Otevřít Link Doctor pro tento port nebo adresu",
+  "action": {
+    "signing": "Otevřít Podepisování",
+    "groundId": "Otevřít MAVLink System ID",
+    "yourPosition": "Otevřít Vaši pozici",
+    "radio": "Otevřít Telemetrické rádio",
+    "firmware": "Otevřít Firmware",
+    "pauseAndTest": "Zavřít toto spojení a zkontrolovat"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Vozidlo {{sysid}} nalezeno: {{name}}",
+      "why": "Posílá heartbeaty jako systém {{sysid}}, komponenta {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} vozidel na tomto spojení (ID {{ids}})",
+      "why": "MavCraft zobrazí každé z nich; jedno vyberte pomocí výběru vozidla."
+    },
+    "isMsp": {
+      "title": "Deska INAV nebo Betaflight (MSP)",
+      "why": "Odpovídá přes MSP, ne MAVLink.{{variant}}",
+      "fix": "Připojte se s protokolem nastaveným na MSP. To udělá tlačítko Připojit nahoře."
+    },
+    "wrongBaud": {
+      "title": "Špatná přenosová rychlost: mluví na {{found}}, ne na {{asked}}",
+      "why": "Na {{asked}} Bd jsou bajty nesmysl; na {{found}} Bd se dekódují.",
+      "fix": "Připojte se na {{found}} Bd. To udělá tlačítko Připojit nahoře.\nNebo změňte rychlost portu letového kontroleru (SERIALn_BAUD) a sériovou rychlost rádia na {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Vozidlo podepisuje své zprávy",
+      "why": "{{signed}} podepsaných zpráv přišlo. Vozidlo, které podepisuje, může ignorovat nepodepsané příkazy, a MavCraft nepodepisuje (Podepisovat mé spoje je vypnuto).",
+      "fix": "Vložte klíč nebo heslo vozidla do Připojení › Pokročilé › Podepisování zpráv a zapněte Podepisovat mé spoje.\nNebo odstraňte klíč z vozidla přes USB."
+    },
+    "signedWrongKey": {
+      "title": "Podpisový klíč nesouhlasí",
+      "why": "Vozidlo podepisuje jiným klíčem než MavCraft, takže zahazuje, co MavCraft posílá, a MavCraft zahazuje, co posílá ono.",
+      "fix": "Vložte klíč nebo heslo vozidla do Připojení › Pokročilé › Podepisování zpráv."
+    },
+    "signedOk": {
+      "title": "Podepsáno vaším klíčem",
+      "why": "{{signed}} podepsaných zpráv odpovídá klíči MavCraftu."
+    },
+    "unsignedRejected": {
+      "title": "MavCraft zahazuje nepodepsané zprávy tohoto vozidla",
+      "why": "Přišlo {{unsigned}} nepodepsaných zpráv, ale možnost Přijímat nepodepsané zprávy je vypnutá, takže je MavCraft spoje zahodí.",
+      "fix": "Nastavte na vozidle stejný klíč, aby zprávy podepisovalo.\nNebo zapněte Přijímat nepodepsané zprávy v Připojení › Pokročilé › Podepisování zpráv."
+    },
+    "onlyGcs": {
+      "title": "Tady je jen pozemní stanice (ID {{ids}}), žádné vozidlo",
+      "why": "Jediné heartbeaty přicházejí z pozemní stanice: jiná aplikace nebo MAVProxy přeposílá vlastní zprávy, ale za ní není žádné vozidlo.",
+      "fix": "Zkontrolujte, zda je router nebo přeposílač připojen k vozidlu.\nZkontrolujte, zda je letový kontroler napájen a jeho port posílá MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, ale bez heartbeatu vozidla",
+      "why": "Zprávy přicházejí (od {{senders}}), ale žádný HEARTBEAT od vozidla, takže je MavCraft nemůže přidat.",
+      "fix": "Na ArduPilotu nastavte protokol portu na MAVLink2 (SERIALn_PROTOCOL = 2) a rychlosti streamů nad 0; na PX4 zkontrolujte MAV_n_MODE.\nRouter může heartbeaty filtrovat."
+    },
+    "sysidClash": {
+      "title": "Dvě vozidla používají stejné ID ({{ids}})",
+      "why": "Zprávy se stejným ID systému přicházejí od dvou odesílatelů: jejich sekvenční čísla se prolínají, nebo tvrdí, že jde o různá vozidla. MavCraft by je smísil do jednoho.",
+      "fix": "Dejte každému vozidlu vlastní ID: SYSID_THISMAV na ArduPilotu, MAV_SYS_ID na PX4, pak ho restartujte."
+    },
+    "sameIdAsGcs": {
+      "title": "Vozidlo používá ID MavCraftu ({{sysid}})",
+      "why": "MavCraft také odesílá jako systém {{sysid}}, takže vozidlo může zprávy MavCraftu považovat za vlastní a ignorovat je.",
+      "fix": "Změňte MAVLink System ID pozemní stanice v Připojení › Pokročilé.\nNebo přiřaďte vozidlu jiné ID."
+    },
+    "otherGcsSameId": {
+      "title": "Jiná pozemní stanice používá ID MavCraftu ({{sysid}})",
+      "why": "Dvě pozemní stanice se stejným ID mátou vozidlo: přenosy parametrů a misí selhávají.",
+      "fix": "Přiřaďte MavCraftu jiné MAVLink System ID v Připojení › Pokročilé, nebo změňte ID druhé pozemní stanice."
+    },
+    "badCrc": {
+      "title": "{{percent}} % zpráv přichází poškozených",
+      "why": "Jejich kontrolní součty nesedí: slabé rádiové spojení, přenosová rychlost, která je jen téměř správná, nebo dlouhé či nestíněné vodiče.",
+      "fix": "Zkontrolujte antény a vzdálenost.\nPoužijte kratší nebo stíněný kabel.\nZkuste nižší přenosovou rychlost na obou koncích."
+    },
+    "duplicates": {
+      "title": "Každá zpráva přichází dvakrát",
+      "why": "Dvě trasy sem přivádějí totéž vozidlo, například dva přeposílače, nebo mavlink-router a MAVProxy současně.",
+      "fix": "Nechte na tento port posílat jen jeden přeposílač."
+    },
+    "mavlink1": {
+      "title": "Pouze MAVLink 1",
+      "why": "Funguje to, ale podepisování a novější zprávy vyžadují MAVLink 2.",
+      "fix": "Nastavte protokol portu na MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} počítačů posílá na tento port",
+      "why": "Jsou uvedeny v Podrobnostech. To je v pořádku, pokud je každý z nich jiné vozidlo."
+    },
+    "isNmea": {
+      "title": "Toto je GPS (NMEA na {{baud}} Bd)",
+      "why": "Posílá věty o poloze ({{kinds}}), ne MAVLink. Není to letový kontroler.",
+      "fix": "Pro zobrazení vlastní polohy na mapě ji použijte v Připojení › Vaše poloha.\nPro připojení dronu vyberte jeho vlastní port."
+    },
+    "isUbx": {
+      "title": "Toto je u-blox GPS",
+      "why": "Mluví binárním formátem u-blox (UBX), ne MAVLinkem.",
+      "fix": "Jako základnová stanice RTK použijte Nastavení › Korekce RTK.\nPro připojení dronu vyberte jeho vlastní port."
+    },
+    "isCrsf": {
+      "title": "Toto je přijímač CRSF nebo modul ExpressLRS / Crossfire",
+      "why": "Posílá CRSF (páčky a kvalitu spojení), ne MAVLink.",
+      "fix": "Pro telemetrii přes ExpressLRS nastavte režim spojení modulu na MAVLink (ELRS 3.5 nebo novější) a port letového kontroleru na MAVLink2."
+    },
+    "isText": {
+      "title": "Port posílá text, ne MAVLink",
+      "why": "Říká: „{{sample}}“. To je konzole, příkazový řádek, modem nebo zprávy při startu.",
+      "fix": "Vyberte MAVLink port letového kontroleru, nebo nastavte protokol tohoto portu na MAVLink2 na letovém kontroleru.\nNejdřív zavřete příkazový řádek (CLI) desky."
+    },
+    "noProtocol": {
+      "title": "Data přicházejí, ale nic se nedekóduje",
+      "why": "Bajty přicházejí, ale žádný MAVLink, MSP, GPS ani CRSF na žádné běžné přenosové rychlosti.",
+      "fix": "Zkontrolujte rychlost portu na letovém kontroleru (SERIALn_BAUD) a na rádiu.\nSignál může být invertovaný (SBUS) nebo port může používat jiný protokol."
+    },
+    "silentUsb": {
+      "title": "Deska je připojena, ale nic neposílá",
+      "why": "USB port se otevřel, ale nepřišel žádný MAVLink, ani potom, co MavCraft odeslal heartbeat.",
+      "fix": "Počkejte, až dokončí start (až 10 s), nebo ji odpojte a znovu připojte.\nProtokol USB portu nemusí být MAVLink (SERIAL0_PROTOCOL na ArduPilotu).\nDeska, která byla právě nahrána firmwarem, může být ještě v bootloaderu."
+    },
+    "silentUart": {
+      "title": "Na {{port}} nic nepřichází",
+      "why": "Adaptér funguje, ale druhý konec na žádné přenosové rychlosti nic neposlal.",
+      "fix": "Je dron napájen?\nProhoďte vodiče (TX na RX, RX na TX) a připojte zem.\nNastavte port letového kontroleru na MAVLink2 (SERIALn_PROTOCOL = 2) na běžnou přenosovou rychlost."
+    },
+    "silentGps": {
+      "title": "GPS nic neposílá",
+      "why": "Port se otevřel, ale na žádné přenosové rychlosti nic nepřišlo.",
+      "fix": "Zkontrolujte napájení a zapojení; některé GPS posílají až po nastavení."
+    },
+    "silent": {
+      "title": "Na {{port}} nic nepřichází",
+      "why": "Port se otevřel, ale na žádné přenosové rychlosti nic nepřišlo.",
+      "fix": "Je zařízení napájeno a zapojeno?\nZkontrolujte zapojení a nastavení portu na druhém konci."
+    },
+    "sikNoRemote": {
+      "title": "Vaše rádio funguje, ale neslyší rádio dronu",
+      "why": "Rádio SiK na {{port}} odpovídá ({{banner}}, NetID {{netid}}), ale jeho protějšek na dronu neodpovídá.",
+      "fix": "Zapněte dron.\nObě rádia potřebují stejné NetID, frekvenci a vzduchovou rychlost: porovnejte je v Nástroje › Telemetrické rádio.\nZkontrolujte antény a přibližte se."
+    },
+    "sikNoData": {
+      "title": "Rádia se slyší, ale letový kontroler nic neposílá",
+      "why": "Obě rádia SiK odpovídají ({{banner}}), takže rádiové spojení funguje. Skrze ně nepřichází nic od letového kontroleru.",
+      "fix": "Na letovém kontroleru nastavte port rádia na MAVLink2 (SERIALn_PROTOCOL = 2) na sériovou rychlost rádia (obvykle 57600).\nZkontrolujte vodiče mezi rádiem dronu a letovým kontrolerem (TX na RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} v tomto počítači není",
+      "why": "Bylo odpojeno, nebo má teď jiný název.",
+      "fix_windows": "Vyberte port níže.\nPokud zařízení není vypsáno, Windows může potřebovat ovladač (CP210x, CH340 nebo FTDI): podívejte se do Správce zařízení pod Další zařízení.\nNěkteré USB kabely slouží jen k nabíjení: zkuste jiný.",
+      "fix_linux": "Vyberte port níže.\nPo připojení spusťte dmesg, uvidíte, co systém našel.\nNa Ubuntu může balíček brltty převzít adaptéry CH340: odeberte ho.",
+      "fix_macos": "Vyberte port níže.\nAdaptéry CH340 potřebují na starších macOS ovladač WCH.\nNěkteré USB kabely slouží jen k nabíjení: zkuste jiný."
+    },
+    "noPorts": {
+      "title": "Na tomto počítači nejsou žádné sériové porty",
+      "why": "Zařízení se vůbec nezobrazuje.",
+      "fix_windows": "Připojte jej znovu a zkuste jiný USB kabel (některé slouží jen k nabíjení).\nWindows může potřebovat ovladač (CP210x, CH340 nebo FTDI): podívejte se do Správce zařízení pod Další zařízení.",
+      "fix_linux": "Připojte jej znovu a zkuste jiný USB kabel (některé slouží jen k nabíjení).\nPo připojení spusťte dmesg. Na Ubuntu může balíček brltty převzít adaptéry CH340: odeberte ho.",
+      "fix_macos": "Připojte jej znovu a zkuste jiný USB kabel (některé slouží jen k nabíjení).\nAdaptéry CH340 potřebují na starších macOS ovladač WCH."
+    },
+    "portBusy": {
+      "title": "{{port}} používá jiný program",
+      "why": "Sériový port může v jednu chvíli otevřít jen jeden program.",
+      "fix_windows": "Zavřete Mission Planner, QGroundControl, MAVProxy, sériový terminál nebo Arduino IDE, případně je tam odpojte, a pak zkontrolujte znovu.",
+      "fix_linux": "Zavřete jinou pozemní stanici nebo terminál a zkontrolujte znovu. ModemManager může na několik sekund zabrat i nové porty.",
+      "fix_macos": "Zavřete jinou pozemní stanici nebo terminál a zkontrolujte znovu."
+    },
+    "permissionDenied": {
+      "title": "Nemáte oprávnění otevřít {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Zavřete ostatní programy, které jej mohou držet, a zkontrolujte znovu.",
+      "fix_linux": "Přidejte se do skupiny dialout: sudo usermod -aG dialout $USER, pak se odhlaste a znovu přihlaste.",
+      "fix_macos": "Zkontrolujte, zda port nedrží jiný uživatel nebo program."
+    },
+    "openFailed": {
+      "title": "Nepodařilo se jej otevřít",
+      "why": "{{detail}}",
+      "fix": "Odpojte zařízení, znovu jej připojte a zkontrolujte znovu."
+    },
+    "readFailed": {
+      "title": "Čtení z {{port}} selhalo",
+      "why": "{{detail}}",
+      "fix": "Odpojte zařízení, znovu jej připojte a zkontrolujte znovu."
+    },
+    "inBootloader": {
+      "title": "Deska je v bootloaderu",
+      "why": "{{product}} je bootloader. Zůstává v něm několik sekund po zapnutí nebo po neúspěšném nahrání firmwaru a neposílá žádný MAVLink.",
+      "fix": "Počkejte několik sekund a zkontrolujte znovu.\nPokud v něm zůstane, nainstalujte firmware v Nástroje › Firmware."
+    },
+    "deviceGps": {
+      "title": "USB zařízení je u-blox GPS",
+      "why": "Jeho USB ID to říkají."
+    },
+    "deviceEsp": {
+      "title": "USB zařízení je ESP32 nebo ESP8266",
+      "why": "WiFi mosty (DroneBridge, ESP-Link) se obvykle připojují přes WiFi (UDP nebo TCP), ne přes tento port."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth sériový port",
+      "why": "Bluetooth zařízení musí být spárované a zapnuté."
+    },
+    "udpBusy": {
+      "title": "UDP port {{port}} je již obsazen",
+      "why": "Naslouchá na něm jiný program: Mission Planner, QGroundControl, MAVProxy nebo mavlink-router.",
+      "fix": "Zavřete jej, nebo ho nechte přeposílat na jiný port (například 14551) a naslouchejte tam."
+    },
+    "udpSilent": {
+      "title": "Na UDP portu {{port}} nic nepřichází",
+      "why": "4 sekundy nepřišel žádný paket.",
+      "fix": "Vozidlo nebo router musí posílat na {{ip}}, port {{port}}.\nPovolte MavCraftu průchod firewallem (Windows se zeptá při prvním spuštění; pokud jste řekli ne, povolte to v Bráně firewallu Windows Defender).\nObě strany musí být ve stejné síti nebo VPN."
+    },
+    "udpNotMavlink": {
+      "title": "Pakety přicházejí, ale nejsou to MAVLink",
+      "why": "Na UDP port {{port}} posílá něco jiného.",
+      "fix": "Zkontrolujte, co na tento port posílá, nebo použijte jiný."
+    },
+    "tcpRefused": {
+      "title": "Na {{host}}:{{port}} nic nenaslouchá",
+      "why": "Počítač odpověděl, ale spojení odmítl.",
+      "fix": "Spusťte SITL, MAVProxy nebo most, nebo zkontrolujte číslo portu.\nSITL přijme jednu pozemní stanici na každém portu."
+    },
+    "tcpTimeout": {
+      "title": "Z {{host}} žádná odpověď",
+      "why": "Spojení vypršelo: špatná adresa, zařízení je vypnuté nebo v jiné síti, případně ho blokuje firewall.",
+      "fix": "Zkontrolujte IP adresu a to, že jsou oba ve stejné síti."
+    },
+    "tcpFailed": {
+      "title": "Nepodařilo se připojit k {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} ukončil spojení",
+      "why": "Spojení přijal a hned ukončil. Server, který přijímá jen jednoho klienta (jako SITL), už jednoho může mít.",
+      "fix": "Zavřete jinou pozemní stanici, nebo se připojte k jeho dalšímu portu."
+    },
+    "tcpSilent": {
+      "title": "Připojeno, ale nic nepřichází",
+      "why": "{{host}}:{{port}} neposlal nic, ani potom, co MavCraft odeslal heartbeat.",
+      "fix": "Server možná ještě není připojen k vozidlu: zkontrolujte jeho vlastní připojení."
+    },
+    "dnsFailed": {
+      "title": "Nelze najít {{host}}",
+      "why": "Název se nepřeloží na adresu.",
+      "fix": "Zkontrolujte pravopis, nebo použijte IP adresu."
+    },
+    "udpoutRefused": {
+      "title": "Na {{host}}:{{port}} nic nenaslouchá",
+      "why": "Počítač tam říká, že UDP port je zavřený.",
+      "fix": "Zkontrolujte číslo portu a že na něm strana vozidla naslouchá."
+    },
+    "udpoutSilent": {
+      "title": "Z {{host}}:{{port}} žádná odpověď",
+      "why": "MavCraft posílal heartbeaty 4 sekundy a nic se nevrátilo.",
+      "fix": "Zkontrolujte adresu a port; firewall může blokovat odpovědi."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft už tento port má otevřený",
+      "why": "Spojení {{link}} ho používá. Aby se mohlo zkontrolovat, toto spojení se během kontroly zavře a po ní znovu otevře.",
+      "fix": "Nejdřív odzbrojte: vozidlo na tomto spojení je během kontroly mimo dosah."
+    }
+  }
+}

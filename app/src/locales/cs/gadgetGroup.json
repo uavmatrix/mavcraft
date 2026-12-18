@@ -62,6 +62,7 @@
   "oneHint": "Rozložení uspořádá gadgety v této skupině, takže s jediným gadgetem se nic nepohne. Přidejte další gadget, nebo zvolte Volné.",
   "dragFree": "Přetažením jej umístíte kamkoli do skupiny, nebo ven ze skupiny, čímž jej z ní vyjmete",
   "gadgetSettings": "Nastavení gadgetu",
+  "expandHint": "Rozbalte dvojklikem nebo kliknutím na šipku. Přetažením přesunete",
   "count_few": "{{count}} gadgety",
   "count_many": "{{count}} gadgetů",
   "removeAll_few": "Odebrat i s jeho {{count}} gadgety",

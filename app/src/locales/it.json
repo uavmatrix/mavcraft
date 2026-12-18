@@ -3357,7 +3357,8 @@
       "shell": "Shell",
       "vehicle": "Veicolo",
       "scripts": "Script",
-      "applog": "Log dell'app"
+      "applog": "Log dell'app",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp file scheda sd card script lua sfoglia upload caricamento",
@@ -3370,7 +3371,8 @@
       "shell": "mavlink shell nsh console terminale seriale passthrough serial_control gps telem riga di comando",
       "vehicle": "riavvio reboot interruttore sicurezza switch bootloader giroscopio gyro baro scheda board",
       "scripts": "lua scripts scripting applets editor scr_enable restart script applet riavvia",
-      "applog": "log app debug errori avvisi diagnostica risoluzione problemi live tail console"
+      "applog": "log app debug errori avvisi diagnostica risoluzione problemi live tail console",
+      "doctor": "link doctor diagnosi connessione problema non si connette porta occupata baud rate driver heartbeat seriale udp tcp firewall sysid conflitto firma"
     },
     "palette": {
       "newestLog": "Scarica il registro più recente",
@@ -4039,7 +4041,8 @@
       "sbs": "Server SBS",
       "vehicle": "Veicolo",
       "demo": "Traffico demo (non reale)",
-      "internet": "Internet · {{name}} (in ritardo)"
+      "internet": "Internet · {{name}} (in ritardo)",
+      "ogn": "OGN (alianti)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4087,6 +4090,24 @@
       "banner": "Traffico demo · non reale",
       "stoppedArmed": "Traffico demo fermato: il veicolo è stato armato",
       "stopShort": "Ferma"
+    },
+    "ogn": {
+      "title": "Alianti (OGN)",
+      "show": "Mostra alianti e parapendii",
+      "help": "Trasmettitori FLARM, FANET e OGN dell'Open Glider Network, via internet. Mostrati insieme ad altro traffico; con qualche secondo di ritardo.",
+      "radiusHelp": "Intorno al veicolo, o alla mappa se non c'è.",
+      "names": "Immatricolazione e nomi",
+      "namesHelp": "Dal database dei dispositivi OGN. I proprietari che hanno rinunciato non vengono mai nominati, e chi ha chiesto di non essere tracciato non viene mai mostrato.",
+      "noCentre": "In attesa di una posizione del veicolo o della mappa…",
+      "connecting": "Connessione all'Open Glider Network…",
+      "connected_one": "{{count}} velivolo · {{messages}} messaggi",
+      "connected_many": "{{count}} velivoli · {{messages}} messaggi",
+      "connected_other": "{{count}} velivoli · {{messages}} messaggi",
+      "error": "Non connesso: {{error}} (nuovo tentativo tra {{s}} s)",
+      "terms": "ODbL, privacy dei proprietari rispettata",
+      "hidden_one": "{{count}} nascosto per scelta del proprietario",
+      "hidden_many": "{{count}} nascosti per scelta dei proprietari",
+      "hidden_other": "{{count}} nascosti per scelta dei proprietari"
     }
   },
   "joystick": {

@@ -59,5 +59,6 @@
   "freeHint": "Seret setiap gajet melalui bar kelabunya ke mana-mana dalam kumpulan. Tepi akan melekat pada gajet lain; tahan Alt untuk meletakkannya secara bebas.",
   "oneHint": "Susun atur menyusun gajet dalam kumpulan ini, jadi dengan satu gajet tiada apa yang bergerak. Tambah gajet lain, atau pilih Bebas.",
   "dragFree": "Seret untuk meletakkannya di mana-mana dalam kumpulan, atau keluar daripada kumpulan untuk mengeluarkannya",
-  "gadgetSettings": "Tetapan gajet"
+  "gadgetSettings": "Tetapan gajet",
+  "expandHint": "Klik dua kali atau klik anak panah untuk kembangkan. Seret untuk alihkan"
 }

@@ -1,0 +1,15 @@
+{
+  "undo": "Annulla",
+  "redo": "Ripeti",
+  "found": "Piano non salvato dall'ultima sessione",
+  "items": "Elementi della missione: {{n}}",
+  "zones": "Zone del geofence: {{n}}",
+  "rally": "Punti di raccolta: {{n}}",
+  "savedAt": "salvato {{when}}",
+  "restore": "Ripristina",
+  "discard": "Scarta",
+  "later": "Decidi dopo",
+  "startToast": "È stato conservato un piano non salvato dall'ultima sessione. Apri Piano per ripristinarlo.",
+  "keyUndo": "Annulla una modifica al piano",
+  "keyRedo": "Ripeti una modifica al piano"
+}

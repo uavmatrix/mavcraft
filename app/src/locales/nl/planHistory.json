@@ -1,0 +1,15 @@
+{
+  "undo": "Ongedaan maken",
+  "redo": "Opnieuw",
+  "found": "Niet-opgeslagen plan van de vorige sessie",
+  "items": "Missie-items: {{n}}",
+  "zones": "Geofence-zones: {{n}}",
+  "rally": "Verzamelpunten: {{n}}",
+  "savedAt": "opgeslagen {{when}}",
+  "restore": "Herstellen",
+  "discard": "Weggooien",
+  "later": "Later beslissen",
+  "startToast": "Een niet-opgeslagen plan van de vorige sessie is bewaard. Open Plan om het te herstellen.",
+  "keyUndo": "Planwijziging ongedaan maken",
+  "keyRedo": "Planwijziging opnieuw doen"
+}

@@ -2,6 +2,7 @@
 // angle, speed and trigger settings, with live stats. The area is shaped on
 // the map (surveyLayer.ts); Insert puts the items into the mission, and the
 // card stays open so the survey can be tweaked and updated in place.
+import { asPartOfLastStep, takeReplayedPlanFor } from "../lib/planHistory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Camera as CameraIcon, ChevronDown, Grid3x3, RotateCw, Route, TowerControl, X } from "lucide-react";
@@ -99,9 +100,14 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
   const vid = v ? planVehicleId(v) : "";
   const lastVid = useRef(vid);
   useEffect(() => {
-    if (v && vid !== lastVid.current) applyVehicleDefaults(v);
+    // Picked here: one undo step with the pick. Put back by undo/redo: the restored settings stay.
+    const replayed = takeReplayedPlanFor(s.planFor);
+    if (v && vid !== lastVid.current && !replayed) {
+      if (connected) applyVehicleDefaults(v);
+      else asPartOfLastStep(() => applyVehicleDefaults(v));
+    }
     lastVid.current = vid;
-  }, [vid, v]);
+  }, [vid, v]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const plan = useMemo(() => {
     if (!shape) return null;

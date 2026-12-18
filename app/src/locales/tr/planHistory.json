@@ -1,0 +1,15 @@
+{
+  "undo": "Geri al",
+  "redo": "Yinele",
+  "found": "Son oturumdan kaydedilmemiş plan",
+  "items": "Görev öğeleri: {{n}}",
+  "zones": "Çit bölgeleri: {{n}}",
+  "rally": "Toplanma noktaları: {{n}}",
+  "savedAt": "kaydedildi {{when}}",
+  "restore": "Geri yükle",
+  "discard": "At",
+  "later": "Sonra karar ver",
+  "startToast": "Son oturumdan kaydedilmemiş bir plan saklandı. Geri yüklemek için Plan'ı açın.",
+  "keyUndo": "Plan düzenlemesini geri al",
+  "keyRedo": "Plan düzenlemesini yinele"
+}

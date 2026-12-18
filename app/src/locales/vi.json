@@ -3305,7 +3305,8 @@
       "shell": "Shell",
       "vehicle": "Phương tiện",
       "scripts": "Script",
-      "applog": "Nhật ký ứng dụng"
+      "applog": "Nhật ký ứng dụng",
+      "doctor": "Chẩn đoán liên kết"
     },
     "kw": {
       "files": "mavftp ftp tệp files thẻ sd sd card scripts script lua duyệt browse tải lên upload",
@@ -3318,7 +3319,8 @@
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem dòng lệnh command line",
       "vehicle": "khởi động lại reboot công tắc an toàn safety switch bootloader gyro baro board phương tiện",
       "scripts": "lua scripts script scripting applet trình soạn editor scr_enable khởi động lại restart",
-      "applog": "nhật ký ứng dụng gỡ lỗi lỗi cảnh báo chẩn đoán khắc phục sự cố trực tiếp console"
+      "applog": "nhật ký ứng dụng gỡ lỗi lỗi cảnh báo chẩn đoán khắc phục sự cố trực tiếp console",
+      "doctor": "link doctor chẩn đoán kết nối sự cố không kết nối cổng bận tốc độ baud baud driver heartbeat serial udp tcp tường lửa firewall sysid trùng ký số signing"
     },
     "palette": {
       "newestLog": "Tải nhật ký mới nhất",
@@ -3978,7 +3980,8 @@
       "sbs": "Máy chủ SBS",
       "vehicle": "Phương tiện",
       "demo": "Lưu lượng demo (không thật)",
-      "internet": "Internet · {{name}} (trễ)"
+      "internet": "Internet · {{name}} (trễ)",
+      "ogn": "OGN (tàu lượn)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4026,6 +4029,20 @@
       "banner": "Lưu lượng demo · không thật",
       "stoppedArmed": "Đã dừng lưu lượng demo: phương tiện đã arm",
       "stopShort": "Dừng"
+    },
+    "ogn": {
+      "title": "Tàu lượn (OGN)",
+      "show": "Hiển thị tàu lượn và dù lượn",
+      "help": "Thiết bị theo dõi FLARM, FANET và OGN từ Open Glider Network, qua internet. Hiển thị cùng các phương tiện khác; trễ vài giây.",
+      "radiusHelp": "Quanh phương tiện, hoặc quanh bản đồ khi không có phương tiện.",
+      "names": "Số đăng ký và tên",
+      "namesHelp": "Từ cơ sở dữ liệu thiết bị OGN. Chủ sở hữu đã từ chối sẽ không bao giờ được nêu tên, và người đã yêu cầu không theo dõi sẽ không bao giờ được hiển thị.",
+      "noCentre": "Đang chờ vị trí phương tiện hoặc bản đồ…",
+      "connecting": "Đang kết nối Open Glider Network…",
+      "connected_other": "{{count}} tàu bay · {{messages}} tin nhắn",
+      "error": "Chưa kết nối: {{error}} (thử lại sau {{s}} s)",
+      "terms": "ODbL, tôn trọng quyền riêng tư của chủ sở hữu",
+      "hidden_other": "{{count}} ẩn theo lựa chọn của chủ sở hữu"
     }
   },
   "joystick": {

@@ -35,6 +35,7 @@ import { overlayLayer } from "./overlayLayer";
 import { uncachedLayer } from "./uncachedLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { airspaceLayer } from "./airspaceLayer";
+import { weatherLayer } from "./weatherLayer";
 import { groundLayer } from "./groundLayer";
 import { formationLayer } from "./formationLayer";
 import { proximityLayer } from "./proximityLayer";
@@ -53,6 +54,8 @@ import { useMapTools } from "../lib/mapTools";
 import { CursorInfo } from "./CursorInfo";
 import { fmtCoord } from "../lib/coords";
 import { HeadingLegend } from "./HeadingLegend";
+import { WeatherBar } from "./WeatherBar";
+import { useWeatherPrefs } from "../lib/weather";
 import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
@@ -156,6 +159,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   const mapRef = useRef<L.Map | null>(null);
   const missionLayer = useRef<L.LayerGroup | null>(null);
   const traffic = useRef<ReturnType<typeof addTrafficLayer> | null>(null);
+  const weatherRef = useRef<ReturnType<typeof weatherLayer> | null>(null);
   // Coming back from another page: the Fly map as it was left, but over the
   // area last looked at on the Plan map (unless it follows the vehicle, then
   // only at that zoom). The Plan map opens over the area the Fly map showed.
@@ -230,6 +234,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const uncached = uncachedLayer(map);
     const geofence = geofenceLayer(map, editable);
     const airspace = airspaceLayer(map);
+    const weather = weatherLayer(map);
+    weatherRef.current = weather;
     const ground = editable ? null : groundLayer(map);
     const formation = editable ? null : formationLayer(map);
     const proximity = editable ? null : proximityLayer(map);
@@ -461,6 +467,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (!editable) saveView();
       geofence();
       airspace();
+      weather.remove();
+      weatherRef.current = null;
       ground?.();
       formation?.();
       proximity?.remove();
@@ -496,6 +504,16 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     ctl?.addAttribution(text);
     return () => void ctl?.removeAttribution(text);
   }, [adsbSource]);
+
+  // Credit OGN (ODbL) and Open-Meteo (CC BY 4.0) while their data is on the map.
+  const ognOn = useApp((s) => s.settings.ognOn);
+  const windOn = useWeatherPrefs((p) => p.wind);
+  useEffect(() => {
+    const ctl = mapRef.current?.attributionControl;
+    const texts = [ognOn && '<a href="https://www.glidernet.org/">OGN</a> (ODbL)', windOn && '<a href="https://open-meteo.com/">Open-Meteo</a>'].filter((x): x is string => !!x);
+    texts.forEach((x) => ctl?.addAttribution(x));
+    return () => texts.forEach((x) => ctl?.removeAttribution(x));
+  }, [ognOn, windOn]);
 
   // Base layer, from the map settings.
   useEffect(() => {
@@ -834,6 +852,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
   const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;
   const follow3d = useMap3d((p) => p.camera === "follow");
+  // Under the 3D view the 2D weather sleeps: one renderer fetches and draws at a time.
+  useEffect(() => weatherRef.current?.setActive(!in3d), [in3d]);
   // Back in 2D, the Plan centre is the Leaflet map's again.
   useEffect(() => {
     const p = mapRef.current?.getCenter();
@@ -867,6 +887,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         <b className="text-fg font-semibold" />
       </div>
       {!in3d && !isMobile && <HeadingLegend />}
+      <WeatherBar />
       {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
       {/* The same buttons in 3D (above the 3D view): Follow switches the 3D camera to follow. */}

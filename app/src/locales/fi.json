@@ -3322,7 +3322,8 @@
       "shell": "Komentotulkki",
       "vehicle": "Kulkuneuvo",
       "scripts": "Skriptit",
-      "applog": "Sovelluksen loki"
+      "applog": "Sovelluksen loki",
+      "doctor": "Yhteysdiagnoosi"
     },
     "kw": {
       "files": "mavftp ftp tiedostot sd-kortti skriptit lua selaa lähetä",
@@ -3335,7 +3336,8 @@
       "shell": "mavlink shell nsh konsoli pääte sarja läpivienti serial_control gps telem komentorivi",
       "vehicle": "käynnistä uudelleen turvakytkin bootloader gyro baro kortti",
       "scripts": "lua skriptit scripting applet editori scr_enable käynnistä uudelleen",
-      "applog": "sovelluksen loki vianetsintä virheet varoitukset diagnostiikka vianmääritys live tail konsoli"
+      "applog": "sovelluksen loki vianetsintä virheet varoitukset diagnostiikka vianmääritys live tail konsoli",
+      "doctor": "yhteys diagnoosi yhdistäminen ongelma ei yhdistä portti varattu baud-nopeus ajuri heartbeat sarja USB UDP TCP palomuuri sysid törmäys allekirjoitus link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Lataa uusin loki",
@@ -3997,7 +3999,8 @@
       "sbs": "SBS-palvelin",
       "vehicle": "Kulkuneuvo",
       "demo": "Demoliikenne (ei todellinen)",
-      "internet": "Internet · {{name}} (viivästetty)"
+      "internet": "Internet · {{name}} (viivästetty)",
+      "ogn": "OGN (purjelentokoneet)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4045,6 +4048,22 @@
       "banner": "Demoliikenne · ei todellinen",
       "stoppedArmed": "Demoliikenne pysäytetty: kulkuneuvo lukittiin",
       "stopShort": "Pysäytä"
+    },
+    "ogn": {
+      "title": "Purjelentokoneet (OGN)",
+      "show": "Näytä purjelentokoneet ja riippuliitimet",
+      "help": "FLARM-, FANET- ja OGN-seurantalaitteet Open Glider Networkista, internetin kautta. Näkyvät muun liikenteen joukossa; muutaman sekunnin viiveellä.",
+      "radiusHelp": "Kulkuvälineen ympärillä, tai kartan ympärillä jos kulkuvälinettä ei ole.",
+      "names": "Rekisteritunnus ja nimet",
+      "namesHelp": "OGN:n laitetietokannasta. Omistajia, jotka ovat kieltäytyneet, ei koskaan nimetä, ja niitä, jotka eivät halunneet tulla seuratuiksi, ei koskaan näytetä.",
+      "noCentre": "Odotetaan kulkuvälinettä tai kartan sijaintia…",
+      "connecting": "Yhdistetään Open Glider Networkiin…",
+      "connected_one": "{{count}} ilma-alus · {{messages}} viestiä",
+      "connected_other": "{{count}} ilma-alusta · {{messages}} viestiä",
+      "error": "Ei yhteyttä: {{error}} (yritetään uudelleen {{s}} s päästä)",
+      "terms": "ODbL, omistajien yksityisyys kunnioitetaan",
+      "hidden_one": "{{count}} piilotettu omistajan valinnasta",
+      "hidden_other": "{{count}} piilotettua omistajan valinnasta"
     }
   },
   "joystick": {

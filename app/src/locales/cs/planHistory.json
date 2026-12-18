@@ -1,0 +1,15 @@
+{
+  "undo": "Zpět",
+  "redo": "Znovu",
+  "found": "Neuložený plán z minulé relace",
+  "items": "Položky mise: {{n}}",
+  "zones": "Zóny geoplotu: {{n}}",
+  "rally": "Body návratu: {{n}}",
+  "savedAt": "uloženo {{when}}",
+  "restore": "Obnovit",
+  "discard": "Zahodit",
+  "later": "Rozhodnout později",
+  "startToast": "Neuložený plán z minulé relace byl zachován. Otevřete Plán a obnovte ho.",
+  "keyUndo": "Vrátit úpravu plánu",
+  "keyRedo": "Znovu provést úpravu plánu"
+}

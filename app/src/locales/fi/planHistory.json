@@ -1,0 +1,15 @@
+{
+  "undo": "Kumoa",
+  "redo": "Tee uudelleen",
+  "found": "Tallentamaton suunnitelma edelliseltä istunnolta",
+  "items": "Tehtäväkohteet: {{n}}",
+  "zones": "Aitausalueet: {{n}}",
+  "rally": "Kokoontumispisteet: {{n}}",
+  "savedAt": "tallennettu {{when}}",
+  "restore": "Palauta",
+  "discard": "Hylkää",
+  "later": "Päätä myöhemmin",
+  "startToast": "Edellisen istunnon tallentamaton suunnitelma säilytettiin. Avaa Suunnitelma palauttaaksesi sen.",
+  "keyUndo": "Kumoa suunnitelman muutos",
+  "keyRedo": "Tee suunnitelman muutos uudelleen"
+}

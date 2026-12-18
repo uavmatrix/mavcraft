@@ -61,5 +61,6 @@
   "freeHint": "Sleep elk gadget aan de grijze balk naar elke plek in de groep. Randen klikken vast aan de andere gadgets; houd Alt ingedrukt om het vrij te plaatsen.",
   "oneHint": "Indeling rangschikt de gadgets in deze groep, dus met één gadget verandert er niets. Voeg een ander gadget toe of kies Vrij.",
   "dragFree": "Sleep om het overal in de groep te plaatsen, of naar buiten om het uit de groep te halen",
-  "gadgetSettings": "Gadgetinstellingen"
+  "gadgetSettings": "Gadgetinstellingen",
+  "expandHint": "Dubbelklik of klik op de pijl om uit te klappen. Sleep om te verplaatsen"
 }

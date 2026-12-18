@@ -3322,7 +3322,8 @@
       "shell": "Shell",
       "vehicle": "Voertuig",
       "scripts": "Scripts",
-      "applog": "Applog"
+      "applog": "Applog",
+      "doctor": "Linkdokter"
     },
     "kw": {
       "files": "mavftp ftp bestanden sd-kaart scripts lua bladeren uploaden",
@@ -3335,7 +3336,8 @@
       "shell": "mavlink shell nsh console terminal serieel doorgeven passthrough serial_control gps telem opdrachtregel",
       "vehicle": "herstarten veiligheidsschakelaar bootloader gyro baro board reboot safety switch",
       "scripts": "lua scripts scripting applets editor scr_enable restart script applets bewerken herstarten",
-      "applog": "applog debug fouten waarschuwingen diagnose probleemoplossing live tail console"
+      "applog": "applog debug fouten waarschuwingen diagnose probleemoplossing live tail console",
+      "doctor": "link doctor linkdokter diagnose diagnosticeren verbinding connection probleem problem niet verbinden not connecting poort port bezet busy baudrate baud rate driver stuurprogramma heartbeat serieel serial udp tcp firewall sysid conflict clash ondertekening signing"
     },
     "palette": {
       "newestLog": "Nieuwste logboek downloaden",
@@ -3997,7 +3999,8 @@
       "sbs": "SBS-server",
       "vehicle": "Voertuig",
       "demo": "Demoverkeer (niet echt)",
-      "internet": "Internet · {{name}} (vertraagd)"
+      "internet": "Internet · {{name}} (vertraagd)",
+      "ogn": "OGN (zweefvliegtuigen)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4045,6 +4048,22 @@
       "banner": "Demoverkeer · niet echt",
       "stoppedArmed": "Demoverkeer gestopt: het voertuig is gescherpt",
       "stopShort": "Stoppen"
+    },
+    "ogn": {
+      "title": "Zweefvliegtuigen (OGN)",
+      "show": "Zweefvliegtuigen en paragliders tonen",
+      "help": "FLARM-, FANET- en OGN-trackers van het Open Glider Network, via internet. Getoond naast ander verkeer; enkele seconden vertraagd.",
+      "radiusHelp": "Rond het voertuig, of de kaart als er geen is.",
+      "names": "Registratie en namen",
+      "namesHelp": "Uit de OGN-apparatendatabase. Eigenaars die zich hebben afgemeld worden nooit genoemd, en wie niet gevolgd wil worden, wordt nooit getoond.",
+      "noCentre": "Wachten op een voertuig- of kaartpositie…",
+      "connecting": "Verbinden met het Open Glider Network…",
+      "connected_one": "{{count}} luchtvaartuig · {{messages}} berichten",
+      "connected_other": "{{count}} luchtvaartuigen · {{messages}} berichten",
+      "error": "Niet verbonden: {{error}} (opnieuw proberen over {{s}} s)",
+      "terms": "ODbL, privacy van eigenaars gerespecteerd",
+      "hidden_one": "{{count}} verborgen op verzoek van de eigenaar",
+      "hidden_other": "{{count}} verborgen op verzoek van eigenaren"
     }
   },
   "joystick": {

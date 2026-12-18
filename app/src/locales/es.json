@@ -3357,7 +3357,8 @@
       "shell": "Consola",
       "vehicle": "Vehículo",
       "scripts": "Scripts",
-      "applog": "Registro de la app"
+      "applog": "Registro de la app",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp archivos tarjeta sd scripts lua explorar subir",
@@ -3370,7 +3371,8 @@
       "shell": "mavlink consola nsh terminal shell serie paso directo serial_control gps telem línea de comandos",
       "vehicle": "reinicio interruptor de seguridad bootloader giroscopio baro placa",
       "scripts": "lua scripts scripting applets editor scr_enable restart guiones aplicaciones reiniciar",
-      "applog": "registro app depuración errores advertencias diagnóstico solucionar problemas en vivo consola"
+      "applog": "registro app depuración errores advertencias diagnóstico solucionar problemas en vivo consola",
+      "doctor": "link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing diagnosticar conexion problema no conecta puerto ocupado baudios controlador heartbeat serie cortafuegos sysid conflicto firma"
     },
     "palette": {
       "newestLog": "Descargar el registro más reciente",
@@ -4039,7 +4041,8 @@
       "sbs": "Servidor SBS",
       "vehicle": "Vehículo",
       "demo": "Tráfico de demo (no real)",
-      "internet": "Internet · {{name}} (con retraso)"
+      "internet": "Internet · {{name}} (con retraso)",
+      "ogn": "OGN (planeadores)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4087,6 +4090,24 @@
       "banner": "Tráfico de demo · no real",
       "stoppedArmed": "Tráfico de demo detenido: el vehículo se armó",
       "stopShort": "Detener"
+    },
+    "ogn": {
+      "title": "Planeadores (OGN)",
+      "show": "Mostrar planeadores y parapentes",
+      "help": "Rastreadores FLARM, FANET y OGN del Open Glider Network, por internet. Se muestran con el resto del tráfico, con unos segundos de retraso.",
+      "radiusHelp": "Alrededor del vehículo, o del mapa si no hay ninguno.",
+      "names": "Matrícula y nombres",
+      "namesHelp": "De la base de datos de dispositivos de OGN. Los propietarios que optaron por no participar nunca se nombran, y a quienes pidieron no ser rastreados nunca se les muestra.",
+      "noCentre": "Esperando un vehículo o una posición del mapa…",
+      "connecting": "Conectando con el Open Glider Network…",
+      "connected_one": "{{count}} aeronave · {{messages}} mensajes",
+      "connected_many": "{{count}} aeronaves · {{messages}} mensajes",
+      "connected_other": "{{count}} aeronaves · {{messages}} mensajes",
+      "error": "No conectado: {{error}} (reintento en {{s}} s)",
+      "terms": "ODbL, se respeta la privacidad de los propietarios",
+      "hidden_one": "{{count}} oculta por decisión del propietario",
+      "hidden_many": "{{count}} ocultas por decisión de los propietarios",
+      "hidden_other": "{{count}} ocultas por decisión de los propietarios"
     }
   },
   "joystick": {

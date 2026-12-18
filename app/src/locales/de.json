@@ -3322,7 +3322,8 @@
       "shell": "Shell",
       "vehicle": "Fahrzeug",
       "scripts": "Skripte",
-      "applog": "App-Protokoll"
+      "applog": "App-Protokoll",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp dateien files sd karte sd card skripte scripts lua durchsuchen browse hochladen upload",
@@ -3335,7 +3336,8 @@
       "shell": "mavlink shell nsh konsole console terminal serial passthrough serial_control gps telem befehlszeile command line",
       "vehicle": "neustart reboot sicherheitsschalter safety switch bootloader gyro baro board",
       "scripts": "lua skripte scripts scripting applets editor scr_enable neustart restart",
-      "applog": "app protokoll log debug fehler warnungen diagnose fehlersuche live tail konsole"
+      "applog": "app protokoll log debug fehler warnungen diagnose fehlersuche live tail konsole",
+      "doctor": "link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing diagnose verbindung problem nicht verbunden port belegt baudrate treiber heartbeat seriell firewall sysid konflikt signierung"
     },
     "palette": {
       "newestLog": "Neuestes Protokoll herunterladen",
@@ -3997,7 +3999,8 @@
       "sbs": "SBS-Server",
       "vehicle": "Fahrzeug",
       "demo": "Demo-Verkehr (nicht echt)",
-      "internet": "Internet · {{name}} (verzögert)"
+      "internet": "Internet · {{name}} (verzögert)",
+      "ogn": "OGN (Segelflugzeuge)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4045,6 +4048,22 @@
       "banner": "Demo-Verkehr · nicht echt",
       "stoppedArmed": "Demo-Verkehr gestoppt: das Fahrzeug wurde scharf geschaltet",
       "stopShort": "Stopp"
+    },
+    "ogn": {
+      "title": "Segelflugzeuge (OGN)",
+      "show": "Segelflugzeuge und Gleitschirme anzeigen",
+      "help": "FLARM-, FANET- und OGN-Tracker aus dem Open Glider Network, über das Internet. Zusammen mit anderem Verkehr angezeigt; einige Sekunden verzögert.",
+      "radiusHelp": "Rund um das Fluggerät, sonst um die Kartenmitte.",
+      "names": "Kennzeichen und Namen",
+      "namesHelp": "Aus der OGN-Gerätedatenbank. Eigentümer, die widersprochen haben, werden nie genannt; wer nicht verfolgt werden möchte, wird nie angezeigt.",
+      "noCentre": "Warte auf ein Fluggerät oder eine Kartenposition…",
+      "connecting": "Verbindung zum Open Glider Network wird hergestellt…",
+      "connected_one": "{{count}} Luftfahrzeug · {{messages}} Nachrichten",
+      "connected_other": "{{count}} Luftfahrzeuge · {{messages}} Nachrichten",
+      "error": "Nicht verbunden: {{error}} (neuer Versuch in {{s}} s)",
+      "terms": "ODbL, Datenschutz der Eigentümer wird respektiert",
+      "hidden_one": "{{count}} auf Wunsch des Eigentümers ausgeblendet",
+      "hidden_other": "{{count}} auf Wunsch der Eigentümer ausgeblendet"
     }
   },
   "joystick": {
