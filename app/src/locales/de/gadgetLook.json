@@ -9,9 +9,27 @@
   "text": "Text",
   "showName": "Name anzeigen",
   "outline": "Textumriss",
-  "nameBrightness": "Helligkeit des Namens",
-  "valueBrightness": "Helligkeit des Werts",
-  "valueSize": "Größe des Werts",
+  "textSize": "Gesamter Text",
+  "size": "Größe",
+  "brightness": "Helligkeit",
+  "titlePart": "Titel",
+  "namePart": "Namen",
+  "buttonPart": "Tastentext",
+  "valuePart": "Werte",
+  "detailPart": "Details",
+  "weight": "Stärke",
+  "weights": {
+    "400": "Normal",
+    "500": "Mittel",
+    "600": "Halbfett",
+    "700": "Fett"
+  },
+  "font": "Schrift",
+  "fonts": {
+    "mono": "Mono",
+    "sans": "Sans"
+  },
+  "valueTint": "Werte in Farbe",
   "accent": "Farbe",
   "graph": "Graph",
   "scale": "Skala",
@@ -40,5 +58,46 @@
     "pink": "Pink",
     "purple": "Lila",
     "white": "Weiß"
+  },
+  "buttons": "Schaltflächen",
+  "btn": {
+    "face": "Anzeige",
+    "faces": {
+      "auto": "Auto",
+      "row": "Zeile",
+      "stack": "Gestapelt",
+      "icon": "Symbol",
+      "text": "Text"
+    },
+    "facesHint": {
+      "auto": "Eingebaute Wahl",
+      "row": "Symbol neben dem Text",
+      "stack": "Symbol über dem Text",
+      "icon": "Nur Symbol",
+      "text": "Nur Text"
+    },
+    "height": "Höhe",
+    "width": "Breite",
+    "minWidth": "Min. Breite",
+    "icon": "Symbolgröße",
+    "padding": "Innenabstand",
+    "gap": "Abstand",
+    "inset": "Rand",
+    "radius": "Ecken",
+    "border": "Rahmen",
+    "auto": "Auto",
+    "fill": "Füllen",
+    "resetHint": "Zurück zur Standardgröße",
+    "fitsHint": "Das Panel passt sich den Schaltflächen an. Höhe und Breite auf Füllen setzen, um es selbst zu skalieren."
+  },
+  "own": {
+    "title": "Größe",
+    "hint": "Nur für diese Schaltfläche, statt der Schaltflächengröße des Gadgets (Aussehen › Schaltflächen).",
+    "gadget": "Gadget",
+    "gadgetHint": "Wie die Schaltflächen-Einstellung des Gadgets",
+    "cols": "Spalten",
+    "rows": "Zeilen",
+    "text": "Textgröße",
+    "reset": "Größe zurücksetzen"
   }
 }

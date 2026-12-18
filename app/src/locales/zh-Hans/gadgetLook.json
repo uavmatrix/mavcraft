@@ -9,9 +9,27 @@
   "text": "文字",
   "showName": "显示名称",
   "outline": "文字描边",
-  "nameBrightness": "名称亮度",
-  "valueBrightness": "数值亮度",
-  "valueSize": "数值大小",
+  "textSize": "全部文字",
+  "size": "大小",
+  "brightness": "亮度",
+  "titlePart": "标题",
+  "namePart": "名称",
+  "buttonPart": "按钮文字",
+  "valuePart": "数值",
+  "detailPart": "细节",
+  "weight": "粗细",
+  "weights": {
+    "400": "常规",
+    "500": "中等",
+    "600": "半粗",
+    "700": "粗体"
+  },
+  "font": "字体",
+  "fonts": {
+    "mono": "等宽",
+    "sans": "无衬线"
+  },
+  "valueTint": "数值用颜色显示",
   "accent": "颜色",
   "graph": "图表",
   "scale": "刻度",
@@ -40,5 +58,46 @@
     "pink": "粉色",
     "purple": "紫色",
     "white": "白色"
+  },
+  "buttons": "按钮",
+  "btn": {
+    "face": "显示",
+    "faces": {
+      "auto": "自动",
+      "row": "横排",
+      "stack": "竖排",
+      "icon": "图标",
+      "text": "文字"
+    },
+    "facesHint": {
+      "auto": "内置选择",
+      "row": "图标在文字旁",
+      "stack": "图标在文字上方",
+      "icon": "仅图标",
+      "text": "仅文字"
+    },
+    "height": "高度",
+    "width": "宽度",
+    "minWidth": "最小宽度",
+    "icon": "图标大小",
+    "padding": "内边距",
+    "gap": "间距",
+    "inset": "外边距",
+    "radius": "圆角",
+    "border": "边框",
+    "auto": "自动",
+    "fill": "填满",
+    "resetHint": "恢复标准按钮大小",
+    "fitsHint": "面板会贴合按钮。将高度和宽度改回填满即可手动调整大小。"
+  },
+  "own": {
+    "title": "大小",
+    "hint": "仅用于此按钮，优先于小组件的按钮大小（外观 › 按钮）。",
+    "gadget": "小组件",
+    "gadgetHint": "跟随小组件的按钮设置",
+    "cols": "列",
+    "rows": "行",
+    "text": "文字大小",
+    "reset": "重置大小"
   }
 }

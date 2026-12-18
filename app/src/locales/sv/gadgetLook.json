@@ -9,9 +9,27 @@
   "text": "Text",
   "showName": "Visa namn",
   "outline": "Textkontur",
-  "nameBrightness": "Namnets ljusstyrka",
-  "valueBrightness": "Värdets ljusstyrka",
-  "valueSize": "Värdets storlek",
+  "textSize": "All text",
+  "size": "Storlek",
+  "brightness": "Ljusstyrka",
+  "titlePart": "Rubrik",
+  "namePart": "Namn",
+  "buttonPart": "Knapptext",
+  "valuePart": "Värden",
+  "detailPart": "Detaljer",
+  "weight": "Vikt",
+  "weights": {
+    "400": "Normal",
+    "500": "Medium",
+    "600": "Halvfet",
+    "700": "Fet"
+  },
+  "font": "Typsnitt",
+  "fonts": {
+    "mono": "Mono",
+    "sans": "Sans"
+  },
+  "valueTint": "Värden i färg",
   "accent": "Färg",
   "graph": "Graf",
   "scale": "Skala",
@@ -40,5 +58,46 @@
     "pink": "Rosa",
     "purple": "Lila",
     "white": "Vit"
+  },
+  "buttons": "Knappar",
+  "btn": {
+    "face": "Visa",
+    "faces": {
+      "auto": "Auto",
+      "row": "Rad",
+      "stack": "Staplad",
+      "icon": "Ikon",
+      "text": "Text"
+    },
+    "facesHint": {
+      "auto": "Inbyggt val",
+      "row": "Ikon bredvid texten",
+      "stack": "Ikon ovanför texten",
+      "icon": "Bara ikon",
+      "text": "Bara text"
+    },
+    "height": "Höjd",
+    "width": "Bredd",
+    "minWidth": "Min. bredd",
+    "icon": "Ikonstorlek",
+    "padding": "Inre utfyllnad",
+    "gap": "Avstånd",
+    "inset": "Kant",
+    "radius": "Hörn",
+    "border": "Ram",
+    "auto": "Auto",
+    "fill": "Fyll",
+    "resetHint": "Tillbaka till standard knappstorlek",
+    "fitsHint": "Panelen anpassar sig efter knapparna. Sätt höjd och bredd tillbaka till Fyll för att ändra storlek själv."
+  },
+  "own": {
+    "title": "Storlek",
+    "hint": "Bara för den här knappen, i stället för gadgetens knappstorlek (Utseende › Knappar).",
+    "gadget": "Gadget",
+    "gadgetHint": "Som gadgetens knappinställning",
+    "cols": "Kolumner",
+    "rows": "Rader",
+    "text": "Textstorlek",
+    "reset": "Återställ storlek"
   }
 }

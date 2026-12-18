@@ -9,9 +9,27 @@
   "text": "テキスト",
   "showName": "名前を表示",
   "outline": "文字の縁取り",
-  "nameBrightness": "名前の明るさ",
-  "valueBrightness": "値の明るさ",
-  "valueSize": "値のサイズ",
+  "textSize": "すべての文字",
+  "size": "サイズ",
+  "brightness": "明るさ",
+  "titlePart": "タイトル",
+  "namePart": "名前",
+  "buttonPart": "ボタンの文字",
+  "valuePart": "値",
+  "detailPart": "詳細",
+  "weight": "太さ",
+  "weights": {
+    "400": "標準",
+    "500": "中",
+    "600": "やや太字",
+    "700": "太字"
+  },
+  "font": "フォント",
+  "fonts": {
+    "mono": "等幅",
+    "sans": "サンセリフ"
+  },
+  "valueTint": "値を色付きで表示",
   "accent": "色",
   "graph": "グラフ",
   "scale": "目盛り",
@@ -40,5 +58,46 @@
     "pink": "ピンク",
     "purple": "紫",
     "white": "白"
+  },
+  "buttons": "ボタン",
+  "btn": {
+    "face": "表示",
+    "faces": {
+      "auto": "自動",
+      "row": "横並び",
+      "stack": "縦積み",
+      "icon": "アイコン",
+      "text": "テキスト"
+    },
+    "facesHint": {
+      "auto": "標準の選択",
+      "row": "テキストの横にアイコン",
+      "stack": "テキストの上にアイコン",
+      "icon": "アイコンのみ",
+      "text": "テキストのみ"
+    },
+    "height": "高さ",
+    "width": "幅",
+    "minWidth": "最小幅",
+    "icon": "アイコンサイズ",
+    "padding": "内側の余白",
+    "gap": "間隔",
+    "inset": "外側の余白",
+    "radius": "角の丸み",
+    "border": "枠線",
+    "auto": "自動",
+    "fill": "フィット",
+    "resetHint": "標準のボタンサイズに戻す",
+    "fitsHint": "パネルはボタンに合わせて大きさが決まります。手動で変えるには高さと幅をフィットに戻してください。"
+  },
+  "own": {
+    "title": "サイズ",
+    "hint": "このボタンだけに適用し、ガジェットのボタンサイズ（外観 › ボタン）より優先します。",
+    "gadget": "ガジェット",
+    "gadgetHint": "ガジェットのボタン設定に従う",
+    "cols": "列",
+    "rows": "行",
+    "text": "文字サイズ",
+    "reset": "サイズをリセット"
   }
 }

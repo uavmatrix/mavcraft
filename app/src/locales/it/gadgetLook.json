@@ -9,9 +9,27 @@
   "text": "Testo",
   "showName": "Mostra nome",
   "outline": "Contorno testo",
-  "nameBrightness": "Luminosità nome",
-  "valueBrightness": "Luminosità valore",
-  "valueSize": "Dimensione valore",
+  "textSize": "Tutto il testo",
+  "size": "Dimensione",
+  "brightness": "Luminosità",
+  "titlePart": "Titolo",
+  "namePart": "Nomi",
+  "buttonPart": "Testo pulsanti",
+  "valuePart": "Valori",
+  "detailPart": "Dettagli",
+  "weight": "Spessore",
+  "weights": {
+    "400": "Normale",
+    "500": "Medio",
+    "600": "Semigrassetto",
+    "700": "Grassetto"
+  },
+  "font": "Carattere",
+  "fonts": {
+    "mono": "Mono",
+    "sans": "Sans"
+  },
+  "valueTint": "Valori a colori",
   "accent": "Colore",
   "graph": "Grafico",
   "scale": "Scala",
@@ -40,5 +58,46 @@
     "pink": "Rosa",
     "purple": "Viola",
     "white": "Bianco"
+  },
+  "buttons": "Pulsanti",
+  "btn": {
+    "face": "Mostra",
+    "faces": {
+      "auto": "Auto",
+      "row": "Riga",
+      "stack": "Impilato",
+      "icon": "Icona",
+      "text": "Testo"
+    },
+    "facesHint": {
+      "auto": "Scelta predefinita",
+      "row": "Icona accanto al testo",
+      "stack": "Icona sopra il testo",
+      "icon": "Solo icona",
+      "text": "Solo testo"
+    },
+    "height": "Altezza",
+    "width": "Larghezza",
+    "minWidth": "Larghezza min.",
+    "icon": "Dimensione icona",
+    "padding": "Spaziatura interna",
+    "gap": "Spaziatura",
+    "inset": "Bordo esterno",
+    "radius": "Angoli",
+    "border": "Bordo",
+    "auto": "Auto",
+    "fill": "Riempi",
+    "resetHint": "Torna alla dimensione standard dei pulsanti",
+    "fitsHint": "Il pannello si adatta ai pulsanti. Riporta altezza e larghezza su Riempi per ridimensionarlo a mano."
+  },
+  "own": {
+    "title": "Dimensione",
+    "hint": "Solo per questo pulsante, al posto della dimensione dei pulsanti del gadget (Aspetto › Pulsanti).",
+    "gadget": "Gadget",
+    "gadgetHint": "Come l'impostazione Pulsanti del gadget",
+    "cols": "Colonne",
+    "rows": "Righe",
+    "text": "Dimensione testo",
+    "reset": "Reimposta dimensione"
   }
 }

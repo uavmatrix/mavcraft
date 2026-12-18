@@ -9,9 +9,27 @@
   "text": "Text",
   "showName": "Show name",
   "outline": "Text outline",
-  "nameBrightness": "Name brightness",
-  "valueBrightness": "Value brightness",
-  "valueSize": "Value size",
+  "textSize": "All text",
+  "size": "Size",
+  "brightness": "Brightness",
+  "titlePart": "Title",
+  "namePart": "Names",
+  "buttonPart": "Button text",
+  "valuePart": "Values",
+  "detailPart": "Details",
+  "weight": "Weight",
+  "weights": {
+    "400": "Regular",
+    "500": "Medium",
+    "600": "Semibold",
+    "700": "Bold"
+  },
+  "font": "Font",
+  "fonts": {
+    "mono": "Mono",
+    "sans": "Sans"
+  },
+  "valueTint": "Values in colour",
   "accent": "Colour",
   "graph": "Graph",
   "scale": "Scale",
@@ -40,5 +58,46 @@
     "pink": "Pink",
     "purple": "Purple",
     "white": "White"
+  },
+  "buttons": "Buttons",
+  "btn": {
+    "face": "Shows",
+    "faces": {
+      "auto": "Auto",
+      "row": "Row",
+      "stack": "Stack",
+      "icon": "Icon",
+      "text": "Text"
+    },
+    "facesHint": {
+      "auto": "Built-in choice",
+      "row": "Icon beside the text",
+      "stack": "Icon over the text",
+      "icon": "Icon only",
+      "text": "Text only"
+    },
+    "height": "Height",
+    "width": "Width",
+    "minWidth": "Min width",
+    "icon": "Icon size",
+    "padding": "Inner padding",
+    "gap": "Spacing",
+    "inset": "Edge",
+    "radius": "Corners",
+    "border": "Border",
+    "auto": "Auto",
+    "fill": "Fill",
+    "resetHint": "Back to the standard button size",
+    "fitsHint": "The panel fits its buttons. Set height and width back to Fill to resize it by hand."
+  },
+  "own": {
+    "title": "Size",
+    "hint": "For this button only, over the gadget's button size (Appearance › Buttons).",
+    "gadget": "Gadget",
+    "gadgetHint": "As the gadget's Buttons setting",
+    "cols": "Columns",
+    "rows": "Rows",
+    "text": "Text size",
+    "reset": "Reset size"
   }
 }

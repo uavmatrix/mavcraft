@@ -10,6 +10,7 @@ import type { ProximityView } from "../lib/core";
 import { LEVEL_COLOR, arcPath, directionKey, hasData, radarRange, rings, sectorLevel, stateTone, useProximity, watchProximity, wedgePath } from "../lib/proximity";
 import { fmtNum, fmtUnit, useUnits } from "../lib/units";
 import type { GadgetCfg } from "../lib/store";
+import { detailScale } from "../lib/gadgetLook";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
 
 export type RadarMenuAt = { x: number; y: number };
@@ -46,10 +47,13 @@ export function ProximityRadar({ g, frame, menu, setMenu, returnFocus }: { g: Ga
     <div className="absolute inset-0 flex flex-col text-[11.5px]" onContextMenu={(e) => (e.preventDefault(), e.stopPropagation(), setMenu({ x: e.clientX, y: e.clientY }))}>
       <div className="flex items-center gap-1.5 h-7 px-2.5 shrink-0">
         <Radar size={12} className="text-primary shrink-0" />
-        <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-dim truncate">{t("proximity.title")}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-dim truncate" data-gl="title">
+          {t("proximity.title")}
+        </span>
         {state && (
           <span
             data-avoid-state={state}
+            data-gl="detail"
             className={`ms-auto rounded px-1.5 leading-[16px] text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${TONE[tone]} ${state === "holding" ? "animate-pulse" : ""}`}
             title={a?.margin != null ? t(`proximity.avoidHelp.${a.behaviour}`, { margin: fmtUnit("dist", a.margin) }) : undefined}
           >
@@ -58,7 +62,7 @@ export function ProximityRadar({ g, frame, menu, setMenu, returnFocus }: { g: Ga
         )}
       </div>
       <div className="relative flex-1 min-h-0">
-        <RadarSvg v={v} range={g.max} northUp={!!g.northUp} />
+        <RadarSvg v={v} range={g.max} northUp={!!g.northUp} textScale={detailScale(g.look)} />
         {!hasData(v) && (
           <div className="absolute inset-0 grid place-items-center pointer-events-none">
             <span className="max-w-[70%] text-center leading-snug text-dim bg-[color-mix(in_oklch,var(--panel),transparent_25%)] rounded px-2 py-1">{emptyText(t, v)}</span>
@@ -78,7 +82,7 @@ function emptyText(t: (k: string) => string, v: ProximityView | null): string {
   return t("proximity.noData");
 }
 
-function RadarSvg({ v, range: fixed, northUp }: { v: ProximityView | null; range?: number; northUp: boolean }) {
+function RadarSvg({ v, range: fixed, northUp, textScale = 1 }: { v: ProximityView | null; range?: number; northUp: boolean; textScale?: number }) {
   const data = hasData(v);
   const range = data ? radarRange(v, fixed) : (fixed ?? 10);
   const scale = (d: number) => Math.min(R, (Math.max(0, d) / range) * R);
@@ -105,7 +109,7 @@ function RadarSvg({ v, range: fixed, northUp }: { v: ProximityView | null; range
       {ringList.map((r) => {
         const p = scale(r) * Math.SQRT1_2;
         return (
-          <text key={r} x={C + p + 2} y={C - p - 2} fontSize="8" fill="var(--muted)" className="num">
+          <text key={r} x={C + p + 2} y={C - p - 2} fontSize={8 * textScale} fill="var(--muted)" className="num">
             {fmtNum("dist", r, 0)}
           </text>
         );
@@ -133,7 +137,7 @@ function RadarSvg({ v, range: fixed, northUp }: { v: ProximityView | null; range
       {margin !== null && margin > 0 && margin < range && <circle cx={C} cy={C} r={scale(margin)} fill="none" stroke="var(--bad)" strokeOpacity="0.7" strokeWidth="1" strokeDasharray="3 2.5" />}
       {northUp ? (
         <>
-          <text x={C} y={C - R + 9} fontSize="8" textAnchor="middle" fill="var(--muted)" fontWeight="600">
+          <text x={C} y={C - R + 9} fontSize={8 * textScale} textAnchor="middle" fill="var(--muted)" fontWeight="600">
             N
           </text>
           <g transform={`rotate(${v?.heading ?? 0} ${C} ${C})`}>
@@ -156,18 +160,22 @@ function Footer({ v }: { v: ProximityView | null }) {
   const c = v?.closest;
   const lvl = c ? sectorLevel({ known: true, distance: c.distance }, v!.avoidance.margin) : "clear";
   return (
-    <div className="flex items-center gap-2 h-8 px-2.5 shrink-0 border-t border-line/50">
+    <div className="flex items-center gap-2 min-h-8 px-2.5 shrink-0 border-t border-line/50">
       {c ? (
         <span className="flex items-baseline gap-1.5 min-w-0" data-closest={c.distance.toFixed(1)}>
-          <span className="num text-[15px] font-semibold" style={{ color: LEVEL_COLOR[lvl] }}>
+          <span className="num text-[15px] font-semibold" style={{ color: LEVEL_COLOR[lvl] }} data-gl="value" data-gl-tone>
             {fmtUnit("dist", c.distance)}
           </span>
-          <span className="text-dim truncate">{t(`proximity.dir.${directionKey(c.angle)}`)}</span>
+          <span className="text-dim truncate" data-gl="label">
+            {t(`proximity.dir.${directionKey(c.angle)}`)}
+          </span>
         </span>
       ) : (
-        <span className="text-dim">{hasData(v) ? t("proximity.clear") : "–"}</span>
+        <span className="text-dim" data-gl="label">
+          {hasData(v) ? t("proximity.clear") : "–"}
+        </span>
       )}
-      <span className="ms-auto flex items-center gap-2 text-dim num">
+      <span className="ms-auto flex items-center gap-2 text-dim num" data-gl="detail">
         {v?.up != null && (
           <span className="flex items-center gap-0.5" title={t("proximity.up")}>
             <ArrowUp size={10} />

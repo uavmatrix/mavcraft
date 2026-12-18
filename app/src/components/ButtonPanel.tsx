@@ -110,6 +110,8 @@ import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
+import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
+import { ButtonSizeFields } from "./ButtonSizeFields";
 
 const ICON: Record<IconName, LucideIcon> = {
   home: House,
@@ -471,12 +473,22 @@ export function ButtonPanel({
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const panel = useRef<HTMLDivElement>(null);
 
-  const { cols, rows } = gridOf(buttons.length, g.cols);
-  const head = g.title ? 18 : 0;
-  const cellH = (g.h - 12 - head - (rows - 1) * 6) / rows;
-  const cellW = (g.w - 12 - (cols - 1) * 6) / cols;
-  // Short cells put the icon beside the label; tiny ones show only the icon.
-  const layout: "stack" | "row" | "icon" = cellW < 54 ? "icon" : cellH < 46 ? "row" : "stack";
+  const { cols } = gridOf(buttons.length, g.cols);
+  // Buttons can span several cells (their own size), so rows come from packing them.
+  const rows = packRows(buttons.map((b) => b.size ?? {}), cols);
+  const head = panelTitleH(g.look, !!g.title);
+  const bs = btnSizes(g.look, "buttons");
+  const cellH = bs.h ?? (g.h - 2 * bs.inset - head - (rows - 1) * bs.gap) / rows;
+  const cellW = bs.w ?? (g.w - 2 * bs.inset - (cols - 1) * bs.gap) / cols;
+  // Auto: short cells put the icon beside the label; tiny ones show only the icon. The Appearance setting overrides it.
+  const layoutFor = (b: ActionButton): ButtonLayout => {
+    const face = b.size?.face ?? bs.face;
+    if (face !== "auto") return face;
+    const w = cellW * Math.min(cols, b.size?.cols ?? 1) + bs.gap * (Math.min(cols, b.size?.cols ?? 1) - 1);
+    const h = cellH * (b.size?.rows ?? 1) + bs.gap * ((b.size?.rows ?? 1) - 1);
+    return w < 54 ? "icon" : h < 46 ? "row" : "stack";
+  };
+  const btnCss = btnStyle(g.look, "buttons");
 
 
   const openMenu = (e: React.MouseEvent, button?: string) => {
@@ -510,8 +522,12 @@ export function ButtonPanel({
   };
 
   return (
-    <div ref={panel} className="h-full flex flex-col p-1.5" onContextMenu={(e) => openMenu(e)}>
-      {g.title && <div className="h-[18px] px-1 -mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-dim truncate">{g.title}</div>}
+    <div ref={panel} className="h-full flex flex-col p-1.5" style={g.look?.btnInset !== undefined ? { padding: bs.inset } : undefined} onContextMenu={(e) => openMenu(e)}>
+      {g.title && (
+        <div className="min-h-[18px] px-1 -mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-dim truncate" data-gl="title">
+          {g.title}
+        </div>
+      )}
       {buttons.length === 0 ? (
         <button className="flex-1 grid place-items-center rounded-lg border border-dashed border-line text-[11px] text-dim hover:text-fg hover:border-muted" onClick={addButton}>
           <span className="flex items-center gap-1.5">
@@ -520,7 +536,15 @@ export function ButtonPanel({
           </span>
         </button>
       ) : (
-        <div className="flex-1 grid gap-1.5 min-h-0" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+        <div
+          className="flex-1 grid gap-1.5 min-h-0"
+          style={{
+            gridTemplateColumns: bs.w === null ? `repeat(${cols}, minmax(0, 1fr))` : `repeat(${cols}, ${bs.w}px)`,
+            gridTemplateRows: bs.h === null ? `repeat(${rows}, minmax(0, 1fr))` : `repeat(${rows}, ${bs.h}px)`,
+            gridAutoFlow: "row dense",
+            ...(g.look?.btnGap !== undefined ? { gap: bs.gap } : {}),
+          }}
+        >
           {buttons.map((b) => {
             const { on, av, lit } = buttonState(b, ctx);
             const remap = needsRemap(av);
@@ -551,7 +575,9 @@ export function ButtonPanel({
                 pending={pending === b.id}
                 holding={holding === b.id}
                 progress={step >= 0 ? (step + 1) / nSteps : null}
-                layout={layout}
+                layout={layoutFor(b)}
+                iconSize={b.size?.icon ?? bs.icon ?? undefined}
+                style={{ ...btnCss, ...ownSizeStyle(b.size, g.look, "buttons") }}
                 onPress={() => (remap ? setEditing(b.id) : press(b))}
                 onHold={(down) => (down ? !remap && startHold(b) : endHold())}
                 onMenu={(e) => openMenu(e, b.id)}
@@ -637,6 +663,9 @@ export function ButtonPanel({
   );
 }
 
+/** How a button face is laid out: icon over text, beside it, icon only or text only. */
+export type ButtonLayout = "stack" | "row" | "icon" | "text";
+
 export function PanelButton({
   b,
   ref,
@@ -649,6 +678,8 @@ export function PanelButton({
   holding,
   progress,
   layout,
+  iconSize,
+  style,
   onPress,
   onHold,
   onMenu,
@@ -665,7 +696,11 @@ export function PanelButton({
   holding: boolean;
   /** Share of a running sequence's steps sent or under way, or null. */
   progress: number | null;
-  layout: "stack" | "row" | "icon";
+  layout: ButtonLayout;
+  /** Icon size, px; unset = the layout's own. */
+  iconSize?: number;
+  /** Size overrides from the gadget's Appearance (height, corners, border, --ab-px padding). */
+  style?: React.CSSProperties;
   onPress: () => void;
   /** Pointer down (true) or up (false), for hold-to-press. */
   onHold: (down: boolean) => void;
@@ -688,7 +723,7 @@ export function PanelButton({
       data-holding={holding}
       data-running={progress !== null}
       className="ab-btn"
-      style={{ "--c": c, "--hold": `${HOLD_MS}ms` } as React.CSSProperties}
+      style={{ ...style, "--c": c, "--hold": `${HOLD_MS}ms` } as React.CSSProperties}
       onClick={() => (ok || remap) && onPress()}
       onPointerDown={(e) => e.button === 0 && ok && onHold(true)}
       onPointerUp={() => onHold(false)}
@@ -706,7 +741,11 @@ export function PanelButton({
         <span className="ab-mark" aria-hidden>
           {b.toggle && <ArrowRightLeft size={9} strokeWidth={2.4} />}
           {!b.toggle && !!b.steps?.length && <ListOrdered size={9} strokeWidth={2.4} />}
-          {b.key && <span className="ab-key">{b.key}</span>}
+          {b.key && (
+            <span className="ab-key" data-gl="detail">
+              {b.key}
+            </span>
+          )}
         </span>
       )}
       {progress !== null && (
@@ -715,8 +754,8 @@ export function PanelButton({
         </span>
       )}
       <span className={`ab-face ${layout === "stack" ? "flex-col gap-1" : "gap-1.5"}`}>
-        <Icon size={layout === "stack" ? 17 : 14} strokeWidth={2.1} className="ab-icon shrink-0" />
-        {layout !== "icon" && <span className="truncate max-w-full leading-tight">{pending ? t("gadget.btn.confirmClick") : holding ? t("gadget.btn.holding") : label}</span>}
+        {layout !== "text" && <Icon size={iconSize ?? (layout === "stack" ? 17 : 14)} strokeWidth={2.1} className="ab-icon shrink-0" />}
+        {layout !== "icon" && <span className="truncate max-w-full leading-tight" data-gl="label">{pending ? t("gadget.btn.confirmClick") : holding ? t("gadget.btn.holding") : label}</span>}
       </span>
     </button>
   );
@@ -796,9 +835,12 @@ export function ButtonEditor({
   ctx,
   onClose,
   children,
+  where = "buttons",
 }: {
   b: ActionButton;
   onChange: (f: (b: ActionButton) => ActionButton) => void;
+  /** Where the button sits: its own size fields differ (cells in a panel, px in a row). */
+  where?: "buttons" | "flight";
   anchor: () => Element | null;
   ctx: ButtonCtx;
   onClose: () => void;
@@ -863,7 +905,7 @@ export function ButtonEditor({
       </div>
 
       {tab === "action" && <ActionTab b={b} ctx={ctx} set={set} setAction={setAction} />}
-      {tab === "look" && <LookTab b={b} set={set} />}
+      {tab === "look" && <LookTab b={b} set={set} where={where} />}
       {tab === "rules" && <RulesTab b={b} ctx={ctx} set={set} />}
       {children}
 
@@ -897,6 +939,7 @@ function dropEmpty(b: ActionButton): ActionButton {
   if (!out.toggle) delete out.toggle;
   if (!out.litWhen) delete out.litWhen;
   if (!out.key) delete out.key;
+  if (!out.size) delete out.size;
   return out;
 }
 
@@ -1129,7 +1172,7 @@ function KeyInput({ b, onChange }: { b: ActionButton; onChange: (key: string | u
   );
 }
 
-function LookTab({ b, set }: { b: ActionButton; set: (p: Partial<ActionButton>) => void }) {
+function LookTab({ b, set, where }: { b: ActionButton; set: (p: Partial<ActionButton>) => void; where: "buttons" | "flight" }) {
   const { t } = useTranslation();
   const a = b.action;
   const custom = b.color && !(b.color in COLORS) ? b.color : null;
@@ -1181,6 +1224,8 @@ function LookTab({ b, set }: { b: ActionButton; set: (p: Partial<ActionButton>) 
           </label>
         </div>
       </div>
+
+      <ButtonSizeFields size={b.size} onChange={(size) => set({ size })} where={where} />
     </>
   );
 }

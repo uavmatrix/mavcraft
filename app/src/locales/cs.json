@@ -2621,7 +2621,8 @@
     "size_small": "Malá",
     "size_normal": "Normální",
     "size_large": "Velká",
-    "remove": "Odebrat z lišty"
+    "remove": "Odebrat z lišty",
+    "window": "Telemetrie"
   },
   "top": {
     "gps": "GPS",
@@ -2955,13 +2956,15 @@
       "turnOn": "Zapnout zvuk",
       "turnOff": "Vypnout zvuk",
       "none": "Zvuk je zapnutý, ale z tohoto streamu žádný nepřichází",
+      "noneLink": "Zvuk je zapnutý, ale žádný nepřichází. Zapněte Zvuk na stránce Kamera v UAVcastu dronu.",
       "noMic": "Toto zařízení nemá mikrofon",
       "blocked": "Klikněte, aby aplikace mohla přehrávat zvuk",
       "unsupported": "Tento počítač nedokáže přehrát zvuk tohoto streamu ({{detail}})",
       "failed": "Zvuk nelze přehrát: {{detail}}",
       "volume": "Hlasitost zvuku videa",
       "volumeHelp": "Zvuk každého videa zapnete nebo vypnete tlačítkem reproduktoru na videu nebo v jeho nabídce pravého tlačítka. UAVcast posílá zvuk kamery na její video port + 2."
-    }
+    },
+    "popOutHidden": "Otevřít v samostatném okně"
   },
   "ftpErrors": {
     "nocard": "Autopilot nemá SD kartu nebo ji nedokáže přečíst. Vložte kartu FAT32 a restartujte autopilota. Vestavěné složky jako @SYS fungují dál.",

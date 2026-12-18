@@ -2547,7 +2547,8 @@
     "size_small": "Nhỏ",
     "size_normal": "Thường",
     "size_large": "Lớn",
-    "remove": "Xóa khỏi thanh"
+    "remove": "Xóa khỏi thanh",
+    "window": "Telemetry"
   },
   "top": {
     "gps": "GPS",
@@ -2869,13 +2870,15 @@
       "turnOn": "Bật âm thanh",
       "turnOff": "Tắt âm thanh",
       "none": "Âm thanh đang bật, nhưng không có âm thanh nào từ luồng này",
+      "noneLink": "Âm thanh đang bật nhưng không có gì đến. Bật Âm thanh trên trang Camera của drone trong UAVcast.",
       "noMic": "Thiết bị này không có micrô",
       "blocked": "Nhấp để cho phép ứng dụng phát âm thanh",
       "unsupported": "Máy tính này không phát được âm thanh của luồng này ({{detail}})",
       "failed": "Không phát được âm thanh: {{detail}}",
       "volume": "Âm lượng video",
       "volumeHelp": "Bật hoặc tắt âm thanh của từng video bằng nút loa trên video, hoặc từ menu chuột phải của nó. UAVcast gửi âm thanh của camera tới cổng video của nó + 2."
-    }
+    },
+    "popOutHidden": "Mở trong cửa sổ riêng"
   },
   "ftpErrors": {
     "nocard": "Bộ điều khiển bay không có thẻ SD, hoặc không đọc được thẻ. Hãy lắp thẻ FAT32 và khởi động lại bộ điều khiển. Các thư mục tích hợp như @SYS vẫn hoạt động.",

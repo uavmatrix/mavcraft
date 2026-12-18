@@ -135,7 +135,8 @@ export async function startWindowBridge() {
     // A page window shows the pages its own page links to; the rest goes to the main window.
     // The Messages and Fleet windows have no pages of their own: everything they open goes to the main window.
     const page = WINDOW.kind === "page" ? parsePageKey(WINDOW.page) : null;
-    const home = page?.view === "messages" || page?.view === "fleet" ? null : page;
+    // Single-panel windows (Messages, Fleet, telemetry) never turn into another page: everything goes to main.
+    const home = page?.view === "messages" || page?.view === "fleet" || page?.view === "telemetry" ? null : page;
     forwardAll((msg) => {
       const rest = home ? keepInPageWindow(msg, home) : msg;
       if (rest) void sendToMain(MAIN_UI, rest);

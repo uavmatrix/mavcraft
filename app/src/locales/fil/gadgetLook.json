@@ -9,9 +9,27 @@
   "text": "Teksto",
   "showName": "Ipakita ang pangalan",
   "outline": "Outline ng teksto",
-  "nameBrightness": "Liwanag ng pangalan",
-  "valueBrightness": "Liwanag ng value",
-  "valueSize": "Laki ng value",
+  "textSize": "Lahat ng teksto",
+  "size": "Laki",
+  "brightness": "Liwanag",
+  "titlePart": "Pamagat",
+  "namePart": "Mga pangalan",
+  "buttonPart": "Teksto ng button",
+  "valuePart": "Mga value",
+  "detailPart": "Mga detalye",
+  "weight": "Kapal",
+  "weights": {
+    "400": "Regular",
+    "500": "Medium",
+    "600": "Semibold",
+    "700": "Bold"
+  },
+  "font": "Font",
+  "fonts": {
+    "mono": "Mono",
+    "sans": "Sans"
+  },
+  "valueTint": "Mga value na may kulay",
   "accent": "Kulay",
   "graph": "Graph",
   "scale": "Scale",
@@ -40,5 +58,46 @@
     "pink": "Rosas",
     "purple": "Lila",
     "white": "Puti"
+  },
+  "buttons": "Mga button",
+  "btn": {
+    "face": "Ipakita",
+    "faces": {
+      "auto": "Auto",
+      "row": "Hilera",
+      "stack": "Patong",
+      "icon": "Icon",
+      "text": "Teksto"
+    },
+    "facesHint": {
+      "auto": "Built-in na pili",
+      "row": "Icon sa tabi ng teksto",
+      "stack": "Icon sa itaas ng teksto",
+      "icon": "Icon lang",
+      "text": "Teksto lang"
+    },
+    "height": "Taas",
+    "width": "Lapad",
+    "minWidth": "Min na lapad",
+    "icon": "Laki ng icon",
+    "padding": "Panloob na padding",
+    "gap": "Pagitan",
+    "inset": "Gilid",
+    "radius": "Mga sulok",
+    "border": "Border",
+    "auto": "Auto",
+    "fill": "Punan",
+    "resetHint": "Ibalik sa karaniwang laki ng button",
+    "fitsHint": "Umaangkop ang panel sa mga button nito. Ibalik sa Punan ang taas at lapad para manu-manong baguhin ang laki."
+  },
+  "own": {
+    "title": "Laki",
+    "hint": "Para sa button na ito lang, sa halip ng laki ng button ng gadget (Itsura › Mga button).",
+    "gadget": "Gadget",
+    "gadgetHint": "Gaya ng setting na Mga button ng gadget",
+    "cols": "Mga column",
+    "rows": "Mga hilera",
+    "text": "Laki ng teksto",
+    "reset": "I-reset ang laki"
   }
 }

@@ -12,7 +12,7 @@ import { QUICK_MAX_COLS, quickCols, quickRows } from "../lib/quickValues";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
 import { setStyle, setText } from "../lib/domWrite";
 
-const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
+const COLORS: Record<Level, string> = { ok: "" /* fine: none, so Appearance can colour it */, warn: "var(--warn)", crit: "var(--bad)" };
 
 export type QuickMenuAt = { x: number; y: number; i?: number };
 
@@ -100,7 +100,9 @@ export function QuickPanel({
                 title={isMav(k) ? k.slice(4) : undefined}
                 onContextMenu={(e) => openAt(e, i)}
               >
-                <span className="text-[9.5px] uppercase tracking-[0.07em] text-dim truncate">{tileLabel(t, k)}</span>
+                <span className="text-[9.5px] uppercase tracking-[0.07em] text-dim truncate" data-gl="label">
+                  {tileLabel(t, k)}
+                </span>
                 <span className="flex items-baseline gap-1 leading-none min-w-0">
                   <span
                     ref={(el) => {
@@ -108,10 +110,15 @@ export function QuickPanel({
                     }}
                     className="num font-semibold truncate"
                     style={{ fontSize: size }}
+                    data-gl="value"
                   >
                     —
                   </span>
-                  {f.unit && <span className="text-muted text-[10.5px] shrink-0">{f.unit}</span>}
+                  {f.unit && (
+                    <span className="text-muted text-[10.5px] shrink-0" data-gl="unit">
+                      {f.unit}
+                    </span>
+                  )}
                 </span>
               </div>
             );

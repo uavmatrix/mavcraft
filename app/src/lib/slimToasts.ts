@@ -1,4 +1,4 @@
-// Small pop-out windows (the Fleet and Messages panels on their own) are
+// Small pop-out windows (the Fleet and Messages panels and the telemetry strip on their own) are
 // mostly rows that already show what changed: "Egeland is now the active
 // vehicle" is the ACTIVE tag on its row, a PreArm text is on the row too.
 // Pop-ups there only covered the rows, so these windows keep just the safety
@@ -11,7 +11,7 @@ import { isSafety } from "./silence";
 import type { Source } from "./messageLog";
 
 /** Page windows that get the slim alarm strip instead of pop-ups. */
-export const SLIM_PAGES: readonly string[] = ["fleet", "messages"];
+export const SLIM_PAGES: readonly string[] = ["fleet", "messages", "telemetry"];
 
 export const isSlimWindow = (w: WindowInfo): boolean => w.kind === "page" && SLIM_PAGES.includes(w.page ?? "");
 

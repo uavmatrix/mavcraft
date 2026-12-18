@@ -7,6 +7,7 @@
 import type { VehicleProfile } from "./core";
 import { definePrefs } from "./prefs";
 import { CONFIRMS, cleanButton, newButtonId, type ActionButton, type ActionType, type Confirm } from "./actionButtons";
+import { cleanBtnSize, type BtnSize } from "./gadgetLook";
 
 /** The built-in in-flight controls. Pause turns into Continue while paused. */
 export const BUILTINS = ["pause", "alt", "speed", "loiter", "abortLanding", "parachute", "delivery"] as const;
@@ -32,7 +33,12 @@ export interface BarEntry {
   step?: number;
   /** Pause, Abort landing and a Speed step: how a press is confirmed (default: a second click). */
   confirm?: Confirm;
+  /** A built-in's own size (an action button keeps its size in `button.size`). */
+  size?: BtnSize;
 }
+
+/** An entry's own size: a built-in's, or its action button's. */
+export const entrySize = (e: BarEntry): BtnSize | undefined => (e.builtin ? e.size : e.button?.size);
 
 /**
  * Built-ins that send at once and so ask for confirmation. Altitude (picker or
@@ -103,6 +109,8 @@ export function cleanEntry(e: unknown): BarEntry | null {
       out.step = x.step;
     }
     if (confirmable(out) && typeof x.confirm === "string" && (confirmsFor(out.builtin) as string[]).includes(x.confirm)) out.confirm = x.confirm;
+    const size = cleanBtnSize(x.size);
+    if (size) out.size = size;
     return out;
   }
   // Action buttons are checked the same way as a control panel's (steps, toggles, rules...).

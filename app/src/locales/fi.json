@@ -2560,7 +2560,8 @@
     "size_small": "Pieni",
     "size_normal": "Normaali",
     "size_large": "Suuri",
-    "remove": "Poista rivistä"
+    "remove": "Poista rivistä",
+    "window": "Telemetria"
   },
   "top": {
     "gps": "GPS",
@@ -2886,13 +2887,15 @@
       "turnOn": "Laita ääni päälle",
       "turnOff": "Laita ääni pois",
       "none": "Ääni on päällä, mutta tästä lähteestä ei tule ääntä",
+      "noneLink": "Ääni on päällä, mutta sitä ei tule. Ota Ääni käyttöön dronen UAVcastin Kamera-sivulla.",
       "noMic": "Tässä laitteessa ei ole mikrofonia",
       "blocked": "Napsauta, jotta sovellus saa toistaa ääntä",
       "unsupported": "Tämä tietokone ei pysty toistamaan tämän lähteen ääntä ({{detail}})",
       "failed": "Ääntä ei voi toistaa: {{detail}}",
       "volume": "Videon äänenvoimakkuus",
       "volumeHelp": "Laita kunkin videon ääni päälle tai pois videon kaiutinpainikkeella tai sen hiiren oikean painikkeen valikosta. UAVcast lähettää kameran äänen sen videoporttiin + 2."
-    }
+    },
+    "popOutHidden": "Avaa omassa ikkunassaan"
   },
   "ftpErrors": {
     "nocard": "Lentokontrollerissa ei ole SD-korttia tai sitä ei voitu lukea. Aseta FAT32-kortti ja käynnistä lentokontrolleri uudelleen. Sisäänrakennetut kansiot, kuten @SYS, toimivat yhä.",

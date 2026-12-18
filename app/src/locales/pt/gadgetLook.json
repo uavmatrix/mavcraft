@@ -9,9 +9,27 @@
   "text": "Texto",
   "showName": "Mostrar nome",
   "outline": "Contorno do texto",
-  "nameBrightness": "Brilho do nome",
-  "valueBrightness": "Brilho do valor",
-  "valueSize": "Tamanho do valor",
+  "textSize": "Todo o texto",
+  "size": "Tamanho",
+  "brightness": "Brilho",
+  "titlePart": "Título",
+  "namePart": "Nomes",
+  "buttonPart": "Texto dos botões",
+  "valuePart": "Valores",
+  "detailPart": "Detalhes",
+  "weight": "Peso",
+  "weights": {
+    "400": "Normal",
+    "500": "Médio",
+    "600": "Seminegrito",
+    "700": "Negrito"
+  },
+  "font": "Fonte",
+  "fonts": {
+    "mono": "Mono",
+    "sans": "Sans"
+  },
+  "valueTint": "Valores em cor",
   "accent": "Cor",
   "graph": "Gráfico",
   "scale": "Escala",
@@ -40,5 +58,46 @@
     "pink": "Rosa",
     "purple": "Roxo",
     "white": "Branco"
+  },
+  "buttons": "Botões",
+  "btn": {
+    "face": "Mostrar",
+    "faces": {
+      "auto": "Auto",
+      "row": "Linha",
+      "stack": "Empilhado",
+      "icon": "Ícone",
+      "text": "Texto"
+    },
+    "facesHint": {
+      "auto": "Escolha integrada",
+      "row": "Ícone ao lado do texto",
+      "stack": "Ícone acima do texto",
+      "icon": "Só ícone",
+      "text": "Só texto"
+    },
+    "height": "Altura",
+    "width": "Largura",
+    "minWidth": "Largura mín.",
+    "icon": "Tamanho do ícone",
+    "padding": "Espaçamento interno",
+    "gap": "Espaçamento",
+    "inset": "Margem",
+    "radius": "Cantos",
+    "border": "Borda",
+    "auto": "Auto",
+    "fill": "Preencher",
+    "resetHint": "Voltar ao tamanho padrão dos botões",
+    "fitsHint": "O painel se ajusta aos botões. Volte altura e largura para Preencher para redimensioná-lo à mão."
+  },
+  "own": {
+    "title": "Tamanho",
+    "hint": "Só para este botão, no lugar do tamanho de botão do gadget (Aparência › Botões).",
+    "gadget": "Gadget",
+    "gadgetHint": "Como o ajuste Botões do gadget",
+    "cols": "Colunas",
+    "rows": "Linhas",
+    "text": "Tamanho do texto",
+    "reset": "Redefinir tamanho"
   }
 }

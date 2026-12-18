@@ -2560,7 +2560,8 @@
     "size_small": "Small",
     "size_normal": "Normal",
     "size_large": "Large",
-    "remove": "Remove from strip"
+    "remove": "Remove from strip",
+    "window": "Telemetry"
   },
   "top": {
     "gps": "GPS",
@@ -2886,13 +2887,15 @@
       "turnOn": "Turn sound on",
       "turnOff": "Turn sound off",
       "none": "Sound is on, but none is arriving from this stream",
+      "noneLink": "Sound is on, but none is arriving. Turn on Audio on the drone's Camera page in UAVcast.",
       "noMic": "This device has no microphone",
       "blocked": "Click to let the app play sound",
       "unsupported": "This computer can't play this stream's sound ({{detail}})",
       "failed": "Sound can't play: {{detail}}",
       "volume": "Video sound volume",
       "volumeHelp": "Turn each video's sound on or off with the speaker button on the video, or from its right-click menu. UAVcast sends a camera's sound to its video port + 2."
-    }
+    },
+    "popOutHidden": "Open in its own window"
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",

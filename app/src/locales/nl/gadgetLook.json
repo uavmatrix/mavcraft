@@ -9,9 +9,27 @@
   "text": "Tekst",
   "showName": "Naam tonen",
   "outline": "Tekstrand",
-  "nameBrightness": "Helderheid naam",
-  "valueBrightness": "Helderheid waarde",
-  "valueSize": "Grootte waarde",
+  "textSize": "Alle tekst",
+  "size": "Grootte",
+  "brightness": "Helderheid",
+  "titlePart": "Titel",
+  "namePart": "Namen",
+  "buttonPart": "Knoptekst",
+  "valuePart": "Waarden",
+  "detailPart": "Details",
+  "weight": "Dikte",
+  "weights": {
+    "400": "Normaal",
+    "500": "Medium",
+    "600": "Halfvet",
+    "700": "Vet"
+  },
+  "font": "Lettertype",
+  "fonts": {
+    "mono": "Mono",
+    "sans": "Sans"
+  },
+  "valueTint": "Waarden in kleur",
   "accent": "Kleur",
   "graph": "Grafiek",
   "scale": "Schaal",
@@ -40,5 +58,46 @@
     "pink": "Roze",
     "purple": "Paars",
     "white": "Wit"
+  },
+  "buttons": "Knoppen",
+  "btn": {
+    "face": "Toon",
+    "faces": {
+      "auto": "Auto",
+      "row": "Rij",
+      "stack": "Gestapeld",
+      "icon": "Pictogram",
+      "text": "Tekst"
+    },
+    "facesHint": {
+      "auto": "Ingebouwde keuze",
+      "row": "Pictogram naast de tekst",
+      "stack": "Pictogram boven de tekst",
+      "icon": "Alleen pictogram",
+      "text": "Alleen tekst"
+    },
+    "height": "Hoogte",
+    "width": "Breedte",
+    "minWidth": "Min. breedte",
+    "icon": "Pictogramgrootte",
+    "padding": "Binnenruimte",
+    "gap": "Tussenruimte",
+    "inset": "Rand",
+    "radius": "Hoeken",
+    "border": "Kader",
+    "auto": "Auto",
+    "fill": "Vullen",
+    "resetHint": "Terug naar standaard knopgrootte",
+    "fitsHint": "Het paneel past zich aan zijn knoppen aan. Zet hoogte en breedte terug op Vullen om het zelf te vergroten of verkleinen."
+  },
+  "own": {
+    "title": "Grootte",
+    "hint": "Alleen voor deze knop, in plaats van de knopgrootte van de gadget (Weergave › Knoppen).",
+    "gadget": "Gadget",
+    "gadgetHint": "Zoals de knopinstelling van de gadget",
+    "cols": "Kolommen",
+    "rows": "Rijen",
+    "text": "Tekstgrootte",
+    "reset": "Grootte herstellen"
   }
 }

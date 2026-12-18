@@ -9,9 +9,27 @@
   "text": "Texte",
   "showName": "Afficher le nom",
   "outline": "Contour du texte",
-  "nameBrightness": "Luminosité du nom",
-  "valueBrightness": "Luminosité de la valeur",
-  "valueSize": "Taille de la valeur",
+  "textSize": "Tout le texte",
+  "size": "Taille",
+  "brightness": "Luminosité",
+  "titlePart": "Titre",
+  "namePart": "Noms",
+  "buttonPart": "Texte des boutons",
+  "valuePart": "Valeurs",
+  "detailPart": "Détails",
+  "weight": "Graisse",
+  "weights": {
+    "400": "Normal",
+    "500": "Moyen",
+    "600": "Demi-gras",
+    "700": "Gras"
+  },
+  "font": "Police",
+  "fonts": {
+    "mono": "Mono",
+    "sans": "Sans"
+  },
+  "valueTint": "Valeurs en couleur",
   "accent": "Couleur",
   "graph": "Graphe",
   "scale": "Échelle",
@@ -40,5 +58,46 @@
     "pink": "Rose",
     "purple": "Violet",
     "white": "Blanc"
+  },
+  "buttons": "Boutons",
+  "btn": {
+    "face": "Afficher",
+    "faces": {
+      "auto": "Auto",
+      "row": "Ligne",
+      "stack": "Empilé",
+      "icon": "Icône",
+      "text": "Texte"
+    },
+    "facesHint": {
+      "auto": "Choix intégré",
+      "row": "Icône à côté du texte",
+      "stack": "Icône au-dessus du texte",
+      "icon": "Icône seule",
+      "text": "Texte seul"
+    },
+    "height": "Hauteur",
+    "width": "Largeur",
+    "minWidth": "Largeur min.",
+    "icon": "Taille de l'icône",
+    "padding": "Marge intérieure",
+    "gap": "Espacement",
+    "inset": "Bord",
+    "radius": "Coins",
+    "border": "Bordure",
+    "auto": "Auto",
+    "fill": "Remplir",
+    "resetHint": "Revenir à la taille standard des boutons",
+    "fitsHint": "Le panneau s'adapte à ses boutons. Remettez hauteur et largeur sur Remplir pour le redimensionner à la main."
+  },
+  "own": {
+    "title": "Taille",
+    "hint": "Pour ce bouton seulement, au lieu de la taille des boutons du gadget (Apparence › Boutons).",
+    "gadget": "Gadget",
+    "gadgetHint": "Comme le réglage Boutons du gadget",
+    "cols": "Colonnes",
+    "rows": "Lignes",
+    "text": "Taille du texte",
+    "reset": "Réinitialiser la taille"
   }
 }
