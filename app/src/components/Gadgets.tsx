@@ -35,7 +35,9 @@ import { DIVE_SIZE, DiveCard, type DiveMenuAt } from "./DiveCard";
 import { BATTERY_SIZE } from "../lib/battery";
 import { BatteryGadget, type BatteryMenuAt } from "./BatteryPanel";
 import { FLIGHT_ROW_H, FlightGadget } from "./FlightGadget";
+import { TitleAbove } from "./GroupTitle";
 import { GROUPS, entriesFor, useFlightBar } from "../lib/flightBar";
+import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
 import { isPhone } from "../lib/platform";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
 
@@ -132,14 +134,21 @@ export function addDiveCard() {
   addGadget("dive", "");
 }
 
-/** The Flight controls row; one per surface. */
+/** Flight controls rows opened by the + Gadget menu, to start in edit mode (read once by their frame). */
+const editOnOpen = new Set<string>();
+
+/**
+ * A Flight controls row. The first one on a surface uses the shared button
+ * lists (the built-ins by default); every further one is a group of its own
+ * that starts empty and opens in edit mode, ready for its buttons.
+ */
 export function addFlightGadget() {
   const s = useApp.getState();
-  if (s.settings.gadgets.some((g) => g.kind === "flight" && g.board === BOARD)) {
-    s.toast("info", i18n.t("flightBar.alreadyOpen"));
-    return;
-  }
-  addGadget("flight", "", NaN, flightSpot());
+  const extra = s.settings.gadgets.some((g) => g.kind === "flight" && g.board === BOARD && !g.flightLayouts);
+  const before = new Set(s.settings.gadgets.map((g) => g.id));
+  addGadget("flight", "", NaN, { ...flightSpot(), ...(extra ? { flightLayouts: {} } : {}) });
+  const added = useApp.getState().settings.gadgets.find((g) => !before.has(g.id));
+  if (added && extra) editOnOpen.add(added.id);
 }
 
 /** Upper right of the Fly map, just left of the + Gadget button. */
@@ -268,9 +277,11 @@ export function GadgetLayer() {
   // Raw values gadgets show, and those control panel button rules read.
   const ruleKeys = (g: (typeof gadgets)[number]) => (g.buttons ?? []).flatMap((b) => [...(b.litWhen ? [b.litWhen.v] : []), ...(b.offWhen ?? []).map((c) => c.v)]);
   // The Flight controls row keeps its buttons in its own prefs (one list per kind of vehicle).
-  const layouts = useFlightBar((p) => p.layouts);
-  const hasFlight = gadgets.some((g) => g.kind === "flight");
-  const flightButtons = hasFlight ? GROUPS.flatMap((gr) => entriesFor({ layouts, placed: true }, gr).flatMap((e) => (e.button ? [e.button] : []))) : [];
+  const shared = useFlightBar((p) => p.layouts);
+  // Each row's own lists, or the shared ones.
+  const flightButtons = gadgets
+    .filter((g) => g.kind === "flight")
+    .flatMap((g) => GROUPS.flatMap((gr) => entriesFor({ layouts: g.flightLayouts ?? shared }, gr, !!g.flightLayouts).flatMap((e) => (e.button ? [e.button] : []))));
   const flightKeys = ruleKeys({ buttons: flightButtons } as (typeof gadgets)[number]);
   const rawKeys = [...new Set([...gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), ...ruleKeys(g)]), ...flightKeys].filter(isMav))].sort().join("\n");
   useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
@@ -313,13 +324,16 @@ function usePanelRequests() {
   }, [pending]);
 }
 
-function GadgetFrame({ g }: { g: GadgetCfg }) {
+function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
+  // A Flight controls row is as tall as its row plus a title over its top edge, whatever was stored.
+  const lift = cfg.kind === "flight" ? titleLift(cleanTitle(cfg.title), titleStyleOf(cfg.titleStyle)) : 0;
+  const g = cfg.kind === "flight" ? { ...cfg, h: FLIGHT_ROW_H + lift } : cfg;
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const f = field(g.field);
   const box = useRef<HTMLDivElement>(null);
   const [live2, setLive2] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(() => editOnOpen.delete(g.id));
   const [styling, setStyling] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [panelMenu, setPanelMenu] = useState<PanelMenuAt | null>(null);
@@ -330,6 +344,7 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
   const [diveMenu, setDiveMenu] = useState<DiveMenuAt | null>(null);
   const [batteryMenu, setBatteryMenu] = useState<BatteryMenuAt | null>(null);
   const [flightMenu, setFlightMenu] = useState<{ x: number; y: number } | null>(null);
+  const [flightNaming, setFlightNaming] = useState(false);
   // Quick values: which value the picker replaces (-1 adds one).
   const [quickPick, setQuickPick] = useState<number | null>(null);
   const isPanel = g.kind === "buttons";
@@ -443,7 +458,8 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
       onContextMenu={openMenu}
       onKeyDown={onKey}
     >
-      <div className="absolute inset-0 rounded-xl border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden" style={boxStyle(g.look)}>
+      {isFlight && <TitleAbove cfg={g} onRename={() => setFlightNaming(true)} />}
+      <div className="absolute inset-0 rounded-xl border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden" style={{ ...boxStyle(g.look), ...(lift ? { top: lift } : {}) }}>
         {(g.kind === "dial" || g.kind === "readout" || g.kind === "bar" || g.kind === "spark") && (
           <div className="h-full" style={contentStyle(g.look)}>
             {g.kind === "dial" && <Dial g={g} f={f} />}
@@ -459,11 +475,13 @@ function GadgetFrame({ g }: { g: GadgetCfg }) {
         {isFlight && (
           <FlightGadget
             g={g}
-            frame={{ appearance: actions.appearance, toggleLock: actions.toggleLock, remove: actions.remove, fit: (w) => Math.abs(w - g.w) > 2 && updateGadget(g.id, { w, x: Math.max(0, g.x + g.w - w) }) }}
+            frame={{ appearance: actions.appearance, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p), fit: (w) => Math.abs(w - g.w) > 2 && updateGadget(g.id, { w, x: Math.max(0, g.x + g.w - w) }) }}
             menu={flightMenu}
             setMenu={setFlightMenu}
             edit={editing}
             setEdit={setEditing}
+            naming={flightNaming}
+            setNaming={setFlightNaming}
             returnFocus={() => box.current?.focus()}
           />
         )}

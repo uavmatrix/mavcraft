@@ -5894,11 +5894,12 @@
     },
     "addButton": "Aggiungi un pulsante",
     "addHint": "Pausa, Quota, Velocità e i tuoi pulsanti in una sola piccola riga",
-    "alreadyOpen": "I comandi di volo sono già sulla mappa",
     "removeGadget": "Rimuovi comandi di volo",
     "emptyHint": "Niente da mostrare per il veicolo selezionato in questo momento. Clic destro per modificare.",
     "tooSlow": "Così la velocità scenderebbe a zero o sotto",
-    "stepOne": "I passi agiscono su un veicolo selezionato; con più veicoli selezionati si apre il selettore."
+    "stepOne": "I passi agiscono su un veicolo selezionato; con più veicoli selezionati si apre il selettore.",
+    "nameGroup": "Dai un nome al gruppo…",
+    "renameGroup": "Rinomina il gruppo…"
   },
   "highLatency": {
     "menu": "Collegamento ad alta latenza (satellite)",
@@ -6423,5 +6424,25 @@
     "camRoi": "Camera sul ROI ({{pitch}}°)",
     "camDefault": "Camera {{pitch}}°, non impostata dalla missione",
     "defaultPitch": "finché non impostata:"
+  },
+  "groupTitle": {
+    "title": "Titolo del gruppo",
+    "placeholder": "es. Missione, Camera",
+    "help": "Lascia vuoto per nessun titolo. Fai doppio clic sul titolo per cambiarlo.",
+    "clear": "Rimuovi titolo",
+    "style": "Stile",
+    "styles": {
+      "tab": "Linguetta",
+      "inline": "In riga",
+      "border": "Bordo",
+      "band": "Fascia"
+    },
+    "styleHelp": {
+      "tab": "Una piccola linguetta sul bordo superiore",
+      "inline": "Un'etichetta discreta a inizio riga",
+      "border": "Inserito nel bordo superiore, con un punto",
+      "band": "Un blocco colorato con barra d'accento"
+    },
+    "color": "Colore"
   }
 }

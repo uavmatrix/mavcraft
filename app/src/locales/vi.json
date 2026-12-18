@@ -5816,11 +5816,12 @@
     },
     "addButton": "Thêm nút",
     "addHint": "Tạm dừng, Độ cao, Tốc độ và các nút của riêng bạn trong một hàng nhỏ",
-    "alreadyOpen": "Điều khiển bay đã có trên bản đồ",
     "removeGadget": "Xóa điều khiển bay",
     "emptyHint": "Hiện không có gì để hiển thị cho phương tiện được chọn. Nhấp chuột phải để chỉnh sửa.",
     "tooSlow": "Như vậy sẽ đưa tốc độ về 0 hoặc thấp hơn",
-    "stepOne": "Các bước tác động lên một phương tiện được chọn; khi chọn nhiều, bộ chọn sẽ mở."
+    "stepOne": "Các bước tác động lên một phương tiện được chọn; khi chọn nhiều, bộ chọn sẽ mở.",
+    "nameGroup": "Đặt tên nhóm này…",
+    "renameGroup": "Đổi tên nhóm…"
   },
   "highLatency": {
     "menu": "Liên kết độ trễ cao (vệ tinh)",
@@ -6311,5 +6312,25 @@
     "camRoi": "Camera hướng vào ROI ({{pitch}}°)",
     "camDefault": "Camera {{pitch}}°, nhiệm vụ không đặt",
     "defaultPitch": "cho đến khi đặt:"
+  },
+  "groupTitle": {
+    "title": "Tiêu đề nhóm",
+    "placeholder": "vd. Nhiệm vụ, Camera",
+    "help": "Để trống nếu không cần tiêu đề. Nhấp đúp vào tiêu đề để đổi.",
+    "clear": "Xóa tiêu đề",
+    "style": "Kiểu",
+    "styles": {
+      "tab": "Tab",
+      "inline": "Trong hàng",
+      "border": "Viền",
+      "band": "Dải"
+    },
+    "styleHelp": {
+      "tab": "Tab nhỏ ở cạnh trên của hàng",
+      "inline": "Nhãn nhẹ ở đầu hàng",
+      "border": "Lồng vào viền trên, có chấm",
+      "band": "Khối tô màu có thanh nhấn"
+    },
+    "color": "Màu"
   }
 }
