@@ -7,7 +7,7 @@
 // FlightStrip.tsx); other buttons are action buttons, pressed with the same
 // confirmation as on a control panel. Each kind of vehicle keeps its own list
 // (lib/flightBar.ts).
-import { Check, GripVertical, Lock, LockOpen, Palette, Pencil, Plus, RotateCcw, Trash2, X, Plane } from "lucide-react";
+import { Check, GripVertical, Lock, LockOpen, Palette, Pencil, Plus, RotateCcw, Trash2, Type, X, Plane } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
@@ -19,10 +19,12 @@ import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units"
 import { changeSpeed } from "../lib/speedControl";
 import { ACTION_GROUPS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
 import { buttonOn, runningStep, sendButton, whyText } from "../lib/buttonSend";
+import { cleanTitle, titleStyleOf } from "../lib/groupTitle";
 import { SHOWS, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
+import { TitleFields, TitleInRow, TitleRoom } from "./GroupTitle";
 import { SlideToConfirm } from "./SlideToConfirm";
 
 const ITEM = new Map(FLIGHT_STRIP.map((i) => [i.id, i]));
@@ -114,6 +116,8 @@ export interface FlightFrame {
   appearance: () => void;
   toggleLock: () => void;
   remove: () => void;
+  /** Saves fields of this gadget (its own button lists, its title). */
+  update: (p: Partial<GadgetCfg>) => void;
   /** The row's natural width changed: the gadget takes it. */
   fit: (w: number) => void;
 }
@@ -126,6 +130,8 @@ export function FlightGadget({
   setMenu,
   edit,
   setEdit,
+  naming,
+  setNaming,
   returnFocus,
 }: {
   g: GadgetCfg;
@@ -134,14 +140,21 @@ export function FlightGadget({
   setMenu: (m: { x: number; y: number } | null) => void;
   edit: boolean;
   setEdit: (on: boolean) => void;
+  /** The title editor is open (the frame opens it too, from a double-click on a title it draws). */
+  naming: boolean;
+  setNaming: (on: boolean) => void;
   returnFocus: () => void;
 }) {
   const { t } = useTranslation();
   useUnits((u) => u.alt + u.speed);
-  const layouts = useFlightBar((p) => p.layouts);
+  // The first row uses the shared lists; a further row keeps its own (empty to start).
+  const shared = useFlightBar((p) => p.layouts);
+  const own = g.flightLayouts;
   const profile = useApp((s) => s.profile);
   const group: Group = groupOf(profile);
-  const list = entriesFor({ layouts, placed: true }, group);
+  const list = entriesFor({ layouts: own ?? shared }, group, !!own);
+  const title = cleanTitle(g.title);
+  const style = titleStyleOf(g.titleStyle);
   const vehicles = useFleet((f) => f.vehicles);
   useFleet((f) => f.selection);
   const sel = mapTargets();
@@ -228,7 +241,7 @@ export function FlightGadget({
     };
   }, []);
 
-  const save = (next: BarEntry[]) => setEntries(group, next);
+  const save = (next: BarEntry[]) => (own ? frame.update({ flightLayouts: { ...own, [group]: next } }) : setEntries(group, next));
   const patch = (id: string, f: (e: BarEntry) => BarEntry) => save(list.map((e) => (e.id === id ? f(e) : e)));
   const remove = (id: string) => {
     if (editing === id) setEditing(null);
@@ -336,8 +349,10 @@ export function FlightGadget({
 
   return (
     <div className="h-full flex items-center" style={{ padding: PAD }}>
-      <div ref={row} className="flex flex-none items-center gap-1" data-flight-row role="toolbar" aria-label={t("flightStrip.label")}>
-        {visible.length === 0 && !edit && (
+      <div ref={row} className="flex flex-none items-center gap-1" data-flight-row role="toolbar" aria-label={title ?? t("flightStrip.label")}>
+        {title && (style === "inline" || style === "band") && <TitleInRow cfg={g} height={FLIGHT_ROW_H - 2} inset={PAD} onRename={() => setNaming(true)} />}
+        {visible.length === 0 && !edit && <TitleRoom cfg={g} />}
+        {visible.length === 0 && !edit && !title && (
           // Nothing to show now: a quiet label keeps the gadget there to right-click.
           <span className="inline-flex items-center gap-1.5 h-[26px] px-2 text-[11px] text-dim" title={t("flightBar.emptyHint")}>
             <Plane size={12} />
@@ -517,9 +532,14 @@ export function FlightGadget({
           >
             {t("flightBar.addButton")}
           </Item>
-          <Item icon={RotateCcw} onClick={run(() => (setEditing(null), resetGroup(group)))}>
-            {t("flightBar.reset", { group: t(`flightBar.group.${group}`) })}
+          <Item icon={Type} onClick={run(() => setNaming(true))}>
+            {title ? t("flightBar.renameGroup") : t("flightBar.nameGroup")}
           </Item>
+          {!own && (
+            <Item icon={RotateCcw} onClick={run(() => (setEditing(null), resetGroup(group)))}>
+              {t("flightBar.reset", { group: t(`flightBar.group.${group}`) })}
+            </Item>
+          )}
           <Sep />
           <Item icon={Palette} onClick={run(frame.appearance)}>
             {t("gadgetLook.open")}
@@ -533,6 +553,8 @@ export function FlightGadget({
           </Item>
         </MenuBox>
       )}
+
+      {naming && <TitleEditor g={g} anchor={row.current} update={frame.update} onClose={() => setNaming(false)} />}
 
       {adding && (
         <MenuBox at={adding} label={t("flightBar.add")} onClose={() => setAdding(null)} returnFocus={returnFocus}>
@@ -589,6 +611,27 @@ function builtinFace(e: BarEntry, item: StripItem, ctx: StripCtx, t: (k: string)
     if (sp.length) return { text: fmtUnit("speed", Math.max(...sp.map(targetSpeed)), 1), value: true };
   }
   return { text: t(item.label(ctx)), value: false };
+}
+
+/** Names the group and picks how the name looks, in a popover by the row. */
+function TitleEditor({ g, anchor, update, onClose }: { g: GadgetCfg; anchor: HTMLElement | null; update: (p: Partial<GadgetCfg>) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  useDismiss(true, [box], onClose);
+  const pos = usePlaced(anchor, box);
+  return createPortal(
+    <div
+      ref={box}
+      role="dialog"
+      aria-label={t("groupTitle.title")}
+      className="fixed z-[2200] w-[330px] panel p-3 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
+      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      data-flight-title-editor
+    >
+      <TitleFields cfg={g} update={update} onDone={onClose} />
+    </div>,
+    document.body,
+  );
 }
 
 function ShowField({ show, onChange }: { show: Show; onChange: (s: Show) => void }) {

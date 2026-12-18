@@ -5839,11 +5839,12 @@
     },
     "addButton": "Een knop toevoegen",
     "addHint": "Pauzeren, Hoogte, Snelheid en je eigen knoppen in één kleine rij",
-    "alreadyOpen": "Vluchtbediening staat al op de kaart",
     "removeGadget": "Vluchtbediening verwijderen",
     "emptyHint": "Er is nu niets te tonen voor het geselecteerde voertuig. Klik rechts om te bewerken.",
     "tooSlow": "Dat zou de snelheid op nul of lager brengen",
-    "stepOne": "Stappen werken op één geselecteerd voertuig; bij meerdere geselecteerd opent de kiezer."
+    "stepOne": "Stappen werken op één geselecteerd voertuig; bij meerdere geselecteerd opent de kiezer.",
+    "nameGroup": "Deze groep een naam geven…",
+    "renameGroup": "Groep hernoemen…"
   },
   "highLatency": {
     "menu": "Hoge-latentielink (satelliet)",
@@ -6351,5 +6352,25 @@
     "camRoi": "Camera op de ROI ({{pitch}}°)",
     "camDefault": "Camera {{pitch}}°, niet ingesteld door de missie",
     "defaultPitch": "tot ingesteld:"
+  },
+  "groupTitle": {
+    "title": "Groepstitel",
+    "placeholder": "bijv. Missie, Camera",
+    "help": "Laat leeg voor geen titel. Dubbelklik op de titel om hem te wijzigen.",
+    "clear": "Titel verwijderen",
+    "style": "Stijl",
+    "styles": {
+      "tab": "Tab",
+      "inline": "In de rij",
+      "border": "Rand",
+      "band": "Band"
+    },
+    "styleHelp": {
+      "tab": "Een klein tabje op de bovenrand",
+      "inline": "Een rustig label aan het begin van de rij",
+      "border": "In de bovenrand, met een stip",
+      "band": "Een gekleurd blok met accentbalk"
+    },
+    "color": "Kleur"
   }
 }

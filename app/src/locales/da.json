@@ -5837,11 +5837,12 @@
     },
     "addButton": "Tilføj en knap",
     "addHint": "Pause, højde, hastighed og egne knapper i én lille række",
-    "alreadyOpen": "Flyvekontrollerne er allerede på kortet",
     "removeGadget": "Fjern flyvekontroller",
     "emptyHint": "Intet at vise for det valgte køretøj lige nu. Højreklik for at redigere.",
     "tooSlow": "Det ville sætte hastigheden til nul eller under",
-    "stepOne": "Trin virker på ét valgt køretøj; ved flere valgte åbnes vælgeren."
+    "stepOne": "Trin virker på ét valgt køretøj; ved flere valgte åbnes vælgeren.",
+    "nameGroup": "Navngiv gruppen…",
+    "renameGroup": "Omdøb gruppen…"
   },
   "highLatency": {
     "menu": "Forbindelse med høj latens (satellit)",
@@ -6349,5 +6350,25 @@
     "camRoi": "Kamera på ROI ({{pitch}}°)",
     "camDefault": "Kamera {{pitch}}°, ikke sat af missionen",
     "defaultPitch": "indtil sat:"
+  },
+  "groupTitle": {
+    "title": "Gruppetitel",
+    "placeholder": "f.eks. Mission, Kamera",
+    "help": "Lad stå tomt for ingen titel. Dobbeltklik på titlen for at ændre den.",
+    "clear": "Fjern titel",
+    "style": "Stil",
+    "styles": {
+      "tab": "Fane",
+      "inline": "I rækken",
+      "border": "Kant",
+      "band": "Bånd"
+    },
+    "styleHelp": {
+      "tab": "En lille fane på rækkens øverste kant",
+      "inline": "En diskret etiket i starten af rækken",
+      "border": "Skåret ind i den øverste kant, med en prik",
+      "band": "En farvet blok med en accentstreg"
+    },
+    "color": "Farve"
   }
 }

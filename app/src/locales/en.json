@@ -5838,11 +5838,12 @@
     },
     "addButton": "Add a button",
     "addHint": "Pause, Altitude, Speed and your own buttons in one small row",
-    "alreadyOpen": "Flight controls are already on the map",
     "removeGadget": "Remove flight controls",
     "emptyHint": "Nothing to show for the selected vehicle right now. Right-click to edit.",
     "tooSlow": "That would take the speed to zero or below",
-    "stepOne": "Steps act on one selected vehicle; with several selected, the picker opens."
+    "stepOne": "Steps act on one selected vehicle; with several selected, the picker opens.",
+    "nameGroup": "Name this group…",
+    "renameGroup": "Rename this group…"
   },
   "highLatency": {
     "menu": "High latency link (satellite)",
@@ -6350,5 +6351,25 @@
     "camRoi": "Camera on the ROI ({{pitch}}°)",
     "camDefault": "Camera {{pitch}}°, not set by the mission",
     "defaultPitch": "until set:"
+  },
+  "groupTitle": {
+    "title": "Group title",
+    "placeholder": "e.g. Mission, Camera",
+    "help": "Leave empty for no title. Double-click the title to change it.",
+    "clear": "Remove title",
+    "style": "Style",
+    "styles": {
+      "tab": "Tab",
+      "inline": "Inline",
+      "border": "Border",
+      "band": "Band"
+    },
+    "styleHelp": {
+      "tab": "A small tab on the row's top edge",
+      "inline": "A quiet label at the start of the row",
+      "border": "Cut into the top border, with a dot",
+      "band": "A tinted block with an accent bar"
+    },
+    "color": "Colour"
   }
 }

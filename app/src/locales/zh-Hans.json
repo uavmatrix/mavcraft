@@ -5811,11 +5811,12 @@
     },
     "addButton": "添加按钮",
     "addHint": "暂停、高度、速度以及你自定义的按钮，集中在一行小栏中",
-    "alreadyOpen": "飞行控制已在地图上",
     "removeGadget": "移除飞行控制",
     "emptyHint": "当前所选飞行器暂无可显示的内容。右键点击进行编辑。",
     "tooSlow": "这将使速度降至零或以下",
-    "stepOne": "步进操作针对一台所选飞行器；选择多台时将打开选择器。"
+    "stepOne": "步进操作针对一台所选飞行器；选择多台时将打开选择器。",
+    "nameGroup": "为此组命名…",
+    "renameGroup": "重命名此组…"
   },
   "highLatency": {
     "menu": "高延迟链路（卫星）",
@@ -6306,5 +6307,25 @@
     "camRoi": "相机对准 ROI（{{pitch}}°）",
     "camDefault": "相机 {{pitch}}°，未由任务设置",
     "defaultPitch": "在设置前："
+  },
+  "groupTitle": {
+    "title": "组标题",
+    "placeholder": "例如：任务、相机",
+    "help": "留空则不显示标题。双击标题可修改。",
+    "clear": "移除标题",
+    "style": "样式",
+    "styles": {
+      "tab": "标签",
+      "inline": "行内",
+      "border": "边框",
+      "band": "色带"
+    },
+    "styleHelp": {
+      "tab": "行顶部边缘的小标签",
+      "inline": "行首的低调标签",
+      "border": "嵌在顶部边框中，带圆点",
+      "band": "带强调条的着色块"
+    },
+    "color": "颜色"
   }
 }

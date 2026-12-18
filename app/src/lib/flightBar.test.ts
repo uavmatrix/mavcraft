@@ -95,3 +95,10 @@ describe("flight controls gadget", () => {
     expect(flightButtonConfirm("camera")).toBeUndefined();
   });
 });
+
+describe("extra Flight controls rows", () => {
+  it("start empty when they keep their own lists", () => {
+    expect(entriesFor({ layouts: {} }, "copter", true)).toEqual([]);
+    expect(entriesFor({ layouts: {} }, "copter").length).toBeGreaterThan(0);
+  });
+});

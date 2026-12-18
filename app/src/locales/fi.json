@@ -5839,11 +5839,12 @@
     },
     "addButton": "Lisää painike",
     "addHint": "Tauko, Korkeus, Nopeus ja omat painikkeet yhdessä pienessä rivissä",
-    "alreadyOpen": "Lennonohjaimet ovat jo kartalla",
     "removeGadget": "Poista lennonohjaimet",
     "emptyHint": "Valitulle ajoneuvolle ei ole juuri nyt mitään näytettävää. Muokkaa napsauttamalla hiiren oikealla painikkeella.",
     "tooSlow": "Se veisi nopeuden nollaan tai alle",
-    "stepOne": "Askeleet koskevat yhtä valittua ajoneuvoa; kun niitä on valittuna useita, valitsin avautuu."
+    "stepOne": "Askeleet koskevat yhtä valittua ajoneuvoa; kun niitä on valittuna useita, valitsin avautuu.",
+    "nameGroup": "Nimeä ryhmä…",
+    "renameGroup": "Nimeä ryhmä uudelleen…"
   },
   "highLatency": {
     "menu": "Korkean viiveen yhteys (satelliitti)",
@@ -6351,5 +6352,25 @@
     "camRoi": "Kamera ROI:hin ({{pitch}}°)",
     "camDefault": "Kamera {{pitch}}°, tehtävä ei aseta",
     "defaultPitch": "kunnes asetettu:"
+  },
+  "groupTitle": {
+    "title": "Ryhmän otsikko",
+    "placeholder": "esim. Tehtävä, Kamera",
+    "help": "Jätä tyhjäksi, jos et halua otsikkoa. Muuta otsikkoa kaksoisnapsauttamalla.",
+    "clear": "Poista otsikko",
+    "style": "Tyyli",
+    "styles": {
+      "tab": "Välilehti",
+      "inline": "Rivissä",
+      "border": "Reuna",
+      "band": "Nauha"
+    },
+    "styleHelp": {
+      "tab": "Pieni välilehti rivin yläreunassa",
+      "inline": "Hillitty nimi rivin alussa",
+      "border": "Upotettu yläreunaan, pisteen kanssa",
+      "band": "Sävytetty lohko korostepalkilla"
+    },
+    "color": "Väri"
   }
 }

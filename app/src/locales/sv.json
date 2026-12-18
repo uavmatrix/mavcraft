@@ -5837,11 +5837,12 @@
     },
     "addButton": "Lägg till en knapp",
     "addHint": "Pausa, Höjd, Hastighet och egna knappar i en liten rad",
-    "alreadyOpen": "Flygreglagen finns redan på kartan",
     "removeGadget": "Ta bort flygreglagen",
     "emptyHint": "Inget att visa för det valda fordonet just nu. Högerklicka för att redigera.",
     "tooSlow": "Det skulle sänka farten till noll eller under",
-    "stepOne": "Steg verkar på ett valt fordon; när flera är valda öppnas väljaren."
+    "stepOne": "Steg verkar på ett valt fordon; när flera är valda öppnas väljaren.",
+    "nameGroup": "Namnge gruppen…",
+    "renameGroup": "Byt namn på gruppen…"
   },
   "highLatency": {
     "menu": "Länk med hög latens (satellit)",
@@ -6349,5 +6350,25 @@
     "camRoi": "Kamera på ROI ({{pitch}}°)",
     "camDefault": "Kamera {{pitch}}°, inte satt av uppdraget",
     "defaultPitch": "tills den sätts:"
+  },
+  "groupTitle": {
+    "title": "Grupptitel",
+    "placeholder": "t.ex. Uppdrag, Kamera",
+    "help": "Lämna tomt för ingen titel. Dubbelklicka på titeln för att ändra den.",
+    "clear": "Ta bort titel",
+    "style": "Stil",
+    "styles": {
+      "tab": "Flik",
+      "inline": "I raden",
+      "border": "Kant",
+      "band": "Band"
+    },
+    "styleHelp": {
+      "tab": "En liten flik på radens överkant",
+      "inline": "En diskret etikett i början av raden",
+      "border": "I överkanten, med en prick",
+      "band": "Ett tonat block med accentlist"
+    },
+    "color": "Färg"
   }
 }

@@ -5949,11 +5949,12 @@
     },
     "addButton": "Dodaj przycisk",
     "addHint": "Pauza, Wysokość, Prędkość i własne przyciski w jednym małym rzędzie",
-    "alreadyOpen": "Sterowanie lotem jest już na mapie",
     "removeGadget": "Usuń sterowanie lotem",
     "emptyHint": "Nic do pokazania dla wybranego pojazdu w tej chwili. Kliknij prawym przyciskiem, aby edytować.",
     "tooSlow": "To obniży prędkość do zera lub poniżej",
-    "stepOne": "Kroki działają na jednym wybranym pojeździe; przy kilku wybranych otwiera się wybór."
+    "stepOne": "Kroki działają na jednym wybranym pojeździe; przy kilku wybranych otwiera się wybór.",
+    "nameGroup": "Nazwij tę grupę…",
+    "renameGroup": "Zmień nazwę grupy…"
   },
   "highLatency": {
     "menu": "Łącze o dużym opóźnieniu (satelita)",
@@ -6495,5 +6496,25 @@
     "camRoi": "Kamera na ROI ({{pitch}}°)",
     "camDefault": "Kamera {{pitch}}°, nieustawiona przez misję",
     "defaultPitch": "dopóki nie ustawiono:"
+  },
+  "groupTitle": {
+    "title": "Tytuł grupy",
+    "placeholder": "np. Misja, Kamera",
+    "help": "Zostaw puste, aby nie było tytułu. Kliknij dwukrotnie tytuł, aby go zmienić.",
+    "clear": "Usuń tytuł",
+    "style": "Styl",
+    "styles": {
+      "tab": "Zakładka",
+      "inline": "W rzędzie",
+      "border": "Ramka",
+      "band": "Pasek"
+    },
+    "styleHelp": {
+      "tab": "Mała zakładka na górnej krawędzi",
+      "inline": "Dyskretna etykieta na początku rzędu",
+      "border": "Wpisany w górną ramkę, z kropką",
+      "band": "Zabarwiony blok z paskiem akcentu"
+    },
+    "color": "Kolor"
   }
 }
