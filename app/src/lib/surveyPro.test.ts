@@ -133,7 +133,7 @@ describe("no-fly zones", () => {
     expect(blockedIntervals(f.to({ lat: lastWp.x, lon: lastWp.y }), f.to(homeLL), [sh.holes![0].map(f.to)], 4.9)).toEqual([]);
   });
 
-  it("routes and budgets the first flight of a split survey from the waypoint it follows", () => {
+  it("routes and budgets every flight of a split survey from the waypoint it follows (each replays the mission before it)", () => {
     // Home south of a wall; the survey is inserted after a waypoint north of it, beside the area.
     const area = rect(200, 200, 0, 100);
     const wall = rect(400, 20, -100, 40);
@@ -147,8 +147,27 @@ describe("no-fly zones", () => {
     // Flight 1 goes straight on from the waypoint: no detour round the wall to get to its first lane.
     expect(plan.sorties![0].passes[0].via ?? []).toEqual([]);
     expect(surveyLines(plan, wpLL, homeLL, 0).approach[0]).toEqual(wpLL);
-    // Later flights start at home and go round the wall.
-    expect(plan.sorties![1].passes[0].via?.length).toBeGreaterThan(0);
+    // Later flights replay the mission up to that waypoint too: same start, no detour from home.
+    expect(plan.sorties![1].passes[0].via ?? []).toEqual([]);
+    expect(surveyLines(plan, wpLL, homeLL, 1).approach[0]).toEqual(wpLL);
+    // But each one flies home round the wall.
+    expect(plan.sorties![1].back.length).toBeGreaterThan(0);
+  });
+
+  it("routes the leg on to the next waypoint round a zone, and refuses one it can't get to", () => {
+    const sh: SurveyShape = { kind: "grid", pts: rect(100, 60, 0, 100), center: HOME, radius: 5, holes: [rect(160, 20, -30, 60)] };
+    const homeLL = f.from({ x: -200, y: 300 });
+    const m = (cmd: number, p: LatLon | null, seq: number): MissionItem => ({ seq, frame: 3, command: cmd, param1: 0, param2: 0, param3: 0, param4: 0, x: p?.lat ?? 0, y: p?.lon ?? 0, z: p ? 20 : 0 });
+    const nextWp = f.from({ x: 50, y: 0 });
+    const st = S({ angle: 90, holeMargin: 5 });
+    const r = placeSurvey([m(16, homeLL, 0), m(183, null, 1), m(16, nextWp, 2)], sh, st, copter, null, [0]);
+    expect(r.problem).toBeNull();
+    const at = r.mission.findIndex((i, n) => n > 0 && i.command === 16 && i.x === nextWp.lat && i.y === nextWp.lon);
+    const prev = r.mission.slice(0, at).filter((i) => i.command === 16).pop()!;
+    expect(blockedIntervals(f.to({ lat: prev.x, lon: prev.y }), f.to(nextWp), [sh.holes![0].map(f.to)], 4.9)).toEqual([]);
+    // The next waypoint inside a zone: refused.
+    const inside = f.from({ x: 50, y: 70 });
+    expect(placeSurvey([m(16, homeLL, 0), m(16, inside, 1)], sh, st, copter, null, [0]).problem).toBe("blocked");
   });
 
   it("gives a corridor its line handles with its zones", () => {
@@ -367,6 +386,23 @@ describe("terrain following", () => {
     }
     expect(placed.plan.sorties?.length).toBeGreaterThanOrEqual(2);
     await expect(followPlaced(placed, { ...tight, splitMinutes: minutes }, ridge)).rejects.toMatchObject({ reason: "tooLong" });
+    // One flight by the flat estimate is checked too.
+    let one = 1;
+    let single = placeSurvey([home], big, { ...tight, splitMinutes: one }, copter, null, []);
+    while (!single.plan.single && one < 120) {
+      one += 0.5;
+      single = placeSurvey([home], big, { ...tight, splitMinutes: one }, copter, null, []);
+    }
+    expect(single.plan.sorties).toBeUndefined();
+    await expect(followPlaced(single, { ...tight, splitMinutes: one }, ridge)).rejects.toMatchObject({ reason: "tooLong" });
+    // An RTL after a servo command still gets the way home profiled.
+    const servo: MissionItem = { ...home, seq: 1, command: 183, x: 0, y: 0 };
+    const rtlRow: MissionItem = { ...home, seq: 2, command: 20, x: 0, y: 0 };
+    const r2 = placeSurvey([home, servo, rtlRow], beyond, { ...s, takeoffReturn: false }, copter, null, [0]);
+    const c2 = (JSON.parse(r2.block.rows) as unknown[]).length;
+    const o2 = await followTerrain(r2.mission, { start: r2.block.start, count: c2 }, r2.from, r2.home, ridge, { tolerance: 2, step: 5 });
+    const lastBlock = o2.items[r2.block.start + o2.count - 1];
+    expect(f.to({ lat: lastBlock.x, lon: lastBlock.y }).x).toBeCloseTo(0, 0);
   });
 
   it("measures from a real home only, and stays off where its controls are hidden", async () => {

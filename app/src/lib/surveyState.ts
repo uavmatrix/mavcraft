@@ -196,11 +196,28 @@ export function homeOf(mission: MissionItem[], from: LatLon | null): LatLon | nu
   return from;
 }
 
+/**
+ * Where the vehicle goes after a survey inserted at `at`: the next waypoint
+ * (or positioned landing), home for a return (one already there or one the
+ * survey adds), else nowhere (the mission ends there). Commands without a
+ * position in between are skipped.
+ */
+export function exitPoint(rest: MissionItem[], at: number, home: LatLon | null, rtlAdded: boolean): LatLon | null {
+  const next = rest.slice(at).find((it) => ENDS.has(it.command) || isNavWithPosition(it));
+  if (next && next.command !== CMD.NAV_RETURN_TO_LAUNCH && isNavWithPosition(next) && (next.x !== 0 || next.y !== 0)) return { lat: next.x, lon: next.y };
+  if (next || rtlAdded) return home;
+  return null;
+}
+
 /** The plan the card and maps show: from where the vehicle is before the survey, with home for a split. */
 export function previewPlan(mission: MissionItem[], shape: SurveyShape, s: SurveySettings, block: Block | null, sel: number[]): { plan: SurveyPlan; from: LatLon | null } {
-  const at = insertion(mission, block, sel).at;
-  const from = startPoint(mission, at);
-  return { plan: planSurvey(shape, s, from, homeOf(mission, from)), from };
+  const { at, remove } = insertion(mission, block, sel);
+  const rest = [...mission.slice(0, at), ...mission.slice(at + remove)];
+  const from = startPoint(rest, at);
+  const home = homeOf(rest, from);
+  // As placeSurvey: a return goes in when takeoff/return is on and the mission has no end yet.
+  const rtl = s.takeoffReturn && !rest.slice(at).some((it) => ENDS.has(it.command)) && !rest.slice(1, at).some((it) => ENDS.has(it.command));
+  return { plan: planSurvey(shape, s, from, home, exitPoint(rest, at, home, rtl)), from };
 }
 
 // Fence and rally editing take over the map: put the survey away.
@@ -252,20 +269,17 @@ export function placeSurvey(
   const datum = homeOf(rest, null);
   const follow = followOn(s, shape.kind, v);
   if (s.terrainFollow && !follow) s = { ...s, terrainFollow: false };
-  const whole = planSurvey(shape, s, from0, home);
-  // A later flight of a split survey starts from home, after the battery swap.
-  const k = whole.sorties ? Math.min(sortie, whole.sorties.length - 1) : 0;
-  const plan = sortiePlan(whole, k);
-  const problem = planProblem(whole);
-  const from = k > 0 ? home : from0;
   const before = rest.slice(0, at);
   const after = rest.slice(at);
   const takeoff = s.takeoffReturn && !rest.some((it) => TAKEOFFS.has(it.command));
   const rtl = s.takeoffReturn && v.family !== "ground" && !after.some((it) => ENDS.has(it.command)) && !before.some((it, i) => i > 0 && ENDS.has(it.command));
-  // An RTL already right after the survey: the way home round the zones still goes in before it.
-  const following = after.find((it) => ENDS.has(it.command) || isNavWithPosition(it));
-  const returns = !!following && following.command === CMD.NAV_RETURN_TO_LAUNCH;
-  let items = surveyItems(plan, s, v, { takeoff, rtl, returns });
+  const whole = planSurvey(shape, s, from0, home, exitPoint(rest, at, home, rtl));
+  // Every flight of a split survey replays the mission before it, so each one starts where that leaves the vehicle.
+  const k = whole.sorties ? Math.min(sortie, whole.sorties.length - 1) : 0;
+  const plan = sortiePlan(whole, k);
+  const problem = planProblem(whole);
+  const from = from0;
+  let items = surveyItems(plan, s, v, { takeoff, rtl });
   // After waypoints the takeoff would come mid-route: it goes first, right after home.
   const tk = takeoff && at > 0 && before.slice(1).some((it) => it.command >= 16 && it.command <= 95 && isNavWithPosition(it)) ? items.findIndex((it) => TAKEOFFS.has(it.command)) : -1;
   if (tk >= 0) {
@@ -288,7 +302,7 @@ export async function followPlaced(
   const count = (JSON.parse(r.block.rows) as unknown[]).length;
   const f = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.datum, elev, { tolerance: s.followTolerance, step: s.followStep });
   // A split flight was sized before the ground was known: add the climbs and descents over it and check it still fits.
-  const so = r.plan.sorties?.[r.sortie];
+  const so = r.plan.sorties?.[r.sortie] ?? r.plan.single;
   if (so) {
     const rows = (z: MissionItem[], n: number) => z.slice(r.block.start, r.block.start + n);
     const flat = verticalTime(rows(r.mission, count), 0, s.climbRate, s.sinkRate);
@@ -389,7 +403,7 @@ function posOrHome(): LatLon {
 export interface SurveyLines {
   paths: { pts: LatLon[]; current: boolean }[];
   approach: LatLon[];
-  /** The way home round no-fly zones after the picked flight ([] when it is a straight line). */
+  /** The way on round no-fly zones after the picked flight, home or to the next waypoint ([] when it is a straight line). */
   back: LatLon[];
   /** Where each flight of a split survey starts surveying (swap and resume points), numbered from 1. */
   starts: { at: LatLon; n: number; current: boolean }[];
@@ -411,17 +425,18 @@ export function surveyLines(plan: SurveyPlan, from: LatLon | null, home: LatLon 
   if (!so) {
     const first = plan.passes[0];
     const path = passLine(plan.passes);
-    const back = home && plan.back?.length && path.length ? [path[path.length - 1], ...plan.back, home] : [];
+    const to = plan.exit ?? home;
+    const back = to && plan.back?.length && path.length ? [path[path.length - 1], ...plan.back, to] : [];
     return { paths: [{ pts: path, current: true }], approach: from && first ? [from, ...(first.via ?? []), path[0]] : [], back, starts: [] };
   }
   const k = Math.min(sortie, so.length - 1);
-  const start = k > 0 ? home : from;
+  const start = from;
   const first = so[k].passes[0];
   const cur = passLine(so[k].passes);
   return {
     paths: so.map((x, i) => ({ pts: i === k ? cur : passLine(x.passes), current: i === k })),
     approach: start && first ? [start, ...(first.via ?? []), cur[0]] : [],
-    back: home && so[k].back.length && cur.length ? [cur[cur.length - 1], ...so[k].back, home] : [],
+    back: (plan.exit ?? home) && so[k].back.length && cur.length ? [cur[cur.length - 1], ...so[k].back, (plan.exit ?? home)!] : [],
     starts: so.map((x, i) => ({ at: x.start, n: i + 1, current: i === k })),
   };
 }
