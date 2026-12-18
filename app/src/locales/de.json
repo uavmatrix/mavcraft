@@ -834,7 +834,8 @@
     "plan": "Planen",
     "setup": "Setup",
     "params": "Parameter",
-    "tools": "Werkzeuge"
+    "tools": "Werkzeuge",
+    "plugins": "Erweiterungen"
   },
   "palette": {
     "title": "Befehlspalette",

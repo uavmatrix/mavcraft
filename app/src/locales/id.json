@@ -829,7 +829,8 @@
     "plan": "Rencana",
     "setup": "Setup",
     "params": "Param",
-    "tools": "Alat"
+    "tools": "Alat",
+    "plugins": "Plugin"
   },
   "palette": {
     "title": "Palet perintah",

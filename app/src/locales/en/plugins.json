@@ -1,0 +1,167 @@
+{
+  "title": "Plugins",
+  "search": "Search plugins",
+  "byUavmatrix": "By UAVmatrix",
+  "community": "Community",
+  "categories": "Categories",
+  "cat": {
+    "maps": "Maps",
+    "planning": "Planning",
+    "hardware": "Hardware",
+    "marine": "Marine",
+    "weather": "Weather",
+    "video": "Video",
+    "tools": "Tools",
+    "themes": "Themes",
+    "ai": "AI",
+    "other": "Other"
+  },
+  "chip": {
+    "all": "All",
+    "packs": "Packs",
+    "reviewed": "Reviewed",
+    "updates": "Updates",
+    "fits": "Works with this drone"
+  },
+  "official": "official",
+  "reviewed": "reviewed",
+  "unverified": "Unverified",
+  "unverifiedText": "Loaded from a folder on this computer, not from the plugin registry. It runs only with simulators, the demo or a replay, unless you allow unverified plugins on real drones in App › Plugins.",
+  "builtIn": "built in",
+  "broken": "can't be read",
+  "flies": "Flies the drone",
+  "fliesNote": "It can send flight commands. Each one goes through {{appName}}'s command gate and supervisor, and you choose per drone what it may do.",
+  "blocked": "Blocked",
+  "blockedText": "The registry has blocked this plugin. It is off and can't be turned on again.",
+  "on": "On",
+  "offShort": "Off",
+  "updateTo": "Update to {{v}}",
+  "update": "Update",
+  "updateArmed": "Updates wait until every drone is disarmed.",
+  "install": {
+    "title": "Install {{name}}?",
+    "updateTitle": "Update {{name}}?",
+    "button": "Install",
+    "able": "It will be able to",
+    "nothing": "Nothing beyond showing its own content.",
+    "cant": "It can't send flight commands or write parameters.",
+    "communityTitle": "Community plugin.",
+    "communityText": "It was made by another user, not by UAVmatrix. UAVmatrix has not tested it fully and can't promise it works safely with your drone. Test it in the simulator first.",
+    "riskTick": "I understand the risks and use this plugin at my own responsibility.",
+    "fliesText": "This plugin can fly your drones. Its commands go through {{appName}}'s command gate and supervisor, and nothing flies until you allow it for a drone. You can stop it at any moment.",
+    "flyTick": "I understand that this plugin can send flight commands to the drones I allow it.",
+    "offAnytime": "You can turn it off at any time in App › Plugins."
+  },
+  "installing": "Installing…",
+  "turnOn": "Turn on",
+  "turnOff": "Turn off",
+  "turnedOn": "{{name}} is on.",
+  "turnedOff": "{{name}} is off.",
+  "remove": "Remove",
+  "rollback": "Roll back to {{v}}",
+  "source": "Source",
+  "permissions": "Permissions",
+  "permissionsDetails": "Details and permissions",
+  "newPerm": "new",
+  "adds": "Adds gadgets",
+  "perm": {
+    "telemetry_read": {
+      "title": "Read telemetry",
+      "what": "position, height, speed, battery and mode of your drones"
+    },
+    "gadget": {
+      "title": "Add gadgets",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Show messages",
+      "what": "short pop-ups with its name"
+    },
+    "storage": {
+      "title": "Keep its own settings",
+      "what": "a small store on this computer"
+    },
+    "net": {
+      "title": "Reach the internet",
+      "what": "only {{list}}"
+    },
+    "local_server": {
+      "title": "Listen on this computer",
+      "what": "for programs on this computer only (127.0.0.1), with a secret token"
+    },
+    "flight_command": {
+      "title": "Fly the drone",
+      "what": "modes, take off, go to, missions, return and land, through the command gate, only on drones you allow"
+    }
+  },
+  "info": {
+    "version": "Version",
+    "needs": "needs {{req}}",
+    "kind": "Kind",
+    "licence": "Licence",
+    "worksWith": "Works with",
+    "any": "Any drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgets and pages in a sandbox",
+    "pack": "Data only, nothing runs",
+    "native": "Built into {{appName}}"
+  },
+  "veh": {
+    "copter": "Copter",
+    "plane": "Plane",
+    "vtol": "VTOL",
+    "heli": "Helicopter",
+    "rover": "Rover",
+    "boat": "Boat",
+    "sub": "Sub",
+    "tracker": "Antenna tracker",
+    "other": "Other"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "List from {{time}}",
+  "listError": "Plugin list not loaded: {{error}}",
+  "refresh": "Check the registry again",
+  "noCommunity": "No community plugins yet. Anyone can add one with a pull request to the plugin registry.",
+  "nothingFound": "No plugins match.",
+  "pickOne": "Pick a plugin to see what it does.",
+  "devHint": "Making a plugin? Load it from its folder to try it with a simulator.",
+  "loadFolder": "Load from folder…",
+  "safeStart": "Safe start: {{appName}} was started with --no-plugins, so every plugin is off.",
+  "allOff": "All plugins off",
+  "allOffHelp": "Stops every plugin at once, including the Agent MCP. Their gadgets keep their place.",
+  "allOffBanner": "All plugins are off (App › Plugins).",
+  "allowUnverified": "Unverified plugins on real drones",
+  "allowUnverifiedHelp": "Off: plugins loaded from a folder run only with simulators, the demo or a replay.",
+  "noneInstalled": "No plugins installed.",
+  "openPage": "Open Plugins",
+  "menu": "Plugin menu",
+  "failed": "Plugin: {{error}}",
+  "gadget": {
+    "aria": "Plugin gadget",
+    "from": "From the {{name}} plugin",
+    "addHint": "From the {{name}} plugin",
+    "menu": "Plugin gadget",
+    "reload": "Reload",
+    "remove": "Remove gadget",
+    "missing": "This plugin isn't installed.",
+    "off": "Plugin off",
+    "safe": "Safe start: plugins are off",
+    "left": "This plugin left its page, so it was stopped.",
+    "unverified": "Unverified plugin: only with simulators, the demo or a replay.",
+    "blocked": "This plugin was blocked by the registry."
+  },
+  "mcp": {
+    "needPlugin": "Agent control comes from the Agent MCP plugin. Install it from Plugins to let AI agents on this computer fly simulators through the command gate.",
+    "getPlugin": "Get the Agent MCP plugin",
+    "fromPlugin": "From the Agent MCP plugin (App › Plugins)."
+  },
+  "installedN": "Installed · {{n}}",
+  "updatesN": "Updates · {{n}}"
+}

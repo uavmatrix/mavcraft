@@ -1,0 +1,201 @@
+/*
+ * MavCraft plugin SDK, host API 1. MIT licence, so plugins under any licence can ship it.
+ *
+ * A UI plugin runs in a sandboxed frame with no access to MavCraft, the
+ * network or the computer. Everything goes through this small client, which
+ * talks to MavCraft's broker with postMessage. The broker checks each call
+ * against the permissions in plugin.toml.
+ *
+ * MavCraft serves this file to every plugin at "_sdk/mavcraft.js" (and the
+ * look at "_sdk/mavcraft.css"), so a plugin page only needs:
+ *
+ *   <link rel="stylesheet" href="_sdk/mavcraft.css">
+ *   <script src="_sdk/mavcraft.js"></script>
+ *   <script src="main.js"></script>
+ */
+(function () {
+  "use strict";
+  var API = 1;
+  var seq = 0;
+  var pending = {};
+  var listeners = {};
+  var subs = {};
+  var info = null;
+  var readyResolve;
+  var ready = new Promise(function (r) {
+    readyResolve = r;
+  });
+
+  function call(name, args) {
+    return new Promise(function (resolve, reject) {
+      var id = ++seq;
+      pending[id] = { resolve: resolve, reject: reject };
+      window.parent.postMessage({ mcp: API, id: id, call: name, args: args === undefined ? null : args }, "*");
+      setTimeout(function () {
+        if (pending[id]) {
+          delete pending[id];
+          reject(new Error(name + ": MavCraft didn't answer"));
+        }
+      }, 30000);
+    });
+  }
+
+  function emit(ev, data) {
+    (listeners[ev] || []).slice().forEach(function (cb) {
+      try {
+        cb(data);
+      } catch (e) {
+        console.error(e);
+      }
+    });
+  }
+
+  function applyLook(look) {
+    if (!look) return;
+    var root = document.documentElement;
+    Object.keys(look.vars || {}).forEach(function (k) {
+      root.style.setProperty(k, look.vars[k]);
+    });
+    root.dataset.theme = look.theme;
+  }
+
+  window.addEventListener("message", function (e) {
+    if (e.source !== window.parent) return;
+    var m = e.data;
+    if (!m || m.mcp !== API) return;
+    if (m.re) {
+      var p = pending[m.re];
+      if (!p) return;
+      delete pending[m.re];
+      if (m.ok) p.resolve(m.value);
+      else p.reject(new Error(m.error || "refused"));
+      return;
+    }
+    if (m.ev === "telemetry") {
+      Object.keys(subs).forEach(function (k) {
+        subs[k](m.data);
+      });
+      return;
+    }
+    if (m.ev === "look") {
+      applyLook(m.data);
+      if (info) info.look = m.data;
+    }
+    if (m.ev === "lang" && info) info.lang = m.data;
+    if (m.ev === "config" && info && info.gadget) info.gadget.config = m.data;
+    emit(m.ev, m.data);
+  });
+
+  var subN = 0;
+  var mavcraft = {
+    api: API,
+    /** Resolves with { api, plugin: {id, name, version}, gadget: {id, instance, config} | null, lang, look, units }. */
+    ready: ready,
+    /** The same object as `ready` gives, once it has resolved (else null). */
+    get info() {
+      return info;
+    },
+    /** Listen to "look" (theme changed), "lang" (language changed), "config" (gadget settings changed). */
+    on: function (ev, cb) {
+      (listeners[ev] = listeners[ev] || []).push(cb);
+      return function () {
+        listeners[ev] = (listeners[ev] || []).filter(function (x) {
+          return x !== cb;
+        });
+      };
+    },
+    telemetry: {
+      /**
+       * Get the active vehicle's values, at most 4 times a second, only while
+       * the plugin is shown. `fields`: see docs/plugins.md (lat, lon, alt_rel,
+       * armed, mode, groundspeed, battery_remaining ...). Needs telemetry.read.
+       * `cb` gets { vehicle: {sysid, name, class, firmware, sim} | null, values: {...} }.
+       */
+      subscribe: function (fields, cb) {
+        var k = String(++subN);
+        subs[k] = cb;
+        call("telemetry.subscribe", { key: k, fields: fields }).catch(function (e) {
+          delete subs[k];
+          console.error(e);
+        });
+        return function () {
+          delete subs[k];
+          call("telemetry.unsubscribe", { key: k }).catch(function () {});
+        };
+      },
+    },
+    /** The connected vehicles (name, class, firmware, armed, sim, position). Needs telemetry.read. */
+    vehicles: function () {
+      return call("vehicles");
+    },
+    net: {
+      /**
+       * GET an https URL on a domain plugin.toml lists under [net]. MavCraft
+       * makes the request, so there is no CORS. Needs net.
+       * Resolves with { status, contentType, text(), json() }.
+       */
+      fetch: function (url) {
+        return call("net.fetch", { url: String(url) }).then(function (r) {
+          return {
+            status: r.status,
+            ok: r.status >= 200 && r.status < 300,
+            contentType: r.contentType,
+            text: function () {
+              return Promise.resolve(r.body);
+            },
+            json: function () {
+              return Promise.resolve(JSON.parse(r.body));
+            },
+          };
+        });
+      },
+    },
+    storage: {
+      /** The plugin's saved object ({} at first). Needs storage. */
+      get: function () {
+        return call("storage.get");
+      },
+      /** Save an object (JSON, up to 256 KB). Needs storage. */
+      set: function (value) {
+        return call("storage.set", { value: value });
+      },
+    },
+    /** A short pop-up in MavCraft, named after the plugin. level: info | ok | warn | error. Needs notify. */
+    notify: function (text, level) {
+      return call("notify", { text: String(text), level: level || "info" });
+    },
+    gadget: {
+      /** This gadget's own settings (saved with the layout). Needs gadget. */
+      config: function () {
+        return call("gadget.config");
+      },
+      setConfig: function (value) {
+        return call("gadget.setConfig", { value: value });
+      },
+    },
+    /**
+     * Pick the plugin's own string for MavCraft's language. `table` is
+     * { en: {...}, nb: {...} }; English is the fallback. {name} placeholders
+     * are filled from `vars`.
+     */
+    t: function (table, key, vars) {
+      var lang = (info && info.lang) || "en";
+      var s = (table[lang] && table[lang][key]) || (table[lang.split("-")[0]] && table[lang.split("-")[0]][key]) || (table.en && table.en[key]) || key;
+      return String(s).replace(/\{(\w+)\}/g, function (_, n) {
+        return vars && vars[n] !== undefined ? vars[n] : "{" + n + "}";
+      });
+    },
+  };
+
+  window.mavcraft = mavcraft;
+  call("hello", { api: API }).then(
+    function (v) {
+      info = v;
+      applyLook(v.look);
+      readyResolve(v);
+    },
+    function (e) {
+      console.error("MavCraft plugin host:", e);
+    }
+  );
+})();

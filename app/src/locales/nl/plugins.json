@@ -1,0 +1,167 @@
+{
+  "title": "Plug-ins",
+  "search": "Plug-ins zoeken",
+  "byUavmatrix": "Door UAVmatrix",
+  "community": "Community",
+  "categories": "Categorieën",
+  "cat": {
+    "maps": "Kaarten",
+    "planning": "Planning",
+    "hardware": "Hardware",
+    "marine": "Maritiem",
+    "weather": "Weer",
+    "video": "Video",
+    "tools": "Hulpmiddelen",
+    "themes": "Thema's",
+    "ai": "AI",
+    "other": "Overig"
+  },
+  "chip": {
+    "all": "Alle",
+    "packs": "Pakketten",
+    "reviewed": "Beoordeeld",
+    "updates": "Updates",
+    "fits": "Werkt met deze drone"
+  },
+  "official": "officieel",
+  "reviewed": "beoordeeld",
+  "unverified": "Niet geverifieerd",
+  "unverifiedText": "Geladen uit een map op deze computer, niet uit het plug-inregister. Hij werkt alleen met simulators, de demo of een replay, tenzij je niet-geverifieerde plug-ins op echte drones toestaat onder App › Plug-ins.",
+  "builtIn": "ingebouwd",
+  "broken": "kan niet worden gelezen",
+  "flies": "Vliegt de drone",
+  "fliesNote": "Hij kan vluchtcommando's sturen. Elk commando gaat door de commandopoort en supervisor van {{appName}}, en jij kiest per drone wat hij mag.",
+  "blocked": "Geblokkeerd",
+  "blockedText": "Het register heeft deze plug-in geblokkeerd. Hij staat uit en kan niet opnieuw worden ingeschakeld.",
+  "on": "Aan",
+  "offShort": "Uit",
+  "updateTo": "Bijwerken naar {{v}}",
+  "update": "Bijwerken",
+  "updateArmed": "Updates wachten tot alle drones ontwapend zijn.",
+  "install": {
+    "title": "{{name}} installeren?",
+    "updateTitle": "{{name}} bijwerken?",
+    "button": "Installeren",
+    "able": "Hij kan",
+    "nothing": "Niets anders dan zijn eigen inhoud tonen.",
+    "cant": "Hij kan geen vluchtcommando's sturen of parameters schrijven.",
+    "communityTitle": "Community-plug-in.",
+    "communityText": "Hij is gemaakt door een andere gebruiker, niet door UAVmatrix. UAVmatrix heeft hem niet volledig getest en kan niet garanderen dat hij veilig met jouw drone werkt. Test hem eerst in de simulator.",
+    "riskTick": "Ik begrijp de risico's en gebruik deze plug-in op eigen verantwoordelijkheid.",
+    "fliesText": "Deze plug-in kan je drones laten vliegen. De commando's gaan door de commandopoort en supervisor van {{appName}}, en er vliegt niets tot je het voor een drone toestaat. Je kunt hem op elk moment stoppen.",
+    "flyTick": "Ik begrijp dat deze plug-in vluchtcommando's kan sturen naar de drones waarvoor ik het toesta.",
+    "offAnytime": "Je kunt hem altijd uitzetten onder App › Plug-ins."
+  },
+  "installing": "Installeren…",
+  "turnOn": "Aanzetten",
+  "turnOff": "Uitzetten",
+  "turnedOn": "{{name}} staat aan.",
+  "turnedOff": "{{name}} staat uit.",
+  "remove": "Verwijderen",
+  "rollback": "Terugzetten naar {{v}}",
+  "source": "Bron",
+  "permissions": "Rechten",
+  "permissionsDetails": "Details en rechten",
+  "newPerm": "nieuw",
+  "adds": "Voegt gadgets toe",
+  "perm": {
+    "telemetry_read": {
+      "title": "Telemetrie lezen",
+      "what": "positie, hoogte, snelheid, accu en modus van je drones"
+    },
+    "gadget": {
+      "title": "Gadgets toevoegen",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Berichten tonen",
+      "what": "korte pop-ups met zijn naam"
+    },
+    "storage": {
+      "title": "Eigen instellingen bewaren",
+      "what": "een kleine opslag op deze computer"
+    },
+    "net": {
+      "title": "Het internet bereiken",
+      "what": "alleen {{list}}"
+    },
+    "local_server": {
+      "title": "Luisteren op deze computer",
+      "what": "alleen voor programma's op deze computer (127.0.0.1), met een geheim token"
+    },
+    "flight_command": {
+      "title": "De drone vliegen",
+      "what": "modi, opstijgen, naar, missies, terugkeren en landen, via de commandopoort, alleen op drones die je toestaat"
+    }
+  },
+  "info": {
+    "version": "Versie",
+    "needs": "heeft {{req}} nodig",
+    "kind": "Soort",
+    "licence": "Licentie",
+    "worksWith": "Werkt met",
+    "any": "Elke drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgets en pagina's in een sandbox",
+    "pack": "Alleen data, er draait niets",
+    "native": "Ingebouwd in {{appName}}"
+  },
+  "veh": {
+    "copter": "Multicopter",
+    "plane": "Vliegtuig",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Boot",
+    "sub": "Onderwaterdrone",
+    "tracker": "Antennetracker",
+    "other": "Overig"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Lijst van {{time}}",
+  "listError": "Plug-inlijst niet geladen: {{error}}",
+  "refresh": "Register opnieuw controleren",
+  "noCommunity": "Nog geen community-plug-ins. Iedereen kan er een toevoegen met een pull request naar het plug-inregister.",
+  "nothingFound": "Geen plug-ins gevonden.",
+  "pickOne": "Kies een plug-in om te zien wat hij doet.",
+  "devHint": "Ben je een plug-in aan het maken? Laad hem vanuit de map om hem met een simulator te proberen.",
+  "loadFolder": "Laden uit map…",
+  "safeStart": "Veilige start: {{appName}} is gestart met --no-plugins, dus alle plug-ins staan uit.",
+  "allOff": "Alle plug-ins uit",
+  "allOffHelp": "Stopt alle plug-ins tegelijk, inclusief Agent MCP. Hun gadgets behouden hun plek.",
+  "allOffBanner": "Alle plug-ins staan uit (App › Plug-ins).",
+  "allowUnverified": "Niet-geverifieerde plug-ins op echte drones",
+  "allowUnverifiedHelp": "Uit: plug-ins die uit een map zijn geladen, werken alleen met simulators, de demo of een replay.",
+  "noneInstalled": "Geen plug-ins geïnstalleerd.",
+  "openPage": "Plug-ins openen",
+  "menu": "Plug-inmenu",
+  "failed": "Plug-in: {{error}}",
+  "gadget": {
+    "aria": "Plug-ingadget",
+    "from": "Van de plug-in {{name}}",
+    "addHint": "Van de plug-in {{name}}",
+    "menu": "Plug-ingadget",
+    "reload": "Opnieuw laden",
+    "remove": "Gadget verwijderen",
+    "missing": "Deze plug-in is niet geïnstalleerd.",
+    "off": "Plug-in uit",
+    "safe": "Veilige start: plug-ins staan uit",
+    "left": "Deze plug-in verliet zijn pagina en is daarom gestopt.",
+    "unverified": "Niet-geverifieerde plug-in: alleen met simulators, de demo of een replay.",
+    "blocked": "Deze plug-in is door het register geblokkeerd."
+  },
+  "mcp": {
+    "needPlugin": "Agentbesturing komt van de plug-in Agent MCP. Installeer hem via Plug-ins zodat AI-agents op deze computer simulators via de commandopoort kunnen laten vliegen.",
+    "getPlugin": "Agent MCP-plug-in ophalen",
+    "fromPlugin": "Van de plug-in Agent MCP (App › Plug-ins)."
+  },
+  "installedN": "Geïnstalleerd · {{n}}",
+  "updatesN": "Updates · {{n}}"
+}

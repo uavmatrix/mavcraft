@@ -48,6 +48,7 @@ mod missions;
 mod msp;
 mod notch;
 mod open_files;
+mod plugins;
 mod review;
 mod rtk;
 mod share;
@@ -2367,6 +2368,10 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("mvxtile", |ctx, req, responder| {
             maps::protocol(ctx.app_handle(), req, responder)
         })
+        // Each UI plugin's files, for its sandboxed frame (plugins.rs).
+        .register_asynchronous_uri_scheme_protocol("mcplugin", |_ctx, req, responder| {
+            plugins::protocol(req, responder)
+        })
         .setup(|app| {
             // First: the app log and crash reports, so nothing after this is lost.
             diag::init(app.handle());
@@ -2386,6 +2391,7 @@ pub fn run() {
                 agent::on_core(&e);
                 let _ = emitter.emit("core", e);
             }));
+            plugins::init(app.handle());
             agent::init(app.handle(), gcs.clone());
             let telemetry_channel: TelemetryChannels = Default::default();
             let fleet_channel: FleetChannels = Default::default();
@@ -2913,6 +2919,17 @@ pub fn run() {
             agent::agent_approve,
             agent::agent_abort,
             agent::agent_set_names,
+            plugins::plugins_state,
+            plugins::plugins_index,
+            plugins::plugins_install,
+            plugins::plugins_set_enabled,
+            plugins::plugins_all_off,
+            plugins::plugins_allow_unverified,
+            plugins::plugins_remove,
+            plugins::plugins_rollback,
+            plugins::plugins_sideload,
+            plugins::plugin_fetch,
+            plugins::plugin_storage,
             ai_logs::ai_log_digest,
             ai_logs::ai_log_query,
             map3d::map3d_key_get,

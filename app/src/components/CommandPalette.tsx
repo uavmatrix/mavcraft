@@ -822,7 +822,7 @@ function buildItems(
   const out: PaletteItem[] = [];
   const go = (view: View) => () => void goView(view);
   const drawer = (d: DrawerId) => () => s.showDrawer(d);
-  (["fly", "plan", "setup", "params", "tools"] as View[]).forEach((v) => out.push({ id: `view.${v}`, group: "views", label: t(`nav.${v}`), keywords: "go view page", run: go(v) }));
+  (["fly", "plan", "setup", "params", "tools", "plugins"] as View[]).forEach((v) => out.push({ id: `view.${v}`, group: "views", label: t(`nav.${v}`), keywords: "go view page", run: go(v) }));
 
   // Settings: each drawer, and each setting in it (opens the drawer at that row).
   (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "sim", "map", "status", "share", "assistant", "logs", "app", "help"] as DrawerId[]).forEach((d) =>

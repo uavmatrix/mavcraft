@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { mavCatalog, watchMavKeys } from "../lib/mavFields";
@@ -36,6 +36,8 @@ import { DIVE_SIZE, DiveCard, type DiveMenuAt } from "./DiveCard";
 import { BATTERY_SIZE } from "../lib/battery";
 import { BatteryGadget, type BatteryMenuAt } from "./BatteryPanel";
 import { WEATHER_SIZE, WeatherGadget, type WeatherMenuAt } from "./WeatherBrief";
+import { PluginGadget, type PluginMenuAt } from "./PluginGadget";
+import { gadgetName, pluginGadgets, pluginName, usePlugins } from "../lib/plugins";
 import { FLIGHT_ROW_H, FlightGadget, useFlightTallest } from "./FlightGadget";
 import { TitleAbove } from "./GroupTitle";
 import { GROUPS, entriesFor, useFlightBar } from "../lib/flightBar";
@@ -51,7 +53,7 @@ import { GAUGE_PRESETS, INST_SIZE, isInst, type InstKind } from "../lib/instrume
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
 /** A value's own colour: none when fine, so Appearance can colour it (Accent colour). */
 const valueColor = (lv: Level) => (lv === "ok" ? "" : COLORS[lv]);
-const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h], flight: [420, FLIGHT_ROW_H], weather: [WEATHER_SIZE.w, WEATHER_SIZE.h], attitude: [INST_SIZE.attitude, INST_SIZE.attitude], gauge: [INST_SIZE.gauge, INST_SIZE.gauge], compass: [INST_SIZE.compass, INST_SIZE.compass], turn: [INST_SIZE.turn, INST_SIZE.turn], clock: [INST_SIZE.clock, INST_SIZE.clock] };
+const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h], flight: [420, FLIGHT_ROW_H], weather: [WEATHER_SIZE.w, WEATHER_SIZE.h], attitude: [INST_SIZE.attitude, INST_SIZE.attitude], gauge: [INST_SIZE.gauge, INST_SIZE.gauge], compass: [INST_SIZE.compass, INST_SIZE.compass], turn: [INST_SIZE.turn, INST_SIZE.turn], clock: [INST_SIZE.clock, INST_SIZE.clock], plugin: [240, 140] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
   { kind: "dial", field: "airspeed" },
@@ -93,7 +95,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
       }
     }
   }
-  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: SURFACE, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" || kind === "flight" || kind === "weather" || (isInst(kind) && kind !== "gauge") ? {} : rawRange(kind, fieldKey, sample)), ...extra };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: SURFACE, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" || kind === "flight" || kind === "weather" || kind === "plugin" || (isInst(kind) && kind !== "gauge") ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
   // Asked for from a group's "Add a new gadget": it goes straight in.
   const into = takeJoinNext();
@@ -145,6 +147,11 @@ export function addWeatherGadget() {
     return;
   }
   addGadget("weather", "");
+}
+
+/** A gadget from a plugin ("<plugin id>/<gadget id>"), at the size its manifest asks for. */
+export function addPluginGadget(key: string, size: { w: number; h: number }, name: string) {
+  addGadget("plugin", name, NaN, { plugin: key, w: size.w, h: size.h + 24 });
 }
 
 /** A round instrument: attitude, compass, turn coordinator, clock, or a gauge (from a preset, or a dial for any value). */
@@ -422,6 +429,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   const [diveMenu, setDiveMenu] = useState<DiveMenuAt | null>(null);
   const [batteryMenu, setBatteryMenu] = useState<BatteryMenuAt | null>(null);
   const [weatherMenu, setWeatherMenu] = useState<WeatherMenuAt | null>(null);
+  const [pluginMenu, setPluginMenu] = useState<PluginMenuAt | null>(null);
   const [flightMenu, setFlightMenu] = useState<{ x: number; y: number } | null>(null);
   const [instMenu, setInstMenu] = useState<InstMenuAt | null>(null);
   const [flightNaming, setFlightNaming] = useState(false);
@@ -440,6 +448,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   const isBattery = g.kind === "battery";
   const isFlight = g.kind === "flight";
   const isWeather = g.kind === "weather";
+  const isPlugin = g.kind === "plugin";
   const isInstr = isInst(g.kind);
   // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
   // In a group the group's box is the one that floats.
@@ -477,7 +486,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     },
     setCols: (c) => updateGadget(g.id, withFields(g, g.fields ?? [], c)),
   };
-  const menuAt = (at: { x: number; y: number }) => (isInstr ? setInstMenu(at) : isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : isPayload ? setPayloadMenu(at) : isRadar ? setRadarMenu(at) : isBattery ? setBatteryMenu(at) : isWeather ? setWeatherMenu(at) : isDive ? setDiveMenu(at) : isFlight ? setFlightMenu(at) : setMenu(at));
+  const menuAt = (at: { x: number; y: number }) => (isInstr ? setInstMenu(at) : isPanel ? setPanelMenu(at) : isQuick ? setQuickMenu(at) : isPayload ? setPayloadMenu(at) : isRadar ? setRadarMenu(at) : isBattery ? setBatteryMenu(at) : isWeather ? setWeatherMenu(at) : isPlugin ? setPluginMenu(at) : isDive ? setDiveMenu(at) : isFlight ? setFlightMenu(at) : setMenu(at));
   const openMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -491,7 +500,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       const a = box.current!.getBoundingClientRect();
       menuAt({ x: a.left + 8, y: a.top + 8 });
     } else if (e.key === "Delete") removeGadget(g.id);
-    else if (e.key === "Enter" && !isPayload && !isRadar && !isBattery && !isDive && !isWeather) setEditing(true);
+    else if (e.key === "Enter" && !isPayload && !isRadar && !isBattery && !isDive && !isWeather && !isPlugin) setEditing(true);
     else if (e.key === "Escape" && isFlight && editing) setEditing(false);
     else return;
     e.preventDefault();
@@ -522,9 +531,9 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
           y: Math.max(0, Math.min(parent.clientHeight - s0.h, s0.y + dy)),
         };
       } else {
-        const w = Math.max(isPayload || isDive ? 260 : isRadar ? 160 : isInstr ? 100 : isBattery || isWeather ? 200 : 90, s0.w + dx);
+        const w = Math.max(isPayload || isDive ? 260 : isRadar ? 160 : isInstr ? 100 : isBattery || isWeather ? 200 : isPlugin ? 120 : 90, s0.w + dx);
         // The payload panel's height follows what it shows; the Dive card's needs its room.
-        const h = square ? w : isRadar ? radarH(w) : isPayload ? s0.h : isDive ? Math.max(DIVE_SIZE.h, s0.h + dy) : Math.max(isBattery || isWeather ? 120 : 52, s0.h + dy);
+        const h = square ? w : isRadar ? radarH(w) : isPayload ? s0.h : isDive ? Math.max(DIVE_SIZE.h, s0.h + dy) : Math.max(isBattery || isWeather ? 120 : isPlugin ? 60 : 52, s0.h + dy);
         cur = { ...s0, w, h };
       }
       setLive2(cur);
@@ -623,7 +632,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       ref={box}
       data-gadget-id={g.id}
       tabIndex={0}
-      aria-label={isInstr ? t(`instruments.kind.${g.kind}`) : isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : isWeather ? t("weather.gadgetTitle") : isDive ? t("sub.dive") : isFlight ? t("flightStrip.label") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
+      aria-label={isInstr ? t(`instruments.kind.${g.kind}`) : isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : isWeather ? t("weather.gadgetTitle") : isPlugin ? t("plugins.gadget.aria") : isDive ? t("sub.dive") : isFlight ? t("flightStrip.label") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
       className={`group ${group ? "relative shrink-0" : "absolute"} z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl ${hot ? "ring-2 ring-fg/50" : ""}`}
       style={group ? { width: r.w, height: r.h, ...(shift ? { transform: `translate(${shift.x}px, ${shift.y}px)`, zIndex: 700, pointerEvents: "none" } : {}) } : { left: r.x, top: r.y, width: r.w, height: r.h }}
@@ -649,6 +658,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
         {isRadar && <ProximityRadar g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={radarMenu} setMenu={setRadarMenu} returnFocus={() => box.current?.focus()} />}
         {isDive && <DiveCard g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove }} menu={diveMenu} setMenu={setDiveMenu} returnFocus={() => box.current?.focus()} />}
         {isWeather && <WeatherGadget g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={weatherMenu} setMenu={setWeatherMenu} returnFocus={() => box.current?.focus()} />}
+        {isPlugin && <PluginGadget g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={pluginMenu} setMenu={setPluginMenu} returnFocus={() => box.current?.focus()} />}
         {isBattery && <BatteryGadget g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={batteryMenu} setMenu={setBatteryMenu} returnFocus={() => box.current?.focus()} />}
         {isFlight && (
           <FlightGadget
@@ -692,7 +702,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
         <button
           className="hover:text-fg"
           onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : isPayload ? setPayloadMenu({ x: e.clientX, y: e.clientY + 8 }) : isRadar ? setRadarMenu({ x: e.clientX, y: e.clientY + 8 }) : isBattery ? setBatteryMenu({ x: e.clientX, y: e.clientY + 8 }) : isWeather ? setWeatherMenu({ x: e.clientX, y: e.clientY + 8 }) : isDive ? setDiveMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
+          onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : isPayload ? setPayloadMenu({ x: e.clientX, y: e.clientY + 8 }) : isRadar ? setRadarMenu({ x: e.clientX, y: e.clientY + 8 }) : isBattery ? setBatteryMenu({ x: e.clientX, y: e.clientY + 8 }) : isWeather ? setWeatherMenu({ x: e.clientX, y: e.clientY + 8 }) : isPlugin ? setPluginMenu({ x: e.clientX, y: e.clientY + 8 }) : isDive ? setDiveMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
           title={group ? t("gadgetGroup.gadgetSettings") : t("gadget.settings")}
         >
           <Settings2 size={11} />
@@ -723,7 +733,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
           }}
         />
       )}
-      {editing && !isInstr && !isPanel && !isQuick && !isPayload && !isRadar && !isBattery && !isDive && !isFlight && !isWeather && (
+      {editing && !isInstr && !isPanel && !isQuick && !isPayload && !isRadar && !isBattery && !isDive && !isFlight && !isWeather && !isPlugin && (
         <GadgetSettings
           g={g}
           anchor={box}
@@ -1603,6 +1613,7 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
               <span className="block text-[10.5px] text-dim truncate">{t("weather.addHint")}</span>
             </span>
           </button>
+          <PluginGadgetList onDone={() => setOpen(false)} />
           <InstrumentList onDone={() => setOpen(false)} />
           {isSubNow && (
             <button
@@ -1666,5 +1677,34 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Gadgets from installed, running plugins, in the Add gadget list with the plugin mark. */
+function PluginGadgetList({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
+  usePlugins((s) => s.state);
+  const list = pluginGadgets();
+  if (!list.length) return null;
+  return (
+    <>
+      {list.map(({ plugin, gadget, key }) => (
+        <button
+          key={key}
+          className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+          data-testid={`add-plugin-gadget-${key}`}
+          onClick={() => {
+            addPluginGadget(key, { w: gadget.width, h: gadget.height }, gadgetName(plugin, gadget));
+            onDone();
+          }}
+        >
+          <Plug size={14} className="text-primary shrink-0" />
+          <span className="min-w-0 leading-tight">
+            <span className="block">{gadgetName(plugin, gadget)}</span>
+            <span className="block text-[10.5px] text-dim truncate">{t("plugins.gadget.addHint", { name: pluginName(plugin) })}</span>
+          </span>
+        </button>
+      ))}
+    </>
   );
 }

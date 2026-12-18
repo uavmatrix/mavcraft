@@ -14,12 +14,18 @@ Write clean-room code. Don't copy code from Mission Planner, QGroundControl or o
 | `crates/mavcraft-firmware` | Firmware manifests and images (.apj, .px4), flashing over USB bootloaders; ArduPilot and PX4 SITL downloads and launching for the Simulator drawer (`sitl.rs`, `px4_sitl.rs`; PX4 on Windows runs in WSL through the `mavcraft-px4-sitl` runner). |
 | `crates/mavcraft-joystick` | Joystick input (gilrs; on Windows XInput and raw HID, which need no focus), profiles, RC override and MANUAL_CONTROL. Needs `libudev-dev` on Linux. |
 | `crates/mavcraft-tiles` | Map tile cache, offline sets and elevation (SQLite). |
+| `crates/mavcraft-agent` | Agent control: typed intents, the command gate, supervisor and audit log. |
+| `crates/mavcraft-plugins` | Plugins: `plugin.toml` manifests and permissions, the signed registry index, `.mcplugin` packages, what is installed; the `mavcraft-plugin` CLI (check, pack, sign). |
+| `plugins/` | Our own plugins. `plugins/mcp` is the Agent MCP plugin (MCP server over HTTP and stdio). |
+| `packages/plugin-sdk` | The SDK every UI plugin gets at `_sdk/mavcraft.js` (MIT). See `docs/plugins.md`. |
 | `app/src-tauri` | Tauri shell and commands. Crate `mavcraft`, lib `mavcraft_lib`. |
 | `app/src` | UI: `views/` (Fly, Plan, Setup, Params, Tools), `components/` (drawers, HUD, map layers), `lib/` (state and logic, with tests). |
 | `scripts/` | Branding, licence check and third-party notices, OG image, Store update upload. |
 | `branding.toml` | The only place the display name lives. |
 
 MAVLink and vehicle logic belong in `mavcraft-core`. Keep Tauri commands thin and UI components free of protocol logic.
+
+Plugins: a UI plugin runs in an `<iframe sandbox="allow-scripts">` from the `mcplugin://` scheme (`app/src-tauri/src/plugins.rs`, strict CSP) and reaches MavCraft only through the broker in `app/src/lib/pluginHost.ts`, which checks every call against the permissions the pilot agreed to. Never give plugin code the Tauri API or a same-origin frame. Flight commands from a plugin go through `mavcraft-agent`'s gate, never straight to the vehicle. Community plugins and the registry live in the public `uavmatrix/mavcraft-plugins` repo.
 
 ## Build and check
 
@@ -39,8 +45,8 @@ Before pushing, run what CI runs (`.github/workflows/ci.yml`):
 
 ```sh
 cargo fmt --all --check
-cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p mavcraft-agent -p mavcraft-mcp --all-targets -- -D warnings
-cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p mavcraft-agent -p mavcraft-mcp
+cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p mavcraft-agent -p mavcraft-mcp -p mavcraft-plugins --all-targets -- -D warnings
+cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p mavcraft-agent -p mavcraft-mcp -p mavcraft-plugins
 mkdir -p app/dist && cargo clippy -p mavcraft -- -D warnings
 node scripts/third-party-notices.mjs --check
 cd app && npm run branding && npm run typecheck && npm test

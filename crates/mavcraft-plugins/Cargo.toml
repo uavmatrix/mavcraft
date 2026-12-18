@@ -1,0 +1,22 @@
+[package]
+name = "mavcraft-plugins"
+description = "MavCraft's plugin host: plugin.toml manifests, permissions, the signed registry index, packages and the installed-plugin store. No UI code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+log.workspace = true
+toml = "1"
+semver = "1"
+sha2 = "0.10"
+base64 = "0.22"
+ed25519-dalek = "3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+

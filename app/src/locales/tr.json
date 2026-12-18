@@ -834,7 +834,8 @@
     "plan": "Planla",
     "setup": "Kurulum",
     "params": "Parametreler",
-    "tools": "Araçlar"
+    "tools": "Araçlar",
+    "plugins": "Eklentiler"
   },
   "palette": {
     "title": "Komut paleti",

@@ -207,7 +207,8 @@ pub async fn agent_configure(settings: AgentSettings) -> CmdResult<AgentStatus> 
         limits: settings.limits.clamped(),
     });
     *h.error.lock().unwrap() = None;
-    let want = settings.enabled && cfg!(desktop);
+    // The server runs only while the Agent MCP plugin is installed and on.
+    let want = settings.enabled && cfg!(desktop) && crate::plugins::runs(crate::plugins::MCP_ID);
     let current = h.server.lock().unwrap().as_ref().map(|s| s.port());
     match (want, current) {
         (false, _) => stop_server(h),
@@ -238,6 +239,16 @@ pub async fn agent_configure(settings: AgentSettings) -> CmdResult<AgentStatus> 
         }
     }
     Ok(status_of(h))
+}
+
+/// The Agent MCP plugin was switched off, removed, blocked or "All plugins
+/// off" was pressed: stop the server and every job (their vehicles hold).
+pub fn plugin_stopped() {
+    let Some(h) = HOST.get() else { return };
+    stop_server(h);
+    for id in h.agent.running_jobs() {
+        h.agent.abort(id, "the Agent MCP plugin was turned off");
+    }
 }
 
 #[tauri::command]

@@ -1,0 +1,845 @@
+//! Plugins: the Tauri side of `mavcraft-plugins`.
+//!
+//! - Commands the Plugins page and the App drawer use: the installed list,
+//!   the registry's signed list, install, update, roll back, remove, on/off,
+//!   "All plugins off" and loading a developer's folder.
+//! - The `mcplugin` scheme, which serves each running UI plugin's files (and
+//!   the SDK) to its sandboxed frame with a strict content security policy.
+//!   The frame has an opaque origin and no Tauri access; it can only
+//!   postMessage the UI's broker (`app/src/lib/pluginHost.ts`).
+//! - The two things the broker asks of Rust for a plugin: an https GET to a
+//!   domain the plugin's manifest lists, and its small settings store.
+//!
+//! `mavcraft --no-plugins` is safe start: nothing third-party runs, and the
+//! built-in plugins (the agent MCP) stay off.
+
+use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use mavcraft_plugins::manifest::{safe_rel_path, Manifest};
+use mavcraft_plugins::registry::{self, Entry, Index};
+use mavcraft_plugins::store::{Installed, Source, Store};
+use mavcraft_plugins::{Kind, Permission};
+use serde::Serialize;
+use tauri::http::{Request, Response, StatusCode};
+use tauri::{AppHandle, Manager};
+
+use crate::{io_err, CmdResult};
+
+/// The agent MCP, our first plugin (`plugins/mcp`).
+pub const MCP_ID: &str = "com.uavmatrix.agent-mcp";
+
+const MCP_MANIFEST: &str = include_str!("../../../plugins/mcp/plugin.toml");
+const SDK_JS: &str = include_str!("../../../packages/plugin-sdk/mavcraft.js");
+const SDK_CSS: &str = include_str!("../../../packages/plugin-sdk/mavcraft.css");
+
+/// How long the registry list is reused before asking again (the Plugins
+/// page asks with `force` when it opens).
+const INDEX_TTL: Duration = Duration::from_secs(3600);
+const MAX_FETCH_BYTES: u64 = 2 << 20;
+const MAX_STORAGE_BYTES: usize = 256 << 10;
+
+/// Plugins built into MavCraft.
+pub fn builtins() -> Vec<Manifest> {
+    vec![Manifest::parse(MCP_MANIFEST).expect("plugins/mcp/plugin.toml is valid")]
+}
+
+struct CachedIndex {
+    index: Index,
+    at: Instant,
+    fetched_unix: u64,
+    error: Option<String>,
+}
+
+struct Host {
+    store: Mutex<Store>,
+    index: Mutex<Option<CachedIndex>>,
+    safe: bool,
+    version: String,
+    agent: String,
+    data_dir: PathBuf,
+    app: AppHandle,
+}
+
+static HOST: OnceLock<Host> = OnceLock::new();
+
+/// Whether MavCraft was started with `--no-plugins`.
+pub fn safe_start() -> bool {
+    std::env::args().any(|a| a == "--no-plugins")
+}
+
+pub fn init(app: &AppHandle) {
+    let Ok(dir) = app.path().app_data_dir() else {
+        log::warn!("plugins: no app data folder");
+        return;
+    };
+    let root = dir.join("plugins");
+    let safe = safe_start();
+    if safe {
+        log::info!("plugins: safe start (--no-plugins), every plugin is off");
+    }
+    let version = app.package_info().version.to_string();
+    // The last verified list, so its block list holds from the first moment,
+    // before (and without) the network. Marked stale: fetched again at once.
+    let keys = keys();
+    let key_refs: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let cached = cached_index(&root, &key_refs).map(|(index, fetched_unix)| CachedIndex {
+        index,
+        at: Instant::now()
+            .checked_sub(INDEX_TTL * 2)
+            .unwrap_or_else(Instant::now),
+        fetched_unix,
+        error: Some("not fetched yet".into()),
+    });
+    let _ = HOST.set(Host {
+        store: Mutex::new(Store::open(&root)),
+        index: Mutex::new(cached),
+        safe,
+        version,
+        agent: crate::app_agent(app),
+        data_dir: root.join("data"),
+        app: app.clone(),
+    });
+}
+
+fn host() -> CmdResult<&'static Host> {
+    HOST.get().ok_or_else(|| io_err("plugins are not ready"))
+}
+
+/// Whether a plugin may run now: installed, on, not "All plugins off", not
+/// safe start, and not on the registry's block list.
+pub fn runs(id: &str) -> bool {
+    let Some(h) = HOST.get() else { return false };
+    if h.safe || !h.store.lock().unwrap().runs(id) {
+        return false;
+    }
+    !h.index
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|c| c.index.is_blocked(id))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstalledView {
+    #[serde(flatten)]
+    pub installed: Installed,
+    pub manifest: Option<Manifest>,
+    /// Why its manifest can't be read (a broken sideload folder).
+    pub problem: Option<String>,
+    pub runs: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginsState {
+    pub safe: bool,
+    pub all_off: bool,
+    pub allow_unverified: bool,
+    pub api: u32,
+    pub version: String,
+    pub installed: Vec<InstalledView>,
+    pub builtins: Vec<Manifest>,
+}
+
+fn state_of(h: &Host) -> PluginsState {
+    let builtins = builtins();
+    let installed: Vec<InstalledView> = {
+        let st = h.store.lock().unwrap();
+        st.state
+            .plugins
+            .values()
+            .cloned()
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|p| {
+                let (manifest, problem) = match p.source {
+                    Source::Builtin => (builtins.iter().find(|b| b.id == p.id).cloned(), None),
+                    _ => match st.manifest_of(&p.id) {
+                        Ok(m) => (Some(m), None),
+                        Err(e) => (None, Some(e.to_string())),
+                    },
+                };
+                InstalledView {
+                    installed: p,
+                    manifest,
+                    problem,
+                    runs: false,
+                }
+            })
+            .collect()
+    };
+    let installed = installed
+        .into_iter()
+        .map(|mut v| {
+            v.runs = v.manifest.is_some() && runs(&v.installed.id);
+            v
+        })
+        .collect();
+    let st = h.store.lock().unwrap();
+    PluginsState {
+        safe: h.safe,
+        all_off: st.state.all_off,
+        allow_unverified: st.state.allow_unverified,
+        api: mavcraft_plugins::API,
+        version: h.version.clone(),
+        installed,
+        builtins,
+    }
+}
+
+/// A built-in plugin was switched: the agent MCP stops its server and every
+/// job at once when it no longer runs.
+fn changed() {
+    if !runs(MCP_ID) {
+        crate::agent::plugin_stopped();
+    }
+    // Every window that shows plugin gadgets reloads the list.
+    if let Some(h) = HOST.get() {
+        let _ = tauri::Emitter::emit(&h.app, "plugins-changed", ());
+    }
+}
+
+#[tauri::command]
+pub async fn plugins_state() -> CmdResult<PluginsState> {
+    Ok(state_of(host()?))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IndexView {
+    /// The newest version of each plugin that fits this MavCraft.
+    pub entries: Vec<Entry>,
+    pub blocked: Vec<String>,
+    /// When the list was last fetched (unix seconds), 0 for never.
+    pub fetched: u64,
+    pub error: Option<String>,
+}
+
+fn keys() -> Vec<String> {
+    let mut k: Vec<String> = registry::KEYS.iter().map(|s| s.to_string()).collect();
+    // Debug builds only: a test key, so the registry flow can be tried end
+    // to end against a local list.
+    if cfg!(debug_assertions) {
+        if let Ok(extra) = std::env::var("MAVCRAFT_PLUGIN_KEY") {
+            k.push(extra);
+        }
+    }
+    k
+}
+
+fn index_urls() -> (String, String) {
+    if cfg!(debug_assertions) {
+        if let Ok(u) = std::env::var("MAVCRAFT_PLUGIN_INDEX") {
+            return (u.clone(), format!("{u}.sig"));
+        }
+    }
+    (
+        registry::INDEX_URL.to_string(),
+        registry::SIG_URL.to_string(),
+    )
+}
+
+fn http(agent: &str, timeout: Duration) -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(8)))
+        .timeout_global(Some(timeout))
+        .http_status_as_error(false)
+        .user_agent(agent)
+        .build()
+        .into()
+}
+
+fn get_bytes(agent: &ureq::Agent, url: &str, limit: u64) -> Result<Vec<u8>, String> {
+    let mut r = agent.get(url).call().map_err(|e| format!("offline: {e}"))?;
+    let status = r.status().as_u16();
+    if status != 200 {
+        return Err(format!("HTTP {status}"));
+    }
+    r.body_mut()
+        .with_config()
+        .limit(limit)
+        .read_to_vec()
+        .map_err(|e| e.to_string())
+}
+
+fn now_unix() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// The last list saved on disk, checked again (it may have been tampered
+/// with), and when it was fetched.
+fn cached_index(root: &std::path::Path, keys: &[&str]) -> Option<(Index, u64)> {
+    let d = std::fs::read(root.join("index.json")).ok()?;
+    let sig = std::fs::read_to_string(root.join("index.json.sig")).ok()?;
+    let idx = Index::parse_signed(&d, &sig, keys).ok()?;
+    let when = std::fs::metadata(root.join("index.json"))
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    Some((idx, when))
+}
+
+/// Fetch and check the registry's list, or fall back to the last good copy.
+fn load_index(h: &Host) -> CachedIndex {
+    let keys = keys();
+    let key_refs: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let root = h.store.lock().unwrap().root().to_path_buf();
+    let (iurl, surl) = index_urls();
+    let agent = http(&h.agent, Duration::from_secs(20));
+    let fresh = get_bytes(&agent, &iurl, registry::MAX_INDEX_BYTES as u64).and_then(|data| {
+        let sig = get_bytes(&agent, &surl, 4096)?;
+        let sig = String::from_utf8_lossy(&sig).to_string();
+        let idx = Index::parse_signed(&data, &sig, &key_refs).map_err(|e| e.to_string())?;
+        let _ = std::fs::create_dir_all(&root);
+        let _ = std::fs::write(root.join("index.json"), &data);
+        let _ = std::fs::write(root.join("index.json.sig"), sig.as_bytes());
+        Ok(idx)
+    });
+    match fresh {
+        Ok(index) => CachedIndex {
+            index,
+            at: Instant::now(),
+            fetched_unix: now_unix(),
+            error: None,
+        },
+        Err(e) => {
+            log::info!("plugins: registry list: {e}");
+            let (index, fetched_unix) = cached_index(&root, &key_refs).unwrap_or((
+                Index {
+                    format: 1,
+                    generated: None,
+                    plugins: vec![],
+                    blocked: vec![],
+                },
+                0,
+            ));
+            CachedIndex {
+                index,
+                at: Instant::now(),
+                fetched_unix,
+                error: Some(e),
+            }
+        }
+    }
+}
+
+fn view(h: &Host, c: &CachedIndex) -> IndexView {
+    IndexView {
+        entries: c.index.latest(&h.version).into_iter().cloned().collect(),
+        blocked: c.index.blocked.clone(),
+        fetched: c.fetched_unix,
+        error: c.error.clone(),
+    }
+}
+
+/// The registry's list: from memory if fetched within the hour (unless
+/// `force`), else from the registry, else the last good copy on disk.
+#[tauri::command]
+pub async fn plugins_index(force: bool) -> CmdResult<IndexView> {
+    let h = host()?;
+    {
+        let g = h.index.lock().unwrap();
+        if let Some(c) = g.as_ref() {
+            // A failed fetch is retried after a minute even without force.
+            let ttl = if c.error.is_some() {
+                Duration::from_secs(60)
+            } else {
+                INDEX_TTL
+            };
+            if !force && c.at.elapsed() < ttl {
+                return Ok(view(h, c));
+            }
+        }
+    }
+    let c = tauri::async_runtime::spawn_blocking(move || load_index(h))
+        .await
+        .map_err(io_err)?;
+    let v = view(h, &c);
+    *h.index.lock().unwrap() = Some(c);
+    changed();
+    Ok(v)
+}
+
+/// Install (or update to) a plugin. Built-in ones are just switched on;
+/// registry ones are downloaded and checked against the signed list.
+/// `acked`: the permissions the pilot agreed to in the install dialog,
+/// which must cover every permission the plugin asks for.
+/// True while a live vehicle is armed. Plugin code isn't replaced then
+/// (updates and roll backs wait); a replayed log doesn't count.
+fn any_armed(app: &AppHandle) -> bool {
+    app.try_state::<crate::AppState>()
+        .map(|s| !s.gcs.is_replaying() && s.gcs.fleet().iter().any(|v| v.armed))
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+pub async fn plugins_install(
+    app: AppHandle,
+    id: String,
+    version: String,
+    acked: Vec<String>,
+) -> CmdResult<PluginsState> {
+    let h = host()?;
+    if let Some(b) = builtins().into_iter().find(|b| b.id == id) {
+        if !b.permissions.iter().all(|p| acked.contains(p)) {
+            return Err(io_err("every permission must be agreed to"));
+        }
+        h.store
+            .lock()
+            .unwrap()
+            .install_builtin(&b, acked)
+            .map_err(io_err)?;
+        changed();
+        return Ok(state_of(h));
+    }
+    let entry = {
+        let g = h.index.lock().unwrap();
+        let c = g
+            .as_ref()
+            .ok_or_else(|| io_err("the plugin list isn't loaded"))?;
+        if c.index.is_blocked(&id) {
+            return Err(io_err("this plugin is on the registry's block list"));
+        }
+        c.index
+            .find(&id, &version)
+            .cloned()
+            .ok_or_else(|| io_err(format!("{id} {version} isn't in the plugin list")))?
+    };
+    if !entry.manifest.permissions.iter().all(|p| acked.contains(p)) {
+        return Err(io_err("every permission must be agreed to"));
+    }
+    if entry.manifest.kind == Kind::Native {
+        return Err(io_err("native plugins ship inside MavCraft"));
+    }
+    let pkg = entry
+        .package
+        .clone()
+        .ok_or_else(|| io_err("nothing to download"))?;
+    let agent = http(&h.agent, Duration::from_secs(120));
+    let data = tauri::async_runtime::spawn_blocking(move || {
+        get_bytes(
+            &agent,
+            &route(&pkg.url),
+            mavcraft_plugins::package::MAX_PACKAGE_BYTES,
+        )
+    })
+    .await
+    .map_err(io_err)?
+    .map_err(io_err)?;
+    // Checked again after the download: a drone may have armed meanwhile.
+    let updating = h.store.lock().unwrap().state.plugins.contains_key(&id);
+    if updating && any_armed(&app) {
+        return Err(io_err("updates wait until every drone is disarmed"));
+    }
+    h.store
+        .lock()
+        .unwrap()
+        .install_package(&data, &entry, acked)
+        .map_err(io_err)?;
+    log::info!("plugins: installed {id} {version}");
+    changed();
+    Ok(state_of(h))
+}
+
+#[tauri::command]
+pub async fn plugins_set_enabled(id: String, on: bool) -> CmdResult<PluginsState> {
+    let h = host()?;
+    h.store
+        .lock()
+        .unwrap()
+        .set_enabled(&id, on)
+        .map_err(io_err)?;
+    changed();
+    Ok(state_of(h))
+}
+
+#[tauri::command]
+pub async fn plugins_all_off(on: bool) -> CmdResult<PluginsState> {
+    let h = host()?;
+    {
+        let mut st = h.store.lock().unwrap();
+        st.state.all_off = on;
+        st.save().map_err(io_err)?;
+    }
+    changed();
+    Ok(state_of(h))
+}
+
+#[tauri::command]
+pub async fn plugins_allow_unverified(on: bool) -> CmdResult<PluginsState> {
+    let h = host()?;
+    let mut st = h.store.lock().unwrap();
+    st.state.allow_unverified = on;
+    st.save().map_err(io_err)?;
+    drop(st);
+    changed();
+    Ok(state_of(h))
+}
+
+#[tauri::command]
+pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
+    let h = host()?;
+    h.store.lock().unwrap().remove(&id).map_err(io_err)?;
+    if mavcraft_plugins::manifest::valid_id(&id) {
+        let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
+    }
+    changed();
+    Ok(state_of(h))
+}
+
+#[tauri::command]
+pub async fn plugins_rollback(app: AppHandle, id: String) -> CmdResult<PluginsState> {
+    let h = host()?;
+    if any_armed(&app) {
+        return Err(io_err("roll back waits until every drone is disarmed"));
+    }
+    h.store.lock().unwrap().rollback(&id).map_err(io_err)?;
+    changed();
+    Ok(state_of(h))
+}
+
+/// Developer mode: load a plugin from a folder. It shows as "Unverified" and
+/// its frames run only with simulators, demo or replay unless the pilot
+/// allows unverified plugins on real drones.
+#[tauri::command]
+pub async fn plugins_sideload(path: Option<String>) -> CmdResult<Option<PluginsState>> {
+    let h = host()?;
+    let dir = match path {
+        Some(p) => PathBuf::from(p),
+        None => {
+            let picked = crate::dialog::AsyncFileDialog::new().pick_folder().await;
+            match picked {
+                Some(f) => f.path().to_path_buf(),
+                None => return Ok(None),
+            }
+        }
+    };
+    h.store.lock().unwrap().sideload(&dir).map_err(io_err)?;
+    changed();
+    Ok(Some(state_of(h)))
+}
+
+// ------------------------------------------------------------ for the broker
+
+fn running_manifest(h: &Host, id: &str) -> CmdResult<Manifest> {
+    if !runs(id) {
+        return Err(io_err("this plugin is off"));
+    }
+    h.store.lock().unwrap().manifest_of(id).map_err(io_err)
+}
+
+/// Whether the pilot agreed to `p` for this plugin (an update that adds a
+/// permission keeps it unusable until they agree again).
+fn granted(h: &Host, m: &Manifest, p: Permission) -> bool {
+    m.has(p)
+        && h.store
+            .lock()
+            .unwrap()
+            .get(&m.id)
+            .is_some_and(|i| i.acked.iter().any(|a| a == p.name()))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchResult {
+    pub status: u16,
+    pub content_type: String,
+    pub body: String,
+}
+
+/// The host of an https URL, if it is one MavCraft will fetch for a plugin.
+pub fn https_host(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("https://")?;
+    let auth = rest.split(['/', '?', '#']).next()?;
+    if auth.contains('@') || auth.contains(':') || auth.is_empty() {
+        return None;
+    }
+    Some(auth.to_ascii_lowercase())
+}
+
+fn route(url: &str) -> String {
+    // Debug builds only: send plugin requests to a local test server.
+    if cfg!(debug_assertions) {
+        if let Ok(mock) = std::env::var("MAVCRAFT_PLUGIN_NET_MOCK") {
+            if let Some(rest) = url.strip_prefix("https://") {
+                return format!("{}/{rest}", mock.trim_end_matches('/'));
+            }
+        }
+    }
+    url.to_string()
+}
+
+/// A GET for a plugin, only to a domain its manifest lists.
+#[tauri::command]
+pub async fn plugin_fetch(id: String, url: String) -> CmdResult<FetchResult> {
+    let h = host()?;
+    let m = running_manifest(h, &id)?;
+    if !granted(h, &m, Permission::Net) {
+        return Err(io_err("this plugin may not use the internet"));
+    }
+    let host_name =
+        https_host(&url).ok_or_else(|| io_err("only https:// URLs, without a port or user"))?;
+    if !m.net.domains.contains(&host_name) {
+        return Err(io_err(format!(
+            "{host_name} isn't in this plugin's [net] domains"
+        )));
+    }
+    // No redirects: a listed host must not be able to send the plugin's
+    // request on to a host it doesn't list. A 3xx comes back as it is.
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(8)))
+        .timeout_global(Some(Duration::from_secs(20)))
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .user_agent(format!("{} plugin/{}", h.agent, m.id))
+        .build()
+        .into();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut r = agent
+            .get(&route(&url))
+            .call()
+            .map_err(|e| io_err(format!("offline: {e}")))?;
+        let status = r.status().as_u16();
+        let content_type = r
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        let body = r
+            .body_mut()
+            .with_config()
+            .limit(MAX_FETCH_BYTES)
+            .read_to_vec()
+            .map_err(io_err)?;
+        Ok(FetchResult {
+            status,
+            content_type,
+            body: String::from_utf8_lossy(&body).to_string(),
+        })
+    })
+    .await
+    .map_err(io_err)?
+}
+
+/// A plugin's settings store: `value` none reads it, else replaces it.
+#[tauri::command]
+pub async fn plugin_storage(
+    id: String,
+    value: Option<serde_json::Value>,
+) -> CmdResult<serde_json::Value> {
+    let h = host()?;
+    let m = running_manifest(h, &id)?;
+    if !granted(h, &m, Permission::Storage) {
+        return Err(io_err("this plugin has no storage permission"));
+    }
+    let path = h.data_dir.join(format!("{}.json", m.id));
+    match value {
+        None => Ok(std::fs::read(&path)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_else(|| serde_json::json!({}))),
+        Some(v) => {
+            let bytes = serde_json::to_vec(&v).map_err(io_err)?;
+            if bytes.len() > MAX_STORAGE_BYTES {
+                return Err(io_err("more than 256 KB"));
+            }
+            std::fs::create_dir_all(&h.data_dir).map_err(io_err)?;
+            std::fs::write(&path, bytes).map_err(io_err)?;
+            Ok(v)
+        }
+    }
+}
+
+// --------------------------------------------------------- mcplugin scheme
+
+/// The policy every plugin page gets: its own files and the SDK only; no
+/// network (fetches go through the broker), no frames, no forms.
+pub const CSP: &str = "default-src 'none'; script-src mcplugin: http://mcplugin.localhost https://mcplugin.localhost; style-src 'unsafe-inline' mcplugin: http://mcplugin.localhost https://mcplugin.localhost; img-src data: blob: mcplugin: http://mcplugin.localhost https://mcplugin.localhost; font-src data: mcplugin: http://mcplugin.localhost https://mcplugin.localhost; media-src blob: mcplugin: http://mcplugin.localhost https://mcplugin.localhost; connect-src 'none'; frame-src 'none'; worker-src blob:; form-action 'none'; base-uri 'none'";
+
+fn content_type(path: &str) -> &'static str {
+    match path
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "html" | "htm" => "text/html; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "json" => "application/json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "woff2" => "font/woff2",
+        "woff" => "font/woff",
+        "wasm" => "application/wasm",
+        "txt" | "md" => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+fn reply(status: StatusCode, ctype: &str, body: Vec<u8>) -> Response<Vec<u8>> {
+    Response::builder()
+        .status(status)
+        .header("Content-Type", ctype)
+        .header("Content-Security-Policy", CSP)
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Cache-Control", "no-store")
+        .header("Referrer-Policy", "no-referrer")
+        .body(body)
+        .unwrap_or_else(|_| Response::new(Vec::new()))
+}
+
+/// What a plugin URL path names: the plugin and the file in it.
+pub fn split_path(path: &str) -> Option<(String, String)> {
+    let p = path.trim_start_matches('/');
+    let (id, rest) = p.split_once('/')?;
+    let rest = rest.split(['?', '#']).next().unwrap_or("");
+    let rest = percent_decode(rest)?;
+    if !mavcraft_plugins::manifest::valid_id(id) || !safe_rel_path(&rest) {
+        return None;
+    }
+    Some((id.to_string(), rest))
+}
+
+fn percent_decode(s: &str) -> Option<String> {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' {
+            let h = std::str::from_utf8(b.get(i + 1..i + 3)?).ok()?;
+            out.push(u8::from_str_radix(h, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+pub fn protocol(req: Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
+    let path = req.uri().path().to_string();
+    tauri::async_runtime::spawn_blocking(move || responder.respond(serve(&path)));
+}
+
+fn serve(path: &str) -> Response<Vec<u8>> {
+    let Some((id, file)) = split_path(path) else {
+        return reply(StatusCode::BAD_REQUEST, "text/plain", Vec::new());
+    };
+    let Some(h) = HOST.get() else {
+        return reply(StatusCode::SERVICE_UNAVAILABLE, "text/plain", Vec::new());
+    };
+    if !runs(&id) {
+        return reply(StatusCode::NOT_FOUND, "text/plain", b"plugin off".to_vec());
+    }
+    match file.as_str() {
+        "_sdk/mavcraft.js" => {
+            return reply(
+                StatusCode::OK,
+                content_type(&file),
+                SDK_JS.as_bytes().to_vec(),
+            )
+        }
+        "_sdk/mavcraft.css" => {
+            return reply(
+                StatusCode::OK,
+                content_type(&file),
+                SDK_CSS.as_bytes().to_vec(),
+            )
+        }
+        _ => {}
+    }
+    let Some(dir) = h.store.lock().unwrap().dir_of(&id) else {
+        return reply(StatusCode::NOT_FOUND, "text/plain", Vec::new());
+    };
+    let full = dir.join(&file);
+    // Nothing outside the plugin's folder, even through a link.
+    let inside = match (full.canonicalize(), dir.canonicalize()) {
+        (Ok(f), Ok(d)) => f.starts_with(&d),
+        _ => false,
+    };
+    if !inside {
+        return reply(StatusCode::NOT_FOUND, "text/plain", Vec::new());
+    }
+    match std::fs::read(&full) {
+        Ok(b) if b.len() <= 25 << 20 => reply(StatusCode::OK, content_type(&file), b),
+        _ => reply(StatusCode::NOT_FOUND, "text/plain", Vec::new()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builtin_manifests_parse() {
+        let b = builtins();
+        assert_eq!(b[0].id, MCP_ID);
+        assert!(b[0].flies());
+        assert_eq!(b[0].kind, Kind::Native);
+    }
+
+    #[test]
+    fn plugin_paths() {
+        assert_eq!(
+            split_path("/com.x.y/index.html?gadget=a"),
+            Some(("com.x.y".into(), "index.html".into()))
+        );
+        assert_eq!(
+            split_path("/com.x.y/a%20b.js"),
+            Some(("com.x.y".into(), "a b.js".into()))
+        );
+        for bad in [
+            "/com.x.y/../z",
+            "/com.x.y/%2e%2e/z",
+            "/Bad/x",
+            "/com.x.y/",
+            "/com.x.y/a%2fb/../../c",
+            "/com.x.y/%zz",
+        ] {
+            assert!(split_path(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn fetch_hosts() {
+        assert_eq!(
+            https_host("https://api.open-meteo.com/v1/forecast?x=1").as_deref(),
+            Some("api.open-meteo.com")
+        );
+        assert_eq!(
+            https_host("https://API.open-meteo.com").as_deref(),
+            Some("api.open-meteo.com")
+        );
+        for bad in [
+            "http://a.com/",
+            "https://a.com:444/",
+            "https://u@a.com/",
+            "ftp://a.com",
+            "https:///x",
+        ] {
+            assert!(https_host(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn csp_blocks_network_and_frames() {
+        assert!(CSP.contains("connect-src 'none'"));
+        assert!(CSP.contains("frame-src 'none'"));
+        assert!(CSP.contains("default-src 'none'"));
+    }
+}

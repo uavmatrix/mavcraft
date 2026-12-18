@@ -834,7 +834,8 @@
     "plan": "Plan",
     "setup": "Setup",
     "params": "Params",
-    "tools": "Tools"
+    "tools": "Tools",
+    "plugins": "Plugins"
   },
   "palette": {
     "title": "Command palette",

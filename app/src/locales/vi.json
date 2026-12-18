@@ -829,7 +829,8 @@
     "plan": "Kế hoạch",
     "setup": "Thiết lập",
     "params": "Tham số",
-    "tools": "Công cụ"
+    "tools": "Công cụ",
+    "plugins": "Plugin"
   },
   "palette": {
     "title": "Bảng lệnh",

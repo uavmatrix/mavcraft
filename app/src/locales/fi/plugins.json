@@ -1,0 +1,167 @@
+{
+  "title": "Liitännäiset",
+  "search": "Hae liitännäisiä",
+  "byUavmatrix": "UAVmatrixilta",
+  "community": "Yhteisö",
+  "categories": "Luokat",
+  "cat": {
+    "maps": "Kartat",
+    "planning": "Suunnittelu",
+    "hardware": "Laitteisto",
+    "marine": "Merenkulku",
+    "weather": "Sää",
+    "video": "Video",
+    "tools": "Työkalut",
+    "themes": "Teemat",
+    "ai": "Tekoäly",
+    "other": "Muut"
+  },
+  "chip": {
+    "all": "Kaikki",
+    "packs": "Paketit",
+    "reviewed": "Tarkistetut",
+    "updates": "Päivitykset",
+    "fits": "Toimii tämän dronen kanssa"
+  },
+  "official": "virallinen",
+  "reviewed": "tarkistettu",
+  "unverified": "Vahvistamaton",
+  "unverifiedText": "Ladattu tämän tietokoneen kansiosta, ei liitännäisrekisteristä. Se toimii vain simulaattoreilla, demolla tai toistolla, ellet salli vahvistamattomia liitännäisiä oikeilla dronilla kohdassa Sovellus › Liitännäiset.",
+  "builtIn": "sisäänrakennettu",
+  "broken": "ei voi lukea",
+  "flies": "Lentää dronea",
+  "fliesNote": "Se voi lähettää lentokomentoja. Jokainen kulkee {{appName}}-sovelluksen komentoportin ja valvojan kautta, ja valitset dronekohtaisesti, mitä se saa tehdä.",
+  "blocked": "Estetty",
+  "blockedText": "Rekisteri on estänyt tämän liitännäisen. Se on pois päältä eikä sitä voi kytkeä uudelleen päälle.",
+  "on": "Päällä",
+  "offShort": "Pois",
+  "updateTo": "Päivitä versioon {{v}}",
+  "update": "Päivitä",
+  "updateArmed": "Päivitykset odottavat, kunnes kaikki dronet on lukittu.",
+  "install": {
+    "title": "Asennetaanko {{name}}?",
+    "updateTitle": "Päivitetäänkö {{name}}?",
+    "button": "Asenna",
+    "able": "Se voi",
+    "nothing": "Ei mitään muuta kuin oman sisältönsä näyttäminen.",
+    "cant": "Se ei voi lähettää lentokomentoja eikä kirjoittaa parametreja.",
+    "communityTitle": "Yhteisön liitännäinen.",
+    "communityText": "Sen on tehnyt toinen käyttäjä, ei UAVmatrix. UAVmatrix ei ole testannut sitä täysin, eikä se voi taata, että se toimii turvallisesti dronesi kanssa. Kokeile sitä ensin simulaattorissa.",
+    "riskTick": "Ymmärrän riskit ja käytän tätä liitännäistä omalla vastuullani.",
+    "fliesText": "Tämä liitännäinen voi lentää dronejasi. Sen komennot kulkevat {{appName}}-sovelluksen komentoportin ja valvojan kautta, eikä mikään lennä, ennen kuin sallit sen dronelle. Voit pysäyttää sen milloin tahansa.",
+    "flyTick": "Ymmärrän, että tämä liitännäinen voi lähettää lentokomentoja dronelle, jolle sallin sen.",
+    "offAnytime": "Voit kytkeä sen pois milloin tahansa kohdassa Sovellus › Liitännäiset."
+  },
+  "installing": "Asennetaan…",
+  "turnOn": "Kytke päälle",
+  "turnOff": "Kytke pois",
+  "turnedOn": "{{name}} on päällä.",
+  "turnedOff": "{{name}} on pois päältä.",
+  "remove": "Poista",
+  "rollback": "Palauta versioon {{v}}",
+  "source": "Lähde",
+  "permissions": "Oikeudet",
+  "permissionsDetails": "Tiedot ja oikeudet",
+  "newPerm": "uusi",
+  "adds": "Lisää gadgetteja",
+  "perm": {
+    "telemetry_read": {
+      "title": "Lue telemetria",
+      "what": "dronejesi sijainti, korkeus, nopeus, akku ja tila"
+    },
+    "gadget": {
+      "title": "Lisää gadgetteja",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Näytä viestejä",
+      "what": "lyhyet ponnahdusikkunat sen nimellä"
+    },
+    "storage": {
+      "title": "Säilytä omat asetukset",
+      "what": "pieni tallennustila tällä tietokoneella"
+    },
+    "net": {
+      "title": "Yhdistä internetiin",
+      "what": "vain {{list}}"
+    },
+    "local_server": {
+      "title": "Kuuntele tällä tietokoneella",
+      "what": "vain tämän tietokoneen ohjelmille (127.0.0.1), salaisella tunnuksella"
+    },
+    "flight_command": {
+      "title": "Lennätä dronea",
+      "what": "tilat, lentoonlähtö, mene kohteeseen, tehtävät, paluu ja lasku komentoportin kautta, vain sallituilla dronilla"
+    }
+  },
+  "info": {
+    "version": "Versio",
+    "needs": "tarvitsee {{req}}",
+    "kind": "Tyyppi",
+    "licence": "Lisenssi",
+    "worksWith": "Toimii with",
+    "any": "Mikä tahansa drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgetit ja sivut hiekkalaatikossa",
+    "pack": "Vain dataa, mikään ei suorita",
+    "native": "Sisäänrakennettu sovellukseen {{appName}}"
+  },
+  "veh": {
+    "copter": "Monikopteri",
+    "plane": "Lentokone",
+    "vtol": "VTOL",
+    "heli": "Helikopteri",
+    "rover": "Maajyrä",
+    "boat": "Vene",
+    "sub": "Sukellusvene",
+    "tracker": "Antennin seuranta",
+    "other": "Muu"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Lista ajalta {{time}}",
+  "listError": "Liitännäislistaa ei ladattu: {{error}}",
+  "refresh": "Tarkista rekisteri uudelleen",
+  "noCommunity": "Yhteisön liitännäisiä ei ole vielä. Kuka tahansa voi lisätä sellaisen liitännäisrekisteriin pull requestilla.",
+  "nothingFound": "Ei hakua vastaavia liitännäisiä.",
+  "pickOne": "Valitse liitännäinen nähdäksesi, mitä se tekee.",
+  "devHint": "Teetkö liitännäistä? Lataa se kansiosta ja kokeile simulaattorilla.",
+  "loadFolder": "Lataa kansiosta…",
+  "safeStart": "Turvallinen käynnistys: {{appName}} käynnistettiin komennolla --no-plugins, joten kaikki liitännäiset ovat pois päältä.",
+  "allOff": "Kaikki liitännäiset pois",
+  "allOffHelp": "Pysäyttää kaikki liitännäiset kerralla, Agent MCP mukaan lukien. Niiden gadgetit säilyttävät paikkansa.",
+  "allOffBanner": "Kaikki liitännäiset ovat pois päältä (Sovellus › Liitännäiset).",
+  "allowUnverified": "Vahvistamattomat liitännäiset oikeilla dronilla",
+  "allowUnverifiedHelp": "Pois: kansiosta ladatut liitännäiset toimivat vain simulaattoreilla, demolla tai toistolla.",
+  "noneInstalled": "Liitännäisiä ei ole asennettu.",
+  "openPage": "Avaa Liitännäiset",
+  "menu": "Liitännäisvalikko",
+  "failed": "Liitännäinen: {{error}}",
+  "gadget": {
+    "aria": "Liitännäisen gadget",
+    "from": "Liitännäisestä {{name}}",
+    "addHint": "Liitännäisestä {{name}}",
+    "menu": "Liitännäisen gadget",
+    "reload": "Lataa uudelleen",
+    "remove": "Poista gadget",
+    "missing": "Tätä liitännäistä ei ole asennettu.",
+    "off": "Liitännäinen pois päältä",
+    "safe": "Turvallinen käynnistys: laajennukset pois päältä",
+    "left": "Tämä laajennus poistui sivultaan, joten se pysäytettiin.",
+    "unverified": "Vahvistamaton liitännäinen: vain simulaattoreilla, demolla tai toistolla.",
+    "blocked": "Rekisteri esti tämän liitännäisen."
+  },
+  "mcp": {
+    "needPlugin": "Agenttiohjaus tulee Agent MCP -liitännäisestä. Asenna se Liitännäisistä, jotta tämän tietokoneen tekoälyagentit voivat lennättää simulaattoreita komentoportin kautta.",
+    "getPlugin": "Hanki Agent MCP -liitännäinen",
+    "fromPlugin": "Agent MCP -liitännäisestä (Sovellus › Liitännäiset)."
+  },
+  "installedN": "Asennettu · {{n}}",
+  "updatesN": "Päivitykset · {{n}}"
+}

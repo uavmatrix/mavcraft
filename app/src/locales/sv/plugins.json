@@ -1,0 +1,167 @@
+{
+  "title": "Tillägg",
+  "search": "Sök tillägg",
+  "byUavmatrix": "Av UAVmatrix",
+  "community": "Community",
+  "categories": "Kategorier",
+  "cat": {
+    "maps": "Kartor",
+    "planning": "Planering",
+    "hardware": "Hårdvara",
+    "marine": "Marin",
+    "weather": "Väder",
+    "video": "Video",
+    "tools": "Verktyg",
+    "themes": "Teman",
+    "ai": "AI",
+    "other": "Övrigt"
+  },
+  "chip": {
+    "all": "Alla",
+    "packs": "Paket",
+    "reviewed": "Granskade",
+    "updates": "Uppdateringar",
+    "fits": "Fungerar med den här drönaren"
+  },
+  "official": "officiell",
+  "reviewed": "granskad",
+  "unverified": "Overifierad",
+  "unverifiedText": "Läst in från en mapp på den här datorn, inte från tilläggsregistret. Den körs bara med simulatorer, demot eller en uppspelning, om du inte tillåter overifierade tillägg på riktiga drönare under App › Tillägg.",
+  "builtIn": "inbyggd",
+  "broken": "kan inte läsas",
+  "flies": "Flyger drönaren",
+  "fliesNote": "Den kan skicka flygkommandon. Varje kommando går genom {{appName}}s kommandoport och övervakning, och du väljer per drönare vad den får göra.",
+  "blocked": "Blockerad",
+  "blockedText": "Registret har blockerat tillägget. Det är av och kan inte slås på igen.",
+  "on": "På",
+  "offShort": "Av",
+  "updateTo": "Uppdatera till {{v}}",
+  "update": "Uppdatera",
+  "updateArmed": "Uppdateringar väntar tills alla drönare är avväpnade.",
+  "install": {
+    "title": "Installera {{name}}?",
+    "updateTitle": "Uppdatera {{name}}?",
+    "button": "Installera",
+    "able": "Det kommer att kunna",
+    "nothing": "Inget annat än att visa sitt eget innehåll.",
+    "cant": "Det kan inte skicka flygkommandon eller skriva parametrar.",
+    "communityTitle": "Community-tillägg.",
+    "communityText": "Det gjordes av en annan användare, inte av UAVmatrix. UAVmatrix har inte testat det fullt ut och kan inte lova att det fungerar säkert med din drönare. Testa det i simulatorn först.",
+    "riskTick": "Jag förstår riskerna och använder tillägget på eget ansvar.",
+    "fliesText": "Det här tillägget kan flyga dina drönare. Dess kommandon går genom {{appName}}s kommandoport och övervakning, och inget flyger förrän du tillåter det för en drönare. Du kan stoppa det när som helst.",
+    "flyTick": "Jag förstår att tillägget kan skicka flygkommandon till de drönare jag tillåter.",
+    "offAnytime": "Du kan stänga av det när som helst under App › Tillägg."
+  },
+  "installing": "Installerar…",
+  "turnOn": "Slå på",
+  "turnOff": "Slå av",
+  "turnedOn": "{{name}} är på.",
+  "turnedOff": "{{name}} är av.",
+  "remove": "Ta bort",
+  "rollback": "Återställ till {{v}}",
+  "source": "Källa",
+  "permissions": "Behörigheter",
+  "permissionsDetails": "Detaljer och behörigheter",
+  "newPerm": "ny",
+  "adds": "Lägger till gadgets",
+  "perm": {
+    "telemetry_read": {
+      "title": "Läs telemetri",
+      "what": "position, höjd, hastighet, batteri och läge för dina drönare"
+    },
+    "gadget": {
+      "title": "Lägg till gadgets",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Visa meddelanden",
+      "what": "korta popup-fönster med dess namn"
+    },
+    "storage": {
+      "title": "Behåll egna inställningar",
+      "what": "en liten lagring på den här datorn"
+    },
+    "net": {
+      "title": "Nå internet",
+      "what": "bara {{list}}"
+    },
+    "local_server": {
+      "title": "Lyssna på den här datorn",
+      "what": "bara för program på den här datorn (127.0.0.1), med en hemlig token"
+    },
+    "flight_command": {
+      "title": "Flyg drönaren",
+      "what": "lägen, start, flyg till, uppdrag, återvändo och landning, via kommandoporten, bara på drönare du tillåter"
+    }
+  },
+  "info": {
+    "version": "Version",
+    "needs": "kräver {{req}}",
+    "kind": "Typ",
+    "licence": "Licens",
+    "worksWith": "Fungerar med",
+    "any": "Alla drönare",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgets och sidor i en sandlåda",
+    "pack": "Bara data, inget körs",
+    "native": "Inbyggd i {{appName}}"
+  },
+  "veh": {
+    "copter": "Kopter",
+    "plane": "Flygplan",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Båt",
+    "sub": "Ubåt",
+    "tracker": "Antennspårare",
+    "other": "Övrigt"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Lista från {{time}}",
+  "listError": "Tilläggslistan lästes inte in: {{error}}",
+  "refresh": "Kontrollera registret igen",
+  "noCommunity": "Inga community-tillägg ännu. Vem som helst kan lägga till ett med en pull request till tilläggsregistret.",
+  "nothingFound": "Inga tillägg matchar.",
+  "pickOne": "Välj ett tillägg för att se vad det gör.",
+  "devHint": "Bygger du ett tillägg? Läs in det från dess mapp för att prova det med en simulator.",
+  "loadFolder": "Läs in från mapp…",
+  "safeStart": "Säker start: {{appName}} startades med --no-plugins, så alla tillägg är av.",
+  "allOff": "Alla tillägg av",
+  "allOffHelp": "Stoppar alla tillägg på en gång, inklusive Agent MCP. Deras gadgets behåller sina platser.",
+  "allOffBanner": "Alla tillägg är av (App › Tillägg).",
+  "allowUnverified": "Overifierade tillägg på riktiga drönare",
+  "allowUnverifiedHelp": "Av: tillägg inlästa från en mapp körs bara med simulatorer, demot eller en uppspelning.",
+  "noneInstalled": "Inga tillägg installerade.",
+  "openPage": "Öppna Tillägg",
+  "menu": "Tilläggsmeny",
+  "failed": "Tillägg: {{error}}",
+  "gadget": {
+    "aria": "Tilläggsgadget",
+    "from": "Från tillägget {{name}}",
+    "addHint": "Från tillägget {{name}}",
+    "menu": "Tilläggsgadget",
+    "reload": "Ladda om",
+    "remove": "Ta bort gadget",
+    "missing": "Det här tillägget är inte installerat.",
+    "off": "Tillägget är av",
+    "safe": "Säker start: tillägg är av",
+    "left": "Tillägget lämnade sin sida och stoppades därför.",
+    "unverified": "Overifierat tillägg: bara med simulatorer, demot eller en uppspelning.",
+    "blocked": "Registret blockerade det här tillägget."
+  },
+  "mcp": {
+    "needPlugin": "Agentstyrning kommer från tillägget Agent MCP. Installera det under Tillägg för att låta AI-agenter på den här datorn flyga simulatorer via kommandoporten.",
+    "getPlugin": "Hämta tillägget Agent MCP",
+    "fromPlugin": "Från tillägget Agent MCP (App › Tillägg)."
+  },
+  "installedN": "Installerade · {{n}}",
+  "updatesN": "Uppdateringar · {{n}}"
+}

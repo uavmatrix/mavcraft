@@ -828,7 +828,8 @@
     "plan": "规划",
     "setup": "设置",
     "params": "参数",
-    "tools": "工具"
+    "tools": "工具",
+    "plugins": "插件"
   },
   "palette": {
     "title": "命令面板",

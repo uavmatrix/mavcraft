@@ -846,7 +846,8 @@
     "plan": "Planejar",
     "setup": "Configurar",
     "params": "Parâmetros",
-    "tools": "Ferramentas"
+    "tools": "Ferramentas",
+    "plugins": "Plugins"
   },
   "palette": {
     "title": "Paleta de comandos",

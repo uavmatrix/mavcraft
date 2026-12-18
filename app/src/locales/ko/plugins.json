@@ -1,0 +1,167 @@
+{
+  "title": "플러그인",
+  "search": "플러그인 검색",
+  "byUavmatrix": "UAVmatrix 제공",
+  "community": "커뮤니티",
+  "categories": "카테고리",
+  "cat": {
+    "maps": "지도",
+    "planning": "계획",
+    "hardware": "하드웨어",
+    "marine": "해상",
+    "weather": "날씨",
+    "video": "영상",
+    "tools": "도구",
+    "themes": "테마",
+    "ai": "AI",
+    "other": "기타"
+  },
+  "chip": {
+    "all": "전체",
+    "packs": "팩",
+    "reviewed": "검토됨",
+    "updates": "업데이트",
+    "fits": "이 드론과 호환"
+  },
+  "official": "공식",
+  "reviewed": "검토됨",
+  "unverified": "검증되지 않음",
+  "unverifiedText": "플러그인 레지스트리가 아니라 이 컴퓨터의 폴더에서 불러왔습니다. App › 플러그인에서 실제 드론에 검증되지 않은 플러그인을 허용하지 않는 한, 시뮬레이터, 데모 또는 리플레이에서만 실행됩니다.",
+  "builtIn": "내장",
+  "broken": "읽을 수 없음",
+  "flies": "드론을 비행함",
+  "fliesNote": "비행 명령을 보낼 수 있습니다. 각 명령은 {{appName}}의 명령 게이트와 감독 기능을 거치며, 드론마다 무엇을 할 수 있을지 직접 정합니다.",
+  "blocked": "차단됨",
+  "blockedText": "레지스트리가 이 플러그인을 차단했습니다. 꺼져 있으며 다시 켤 수 없습니다.",
+  "on": "켜짐",
+  "offShort": "꺼짐",
+  "updateTo": "{{v}}(으)로 업데이트",
+  "update": "업데이트",
+  "updateArmed": "모든 드론의 무장이 해제될 때까지 업데이트를 기다립니다.",
+  "install": {
+    "title": "{{name}}을(를) 설치할까요?",
+    "updateTitle": "{{name}}을(를) 업데이트할까요?",
+    "button": "설치",
+    "able": "다음을 할 수 있습니다",
+    "nothing": "자체 콘텐츠를 표시하는 것 외에는 없습니다.",
+    "cant": "비행 명령을 보내거나 매개변수를 쓸 수 없습니다.",
+    "communityTitle": "커뮤니티 플러그인입니다.",
+    "communityText": "UAVmatrix가 아닌 다른 사용자가 만들었습니다. UAVmatrix가 완전히 테스트하지 않았으며, 사용 중인 드론과 안전하게 작동한다고 보장할 수 없습니다. 먼저 시뮬레이터에서 테스트하세요.",
+    "riskTick": "위험을 이해하며, 이 플러그인을 제 책임 하에 사용합니다.",
+    "fliesText": "이 플러그인은 드론을 비행시킬 수 있습니다. 명령은 {{appName}}의 명령 게이트와 감독 기능을 거치며, 드론마다 허용하기 전까지는 아무것도 날지 않습니다. 언제든지 멈출 수 있습니다.",
+    "flyTick": "이 플러그인이 제가 허용한 드론에 비행 명령을 보낼 수 있음을 이해합니다.",
+    "offAnytime": "App › 플러그인에서 언제든 끌 수 있습니다."
+  },
+  "installing": "설치하는 중…",
+  "turnOn": "켜기",
+  "turnOff": "끄기",
+  "turnedOn": "{{name}}이(가) 켜졌습니다.",
+  "turnedOff": "{{name}}이(가) 꺼졌습니다.",
+  "remove": "제거",
+  "rollback": "{{v}}(으)로 되돌리기",
+  "source": "출처",
+  "permissions": "권한",
+  "permissionsDetails": "세부 정보 및 권한",
+  "newPerm": "새로움",
+  "adds": "가젯을 추가함",
+  "perm": {
+    "telemetry_read": {
+      "title": "텔레메트리 읽기",
+      "what": "드론의 위치, 높이, 속도, 배터리 및 모드"
+    },
+    "gadget": {
+      "title": "가젯 추가",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "메시지 표시",
+      "what": "이름이 표시되는 짧은 팝업"
+    },
+    "storage": {
+      "title": "자체 설정 저장",
+      "what": "이 컴퓨터의 작은 저장 공간"
+    },
+    "net": {
+      "title": "인터넷 접근",
+      "what": "{{list}}만"
+    },
+    "local_server": {
+      "title": "이 컴퓨터에서 수신",
+      "what": "이 컴퓨터의 프로그램만 (127.0.0.1), 비밀 토큰 사용"
+    },
+    "flight_command": {
+      "title": "드론 비행",
+      "what": "모드, 이륙, 이동, 임무, 복귀 및 착륙을 명령 게이트를 통해 수행하며, 허용한 드론에서만 가능"
+    }
+  },
+  "info": {
+    "version": "버전",
+    "needs": "{{req}} 필요",
+    "kind": "종류",
+    "licence": "라이선스",
+    "worksWith": "호환 기체",
+    "any": "모든 드론",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "샌드박스의 가젯과 페이지",
+    "pack": "데이터만, 실행되는 것 없음",
+    "native": "{{appName}}에 내장"
+  },
+  "veh": {
+    "copter": "멀티콥터",
+    "plane": "비행기",
+    "vtol": "VTOL",
+    "heli": "헬리콥터",
+    "rover": "로버",
+    "boat": "보트",
+    "sub": "잠수정",
+    "tracker": "안테나 트래커",
+    "other": "기타"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "{{time}} 기준 목록",
+  "listError": "플러그인 목록을 불러오지 못함: {{error}}",
+  "refresh": "레지스트리 다시 확인",
+  "noCommunity": "아직 커뮤니티 플러그인이 없습니다. 누구나 플러그인 레지스트리에 풀 리퀘스트를 보내 추가할 수 있습니다.",
+  "nothingFound": "일치하는 플러그인이 없습니다.",
+  "pickOne": "플러그인을 선택하면 기능을 볼 수 있습니다.",
+  "devHint": "플러그인을 만드는 중인가요? 폴더에서 불러와 시뮬레이터로 시험해 보세요.",
+  "loadFolder": "폴더에서 불러오기…",
+  "safeStart": "안전 시작: {{appName}}이(가) --no-plugins 옵션으로 시작되어 모든 플러그인이 꺼져 있습니다.",
+  "allOff": "모든 플러그인 끄기",
+  "allOffHelp": "Agent MCP를 포함한 모든 플러그인을 한 번에 멈춥니다. 가젯은 제자리를 유지합니다.",
+  "allOffBanner": "모든 플러그인이 꺼져 있습니다 (App › 플러그인).",
+  "allowUnverified": "실제 드론의 검증되지 않은 플러그인",
+  "allowUnverifiedHelp": "끔: 폴더에서 불러온 플러그인은 시뮬레이터, 데모 또는 리플레이에서만 실행됩니다.",
+  "noneInstalled": "설치된 플러그인이 없습니다.",
+  "openPage": "플러그인 열기",
+  "menu": "플러그인 메뉴",
+  "failed": "플러그인: {{error}}",
+  "gadget": {
+    "aria": "플러그인 가젯",
+    "from": "{{name}} 플러그인에서",
+    "addHint": "{{name}} 플러그인에서",
+    "menu": "플러그인 가젯",
+    "reload": "다시 불러오기",
+    "remove": "가젯 제거",
+    "missing": "이 플러그인은 설치되어 있지 않습니다.",
+    "off": "플러그인 꺼짐",
+    "safe": "안전 시작: 플러그인이 꺼져 있습니다",
+    "left": "이 플러그인이 자기 페이지를 벗어나 중지되었습니다.",
+    "unverified": "검증되지 않은 플러그인: 시뮬레이터, 데모 또는 리플레이에서만 사용할 수 있습니다.",
+    "blocked": "이 플러그인은 레지스트리에 의해 차단되었습니다."
+  },
+  "mcp": {
+    "needPlugin": "에이전트 제어는 Agent MCP 플러그인에서 제공됩니다. 이 컴퓨터의 AI 에이전트가 명령 게이트를 통해 시뮬레이터를 비행시키려면 플러그인에서 설치하세요.",
+    "getPlugin": "Agent MCP 플러그인 받기",
+    "fromPlugin": "Agent MCP 플러그인에서 (App › 플러그인)."
+  },
+  "installedN": "설치됨 · {{n}}",
+  "updatesN": "업데이트 · {{n}}"
+}

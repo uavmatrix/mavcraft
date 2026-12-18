@@ -1,7 +1,7 @@
 // Agent control: outside AI agents (Claude Code, Claude Desktop, any MCP
 // client) read the fleet and fly simulated vehicles through MavCraft's
 // command gate and supervisor, over a local MCP server (src-tauri/agent.rs,
-// crates/mavcraft-agent, crates/mavcraft-mcp). Off by default.
+// crates/mavcraft-agent, plugins/mcp: the Agent MCP plugin). Off by default.
 //
 // Separate from the in-app AI assistant (lib/ai), which can never command a
 // vehicle and must never import this file (lib/ai/noVehicleAccess.test.ts).

@@ -834,7 +834,8 @@
     "plan": "Plano",
     "setup": "Setup",
     "params": "Params",
-    "tools": "Mga tool"
+    "tools": "Mga tool",
+    "plugins": "Mga plugin"
   },
   "palette": {
     "title": "Command palette",

@@ -1,0 +1,89 @@
+/* MavCraft plugin SDK look, host API 1. MIT licence. The host fills the
+   variables from the current theme; the defaults are the dark theme. */
+:root {
+  --bg: #0f0f0f;
+  --panel: #161616;
+  --raised: #1f1f1f;
+  --line: #2d2d2d;
+  --fg: #e6e6e6;
+  --muted: #a8a8a8;
+  --dim: #7a7a7a;
+  --primary: #f26b1d;
+  --ok: #4ad08a;
+  --warn: #f2b84b;
+  --bad: #f2766b;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  color: var(--fg);
+  font: 12px/1.35 var(--font);
+  overflow: hidden;
+}
+.mc-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+.mc-num {
+  font-variant-numeric: tabular-nums;
+}
+.mc-muted {
+  color: var(--muted);
+}
+.mc-dim {
+  color: var(--dim);
+}
+.mc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.mc-chip.ok {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.mc-chip.warn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+.mc-chip.bad {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+}
+.mc-btn {
+  font: inherit;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--fg);
+  cursor: pointer;
+}
+.mc-btn:hover {
+  border-color: var(--primary);
+}
+.mc-btn.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}

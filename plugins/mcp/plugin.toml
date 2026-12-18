@@ -1,0 +1,17 @@
+# The agent MCP as a MavCraft plugin. It is built into MavCraft (kind =
+# "native"): installing it from the Plugins page turns it on, removing it
+# stops its server and every job. Its flight commands go through
+# mavcraft-agent's command gate and supervisor, like every command plugin's.
+id = "com.uavmatrix.agent-mcp"
+name = "Agent MCP"
+version = "0.1.0"
+api = 1
+kind = "native"
+author = "UAVmatrix"
+license = "GPL-3.0-or-later"
+description = "Lets AI agents on this computer (Claude Code, Claude Desktop, any MCP client) read your fleet and fly simulators through MavCraft's command gate and supervisor."
+category = "ai"
+source = "https://github.com/uavmatrix/mavcraft/tree/main/plugins/mcp"
+permissions = ["telemetry.read", "local.server", "flight.command"]
+vehicles = ["copter", "plane", "vtol", "rover", "boat"]
+firmware = ["ardupilot", "px4"]

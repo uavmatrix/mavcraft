@@ -34,6 +34,7 @@ import { senderOf } from "./lib/video";
 import { startSubWatch } from "./lib/sub";
 import { startHudGuard } from "./lib/hudGuard";
 import { startPlanHistory } from "./lib/planHistory";
+import { startPlugins } from "./lib/plugins";
 
 startPlatform();
 startUiScale();
@@ -59,6 +60,8 @@ if (!POPOUT) {
   // Every control panel is kept as a template, so a closed one can be added again.
   startTemplateSync();
 }
+// Plugin gadgets can live in the main window, the pop-out map and gadget boards.
+if (MAP || BOARD || !POPOUT) startPlugins();
 if (inTauri) {
   catchUiErrors();
   void startBridge(POPOUT);

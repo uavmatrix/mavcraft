@@ -1,0 +1,122 @@
+//! What a plugin may do. Each permission is shown in plain words at install
+//! and checked on every call by the broker (UI plugins) or the host (native).
+
+use serde::{Deserialize, Serialize};
+
+/// How much harm a permission could do, which sets its colour in the install
+/// dialog and whether a registry update that adds it needs a maintainer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Risk {
+    Low,
+    Medium,
+    High,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Permission {
+    /// Read the connected vehicles' telemetry (position, height, battery...).
+    #[serde(rename = "telemetry.read")]
+    TelemetryRead,
+    /// Add gadget kinds to the Fly view.
+    #[serde(rename = "gadget")]
+    Gadget,
+    /// Show a short message in MavCraft's pop-ups.
+    #[serde(rename = "notify")]
+    Notify,
+    /// Keep its own small settings store.
+    #[serde(rename = "storage")]
+    Storage,
+    /// Reach the internet, only the domains in `[net] domains`.
+    #[serde(rename = "net")]
+    Net,
+    /// Listen on this computer (127.0.0.1 only), for local clients.
+    #[serde(rename = "local.server")]
+    LocalServer,
+    /// Fly the drone through MavCraft's command gate: typed intents, checked
+    /// against frame, firmware, state and limits, supervised, per drone.
+    #[serde(rename = "flight.command")]
+    FlightCommand,
+}
+
+impl Permission {
+    pub const ALL: [Permission; 7] = [
+        Permission::TelemetryRead,
+        Permission::Gadget,
+        Permission::Notify,
+        Permission::Storage,
+        Permission::Net,
+        Permission::LocalServer,
+        Permission::FlightCommand,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Permission::TelemetryRead => "telemetry.read",
+            Permission::Gadget => "gadget",
+            Permission::Notify => "notify",
+            Permission::Storage => "storage",
+            Permission::Net => "net",
+            Permission::LocalServer => "local.server",
+            Permission::FlightCommand => "flight.command",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Permission> {
+        Permission::ALL.into_iter().find(|p| p.name() == s)
+    }
+
+    pub fn risk(self) -> Risk {
+        match self {
+            Permission::TelemetryRead
+            | Permission::Gadget
+            | Permission::Notify
+            | Permission::Storage => Risk::Low,
+            Permission::Net | Permission::LocalServer => Risk::Medium,
+            Permission::FlightCommand => Risk::High,
+        }
+    }
+
+    /// The red "Flies the drone" badge.
+    pub fn flies(self) -> bool {
+        self == Permission::FlightCommand
+    }
+}
+
+/// Permissions in `new` that `old` didn't have: an update that adds any is
+/// held until the pilot agrees again.
+pub fn added(old: &[Permission], new: &[Permission]) -> Vec<Permission> {
+    new.iter().copied().filter(|p| !old.contains(p)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_round_trip_and_match_serde() {
+        for p in Permission::ALL {
+            assert_eq!(Permission::parse(p.name()), Some(p));
+            assert_eq!(
+                serde_json::to_string(&p).unwrap(),
+                format!("\"{}\"", p.name())
+            );
+        }
+        assert_eq!(Permission::parse("mavlink.raw"), None);
+    }
+
+    #[test]
+    fn only_flight_command_flies_and_is_high() {
+        for p in Permission::ALL {
+            assert_eq!(p.flies(), p == Permission::FlightCommand);
+            assert_eq!(p.risk() == Risk::High, p.flies());
+        }
+    }
+
+    #[test]
+    fn added_lists_new_ones_only() {
+        use Permission::*;
+        assert_eq!(added(&[Gadget, Net], &[Gadget, Net, Notify]), vec![Notify]);
+        assert!(added(&[Gadget, Net], &[Net]).is_empty());
+    }
+}

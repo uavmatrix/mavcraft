@@ -833,7 +833,8 @@
     "plan": "Planlæg",
     "setup": "Opsætning",
     "params": "Parametre",
-    "tools": "Værktøjer"
+    "tools": "Værktøjer",
+    "plugins": "Udvidelser"
   },
   "palette": {
     "title": "Kommandopalet",

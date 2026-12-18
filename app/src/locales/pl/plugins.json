@@ -1,0 +1,167 @@
+{
+  "title": "Wtyczki",
+  "search": "Szukaj wtyczek",
+  "byUavmatrix": "Autor: UAVmatrix",
+  "community": "Społeczność",
+  "categories": "Kategorie",
+  "cat": {
+    "maps": "Mapy",
+    "planning": "Planowanie",
+    "hardware": "Sprzęt",
+    "marine": "Morskie",
+    "weather": "Pogoda",
+    "video": "Wideo",
+    "tools": "Narzędzia",
+    "themes": "Motywy",
+    "ai": "AI",
+    "other": "Inne"
+  },
+  "chip": {
+    "all": "Wszystkie",
+    "packs": "Pakiety",
+    "reviewed": "Sprawdzone",
+    "updates": "Aktualizacje",
+    "fits": "Działa z tym dronem"
+  },
+  "official": "oficjalna",
+  "reviewed": "sprawdzona",
+  "unverified": "Niezweryfikowana",
+  "unverifiedText": "Wczytana z folderu na tym komputerze, a nie z rejestru wtyczek. Działa tylko z symulatorami, wersją demo lub odtwarzaniem, chyba że zezwolisz na niezweryfikowane wtyczki na prawdziwych dronach w Aplikacja › Wtyczki.",
+  "builtIn": "wbudowana",
+  "broken": "nie można odczytać",
+  "flies": "Steruje dronem",
+  "fliesNote": "Może wysyłać polecenia lotu. Każde przechodzi przez bramkę poleceń i nadzorcę {{appName}}, a dla każdego drona wybierasz, co może robić.",
+  "blocked": "Zablokowana",
+  "blockedText": "Rejestr zablokował tę wtyczkę. Jest wyłączona i nie można jej ponownie włączyć.",
+  "on": "Włączona",
+  "offShort": "Wyłączona",
+  "updateTo": "Zaktualizuj do {{v}}",
+  "update": "Aktualizuj",
+  "updateArmed": "Aktualizacje czekają, aż wszystkie drony zostaną rozbrojone.",
+  "install": {
+    "title": "Zainstalować {{name}}?",
+    "updateTitle": "Zaktualizować {{name}}?",
+    "button": "Zainstaluj",
+    "able": "Będzie mogła",
+    "nothing": "Nic poza wyświetleniem własnej zawartości.",
+    "cant": "Nie może wysyłać poleceń lotu ani zapisywać parametrów.",
+    "communityTitle": "Wtyczka społeczności.",
+    "communityText": "Została stworzona przez innego użytkownika, a nie przez UAVmatrix. UAVmatrix nie przetestował jej w pełni i nie może zagwarantować, że bezpiecznie działa z Twoim dronem. Najpierw przetestuj ją w symulatorze.",
+    "riskTick": "Rozumiem ryzyko i używam tej wtyczki na własną odpowiedzialność.",
+    "fliesText": "Ta wtyczka może latać Twoimi dronami. Jej polecenia przechodzą przez bramkę poleceń i nadzorcę {{appName}}, a nic nie leci, dopóki nie zezwolisz na to dla danego drona. Możesz ją zatrzymać w dowolnym momencie.",
+    "flyTick": "Rozumiem, że ta wtyczka może wysyłać polecenia lotu do dronów, na które zezwolę.",
+    "offAnytime": "Możesz ją wyłączyć w dowolnym momencie w Aplikacja › Wtyczki."
+  },
+  "installing": "Instalowanie…",
+  "turnOn": "Włącz",
+  "turnOff": "Wyłącz",
+  "turnedOn": "{{name}} jest włączona.",
+  "turnedOff": "{{name}} jest wyłączona.",
+  "remove": "Usuń",
+  "rollback": "Przywróć wersję {{v}}",
+  "source": "Źródło",
+  "permissions": "Uprawnienia",
+  "permissionsDetails": "Szczegóły i uprawnienia",
+  "newPerm": "nowe",
+  "adds": "Dodaje gadżety",
+  "perm": {
+    "telemetry_read": {
+      "title": "Odczyt telemetrii",
+      "what": "pozycja, wysokość, prędkość, bateria i tryb Twoich dronów"
+    },
+    "gadget": {
+      "title": "Dodawanie gadżetów",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Pokazywanie komunikatów",
+      "what": "krótkie wyskakujące okienka z jej nazwą"
+    },
+    "storage": {
+      "title": "Przechowywanie własnych ustawień",
+      "what": "niewielki magazyn na tym komputerze"
+    },
+    "net": {
+      "title": "Dostęp do internetu",
+      "what": "tylko {{list}}"
+    },
+    "local_server": {
+      "title": "Nasłuchiwanie na tym komputerze",
+      "what": "tylko dla programów na tym komputerze (127.0.0.1), z tajnym tokenem"
+    },
+    "flight_command": {
+      "title": "Sterowanie dronem",
+      "what": "tryby, start, przelot do, misje, powrót i lądowanie, przez bramkę poleceń, tylko na dronach, na które zezwolisz"
+    }
+  },
+  "info": {
+    "version": "Wersja",
+    "needs": "wymaga {{req}}",
+    "kind": "Rodzaj",
+    "licence": "Licencja",
+    "worksWith": "Współpracuje z",
+    "any": "Dowolny dron",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadżety i strony w piaskownicy",
+    "pack": "Tylko dane, nic nie jest uruchamiane",
+    "native": "Wbudowana w {{appName}}"
+  },
+  "veh": {
+    "copter": "Wielowirnikowiec",
+    "plane": "Samolot",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Łazik",
+    "boat": "Łódź",
+    "sub": "Łódź podwodna",
+    "tracker": "Śledzenie anteną",
+    "other": "Inne"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Lista z {{time}}",
+  "listError": "Nie wczytano listy wtyczek: {{error}}",
+  "refresh": "Sprawdź rejestr ponownie",
+  "noCommunity": "Nie ma jeszcze wtyczek społeczności. Każdy może dodać jedną, wysyłając pull request do rejestru wtyczek.",
+  "nothingFound": "Brak pasujących wtyczek.",
+  "pickOne": "Wybierz wtyczkę, aby zobaczyć, co robi.",
+  "devHint": "Tworzysz wtyczkę? Wczytaj ją z jej folderu, aby wypróbować ją z symulatorem.",
+  "loadFolder": "Wczytaj z folderu…",
+  "safeStart": "Bezpieczny start: {{appName}} uruchomiono z --no-plugins, więc wszystkie wtyczki są wyłączone.",
+  "allOff": "Wszystkie wtyczki wyłączone",
+  "allOffHelp": "Zatrzymuje wszystkie wtyczki naraz, w tym Agent MCP. Ich gadżety zachowują swoje miejsce.",
+  "allOffBanner": "Wszystkie wtyczki są wyłączone (Aplikacja › Wtyczki).",
+  "allowUnverified": "Niezweryfikowane wtyczki na prawdziwych dronach",
+  "allowUnverifiedHelp": "Wyłączone: wtyczki wczytane z folderu działają tylko z symulatorami, wersją demo lub odtwarzaniem.",
+  "noneInstalled": "Brak zainstalowanych wtyczek.",
+  "openPage": "Otwórz Wtyczki",
+  "menu": "Menu wtyczek",
+  "failed": "Wtyczka: {{error}}",
+  "gadget": {
+    "aria": "Gadżet wtyczki",
+    "from": "Z wtyczki {{name}}",
+    "addHint": "Z wtyczki {{name}}",
+    "menu": "Gadżet wtyczki",
+    "reload": "Przeładuj",
+    "remove": "Usuń gadżet",
+    "missing": "Ta wtyczka nie jest zainstalowana.",
+    "off": "Wtyczka wyłączona",
+    "safe": "Bezpieczny start: wtyczki są wyłączone",
+    "left": "Ta wtyczka opuściła swoją stronę, więc została zatrzymana.",
+    "unverified": "Niezweryfikowana wtyczka: tylko z symulatorami, wersją demo lub odtwarzaniem.",
+    "blocked": "Ta wtyczka została zablokowana przez rejestr."
+  },
+  "mcp": {
+    "needPlugin": "Sterowanie przez agentów pochodzi z wtyczki Agent MCP. Zainstaluj ją w Wtyczkach, aby agenci AI na tym komputerze mogli sterować symulatorami przez bramkę poleceń.",
+    "getPlugin": "Pobierz wtyczkę Agent MCP",
+    "fromPlugin": "Z wtyczki Agent MCP (Aplikacja › Wtyczki)."
+  },
+  "installedN": "Zainstalowane · {{n}}",
+  "updatesN": "Aktualizacje · {{n}}"
+}

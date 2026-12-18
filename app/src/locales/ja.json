@@ -829,7 +829,8 @@
     "plan": "計画",
     "setup": "セットアップ",
     "params": "パラメーター",
-    "tools": "ツール"
+    "tools": "ツール",
+    "plugins": "プラグイン"
   },
   "palette": {
     "title": "コマンドパレット",
