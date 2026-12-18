@@ -2879,6 +2879,18 @@
       "cardAction": "Tilføj som kort",
       "windowAction": "Åbn i eget vindue",
       "more": "Flere måder at vise dette kamera på"
+    },
+    "sound": {
+      "menu": "Lyd",
+      "turnOn": "Slå lyd til",
+      "turnOff": "Slå lyd fra",
+      "none": "Lyden er slået til, men der kommer ingen fra denne stream",
+      "noMic": "Denne enhed har ingen mikrofon",
+      "blocked": "Klik for at lade appen afspille lyd",
+      "unsupported": "Denne computer kan ikke afspille denne streams lyd ({{detail}})",
+      "failed": "Lyden kan ikke afspilles: {{detail}}",
+      "volume": "Lydstyrke for video",
+      "volumeHelp": "Slå hver videos lyd til eller fra med højttalerknappen på videoen eller i dens højreklikmenu. UAVcast sender et kameras lyd til dets videoport + 2."
     }
   },
   "ftpErrors": {

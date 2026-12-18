@@ -327,6 +327,13 @@ export function setVideoStats(url: string, on: boolean) {
   s.setSettings({ videoStats: on ? [...rest, url] : rest });
 }
 
+/** Turn one stream's sound on or off (remembered per stream). */
+export function setVideoAudio(url: string, on: boolean) {
+  const s = useApp.getState();
+  const rest = s.settings.videoAudio.filter((u) => u !== url);
+  s.setSettings({ videoAudio: on ? [...rest, url] : rest });
+}
+
 export function setAspect(url: string, r: number | null) {
   const s = useApp.getState();
   const { [url]: _, ...rest } = s.settings.videoAspect;

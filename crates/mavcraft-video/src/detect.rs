@@ -40,6 +40,18 @@ pub fn looks_like_video(b: &[u8]) -> bool {
     looks_like_rtp(b) || crate::ts::is_ts(b)
 }
 
+/// The smallest RTP packet that tells a port carries video. Sound is RTP
+/// with a dynamic payload type too (UAVcast Pro sends Opus to the video
+/// port plus two, also a usual video port), but its packets stay small
+/// (20 ms of Opus is a few hundred bytes at most), while video sends
+/// full-size packets with every key frame.
+pub const MIN_VIDEO_PACKET: usize = 700;
+
+/// True if a port that received `b` carries video, not only sound.
+pub fn video_packet(b: &[u8]) -> bool {
+    crate::ts::is_ts(b) || (looks_like_rtp(b) && b.len() >= MIN_VIDEO_PACKET)
+}
+
 /// Probe for `wait`; returns what answered, UDP first. `hosts` are vehicle
 /// addresses to try RTSP on; the senders of any RTP found are tried too.
 /// Ports in `skip_ports` (a stream already playing there) are not bound.
@@ -97,7 +109,7 @@ async fn probe_udp(port: u16, wait: Duration) -> Option<(u16, IpAddr)> {
             .await
             .ok()?
             .ok()?;
-        if looks_like_video(&buf[..n]) {
+        if video_packet(&buf[..n]) {
             return Some((port, from.ip()));
         }
     }
@@ -162,7 +174,7 @@ mod tests {
         let port = 5602;
         let send = tokio::spawn(async move {
             let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-            let mut p = [0u8; 40];
+            let mut p = [0u8; 1200];
             p[0] = 0x80;
             p[1] = 96;
             for _ in 0..30 {
@@ -177,5 +189,24 @@ mod tests {
             Some("udp://0.0.0.0:5602")
         );
         assert_eq!(found[0].from.as_deref(), Some("127.0.0.1"));
+    }
+
+    #[tokio::test]
+    async fn sound_on_a_video_port_is_not_a_camera() {
+        let port = 5601;
+        let send = tokio::spawn(async move {
+            let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            // 20 ms Opus packets, payload type 97.
+            let mut p = [0u8; 172];
+            p[0] = 0x80;
+            p[1] = 97;
+            for _ in 0..40 {
+                let _ = s.send_to(&p, ("127.0.0.1", port)).await;
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+        let found = detect(vec![], vec![5600, 5602], Duration::from_millis(600)).await;
+        send.abort();
+        assert!(found.is_empty(), "{found:?}");
     }
 }

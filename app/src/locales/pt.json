@@ -2915,6 +2915,18 @@
       "cardAction": "Adicionar como cartão",
       "windowAction": "Abrir na sua própria janela",
       "more": "Mais formas de mostrar esta câmara"
+    },
+    "sound": {
+      "menu": "Som",
+      "turnOn": "Ligar o som",
+      "turnOff": "Desligar o som",
+      "none": "O som está ligado, mas nada chega deste stream",
+      "noMic": "Este dispositivo não tem microfone",
+      "blocked": "Clique para permitir que a aplicação reproduza som",
+      "unsupported": "Este computador não consegue reproduzir o som deste stream ({{detail}})",
+      "failed": "Não é possível reproduzir o som: {{detail}}",
+      "volume": "Volume do som do vídeo",
+      "volumeHelp": "Ligue ou desligue o som de cada vídeo com o botão de altifalante no vídeo ou no seu menu de clique direito. O UAVcast envia o som de uma câmara para a porta de vídeo dela + 2."
     }
   },
   "ftpErrors": {

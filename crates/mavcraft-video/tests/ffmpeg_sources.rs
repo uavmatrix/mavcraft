@@ -124,7 +124,9 @@ fn read(url: &str, secs: u64) -> Seen {
                     s.frames += 1;
                     s.keys += key as u64;
                 }
-                VideoEvent::Status { .. } => {}
+                VideoEvent::Status { .. }
+                | VideoEvent::AudioConfig { .. }
+                | VideoEvent::Audio { .. } => {}
             }
         }
         src.abort();
@@ -174,4 +176,67 @@ fn h264_in_mpeg_ts_over_udp() {
     };
     let s = read("udp://0.0.0.0:5614", 6);
     check("H.264 MPEG-TS", &s, "avc1", 6);
+}
+
+/// A camera with sound as UAVcast Pro sends it: H.264 RTP on a port and
+/// Opus RTP on that port + 2. With sound on, the stream passes on both.
+#[test]
+fn h264_with_opus_sound_on_port_plus_two() {
+    if std::env::var("MAVCRAFT_FFMPEG").is_err() {
+        eprintln!("MAVCRAFT_FFMPEG not set: skipping");
+        return;
+    }
+    let child = Command::new("ffmpeg")
+        .args(["-hide_banner", "-loglevel", "error", "-re"])
+        .args(["-f", "lavfi", "-i", "testsrc=size=640x480:rate=25"])
+        .args([
+            "-re",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:sample_rate=48000",
+        ])
+        .args(["-map", "0:v"])
+        .args(H264)
+        .args(["-f", "rtp", "rtp://127.0.0.1:5616"])
+        .args(["-map", "1:a", "-c:a", "libopus", "-b:a", "32k"])
+        .args(["-f", "rtp", "rtp://127.0.0.1:5618"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("start ffmpeg");
+    let _ff = Ffmpeg(child);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let (video, audio_codec, audio) = rt.block_on(async {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(256);
+        let (_on, sound) = tokio::sync::watch::channel(true);
+        let pick = tokio::sync::watch::channel(None).1;
+        let src = tokio::spawn(async move {
+            mavcraft_video::run_audio("udp://0.0.0.0:5616", tx, pick, sound).await
+        });
+        let (mut video, mut codec, mut audio) = (0u64, String::new(), 0u64);
+        let end = tokio::time::Instant::now() + Duration::from_secs(5);
+        while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
+            match ev {
+                VideoEvent::Frame { .. } => video += 1,
+                VideoEvent::AudioConfig { codec: c, .. } => codec = c,
+                VideoEvent::Audio { data, .. } => {
+                    assert!(!data.is_empty());
+                    audio += 1
+                }
+                _ => {}
+            }
+        }
+        src.abort();
+        (video, codec, audio)
+    });
+    eprintln!("video {video} frames, sound {audio_codec} {audio} frames");
+    assert!(video >= 25 * 3, "{video} video frames");
+    assert_eq!(audio_codec, "opus");
+    // 20 ms Opus frames: 50 a second.
+    assert!(audio >= 50 * 3, "{audio} sound frames");
 }

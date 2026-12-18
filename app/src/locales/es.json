@@ -2915,6 +2915,18 @@
       "cardAction": "Añadir como tarjeta",
       "windowAction": "Abrir en su propia ventana",
       "more": "Más formas de mostrar esta cámara"
+    },
+    "sound": {
+      "menu": "Sonido",
+      "turnOn": "Activar sonido",
+      "turnOff": "Desactivar sonido",
+      "none": "El sonido está activado, pero no llega nada de esta transmisión",
+      "noMic": "Este dispositivo no tiene micrófono",
+      "blocked": "Haz clic para que la aplicación pueda reproducir sonido",
+      "unsupported": "Este equipo no puede reproducir el sonido de esta transmisión ({{detail}})",
+      "failed": "No se puede reproducir el sonido: {{detail}}",
+      "volume": "Volumen del sonido de vídeo",
+      "volumeHelp": "Activa o desactiva el sonido de cada vídeo con el botón de altavoz del vídeo o desde su menú contextual. UAVcast envía el sonido de una cámara a su puerto de vídeo + 2."
     }
   },
   "ftpErrors": {

@@ -24,6 +24,8 @@ import { reportUiError } from "../lib/diag";
 import { isCapture } from "../lib/capture";
 import { CaptureStream } from "./CaptureStream";
 import { isSynthView } from "../lib/synthView";
+import { createAudioPlayer, NO_SOUND_INFO, soundStatus, type AudioPlayer, type SoundInfo } from "../lib/videoAudio";
+import { SoundButton } from "./SoundButton";
 
 const SynthView = lazy(() => import("./map3d/SynthView"));
 
@@ -159,9 +161,15 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   // Live stats overlay, when turned on for this stream.
   const statsOn = useApp((s) => s.settings.videoStats.includes(url));
   const [stats, setStats] = useState<StreamStats | null>(null);
+  // Sound: on per stream (remembered), whether the stream has any, and what the player does.
+  const soundOn = useApp((s) => s.settings.videoAudio.includes(url));
+  const volume = useApp((s) => s.settings.videoVolume);
+  const [sound, setSound] = useState<SoundInfo>(NO_SOUND_INFO);
+  const playerRef = useRef<AudioPlayer | null>(null);
 
   useEffect(() => {
     if (!url || isMjpeg || away) return;
+    setSound(NO_SOUND_INFO);
     let alive = true;
     const net: { r: NetStats | null; at: number } = { r: null, at: 0 };
     let acc: StreamStats | null = null;
@@ -182,6 +190,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
         return;
       }
       if (st.code.startsWith("video.record")) return recordingFailed(url, st.detail);
+      if (st.code.startsWith("audio.")) return setSound((o) => soundStatus(o, st.code, st.detail));
       setStatus(st);
       if (primary) useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
     };
@@ -194,6 +203,12 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
           onSoftware: () => alive && useApp.getState().toast("warn", i18n.t("video.decoderSoftware")),
           onLog: (m) => reportUiError(m),
           onDecoder: (d) => alive && setDecoder(d),
+          onAudio: (b) => {
+            if (!alive) return;
+            playerRef.current?.push(b);
+            // Sound arrived: the stream has some.
+            if (b[0] === 3) setSound((o) => (o.available ? o : { ...o, available: true }));
+          },
         })
       : statusOnlySink(onStatus);
     sinkRef.current = sink;
@@ -219,7 +234,8 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       else if (n > 0 && st.videoState === "video.stalled") st.set({ videoState: "video.playing" });
     }, 1000);
     let streamId: number | undefined;
-    const started = videoStart(url, (buf) => alive && sink.push(buf), useApp.getState().settings.videoSource[url], coreStreamLimit());
+    const audioAtStart = useApp.getState().settings.videoAudio.includes(url);
+    const started = videoStart(url, (buf) => alive && sink.push(buf), useApp.getState().settings.videoSource[url], coreStreamLimit(), audioAtStart);
     started
       .then((id) => {
         streamId = id;
@@ -229,6 +245,9 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
         // A pick made while the stream was starting.
         const now = useApp.getState().settings.videoSource[url] ?? null;
         if (now) void core.videoSource(id, now).catch(() => {});
+        // Sound switched while the stream was starting.
+        const audioNow = useApp.getState().settings.videoAudio.includes(url);
+        if (audioNow !== audioAtStart) void core.videoAudio(id, audioNow).catch(() => {});
       })
       .catch((e) => setStatus({ code: "video.error", detail: String(e?.detail ?? e) }));
     return () => {
@@ -264,6 +283,22 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
     return () => setHudVideoSource(url, null, primary, get);
   }, [url, primary, away, isMjpeg]);
 
+  // Sound on: a player for this view, and the core passes the stream's sound on.
+  useEffect(() => {
+    if (!soundOn || !url || isMjpeg || away) return;
+    const player = createAudioPlayer((state, detail) => setSound((o) => ({ ...o, state, detail: detail ?? o.detail })));
+    player.setVolume(useApp.getState().settings.videoVolume);
+    playerRef.current = player;
+    if (idRef.current !== undefined) void core.videoAudio(idRef.current, true).catch(() => {});
+    return () => {
+      player.close();
+      if (playerRef.current === player) playerRef.current = null;
+      setSound((o) => ({ ...o, state: null }));
+      if (idRef.current !== undefined) void core.videoAudio(idRef.current, false).catch(() => {});
+    };
+  }, [soundOn, url, isMjpeg, away]);
+  useEffect(() => playerRef.current?.setVolume(volume), [volume, soundOn]);
+
   // A sender picked here or in another window switches the running stream.
   useEffect(() => {
     if (idRef.current !== undefined) void core.videoSource(idRef.current, picked).catch(() => {});
@@ -284,7 +319,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   // covered the HUD's battery line (Stream stats still show it).
   const showFps = playing && !compact && hud === "off";
   return (
-    <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
+    <div className="group absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       {isMjpeg ? (
         <img
           key={mjpeg.attempt}
@@ -314,7 +349,12 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       {playing && <TapAim url={url} />}
       <RecBadge url={url} />
       {primary && <HudOutBadge />}
-      {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
+      {!isMjpeg && (senders || sound.available !== false) && (
+        <div className="absolute end-2 bottom-2 flex items-end gap-1" onContextMenu={(e) => e.stopPropagation()}>
+          {senders && <SendersNotice url={url} senders={senders} compact={compact} />}
+          {sound.available !== false && <SoundButton url={url} on={soundOn} info={sound} />}
+        </div>
+      )}
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
@@ -345,7 +385,7 @@ function SendersNotice({ url, senders, compact }: { url: string; senders: VideoS
   const [open, setOpen] = useState(false);
   const label = t("video.senders.notice", { count: senders.sources.length, port: senders.port });
   return (
-    <div className="absolute end-2 bottom-2 flex flex-col items-end gap-1 pointer-events-auto text-[10.5px]" onContextMenu={(e) => e.stopPropagation()}>
+    <div className="flex flex-col items-end gap-1 pointer-events-auto text-[10.5px]">
       {open && (
         <div className="rounded-sm bg-black/80 border border-white/10 py-1 min-w-[170px]" role="menu">
           <div className="px-2 pb-1 text-white/60">{t("video.senders.pick")}</div>

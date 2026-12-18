@@ -717,14 +717,26 @@ pub fn pinned_sender(url: &url::Url) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
-/// Receive raw RTP on the URL's port. `pick` names the sender to show when
-/// several send there (an address, or `ip:port`); `None` keeps the first.
-/// A URL with `?from=` shows only that sender, and the port's other views
-/// leave it out.
+/// [`run_udp_audio`] without sound.
+#[cfg(test)]
 pub async fn run_udp(
     url: &url::Url,
     tx: mpsc::Sender<VideoEvent>,
+    pick: watch::Receiver<Option<String>>,
+) -> Result<(), VideoError> {
+    run_udp_audio(url, tx, pick, watch::channel(false).1).await
+}
+
+/// Receive raw RTP on the URL's port. `pick` names the sender to show when
+/// several send there (an address, or `ip:port`); `None` keeps the first.
+/// A URL with `?from=` shows only that sender, and the port's other views
+/// leave it out. While `audio` is true, RTP audio from the sender shown is
+/// received on the port + [`AUDIO_PORT_OFFSET`] and passed on too.
+pub async fn run_udp_audio(
+    url: &url::Url,
+    tx: mpsc::Sender<VideoEvent>,
     mut pick: watch::Receiver<Option<String>>,
+    mut audio: watch::Receiver<bool>,
 ) -> Result<(), VideoError> {
     let port = url.port().unwrap_or(5600);
     let host = match url.host_str() {
@@ -754,8 +766,53 @@ pub async fn run_udp(
     };
     let mut playing = false;
     let mut stats = crate::stats::LinkStats::new("udp", Instant::now());
+    // The sender whose picture is shown: its sound is the one played.
+    let mut shown: Option<std::net::IpAddr> = None;
+    let mut sound: Option<SoundPort> = None;
+    if *audio.borrow_and_update() {
+        sound = open_sound(&host, port, &tx).await;
+    }
     loop {
-        let (from, pkt) = match rx.recv().await {
+        let heard = tokio::select! {
+            r = rx.recv() => r,
+            a = recv_sound(&mut sound) => {
+                match a {
+                    Ok(Heard::Packet(from, pkt)) => {
+                        let events = match (&mut sound, shown) {
+                            (Some(snd), Some(ip)) if from.ip() == ip => snd.push(&pkt),
+                            _ => Vec::new(),
+                        };
+                        for ev in events {
+                            let r = match ev {
+                                VideoEvent::Audio { .. } => match tx.try_send(ev) {
+                                    Err(mpsc::error::TrySendError::Closed(_)) => Err(()),
+                                    _ => Ok(()),
+                                },
+                                other => tx.send(other).await.map_err(|_| ()),
+                            };
+                            if r.is_err() {
+                                return Ok(());
+                            }
+                        }
+                    }
+                    Ok(Heard::Failed(e)) => {
+                        log::warn!("video: audio port failed: {e}");
+                        sound = None;
+                    }
+                    Err(broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(broadcast::error::RecvError::Closed) => sound = None,
+                }
+                continue;
+            }
+            on = crate::audio_changed(&mut audio) => {
+                sound = None;
+                if on {
+                    sound = open_sound(&host, port, &tx).await;
+                }
+                continue;
+            }
+        };
+        let (from, pkt) = match heard {
             Ok(Heard::Packet(from, pkt)) => (from, pkt),
             Ok(Heard::Failed(e)) => {
                 hub.failed.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -800,8 +857,9 @@ pub async fn run_udp(
             Verdict::Switched => {
                 d = Depack::None;
                 stats.restart();
+                shown = Some(from.ip());
             }
-            Verdict::Take => {}
+            Verdict::Take => shown = Some(from.ip()),
         }
         if !d.fits(format) {
             // First packet, or the sender changed what it sends.
@@ -866,6 +924,124 @@ pub async fn run_udp(
                 }
             }
         }
+    }
+}
+
+// ------------------------------------------------------------------ sound
+
+/// Where a UDP video stream's sound arrives: the video port + 2, as RTP.
+/// UAVcast Pro sends Opus there (payload type 97); G.711 (payload types 0
+/// and 8) plays too. The port + 1 is left to RTCP.
+pub const AUDIO_PORT_OFFSET: u16 = 2;
+
+/// The biggest RTP payload taken as sound. An Opus packet is at most 1275
+/// bytes; a sender with bigger packets on the port is sending video there.
+const MAX_AUDIO_PAYLOAD: usize = 1275;
+
+/// Listening for sound on a UDP stream's audio port.
+struct SoundPort {
+    /// Keeps the shared port open.
+    _hub: Arc<Hub>,
+    rx: broadcast::Receiver<Heard>,
+    ssrc: Option<u32>,
+    codec: Option<(&'static str, u32)>,
+    /// First RTP timestamp of the current sound, for the frame times.
+    base: u32,
+    /// Senders (by SSRC) on this port that turned out to send video.
+    video: Vec<u32>,
+}
+
+/// Open the audio port of a stream on `host:port`. When it can't be
+/// opened, says so with an `audio.portBusy` status and returns `None`.
+async fn open_sound(host: &str, port: u16, tx: &mpsc::Sender<VideoEvent>) -> Option<SoundPort> {
+    let p = port.checked_add(AUDIO_PORT_OFFSET)?;
+    match hub(host, p).await {
+        Ok(h) => {
+            let rx = h.tx.subscribe();
+            Some(SoundPort {
+                _hub: h,
+                rx,
+                ssrc: None,
+                codec: None,
+                base: 0,
+                video: Vec::new(),
+            })
+        }
+        Err(e) => {
+            log::warn!("video: could not listen for sound on UDP {p}: {e}");
+            let _ = tx
+                .send(VideoEvent::Status {
+                    code: "audio.portBusy",
+                    detail: Some(format!("{p}: {e}")),
+                })
+                .await;
+            None
+        }
+    }
+}
+
+async fn recv_sound(sound: &mut Option<SoundPort>) -> Result<Heard, broadcast::error::RecvError> {
+    match sound {
+        Some(s) => s.rx.recv().await,
+        None => std::future::pending().await,
+    }
+}
+
+/// The WebCodecs codec and clock rate for an RTP audio payload type.
+fn audio_codec(pt: u8) -> (&'static str, u32) {
+    match pt {
+        0 => ("ulaw", 8000),
+        8 => ("alaw", 8000),
+        _ => ("opus", 48000),
+    }
+}
+
+impl SoundPort {
+    /// One packet from the sender shown; returns the events to pass on.
+    fn push(&mut self, pkt: &[u8]) -> Vec<VideoEvent> {
+        let mut out = Vec::new();
+        if crate::ts::is_ts(pkt) || pkt.len() < 12 || is_rtcp(pkt) {
+            return out;
+        }
+        let Some((len, _, _, ts)) = parse_rtp(pkt) else {
+            return out;
+        };
+        let mut end = pkt.len();
+        if pkt[0] & 0x20 != 0 {
+            end = end.saturating_sub(pkt[end - 1] as usize).max(len);
+        }
+        let payload = &pkt[len..end];
+        let ssrc = u32::from_be_bytes([pkt[8], pkt[9], pkt[10], pkt[11]]);
+        if self.video.contains(&ssrc) || payload.is_empty() {
+            return out;
+        }
+        if payload.len() > MAX_AUDIO_PAYLOAD {
+            self.video.push(ssrc);
+            if self.ssrc == Some(ssrc) {
+                self.ssrc = None;
+                self.codec = None;
+            }
+            return out;
+        }
+        let codec = audio_codec(pkt[1] & 0x7f);
+        if self.ssrc != Some(ssrc) || self.codec != Some(codec) {
+            // A new sound (or the sender started again): configure the decoder.
+            self.ssrc = Some(ssrc);
+            self.codec = Some(codec);
+            self.base = ts;
+            out.push(VideoEvent::AudioConfig {
+                codec: codec.0.to_string(),
+                sample_rate: codec.1,
+                channels: if codec.0 == "opus" { 2 } else { 1 },
+                description: Vec::new(),
+            });
+        }
+        let ticks = ts.wrapping_sub(self.base) as i64;
+        out.push(VideoEvent::Audio {
+            timestamp_us: ticks * 1_000_000 / codec.1 as i64,
+            data: payload.to_vec(),
+        });
+        out
     }
 }
 
@@ -1429,5 +1605,140 @@ mod tests {
         assert!(got.0, "no H.264 config");
         assert!(got.1 >= 3, "frames: {}", got.1);
         let _ = got.2;
+    }
+
+    /// RTP audio packets (payload type `pt`, 20 ms each) from 127.0.0.1 to `port`.
+    async fn microphone(port: u16, pt: u8, n: u32) {
+        let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let mut ts = 0u32;
+        for i in 0..n {
+            let mut p = rtp(i as u16, ts, false, &[0xfc, 0xff, 0xfe, i as u8]);
+            p[1] = pt;
+            p[8..12].copy_from_slice(&0xa0d1_0001u32.to_be_bytes());
+            let _ = s.send_to(&p, ("127.0.0.1", port)).await;
+            ts = ts.wrapping_add(960);
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    }
+
+    /// Audio configs and audio frames a UDP stream on `port` passes on while
+    /// a camera sends video and sound, with sound on from `on_after` ms (never: None).
+    async fn sound_run(port: u16, on_after: Option<u64>) -> (Vec<String>, usize, usize) {
+        let (tx, mut rx) = mpsc::channel(256);
+        let url = url::Url::parse(&format!("udp://127.0.0.1:{port}")).unwrap();
+        let (audio_tx, audio) = watch::channel(on_after == Some(0));
+        let run =
+            tokio::spawn(
+                async move { run_udp_audio(&url, tx, watch::channel(None).1, audio).await },
+            );
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let cam = tokio::spawn(camera(port, &[0x67, 0x42, 0xc0, 0x1f, 0xda], 5));
+        let mic = tokio::spawn(microphone(port + AUDIO_PORT_OFFSET, 97, 60));
+        if let Some(ms) = on_after.filter(|&ms| ms > 0) {
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+                audio_tx.send_replace(true);
+                // Keep the switch held so it doesn't count as dropped.
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                drop(audio_tx);
+            });
+        } else {
+            std::mem::forget(audio_tx);
+        }
+        let (mut configs, mut audio_frames, mut video_frames) = (Vec::new(), 0, 0);
+        let end = tokio::time::Instant::now() + std::time::Duration::from_millis(1000);
+        while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
+            match ev {
+                VideoEvent::AudioConfig {
+                    codec, sample_rate, ..
+                } => configs.push(format!("{codec}/{sample_rate}")),
+                VideoEvent::Audio { data, .. } => {
+                    assert_eq!(data.len(), 4);
+                    audio_frames += 1
+                }
+                VideoEvent::Frame { .. } => video_frames += 1,
+                _ => {}
+            }
+        }
+        cam.abort();
+        mic.abort();
+        run.abort();
+        (configs, audio_frames, video_frames)
+    }
+
+    #[tokio::test]
+    async fn udp_sound_on_the_port_plus_two() {
+        let (configs, audio, video) = sound_run(45_640, Some(0)).await;
+        assert_eq!(configs, ["opus/48000"]);
+        assert!(audio > 20, "{audio} audio frames");
+        assert!(video > 20, "{video} video frames");
+    }
+
+    #[tokio::test]
+    async fn udp_sound_off_passes_no_audio() {
+        let (configs, audio, video) = sound_run(45_650, None).await;
+        assert!(configs.is_empty() && audio == 0, "{configs:?} {audio}");
+        assert!(video > 20);
+    }
+
+    #[tokio::test]
+    async fn udp_sound_turned_on_while_playing() {
+        let (configs, audio, video) = sound_run(45_660, Some(400)).await;
+        assert_eq!(configs, ["opus/48000"]);
+        assert!(audio > 5 && audio < 45, "{audio} audio frames");
+        assert!(video > 20);
+    }
+
+    #[test]
+    fn sound_port_tells_codecs_and_skips_video() {
+        let (tx, _) = broadcast::channel(4);
+        let hub = Arc::new(Hub {
+            tx: tx.clone(),
+            pinned: Mutex::new(HashMap::new()),
+            task: tokio::runtime::Builder::new_current_thread()
+                .build()
+                .unwrap()
+                .block_on(async { tokio::spawn(async {}).abort_handle() }),
+            failed: false.into(),
+        });
+        let mut snd = SoundPort {
+            _hub: hub,
+            rx: tx.subscribe(),
+            ssrc: None,
+            codec: None,
+            base: 0,
+            video: Vec::new(),
+        };
+        let pkt = |pt: u8, ssrc: u32, ts: u32, len: usize| {
+            let mut p = rtp(1, ts, false, &vec![0x11; len]);
+            p[1] = pt;
+            p[8..12].copy_from_slice(&ssrc.to_be_bytes());
+            p
+        };
+        // G.711 µ-law: config, then a frame 20 ms later.
+        let ev = snd.push(&pkt(0, 1, 1000, 160));
+        assert!(
+            matches!(&ev[0], VideoEvent::AudioConfig { codec, sample_rate: 8000, channels: 1, .. } if codec == "ulaw")
+        );
+        let ev = snd.push(&pkt(0, 1, 1160, 160));
+        assert!(matches!(
+            &ev[..],
+            [VideoEvent::Audio {
+                timestamp_us: 20_000,
+                ..
+            }]
+        ));
+        // A sender with video-sized packets is left out from then on.
+        assert!(snd.push(&pkt(96, 2, 0, 1400)).is_empty());
+        assert!(snd.push(&pkt(96, 2, 0, 100)).is_empty());
+        // RTCP is not sound.
+        let mut rtcp = pkt(0, 1, 0, 20);
+        rtcp[1] = 200;
+        assert!(snd.push(&rtcp).is_empty());
+        // Another sender with Opus: configured again.
+        let ev = snd.push(&pkt(97, 3, 5, 80));
+        assert!(
+            matches!(&ev[0], VideoEvent::AudioConfig { codec, sample_rate: 48000, channels: 2, .. } if codec == "opus")
+        );
     }
 }

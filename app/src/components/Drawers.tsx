@@ -543,6 +543,19 @@ function VideoDrawer() {
         </div>
       </Row>
       <AspectRow url={s.settings.videoUrl} />
+      <Row label={t("video.sound.volume")} help={t("video.sound.volumeHelp")}>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          className="w-28 accent-primary"
+          value={Math.round(s.settings.videoVolume * 100)}
+          aria-label={t("video.sound.volume")}
+          onChange={(e) => s.setSettings({ videoVolume: Number(e.target.value) / 100 })}
+        />
+        <span className="num text-xs text-dim w-9 text-end">{Math.round(s.settings.videoVolume * 100)}%</span>
+      </Row>
       </Fold>
       <Fold id="decoding" title={t("video.decoding")} summary={<DecodingSummary />}>
       <DecoderRow />

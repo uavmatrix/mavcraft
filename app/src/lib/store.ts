@@ -185,6 +185,10 @@ export interface Settings {
   videoAspect: Record<string, number>;
   /** Streams (by URL) that show the live stats overlay: fps, resolution, bitrate, loss and so on. Off by default. */
   videoStats: string[];
+  /** Streams (by URL) with their sound on. Off by default, so no stream starts making noise by itself. */
+  videoAudio: string[];
+  /** Volume of video sound, 0..1. */
+  videoVolume: number;
   /** Streams (by URL) where a click aims a gimbal at that spot, and which vehicle, gimbal and camera they show. Off by default. */
   videoTapAim: Record<string, TapAimBinding>;
   /** For a UDP stream that several senders push to: the sender to show, by stream URL. */
@@ -393,6 +397,8 @@ export const DEFAULT_SETTINGS: Settings = {
   videoNames: {},
   videoVehicle: {},
   videoStats: [],
+  videoAudio: [],
+  videoVolume: 1,
   videoTapAim: {},
   videoSource: {},
   recordFormat: "mp4",

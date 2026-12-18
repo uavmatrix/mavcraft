@@ -2863,6 +2863,18 @@
       "cardAction": "Tambah sebagai kad",
       "windowAction": "Buka dalam tetingkapnya sendiri",
       "more": "Cara lain untuk menunjukkan kamera ini"
+    },
+    "sound": {
+      "menu": "Bunyi",
+      "turnOn": "Hidupkan bunyi",
+      "turnOff": "Matikan bunyi",
+      "none": "Bunyi dihidupkan, tetapi tiada bunyi datang daripada strim ini",
+      "noMic": "Peranti ini tiada mikrofon",
+      "blocked": "Klik untuk membenarkan aplikasi memainkan bunyi",
+      "unsupported": "Komputer ini tidak dapat memainkan bunyi strim ini ({{detail}})",
+      "failed": "Bunyi tidak dapat dimainkan: {{detail}}",
+      "volume": "Kelantangan bunyi video",
+      "volumeHelp": "Hidupkan atau matikan bunyi setiap video dengan butang pembesar suara pada video, atau dari menu klik kanannya. UAVcast menghantar bunyi kamera ke port videonya + 2."
     }
   },
   "ftpErrors": {

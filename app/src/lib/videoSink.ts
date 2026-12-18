@@ -106,7 +106,8 @@ export function parseNetStats(detail?: string | null): NetStats | null {
  *  sink stops too, so a frame still in the decoder can't say "playing". */
 export const TOO_MANY = "video.tooMany";
 
-const passesThrough = (code: unknown) => String(code).startsWith("video.record") || code === SOURCES || code === STATS;
+const passesThrough = (code: unknown) =>
+  String(code).startsWith("video.record") || String(code).startsWith("audio.") || code === SOURCES || code === STATS;
 
 /** Several senders push RTP to a UDP stream's port; the detail lists them (see `parseSources`). */
 export const SOURCES = "video.sources";
@@ -254,6 +255,8 @@ export function createVideoSink(
     onLog?: (message: string) => void;
     /** The decoder in use changed (set up, moved to software, closed: null). */
     onDecoder?: (d: DecoderInUse | null) => void;
+    /** Sound messages (kinds 3 and 4), for the stream's audio player. */
+    onAudio?: (b: Uint8Array) => void;
   } = {},
 ): VideoSink {
   const prefs = (): SinkPrefs => opts.prefs?.() ?? { decoder: "auto", lowLatency: true };
@@ -425,6 +428,10 @@ export function createVideoSink(
     push(buf) {
       const b = new Uint8Array(buf);
       const kind = b[0];
+      if (kind === 3 || kind === 4) {
+        if (!closed) opts.onAudio?.(b);
+        return;
+      }
       if (kind === 0) {
         failsInARow = 0;
         void configure(JSON.parse(td.decode(b.subarray(1))));

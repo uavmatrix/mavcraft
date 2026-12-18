@@ -39,6 +39,8 @@ import {
   Tag,
   Usb,
   Video,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { CAPTURE_FORMATS, isCapture, parseCapture, withFormat } from "../lib/capture";
 import { FIELDS, fieldLabel } from "../lib/fields";
@@ -57,6 +59,7 @@ import {
   replaceStream,
   setAspect,
   setVideoStats,
+  setVideoAudio,
   openSenderWindow,
   setVideoSource,
   shownStreams,
@@ -78,6 +81,7 @@ import { POPOUT, WINDOW } from "../lib/popout";
 import { isSynthView, SYNTH_VIEW, useSynth } from "../lib/synthView";
 import { revealSetting } from "../lib/settingsIndex";
 import { linkCameraBrand } from "../lib/uavlink";
+import { canHaveSound, resumeAudio } from "../lib/videoAudio";
 
 /** The format a capture device is asked for: its best up to 1080p30, or a fixed one. */
 function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
@@ -229,6 +233,7 @@ export function VideoMenu() {
   const aspect = target ? s.settings.videoAspect[target] : undefined;
   const senders = target ? s.videoSenders[target] : undefined;
   const statsShown = !!target && s.settings.videoStats.includes(target);
+  const soundOn = !!target && s.settings.videoAudio.includes(target);
   const aim = target ? s.settings.videoTapAim[target] : undefined;
   const synthShown = shown.includes(SYNTH_VIEW);
   // Out in its own window, the stream's state is only known there: say where it is, not "Video off".
@@ -380,6 +385,19 @@ export function VideoMenu() {
         </Sub>
       )}
       {target && !isSynthView(target) && !/^demo:/i.test(target) && <StreamOwnerSub url={target} done={close} />}
+      <Item
+        icon={soundOn ? Volume2 : VolumeX}
+        disabled={!target || !canHaveSound(target)}
+        onClick={() => {
+          if (!target) return;
+          if (!soundOn) resumeAudio();
+          setVideoAudio(target, !soundOn);
+          close();
+        }}
+      >
+        {t("video.sound.menu")}
+        {soundOn && <Check size={13} className="ms-auto text-muted" />}
+      </Item>
       <Item icon={Activity} disabled={!target || /^(https?:|demo:|synthetic:)/i.test(target)} onClick={() => (target && setVideoStats(target, !statsShown), close())}>
         {t("video.stats.menu")}
         {statsShown && <Check size={13} className="ms-auto text-muted" />}

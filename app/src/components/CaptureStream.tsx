@@ -14,6 +14,8 @@ import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { HudOverlay, useVideoLabelSpot } from "./HudOverlay";
 import { setHudVideoSource } from "../lib/hudOutput";
+import { micOf, playMediaStream, type SoundInfo } from "../lib/videoAudio";
+import { SoundButton } from "./SoundButton";
 
 /** Seconds between attempts to open a device that is missing, busy or was unplugged. */
 const RETRY_S = 3;
@@ -38,6 +40,11 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
   const statsOn = useApp((s) => s.settings.videoStats.includes(url));
   const [stats, setStats] = useState<StreamStats | null>(null);
   const spec = parseCapture(url);
+  // Sound: the device's own microphone (a capture card's HDMI audio, a webcam's mic), when turned on.
+  const soundOn = useApp((s) => s.settings.videoAudio.includes(url));
+  const volume = useApp((s) => s.settings.videoVolume);
+  const [sound, setSound] = useState<SoundInfo>({ available: null, state: null });
+  const [deviceId, setDeviceId] = useState<string | null>(null);
   // The primary feed is what the HUD output and the shared view send.
   useEffect(() => {
     const get = () => video.current;
@@ -90,6 +97,7 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
         const track = stream.getVideoTracks()[0];
         const got = track?.getSettings();
         if (got?.deviceId) rememberDevice({ id: got.deviceId, name: track.label || spec.name });
+        setDeviceId(got?.deviceId ?? id);
         track?.addEventListener("ended", () => {
           report("video.capture.lost");
           again();
@@ -114,6 +122,42 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
     // spec is derived from url.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, attempt, primary]);
+
+  // The device's microphone while sound is on.
+  const volRef = useRef(volume);
+  volRef.current = volume;
+  const playerRef = useRef<ReturnType<typeof playMediaStream> | null>(null);
+  useEffect(() => {
+    if (!soundOn || !deviceId) return;
+    let alive = true;
+    let mic: MediaStream | null = null;
+    setSound((o) => ({ ...o, state: "waiting", failed: false }));
+    void (async () => {
+      try {
+        const id = await micOf(deviceId);
+        if (!alive) return;
+        if (!id) return setSound({ available: false, state: null, failed: true, detail: "mic" });
+        mic = await navigator.mediaDevices.getUserMedia({
+          // The sound as the device sends it: no call-style processing.
+          audio: { deviceId: { exact: id }, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        if (!alive) return void mic.getTracks().forEach((tr) => tr.stop());
+        const p = playMediaStream(mic, (state, detail) => alive && setSound((o) => ({ ...o, available: true, state, detail: detail ?? o.detail })));
+        p.setVolume(volRef.current);
+        playerRef.current = p;
+      } catch (e) {
+        if (alive) setSound((o) => ({ ...o, state: "error", detail: String(e) }));
+      }
+    })();
+    return () => {
+      alive = false;
+      playerRef.current?.close();
+      playerRef.current = null;
+      mic?.getTracks().forEach((tr) => tr.stop());
+      setSound((o) => ({ ...o, state: null }));
+    };
+  }, [soundOn, deviceId]);
+  useEffect(() => playerRef.current?.setVolume(volume), [volume]);
 
   // Count frames as they are shown, for the fps label and stats overlay.
   useEffect(() => {
@@ -181,7 +225,7 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
   // The Fly view's main video: the telemetry strip, cards and HUD keep clear of its name in the corner.
   const labelSpot = useVideoLabelSpot<HTMLDivElement>(label);
   return (
-    <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
+    <div className="group absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       <video
         ref={video}
         className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"}`}
@@ -203,6 +247,12 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
         <HudOverlay mode={hud} />
       )}
       {playing && <TapAim url={url} />}
+      {/* A device found to have no microphone keeps the button only while on, to turn it off. */}
+      {(sound.available !== false || soundOn) && (
+        <div className="absolute end-2 bottom-2" onContextMenu={(e) => e.stopPropagation()}>
+          <SoundButton url={url} on={soundOn} info={sound} />
+        </div>
+      )}
       {statsOn && stats ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
