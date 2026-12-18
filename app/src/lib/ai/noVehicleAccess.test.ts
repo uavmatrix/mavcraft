@@ -15,7 +15,7 @@ const files = Object.keys(sources);
 const src = (f: string) => sources[f];
 
 /** Modules that send to the vehicle or wrap something that does. */
-const FORBIDDEN = ["safety", "actions", "fleet", "fleetMission", "joystick", "missionSync", "calibration", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
+const FORBIDDEN = ["agentControl", "safety", "actions", "fleet", "fleetMission", "joystick", "missionSync", "calibration", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
 
 describe("the assistant can't reach the flight controller", () => {
   it("checks the assistant's files", () => expect(files.length).toBeGreaterThanOrEqual(10));
@@ -88,6 +88,14 @@ describe("the assistant can't reach the flight controller", () => {
 
   it("the shell side has no vehicle access either", () => {
     const rs = Object.values(shell)[0].split("#[cfg(test)]")[0];
-    for (const w of ["mavcraft_core", "mavlink", "Gcs", "AppState", "tauri::State", "set_param"]) expect(rs).not.toContain(w);
+    for (const w of ["mavcraft_core", "mavlink", "Gcs", "AppState", "tauri::State", "set_param", "mavcraft_agent", "mavcraft_mcp", "agent::"]) expect(rs).not.toContain(w);
+  });
+
+  it("agent control (outside MCP agents) is not reachable from the assistant", () => {
+    // Agent control can fly simulators; the assistant must not be able to
+    // turn it on, change its levels or call its commands.
+    for (const f of files) {
+      expect(src(f), f).not.toMatch(/agentControl|agent_configure|agent_approve|agent_abort|useAgentPrefs/);
+    }
   });
 });

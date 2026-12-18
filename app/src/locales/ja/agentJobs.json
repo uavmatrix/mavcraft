@@ -1,0 +1,23 @@
+{
+  "title": "エージェントのジョブ",
+  "chipTitle": "AIエージェントが要求したジョブ",
+  "chipWaiting_other": "エージェント: {{count}}件の承認待ち",
+  "chipRunning_other": "エージェント: {{count}}件のジョブ",
+  "chipDone": "エージェント",
+  "needsApproval": "AIエージェントが飛行を求めています: {{what}}。上部バーのエージェントから承認または拒否してください。",
+  "untitled": "ジョブ {{id}}",
+  "approve": "承認",
+  "reject": "拒否",
+  "stop": "停止",
+  "stopAll": "すべて停止",
+  "status": {
+    "awaiting_approval": "お客様の操作待ち",
+    "running": "実行中",
+    "done": "完了",
+    "failed": "チェックにより停止",
+    "aborted": "停止",
+    "overridden": "お客様が操作を引き継ぎました",
+    "rejected": "拒否",
+    "expired": "期限内に承認されませんでした"
+  }
+}

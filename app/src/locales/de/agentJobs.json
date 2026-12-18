@@ -1,0 +1,25 @@
+{
+  "title": "Agenten-Aufträge",
+  "chipTitle": "Aufträge, die ein KI-Agent angefordert hat",
+  "chipWaiting_one": "Agent: freigeben?",
+  "chipWaiting_other": "Agent: {{count}} zur Freigabe",
+  "chipRunning_one": "Agent fliegt",
+  "chipRunning_other": "Agent: {{count}} Aufträge",
+  "chipDone": "Agent",
+  "needsApproval": "Ein KI-Agent möchte fliegen: {{what}}. Freigeben oder ablehnen Sie unter Agent in der oberen Leiste.",
+  "untitled": "Auftrag {{id}}",
+  "approve": "Freigeben",
+  "reject": "Ablehnen",
+  "stop": "Stopp",
+  "stopAll": "Alle stoppen",
+  "status": {
+    "awaiting_approval": "Wartet auf Sie",
+    "running": "Läuft",
+    "done": "Fertig",
+    "failed": "Durch eine Prüfung gestoppt",
+    "aborted": "Gestoppt",
+    "overridden": "Sie haben übernommen",
+    "rejected": "Abgelehnt",
+    "expired": "Nicht rechtzeitig freigegeben"
+  }
+}

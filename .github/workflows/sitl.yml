@@ -33,6 +33,11 @@ name: All SITL
 #             compass, Remove; each with a reboot), and the proximity
 #             radar: a simulated obstacle sensor sees a wall, and the copter flown at it in LOITER must
 #             stop short (avoidance) with the radar showing it.
+#             (copter job) Agent control: every copter intent flown through the agent
+#             gate and supervisor, and its contracts (a ceiling breach
+#             climbs down the abort ladder, the operator taking over ends
+#             the job, Stop holds the copter). Same for Plane, QuadPlane,
+#             Rover (plane-rover) and PX4 (px4-sih).
 #             Home and EKF origin: a home set on the ground stays when the
 #             copter arms, home at the vehicle, an origin the GPS set is
 #             kept; without GPS the origin set from the map is taken once.
@@ -175,6 +180,10 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_mission_write -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_link_tools -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_uavlink -- --nocapture
+          # Agent control recipes (crates/mavcraft-agent): every copter intent
+          # flown through the gate and the supervisor, and the contracts
+          # (breach ladder, operator takeover, abort).
+          cargo test -p mavcraft-agent --test ardupilot_sitl_agent copter -- --nocapture --test-threads 1
 
   # Outputs, arm/disarm and the joystick on their own copter, next to the
   # flight test so the run doesn't get longer. Uses the copter job's cached
@@ -589,6 +598,9 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_wind plane -- --nocapture
+          # Agent control recipes for Plane, QuadPlane and Rover.
+          cargo test -p mavcraft-agent --test ardupilot_sitl_agent plane_plan -- --nocapture --test-threads 1
+          cargo test -p mavcraft-agent --test ardupilot_sitl_agent rover_plan -- --nocapture
 
   # More frames (tests/ardupilot_sitl_frames.rs): copter frames beyond the
   # quad fly a takeoff and landing; Rover, skid-steer Rover, motorboat and
@@ -812,6 +824,8 @@ jobs:
           cargo test -p mavcraft-core --test px4_sitl_events -- --nocapture
           # Quad, plane and VTOL each start their own PX4 on UDP 14550: one at a time.
           cargo test -p mavcraft-core --test px4_sitl_flight -- --nocapture --test-threads 1
+          # Agent control recipes for PX4 copters.
+          cargo test -p mavcraft-agent --test px4_sitl_agent -- --nocapture
 
   # INAV and Betaflight boards over MSP (tests/msp_sitl.rs): each SITL is
   # built once per tag and cached. The test fakes the simulators (X-Plane's

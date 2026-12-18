@@ -1,0 +1,29 @@
+{
+  "title": "Zadania agenta",
+  "chipTitle": "Zadania zlecone przez agenta AI",
+  "chipWaiting_one": "Agent: zatwierdzić?",
+  "chipWaiting_few": "Agent: {{count}} do zatwierdzenia",
+  "chipWaiting_many": "Agent: {{count}} do zatwierdzenia",
+  "chipWaiting_other": "Agent: {{count}} do zatwierdzenia",
+  "chipRunning_one": "Agent leci",
+  "chipRunning_few": "Agent: {{count}} zadania",
+  "chipRunning_many": "Agent: {{count}} zadań",
+  "chipRunning_other": "Agent: {{count}} zadań",
+  "chipDone": "Agent",
+  "needsApproval": "Agent AI prosi o lot: {{what}}. Zatwierdź lub odrzuć w sekcji Agent na górnym pasku.",
+  "untitled": "Zadanie {{id}}",
+  "approve": "Zatwierdź",
+  "reject": "Odrzuć",
+  "stop": "Stop",
+  "stopAll": "Zatrzymaj wszystkie",
+  "status": {
+    "awaiting_approval": "Czeka na ciebie",
+    "running": "W toku",
+    "done": "Gotowe",
+    "failed": "Zatrzymane przez kontrolę",
+    "aborted": "Zatrzymane",
+    "overridden": "Przejąłeś sterowanie",
+    "rejected": "Odrzucone",
+    "expired": "Nie zatwierdzono na czas"
+  }
+}

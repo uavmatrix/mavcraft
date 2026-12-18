@@ -44,6 +44,7 @@ import type { TFunction } from "i18next";
 import { FileTypesSection } from "./FileTypesSection";
 import { UpdatesSection } from "./UpdatesSection";
 import { AiLink } from "./settings/AiSection";
+import { AgentSection } from "./settings/AgentSection";
 import { AssistantDrawer } from "./AssistantDrawer";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
@@ -886,6 +887,7 @@ function AppDrawer() {
       </Row>
       <UnitsSection />
       <AiLink />
+      <AgentSection />
       <UpdatesSection />
       <FileTypesSection />
       <SectionTitle>{t("app.about")}</SectionTitle>

@@ -25,3 +25,6 @@ export function drawerDocUrl(id: DrawerId): string | undefined {
 
 /** The AI assistant's guide page. */
 export const AI_DOCS = `${GUIDE}/ai-assistant`;
+
+/** Agent control (MCP) guide page. */
+export const AGENT_DOCS = `${GUIDE}/agent-control`;

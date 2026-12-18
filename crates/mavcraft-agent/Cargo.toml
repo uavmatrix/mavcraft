@@ -1,0 +1,16 @@
+[package]
+name = "mavcraft-agent"
+description = "Agent control: typed intents, the command gate and the supervisor that let outside AI agents fly simulated vehicles through MavCraft. No UI code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+mavcraft-core = { path = "../mavcraft-core" }
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+

@@ -39,8 +39,8 @@ Before pushing, run what CI runs (`.github/workflows/ci.yml`):
 
 ```sh
 cargo fmt --all --check
-cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick --all-targets -- -D warnings
-cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick
+cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p mavcraft-agent -p mavcraft-mcp --all-targets -- -D warnings
+cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p mavcraft-agent -p mavcraft-mcp
 mkdir -p app/dist && cargo clippy -p mavcraft -- -D warnings
 node scripts/third-party-notices.mjs --check
 cd app && npm run branding && npm run typecheck && npm test

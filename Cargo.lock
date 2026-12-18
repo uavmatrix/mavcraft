@@ -3418,9 +3418,11 @@ version = "0.1.0"
 dependencies = [
  "keyring",
  "log",
+ "mavcraft-agent",
  "mavcraft-core",
  "mavcraft-firmware",
  "mavcraft-joystick",
+ "mavcraft-mcp",
  "mavcraft-share",
  "mavcraft-sim",
  "mavcraft-tiles",
@@ -3441,6 +3443,16 @@ dependencies = [
  "url",
  "webkit2gtk",
  "zip",
+]
+
+[[package]]
+name = "mavcraft-agent"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "mavcraft-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3498,6 +3510,18 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mavcraft-mcp"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "log",
+ "mavcraft-agent",
+ "mavcraft-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

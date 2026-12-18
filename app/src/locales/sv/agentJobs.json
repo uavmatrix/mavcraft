@@ -1,0 +1,25 @@
+{
+  "title": "Agentjobb",
+  "chipTitle": "Jobb som en AI-agent begärt",
+  "chipWaiting_one": "Agent: godkänn?",
+  "chipWaiting_other": "Agent: {{count}} att godkänna",
+  "chipRunning_one": "Agent flyger",
+  "chipRunning_other": "Agent: {{count}} jobb",
+  "chipDone": "Agent",
+  "needsApproval": "En AI-agent begär att få flyga: {{what}}. Godkänn eller avvisa under Agent i översta fältet.",
+  "untitled": "Jobb {{id}}",
+  "approve": "Godkänn",
+  "reject": "Avvisa",
+  "stop": "Stoppa",
+  "stopAll": "Stoppa alla",
+  "status": {
+    "awaiting_approval": "Väntar på dig",
+    "running": "Körs",
+    "done": "Klart",
+    "failed": "Stoppat av en kontroll",
+    "aborted": "Stoppat",
+    "overridden": "Du tog över",
+    "rejected": "Avvisat",
+    "expired": "Inte godkänt i tid"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Tác vụ của tác nhân",
+  "chipTitle": "Tác vụ do tác nhân AI yêu cầu",
+  "chipWaiting_other": "Tác nhân: {{count}} tác vụ chờ phê duyệt",
+  "chipRunning_other": "Tác nhân: {{count}} tác vụ",
+  "chipDone": "Tác nhân",
+  "needsApproval": "Một tác nhân AI yêu cầu bay: {{what}}. Phê duyệt hoặc từ chối trong mục Tác nhân trên thanh trên cùng.",
+  "untitled": "Tác vụ {{id}}",
+  "approve": "Phê duyệt",
+  "reject": "Từ chối",
+  "stop": "Dừng",
+  "stopAll": "Dừng tất cả",
+  "status": {
+    "awaiting_approval": "Đang chờ bạn",
+    "running": "Đang chạy",
+    "done": "Hoàn tất",
+    "failed": "Bị dừng bởi một kiểm tra",
+    "aborted": "Đã dừng",
+    "overridden": "Bạn đã tiếp quản",
+    "rejected": "Đã từ chối",
+    "expired": "Không được phê duyệt kịp thời"
+  }
+}

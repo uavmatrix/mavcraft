@@ -1,0 +1,23 @@
+{
+  "title": "Tugas ejen",
+  "chipTitle": "Tugas yang diminta oleh ejen AI",
+  "chipWaiting_other": "Ejen: {{count}} menunggu kelulusan",
+  "chipRunning_other": "Ejen: {{count}} tugas",
+  "chipDone": "Ejen",
+  "needsApproval": "Ejen AI meminta untuk terbang: {{what}}. Lulus atau tolak di bawah Ejen pada bar atas.",
+  "untitled": "Tugas {{id}}",
+  "approve": "Lulus",
+  "reject": "Tolak",
+  "stop": "Henti",
+  "stopAll": "Henti semua",
+  "status": {
+    "awaiting_approval": "Menunggu anda",
+    "running": "Sedang berjalan",
+    "done": "Selesai",
+    "failed": "Dihentikan oleh semakan",
+    "aborted": "Dihentikan",
+    "overridden": "Anda mengambil alih",
+    "rejected": "Ditolak",
+    "expired": "Tidak diluluskan tepat pada masanya"
+  }
+}

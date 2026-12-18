@@ -1,0 +1,29 @@
+{
+  "title": "Задания агентов",
+  "chipTitle": "Задания, запрошенные ИИ-агентом",
+  "chipWaiting_one": "Агент: одобрить?",
+  "chipWaiting_few": "Агент: {{count}} на одобрении",
+  "chipWaiting_many": "Агент: {{count}} на одобрении",
+  "chipWaiting_other": "Агент: {{count}} на одобрении",
+  "chipRunning_one": "Агент летит",
+  "chipRunning_few": "Агент: {{count}} задания",
+  "chipRunning_many": "Агент: {{count}} заданий",
+  "chipRunning_other": "Агент: {{count}} заданий",
+  "chipDone": "Агент",
+  "needsApproval": "ИИ-агент просит разрешения на полёт: {{what}}. Одобрите или отклоните в разделе «Агент» на верхней панели.",
+  "untitled": "Задание {{id}}",
+  "approve": "Одобрить",
+  "reject": "Отклонить",
+  "stop": "Стоп",
+  "stopAll": "Остановить все",
+  "status": {
+    "awaiting_approval": "Ждёт вас",
+    "running": "Выполняется",
+    "done": "Готово",
+    "failed": "Остановлено проверкой",
+    "aborted": "Остановлено",
+    "overridden": "Вы взяли управление",
+    "rejected": "Отклонено",
+    "expired": "Не одобрено вовремя"
+  }
+}

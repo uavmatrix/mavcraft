@@ -1166,7 +1166,7 @@ impl Gcs {
                         ps.apply(p);
                     }
                     if let MavMessage::AUTOPILOT_VERSION(v) = msg {
-                        e.fc.on_version(v.uid, &v.uid2);
+                        e.fc.on_version(v);
                     }
                     if let Some(st) = e.state.apply(hdr.sequence, msg) {
                         if st.severity <= 4 {
@@ -1655,6 +1655,28 @@ impl Gcs {
             .ok_or(Error::UnknownVehicle(sysid))?;
         self.tx(&conn, msg).map_err(crate::view_only::io_err)?;
         Ok(())
+    }
+
+    /// The firmware version a fleet vehicle reported in AUTOPILOT_VERSION
+    /// ("4.6.2") with its release type (255 official, 192 rc, 128 beta, 64
+    /// alpha, 0 dev), once it has answered.
+    pub fn fleet_firmware_version(&self, sysid: u8) -> Option<(String, u8)> {
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles.get(&sysid).and_then(|e| e.fc.version.clone())
+    }
+
+    /// Read one parameter from a fleet vehicle over its own link, whether it
+    /// is the active vehicle or not. `None` when it has no such parameter or
+    /// doesn't answer (or is only heard over a high latency link).
+    pub fn read_vehicle_param(&self, sysid: u8, name: &str) -> Option<f64> {
+        let v = self.fleet_target(sysid).ok()?;
+        self.read_param_from(&v, name).map(|(_, value)| value)
+    }
+
+    /// Whether fleet command `job` still owns `sysid`: false once another
+    /// command (a button, the operator, another job) reached the vehicle.
+    pub fn fleet_job_is_current(&self, job: u64, sysid: u8) -> bool {
+        self.is_current(job, sysid)
     }
 
     /// Disconnect one vehicle: close its link if it has one of its own, or
@@ -2602,7 +2624,14 @@ impl Gcs {
                 if !tel.armed {
                     return Ok(Outcome::Skipped("alreadyDisarmed"));
                 }
-                if airborne(&tel) {
+                // A rover or boat has no height to come down from (its relative
+                // altitude drifts with the EKF): only moving counts there.
+                let ground = matches!(v.kind.class, VehicleClass::Rover | VehicleClass::Boat);
+                if if ground {
+                    tel.groundspeed > 1.0
+                } else {
+                    airborne(&tel)
+                } {
                     return Ok(Outcome::Skipped("airborne"));
                 }
                 self.arm_to(job, &v, false)?;

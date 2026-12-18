@@ -1,0 +1,19 @@
+[package]
+name = "mavcraft-mcp"
+description = "A local Model Context Protocol server that lets AI agents read MavCraft's fleet and run supervised plans on simulated vehicles through the agent gate. Listens on 127.0.0.1 only, with a bearer token."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+mavcraft-agent = { path = "../mavcraft-agent" }
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+getrandom = "0.4.4"
+
+[dev-dependencies]
+mavcraft-core = { path = "../mavcraft-core" }

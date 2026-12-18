@@ -1,0 +1,25 @@
+{
+  "title": "Agent jobs",
+  "chipTitle": "Jobs an AI agent asked for",
+  "chipWaiting_one": "Agent: approve?",
+  "chipWaiting_other": "Agent: {{count}} to approve",
+  "chipRunning_one": "Agent flying",
+  "chipRunning_other": "Agent: {{count}} jobs",
+  "chipDone": "Agent",
+  "needsApproval": "An AI agent asks to fly: {{what}}. Approve or reject it under Agent in the top bar.",
+  "untitled": "Job {{id}}",
+  "approve": "Approve",
+  "reject": "Reject",
+  "stop": "Stop",
+  "stopAll": "Stop all",
+  "status": {
+    "awaiting_approval": "Waiting for you",
+    "running": "Running",
+    "done": "Done",
+    "failed": "Stopped by a check",
+    "aborted": "Stopped",
+    "overridden": "You took over",
+    "rejected": "Rejected",
+    "expired": "Not approved in time"
+  }
+}

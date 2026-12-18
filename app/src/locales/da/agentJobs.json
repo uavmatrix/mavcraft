@@ -1,0 +1,25 @@
+{
+  "title": "Agentjobs",
+  "chipTitle": "Jobs en AI-agent har bedt om",
+  "chipWaiting_one": "Agent: godkend?",
+  "chipWaiting_other": "Agent: {{count}} skal godkendes",
+  "chipRunning_one": "Agent flyver",
+  "chipRunning_other": "Agent: {{count}} jobs",
+  "chipDone": "Agent",
+  "needsApproval": "En AI-agent beder om at flyve: {{what}}. Godkend eller afvis under Agent i topbaren.",
+  "untitled": "Job {{id}}",
+  "approve": "Godkend",
+  "reject": "Afvis",
+  "stop": "Stop",
+  "stopAll": "Stop alle",
+  "status": {
+    "awaiting_approval": "Venter på dig",
+    "running": "Kører",
+    "done": "Færdig",
+    "failed": "Stoppet af en kontrol",
+    "aborted": "Stoppet",
+    "overridden": "Du overtog",
+    "rejected": "Afvist",
+    "expired": "Ikke godkendt i tide"
+  }
+}

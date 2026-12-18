@@ -1,0 +1,25 @@
+{
+  "title": "एजेंट जॉब",
+  "chipTitle": "AI एजेंट द्वारा माँगी गई जॉब",
+  "chipWaiting_one": "एजेंट: मंज़ूरी दें?",
+  "chipWaiting_other": "एजेंट: {{count}} मंज़ूरी के लिए",
+  "chipRunning_one": "एजेंट उड़ रहा है",
+  "chipRunning_other": "एजेंट: {{count}} जॉब",
+  "chipDone": "एजेंट",
+  "needsApproval": "एक AI एजेंट उड़ान भरना चाहता है: {{what}}। ऊपर की पट्टी में एजेंट के अंतर्गत मंज़ूरी दें या अस्वीकार करें।",
+  "untitled": "जॉब {{id}}",
+  "approve": "मंज़ूरी दें",
+  "reject": "अस्वीकार करें",
+  "stop": "रोकें",
+  "stopAll": "सब रोकें",
+  "status": {
+    "awaiting_approval": "आपकी प्रतीक्षा में",
+    "running": "चल रही है",
+    "done": "पूरी हुई",
+    "failed": "एक जाँच ने रोक दिया",
+    "aborted": "रोकी गई",
+    "overridden": "आपने नियंत्रण लिया",
+    "rejected": "अस्वीकार",
+    "expired": "समय पर मंज़ूरी नहीं मिली"
+  }
+}
