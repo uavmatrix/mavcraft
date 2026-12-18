@@ -56,11 +56,14 @@ enum Phase {
         fleet: u64,
         since: Instant,
         then: FleetAction,
+        guard: StepMonitor,
     },
-    /// Command sent; waiting for the core to report it done.
+    /// Command sent; waiting for the core to report it done. The limits
+    /// are already watched (a plane's takeoff can take 45 s to report).
     Commanding {
         fleet: u64,
         since: Instant,
+        guard: StepMonitor,
     },
     /// Accepted: checking the contract.
     Watching {
@@ -70,8 +73,60 @@ enum Phase {
         monitor: StepMonitor,
         met_at: Option<Instant>,
     },
-    Done,
+    /// This vehicle's part of the step is done; it is still watched for
+    /// takeovers and the limits until the whole step is.
+    Done {
+        fleet: u64,
+        since: Instant,
+        mode: String,
+        monitor: StepMonitor,
+    },
+    /// On the abort ladder, one rung per tick so the other vehicles stay
+    /// watched and Stop still works.
+    Recovering(Recovery),
+    /// Told to hold because another vehicle of the plan failed.
+    Held,
     Out(VehicleState),
+}
+
+impl Phase {
+    /// Nothing more to do for this step (a recovery goes on by itself).
+    fn settled(&self) -> bool {
+        matches!(
+            self,
+            Phase::Done { .. } | Phase::Held | Phase::Out(_) | Phase::Recovering(_)
+        )
+    }
+}
+
+#[derive(Debug)]
+struct Recovery {
+    rungs: Vec<Intent>,
+    next: usize,
+    why: String,
+    attitude: bool,
+    stage: Rung,
+}
+
+#[derive(Debug)]
+enum Rung {
+    /// Send the next rung.
+    Ready,
+    Sent {
+        fleet: u64,
+        since: Instant,
+        rung: Intent,
+    },
+    /// Accepted: is the problem gone after a while?
+    Settling {
+        fleet: u64,
+        rung: Intent,
+        until: Instant,
+        t0: Instant,
+        mode: String,
+        mon: StepMonitor,
+        still: bool,
+    },
 }
 
 struct Veh {
@@ -92,28 +147,613 @@ fn find(views: &[VehicleView], sysid: u8) -> Option<&VehicleView> {
     views.iter().find(|v| v.sysid == sysid)
 }
 
+fn same(a: &str, b: &str) -> bool {
+    a.eq_ignore_ascii_case(b)
+}
+
 /// Modes a vehicle may move to by itself during a step without that being a
 /// takeover: after a takeoff, PX4 switches to Hold and ArduPlane leaves
 /// TAKEOFF to loiter. The same when a step was accepted while the vehicle
 /// was still finishing a takeoff (`since`): PX4 takes a reposition in
-/// TAKEOFF and then moves to Hold by itself.
+/// TAKEOFF and then moves to Hold by itself. A mission ends in its own
+/// return, landing or hold.
 fn own_follow_on(intent: IntentKind, v: &VehicleView, since: &str) -> Vec<&'static str> {
     let c = &v.commands;
     let mut m = Vec::new();
-    let in_takeoff = c
-        .takeoff_mode
-        .is_some_and(|t| t.eq_ignore_ascii_case(since));
+    let in_takeoff = c.takeoff_mode.is_some_and(|t| same(t, since));
+    let plane = v.fingerprint.class == VehicleClass::Plane;
     if intent == IntentKind::Takeoff || in_takeoff {
         m.extend(c.hold);
         m.extend(c.takeoff_mode);
-        if v.fingerprint.class == VehicleClass::Plane {
+        if plane {
             m.push("LOITER");
         }
     }
     if intent == IntentKind::Pause {
         m.extend(c.hold);
     }
+    if matches!(intent, IntentKind::StartMission | IntentKind::Resume) {
+        m.extend(c.hold);
+        m.extend(c.rtl);
+        m.extend(c.takeoff_mode);
+        if let Some(mavcraft_core::autopilot::Land::Mode(l)) = c.land {
+            m.push(l);
+        }
+        if plane {
+            m.extend(["LOITER", "QRTL", "QLAND"]);
+        }
+    }
     m
+}
+
+/// Why the vehicle is no longer this job's, if it isn't: another command
+/// reached it, or it changed mode in a way the step didn't cause. A step's
+/// own follow-on mode becomes the mode watched from then on.
+fn taken_over(
+    agent: &Agent,
+    fleet: u64,
+    v: &VehicleView,
+    intent: IntentKind,
+    mode: &mut String,
+) -> Option<String> {
+    if !agent.sh.io.job_is_current(fleet, v.sysid) {
+        return Some("another command reached the vehicle".into());
+    }
+    // A disarmed vehicle on the ground picks its own idle mode (PX4 goes to
+    // Hold after landing): not a takeover.
+    let idle = !v.armed && !(crate::monitor::flies(&v.fingerprint) && v.airborne);
+    if idle || same(&v.mode, mode) {
+        return None;
+    }
+    if own_follow_on(intent, v, mode)
+        .iter()
+        .any(|m| same(&v.mode, m))
+    {
+        *mode = v.mode.clone();
+        return None;
+    }
+    Some(format!(
+        "the vehicle changed to {} (operator or failsafe)",
+        v.mode
+    ))
+}
+
+/// The guards for a step on a vehicle under the limits in force now.
+fn guards_for(agent: &Agent, plan: &Plan, si: usize, v: &VehicleView) -> Vec<Never> {
+    let policy = agent.sh.state.lock().unwrap().policy.clone();
+    let limits = gate::effective(&policy.limits, &plan.envelope);
+    let mut g = envelope_guards(&limits, v);
+    g.extend(plan.steps[si].never.iter().cloned());
+    g
+}
+
+/// One job's run: the vehicles it has let go of and the fleet command it
+/// sent each vehicle last.
+struct Run<'a> {
+    agent: &'a Agent,
+    id: u64,
+    plan: &'a Plan,
+    out: HashMap<u8, VehicleState>,
+    last_fleet: HashMap<u8, u64>,
+    failed_any: bool,
+    policy_seen: u64,
+}
+
+impl Run<'_> {
+    fn event(&self, sys: u8, code: &str, text: String) {
+        self.agent.event(self.id, Some(sys), code, text);
+    }
+
+    fn send(&mut self, sys: u8, action: FleetAction, what: &str) -> Option<u64> {
+        let f = send(self.agent, self.id, sys, action, what)?;
+        self.last_fleet.insert(sys, f);
+        Some(f)
+    }
+
+    /// Start the abort ladder for one vehicle and send its first rung now.
+    fn recover(
+        &mut self,
+        v: &VehicleView,
+        first: OnViolation,
+        why: String,
+        guards: &[Never],
+    ) -> Phase {
+        let rungs = match first {
+            OnViolation::Hold => vec![Intent::Hold, Intent::ReturnHome, Intent::Land],
+            OnViolation::ReturnHome => vec![Intent::ReturnHome, Intent::Land],
+            OnViolation::Land => vec![Intent::Land],
+        };
+        let attitude = why.starts_with("tilt") || why.starts_with("vertical speed");
+        let mut rec = Recovery {
+            rungs,
+            next: 0,
+            why,
+            attitude,
+            stage: Rung::Ready,
+        };
+        self.step_recovery(&mut rec, v, guards)
+            .unwrap_or(Phase::Recovering(rec))
+    }
+
+    /// Move one vehicle's ladder on. Some(phase) once it has ended.
+    fn step_recovery(
+        &mut self,
+        rec: &mut Recovery,
+        v: &VehicleView,
+        guards: &[Never],
+    ) -> Option<Phase> {
+        let sys = v.sysid;
+        let sh = self.agent.sh.clone();
+        loop {
+            match &mut rec.stage {
+                Rung::Ready => {
+                    let Some(rung) = rec.rungs.get(rec.next).cloned() else {
+                        self.event(
+                            sys,
+                            "ladder",
+                            "the abort ladder has no step left: the vehicle's own failsafes are in charge".into(),
+                        );
+                        return Some(Phase::Out(VehicleState::Failed));
+                    };
+                    rec.next += 1;
+                    if !v.armed {
+                        self.event(
+                            sys,
+                            "ladder",
+                            "the vehicle is disarmed: nothing more to do".into(),
+                        );
+                        return Some(Phase::Out(VehicleState::Failed));
+                    }
+                    let able = match rung {
+                        Intent::Hold => v.commands.hold.is_some(),
+                        Intent::ReturnHome => v.commands.rtl.is_some(),
+                        _ => v.commands.land.is_some(),
+                    };
+                    if !able {
+                        continue;
+                    }
+                    self.event(sys, "ladder", format!("{}: {}", rung.summary(), rec.why));
+                    if let Some(fleet) = self.send(sys, recipes::compile(&rung), &rung.summary()) {
+                        rec.stage = Rung::Sent {
+                            fleet,
+                            since: Instant::now(),
+                            rung,
+                        };
+                        return None;
+                    }
+                }
+                Rung::Sent { fleet, since, rung } => {
+                    let (fleet, rung) = (*fleet, rung.clone());
+                    let r = sh.state.lock().unwrap().fleet_results.get(&fleet).cloned();
+                    let Some(r) = r else {
+                        if !sh.io.job_is_current(fleet, sys) {
+                            self.event(
+                                sys,
+                                "override",
+                                "the operator took over during the abort".into(),
+                            );
+                            return Some(Phase::Out(VehicleState::Failed));
+                        }
+                        if since.elapsed() > sh.cfg.command_timeout {
+                            rec.stage = Rung::Ready;
+                            continue;
+                        }
+                        return None;
+                    };
+                    let ok = matches!(&r, FleetResult::Done)
+                        || matches!(&r, FleetResult::Skipped(s) if skip_is_ok(s));
+                    if !ok {
+                        rec.stage = Rung::Ready;
+                        continue;
+                    }
+                    let settle = match rung {
+                        Intent::Hold => sh.cfg.hold_settle,
+                        Intent::ReturnHome if rec.attitude => sh.cfg.rtl_settle,
+                        // Returning home or landing is where the vehicle's
+                        // own logic takes it from here.
+                        _ => {
+                            self.event(sys, "safe", format!("{} in progress", rung.summary()));
+                            return Some(Phase::Out(VehicleState::Failed));
+                        }
+                    };
+                    // The settle time must outlast the breach persistence,
+                    // or a breach could never show.
+                    let settle = settle.max(Duration::from_secs_f32(
+                        crate::monitor::BREACH_PERSIST_S * 3.0,
+                    ));
+                    rec.stage = Rung::Settling {
+                        fleet,
+                        rung,
+                        until: Instant::now() + settle,
+                        t0: Instant::now(),
+                        mode: v.mode.clone(),
+                        mon: StepMonitor::new(Vec::new(), guards.to_vec(), v),
+                        still: false,
+                    };
+                    return None;
+                }
+                Rung::Settling {
+                    fleet,
+                    rung,
+                    until,
+                    t0,
+                    mode,
+                    mon,
+                    still,
+                } => {
+                    // The operator or a failsafe (an RC mode switch moves no
+                    // fleet job) takes precedence over the ladder.
+                    let idle = !v.armed;
+                    if !sh.io.job_is_current(*fleet, sys) || !(idle || same(&v.mode, mode)) {
+                        self.event(
+                            sys,
+                            "override",
+                            "the operator took over during the abort".into(),
+                        );
+                        return Some(Phase::Out(VehicleState::Failed));
+                    }
+                    *still = matches!(
+                        mon.check(v, t0.elapsed().as_secs_f32()),
+                        Verdict::Breach { .. }
+                    );
+                    if Instant::now() < *until {
+                        return None;
+                    }
+                    if !*still {
+                        let what = rung.summary();
+                        self.event(sys, "safe", format!("{what}: the problem cleared"));
+                        return Some(Phase::Out(VehicleState::Failed));
+                    }
+                    rec.stage = Rung::Ready;
+                }
+            }
+        }
+    }
+
+    /// The operator changed the limits: every running monitor gets them.
+    fn refresh_limits(&mut self, vs: &mut [Veh], views: &[VehicleView], si: usize) {
+        let now = self.agent.sh.state.lock().unwrap().policy_version;
+        if now == self.policy_seen {
+            return;
+        }
+        self.policy_seen = now;
+        for veh in vs.iter_mut() {
+            let Some(v) = find(views, veh.sysid) else {
+                continue;
+            };
+            let g = guards_for(self.agent, self.plan, si, v);
+            veh.guards = g.clone();
+            match &mut veh.phase {
+                Phase::Arming { guard, .. } | Phase::Commanding { guard, .. } => {
+                    guard.set_nevers(g)
+                }
+                Phase::Watching { monitor, .. } | Phase::Done { monitor, .. } => {
+                    monitor.set_nevers(g)
+                }
+                Phase::Recovering(Recovery {
+                    stage: Rung::Settling { mon, .. },
+                    ..
+                }) => mon.set_nevers(g),
+                _ => {}
+            }
+        }
+    }
+
+    /// One tick of step `si` for every vehicle. True when a vehicle failed.
+    /// With `recovery_only`, only ladders still running are moved on.
+    fn tick(&mut self, vs: &mut [Veh], si: usize, recovery_only: bool) -> bool {
+        let sh = self.agent.sh.clone();
+        let views = sh.io.vehicles();
+        self.refresh_limits(vs, &views, si);
+        let step = &self.plan.steps[si];
+        let intent = step.action.kind();
+        let mut broke = false;
+        for veh in vs.iter_mut() {
+            let sys = veh.sysid;
+            if matches!(veh.phase, Phase::Held | Phase::Out(_)) {
+                continue;
+            }
+            if recovery_only && !matches!(veh.phase, Phase::Recovering(_)) {
+                continue;
+            }
+            let lost = match find(&views, sys) {
+                None => Some("the vehicle is gone".to_string()),
+                Some(v) if v.age_ms > sh.cfg.link_lost_after.as_millis() as u64 => Some(format!(
+                    "link lost ({} ms without a message); the vehicle's own failsafe is in charge",
+                    v.age_ms
+                )),
+                _ => None,
+            };
+            if let Some(why) = lost {
+                let was_recovering = matches!(veh.phase, Phase::Recovering(_));
+                veh.phase = Phase::Out(VehicleState::Lost);
+                lose(
+                    self.agent,
+                    self.id,
+                    sys,
+                    &mut self.out,
+                    VehicleState::Lost,
+                    &why,
+                );
+                broke |= !was_recovering;
+                continue;
+            }
+            let v = find(&views, sys).unwrap();
+            let breach_first = |battery: bool, plan: &Plan| {
+                if battery {
+                    OnViolation::ReturnHome
+                } else {
+                    plan.on_violation
+                }
+            };
+            let next: Option<Phase> = match &mut veh.phase {
+                Phase::Arming {
+                    fleet,
+                    since,
+                    then,
+                    guard,
+                } => {
+                    let result = sh.state.lock().unwrap().fleet_results.get(fleet).cloned();
+                    if !sh.io.job_is_current(*fleet, sys) {
+                        self.event(
+                            sys,
+                            "override",
+                            "another command reached the vehicle: the job lets go of it".into(),
+                        );
+                        Some(override_out(self.agent, self.id, sys, &mut self.out))
+                    } else if let Verdict::Breach { what, battery } =
+                        guard.check(v, since.elapsed().as_secs_f32())
+                    {
+                        self.event(sys, "breach", what.clone());
+                        let first = breach_first(battery, self.plan);
+                        Some(self.recover(v, first, what, &veh.guards))
+                    } else {
+                        match result {
+                            Some(FleetResult::Failed(r)) | Some(FleetResult::Skipped(r))
+                                if !v.armed =>
+                            {
+                                self.event(
+                                    sys,
+                                    "command_failed",
+                                    format!("the vehicle didn't arm: {r}"),
+                                );
+                                Some(Phase::Out(VehicleState::Failed))
+                            }
+                            _ if v.armed => {
+                                let what = step.action.summary();
+                                let then = then.clone();
+                                let guard = std::mem::replace(
+                                    guard,
+                                    StepMonitor::new(Vec::new(), Vec::new(), v),
+                                );
+                                match self.send(sys, then, &what) {
+                                    Some(f) => Some(Phase::Commanding {
+                                        fleet: f,
+                                        since: Instant::now(),
+                                        guard,
+                                    }),
+                                    None => Some(Phase::Out(VehicleState::Failed)),
+                                }
+                            }
+                            _ if since.elapsed() > sh.cfg.command_timeout => {
+                                self.event(
+                                    sys,
+                                    "command_failed",
+                                    "the vehicle didn't arm in time".into(),
+                                );
+                                Some(Phase::Out(VehicleState::Failed))
+                            }
+                            _ => None,
+                        }
+                    }
+                }
+                Phase::Commanding {
+                    fleet,
+                    since,
+                    guard,
+                } => {
+                    let fleet = *fleet;
+                    let result = sh.state.lock().unwrap().fleet_results.get(&fleet).cloned();
+                    if !sh.io.job_is_current(fleet, sys) {
+                        self.event(
+                            sys,
+                            "override",
+                            "another command reached the vehicle: the job lets go of it".into(),
+                        );
+                        Some(override_out(self.agent, self.id, sys, &mut self.out))
+                    } else if let Verdict::Breach { what, battery } =
+                        guard.check(v, since.elapsed().as_secs_f32())
+                    {
+                        self.event(sys, "breach", what.clone());
+                        let first = breach_first(battery, self.plan);
+                        Some(self.recover(v, first, what, &veh.guards))
+                    } else {
+                        match result {
+                            // No answer can still mean the vehicle took the
+                            // command (a lost acknowledgement): it is
+                            // recovered, not just let go.
+                            None if since.elapsed() > sh.cfg.command_timeout => {
+                                let what = "no answer to the command in time; it may still have reached the vehicle".to_string();
+                                self.event(sys, "command_failed", what.clone());
+                                Some(self.recover(v, self.plan.on_violation, what, &veh.guards))
+                            }
+                            None => None,
+                            Some(FleetResult::Done) => {
+                                Some(watching(self.agent, self.id, sys, fleet, v, self.plan, si))
+                            }
+                            Some(FleetResult::Skipped(r)) if skip_is_ok(&r) => {
+                                Some(watching(self.agent, self.id, sys, fleet, v, self.plan, si))
+                            }
+                            // ArduCopter refuses a disarm in an automatic mode
+                            // until its land detector agrees, and then disarms
+                            // by itself: watch for that instead of failing.
+                            Some(FleetResult::Failed(r))
+                                if intent == IntentKind::Disarm
+                                    && !(crate::monitor::flies(&v.fingerprint) && v.airborne) =>
+                            {
+                                self.event(sys, "waiting", format!("disarm refused for now ({r}); waiting for the vehicle to disarm itself after landing"));
+                                Some(watching(self.agent, self.id, sys, fleet, v, self.plan, si))
+                            }
+                            Some(FleetResult::Skipped(r)) | Some(FleetResult::Failed(r)) => {
+                                self.event(
+                                    sys,
+                                    "command_failed",
+                                    format!("the vehicle refused: {r}"),
+                                );
+                                Some(Phase::Out(VehicleState::Failed))
+                            }
+                        }
+                    }
+                }
+                Phase::Watching {
+                    fleet,
+                    since,
+                    mode,
+                    monitor,
+                    met_at,
+                } => {
+                    if let Some(why) = taken_over(self.agent, *fleet, v, intent, mode) {
+                        self.event(sys, "override", format!("{why}: the job lets go of it"));
+                        Some(override_out(self.agent, self.id, sys, &mut self.out))
+                    } else {
+                        match monitor.check(v, since.elapsed().as_secs_f32()) {
+                            Verdict::Pending => None,
+                            Verdict::Met => {
+                                let wait = step.then_wait_s.unwrap_or(0.0);
+                                let at = *met_at.get_or_insert_with(|| {
+                                    self.agent.event(
+                                        self.id,
+                                        Some(sys),
+                                        "expect_met",
+                                        "contract met".into(),
+                                    );
+                                    Instant::now()
+                                });
+                                if at.elapsed().as_secs_f32() >= wait {
+                                    let monitor = std::mem::replace(
+                                        monitor,
+                                        StepMonitor::new(Vec::new(), Vec::new(), v),
+                                    );
+                                    Some(Phase::Done {
+                                        fleet: *fleet,
+                                        since: *since,
+                                        mode: mode.clone(),
+                                        monitor,
+                                    })
+                                } else {
+                                    None
+                                }
+                            }
+                            Verdict::Breach { what, battery } => {
+                                self.event(sys, "breach", what.clone());
+                                let first = breach_first(battery, self.plan);
+                                Some(self.recover(v, first, what, &veh.guards))
+                            }
+                            Verdict::Missed { what } => {
+                                self.event(sys, "missed", what.clone());
+                                Some(self.recover(v, self.plan.on_violation, what, &veh.guards))
+                            }
+                        }
+                    }
+                }
+                Phase::Done {
+                    fleet,
+                    since,
+                    mode,
+                    monitor,
+                } => {
+                    if let Some(why) = taken_over(self.agent, *fleet, v, intent, mode) {
+                        self.event(sys, "override", format!("{why}: the job lets go of it"));
+                        Some(override_out(self.agent, self.id, sys, &mut self.out))
+                    } else if let Verdict::Breach { what, battery } =
+                        monitor.check(v, since.elapsed().as_secs_f32())
+                    {
+                        self.event(sys, "breach", what.clone());
+                        let first = breach_first(battery, self.plan);
+                        Some(self.recover(v, first, what, &veh.guards))
+                    } else {
+                        None
+                    }
+                }
+                Phase::Recovering(rec) => {
+                    let guards = veh.guards.clone();
+                    self.step_recovery(rec, v, &guards)
+                }
+                Phase::Held | Phase::Out(_) => None,
+            };
+            let Some(n) = next else { continue };
+            let was_recovering = matches!(veh.phase, Phase::Recovering(_));
+            match &n {
+                Phase::Out(st) => {
+                    if *st != VehicleState::Overridden && !was_recovering {
+                        broke = true;
+                    }
+                    self.out.entry(sys).or_insert(*st);
+                    let st = *st;
+                    self.agent.update(self.id, |j| set_state(j, sys, st, None));
+                }
+                Phase::Recovering(_) => {
+                    broke = true;
+                    self.out.entry(sys).or_insert(VehicleState::Failed);
+                    self.agent
+                        .update(self.id, |j| set_state(j, sys, VehicleState::Failed, None));
+                }
+                Phase::Done { .. } => {
+                    self.event(sys, "step_done", format!("step {} done", si + 1));
+                }
+                _ => {}
+            }
+            veh.phase = n;
+        }
+        broke
+    }
+
+    /// Tell every vehicle the job still commands to hold (abort, time limit,
+    /// hold-all on failure). Vehicles on the ladder keep their rung.
+    fn hold_all(&mut self, vs: &mut [Veh], why: &str, mark: bool) {
+        let views = self.agent.sh.io.vehicles();
+        for veh in vs.iter_mut() {
+            if matches!(
+                veh.phase,
+                Phase::Out(_) | Phase::Held | Phase::Recovering(_)
+            ) {
+                continue;
+            }
+            let sys = veh.sysid;
+            if mark {
+                veh.phase = Phase::Held;
+            }
+            // Only a vehicle this job still owns: never over the operator.
+            if self
+                .last_fleet
+                .get(&sys)
+                .is_some_and(|f| !self.agent.sh.io.job_is_current(*f, sys))
+            {
+                continue;
+            }
+            let Some(v) = find(&views, sys) else { continue };
+            if !v.armed || v.commands.hold.is_none() {
+                continue;
+            }
+            self.event(sys, "ladder", format!("hold: {why}"));
+            let _ = self.send(sys, FleetAction::Hold, "hold");
+        }
+    }
+
+    /// Stop now (Stop pressed, time limit): hold what the job owns; a ladder
+    /// under way keeps the rung it reached.
+    fn stop_all(&mut self, vs: &mut [Veh], why: &str) {
+        self.hold_all(vs, why, true);
+        for veh in vs.iter() {
+            if matches!(veh.phase, Phase::Recovering(_)) {
+                self.event(
+                    veh.sysid,
+                    "ladder",
+                    "the job stopped during the abort ladder; the last rung stays in force".into(),
+                );
+            }
+        }
+    }
 }
 
 pub(crate) fn run_job(agent: Agent, id: u64) {
@@ -161,11 +801,27 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
         .map(|j| j.vehicles.iter().map(|v| v.sysid).collect())
         .unwrap_or_default();
     let started = Instant::now();
-    let mut failed_any = false;
-    let mut out_states: HashMap<u8, VehicleState> = HashMap::new();
-    let mut last_fleet: HashMap<u8, u64> = HashMap::new();
+    let policy_seen = sh.state.lock().unwrap().policy_version;
+    let mut run = Run {
+        agent: &agent,
+        id,
+        plan: &plan,
+        out: HashMap::new(),
+        last_fleet: HashMap::new(),
+        failed_any: false,
+        policy_seen,
+    };
+    let mut vs: Vec<Veh> = Vec::new();
+    // Set when the plan stops early (hold-all on a failure).
+    let mut ending: Option<String> = None;
+    let mut last_si = 0;
+    let over_time = |started: Instant| {
+        let max = agent.policy().limits.clamped().max_job_s;
+        started.elapsed().as_secs_f32() > max
+    };
 
-    for (si, step) in plan.steps.iter().enumerate() {
+    'steps: for (si, step) in plan.steps.iter().enumerate() {
+        last_si = si;
         agent.update(id, |j| j.step = si);
         agent.event(
             id,
@@ -179,9 +835,10 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
         if step.action.kind() == IntentKind::Disarm {
             let rolling = |views: &[VehicleView]| {
                 sysids.iter().any(|&s| {
-                    find(views, s).is_some_and(|v| {
-                        !crate::monitor::flies(&v.fingerprint) && v.armed && v.groundspeed > 1.0
-                    })
+                    !run.out.contains_key(&s)
+                        && find(views, s).is_some_and(|v| {
+                            !crate::monitor::flies(&v.fingerprint) && v.armed && v.groundspeed > 1.0
+                        })
                 })
             };
             let until = Instant::now() + Duration::from_secs(10);
@@ -191,9 +848,28 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
             }
         }
         let policy = sh.state.lock().unwrap().policy.clone();
-        let mut vs: Vec<Veh> = Vec::new();
+
+        // Gate every vehicle first: a refusal under hold-all must stop the
+        // others before any of them gets the new step.
+        let mut go: Vec<(u8, gate::Compiled, VehicleView)> = Vec::new();
+        let mut refused = false;
         for &sys in &sysids {
-            if out_states.contains_key(&sys) {
+            if run.out.contains_key(&sys) {
+                continue;
+            }
+            // Taken over between two steps: let go, never take it back.
+            if run
+                .last_fleet
+                .get(&sys)
+                .is_some_and(|f| !sh.io.job_is_current(*f, sys))
+            {
+                agent.event(
+                    id,
+                    Some(sys),
+                    "override",
+                    "another command reached the vehicle: the job lets go of it".into(),
+                );
+                override_out(&agent, id, sys, &mut run.out);
                 continue;
             }
             let Some(v) = find(&views, sys) else {
@@ -201,11 +877,11 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
                     &agent,
                     id,
                     sys,
-                    &mut out_states,
+                    &mut run.out,
                     VehicleState::Lost,
                     "the vehicle is gone",
                 );
-                failed_any = true;
+                refused = true;
                 continue;
             };
             let ctx = GateCtx {
@@ -215,57 +891,69 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
                 view_only: sh.io.view_only(),
                 leased_by_other: None,
             };
-            let compiled = match gate::check(&step.action, v, &ctx) {
-                Ok(c) => c,
+            match gate::check(&step.action, v, &ctx) {
+                Ok(c) => go.push((sys, c, v.clone())),
                 Err(e) => {
                     agent.event(id, Some(sys), "refused", e.message.clone());
                     lose(
                         &agent,
                         id,
                         sys,
-                        &mut out_states,
+                        &mut run.out,
                         VehicleState::Failed,
                         &e.message,
                     );
-                    failed_any = true;
-                    continue;
+                    refused = true;
                 }
-            };
-            let limits = gate::effective(&policy.limits, &plan.envelope);
-            let mut guards = envelope_guards(&limits, v);
-            guards.extend(step.never.iter().cloned());
+            }
+        }
+        if refused {
+            run.failed_any = true;
+            if plan.on_failure == OnFailure::HoldAll {
+                // The vehicles of the step before still belong to the job.
+                run.hold_all(&mut vs, "another vehicle of the plan failed", true);
+                ending =
+                    Some("a vehicle failed and every vehicle of the plan was told to hold".into());
+                break 'steps;
+            }
+        }
+        // The step before is over: only ladders under way stay on the list.
+        vs.retain(|v| matches!(v.phase, Phase::Recovering(_)));
+
+        let mut send_failed = false;
+        for (sys, compiled, v) in go {
+            let guards = guards_for(&agent, &plan, si, &v);
             let (first, what) = if compiled.arm_first {
                 (FleetAction::Arm, "arm".to_string())
             } else {
                 (compiled.action.clone(), step.action.summary())
             };
-            let fleet = match send(&agent, id, sys, first, &what) {
-                Some(f) => f,
-                None => {
-                    lose(
-                        &agent,
-                        id,
-                        sys,
-                        &mut out_states,
-                        VehicleState::Failed,
-                        "the command could not be sent",
-                    );
-                    failed_any = true;
-                    continue;
-                }
+            let Some(fleet) = run.send(sys, first, &what) else {
+                lose(
+                    &agent,
+                    id,
+                    sys,
+                    &mut run.out,
+                    VehicleState::Failed,
+                    "the command could not be sent",
+                );
+                send_failed = true;
+                continue;
             };
-            last_fleet.insert(sys, fleet);
             agent.update(id, |j| set_state(j, sys, VehicleState::Running, None));
+            let guard = StepMonitor::new(Vec::new(), guards.clone(), &v);
             let phase = if compiled.arm_first {
                 Phase::Arming {
                     fleet,
                     since: Instant::now(),
                     then: compiled.action.clone(),
+                    guard,
                 }
             } else {
                 Phase::Commanding {
                     fleet,
                     since: Instant::now(),
+                    guard,
                 }
             };
             vs.push(Veh {
@@ -275,15 +963,15 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
             });
         }
 
-        // Watch the step until every vehicle is done or out.
+        // Watch the step until every vehicle is done, out or recovering.
         loop {
             if let Some(why) = abort_requested(&agent, id) {
-                hold_all(&agent, id, &vs, &last_fleet, "aborted");
+                run.stop_all(&mut vs, "aborted");
                 agent.finish(id, JobStatus::Aborted, why);
                 return;
             }
-            if started.elapsed().as_secs_f32() > policy.limits.clamped().max_job_s {
-                hold_all(&agent, id, &vs, &last_fleet, "job time limit");
+            if over_time(started) {
+                run.stop_all(&mut vs, "job time limit");
                 agent.finish(
                     id,
                     JobStatus::Failed,
@@ -291,264 +979,61 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
                 );
                 return;
             }
-            let views = sh.io.vehicles();
-            let mut broke: Option<u8> = None;
-            for veh in vs.iter_mut() {
-                let sys = veh.sysid;
-                let Some(v) = find(&views, sys) else {
-                    veh.phase = Phase::Out(VehicleState::Lost);
-                    lose(
-                        &agent,
-                        id,
-                        sys,
-                        &mut out_states,
-                        VehicleState::Lost,
-                        "the vehicle is gone",
-                    );
-                    broke = Some(sys);
-                    continue;
-                };
-                if matches!(veh.phase, Phase::Done | Phase::Out(_)) {
-                    continue;
-                }
-                if v.age_ms > sh.cfg.link_lost_after.as_millis() as u64 {
-                    veh.phase = Phase::Out(VehicleState::Lost);
-                    lose(
-                        &agent,
-                        id,
-                        sys,
-                        &mut out_states,
-                        VehicleState::Lost,
-                        &format!("link lost ({} ms without a message); the vehicle's own failsafe is in charge", v.age_ms),
-                    );
-                    broke = Some(sys);
-                    continue;
-                }
-                let next = match &mut veh.phase {
-                    Phase::Arming { fleet, since, then } => {
-                        let result = sh.state.lock().unwrap().fleet_results.get(fleet).cloned();
-                        match result {
-                            None if !sh.io.job_is_current(*fleet, sys) => {
-                                Some(override_out(&agent, id, sys, &mut out_states))
-                            }
-                            Some(FleetResult::Failed(r)) | Some(FleetResult::Skipped(r))
-                                if !v.armed =>
-                            {
-                                agent.event(
-                                    id,
-                                    Some(sys),
-                                    "command_failed",
-                                    format!("the vehicle didn't arm: {r}"),
-                                );
-                                Some(Phase::Out(VehicleState::Failed))
-                            }
-                            _ if v.armed => {
-                                let what = plan.steps[si].action.summary();
-                                match send(&agent, id, sys, then.clone(), &what) {
-                                    Some(f) => {
-                                        last_fleet.insert(sys, f);
-                                        Some(Phase::Commanding {
-                                            fleet: f,
-                                            since: Instant::now(),
-                                        })
-                                    }
-                                    None => Some(Phase::Out(VehicleState::Failed)),
-                                }
-                            }
-                            _ if since.elapsed() > sh.cfg.command_timeout => {
-                                agent.event(
-                                    id,
-                                    Some(sys),
-                                    "command_failed",
-                                    "the vehicle didn't arm in time".into(),
-                                );
-                                Some(Phase::Out(VehicleState::Failed))
-                            }
-                            _ => None,
-                        }
-                    }
-                    Phase::Commanding { fleet, since } => {
-                        let result = sh.state.lock().unwrap().fleet_results.get(fleet).cloned();
-                        match result {
-                            None if !sh.io.job_is_current(*fleet, sys) => {
-                                Some(override_out(&agent, id, sys, &mut out_states))
-                            }
-                            None if since.elapsed() > sh.cfg.command_timeout => {
-                                agent.event(
-                                    id,
-                                    Some(sys),
-                                    "command_failed",
-                                    "the vehicle didn't carry out the command in time".into(),
-                                );
-                                Some(Phase::Out(VehicleState::Failed))
-                            }
-                            None => None,
-                            Some(FleetResult::Done) => {
-                                Some(watching(&agent, id, sys, *fleet, v, &plan, si))
-                            }
-                            Some(FleetResult::Skipped(r)) if skip_is_ok(&r) => {
-                                Some(watching(&agent, id, sys, *fleet, v, &plan, si))
-                            }
-                            // ArduCopter refuses a disarm in an automatic mode
-                            // until its land detector agrees, and then disarms
-                            // by itself: watch for that instead of failing.
-                            Some(FleetResult::Failed(r))
-                                if plan.steps[si].action.kind() == IntentKind::Disarm
-                                    && !(crate::monitor::flies(&v.fingerprint) && v.airborne) =>
-                            {
-                                agent.event(
-                                    id,
-                                    Some(sys),
-                                    "waiting",
-                                    format!("disarm refused for now ({r}); waiting for the vehicle to disarm itself after landing"),
-                                );
-                                Some(watching(&agent, id, sys, *fleet, v, &plan, si))
-                            }
-                            Some(FleetResult::Skipped(r)) | Some(FleetResult::Failed(r)) => {
-                                agent.event(
-                                    id,
-                                    Some(sys),
-                                    "command_failed",
-                                    format!("the vehicle refused: {r}"),
-                                );
-                                Some(Phase::Out(VehicleState::Failed))
-                            }
-                        }
-                    }
-                    Phase::Watching {
-                        fleet,
-                        since,
-                        mode,
-                        monitor,
-                        met_at,
-                    } => {
-                        let follow = own_follow_on(plan.steps[si].action.kind(), v, mode);
-                        // A disarmed vehicle on the ground picks its own idle
-                        // mode (PX4 goes to Hold after landing): not a takeover.
-                        let idle =
-                            !v.armed && !(crate::monitor::flies(&v.fingerprint) && v.airborne);
-                        let mode_changed = !idle
-                            && !v.mode.eq_ignore_ascii_case(mode)
-                            && !follow.iter().any(|m| v.mode.eq_ignore_ascii_case(m));
-                        let taken = !sh.io.job_is_current(*fleet, sys);
-                        if taken || mode_changed {
-                            let why = if taken {
-                                "another command reached the vehicle".to_string()
-                            } else {
-                                format!("the vehicle changed to {} (operator or failsafe)", v.mode)
-                            };
-                            agent.event(
-                                id,
-                                Some(sys),
-                                "override",
-                                format!("{why}: the job lets go of it"),
-                            );
-                            Some(override_out(&agent, id, sys, &mut out_states))
-                        } else {
-                            if follow.iter().any(|m| v.mode.eq_ignore_ascii_case(m)) {
-                                *mode = v.mode.clone();
-                            }
-                            match monitor.check(v, since.elapsed().as_secs_f32()) {
-                                Verdict::Pending => None,
-                                Verdict::Met => {
-                                    let wait = plan.steps[si].then_wait_s.unwrap_or(0.0);
-                                    let at = *met_at.get_or_insert_with(|| {
-                                        agent.event(
-                                            id,
-                                            Some(sys),
-                                            "expect_met",
-                                            "contract met".into(),
-                                        );
-                                        Instant::now()
-                                    });
-                                    (at.elapsed().as_secs_f32() >= wait).then_some(Phase::Done)
-                                }
-                                Verdict::Breach { what, battery } => {
-                                    agent.event(id, Some(sys), "breach", what.clone());
-                                    let first = if battery {
-                                        OnViolation::ReturnHome
-                                    } else {
-                                        plan.on_violation
-                                    };
-                                    ladder(&agent, id, sys, first, &veh.guards, &what);
-                                    Some(Phase::Out(VehicleState::Failed))
-                                }
-                                Verdict::Missed { what } => {
-                                    agent.event(id, Some(sys), "missed", what.clone());
-                                    ladder(&agent, id, sys, plan.on_violation, &veh.guards, &what);
-                                    Some(Phase::Out(VehicleState::Failed))
-                                }
-                            }
-                        }
-                    }
-                    Phase::Done | Phase::Out(_) => None,
-                };
-                if let Some(n) = next {
-                    match &n {
-                        Phase::Out(st) => {
-                            if *st != VehicleState::Overridden {
-                                broke = Some(sys);
-                            }
-                            out_states.entry(sys).or_insert(*st);
-                            let st = *st;
-                            agent.update(id, |j| set_state(j, sys, st, None));
-                        }
-                        Phase::Done => {
-                            agent.event(
-                                id,
-                                Some(sys),
-                                "step_done",
-                                format!("step {} done", si + 1),
-                            );
-                        }
-                        _ => {}
-                    }
-                    veh.phase = n;
-                }
-            }
-            if broke.is_some() {
-                failed_any = true;
+            let broke = run.tick(&mut vs, si, false) || std::mem::take(&mut send_failed);
+            if broke {
+                run.failed_any = true;
                 if plan.on_failure == OnFailure::HoldAll {
-                    hold_all(
-                        &agent,
-                        id,
-                        &vs,
-                        &last_fleet,
-                        "another vehicle of the plan failed",
-                    );
-                    agent.finish(
-                        id,
-                        JobStatus::Failed,
+                    run.hold_all(&mut vs, "another vehicle of the plan failed", true);
+                    ending = Some(
                         "a vehicle failed and every vehicle of the plan was told to hold".into(),
                     );
-                    return;
+                    break 'steps;
                 }
             }
-            if vs
-                .iter()
-                .all(|v| matches!(v.phase, Phase::Done | Phase::Out(_)))
-            {
-                break;
-            }
-            if out_states.len() == sysids.len() {
+            if vs.iter().all(|v| v.phase.settled()) {
                 break;
             }
             std::thread::sleep(tick);
         }
-        if out_states.len() == sysids.len() {
+        if run.out.len() == sysids.len() {
             break;
         }
     }
 
+    // Ladders still under way run to their end (Stop and the time limit
+    // still count) before the job reports.
+    while vs.iter().any(|v| matches!(v.phase, Phase::Recovering(_))) {
+        if let Some(why) = abort_requested(&agent, id) {
+            run.stop_all(&mut vs, "aborted");
+            agent.finish(id, JobStatus::Aborted, why);
+            return;
+        }
+        if over_time(started) {
+            run.stop_all(&mut vs, "job time limit");
+            agent.finish(
+                id,
+                JobStatus::Failed,
+                "the job ran past its time limit; vehicles told to hold".into(),
+            );
+            return;
+        }
+        run.tick(&mut vs, last_si, true);
+        std::thread::sleep(tick);
+    }
+
+    if let Some(text) = ending {
+        agent.finish(id, JobStatus::Failed, text);
+        return;
+    }
     for &sys in &sysids {
-        if !out_states.contains_key(&sys) {
+        if !run.out.contains_key(&sys) {
             agent.update(id, |j| set_state(j, sys, VehicleState::Done, None));
         }
     }
-    let overridden = out_states.values().any(|s| *s == VehicleState::Overridden);
-    let (status, text) = if out_states.is_empty() {
+    let overridden = run.out.values().any(|s| *s == VehicleState::Overridden);
+    let (status, text) = if run.out.is_empty() {
         (JobStatus::Done, "every step done".to_string())
-    } else if overridden && !failed_any {
+    } else if overridden && !run.failed_any {
         (JobStatus::Overridden, "the operator took over".to_string())
     } else {
         (
@@ -697,173 +1182,5 @@ fn send(agent: &Agent, id: u64, sys: u8, action: FleetAction, what: &str) -> Opt
             agent.event(id, Some(sys), "command_failed", format!("{what}: {e}"));
             None
         }
-    }
-}
-
-/// Wait for a fleet command's end, at most `timeout`. None: no answer, or
-/// another command took the vehicle over (then `taken` is set).
-fn wait_fleet(
-    agent: &Agent,
-    fleet: u64,
-    sys: u8,
-    timeout: Duration,
-    taken: &mut bool,
-) -> Option<FleetResult> {
-    let until = Instant::now() + timeout;
-    loop {
-        if let Some(r) = agent
-            .sh
-            .state
-            .lock()
-            .unwrap()
-            .fleet_results
-            .get(&fleet)
-            .cloned()
-        {
-            return Some(r);
-        }
-        if !agent.sh.io.job_is_current(fleet, sys) {
-            *taken = true;
-            return None;
-        }
-        if Instant::now() >= until {
-            return None;
-        }
-        std::thread::sleep(agent.sh.cfg.tick);
-    }
-}
-
-/// The abort ladder for one vehicle: from `first`, hold, then return home,
-/// then land, each only if the vehicle can and the problem is still there.
-/// De-escalations go out without approval but still through the vehicle's
-/// own command table and bound to its system id.
-fn ladder(agent: &Agent, id: u64, sys: u8, first: OnViolation, guards: &[Never], why: &str) {
-    let rungs: &[Intent] = match first {
-        OnViolation::Hold => &[Intent::Hold, Intent::ReturnHome, Intent::Land],
-        OnViolation::ReturnHome => &[Intent::ReturnHome, Intent::Land],
-        OnViolation::Land => &[Intent::Land],
-    };
-    let attitude = why.starts_with("tilt") || why.starts_with("vertical speed");
-    for rung in rungs {
-        let views = agent.sh.io.vehicles();
-        let Some(v) = find(&views, sys) else { return };
-        if !v.armed {
-            agent.event(
-                id,
-                Some(sys),
-                "ladder",
-                "the vehicle is disarmed: nothing more to do".into(),
-            );
-            return;
-        }
-        let able = match rung {
-            Intent::Hold => v.commands.hold.is_some(),
-            Intent::ReturnHome => v.commands.rtl.is_some(),
-            _ => v.commands.land.is_some(),
-        };
-        if !able {
-            continue;
-        }
-        agent.event(
-            id,
-            Some(sys),
-            "ladder",
-            format!("{}: {}", rung.summary(), why),
-        );
-        let Some(fleet) = send(agent, id, sys, recipes::compile(rung), &rung.summary()) else {
-            continue;
-        };
-        let mut taken = false;
-        let r = wait_fleet(agent, fleet, sys, agent.sh.cfg.command_timeout, &mut taken);
-        if taken {
-            agent.event(
-                id,
-                Some(sys),
-                "override",
-                "the operator took over during the abort".into(),
-            );
-            return;
-        }
-        let ok = matches!(&r, Some(FleetResult::Done))
-            || matches!(&r, Some(FleetResult::Skipped(s)) if skip_is_ok(s));
-        if !ok {
-            continue;
-        }
-        let settle = match rung {
-            Intent::Hold => agent.sh.cfg.hold_settle,
-            Intent::ReturnHome if attitude => agent.sh.cfg.rtl_settle,
-            // Returning home or landing is where the vehicle's own logic
-            // takes it from here.
-            _ => {
-                agent.event(
-                    id,
-                    Some(sys),
-                    "safe",
-                    format!("{} in progress", rung.summary()),
-                );
-                return;
-            }
-        };
-        // Still broken after settling? Then the next rung. The settle time
-        // must outlast the breach persistence, or a breach could never show.
-        let settle = settle.max(Duration::from_secs_f32(
-            crate::monitor::BREACH_PERSIST_S * 3.0,
-        ));
-        let until = Instant::now() + settle;
-        let mut mon = StepMonitor::new(Vec::new(), guards.to_vec(), v);
-        let t0 = Instant::now();
-        let mut still = false;
-        while Instant::now() < until {
-            if !agent.sh.io.job_is_current(fleet, sys) {
-                agent.event(
-                    id,
-                    Some(sys),
-                    "override",
-                    "the operator took over during the abort".into(),
-                );
-                return;
-            }
-            let views = agent.sh.io.vehicles();
-            let Some(v) = find(&views, sys) else { return };
-            still = matches!(
-                mon.check(v, t0.elapsed().as_secs_f32()),
-                Verdict::Breach { .. }
-            );
-            std::thread::sleep(agent.sh.cfg.tick);
-        }
-        if !still {
-            agent.event(
-                id,
-                Some(sys),
-                "safe",
-                format!("{}: the problem cleared", rung.summary()),
-            );
-            return;
-        }
-    }
-}
-
-/// Tell every vehicle the job still commands to hold (abort, time limit,
-/// hold-all on failure).
-fn hold_all(agent: &Agent, id: u64, vs: &[Veh], last: &HashMap<u8, u64>, why: &str) {
-    let views = agent.sh.io.vehicles();
-    for veh in vs {
-        if matches!(veh.phase, Phase::Out(_)) {
-            continue;
-        }
-        let sys = veh.sysid;
-        // Only a vehicle this job still owns: never over the operator.
-        if last
-            .get(&sys)
-            .is_some_and(|f| !agent.sh.io.job_is_current(*f, sys))
-        {
-            continue;
-        }
-        let Some(v) = find(&views, sys) else { continue };
-        if !v.armed || v.commands.hold.is_none() {
-            continue;
-        }
-        agent.event(id, Some(sys), "ladder", format!("hold: {why}"));
-        let _ = send(agent, id, sys, FleetAction::Hold, "hold");
     }
 }

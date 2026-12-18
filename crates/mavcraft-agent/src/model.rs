@@ -104,6 +104,8 @@ pub struct VehicleView {
     pub home_lat: f64,
     pub home_lon: f64,
     pub dist_to_home: f32,
+    /// MISSION_CURRENT.mission_state (5 = flown to the end; 0 unknown).
+    pub mission_state: u8,
     /// Latest warning from the vehicle (untrusted text).
     pub warning: Option<String>,
 }

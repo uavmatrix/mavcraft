@@ -76,9 +76,9 @@ fn copter_plan() {
               {{"do":{{"intent":"change_speed","m_s":4}}}},
               {{"do":{{"intent":"orbit","lat":{o_lat},"lon":{o_lon},"radius_m":20,"clockwise":true}},"then_wait_s":15}},
               {{"do":{{"intent":"hold"}},"then_wait_s":3}},
-              {{"do":{{"intent":"start_mission"}},"then_wait_s":8}},
+              {{"do":{{"intent":"start_mission"}},"expect":[{{"check":"armed","within_s":5}}],"then_wait_s":8}},
               {{"do":{{"intent":"pause"}},"then_wait_s":3}},
-              {{"do":{{"intent":"resume"}},"then_wait_s":5}},
+              {{"do":{{"intent":"resume"}},"expect":[{{"check":"armed","within_s":5}}],"then_wait_s":5}},
               {{"do":{{"intent":"return_home"}},"expect":[{{"check":"landed","within_s":240}}],"then_wait_s":3}},
               {{"do":{{"intent":"disarm"}}}}
             ]}}"#

@@ -283,6 +283,11 @@ fn serve(
             Err(ReadErr::Closed) => return Ok(()),
             Err(ReadErr::Status(c, m)) => return respond(&mut out, c, m, &[], false),
         };
+        // Stopped (a new token, turned off) while this connection waited for
+        // its next request: the old token must not reach the server.
+        if stop.load(Ordering::Relaxed) {
+            return respond(&mut out, 503, "the server stopped", &[], false);
+        }
         let keep = !req
             .header("connection")
             .is_some_and(|c| c.eq_ignore_ascii_case("close"));

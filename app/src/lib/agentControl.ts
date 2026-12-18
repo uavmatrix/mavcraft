@@ -39,8 +39,8 @@ export const LIMIT_RANGES = {
   maxRadiusM: [10, 20000],
   maxSpeedMS: [0.5, 60],
   minBatteryPct: [0, 90],
-  maxTiltDeg: [5, 85],
-  maxJobS: [10, 14400],
+  maxTiltDeg: [10, 90],
+  maxJobS: [10, 7200],
 } as const;
 
 export interface AgentStatus {

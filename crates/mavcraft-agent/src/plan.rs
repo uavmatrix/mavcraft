@@ -112,6 +112,11 @@ pub enum Expect {
     Landed {
         within_s: f32,
     },
+    /// The vehicle's mission flown to its end, or the vehicle back on the
+    /// ground and disarmed.
+    MissionDone {
+        within_s: f32,
+    },
 }
 
 impl Expect {
@@ -121,7 +126,8 @@ impl Expect {
             | Expect::Disarmed { within_s }
             | Expect::Altitude { within_s, .. }
             | Expect::Reach { within_s, .. }
-            | Expect::Landed { within_s } => *within_s,
+            | Expect::Landed { within_s }
+            | Expect::MissionDone { within_s } => *within_s,
         }
     }
 }
@@ -204,6 +210,24 @@ pub fn shape_errors(p: &Plan) -> Vec<String> {
             e.push(format!("vehicle {v} is named twice"));
         }
         seen.push(v.clone());
+    }
+    // A plan that ends by starting a mission must keep watching it to its
+    // end, or the mission would fly on with nobody enforcing the limits.
+    if let Some(last) = p.steps.last() {
+        let mission = matches!(last.action, Intent::StartMission | Intent::Resume);
+        let ends = last.expect.is_empty()
+            || last.expect.iter().any(|x| {
+                matches!(
+                    x,
+                    Expect::MissionDone { .. } | Expect::Landed { .. } | Expect::Disarmed { .. }
+                )
+            });
+        if mission && !ends {
+            e.push(
+                "the last step starts a mission: expect mission_done, landed or disarmed (or nothing, which watches it to its end)"
+                    .to_string(),
+            );
+        }
     }
     let env = &p.envelope;
     for (name, v) in [
@@ -311,6 +335,24 @@ mod tests {
         );
         assert_eq!(p.steps.len(), 2);
         assert!(shape_errors(&p).is_empty());
+    }
+
+    #[test]
+    fn a_plan_never_ends_with_an_unwatched_mission() {
+        let ok = [
+            r#"{"vehicles":[1],"steps":[{"do":{"intent":"start_mission"}}]}"#,
+            r#"{"vehicles":[1],"steps":[{"do":{"intent":"resume"},"expect":[{"check":"mission_done","within_s":600}]}]}"#,
+            r#"{"vehicles":[1],"steps":[{"do":{"intent":"start_mission"},"expect":[{"check":"armed","within_s":5}]},{"do":{"intent":"hold"}}]}"#,
+        ];
+        for p in ok {
+            let p: Plan = serde_json::from_str(p).unwrap();
+            assert!(shape_errors(&p).is_empty(), "{p:?}");
+        }
+        let p: Plan = serde_json::from_str(
+            r#"{"vehicles":[1],"steps":[{"do":{"intent":"start_mission"},"expect":[{"check":"armed","within_s":5}]}]}"#,
+        )
+        .unwrap();
+        assert!(shape_errors(&p).iter().any(|e| e.contains("mission")));
     }
 
     #[test]

@@ -12,6 +12,9 @@ use crate::recipes;
 /// noisy sample doesn't abort a flight.
 pub const BREACH_PERSIST_S: f32 = 0.5;
 
+/// MISSION_CURRENT.mission_state: the mission was flown to its end.
+const MISSION_STATE_COMPLETE: u8 = 5;
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "verdict", rename_all = "snake_case")]
 pub enum Verdict {
@@ -106,6 +109,19 @@ impl StepMonitor {
         }
     }
 
+    /// Replace the never-conditions (the operator changed the limits while
+    /// the step runs). A condition that stays keeps its breach timer.
+    pub fn set_nevers(&mut self, nevers: Vec<Never>) {
+        let old = std::mem::take(&mut self.guards);
+        self.guards = nevers
+            .into_iter()
+            .map(|never| {
+                let since = old.iter().find(|g| g.never == never).and_then(|g| g.since);
+                Guard { never, since }
+            })
+            .collect();
+    }
+
     /// Check the vehicle as it is now, `t` seconds after the step's command
     /// was accepted (expectation deadlines count from there).
     pub fn check(&mut self, v: &VehicleView, t: f32) -> Verdict {
@@ -158,6 +174,10 @@ fn met(e: &Expect, v: &VehicleView) -> bool {
             v.has_position && mavcraft_core::state::haversine_m(v.lat, v.lon, *lat, *lon) <= tol
         }
         Expect::Landed { .. } => !v.airborne,
+        Expect::MissionDone { .. } => {
+            v.mission_state == MISSION_STATE_COMPLETE
+                || (!v.armed && !(flies(&v.fingerprint) && v.airborne))
+        }
     }
 }
 
@@ -178,6 +198,7 @@ fn missed_text(e: &Expect, v: &VehicleView) -> String {
             mavcraft_core::state::haversine_m(v.lat, v.lon, *lat, *lon)
         ),
         Expect::Landed { within_s } => format!("not landed within {within_s} s"),
+        Expect::MissionDone { within_s } => format!("the mission did not end within {within_s} s"),
     }
 }
 

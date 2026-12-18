@@ -39,7 +39,7 @@ fn intent_schema() -> Value {
         one("goto", "Go to a point and hold there. One vehicle per plan.", point(json!({ "alt_m": num("metres above home (ignored by ground vehicles)") })), &["lat", "lon", "alt_m"]),
         one("change_alt", "Climb or descend where it is.", json!({ "alt_m": num("metres above home") }), &["alt_m"]),
         one("orbit", "Circle a point. One vehicle per plan.", point(json!({ "radius_m": num("metres"), "clockwise": { "type": "boolean" }, "alt_m": num("metres above home; omit to keep") })), &["lat", "lon", "radius_m"]),
-        one("start_mission", "Fly the mission the operator uploaded.", json!({}), &[]),
+        one("start_mission", "Fly the mission the operator uploaded. Without an expect, the step is watched (limits included) until the mission ends.", json!({}), &[]),
         one("pause", "Pause the mission in place.", json!({}), &[]),
         one("resume", "Continue a paused mission.", json!({}), &[]),
         one("change_speed", "Set the cruise speed, m/s.", json!({ "m_s": num("metres per second") }), &["m_s"]),
@@ -66,6 +66,7 @@ fn checks_schema() -> (Value, Value) {
         obj("altitude", json!({ "alt_m": n("metres above home"), "tol_m": n("metres"), "within_s": n("seconds") }), &["alt_m", "within_s"]),
         obj("reach", json!({ "lat": n("deg"), "lon": n("deg"), "tol_m": n("metres"), "within_s": n("seconds") }), &["lat", "lon", "within_s"]),
         obj("landed", json!({ "within_s": n("seconds") }), &["within_s"]),
+        obj("mission_done", json!({ "within_s": n("seconds") }), &["within_s"]),
     ]}});
     let never = json!({ "type": "array", "description": "What must never happen during the step; checked continuously. The operator's limits always apply too.", "items": { "oneOf": [
         obj("alt_above", json!({ "alt_m": n("metres above home") }), &["alt_m"]),

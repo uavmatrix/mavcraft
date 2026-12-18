@@ -265,6 +265,11 @@ pub fn default_expect(fp: &Fingerprint, intent: &Intent, dist_m: f64, dz: f32) -
             }]
         }
         Intent::Disarm => vec![Expect::Disarmed { within_s: 20.0 }],
+        // A mission is watched (and its limits enforced) until it ends, not
+        // only until AUTO is accepted.
+        Intent::StartMission | Intent::Resume => vec![Expect::MissionDone {
+            within_s: crate::plan::MAX_STEP_S,
+        }],
         _ => Vec::new(),
     }
 }

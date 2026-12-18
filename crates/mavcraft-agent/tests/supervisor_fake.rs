@@ -845,3 +845,256 @@ fn a_disarm_refused_after_landing_waits_for_the_vehicle_to_disarm_itself() {
     assert!(codes(&j).contains(&"waiting".to_string()));
     assert_eq!(fake.sent_kinds(1), ["disarm"], "asked once, never pushed");
 }
+
+/// Wait until vehicle `sys` has been sent `n` commands.
+fn wait_sent(fake: &Fake, sys: u8, n: usize, agent: &Agent, id: u64) {
+    let until = Instant::now() + Duration::from_secs(10);
+    while fake.sent_kinds(sys).len() < n {
+        assert!(
+            Instant::now() < until,
+            "{:?} {:#?}",
+            fake.sent_kinds(sys),
+            agent.job(id).unwrap().events
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn a_takeover_during_the_abort_ladder_stops_it() {
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    let p = plan(
+        r#"{"vehicles":[1],"envelope":{"max_alt_m":30},"steps":[{"do":{"intent":"hold"},"then_wait_s":30}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    std::thread::sleep(Duration::from_millis(100));
+    fake.with(|s| s.script.force_alt.insert(1, 80.0));
+    // The ladder's hold goes out; then the pilot flips a mode switch (no
+    // fleet command: only the mode changes).
+    wait_sent(&fake, 1, 2, &agent, j.id);
+    std::thread::sleep(Duration::from_millis(100));
+    fake.with(|s| s.sims[0].v.mode = "STABILIZE".into());
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert_eq!(j.status, JobStatus::Failed);
+    assert!(
+        codes(&j).contains(&"override".to_string()),
+        "{:#?}",
+        j.events
+    );
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(
+        fake.sent_kinds(1),
+        ["hold", "hold"],
+        "no return home over the pilot"
+    );
+}
+
+#[test]
+fn peers_stay_watched_and_stop_works_during_a_ladder() {
+    let (fake, agent) = setup(
+        vec![flying(copter(1), 20.0), flying(copter(2), 20.0)],
+        Level::Autonomous,
+    );
+    let p = plan(
+        r#"{"vehicles":[1,2],"envelope":{"max_alt_m":30},"steps":[{"do":{"intent":"hold"},"then_wait_s":30}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    wait_sent(&fake, 2, 1, &agent, j.id);
+    std::thread::sleep(Duration::from_millis(100));
+    fake.with(|s| s.script.force_alt.insert(1, 80.0));
+    wait_sent(&fake, 1, 2, &agent, j.id);
+    // Vehicle 1 is settling on its hold rung; vehicle 2 breaks meanwhile and
+    // must be caught at once, not after the ladder.
+    fake.with(|s| s.script.force_alt.insert(2, 80.0));
+    wait_sent(&fake, 2, 2, &agent, j.id);
+    // Stop goes through at once too.
+    let t = Instant::now();
+    assert!(agent.abort(j.id, "test stop"));
+    let j = finish(&agent, j.id, Duration::from_secs(5));
+    assert_eq!(j.status, JobStatus::Aborted, "{:#?}", j.events);
+    assert!(
+        t.elapsed() < Duration::from_millis(700),
+        "{:?}",
+        t.elapsed()
+    );
+}
+
+#[test]
+fn a_command_with_no_answer_is_recovered_not_dropped() {
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    fake.with(|s| s.script.silent.insert("changeAlt"));
+    let p = plan(r#"{"vehicles":[1],"steps":[{"do":{"intent":"change_alt","alt_m":25}}]}"#);
+    let j = agent.run(p, "test").unwrap();
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert_eq!(j.status, JobStatus::Failed);
+    assert_eq!(fake.sent_kinds(1), ["changeAlt", "hold"], "{:#?}", j.events);
+}
+
+#[test]
+fn limits_are_watched_while_a_command_is_still_running() {
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    fake.with(|s| s.script.silent.insert("changeAlt"));
+    let p = plan(
+        r#"{"vehicles":[1],"envelope":{"max_alt_m":30},"steps":[{"do":{"intent":"change_alt","alt_m":25}}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    let t = Instant::now();
+    fake.with(|s| s.script.force_alt.insert(1, 80.0));
+    wait_sent(&fake, 1, 2, &agent, j.id);
+    assert!(
+        t.elapsed() < Duration::from_millis(1500),
+        "caught before the command timeout: {:?}",
+        t.elapsed()
+    );
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert!(codes(&j).contains(&"breach".to_string()), "{:#?}", j.events);
+}
+
+#[test]
+fn a_vehicle_done_early_is_still_watched_and_never_taken_back() {
+    let (fake, agent) = setup(
+        vec![flying(copter(1), 20.0), flying(copter(2), 20.0)],
+        Level::Autonomous,
+    );
+    fake.with(|s| s.script.frozen.insert(2));
+    let p = plan(
+        r#"{"vehicles":[1,2],"steps":[{"do":{"intent":"change_alt","alt_m":25}},{"do":{"intent":"land"}}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    // Vehicle 1 reaches 25 m and is done; vehicle 2 is stuck.
+    let until = Instant::now() + Duration::from_secs(10);
+    while !codes(&agent.job(j.id).unwrap()).contains(&"step_done".to_string()) {
+        assert!(Instant::now() < until);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // The pilot switches vehicle 1 by RC while it waits for its peer.
+    fake.with(|s| s.sims[0].v.mode = "LOITER".into());
+    std::thread::sleep(Duration::from_millis(200));
+    fake.with(|s| s.script.frozen.remove(&2));
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert_eq!(
+        j.vehicles[0].state,
+        VehicleState::Overridden,
+        "{:#?}",
+        j.events
+    );
+    assert_eq!(fake.sent_kinds(1), ["changeAlt"], "never taken back");
+    assert_eq!(fake.sent_kinds(2), ["changeAlt", "land"]);
+}
+
+#[test]
+fn lowering_a_limit_mid_step_applies_at_once() {
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    let p = plan(r#"{"vehicles":[1],"steps":[{"do":{"intent":"hold"},"then_wait_s":30}]}"#);
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    std::thread::sleep(Duration::from_millis(100));
+    let mut pol = agent.policy();
+    pol.limits.max_alt_m = 10.0;
+    agent.set_policy(pol);
+    wait_sent(&fake, 1, 2, &agent, j.id);
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert!(codes(&j).contains(&"breach".to_string()), "{:#?}", j.events);
+}
+
+#[test]
+fn revoking_a_vehicle_stops_its_job() {
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    let p = plan(
+        r#"{"vehicles":[1],"steps":[{"do":{"intent":"change_alt","alt_m":22},"then_wait_s":30}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    std::thread::sleep(Duration::from_millis(100));
+    let mut pol = agent.policy();
+    pol.default_level = Level::Read;
+    agent.set_policy(pol);
+    let j = finish(&agent, j.id, Duration::from_secs(5));
+    assert_eq!(j.status, JobStatus::Aborted, "{:#?}", j.events);
+}
+
+#[test]
+fn a_refusal_at_a_later_step_holds_the_others_under_hold_all() {
+    let (fake, agent) = setup(
+        vec![flying(copter(1), 20.0), flying(copter(2), 20.0)],
+        Level::Autonomous,
+    );
+    let p = plan(
+        r#"{"vehicles":[1,2],"on_failure":"hold_all","steps":[
+            {"do":{"intent":"change_alt","alt_m":22},"then_wait_s":0.5},{"do":{"intent":"change_alt","alt_m":30}}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    // Vehicle 1's link goes stale: the gate refuses it the next step.
+    fake.with(|s| s.sims[0].v.health = mavcraft_core::fleet::LinkHealth::Stale);
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert_eq!(j.status, JobStatus::Failed, "{:#?}", j.events);
+    // Neither gets step 2; both (still the job's) are told to hold.
+    assert_eq!(fake.sent_kinds(1), ["changeAlt", "hold"], "{:#?}", j.events);
+    assert_eq!(fake.sent_kinds(2), ["changeAlt", "hold"], "{:#?}", j.events);
+}
+
+#[test]
+fn one_vehicle_named_twice_is_refused() {
+    let (_fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    let p = plan(r#"{"vehicles":[1,"1"],"steps":[{"do":{"intent":"hold"}}]}"#);
+    let v = agent.validate(&p);
+    assert!(!v.ok, "{v:?}");
+    assert!(agent.run(p, "test").is_err());
+}
+
+#[test]
+fn a_mission_is_watched_until_it_ends() {
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    let p = plan(
+        r#"{"vehicles":[1],"envelope":{"max_alt_m":30},"steps":[{"do":{"intent":"start_mission"}}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(agent.job(j.id).unwrap().status, JobStatus::Running);
+    // The mission's own return is not a takeover.
+    fake.with(|s| s.sims[0].v.mode = "RTL".into());
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(agent.job(j.id).unwrap().status, JobStatus::Running);
+    fake.with(|s| s.sims[0].v.mission_state = 5);
+    let j = finish(&agent, j.id, Duration::from_secs(5));
+    assert_eq!(j.status, JobStatus::Done, "{:#?}", j.events);
+
+    // A mission past the limits is caught while it flies.
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    let p = plan(
+        r#"{"vehicles":[1],"envelope":{"max_alt_m":30},"steps":[{"do":{"intent":"start_mission"}}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    fake.with(|s| s.script.force_alt.insert(1, 80.0));
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert!(codes(&j).contains(&"breach".to_string()), "{:#?}", j.events);
+    assert_eq!(fake.sent_kinds(1)[..2], ["startMission", "hold"]);
+}
+
+#[test]
+fn an_operator_hold_while_arming_cancels_the_drive() {
+    let (fake, agent) = setup(vec![rover(1)], Level::Autonomous);
+    fake.with(|s| s.script.silent.insert("arm"));
+    let (lat, lon) = far(50.0);
+    let p = plan(&format!(
+        r#"{{"vehicles":[1],"steps":[{{"do":{{"intent":"goto","lat":{lat},"lon":{lon},"alt_m":0}}}}]}}"#
+    ));
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    let arm_job = fake.with(|s| s.current[&1]);
+    fake.with(|s| s.sims[0].v.armed = true);
+    fake.operator_mode(1, "HOLD");
+    agent.on_fleet_job(&FleetJobEvent {
+        job: arm_job,
+        sysid: 1,
+        step: FleetStep::Done,
+    });
+    let j = finish(&agent, j.id, Duration::from_secs(5));
+    assert_eq!(j.status, JobStatus::Overridden, "{:#?}", j.events);
+    assert_eq!(fake.sent_kinds(1), ["arm"]);
+}

@@ -162,6 +162,8 @@ pub(crate) struct State {
     pub(crate) leases: BTreeMap<u8, u64>,
     pub(crate) next_job: u64,
     pub(crate) version: u64,
+    /// Bumped on every policy change, so running jobs pick up new limits.
+    pub(crate) policy_version: u64,
 }
 
 pub(crate) struct Shared {
@@ -211,6 +213,7 @@ impl Agent {
                     leases: BTreeMap::new(),
                     next_job: 1,
                     version: 0,
+                    policy_version: 0,
                 }),
                 changed: Condvar::new(),
                 audit,
@@ -232,7 +235,8 @@ impl Agent {
         let was = {
             let mut s = self.sh.state.lock().unwrap();
             let was = s.policy.enabled;
-            s.policy = p;
+            s.policy = p.clone();
+            s.policy_version += 1;
             was
         };
         self.audit("policy", json!({ "enabled": enabled_now }));
@@ -240,6 +244,30 @@ impl Agent {
         if was && !enabled_now {
             for id in self.running_jobs() {
                 self.abort(id, "agent control was turned off");
+            }
+        } else {
+            // A vehicle that may no longer be commanded (Read only, Hidden)
+            // stops its job at once, whatever step it is in.
+            let views = self.sh.io.vehicles();
+            let revoked: Vec<(u64, u8)> = {
+                let s = self.sh.state.lock().unwrap();
+                s.jobs
+                    .values()
+                    .filter(|j| !j.snap.status.finished())
+                    .flat_map(|j| j.snap.vehicles.iter().map(move |v| (j.snap.id, v.sysid)))
+                    .filter(|(_, sys)| {
+                        views
+                            .iter()
+                            .filter(|v| v.sysid == *sys)
+                            .any(|v| !p.level_of(v.sysid, &v.link).may_command())
+                    })
+                    .collect()
+            };
+            for (id, sys) in revoked {
+                self.abort(
+                    id,
+                    &format!("vehicle {sys} may no longer be commanded by agents"),
+                );
             }
         }
         self.sh.changed.notify_all();
@@ -443,6 +471,7 @@ impl Agent {
                 needs_approval,
             };
         }
+        let mut seen: Vec<u8> = Vec::new();
         for r in &p.vehicles {
             let v = match gate::resolve(r, &views, &policy) {
                 Ok(v) => v,
@@ -454,6 +483,19 @@ impl Agent {
                     continue;
                 }
             };
+            // `1`, `"1"` and the vehicle's name are the same vehicle.
+            if seen.contains(&v.sysid) {
+                refusals.push(StepRefusal {
+                    step: 0,
+                    refusal: Refusal::new(
+                        RefusalCode::BadPlan,
+                        Some(v.sysid),
+                        format!("vehicle {} is named twice", v.sysid),
+                    ),
+                });
+                continue;
+            }
+            seen.push(v.sysid);
             if policy.level_of(v.sysid, &v.link) != crate::policy::Level::Autonomous
                 && p.steps.iter().any(|s| !s.action.kind().deescalates())
             {
@@ -501,7 +543,35 @@ impl Agent {
         let policy = self.policy();
         let mut vehicles = Vec::new();
         for r in &p.vehicles {
-            let v = gate::resolve(r, &views, &policy).expect("validated");
+            // The fleet may have changed since the check (a vehicle gone or
+            // hidden): that is a refusal, never a panic.
+            let v = match gate::resolve(r, &views, &policy) {
+                Ok(v) => v,
+                Err(e) => {
+                    return Err(Validation {
+                        ok: false,
+                        refusals: vec![StepRefusal {
+                            step: 0,
+                            refusal: e,
+                        }],
+                        needs_approval: val.needs_approval,
+                    })
+                }
+            };
+            if vehicles.iter().any(|x: &JobVehicle| x.sysid == v.sysid) {
+                return Err(Validation {
+                    ok: false,
+                    refusals: vec![StepRefusal {
+                        step: 0,
+                        refusal: Refusal::new(
+                            RefusalCode::BadPlan,
+                            Some(v.sysid),
+                            format!("vehicle {} is named twice", v.sysid),
+                        ),
+                    }],
+                    needs_approval: val.needs_approval,
+                });
+            }
             vehicles.push(JobVehicle {
                 sysid: v.sysid,
                 label: v.label(),
@@ -807,6 +877,7 @@ pub(crate) fn state_json(v: &VehicleView) -> Value {
         "gps_sats": v.gps_sats,
         "home": v.has_home.then(|| json!({ "lat": v.home_lat, "lon": v.home_lon })),
         "dist_to_home_m": v.dist_to_home,
+        "mission_done": v.mission_state == 5,
         "link": v.health,
         "last_heard_ms": v.age_ms,
         "warning": v.warning,

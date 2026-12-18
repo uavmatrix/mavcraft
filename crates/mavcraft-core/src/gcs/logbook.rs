@@ -57,6 +57,11 @@ impl Default for FcSerial {
 }
 
 impl FcSerial {
+    /// Which fleet entry this is (a new one on every join).
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation
+    }
+
     /// The vehicle's AUTOPILOT_VERSION arrived (asked for by anyone).
     pub(crate) fn on_version(&mut self, v: &AUTOPILOT_VERSION_DATA) {
         self.serial = Some(logbook::fc_serial(v.uid, &v.uid2));

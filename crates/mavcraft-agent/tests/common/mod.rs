@@ -78,6 +78,7 @@ pub fn view(sysid: u8, fp: Fingerprint) -> VehicleView {
         home_lat: HOME.0,
         home_lon: HOME.1,
         dist_to_home: 0.0,
+        mission_state: 0,
         warning: None,
     }
 }

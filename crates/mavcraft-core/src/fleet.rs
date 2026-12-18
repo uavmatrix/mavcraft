@@ -1668,9 +1668,23 @@ impl Gcs {
     /// Read one parameter from a fleet vehicle over its own link, whether it
     /// is the active vehicle or not. `None` when it has no such parameter or
     /// doesn't answer (or is only heard over a high latency link).
+    ///
+    /// A parameter ArduPilot renamed is found by either name, in the unit
+    /// of the name asked for (as everywhere else in the fleet).
     pub fn read_vehicle_param(&self, sysid: u8, name: &str) -> Option<f64> {
         let v = self.fleet_target(sysid).ok()?;
-        self.read_param_from(&v, name).map(|(_, value)| value)
+        self.find_param_on(&v, name).map(|p| p.value)
+    }
+
+    /// Which fleet entry a vehicle is: a number that changes whenever the
+    /// vehicle leaves the fleet and joins again (a new link, a reconnect, a
+    /// different vehicle on the same id), and the flight controller's serial
+    /// once it has said. Answers cached about a vehicle are bound to this.
+    pub fn fleet_identity(&self, sysid: u8) -> Option<(u64, Option<String>)> {
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles
+            .get(&sysid)
+            .map(|e| (e.fc.generation(), e.fc.serial.clone().flatten()))
     }
 
     /// Whether fleet command `job` still owns `sysid`: false once another
