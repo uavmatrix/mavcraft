@@ -1,0 +1,53 @@
+{
+  "new": "Group",
+  "newHint": "A box to keep gadgets together, with a title",
+  "untitled": "Group",
+  "count_one": "{{count}} gadget",
+  "count_other": "{{count}} gadgets",
+  "aria": "{{name}}, group of {{n}} gadgets. Right-click for options",
+  "menu": "Group",
+  "emptyHint": "Drag gadgets here, or click to add",
+  "drag": "Drag to move the group",
+  "dragMember": "Drag to move: inside the group to reorder, out of it to take it out",
+  "locked": "Group locked. Right-click to unlock",
+  "settings": "Group settings",
+  "add": "Add gadgets…",
+  "addExisting": "Add to this group",
+  "noneToAdd": "Every gadget here is already in this group",
+  "addNew": "Add a new gadget",
+  "collapse": "Collapse",
+  "expand": "Expand",
+  "lock": "Lock group",
+  "unlock": "Unlock group",
+  "lockAll": "Lock position and gadgets",
+  "ungroup": "Ungroup (keep gadgets)",
+  "removeAll_one": "Remove with its gadget",
+  "removeAll_other": "Remove with its {{count}} gadgets",
+  "layout": "Layout",
+  "layouts": {
+    "row": "Row",
+    "column": "Column",
+    "grid": "Grid"
+  },
+  "cols": "Columns",
+  "align": "Line up",
+  "aligns": {
+    "row": {
+      "start": "Top",
+      "center": "Middle",
+      "end": "Bottom"
+    },
+    "col": {
+      "start": "Left",
+      "center": "Centre",
+      "end": "Right"
+    }
+  },
+  "gap": "Spacing (px)",
+  "frame": "Card behind the gadgets",
+  "seamless": "Hide each gadget's own box",
+  "groupButton": "Group…",
+  "newWith": "New group with this gadget",
+  "addTo": "Move to {{name}}",
+  "leave": "Take out of the group"
+}

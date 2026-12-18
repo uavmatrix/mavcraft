@@ -1,0 +1,51 @@
+{
+  "new": "Kumpulan",
+  "newHint": "Kotak untuk menyimpan gajet bersama, dengan tajuk",
+  "untitled": "Kumpulan",
+  "count_other": "{{count}} gajet",
+  "aria": "{{name}}, kumpulan {{n}} gajet. Klik kanan untuk pilihan",
+  "menu": "Kumpulan",
+  "emptyHint": "Seret gajet ke sini, atau klik untuk menambah",
+  "drag": "Seret untuk mengalih kumpulan",
+  "dragMember": "Seret untuk mengalih: dalam kumpulan untuk menyusun semula, keluar daripadanya untuk mengeluarkan",
+  "locked": "Kumpulan dikunci. Klik kanan untuk membuka kunci",
+  "settings": "Tetapan kumpulan",
+  "add": "Tambah gajet…",
+  "addExisting": "Tambah ke kumpulan ini",
+  "noneToAdd": "Semua gajet di sini sudah berada dalam kumpulan ini",
+  "addNew": "Tambah gajet baharu",
+  "collapse": "Kuncupkan",
+  "expand": "Kembangkan",
+  "lock": "Kunci kumpulan",
+  "unlock": "Buka kunci kumpulan",
+  "lockAll": "Kunci kedudukan dan gajet",
+  "ungroup": "Nyahkumpul (kekalkan gajet)",
+  "removeAll_other": "Alih keluar bersama {{count}} gajetnya",
+  "layout": "Susun atur",
+  "layouts": {
+    "row": "Baris",
+    "column": "Lajur",
+    "grid": "Grid"
+  },
+  "cols": "Lajur",
+  "align": "Jajar",
+  "aligns": {
+    "row": {
+      "start": "Atas",
+      "center": "Tengah",
+      "end": "Bawah"
+    },
+    "col": {
+      "start": "Kiri",
+      "center": "Tengah",
+      "end": "Kanan"
+    }
+  },
+  "gap": "Jarak (px)",
+  "frame": "Kad di belakang gajet",
+  "seamless": "Sorokkan kotak setiap gajet",
+  "groupButton": "Kumpulkan…",
+  "newWith": "Kumpulan baharu dengan gajet ini",
+  "addTo": "Alih ke {{name}}",
+  "leave": "Keluarkan daripada kumpulan"
+}

@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Copy, ExternalLink, ListTree, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
+import { Boxes, Copy, ExternalLink, ListTree, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
 import type { GadgetCfg, GadgetKind } from "../lib/store";
 
 export const GADGET_KINDS: GadgetKind[] = ["dial", "readout", "bar", "spark"];
@@ -21,6 +21,8 @@ export interface GadgetActions {
   resetRange: () => void;
   toggleLock: () => void;
   remove: () => void;
+  /** Put it in a group, move it to another or take it out. */
+  group?: () => void;
 }
 
 /** Whether the gadget has a range or thresholds the user changed. */
@@ -78,6 +80,11 @@ export function GadgetMenu({
       <Item icon={Copy} onClick={run(actions.duplicate)}>
         {t("gadget.duplicate")}
       </Item>
+      {actions.group && (
+        <Item icon={Boxes} onClick={run(actions.group)}>
+          {t("gadgetGroup.groupButton")}
+        </Item>
+      )}
       {actions.popOut && (
         <Item icon={ExternalLink} onClick={run(actions.popOut)}>
           {t("gadget.popOut")}

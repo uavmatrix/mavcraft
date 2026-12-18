@@ -1,0 +1,55 @@
+{
+  "new": "Grupo",
+  "newHint": "Un recuadro para mantener juntos los gadgets, con título",
+  "untitled": "Grupo",
+  "count_many": "{{count}} gadgets",
+  "count_one": "{{count}} gadget",
+  "count_other": "{{count}} gadgets",
+  "aria": "{{name}}, grupo de {{n}} gadgets. Clic derecho para opciones",
+  "menu": "Grupo",
+  "emptyHint": "Arrastra gadgets aquí o haz clic para añadir",
+  "drag": "Arrastra para mover el grupo",
+  "dragMember": "Arrastra para mover: dentro del grupo para reordenar, fuera para sacarlo",
+  "locked": "Grupo bloqueado. Clic derecho para desbloquear",
+  "settings": "Ajustes del grupo",
+  "add": "Añadir gadgets…",
+  "addExisting": "Añadir a este grupo",
+  "noneToAdd": "Todos los gadgets de aquí ya están en este grupo",
+  "addNew": "Añadir un gadget nuevo",
+  "collapse": "Contraer",
+  "expand": "Expandir",
+  "lock": "Bloquear grupo",
+  "unlock": "Desbloquear grupo",
+  "lockAll": "Bloquear posición y gadgets",
+  "ungroup": "Desagrupar (mantener gadgets)",
+  "removeAll_many": "Quitar con sus {{count}} gadgets",
+  "removeAll_one": "Quitar con su gadget",
+  "removeAll_other": "Quitar con sus {{count}} gadgets",
+  "layout": "Disposición",
+  "layouts": {
+    "row": "Fila",
+    "column": "Columna",
+    "grid": "Cuadrícula"
+  },
+  "cols": "Columnas",
+  "align": "Alinear",
+  "aligns": {
+    "row": {
+      "start": "Arriba",
+      "center": "Centro",
+      "end": "Abajo"
+    },
+    "col": {
+      "start": "Izquierda",
+      "center": "Centro",
+      "end": "Derecha"
+    }
+  },
+  "gap": "Espaciado (px)",
+  "frame": "Tarjeta tras los gadgets",
+  "seamless": "Ocultar el recuadro propio de cada gadget",
+  "groupButton": "Agrupar…",
+  "newWith": "Nuevo grupo con este gadget",
+  "addTo": "Mover a {{name}}",
+  "leave": "Sacar del grupo"
+}

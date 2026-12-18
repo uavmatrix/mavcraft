@@ -1,0 +1,51 @@
+{
+  "new": "群組",
+  "newHint": "一個將儀表放在一起的框，可加上標題",
+  "untitled": "群組",
+  "count_other": "{{count}} 個儀表",
+  "aria": "{{name}}，包含 {{n}} 個儀表的群組。右鍵查看選項",
+  "menu": "群組",
+  "emptyHint": "將儀表拖曳到此處，或點擊新增",
+  "drag": "拖曳以移動群組",
+  "dragMember": "拖曳以移動：在群組內可調整順序，拖出群組外則移除",
+  "locked": "群組已鎖定。右鍵解鎖",
+  "settings": "群組設定",
+  "add": "新增儀表…",
+  "addExisting": "加入此群組",
+  "noneToAdd": "這裡的所有儀表都已在此群組中",
+  "addNew": "新增儀表",
+  "collapse": "收合",
+  "expand": "展開",
+  "lock": "鎖定群組",
+  "unlock": "解鎖群組",
+  "lockAll": "鎖定位置和儀表",
+  "ungroup": "取消群組（保留儀表）",
+  "removeAll_other": "連同其 {{count}} 個儀表一起移除",
+  "layout": "版面配置",
+  "layouts": {
+    "row": "列",
+    "column": "欄",
+    "grid": "格狀"
+  },
+  "cols": "欄數",
+  "align": "對齊",
+  "aligns": {
+    "row": {
+      "start": "頂端",
+      "center": "置中",
+      "end": "底部"
+    },
+    "col": {
+      "start": "左側",
+      "center": "置中",
+      "end": "右側"
+    }
+  },
+  "gap": "間距 (px)",
+  "frame": "儀表後方的卡片",
+  "seamless": "隱藏每個儀表自己的框",
+  "groupButton": "群組…",
+  "newWith": "以此儀表建立新群組",
+  "addTo": "移至 {{name}}",
+  "leave": "移出群組"
+}

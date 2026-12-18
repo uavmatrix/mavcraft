@@ -1,0 +1,53 @@
+{
+  "new": "Gruppe",
+  "newHint": "Ein Kasten, der Gadgets zusammenhält, mit Titel",
+  "untitled": "Gruppe",
+  "count_one": "{{count}} Gadget",
+  "count_other": "{{count}} Gadgets",
+  "aria": "{{name}}, Gruppe mit {{n}} Gadgets. Rechtsklick für Optionen",
+  "menu": "Gruppe",
+  "emptyHint": "Gadgets hierher ziehen oder klicken zum Hinzufügen",
+  "drag": "Ziehen, um die Gruppe zu verschieben",
+  "dragMember": "Ziehen zum Verschieben: innerhalb der Gruppe zum Sortieren, außerhalb zum Herausnehmen",
+  "locked": "Gruppe gesperrt. Rechtsklick zum Entsperren",
+  "settings": "Gruppeneinstellungen",
+  "add": "Gadgets hinzufügen…",
+  "addExisting": "Zu dieser Gruppe hinzufügen",
+  "noneToAdd": "Alle Gadgets hier sind bereits in dieser Gruppe",
+  "addNew": "Neues Gadget hinzufügen",
+  "collapse": "Einklappen",
+  "expand": "Ausklappen",
+  "lock": "Gruppe sperren",
+  "unlock": "Gruppe entsperren",
+  "lockAll": "Position und Gadgets sperren",
+  "ungroup": "Gruppierung aufheben (Gadgets behalten)",
+  "removeAll_one": "Mit seinem Gadget entfernen",
+  "removeAll_other": "Mit seinen {{count}} Gadgets entfernen",
+  "layout": "Anordnung",
+  "layouts": {
+    "row": "Reihe",
+    "column": "Spalte",
+    "grid": "Raster"
+  },
+  "cols": "Spalten",
+  "align": "Ausrichten",
+  "aligns": {
+    "row": {
+      "start": "Oben",
+      "center": "Mitte",
+      "end": "Unten"
+    },
+    "col": {
+      "start": "Links",
+      "center": "Mitte",
+      "end": "Rechts"
+    }
+  },
+  "gap": "Abstand (px)",
+  "frame": "Karte hinter den Gadgets",
+  "seamless": "Eigenen Rahmen jedes Gadgets ausblenden",
+  "groupButton": "Gruppieren…",
+  "newWith": "Neue Gruppe mit diesem Gadget",
+  "addTo": "Nach {{name}} verschieben",
+  "leave": "Aus der Gruppe nehmen"
+}

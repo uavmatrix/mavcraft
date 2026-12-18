@@ -1,0 +1,51 @@
+{
+  "new": "分组",
+  "newHint": "一个将仪表放在一起的框，可带标题",
+  "untitled": "分组",
+  "count_other": "{{count}} 个仪表",
+  "aria": "{{name}}，包含 {{n}} 个仪表的分组。右键查看选项",
+  "menu": "分组",
+  "emptyHint": "将仪表拖到此处，或点击添加",
+  "drag": "拖动以移动分组",
+  "dragMember": "拖动以移动：在组内可调整顺序，拖出组外则移出",
+  "locked": "分组已锁定。右键解锁",
+  "settings": "分组设置",
+  "add": "添加仪表…",
+  "addExisting": "添加到此分组",
+  "noneToAdd": "这里的所有仪表都已在此分组中",
+  "addNew": "添加新仪表",
+  "collapse": "收起",
+  "expand": "展开",
+  "lock": "锁定分组",
+  "unlock": "解锁分组",
+  "lockAll": "锁定位置和仪表",
+  "ungroup": "取消分组（保留仪表）",
+  "removeAll_other": "连同其 {{count}} 个仪表一起移除",
+  "layout": "布局",
+  "layouts": {
+    "row": "行",
+    "column": "列",
+    "grid": "网格"
+  },
+  "cols": "列数",
+  "align": "对齐",
+  "aligns": {
+    "row": {
+      "start": "顶部",
+      "center": "居中",
+      "end": "底部"
+    },
+    "col": {
+      "start": "左侧",
+      "center": "居中",
+      "end": "右侧"
+    }
+  },
+  "gap": "间距 (px)",
+  "frame": "仪表后的卡片",
+  "seamless": "隐藏每个仪表自身的框",
+  "groupButton": "分组…",
+  "newWith": "用此仪表新建分组",
+  "addTo": "移至 {{name}}",
+  "leave": "移出分组"
+}

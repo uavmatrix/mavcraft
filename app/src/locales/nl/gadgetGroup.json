@@ -1,0 +1,53 @@
+{
+  "new": "Groep",
+  "newHint": "Een kader om gadgets samen te houden, met een titel",
+  "untitled": "Groep",
+  "count_one": "{{count}} gadget",
+  "count_other": "{{count}} gadgets",
+  "aria": "{{name}}, groep van {{n}} gadgets. Klik met de rechtermuisknop voor opties",
+  "menu": "Groep",
+  "emptyHint": "Sleep gadgets hierheen of klik om toe te voegen",
+  "drag": "Sleep om de groep te verplaatsen",
+  "dragMember": "Sleep om te verplaatsen: binnen de groep om te ordenen, eruit om te verwijderen",
+  "locked": "Groep vergrendeld. Klik met de rechtermuisknop om te ontgrendelen",
+  "settings": "Groepsinstellingen",
+  "add": "Gadgets toevoegen…",
+  "addExisting": "Aan deze groep toevoegen",
+  "noneToAdd": "Alle gadgets hier zitten al in deze groep",
+  "addNew": "Nieuwe gadget toevoegen",
+  "collapse": "Samenvouwen",
+  "expand": "Uitvouwen",
+  "lock": "Groep vergrendelen",
+  "unlock": "Groep ontgrendelen",
+  "lockAll": "Positie en gadgets vergrendelen",
+  "ungroup": "Groep opheffen (gadgets behouden)",
+  "removeAll_one": "Verwijderen samen met de gadget",
+  "removeAll_other": "Verwijderen samen met de {{count}} gadgets",
+  "layout": "Indeling",
+  "layouts": {
+    "row": "Rij",
+    "column": "Kolom",
+    "grid": "Raster"
+  },
+  "cols": "Kolommen",
+  "align": "Uitlijnen",
+  "aligns": {
+    "row": {
+      "start": "Boven",
+      "center": "Midden",
+      "end": "Onder"
+    },
+    "col": {
+      "start": "Links",
+      "center": "Midden",
+      "end": "Rechts"
+    }
+  },
+  "gap": "Afstand (px)",
+  "frame": "Kaart achter de gadgets",
+  "seamless": "Het eigen kader van elke gadget verbergen",
+  "groupButton": "Groeperen…",
+  "newWith": "Nieuwe groep met deze gadget",
+  "addTo": "Verplaatsen naar {{name}}",
+  "leave": "Uit de groep halen"
+}

@@ -1,0 +1,51 @@
+{
+  "new": "그룹",
+  "newHint": "게이지를 함께 묶고 제목을 붙일 수 있는 상자",
+  "untitled": "그룹",
+  "count_other": "게이지 {{count}}개",
+  "aria": "{{name}}, 게이지 {{n}}개 그룹. 우클릭하면 옵션이 나타납니다",
+  "menu": "그룹",
+  "emptyHint": "게이지를 여기로 끌어오거나 클릭해서 추가",
+  "drag": "끌어서 그룹 이동",
+  "dragMember": "끌어서 이동: 그룹 안에서는 순서 변경, 밖으로 빼면 그룹에서 제외",
+  "locked": "그룹 잠김. 우클릭하면 잠금 해제",
+  "settings": "그룹 설정",
+  "add": "게이지 추가…",
+  "addExisting": "이 그룹에 추가",
+  "noneToAdd": "여기 있는 게이지가 모두 이미 이 그룹에 있습니다",
+  "addNew": "새 게이지 추가",
+  "collapse": "접기",
+  "expand": "펼치기",
+  "lock": "그룹 잠그기",
+  "unlock": "그룹 잠금 해제",
+  "lockAll": "위치와 게이지 잠그기",
+  "ungroup": "그룹 해제 (게이지는 유지)",
+  "removeAll_other": "게이지 {{count}}개와 함께 제거",
+  "layout": "배치",
+  "layouts": {
+    "row": "가로",
+    "column": "세로",
+    "grid": "격자"
+  },
+  "cols": "열 수",
+  "align": "정렬",
+  "aligns": {
+    "row": {
+      "start": "위",
+      "center": "가운데",
+      "end": "아래"
+    },
+    "col": {
+      "start": "왼쪽",
+      "center": "가운데",
+      "end": "오른쪽"
+    }
+  },
+  "gap": "간격 (px)",
+  "frame": "게이지 뒤의 카드",
+  "seamless": "각 게이지의 테두리 숨기기",
+  "groupButton": "그룹 만들기…",
+  "newWith": "이 게이지로 새 그룹 만들기",
+  "addTo": "{{name}}(으)로 이동",
+  "leave": "그룹에서 빼기"
+}

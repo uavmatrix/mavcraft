@@ -1,0 +1,53 @@
+{
+  "new": "Grupp",
+  "newHint": "En ruta som håller ihop reglage, med en titel",
+  "untitled": "Grupp",
+  "count_one": "{{count}} reglage",
+  "count_other": "{{count}} reglage",
+  "aria": "{{name}}, grupp med {{n}} reglage. Högerklicka för alternativ",
+  "menu": "Grupp",
+  "emptyHint": "Dra reglage hit, eller klicka för att lägga till",
+  "drag": "Dra för att flytta gruppen",
+  "dragMember": "Dra för att flytta: inne i gruppen för att ordna om, ut ur den för att ta ut",
+  "locked": "Gruppen är låst. Högerklicka för att låsa upp",
+  "settings": "Gruppinställningar",
+  "add": "Lägg till reglage…",
+  "addExisting": "Lägg till i den här gruppen",
+  "noneToAdd": "Alla reglage här finns redan i gruppen",
+  "addNew": "Lägg till ett nytt reglage",
+  "collapse": "Fäll ihop",
+  "expand": "Fäll ut",
+  "lock": "Lås gruppen",
+  "unlock": "Lås upp gruppen",
+  "lockAll": "Lås position och reglage",
+  "ungroup": "Ta bort gruppen (behåll reglagen)",
+  "removeAll_one": "Ta bort med dess reglage",
+  "removeAll_other": "Ta bort med dess {{count}} reglage",
+  "layout": "Layout",
+  "layouts": {
+    "row": "Rad",
+    "column": "Kolumn",
+    "grid": "Rutnät"
+  },
+  "cols": "Kolumner",
+  "align": "Justera",
+  "aligns": {
+    "row": {
+      "start": "Överst",
+      "center": "Mitten",
+      "end": "Nederst"
+    },
+    "col": {
+      "start": "Vänster",
+      "center": "Mitten",
+      "end": "Höger"
+    }
+  },
+  "gap": "Avstånd (px)",
+  "frame": "Kort bakom reglagen",
+  "seamless": "Dölj varje reglages egen ruta",
+  "groupButton": "Gruppera…",
+  "newWith": "Ny grupp med detta reglage",
+  "addTo": "Flytta till {{name}}",
+  "leave": "Ta ut ur gruppen"
+}

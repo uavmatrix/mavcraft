@@ -1,0 +1,53 @@
+{
+  "new": "Ryhmä",
+  "newHint": "Laatikko, johon mittarit kootaan, ja sille otsikko",
+  "untitled": "Ryhmä",
+  "count_one": "{{count}} mittari",
+  "count_other": "{{count}} mittaria",
+  "aria": "{{name}}, ryhmä: {{n}} mittaria. Oikea napsautus valikolle",
+  "menu": "Ryhmä",
+  "emptyHint": "Vedä mittarit tänne tai napsauta lisätäksesi",
+  "drag": "Vedä siirtääksesi ryhmää",
+  "dragMember": "Vedä siirtääksesi: ryhmän sisällä järjestää uudelleen, ulos vie ryhmästä",
+  "locked": "Ryhmä lukittu. Napsauta oikealla avataksesi",
+  "settings": "Ryhmän asetukset",
+  "add": "Lisää mittareita…",
+  "addExisting": "Lisää tähän ryhmään",
+  "noneToAdd": "Kaikki tässä olevat mittarit ovat jo tässä ryhmässä",
+  "addNew": "Lisää uusi mittari",
+  "collapse": "Tiivistä",
+  "expand": "Laajenna",
+  "lock": "Lukitse ryhmä",
+  "unlock": "Avaa ryhmän lukitus",
+  "lockAll": "Lukitse sijainti ja mittarit",
+  "ungroup": "Pura ryhmä (säilytä mittarit)",
+  "removeAll_one": "Poista sen mittarin kanssa",
+  "removeAll_other": "Poista sen {{count}} mittarin kanssa",
+  "layout": "Asettelu",
+  "layouts": {
+    "row": "Rivi",
+    "column": "Sarake",
+    "grid": "Ruudukko"
+  },
+  "cols": "Sarakkeet",
+  "align": "Tasaus",
+  "aligns": {
+    "row": {
+      "start": "Ylös",
+      "center": "Keskelle",
+      "end": "Alas"
+    },
+    "col": {
+      "start": "Vasemmalle",
+      "center": "Keskelle",
+      "end": "Oikealle"
+    }
+  },
+  "gap": "Väli (px)",
+  "frame": "Kortti mittarien takana",
+  "seamless": "Piilota kunkin mittarin oma laatikko",
+  "groupButton": "Ryhmittele…",
+  "newWith": "Uusi ryhmä tämän mittarin kanssa",
+  "addTo": "Siirrä kohteeseen {{name}}",
+  "leave": "Vie ryhmästä pois"
+}
