@@ -59,15 +59,17 @@ export function useAnchoredPos(anchor: React.RefObject<HTMLElement | null>, pane
         else if (Math.max(below, above) >= MIN_H) side.current = below >= above ? "below" : "above";
         else side.current = "beside";
       }
+      // Squeezed no smaller than MIN_H, or the panel's own height when it is shorter.
+      const floor = Math.min(MIN_H, h, vh - 16);
       let x = Math.max(8, Math.min(a.left, maxX));
       let y: number;
       let maxH: number;
       if (side.current === "below") {
         y = a.bottom + 6;
         maxH = vh - 8 - y;
-        if (maxH < MIN_H) (maxH = Math.min(MIN_H, vh - 16)), (y = vh - 8 - maxH);
+        if (maxH < floor) (maxH = floor), (y = vh - 8 - maxH);
       } else if (side.current === "above") {
-        maxH = Math.max(Math.min(MIN_H, vh - 16), above);
+        maxH = Math.max(floor, above);
         y = Math.max(8, a.top - 6 - Math.min(h, maxH));
       } else {
         // No room above or below: beside the anchor, left side first.
