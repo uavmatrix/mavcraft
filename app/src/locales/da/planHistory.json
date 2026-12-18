@@ -1,0 +1,15 @@
+{
+  "undo": "Fortryd",
+  "redo": "Gentag",
+  "found": "Ikke-gemt plan fra sidste session",
+  "items": "Missionspunkter: {{n}}",
+  "zones": "Hegnszoner: {{n}}",
+  "rally": "Samlingspunkter: {{n}}",
+  "savedAt": "gemt {{when}}",
+  "restore": "Gendan",
+  "discard": "Kassér",
+  "later": "Beslut senere",
+  "startToast": "En ikke-gemt plan fra sidste session blev bevaret. Åbn Plan for at gendanne den.",
+  "keyUndo": "Fortryd en ændring i Plan",
+  "keyRedo": "Gentag en ændring i Plan"
+}

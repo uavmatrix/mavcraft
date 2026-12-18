@@ -1,0 +1,15 @@
+{
+  "undo": "Urungkan",
+  "redo": "Ulangi",
+  "found": "Rencana belum disimpan dari sesi terakhir",
+  "items": "Item misi: {{n}}",
+  "zones": "Zona pagar: {{n}}",
+  "rally": "Titik kumpul: {{n}}",
+  "savedAt": "disimpan {{when}}",
+  "restore": "Pulihkan",
+  "discard": "Buang",
+  "later": "Putuskan nanti",
+  "startToast": "Rencana yang belum disimpan dari sesi terakhir disimpan. Buka Plan untuk memulihkannya.",
+  "keyUndo": "Urungkan perubahan Plan",
+  "keyRedo": "Ulangi perubahan Plan"
+}

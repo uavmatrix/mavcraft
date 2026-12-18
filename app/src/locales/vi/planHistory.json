@@ -1,0 +1,15 @@
+{
+  "undo": "Hoàn tác",
+  "redo": "Làm lại",
+  "found": "Kế hoạch chưa lưu từ phiên trước",
+  "items": "Mục nhiệm vụ: {{n}}",
+  "zones": "Vùng hàng rào: {{n}}",
+  "rally": "Điểm tập kết: {{n}}",
+  "savedAt": "đã lưu {{when}}",
+  "restore": "Khôi phục",
+  "discard": "Bỏ",
+  "later": "Quyết định sau",
+  "startToast": "Đã giữ lại một kế hoạch chưa lưu từ phiên trước. Mở Kế hoạch để khôi phục.",
+  "keyUndo": "Hoàn tác chỉnh sửa kế hoạch",
+  "keyRedo": "Làm lại chỉnh sửa kế hoạch"
+}
