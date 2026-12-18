@@ -153,6 +153,7 @@
     "missing": "Plugin này chưa được cài.",
     "off": "Plugin đang tắt",
     "safe": "Khởi động an toàn: plugin đang tắt",
+    "left": "Plugin này đã rời khỏi trang của nó nên đã bị dừng.",
     "unverified": "Plugin chưa xác minh: chỉ chạy với mô phỏng, bản demo hoặc phát lại.",
     "blocked": "Kho plugin đã chặn plugin này."
   },

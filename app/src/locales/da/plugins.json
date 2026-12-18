@@ -153,6 +153,7 @@
     "missing": "Denne udvidelse er ikke installeret.",
     "off": "Udvidelse fra",
     "safe": "Sikker start: plugins er slået fra",
+    "left": "Dette plugin forlod sin side og blev derfor stoppet.",
     "unverified": "Ikke-verificeret udvidelse: kun med simulatorer, demoen eller en afspilning.",
     "blocked": "Denne udvidelse er blokeret af registret."
   },

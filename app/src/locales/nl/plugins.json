@@ -153,6 +153,7 @@
     "missing": "Deze plug-in is niet geïnstalleerd.",
     "off": "Plug-in uit",
     "safe": "Veilige start: plug-ins staan uit",
+    "left": "Deze plug-in verliet zijn pagina en is daarom gestopt.",
     "unverified": "Niet-geverifieerde plug-in: alleen met simulators, de demo of een replay.",
     "blocked": "Deze plug-in is door het register geblokkeerd."
   },

@@ -153,6 +153,7 @@
     "missing": "Tätä liitännäistä ei ole asennettu.",
     "off": "Liitännäinen pois päältä",
     "safe": "Turvallinen käynnistys: laajennukset pois päältä",
+    "left": "Tämä laajennus poistui sivultaan, joten se pysäytettiin.",
     "unverified": "Vahvistamaton liitännäinen: vain simulaattoreilla, demolla tai toistolla.",
     "blocked": "Rekisteri esti tämän liitännäisen."
   },

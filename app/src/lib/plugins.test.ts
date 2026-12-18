@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
 
-import { addedPerms, listings, pluginName, sortedPerms, usePlugins, worksWith, type InstalledPlugin, type IndexView, type Manifest, type PluginsState } from "./plugins";
-import { _test } from "./pluginHost";
+import { addedPerms, compareVersions, listings, pluginName, sortedPerms, usePlugins, worksWith, type InstalledPlugin, type IndexView, type Manifest, type PluginsState } from "./plugins";
+import { _test, values } from "./pluginHost";
+import { live } from "./store";
 
 function manifest(p: Partial<Manifest> = {}): Manifest {
   return {
@@ -69,6 +70,36 @@ describe("plugin listings", () => {
   });
 });
 
+describe("plugin versions", () => {
+  it("follow semver precedence, pre-releases included", () => {
+    expect(compareVersions("1.0.0-beta.2", "1.0.0-beta.1")).toBeGreaterThan(0);
+    expect(compareVersions("1.0.0", "1.0.0-beta.2")).toBeGreaterThan(0);
+    expect(compareVersions("1.0.0-beta.10", "1.0.0-beta.9")).toBeGreaterThan(0);
+    expect(compareVersions("1.0.0-alpha", "1.0.0-alpha.1")).toBeLessThan(0);
+    expect(compareVersions("1.0.0-alpha.beta", "1.0.0-alpha.1")).toBeGreaterThan(0);
+    expect(compareVersions("1.10.0", "1.9.9")).toBeGreaterThan(0);
+    expect(compareVersions("1.0.0+build.5", "1.0.0")).toBe(0);
+  });
+
+  it("offer a stable release over the beta that is installed", () => {
+    const beta = manifest({ version: "1.0.0-beta.1" });
+    const [l] = listings(state({ installed: [installed(beta)] }), index([manifest({ version: "1.0.0" })]));
+    expect(l.update?.version).toBe("1.0.0");
+  });
+});
+
+describe("plugin telemetry", () => {
+  it("sends attitude in degrees, yaw 0-360", () => {
+    live.t = { roll: Math.PI / 6, pitch: -Math.PI / 12, yaw: -Math.PI / 2, alt_rel: 12 } as never;
+    const v = values(["roll", "pitch", "yaw", "alt_rel"]) as Record<string, number>;
+    expect(v.roll).toBeCloseTo(30);
+    expect(v.pitch).toBeCloseTo(-15);
+    expect(v.yaw).toBeCloseTo(270);
+    expect(v.alt_rel).toBe(12);
+    live.t = null;
+  });
+});
+
 describe("plugin manifests", () => {
   it("shows the worst permission first", () => {
     expect(sortedPerms(manifest({ permissions: ["gadget", "flight.command", "net"] }))[0]).toBe("flight.command");
@@ -83,7 +114,12 @@ describe("plugin manifests", () => {
 
   it("knows which drones a plugin works with", () => {
     const m = manifest({ vehicles: ["copter", "plane"], firmware: ["ardupilot"] });
-    expect(worksWith(m, { class: "multirotor", firmware: "ardupilot" })).toBe(true);
+    expect(worksWith(m, { class: "copter", firmware: "ardupilot" })).toBe(true);
+    // A QuadPlane is "vtol", a traditional helicopter "heli": not plane / copter.
+    expect(worksWith(m, { class: "plane", firmware: "ardupilot", vtol: "yes", mav_type: 1 })).toBe(false);
+    expect(worksWith(manifest({ vehicles: ["vtol"] }), { class: "plane", firmware: "px4", vtol: "yes", mav_type: 22 })).toBe(true);
+    expect(worksWith(m, { class: "copter", firmware: "ardupilot", vtol: "no", mav_type: 4 })).toBe(false);
+    expect(worksWith(manifest({ vehicles: ["heli"] }), { class: "copter", firmware: "ardupilot", vtol: "no", mav_type: 4 })).toBe(true);
     expect(worksWith(m, { class: "rover", firmware: "ardupilot" })).toBe(false);
     expect(worksWith(m, { class: "plane", firmware: "px4" })).toBe(false);
     expect(worksWith(m, null)).toBe(true);

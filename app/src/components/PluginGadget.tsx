@@ -2,7 +2,7 @@
 // and the right-click menu) over the plugin's own page in a sandboxed frame.
 // Turned off, removed or not allowed now, it keeps its place with a quiet
 // placeholder so the layout doesn't jump.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, LockOpen, Palette, Plug, PowerOff, RotateCw, ShieldAlert, Store, Trash2 } from "lucide-react";
 import { convertFileSrc } from "@tauri-apps/api/core";
@@ -31,18 +31,58 @@ export function pluginUrl(id: string, file: string, query = "") {
   return `${base}${id}/${file.split("/").map(encodeURIComponent).join("/")}${query}`;
 }
 
-/** The sandboxed frame. `allow-scripts` without `allow-same-origin`: an opaque origin with no way into MavCraft. */
-export function PluginFrame({ id, entry, gadget, config, setConfig, title }: { id: string; entry: string; gadget: { id: string; instance: string } | null; config?: unknown; setConfig?: (v: unknown) => void; title: string }) {
+/** Ask the frames of one gadget to load their page again (the gadget menu's Reload). */
+export function reloadPluginFrame(instance: string) {
+  window.dispatchEvent(new CustomEvent("mc-plugin-reload", { detail: instance }));
+}
+
+/**
+ * The sandboxed frame. `allow-scripts` without `allow-same-origin`: an opaque
+ * origin with no way into MavCraft. `version` remounts it when the installed
+ * code changes (update, roll back), so the old code never keeps running.
+ */
+export function PluginFrame(props: { id: string; entry: string; version: string; gadget: { id: string; instance: string } | null; config?: unknown; setConfig?: (v: unknown) => void; title: string }) {
+  const { t } = useTranslation();
+  const [run, setRun] = useState(0);
+  const [left, setLeft] = useState(false);
+  const instance = props.gadget?.instance ?? props.id;
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== instance) return;
+      setLeft(false);
+      setRun((n) => n + 1);
+    };
+    window.addEventListener("mc-plugin-reload", on);
+    return () => window.removeEventListener("mc-plugin-reload", on);
+  }, [instance]);
+  if (left) {
+    return (
+      <div className="absolute inset-0 grid place-items-center text-center px-3 text-dim text-[11px]" data-gl="detail" data-plugin-left>
+        <div className="flex flex-col items-center gap-1">
+          <ShieldAlert size={16} />
+          <span>{t("plugins.gadget.left")}</span>
+          <button className="btn h-6 px-2 text-[11px]" onClick={() => (setLeft(false), setRun((n) => n + 1))}>
+            {t("plugins.gadget.reload")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return <FrameDoc key={`${props.version}/${run}`} {...props} onLeft={() => setLeft(true)} />;
+}
+
+function FrameDoc({ id, entry, gadget, config, setConfig, title, onLeft }: { id: string; entry: string; gadget: { id: string; instance: string } | null; config?: unknown; setConfig?: (v: unknown) => void; title: string; onLeft: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const cfg = useRef(config);
   cfg.current = config;
   const save = useRef(setConfig);
   save.current = setConfig;
+  const loads = useRef(0);
   useEffect(() => {
     const win = ref.current?.contentWindow;
     if (!win) return;
     return registerFrame(win, { pluginId: id, gadget, getConfig: () => cfg.current ?? {}, setConfig: (v) => save.current?.(v) });
-    // The frame is the same window for its whole life; gadget ids don't change.
+    // One frame element per document run (keyed by the parent); gadget ids don't change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   useEffect(() => {
@@ -58,6 +98,13 @@ export function PluginFrame({ id, entry, gadget, config, setConfig, title }: { i
       referrerPolicy="no-referrer"
       className="block w-full h-full border-0 bg-transparent"
       data-plugin-frame={id}
+      // The page MavCraft loads is the only one a plugin frame may show. A
+      // second load means the plugin navigated itself (the main window's CSP
+      // already refuses anything but plugin files): the frame is dropped and
+      // its broker access with it, until the pilot reloads it.
+      onLoad={() => {
+        if (++loads.current > 1) onLeft();
+      }}
     />
   );
 }
@@ -93,7 +140,7 @@ export function PluginGadget({ g, frame, menu, setMenu, returnFocus }: { g: Gadg
       </div>
       <div className="flex-1 min-h-0 relative">
         {state === "run" && m?.entry ? (
-          <PluginFrame id={pid} entry={m.entry} gadget={{ id: gid, instance: g.id }} config={g.pluginCfg} setConfig={(v) => frame.update({ pluginCfg: v })} title={name} />
+          <PluginFrame id={pid} entry={m.entry} version={`${inst?.version}/${inst?.installedAt}`} gadget={{ id: gid, instance: g.id }} config={g.pluginCfg} setConfig={(v) => frame.update({ pluginCfg: v })} title={name} />
         ) : (
           <div className="absolute inset-0 grid place-items-center text-center px-3 text-dim text-[11px] gap-1" data-gl="detail">
             <div className="flex flex-col items-center gap-1">
@@ -125,10 +172,7 @@ function PluginMenu({ g, at, frame, running, onClose, returnFocus }: { g: Gadget
     onClose();
     f();
   };
-  const reload = () => {
-    const el = document.querySelector<HTMLIFrameElement>(`[data-gadget-id="${CSS.escape(g.id)}"] iframe[data-plugin-frame]`);
-    if (el) el.src = el.src;
-  };
+  const reload = () => reloadPluginFrame(g.id);
   return (
     <MenuBox at={at} label={t("plugins.gadget.menu")} onClose={onClose} returnFocus={returnFocus}>
       {running && (

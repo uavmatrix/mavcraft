@@ -153,6 +153,7 @@
     "missing": "Tento plugin není nainstalovaný.",
     "off": "Plugin vypnutý",
     "safe": "Bezpečný start: pluginy jsou vypnuté",
+    "left": "Tento plugin opustil svou stránku, a proto byl zastaven.",
     "unverified": "Neověřený plugin: jen se simulátory, ukázkou nebo přehráním.",
     "blocked": "Tento plugin zablokoval registr."
   },

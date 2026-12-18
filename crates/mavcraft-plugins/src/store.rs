@@ -165,10 +165,9 @@ impl Store {
         std::fs::create_dir_all(&base)?;
         let new = base.join(format!(".new-{}", now()));
         let m = package::unpack(Cursor::new(data), &new)?;
-        if m.id != entry.manifest.id
-            || m.version != entry.manifest.version
-            || m.perms() != entry.manifest.perms()
-        {
+        // The whole manifest, not just the permissions: the pilot agreed to
+        // what the signed list shows, [net] domains and gadgets included.
+        if m != entry.manifest {
             let _ = std::fs::remove_dir_all(&new);
             return Err(Error::Package(
                 "the package doesn't match its registry entry".into(),
@@ -379,6 +378,10 @@ mod tests {
         let (d, mut e) = pkg("1.0.0", "\"storage\"");
         e.package.as_mut().unwrap().sha256 = "0".repeat(64);
         assert!(s.install_package(&d, &e, vec![]).is_err());
+        // The list showed other [net] domains than the package has.
+        let (d, mut e) = pkg("1.0.0", "\"storage\"");
+        e.manifest.net.domains = vec!["api.example.com".into()];
+        assert!(s.install_package(&d, &e, vec!["storage".into()]).is_err());
         assert!(s.get("dev.example.hello").is_none());
         let _ = std::fs::remove_dir_all(&root);
     }

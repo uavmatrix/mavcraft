@@ -153,6 +153,7 @@
     "missing": "Cette extension n'est pas installée.",
     "off": "Extension désactivée",
     "safe": "Démarrage sécurisé : extensions désactivées",
+    "left": "Cette extension a quitté sa page : elle a été arrêtée.",
     "unverified": "Extension non vérifiée : uniquement avec les simulateurs, la démo ou un rejeu.",
     "blocked": "Cette extension a été bloquée par le registre."
   },

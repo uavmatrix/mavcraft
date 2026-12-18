@@ -153,6 +153,7 @@
     "missing": "Diese Erweiterung ist nicht installiert.",
     "off": "Erweiterung aus",
     "safe": "Sicherer Start: Erweiterungen sind aus",
+    "left": "Diese Erweiterung hat ihre Seite verlassen und wurde deshalb gestoppt.",
     "unverified": "Ungeprüfte Erweiterung: nur mit Simulatoren, der Demo oder einer Wiedergabe.",
     "blocked": "Diese Erweiterung wurde vom Register gesperrt."
   },

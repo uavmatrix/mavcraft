@@ -153,6 +153,7 @@
     "missing": "Hindi naka-install ang plugin na ito.",
     "off": "Naka-off ang plugin",
     "safe": "Safe start: naka-off ang mga plugin",
+    "left": "Umalis ang plugin na ito sa sarili nitong page, kaya itinigil ito.",
     "unverified": "Hindi beripikadong plugin: sa mga simulator, demo, o replay lang.",
     "blocked": "Na-block ng registry ang plugin na ito."
   },

@@ -153,6 +153,7 @@
     "missing": "Este plugin no está instalado.",
     "off": "Plugin desactivado",
     "safe": "Inicio seguro: complementos desactivados",
+    "left": "Este complemento salió de su página, así que se detuvo.",
     "unverified": "Plugin sin verificar: solo con simuladores, la demo o una reproducción.",
     "blocked": "El registro bloqueó este plugin."
   },

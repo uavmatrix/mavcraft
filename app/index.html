@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Frames may only show plugin files (src-tauri/src/plugins.rs serves them; Windows maps the
+      scheme to http://mcplugin.localhost). This also stops a plugin's frame from navigating
+      itself to a web page to send data out without the net permission.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src mcplugin: http://mcplugin.localhost" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

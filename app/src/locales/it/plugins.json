@@ -153,6 +153,7 @@
     "missing": "Questo plugin non è installato.",
     "off": "Plugin spento",
     "safe": "Avvio sicuro: plugin disattivati",
+    "left": "Questo plugin ha lasciato la sua pagina, quindi è stato fermato.",
     "unverified": "Plugin non verificato: solo con simulatori, demo o replay.",
     "blocked": "Questo plugin è stato bloccato dal registro."
   },

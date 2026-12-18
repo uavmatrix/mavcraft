@@ -59,6 +59,7 @@ struct Host {
     version: String,
     agent: String,
     data_dir: PathBuf,
+    app: AppHandle,
 }
 
 static HOST: OnceLock<Host> = OnceLock::new();
@@ -79,13 +80,26 @@ pub fn init(app: &AppHandle) {
         log::info!("plugins: safe start (--no-plugins), every plugin is off");
     }
     let version = app.package_info().version.to_string();
+    // The last verified list, so its block list holds from the first moment,
+    // before (and without) the network. Marked stale: fetched again at once.
+    let keys = keys();
+    let key_refs: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let cached = cached_index(&root, &key_refs).map(|(index, fetched_unix)| CachedIndex {
+        index,
+        at: Instant::now()
+            .checked_sub(INDEX_TTL * 2)
+            .unwrap_or_else(Instant::now),
+        fetched_unix,
+        error: Some("not fetched yet".into()),
+    });
     let _ = HOST.set(Host {
         store: Mutex::new(Store::open(&root)),
-        index: Mutex::new(None),
+        index: Mutex::new(cached),
         safe,
         version,
         agent: crate::app_agent(app),
         data_dir: root.join("data"),
+        app: app.clone(),
     });
 }
 
@@ -182,6 +196,10 @@ fn changed() {
     if !runs(MCP_ID) {
         crate::agent::plugin_stopped();
     }
+    // Every window that shows plugin gadgets reloads the list.
+    if let Some(h) = HOST.get() {
+        let _ = tauri::Emitter::emit(&h.app, "plugins-changed", ());
+    }
 }
 
 #[tauri::command]
@@ -254,6 +272,21 @@ fn now_unix() -> u64 {
         .unwrap_or(0)
 }
 
+/// The last list saved on disk, checked again (it may have been tampered
+/// with), and when it was fetched.
+fn cached_index(root: &std::path::Path, keys: &[&str]) -> Option<(Index, u64)> {
+    let d = std::fs::read(root.join("index.json")).ok()?;
+    let sig = std::fs::read_to_string(root.join("index.json.sig")).ok()?;
+    let idx = Index::parse_signed(&d, &sig, keys).ok()?;
+    let when = std::fs::metadata(root.join("index.json"))
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    Some((idx, when))
+}
+
 /// Fetch and check the registry's list, or fall back to the last good copy.
 fn load_index(h: &Host) -> CachedIndex {
     let keys = keys();
@@ -279,19 +312,7 @@ fn load_index(h: &Host) -> CachedIndex {
         },
         Err(e) => {
             log::info!("plugins: registry list: {e}");
-            // The copy on disk is checked again: it may have been tampered with.
-            let cached = std::fs::read(root.join("index.json")).ok().and_then(|d| {
-                let sig = std::fs::read_to_string(root.join("index.json.sig")).ok()?;
-                let idx = Index::parse_signed(&d, &sig, &key_refs).ok()?;
-                let when = std::fs::metadata(root.join("index.json"))
-                    .and_then(|m| m.modified())
-                    .ok()
-                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                    .map(|d| d.as_secs())
-                    .unwrap_or(0);
-                Some((idx, when))
-            });
-            let (index, fetched_unix) = cached.unwrap_or((
+            let (index, fetched_unix) = cached_index(&root, &key_refs).unwrap_or((
                 Index {
                     format: 1,
                     generated: None,
@@ -351,8 +372,17 @@ pub async fn plugins_index(force: bool) -> CmdResult<IndexView> {
 /// registry ones are downloaded and checked against the signed list.
 /// `acked`: the permissions the pilot agreed to in the install dialog,
 /// which must cover every permission the plugin asks for.
+/// True while a live vehicle is armed. Plugin code isn't replaced then
+/// (updates and roll backs wait); a replayed log doesn't count.
+fn any_armed(app: &AppHandle) -> bool {
+    app.try_state::<crate::AppState>()
+        .map(|s| !s.gcs.is_replaying() && s.gcs.fleet().iter().any(|v| v.armed))
+        .unwrap_or(false)
+}
+
 #[tauri::command]
 pub async fn plugins_install(
+    app: AppHandle,
     id: String,
     version: String,
     acked: Vec<String>,
@@ -404,6 +434,11 @@ pub async fn plugins_install(
     .await
     .map_err(io_err)?
     .map_err(io_err)?;
+    // Checked again after the download: a drone may have armed meanwhile.
+    let updating = h.store.lock().unwrap().state.plugins.contains_key(&id);
+    if updating && any_armed(&app) {
+        return Err(io_err("updates wait until every drone is disarmed"));
+    }
     h.store
         .lock()
         .unwrap()
@@ -445,6 +480,7 @@ pub async fn plugins_allow_unverified(on: bool) -> CmdResult<PluginsState> {
     st.state.allow_unverified = on;
     st.save().map_err(io_err)?;
     drop(st);
+    changed();
     Ok(state_of(h))
 }
 
@@ -460,9 +496,13 @@ pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
 }
 
 #[tauri::command]
-pub async fn plugins_rollback(id: String) -> CmdResult<PluginsState> {
+pub async fn plugins_rollback(app: AppHandle, id: String) -> CmdResult<PluginsState> {
     let h = host()?;
+    if any_armed(&app) {
+        return Err(io_err("roll back waits until every drone is disarmed"));
+    }
     h.store.lock().unwrap().rollback(&id).map_err(io_err)?;
+    changed();
     Ok(state_of(h))
 }
 
@@ -483,6 +523,7 @@ pub async fn plugins_sideload(path: Option<String>) -> CmdResult<Option<PluginsS
         }
     };
     h.store.lock().unwrap().sideload(&dir).map_err(io_err)?;
+    changed();
     Ok(Some(state_of(h)))
 }
 
@@ -551,10 +592,16 @@ pub async fn plugin_fetch(id: String, url: String) -> CmdResult<FetchResult> {
             "{host_name} isn't in this plugin's [net] domains"
         )));
     }
-    let agent = http(
-        &format!("{} plugin/{}", h.agent, m.id),
-        Duration::from_secs(20),
-    );
+    // No redirects: a listed host must not be able to send the plugin's
+    // request on to a host it doesn't list. A 3xx comes back as it is.
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(8)))
+        .timeout_global(Some(Duration::from_secs(20)))
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .user_agent(format!("{} plugin/{}", h.agent, m.id))
+        .build()
+        .into();
     tauri::async_runtime::spawn_blocking(move || {
         let mut r = agent
             .get(&route(&url))

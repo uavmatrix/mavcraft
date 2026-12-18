@@ -8,6 +8,7 @@ import { invoke } from "./vehicleInvoke";
 import { inTauri } from "./core";
 import { useApp } from "./store";
 import { useFleet } from "./fleet";
+import { POPOUT } from "./popout";
 
 export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "local.server" | "flight.command";
 export type Risk = "low" | "medium" | "high";
@@ -243,12 +244,30 @@ export interface Listing {
   entry: Entry | null;
 }
 
-function newer(a: string, b: string): boolean {
-  const p = (v: string) => v.split(/[.+-]/).slice(0, 3).map((x) => parseInt(x, 10) || 0);
-  const [x, y] = [p(a), p(b)];
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
-  return false;
+/** Semver precedence (as the core's `Index::latest`): build metadata ignored, a pre-release before its release. */
+export function compareVersions(a: string, b: string): number {
+  const parse = (v: string) => {
+    const [core, pre] = v.split("+")[0].split(/-(.*)/s);
+    return { nums: core.split(".").map((x) => parseInt(x, 10) || 0), pre: pre ? pre.split(".") : [] };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  for (let i = 0; i < 3; i++) if ((x.nums[i] ?? 0) !== (y.nums[i] ?? 0)) return (x.nums[i] ?? 0) - (y.nums[i] ?? 0);
+  if (!x.pre.length || !y.pre.length) return (x.pre.length ? -1 : 0) - (y.pre.length ? -1 : 0);
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const [p, q] = [x.pre[i], y.pre[i]];
+    if (p === undefined) return -1;
+    if (q === undefined) return 1;
+    const [pn, qn] = [/^\d+$/.test(p), /^\d+$/.test(q)];
+    if (pn && qn) {
+      if (Number(p) !== Number(q)) return Number(p) - Number(q);
+    } else if (pn !== qn) return pn ? -1 : 1;
+    else if (p !== q) return p < q ? -1 : 1;
+  }
+  return 0;
 }
+
+const newer = (a: string, b: string) => compareVersions(a, b) > 0;
 
 /** Everything the Plugins page shows: built-ins, the registry and what is installed, one card each. */
 export function listings(state: PluginsState | null, index: IndexView | null): Listing[] {
@@ -283,13 +302,18 @@ export function addedPerms(l: Listing): Permission[] {
   return l.update.permissions.filter((p) => !l.installed!.acked.includes(p));
 }
 
-/** The class names a vehicle's class maps to in plugin.toml `vehicles`. */
-export function worksWith(m: Manifest, v: { class: string | null; firmware: string | null } | null): boolean {
+/** What plugin.toml `vehicles` calls a vehicle: the core's class, plus heli, VTOL and tracker it doesn't split out. */
+export function pluginVehicleKind(v: { class: string | null; vtol?: string | null; mav_type?: number | null }): string {
+  if (v.mav_type === 4) return "heli"; // MAV_TYPE_HELICOPTER
+  if (v.mav_type === 5) return "tracker"; // MAV_TYPE_ANTENNA_TRACKER
+  if (v.vtol === "yes") return "vtol";
+  return v.class ?? "other";
+}
+
+/** Whether a plugin says it works with this vehicle (empty lists: every vehicle / firmware). */
+export function worksWith(m: Manifest, v: { class: string | null; firmware: string | null; vtol?: string | null; mav_type?: number | null } | null): boolean {
   if (!v) return true;
-  const cls = v.class ?? "";
-  const vehicles: Record<string, string> = { multirotor: "copter", copter: "copter", fixed_wing: "plane", plane: "plane", vtol: "vtol", helicopter: "heli", heli: "heli", rover: "rover", ground: "rover", boat: "boat", surface: "boat", submarine: "sub", sub: "sub", antenna_tracker: "tracker", tracker: "tracker" };
-  const vc = vehicles[cls] ?? cls;
-  if (m.vehicles.length && !m.vehicles.includes(vc)) return false;
+  if (m.vehicles.length && !m.vehicles.includes(pluginVehicleKind(v))) return false;
   if (m.firmware.length && v.firmware && !m.firmware.includes(v.firmware)) return false;
   return true;
 }
@@ -312,11 +336,22 @@ export function pluginGadgets(): { plugin: Manifest; gadget: GadgetDef; key: str
 
 let started = false;
 /** Load the installed list at start, and the registry's list then about every hour. */
+/**
+ * Every window that can show plugin gadgets (main, pop-out map, gadget
+ * boards) loads the installed list and follows changes made in any window.
+ * Only the main window asks the registry again every hour.
+ */
 export function startPlugins() {
   if (started || !inTauri) return;
   started = true;
   void refreshPlugins().then(() => refreshIndex(false));
-  setInterval(() => void refreshIndex(false), 3600_000);
+  void import("@tauri-apps/api/event").then(({ listen }) =>
+    listen("plugins-changed", () => {
+      void refreshPlugins();
+      void refreshIndex(false);
+    }),
+  );
+  if (!POPOUT) setInterval(() => void refreshIndex(false), 3600_000);
 }
 
 // The Agent MCP plugin switched on: start its server if Agent control is on
@@ -324,6 +359,6 @@ export function startPlugins() {
 let mcpRan = false;
 usePlugins.subscribe((s) => {
   const runs = !!s.state?.installed.find((p) => p.id === MCP_ID)?.runs;
-  if (runs && !mcpRan) void import("./agentControl").then((m) => m.applyAgent().catch(() => {}));
+  if (runs && !mcpRan && !POPOUT) void import("./agentControl").then((m) => m.applyAgent().catch(() => {}));
   mcpRan = runs;
 });

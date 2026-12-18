@@ -153,6 +153,7 @@
     "missing": "This plugin isn't installed.",
     "off": "Plugin off",
     "safe": "Safe start: plugins are off",
+    "left": "This plugin left its page, so it was stopped.",
     "unverified": "Unverified plugin: only with simulators, the demo or a replay.",
     "blocked": "This plugin was blocked by the registry."
   },

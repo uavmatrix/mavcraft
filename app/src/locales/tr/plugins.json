@@ -153,6 +153,7 @@
     "missing": "Bu eklenti yüklü değil.",
     "off": "Eklenti kapalı",
     "safe": "Güvenli başlatma: eklentiler kapalı",
+    "left": "Bu eklenti kendi sayfasından çıktığı için durduruldu.",
     "unverified": "Doğrulanmamış eklenti: yalnızca simülatörler, demo veya tekrar oynatma ile.",
     "blocked": "Bu eklenti kayıt tarafından engellendi."
   },

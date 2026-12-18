@@ -106,10 +106,21 @@ function activeVehicle() {
   return { sysid: t.sysid, name: v ? vehicleName(v.sysid) : `#${t.sysid}`, class: t.class ?? null, firmware: t.firmware ?? null, sim: !!v?.sim };
 }
 
-function values(fields: string[]) {
+/** Attitude is radians in MavCraft; the SDK promises degrees (yaw 0-360 like heading). */
+const DEG = 180 / Math.PI;
+const ANGLES: Record<string, (r: number) => number> = {
+  roll: (r) => r * DEG,
+  pitch: (r) => r * DEG,
+  yaw: (r) => (((r * DEG) % 360) + 360) % 360,
+};
+
+export function values(fields: string[]) {
   const t = live.t as unknown as Record<string, unknown> | null;
   const out: Record<string, unknown> = {};
-  for (const f of fields) out[f] = t ? (t[f] ?? null) : null;
+  for (const f of fields) {
+    const v = t ? (t[f] ?? null) : null;
+    out[f] = typeof v === "number" && ANGLES[f] ? ANGLES[f](v) : v;
+  }
   return out;
 }
 

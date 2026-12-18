@@ -153,6 +153,7 @@
     "missing": "Plugin ini tidak dipasang.",
     "off": "Plugin dimatikan",
     "safe": "Mula selamat: pemalam dimatikan",
+    "left": "Pemalam ini meninggalkan halamannya, jadi ia dihentikan.",
     "unverified": "Plugin tidak disahkan: hanya dengan simulator, demo atau main semula.",
     "blocked": "Plugin ini disekat oleh pendaftaran."
   },

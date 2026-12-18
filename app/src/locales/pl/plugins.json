@@ -153,6 +153,7 @@
     "missing": "Ta wtyczka nie jest zainstalowana.",
     "off": "Wtyczka wyłączona",
     "safe": "Bezpieczny start: wtyczki są wyłączone",
+    "left": "Ta wtyczka opuściła swoją stronę, więc została zatrzymana.",
     "unverified": "Niezweryfikowana wtyczka: tylko z symulatorami, wersją demo lub odtwarzaniem.",
     "blocked": "Ta wtyczka została zablokowana przez rejestr."
   },

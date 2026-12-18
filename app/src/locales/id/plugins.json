@@ -153,6 +153,7 @@
     "missing": "Plugin ini belum terpasang.",
     "off": "Plugin nonaktif",
     "safe": "Mulai aman: plugin nonaktif",
+    "left": "Plugin ini meninggalkan halamannya, jadi dihentikan.",
     "unverified": "Plugin yang belum diverifikasi: hanya dengan simulator, demo, atau pemutaran ulang.",
     "blocked": "Plugin ini diblokir oleh registri."
   },

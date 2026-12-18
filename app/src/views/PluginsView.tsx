@@ -6,7 +6,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bot, CloudSun, Code2, Cpu, FolderOpen, Layers, Map as MapIcon, Palette, Plug, RefreshCw, Route, Search, Ship, Video, Wrench, type LucideIcon } from "lucide-react";
-import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { openExternal } from "../lib/help";
 import {
@@ -191,7 +190,12 @@ export function PluginsView() {
   const index = usePlugins((s) => s.index);
   const loading = usePlugins((s) => s.loadingIndex);
   const pick = usePlugins((s) => s.pick);
-  const vehicle = useApp((s) => s.t);
+  // The active vehicle's kind only, as a string: no re-render on every telemetry tick.
+  const vehicleKey = useFleet((s) => {
+    const v = s.vehicles.find((x) => x.active);
+    return v ? JSON.stringify({ class: v.class, firmware: v.firmware, vtol: v.vtol, mav_type: v.mav_type }) : "";
+  });
+  const vehicle = useMemo(() => (vehicleKey ? (JSON.parse(vehicleKey) as { class: string | null; firmware: string | null; vtol: string; mav_type: number }) : null), [vehicleKey]);
   const [q, setQ] = useState("");
   const [nav, setNav] = useState<Nav | null>(null);
   const [chip, setChip] = useState<Chip>("all");
@@ -223,7 +227,7 @@ export function PluginsView() {
     if (chip === "packs" && m.kind !== "pack") return false;
     if (chip === "reviewed" && !(l.reviewed || l.section === "official")) return false;
     if (chip === "updates" && !l.update) return false;
-    if (chip === "fits" && !worksWith(m, vehicle ? { class: vehicle.class, firmware: vehicle.firmware } : null)) return false;
+    if (chip === "fits" && !worksWith(m, vehicle)) return false;
     return true;
   });
   const official = shown.filter((l) => l.section === "official");

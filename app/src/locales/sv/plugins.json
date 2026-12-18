@@ -153,6 +153,7 @@
     "missing": "Det här tillägget är inte installerat.",
     "off": "Tillägget är av",
     "safe": "Säker start: tillägg är av",
+    "left": "Tillägget lämnade sin sida och stoppades därför.",
     "unverified": "Overifierat tillägg: bara med simulatorer, demot eller en uppspelning.",
     "blocked": "Registret blockerade det här tillägget."
   },
