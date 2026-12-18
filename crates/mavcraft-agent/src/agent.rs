@@ -164,6 +164,8 @@ pub(crate) struct State {
     pub(crate) version: u64,
     /// Bumped on every policy change, so running jobs pick up new limits.
     pub(crate) policy_version: u64,
+    /// Fleet commands the supervisor sent that have no result yet.
+    pub(crate) in_flight: std::collections::HashSet<u64>,
 }
 
 pub(crate) struct Shared {
@@ -214,6 +216,7 @@ impl Agent {
                     next_job: 1,
                     version: 0,
                     policy_version: 0,
+                    in_flight: Default::default(),
                 }),
                 changed: Condvar::new(),
                 audit,
@@ -309,6 +312,7 @@ impl Agent {
             }
         }
         s.fleet_results.insert(ev.job, r);
+        s.in_flight.remove(&ev.job);
         drop(s);
         self.sh.changed.notify_all();
     }
@@ -720,6 +724,34 @@ impl Agent {
 
     /// Wait until job `id` changes past `version` or finishes, at most
     /// `timeout`. Returns the job as it is then.
+    /// Stop every job and wait, at most `timeout`, until each has stopped and
+    /// the holds they sent have been carried out (the app is closing: a
+    /// simulator must not be left flying the last command).
+    /// False if the time ran out first.
+    pub fn stop_all_and_wait(&self, why: &str, timeout: Duration) -> bool {
+        for id in self.running_jobs() {
+            self.abort(id, why);
+        }
+        let until = Instant::now() + timeout;
+        let mut s = self.sh.state.lock().unwrap();
+        loop {
+            let running = s.jobs.values().any(|j| !j.snap.status.finished());
+            if !running && s.in_flight.is_empty() {
+                return true;
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return false;
+            }
+            s = self
+                .sh
+                .changed
+                .wait_timeout(s, left.min(Duration::from_millis(50)))
+                .unwrap()
+                .0;
+        }
+    }
+
     pub fn wait(&self, id: u64, version: u64, timeout: Duration) -> Option<JobSnapshot> {
         let until = Instant::now() + timeout;
         let mut s = self.sh.state.lock().unwrap();

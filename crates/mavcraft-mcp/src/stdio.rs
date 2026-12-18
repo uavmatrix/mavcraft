@@ -6,6 +6,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{json, Value};
@@ -70,32 +71,61 @@ pub fn post(info: &ServerInfo, msg: &str) -> Result<Option<String>, String> {
 /// Run the bridge until stdin closes. `info_path` is MavCraft's
 /// agent-mcp.json; it is read again for every message, so MavCraft can
 /// start after the client.
+///
+/// Each message is forwarded on its own thread, so a long `job_status`
+/// poll never holds back a `job_abort` sent after it; answers are written
+/// whole, one per line, as they come (JSON-RPC matches them by id).
 pub fn run(info_path: &Path) -> std::io::Result<()> {
-    let stdin = std::io::stdin();
-    let mut out = std::io::stdout().lock();
-    for line in stdin.lock().lines() {
+    run_with(info_path, std::io::stdin().lock(), std::io::stdout())
+}
+
+/// [`run`] over any input and output (tests).
+pub fn run_with<R: BufRead, W: Write + Send + 'static>(
+    info_path: &Path,
+    input: R,
+    output: W,
+) -> std::io::Result<()> {
+    let out = Arc::new(Mutex::new(output));
+    let mut workers: Vec<std::thread::JoinHandle<()>> = Vec::new();
+    for line in input.lines() {
         let line = line?;
         if line.trim().is_empty() {
             continue;
         }
-        let id = serde_json::from_str::<Value>(&line)
-            .ok()
-            .and_then(|v| v.get("id").cloned());
-        let answer = load_info(info_path).and_then(|i| post(&i, &line));
-        let text = match answer {
-            Ok(Some(body)) => body,
-            Ok(None) => continue,
-            Err(e) => match id {
-                // A request gets an error; a notification gets nothing.
-                Some(id) => {
-                    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32000, "message": e } })
-                        .to_string()
-                }
-                None => continue,
-            },
-        };
-        writeln!(out, "{}", text.trim())?;
-        out.flush()?;
+        workers.retain(|w| !w.is_finished());
+        // Bounded: a client flooding requests waits here instead of
+        // starting threads without end.
+        while workers.len() >= MAX_IN_FLIGHT {
+            std::thread::sleep(Duration::from_millis(5));
+            workers.retain(|w| !w.is_finished());
+        }
+        let out = out.clone();
+        let path = info_path.to_path_buf();
+        workers.push(std::thread::spawn(move || {
+            let id = serde_json::from_str::<Value>(&line)
+                .ok()
+                .and_then(|v| v.get("id").cloned());
+            let answer = load_info(&path).and_then(|i| post(&i, &line));
+            let text = match answer {
+                Ok(Some(body)) => body,
+                Ok(None) => return,
+                Err(e) => match id {
+                    // A request gets an error; a notification gets nothing.
+                    Some(id) => json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32000, "message": e } })
+                        .to_string(),
+                    None => return,
+                },
+            };
+            let mut o = out.lock().unwrap();
+            let _ = writeln!(o, "{}", text.trim());
+            let _ = o.flush();
+        }));
+    }
+    for w in workers {
+        let _ = w.join();
     }
     Ok(())
 }
+
+/// Messages forwarded at once, at most.
+const MAX_IN_FLIGHT: usize = 8;

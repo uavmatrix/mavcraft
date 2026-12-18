@@ -74,7 +74,9 @@ name: All SITL
 #             Fly to, Return to a landing at home.
 #   copter-47: the copter and controls tests again on Copter 4.7, which
 #             renamed many parameters (RTL_ALT_M, MAV_SYSID, ARMING_SKIPCHK...)
-#             and switches to a new MAV_SYSID at once, without a reboot.
+#             and switches to a new MAV_SYSID at once, without a reboot;
+#             and the agent control copter plans (Copter 4.7 is a proven
+#             recipe version).
 #   px4-sih: PX4 SITL with the SIH simulator (no Gazebo): the events
 #             protocol, metadata read over MAVFTP, and the health and arming
 #             checks (turning the simulated GPS off must show decoded checks
@@ -768,6 +770,8 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_resume -- --nocapture
           cargo test -p mavcraft-joystick --test ardupilot_sitl -- --nocapture
           MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" cargo test -p mavcraft-core --test ardupilot_sitl_wizard -- --nocapture
+          # Agent control lists Copter 4.7 as proven: the same plans as on 4.6.
+          cargo test -p mavcraft-agent --test ardupilot_sitl_agent copter -- --nocapture --test-threads 1
           (cd app && MAVCRAFT_WIZARD_DUMP="$RUNNER_TEMP/wizard" npx vitest run src/lib/setupWizard.sitl.test.ts)
           MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
           (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)

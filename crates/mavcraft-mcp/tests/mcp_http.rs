@@ -536,3 +536,74 @@ fn stopping_the_server_cuts_off_kept_alive_connections() {
     assert_ne!(code, 200);
     assert!(f.io.sent.lock().unwrap().is_empty());
 }
+
+/// A Write that keeps what was written, with when.
+#[derive(Clone)]
+struct Lines(Arc<Mutex<Vec<(std::time::Instant, String)>>>);
+
+impl Write for Lines {
+    fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+        let t = String::from_utf8_lossy(b).trim().to_string();
+        if !t.is_empty() {
+            self.0.lock().unwrap().push((std::time::Instant::now(), t));
+        }
+        Ok(b.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn the_stdio_bridge_lets_a_stop_past_a_long_status_poll() {
+    let f = fixture(Level::Supervised);
+    let r = call(
+        &f,
+        "act",
+        json!({ "vehicle": 1, "do": { "intent": "takeoff", "alt_m": 10 } }),
+    );
+    let id = r["structuredContent"]["id"].as_u64().unwrap();
+    let version = r["structuredContent"]["version"].as_u64().unwrap();
+    let info =
+        std::env::temp_dir().join(format!("mavcraft-mcp-bridge-{}.json", std::process::id()));
+    std::fs::write(
+        &info,
+        serde_json::to_string(&ServerInfo {
+            port: f.server.port(),
+            token: f.token.clone(),
+        })
+        .unwrap(),
+    )
+    .unwrap();
+    // A 20 s status poll first, then a stop.
+    let input = format!(
+        "{}\n{}\n",
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "job_status", "arguments": { "job": id, "wait_s": 20, "after_version": version + 1000 } } }),
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "job_abort", "arguments": { "job": id } } }),
+    );
+    let out = Lines(Arc::new(Mutex::new(Vec::new())));
+    let start = std::time::Instant::now();
+    let o = out.clone();
+    let path = info.clone();
+    std::thread::spawn(move || stdio::run_with(&path, std::io::Cursor::new(input), o));
+    let until = start + Duration::from_secs(10);
+    loop {
+        let stop = out
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(_, l)| serde_json::from_str::<Value>(l).unwrap()["id"] == 2)
+            .cloned();
+        if let Some((t, _)) = stop {
+            // Answered at once, not after the 20 s poll.
+            assert!(t - start < Duration::from_secs(3), "{:?}", t - start);
+            break;
+        }
+        assert!(std::time::Instant::now() < until, "no answer");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let s = call(&f, "job_status", json!({ "job": id }));
+    assert_eq!(s["structuredContent"]["status"], "aborted");
+    let _ = std::fs::remove_file(info);
+}

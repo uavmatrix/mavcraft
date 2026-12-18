@@ -309,10 +309,15 @@ pub async fn agent_set_names(names: HashMap<String, String>) -> CmdResult<()> {
 /// Stop the server and every job when the app quits.
 pub fn shutdown() {
     if let Some(h) = HOST.get() {
-        for id in h.agent.running_jobs() {
-            h.agent.abort(id, "MavCraft is closing");
-        }
         stop_server(h);
+        // Every job stops and its vehicles' holds go out before the app
+        // exits, or a simulator would fly on with its last command.
+        if !h
+            .agent
+            .stop_all_and_wait("MavCraft is closing", std::time::Duration::from_secs(3))
+        {
+            log::warn!("agent jobs still stopping when MavCraft closed");
+        }
     }
 }
 

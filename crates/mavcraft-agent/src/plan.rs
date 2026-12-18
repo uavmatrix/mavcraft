@@ -211,23 +211,33 @@ pub fn shape_errors(p: &Plan) -> Vec<String> {
         }
         seen.push(v.clone());
     }
-    // A plan that ends by starting a mission must keep watching it to its
-    // end, or the mission would fly on with nobody enforcing the limits.
-    if let Some(last) = p.steps.last() {
-        let mission = matches!(last.action, Intent::StartMission | Intent::Resume);
-        let ends = last.expect.is_empty()
-            || last.expect.iter().any(|x| {
-                matches!(
-                    x,
-                    Expect::MissionDone { .. } | Expect::Landed { .. } | Expect::Disarmed { .. }
-                )
-            });
-        if mission && !ends {
-            e.push(
-                "the last step starts a mission: expect mission_done, landed or disarmed (or nothing, which watches it to its end)"
-                    .to_string(),
-            );
+    // A mission started and not watched to its end must be stopped or
+    // replaced by a later step (hold, pause, go to, return, land...): a
+    // speed change alone leaves it flying, and the job would end with the
+    // mission still running and nobody enforcing the limits.
+    let mut running: Option<usize> = None;
+    for (i, st) in p.steps.iter().enumerate() {
+        match st.action {
+            Intent::StartMission | Intent::Resume => {
+                let ends = st.expect.is_empty()
+                    || st.expect.iter().any(|x| {
+                        matches!(
+                            x,
+                            Expect::MissionDone { .. }
+                                | Expect::Landed { .. }
+                                | Expect::Disarmed { .. }
+                        )
+                    });
+                running = (!ends).then_some(i + 1);
+            }
+            Intent::ChangeSpeed { .. } => {}
+            _ => running = None,
         }
+    }
+    if let Some(n) = running {
+        e.push(format!(
+            "step {n} starts a mission that nothing after it stops: expect mission_done, landed or disarmed there (or nothing, which watches it to its end), or end with a step that takes over (hold, pause, return home, land)"
+        ));
     }
     let env = &p.envelope;
     for (name, v) in [
@@ -348,11 +358,17 @@ mod tests {
             let p: Plan = serde_json::from_str(p).unwrap();
             assert!(shape_errors(&p).is_empty(), "{p:?}");
         }
-        let p: Plan = serde_json::from_str(
+        for bad in [
             r#"{"vehicles":[1],"steps":[{"do":{"intent":"start_mission"},"expect":[{"check":"armed","within_s":5}]}]}"#,
-        )
-        .unwrap();
-        assert!(shape_errors(&p).iter().any(|e| e.contains("mission")));
+            r#"{"vehicles":[1],"steps":[{"do":{"intent":"start_mission"},"expect":[{"check":"armed","within_s":5}]},{"do":{"intent":"change_speed","m_s":4}}]}"#,
+            r#"{"vehicles":[1],"steps":[{"do":{"intent":"hold"}},{"do":{"intent":"resume"},"expect":[{"check":"armed","within_s":5}]},{"do":{"intent":"change_speed","m_s":4}}]}"#,
+        ] {
+            let p: Plan = serde_json::from_str(bad).unwrap();
+            assert!(
+                shape_errors(&p).iter().any(|e| e.contains("mission")),
+                "{bad}"
+            );
+        }
     }
 
     #[test]
