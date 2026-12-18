@@ -9,7 +9,7 @@
   </picture>
 </h1>
 
-**A fast, modern, open-source ground control station for ArduPilot and PX4.**
+**A fast, modern, open-source ground control station for ArduPilot and PX4, that also sets up, monitors and plans missions for INAV and Betaflight boards.**
 
 A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux, and as an app on Android phones and tablets.
 Highly customizable, with tons of options: gadget layouts and groups in the Fly view and its windows, a HUD layout editor, appearance for every gadget, pop-out windows, custom action buttons and 26 languages.
@@ -20,7 +20,7 @@ Rust core, Tauri shell, React interface.
 [![Latest release](https://img.shields.io/github/v/release/uavmatrix/mavcraft?include_prereleases&sort=semver&label=release&color=ff7a00)](https://github.com/uavmatrix/mavcraft/releases)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-555)
-![Autopilots](https://img.shields.io/badge/autopilots-ArduPilot%20%7C%20PX4-555)
+![Autopilots](https://img.shields.io/badge/autopilots-ArduPilot%20%7C%20PX4%20%7C%20INAV%20%7C%20Betaflight-555)
 
 [Download](https://github.com/uavmatrix/mavcraft/releases/latest) ·
 [Website](https://uavmatrix.com/mavcraft) ·
