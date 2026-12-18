@@ -1,0 +1,9 @@
+{
+  "title": "按钮",
+  "row": "行",
+  "column": "列",
+  "grid": "网格",
+  "cols": "按钮列数",
+  "colsN": "{{n}} 列",
+  "inGroup": "{{name}} 中的按钮"
+}

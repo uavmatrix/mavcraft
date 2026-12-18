@@ -25,7 +25,8 @@
   "layouts": {
     "row": "Hàng",
     "column": "Cột",
-    "grid": "Lưới"
+    "grid": "Lưới",
+    "free": "Tự do"
   },
   "cols": "Số cột",
   "align": "Căn chỉnh",
@@ -47,5 +48,16 @@
   "groupButton": "Nhóm…",
   "newWith": "Nhóm mới với tiện ích này",
   "addTo": "Chuyển đến {{name}}",
-  "leave": "Đưa ra khỏi nhóm"
+  "leave": "Đưa ra khỏi nhóm",
+  "tag": "Nhóm",
+  "menuHead": "Nhóm: {{name}}",
+  "look": "Kiểu thẻ",
+  "fit": "Vừa thẻ với gadget",
+  "resize": "Kéo để phóng to thẻ. Nhấp đúp để thẻ vừa với các gadget",
+  "popOut": "Tách nhóm ra cửa sổ riêng",
+  "backToFly": "Quay lại màn hình bay",
+  "freeHint": "Kéo từng gadget bằng thanh xám của nó đến bất kỳ vị trí nào trong nhóm. Các cạnh sẽ bắt vào gadget khác; giữ Alt để đặt tự do.",
+  "oneHint": "Bố cục sắp xếp các gadget trong nhóm này, nên khi chỉ có một gadget thì không có gì di chuyển. Thêm một gadget khác, hoặc chọn Tự do.",
+  "dragFree": "Kéo để đặt ở bất kỳ vị trí nào trong nhóm, hoặc kéo ra ngoài nhóm để gỡ khỏi nhóm",
+  "gadgetSettings": "Cài đặt gadget"
 }

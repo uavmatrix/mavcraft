@@ -27,7 +27,8 @@
   "layouts": {
     "row": "Rivi",
     "column": "Sarake",
-    "grid": "Ruudukko"
+    "grid": "Ruudukko",
+    "free": "Vapaa"
   },
   "cols": "Sarakkeet",
   "align": "Tasaus",
@@ -49,5 +50,16 @@
   "groupButton": "Ryhmittele…",
   "newWith": "Uusi ryhmä tämän mittarin kanssa",
   "addTo": "Siirrä kohteeseen {{name}}",
-  "leave": "Vie ryhmästä pois"
+  "leave": "Vie ryhmästä pois",
+  "tag": "Ryhmä",
+  "menuHead": "Ryhmä: {{name}}",
+  "look": "Kortin ulkoasu",
+  "fit": "Sovita kortti gadgeteihin",
+  "resize": "Vedä suurentaaksesi korttia. Kaksoisnapsauta sovittaaksesi sen gadgeteihin",
+  "popOut": "Irrota ryhmä omaan ikkunaan",
+  "backToFly": "Takaisin lentonäkymään",
+  "freeHint": "Vedä jokainen gadget harmaasta palkista mihin tahansa ryhmän kohtaan. Reunat tarttuvat muihin gadgeteihin; pidä Alt pohjassa sijoittaaksesi sen vapaasti.",
+  "oneHint": "Asettelu järjestää tämän ryhmän gadgetit, joten yhdellä gadgetilla mikään ei liiku. Lisää toinen gadget tai valitse Vapaa.",
+  "dragFree": "Vedä sijoittaaksesi se mihin tahansa ryhmässä, tai ryhmän ulkopuolelle poistaaksesi sen ryhmästä",
+  "gadgetSettings": "Gadgetin asetukset"
 }

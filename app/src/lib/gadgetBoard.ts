@@ -5,7 +5,7 @@ import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import { core } from "./core";
 import { useApp, type Cockpit, type GadgetCfg } from "./store";
-import { leaveGroups, loadGroups, pruneGroups, stripGroup } from "./gadgetGroups";
+import { leaveGroups, loadGroups, membersOf, pruneGroups, stripGroup } from "./gadgetGroups";
 import { cleanButton, type ActionButton } from "./actionButtons";
 
 const cleanButtons = (xs: unknown): ActionButton[] => (Array.isArray(xs) ? xs.flatMap((x, i) => cleanButton(x, `${newId()}${i}`) ?? []) : []);
@@ -67,13 +67,67 @@ export async function popOutGadget(id: string) {
   const g = s.settings.gadgets.find((x) => x.id === id);
   if (!g) return;
   const open = !!(await boardWindow());
-  const onBoard = s.settings.gadgets.filter((x) => x.board === BOARD_ID);
   // A new board holds just this gadget; an open one gets it below the others.
-  const y = open ? Math.max(BAR, ...onBoard.map((x) => x.y + x.h + PAD)) : BAR;
+  const y = open ? boardBottom() : BAR;
   const moved: GadgetCfg = { ...g, board: BOARD_ID, home: { x: g.x, y: g.y }, x: PAD, y };
   // A grouped gadget leaves its group: the group stays on the Fly view.
   s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []), ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(g.w + PAD * 2, g.h + BAR + PAD);
+}
+
+/**
+ * Move a whole group to the board window with its gadgets, laid out as it is.
+ * `size` is the group's box as drawn now (the window opens to fit it).
+ */
+export async function popOutGroup(id: string, size: { w: number; h: number }) {
+  const s = useApp.getState();
+  const groups = s.settings.gadgetGroups ?? [];
+  const gr = groups.find((x) => x.id === id);
+  if (!gr || gr.board) return;
+  const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
+  const open = !!(await boardWindow());
+  const y = open ? boardBottom() : BAR;
+  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, board: BOARD_ID, home: { x: g.x, y: g.y } } : g));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, board: BOARD_ID, home: { x: x.x, y: x.y }, x: PAD, y, drawn: size } : x));
+  s.setSettings({ gadgets, gadgetGroups, ...(open ? {} : { activeCockpit: null }) });
+  await ensureBoard(size.w + PAD * 2, size.h + BAR + PAD);
+}
+
+/** Below everything on the board now (gadgets and groups). */
+function boardBottom() {
+  const s = useApp.getState();
+  const groups = (s.settings.gadgetGroups ?? []).filter((gr) => gr.board === BOARD_ID);
+  // Grouped gadgets are drawn by their group: their own x/y are old.
+  const grouped = new Set(groups.flatMap((gr) => gr.items));
+  const bottoms = s.settings.gadgets.filter((x) => x.board === BOARD_ID && !grouped.has(x.id)).map((x) => x.y + x.h + PAD);
+  // The board window records each group's drawn size (this may run in the main window).
+  for (const gr of groups) bottoms.push(gr.y + (gr.drawn?.h ?? 120) + PAD);
+  return Math.max(BAR, ...bottoms);
+}
+
+/** Board window: send a group (and its gadgets) back to the Fly view, where it was. */
+export function groupBackToFly(id: string) {
+  const s = useApp.getState();
+  const groups = s.settings.gadgetGroups ?? [];
+  const gr = groups.find((x) => x.id === id);
+  if (!gr || !gr.board) return;
+  const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
+  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...strip(g), ...(g.home ?? {}) } : g));
+  const home = gr.home ?? { x: 400, y: 48 };
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...stripGroup(x), x: home.x, y: home.y } : x));
+  s.setSettings({ gadgets, gadgetGroups });
+}
+
+/** Board window: send one gadget back to the Fly view, where it was. */
+export function gadgetBackToFly(id: string) {
+  const s = useApp.getState();
+  const g = s.settings.gadgets.find((x) => x.id === id);
+  if (!g || !g.board) return;
+  const home = g.home ?? { x: 400, y: 48 };
+  s.setSettings({
+    gadgets: s.settings.gadgets.map((x) => (x.id === id ? { ...strip(x), x: home.x, y: home.y } : x)),
+    gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []),
+  });
 }
 
 // ------------------------------------------------------------ cockpits
@@ -112,6 +166,8 @@ export async function openCockpit(id: string) {
   const c = s.settings.cockpits.find((x) => x.id === id);
   if (!c) return;
   const kept = s.settings.gadgets.flatMap((g) => (g.board !== BOARD_ID ? [g] : g.home ? [{ ...strip(g), ...g.home }] : []));
+  // Groups popped out from the Fly view go back there; the board's own give way to the cockpit's.
+  const home = (s.settings.gadgetGroups ?? []).flatMap((g) => (g.board === BOARD_ID && g.home ? [{ ...stripGroup(g), ...g.home }] : []));
   const ids = new Map<string, string>();
   const loaded = c.gadgets.map((g) => {
     const nid = newId();
@@ -119,7 +175,7 @@ export async function openCockpit(id: string) {
     return { ...g, id: nid, board: BOARD_ID };
   });
   // The board's groups give way to the cockpit's, with their members' new ids.
-  const groups = [...(s.settings.gadgetGroups ?? []).filter((g) => g.board !== BOARD_ID), ...loadGroups(c.groups, ids, BOARD_ID)];
+  const groups = [...(s.settings.gadgetGroups ?? []).filter((g) => g.board !== BOARD_ID), ...home, ...loadGroups(c.groups, ids, BOARD_ID)];
   s.setSettings({ gadgets: [...kept, ...loaded], gadgetGroups: pruneGroups([...kept, ...loaded], groups), activeCockpit: id });
   if (BOARD) {
     const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
@@ -197,7 +253,8 @@ function closeBoardGadgets() {
     return [{ ...strip(g), x: home.x, y: home.y }];
   });
   // The board's groups close with their cockpit; without one they come to the Fly view with their gadgets.
-  const groups = (s.settings.gadgetGroups ?? []).flatMap((g) => (!g.board ? [g] : active ? [] : [{ ...stripGroup(g), y: g.y + 48 }]));
+  // A group popped out from the Fly view goes back where it was.
+  const groups = (s.settings.gadgetGroups ?? []).flatMap((g) => (!g.board ? [g] : g.home ? [{ ...stripGroup(g), ...g.home }] : active ? [] : [{ ...stripGroup(g), y: g.y + 48 }]));
   s.setSettings({ gadgets, cockpits, gadgetGroups: pruneGroups(gadgets, groups), activeCockpit: null });
 }
 

@@ -2,7 +2,6 @@
   "new": "Grupo",
   "newHint": "Un recuadro para mantener juntos los gadgets, con título",
   "untitled": "Grupo",
-  "count_many": "{{count}} gadgets",
   "count_one": "{{count}} gadget",
   "count_other": "{{count}} gadgets",
   "aria": "{{name}}, grupo de {{n}} gadgets. Clic derecho para opciones",
@@ -22,14 +21,14 @@
   "unlock": "Desbloquear grupo",
   "lockAll": "Bloquear posición y gadgets",
   "ungroup": "Desagrupar (mantener gadgets)",
-  "removeAll_many": "Quitar con sus {{count}} gadgets",
   "removeAll_one": "Quitar con su gadget",
   "removeAll_other": "Quitar con sus {{count}} gadgets",
   "layout": "Disposición",
   "layouts": {
     "row": "Fila",
     "column": "Columna",
-    "grid": "Cuadrícula"
+    "grid": "Cuadrícula",
+    "free": "Libre"
   },
   "cols": "Columnas",
   "align": "Alinear",
@@ -51,5 +50,18 @@
   "groupButton": "Agrupar…",
   "newWith": "Nuevo grupo con este gadget",
   "addTo": "Mover a {{name}}",
-  "leave": "Sacar del grupo"
+  "leave": "Sacar del grupo",
+  "tag": "Grupo",
+  "menuHead": "Grupo: {{name}}",
+  "look": "Aspecto de tarjeta",
+  "fit": "Ajustar tarjeta a los gadgets",
+  "resize": "Arrastra para agrandar la tarjeta. Doble clic para ajustarla a los gadgets",
+  "popOut": "Sacar el grupo a su propia ventana",
+  "backToFly": "Volver a la vista de vuelo",
+  "freeHint": "Arrastra cada gadget por su barra gris a cualquier punto del grupo. Los bordes se ajustan a los otros gadgets; mantén Alt para colocarlo libremente.",
+  "oneHint": "La disposición organiza los gadgets de este grupo, así que con uno solo no se mueve nada. Añade otro gadget o elige Libre.",
+  "dragFree": "Arrastra para colocarlo en cualquier punto del grupo, o fuera de él para sacarlo",
+  "gadgetSettings": "Ajustes del gadget",
+  "count_many": "{{count}} gadgets",
+  "removeAll_many": "Quitar con sus {{count}} gadgets"
 }

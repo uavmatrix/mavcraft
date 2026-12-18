@@ -3,7 +3,6 @@
   "newHint": "Uma caixa para manter os medidores juntos, com um título",
   "untitled": "Grupo",
   "count_one": "{{count}} medidor",
-  "count_many": "{{count}} medidores",
   "count_other": "{{count}} medidores",
   "aria": "{{name}}, grupo de medidores ({{n}}). Clique com o botão direito para opções",
   "menu": "Grupo",
@@ -23,13 +22,13 @@
   "lockAll": "Bloquear posição e medidores",
   "ungroup": "Desagrupar (manter medidores)",
   "removeAll_one": "Remover com o seu medidor",
-  "removeAll_many": "Remover com os seus {{count}} medidores",
   "removeAll_other": "Remover com os seus {{count}} medidores",
   "layout": "Disposição",
   "layouts": {
     "row": "Linha",
     "column": "Coluna",
-    "grid": "Grelha"
+    "grid": "Grelha",
+    "free": "Livre"
   },
   "cols": "Colunas",
   "align": "Alinhar",
@@ -51,5 +50,18 @@
   "groupButton": "Agrupar…",
   "newWith": "Novo grupo com este medidor",
   "addTo": "Mover para {{name}}",
-  "leave": "Retirar do grupo"
+  "leave": "Retirar do grupo",
+  "tag": "Grupo",
+  "menuHead": "Grupo: {{name}}",
+  "look": "Aparência do cartão",
+  "fit": "Ajustar cartão aos gadgets",
+  "resize": "Arraste para aumentar o cartão. Clique duas vezes para ajustá-lo aos gadgets",
+  "popOut": "Separar o grupo em sua própria janela",
+  "backToFly": "Voltar à visualização de voo",
+  "freeHint": "Arraste cada gadget pela barra cinza para qualquer ponto do grupo. As bordas encaixam nos outros gadgets; segure Alt para posicioná-lo livremente.",
+  "oneHint": "O layout organiza os gadgets deste grupo, então com um só gadget nada se move. Adicione outro gadget ou escolha Livre.",
+  "dragFree": "Arraste para posicioná-lo em qualquer ponto do grupo, ou para fora dele para removê-lo",
+  "gadgetSettings": "Configurações do gadget",
+  "count_many": "{{count}} medidores",
+  "removeAll_many": "Remover com os seus {{count}} medidores"
 }

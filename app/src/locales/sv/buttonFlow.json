@@ -1,0 +1,9 @@
+{
+  "title": "Knappar",
+  "row": "Rad",
+  "column": "Kolumn",
+  "grid": "Rutnät",
+  "cols": "Knappkolumner",
+  "colsN": "{{n}} kolumner",
+  "inGroup": "Knappar i {{name}}"
+}

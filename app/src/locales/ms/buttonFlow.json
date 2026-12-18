@@ -1,0 +1,9 @@
+{
+  "title": "Butang",
+  "row": "Baris",
+  "column": "Lajur",
+  "grid": "Grid",
+  "cols": "Lajur butang",
+  "colsN": "{{n}} lajur",
+  "inGroup": "Butang dalam {{name}}"
+}

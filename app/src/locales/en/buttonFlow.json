@@ -1,0 +1,9 @@
+{
+  "title": "Buttons",
+  "row": "Row",
+  "column": "Column",
+  "grid": "Grid",
+  "cols": "Button columns",
+  "colsN": "{{n}} columns",
+  "inGroup": "Buttons in {{name}}"
+}

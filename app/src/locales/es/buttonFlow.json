@@ -1,0 +1,9 @@
+{
+  "title": "Botones",
+  "row": "Fila",
+  "column": "Columna",
+  "grid": "Cuadrícula",
+  "cols": "Columnas de botones",
+  "colsN": "{{n}} columnas",
+  "inGroup": "Botones en {{name}}"
+}

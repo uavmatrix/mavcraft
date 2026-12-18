@@ -3,8 +3,6 @@
   "newHint": "Ramka trzymająca gadżety razem, z tytułem",
   "untitled": "Grupa",
   "count_one": "{{count}} gadżet",
-  "count_few": "{{count}} gadżety",
-  "count_many": "{{count}} gadżetów",
   "count_other": "{{count}} gadżetu",
   "aria": "{{name}}, grupa gadżetów ({{n}}). Kliknij prawym przyciskiem, aby zobaczyć opcje",
   "menu": "Grupa",
@@ -24,14 +22,13 @@
   "lockAll": "Zablokuj położenie i gadżety",
   "ungroup": "Rozgrupuj (zachowaj gadżety)",
   "removeAll_one": "Usuń razem z jego gadżetem",
-  "removeAll_few": "Usuń razem z {{count}} gadżetami",
-  "removeAll_many": "Usuń razem z {{count}} gadżetami",
   "removeAll_other": "Usuń razem z {{count}} gadżetami",
   "layout": "Układ",
   "layouts": {
     "row": "Wiersz",
     "column": "Kolumna",
-    "grid": "Siatka"
+    "grid": "Siatka",
+    "free": "Swobodny"
   },
   "cols": "Kolumny",
   "align": "Wyrównaj",
@@ -53,5 +50,20 @@
   "groupButton": "Grupuj…",
   "newWith": "Nowa grupa z tym gadżetem",
   "addTo": "Przenieś do: {{name}}",
-  "leave": "Wyjmij z grupy"
+  "leave": "Wyjmij z grupy",
+  "tag": "Grupa",
+  "menuHead": "Grupa: {{name}}",
+  "look": "Wygląd karty",
+  "fit": "Dopasuj kartę do gadżetów",
+  "resize": "Przeciągnij, aby powiększyć kartę. Kliknij dwukrotnie, aby dopasować ją do gadżetów",
+  "popOut": "Wysuń grupę do własnego okna",
+  "backToFly": "Wróć do widoku lotu",
+  "freeHint": "Przeciągnij każdy gadżet za szary pasek w dowolne miejsce grupy. Krawędzie przyciągają się do innych gadżetów; przytrzymaj Alt, aby umieścić go swobodnie.",
+  "oneHint": "Układ porządkuje gadżety w tej grupie, więc przy jednym gadżecie nic się nie przesuwa. Dodaj kolejny gadżet lub wybierz Swobodny.",
+  "dragFree": "Przeciągnij, aby umieścić go w dowolnym miejscu grupy, lub poza grupę, aby go z niej usunąć",
+  "gadgetSettings": "Ustawienia gadżetu",
+  "count_few": "{{count}} gadżety",
+  "count_many": "{{count}} gadżetów",
+  "removeAll_few": "Usuń razem z {{count}} gadżetami",
+  "removeAll_many": "Usuń razem z {{count}} gadżetami"
 }

@@ -321,7 +321,7 @@ function seg<K extends string | number>(label: string, options: { key: K; label:
   );
 }
 
-function slider(t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>) => void, k: NumKey, label: string, unit: string) {
+export function slider(t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>) => void, k: NumKey, label: string, unit: string) {
   const [min, max, step] = LOOK_RANGES[k];
   const v = look[k] ?? LOOK_DEFAULTS[k];
   return (
@@ -356,7 +356,7 @@ function btnSlider(t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>
   );
 }
 
-function check(_t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>) => void, k: BoolKey, label: string) {
+export function check(_t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>) => void, k: BoolKey, label: string) {
   return (
     <label key={k} className="flex items-center gap-1.5 h-6 cursor-pointer">
       <input type="checkbox" className="accent-(--primary)" checked={look[k] ?? LOOK_DEFAULTS[k]} onChange={(e) => save({ [k]: e.target.checked })} />

@@ -1,0 +1,9 @@
+{
+  "title": "Knoppen",
+  "row": "Rij",
+  "column": "Kolom",
+  "grid": "Raster",
+  "cols": "Knopkolommen",
+  "colsN": "{{n}} kolommen",
+  "inGroup": "Knoppen in {{name}}"
+}

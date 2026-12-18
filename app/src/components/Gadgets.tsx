@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { BatteryFull, Boxes, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { ArrowDownToLine, BatteryFull, Boxes, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { watchMavKeys } from "../lib/mavFields";
@@ -18,7 +18,7 @@ import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
-import { BOARD, popOutGadget } from "../lib/gadgetBoard";
+import { BOARD, gadgetBackToFly, popOutGadget } from "../lib/gadgetBoard";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
 import { CockpitList } from "./Cockpits";
 import { ButtonPanel, bindTo, type PanelMenuAt } from "./ButtonPanel";
@@ -40,7 +40,7 @@ import { GROUPS, entriesFor, useFlightBar } from "../lib/flightBar";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
 import { isPhone } from "../lib/platform";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
-import { OPEN_ADD_GADGET, addToGroup, dropIndex, joinNextGadget, groupAt, groupOf, membersOf, pruneGroups, removeFromGroup, takeJoinNext, useGroupDrop, type GadgetGroup } from "../lib/gadgetGroups";
+import { OPEN_ADD_GADGET, addToGroup, dropIndex, joinNextGadget, groupAt, groupOf, membersOf, placeInGroup, pruneGroups, removeFromGroup, snapSpot, takeJoinNext, useGroupDrop, type GadgetGroup, type Spot } from "../lib/gadgetGroups";
 import { GroupFrame, GroupPicker, addGadgetGroup } from "./GadgetGroup";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
@@ -355,6 +355,20 @@ function panelFixed(g: GadgetCfg): { w: number | null; h: number | null } | null
   return f.w === null && f.h === null ? null : f;
 }
 
+/** Where a group's gadgets are drawn now, inside its content box (not counting `except`). */
+function spotsIn(groupEl: Element, except?: string): Record<string, Spot> {
+  const inner = groupEl.querySelector("[data-group-content]");
+  const c = inner?.getBoundingClientRect();
+  const out: Record<string, Spot> = {};
+  if (!inner || !c) return out;
+  inner.querySelectorAll<HTMLElement>("[data-gadget-id]").forEach((m) => {
+    if (m.closest("[data-gadget-group]") !== groupEl || m.dataset.gadgetId === except) return;
+    const r = m.getBoundingClientRect();
+    out[m.dataset.gadgetId!] = { x: Math.round(r.left - c.left), y: Math.round(r.top - c.top) };
+  });
+  return out;
+}
+
 /** One gadget: floating on its own, or one of a group's (`group`), laid out by the group. */
 function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   // A Flight controls row is as tall as its row plus a title over its top edge, whatever was stored.
@@ -362,7 +376,9 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   // A control panel whose buttons have a set height or width fits its rows or columns (Appearance › Buttons).
   const fixed = cfg.kind === "buttons" ? panelFixed(cfg) : null;
   const tallest = useFlightTallest(cfg);
-  const g = cfg.kind === "flight" ? { ...cfg, h: flightRowH(cfg.look, tallest) + lift } : fixed ? { ...cfg, w: fixed.w ?? cfg.w, h: fixed.h ?? cfg.h } : cfg;
+  // A row is as tall as its buttons; a column or grid of buttons takes the height it measured (its fit).
+  const flowRow = (cfg.flow ?? "row") === "row";
+  const g = cfg.kind === "flight" ? (flowRow ? { ...cfg, h: flightRowH(cfg.look, tallest) + lift } : cfg) : fixed ? { ...cfg, w: fixed.w ?? cfg.w, h: fixed.h ?? cfg.h } : cfg;
   // Store that height too: placement and stacking (the gadget board above all) read the stored one.
   useEffect(() => {
     if (g.h !== cfg.h || g.w !== cfg.w) updateGadget(cfg.id, { h: g.h, w: g.w });
@@ -385,6 +401,8 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   const [flightMenu, setFlightMenu] = useState<{ x: number; y: number } | null>(null);
   const [flightNaming, setFlightNaming] = useState(false);
   const [grouping, setGrouping] = useState(false);
+  // This gadget's own bar is hovered while it is in a group: only it lights up.
+  const [hot, setHot] = useState(false);
   // While a grouped gadget is dragged: how far it has moved from its place in the group.
   const [shift, setShift] = useState<{ x: number; y: number } | null>(null);
   // Quick values: which value the picker replaces (-1 adds one).
@@ -505,6 +523,13 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     const el = document.querySelector(`[data-gadget-group="${groupId}"]`);
     const gr = (useApp.getState().settings.gadgetGroups ?? []).find((o) => o.id === groupId);
     if (!el || !gr) return;
+    if (gr.layout === "free") {
+      // Where it was let go, inside the group's content.
+      const inner = el.querySelector("[data-group-content]");
+      const c = inner?.getBoundingClientRect();
+      const b = box.current?.getBoundingClientRect();
+      return placeInGroup(groupId, g.id, c && b ? { x: Math.max(0, b.left - c.left), y: Math.max(0, b.top - c.top) } : { x: 0, y: 0 }, spotsIn(el, g.id));
+    }
     const rects = [...el.querySelectorAll<HTMLElement>("[data-gadget-id]")].filter((m) => m.closest("[data-gadget-group]") === el).map((m) => ({ id: m.dataset.gadgetId!, r: m.getBoundingClientRect() }));
     addToGroup(groupId, g.id, dropIndex(gr.layout ?? "row", rects, x, y, g.id));
   };
@@ -518,9 +543,32 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     const x0 = e.clientX;
     const y0 = e.clientY;
     const start0 = box.current!.getBoundingClientRect();
+    // Free layout: the gadget moves inside its group, snapping to the others' edges (Alt: no snapping).
+    const own = box.current!.closest("[data-gadget-group]") as HTMLElement | null;
+    const free = group?.layout === "free" && own ? spotsIn(own) : null;
+    const mine = free?.[g.id];
+    const others = free
+      ? Object.entries(free)
+          .filter(([id]) => id !== g.id)
+          .map(([id, p]) => {
+            const o = own!.querySelector<HTMLElement>(`[data-gadget-id="${id}"]`);
+            return { ...p, w: o?.offsetWidth ?? 0, h: o?.offsetHeight ?? 0 };
+          })
+      : [];
+    let target: Spot | null = null;
     const move = (ev: PointerEvent) => {
-      setShift({ x: ev.clientX - x0, y: ev.clientY - y0 });
-      useGroupDrop.getState().set(groupAt(ev.clientX, ev.clientY, undefined));
+      const dx = ev.clientX - x0;
+      const dy = ev.clientY - y0;
+      const at = groupAt(ev.clientX, ev.clientY, undefined);
+      if (mine && at === group!.id) {
+        target = ev.altKey ? { x: mine.x + dx, y: mine.y + dy } : snapSpot({ x: mine.x + dx, y: mine.y + dy }, { w: start0.width, h: start0.height }, others);
+        setShift({ x: target.x - mine.x, y: target.y - mine.y });
+        useGroupDrop.getState().set(null);
+        return;
+      }
+      target = null;
+      setShift({ x: dx, y: dy });
+      useGroupDrop.getState().set(at);
     };
     const up = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", move);
@@ -528,6 +576,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       setShift(null);
       useGroupDrop.getState().set(null);
       if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+      if (target && free) return placeInGroup(group!.id, g.id, target, free);
       const into = groupAt(ev.clientX, ev.clientY);
       if (into) return joinAt(into, ev.clientX, ev.clientY);
       const surface = (box.current?.closest("[data-gadget-group]") as HTMLElement | null)?.offsetParent as HTMLElement | null;
@@ -547,7 +596,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       tabIndex={0}
       aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : isDive ? t("sub.dive") : isFlight ? t("flightStrip.label") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
-      className={`group ${group ? "relative shrink-0" : "absolute"} z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl`}
+      className={`group ${group ? "relative shrink-0" : "absolute"} z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl ${hot ? "ring-2 ring-fg/50" : ""}`}
       style={group ? { width: r.w, height: r.h, ...(shift ? { transform: `translate(${shift.x}px, ${shift.y}px)`, zIndex: 700, pointerEvents: "none" } : {}) } : { left: r.x, top: r.y, width: r.w, height: r.h }}
       onContextMenu={openMenu}
       onKeyDown={onKey}
@@ -573,7 +622,10 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
         {isFlight && (
           <FlightGadget
             g={g}
-            frame={{ appearance: actions.appearance, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p), fit: (w) => Math.abs(w - g.w) > 2 && updateGadget(g.id, { w, x: Math.max(0, g.x + g.w - w) }) }}
+            frame={{ appearance: actions.appearance, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p), fit: (w, h) => {
+                const hh = flowRow ? g.h : h + lift;
+                if (Math.abs(w - g.w) > 2 || Math.abs(hh - g.h) > 2) updateGadget(g.id, { w, h: hh, x: Math.max(0, g.x + g.w - w) });
+              } }}
             menu={flightMenu}
             setMenu={setFlightMenu}
             edit={editing}
@@ -600,14 +652,17 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       <div
         className={`absolute start-1/2 -translate-x-1/2 -top-2.5 z-1 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={(e) => start(e, "move")}
-        title={locked ? t("gadget.locked") : group ? t("gadgetGroup.dragMember") : t("gadget.drag")}
+        onPointerEnter={() => group && setHot(true)}
+        onPointerLeave={() => setHot(false)}
+        title={locked ? t("gadget.locked") : group ? (group.layout === "free" ? t("gadgetGroup.dragFree") : t("gadgetGroup.dragMember")) : t("gadget.drag")}
+        data-gadget-bar
       >
         {locked ? <Lock size={10} /> : <GripHorizontal size={12} />}
         <button
           className="hover:text-fg"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => (isQuick ? setQuickMenu({ x: e.clientX, y: e.clientY + 8 }) : isPayload ? setPayloadMenu({ x: e.clientX, y: e.clientY + 8 }) : isRadar ? setRadarMenu({ x: e.clientX, y: e.clientY + 8 }) : isBattery ? setBatteryMenu({ x: e.clientX, y: e.clientY + 8 }) : isDive ? setDiveMenu({ x: e.clientX, y: e.clientY + 8 }) : setEditing(!editing))}
-          title={t("gadget.settings")}
+          title={group ? t("gadgetGroup.gadgetSettings") : t("gadget.settings")}
         >
           <Settings2 size={11} />
         </button>
@@ -617,6 +672,11 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
         {!BOARD && !isFlight && !group && (
           <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => void popOutGadget(g.id)} title={t("gadget.popOut")}>
             <ExternalLink size={11} />
+          </button>
+        )}
+        {BOARD && !group && (
+          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => gadgetBackToFly(g.id)} title={t("gadgetGroup.backToFly")}>
+            <ArrowDownToLine size={11} />
           </button>
         )}
         <button className="hover:text-bad" onPointerDown={(e) => e.stopPropagation()} onClick={() => removeGadget(g.id)} title={t("gadget.remove")}>

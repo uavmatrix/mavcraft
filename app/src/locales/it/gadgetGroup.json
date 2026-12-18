@@ -3,7 +3,6 @@
   "newHint": "Un riquadro per tenere insieme dei gadget, con un titolo",
   "untitled": "Gruppo",
   "count_one": "{{count}} gadget",
-  "count_many": "{{count}} gadget",
   "count_other": "{{count}} gadget",
   "aria": "{{name}}, gruppo di {{n}} gadget. Clic destro per le opzioni",
   "menu": "Gruppo",
@@ -23,13 +22,13 @@
   "lockAll": "Blocca posizione e gadget",
   "ungroup": "Separa (mantieni i gadget)",
   "removeAll_one": "Rimuovi insieme al suo gadget",
-  "removeAll_many": "Rimuovi insieme ai suoi {{count}} gadget",
   "removeAll_other": "Rimuovi insieme ai suoi {{count}} gadget",
   "layout": "Disposizione",
   "layouts": {
     "row": "Riga",
     "column": "Colonna",
-    "grid": "Griglia"
+    "grid": "Griglia",
+    "free": "Libero"
   },
   "cols": "Colonne",
   "align": "Allinea",
@@ -51,5 +50,18 @@
   "groupButton": "Raggruppa…",
   "newWith": "Nuovo gruppo con questo gadget",
   "addTo": "Sposta in {{name}}",
-  "leave": "Togli dal gruppo"
+  "leave": "Togli dal gruppo",
+  "tag": "Gruppo",
+  "menuHead": "Gruppo: {{name}}",
+  "look": "Aspetto scheda",
+  "fit": "Adatta scheda ai gadget",
+  "resize": "Trascina per ingrandire la scheda. Doppio clic per adattarla ai gadget",
+  "popOut": "Stacca il gruppo in una finestra propria",
+  "backToFly": "Torna alla vista di volo",
+  "freeHint": "Trascina ogni gadget dalla barra grigia in un punto qualsiasi del gruppo. I bordi si agganciano agli altri gadget; tieni premuto Alt per posizionarlo liberamente.",
+  "oneHint": "La disposizione organizza i gadget di questo gruppo, quindi con un solo gadget non si sposta nulla. Aggiungine un altro, oppure scegli Libero.",
+  "dragFree": "Trascina per posizionarlo in un punto qualsiasi del gruppo, o fuori dal gruppo per rimuoverlo",
+  "gadgetSettings": "Impostazioni gadget",
+  "count_many": "{{count}} gadget",
+  "removeAll_many": "Rimuovi insieme ai suoi {{count}} gadget"
 }

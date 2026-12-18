@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { addToGroup, createGroup, dropIndex, groupOf, leaveGroups, loadGroups, membersOf, pruneGroups, removeFromGroup, removeGroupAndGadgets, ungroup, type GadgetGroup } from "./gadgetGroups";
+import { addToGroup, createGroup, dropIndex, freeLayout, normSpots, placeInGroup, snapSpot, groupOf, leaveGroups, loadGroups, membersOf, pruneGroups, removeFromGroup, removeGroupAndGadgets, ungroup, type GadgetGroup } from "./gadgetGroups";
 import { useApp, type GadgetCfg } from "./store";
 
 const gadget = (id: string, board?: string): GadgetCfg => ({ id, kind: "readout", field: "alt", x: 10, y: 10, w: 100, h: 50, ...(board ? { board } : {}) });
@@ -116,5 +116,81 @@ describe("gadget groups", () => {
     expect(out[0].gap).toBeUndefined();
     expect(out[0].frame).toBeUndefined();
     expect(loadGroups(undefined, ids, undefined)).toEqual([]);
+  });
+});
+
+describe("free layout", () => {
+  it("places gadgets without a spot below the others, and measures the room", () => {
+    const m = [
+      { id: "a", w: 100, h: 50 },
+      { id: "b", w: 80, h: 40 },
+      { id: "c", w: 60, h: 30 },
+    ];
+    const f = freeLayout(m, { a: { x: 20, y: 0 } }, 6);
+    expect(f.at.a).toEqual({ x: 20, y: 0 });
+    expect(f.at.b).toEqual({ x: 0, y: 56 });
+    expect(f.at.c).toEqual({ x: 0, y: 102 });
+    expect(f.w).toBe(120);
+    expect(f.h).toBe(132);
+  });
+  it("moves spots so the top-left one is at the corner", () => {
+    expect(normSpots({ a: { x: -10, y: 5 }, b: { x: 30, y: 20 } })).toEqual({ spots: { a: { x: 0, y: 0 }, b: { x: 40, y: 15 } }, dx: -10, dy: 5 });
+    const same = { a: { x: 0, y: 0 } };
+    expect(normSpots(same).spots).toBe(same);
+  });
+  it("snaps to the other gadgets' edges when near", () => {
+    const others = [{ x: 0, y: 0, w: 100, h: 50 }];
+    // Left edge to the other's right edge, top to its bottom.
+    expect(snapSpot({ x: 103, y: 54 }, { w: 40, h: 40 }, others)).toEqual({ x: 100, y: 50 });
+    // Right edge to its right edge.
+    expect(snapSpot({ x: 62, y: 80 }, { w: 40, h: 40 }, others)).toEqual({ x: 60, y: 80 });
+    // Far away: no snap.
+    expect(snapSpot({ x: 200, y: 200 }, { w: 40, h: 40 }, others)).toEqual({ x: 200, y: 200 });
+  });
+});
+
+describe("placing in a free group", () => {
+  beforeEach(() => {
+    useApp.getState().setSettings({ gadgets: ["a", "b", "c"].map((id) => gadget(id)), gadgetGroups: [] });
+  });
+  it("keeps the others still and moves the group when a gadget goes past its left edge", () => {
+    const id = createGroup({ x: 100, y: 100 }, undefined, ["a", "b"], { layout: "free" });
+    placeInGroup(id, "b", { x: -30, y: 60 }, { a: { x: 0, y: 0 }, b: { x: 0, y: 56 } });
+    const gr = groups().find((g) => g.id === id)!;
+    expect(gr.spots).toEqual({ a: { x: 30, y: 0 }, b: { x: 0, y: 60 } });
+    expect(gr).toMatchObject({ x: 70, y: 100 });
+  });
+  it("joins a gadget from outside at its spot, and forgets the spot when it leaves", () => {
+    const id = createGroup({ x: 0, y: 0 }, undefined, ["a"], { layout: "free", spots: { a: { x: 0, y: 0 } } });
+    placeInGroup(id, "c", { x: 120, y: 10 });
+    expect(groups()[0]).toMatchObject({ items: ["a", "c"], spots: { a: { x: 0, y: 0 }, c: { x: 120, y: 10 } } });
+    removeFromGroup("c");
+    expect(groups()[0].spots).toEqual({ a: { x: 0, y: 0 } });
+  });
+});
+
+describe("free layout overlaps", () => {
+  it("pushes a gadget below one it would overlap", () => {
+    const f = freeLayout(
+      [
+        { id: "a", w: 200, h: 120 },
+        { id: "b", w: 100, h: 100 },
+        { id: "c", w: 50, h: 50 },
+      ],
+      { a: { x: 0, y: 0 }, b: { x: 20, y: 80 }, c: { x: 300, y: 10 } },
+      6,
+    );
+    expect(f.at.b).toEqual({ x: 20, y: 126 });
+    expect(f.at.c).toEqual({ x: 300, y: 10 });
+  });
+});
+
+describe("placing keeps neighbours where they are drawn", () => {
+  it("uses drawn spots over saved ones", () => {
+    useApp.getState().setSettings({ gadgets: ["a", "b"].map((id) => gadget(id)), gadgetGroups: [] });
+    const id = createGroup({ x: 0, y: 0 }, undefined, ["a", "b"], { layout: "free", spots: { a: { x: 0, y: 0 }, b: { x: 0, y: 80 } } });
+    // b is drawn pushed down to 126; moving a sideways must not send b back to 80.
+    placeInGroup(id, "a", { x: 40, y: 0 }, { a: { x: 0, y: 0 }, b: { x: 0, y: 126 } });
+    expect(groups()[0].spots).toEqual({ a: { x: 40, y: 0 }, b: { x: 0, y: 126 } });
   });
 });

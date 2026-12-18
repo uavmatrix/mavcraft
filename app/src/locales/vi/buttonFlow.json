@@ -1,0 +1,9 @@
+{
+  "title": "Nút",
+  "row": "Hàng",
+  "column": "Cột",
+  "grid": "Lưới",
+  "cols": "Số cột nút",
+  "colsN": "{{n}} cột",
+  "inGroup": "Nút trong {{name}}"
+}

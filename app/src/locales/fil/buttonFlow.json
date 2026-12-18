@@ -1,0 +1,9 @@
+{
+  "title": "Mga Button",
+  "row": "Hanay",
+  "column": "Kolum",
+  "grid": "Grid",
+  "cols": "Mga column ng button",
+  "colsN": "{{n}} na column",
+  "inGroup": "Mga button sa {{name}}"
+}

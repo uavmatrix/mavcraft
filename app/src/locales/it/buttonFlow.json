@@ -1,0 +1,9 @@
+{
+  "title": "Pulsanti",
+  "row": "Riga",
+  "column": "Colonna",
+  "grid": "Griglia",
+  "cols": "Colonne pulsanti",
+  "colsN": "{{n}} colonne",
+  "inGroup": "Pulsanti in {{name}}"
+}

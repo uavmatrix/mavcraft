@@ -27,7 +27,8 @@
   "layouts": {
     "row": "Rad",
     "column": "Kolumn",
-    "grid": "Rutnät"
+    "grid": "Rutnät",
+    "free": "Fri"
   },
   "cols": "Kolumner",
   "align": "Justera",
@@ -49,5 +50,16 @@
   "groupButton": "Gruppera…",
   "newWith": "Ny grupp med detta reglage",
   "addTo": "Flytta till {{name}}",
-  "leave": "Ta ut ur gruppen"
+  "leave": "Ta ut ur gruppen",
+  "tag": "Grupp",
+  "menuHead": "Grupp: {{name}}",
+  "look": "Kortutseende",
+  "fit": "Anpassa kort till gadgets",
+  "resize": "Dra för att göra kortet större. Dubbelklicka för att anpassa det till gadgetarna",
+  "popOut": "Lyft ut gruppen i ett eget fönster",
+  "backToFly": "Tillbaka till flygvyn",
+  "freeHint": "Dra varje gadget i dess grå list till valfri plats i gruppen. Kanter fastnar mot de andra gadgetarna; håll ned Alt för att placera den fritt.",
+  "oneHint": "Layouten ordnar gadgetarna i den här gruppen, så med en gadget flyttas ingenting. Lägg till en till gadget eller välj Fri.",
+  "dragFree": "Dra för att placera den var som helst i gruppen, eller ut ur gruppen för att ta bort den",
+  "gadgetSettings": "Gadgetinställningar"
 }

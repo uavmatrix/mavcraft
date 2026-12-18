@@ -1,0 +1,9 @@
+{
+  "title": "Tlačítka",
+  "row": "Řádek",
+  "column": "Sloupec",
+  "grid": "Mřížka",
+  "cols": "Sloupce tlačítek",
+  "colsN": "{{n}} sloupců",
+  "inGroup": "Tlačítka v: {{name}}"
+}

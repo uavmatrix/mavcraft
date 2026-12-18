@@ -1,0 +1,9 @@
+{
+  "title": "按鈕",
+  "row": "列",
+  "column": "欄",
+  "grid": "格狀",
+  "cols": "按鈕欄數",
+  "colsN": "{{n}} 欄",
+  "inGroup": "{{name}} 中的按鈕"
+}

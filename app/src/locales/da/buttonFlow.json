@@ -1,0 +1,9 @@
+{
+  "title": "Knapper",
+  "row": "Række",
+  "column": "Kolonne",
+  "grid": "Gitter",
+  "cols": "Knapkolonner",
+  "colsN": "{{n}} kolonner",
+  "inGroup": "Knapper i {{name}}"
+}

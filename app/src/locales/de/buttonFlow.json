@@ -1,0 +1,9 @@
+{
+  "title": "Schaltflächen",
+  "row": "Reihe",
+  "column": "Spalte",
+  "grid": "Raster",
+  "cols": "Schaltflächen-Spalten",
+  "colsN": "{{n}} Spalten",
+  "inGroup": "Schaltflächen in {{name}}"
+}

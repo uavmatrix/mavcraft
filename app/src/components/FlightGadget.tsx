@@ -119,8 +119,8 @@ export interface FlightFrame {
   remove: () => void;
   /** Saves fields of this gadget (its own button lists, its title). */
   update: (p: Partial<GadgetCfg>) => void;
-  /** The row's natural width changed: the gadget takes it. */
-  fit: (w: number) => void;
+  /** The buttons' natural size changed: the gadget takes it (the height matters for a column or grid). */
+  fit: (w: number, h: number) => void;
 }
 
 /** The gadget's content. Rendered by GadgetFrame for kind "flight". */
@@ -209,6 +209,9 @@ export function FlightGadget({
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const dragged = useRef(false);
   const row = useRef<HTMLDivElement>(null);
+  // How the buttons are laid out: one row (default), one column, or a grid.
+  const flow = flowOf(g);
+  const cols = flowCols(g);
   // Button sizes from Appearance › Buttons (the built-in ones when unset).
   const bs = btnSizes(g.look, "flight");
   const pad = bs.inset;
@@ -252,7 +255,7 @@ export function FlightGadget({
     let raf = 0;
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => fit.current(Math.ceil(el.scrollWidth) + 2 * padRef.current + 2));
+      raf = requestAnimationFrame(() => fit.current(Math.ceil(el.scrollWidth) + 2 * padRef.current + 2, Math.ceil(el.scrollHeight) + 2 * padRef.current + 2));
     });
     ro.observe(el);
     return () => {
@@ -263,8 +266,8 @@ export function FlightGadget({
   // A new edge size changes the gadget but not the row: fit again.
   useEffect(() => {
     const el = row.current;
-    if (el) fit.current(Math.ceil(el.scrollWidth) + 2 * pad + 2);
-  }, [pad]);
+    if (el) fit.current(Math.ceil(el.scrollWidth) + 2 * pad + 2, Math.ceil(el.scrollHeight) + 2 * pad + 2);
+  }, [pad, flow, cols, g.title, g.titleStyle]);
 
   const save = (next: BarEntry[]) => (own ? frame.update({ flightLayouts: { ...own, [group]: next } }) : setEntries(group, next));
   const patch = (id: string, f: (e: BarEntry) => BarEntry) => save(list.map((e) => (e.id === id ? f(e) : e)));
@@ -277,20 +280,24 @@ export function FlightGadget({
     if (ev.button !== 0) return;
     ev.stopPropagation();
     const x0 = ev.clientX;
+    const y0 = ev.clientY;
     let cur: { from: number; over: number } | null = null;
     dragged.current = false;
-    const overAt = (x: number) => {
-      const centers = list.map((e) => {
+    // The button whose centre is nearest (in a row, a column or a grid alike).
+    const overAt = (x: number, y: number) => {
+      let best = from;
+      let bestD = Infinity;
+      list.forEach((e, i) => {
         const r = refs.current.get(e.id)?.getBoundingClientRect();
-        return r ? r.left + r.width / 2 : -Infinity;
+        if (!r) return;
+        const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+        if (d < bestD) (bestD = d), (best = i);
       });
-      let i = 0;
-      while (i < centers.length - 1 && x > (centers[i] + centers[i + 1]) / 2) i++;
-      return i;
+      return best;
     };
     const move = (e: PointerEvent) => {
-      if (!cur && Math.abs(e.clientX - x0) < 5) return;
-      cur = { from, over: overAt(e.clientX) };
+      if (!cur && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
+      cur = { from, over: overAt(e.clientX, e.clientY) };
       dragged.current = true;
       setDrag(cur);
     };
@@ -373,9 +380,22 @@ export function FlightGadget({
   const slideEntry = visible.find((e) => e.button && e.button.id === presser.slide && presser.slideOk);
 
   return (
-    <div className="h-full flex items-center" style={{ padding: pad }}>
-      <div ref={row} className="flex flex-none items-center gap-1" style={g.look?.btnGap !== undefined ? { gap: bs.gap } : undefined} data-flight-row role="toolbar" aria-label={title ?? t("flightStrip.label")}>
-        {title && (style === "inline" || style === "band") && <TitleInRow cfg={g} height={rowH - 2} inset={pad} onRename={() => setNaming(true)} />}
+    <div className={`h-full flex ${flow === "row" ? "items-center" : "items-start"}`} style={{ padding: pad }}>
+      <div
+        ref={row}
+        className={flow === "row" ? "flex flex-none items-center gap-1" : flow === "column" ? "flex flex-none flex-col items-stretch gap-1" : "grid flex-none items-stretch gap-1"}
+        style={{ ...(g.look?.btnGap !== undefined ? { gap: bs.gap } : {}), ...(flow === "grid" ? { gridTemplateColumns: `repeat(${cols}, max-content)` } : {}) }}
+        data-flight-row
+        data-flow={flow}
+        role="toolbar"
+        aria-orientation={flow === "column" ? "vertical" : "horizontal"}
+        aria-label={title ?? t("flightStrip.label")}
+      >
+        {title && (style === "inline" || style === "band") && (
+          <span className={flow === "grid" ? "flex" : "contents"} style={flow === "grid" ? { gridColumn: "1 / -1" } : undefined}>
+            <TitleInRow cfg={g} height={rowH - 2} inset={pad} onRename={() => setNaming(true)} />
+          </span>
+        )}
         {visible.length === 0 && !edit && <TitleRoom cfg={g} />}
         {visible.length === 0 && !edit && !title && (
           // Nothing to show now: a quiet label keeps the gadget there to right-click.
@@ -390,7 +410,7 @@ export function FlightGadget({
           const wrap = (child: React.ReactNode) => (
             <span
               key={e.id}
-              className={`relative inline-flex ${drag?.from === idx ? "opacity-40" : ""} ${drag && drag.over === idx && drag.from !== idx ? (drag.over < drag.from ? "shadow-[-3px_0_0_var(--primary)]" : "shadow-[3px_0_0_var(--primary)]") : ""}`}
+              className={`relative inline-flex ${drag?.from === idx ? "opacity-40" : ""} ${drag && drag.over === idx && drag.from !== idx ? dropMark(flow, drag.over < drag.from) : ""}`}
               ref={(el) => {
                 if (el) refs.current.set(e.id, el);
                 else refs.current.delete(e.id);
@@ -572,6 +592,7 @@ export function FlightGadget({
           <Item icon={Type} onClick={run(() => setNaming(true))}>
             {title ? t("flightBar.renameGroup") : t("flightBar.nameGroup")}
           </Item>
+          <FlowFields g={g} update={frame.update} menu />
           {!own && (
             <Item icon={RotateCcw} onClick={run(() => (setEditing(null), resetGroup(group)))}>
               {t("flightBar.reset", { group: t(`flightBar.group.${group}`) })}
@@ -801,5 +822,48 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** How a Flight controls gadget lays out its buttons. */
+export type Flow = "row" | "column" | "grid";
+export const FLOWS: Flow[] = ["row", "column", "grid"];
+export const FLOW_COLS = [2, 3, 4, 5, 6];
+export const flowOf = (g: GadgetCfg): Flow => (g.flow === "column" || g.flow === "grid" ? g.flow : "row");
+export const flowCols = (g: GadgetCfg): number => Math.max(2, Math.min(6, Math.round(g.cols ?? 2)));
+
+/** Where a dragged button would land: a bar before or after the button under it. */
+function dropMark(flow: Flow, before: boolean): string {
+  if (flow === "column") return before ? "shadow-[0_-3px_0_var(--primary)]" : "shadow-[0_3px_0_var(--primary)]";
+  return before ? "shadow-[-3px_0_0_var(--primary)]" : "shadow-[3px_0_0_var(--primary)]";
+}
+
+/**
+ * Row / Column / Grid (and the grid's columns) for a Flight controls gadget's
+ * buttons: in its right-click menu (`menu`, radio items) and in a group's settings.
+ */
+export function FlowFields({ g, update, menu, label }: { g: GadgetCfg; update: (p: Partial<GadgetCfg>) => void; menu?: boolean; label?: string }) {
+  const { t } = useTranslation();
+  const flow = flowOf(g);
+  const cols = flowCols(g);
+  const role = menu ? "menuitemradio" : undefined;
+  const seg = (on: boolean, key: string, text: string, pick: () => void, aria?: string) => (
+    <button key={key} role={role} aria-checked={menu ? on : undefined} aria-pressed={menu ? undefined : on} tabIndex={menu ? -1 : undefined} className="flex-1" data-on={on} aria-label={aria} onClick={() => !on && pick()}>
+      {text}
+    </button>
+  );
+  const head = label ?? t("buttonFlow.title");
+  return (
+    <div className={menu ? "px-2 pt-1 pb-1" : "grid gap-1.5"} data-flow-fields>
+      <div className={menu ? "px-1 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim" : "text-dim"}>{head}</div>
+      <div className="seg w-full" role="group" aria-label={head}>
+        {FLOWS.map((f) => seg(flow === f, f, t(`buttonFlow.${f}`), () => update({ flow: f === "row" ? undefined : f })))}
+      </div>
+      {flow === "grid" && (
+        <div className={`seg w-full ${menu ? "mt-1" : ""}`} role="group" aria-label={t("buttonFlow.cols")}>
+          {FLOW_COLS.map((n) => seg(cols === n, String(n), String(n), () => update({ cols: n }), t("buttonFlow.colsN", { n })))}
+        </div>
+      )}
+    </div>
   );
 }

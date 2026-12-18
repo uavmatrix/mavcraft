@@ -1,0 +1,9 @@
+{
+  "title": "Düğmeler",
+  "row": "Satır",
+  "column": "Sütun",
+  "grid": "Izgara",
+  "cols": "Düğme sütunları",
+  "colsN": "{{n}} sütun",
+  "inGroup": "{{name}} içindeki düğmeler"
+}

@@ -27,7 +27,8 @@
   "layouts": {
     "row": "Hanay",
     "column": "Kolum",
-    "grid": "Grid"
+    "grid": "Grid",
+    "free": "Free"
   },
   "cols": "Mga kolum",
   "align": "I-align",
@@ -49,5 +50,16 @@
   "groupButton": "Grupuhin…",
   "newWith": "Bagong grupo kasama ang gadget na ito",
   "addTo": "Ilipat sa {{name}}",
-  "leave": "Ilabas sa grupo"
+  "leave": "Ilabas sa grupo",
+  "tag": "Grupo",
+  "menuHead": "Grupo: {{name}}",
+  "look": "Itsura ng card",
+  "fit": "I-fit ang card sa mga gadget",
+  "resize": "I-drag para palakihin ang card. I-double-click para i-fit ito sa mga gadget",
+  "popOut": "I-pop out ang grupo sa sarili nitong window",
+  "backToFly": "Bumalik sa Fly view",
+  "freeHint": "I-drag ang bawat gadget sa pamamagitan ng grey bar nito kahit saan sa grupo. Didikit ang mga gilid sa ibang gadget; pindutin ang Alt para ilagay ito nang malaya.",
+  "oneHint": "Inaayos ng Layout ang mga gadget sa grupong ito, kaya kapag isa lang ang gadget, walang gumagalaw. Magdagdag ng isa pang gadget, o piliin ang Free.",
+  "dragFree": "I-drag para ilagay ito kahit saan sa grupo, o palabas ng grupo para alisin ito",
+  "gadgetSettings": "Mga setting ng gadget"
 }
