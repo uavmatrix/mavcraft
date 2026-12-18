@@ -2993,7 +2993,8 @@
     "fw_dfu": "Huminto ang pagsulat sa DFU ({{detail}}). Ilagay ulit ang board sa DFU mode (pindutin nang matagal ang BOOT habang isinasaksak) at pindutin ang Install. Hindi masisira ang DFU bootloader ng chip.",
     "bad_param_value": "Hindi tinanggap ang halaga",
     "param_not_stored": "Hindi pinanatili ng sasakyan ang bagong halaga",
-    "vehicle_moved": "Lumipat ang joystick sa ibang sasakyan. Mag-slide muli para doon"
+    "vehicle_moved": "Lumipat ang joystick sa ibang sasakyan. Mag-slide muli para doon",
+    "sitl_wsl": "Kailangan ng PX4 ang WSL sa Windows. Patakbuhin nang isang beses ang wsl --install sa PowerShell bilang administrator, i-restart ang Windows at subukan muli"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -3321,7 +3322,8 @@
       "shell": "Shell",
       "vehicle": "Sasakyan",
       "scripts": "Mga script",
-      "applog": "Log ng app"
+      "applog": "Log ng app",
+      "doctor": "Doktor ng Koneksyon"
     },
     "kw": {
       "files": "mavftp ftp files sd card scripts lua browse upload",
@@ -3334,7 +3336,8 @@
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
       "vehicle": "reboot safety switch bootloader gyro baro board",
       "scripts": "lua scripts scripting applets editor scr_enable restart",
-      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console"
+      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console",
+      "doctor": "koneksyon diagnose problema hindi kumokonekta port abala baud rate driver heartbeat serial udp tcp firewall sysid banggaan pirma link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "I-download ang pinakabagong log",
@@ -3996,7 +3999,8 @@
       "sbs": "SBS server",
       "vehicle": "Sasakyan",
       "demo": "Demo traffic (hindi totoo)",
-      "internet": "Internet · {{name}} (naantala)"
+      "internet": "Internet · {{name}} (naantala)",
+      "ogn": "OGN (gliders)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4044,6 +4048,22 @@
       "banner": "Demo traffic · hindi totoo",
       "stoppedArmed": "Itinigil ang demo traffic: naka-arm ang sasakyan",
       "stopShort": "Itigil"
+    },
+    "ogn": {
+      "title": "Gliders (OGN)",
+      "show": "Ipakita ang gliders at paragliders",
+      "help": "FLARM, FANET, at OGN trackers mula sa Open Glider Network, sa internet. Kasama ng ibang traffic; ilang segundo ang delay.",
+      "radiusHelp": "Paligid ng sasakyan, o ng mapa kapag walang sasakyan.",
+      "names": "Registration at pangalan",
+      "namesHelp": "Mula sa OGN device database. Hindi kailanman ipinapakita ang pangalan ng mga owner na nag-opt out, at hindi kailanman ipinapakita ang mga humiling na huwag i-track.",
+      "noCentre": "Naghihintay ng sasakyan o posisyon sa mapa…",
+      "connecting": "Kumokonekta sa Open Glider Network…",
+      "connected_one": "{{count}} sasakyang panghimpapawid · {{messages}} mensahe",
+      "connected_other": "{{count}} sasakyang panghimpapawid · {{messages}} mensahe",
+      "error": "Hindi konektado: {{error}} (subukan muli sa loob ng {{s}} s)",
+      "terms": "ODbL, iginagalang ang privacy ng mga owner",
+      "hidden_one": "{{count}} nakatago ayon sa pasya ng owner",
+      "hidden_other": "{{count}} nakatago ayon sa pasya ng owner"
     }
   },
   "joystick": {

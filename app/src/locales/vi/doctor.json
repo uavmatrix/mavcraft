@@ -1,0 +1,349 @@
+{
+  "intro": "Kiểm tra cổng nối tiếp, cổng UDP hoặc địa chỉ TCP như một kết nối thực sự và cho biết vì sao không kết nối được: cổng bị thiếu hoặc đang bận, tốc độ baud sai (thử tất cả), GPS hoặc bộ thu thay vì bộ điều khiển bay, radio không nghe được drone, hai phương tiện trùng ID, ký số, tường lửa.",
+  "kinds": {
+    "serial": "Nối tiếp / USB",
+    "udp": "Lắng nghe UDP",
+    "tcp": "TCP",
+    "udpout": "Gửi UDP"
+  },
+  "anyBaud": "Thử mọi tốc độ baud",
+  "baudHelp": "Tốc độ bạn chọn sẽ được thử trước.",
+  "udpHelp": "Lắng nghe như một liên kết UDP; hãy đóng các liên kết đang dùng cổng này trước.",
+  "tcpHelp": "SITL, MAVProxy, cầu nối WiFi (5760, 5762, 23).",
+  "udpoutHelp": "Gửi heartbeat tới đó và chờ phản hồi.",
+  "refreshPorts": "Tìm lại cổng",
+  "run": "Chạy kiểm tra",
+  "running": "Đang kiểm tra…",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Đang mở…",
+    "baud": "Đang lắng nghe ở {{baud}} baud…",
+    "sik": "Đang hỏi radio ở {{baud}} baud…",
+    "listen": "Đang lắng nghe…",
+    "connect": "Đang kết nối…"
+  },
+  "verdict": {
+    "works": "Đã tìm thấy liên kết hoạt động",
+    "problem": "Đã tìm thấy sự cố",
+    "nothing": "Không tìm thấy gì",
+    "cancelled": "Đã dừng"
+  },
+  "verdictHelp": {
+    "works": "Kết nối với các cài đặt đã hoạt động.",
+    "problem": "Thông tin đã tìm thấy và cách khắc phục nằm bên dưới.",
+    "nothing": "Không thể chạy kiểm tra nào.",
+    "cancelled": "Các kiểm tra đã bị dừng trước khi hoàn tất."
+  },
+  "connectWith": "Kết nối với {{url}}",
+  "add": "Thêm",
+  "addHelp": "Thêm liên kết này cùng với các liên kết đang kết nối",
+  "added": "Đã thêm liên kết",
+  "alreadyOpen": "Đã kết nối",
+  "howToFix": "Cách khắc phục",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "địa chỉ IP của máy tính này",
+  "details": "Chi tiết",
+  "took": "mất {{s}} s",
+  "copy": "Sao chép báo cáo",
+  "copied": "Đã sao chép",
+  "device": "Thiết bị",
+  "deviceKind": {
+    "autopilot": "Bộ điều khiển bay (USB)",
+    "bootloader": "Bootloader của bộ điều khiển bay",
+    "stmVcp": "Bo STM32 (INAV, Betaflight hoặc ArduPilot)",
+    "adapter": "Bộ chuyển USB-serial hoặc radio telemetry",
+    "gps": "Bộ thu GPS",
+    "esp": "Bo ESP32 / ESP8266",
+    "bluetooth": "Cổng serial Bluetooth",
+    "other": "Cổng nối tiếp"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Đã nghe",
+    "bytes": "Byte",
+    "frames": "Khung",
+    "time": "Thời gian"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "GPS NMEA",
+    "ubx": "GPS u-blox",
+    "crsf": "Bộ thu CRSF",
+    "text": "Văn bản",
+    "unknown": "Byte không giải mã được",
+    "silent": "Không có gì"
+  },
+  "poked": "đã gửi heartbeat",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · lỗi: {{bad}} · có ký: {{signed}}",
+  "heartbeats_other": "{{count}} heartbeat",
+  "signed": "có ký",
+  "senders": "Nguồn gửi",
+  "packets_other": "{{count}} gói",
+  "sik": "Radio SiK",
+  "remoteYes": "radio của drone có phản hồi",
+  "remoteNo": "radio của drone không phản hồi",
+  "portsHere": "Các cổng trên máy tính này",
+  "checkThis": "Không kết nối được? Kiểm tra liên kết này",
+  "checkHelp": "Mở Link Doctor trên cổng hoặc địa chỉ này",
+  "action": {
+    "signing": "Mở Ký số",
+    "groundId": "Mở ID hệ thống MAVLink",
+    "yourPosition": "Mở Vị trí của bạn",
+    "radio": "Mở Radio telemetry",
+    "firmware": "Mở Firmware",
+    "pauseAndTest": "Đóng liên kết đó và kiểm tra"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Đã tìm thấy phương tiện {{sysid}}: {{name}}",
+      "why": "Nó gửi heartbeat với hệ thống {{sysid}}, thành phần {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} phương tiện trên liên kết này (ID {{ids}})",
+      "why": "MavCraft hiển thị từng phương tiện; hãy chọn một cái bằng bộ chọn phương tiện."
+    },
+    "isMsp": {
+      "title": "Bo INAV hoặc Betaflight (MSP)",
+      "why": "Nó trả lời bằng MSP, không phải MAVLink.{{variant}}",
+      "fix": "Kết nối với giao thức đặt là MSP. Nút Kết nối ở trên sẽ làm việc này."
+    },
+    "wrongBaud": {
+      "title": "Sai tốc độ baud: nó đang truyền ở {{found}}, không phải {{asked}}",
+      "why": "Ở {{asked}} baud, các byte không có nghĩa; ở {{found}} thì giải mã được.",
+      "fix": "Kết nối ở {{found}} baud. Nút Kết nối ở trên sẽ làm việc này.\nHoặc đổi tốc độ cổng của bộ điều khiển bay (SERIALn_BAUD) và tốc độ nối tiếp của radio thành {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Phương tiện có ký các thông điệp của nó",
+      "why": "Đã nhận {{signed}} tin nhắn đã ký. Phương tiện có ký có thể bỏ qua lệnh chưa ký, còn MavCraft không ký (Ký các kết nối của tôi đang tắt).",
+      "fix": "Nhập khóa hoặc cụm mật khẩu của phương tiện vào Kết nối › Nâng cao › Ký tin nhắn rồi bật Ký các kết nối của tôi.\nHoặc xóa khóa khỏi phương tiện qua USB."
+    },
+    "signedWrongKey": {
+      "title": "Khóa ký không khớp",
+      "why": "Phương tiện ký bằng khóa khác với khóa của MavCraft, nên nó loại bỏ những gì MavCraft gửi, và MavCraft cũng loại bỏ những gì nó gửi.",
+      "fix": "Nhập khóa hoặc cụm mật khẩu của phương tiện vào Kết nối › Nâng cao › Ký tin nhắn."
+    },
+    "signedOk": {
+      "title": "Đã ký bằng khóa của bạn",
+      "why": "{{signed}} thông điệp có ký đã được xác minh đúng bằng khóa của MavCraft."
+    },
+    "unsignedRejected": {
+      "title": "MavCraft loại bỏ các tin nhắn không ký từ phương tiện này",
+      "why": "Đã nhận {{unsigned}} tin nhắn không ký, nhưng Chấp nhận tin nhắn không ký đang tắt nên các liên kết của MavCraft sẽ loại bỏ chúng.",
+      "fix": "Đặt cùng một khóa trên phương tiện để phương tiện ký tin nhắn.\nHoặc bật Chấp nhận tin nhắn không ký trong Kết nối › Nâng cao › Ký tin nhắn."
+    },
+    "onlyGcs": {
+      "title": "Chỉ có trạm mặt đất ở đây (ID {{ids}}), không có phương tiện",
+      "why": "Các heartbeat duy nhất đến từ một trạm mặt đất: một ứng dụng khác hoặc MAVProxy chuyển tiếp thông điệp của chính nó, nhưng phía sau không có phương tiện nào.",
+      "fix": "Kiểm tra bộ định tuyến hoặc bộ chuyển tiếp đã kết nối với phương tiện.\nKiểm tra bộ điều khiển bay đã được cấp nguồn và cổng của nó gửi MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "Có MAVLink nhưng không có heartbeat từ phương tiện",
+      "why": "Thông điệp đến (từ {{senders}}) nhưng không có HEARTBEAT từ phương tiện, nên MavCraft không thể thêm nó.",
+      "fix": "Trên ArduPilot, đặt giao thức của cổng là MAVLink2 (SERIALn_PROTOCOL = 2) và tốc độ luồng lớn hơn 0; trên PX4, kiểm tra MAV_n_MODE.\nBộ định tuyến có thể đang lọc heartbeat."
+    },
+    "sysidClash": {
+      "title": "Hai phương tiện dùng cùng một ID ({{ids}})",
+      "why": "Các thông điệp có cùng ID hệ thống đến từ hai nguồn: số thứ tự của chúng xen kẽ nhau, hoặc chúng cho biết là hai phương tiện khác nhau. MavCraft sẽ trộn chúng thành một.",
+      "fix": "Đặt ID riêng cho từng phương tiện: SYSID_THISMAV trên ArduPilot, MAV_SYS_ID trên PX4, sau đó khởi động lại."
+    },
+    "sameIdAsGcs": {
+      "title": "Phương tiện dùng ID của MavCraft ({{sysid}})",
+      "why": "MavCraft cũng gửi với hệ thống {{sysid}}, nên phương tiện có thể coi thông điệp của MavCraft là của chính nó và bỏ qua chúng.",
+      "fix": "Đổi ID hệ thống MAVLink của trạm mặt đất trong Kết nối › Nâng cao.\nHoặc gán cho phương tiện một ID khác."
+    },
+    "otherGcsSameId": {
+      "title": "Một trạm mặt đất khác dùng ID của MavCraft ({{sysid}})",
+      "why": "Hai trạm mặt đất cùng ID làm phương tiện bối rối: việc truyền tham số và nhiệm vụ bị lỗi.",
+      "fix": "Gán cho MavCraft một ID hệ thống MAVLink khác trong Kết nối › Nâng cao, hoặc đổi ID của trạm mặt đất kia."
+    },
+    "badCrc": {
+      "title": "{{percent}} % thông điệp đến bị lỗi",
+      "why": "Checksum của chúng sai: liên kết radio yếu, tốc độ baud gần đúng, hoặc dây dài hay không có chống nhiễu.",
+      "fix": "Kiểm tra ăng-ten và khoảng cách.\nDùng cáp ngắn hơn hoặc có chống nhiễu.\nThử tốc độ baud thấp hơn ở cả hai đầu."
+    },
+    "duplicates": {
+      "title": "Mỗi thông điệp đến hai lần",
+      "why": "Hai đường dẫn đưa cùng một phương tiện đến đây, ví dụ hai bộ chuyển tiếp, hoặc mavlink-router và MAVProxy cùng chạy.",
+      "fix": "Chỉ giữ một bộ chuyển tiếp gửi tới cổng này."
+    },
+    "mavlink1": {
+      "title": "Chỉ có MAVLink 1",
+      "why": "Vẫn hoạt động, nhưng ký số và các thông điệp mới hơn cần MAVLink 2.",
+      "fix": "Đặt giao thức của cổng là MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} máy tính gửi tới cổng này",
+      "why": "Chúng được liệt kê trong Chi tiết. Không sao nếu mỗi máy là một phương tiện khác nhau."
+    },
+    "isNmea": {
+      "title": "Đây là GPS (NMEA ở {{baud}} baud)",
+      "why": "Nó gửi các câu vị trí ({{kinds}}), không phải MAVLink. Nó không phải bộ điều khiển bay.",
+      "fix": "Để hiển thị vị trí của bạn trên bản đồ, hãy dùng trong Kết nối › Vị trí của bạn.\nĐể kết nối drone, hãy chọn cổng riêng của nó."
+    },
+    "isUbx": {
+      "title": "Đây là GPS u-blox",
+      "why": "Nó dùng nhị phân u-blox (UBX), không phải MAVLink.",
+      "fix": "Khi làm trạm gốc RTK, hãy dùng Thiết Thiết lập › Hiệu chỉnh RTK.\nĐể kết nối drone, hãy chọn cổng riêng của drone."
+    },
+    "isCrsf": {
+      "title": "Đây là bộ thu CRSF hoặc module ExpressLRS / Crossfire",
+      "why": "Nó gửi CRSF (cần điều khiển và chất lượng liên kết), không phải MAVLink.",
+      "fix": "Để có telemetry qua ExpressLRS, đặt chế độ liên kết của module là MAVLink (ELRS 3.5 trở lên) và cổng của bộ điều khiển bay là MAVLink2."
+    },
+    "isText": {
+      "title": "Cổng gửi văn bản, không phải MAVLink",
+      "why": "Nó hiển thị: “{{sample}}”. Đó là console, dòng lệnh, modem hoặc thông báo khởi động.",
+      "fix": "Chọn cổng MAVLink của bộ điều khiển bay, hoặc đặt giao thức cổng này là MAVLink2 trên bộ điều khiển bay.\nĐóng dòng lệnh (CLI) của bo mạch trước."
+    },
+    "noProtocol": {
+      "title": "Có dữ liệu đến nhưng không giải mã được",
+      "why": "Các byte đến, nhưng không có MAVLink, MSP, GPS hay CRSF ở bất kỳ tốc độ baud phổ biến nào.",
+      "fix": "Kiểm tra tốc độ cổng trên bộ điều khiển bay (SERIALn_BAUD) và trên radio.\nTín hiệu có thể bị đảo (SBUS) hoặc cổng dùng giao thức khác."
+    },
+    "silentUsb": {
+      "title": "Bo mạch đã kết nối nhưng không gửi gì",
+      "why": "Cổng USB đã mở, nhưng không có MAVLink nào đến, kể cả sau khi MavCraft gửi heartbeat.",
+      "fix": "Chờ nó khởi động xong (tối đa 10 s), hoặc rút ra rồi cắm lại.\nGiao thức của cổng USB có thể không phải MAVLink (SERIAL0_PROTOCOL trên ArduPilot).\nBo mạch vừa được nạp firmware có thể vẫn ở trong bootloader."
+    },
+    "silentUart": {
+      "title": "Không có gì đến từ {{port}}",
+      "why": "Bộ chuyển đổi hoạt động, nhưng đầu kia không gửi gì ở bất kỳ tốc độ baud nào.",
+      "fix": "Drone đã được cấp nguồn chưa?\nĐổi chéo dây (TX sang RX, RX sang TX) và nối mass.\nĐặt cổng của bộ điều khiển bay là MAVLink2 (SERIALn_PROTOCOL = 2) ở một tốc độ baud phổ biến."
+    },
+    "silentGps": {
+      "title": "GPS không gửi gì",
+      "why": "Cổng đã mở, nhưng không có gì đến ở bất kỳ tốc độ baud nào.",
+      "fix": "Kiểm tra nguồn và dây nối; một số GPS chỉ gửi dữ liệu sau khi đã được cấu hình."
+    },
+    "silent": {
+      "title": "Không có gì đến từ {{port}}",
+      "why": "Cổng đã mở, nhưng không có gì đến ở bất kỳ tốc độ baud nào.",
+      "fix": "Thiết bị đã được cấp nguồn và cắm chưa?\nKiểm tra dây nối và cài đặt cổng của đầu kia."
+    },
+    "sikNoRemote": {
+      "title": "Radio của bạn hoạt động, nhưng không nghe được radio của drone",
+      "why": "Radio SiK trên {{port}} có phản hồi ({{banner}}, NetID {{netid}}), nhưng đối tác trên drone thì không.",
+      "fix": "Cấp nguồn cho drone.\nCả hai radio cần cùng NetID, tần số và tốc độ không khí: so sánh trong Công cụ › Radio telemetry.\nKiểm tra ăng-ten và đến gần hơn."
+    },
+    "sikNoData": {
+      "title": "Hai radio nghe được nhau, nhưng bộ điều khiển bay không gửi gì",
+      "why": "Cả hai radio SiK đều phản hồi ({{banner}}), nên liên kết radio hoạt động. Không có gì từ bộ điều khiển bay đi qua chúng.",
+      "fix": "Trên bộ điều khiển bay, đặt cổng của radio là MAVLink2 (SERIALn_PROTOCOL = 2) ở tốc độ nối tiếp của radio (thường là 57600).\nKiểm tra dây nối giữa radio của drone và bộ điều khiển bay (TX sang RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} không có trên máy tính này",
+      "why": "Nó đã bị rút ra, hoặc giờ có tên khác.",
+      "fix_windows": "Chọn một cổng bên dưới.\nNếu thiết bị không được liệt kê, Windows có thể cần driver của nó (CP210x, CH340 hoặc FTDI): xem trong Trình quản lý thiết bị, mục Thiết bị khác.\nMột số cáp USB chỉ dùng để sạc: hãy thử cáp khác.",
+      "fix_linux": "Chọn một cổng bên dưới.\nChạy dmesg sau khi cắm để xem hệ thống đã tìm thấy gì.\nTrên Ubuntu, gói brltty có thể chiếm bộ chuyển đổi CH340: hãy gỡ nó.",
+      "fix_macos": "Chọn một cổng bên dưới.\nBộ chuyển đổi CH340 cần driver WCH trên macOS cũ.\nMột số cáp USB chỉ dùng để sạc: hãy thử cáp khác."
+    },
+    "noPorts": {
+      "title": "Không có cổng nối tiếp nào trên máy tính này",
+      "why": "Thiết bị không được nhận diện chút nào.",
+      "fix_windows": "Cắm lại, và thử cáp USB khác (một số chỉ dùng để sạc).\nWindows có thể cần driver của nó (CP210x, CH340 hoặc FTDI): xem trong Trình quản lý thiết bị, mục Thiết bị khác.",
+      "fix_linux": "Cắm lại, và thử cáp USB khác (một số chỉ dùng để sạc).\nChạy dmesg sau khi cắm. Trên Ubuntu, gói brltty có thể chiếm bộ chuyển đổi CH340: hãy gỡ nó.",
+      "fix_macos": "Cắm lại, và thử cáp USB khác (một số chỉ dùng để sạc).\nBộ chuyển đổi CH340 cần driver WCH trên macOS cũ."
+    },
+    "portBusy": {
+      "title": "{{port}} đang được chương trình khác sử dụng",
+      "why": "Mỗi lần chỉ một chương trình có thể mở cổng nối tiếp.",
+      "fix_windows": "Đóng Mission Planner, QGroundControl, MAVProxy, trình terminal nối tiếp hoặc Arduino IDE, hoặc ngắt kết nối ở đó, rồi kiểm tra lại.",
+      "fix_linux": "Đóng trạm mặt đất hoặc terminal khác, rồi kiểm tra lại. ModemManager cũng có thể chiếm các cổng mới trong vài giây.",
+      "fix_macos": "Đóng trạm mặt đất hoặc terminal khác, rồi kiểm tra lại."
+    },
+    "permissionDenied": {
+      "title": "Không có quyền mở {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Đóng các chương trình khác có thể đang giữ cổng, rồi kiểm tra lại.",
+      "fix_linux": "Thêm tài khoản của bạn vào nhóm dialout: sudo usermod -aG dialout $USER, rồi đăng xuất và đăng nhập lại.",
+      "fix_macos": "Kiểm tra xem không có người dùng hoặc chương trình nào khác đang giữ cổng."
+    },
+    "openFailed": {
+      "title": "Không mở được",
+      "why": "{{detail}}",
+      "fix": "Rút thiết bị, cắm lại, rồi kiểm tra lại."
+    },
+    "readFailed": {
+      "title": "Đọc từ {{port}} thất bại",
+      "why": "{{detail}}",
+      "fix": "Rút thiết bị, cắm lại, rồi kiểm tra lại."
+    },
+    "inBootloader": {
+      "title": "Bo mạch đang ở trong bootloader",
+      "why": "{{product}} là bootloader. Nó ở đó vài giây sau khi bật nguồn, hoặc sau một lần nạp firmware thất bại, và không gửi MAVLink.",
+      "fix": "Chờ vài giây rồi kiểm tra lại.\nNếu nó vẫn ở đó, hãy cài firmware trong Công cụ › Firmware."
+    },
+    "deviceGps": {
+      "title": "Thiết bị USB là GPS u-blox",
+      "why": "Mã ID USB của nó cho biết điều đó."
+    },
+    "deviceEsp": {
+      "title": "Thiết bị USB là ESP32 hoặc ESP8266",
+      "why": "Các cầu nối WiFi (DroneBridge, ESP-Link) thường kết nối qua WiFi (UDP hoặc TCP), không phải qua cổng này."
+    },
+    "deviceBluetooth": {
+      "title": "Cổng serial Bluetooth",
+      "why": "Thiết bị Bluetooth phải được ghép đôi và bật nguồn."
+    },
+    "udpBusy": {
+      "title": "Cổng UDP {{port}} đã bị chiếm",
+      "why": "Một chương trình khác đang lắng nghe trên đó: Mission Planner, QGroundControl, MAVProxy hoặc mavlink-router.",
+      "fix": "Đóng nó, hoặc để nó chuyển tiếp sang cổng khác (ví dụ 14551) và lắng nghe ở đó."
+    },
+    "udpSilent": {
+      "title": "Không có gì đến từ cổng UDP {{port}}",
+      "why": "Không có gói tin nào trong 4 giây.",
+      "fix": "Phương tiện hoặc bộ định tuyến phải gửi tới {{ip}}, cổng {{port}}.\nCho phép MavCraft qua tường lửa (Windows sẽ hỏi lần đầu; nếu bạn đã từ chối, hãy cho phép trong Tường lửa Windows Defender).\nCả hai phải cùng mạng hoặc cùng VPN."
+    },
+    "udpNotMavlink": {
+      "title": "Có gói tin đến, nhưng không phải MAVLink",
+      "why": "Một thứ khác đang gửi tới cổng UDP {{port}}.",
+      "fix": "Kiểm tra xem thứ gì đang gửi tới cổng này, hoặc dùng cổng khác."
+    },
+    "tcpRefused": {
+      "title": "Không có gì lắng nghe tại {{host}}:{{port}}",
+      "why": "Máy tính đã trả lời nhưng từ chối kết nối.",
+      "fix": "Khởi động SITL, MAVProxy hoặc cầu nối, hoặc kiểm tra số cổng.\nSITL chỉ nhận một trạm mặt đất tại mỗi cổng."
+    },
+    "tcpTimeout": {
+      "title": "Không có phản hồi từ {{host}}",
+      "why": "Kết nối bị hết thời gian chờ: địa chỉ sai, thiết bị tắt hoặc ở mạng khác, hoặc tường lửa chặn.",
+      "fix": "Kiểm tra địa chỉ IP và đảm bảo cả hai cùng một mạng."
+    },
+    "tcpFailed": {
+      "title": "Không kết nối được tới {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} đã đóng kết nối",
+      "why": "Nó chấp nhận rồi ngắt ngay lập tức. Một máy chủ chỉ nhận một client (như SITL) có thể đã có một client rồi.",
+      "fix": "Đóng trạm mặt đất khác, hoặc kết nối tới cổng tiếp theo của nó."
+    },
+    "tcpSilent": {
+      "title": "Đã kết nối, nhưng không có gì đến",
+      "why": "{{host}}:{{port}} không gửi gì, kể cả sau khi MavCraft gửi heartbeat.",
+      "fix": "Máy chủ có thể chưa kết nối với phương tiện: hãy kiểm tra kết nối của chính nó."
+    },
+    "dnsFailed": {
+      "title": "Không tìm thấy {{host}}",
+      "why": "Tên này không phân giải được thành địa chỉ.",
+      "fix": "Kiểm tra chính tả, hoặc dùng địa chỉ IP."
+    },
+    "udpoutRefused": {
+      "title": "Không có gì lắng nghe tại {{host}}:{{port}}",
+      "why": "Máy tính tại đó cho biết cổng UDP đã đóng.",
+      "fix": "Kiểm tra số cổng và xem phía phương tiện có đang lắng nghe trên cổng đó không."
+    },
+    "udpoutSilent": {
+      "title": "Không có phản hồi từ {{host}}:{{port}}",
+      "why": "MavCraft đã gửi heartbeat trong 4 giây và không có gì trả về.",
+      "fix": "Kiểm tra địa chỉ và cổng; tường lửa có thể đang chặn các phản hồi."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft đã mở cổng này rồi",
+      "why": "Liên kết {{link}} đang dùng nó. Để kiểm tra, liên kết đó sẽ được đóng trong lúc kiểm tra và mở lại sau đó.",
+      "fix": "Hãy hủy vũ trang trước: phương tiện trên liên kết đó nằm ngoài tầm với trong lúc kiểm tra."
+    }
+  }
+}

@@ -835,7 +835,8 @@ export interface TrafficTarget {
   emitter: number;
   /** "demo" is made-up traffic from Show demo, never real. */
   /** "internet" is delayed aggregator data, for awareness only. */
-  source: "sbs" | "vehicle" | "demo" | "internet";
+  /** "ogn" is FLARM and other glider trackers from the Open Glider Network, delayed too. */
+  source: "sbs" | "vehicle" | "demo" | "internet" | "ogn";
   age_ms: number;
   /** From our vehicle (null without a position). */
   dist: number | null;
@@ -1006,10 +1007,25 @@ export type NetStatus = (
   | { state: "limited"; provider: NetProvider; retry_s: number }
 ) & { requests: number };
 
+/** The Open Glider Network feed (the core's `ogn::Status`). */
+export type OgnStatus = (
+  | { state: "off" }
+  | { state: "noCentre" }
+  | { state: "connecting" }
+  | { state: "connected"; aircraft: number; messages: number }
+  | { state: "error"; error: string; retry_s: number }
+) & { ddb: number; hidden: number };
+
+export interface OgnConfig {
+  radius_km: number;
+  names: boolean;
+}
+
 export interface TrafficFrame {
   targets: TrafficTarget[];
   sbs: SbsStatus;
   net: NetStatus;
+  ogn: OgnStatus;
   /** Demo traffic is running. */
   demo: boolean;
 }
@@ -1919,6 +1935,14 @@ export const core = {
   /** Where the internet source looks while the vehicle has no position. */
   adsbNetCentre: (lat: number, lon: number) => invoke<void>("adsb_net_centre", { lat, lon }),
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
+  /** Glider traffic from the Open Glider Network, or off (null). */
+  ognFeed: (cfg: OgnConfig | null) => invoke<void>("ogn_feed", { cfg }),
+  // Weather
+  weatherBrief: (lat: number, lon: number) => invoke<import("./weather").Briefing>("weather_brief", { lat, lon }),
+  weatherWind: (bbox: [number, number, number, number], level: string, density: number) => invoke<import("./weather").WindGrid>("weather_wind", { bbox, level, density }),
+  weatherRadar: () => invoke<import("./weather").RadarFrame[]>("weather_radar"),
+  weatherHasKey: () => invoke<boolean>("weather_has_key"),
+  weatherSetKey: (key: string) => invoke<"keychain" | "session">("weather_set_key", { key }),
   // Your position, follow-me, antenna trackers
   followOverview: () => invoke<FollowOverview>("follow_overview"),
   /** Read your position from `source`, or stop (null). Reconnects on its own. */

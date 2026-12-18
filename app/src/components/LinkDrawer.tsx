@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
-import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Usb, X } from "lucide-react";
+import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Stethoscope, Usb, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
 import { HelpTip } from "./HelpTip";
 import { definePrefs } from "../lib/prefs";
@@ -25,6 +25,7 @@ import { activeFilter, ConnectionRow, ConnectionSummary, ConnectionToolbar, link
 import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
 import { forgetLoadedFleet } from "../lib/savedFleets";
+import { openLinkDoctor } from "../lib/linkDoctor";
 
 type ConnectTab = "nearby" | "uavcast";
 
@@ -311,6 +312,16 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
         >
           {add ? <Plus size={13} /> : <Cable size={13} />}
           {add ? t("uavlink.add") : t("link.connect")}
+        </button>
+        <button
+          className="btn btn-ghost w-full h-6 mt-1 gap-1.5 text-[11px] text-muted"
+          disabled={kind === "serial" && !serial}
+          title={t("doctor.checkHelp")}
+          onClick={() => openLinkDoctor(url)}
+          data-check-link
+        >
+          <Stethoscope size={12} />
+          {t("doctor.checkThis")}
         </button>
       </div>
     </>

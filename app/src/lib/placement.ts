@@ -34,6 +34,7 @@ export const ORDER = {
   videoTile: 30,
   teleStrip: 50,
   headingLegend: 55,
+  weatherBar: 56,
   resumeCard: 58,
   flightCard: 60,
   gadget: 70,
@@ -154,7 +155,7 @@ function layerOf(order: number): number {
   if (order >= ORDER.stickBar) return 650;
   if (order >= ORDER.videoTile && order < ORDER.teleStrip) return 650;
   if (order === ORDER.gadget) return 610;
-  if (order === ORDER.headingLegend) return 500;
+  if (order === ORDER.headingLegend || order === ORDER.weatherBar) return 500;
   return 600;
 }
 

@@ -3028,7 +3028,8 @@
     "fw_dfu": "Écriture DFU interrompue ({{detail}}). Remettez la carte en mode DFU (maintenez BOOT pendant le branchement) et appuyez sur Installer. Le bootloader DFU de la puce ne peut pas être endommagé.",
     "bad_param_value": "Valeur non acceptée",
     "param_not_stored": "Le véhicule n'a pas conservé la nouvelle valeur",
-    "vehicle_moved": "Le joystick est passé à un autre véhicule. Glissez à nouveau pour celui-ci"
+    "vehicle_moved": "Le joystick est passé à un autre véhicule. Glissez à nouveau pour celui-ci",
+    "sitl_wsl": "PX4 nécessite WSL sous Windows. Exécutez une fois wsl --install dans PowerShell en tant qu'administrateur, redémarrez Windows puis réessayez"
   },
   "field": {
     "airspeed": "Vitesse air",
@@ -3356,7 +3357,8 @@
       "shell": "Terminal",
       "vehicle": "Véhicule",
       "scripts": "Scripts",
-      "applog": "Journal de l'application"
+      "applog": "Journal de l'application",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp fichiers carte sd scripts lua parcourir envoyer",
@@ -3369,7 +3371,8 @@
       "shell": "mavlink shell nsh console terminal série passthrough serial_control gps telem ligne de commande",
       "vehicle": "redémarrer interrupteur de sécurité bootloader gyro baro carte",
       "scripts": "lua scripts scripting applets éditeur scr_enable redémarrer",
-      "applog": "journal application débogage erreurs avertissements diagnostic dépannage direct suivi console"
+      "applog": "journal application débogage erreurs avertissements diagnostic dépannage direct suivi console",
+      "doctor": "link doctor diagnostic diagnostiquer diagnose connexion connection problème problem ne se connecte pas not connecting port occupé busy débit baud rate pilote driver heartbeat série serial udp tcp pare-feu firewall sysid conflit clash signature signing"
     },
     "palette": {
       "newestLog": "Télécharger le journal le plus récent",
@@ -4038,7 +4041,8 @@
       "sbs": "Serveur SBS",
       "vehicle": "Véhicule",
       "demo": "Trafic de démo (fictif)",
-      "internet": "Internet · {{name}} (avec retard)"
+      "internet": "Internet · {{name}} (avec retard)",
+      "ogn": "OGN (planeurs)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4086,6 +4090,24 @@
       "banner": "Trafic de démo · pas réel",
       "stoppedArmed": "Trafic de démo arrêté : le véhicule a été armé",
       "stopShort": "Arrêter"
+    },
+    "ogn": {
+      "title": "Planeurs (OGN)",
+      "show": "Afficher planeurs et parapentes",
+      "help": "Balises FLARM, FANET et OGN du Open Glider Network, via Internet. Affichées avec les autres trafics ; quelques secondes de retard.",
+      "radiusHelp": "Autour du véhicule, ou de la carte s'il n'y en a pas.",
+      "names": "Immatriculation et noms",
+      "namesHelp": "Issus de la base de données des appareils OGN. Les propriétaires ayant refusé ne sont jamais nommés, et ceux qui ont demandé à ne pas être suivis ne sont jamais affichés.",
+      "noCentre": "En attente d'un véhicule ou d'une position sur la carte…",
+      "connecting": "Connexion à Open Glider Network…",
+      "connected_one": "{{count}} aéronef · {{messages}} messages",
+      "connected_many": "{{count}} d'aéronefs · {{messages}} messages",
+      "connected_other": "{{count}} aéronefs · {{messages}} messages",
+      "error": "Non connecté : {{error}} (nouvel essai dans {{s}} s)",
+      "terms": "ODbL, vie privée des propriétaires respectée",
+      "hidden_one": "{{count}} masqué à la demande du propriétaire",
+      "hidden_many": "{{count}} de masqués à la demande des propriétaires",
+      "hidden_other": "{{count}} masqués à la demande des propriétaires"
     }
   },
   "joystick": {

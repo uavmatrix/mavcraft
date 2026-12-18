@@ -1,6 +1,6 @@
-// Simulator drawer: start ArduPilot SITL at a home picked on the Fly map (drag
-// the orange pin, or right-click › Simulate here), as one vehicle or a swarm,
-// and see the running ones with Restart and Stop. See lib/sitl.ts.
+// Simulator drawer: start ArduPilot or PX4 SITL at a home picked on the Fly
+// map (drag the orange pin, or right-click › Simulate here), as one vehicle or
+// a swarm, and see the running ones with Restart and Stop. See lib/sitl.ts.
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -8,13 +8,17 @@ import { Download, MapPin, Play, RotateCcw, Square, TerminalSquare, X } from "lu
 import { airframeIconSvg, type AirframeGlyph } from "./airframeIcon";
 import { Fold } from "./Fold";
 import { HelpTip } from "./HelpTip";
+import { SimFaults, SimFaultsButton } from "./SimFaults";
 import {
+  SIM_AUTOPILOTS,
   SIM_CLASSES,
   SIM_SPEEDS,
+  autopilotOf,
   autoSimHome,
   autoSimHomeFrom,
   classAvailable,
   framesOf,
+  pickAutopilot,
   progressText,
   refreshSims,
   restartSim,
@@ -57,15 +61,20 @@ export function SimDrawer() {
   }, []);
   const frame = info?.frames.find((f) => f.model === p.model);
   const cls: SimClass = frame?.class ?? "multirotor";
+  const ap = autopilotOf(info, p.model);
+  const px4 = ap === "px4";
+  // On Windows PX4 runs the download in WSL: no build of your own.
+  const ownBuildOk = !(px4 && info?.host === "windows");
+  const useBinary = p.useBinary && ownBuildOk;
   // Re-render when the automatic home moves (the drone's home arrives); a string so telemetry ticks don't.
   const homeKey = useApp(() => JSON.stringify(simHome()));
   const home = useMemo(() => JSON.parse(homeKey) as ReturnType<typeof simHome>, [homeKey]);
   // With no drone connected now or before, forgetting the picked spot goes back to the default spot, not a drone's home.
   const autoFrom = useApp(() => autoSimHomeFrom());
   const prebuilt = !!info && info.programs.length > 0;
-  const canStart = !!info && classAvailable(info, cls, p.useBinary) && (!p.useBinary || p.binary.trim() !== "");
+  const canStart = !!info && classAvailable(info, cls, useBinary, ap) && (!useBinary || p.binary.trim() !== "");
   const pickClass = (c: SimClass) => {
-    const first = framesOf(info, c)[0];
+    const first = framesOf(info, c, ap)[0];
     if (first) p.set({ model: first.model });
   };
   const count = Math.max(1, Math.min(info?.maxInstances ?? 32, Math.round(p.count) || 1));
@@ -91,17 +100,29 @@ export function SimDrawer() {
         </div>
       </div>
 
+      <div className="flex items-center gap-2">
+        <h5 className="text-[10.5px] font-semibold text-dim uppercase tracking-wider flex-1">{t("sim.autopilot")}</h5>
+        <div className="seg" data-testid="sim-autopilot">
+          {SIM_AUTOPILOTS.map((a) => (
+            <button key={a} data-on={a === ap} data-autopilot={a} onClick={() => pickAutopilot(info, a)}>
+              {a === "px4" ? "PX4" : "ArduPilot"}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div>
         <h5 className="text-[10.5px] font-semibold text-dim uppercase tracking-wider mb-1.5">{t("sim.vehicle")}</h5>
         <div className="grid grid-cols-3 gap-1.5">
           {SIM_CLASSES.map((c) => {
             const on = c === cls;
-            const ok = classAvailable(info, c, p.useBinary);
+            const ok = classAvailable(info, c, useBinary, ap);
             return (
               <button
                 key={c}
                 disabled={!ok}
-                title={ok ? undefined : t("sim.notHere")}
+                data-class={c}
+                title={ok ? undefined : t(px4 && framesOf(info, c, ap).length === 0 ? "sim.px4.noClass" : "sim.notHere")}
                 data-on={on || undefined}
                 onClick={() => pickClass(c)}
                 className={`flex flex-col items-center gap-1 rounded-md border px-1 py-2 text-[11.5px] disabled:opacity-40 ${on ? "border-primary bg-primary-soft text-fg" : "border-line hover:bg-raised text-muted"}`}
@@ -118,7 +139,7 @@ export function SimDrawer() {
         <label className="flex flex-col gap-1">
           <span className="text-muted text-[11px]">{t("sim.model")}</span>
           <select className="input" value={p.model} onChange={(e) => p.set({ model: e.target.value })}>
-            {framesOf(info, cls).map((f) => (
+            {framesOf(info, cls, ap).map((f) => (
               <option key={f.model} value={f.model}>
                 {modelName(t, f.model)}
               </option>
@@ -127,13 +148,20 @@ export function SimDrawer() {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted text-[11px]">{t("sim.firmware")}</span>
-          <select className="input" value={p.channel} disabled={p.useBinary} onChange={(e) => p.set({ channel: e.target.value as typeof p.channel })}>
-            {(["stable", "beta", "dev"] as const).map((c) => (
-              <option key={c} value={c}>
-                {t(`sim.channel.${c}`)}
-              </option>
-            ))}
-          </select>
+          {px4 ? (
+            // One PX4 release: the one this app's archives are built from.
+            <select className="input" value="px4" disabled data-testid="sim-px4-version">
+              <option value="px4">{useBinary ? t("sim.ownBuild") : `PX4 ${info?.px4Version ?? ""}`}</option>
+            </select>
+          ) : (
+            <select className="input" value={p.channel} disabled={useBinary} onChange={(e) => p.set({ channel: e.target.value as typeof p.channel })}>
+              {(["stable", "beta", "dev"] as const).map((c) => (
+                <option key={c} value={c}>
+                  {t(`sim.channel.${c}`)}
+                </option>
+              ))}
+            </select>
+          )}
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted text-[11px]">{t("sim.heading")}</span>
@@ -142,7 +170,9 @@ export function SimDrawer() {
             type="number"
             min={0}
             max={359}
-            value={p.heading}
+            disabled={px4}
+            title={px4 ? t("sim.px4.heading") : undefined}
+            value={px4 ? 0 : p.heading}
             onChange={(e) => p.set({ heading: (((Math.round(Number(e.target.value)) || 0) % 360) + 360) % 360 })}
           />
         </label>
@@ -176,12 +206,13 @@ export function SimDrawer() {
       </div>
 
       {!prebuilt && info && <p className="text-warn text-[11.5px]">{t("sim.noPrebuilt")}</p>}
-      {prebuilt && !p.useBinary && (
-        <p className="text-dim text-[11px] flex gap-1 items-start">
+      {prebuilt && !useBinary && (
+        <p className="text-dim text-[11px] flex gap-1 items-start" data-testid="sim-download-note">
           <Download size={12} className="mt-[1px] shrink-0" />
-          {t("sim.downloadNote")}
+          {px4 ? t("sim.px4.downloadNote", { version: info?.px4Version ?? "" }) : t("sim.downloadNote")}
         </p>
       )}
+      {px4 && info?.host === "windows" && <p className="text-dim text-[11px]">{t("sim.px4.wslNote")}</p>}
 
       {planToFly && (
         <div className="rounded-md border border-primary/50 bg-primary-soft px-2.5 py-1.5 flex items-center gap-2 text-[11.5px]" data-testid="sim-plan">
@@ -216,19 +247,25 @@ export function SimDrawer() {
         </div>
       )}
 
-      <Fold id="advanced" title={t("sim.advanced")} summary={p.useBinary ? t("sim.ownBuild") : p.extra || undefined}>
+      <SimFaults />
+
+      <Fold id="advanced" title={t("sim.advanced")} summary={useBinary ? t("sim.ownBuild") : p.extra || undefined}>
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1">
-            <span className="text-muted text-[11px]">{t("sim.extra")}</span>
-            <input className="input num" placeholder="--rate 400" value={p.extra} onChange={(e) => p.set({ extra: e.target.value })} />
+            <span className="text-muted text-[11px]">
+              {t(px4 ? "sim.px4.extra" : "sim.extra")} {px4 && <HelpTip text={t("sim.px4.extraHint")} />}
+            </span>
+            <input className="input num" placeholder={px4 ? "MPC_XY_VEL_MAX=8" : "--rate 400"} value={p.extra} onChange={(e) => p.set({ extra: e.target.value })} />
           </label>
-          <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={p.useBinary} onChange={(e) => p.set({ useBinary: e.target.checked })} />
-            {t("sim.useBinary")}
-          </label>
-          {p.useBinary && (
+          {ownBuildOk && (
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={p.useBinary} onChange={(e) => p.set({ useBinary: e.target.checked })} />
+              {t("sim.useBinary")}
+            </label>
+          )}
+          {useBinary && (
             <div className="flex gap-1.5">
-              <input className="input flex-1 min-w-0 num" placeholder={t("sim.binaryPlaceholder")} value={p.binary} onChange={(e) => p.set({ binary: e.target.value })} />
+              <input className="input flex-1 min-w-0 num" placeholder={px4 ? "…/build/px4_sitl_default/bin/px4" : t("sim.binaryPlaceholder")} value={p.binary} onChange={(e) => p.set({ binary: e.target.value })} />
               <button
                 className="btn h-7 px-2"
                 onClick={async () => {
@@ -240,7 +277,7 @@ export function SimDrawer() {
               </button>
             </div>
           )}
-          <p className="text-dim text-[11px]">{t("sim.binaryHint")}</p>
+          {ownBuildOk && <p className="text-dim text-[11px]">{t(px4 ? "sim.px4.binaryHint" : "sim.binaryHint")}</p>}
         </div>
       </Fold>
     </div>
@@ -251,7 +288,17 @@ function RunningRow({ r }: { r: SimInstance }) {
   const { t } = useTranslation();
   const [out, setOut] = useState<string[] | null>(null);
   const label = useMemo(() => `${t("sim.vehicleN", { n: r.sysid })} · ${modelName(t, r.model)}`, [r.sysid, r.model, t]);
-  const what = r.alive ? (r.version ? `${t(`sim.channel.${r.channel ?? "stable"}`)} ${r.version}` : r.channel ? t(`sim.channel.${r.channel}`) : t("sim.ownBuild")) : t("sim.exited");
+  const what = !r.alive
+    ? t("sim.exited")
+    : r.autopilot === "px4"
+      ? r.version
+        ? `PX4 ${r.version}`
+        : `PX4 · ${t("sim.ownBuild")}`
+      : r.version
+        ? `${t(`sim.channel.${r.channel ?? "stable"}`)} ${r.version}`
+        : r.channel
+          ? t(`sim.channel.${r.channel}`)
+          : t("sim.ownBuild");
   return (
     <div className="px-2.5 py-1.5">
       <div className="flex items-center gap-1.5">
@@ -264,6 +311,7 @@ function RunningRow({ r }: { r: SimInstance }) {
             {what} · TCP {r.url.split(":").pop()}
           </span>
         </div>
+        <SimFaultsButton r={r} />
         <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" title={t("sim.output")} aria-label={t("sim.output")} onClick={async () => setOut(out ? null : await simCore.output(r.instance).catch(() => []))}>
           <TerminalSquare size={13} />
         </button>

@@ -4,7 +4,7 @@
 import L from "leaflet";
 import i18n from "../i18n";
 import { useApp } from "../lib/store";
-import { setSimHome, simHome, useSimPrefs } from "../lib/sitl";
+import { setSimHome, simHeading, simHome, useSimPrefs } from "../lib/sitl";
 import { destination } from "../lib/geo";
 
 const COLOR = "#f97316";
@@ -28,7 +28,7 @@ export function simLayer(map: L.Map) {
 
   const place = (lat: number, lon: number) => {
     pin.setLatLng([lat, lon]);
-    const hdg = useSimPrefs.getState().heading;
+    const hdg = simHeading();
     // Long enough to read at any zoom: about 60 px.
     const metres = 60 * (40075016 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, map.getZoom() + 8);
     const tip = destination(lat, lon, hdg, metres);

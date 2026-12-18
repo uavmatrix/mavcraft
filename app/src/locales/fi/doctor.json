@@ -1,0 +1,352 @@
+{
+  "intro": "Tarkistaa sarjaportin, UDP-portin tai TCP-osoitteen samalla tavalla kuin yhteys tekisi, ja kertoo, miksi yhteys ei muodostu: puuttuva tai varattu portti, väärä baud-nopeus (kokeilee kaikki), GPS tai vastaanotin lentokontrollerin sijaan, radio, joka ei kuule dronea, kaksi ajoneuvoa samalla tunnuksella, allekirjoitus, palomuuri.",
+  "kinds": {
+    "serial": "Sarja / USB",
+    "udp": "UDP-kuuntelu",
+    "tcp": "TCP",
+    "udpout": "UDP-lähetys"
+  },
+  "anyBaud": "Kokeile kaikkia baud-nopeuksia",
+  "baudHelp": "Valitsemaasi nopeutta kokeillaan ensin.",
+  "udpHelp": "Kuuntelee kuin UDP-yhteys; sulje tämän portin yhteydet ensin.",
+  "tcpHelp": "SITL, MAVProxy, WiFi-sillat (5760, 5762, 23).",
+  "udpoutHelp": "Lähettää sinne sykkeitä ja odottaa vastausta.",
+  "refreshPorts": "Etsi portit uudelleen",
+  "run": "Suorita tarkistukset",
+  "running": "Tarkistetaan…",
+  "seconds_one": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Avataan…",
+    "baud": "Kuunnellaan {{baud}} baudilla…",
+    "sik": "Kysytään radiolta {{baud}} baudilla…",
+    "listen": "Kuunnellaan…",
+    "connect": "Yhdistetään…"
+  },
+  "verdict": {
+    "works": "Toimiva yhteys löytyi",
+    "problem": "Ongelma löytyi",
+    "nothing": "Ei löytynyt mitään",
+    "cancelled": "Pysäytetty"
+  },
+  "verdictHelp": {
+    "works": "Yhdistä toimivilla asetuksilla.",
+    "problem": "Löydetty ongelma ja korjausohje ovat alla.",
+    "nothing": "Tarkistuksia ei voitu suorittaa.",
+    "cancelled": "Tarkistukset pysäytettiin ennen loppua."
+  },
+  "connectWith": "Yhdistä {{url}}",
+  "add": "Lisää",
+  "addHelp": "Lisää tämä yhteys jo yhdistettyjen yhteyksien rinnalle",
+  "added": "Yhteys lisätty",
+  "alreadyOpen": "Yhteys on jo muodostettu",
+  "howToFix": "Korjausohje",
+  "variant": " Laiteohjelmisto: {{variant}}.",
+  "thisComputer": "tämän tietokoneen IP-osoite",
+  "details": "Tiedot",
+  "took": "kesti {{s}} s",
+  "copy": "Kopioi raportti",
+  "copied": "Kopioitu",
+  "device": "Laite",
+  "deviceKind": {
+    "autopilot": "Lentokontrolleri (USB)",
+    "bootloader": "Lentokontrollerin käynnistyslataaja",
+    "stmVcp": "STM32-kortti (INAV, Betaflight tai ArduPilot)",
+    "adapter": "USB-sarjasovitin tai telemetriaradio",
+    "gps": "GPS-vastaanotin",
+    "esp": "ESP32- / ESP8266-kortti",
+    "bluetooth": "Bluetooth-sarjaportti",
+    "other": "Sarjaportti"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Kuultu",
+    "bytes": "Tavut",
+    "frames": "Kehykset",
+    "time": "Aika"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA-GPS",
+    "ubx": "u-blox-GPS",
+    "crsf": "CRSF-vastaanotin",
+    "text": "Teksti",
+    "unknown": "Tavut, joita ei voi tulkita",
+    "silent": "Ei mitään"
+  },
+  "poked": "lähetti sykkeen",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · vioittuneet: {{bad}} · allekirjoitetut: {{signed}}",
+  "heartbeats_one": "{{count}} syke",
+  "heartbeats_other": "{{count}} sykettä",
+  "signed": "allekirjoitettu",
+  "senders": "Lähettäjät",
+  "packets_one": "{{count}} paketti",
+  "packets_other": "{{count}} pakettia",
+  "sik": "SiK-radio",
+  "remoteYes": "dronen radio vastaa",
+  "remoteNo": "dronen radio ei vastaa",
+  "portsHere": "Portit tässä tietokoneessa",
+  "checkThis": "Ei yhdisty? Tarkista tämä yhteys",
+  "checkHelp": "Avaa Link Doctor tälle portille tai osoitteelle",
+  "action": {
+    "signing": "Avaa Allekirjoitus",
+    "groundId": "Avaa MAVLink-järjestelmätunnus",
+    "yourPosition": "Avaa Oma sijainti",
+    "radio": "Avaa Telemetriaradio",
+    "firmware": "Avaa Laiteohjelmisto",
+    "pauseAndTest": "Sulje tämä yhteys ja tarkista"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Ajoneuvo {{sysid}} löytyi: {{name}}",
+      "why": "Se lähettää sykkeitä järjestelmänä {{sysid}}, komponenttina {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} ajoneuvoa tässä yhteydessä (tunnukset {{ids}})",
+      "why": "MavCraft näyttää ne kaikki; valitse yksi ajoneuvovalitsimella."
+    },
+    "isMsp": {
+      "title": "INAV- tai Betaflight-kortti (MSP)",
+      "why": "Se vastaa MSP-protokollalla, ei MAVLinkillä.{{variant}}",
+      "fix": "Yhdistä, kun protokollaksi on asetettu MSP. Yläreunan Yhdistä-painike tekee sen."
+    },
+    "wrongBaud": {
+      "title": "Väärä baud-nopeus: se puhuu nopeudella {{found}}, ei {{asked}}",
+      "why": "Nopeudella {{asked}} tavut eivät ole järkeviä; nopeudella {{found}} ne tulkitaan.",
+      "fix": "Yhdistä nopeudella {{found}} baudia. Yläreunan Yhdistä-painike tekee sen.\nTai muuta lentokontrollerin porttinopeus (SERIALn_BAUD) ja radion sarjanopeus arvoon {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Ajoneuvo allekirjoittaa viestinsä",
+      "why": "{{signed}} allekirjoitettua viestiä saapui. Allekirjoittava ajoneuvo voi jättää allekirjoittamattomat komennot huomiotta, eikä MavCraft allekirjoita (Allekirjoita yhteyteni on pois päältä).",
+      "fix": "Syötä ajoneuvon avain tai salalause kohtaan Yhteydet › Lisäasetukset › Viestien allekirjoitus ja ota käyttöön Allekirjoita yhteyteni.\nTai poista avain ajoneuvosta USB:n kautta."
+    },
+    "signedWrongKey": {
+      "title": "Allekirjoitusavain ei täsmää",
+      "why": "Ajoneuvo allekirjoittaa eri avaimella kuin MavCraft, joten se hylkää MavCraftin lähettämät viestit ja MavCraft hylkää sen viestit.",
+      "fix": "Syötä ajoneuvon avain tai salalause kohtaan Yhteydet › Lisäasetukset › Viestien allekirjoitus."
+    },
+    "signedOk": {
+      "title": "Allekirjoitettu omalla avaimellasi",
+      "why": "{{signed}} allekirjoitettua viestiä täsmää MavCraftin avaimeen."
+    },
+    "unsignedRejected": {
+      "title": "MavCraft hylkää tämän ajoneuvon allekirjoittamattomat viestit",
+      "why": "{{unsigned}} allekirjoittamatonta viestiä saapui, mutta Hyväksy allekirjoittamattomat viestit on pois käytöstä, joten MavCraftin yhteydet hylkäävät ne.",
+      "fix": "Aseta sama avain ajoneuvoon, jotta se allekirjoittaa.\nTai ota käyttöön Hyväksy allekirjoittamattomat viestit kohdassa Yhteydet › Lisäasetukset › Viestien allekirjoitus."
+    },
+    "onlyGcs": {
+      "title": "Täällä on vain maa-asema (tunnus {{ids}}), ei ajoneuvoa",
+      "why": "Ainoat sykkeet tulevat maa-asemalta: toinen sovellus tai MAVProxy välittää omia viestejään, mutta sen takana ei ole ajoneuvoa.",
+      "fix": "Tarkista, että reititin tai välittäjä on yhteydessä ajoneuvoon.\nTarkista, että lentokontrolleri saa virtaa ja sen portti lähettää MAVLinkiä."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, mutta ei ajoneuvon sykettä",
+      "why": "Viestejä saapuu (lähettäjiltä {{senders}}), mutta ajoneuvolta ei tule HEARTBEAT-viestiä, joten MavCraft ei voi lisätä sitä.",
+      "fix": "ArduPilotissa aseta portin protokolla MAVLink2:ksi (SERIALn_PROTOCOL = 2) ja sen virtanopeudet yli 0:n; PX4:ssä tarkista MAV_n_MODE.\nReititin saattaa suodattaa sykkeitä."
+    },
+    "sysidClash": {
+      "title": "Kaksi ajoneuvoa käyttää samaa tunnusta ({{ids}})",
+      "why": "Yhdellä järjestelmätunnuksella tulee viestejä kahdelta lähettäjältä: niiden sekvenssinumerot lomittuvat tai ne ilmoittavat olevansa eri ajoneuvoja. MavCraft sekoittaisi ne yhdeksi.",
+      "fix": "Anna jokaiselle ajoneuvolle oma tunnus: SYSID_THISMAV ArduPilotissa, MAV_SYS_ID PX4:ssä, ja käynnistä ajoneuvo uudelleen."
+    },
+    "sameIdAsGcs": {
+      "title": "Ajoneuvo käyttää MavCraftin tunnusta ({{sysid}})",
+      "why": "MavCraft lähettää myös järjestelmänä {{sysid}}, joten ajoneuvo saattaa pitää MavCraftin viestejä omiinsa ja jättää ne huomiotta.",
+      "fix": "Vaihda maa-aseman MAVLink-järjestelmätunnus kohdassa Yhteydet › Lisäasetukset.\nTai anna ajoneuvolle toinen tunnus."
+    },
+    "otherGcsSameId": {
+      "title": "Toinen maa-asema käyttää MavCraftin tunnusta ({{sysid}})",
+      "why": "Kaksi maa-asemaa samalla tunnuksella sekoittaa ajoneuvon: parametrien ja lentotehtävien siirrot epäonnistuvat.",
+      "fix": "Anna MavCraftille toinen MAVLink-järjestelmätunnus kohdassa Yhteydet › Lisäasetukset, tai vaihda toisen maa-aseman tunnus."
+    },
+    "badCrc": {
+      "title": "{{percent}} % viesteistä saapuu vioittuneina",
+      "why": "Niiden tarkistussummat ovat väärin: heikko radioyhteys, lähes oikea baud-nopeus tai pitkät tai suojaamattomat johdot.",
+      "fix": "Tarkista antennit ja etäisyys.\nKäytä lyhyempää tai suojattua kaapelia.\nKokeile matalampaa baud-nopeutta molemmissa päissä."
+    },
+    "duplicates": {
+      "title": "Jokainen viesti saapuu kahdesti",
+      "why": "Kaksi reittiä tuo tänne saman ajoneuvon, esimerkiksi kaksi välittäjää tai mavlink-router ja MAVProxy yhdessä.",
+      "fix": "Pidä yksi välittäjä lähettämässä tähän porttiin."
+    },
+    "mavlink1": {
+      "title": "Vain MAVLink 1",
+      "why": "Se toimii, mutta allekirjoitus ja uudemmat viestit vaativat MAVLink 2:n.",
+      "fix": "Aseta portin protokolla MAVLink2:ksi (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} tietokonetta lähettää tähän porttiin",
+      "why": "Ne on lueteltu kohdassa Tiedot. Se on kunnossa, jos jokainen on eri ajoneuvo."
+    },
+    "isNmea": {
+      "title": "Tämä on GPS (NMEA nopeudella {{baud}} baudia)",
+      "why": "Se lähettää sijaintilauseita ({{kinds}}), ei MAVLinkiä. Se ei ole lentokontrolleri.",
+      "fix": "Näytä oma sijaintisi kartalla käyttämällä sitä kohdassa Yhteydet › Oma sijainti.\nDronen yhdistämiseen valitse sen oma portti."
+    },
+    "isUbx": {
+      "title": "Tämä on u-blox-GPS",
+      "why": "Se puhuu u-blox-binääriä (UBX), ei MAVLinkiä.",
+      "fix": "Käytä RTK-tukiasemana kohtaa Setup › RTK-korjaukset.\nDronen yhdistämiseen valitse sen oma portti."
+    },
+    "isCrsf": {
+      "title": "Tämä on CRSF-vastaanotin tai ExpressLRS- / Crossfire-moduuli",
+      "why": "Se lähettää CRSF:ää (ohjaimet ja linkin laatu), ei MAVLinkiä.",
+      "fix": "Telemetriaan ExpressLRS:n kautta aseta moduulin linkkitilaksi MAVLink (ELRS 3.5 tai uudempi) ja lentokontrollerin portiksi MAVLink2."
+    },
+    "isText": {
+      "title": "Portti lähettää tekstiä, ei MAVLinkiä",
+      "why": "Se sanoo: “{{sample}}”. Tämä on konsoli, komentorivi, modeemi tai käynnistysviestejä.",
+      "fix": "Valitse lentokontrollerin MAVLink-portti tai aseta tämän portin protokolla MAVLink2:ksi lentokontrollerilla.\nSulje kortin komentorivi (CLI) ensin."
+    },
+    "noProtocol": {
+      "title": "Dataa saapuu, mutta mitään ei tulkita",
+      "why": "Tavut saapuvat, mutta yleisillä baud-nopeuksilla ei ole MAVLinkiä, MSP:tä, GPS:ää eikä CRSF:ää.",
+      "fix": "Tarkista lentokontrollerin porttinopeus (SERIALn_BAUD) ja radion nopeus.\nSignaali saattaa olla käänteinen (SBUS) tai portti käyttää muuta protokollaa."
+    },
+    "silentUsb": {
+      "title": "Kortti on kytketty, mutta se ei lähetä mitään",
+      "why": "USB-portti avautui, mutta MAVLinkiä ei tullut, ei edes sen jälkeen kun MavCraft lähetti sykkeen.",
+      "fix": "Odota, että käynnistys on valmis (enintään 10 s), tai irrota ja kytke uudelleen.\nUSB-portin protokolla ei ehkä ole MAVLink (SERIAL0_PROTOCOL ArduPilotissa).\nJuuri päivitetty kortti saattaa olla vielä käynnistyslataajassa."
+    },
+    "silentUart": {
+      "title": "Porttiin {{port}} ei saavu mitään",
+      "why": "Sovitin toimii, mutta toinen pää ei lähettänyt mitään millään baud-nopeudella.",
+      "fix": "Onko drone virroitettu?\nVaihda johtojen paikat (TX RX:ään, RX TX:ään) ja yhdistä maa.\nAseta lentokontrollerin portti MAVLink2:ksi (SERIALn_PROTOCOL = 2) yleisellä baud-nopeudella."
+    },
+    "silentGps": {
+      "title": "GPS ei lähetä mitään",
+      "why": "Portti avautui, mutta mitään ei tullut millään baud-nopeudella.",
+      "fix": "Tarkista sen virta ja kytkennät; osa GPS-laitteista lähettää vasta asetusten jälkeen."
+    },
+    "silent": {
+      "title": "Porttiin {{port}} ei saavu mitään",
+      "why": "Portti avautui, mutta mitään ei tullut millään baud-nopeudella.",
+      "fix": "Onko laite virroitettu ja kytketty?\nTarkista kytkennät ja toisen pään portin asetukset."
+    },
+    "sikNoRemote": {
+      "title": "Radiosi toimii, mutta se ei kuule dronen radiota",
+      "why": "SiK-radio portissa {{port}} vastaa ({{banner}}, NetID {{netid}}), mutta sen kumppani dronessa ei vastaa.",
+      "fix": "Kytke dronen virta.\nMolemmat radiot tarvitsevat saman NetID:n, taajuuden ja ilmanopeuden: vertaa niitä kohdassa Työkalut › Telemetriaradio.\nTarkista antennit ja siirry lähemmäs."
+    },
+    "sikNoData": {
+      "title": "Radiot kuulevat toisensa, mutta lentokontrolleri ei lähetä mitään",
+      "why": "Molemmat SiK-radiot vastaavat ({{banner}}), joten radioyhteys toimii. Lentokontrollerilta ei tule mitään niiden kautta.",
+      "fix": "Aseta lentokontrollerissa radion portti MAVLink2:ksi (SERIALn_PROTOCOL = 2) radion sarjanopeudella (yleensä 57600).\nTarkista johdot dronen radion ja lentokontrollerin välillä (TX RX:ään)."
+    },
+    "portMissing": {
+      "title": "{{port}} ei ole tässä tietokoneessa",
+      "why": "Se irrotettiin tai sen nimi on nyt toinen.",
+      "fix_windows": "Valitse portti alta.\nJos laitetta ei näy, Windows saattaa tarvita sen ajurin (CP210x, CH340 tai FTDI): katso Laitehallinnasta kohdasta Muut laitteet.\nOsa USB-kaapeleista vain lataa: kokeile toista.",
+      "fix_linux": "Valitse portti alta.\nAja dmesg kytkemisen jälkeen nähdäksesi, mitä järjestelmä löysi.\nUbuntussa paketti brltty voi viedä CH340-sovittimet: poista se.",
+      "fix_macos": "Valitse portti alta.\nCH340-sovittimet tarvitsevat WCH-ajurin vanhemmilla macOS-versioilla.\nOsa USB-kaapeleista vain lataa: kokeile toista."
+    },
+    "noPorts": {
+      "title": "Tässä tietokoneessa ei ole sarjaportteja",
+      "why": "Laitetta ei nähdä lainkaan.",
+      "fix_windows": "Kytke laite uudelleen ja kokeile toista USB-kaapelia (osa vain lataa).\nWindows saattaa tarvita sen ajurin (CP210x, CH340 tai FTDI): katso Laitehallinnasta kohdasta Muut laitteet.",
+      "fix_linux": "Kytke laite uudelleen ja kokeile toista USB-kaapelia (osa vain lataa).\nAja dmesg kytkemisen jälkeen. Ubuntussa paketti brltty voi viedä CH340-sovittimet: poista se.",
+      "fix_macos": "Kytke laite uudelleen ja kokeile toista USB-kaapelia (osa vain lataa).\nCH340-sovittimet tarvitsevat WCH-ajurin vanhemmilla macOS-versioilla."
+    },
+    "portBusy": {
+      "title": "Toinen ohjelma käyttää porttia {{port}}",
+      "why": "Sarjaporttia voi avata vain yksi ohjelma kerrallaan.",
+      "fix_windows": "Sulje Mission Planner, QGroundControl, MAVProxy, sarjapäätelaite tai Arduino IDE tai irrota yhteys niistä ja tarkista uudelleen.",
+      "fix_linux": "Sulje toinen maa-asemaohjelma tai pääte ja tarkista uudelleen. ModemManager voi myös vallata uudet portit muutamaksi sekunniksi.",
+      "fix_macos": "Sulje toinen maa-asemaohjelma tai pääte ja tarkista uudelleen."
+    },
+    "permissionDenied": {
+      "title": "Ei oikeutta avata porttia {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Sulje muut ohjelmat, jotka saattavat pitää porttia, ja tarkista uudelleen.",
+      "fix_linux": "Lisää itsesi dialout-ryhmään: sudo usermod -aG dialout $USER, kirjaudu sitten ulos ja takaisin sisään.",
+      "fix_macos": "Tarkista, ettei toinen käyttäjä tai ohjelma pidä porttia."
+    },
+    "openFailed": {
+      "title": "Avaaminen epäonnistui",
+      "why": "{{detail}}",
+      "fix": "Irrota laite, kytke se takaisin ja tarkista uudelleen."
+    },
+    "readFailed": {
+      "title": "Lukeminen portista {{port}} epäonnistui",
+      "why": "{{detail}}",
+      "fix": "Irrota laite, kytke se takaisin ja tarkista uudelleen."
+    },
+    "inBootloader": {
+      "title": "Kortti on käynnistyslataajassa",
+      "why": "{{product}} on käynnistyslataaja. Se pysyy siinä muutaman sekunnin käynnistyksen jälkeen tai epäonnistuneen päivityksen jälkeen eikä lähetä MAVLinkiä.",
+      "fix": "Odota muutama sekunti ja tarkista uudelleen.\nJos se jää tilaan, asenna laiteohjelmisto kohdassa Työkalut › Laiteohjelmisto."
+    },
+    "deviceGps": {
+      "title": "USB-laite on u-blox-GPS",
+      "why": "Sen USB-tunnisteet kertovat niin."
+    },
+    "deviceEsp": {
+      "title": "USB-laite on ESP32 tai ESP8266",
+      "why": "WiFi-sillat (DroneBridge, ESP-Link) yhdistävät yleensä WiFi:n kautta (UDP tai TCP), eivät tämän portin kautta."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth-sarjaportti",
+      "why": "Bluetooth-laitteen täytyy olla pariliitetty ja päällä."
+    },
+    "udpBusy": {
+      "title": "UDP-portti {{port}} on jo varattu",
+      "why": "Toinen ohjelma kuuntelee sitä: Mission Planner, QGroundControl, MAVProxy tai mavlink-router.",
+      "fix": "Sulje se, tai anna sen välittää toiseen porttiin (esimerkiksi 14551) ja kuunnella siellä."
+    },
+    "udpSilent": {
+      "title": "Porttiin UDP {{port}} ei saavu mitään",
+      "why": "Pakettia ei tullut 4 sekuntiin.",
+      "fix": "Ajoneuvon tai reitittimen täytyy lähettää osoitteeseen {{ip}}, porttiin {{port}}.\nSalli MavCraft palomuurista (Windows kysyy ensimmäisellä kerralla; jos kielsit, salli se Windowsin palomuurissa).\nMolempien täytyy olla samassa verkossa tai VPN:ssä."
+    },
+    "udpNotMavlink": {
+      "title": "Paketteja saapuu, mutta ne eivät ole MAVLinkiä",
+      "why": "Jokin muu lähettää UDP-porttiin {{port}}.",
+      "fix": "Tarkista, mikä lähettää tähän porttiin, tai käytä toista porttia."
+    },
+    "tcpRefused": {
+      "title": "Mikään ei kuuntele osoitteessa {{host}}:{{port}}",
+      "why": "Tietokone vastasi, mutta hylkäsi yhteyden.",
+      "fix": "Käynnistä SITL, MAVProxy tai silta, tai tarkista porttinumero.\nSITL ottaa kullakin portilla kerrallaan yhden maa-aseman."
+    },
+    "tcpTimeout": {
+      "title": "Ei vastausta osoitteesta {{host}}",
+      "why": "Yhteys aikakatkaistiin: väärä osoite, laite on sammutettu tai toisessa verkossa, tai palomuuri estää yhteyden.",
+      "fix": "Tarkista IP-osoite ja että molemmat ovat samassa verkossa."
+    },
+    "tcpFailed": {
+      "title": "Yhdistäminen kohteeseen {{host}}:{{port}} epäonnistui",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} sulki yhteyden",
+      "why": "Se hyväksyi yhteyden ja katkaisi sen heti. Palvelin, joka ottaa vain yhden asiakkaan (kuten SITL), on ehkä jo saanut yhden.",
+      "fix": "Sulje toinen maa-asema tai yhdistä sen seuraavaan porttiin."
+    },
+    "tcpSilent": {
+      "title": "Yhdistetty, mutta mitään ei saavu",
+      "why": "{{host}}:{{port}} ei lähettänyt mitään, ei edes sen jälkeen kun MavCraft lähetti sykkeen.",
+      "fix": "Palvelin ei ehkä ole vielä yhteydessä ajoneuvoon: tarkista sen oma yhteys."
+    },
+    "dnsFailed": {
+      "title": "Kohdetta {{host}} ei löydy",
+      "why": "Nimi ei muutu osoitteeksi.",
+      "fix": "Tarkista kirjoitusasu tai käytä IP-osoitetta."
+    },
+    "udpoutRefused": {
+      "title": "Mikään ei kuuntele osoitteessa {{host}}:{{port}}",
+      "why": "Tietokone siellä ilmoittaa, että UDP-portti on suljettu.",
+      "fix": "Tarkista porttinumero ja että ajoneuvon puoli kuuntelee sitä."
+    },
+    "udpoutSilent": {
+      "title": "Ei vastausta osoitteesta {{host}}:{{port}}",
+      "why": "MavCraft lähetti sykkeitä 4 sekuntia, eikä mitään tullut takaisin.",
+      "fix": "Tarkista osoite ja portti; palomuuri saattaa estää vastaukset."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft on jo avannut tämän",
+      "why": "Yhteys {{link}} käyttää sitä. Tarkistuksen ajaksi tuo yhteys suljetaan ja avataan tarkistuksen jälkeen uudelleen.",
+      "fix": "Disarmaa ensin: ajoneuvo tuon yhteyden takana on tarkistuksen aikana tavoittamattomissa."
+    }
+  }
+}

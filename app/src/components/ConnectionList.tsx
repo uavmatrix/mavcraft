@@ -6,7 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Usb, Video, X } from "lucide-react";
+import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Stethoscope, Usb, Video, X } from "lucide-react";
 import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
@@ -26,6 +26,7 @@ import { firmwareKey } from "../lib/acfly";
 import { openClash } from "./LinkClashPrompt";
 import { useAnchoredMenu } from "./useAnchoredMenu";
 import { modeLabelOf } from "../lib/modeLabel";
+import { openLinkDoctor } from "../lib/linkDoctor";
 
 type Tone = "ok" | "warn" | "bad";
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
@@ -424,6 +425,20 @@ function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: str
               <SatelliteDish size={12} className="text-dim" />
               <span className="flex-1">{t("highLatency.menu")}</span>
               {isHighLatency(url) && <Check size={12} className="text-primary" />}
+            </button>
+          )}
+          {!id && (
+            <button
+              role="menuitem"
+              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
+              title={t("doctor.checkHelp")}
+              onClick={() => {
+                setOpen(false);
+                openLinkDoctor(url);
+              }}
+            >
+              <Stethoscope size={12} className="text-dim" />
+              {t("doctor.checkThis")}
             </button>
           )}
           {removable && (

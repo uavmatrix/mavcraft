@@ -2992,7 +2992,8 @@
     "fw_dfu": "DFU-skrivningen stoppades ({{detail}}). Sätt kortet i DFU-läge igen (håll BOOT medan du sätter i kabeln) och tryck på Installera. Chipets DFU-bootloader kan inte skadas.",
     "bad_param_value": "Värdet godtogs inte",
     "param_not_stored": "Farkosten behöll inte det nya värdet",
-    "vehicle_moved": "Joysticken flyttades till en annan farkost. Dra igen för den"
+    "vehicle_moved": "Joysticken flyttades till en annan farkost. Dra igen för den",
+    "sitl_wsl": "PX4 kräver WSL på Windows. Kör wsl --install i PowerShell som administratör en gång, starta om Windows och försök igen"
   },
   "field": {
     "airspeed": "Lufthastighet",
@@ -3320,7 +3321,8 @@
       "shell": "Shell",
       "vehicle": "Farkost",
       "scripts": "Skript",
-      "applog": "Applogg"
+      "applog": "Applogg",
+      "doctor": "Länkdoktorn"
     },
     "kw": {
       "files": "mavftp ftp filer sd-kort skript lua bläddra ladda upp",
@@ -3333,7 +3335,8 @@
       "shell": "mavlink shell nsh konsol terminal seriell genomgång serial_control gps telem kommandorad",
       "vehicle": "starta om säkerhetsbrytare bootloader gyro baro kort",
       "scripts": "lua skript scripting applets redigerare scr_enable starta om",
-      "applog": "applogg felsökning fel varningar diagnostik felsöka live följ konsol"
+      "applog": "applogg felsökning fel varningar diagnostik felsöka live följ konsol",
+      "doctor": "link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing länkdoktor diagnostisera anslutning problem ansluter inte port upptagen baudhastighet drivrutin heartbeat seriell brandvägg sysid krock signering"
     },
     "palette": {
       "newestLog": "Ladda ner senaste loggen",
@@ -3995,7 +3998,8 @@
       "sbs": "SBS-server",
       "vehicle": "Farkost",
       "demo": "Demotrafik (inte verklig)",
-      "internet": "Internet · {{name}} (fördröjd)"
+      "internet": "Internet · {{name}} (fördröjd)",
+      "ogn": "OGN (segelflygplan)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4043,6 +4047,22 @@
       "banner": "Demotrafik · inte verklig",
       "stoppedArmed": "Demotrafiken stoppad: farkosten armerades",
       "stopShort": "Stoppa"
+    },
+    "ogn": {
+      "title": "Segelflygplan (OGN)",
+      "show": "Visa segelflygplan och paragliders",
+      "help": "FLARM-, FANET- och OGN-spårare från Open Glider Network, via internet. Visas tillsammans med annan trafik; några sekunder försenade.",
+      "radiusHelp": "Runt farkosten, eller kartan när det inte finns någon farkost.",
+      "names": "Registrering och namn",
+      "namesHelp": "Från OGN:s enhetsdatabas. Ägare som valt bort det namnges aldrig, och de som bett att inte spåras visas aldrig.",
+      "noCentre": "Väntar på farkost eller kartposition…",
+      "connecting": "Ansluter till Open Glider Network…",
+      "connected_one": "{{count}} luftfartyg · {{messages}} meddelande",
+      "connected_other": "{{count}} luftfartyg · {{messages}} meddelanden",
+      "error": "Inte ansluten: {{error}} (försöker igen om {{s}} s)",
+      "terms": "ODbL, ägarnas integritet respekteras",
+      "hidden_one": "{{count}} dolt efter ägarens val",
+      "hidden_other": "{{count}} dolda efter ägarnas val"
     }
   },
   "joystick": {

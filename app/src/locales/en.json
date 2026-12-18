@@ -2993,7 +2993,8 @@
     "fw_dfu": "DFU write stopped ({{detail}}). Put the board in DFU mode again (hold BOOT while plugging in) and press Install. The chip's DFU bootloader can't be damaged.",
     "bad_param_value": "Value not accepted",
     "param_not_stored": "The vehicle did not keep the new value",
-    "vehicle_moved": "The joystick moved to another vehicle. Slide again for that one"
+    "vehicle_moved": "The joystick moved to another vehicle. Slide again for that one",
+    "sitl_wsl": "PX4 needs WSL on Windows. Run wsl --install in PowerShell as administrator once, restart Windows and try again"
   },
   "field": {
     "airspeed": "Airspeed",
@@ -3321,7 +3322,8 @@
       "shell": "Shell",
       "vehicle": "Vehicle",
       "scripts": "Scripts",
-      "applog": "App log"
+      "applog": "App log",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp files sd card scripts lua browse upload",
@@ -3334,7 +3336,8 @@
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
       "vehicle": "reboot safety switch bootloader gyro baro board",
       "scripts": "lua scripts scripting applets editor scr_enable restart",
-      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console"
+      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console",
+      "doctor": "link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Download newest log",
@@ -3996,7 +3999,8 @@
       "sbs": "SBS server",
       "vehicle": "Vehicle",
       "demo": "Demo traffic (not real)",
-      "internet": "Internet · {{name}} (delayed)"
+      "internet": "Internet · {{name}} (delayed)",
+      "ogn": "OGN (gliders)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4044,6 +4048,22 @@
       "banner": "Demo traffic · not real",
       "stoppedArmed": "Demo traffic stopped: the vehicle armed",
       "stopShort": "Stop"
+    },
+    "ogn": {
+      "title": "Gliders (OGN)",
+      "show": "Show gliders and paragliders",
+      "help": "FLARM, FANET and OGN trackers from the Open Glider Network, over the internet. Shown with other traffic; a few seconds late.",
+      "radiusHelp": "Around the vehicle, or the map when there is none.",
+      "names": "Registration and names",
+      "namesHelp": "From the OGN device database. Owners who opted out are never named, and those who asked not to be tracked are never shown.",
+      "noCentre": "Waiting for a vehicle or map position…",
+      "connecting": "Connecting to the Open Glider Network…",
+      "connected_one": "{{count}} aircraft · {{messages}} messages",
+      "connected_other": "{{count}} aircraft · {{messages}} messages",
+      "error": "Not connected: {{error}} (retry in {{s}} s)",
+      "terms": "ODbL, owners' privacy respected",
+      "hidden_one": "{{count}} hidden by owner's choice",
+      "hidden_other": "{{count}} hidden by owner's choice"
     }
   },
   "joystick": {

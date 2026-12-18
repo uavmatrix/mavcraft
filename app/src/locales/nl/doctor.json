@@ -1,0 +1,352 @@
+{
+  "intro": "Controleert een seriële poort, UDP-poort of TCP-adres zoals een verbinding dat zou doen, en vertelt waarom er geen verbinding tot stand komt: een ontbrekende of bezette poort, een verkeerde baudrate (alle waarden worden geprobeerd), een GPS of ontvanger in plaats van een vluchtcontroller, een radio die de drone niet hoort, twee voertuigen met één ID, ondertekening, de firewall.",
+  "kinds": {
+    "serial": "Serieel / USB",
+    "udp": "UDP luisteren",
+    "tcp": "TCP",
+    "udpout": "UDP verzenden"
+  },
+  "anyBaud": "Alle baudrates proberen",
+  "baudHelp": "Een snelheid die je kiest, wordt eerst geprobeerd.",
+  "udpHelp": "Luistert zoals een UDP-verbinding; sluit eerst de verbindingen op deze poort.",
+  "tcpHelp": "SITL, MAVProxy, WiFi-bruggen (5760, 5762, 23).",
+  "udpoutHelp": "Stuurt heartbeats daarheen en wacht op een antwoord.",
+  "refreshPorts": "Poorten opnieuw zoeken",
+  "run": "Controles uitvoeren",
+  "running": "Controleren…",
+  "seconds_one": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Openen…",
+    "baud": "Luisteren op {{baud}} baud…",
+    "sik": "De radio vragen op {{baud}} baud…",
+    "listen": "Luisteren…",
+    "connect": "Verbinden…"
+  },
+  "verdict": {
+    "works": "Werkende verbinding gevonden",
+    "problem": "Probleem gevonden",
+    "nothing": "Niets gevonden",
+    "cancelled": "Gestopt"
+  },
+  "verdictHelp": {
+    "works": "Verbind met de instellingen die werkten.",
+    "problem": "Wat er is gevonden en hoe je het oplost, staat hieronder.",
+    "nothing": "Er konden geen controles worden uitgevoerd.",
+    "cancelled": "De controles zijn gestopt voordat ze klaar waren."
+  },
+  "connectWith": "Verbind met {{url}}",
+  "add": "Toevoegen",
+  "addHelp": "Voeg deze verbinding toe naast de verbonden verbindingen",
+  "added": "Verbinding toegevoegd",
+  "alreadyOpen": "Al verbonden",
+  "howToFix": "Oplossen",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "het IP-adres van deze computer",
+  "details": "Details",
+  "took": "duurde {{s}} s",
+  "copy": "Rapport kopiëren",
+  "copied": "Gekopieerd",
+  "device": "Apparaat",
+  "deviceKind": {
+    "autopilot": "Vluchtcontroller (USB)",
+    "bootloader": "Bootloader van vluchtcontroller",
+    "stmVcp": "STM32-bord (INAV, Betaflight of ArduPilot)",
+    "adapter": "USB-seriëel adapter of telemetrieradio",
+    "gps": "GPS-ontvanger",
+    "esp": "ESP32- / ESP8266-bord",
+    "bluetooth": "Bluetooth-seriële poort",
+    "other": "Seriële poort"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Ontvangen",
+    "bytes": "Bytes",
+    "frames": "Frames",
+    "time": "Tijd"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF-ontvanger",
+    "text": "Tekst",
+    "unknown": "Bytes die niet decoderen",
+    "silent": "Niets"
+  },
+  "poked": "heartbeat verzonden",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · beschadigd: {{bad}} · ondertekend: {{signed}}",
+  "heartbeats_one": "{{count}} heartbeat",
+  "heartbeats_other": "{{count}} heartbeats",
+  "signed": "ondertekend",
+  "senders": "Afzenders",
+  "packets_one": "{{count}} pakket",
+  "packets_other": "{{count}} pakketten",
+  "sik": "SiK-radio",
+  "remoteYes": "radio van de drone antwoordt",
+  "remoteNo": "radio van de drone antwoordt niet",
+  "portsHere": "Poorten op deze computer",
+  "checkThis": "Geen verbinding? Controleer deze verbinding",
+  "checkHelp": "Open Linkdokter op deze poort of dit adres",
+  "action": {
+    "signing": "Open Ondertekening",
+    "groundId": "MAVLink-systeem-ID openen",
+    "yourPosition": "Open Jouw positie",
+    "radio": "Open Telemetrieradio",
+    "firmware": "Open Firmware",
+    "pauseAndTest": "Sluit die verbinding en controleer"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Voertuig {{sysid}} gevonden: {{name}}",
+      "why": "Het stuurt heartbeats als systeem {{sysid}}, component {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} voertuigen op deze verbinding (ID's {{ids}})",
+      "why": "MavCraft toont elk ervan; kies er een met de voertuigkiezer."
+    },
+    "isMsp": {
+      "title": "INAV- of Betaflight-bord (MSP)",
+      "why": "Het antwoordt in MSP, niet in MAVLink.{{variant}}",
+      "fix": "Verbind met het protocol op MSP ingesteld. De knop Verbind bovenaan doet dat."
+    },
+    "wrongBaud": {
+      "title": "Verkeerde baudrate: het zendt op {{found}}, niet op {{asked}}",
+      "why": "Op {{asked}} baud zijn de bytes onzin; op {{found}} zijn ze leesbaar.",
+      "fix": "Verbind op {{found}} baud. De knop Verbind bovenaan doet dat.\nOf wijzig de poortsnelheid van de vluchtcontroller (SERIALn_BAUD) en de seriële snelheid van de radio naar {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Het voertuig ondertekent zijn berichten",
+      "why": "Er kwamen {{signed}} ondertekende berichten binnen. Een voertuig dat ondertekent, negeert mogelijk niet-ondertekende opdrachten, en MavCraft ondertekent niet (Mijn verbindingen ondertekenen staat uit).",
+      "fix": "Zet de sleutel of wachtwoordzin van het voertuig onder Verbindingen › Geavanceerd › Berichtondertekening en zet Mijn verbindingen ondertekenen aan.\nOf verwijder de sleutel via USB van het voertuig."
+    },
+    "signedWrongKey": {
+      "title": "Ondertekeningssleutel komt niet overeen",
+      "why": "Het voertuig ondertekent met een andere sleutel dan MavCraft, dus het negeert wat MavCraft stuurt, en MavCraft negeert wat het stuurt.",
+      "fix": "Zet de sleutel of wachtwoordzin van het voertuig onder Verbindingen › Geavanceerd › Berichtondertekening."
+    },
+    "signedOk": {
+      "title": "Ondertekend met jouw sleutel",
+      "why": "{{signed}} ondertekende berichten kloppen met de sleutel van MavCraft."
+    },
+    "unsignedRejected": {
+      "title": "MavCraft negeert de ongetekende berichten van dit voertuig",
+      "why": "Er zijn {{unsigned}} ongetekende berichten binnengekomen, maar Ongetekende berichten accepteren staat uit, dus MavCraft's koppelingen negeren ze.",
+      "fix": "Stel op het voertuig dezelfde sleutel in zodat het ondertekent.\nOf zet Ongetekende berichten accepteren aan onder Verbindingen › Geavanceerd › Berichtondertekening."
+    },
+    "onlyGcs": {
+      "title": "Hier alleen een grondstation (ID {{ids}}), geen voertuig",
+      "why": "De enige heartbeats komen van een grondstation: een andere app of MAVProxy stuurt zijn eigen berichten door, maar er zit geen voertuig achter.",
+      "fix": "Controleer of de router of doorstuurder verbonden is met het voertuig.\nControleer of de vluchtcontroller stroom heeft en of de poort MAVLink verzendt."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, maar geen heartbeat van een voertuig",
+      "why": "Er komen berichten binnen (van {{senders}}), maar geen HEARTBEAT van een voertuig, dus MavCraft kan het niet toevoegen.",
+      "fix": "Stel op ArduPilot het protocol van de poort in op MAVLink2 (SERIALn_PROTOCOL = 2) en de streamsnelheden boven 0; controleer bij PX4 MAV_n_MODE.\nEen router kan heartbeats filteren."
+    },
+    "sysidClash": {
+      "title": "Twee voertuigen gebruiken dezelfde ID ({{ids}})",
+      "why": "Berichten met één systeem-ID komen van twee afzenders: hun volgnummers lopen door elkaar, of ze zeggen dat het verschillende voertuigen zijn. MavCraft zou ze in één samenvoegen.",
+      "fix": "Geef elk voertuig een eigen ID: SYSID_THISMAV bij ArduPilot, MAV_SYS_ID bij PX4, en start het daarna opnieuw op."
+    },
+    "sameIdAsGcs": {
+      "title": "Het voertuig gebruikt de ID van MavCraft ({{sysid}})",
+      "why": "MavCraft zendt ook als systeem {{sysid}}, dus het voertuig kan de berichten van MavCraft voor zijn eigen berichten aanzien en negeren.",
+      "fix": "Wijzig de MAVLink-systeem-ID van het grondstation onder Verbindingen › Geavanceerd.\nOf geef het voertuig een andere ID."
+    },
+    "otherGcsSameId": {
+      "title": "Een ander grondstation gebruikt de ID van MavCraft ({{sysid}})",
+      "why": "Twee grondstations met dezelfde ID verwarren het voertuig: overdracht van parameters en missies mislukt.",
+      "fix": "Geef MavCraft een andere MAVLink-systeem-ID onder Verbindingen › Geavanceerd, of wijzig die van het andere grondstation."
+    },
+    "badCrc": {
+      "title": "{{percent}} % van de berichten komt beschadigd binnen",
+      "why": "De checksums kloppen niet: een zwakke radioverbinding, een baudrate die bijna goed is, of lange of niet-afgeschermde kabels.",
+      "fix": "Controleer de antennes en de afstand.\nGebruik een kortere of afgeschermde kabel.\nProbeer een lagere baudrate aan beide kanten."
+    },
+    "duplicates": {
+      "title": "Elk bericht komt twee keer binnen",
+      "why": "Twee routes brengen hetzelfde voertuig hier, bijvoorbeeld twee doorstuurders, of mavlink-router en MAVProxy samen.",
+      "fix": "Houd één doorstuurder over die naar deze poort zendt."
+    },
+    "mavlink1": {
+      "title": "Alleen MAVLink 1",
+      "why": "Het werkt, maar ondertekening en nieuwere berichten vereisen MAVLink 2.",
+      "fix": "Stel het protocol van de poort in op MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} computers zenden naar deze poort",
+      "why": "Ze staan vermeld onder Details. Dat is prima als elk een ander voertuig is."
+    },
+    "isNmea": {
+      "title": "Dit is een GPS (NMEA op {{baud}} baud)",
+      "why": "Het stuurt positiezinnen ({{kinds}}), geen MAVLink. Het is geen vluchtcontroller.",
+      "fix": "Om je eigen positie op de kaart te tonen, gebruik je het bij Verbindingen › Jouw positie.\nOm een drone te verbinden, kies je de eigen poort."
+    },
+    "isUbx": {
+      "title": "Dit is een u-blox GPS",
+      "why": "Het spreekt u-blox binair (UBX), niet MAVLink.",
+      "fix": "Gebruik als RTK-basisstation Setup › RTK-correcties.\nOm een drone te verbinden, kies de eigen poort ervan."
+    },
+    "isCrsf": {
+      "title": "Dit is een CRSF-ontvanger of ExpressLRS- / Crossfire-module",
+      "why": "Het stuurt CRSF (stuurknuppels en linkkwaliteit), geen MAVLink.",
+      "fix": "Voor telemetrie via ExpressLRS: stel de linkmodus van de module in op MAVLink (ELRS 3.5 of nieuwer) en de poort van de vluchtcontroller op MAVLink2."
+    },
+    "isText": {
+      "title": "De poort stuurt tekst, geen MAVLink",
+      "why": "Er staat: “{{sample}}”. Dat is een console, een opdrachtregel, een modem of opstartberichten.",
+      "fix": "Kies de MAVLink-poort van de vluchtcontroller, of stel het protocol van deze poort in op MAVLink2 op de vluchtcontroller.\nSluit eerst de opdrachtregel (CLI) van een bord."
+    },
+    "noProtocol": {
+      "title": "Er komen gegevens binnen, maar er wordt niets gedecodeerd",
+      "why": "Er komen bytes binnen, maar geen MAVLink, MSP, GPS of CRSF bij een gangbare baudrate.",
+      "fix": "Controleer de poortsnelheid op de vluchtcontroller (SERIALn_BAUD) en op de radio.\nHet signaal kan geïnverteerd zijn (SBUS), of de poort gebruikt een ander protocol."
+    },
+    "silentUsb": {
+      "title": "Het bord is verbonden maar zendt niets",
+      "why": "De USB-poort is geopend, maar er kwam geen MAVLink, zelfs niet nadat MavCraft een heartbeat had gestuurd.",
+      "fix": "Wacht tot het klaar is met opstarten (tot 10 s), of haal de stekker eruit en steek hem weer in.\nHet protocol van de USB-poort is misschien niet MAVLink (SERIAL0_PROTOCOL bij ArduPilot).\nEen bord dat net is geflasht, staat misschien nog in zijn bootloader."
+    },
+    "silentUart": {
+      "title": "Er komt niets binnen op {{port}}",
+      "why": "De adapter werkt, maar het andere uiteinde heeft bij geen enkele baudrate iets gezonden.",
+      "fix": "Is de drone ingeschakeld?\nWissel de draden (TX naar RX, RX naar TX) en verbind de aarde.\nStel de poort van de vluchtcontroller in op MAVLink2 (SERIALn_PROTOCOL = 2) bij een gangbare baudrate."
+    },
+    "silentGps": {
+      "title": "De GPS zendt niets",
+      "why": "De poort is geopend, maar bij geen enkele baudrate kwam er iets binnen.",
+      "fix": "Controleer de voeding en de bedrading; sommige GPS'en zenden pas nadat ze zijn ingesteld."
+    },
+    "silent": {
+      "title": "Er komt niets binnen op {{port}}",
+      "why": "De poort is geopend, maar bij geen enkele baudrate kwam er iets binnen.",
+      "fix": "Is het apparaat ingeschakeld en aangesloten?\nControleer de bedrading en de poortinstellingen van het andere uiteinde."
+    },
+    "sikNoRemote": {
+      "title": "Je radio werkt, maar hoort de radio van de drone niet",
+      "why": "De SiK-radio op {{port}} antwoordt ({{banner}}, NetID {{netid}}), maar de partner op de drone niet.",
+      "fix": "Schakel de drone in.\nBeide radio's hebben hetzelfde NetID, dezelfde frequentie en luchtsnelheid nodig: vergelijk ze bij Hulpmiddelen › Telemetrieradio.\nControleer de antennes en ga dichterbij staan."
+    },
+    "sikNoData": {
+      "title": "De radio's horen elkaar, maar de vluchtcontroller zendt niets",
+      "why": "Beide SiK-radio's antwoorden ({{banner}}), dus de radioverbinding werkt. Er komt niets van de vluchtcontroller via hen.",
+      "fix": "Stel op de vluchtcontroller de poort van de radio in op MAVLink2 (SERIALn_PROTOCOL = 2) bij de seriële snelheid van de radio (meestal 57600).\nControleer de draden tussen de radio van de drone en de vluchtcontroller (TX naar RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} is niet op deze computer",
+      "why": "Hij is eruit gehaald, of heeft nu een andere naam.",
+      "fix_windows": "Kies hieronder een poort.\nAls het apparaat niet wordt getoond, heeft Windows misschien het stuurprogramma nodig (CP210x, CH340 of FTDI): kijk in Apparaatbeheer onder Overige apparaten.\nSommige USB-kabels laden alleen op: probeer een andere.",
+      "fix_linux": "Kies hieronder een poort.\nVoer dmesg uit na het aansluiten om te zien wat het systeem heeft gevonden.\nOp Ubuntu kan het pakket brltty CH340-adapters claimen: verwijder het.",
+      "fix_macos": "Kies hieronder een poort.\nCH340-adapters hebben op oudere macOS-versies het WCH-stuurprogramma nodig.\nSommige USB-kabels laden alleen op: probeer een andere."
+    },
+    "noPorts": {
+      "title": "Geen seriële poorten op deze computer",
+      "why": "Het apparaat wordt helemaal niet gezien.",
+      "fix_windows": "Steek het opnieuw in en probeer een andere USB-kabel (sommige laden alleen op).\nWindows heeft misschien het stuurprogramma nodig (CP210x, CH340 of FTDI): kijk in Apparaatbeheer onder Overige apparaten.",
+      "fix_linux": "Steek het opnieuw in en probeer een andere USB-kabel (sommige laden alleen op).\nVoer dmesg uit na het aansluiten. Op Ubuntu kan het pakket brltty CH340-adapters claimen: verwijder het.",
+      "fix_macos": "Steek het opnieuw in en probeer een andere USB-kabel (sommige laden alleen op).\nCH340-adapters hebben op oudere macOS-versies het WCH-stuurprogramma nodig."
+    },
+    "portBusy": {
+      "title": "{{port}} wordt gebruikt door een ander programma",
+      "why": "Er kan maar één programma tegelijk een seriële poort openen.",
+      "fix_windows": "Sluit Mission Planner, QGroundControl, MAVProxy, een seriële terminal of de Arduino IDE, of koppel het daar los, en controleer daarna opnieuw.",
+      "fix_linux": "Sluit het andere grondstation of de andere terminal en controleer daarna opnieuw. ModemManager kan nieuwe poorten ook enkele seconden claimen.",
+      "fix_macos": "Sluit het andere grondstation of de andere terminal en controleer daarna opnieuw."
+    },
+    "permissionDenied": {
+      "title": "Geen toestemming om {{port}} te openen",
+      "why": "{{detail}}",
+      "fix_windows": "Sluit andere programma's die hem mogelijk vasthouden en controleer daarna opnieuw.",
+      "fix_linux": "Voeg jezelf toe aan de groep dialout: sudo usermod -aG dialout $USER, log daarna uit en weer in.",
+      "fix_macos": "Controleer of geen andere gebruiker of ander programma de poort vasthoudt."
+    },
+    "openFailed": {
+      "title": "Kon hem niet openen",
+      "why": "{{detail}}",
+      "fix": "Haal het apparaat eruit, steek het weer in en controleer opnieuw."
+    },
+    "readFailed": {
+      "title": "Lezen van {{port}} mislukt",
+      "why": "{{detail}}",
+      "fix": "Haal het apparaat eruit, steek het weer in en controleer opnieuw."
+    },
+    "inBootloader": {
+      "title": "Het bord staat in zijn bootloader",
+      "why": "{{product}} is de bootloader. Hij blijft enkele seconden na het opstarten staan, of na een mislukte flash, en zendt geen MAVLink.",
+      "fix": "Wacht enkele seconden en controleer opnieuw.\nBlijft hij daar staan, installeer dan firmware bij Hulpmiddelen › Firmware."
+    },
+    "deviceGps": {
+      "title": "Het USB-apparaat is een u-blox GPS",
+      "why": "De USB-id's zeggen dat."
+    },
+    "deviceEsp": {
+      "title": "Het USB-apparaat is een ESP32 of ESP8266",
+      "why": "WiFi-bruggen (DroneBridge, ESP-Link) verbinden meestal via WiFi (UDP of TCP), niet via deze poort."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth-seriële poort",
+      "why": "Het Bluetooth-apparaat moet gekoppeld en ingeschakeld zijn."
+    },
+    "udpBusy": {
+      "title": "UDP-poort {{port}} is al in gebruik",
+      "why": "Een ander programma luistert erop: Mission Planner, QGroundControl, MAVProxy of mavlink-router.",
+      "fix": "Sluit dat programma, of laat het doorsturen naar een andere poort (bijvoorbeeld 14551) en luister daar."
+    },
+    "udpSilent": {
+      "title": "Er komt niets binnen op UDP-poort {{port}}",
+      "why": "Er is 4 seconden lang geen pakket gekomen.",
+      "fix": "Het voertuig of de router moet naar {{ip}}, poort {{port}} zenden.\nLaat MavCraft door de firewall (Windows vraagt dat de eerste keer; als je nee zei, sta het toe in Windows Defender Firewall).\nBeide moeten op hetzelfde netwerk of VPN zitten."
+    },
+    "udpNotMavlink": {
+      "title": "Er komen pakketten binnen, maar het is geen MAVLink",
+      "why": "Iets anders zendt naar UDP-poort {{port}}.",
+      "fix": "Controleer wat naar deze poort zendt, of gebruik een andere."
+    },
+    "tcpRefused": {
+      "title": "Niemand luistert op {{host}}:{{port}}",
+      "why": "De computer daar antwoordt, maar weigert de verbinding.",
+      "fix": "Start SITL, MAVProxy of de brug, of controleer het poortnummer.\nSITL accepteert per poort één grondstation tegelijk."
+    },
+    "tcpTimeout": {
+      "title": "Geen antwoord van {{host}}",
+      "why": "De verbinding is verlopen: een verkeerd adres, het apparaat is uit of op een ander netwerk, of een firewall blokkeert het.",
+      "fix": "Controleer het IP-adres en of beide op hetzelfde netwerk zitten."
+    },
+    "tcpFailed": {
+      "title": "Kon niet verbinden met {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} heeft de verbinding gesloten",
+      "why": "Het nam de verbinding aan en hing meteen weer op. Een server die één client accepteert (zoals SITL), heeft er misschien al één.",
+      "fix": "Sluit het andere grondstation, of verbind met de volgende poort ervan."
+    },
+    "tcpSilent": {
+      "title": "Verbonden, maar er komt niets binnen",
+      "why": "{{host}}:{{port}} heeft niets gestuurd, zelfs niet nadat MavCraft een heartbeat had gestuurd.",
+      "fix": "De server is misschien nog niet verbonden met het voertuig: controleer de eigen verbinding."
+    },
+    "dnsFailed": {
+      "title": "Kan {{host}} niet vinden",
+      "why": "De naam wordt niet omgezet naar een adres.",
+      "fix": "Controleer de spelling, of gebruik het IP-adres."
+    },
+    "udpoutRefused": {
+      "title": "Niemand luistert op {{host}}:{{port}}",
+      "why": "De computer daar meldt dat de UDP-poort gesloten is.",
+      "fix": "Controleer het poortnummer en of de kant van het voertuig daarop luistert."
+    },
+    "udpoutSilent": {
+      "title": "Geen antwoord van {{host}}:{{port}}",
+      "why": "MavCraft heeft 4 seconden heartbeats verstuurd en er kwam niets terug.",
+      "fix": "Controleer het adres en de poort; een firewall kan de antwoorden blokkeren."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft heeft deze poort al open",
+      "why": "De verbinding {{link}} gebruikt hem. Om te controleren wordt die verbinding tijdens de controle gesloten en daarna weer geopend.",
+      "fix": "Ontwapen eerst: het voertuig op die verbinding is tijdens de controle niet bereikbaar."
+    }
+  }
+}

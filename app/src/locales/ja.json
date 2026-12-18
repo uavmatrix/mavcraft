@@ -2976,7 +2976,8 @@
     "fw_dfu": "DFU 書き込みが停止しました（{{detail}}）。ボードを再度 DFU モードにし（接続時に BOOT を押したまま）、インストールを押してください。チップの DFU ブートローダーが壊れることはありません。",
     "bad_param_value": "値が受け付けられませんでした",
     "param_not_stored": "機体は新しい値を保持しませんでした",
-    "vehicle_moved": "ジョイスティックが別の機体に移りました。その機体用にもう一度スライドしてください"
+    "vehicle_moved": "ジョイスティックが別の機体に移りました。その機体用にもう一度スライドしてください",
+    "sitl_wsl": "WindowsではPX4にWSLが必要です。管理者としてPowerShellで wsl --install を一度実行し、Windowsを再起動してから、もう一度お試しください"
   },
   "field": {
     "airspeed": "対気速度",
@@ -3304,7 +3305,8 @@
       "shell": "シェル",
       "vehicle": "機体",
       "scripts": "スクリプト",
-      "applog": "アプリログ"
+      "applog": "アプリログ",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp ファイル sd カード スクリプト lua 参照 アップロード files sd card scripts browse upload",
@@ -3317,7 +3319,8 @@
       "shell": "mavlink シェル nsh コンソール ターミナル シリアル パススルー serial_control gps telem コマンドライン shell terminal passthrough",
       "vehicle": "再起動 安全スイッチ ブートローダー ジャイロ 気圧 ボード reboot safety switch bootloader gyro baro board",
       "scripts": "lua スクリプト scripting アプレット エディター scr_enable 再起動 scripts applets editor restart",
-      "applog": "アプリログ デバッグ エラー 警告 診断 トラブルシューティング ライブ tail コンソール"
+      "applog": "アプリログ デバッグ エラー 警告 診断 トラブルシューティング ライブ tail コンソール",
+      "doctor": "link doctor 診断 接続 問題 つながらない ポート使用中 ボーレート ドライバー ハートビート シリアル UDP TCP ファイアウォール sysid 衝突 署名"
     },
     "palette": {
       "newestLog": "最新のログをダウンロード",
@@ -3977,7 +3980,8 @@
       "sbs": "SBS サーバー",
       "vehicle": "機体",
       "demo": "デモの交通情報 (実在しません)",
-      "internet": "インターネット · {{name}} (遅延あり)"
+      "internet": "インターネット · {{name}} (遅延あり)",
+      "ogn": "OGN（グライダー）"
     },
     "tip": {
       "icao": "ICAO",
@@ -4025,6 +4029,20 @@
       "banner": "デモの交通情報 · 実在しません",
       "stoppedArmed": "デモの交通情報を停止しました: 機体がアームされました",
       "stopShort": "停止"
+    },
+    "ogn": {
+      "title": "グライダー（OGN）",
+      "show": "グライダーとパラグライダーを表示",
+      "help": "Open Glider Network の FLARM、FANET、OGN トラッカーをインターネット経由で表示します。他の航空機と一緒に表示し、数秒遅れます。",
+      "radiusHelp": "機体の周辺。機体がなければ地図の周辺。",
+      "names": "登録記号と名称",
+      "namesHelp": "OGN 機器データベースより。非公開を選んだ所有者の名称は表示せず、追跡拒否の機体は表示しません。",
+      "noCentre": "機体または地図の位置を待っています…",
+      "connecting": "Open Glider Network に接続中…",
+      "connected_other": "{{count}} 機 · {{messages}} 件のメッセージ",
+      "error": "未接続: {{error}}（{{s}} 秒後に再試行）",
+      "terms": "ODbL、所有者のプライバシーを尊重",
+      "hidden_other": "所有者の選択により {{count}} 機を非表示"
     }
   },
   "joystick": {

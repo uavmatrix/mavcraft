@@ -2,11 +2,11 @@
   "vehicleName": "Sim {{n}}",
   "planFailed": "Plan simülatöre yüklenemedi",
   "button": "Simülatör",
-  "buttonHelp": "ArduPilot SITL'i başlatın: bu bilgisayarda simüle edilmiş bir araçı uçuran gerçek otopilot",
+  "buttonHelp": "Simülatör başlat: bu bilgisayarda simüle edilmiş bir aracı uçuran gerçek ArduPilot veya PX4 otopilotu",
   "badge_one": "SİM",
   "badge_other": "SİM · {{count}}",
-  "badgeHelp": "Simüle edilmiş araçlar (ArduPilot SITL) çalışıyor. Simülatörü açmak için tıklayın.",
-  "intro": "Bu bilgisayarda, simüle edilmiş bir hava aracı ile gerçek ArduPilot kodunu çalıştırır. Önce bir görev planlayın ve burada uçurun.",
+  "badgeHelp": "Simüle edilmiş araçlar (ArduPilot veya PX4 SITL) çalışıyor. Simülatörü açmak için tıklayın.",
+  "intro": "Bu bilgisayarda, simüle edilmiş bir hava aracı ile gerçek ArduPilot veya PX4 kodunu çalıştırır. Önce burada bir görev planlayın ve uçurun.",
   "home": "Başlangıç",
   "homeHint": "Haritadaki turuncu iğneyi sürükleyin ya da haritaya sağ tıklayıp › Burada simüle et seçin",
   "homeFrom": {
@@ -77,7 +77,7 @@
   "autolandOff": "Planda bir iniş dizisi var ve simülatörde RTL_AUTOLAND 0: ArduPlane 1, 2 ya da 3 olana kadar silahlanmaz (Parametreler ya da simülatör bağlıyken Plan › İniş)",
   "autolandFailed": "Planda bir iniş dizisi var, ancak RTL_AUTOLAND ayarlanamadı ({{error}}): ArduPlane 1, 2 ya da 3 olana kadar silahlanmaz",
   "readyToFly": "{{name}} hazır: GPS konumu ve plan var. Görevi başlatın.",
-  "flyPlanHint": "Bu planın başlangıcında bir ArduPilot simülatörü başlatın ve planı ona yükleyin",
+  "flyPlanHint": "Bu planın başlangıç noktasında bir simülatör (Simülatör'de seçilen otopilot) başlatın ve planı ona yükleyin",
   "planNote_one": "Plan ({{count}} öğe), araç hazır olduğunda yüklenir.",
   "planNote_other": "Plan ({{count}} öğe), araç hazır olduğunda yüklenir.",
   "planUploaded_one": "Plan simülatöre yüklendi ({{count}} öğe)",
@@ -114,6 +114,24 @@
     "sailboat": "Yelkenli",
     "balancebot": "Denge robotu",
     "vectored": "BlueROV2 (vektörlü)",
-    "vectored_6dof": "Vektörlü 6DOF"
+    "vectored_6dof": "Vektörlü 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Uçak",
+    "px4-vtol": "Standart VTOL",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Otopilot",
+  "stageUnpack": "Simülatör açılıyor",
+  "stageWsl": "WSL kontrol ediliyor",
+  "px4": {
+    "noClass": "PX4 simülatöründe bu türde bir araç yok",
+    "heading": "PX4 simülatörü her zaman kuzeye bakarak başlar",
+    "extra": "PX4 parametreleri",
+    "extraHint": "Her başlatmada ayarlanan NAME=VALUE çiftleri, örneğin MPC_XY_VEL_MAX=8",
+    "binaryHint": "Kendiniz derlediğiniz bir PX4: PX4-Autopilot içinde make px4_sitl_default komutunu çalıştırın ve build/px4_sitl_default/bin/px4 dosyasını seçin.",
+    "downloadNote": "PX4 {{version}} sürümünü yerleşik simülatörüyle bir kez indirir (yaklaşık 3 MB), sonra çevrimdışı çalışır.",
+    "wslNote": "Windows'ta PX4, WSL (Windows Subsystem for Linux) içinde çalışır. Henüz kurulu değilse, yönetici olarak PowerShell'de bir kez wsl --install çalıştırın ve Windows'u yeniden başlatın.",
+    "landingRelaxed": "PX4, inişi olmayan bir uçak görevini reddeder: simülatörde bu kural artık kapalı (MIS_TKO_LAND_REQ = 0). Gerçek bir uçağın planında iniş olmalıdır."
   }
 }

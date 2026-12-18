@@ -3027,7 +3027,8 @@
     "fw_dfu": "כתיבת DFU נעצרה ({{detail}}). הכנס שוב את הלוח למצב DFU (החזק BOOT בזמן החיבור) ולחץ התקן. ה-bootloader של DFU בשבב לא יכול להינזק.",
     "bad_param_value": "הערך לא התקבל",
     "param_not_stored": "כלי הטיס לא שמר את הערך החדש",
-    "vehicle_moved": "הג׳ויסטיק עבר לכלי טיס אחר. החלק שוב עבורו"
+    "vehicle_moved": "הג׳ויסטיק עבר לכלי טיס אחר. החלק שוב עבורו",
+    "sitl_wsl": "PX4 דורש WSL ב-Windows. הריצו פעם אחת wsl --install ב-PowerShell כמנהל, הפעילו מחדש את Windows ונסו שוב"
   },
   "field": {
     "airspeed": "מהירות אוויר",
@@ -3355,7 +3356,8 @@
       "shell": "מעטפת",
       "vehicle": "כלי טיס",
       "scripts": "סקריפטים",
-      "applog": "יומן אפליקציה"
+      "applog": "יומן אפליקציה",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp קבצים כרטיס sd סקריפטים lua עיון העלאה",
@@ -3368,7 +3370,8 @@
       "shell": "mavlink מעטפת nsh קונסולה טרמינל serial passthrough serial_control gps telem שורת פקודה",
       "vehicle": "הפעלה מחדש מתג בטיחות bootloader גירוסקופ ברומטר לוח",
       "scripts": "lua סקריפטים scripting applets עורך scr_enable הפעלה מחדש",
-      "applog": "יומן אפליקציה דיבוג שגיאות אזהרות אבחון פתרון תקלות לייב זנב קונסולה"
+      "applog": "יומן אפליקציה דיבוג שגיאות אזהרות אבחון פתרון תקלות לייב זנב קונסולה",
+      "doctor": "link doctor אבחון אבחן diagnose חיבור connection בעיה problem לא מתחבר not connecting יציאה port תפוס busy קצב baud rate דרייבר driver heartbeat טורי serial udp tcp חומת אש firewall sysid התנגשות clash חתימה signing"
     },
     "palette": {
       "newestLog": "הורד את היומן החדש ביותר",
@@ -4037,7 +4040,8 @@
       "sbs": "שרת SBS",
       "vehicle": "כלי טיס",
       "demo": "תנועת הדגמה (לא אמיתית)",
-      "internet": "אינטרנט · {{name}} (מעוכב)"
+      "internet": "אינטרנט · {{name}} (מעוכב)",
+      "ogn": "OGN (מטוסי מפרש)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4085,6 +4089,24 @@
       "banner": "תנועת הדגמה · לא אמיתית",
       "stoppedArmed": "תנועת ההדגמה נעצרה: כלי הטיס חומש",
       "stopShort": "עצור"
+    },
+    "ogn": {
+      "title": "מטוסי מפרש (OGN)",
+      "show": "הצג מטוסי מפרש ומצנחי רחיפה",
+      "help": "משדרי FLARM, FANET ו-OGN מ-Open Glider Network, דרך האינטרנט. מוצגים יחד עם שאר התנועה; מאחרים בכמה שניות.",
+      "radiusHelp": "סביב הרחפן, או סביב המפה אם אין רחפן.",
+      "names": "סימון ושמות",
+      "namesHelp": "מתוך מסד הנתונים של מכשירי OGN. בעלים שבחרו שלא להיחשף לעולם לא יוצגו בשמם, ומי שביקש שלא לעקוב אחריו לא יוצג כלל.",
+      "noCentre": "ממתין לרחפן או למיקום במפה…",
+      "connecting": "מתחבר ל-Open Glider Network…",
+      "connected_one": "{{count}} כלי טיס · {{messages}} הודעות",
+      "connected_two": "{{count}} כלי טיס · {{messages}} הודעות",
+      "connected_other": "{{count}} כלי טיס · {{messages}} הודעות",
+      "error": "לא מחובר: {{error}} (ניסיון חוזר בעוד {{s}} שנ׳)",
+      "terms": "ODbL, פרטיות הבעלים נשמרת",
+      "hidden_one": "{{count}} מוסתר לבקשת הבעלים",
+      "hidden_two": "{{count}} מוסתרים לבקשת הבעלים",
+      "hidden_other": "{{count}} מוסתרים לבקשת הבעלים"
     }
   },
   "joystick": {

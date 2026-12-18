@@ -2992,7 +2992,8 @@
     "fw_dfu": "DFU-skrivningen stoppede ({{detail}}). Sæt controlleren i DFU-tilstand igen (hold BOOT nede, mens du sætter stikket i), og tryk på Installer. Chipens DFU-bootloader kan ikke ødelægges.",
     "bad_param_value": "Værdien blev ikke accepteret",
     "param_not_stored": "Fartøjet beholdt ikke den nye værdi",
-    "vehicle_moved": "Joysticken flyttede til et andet fartøj. Skub igen for det"
+    "vehicle_moved": "Joysticken flyttede til et andet fartøj. Skub igen for det",
+    "sitl_wsl": "PX4 kræver WSL på Windows. Kør wsl --install i PowerShell som administrator én gang, genstart Windows, og prøv igen"
   },
   "field": {
     "airspeed": "Lufthastighed",
@@ -3320,7 +3321,8 @@
       "shell": "Shell",
       "vehicle": "Fartøj",
       "scripts": "Scripts",
-      "applog": "App-log"
+      "applog": "App-log",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp filer sd-kort scripts lua gennemse upload",
@@ -3333,7 +3335,8 @@
       "shell": "mavlink shell nsh konsol terminal seriel passthrough serial_control gps telem kommandolinje",
       "vehicle": "genstart sikkerhedskontakt bootloader gyro baro controller",
       "scripts": "lua scripts scripting applets editor scr_enable genstart",
-      "applog": "app-log fejlfinding fejl advarsler diagnose fejlsøgning live tail konsol"
+      "applog": "app-log fejlfinding fejl advarsler diagnose fejlsøgning live tail konsol",
+      "doctor": "link doctor diagnose forbindelsesproblem forbinder ikke port optaget baudrate driver heartbeat seriel udp tcp firewall sysid konflikt signering link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Hent nyeste log",
@@ -3995,7 +3998,8 @@
       "sbs": "SBS-server",
       "vehicle": "Køretøj",
       "demo": "Demotrafik (ikke rigtig)",
-      "internet": "Internet · {{name}} (forsinket)"
+      "internet": "Internet · {{name}} (forsinket)",
+      "ogn": "OGN (svæveflyvere)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4043,6 +4047,22 @@
       "banner": "Demotrafik · ikke rigtig",
       "stoppedArmed": "Demotrafik stoppet: køretøjet blev armeret",
       "stopShort": "Stop"
+    },
+    "ogn": {
+      "title": "Svævefly (OGN)",
+      "show": "Vis svæveflyvere og paragliders",
+      "help": "FLARM-, FANET- og OGN-trackere fra Open Glider Network, via internettet. Vises sammen med anden trafik; et par sekunder forsinket.",
+      "radiusHelp": "Omkring køretøjet, eller kortet når der ikke er et.",
+      "names": "Registrering og navne",
+      "namesHelp": "Fra OGN's enhedsdatabase. Ejere, der har fravalgt, bliver aldrig navngivet, og dem, der har bedt om ikke at blive sporet, vises aldrig.",
+      "noCentre": "Venter på et køretøj eller en kortposition…",
+      "connecting": "Opretter forbindelse til Open Glider Network…",
+      "connected_one": "{{count}} luftfartøj · {{messages}} beskeder",
+      "connected_other": "{{count}} luftfartøjer · {{messages}} beskeder",
+      "error": "Ikke forbundet: {{error}} (prøver igen om {{s}} s)",
+      "terms": "ODbL, ejernes privatliv respekteres",
+      "hidden_one": "{{count}} skjult efter ejerens valg",
+      "hidden_other": "{{count}} skjulte efter ejernes valg"
     }
   },
   "joystick": {

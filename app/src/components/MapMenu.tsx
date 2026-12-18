@@ -4,8 +4,11 @@
 // ring. Commands go to the selected vehicles (or the active one); anything that
 // moves an armed vehicle opens the per-vehicle preview with its slide.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { openBrief } from "../lib/weatherData";
+import { WeatherBriefCard } from "./WeatherBrief";
 import { useTranslation } from "react-i18next";
 import {
+  CloudSun,
   FlaskConical,
   Camera,
   ClipboardCopy,
@@ -89,6 +92,7 @@ export function MapOverlays() {
       {menu && (menu.wp !== undefined ? <WaypointMenu key={`wp-${menu.x}-${menu.y}`} {...menu} wp={menu.wp} /> : <MapMenu key={`${menu.x}-${menu.y}`} {...menu} />)}
       {coords && <CoordsDialog key={coords.kind} kind={coords.kind} lat={coords.lat} lon={coords.lon} />}
       {poiAt && <PoiDialog lat={poiAt.lat} lon={poiAt.lon} />}
+      <WeatherBriefCard />
       {orbitAt && <OrbitCard key={`${orbitAt.lat}-${orbitAt.lon}`} {...orbitAt} />}
     </>
   );
@@ -251,6 +255,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
           </Group>
         )}
         {video && <Item icon={<MapPinned size={13} />} label={t("video.locate.remove")} onClick={cmd(() => set({ videoSpot: null }))} />}
+        <Item icon={<CloudSun size={13} />} label={t("weather.here")} hint={t("weather.hereHint")} onClick={cmd(() => openBrief(lat, lon))} />
         <Item icon={<Ruler size={13} />} label={t("mapMenu.measure")} hint={t("mapMenu.measureHint")} onClick={cmd(() => set({ measureFrom: [lat, lon] }))} />
         <Item icon={<ClipboardCopy size={13} />} label={t("mapMenu.copy")} chevron open={sub === "copy"} onClick={() => toggle("copy")} />
         {sub === "copy" && (

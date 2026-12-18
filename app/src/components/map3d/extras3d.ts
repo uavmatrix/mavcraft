@@ -27,7 +27,7 @@ import { useFormation } from "../../lib/formation";
 import { destination, distBearing } from "../../lib/mapTools";
 import { loiterCentre, useLoiterDraft } from "../../lib/loiterRadius";
 import { hasData, sectorLevel, useProximity } from "../../lib/proximity";
-import { simHome, useSimPrefs } from "../../lib/sitl";
+import { simHeading, simHome } from "../../lib/sitl";
 import { isStale } from "../../lib/staleness";
 import { live, useApp } from "../../lib/store";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf } from "../../lib/wind";
@@ -321,7 +321,7 @@ export function extras3d(scene: Scene3D) {
     // Simulator home pin while the Simulator drawer is open (set it from the map menu's "Simulate here").
     if (useApp.getState().drawer === "sim") {
       const h = simHome();
-      const end = destination(h.lat, h.lon, 40, useSimPrefs.getState().heading);
+      const end = destination(h.lat, h.lon, 40, simHeading());
       out.push({ k: "sim-pin", icon: SIM_PIN, at: [h.lat, h.lon], size: 26, label: i18n.t("sim.pin"), offset: [16, -18] });
       out.push({ k: "sim-hdg", line: [[h.lat, h.lon], end], color: "#f97316", width: 2.5 });
     }

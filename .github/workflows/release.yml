@@ -68,6 +68,8 @@ env:
 
 jobs:
   prepare:
+    # px4-sitl-* releases hold the Simulator's PX4 archives (px4-sitl.yml), not the app.
+    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'px4-sitl-')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}

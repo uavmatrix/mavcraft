@@ -3062,7 +3062,8 @@
     "fw_dfu": "Zápis DFU zastaven ({{detail}}). Desku znovu přepněte do režimu DFU (podržte BOOT při připojování) a stiskněte Instalovat. Bootloader DFU v čipu nelze poškodit.",
     "bad_param_value": "Hodnota nebyla přijata",
     "param_not_stored": "Vozidlo si novou hodnotu neuchovalo",
-    "vehicle_moved": "Joystick přešel na jiné vozidlo. Pro něj posuňte znovu"
+    "vehicle_moved": "Joystick přešel na jiné vozidlo. Pro něj posuňte znovu",
+    "sitl_wsl": "PX4 na Windows potřebuje WSL. Jednou spusťte v PowerShellu jako správce příkaz wsl --install, restartujte Windows a zkuste to znovu"
   },
   "field": {
     "airspeed": "Vzdušná rychlost",
@@ -3390,7 +3391,8 @@
       "shell": "Shell",
       "vehicle": "Vozidlo",
       "scripts": "Skripty",
-      "applog": "Log aplikace"
+      "applog": "Log aplikace",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp files soubory sd karta sd card skripty scripts lua procházet browse nahrát upload",
@@ -3403,7 +3405,8 @@
       "shell": "mavlink shell nsh konzole console terminál terminal sériový průchod serial passthrough serial_control gps telem příkazová řádka command line",
       "vehicle": "restart reboot bezpečnostní spínač safety switch bootloader gyro baro deska board",
       "scripts": "lua skripty scripts scripting applety applets editor scr_enable restart",
-      "applog": "log aplikace app log ladění debug chyby errors varování warnings diagnostika diagnostics řešení potíží troubleshoot živě live tail konzole console"
+      "applog": "log aplikace app log ladění debug chyby errors varování warnings diagnostika diagnostics řešení potíží troubleshoot živě live tail konzole console",
+      "doctor": "link doctor diagnostika připojení problém nepřipojuje port obsazen přenosová rychlost baud ovladač heartbeat sériový udp tcp firewall sysid kolize podepisování link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Stáhnout nejnovější log",
@@ -4079,7 +4082,8 @@
       "sbs": "Server SBS",
       "vehicle": "Vozidlo",
       "demo": "Ukázkový provoz (není skutečný)",
-      "internet": "Internet · {{name}} (zpožděno)"
+      "internet": "Internet · {{name}} (zpožděno)",
+      "ogn": "OGN (kluzáky)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4127,6 +4131,26 @@
       "banner": "Ukázkový provoz · není skutečný",
       "stoppedArmed": "Ukázkový provoz zastaven: vozidlo bylo zbrojeno",
       "stopShort": "Zastavit"
+    },
+    "ogn": {
+      "title": "Kluzáky (OGN)",
+      "show": "Zobrazit kluzáky a paraglidy",
+      "help": "Sledovače FLARM, FANET a OGN z Open Glider Network přes internet. Zobrazeny spolu s ostatním provozem; několik sekund zpoždění.",
+      "radiusHelp": "Kolem vozidla, nebo kolem mapy, pokud vozidlo není.",
+      "names": "Registrace a jména",
+      "namesHelp": "Z databáze zařízení OGN. Vlastníci, kteří se odhlásili, nejsou nikdy jmenováni a ti, kdo nechtěli být sledováni, se nikdy nezobrazí.",
+      "noCentre": "Čekání na vozidlo nebo pozici na mapě…",
+      "connecting": "Připojování k Open Glider Network…",
+      "connected_one": "{{count}} letadlo · {{messages}} zpráv",
+      "connected_few": "{{count}} letadla · {{messages}} zpráv",
+      "connected_many": "{{count}} letadla · {{messages}} zpráv",
+      "connected_other": "{{count}} letadel · {{messages}} zpráv",
+      "error": "Nepřipojeno: {{error}} (opakování za {{s}} s)",
+      "terms": "ODbL, soukromí vlastníků respektováno",
+      "hidden_one": "{{count}} skryté podle volby vlastníka",
+      "hidden_few": "{{count}} skrytá podle volby vlastníka",
+      "hidden_many": "{{count}} skrytá podle volby vlastníka",
+      "hidden_other": "{{count}} skrytých podle volby vlastníka"
     }
   },
   "joystick": {

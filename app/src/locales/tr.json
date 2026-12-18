@@ -2993,7 +2993,8 @@
     "fw_dfu": "DFU yazma durdu ({{detail}}). Kartı yeniden DFU moduna alın (takarken BOOT'u basılı tutun) ve Kur'a basın. Çipin DFU önyükleyicisi zarar göremez.",
     "bad_param_value": "Değer kabul edilmedi",
     "param_not_stored": "Araç yeni değeri tutmadı",
-    "vehicle_moved": "Joystick başka bir araca geçti. Onun için yeniden kaydırın"
+    "vehicle_moved": "Joystick başka bir araca geçti. Onun için yeniden kaydırın",
+    "sitl_wsl": "PX4, Windows'ta WSL gerektirir. Yönetici olarak PowerShell'de bir kez wsl --install çalıştırın, Windows'u yeniden başlatın ve tekrar deneyin"
   },
   "field": {
     "airspeed": "Hava hızı",
@@ -3321,7 +3322,8 @@
       "shell": "Kabuk",
       "vehicle": "Araç",
       "scripts": "Betikler",
-      "applog": "Uygulama günlüğü"
+      "applog": "Uygulama günlüğü",
+      "doctor": "Bağlantı Doktoru"
     },
     "kw": {
       "files": "mavftp ftp dosyalar sd kart betikler lua gözat yükle",
@@ -3334,7 +3336,8 @@
       "shell": "mavlink kabuk shell nsh konsol terminal seri port aktarım passthrough serial_control gps telem komut satırı",
       "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart",
       "scripts": "lua scripts scripting applets editor scr_enable restart betik uygulama düzenleyici yeniden başlat",
-      "applog": "app log uygulama günlüğü hata ayıklama hatalar uyarılar tanılama sorun giderme canlı takip konsol"
+      "applog": "app log uygulama günlüğü hata ayıklama hatalar uyarılar tanılama sorun giderme canlı takip konsol",
+      "doctor": "bağlantı doktoru teşhis bağlantı sorunu bağlanmıyor port meşgul baud hızı sürücü heartbeat seri udp tcp güvenlik duvarı sysid çakışma imzalama link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "En yeni günlüğü indir",
@@ -3996,7 +3999,8 @@
       "sbs": "SBS sunucusu",
       "vehicle": "Araç",
       "demo": "Demo trafiği (gerçek değil)",
-      "internet": "İnternet · {{name}} (gecikmeli)"
+      "internet": "İnternet · {{name}} (gecikmeli)",
+      "ogn": "OGN (planörler)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4044,6 +4048,22 @@
       "banner": "Demo trafiği · gerçek değil",
       "stoppedArmed": "Demo trafiği durduruldu: araç kilidi açıldı",
       "stopShort": "Durdur"
+    },
+    "ogn": {
+      "title": "Planörler (OGN)",
+      "show": "Planörleri ve yamaç paraşütlerini göster",
+      "help": "Open Glider Network'ten internet üzerinden FLARM, FANET ve OGN izleyicileri. Diğer trafikle birlikte gösterilir; birkaç saniye gecikmeli.",
+      "radiusHelp": "Araç çevresinde; araç yoksa haritada.",
+      "names": "Tescil ve adlar",
+      "namesHelp": "OGN cihaz veri tabanından. Gizli kalmayı seçen sahipler hiçbir zaman adlandırılmaz; izlenmek istemediğini bildirenler hiç gösterilmez.",
+      "noCentre": "Bir araç veya harita konumu bekleniyor…",
+      "connecting": "Open Glider Network'e bağlanılıyor…",
+      "connected_one": "{{count}} hava aracı · {{messages}} mesaj",
+      "connected_other": "{{count}} hava aracı · {{messages}} mesaj",
+      "error": "Bağlı değil: {{error}} ({{s}} s içinde yeniden denenecek)",
+      "terms": "ODbL, sahiplerin gizliliğine saygı",
+      "hidden_one": "{{count}} kayıt sahibinin tercihiyle gizli",
+      "hidden_other": "{{count}} kayıt sahibinin tercihiyle gizli"
     }
   },
   "joystick": {

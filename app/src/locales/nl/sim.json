@@ -2,11 +2,11 @@
   "vehicleName": "Sim {{n}}",
   "planFailed": "Het plan kon niet naar de simulator worden geüpload",
   "button": "Simulator",
-  "buttonHelp": "Start ArduPilot SITL: de echte autopilot die een gesimuleerd voertuig op deze computer bestuurt",
+  "buttonHelp": "Start een simulator: de echte ArduPilot- of PX4-autopiloot die een gesimuleerd voertuig op deze computer vliegt",
   "badge_one": "SIM",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "Gesimuleerde voertuigen (ArduPilot SITL) draaien. Klik om de Simulator te openen.",
-  "intro": "Draait de echte ArduPilot-code op deze computer met een gesimuleerd toestel. Plan eerst een missie en vlieg hem hier.",
+  "badgeHelp": "Gesimuleerde voertuigen (ArduPilot of PX4 SITL) draaien. Klik om de Simulator te openen.",
+  "intro": "Draait de echte ArduPilot- of PX4-code op deze computer met een gesimuleerde airframe. Plan eerst een missie en vlieg die hier.",
   "home": "Start",
   "homeHint": "Sleep de oranje pin op de kaart, of klik rechts op de kaart › Hier simuleren",
   "homeFrom": {
@@ -77,7 +77,7 @@
   "autolandOff": "Het plan heeft een landingsvolgorde en RTL_AUTOLAND staat op 0 in de simulator: ArduPlane arm niet tot het 1, 2 of 3 is (Params, of Plan › Landing met de simulator verbonden)",
   "autolandFailed": "Het plan heeft een landingsvolgorde, maar RTL_AUTOLAND kon niet worden ingesteld ({{error}}): ArduPlane arm niet tot het 1, 2 of 3 is",
   "readyToFly": "{{name}} is klaar: het heeft een GPS-positie en het plan. Start de missie.",
-  "flyPlanHint": "Start een ArduPilot-simulator op de thuispositie van dit plan en upload het plan erheen",
+  "flyPlanHint": "Start een simulator (de autopiloot die in de Simulator is gekozen) op de thuispositie van dit plan en upload het plan ernaar",
   "planNote_one": "Het plan ({{count}} item) wordt geüpload zodra het voertuig klaar is.",
   "planNote_other": "Het plan ({{count}} items) wordt geüpload zodra het voertuig klaar is.",
   "planUploaded_one": "Plan naar de simulator geüpload ({{count}} item)",
@@ -114,6 +114,24 @@
     "sailboat": "Zeilboot",
     "balancebot": "Balansrobot",
     "vectored": "BlueROV2 (vectored)",
-    "vectored_6dof": "Vectored 6DOF"
+    "vectored_6dof": "Vectored 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Vliegtuig",
+    "px4-vtol": "Standaard VTOL",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Autopiloot",
+  "stageUnpack": "Simulator uitpakken",
+  "stageWsl": "WSL controleren",
+  "px4": {
+    "noClass": "De PX4-simulator heeft geen voertuig van dit type",
+    "heading": "De PX4-simulator start altijd met de neus naar het noorden",
+    "extra": "PX4-parameters",
+    "extraHint": "NAME=VALUE-paren, bij elke start ingesteld, bijvoorbeeld MPC_XY_VEL_MAX=8",
+    "binaryHint": "Een PX4 die je zelf hebt gebouwd: voer make px4_sitl_default uit in PX4-Autopilot en kies build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Downloadt PX4 {{version}} met de ingebouwde simulator één keer (ongeveer 3 MB) en werkt daarna offline.",
+    "wslNote": "Op Windows draait PX4 in WSL (Windows Subsystem for Linux). Als het nog niet is geïnstalleerd, voer dan één keer wsl --install uit in PowerShell als beheerder en herstart Windows.",
+    "landingRelaxed": "PX4 weigert de missie van een vliegtuig zonder landing: op de simulator staat die regel nu uit (MIS_TKO_LAND_REQ = 0). Een echt toestel heeft een landing in het plan nodig."
   }
 }

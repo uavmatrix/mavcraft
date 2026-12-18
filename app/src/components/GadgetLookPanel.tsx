@@ -109,11 +109,37 @@ export function useAnchoredPos(anchor: React.RefObject<HTMLElement | null>, pane
   return pos;
 }
 
+/**
+ * Close a portal popover on a press anywhere outside it (captured, so gadgets
+ * that stop propagation still count). Presses inside `keep` (e.g. the gadget's
+ * own settings button, which toggles it) and inside a field picker opened from
+ * the popover don't close it. A focused field in it is blurred first, so edits
+ * that save on blur are kept.
+ */
+export function useCloseOutside(panel: React.RefObject<HTMLElement | null>, onClose: () => void, keep?: React.RefObject<HTMLElement | null>) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const t = e.target;
+      if (!(t instanceof Node) || panel.current?.contains(t) || keep?.current?.contains(t)) return;
+      if (t instanceof Element && t.closest("[data-field-picker]")) return;
+      // Blur a focused field first, so a value that saves on blur isn't lost.
+      const f = document.activeElement;
+      if (f instanceof HTMLElement && panel.current?.contains(f)) f.blur();
+      close.current();
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    return () => window.removeEventListener("pointerdown", onDown, true);
+  }, [panel, keep]);
+}
+
 export function GadgetLookPanel({ g, anchor, onClose }: { g: GadgetCfg; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
   const { t } = useTranslation();
   const panel = useRef<HTMLDivElement>(null);
   const [applied, setApplied] = useState(false);
   const pos = useAnchoredPos(anchor, panel, [g.x, g.y, g.w, g.h, g.kind]);
+  useCloseOutside(panel, onClose);
   const look = g.look ?? {};
 
   const save = (p: Partial<GadgetLook>) => {

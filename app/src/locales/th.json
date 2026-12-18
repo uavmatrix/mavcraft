@@ -2976,7 +2976,8 @@
     "fw_dfu": "การเขียน DFU หยุดลง ({{detail}}) ใส่บอร์ดในโหมด DFU อีกครั้ง (กด BOOT ค้างขณะเสียบ) แล้วกดติดตั้ง ตัวบูตโหลดเดอร์ DFU ของชิปไม่สามารถเสียหายได้",
     "bad_param_value": "ค่าไม่ได้รับการยอมรับ",
     "param_not_stored": "ยานพาหนะไม่ได้เก็บค่าใหม่",
-    "vehicle_moved": "จอยสติ๊กย้ายไปยานอื่นแล้ว เลื่อนอีกครั้งสำหรับลำนั้น"
+    "vehicle_moved": "จอยสติ๊กย้ายไปยานอื่นแล้ว เลื่อนอีกครั้งสำหรับลำนั้น",
+    "sitl_wsl": "PX4 ต้องใช้ WSL บน Windows รัน wsl --install ใน PowerShell ในฐานะผู้ดูแลระบบหนึ่งครั้ง รีสตาร์ต Windows แล้วลองอีกครั้ง"
   },
   "field": {
     "airspeed": "ความเร็วลม",
@@ -3304,7 +3305,8 @@
       "shell": "เชลล์",
       "vehicle": "อากาศยาน",
       "scripts": "สคริปต์",
-      "applog": "บันทึกแอป"
+      "applog": "บันทึกแอป",
+      "doctor": "หมอลิงก์ (Link Doctor)"
     },
     "kw": {
       "files": "mavftp ftp ไฟล์ การ์ด sd สคริปต์ lua เรียกดู อัปโหลด",
@@ -3317,7 +3319,8 @@
       "shell": "mavlink shell nsh คอนโซล เทอร์มินัล serial passthrough serial_control gps telem บรรทัดคำสั่ง",
       "vehicle": "รีบูต สวิตช์ความปลอดภัย บูตโหลดเดอร์ ไจโร baro บอร์ด",
       "scripts": "สคริปต์ lua scripting applets ตัวแก้ไข scr_enable รีสตาร์ต",
-      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console บันทึก ดีบัก ข้อผิดพลาด คำเตือน แก้ปัญหา"
+      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console บันทึก ดีบัก ข้อผิดพลาด คำเตือน แก้ปัญหา",
+      "doctor": "link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing หมอลิงก์ วินิจฉัย การเชื่อมต่อ ปัญหา เชื่อมต่อไม่ได้ พอร์ต ถูกใช้งาน อัตราบอด ไดรเวอร์ heartbeat อนุกรม ไฟร์วอลล์ ยาน ชน การลงนาม"
     },
     "palette": {
       "newestLog": "ดาวน์โหลดบันทึกล่าสุด",
@@ -3977,7 +3980,8 @@
       "sbs": "เซิร์ฟเวอร์ SBS",
       "vehicle": "อากาศยาน",
       "demo": "การจราจรจำลอง (ไม่ใช่ของจริง)",
-      "internet": "อินเทอร์เน็ต · {{name}} (ล่าช้า)"
+      "internet": "อินเทอร์เน็ต · {{name}} (ล่าช้า)",
+      "ogn": "OGN (เครื่องร่อน)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4025,6 +4029,20 @@
       "banner": "การจราจรจำลอง · ไม่ใช่ของจริง",
       "stoppedArmed": "หยุดการจราจรจำลองแล้ว: อากาศยานอาร์ม",
       "stopShort": "หยุด"
+    },
+    "ogn": {
+      "title": "เครื่องร่อน (OGN)",
+      "show": "แสดงเครื่องร่อนและร่มร่อน",
+      "help": "ตัวติดตาม FLARM, FANET และ OGN จาก Open Glider Network ผ่านอินเทอร์เน็ต แสดงรวมกับการจราจรอื่น ล่าช้าไม่กี่วินาที",
+      "radiusHelp": "รอบยาน หรือรอบแผนที่เมื่อไม่มียาน",
+      "names": "ทะเบียนและชื่อ",
+      "namesHelp": "จากฐานข้อมูลอุปกรณ์ของ OGN เจ้าของที่เลือกไม่เปิดเผยจะไม่ถูกระบุชื่อ และผู้ที่ขอไม่ให้ติดตามจะไม่ถูกแสดง",
+      "noCentre": "กำลังรอตำแหน่งยานหรือแผนที่…",
+      "connecting": "กำลังเชื่อมต่อ Open Glider Network…",
+      "connected_other": "{{count}} อากาศยาน · {{messages}} ข้อความ",
+      "error": "ไม่ได้เชื่อมต่อ: {{error}} (ลองใหม่ใน {{s}} วินาที)",
+      "terms": "ODbL เคารพความเป็นส่วนตัวของเจ้าของ",
+      "hidden_other": "{{count}} ซ่อนตามการเลือกของเจ้าของ"
     }
   },
   "joystick": {

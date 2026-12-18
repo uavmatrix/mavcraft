@@ -12,7 +12,7 @@ import type { ElevationProvider, MapType, TokenId } from "./maps";
 import { findSilence, mustPopUp } from "./silence";
 import { keepInSlim, SLIM } from "./slimToasts";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
-import type { AdsbSource, FlightMode, MissionItem, NetStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
+import type { AdsbSource, FlightMode, MissionItem, NetStatus, OgnStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 import { DEFAULT_LABEL_FIELDS, type LabelChoice, type LabelShow } from "./vehicleLabel";
 import { DEFAULT_TELE_FIELDS } from "./teleStrip";
@@ -276,6 +276,12 @@ export interface Settings {
   adsbPort: number;
   /** Internet source: radius around the vehicle (or the map centre), km. */
   adsbRadiusKm: number;
+  /** Gliders, paragliders and other FLARM/OGN/FANET traffic from the Open Glider Network, besides any ADS-B source. */
+  ognOn: boolean;
+  /** Radius around the vehicle (or the map centre), km. */
+  ognRadiusKm: number;
+  /** Registrations and competition numbers, where the owner allows it. */
+  ognNames: boolean;
   /** Proximity warning volume, m (horizontal and vertical). */
   adsbWarnDist: number;
   adsbWarnAlt: number;
@@ -448,6 +454,9 @@ export const DEFAULT_SETTINGS: Settings = {
   adsbHost: "127.0.0.1",
   adsbPort: 30003,
   adsbRadiusKm: 50,
+  ognOn: false,
+  ognRadiusKm: 60,
+  ognNames: true,
   adsbWarnDist: 1000,
   adsbWarnAlt: 150,
   adsbAdvDist: 3000,
@@ -545,7 +554,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight" | "weather";
 
 /** A direct link camera by its drone and number (0-based), and the local URL it played on. */
 export interface LinkCam {
@@ -773,6 +782,8 @@ export interface AppStore {
   sbs: SbsStatus | null;
   /** The internet traffic source. */
   net: NetStatus | null;
+  /** The Open Glider Network feed. */
+  ogn: OgnStatus | null;
   trafficCount: number;
   trafficThreat: TrafficTarget | null;
   /** The aircraft picked on the map (ICAO) and its latest data, for the details panel. */
@@ -882,6 +893,7 @@ export const useApp = create<AppStore>((set, get) => ({
   settings: loadSettings(),
   sbs: null,
   net: null,
+  ogn: null,
   trafficCount: 0,
   trafficThreat: null,
   trafficSel: null,
