@@ -2993,7 +2993,8 @@
     "fw_dfu": "DFU write stopped ({{detail}}). Put the board in DFU mode again (hold BOOT while plugging in) and press Install. The chip's DFU bootloader can't be damaged.",
     "bad_param_value": "Value not accepted",
     "param_not_stored": "The vehicle did not keep the new value",
-    "vehicle_moved": "The joystick moved to another vehicle. Slide again for that one"
+    "vehicle_moved": "The joystick moved to another vehicle. Slide again for that one",
+    "sitl_wsl": "PX4 needs WSL on Windows. Run wsl --install in PowerShell as administrator once, restart Windows and try again"
   },
   "field": {
     "airspeed": "Airspeed",

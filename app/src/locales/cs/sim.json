@@ -2,13 +2,13 @@
   "vehicleName": "Simulace {{n}}",
   "planFailed": "Plán nebylo možné nahrát do simulátoru",
   "button": "Simulátor",
-  "buttonHelp": "Spustit ArduPilot SITL: skutečný autopilot řídící simulovaný dron na tomto počítači",
+  "buttonHelp": "Spustit simulátor: skutečný autopilot ArduPilot nebo PX4 řídící simulovaný dron na tomto počítači",
   "badge_one": "SIM",
   "badge_few": "SIM · {{count}}",
   "badge_many": "SIM · {{count}}",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "Běží simulované drony (ArduPilot SITL). Kliknutím otevřete Simulátor.",
-  "intro": "Spouští skutečný kód ArduPilotu na tomto počítači s simulovaným rámem. Nejprve naplánujte misi a proveďte ji zde.",
+  "badgeHelp": "Běží simulované drony (ArduPilot nebo PX4 SITL). Kliknutím otevřete Simulátor.",
+  "intro": "Spouští skutečný kód ArduPilotu nebo PX4 na tomto počítači se simulovaným rámem. Nejprve naplánujte misi a proveďte ji zde.",
   "home": "Domov",
   "homeHint": "Přetáhněte oranžový špendlík na mapě, nebo klikněte pravým tlačítkem na mapu › Simulovat zde",
   "homeFrom": {
@@ -83,7 +83,7 @@
   "autolandOff": "Plán má posloupnost přistání a na simulátoru je RTL_AUTOLAND 0: ArduPlane se nezapne, dokud nebude 1, 2 nebo 3 (Params, nebo Plan › Landing se simulátorem připojeným)",
   "autolandFailed": "Plán má posloupnost přistání, ale RTL_AUTOLAND nebylo možné nastavit ({{error}}): ArduPlane se nezapne, dokud nebude 1, 2 nebo 3",
   "readyToFly": "{{name}} je připraven: má pozici GPS a plán. Spusťte misi.",
-  "flyPlanHint": "Spustit simulátor ArduPilotu na domově tohoto plánu a nahrát do něj plán",
+  "flyPlanHint": "Spustit simulátor (autopilot vybraný v Simulátoru) na domově tohoto plánu a nahrát do něj plán",
   "planNote_one": "Plán ({{count}} položka) se nahraje, jakmile bude dron připraven.",
   "planNote_few": "Plán ({{count}} položky) se nahraje, jakmile bude dron připraven.",
   "planNote_many": "Plán ({{count}} položek) se nahraje, jakmile bude dron připraven.",
@@ -124,6 +124,24 @@
     "sailboat": "Plachetnice",
     "balancebot": "Balanční robot",
     "vectored": "BlueROV2 (vectored)",
-    "vectored_6dof": "Vectored 6DOF"
+    "vectored_6dof": "Vectored 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Letadlo",
+    "px4-vtol": "Standardní VTOL",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Autopilot",
+  "stageUnpack": "Rozbalování simulátoru",
+  "stageWsl": "Kontrola WSL",
+  "px4": {
+    "noClass": "Simulátor PX4 nemá dron tohoto druhu",
+    "heading": "Simulátor PX4 vždy začíná otočen na sever",
+    "extra": "Parametry PX4",
+    "extraHint": "Dvojice NAME=VALUE, nastavené při každém spuštění, například MPC_XY_VEL_MAX=8",
+    "binaryHint": "PX4, které jste sestavili sami: v PX4-Autopilot spusťte make px4_sitl_default a vyberte build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Jednorázově stáhne PX4 {{version}} s vestavěným simulátorem (asi 3 MB), pak funguje offline.",
+    "wslNote": "Na Windows běží PX4 ve WSL (Windows Subsystem for Linux). Pokud ještě není nainstalováno, spusťte jednou jako správce v PowerShellu příkaz wsl --install a restartujte Windows.",
+    "landingRelaxed": "PX4 odmítá misi letounu bez přistání: v simulátoru je toto pravidlo nyní vypnuto (MIS_TKO_LAND_REQ = 0). Skutečný letoun potřebuje přistání v plánu."
   }
 }

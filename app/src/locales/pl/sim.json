@@ -2,13 +2,13 @@
   "vehicleName": "Symulator {{n}}",
   "planFailed": "Nie udało się wysłać planu do symulatora",
   "button": "Symulator",
-  "buttonHelp": "Uruchom ArduPilot SITL: prawdziwy autopilot lecący symulowanym pojazdem na tym komputerze",
+  "buttonHelp": "Uruchom symulator: prawdziwy autopilot ArduPilot lub PX4 sterujący symulowanym pojazdem na tym komputerze",
   "badge_one": "SIM",
   "badge_few": "SIM · {{count}}",
   "badge_many": "SIM · {{count}}",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "Pojazdy symulowane (ArduPilot SITL) działają. Kliknij, aby otworzyć Symulator.",
-  "intro": "Uruchamia prawdziwy kod ArduPilot na tym komputerze z symulowaną ramą. Najpierw zaplanuj misję i poleć nią tutaj.",
+  "badgeHelp": "Symulowane pojazdy (ArduPilot lub PX4 SITL) działają. Kliknij, aby otworzyć Symulator.",
+  "intro": "Uruchamia prawdziwy kod ArduPilot lub PX4 na tym komputerze z symulowanym płatowcem. Zaplanuj misję i najpierw ją tutaj polecąc.",
   "home": "Punkt startu",
   "homeHint": "Przeciągnij pomarańczową pinezkę na mapie albo kliknij prawym mapę › Symuluj tutaj",
   "homeFrom": {
@@ -83,7 +83,7 @@
   "autolandOff": "Plan ma sekwencję lądowania, a RTL_AUTOLAND jest 0 w symulatorze: ArduPlane nie uzbroi się, dopóki nie będzie 1, 2 lub 3 (Parametry albo Plan › Lądowanie przy połączonym symulatorze)",
   "autolandFailed": "Plan ma sekwencję lądowania, ale nie udało się ustawić RTL_AUTOLAND ({{error}}): ArduPlane nie uzbroi się, dopóki nie będzie 1, 2 lub 3",
   "readyToFly": "{{name}} jest gotowy: ma pozycję GPS i plan. Rozpocznij misję.",
-  "flyPlanHint": "Uruchom symulator ArduPilot w punkcie startu tego planu i wyślij do niego plan",
+  "flyPlanHint": "Uruchom symulator (autopilot wybrany w Symulatorze) w punkcie startu tego planu i wyślij do niego plan",
   "planNote_one": "Plan ({{count}} element) zostanie wysłany, gdy pojazd będzie gotowy.",
   "planNote_few": "Plan ({{count}} elementy) zostanie wysłany, gdy pojazd będzie gotowy.",
   "planNote_many": "Plan ({{count}} elementów) zostanie wysłany, gdy pojazd będzie gotowy.",
@@ -124,6 +124,24 @@
     "sailboat": "Żaglówka",
     "balancebot": "Robot balansujący",
     "vectored": "BlueROV2 (wektorowy)",
-    "vectored_6dof": "Wektorowy 6DOF"
+    "vectored_6dof": "Wektorowy 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Samolot",
+    "px4-vtol": "Standardowy VTOL",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Autopilot",
+  "stageUnpack": "Rozpakowywanie symulatora",
+  "stageWsl": "Sprawdzanie WSL",
+  "px4": {
+    "noClass": "Symulator PX4 nie ma pojazdu tego typu",
+    "heading": "Symulator PX4 zawsze startuje zwrócony na północ",
+    "extra": "Parametry PX4",
+    "extraHint": "Pary NAME=VALUE, ustawiane przy każdym uruchomieniu, np. MPC_XY_VEL_MAX=8",
+    "binaryHint": "PX4 zbudowany samodzielnie: uruchom make px4_sitl_default w PX4-Autopilot i wybierz build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Pobiera PX4 {{version}} z wbudowanym symulatorem jednorazowo (około 3 MB), potem działa offline.",
+    "wslNote": "W systemie Windows PX4 działa w WSL (Windows Subsystem for Linux). Jeśli nie jest jeszcze zainstalowany, uruchom raz wsl --install w PowerShell jako administrator i zrestartuj Windows.",
+    "landingRelaxed": "PX4 odrzuca misję samolotu bez lądowania: w symulatorze ta reguła jest teraz wyłączona (MIS_TKO_LAND_REQ = 0). Prawdziwy samolot potrzebuje lądowania w planie."
   }
 }

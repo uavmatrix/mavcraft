@@ -2976,7 +2976,8 @@
     "fw_dfu": "Ghi DFU đã dừng ({{detail}}). Đưa bo mạch vào chế độ DFU lần nữa (giữ BOOT khi cắm) và nhấn Cài đặt. Bootloader DFU của chip không thể bị hỏng.",
     "bad_param_value": "Giá trị không được chấp nhận",
     "param_not_stored": "Phương tiện không giữ lại giá trị mới",
-    "vehicle_moved": "Joystick đã chuyển sang phương tiện khác. Trượt lại cho phương tiện đó"
+    "vehicle_moved": "Joystick đã chuyển sang phương tiện khác. Trượt lại cho phương tiện đó",
+    "sitl_wsl": "PX4 cần WSL trên Windows. Chạy wsl --install trong PowerShell với quyền quản trị viên một lần, khởi động lại Windows rồi thử lại"
   },
   "field": {
     "airspeed": "Tốc độ không khí",

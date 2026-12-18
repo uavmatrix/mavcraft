@@ -399,9 +399,16 @@ impl Metadata {
         (out, params)
     }
 
-    /// One `{n[:.d][unit]}` placeholder (1-based argument index).
+    /// One `{n[:.d][unit]}` placeholder (1-based argument index), also
+    /// with the unit right after the index (`{1m}`, as PX4's mission checks
+    /// write it).
     fn format_arg(&self, spec: &str, def: &EventDef, args: &[ArgValue]) -> String {
-        let (idx, fmt) = spec.split_once(':').unwrap_or((spec, ""));
+        let (idx, fmt) = spec.split_once(':').unwrap_or_else(|| {
+            let d = spec
+                .find(|c: char| !c.is_ascii_digit())
+                .unwrap_or(spec.len());
+            spec.split_at(d)
+        });
         let Some(n) = idx.trim().parse::<usize>().ok().filter(|&n| n >= 1) else {
             return format!("{{{spec}}}");
         };
@@ -961,7 +968,9 @@ mod tests {
               "300": {"name": "wind", "message": "Wind speed above limit ({1:.1m/s}), \\{really\\}",
                 "arguments": [{"name": "arg0", "type": "float"}]},
               "301": {"name": "failsafe", "type": "append_health_and_arming_messages", "message": "Failsafe activated: {2}",
-                "arguments": [{"name": "arg0", "type": "uint32_t"}, {"name": "arg1", "type": "failsafe_action_t"}]}
+                "arguments": [{"name": "arg0", "type": "uint32_t"}, {"name": "arg1", "type": "failsafe_action_t"}]},
+              "302": {"name": "first_wp_far", "message": "First waypoint far away from Home: {1m} Correct mission loaded?",
+                "arguments": [{"name": "arg0", "type": "float"}]}
             }}
           }
         }
@@ -990,6 +999,12 @@ mod tests {
         // Enum argument, by its description.
         let d = ev(&m, 301, &args(&[&196608u32.to_le_bytes(), &[3]]));
         assert_eq!(d.text, "Failsafe activated: Return");
+        // The unit right after the index.
+        let d = ev(&m, 302, &1234.5f32.to_le_bytes());
+        assert_eq!(
+            d.text,
+            "First waypoint far away from Home: 1234.5 m Correct mission loaded?"
+        );
         // Developer-only text is hidden, parameters in the rest are collected.
         let d = ev(&m, 101, &args(&[&4u32.to_le_bytes(), &[3]]));
         assert_eq!(d.description, "Wait for GPS.");

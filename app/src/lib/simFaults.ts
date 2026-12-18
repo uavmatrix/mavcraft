@@ -245,6 +245,8 @@ export function simVehicle(r: SimInstance) {
 
 /** Failures and wind work on ArduPilot SITL only (PX4 SIH has no SIM_* parameters). */
 export function canInject(r: SimInstance): boolean {
+  // PX4's SIH has no SIM_ settings: ArduPilot simulators only.
+  if (r.autopilot === "px4") return false;
   const v = simVehicle(r);
   return !!r.alive && !!v && v.firmware === "ardupilot";
 }

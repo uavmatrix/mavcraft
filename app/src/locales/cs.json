@@ -3062,7 +3062,8 @@
     "fw_dfu": "Zápis DFU zastaven ({{detail}}). Desku znovu přepněte do režimu DFU (podržte BOOT při připojování) a stiskněte Instalovat. Bootloader DFU v čipu nelze poškodit.",
     "bad_param_value": "Hodnota nebyla přijata",
     "param_not_stored": "Vozidlo si novou hodnotu neuchovalo",
-    "vehicle_moved": "Joystick přešel na jiné vozidlo. Pro něj posuňte znovu"
+    "vehicle_moved": "Joystick přešel na jiné vozidlo. Pro něj posuňte znovu",
+    "sitl_wsl": "PX4 na Windows potřebuje WSL. Jednou spusťte v PowerShellu jako správce příkaz wsl --install, restartujte Windows a zkuste to znovu"
   },
   "field": {
     "airspeed": "Vzdušná rychlost",

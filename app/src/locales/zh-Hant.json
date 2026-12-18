@@ -2974,7 +2974,8 @@
     "fw_dfu": "DFU 寫入已停止（{{detail}}）。請再次將飛控板設為 DFU 模式（插電時按住 BOOT），然後按下「安裝」。晶片的 DFU 開機載入程式不會被損壞。",
     "bad_param_value": "數值不被接受",
     "param_not_stored": "載具未保留新數值",
-    "vehicle_moved": "搖桿已切換到另一架載具。請為它重新滑動"
+    "vehicle_moved": "搖桿已切換到另一架載具。請為它重新滑動",
+    "sitl_wsl": "Windows 上的 PX4 需要 WSL。請以系統管理員身分在 PowerShell 中執行一次 wsl --install，重新啟動 Windows 後再試一次"
   },
   "field": {
     "airspeed": "空速",

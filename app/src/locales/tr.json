@@ -2993,7 +2993,8 @@
     "fw_dfu": "DFU yazma durdu ({{detail}}). Kartı yeniden DFU moduna alın (takarken BOOT'u basılı tutun) ve Kur'a basın. Çipin DFU önyükleyicisi zarar göremez.",
     "bad_param_value": "Değer kabul edilmedi",
     "param_not_stored": "Araç yeni değeri tutmadı",
-    "vehicle_moved": "Joystick başka bir araca geçti. Onun için yeniden kaydırın"
+    "vehicle_moved": "Joystick başka bir araca geçti. Onun için yeniden kaydırın",
+    "sitl_wsl": "PX4, Windows'ta WSL gerektirir. Yönetici olarak PowerShell'de bir kez wsl --install çalıştırın, Windows'u yeniden başlatın ve tekrar deneyin"
   },
   "field": {
     "airspeed": "Hava hızı",

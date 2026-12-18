@@ -3063,7 +3063,8 @@
     "fw_dfu": "Zapis DFU zatrzymany ({{detail}}). Ponownie ustaw płytkę w tryb DFU (przytrzymaj BOOT podczas podłączania) i naciśnij Zainstaluj. Bootloader DFU układu nie może zostać uszkodzony.",
     "bad_param_value": "Wartość nie została przyjęta",
     "param_not_stored": "Pojazd nie zachował nowej wartości",
-    "vehicle_moved": "Joystick przeszedł do innego pojazdu. Przesuń ponownie dla niego"
+    "vehicle_moved": "Joystick przeszedł do innego pojazdu. Przesuń ponownie dla niego",
+    "sitl_wsl": "PX4 w systemie Windows wymaga WSL. Uruchom raz wsl --install w PowerShell jako administrator, zrestartuj Windows i spróbuj ponownie"
   },
   "field": {
     "airspeed": "Prędkość powietrzna",

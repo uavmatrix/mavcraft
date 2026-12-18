@@ -1,0 +1,157 @@
+name: PX4 simulator archives
+
+# Builds the PX4 SITL archives the Simulator drawer downloads for PX4 frames
+# (crates/mavcraft-firmware/src/px4_sitl.rs) on every platform, starts each
+# one and checks that it answers over its TCP bridge. On main (and when run by
+# hand) it attaches them, with their SHA-256 files, to the pre-release
+# px4-sitl-<version>, which the app downloads from. That release is a
+# pre-release that is never "latest", so Release Drafter and release.yml leave
+# it alone. Pull requests only build and test.
+#
+# The PX4 version is VERSION in px4_sitl.rs. Changing it (or the script, the
+# runner or this file) builds the archives again.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/px4-sitl.yml
+      - scripts/px4-sitl-bundle.sh
+      - scripts/px4-sitl-patches/**
+      - crates/mavcraft-firmware/src/px4_sitl.rs
+      - crates/mavcraft-firmware/src/bin/**
+  pull_request:
+    paths:
+      - .github/workflows/px4-sitl.yml
+      - scripts/px4-sitl-bundle.sh
+      - scripts/px4-sitl-patches/**
+      - crates/mavcraft-firmware/src/px4_sitl.rs
+      - crates/mavcraft-firmware/src/bin/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: px4-sitl-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: PX4 SITL ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux builds on the oldest supported Ubuntu, so they run on older
+          # glibc too (and in WSL's default Ubuntu on Windows).
+          - { os: ubuntu-22.04, platform: linux-x64 }
+          - { os: ubuntu-22.04-arm, platform: linux-arm64 }
+          - { os: macos-15, platform: macos-arm64 }
+          - { os: macos-15-intel, platform: macos-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build tools
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update && sudo apt-get install -y ninja-build
+          else
+            brew install ninja
+          fi
+      - name: Build the archive
+        run: |
+          scripts/px4-sitl-bundle.sh "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/build.log"
+          echo "BUNDLE=$(sed -n 's/^PX4_SITL_BUNDLE=//p' "$RUNNER_TEMP/build.log")" >> "$GITHUB_ENV"
+      - name: Unpack it and fly two simulators over their TCP bridges
+        run: |
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          tar -xzf "$RUNNER_TEMP"/out/*.tar.gz -C "$RUNNER_TEMP/unpacked"
+          PX4_SITL="$RUNNER_TEMP/unpacked" cargo test -p mavcraft-firmware live_px4 -- --nocapture
+      - name: The WSL runner answers over TCP (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cd "$RUNNER_TEMP/unpacked"
+          # stdin from a pipe that stays open, as wsl.exe gives it.
+          sleep 120 | bin/mavcraft-px4-sitl --tcp 5799 --work "$RUNNER_TEMP/runner" --model px4-airplane \
+            --instance 4 --home 47.39,8.54,490 --speedup 1 --wipe > "$RUNNER_TEMP/runner.log" 2>&1 &
+          python3 - <<'EOF'
+          import socket, time
+          deadline = time.time() + 60
+          while True:
+              try:
+                  s = socket.create_connection(("127.0.0.1", 5799), timeout=2); break
+              except OSError:
+                  if time.time() > deadline: raise
+                  time.sleep(1)
+          # A GCS heartbeat (MAVLink 1, system 255), so PX4 answers to the bridge.
+          hb = bytes([0xFE, 9, 0, 255, 190, 0, 0, 0, 0, 0, 6, 8, 0, 0, 3])
+          crc = 0xFFFF
+          for b in hb[1:] + bytes([50]):
+              t = b ^ (crc & 0xFF); t = (t ^ (t << 4)) & 0xFF
+              crc = ((crc >> 8) ^ (t << 8) ^ (t << 3) ^ (t >> 4)) & 0xFFFF
+          hb += bytes([crc & 0xFF, crc >> 8])
+          s.settimeout(2)
+          seen = b""
+          while time.time() < deadline:
+              s.sendall(hb)
+              try:
+                  seen += s.recv(4096)
+              except socket.timeout:
+                  pass
+              # A MAVLink 2 frame from system 5 (instance 4).
+              if any(seen[i] == 0xFD and seen[i + 5] == 5 for i in range(len(seen) - 6)):
+                  print("PX4 answered through the runner"); break
+          else:
+              raise SystemExit("no MAVLink from system 5")
+          EOF
+          cat "$RUNNER_TEMP/runner.log" | tail -n 20
+      - name: The Windows way, with a stand-in for wsl.exe (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          # wsl.exe -e prog args -> prog args here; wslpath passes the path on.
+          mkdir -p "$RUNNER_TEMP/wsl/bin" "$RUNNER_TEMP/wsl/home"
+          printf '#!/bin/sh\n[ "$1" = -e ] && shift\nexport PATH="%s/wsl/bin:$PATH" HOME="%s/wsl/home"\nexec "$@"\n' "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/wsl/wsl"
+          printf '#!/bin/sh\n[ "$1" = -u ] && shift\necho "$1"\n' > "$RUNNER_TEMP/wsl/bin/wslpath"
+          chmod +x "$RUNNER_TEMP/wsl/wsl" "$RUNNER_TEMP/wsl/bin/wslpath"
+          (cd "$RUNNER_TEMP/out" && python3 -m http.server 8765 --bind 127.0.0.1 &)
+          sleep 1
+          MAVCRAFT_WSL="$RUNNER_TEMP/wsl/wsl" MAVCRAFT_PX4_SITL_URL=http://127.0.0.1:8765 \
+            cargo test -p mavcraft-firmware live_px4_wsl -- --nocapture
+      - uses: actions/upload-artifact@v7
+        with:
+          name: px4-sitl-${{ matrix.platform }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 1
+
+  publish:
+    name: Publish to the release
+    needs: build
+    if: github.event_name != 'pull_request' && github.repository == 'uavmatrix/mavcraft'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: px4-sitl-*
+          path: out
+          merge-multiple: true
+      - name: Attach to px4-sitl-<version>
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^pub const VERSION: &str = "\(v[^"]*\)";/\1/p' crates/mavcraft-firmware/src/px4_sitl.rs)
+          TAG="px4-sitl-$VERSION"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "PX4 $VERSION simulator (for the Simulator drawer)" \
+              --notes "PX4 $VERSION SITL with its built-in SIH simulator, built by .github/workflows/px4-sitl.yml for the app's Simulator drawer. Not an app release."
+          fi
+          gh release upload "$TAG" out/* --clobber

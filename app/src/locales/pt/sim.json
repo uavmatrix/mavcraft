@@ -2,12 +2,12 @@
   "vehicleName": "Sim {{n}}",
   "planFailed": "Não foi possível enviar o plano ao simulador",
   "button": "Simulador",
-  "buttonHelp": "Inicia o ArduPilot SITL: o piloto automático real voando um veículo simulado neste computador",
+  "buttonHelp": "Iniciar um simulador: o autopiloto ArduPilot ou PX4 real pilotando um veículo simulado neste computador",
   "badge_one": "SIM",
   "badge_many": "SIM · {{count}}",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "Veículos simulados (ArduPilot SITL) estão em execução. Clique para abrir o Simulador.",
-  "intro": "Executa o código real do ArduPilot neste computador com uma estrutura simulada. Planeje uma missão e voe-a aqui primeiro.",
+  "badgeHelp": "Veículos simulados (ArduPilot ou PX4 SITL) estão em execução. Clique para abrir o Simulador.",
+  "intro": "Executa o código real do ArduPilot ou PX4 neste computador com uma estrutura simulada. Planeje uma missão e voe-a aqui primeiro.",
   "home": "Origem",
   "homeHint": "Arraste o pino laranja no mapa, ou clique com o botão direito no mapa › Simular aqui",
   "homeFrom": {
@@ -80,7 +80,7 @@
   "autolandOff": "O plano tem uma sequência de pouso e RTL_AUTOLAND está 0 no simulador: o ArduPlane não arma até que seja 1, 2 ou 3 (Parâmetros, ou Plano › Pouso com o simulador conectado)",
   "autolandFailed": "O plano tem uma sequência de pouso, mas não foi possível definir RTL_AUTOLAND ({{error}}): o ArduPlane não arma até que seja 1, 2 ou 3",
   "readyToFly": "{{name}} está pronto: tem posição GPS e o plano. Inicie a missão.",
-  "flyPlanHint": "Iniciar um simulador ArduPilot na origem deste plano e enviar o plano a ele",
+  "flyPlanHint": "Iniciar um simulador (o autopiloto escolhido no Simulador) na origem deste plano e enviar o plano para ele",
   "planNote_one": "O plano ({{count}} item) é enviado assim que o veículo estiver pronto.",
   "planNote_many": "O plano ({{count}} itens) é enviado assim que o veículo estiver pronto.",
   "planNote_other": "O plano ({{count}} itens) é enviado assim que o veículo estiver pronto.",
@@ -119,6 +119,24 @@
     "sailboat": "Veleiro",
     "balancebot": "Robô de equilíbrio",
     "vectored": "BlueROV2 (vetorizado)",
-    "vectored_6dof": "Vetorizado 6DOF"
+    "vectored_6dof": "Vetorizado 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Avião",
+    "px4-vtol": "VTOL padrão",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Piloto automático",
+  "stageUnpack": "Descompactando o simulador",
+  "stageWsl": "Verificando o WSL",
+  "px4": {
+    "noClass": "O simulador do PX4 não tem veículo deste tipo",
+    "heading": "O simulador do PX4 sempre começa voltado para o norte",
+    "extra": "Parâmetros do PX4",
+    "extraHint": "Pares NAME=VALUE, definidos a cada início, por exemplo MPC_XY_VEL_MAX=8",
+    "binaryHint": "Um PX4 que você compilou: execute make px4_sitl_default no PX4-Autopilot e escolha build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Baixa o PX4 {{version}} com o simulador integrado uma vez (cerca de 3 MB) e depois funciona offline.",
+    "wslNote": "No Windows, o PX4 roda no WSL (Subsistema do Windows para Linux). Se ainda não estiver instalado, execute wsl --install no PowerShell como administrador uma vez e reinicie o Windows.",
+    "landingRelaxed": "O PX4 recusa a missão de um avião sem pouso: no simulador essa regra agora está desligada (MIS_TKO_LAND_REQ = 0). Um avião real precisa de um pouso no plano."
   }
 }

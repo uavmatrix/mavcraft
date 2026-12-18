@@ -2,12 +2,12 @@
   "vehicleName": "Sim {{n}}",
   "planFailed": "Impossibile caricare il piano nel simulatore",
   "button": "Simulatore",
-  "buttonHelp": "Avvia ArduPilot SITL: l'autopilota reale che fa volare un veicolo simulato su questo computer",
+  "buttonHelp": "Avvia un simulatore: il vero autopilota ArduPilot o PX4 che fa volare un veicolo simulato su questo computer",
   "badge_one": "SIM",
   "badge_many": "SIM · {{count}}",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "I veicoli simulati (ArduPilot SITL) sono in esecuzione. Clicca per aprire il Simulatore.",
-  "intro": "Esegue il codice reale di ArduPilot su questo computer con una cellula simulata. Pianifica una missione e falla prima volare qui.",
+  "badgeHelp": "Veicoli simulati (ArduPilot o PX4 SITL) sono in esecuzione. Clicca per aprire il Simulatore.",
+  "intro": "Esegue il codice reale di ArduPilot o PX4 su questo computer con una cellula simulata. Pianifica una missione e falla volare prima qui.",
   "home": "Home",
   "homeHint": "Trascina il punto arancione sulla mappa, oppure clic destro sulla mappa › Simula qui",
   "homeFrom": {
@@ -80,7 +80,7 @@
   "autolandOff": "Il piano ha una sequenza di atterraggio e RTL_AUTOLAND è 0 sul simulatore: ArduPlane non si arma finché non è 1, 2 o 3 (Parametri, oppure Piano › Atterraggio con il simulatore collegato)",
   "autolandFailed": "Il piano ha una sequenza di atterraggio, ma non è stato possibile impostare RTL_AUTOLAND ({{error}}): ArduPlane non si arma finché non è 1, 2 o 3",
   "readyToFly": "{{name}} è pronto: ha una posizione GPS e il piano. Avvia la missione.",
-  "flyPlanHint": "Avvia un simulatore ArduPilot nella home di questo piano e caricavi il piano",
+  "flyPlanHint": "Avvia un simulatore (l'autopilota scelto nel Simulatore) nella home di questo piano e caricaci il piano",
   "planNote_one": "Il piano ({{count}} elemento) viene caricato quando il veicolo è pronto.",
   "planNote_many": "Il piano ({{count}} elementi) viene caricato quando il veicolo è pronto.",
   "planNote_other": "Il piano ({{count}} elementi) viene caricato quando il veicolo è pronto.",
@@ -119,6 +119,24 @@
     "sailboat": "Barca a vela",
     "balancebot": "Robot a equilibrio",
     "vectored": "BlueROV2 (vettoriale)",
-    "vectored_6dof": "Vettoriale 6DOF"
+    "vectored_6dof": "Vettoriale 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Aereo",
+    "px4-vtol": "VTOL standard",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Autopilota",
+  "stageUnpack": "Decompressione del simulatore",
+  "stageWsl": "Verifica di WSL",
+  "px4": {
+    "noClass": "Il simulatore PX4 non ha un veicolo di questo tipo",
+    "heading": "Il simulatore PX4 parte sempre rivolto a nord",
+    "extra": "Parametri PX4",
+    "extraHint": "Coppie NAME=VALUE, impostate a ogni avvio, per esempio MPC_XY_VEL_MAX=8",
+    "binaryHint": "Un PX4 compilato da te: esegui make px4_sitl_default in PX4-Autopilot e scegli build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Scarica PX4 {{version}} con il simulatore integrato una sola volta (circa 3 MB), poi funziona offline.",
+    "wslNote": "Su Windows, PX4 viene eseguito in WSL (Windows Subsystem for Linux). Se non è ancora installato, esegui una volta wsl --install in PowerShell come amministratore e riavvia Windows.",
+    "landingRelaxed": "PX4 rifiuta la missione di un aereo senza atterraggio: sul simulatore questa regola ora è disattivata (MIS_TKO_LAND_REQ = 0). Uno reale ha bisogno di un atterraggio nel piano."
   }
 }

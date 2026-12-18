@@ -3027,7 +3027,8 @@
     "fw_dfu": "כתיבת DFU נעצרה ({{detail}}). הכנס שוב את הלוח למצב DFU (החזק BOOT בזמן החיבור) ולחץ התקן. ה-bootloader של DFU בשבב לא יכול להינזק.",
     "bad_param_value": "הערך לא התקבל",
     "param_not_stored": "כלי הטיס לא שמר את הערך החדש",
-    "vehicle_moved": "הג׳ויסטיק עבר לכלי טיס אחר. החלק שוב עבורו"
+    "vehicle_moved": "הג׳ויסטיק עבר לכלי טיס אחר. החלק שוב עבורו",
+    "sitl_wsl": "PX4 דורש WSL ב-Windows. הריצו פעם אחת wsl --install ב-PowerShell כמנהל, הפעילו מחדש את Windows ונסו שוב"
   },
   "field": {
     "airspeed": "מהירות אוויר",

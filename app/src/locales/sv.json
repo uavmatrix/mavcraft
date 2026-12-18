@@ -2992,7 +2992,8 @@
     "fw_dfu": "DFU-skrivningen stoppades ({{detail}}). Sätt kortet i DFU-läge igen (håll BOOT medan du sätter i kabeln) och tryck på Installera. Chipets DFU-bootloader kan inte skadas.",
     "bad_param_value": "Värdet godtogs inte",
     "param_not_stored": "Farkosten behöll inte det nya värdet",
-    "vehicle_moved": "Joysticken flyttades till en annan farkost. Dra igen för den"
+    "vehicle_moved": "Joysticken flyttades till en annan farkost. Dra igen för den",
+    "sitl_wsl": "PX4 kräver WSL på Windows. Kör wsl --install i PowerShell som administratör en gång, starta om Windows och försök igen"
   },
   "field": {
     "airspeed": "Lufthastighet",

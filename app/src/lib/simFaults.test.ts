@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALM, driftBack, driftBias, simIdentity, FAULTS, FAULT_DEFAULTS, WIND_PRESETS, cells, clearValues, defaultOf, faultValues, nextGust, windValues, type SimCtx } from "./simFaults";
+import { CALM, canInject, driftBack, driftBias, simIdentity, FAULTS, FAULT_DEFAULTS, WIND_PRESETS, cells, clearValues, defaultOf, faultValues, nextGust, windValues, type SimCtx } from "./simFaults";
 
 const old: SimCtx = { oldGps: true, battV: 12.6, lat: 60 };
 const neu: SimCtx = { ...old, oldGps: false };
@@ -101,5 +101,12 @@ describe("simulator baro drift and identity", () => {
   it("keeps leftovers per model, slot and system id, as SITL keeps its parameters", () => {
     expect(simIdentity({ model: "quad", instance: 0, sysid: 1 })).not.toBe(simIdentity({ model: "plane", instance: 0, sysid: 1 }));
     expect(simIdentity({ model: "quad", instance: 0, sysid: 1 })).not.toBe(simIdentity({ model: "quad", instance: 0, sysid: 3 }));
+  });
+});
+
+describe("which simulators take failures", () => {
+  it("leaves PX4 simulators out (SIH has no SIM_ settings)", () => {
+    const r = { instance: 0, sysid: 1, port: 5760, model: "px4-quadx", autopilot: "px4", alive: true } as never;
+    expect(canInject(r)).toBe(false);
   });
 });

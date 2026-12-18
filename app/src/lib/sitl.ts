@@ -1,7 +1,9 @@
-// Simulator: ArduPilot SITL started from the app, like Mission Planner's
-// Simulation tab. The real autopilot code flies a simulated airframe on this
-// computer; the app downloads the official build once, starts one vehicle or
-// a swarm at a home picked on the Fly map, and connects to each over TCP.
+// Simulator: ArduPilot or PX4 SITL started from the app, like Mission
+// Planner's Simulation tab. The real autopilot code flies a simulated airframe
+// on this computer; the app downloads the build once (ArduPilot's official
+// one; PX4 with its built-in SIH simulator, built by this project, in WSL on
+// Windows), starts one vehicle or a swarm at a home picked on the Fly map,
+// and connects to each over TCP.
 // Plan's "Fly in simulator" starts one at the plan's home and uploads the plan.
 import { invoke } from "./vehicleInvoke";
 import { listen } from "@tauri-apps/api/event";
@@ -18,16 +20,18 @@ import { isSimLink, simLinks } from "./simLinks";
 import { useApp } from "./store";
 import { groundElevation } from "./offline";
 import { paramValue } from "./paramNames";
-import { missingTakeoff, withTakeoff } from "./mission";
+import { missingTakeoff, px4MissionNeeds, withTakeoff } from "./mission";
 import { firstGroundHit } from "./terrainProfile";
 import { goView } from "./calCancel";
 import { forgetResume } from "./missionResume";
 import { chooseSimHome, validPos, wrapLon, type SimHome, type SimHomeFrom } from "./simHome";
 
 export type SimClass = "multirotor" | "plane" | "vtol" | "heli" | "rover" | "sub";
-export type SimProgram = "copter" | "heli" | "plane" | "rover" | "sub";
+export type SimProgram = "copter" | "heli" | "plane" | "rover" | "sub" | "px4";
+export type SimAutopilot = "ardupilot" | "px4";
+export const SIM_AUTOPILOTS: SimAutopilot[] = ["ardupilot", "px4"];
 export type SimChannel = "stable" | "beta" | "dev";
-export type SimHost = "windows" | "linux-x64" | "linux-arm" | "other";
+export type SimHost = "windows" | "linux-x64" | "linux-arm" | "mac" | "other";
 export const SIM_CLASSES: SimClass[] = ["multirotor", "plane", "vtol", "heli", "rover", "sub"];
 export const SIM_SPEEDS = [1, 2, 5, 10];
 
@@ -35,6 +39,7 @@ export interface SimFrame {
   model: string;
   class: SimClass;
   program: SimProgram;
+  autopilot: SimAutopilot;
 }
 
 export interface SimInfo {
@@ -42,6 +47,8 @@ export interface SimInfo {
   programs: SimProgram[];
   frames: SimFrame[];
   maxInstances: number;
+  /** The PX4 release PX4 frames run ("v1.18.0"). */
+  px4Version: string;
 }
 
 export interface SimInstance {
@@ -49,6 +56,7 @@ export interface SimInstance {
   sysid: number;
   url: string;
   model: string;
+  autopilot: SimAutopilot;
   version: string | null;
   channel: SimChannel | null;
   alive: boolean;
@@ -65,6 +73,8 @@ export interface SimProgress {
 
 /** What the user picked last time; kept between runs. */
 export const useSimPrefs = definePrefs("sim", {
+  /** The model's autopilot, kept so the picker shows it before the frame list loads. */
+  autopilot: "ardupilot" as SimAutopilot,
   model: "quad",
   channel: "stable" as SimChannel,
   heading: 0,
@@ -137,14 +147,34 @@ export async function startSimBridge() {
   }
 }
 
-/** Frames of one class, in the core's order (the first is the class default). */
-export const framesOf = (info: SimInfo | null, c: SimClass) => (info?.frames ?? []).filter((f) => f.class === c);
+/** Frames of one class and autopilot, in the core's order (the first is the class default). */
+export const framesOf = (info: SimInfo | null, c: SimClass, autopilot: SimAutopilot = "ardupilot") =>
+  (info?.frames ?? []).filter((f) => f.class === c && (f.autopilot ?? "ardupilot") === autopilot);
 
-/** Whether `c` can start here: a download exists, or the user's own build is used. */
-export function classAvailable(info: SimInfo | null, c: SimClass, useBinary: boolean): boolean {
+/** Whether `c` can start here with `autopilot`: a download exists, or the user's own build is used. */
+export function classAvailable(info: SimInfo | null, c: SimClass, useBinary: boolean, autopilot: SimAutopilot = "ardupilot"): boolean {
   if (!info) return false;
-  if (useBinary) return true;
-  return framesOf(info, c).some((f) => info.programs.includes(f.program));
+  const frames = framesOf(info, c, autopilot);
+  if (frames.length === 0) return false;
+  // On Windows PX4 runs the download in WSL; a build of the user's own can't be used.
+  if (useBinary) return !(autopilot === "px4" && info.host === "windows");
+  return frames.some((f) => info.programs.includes(f.program));
+}
+
+/** The autopilot of a simulator model ("px4-quadx" is PX4). */
+export const autopilotOf = (info: SimInfo | null, model: string): SimAutopilot =>
+  info?.frames.find((f) => f.model === model)?.autopilot ?? (model.startsWith("px4-") ? "px4" : "ardupilot");
+
+/**
+ * Switch the drawer to `autopilot`: the same class of vehicle when it has
+ * one (a PX4 quad for an ArduPilot quad), else that autopilot's first class.
+ */
+export function pickAutopilot(info: SimInfo | null, autopilot: SimAutopilot) {
+  const p = useSimPrefs.getState();
+  if (!info) return p.set({ autopilot });
+  const cls = info.frames.find((f) => f.model === p.model)?.class ?? "multirotor";
+  const frame = framesOf(info, cls, autopilot)[0] ?? info.frames.find((f) => f.autopilot === autopilot);
+  p.set({ autopilot, ...(frame ? { model: frame.model } : {}) });
 }
 
 /** Real drones in contact now with a home (not simulators, not lost, not demo mode). */
@@ -205,6 +235,12 @@ export function trackDroneHome() {
   check();
 }
 
+/** Heading the simulator starts with: PX4's simulator always starts facing north. */
+export function simHeading(): number {
+  const p = useSimPrefs.getState();
+  return autopilotOf(useSim.getState().info, p.model) === "px4" ? 0 : p.heading;
+}
+
 /** Set the home: picked by the user unless said otherwise. */
 export function setSimHome(lat: number, lon: number, from: "picked" | "plan" = "picked") {
   // The map lets you pan past ±180°: wrap, or the spot would be refused as invalid.
@@ -258,8 +294,11 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
   if (!opts.plan && sim.planToFly) opts = { plan: sim.planToFly };
   const p = useSimPrefs.getState();
   // Prepared for the model it starts as now, not the one picked when the plan came.
-  if (opts.plan) opts = { plan: prepareSimPlan(opts.plan, simClass()) };
+  if (opts.plan) opts = { plan: prepareSimPlan(opts.plan, simClass(), autopilotOf(sim.info, p.model)) };
   const home = simHome();
+  const autopilot = autopilotOf(sim.info, p.model);
+  // Every simulator of a swarm takes the plan, also those the app doesn't show.
+  const px4 = autopilot === "px4" ? px4StartExtra(p.extra, opts.plan) : { extra: p.extra, relaxed: false };
   sim.set({ starting: true, error: null, progress: null });
   let started: SimInstance[] = [];
   try {
@@ -269,16 +308,18 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
       lat: home.lat,
       lon: home.lon,
       alt: Math.round(alt * 10) / 10,
-      heading: p.heading,
+      heading: simHeading(),
       speedup: p.speedup,
       wipe: p.wipe,
       count: Math.max(1, Math.round(p.count)),
-      extra: p.extra,
+      extra: px4.extra,
       channel: p.channel,
-      binary: p.useBinary ? p.binary : null,
+      // The drawer hides the own-build choice where PX4 can't use one (Windows).
+      binary: p.useBinary && !(autopilot === "px4" && sim.info?.host === "windows") ? p.binary : null,
       avoidSysids: realVehicleIds(),
     });
     for (const s of started) simLinks.set(s.url, s.sysid);
+    if (px4.relaxed) useApp.getState().toast("info", i18n.t("sim.px4.landingRelaxed"));
     // A fresh simulator has flown nothing: no "Resume mission" left over from
     // an earlier vehicle with its system id.
     forgetResume(started.map((s) => s.sysid));
@@ -337,6 +378,7 @@ async function uploadWhenReady(items: MissionItem[], target: SimInstance) {
   // Give its mission storage a moment after boot.
   if (still() && heard()) await sleep(2000);
   let failed = !heard();
+  if (still() && heard()) await relaxPx4Landing(items, target);
   for (let attempt = 0; attempt < 6 && still() && heard(); attempt++) {
     const action: FleetAction = { kind: "uploadMission", missions: [[target.sysid, items]] };
     try {
@@ -367,6 +409,28 @@ async function uploadWhenReady(items: MissionItem[], target: SimInstance) {
   if (useSim.getState().pendingPlan !== items) return;
   useSim.getState().set({ pendingPlan: null });
   if (failed) useApp.getState().toast("error", i18n.t("sim.planFailed"));
+}
+
+/**
+ * PX4 refuses a plane's or VTOL's mission without a landing (and takeoff)
+ * by default (MIS_TKO_LAND_REQ), which a quick test plan rarely has. On the
+ * simulator, which is ours, drop the rule for a plan it would refuse and say
+ * so; a plan that meets it keeps it.
+ */
+async function relaxPx4Landing(items: MissionItem[], target: SimInstance) {
+  if (target.autopilot !== "px4") return;
+  const v = fleetLive.vehicles.find((x) => x.sysid === target.sysid && x.link === target.url);
+  if (!v || v.firmware !== "px4") return;
+  // The parameters the app holds are the active vehicle's.
+  const app = useApp.getState();
+  if (app.t?.sysid !== target.sysid) return;
+  if (!px4MissionNeeds(paramValue(app.params, "MIS_TKO_LAND_REQ", "px4"), items)) return;
+  try {
+    await core.setParam("MIS_TKO_LAND_REQ", 0, target.sysid);
+    useApp.getState().toast("info", i18n.t("sim.px4.landingRelaxed"));
+  } catch (e) {
+    useApp.getState().toast("warn", errorText(e));
+  }
 }
 
 /** MAV_CMD_DO_LAND_START: where a landing sequence begins. */
@@ -503,25 +567,66 @@ function sameRoute(a: MissionItem[], b: MissionItem[]): boolean {
  * terrain and crashes there like a drone would. Ground and water vehicles
  * get neither. The plan given is left as it was (the user's own items).
  */
-export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null): MissionItem[] {
+export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null, autopilot: SimAutopilot = "ardupilot"): MissionItem[] {
   const ground = cls === "rover" || cls === "sub";
   if (ground) return plan;
   const app = useApp.getState();
   let out = plan;
-  if (missingTakeoff(plan, "ardupilot", cls === "plane" || cls === "vtol" ? "plane" : "copter")) {
-    out = withTakeoff(plan, "ardupilot", cls === "vtol");
-    // The Plan shows what the simulator flies, when it shows this plan.
-    if (app.mission.length > 1 && sameRoute(app.mission, plan)) {
-      // Row 1 is the new takeoff: the picked row moves down with its item.
-      const sel = app.selectedWp;
-      app.set({ mission: out, missionDirty: true, selectedWp: sel !== null && sel >= 1 ? sel + 1 : sel });
-    }
-    app.toast("info", i18n.t(cls === "vtol" ? "sim.addedTakeoffVtol" : cls === "plane" ? "sim.addedTakeoffPlane" : "sim.addedTakeoff", { alt: out[1].z }));
+  // PX4 takes off by itself into a multicopter mission, but its planes and VTOLs need a takeoff item; ArduPilot's rule is missingTakeoff.
+  const needsTakeoff =
+    autopilot === "px4"
+      ? cls !== "multirotor" && px4MissionNeeds(1, plan) !== null
+      : missingTakeoff(plan, "ardupilot", cls === "plane" || cls === "vtol" ? "plane" : "copter");
+  if (needsTakeoff) out = withTakeoff(plan, autopilot, cls === "vtol");
+  if (autopilot === "px4") out = placePx4Takeoff(out);
+  // The Plan shows what the simulator flies, when it shows this plan.
+  if (out !== plan && app.mission.length > 1 && sameRoute(app.mission, plan)) {
+    // A new takeoff is row 1: the picked row moves down with its item.
+    const sel = app.selectedWp;
+    app.set({ mission: out, missionDirty: true, selectedWp: needsTakeoff && sel !== null && sel >= 1 ? sel + 1 : sel });
+  }
+  if (needsTakeoff) {
+    // The VTOL text names a QuadPlane (ArduPilot's); a PX4 VTOL gets the plane's.
+    const key = cls === "vtol" && autopilot !== "px4" ? "sim.addedTakeoffVtol" : cls === "plane" || cls === "vtol" ? "sim.addedTakeoffPlane" : "sim.addedTakeoff";
+    app.toast("info", i18n.t(key, { alt: out[1].z }));
   }
   void firstGroundHit(out, groundElevation).then((hit) => {
     if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
   });
   return out;
+}
+
+/** NAV_TAKEOFF and NAV_VTOL_TAKEOFF. */
+const TAKEOFFS = new Set([22, 84]);
+
+/**
+ * PX4 flies a takeoff towards the takeoff's own position: one without a
+ * position (0°, 0°, as Plan's Add takeoff makes it) is "far from home" and
+ * refused, and home itself goes nowhere. Such takeoffs get the first
+ * waypoint's position; one placed by the user is kept. Returns `items` itself
+ * when nothing changed.
+ */
+export function placePx4Takeoff(items: MissionItem[]): MissionItem[] {
+  const to = items.slice(1).find((it) => it.command === 16 && (it.x !== 0 || it.y !== 0));
+  if (!to) return items;
+  let changed = false;
+  const out = items.map((it, i) => {
+    if (i === 0 || !TAKEOFFS.has(it.command) || it.x !== 0 || it.y !== 0) return it;
+    changed = true;
+    return { ...it, x: to.x, y: to.y };
+  });
+  return changed ? out : items;
+}
+
+/**
+ * The PX4 parameters a start adds to the drawer's extra field: a plan flown
+ * there without a landing (or takeoff) would be refused by PX4's
+ * MIS_TKO_LAND_REQ, so the simulator starts with it off, unless the user set
+ * it there themselves.
+ */
+export function px4StartExtra(extra: string, plan: MissionItem[] | undefined): { extra: string; relaxed: boolean } {
+  if (!plan || /(^|\s)MIS_TKO_LAND_REQ=/.test(extra) || px4MissionNeeds(3, plan) === null) return { extra, relaxed: false };
+  return { extra: `${extra.trim()} MIS_TKO_LAND_REQ=0`.trim(), relaxed: true };
 }
 
 /** Refresh the list (a simulator may have exited by itself). */
@@ -534,7 +639,8 @@ export async function refreshSims() {
 export function progressText(p: SimProgress): string {
   if (p.stage === "launch") return i18n.t("sim.launching", { n: p.vehicle, of: p.of });
   const mb = (n: number) => (n / 1e6).toFixed(1);
-  const what = p.stage === "manifest" ? i18n.t("sim.stageList") : p.stage === "sitl" ? i18n.t("sim.stageSitl") : p.stage;
+  const named: Record<string, string> = { manifest: "sim.stageList", sitl: "sim.stageSitl", unpack: "sim.stageUnpack", wsl: "sim.stageWsl" };
+  const what = named[p.stage] ? i18n.t(named[p.stage]) : p.stage;
   if (p.total > 0) return `${what} · ${mb(p.done)} / ${mb(p.total)} MB`;
   if (p.done > 0) return `${what} · ${mb(p.done)} MB`;
   return what;

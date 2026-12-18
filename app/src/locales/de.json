@@ -2993,7 +2993,8 @@
     "fw_dfu": "DFU-Schreibvorgang gestoppt ({{detail}}). Versetzen Sie das Board erneut in den DFU-Modus (BOOT halten beim Einstecken) und drücken Sie Installieren. Der DFU-Bootloader des Chips kann nicht beschädigt werden.",
     "bad_param_value": "Wert nicht akzeptiert",
     "param_not_stored": "Das Fahrzeug hat den neuen Wert nicht übernommen",
-    "vehicle_moved": "Der Joystick ist zu einem anderen Fahrzeug gewechselt. Für dieses erneut schieben"
+    "vehicle_moved": "Der Joystick ist zu einem anderen Fahrzeug gewechselt. Für dieses erneut schieben",
+    "sitl_wsl": "PX4 benötigt WSL unter Windows. Führe einmalig wsl --install in PowerShell als Administrator aus, starte Windows neu und versuche es erneut"
   },
   "field": {
     "airspeed": "Fluggeschwindigkeit",

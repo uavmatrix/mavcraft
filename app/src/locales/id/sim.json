@@ -2,10 +2,10 @@
   "vehicleName": "Sim {{n}}",
   "planFailed": "Tidak dapat mengunggah rencana ke simulator",
   "button": "Simulator",
-  "buttonHelp": "Mulai ArduPilot SITL: autopilot asli yang menerbangkan kendaraan simulasi di komputer ini",
+  "buttonHelp": "Mulai simulator: autopilot ArduPilot atau PX4 asli yang menerbangkan kendaraan simulasi di komputer ini",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "Kendaraan simulasi (ArduPilot SITL) sedang berjalan. Klik untuk membuka Simulator.",
-  "intro": "Menjalankan kode ArduPilot asli di komputer ini dengan airframe simulasi. Rencanakan misi dan terbangkan dulu di sini.",
+  "badgeHelp": "Kendaraan simulasi (ArduPilot atau PX4 SITL) sedang berjalan. Klik untuk membuka Simulator.",
+  "intro": "Menjalankan kode ArduPilot atau PX4 asli di komputer ini dengan airframe simulasi. Rencanakan misi dan terbangkan dulu di sini.",
   "home": "Home",
   "homeHint": "Seret pin oranye di peta, atau klik kanan peta › Simulasi di sini",
   "homeFrom": {
@@ -74,7 +74,7 @@
   "autolandOff": "Rencana memiliki urutan pendaratan dan RTL_AUTOLAND bernilai 0 di simulator: ArduPlane tidak akan di-arm sampai bernilai 1, 2, atau 3 (Parameter, atau Plan › Pendaratan saat simulator terhubung)",
   "autolandFailed": "Rencana memiliki urutan pendaratan, tetapi RTL_AUTOLAND tidak dapat diatur ({{error}}): ArduPlane tidak akan di-arm sampai bernilai 1, 2, atau 3",
   "readyToFly": "{{name}} siap: sudah memiliki posisi GPS dan rencana. Mulai misi.",
-  "flyPlanHint": "Mulai simulator ArduPilot di home rencana ini dan unggah rencananya ke sana",
+  "flyPlanHint": "Mulai simulator (autopilot yang dipilih di Simulator) di home rencana ini dan unggah rencana ke sana",
   "planNote_other": "Rencana ({{count}} item) diunggah setelah kendaraan siap.",
   "planUploaded_other": "Rencana diunggah ke simulator ({{count}} item)",
   "models": {
@@ -109,6 +109,24 @@
     "sailboat": "Kapal layar",
     "balancebot": "Balance bot",
     "vectored": "BlueROV2 (vectored)",
-    "vectored_6dof": "Vectored 6DOF"
+    "vectored_6dof": "Vectored 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Pesawat",
+    "px4-vtol": "VTOL Standar",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Autopilot",
+  "stageUnpack": "Membongkar simulator",
+  "stageWsl": "Memeriksa WSL",
+  "px4": {
+    "noClass": "Simulator PX4 tidak memiliki kendaraan jenis ini",
+    "heading": "Simulator PX4 selalu mulai menghadap utara",
+    "extra": "Parameter PX4",
+    "extraHint": "Pasangan NAME=VALUE, diatur di setiap start, misalnya MPC_XY_VEL_MAX=8",
+    "binaryHint": "PX4 yang Anda build sendiri: jalankan make px4_sitl_default di PX4-Autopilot dan pilih build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Mengunduh PX4 {{version}} dengan simulator bawaannya sekali saja (sekitar 3 MB), lalu berfungsi offline.",
+    "wslNote": "Di Windows, PX4 berjalan di WSL (Windows Subsystem for Linux). Jika belum terpasang, jalankan wsl --install di PowerShell sebagai administrator sekali lalu mulai ulang Windows.",
+    "landingRelaxed": "PX4 menolak misi pesawat tanpa pendaratan: di simulator aturan itu kini dimatikan (MIS_TKO_LAND_REQ = 0). Pesawat sungguhan memerlukan pendaratan dalam rencana."
   }
 }

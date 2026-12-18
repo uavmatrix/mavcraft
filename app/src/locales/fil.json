@@ -2993,7 +2993,8 @@
     "fw_dfu": "Huminto ang pagsulat sa DFU ({{detail}}). Ilagay ulit ang board sa DFU mode (pindutin nang matagal ang BOOT habang isinasaksak) at pindutin ang Install. Hindi masisira ang DFU bootloader ng chip.",
     "bad_param_value": "Hindi tinanggap ang halaga",
     "param_not_stored": "Hindi pinanatili ng sasakyan ang bagong halaga",
-    "vehicle_moved": "Lumipat ang joystick sa ibang sasakyan. Mag-slide muli para doon"
+    "vehicle_moved": "Lumipat ang joystick sa ibang sasakyan. Mag-slide muli para doon",
+    "sitl_wsl": "Kailangan ng PX4 ang WSL sa Windows. Patakbuhin nang isang beses ang wsl --install sa PowerShell bilang administrator, i-restart ang Windows at subukan muli"
   },
   "field": {
     "airspeed": "Airspeed",

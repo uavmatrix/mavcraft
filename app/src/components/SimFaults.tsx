@@ -52,7 +52,8 @@ export function SimFaults() {
   const usable = running.filter(canInject);
   const [picked, setPicked] = useState<number | null>(useSimFaultTarget.get());
   useEffect(() => useSimFaultTarget.subscribe(() => setPicked(useSimFaultTarget.get())), []);
-  if (running.length === 0) return null;
+  // Only ArduPilot simulators take failures and wind (PX4 ones are left out).
+  if (running.every((x) => x.autopilot === "px4")) return null;
   const r = usable.find((x) => x.instance === picked) ?? usable[0];
 
   return (

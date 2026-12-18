@@ -2,10 +2,10 @@
   "vehicleName": "Mô phỏng {{n}}",
   "planFailed": "Không thể tải kế hoạch lên trình mô phỏng",
   "button": "Trình mô phỏng",
-  "buttonHelp": "Khởi động ArduPilot SITL: bộ lái thật chạy trên một phương tiện mô phỏng ngay trên máy tính này",
+  "buttonHelp": "Khởi động trình mô phỏng: autopilot ArduPilot hoặc PX4 thật đang bay một phương tiện mô phỏng trên máy tính này",
   "badge_other": "MÔ PHỎNG · {{count}}",
-  "badgeHelp": "Các phương tiện mô phỏng (ArduPilot SITL) đang chạy. Nhấn để mở Trình mô phỏng.",
-  "intro": "Chạy mã ArduPilot thật trên máy tính này với khung thân mô phỏng. Hãy lập kế hoạch nhiệm vụ và bay thử ở đây trước.",
+  "badgeHelp": "Các phương tiện mô phỏng (ArduPilot hoặc PX4 SITL) đang chạy. Nhấn để mở Trình mô phỏng.",
+  "intro": "Chạy mã ArduPilot hoặc PX4 thật trên máy tính này với khung thân mô phỏng. Hãy lập kế hoạch nhiệm vụ và bay thử ở đây trước.",
   "home": "Điểm nhà",
   "homeHint": "Kéo ghim màu cam trên bản đồ, hoặc nhấn chuột phải vào bản đồ › Mô phỏng tại đây",
   "homeFrom": {
@@ -74,7 +74,7 @@
   "autolandOff": "Kế hoạch có chuỗi hạ cánh và RTL_AUTOLAND đang là 0 trên trình mô phỏng: ArduPlane sẽ không cất cánh cho đến khi giá trị là 1, 2 hoặc 3 (Tham số, hoặc Kế hoạch › Hạ cánh khi đã kết nối trình mô phỏng)",
   "autolandFailed": "Kế hoạch có chuỗi hạ cánh, nhưng không thể đặt RTL_AUTOLAND ({{error}}): ArduPlane sẽ không cất cánh cho đến khi giá trị là 1, 2 hoặc 3",
   "readyToFly": "{{name}} đã sẵn sàng: có vị trí GPS và kế hoạch. Hãy bắt đầu nhiệm vụ.",
-  "flyPlanHint": "Khởi động một trình mô phỏng ArduPilot tại điểm nhà của kế hoạch này và tải kế hoạch lên đó",
+  "flyPlanHint": "Khởi động một trình mô phỏng (autopilot đã chọn trong Trình mô phỏng) tại điểm nhà của kế hoạch này và tải kế hoạch lên đó",
   "planNote_other": "Kế hoạch ({{count}} mục) sẽ được tải lên khi phương tiện sẵn sàng.",
   "planUploaded_other": "Đã tải kế hoạch lên trình mô phỏng ({{count}} mục)",
   "models": {
@@ -109,6 +109,24 @@
     "sailboat": "Thuyền buồm",
     "balancebot": "Robot cân bằng",
     "vectored": "BlueROV2 (vectored)",
-    "vectored_6dof": "Vectored 6DOF"
+    "vectored_6dof": "Vectored 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Máy bay",
+    "px4-vtol": "VTOL tiêu chuẩn",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Autopilot",
+  "stageUnpack": "Đang giải nén trình mô phỏng",
+  "stageWsl": "Đang kiểm tra WSL",
+  "px4": {
+    "noClass": "Trình mô phỏng PX4 không có phương tiện loại này",
+    "heading": "Trình mô phỏng PX4 luôn khởi động hướng về phía bắc",
+    "extra": "Tham số PX4",
+    "extraHint": "Các cặp NAME=VALUE, được đặt mỗi lần khởi động, ví dụ MPC_XY_VEL_MAX=8",
+    "binaryHint": "PX4 do bạn tự biên dịch: chạy make px4_sitl_default trong PX4-Autopilot rồi chọn build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Tải PX4 {{version}} cùng trình mô phỏng tích hợp một lần (khoảng 3 MB), sau đó hoạt động ngoại tuyến.",
+    "wslNote": "Trên Windows, PX4 chạy trong WSL (Windows Subsystem for Linux). Nếu chưa cài đặt, hãy chạy wsl --install trong PowerShell với quyền quản trị viên một lần rồi khởi động lại Windows.",
+    "landingRelaxed": "PX4 từ chối nhiệm vụ của máy bay không có hạ cánh: trên trình mô phỏng quy tắc này nay đã tắt (MIS_TKO_LAND_REQ = 0). Máy bay thật cần có hạ cánh trong kế hoạch."
   }
 }

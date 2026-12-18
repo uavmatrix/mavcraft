@@ -2,11 +2,11 @@
   "vehicleName": "Sim {{n}}",
   "planFailed": "Kunne ikke uploade missionen til simulatoren",
   "button": "Simulator",
-  "buttonHelp": "Start ArduPilot SITL: den rigtige autopilot, der flyver en simuleret farkost på denne computer",
+  "buttonHelp": "Start en simulator: den rigtige ArduPilot- eller PX4-autopilot, der flyver et simuleret køretøj på denne computer",
   "badge_one": "SIM",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "Simulerede farkoster (ArduPilot SITL) kører. Klik for at åbne Simulatoren.",
-  "intro": "Kører den rigtige ArduPilot-kode på denne computer med et simuleret luftfartøj. Planlæg en mission og flyv den her først.",
+  "badgeHelp": "Simulerede køretøjer (ArduPilot eller PX4 SITL) kører. Klik for at åbne simulatoren.",
+  "intro": "Kører den rigtige ArduPilot- eller PX4-kode på denne computer med en simuleret flyramme. Planlæg en mission og flyv den her først.",
   "home": "Hjem",
   "homeHint": "Træk den orange nål på kortet, eller højreklik på kortet › Simulér her",
   "homeFrom": {
@@ -77,7 +77,7 @@
   "autolandOff": "Planen har en landingssekvens, og RTL_AUTOLAND er 0 på simulatoren: ArduPlane armeres ikke, før den er 1, 2 eller 3 (Params, eller Plan › Landing med simulatoren forbundet)",
   "autolandFailed": "Planen har en landingssekvens, men RTL_AUTOLAND kunne ikke sættes ({{error}}): ArduPlane armeres ikke, før den er 1, 2 eller 3",
   "readyToFly": "{{name}} er klar: den har en GPS-position og planen. Start missionen.",
-  "flyPlanHint": "Start en ArduPilot-simulator ved denne plans hjemmepunkt og upload planen til den",
+  "flyPlanHint": "Start en simulator (autopiloten valgt i simulatoren) ved denne plans hjemmepunkt og upload planen til den",
   "planNote_one": "Planen ({{count}} punkt) uploades, når farkosten er klar.",
   "planNote_other": "Planen ({{count}} punkter) uploades, når farkosten er klar.",
   "planUploaded_one": "Plan uploadet til simulatoren ({{count}} punkt)",
@@ -114,6 +114,24 @@
     "sailboat": "Sejlbåd",
     "balancebot": "Balancerobot",
     "vectored": "BlueROV2 (vektoreret)",
-    "vectored_6dof": "Vektoreret 6DOF"
+    "vectored_6dof": "Vektoreret 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Fly",
+    "px4-vtol": "Standard VTOL",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Autopilot",
+  "stageUnpack": "Udpakker simulatoren",
+  "stageWsl": "Kontrollerer WSL",
+  "px4": {
+    "noClass": "PX4's simulator har ingen farkoster af denne type",
+    "heading": "PX4's simulator starter altid med front mod nord",
+    "extra": "PX4-parametre",
+    "extraHint": "NAME=VALUE-par, sat ved hver start, for eksempel MPC_XY_VEL_MAX=8",
+    "binaryHint": "En PX4, du selv har bygget: kør make px4_sitl_default i PX4-Autopilot, og vælg build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Downloader PX4 {{version}} med dens indbyggede simulator én gang (ca. 3 MB), og virker derefter offline.",
+    "wslNote": "På Windows kører PX4 i WSL (Windows Subsystem for Linux). Hvis det ikke er installeret endnu, kør wsl --install i PowerShell som administrator én gang og genstart Windows.",
+    "landingRelaxed": "PX4 afviser et flys mission uden landing: på simulatoren er reglen nu slået fra (MIS_TKO_LAND_REQ = 0). Et rigtigt fly skal have en landing i planen."
   }
 }

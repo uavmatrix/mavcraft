@@ -1,0 +1,69 @@
+Fixed-wing: carry origin altitude moves over to TECS
+
+PX4 v1.18.0 moves a plane's AMSL altitude when the local frame origin gets
+its first altitude, without a vertical position reset, and TECS only took
+over altitude steps in manual modes. In SIH the plane then dives from its
+takeoff altitude to the stale reference (and crashes). PX4's main branch
+fixed it in f41ad439 ("fix(ekf2): correct height reset reports on the first
+origin altitude", PX4 PR 29078); this is its fixed-wing part for v1.18.0.
+
+diff --git a/src/modules/fw_lateral_longitudinal_control/FwLateralLongitudinalControl.cpp b/src/modules/fw_lateral_longitudinal_control/FwLateralLongitudinalControl.cpp
+index 018d4b9e..9084ab0c 100644
+--- a/src/modules/fw_lateral_longitudinal_control/FwLateralLongitudinalControl.cpp
++++ b/src/modules/fw_lateral_longitudinal_control/FwLateralLongitudinalControl.cpp
+@@ -179,12 +179,13 @@ void FwLateralLongitudinalControl::Run()
+ 
+ 		update_control_state(now);
+ 
+-		if (_control_mode_sub.get().flag_control_manual_enabled && _control_mode_sub.get().flag_control_altitude_enabled
+-		    && _local_pos.z_reset_counter != _z_reset_counter) {
+-			if (_control_mode_sub.get().flag_control_altitude_enabled && _local_pos.z_reset_counter != _z_reset_counter) {
+-				// make TECS accept step in altitude and demanded altitude
+-				_tecs.handle_alt_step(_long_control_state.altitude_msl, _long_control_state.height_rate);
+-			}
++		const bool origin_altitude_moved = fabsf(_origin_altitude - _origin_altitude_prev) > FLT_EPSILON;
++
++		if ((_local_pos.z_reset_counter != _z_reset_counter) || origin_altitude_moved) {
++			// The AMSL altitude jumped without the vehicle moving (an estimator reset, or the local frame
++			// origin got its altitude): carry the step over to the TECS altitude reference, which would
++			// otherwise keep tracking the altitude from before the jump and dive or climb to it.
++			_tecs.handle_alt_step(_long_control_state.altitude_msl, _long_control_state.height_rate);
+ 		}
+ 
+ 		const bool should_run = (_control_mode_sub.get().flag_control_position_enabled ||
+@@ -334,6 +335,7 @@ void FwLateralLongitudinalControl::Run()
+ 		}
+ 
+ 		_z_reset_counter = _local_pos.z_reset_counter;
++		_origin_altitude_prev = _origin_altitude;
+ 	}
+ 
+ 	perf_end(_loop_perf);
+@@ -583,12 +585,9 @@ void FwLateralLongitudinalControl::updateWind(hrt_abstime now) {
+ }
+ 
+ void FwLateralLongitudinalControl::updateAltitudeAndHeightRate() {
+-	float ref_alt{0.f};
+-	if (_local_pos.z_global && PX4_ISFINITE(_local_pos.ref_alt)) {
+-		ref_alt = _local_pos.ref_alt;
+-	}
++	_origin_altitude = (_local_pos.z_global && PX4_ISFINITE(_local_pos.ref_alt)) ? _local_pos.ref_alt : 0.f;
+ 
+-	_long_control_state.altitude_msl = -_local_pos.z + ref_alt; // Altitude AMSL in meters
++	_long_control_state.altitude_msl = -_local_pos.z + _origin_altitude; // Altitude AMSL in meters
+ 	_long_control_state.height_rate = -_local_pos.vz;
+ 
+ }
+diff --git a/src/modules/fw_lateral_longitudinal_control/FwLateralLongitudinalControl.hpp b/src/modules/fw_lateral_longitudinal_control/FwLateralLongitudinalControl.hpp
+index 9cf728ef..a4c27971 100644
+--- a/src/modules/fw_lateral_longitudinal_control/FwLateralLongitudinalControl.hpp
++++ b/src/modules/fw_lateral_longitudinal_control/FwLateralLongitudinalControl.hpp
+@@ -175,6 +175,8 @@ private:
+ 
+ 	hrt_abstime _last_time_loop_ran{};
+ 	uint8_t _z_reset_counter{UINT8_C(0)};
++	float _origin_altitude{0.f}; ///< [m AMSL] altitude of the local frame origin, 0 if it has none
++	float _origin_altitude_prev{0.f};
+ 	uint64_t _time_airspeed_last_valid{UINT64_C(0)};
+ 	float _air_density{atmosphere::kAirDensitySeaLevelStandardAtmos};
+ 	// Smooths changes in the altitude tracking error time constant value
