@@ -12,7 +12,7 @@ import { diveCardShown, subOf } from "../lib/sub";
 import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
-import { GadgetLookPanel, useAnchoredPos } from "./GadgetLookPanel";
+import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
@@ -1310,6 +1310,8 @@ function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; an
   // Drawn in a portal above everything, placed under the gadget (or above it,
   // or to its left) so it stays fully on screen and clear of the drawer tabs.
   const pos = useAnchoredPos(anchor, panel, [g.x, g.y, g.w, g.h]);
+  // The gadget itself (its settings button toggles this) doesn't count as outside.
+  useCloseOutside(panel, onClose, anchor);
   const f = field(g.field);
   const r = range(g, f);
   // The graph scales itself unless min or max is set.
