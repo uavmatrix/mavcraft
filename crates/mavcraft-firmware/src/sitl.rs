@@ -926,7 +926,8 @@ impl SitlProcess {
     pub fn stop(&mut self) {
         self.bridge = None;
         if self.stdin.take().is_some() {
-            // Let the runner stop PX4 inside WSL; killing wsl.exe may not.
+            // Let the runner (WSL) or watchdog (macOS) stop PX4; killing
+            // wsl.exe or the watchdog itself may not.
             let until = Instant::now() + Duration::from_secs(3);
             while Instant::now() < until && self.alive() {
                 std::thread::sleep(Duration::from_millis(50));
@@ -1202,10 +1203,22 @@ pub fn start(
             }
             // Listen first: a port in use fails now.
             let bridge = px4::Bridge::start(port, px4::udp_port(l.px4_instance))?;
-            let mut cmd = px4::command(root, &l, work)?;
-            cmd.stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
+            let cmd = px4::command(root, &l, work)?;
+            // macOS has no parent-death signal: a watchdog on a pipe from the
+            // app stops PX4 when the app goes, even on a crash or Force Quit.
+            #[cfg(target_os = "macos")]
+            let mut cmd = {
+                let mut w = px4::watched(&cmd);
+                w.stdin(Stdio::piped());
+                w
+            };
+            #[cfg(not(target_os = "macos"))]
+            let mut cmd = {
+                let mut cmd = cmd;
+                cmd.stdin(Stdio::null());
+                cmd
+            };
+            cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
             log::info!(target: "mavcraft::sitl", "start PX4 {} instance {} in {}", l.model, l.px4_instance, work.display());
             let child = tied::spawn(cmd).map_err(|e| {
                 Error::Sitl(format!(

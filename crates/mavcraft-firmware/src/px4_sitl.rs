@@ -139,7 +139,10 @@ pub fn extra_params(extra: &str) -> Result<Vec<(String, String)>, Error> {
             let (name, value) = w
                 .split_once('=')
                 .filter(|(n, v)| {
-                    !n.is_empty()
+                    // The id is the simulator's own (instance + 1); the app
+                    // joins each one by it, so it can't be changed here.
+                    *n != "MAV_SYS_ID"
+                        && !n.is_empty()
                         && n.len() <= 16
                         && n.chars()
                             .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
@@ -148,12 +151,37 @@ pub fn extra_params(extra: &str) -> Result<Vec<(String, String)>, Error> {
                 })
                 .ok_or_else(|| {
                     Error::Sitl(format!(
-                        "\"{w}\": PX4 takes parameters as NAME=VALUE (for example MPC_XY_VEL_MAX=8)"
+                        "\"{w}\": PX4 takes parameters as NAME=VALUE (for example MPC_XY_VEL_MAX=8), not MAV_SYS_ID"
                     ))
                 })?;
             Ok((name.to_string(), value.to_string()))
         })
         .collect()
+}
+
+/// `cmd` run under a small `sh` watchdog that kills it once the watchdog's
+/// stdin closes: when the app stops it, quits, crashes or is force-quit. For
+/// macOS, which has no parent-death signal (PX4 ignores SIGPIPE, so closed
+/// output pipes don't stop it). Give the watchdog a piped stdin and keep it.
+#[cfg(unix)]
+pub fn watched(cmd: &Command) -> Command {
+    const WATCH: &str = r#"exe=$1; shift; "$exe" "$@" </dev/null & p=$!; (cat >/dev/null; kill -9 $p 2>/dev/null) & wait $p"#;
+    let mut w = Command::new("/bin/sh");
+    w.arg("-c")
+        .arg(WATCH)
+        .arg("sh")
+        .arg(cmd.get_program())
+        .args(cmd.get_args());
+    if let Some(d) = cmd.get_current_dir() {
+        w.current_dir(d);
+    }
+    for (k, v) in cmd.get_envs() {
+        match v {
+            Some(v) => w.env(k, v),
+            None => w.env_remove(k),
+        };
+    }
+    w
 }
 
 /// How to start one PX4.
@@ -391,6 +419,9 @@ pub fn bridge(listener: TcpListener, udp: u16, stop: Arc<AtomicBool>) -> std::io
         stream.set_nonblocking(false)?;
         let _ = stream.set_nodelay(true);
         stream.set_read_timeout(Some(Duration::from_millis(200)))?;
+        // A client that stops reading is dropped instead of blocking the
+        // forwarder (and with it Stop) while it holds the client lock.
+        stream.set_write_timeout(Some(Duration::from_secs(1)))?;
         *client.lock().unwrap() = Some(stream.try_clone()?);
         // client -> PX4, until it closes, a newer client comes or we stop.
         let sock = sock.try_clone()?;
@@ -707,6 +738,44 @@ mod tests {
     }
 
     #[test]
+    fn the_watchdog_kills_px4_when_its_stdin_closes() {
+        use std::io::Read;
+        let mut inner = Command::new("/bin/sh");
+        inner.args(["-c", "echo $$; exec sleep 30"]);
+        let mut w = watched(&inner);
+        w.stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let mut child = w.spawn().unwrap();
+        let mut out = child.stdout.take().unwrap();
+        let mut line = Vec::new();
+        let mut b = [0u8; 1];
+        while out.read(&mut b).unwrap() == 1 && b[0] != b'\n' {
+            line.push(b[0]);
+        }
+        let pid: i32 = String::from_utf8(line).unwrap().trim().parse().unwrap();
+        let alive = |pid: i32| {
+            std::path::Path::new(&format!("/proc/{pid}")).exists()
+                || Command::new("kill")
+                    .arg("-0")
+                    .arg(pid.to_string())
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false)
+        };
+        assert!(alive(pid));
+        drop(child.stdin.take());
+        child.wait().unwrap();
+        let until = std::time::Instant::now() + Duration::from_secs(3);
+        while alive(pid) && std::time::Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(
+            !alive(pid),
+            "the watched process outlived its watchdog's stdin"
+        );
+    }
+
+    #[test]
     fn the_plane_gets_its_motor_and_the_user_has_the_last_word() {
         let l = Px4Launch {
             model: "px4-airplane".into(),
@@ -756,6 +825,7 @@ mod tests {
         assert!(extra_params("--rate 400").is_err());
         assert!(extra_params("mpc_x=1").is_err());
         assert!(extra_params("A=;rm").is_err());
+        assert!(extra_params("MAV_SYS_ID=1").is_err());
     }
 
     #[test]
