@@ -33,6 +33,7 @@ import { startWindowBridge } from "./lib/windowBridge";
 import { senderOf } from "./lib/video";
 import { startSubWatch } from "./lib/sub";
 import { startHudGuard } from "./lib/hudGuard";
+import { startPlanHistory } from "./lib/planHistory";
 
 startPlatform();
 startUiScale();
@@ -53,6 +54,8 @@ document.title = PAGE ? pageWindowTitle(PAGE) : popTitle ? windowTitle(popTitle)
 // The main window opens on the view and drawer it was closed with.
 if (!POPOUT) {
   startLayout();
+  // Plan undo/redo and the autosave of an unsaved plan (pop-out maps send their edits here).
+  startPlanHistory();
   // Every control panel is kept as a template, so a closed one can be added again.
   startTemplateSync();
 }

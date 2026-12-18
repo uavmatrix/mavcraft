@@ -1,0 +1,15 @@
+{
+  "undo": "I-undo",
+  "redo": "I-redo",
+  "found": "Hindi na-save na plano mula sa huling session",
+  "items": "Mga item ng misyon: {{n}}",
+  "zones": "Mga fence zone: {{n}}",
+  "rally": "Mga rally point: {{n}}",
+  "savedAt": "na-save {{when}}",
+  "restore": "Ibalik",
+  "discard": "Itapon",
+  "later": "Magpasya mamaya",
+  "startToast": "Naitabi ang hindi na-save na plano mula sa huling session. Buksan ang Plan para ibalik ito.",
+  "keyUndo": "I-undo ang pagbabago sa Plan",
+  "keyRedo": "I-redo ang pagbabago sa Plan"
+}
