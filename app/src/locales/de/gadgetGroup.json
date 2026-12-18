@@ -61,5 +61,6 @@
   "freeHint": "Ziehe jedes Gadget an seiner grauen Leiste an eine beliebige Stelle in der Gruppe. Kanten rasten an den anderen Gadgets ein; halte Alt gedrückt, um es frei zu platzieren.",
   "oneHint": "Die Anordnung verteilt die Gadgets in dieser Gruppe, bei nur einem Gadget bewegt sich also nichts. Füge ein weiteres Gadget hinzu oder wähle Frei.",
   "dragFree": "Ziehen, um es irgendwo in der Gruppe zu platzieren, oder heraus, um es aus der Gruppe zu nehmen",
-  "gadgetSettings": "Gadget-Einstellungen"
+  "gadgetSettings": "Gadget-Einstellungen",
+  "expandHint": "Doppelklicken oder auf den Pfeil klicken zum Aufklappen. Ziehen zum Verschieben"
 }

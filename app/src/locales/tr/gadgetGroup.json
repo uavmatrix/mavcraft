@@ -61,5 +61,6 @@
   "freeHint": "Her gadget'ı gri çubuğundan tutup grubun istediğiniz yerine sürükleyin. Kenarlar diğer gadget'lara yapışır; serbestçe yerleştirmek için Alt tuşunu basılı tutun.",
   "oneHint": "Düzen bu gruptaki gadget'ları hizalar, bu yüzden tek bir gadget varken hiçbir şey hareket etmez. Bir gadget daha ekleyin ya da Serbest'i seçin.",
   "dragFree": "Grubun içinde istediğiniz yere yerleştirmek için sürükleyin, ya da gruptan çıkarmak için dışarı sürükleyin",
-  "gadgetSettings": "Gadget ayarları"
+  "gadgetSettings": "Gadget ayarları",
+  "expandHint": "Genişletmek için çift tıklayın veya oka tıklayın. Taşımak için sürükleyin"
 }

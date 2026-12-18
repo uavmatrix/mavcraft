@@ -61,5 +61,6 @@
   "freeHint": "Vedä jokainen gadget harmaasta palkista mihin tahansa ryhmän kohtaan. Reunat tarttuvat muihin gadgeteihin; pidä Alt pohjassa sijoittaaksesi sen vapaasti.",
   "oneHint": "Asettelu järjestää tämän ryhmän gadgetit, joten yhdellä gadgetilla mikään ei liiku. Lisää toinen gadget tai valitse Vapaa.",
   "dragFree": "Vedä sijoittaaksesi se mihin tahansa ryhmässä, tai ryhmän ulkopuolelle poistaaksesi sen ryhmästä",
-  "gadgetSettings": "Gadgetin asetukset"
+  "gadgetSettings": "Gadgetin asetukset",
+  "expandHint": "Laajenna kaksoisnapsauttamalla tai napsauttamalla nuolta. Siirrä vetämällä"
 }
