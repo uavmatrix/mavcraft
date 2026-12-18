@@ -5839,11 +5839,12 @@
     },
     "addButton": "Düğme ekle",
     "addHint": "Duraklat, Yükseklik, Hız ve kendi düğmeleriniz tek küçük satırda",
-    "alreadyOpen": "Uçuş kontrolleri zaten haritada",
     "removeGadget": "Uçuş kontrollerini kaldır",
     "emptyHint": "Seçili araç için şu an gösterilecek bir şey yok. Düzenlemek için sağ tıklayın.",
     "tooSlow": "Bu, hızı sıfır ya da altına indirir",
-    "stepOne": "Adımlar seçili tek araçta etkili olur; birden fazla seçiliyse seçici açılır."
+    "stepOne": "Adımlar seçili tek araçta etkili olur; birden fazla seçiliyse seçici açılır.",
+    "nameGroup": "Bu gruba ad ver…",
+    "renameGroup": "Grubu yeniden adlandır…"
   },
   "highLatency": {
     "menu": "Yüksek gecikmeli bağlantı (uydu)",
@@ -6351,5 +6352,25 @@
     "camRoi": "Kamera ROI üzerinde ({{pitch}}°)",
     "camDefault": "Kamera {{pitch}}°, görev ayarlamadı",
     "defaultPitch": "ayarlanana kadar:"
+  },
+  "groupTitle": {
+    "title": "Grup başlığı",
+    "placeholder": "ör. Görev, Kamera",
+    "help": "Başlık istemiyorsanız boş bırakın. Değiştirmek için başlığa çift tıklayın.",
+    "clear": "Başlığı kaldır",
+    "style": "Stil",
+    "styles": {
+      "tab": "Sekme",
+      "inline": "Satır içi",
+      "border": "Kenar",
+      "band": "Şerit"
+    },
+    "styleHelp": {
+      "tab": "Satırın üst kenarında küçük bir sekme",
+      "inline": "Satırın başında sade bir etiket",
+      "border": "Üst kenara gömülü, noktalı",
+      "band": "Vurgu çubuklu renkli blok"
+    },
+    "color": "Renk"
   }
 }

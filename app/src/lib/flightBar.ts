@@ -110,10 +110,14 @@ export function cleanEntry(e: unknown): BarEntry | null {
   return button ? { id: x.id, button, show } : null;
 }
 
-/** The list for a vehicle group: the saved one (cleaned) or the defaults. */
-export function entriesFor(p: FlightBarPrefs, g: Group): BarEntry[] {
+/**
+ * The list for a vehicle group: the saved one (cleaned) or, when none is
+ * saved, the defaults. With `empty`, a missing list is empty instead (an extra
+ * Flight controls gadget starts with no buttons; the first one has the built-ins).
+ */
+export function entriesFor(p: Pick<FlightBarPrefs, "layouts"> & Partial<FlightBarPrefs>, g: Group, empty = false): BarEntry[] {
   const saved = p.layouts[g];
-  if (!Array.isArray(saved)) return defaultEntries();
+  if (!Array.isArray(saved)) return empty ? [] : defaultEntries();
   const seen = new Set<string>();
   const out: BarEntry[] = [];
   for (const e of saved) {

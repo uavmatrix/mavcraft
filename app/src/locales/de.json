@@ -5839,11 +5839,12 @@
     },
     "addButton": "Schaltfläche hinzufügen",
     "addHint": "Pause, Höhe, Geschwindigkeit und eigene Schaltflächen in einer kleinen Reihe",
-    "alreadyOpen": "Die Flugsteuerung ist bereits auf der Karte",
     "removeGadget": "Flugsteuerung entfernen",
     "emptyHint": "Im Moment nichts für das ausgewählte Fluggerät anzuzeigen. Rechtsklick zum Bearbeiten.",
     "tooSlow": "Das würde die Geschwindigkeit auf null oder darunter bringen",
-    "stepOne": "Schritte wirken auf ein ausgewähltes Fluggerät; bei mehreren Auswahlen öffnet sich die Auswahl."
+    "stepOne": "Schritte wirken auf ein ausgewähltes Fluggerät; bei mehreren Auswahlen öffnet sich die Auswahl.",
+    "nameGroup": "Gruppe benennen…",
+    "renameGroup": "Gruppe umbenennen…"
   },
   "highLatency": {
     "menu": "Hochlatenz-Verbindung (Satellit)",
@@ -6351,5 +6352,25 @@
     "camRoi": "Kamera auf dem ROI ({{pitch}}°)",
     "camDefault": "Kamera {{pitch}}°, nicht durch die Mission gesetzt",
     "defaultPitch": "bis gesetzt:"
+  },
+  "groupTitle": {
+    "title": "Gruppentitel",
+    "placeholder": "z. B. Mission, Kamera",
+    "help": "Leer lassen für keinen Titel. Doppelklick auf den Titel ändert ihn.",
+    "clear": "Titel entfernen",
+    "style": "Stil",
+    "styles": {
+      "tab": "Reiter",
+      "inline": "In der Zeile",
+      "border": "Rahmen",
+      "band": "Band"
+    },
+    "styleHelp": {
+      "tab": "Ein kleiner Reiter an der Oberkante",
+      "inline": "Ein dezentes Label am Zeilenanfang",
+      "border": "Im oberen Rahmen, mit Punkt",
+      "band": "Ein getönter Block mit Akzentbalken"
+    },
+    "color": "Farbe"
   }
 }

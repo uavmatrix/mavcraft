@@ -5947,11 +5947,12 @@
     },
     "addButton": "Přidat tlačítko",
     "addHint": "Pozastavit, Výška, Rychlost a vlastní tlačítka v jedné malé řadě",
-    "alreadyOpen": "Ovládání letu už je na mapě",
     "removeGadget": "Odebrat ovládání letu",
     "emptyHint": "Pro vybrané vozidlo teď nic k zobrazení. Pro úpravu klikněte pravým tlačítkem.",
     "tooSlow": "To by snížilo rychlost na nulu nebo méně",
-    "stepOne": "Kroky působí na jedno vybrané vozidlo; při výběru více vozidel se otevře výběr."
+    "stepOne": "Kroky působí na jedno vybrané vozidlo; při výběru více vozidel se otevře výběr.",
+    "nameGroup": "Pojmenovat skupinu…",
+    "renameGroup": "Přejmenovat skupinu…"
   },
   "highLatency": {
     "menu": "Spoj s vysokou latencí (satelit)",
@@ -6493,5 +6494,25 @@
     "camRoi": "Kamera na ROI ({{pitch}}°)",
     "camDefault": "Kamera {{pitch}}°, nenastaveno misí",
     "defaultPitch": "dokud nenastaveno:"
+  },
+  "groupTitle": {
+    "title": "Název skupiny",
+    "placeholder": "např. Mise, Kamera",
+    "help": "Prázdné = bez názvu. Název změníte dvojklikem.",
+    "clear": "Odebrat název",
+    "style": "Styl",
+    "styles": {
+      "tab": "Záložka",
+      "inline": "V řádku",
+      "border": "Okraj",
+      "band": "Pruh"
+    },
+    "styleHelp": {
+      "tab": "Malá záložka na horní hraně řádku",
+      "inline": "Nenápadný popisek na začátku řádku",
+      "border": "Vsazený do horního okraje, s tečkou",
+      "band": "Barevný blok s akcentním pruhem"
+    },
+    "color": "Barva"
   }
 }
