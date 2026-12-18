@@ -47,6 +47,8 @@ export interface GadgetActions {
   remove: () => void;
   /** Put it in a group, move it to another or take it out. */
   group?: () => void;
+  /** Round instruments: back to their kind's default options. */
+  resetInst?: () => void;
 }
 
 /** Whether the gadget has a range or thresholds the user changed. */

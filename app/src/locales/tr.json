@@ -5461,7 +5461,15 @@
       "baroDiff": "Barometre {{n}} fark basıncı",
       "baroTemp": "Barometre {{n}} sıcaklığı",
       "cellMin": "En düşük hücre",
-      "cellSpread": "Hücre farkı"
+      "cellSpread": "Hücre farkı",
+      "gLoad": "G yükü",
+      "accelLat": "Yanal ivme",
+      "rpm": "RPM sensörü {{n}}",
+      "engineRpm": "Motor devri (RPM)",
+      "fuelFlow": "Yakıt akışı",
+      "fuelUsed": "Harcanan yakıt",
+      "chtTemp": "Silindir kafa sıcaklığı",
+      "efiThrottle": "Motor gazı"
     },
     "quick": {
       "title": "Hızlı değerler",

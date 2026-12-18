@@ -5461,7 +5461,15 @@
       "baroDiff": "Barometri {{n}} differentiaalipaine",
       "baroTemp": "Barometri {{n}} lämpötila",
       "cellMin": "Matalin kenno",
-      "cellSpread": "Kennojen ero"
+      "cellSpread": "Kennojen ero",
+      "gLoad": "G-kuorma",
+      "accelLat": "Sivusuuntainen kiihtyvyys",
+      "rpm": "RPM-anturi {{n}}",
+      "engineRpm": "Moottorin kierrosluku",
+      "fuelFlow": "Polttoainevirtaus",
+      "fuelUsed": "Käytetty polttoaine",
+      "chtTemp": "Sylinterin kantalämpötila",
+      "efiThrottle": "Moottorin kaasu"
     },
     "quick": {
       "title": "Pikaarvot",

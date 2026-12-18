@@ -5431,7 +5431,15 @@
       "baroDiff": "氣壓計 {{n}} 壓差",
       "baroTemp": "氣壓計 {{n}} 溫度",
       "cellMin": "最低電芯",
-      "cellSpread": "電芯壓差"
+      "cellSpread": "電芯壓差",
+      "gLoad": "G 值",
+      "accelLat": "側向加速度",
+      "rpm": "轉速感測器 {{n}}",
+      "engineRpm": "引擎轉速",
+      "fuelFlow": "燃油流量",
+      "fuelUsed": "已用燃油",
+      "chtTemp": "汽缸頭溫度",
+      "efiThrottle": "引擎油門"
     },
     "quick": {
       "title": "快速數值",

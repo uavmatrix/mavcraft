@@ -5459,7 +5459,15 @@
       "baroDiff": "Barometer {{n}} differenstryck",
       "baroTemp": "Barometer {{n}} temperatur",
       "cellMin": "Lägsta cell",
-      "cellSpread": "Cellspridning"
+      "cellSpread": "Cellspridning",
+      "gLoad": "G-belastning",
+      "accelLat": "Sidoacceleration",
+      "rpm": "RPM-givare {{n}}",
+      "engineRpm": "Motorvarvtal",
+      "fuelFlow": "Bränsleflöde",
+      "fuelUsed": "Använt bränsle",
+      "chtTemp": "Cylinderhuvudtemperatur",
+      "efiThrottle": "Motorgas"
     },
     "quick": {
       "title": "Snabbvärden",

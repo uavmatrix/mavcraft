@@ -518,6 +518,11 @@ export interface Telemetry {
   press_abs?: number;
   /** Barometer temperature, °C. */
   press_temp?: number;
+  /** The first IMU's specific force on the body axes (forward, right, down), g; (0, 0, -1) at rest. Older cores: missing. */
+  has_accel?: boolean;
+  accel_x?: number;
+  accel_y?: number;
+  accel_z?: number;
   home_lat: number;
   home_lon: number;
   home_alt: number;

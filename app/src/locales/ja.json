@@ -5436,7 +5436,15 @@
       "baroDiff": "気圧計 {{n}} 差圧",
       "baroTemp": "気圧計 {{n}} 温度",
       "cellMin": "最低セル",
-      "cellSpread": "セルの差"
+      "cellSpread": "セルの差",
+      "gLoad": "G荷重",
+      "accelLat": "横方向加速度",
+      "rpm": "RPMセンサー {{n}}",
+      "engineRpm": "エンジン回転数",
+      "fuelFlow": "燃料流量",
+      "fuelUsed": "燃料消費量",
+      "chtTemp": "シリンダーヘッド温度",
+      "efiThrottle": "エンジンスロットル"
     },
     "quick": {
       "title": "クイック値",

@@ -5461,7 +5461,15 @@
       "baroDiff": "बैरो {{n}} अंतर दबाव",
       "baroTemp": "बैरो {{n}} तापमान",
       "cellMin": "सबसे कम सेल",
-      "cellSpread": "सेल अंतर"
+      "cellSpread": "सेल अंतर",
+      "gLoad": "G लोड",
+      "accelLat": "पार्श्व त्वरण",
+      "rpm": "RPM सेंसर {{n}}",
+      "engineRpm": "इंजन RPM",
+      "fuelFlow": "ईंधन प्रवाह",
+      "fuelUsed": "उपयोग किया गया ईंधन",
+      "chtTemp": "सिलेंडर हेड तापमान",
+      "efiThrottle": "इंजन थ्रॉटल"
     },
     "quick": {
       "title": "त्वरित मान",

@@ -5460,7 +5460,15 @@
       "baroDiff": "Baro {{n}} diff pressure",
       "baroTemp": "Baro {{n}} temperature",
       "cellMin": "Lowest cell",
-      "cellSpread": "Cell spread"
+      "cellSpread": "Cell spread",
+      "gLoad": "G load",
+      "accelLat": "Sideways acceleration",
+      "rpm": "RPM sensor {{n}}",
+      "engineRpm": "Engine RPM",
+      "fuelFlow": "Fuel flow",
+      "fuelUsed": "Fuel used",
+      "chtTemp": "Cylinder head temperature",
+      "efiThrottle": "Engine throttle"
     },
     "quick": {
       "title": "Quick values",

@@ -5436,7 +5436,15 @@
       "baroDiff": "기압계 {{n}} 차압",
       "baroTemp": "기압계 {{n}} 온도",
       "cellMin": "가장 낮은 셀",
-      "cellSpread": "셀 편차"
+      "cellSpread": "셀 편차",
+      "gLoad": "G 하중",
+      "accelLat": "좌우 가속도",
+      "rpm": "RPM 센서 {{n}}",
+      "engineRpm": "엔진 RPM",
+      "fuelFlow": "연료 유량",
+      "fuelUsed": "연료 사용량",
+      "chtTemp": "실린더 헤드 온도",
+      "efiThrottle": "엔진 스로틀"
     },
     "quick": {
       "title": "빠른 값",

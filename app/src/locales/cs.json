@@ -5573,7 +5573,15 @@
       "baroDiff": "Diferenční tlak barometru {{n}}",
       "baroTemp": "Teplota barometru {{n}}",
       "cellMin": "Nejslabší článek",
-      "cellSpread": "Rozptyl článků"
+      "cellSpread": "Rozptyl článků",
+      "gLoad": "G zatížení",
+      "accelLat": "Boční zrychlení",
+      "rpm": "Snímač RPM {{n}}",
+      "engineRpm": "Otáčky motoru",
+      "fuelFlow": "Průtok paliva",
+      "fuelUsed": "Spotřeba paliva",
+      "chtTemp": "Teplota hlavy válce",
+      "efiThrottle": "Plyn motoru"
     },
     "quick": {
       "title": "Rychlé hodnoty",

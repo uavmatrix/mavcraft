@@ -127,6 +127,14 @@ pub struct Telemetry {
     /// The barometer's temperature, °C.
     pub press_temp: f32,
 
+    // The first IMU (SCALED_IMU, RAW_IMU from ArduPilot, HIGHRES_IMU):
+    // specific force on the body axes (forward, right, down), g. At rest and
+    // level that is (0, 0, -1). The G-meter and the slip ball read it.
+    pub has_accel: bool,
+    pub accel_x: f32,
+    pub accel_y: f32,
+    pub accel_z: f32,
+
     // Home
     pub home_lat: f64,
     pub home_lon: f64,
@@ -835,6 +843,14 @@ impl VehicleState {
                     t.battery_temp = b.temperature as f32 / 100.0;
                 }
             }
+            MavMessage::SCALED_IMU(m) => {
+                set_accel(t, m.xacc as f32, m.yacc as f32, m.zacc as f32, 0.001)
+            }
+            // ArduPilot's RAW_IMU is in mG too; other senders use raw counts.
+            MavMessage::RAW_IMU(m) if t.firmware == Some(Firmware::ArduPilot) => {
+                set_accel(t, m.xacc as f32, m.yacc as f32, m.zacc as f32, 0.001)
+            }
+            MavMessage::HIGHRES_IMU(m) => set_accel(t, m.xacc, m.yacc, m.zacc, 1.0 / 9.806_65),
             MavMessage::SCALED_PRESSURE(p) => {
                 if p.press_abs.is_finite() && p.press_abs > 0.0 {
                     t.press_abs = p.press_abs;
@@ -1037,6 +1053,24 @@ fn severity_u8(s: MavSeverity) -> u8 {
     s as u8
 }
 
+/// Body specific force in g from one IMU sample (`scale`: unit to g).
+fn set_accel(t: &mut Telemetry, x: f32, y: f32, z: f32, scale: f32) {
+    let (x, y, z) = (x * scale, y * scale, z * scale);
+    if !(x.is_finite() && y.is_finite() && z.is_finite()) {
+        return;
+    }
+    // All zero is free fall once the IMU has given a real sample; before that it is
+    // a sender with no accelerometer behind the message, so it doesn't turn the
+    // G meter on.
+    if !t.has_accel && x == 0.0 && y == 0.0 && z == 0.0 {
+        return;
+    }
+    t.has_accel = true;
+    t.accel_x = x;
+    t.accel_y = y;
+    t.accel_z = z;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1056,6 +1090,49 @@ mod tests {
             command,
             ..Default::default()
         })
+    }
+
+    #[test]
+    fn imu_gives_body_accel_in_g() {
+        use mavlink::dialects::ardupilotmega::{HIGHRES_IMU_DATA, RAW_IMU_DATA, SCALED_IMU_DATA};
+        let mut v = VehicleState::new();
+        assert!(!v.telemetry.has_accel);
+        v.apply(
+            0,
+            &MavMessage::SCALED_IMU(SCALED_IMU_DATA {
+                xacc: 0,
+                yacc: 250,
+                zacc: -1000,
+                ..Default::default()
+            }),
+        );
+        assert!(v.telemetry.has_accel);
+        assert!((v.telemetry.accel_y - 0.25).abs() < 1e-6);
+        assert!((v.telemetry.accel_z + 1.0).abs() < 1e-6);
+        // Raw counts from a non-ArduPilot sender are not g.
+        v.apply(
+            1,
+            &MavMessage::RAW_IMU(RAW_IMU_DATA {
+                zacc: -4096,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.accel_z + 1.0).abs() < 1e-6);
+        v.apply(
+            2,
+            &MavMessage::HIGHRES_IMU(HIGHRES_IMU_DATA {
+                zacc: -2.0 * 9.806_65,
+                ..Default::default()
+            }),
+        );
+        assert!((v.telemetry.accel_z + 2.0).abs() < 1e-4);
+        // Once the IMU is known, all zero is real: free fall reads 0 g.
+        v.apply(3, &MavMessage::SCALED_IMU(SCALED_IMU_DATA::default()));
+        assert!(v.telemetry.accel_z.abs() < 1e-6);
+        // A sender whose first sample is all zero has no accelerometer behind it.
+        let mut w = VehicleState::new();
+        w.apply(0, &MavMessage::SCALED_IMU(SCALED_IMU_DATA::default()));
+        assert!(!w.telemetry.has_accel);
     }
 
     #[test]

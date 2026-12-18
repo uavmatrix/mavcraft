@@ -5459,7 +5459,15 @@
       "baroDiff": "Baro {{n}} differenstryk",
       "baroTemp": "Baro {{n}} temperatur",
       "cellMin": "Laveste celle",
-      "cellSpread": "Cellespredning"
+      "cellSpread": "Cellespredning",
+      "gLoad": "G-belastning",
+      "accelLat": "Sidelæns acceleration",
+      "rpm": "RPM-sensor {{n}}",
+      "engineRpm": "Motorens RPM",
+      "fuelFlow": "Brændstofflow",
+      "fuelUsed": "Brugt brændstof",
+      "chtTemp": "Cylinderhovedtemperatur",
+      "efiThrottle": "Motorgas"
     },
     "quick": {
       "title": "Hurtigværdier",

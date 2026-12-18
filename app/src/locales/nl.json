@@ -5461,7 +5461,15 @@
       "baroDiff": "Baro {{n}} drukverschil",
       "baroTemp": "Baro {{n}} temperatuur",
       "cellMin": "Laagste cel",
-      "cellSpread": "Celspreiding"
+      "cellSpread": "Celspreiding",
+      "gLoad": "G-belasting",
+      "accelLat": "Zijwaartse versnelling",
+      "rpm": "RPM-sensor {{n}}",
+      "engineRpm": "Motortoerental",
+      "fuelFlow": "Brandstofstroom",
+      "fuelUsed": "Brandstof verbruikt",
+      "chtTemp": "Cilinderkoptemperatuur",
+      "efiThrottle": "Motorgas"
     },
     "quick": {
       "title": "Snelle waarden",

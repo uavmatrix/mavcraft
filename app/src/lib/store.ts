@@ -1,6 +1,7 @@
 import type { SoundInfo } from "./videoAudio";
 import type { GadgetLook } from "./gadgetLook";
 import type { GadgetGroup } from "./gadgetGroups";
+import type { InstOpts } from "./instruments";
 import type { DecoderInUse, VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
 import type { PanelTemplate } from "./panelTemplates";
@@ -554,7 +555,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight" | "weather";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight" | "weather" | "attitude" | "gauge" | "compass" | "turn" | "clock";
 
 /** A direct link camera by its drone and number (0-based), and the local URL it played on. */
 export interface LinkCam {
@@ -626,6 +627,8 @@ export interface GadgetCfg {
   northUp?: boolean;
   /** Background, text, colour and scale look (lib/gadgetLook.ts). */
   look?: GadgetLook;
+  /** Round instruments (attitude, gauge, compass, turn, clock): their options (lib/instruments.ts). */
+  inst?: InstOpts;
 }
 
 export interface Cockpit {

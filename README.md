@@ -50,7 +50,7 @@ Or point it at [ArduPilot SITL](https://ardupilot.org/dev/docs/sitl-simulator-so
 - **Native on all three desktops.** No Mono, no Wine, one universal macOS app for Apple silicon and Intel.
 - **Built for many vehicles.** Fly a fleet with group commands, formation flight, per-vehicle safety checks and a preview before anything is sent.
 - **Video first.** Several streams at once over RTSP, RTP/UDP or MPEG-TS (six in the main window by default, more in pop-out windows), with a stats overlay, tap-to-aim gimbal control, object tracking (draw a box on the video) and finding any spot in the video on the map.
-- **Customizable.** Arrange gadgets in groups in the Fly view and its pop-out windows, edit the HUD layout, style every gadget's appearance, pop out maps and video, and build your own action buttons.
+- **Customizable.** Arrange gadgets in groups in the Fly view and its pop-out windows, including round cockpit instruments (attitude, airspeed, altimeter, vertical speed, turn coordinator, compass/HSI, clock, battery, RPM, G-meter and more), edit the HUD layout, style every gadget's appearance, pop out maps and video, and build your own action buttons.
 - **Fast.** The MAVLink link, logging and video run in Rust, so the UI stays smooth with heavy telemetry.
 - **Free and open source** under GPLv3, with no account needed.
 
@@ -73,6 +73,10 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 | **+ many more** | RTK corrections (NTRIP), Lua scripts, Remote ID, terrain following, OSD editor, DroneCAN, SiK radio setup, traditional helicopters, harmonic notch setup, follow-me, MAVLink inspector, link signing, warning rules, offline maps, a built-in ArduPilot simulator, INAV and Betaflight boards (MSP), an opt-in AI assistant that uses your own API key, and 26 languages |
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/instruments-plane.jpg" alt="Popped-out map window with a plane and round cockpit instruments: a six-pack group (airspeed, attitude, altimeter, turn coordinator, HSI, vertical speed) and angle of attack, G-meter and fuel gauges" /></td>
+    <td width="50%"><img src="docs/screenshots/instruments-copter.jpg" alt="Popped-out map window with a copter, an attitude indicator, compass and clock on mounting plates, and battery, throttle and rotor RPM gauges" /></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/plan.jpg" alt="Plan view with a terrain profile, legs below clearance and an airspace check on the mission" /></td>
     <td width="50%"><img src="docs/screenshots/map-3d.jpg" alt="3D map with terrain, the mission in the air and a gimbal camera window" /></td>

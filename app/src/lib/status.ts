@@ -64,6 +64,8 @@ export const STATUS_FIELDS: Field[] = [
   def({ key: "rc_rssi", label: L("rcRssi"), unit: "", decimals: 0, max: 254, bad: "low", get: (t) => (t.rc_rssi === 255 ? NaN : t.rc_rssi) }),
   def({ key: "link_rate", label: L("linkRate"), unit: "/s", decimals: 0, max: 200, get: (t) => t.link_msgs_per_s }),
   def({ key: "heartbeat_age", label: L("heartbeatAge"), unit: "s", decimals: 1, max: 5, bad: "high", warn: 2, crit: 4, get: (t) => (heartbeatAge(t) ?? NaN) / 1000 }),
+  def({ key: "g_load", label: L("gLoad"), unit: "g", decimals: 2, min: -2, max: 6, bad: "both", warn: 2.5, crit: 3.5, get: (t) => (t.has_accel ? -(t.accel_z ?? NaN) : NaN) }),
+  def({ key: "accel_lat", label: L("accelLat"), unit: "g", decimals: 2, min: -1, max: 1, get: (t) => (t.has_accel ? (t.accel_y ?? NaN) : NaN) }),
   def({ key: "cpu_load", label: L("cpuLoad"), unit: "%", decimals: 1, bad: "high", warn: 80, crit: 95, get: (t) => t.cpu_load }),
   ...rcIn,
   ...rcOut,
@@ -72,7 +74,7 @@ export const STATUS_FIELDS: Field[] = [
 /** Which area each telemetry value belongs to (the gadget FIELDS included). */
 const TELE_GROUP: Record<string, StatusGroup> = {
   airspeed: "flight", groundspeed: "flight", alt_rel: "flight", alt_msl: "flight", climb: "flight", heading: "flight", throttle: "flight",
-  roll: "attitude", pitch: "attitude", yaw: "attitude", rollspeed: "attitude", pitchspeed: "attitude", yawspeed: "attitude", aoa: "attitude", ssa: "attitude",
+  roll: "attitude", pitch: "attitude", yaw: "attitude", rollspeed: "attitude", pitchspeed: "attitude", yawspeed: "attitude", aoa: "attitude", ssa: "attitude", g_load: "attitude", accel_lat: "attitude",
   dist_to_home: "nav", wp_current: "nav", wp_dist: "nav", nav_bearing: "nav", target_bearing: "nav", alt_error: "nav", xtrack_error: "nav", home_alt: "nav",
   lat: "gps", lon: "gps", gps_sats: "gps", gps_hdop: "gps", cog: "gps",
   battery_voltage: "battery", battery_current: "battery", battery_remaining: "battery",
@@ -96,6 +98,7 @@ function teleShown(key: string, t: Telemetry): boolean {
   if (key === "battery_cell_min" || key === "battery_cell_spread") return t.has_cells;
   if (key === "battery_temp") return t.has_battery_temp;
   if (key === "aoa" || key === "ssa") return t.has_aoa;
+  if (key === "g_load" || key === "accel_lat") return !!t.has_accel;
   if (key === "airspeed") return t.class !== "copter" || t.airspeed > 0;
   return true;
 }
@@ -250,6 +253,17 @@ const FIXED: Record<string, Record<string, Known>> = {
   EKF_STATUS_REPORT: {
     terrain_alt_variance: k("ekf", "ekfTerrain", "", { decimals: 2 }),
     airspeed_variance: k("ekf", "ekfAirspeed", "", { decimals: 2 }),
+  },
+  RPM: {
+    rpm1: k("sensors", "rpm", "rpm", { vars: { n: 1 }, decimals: 0, max: 3000, invalid: [-1] }),
+    rpm2: k("sensors", "rpm", "rpm", { vars: { n: 2 }, decimals: 0, max: 3000, invalid: [-1] }),
+  },
+  EFI_STATUS: {
+    rpm: k("sensors", "engineRpm", "rpm", { decimals: 0, max: 8000 }),
+    fuel_flow: k("sensors", "fuelFlow", "cm³/min", { decimals: 1 }),
+    fuel_consumed: k("sensors", "fuelUsed", "cm³", { decimals: 0 }),
+    cylinder_head_temperature: k("sensors", "chtTemp", "°C", { dim: "temp", decimals: 0, max: 250 }),
+    throttle_position: k("sensors", "efiThrottle", "%", { decimals: 0 }),
   },
   AIRSPEED: { temperature: k("sensors", "airspeedTemp", "°C", { scale: 0.01, dim: "temp", decimals: 1 }) },
 };
