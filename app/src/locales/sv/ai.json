@@ -39,7 +39,9 @@
     "settings": "{{appName}}s inställningar",
     "settingsHelp": "Karta, video, enheter, reglage och vilken låda varje inställning finns i.",
     "messages": "Fordonsmeddelanden och PreArm-orsaker",
-    "messagesHelp": "Senaste statustexter, så att den kan förklara ett PreArm-fel.",
+    "messagesHelp": "Senaste statusmeddelanden, PreArm-orsaker och farkostens hälsa (sensorer, EKF, vibrationer, GPS, batteri, länk).",
+    "logs": "Flygloggar och appens logg",
+    "logsHelp": "Loggar på den här datorn, så att den kan förklara en krasch, failsafe eller vibrationer: händelser, fel och mätvärden, aldrig positioner. Även appens egen logg.",
     "telemetry": "Live-telemetri och position",
     "telemetryHelp": "Av: fordonets live-position skickas inte.",
     "mission": "Uppdraget som redigeras och kartområdet",
@@ -70,7 +72,9 @@
     "three": "Varför går mitt fordon inte att armera?",
     "four": "Sätt SERIAL2 till 57600 baud för min telemetriradio",
     "five": "Lägg till 6 vägpunkter i en 40 m cirkel runt hem",
-    "six": "Vad gör batteriets failsafe på det här fordonet?"
+    "six": "Vad gör batteriets failsafe på det här fordonet?",
+    "crash": "Varför kraschade min senaste flygning?",
+    "vibe": "Är vibrationerna okej i min senaste flygning?"
   },
   "card": {
     "param": "Föreslagen ändring · inte skickad",

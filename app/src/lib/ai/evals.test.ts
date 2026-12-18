@@ -77,7 +77,7 @@ function acfly(over: Partial<AiContext> = {}): AiContext {
     modes: ACFLY_MODES,
     plan: plan(),
     panels: [],
-    share: { params: true, settings: true, messages: true, telemetry: false, mission: true },
+    share: { params: true, settings: true, messages: true, telemetry: false, mission: true, logs: true },
     ...over,
   };
 }
@@ -307,7 +307,7 @@ describe("eval: 'why cant ai create mission points?' → it can now, as unsaved 
   });
 
   it("needs the mission share", () => {
-    const share = { params: true, settings: true, messages: true, telemetry: false, mission: false };
+    const share = { params: true, settings: true, messages: true, telemetry: false, mission: false, logs: false };
     expect(runTool("propose_mission", { center: "home", circle: { radius_m: 20, count: 4 }, why: "" }, acfly({ share, plan: null })).isError).toBe(true);
   });
 });
@@ -442,7 +442,7 @@ describe(`eval: '${DROP_Q}'`, () => {
   it("shares panel titles and button labels only with the settings share", () => {
     const g = { id: "g1", kind: "buttons", field: "", x: 0, y: 0, w: 100, h: 60, title: "Payload", buttons: [{ id: "b1", action: { type: "camera" }, label: "Snap" }] };
     useApp.setState((s) => ({ settings: { ...s.settings, gadgets: [g] } }) as never);
-    const on = { params: true, settings: true, messages: true, telemetry: false, mission: false };
+    const on = { params: true, settings: true, messages: true, telemetry: false, mission: false, logs: false };
     expect(snapshot(on).panels).toEqual([{ id: "g1", title: "Payload", buttons: ["Snap"] }]);
     expect(snapshot({ ...on, settings: false }).panels).toEqual([]);
     useApp.setState((s) => ({ settings: { ...s.settings, gadgets: [] } }) as never);

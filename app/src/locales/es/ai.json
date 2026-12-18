@@ -39,7 +39,9 @@
     "settings": "Ajustes de {{appName}}",
     "settingsHelp": "Mapa, vídeo, unidades, gadgets y en qué cajón está cada ajuste.",
     "messages": "Mensajes del vehículo y motivos de PreArm",
-    "messagesHelp": "Textos de estado recientes, para poder explicar un fallo de PreArm.",
+    "messagesHelp": "Mensajes de estado recientes, motivos de PreArm y el estado del vehículo (sensores, EKF, vibración, GPS, batería, enlace).",
+    "logs": "Registros de vuelo y el registro de la app",
+    "logsHelp": "Registros en este ordenador, para explicar un accidente, un failsafe o vibraciones: eventos, errores y lecturas, nunca posiciones. También el registro propio de la app.",
     "telemetry": "Telemetría en vivo y posición",
     "telemetryHelp": "Desactivado: no se envía la posición en vivo del vehículo.",
     "mission": "La misión que se edita y la zona del mapa",
@@ -70,7 +72,9 @@
     "three": "¿Por qué no se arma mi vehículo?",
     "four": "Pon SERIAL2 a 57600 baudios para mi radio de telemetría",
     "five": "Añade 6 waypoints en un círculo de 40 m alrededor de casa",
-    "six": "¿Qué hace el failsafe de batería en este vehículo?"
+    "six": "¿Qué hace el failsafe de batería en este vehículo?",
+    "crash": "¿Por qué se estrelló mi último vuelo?",
+    "vibe": "¿Son correctas las vibraciones de mi último vuelo?"
   },
   "card": {
     "param": "Cambio sugerido · no enviado",

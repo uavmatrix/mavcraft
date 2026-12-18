@@ -29,7 +29,7 @@ function ctx(over: Partial<NonNullable<AiContext["vehicle"]>> = {}): AiContext {
     modes: [],
     plan: null,
     panels: [],
-    share: { params: true, settings: true, messages: true, telemetry: false, mission: true },
+    share: { params: true, settings: true, messages: true, telemetry: false, mission: true, logs: true },
   };
 }
 

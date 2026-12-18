@@ -26,6 +26,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_window_state::StateFlags;
 
 mod ai;
+mod ai_logs;
 mod airspace;
 mod cot;
 mod demo;
@@ -2860,6 +2861,8 @@ pub fn run() {
             ai::ai_key_set,
             ai::ai_chat,
             ai::ai_models,
+            ai_logs::ai_log_digest,
+            ai_logs::ai_log_query,
             map3d::map3d_key_get,
             map3d::map3d_key_set,
             rtk::rtk_sourcetable,

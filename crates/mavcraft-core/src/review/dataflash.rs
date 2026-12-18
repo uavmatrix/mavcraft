@@ -625,11 +625,34 @@ impl DataFlash {
         let mut armed: Vec<[f64; 2]> = Vec::new();
         let mut since: Option<f64> = None;
         // ArduPilot starts a log when the vehicle arms (LOG_DISARMED off, the
-        // default) and the arming itself is often not in it: a log whose
-        // first change is a disarm was armed from its start.
-        if arm_changes.first().is_some_and(|&(_, on)| !on) {
-            since = Some(0.0);
-            ev.push(Event::Armed { t: 0.0 });
+        // default) and the ARM message itself is often not in it, though
+        // its "Arming motors" text is (the log keeps the texts and data from
+        // before arming with their own times). The arming is then that
+        // text; without it, a log whose first change is a disarm (or that
+        // never disarms) was armed from its start.
+        let first_off = arm_changes.first().filter(|c| !c.1).map(|c| c.0);
+        if first_off.is_some() || arm_changes.is_empty() {
+            let before = first_off.unwrap_or(f64::INFINITY);
+            let arming_text = self
+                .each(data, "MSG")
+                .filter_map(|(f, p)| {
+                    let t = self.time_s(f, p)?;
+                    let text = Self::get_text(f, p, "Message")?;
+                    (t < before && text.trim_end().eq_ignore_ascii_case("arming motors"))
+                        .then_some(t)
+                })
+                .last();
+            match (arming_text, first_off) {
+                (Some(t), _) => {
+                    since = Some(t);
+                    ev.push(Event::Armed { t });
+                }
+                (None, Some(_)) => {
+                    since = Some(0.0);
+                    ev.push(Event::Armed { t: 0.0 });
+                }
+                (None, None) => {}
+            }
         }
         for (t, on) in arm_changes {
             match (on, since) {

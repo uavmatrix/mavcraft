@@ -52,7 +52,7 @@ const veh = (sysid: number, name: string, over: Partial<DirectoryVehicle> = {}):
   ...over,
 });
 
-const share = { params: true, settings: false, messages: true, telemetry: false, mission: false };
+const share = { params: true, settings: false, messages: true, telemetry: false, mission: false, logs: false };
 
 /** Texts as the store has them: the shown drone's plain, other drones' with `from` and their name in front. */
 const own = (text: string, severity = 3): StatusText => ({ severity, text, t_ms: 1 });

@@ -1616,7 +1616,28 @@ export const aiCore = {
   models: (provider: string, baseUrl: string) => invoke<string[]>("ai_models", { provider, baseUrl }),
   keySaved: (provider: string) => invoke<boolean>("ai_key_saved", { provider }),
   keySet: (provider: string, value: string) => invoke<"keychain" | "session">("ai_key_set", { provider, value }),
+  /** Flight logs on this computer (recorded and downloaded), newest first: names and sizes only. */
+  logLibrary: () => invoke<AiLogFile[]>("logs_library"),
+  /** The Logs page's summary of a log (report verdict, flight time); cached by the shell. */
+  logSummary: (path: string) => invoke<unknown>("review_summary", { path }),
+  /** A whole log summed up for a diagnosis (no positions), read from the file. */
+  logDigest: (path: string) => invoke<unknown>("ai_log_digest", { path }),
+  /** A closer look at a log file: fields, a field's values, a moment, events, parameters. */
+  logQuery: (path: string, query: Record<string, unknown> & { what: "fields" | "stats" | "window" | "events" | "params" }) => invoke<unknown>("ai_log_query", { path, query }),
+  /** The app's own newest log lines (already scrubbed of passwords and tokens). */
+  appLog: (limit: number) => invoke<string[]>("diag_recent", { limit }),
 };
+
+/** A log in the library, as the assistant sees it. */
+export interface AiLogFile {
+  path: string;
+  name: string;
+  kind: "tlog" | "bin" | "ulg";
+  size: number;
+  modified_us: number;
+  start_us: number;
+  duration_s: number;
+}
 
 export const core = {
   uavlinkInfo: () => invoke<{ links: UavLink[] }>("uavlink_info"),

@@ -39,7 +39,9 @@
     "settings": "Ustawienia {{appName}}",
     "settingsHelp": "Mapa, wideo, jednostki, wskaźniki i to, w której szufladzie leży każde ustawienie.",
     "messages": "Wiadomości pojazdu i powody PreArm",
-    "messagesHelp": "Ostatnie komunikaty stanu, by wyjaśnić błąd PreArm.",
+    "messagesHelp": "Ostatnie komunikaty stanu, przyczyny PreArm i stan pojazdu (czujniki, EKF, wibracje, GPS, bateria, łącze).",
+    "logs": "Logi lotów i log aplikacji",
+    "logsHelp": "Logi na tym komputerze, aby mógł wyjaśnić katastrofę, failsafe lub wibracje: zdarzenia, błędy i odczyty, nigdy pozycje. Również własny log aplikacji.",
     "telemetry": "Telemetria na żywo i pozycja",
     "telemetryHelp": "Wyłączone: bieżąca pozycja pojazdu nie jest wysyłana.",
     "mission": "Edytowana misja i obszar mapy",
@@ -70,7 +72,9 @@
     "three": "Dlaczego mój pojazd się nie uzbraja?",
     "four": "Ustaw SERIAL2 na 57600 baud dla mojego radia telemetrycznego",
     "five": "Dodaj 6 punktów drogi w okręgu o promieniu 40 m wokół domu",
-    "six": "Co robi failsafe baterii w tym pojeździe?"
+    "six": "Co robi failsafe baterii w tym pojeździe?",
+    "crash": "Dlaczego mój ostatni lot zakończył się katastrofą?",
+    "vibe": "Czy wibracje w moim ostatnim locie są w porządku?"
   },
   "card": {
     "param": "Sugerowana zmiana · nie wysłano",

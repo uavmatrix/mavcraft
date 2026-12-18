@@ -39,7 +39,9 @@
     "settings": "Instellingen van {{appName}}",
     "settingsHelp": "Kaart, video, eenheden, gadgets, en in welk paneel elke instelling staat.",
     "messages": "Voertuigberichten en PreArm-redenen",
-    "messagesHelp": "Recente statusteksten, zodat het een PreArm-fout kan uitleggen.",
+    "messagesHelp": "Recente statusmeldingen, PreArm-redenen en de staat van het toestel (sensoren, EKF, trillingen, GPS, accu, verbinding).",
+    "logs": "Vlieglogs en het app-log",
+    "logsHelp": "Logs op deze computer, zodat hij een crash, failsafe of trillingen kan verklaren: gebeurtenissen, fouten en metingen, nooit posities. Ook het eigen log van de app.",
     "telemetry": "Live telemetrie en positie",
     "telemetryHelp": "Uit: de live positie van het voertuig wordt niet verzonden.",
     "mission": "De missie die wordt bewerkt en het kaartgebied",
@@ -70,7 +72,9 @@
     "three": "Waarom wordt mijn voertuig niet gearmd?",
     "four": "Stel SERIAL2 in op 57600 baud voor mijn telemetrieradio",
     "five": "Voeg 6 waypoints toe in een cirkel van 40 m rond thuis",
-    "six": "Wat doet de failsafe voor de accu op dit voertuig?"
+    "six": "Wat doet de failsafe voor de accu op dit voertuig?",
+    "crash": "Waarom is mijn laatste vlucht gecrasht?",
+    "vibe": "Zijn de trillingen in mijn laatste vlucht in orde?"
   },
   "card": {
     "param": "Voorgestelde wijziging · niet verzonden",

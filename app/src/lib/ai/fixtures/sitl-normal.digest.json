@@ -1,0 +1,629 @@
+{
+  "armed": [
+    [
+      39.8,
+      121.7
+    ]
+  ],
+  "attitudeTracking": {
+    "note": "Desired vs actual attitude while armed. RMS under ~2 deg is a good tune; over ~5 deg, or a max over ~20 deg outside flips, means poor tracking (tune, vibration, a weak motor or CG).",
+    "pitch": {
+      "maxErrorDeg": 1.2,
+      "rmsErrorDeg": 0.09,
+      "tMax": 54.8
+    },
+    "roll": {
+      "maxErrorDeg": 3.8,
+      "rmsErrorDeg": 0.28,
+      "tMax": 55.0
+    }
+  },
+  "distanceM": 182.0,
+  "durationS": 134.5,
+  "ending": {
+    "altAtEnd": 0.1,
+    "altChangeLast5s": -1.4,
+    "armedAtEndOfLog": false,
+    "eventsLast15s": [
+      {
+        "level": "INFO",
+        "t": 119.6,
+        "what": "SIM Hit ground at 0.500574 m/s"
+      },
+      {
+        "t": 120.4,
+        "what": "EV landing maybe complete"
+      },
+      {
+        "t": 121.2,
+        "what": "EV landed (land complete)"
+      },
+      {
+        "t": 121.7,
+        "what": "DISARMED"
+      },
+      {
+        "level": "INFO",
+        "t": 121.7,
+        "what": "Disarming motors"
+      },
+      {
+        "t": 121.7,
+        "what": "EV motor interlock disabled"
+      }
+    ],
+    "lastDisarmAt": 121.7,
+    "logEndsAt": 134.5,
+    "maxSinkRateLast5s": 0.5,
+    "maxTiltLast5sDeg": 0.0,
+    "modeAtEnd": "RTL",
+    "verdict": "normal: landed and disarmed"
+  },
+  "events": [
+    {
+      "level": "INFO",
+      "t": 0.0,
+      "what": "ArduCopter V4.6.2 (1ebd4d99)"
+    },
+    {
+      "level": "INFO",
+      "t": 0.0,
+      "what": "86bc6de5ee66085fd19c8d780ef28d86"
+    },
+    {
+      "level": "INFO",
+      "t": 0.0,
+      "what": "Param space used: 200/4096"
+    },
+    {
+      "level": "INFO",
+      "t": 0.0,
+      "what": "RC Protocol: SITL"
+    },
+    {
+      "level": "INFO",
+      "t": 0.0,
+      "what": "New mission"
+    },
+    {
+      "level": "INFO",
+      "t": 0.0,
+      "what": "New rally"
+    },
+    {
+      "level": "INFO",
+      "t": 0.0,
+      "what": "New fence"
+    },
+    {
+      "level": "INFO",
+      "t": 0.0,
+      "what": "Frame: QUAD/PLUS"
+    },
+    {
+      "level": "INFO",
+      "t": 3.3,
+      "what": "GPS 1: probing for u-blox at 230400 baud"
+    },
+    {
+      "level": "INFO",
+      "t": 3.4,
+      "what": "GPS 1: detected u-blox"
+    },
+    {
+      "t": 13.5,
+      "what": "EV home set"
+    },
+    {
+      "level": "INFO",
+      "t": 13.5,
+      "what": "EKF3 IMU0 origin set"
+    },
+    {
+      "level": "INFO",
+      "t": 13.6,
+      "what": "Field Elevation Set: 584m"
+    },
+    {
+      "level": "INFO",
+      "t": 13.7,
+      "what": "EKF3 IMU1 origin set"
+    },
+    {
+      "level": "ERROR",
+      "t": 24.0,
+      "what": "PreArm: Need Position Estimate"
+    },
+    {
+      "t": 39.8,
+      "what": "ARMED"
+    },
+    {
+      "level": "INFO",
+      "t": 39.8,
+      "what": "Arming motors"
+    },
+    {
+      "t": 40.6,
+      "what": "EV auto armed"
+    },
+    {
+      "t": 41.8,
+      "what": "EV motor interlock enabled"
+    },
+    {
+      "t": 43.1,
+      "what": "EV not landed (took off)"
+    },
+    {
+      "level": "INFO",
+      "t": 45.5,
+      "what": "EKF3 IMU1 MAG0 in-flight yaw alignment complete"
+    },
+    {
+      "t": 45.5,
+      "what": "EV EKF yaw reset"
+    },
+    {
+      "level": "INFO",
+      "t": 45.5,
+      "what": "EKF3 IMU0 MAG0 in-flight yaw alignment complete"
+    },
+    {
+      "level": "INFO",
+      "t": 119.6,
+      "what": "SIM Hit ground at 0.500574 m/s"
+    },
+    {
+      "t": 120.4,
+      "what": "EV landing maybe complete"
+    },
+    {
+      "t": 121.2,
+      "what": "EV landed (land complete)"
+    },
+    {
+      "t": 121.7,
+      "what": "DISARMED"
+    },
+    {
+      "level": "INFO",
+      "t": 121.7,
+      "what": "Disarming motors"
+    },
+    {
+      "t": 121.7,
+      "what": "EV motor interlock disabled"
+    }
+  ],
+  "file": "00000001.BIN",
+  "firmware": "ArduCopter V4.6.2 (1ebd4d99)",
+  "flightTimeS": 81.9,
+  "format": "dataflash",
+  "maxAltM": 24.2,
+  "maxSpeedMs": 10.0,
+  "modes": [
+    {
+      "mode": "GUIDED",
+      "t0": 0.0,
+      "t1": 67.6
+    },
+    {
+      "mode": "LOITER",
+      "t0": 67.6,
+      "t1": 67.6
+    },
+    {
+      "mode": "RTL",
+      "t0": 67.6,
+      "t1": 134.5
+    }
+  ],
+  "outputs": {
+    "from": "RCOU",
+    "note": "Armed only. On a multicopter the motor outputs should have similar means; one output consistently higher than the others works harder (motor/prop/ESC/arm/CG problem). Time at the maximum means the vehicle ran out of thrust or control.",
+    "outputs": [
+      {
+        "max": 1709.0,
+        "mean": 1569.0,
+        "min": 1000.0,
+        "output": 1
+      },
+      {
+        "max": 1709.0,
+        "mean": 1569.0,
+        "min": 1000.0,
+        "output": 2
+      },
+      {
+        "max": 1693.0,
+        "mean": 1568.0,
+        "min": 1000.0,
+        "output": 3
+      },
+      {
+        "max": 1695.0,
+        "mean": 1568.0,
+        "min": 1000.0,
+        "output": 4
+      }
+    ]
+  },
+  "params": 1409,
+  "report": {
+    "checks": [
+      {
+        "fields": [
+          [
+            "VIBE[0]",
+            "VibeZ"
+          ]
+        ],
+        "id": "vibration",
+        "reason": "ok",
+        "status": "pass",
+        "t": 119.670446,
+        "values": {
+          "axis": "Z",
+          "clips": 0,
+          "peak": 0.4
+        }
+      },
+      {
+        "fields": [
+          [
+            "MAG[0]",
+            "MagX"
+          ]
+        ],
+        "id": "compass",
+        "reason": "ok",
+        "status": "pass",
+        "values": {
+          "pct": 0.0
+        }
+      },
+      {
+        "fields": [],
+        "id": "power",
+        "reason": "noData",
+        "status": "na",
+        "values": {}
+      },
+      {
+        "fields": [
+          [
+            "BAT[0]",
+            "Volt"
+          ]
+        ],
+        "id": "battery",
+        "reason": "ok",
+        "status": "pass",
+        "values": {
+          "cells": 3,
+          "min": 12.6,
+          "perCell": 4.2
+        }
+      },
+      {
+        "fields": [
+          [
+            "GPS[0]",
+            "HDop"
+          ]
+        ],
+        "id": "gps",
+        "reason": "ok",
+        "status": "pass",
+        "values": {
+          "hdop": 1.2,
+          "sats": 10
+        }
+      },
+      {
+        "fields": [
+          [
+            "XKF4[0]",
+            "SV"
+          ]
+        ],
+        "id": "ekf",
+        "reason": "ok",
+        "status": "pass",
+        "values": {
+          "ratio": 0.03,
+          "which": "SV"
+        }
+      },
+      {
+        "fields": [
+          [
+            "RCOU",
+            "C1"
+          ]
+        ],
+        "id": "motors",
+        "reason": "ok",
+        "status": "pass",
+        "values": {
+          "motor": 1,
+          "pct": 0.0,
+          "spread": 0.0
+        }
+      },
+      {
+        "fields": [],
+        "id": "errors",
+        "reason": "ok",
+        "status": "pass",
+        "values": {}
+      },
+      {
+        "fields": [],
+        "id": "logging",
+        "reason": "ok",
+        "status": "pass",
+        "values": {}
+      }
+    ],
+    "overall": "pass"
+  },
+  "startUtcUs": 1797545705269746,
+  "times": "all times are seconds from the start of the log",
+  "vehicle": "copter",
+  "vitals": {
+    "alt": {
+      "from": "CTUN.Alt",
+      "last": -0.01,
+      "max": 24.2,
+      "mean": 14.7,
+      "min": -0.04,
+      "p5": -0.007,
+      "p95": 23.8,
+      "tMax": 55.5,
+      "tMin": 119.8,
+      "unit": "m"
+    },
+    "battery_a": {
+      "from": "BAT.Curr",
+      "last": 0.064,
+      "max": 39.0,
+      "mean": 27.0,
+      "min": 0.0,
+      "p5": 1.23,
+      "p95": 31.2,
+      "tMax": 43.8,
+      "tMin": 39.9,
+      "unit": "A"
+    },
+    "battery_pct": {
+      "from": "BAT.RemPct",
+      "last": 81.0,
+      "max": 100.0,
+      "mean": 90.1,
+      "min": 81.0,
+      "p5": 81.0,
+      "p95": 99.0,
+      "tMax": 39.9,
+      "tMin": 117.3,
+      "unit": "%"
+    },
+    "battery_used": {
+      "from": "BAT.CurrTot",
+      "last": 613.0,
+      "max": 613.0,
+      "mean": 309.0,
+      "min": 0.0,
+      "p5": 11.4,
+      "p95": 597.0,
+      "tMax": 121.7,
+      "tMin": 39.9,
+      "unit": "mAh"
+    },
+    "battery_v": {
+      "from": "BAT.Volt",
+      "last": 12.6,
+      "max": 12.6,
+      "mean": 12.6,
+      "min": 12.6,
+      "p5": 12.6,
+      "p95": 12.6,
+      "tMax": 39.9,
+      "tMin": 39.9,
+      "unit": "V"
+    },
+    "cpu_load": {
+      "from": "PM.Load",
+      "last": 0.0,
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "p5": 0.0,
+      "p95": 0.0,
+      "tMax": 46.0,
+      "tMin": 46.0,
+      "unit": "%"
+    },
+    "ekf_hgt": {
+      "from": "XKF4.SH",
+      "last": 0.0,
+      "max": 0.01,
+      "mean": 0.0,
+      "min": 0.0,
+      "p5": 0.0,
+      "p95": 0.0,
+      "tMax": 55.6,
+      "tMin": 39.9,
+      "unit": "test ratio"
+    },
+    "ekf_mag": {
+      "from": "XKF4.SM",
+      "last": 0.01,
+      "max": 0.03,
+      "mean": 0.012,
+      "min": 0.0,
+      "p5": 0.0,
+      "p95": 0.03,
+      "tMax": 69.3,
+      "tMin": 45.6,
+      "unit": "test ratio"
+    },
+    "ekf_pos": {
+      "from": "XKF4.SP",
+      "last": 0.0,
+      "max": 0.04,
+      "mean": 0.001,
+      "min": 0.0,
+      "p5": 0.0,
+      "p95": 0.01,
+      "tMax": 75.2,
+      "tMin": 39.9,
+      "unit": "test ratio"
+    },
+    "ekf_vel": {
+      "from": "XKF4.SV",
+      "last": 0.0,
+      "max": 0.04,
+      "mean": 0.005,
+      "min": 0.0,
+      "p5": 0.0,
+      "p95": 0.02,
+      "tMax": 120.0,
+      "tMin": 39.9,
+      "unit": "test ratio"
+    },
+    "gps_hdop": {
+      "from": "GPS.HDop",
+      "last": 1.21,
+      "max": 1.21,
+      "mean": 1.21,
+      "min": 1.21,
+      "p5": 1.21,
+      "p95": 1.21,
+      "tMax": 39.9,
+      "tMin": 39.9,
+      "unit": ""
+    },
+    "gps_sats": {
+      "from": "GPS.NSats",
+      "last": 10.0,
+      "max": 10.0,
+      "mean": 10.0,
+      "min": 10.0,
+      "p5": 10.0,
+      "p95": 10.0,
+      "tMax": 39.9,
+      "tMin": 39.9,
+      "unit": ""
+    },
+    "groundspeed": {
+      "from": "GPS.Spd",
+      "last": 0.0,
+      "max": 10.1,
+      "mean": 2.23,
+      "min": 0.0,
+      "p5": 0.0,
+      "p95": 9.83,
+      "tMax": 61.3,
+      "tMin": 39.9,
+      "unit": "m/s"
+    },
+    "hover_throttle": {
+      "from": "CTUN.ThH",
+      "last": 0.377,
+      "max": 0.39,
+      "mean": 0.384,
+      "min": 0.377,
+      "p5": 0.377,
+      "p95": 0.39,
+      "tMax": 39.9,
+      "tMin": 89.3,
+      "unit": "0-1"
+    },
+    "pitch": {
+      "from": "ATT.Pitch",
+      "last": 0.073,
+      "max": 30.0,
+      "mean": 0.14,
+      "min": -30.0,
+      "p5": -29.4,
+      "p95": 28.8,
+      "tMax": 73.3,
+      "tMin": 57.8,
+      "unit": "deg"
+    },
+    "rc_throttle": {
+      "from": "RCIN.C3",
+      "last": 1000.0,
+      "max": 1000.0,
+      "mean": 1000.0,
+      "min": 1000.0,
+      "p5": 1000.0,
+      "p95": 1000.0,
+      "tMax": 39.9,
+      "tMin": 39.9,
+      "unit": "us"
+    },
+    "roll": {
+      "from": "ATT.Roll",
+      "last": 0.15,
+      "max": 10.1,
+      "mean": 0.237,
+      "min": -0.982,
+      "p5": 0.032,
+      "p95": 0.303,
+      "tMax": 54.7,
+      "tMin": 55.6,
+      "unit": "deg"
+    },
+    "throttle_out": {
+      "from": "CTUN.ThO",
+      "last": 0.0,
+      "max": 0.497,
+      "mean": 0.351,
+      "min": 0.0,
+      "p5": 0.017,
+      "p95": 0.414,
+      "tMax": 43.7,
+      "tMin": 39.9,
+      "unit": "0-1"
+    },
+    "vibe_x": {
+      "from": "VIBE.VibeX",
+      "last": 0.003,
+      "max": 0.051,
+      "mean": 0.01,
+      "min": 0.002,
+      "p5": 0.003,
+      "p95": 0.037,
+      "tMax": 80.6,
+      "tMin": 96.1,
+      "unit": "m/s/s"
+    },
+    "vibe_y": {
+      "from": "VIBE.VibeY",
+      "last": 0.003,
+      "max": 0.012,
+      "mean": 0.003,
+      "min": 0.002,
+      "p5": 0.003,
+      "p95": 0.003,
+      "tMax": 55.3,
+      "tMin": 81.1,
+      "unit": "m/s/s"
+    },
+    "vibe_z": {
+      "from": "VIBE.VibeZ",
+      "last": 0.003,
+      "max": 1.56,
+      "mean": 0.021,
+      "min": 0.002,
+      "p5": 0.003,
+      "p95": 0.052,
+      "tMax": 119.7,
+      "tMin": 41.0,
+      "unit": "m/s/s"
+    }
+  }
+}

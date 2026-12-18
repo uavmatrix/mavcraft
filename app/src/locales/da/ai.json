@@ -39,7 +39,9 @@
     "settings": "{{appName}}-indstillinger",
     "settingsHelp": "Kort, video, enheder, gadgets, og i hvilken drawer hver indstilling findes.",
     "messages": "Køretøjsbeskeder og PreArm-årsager",
-    "messagesHelp": "Seneste statustekster, så den kan forklare en PreArm-fejl.",
+    "messagesHelp": "Seneste statusbeskeder, PreArm-årsager og fartøjets tilstand (sensorer, EKF, vibrationer, GPS, batteri, forbindelse).",
+    "logs": "Flylogs og appens log",
+    "logsHelp": "Logs på denne computer, så den kan forklare et nedstyrt, en failsafe eller vibrationer: hændelser, fejl og målinger, aldrig positioner. Også appens egen log.",
     "telemetry": "Live telemetri og position",
     "telemetryHelp": "Fra: køretøjets live-position sendes ikke.",
     "mission": "Missionen der redigeres, og kortområdet",
@@ -70,7 +72,9 @@
     "three": "Hvorfor kan mit køretøj ikke armeres?",
     "four": "Sæt SERIAL2 til 57600 baud til min telemetriradio",
     "five": "Tilføj 6 waypoints i en cirkel med 40 m radius omkring hjemmepunktet",
-    "six": "Hvad gør batteri-failsafen på dette køretøj?"
+    "six": "Hvad gør batteri-failsafen på dette køretøj?",
+    "crash": "Hvorfor styrtede min seneste flyvning ned?",
+    "vibe": "Er vibrationerne i orden på min seneste flyvning?"
   },
   "card": {
     "param": "Foreslået ændring · ikke sendt",

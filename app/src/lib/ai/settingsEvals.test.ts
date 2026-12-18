@@ -50,7 +50,7 @@ function ctx(over: Partial<AiContext> = {}): AiContext {
     settingsIndex: [{ drawer: "alerts", label: "Muted texts" }],
     modes: [],
     plan: null,
-    share: { params: true, settings: true, messages: true, telemetry: false, mission: true },
+    share: { params: true, settings: true, messages: true, telemetry: false, mission: true, logs: true },
     ...over,
   };
 }
@@ -309,7 +309,7 @@ describe("change_setting", () => {
   });
 
   it("is not offered without the settings share, and nothing is listed", () => {
-    const share = { params: true, settings: false, messages: true, telemetry: false, mission: true };
+    const share = { params: true, settings: false, messages: true, telemetry: false, mission: true, logs: true };
     expect(toolsFor(share).map((t) => t.name)).not.toContain("change_setting");
     expect(runTool("change_setting", { id: "app.theme", value: "light", why: "" }, ctx({ share, appSettings: [] })).isError).toBe(true);
     expect(find("alarms", ctx({ share, appSettings: [] })).settings).toMatch(/not shared/);

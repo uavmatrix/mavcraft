@@ -16,6 +16,11 @@ import type { PlanContext } from "./missionPlan";
 import { fleetDirectory } from "../fleetDirectory";
 import { logItemFor } from "../messageLog";
 import { vehicleRows } from "./vehicles";
+import { freshPrearmTexts, fromArduPilot, fromPx4, useHealth } from "../autopilotChecks";
+import { sensorRows } from "../sensorHealth";
+import { useReview } from "../review";
+import type { AiHealth } from "./tools";
+import type { Telemetry } from "../core";
 
 /** Which vehicle, on which link, the app is showing now (null when none). */
 export function vehicleKey(s: { t: { sysid: number; compid: number } | null; linkUrl?: string | null } = useApp.getState()): string | null {
@@ -61,6 +66,8 @@ export function snapshot(share: AiShare): AiContext {
     settingsIndex: share.settings ? SETTINGS_INDEX.map((e) => ({ drawer: e.drawer, label: i18n.t(e.key), kw: e.kw })) : [],
     modes: t ? s.modes.map((m) => ({ name: m.name, label: i18n.t(`mode.${m.name}`, { defaultValue: m.name }) })) : [],
     plan: share.mission ? planContext(share) : null,
+    health: share.messages && t ? healthOf(t, s.modes) : null,
+    reviewLog: share.logs ? (useReview.getState().info?.path ?? null) : null,
     // Control panels on the Fly view (not the gadget board window): names only, so a new button can join one.
     // The user's own titles and labels: only with the settings share.
     panels: !share.settings ? [] : s.settings.gadgets
@@ -91,5 +98,34 @@ export function planContext(share: AiShare): PlanContext {
     defaultAlt: s.settings.defaultWpAlt,
     survey: { ...useSurveyPrefs.getState() },
     speeds: { ...speeds, cruise: s.settings.planSpeed },
+  };
+}
+
+const r2 = (x: number) => Math.round(x * 100) / 100;
+
+/** The shown vehicle's health for vehicle_health: arming checks, sensors, EKF, GPS, battery, link. */
+export function healthOf(t: Telemetry, modes: { custom_mode: number; name: string }[]): AiHealth {
+  const view = t.firmware === "px4" ? fromPx4(useHealth.getState().status, t.custom_mode, modes) : t.firmware === "ardupilot" ? fromArduPilot(freshPrearmTexts(), t) : null;
+  const rows = sensorRows(t.sensors_present, t.sensors_enabled, t.sensors_health);
+  return {
+    canArm: view?.canArm ?? null,
+    checks: (view?.groups ?? []).flatMap((g) => g.items.map((i) => ({ component: g.component, level: i.level, text: i.text, ...(i.detail ? { detail: i.detail } : {}), ...(i.params.length ? { params: i.params } : {}) }))),
+    ...(view?.modes.length ? { armableModes: view.modes.map((m) => ({ mode: m.label, canArm: m.canArm, current: m.current })) } : {}),
+    sensorsBad: rows.filter((r) => r.state === "bad").map((r) => r.key),
+    sensorsOff: rows.filter((r) => r.state === "off").map((r) => r.key),
+    ekf: t.has_ekf ? { flags: t.ekf_flags, velocity: r2(t.ekf_vel_var), posHoriz: r2(t.ekf_pos_var), posVert: r2(t.ekf_hgt_var), compass: r2(t.ekf_compass_var) } : null,
+    vibration: t.vibe_x || t.vibe_y || t.vibe_z ? { x: r2(t.vibe_x), y: r2(t.vibe_y), z: r2(t.vibe_z) } : null,
+    gps: { fix: t.gps_fix, sats: t.gps_sats, hdop: r2(t.gps_hdop) },
+    battery: { voltage: r2(t.battery_voltage), current: r2(t.battery_current), remaining: t.battery_remaining, ...(t.has_cells ? { cellMin: r2(t.battery_cell_min) } : {}) },
+    link: {
+      lossPct: r2(t.link_loss_pct),
+      msgsPerS: Math.round(t.link_msgs_per_s),
+      ...(t.rssi ? { rssi: t.rssi, remRssi: t.remrssi } : {}),
+      ...(t.rc_rssi ? { rcRssi: t.rc_rssi } : {}),
+      heartbeatAgeMs: t.heartbeat_age_ms,
+      ...(t.high_latency ? { highLatency: true } : {}),
+    },
+    ...(t.cpu_load ? { cpuLoad: t.cpu_load } : {}),
+    systemStatus: t.system_status,
   };
 }

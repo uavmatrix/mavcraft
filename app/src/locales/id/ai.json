@@ -39,7 +39,9 @@
     "settings": "Pengaturan {{appName}}",
     "settingsHelp": "Peta, video, satuan, gadget, dan di laci mana setiap pengaturan berada.",
     "messages": "Pesan wahana dan alasan PreArm",
-    "messagesHelp": "Teks status terbaru, agar bisa menjelaskan kegagalan PreArm.",
+    "messagesHelp": "Pesan status terbaru, alasan PreArm, dan kondisi wahana (sensor, EKF, getaran, GPS, baterai, tautan).",
+    "logs": "Log penerbangan dan log aplikasi",
+    "logsHelp": "Log di komputer ini, agar dapat menjelaskan crash, failsafe, atau getaran: peristiwa, galat, dan pembacaan, tidak pernah posisi. Juga log aplikasi itu sendiri.",
     "telemetry": "Telemetri dan posisi langsung",
     "telemetryHelp": "Mati: posisi langsung wahana tidak dikirim.",
     "mission": "Misi yang sedang diedit dan area peta",
@@ -70,7 +72,9 @@
     "three": "Kenapa wahana saya tidak bisa di-arm?",
     "four": "Atur SERIAL2 ke 57600 baud untuk radio telemetri saya",
     "five": "Tambahkan 6 waypoint dalam lingkaran 40 m di sekitar home",
-    "six": "Apa yang dilakukan failsafe baterai pada wahana ini?"
+    "six": "Apa yang dilakukan failsafe baterai pada wahana ini?",
+    "crash": "Mengapa penerbangan terakhir saya jatuh?",
+    "vibe": "Apakah getaran pada penerbangan terakhir saya normal?"
   },
   "card": {
     "param": "Saran perubahan · belum dikirim",
