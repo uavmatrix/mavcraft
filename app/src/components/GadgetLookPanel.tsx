@@ -2,7 +2,7 @@
 // part: title, names, values, details; brightness, weight, font), accent colour
 // and (graph, dial, bar) the scale, grid and trace. Changes show at once and are saved with the
 // gadget; "Apply to all gadgets" copies this look to every gadget and to new ones.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -17,34 +17,93 @@ type BoolKey = "blur" | "border" | "shadow" | "label" | "axes" | "outline" | "va
 /** Right edge reserved for the drawer tab rail (--rail-w), so popovers never slide under it. */
 const railWidth = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail-w")) || 34;
 
+/** Smallest height a popover is squeezed to before it scrolls (px). */
+const MIN_H = 200;
+
+type Side = "below" | "above" | "beside";
+
 /**
  * Place a portal popover under its anchor (or above it, or beside it) so it
- * stays on screen and clear of the drawer tabs.
+ * stays on screen and clear of the drawer tabs. The side is picked once when
+ * it opens (and again when the window resizes) and then kept: when the gadget
+ * grows or shrinks the popover keeps its side and gets shorter and scrolls
+ * (maxH) instead of flipping around the screen. While a slider in it is being
+ * dragged it does not move at all, so the control stays under the pointer; it
+ * settles when the pointer is let go.
  */
 export function useAnchoredPos(anchor: React.RefObject<HTMLElement | null>, panel: React.RefObject<HTMLElement | null>, deps: unknown[]) {
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; maxH: number } | null>(null);
+  const side = useRef<Side | null>(null);
+  const held = useRef(false);
+  const pending = useRef(false);
+  const placeRef = useRef<() => void>(() => {});
   useLayoutEffect(() => {
     const place = () => {
+      if (held.current) {
+        pending.current = true;
+        return;
+      }
       const a = anchor.current?.getBoundingClientRect();
       const p = panel.current;
       if (!a || !p) return;
+      const vh = window.innerHeight;
       const w = p.offsetWidth;
-      const h = p.offsetHeight;
+      // Full content height, even while the panel is capped and scrolling.
+      const h = p.scrollHeight + (p.offsetHeight - p.clientHeight);
       const maxX = window.innerWidth - railWidth() - w - 8;
+      const below = vh - a.bottom - 14;
+      const above = a.top - 14;
+      if (!side.current) {
+        if (h <= below) side.current = "below";
+        else if (h <= above) side.current = "above";
+        else if (Math.max(below, above) >= MIN_H) side.current = below >= above ? "below" : "above";
+        else side.current = "beside";
+      }
       let x = Math.max(8, Math.min(a.left, maxX));
-      let y = a.bottom + 6;
-      if (y + h > window.innerHeight - 8) y = a.top - h - 6;
-      if (y < 8) {
+      let y: number;
+      let maxH: number;
+      if (side.current === "below") {
+        y = a.bottom + 6;
+        maxH = vh - 8 - y;
+        if (maxH < MIN_H) (maxH = Math.min(MIN_H, vh - 16)), (y = vh - 8 - maxH);
+      } else if (side.current === "above") {
+        maxH = Math.max(Math.min(MIN_H, vh - 16), above);
+        y = Math.max(8, a.top - 6 - Math.min(h, maxH));
+      } else {
         // No room above or below: beside the anchor, left side first.
-        y = Math.max(8, Math.min(a.top, window.innerHeight - h - 8));
+        maxH = vh - 16;
+        y = Math.max(8, Math.min(a.top, vh - Math.min(h, maxH) - 8));
         x = a.left - w - 6 >= 8 ? a.left - w - 6 : Math.min(a.right + 6, maxX);
       }
-      setPos((o) => (o && o.x === x && o.y === y ? o : { x, y }));
+      setPos((o) => (o && o.x === x && o.y === y && o.maxH === maxH ? o : { x, y, maxH }));
     };
+    placeRef.current = place;
     place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    const onResize = () => {
+      side.current = null;
+      place();
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, [anchor, ...deps]);
+  useEffect(() => {
+    const p = panel.current;
+    if (!p) return;
+    const down = () => (held.current = true);
+    const up = () => {
+      if (!held.current) return;
+      held.current = false;
+      if (pending.current) (pending.current = false), placeRef.current();
+    };
+    p.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      p.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [panel]);
   return pos;
 }
 
@@ -78,8 +137,8 @@ export function GadgetLookPanel({ g, anchor, onClose }: { g: GadgetCfg; anchor: 
       ref={panel}
       role="dialog"
       aria-label={t("gadgetLook.title")}
-      className="fixed z-2200 w-[264px] max-h-[calc(100vh-16px)] overflow-y-auto panel p-2.5 grid gap-1 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)]"
-      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      className="fixed z-2200 w-[264px] overflow-y-auto overscroll-contain panel p-2.5 grid gap-1 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, maxHeight: pos?.maxH ?? "calc(100vh - 16px)", visibility: pos ? "visible" : "hidden" }}
       onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onClose())}

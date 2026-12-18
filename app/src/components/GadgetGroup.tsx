@@ -290,8 +290,8 @@ function Panel({ anchor, deps, width = 250, onClose, children }: { anchor: React
   return createPortal(
     <div
       ref={panel}
-      className="fixed z-2200 panel p-2.5 grid gap-2 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)] max-h-[80vh] overflow-y-auto"
-      style={{ width, left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      className="fixed z-2200 panel p-2.5 grid gap-2 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)] overflow-y-auto overscroll-contain"
+      style={{ width, left: pos?.x ?? 0, top: pos?.y ?? 0, maxHeight: pos?.maxH ?? "80vh", visibility: pos ? "visible" : "hidden" }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {children}
