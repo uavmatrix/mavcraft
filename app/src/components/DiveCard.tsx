@@ -43,7 +43,9 @@ export function DiveCard({ g, frame, menu, setMenu, returnFocus }: { g: GadgetCf
     <div className="absolute inset-0 flex flex-col text-[11.5px] overflow-hidden" onContextMenu={(e) => (e.preventDefault(), e.stopPropagation(), setMenu({ x: e.clientX, y: e.clientY }))}>
       <div className="flex items-center gap-1.5 h-8 px-3 shrink-0">
         <Waves size={13} className="text-primary shrink-0" />
-        <span className="text-[12.5px] font-semibold">{t("sub.dive")}</span>
+        <span className="text-[12.5px] font-semibold" data-gl="title">
+          {t("sub.dive")}
+        </span>
       </div>
       {has ? (
         <>
@@ -54,7 +56,9 @@ export function DiveCard({ g, frame, menu, setMenu, returnFocus }: { g: GadgetCf
           <Footer />
         </>
       ) : (
-        <div className="flex-1 grid place-items-center text-dim px-4 text-center">{t("sub.noSub")}</div>
+        <div className="flex-1 grid place-items-center text-dim px-4 text-center" data-gl="detail">
+          {t("sub.noSub")}
+        </div>
       )}
       {menu && <DiveMenu locked={!!g.locked} at={menu} frame={frame} onClose={() => setMenu(null)} returnFocus={returnFocus} />}
     </div>
@@ -70,11 +74,13 @@ function DepthSection() {
   return (
     <div className={sec}>
       <div className={head}>
-        {t("sub.mode.ALT_HOLD")}
-        <span className="ms-auto normal-case tracking-normal font-normal">{t("sub.last5")}</span>
+        <span data-gl="label">{t("sub.mode.ALT_HOLD")}</span>
+        <span className="ms-auto normal-case tracking-normal font-normal" data-gl="detail">
+          {t("sub.last5")}
+        </span>
       </div>
       <div className="flex items-center gap-1.5 mt-0.5">
-        <span className="num text-[24px] font-semibold leading-none">
+        <span className="num text-[24px] font-semibold leading-none" data-gl="value">
           {fmtNum("alt", depth, 1)}
           <span className="text-[11px] text-dim ms-1">{u}</span>
         </span>
@@ -82,7 +88,7 @@ function DepthSection() {
           <button className={sq} disabled={!holding} title={t("sub.shallower")} aria-label={t("sub.shallower")} onClick={() => void stepDepth(-DEPTH_STEP)}>
             <Minus size={12} />
           </button>
-          <span className="num min-w-[58px] h-6 px-1.5 grid place-items-center rounded border border-line text-primary">{target === null ? "—" : `${fmtNum("alt", target, 1)} ${u}`}</span>
+          <span className="num min-w-[58px] h-6 px-1.5 grid place-items-center rounded border border-line text-primary" data-gl="detail">{target === null ? "—" : `${fmtNum("alt", target, 1)} ${u}`}</span>
           <button className={sq} disabled={!holding} title={t("sub.deeper")} aria-label={t("sub.deeper")} onClick={() => void stepDepth(DEPTH_STEP)}>
             <Plus size={12} />
           </button>
@@ -119,7 +125,7 @@ function DiveGraph() {
         <path d={line("target")} fill="none" stroke="#f97316" strokeWidth="1.2" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
         <path d={line("depth")} fill="none" stroke="#7dd3fc" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="flex gap-3 text-[10px] text-dim mt-0.5">
+      <div className="flex gap-3 text-[10px] text-dim mt-0.5" data-gl="detail">
         <span className="flex items-center gap-1">
           <span className="h-0.5 w-3 bg-[#7dd3fc]" />
           {t("sub.graphDepth")}
@@ -164,8 +170,8 @@ function LightsTilt() {
       <div className={sec}>
         <div className={head}>
           <Sun size={10} />
-          {t("sub.lights")}
-          <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal" title={noOut ?? (level === null ? t("sub.lightsOff") : undefined)}>
+          <span data-gl="label">{t("sub.lights")}</span>
+          <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal" data-gl="value" title={noOut ?? (level === null ? t("sub.lightsOff") : undefined)}>
             {dark || level === null ? "—" : `${pct(lights)}%`}
           </span>
         </div>
@@ -184,11 +190,13 @@ function LightsTilt() {
       <div className={sec}>
         <div className={head}>
           <Camera size={10} />
-          {t("sub.camTilt")}
-          <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal">{tilt === null && drag === null ? "—" : `${Math.round(shown)}°`}</span>
+          <span data-gl="label">{t("sub.camTilt")}</span>
+          <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal" data-gl="value">{tilt === null && drag === null ? "—" : `${Math.round(shown)}°`}</span>
         </div>
         <div className="flex items-center gap-2 mt-1">
-          <span className="num text-[10px] text-dim">{Math.round(lo)}</span>
+          <span className="num text-[10px] text-dim" data-gl="detail">
+            {Math.round(lo)}
+          </span>
           <input
             type="range"
             className="flex-1 accent-primary"
@@ -212,7 +220,9 @@ function LightsTilt() {
               setDrag(null);
             }}
           />
-          <span className="num text-[10px] text-dim">{Math.round(hi)}</span>
+          <span className="num text-[10px] text-dim" data-gl="detail">
+            {Math.round(hi)}
+          </span>
           <button className="h-6 px-2 rounded border border-line bg-raised hover:border-primary/60 text-[11px]" onClick={() => void press("mount_center")}>
             {t("sub.centre")}
           </button>
@@ -227,12 +237,14 @@ function GainSection() {
   const gain = useApp((s) => subOf(s.t)?.pilot_gain ?? 0);
   return (
     <div className={`${sec} flex items-center gap-2`}>
-      <span className={head}>{t("sub.gain")}</span>
+      <span className={head} data-gl="label">
+        {t("sub.gain")}
+      </span>
       <span className="ms-auto flex items-center gap-1">
         <button className={sq} title={t("sub.gainDown")} aria-label={t("sub.gainDown")} onClick={() => void press("gain_dec")}>
           <Minus size={12} />
         </button>
-        <span className="num w-11 text-center text-[13px] text-primary">{pct(gain)}%</span>
+        <span className="num w-11 text-center text-[13px] text-primary" data-gl="value" data-gl-tone>{pct(gain)}%</span>
         <button className={sq} title={t("sub.gainUp")} aria-label={t("sub.gainUp")} onClick={() => void press("gain_inc")}>
           <Plus size={12} />
         </button>
@@ -251,7 +263,9 @@ function ModeSection() {
   };
   return (
     <div className={sec}>
-      <div className={head}>{t("sub.mode.title")}</div>
+      <div className={head} data-gl="label">
+        {t("sub.mode.title")}
+      </div>
       <div className="grid grid-cols-3 gap-1 mt-1">
         {GRID.filter((m) => have.has(m)).map((m) => (
           <button key={m} className={`h-7 rounded border text-[11.5px] ${m === mode ? "border-primary text-primary bg-primary/10" : "border-line bg-raised hover:border-primary/60"}`} aria-pressed={m === mode} onClick={() => set(m)}>
@@ -279,20 +293,28 @@ function Footer() {
   return (
     <div className={`${sec} mt-auto grid grid-cols-2 gap-x-4 gap-y-0.5 text-[11px]`}>
       <span className={cell}>
-        <span className="text-dim">{t("sub.leak")}</span>
-        <span className={`ms-auto ${leak ? "text-bad font-semibold" : "text-ok"}`}>{leak ? t("sub.wet") : t("sub.dry")}</span>
+        <span className="text-dim" data-gl="label">
+          {t("sub.leak")}
+        </span>
+        <span className={`ms-auto ${leak ? "text-bad font-semibold" : "text-ok"}`} data-gl="value" data-gl-tone>{leak ? t("sub.wet") : t("sub.dry")}</span>
       </span>
       <span className={cell}>
-        <span className="text-dim">{t("sub.water")}</span>
-        <span className="ms-auto num">{wTemp === null ? "—" : `${fmtNum("temp", wTemp, 1)} ${unitOf("temp")}`}</span>
+        <span className="text-dim" data-gl="label">
+          {t("sub.water")}
+        </span>
+        <span className="ms-auto num" data-gl="value">{wTemp === null ? "—" : `${fmtNum("temp", wTemp, 1)} ${unitOf("temp")}`}</span>
       </span>
       <span className={cell}>
-        <span className="text-dim">{t("sub.tether")}</span>
-        <span className="ms-auto num">{t("sub.turns", { n: fmtTurns(turns) })}</span>
+        <span className="text-dim" data-gl="label">
+          {t("sub.tether")}
+        </span>
+        <span className="ms-auto num" data-gl="value">{t("sub.turns", { n: fmtTurns(turns) })}</span>
       </span>
       <span className={cell}>
-        <span className="text-dim">{t("sub.pressure")}</span>
-        <span className="ms-auto num">{wBar === null ? "—" : `${wBar.toFixed(2)} bar`}</span>
+        <span className="text-dim" data-gl="label">
+          {t("sub.pressure")}
+        </span>
+        <span className="ms-auto num" data-gl="value">{wBar === null ? "—" : `${wBar.toFixed(2)} bar`}</span>
       </span>
     </div>
   );

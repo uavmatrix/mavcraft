@@ -47,7 +47,7 @@ function Cells({ b, h = 54 }: { b: BatteryView; h?: number }) {
             <div className="relative w-full flex-1 rounded-[3px] bg-raised overflow-hidden">
               <div className="absolute inset-x-0 bottom-0" style={{ height: `${Math.max(4, cellFill(v, range) * 100)}%`, background: BAR[tone], opacity: tone === "ok" ? 0.7 : 0.95 }} />
             </div>
-            <span className={`num text-[9.5px] leading-none ${TEXT[tone]}`}>{v.toFixed(2)}</span>
+            <span className={`num text-[9.5px] leading-none ${TEXT[tone]}`} data-gl="detail">{v.toFixed(2)}</span>
           </div>
         );
       })}
@@ -58,8 +58,12 @@ function Cells({ b, h = 54 }: { b: BatteryView; h?: number }) {
 function Stat({ label, value, tone = "ok", title: tip }: { label: string; value: string; tone?: Tone; title?: string }) {
   return (
     <div className="min-w-0" title={tip}>
-      <div className="text-[9.5px] uppercase tracking-wider text-dim truncate">{label}</div>
-      <div className={`num text-[13px] font-semibold leading-tight truncate ${TEXT[tone]}`}>{value}</div>
+      <div className="text-[9.5px] uppercase tracking-wider text-dim truncate" data-gl="label">
+        {label}
+      </div>
+      <div className={`num text-[13px] font-semibold leading-tight truncate ${TEXT[tone]}`} data-gl="value" data-gl-tone={tone === "ok" ? undefined : tone}>
+        {value}
+      </div>
     </div>
   );
 }
@@ -77,10 +81,16 @@ export function BatteryBlock({ b, compact = false }: { b: BatteryView; compact?:
     <section className="px-3 py-2.5 grid gap-2" data-battery={b.id} data-tone={tone} aria-label={title(t, b)}>
       <header className="flex items-center gap-1.5 min-w-0">
         <span className={`w-2 h-2 rounded-full shrink-0 ${DOT[tone]}`} />
-        <span className="font-semibold text-[12.5px] truncate">{title(t, b)}</span>
-        {b.function !== "unknown" && b.function !== "all" && <span className="text-[10.5px] text-dim shrink-0">{t(`battery.fn.${b.function}`)}</span>}
+        <span className="font-semibold text-[12.5px] truncate" data-gl="label">
+          {title(t, b)}
+        </span>
+        {b.function !== "unknown" && b.function !== "all" && (
+          <span className="text-[10.5px] text-dim shrink-0" data-gl="detail">
+            {t(`battery.fn.${b.function}`)}
+          </span>
+        )}
         {b.charge_state !== "unknown" && (
-          <span className={`ms-auto rounded px-1.5 leading-[16px] text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${CHIP[charge]}`} data-charge={b.charge_state}>
+          <span className={`ms-auto rounded px-1.5 leading-[16px] text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${CHIP[charge]}`} data-charge={b.charge_state} data-gl="detail">
             {b.charge_state === "charging" && <BatteryCharging size={10} className="inline -mt-px me-0.5" />}
             {t(`battery.state.${b.charge_state}`)}
           </span>
@@ -103,7 +113,7 @@ export function BatteryBlock({ b, compact = false }: { b: BatteryView; compact?:
       {b.cells.length > 0 ? (
         <div className="grid gap-1">
           <Cells b={b} h={compact ? 40 : 54} />
-          <div className="flex items-center gap-3 text-[10.5px] text-dim num whitespace-nowrap">
+          <div className="flex items-center gap-3 text-[10.5px] text-dim num whitespace-nowrap" data-gl="detail">
             <span className="min-w-0 truncate">
               {!compact && <>{t("battery.cellsN", { n: b.cells.length })} · </>}
               {t("battery.low")} <span className={TEXT[cellTone(b.cell_min!, b)]}>{num(b.cell_min, 3)}</span> · {t("battery.high")} <span className="text-fg">{num(b.cell_max, 3)}</span>
@@ -114,7 +124,11 @@ export function BatteryBlock({ b, compact = false }: { b: BatteryView; compact?:
           </div>
         </div>
       ) : (
-        !compact && <div className="text-[10.5px] text-dim">{t("battery.noCells")}</div>
+        !compact && (
+          <div className="text-[10.5px] text-dim" data-gl="detail">
+            {t("battery.noCells")}
+          </div>
+        )
       )}
 
       <div className={`grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-4"}`}>
@@ -133,7 +147,7 @@ export function BatteryBlock({ b, compact = false }: { b: BatteryView; compact?:
         </div>
       )}
       {compact && info && (info.cycles !== null || info.health !== null) && (
-        <div className="text-[10.5px] text-dim num">
+        <div className="text-[10.5px] text-dim num" data-gl="detail">
           {info.cycles !== null && t("battery.cyclesN", { n: info.cycles })}
           {info.cycles !== null && info.health !== null && " · "}
           {info.health !== null && t("battery.healthN", { n: info.health })}
@@ -143,11 +157,11 @@ export function BatteryBlock({ b, compact = false }: { b: BatteryView; compact?:
       {(b.faults.length > 0 || b.mode) && (
         <div className="flex flex-wrap gap-1">
           {b.faults.map((f) => (
-            <span key={f} className={`rounded px-1.5 leading-[16px] text-[10px] font-semibold ${CHIP.bad}`} data-fault={f}>
+            <span key={f} className={`rounded px-1.5 leading-[16px] text-[10px] font-semibold ${CHIP.bad}`} data-fault={f} data-gl="detail">
               {t(`battery.fault.${f}`)}
             </span>
           ))}
-          {b.mode && <span className={`rounded px-1.5 leading-[16px] text-[10px] font-semibold ${CHIP.warn}`}>{t(`battery.mode.${b.mode}`)}</span>}
+          {b.mode && <span className={`rounded px-1.5 leading-[16px] text-[10px] font-semibold ${CHIP.warn}`} data-gl="detail">{t(`battery.mode.${b.mode}`)}</span>}
         </div>
       )}
     </section>
@@ -273,16 +287,26 @@ export function BatteryGadget({ g, frame, menu, setMenu, returnFocus }: { g: Gad
   const shown = list?.filter((b) => g.field === "" || String(b.id) === g.field) ?? null;
   return (
     <div className="absolute inset-0 flex flex-col text-[11.5px]" onContextMenu={(e) => (e.preventDefault(), e.stopPropagation(), setMenu({ x: e.clientX, y: e.clientY }))}>
-      <div className="flex items-center gap-1.5 h-7 px-2.5 shrink-0">
+      <div className="flex items-center gap-1.5 min-h-7 px-2.5 shrink-0">
         <BatteryFull size={12} className="text-primary shrink-0" />
-        <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-dim truncate">{t("battery.title")}</span>
-        {shown && shown.length > 1 && <span className="ms-auto num text-[10px] text-dim">{shown.length}</span>}
+        <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-dim truncate" data-gl="title">
+          {t("battery.title")}
+        </span>
+        {shown && shown.length > 1 && (
+          <span className="ms-auto num text-[10px] text-dim" data-gl="detail">
+            {shown.length}
+          </span>
+        )}
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto -mt-1.5 divide-y divide-line/50">
         {shown === null ? (
-          <div className="h-full grid place-items-center text-dim px-3 text-center">{t("battery.noVehicle")}</div>
+          <div className="h-full grid place-items-center text-dim px-3 text-center" data-gl="detail">
+            {t("battery.noVehicle")}
+          </div>
         ) : shown.length === 0 ? (
-          <div className="h-full grid place-items-center text-dim px-3 text-center">{t("battery.none")}</div>
+          <div className="h-full grid place-items-center text-dim px-3 text-center" data-gl="detail">
+            {t("battery.none")}
+          </div>
         ) : (
           shown.map((b) => <BatteryBlock key={`${b.compid}:${b.id}`} b={b} compact />)
         )}

@@ -111,6 +111,22 @@ body {
 input, select, textarea { user-select: text; }
 .num { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 
+/* Gadget Appearance > Text. Panels tag their text with data-gl; the gadget box
+   (lib/gadgetLook.ts boxStyle/boxAttrs) sets the variables, only when changed.
+   zoom (not font-size) so every tagged part keeps its own built-in size. */
+.gl [data-gl="title"] { zoom: var(--gl-title, 1); }
+.gl [data-gl="label"] { zoom: var(--gl-label, 1); }
+.gl :is([data-gl="value"], [data-gl="unit"]) { zoom: var(--gl-value, 1); }
+.gl [data-gl="detail"] { zoom: var(--gl-detail, 1); }
+.gl[data-gl-tc] [data-gl="title"] { color: var(--gl-title-c); }
+.gl[data-gl-lc] [data-gl="label"] { color: var(--gl-label-c); }
+.gl[data-gl-vo] [data-gl="value"] { opacity: var(--gl-value-o); }
+.gl[data-gl-vw] :is([data-gl="value"], [data-gl="v"]) { font-weight: var(--gl-value-w); }
+.gl[data-gl-sans] :is([data-gl="value"], [data-gl="v"]) { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+/* Plain values only: a value tagged data-gl-tone keeps its warning colour. */
+.gl[data-gl-tint] :is([data-gl="value"]:not([data-gl-tone]), [data-gl="v"]) { color: var(--primary); fill: var(--primary); }
+.gl[data-gl-outline] [data-gl] { filter: drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+
 /* Small building blocks used across screens */
 @layer components {
   .btn {

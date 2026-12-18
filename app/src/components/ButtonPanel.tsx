@@ -511,7 +511,11 @@ export function ButtonPanel({
 
   return (
     <div ref={panel} className="h-full flex flex-col p-1.5" onContextMenu={(e) => openMenu(e)}>
-      {g.title && <div className="h-[18px] px-1 -mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-dim truncate">{g.title}</div>}
+      {g.title && (
+        <div className="min-h-[18px] px-1 -mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-dim truncate" data-gl="title">
+          {g.title}
+        </div>
+      )}
       {buttons.length === 0 ? (
         <button className="flex-1 grid place-items-center rounded-lg border border-dashed border-line text-[11px] text-dim hover:text-fg hover:border-muted" onClick={addButton}>
           <span className="flex items-center gap-1.5">
@@ -706,7 +710,11 @@ export function PanelButton({
         <span className="ab-mark" aria-hidden>
           {b.toggle && <ArrowRightLeft size={9} strokeWidth={2.4} />}
           {!b.toggle && !!b.steps?.length && <ListOrdered size={9} strokeWidth={2.4} />}
-          {b.key && <span className="ab-key">{b.key}</span>}
+          {b.key && (
+            <span className="ab-key" data-gl="detail">
+              {b.key}
+            </span>
+          )}
         </span>
       )}
       {progress !== null && (
@@ -716,7 +724,7 @@ export function PanelButton({
       )}
       <span className={`ab-face ${layout === "stack" ? "flex-col gap-1" : "gap-1.5"}`}>
         <Icon size={layout === "stack" ? 17 : 14} strokeWidth={2.1} className="ab-icon shrink-0" />
-        {layout !== "icon" && <span className="truncate max-w-full leading-tight">{pending ? t("gadget.btn.confirmClick") : holding ? t("gadget.btn.holding") : label}</span>}
+        {layout !== "icon" && <span className="truncate max-w-full leading-tight" data-gl="label">{pending ? t("gadget.btn.confirmClick") : holding ? t("gadget.btn.holding") : label}</span>}
       </span>
     </button>
   );

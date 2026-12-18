@@ -46,10 +46,13 @@ export function ProximityRadar({ g, frame, menu, setMenu, returnFocus }: { g: Ga
     <div className="absolute inset-0 flex flex-col text-[11.5px]" onContextMenu={(e) => (e.preventDefault(), e.stopPropagation(), setMenu({ x: e.clientX, y: e.clientY }))}>
       <div className="flex items-center gap-1.5 h-7 px-2.5 shrink-0">
         <Radar size={12} className="text-primary shrink-0" />
-        <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-dim truncate">{t("proximity.title")}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-dim truncate" data-gl="title">
+          {t("proximity.title")}
+        </span>
         {state && (
           <span
             data-avoid-state={state}
+            data-gl="detail"
             className={`ms-auto rounded px-1.5 leading-[16px] text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${TONE[tone]} ${state === "holding" ? "animate-pulse" : ""}`}
             title={a?.margin != null ? t(`proximity.avoidHelp.${a.behaviour}`, { margin: fmtUnit("dist", a.margin) }) : undefined}
           >
@@ -156,18 +159,22 @@ function Footer({ v }: { v: ProximityView | null }) {
   const c = v?.closest;
   const lvl = c ? sectorLevel({ known: true, distance: c.distance }, v!.avoidance.margin) : "clear";
   return (
-    <div className="flex items-center gap-2 h-8 px-2.5 shrink-0 border-t border-line/50">
+    <div className="flex items-center gap-2 min-h-8 px-2.5 shrink-0 border-t border-line/50">
       {c ? (
         <span className="flex items-baseline gap-1.5 min-w-0" data-closest={c.distance.toFixed(1)}>
-          <span className="num text-[15px] font-semibold" style={{ color: LEVEL_COLOR[lvl] }}>
+          <span className="num text-[15px] font-semibold" style={{ color: LEVEL_COLOR[lvl] }} data-gl="value" data-gl-tone>
             {fmtUnit("dist", c.distance)}
           </span>
-          <span className="text-dim truncate">{t(`proximity.dir.${directionKey(c.angle)}`)}</span>
+          <span className="text-dim truncate" data-gl="label">
+            {t(`proximity.dir.${directionKey(c.angle)}`)}
+          </span>
         </span>
       ) : (
-        <span className="text-dim">{hasData(v) ? t("proximity.clear") : "–"}</span>
+        <span className="text-dim" data-gl="label">
+          {hasData(v) ? t("proximity.clear") : "–"}
+        </span>
       )}
-      <span className="ms-auto flex items-center gap-2 text-dim num">
+      <span className="ms-auto flex items-center gap-2 text-dim num" data-gl="detail">
         {v?.up != null && (
           <span className="flex items-center gap-0.5" title={t("proximity.up")}>
             <ArrowUp size={10} />

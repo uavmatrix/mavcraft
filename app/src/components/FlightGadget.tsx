@@ -403,7 +403,7 @@ export function FlightGadget({
               >
                 <Icon size={13} className="shrink-0" style={{ color: on ? "#fff" : c }} />
                 {/* A live value reserves room for its sign and widest digits, so a "-" or a bigger number never resizes the row. */}
-                <span className={label.value ? "num font-medium inline-block text-end" : ""} style={label.value ? { minWidth: valueMinCh(e.builtin!) } : undefined}>
+                <span className={label.value ? "num font-medium inline-block text-end" : ""} style={label.value ? { minWidth: valueMinCh(e.builtin!) } : undefined} data-gl={label.value ? "value" : "label"}>
                   {label.text}
                 </span>
               </button>,
