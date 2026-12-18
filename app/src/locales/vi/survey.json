@@ -78,7 +78,8 @@
     "layerSpacing": "Khoảng cách lớp",
     "trigger": "Chụp mỗi",
     "gsd": "GSD",
-    "footprint": "Vùng ảnh"
+    "footprint": "Vùng ảnh",
+    "passes": "Lượt bay"
   },
   "empty": "Khu vực quá nhỏ cho một làn. Hãy làm lớn hơn hoặc giảm khoảng cách.",
   "insert": "Thêm vào nhiệm vụ",
@@ -89,14 +90,83 @@
   "mapHelp": {
     "grid": "Kéo các góc màu cam để định hình khu vực. Kéo hoặc nhấp vào chấm nhỏ để thêm góc, nhấp chuột phải vào góc để xóa.",
     "corridor": "Kéo các điểm để bám theo hành lang. Kéo hoặc nhấp vào chấm nhỏ để thêm điểm, nhấp chuột phải vào điểm để xóa.",
-    "structure": "Kéo hình vuông tới tâm công trình và chấm xanh tới mép của nó. Các vòng bay quanh với khoảng cách bạn đặt."
+    "structure": "Kéo hình vuông tới tâm công trình và chấm xanh tới mép của nó. Các vòng bay quanh với khoảng cách bạn đặt.",
+    "gridAreas": "Kéo các góc màu cam để định hình khu vực, các góc màu đỏ để định hình vùng cấm bay. Kéo hoặc nhấp vào chấm nhỏ để thêm góc, nhấp chuột phải vào góc để xóa."
   },
   "map": {
     "vertex": "Kéo để di chuyển, nhấp chuột phải để xóa",
     "add": "Kéo hoặc nhấp để thêm điểm",
     "center": "Tâm công trình",
-    "radius": "Mép công trình"
+    "radius": "Mép công trình",
+    "holeVertex": "Góc vùng cấm bay: kéo để di chuyển, nhấp chuột phải để xóa",
+    "flightStart": "Chuyến bay {{n}} bắt đầu tại đây"
   },
   "useAsArea": "Dùng làm khu vực khảo sát",
-  "useAsCorridor": "Dùng làm khảo sát hành lang"
+  "useAsCorridor": "Dùng làm khảo sát hành lang",
+  "ringSpacing": "Khoảng cách vòng",
+  "pattern": {
+    "lanes": "Làn bay",
+    "spiral": "Xoắn ốc",
+    "perimeter": "Chu vi",
+    "loops": "Vòng lặp",
+    "spiralOut": "Bắt đầu từ giữa và xoắn ra ngoài",
+    "help": {
+      "lanes": "Các làn thẳng bay qua lại trên khu vực",
+      "spiral": "Các vòng từ mép vào trong cho đến khi phủ kín toàn bộ khu vực",
+      "perimeter": "Vài vòng lặp dọc theo mép khu vực, ví dụ quanh cánh đồng hoặc ranh giới công trường"
+    }
+  },
+  "follow": {
+    "agl": "Độ cao so với mặt đất",
+    "terrainFrame": "Địa hình (dữ liệu địa hình của thiết bị)",
+    "option": "Bám theo địa hình (dữ liệu độ cao, mọi autopilot)",
+    "tolerance": "Sai số độ cao",
+    "step": "Đọc độ cao mặt đất mỗi",
+    "reading": "Đang đọc địa hình dọc theo tuyến bay…",
+    "result": "Bám theo địa hình với {{added}} điểm đi qua bổ sung. Mặt đất từ {{low}} đến {{high}} {{unit}} so với điểm nhà.",
+    "noHome": "Hãy đặt điểm nhà trước: độ cao được tính so với mặt đất tại điểm nhà.",
+    "off": "Dữ liệu độ cao đang tắt. Bật trong ngăn Bản đồ để bám theo địa hình.",
+    "noData": "Thiếu dữ liệu độ cao cho một phần tuyến bay. Di chuyển khu vực, hoặc tải dữ liệu độ cao cho khu vực này khi có mạng.",
+    "tooLong": "Tính cả các đoạn leo theo địa hình, chuyến bay này mất {{min}} phút, nhiều hơn một pin cho phép. Tăng mức dự phòng để chia thành nhiều chuyến hơn."
+  },
+  "areas": {
+    "title": "Khu vực và vùng cấm bay",
+    "area": "Khu vực {{n}}",
+    "line": "Đường hành lang",
+    "hole": "Vùng cấm bay {{n}}",
+    "points": "{{n}} điểm",
+    "remove": "Xóa",
+    "addArea": "Khu vực",
+    "addAreaHelp": "Thêm một khu vực khác để khảo sát trong cùng nhiệm vụ",
+    "addHole": "Vùng cấm bay",
+    "addHoleHelp": "Thêm vùng mà lượt khảo sát không được bay qua: các làn dừng trước vùng này và các đoạn di chuyển sẽ đi vòng qua",
+    "fromFence": "Từ hàng rào ({{n}})",
+    "fromFenceHelp": "Thêm các vùng loại trừ của hàng rào làm vùng cấm bay",
+    "margin": "Cách xa",
+    "blocked": "Một đoạn di chuyển không có đường vòng qua các vùng cấm bay (điểm đầu hoặc cuối nằm trong một vùng, hoặc các vùng chặn đường đi). Hãy di chuyển các vùng hoặc khu vực."
+  },
+  "split": {
+    "title": "Pin",
+    "on": "Mỗi pin một chuyến bay",
+    "help": "Chia khảo sát thành các chuyến bay, mỗi chuyến vừa một pin, cất và hạ cánh tại điểm nhà. Bay lần lượt: chèn một chuyến, bay, thay pin, rồi chèn chuyến tiếp theo.",
+    "minutes": "Thời gian bay",
+    "reserve": "Dự trữ",
+    "fromBattery": "Dùng {{min}} phút từ pin của thiết bị này",
+    "fromBatteryHelp": "Dung lượng lấy từ thông số pin và dòng điện đo được khi bay (hoặc nhập trong Thống kê nhiệm vụ)",
+    "tooShort": "Một pin không đủ để bay tới khu vực, khảo sát và quay về. Hãy cho phép thời gian bay dài hơn hoặc giảm phần dự trữ.",
+    "noHome": "Hãy đặt vị trí home trước: mọi chuyến bay đều bắt đầu và kết thúc ở đó.",
+    "flightN": "Chuyến {{n}} / {{total}}",
+    "prev": "Chuyến trước",
+    "next": "Chuyến tiếp theo",
+    "passes": "Lượt bay",
+    "howTo": "Mỗi chuyến cất cánh từ điểm nhà và quay về. Các chấm đánh số trên bản đồ cho biết mỗi chuyến bắt đầu từ đâu.",
+    "oneFlight": "Vừa trong một chuyến bay.",
+    "flights": "Chuyến bay",
+    "insertN": "Chèn chuyến {{n}}",
+    "updateN": "Đưa chuyến {{n}} vào nhiệm vụ",
+    "saveAll": "Lưu cả {{n}} chuyến vào thư viện",
+    "saveAllHelp": "Lưu mỗi chuyến bay thành một nhiệm vụ riêng trong thư viện nhiệm vụ",
+    "saveName": "Khảo sát {{date}}",
+    "saved": "Đã lưu {{n}} chuyến bay vào thư viện nhiệm vụ"
+  }
 }

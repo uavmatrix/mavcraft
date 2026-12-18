@@ -78,7 +78,8 @@
     "layerSpacing": "Espasyo ng layer",
     "trigger": "Larawan kada",
     "gsd": "GSD",
-    "footprint": "Footprint"
+    "footprint": "Footprint",
+    "passes": "Mga Pasada"
   },
   "empty": "Masyadong maliit ang lugar para sa isang lane. Gawing mas malaki ito o gawing mas maliit ang espasyo.",
   "insert": "Ipasok sa misyon",
@@ -89,14 +90,83 @@
   "mapHelp": {
     "grid": "I-drag ang mga kahel na sulok para hubugin ang lugar. I-drag o i-click ang maliit na tuldok para magdagdag ng sulok, i-right-click ang sulok para alisin ito.",
     "corridor": "I-drag ang mga punto para sundan ang corridor. I-drag o i-click ang maliit na tuldok para magdagdag ng punto, i-right-click ang punto para alisin ito.",
-    "structure": "I-drag ang parisukat sa gitna ng structure at ang asul na tuldok sa gilid nito. Lumilipad ang mga singsing sa paligid nito sa layong itinakda mo."
+    "structure": "I-drag ang parisukat sa gitna ng structure at ang asul na tuldok sa gilid nito. Lumilipad ang mga singsing sa paligid nito sa layong itinakda mo.",
+    "gridAreas": "I-drag ang mga orange na sulok para hubugin ang lugar, ang mga pula para sa no-fly zone. I-drag o i-click ang maliit na tuldok para magdagdag ng sulok, i-right-click ang sulok para alisin."
   },
   "map": {
     "vertex": "I-drag para ilipat, i-right-click para alisin",
     "add": "I-drag o i-click para magdagdag ng punto",
     "center": "Gitna ng structure",
-    "radius": "Gilid ng structure"
+    "radius": "Gilid ng structure",
+    "holeVertex": "Sulok ng no-fly zone: i-drag para ilipat, i-right-click para alisin",
+    "flightStart": "Nagsisimula dito ang Flight {{n}}"
   },
   "useAsArea": "Gamitin bilang survey area",
-  "useAsCorridor": "Gamitin bilang corridor survey"
+  "useAsCorridor": "Gamitin bilang corridor survey",
+  "ringSpacing": "Layo ng mga singsing",
+  "pattern": {
+    "lanes": "Mga Lane",
+    "spiral": "Spiral",
+    "perimeter": "Perimeter",
+    "loops": "Mga Loop",
+    "spiralOut": "Magsimula sa gitna at mag-spiral palabas",
+    "help": {
+      "lanes": "Tuwid na mga lane pabalik-balik sa ibabaw ng lugar",
+      "spiral": "Mga singsing mula sa gilid papasok hanggang masakop ang buong lugar",
+      "perimeter": "Ilang loop sa gilid ng lugar, hal. sa paligid ng bukid o hangganan ng site"
+    }
+  },
+  "follow": {
+    "agl": "Taas sa ibabaw ng lupa",
+    "terrainFrame": "Terrain (sariling terrain data ng sasakyan)",
+    "option": "Sundan ang terrain (elevation data, anumang autopilot)",
+    "tolerance": "Toleransya sa taas",
+    "step": "Basahin ang lupa kada",
+    "reading": "Binabasa ang lupa sa kahabaan ng ruta…",
+    "result": "Sumusunod sa lupa na may {{added}} karagdagang waypoint. Lupa mula {{low}} hanggang {{high}} {{unit}} laban sa home.",
+    "noHome": "Itakda muna ang home: kinukwenta ang mga taas laban sa lupa sa home.",
+    "off": "Naka-off ang elevation data. I-on ito sa Map drawer para sundan ang terrain.",
+    "noData": "Walang elevation data para sa bahagi ng ruta. Ilipat ang lugar, o i-download ang elevation para dito habang online.",
+    "tooLong": "Dahil sa pag-akyat sa ibabaw ng lupa, aabot ang flight na ito sa {{min}} min, higit sa kaya ng isang baterya. Taasan ang reserve para hatiin ito sa mas maraming flight."
+  },
+  "areas": {
+    "title": "Mga lugar at no-fly zone",
+    "area": "Lugar {{n}}",
+    "line": "Linya ng corridor",
+    "hole": "No-fly zone {{n}}",
+    "points": "{{n}} pts",
+    "remove": "Alisin",
+    "addArea": "Lugar",
+    "addAreaHelp": "Magdagdag ng isa pang lugar na susurbeyin sa parehong misyon",
+    "addHole": "No-fly zone",
+    "addHoleHelp": "Magdagdag ng zone na hindi dapat lipadan ng survey: hihinto ang mga lane bago ito at iikot ang mga transit dito",
+    "fromFence": "Mula sa fence ({{n}})",
+    "fromFenceHelp": "Idagdag ang mga exclusion zone ng fence bilang no-fly zone",
+    "margin": "Lumayo",
+    "blocked": "Walang madaanang paligid ang transit sa mga no-fly zone (nagsisimula o nagtatapos ito sa loob ng isa, o nakukulong ng mga zone). Ilipat ang mga zone o ang lugar."
+  },
+  "split": {
+    "title": "Mga baterya",
+    "on": "Isang flight kada baterya",
+    "help": "Hinahati ang survey sa mga flight na kasya sa isang baterya bawat isa, mula home at pabalik. Lipadin ang mga ito nang isa-isa: magpasok ng flight, lipadin ito, palitan ang baterya, saka ipasok ang susunod.",
+    "minutes": "Oras ng flight",
+    "reserve": "Reserba",
+    "fromBattery": "Gamitin ang {{min}} min mula sa baterya ng sasakyang ito",
+    "fromBatteryHelp": "Sukat ng pack mula sa mga parameter ng baterya at sa kasalukuyang natutunan habang lumilipad (o itinype sa Mission stats)",
+    "tooShort": "Hindi kayang abutin ng isang baterya ang lugar at makabalik na may oras pang i-survey. Dagdagan ang oras ng flight, o bawasan ang reserba.",
+    "noHome": "Itakda muna ang home: dito nagsisimula at nagtatapos ang bawat flight.",
+    "flightN": "Flight {{n}} ng {{total}}",
+    "prev": "Nakaraang flight",
+    "next": "Susunod na flight",
+    "passes": "Mga Pasada",
+    "howTo": "Bawat flight ay lumilipad mula home at bumabalik. Ipinapakita ng mga numerong tuldok sa mapa kung saan magsisimula ang bawat isa.",
+    "oneFlight": "Kasya sa isang flight.",
+    "flights": "Mga Flight",
+    "insertN": "Ipasok ang flight {{n}}",
+    "updateN": "Ilagay ang flight {{n}} sa misyon",
+    "saveAll": "I-save ang lahat ng {{n}} flight sa library",
+    "saveAllHelp": "Sine-save ang bawat flight bilang sariling misyon sa mission library",
+    "saveName": "Survey {{date}}",
+    "saved": "{{n}} na flight ang na-save sa mission library"
+  }
 }

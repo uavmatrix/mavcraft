@@ -78,7 +78,8 @@
     "layerSpacing": "Jarak lapisan",
     "trigger": "Foto setiap",
     "gsd": "GSD",
-    "footprint": "Jejak"
+    "footprint": "Jejak",
+    "passes": "Lintasan"
   },
   "empty": "Area terlalu kecil untuk satu jalur. Perbesar area atau perkecil jaraknya.",
   "insert": "Sisipkan ke misi",
@@ -89,14 +90,83 @@
   "mapHelp": {
     "grid": "Seret sudut oranye untuk membentuk area. Seret atau klik titik kecil untuk menambah sudut, klik kanan sudut untuk menghapusnya.",
     "corridor": "Seret titik untuk mengikuti koridor. Seret atau klik titik kecil untuk menambah titik, klik kanan titik untuk menghapusnya.",
-    "structure": "Seret kotak ke pusat struktur dan titik biru ke tepinya. Cincin terbang mengelilinginya pada jarak yang Anda atur."
+    "structure": "Seret kotak ke pusat struktur dan titik biru ke tepinya. Cincin terbang mengelilinginya pada jarak yang Anda atur.",
+    "gridAreas": "Seret sudut oranye untuk membentuk area, sudut merah untuk membentuk zona larangan terbang. Seret atau klik titik kecil untuk menambah sudut, klik kanan sudut untuk menghapusnya."
   },
   "map": {
     "vertex": "Seret untuk memindahkan, klik kanan untuk menghapus",
     "add": "Seret atau klik untuk menambah titik",
     "center": "Pusat struktur",
-    "radius": "Tepi struktur"
+    "radius": "Tepi struktur",
+    "holeVertex": "Sudut zona larangan terbang: seret untuk memindahkan, klik kanan untuk menghapus",
+    "flightStart": "Penerbangan {{n}} dimulai di sini"
   },
   "useAsArea": "Pakai sebagai area survei",
-  "useAsCorridor": "Pakai sebagai survei koridor"
+  "useAsCorridor": "Pakai sebagai survei koridor",
+  "ringSpacing": "Jarak cincin",
+  "pattern": {
+    "lanes": "Jalur",
+    "spiral": "Spiral",
+    "perimeter": "Keliling",
+    "loops": "Putaran",
+    "spiralOut": "Mulai dari tengah dan berputar ke luar",
+    "help": {
+      "lanes": "Jalur lurus bolak-balik di atas area",
+      "spiral": "Cincin dari tepi ke dalam hingga seluruh area tercakup",
+      "perimeter": "Beberapa putaran di sepanjang tepi area, misalnya mengelilingi lahan atau batas lokasi"
+    }
+  },
+  "follow": {
+    "agl": "Tinggi di atas tanah",
+    "terrainFrame": "Medan (data medan milik wahana)",
+    "option": "Ikuti medan (data elevasi, autopilot apa pun)",
+    "tolerance": "Toleransi tinggi",
+    "step": "Baca permukaan setiap",
+    "reading": "Membaca permukaan di sepanjang rute…",
+    "result": "Mengikuti permukaan dengan {{added}} titik jalur tambahan. Permukaan dari {{low}} hingga {{high}} {{unit}} terhadap home.",
+    "noHome": "Atur home terlebih dahulu: tinggi dihitung terhadap permukaan di home.",
+    "off": "Data elevasi nonaktif. Aktifkan di laci Peta untuk mengikuti medan.",
+    "noData": "Tidak ada data elevasi untuk sebagian rute. Pindahkan area, atau unduh elevasi untuknya saat online.",
+    "tooLong": "Dengan tanjakan di atas medan, penerbangan ini memakan {{min}} menit, lebih dari kemampuan satu baterai. Naikkan cadangan untuk membaginya menjadi lebih banyak penerbangan."
+  },
+  "areas": {
+    "title": "Area dan zona larangan terbang",
+    "area": "Area {{n}}",
+    "line": "Garis koridor",
+    "hole": "Zona larangan terbang {{n}}",
+    "points": "{{n}} titik",
+    "remove": "Hapus",
+    "addArea": "Area",
+    "addAreaHelp": "Tambah area lain untuk disurvei dalam misi yang sama",
+    "addHole": "Zona larangan terbang",
+    "addHoleHelp": "Tambah zona yang tidak boleh dilintasi survei: jalur berhenti sebelum zona ini dan transit memutarinya",
+    "fromFence": "Dari fence ({{n}})",
+    "fromFenceHelp": "Tambahkan zona pengecualian fence sebagai zona larangan terbang",
+    "margin": "Jaga jarak",
+    "blocked": "Transit tidak punya jalan memutar melewati zona larangan terbang (mulai atau berakhir di dalam zona, atau zona menutupi jalurnya). Pindahkan zona atau area."
+  },
+  "split": {
+    "title": "Baterai",
+    "on": "Satu penerbangan per baterai",
+    "help": "Membagi survei menjadi penerbangan yang masing-masing muat dalam satu baterai, dari home dan kembali. Terbangkan satu per satu: sisipkan penerbangan, terbangkan, ganti baterai, lalu sisipkan yang berikutnya.",
+    "minutes": "Waktu terbang",
+    "reserve": "Cadangan",
+    "fromBattery": "Gunakan {{min}} menit dari baterai wahana ini",
+    "fromBatteryHelp": "Ukuran paket dari parameter baterai dan arus yang dipelajari saat terbang (atau diisi di Mission stats)",
+    "tooShort": "Satu baterai tidak cukup untuk mencapai area dan kembali dengan waktu untuk survei. Tambah waktu terbang, atau kurangi cadangan.",
+    "noHome": "Atur home terlebih dahulu: setiap penerbangan dimulai dan berakhir di sana.",
+    "flightN": "Penerbangan {{n}} dari {{total}}",
+    "prev": "Penerbangan sebelumnya",
+    "next": "Penerbangan berikutnya",
+    "passes": "Lintasan",
+    "howTo": "Setiap penerbangan lepas landas dari home dan kembali. Titik bernomor di peta menunjukkan tempat setiap penerbangan mulai.",
+    "oneFlight": "Muat dalam satu penerbangan.",
+    "flights": "Penerbangan",
+    "insertN": "Sisipkan penerbangan {{n}}",
+    "updateN": "Masukkan penerbangan {{n}} ke misi",
+    "saveAll": "Simpan semua {{n}} penerbangan ke pustaka",
+    "saveAllHelp": "Menyimpan setiap penerbangan sebagai misi tersendiri di pustaka misi",
+    "saveName": "Survei {{date}}",
+    "saved": "{{n}} penerbangan disimpan ke pustaka misi"
+  }
 }

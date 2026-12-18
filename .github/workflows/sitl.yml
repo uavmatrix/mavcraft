@@ -21,7 +21,10 @@ name: All SITL
 #             arm/disarm, servo, relay, aux functions, motor test, a
 #             joystick flying the copter through RC override, a survey
 #             grid from the Plan view flown with the camera trigger (its
-#             telemetry then runs the user warning rules), and the
+#             telemetry then runs the user warning rules), pro surveys (a
+#             grid kept clear of a no-fly zone, terrain following from
+#             elevation data, the second flight of a survey split by
+#             battery), and the
 #             ADS-B transponder (squawk, mode, IDENT, callsign) on the
 #             simulated Sagetech MX, terrain served to the copter
 #             (TERRAIN_REQUEST/DATA/CHECK) with a terrain-relative waypoint
@@ -241,6 +244,7 @@ jobs:
           MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           (cd app && MAVCRAFT_MISSION_STATS_DUMP="$RUNNER_TEMP/mission-stats" npx vitest run src/lib/missionStats.sitl.test.ts src/lib/missionPreview.sitl.test.ts)
           (cd app && MAVCRAFT_FLIGHT_TRACE="$RUNNER_TEMP/flight-trace" npx vitest run src/lib/warnRules.sitl.test.ts)
+          cargo test -p mavcraft-core --test ardupilot_sitl_survey_pro -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_shell -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_view_only -- --nocapture

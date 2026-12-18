@@ -78,7 +78,8 @@
     "layerSpacing": "Kerrosten väli",
     "trigger": "Kuva joka",
     "gsd": "GSD",
-    "footprint": "Jalanjälki"
+    "footprint": "Jalanjälki",
+    "passes": "Ajot"
   },
   "empty": "Alue on liian pieni yhdelle riville. Tee se suuremmaksi tai pienennä väliä.",
   "insert": "Lisää suunnitelmaan",
@@ -89,14 +90,83 @@
   "mapHelp": {
     "grid": "Vedä oransseja kulmia muotoillaksesi aluetta. Vedä tai napsauta pientä pistettä lisätäksesi kulman, napsauta kulmaa hiiren oikealla poistaaksesi sen.",
     "corridor": "Vedä pisteitä seuraamaan käytävää. Vedä tai napsauta pientä pistettä lisätäksesi pisteen, napsauta pistettä hiiren oikealla poistaaksesi sen.",
-    "structure": "Vedä neliö rakenteen keskelle ja sininen piste sen reunaan. Renkaat lentävät sen ympäri asettamallasi etäisyydellä."
+    "structure": "Vedä neliö rakenteen keskelle ja sininen piste sen reunaan. Renkaat lentävät sen ympäri asettamallasi etäisyydellä.",
+    "gridAreas": "Vedä oranssit kulmat muotoillaksesi aluetta, punaiset muotoillaksesi lentokieltoaluetta. Lisää kulma vetämällä tai napsauttamalla pientä pistettä, poista kulma hiiren oikealla painikkeella."
   },
   "map": {
     "vertex": "Vedä siirtääksesi, napsauta hiiren oikealla poistaaksesi",
     "add": "Vedä tai napsauta lisätäksesi pisteen",
     "center": "Rakenteen keskus",
-    "radius": "Rakenteen reuna"
+    "radius": "Rakenteen reuna",
+    "holeVertex": "Lentokieltoalueen kulma: vedä siirtääksesi, oikea napsautus poistaaksesi",
+    "flightStart": "Lento {{n}} alkaa tästä"
   },
   "useAsArea": "Käytä kartoitusalueena",
-  "useAsCorridor": "Käytä käytäväkartoituksena"
+  "useAsCorridor": "Käytä käytäväkartoituksena",
+  "ringSpacing": "Renkaiden väli",
+  "pattern": {
+    "lanes": "Raidat",
+    "spiral": "Kierre",
+    "perimeter": "Ulkoreuna",
+    "loops": "Silmukat",
+    "spiralOut": "Aloita keskeltä ja kierrä ulospäin",
+    "help": {
+      "lanes": "Suorat raidat edestakaisin alueen yli",
+      "spiral": "Renkaat reunasta sisäänpäin, kunnes koko alue on katettu",
+      "perimeter": "Muutama silmukka alueen reunaa pitkin, esim. pellon tai tontin rajan ympäri"
+    }
+  },
+  "follow": {
+    "agl": "Korkeus maanpinnasta",
+    "terrainFrame": "Maasto (ajoneuvon oma maastotieto)",
+    "option": "Seuraa maastoa (korkeustiedot, mikä tahansa autopilotti)",
+    "tolerance": "Korkeuspoikkeama",
+    "step": "Lue maanpinta joka",
+    "reading": "Luetaan maanpintaa reittiä pitkin…",
+    "result": "Seuraa maastoa lisäämällä {{added}} välipistettä. Maanpinta {{low}}–{{high}} {{unit}} kotipisteeseen nähden.",
+    "noHome": "Aseta ensin koti: korkeudet lasketaan kotipisteen maanpintaa vasten.",
+    "off": "Korkeustiedot ovat pois käytöstä. Ota ne käyttöön Kartta-valikosta seuraamaan maastoa.",
+    "noData": "Osalla reittiä ei ole korkeustietoja. Siirrä aluetta tai lataa sen korkeustiedot yhteyden ollessa päällä.",
+    "tooLong": "Maaston yli nousujen kanssa tämä lento kestää {{min}} min, enemmän kuin yksi akku riittää. Kasvata varausta, niin lento jaetaan useampaan osaan."
+  },
+  "areas": {
+    "title": "Alueet ja lentokieltoalueet",
+    "area": "Alue {{n}}",
+    "line": "Käytävän viiva",
+    "hole": "Lentokieltoalue {{n}}",
+    "points": "{{n}} p.",
+    "remove": "Poista",
+    "addArea": "Alue",
+    "addAreaHelp": "Lisää toinen mittattava alue samaan tehtävään",
+    "addHole": "Lentokieltoalue",
+    "addHoleHelp": "Lisää alue, jonka yli mittauksen ei saa lentää: raidat pysähtyvät ennen sitä ja siirtolennot kiertävät sen",
+    "fromFence": "Aidasta ({{n}})",
+    "fromFenceHelp": "Lisää aidan poissulkualueet lentokieltoalueina",
+    "margin": "Etäisyys",
+    "blocked": "Siirtolennolla ei ole reittiä lentokieltoalueiden ympäri (se alkaa tai päättyy yhden sisältä, tai alueet sulkevat sen sisään). Siirrä alueita tai mittausaluetta."
+  },
+  "split": {
+    "title": "Akut",
+    "on": "Yksi lento akkua kohden",
+    "help": "Jakaa mittauksen lentoihin, joista kukin mahtuu yhteen akkuun, kotipisteestä ja takaisin. Lennä ne yksi kerrallaan: lisää lento, lennä se, vaihda akku ja lisää seuraava.",
+    "minutes": "Lentoaika",
+    "reserve": "Varaus",
+    "fromBattery": "Käytä {{min}} min tämän ajoneuvon akusta",
+    "fromBatteryHelp": "Akkupaketin koko akkuasetuksista ja lennon aikana opitusta virrasta (tai Tehtävän tilastoista syötetty)",
+    "tooShort": "Yksi akku ei riitä alueelle ja takaisin niin, että mittaukselle jää aikaa. Salli pidempi lentoaika tai pienempi varaus.",
+    "noHome": "Aseta ensin koti: jokainen lento alkaa ja päättyy sinne.",
+    "flightN": "Lento {{n}} / {{total}}",
+    "prev": "Edellinen lento",
+    "next": "Seuraava lento",
+    "passes": "Ajot",
+    "howTo": "Jokainen lento lähtee kotipisteestä ja palaa sinne. Kartan numeroidut pisteet näyttävät, mistä kukin lento alkaa.",
+    "oneFlight": "Mahtuu yhteen lentoon.",
+    "flights": "Lennot",
+    "insertN": "Lisää lento {{n}}",
+    "updateN": "Vie lento {{n}} tehtävään",
+    "saveAll": "Tallenna kaikki {{n}} lentoa kirjastoon",
+    "saveAllHelp": "Tallentaa jokaisen lennon omana tehtävänään tehtäväkirjastoon",
+    "saveName": "Mittaus {{date}}",
+    "saved": "{{n}} lentoa tallennettu tehtäväkirjastoon"
+  }
 }

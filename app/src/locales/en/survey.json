@@ -78,7 +78,8 @@
     "layerSpacing": "Layer spacing",
     "trigger": "Photo every",
     "gsd": "GSD",
-    "footprint": "Footprint"
+    "footprint": "Footprint",
+    "passes": "Passes"
   },
   "empty": "The area is too small for one lane. Make it larger or the spacing smaller.",
   "insert": "Insert into mission",
@@ -89,14 +90,83 @@
   "mapHelp": {
     "grid": "Drag the orange corners to shape the area. Drag or click a small dot to add a corner, right-click a corner to remove it.",
     "corridor": "Drag the points to follow the corridor. Drag or click a small dot to add a point, right-click a point to remove it.",
-    "structure": "Drag the square to the structure's centre and the blue dot to its edge. The rings fly around it at the distance you set."
+    "structure": "Drag the square to the structure's centre and the blue dot to its edge. The rings fly around it at the distance you set.",
+    "gridAreas": "Drag the orange corners to shape the area, the red ones to shape a no-fly zone. Drag or click a small dot to add a corner, right-click a corner to remove it."
   },
   "map": {
     "vertex": "Drag to move, right-click to remove",
     "add": "Drag or click to add a point",
     "center": "Structure centre",
-    "radius": "Structure edge"
+    "radius": "Structure edge",
+    "holeVertex": "No-fly zone corner: drag to move, right-click to remove",
+    "flightStart": "Flight {{n}} starts here"
   },
   "useAsArea": "Use as survey area",
-  "useAsCorridor": "Use as corridor survey"
+  "useAsCorridor": "Use as corridor survey",
+  "ringSpacing": "Ring spacing",
+  "pattern": {
+    "lanes": "Lanes",
+    "spiral": "Spiral",
+    "perimeter": "Perimeter",
+    "loops": "Loops",
+    "spiralOut": "Start in the middle and spiral outwards",
+    "help": {
+      "lanes": "Straight lanes back and forth over the area",
+      "spiral": "Rings from the edge inwards until the whole area is covered",
+      "perimeter": "A few loops along the area's edge, e.g. around a field or a site boundary"
+    }
+  },
+  "follow": {
+    "agl": "Height above ground",
+    "terrainFrame": "Terrain (vehicle's own terrain data)",
+    "option": "Follow terrain (elevation data, any autopilot)",
+    "tolerance": "Height tolerance",
+    "step": "Read ground every",
+    "reading": "Reading the ground along the route…",
+    "result": "Follows the ground with {{added}} extra waypoints. Ground from {{low}} to {{high}} {{unit}} against home.",
+    "noHome": "Set home first: heights are worked out against the ground at home.",
+    "off": "Elevation data is off. Turn it on in the Map drawer to follow terrain.",
+    "noData": "No elevation data for part of the route. Move the area, or download elevation for it while online.",
+    "tooLong": "With the climbs over the ground this flight takes {{min}} min, more than one battery allows. Raise the reserve to split it into more flights."
+  },
+  "areas": {
+    "title": "Areas and no-fly zones",
+    "area": "Area {{n}}",
+    "line": "Corridor line",
+    "hole": "No-fly zone {{n}}",
+    "points": "{{n}} pts",
+    "remove": "Remove",
+    "addArea": "Area",
+    "addAreaHelp": "Add another area to survey in the same mission",
+    "addHole": "No-fly zone",
+    "addHoleHelp": "Add a zone the survey must not fly over: lanes stop short of it and transits go round it",
+    "fromFence": "From fence ({{n}})",
+    "fromFenceHelp": "Add the fence's exclusion zones as no-fly zones",
+    "margin": "Keep away",
+    "blocked": "A transit has no way round the no-fly zones (it starts or ends inside one, or zones close it in). Move the zones or the area."
+  },
+  "split": {
+    "title": "Batteries",
+    "on": "One flight per battery",
+    "help": "Splits the survey into flights that each fit one battery, from home and back. Fly them one by one: insert a flight, fly it, swap the battery, then insert the next.",
+    "minutes": "Flight time",
+    "reserve": "Reserve",
+    "fromBattery": "Use {{min}} min from this vehicle's battery",
+    "fromBatteryHelp": "Pack size from the battery parameters and the current learned in flight (or typed in Mission stats)",
+    "tooShort": "One battery can't reach the area and back with time to survey. Allow more flight time, or less reserve.",
+    "noHome": "Set home first: every flight starts and ends there.",
+    "flightN": "Flight {{n}} of {{total}}",
+    "prev": "Previous flight",
+    "next": "Next flight",
+    "passes": "Passes",
+    "howTo": "Each flight takes off from home and returns. The numbered dots on the map show where each one picks up.",
+    "oneFlight": "Fits in one flight.",
+    "flights": "Flights",
+    "insertN": "Insert flight {{n}}",
+    "updateN": "Put flight {{n}} in the mission",
+    "saveAll": "Save all {{n}} flights to the library",
+    "saveAllHelp": "Saves each flight as its own mission in the mission library",
+    "saveName": "Survey {{date}}",
+    "saved": "{{n}} flights saved to the mission library"
+  }
 }

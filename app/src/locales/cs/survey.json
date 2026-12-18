@@ -78,7 +78,8 @@
     "layerSpacing": "Rozestup vrstev",
     "trigger": "Fotka každých",
     "gsd": "GSD",
-    "footprint": "Stopa záběru"
+    "footprint": "Stopa záběru",
+    "passes": "Průchody"
   },
   "empty": "Oblast je pro jeden tah příliš malá. Zvětšete ji, nebo zmenšete rozestup.",
   "insert": "Vložit do mise",
@@ -89,14 +90,83 @@
   "mapHelp": {
     "grid": "Přetáhněte oranžové rohy a tvarujte oblast. Přetažením nebo kliknutím na malou tečku přidáte roh, pravým klikem na roh ho odeberete.",
     "corridor": "Přetáhněte body, aby sledovaly koridor. Přetažením nebo kliknutím na malou tečku přidáte bod, pravým klikem na bod ho odeberete.",
-    "structure": "Přetáhněte čtverec do středu struktury a modrou tečku na její okraj. Kruhy létají kolem ní ve vzdálenosti, kterou nastavíte."
+    "structure": "Přetáhněte čtverec do středu struktury a modrou tečku na její okraj. Kruhy létají kolem ní ve vzdálenosti, kterou nastavíte.",
+    "gridAreas": "Přetažením oranžových rohů tvarujte oblast, červených tvarujte zónu zákazu letu. Přetažením nebo kliknutím na malou tečku přidáte roh, pravým tlačítkem roh odstraníte."
   },
   "map": {
     "vertex": "Přetažením přesunout, pravým klikem odebrat",
     "add": "Přetažením nebo kliknutím přidat bod",
     "center": "Střed struktury",
-    "radius": "Okraj struktury"
+    "radius": "Okraj struktury",
+    "holeVertex": "Roh zóny zákazu letu: přetažením přesunete, pravým tlačítkem odstraníte",
+    "flightStart": "Let {{n}} začíná zde"
   },
   "useAsArea": "Použít jako oblast průzkumu",
-  "useAsCorridor": "Použít jako průzkum koridoru"
+  "useAsCorridor": "Použít jako průzkum koridoru",
+  "ringSpacing": "Rozestup kruhů",
+  "pattern": {
+    "lanes": "Pruhy",
+    "spiral": "Spirála",
+    "perimeter": "Obvod",
+    "loops": "Smyčky",
+    "spiralOut": "Začít uprostřed a spirálovitě se rozšiřovat ven",
+    "help": {
+      "lanes": "Přímé pruhy tam a zpět přes oblast",
+      "spiral": "Kruhy od okraje dovnitř, dokud není pokryta celá oblast",
+      "perimeter": "Několik smyček podél okraje oblasti, např. kolem pole nebo hranice pozemku"
+    }
+  },
+  "follow": {
+    "agl": "Výška nad zemí",
+    "terrainFrame": "Terén (vlastní data terénu vozidla)",
+    "option": "Sledovat terén (výšková data, libovolný autopilot)",
+    "tolerance": "Tolerance výšky",
+    "step": "Čtení terénu každých",
+    "reading": "Načítání terénu podél trasy…",
+    "result": "Sleduje terén s {{added}} dodatečnými body trasy. Terén od {{low}} do {{high}} {{unit}} vůči domovu.",
+    "noHome": "Nejprve nastavte domov: výšky se počítají vůči terénu v domově.",
+    "off": "Výšková data jsou vypnutá. Zapněte je v panelu Mapa, aby mise sledovala terén.",
+    "noData": "Pro část trasy nejsou výškové údaje. Přesuňte oblast nebo si je při připojení k internetu stáhněte.",
+    "tooLong": "Se stoupáním nad terénem trvá tento let {{min}} min, déle než vydrží jedna baterie. Zvyšte rezervu, aby se rozdělil do více letů."
+  },
+  "areas": {
+    "title": "Oblasti a zóny zákazu letu",
+    "area": "Oblast {{n}}",
+    "line": "Koridorová čára",
+    "hole": "Zóna zákazu letu {{n}}",
+    "points": "{{n}} b.",
+    "remove": "Odebrat",
+    "addArea": "Oblast",
+    "addAreaHelp": "Přidat další oblast k zmapování ve stejné misi",
+    "addHole": "Zóna zákazu letu",
+    "addHoleHelp": "Přidat zónu, nad kterou mapování nesmí létat: pruhy před ní končí a přelety ji obletí",
+    "fromFence": "Z plotu ({{n}})",
+    "fromFenceHelp": "Přidat výjimkové zóny plotu jako zóny zákazu letu",
+    "margin": "Odstup",
+    "blocked": "Přelet nemá cestu kolem zón zákazu letu (začíná nebo končí uvnitř některé z nich, nebo je zóny uzavírají). Přesuňte zóny nebo oblast."
+  },
+  "split": {
+    "title": "Baterie",
+    "on": "Jeden let na baterii",
+    "help": "Rozdělí mapování na lety, které se vejdou na jednu baterii, z domova a zpět. Létejte je postupně: vložte let, proletěte jej, vyměňte baterii a pak vložte další.",
+    "minutes": "Doba letu",
+    "reserve": "Rezerva",
+    "fromBattery": "Použít {{min}} min z baterie tohoto vozidla",
+    "fromBatteryHelp": "Kapacita podle parametrů baterie a aktuálně naučené hodnoty za letu (nebo zadané v Statistikách mise)",
+    "tooShort": "Jedna baterie nedosáhne oblasti a zpět s časem na mapování. Povolte delší dobu letu nebo menší rezervu.",
+    "noHome": "Nejprve nastavte domovskou pozici: každý let tam začíná i končí.",
+    "flightN": "Let {{n}} z {{total}}",
+    "prev": "Předchozí let",
+    "next": "Další let",
+    "passes": "Průchody",
+    "howTo": "Každý let startuje z domova a vrací se tam. Očíslované body na mapě ukazují, kde každý z nich začíná.",
+    "oneFlight": "Vejde se do jednoho letu.",
+    "flights": "Lety",
+    "insertN": "Vložit let {{n}}",
+    "updateN": "Dát let {{n}} do mise",
+    "saveAll": "Uložit všech {{n}} letů do knihovny",
+    "saveAllHelp": "Uloží každý let jako samostatnou misi do knihovny misí",
+    "saveName": "Mapování {{date}}",
+    "saved": "{{n}} letů uloženo do knihovny misí"
+  }
 }

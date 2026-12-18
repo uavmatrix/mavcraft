@@ -23,6 +23,11 @@ export function isNavWithPosition(it: MissionItem) {
   return pos && it.frame !== FRAME_MISSION && (it.x !== 0 || it.y !== 0);
 }
 
+/** A place the vehicle flies to (a NAV command with a position), not a camera or ROI target. */
+export function isRoutePoint(it: MissionItem) {
+  return it.command >= 16 && it.command <= 95 && isNavWithPosition(it);
+}
+
 /**
  * A ground or surface vehicle that ignores waypoint altitude: ArduPilot (and PX4)
  * Rover and boats drive every waypoint at the height of the ground or water, so

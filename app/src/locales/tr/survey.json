@@ -78,7 +78,8 @@
     "layerSpacing": "Katman aralığı",
     "trigger": "Her fotoğraf",
     "gsd": "GSD",
-    "footprint": "Kare alanı"
+    "footprint": "Kare alanı",
+    "passes": "Geçiş"
   },
   "empty": "Alan tek bir hat için çok küçük. Alanı büyütün veya aralığı küçültün.",
   "insert": "Göreve ekle",
@@ -89,14 +90,83 @@
   "mapHelp": {
     "grid": "Alanı şekillendirmek için turuncu köşeleri sürükleyin. Bir köşe eklemek için küçük noktayı sürükleyin veya tıklayın; bir köşeyi silmek için üzerine sağ tıklayın.",
     "corridor": "Koridoru izlemek için noktaları sürükleyin. Bir nokta eklemek için küçük noktayı sürükleyin veya tıklayın; bir noktayı silmek için üzerine sağ tıklayın.",
-    "structure": "Kareyi yapının merkezine, mavi noktayı kenarına sürükleyin. Halkalar, ayarladığınız mesafede yapının etrafında uçar."
+    "structure": "Kareyi yapının merkezine, mavi noktayı kenarına sürükleyin. Halkalar, ayarladığınız mesafede yapının etrafında uçar.",
+    "gridAreas": "Alanı şekillendirmek için turuncu köşeleri, uçuşa yasak bölgeyi şekillendirmek için kırmızı köşeleri sürükleyin. Köşe eklemek için küçük noktayı sürükleyin veya tıklayın, köşeyi kaldırmak için sağ tıklayın."
   },
   "map": {
     "vertex": "Taşımak için sürükleyin, silmek için sağ tıklayın",
     "add": "Nokta eklemek için sürükleyin veya tıklayın",
     "center": "Yapı merkezi",
-    "radius": "Yapı kenarı"
+    "radius": "Yapı kenarı",
+    "holeVertex": "Uçuşa yasak bölge köşesi: taşımak için sürükleyin, kaldırmak için sağ tıklayın",
+    "flightStart": "Uçuş {{n}} burada başlar"
   },
   "useAsArea": "Tarama alanı olarak kullan",
-  "useAsCorridor": "Koridor taraması olarak kullan"
+  "useAsCorridor": "Koridor taraması olarak kullan",
+  "ringSpacing": "Halka aralığı",
+  "pattern": {
+    "lanes": "Şeritler",
+    "spiral": "Spiral",
+    "perimeter": "Çevre",
+    "loops": "Döngüler",
+    "spiralOut": "Ortadan başlayıp dışa doğru spiral çizin",
+    "help": {
+      "lanes": "Alan üzerinde ileri geri giden düz şeritler",
+      "spiral": "Tüm alan kapsanana kadar kenardan içeriye doğru halkalar",
+      "perimeter": "Alanın kenarı boyunca birkaç döngü, örneğin bir tarla veya saha sınırı etrafında"
+    }
+  },
+  "follow": {
+    "agl": "Yerden yükseklik",
+    "terrainFrame": "Arazi (aracın kendi arazi verisi)",
+    "option": "Araziyi takip et (yükseklik verisi, her otopilot)",
+    "tolerance": "Yükseklik toleransı",
+    "step": "Yer okuma aralığı",
+    "reading": "Rota boyunca yer okunuyor…",
+    "result": "{{added}} ek rota noktasıyla araziyi takip eder. Eve göre yer {{low}} ile {{high}} {{unit}} arasında.",
+    "noHome": "Önce ev konumunu ayarlayın: yükseklikler evdeki yere göre hesaplanır.",
+    "off": "Yükseklik verisi kapalı. Arazi takibi için Harita çekmecesinden açın.",
+    "noData": "Rotanın bir bölümü için yükseklik verisi yok. Alanı taşıyın veya çevrimiçiyken bu bölge için yükseklik verisini indirin.",
+    "tooLong": "Arazi üzerindeki tırmanışlarla bu uçuş {{min}} dk sürüyor, tek bir bataryanın izin verdiğinden fazla. Daha fazla uçuşa bölmek için yedeği artırın."
+  },
+  "areas": {
+    "title": "Alanlar ve uçuşa yasak bölgeler",
+    "area": "Alan {{n}}",
+    "line": "Koridor hattı",
+    "hole": "Uçuşa yasak bölge {{n}}",
+    "points": "{{n}} nkt",
+    "remove": "Kaldır",
+    "addArea": "Alan",
+    "addAreaHelp": "Aynı görevde taranacak başka bir alan ekleyin",
+    "addHole": "Uçuşa yasak bölge",
+    "addHoleHelp": "Taramanın üzerinden uçmaması gereken bir bölge ekleyin: şeritler ondan önce durur, geçişler etrafından döner",
+    "fromFence": "Çitten ({{n}})",
+    "fromFenceHelp": "Çitin dışlama bölgelerini uçuşa yasak bölge olarak ekleyin",
+    "margin": "Uzak tut",
+    "blocked": "Bir geçiş, uçuşa yasak bölgelerin etrafından dolaşamıyor (bir tanesinin içinde başlıyor veya bitiyor ya da bölgeler yolu kapatıyor). Bölgeleri veya alanı taşıyın."
+  },
+  "split": {
+    "title": "Bataryalar",
+    "on": "Her batarya için bir uçuş",
+    "help": "Taramayı her biri tek bataryaya sığan uçuşlara böler; uçuşlar evden başlayıp eve döner. Bunları birer birer uçurun: bir uçuş ekleyin, uçurun, bataryayı değiştirin, sonra bir sonrakini ekleyin.",
+    "minutes": "Uçuş süresi",
+    "reserve": "Yedek",
+    "fromBattery": "Bu aracın bataryasından {{min}} dk kullan",
+    "fromBatteryHelp": "Batarya parametrelerinden ve uçuşta öğrenilen (ya da Görev istatistiklerinde girilen) akımdan paket boyutu",
+    "tooShort": "Bir batarya alana gidip dönemez ve tarama için zaman kalmaz. Daha fazla uçuş süresine izin verin veya yedeği azaltın.",
+    "noHome": "Önce ev konumunu ayarlayın: her uçuş orada başlar ve biter.",
+    "flightN": "Uçuş {{n}} / {{total}}",
+    "prev": "Önceki uçuş",
+    "next": "Sonraki uçuş",
+    "passes": "Geçiş",
+    "howTo": "Her uçuş evden kalkar ve geri döner. Haritadaki numaralı noktalar her birinin nerede başladığını gösterir.",
+    "oneFlight": "Tek uçuşa sığar.",
+    "flights": "Uçuşlar",
+    "insertN": "Uçuş {{n}} ekle",
+    "updateN": "Uçuş {{n}} görevde güncelle",
+    "saveAll": "Tüm {{n}} uçuşu kütüphaneye kaydet",
+    "saveAllHelp": "Her uçuşu görev kütüphanesinde kendi görevi olarak kaydeder",
+    "saveName": "Tarama {{date}}",
+    "saved": "{{n}} uçuş görev kütüphanesine kaydedildi"
+  }
 }
