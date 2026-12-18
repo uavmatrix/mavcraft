@@ -4,11 +4,21 @@
 // card stays open so the survey can be tweaked and updated in place.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Camera as CameraIcon, ChevronDown, Grid3x3, RotateCw, Route, TowerControl, X } from "lucide-react";
+import i18n from "../i18n";
+import { Ban, BatteryMedium, Camera as CameraIcon, ChevronDown, ChevronLeft, ChevronRight, Grid3x3, Loader, Loader2, Mountain, Plus, RotateCw, Route, Save, Shield, Square, TowerControl, Trash2, X } from "lucide-react";
+import { inTauri } from "../lib/core";
+import { groundElevation } from "../lib/offline";
+import { useGeo, type FenceZone } from "../lib/geofence";
+import { destination } from "../lib/mapTools";
+import { batteryParams } from "../lib/missionStats";
+import { useEnergy, vehicleKey } from "../lib/energyLearn";
+import { libraryApi, refreshLibrary } from "../lib/missionLibrary";
+import { FollowError, type FollowResult } from "../lib/terrainFollow";
 import { useApp } from "../lib/store";
 import { fmtDist, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { fmtDuration } from "../lib/mission";
 import {
+  AREA_PATTERNS,
   CAMERAS,
   PLAN_VEHICLES,
   altForGsd,
@@ -16,13 +26,13 @@ import {
   framesFor,
   kindsFor,
   longestEdgeAngle,
-  planSurvey,
   planVehicleId,
   takeoffProblem,
   type SurveyKind,
+  type LatLon,
   type SurveySettings,
 } from "../lib/survey";
-import { applyVehicleDefaults, cancelSurvey, changeKind, commitSurvey, currentVehicle, insertion, startPoint, startSurvey, useSurvey, useSurveyPrefs } from "../lib/surveyState";
+import { addRing, applyVehicleDefaults, cancelSurvey, changeKind, commitSurvey, currentVehicle, followPlaced, insertion, placeSurvey, previewPlan, removeRing, ringsOf, sortieMissions, startSurvey, useSurvey, useSurveyPrefs } from "../lib/surveyState";
 
 export const KIND_ICON = { grid: Grid3x3, corridor: Route, structure: TowerControl } as const;
 
@@ -87,13 +97,17 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
   const { t } = useTranslation();
   const shape = useSurvey((s) => s.shape);
   const block = useSurvey((s) => s.block);
+  const sortie = useSurvey((s) => s.sortie);
+  const busy = useSurvey((s) => s.busy);
   const s = useSurveyPrefs();
   const mission = useApp((a) => a.mission);
   const vehicleSeen = useApp((a) => a.vehicleSeen);
   const profile = useApp((a) => a.profile);
+  const zones = useGeo((g) => g.zones);
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`);
   const [specs, setSpecs] = useState(false);
   const { v, connected } = useMemo(() => currentVehicle(), [vehicleSeen, profile, s.planFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const battery = useBatteryMinutes();
 
   // A different vehicle gets its own speed and turnaround.
   const vid = v ? planVehicleId(v) : "";
@@ -103,11 +117,27 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
     lastVid.current = vid;
   }, [vid, v]);
 
-  const plan = useMemo(() => {
-    if (!shape) return null;
-    const at = insertion(mission, block, sel).at;
-    return planSurvey(shape, s, startPoint(mission, at));
-  }, [shape, s, mission, block, sel]);
+  const plan = useMemo(() => (shape ? previewPlan(mission, shape, s, block, sel).plan : null), [shape, s, mission, block, sel]);
+  const flights = plan?.sorties?.length ?? 0;
+  const k = flights ? Math.min(sortie, flights - 1) : 0;
+
+  // Terrain following: read the ground for the flight that Insert would write, a moment after the last change.
+  const [terrain, setTerrain] = useState<{ key: string; r: FollowResult | null; err: string | null } | null>(null);
+  const tKey = shape && s.terrainFollow && v ? JSON.stringify([shape, s, mission.length, block, sel, k, vid]) : "";
+  useEffect(() => {
+    if (!tKey || !shape || !v) return;
+    let gone = false;
+    const id = window.setTimeout(() => {
+      const r = placeSurvey(mission, shape, s, v, block, sel, k);
+      followPlaced(r, s, groundElevation)
+        .then((f) => !gone && setTerrain({ key: tKey, r: f.follow, err: null }))
+        .catch((e) => !gone && setTerrain({ key: tKey, r: null, err: followError(e) }));
+    }, 450);
+    return () => {
+      gone = true;
+      window.clearTimeout(id);
+    };
+  }, [tKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!shape || !plan) return null;
   const st = plan.stats;
@@ -118,14 +148,39 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
   const ground = v?.family === "ground";
   const updating = block !== null && insertion(mission, block, sel).remove > 0;
   const tkProblem = v ? takeoffProblem(v) : null;
+  const grid = kind === "grid";
+  const lanes = grid ? s.pattern === "lanes" : kind === "corridor";
+  const rings = ringsOf(shape);
+  const exclusions = zones.filter((z) => !z.inclusion);
+  const so = plan.sorties?.[k];
+  const tNow = terrain && terrain.key === tKey ? terrain : null;
+  // Altitude reference: the vehicle's frames, plus following the ground from elevation data.
+  const altRef = s.terrainFollow ? "follow" : String(frames.includes(s.frame) ? s.frame : 3);
 
-  const insert = () => {
-    const r = commitSurvey(sel);
-    if (r.ok) useApp.getState().toast("ok", t(updating ? "survey.updated" : "survey.inserted", { count: r.count }));
+  const insert = async () => {
+    const r = await commitSurvey(sel, groundElevation);
+    if (r.ok) {
+      const what = flights ? t("survey.split.flightN", { n: k + 1, total: flights }) : "";
+      useApp.getState().toast("ok", `${t(updating ? "survey.updated" : "survey.inserted", { count: r.count })}${what ? ` · ${what}` : ""}`);
+    } else if (r.error) useApp.getState().toast("warn", followError(r.error));
+  };
+  const saveAll = async () => {
+    try {
+      const all = await sortieMissions(groundElevation);
+      const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
+      for (let i = 0; i < all.length; i++) {
+        await libraryApi.save({ site: "", name: `${t("survey.split.saveName", { date: stamp })} · ${t("survey.split.flightN", { n: i + 1, total: all.length })}`, items: all[i], overwrite: false });
+      }
+      void refreshLibrary();
+      useApp.getState().toast("ok", t("survey.split.saved", { n: all.length }));
+    } catch (e) {
+      useApp.getState().toast("warn", followError(e));
+    }
   };
 
   return (
     <div
+      data-testid="survey-panel"
       className="absolute end-3 top-3 z-600 w-[300px] max-h-[calc(100%-24px)] overflow-y-auto rounded-lg border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
@@ -133,19 +188,19 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
     >
       {/* header: pattern tabs */}
       <div className="flex items-center gap-1 px-2 h-8 border-b border-line sticky top-0 bg-panel z-10">
-        {(["grid", "corridor", "structure"] as SurveyKind[]).map((k) => {
-          const Icon = KIND_ICON[k];
-          const ok = !v || kindsFor(v).includes(k);
+        {(["grid", "corridor", "structure"] as SurveyKind[]).map((kk) => {
+          const Icon = KIND_ICON[kk];
+          const ok = !v || kindsFor(v).includes(kk);
           return (
             <button
-              key={k}
+              key={kk}
               disabled={!ok}
-              title={ok ? t(`survey.kindHelp.${k}`) : t("survey.needsHover")}
-              className={`h-6 px-1.5 rounded flex items-center gap-1 ${kind === k ? "bg-primary/20 text-primary" : "text-muted hover:text-fg"} disabled:opacity-35`}
-              onClick={() => changeKind(k)}
+              title={ok ? t(`survey.kindHelp.${kk}`) : t("survey.needsHover")}
+              className={`h-6 px-1.5 rounded flex items-center gap-1 ${kind === kk ? "bg-primary/20 text-primary" : "text-muted hover:text-fg"} disabled:opacity-35`}
+              onClick={() => changeKind(kk)}
             >
               <Icon size={13} />
-              {t(`survey.kind.${k}`)}
+              {t(`survey.kind.${kk}`)}
             </button>
           );
         })}
@@ -171,6 +226,29 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           )}
         </Line>
         {connected && v?.family === "plane" && v.vtol === null && <p className="text-warn">{t("survey.vtolUnknown")}</p>}
+
+        {/* area pattern */}
+        {grid && (
+          <div className="space-y-1">
+            <div className="flex gap-1" data-testid="survey-pattern">
+              {AREA_PATTERNS.map((p) => {
+                const Icon = PATTERN_ICON[p];
+                return (
+                  <button
+                    key={p}
+                    data-testid={`survey-pattern-${p}`}
+                    className={`btn h-6 px-1.5 flex-1 gap-1 ${s.pattern === p ? "btn-primary" : ""}`}
+                    title={t(`survey.pattern.help.${p}`)}
+                    onClick={() => set({ pattern: p })}
+                  >
+                    <Icon size={12} />
+                    {t(`survey.pattern.${p}`)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* camera */}
         {!ground && (
@@ -236,18 +314,24 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
         )}
         {(!s.useCamera || ground) && (
           <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-            <Field label={kind === "structure" ? t("survey.layerSpacing") : t("survey.laneSpacing")} dim="dist" value={s.laneSpacing} digits={1} onCommit={(x) => x > 0 && set({ laneSpacing: x })} />
+            <Field
+              label={kind === "structure" ? t("survey.layerSpacing") : grid && s.pattern !== "lanes" ? t("survey.ringSpacing") : t("survey.laneSpacing")}
+              dim="dist"
+              value={s.laneSpacing}
+              digits={1}
+              onCommit={(x) => x > 0 && set({ laneSpacing: x })}
+            />
             <Field label={t("survey.triggerDist")} dim="dist" value={s.triggerDist} digits={1} onCommit={(x) => x > 0 && set({ triggerDist: x })} />
           </div>
         )}
 
         {/* altitude and shape */}
         <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-          {kind !== "structure" && !ground && <Field label={t("survey.alt")} dim="alt" value={s.alt} digits={1} onCommit={(x) => x > 0 && set({ alt: x })} />}
+          {kind !== "structure" && !ground && <Field label={s.terrainFollow ? t("survey.follow.agl") : t("survey.alt")} dim="alt" value={s.alt} digits={1} onCommit={(x) => x > 0 && set({ alt: x })} />}
           {kind !== "structure" && !ground && s.useCamera && (
             <Field label={t("survey.gsd")} unit="cm/px" value={st.geo?.gsd ?? 0} digits={2} onCommit={(x) => x > 0 && set({ alt: +altForGsd(s.camera, x).toFixed(1) })} />
           )}
-          {kind === "grid" && (
+          {grid && s.pattern === "lanes" && (
             <label className="flex flex-col gap-0.5">
               <span className="text-dim">{t("survey.angle")}</span>
               <span className="flex gap-1">
@@ -258,6 +342,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
               </span>
             </label>
           )}
+          {grid && s.pattern === "perimeter" && <Field label={t("survey.pattern.loops")} unit="#" value={s.loops} digits={0} onCommit={(x) => x >= 1 && set({ loops: Math.min(50, Math.round(x)) })} />}
           {kind === "corridor" && <Field label={t("survey.width")} dim="dist" value={s.width} digits={1} onCommit={(x) => x > 0 && set({ width: x })} />}
           {kind === "structure" && (
             <>
@@ -267,25 +352,67 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
               <Field label={t("survey.topAlt")} dim="alt" value={s.topAlt} digits={1} onCommit={(x) => x > 0 && set({ topAlt: x })} />
             </>
           )}
-          {kind !== "structure" && <Field label={t("survey.turnaround")} dim="dist" value={s.turnaround} digits={0} onCommit={(x) => x >= 0 && set({ turnaround: x })} />}
+          {lanes && <Field label={t("survey.turnaround")} dim="dist" value={s.turnaround} digits={0} onCommit={(x) => x >= 0 && set({ turnaround: x })} />}
           <Field label={t("survey.speed")} dim="speed" value={s.speed} digits={1} onCommit={(x) => x > 0 && set({ speed: x })} />
-          {frames.length > 1 && (
+          {kind !== "structure" && !ground && (
+            <label className="flex flex-col gap-0.5 col-span-2">
+              <span className="text-dim">{t("survey.frame")}</span>
+              <select
+                data-testid="survey-altref"
+                className="input h-6 px-1 text-xs"
+                value={altRef}
+                onChange={(e) => (e.target.value === "follow" ? set({ terrainFollow: true }) : set({ terrainFollow: false, frame: Number(e.target.value) }))}
+              >
+                {frames.map((fr) => (
+                  <option key={fr} value={fr}>
+                    {t(fr === 10 ? "survey.follow.terrainFrame" : "plan.frame.relative")}
+                  </option>
+                ))}
+                <option value="follow">{t("survey.follow.option")}</option>
+              </select>
+            </label>
+          )}
+          {kind === "structure" && frames.length > 1 && (
             <label className="flex flex-col gap-0.5">
               <span className="text-dim">{t("survey.frame")}</span>
-              <select className="input h-6 px-1 text-xs" value={frames.includes(s.frame) ? s.frame : 3} onChange={(e) => set({ frame: Number(e.target.value) })}>
-                {frames.map((f) => (
-                  <option key={f} value={f}>
-                    {t(f === 10 ? "plan.frame.terrain" : "plan.frame.relative")}
+              <select className="input h-6 px-1 text-xs" value={frames.includes(s.frame) ? s.frame : 3} onChange={(e) => set({ frame: Number(e.target.value), terrainFollow: false })}>
+                {frames.map((fr) => (
+                  <option key={fr} value={fr}>
+                    {t(fr === 10 ? "plan.frame.terrain" : "plan.frame.relative")}
                   </option>
                 ))}
               </select>
             </label>
           )}
+          {s.terrainFollow && kind !== "structure" && !ground && (
+            <>
+              <Field label={t("survey.follow.tolerance")} dim="alt" value={s.followTolerance} digits={1} onCommit={(x) => x >= 0.5 && set({ followTolerance: x })} />
+              <Field label={t("survey.follow.step")} dim="dist" value={s.followStep} digits={0} onCommit={(x) => x >= 2 && set({ followStep: x })} />
+            </>
+          )}
         </div>
+        {s.terrainFollow && kind !== "structure" && !ground && (
+          <p data-testid="survey-terrain" className={`leading-snug ${tNow?.err ? "text-bad" : "text-dim"}`}>
+            <Mountain size={11} className="inline -mt-0.5 me-1" />
+            {!tNow ? (
+              t("survey.follow.reading")
+            ) : tNow.err ? (
+              tNow.err
+            ) : tNow.r ? (
+              t("survey.follow.result", {
+                added: tNow.r.added,
+                low: `${fmtSigned(tNow.r.groundMin)}`,
+                high: `${fmtSigned(tNow.r.groundMax)}`,
+                unit: unitOf("alt"),
+              })
+            ) : null}
+          </p>
+        )}
 
         {/* options */}
         <div className="flex flex-col gap-1">
-          {kind === "grid" && <Check label={t("survey.crosshatch")} value={s.crosshatch} onChange={(x) => set({ crosshatch: x })} />}
+          {grid && s.pattern === "lanes" && <Check label={t("survey.crosshatch")} value={s.crosshatch} onChange={(x) => set({ crosshatch: x })} />}
+          {grid && s.pattern === "spiral" && <Check label={t("survey.pattern.spiralOut")} value={s.spiralOut} onChange={(x) => set({ spiralOut: x })} />}
           {s.useCamera && !ground && <Check label={t("survey.autoSpeed")} title={t("survey.autoSpeedHelp")} value={s.autoSpeed} onChange={(x) => set({ autoSpeed: x })} />}
           <Check label={t("survey.trigger")} title={t("survey.triggerHelp")} value={s.trigger} onChange={(x) => set({ trigger: x })} />
           {s.trigger && <Check label={t("survey.triggerInTurns")} value={s.triggerInTurns} onChange={(x) => set({ triggerInTurns: x })} />}
@@ -299,33 +426,183 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           )}
         </div>
 
+        {/* areas and no-fly zones */}
+        {kind !== "structure" && (
+          <Section title={t("survey.areas.title")} icon={<Ban size={12} />}>
+            <div className="space-y-0.5" data-testid="survey-rings">
+              {rings.map((r) => (
+                <div key={r.ref} className="flex items-center gap-1.5 h-5">
+                  <span className={`w-2.5 h-2.5 rounded-sm shrink-0 ${r.hole ? "bg-bad/70" : "bg-primary/70"}`} />
+                  <span className="flex-1 truncate">
+                    {r.hole ? t("survey.areas.hole", { n: -r.ref }) : kind === "corridor" ? t("survey.areas.line") : t("survey.areas.area", { n: r.ref + 1 })}
+                  </span>
+                  <span className="text-dim num">{t("survey.areas.points", { n: r.pts.length })}</span>
+                  {r.ref !== 0 ? (
+                    <button className="text-dim hover:text-bad" title={t("survey.areas.remove")} onClick={() => removeRing(r.ref)}>
+                      <Trash2 size={12} />
+                    </button>
+                  ) : (
+                    <span className="w-3" />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {grid && (
+                <button className="btn h-6 px-2 gap-1" data-testid="survey-add-area" onClick={() => addRing(false)} title={t("survey.areas.addAreaHelp")}>
+                  <Plus size={11} />
+                  {t("survey.areas.addArea")}
+                </button>
+              )}
+              <button className="btn h-6 px-2 gap-1" data-testid="survey-add-hole" onClick={() => addRing(true)} title={t("survey.areas.addHoleHelp")}>
+                <Plus size={11} />
+                {t("survey.areas.addHole")}
+              </button>
+              {exclusions.length > 0 && (
+                <button className="btn h-6 px-2 gap-1" onClick={() => fenceHoles(exclusions).forEach((h) => addRing(true, h))} title={t("survey.areas.fromFenceHelp")}>
+                  <Shield size={11} />
+                  {t("survey.areas.fromFence", { n: exclusions.length })}
+                </button>
+              )}
+            </div>
+            {(shape.holes?.length ?? 0) > 0 && (
+              <div className="grid grid-cols-2 gap-x-2">
+                <Field label={t("survey.areas.margin")} dim="dist" value={s.holeMargin} digits={0} onCommit={(x) => x >= 0 && set({ holeMargin: x })} />
+              </div>
+            )}
+            {st.blocked && <p className="text-bad">{t("survey.areas.blocked")}</p>}
+          </Section>
+        )}
+
+        {/* one flight per battery */}
+        {kind !== "structure" && (
+          <Section title={t("survey.split.title")} icon={<BatteryMedium size={12} />}>
+            <Check label={t("survey.split.on")} title={t("survey.split.help")} value={s.split} onChange={(x) => {
+                useSurvey.getState().set({ sortie: 0 });
+                set({ split: x });
+              }} />
+            {s.split && (
+              <>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                  <Field label={t("survey.split.minutes")} unit="min" value={s.splitMinutes} digits={1} onCommit={(x) => x > 0 && set({ splitMinutes: x })} />
+                  <Field label={t("survey.split.reserve")} unit="%" value={s.splitReserve} digits={0} onCommit={(x) => x >= 0 && x <= 90 && set({ splitReserve: x })} />
+                </div>
+                {battery !== null && (
+                  <button className="btn btn-ghost h-6 px-1.5 gap-1" onClick={() => set({ splitMinutes: +battery.toFixed(1) })} title={t("survey.split.fromBatteryHelp")}>
+                    <BatteryMedium size={12} />
+                    {t("survey.split.fromBattery", { min: battery.toFixed(1) })}
+                  </button>
+                )}
+                {plan.splitTooShort ? (
+                  <p className="text-bad">{t("survey.split.tooShort")}</p>
+                ) : so ? (
+                  <div className="rounded-md border border-line bg-bg/60 px-2 py-1.5 space-y-1" data-testid="survey-flights">
+                    <div className="flex items-center gap-1">
+                      <button className="btn btn-ghost h-5 w-5 p-0" disabled={k === 0} onClick={() => useSurvey.getState().set({ sortie: k - 1 })} title={t("survey.split.prev")}>
+                        <ChevronLeft size={12} />
+                      </button>
+                      <b className="flex-1 text-center">{t("survey.split.flightN", { n: k + 1, total: flights })}</b>
+                      <button className="btn btn-ghost h-5 w-5 p-0" disabled={k >= flights - 1} onClick={() => useSurvey.getState().set({ sortie: k + 1 })} title={t("survey.split.next")}>
+                        <ChevronRight size={12} />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 num">
+                      <Stat label={t("survey.stats.time")} value={fmtDuration(so.time)} />
+                      <Stat label={t("survey.stats.distance")} value={fmtDist(so.distance)} />
+                      <Stat label={t("survey.stats.photos")} value={s.trigger ? String(so.photos) : "—"} />
+                      <Stat label={t("survey.split.passes")} value={String(so.passes.length)} />
+                    </div>
+                    <p className="text-dim leading-snug">{t("survey.split.howTo")}</p>
+                  </div>
+                ) : (
+                  <p className="text-dim">{t("survey.split.oneFlight")}</p>
+                )}
+              </>
+            )}
+          </Section>
+        )}
+
         {/* stats */}
         <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 rounded-md bg-bg/60 border border-line px-2 py-1.5 num">
           <Stat label={t("survey.stats.area")} value={fmtArea(st.area)} />
           <Stat label={t("survey.stats.time")} value={fmtDuration(st.time)} />
           <Stat label={t("survey.stats.distance")} value={fmtDist(st.distance)} />
           <Stat label={t("survey.stats.photos")} value={s.trigger ? String(st.photos) : "—"} />
-          {kind === "structure" ? <Stat label={t("survey.stats.layers")} value={String(st.layers)} /> : <Stat label={t("survey.stats.lanes")} value={String(st.lanes)} />}
+          {kind === "structure" ? <Stat label={t("survey.stats.layers")} value={String(st.layers)} /> : <Stat label={lanes ? t("survey.stats.lanes") : t("survey.stats.passes")} value={String(st.lanes)} />}
           <Stat label={t("survey.stats.speed")} value={`${toDisplay("speed", st.speed).toFixed(1)} ${unitOf("speed")}`} warn={st.speed < s.speed - 0.05} title={st.speed < s.speed - 0.05 ? t("survey.stats.slowed") : undefined} />
           <Stat label={kind === "structure" ? t("survey.stats.layerSpacing") : t("survey.stats.spacing")} value={fmtDist(st.laneSpacing)} />
           <Stat label={t("survey.stats.trigger")} value={fmtDist(st.triggerDist)} />
           {st.geo && <Stat label={t("survey.stats.gsd")} value={`${st.geo.gsd.toFixed(2)} cm/px`} />}
           {st.geo && <Stat label={t("survey.stats.footprint")} value={`${st.geo.across.toFixed(0)}×${st.geo.along.toFixed(0)} m`} />}
+          {flights > 0 && <Stat label={t("survey.split.flights")} value={String(flights)} />}
         </div>
         {plan.passes.length === 0 && <p className="text-warn">{t("survey.empty")}</p>}
 
         <div className="flex gap-1.5">
-          <button className="btn btn-primary h-7 px-3 flex-1" disabled={!v || plan.passes.length === 0} onClick={insert}>
-            {updating ? t("survey.update") : t("survey.insert")}
+          <button
+            data-testid="survey-insert"
+            className="btn btn-primary h-7 px-3 flex-1 gap-1"
+            disabled={!v || plan.passes.length === 0 || busy || (s.terrainFollow && !!tNow?.err)}
+            onClick={() => void insert()}
+          >
+            {busy && <Loader2 size={12} className="animate-spin" />}
+            {flights ? (updating ? t("survey.split.updateN", { n: k + 1 }) : t("survey.split.insertN", { n: k + 1 })) : updating ? t("survey.update") : t("survey.insert")}
           </button>
           <button className="btn h-7 px-3" onClick={cancelSurvey}>
             {block ? t("survey.done") : t("common.cancel")}
           </button>
         </div>
-        <p className="text-dim leading-snug">{t(`survey.mapHelp.${kind}`)}</p>
+        {flights > 1 && inTauri && (
+          <button className="btn btn-ghost h-6 px-1.5 gap-1 w-full justify-center" onClick={() => void saveAll()} title={t("survey.split.saveAllHelp")}>
+            <Save size={12} />
+            {t("survey.split.saveAll", { n: flights })}
+          </button>
+        )}
+        <p className="text-dim leading-snug">{t(kind === "grid" ? "survey.mapHelp.gridAreas" : `survey.mapHelp.${kind}`)}</p>
       </div>
     </div>
   );
+}
+
+const PATTERN_ICON = { lanes: Grid3x3, spiral: Loader, perimeter: Square } as const;
+
+/** Heights against home with their sign, in the user's altitude unit. */
+function fmtSigned(m: number): string {
+  const v = Math.round(toDisplay("alt", m));
+  return v > 0 ? `+${v}` : String(v);
+}
+
+function followError(e: unknown): string {
+  const t = (k: string) => i18n.t(k);
+  if (e instanceof FollowError) return t(e.reason === "noHome" ? "survey.follow.noHome" : useApp.getState().settings.elevationProvider === "off" ? "survey.follow.off" : "survey.follow.noData");
+  return String((e as { detail?: string })?.detail ?? e);
+}
+
+/** Exclusion fence zones as no-fly polygons (circles as 24 corners). */
+function fenceHoles(zones: FenceZone[]): LatLon[][] {
+  return zones.map((z) => (z.kind === "circle" && z.points[0] ? Array.from({ length: 24 }, (_, i) => {
+    const [lat, lon] = destination(z.points[0].lat, z.points[0].lon, Math.max(1, z.radius), (i * 360) / 24);
+    return { lat, lon };
+  }) : z.points.map((p) => ({ lat: p.lat, lon: p.lon }))));
+}
+
+/** Flight time one full battery gives, minutes, from the pack size and the learned or typed current; null when unknown. */
+function useBatteryMinutes(): number | null {
+  const params = useApp((a) => a.params);
+  const vehicleSeen = useApp((a) => a.vehicleSeen);
+  const firmware = useApp((a) => a.t?.firmware ?? null);
+  const cls = useApp((a) => a.t?.class ?? null);
+  const sysid = useApp((a) => a.t?.sysid ?? 0);
+  const learnedAll = useEnergy((e) => e.learned);
+  const manualA = useEnergy((e) => e.manualA);
+  return useMemo(() => {
+    if (!vehicleSeen || !firmware) return null;
+    const bp = batteryParams(params, firmware);
+    const learned = learnedAll[vehicleKey({ firmware, class: cls, sysid })];
+    const amps = manualA > 0 ? manualA : (learned?.amps ?? null);
+    if (!bp.capacity || !amps) return null;
+    return (bp.capacity / 1000 / amps) * 60;
+  }, [vehicleSeen, firmware, params, learnedAll, manualA, cls, sysid]);
 }
 
 function Section({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {

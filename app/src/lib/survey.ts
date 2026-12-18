@@ -6,6 +6,7 @@
 // reads the core's vehicle kind and refuses vehicles it can't be sure about.
 import type { MissionItem, VehicleProfile } from "./core";
 import { CMD, FRAME_MISSION, FRAME_RELATIVE } from "./mission";
+import { blockedIntervals, clearParts, clipPolyline, insetPolygon, laneCells, routeAround, detourNodes, type LaneSeg, type XY } from "./surveyGeo";
 
 export interface LatLon {
   lat: number;
@@ -13,6 +14,10 @@ export interface LatLon {
 }
 
 export type SurveyKind = "grid" | "corridor" | "structure";
+
+/** How an area is covered: back-and-forth lanes, rings spiralling inwards, or a few loops along its edge. */
+export type AreaPattern = "lanes" | "spiral" | "perimeter";
+export const AREA_PATTERNS: AreaPattern[] = ["lanes", "spiral", "perimeter"];
 
 // ------------------------------------------------------------------ cameras
 
@@ -151,6 +156,27 @@ export interface SurveySettings {
   topAlt: number;
   /** Add a takeoff before and a return after when the mission has none. */
   takeoffReturn: boolean;
+  /** Area pattern (grid kind): lanes, spiral or perimeter loops. */
+  pattern: AreaPattern;
+  /** Perimeter: how many loops, from the edge inwards. */
+  loops: number;
+  /** Spiral: start in the middle and work outwards (else from the edge in). */
+  spiralOut: boolean;
+  /** Distance kept from no-fly zones, m (lanes stop short of them, transits go round). */
+  holeMargin: number;
+  /** Follow the ground from elevation data: relative altitudes worked out per point by the planner (works on PX4 too). */
+  terrainFollow: boolean;
+  /** Terrain following: how far the flown line may stray from the wanted height, m, and how often the ground is read, m. */
+  followTolerance: number;
+  followStep: number;
+  /** Split the survey into flights that each fit one battery. */
+  split: boolean;
+  /** Flight time one battery gives, minutes, and the share of it kept in reserve, %. */
+  splitMinutes: number;
+  splitReserve: number;
+  /** Speeds the split assumes for the climb after takeoff and the descent to land, m/s. */
+  climbRate: number;
+  sinkRate: number;
 }
 
 export const SURVEY_DEFAULTS: SurveySettings = {
@@ -176,6 +202,18 @@ export const SURVEY_DEFAULTS: SurveySettings = {
   bottomAlt: 5,
   topAlt: 30,
   takeoffReturn: true,
+  pattern: "lanes",
+  loops: 2,
+  spiralOut: false,
+  holeMargin: 10,
+  terrainFollow: false,
+  followTolerance: 3,
+  followStep: 10,
+  split: false,
+  splitMinutes: 20,
+  splitReserve: 25,
+  climbRate: 2.5,
+  sinkRate: 1.5,
 };
 
 /** Defaults that differ per vehicle, applied when the vehicle changes. */
@@ -222,11 +260,6 @@ export function spacing(s: SurveySettings, dist = s.alt, facade = false): { lane
 }
 
 // ------------------------------------------------------------------ local frame
-
-interface XY {
-  x: number;
-  y: number;
-}
 
 const R = 6371000;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -298,6 +331,8 @@ export interface Pass {
   /** Before/after points for the turnaround (not photographed). */
   leadIn?: LatLon;
   leadOut?: LatLon;
+  /** Points flown on the way to this pass, camera off (around no-fly zones). */
+  via?: LatLon[];
 }
 
 export interface Pattern {
@@ -488,6 +523,10 @@ export interface SurveyShape {
   /** Structure scan: centre and footprint radius, m. */
   center: LatLon;
   radius: number;
+  /** More areas surveyed with the first (grid). */
+  areas?: LatLon[][];
+  /** No-fly zones: nothing is flown over them or nearer than the margin (grid and corridor). */
+  holes?: LatLon[][];
 }
 
 export interface SurveyStats {
@@ -506,31 +545,61 @@ export interface SurveyStats {
   geo: CameraGeometry | null;
   /** Structure scan layers. */
   layers: number;
+  /** A transit had no way round a no-fly zone (it starts or ends inside one, or zones close it off). */
+  blocked: boolean;
+}
+
+/** One battery's share of a split survey: flown from home and back. */
+export interface Sortie {
+  passes: Pass[];
+  /** Whole flight: climb, to the first pass, the passes, back home, descent, s. */
+  time: number;
+  /** Flown, m, home to home. */
+  distance: number;
+  photos: number;
+  /** Where this flight starts and stops surveying (the swap and resume points). */
+  start: LatLon;
+  end: LatLon;
 }
 
 export interface SurveyPlan {
   passes: Pass[];
   roi?: LatLon;
   stats: SurveyStats;
+  /** Flights when the survey is split by battery (two or more), else undefined. */
+  sorties?: Sortie[];
+  /** Split asked for, but one battery can't even reach the area and back. */
+  splitTooShort?: boolean;
 }
 
 /** Work out the passes and stats for a survey. `from` is where the vehicle is before it (home or the previous waypoint). */
-export function planSurvey(shape: SurveyShape, s: SurveySettings, from: LatLon | null): SurveyPlan {
+export function planSurvey(shape: SurveyShape, s: SurveySettings, from: LatLon | null, home: LatLon | null = from): SurveyPlan {
   const structure = shape.kind === "structure";
   const sp = structure ? spacing(s, Math.max(1, s.standoff), true) : spacing(s, s.alt);
+  const holes = structure ? [] : (shape.holes ?? []).filter((h) => h.length >= 3);
+  const areas = shape.kind === "grid" ? [shape.pts, ...(shape.areas ?? [])].filter((a) => a.length >= 3) : [];
+  // One flat frame for the whole survey, so zones and passes share it.
+  const all = shape.kind === "structure" ? [shape.center] : [...shape.pts, ...areas.flat(), ...holes.flat()];
+  const F = frameAt(all.length ? centroid(all) : shape.center);
+  const zones = holes.map((h) => h.map(F.to));
+  const margin = Math.max(0, s.holeMargin);
   let passes: Pass[] = [];
   let roi: LatLon | undefined;
   let area = 0;
   let layers = 0;
   if (shape.kind === "grid") {
-    area = polygonArea(shape.pts);
-    passes = nearestStart(gridPasses(shape.pts, s.angle, sp.lane, s.turnaround), from);
-    if (s.crosshatch && passes.length) {
-      const last = endOf(passes[passes.length - 1]);
-      passes = passes.concat(nearestStart(gridPasses(shape.pts, s.angle + 90, sp.lane, s.turnaround), last));
-    }
+    area = areas.reduce((a, p) => a + polygonArea(p), 0) - holes.filter((h) => h.every((q) => areas.some((a) => inside(q, a)))).reduce((a, h) => a + polygonArea(h), 0);
+    area = Math.max(0, area);
+    if (s.pattern === "lanes") {
+      passes = lanePasses(areas, s.angle, sp.lane, s.turnaround, zones, margin, F, from);
+      if (s.crosshatch && passes.length) {
+        const last = endOf(passes[passes.length - 1]);
+        passes = passes.concat(lanePasses(areas, s.angle + 90, sp.lane, s.turnaround, zones, margin, F, last));
+      }
+    } else passes = ringPasses(areas, s.pattern, s.pattern === "perimeter" ? Math.max(1, Math.round(s.loops)) : 500, s.spiralOut, sp.lane, zones, margin, F, from);
   } else if (shape.kind === "corridor") {
     passes = nearestStart(corridorPasses(shape.pts, s.width, sp.lane, s.turnaround), from);
+    if (zones.length) passes = passes.flatMap((p) => clipPass(p, zones, margin, F));
     area = lineLength(shape.pts) * Math.max(0, s.width);
   } else {
     // Facade layers: the picture height on the face, with the sidelap.
@@ -540,39 +609,334 @@ export function planSurvey(shape: SurveyShape, s: SurveySettings, from: LatLon |
     roi = shape.center;
     area = 2 * Math.PI * Math.max(0.5, shape.radius) * Math.abs(s.topAlt - s.bottomAlt);
   }
-  let distance = 0;
-  let photos = 0;
-  let prev: LatLon | null = null;
-  for (const p of passes) {
-    const seq = [p.leadIn, ...p.pts, p.leadOut].filter((x): x is LatLon => !!x);
-    for (const q of seq) {
-      if (prev) distance += flatDist(prev, q);
-      prev = q;
-    }
-    photos += Math.floor(lineLength(p.pts) / sp.trigger) + 1;
-  }
+  const blocked = zones.length ? !routeVias(passes, from, zones, margin, F) : false;
   const limit = s.useCamera && s.autoSpeed && s.camera.minInterval > 0 ? sp.trigger / s.camera.minInterval : Infinity;
   const speed = Math.max(0.1, Math.min(s.speed > 0 ? s.speed : 5, limit));
+  const w = work(passes, sp.trigger);
   // Each lane end costs a stop and turn on a multirotor; planes turn while flying (lead-in covers it).
   const ends = passes.length;
   const climb = structure ? Math.abs(s.topAlt - s.bottomAlt) / 2.5 : 0;
-  const time = distance / speed + ends * 4 + climb;
-  return {
+  const time = w.distance / speed + ends * 4 + climb;
+  const plan: SurveyPlan = {
     passes,
     roi,
     stats: {
       area,
-      distance,
+      distance: w.distance,
       time,
-      photos: s.trigger ? photos : 0,
+      photos: s.trigger ? w.photos : 0,
       lanes: structure ? 0 : passes.length,
       speed,
       laneSpacing: sp.lane,
       triggerDist: sp.trigger,
       geo: sp.geo,
       layers,
+      blocked,
     },
   };
+  if (s.split && !structure && passes.length) {
+    const base = home ?? from;
+    if (base) {
+      const r = splitSorties(passes, s, speed, sp.trigger, base, zones, margin, F);
+      if (r === null) plan.splitTooShort = true;
+      else if (r.length > 1) plan.sorties = r;
+    }
+  }
+  return plan;
+}
+
+/** Flown distance and photos of a list of passes (from the first pass's start; vias count). */
+function work(passes: Pass[], trigger: number): { distance: number; photos: number } {
+  let distance = 0;
+  let photos = 0;
+  let prev: LatLon | null = null;
+  passes.forEach((p, i) => {
+    const seq = [...(i > 0 ? (p.via ?? []) : []), p.leadIn, ...p.pts, p.leadOut].filter((x): x is LatLon => !!x);
+    for (const q of seq) {
+      if (prev) distance += flatDist(prev, q);
+      prev = q;
+    }
+    photos += Math.floor(lineLength(p.pts) / trigger) + 1;
+  });
+  return { distance, photos };
+}
+
+/** The survey plan for one flight of a split survey (or the whole one). */
+export function sortiePlan(plan: SurveyPlan, k: number): SurveyPlan {
+  const so = plan.sorties?.[k];
+  if (!so) return plan;
+  return { ...plan, passes: so.passes, stats: { ...plan.stats, distance: so.distance, time: so.time, photos: plan.stats.photos ? so.photos : 0, lanes: so.passes.length } };
+}
+
+function inside(p: LatLon, poly: LatLon[]): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (a.lat > p.lat !== b.lat > p.lat && p.lon < ((b.lon - a.lon) * (p.lat - a.lat)) / (b.lat - a.lat) + a.lon) c = !c;
+  }
+  return c;
+}
+
+type Frame = ReturnType<typeof frameAt>;
+
+/** Lanes over every area, kept out of the zones, grouped into cells and flown cell by cell from `from`. */
+function lanePasses(areas: LatLon[][], angle: number, lane: number, turnaround: number, zones: XY[][], margin: number, F: Frame, from: LatLon | null): Pass[] {
+  const a = rad(angle);
+  const dir = { x: Math.sin(a), y: Math.cos(a) };
+  const u = (p: XY) => p.x * dir.x + p.y * dir.y;
+  const cells: Pass[][][] = [];
+  for (const area of areas) {
+    const lines = gridPasses(area, angle, lane, turnaround);
+    if (!zones.length) {
+      // Pieces on one line in order, grouped into cells of one piece per line.
+      const segs: (LaneSeg & { pass: Pass })[][] = lines.map((l, k) => l.map((p) => ({ u0: u(F.to(p.pts[0])), u1: u(F.to(p.pts[1])), line: k, pass: p })));
+      for (const c of laneCells(segs)) cells.push(c.map((x) => [x.pass]));
+      continue;
+    }
+    const segs: (LaneSeg & { pass: Pass })[][] = lines.map((l, k) =>
+      l.flatMap((p) => {
+        const A = F.to(p.pts[0]);
+        const B = F.to(p.pts[1]);
+        return clearParts(A, B, zones, margin).map(([t0, t1]) => {
+          const P = lerpXY(A, B, t0);
+          const Q = lerpXY(A, B, t1);
+          const pass: Pass = { pts: [F.from(P), F.from(Q)] };
+          // Turnaround runs only at the area's own edges, and only where they are clear.
+          if (p.leadIn && t0 < 1e-6 && !blockedIntervals(P, F.to(p.leadIn), zones, margin).length) pass.leadIn = p.leadIn;
+          if (p.leadOut && t1 > 1 - 1e-6 && !blockedIntervals(Q, F.to(p.leadOut), zones, margin).length) pass.leadOut = p.leadOut;
+          return { u0: u(P), u1: u(Q), line: k, pass };
+        });
+      }),
+    );
+    for (const c of laneCells(segs)) cells.push(c.map((x) => [x.pass]));
+  }
+  // Fly the cells nearest-first; each cell back and forth from its nearest corner.
+  const out: Pass[] = [];
+  let cur = from;
+  const left = cells.slice();
+  while (left.length) {
+    let best = 0;
+    let bestRun = nearestStart(left[0], cur);
+    let bestD = cur ? flatDist(cur, startOf(bestRun[0])) : 0;
+    for (let i = 1; i < left.length && cur; i++) {
+      const run = nearestStart(left[i], cur);
+      const d = flatDist(cur, startOf(run[0]));
+      if (d < bestD - 1e-6) {
+        best = i;
+        bestRun = run;
+        bestD = d;
+      }
+    }
+    left.splice(best, 1);
+    out.push(...bestRun);
+    cur = endOf(bestRun[bestRun.length - 1]);
+  }
+  return out;
+}
+
+const lerpXY = (a: XY, b: XY, t: number): XY => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+/**
+ * Rings inside each area: the first half a lane in from the edge (the
+ * picture's edge then reaches the boundary), then one lane apart. Spiral:
+ * as many as fit; perimeter: `max` loops. Each ring starts at its corner
+ * nearest the vehicle, so the step between rings is short.
+ */
+function ringPasses(areas: LatLon[][], pattern: AreaPattern, max: number, outward: boolean, lane: number, zones: XY[][], margin: number, F: Frame, from: LatLon | null): Pass[] {
+  const out: Pass[] = [];
+  let cur = from ? F.to(from) : null;
+  const left = areas.map((a) => a.map(F.to));
+  while (left.length) {
+    // Nearest area first.
+    let bi = 0;
+    if (cur) {
+      let bd = Infinity;
+      left.forEach((q, i) => {
+        const d = Math.min(...q.map((p) => Math.hypot(p.x - cur!.x, p.y - cur!.y)));
+        if (d < bd) {
+          bd = d;
+          bi = i;
+        }
+      });
+    }
+    const q = left.splice(bi, 1)[0];
+    const rings: XY[][] = [];
+    for (let k = 0; k < max && k < 500; k++) {
+      const r = insetPolygon(q, lane / 2 + k * lane);
+      if (!r) {
+        // The middle that is left is less than a lane across: one ring halfway covers it.
+        if (pattern === "spiral" && k > 0) {
+          const h = insetPolygon(q, k * lane);
+          if (h) rings.push(h);
+        }
+        break;
+      }
+      rings.push(r);
+    }
+    if (!rings.length) {
+      // Too small for even one ring: fly its outline.
+      rings.push(q);
+    }
+    if (outward) rings.reverse();
+    for (const ring of rings) {
+      // Start at the corner nearest where the vehicle is, and close the loop.
+      let s0 = 0;
+      if (cur) {
+        let bd = Infinity;
+        ring.forEach((p, i) => {
+          const d = Math.hypot(p.x - cur!.x, p.y - cur!.y);
+          if (d < bd) {
+            bd = d;
+            s0 = i;
+          }
+        });
+      }
+      const loop = [...ring.slice(s0), ...ring.slice(0, s0), ring[s0]];
+      const pieces = zones.length ? clipPolyline(loop, zones, margin) : [loop];
+      // A loop cut by a zone: its last piece runs on into its first, so fly them as one.
+      if (pieces.length > 1) {
+        const same = (p: XY, q: XY) => Math.hypot(p.x - q.x, p.y - q.y) < 0.01;
+        const first = pieces[0];
+        const last = pieces[pieces.length - 1];
+        if (same(first[0], loop[0]) && same(last[last.length - 1], loop[loop.length - 1])) {
+          pieces.splice(pieces.length - 1, 1);
+          pieces[0] = [...last, ...first.slice(1)];
+        }
+      }
+      for (const pc of pieces) out.push({ pts: pc.map(F.from) });
+      if (pieces.length) cur = pieces[pieces.length - 1][pieces[pieces.length - 1].length - 1];
+    }
+  }
+  return out;
+}
+
+/** A pass cut where it meets no-fly zones; turnaround runs kept at the ends only while clear. */
+function clipPass(p: Pass, zones: XY[][], margin: number, F: Frame): Pass[] {
+  const xy = p.pts.map(F.to);
+  const pieces = clipPolyline(xy, zones, margin);
+  return pieces.map((pc, i) => {
+    const out: Pass = { pts: pc.map(F.from), alt: p.alt };
+    const same = (a: XY, b: XY) => Math.hypot(a.x - b.x, a.y - b.y) < 0.01;
+    if (i === 0 && p.leadIn && same(pc[0], xy[0]) && !blockedIntervals(pc[0], F.to(p.leadIn), zones, margin).length) out.leadIn = p.leadIn;
+    const last = pc[pc.length - 1];
+    if (i === pieces.length - 1 && p.leadOut && same(last, xy[xy.length - 1]) && !blockedIntervals(last, F.to(p.leadOut), zones, margin).length) out.leadOut = p.leadOut;
+    return out;
+  });
+}
+
+/** Route every transit (from `from` to the first pass, and between passes) around the zones. False when one has no way round. */
+function routeVias(passes: Pass[], from: LatLon | null, zones: XY[][], margin: number, F: Frame): boolean {
+  let ok = true;
+  const nodes = detourNodes(zones, margin);
+  let prev: LatLon | null = from;
+  for (const p of passes) {
+    p.via = undefined;
+    if (prev) {
+      const r = routeAround(F.to(prev), F.to(startOf(p)), zones, margin, nodes);
+      if (r === null) ok = false;
+      else if (r.length) p.via = r.map(F.from);
+    }
+    prev = endOf(p);
+  }
+  return ok;
+}
+
+/** Cut a pass at `len` m along its photographed points: the part before and after. */
+function cutPass(p: Pass, len: number): [Pass, Pass] | null {
+  let d = 0;
+  for (let i = 1; i < p.pts.length; i++) {
+    const seg = flatDist(p.pts[i - 1], p.pts[i]);
+    if (d + seg >= len && seg > 0) {
+      const t = (len - d) / seg;
+      const a = p.pts[i - 1];
+      const b = p.pts[i];
+      const m = { lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t };
+      return [
+        { pts: [...p.pts.slice(0, i), m], alt: p.alt, leadIn: p.leadIn },
+        { pts: [m, ...p.pts.slice(i)], alt: p.alt, leadOut: p.leadOut },
+      ];
+    }
+    d += seg;
+  }
+  return null;
+}
+
+/**
+ * Split the passes into flights that each fit `splitMinutes` less the
+ * reserve: climb, fly from home to where this flight picks up, survey,
+ * fly home, descend. A flight ends after the last whole pass that fits; a
+ * pass too long for any flight is cut partway. Null when one battery can't
+ * even get to the area and back with a minute of surveying.
+ */
+function splitSorties(passes: Pass[], s: SurveySettings, speed: number, trigger: number, home: LatLon, zones: XY[][], margin: number, F: Frame): Sortie[] | null {
+  const budget = Math.max(0, s.splitMinutes) * 60 * (1 - Math.min(90, Math.max(0, s.splitReserve)) / 100);
+  const fixed = Math.max(1, s.alt) / Math.max(0.2, s.climbRate) + Math.max(1, s.alt) / Math.max(0.2, s.sinkRate);
+  const nodes = zones.length ? detourNodes(zones, margin) : [];
+  const legTo = (a: LatLon, b: LatLon): { via: LatLon[]; d: number } => {
+    if (!zones.length) return { via: [], d: flatDist(a, b) };
+    const r = routeAround(F.to(a), F.to(b), zones, margin, nodes) ?? [];
+    const pts = [a, ...r.map(F.from), b];
+    return { via: r.map(F.from), d: lineLength(pts) };
+  };
+  const passLen = (p: Pass) => lineLength([p.leadIn, ...p.pts, p.leadOut].filter((x): x is LatLon => !!x));
+  const queue = passes.map((p) => ({ ...p }));
+  const out: Sortie[] = [];
+  while (queue.length) {
+    const flight: Pass[] = [];
+    let used = fixed;
+    let dist = 0;
+    let pos = home;
+    for (;;) {
+      const p = queue[0];
+      if (!p) break;
+      const to = legTo(pos, startOf(p));
+      const back = legTo(endOf(p), home);
+      const cost = (to.d + passLen(p)) / speed + 4;
+      if (used + cost + back.d / speed <= budget) {
+        flight.push({ ...p, via: to.via.length ? to.via : undefined });
+        used += cost;
+        dist += to.d + passLen(p);
+        pos = endOf(p);
+        queue.shift();
+        continue;
+      }
+      // Doesn't fit whole: cut it at the longest stretch that still gets this flight home.
+      const fits = (len: number) => {
+        const c = cutPass(p, len);
+        if (!c) return null;
+        const back = legTo(endOf(c[0]), home);
+        return used + (to.d + passLen(c[0])) / speed + 4 + back.d / speed <= budget ? c : null;
+      };
+      let lo = 0;
+      let hi = lineLength(p.pts);
+      let best: [Pass, Pass] | null = null;
+      for (let it = 0; it < 24 && hi - lo > 1; it++) {
+        const m = (lo + hi) / 2;
+        const c = fits(m);
+        if (c) {
+          best = c;
+          lo = m;
+        } else hi = m;
+      }
+      if (best && lo >= 30) {
+        flight.push({ ...best[0], via: to.via.length ? to.via : undefined });
+        used += (to.d + passLen(best[0])) / speed + 4;
+        dist += to.d + passLen(best[0]);
+        pos = endOf(best[0]);
+        queue[0] = best[1];
+      }
+      break;
+    }
+    if (!flight.length) return null;
+    const back = legTo(pos, home);
+    dist += back.d;
+    used += back.d / speed;
+    const photos = flight.reduce((n, p) => n + Math.floor(lineLength(p.pts) / trigger) + 1, 0);
+    out.push({ passes: flight, time: used, distance: dist, photos, start: flight[0].pts[0], end: flight[flight.length - 1].pts[flight[flight.length - 1].pts.length - 1] });
+    if (out.length > 200) return null;
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ mission items
@@ -614,7 +978,8 @@ export function takeoffProblem(v: SurveyVehicle): "ground" | "vtolUnknown" | nul
 export function surveyItems(plan: SurveyPlan, s: SurveySettings, v: SurveyVehicle, opt: ItemOptions): MissionItem[] {
   const out: MissionItem[] = [];
   const ground = v.family === "ground";
-  const frame = framesFor(v).includes(s.frame) ? s.frame : FRAME_RELATIVE;
+  // Terrain following from elevation data writes heights above home, worked out per point afterwards (lib/terrainFollow.ts).
+  const frame = s.terrainFollow ? FRAME_RELATIVE : framesFor(v).includes(s.frame) ? s.frame : FRAME_RELATIVE;
   const altOf = (p: Pass) => (ground ? 0 : (p.alt ?? s.alt));
   const firstAlt = plan.passes.length ? altOf(plan.passes[0]) : s.alt;
   if (opt.takeoff && !takeoffProblem(v)) {
@@ -635,6 +1000,7 @@ export function surveyItems(plan: SurveyPlan, s: SurveySettings, v: SurveyVehicl
       out.push(item(CMD_DO_SET_ROI_LOCATION, frame, [0, 0, 0, 0], plan.roi.lat, plan.roi.lon, z));
       roiAlt = z;
     }
+    for (const q of p.via ?? []) out.push(wp(q, z));
     if (p.leadIn) out.push(wp(p.leadIn, z));
     out.push(wp(p.pts[0], z));
     if (s.trigger && (perLane || i === 0)) out.push(trig(plan.stats.triggerDist, 1));

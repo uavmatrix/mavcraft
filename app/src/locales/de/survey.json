@@ -78,7 +78,8 @@
     "layerSpacing": "Schichtabstand",
     "trigger": "Foto alle",
     "gsd": "GSD",
-    "footprint": "Abdeckung"
+    "footprint": "Abdeckung",
+    "passes": "Durchgänge"
   },
   "empty": "Der Bereich ist zu klein für eine Bahn. Mache ihn größer oder den Abstand kleiner.",
   "insert": "In Mission einfügen",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Ziehe die orangefarbenen Ecken, um den Bereich zu formen. Ziehe einen kleinen Punkt oder klicke darauf, um eine Ecke hinzuzufügen; Rechtsklick auf eine Ecke entfernt sie.",
     "corridor": "Ziehe die Punkte, um dem Korridor zu folgen. Ziehe einen kleinen Punkt oder klicke darauf, um einen Punkt hinzuzufügen; Rechtsklick auf einen Punkt entfernt ihn.",
-    "structure": "Ziehe das Quadrat in die Mitte des Bauwerks und den blauen Punkt an seinen Rand. Die Ringe fliegen im eingestellten Abstand darum herum."
+    "structure": "Ziehe das Quadrat in die Mitte des Bauwerks und den blauen Punkt an seinen Rand. Die Ringe fliegen im eingestellten Abstand darum herum.",
+    "gridAreas": "Ziehen Sie die orangen Ecken, um das Gebiet zu formen, und die roten, um eine Flugverbotszone zu formen. Ziehen oder klicken Sie auf einen kleinen Punkt, um eine Ecke hinzuzufügen, Rechtsklick auf eine Ecke entfernt sie."
   },
   "map": {
     "vertex": "Ziehen zum Verschieben, Rechtsklick zum Entfernen",
     "add": "Ziehen oder klicken, um einen Punkt hinzuzufügen",
     "center": "Bauwerksmitte",
-    "radius": "Bauwerksrand"
+    "radius": "Bauwerksrand",
+    "holeVertex": "Ecke der Flugverbotszone: ziehen zum Verschieben, Rechtsklick zum Entfernen",
+    "flightStart": "Flug {{n}} beginnt hier"
   },
   "useAsArea": "Als Vermessungsbereich nutzen",
-  "useAsCorridor": "Als Korridor-Vermessung nutzen"
+  "useAsCorridor": "Als Korridor-Vermessung nutzen",
+  "ringSpacing": "Ringabstand",
+  "pattern": {
+    "lanes": "Bahnen",
+    "spiral": "Spirale",
+    "perimeter": "Umfang",
+    "loops": "Schleifen",
+    "spiralOut": "In der Mitte beginnen und nach außen spiralen",
+    "help": {
+      "lanes": "Gerade Bahnen hin und her über das Gebiet",
+      "spiral": "Ringe vom Rand nach innen, bis das gesamte Gebiet abgedeckt ist",
+      "perimeter": "Einige Schleifen entlang des Gebietsrands, z. B. um ein Feld oder eine Grundstücksgrenze"
+    }
+  },
+  "follow": {
+    "agl": "Höhe über Grund",
+    "terrainFrame": "Gelände (eigene Geländedaten des Fahrzeugs)",
+    "option": "Gelände folgen (Höhendaten, beliebiger Autopilot)",
+    "tolerance": "Höhentoleranz",
+    "step": "Boden auslesen alle",
+    "reading": "Gelände entlang der Route wird eingelesen…",
+    "result": "Folgt dem Gelände mit {{added}} zusätzlichen Wegpunkten. Gelände von {{low}} bis {{high}} {{unit}} gegenüber Home.",
+    "noHome": "Zuerst Home setzen: Höhen werden gegenüber dem Gelände am Home berechnet.",
+    "off": "Höhendaten sind aus. Im Kartenbereich einschalten, um dem Gelände zu folgen.",
+    "noData": "Für einen Teil der Route fehlen Höhendaten. Bereich verschieben oder die Höhendaten bei bestehender Verbindung herunterladen."
+  },
+  "areas": {
+    "title": "Gebiete und Flugverbotszonen",
+    "area": "Gebiet {{n}}",
+    "line": "Korridorlinie",
+    "hole": "Flugverbotszone {{n}}",
+    "points": "{{n}} Pkt.",
+    "remove": "Entfernen",
+    "addArea": "Gebiet",
+    "addAreaHelp": "Ein weiteres Gebiet zur Vermessung in derselben Mission hinzufügen",
+    "addHole": "Flugverbotszone",
+    "addHoleHelp": "Zone hinzufügen, über die nicht vermessen werden darf: Bahnen enden davor, Transitflüge umfliegen sie",
+    "fromFence": "Aus Geofence ({{n}})",
+    "fromFenceHelp": "Ausschlusszonen des Geofence als Flugverbotszonen hinzufügen",
+    "margin": "Abstand halten",
+    "blocked": "Ein Transit hat keinen Weg um die Flugverbotszonen herum (er beginnt oder endet in einer davon, oder Zonen schließen ihn ein). Zonen oder Gebiet verschieben."
+  },
+  "split": {
+    "title": "Akkus",
+    "on": "Ein Flug pro Akku",
+    "help": "Teilt die Vermessung in Flüge auf, die jeweils in einen Akku passen, von Home und zurück. Fliegen Sie sie nacheinander: Flug einfügen, fliegen, Akku wechseln, dann den nächsten einfügen.",
+    "minutes": "Flugzeit",
+    "reserve": "Reserve",
+    "fromBattery": "{{min}} Min. aus dem Akku dieses Fahrzeugs nutzen",
+    "fromBatteryHelp": "Packgröße aus den Akkuparametern und dem im Flug gelernten Strom (oder in den Missionsstatistiken eingegeben)",
+    "tooShort": "Ein Akku reicht nicht für Hin- und Rückflug zum Gebiet mit Zeit zum Vermessen. Mehr Flugzeit oder weniger Reserve zulassen.",
+    "flightN": "Flug {{n}} von {{total}}",
+    "prev": "Vorheriger Flug",
+    "next": "Nächster Flug",
+    "passes": "Durchgänge",
+    "howTo": "Jeder Flug startet bei Home und kehrt dorthin zurück. Die nummerierten Punkte auf der Karte zeigen, wo jeder beginnt.",
+    "oneFlight": "Passt in einen Flug.",
+    "flights": "Flüge",
+    "insertN": "Flug {{n}} einfügen",
+    "updateN": "Flug {{n}} in die Mission übernehmen",
+    "saveAll": "Alle {{n}} Flüge in der Bibliothek speichern",
+    "saveAllHelp": "Speichert jeden Flug als eigene Mission in der Missionsbibliothek",
+    "saveName": "Vermessung {{date}}",
+    "saved": "{{n}} Flüge in der Missionsbibliothek gespeichert"
+  }
 }

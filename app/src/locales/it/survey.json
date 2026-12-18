@@ -78,7 +78,8 @@
     "layerSpacing": "Spaziatura strati",
     "trigger": "Foto ogni",
     "gsd": "GSD",
-    "footprint": "Impronta"
+    "footprint": "Impronta",
+    "passes": "Passaggi"
   },
   "empty": "L'area è troppo piccola per una striscia. Rendila più grande o riduci la spaziatura.",
   "insert": "Inserisci nella missione",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Trascina gli angoli arancioni per modellare l'area. Trascina o clicca un piccolo punto per aggiungere un angolo; clic destro su un angolo per rimuoverlo.",
     "corridor": "Trascina i punti per seguire il corridoio. Trascina o clicca un piccolo punto per aggiungere un punto; clic destro su un punto per rimuoverlo.",
-    "structure": "Trascina il quadrato al centro della struttura e il punto blu al suo bordo. Gli anelli volano attorno alla struttura alla distanza impostata."
+    "structure": "Trascina il quadrato al centro della struttura e il punto blu al suo bordo. Gli anelli volano attorno alla struttura alla distanza impostata.",
+    "gridAreas": "Trascina gli angoli arancioni per modellare l'area, quelli rossi per modellare una zona di divieto di volo. Trascina o clicca un piccolo punto per aggiungere un angolo, clic destro su un angolo per rimuoverlo."
   },
   "map": {
     "vertex": "Trascina per spostare, clic destro per rimuovere",
     "add": "Trascina o clicca per aggiungere un punto",
     "center": "Centro della struttura",
-    "radius": "Bordo della struttura"
+    "radius": "Bordo della struttura",
+    "holeVertex": "Angolo della zona di divieto: trascina per spostare, clic destro per rimuovere",
+    "flightStart": "Il volo {{n}} parte da qui"
   },
   "useAsArea": "Usa come area di rilievo",
-  "useAsCorridor": "Usa come rilievo a corridoio"
+  "useAsCorridor": "Usa come rilievo a corridoio",
+  "ringSpacing": "Spaziatura anelli",
+  "pattern": {
+    "lanes": "Corsie",
+    "spiral": "Spirale",
+    "perimeter": "Perimetro",
+    "loops": "Anelli",
+    "spiralOut": "Parti dal centro e spirale verso l'esterno",
+    "help": {
+      "lanes": "Corsie rettilinee avanti e indietro sull'area",
+      "spiral": "Anelli dal bordo verso l'interno fino a coprire tutta l'area",
+      "perimeter": "Alcuni giri lungo il bordo dell'area, ad esempio intorno a un campo o al confine di un sito"
+    }
+  },
+  "follow": {
+    "agl": "Altezza sopra il suolo",
+    "terrainFrame": "Terreno (dati del terreno del veicolo)",
+    "option": "Segui il terreno (dati di elevazione, qualsiasi autopilota)",
+    "tolerance": "Tolleranza di altezza",
+    "step": "Leggi il suolo ogni",
+    "reading": "Lettura del suolo lungo la rotta…",
+    "result": "Segue il suolo con {{added}} waypoint aggiuntivi. Suolo da {{low}} a {{high}} {{unit}} rispetto a casa.",
+    "noHome": "Imposta prima la casa: le altezze sono calcolate rispetto al suolo in corrispondenza della casa.",
+    "off": "I dati di elevazione sono disattivati. Attivali nel cassetto Mappa per seguire il terreno.",
+    "noData": "Nessun dato di elevazione per parte della rotta. Sposta l'area o scarica l'elevazione per essa mentre sei online."
+  },
+  "areas": {
+    "title": "Aree e zone di divieto",
+    "area": "Area {{n}}",
+    "line": "Linea corridoio",
+    "hole": "Zona di divieto {{n}}",
+    "points": "{{n}} pt",
+    "remove": "Rimuovi",
+    "addArea": "Area",
+    "addAreaHelp": "Aggiungi un'altra area da rilevare nella stessa missione",
+    "addHole": "Zona di divieto",
+    "addHoleHelp": "Aggiungi una zona da non sorvolare: le corsie si fermano prima e i trasferimenti la aggirano",
+    "fromFence": "Da geofence ({{n}})",
+    "fromFenceHelp": "Aggiungi le zone di esclusione del geofence come zone di divieto",
+    "margin": "Distanza di sicurezza",
+    "blocked": "Un trasferimento non ha modo di aggirare le zone di divieto (inizia o finisce dentro una di esse, oppure le zone lo chiudono). Sposta le zone o l'area."
+  },
+  "split": {
+    "title": "Batterie",
+    "on": "Un volo per batteria",
+    "help": "Divide il rilevamento in voli che entrano ciascuno in una batteria, da casa e ritorno. Eseguili uno alla volta: inserisci un volo, eseguilo, sostituisci la batteria, poi inserisci il successivo.",
+    "minutes": "Durata volo",
+    "reserve": "Riserva",
+    "fromBattery": "Usa {{min}} min dalla batteria di questo veicolo",
+    "fromBatteryHelp": "Capacità dai parametri della batteria e dalla corrente appresa in volo (o inserita in Statistiche missione)",
+    "tooShort": "Una batteria non basta per raggiungere l'area, rilevare e tornare. Aumenta la durata del volo o riduci la riserva.",
+    "flightN": "Volo {{n}} di {{total}}",
+    "prev": "Volo precedente",
+    "next": "Volo successivo",
+    "passes": "Passaggi",
+    "howTo": "Ogni volo decolla da casa e vi ritorna. I punti numerati sulla mappa indicano dove ciascuno inizia.",
+    "oneFlight": "Entra in un solo volo.",
+    "flights": "Voli",
+    "insertN": "Inserisci volo {{n}}",
+    "updateN": "Metti il volo {{n}} nella missione",
+    "saveAll": "Salva tutti i {{n}} voli nella libreria",
+    "saveAllHelp": "Salva ogni volo come missione separata nella libreria missioni",
+    "saveName": "Rilevamento {{date}}",
+    "saved": "{{n}} voli salvati nella libreria missioni"
+  }
 }

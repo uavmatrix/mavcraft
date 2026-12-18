@@ -78,7 +78,8 @@
     "layerSpacing": "Odstęp warstw",
     "trigger": "Zdjęcie co",
     "gsd": "GSD",
-    "footprint": "Pole zdjęcia"
+    "footprint": "Pole zdjęcia",
+    "passes": "Przeloty"
   },
   "empty": "Obszar jest za mały na jeden przelot. Powiększ go lub zmniejsz odstęp.",
   "insert": "Wstaw do misji",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Przeciągnij pomarańczowe narożniki, aby ukształtować obszar. Przeciągnij lub kliknij małą kropkę, aby dodać narożnik; kliknij prawym przyciskiem narożnik, aby go usunąć.",
     "corridor": "Przeciągnij punkty, aby wyznaczyć korytarz. Przeciągnij lub kliknij małą kropkę, aby dodać punkt; kliknij prawym przyciskiem punkt, aby go usunąć.",
-    "structure": "Przeciągnij kwadrat na środek konstrukcji, a niebieską kropkę na jej krawędź. Okręgi lecą wokół niej w ustawionej odległości."
+    "structure": "Przeciągnij kwadrat na środek konstrukcji, a niebieską kropkę na jej krawędź. Okręgi lecą wokół niej w ustawionej odległości.",
+    "gridAreas": "Przeciągnij pomarańczowe narożniki, aby ukształtować obszar, a czerwone, aby ukształtować strefę zakazu lotów. Przeciągnij lub kliknij małą kropkę, aby dodać narożnik, kliknij prawym przyciskiem narożnik, aby go usunąć."
   },
   "map": {
     "vertex": "Przeciągnij, aby przesunąć, kliknij prawym, aby usunąć",
     "add": "Przeciągnij lub kliknij, aby dodać punkt",
     "center": "Środek konstrukcji",
-    "radius": "Krawędź konstrukcji"
+    "radius": "Krawędź konstrukcji",
+    "holeVertex": "Narożnik strefy zakazu lotów: przeciągnij, aby przesunąć, kliknij prawym, aby usunąć",
+    "flightStart": "Lot {{n}} zaczyna się tutaj"
   },
   "useAsArea": "Użyj jako obszaru pomiaru",
-  "useAsCorridor": "Użyj jako nalot korytarzowy"
+  "useAsCorridor": "Użyj jako nalot korytarzowy",
+  "ringSpacing": "Odstęp pierścieni",
+  "pattern": {
+    "lanes": "Pasy",
+    "spiral": "Spirala",
+    "perimeter": "Obwód",
+    "loops": "Pętle",
+    "spiralOut": "Zacznij od środka i spiralnie na zewnątrz",
+    "help": {
+      "lanes": "Proste pasy tam i z powrotem nad obszarem",
+      "spiral": "Pierścienie od krawędzi do środka, aż cały obszar zostanie pokryty",
+      "perimeter": "Kilka pętli wzdłuż krawędzi obszaru, np. wokół pola lub granicy terenu"
+    }
+  },
+  "follow": {
+    "agl": "Wysokość nad ziemią",
+    "terrainFrame": "Teren (dane terenowe pojazdu)",
+    "option": "Podążaj za terenem (dane wysokościowe, dowolny autopilot)",
+    "tolerance": "Tolerancja wysokości",
+    "step": "Odczytuj ziemię co",
+    "reading": "Odczytywanie ukształtowania terenu wzdłuż trasy…",
+    "result": "Podąża za terenem, dodano {{added}} punktów pośrednich. Ziemia od {{low}} do {{high}} {{unit}} względem punktu domowego.",
+    "noHome": "Najpierw ustaw punkt domowy: wysokości są liczone względem ziemi w punkcie domowym.",
+    "off": "Dane wysokościowe są wyłączone. Włącz je w szufladzie Mapa, aby podążać za terenem.",
+    "noData": "Brak danych wysokościowych dla części trasy. Przesuń obszar lub pobierz dane wysokościowe dla niego, gdy jesteś online."
+  },
+  "areas": {
+    "title": "Obszary i strefy zakazu lotów",
+    "area": "Obszar {{n}}",
+    "line": "Linia korytarza",
+    "hole": "Strefa zakazu lotów {{n}}",
+    "points": "{{n}} pkt",
+    "remove": "Usuń",
+    "addArea": "Obszar",
+    "addAreaHelp": "Dodaj kolejny obszar do przeglądu w tej samej misji",
+    "addHole": "Strefa zakazu lotów",
+    "addHoleHelp": "Dodaj strefę, nad którą przegląd nie może przelatywać: pasy kończą się przed nią, a przeloty ją omijają",
+    "fromFence": "Z ogrodzenia ({{n}})",
+    "fromFenceHelp": "Dodaj strefy wykluczenia z ogrodzenia jako strefy zakazu lotów",
+    "margin": "Margines",
+    "blocked": "Przelot nie ma drogi objazdu wokół stref zakazu lotów (zaczyna się lub kończy wewnątrz strefy albo strefy go zamykają). Przesuń strefy lub obszar."
+  },
+  "split": {
+    "title": "Baterie",
+    "on": "Jeden lot na baterię",
+    "help": "Dzieli przegląd na loty, z których każdy mieści się na jednej baterii, od punktu domowego i z powrotem. Wykonuj je kolejno: wstaw lot, wykonaj go, wymień baterię, potem wstaw następny.",
+    "minutes": "Czas lotu",
+    "reserve": "Rezerwa",
+    "fromBattery": "Użyj {{min}} min z baterii tego pojazdu",
+    "fromBatteryHelp": "Pojemność z parametrów baterii i aktualny pobór wyuczony w locie (lub wpisany w Statystykach misji)",
+    "tooShort": "Jedna bateria nie wystarczy, by dolecieć do obszaru i wrócić z czasem na przegląd. Zwiększ czas lotu lub zmniejsz rezerwę.",
+    "flightN": "Lot {{n}} z {{total}}",
+    "prev": "Poprzedni lot",
+    "next": "Następny lot",
+    "passes": "Przeloty",
+    "howTo": "Każdy lot startuje z punktu domowego i tam wraca. Ponumerowane kropki na mapie pokazują, skąd każdy z nich zaczyna.",
+    "oneFlight": "Mieści się w jednym locie.",
+    "flights": "Loty",
+    "insertN": "Wstaw lot {{n}}",
+    "updateN": "Umieść lot {{n}} w misji",
+    "saveAll": "Zapisz wszystkie {{n}} lotów w bibliotece",
+    "saveAllHelp": "Zapisuje każdy lot jako osobną misję w bibliotece misji",
+    "saveName": "Przegląd {{date}}",
+    "saved": "{{n}} lotów zapisano w bibliotece misji"
+  }
 }

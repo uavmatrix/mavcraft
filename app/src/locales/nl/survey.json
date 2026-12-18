@@ -78,7 +78,8 @@
     "layerSpacing": "Laagafstand",
     "trigger": "Foto elke",
     "gsd": "GSD",
-    "footprint": "Beeldveld"
+    "footprint": "Beeldveld",
+    "passes": "Passen"
   },
   "empty": "Het gebied is te klein voor één baan. Maak het groter of de afstand kleiner.",
   "insert": "Invoegen in missie",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Sleep de oranje hoeken om het gebied te vormen. Sleep of klik op een klein stipje om een hoek toe te voegen; klik met de rechtermuisknop op een hoek om die te verwijderen.",
     "corridor": "Sleep de punten om het corridor te volgen. Sleep of klik op een klein stipje om een punt toe te voegen; klik met de rechtermuisknop op een punt om het te verwijderen.",
-    "structure": "Sleep het vierkant naar het midden van de structuur en de blauwe stip naar de rand. De ringen vliegen op de ingestelde afstand eromheen."
+    "structure": "Sleep het vierkant naar het midden van de structuur en de blauwe stip naar de rand. De ringen vliegen op de ingestelde afstand eromheen.",
+    "gridAreas": "Sleep de oranje hoeken om het gebied te vormen, de rode om een no-fly zone te vormen. Sleep of klik op een klein puntje om een hoek toe te voegen, klik met de rechtermuisknop op een hoek om hem te verwijderen."
   },
   "map": {
     "vertex": "Slepen om te verplaatsen, rechtermuisknop om te verwijderen",
     "add": "Slepen of klikken om een punt toe te voegen",
     "center": "Middelpunt structuur",
-    "radius": "Rand structuur"
+    "radius": "Rand structuur",
+    "holeVertex": "Hoek van no-fly zone: slepen om te verplaatsen, rechtsklikken om te verwijderen",
+    "flightStart": "Vlucht {{n}} begint hier"
   },
   "useAsArea": "Gebruiken als surveygebied",
-  "useAsCorridor": "Gebruiken als corridorsurvey"
+  "useAsCorridor": "Gebruiken als corridorsurvey",
+  "ringSpacing": "Ringafstand",
+  "pattern": {
+    "lanes": "Banen",
+    "spiral": "Spiraal",
+    "perimeter": "Omtrek",
+    "loops": "Lussen",
+    "spiralOut": "Begin in het midden en spiraal naar buiten",
+    "help": {
+      "lanes": "Rechte banen heen en weer over het gebied",
+      "spiral": "Ringen van de rand naar binnen tot het hele gebied is bedekt",
+      "perimeter": "Enkele lussen langs de rand van het gebied, bijv. rond een veld of een terreingrens"
+    }
+  },
+  "follow": {
+    "agl": "Hoogte boven grond",
+    "terrainFrame": "Terrein (eigen terreingegevens van het voertuig)",
+    "option": "Volg terrein (hoogtegegevens, elke autopiloot)",
+    "tolerance": "Hoogtetolerantie",
+    "step": "Grond meten elke",
+    "reading": "Grond langs de route inlezen…",
+    "result": "Volgt de grond met {{added}} extra waypoints. Grond van {{low}} tot {{high}} {{unit}} ten opzichte van thuis.",
+    "noHome": "Stel eerst thuis in: hoogtes worden berekend ten opzichte van de grond op thuis.",
+    "off": "Hoogtegegevens staan uit. Zet ze aan in het kaartpaneel om het terrein te volgen.",
+    "noData": "Geen hoogtegegevens voor een deel van de route. Verplaats het gebied of download hoogtegegevens ervoor terwijl je online bent."
+  },
+  "areas": {
+    "title": "Gebieden en no-fly zones",
+    "area": "Gebied {{n}}",
+    "line": "Corridorlijn",
+    "hole": "No-fly zone {{n}}",
+    "points": "{{n}} pt",
+    "remove": "Verwijderen",
+    "addArea": "Gebied",
+    "addAreaHelp": "Voeg nog een gebied toe om in dezelfde missie te inspecteren",
+    "addHole": "No-fly zone",
+    "addHoleHelp": "Voeg een zone toe die de inspectie niet mag overvliegen: banen stoppen ervoor en transits vliegen eromheen",
+    "fromFence": "Uit geofence ({{n}})",
+    "fromFenceHelp": "Voeg de uitsluitingszones van de geofence toe als no-fly zones",
+    "margin": "Afstand houden",
+    "blocked": "Een transit kan niet om de no-fly zones heen (hij begint of eindigt in een zone, of zones sluiten hem in). Verplaats de zones of het gebied."
+  },
+  "split": {
+    "title": "Accu's",
+    "on": "Eén vlucht per accu",
+    "help": "Splitst de inspectie in vluchten die elk op één accu passen, vanaf thuis en terug. Vlieg ze één voor één: voeg een vlucht in, vlieg hem, wissel de accu en voeg dan de volgende in.",
+    "minutes": "Vliegtijd",
+    "reserve": "Reserve",
+    "fromBattery": "Gebruik {{min}} min van de accu van dit voertuig",
+    "fromBatteryHelp": "Pakketgrootte uit de accuparameters en de tijdens de vlucht geleerde stroom (of ingevoerd in Missiestatistieken)",
+    "tooShort": "Eén accu kan het gebied niet bereiken en terugkeren met tijd om te inspecteren. Geef meer vliegtijd of minder reserve.",
+    "flightN": "Vlucht {{n}} van {{total}}",
+    "prev": "Vorige vlucht",
+    "next": "Volgende vlucht",
+    "passes": "Passen",
+    "howTo": "Elke vlucht stijgt op vanaf thuis en keert terug. De genummerde puntjes op de kaart tonen waar elke vlucht begint.",
+    "oneFlight": "Past in één vlucht.",
+    "flights": "Vluchten",
+    "insertN": "Vlucht {{n}} invoegen",
+    "updateN": "Vlucht {{n}} in de missie zetten",
+    "saveAll": "Alle {{n}} vluchten opslaan in de bibliotheek",
+    "saveAllHelp": "Slaat elke vlucht op als eigen missie in de missiebibliotheek",
+    "saveName": "Inspectie {{date}}",
+    "saved": "{{n}} vluchten opgeslagen in de missiebibliotheek"
+  }
 }

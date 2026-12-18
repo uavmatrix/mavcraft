@@ -78,7 +78,8 @@
     "layerSpacing": "Jarak lapisan",
     "trigger": "Foto setiap",
     "gsd": "GSD",
-    "footprint": "Jejak"
+    "footprint": "Jejak",
+    "passes": "Laluan"
   },
   "empty": "Kawasan terlalu kecil untuk satu lorong. Jadikannya lebih besar atau jarak lebih kecil.",
   "insert": "Masukkan ke dalam misi",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Seret bucu oren untuk membentuk kawasan. Seret atau klik titik kecil untuk menambah bucu, klik kanan bucu untuk membuangnya.",
     "corridor": "Seret titik untuk mengikut koridor. Seret atau klik titik kecil untuk menambah titik, klik kanan titik untuk membuangnya.",
-    "structure": "Seret segi empat ke tengah struktur dan titik biru ke tepinya. Gelang terbang di sekelilingnya pada jarak yang anda tetapkan."
+    "structure": "Seret segi empat ke tengah struktur dan titik biru ke tepinya. Gelang terbang di sekelilingnya pada jarak yang anda tetapkan.",
+    "gridAreas": "Seret bucu oren untuk membentuk kawasan, bucu merah untuk membentuk zon larangan terbang. Seret atau klik titik kecil untuk menambah bucu, klik kanan bucu untuk membuangnya."
   },
   "map": {
     "vertex": "Seret untuk alih, klik kanan untuk buang",
     "add": "Seret atau klik untuk menambah titik",
     "center": "Tengah struktur",
-    "radius": "Tepi struktur"
+    "radius": "Tepi struktur",
+    "holeVertex": "Bucu zon larangan terbang: seret untuk alih, klik kanan untuk buang",
+    "flightStart": "Penerbangan {{n}} bermula di sini"
   },
   "useAsArea": "Guna sebagai kawasan tinjauan",
-  "useAsCorridor": "Guna sebagai tinjauan koridor"
+  "useAsCorridor": "Guna sebagai tinjauan koridor",
+  "ringSpacing": "Jarak gelung",
+  "pattern": {
+    "lanes": "Lorong",
+    "spiral": "Spiral",
+    "perimeter": "Perimeter",
+    "loops": "Gelung",
+    "spiralOut": "Mula di tengah dan berspiral ke luar",
+    "help": {
+      "lanes": "Lorong lurus ke depan dan ke belakang merentasi kawasan",
+      "spiral": "Gelung dari tepi ke dalam sehingga seluruh kawasan dilitupi",
+      "perimeter": "Beberapa gelung di sepanjang tepi kawasan, cth. sekeliling ladang atau sempadan tapak"
+    }
+  },
+  "follow": {
+    "agl": "Ketinggian di atas tanah",
+    "terrainFrame": "Rupa bumi (data rupa bumi kenderaan)",
+    "option": "Ikut rupa bumi (data ketinggian, mana-mana autopilot)",
+    "tolerance": "Toleransi ketinggian",
+    "step": "Baca tanah setiap",
+    "reading": "Membaca tanah sepanjang laluan…",
+    "result": "Mengikuti tanah dengan {{added}} titik laluan tambahan. Tanah dari {{low}} hingga {{high}} {{unit}} berbanding rumah.",
+    "noHome": "Tetapkan rumah dahulu: ketinggian dikira berbanding tanah di rumah.",
+    "off": "Data ketinggian dimatikan. Hidupkannya dalam laci Peta untuk mengikuti rupa bumi.",
+    "noData": "Tiada data ketinggian untuk sebahagian laluan. Alih kawasan, atau muat turun ketinggian untuknya semasa dalam talian."
+  },
+  "areas": {
+    "title": "Kawasan dan zon larangan terbang",
+    "area": "Kawasan {{n}}",
+    "line": "Garis koridor",
+    "hole": "Zon larangan terbang {{n}}",
+    "points": "{{n}} mata",
+    "remove": "Buang",
+    "addArea": "Kawasan",
+    "addAreaHelp": "Tambah satu lagi kawasan untuk tinjauan dalam misi yang sama",
+    "addHole": "Zon larangan terbang",
+    "addHoleHelp": "Tambah zon yang tidak boleh diterbangi oleh tinjauan: lorong berhenti sebelum zon dan laluan peralihan mengelilinginya",
+    "fromFence": "Daripada pagar ({{n}})",
+    "fromFenceHelp": "Tambah zon pengecualian pagar sebagai zon larangan terbang",
+    "margin": "Jauhkan",
+    "blocked": "Laluan peralihan tiada jalan mengelilingi zon larangan terbang (ia bermula atau berakhir di dalam satu zon, atau zon menutupnya). Alih zon atau kawasan."
+  },
+  "split": {
+    "title": "Bateri",
+    "on": "Satu penerbangan setiap bateri",
+    "help": "Membahagikan tinjauan kepada penerbangan yang setiap satunya muat satu bateri, dari rumah dan kembali. Terbangkan satu demi satu: masukkan penerbangan, terbangkannya, tukar bateri, kemudian masukkan yang seterusnya.",
+    "minutes": "Masa penerbangan",
+    "reserve": "Rizab",
+    "fromBattery": "Guna {{min}} min daripada bateri kenderaan ini",
+    "fromBatteryHelp": "Saiz pek daripada parameter bateri dan arus yang dipelajari semasa penerbangan (atau yang ditaip dalam Statistik misi)",
+    "tooShort": "Satu bateri tidak dapat sampai ke kawasan dan kembali dengan masa untuk tinjauan. Benarkan lebih masa penerbangan, atau kurangkan rizab.",
+    "flightN": "Penerbangan {{n}} daripada {{total}}",
+    "prev": "Penerbangan sebelumnya",
+    "next": "Penerbangan seterusnya",
+    "passes": "Laluan",
+    "howTo": "Setiap penerbangan berlepas dari rumah dan kembali. Titik bernombor pada peta menunjukkan tempat setiap penerbangan bermula.",
+    "oneFlight": "Muat dalam satu penerbangan.",
+    "flights": "Penerbangan",
+    "insertN": "Masukkan penerbangan {{n}}",
+    "updateN": "Letakkan penerbangan {{n}} dalam misi",
+    "saveAll": "Simpan semua {{n}} penerbangan ke pustaka",
+    "saveAllHelp": "Menyimpan setiap penerbangan sebagai misi tersendiri dalam pustaka misi",
+    "saveName": "Tinjauan {{date}}",
+    "saved": "{{n}} penerbangan disimpan ke pustaka misi"
+  }
 }

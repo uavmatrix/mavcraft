@@ -78,7 +78,8 @@
     "layerSpacing": "Lagafstand",
     "trigger": "Foto hver",
     "gsd": "GSD",
-    "footprint": "Fodaftryk"
+    "footprint": "Fodaftryk",
+    "passes": "Gennemflyvninger"
   },
   "empty": "Området er for lille til én bane. Gør det større, eller afstanden mindre.",
   "insert": "Indsæt i mission",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Træk de orange hjørner for at forme området. Træk eller klik på en lille prik for at tilføje et hjørne, højreklik på et hjørne for at fjerne det.",
     "corridor": "Træk punkterne for at følge korridoren. Træk eller klik på en lille prik for at tilføje et punkt, højreklik på et punkt for at fjerne det.",
-    "structure": "Træk firkanten til strukturens centrum og den blå prik til dens kant. Ringene flyver rundt om den i den afstand du har sat."
+    "structure": "Træk firkanten til strukturens centrum og den blå prik til dens kant. Ringene flyver rundt om den i den afstand du har sat.",
+    "gridAreas": "Træk de orange hjørner for at forme området, de røde for at forme en no-fly zone. Træk eller klik på en lille prik for at tilføje et hjørne, højreklik på et hjørne for at fjerne det."
   },
   "map": {
     "vertex": "Træk for at flytte, højreklik for at fjerne",
     "add": "Træk eller klik for at tilføje et punkt",
     "center": "Strukturens centrum",
-    "radius": "Strukturens kant"
+    "radius": "Strukturens kant",
+    "holeVertex": "Hjørne i no-fly zone: træk for at flytte, højreklik for at fjerne",
+    "flightStart": "Flyvning {{n}} starter her"
   },
   "useAsArea": "Brug som opmålingsområde",
-  "useAsCorridor": "Brug som korridoropmåling"
+  "useAsCorridor": "Brug som korridoropmåling",
+  "ringSpacing": "Ringafstand",
+  "pattern": {
+    "lanes": "Baner",
+    "spiral": "Spiral",
+    "perimeter": "Perimeter",
+    "loops": "Sløjfer",
+    "spiralOut": "Start i midten og spiral udad",
+    "help": {
+      "lanes": "Lige baner frem og tilbage over området",
+      "spiral": "Ringe fra kanten og ind, indtil hele området er dækket",
+      "perimeter": "Et par sløjfer langs områdets kant, fx rundt om en mark eller en grænse"
+    }
+  },
+  "follow": {
+    "agl": "Højde over jorden",
+    "terrainFrame": "Terræn (køretøjets egne terrændata)",
+    "option": "Følg terræn (højdedata, enhver autopilot)",
+    "tolerance": "Højdetolerance",
+    "step": "Læs jordhøjden hver",
+    "reading": "Læser terrænet langs ruten…",
+    "result": "Følger terrænet med {{added}} ekstra waypoints. Terræn fra {{low}} til {{high}} {{unit}} i forhold til hjem.",
+    "noHome": "Angiv hjem først: højderne beregnes i forhold til terrænet ved hjem.",
+    "off": "Højdedata er slået fra. Slå det til i Kort-panelet for at følge terrænet.",
+    "noData": "Ingen højdedata for en del af ruten. Flyt området, eller hent højdedata for det, mens du er online."
+  },
+  "areas": {
+    "title": "Områder og no-fly zoner",
+    "area": "Område {{n}}",
+    "line": "Korridorlinje",
+    "hole": "No-fly zone {{n}}",
+    "points": "{{n}} pkt.",
+    "remove": "Fjern",
+    "addArea": "Område",
+    "addAreaHelp": "Tilføj et andet område der skal kortlægges i samme mission",
+    "addHole": "No-fly zone",
+    "addHoleHelp": "Tilføj en zone, som kortlægningen ikke må flyve over: baner stopper før den, og transit flyver udenom",
+    "fromFence": "Fra hegn ({{n}})",
+    "fromFenceHelp": "Tilføj hegnets udelukkelseszoner som no-fly zoner",
+    "margin": "Hold afstand",
+    "blocked": "En transit har ingen vej udenom no-fly zonerne (den starter eller slutter inde i en, eller zonerne lukker den inde). Flyt zonerne eller området."
+  },
+  "split": {
+    "title": "Batterier",
+    "on": "Én flyvning pr. batteri",
+    "help": "Deler kortlægningen op i flyvninger, der hver passer til ét batteri, fra hjem og tilbage. Flyv dem én ad gangen: indsæt en flyvning, flyv den, skift batteri, og indsæt så den næste.",
+    "minutes": "Flyvetid",
+    "reserve": "Reserve",
+    "fromBattery": "Brug {{min}} min fra dette køretøjs batteri",
+    "fromBatteryHelp": "Pakkestørrelse fra batteriparametrene og den aktuelle lærte strøm under flyvning (eller indtastet under Missionsstatistik)",
+    "tooShort": "Ét batteri kan ikke nå området og tilbage med tid til kortlægning. Tillad mere flyvetid eller mindre reserve.",
+    "flightN": "Flyvning {{n}} af {{total}}",
+    "prev": "Forrige flyvning",
+    "next": "Næste flyvning",
+    "passes": "Gennemflyvninger",
+    "howTo": "Hver flyvning letter fra hjem og vender tilbage dertil. De nummererede prikker på kortet viser, hvor hver enkelt begynder.",
+    "oneFlight": "Kan klares i én flyvning.",
+    "flights": "Flyvninger",
+    "insertN": "Indsæt flyvning {{n}}",
+    "updateN": "Sæt flyvning {{n}} i missionen",
+    "saveAll": "Gem alle {{n}} flyvninger i biblioteket",
+    "saveAllHelp": "Gemmer hver flyvning som sin egen mission i missionsbiblioteket",
+    "saveName": "Kortlægning {{date}}",
+    "saved": "{{n}} flyvninger gemt i missionsbiblioteket"
+  }
 }

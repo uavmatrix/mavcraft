@@ -78,7 +78,8 @@
     "layerSpacing": "Espacement des couches",
     "trigger": "Une photo tous les",
     "gsd": "GSD",
-    "footprint": "Empreinte"
+    "footprint": "Empreinte",
+    "passes": "Passages"
   },
   "empty": "La zone est trop petite pour une passe. Agrandissez-la ou réduisez l'espacement.",
   "insert": "Insérer dans la mission",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Faites glisser les coins orange pour façonner la zone. Faites glisser ou cliquez sur un petit point pour ajouter un coin, clic droit sur un coin pour le retirer.",
     "corridor": "Faites glisser les points pour suivre le couloir. Faites glisser ou cliquez sur un petit point pour ajouter un point, clic droit sur un point pour le retirer.",
-    "structure": "Faites glisser le carré jusqu'au centre de la structure et le point bleu jusqu'à son bord. Les anneaux volent autour à la distance que vous avez réglée."
+    "structure": "Faites glisser le carré jusqu'au centre de la structure et le point bleu jusqu'à son bord. Les anneaux volent autour à la distance que vous avez réglée.",
+    "gridAreas": "Faites glisser les coins orange pour dessiner la zone, les rouges pour une zone d'exclusion. Faites glisser ou cliquez sur un petit point pour ajouter un coin, faites un clic droit sur un coin pour le supprimer."
   },
   "map": {
     "vertex": "Glisser pour déplacer, clic droit pour retirer",
     "add": "Glisser ou cliquer pour ajouter un point",
     "center": "Centre de la structure",
-    "radius": "Bord de la structure"
+    "radius": "Bord de la structure",
+    "holeVertex": "Coin de zone d'exclusion : glisser pour déplacer, clic droit pour supprimer",
+    "flightStart": "Le vol {{n}} commence ici"
   },
   "useAsArea": "Utiliser comme zone de levé",
-  "useAsCorridor": "Utiliser comme levé de couloir"
+  "useAsCorridor": "Utiliser comme levé de couloir",
+  "ringSpacing": "Espacement des anneaux",
+  "pattern": {
+    "lanes": "Bandes",
+    "spiral": "Spirale",
+    "perimeter": "Périmètre",
+    "loops": "Boucles",
+    "spiralOut": "Commencer au centre et spiraler vers l'extérieur",
+    "help": {
+      "lanes": "Bandes droites en aller-retour sur la zone",
+      "spiral": "Anneaux du bord vers l'intérieur jusqu'à couvrir toute la zone",
+      "perimeter": "Quelques boucles le long du bord de la zone, par ex. autour d'un champ ou d'une limite de site"
+    }
+  },
+  "follow": {
+    "agl": "Hauteur au-dessus du sol",
+    "terrainFrame": "Terrain (données de terrain du véhicule)",
+    "option": "Suivre le terrain (données d'altitude, tout pilote automatique)",
+    "tolerance": "Tolérance de hauteur",
+    "step": "Lire le sol tous les",
+    "reading": "Lecture du sol le long de la route…",
+    "result": "Suit le sol avec {{added}} points de passage supplémentaires. Sol de {{low}} à {{high}} {{unit}} par rapport au point d'origine.",
+    "noHome": "Définissez d'abord le point d'origine : les hauteurs sont calculées par rapport au sol au point d'origine.",
+    "off": "Les données d'altitude sont désactivées. Activez-les dans le tiroir Carte pour suivre le terrain.",
+    "noData": "Pas de données d'altitude pour une partie de la route. Déplacez la zone, ou téléchargez l'altitude pour celle-ci en ligne."
+  },
+  "areas": {
+    "title": "Zones et zones d'exclusion",
+    "area": "Zone {{n}}",
+    "line": "Ligne de corridor",
+    "hole": "Zone d'exclusion {{n}}",
+    "points": "{{n}} pts",
+    "remove": "Supprimer",
+    "addArea": "Zone",
+    "addAreaHelp": "Ajouter une autre zone à relever dans la même mission",
+    "addHole": "Zone d'exclusion",
+    "addHoleHelp": "Ajouter une zone que le relevé ne doit pas survoler : les bandes s'arrêtent avant et les transits la contournent",
+    "fromFence": "Depuis la clôture ({{n}})",
+    "fromFenceHelp": "Ajouter les zones d'exclusion de la clôture comme zones d'exclusion",
+    "margin": "Garder à distance",
+    "blocked": "Un transit n'a aucun moyen de contourner les zones d'exclusion (il commence ou finit dans l'une, ou les zones le bloquent). Déplacez les zones ou la zone."
+  },
+  "split": {
+    "title": "Batteries",
+    "on": "Un vol par batterie",
+    "help": "Divise le relevé en vols qui tiennent chacun sur une batterie, depuis le point d'origine et retour. Effectuez-les un par un : insérez un vol, volez-le, changez la batterie, puis insérez le suivant.",
+    "minutes": "Durée de vol",
+    "reserve": "Réserve",
+    "fromBattery": "Utiliser {{min}} min de la batterie de ce véhicule",
+    "fromBatteryHelp": "Capacité d'après les paramètres de batterie et le courant appris en vol (ou saisi dans les statistiques de mission)",
+    "tooShort": "Une batterie ne peut pas atteindre la zone et revenir avec du temps pour relever. Augmentez la durée de vol ou réduisez la réserve.",
+    "flightN": "Vol {{n}} sur {{total}}",
+    "prev": "Vol précédent",
+    "next": "Vol suivant",
+    "passes": "Passages",
+    "howTo": "Chaque vol décolle du point d'origine et revient. Les points numérotés sur la carte indiquent où chacun commence.",
+    "oneFlight": "Tient en un seul vol.",
+    "flights": "Vols",
+    "insertN": "Insérer le vol {{n}}",
+    "updateN": "Mettre le vol {{n}} dans la mission",
+    "saveAll": "Enregistrer les {{n}} vols dans la bibliothèque",
+    "saveAllHelp": "Enregistre chaque vol comme sa propre mission dans la bibliothèque de missions",
+    "saveName": "Relevé {{date}}",
+    "saved": "{{n}} vols enregistrés dans la bibliothèque de missions"
+  }
 }

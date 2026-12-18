@@ -15,6 +15,7 @@ import {
   kindsFor,
   longestEdgeAngle,
   planSurvey,
+  sortiePlan,
   surveyItems,
   surveyVehicle,
   vehicleDefaults,
@@ -25,7 +26,8 @@ import {
   type SurveyShape,
   type SurveyVehicle,
 } from "./survey";
-import { homeItem } from "./homeItem";
+import { homeItem, vehicleHome } from "./homeItem";
+import { followTerrain, type Elevation, type FollowResult } from "./terrainFollow";
 
 export const useSurveyPrefs = definePrefs<SurveySettings & { planFor: string }>("survey", { ...SURVEY_DEFAULTS, planFor: "ap-copter" });
 
@@ -39,6 +41,10 @@ interface SurveyState {
   shape: SurveyShape | null;
   /** Rows this survey put into the mission (for Update). */
   block: Block | null;
+  /** The flight shown and inserted when the survey is split by battery (0-based). */
+  sortie: number;
+  /** A terrain-following insert is reading elevations. */
+  busy: boolean;
   /** The Plan map's centre and a size that fits its view, m (for new shapes). */
   view: (() => { center: LatLon; size: number }) | null;
   set: (p: Partial<Omit<SurveyState, "set">>) => void;
@@ -47,6 +53,8 @@ interface SurveyState {
 export const useSurvey = create<SurveyState>()((set) => ({
   shape: null,
   block: null,
+  sortie: 0,
+  busy: false,
   view: null,
   set: (p) => set(p),
 }));
@@ -67,7 +75,86 @@ export function startSurvey(kind: SurveyKind, pts?: LatLon[]) {
   const shape = defaultShape(kind, view.center, Math.max(40, Math.min(1500, view.size * 0.5)));
   if (pts && pts.length >= (kind === "grid" ? 3 : 2)) shape.pts = pts;
   if (kind === "grid") useSurveyPrefs.getState().set({ angle: longestEdgeAngle(shape.pts) });
-  st.set({ shape, block: null });
+  st.set({ shape, block: null, sortie: 0 });
+}
+
+// ------------------------------------------------------------------ rings (areas and no-fly zones)
+
+/** A polygon of the survey: 0 the first area, 1.. more areas, -1.. no-fly zones (-1 is the first). */
+export type RingRef = number;
+
+export interface Ring {
+  ref: RingRef;
+  pts: LatLon[];
+  hole: boolean;
+}
+
+/** Every editable polygon of a grid survey (areas, then no-fly zones); a corridor has only its zones. */
+export function ringsOf(sh: SurveyShape): Ring[] {
+  const out: Ring[] = [];
+  if (sh.kind === "grid") {
+    out.push({ ref: 0, pts: sh.pts, hole: false });
+    (sh.areas ?? []).forEach((pts, i) => out.push({ ref: i + 1, pts, hole: false }));
+  }
+  if (sh.kind !== "structure") (sh.holes ?? []).forEach((pts, i) => out.push({ ref: -1 - i, pts, hole: true }));
+  return out;
+}
+
+export function ringPts(sh: SurveyShape, ref: RingRef): LatLon[] {
+  if (ref === 0) return sh.pts;
+  if (ref > 0) return sh.areas?.[ref - 1] ?? [];
+  return sh.holes?.[-1 - ref] ?? [];
+}
+
+export function withRing(sh: SurveyShape, ref: RingRef, pts: LatLon[]): SurveyShape {
+  if (ref === 0) return { ...sh, pts };
+  if (ref > 0) return { ...sh, areas: (sh.areas ?? []).map((a, i) => (i === ref - 1 ? pts : a)) };
+  return { ...sh, holes: (sh.holes ?? []).map((a, i) => (i === -1 - ref ? pts : a)) };
+}
+
+/** Fewest corners a ring may have: a corridor line 2, every polygon 3. */
+export function minPoints(sh: SurveyShape, ref: RingRef): number {
+  return ref === 0 && sh.kind === "corridor" ? 2 : 3;
+}
+
+/** Add an area or a no-fly zone: a square in the middle of the view (or beside the survey). */
+export function addRing(hole: boolean, pts?: LatLon[]) {
+  const st = useSurvey.getState();
+  const sh = st.shape;
+  if (!sh || sh.kind === "structure") return;
+  let poly = pts;
+  if (!poly) {
+    const view = st.view?.() ?? { center: centreOf(sh), size: 300 };
+    const size = Math.max(20, Math.min(600, view.size * (hole ? 0.12 : 0.3)));
+    if (hole) poly = defaultShape("grid", centreOf(sh), size).pts;
+    else {
+      // A new area goes just east of the ones there are, the same height as their bounding box.
+      const all = [sh.pts, ...(sh.areas ?? [])].flat();
+      const north = Math.max(...all.map((p) => p.lat));
+      const south = Math.min(...all.map((p) => p.lat));
+      const east = Math.max(...all.map((p) => p.lon));
+      const k = Math.cos((((north + south) / 2) * Math.PI) / 180);
+      const dLon = (m: number) => (m / (6371000 * k)) * (180 / Math.PI);
+      const w = dLon(size);
+      const gap = dLon(size * 0.25);
+      poly = [
+        { lat: north, lon: east + gap },
+        { lat: north, lon: east + gap + w },
+        { lat: south, lon: east + gap + w },
+        { lat: south, lon: east + gap },
+      ];
+    }
+  }
+  if (hole) st.set({ shape: { ...sh, holes: [...(sh.holes ?? []), poly] } });
+  else if (sh.kind === "grid") st.set({ shape: { ...sh, areas: [...(sh.areas ?? []), poly] } });
+}
+
+export function removeRing(ref: RingRef) {
+  const st = useSurvey.getState();
+  const sh = st.shape;
+  if (!sh || ref === 0) return;
+  if (ref > 0) st.set({ shape: { ...sh, areas: (sh.areas ?? []).filter((_, i) => i !== ref - 1) } });
+  else st.set({ shape: { ...sh, holes: (sh.holes ?? []).filter((_, i) => i !== -1 - ref) } });
 }
 
 /** Switch the shape's kind, keeping its place on the map. */
@@ -78,7 +165,10 @@ export function changeKind(kind: SurveyKind) {
   const c = kind === "structure" ? centreOf(st.shape) : view.center;
   const next = defaultShape(kind, c, Math.max(40, Math.min(1500, view.size * 0.5)));
   if (st.shape.kind !== "structure" && kind !== "structure" && st.shape.pts.length >= (kind === "grid" ? 3 : 2)) next.pts = st.shape.pts;
-  st.set({ shape: next });
+  // No-fly zones stay with grids and corridors; extra areas only make sense on a grid.
+  if (kind !== "structure" && st.shape.holes?.length) next.holes = st.shape.holes;
+  if (kind === "grid" && st.shape.areas?.length) next.areas = st.shape.areas;
+  st.set({ shape: next, sortie: 0 });
 }
 
 /** Apply the per-vehicle defaults (speed, turnaround) when the vehicle changes. */
@@ -89,7 +179,23 @@ export function applyVehicleDefaults(v: SurveyVehicle) {
 }
 
 export function cancelSurvey() {
-  useSurvey.getState().set({ shape: null, block: null });
+  useSurvey.getState().set({ shape: null, block: null, sortie: 0 });
+}
+
+/** Where every flight of the survey starts and ends: the plan's home row, else the vehicle's home, else where the vehicle is before it. */
+export function homeOf(mission: MissionItem[], from: LatLon | null): LatLon | null {
+  const h = mission[0];
+  if (h && (h.x !== 0 || h.y !== 0)) return { lat: h.x, lon: h.y };
+  const v = vehicleHome();
+  if (v) return { lat: v.lat, lon: v.lon };
+  return from;
+}
+
+/** The plan the card and maps show: from where the vehicle is before the survey, with home for a split. */
+export function previewPlan(mission: MissionItem[], shape: SurveyShape, s: SurveySettings, block: Block | null, sel: number[]): { plan: SurveyPlan; from: LatLon | null } {
+  const at = insertion(mission, block, sel).at;
+  const from = startPoint(mission, at);
+  return { plan: planSurvey(shape, s, from, homeOf(mission, from)), from };
 }
 
 // Fence and rally editing take over the map: put the survey away.
@@ -130,12 +236,18 @@ export function placeSurvey(
   v: SurveyVehicle,
   block: Block | null,
   sel: number[],
-): { mission: MissionItem[]; block: Block; plan: SurveyPlan } {
+  sortie = 0,
+): { mission: MissionItem[]; block: Block; plan: SurveyPlan; from: LatLon | null; home: LatLon | null } {
   const base = mission.length ? mission : [homeItem()];
   const { at, remove } = insertion(base, block, sel);
   const rest = [...base.slice(0, at), ...base.slice(at + remove)];
-  const from = startPoint(rest, at);
-  const plan = planSurvey(shape, s, from);
+  const from0 = startPoint(rest, at);
+  const home = homeOf(rest, from0);
+  const whole = planSurvey(shape, s, from0, home);
+  // A later flight of a split survey starts from home, after the battery swap.
+  const k = whole.sorties ? Math.min(sortie, whole.sorties.length - 1) : 0;
+  const plan = sortiePlan(whole, k);
+  const from = k > 0 ? home : from0;
   const before = rest.slice(0, at);
   const after = rest.slice(at);
   const takeoff = s.takeoffReturn && !rest.some((it) => TAKEOFFS.has(it.command));
@@ -147,24 +259,69 @@ export function placeSurvey(
     const row = items[tk];
     items = items.filter((_, i) => i !== tk);
     const next = renumber([before[0], row, ...before.slice(1), ...items, ...after]);
-    return { mission: next, block: { start: at + 1, rows: JSON.stringify(next.slice(at + 1, at + 1 + items.length).map(strip)) }, plan };
+    return { mission: next, block: { start: at + 1, rows: JSON.stringify(next.slice(at + 1, at + 1 + items.length).map(strip)) }, plan: whole, from, home };
   }
   const next = renumber([...before, ...items, ...after]);
-  return { mission: next, block: { start: at, rows: JSON.stringify(next.slice(at, at + items.length).map(strip)) }, plan };
+  return { mission: next, block: { start: at, rows: JSON.stringify(next.slice(at, at + items.length).map(strip)) }, plan: whole, from, home };
 }
 
-/** Insert (or update) the survey in the store's mission. */
-export function commitSurvey(sel: number[]): { ok: boolean; count: number } {
+/** The placed survey with terrain following applied to its rows (when the settings ask for it). */
+export async function followPlaced(
+  r: ReturnType<typeof placeSurvey>,
+  s: SurveySettings,
+  elev: Elevation,
+): Promise<{ mission: MissionItem[]; block: Block; follow: FollowResult | null }> {
+  if (!s.terrainFollow) return { mission: r.mission, block: r.block, follow: null };
+  const count = (JSON.parse(r.block.rows) as unknown[]).length;
+  const f = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.home, elev, { tolerance: s.followTolerance, step: s.followStep });
+  return { mission: f.items, block: surveyBlock(f.items, r.block.start, f.count), follow: f };
+}
+
+/**
+ * Insert (or update) the survey in the store's mission: the flight picked in
+ * the card when it is split. With terrain following the ground is read
+ * first; the mission only changes once every height is known.
+ */
+export async function commitSurvey(sel: number[], elev: Elevation): Promise<{ ok: boolean; count: number; follow?: FollowResult | null; error?: unknown }> {
   const st = useSurvey.getState();
   const { v } = currentVehicle();
-  if (!st.shape || !v) return { ok: false, count: 0 };
+  if (!st.shape || !v || st.busy) return { ok: false, count: 0 };
   const app = useApp.getState();
   const prefs = useSurveyPrefs.getState();
-  const r = placeSurvey(app.mission, st.shape, prefs, v, st.block, sel);
-  const count = (JSON.parse(r.block.rows) as unknown[]).length;
-  app.set({ mission: r.mission, missionDirty: true, selectedWp: null });
-  st.set({ block: r.block });
-  return { ok: true, count };
+  const shape = st.shape;
+  const r = placeSurvey(app.mission, shape, prefs, v, st.block, sel, st.sortie);
+  st.set({ busy: true });
+  try {
+    const f = await followPlaced(r, prefs, elev);
+    // Something else changed the mission or the survey while the ground was read: don't write over it.
+    if (useApp.getState().mission !== app.mission || useSurvey.getState().shape !== shape) return { ok: false, count: 0 };
+    const count = (JSON.parse(f.block.rows) as unknown[]).length;
+    useApp.getState().set({ mission: f.mission, missionDirty: true, selectedWp: null });
+    st.set({ block: f.block });
+    return { ok: true, count, follow: f.follow };
+  } catch (error) {
+    return { ok: false, count: 0, error };
+  } finally {
+    useSurvey.getState().set({ busy: false });
+  }
+}
+
+/** Every flight of the survey as its own whole mission (home, takeoff, survey, return), for saving. */
+export async function sortieMissions(elev: Elevation): Promise<MissionItem[][]> {
+  const st = useSurvey.getState();
+  const { v } = currentVehicle();
+  if (!st.shape || !v) return [];
+  const prefs = useSurveyPrefs.getState();
+  const app = useApp.getState();
+  const homeRow = app.mission[0] ?? homeItem();
+  const first = placeSurvey([homeRow], st.shape, prefs, v, null, [], 0);
+  const n = first.plan.sorties?.length ?? 1;
+  const out: MissionItem[][] = [];
+  for (let k = 0; k < n; k++) {
+    const r = k === 0 ? first : placeSurvey([homeRow], st.shape, prefs, v, null, [], k);
+    out.push((await followPlaced(r, prefs, elev)).mission);
+  }
+  return out;
 }
 
 /** The Update block for `count` survey rows starting at `start` (rows placed by other code, e.g. the assistant). */
@@ -195,3 +352,49 @@ function posOrHome(): LatLon {
   return { lat: 59.9118, lon: 10.7509 };
 }
 
+
+/** What the maps draw for the survey's flight: each flight's path (the picked one first-class), the way in, and where each flight starts. */
+export interface SurveyLines {
+  paths: { pts: LatLon[]; current: boolean }[];
+  approach: LatLon[];
+  /** Where each flight of a split survey starts surveying (swap and resume points), numbered from 1. */
+  starts: { at: LatLon; n: number; current: boolean }[];
+}
+
+function passLine(passes: SurveyPlan["passes"]): LatLon[] {
+  const out: LatLon[] = [];
+  passes.forEach((p, i) => {
+    if (i > 0) out.push(...(p.via ?? []));
+    if (p.leadIn) out.push(p.leadIn);
+    out.push(...p.pts);
+    if (p.leadOut) out.push(p.leadOut);
+  });
+  return out;
+}
+
+export function surveyLines(plan: SurveyPlan, from: LatLon | null, home: LatLon | null, sortie: number): SurveyLines {
+  const so = plan.sorties;
+  if (!so) {
+    const first = plan.passes[0];
+    const path = passLine(plan.passes);
+    return { paths: [{ pts: path, current: true }], approach: from && first ? [from, ...(first.via ?? []), path[0]] : [], starts: [] };
+  }
+  const k = Math.min(sortie, so.length - 1);
+  const start = k > 0 ? home : from;
+  const first = so[k].passes[0];
+  const cur = passLine(so[k].passes);
+  return {
+    paths: so.map((x, i) => ({ pts: i === k ? cur : passLine(x.passes), current: i === k })),
+    approach: start && first ? [start, ...(first.via ?? []), cur[0]] : [],
+    starts: so.map((x, i) => ({ at: x.start, n: i + 1, current: i === k })),
+  };
+}
+
+/** Lines for the survey being edited, as the maps show it. */
+export function currentLines(): { shape: SurveyShape; lines: SurveyLines } | null {
+  const st = useSurvey.getState();
+  if (!st.shape) return null;
+  const mission = useApp.getState().mission;
+  const { plan, from } = previewPlan(mission, st.shape, useSurveyPrefs.getState(), st.block, []);
+  return { shape: st.shape, lines: surveyLines(plan, from, homeOf(mission, from), st.sortie) };
+}

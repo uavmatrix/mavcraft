@@ -78,7 +78,8 @@
     "layerSpacing": "Separación de capas",
     "trigger": "Foto cada",
     "gsd": "GSD",
-    "footprint": "Huella"
+    "footprint": "Huella",
+    "passes": "Pasadas"
   },
   "empty": "El área es demasiado pequeña para una pasada. Hazla más grande o reduce la separación.",
   "insert": "Insertar en la misión",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Arrastra las esquinas naranjas para dar forma al área. Arrastra o haz clic en un punto pequeño para añadir una esquina; haz clic derecho en una esquina para quitarla.",
     "corridor": "Arrastra los puntos para seguir el corredor. Arrastra o haz clic en un punto pequeño para añadir un punto; haz clic derecho en un punto para quitarlo.",
-    "structure": "Arrastra el cuadrado al centro de la estructura y el punto azul a su borde. Los anillos vuelan alrededor a la distancia que definas."
+    "structure": "Arrastra el cuadrado al centro de la estructura y el punto azul a su borde. Los anillos vuelan alrededor a la distancia que definas.",
+    "gridAreas": "Arrastre las esquinas naranjas para dar forma al área, y las rojas para dar forma a una zona de vuelo prohibido. Arrastre o haga clic en un punto pequeño para añadir una esquina; clic derecho en una esquina para quitarla."
   },
   "map": {
     "vertex": "Arrastra para mover, clic derecho para quitar",
     "add": "Arrastra o haz clic para añadir un punto",
     "center": "Centro de la estructura",
-    "radius": "Borde de la estructura"
+    "radius": "Borde de la estructura",
+    "holeVertex": "Esquina de zona de vuelo prohibido: arrastrar para mover, clic derecho para quitar",
+    "flightStart": "El vuelo {{n}} empieza aquí"
   },
   "useAsArea": "Usar como área de levantamiento",
-  "useAsCorridor": "Usar como levantamiento de corredor"
+  "useAsCorridor": "Usar como levantamiento de corredor",
+  "ringSpacing": "Separación de anillos",
+  "pattern": {
+    "lanes": "Pasadas",
+    "spiral": "Espiral",
+    "perimeter": "Perímetro",
+    "loops": "Bucles",
+    "spiralOut": "Empezar en el centro y expandirse en espiral",
+    "help": {
+      "lanes": "Pasadas rectas de ida y vuelta sobre el área",
+      "spiral": "Anillos desde el borde hacia dentro hasta cubrir toda el área",
+      "perimeter": "Varios bucles a lo largo del borde del área, p. ej. alrededor de un campo o del límite de una parcela"
+    }
+  },
+  "follow": {
+    "agl": "Altura sobre el suelo",
+    "terrainFrame": "Terreno (datos de terreno propios del vehículo)",
+    "option": "Seguir el terreno (datos de elevación, cualquier piloto automático)",
+    "tolerance": "Tolerancia de altura",
+    "step": "Leer el suelo cada",
+    "reading": "Leyendo el suelo a lo largo de la ruta…",
+    "result": "Sigue el terreno con {{added}} waypoints adicionales. Suelo de {{low}} a {{high}} {{unit}} respecto al origen.",
+    "noHome": "Defina primero el origen: las alturas se calculan respecto al suelo del origen.",
+    "off": "Los datos de elevación están desactivados. Actívelos en el panel de Mapa para seguir el terreno.",
+    "noData": "Faltan datos de elevación para parte de la ruta. Mueva el área o descargue la elevación para ella con conexión."
+  },
+  "areas": {
+    "title": "Áreas y zonas de vuelo prohibido",
+    "area": "Área {{n}}",
+    "line": "Línea de corredor",
+    "hole": "Zona de vuelo prohibido {{n}}",
+    "points": "{{n}} pts",
+    "remove": "Quitar",
+    "addArea": "Área",
+    "addAreaHelp": "Añadir otra área para cartografiar en la misma misión",
+    "addHole": "Zona de vuelo prohibido",
+    "addHoleHelp": "Añadir una zona sobre la que no se debe volar: las pasadas se detienen antes de ella y los tránsitos la rodean",
+    "fromFence": "Desde la valla ({{n}})",
+    "fromFenceHelp": "Añadir las zonas de exclusión de la valla como zonas de vuelo prohibido",
+    "margin": "Mantener distancia",
+    "blocked": "Un tránsito no tiene forma de rodear las zonas de vuelo prohibido (empieza o termina dentro de una, o las zonas lo cierran). Mueva las zonas o el área."
+  },
+  "split": {
+    "title": "Baterías",
+    "on": "Un vuelo por batería",
+    "help": "Divide el levantamiento en vuelos que caben cada uno en una batería, desde el origen y de vuelta. Vuele uno a uno: inserte un vuelo, vuélalo, cambie la batería y luego inserte el siguiente.",
+    "minutes": "Tiempo de vuelo",
+    "reserve": "Reserva",
+    "fromBattery": "Usar {{min}} min de la batería de este vehículo",
+    "fromBatteryHelp": "Tamaño del pack según los parámetros de la batería y la corriente aprendida en vuelo (o introducida en Estadísticas de la misión)",
+    "tooShort": "Una batería no puede llegar al área y volver con tiempo para cartografiar. Permita más tiempo de vuelo o menos reserva.",
+    "flightN": "Vuelo {{n}} de {{total}}",
+    "prev": "Vuelo anterior",
+    "next": "Vuelo siguiente",
+    "passes": "Pasadas",
+    "howTo": "Cada vuelo despega del origen y regresa a él. Los puntos numerados del mapa indican dónde empieza cada uno.",
+    "oneFlight": "Cabe en un solo vuelo.",
+    "flights": "Vuelos",
+    "insertN": "Insertar vuelo {{n}}",
+    "updateN": "Poner el vuelo {{n}} en la misión",
+    "saveAll": "Guardar los {{n}} vuelos en la biblioteca",
+    "saveAllHelp": "Guarda cada vuelo como su propia misión en la biblioteca de misiones",
+    "saveName": "Levantamiento {{date}}",
+    "saved": "{{n}} vuelos guardados en la biblioteca de misiones"
+  }
 }

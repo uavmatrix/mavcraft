@@ -622,6 +622,10 @@ input, select, textarea { user-select: text; }
 .mvx-survey-center { background: #0a0a0a; border: 2px solid #f97316; border-radius: 3px; }
 .mvx-survey-radius { background: #22d3ee; border: 2px solid #0a0a0a; }
 .mvx-survey-h:hover { transform: scale(1.25); }
+.mvx-survey-vertex.mvx-survey-hole { background: #ef4444; box-shadow: 0 0 0 1px #ef4444; }
+.mvx-survey-mid.mvx-survey-hole { border-color: #ef4444; }
+.mvx-survey-flight { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 10px/1 Inter, sans-serif; color: #0a0a0a; background: #64748b; border: 1.5px solid #0a0a0a; cursor: pointer; }
+.mvx-survey-flight.is-current { background: #22d3ee; }
 /* Landing pattern handles and labels on the Plan map */
 .mvx-landing-land { background: #22d3ee; border: 2px solid #0a0a0a; border-radius: 3px; transform: rotate(45deg); }
 .mvx-landing-loiter { background: #0a0a0a; border: 2.5px solid #f97316; }

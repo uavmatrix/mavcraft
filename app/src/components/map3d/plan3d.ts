@@ -12,8 +12,8 @@ import { landingInsertion, useLanding } from "../../lib/landingState";
 import { deliveryInsertion, useDelivery } from "../../lib/deliveryState";
 import { isNavWithPosition } from "../../lib/mission";
 import { destination } from "../../lib/mapTools";
-import { planSurvey, type LatLon } from "../../lib/survey";
-import { insertion, startPoint, useSurvey, useSurveyPrefs } from "../../lib/surveyState";
+import type { LatLon } from "../../lib/survey";
+import { currentLines, minPoints, ringPts, ringsOf, useSurvey, useSurveyPrefs, withRing } from "../../lib/surveyState";
 import { useFleetMission, useSyncPrefs } from "../../lib/fleetMission";
 import { fmtDist } from "../../lib/fleetPlan";
 import { isRoutePoint } from "../../lib/missionSync";
@@ -26,6 +26,8 @@ import type { GroundPick, Scene3D } from "./scene";
 type LL = [number, number];
 const AREA = "#f97316";
 const PATH = "#22d3ee";
+const HOLE = "#ef4444";
+const OTHER = "#64748b";
 const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 const HANDLE = (color: string, fill: string, size = 14) =>
   svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 14 14"><rect x="1.5" y="1.5" width="11" height="11" rx="2" fill="${fill}" stroke="${color}" stroke-width="2"/></svg>`);
@@ -62,26 +64,28 @@ export function plan3d(scene: Scene3D) {
         out.push({ k: "sv-h-center", icon: HANDLE(AREA, "#fff"), at: ll(sh.center), size: 14, handle: "sv-center" });
         out.push({ k: "sv-h-radius", icon: HANDLE(AREA, "#fff"), at: destination(sh.center.lat, sh.center.lon, Math.max(1, sh.radius), 90), size: 14, handle: "sv-radius" });
       } else {
-        const closed = sh.kind === "grid";
-        const pts = sh.pts.map(ll);
-        if (pts.length > 1) out.push({ k: "sv-area", line: closed ? [...pts, pts[0]] : pts, color: AREA, width: 2, dash: closed ? undefined : 10 });
-        if (closed && pts.length > 2) out.push({ k: "sv-fill", poly: pts, color: AREA, alpha: 0.08 });
-        sh.pts.forEach((p, i) => out.push({ k: `sv-v-${i}`, icon: HANDLE(AREA, "#fff"), at: ll(p), size: 14, handle: `sv-v-${i}` }));
-        const n = closed ? sh.pts.length : sh.pts.length - 1;
-        for (let i = 0; i < n; i++) out.push({ k: `sv-m-${i}`, icon: HANDLE(AREA, "rgba(255,255,255,.55)", 10), at: ll(mid(sh.pts[i], sh.pts[(i + 1) % sh.pts.length])), size: 10, handle: `sv-m-${i}` });
+        // Every area and no-fly zone, each with its corners and midpoints (ring ref + 1000 in the handle key).
+        for (const ring of ringsOf(sh)) {
+          const r = ring.ref + 1000;
+          const color = ring.hole ? HOLE : AREA;
+          const closed = !(ring.ref === 0 && sh.kind === "corridor");
+          const pts = ring.pts.map(ll);
+          if (pts.length > 1) out.push({ k: `sv-area-${r}`, line: closed ? [...pts, pts[0]] : pts, color, width: 2, dash: closed && !ring.hole ? undefined : 10 });
+          if (closed && pts.length > 2) out.push({ k: `sv-fill-${r}`, poly: pts, color, alpha: ring.hole ? 0.18 : 0.08 });
+          ring.pts.forEach((p, i) => out.push({ k: `sv-v-${i}-${r}`, icon: HANDLE(color, "#fff"), at: ll(p), size: 14, handle: `sv-v-${i}-${r}` }));
+          const n = closed ? ring.pts.length : ring.pts.length - 1;
+          for (let i = 0; i < n; i++) out.push({ k: `sv-m-${i}-${r}`, icon: HANDLE(color, "rgba(255,255,255,.55)", 10), at: ll(mid(ring.pts[i], ring.pts[(i + 1) % ring.pts.length])), size: 10, handle: `sv-m-${i}-${r}` });
+        }
       }
-      const st = useSurvey.getState();
-      const at = insertion(app.mission, st.block, []).at;
-      const from = startPoint(app.mission, at);
-      const plan = planSurvey(sh, useSurveyPrefs.getState(), from);
-      const path: LL[] = [];
-      for (const p of plan.passes) {
-        if (p.leadIn) path.push(ll(p.leadIn));
-        for (const q of p.pts) path.push(ll(q));
-        if (p.leadOut) path.push(ll(p.leadOut));
+      const cur = currentLines();
+      if (cur) {
+        const { lines } = cur;
+        lines.paths.forEach((p, i) => {
+          if (p.pts.length > 1) out.push({ k: `sv-path-${i}`, line: p.pts.map(ll), color: p.current ? PATH : OTHER, width: p.current ? 1.6 : 1.3, alpha: p.current ? 0.95 : 0.8 });
+        });
+        if (lines.approach.length > 1) out.push({ k: "sv-approach", line: lines.approach.map(ll), color: PATH, width: 1.2, dash: 8, alpha: 0.6 });
+        for (const f of lines.starts) out.push({ k: `sv-f-${f.n}`, icon: DOT(f.current ? PATH : OTHER), at: ll(f.at), size: 14, handle: `sv-f-${f.n}`, label: i18n.t("survey.map.flightStart", { n: f.n }) });
       }
-      if (path.length > 1) out.push({ k: "sv-path", line: path, color: PATH, width: 1.6, alpha: 0.95 });
-      if (from && path.length) out.push({ k: "sv-approach", line: [ll(from), path[0]], color: PATH, width: 1.2, dash: 8, alpha: 0.6 });
     }
     // Landing pattern.
     const lp = useLanding.getState().pattern;
@@ -180,23 +184,30 @@ export function plan3d(scene: Scene3D) {
       const s = useSurvey.getState();
       const sh = s.shape;
       if (!sh) return;
+      if (what === "f") {
+        if (ev === "click" || ev === "start") s.set({ sortie: i - 1 });
+        return;
+      }
+      const ref = Number(key.split("-")[3] ?? 1000) - 1000;
+      const pts = ringPts(sh, ref);
+      const put = (next: typeof pts) => s.set({ shape: withRing(sh, ref, next) });
       if (what === "center" && p) s.set({ shape: { ...sh, center: p } });
       else if (what === "radius" && p) s.set({ shape: { ...sh, radius: Math.max(1, Math.round(distM(sh.center, p))) } });
       else if (what === "v") {
-        if (ev === "move" && p) s.set({ shape: { ...sh, pts: sh.pts.map((q, j) => (j === i ? p : q)) } });
+        if (ev === "move" && p) put(pts.map((q, j) => (j === i ? p : q)));
         // Right-click removes a point while enough remain.
-        if (ev === "menu" && sh.pts.length > (sh.kind === "grid" ? 3 : 2)) s.set({ shape: { ...sh, pts: sh.pts.filter((_, j) => j !== i) } });
+        if (ev === "menu" && pts.length > minPoints(sh, ref)) put(pts.filter((_, j) => j !== i));
       } else if (what === "m") {
-        const a = sh.pts[i];
-        const b = sh.pts[(i + 1) % sh.pts.length];
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
         if (ev === "start") midAt = null;
-        if (ev === "click" && a && b) s.set({ shape: { ...sh, pts: [...sh.pts.slice(0, i + 1), mid(a, b), ...sh.pts.slice(i + 1)] } });
+        if (ev === "click" && a && b) put([...pts.slice(0, i + 1), mid(a, b), ...pts.slice(i + 1)]);
         if (ev === "move" && p) {
           // The first move inserts the point; later moves move it.
           if (midAt === null) {
             midAt = i + 1;
-            s.set({ shape: { ...sh, pts: [...sh.pts.slice(0, i + 1), p, ...sh.pts.slice(i + 1)] } });
-          } else s.set({ shape: { ...sh, pts: sh.pts.map((q, j) => (j === midAt ? p : q)) } });
+            put([...pts.slice(0, i + 1), p, ...pts.slice(i + 1)]);
+          } else put(pts.map((q, j) => (j === midAt ? p : q)));
         }
         if (ev === "end") midAt = null;
       }
@@ -273,7 +284,7 @@ export function plan3d(scene: Scene3D) {
   });
 
   const unsubs = [
-    useSurvey.subscribe((s, p) => (s.shape !== p.shape || s.block !== p.block) && schedule()),
+    useSurvey.subscribe((s, p) => (s.shape !== p.shape || s.block !== p.block || s.sortie !== p.sortie) && schedule()),
     useSurveyPrefs.subscribe(schedule),
     useLanding.subscribe((s, p) => (s.pattern !== p.pattern || s.block !== p.block) && schedule()),
     useDelivery.subscribe((s, p) => (s.delivery !== p.delivery || s.block !== p.block) && schedule()),

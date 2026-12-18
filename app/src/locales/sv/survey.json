@@ -78,7 +78,8 @@
     "layerSpacing": "Våningsavstånd",
     "trigger": "Foto var",
     "gsd": "GSD",
-    "footprint": "Fotavtryck"
+    "footprint": "Fotavtryck",
+    "passes": "Överflygningar"
   },
   "empty": "Området är för litet för en bana. Gör det större eller minska avståndet.",
   "insert": "Infoga i uppdrag",
@@ -89,14 +90,81 @@
   "mapHelp": {
     "grid": "Dra de orangea hörnen för att forma området. Dra eller klicka på en liten prick för att lägga till ett hörn, högerklicka på ett hörn för att ta bort det.",
     "corridor": "Dra punkterna för att följa korridoren. Dra eller klicka på en liten prick för att lägga till en punkt, högerklicka på en punkt för att ta bort den.",
-    "structure": "Dra kvadraten till objektets mitt och den blå pricken till kanten. Ringarna flyger runt det på det avstånd du angett."
+    "structure": "Dra kvadraten till objektets mitt och den blå pricken till kanten. Ringarna flyger runt det på det avstånd du angett.",
+    "gridAreas": "Dra de orange hörnen för att forma området och de röda för att forma en flygförbudszon. Dra eller klicka på en liten punkt för att lägga till ett hörn, högerklicka på ett hörn för att ta bort det."
   },
   "map": {
     "vertex": "Dra för att flytta, högerklicka för att ta bort",
     "add": "Dra eller klicka för att lägga till en punkt",
     "center": "Objektets mitt",
-    "radius": "Objektets kant"
+    "radius": "Objektets kant",
+    "holeVertex": "Hörn i flygförbudszon: dra för att flytta, högerklicka för att ta bort",
+    "flightStart": "Flygning {{n}} startar här"
   },
   "useAsArea": "Använd som karteringsområde",
-  "useAsCorridor": "Använd som korridorkartering"
+  "useAsCorridor": "Använd som korridorkartering",
+  "ringSpacing": "Ringavstånd",
+  "pattern": {
+    "lanes": "Banor",
+    "spiral": "Spiral",
+    "perimeter": "Omkrets",
+    "loops": "Slingor",
+    "spiralOut": "Börja i mitten och spiralera utåt",
+    "help": {
+      "lanes": "Raka banor fram och tillbaka över området",
+      "spiral": "Ringar från kanten inåt tills hela området är täckt",
+      "perimeter": "Några slingor längs områdets kant, t.ex. runt en åker eller en platsgräns"
+    }
+  },
+  "follow": {
+    "agl": "Höjd över mark",
+    "terrainFrame": "Terräng (fordonets egna terrängdata)",
+    "option": "Följ terräng (höjddata, valfri autopilot)",
+    "tolerance": "Höjdtolerans",
+    "step": "Läs marken var",
+    "reading": "Läser marken längs rutten…",
+    "result": "Följer marken med {{added}} extra vägpunkter. Mark från {{low}} till {{high}} {{unit}} mot hem.",
+    "noHome": "Ange hem först: höjder beräknas mot marken vid hem.",
+    "off": "Höjddata är av. Slå på det i Karta-lådan för att följa terrängen.",
+    "noData": "Ingen höjddata för en del av rutten. Flytta området eller ladda ner höjddata för det när du är online."
+  },
+  "areas": {
+    "title": "Områden och flygförbudszoner",
+    "area": "Område {{n}}",
+    "line": "Korridorlinje",
+    "hole": "Flygförbudszon {{n}}",
+    "points": "{{n}} pkt",
+    "remove": "Ta bort",
+    "addArea": "Område",
+    "addAreaHelp": "Lägg till ett annat område att inspektera i samma uppdrag",
+    "addHole": "Flygförbudszon",
+    "addHoleHelp": "Lägg till en zon som inspektionen inte får flyga över: banor stannar före den och transiter går runt den",
+    "fromFence": "Från staket ({{n}})",
+    "fromFenceHelp": "Lägg till stängslets uteslutningszoner som flygförbudszoner",
+    "margin": "Håll avstånd",
+    "blocked": "En transit har ingen väg runt flygförbudszonerna (den startar eller slutar inuti en, eller zonerna stänger in den). Flytta zonerna eller området."
+  },
+  "split": {
+    "title": "Batterier",
+    "on": "En flygning per batteri",
+    "help": "Delar upp inspektionen i flygningar som var och en ryms på ett batteri, från hem och tillbaka. Flyg dem en i taget: lägg in en flygning, flyg den, byt batteri och lägg sedan in nästa.",
+    "minutes": "Flygtid",
+    "reserve": "Reserv",
+    "fromBattery": "Använd {{min}} min från fordonets batteri",
+    "fromBatteryHelp": "Batteristorlek från batteriparametrarna och strömmen som lärts in under flygning (eller angetts i Uppdragsstatistik)",
+    "tooShort": "Ett batteri räcker inte för att nå området och återvända med tid för inspektion. Tillåt mer flygtid eller mindre reserv.",
+    "flightN": "Flygning {{n}} av {{total}}",
+    "prev": "Föregående flygning",
+    "next": "Nästa flygning",
+    "passes": "Överflygningar",
+    "howTo": "Varje flygning startar från hem och återvänder dit. De numrerade punkterna på kartan visar var var och en startar.",
+    "oneFlight": "Ryms i en flygning.",
+    "flights": "Flygningar",
+    "insertN": "Lägg in flygning {{n}}",
+    "updateN": "Lägg flygning {{n}} i uppdraget",
+    "saveAll": "Spara alla {{n}} flygningar i biblioteket",
+    "saveAllHelp": "Sparar varje flygning som ett eget uppdrag i uppdragsbiblioteket",
+    "saveName": "Inspektion {{date}}",
+    "saved": "{{n}} flygningar sparades i uppdragsbiblioteket"
+  }
 }

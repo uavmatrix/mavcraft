@@ -1,0 +1,294 @@
+import { describe, expect, it } from "vitest";
+import type { MissionItem } from "./core";
+import { PLAN_VEHICLES, SURVEY_DEFAULTS, frameAt, planSurvey, sortiePlan, surveyItems, type LatLon, type Pass, type SurveySettings, type SurveyShape } from "./survey";
+import { blockedIntervals, clipPolyline, insetPolygon, laneCells, routeAround, signedArea, type XY } from "./surveyGeo";
+import { followTerrain, simplify, FollowError } from "./terrainFollow";
+import { placeSurvey, surveyLines } from "./surveyState";
+
+const HOME: LatLon = { lat: -35.363261, lon: 149.16523 };
+const f = frameAt(HOME);
+const rect = (w: number, h: number, dx = 0, dy = 0): LatLon[] =>
+  [
+    { x: dx, y: dy },
+    { x: dx + w, y: dy },
+    { x: dx + w, y: dy + h },
+    { x: dx, y: dy + h },
+  ].map(f.from);
+const S = (p: Partial<SurveySettings> = {}): SurveySettings => ({ ...SURVEY_DEFAULTS, useCamera: false, laneSpacing: 20, triggerDist: 10, takeoffReturn: false, ...p });
+const copter = PLAN_VEHICLES.find((p) => p.id === "ap-copter")!.v;
+const px4 = PLAN_VEHICLES.find((p) => p.id === "px4-copter")!.v;
+
+/** Every straight piece the vehicle flies, in the survey's own frame (via, leads, passes). */
+function legs(passes: Pass[], from: LatLon | null): [XY, XY][] {
+  const out: [XY, XY][] = [];
+  let prev = from ? f.to(from) : null;
+  for (const p of passes) {
+    for (const q of [...(p.via ?? []), p.leadIn, ...p.pts, p.leadOut].filter((x): x is LatLon => !!x)) {
+      const c = f.to(q);
+      if (prev) out.push([prev, c]);
+      prev = c;
+    }
+  }
+  return out;
+}
+
+describe("no-fly zones", () => {
+  const hole = rect(60, 60, 70, 20);
+  const shape: SurveyShape = { kind: "grid", pts: rect(200, 100), center: HOME, radius: 5, holes: [hole] };
+
+  it("keeps lanes and transits the margin away from a zone in the middle", () => {
+    const from = f.from({ x: -50, y: -50 });
+    const plan = planSurvey(shape, S({ angle: 90, holeMargin: 10 }), from);
+    const z = [hole.map(f.to)];
+    for (const [a, b] of legs(plan.passes, from)) expect(blockedIntervals(a, b, z, 9.9)).toEqual([]);
+    expect(plan.stats.blocked).toBe(false);
+    // Lanes on both sides of the zone: the left part, the right part and the full lanes above and below.
+    expect(plan.passes.length).toBeGreaterThan(5);
+    // The area counts without the zone.
+    expect(plan.stats.area).toBeCloseTo(200 * 100 - 60 * 60, -2);
+  });
+
+  it("flies the parts beside a zone one after the other, not lane by lane across it", () => {
+    const plan = planSurvey(shape, S({ angle: 90, holeMargin: 5 }), HOME);
+    // A detour around the zone between every pair of pieces would be many; cell by cell needs few.
+    const detours = plan.passes.filter((p) => p.via?.length).length;
+    expect(detours).toBeLessThanOrEqual(3);
+  });
+
+  it("routes a transit around a zone and refuses one it can't leave", () => {
+    const z = [[{ x: -10, y: -10 }, { x: 10, y: -10 }, { x: 10, y: 10 }, { x: -10, y: 10 }]];
+    const path = routeAround({ x: -50, y: 0 }, { x: 50, y: 0 }, z, 5)!;
+    expect(path.length).toBeGreaterThan(0);
+    const all = [{ x: -50, y: 0 }, ...path, { x: 50, y: 0 }];
+    for (let i = 1; i < all.length; i++) expect(blockedIntervals(all[i - 1], all[i], z, 4.9)).toEqual([]);
+    // Boxed in by a ring of zones: no way out.
+    const box = [
+      [{ x: -40, y: -40 }, { x: 40, y: -40 }, { x: 40, y: -30 }, { x: -40, y: -30 }],
+      [{ x: -40, y: 30 }, { x: 40, y: 30 }, { x: 40, y: 40 }, { x: -40, y: 40 }],
+      [{ x: -40, y: -40 }, { x: -30, y: -40 }, { x: -30, y: 40 }, { x: -40, y: 40 }],
+      [{ x: 30, y: -40 }, { x: 40, y: -40 }, { x: 40, y: 40 }, { x: 30, y: 40 }],
+    ];
+    expect(routeAround({ x: 0, y: 0 }, { x: 100, y: 0 }, box, 5)).toBeNull();
+  });
+
+  it("cuts a corridor where it crosses a zone", () => {
+    const line = [{ x: 0, y: 0 }, { x: 300, y: 0 }].map(f.from);
+    const z = rect(40, 100, 130, -50);
+    const plan = planSurvey({ kind: "corridor", pts: line, center: HOME, radius: 5, holes: [z] }, S({ width: 20, holeMargin: 5 }), HOME);
+    expect(plan.passes.length).toBe(2);
+    for (const [a, b] of legs(plan.passes, HOME)) expect(blockedIntervals(a, b, [z.map(f.to)], 4.9)).toEqual([]);
+  });
+
+  it("clips a polyline into the clear pieces", () => {
+    const z = [[{ x: 40, y: -5 }, { x: 60, y: -5 }, { x: 60, y: 5 }, { x: 40, y: 5 }]];
+    const pieces = clipPolyline([{ x: 0, y: 0 }, { x: 100, y: 0 }], z, 0);
+    expect(pieces).toHaveLength(2);
+    expect(pieces[0][1].x).toBeCloseTo(40, 6);
+    expect(pieces[1][0].x).toBeCloseTo(60, 6);
+  });
+});
+
+describe("several areas", () => {
+  it("surveys every area, nearest first", () => {
+    const shape: SurveyShape = { kind: "grid", pts: rect(100, 60, 400, 0), center: HOME, radius: 5, areas: [rect(100, 60, 0, 0)] };
+    const plan = planSurvey(shape, S({ angle: 90 }), f.from({ x: -20, y: 0 }));
+    const xs = plan.passes.map((p) => f.to(p.pts[0]).x);
+    // The near area (x 0..100) comes first, then the far one.
+    expect(Math.max(...xs.slice(0, 3))).toBeLessThan(150);
+    expect(Math.max(...xs)).toBeGreaterThan(350);
+    expect(plan.stats.area).toBeCloseTo(12000, -2);
+  });
+
+  it("groups lane pieces into cells one to one", () => {
+    const L = (line: number, u0: number, u1: number) => ({ line, u0, u1 });
+    // A bay splits lines 1-2 into two pieces.
+    const cells = laneCells([[L(0, 0, 100)], [L(1, 0, 40), L(1, 60, 100)], [L(2, 0, 40), L(2, 60, 100)], [L(3, 0, 100)]]);
+    expect(cells.map((c) => c.length)).toEqual([1, 2, 2, 1]);
+  });
+});
+
+describe("spiral and perimeter", () => {
+  it("insets a rectangle and stops when nothing is left", () => {
+    const r = insetPolygon([{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 100 }, { x: 0, y: 100 }], 10)!;
+    expect(Math.abs(signedArea(r))).toBeCloseTo(180 * 80, 3);
+    expect(insetPolygon([{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 100 }, { x: 0, y: 100 }], 50)).toBeNull();
+  });
+
+  it("insets a concave L shape without crossing itself", () => {
+    const l = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 30 }, { x: 30, y: 30 }, { x: 30, y: 100 }, { x: 0, y: 100 }];
+    const r = insetPolygon(l, 10)!;
+    expect(r).toHaveLength(6);
+    expect(Math.abs(signedArea(r))).toBeGreaterThan(0);
+  });
+
+  it("spirals inwards ring by ring, a lane apart", () => {
+    const plan = planSurvey({ kind: "grid", pts: rect(200, 100), center: HOME, radius: 5 }, S({ pattern: "spiral" }), f.from({ x: -10, y: -10 }));
+    // Rings 10 and 30 m in; the middle that is left (less than a lane) gets one at 40 m.
+    expect(plan.passes).toHaveLength(3);
+    const minX = plan.passes.map((p) => Math.min(...p.pts.map((q) => f.to(q).x)));
+    expect(minX[0]).toBeCloseTo(10, 1);
+    expect(minX[1]).toBeCloseTo(30, 1);
+    expect(minX[2]).toBeCloseTo(40, 1);
+    // Each ring closes, and starts at the corner nearest the vehicle.
+    expect(plan.passes[0].pts[0]).toEqual(plan.passes[0].pts[plan.passes[0].pts.length - 1]);
+    const s0 = f.to(plan.passes[0].pts[0]);
+    expect(s0.x).toBeCloseTo(10, 1);
+    expect(s0.y).toBeCloseTo(10, 1);
+    // From the middle out: the same rings, reversed.
+    const out = planSurvey({ kind: "grid", pts: rect(200, 100), center: HOME, radius: 5 }, S({ pattern: "spiral", spiralOut: true }), HOME);
+    expect(Math.min(...out.passes[0].pts.map((q) => f.to(q).x))).toBeCloseTo(40, 1);
+  });
+
+  it("flies the set number of perimeter loops", () => {
+    const plan = planSurvey({ kind: "grid", pts: rect(400, 400), center: HOME, radius: 5 }, S({ pattern: "perimeter", loops: 2 }), HOME);
+    expect(plan.passes).toHaveLength(2);
+  });
+
+  it("keeps rings out of no-fly zones", () => {
+    const hole = rect(30, 30, -10, 40);
+    const plan = planSurvey({ kind: "grid", pts: rect(200, 100), center: HOME, radius: 5, holes: [hole] }, S({ pattern: "perimeter", loops: 1, holeMargin: 5 }), HOME);
+    expect(plan.passes.length).toBe(1);
+    for (const [a, b] of legs(plan.passes, HOME)) expect(blockedIntervals(a, b, [hole.map(f.to)], 4.9)).toEqual([]);
+  });
+});
+
+describe("one flight per battery", () => {
+  const shape: SurveyShape = { kind: "grid", pts: rect(600, 400, 50, 50), center: HOME, radius: 5 };
+  const s = S({ angle: 90, speed: 10, alt: 50, split: true, splitMinutes: 6, splitReserve: 20 });
+
+  it("splits into flights that each fit the battery, covering every lane", () => {
+    const whole = planSurvey(shape, { ...s, split: false }, HOME);
+    const plan = planSurvey(shape, s, HOME, HOME);
+    expect(plan.sorties!.length).toBeGreaterThan(1);
+    for (const so of plan.sorties!) expect(so.time).toBeLessThanOrEqual(6 * 60 * 0.8 + 1e-6);
+    // Same photographed length in total (a lane may be cut between two flights).
+    const len = (ps: Pass[]) => ps.reduce((a, p) => a + p.pts.reduce((d, q, i) => (i ? d + Math.hypot(f.to(q).x - f.to(p.pts[i - 1]).x, f.to(q).y - f.to(p.pts[i - 1]).y) : 0), 0), 0);
+    expect(len(plan.sorties!.flatMap((x) => x.passes))).toBeCloseTo(len(whole.passes), 0);
+    // Each flight picks up where the last one stopped.
+    for (let i = 1; i < plan.sorties!.length; i++) {
+      const prev = plan.sorties![i - 1];
+      const a = f.to(prev.end);
+      const b = f.to(plan.sorties![i].start);
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(25);
+    }
+  });
+
+  it("says when one battery can't even reach the area and back", () => {
+    const far: SurveyShape = { kind: "grid", pts: rect(100, 100, 5000, 0), center: HOME, radius: 5 };
+    expect(planSurvey(far, { ...s, splitMinutes: 2 }, HOME, HOME).splitTooShort).toBe(true);
+  });
+
+  it("writes each flight as a mission of its own, with takeoff and return", () => {
+    const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: HOME.lat, y: HOME.lon, z: 0 };
+    const a = placeSurvey([home], shape, { ...s, takeoffReturn: true }, copter, null, [], 0);
+    const b = placeSurvey([home], shape, { ...s, takeoffReturn: true }, copter, null, [], 1);
+    for (const r of [a, b]) {
+      expect(r.mission[1].command).toBe(22);
+      expect(r.mission[r.mission.length - 1].command).toBe(20);
+    }
+    // Flight 2 starts from home, not from where flight 1 left off.
+    expect(b.from).toEqual(HOME);
+    expect(JSON.stringify(a.mission)).not.toEqual(JSON.stringify(b.mission));
+    // Update replaces flight 1's rows with flight 2's in place.
+    const upd = placeSurvey(a.mission, shape, { ...s, takeoffReturn: true }, copter, a.block, [], 1);
+    expect(upd.mission.filter((i) => i.command === 22)).toHaveLength(1);
+    // The maps show every flight, the picked one current, with numbered starts.
+    const lines = surveyLines(b.plan, HOME, HOME, 1);
+    expect(lines.paths.filter((p) => p.current)).toHaveLength(1);
+    expect(lines.starts.map((x) => x.n)).toEqual(b.plan.sorties!.map((_, i) => i + 1));
+    expect(sortiePlan(b.plan, 1).passes).toBe(b.plan.sorties![1].passes);
+  });
+});
+
+describe("terrain following", () => {
+  // A ridge 40 m high running north-south, 200 m east of home.
+  const ridge = async (lat: number, lon: number) => {
+    const x = f.to({ lat, lon }).x;
+    return 100 + 40 * Math.exp(-(((x - 200) / 60) ** 2));
+  };
+  const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: HOME.lat, y: HOME.lon, z: 0 };
+  const shape: SurveyShape = { kind: "grid", pts: rect(400, 60, 0, 20), center: HOME, radius: 5 };
+  const s = S({ angle: 90, alt: 50, terrainFollow: true, followTolerance: 2, followStep: 5 });
+
+  it("keeps the height above the ground within the tolerance, on any autopilot", async () => {
+    for (const v of [copter, px4]) {
+      const r = placeSurvey([home], shape, s, v, null, []);
+      const count = (JSON.parse(r.block.rows) as unknown[]).length;
+      const out = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.home, ridge, { tolerance: 2, step: 5 });
+      expect(out.added).toBeGreaterThan(4);
+      expect(out.groundMax).toBeCloseTo(40, 0);
+      const wps = out.items.filter((i) => i.command === 16 && i.seq > 0);
+      expect(wps.every((i) => i.frame === 3)).toBe(true);
+      // Walk the flown line between the written waypoints: never more than the tolerance off 50 m above the ground.
+      for (let i = 1; i < wps.length; i++) {
+        const a = wps[i - 1];
+        const b = wps[i];
+        for (let k = 0; k <= 20; k++) {
+          const t = k / 20;
+          const lat = a.x + (b.x - a.x) * t;
+          const lon = a.y + (b.y - a.y) * t;
+          const flown = a.z + (b.z - a.z) * t;
+          const want = 50 + (await ridge(lat, lon)) - 100;
+          expect(Math.abs(flown - want)).toBeLessThan(2 + 0.6);
+        }
+      }
+    }
+  });
+
+  it("refuses without elevation data or a home", async () => {
+    const r = placeSurvey([home], shape, s, copter, null, []);
+    const count = (JSON.parse(r.block.rows) as unknown[]).length;
+    await expect(followTerrain(r.mission, { start: r.block.start, count }, r.from, r.home, async () => null, { tolerance: 2, step: 5 })).rejects.toBeInstanceOf(FollowError);
+    await expect(followTerrain(r.mission, { start: r.block.start, count }, r.from, null, ridge, { tolerance: 2, step: 5 })).rejects.toMatchObject({ reason: "noHome" });
+  });
+
+  it("keeps only the points a line can't skip", () => {
+    expect(simplify([0, 1, 2, 3, 4], [0, 0, 0, 0, 0], 1)).toEqual([0, 4]);
+    expect(simplify([0, 1, 2, 3, 4], [0, 0, 5, 0, 0], 1)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("writes relative altitudes even when the terrain frame is picked", () => {
+    const plan = planSurvey(shape, { ...s, frame: 10 }, HOME);
+    const items = surveyItems(plan, { ...s, frame: 10 }, copter, { takeoff: false, rtl: false });
+    expect(items.filter((i) => i.command === 16).every((i) => i.frame === 3)).toBe(true);
+  });
+});
+
+// crates/mavcraft-core/tests/ardupilot_sitl_survey_pro.rs uploads and flies these
+// in ArduCopter SITL. Regenerate with UPDATE_SURVEY_FIXTURE=1 npx vitest run surveyPro.
+describe("SITL fixture (pro survey)", () => {
+  it("matches the generator", async () => {
+    const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: HOME.lat, y: HOME.lon, z: 0 };
+    const base = S({ alt: 20, laneSpacing: 15, triggerDist: 10, speed: 8, takeoffReturn: true, angle: 90 });
+    // A grid with a no-fly zone in the middle: the copter must keep 8 m away from it.
+    const hole = rect(30, 30, 45, 55);
+    const holes = placeSurvey([home], { kind: "grid", pts: rect(120, 80, 0, 30), center: HOME, radius: 5, holes: [hole] }, { ...base, holeMargin: 8 }, copter, null, []).mission;
+    // Terrain following over a made-up ridge 25 m high, 20 m above the ground.
+    const ridge = async (lat: number, lon: number) => 500 + 25 * Math.exp(-(((f.to({ lat, lon }).x - 100) / 30) ** 2));
+    const shape: SurveyShape = { kind: "grid", pts: rect(200, 30, 0, 30), center: HOME, radius: 5 };
+    const tf = { ...base, terrainFollow: true, followTolerance: 1.5, followStep: 5 };
+    const r = placeSurvey([home], shape, tf, copter, null, []);
+    const count = (JSON.parse(r.block.rows) as unknown[]).length;
+    const follow = (await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.home, ridge, { tolerance: 1.5, step: 5 })).items;
+    // Split by battery: two flights, each from home and back.
+    const sp = { ...base, split: true, splitMinutes: 1.6, splitReserve: 0, climbRate: 2.5, sinkRate: 1.5 };
+    const big: SurveyShape = { kind: "grid", pts: rect(120, 90, 0, 30), center: HOME, radius: 5 };
+    const f1 = placeSurvey([home], big, sp, copter, null, [], 0);
+    const f2 = placeSurvey([home], big, sp, copter, null, [], 1);
+    expect(f1.plan.sorties?.length).toBeGreaterThanOrEqual(2);
+    const fixture = {
+      holes: { mission: holes, hole: hole.map((p) => [p.lat, p.lon]), margin: 8 },
+      follow: { mission: follow, groundAt: "500 + 25 * exp(-((x - 100) / 30)^2), x metres east of home", agl: 20, tolerance: 1.5 },
+      split: { flights: [f1.mission, f2.mission], starts: f1.plan.sorties!.map((s) => [s.start.lat, s.start.lon]) },
+    };
+    const fresh = JSON.parse(JSON.stringify(fixture));
+    const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
+    const fs = (await import(/* @vite-ignore */ "node:" + "fs")) as { writeFileSync: (p: URL, t: string) => void; readFileSync: (p: URL, e: string) => string };
+    const file = new URL("./surveyPro.fixture.json", import.meta.url);
+    if (env?.UPDATE_SURVEY_FIXTURE) {
+      fs.writeFileSync(file, JSON.stringify(fixture, null, 1) + "\n");
+      return;
+    }
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual(fresh);
+  });
+});
