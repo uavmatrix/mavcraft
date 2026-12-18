@@ -165,7 +165,9 @@ pub fn extra_params(extra: &str) -> Result<Vec<(String, String)>, Error> {
 /// output pipes don't stop it). Give the watchdog a piped stdin and keep it.
 #[cfg(unix)]
 pub fn watched(cmd: &Command) -> Command {
-    const WATCH: &str = r#"exe=$1; shift; "$exe" "$@" </dev/null & p=$!; (cat >/dev/null; kill -9 $p 2>/dev/null) & wait $p"#;
+    // stdin is kept on fd 3: a non-interactive shell gives background jobs
+    // /dev/null as stdin unless they name one (bash does, as macOS's sh).
+    const WATCH: &str = r#"exec 3<&0; exe=$1; shift; "$exe" "$@" </dev/null 3<&- & p=$!; (cat <&3 >/dev/null; kill -9 $p 2>/dev/null) & exec 3<&-; wait $p"#;
     let mut w = Command::new("/bin/sh");
     w.arg("-c")
         .arg(WATCH)
