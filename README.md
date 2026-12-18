@@ -9,7 +9,7 @@
   </picture>
 </h1>
 
-**A fast, modern, open-source ground control station for ArduPilot and PX4, that also sets up, monitors and plans missions for INAV and Betaflight boards.**
+**A fast, modern, open-source ground control station for ArduPilot and PX4, that also sets up and monitors INAV and Betaflight boards, with mission planning for INAV.**
 
 A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux, and as an app on Android phones and tablets.
 Highly customizable, with tons of options: gadget layouts and groups in the Fly view and its windows, a HUD layout editor, appearance for every gadget, pop-out windows, custom action buttons and 26 languages.
