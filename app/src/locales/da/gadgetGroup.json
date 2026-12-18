@@ -1,0 +1,53 @@
+{
+  "new": "Gruppe",
+  "newHint": "En boks, der samler gadgets, med en titel",
+  "untitled": "Gruppe",
+  "count_one": "{{count}} gadget",
+  "count_other": "{{count}} gadgets",
+  "aria": "{{name}}, gruppe med {{n}} gadgets. Højreklik for valgmuligheder",
+  "menu": "Gruppe",
+  "emptyHint": "Træk gadgets hertil, eller klik for at tilføje",
+  "drag": "Træk for at flytte gruppen",
+  "dragMember": "Træk for at flytte: inde i gruppen for at ændre rækkefølge, ud af den for at fjerne",
+  "locked": "Gruppe låst. Højreklik for at låse op",
+  "settings": "Gruppeindstillinger",
+  "add": "Tilføj gadgets…",
+  "addExisting": "Tilføj til denne gruppe",
+  "noneToAdd": "Alle gadgets her er allerede i denne gruppe",
+  "addNew": "Tilføj en ny gadget",
+  "collapse": "Skjul",
+  "expand": "Vis",
+  "lock": "Lås gruppe",
+  "unlock": "Lås gruppe op",
+  "lockAll": "Lås position og gadgets",
+  "ungroup": "Fjern gruppe (behold gadgets)",
+  "removeAll_one": "Fjern sammen med dens gadget",
+  "removeAll_other": "Fjern sammen med dens {{count}} gadgets",
+  "layout": "Layout",
+  "layouts": {
+    "row": "Række",
+    "column": "Kolonne",
+    "grid": "Gitter"
+  },
+  "cols": "Kolonner",
+  "align": "Justering",
+  "aligns": {
+    "row": {
+      "start": "Top",
+      "center": "Midte",
+      "end": "Bund"
+    },
+    "col": {
+      "start": "Venstre",
+      "center": "Midte",
+      "end": "Højre"
+    }
+  },
+  "gap": "Afstand (px)",
+  "frame": "Kort bag gadgets",
+  "seamless": "Skjul hver gadgets egen boks",
+  "groupButton": "Gruppe…",
+  "newWith": "Ny gruppe med denne gadget",
+  "addTo": "Flyt til {{name}}",
+  "leave": "Fjern fra gruppen"
+}

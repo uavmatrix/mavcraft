@@ -1,0 +1,53 @@
+{
+  "new": "Grupo",
+  "newHint": "Kahon para pagsama-samahin ang mga gadget, may pamagat",
+  "untitled": "Grupo",
+  "count_one": "{{count}} na gadget",
+  "count_other": "{{count}} na gadget",
+  "aria": "{{name}}, grupo ng {{n}} na gadget. Right-click para sa mga opsyon",
+  "menu": "Grupo",
+  "emptyHint": "I-drag dito ang mga gadget, o i-click para magdagdag",
+  "drag": "I-drag para ilipat ang grupo",
+  "dragMember": "I-drag para ilipat: sa loob ng grupo para ayusin ang ayos, sa labas para alisin",
+  "locked": "Naka-lock ang grupo. Right-click para i-unlock",
+  "settings": "Mga setting ng grupo",
+  "add": "Magdagdag ng mga gadget…",
+  "addExisting": "Idagdag sa grupong ito",
+  "noneToAdd": "Nasa grupong ito na ang lahat ng gadget dito",
+  "addNew": "Magdagdag ng bagong gadget",
+  "collapse": "I-collapse",
+  "expand": "I-expand",
+  "lock": "I-lock ang grupo",
+  "unlock": "I-unlock ang grupo",
+  "lockAll": "I-lock ang posisyon at mga gadget",
+  "ungroup": "I-ungroup (manatili ang mga gadget)",
+  "removeAll_one": "Alisin kasama ng gadget nito",
+  "removeAll_other": "Alisin kasama ng {{count}} na gadget nito",
+  "layout": "Layout",
+  "layouts": {
+    "row": "Hanay",
+    "column": "Kolum",
+    "grid": "Grid"
+  },
+  "cols": "Mga kolum",
+  "align": "I-align",
+  "aligns": {
+    "row": {
+      "start": "Itaas",
+      "center": "Gitna",
+      "end": "Ibaba"
+    },
+    "col": {
+      "start": "Kaliwa",
+      "center": "Gitna",
+      "end": "Kanan"
+    }
+  },
+  "gap": "Espasyo (px)",
+  "frame": "Card sa likod ng mga gadget",
+  "seamless": "Itago ang sariling kahon ng bawat gadget",
+  "groupButton": "Grupuhin…",
+  "newWith": "Bagong grupo kasama ang gadget na ito",
+  "addTo": "Ilipat sa {{name}}",
+  "leave": "Ilabas sa grupo"
+}

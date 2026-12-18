@@ -1,0 +1,57 @@
+{
+  "new": "Grupa",
+  "newHint": "Ramka trzymająca gadżety razem, z tytułem",
+  "untitled": "Grupa",
+  "count_one": "{{count}} gadżet",
+  "count_few": "{{count}} gadżety",
+  "count_many": "{{count}} gadżetów",
+  "count_other": "{{count}} gadżetu",
+  "aria": "{{name}}, grupa gadżetów ({{n}}). Kliknij prawym przyciskiem, aby zobaczyć opcje",
+  "menu": "Grupa",
+  "emptyHint": "Przeciągnij gadżety tutaj lub kliknij, aby dodać",
+  "drag": "Przeciągnij, aby przenieść grupę",
+  "dragMember": "Przeciągnij, aby przenieść: w grupie zmienia kolejność, poza nią wyjmuje z grupy",
+  "locked": "Grupa zablokowana. Kliknij prawym przyciskiem, aby odblokować",
+  "settings": "Ustawienia grupy",
+  "add": "Dodaj gadżety…",
+  "addExisting": "Dodaj do tej grupy",
+  "noneToAdd": "Wszystkie gadżety tutaj są już w tej grupie",
+  "addNew": "Dodaj nowy gadżet",
+  "collapse": "Zwiń",
+  "expand": "Rozwiń",
+  "lock": "Zablokuj grupę",
+  "unlock": "Odblokuj grupę",
+  "lockAll": "Zablokuj położenie i gadżety",
+  "ungroup": "Rozgrupuj (zachowaj gadżety)",
+  "removeAll_one": "Usuń razem z jego gadżetem",
+  "removeAll_few": "Usuń razem z {{count}} gadżetami",
+  "removeAll_many": "Usuń razem z {{count}} gadżetami",
+  "removeAll_other": "Usuń razem z {{count}} gadżetami",
+  "layout": "Układ",
+  "layouts": {
+    "row": "Wiersz",
+    "column": "Kolumna",
+    "grid": "Siatka"
+  },
+  "cols": "Kolumny",
+  "align": "Wyrównaj",
+  "aligns": {
+    "row": {
+      "start": "Góra",
+      "center": "Środek",
+      "end": "Dół"
+    },
+    "col": {
+      "start": "Lewo",
+      "center": "Środek",
+      "end": "Prawo"
+    }
+  },
+  "gap": "Odstęp (px)",
+  "frame": "Karta za gadżetami",
+  "seamless": "Ukryj ramkę każdego gadżetu",
+  "groupButton": "Grupuj…",
+  "newWith": "Nowa grupa z tym gadżetem",
+  "addTo": "Przenieś do: {{name}}",
+  "leave": "Wyjmij z grupy"
+}

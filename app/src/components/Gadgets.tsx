@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { BatteryFull, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { BatteryFull, Boxes, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { watchMavKeys } from "../lib/mavFields";
@@ -40,6 +40,8 @@ import { GROUPS, entriesFor, useFlightBar } from "../lib/flightBar";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
 import { isPhone } from "../lib/platform";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
+import { OPEN_ADD_GADGET, addToGroup, dropIndex, joinNextGadget, groupAt, groupOf, membersOf, pruneGroups, removeFromGroup, takeJoinNext, useGroupDrop, type GadgetGroup } from "../lib/gadgetGroups";
+import { GroupFrame, GroupPicker, addGadgetGroup } from "./GadgetGroup";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
 /** A value's own colour: none when fine, so Appearance can colour it (Accent colour). */
@@ -88,6 +90,10 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
   }
   const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" || kind === "flight" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
+  // Asked for from a group's "Add a new gadget": it goes straight in.
+  const into = takeJoinNext();
+  if (into && (s.settings.gadgetGroups ?? []).some((gr) => gr.id === into)) addToGroup(into, id);
+  return id;
 }
 
 /** A control panel with return, land, hold, mission, arm and disarm, ready to edit. */
@@ -216,7 +222,8 @@ function updateGadget(id: string, p: Partial<GadgetCfg>) {
 
 function removeGadget(id: string) {
   const s = useApp.getState();
-  s.setSettings({ gadgets: s.settings.gadgets.filter((g) => g.id !== id) });
+  const gadgets = s.settings.gadgets.filter((g) => g.id !== id);
+  s.setSettings({ gadgets, gadgetGroups: pruneGroups(gadgets, s.settings.gadgetGroups ?? []) });
 }
 
 /** Switch style at that style's default size. A raw field graphed on auto scale has no range yet; give the dial or bar one. */
@@ -248,6 +255,9 @@ function duplicateGadget(g: GadgetCfg, view: { w: number; h: number }) {
     template: undefined,
   };
   s.setSettings({ gadgets: [...s.settings.gadgets, copy] });
+  // A copy of a grouped gadget sits right after it in the same group.
+  const gr = groupOf(g.id);
+  if (gr) addToGroup(gr.id, copy.id, gr.items.indexOf(g.id) + 1);
 }
 
 /** Calls `draw` every frame with the field's current value (NaN without telemetry). */
@@ -290,10 +300,19 @@ export function GadgetLayer() {
   useEffect(() => () => watchMavKeys([]), []);
   useDefaultFlightGadget();
   usePanelRequests();
+  const allGroups = useApp((s) => s.settings.gadgetGroups);
+  const groups = (allGroups ?? []).filter((gr) => (gr.board ?? undefined) === (BOARD ?? undefined));
+  const members = groups.map((gr) => membersOf(gr, gadgets));
+  const grouped = new Set(members.flat().map((g) => g.id));
   return (
     <>
-      {gadgets.map((g) => (
-        <GadgetFrame key={g.id} g={g} />
+      {gadgets
+        .filter((g) => !grouped.has(g.id))
+        .map((g) => (
+          <GadgetFrame key={g.id} g={g} />
+        ))}
+      {groups.map((gr, i) => (
+        <GroupFrame key={gr.id} gr={gr} members={members[i]} render={(g) => <GadgetFrame key={g.id} g={g} group={gr} />} />
       ))}
     </>
   );
@@ -336,7 +355,8 @@ function panelFixed(g: GadgetCfg): { w: number | null; h: number | null } | null
   return f.w === null && f.h === null ? null : f;
 }
 
-function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
+/** One gadget: floating on its own, or one of a group's (`group`), laid out by the group. */
+function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   // A Flight controls row is as tall as its row plus a title over its top edge, whatever was stored.
   const lift = cfg.kind === "flight" ? titleLift(cleanTitle(cfg.title), titleStyleOf(cfg.titleStyle)) : 0;
   // A control panel whose buttons have a set height or width fits its rows or columns (Appearance › Buttons).
@@ -364,6 +384,9 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
   const [batteryMenu, setBatteryMenu] = useState<BatteryMenuAt | null>(null);
   const [flightMenu, setFlightMenu] = useState<{ x: number; y: number } | null>(null);
   const [flightNaming, setFlightNaming] = useState(false);
+  const [grouping, setGrouping] = useState(false);
+  // While a grouped gadget is dragged: how far it has moved from its place in the group.
+  const [shift, setShift] = useState<{ x: number; y: number } | null>(null);
   // Quick values: which value the picker replaces (-1 adds one).
   const [quickPick, setQuickPick] = useState<number | null>(null);
   const isPanel = g.kind === "buttons";
@@ -374,7 +397,9 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
   const isBattery = g.kind === "battery";
   const isFlight = g.kind === "flight";
   // On the Fly view the layout manager keeps it clear of panels, drawers and other cards.
-  const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD });
+  // In a group the group's box is the one that floats.
+  const spot = useFloating(`gadget:${g.id}`, box, { at: g, size: { w: g.w, h: g.h }, order: ORDER.gadget, off: !!BOARD || !!group });
+  const locked = g.locked || group?.locked;
   const r = live2 ?? (spot ? { ...g, x: spot.x, y: spot.y } : g);
 
   const view = () => {
@@ -391,6 +416,7 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
     resetRange: () => resetRange(g),
     toggleLock: () => updateGadget(g.id, { locked: !g.locked || undefined }),
     remove: () => removeGadget(g.id),
+    group: () => setGrouping(true),
   };
   const quick: QuickFrame = {
     appearance: actions.appearance,
@@ -428,7 +454,8 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
   const start = (e: React.PointerEvent, mode: "move" | "size") => {
     e.preventDefault();
     e.stopPropagation();
-    if (g.locked || e.button !== 0) return;
+    if (locked || e.button !== 0) return;
+    if (group && mode === "move") return dragOut(e);
     const parent = box.current!.offsetParent as HTMLElement;
     const x0 = e.clientX;
     const y0 = e.clientY;
@@ -440,6 +467,7 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - x0;
       const dy = ev.clientY - y0;
+      if (mode === "move") useGroupDrop.getState().set(groupAt(ev.clientX, ev.clientY));
       if (mode === "move") {
         cur = {
           ...s0,
@@ -454,10 +482,16 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
       }
       setLive2(cur);
     };
-    const up = () => {
+    const up = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setLive2(null);
+      useGroupDrop.getState().set(null);
+      // In a group only the size changes; the group lays it out.
+      if (group) return updateGadget(g.id, { w: cur.w, h: cur.h });
+      // Dropped on a group: it joins it, where it was let go.
+      const into = mode === "move" ? groupAt(ev.clientX, ev.clientY) : null;
+      if (into) return joinAt(into, ev.clientX, ev.clientY);
       // Dropped on something else: slide to the nearest free spot.
       const p = BOARD ? cur : settle(`gadget:${g.id}`, cur);
       updateGadget(g.id, { ...cur, x: Math.round(p.x), y: Math.round(p.y) });
@@ -466,19 +500,64 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
     window.addEventListener("pointerup", up);
   };
 
+  /** Into that group, before the gadget the pointer is over. */
+  const joinAt = (groupId: string, x: number, y: number) => {
+    const el = document.querySelector(`[data-gadget-group="${groupId}"]`);
+    const gr = (useApp.getState().settings.gadgetGroups ?? []).find((o) => o.id === groupId);
+    if (!el || !gr) return;
+    const rects = [...el.querySelectorAll<HTMLElement>("[data-gadget-id]")].filter((m) => m.closest("[data-gadget-group]") === el).map((m) => ({ id: m.dataset.gadgetId!, r: m.getBoundingClientRect() }));
+    addToGroup(groupId, g.id, dropIndex(gr.layout ?? "row", rects, x, y, g.id));
+  };
+
+  /**
+   * A grouped gadget follows the pointer; let go inside its group it moves
+   * there, over another group it joins that one, anywhere else it leaves the
+   * group and stays where it was dropped.
+   */
+  const dragOut = (e: React.PointerEvent) => {
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const start0 = box.current!.getBoundingClientRect();
+    const move = (ev: PointerEvent) => {
+      setShift({ x: ev.clientX - x0, y: ev.clientY - y0 });
+      useGroupDrop.getState().set(groupAt(ev.clientX, ev.clientY, undefined));
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setShift(null);
+      useGroupDrop.getState().set(null);
+      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+      const into = groupAt(ev.clientX, ev.clientY);
+      if (into) return joinAt(into, ev.clientX, ev.clientY);
+      const surface = (box.current?.closest("[data-gadget-group]") as HTMLElement | null)?.offsetParent as HTMLElement | null;
+      const s = surface?.getBoundingClientRect() ?? { left: 0, top: 0 };
+      const want = { x: Math.max(0, start0.left - s.left + ev.clientX - x0), y: Math.max(0, start0.top - s.top + ev.clientY - y0), w: g.w, h: g.h };
+      const p = BOARD ? want : settle(`gadget:${g.id}`, want);
+      removeFromGroup(g.id, p);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
   return (
     <div
       ref={box}
+      data-gadget-id={g.id}
       tabIndex={0}
       aria-label={isPanel ? t("gadget.btn.panelAria", { n: g.buttons?.length ?? 0 }) : isQuick ? t("status.quick.aria", { n: g.fields?.length ?? 0 }) : isPayload ? t("payload.title") : isRadar ? t("proximity.title") : isBattery ? t("battery.title") : isDive ? t("sub.dive") : isFlight ? t("flightStrip.label") : t("gadget.aria", { what: fieldLabel(t, g.field), kind: t(`gadget.kind.${g.kind}`) })}
       aria-haspopup="menu"
-      className="group absolute z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl"
-      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+      className={`group ${group ? "relative shrink-0" : "absolute"} z-610 select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 rounded-xl`}
+      style={group ? { width: r.w, height: r.h, ...(shift ? { transform: `translate(${shift.x}px, ${shift.y}px)`, zIndex: 700, pointerEvents: "none" } : {}) } : { left: r.x, top: r.y, width: r.w, height: r.h }}
       onContextMenu={openMenu}
       onKeyDown={onKey}
     >
       {isFlight && <TitleAbove cfg={g} onRename={() => setFlightNaming(true)} />}
-      <div className="gl absolute inset-0 rounded-xl border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden" style={{ ...boxStyle(g.look), ...(lift ? { top: lift } : {}) }} {...boxAttrs(g.look, g.kind)}>
+      <div
+        className={`gl absolute inset-0 rounded-xl border overflow-hidden ${group?.seamless ? "border-transparent" : "border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)]"}`}
+        style={{ ...boxStyle(g.look), ...(group?.seamless ? { background: "transparent", backdropFilter: "none", boxShadow: "none" } : {}), ...(lift ? { top: lift } : {}) }}
+        {...boxAttrs(g.look, g.kind)}
+      >
         {(g.kind === "dial" || g.kind === "readout" || g.kind === "bar" || g.kind === "spark") && (
           <div className="h-full" style={contentStyle(g.look)}>
             {g.kind === "dial" && <Dial g={g} f={f} />}
@@ -519,11 +598,11 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
       </div>
       {/* hover chrome: drag handle, settings, remove, resize */}
       <div
-        className={`absolute start-1/2 -translate-x-1/2 -top-2.5 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${g.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
+        className={`absolute start-1/2 -translate-x-1/2 -top-2.5 z-1 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={(e) => start(e, "move")}
-        title={g.locked ? t("gadget.locked") : t("gadget.drag")}
+        title={locked ? t("gadget.locked") : group ? t("gadgetGroup.dragMember") : t("gadget.drag")}
       >
-        {g.locked ? <Lock size={10} /> : <GripHorizontal size={12} />}
+        {locked ? <Lock size={10} /> : <GripHorizontal size={12} />}
         <button
           className="hover:text-fg"
           onPointerDown={(e) => e.stopPropagation()}
@@ -532,7 +611,10 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
         >
           <Settings2 size={11} />
         </button>
-        {!BOARD && !isFlight && (
+        <button className={`hover:text-fg ${group ? "text-primary" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setGrouping(true)} title={t("gadgetGroup.groupButton")}>
+          <Boxes size={11} />
+        </button>
+        {!BOARD && !isFlight && !group && (
           <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => void popOutGadget(g.id)} title={t("gadget.popOut")}>
             <ExternalLink size={11} />
           </button>
@@ -541,7 +623,7 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
           <X size={12} />
         </button>
       </div>
-      {!g.locked && !isFlight && (
+      {!locked && !isFlight && (
         <div
           className="absolute end-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
           style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
@@ -565,6 +647,16 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
           anchor={box}
           onClose={() => {
             setStyling(false);
+            box.current?.focus();
+          }}
+        />
+      )}
+      {grouping && (
+        <GroupPicker
+          g={g}
+          anchor={box}
+          onClose={() => {
+            setGrouping(false);
             box.current?.focus();
           }}
         />
@@ -1236,8 +1328,18 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
   // The Dive card is offered when the vehicle is a sub.
   const isSubNow = useApp((s) => !!subOf(s.t));
   useBlocker("addGadget", ref);
+  // A group's "Add a new gadget" opens this menu; what is picked goes into that group.
   useEffect(() => {
-    if (!open) return;
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_ADD_GADGET, onOpen);
+    return () => window.removeEventListener(OPEN_ADD_GADGET, onOpen);
+  }, []);
+  useEffect(() => {
+    if (!open) {
+      // Closed without picking: the next gadget is not meant for the group.
+      const id = window.setTimeout(() => joinNextGadget(null), 0);
+      return () => window.clearTimeout(id);
+    }
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     window.addEventListener("mousedown", onDown);
     return () => window.removeEventListener("mousedown", onDown);
@@ -1249,7 +1351,20 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
         {t("gadget.add")}
       </button>
       {open && (
-        <div className="absolute end-0 top-full mt-1.5 w-[250px] panel py-1 text-[12.5px]">
+        <div className="absolute end-0 top-full mt-1.5 w-[250px] max-h-[calc(100vh-90px)] overflow-y-auto panel py-1 text-[12.5px]">
+          <button
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+            onClick={() => {
+              addGadgetGroup();
+              setOpen(false);
+            }}
+          >
+            <Boxes size={14} className="text-primary shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block">{t("gadgetGroup.new")}</span>
+              <span className="block text-[10.5px] text-dim truncate">{t("gadgetGroup.newHint")}</span>
+            </span>
+          </button>
           <button
             className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
             onClick={() => {

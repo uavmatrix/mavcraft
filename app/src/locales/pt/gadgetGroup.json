@@ -1,0 +1,55 @@
+{
+  "new": "Grupo",
+  "newHint": "Uma caixa para manter os medidores juntos, com um título",
+  "untitled": "Grupo",
+  "count_one": "{{count}} medidor",
+  "count_many": "{{count}} medidores",
+  "count_other": "{{count}} medidores",
+  "aria": "{{name}}, grupo de medidores ({{n}}). Clique com o botão direito para opções",
+  "menu": "Grupo",
+  "emptyHint": "Arraste medidores para aqui ou clique para adicionar",
+  "drag": "Arraste para mover o grupo",
+  "dragMember": "Arraste para mover: dentro do grupo para reordenar, para fora para o retirar",
+  "locked": "Grupo bloqueado. Clique com o botão direito para desbloquear",
+  "settings": "Definições do grupo",
+  "add": "Adicionar medidores…",
+  "addExisting": "Adicionar a este grupo",
+  "noneToAdd": "Todos os medidores aqui já estão neste grupo",
+  "addNew": "Adicionar um novo medidor",
+  "collapse": "Recolher",
+  "expand": "Expandir",
+  "lock": "Bloquear grupo",
+  "unlock": "Desbloquear grupo",
+  "lockAll": "Bloquear posição e medidores",
+  "ungroup": "Desagrupar (manter medidores)",
+  "removeAll_one": "Remover com o seu medidor",
+  "removeAll_many": "Remover com os seus {{count}} medidores",
+  "removeAll_other": "Remover com os seus {{count}} medidores",
+  "layout": "Disposição",
+  "layouts": {
+    "row": "Linha",
+    "column": "Coluna",
+    "grid": "Grelha"
+  },
+  "cols": "Colunas",
+  "align": "Alinhar",
+  "aligns": {
+    "row": {
+      "start": "Topo",
+      "center": "Centro",
+      "end": "Fundo"
+    },
+    "col": {
+      "start": "Esquerda",
+      "center": "Centro",
+      "end": "Direita"
+    }
+  },
+  "gap": "Espaçamento (px)",
+  "frame": "Cartão por trás dos medidores",
+  "seamless": "Ocultar a caixa de cada medidor",
+  "groupButton": "Agrupar…",
+  "newWith": "Novo grupo com este medidor",
+  "addTo": "Mover para {{name}}",
+  "leave": "Retirar do grupo"
+}

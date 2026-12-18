@@ -1,0 +1,57 @@
+{
+  "new": "Skupina",
+  "newHint": "Box, který drží gadgety pohromadě, s názvem",
+  "untitled": "Skupina",
+  "count_few": "{{count}} gadgety",
+  "count_many": "{{count}} gadgetů",
+  "count_one": "{{count}} gadget",
+  "count_other": "{{count}} gadgetů",
+  "aria": "{{name}}, skupina {{n}} gadgetů. Pravé tlačítko pro možnosti",
+  "menu": "Skupina",
+  "emptyHint": "Přetáhněte sem gadgety, nebo klikněte pro přidání",
+  "drag": "Přetažením přesunete skupinu",
+  "dragMember": "Přetažením přesunete: uvnitř skupiny změníte pořadí, mimo ni ji opustíte",
+  "locked": "Skupina zamčena. Pravým tlačítkem odemknete",
+  "settings": "Nastavení skupiny",
+  "add": "Přidat gadgety…",
+  "addExisting": "Přidat do této skupiny",
+  "noneToAdd": "Všechny gadgety tady už jsou v této skupině",
+  "addNew": "Přidat nový gadget",
+  "collapse": "Sbalit",
+  "expand": "Rozbalit",
+  "lock": "Zamknout skupinu",
+  "unlock": "Odemknout skupinu",
+  "lockAll": "Zamknout polohu a gadgety",
+  "ungroup": "Rozdělit (gadgety zůstanou)",
+  "removeAll_few": "Odebrat i s jeho {{count}} gadgety",
+  "removeAll_many": "Odebrat i s jeho {{count}} gadgety",
+  "removeAll_one": "Odebrat i s jeho gadgetem",
+  "removeAll_other": "Odebrat i s jeho {{count}} gadgety",
+  "layout": "Rozvržení",
+  "layouts": {
+    "row": "Řádek",
+    "column": "Sloupec",
+    "grid": "Mřížka"
+  },
+  "cols": "Sloupce",
+  "align": "Zarovnat",
+  "aligns": {
+    "row": {
+      "start": "Nahoru",
+      "center": "Doprostřed",
+      "end": "Dolů"
+    },
+    "col": {
+      "start": "Vlevo",
+      "center": "Na střed",
+      "end": "Vpravo"
+    }
+  },
+  "gap": "Mezera (px)",
+  "frame": "Karta za gadgety",
+  "seamless": "Skrýt vlastní rámeček každého gadgetu",
+  "groupButton": "Seskupit…",
+  "newWith": "Nová skupina s tímto gadgetem",
+  "addTo": "Přesunout do {{name}}",
+  "leave": "Vyjmout ze skupiny"
+}

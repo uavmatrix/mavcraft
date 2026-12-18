@@ -1,5 +1,6 @@
 import type { SoundInfo } from "./videoAudio";
 import type { GadgetLook } from "./gadgetLook";
+import type { GadgetGroup } from "./gadgetGroups";
 import type { DecoderInUse, VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
 import type { PanelTemplate } from "./panelTemplates";
@@ -147,6 +148,8 @@ export interface Settings {
   logH: number;
   /** Opt-in gauge and text overlays on the Fly view. */
   gadgets: GadgetCfg[];
+  /** Gadgets kept together in one box with an optional title (lib/gadgetGroups.ts). */
+  gadgetGroups: GadgetGroup[];
   /** Look given to new gadgets ("Apply to all gadgets" sets it). */
   gadgetLook?: GadgetLook;
   /** Find and start video automatically. */
@@ -386,6 +389,7 @@ export const DEFAULT_SETTINGS: Settings = {
   logOpen: true,
   logH: 132,
   gadgets: [],
+  gadgetGroups: [],
   videoAuto: true,
   recentVideo: [],
   videoTiles: [],
@@ -616,6 +620,8 @@ export interface Cockpit {
   w: number;
   h: number;
   gadgets: GadgetCfg[];
+  /** Its gadget groups (lib/gadgetGroups.ts), without a board. */
+  groups?: GadgetGroup[];
 }
 
 export interface Toast {

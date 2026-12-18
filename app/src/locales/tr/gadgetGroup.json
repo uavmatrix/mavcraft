@@ -1,0 +1,53 @@
+{
+  "new": "Grup",
+  "newHint": "Gadget'ları bir arada tutan, başlıklı bir kutu",
+  "untitled": "Grup",
+  "count_one": "{{count}} gadget",
+  "count_other": "{{count}} gadget",
+  "aria": "{{name}}, {{n}} gadget içeren grup. Seçenekler için sağ tıklayın",
+  "menu": "Grup",
+  "emptyHint": "Gadget'ları buraya sürükleyin veya eklemek için tıklayın",
+  "drag": "Grubu taşımak için sürükleyin",
+  "dragMember": "Taşımak için sürükleyin: grup içinde sıralamak için, gruptan çıkarmak için dışarı",
+  "locked": "Grup kilitli. Kilidi açmak için sağ tıklayın",
+  "settings": "Grup ayarları",
+  "add": "Gadget ekle…",
+  "addExisting": "Bu gruba ekle",
+  "noneToAdd": "Buradaki tüm gadget'lar zaten bu grupta",
+  "addNew": "Yeni bir gadget ekle",
+  "collapse": "Daralt",
+  "expand": "Genişlet",
+  "lock": "Grubu kilitle",
+  "unlock": "Grubun kilidini aç",
+  "lockAll": "Konumu ve gadget'ları kilitle",
+  "ungroup": "Grubu çöz (gadget'ları koru)",
+  "removeAll_one": "Gadget'ıyla birlikte kaldır",
+  "removeAll_other": "{{count}} gadget'ıyla birlikte kaldır",
+  "layout": "Düzen",
+  "layouts": {
+    "row": "Satır",
+    "column": "Sütun",
+    "grid": "Izgara"
+  },
+  "cols": "Sütunlar",
+  "align": "Hizala",
+  "aligns": {
+    "row": {
+      "start": "Üst",
+      "center": "Orta",
+      "end": "Alt"
+    },
+    "col": {
+      "start": "Sol",
+      "center": "Orta",
+      "end": "Sağ"
+    }
+  },
+  "gap": "Boşluk (px)",
+  "frame": "Gadget'ların arkasındaki kart",
+  "seamless": "Her gadget'ın kendi kutusunu gizle",
+  "groupButton": "Grupla…",
+  "newWith": "Bu gadget ile yeni grup",
+  "addTo": "{{name}} grubuna taşı",
+  "leave": "Gruptan çıkar"
+}

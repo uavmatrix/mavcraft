@@ -1,0 +1,51 @@
+{
+  "new": "Nhóm",
+  "newHint": "Khung giữ các tiện ích lại với nhau, có tiêu đề",
+  "untitled": "Nhóm",
+  "count_other": "{{count}} tiện ích",
+  "aria": "{{name}}, nhóm {{n}} tiện ích. Nhấp chuột phải để xem tùy chọn",
+  "menu": "Nhóm",
+  "emptyHint": "Kéo tiện ích vào đây, hoặc nhấp để thêm",
+  "drag": "Kéo để di chuyển nhóm",
+  "dragMember": "Kéo để di chuyển: trong nhóm để sắp xếp lại, ra ngoài để đưa khỏi nhóm",
+  "locked": "Nhóm đã khóa. Nhấp chuột phải để mở khóa",
+  "settings": "Cài đặt nhóm",
+  "add": "Thêm tiện ích…",
+  "addExisting": "Thêm vào nhóm này",
+  "noneToAdd": "Mọi tiện ích ở đây đã có trong nhóm này",
+  "addNew": "Thêm tiện ích mới",
+  "collapse": "Thu gọn",
+  "expand": "Mở rộng",
+  "lock": "Khóa nhóm",
+  "unlock": "Mở khóa nhóm",
+  "lockAll": "Khóa vị trí và tiện ích",
+  "ungroup": "Bỏ nhóm (giữ tiện ích)",
+  "removeAll_other": "Xóa cùng {{count}} tiện ích",
+  "layout": "Bố cục",
+  "layouts": {
+    "row": "Hàng",
+    "column": "Cột",
+    "grid": "Lưới"
+  },
+  "cols": "Số cột",
+  "align": "Căn chỉnh",
+  "aligns": {
+    "row": {
+      "start": "Trên",
+      "center": "Giữa",
+      "end": "Dưới"
+    },
+    "col": {
+      "start": "Trái",
+      "center": "Giữa",
+      "end": "Phải"
+    }
+  },
+  "gap": "Khoảng cách (px)",
+  "frame": "Thẻ nền phía sau tiện ích",
+  "seamless": "Ẩn khung riêng của mỗi tiện ích",
+  "groupButton": "Nhóm…",
+  "newWith": "Nhóm mới với tiện ích này",
+  "addTo": "Chuyển đến {{name}}",
+  "leave": "Đưa ra khỏi nhóm"
+}

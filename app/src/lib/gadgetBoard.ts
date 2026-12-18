@@ -5,6 +5,7 @@ import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import { core } from "./core";
 import { useApp, type Cockpit, type GadgetCfg } from "./store";
+import { leaveGroups, loadGroups, pruneGroups, stripGroup } from "./gadgetGroups";
 import { cleanButton, type ActionButton } from "./actionButtons";
 
 const cleanButtons = (xs: unknown): ActionButton[] => (Array.isArray(xs) ? xs.flatMap((x, i) => cleanButton(x, `${newId()}${i}`) ?? []) : []);
@@ -70,7 +71,8 @@ export async function popOutGadget(id: string) {
   // A new board holds just this gadget; an open one gets it below the others.
   const y = open ? Math.max(BAR, ...onBoard.map((x) => x.y + x.h + PAD)) : BAR;
   const moved: GadgetCfg = { ...g, board: BOARD_ID, home: { x: g.x, y: g.y }, x: PAD, y };
-  s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), ...(open ? {} : { activeCockpit: null }) });
+  // A grouped gadget leaves its group: the group stays on the Fly view.
+  s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []), ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(g.w + PAD * 2, g.h + BAR + PAD);
 }
 
@@ -97,6 +99,7 @@ export async function saveCockpit(name: string) {
     w: Math.round(size.width / f),
     h: Math.round(size.height / f),
     gadgets: s.settings.gadgets.filter((g) => g.board === BOARD_ID).map(strip),
+    groups: (s.settings.gadgetGroups ?? []).filter((g) => g.board === BOARD_ID).map(stripGroup),
   };
   const others = s.settings.cockpits.filter((x) => x.id !== id);
   s.setSettings({ cockpits: [...others, c], activeCockpit: id });
@@ -109,8 +112,15 @@ export async function openCockpit(id: string) {
   const c = s.settings.cockpits.find((x) => x.id === id);
   if (!c) return;
   const kept = s.settings.gadgets.flatMap((g) => (g.board !== BOARD_ID ? [g] : g.home ? [{ ...strip(g), ...g.home }] : []));
-  const loaded = c.gadgets.map((g) => ({ ...g, id: newId(), board: BOARD_ID }));
-  s.setSettings({ gadgets: [...kept, ...loaded], activeCockpit: id });
+  const ids = new Map<string, string>();
+  const loaded = c.gadgets.map((g) => {
+    const nid = newId();
+    ids.set(g.id, nid);
+    return { ...g, id: nid, board: BOARD_ID };
+  });
+  // The board's groups give way to the cockpit's, with their members' new ids.
+  const groups = [...(s.settings.gadgetGroups ?? []).filter((g) => g.board !== BOARD_ID), ...loadGroups(c.groups, ids, BOARD_ID)];
+  s.setSettings({ gadgets: [...kept, ...loaded], gadgetGroups: pruneGroups([...kept, ...loaded], groups), activeCockpit: id });
   if (BOARD) {
     const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
     await getCurrentWindow().setSize(new LogicalSize(c.w, c.h)).catch(() => {});
@@ -135,7 +145,7 @@ export function deleteCockpit(id: string) {
 export async function exportCockpit(id: string) {
   const c = useApp.getState().settings.cockpits.find((x) => x.id === id);
   if (!c) return;
-  const doc = { type: "cockpit", version: 1, name: c.name, w: c.w, h: c.h, gadgets: c.gadgets.map(strip) };
+  const doc = { type: "cockpit", version: 1, name: c.name, w: c.w, h: c.h, gadgets: c.gadgets.map(strip), ...(c.groups?.length ? { groups: c.groups.map(stripGroup) } : {}) };
   const safe = c.name.replace(/[^\w.-]+/g, "_") || "cockpit";
   await core.jsonSave(`${safe}.json`, JSON.stringify(doc, null, 2));
 }
@@ -146,12 +156,14 @@ export async function importCockpit(): Promise<string | null> {
   if (!text) return null;
   const d = JSON.parse(text);
   if (d?.type !== "cockpit" || !Array.isArray(d.gadgets)) throw new Error(i18n.t("gadget.notCockpit"));
+  // Groups name their gadgets by the file's ids: keep them in step with the fresh ones.
+  const ids = new Map<string, string>();
   const gadgets: GadgetCfg[] = d.gadgets
     .filter((g: GadgetCfg) => g && typeof g.kind === "string" && typeof g.field === "string")
     .filter((g: GadgetCfg) => g.kind !== "buttons" || Array.isArray(g.buttons))
     .map((g: GadgetCfg) => ({
       ...strip(g),
-      id: newId(),
+      id: typeof g.id === "string" ? (ids.set(g.id, newId()), ids.get(g.id)!) : newId(),
       x: +g.x || 0,
       y: +g.y || 0,
       w: +g.w || 150,
@@ -159,7 +171,8 @@ export async function importCockpit(): Promise<string | null> {
       // A file's buttons are checked one by one; anything that isn't a known action is dropped.
       ...(g.kind === "buttons" ? { buttons: cleanButtons(g.buttons) } : {}),
     }));
-  const c: Cockpit = { id: newId(), name: String(d.name || i18n.t("gadget.cockpitDefault")), w: +d.w || 600, h: +d.h || 400, gadgets };
+  const groups = loadGroups(d.groups, ids, undefined);
+  const c: Cockpit = { id: newId(), name: String(d.name || i18n.t("gadget.cockpitDefault")), w: +d.w || 600, h: +d.h || 400, gadgets, ...(groups.length ? { groups } : {}) };
   const s = useApp.getState();
   s.setSettings({ cockpits: [...s.settings.cockpits, c] });
   return c.name;
@@ -174,7 +187,8 @@ function closeBoardGadgets() {
   const s = useApp.getState();
   const active = s.settings.cockpits.find((c) => c.id === s.settings.activeCockpit);
   const onBoard = s.settings.gadgets.filter((g) => g.board);
-  const cockpits = active ? s.settings.cockpits.map((c) => (c.id === active.id ? { ...c, gadgets: onBoard.map(strip) } : c)) : s.settings.cockpits;
+  const boardGroups = (s.settings.gadgetGroups ?? []).filter((g) => g.board);
+  const cockpits = active ? s.settings.cockpits.map((c) => (c.id === active.id ? { ...c, gadgets: onBoard.map(strip), groups: boardGroups.map(stripGroup) } : c)) : s.settings.cockpits;
   let n = 0;
   const gadgets = s.settings.gadgets.flatMap((g) => {
     if (!g.board) return [g];
@@ -182,7 +196,9 @@ function closeBoardGadgets() {
     const home = g.home ?? { x: Math.max(400, window.innerWidth - g.w - 120), y: 48 + 24 * n++ };
     return [{ ...strip(g), x: home.x, y: home.y }];
   });
-  s.setSettings({ gadgets, cockpits, activeCockpit: null });
+  // The board's groups close with their cockpit; without one they come to the Fly view with their gadgets.
+  const groups = (s.settings.gadgetGroups ?? []).flatMap((g) => (!g.board ? [g] : active ? [] : [{ ...stripGroup(g), y: g.y + 48 }]));
+  s.setSettings({ gadgets, cockpits, gadgetGroups: pruneGroups(gadgets, groups), activeCockpit: null });
 }
 
 /** Main window: return the gadgets when the board closes. Also tidies up after a crash. */

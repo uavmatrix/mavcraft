@@ -1,0 +1,55 @@
+{
+  "new": "Groupe",
+  "newHint": "Une boîte pour regrouper des gadgets, avec un titre",
+  "untitled": "Groupe",
+  "count_one": "{{count}} gadget",
+  "count_many": "{{count}} gadgets",
+  "count_other": "{{count}} gadgets",
+  "aria": "{{name}}, groupe de {{n}} gadgets. Clic droit pour les options",
+  "menu": "Groupe",
+  "emptyHint": "Glissez des gadgets ici, ou cliquez pour en ajouter",
+  "drag": "Glisser pour déplacer le groupe",
+  "dragMember": "Glisser pour déplacer : dans le groupe pour réordonner, hors du groupe pour le retirer",
+  "locked": "Groupe verrouillé. Clic droit pour déverrouiller",
+  "settings": "Réglages du groupe",
+  "add": "Ajouter des gadgets…",
+  "addExisting": "Ajouter à ce groupe",
+  "noneToAdd": "Tous les gadgets ici sont déjà dans ce groupe",
+  "addNew": "Ajouter un nouveau gadget",
+  "collapse": "Réduire",
+  "expand": "Développer",
+  "lock": "Verrouiller le groupe",
+  "unlock": "Déverrouiller le groupe",
+  "lockAll": "Verrouiller la position et les gadgets",
+  "ungroup": "Dissocier (garder les gadgets)",
+  "removeAll_one": "Supprimer avec son gadget",
+  "removeAll_many": "Supprimer avec ses {{count}} gadgets",
+  "removeAll_other": "Supprimer avec ses {{count}} gadgets",
+  "layout": "Disposition",
+  "layouts": {
+    "row": "Ligne",
+    "column": "Colonne",
+    "grid": "Grille"
+  },
+  "cols": "Colonnes",
+  "align": "Aligner",
+  "aligns": {
+    "row": {
+      "start": "Haut",
+      "center": "Milieu",
+      "end": "Bas"
+    },
+    "col": {
+      "start": "Gauche",
+      "center": "Centre",
+      "end": "Droite"
+    }
+  },
+  "gap": "Espacement (px)",
+  "frame": "Carte derrière les gadgets",
+  "seamless": "Masquer le cadre de chaque gadget",
+  "groupButton": "Grouper…",
+  "newWith": "Nouveau groupe avec ce gadget",
+  "addTo": "Déplacer vers {{name}}",
+  "leave": "Sortir du groupe"
+}
