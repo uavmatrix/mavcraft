@@ -103,7 +103,7 @@ export async function popOutGadget(id: string) {
   // A new board holds just this gadget; an open one gets it below the others.
   const y = open ? boardBottom() : BAR;
   // From the map window, the Fly view spot it had stays the one to go back to.
-  const moved: GadgetCfg = { ...g, ...mapAtOf(g), board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y }, x: PAD, y };
+  const moved: GadgetCfg = { ...g, ...mapAtOf(g), fromMap: undefined, board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y }, x: PAD, y };
   // A grouped gadget leaves its group: the group stays on the Fly view.
   s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []), ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(g.w + PAD * 2, g.h + BAR + PAD);
@@ -121,8 +121,8 @@ export async function popOutGroup(id: string, size: { w: number; h: number }) {
   const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
   const open = !!(await boardWindow());
   const y = open ? boardBottom() : BAR;
-  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y } } : g));
-  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), board: BOARD_ID, home: x.board ? x.home : { x: x.x, y: x.y }, x: PAD, y, drawn: size } : x));
+  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, fromMap: undefined, board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y } } : g));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), fromMap: undefined, board: BOARD_ID, home: x.board ? x.home : { x: x.x, y: x.y }, x: PAD, y, drawn: size } : x));
   s.setSettings({ gadgets, gadgetGroups, ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(size.w + PAD * 2, size.h + BAR + PAD);
 }
@@ -160,7 +160,7 @@ export function gadgetToMap(id: string) {
   const g = s.settings.gadgets.find((x) => x.id === id);
   if (!g || g.board === MAP_SURFACE) return;
   const at = g.mapAt ?? mapSpot();
-  const moved: GadgetCfg = { ...g, board: MAP_SURFACE, home: g.board ? g.home : { x: g.x, y: g.y }, x: at.x, y: at.y };
+  const moved: GadgetCfg = { ...g, fromMap: undefined, board: MAP_SURFACE, home: g.board ? g.home : { x: g.x, y: g.y }, x: at.x, y: at.y };
   s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []) });
   void detachMap();
 }
@@ -173,10 +173,52 @@ export function groupToMap(id: string) {
   if (!gr || gr.board === MAP_SURFACE) return;
   const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
   const at = gr.mapAt ?? mapSpot();
-  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, board: MAP_SURFACE, home: g.board ? g.home : { x: g.x, y: g.y } } : g));
-  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, board: MAP_SURFACE, home: x.board ? x.home : { x: x.x, y: x.y }, x: at.x, y: at.y } : x));
+  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, fromMap: undefined, board: MAP_SURFACE, home: g.board ? g.home : { x: g.x, y: g.y } } : g));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, fromMap: undefined, board: MAP_SURFACE, home: x.board ? x.home : { x: x.x, y: x.y }, x: at.x, y: at.y } : x));
   s.setSettings({ gadgets, gadgetGroups });
   void detachMap();
+}
+
+/**
+ * The map docked back into the Fly view: the map window's gadgets and groups
+ * come with it, each to its Fly view spot (or upper right for one made in the
+ * map window), marked to go back when the map pops out again.
+ */
+export function dockMapGadgets() {
+  const s = useApp.getState();
+  const groups = s.settings.gadgetGroups ?? [];
+  if (!s.settings.gadgets.some((g) => g.board === MAP_SURFACE) && !groups.some((g) => g.board === MAP_SURFACE)) return;
+  let n = 0;
+  const W = typeof window === "undefined" ? 1400 : window.innerWidth;
+  const spot = (w: number) => ({ x: Math.max(400, W - w - 120), y: 48 + 24 * n++ });
+  const gadgets = s.settings.gadgets.map((g) => (g.board === MAP_SURFACE ? { ...strip(g), ...(g.home ?? spot(g.w)), mapAt: { x: g.x, y: g.y }, fromMap: true } : g));
+  const gadgetGroups = groups.map((g) => (g.board === MAP_SURFACE ? { ...stripGroup(g), ...(g.home ?? spot(g.drawn?.w ?? g.w ?? 300)), mapAt: { x: g.x, y: g.y }, fromMap: true } : g));
+  s.setSettings({ gadgets, gadgetGroups });
+}
+
+/** The map popped out again: what came from its window goes back there, where it was. */
+export function undockMapGadgets() {
+  const s = useApp.getState();
+  const groups = s.settings.gadgetGroups ?? [];
+  if (!s.settings.gadgets.some((g) => g.fromMap && !g.board) && !groups.some((g) => g.fromMap && !g.board)) return;
+  const back = <T extends { board?: string; x: number; y: number; mapAt?: { x: number; y: number }; fromMap?: boolean }>(g: T): T => {
+    const { fromMap: _f, ...rest } = g;
+    const at = g.mapAt ?? mapSpot();
+    return { ...rest, board: MAP_SURFACE, home: { x: g.x, y: g.y }, x: at.x, y: at.y } as unknown as T;
+  };
+  const gadgets = s.settings.gadgets.map((g) => (g.fromMap && !g.board ? back(g) : g));
+  const gadgetGroups = groups.map((g) => (g.fromMap && !g.board ? back(g) : g));
+  s.setSettings({ gadgets, gadgetGroups });
+}
+
+/** Main window: the map window's gadgets follow the map, docked or popped out (also right after start). */
+export function watchMapDock() {
+  if (!useApp.getState().mapDetached) dockMapGadgets();
+  useApp.subscribe((s, p) => {
+    if (s.mapDetached === p.mapDetached) return;
+    if (s.mapDetached) undockMapGadgets();
+    else dockMapGadgets();
+  });
 }
 
 /** Move a gadget to another place: the Fly view, the map window or the gadget board. */
@@ -223,7 +265,7 @@ export function gadgetBackToFly(id: string) {
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 /** A cockpit's gadgets, as stored: no board, home or map spot, fresh ids when loaded. (Gadgets going back to a window keep their map spot: add mapAtOf.) */
 const strip = (g: GadgetCfg): GadgetCfg => {
-  const { board: _b, home: _h, mapAt: _m, ...rest } = g;
+  const { board: _b, home: _h, mapAt: _m, fromMap: _f, ...rest } = g;
   return rest;
 };
 

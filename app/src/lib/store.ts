@@ -587,6 +587,8 @@ export interface GadgetCfg {
   home?: { x: number; y: number };
   /** Where it was in the map window the last time it was there. */
   mapAt?: { x: number; y: number };
+  /** A map window gadget shown on the Fly view while the map is docked: it goes back to the map window when that pops out. */
+  fromMap?: boolean;
   /** Position and size are fixed: no dragging or resizing. */
   locked?: boolean;
   /** Control panel ("buttons"): its action buttons, in order. */
