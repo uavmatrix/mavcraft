@@ -383,6 +383,8 @@ pub(crate) struct Inner {
     net_status: Arc<Mutex<crate::adsb_net::NetStatus>>,
     /// Glider traffic from the Open Glider Network (shares the centre above).
     ogn: Mutex<Option<crate::ogn::Feed>>,
+    /// Serialises OGN start/stop so the feed slot's lock is never held while a thread is joined.
+    ogn_switch: Mutex<()>,
     ogn_status: Arc<Mutex<crate::ogn::Status>>,
     /// The RTK correction source and its counters.
     rtk: Mutex<Option<crate::rtk::Runner>>,
@@ -503,6 +505,7 @@ impl Gcs {
                 net_fallback: Mutex::new(None),
                 net_status: Default::default(),
                 ogn: Mutex::new(None),
+                ogn_switch: Mutex::new(()),
                 ogn_status: Default::default(),
                 rtk: Mutex::new(None),
                 rtk_live: Default::default(),
@@ -2043,8 +2046,11 @@ impl Gcs {
     /// Show glider traffic from the Open Glider Network around the vehicle
     /// (or the map centre); `None` stops it and removes its aircraft.
     pub fn ogn(&self, cfg: Option<crate::ogn::Config>, env: crate::ogn::FeedEnv) {
-        let mut slot = self.inner.ogn.lock().unwrap();
-        slot.take();
+        let _switch = self.inner.ogn_switch.lock().unwrap();
+        // Join the old feed (it may be inside a 60 s download) without
+        // holding the slot that traffic() polls.
+        let old = self.inner.ogn.lock().unwrap().take();
+        drop(old);
         *self.inner.ogn_status.lock().unwrap() = Default::default();
         self.inner
             .traffic
@@ -2053,7 +2059,7 @@ impl Gcs {
             .clear_source(crate::adsb::Source::Ogn);
         if let Some(cfg) = cfg {
             self.update_net_centre();
-            *slot = Some(crate::ogn::Feed::start(
+            *self.inner.ogn.lock().unwrap() = Some(crate::ogn::Feed::start(
                 cfg,
                 env,
                 self.inner.net_centre.clone(),

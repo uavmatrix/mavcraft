@@ -105,7 +105,10 @@
     "kp": "Kp {{v}}: GPS ja kompassi voivat kärsiä",
     "thunder": "Ukkosen todennäköisyys {{v}} % (enintään {{limit}} %)",
     "icing": "Jäätymisvaara",
-    "fog": "Sumu {{v}} %"
+    "fog": "Sumu {{v}} %",
+    "noSurface": "Maanpinnan ennuste puutteellinen",
+    "noAloft": "Yläilmojen tuulet eivät saatavilla",
+    "noKp": "Kp-indeksi ei saatavilla"
   },
   "gustShort": "puuskat {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

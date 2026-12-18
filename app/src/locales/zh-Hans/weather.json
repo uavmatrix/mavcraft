@@ -103,7 +103,10 @@
     "kp": "Kp {{v}}：GPS 和指南针可能受影响",
     "thunder": "雷暴概率 {{v}} %（最大 {{limit}} %）",
     "icing": "结冰风险",
-    "fog": "雾 {{v}} %"
+    "fog": "雾 {{v}} %",
+    "noSurface": "地面预报不完整",
+    "noAloft": "高空风数据不可用",
+    "noKp": "Kp 指数不可用"
   },
   "gustShort": "阵风 {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

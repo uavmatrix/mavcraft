@@ -2,11 +2,12 @@
 // the ground (one imagery layer per frame, only the shown one visible) and the
 // wind field, as particles drifting at the level's height above the ground or
 // as arrows on the ground. Queried for what the camera sees after it stops.
-import { ImageryLayer, Material, PolylineCollection, UrlTemplateImageryProvider, type Polyline } from "@cesium/engine";
+import { Credit, ImageryLayer, Material, PolylineCollection, UrlTemplateImageryProvider, type Polyline } from "@cesium/engine";
 import { Color, Math as CMath, Rectangle, type Cartesian3 } from "@cesium/core";
 import { DENSITY, LEVEL_HEIGHT, RADAR_MAX_ZOOM, fromUv, hourIndex, sampleWind, useWeatherPrefs, windColor, type WindGrid } from "../../lib/weather";
 import { loadWind, useRadar, useRadarFeed, useWind, windLevel } from "../../lib/weatherData";
 import { fmtWindSpeed } from "../../lib/wind";
+import { useApp } from "../../lib/store";
 import { destination } from "../../lib/mapTools";
 import { Draw3D, type Item } from "./extras3d";
 import type { Scene3D } from "./scene";
@@ -16,6 +17,9 @@ const ARROW = (c: string) =>
   svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3v18M12 3l-5 6M12 3l5 6" fill="none" stroke="rgba(0,0,0,.6)" stroke-width="4.5" stroke-linecap="round"/><path d="M12 3v18M12 3l-5 6M12 3l5 6" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/></svg>`);
 
 const TRAIL = 6;
+/** A view left alone still gets the newer forecast (the core caches per hour). */
+const REFRESH_MS = 10 * 60_000;
+const RADAR_CREDIT: Record<string, string> = { rainviewer: '<a href="https://www.rainviewer.com/">RainViewer</a>', nexrad: "NEXRAD © IEM" };
 const MAX_AGE = 80;
 
 export function weather3d(scene: Scene3D) {
@@ -51,7 +55,13 @@ export function weather3d(scene: Scene3D) {
       radar = frames.map(
         (f) =>
           new ImageryLayer(
-            new UrlTemplateImageryProvider({ url: f.url, maximumLevel: RADAR_MAX_ZOOM[p.radarSource], tileWidth: 256, tileHeight: 256 }),
+            new UrlTemplateImageryProvider({
+              url: f.url,
+              maximumLevel: RADAR_MAX_ZOOM[p.radarSource],
+              tileWidth: 256,
+              tileHeight: 256,
+              credit: RADAR_CREDIT[p.radarSource] ? new Credit(RADAR_CREDIT[p.radarSource], false) : undefined,
+            }),
             { alpha: 0 },
           ),
       );
@@ -144,7 +154,8 @@ export function weather3d(scene: Scene3D) {
       const sp = Math.hypot(s[0], s[1]);
       p.lat += (s[1] * dt * scale) / 111_320;
       p.lon += (s[0] * dt * scale) / (111_320 * Math.max(0.1, Math.cos((p.lat * Math.PI) / 180)));
-      p.trail.push(scene.at(p.lat, p.lon, p.ground + h));
+      // Metre levels ride above the ground; a pressure level is a height above sea level (never under the ground).
+      p.trail.push(scene.at(p.lat, p.lon, g.msl != null ? Math.max(g.msl, p.ground + 10) : p.ground + h));
       if (p.trail.length > TRAIL) p.trail.shift();
       if (p.trail.length >= 2) {
         p.line.positions = p.trail;
@@ -229,9 +240,26 @@ export function weather3d(scene: Scene3D) {
     }
   }, 5000);
 
+  const refreshTimer = window.setInterval(fetchWind, REFRESH_MS);
+
+  // Credits for data on the globe that isn't imagery (the Leaflet credits are hidden in 3D).
+  const credits = scene.widget.creditDisplay;
+  const meteoCredit = new Credit('<a href="https://open-meteo.com/">Open-Meteo</a>', false);
+  const ognCredit = new Credit('<a href="https://www.glidernet.org/">OGN</a> (ODbL)', false);
+  let shown: Credit[] = [];
+  const syncCredits = () => {
+    const want = [useWeatherPrefs.getState().wind && meteoCredit, useApp.getState().settings.ognOn && ognCredit].filter((c): c is Credit => !!c);
+    for (const c of shown) if (!want.includes(c)) credits.removeStaticCredit(c);
+    for (const c of want) if (!shown.includes(c)) credits.addStaticCredit(c);
+    shown = want;
+    cesium.requestRender();
+  };
+
   const unsub = [
+    useApp.subscribe((s, prev) => s.settings.ognOn !== prev.settings.ognOn && syncCredits()),
     useWeatherPrefs.subscribe((p, prev) => {
       if (p.radar !== prev.radar || p.radarOpacity !== prev.radarOpacity || p.radarSource !== prev.radarSource || p.radarUrl !== prev.radarUrl) syncRadar();
+      if (p.wind !== prev.wind) syncCredits();
       if (p.wind !== prev.wind || p.windLevel !== prev.windLevel || p.windDensity !== prev.windDensity) {
         lastLevel = windLevel(p);
         fetchWind();
@@ -242,6 +270,7 @@ export function weather3d(scene: Scene3D) {
     useWind.subscribe((s, prev) => s.grid !== prev.grid && redraw()),
   ];
   syncRadar();
+  syncCredits();
   fetchWind();
   redraw();
 
@@ -250,12 +279,14 @@ export function weather3d(scene: Scene3D) {
       cancelAnimationFrame(raf);
       clearTimeout(fetchTimer);
       clearInterval(levelTimer);
+      clearInterval(refreshTimer);
       offMove();
       document.removeEventListener("visibilitychange", onVisible);
       unsub.forEach((u) => u());
       releaseFeed?.();
       if (!scene.widget.isDestroyed()) {
         scene.setOverlayImagery([]);
+        for (const c of shown) credits.removeStaticCredit(c);
         draw.remove();
         cesium.primitives.remove(lines);
       }

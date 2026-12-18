@@ -109,7 +109,10 @@
     "kp": "Kp {{v}}: GPS i kompas mogą szwankować",
     "thunder": "Szansa burzy {{v}} % (maks. {{limit}} %)",
     "icing": "Ryzyko oblodzenia",
-    "fog": "Mgła {{v}} %"
+    "fog": "Mgła {{v}} %",
+    "noSurface": "Prognoza przyziemna niepełna",
+    "noAloft": "Wiatr na wysokości niedostępny",
+    "noKp": "Indeks Kp niedostępny"
   },
   "gustShort": "porywy {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

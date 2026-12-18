@@ -103,7 +103,10 @@
     "kp": "Kp {{v}}: GPS và la bàn có thể bị ảnh hưởng",
     "thunder": "Xác suất giông {{v}} % (tối đa {{limit}} %)",
     "icing": "Nguy cơ đóng băng",
-    "fog": "Sương mù {{v}} %"
+    "fog": "Sương mù {{v}} %",
+    "noSurface": "Dự báo mặt đất chưa đầy đủ",
+    "noAloft": "Không có dữ liệu gió trên cao",
+    "noKp": "Không có chỉ số Kp"
   },
   "gustShort": "giật {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

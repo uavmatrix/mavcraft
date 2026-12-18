@@ -105,7 +105,10 @@
     "kp": "Kp {{v}}: GPS och kompass kan påverkas",
     "thunder": "Åskrisk {{v}} % (max {{limit}} %)",
     "icing": "Risk för isbildning",
-    "fog": "Dimma {{v}} %"
+    "fog": "Dimma {{v}} %",
+    "noSurface": "Markprognos ofullständig",
+    "noAloft": "Höjdvindar inte tillgängliga",
+    "noKp": "Kp-index inte tillgängligt"
   },
   "gustShort": "byar {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

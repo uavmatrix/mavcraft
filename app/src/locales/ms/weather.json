@@ -103,7 +103,10 @@
     "kp": "Kp {{v}}: GPS dan kompas mungkin terjejas",
     "thunder": "Peluang ribut petir {{v}} % (maks {{limit}} %)",
     "icing": "Risiko ais",
-    "fog": "Kabus {{v}} %"
+    "fog": "Kabus {{v}} %",
+    "noSurface": "Ramalan permukaan tidak lengkap",
+    "noAloft": "Angin di altitud tidak tersedia",
+    "noKp": "Indeks Kp tidak tersedia"
   },
   "gustShort": "tiupan {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

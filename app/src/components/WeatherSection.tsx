@@ -56,7 +56,14 @@ export function WeatherSection() {
 
   const saveKey = async (v: string) => {
     if (!inTauri) return;
-    const where = await core.weatherSetKey(v).catch(() => null);
+    let where: "keychain" | "session" | null = null;
+    try {
+      where = await core.weatherSetKey(v);
+    } catch (e) {
+      // Not removed (or not saved): the saved-key state stays as it was.
+      toast("error", t("weather.failed", { error: String((e as { detail?: string })?.detail ?? e) }));
+      return;
+    }
     setKey("");
     setHasKey(!!v.trim());
     if (where) toast("ok", t(v.trim() ? (where === "session" ? "weather.keySession" : "weather.keySaved") : "weather.keyRemoved"));

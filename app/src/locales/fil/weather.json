@@ -105,7 +105,10 @@
     "kp": "Kp {{v}}: maaaring maapektuhan ang GPS at compass",
     "thunder": "Tsansa ng kidlat {{v}} % (max {{limit}} %)",
     "icing": "Panganib ng yelo",
-    "fog": "Fog {{v}} %"
+    "fog": "Fog {{v}} %",
+    "noSurface": "Hindi kumpleto ang forecast sa lupa",
+    "noAloft": "Walang datos ng hangin sa itaas",
+    "noKp": "Walang Kp index"
   },
   "gustShort": "gusts {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

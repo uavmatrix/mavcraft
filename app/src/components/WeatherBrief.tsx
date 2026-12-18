@@ -15,6 +15,13 @@ import { briefKey, briefSiteOf, loadBrief, openBrief, useBriefCard, useBriefs } 
 import { levelName } from "./WeatherSection";
 import { Item, MenuBox, MoveItems, Sep, type MoveTo } from "./GadgetMenu";
 
+/** The verdict as a fill that reads without colour too: solid, striped, cross-hatched. */
+const VERDICT_BG: Record<Verdict, string> = {
+  go: VERDICT_COLOR.go,
+  caution: `repeating-linear-gradient(135deg, ${VERDICT_COLOR.caution} 0 3px, rgba(0,0,0,.45) 3px 5px)`,
+  nogo: `repeating-linear-gradient(45deg, rgba(0,0,0,.5) 0 1.5px, transparent 1.5px 4px), repeating-linear-gradient(135deg, rgba(0,0,0,.5) 0 1.5px, ${VERDICT_COLOR.nogo} 1.5px 4px)`,
+};
+
 export const WEATHER_SIZE = { w: 280, h: 150 };
 
 /** An icon for MET Norway's symbol code. */
@@ -174,11 +181,18 @@ export function WeatherGadget({ g, frame, menu, setMenu, returnFocus }: { g: Gad
             {next.map((x) => {
               const v = assess(x, useWeatherPrefs.getState(), d?.aloft ?? null, d?.kp ?? null).verdict;
               return (
-                <div key={x.t} className="flex-1 min-w-0 flex flex-col items-center gap-0.5" title={`${fmtHour(x.t)} · ${x.wind !== null ? fmtWindSpeed(x.wind) : ""}`}>
+                <div
+                  key={x.t}
+                  role="img"
+                  className="flex-1 min-w-0 flex flex-col items-center gap-0.5"
+                  title={`${fmtHour(x.t)} · ${t(`weather.verdict.${v}`)}${x.wind !== null ? ` · ${fmtWindSpeed(x.wind)}` : ""}`}
+                  aria-label={`${fmtHour(x.t)}: ${t(`weather.verdict.${v}`)}`}
+                >
                   <span className="num text-[9px] text-dim" data-gl="detail">
                     {new Date(x.t * 1000).getHours()}
                   </span>
-                  <span className="w-full h-1.5 rounded-sm" style={{ background: VERDICT_COLOR[v] }} />
+                  {/* Not colour alone: caution is striped, no-go cross-hatched. */}
+                  <span className="w-full h-1.5 rounded-sm" style={{ background: VERDICT_BG[v] }} />
                 </div>
               );
             })}

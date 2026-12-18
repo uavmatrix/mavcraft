@@ -109,7 +109,10 @@
     "kp": "Kp {{v}}: GPS a kompas mohou trpět",
     "thunder": "Pravděpodobnost bouřky {{v}} % (max {{limit}} %)",
     "icing": "Riziko námrazy",
-    "fog": "Mlha {{v}} %"
+    "fog": "Mlha {{v}} %",
+    "noSurface": "Přízemní předpověď neúplná",
+    "noAloft": "Vítr ve výšce není k dispozici",
+    "noKp": "Index Kp není k dispozici"
   },
   "gustShort": "nárazy {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

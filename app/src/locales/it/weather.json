@@ -107,7 +107,10 @@
     "kp": "Kp {{v}}: GPS e bussola potrebbero risentirne",
     "thunder": "Probabilità di temporale {{v}} % (max {{limit}} %)",
     "icing": "Rischio di ghiaccio",
-    "fog": "Nebbia {{v}} %"
+    "fog": "Nebbia {{v}} %",
+    "noSurface": "Previsione al suolo incompleta",
+    "noAloft": "Venti in quota non disponibili",
+    "noKp": "Indice Kp non disponibile"
   },
   "gustShort": "raffiche {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

@@ -43,5 +43,9 @@ fn open_meteo_winds_aloft_and_grid() {
     assert_eq!(g.u[0].len(), 2);
     // From 201° (south-south-west): blowing north-north-east.
     assert!(g.u[0][0] > 0.0 && g.v[0][0] > 0.0);
+    // The pressure level's height above sea level, from the geopotential.
+    assert_eq!(g.msl, Some(1366.0));
+    let g = grid_from(&pts, [59.9, 10.7, 60.0, 10.9], 2, 1, "120m").unwrap();
+    assert_eq!(g.msl, None);
     assert!(grid_from(&pts, [0.0; 4], 3, 3, "10m").is_err());
 }

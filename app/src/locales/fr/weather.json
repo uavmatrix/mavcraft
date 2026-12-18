@@ -107,7 +107,10 @@
     "kp": "Kp {{v}} : le GPS et la boussole risquent d'être perturbés",
     "thunder": "Risque d'orage {{v}} % (max {{limit}} %)",
     "icing": "Risque de givrage",
-    "fog": "Brouillard {{v}} %"
+    "fog": "Brouillard {{v}} %",
+    "noSurface": "Prévision au sol incomplète",
+    "noAloft": "Vents en altitude indisponibles",
+    "noKp": "Indice Kp indisponible"
   },
   "gustShort": "rafales {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

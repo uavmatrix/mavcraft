@@ -142,6 +142,8 @@ export interface WindGrid {
   /** Per hour, per point row by row from the south-west: m/s towards east / north. */
   u: number[][];
   v: number[][];
+  /** Pressure levels: the level's mean height above sea level, m. Null for metre (above ground) levels. */
+  msl?: number | null;
 }
 
 export interface RadarFrame {
@@ -157,7 +159,9 @@ const NEXRAD = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q
 /** The US mosaic as frames, oldest first, for `now` (ms). */
 export function nexradFrames(now: number): RadarFrame[] {
   const base = Math.floor(now / 300_000) * 300;
-  return [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0].map((m) => ({ t: base - m * 60, url: NEXRAD.replace("{m}", m ? `-m${String(m).padStart(2, "0")}m` : "") }));
+  // The mosaic names are relative ("50 min ago"), so each refresh gets new
+  // URLs: the maps then load new tiles instead of keeping the old images.
+  return [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0].map((m) => ({ t: base - m * 60, url: `${NEXRAD.replace("{m}", m ? `-m${String(m).padStart(2, "0")}m` : "")}?t=${base}` }));
 }
 
 /** A user's tile URL is used only when it is https and has {z}, {x} and {y}. */
@@ -245,11 +249,18 @@ export function windColor(ms: number): string {
   return s[s.length - 1][1];
 }
 
-/** The level for "auto": the one nearest the vehicle's height above home (m). */
-export function autoLevel(heightAgl: number | null | undefined): Level {
+/**
+ * The level for "auto": the one nearest the vehicle. Metre levels are above
+ * the ground, so they go by the height above home; pressure levels are above
+ * sea level (standard atmosphere heights), so they go by the altitude MSL
+ * when it is known.
+ */
+export function autoLevel(heightAgl: number | null | undefined, altMsl?: number | null): Level {
   const h = Number.isFinite(heightAgl ?? NaN) ? Math.max(0, heightAgl as number) : 0;
+  const msl = Number.isFinite(altMsl ?? NaN) ? (altMsl as number) : h;
+  const off = (l: Level) => Math.abs(LEVEL_HEIGHT[l] - (l.endsWith("hPa") ? msl : h));
   let best: Level = "10m";
-  for (const l of LEVELS) if (Math.abs(LEVEL_HEIGHT[l] - h) < Math.abs(LEVEL_HEIGHT[best] - h)) best = l;
+  for (const l of LEVELS) if (off(l) < off(best)) best = l;
   return best;
 }
 
@@ -277,13 +288,14 @@ const worse = (a: Verdict, b: Verdict): Verdict => (a === "nogo" || b === "nogo"
 
 /** The strongest wind aloft at or below `maxM` above the ground at hour `i`, m/s. */
 export function aloftMax(a: Aloft | null, i: number, maxM: number): { speed: number; level: Level } | null {
-  if (!a) return null;
+  if (!a || maxM <= 0) return null;
   let best: { speed: number; level: Level } | null = null;
   for (const l of a.levels) {
     const ht = l.height[i];
     const agl = ht === null || ht === undefined ? null : l.agl ? ht : ht - (a.elevation ?? 0);
     const sp = l.speed[i];
-    if (agl === null || sp === null || sp === undefined || agl > maxM) continue;
+    // A pressure surface under the ground there has no wind to fly in.
+    if (agl === null || sp === null || sp === undefined || agl <= 0 || agl > maxM) continue;
     if (!best || sp > best.speed) best = { speed: sp, level: l.level };
   }
   return best;
@@ -295,6 +307,12 @@ export function aloftIndex(a: Aloft | null, t: number): number {
   let best = 0;
   for (let i = 1; i < a.times.length; i++) if (Math.abs(a.times[i] - t) < Math.abs(a.times[best] - t)) best = i;
   return best;
+}
+
+/** The Kp of the 3-hour slot that holds `t` (unix s), else the current one. */
+export function kpAt(kp: Kp, t: number): number {
+  for (const [start, v] of kp.series) if (t >= start && t < start + 3 * 3600) return v;
+  return kp.now;
 }
 
 /** Go / caution / no-go for one hour, with the reasons, against the user's limits. */
@@ -316,7 +334,12 @@ export function assess(h: Hour, p: WeatherPrefs, aloft: Aloft | null = null, kp:
   if ((h.fog ?? 0) > 30) checks.push({ why: "fog", level: "caution", value: h.fog ?? 0 });
   const up = aloftMax(aloft, aloftIndex(aloft, h.t), p.aloftCheckM);
   if (up && up.speed > p.maxWind) checks.push({ why: "aloft", level: "caution", value: up.speed, limit: p.maxWind });
-  if (kp && kp.now >= p.maxKp) checks.push({ why: "kp", level: "caution", value: kp.now, limit: p.maxKp });
+  const k = kp ? kpAt(kp, h.t) : null;
+  if (k !== null && k >= p.maxKp) checks.push({ why: "kp", level: "caution", value: k, limit: p.maxKp });
+  // What could not be checked is never a pass: say so instead of "Go".
+  if (h.wind === null || h.gust === null) checks.push({ why: "noSurface", level: "caution" });
+  if (p.aloftCheckM > 0 && !aloft) checks.push({ why: "noAloft", level: "caution" });
+  if (!kp) checks.push({ why: "noKp", level: "caution" });
   return { verdict: checks.reduce<Verdict>((a, c) => worse(a, c.level), "go"), checks };
 }
 

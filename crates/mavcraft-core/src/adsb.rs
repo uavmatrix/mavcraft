@@ -271,7 +271,9 @@ impl Traffic {
         if self
             .targets
             .get(&key)
-            .is_some_and(|t| t.source != Source::Ogn && t.seen >= heard)
+            // Other sources win ties; several OGN receivers can deliver the
+            // same beacon late or out of order, so an older OGN fix never wins.
+            .is_some_and(|t| t.seen > heard || (t.source != Source::Ogn && t.seen >= heard))
         {
             return;
         }
@@ -280,9 +282,9 @@ impl Traffic {
         t.lat = f.lat;
         t.lon = f.lon;
         t.has_pos = true;
-        if !name.is_empty() {
-            t.callsign = name.to_string();
-        }
+        // Empty when the owner chose no ident or names are off: drop any
+        // name another source gave this address too.
+        t.callsign = name.to_string();
         t.alt = f.alt.or(t.alt);
         t.track = f.track.or(t.track);
         t.speed = f.speed.or(t.speed);
@@ -292,6 +294,15 @@ impl Traffic {
         if e != 0 {
             t.emitter = e;
         }
+    }
+
+    /// Drop OGN targets that `keep` rejects (by traffic key); targets other
+    /// sources own are left alone.
+    pub(crate) fn retain_ogn(&mut self, mut keep: impl FnMut(u32) -> bool) {
+        self.targets
+            .retain(|k, t| t.source != Source::Ogn || keep(*k));
+        let targets = &self.targets;
+        self.alerted.retain(|k, _| targets.contains_key(k));
     }
 
     /// Merge one `ADSB_VEHICLE` from the vehicle.

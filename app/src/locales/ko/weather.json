@@ -103,7 +103,10 @@
     "kp": "Kp {{v}}: GPS와 나침반이 영향을 받을 수 있음",
     "thunder": "뇌우 확률 {{v}} % (최대 {{limit}} %)",
     "icing": "결빙 위험",
-    "fog": "안개 {{v}} %"
+    "fog": "안개 {{v}} %",
+    "noSurface": "지상 예보 불완전",
+    "noAloft": "상층 바람 정보 없음",
+    "noKp": "Kp 지수 정보 없음"
   },
   "gustShort": "돌풍 {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

@@ -105,7 +105,10 @@
     "kp": "Kp {{v}}: GPS og kompas kan blive påvirket",
     "thunder": "Chance for torden {{v}} % (maks. {{limit}} %)",
     "icing": "Risiko for isdannelse",
-    "fog": "Tåge {{v}} %"
+    "fog": "Tåge {{v}} %",
+    "noSurface": "Jordprognose ufuldstændig",
+    "noAloft": "Højdevind ikke tilgængelig",
+    "noKp": "Kp-indeks ikke tilgængeligt"
   },
   "gustShort": "vindstød {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

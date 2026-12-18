@@ -105,7 +105,10 @@
     "kp": "Kp {{v}}: GPS und Kompass können beeinträchtigt sein",
     "thunder": "Gewitterwahrscheinlichkeit {{v}} % (max. {{limit}} %)",
     "icing": "Vereisungsgefahr",
-    "fog": "Nebel {{v}} %"
+    "fog": "Nebel {{v}} %",
+    "noSurface": "Bodenvorhersage unvollständig",
+    "noAloft": "Höhenwind nicht verfügbar",
+    "noKp": "Kp-Index nicht verfügbar"
   },
   "gustShort": "Böen {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

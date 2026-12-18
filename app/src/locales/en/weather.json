@@ -105,7 +105,10 @@
     "kp": "Kp {{v}}: GPS and compass may suffer",
     "thunder": "Thunder chance {{v}} % (max {{limit}} %)",
     "icing": "Icing risk",
-    "fog": "Fog {{v}} %"
+    "fog": "Fog {{v}} %",
+    "noSurface": "Surface forecast incomplete",
+    "noAloft": "Winds aloft not available",
+    "noKp": "Kp index not available"
   },
   "gustShort": "gusts {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

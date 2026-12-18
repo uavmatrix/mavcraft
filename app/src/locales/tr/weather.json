@@ -105,7 +105,10 @@
     "kp": "Kp {{v}}: GPS ve pusula etkilenebilir",
     "thunder": "Gök gürültülü fırtına olasılığı {{v}} % (en fazla {{limit}} %)",
     "icing": "Buzlanma riski",
-    "fog": "Sis {{v}} %"
+    "fog": "Sis {{v}} %",
+    "noSurface": "Yer tahmini eksik",
+    "noAloft": "Yüksek irtifa rüzgârı yok",
+    "noKp": "Kp endeksi yok"
   },
   "gustShort": "ani rüzgâr {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

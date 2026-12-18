@@ -107,7 +107,10 @@
     "kp": "Kp {{v}}: el GPS y la brújula pueden verse afectados",
     "thunder": "Probabilidad de tormenta {{v}} % (máx. {{limit}} %)",
     "icing": "Riesgo de engelamiento",
-    "fog": "Niebla {{v}} %"
+    "fog": "Niebla {{v}} %",
+    "noSurface": "Pronóstico en superficie incompleto",
+    "noAloft": "Viento en altura no disponible",
+    "noKp": "Índice Kp no disponible"
   },
   "gustShort": "ráfagas {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

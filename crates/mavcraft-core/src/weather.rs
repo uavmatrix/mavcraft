@@ -386,6 +386,10 @@ pub struct WindGrid {
     /// Per hour, per point (row by row from the south-west), m/s towards east and north.
     pub u: Vec<Vec<f32>>,
     pub v: Vec<Vec<f32>>,
+    /// Pressure levels: the level's mean height above sea level over the
+    /// grid now, m (from the model's geopotential). None for metre levels,
+    /// which are above the ground.
+    pub msl: Option<f32>,
 }
 
 /// Grid points of `bbox` ([s, w, n, e]), row by row from the south-west.
@@ -432,6 +436,13 @@ pub fn grid_from(
         ));
     }
     let times = points.first().map(|p| p.times.clone()).unwrap_or_default();
+    let hs: Vec<f32> = points
+        .iter()
+        .filter_map(|p| p.levels.iter().find(|s| s.level == level))
+        .filter(|s| !s.agl)
+        .filter_map(|s| s.height.first().copied().flatten())
+        .collect();
+    let msl = (!hs.is_empty()).then(|| hs.iter().sum::<f32>() / hs.len() as f32);
     let mut u = vec![Vec::with_capacity(points.len()); times.len()];
     let mut v = vec![Vec::with_capacity(points.len()); times.len()];
     for p in points {
@@ -455,6 +466,7 @@ pub fn grid_from(
         times,
         u,
         v,
+        msl,
     })
 }
 

@@ -107,7 +107,10 @@
     "kp": "Kp {{v}}: GPS e bússola podem falhar",
     "thunder": "Chance de trovoada {{v}} % (máx. {{limit}} %)",
     "icing": "Risco de gelo",
-    "fog": "Neblina {{v}} %"
+    "fog": "Neblina {{v}} %",
+    "noSurface": "Previsão à superfície incompleta",
+    "noAloft": "Ventos em altitude indisponíveis",
+    "noKp": "Índice Kp indisponível"
   },
   "gustShort": "rajadas {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

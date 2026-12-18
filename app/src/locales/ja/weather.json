@@ -103,7 +103,10 @@
     "kp": "Kp {{v}}: GPS とコンパスに影響するおそれ",
     "thunder": "雷の確率 {{v}} %（上限 {{limit}} %）",
     "icing": "着氷のおそれ",
-    "fog": "霧 {{v}} %"
+    "fog": "霧 {{v}} %",
+    "noSurface": "地上予報が不完全",
+    "noAloft": "上空の風が取得できません",
+    "noKp": "Kp指数が取得できません"
   },
   "gustShort": "瞬間 {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

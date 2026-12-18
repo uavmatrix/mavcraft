@@ -400,12 +400,16 @@ pub async fn weather_set_key(app: AppHandle, key: String) -> CmdResult<&'static 
         st.grid.lock().unwrap().clear();
         let e = entry();
         if key.is_empty() {
+            // A key that stays in the keychain would still be used: say so.
             if let Some(e) = e {
-                let _ = e.delete_credential();
+                match e.delete_credential() {
+                    Ok(()) | Err(keyring::Error::NoEntry) => {}
+                    Err(err) => return Err(io_err(format!("keychain: {err}"))),
+                }
             }
-            return "keychain";
+            return Ok("keychain");
         }
-        match e.map(|e| e.set_password(&key)) {
+        Ok(match e.map(|e| e.set_password(&key)) {
             Some(Ok(())) => "keychain",
             other => {
                 if let Some(Err(err)) = other {
@@ -416,10 +420,10 @@ pub async fn weather_set_key(app: AppHandle, key: String) -> CmdResult<&'static 
                 *st.session_key.lock().unwrap() = Some(key);
                 "session"
             }
-        }
+        })
     })
     .await
-    .map_err(io_err)
+    .map_err(io_err)?
 }
 
 /// Glider traffic from the Open Glider Network (`cfg`), or off (`null`).

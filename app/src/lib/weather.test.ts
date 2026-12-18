@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aloftMax, assess, autoLevel, fromUv, hourAt, hourIndex, nexradFrames, sampleWind, validTileUrl, WEATHER_DEFAULTS, windColor, type Aloft, type Hour, type WindGrid } from "./weather";
+import { aloftMax, assess, autoLevel, kpAt, fromUv, hourAt, hourIndex, nexradFrames, sampleWind, validTileUrl, WEATHER_DEFAULTS, windColor, type Aloft, type Hour, type WindGrid } from "./weather";
 
 const hour = (p: Partial<Hour> = {}): Hour => ({
   t: 1000,
@@ -61,6 +61,9 @@ describe("wind helpers", () => {
     expect(autoLevel(100)).toBe("80m");
     expect(autoLevel(130)).toBe("120m");
     expect(autoLevel(1200)).toBe("850hPa");
+    // Pressure levels go by the altitude above sea level: 1,200 m over a 2,000 m site.
+    expect(autoLevel(1200, 3200)).toBe("700hPa");
+    expect(autoLevel(60, 2060)).toBe("80m");
   });
 });
 
@@ -70,6 +73,8 @@ describe("radar sources", () => {
     expect(f).toHaveLength(11);
     expect(f[0].url).toContain("-m50m/");
     expect(f[10].url).toContain("nexrad-n0q-900913/{z}");
+    // Each refresh gets new URLs, so maps don't keep old images under a new time.
+    expect(nexradFrames(Date.UTC(2026, 11, 18, 10, 8))[0].url).not.toBe(f[0].url);
     expect(f[10].t - f[0].t).toBe(3000);
     expect(validTileUrl("https://example.com/{z}/{x}/{y}.png")).toBe(true);
     expect(validTileUrl("http://example.com/{z}/{x}/{y}.png")).toBe(false);
@@ -79,19 +84,35 @@ describe("radar sources", () => {
   });
 });
 
+const calmAloft: Aloft = { lat: 0, lon: 0, elevation: 0, times: [1000], levels: [{ level: "120m", agl: true, height: [120], speed: [3], from: [200] }], gust: [5] };
+const quietKp = { now: 2, max24: 2, max24_t: 0, series: [] as [number, number, boolean][] };
+
 describe("go / no-go", () => {
   const p = WEATHER_DEFAULTS;
   it("is go in calm weather", () => {
-    expect(assess(hour(), p).verdict).toBe("go");
+    expect(assess(hour(), p, calmAloft, quietKp).verdict).toBe("go");
+  });
+  it("never passes what it could not check", () => {
+    const r = assess(hour({ gust: null }), p, null, null);
+    expect(r.verdict).toBe("caution");
+    expect(r.checks.map((c) => c.why).sort()).toEqual(["noAloft", "noKp", "noSurface"]);
+    // With the aloft check off, missing winds aloft don't matter.
+    expect(assess(hour(), { ...p, aloftCheckM: 0 }, null, quietKp).verdict).toBe("go");
+  });
+  it("uses the Kp forecast for that hour", () => {
+    const kp = { now: 2, max24: 6, max24_t: 10_800, series: [[0, 2, false], [10_800, 6, true]] as [number, number, boolean][] };
+    expect(kpAt(kp, 12_000)).toBe(6);
+    expect(assess(hour({ t: 1000 }), p, calmAloft, kp).verdict).toBe("go");
+    expect(assess(hour({ t: 12_000 }), p, calmAloft, kp).checks.map((c) => c.why)).toEqual(["kp"]);
   });
   it("flags wind, gusts, rain, thunder and temperature", () => {
-    expect(assess(hour({ wind: 8.5 }), p).verdict).toBe("caution");
-    expect(assess(hour({ wind: 12 }), p).checks[0]).toMatchObject({ why: "wind", level: "nogo" });
-    expect(assess(hour({ gust: 15 }), p).verdict).toBe("nogo");
-    expect(assess(hour({ rain: 1 }), p).verdict).toBe("nogo");
-    expect(assess(hour({ thunder_prob: 30 }), p).verdict).toBe("nogo");
-    expect(assess(hour({ temp: -20 }), p).checks.some((c) => c.why === "cold")).toBe(true);
-    expect(assess(hour({ temp: 0, humidity: 97 }), p).checks.some((c) => c.why === "icing")).toBe(true);
+    expect(assess(hour({ wind: 8.5 }), p, calmAloft, quietKp).verdict).toBe("caution");
+    expect(assess(hour({ wind: 12 }), p, calmAloft, quietKp).checks[0]).toMatchObject({ why: "wind", level: "nogo" });
+    expect(assess(hour({ gust: 15 }), p, calmAloft, quietKp).verdict).toBe("nogo");
+    expect(assess(hour({ rain: 1 }), p, calmAloft, quietKp).verdict).toBe("nogo");
+    expect(assess(hour({ thunder_prob: 30 }), p, calmAloft, quietKp).verdict).toBe("nogo");
+    expect(assess(hour({ temp: -20 }), p, calmAloft, quietKp).checks.some((c) => c.why === "cold")).toBe(true);
+    expect(assess(hour({ temp: 0, humidity: 97 }), p, calmAloft, quietKp).checks.some((c) => c.why === "icing")).toBe(true);
   });
   it("counts winds aloft below the check height and the Kp index", () => {
     const a: Aloft = {
@@ -108,6 +129,9 @@ describe("go / no-go", () => {
     expect(aloftMax(a, 0, 120)).toEqual({ speed: 14, level: "120m" });
     // 850 hPa is 1200 m above this ground: only counted with a high check height.
     expect(aloftMax(a, 0, 1300)?.level).toBe("850hPa");
+    // Off, and pressure surfaces under the ground, are never checked.
+    expect(aloftMax(a, 0, 0)).toBeNull();
+    expect(aloftMax({ ...a, elevation: 1600 }, 0, 5000)?.level).toBe("120m");
     const r = assess(hour(), p, a, { now: 6, max24: 6, max24_t: 0, series: [] });
     expect(r.verdict).toBe("caution");
     expect(r.checks.map((c) => c.why).sort()).toEqual(["aloft", "kp"]);

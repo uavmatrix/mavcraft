@@ -131,6 +131,10 @@ pub fn parse(line: &str) -> Option<Fix> {
         return None;
     }
     let (_, body) = line.split_once(':')?;
+    // Fixed byte offsets below: OGN beacons are ASCII, anything else is skipped.
+    if !body.is_ascii() {
+        return None;
+    }
     let b = body.as_bytes();
     if b.len() < 27 || !(b[0] == b'/' || b[0] == b'@') {
         return None;
@@ -252,7 +256,9 @@ pub struct DdbEntry {
 /// The device database, by device id.
 #[derive(Debug, Clone, Default)]
 pub struct Ddb {
-    pub devices: HashMap<u32, DdbEntry>,
+    /// By (address type as in `Fix::addr_type`, address): FLARM, OGN and
+    /// ICAO addresses are separate number spaces.
+    pub devices: HashMap<(u8, u32), DdbEntry>,
 }
 
 #[derive(Deserialize)]
@@ -261,6 +267,8 @@ struct DdbDoc {
 }
 #[derive(Deserialize)]
 struct DdbDev {
+    #[serde(default)]
+    device_type: String,
     device_id: String,
     #[serde(default)]
     aircraft_model: String,
@@ -282,8 +290,14 @@ impl Ddb {
             let Ok(id) = u32::from_str_radix(&x.device_id, 16) else {
                 continue;
             };
+            let kind = match x.device_type.as_str() {
+                "I" => 1,
+                "F" => 2,
+                "O" => 3,
+                _ => continue,
+            };
             devices.insert(
-                id,
+                (kind, id),
                 DdbEntry {
                     // Only an explicit "N" opts out.
                     tracked: x.tracked != "N",
@@ -297,12 +311,22 @@ impl Ddb {
         Ok(Ddb { devices })
     }
 
+    /// Whether the owner of a traffic table key lets it be tracked.
+    pub fn key_tracked(&self, key: u32) -> bool {
+        let (kind, id) = if key & OGN_BIT != 0 {
+            (((key >> 26) & 3) as u8, key & 0xFF_FFFF)
+        } else {
+            (1, key)
+        };
+        self.devices.get(&(kind, id)).is_none_or(|e| e.tracked)
+    }
+
     /// Whether a fix may be shown, and the name it may be shown with.
     pub fn allow(&self, f: &Fix) -> Option<String> {
         if f.stealth || f.no_track {
             return None;
         }
-        match self.devices.get(&f.id) {
+        match self.devices.get(&(f.addr_type, f.id)) {
             Some(e) if !e.tracked => None,
             Some(e) if e.identified => Some(if !e.registration.is_empty() {
                 if e.cn.is_empty() {
@@ -522,6 +546,8 @@ fn run(
             }
         }
     };
+    let mut ddb = ddb;
+    let mut loaded = Instant::now();
     status.lock().unwrap().ddb = ddb.devices.len() as u32;
     let radius = cfg.radius_km.clamp(1.0, MAX_RADIUS_KM) as f64;
     let mut backoff = Duration::from_secs(5);
@@ -533,8 +559,27 @@ fn run(
             }
             continue;
         };
+        // Owners change their privacy choices: a day-old database is renewed,
+        // and targets it no longer allows go at once.
+        if loaded.elapsed() > DDB_MAX_AGE {
+            match load_ddb(&env) {
+                Ok(d) => {
+                    ddb = d;
+                    loaded = Instant::now();
+                    status.lock().unwrap().ddb = ddb.devices.len() as u32;
+                    traffic.lock().unwrap().retain_ogn(|k| ddb.key_tracked(k));
+                }
+                // Try again in an hour with the copy we have.
+                Err(e) => {
+                    log::warn!("OGN database refresh: {e}");
+                    loaded = Instant::now() - DDB_MAX_AGE + Duration::from_secs(3600);
+                }
+            }
+        }
         set(State::Connecting);
-        match session(&cfg, &env, &ddb, c, radius, centre, traffic, status, stop) {
+        match session(
+            &cfg, &env, &ddb, loaded, c, radius, centre, traffic, status, stop,
+        ) {
             Ok(()) => backoff = Duration::from_secs(5),
             Err(e) => {
                 let retry = backoff.as_secs() as u32;
@@ -557,6 +602,7 @@ fn session(
     cfg: &Config,
     env: &FeedEnv,
     ddb: &Ddb,
+    loaded: Instant,
     c: (f64, f64),
     radius: f64,
     centre: &Mutex<Option<(f64, f64)>>,
@@ -598,6 +644,10 @@ fn session(
         if stop.load(Ordering::SeqCst) {
             return Ok(());
         }
+        // Back to run() to renew the privacy database.
+        if loaded.elapsed() > DDB_MAX_AGE {
+            return Ok(());
+        }
         // A vehicle that flew a third of the radius away gets a new filter.
         if let Some(now_c) = *centre.lock().unwrap() {
             if dist_km(now_c, c) > radius / 3.0 {
@@ -633,7 +683,10 @@ fn session(
                     continue;
                 }
                 let Some(name) = ddb.allow(&f) else {
-                    hidden.insert(f.key(), now);
+                    // Stealth or no-track switched on after it was shown: it goes now.
+                    let k = f.key();
+                    traffic.lock().unwrap().retain_ogn(|x| x != k);
+                    hidden.insert(k, now);
                     continue;
                 };
                 let heard = now
@@ -686,6 +739,51 @@ mod tests {
     use super::*;
 
     const GLIDER: &str = "FLRDDA5BA>APRS,qAS,LFMX:/160829h4415.41N/00600.03E'342/049/A=005524 !W52! id0ADDA5BA -454fpm -1.1rot 8.8dB 0e +51.2kHz gps4x5";
+
+    #[test]
+    fn non_ascii_beacons_are_skipped_not_panicking() {
+        assert!(
+            parse("FLRDDA5BA>APRS,qAS,X:/12345\u{e9}h4415.41N/00600.03E'342/049/A=005524")
+                .is_none()
+        );
+        assert!(
+            parse("FLRDDA5BA>APRS,qAS,X:/123456h4415.41N/00600.03E'342/049/A=005524 \u{e9}")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn ddb_keeps_address_types_apart() {
+        let d = Ddb::parse(
+            br#"{"devices":[
+            {"device_type":"O","device_id":"DDA5BA","tracked":"N","identified":"N"},
+            {"device_type":"F","device_id":"DDA5BA","registration":"D-1234","tracked":"Y","identified":"Y"}]}"#,
+        )
+        .unwrap();
+        let mut f = parse(GLIDER).unwrap();
+        assert_eq!(d.allow(&f).as_deref(), Some("D-1234"));
+        assert!(d.key_tracked(f.key()));
+        f.addr_type = 3;
+        assert_eq!(d.allow(&f), None);
+        assert!(!d.key_tracked(f.key()));
+    }
+
+    #[test]
+    fn older_ogn_fixes_and_cleared_names() {
+        let mut t = Traffic::default();
+        let f = parse(GLIDER).unwrap();
+        let now = Instant::now();
+        t.merge_ogn(&f, "D-1234", now);
+        let mut old = f.clone();
+        old.lat += 0.1;
+        t.merge_ogn(&old, "D-1234", now - Duration::from_secs(5));
+        let v = t.snapshot(None, now).0;
+        assert!((v[0].lat - f.lat).abs() < 1e-9, "an older beacon moved it");
+        t.merge_ogn(&f, "", now + Duration::from_secs(1));
+        assert_eq!(t.snapshot(None, now).0[0].callsign, "");
+        t.retain_ogn(|k| k != f.key());
+        assert!(t.snapshot(None, now).0.is_empty());
+    }
 
     #[test]
     fn parses_a_glider() {
@@ -780,7 +878,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ogn-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let ddb = dir.join("ddb.json");
-        std::fs::write(&ddb, br#"{"devices":[{"device_id":"000001","tracked":"N","identified":"N"},{"device_id":"DDA5BA","registration":"D-1234","cn":"XY","tracked":"Y","identified":"Y"}]}"#).unwrap();
+        std::fs::write(&ddb, br#"{"devices":[{"device_type":"F","device_id":"000001","tracked":"N","identified":"N"},{"device_type":"F","device_id":"DDA5BA","registration":"D-1234","cn":"XY","tracked":"Y","identified":"Y"}]}"#).unwrap();
         let now = (unix_now() % 86_400) as u32;
         let ts = format!("{:02}{:02}{:02}h", now / 3600, now / 60 % 60, now % 60);
         let server = thread::spawn(move || {

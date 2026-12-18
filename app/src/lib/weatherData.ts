@@ -37,7 +37,11 @@ let radarTimer = 0;
 let loopTimer = 0;
 let radarUsers = 0;
 
+let radarSeq = 0;
+
 async function loadRadar() {
+  // A slower answer for a source the user has since left is dropped.
+  const my = ++radarSeq;
   const p = useWeatherPrefs.getState();
   if (p.radarSource === "nexrad") {
     useRadar.setState((s) => ({ frames: nexradFrames(Date.now()), error: null, loading: false, at: s.playing ? s.at : 10 }));
@@ -51,9 +55,10 @@ async function loadRadar() {
   useRadar.setState({ loading: true });
   try {
     const frames = await core.weatherRadar();
+    if (my !== radarSeq) return;
     useRadar.setState((s) => ({ frames, error: null, loading: false, at: s.playing ? Math.min(s.at, frames.length - 1) : frames.length - 1 }));
   } catch (e) {
-    useRadar.setState({ error: errText(e), loading: false });
+    if (my === radarSeq) useRadar.setState({ error: errText(e), loading: false });
   }
 }
 
@@ -75,11 +80,16 @@ function tick() {
 export function useRadarFeed(): () => void {
   radarUsers++;
   if (radarUsers === 1) {
-    void loadRadar();
+    // Not now: NEXRAD and custom frames are published at once, and the map
+    // asking for the feed would be told before it holds its release function.
+    window.setTimeout(() => radarUsers && void loadRadar(), 0);
     radarTimer = window.setInterval(() => void loadRadar(), 5 * 60_000);
     loopTimer = window.setTimeout(tick, 600);
   }
+  let held = true;
   return () => {
+    if (!held) return;
+    held = false;
     radarUsers--;
     if (radarUsers === 0) {
       clearInterval(radarTimer);
@@ -105,9 +115,10 @@ useWeatherPrefs.subscribe((p, prev) => {
 
 // ---------------------------------------------------------------- wind
 
-/** The level the wind field shows with these settings (auto: the vehicle's height above home). */
+/** The level the wind field shows with these settings (auto: the one nearest the vehicle). */
 export function windLevel(p: WeatherPrefs = useWeatherPrefs.getState()): Level {
-  return p.windLevel === "auto" ? autoLevel(live.t?.has_position ? live.t.alt_rel : 0) : p.windLevel;
+  const t = live.t?.has_position ? live.t : null;
+  return p.windLevel === "auto" ? autoLevel(t ? t.alt_rel : 0, t ? t.alt_msl : null) : p.windLevel;
 }
 
 let windSeq = 0;

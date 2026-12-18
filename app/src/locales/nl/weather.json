@@ -105,7 +105,10 @@
     "kp": "Kp {{v}}: GPS en kompas kunnen last hebben",
     "thunder": "Kans op onweer {{v}} % (max {{limit}} %)",
     "icing": "Ijsvormingsrisico",
-    "fog": "Mist {{v}} %"
+    "fog": "Mist {{v}} %",
+    "noSurface": "Grondverwachting onvolledig",
+    "noAloft": "Hoogtewind niet beschikbaar",
+    "noKp": "Kp-index niet beschikbaar"
   },
   "gustShort": "stoten {{v}}",
   "rainShort": "{{mm}} mm · {{p}} %",

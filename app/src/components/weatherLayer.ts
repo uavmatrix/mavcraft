@@ -18,6 +18,8 @@ const MAX_AGE = 90;
 
 /** Zoomed out further than this the field is too coarse to fetch (a continent). */
 const MIN_WIND_ZOOM = 3;
+/** A map left alone still gets the newer forecast (the core caches per hour). */
+const REFRESH_MS = 10 * 60_000;
 
 export function weatherLayer(map: L.Map) {
   if (!map.getPane(RADAR_PANE)) {
@@ -32,6 +34,9 @@ export function weatherLayer(map: L.Map) {
     p.style.pointerEvents = "none";
   }
 
+  /** Off while the 3D view covers this map: no fetching, drawing or tiles. */
+  let active = true;
+
   // ------------------------------------------------------------ radar
   let radarLayers: { f: RadarFrame; l: L.TileLayer }[] = [];
   let radarKey = "";
@@ -45,7 +50,7 @@ export function weatherLayer(map: L.Map) {
 
   const syncRadar = () => {
     const p = useWeatherPrefs.getState();
-    if (!p.radar) {
+    if (!p.radar || !active) {
       clearRadar();
       releaseFeed?.();
       releaseFeed = null;
@@ -290,8 +295,8 @@ export function weatherLayer(map: L.Map) {
     raf = 0;
     place();
     ctx.clearRect(0, 0, w, h);
-    canvas.style.display = p.wind ? "" : "none";
-    if (!p.wind) return;
+    canvas.style.display = p.wind && active ? "" : "none";
+    if (!p.wind || !active) return;
     if (p.windStyle === "arrows") {
       drawArrows();
       return;
@@ -304,7 +309,7 @@ export function weatherLayer(map: L.Map) {
 
   const fetchWind = () => {
     const p = useWeatherPrefs.getState();
-    if (!p.wind || map.getZoom() < MIN_WIND_ZOOM) return;
+    if (!p.wind || !active || map.getZoom() < MIN_WIND_ZOOM) return;
     const b = map.getBounds().pad(0.1);
     void loadWind([b.getSouth(), b.getWest(), b.getNorth(), b.getEast()], DENSITY[p.windDensity].grid);
   };
@@ -336,6 +341,7 @@ export function weatherLayer(map: L.Map) {
       fetchWind();
     }
   }, 5000);
+  const refreshTimer = window.setInterval(fetchWind, REFRESH_MS);
 
   const unsub = [
     useWeatherPrefs.subscribe((p, prev) => {
@@ -354,10 +360,11 @@ export function weatherLayer(map: L.Map) {
   fetchWind();
   redrawWind();
 
-  return () => {
+  const remove = () => {
     cancelAnimationFrame(raf);
     clearTimeout(fetchTimer);
     clearInterval(levelTimer);
+    clearInterval(refreshTimer);
     map.off("movestart zoomstart", onMoveStart);
     map.off("moveend zoomend resize", onMoveEnd);
     document.removeEventListener("visibilitychange", onVisible);
@@ -366,4 +373,13 @@ export function weatherLayer(map: L.Map) {
     releaseFeed?.();
     canvas.remove();
   };
+  /** The 3D view took over (false) or handed back (true) this map. */
+  const setActive = (on: boolean) => {
+    if (on === active) return;
+    active = on;
+    syncRadar();
+    if (on) fetchWind();
+    redrawWind();
+  };
+  return { remove, setActive };
 }
