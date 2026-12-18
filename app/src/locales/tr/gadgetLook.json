@@ -89,5 +89,15 @@
     "fill": "Doldur",
     "resetHint": "Standart düğme boyutuna dön",
     "fitsHint": "Panel düğmelerine uyar. Elle boyutlandırmak için yükseklik ve genişliği Doldur'a geri alın."
+  },
+  "own": {
+    "title": "Boyut",
+    "hint": "Yalnızca bu düğme için, gadget'ın düğme boyutu yerine (Görünüm › Düğmeler).",
+    "gadget": "Gadget",
+    "gadgetHint": "Gadget'ın Düğmeler ayarı gibi",
+    "cols": "Sütunlar",
+    "rows": "Satırlar",
+    "text": "Metin boyutu",
+    "reset": "Boyutu sıfırla"
   }
 }

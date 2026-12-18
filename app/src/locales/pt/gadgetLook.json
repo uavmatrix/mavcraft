@@ -89,5 +89,15 @@
     "fill": "Preencher",
     "resetHint": "Voltar ao tamanho padrão dos botões",
     "fitsHint": "O painel se ajusta aos botões. Volte altura e largura para Preencher para redimensioná-lo à mão."
+  },
+  "own": {
+    "title": "Tamanho",
+    "hint": "Só para este botão, no lugar do tamanho de botão do gadget (Aparência › Botões).",
+    "gadget": "Gadget",
+    "gadgetHint": "Como o ajuste Botões do gadget",
+    "cols": "Colunas",
+    "rows": "Linhas",
+    "text": "Tamanho do texto",
+    "reset": "Redefinir tamanho"
   }
 }

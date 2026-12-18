@@ -130,6 +130,9 @@ describe("availability: what a button may do on each vehicle", () => {
     expect(why({ type: "speed", speed: 0 }, ctx(COPTER, true))).toBe("badSpeed");
     expect(why({ type: "speed", speed: 500 }, ctx(COPTER, true))).toBe("badSpeed");
     expect(cleanButton({ action: { type: "speed", speed: 12.5 } }, "z")).toEqual({ id: "z", action: { type: "speed", speed: 12.5 } });
+    // Its own size is kept, cleaned.
+    expect(cleanButton({ action: { type: "rtl" }, size: { cols: 2, icon: 20, bad: 1 } }, "s")).toEqual({ id: "s", action: { type: "rtl" }, size: { cols: 2, icon: 20 } });
+    expect(cleanButton({ action: { type: "rtl" }, size: { cols: 1 } }, "s")).toEqual({ id: "s", action: { type: "rtl" } });
     expect(cleanButton({ action: { type: "speed", speed: -1 } }, "z")).toBeNull();
   });
 

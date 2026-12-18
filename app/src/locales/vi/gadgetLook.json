@@ -89,5 +89,15 @@
     "fill": "Lấp đầy",
     "resetHint": "Về cỡ nút chuẩn",
     "fitsHint": "Bảng tự vừa với các nút. Đặt chiều cao và chiều rộng về Lấp đầy để tự đổi kích thước."
+  },
+  "own": {
+    "title": "Kích thước",
+    "hint": "Chỉ cho nút này, thay cho cỡ nút của tiện ích (Giao diện › Nút).",
+    "gadget": "Tiện ích",
+    "gadgetHint": "Theo cài đặt Nút của tiện ích",
+    "cols": "Cột",
+    "rows": "Hàng",
+    "text": "Cỡ chữ",
+    "reset": "Đặt lại kích thước"
   }
 }

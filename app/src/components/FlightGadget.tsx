@@ -20,13 +20,14 @@ import { changeSpeed } from "../lib/speedControl";
 import { ACTION_GROUPS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
 import { buttonOn, runningStep, sendButton, whyText } from "../lib/buttonSend";
 import { cleanTitle, titleStyleOf } from "../lib/groupTitle";
-import { btnSizes, btnStyle, flightRowH } from "../lib/gadgetLook";
-import { SHOWS, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
+import { btnSizes, btnStyle, flightRowH, ownSizeStyle } from "../lib/gadgetLook";
+import { SHOWS, entrySize, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
 import { TitleFields, TitleInRow, TitleRoom } from "./GroupTitle";
 import { SlideToConfirm } from "./SlideToConfirm";
+import { ButtonSizeFields } from "./ButtonSizeFields";
 
 const ITEM = new Map(FLIGHT_STRIP.map((i) => [i.id, i]));
 /** The built-in a list entry stands for; Pause shows as Continue while a target is paused. */
@@ -123,6 +124,15 @@ export interface FlightFrame {
 }
 
 /** The gadget's content. Rendered by GadgetFrame for kind "flight". */
+/** The tallest own button height in a Flight controls row (0 when none has one): the row grows to fit it. */
+export function useFlightTallest(g: GadgetCfg): number {
+  const shared = useFlightBar((p) => p.layouts);
+  const profile = useApp((s) => s.profile);
+  if (g.kind !== "flight") return 0;
+  const list = entriesFor({ layouts: g.flightLayouts ?? shared }, groupOf(profile), !!g.flightLayouts);
+  return Math.max(0, ...list.map((e) => entrySize(e)?.h ?? 0));
+}
+
 export function FlightGadget({
   g,
   frame,
@@ -206,7 +216,7 @@ export function FlightGadget({
   padRef.current = pad;
   const btnCss = btnStyle(g.look, "flight");
   const builtinCss: React.CSSProperties = { ...btnCss, ...(g.look?.btnPadX !== undefined ? { paddingInline: bs.padX } : {}) };
-  const rowH = flightRowH(g.look);
+  const rowH = flightRowH(g.look, Math.max(0, ...list.map((e) => entrySize(e)?.h ?? 0)));
   const iconSize = bs.icon ?? 13;
   const faceKind = bs.face;
   const pop = useRef<HTMLDivElement>(null);
@@ -402,6 +412,10 @@ export function FlightGadget({
               )}
             </span>
           );
+          const mine = entrySize(e);
+          const face1 = mine?.face ?? faceKind;
+          const icon1 = mine?.icon ?? iconSize;
+          const ownCss = ownSizeStyle(mine, g.look, "flight");
           if (e.builtin) {
             const item = itemOf(e.builtin, ctx);
             const Icon = item.icon(ctx);
@@ -416,7 +430,9 @@ export function FlightGadget({
                 className={`${barBtn} ${on ? "text-white" : "text-fg"} ${edit && !applies ? "opacity-45 border-dashed" : ""} ${edit && editing === e.id ? "outline-2 outline-primary" : ""}`}
                 style={{
                   ...builtinCss,
-                  ...(faceKind === "stack" ? { flexDirection: "column", gap: 2 } : {}),
+                  ...ownCss,
+                  ...(face1 === "stack" ? { flexDirection: "column", gap: 2 } : {}),
+                  ...(mine?.w ? { overflow: "hidden" } : {}),
                   borderColor: `color-mix(in oklch, ${c} ${on ? 90 : 34}%, var(--line))`,
                   background: on ? c : `linear-gradient(180deg, color-mix(in oklch, ${c} 16%, var(--raised)), color-mix(in oklch, ${c} 8%, var(--raised)))`,
                 }}
@@ -433,9 +449,9 @@ export function FlightGadget({
                 onKeyUp={(ev) => (ev.key === "Enter" || ev.key === " ") && holdBuiltin(e, item, false)}
                 onBlur={() => holdBuiltin(e, item, false)}
               >
-                {faceKind !== "text" && <Icon size={iconSize} className="shrink-0" style={{ color: on ? "#fff" : c }} />}
+                {face1 !== "text" && <Icon size={icon1} className="shrink-0" style={{ color: on ? "#fff" : c }} />}
                 {/* A live value reserves room for its sign and widest digits, so a "-" or a bigger number never resizes the row. */}
-                {(faceKind !== "icon" || bPend === e.id || bHold === e.id) && (
+                {(face1 !== "icon" || bPend === e.id || bHold === e.id) && (
                   <span className={label.value ? "num font-medium inline-block text-end" : ""} style={label.value ? { minWidth: valueMinCh(e.builtin!) } : undefined} data-gl={label.value ? "value" : "label"}>
                     {label.text}
                   </span>
@@ -461,9 +477,9 @@ export function FlightGadget({
                 pending={presser.pending === b.id}
                 holding={presser.holding === b.id}
                 progress={step >= 0 ? (step + 1) / pressActions(b, st.on).length : null}
-                layout={faceKind === "auto" ? "row" : faceKind}
-                iconSize={iconSize}
-                style={btnCss}
+                layout={face1 === "auto" ? "row" : face1}
+                iconSize={icon1}
+                style={{ ...btnCss, ...ownCss }}
                 onPress={() => {
                   if (!edit && !remap) return presser.press(b);
                   // A button saved for another kind of vehicle opens its editor to be remapped.
@@ -607,6 +623,7 @@ export function FlightGadget({
           onChange={(f) => patch(editingEntry.id, (x) => ({ ...x, button: f(x.button!) }))}
           anchor={() => refs.current.get(editingEntry.id) ?? null}
           ctx={bctx}
+          where="flight"
           onClose={() => setEditing(null)}
         >
           <ShowField show={editingEntry.show} onChange={(show) => patch(editingEntry.id, (x) => ({ ...x, show }))} />
@@ -772,6 +789,7 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
         </div>
       )}
       <ShowField show={e.show} onChange={(show) => onChange((x) => ({ ...x, show }))} />
+      <ButtonSizeFields size={e.size} onChange={(size) => onChange((x) => (size ? { ...x, size } : (({ size: _drop, ...rest }) => rest)(x)))} where="flight" />
       <div className="flex items-center justify-between">
         <button className="flex items-center gap-1.5 text-[11.5px] text-muted hover:text-bad" onClick={onRemove}>
           <Trash2 size={12} />

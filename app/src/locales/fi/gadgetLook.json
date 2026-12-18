@@ -89,5 +89,15 @@
     "fill": "Täytä",
     "resetHint": "Takaisin vakiokokoon",
     "fitsHint": "Paneeli mukautuu painikkeisiin. Aseta korkeus ja leveys takaisin Täytä-tilaan muuttaaksesi kokoa itse."
+  },
+  "own": {
+    "title": "Koko",
+    "hint": "Vain tälle painikkeelle, gadgetin painikekoon sijaan (Ulkoasu › Painikkeet).",
+    "gadget": "Gadget",
+    "gadgetHint": "Gadgetin painikeasetuksen mukaan",
+    "cols": "Sarakkeet",
+    "rows": "Rivit",
+    "text": "Tekstin koko",
+    "reset": "Palauta koko"
   }
 }

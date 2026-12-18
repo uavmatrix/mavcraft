@@ -89,5 +89,15 @@
     "fill": "Vullen",
     "resetHint": "Terug naar standaard knopgrootte",
     "fitsHint": "Het paneel past zich aan zijn knoppen aan. Zet hoogte en breedte terug op Vullen om het zelf te vergroten of verkleinen."
+  },
+  "own": {
+    "title": "Grootte",
+    "hint": "Alleen voor deze knop, in plaats van de knopgrootte van de gadget (Weergave › Knoppen).",
+    "gadget": "Gadget",
+    "gadgetHint": "Zoals de knopinstelling van de gadget",
+    "cols": "Kolommen",
+    "rows": "Rijen",
+    "text": "Tekstgrootte",
+    "reset": "Grootte herstellen"
   }
 }

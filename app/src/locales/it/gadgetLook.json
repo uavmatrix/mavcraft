@@ -89,5 +89,15 @@
     "fill": "Riempi",
     "resetHint": "Torna alla dimensione standard dei pulsanti",
     "fitsHint": "Il pannello si adatta ai pulsanti. Riporta altezza e larghezza su Riempi per ridimensionarlo a mano."
+  },
+  "own": {
+    "title": "Dimensione",
+    "hint": "Solo per questo pulsante, al posto della dimensione dei pulsanti del gadget (Aspetto › Pulsanti).",
+    "gadget": "Gadget",
+    "gadgetHint": "Come l'impostazione Pulsanti del gadget",
+    "cols": "Colonne",
+    "rows": "Righe",
+    "text": "Dimensione testo",
+    "reset": "Reimposta dimensione"
   }
 }

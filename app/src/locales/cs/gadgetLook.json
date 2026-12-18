@@ -89,5 +89,15 @@
     "fill": "Vyplnit",
     "resetHint": "Zpět na standardní velikost tlačítek",
     "fitsHint": "Panel se přizpůsobí tlačítkům. Pro ruční změnu velikosti nastavte výšku i šířku zpět na Vyplnit."
+  },
+  "own": {
+    "title": "Velikost",
+    "hint": "Jen pro toto tlačítko, místo velikosti tlačítek gadgetu (Vzhled › Tlačítka).",
+    "gadget": "Gadget",
+    "gadgetHint": "Podle nastavení Tlačítka v gadgetu",
+    "cols": "Sloupce",
+    "rows": "Řádky",
+    "text": "Velikost textu",
+    "reset": "Obnovit velikost"
   }
 }

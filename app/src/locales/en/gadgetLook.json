@@ -89,5 +89,15 @@
     "fill": "Fill",
     "resetHint": "Back to the standard button size",
     "fitsHint": "The panel fits its buttons. Set height and width back to Fill to resize it by hand."
+  },
+  "own": {
+    "title": "Size",
+    "hint": "For this button only, over the gadget's button size (Appearance › Buttons).",
+    "gadget": "Gadget",
+    "gadgetHint": "As the gadget's Buttons setting",
+    "cols": "Columns",
+    "rows": "Rows",
+    "text": "Text size",
+    "reset": "Reset size"
   }
 }

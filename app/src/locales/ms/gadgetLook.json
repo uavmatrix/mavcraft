@@ -89,5 +89,15 @@
     "fill": "Isi",
     "resetHint": "Kembali ke saiz butang standard",
     "fitsHint": "Panel menyesuaikan butangnya. Tetapkan tinggi dan lebar kembali ke Isi untuk mengubah saiz sendiri."
+  },
+  "own": {
+    "title": "Saiz",
+    "hint": "Untuk butang ini sahaja, menggantikan saiz butang gadget (Rupa › Butang).",
+    "gadget": "Gadget",
+    "gadgetHint": "Seperti tetapan Butang gadget",
+    "cols": "Lajur",
+    "rows": "Baris",
+    "text": "Saiz teks",
+    "reset": "Set semula saiz"
   }
 }

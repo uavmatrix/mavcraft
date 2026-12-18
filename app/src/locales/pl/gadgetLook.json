@@ -89,5 +89,15 @@
     "fill": "Wypełnij",
     "resetHint": "Powrót do standardowego rozmiaru przycisków",
     "fitsHint": "Panel dopasowuje się do przycisków. Ustaw wysokość i szerokość z powrotem na Wypełnij, aby zmieniać rozmiar ręcznie."
+  },
+  "own": {
+    "title": "Rozmiar",
+    "hint": "Tylko dla tego przycisku, zamiast rozmiaru przycisków gadżetu (Wygląd › Przyciski).",
+    "gadget": "Gadżet",
+    "gadgetHint": "Jak ustawienie Przyciski gadżetu",
+    "cols": "Kolumny",
+    "rows": "Wiersze",
+    "text": "Rozmiar tekstu",
+    "reset": "Resetuj rozmiar"
   }
 }

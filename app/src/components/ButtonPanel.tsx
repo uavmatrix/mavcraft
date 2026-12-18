@@ -110,7 +110,8 @@ import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
-import { btnSizes, btnStyle } from "../lib/gadgetLook";
+import { btnSizes, btnStyle, ownSizeStyle, packRows } from "../lib/gadgetLook";
+import { ButtonSizeFields } from "./ButtonSizeFields";
 
 const ICON: Record<IconName, LucideIcon> = {
   home: House,
@@ -472,13 +473,21 @@ export function ButtonPanel({
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const panel = useRef<HTMLDivElement>(null);
 
-  const { cols, rows } = gridOf(buttons.length, g.cols);
+  const { cols } = gridOf(buttons.length, g.cols);
+  // Buttons can span several cells (their own size), so rows come from packing them.
+  const rows = packRows(buttons.map((b) => b.size ?? {}), cols);
   const head = g.title ? 18 : 0;
   const bs = btnSizes(g.look, "buttons");
   const cellH = bs.h ?? (g.h - 2 * bs.inset - head - (rows - 1) * bs.gap) / rows;
   const cellW = bs.w ?? (g.w - 2 * bs.inset - (cols - 1) * bs.gap) / cols;
   // Auto: short cells put the icon beside the label; tiny ones show only the icon. The Appearance setting overrides it.
-  const layout: ButtonLayout = bs.face !== "auto" ? bs.face : cellW < 54 ? "icon" : cellH < 46 ? "row" : "stack";
+  const layoutFor = (b: ActionButton): ButtonLayout => {
+    const face = b.size?.face ?? bs.face;
+    if (face !== "auto") return face;
+    const w = cellW * Math.min(cols, b.size?.cols ?? 1) + bs.gap * (Math.min(cols, b.size?.cols ?? 1) - 1);
+    const h = cellH * (b.size?.rows ?? 1) + bs.gap * ((b.size?.rows ?? 1) - 1);
+    return w < 54 ? "icon" : h < 46 ? "row" : "stack";
+  };
   const btnCss = btnStyle(g.look, "buttons");
 
 
@@ -532,6 +541,7 @@ export function ButtonPanel({
           style={{
             gridTemplateColumns: bs.w === null ? `repeat(${cols}, minmax(0, 1fr))` : `repeat(${cols}, ${bs.w}px)`,
             gridTemplateRows: bs.h === null ? `repeat(${rows}, minmax(0, 1fr))` : `repeat(${rows}, ${bs.h}px)`,
+            gridAutoFlow: "row dense",
             ...(g.look?.btnGap !== undefined ? { gap: bs.gap } : {}),
           }}
         >
@@ -565,9 +575,9 @@ export function ButtonPanel({
                 pending={pending === b.id}
                 holding={holding === b.id}
                 progress={step >= 0 ? (step + 1) / nSteps : null}
-                layout={layout}
-                iconSize={bs.icon ?? undefined}
-                style={btnCss}
+                layout={layoutFor(b)}
+                iconSize={b.size?.icon ?? bs.icon ?? undefined}
+                style={{ ...btnCss, ...ownSizeStyle(b.size, g.look, "buttons") }}
                 onPress={() => (remap ? setEditing(b.id) : press(b))}
                 onHold={(down) => (down ? !remap && startHold(b) : endHold())}
                 onMenu={(e) => openMenu(e, b.id)}
@@ -825,9 +835,12 @@ export function ButtonEditor({
   ctx,
   onClose,
   children,
+  where = "buttons",
 }: {
   b: ActionButton;
   onChange: (f: (b: ActionButton) => ActionButton) => void;
+  /** Where the button sits: its own size fields differ (cells in a panel, px in a row). */
+  where?: "buttons" | "flight";
   anchor: () => Element | null;
   ctx: ButtonCtx;
   onClose: () => void;
@@ -892,7 +905,7 @@ export function ButtonEditor({
       </div>
 
       {tab === "action" && <ActionTab b={b} ctx={ctx} set={set} setAction={setAction} />}
-      {tab === "look" && <LookTab b={b} set={set} />}
+      {tab === "look" && <LookTab b={b} set={set} where={where} />}
       {tab === "rules" && <RulesTab b={b} ctx={ctx} set={set} />}
       {children}
 
@@ -926,6 +939,7 @@ function dropEmpty(b: ActionButton): ActionButton {
   if (!out.toggle) delete out.toggle;
   if (!out.litWhen) delete out.litWhen;
   if (!out.key) delete out.key;
+  if (!out.size) delete out.size;
   return out;
 }
 
@@ -1158,7 +1172,7 @@ function KeyInput({ b, onChange }: { b: ActionButton; onChange: (key: string | u
   );
 }
 
-function LookTab({ b, set }: { b: ActionButton; set: (p: Partial<ActionButton>) => void }) {
+function LookTab({ b, set, where }: { b: ActionButton; set: (p: Partial<ActionButton>) => void; where: "buttons" | "flight" }) {
   const { t } = useTranslation();
   const a = b.action;
   const custom = b.color && !(b.color in COLORS) ? b.color : null;
@@ -1210,6 +1224,8 @@ function LookTab({ b, set }: { b: ActionButton; set: (p: Partial<ActionButton>) 
           </label>
         </div>
       </div>
+
+      <ButtonSizeFields size={b.size} onChange={(size) => set({ size })} where={where} />
     </>
   );
 }

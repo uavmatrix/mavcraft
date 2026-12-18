@@ -89,5 +89,15 @@
     "fill": "Llenar",
     "resetHint": "Volver al tamaño estándar de botón",
     "fitsHint": "El panel se ajusta a sus botones. Pon alto y ancho en Llenar para cambiar su tamaño a mano."
+  },
+  "own": {
+    "title": "Tamaño",
+    "hint": "Solo para este botón, en lugar del tamaño de botón del gadget (Apariencia › Botones).",
+    "gadget": "Gadget",
+    "gadgetHint": "Como el ajuste Botones del gadget",
+    "cols": "Columnas",
+    "rows": "Filas",
+    "text": "Tamaño del texto",
+    "reset": "Restablecer tamaño"
   }
 }

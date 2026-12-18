@@ -89,5 +89,15 @@
     "fill": "Isi",
     "resetHint": "Kembali ke ukuran tombol standar",
     "fitsHint": "Panel menyesuaikan tombolnya. Kembalikan tinggi dan lebar ke Isi untuk mengubah ukuran secara manual."
+  },
+  "own": {
+    "title": "Ukuran",
+    "hint": "Hanya untuk tombol ini, menggantikan ukuran tombol gadget (Tampilan › Tombol).",
+    "gadget": "Gadget",
+    "gadgetHint": "Sesuai pengaturan Tombol gadget",
+    "cols": "Kolom",
+    "rows": "Baris",
+    "text": "Ukuran teks",
+    "reset": "Atur ulang ukuran"
   }
 }

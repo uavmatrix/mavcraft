@@ -89,5 +89,15 @@
     "fill": "Remplir",
     "resetHint": "Revenir à la taille standard des boutons",
     "fitsHint": "Le panneau s'adapte à ses boutons. Remettez hauteur et largeur sur Remplir pour le redimensionner à la main."
+  },
+  "own": {
+    "title": "Taille",
+    "hint": "Pour ce bouton seulement, au lieu de la taille des boutons du gadget (Apparence › Boutons).",
+    "gadget": "Gadget",
+    "gadgetHint": "Comme le réglage Boutons du gadget",
+    "cols": "Colonnes",
+    "rows": "Lignes",
+    "text": "Taille du texte",
+    "reset": "Réinitialiser la taille"
   }
 }

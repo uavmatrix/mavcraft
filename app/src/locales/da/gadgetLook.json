@@ -89,5 +89,15 @@
     "fill": "Fyld",
     "resetHint": "Tilbage til standard knapstørrelse",
     "fitsHint": "Panelet tilpasser sig knapperne. Sæt højde og bredde tilbage til Fyld for at ændre størrelsen selv."
+  },
+  "own": {
+    "title": "Størrelse",
+    "hint": "Kun for denne knap, i stedet for gadgetens knapstørrelse (Udseende › Knapper).",
+    "gadget": "Gadget",
+    "gadgetHint": "Som gadgetens knapindstilling",
+    "cols": "Kolonner",
+    "rows": "Rækker",
+    "text": "Tekststørrelse",
+    "reset": "Nulstil størrelse"
   }
 }

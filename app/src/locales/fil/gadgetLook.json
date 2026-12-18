@@ -89,5 +89,15 @@
     "fill": "Punan",
     "resetHint": "Ibalik sa karaniwang laki ng button",
     "fitsHint": "Umaangkop ang panel sa mga button nito. Ibalik sa Punan ang taas at lapad para manu-manong baguhin ang laki."
+  },
+  "own": {
+    "title": "Laki",
+    "hint": "Para sa button na ito lang, sa halip ng laki ng button ng gadget (Itsura › Mga button).",
+    "gadget": "Gadget",
+    "gadgetHint": "Gaya ng setting na Mga button ng gadget",
+    "cols": "Mga column",
+    "rows": "Mga hilera",
+    "text": "Laki ng teksto",
+    "reset": "I-reset ang laki"
   }
 }

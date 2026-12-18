@@ -188,8 +188,31 @@ export const flightBtnH = (l: GadgetLook | undefined) => {
   const b = btnSizes(l, "flight");
   return b.h ?? flightAutoH(b.face, b.icon ?? 13);
 };
-/** Height of a Flight controls row (without its title): the buttons plus the edge above and below. */
-export const flightRowH = (l: GadgetLook | undefined) => flightBtnH(l) + 2 * btnSizes(l, "flight").inset;
+/** Height of a Flight controls row (without its title): the buttons (or the tallest one with its own height) plus the edge above and below. */
+export const flightRowH = (l: GadgetLook | undefined, tallest = 0) => Math.max(flightBtnH(l), tallest) + 2 * btnSizes(l, "flight").inset;
+
+/**
+ * Inline style for one button's own size over the gadget's: its height and
+ * width (Flight controls), text size (scales the gadget's label and value
+ * sizes) and its cell span (control panel).
+ */
+export function ownSizeStyle(s: BtnSize | undefined, l: GadgetLook | undefined, where: "buttons" | "flight"): CSSProperties {
+  if (!s) return {};
+  const st: Record<string, string | number> = {};
+  if (where === "flight") {
+    if (s.h) st.height = s.h;
+    if (s.w) st.width = s.w;
+  } else {
+    if (s.cols) st.gridColumn = `span ${s.cols}`;
+    if (s.rows) st.gridRow = `span ${s.rows}`;
+  }
+  if (s.text) {
+    st["--gl-label"] = partScale(l, "labelScale") * (s.text / 100);
+    st["--gl-value"] = partScale(l, "valueScale") * (s.text / 100);
+    st["--gl-detail"] = partScale(l, "detailScale") * (s.text / 100);
+  }
+  return st as CSSProperties;
+}
 
 /** Inline style for one button: only what the user changed, so an untouched gadget looks as before. */
 export function btnStyle(l: GadgetLook | undefined, kind: "buttons" | "flight"): CSSProperties {
@@ -335,4 +358,85 @@ export function cleanLook(l: GadgetLook): GadgetLook | undefined {
 /** Give every gadget this look (the gadget's kind decides which keys show). */
 export function lookForAll(gadgets: GadgetCfg[], look: GadgetLook | undefined): GadgetCfg[] {
   return gadgets.map((g) => ({ ...g, look }));
+}
+
+/**
+ * One button's own size, over the gadget's (Appearance › Buttons). Every key
+ * is optional; a missing key follows the gadget. Panels use cols/rows (cells
+ * the button spans); Flight controls rows use w/h.
+ */
+export interface BtnSize {
+  /** Control panel: columns the button spans, 1–8. */
+  cols?: number;
+  /** Control panel: rows the button spans, 1–4. */
+  rows?: number;
+  /** Flight controls: width, px. */
+  w?: number;
+  /** Flight controls: height, px. */
+  h?: number;
+  /** Icon size, px. */
+  icon?: number;
+  /** Text size, % of the gadget's. */
+  text?: number;
+  face?: BtnFace;
+}
+
+export const BTN_SIZE_RANGES = {
+  cols: [1, 8, 1],
+  rows: [1, 4, 1],
+  w: [0, 320, 2],
+  h: [0, 120, 1],
+  icon: [0, 48, 1],
+  text: [0, 250, 5],
+} as const;
+
+/** A stored size made safe: out-of-range or unknown values dropped; undefined when nothing is left. */
+export function cleanBtnSize(x: unknown): BtnSize | undefined {
+  if (!x || typeof x !== "object") return undefined;
+  const o = x as Record<string, unknown>;
+  const out: BtnSize = {};
+  for (const k of Object.keys(BTN_SIZE_RANGES) as (keyof typeof BTN_SIZE_RANGES)[]) {
+    const v = o[k];
+    const [min, max] = BTN_SIZE_RANGES[k];
+    // 0 means "as the gadget" for the px and % keys; 1 is the plain span.
+    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+    const r = Math.round(v);
+    if (r < Math.max(min, 1) || r > max) continue;
+    if ((k === "cols" || k === "rows") && r === 1) continue;
+    if (k === "text" && r === 100) continue;
+    out[k] = (k === "w" || k === "h") ? Math.max(12, r) : k === "icon" ? Math.max(6, r) : k === "text" ? Math.max(50, r) : r;
+  }
+  if (typeof o.face === "string" && o.face !== "auto" && BTN_FACES.includes(o.face as BtnFace)) out.face = o.face as BtnFace;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * Rows a control panel needs for buttons with spans, placed in order like CSS
+ * grid with dense flow (a later small button fills an earlier gap). A span
+ * wider than the panel is cut to the panel's width.
+ */
+export function packRows(spans: { cols?: number; rows?: number }[], cols: number): number {
+  const c = Math.max(1, cols);
+  const used: boolean[][] = [];
+  const free = (r: number, col: number, w: number, h: number) => {
+    for (let y = r; y < r + h; y++) for (let x = col; x < col + w; x++) if (used[y]?.[x]) return false;
+    return true;
+  };
+  let rows = 0;
+  for (const s of spans) {
+    const w = Math.min(c, Math.max(1, s.cols ?? 1));
+    const h = Math.max(1, s.rows ?? 1);
+    for (let r = 0; ; r++) {
+      let placed = false;
+      for (let col = 0; col + w <= c; col++) {
+        if (!free(r, col, w, h)) continue;
+        for (let y = r; y < r + h; y++) for (let x = col; x < col + w; x++) (used[y] ??= [])[x] = true;
+        rows = Math.max(rows, r + h);
+        placed = true;
+        break;
+      }
+      if (placed) break;
+    }
+  }
+  return Math.max(1, rows);
 }

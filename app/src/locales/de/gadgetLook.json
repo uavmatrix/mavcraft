@@ -89,5 +89,15 @@
     "fill": "Füllen",
     "resetHint": "Zurück zur Standardgröße",
     "fitsHint": "Das Panel passt sich den Schaltflächen an. Höhe und Breite auf Füllen setzen, um es selbst zu skalieren."
+  },
+  "own": {
+    "title": "Größe",
+    "hint": "Nur für diese Schaltfläche, statt der Schaltflächengröße des Gadgets (Aussehen › Schaltflächen).",
+    "gadget": "Gadget",
+    "gadgetHint": "Wie die Schaltflächen-Einstellung des Gadgets",
+    "cols": "Spalten",
+    "rows": "Zeilen",
+    "text": "Textgröße",
+    "reset": "Größe zurücksetzen"
   }
 }
