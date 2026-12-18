@@ -109,6 +109,11 @@ mod imp {
                 .iter()
                 .map(|p| SocketAddr::from((Ipv4Addr::LOCALHOST, *p)))
                 .collect(),
+            // Where the video player listens for a UDP stream's sound.
+            audio_targets: video_ports
+                .iter()
+                .map(|p| SocketAddr::from((Ipv4Addr::LOCALHOST, sound_port(*p))))
+                .collect(),
             device_name: device_name(),
             web_ports: uavmatrix_link::DRONE_WEB_PORTS.to_vec(),
             direct_addrs: hints().lock().unwrap().get(id).cloned().unwrap_or_default(),
@@ -200,10 +205,17 @@ fn free_udp_port() -> Result<u16, Error> {
         .map_err(crate::view_only::io_err)
 }
 
+/// Where camera video on `port` gets its sound: the port + 2, where the video
+/// player listens for a UDP stream's sound (`mavcraft_video::AUDIO_PORT_OFFSET`).
+fn sound_port(port: u16) -> u16 {
+    port.wrapping_add(2)
+}
+
 /// Loopback ports for this link's cameras: all different, and none that
-/// another open drone link or `mavlink_port` already uses. The ports are
-/// picked while every socket is still held, so the system cannot hand out the
-/// same one twice. They are free again once picked, for the video player to
+/// another open drone link or `mavlink_port` already uses. Each camera's
+/// sound port (its port + 2) is free too and clashes with no other port. The
+/// ports are picked while every socket is still held, so the system cannot
+/// hand out the same one twice. They are free again once picked, for the video player to
 /// bind; the system hands out recently freed ports last, so another program
 /// taking one in between is unlikely.
 #[cfg(feature = "uavmatrix")]
@@ -214,12 +226,15 @@ fn camera_ports(mavlink_port: u16) -> Result<Vec<u16>, Error> {
         .values()
         .filter_map(Weak::upgrade)
         .flat_map(|e| e.video_ports.clone())
+        .flat_map(|p| [p, sound_port(p)])
         .collect();
     taken.insert(mavlink_port);
     let mut held = Vec::new();
     let mut ports = Vec::new();
+    let mut tries = 0;
     while ports.len() < CAMERAS {
-        if held.len() > 64 {
+        tries += 1;
+        if tries > 64 {
             return Err(Error::Io("no free loopback ports for video".into()));
         }
         let socket = std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))
@@ -228,8 +243,15 @@ fn camera_ports(mavlink_port: u16) -> Result<Vec<u16>, Error> {
             .local_addr()
             .map_err(crate::view_only::io_err)?
             .port();
-        if taken.insert(port) {
-            ports.push(port);
+        let sound = sound_port(port);
+        if !taken.contains(&port) && !taken.contains(&sound) && sound > port {
+            // Held too, so nothing else is handed it meanwhile; skipped if busy.
+            if let Ok(s) = std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, sound)) {
+                taken.insert(port);
+                taken.insert(sound);
+                ports.push(port);
+                held.push(s);
+            }
         }
         held.push(socket);
     }
@@ -390,5 +412,21 @@ mod tests {
         assert_eq!(normalize_id(&format!(" {id} ")), Some("a".repeat(64)));
         assert_eq!(normalize_id("abc"), None);
         assert_eq!(normalize_id(&"g".repeat(64)), None);
+    }
+
+    /// Every camera gets a port and a sound port (+ 2) that clash with no
+    /// other camera's, the MAVLink port's or each other.
+    #[cfg(feature = "uavmatrix")]
+    #[test]
+    fn camera_ports_leave_room_for_sound() {
+        let mavlink = free_udp_port().unwrap();
+        let ports = camera_ports(mavlink).unwrap();
+        assert_eq!(ports.len(), CAMERAS);
+        let mut all: Vec<u16> = ports.iter().flat_map(|p| [*p, sound_port(*p)]).collect();
+        all.push(mavlink);
+        let n = all.len();
+        all.sort_unstable();
+        all.dedup();
+        assert_eq!(all.len(), n, "{ports:?}");
     }
 }

@@ -2886,6 +2886,7 @@
       "turnOn": "Turn sound on",
       "turnOff": "Turn sound off",
       "none": "Sound is on, but none is arriving from this stream",
+      "noneLink": "Sound is on, but none is arriving. Turn on Audio on the drone's Camera page in UAVcast.",
       "noMic": "This device has no microphone",
       "blocked": "Click to let the app play sound",
       "unsupported": "This computer can't play this stream's sound ({{detail}})",

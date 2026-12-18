@@ -2886,6 +2886,7 @@
       "turnOn": "Geluid aanzetten",
       "turnOff": "Geluid uitzetten",
       "none": "Geluid staat aan, maar er komt niets binnen van deze stream",
+      "noneLink": "Geluid staat aan, maar er komt niets binnen. Zet Audio aan op de Camera-pagina van de drone in UAVcast.",
       "noMic": "Dit apparaat heeft geen microfoon",
       "blocked": "Klik zodat de app geluid mag afspelen",
       "unsupported": "Deze computer kan het geluid van deze stream niet afspelen ({{detail}})",

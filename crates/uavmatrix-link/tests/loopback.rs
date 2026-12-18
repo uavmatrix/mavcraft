@@ -9,8 +9,8 @@ use iroh::endpoint::presets;
 use iroh::{Endpoint, EndpointAddr, RelayMode, SecretKey};
 use tokio::net::UdpSocket;
 use uavmatrix_link::{
-    ConnectConfig, Freshness, Link, LinkAccess, LinkState, ALPN, CAP_STAMPED, CH_BRAND, CH_CTRL,
-    CH_HELLO, CH_MAVLINK, CH_STAMPED, CH_VIDEO,
+    ConnectConfig, Freshness, Link, LinkAccess, LinkState, ALPN, CAP_STAMPED, CH_AUDIO, CH_BRAND,
+    CH_CTRL, CH_HELLO, CH_MAVLINK, CH_STAMPED, CH_VIDEO,
 };
 
 fn offline() -> iroh::endpoint::Builder {
@@ -89,6 +89,7 @@ async fn approval_mavlink_and_video() {
             let _ = conn.send_datagram([&[CH_BRAND][..], b"Acme\n"].concat().into());
             let _ = conn.send_datagram([&[CH_MAVLINK][..], b"from-drone"].concat().into());
             let _ = conn.send_datagram([&[CH_VIDEO + 1][..], b"rtp-cam-2"].concat().into());
+            let _ = conn.send_datagram([&[CH_AUDIO + 1][..], b"opus-cam-2"].concat().into());
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
     });
@@ -97,6 +98,8 @@ async fn approval_mavlink_and_video() {
     let gcs = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let cam1 = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let cam2 = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let sound1 = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let sound2 = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let ground = offline().address_lookup(lookup).bind().await.unwrap();
     let link = Link::start(
         ground,
@@ -104,6 +107,7 @@ async fn approval_mavlink_and_video() {
         ConnectConfig {
             mavlink_target: gcs.local_addr().unwrap(),
             video_targets: vec![cam1.local_addr().unwrap(), cam2.local_addr().unwrap()],
+            audio_targets: vec![sound1.local_addr().unwrap(), sound2.local_addr().unwrap()],
             device_name: "MavCraft test".into(),
             web_ports: vec![],
             direct_addrs: vec![],
@@ -145,11 +149,24 @@ async fn approval_mavlink_and_video() {
         .unwrap()
         .unwrap();
     assert_eq!(&buf[..n], b"from-drone");
-    let n = tokio::time::timeout(Duration::from_secs(10), cam2.recv(&mut buf))
+    let (n, video_from) = tokio::time::timeout(Duration::from_secs(10), cam2.recv_from(&mut buf))
         .await
         .unwrap()
         .unwrap();
     assert_eq!(&buf[..n], b"rtp-cam-2");
+    // Camera 2's sound on its own port, from the same sender as its video.
+    let (n, sound_from) = tokio::time::timeout(Duration::from_secs(10), sound2.recv_from(&mut buf))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(&buf[..n], b"opus-cam-2");
+    assert_eq!(sound_from, video_from);
+    assert!(
+        tokio::time::timeout(Duration::from_millis(300), sound1.recv(&mut buf))
+            .await
+            .is_err(),
+        "camera 1 sends no sound"
+    );
 
     // The GCS answers whoever sent it telemetry; that reaches the drone.
     gcs.send_to(b"from-gcs", from).await.unwrap();
@@ -218,6 +235,7 @@ async fn commands_are_dropped_while_the_drone_is_silent() {
         ConnectConfig {
             mavlink_target: gcs.local_addr().unwrap(),
             video_targets: vec![],
+            audio_targets: vec![],
             device_name: "MavCraft test".into(),
             web_ports: vec![],
             direct_addrs: vec![],
@@ -336,6 +354,7 @@ async fn late_stamped_commands_are_dropped_by_the_drone() {
         ConnectConfig {
             mavlink_target: gcs.local_addr().unwrap(),
             video_targets: vec![],
+            audio_targets: vec![],
             device_name: "MavCraft test".into(),
             web_ports: vec![],
             direct_addrs: vec![],
@@ -452,6 +471,7 @@ async fn dashboard_tunnel_checks_host_and_origin() {
         ConnectConfig {
             mavlink_target: "127.0.0.1:9".parse().unwrap(),
             video_targets: vec![],
+            audio_targets: vec![],
             device_name: "MavCraft test".into(),
             web_ports: uavmatrix_link::DRONE_WEB_PORTS.to_vec(),
             direct_addrs: vec![],
@@ -576,6 +596,7 @@ async fn dashboard_websocket_stays_open_both_ways() {
         ConnectConfig {
             mavlink_target: "127.0.0.1:9".parse().unwrap(),
             video_targets: vec![],
+            audio_targets: vec![],
             device_name: "MavCraft test".into(),
             web_ports: uavmatrix_link::DRONE_WEB_PORTS.to_vec(),
             direct_addrs: vec![],

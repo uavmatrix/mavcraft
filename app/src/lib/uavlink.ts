@@ -221,6 +221,17 @@ function rememberLinkVideo(links: UavLink[]) {
   const newCams = cams.filter((c) => !s.settings.linkVideoCams.some((k) => k.url === c.url && k.id === c.id && k.n === c.n));
   const patch: Partial<Settings> = {};
   if (fresh.length) patch.linkVideoUrls = [...fresh, ...known].slice(0, 40);
+  // Sound turned on for a drone camera stays on when its link comes back on another port.
+  const soundOn = s.settings.videoAudio;
+  const carried = newCams.filter((c) =>
+    s.settings.linkVideoCams.some((k) => k.id === c.id && k.n === c.n && k.url !== c.url && soundOn.includes(k.url)),
+  );
+  if (carried.length) {
+    const old = new Set(
+      s.settings.linkVideoCams.filter((k) => carried.some((c) => c.id === k.id && c.n === k.n)).map((k) => k.url),
+    );
+    patch.videoAudio = [...soundOn.filter((u) => !old.has(u)), ...carried.map((c) => c.url)];
+  }
   if (newCams.length) {
     const urls = new Set(newCams.map((c) => c.url));
     patch.linkVideoCams = [...newCams, ...s.settings.linkVideoCams.filter((k) => !urls.has(k.url))].slice(0, 40);

@@ -2869,6 +2869,7 @@
       "turnOn": "Bật âm thanh",
       "turnOff": "Tắt âm thanh",
       "none": "Âm thanh đang bật, nhưng không có âm thanh nào từ luồng này",
+      "noneLink": "Âm thanh đang bật nhưng không có gì đến. Bật Âm thanh trên trang Camera của drone trong UAVcast.",
       "noMic": "Thiết bị này không có micrô",
       "blocked": "Nhấp để cho phép ứng dụng phát âm thanh",
       "unsupported": "Máy tính này không phát được âm thanh của luồng này ({{detail}})",

@@ -417,3 +417,23 @@ describe("drone QR code", () => {
     expect(parseConnectQr(`uavcast-link:${id}x`)).toBeNull();
   });
 });
+
+describe("sound of a direct link camera", () => {
+  it("stays on when the drone's link comes back on new local ports", async () => {
+    const d = "d".repeat(64);
+    const old = ["udp://127.0.0.1:41000", "udp://127.0.0.1:41003"];
+    const fresh = ["udp://127.0.0.1:42000", "udp://127.0.0.1:42003"];
+    useApp.getState().setSettings({
+      linkVideoUrls: old,
+      linkVideoCams: old.map((url, n) => ({ url, id: d, n })),
+      // Sound on for camera 2 only, and for a stream that isn't the drone's.
+      videoAudio: ["rtsp://10.0.0.9:8554/cam", old[1]],
+    });
+    const links = [{ id: d, access: "granted", videoUrls: fresh, camerasActive: [true, true] } as unknown as UavLink];
+    (core as unknown as { uavlinkInfo: () => Promise<{ links: UavLink[] }> }).uavlinkInfo = () => Promise.resolve({ links });
+    watchUavlinks(true);
+    await vi.waitFor(() => expect(useApp.getState().settings.videoAudio).toContain(fresh[1]));
+    watchUavlinks(false);
+    expect(useApp.getState().settings.videoAudio).toEqual(["rtsp://10.0.0.9:8554/cam", fresh[1]]);
+  });
+});

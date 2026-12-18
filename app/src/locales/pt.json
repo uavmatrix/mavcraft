@@ -2921,6 +2921,7 @@
       "turnOn": "Ligar o som",
       "turnOff": "Desligar o som",
       "none": "O som está ligado, mas nada chega deste stream",
+      "noneLink": "O som está ligado, mas não chega nenhum. Ative o Áudio na página Câmara do drone no UAVcast.",
       "noMic": "Este dispositivo não tem microfone",
       "blocked": "Clique para permitir que a aplicação reproduza som",
       "unsupported": "Este computador não consegue reproduzir o som deste stream ({{detail}})",

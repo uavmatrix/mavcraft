@@ -2955,6 +2955,7 @@
       "turnOn": "Zapnout zvuk",
       "turnOff": "Vypnout zvuk",
       "none": "Zvuk je zapnutý, ale z tohoto streamu žádný nepřichází",
+      "noneLink": "Zvuk je zapnutý, ale žádný nepřichází. Zapněte Zvuk na stránce Kamera v UAVcastu dronu.",
       "noMic": "Toto zařízení nemá mikrofon",
       "blocked": "Klikněte, aby aplikace mohla přehrávat zvuk",
       "unsupported": "Tento počítač nedokáže přehrát zvuk tohoto streamu ({{detail}})",

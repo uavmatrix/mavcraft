@@ -2886,6 +2886,7 @@
       "turnOn": "Sesi aç",
       "turnOff": "Sesi kapat",
       "none": "Ses açık, ancak bu yayından ses gelmiyor",
+      "noneLink": "Ses açık ama hiç gelmiyor. UAVcast'te dronun Kamera sayfasında Ses'i açın.",
       "noMic": "Bu cihazda mikrofon yok",
       "blocked": "Uygulamanın ses çalmasına izin vermek için tıklayın",
       "unsupported": "Bu bilgisayar bu yayının sesini çalamıyor ({{detail}})",
