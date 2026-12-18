@@ -13,7 +13,7 @@ import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos } from "./GadgetLookPanel";
-import { axisColor, boxStyle, contentStyle, gridColor, labelColor, valueOpacity, valueScale } from "../lib/gadgetLook";
+import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, gridColor, labelColor, labelScale, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
@@ -42,6 +42,8 @@ import { isPhone } from "../lib/platform";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
+/** A value's own colour: none when fine, so Appearance can colour it (Accent colour). */
+const valueColor = (lv: Level) => (lv === "ok" ? "" : COLORS[lv]);
 const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h], flight: [420, FLIGHT_ROW_H] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
@@ -463,7 +465,7 @@ function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
       onKeyDown={onKey}
     >
       {isFlight && <TitleAbove cfg={g} onRename={() => setFlightNaming(true)} />}
-      <div className="absolute inset-0 rounded-xl border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden" style={{ ...boxStyle(g.look), ...(lift ? { top: lift } : {}) }}>
+      <div className="gl absolute inset-0 rounded-xl border border-line/70 shadow-[0_8px_24px_rgba(0,0,0,.35)] overflow-hidden" style={{ ...boxStyle(g.look), ...(lift ? { top: lift } : {}) }} {...boxAttrs(g.look, g.kind)}>
         {(g.kind === "dial" || g.kind === "readout" || g.kind === "bar" || g.kind === "spark") && (
           <div className="h-full" style={contentStyle(g.look)}>
             {g.kind === "dial" && <Dial g={g} f={f} />}
@@ -624,7 +626,7 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
     const lv = level(v, f.bad, warn, crit);
     if (value.current) {
       setText(value.current, fmt(v, f));
-      setStyle(value.current, "fill", COLORS[lv]);
+      setStyle(value.current, "fill", valueColor(lv));
     }
     if (prog.current) {
       setAttr(prog.current, "d", arc(84, A0, Math.max(A0 + 0.01, shown)));
@@ -665,7 +667,7 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
           <g key={i}>
             <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={axis ?? (major ? "var(--muted)" : "var(--dim)")} strokeWidth={major ? 2 : 1} />
             {major && showAxes && (
-              <text x={lx} y={ly + 3.5} textAnchor="middle" fontSize="10" fill={axis ?? "var(--dim)"} className="num">
+              <text x={lx} y={ly + 3.5} textAnchor="middle" fontSize={10 * partScale(g.look, "detailScale")} fill={axis ?? "var(--dim)"} className="num">
                 {+val.toFixed(stepDecimals((max - min) / majors))}
               </text>
             )}
@@ -677,11 +679,11 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
         <path d="M100 98 L74 100 L100 102 Z" fill="var(--muted)" />
       </g>
       <circle cx="100" cy="100" r="7" fill="var(--raised)" stroke="var(--primary)" strokeWidth="2.5" />
-      <text ref={value} x="100" y={showLabel ? 181 : 188} textAnchor="middle" fontSize={28 * valueScale(g.look)} fontWeight="600" fill="var(--fg)" opacity={valueOpacity(g.look)} className="num">
+      <text ref={value} x="100" y={showLabel ? 181 : 188} textAnchor="middle" fontSize={28 * valueScale(g.look)} fontWeight="600" fill="var(--fg)" opacity={valueOpacity(g.look)} className="num" data-gl="v">
         —
       </text>
       {showLabel && (
-        <text x="100" y="196" textAnchor="middle" fontSize="9.5" fill={labelColor(g.look) ?? "var(--dim)"} letterSpacing="0.06em">
+        <text x="100" y="196" textAnchor="middle" fontSize={9.5 * labelScale(g.look)} fill={labelColor(g.look) ?? "var(--dim)"} letterSpacing="0.06em">
           <title>{fieldLabel(t, f.key)}</title>
           {`${shortLabel(t, f.key).toUpperCase()}${f.unit ? ` · ${f.unit}` : ""}`}
         </text>
@@ -699,21 +701,23 @@ function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
   useLive(f, (v) => {
     if (!value.current) return;
     setText(value.current, fmt(v, f));
-    setStyle(value.current, "color", COLORS[level(v, f.bad, warn, crit)]);
+    setStyle(value.current, "color", valueColor(level(v, f.bad, warn, crit)));
   });
   const size = Math.max(18, Math.min(g.h * 0.5, g.w * 0.26)) * valueScale(g.look);
   return (
     <div className="h-full flex flex-col justify-center px-3">
       {(g.look?.label ?? true) && (
-        <span className="text-[10px] uppercase tracking-wider text-dim truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+        <span className="uppercase tracking-wider text-dim truncate" style={{ color: labelColor(g.look), fontSize: 10 * labelScale(g.look) }} title={fieldLabel(t, f.key)}>
           {shortLabel(t, f.key)}
         </span>
       )}
       <span className="flex items-baseline gap-1 leading-none" style={{ opacity: valueOpacity(g.look) }}>
-        <span ref={value} className="num font-semibold" style={{ fontSize: size }}>
+        <span ref={value} className="num font-semibold" style={{ fontSize: size }} data-gl="v">
           —
         </span>
-        <span className="text-muted text-xs">{f.unit}</span>
+        <span className="text-muted" style={{ fontSize: 12 * detailScale(g.look) }}>
+          {f.unit}
+        </span>
       </span>
     </div>
   );
@@ -741,11 +745,11 @@ function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
     <div className="h-full flex flex-col justify-center gap-1.5 px-3">
       <div className="flex justify-between items-baseline text-[10px] uppercase tracking-wider text-dim">
         {(g.look?.label ?? true) && (
-          <span className="truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+          <span className="truncate" style={{ color: labelColor(g.look), fontSize: 10 * labelScale(g.look) }} title={fieldLabel(t, f.key)}>
             {shortLabel(t, f.key)}
           </span>
         )}
-        <span ref={value} className="num normal-case text-fg font-semibold ms-auto" style={{ fontSize: 12 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
+        <span ref={value} className="num normal-case text-fg font-semibold ms-auto" style={{ fontSize: 12 * valueScale(g.look), opacity: valueOpacity(g.look) }} data-gl="v">
           —
         </span>
       </div>
@@ -879,7 +883,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     if (stats.current) setText(stats.current, has ? `↓${fmt(lo, f)}  ↑${fmt(hi, f)}` : "");
 
     // Y scale: fixed ends where set, the rest from the data, snapped to ticks.
-    const fs = L?.axisSize ?? 9;
+    // Axis text follows "All text" too.
+    const fs = (L?.axisSize ?? 9) * ((L?.textScale ?? 100) / 100);
     const xAxisH = showAxes ? fs + 5 : 0;
     const plotH = H - xAxisH - 4;
     const nTicks = Math.max(2, Math.min(5, Math.floor(plotH / 22)));
@@ -1075,7 +1080,7 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     acc.current += dt;
     if (value.current) {
       setText(value.current, fmt(v, f));
-      setStyle(value.current, "color", COLORS[level(v, f.bad, warn, crit)]);
+      setStyle(value.current, "color", valueColor(level(v, f.bad, warn, crit)));
     }
     const now = performance.now();
     if (acc.current >= SAMPLE_S) {
@@ -1110,13 +1115,13 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     <div className="h-full flex flex-col px-2.5 pt-1.5 pb-1">
       <div className="flex items-baseline gap-2 text-[10px] uppercase tracking-wider text-dim min-w-0">
         {(g.look?.label ?? true) && (
-          <span className="truncate" style={{ color: labelColor(g.look) }} title={fieldLabel(t, f.key)}>
+          <span className="truncate" style={{ color: labelColor(g.look), fontSize: 10 * labelScale(g.look) }} title={fieldLabel(t, f.key)}>
             {shortLabel(t, f.key)}
             {f.unit && <span className="normal-case tracking-normal"> · {f.unit}</span>}
           </span>
         )}
-        <span ref={stats} className="ms-auto num normal-case tracking-normal text-[9.5px] whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined, color: labelColor(g.look) }} title={t("gadget.minMax")} />
-        <span ref={value} className={`num normal-case tracking-normal font-semibold ${g.w < 210 || !(g.look?.label ?? true) ? "ms-auto" : ""}`} style={{ fontSize: 13 * valueScale(g.look), opacity: valueOpacity(g.look) }}>
+        <span ref={stats} className="ms-auto num normal-case tracking-normal whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined, color: labelColor(g.look), fontSize: 9.5 * detailScale(g.look) }} title={t("gadget.minMax")} />
+        <span ref={value} className={`num normal-case tracking-normal font-semibold text-fg ${g.w < 210 || !(g.look?.label ?? true) ? "ms-auto" : ""}`} style={{ fontSize: 13 * valueScale(g.look), opacity: valueOpacity(g.look) }} data-gl="v">
           —
         </span>
       </div>

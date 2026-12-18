@@ -1,5 +1,6 @@
-// Appearance of one gadget: background, text, accent colour and (graph, dial,
-// bar) the scale, grid and trace. Changes show at once and are saved with the
+// Appearance of one gadget: background, text (size of all text and of each
+// part: title, names, values, details; brightness, weight, font), accent colour
+// and (graph, dial, bar) the scale, grid and trace. Changes show at once and are saved with the
 // gadget; "Apply to all gadgets" copies this look to every gadget and to new ones.
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -7,10 +8,10 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Check, CopyCheck, RotateCcw, X } from "lucide-react";
 import { useApp, type GadgetCfg } from "../lib/store";
-import { ACCENTS, LOOK_DEFAULTS, LOOK_RANGES, cleanLook, hasScale, hasText, hasTrack, isGraph, lookForAll, type GadgetLook } from "../lib/gadgetLook";
+import { ACCENTS, LOOK_DEFAULTS, LOOK_RANGES, WEIGHTS, cleanLook, hasDetails, hasScale, hasText, hasTitle, hasTrack, hasValues, isGraph, lookForAll, type GadgetLook } from "../lib/gadgetLook";
 
 type NumKey = keyof typeof LOOK_RANGES;
-type BoolKey = "blur" | "border" | "shadow" | "label" | "axes" | "outline";
+type BoolKey = "blur" | "border" | "shadow" | "label" | "axes" | "outline" | "valueTint";
 
 /** Right edge reserved for the drawer tab rail (--rail-w), so popovers never slide under it. */
 const railWidth = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail-w")) || 34;
@@ -97,16 +98,50 @@ export function GadgetLookPanel({ g, anchor, onClose }: { g: GadgetCfg; anchor: 
         {check(t, look, save, "shadow", t("gadgetLook.shadow"))}
       </div>
 
-      {hasText(k) && (
+      {heading(t("gadgetLook.text"))}
+      <div className="flex flex-wrap gap-x-3">
+        {hasText(k) && check(t, look, save, "label", t("gadgetLook.showName"))}
+        {check(t, look, save, "outline", t("gadgetLook.outline"))}
+      </div>
+      {slider(t, look, save, "textScale", t("gadgetLook.textSize"), "%")}
+      {hasTitle(k) && (
         <>
-          {heading(t("gadgetLook.text"))}
-          <div className="flex flex-wrap gap-x-3">
-            {check(t, look, save, "label", t("gadgetLook.showName"))}
-            {check(t, look, save, "outline", t("gadgetLook.outline"))}
-          </div>
-          {(look.label ?? true) && slider(t, look, save, "labelAlpha", t("gadgetLook.nameBrightness"), "%")}
-          {slider(t, look, save, "valueAlpha", t("gadgetLook.valueBrightness"), "%")}
-          {slider(t, look, save, "valueScale", t("gadgetLook.valueSize"), "%")}
+          {sub(t("gadgetLook.titlePart"))}
+          {slider(t, look, save, "titleScale", t("gadgetLook.size"), "%")}
+          {slider(t, look, save, "titleAlpha", t("gadgetLook.brightness"), "%")}
+        </>
+      )}
+      {(!hasText(k) || (look.label ?? true)) && (
+        <>
+          {sub(k === "buttons" ? t("gadgetLook.buttonPart") : t("gadgetLook.namePart"))}
+          {slider(t, look, save, "labelScale", t("gadgetLook.size"), "%")}
+          {slider(t, look, save, "labelAlpha", t("gadgetLook.brightness"), "%")}
+        </>
+      )}
+      {hasValues(k) && (
+        <>
+          {sub(t("gadgetLook.valuePart"))}
+          {slider(t, look, save, "valueScale", t("gadgetLook.size"), "%")}
+          {slider(t, look, save, "valueAlpha", t("gadgetLook.brightness"), "%")}
+          {seg(
+            t("gadgetLook.weight"),
+            WEIGHTS.map((w) => ({ key: w, label: "Aa", name: t(`gadgetLook.weights.${w}`), style: { fontWeight: w } })),
+            look.valueWeight,
+            (w) => save({ valueWeight: w }),
+          )}
+          {seg(
+            t("gadgetLook.font"),
+            (["mono", "sans"] as const).map((f) => ({ key: f, label: t(`gadgetLook.fonts.${f}`) })),
+            look.valueFont,
+            (f) => save({ valueFont: f }),
+          )}
+          {check(t, look, save, "valueTint", t("gadgetLook.valueTint"))}
+        </>
+      )}
+      {hasDetails(k) && (
+        <>
+          {sub(t("gadgetLook.detailPart"))}
+          {slider(t, look, save, "detailScale", t("gadgetLook.size"), "%")}
         </>
       )}
 
@@ -162,6 +197,28 @@ export function GadgetLookPanel({ g, anchor, onClose }: { g: GadgetCfg; anchor: 
 
 function heading(text: string) {
   return <div className="pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">{text}</div>;
+}
+
+function sub(text: string) {
+  return <div className="pt-1 text-[11px] font-medium text-fg/85">{text}</div>;
+}
+
+/** A row of choices, like the weight or the font of the values. */
+function seg<K extends string | number>(label: string, options: { key: K; label: string; name?: string; style?: React.CSSProperties }[], value: K | undefined, pick: (k: K) => void) {
+  return (
+    <div key={label} className="grid grid-cols-[92px_1fr] items-center gap-2 h-6">
+      <span className="text-muted truncate" title={label}>
+        {label}
+      </span>
+      <div className="seg w-full" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button key={o.key} role="radio" aria-checked={o.key === value} data-on={o.key === value} className="flex-1 px-1! h-5! text-[10.5px]!" style={o.style} title={o.name} aria-label={o.name ?? o.label} onClick={() => pick(o.key)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function slider(t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>) => void, k: NumKey, label: string, unit: string) {

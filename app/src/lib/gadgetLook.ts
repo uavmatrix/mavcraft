@@ -19,8 +19,24 @@ export interface GadgetLook {
   valueAlpha?: number;
   /** Dark outline around text and lines, to read on a see-through background. */
   outline?: boolean;
+  /** Every text in the gadget, % of normal; the part sizes below multiply it. */
+  textScale?: number;
+  /** Title (the gadget's heading, panels only), % of normal. */
+  titleScale?: number;
+  /** Title brightness, 0–100. */
+  titleAlpha?: number;
+  /** Names (field and button names), % of normal. */
+  labelScale?: number;
   /** Value text size, % of normal. */
   valueScale?: number;
+  /** Value weight, 400 (regular) to 700 (bold). */
+  valueWeight?: number;
+  /** Value font: the tabular mono or the app's sans. */
+  valueFont?: "mono" | "sans";
+  /** Draw plain values in the accent colour (warning colours stay). */
+  valueTint?: boolean;
+  /** Small details: units, cell voltages, min/max, hints, % of normal. */
+  detailScale?: number;
   /** Accent colour key from ACCENTS. */
   accent?: string;
   /** Graph and dial: show the scale numbers. */
@@ -47,7 +63,15 @@ export const LOOK_DEFAULTS = {
   outline: false,
   labelAlpha: 45,
   valueAlpha: 100,
+  textScale: 100,
+  titleScale: 100,
+  titleAlpha: 45,
+  labelScale: 100,
   valueScale: 100,
+  valueWeight: 600,
+  valueFont: "mono",
+  valueTint: false,
+  detailScale: 100,
   axes: true,
   axisAlpha: 45,
   axisSize: 9,
@@ -56,11 +80,19 @@ export const LOOK_DEFAULTS = {
   fill: 30,
 } satisfies Required<Omit<GadgetLook, "accent">>;
 
+/** Value weights offered, as CSS font-weight. */
+export const WEIGHTS = [400, 500, 600, 700] as const;
+
 export const LOOK_RANGES = {
   bg: [0, 100, 1],
   labelAlpha: [0, 100, 1],
   valueAlpha: [10, 100, 1],
-  valueScale: [50, 200, 5],
+  textScale: [50, 250, 5],
+  titleScale: [50, 250, 5],
+  titleAlpha: [0, 100, 1],
+  labelScale: [50, 250, 5],
+  valueScale: [50, 250, 5],
+  detailScale: [50, 250, 5],
   axisAlpha: [0, 100, 1],
   axisSize: [7, 16, 1],
   gridAlpha: [0, 60, 1],
@@ -90,15 +122,65 @@ export const hasText = (k: GadgetKind) => VALUE_KINDS.includes(k);
 export const hasScale = (k: GadgetKind) => k === "dial" || k === "spark";
 export const hasTrack = (k: GadgetKind) => k === "dial" || k === "bar" || k === "spark";
 export const isGraph = (k: GadgetKind) => k === "spark";
+/** Panels with a heading line. */
+export const hasTitle = (k: GadgetKind) => k === "buttons" || k === "battery" || k === "payload" || k === "proximity" || k === "dive";
+/** Gadgets that show values (the button panel only has buttons). */
+export const hasValues = (k: GadgetKind) => k !== "buttons";
+/** Gadgets with small detail text besides names and values. */
+export const hasDetails = (k: GadgetKind) => k !== "bar";
 
 /** The foreground colour at a brightness, 0–100. */
 export const fgAt = (pct: number) => `color-mix(in oklch, var(--fg) ${Math.max(0, Math.min(100, pct))}%, transparent)`;
+
+const pct = (v: number | undefined) => (v ?? 100) / 100;
+/** Size factor of one text part: the part's own size times "all text". */
+export const partScale = (l: GadgetLook | undefined, part: "titleScale" | "labelScale" | "valueScale" | "detailScale") => pct(l?.textScale) * pct(l?.[part]);
+
+/**
+ * Text variables for the panels, which tag their text with data-gl
+ * (title / label / value / unit / detail) and are sized by styles.css. Only
+ * what differs from the built-in look is set, so an untouched gadget is
+ * exactly as before.
+ */
+function textVars(l: GadgetLook | undefined): Record<string, string | number> {
+  if (!l) return {};
+  const v: Record<string, string | number> = {};
+  const z = (name: string, part: Parameters<typeof partScale>[1]) => {
+    const f = partScale(l, part);
+    if (f !== 1) v[name] = f;
+  };
+  z("--gl-title", "titleScale");
+  z("--gl-label", "labelScale");
+  z("--gl-value", "valueScale");
+  z("--gl-detail", "detailScale");
+  if (l.titleAlpha !== undefined) v["--gl-title-c"] = fgAt(l.titleAlpha);
+  if (l.labelAlpha !== undefined) v["--gl-label-c"] = fgAt(l.labelAlpha);
+  if (l.valueAlpha !== undefined) v["--gl-value-o"] = l.valueAlpha / 100;
+  if (l.valueWeight !== undefined) v["--gl-value-w"] = l.valueWeight;
+  return v;
+}
+
+/** Switches on the gadget box for the text rules in styles.css that have no neutral default. */
+export function boxAttrs(l: GadgetLook | undefined, kind: GadgetKind): Record<string, string | undefined> {
+  const on = (b: boolean) => (b ? "" : undefined);
+  return {
+    "data-gl-tc": on(l?.titleAlpha !== undefined),
+    "data-gl-lc": on(l?.labelAlpha !== undefined),
+    "data-gl-vo": on(l?.valueAlpha !== undefined),
+    "data-gl-vw": on(l?.valueWeight !== undefined),
+    "data-gl-font": l?.valueFont,
+    "data-gl-tint": on(!!l?.valueTint),
+    // Value gadgets outline their whole content instead (contentStyle).
+    "data-gl-outline": on(!!l?.outline && !VALUE_KINDS.includes(kind)),
+  };
+}
 
 /** Style for the gadget's background box. */
 export function boxStyle(l: GadgetLook | undefined): CSSProperties {
   const bg = l?.bg ?? LOOK_DEFAULTS.bg;
   const accent = accentColor(l?.accent);
   return {
+    ...(textVars(l) as CSSProperties),
     background: `color-mix(in oklch, var(--panel) ${bg}%, transparent)`,
     backdropFilter: (l?.blur ?? true) && bg > 0 ? "blur(6px)" : "none",
     borderColor: (l?.border ?? true) ? undefined : "transparent",
@@ -115,7 +197,9 @@ export const gridColor = (l: GadgetLook | undefined) => (l?.gridAlpha === undefi
 /** Style for the gadget's content: an outline that keeps text readable over a busy map. */
 export const contentStyle = (l: GadgetLook | undefined): CSSProperties | undefined =>
   l?.outline ? { filter: "drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.8))" } : undefined;
-export const valueScale = (l: GadgetLook | undefined) => (l?.valueScale ?? 100) / 100;
+export const valueScale = (l: GadgetLook | undefined) => partScale(l, "valueScale");
+export const labelScale = (l: GadgetLook | undefined) => partScale(l, "labelScale");
+export const detailScale = (l: GadgetLook | undefined) => partScale(l, "detailScale");
 export const valueOpacity = (l: GadgetLook | undefined) => (l?.valueAlpha ?? 100) / 100;
 
 /** Drop keys equal to the default, so a reset gadget stores nothing. */
@@ -123,7 +207,8 @@ export function cleanLook(l: GadgetLook): GadgetLook | undefined {
   const out: GadgetLook = {};
   for (const [k, v] of Object.entries(l) as [keyof GadgetLook, unknown][]) {
     if (v === undefined) continue;
-    if (k === "accent" ? v === "theme" : v === (LOOK_DEFAULTS as Record<string, unknown>)[k]) continue;
+    // Weight and font stay even at the default: unset keeps each part's own built-in style.
+    if (k === "accent" ? v === "theme" : k !== "valueWeight" && k !== "valueFont" && v === (LOOK_DEFAULTS as Record<string, unknown>)[k]) continue;
     (out as Record<string, unknown>)[k] = v;
   }
   return Object.keys(out).length ? out : undefined;

@@ -90,10 +90,10 @@ export function PayloadPanel({
       {empty ? (
         <div className="h-[132px] flex flex-col items-center justify-center gap-2 px-5 text-center text-dim">
           <ScanEye size={18} className={searching ? "animate-pulse text-primary" : ""} />
-          <span className="leading-snug">{!view?.sysid ? t("payload.noVehicle") : searching ? t("payload.searching") : t("payload.nothing")}</span>
+          <span className="leading-snug" data-gl="detail">{!view?.sysid ? t("payload.noVehicle") : searching ? t("payload.searching") : t("payload.nothing")}</span>
           {!searching && !!view?.sysid && (
             <button className="btn h-6 px-2 text-[11px]" onClick={() => void core.payloadSearch()}>
-              <RefreshCw size={11} /> {t("payload.searchAgain")}
+              <RefreshCw size={11} /> <span data-gl="label">{t("payload.searchAgain")}</span>
             </button>
           )}
         </div>
@@ -114,13 +114,16 @@ export function PayloadPanel({
 function SectionHead({ icon: Icon, title, parts, current, choose, badge, children }: { icon: LucideIcon; title: string; parts: { ref: PartRef; label: string }[]; current: PartRef; choose: (r: PartRef) => void; badge: string; children?: React.ReactNode }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-1.5 h-7 px-2.5 shrink-0">
+    <div className="flex items-center gap-1.5 min-h-7 px-2.5 shrink-0">
       <Icon size={12} className="text-primary shrink-0" />
-      <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-dim">{title}</span>
+      <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-dim" data-gl="title">
+        {title}
+      </span>
       {parts.length > 1 && (
         <label className="relative flex items-center min-w-0">
           <select
             className="appearance-none bg-transparent text-[11px] pe-3.5 truncate cursor-pointer outline-hidden focus-visible:text-primary"
+            data-gl="label"
             aria-label={t("payload.choose", { what: title })}
             value={`${current.comp}:${current.device}`}
             onChange={(e) => {
@@ -139,7 +142,7 @@ function SectionHead({ icon: Icon, title, parts, current, choose, badge, childre
       )}
       <span className="ms-auto flex items-center gap-1.5">
         {children}
-        <span className="text-[9px] font-semibold uppercase tracking-wider text-muted border border-line rounded px-1 leading-[14px]" title={t(`payload.protocol.${badge}`)}>
+        <span className="text-[9px] font-semibold uppercase tracking-wider text-muted border border-line rounded px-1 leading-[14px]" title={t(`payload.protocol.${badge}`)} data-gl="detail">
           {badge}
         </span>
       </span>
@@ -176,13 +179,17 @@ function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; c
   return (
     <div className="shrink-0 pb-2">
       <SectionHead icon={Crosshair} title={t("payload.gimbal")} parts={parts} current={ref} choose={choose} badge={g.protocol}>
-        {g.retracted && <span className="text-[10px] text-warn">{t("payload.retracted")}</span>}
+        {g.retracted && <span className="text-[10px] text-warn" data-gl="detail">
+            {t("payload.retracted")}
+          </span>}
       </SectionHead>
       {g.controller !== null && (
         <div className="mx-2.5 mb-1.5 flex items-center gap-2 rounded-md border border-warn/50 bg-warn/10 px-2 py-1 text-[10.5px]">
-          <span className="flex-1 leading-tight">{t("payload.otherControl", { id: g.controller })}</span>
+          <span className="flex-1 leading-tight" data-gl="detail">
+            {t("payload.otherControl", { id: g.controller })}
+          </span>
           <button className="btn h-5 px-1.5 text-[10.5px]" onClick={() => void send(() => core.gimbalTakeControl(ref))}>
-            {t("payload.takeControl")}
+            <span data-gl="label">{t("payload.takeControl")}</span>
           </button>
         </div>
       )}
@@ -241,8 +248,10 @@ function bearingNow(yaw: number): number {
 function Readout({ label, v }: { label: string; v: number | null }) {
   return (
     <span className="flex items-baseline gap-1 min-w-[58px]">
-      <span className="text-[9.5px] uppercase tracking-wider text-dim">{label}</span>
-      <span className="num text-[12px] font-semibold">{v === null ? "—" : `${signedFixed(v, 0)}°`}</span>
+      <span className="text-[9.5px] uppercase tracking-wider text-dim" data-gl="label">
+        {label}
+      </span>
+      <span className="num text-[12px] font-semibold" data-gl="value">{v === null ? "—" : `${signedFixed(v, 0)}°`}</span>
     </span>
   );
 }
@@ -261,7 +270,9 @@ function Tool({ icon: Icon, label, onClick, disabled, active, title }: { icon: L
       onClick={onClick}
     >
       <Icon size={13} className="ab-icon" />
-      <span className="text-[9.5px] font-medium truncate max-w-full px-0.5">{label}</span>
+      <span className="text-[9.5px] font-medium truncate max-w-full px-0.5" data-gl="label">
+        {label}
+      </span>
     </button>
   );
 }
@@ -348,7 +359,7 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
         className={`absolute start-1/2 top-1/2 size-5 -ms-2.5 -mt-2.5 rounded-full border-2 pointer-events-none ${knob ? "border-primary bg-primary/25" : "border-muted/70 bg-raised/60"}`}
         style={knob ? { transform: `translate(${knob.x * 40}px, ${-knob.y * 40}px)` } : { transition: "transform .15s" }}
       />
-      <span className="absolute start-1.5 bottom-1 text-[9px] text-dim pointer-events-none">{t("payload.padLabel")}</span>
+      <span className="absolute start-1.5 bottom-1 text-[9px] text-dim pointer-events-none" data-gl="detail">{t("payload.padLabel")}</span>
     </div>
   );
 }
@@ -437,7 +448,7 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
     <div className="pb-2">
       <SectionHead icon={Camera} title={all.length > 1 ? t("payload.camera") : c.name || t("payload.camera")} parts={parts} current={ref} choose={choose} badge={c.protocol}>
         {c.images >= 0 && (
-          <span className="num text-[10.5px] text-muted" title={t("payload.images")}>
+          <span className="num text-[10.5px] text-muted" title={t("payload.images")} data-gl="detail">
             {c.images} <Camera size={9} className="inline -mt-0.5" />
           </span>
         )}
@@ -451,7 +462,7 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
             title={t("payload.photoHint")}
           >
             <Camera size={14} className="ab-icon" />
-            {t("payload.photo")}
+            <span data-gl="label">{t("payload.photo")}</span>
           </button>
         )}
         {rec && (
@@ -463,7 +474,13 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
             aria-pressed={c.recording}
           >
             {c.recording ? <Square size={11} className="ab-icon fill-current" /> : <Circle size={12} className="ab-icon fill-current" />}
-            {c.recording ? <span className="num">{fmtDuration(c.recording_ms)}</span> : t("payload.record")}
+            {c.recording ? (
+              <span className="num" data-gl="value" data-gl-tone>
+                {fmtDuration(c.recording_ms)}
+              </span>
+            ) : (
+              <span data-gl="label">{t("payload.record")}</span>
+            )}
           </button>
         )}
         {c.has_modes && (
@@ -481,7 +498,9 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
         <div className="grid gap-1.5 px-2.5 pt-2">
           {c.can_zoom && (
             <div className="flex items-center gap-1.5">
-              <span className="w-10 text-[9.5px] uppercase tracking-wider text-dim">{t("payload.zoom")}</span>
+              <span className="w-10 text-[9.5px] uppercase tracking-wider text-dim" data-gl="label">
+                {t("payload.zoom")}
+              </span>
               <Hold icon={Minus} label={t("payload.zoomOut")} on={() => void core.cameraZoom(ref, { type: "step", value: -1 }).catch(() => {})} off={() => void core.cameraZoom(ref, { type: "step", value: 0 }).catch(() => {})} />
               {c.zoom !== null ? (
                 <div className="flex-1">
@@ -491,15 +510,17 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
                 <span className="flex-1" />
               )}
               <Hold icon={Plus} label={t("payload.zoomIn")} on={() => void core.cameraZoom(ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraZoom(ref, { type: "step", value: 0 }).catch(() => {})} />
-              <span className="num w-8 text-end text-[11px] text-muted">{c.zoom === null ? "" : `${Math.round(zoomDrag ?? c.zoom)}%`}</span>
+              <span className="num w-8 text-end text-[11px] text-muted" data-gl="value">{c.zoom === null ? "" : `${Math.round(zoomDrag ?? c.zoom)}%`}</span>
             </div>
           )}
           {c.can_focus && (
             <div className="flex items-center gap-1.5">
-              <span className="w-10 text-[9.5px] uppercase tracking-wider text-dim">{t("payload.focus")}</span>
+              <span className="w-10 text-[9.5px] uppercase tracking-wider text-dim" data-gl="label">
+                {t("payload.focus")}
+              </span>
               <Hold icon={Minus} label={t("payload.focusNear")} on={() => void core.cameraFocus(ref, { type: "step", value: -1 }).catch(() => {})} off={() => void core.cameraFocus(ref, { type: "step", value: 0 }).catch(() => {})} />
               <button className="btn h-6 flex-1 text-[11px]" onClick={() => void send(() => core.cameraFocus(ref, { type: "auto" }))} title={t("payload.autoFocusHint")}>
-                <Focus size={11} /> {t("payload.autoFocus")}
+                <Focus size={11} /> <span data-gl="label">{t("payload.autoFocus")}</span>
               </button>
               <Hold icon={Plus} label={t("payload.focusFar")} on={() => void core.cameraFocus(ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraFocus(ref, { type: "step", value: 0 }).catch(() => {})} />
               <span className="w-8" />
