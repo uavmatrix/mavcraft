@@ -846,6 +846,7 @@ export function AdsbSettings() {
           {t(`adsb.net.terms.${provider.terms}`)}
         </p>
       )}
+      <OgnSettings />
       <SectionTitle>{t("adsb.proximity")}</SectionTitle>
       <Row label={t("adsb.warnWithin")}>
         <CommitInput className="input w-16 num text-end" numeric value={String(st.adsbWarnDist)} onCommit={(v) => setSettings({ adsbWarnDist: num(v, 50, 50_000, st.adsbWarnDist) })} />
@@ -860,6 +861,61 @@ export function AdsbSettings() {
         <span className="text-xs text-dim">{t("adsb.mVert")}</span>
       </Row>
     </Fold>
+  );
+}
+
+/** OGN (gliders, paragliders, FLARM/FANET) next to the ADS-B source: its own switch. */
+function OgnSettings() {
+  const { t } = useTranslation();
+  const st = useApp((s) => s.settings);
+  const setSettings = useApp((s) => s.setSettings);
+  const ogn = useApp((s) => s.ogn);
+  let status = t("adsb.ogn.connecting");
+  if (!ogn || ogn.state === "noCentre") status = t("adsb.ogn.noCentre");
+  else if (ogn.state === "connected") status = t("adsb.ogn.connected", { count: ogn.aircraft, messages: ogn.messages.toLocaleString() });
+  else if (ogn.state === "error") status = t("adsb.ogn.error", { error: ogn.error, s: ogn.retry_s });
+  const dot = ogn?.state === "connected" ? "bg-ok" : ogn?.state === "error" ? "bg-bad" : "bg-warn";
+  return (
+    <>
+      <SectionTitle>{t("adsb.ogn.title")}</SectionTitle>
+      <Row label={t("adsb.ogn.show")} help={t("adsb.ogn.help")}>
+        <OnOff on={st.ognOn} set={(v) => setSettings({ ognOn: v })} />
+      </Row>
+      {st.ognOn && (
+        <>
+          <Row label={t("adsb.net.radius")} help={t("adsb.ogn.radiusHelp")}>
+            <CommitInput
+              className="input w-16 num text-end"
+              numeric
+              value={String(st.ognRadiusKm)}
+              onCommit={(v) => {
+                const n = Math.round(Number(v));
+                if (Number.isFinite(n) && n >= 5 && n <= 300) setSettings({ ognRadiusKm: n });
+              }}
+            />
+            <span className="text-xs text-dim">km</span>
+          </Row>
+          <Row label={t("adsb.ogn.names")} help={t("adsb.ogn.namesHelp")}>
+            <OnOff on={st.ognNames} set={(v) => setSettings({ ognNames: v })} />
+          </Row>
+          <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60 text-xs text-muted" data-testid="ogn-status">
+            <i className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
+            <span className="truncate" title={status}>
+              {status}
+            </span>
+          </div>
+          <p className="px-3 py-1.5 border-b border-line/60 text-[10.5px] text-dim">
+            {t("adsb.net.dataFrom")}{" "}
+            <button className="underline decoration-dotted hover:text-fg" onClick={() => void openExternal("https://www.glidernet.org/")}>
+              Open Glider Network
+            </button>
+            {" · "}
+            {t("adsb.ogn.terms")}
+            {ogn && ogn.hidden > 0 ? ` · ${t("adsb.ogn.hidden", { count: ogn.hidden })}` : ""}
+          </p>
+        </>
+      )}
+    </>
   );
 }
 

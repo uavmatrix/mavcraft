@@ -3998,7 +3998,8 @@
       "sbs": "SBS server",
       "vehicle": "Sasakyan",
       "demo": "Demo traffic (hindi totoo)",
-      "internet": "Internet · {{name}} (naantala)"
+      "internet": "Internet · {{name}} (naantala)",
+      "ogn": "OGN (gliders)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4046,6 +4047,22 @@
       "banner": "Demo traffic · hindi totoo",
       "stoppedArmed": "Itinigil ang demo traffic: naka-arm ang sasakyan",
       "stopShort": "Itigil"
+    },
+    "ogn": {
+      "title": "Gliders (OGN)",
+      "show": "Ipakita ang gliders at paragliders",
+      "help": "FLARM, FANET, at OGN trackers mula sa Open Glider Network, sa internet. Kasama ng ibang traffic; ilang segundo ang delay.",
+      "radiusHelp": "Paligid ng sasakyan, o ng mapa kapag walang sasakyan.",
+      "names": "Registration at pangalan",
+      "namesHelp": "Mula sa OGN device database. Hindi kailanman ipinapakita ang pangalan ng mga owner na nag-opt out, at hindi kailanman ipinapakita ang mga humiling na huwag i-track.",
+      "noCentre": "Naghihintay ng sasakyan o posisyon sa mapa…",
+      "connecting": "Kumokonekta sa Open Glider Network…",
+      "connected_one": "{{count}} sasakyang panghimpapawid · {{messages}} mensahe",
+      "connected_other": "{{count}} sasakyang panghimpapawid · {{messages}} mensahe",
+      "error": "Hindi konektado: {{error}} (subukan muli sa loob ng {{s}} s)",
+      "terms": "ODbL, iginagalang ang privacy ng mga owner",
+      "hidden_one": "{{count}} nakatago ayon sa pasya ng owner",
+      "hidden_other": "{{count}} nakatago ayon sa pasya ng owner"
     }
   },
   "joystick": {

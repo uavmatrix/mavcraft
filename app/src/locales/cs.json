@@ -4081,7 +4081,8 @@
       "sbs": "Server SBS",
       "vehicle": "Vozidlo",
       "demo": "Ukázkový provoz (není skutečný)",
-      "internet": "Internet · {{name}} (zpožděno)"
+      "internet": "Internet · {{name}} (zpožděno)",
+      "ogn": "OGN (kluzáky)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4129,6 +4130,26 @@
       "banner": "Ukázkový provoz · není skutečný",
       "stoppedArmed": "Ukázkový provoz zastaven: vozidlo bylo zbrojeno",
       "stopShort": "Zastavit"
+    },
+    "ogn": {
+      "title": "Kluzáky (OGN)",
+      "show": "Zobrazit kluzáky a paraglidy",
+      "help": "Sledovače FLARM, FANET a OGN z Open Glider Network přes internet. Zobrazeny spolu s ostatním provozem; několik sekund zpoždění.",
+      "radiusHelp": "Kolem vozidla, nebo kolem mapy, pokud vozidlo není.",
+      "names": "Registrace a jména",
+      "namesHelp": "Z databáze zařízení OGN. Vlastníci, kteří se odhlásili, nejsou nikdy jmenováni a ti, kdo nechtěli být sledováni, se nikdy nezobrazí.",
+      "noCentre": "Čekání na vozidlo nebo pozici na mapě…",
+      "connecting": "Připojování k Open Glider Network…",
+      "connected_one": "{{count}} letadlo · {{messages}} zpráv",
+      "connected_few": "{{count}} letadla · {{messages}} zpráv",
+      "connected_many": "{{count}} letadla · {{messages}} zpráv",
+      "connected_other": "{{count}} letadel · {{messages}} zpráv",
+      "error": "Nepřipojeno: {{error}} (opakování za {{s}} s)",
+      "terms": "ODbL, soukromí vlastníků respektováno",
+      "hidden_one": "{{count}} skryté podle volby vlastníka",
+      "hidden_few": "{{count}} skrytá podle volby vlastníka",
+      "hidden_many": "{{count}} skrytá podle volby vlastníka",
+      "hidden_other": "{{count}} skrytých podle volby vlastníka"
     }
   },
   "joystick": {

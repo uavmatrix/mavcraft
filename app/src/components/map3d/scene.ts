@@ -382,11 +382,37 @@ export class Scene3D {
   /** Bumped with every setImagery, so tiles of a replaced map aren't counted. */
   private imageryGen = 0;
 
+  /** Weather and other layers drawn over the base map; they survive a map change. */
+  private overlayLayers: ImageryLayer[] = [];
+
+  /** Put these over the base map (replacing the earlier set; the earlier ones are destroyed). */
+  setOverlayImagery(list: ImageryLayer[]) {
+    const layers = this.widget.imageryLayers;
+    for (const l of this.overlayLayers) if (!list.includes(l)) layers.remove(l, true);
+    for (const l of list) if (!layers.contains(l)) layers.add(l);
+    this.overlayLayers = list;
+    this.widget.scene.requestRender();
+  }
+
+  /** Ground height (m above sea level) Cesium has loaded at a place, or null. */
+  groundAmsl(lat: number, lon: number): number | null {
+    const g = this.widget.scene.globe.getHeight(Cartographic.fromDegrees(lon, lat));
+    if (g === undefined || !Number.isFinite(g)) return null;
+    return g / (this.sources.exaggeration || 1) - geoidHeight(lat, lon);
+  }
+
   setImagery(m: ResolvedMap) {
     this.imageryGen++;
     const layers = this.widget.imageryLayers;
+    for (const l of this.overlayLayers) layers.remove(l, false);
     layers.removeAll();
-    if (!m.base || m.problem) return;
+    const keep = () => {
+      for (const l of this.overlayLayers) layers.add(l);
+    };
+    if (!m.base || m.problem) {
+      keep();
+      return;
+    }
     const add = (l: ResolvedLayer, credit: string) => {
       const url = inTauri ? `${tileBase}${l.key}/{z}/{x}/{y}` : l.url.replace("{zoom}", "{z}");
       if (!url) return;
@@ -431,6 +457,7 @@ export class Scene3D {
     };
     add(m.base, m.attribution);
     if (m.overlay) add(m.overlay, "");
+    keep();
     this.widget.scene.requestRender();
   }
 

@@ -3998,7 +3998,8 @@
       "sbs": "SBS server",
       "vehicle": "Vehicle",
       "demo": "Demo traffic (not real)",
-      "internet": "Internet · {{name}} (delayed)"
+      "internet": "Internet · {{name}} (delayed)",
+      "ogn": "OGN (gliders)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4046,6 +4047,22 @@
       "banner": "Demo traffic · not real",
       "stoppedArmed": "Demo traffic stopped: the vehicle armed",
       "stopShort": "Stop"
+    },
+    "ogn": {
+      "title": "Gliders (OGN)",
+      "show": "Show gliders and paragliders",
+      "help": "FLARM, FANET and OGN trackers from the Open Glider Network, over the internet. Shown with other traffic; a few seconds late.",
+      "radiusHelp": "Around the vehicle, or the map when there is none.",
+      "names": "Registration and names",
+      "namesHelp": "From the OGN device database. Owners who opted out are never named, and those who asked not to be tracked are never shown.",
+      "noCentre": "Waiting for a vehicle or map position…",
+      "connecting": "Connecting to the Open Glider Network…",
+      "connected_one": "{{count}} aircraft · {{messages}} messages",
+      "connected_other": "{{count}} aircraft · {{messages}} messages",
+      "error": "Not connected: {{error}} (retry in {{s}} s)",
+      "terms": "ODbL, owners' privacy respected",
+      "hidden_one": "{{count}} hidden by owner's choice",
+      "hidden_other": "{{count}} hidden by owner's choice"
     }
   },
   "joystick": {

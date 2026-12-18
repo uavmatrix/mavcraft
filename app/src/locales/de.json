@@ -3998,7 +3998,8 @@
       "sbs": "SBS-Server",
       "vehicle": "Fahrzeug",
       "demo": "Demo-Verkehr (nicht echt)",
-      "internet": "Internet · {{name}} (verzögert)"
+      "internet": "Internet · {{name}} (verzögert)",
+      "ogn": "OGN (Segelflugzeuge)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4046,6 +4047,22 @@
       "banner": "Demo-Verkehr · nicht echt",
       "stoppedArmed": "Demo-Verkehr gestoppt: das Fahrzeug wurde scharf geschaltet",
       "stopShort": "Stopp"
+    },
+    "ogn": {
+      "title": "Segelflugzeuge (OGN)",
+      "show": "Segelflugzeuge und Gleitschirme anzeigen",
+      "help": "FLARM-, FANET- und OGN-Tracker aus dem Open Glider Network, über das Internet. Zusammen mit anderem Verkehr angezeigt; einige Sekunden verzögert.",
+      "radiusHelp": "Rund um das Fluggerät, sonst um die Kartenmitte.",
+      "names": "Kennzeichen und Namen",
+      "namesHelp": "Aus der OGN-Gerätedatenbank. Eigentümer, die widersprochen haben, werden nie genannt; wer nicht verfolgt werden möchte, wird nie angezeigt.",
+      "noCentre": "Warte auf ein Fluggerät oder eine Kartenposition…",
+      "connecting": "Verbindung zum Open Glider Network wird hergestellt…",
+      "connected_one": "{{count}} Luftfahrzeug · {{messages}} Nachrichten",
+      "connected_other": "{{count}} Luftfahrzeuge · {{messages}} Nachrichten",
+      "error": "Nicht verbunden: {{error}} (neuer Versuch in {{s}} s)",
+      "terms": "ODbL, Datenschutz der Eigentümer wird respektiert",
+      "hidden_one": "{{count}} auf Wunsch des Eigentümers ausgeblendet",
+      "hidden_other": "{{count}} auf Wunsch der Eigentümer ausgeblendet"
     }
   },
   "joystick": {

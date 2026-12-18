@@ -4082,7 +4082,8 @@
       "sbs": "Serwer SBS",
       "vehicle": "Pojazd",
       "demo": "Ruch demo (nieprawdziwy)",
-      "internet": "Internet · {{name}} (z opóźnieniem)"
+      "internet": "Internet · {{name}} (z opóźnieniem)",
+      "ogn": "OGN (szybowce)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4130,6 +4131,26 @@
       "banner": "Ruch demo · nieprawdziwy",
       "stoppedArmed": "Ruch demo zatrzymany: pojazd się uzbroił",
       "stopShort": "Zatrzymaj"
+    },
+    "ogn": {
+      "title": "Szybowce (OGN)",
+      "show": "Pokaż szybowce i paralotnie",
+      "help": "Nadajniki FLARM, FANET i OGN z Open Glider Network, przez internet. Pokazywane razem z innym ruchem; z opóźnieniem kilku sekund.",
+      "radiusHelp": "Wokół pojazdu lub mapy, gdy pojazdu nie ma.",
+      "names": "Rejestracja i nazwy",
+      "namesHelp": "Z bazy urządzeń OGN. Właściciele, którzy zrezygnowali z widoczności, nigdy nie są wymieniani, a ci, którzy poprosili o brak śledzenia, nigdy nie są pokazywani.",
+      "noCentre": "Oczekiwanie na pozycję pojazdu lub mapy…",
+      "connecting": "Łączenie z Open Glider Network…",
+      "connected_one": "{{count}} statek · {{messages}} wiadomości",
+      "connected_few": "{{count}} statki · {{messages}} wiadomości",
+      "connected_many": "{{count}} statków · {{messages}} wiadomości",
+      "connected_other": "{{count}} statku · {{messages}} wiadomości",
+      "error": "Brak połączenia: {{error}} (ponowienie za {{s}} s)",
+      "terms": "ODbL, prywatność właścicieli zachowana",
+      "hidden_one": "{{count}} ukryty z wyboru właściciela",
+      "hidden_few": "{{count}} ukryte z wyboru właściciela",
+      "hidden_many": "{{count}} ukrytych z wyboru właściciela",
+      "hidden_other": "{{count}} ukrytego z wyboru właściciela"
     }
   },
   "joystick": {

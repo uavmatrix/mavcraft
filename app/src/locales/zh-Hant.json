@@ -3976,7 +3976,8 @@
       "sbs": "SBS 伺服器",
       "vehicle": "載具",
       "demo": "示範空中交通（非真實）",
-      "internet": "網際網路 · {{name}}（有延遲）"
+      "internet": "網際網路 · {{name}}（有延遲）",
+      "ogn": "OGN（滑翔機）"
     },
     "tip": {
       "icao": "ICAO",
@@ -4024,6 +4025,20 @@
       "banner": "示範空中交通 · 非真實",
       "stoppedArmed": "已停止示範空中交通：載具已解鎖",
       "stopShort": "停止"
+    },
+    "ogn": {
+      "title": "滑翔機（OGN）",
+      "show": "顯示滑翔機與滑翔傘",
+      "help": "來自 Open Glider Network 的 FLARM、FANET 與 OGN 追蹤器，透過網際網路取得。與其他航空器一同顯示；延遲數秒。",
+      "radiusHelp": "以載具為中心；沒有載具時以地圖為中心。",
+      "names": "註冊號與名稱",
+      "namesHelp": "來自 OGN 裝置資料庫。選擇隱藏的擁有者永不顯示名稱，要求不被追蹤者永不顯示。",
+      "noCentre": "等待載具或地圖位置…",
+      "connecting": "正在連線至 Open Glider Network…",
+      "connected_other": "{{count}} 架航空器 · {{messages}} 則訊息",
+      "error": "未連線：{{error}}（{{s}} s 後重試）",
+      "terms": "ODbL，尊重擁有者隱私",
+      "hidden_other": "{{count}} 個因擁有者選擇而隱藏"
     }
   },
   "joystick": {

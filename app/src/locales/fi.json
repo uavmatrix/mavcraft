@@ -3998,7 +3998,8 @@
       "sbs": "SBS-palvelin",
       "vehicle": "Kulkuneuvo",
       "demo": "Demoliikenne (ei todellinen)",
-      "internet": "Internet · {{name}} (viivästetty)"
+      "internet": "Internet · {{name}} (viivästetty)",
+      "ogn": "OGN (purjelentokoneet)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4046,6 +4047,22 @@
       "banner": "Demoliikenne · ei todellinen",
       "stoppedArmed": "Demoliikenne pysäytetty: kulkuneuvo lukittiin",
       "stopShort": "Pysäytä"
+    },
+    "ogn": {
+      "title": "Purjelentokoneet (OGN)",
+      "show": "Näytä purjelentokoneet ja riippuliitimet",
+      "help": "FLARM-, FANET- ja OGN-seurantalaitteet Open Glider Networkista, internetin kautta. Näkyvät muun liikenteen joukossa; muutaman sekunnin viiveellä.",
+      "radiusHelp": "Kulkuvälineen ympärillä, tai kartan ympärillä jos kulkuvälinettä ei ole.",
+      "names": "Rekisteritunnus ja nimet",
+      "namesHelp": "OGN:n laitetietokannasta. Omistajia, jotka ovat kieltäytyneet, ei koskaan nimetä, ja niitä, jotka eivät halunneet tulla seuratuiksi, ei koskaan näytetä.",
+      "noCentre": "Odotetaan kulkuvälinettä tai kartan sijaintia…",
+      "connecting": "Yhdistetään Open Glider Networkiin…",
+      "connected_one": "{{count}} ilma-alus · {{messages}} viestiä",
+      "connected_other": "{{count}} ilma-alusta · {{messages}} viestiä",
+      "error": "Ei yhteyttä: {{error}} (yritetään uudelleen {{s}} s päästä)",
+      "terms": "ODbL, omistajien yksityisyys kunnioitetaan",
+      "hidden_one": "{{count}} piilotettu omistajan valinnasta",
+      "hidden_other": "{{count}} piilotettua omistajan valinnasta"
     }
   },
   "joystick": {

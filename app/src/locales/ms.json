@@ -3979,7 +3979,8 @@
       "sbs": "Pelayan SBS",
       "vehicle": "Kenderaan",
       "demo": "Trafik demo (bukan sebenar)",
-      "internet": "Internet · {{name}} (tertangguh)"
+      "internet": "Internet · {{name}} (tertangguh)",
+      "ogn": "OGN (glider)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4027,6 +4028,20 @@
       "banner": "Trafik demo · bukan sebenar",
       "stoppedArmed": "Trafik demo dihentikan: kenderaan diarmkan",
       "stopShort": "Henti"
+    },
+    "ogn": {
+      "title": "Glider (OGN)",
+      "show": "Tunjuk glider dan paraglider",
+      "help": "Penjejak FLARM, FANET dan OGN daripada Open Glider Network, melalui internet. Ditunjukkan bersama trafik lain; lewat beberapa saat.",
+      "radiusHelp": "Sekeliling kenderaan, atau peta jika tiada kenderaan.",
+      "names": "Pendaftaran dan nama",
+      "namesHelp": "Daripada pangkalan data peranti OGN. Pemilik yang memilih untuk tidak berkongsi tidak pernah dinamakan, dan mereka yang minta tidak dijejaki tidak pernah ditunjukkan.",
+      "noCentre": "Menunggu kedudukan kenderaan atau peta…",
+      "connecting": "Menyambung ke Open Glider Network…",
+      "connected_other": "{{count}} pesawat · {{messages}} mesej",
+      "error": "Tidak bersambung: {{error}} (cuba semula dalam {{s}} s)",
+      "terms": "ODbL, privasi pemilik dihormati",
+      "hidden_other": "{{count}} disembunyikan mengikut pilihan pemilik"
     }
   },
   "joystick": {

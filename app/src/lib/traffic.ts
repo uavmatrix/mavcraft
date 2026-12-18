@@ -2,7 +2,7 @@
 // the store, applying the SBS and proximity settings, and small helpers the
 // map layer and the warning banner share.
 import i18n from "../i18n";
-import { core, subscribeTraffic, type AdsbSource, type NetConfig, type NetProvider, type Threat, type TrafficAlert, type TrafficTarget } from "./core";
+import { core, subscribeTraffic, type AdsbSource, type NetConfig, type NetProvider, type OgnConfig, type Threat, type TrafficAlert, type TrafficTarget } from "./core";
 import { fmtDistance } from "./geo";
 import { live, useApp, type Settings } from "./store";
 
@@ -204,6 +204,11 @@ export function netConfig(s: Pick<Settings, "adsbSource" | "adsbRadiusKm">): Net
 
 const sbsKey = (s: Settings) => `${s.adsbSource === "sbs"}|${s.adsbHost}|${s.adsbPort}`;
 const netKey = (s: Settings) => JSON.stringify(netConfig(s));
+/** Settings → the core's OGN feed config, or null when it is off. */
+export function ognConfig(s: Pick<Settings, "ognOn" | "ognRadiusKm" | "ognNames">): OgnConfig | null {
+  return s.ognOn ? { radius_km: Math.min(300, Math.max(5, Math.round(s.ognRadiusKm))), names: s.ognNames } : null;
+}
+const ognKey = (s: Settings) => JSON.stringify(ognConfig(s));
 const proxKey = (s: Settings) => `${s.adsbWarnDist}|${s.adsbWarnAlt}|${s.adsbAdvDist}|${s.adsbAdvAlt}`;
 
 function applySbs(s: Settings) {
@@ -228,6 +233,15 @@ function applyNet(s: Settings) {
     pushCentre();
   }
   core.adsbNet(cfg).catch((e) => console.warn("adsb_net", e));
+}
+
+function applyOgn(s: Settings) {
+  const cfg = ognConfig(s);
+  if (cfg) {
+    sentCentre = "";
+    pushCentre();
+  }
+  core.ognFeed(cfg).catch((e) => console.warn("ogn_feed", e));
 }
 
 function applyProximity(s: Settings) {
@@ -257,21 +271,22 @@ export async function startTrafficBridge(secondary: boolean) {
     const sameThreat =
       prev === threat ||
       (prev && threat && prev.icao === threat.icao && prev.threat === threat.threat && Math.round(prev.dist ?? 0) === Math.round(threat.dist ?? 0) && Math.round(prev.dalt ?? 0) === Math.round(threat.dalt ?? 0));
-    const sameSbs = JSON.stringify(s.sbs) === JSON.stringify(f.sbs) && JSON.stringify(s.net) === JSON.stringify(f.net);
-    if (!secondary && f.net.state !== "off") pushCentre();
+    const sameSbs = JSON.stringify(s.sbs) === JSON.stringify(f.sbs) && JSON.stringify(s.net) === JSON.stringify(f.net) && JSON.stringify(s.ogn) === JSON.stringify(f.ogn);
+    if (!secondary && (f.net.state !== "off" || (f.ogn && f.ogn.state !== "off"))) pushCentre();
     if (s.trafficDemo !== f.demo) {
       // The core stops the demo when the vehicle arms.
       if (s.trafficDemo && !f.demo && live.t?.armed) s.toast("info", i18n.t("adsb.demo.stoppedArmed"));
       s.set({ trafficDemo: f.demo });
     }
     if (!sameThreat || !sameSbs || s.trafficCount !== f.targets.length) {
-      s.set({ trafficThreat: threat, sbs: f.sbs, net: f.net, trafficCount: f.targets.length });
+      s.set({ trafficThreat: threat, sbs: f.sbs, net: f.net, ogn: f.ogn ?? null, trafficCount: f.targets.length });
     }
   });
   if (secondary) return;
   let st = useApp.getState().settings;
   applySbs(st);
   applyNet(st);
+  applyOgn(st);
   applyProximity(st);
   useApp.subscribe((s) => {
     const prev = st;
@@ -279,6 +294,7 @@ export async function startTrafficBridge(secondary: boolean) {
     if (prev === st) return;
     if (sbsKey(prev) !== sbsKey(st)) applySbs(st);
     if (netKey(prev) !== netKey(st)) applyNet(st);
+    if (ognKey(prev) !== ognKey(st)) applyOgn(st);
     if (proxKey(prev) !== proxKey(st)) applyProximity(st);
   });
 }

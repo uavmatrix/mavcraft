@@ -4039,7 +4039,8 @@
       "sbs": "שרת SBS",
       "vehicle": "כלי טיס",
       "demo": "תנועת הדגמה (לא אמיתית)",
-      "internet": "אינטרנט · {{name}} (מעוכב)"
+      "internet": "אינטרנט · {{name}} (מעוכב)",
+      "ogn": "OGN (מטוסי מפרש)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4087,6 +4088,24 @@
       "banner": "תנועת הדגמה · לא אמיתית",
       "stoppedArmed": "תנועת ההדגמה נעצרה: כלי הטיס חומש",
       "stopShort": "עצור"
+    },
+    "ogn": {
+      "title": "מטוסי מפרש (OGN)",
+      "show": "הצג מטוסי מפרש ומצנחי רחיפה",
+      "help": "משדרי FLARM, FANET ו-OGN מ-Open Glider Network, דרך האינטרנט. מוצגים יחד עם שאר התנועה; מאחרים בכמה שניות.",
+      "radiusHelp": "סביב הרחפן, או סביב המפה אם אין רחפן.",
+      "names": "סימון ושמות",
+      "namesHelp": "מתוך מסד הנתונים של מכשירי OGN. בעלים שבחרו שלא להיחשף לעולם לא יוצגו בשמם, ומי שביקש שלא לעקוב אחריו לא יוצג כלל.",
+      "noCentre": "ממתין לרחפן או למיקום במפה…",
+      "connecting": "מתחבר ל-Open Glider Network…",
+      "connected_one": "{{count}} כלי טיס · {{messages}} הודעות",
+      "connected_two": "{{count}} כלי טיס · {{messages}} הודעות",
+      "connected_other": "{{count}} כלי טיס · {{messages}} הודעות",
+      "error": "לא מחובר: {{error}} (ניסיון חוזר בעוד {{s}} שנ׳)",
+      "terms": "ODbL, פרטיות הבעלים נשמרת",
+      "hidden_one": "{{count}} מוסתר לבקשת הבעלים",
+      "hidden_two": "{{count}} מוסתרים לבקשת הבעלים",
+      "hidden_other": "{{count}} מוסתרים לבקשת הבעלים"
     }
   },
   "joystick": {
