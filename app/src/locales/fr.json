@@ -2591,7 +2591,8 @@
     "size_small": "Petit",
     "size_normal": "Normal",
     "size_large": "Grand",
-    "remove": "Retirer du bandeau"
+    "remove": "Retirer du bandeau",
+    "window": "Télémétrie"
   },
   "top": {
     "gps": "GPS",
@@ -2927,7 +2928,8 @@
       "failed": "Le son ne peut pas être lu : {{detail}}",
       "volume": "Volume du son vidéo",
       "volumeHelp": "Activez ou coupez le son de chaque vidéo avec le bouton haut-parleur sur la vidéo, ou depuis son menu clic droit. UAVcast envoie le son d'une caméra sur son port vidéo + 2."
-    }
+    },
+    "popOutHidden": "Ouvrir dans sa propre fenêtre"
   },
   "ftpErrors": {
     "nocard": "Le pilote automatique n'a pas de carte SD, ou ne parvient pas à la lire. Insérez une carte FAT32 et redémarrez le pilote automatique. Les dossiers intégrés comme @SYS fonctionnent toujours.",

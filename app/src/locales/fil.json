@@ -2560,7 +2560,8 @@
     "size_small": "Maliit",
     "size_normal": "Normal",
     "size_large": "Malaki",
-    "remove": "Alisin sa strip"
+    "remove": "Alisin sa strip",
+    "window": "Telemetry"
   },
   "top": {
     "gps": "GPS",
@@ -2892,7 +2893,8 @@
       "failed": "Hindi mapatugtog ang tunog: {{detail}}",
       "volume": "Lakas ng tunog ng video",
       "volumeHelp": "I-on o i-off ang tunog ng bawat video gamit ang speaker button sa video, o mula sa right-click menu nito. Ipinapadala ng UAVcast ang tunog ng camera sa video port nito + 2."
-    }
+    },
+    "popOutHidden": "Buksan sa sarili nitong window"
   },
   "ftpErrors": {
     "nocard": "Walang SD card ang autopilot, o hindi ito mabasa. Ipasok ang FAT32 card at i-reboot ang autopilot. Gumagana pa rin ang mga built-in folder tulad ng @SYS.",

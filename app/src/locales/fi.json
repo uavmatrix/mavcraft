@@ -2560,7 +2560,8 @@
     "size_small": "Pieni",
     "size_normal": "Normaali",
     "size_large": "Suuri",
-    "remove": "Poista rivistä"
+    "remove": "Poista rivistä",
+    "window": "Telemetria"
   },
   "top": {
     "gps": "GPS",
@@ -2892,7 +2893,8 @@
       "failed": "Ääntä ei voi toistaa: {{detail}}",
       "volume": "Videon äänenvoimakkuus",
       "volumeHelp": "Laita kunkin videon ääni päälle tai pois videon kaiutinpainikkeella tai sen hiiren oikean painikkeen valikosta. UAVcast lähettää kameran äänen sen videoporttiin + 2."
-    }
+    },
+    "popOutHidden": "Avaa omassa ikkunassaan"
   },
   "ftpErrors": {
     "nocard": "Lentokontrollerissa ei ole SD-korttia tai sitä ei voitu lukea. Aseta FAT32-kortti ja käynnistä lentokontrolleri uudelleen. Sisäänrakennetut kansiot, kuten @SYS, toimivat yhä.",

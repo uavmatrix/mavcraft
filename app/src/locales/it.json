@@ -2591,7 +2591,8 @@
     "size_small": "Piccolo",
     "size_normal": "Normale",
     "size_large": "Grande",
-    "remove": "Rimuovi dalla striscia"
+    "remove": "Rimuovi dalla striscia",
+    "window": "Telemetria"
   },
   "top": {
     "gps": "GPS",
@@ -2927,7 +2928,8 @@
       "failed": "Impossibile riprodurre l'audio: {{detail}}",
       "volume": "Volume dell'audio video",
       "volumeHelp": "Attiva o disattiva l'audio di ogni video con il pulsante altoparlante sul video o dal suo menu del clic destro. UAVcast invia l'audio di una telecamera alla sua porta video + 2."
-    }
+    },
+    "popOutHidden": "Apri in una finestra propria"
   },
   "ftpErrors": {
     "nocard": "L'autopilota non ha una scheda SD, o non riesce a leggerla. Inserisci una scheda FAT32 e riavvia l'autopilota. Le cartelle integrate come @SYS funzionano comunque.",

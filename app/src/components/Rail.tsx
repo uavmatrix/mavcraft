@@ -2,7 +2,7 @@ import { LABEL_W, railLabelPx } from "../lib/railLabel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Activity, AppWindow, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Route, SlidersHorizontal, Wrench } from "lucide-react";
+import { Activity, AppWindow, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Route, SlidersHorizontal, SquareArrowOutUpRight, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
@@ -10,10 +10,12 @@ import { goView } from "../lib/calCancel";
 import { APP_TABS, stateText, useTabStates } from "./Drawers";
 import branding from "../branding.json";
 import { bringHudBack, hudOut, setMinimized, sourceName } from "../lib/video";
-import { openPageMenu, parsePageKey, usePageWindows, type PageKey } from "../lib/pageWindows";
+import { openPageMenu, parsePageKey, telemetryPoppedOut, usePageWindows, type PageKey } from "../lib/pageWindows";
 import { useFleetShown } from "../lib/fleet";
 import { fleetPoppedOut } from "../lib/fleetWindow";
 import { useTools } from "../lib/tools";
+import { popOutHidden } from "../lib/popOutHidden";
+import { isMobile } from "../lib/platform";
 
 /** Right-click Setup, Params or Tools: open the page that view shows in a window of its own. */
 function railPageKey(view: View): PageKey | null {
@@ -203,7 +205,7 @@ function RecDot() {
  * More than MAX_CHIPS minimized views: one "Hidden" button with a count, which
  * opens a small list beside the navigation (name, vehicle/camera, Restore all).
  */
-function HiddenList({ chips, tip }: { chips: Chip[]; tip: (c: Chip) => string }) {
+function HiddenList({ chips, tip, popTip }: { chips: Chip[]; tip: (c: Chip) => string; popTip: (c: Chip) => string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -305,24 +307,43 @@ function HiddenList({ chips, tip }: { chips: Chip[]; tip: (c: Chip) => string })
               </button>
             </div>
             {chips.map((c) => (
-              <button
-                key={c.id}
-                role="menuitem"
-                title={tip(c)}
-                aria-label={`${t("video.restore")}: ${c.label}`}
-                onClick={() => setMinimized(c.id, false)}
-                className="group w-full flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-start hover:bg-raised focus-visible:outline-none focus-visible:bg-raised"
-              >
-                <c.Icon size={15} strokeWidth={1.8} className="shrink-0 text-muted group-hover:text-fg" />
-                <span className="flex-1 min-w-0">
-                  <span className="flex items-center gap-1.5 text-[12px] text-fg">
-                    <span className="truncate">{c.label}</span>
-                    {c.rec && <span className="shrink-0 text-[9px] font-semibold text-bad">{t("video.rec")}</span>}
+              // Click the row to put the view back; the window icon opens it in its own window instead.
+              <div key={c.id} data-hidden-row={c.id} className="group relative">
+                <button
+                  role="menuitem"
+                  title={tip(c)}
+                  aria-label={`${t("video.restore")}: ${c.label}`}
+                  onClick={() => setMinimized(c.id, false)}
+                  className="w-full flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-start hover:bg-raised focus-visible:outline-none focus-visible:bg-raised"
+                >
+                  <c.Icon size={15} strokeWidth={1.8} className="shrink-0 text-muted group-hover:text-fg" />
+                  <span className="flex-1 min-w-0">
+                    <span className="flex items-center gap-1.5 text-[12px] text-fg">
+                      <span className="truncate">{c.label}</span>
+                      {c.rec && <span className="shrink-0 text-[9px] font-semibold text-bad">{t("video.rec")}</span>}
+                    </span>
+                    {c.source && <span className="block truncate num text-[10px] text-dim">{c.source}</span>}
                   </span>
-                  {c.source && <span className="block truncate num text-[10px] text-dim">{c.source}</span>}
-                </span>
-                <Maximize2 size={13} strokeWidth={2} className="shrink-0 text-primary opacity-70 group-hover:opacity-100" />
-              </button>
+                  {/* Room for the pop-out button, which sits over the row (buttons can't nest). */}
+                  {!isMobile && <span className="shrink-0 w-6" aria-hidden />}
+                  <Maximize2 size={13} strokeWidth={2} className="shrink-0 text-primary opacity-70 group-hover:opacity-100" />
+                </button>
+                {!isMobile && (
+                  <button
+                    role="menuitem"
+                    data-hidden-popout={c.id}
+                    title={popTip(c)}
+                    aria-label={popTip(c)}
+                    onClick={() => {
+                      close();
+                      void popOutHidden(c.id);
+                    }}
+                    className="absolute top-1/2 -translate-y-1/2 end-[27px] grid place-items-center w-6 h-6 rounded-md text-muted hover:text-primary hover:bg-panel focus-visible:outline-none focus-visible:text-primary focus-visible:bg-panel"
+                  >
+                    <SquareArrowOutUpRight size={13} strokeWidth={1.9} aria-hidden />
+                  </button>
+                )}
+              </div>
             ))}
           </div>,
           document.body,
@@ -366,6 +387,7 @@ function MinimizedChips() {
   const recordingElsewhere = useApp((s) => s.recordingElsewhere);
   const fleetOut = usePageWindows((p) => fleetPoppedOut(p.open));
   const fleetShown = useFleetShown() && !fleetOut;
+  const teleOut = usePageWindows((p) => telemetryPoppedOut(p.open));
   if (!onFly || !minimized.length) return null;
   // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
   // The chip says "Cam 1"; the tooltip names the vehicle and camera ("DF3 · Camera 1").
@@ -381,7 +403,7 @@ function MinimizedChips() {
   const chips: Chip[] = [];
   if (minimized.includes("mainPanel")) chips.push(videoOn ? cam("mainPanel", mainUrl, 1) : { ...hud, id: "mainPanel" });
   if (minimized.includes("hudPanel")) chips.push(hud);
-  if (minimized.includes("telemetry")) chips.push({ id: "telemetry", label: t("tele.chip"), short: t("tele.chipShort"), Icon: Activity });
+  if (minimized.includes("telemetry") && !teleOut) chips.push({ id: "telemetry", label: t("tele.chip"), short: t("tele.chipShort"), Icon: Activity });
   // Only while the fleet is worth showing (two vehicles...), as its card is.
   if (minimized.includes("fleetPanel") && fleetShown) chips.push({ id: "fleetPanel", label: t("fleet.title"), short: t("fleet.title"), Icon: Layers });
   tiles.forEach((v, i) => {
@@ -390,30 +412,44 @@ function MinimizedChips() {
   if (!chips.length) return null;
   const hidden = t("video.hiddenViews");
   const tip = (c: Chip) => `${t("video.restore")}: ${c.label}${c.source ? ` (${c.source})` : ""}${c.rec ? ` · ${t("video.rec")}` : ""}`;
+  const popTip = (c: Chip) => `${t("video.popOutHidden")}: ${c.label}`;
   return (
     <div data-minimized-chips role="group" aria-label={hidden} className="self-stretch flex flex-col items-center gap-1.5 pt-1.5 mt-0.5 border-t border-line mx-1.5">
       {chips.length > MAX_CHIPS ? (
-        <HiddenList chips={chips} tip={tip} />
+        <HiddenList chips={chips} tip={tip} popTip={popTip} />
       ) : (
         <>
           <span className="block w-full truncate text-center text-[7.5px] leading-none uppercase tracking-[0.09em] text-dim" title={hidden}>
             {hidden}
           </span>
           {chips.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setMinimized(c.id, false)}
-              className={`group relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight ${CHIP}`}
-              title={tip(c)}
-              aria-label={`${t("video.restore")}: ${c.label}`}
-            >
-              <span className="flex flex-col items-center gap-0.5 max-w-[38px]">
-                <c.Icon size={16} strokeWidth={1.8} />
-                <span className="truncate max-w-full">{c.short}</span>
-              </span>
-              {c.rec && <RecDot />}
-              <Maximize2 size={9} strokeWidth={2.4} className="absolute top-[3px] end-[3px] hidden group-hover:block group-focus-visible:block" aria-hidden />
-            </button>
+            <div key={c.id} className="group/chip relative">
+              <button
+                onClick={() => setMinimized(c.id, false)}
+                className={`group relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight ${CHIP}`}
+                title={tip(c)}
+                aria-label={`${t("video.restore")}: ${c.label}`}
+              >
+                <span className="flex flex-col items-center gap-0.5 max-w-[38px]">
+                  <c.Icon size={16} strokeWidth={1.8} />
+                  <span className="truncate max-w-full">{c.short}</span>
+                </span>
+                {c.rec && <RecDot />}
+                <Maximize2 size={9} strokeWidth={2.4} className="absolute top-[3px] end-[3px] hidden group-hover:block group-focus-visible:block" aria-hidden />
+              </button>
+              {/* Top-left corner on hover: open it in its own window instead. */}
+              {!isMobile && (
+                <button
+                  data-hidden-popout={c.id}
+                  onClick={() => void popOutHidden(c.id)}
+                  title={popTip(c)}
+                  aria-label={popTip(c)}
+                  className="absolute top-0 start-0 w-4 h-4 grid place-items-center rounded-tl-lg rounded-br-md text-primary opacity-0 group-hover/chip:opacity-100 focus-visible:opacity-100 hover:bg-primary hover:text-primary-fg focus-visible:outline-none"
+                >
+                  <SquareArrowOutUpRight size={9} strokeWidth={2.4} aria-hidden />
+                </button>
+              )}
+            </div>
           ))}
         </>
       )}

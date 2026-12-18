@@ -2545,7 +2545,8 @@
     "size_small": "小",
     "size_normal": "标准",
     "size_large": "大",
-    "remove": "从遥测条移除"
+    "remove": "从遥测条移除",
+    "window": "遥测"
   },
   "top": {
     "gps": "GPS",
@@ -2873,7 +2874,8 @@
       "failed": "无法播放声音：{{detail}}",
       "volume": "视频音量",
       "volumeHelp": "用视频上的扬声器按钮或其右键菜单打开或关闭每个视频的声音。UAVcast 会把摄像头的声音发送到其视频端口 + 2。"
-    }
+    },
+    "popOutHidden": "在独立窗口中打开"
   },
   "ftpErrors": {
     "nocard": "飞控没有 SD 卡,或无法读取。请插入 FAT32 格式的卡并重启飞控。@SYS 等内置文件夹仍可使用。",

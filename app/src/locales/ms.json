@@ -2547,7 +2547,8 @@
     "size_small": "Kecil",
     "size_normal": "Normal",
     "size_large": "Besar",
-    "remove": "Buang dari jalur"
+    "remove": "Buang dari jalur",
+    "window": "Telemetri"
   },
   "top": {
     "gps": "GPS",
@@ -2875,7 +2876,8 @@
       "failed": "Bunyi tidak dapat dimainkan: {{detail}}",
       "volume": "Kelantangan bunyi video",
       "volumeHelp": "Hidupkan atau matikan bunyi setiap video dengan butang pembesar suara pada video, atau dari menu klik kanannya. UAVcast menghantar bunyi kamera ke port videonya + 2."
-    }
+    },
+    "popOutHidden": "Buka dalam tetingkap sendiri"
   },
   "ftpErrors": {
     "nocard": "Autopilot tiada kad SD, atau tidak dapat membacanya. Masukkan kad FAT32 dan but semula autopilot. Folder terbina dalam seperti @SYS masih berfungsi.",

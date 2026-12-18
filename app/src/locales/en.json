@@ -2560,7 +2560,8 @@
     "size_small": "Small",
     "size_normal": "Normal",
     "size_large": "Large",
-    "remove": "Remove from strip"
+    "remove": "Remove from strip",
+    "window": "Telemetry"
   },
   "top": {
     "gps": "GPS",
@@ -2892,7 +2893,8 @@
       "failed": "Sound can't play: {{detail}}",
       "volume": "Video sound volume",
       "volumeHelp": "Turn each video's sound on or off with the speaker button on the video, or from its right-click menu. UAVcast sends a camera's sound to its video port + 2."
-    }
+    },
+    "popOutHidden": "Open in its own window"
   },
   "ftpErrors": {
     "nocard": "The autopilot has no SD card, or it could not read it. Insert a FAT32 card and reboot the autopilot. Built-in folders such as @SYS still work.",

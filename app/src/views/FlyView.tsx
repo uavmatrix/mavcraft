@@ -13,7 +13,7 @@ import { TrafficPanel } from "../components/TrafficPanel";
 import { FlightCard } from "../components/FlightCard";
 import { ResumeCard } from "../components/ResumeCard";
 import { Hud } from "../components/Hud";
-import { usePageWindows } from "../lib/pageWindows";
+import { telemetryPoppedOut, usePageWindows } from "../lib/pageWindows";
 import { messagesPoppedOut } from "../lib/messageLogSync";
 import { fleetPoppedOut } from "../lib/fleetWindow";
 import { Messages, useLogHeight } from "../components/Messages";
@@ -83,6 +83,7 @@ export function FlyView() {
   const logH = useLogHeight();
   const messagesOut = usePageWindows((p) => messagesPoppedOut(p.open));
   const fleetOut = usePageWindows((p) => fleetPoppedOut(p.open));
+  const teleOut = usePageWindows((p) => telemetryPoppedOut(p.open));
   const fleetShown = useFleetShown() && !replaying;
   const armed = useApp((a) => a.t?.armed ?? false);
   // Everything floating over the view is placed by lib/placement.ts.
@@ -241,7 +242,8 @@ export function FlyView() {
       {!replaying && isPhone && armed && <FlightStrip />}
       {!isPhone && <AddGadgetButton beside />}
       {/* The HUD filling the view already shows all of it. */}
-      {!(mapOut && !videoOn) && <TelemetryStrip bottom={logH + 10} />}
+      {/* Popped out into its own window: gone here until that window closes. */}
+      {!(mapOut && !videoOn) && !teleOut && <TelemetryStrip bottom={logH + 10} />}
       {/* Popped out into its own window: gone here, the map takes the space until that window closes. */}
       {!messagesOut && <Messages />}
       {/* Last, so the slots above have taken their hosts before the map and video mount. */}
@@ -550,7 +552,11 @@ function MainPanel({
   );
 }
 
-function TelemetryStrip({ bottom }: { bottom: number }) {
+/**
+ * The telemetry strip: a card over the Fly view, or (`windowed`) the whole of
+ * its own window, where the values wrap to the window's width.
+ */
+export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: number; windowed?: boolean }) {
   const { t } = useTranslation();
   const tel = useApp((s) => s.t);
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
@@ -560,14 +566,15 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
   const size = useApp((s) => s.settings.teleSize);
   const sz = TELE_SIZES[size];
   // Minimized, the strip is a chip in the navigation (Rail), like the HUD.
-  const minimized = useApp((s) => s.settings.minimized.includes("telemetry"));
+  const minimized = useApp((s) => s.settings.minimized.includes("telemetry")) && !windowed;
   const setSettings = useApp((s) => s.setSettings);
   const card = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; field: string } | null>(null);
   // Default spot: bottom left. The layout manager keeps it clear of the panels and the update card.
-  const spot = useFloating("teleStrip", card, { at: pos, anchor: { left: 10, bottom: 10 }, order: ORDER.teleStrip, bias: VERTICAL, off: !tel || !shown || minimized });
-  if (!tel || !shown || minimized) return null;
+  const spot = useFloating("teleStrip", card, { at: pos, anchor: { left: 10, bottom: 10 }, order: ORDER.teleStrip, bias: VERTICAL, off: windowed || !tel || !shown || minimized });
+  if (windowed && !tel) return <div className="h-full grid place-items-center text-[12px] text-dim">{t("link.noTelemetry")}</div>;
+  if (!tel || (!shown && !windowed) || minimized) return null;
 
   // While dragging, only keep the card inside the view.
   const clamp = (x: number, y: number) => {
@@ -617,7 +624,52 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
     [t("tele.current"), tel.battery_current.toFixed(1), "A", "battery_current"],
   ];
   const cells = fields.map((k) => all.find((c) => c[3] === k)).filter((c): c is (typeof all)[number] => !!c);
-  if (!cells.length) return null;
+  if (!cells.length) return windowed ? <div className="h-full grid place-items-center text-[12px] text-dim">—</div> : null;
+  const values = cells.map(([label, value, unit, key]) => (
+    <div
+      key={label}
+      title={t("gadget.cellHint")}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenu({ x: e.clientX, y: e.clientY, field: key });
+      }}
+    >
+      <span className={`block ${sz.label} text-dim leading-tight`}>{label}</span>
+      <b className={`num font-medium ${sz.value} whitespace-nowrap`}>
+        {value}
+        {unit && <small className="text-[10px] text-muted ms-0.5">{unit}</small>}
+      </b>
+    </div>
+  ));
+  const removeItem = menu && (
+    <button
+      className="w-full text-start px-3 h-7 hover:bg-raised"
+      onClick={() => {
+        setSettings({ teleFields: fields.filter((k) => k !== menu.field) });
+        setMenu(null);
+      }}
+    >
+      {t("tele.remove")}
+    </button>
+  );
+  if (windowed)
+    // Its own window: the values wrap to the width. Gadgets live on the Fly view, so only Remove here.
+    return (
+      <div className="h-full overflow-auto select-none" data-tele-window>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 px-3 py-2">{values}</div>
+        {menu && (
+          <div className="fixed inset-0 z-2100" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
+            <div
+              className="absolute panel py-1 w-[160px] text-[12.5px]"
+              style={{ left: Math.min(menu.x, window.innerWidth - 164), top: Math.max(0, Math.min(menu.y + 4, window.innerHeight - 38)) }}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              {removeItem}
+            </div>
+          </div>
+        )}
+      </div>
+    );
   return (
     <div ref={card} className={`absolute z-600 panel flex items-stretch select-none${moving}`} style={style}>
       <div
@@ -628,24 +680,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
       >
         <GripVertical size={12} />
       </div>
-      <div className="flex gap-4 px-3 py-1.5">
-        {cells.map(([label, value, unit, key]) => (
-          <div
-            key={label}
-            title={t("gadget.cellHint")}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setMenu({ x: e.clientX, y: e.clientY, field: key });
-            }}
-          >
-            <span className={`block ${sz.label} text-dim leading-tight`}>{label}</span>
-            <b className={`num font-medium ${sz.value} whitespace-nowrap`}>
-              {value}
-              {unit && <small className="text-[10px] text-muted ms-0.5">{unit}</small>}
-            </b>
-          </div>
-        ))}
-      </div>
+      <div className="flex gap-4 px-3 py-1.5">{values}</div>
       <button
         className="w-5 flex items-center justify-center text-dim hover:text-fg border-s border-line/60"
         title={t("tele.minimize")}
@@ -656,15 +691,7 @@ function TelemetryStrip({ bottom }: { bottom: number }) {
       {menu && (
         <div className="fixed inset-0 z-2100" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
           <div className="absolute panel py-1 w-[190px] text-[12.5px]" style={{ left: menu.x, top: menu.y - 4, transform: "translateY(-100%)" }} onMouseDown={(e) => e.stopPropagation()}>
-            <button
-              className="w-full text-start px-3 h-7 hover:bg-raised"
-              onClick={() => {
-                setSettings({ teleFields: fields.filter((k) => k !== menu.field) });
-                setMenu(null);
-              }}
-            >
-              {t("tele.remove")}
-            </button>
+            {removeItem}
             <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.addAs")}</div>
             {(["dial", "readout", "bar", "spark"] as const).map((k) => (
               <button

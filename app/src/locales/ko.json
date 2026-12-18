@@ -2547,7 +2547,8 @@
     "size_small": "작게",
     "size_normal": "보통",
     "size_large": "크게",
-    "remove": "띠에서 제거"
+    "remove": "띠에서 제거",
+    "window": "텔레메트리"
   },
   "top": {
     "gps": "GPS",
@@ -2875,7 +2876,8 @@
       "failed": "소리를 재생할 수 없습니다: {{detail}}",
       "volume": "영상 소리 볼륨",
       "volumeHelp": "각 영상의 소리는 영상의 스피커 버튼이나 오른쪽 클릭 메뉴에서 켜고 끕니다. UAVcast는 카메라 소리를 영상 포트 + 2로 보냅니다."
-    }
+    },
+    "popOutHidden": "별도 창에서 열기"
   },
   "ftpErrors": {
     "nocard": "오토파일럿에 SD 카드가 없거나 읽을 수 없습니다. FAT32 카드를 넣고 오토파일럿을 재부팅하세요. @SYS 같은 내장 폴더는 계속 작동합니다.",

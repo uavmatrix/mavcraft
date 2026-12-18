@@ -2591,7 +2591,8 @@
     "size_small": "Pequeño",
     "size_normal": "Normal",
     "size_large": "Grande",
-    "remove": "Quitar de la franja"
+    "remove": "Quitar de la franja",
+    "window": "Telemetría"
   },
   "top": {
     "gps": "GPS",
@@ -2927,7 +2928,8 @@
       "failed": "No se puede reproducir el sonido: {{detail}}",
       "volume": "Volumen del sonido de vídeo",
       "volumeHelp": "Activa o desactiva el sonido de cada vídeo con el botón de altavoz del vídeo o desde su menú contextual. UAVcast envía el sonido de una cámara a su puerto de vídeo + 2."
-    }
+    },
+    "popOutHidden": "Abrir en su propia ventana"
   },
   "ftpErrors": {
     "nocard": "El piloto automático no tiene tarjeta SD o no pudo leerla. Inserta una tarjeta FAT32 y reinicia el piloto automático. Las carpetas integradas, como @SYS, siguen funcionando.",
