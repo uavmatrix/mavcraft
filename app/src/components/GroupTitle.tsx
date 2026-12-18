@@ -50,6 +50,21 @@ export function TitleInRow({ cfg, height, inset, onRename }: { cfg: TitleCfg; he
   );
 }
 
+/**
+ * Holds room in an empty row for a tab or border title (drawn outside the row),
+ * so a row fitted to its content never cuts the title off.
+ */
+export function TitleRoom({ cfg }: { cfg: TitleCfg }) {
+  const title = cleanTitle(cfg.title);
+  const style = titleStyleOf(cfg.titleStyle);
+  if (!title || (style !== "tab" && style !== "border")) return null;
+  return (
+    <span aria-hidden className={`invisible h-[20px] max-w-[160px] ${style === "tab" ? "ps-4 pe-2" : "ps-6 pe-2"} ${smallCaps}`}>
+      {title}
+    </span>
+  );
+}
+
 /** Tab and border titles, drawn by the frame in the titleLift px above the box (the frame is position: relative). */
 export function TitleAbove({ cfg, onRename }: { cfg: TitleCfg; onRename?: () => void }) {
   const title = cleanTitle(cfg.title);
@@ -96,7 +111,17 @@ export function TitleFields({ cfg, update, onDone }: { cfg: TitleCfg; update: (p
   const style = titleStyleOf(cfg.titleStyle);
   const color = cfg.titleColor ?? "theme";
   return (
-    <div className="grid gap-2.5 text-xs" data-title-fields>
+    <div
+      className="grid gap-2.5 text-xs"
+      data-title-fields
+      // Escape anywhere in the fields (the name, a style, a colour, Done) leaves the name as it was.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        keep.current = false;
+        onDone();
+      }}
+    >
       <b className="text-[13px] font-semibold">{t("groupTitle.title")}</b>
       <input
         className="input h-7"
@@ -105,14 +130,7 @@ export function TitleFields({ cfg, update, onDone }: { cfg: TitleCfg; update: (p
         placeholder={t("groupTitle.placeholder")}
         value={v}
         onChange={(e) => setV(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") onDone();
-          else if (e.key === "Escape") {
-            e.stopPropagation();
-            keep.current = false;
-            onDone();
-          }
-        }}
+        onKeyDown={(e) => e.key === "Enter" && onDone()}
       />
       <div className="grid grid-cols-[52px_minmax(0,1fr)] items-center gap-2" data-title-style>
         <span className="text-dim">{t("groupTitle.style")}</span>
