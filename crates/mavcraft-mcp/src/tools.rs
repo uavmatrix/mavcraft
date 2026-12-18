@@ -2,6 +2,7 @@
 //! [`mavcraft_agent::Agent`]: parsing is strict (unknown fields refused) and
 //! the agent's gate decides everything else.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use mavcraft_agent::plan::{Expect, Never, Step};
@@ -11,6 +12,30 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 const MAX_WAIT_S: f64 = 30.0;
+
+/// At most this many job_status calls wait at once (over every connection
+/// and the stdio bridge); more answer at once. Long polls can never take
+/// every connection, so a job_abort always gets through.
+pub const MAX_WAITERS: usize = 4;
+
+/// One waiting job_status call, counted while it waits.
+struct Waiter<'a>(&'a AtomicUsize);
+
+impl<'a> Waiter<'a> {
+    fn take(n: &'a AtomicUsize) -> Option<Waiter<'a>> {
+        n.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |x| {
+            (x < MAX_WAITERS).then_some(x + 1)
+        })
+        .ok()
+        .map(|_| Waiter(n))
+    }
+}
+
+impl Drop for Waiter<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
 
 fn intent_schema() -> Value {
     let num = |d: &str| json!({ "type": "number", "description": d });
@@ -243,7 +268,7 @@ fn run_plan(agent: &Agent, plan: Plan) -> Value {
 }
 
 /// Run tool `name`. None for an unknown tool.
-pub fn call(agent: &Agent, name: &str, args: &Value) -> Option<Value> {
+pub fn call(agent: &Agent, waiters: &AtomicUsize, name: &str, args: &Value) -> Option<Value> {
     let args = if args.is_null() {
         json!({})
     } else {
@@ -302,7 +327,13 @@ pub fn call(agent: &Agent, name: &str, args: &Value) -> Option<Value> {
                 if !wait.is_finite() || !(0.0..=MAX_WAIT_S).contains(&wait) {
                     return Err(bad(format!("wait_s must be 0 to {MAX_WAIT_S}")));
                 }
-                let j = if wait > 0.0 {
+                // Too many waiting already: answer now (the agent polls again).
+                let waiter = if wait > 0.0 {
+                    Waiter::take(waiters)
+                } else {
+                    None
+                };
+                let j = if waiter.is_some() {
                     let after = a
                         .after_version
                         .unwrap_or_else(|| agent.job(a.job).map(|j| j.version).unwrap_or(0));

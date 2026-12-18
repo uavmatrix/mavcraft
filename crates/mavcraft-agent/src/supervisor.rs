@@ -120,6 +120,8 @@ enum Rung {
         fleet: u64,
         since: Instant,
         rung: Intent,
+        /// The vehicle's mode when the rung was sent.
+        mode: String,
     },
     /// Accepted: is the problem gone after a while?
     Settling {
@@ -363,12 +365,32 @@ impl Run<'_> {
                             fleet,
                             since: Instant::now(),
                             rung,
+                            mode: v.mode.clone(),
                         };
                         return None;
                     }
                 }
-                Rung::Sent { fleet, since, rung } => {
+                Rung::Sent {
+                    fleet,
+                    since,
+                    rung,
+                    mode,
+                } => {
                     let (fleet, rung) = (*fleet, rung.clone());
+                    // The pilot's own mode switch (an RC switch moves no
+                    // fleet job) takes precedence over a rung not yet
+                    // answered, as it does once one is.
+                    if switched_away(v, mode) {
+                        self.event(
+                            sys,
+                            "override",
+                            format!(
+                                "the vehicle changed to {} during the abort (operator or failsafe)",
+                                v.mode
+                            ),
+                        );
+                        return Some(Phase::Out(VehicleState::Failed));
+                    }
                     let r = sh.state.lock().unwrap().fleet_results.get(&fleet).cloned();
                     let Some(r) = r else {
                         if !sh.io.job_is_current(fleet, sys) {
@@ -385,6 +407,17 @@ impl Run<'_> {
                         }
                         return None;
                     };
+                    // Another command replaced the rung: the operator's.
+                    if matches!(&r, FleetResult::Failed(s) if s.starts_with("superseded"))
+                        || !sh.io.job_is_current(fleet, sys)
+                    {
+                        self.event(
+                            sys,
+                            "override",
+                            "the operator took over during the abort".into(),
+                        );
+                        return Some(Phase::Out(VehicleState::Failed));
+                    }
                     let ok = matches!(&r, FleetResult::Done)
                         || matches!(&r, FleetResult::Skipped(s) if skip_is_ok(s));
                     if !ok {
@@ -485,8 +518,7 @@ impl Run<'_> {
     }
 
     /// One tick of step `si` for every vehicle. True when a vehicle failed.
-    /// With `recovery_only`, only ladders still running are moved on.
-    fn tick(&mut self, vs: &mut [Veh], si: usize, recovery_only: bool) -> bool {
+    fn tick(&mut self, vs: &mut [Veh], si: usize) -> bool {
         let sh = self.agent.sh.clone();
         let views = sh.io.vehicles();
         self.refresh_limits(vs, &views, si);
@@ -496,9 +528,6 @@ impl Run<'_> {
         for veh in vs.iter_mut() {
             let sys = veh.sysid;
             if matches!(veh.phase, Phase::Held | Phase::Out(_)) {
-                continue;
-            }
-            if recovery_only && !matches!(veh.phase, Phase::Recovering(_)) {
                 continue;
             }
             let lost = match find(&views, sys) {
@@ -959,7 +988,7 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
                 }
                 if si > 0 {
                     run.si = si - 1;
-                    run.tick(&mut vs, si - 1, false);
+                    run.tick(&mut vs, si - 1);
                     run.si = si;
                 }
                 std::thread::sleep(tick);
@@ -1003,6 +1032,30 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
                 refused = true;
                 continue;
             };
+            // Switched by the pilot (an RC mode switch moves no fleet job)
+            // since the step before finished: let go as well.
+            if si > 0 {
+                let prev = plan.steps[si - 1].action.kind();
+                let switched =
+                    vs.iter_mut()
+                        .find(|x| x.sysid == sys)
+                        .and_then(|x| match &mut x.phase {
+                            Phase::Done { fleet, mode, .. } => {
+                                taken_over(&agent, *fleet, v, prev, mode)
+                            }
+                            _ => None,
+                        });
+                if let Some(why) = switched {
+                    agent.event(
+                        id,
+                        Some(sys),
+                        "override",
+                        format!("{why}: the job lets go of it"),
+                    );
+                    override_out(&agent, id, sys, &mut run.out);
+                    continue;
+                }
+            }
             let ctx = GateCtx {
                 policy: &policy,
                 envelope: &plan.envelope,
@@ -1117,7 +1170,7 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
                 );
                 return;
             }
-            let broke = run.tick(&mut vs, si, false) || std::mem::take(&mut send_failed);
+            let broke = run.tick(&mut vs, si) || std::mem::take(&mut send_failed);
             if broke {
                 run.failed_any = true;
                 if plan.on_failure == OnFailure::HoldAll {
@@ -1139,7 +1192,8 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
     }
 
     // Ladders still under way run to their end (Stop and the time limit
-    // still count) before the job reports.
+    // still count) before the job reports; vehicles already done stay
+    // watched meanwhile (a limit broken now still starts their ladder).
     while vs.iter().any(|v| matches!(v.phase, Phase::Recovering(_))) {
         if let Some(why) = abort_requested(&agent, id) {
             run.stop_all(&mut vs, "aborted");
@@ -1155,7 +1209,7 @@ pub(crate) fn run_job(agent: Agent, id: u64) {
             );
             return;
         }
-        run.tick(&mut vs, last_si, true);
+        run.tick(&mut vs, last_si);
         std::thread::sleep(tick);
     }
 
@@ -1267,7 +1321,8 @@ fn watching(
     nevers.extend(step.never.iter().cloned());
     let expects = if step.expect.is_empty() {
         let (dist, dz) = target_distance(&step.action, v);
-        recipes::default_expect(&v.fingerprint, &step.action, dist, dz)
+        let home = v.has_home.then_some((v.home_lat, v.home_lon));
+        recipes::default_expect(&v.fingerprint, &step.action, dist, dz, home)
     } else {
         step.expect.clone()
     };
@@ -1301,6 +1356,14 @@ fn target_distance(i: &Intent, v: &VehicleView) -> (f64, f32) {
         ),
         Intent::ChangeAlt { alt_m } | Intent::Takeoff { alt_m } => (0.0, alt_m - v.alt_rel),
         Intent::Land => (0.0, v.alt_rel),
+        Intent::ReturnHome => (
+            if v.has_home {
+                v.dist_to_home as f64
+            } else {
+                0.0
+            },
+            v.alt_rel,
+        ),
         _ => (0.0, 0.0),
     }
 }

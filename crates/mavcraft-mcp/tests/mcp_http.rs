@@ -5,7 +5,7 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mavcraft_agent::{Agent, AgentConfig, Fingerprint, FleetIo, Level, Policy, VehicleView};
 use mavcraft_core::autopilot::{Firmware, Flavor, Kind, VehicleClass, Vtol};
@@ -606,4 +606,50 @@ fn the_stdio_bridge_lets_a_stop_past_a_long_status_poll() {
     let s = call(&f, "job_status", json!({ "job": id }));
     assert_eq!(s["structuredContent"]["status"], "aborted");
     let _ = std::fs::remove_file(info);
+}
+
+#[test]
+fn long_status_polls_never_take_every_connection_from_a_stop() {
+    let f = fixture(Level::Supervised);
+    let r = call(
+        &f,
+        "act",
+        json!({ "vehicle": 1, "do": { "intent": "takeoff", "alt_m": 10 } }),
+    );
+    let id = r["structuredContent"]["id"].as_u64().unwrap();
+    let (port, headers) = (f.server.port(), good_headers(&f));
+    let body = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": { "name": "job_status", "arguments": { "job": id, "wait_s": 25 } } })
+    .to_string();
+    let t0 = Instant::now();
+    let polls: Vec<_> = (0..12)
+        .map(|_| {
+            let (headers, body) = (headers.clone(), body.clone());
+            std::thread::spawn(move || {
+                let (code, _) = post(port, &headers, &body);
+                (code, t0.elapsed())
+            })
+        })
+        .collect();
+    std::thread::sleep(Duration::from_millis(800));
+    let a = call(&f, "job_abort", json!({ "job": id, "reason": "test" }));
+    assert_eq!(a["structuredContent"]["stopped"], true);
+    assert!(
+        t0.elapsed() < Duration::from_secs(5),
+        "the stop got through at once"
+    );
+    let done: Vec<_> = polls.into_iter().map(|p| p.join().unwrap()).collect();
+    assert!(done.iter().all(|(c, _)| *c == 200));
+    let quick = done
+        .iter()
+        .filter(|(_, t)| *t < Duration::from_millis(700))
+        .count();
+    assert!(
+        quick >= 12 - mavcraft_mcp::tools::MAX_WAITERS,
+        "polls past the limit answer at once ({quick} did)"
+    );
+    assert!(
+        done.iter().all(|(_, t)| *t < Duration::from_secs(5)),
+        "the waiting ones wake on the stop"
+    );
 }

@@ -270,7 +270,9 @@ fn serve(
     port: u16,
     stop: &AtomicBool,
 ) -> std::io::Result<()> {
-    stream.set_read_timeout(Some(Duration::from_secs(60)))?;
+    // An idle kept-alive connection is closed soon: idle clients must not
+    // hold every connection slot.
+    stream.set_read_timeout(Some(Duration::from_secs(15)))?;
     stream.set_write_timeout(Some(Duration::from_secs(15)))?;
     let mut out = stream.try_clone()?;
     let mut r = BufReader::new(stream);

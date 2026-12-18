@@ -1284,3 +1284,103 @@ fn closing_the_app_stops_jobs_and_waits_for_their_holds() {
     assert!(!agent.stop_all_and_wait("closing", Duration::from_millis(500)));
     assert!(t.elapsed() < Duration::from_secs(2));
 }
+
+#[test]
+fn a_pilot_switch_before_a_rung_answers_stops_the_ladder() {
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    fake.with(|s| s.script.silent.insert("hold"));
+    let p = plan(
+        r#"{"vehicles":[1],"envelope":{"max_alt_m":30},"steps":[{"do":{"intent":"change_alt","alt_m":25},"then_wait_s":30}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    std::thread::sleep(Duration::from_millis(300));
+    fake.with(|s| s.script.force_alt.insert(1, 80.0));
+    // The ladder's hold goes out and gets no answer; the pilot flips to
+    // STABILIZE by RC meanwhile.
+    wait_sent(&fake, 1, 2, &agent, j.id);
+    fake.with(|s| s.sims[0].v.mode = "STABILIZE".into());
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert!(
+        codes(&j).contains(&"override".to_string()),
+        "{:#?}",
+        j.events
+    );
+    std::thread::sleep(Duration::from_millis(2500));
+    assert_eq!(
+        fake.sent_kinds(1),
+        ["changeAlt", "hold"],
+        "no return home over the pilot"
+    );
+}
+
+#[test]
+fn a_vehicle_done_stays_watched_while_a_peers_ladder_finishes() {
+    let (fake, agent) = setup(
+        vec![flying(copter(1), 20.0), flying(copter(2), 20.0)],
+        Level::Autonomous,
+    );
+    // Ladder rungs get no answer: vehicle 1's ladder lasts a while.
+    fake.with(|s| s.script.silent.insert("hold"));
+    let p = plan(
+        r#"{"vehicles":[1,2],"envelope":{"max_alt_m":30},"on_failure":"isolate","steps":[{"do":{"intent":"change_alt","alt_m":25}}]}"#,
+    );
+    let j = agent.run(p, "test").unwrap();
+    wait_sent(&fake, 1, 1, &agent, j.id);
+    fake.with(|s| s.script.force_alt.insert(1, 80.0));
+    wait_sent(&fake, 1, 2, &agent, j.id);
+    // Vehicle 2 is done with the last step; then it breaks a limit.
+    let until = Instant::now() + Duration::from_secs(5);
+    while fake.with(|s| (s.sims[1].v.alt_rel - 25.0).abs() > 0.5) {
+        assert!(Instant::now() < until);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    std::thread::sleep(Duration::from_millis(100));
+    fake.with(|s| s.script.force_alt.insert(2, 80.0));
+    wait_sent(&fake, 2, 2, &agent, j.id);
+    assert_eq!(fake.sent_kinds(2), ["changeAlt", "hold"]);
+    let _ = finish(&agent, j.id, Duration::from_secs(15));
+}
+
+#[test]
+fn a_return_home_waits_for_the_landing_only_where_it_lands() {
+    // A copter's return lands: the plan may disarm after it, and the step
+    // lasts until it is down.
+    let (fake, agent) = setup(vec![flying(copter(1), 20.0)], Level::Autonomous);
+    fake.with(|s| {
+        let (lat, lon) = far(200.0);
+        s.sims[0].v.lat = lat;
+        s.sims[0].v.lon = lon;
+    });
+    let p = plan(
+        r#"{"vehicles":[1],"steps":[{"do":{"intent":"return_home"}},{"do":{"intent":"disarm"}}]}"#,
+    );
+    assert!(agent.validate(&p).ok);
+    let j = agent.run(p, "test").unwrap();
+    let j = finish(&agent, j.id, Duration::from_secs(10));
+    assert_eq!(j.status, JobStatus::Done, "{:#?}", j.events);
+    assert_eq!(fake.sent_kinds(1)[0], "rtl");
+
+    // A plane loiters over home: a disarm after its return is refused.
+    let plane = flying(
+        view(
+            1,
+            fingerprint(
+                Firmware::ArduPilot,
+                Flavor::Stock,
+                VehicleClass::Plane,
+                FIXED_WING,
+                None,
+                Some("4.6.2"),
+            ),
+        ),
+        60.0,
+    );
+    let (_fake, agent) = setup(vec![plane], Level::Autonomous);
+    let p = plan(
+        r#"{"vehicles":[1],"steps":[{"do":{"intent":"return_home"}},{"do":{"intent":"disarm"}}]}"#,
+    );
+    let v = agent.validate(&p);
+    assert!(!v.ok);
+    assert_eq!(v.refusals[0].step, 2);
+}

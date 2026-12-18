@@ -15,8 +15,8 @@ use crate::supervisor::FleetIo;
 /// How long a simulator or VTOL answer is trusted before it is asked again.
 const PROBE_TTL: Duration = Duration::from_secs(30);
 
-/// A vehicle silent this long may have been swapped for another one on the
-/// same link: what was learnt about it is forgotten.
+/// A vehicle silent this long is not asked anything (and the core starts a
+/// new identity for it when it is heard again).
 const PROBE_GAP_MS: u64 = 2500;
 
 #[derive(Clone, Default)]
@@ -70,32 +70,53 @@ impl CoreIo {
         }
     }
 
-    /// Whether the vehicle is a simulator and whether a plane hovers, asked
-    /// in the background (parameters over its own link) and cached per
-    /// fleet entry (a vehicle that left and joined again, or another one on
-    /// the same id, is a new entry), link, type and flight controller
-    /// serial. A gap in its messages forgets the answers too.
-    fn probe(&self, v: &FleetVehicle) -> Probe {
-        let (generation, serial) = self.gcs.fleet_identity(v.sysid).unwrap_or((0, None));
-        let key = format!(
-            "{}@{}#{:?}{:?}g{}s{}",
+    /// What probe answers are bound to: the fleet entry, how often it went
+    /// quiet and came back, its link, type and flight controller serial.
+    fn key(&self, v: &FleetVehicle) -> String {
+        let id = self.gcs.fleet_identity(v.sysid);
+        format!(
+            "{}@{}#{:?}{:?}g{}q{}s{}",
             v.sysid,
             v.link,
             v.firmware,
             v.class,
-            generation,
-            serial.as_deref().unwrap_or("?")
-        );
-        let mut map = self.probes.lock().unwrap();
-        if v.age_ms > PROBE_GAP_MS {
-            map.remove(&key);
-            return Probe::default();
+            id.as_ref().map_or(0, |i| i.generation),
+            id.as_ref().map_or(0, |i| i.gaps),
+            id.as_ref().and_then(|i| i.serial.as_deref()).unwrap_or("?")
+        )
+    }
+
+    /// Whether the vehicle on `sysid` right now is a proven simulator: the
+    /// last check before a command leaves, so a vehicle swapped in after
+    /// the gate looked (another entry, a gap, another serial) gets nothing.
+    fn proven_simulator(&self, sysid: u8) -> bool {
+        let Some(v) = self.gcs.fleet().into_iter().find(|x| x.sysid == sysid) else {
+            return false;
+        };
+        if v.sim {
+            return true;
         }
+        let key = self.key(&v);
+        let map = self.probes.lock().unwrap();
+        map.get(&key).is_some_and(|p| p.simulator == Some(true))
+    }
+
+    /// Whether the vehicle is a simulator and whether a plane hovers, asked
+    /// in the background (parameters over its own link) and cached per
+    /// fleet entry (a vehicle that left and joined again, or another one on
+    /// the same id, is a new entry), link, type and flight controller
+    /// serial. A gap in its messages forgets the answers too (see [`CoreIo::key`]).
+    fn probe(&self, v: &FleetVehicle) -> Probe {
+        let key = self.key(v);
+        let mut map = self.probes.lock().unwrap();
         // Entries of vehicles long gone (old links, old serials).
         map.retain(|_, p| p.running || p.at.is_none_or(|t| t.elapsed() < PROBE_TTL * 10));
         let p = map.entry(key.clone()).or_default();
         let stale = p.at.is_none_or(|t| t.elapsed() > PROBE_TTL);
-        if stale && !p.running {
+        // A silent vehicle isn't asked; once heard again after a gap it has
+        // a new key (the core counts the gap), so nothing learnt before
+        // carries over to what may be another vehicle.
+        if stale && !p.running && v.age_ms <= PROBE_GAP_MS {
             p.running = true;
             p.epoch = self.epoch.fetch_add(1, Ordering::Relaxed);
             let epoch = p.epoch;
@@ -212,6 +233,13 @@ impl FleetIo for CoreIo {
     }
 
     fn run(&self, action: FleetAction, sysid: u8) -> Result<u64, String> {
+        // Agent control is simulator only: checked again here, against the
+        // vehicle as it is at the moment of sending.
+        if !self.proven_simulator(sysid) {
+            return Err(format!(
+                "vehicleChanged: vehicle {sysid} is not the simulator that was checked"
+            ));
+        }
         self.gcs
             .fleet_run(action, vec![sysid])
             .map_err(|e| e.to_string())

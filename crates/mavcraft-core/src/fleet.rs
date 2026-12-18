@@ -42,6 +42,19 @@ pub enum LinkHealth {
     Lost,
 }
 
+/// Which vehicle a fleet entry is, as far as the ground station can tell:
+/// changes when it leaves and joins again, goes quiet and comes back, or
+/// says another serial. See [`Gcs::fleet_identity`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FleetIdentity {
+    pub generation: u64,
+    pub gaps: u64,
+    pub serial: Option<String>,
+}
+
+/// Silence after which a vehicle heard again may be another one.
+const QUIET_GAP: Duration = Duration::from_millis(2500);
+
 pub(crate) struct Entry {
     pub(crate) compid: u8,
     pub(crate) firmware: Firmware,
@@ -968,6 +981,7 @@ impl Gcs {
                     e.last_seen = Instant::now();
                     e.hl_primary = false;
                     e.left_url = None;
+                    e.fc.gaps += 1;
                     e.hl = Some(sat);
                     f.candidates.remove(&(sysid, src.id));
                 }
@@ -1129,6 +1143,11 @@ impl Gcs {
                 if hdr.component_id == e.compid && e.heard_on(src.id) {
                     let now = Instant::now();
                     if e.link_id == src.id {
+                        // Quiet for a while and back: count it, so answers
+                        // cached about the vehicle can be asked again.
+                        if !e.hl_primary && now.duration_since(e.last_seen) > QUIET_GAP {
+                            e.fc.gaps += 1;
+                        }
                         e.last_seen = now;
                     }
                     // Keep the type current: the same id can come back as
@@ -1680,11 +1699,13 @@ impl Gcs {
     /// vehicle leaves the fleet and joins again (a new link, a reconnect, a
     /// different vehicle on the same id), and the flight controller's serial
     /// once it has said. Answers cached about a vehicle are bound to this.
-    pub fn fleet_identity(&self, sysid: u8) -> Option<(u64, Option<String>)> {
+    pub fn fleet_identity(&self, sysid: u8) -> Option<FleetIdentity> {
         let f = self.inner.fleet.lock().unwrap();
-        f.vehicles
-            .get(&sysid)
-            .map(|e| (e.fc.generation(), e.fc.serial.clone().flatten()))
+        f.vehicles.get(&sysid).map(|e| FleetIdentity {
+            generation: e.fc.generation(),
+            gaps: e.fc.gaps,
+            serial: e.fc.serial.clone().flatten(),
+        })
     }
 
     /// Whether fleet command `job` still owns `sysid`: false once another

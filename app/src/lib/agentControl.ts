@@ -92,11 +92,19 @@ interface AgentState {
 
 export const useAgent = create<AgentState>(() => ({ status: null, jobs: [] }));
 
+/** Jobs merged by id, the newer version of each winning: the first list
+ * (`agent_jobs`) may answer after live events that are newer. */
+export function mergeJobs(current: AgentJob[], incoming: AgentJob[]): AgentJob[] {
+  const byId = new Map<number, AgentJob>();
+  for (const j of [...current, ...incoming]) {
+    const had = byId.get(j.id);
+    if (!had || j.version >= had.version) byId.set(j.id, j);
+  }
+  return [...byId.values()].sort((a, b) => b.id - a.id).slice(0, 50);
+}
+
 function upsert(job: AgentJob) {
-  const jobs = useAgent.getState().jobs.filter((j) => j.id !== job.id);
-  jobs.unshift(job);
-  jobs.sort((a, b) => b.id - a.id);
-  useAgent.setState({ jobs: jobs.slice(0, 50) });
+  useAgent.setState({ jobs: mergeJobs(useAgent.getState().jobs, [job]) });
 }
 
 /** The key the core uses for a vehicle's level and name. */
@@ -163,7 +171,7 @@ export function startAgentControl() {
   started = true;
   void applyAgent().catch(() => {});
   void listen<AgentJob>("agent", (e) => upsert(e.payload));
-  void invoke<AgentJob[]>("agent_jobs").then((jobs) => useAgent.setState({ jobs }), () => {});
+  void invoke<AgentJob[]>("agent_jobs").then((jobs) => useAgent.setState({ jobs: mergeJobs(useAgent.getState().jobs, jobs) }), () => {});
   // Names change when vehicles come and go and when the operator renames one.
   let last = "";
   setInterval(() => {

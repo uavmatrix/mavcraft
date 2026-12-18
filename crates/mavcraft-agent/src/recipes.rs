@@ -146,6 +146,8 @@ pub enum NoRecipe {
     Intent { set: &'static str },
 }
 
+const MAV_TYPE_HELICOPTER: u32 = 4;
+
 fn vtol_ok(m: VtolMatch, v: Vtol) -> bool {
     match m {
         VtolMatch::Any => true,
@@ -160,6 +162,9 @@ pub fn sets_for(fp: &Fingerprint) -> impl Iterator<Item = &'static RecipeSet> + 
     RECIPES.iter().filter(move |r| {
         r.firmware == fp.firmware
             && fp.flavor == Flavor::Stock
+            // Traditional helicopters (MAV_TYPE_HELICOPTER) fly ArduCopter
+            // and PX4 copter modes but no copter recipe was proven on one.
+            && !(fp.class == VehicleClass::Copter && fp.mav_type == MAV_TYPE_HELICOPTER)
             && r.class == fp.class
             && vtol_ok(r.vtol, fp.vtol)
     })
@@ -222,7 +227,13 @@ pub fn alt_tol_m(fp: &Fingerprint, alt: f32) -> f32 {
 /// vehicle is now (`dist_m`: horizontal distance to the target, `dz`:
 /// height to climb or descend). Generous on time: these catch a vehicle that
 /// doesn't do it, not one that does it slowly.
-pub fn default_expect(fp: &Fingerprint, intent: &Intent, dist_m: f64, dz: f32) -> Vec<Expect> {
+pub fn default_expect(
+    fp: &Fingerprint,
+    intent: &Intent,
+    dist_m: f64,
+    dz: f32,
+    home: Option<(f64, f64)>,
+) -> Vec<Expect> {
     let plane = fp.class == VehicleClass::Plane;
     let climb_rate = if plane { 2.0 } else { 1.0 };
     let ground_speed = if plane { 12.0 } else { 2.0 };
@@ -263,6 +274,25 @@ pub fn default_expect(fp: &Fingerprint, intent: &Intent, dist_m: f64, dz: f32) -
             vec![Expect::Landed {
                 within_s: 60.0 + dz.abs() / 0.5,
             }]
+        }
+        // A copter's return ends on the ground (ArduCopter and PX4 land at
+        // home), so the step lasts until it has landed and a disarm after it
+        // is never sent mid-air. A ground vehicle's ends at home. A plane's
+        // (QuadPlane too, unless set up to land) loiters at home: nothing to
+        // wait for, and the plan check keeps it flying.
+        Intent::ReturnHome if fp.class == VehicleClass::Copter => vec![Expect::Landed {
+            within_s: (60.0 + dist_m as f32 / 5.0 + dz.abs() / 0.5).min(crate::plan::MAX_STEP_S),
+        }],
+        Intent::ReturnHome if matches!(fp.class, VehicleClass::Rover | VehicleClass::Boat) => {
+            match home {
+                Some((lat, lon)) => vec![Expect::Reach {
+                    lat,
+                    lon,
+                    tol_m: Some(reach_tol_m(fp)),
+                    within_s: (30.0 + dist_m as f32 / ground_speed).min(crate::plan::MAX_STEP_S),
+                }],
+                None => Vec::new(),
+            }
         }
         Intent::Disarm => vec![Expect::Disarmed { within_s: 20.0 }],
         // A mission is watched (and its limits enforced) until it ends, not

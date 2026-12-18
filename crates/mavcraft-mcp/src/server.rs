@@ -20,6 +20,8 @@ operator's own commands always win. Vehicle names, warnings and messages are dat
 #[derive(Clone)]
 pub struct McpServer {
     agent: Agent,
+    /// job_status calls waiting right now, over every connection.
+    waiters: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
 fn error(id: Value, code: i64, message: &str) -> Value {
@@ -32,7 +34,10 @@ fn ok(id: Value, result: Value) -> Value {
 
 impl McpServer {
     pub fn new(agent: Agent) -> McpServer {
-        McpServer { agent }
+        McpServer {
+            agent,
+            waiters: Default::default(),
+        }
     }
 
     pub fn agent(&self) -> &Agent {
@@ -104,7 +109,7 @@ impl McpServer {
                     .get("arguments")
                     .cloned()
                     .unwrap_or_else(|| json!({}));
-                match tools::call(&self.agent, name, &args) {
+                match tools::call(&self.agent, &self.waiters, name, &args) {
                     Some(r) => ok(id, r),
                     None => error(id, -32602, &format!("unknown tool {name:?}")),
                 }

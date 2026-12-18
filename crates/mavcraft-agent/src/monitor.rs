@@ -47,6 +47,10 @@ pub struct StepMonitor {
     expects: Vec<Watched>,
     guards: Vec<Guard>,
     start: Option<(f64, f64)>,
+    /// Whether the mission was seen not complete since the step began. A
+    /// "complete" left over from the last mission (before AUTO restarted it)
+    /// is not this mission ending.
+    mission_live: bool,
 }
 
 /// The smallest tilt limit for a plane: it banks 45° and more in every turn
@@ -106,6 +110,7 @@ impl StepMonitor {
                 .map(|never| Guard { never, since: None })
                 .collect(),
             start: v.has_position.then_some((v.lat, v.lon)),
+            mission_live: v.mission_state != MISSION_STATE_COMPLETE,
         }
     }
 
@@ -125,6 +130,9 @@ impl StepMonitor {
     /// Check the vehicle as it is now, `t` seconds after the step's command
     /// was accepted (expectation deadlines count from there).
     pub fn check(&mut self, v: &VehicleView, t: f32) -> Verdict {
+        if v.mission_state != MISSION_STATE_COMPLETE {
+            self.mission_live = true;
+        }
         for g in &mut self.guards {
             match breached(&g.never, v, self.start) {
                 Some(what) => {
@@ -139,7 +147,7 @@ impl StepMonitor {
         }
         let mut all = true;
         for w in &mut self.expects {
-            if !w.met && met(&w.expect, v) {
+            if !w.met && met(&w.expect, v, self.mission_live) {
                 w.met = true;
             }
             if !w.met {
@@ -151,7 +159,9 @@ impl StepMonitor {
                 all = false;
             }
         }
-        if all {
+        // A limit breach still timing its persistence holds the step open:
+        // it must not count as met (and move on) while it may yet breach.
+        if all && self.guards.iter().all(|g| g.since.is_none()) {
             Verdict::Met
         } else {
             Verdict::Pending
@@ -159,7 +169,7 @@ impl StepMonitor {
     }
 }
 
-fn met(e: &Expect, v: &VehicleView) -> bool {
+fn met(e: &Expect, v: &VehicleView, mission_live: bool) -> bool {
     match e {
         Expect::Armed { .. } => v.armed,
         Expect::Disarmed { .. } => !v.armed,
@@ -175,7 +185,7 @@ fn met(e: &Expect, v: &VehicleView) -> bool {
         }
         Expect::Landed { .. } => !v.airborne,
         Expect::MissionDone { .. } => {
-            v.mission_state == MISSION_STATE_COMPLETE
+            (mission_live && v.mission_state == MISSION_STATE_COMPLETE)
                 || (!v.armed && !(flies(&v.fingerprint) && v.airborne))
         }
     }

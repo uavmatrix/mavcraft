@@ -42,6 +42,9 @@ pub(crate) struct FcSerial {
     asks: u8,
     asked: Option<Instant>,
     generation: u64,
+    /// How often the vehicle went quiet and came back (or moved back to its
+    /// own link): it may have been swapped meanwhile.
+    pub(crate) gaps: u64,
 }
 
 impl Default for FcSerial {
@@ -51,6 +54,7 @@ impl Default for FcSerial {
             version: None,
             asks: 0,
             asked: None,
+            gaps: 0,
             generation: GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
         }
     }

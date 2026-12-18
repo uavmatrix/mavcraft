@@ -17,6 +17,7 @@ use crate::model::VehicleView;
 use crate::plan::{self, Envelope, Plan, Step, VehicleRef};
 use crate::policy::{vehicle_key, Policy};
 use crate::supervisor::{self, FleetIo};
+use mavcraft_core::autopilot::VehicleClass;
 
 /// Timings. Tests shorten them.
 #[derive(Debug, Clone)]
@@ -779,7 +780,7 @@ impl Agent {
             let Some(j) = s.jobs.get_mut(&id) else { return };
             let t_ms = j.created.elapsed().as_millis() as u64;
             j.snap.events.push(JobEvent {
-                seq: j.snap.events.len() as u64 + 1,
+                seq: j.snap.events.last().map_or(1, |e| e.seq + 1),
                 t_ms,
                 sysid,
                 code: code.into(),
@@ -875,14 +876,23 @@ fn project(v: &mut VehicleView, i: &Intent) {
         }
         Intent::ChangeAlt { alt_m } => v.alt_rel = *alt_m,
         Intent::Orbit { alt_m: Some(a), .. } => v.alt_rel = *a,
-        Intent::Land | Intent::ReturnHome => {
-            if matches!(i, Intent::ReturnHome) && v.has_home {
-                v.lat = v.home_lat;
-                v.lon = v.home_lon;
-            }
+        Intent::Land => {
             v.airborne = false;
             v.alt_rel = 0.0;
             v.groundspeed = 0.0;
+        }
+        Intent::ReturnHome => {
+            if v.has_home {
+                v.lat = v.home_lat;
+                v.lon = v.home_lon;
+            }
+            v.groundspeed = 0.0;
+            // Only a copter's return ends on the ground (and its step waits
+            // for the landing); a plane loiters over home, still flying.
+            if v.fingerprint.class != VehicleClass::Plane {
+                v.airborne = false;
+                v.alt_rel = 0.0;
+            }
         }
         Intent::Hold => v.groundspeed = 0.0,
         Intent::Disarm => v.armed = false,
