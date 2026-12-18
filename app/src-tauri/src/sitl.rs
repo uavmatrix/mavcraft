@@ -347,3 +347,44 @@ pub async fn sitl_pick_binary() -> Option<String> {
         .await
         .map(|f| f.path().display().to_string())
 }
+
+/// The sysid and link of a simulator this app started and that still runs.
+fn running_sim(state: &SitlState, instance: u8) -> CmdResult<(u8, String)> {
+    let mut run = state.running.lock().unwrap();
+    run.iter_mut()
+        .find(|r| r.proc.instance == instance)
+        .and_then(|r| r.proc.alive().then(|| (r.proc.sysid, r.proc.url())))
+        .ok_or_else(|| io_err(format!("simulator {instance} is not running")))
+}
+
+/// Read simulator (`SIM_*`) parameters of a running instance: failures and
+/// wind. Only ever a SITL this app started, on its own pinned link.
+#[tauri::command]
+pub async fn sitl_params_read(
+    state: State<'_, SitlState>,
+    app_state: State<'_, crate::AppState>,
+    instance: u8,
+    names: Vec<String>,
+) -> CmdResult<Vec<mavcraft_core::fleet::SimParam>> {
+    let (sysid, url) = running_sim(&state, instance)?;
+    crate::blocking(&app_state.gcs, move |g| {
+        g.sim_params_read(sysid, &url, &names)
+    })
+    .await
+}
+
+/// Write simulator (`SIM_*`) parameters of a running instance (inject a
+/// failure, set the wind). Refused for anything but a SITL this app started.
+#[tauri::command]
+pub async fn sitl_params_write(
+    state: State<'_, SitlState>,
+    app_state: State<'_, crate::AppState>,
+    instance: u8,
+    values: Vec<(String, f64)>,
+) -> CmdResult<Vec<mavcraft_core::fleet::SimParam>> {
+    let (sysid, url) = running_sim(&state, instance)?;
+    crate::blocking(&app_state.gcs, move |g| {
+        g.sim_params_write(sysid, &url, &values)
+    })
+    .await
+}

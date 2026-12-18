@@ -130,6 +130,8 @@ export async function startSimBridge() {
     useSim.getState().set({ info, running });
     for (const r of running) simLinks.set(r.url, r.sysid);
     await listen<SimProgress>("sitl-progress", (e) => useSim.getState().set({ progress: e.payload }));
+    // Failures and wind: clear ones left on from an earlier run, forget stopped simulators.
+    void import("./simFaults").then((m) => m.watchSimFaults());
   } catch {
     bridged = false;
   }

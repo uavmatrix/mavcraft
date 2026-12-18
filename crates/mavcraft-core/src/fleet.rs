@@ -4194,6 +4194,157 @@ impl Gcs {
     }
 }
 
+/// A simulator parameter (`SIM_*`) as read or written by
+/// [`Gcs::sim_params_read`] / [`Gcs::sim_params_write`]. `value` is `None`
+/// when this SITL build has no such parameter (names differ between
+/// ArduPilot releases, e.g. `SIM_GPS_DISABLE` vs `SIM_GPS1_ENABLE`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SimParam {
+    pub name: String,
+    pub value: Option<f64>,
+}
+
+/// Only the simulator's own parameters can be written this way: never a
+/// flight parameter, and nothing a real autopilot has.
+pub fn sim_param_name_ok(name: &str) -> bool {
+    name.len() > 4
+        && name.len() <= 16
+        && name.starts_with("SIM_")
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+}
+
+impl Gcs {
+    /// Vehicle `sys` when it is the ArduPilot simulator pinned to `url`
+    /// (a SITL this app started); refused for anything else, so failure and
+    /// wind injection can never reach a real drone.
+    fn sim_target(&self, sys: u8, url: &str) -> Result<Target, Error> {
+        if self.is_replaying() {
+            return Err(Error::Replaying);
+        }
+        {
+            let f = self.inner.fleet.lock().unwrap();
+            let e = f.vehicles.get(&sys).ok_or(Error::UnknownVehicle(sys))?;
+            if f.pinned.get(url) != Some(&sys) || e.link_url != url || e.on_hl() {
+                return Err(Error::Rejected(format!(
+                    "vehicle {sys} is not the simulator on {url}"
+                )));
+            }
+        }
+        let v = self.fleet_target(sys)?;
+        if v.fw != Firmware::ArduPilot {
+            return Err(Error::Rejected(format!(
+                "vehicle {sys} is not an ArduPilot simulator"
+            )));
+        }
+        Ok(v)
+    }
+
+    /// Read simulator parameters from the SITL vehicle `sys` on `url`.
+    pub fn sim_params_read(
+        &self,
+        sys: u8,
+        url: &str,
+        names: &[String],
+    ) -> Result<Vec<SimParam>, Error> {
+        if let Some(bad) = names.iter().find(|n| !sim_param_name_ok(n)) {
+            return Err(Error::Rejected(format!("{bad}: not a simulator parameter")));
+        }
+        let v = self.sim_target(sys, url)?;
+        Ok(names
+            .iter()
+            .map(|n| SimParam {
+                name: n.clone(),
+                value: self
+                    .find_param_on(&v, n)
+                    .filter(|p| p.name == *n)
+                    .map(|p| p.value),
+            })
+            .collect())
+    }
+
+    /// Write simulator parameters (failures, wind) to the SITL vehicle `sys`
+    /// on `url`, waiting for each echo. Returns what the simulator now holds;
+    /// `None` for a name this build doesn't have (nothing is sent for it).
+    pub fn sim_params_write(
+        &self,
+        sys: u8,
+        url: &str,
+        values: &[(String, f64)],
+    ) -> Result<Vec<SimParam>, Error> {
+        if let Some((bad, _)) = values.iter().find(|(n, _)| !sim_param_name_ok(n)) {
+            return Err(Error::Rejected(format!("{bad}: not a simulator parameter")));
+        }
+        if let Some((n, v)) = values.iter().find(|(_, v)| !v.is_finite()) {
+            return Err(Error::Rejected(format!("{n} = {v}")));
+        }
+        let v = self.sim_target(sys, url)?;
+        let mut out = Vec::with_capacity(values.len());
+        for (name, value) in values {
+            let Some(found) = self.find_param_on(&v, name).filter(|p| p.name == *name) else {
+                out.push(SimParam {
+                    name: name.clone(),
+                    value: None,
+                });
+                continue;
+            };
+            let want = round_for(found.ptype, *value);
+            if (found.value - want).abs() < 1e-4 {
+                out.push(SimParam {
+                    name: name.clone(),
+                    value: Some(found.value),
+                });
+                continue;
+            }
+            let sub = self.fleet_subscribe();
+            let ptype_enum =
+                MavParamType::from_u8(found.ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+            let mut got = None;
+            for _ in 0..3 {
+                self.tx(
+                    &*v.conn()?,
+                    &MavMessage::PARAM_SET(PARAM_SET_DATA {
+                        param_value: params::encode(v.fw, found.ptype, want),
+                        target_system: v.sys,
+                        target_component: v.comp,
+                        param_id: name.as_str().into(),
+                        param_type: ptype_enum,
+                    }),
+                )
+                .map_err(crate::view_only::io_err)?;
+                got = wait_fleet(
+                    &sub,
+                    v.sys,
+                    Some(v.link_id),
+                    Duration::from_millis(1500),
+                    |m| match m {
+                        MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == *name => {
+                            Some(params::decode(v.fw, p.param_type as u8, p.param_value))
+                        }
+                        _ => None,
+                    },
+                );
+                if got.is_some() {
+                    break;
+                }
+            }
+            let val = got.ok_or(Error::Timeout("parameter write"))?;
+            self.op(OpKind::Param {
+                name: format!("#{}:{name}", v.sys),
+                old: Some(found.value),
+                new: val,
+                ok: (val - want).abs() < 1e-3,
+            });
+            out.push(SimParam {
+                name: name.clone(),
+                value: Some(val),
+            });
+        }
+        Ok(out)
+    }
+}
+
 /// A fleet member's kind from its latest heartbeat (and `Q_ENABLE` when its
 /// parameters were loaded).
 fn entry_kind(e: &Entry, mav_type: u32) -> Kind {
