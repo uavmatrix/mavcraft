@@ -5435,7 +5435,15 @@
       "baroDiff": "Tekanan diferensial baro {{n}}",
       "baroTemp": "Suhu baro {{n}}",
       "cellMin": "Sel terendah",
-      "cellSpread": "Selisih sel"
+      "cellSpread": "Selisih sel",
+      "gLoad": "Beban G",
+      "accelLat": "Akselerasi samping",
+      "rpm": "Sensor RPM {{n}}",
+      "engineRpm": "RPM mesin",
+      "fuelFlow": "Aliran bahan bakar",
+      "fuelUsed": "Bahan bakar terpakai",
+      "chtTemp": "Suhu kepala silinder",
+      "efiThrottle": "Throttle mesin"
     },
     "quick": {
       "title": "Nilai cepat",

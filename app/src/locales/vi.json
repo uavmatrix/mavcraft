@@ -5435,7 +5435,15 @@
       "baroDiff": "Áp kế {{n}} áp suất chênh",
       "baroTemp": "Áp kế {{n}} nhiệt độ",
       "cellMin": "Cell thấp nhất",
-      "cellSpread": "Chênh lệch cell"
+      "cellSpread": "Chênh lệch cell",
+      "gLoad": "Tải G",
+      "accelLat": "Gia tốc ngang",
+      "rpm": "Cảm biến RPM {{n}}",
+      "engineRpm": "Tốc độ động cơ",
+      "fuelFlow": "Lưu lượng nhiên liệu",
+      "fuelUsed": "Nhiên liệu đã dùng",
+      "chtTemp": "Nhiệt độ đầu xi-lanh",
+      "efiThrottle": "Bướm ga động cơ"
     },
     "quick": {
       "title": "Giá trị nhanh",

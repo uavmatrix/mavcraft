@@ -66,6 +66,13 @@ export function gadgetName(t: TFunction, g: GadgetCfg) {
       return t("weather.gadgetTitle");
     case "flight":
       return t("flightStrip.label");
+    case "attitude":
+    case "compass":
+    case "turn":
+    case "clock":
+      return t(`instruments.kind.${g.kind}`);
+    case "gauge":
+      return `${g.inst?.label || fieldLabel(t, g.field)} · ${t("instruments.kind.gauge")}`;
     default:
       return `${fieldLabel(t, g.field)} · ${t(`gadget.kind.${g.kind}`)}`;
   }

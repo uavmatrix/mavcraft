@@ -5460,7 +5460,15 @@
       "baroDiff": "Diff pressure ng baro {{n}}",
       "baroTemp": "Temperatura ng baro {{n}}",
       "cellMin": "Pinakamababang cell",
-      "cellSpread": "Pagkakaiba ng cell"
+      "cellSpread": "Pagkakaiba ng cell",
+      "gLoad": "G load",
+      "accelLat": "Pahalang na acceleration",
+      "rpm": "RPM sensor {{n}}",
+      "engineRpm": "RPM ng engine",
+      "fuelFlow": "Daloy ng fuel",
+      "fuelUsed": "Nagamit na fuel",
+      "chtTemp": "Temperatura ng cylinder head",
+      "efiThrottle": "Throttle ng engine"
     },
     "quick": {
       "title": "Quick values",

@@ -5435,7 +5435,15 @@
       "baroDiff": "Tekanan beza baro {{n}}",
       "baroTemp": "Suhu baro {{n}}",
       "cellMin": "Sel terendah",
-      "cellSpread": "Sebaran sel"
+      "cellSpread": "Sebaran sel",
+      "gLoad": "Beban G",
+      "accelLat": "Pecutan sisi",
+      "rpm": "Sensor RPM {{n}}",
+      "engineRpm": "RPM enjin",
+      "fuelFlow": "Aliran bahan api",
+      "fuelUsed": "Bahan api digunakan",
+      "chtTemp": "Suhu kepala silinder",
+      "efiThrottle": "Pendikit enjin"
     },
     "quick": {
       "title": "Nilai pantas",

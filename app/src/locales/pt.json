@@ -5517,7 +5517,15 @@
       "baroDiff": "Pressão diferencial do barômetro {{n}}",
       "baroTemp": "Temperatura do barômetro {{n}}",
       "cellMin": "Célula mais baixa",
-      "cellSpread": "Dispersão das células"
+      "cellSpread": "Dispersão das células",
+      "gLoad": "Carga G",
+      "accelLat": "Aceleração lateral",
+      "rpm": "Sensor de RPM {{n}}",
+      "engineRpm": "RPM do motor",
+      "fuelFlow": "Vazão de combustível",
+      "fuelUsed": "Combustível consumido",
+      "chtTemp": "Temperatura da cabeça do cilindro",
+      "efiThrottle": "Acelerador do motor"
     },
     "quick": {
       "title": "Valores rápidos",

@@ -5460,7 +5460,15 @@
       "baroDiff": "Baro {{n}} Differenzdruck",
       "baroTemp": "Baro {{n}} Temperatur",
       "cellMin": "Niedrigste Zelle",
-      "cellSpread": "Zellspreizung"
+      "cellSpread": "Zellspreizung",
+      "gLoad": "G-Belastung",
+      "accelLat": "Seitenbeschleunigung",
+      "rpm": "RPM-Sensor {{n}}",
+      "engineRpm": "Motordrehzahl",
+      "fuelFlow": "Kraftstofffluss",
+      "fuelUsed": "Verbrauchter Kraftstoff",
+      "chtTemp": "Zylinderkopftemperatur",
+      "efiThrottle": "Motorgas"
     },
     "quick": {
       "title": "Schnellwerte",

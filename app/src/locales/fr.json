@@ -5517,7 +5517,15 @@
       "baroDiff": "Baro {{n}} pression diff.",
       "baroTemp": "Baro {{n}} température",
       "cellMin": "Cellule la plus basse",
-      "cellSpread": "Écart entre cellules"
+      "cellSpread": "Écart entre cellules",
+      "gLoad": "Facteur de charge G",
+      "accelLat": "Accélération latérale",
+      "rpm": "Capteur de régime {{n}}",
+      "engineRpm": "Régime moteur",
+      "fuelFlow": "Débit de carburant",
+      "fuelUsed": "Carburant consommé",
+      "chtTemp": "Température de culasse",
+      "efiThrottle": "Papillon moteur"
     },
     "quick": {
       "title": "Valeurs rapides",

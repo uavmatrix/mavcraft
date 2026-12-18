@@ -5574,7 +5574,15 @@
       "baroDiff": "Baro {{n}} ciśn. różnicowe",
       "baroTemp": "Baro {{n}} temperatura",
       "cellMin": "Najniższe ogniwo",
-      "cellSpread": "Rozrzut ogniw"
+      "cellSpread": "Rozrzut ogniw",
+      "gLoad": "Przeciążenie G",
+      "accelLat": "Przyspieszenie boczne",
+      "rpm": "Czujnik RPM {{n}}",
+      "engineRpm": "Obroty silnika",
+      "fuelFlow": "Przepływ paliwa",
+      "fuelUsed": "Zużyte paliwo",
+      "chtTemp": "Temperatura głowicy cylindrów",
+      "efiThrottle": "Przepustnica silnika"
     },
     "quick": {
       "title": "Szybkie wartości",
