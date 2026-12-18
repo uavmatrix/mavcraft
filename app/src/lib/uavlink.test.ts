@@ -436,4 +436,24 @@ describe("sound of a direct link camera", () => {
     watchUavlinks(false);
     expect(useApp.getState().settings.videoAudio).toEqual(["rtsp://10.0.0.9:8554/cam", fresh[1]]);
   });
+
+  it("comes back with a camera that returns to a port it had before", async () => {
+    const d = "e".repeat(64);
+    const first = "udp://127.0.0.1:41100";
+    const second = "udp://127.0.0.1:42100";
+    useApp.getState().setSettings({
+      linkVideoUrls: [second, first],
+      // Both ports are known for camera 1; sound was on at the second.
+      linkVideoCams: [
+        { url: second, id: d, n: 0 },
+        { url: first, id: d, n: 0 },
+      ],
+      videoAudio: [second],
+    });
+    const links = [{ id: d, access: "granted", videoUrls: [first], camerasActive: [true] } as unknown as UavLink];
+    (core as unknown as { uavlinkInfo: () => Promise<{ links: UavLink[] }> }).uavlinkInfo = () => Promise.resolve({ links });
+    watchUavlinks(true);
+    await vi.waitFor(() => expect(useApp.getState().settings.videoAudio).toEqual([first]));
+    watchUavlinks(false);
+  });
 });
