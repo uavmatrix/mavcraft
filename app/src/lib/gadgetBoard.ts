@@ -206,8 +206,18 @@ export function undockMapGadgets() {
     const at = g.mapAt ?? mapSpot();
     return { ...rest, board: MAP_SURFACE, home: { x: g.x, y: g.y }, x: at.x, y: at.y } as unknown as T;
   };
-  const gadgets = s.settings.gadgets.map((g) => (g.fromMap && !g.board ? back(g) : g));
-  const gadgetGroups = groups.map((g) => (g.fromMap && !g.board ? back(g) : g));
+  // A grouped gadget follows its group, whatever its own mark says (groups may have changed while docked).
+  const going = groups.filter((g) => g.fromMap && !g.board);
+  const owner = new Map<string, boolean>();
+  for (const gr of groups) if (!gr.board) for (const id of gr.items) owner.set(id, !!gr.fromMap);
+  const goes = (g: GadgetCfg) => !g.board && (owner.get(g.id) ?? !!g.fromMap);
+  const gadgets = s.settings.gadgets.map((g) => {
+    if (goes(g)) return back(g);
+    if (!g.fromMap || g.board) return g;
+    const { fromMap: _f, ...rest } = g;
+    return rest;
+  });
+  const gadgetGroups = groups.map((g) => (going.includes(g) ? back(g) : g));
   s.setSettings({ gadgets, gadgetGroups });
 }
 

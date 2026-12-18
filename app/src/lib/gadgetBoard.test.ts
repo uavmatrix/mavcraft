@@ -5,7 +5,7 @@ const detachMap = vi.fn(async () => {});
 vi.mock("./mapWindow", () => ({ detachMap: () => detachMap() }));
 
 import { MAP_SURFACE, destinations, dockMapGadgets, undockMapGadgets, gadgetBackToFly, gadgetToMap, groupBackToFly, groupToMap, surfaceOf } from "./gadgetBoard";
-import { createGroup } from "./gadgetGroups";
+import { addToGroup, createGroup } from "./gadgetGroups";
 import { useApp, type GadgetCfg } from "./store";
 
 const gadget = (id: string, x = 10, y = 20, board?: string): GadgetCfg => ({ id, kind: "readout", field: "alt", x, y, w: 100, h: 50, ...(board ? { board } : {}) });
@@ -90,5 +90,22 @@ describe("gadgets in the map window", () => {
     undockMapGadgets();
     expect(find("b").board).toBeUndefined();
     expect(find("c").board).toBeUndefined();
+  });
+
+  it("keeps groups whole when their members changed while the map was docked", () => {
+    const mapGroup = createGroup({ x: 400, y: 40 }, undefined, ["a"]);
+    groupToMap(mapGroup);
+    dockMapGadgets();
+    // While docked: c (a Fly gadget) joins the map group; a moves to a Fly group.
+    const flyGroup = createGroup({ x: 100, y: 40 }, undefined, ["b"]);
+    addToGroup(mapGroup, "c");
+    addToGroup(flyGroup, "a");
+    undockMapGadgets();
+    expect(group(mapGroup).board).toBe(MAP_SURFACE);
+    expect(find("c").board).toBe(MAP_SURFACE);
+    expect(group(flyGroup).board).toBeUndefined();
+    expect(find("a").board).toBeUndefined();
+    expect(find("a").fromMap).toBeUndefined();
+    expect(find("b").board).toBeUndefined();
   });
 });
