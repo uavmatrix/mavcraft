@@ -171,6 +171,16 @@ fn copter_failures_and_wind() {
     assert_eq!(read(&gcs, &url, "SIM_WIND_SPD"), Some(8.0));
     write(&gcs, &url, &[("SIM_WIND_SPD", 0.0), ("SIM_WIND_TURB", 0.0)]);
 
+    // A small GPS glitch (10 m = 0.00009°) is really sent, not taken for "already set".
+    let glitch = if old {
+        "SIM_GPS_GLITCH_X"
+    } else {
+        "SIM_GPS1_GLTCH_X"
+    };
+    write(&gcs, &url, &[(glitch, 10.0 / 111_320.0)]);
+    assert!(read(&gcs, &url, glitch).unwrap() > 0.00008);
+    write(&gcs, &url, &[(glitch, 0.0)]);
+
     // GPS lost on the ground: the fix goes, and comes back once cleared.
     write(&gcs, &url, &[gps_off]);
     wait_until("GPS fix lost", Duration::from_secs(20), || {

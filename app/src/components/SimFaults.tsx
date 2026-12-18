@@ -97,6 +97,8 @@ function Failures({ r }: { r: SimInstance }) {
   const busy = useSimFaults((s) => (s.busy[r.instance] ?? 0) > 0);
   const opts = { glitchM: p.glitchM, driftMs: p.driftMs, motor: p.motor, thrustPct: p.thrustPct, battery: p.battery };
   const f = p.fault;
+  // Already on: Clear it first (re-injecting would lose what Clear has to undo).
+  const isOn = active.some((a) => a.id === f && a.state === "on");
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-1.5 text-[11px] text-muted">
@@ -162,7 +164,7 @@ function Failures({ r }: { r: SimInstance }) {
           <input className="input num" type="number" min={0} max={3600} value={p.lasts} onChange={(e) => p.set({ lasts: num(e.target.value, 0, 3600, true) })} data-testid="sim-fault-lasts" />
         </label>
       </div>
-      <button className="btn h-7 gap-1.5 text-warn border-warn/50" disabled={busy} onClick={() => void injectFault(r, f, opts, p.delay, p.lasts)} data-testid="sim-fault-inject">
+      <button className="btn h-7 gap-1.5 text-warn border-warn/50" disabled={busy || isOn} onClick={() => void injectFault(r, f, opts, p.delay, p.lasts)} data-testid="sim-fault-inject">
         <Zap size={12} />
         {p.delay > 0 ? t("simFaults.injectIn", { s: p.delay }) : t("simFaults.inject")}
       </button>

@@ -4290,7 +4290,10 @@ impl Gcs {
                 continue;
             };
             let want = round_for(found.ptype, *value);
-            if (found.value - want).abs() < 1e-4 {
+            // Compared as sent on the wire (a float32): a 10 m GPS glitch is
+            // 0.00009°, far below any fixed tolerance.
+            let wire = |x: f64| params::encode(v.fw, found.ptype, x);
+            if wire(found.value) == wire(want) {
                 out.push(SimParam {
                     name: name.clone(),
                     value: Some(found.value),
@@ -4334,7 +4337,7 @@ impl Gcs {
                 name: format!("#{}:{name}", v.sys),
                 old: Some(found.value),
                 new: val,
-                ok: (val - want).abs() < 1e-3,
+                ok: wire(val) == wire(want),
             });
             out.push(SimParam {
                 name: name.clone(),

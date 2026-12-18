@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALM, FAULTS, FAULT_DEFAULTS, WIND_PRESETS, cells, clearValues, defaultOf, faultValues, nextGust, windValues, type SimCtx } from "./simFaults";
+import { CALM, driftBack, driftBias, simIdentity, FAULTS, FAULT_DEFAULTS, WIND_PRESETS, cells, clearValues, defaultOf, faultValues, nextGust, windValues, type SimCtx } from "./simFaults";
 
 const old: SimCtx = { oldGps: true, battV: 12.6, lat: 60 };
 const neu: SimCtx = { ...old, oldGps: false };
@@ -80,5 +80,26 @@ describe("simulator wind", () => {
   it("spaces gusts 6-15 s apart, 2-4 s long", () => {
     expect(nextGust(() => 0)).toEqual({ in: 6, for: 2 });
     expect(nextGust(() => 1)).toEqual({ in: 15, for: 4 });
+  });
+});
+
+describe("simulator baro drift and identity", () => {
+  it("follows the height offset SITL builds up, across rate changes", () => {
+    expect(driftBias(undefined)).toBe(0);
+    expect(driftBias({ rate: 0.5, since: 0, bias: 5 }, 10_000)).toBe(10);
+    expect(driftBias({ rate: 0, since: 0, bias: 7 }, 99_000)).toBe(7);
+  });
+
+  it("drifts back the whole offset, however long it ran", () => {
+    expect(driftBack(10)).toEqual({ rate: -1, secs: 10 });
+    expect(driftBack(-600)).toEqual({ rate: 2, secs: 300 });
+    const big = driftBack(1800 * 0.5 * 4);
+    expect(big.rate).toBe(-5);
+    expect(big.secs * 5).toBeCloseTo(3600);
+  });
+
+  it("keeps leftovers per model, slot and system id, as SITL keeps its parameters", () => {
+    expect(simIdentity({ model: "quad", instance: 0, sysid: 1 })).not.toBe(simIdentity({ model: "plane", instance: 0, sysid: 1 }));
+    expect(simIdentity({ model: "quad", instance: 0, sysid: 1 })).not.toBe(simIdentity({ model: "quad", instance: 0, sysid: 3 }));
   });
 });

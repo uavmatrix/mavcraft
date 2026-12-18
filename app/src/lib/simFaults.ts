@@ -224,12 +224,12 @@ export const useSimFaultPrefs = definePrefs("simFaults", {
   lasts: 0,
   wind: CALM as Wind,
   /**
-   * SIM_* names set away from SITL's default on each instance, so a failure
+   * SIM_* names set away from SITL's default on each simulator (simIdentity()), so a failure
    * the app could not clear (it closed) is cleared at the next start: SITL
    * keeps parameters between runs.
    */
   left: {} as Record<string, string[]>,
-  /** Each instance's full-pack SIM_BATT_VOLTAGE, read before a battery failure lowered it. */
+  /** Each simulator's full-pack SIM_BATT_VOLTAGE, read before a battery failure lowered it. */
   battFull: {} as Record<string, number>,
 });
 
@@ -257,6 +257,12 @@ function clearTimer(k: string) {
   timers.delete(k);
 }
 
+/**
+ * Who a simulator is between runs: SITL keeps parameters per model, slot and
+ * system id (its own folder), so leftovers are kept by the same.
+ */
+export const simIdentity = (r: Pick<SimInstance, "model" | "instance" | "sysid">) => `${r.model}:${r.instance}:${r.sysid}`;
+
 async function context(r: SimInstance): Promise<SimCtx> {
   const lat = simVehicle(r)?.lat ?? 0;
   const known = useSimFaults.getState().ctx[r.instance];
@@ -266,7 +272,7 @@ async function context(r: SimInstance): Promise<SimCtx> {
   const ctx: SimCtx = { oldGps: v("SIM_GPS_DISABLE") !== null, battV: v("SIM_BATT_VOLTAGE") ?? 12.6, lat };
   // A failed battery's lowered voltage isn't the full pack: use the one read before.
   const p = useSimFaultPrefs.getState();
-  const k = String(r.instance);
+  const k = simIdentity(r);
   if (p.left[k]?.includes("SIM_BATT_VOLTAGE") && p.battFull[k]) ctx.battV = p.battFull[k];
   else p.set({ battFull: { ...p.battFull, [k]: ctx.battV } });
   const s = useSimFaults.getState();
@@ -274,9 +280,9 @@ async function context(r: SimInstance): Promise<SimCtx> {
   return ctx;
 }
 
-function markLeft(instance: number, names: string[], on: boolean) {
+function markLeft(r: SimInstance, names: string[], on: boolean) {
   const p = useSimFaultPrefs.getState();
-  const k = String(instance);
+  const k = simIdentity(r);
   const now = new Set(p.left[k] ?? []);
   for (const n of names) {
     if (on) now.add(n);
@@ -288,7 +294,10 @@ function markLeft(instance: number, names: string[], on: boolean) {
   p.set({ left });
 }
 
-async function write(r: SimInstance, values: Values): Promise<boolean> {
+/** "ok"; "missing": this build has none of the names (nothing changed); "error": some may have changed. */
+type WriteResult = "ok" | "missing" | "error";
+
+async function write(r: SimInstance, values: Values): Promise<WriteResult> {
   const s = useSimFaults.getState();
   s.set({ busy: { ...s.busy, [r.instance]: (s.busy[r.instance] ?? 0) + 1 } });
   try {
@@ -296,12 +305,12 @@ async function write(r: SimInstance, values: Values): Promise<boolean> {
     const missing = got.filter((g) => g.value === null).map((g) => g.name);
     if (missing.length === values.length) {
       useApp.getState().toast("warn", i18n.t("simFaults.notInBuild", { names: missing.join(", ") }));
-      return false;
+      return "missing";
     }
-    return true;
+    return "ok";
   } catch (e) {
     useApp.getState().toast("error", i18n.t("simFaults.failed", { error: errorText(e) }));
-    return false;
+    return "error";
   } finally {
     const b = useSimFaults.getState().busy;
     useSimFaults.getState().set({ busy: { ...b, [r.instance]: Math.max(0, (b[r.instance] ?? 1) - 1) } });
@@ -313,24 +322,66 @@ function setFaults(instance: number, f: (list: ActiveFault[]) => ActiveFault[]) 
   s.set({ faults: { ...s.faults, [instance]: f(s.faults[instance] ?? []) } });
 }
 
+const findFault = (instance: number, id: FaultId) => (useSimFaults.getState().faults[instance] ?? []).find((f) => f.id === id);
+
+/** Whether failure `id` is on (or may be: a write that failed part way) on `instance`. */
+export const faultOn = (instance: number, id: FaultId) => findFault(instance, id)?.state === "on";
+
 function running(r: SimInstance): SimInstance | null {
   return useSim.getState().running.find((x) => x.instance === r.instance && x.pid === r.pid && x.alive) ?? null;
 }
 
+// ------------------------------------------------------------------ baro drift
+
+/**
+ * SITL adds the barometer drift up while it runs and keeps the height offset
+ * when the rate goes back to 0 (until it restarts). The app follows the
+ * offset so Clear can drift it back to none.
+ */
+interface Drift {
+  /** m/s now. */
+  rate: number;
+  since: number;
+  /** Offset built up before `since`, m. */
+  bias: number;
+}
+const drifts = new Map<number, Drift>();
+
+/** The offset SITL holds now, m. */
+export function driftBias(d: Drift | undefined, now = Date.now()): number {
+  return d ? d.bias + (d.rate * (now - d.since)) / 1000 : 0;
+}
+
+/** Drift rate and seconds to undo an offset of `bias` m: at least 1 m/s (or 1/300 of it), at most 5 m/s. */
+export function driftBack(bias: number): { rate: number; secs: number } {
+  const speed = Math.min(5, Math.max(1, Math.abs(bias) / 300));
+  return { rate: -Math.sign(bias) * speed, secs: Math.abs(bias) / speed };
+}
+
+function setDriftRate(instance: number, rate: number) {
+  const now = Date.now();
+  drifts.set(instance, { rate, since: now, bias: driftBias(drifts.get(instance), now) });
+}
+
+// ------------------------------------------------------------------ failures
+
 /** Turn a failure on now. */
 async function turnOn(r: SimInstance, id: FaultId, opts: FaultOptions, lasts: number) {
   if (!running(r) || !canInject(r)) return;
-  // A baro drift being undone stops undoing: the new one takes over.
-  if (id === "baroDrift") clearTimer(key(r.instance, "baroBack"));
   const ctx = await context(r);
   const values = faultValues(id, opts, ctx);
   setFaults(r.instance, (l) => [...l.filter((f) => f.id !== id), { id, opts, state: "on", at: lasts > 0 ? Date.now() + lasts * 1000 : null, lasts, since: Date.now() }]);
-  markLeft(r.instance, values.map(([n]) => n), true);
-  if (!(await write(r, values))) {
+  // Before writing: the app may close part way, and SITL keeps what it got.
+  markLeft(r, values.map(([n]) => n), true);
+  if (id === "baroDrift") clearTimer(key(r.instance, "baroBack"));
+  const res = await write(r, values);
+  if (res === "missing") {
     setFaults(r.instance, (l) => l.filter((f) => f.id !== id));
     return;
   }
-  useApp.getState().toast("warn", i18n.t("simFaults.injected", { what: faultLabel(id, opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
+  // Part of it may be on after an error: the row stays, so Clear can undo it.
+  if (id === "baroDrift") setDriftRate(r.instance, faultValues(id, opts, ctx)[0][1]);
+  if (res === "ok") useApp.getState().toast("warn", i18n.t("simFaults.injected", { what: faultLabel(id, opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
   if (lasts > 0) {
     const k = key(r.instance, id);
     clearTimer(k);
@@ -343,9 +394,11 @@ async function turnOn(r: SimInstance, id: FaultId, opts: FaultOptions, lasts: nu
 
 /**
  * Inject failure `id` into simulator `r`: now, or after `delay` seconds; it
- * clears by itself after `lasts` seconds (0: until cleared).
+ * clears by itself after `lasts` seconds (0: until cleared). A failure that
+ * is already on is left as it is (Clear it first).
  */
 export async function injectFault(r: SimInstance, id: FaultId, opts: FaultOptions, delay = 0, lasts = 0) {
+  if (faultOn(r.instance, id)) return;
   const k = key(r.instance, id);
   clearTimer(k);
   if (delay > 0) {
@@ -359,34 +412,45 @@ export async function injectFault(r: SimInstance, id: FaultId, opts: FaultOption
   await turnOn(r, id, opts, lasts);
 }
 
-/** End failure `id` (or cancel it while it waits). */
+/** End failure `id` (or cancel it while it waits). The row stays until the simulator confirms. */
 export async function clearFault(r: SimInstance, id: FaultId) {
+  const was = findFault(r.instance, id);
+  if (!was) return;
   clearTimer(key(r.instance, id));
-  const was = (useSimFaults.getState().faults[r.instance] ?? []).find((f) => f.id === id);
-  setFaults(r.instance, (l) => l.filter((f) => f.id !== id));
-  if (!was || was.state === "pending" || !running(r)) return;
+  const drop = () => setFaults(r.instance, (l) => l.filter((f) => f !== was));
+  if (was.state === "pending" || !running(r)) return drop();
   const ctx = await context(r);
   const values = clearValues(id, ctx);
-  // SITL adds the drift up while it runs, and keeps the offset when it stops:
-  // drift back the other way for as long, so the height reads true again.
-  const back = id === "baroDrift" && was.since ? Math.min(600, (Date.now() - was.since) / 1000) : 0;
-  if (back > 0.5 && (await write(r, faultValues("baroDrift", { ...was.opts, driftMs: -was.opts.driftMs }, ctx)))) {
-    const k = key(r.instance, "baroBack");
-    clearTimer(k);
-    timers.set(
-      k,
-      setTimeout(() => {
-        timers.delete(k);
-        if (running(r)) void write(r, values).then((ok) => ok && markLeft(r.instance, values.map(([n]) => n), false));
-      }, back * 1000),
-    );
+  const done = () => {
+    drop();
     useApp.getState().toast("info", i18n.t("simFaults.cleared", { what: faultLabel(id, was.opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
-    return;
+  };
+  if (id === "baroDrift") {
+    const bias = driftBias(drifts.get(r.instance));
+    if (Math.abs(bias) > 0.5) {
+      // Drift back the other way until the height reads true again.
+      const back = driftBack(bias);
+      if ((await write(r, faultValues("baroDrift", { ...was.opts, driftMs: back.rate }, ctx))) !== "ok") return;
+      setDriftRate(r.instance, back.rate);
+      const k = key(r.instance, "baroBack");
+      clearTimer(k);
+      timers.set(
+        k,
+        setTimeout(async () => {
+          timers.delete(k);
+          if (running(r) && (await write(r, values)) === "ok") {
+            setDriftRate(r.instance, 0);
+            markLeft(r, values.map(([n]) => n), false);
+          }
+        }, back.secs * 1000),
+      );
+      return done();
+    }
   }
-  if (await write(r, values)) {
-    markLeft(r.instance, values.map(([n]) => n), false);
-    useApp.getState().toast("info", i18n.t("simFaults.cleared", { what: faultLabel(id, was.opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
-  }
+  if ((await write(r, values)) !== "ok") return;
+  if (id === "baroDrift") setDriftRate(r.instance, 0);
+  markLeft(r, values.map(([n]) => n), false);
+  done();
 }
 
 /** End every failure on `r` (and cancel the waiting ones). */
@@ -394,15 +458,26 @@ export async function clearAllFaults(r: SimInstance) {
   for (const f of useSimFaults.getState().faults[r.instance] ?? []) await clearFault(r, f.id);
 }
 
+// ------------------------------------------------------------------ wind
+
+const WIND_NAMES = ["SIM_WIND_SPD", "SIM_WIND_TURB", "SIM_WIND_DIR_Z"];
+const isCalm = (w: Wind) => w.speed === 0 && w.turb === 0 && w.gust === 0 && w.vert === 0;
+
 /** Set the wind on `r`; gusts come and go on a timer while `w.gust` > 0. */
 export async function setWind(r: SimInstance, w: Wind) {
   const k = key(r.instance, "gust");
   clearTimer(k);
   const s = useSimFaults.getState();
-  s.set({ wind: { ...s.wind, [r.instance]: w } });
-  const calm = w.speed === 0 && w.turb === 0 && w.gust === 0 && w.vert === 0;
-  if (!(await write(r, windValues(w)))) return;
-  markLeft(r.instance, ["SIM_WIND_SPD", "SIM_WIND_TURB", "SIM_WIND_DIR_Z"], !calm);
+  // No wind is shown as set until the simulator has it (so Set wind can be retried).
+  const wind = { ...s.wind };
+  delete wind[r.instance];
+  s.set({ wind });
+  // Kept before writing: a write cut short still leaves wind in SITL.
+  markLeft(r, WIND_NAMES, true);
+  if ((await write(r, windValues(w))) !== "ok") return;
+  if (isCalm(w)) markLeft(r, WIND_NAMES, false);
+  const now = useSimFaults.getState();
+  now.set({ wind: { ...now.wind, [r.instance]: w } });
   if (w.gust > 0) gustLoop(r, w);
 }
 
@@ -429,6 +504,7 @@ function gustLoop(r: SimInstance, w: Wind) {
 /** Forget a simulator that stopped: its timers end with it. */
 export function forgetSim(instance: number) {
   for (const k of [...timers.keys()]) if (k.startsWith(`${instance}:`)) clearTimer(k);
+  drifts.delete(instance);
   const s = useSimFaults.getState();
   const drop = <T,>(m: Record<number, T>) => Object.fromEntries(Object.entries(m).filter(([i]) => Number(i) !== instance)) as Record<number, T>;
   s.set({ faults: drop(s.faults), wind: drop(s.wind), ctx: drop(s.ctx), busy: drop(s.busy) });
@@ -459,7 +535,7 @@ export function watchSimFaults() {
       if (!r.alive || handled.has(k)) continue;
       handled.add(k);
       forgetSim(r.instance);
-      if (useSimFaultPrefs.getState().left[String(r.instance)]?.length) void undoLeftovers(r);
+      if (useSimFaultPrefs.getState().left[simIdentity(r)]?.length) void undoLeftovers(r);
     }
   };
   check(useSim.getState().running);
@@ -473,11 +549,11 @@ async function undoLeftovers(r: SimInstance) {
   const until = Date.now() + 120_000;
   while (Date.now() < until && running(r) && !canInject(r)) await new Promise((ok) => setTimeout(ok, 2000));
   if (!running(r) || !canInject(r)) return;
-  const names = useSimFaultPrefs.getState().left[String(r.instance)] ?? [];
+  const names = useSimFaultPrefs.getState().left[simIdentity(r)] ?? [];
   const ctx = await context(r).catch(() => null);
   if (!ctx) return;
   const values = names.map((n) => [n, defaultOf(n, ctx)] as const).filter((v): v is [string, number] => v[1] !== null);
-  if (values.length && (await write(r, values))) markLeft(r.instance, names, false);
+  if (values.length && (await write(r, values)) === "ok") markLeft(r, names, false);
 }
 
 /** "GPS lost", "Motor 2 at 0 %"... */
