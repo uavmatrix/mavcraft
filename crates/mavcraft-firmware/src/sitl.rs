@@ -15,6 +15,9 @@
 //!
 //! The frame defaults (`--defaults`) are ArduPilot's own SITL parameter files
 //! from `Tools/autotest`, bundled under `sitl-defaults/` (GPLv3, like ArduPilot).
+//!
+//! PX4 frames (`px4-*` models) run PX4 SITL with its built-in simulator
+//! instead; see [`crate::px4_sitl`].
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
@@ -37,6 +40,8 @@ pub enum SimProgram {
     Plane,
     Rover,
     Sub,
+    /// PX4 SITL with SIH (every PX4 frame).
+    Px4,
 }
 
 impl SimProgram {
@@ -47,7 +52,7 @@ impl SimProgram {
             SimProgram::Heli => Some("ArduHeli"),
             SimProgram::Plane => Some("ArduPlane"),
             SimProgram::Rover => Some("ArduRover"),
-            SimProgram::Sub => None,
+            SimProgram::Sub | SimProgram::Px4 => None,
         }
     }
 
@@ -68,6 +73,7 @@ impl SimProgram {
             SimProgram::Plane => ("Plane", "FIXED_WING"),
             SimProgram::Rover => ("Rover", "GROUND_ROVER"),
             SimProgram::Sub => ("Sub", "SUBMARINE"),
+            SimProgram::Px4 => ("", ""),
         }
     }
 
@@ -78,6 +84,7 @@ impl SimProgram {
             SimProgram::Plane => "arduplane",
             SimProgram::Rover => "ardurover",
             SimProgram::Sub => "ardusub",
+            SimProgram::Px4 => "px4",
         }
     }
 }
@@ -101,6 +108,8 @@ pub struct SimFrame {
     pub model: &'static str,
     pub class: SimClass,
     pub program: SimProgram,
+    /// "ardupilot" or "px4".
+    pub autopilot: &'static str,
     #[serde(skip)]
     defaults: &'static [&'static str],
 }
@@ -306,6 +315,15 @@ pub const FRAMES: &[SimFrame] = &[
         SimProgram::Sub,
         parm!("sub-6dof.parm"),
     ),
+    // PX4 SIH airframes (crate::px4_sitl::airframe), first of each class is
+    // its default.
+    px4("px4-quadx", SimClass::Multirotor),
+    px4("px4-hex", SimClass::Multirotor),
+    px4("px4-airplane", SimClass::Plane),
+    px4("px4-vtol", SimClass::Vtol),
+    // No tailsitter: PX4 v1.18's SIH tailsitter loses control in the
+    // front transition and falls back to multicopter or crashes.
+    px4("px4-rover", SimClass::Rover),
 ];
 
 const fn f(
@@ -318,7 +336,18 @@ const fn f(
         model,
         class,
         program,
+        autopilot: "ardupilot",
         defaults,
+    }
+}
+
+const fn px4(model: &'static str, class: SimClass) -> SimFrame {
+    SimFrame {
+        model,
+        class,
+        program: SimProgram::Px4,
+        autopilot: "px4",
+        defaults: &[],
     }
 }
 
@@ -396,7 +425,9 @@ pub enum Host {
     Windows,
     LinuxX64,
     LinuxArm,
-    /// macOS and anything else: a custom binary only.
+    /// ArduPilot: a custom binary only; PX4 downloads.
+    Mac,
+    /// Anything else: a custom binary only.
     Other,
 }
 
@@ -411,6 +442,8 @@ impl Host {
             any(target_arch = "arm", target_arch = "aarch64")
         )) {
             Host::LinuxArm
+        } else if cfg!(target_os = "macos") {
+            Host::Mac
         } else {
             Host::Other
         }
@@ -419,10 +452,15 @@ impl Host {
     /// Programs there is a prebuilt download for.
     pub fn programs(self) -> &'static [SimProgram] {
         use SimProgram::*;
-        match self {
-            Host::Windows => &[Copter, Heli, Plane, Rover],
-            Host::LinuxX64 | Host::LinuxArm => &[Copter, Heli, Plane, Rover, Sub],
-            Host::Other => &[],
+        // PX4: built for 64-bit Linux and macOS; Windows runs the Linux build in WSL.
+        let px4 = cfg!(windows) || crate::px4_sitl::native_platform().is_some();
+        match (self, px4) {
+            (Host::Windows, true) => &[Copter, Heli, Plane, Rover, Px4],
+            (Host::Windows, false) => &[Copter, Heli, Plane, Rover],
+            (Host::LinuxX64 | Host::LinuxArm, true) => &[Copter, Heli, Plane, Rover, Sub, Px4],
+            (Host::LinuxX64 | Host::LinuxArm, false) => &[Copter, Heli, Plane, Rover, Sub],
+            (Host::Mac, true) => &[Px4],
+            _ => &[],
         }
     }
 
@@ -860,6 +898,10 @@ pub struct SitlProcess {
     pub dir: PathBuf,
     child: Child,
     output: Arc<Mutex<VecDeque<String>>>,
+    /// PX4 here: the TCP bridge to its UDP port.
+    bridge: Option<crate::px4_sitl::Bridge>,
+    /// PX4 in WSL: closing this stops the runner and PX4 inside WSL.
+    stdin: Option<std::process::ChildStdin>,
 }
 
 impl SitlProcess {
@@ -882,6 +924,14 @@ impl SitlProcess {
     }
 
     pub fn stop(&mut self) {
+        self.bridge = None;
+        if self.stdin.take().is_some() {
+            // Let the runner stop PX4 inside WSL; killing wsl.exe may not.
+            let until = Instant::now() + Duration::from_secs(3);
+            while Instant::now() < until && self.alive() {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
@@ -936,8 +986,42 @@ pub fn launch(
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = tied::spawn(cmd)
+    let child = tied::spawn(cmd)
         .map_err(|e| Error::Sitl(format!("could not start {}: {e}", binary.display())))?;
+    supervise(
+        child,
+        Started {
+            instance,
+            sysid,
+            port: tcp_port(instance),
+            model: opts.model.clone(),
+            dir: work.to_path_buf(),
+        },
+        is_listening,
+        Duration::from_secs(30),
+        None,
+    )
+}
+
+/// Who a started process is.
+struct Started {
+    instance: u8,
+    sysid: u8,
+    port: u16,
+    model: String,
+    dir: PathBuf,
+}
+
+/// Keep the last lines a started simulator prints and wait until one of them
+/// says it is `ready`, or it exits or `timeout` passes.
+fn supervise(
+    mut child: Child,
+    s: Started,
+    ready: fn(&str) -> bool,
+    timeout: Duration,
+    bridge: Option<crate::px4_sitl::Bridge>,
+) -> Result<SitlProcess, Error> {
+    let instance = s.instance;
     let output = Arc::new(Mutex::new(VecDeque::new()));
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<()>();
     for stream in [
@@ -959,8 +1043,9 @@ pub fn launch(
             .name(format!("sitl-{instance}"))
             .spawn(move || {
                 for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                    let line = crate::px4_sitl::plain(&line);
                     log::debug!(target: "mavcraft::sitl", "[{instance}] {line}");
-                    if is_listening(&line) {
+                    if ready(&line) {
                         let _ = tx.send(());
                     }
                     let mut o = out.lock().unwrap();
@@ -972,20 +1057,25 @@ pub fn launch(
             })?;
     }
     drop(ready_tx);
+    let stdin = child.stdin.take();
     let mut p = SitlProcess {
-        instance,
-        sysid,
-        port: tcp_port(instance),
-        model: opts.model.clone(),
-        dir: work.to_path_buf(),
+        instance: s.instance,
+        sysid: s.sysid,
+        port: s.port,
+        model: s.model,
+        dir: s.dir,
         child,
         output,
+        bridge,
+        stdin,
     };
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = Instant::now() + timeout;
     loop {
         match ready_rx.recv_timeout(Duration::from_millis(200)) {
             Ok(()) => return Ok(p),
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) | Err(_) if !p.alive() => {
+                // The last lines it printed may still be on their way.
+                std::thread::sleep(Duration::from_millis(200));
                 let tail = p.output();
                 let last = tail
                     .iter()
@@ -1001,12 +1091,161 @@ pub fn launch(
             }
             Err(_) if Instant::now() > deadline => {
                 p.stop();
-                return Err(Error::Sitl(
-                    "the simulator did not open its port within 30 s".into(),
-                ));
+                return Err(Error::Sitl(format!(
+                    "the simulator did not open its port within {} s",
+                    timeout.as_secs()
+                )));
             }
             Err(_) => {}
         }
+    }
+}
+
+// ------------------------------------------------------------------ programs
+
+/// What a simulator runs.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Program {
+    /// An ArduPilot SITL binary.
+    ArduPilot(PathBuf),
+    /// A PX4 bundle (`bin/px4`, `etc/`) on this computer.
+    Px4(PathBuf),
+    /// A PX4 bundle inside WSL (Windows), as a Linux path there.
+    Px4Wsl(String),
+}
+
+/// Download (or reuse) what `model` runs on `channel`, or check the user's
+/// own build. Returns the program and its version when known.
+pub fn ensure_program(
+    cache_dir: &Path,
+    model: &str,
+    channel: Channel,
+    own: Option<&Path>,
+    progress: &dyn Fn(&str, u64, u64),
+) -> Result<(Program, Option<String>), Error> {
+    let program = frame(model)
+        .map(|f| f.program)
+        .ok_or_else(|| Error::Sitl(format!("unknown frame {model}")))?;
+    if program == SimProgram::Px4 {
+        let v = Some(crate::px4_sitl::VERSION.trim_start_matches('v').to_string());
+        if let Some(p) = own {
+            let root = crate::px4_sitl::bundle_of(p).ok_or_else(|| {
+                Error::Sitl(format!(
+                    "{} is not a PX4 SITL build (pick build/px4_sitl_default/bin/px4)",
+                    p.display()
+                ))
+            })?;
+            return Ok((Program::Px4(root), None));
+        }
+        if cfg!(windows) {
+            let d = crate::px4_sitl::ensure_wsl_bundle(cache_dir, progress)?;
+            return Ok((Program::Px4Wsl(d), v));
+        }
+        return Ok((
+            Program::Px4(crate::px4_sitl::ensure_bundle(cache_dir, progress)?),
+            v,
+        ));
+    }
+    if let Some(p) = own {
+        if !p.is_file() {
+            return Err(Error::Sitl(format!("{} not found", p.display())));
+        }
+        return Ok((Program::ArduPilot(p.to_path_buf()), None));
+    }
+    let b = ensure_binary(cache_dir, program, channel, progress)?;
+    Ok((Program::ArduPilot(b.path), b.version))
+}
+
+/// Start one simulator of `program` (see [`launch`] for ArduPilot). A PX4
+/// runs as instance `sysid - 1` (PX4 sets its system id from that) and
+/// answers on [`tcp_port`]`(instance)` through its bridge.
+pub fn start(
+    program: &Program,
+    opts: &LaunchOptions,
+    index: u8,
+    instance: u8,
+    sysid: u8,
+    work: &Path,
+) -> Result<SitlProcess, Error> {
+    use crate::px4_sitl as px4;
+    let bundle = match program {
+        Program::ArduPilot(b) => return launch(b, opts, index, instance, sysid, work),
+        Program::Px4(_) | Program::Px4Wsl(_) => program,
+    };
+    let (lat, lon) = swarm_home(opts.lat, opts.lon, opts.heading, index);
+    let l = px4::Px4Launch {
+        model: opts.model.clone(),
+        px4_instance: px4::instance_for(sysid),
+        lat,
+        lon,
+        alt: opts.alt,
+        speedup: if opts.speedup.is_finite() && opts.speedup > 0.0 {
+            opts.speedup
+        } else {
+            1.0
+        },
+        params: px4::extra_params(&opts.extra)?,
+    };
+    let port = tcp_port(instance);
+    let started = Started {
+        instance,
+        sysid,
+        port,
+        model: opts.model.clone(),
+        dir: work.to_path_buf(),
+    };
+    match bundle {
+        Program::Px4(root) => {
+            std::fs::create_dir_all(work)?;
+            if opts.wipe {
+                px4::wipe(work);
+            }
+            // Listen first: a port in use fails now.
+            let bridge = px4::Bridge::start(port, px4::udp_port(l.px4_instance))?;
+            let mut cmd = px4::command(root, &l, work)?;
+            cmd.stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
+            log::info!(target: "mavcraft::sitl", "start PX4 {} instance {} in {}", l.model, l.px4_instance, work.display());
+            let child = tied::spawn(cmd).map_err(|e| {
+                Error::Sitl(format!(
+                    "could not start {}: {e}",
+                    root.join("bin/px4").display()
+                ))
+            })?;
+            supervise(
+                child,
+                started,
+                px4::is_ready,
+                Duration::from_secs(60),
+                Some(bridge),
+            )
+        }
+        Program::Px4Wsl(dir) => {
+            // Inside WSL: its own folder per vehicle, under its home.
+            let name = work
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| format!("px4-{instance}"));
+            let args = px4::RunnerArgs {
+                tcp: port,
+                work: PathBuf::from(name),
+                wipe: opts.wipe,
+                launch: l,
+            }
+            .to_args();
+            let runner = format!("{dir}/bin/mavcraft-px4-sitl");
+            log::info!(target: "mavcraft::sitl", "start {runner} {} in WSL", args.join(" "));
+            let mut cmd = px4::wsl_command(&runner, &args);
+            cmd.stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
+            let child = tied::spawn(cmd)
+                .map_err(|e| Error::Wsl(format!("could not start {}: {e}", px4::wsl_exe())))?;
+            // The first start of WSL takes a while.
+            supervise(child, started, px4::is_ready, Duration::from_secs(90), None)
+        }
+        Program::ArduPilot(_) => unreachable!(),
     }
 }
 
@@ -1132,6 +1371,28 @@ mod tests {
             let t = defaults_text(f, 3);
             assert!(t.ends_with("SYSID_THISMAV 3\nMAV_SYSID 3\n"));
         }
+    }
+
+    #[test]
+    fn every_px4_frame_has_its_sih_airframe() {
+        let px4: Vec<_> = FRAMES
+            .iter()
+            .filter(|f| f.program == SimProgram::Px4)
+            .collect();
+        assert_eq!(px4.len(), 5);
+        for f in px4 {
+            assert_eq!(f.autopilot, "px4");
+            assert!(crate::px4_sitl::airframe(f.model).is_some(), "{}", f.model);
+        }
+        let first = |c: SimClass| {
+            FRAMES
+                .iter()
+                .find(|f| f.class == c && f.autopilot == "px4")
+                .map(|f| f.model)
+        };
+        assert_eq!(first(SimClass::Multirotor), Some("px4-quadx"));
+        assert_eq!(first(SimClass::Vtol), Some("px4-vtol"));
+        assert_eq!(first(SimClass::Heli), None);
     }
 
     #[test]
@@ -1276,5 +1537,167 @@ mod live {
         }
         drop(procs);
         let _ = std::fs::remove_dir_all(work);
+    }
+}
+
+/// Starts real PX4 SITL when `PX4_SITL` points at a `build/px4_sitl_default`
+/// folder (or an unpacked archive).
+#[cfg(test)]
+mod live_px4 {
+    use super::*;
+
+    #[test]
+    fn launches_two_px4_that_answer_over_tcp_with_their_ids() {
+        let Ok(dir) = std::env::var("PX4_SITL") else {
+            return;
+        };
+        let work = std::env::temp_dir().join(format!("mavcraft-px4-test-{}", std::process::id()));
+        let opts = LaunchOptions {
+            model: "px4-quadx".into(),
+            lat: 59.42,
+            lon: 10.23,
+            alt: 40.0,
+            heading: 0.0,
+            speedup: 1.0,
+            wipe: true,
+            count: 2,
+            extra: "MPC_XY_VEL_MAX=8".into(),
+        };
+        let program = Program::Px4(PathBuf::from(dir));
+        let mut procs = Vec::new();
+        // Instance 5 runs system id 9 (PX4 instance 8).
+        for (i, (inst, id)) in [(5u8, 9u8), (6, 3)].into_iter().enumerate() {
+            let p = start(
+                &program,
+                &opts,
+                i as u8,
+                inst,
+                id,
+                &work.join(inst.to_string()),
+            )
+            .expect("start");
+            assert_eq!(p.port, tcp_port(inst));
+            procs.push(p);
+        }
+        for p in &mut procs {
+            let mut s = std::net::TcpStream::connect(("127.0.0.1", p.port)).expect("connect");
+            s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+            let hb = heartbeat();
+            let mut buf = [0u8; 2048];
+            let deadline = Instant::now() + Duration::from_secs(20);
+            let mut seen = false;
+            while Instant::now() < deadline && !seen {
+                use std::io::Write;
+                s.write_all(&hb).unwrap();
+                let n = s.read(&mut buf).unwrap_or(0);
+                seen = buf[..n].windows(6).any(|w| {
+                    (w[0] == 0xFD && w[5] == p.sysid) || (w[0] == 0xFE && w[3] == p.sysid)
+                });
+            }
+            assert!(seen, "no MAVLink from sysid {}", p.sysid);
+            assert!(p.alive());
+        }
+        let out = procs[0].output().join("\n");
+        assert!(out.contains("MPC_XY_VEL_MAX"), "{out}");
+        drop(procs);
+        let _ = std::fs::remove_dir_all(work);
+    }
+
+    /// A ground station HEARTBEAT (MAVLink 1, system 255): PX4 answers
+    /// whoever writes to its port.
+    pub(super) fn heartbeat() -> Vec<u8> {
+        let mut hb = vec![0xFE, 9, 0, 255, 190, 0, 0, 0, 0, 0, 6, 8, 0, 0, 3, 0, 0];
+        let crc = mavlink_crc(&hb[1..], 50);
+        hb[15] = (crc & 0xff) as u8;
+        hb[16] = (crc >> 8) as u8;
+        hb
+    }
+
+    /// MAVLink X.25 checksum over `bytes` and the message's extra byte.
+    fn mavlink_crc(bytes: &[u8], extra: u8) -> u16 {
+        let mut crc: u16 = 0xffff;
+        for &b in bytes[..bytes.len() - 2]
+            .iter()
+            .chain(std::iter::once(&extra))
+        {
+            let mut tmp = b ^ (crc & 0xff) as u8;
+            tmp ^= tmp << 4;
+            crc = (crc >> 8) ^ ((tmp as u16) << 8) ^ ((tmp as u16) << 3) ^ ((tmp as u16) >> 4);
+        }
+        crc
+    }
+}
+
+/// The Windows path (WSL) on Linux, with a stand-in for `wsl.exe` that runs
+/// the command here (`MAVCRAFT_WSL`) and the archive served from
+/// `MAVCRAFT_PX4_SITL_URL`: download, checksum, unpack "in WSL", start the
+/// runner and talk to PX4 through it.
+#[cfg(test)]
+mod live_px4_wsl {
+    use super::*;
+
+    #[test]
+    fn installs_and_starts_px4_the_way_windows_does() {
+        if std::env::var("MAVCRAFT_WSL").is_err() || std::env::var("MAVCRAFT_PX4_SITL_URL").is_err()
+        {
+            return;
+        }
+        let cache = std::env::temp_dir().join(format!("mavcraft-wsl-test-{}", std::process::id()));
+        let stages = Mutex::new(Vec::<String>::new());
+        let dir = crate::px4_sitl::ensure_wsl_bundle(&cache, &|s, _, _| {
+            stages.lock().unwrap().push(s.to_string())
+        })
+        .expect("install");
+        assert!(
+            dir.contains(&format!("/{}-linux-", crate::px4_sitl::VERSION)),
+            "{dir}"
+        );
+        // Installed once: the second time downloads nothing.
+        stages.lock().unwrap().clear();
+        let again = crate::px4_sitl::ensure_wsl_bundle(&cache, &|s, _, _| {
+            stages.lock().unwrap().push(s.to_string())
+        })
+        .unwrap();
+        assert_eq!(again, dir);
+        assert!(!stages.lock().unwrap().contains(&"sitl".to_string()));
+
+        let opts = LaunchOptions {
+            model: "px4-quadx".into(),
+            lat: 59.42,
+            lon: 10.23,
+            alt: 40.0,
+            heading: 0.0,
+            speedup: 1.0,
+            wipe: true,
+            count: 1,
+            extra: String::new(),
+        };
+        let mut p = start(
+            &Program::Px4Wsl(dir),
+            &opts,
+            0,
+            7,
+            12,
+            &cache.join("px4-quadx-7-id12"),
+        )
+        .expect("start");
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", tcp_port(7))).expect("connect");
+        s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut buf = [0u8; 2048];
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let mut seen = false;
+        while Instant::now() < deadline && !seen {
+            use std::io::Write;
+            s.write_all(&super::live_px4::heartbeat()).unwrap();
+            let n = s.read(&mut buf).unwrap_or(0);
+            seen = buf[..n].windows(6).any(|w| w[0] == 0xFD && w[5] == 12);
+        }
+        assert!(seen, "no MAVLink from system 12 through the runner");
+        let pid = p.pid();
+        p.stop();
+        // Closing its input stopped the runner, and PX4 with it.
+        std::thread::sleep(Duration::from_millis(500));
+        assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists());
+        let _ = std::fs::remove_dir_all(cache);
     }
 }

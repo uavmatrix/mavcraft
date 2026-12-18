@@ -2,10 +2,10 @@
   "vehicleName": "模擬 {{n}}",
   "planFailed": "無法將規劃上傳至模擬器",
   "button": "模擬器",
-  "buttonHelp": "啟動 ArduPilot SITL：在此電腦上由真正的自駕儀操控模擬載具",
+  "buttonHelp": "啟動模擬器：在此電腦上駕駛模擬載具的真正 ArduPilot 或 PX4 自動駕駛",
   "badge_other": "模擬 · {{count}}",
-  "badgeHelp": "模擬載具（ArduPilot SITL）執行中。點擊可開啟模擬器。",
-  "intro": "在此電腦上以模擬機體執行真正的 ArduPilot 程式碼。請先規劃任務並在此飛行。",
+  "badgeHelp": "模擬載具（ArduPilot 或 PX4 SITL）執行中。點擊可開啟模擬器。",
+  "intro": "在此電腦上以模擬機體執行真正的 ArduPilot 或 PX4 程式碼。請先規劃任務並在此飛行測試。",
   "home": "起始點",
   "homeHint": "拖曳地圖上的橘色標記，或在地圖上按右鍵 › 在此模擬",
   "homeFrom": {
@@ -74,7 +74,7 @@
   "autolandOff": "規劃包含降落程序，但模擬器上的 RTL_AUTOLAND 為 0：ArduPlane 在其設為 1、2 或 3 之前無法解鎖（參數，或在連接模擬器時使用規劃 › 降落）",
   "autolandFailed": "規劃包含降落程序，但無法設定 RTL_AUTOLAND（{{error}}）：ArduPlane 在其設為 1、2 或 3 之前無法解鎖",
   "readyToFly": "{{name}} 已就緒：具有 GPS 位置與規劃。請開始任務。",
-  "flyPlanHint": "在此規劃的起始點啟動 ArduPilot 模擬器，並將規劃上傳至其中",
+  "flyPlanHint": "在此規劃的起始點啟動模擬器（使用模擬器中選擇的自動駕駛），並將規劃上傳至其中",
   "planNote_other": "載具就緒後會上傳規劃（{{count}} 項）。",
   "planUploaded_other": "已將規劃上傳至模擬器（{{count}} 項）",
   "models": {
@@ -109,6 +109,24 @@
     "sailboat": "帆船",
     "balancebot": "平衡機器人",
     "vectored": "BlueROV2（向量推進）",
-    "vectored_6dof": "向量推進 6DOF"
+    "vectored_6dof": "向量推進 6DOF",
+    "px4-quadx": "四旋翼 X",
+    "px4-hex": "六旋翼 X",
+    "px4-airplane": "固定翼",
+    "px4-vtol": "標準 VTOL",
+    "px4-rover": "Rover（Ackermann）"
+  },
+  "autopilot": "自動駕駛",
+  "stageUnpack": "正在解壓縮模擬器",
+  "stageWsl": "正在檢查 WSL",
+  "px4": {
+    "noClass": "PX4 模擬器沒有這類載具",
+    "heading": "PX4 模擬器啟動時一律朝北",
+    "extra": "PX4 參數",
+    "extraHint": "NAME=VALUE 形式的參數組，每次啟動時設定，例如 MPC_XY_VEL_MAX=8",
+    "binaryHint": "您自行建置的 PX4：在 PX4-Autopilot 中執行 make px4_sitl_default，然後選擇 build/px4_sitl_default/bin/px4。",
+    "downloadNote": "首次下載內建模擬器的 PX4 {{version}}（約 3 MB），之後可離線使用。",
+    "wslNote": "在 Windows 上，PX4 執行於 WSL（適用於 Linux 的 Windows 子系統）中。若尚未安裝，請以系統管理員身分在 PowerShell 中執行一次 wsl --install，然後重新啟動 Windows。",
+    "landingRelaxed": "PX4 會拒絕沒有降落的固定翼任務：模擬器上已關閉此規則（MIS_TKO_LAND_REQ = 0）。真實飛機的計畫需要包含降落。"
   }
 }

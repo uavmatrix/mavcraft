@@ -2,10 +2,10 @@
   "vehicleName": "模拟 {{n}}",
   "planFailed": "无法将计划上传到模拟器",
   "button": "模拟器",
-  "buttonHelp": "启动 ArduPilot SITL：在本计算机上由真实的自动驾驶仪控制一架模拟飞行器",
+  "buttonHelp": "启动模拟器：在本计算机上驾驶模拟飞行器的真实 ArduPilot 或 PX4 飞控",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "模拟飞行器（ArduPilot SITL）正在运行。点击打开模拟器。",
-  "intro": "在本计算机上运行真实的 ArduPilot 代码，搭配模拟机体。请先规划任务，并在此处飞行测试。",
+  "badgeHelp": "模拟飞行器（ArduPilot 或 PX4 SITL）正在运行。点击打开模拟器。",
+  "intro": "在本计算机上以模拟机体运行真实的 ArduPilot 或 PX4 代码。请先规划任务，并在此处飞行测试。",
   "home": "Home 点",
   "homeHint": "拖动地图上的橙色图钉，或在地图上右键 › 在此模拟",
   "homeFrom": {
@@ -74,7 +74,7 @@
   "autolandOff": "计划包含降落程序，而模拟器上的 RTL_AUTOLAND 为 0：在其设为 1、2 或 3 之前，ArduPlane 无法解锁（请在参数中设置，或在连接模拟器时使用 规划 › 降落）",
   "autolandFailed": "计划包含降落程序，但无法设置 RTL_AUTOLAND（{{error}}）：在其设为 1、2 或 3 之前，ArduPlane 无法解锁",
   "readyToFly": "{{name}} 已就绪：已获得 GPS 位置和计划。开始任务。",
-  "flyPlanHint": "在此计划的 Home 点启动 ArduPilot 模拟器，并将计划上传至其中",
+  "flyPlanHint": "在此计划的 Home 点启动模拟器（使用模拟器中选择的飞控），并将计划上传至其中",
   "planNote_other": "飞行器就绪后将上传计划（{{count}} 项）。",
   "planUploaded_other": "计划已上传至模拟器（{{count}} 项）",
   "models": {
@@ -109,6 +109,24 @@
     "sailboat": "帆船",
     "balancebot": "平衡车",
     "vectored": "BlueROV2（矢量推进）",
-    "vectored_6dof": "矢量 6DOF"
+    "vectored_6dof": "矢量 6DOF",
+    "px4-quadx": "四旋翼 X",
+    "px4-hex": "六旋翼 X",
+    "px4-airplane": "固定翼",
+    "px4-vtol": "标准 VTOL",
+    "px4-rover": "Rover（Ackermann）"
+  },
+  "autopilot": "飞控",
+  "stageUnpack": "正在解压模拟器",
+  "stageWsl": "正在检查 WSL",
+  "px4": {
+    "noClass": "PX4 模拟器没有这类飞行器",
+    "heading": "PX4 模拟器启动时始终朝北",
+    "extra": "PX4 参数",
+    "extraHint": "NAME=VALUE 形式的参数对，每次启动时设置，例如 MPC_XY_VEL_MAX=8",
+    "binaryHint": "您自行构建的 PX4：在 PX4-Autopilot 中运行 make px4_sitl_default，然后选择 build/px4_sitl_default/bin/px4。",
+    "downloadNote": "首次下载内置模拟器的 PX4 {{version}}（约 3 MB），之后可离线使用。",
+    "wslNote": "在 Windows 上，PX4 运行于 WSL（适用于 Linux 的 Windows 子系统）中。如果尚未安装，请以管理员身份在 PowerShell 中运行一次 wsl --install，然后重启 Windows。",
+    "landingRelaxed": "PX4 会拒绝没有降落的固定翼任务：模拟器上已关闭此规则（MIS_TKO_LAND_REQ = 0）。真实飞机的计划需要包含降落。"
   }
 }

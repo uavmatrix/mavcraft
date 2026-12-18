@@ -2,12 +2,12 @@
   "vehicleName": "סימולציה {{n}}",
   "planFailed": "לא ניתן להעלות את התוכנית לסימולטור",
   "button": "סימולטור",
-  "buttonHelp": "הפעלת ArduPilot SITL: הטייס האוטומטי האמיתי מטיס רכב מדומה על המחשב הזה",
+  "buttonHelp": "הפעלת סימולטור: טייס האוטומטי האמיתי של ArduPilot או PX4 מטיס רכב מדומה על המחשב הזה",
   "badge_one": "SIM",
   "badge_two": "SIM · {{count}}",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "רכבים מדומים (ArduPilot SITL) פועלים. לחצו כדי לפתוח את הסימולטור.",
-  "intro": "מריץ את קוד ArduPilot האמיתי על המחשב הזה עם מבנה טיסה מדומה. תכננו משימה וטוסו אותה כאן קודם.",
+  "badgeHelp": "רכבים מדומים (ArduPilot או PX4 SITL) פועלים. לחצו כדי לפתוח את הסימולטור.",
+  "intro": "מריץ את קוד ArduPilot או PX4 האמיתי על המחשב הזה עם מבנה טיסה מדומה. תכננו משימה וטיסו אותה כאן תחילה.",
   "home": "בית",
   "homeHint": "גררו את הנעץ הכתום במפה, או לחצו ימנית על המפה › סימולציה כאן",
   "homeFrom": {
@@ -80,7 +80,7 @@
   "autolandOff": "לתוכנית יש רצף נחיתה ו-RTL_AUTOLAND שווה 0 בסימולטור: ArduPlane לא יתחמש עד שיהיה 1, 2 או 3 (פרמטרים, או תכנון › נחיתה עם הסימולטור מחובר)",
   "autolandFailed": "לתוכנית יש רצף נחיתה, אבל לא ניתן להגדיר את RTL_AUTOLAND ({{error}}): ArduPlane לא יתחמש עד שיהיה 1, 2 או 3",
   "readyToFly": "{{name}} מוכן: יש לו מיקום GPS והתוכנית. התחילו את המשימה.",
-  "flyPlanHint": "הפעלת סימולטור ArduPilot בבית של התוכנית הזו והעלאת התוכנית אליו",
+  "flyPlanHint": "הפעלת סימולטור (טייס האוטומטי שנבחר בסימולטור) בנקודת הבית של התוכנית הזו והעלאת התוכנית אליו",
   "planNote_one": "התוכנית (פריט {{count}}) תועלה אחרי שהרכב יהיה מוכן.",
   "planNote_two": "התוכנית ({{count}} פריטים) תועלה אחרי שהרכב יהיה מוכן.",
   "planNote_other": "התוכנית ({{count}} פריטים) תועלה אחרי שהרכב יהיה מוכן.",
@@ -119,6 +119,24 @@
     "sailboat": "סירת מפרש",
     "balancebot": "בוט איזון",
     "vectored": "BlueROV2 (וקטורי)",
-    "vectored_6dof": "וקטורי 6DOF"
+    "vectored_6dof": "וקטורי 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "מטוס",
+    "px4-vtol": "VTOL רגיל",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "טייס אוטומטי",
+  "stageUnpack": "מחלץ את הסימולטור",
+  "stageWsl": "בודק את WSL",
+  "px4": {
+    "noClass": "לסימולטור של PX4 אין רכב מסוג זה",
+    "heading": "הסימולטור של PX4 תמיד מתחיל כשהוא פונה צפונה",
+    "extra": "פרמטרים של PX4",
+    "extraHint": "זוגות NAME=VALUE, שמוגדרים בכל הפעלה, למשל MPC_XY_VEL_MAX=8",
+    "binaryHint": "PX4 שבניתם בעצמכם: הריצו make px4_sitl_default ב-PX4-Autopilot ובחרו build/px4_sitl_default/bin/px4.",
+    "downloadNote": "מוריד פעם אחת את PX4 {{version}} עם הסימולטור המובנה שלו (כ-3 MB), ואז פועל ללא אינטרנט.",
+    "wslNote": "ב-Windows, PX4 פועל ב-WSL (Windows Subsystem for Linux). אם הוא עדיין לא מותקן, הריצו פעם אחת wsl --install ב-PowerShell כמנהל והפעילו מחדש את Windows.",
+    "landingRelaxed": "PX4 דוחה משימה של מטוס ללא נחיתה: בסימולטור הכלל הזה כבוי כעת (MIS_TKO_LAND_REQ = 0). מטוס אמיתי צריך נחיתה בתוכנית."
   }
 }

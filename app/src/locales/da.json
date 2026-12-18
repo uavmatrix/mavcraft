@@ -2992,7 +2992,8 @@
     "fw_dfu": "DFU-skrivningen stoppede ({{detail}}). Sæt controlleren i DFU-tilstand igen (hold BOOT nede, mens du sætter stikket i), og tryk på Installer. Chipens DFU-bootloader kan ikke ødelægges.",
     "bad_param_value": "Værdien blev ikke accepteret",
     "param_not_stored": "Fartøjet beholdt ikke den nye værdi",
-    "vehicle_moved": "Joysticken flyttede til et andet fartøj. Skub igen for det"
+    "vehicle_moved": "Joysticken flyttede til et andet fartøj. Skub igen for det",
+    "sitl_wsl": "PX4 kræver WSL på Windows. Kør wsl --install i PowerShell som administrator én gang, genstart Windows, og prøv igen"
   },
   "field": {
     "airspeed": "Lufthastighed",

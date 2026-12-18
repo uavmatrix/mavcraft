@@ -2,10 +2,10 @@
   "vehicleName": "シム {{n}}",
   "planFailed": "プランをシミュレーターにアップロードできませんでした",
   "button": "シミュレーター",
-  "buttonHelp": "ArduPilot SITLを起動：このコンピューター上で、本物のオートパイロットがシミュレートされた機体を飛ばします",
+  "buttonHelp": "シミュレーターを起動: このコンピューター上でシミュレートされた機体を飛ばす、本物のArduPilotまたはPX4オートパイロット",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "シミュレートされた機体（ArduPilot SITL）が動作中です。クリックしてシミュレーターを開きます。",
-  "intro": "このコンピューター上で、シミュレートされた機体構成のまま本物のArduPilotコードを実行します。まずここでミッションを計画して飛行してください。",
+  "badgeHelp": "シミュレートされた機体（ArduPilotまたはPX4 SITL）が動作中です。クリックしてシミュレーターを開きます。",
+  "intro": "シミュレートされた機体構成で、このコンピューター上で本物のArduPilotまたはPX4のコードを実行します。まずここでミッションを計画して飛ばしてください。",
   "home": "ホーム",
   "homeHint": "地図上のオレンジ色のピンをドラッグするか、地図を右クリック › ここでシミュレート",
   "homeFrom": {
@@ -74,7 +74,7 @@
   "autolandOff": "プランに着陸シーケンスがありますが、シミュレーターのRTL_AUTOLANDが0です。ArduPlaneは1、2、3のいずれかになるまでアームできません（パラメータ、またはシミュレーター接続時にプラン › 着陸）",
   "autolandFailed": "プランに着陸シーケンスがありますが、RTL_AUTOLANDを設定できませんでした（{{error}}）。ArduPlaneは1、2、3のいずれかになるまでアームできません",
   "readyToFly": "{{name}}の準備ができました：GPS位置とプランがあります。ミッションを開始してください。",
-  "flyPlanHint": "このプランのホームでArduPilotシミュレーターを起動し、プランをアップロードします",
+  "flyPlanHint": "このプランのホームでシミュレーター（シミュレーターで選んだオートパイロット）を起動し、プランをアップロードします",
   "planNote_other": "機体の準備ができると、プラン（{{count}}項目）が一度アップロードされます。",
   "planUploaded_other": "プランをシミュレーターにアップロードしました（{{count}}項目）",
   "models": {
@@ -109,6 +109,24 @@
     "sailboat": "ヨット",
     "balancebot": "バランスボット",
     "vectored": "BlueROV2（ベクタード）",
-    "vectored_6dof": "ベクタード6DOF"
+    "vectored_6dof": "ベクタード6DOF",
+    "px4-quadx": "クアッド X",
+    "px4-hex": "ヘキサ X",
+    "px4-airplane": "飛行機",
+    "px4-vtol": "標準VTOL",
+    "px4-rover": "ローバー（Ackermann）"
+  },
+  "autopilot": "オートパイロット",
+  "stageUnpack": "シミュレーターを展開中",
+  "stageWsl": "WSLを確認中",
+  "px4": {
+    "noClass": "PX4のシミュレーターには、この種類の機体はありません",
+    "heading": "PX4のシミュレーターは常に北を向いて起動します",
+    "extra": "PX4パラメーター",
+    "extraHint": "NAME=VALUE の組。起動のたびに設定されます。例: MPC_XY_VEL_MAX=8",
+    "binaryHint": "自分でビルドしたPX4: PX4-Autopilotで make px4_sitl_default を実行し、build/px4_sitl_default/bin/px4 を選択してください。",
+    "downloadNote": "内蔵シミュレーター付きのPX4 {{version}} を初回のみダウンロードします（約3 MB）。その後はオフラインで動作します。",
+    "wslNote": "WindowsではPX4はWSL（Windows Subsystem for Linux）で動作します。未インストールの場合は、管理者としてPowerShellで wsl --install を一度実行し、Windowsを再起動してください。",
+    "landingRelaxed": "PX4 は着陸のない固定翼機のミッションを拒否します。シミュレーターではこのルールをオフにしました（MIS_TKO_LAND_REQ = 0）。実機ではプランに着陸が必要です。"
   }
 }

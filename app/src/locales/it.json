@@ -3028,7 +3028,8 @@
     "fw_dfu": "Scrittura DFU interrotta ({{detail}}). Rimetti la scheda in modalità DFU (tieni premuto BOOT mentre la colleghi) e premi Installa. Il bootloader DFU del chip non può essere danneggiato.",
     "bad_param_value": "Valore non accettato",
     "param_not_stored": "Il veicolo non ha mantenuto il nuovo valore",
-    "vehicle_moved": "Il joystick è passato a un altro veicolo. Scorri di nuovo per quello"
+    "vehicle_moved": "Il joystick è passato a un altro veicolo. Scorri di nuovo per quello",
+    "sitl_wsl": "PX4 richiede WSL su Windows. Esegui una volta wsl --install in PowerShell come amministratore, riavvia Windows e riprova"
   },
   "field": {
     "airspeed": "Velocità aria",

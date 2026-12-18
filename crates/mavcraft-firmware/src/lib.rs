@@ -8,6 +8,7 @@
 //! - [`flash_image`] reads raw `.hex`/`.bin` images for DFU.
 //! - [`manifest`] lists official firmware: the ArduPilot manifest and PX4's
 //!   GitHub releases.
+//! - [`sitl`] and [`px4_sitl`] start ArduPilot and PX4 simulators.
 //!
 //! Nothing here touches the UI thread; every call blocks and is meant for a
 //! worker thread.
@@ -17,6 +18,7 @@ pub mod dfu;
 pub mod flash_image;
 pub mod image;
 pub mod manifest;
+pub mod px4_sitl;
 pub mod sitl;
 
 pub use bootloader::{find_bootloader, BoardInfo, Stage};
@@ -59,6 +61,9 @@ pub enum Error {
     Unsupported(String),
     #[error("simulator: {0}")]
     Sitl(String),
+    /// Windows: WSL is missing or can't run the PX4 simulator.
+    #[error("WSL: {0}")]
+    Wsl(String),
 }
 
 impl From<std::io::Error> for Error {

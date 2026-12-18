@@ -2,11 +2,11 @@
   "vehicleName": "Sim {{n}}",
   "planFailed": "Hindi maipadala ang plano sa simulator",
   "button": "Simulator",
-  "buttonHelp": "Simulan ang ArduPilot SITL: ang totoong autopilot na nagpapalipad ng simulated na sasakyan sa computer na ito",
+  "buttonHelp": "Magsimula ng simulator: ang totoong ArduPilot o PX4 autopilot na nagpapalipad ng simulated na sasakyan sa computer na ito",
   "badge_one": "SIM",
   "badge_other": "SIM · {{count}}",
-  "badgeHelp": "Tumatakbo ang mga simulated na sasakyan (ArduPilot SITL). I-click para buksan ang Simulator.",
-  "intro": "Pinapatakbo ang totoong ArduPilot code sa computer na ito gamit ang simulated na airframe. Gumawa muna ng mission at ilipad ito dito.",
+  "badgeHelp": "Tumatakbo ang mga simulated na sasakyan (ArduPilot o PX4 SITL). I-click para buksan ang Simulator.",
+  "intro": "Pinapatakbo ang totoong ArduPilot o PX4 code sa computer na ito gamit ang simulated na airframe. Gumawa muna ng misyon at lipadin ito dito.",
   "home": "Home",
   "homeHint": "I-drag ang orange na pin sa mapa, o i-right-click ang mapa › Simulate here",
   "homeFrom": {
@@ -77,7 +77,7 @@
   "autolandOff": "May landing sequence ang plano at 0 ang RTL_AUTOLAND sa simulator: hindi mag-a-arm ang ArduPlane hangga't hindi ito 1, 2, o 3 (Params, o Plan › Landing habang nakakonekta ang simulator)",
   "autolandFailed": "May landing sequence ang plano, pero hindi maitakda ang RTL_AUTOLAND ({{error}}): hindi mag-a-arm ang ArduPlane hangga't hindi ito 1, 2, o 3",
   "readyToFly": "Handa na ang {{name}}: may GPS position ito at ang plano. Simulan ang mission.",
-  "flyPlanHint": "Simulan ang ArduPilot simulator sa home ng planong ito at i-upload dito ang plano",
+  "flyPlanHint": "Simulan ang simulator (ang autopilot na pinili sa Simulator) sa home ng planong ito at i-upload dito ang plano",
   "planNote_one": "Ia-upload ang plano ({{count}} item) kapag handa na ang sasakyan.",
   "planNote_other": "Ia-upload ang plano ({{count}} na item) kapag handa na ang sasakyan.",
   "planUploaded_one": "Na-upload ang plano sa simulator ({{count}} item)",
@@ -114,6 +114,24 @@
     "sailboat": "Bangkang de-layag",
     "balancebot": "Balance bot",
     "vectored": "BlueROV2 (vectored)",
-    "vectored_6dof": "Vectored 6DOF"
+    "vectored_6dof": "Vectored 6DOF",
+    "px4-quadx": "Quad X",
+    "px4-hex": "Hexa X",
+    "px4-airplane": "Plane",
+    "px4-vtol": "Standard VTOL",
+    "px4-rover": "Rover (Ackermann)"
+  },
+  "autopilot": "Autopilot",
+  "stageUnpack": "Ina-unpack ang simulator",
+  "stageWsl": "Sinusuri ang WSL",
+  "px4": {
+    "noClass": "Walang sasakyan ng ganitong uri ang simulator ng PX4",
+    "heading": "Palaging nakaharap sa hilaga ang simulator ng PX4 sa pagsisimula",
+    "extra": "Mga parameter ng PX4",
+    "extraHint": "Mga pares na NAME=VALUE, itinatakda sa bawat pagsisimula, halimbawa MPC_XY_VEL_MAX=8",
+    "binaryHint": "PX4 na ikaw mismo ang nag-build: patakbuhin ang make px4_sitl_default sa PX4-Autopilot at piliin ang build/px4_sitl_default/bin/px4.",
+    "downloadNote": "Dina-download ang PX4 {{version}} kasama ang built-in nitong simulator nang isang beses (mga 3 MB), at pagkatapos ay gumagana na offline.",
+    "wslNote": "Sa Windows, tumatakbo ang PX4 sa WSL (Windows Subsystem for Linux). Kung hindi pa ito naka-install, patakbuhin nang isang beses ang wsl --install sa PowerShell bilang administrator at i-restart ang Windows.",
+    "landingRelaxed": "Tinatanggihan ng PX4 ang mission ng eroplano na walang landing: naka-off na ang patakarang iyon sa simulator (MIS_TKO_LAND_REQ = 0). Kailangan ng tunay na eroplano ng landing sa plano."
   }
 }

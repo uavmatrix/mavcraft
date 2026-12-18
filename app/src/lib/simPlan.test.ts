@@ -71,3 +71,25 @@ describe("Fly in simulator says which aircraft gets the takeoff", () => {
     expect(text).toContain(`${alt} m`);
   });
 });
+
+describe("Fly in simulator on PX4", () => {
+  it("leaves a multicopter plan alone: PX4 takes off into it by itself", () => {
+    useApp.setState({ mission: [], toast: vi.fn() });
+    expect(prepareSimPlan(plan, "multirotor", "px4")).toBe(plan);
+  });
+
+  it("gives a plane and a VTOL their takeoff", () => {
+    useApp.setState({ mission: [], toast: vi.fn() });
+    const out = prepareSimPlan(plan, "plane", "px4");
+    expect(out[1].command).toBe(22);
+    // Towards the first waypoint, not 0°, 0°.
+    expect([out[1].x, out[1].y]).toEqual([plan[1].x, plan[1].y]);
+    expect(prepareSimPlan(plan, "vtol", "px4")[1].command).toBe(84);
+  });
+
+  it("keeps a plan that has a takeoff", () => {
+    useApp.setState({ mission: [], toast: vi.fn() });
+    const withOne = [plan[0], item(1, 22), ...plan.slice(1).map((it, i) => ({ ...it, seq: i + 2 }))];
+    expect(prepareSimPlan(withOne, "plane", "px4")).toBe(withOne);
+  });
+});

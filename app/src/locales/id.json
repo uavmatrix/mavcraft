@@ -2976,7 +2976,8 @@
     "fw_dfu": "Penulisan DFU berhenti ({{detail}}). Masukkan board ke mode DFU lagi (tahan BOOT sambil mencolokkan) dan tekan Pasang. Bootloader DFU chip tidak dapat rusak.",
     "bad_param_value": "Nilai tidak diterima",
     "param_not_stored": "Kendaraan tidak menyimpan nilai baru",
-    "vehicle_moved": "Joystick pindah ke wahana lain. Geser lagi untuk wahana itu"
+    "vehicle_moved": "Joystick pindah ke wahana lain. Geser lagi untuk wahana itu",
+    "sitl_wsl": "PX4 membutuhkan WSL di Windows. Jalankan wsl --install di PowerShell sebagai administrator sekali, mulai ulang Windows, lalu coba lagi"
   },
   "field": {
     "airspeed": "Kecepatan udara",

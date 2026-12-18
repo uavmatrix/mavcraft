@@ -17,6 +17,9 @@ serialport = { version = "4", default-features = false }
 base64 = "0.23"
 flate2 = "1"
 ureq = "3"
+# PX4 simulator archives (.tar.gz with links) and their checksums.
+tar = "0.4"
+sha2 = "0.10"
 
 # Simulators stop with the app, even when it is killed: a kill-on-close job
 # object on Windows, the parent-death signal on Linux.

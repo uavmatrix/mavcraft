@@ -2976,7 +2976,8 @@
     "fw_dfu": "DFU 쓰기가 중단되었습니다 ({{detail}}). 보드를 다시 DFU 모드로 전환하고(연결하면서 BOOT 누르기) 설치를 누르세요. 칩의 DFU 부트로더는 손상되지 않습니다.",
     "bad_param_value": "값이 허용되지 않음",
     "param_not_stored": "기체가 새 값을 유지하지 않았습니다",
-    "vehicle_moved": "조이스틱이 다른 기체로 이동했습니다. 그 기체를 위해 다시 밀어 주세요"
+    "vehicle_moved": "조이스틱이 다른 기체로 이동했습니다. 그 기체를 위해 다시 밀어 주세요",
+    "sitl_wsl": "Windows에서 PX4에는 WSL이 필요합니다. 관리자 권한으로 PowerShell에서 wsl --install을 한 번 실행하고 Windows를 다시 시작한 뒤 다시 시도하세요"
   },
   "field": {
     "airspeed": "대기속도",

@@ -2993,7 +2993,8 @@
     "fw_dfu": "DFU-kirjoitus pysähtyi ({{detail}}). Aseta kortti DFU-tilaan uudelleen (pidä BOOT pohjassa kytkiessäsi virran) ja paina Asenna. Sirun DFU-käynnistysohjelmaa ei voi vahingoittaa.",
     "bad_param_value": "Arvoa ei hyväksytty",
     "param_not_stored": "Ajoneuvo ei säilyttänyt uutta arvoa",
-    "vehicle_moved": "Ohjain siirtyi toiseen kulkuneuvoon. Liu'uta uudelleen sille"
+    "vehicle_moved": "Ohjain siirtyi toiseen kulkuneuvoon. Liu'uta uudelleen sille",
+    "sitl_wsl": "PX4 tarvitsee WSL:n Windowsissa. Aja PowerShellissä järjestelmänvalvojana kerran wsl --install, käynnistä Windows uudelleen ja yritä uudelleen"
   },
   "field": {
     "airspeed": "Ilmanopeus",

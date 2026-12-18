@@ -3028,7 +3028,8 @@
     "fw_dfu": "Écriture DFU interrompue ({{detail}}). Remettez la carte en mode DFU (maintenez BOOT pendant le branchement) et appuyez sur Installer. Le bootloader DFU de la puce ne peut pas être endommagé.",
     "bad_param_value": "Valeur non acceptée",
     "param_not_stored": "Le véhicule n'a pas conservé la nouvelle valeur",
-    "vehicle_moved": "Le joystick est passé à un autre véhicule. Glissez à nouveau pour celui-ci"
+    "vehicle_moved": "Le joystick est passé à un autre véhicule. Glissez à nouveau pour celui-ci",
+    "sitl_wsl": "PX4 nécessite WSL sous Windows. Exécutez une fois wsl --install dans PowerShell en tant qu'administrateur, redémarrez Windows puis réessayez"
   },
   "field": {
     "airspeed": "Vitesse air",

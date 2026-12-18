@@ -1,12 +1,14 @@
-//! Simulator: ArduPilot SITL started from the app (Mission Planner's
+//! Simulator: ArduPilot or PX4 SITL started from the app (Mission Planner's
 //! Simulation tab). The firmware crate downloads and starts the instances;
-//! the UI connects to them like to any TCP link.
+//! the UI connects to them like to any TCP link (PX4 through a bridge).
 
 use std::path::PathBuf;
 use std::sync::Mutex;
 
 use mavcraft_firmware::manifest::Channel;
-use mavcraft_firmware::sitl::{self, Host, LaunchOptions, SimFrame, SimProgram, SitlProcess};
+use mavcraft_firmware::sitl::{
+    self, Host, LaunchOptions, Program, SimFrame, SimProgram, SitlProcess,
+};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -27,7 +29,7 @@ struct Running {
     version: Option<String>,
     channel: Option<Channel>,
     /// How it was started, so Restart brings back the same vehicle.
-    binary: PathBuf,
+    program: Program,
     opts: LaunchOptions,
 }
 
@@ -40,6 +42,8 @@ pub struct SitlInfo {
     programs: &'static [SimProgram],
     frames: &'static [SimFrame],
     max_instances: u8,
+    /// The PX4 release the PX4 frames run.
+    px4_version: &'static str,
 }
 
 #[tauri::command]
@@ -50,6 +54,7 @@ pub fn sitl_info() -> SitlInfo {
         programs: host.programs(),
         frames: sitl::FRAMES,
         max_instances: MAX_INSTANCES,
+        px4_version: mavcraft_firmware::px4_sitl::VERSION,
     }
 }
 
@@ -61,6 +66,8 @@ pub struct SitlInstance {
     sysid: u8,
     url: String,
     model: String,
+    /// "ardupilot" or "px4".
+    autopilot: &'static str,
     version: Option<String>,
     channel: Option<Channel>,
     alive: bool,
@@ -75,6 +82,10 @@ fn list(state: &SitlState) -> Vec<SitlInstance> {
             sysid: r.proc.sysid,
             url: r.proc.url(),
             model: r.proc.model.clone(),
+            autopilot: match r.program {
+                Program::ArduPilot(_) => "ardupilot",
+                Program::Px4(_) | Program::Px4Wsl(_) => "px4",
+            },
             version: r.version.clone(),
             channel: r.channel,
             alive: r.proc.alive(),
@@ -183,25 +194,27 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
         );
     };
     let (cache, data) = dirs(app);
-    let (binary, version, channel) = match req.binary.filter(|b| !b.trim().is_empty()) {
-        Some(b) => {
-            let p = PathBuf::from(b.trim());
-            if !p.is_file() {
-                return Err(io_err(format!("{} not found", p.display())));
-            }
-            (p, None, None)
-        }
-        None => {
-            let program = sitl::frame(&opts.model)
-                .map(|f| f.program)
-                .ok_or_else(|| io_err(format!("unknown frame {}", opts.model)))?;
-            let b = sitl::ensure_binary(&cache, program, req.channel, &|stage, n, t| {
-                emit(stage, n, t, 0)
-            })
-            .map_err(fw_err)?;
-            (b.path, b.version, Some(req.channel))
-        }
-    };
+    let own = req
+        .binary
+        .as_deref()
+        .map(str::trim)
+        .filter(|b| !b.is_empty())
+        .map(PathBuf::from);
+    let px4 = sitl::frame(&opts.model).is_some_and(|f| f.program == SimProgram::Px4);
+    if px4 && own.is_some() && cfg!(windows) {
+        return Err(io_err(
+            "on Windows PX4 runs in WSL from the download; your own build can't be used",
+        ));
+    }
+    let (program, version) = sitl::ensure_program(
+        &cache,
+        &opts.model,
+        req.channel,
+        own.as_deref(),
+        &|stage, n, t| emit(stage, n, t, 0),
+    )
+    .map_err(fw_err)?;
+    let channel = (own.is_none() && !px4).then_some(req.channel);
     // Free instance numbers: each one has its own ports and system id.
     let (used, mut avoid): (Vec<u8>, Vec<u8>) = {
         let mut run = state.running.lock().unwrap();
@@ -238,12 +251,12 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
         let work = data.join(folder);
         // Spaced by instance number, so a second batch doesn't land on the first.
         let proc =
-            sitl::launch(&binary, &opts, instance, instance, sysid, &work).map_err(fw_err)?;
+            sitl::start(&program, &opts, instance, instance, sysid, &work).map_err(fw_err)?;
         out.push(Running {
             proc,
             version: version.clone(),
             channel,
-            binary: binary.clone(),
+            program: program.clone(),
             opts: opts.clone(),
         });
     }
@@ -267,7 +280,7 @@ pub async fn sitl_restart(state: State<'_, SitlState>, instance: u8) -> CmdResul
         mut proc,
         version,
         channel,
-        binary,
+        program,
         mut opts,
     } = old;
     let (sysid, work) = (proc.sysid, proc.dir.clone());
@@ -275,11 +288,11 @@ pub async fn sitl_restart(state: State<'_, SitlState>, instance: u8) -> CmdResul
     drop(proc);
     opts.wipe = false;
     let r = tauri::async_runtime::spawn_blocking(move || {
-        sitl::launch(&binary, &opts, instance, instance, sysid, &work).map(|proc| Running {
+        sitl::start(&program, &opts, instance, instance, sysid, &work).map(|proc| Running {
             proc,
             version,
             channel,
-            binary,
+            program,
             opts,
         })
     })
@@ -309,6 +322,7 @@ fn fw_err(e: mavcraft_firmware::Error) -> crate::CmdError {
     let code = match &e {
         mavcraft_firmware::Error::Unsupported(_) => "sitl_unsupported",
         mavcraft_firmware::Error::Download(_) => "sitl_download",
+        mavcraft_firmware::Error::Wsl(_) => "sitl_wsl",
         _ => "sitl",
     };
     crate::CmdError {

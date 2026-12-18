@@ -2976,7 +2976,8 @@
     "fw_dfu": "Penulisan DFU terhenti ({{detail}}). Letakkan papan dalam mod DFU semula (tahan BOOT semasa memasang) dan tekan Pasang. Bootloader DFU cip tidak boleh rosak.",
     "bad_param_value": "Nilai tidak diterima",
     "param_not_stored": "Kenderaan tidak mengekalkan nilai baharu",
-    "vehicle_moved": "Joystick beralih ke kenderaan lain. Leret semula untuk kenderaan itu"
+    "vehicle_moved": "Joystick beralih ke kenderaan lain. Leret semula untuk kenderaan itu",
+    "sitl_wsl": "PX4 memerlukan WSL pada Windows. Jalankan wsl --install dalam PowerShell sebagai pentadbir sekali, mulakan semula Windows dan cuba lagi"
   },
   "field": {
     "airspeed": "Kelajuan udara",
