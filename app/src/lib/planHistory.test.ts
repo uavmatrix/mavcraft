@@ -1,0 +1,190 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MissionItem } from "./core";
+import { useApp } from "./store";
+import { useGeo } from "./geofence";
+import { useSurvey } from "./surveyState";
+import { AUTOSAVE_KEY, History, MERGE_MS, discardSaved, parseSaved, planToKeep, redoPlan, resetPlanHistoryForTests, restoreSaved, snapNow, startPlanHistory, undoPlan, usePlanHistory, usePlanRecovery } from "./planHistory";
+import { historyKey } from "../components/plan/PlanHistory";
+
+const mem = new Map<string, string>();
+vi.stubGlobal("localStorage", {
+  getItem: (k: string) => mem.get(k) ?? null,
+  setItem: (k: string, v: string) => void mem.set(k, v),
+  removeItem: (k: string) => void mem.delete(k),
+  clear: () => mem.clear(),
+});
+
+const wp = (seq: number, x = 60 + seq / 1000): MissionItem => ({ seq, frame: 3, command: 16, current: false, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x, y: 10, z: 30 });
+
+function reset() {
+  resetPlanHistoryForTests();
+  localStorage.clear();
+  useApp.getState().set({ mission: [], missionDirty: false, selectedWp: null, view: "fly" });
+  useGeo.getState().set({ zones: [], ret: null, rally: [], fenceDirty: false, rallyDirty: false, sel: null, layer: "mission" });
+  useSurvey.getState().set({ shape: null, block: null });
+}
+
+describe("History", () => {
+  it("undoes and redoes, and a new edit drops the redo steps", () => {
+    const base = snapNow();
+    const h = new History(base);
+    const a = { ...base, mission: [wp(0)] };
+    const b = { ...base, mission: [wp(0), wp(1)] };
+    h.record(a, 1000);
+    h.record(b, 5000);
+    expect(h.undo()).toBe(a);
+    expect(h.undo()).toBe(base);
+    expect(h.undo()).toBeNull();
+    expect(h.redo()).toBe(a);
+    h.record({ ...base, rally: [{ lat: 1, lon: 2, alt: 3 }] }, 9000);
+    expect(h.redo()).toBeNull();
+  });
+
+  it("merges a drag of one point into one step", () => {
+    const base = { ...snapNow(), mission: [wp(0), wp(1)] };
+    const h = new History(base);
+    for (let i = 0; i < 10; i++) h.record({ ...base, mission: [wp(0), wp(1, 61 + i)] }, 1000 + i * (MERGE_MS / 3));
+    expect(h.past.length).toBe(1);
+    expect(h.undo()).toBe(base);
+  });
+
+  it("keeps quick but different edits apart (clicking waypoints in fast)", () => {
+    const base = snapNow();
+    const h = new History(base);
+    h.record({ ...base, mission: [wp(0), wp(1)] }, 1000);
+    h.record({ ...base, mission: [wp(0), wp(1), wp(2)] }, 1100);
+    h.record({ ...base, mission: [wp(0), wp(1), wp(2, 70)] }, 1200);
+    h.record({ ...base, mission: [wp(0), wp(1, 70), wp(2, 70)] }, 1300);
+    expect(h.past.length).toBe(4);
+  });
+
+  it("ignores a state that is the same", () => {
+    const base = snapNow();
+    const h = new History(base);
+    expect(h.record({ ...base, surveyPrefs: { ...base.surveyPrefs } }, 1000)).toBe(false);
+    expect(h.past.length).toBe(0);
+  });
+});
+
+describe("plan history in the stores", () => {
+  beforeEach(() => {
+    reset();
+    vi.useFakeTimers();
+    startPlanHistory();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("undoes mission, fence and rally edits in order", async () => {
+    useApp.getState().set({ mission: [wp(0), wp(1)], missionDirty: true });
+    await Promise.resolve();
+    useGeo.getState().set({ zones: [{ kind: "circle", inclusion: true, points: [{ lat: 1, lon: 2 }], radius: 50 }], fenceDirty: true });
+    await Promise.resolve();
+    useGeo.getState().set({ rally: [{ lat: 1, lon: 2, alt: 30 }], rallyDirty: true });
+    await Promise.resolve();
+    expect(usePlanHistory.getState().canUndo).toBe(true);
+
+    expect(undoPlan()).toBe(true);
+    expect(useGeo.getState().rally).toEqual([]);
+    expect(useGeo.getState().zones.length).toBe(1);
+    expect(undoPlan()).toBe(true);
+    expect(useGeo.getState().zones).toEqual([]);
+    expect(useApp.getState().mission.length).toBe(2);
+    expect(undoPlan()).toBe(true);
+    expect(useApp.getState().mission).toEqual([]);
+    expect(usePlanHistory.getState().canUndo).toBe(false);
+
+    expect(redoPlan()).toBe(true);
+    expect(useApp.getState().mission.length).toBe(2);
+    expect(useApp.getState().missionDirty).toBe(true);
+    expect(usePlanHistory.getState().canRedo).toBe(true);
+  });
+
+  it("a survey insert (rows + its block) is one step", async () => {
+    useApp.getState().set({ mission: [wp(0)], missionDirty: true });
+    await Promise.resolve();
+    vi.advanceTimersByTime(MERGE_MS + 10);
+    useApp.getState().set({ mission: [wp(0), wp(1), wp(2)], missionDirty: true });
+    useSurvey.getState().set({ block: { start: 1, rows: "[]" } });
+    await Promise.resolve();
+    undoPlan();
+    expect(useApp.getState().mission.length).toBe(1);
+    expect(useSurvey.getState().block).toBeNull();
+  });
+
+  it("undoes a survey shape edit", () => {
+    const shape = { kind: "grid", pts: [], center: { lat: 1, lon: 2 } } as never;
+    useSurvey.getState().set({ shape });
+    undoPlan();
+    expect(useSurvey.getState().shape).toBeNull();
+    redoPlan();
+    expect(useSurvey.getState().shape).toBe(shape);
+  });
+
+  it("autosaves unsaved edits and removes them once written", () => {
+    useApp.getState().set({ mission: [wp(0), wp(1)], missionDirty: true });
+    vi.advanceTimersByTime(1100);
+    const saved = parseSaved(localStorage.getItem(AUTOSAVE_KEY));
+    expect(saved?.mission.length).toBe(2);
+    useApp.getState().set({ missionDirty: false });
+    vi.advanceTimersByTime(1100);
+    expect(localStorage.getItem(AUTOSAVE_KEY)).toBeNull();
+  });
+});
+
+describe("recovery", () => {
+  beforeEach(() => {
+    reset();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const lastTime = () =>
+    localStorage.setItem(
+      AUTOSAVE_KEY,
+      JSON.stringify({ v: 1, at: 1, mission: [wp(0), wp(1), wp(2)], zones: [], ret: null, rally: [{ lat: 1, lon: 2, alt: 3 }], missionDirty: true, fenceDirty: false, rallyDirty: true }),
+    );
+
+  it("offers last session's plan, restores it as one undo step", () => {
+    lastTime();
+    startPlanHistory();
+    expect(usePlanRecovery.getState().saved?.mission.length).toBe(3);
+    // Starting up with a clean plan leaves it there.
+    useApp.getState().set({ missionDirty: false });
+    vi.advanceTimersByTime(1100);
+    expect(localStorage.getItem(AUTOSAVE_KEY)).not.toBeNull();
+    restoreSaved();
+    expect(useApp.getState().mission.length).toBe(3);
+    expect(useGeo.getState().rally.length).toBe(1);
+    expect(usePlanRecovery.getState().saved).toBeNull();
+    undoPlan();
+    expect(useApp.getState().mission).toEqual([]);
+  });
+
+  it("discard forgets it", () => {
+    lastTime();
+    startPlanHistory();
+    discardSaved();
+    expect(usePlanRecovery.getState().saved).toBeNull();
+    expect(localStorage.getItem(AUTOSAVE_KEY)).toBeNull();
+  });
+
+  it("keeps nothing for a plan without edits or with only home", () => {
+    useApp.getState().set({ mission: [wp(0)], missionDirty: true });
+    expect(planToKeep(1)).toBeNull();
+    expect(parseSaved("{bad")).toBeNull();
+    expect(parseSaved(JSON.stringify({ v: 1, at: 1, mission: [wp(0)], zones: [], rally: [], missionDirty: true }))).toBeNull();
+  });
+});
+
+describe("historyKey", () => {
+  const k = (key: string, o: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) => historyKey({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...o });
+  it("reads Ctrl/Cmd Z and Y", () => {
+    expect(k("z", { ctrlKey: true })).toBe("undo");
+    expect(k("Z", { metaKey: true, shiftKey: true })).toBe("redo");
+    expect(k("y", { ctrlKey: true })).toBe("redo");
+    expect(k("z")).toBeNull();
+    expect(k("z", { ctrlKey: true, altKey: true })).toBeNull();
+  });
+});

@@ -31,6 +31,9 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: "F", label: "app.keys.popFullscreen", group: "general" },
   { keys: "Esc", label: "app.keys.popLeave", group: "general" },
   { keys: "1–5", label: "app.keys.views", group: "views" },
+  // Plan view only (components/plan/PlanHistory.tsx).
+  { keys: "⌘Z / Ctrl Z", label: "planHistory.keyUndo", group: "views" },
+  { keys: "⌘⇧Z / Ctrl Y", label: "planHistory.keyRedo", group: "views" },
   { keys: "Space", label: "app.keys.replayPlay", group: "replay" },
   { keys: "← →", label: "app.keys.replaySeek", group: "replay" },
   { keys: "[ ]", label: "app.keys.replaySpeed", group: "replay" },

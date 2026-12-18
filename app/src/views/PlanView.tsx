@@ -35,6 +35,8 @@ import { SurveyPanel } from "../components/SurveyPanel";
 import { LandingPanel } from "../components/LandingPanel";
 import { DeliveryPanel } from "../components/DeliveryPanel";
 import { AddMenu } from "../components/plan/AddMenu";
+import { RecoveryCard, UndoRedo } from "../components/plan/PlanHistory";
+import { asOneStep } from "../lib/planHistory";
 import { MenuRow, OverflowRow, type OverflowItem } from "../components/plan/OverflowRow";
 import { blockAt, deliveryBlocks, fitWinchHolds, gapOutsideBlocks, nudgeTarget, pv, winchTiming, withWholeBlocks } from "../lib/delivery";
 import { DeliveryRow } from "../components/DeliveryRow";
@@ -307,17 +309,20 @@ export function PlanView() {
   const apply = (r: Opened) => {
     if (r.kind === "shapes") return usePendingImport.setState({ pending: { name: r.name, features: r.features } });
     const f = r.file;
-    s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
     setSel([]);
     const left: string[] = [];
-    if (f.fence.polygons.length || f.fence.circles.length) {
-      if (planSinks.fence) planSinks.fence.load(f.fence);
-      else left.push(t("planImport.fence"));
-    }
-    if (f.rally.length) {
-      if (planSinks.rally) planSinks.rally.load(f.rally);
-      else left.push(t("planImport.rally"));
-    }
+    // Mission, fence and rally from one file: one undo step.
+    asOneStep(() => {
+      s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
+      if (f.fence.polygons.length || f.fence.circles.length) {
+        if (planSinks.fence) planSinks.fence.load(f.fence);
+        else left.push(t("planImport.fence"));
+      }
+      if (f.rally.length) {
+        if (planSinks.rally) planSinks.rally.load(f.rally);
+        else left.push(t("planImport.rally"));
+      }
+    });
     if (f.skipped) left.push(t("planImport.complex", { count: f.skipped }));
     s.toast(left.length ? "warn" : "ok", left.length ? t("planImport.openedSkipped", { name: r.name, what: left.join(", ") }) : t("planImport.opened", { name: r.name }));
   };
@@ -477,6 +482,7 @@ export function PlanView() {
         <div className="absolute inset-0" dir="ltr">
           <FlyMap editable />
         </div>
+        <RecoveryCard />
         {layer === "mission" && <SurveyPanel sel={sel} />}
         {layer === "mission" && <LandingPanel />}
         {layer === "mission" && <DeliveryPanel />}
@@ -496,6 +502,7 @@ export function PlanView() {
                 {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               </button>
               <LayerSwitch />
+              <UndoRedo />
               {layer !== "mission" ? (
                 <GeoToolbar layer={layer} />
               ) : (
