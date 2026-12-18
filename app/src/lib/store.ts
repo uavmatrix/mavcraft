@@ -620,6 +620,8 @@ export interface Cockpit {
   w: number;
   h: number;
   gadgets: GadgetCfg[];
+  /** Its gadget groups (lib/gadgetGroups.ts), without a board. */
+  groups?: GadgetGroup[];
 }
 
 export interface Toast {

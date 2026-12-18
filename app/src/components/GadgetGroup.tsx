@@ -2,7 +2,7 @@
 // lays out its gadgets in a row, a column or a grid, with an optional title in
 // one of the shared title styles. Gadgets join by drag and drop, from their
 // Group button, or from the group's own + menu.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -271,13 +271,28 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
 function Panel({ anchor, deps, width = 250, onClose, children }: { anchor: React.RefObject<HTMLElement | null>; deps: unknown[]; width?: number; onClose: () => void; children: React.ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
   const pos = useAnchoredPos(anchor, panel, deps);
+  // Closes on a click outside it (not on its own gadget or group) and on Escape wherever focus is.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && !anchor.current?.contains(t)) close.current();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [anchor]);
   return createPortal(
     <div
       ref={panel}
       className="fixed z-2200 panel p-2.5 grid gap-2 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)] max-h-[80vh] overflow-y-auto"
       style={{ width, left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
       onPointerDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       {children}
     </div>,

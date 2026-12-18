@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { addToGroup, createGroup, dropIndex, groupOf, membersOf, pruneGroups, removeFromGroup, removeGroupAndGadgets, ungroup, type GadgetGroup } from "./gadgetGroups";
+import { addToGroup, createGroup, dropIndex, groupOf, leaveGroups, loadGroups, membersOf, pruneGroups, removeFromGroup, removeGroupAndGadgets, ungroup, type GadgetGroup } from "./gadgetGroups";
 import { useApp, type GadgetCfg } from "./store";
 
 const gadget = (id: string, board?: string): GadgetCfg => ({ id, kind: "readout", field: "alt", x: 10, y: 10, w: 100, h: 50, ...(board ? { board } : {}) });
@@ -77,5 +77,44 @@ describe("gadget groups", () => {
     expect(dropIndex("grid", grid, 150, 20)).toBe(1);
     expect(dropIndex("grid", grid, 20, 80)).toBe(2);
     expect(dropIndex("grid", grid, 190, 80)).toBe(4);
+    // Cells of one row with different heights, bottom-aligned: the row is what counts, not each top.
+    const uneven = [
+      { id: "a", r: rect(0, 50, 100, 50) },
+      { id: "b", r: rect(110, 0, 100, 100) },
+      { id: "c", r: rect(0, 110) },
+    ];
+    expect(dropIndex("grid", uneven, 190, 25)).toBe(2);
+    expect(dropIndex("grid", uneven, 20, 25)).toBe(0);
+    expect(dropIndex("grid", uneven, 20, 130)).toBe(2);
+    expect(dropIndex("grid", uneven, 20, 300)).toBe(3);
+  });
+
+  it("removes only the group's gadgets on its own surface", () => {
+    useApp.getState().setSettings({ gadgets: [gadget("a"), gadget("b", "board")], gadgetGroups: [{ id: "g", x: 0, y: 0, items: ["a", "b"] }] });
+    removeGroupAndGadgets("g");
+    expect(useApp.getState().settings.gadgets.map((g) => g.id)).toEqual(["b"]);
+    expect(leaveGroups(["a"], [{ id: "g", x: 0, y: 0, items: ["a", "b"] }])[0].items).toEqual(["b"]);
+  });
+
+  it("loads groups from a cockpit or file with the gadgets' new ids", () => {
+    const ids = new Map([
+      ["a", "A1"],
+      ["b", "B1"],
+    ]);
+    const out = loadGroups(
+      [
+        { id: "old", x: 12, y: -5, items: ["a", "gone", "b", 7], title: "  Power ", titleStyle: "band", layout: "grid", cols: 9, gap: "x", align: "center", seamless: true, frame: "yes" },
+        { nope: true },
+        "bad",
+      ],
+      ids,
+      "board",
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ x: 12, y: 0, items: ["A1", "B1"], title: "Power", titleStyle: "band", layout: "grid", cols: 6, align: "center", seamless: true, board: "board" });
+    expect(out[0].id).not.toBe("old");
+    expect(out[0].gap).toBeUndefined();
+    expect(out[0].frame).toBeUndefined();
+    expect(loadGroups(undefined, ids, undefined)).toEqual([]);
   });
 });

@@ -103,15 +103,56 @@ export function ungroup(id: string, spots: Record<string, { x: number; y: number
   );
 }
 
-/** Remove a group together with its gadgets. */
+/** Remove a group together with its gadgets (only those on the group's own surface). */
 export function removeGroupAndGadgets(id: string) {
   const gr = groupsOf().find((x) => x.id === id);
   if (!gr) return;
   const s = useApp.getState();
+  const gone = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
   save(
     groupsOf().filter((x) => x.id !== id),
-    s.settings.gadgets.filter((g) => !gr.items.includes(g.id)),
+    s.settings.gadgets.filter((g) => !gone.has(g.id)),
   );
+}
+
+const LAYOUTS: GroupLayout[] = ["row", "column", "grid"];
+const ALIGNS: GroupAlign[] = ["start", "center", "end"];
+const TITLE_STYLES = ["tab", "inline", "border", "band"];
+
+/**
+ * Groups as read from a saved cockpit or a file: only known fields of the
+ * right type, ids made fresh, and member ids mapped to the loaded gadgets'
+ * new ids (members that didn't load are dropped). `board` is set on each.
+ */
+export function loadGroups(raw: unknown, ids: Map<string, string>, board: string | undefined): GadgetGroup[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r): GadgetGroup[] => {
+    if (!r || typeof r !== "object" || !Array.isArray((r as GadgetGroup).items)) return [];
+    const g = r as Partial<GadgetGroup>;
+    const items = g.items!.flatMap((i) => (typeof i === "string" && ids.has(i) ? [ids.get(i)!] : []));
+    const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : undefined);
+    const out: GadgetGroup = { id: newId(), x: num(g.x, 0, 1e5) ?? 0, y: num(g.y, 0, 1e5) ?? 0, items, ...(board ? { board } : {}) };
+    if (typeof g.title === "string" && g.title.trim()) out.title = g.title.trim().slice(0, 32);
+    if (TITLE_STYLES.includes(g.titleStyle as string)) out.titleStyle = g.titleStyle;
+    if (typeof g.titleColor === "string") out.titleColor = g.titleColor;
+    if (LAYOUTS.includes(g.layout as GroupLayout)) out.layout = g.layout;
+    if (num(g.cols, 1, 6) !== undefined) out.cols = Math.round(num(g.cols, 1, 6)!);
+    if (num(g.gap, 0, 32) !== undefined) out.gap = num(g.gap, 0, 32);
+    if (ALIGNS.includes(g.align as GroupAlign)) out.align = g.align;
+    for (const k of ["frame", "seamless", "collapsed", "locked"] as const) if (typeof g[k] === "boolean") out[k] = g[k];
+    return [out];
+  });
+}
+
+/** A group as saved in a cockpit: no board. */
+export function stripGroup(g: GadgetGroup): GadgetGroup {
+  const { board: _b, ...rest } = g;
+  return rest;
+}
+
+/** Take gadgets out of every group (a gadget popped out to the board). */
+export function leaveGroups(ids: string[], groups: GadgetGroup[]) {
+  return groups.map((gr) => (gr.items.some((i) => ids.includes(i)) ? { ...gr, items: gr.items.filter((i) => !ids.includes(i)) } : gr));
 }
 
 /** Drop ids of gadgets that no longer exist (after a remove). */
@@ -128,17 +169,29 @@ export function pruneGroups(gadgets: GadgetCfg[], groups: GadgetGroup[]) {
 }
 
 /**
- * Where a dragged gadget would land among a group's gadgets: before the first
- * one whose middle is past the pointer (reading order for rows and grids).
+ * Where a dragged gadget would land among a group's gadgets (in their order):
+ * before the first one whose middle is past the pointer. In a grid, first the
+ * row the pointer is in (a row's cells share its top and bottom, whatever
+ * their heights and line-up), then across that row.
  */
 export function dropIndex(layout: GroupLayout, rects: { id: string; r: DOMRect }[], x: number, y: number, self?: string) {
   const others = rects.filter((o) => o.id !== self);
-  const i = others.findIndex(({ r }) => {
-    if (layout === "column") return y < r.top + r.height / 2;
-    if (layout === "row") return x < r.left + r.width / 2;
-    return y < r.top || (y <= r.bottom && x < r.left + r.width / 2);
-  });
-  return i < 0 ? others.length : i;
+  const before = (list: typeof others, f: (r: DOMRect) => boolean) => {
+    const i = list.findIndex(({ r }) => f(r));
+    return i < 0 ? list.length : i;
+  };
+  if (layout === "column") return before(others, (r) => y < r.top + r.height / 2);
+  if (layout === "row") return before(others, (r) => x < r.left + r.width / 2);
+  // Grid rows: a new row starts where a cell is not to the right of the one before.
+  const rows: (typeof others)[] = [];
+  others.forEach((o, i) => (i > 0 && o.r.left > others[i - 1].r.left ? rows[rows.length - 1].push(o) : rows.push([o])));
+  let start = 0;
+  for (const row of rows) {
+    const bottom = Math.max(...row.map((o) => o.r.bottom));
+    if (y <= bottom) return start + before(row, (r) => x < r.left + r.width / 2);
+    start += row.length;
+  }
+  return others.length;
 }
 
 /** The group a gadget being dragged is over, so it can light up. */
