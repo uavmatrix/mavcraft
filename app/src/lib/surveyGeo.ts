@@ -107,17 +107,19 @@ export function blockedIntervals(a: XY, b: XY, zones: XY[][], margin: number): I
   const out: Interval[] = [];
   for (const z of zones) {
     if (z.length < 3) continue;
-    // Inside the polygon: crossings with its edges, paired even-odd.
+    // Inside the polygon: crossings with its edges, paired even-odd. An edge crosses the line when its ends lie on
+    // different sides, a point on the line counting as one side (half-open), so a corner that only touches the
+    // line counts twice or not at all and never shifts the pairing.
     const ts: number[] = [];
+    const side = (p: XY) => d.x * (p.y - a.y) - d.y * (p.x - a.x) > 0;
     for (let i = 0; i < z.length; i++) {
       const p = z[i];
       const q = z[(i + 1) % z.length];
+      if (side(p) === side(q)) continue;
       const e = { x: q.x - p.x, y: q.y - p.y };
       const den = d.x * e.y - d.y * e.x;
       if (Math.abs(den) < EPS) continue;
-      const t = ((p.x - a.x) * e.y - (p.y - a.y) * e.x) / den;
-      const u = ((p.x - a.x) * d.y - (p.y - a.y) * d.x) / den;
-      if (u >= 0 && u < 1) ts.push(t);
+      ts.push(((p.x - a.x) * e.y - (p.y - a.y) * e.x) / den);
     }
     ts.sort((x, y) => x - y);
     for (let i = 0; i + 1 < ts.length; i += 2) out.push([ts[i], ts[i + 1]]);

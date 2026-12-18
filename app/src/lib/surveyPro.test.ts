@@ -182,6 +182,16 @@ describe("no-fly zones", () => {
     expect(rings[0].pts).toBe(line);
   });
 
+  it("counts a corner that only touches a lane consistently", () => {
+    // The corner at (0,0) touches y=0; the zone's lower bay x 10..30 is crossed further on.
+    const z = [{ x: -5, y: 5 }, { x: 0, y: 0 }, { x: 5, y: 5 }, { x: 10, y: 5 }, { x: 10, y: -10 }, { x: 30, y: -10 }, { x: 30, y: 10 }, { x: -5, y: 10 }];
+    const iv = blockedIntervals({ x: -10, y: 0 }, { x: 40, y: 0 }, [z], 1);
+    const at = (x: number) => iv.some(([s, e]) => -10 + 50 * s <= x && x <= -10 + 50 * e);
+    for (const x of [12, 20, 28]) expect(at(x)).toBe(true);
+    expect(at(-8)).toBe(false);
+    expect(at(36)).toBe(false);
+  });
+
   it("cuts a corridor where it crosses a zone", () => {
     const line = [{ x: 0, y: 0 }, { x: 300, y: 0 }].map(f.from);
     const z = rect(40, 100, 130, -50);

@@ -368,7 +368,8 @@ export async function sortieMissions(elev: Elevation): Promise<MissionItem[][]> 
   const st = useSurvey.getState();
   const { v } = currentVehicle();
   if (!st.shape || !v) return [];
-  const prefs = useSurveyPrefs.getState();
+  // Each saved flight is a whole mission: takeoff and return always, whatever the switch says for inserting.
+  const prefs = { ...useSurveyPrefs.getState(), takeoffReturn: true };
   const app = useApp.getState();
   const homeRow = app.mission[0] ?? homeItem();
   const first = placeSurvey([homeRow], st.shape, prefs, v, null, [], 0);
