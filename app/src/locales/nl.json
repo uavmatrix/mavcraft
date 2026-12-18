@@ -3321,7 +3321,8 @@
       "shell": "Shell",
       "vehicle": "Voertuig",
       "scripts": "Scripts",
-      "applog": "Applog"
+      "applog": "Applog",
+      "doctor": "Linkdokter"
     },
     "kw": {
       "files": "mavftp ftp bestanden sd-kaart scripts lua bladeren uploaden",
@@ -3334,7 +3335,8 @@
       "shell": "mavlink shell nsh console terminal serieel doorgeven passthrough serial_control gps telem opdrachtregel",
       "vehicle": "herstarten veiligheidsschakelaar bootloader gyro baro board reboot safety switch",
       "scripts": "lua scripts scripting applets editor scr_enable restart script applets bewerken herstarten",
-      "applog": "applog debug fouten waarschuwingen diagnose probleemoplossing live tail console"
+      "applog": "applog debug fouten waarschuwingen diagnose probleemoplossing live tail console",
+      "doctor": "link doctor linkdokter diagnose diagnosticeren verbinding connection probleem problem niet verbinden not connecting poort port bezet busy baudrate baud rate driver stuurprogramma heartbeat serieel serial udp tcp firewall sysid conflict clash ondertekening signing"
     },
     "palette": {
       "newestLog": "Nieuwste logboek downloaden",

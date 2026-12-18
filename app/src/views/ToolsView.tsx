@@ -4,7 +4,7 @@
 // one is a page, one click from the rail.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2, ScrollText, BookOpen } from "lucide-react";
+import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2, ScrollText, BookOpen, Stethoscope } from "lucide-react";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
@@ -17,6 +17,7 @@ import { InspectorPage } from "./tools/InspectorPage";
 import { LogsHome } from "./tools/LogsHome";
 import { LogbookPage, useMaintenanceDue } from "./tools/LogbookPage";
 import { RadioPage } from "./tools/RadioPage";
+import { LinkDoctorPage } from "./tools/LinkDoctorPage";
 import { ShellPage } from "./tools/ShellPage";
 import { ReviewPage } from "./tools/ReviewPage";
 import { useReview } from "../lib/review";
@@ -32,6 +33,7 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
   scripts: FileCode2,
   firmware: Cpu,
   radio: RadioTower,
+  doctor: Stethoscope,
   inspector: Activity,
   shell: SquareTerminal,
   vehicle: Wrench,
@@ -107,6 +109,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
         {page === "scripts" && <ScriptsPage />}
         {page === "firmware" && <FirmwarePage />}
         {page === "radio" && <RadioPage />}
+        {page === "doctor" && <LinkDoctorPage />}
         {page === "inspector" && <InspectorPage />}
         {page === "shell" && <ShellPage />}
         {page === "vehicle" && <VehicleToolsPage />}

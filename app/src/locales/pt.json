@@ -3356,7 +3356,8 @@
       "shell": "Shell",
       "vehicle": "Veículo",
       "scripts": "Scripts",
-      "applog": "Log do app"
+      "applog": "Log do app",
+      "doctor": "Diagnóstico de link"
     },
     "kw": {
       "files": "mavftp ftp arquivos cartão sd scripts lua navegar enviar",
@@ -3369,7 +3370,8 @@
       "shell": "mavlink shell nsh consola terminal série passthrough serial_control gps telem linha de comandos",
       "vehicle": "reiniciar chave de segurança bootloader giroscópio barômetro placa",
       "scripts": "lua scripts scripting applets editor scr_enable restart script aplicativos editor reiniciar",
-      "applog": "log do app depuração erros avisos diagnóstico solucionar problemas ao vivo console"
+      "applog": "log do app depuração erros avisos diagnóstico solucionar problemas ao vivo console",
+      "doctor": "link doctor diagnóstico diagnosticar conexão problema não conecta porta ocupada taxa de baud driver heartbeat serial udp tcp firewall sysid conflito assinatura link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Baixar o log mais recente",

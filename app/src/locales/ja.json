@@ -3304,7 +3304,8 @@
       "shell": "シェル",
       "vehicle": "機体",
       "scripts": "スクリプト",
-      "applog": "アプリログ"
+      "applog": "アプリログ",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp ファイル sd カード スクリプト lua 参照 アップロード files sd card scripts browse upload",
@@ -3317,7 +3318,8 @@
       "shell": "mavlink シェル nsh コンソール ターミナル シリアル パススルー serial_control gps telem コマンドライン shell terminal passthrough",
       "vehicle": "再起動 安全スイッチ ブートローダー ジャイロ 気圧 ボード reboot safety switch bootloader gyro baro board",
       "scripts": "lua スクリプト scripting アプレット エディター scr_enable 再起動 scripts applets editor restart",
-      "applog": "アプリログ デバッグ エラー 警告 診断 トラブルシューティング ライブ tail コンソール"
+      "applog": "アプリログ デバッグ エラー 警告 診断 トラブルシューティング ライブ tail コンソール",
+      "doctor": "link doctor 診断 接続 問題 つながらない ポート使用中 ボーレート ドライバー ハートビート シリアル UDP TCP ファイアウォール sysid 衝突 署名"
     },
     "palette": {
       "newestLog": "最新のログをダウンロード",

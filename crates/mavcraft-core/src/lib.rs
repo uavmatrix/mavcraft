@@ -33,6 +33,7 @@ pub mod ground;
 pub mod high_latency;
 pub mod inspector;
 pub mod link;
+pub mod link_doctor;
 pub mod livefields;
 pub mod logbook;
 pub mod logging;

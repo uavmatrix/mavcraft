@@ -3321,7 +3321,8 @@
       "shell": "शेल",
       "vehicle": "वाहन",
       "scripts": "स्क्रिप्ट",
-      "applog": "ऐप लॉग"
+      "applog": "ऐप लॉग",
+      "doctor": "लिंक डॉक्टर"
     },
     "kw": {
       "files": "mavftp ftp files फ़ाइलें sd card एसडी कार्ड scripts स्क्रिप्ट lua browse upload",
@@ -3334,7 +3335,8 @@
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line शेल",
       "vehicle": "reboot safety switch bootloader gyro baro board वाहन रीबूट",
       "scripts": "lua scripts scripting applets editor scr_enable restart स्क्रिप्ट",
-      "applog": "app log debug त्रुटियां चेतावनियां डायग्नोस्टिक्स समस्या निवारण live tail console"
+      "applog": "app log debug त्रुटियां चेतावनियां डायग्नोस्टिक्स समस्या निवारण live tail console",
+      "doctor": "link doctor लिंक डॉक्टर diagnose जाँच connection कनेक्शन problem समस्या not connecting कनेक्ट नहीं port पोर्ट busy व्यस्त baud rate बॉड रेट driver ड्राइवर heartbeat हार्टबीट serial सीरियल udp tcp firewall फ़ायरवॉल sysid clash signing साइनिंग"
     },
     "palette": {
       "newestLog": "नवीनतम लॉग डाउनलोड करें",

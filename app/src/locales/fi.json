@@ -3321,7 +3321,8 @@
       "shell": "Komentotulkki",
       "vehicle": "Kulkuneuvo",
       "scripts": "Skriptit",
-      "applog": "Sovelluksen loki"
+      "applog": "Sovelluksen loki",
+      "doctor": "Yhteysdiagnoosi"
     },
     "kw": {
       "files": "mavftp ftp tiedostot sd-kortti skriptit lua selaa lähetä",
@@ -3334,7 +3335,8 @@
       "shell": "mavlink shell nsh konsoli pääte sarja läpivienti serial_control gps telem komentorivi",
       "vehicle": "käynnistä uudelleen turvakytkin bootloader gyro baro kortti",
       "scripts": "lua skriptit scripting applet editori scr_enable käynnistä uudelleen",
-      "applog": "sovelluksen loki vianetsintä virheet varoitukset diagnostiikka vianmääritys live tail konsoli"
+      "applog": "sovelluksen loki vianetsintä virheet varoitukset diagnostiikka vianmääritys live tail konsoli",
+      "doctor": "yhteys diagnoosi yhdistäminen ongelma ei yhdistä portti varattu baud-nopeus ajuri heartbeat sarja USB UDP TCP palomuuri sysid törmäys allekirjoitus link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Lataa uusin loki",

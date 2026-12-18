@@ -3355,7 +3355,8 @@
       "shell": "מעטפת",
       "vehicle": "כלי טיס",
       "scripts": "סקריפטים",
-      "applog": "יומן אפליקציה"
+      "applog": "יומן אפליקציה",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp קבצים כרטיס sd סקריפטים lua עיון העלאה",
@@ -3368,7 +3369,8 @@
       "shell": "mavlink מעטפת nsh קונסולה טרמינל serial passthrough serial_control gps telem שורת פקודה",
       "vehicle": "הפעלה מחדש מתג בטיחות bootloader גירוסקופ ברומטר לוח",
       "scripts": "lua סקריפטים scripting applets עורך scr_enable הפעלה מחדש",
-      "applog": "יומן אפליקציה דיבוג שגיאות אזהרות אבחון פתרון תקלות לייב זנב קונסולה"
+      "applog": "יומן אפליקציה דיבוג שגיאות אזהרות אבחון פתרון תקלות לייב זנב קונסולה",
+      "doctor": "link doctor אבחון אבחן diagnose חיבור connection בעיה problem לא מתחבר not connecting יציאה port תפוס busy קצב baud rate דרייבר driver heartbeat טורי serial udp tcp חומת אש firewall sysid התנגשות clash חתימה signing"
     },
     "palette": {
       "newestLog": "הורד את היומן החדש ביותר",

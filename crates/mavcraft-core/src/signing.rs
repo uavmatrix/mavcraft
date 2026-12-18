@@ -61,6 +61,11 @@ pub fn enabled() -> bool {
     SIGNING.lock().unwrap().is_some()
 }
 
+/// The key in use, when signing is on (the link doctor checks signed messages with it).
+pub fn key() -> Option<[u8; 32]> {
+    SIGNING.lock().unwrap().map(|(k, _)| k)
+}
+
 /// The config for a link opening now. Link id 0: one GCS link per transport.
 pub(crate) fn config() -> Option<SigningConfig> {
     SIGNING
