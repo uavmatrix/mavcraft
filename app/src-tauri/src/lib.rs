@@ -2333,9 +2333,10 @@ pub fn run() {
         // USB capture devices (webcams, HDMI/analog grabbers) play through
         // the webview's own camera support: the OS capture stack hands
         // frames straight to a <video>, with nothing decoded here. Only our
-        // own pages ask, and only for video.
+        // own pages ask: for video, and for the microphone that belongs to
+        // the same device when the user turns its sound on.
         .on_permission_request(|webview, kind| match kind {
-            tauri::webview::PermissionKind::Camera
+            tauri::webview::PermissionKind::Camera | tauri::webview::PermissionKind::Microphone
                 if webview.url().is_ok_and(|u| is_own_page(&u)) =>
             {
                 tauri::webview::PermissionResponse::Allow

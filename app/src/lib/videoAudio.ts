@@ -178,7 +178,11 @@ export function createAudioPlayer(onState: (s: AudioState, detail?: string) => v
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(gain);
-    src.onended = () => live.delete(src);
+    src.onended = () => {
+      live.delete(src);
+      // Nothing left to play: back to waiting, so a quiet stream shows.
+      if (!live.size && state === "playing") set("waiting");
+    };
     live.add(src);
     src.start(at);
     next = at + len / rate;

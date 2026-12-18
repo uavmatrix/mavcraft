@@ -768,18 +768,28 @@ pub async fn run_udp_audio(
     let mut stats = crate::stats::LinkStats::new("udp", Instant::now());
     // The sender whose picture is shown: its sound is the one played.
     let mut shown: Option<std::net::IpAddr> = None;
+    // The SSRC of the shown RTP video: never taken as sound.
+    let mut video_ssrc: Option<u32> = None;
     let mut sound: Option<SoundPort> = None;
+    // The sound port being opened. Opening can wait for the port to come
+    // free, so it runs on its own and the video keeps flowing meanwhile.
+    let mut opening: Option<tokio::task::JoinHandle<Option<SoundPort>>> = None;
     if *audio.borrow_and_update() {
-        sound = open_sound(&host, port, &tx).await;
+        opening = Some(spawn_open_sound(&host, port, &tx));
     }
     loop {
         let heard = tokio::select! {
             r = rx.recv() => r,
+            opened = async { opening.as_mut().expect("guarded").await }, if opening.is_some() => {
+                opening = None;
+                sound = opened.unwrap_or(None);
+                continue;
+            }
             a = recv_sound(&mut sound) => {
                 match a {
                     Ok(Heard::Packet(from, pkt)) => {
                         let events = match (&mut sound, shown) {
-                            (Some(snd), Some(ip)) if from.ip() == ip => snd.push(&pkt),
+                            (Some(snd), Some(ip)) if from.ip() == ip => snd.push(&pkt, video_ssrc),
                             _ => Vec::new(),
                         };
                         for ev in events {
@@ -805,9 +815,12 @@ pub async fn run_udp_audio(
                 continue;
             }
             on = crate::audio_changed(&mut audio) => {
+                if let Some(o) = opening.take() {
+                    o.abort();
+                }
                 sound = None;
                 if on {
-                    sound = open_sound(&host, port, &tx).await;
+                    opening = Some(spawn_open_sound(&host, port, &tx));
                 }
                 continue;
             }
@@ -861,6 +874,7 @@ pub async fn run_udp_audio(
             }
             Verdict::Take => shown = Some(from.ip()),
         }
+        video_ssrc = (format != Format::Ts).then_some(ssrc);
         if !d.fits(format) {
             // First packet, or the sender changed what it sends.
             d = Depack::new(format);
@@ -980,11 +994,41 @@ async fn open_sound(host: &str, port: u16, tx: &mpsc::Sender<VideoEvent>) -> Opt
     }
 }
 
+/// [`open_sound`] as a task of its own, so the caller isn't held up.
+fn spawn_open_sound(
+    host: &str,
+    port: u16,
+    tx: &mpsc::Sender<VideoEvent>,
+) -> tokio::task::JoinHandle<Option<SoundPort>> {
+    let (host, tx) = (host.to_string(), tx.clone());
+    tokio::spawn(async move { open_sound(&host, port, &tx).await })
+}
+
 async fn recv_sound(sound: &mut Option<SoundPort>) -> Result<Heard, broadcast::error::RecvError> {
     match sound {
         Some(s) => s.rx.recv().await,
         None => std::future::pending().await,
     }
+}
+
+/// True if an RTP payload is H.264 or H.265 video rather than sound: big
+/// enough (as [`crate::detect::MIN_VIDEO_PACKET`]) and starting with a
+/// video NAL unit header (a fragment, an aggregate or a picture slice).
+fn looks_like_video(payload: &[u8]) -> bool {
+    if payload.len() < crate::detect::MIN_VIDEO_PACKET || payload[0] & 0x80 != 0 {
+        return false;
+    }
+    let (b0, b1) = (payload[0], payload[1]);
+    let h264 = match b0 & 0x1f {
+        // FU-A: the fragment's own type must be a real NAL type.
+        28 => matches!(b1 & 0x1f, 1..=23),
+        1 | 5 | 24 => true,
+        _ => false,
+    };
+    // H.265: layer 0, temporal id >= 1, an FU, aggregate or slice.
+    let h265 =
+        b0 & 1 == 0 && b1 >> 3 == 0 && b1 & 7 != 0 && matches!((b0 >> 1) & 0x3f, 0..=21 | 48 | 49);
+    h264 || h265
 }
 
 /// The WebCodecs codec and clock rate for an RTP audio payload type.
@@ -998,7 +1042,8 @@ fn audio_codec(pt: u8) -> (&'static str, u32) {
 
 impl SoundPort {
     /// One packet from the sender shown; returns the events to pass on.
-    fn push(&mut self, pkt: &[u8]) -> Vec<VideoEvent> {
+    /// `video_ssrc` is the SSRC of the video being shown, if RTP.
+    fn push(&mut self, pkt: &[u8], video_ssrc: Option<u32>) -> Vec<VideoEvent> {
         let mut out = Vec::new();
         if crate::ts::is_ts(pkt) || pkt.len() < 12 || is_rtcp(pkt) {
             return out;
@@ -1015,7 +1060,10 @@ impl SoundPort {
         if self.video.contains(&ssrc) || payload.is_empty() {
             return out;
         }
-        if payload.len() > MAX_AUDIO_PAYLOAD {
+        if payload.len() > MAX_AUDIO_PAYLOAD
+            || video_ssrc == Some(ssrc)
+            || looks_like_video(payload)
+        {
             self.video.push(ssrc);
             if self.ssrc == Some(ssrc) {
                 self.ssrc = None;
@@ -1716,11 +1764,11 @@ mod tests {
             p
         };
         // G.711 µ-law: config, then a frame 20 ms later.
-        let ev = snd.push(&pkt(0, 1, 1000, 160));
+        let ev = snd.push(&pkt(0, 1, 1000, 160), None);
         assert!(
             matches!(&ev[0], VideoEvent::AudioConfig { codec, sample_rate: 8000, channels: 1, .. } if codec == "ulaw")
         );
-        let ev = snd.push(&pkt(0, 1, 1160, 160));
+        let ev = snd.push(&pkt(0, 1, 1160, 160), None);
         assert!(matches!(
             &ev[..],
             [VideoEvent::Audio {
@@ -1729,14 +1777,33 @@ mod tests {
             }]
         ));
         // A sender with video-sized packets is left out from then on.
-        assert!(snd.push(&pkt(96, 2, 0, 1400)).is_empty());
-        assert!(snd.push(&pkt(96, 2, 0, 100)).is_empty());
+        assert!(snd.push(&pkt(96, 2, 0, 1400), None).is_empty());
+        assert!(snd.push(&pkt(96, 2, 0, 100), None).is_empty());
         // RTCP is not sound.
         let mut rtcp = pkt(0, 1, 0, 20);
         rtcp[1] = 200;
-        assert!(snd.push(&rtcp).is_empty());
+        assert!(snd.push(&rtcp, None).is_empty());
+        // Video in packets small enough to pass as sound: an H.264 FU-A
+        // fragment of 900 bytes, or the SSRC of the video being shown.
+        let mut fu = pkt(96, 4, 0, 900);
+        fu[12] = 0x7c;
+        fu[13] = 0x85;
+        assert!(snd.push(&fu, None).is_empty());
+        assert!(snd.push(&pkt(96, 4, 0, 100), None).is_empty());
+        assert!(snd.push(&pkt(0, 5, 0, 160), Some(5)).is_empty());
+        let mut h265 = pkt(96, 6, 0, 800);
+        h265[12] = 49 << 1;
+        h265[13] = 1;
+        assert!(snd.push(&h265, None).is_empty());
+        // Big Opus frames are still sound.
+        let mut big = pkt(97, 7, 0, 1000);
+        big[12] = 0xfc;
+        assert!(matches!(
+            &snd.push(&big, None)[0],
+            VideoEvent::AudioConfig { .. }
+        ));
         // Another sender with Opus: configured again.
-        let ev = snd.push(&pkt(97, 3, 5, 80));
+        let ev = snd.push(&pkt(97, 3, 5, 80), None);
         assert!(
             matches!(&ev[0], VideoEvent::AudioConfig { codec, sample_rate: 48000, channels: 2, .. } if codec == "opus")
         );

@@ -112,6 +112,9 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
     })();
     return () => {
       alive = false;
+      // Drops the mic with the session: a reconnect or another device
+      // opens its own again.
+      setDeviceId(null);
       if (retry) clearTimeout(retry);
       navigator.mediaDevices?.removeEventListener?.("devicechange", onDeviceChange);
       stream?.getTracks().forEach((tr) => tr.stop());
