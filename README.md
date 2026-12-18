@@ -62,7 +62,7 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 | --- | --- |
 | **Fly** | HUD, 2D or 3D map, telemetry gadgets and several video streams at once, over RTSP, RTP/UDP or MPEG-TS |
 | **Plan** | Waypoint missions, survey grids and corridors, geofences, rally points, landing patterns, KML/SHP and QGC `.plan` import, terrain profile and mission time/battery estimates |
-| **Setup** | Frame, radio, accelerometer, compass and ESC calibration, flight modes, failsafes, tuning, firmware install and a searchable parameter tree with docs, for ArduPilot and PX4 |
+| **Setup** | Frame, radio, accelerometer, compass and ESC calibration, flight modes, failsafes, tuning, firmware install and a searchable parameter tree with docs, for ArduPilot and PX4. For INAV and Betaflight: modes, ports, receiver, PIDs and rates, frame, motor test, calibration and DFU flashing, plus servos and OSD on INAV |
 | **Logs** | Automatic `.tlog` logging and replay with synced video, `.bin` and `.ulg` log review with graphs, and CSV, KML and GPX export |
 | **Maps** | Several providers, a dark map, elevation, and offline tile sets |
 | **Traffic** | ADS-B from the vehicle or an SBS server, with proximity warnings |
@@ -70,7 +70,7 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 | **UAVcast direct link** | Reach a drone running UAVcast-Pro over 4G/5G by its Connect ID, with no port forwarding or VPN; telemetry, cameras and the UAVcast dashboard |
 | **Fleet** | Several vehicles at once, with group commands and a preview before anything is sent |
 | **Safety** | Commands are picked per vehicle type, confirmations while armed, and link-loss handling |
-| **+ many more** | RTK corrections (NTRIP), Lua scripts, Remote ID, terrain following, OSD editor, DroneCAN, SiK radio setup, traditional helicopters, harmonic notch setup, follow-me, MAVLink inspector, link signing, warning rules, offline maps, a built-in ArduPilot simulator, INAV and Betaflight boards (MSP), an opt-in AI assistant that uses your own API key, and 26 languages |
+| **+ many more** | RTK corrections (NTRIP), Lua scripts, Remote ID, terrain following, OSD editor, DroneCAN, SiK radio setup, traditional helicopters, harmonic notch setup, follow-me, MAVLink inspector, link signing, warning rules, offline maps, a built-in ArduPilot simulator, an opt-in AI assistant that uses your own API key, and 26 languages |
 
 <table>
   <tr>
@@ -157,7 +157,7 @@ MavCraft GCS is built in close partnership with AI. Much of the code is written 
 AI writes, people decide. Every change is directed, reviewed and merged by a human maintainer, and the parts that matter most get the most scrutiny:
 
 - **Safety rules live in one place.** Commands are chosen per vehicle type in the Rust core, with confirmations while armed, and the UI can't send its own.
-- **Tested against real autopilots.** Before every release, integration tests fly real ArduPilot SITL builds (Copter, Plane, QuadPlane, Rover, Sub and helicopter), PX4 SITL and INAV and Betaflight SITL, and check that each control does what it says, alongside the built-in simulator and unit tests.
+- **Tested against real autopilots.** Before every release, integration tests fly real ArduPilot SITL builds (Copter, Plane, QuadPlane, Rover, Sub and helicopter) and PX4 SITL, and check that each control does what it says. INAV and Betaflight SITL tests cover the MSP link, the setup pages and INAV missions. All of this runs alongside the built-in simulator and unit tests.
 - **Strict CI.** Formatting, Clippy with no warnings, type checks and licence checks gate every merge.
 
 If you spot something that looks wrong, it may well be. Please [tell us](https://github.com/uavmatrix/mavcraft/issues/new?template=bug_report.yml).
