@@ -58,5 +58,46 @@
     "pink": "粉色",
     "purple": "紫色",
     "white": "白色"
+  },
+  "buttons": "按钮",
+  "btn": {
+    "face": "显示",
+    "faces": {
+      "auto": "自动",
+      "row": "横排",
+      "stack": "竖排",
+      "icon": "图标",
+      "text": "文字"
+    },
+    "facesHint": {
+      "auto": "内置选择",
+      "row": "图标在文字旁",
+      "stack": "图标在文字上方",
+      "icon": "仅图标",
+      "text": "仅文字"
+    },
+    "height": "高度",
+    "width": "宽度",
+    "minWidth": "最小宽度",
+    "icon": "图标大小",
+    "padding": "内边距",
+    "gap": "间距",
+    "inset": "外边距",
+    "radius": "圆角",
+    "border": "边框",
+    "auto": "自动",
+    "fill": "填满",
+    "resetHint": "恢复标准按钮大小",
+    "fitsHint": "面板会贴合按钮。将高度和宽度改回填满即可手动调整大小。"
+  },
+  "own": {
+    "title": "大小",
+    "hint": "仅用于此按钮，优先于小组件的按钮大小（外观 › 按钮）。",
+    "gadget": "小组件",
+    "gadgetHint": "跟随小组件的按钮设置",
+    "cols": "列",
+    "rows": "行",
+    "text": "文字大小",
+    "reset": "重置大小"
   }
 }

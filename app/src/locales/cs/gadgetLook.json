@@ -58,5 +58,46 @@
     "pink": "Růžová",
     "purple": "Fialová",
     "white": "Bílá"
+  },
+  "buttons": "Tlačítka",
+  "btn": {
+    "face": "Zobrazit",
+    "faces": {
+      "auto": "Auto",
+      "row": "Řádek",
+      "stack": "Pod sebou",
+      "icon": "Ikona",
+      "text": "Text"
+    },
+    "facesHint": {
+      "auto": "Výchozí volba",
+      "row": "Ikona vedle textu",
+      "stack": "Ikona nad textem",
+      "icon": "Jen ikona",
+      "text": "Jen text"
+    },
+    "height": "Výška",
+    "width": "Šířka",
+    "minWidth": "Min. šířka",
+    "icon": "Velikost ikony",
+    "padding": "Vnitřní okraj",
+    "gap": "Mezery",
+    "inset": "Okraj",
+    "radius": "Rohy",
+    "border": "Rámeček",
+    "auto": "Auto",
+    "fill": "Vyplnit",
+    "resetHint": "Zpět na standardní velikost tlačítek",
+    "fitsHint": "Panel se přizpůsobí tlačítkům. Pro ruční změnu velikosti nastavte výšku i šířku zpět na Vyplnit."
+  },
+  "own": {
+    "title": "Velikost",
+    "hint": "Jen pro toto tlačítko, místo velikosti tlačítek gadgetu (Vzhled › Tlačítka).",
+    "gadget": "Gadget",
+    "gadgetHint": "Podle nastavení Tlačítka v gadgetu",
+    "cols": "Sloupce",
+    "rows": "Řádky",
+    "text": "Velikost textu",
+    "reset": "Obnovit velikost"
   }
 }

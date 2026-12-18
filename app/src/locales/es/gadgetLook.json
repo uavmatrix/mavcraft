@@ -58,5 +58,46 @@
     "pink": "Rosa",
     "purple": "Morado",
     "white": "Blanco"
+  },
+  "buttons": "Botones",
+  "btn": {
+    "face": "Mostrar",
+    "faces": {
+      "auto": "Auto",
+      "row": "Fila",
+      "stack": "Apilado",
+      "icon": "Icono",
+      "text": "Texto"
+    },
+    "facesHint": {
+      "auto": "Elección integrada",
+      "row": "Icono junto al texto",
+      "stack": "Icono sobre el texto",
+      "icon": "Solo icono",
+      "text": "Solo texto"
+    },
+    "height": "Alto",
+    "width": "Ancho",
+    "minWidth": "Ancho mín.",
+    "icon": "Tamaño del icono",
+    "padding": "Relleno interior",
+    "gap": "Separación",
+    "inset": "Borde exterior",
+    "radius": "Esquinas",
+    "border": "Borde",
+    "auto": "Auto",
+    "fill": "Llenar",
+    "resetHint": "Volver al tamaño estándar de botón",
+    "fitsHint": "El panel se ajusta a sus botones. Pon alto y ancho en Llenar para cambiar su tamaño a mano."
+  },
+  "own": {
+    "title": "Tamaño",
+    "hint": "Solo para este botón, en lugar del tamaño de botón del gadget (Apariencia › Botones).",
+    "gadget": "Gadget",
+    "gadgetHint": "Como el ajuste Botones del gadget",
+    "cols": "Columnas",
+    "rows": "Filas",
+    "text": "Tamaño del texto",
+    "reset": "Restablecer tamaño"
   }
 }

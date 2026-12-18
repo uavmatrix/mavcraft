@@ -58,5 +58,46 @@
     "pink": "Hồng",
     "purple": "Tím",
     "white": "Trắng"
+  },
+  "buttons": "Nút",
+  "btn": {
+    "face": "Hiển thị",
+    "faces": {
+      "auto": "Tự động",
+      "row": "Hàng",
+      "stack": "Xếp chồng",
+      "icon": "Biểu tượng",
+      "text": "Chữ"
+    },
+    "facesHint": {
+      "auto": "Lựa chọn mặc định",
+      "row": "Biểu tượng cạnh chữ",
+      "stack": "Biểu tượng trên chữ",
+      "icon": "Chỉ biểu tượng",
+      "text": "Chỉ chữ"
+    },
+    "height": "Chiều cao",
+    "width": "Chiều rộng",
+    "minWidth": "Rộng tối thiểu",
+    "icon": "Cỡ biểu tượng",
+    "padding": "Lề trong",
+    "gap": "Khoảng cách",
+    "inset": "Mép",
+    "radius": "Góc",
+    "border": "Viền",
+    "auto": "Tự động",
+    "fill": "Lấp đầy",
+    "resetHint": "Về cỡ nút chuẩn",
+    "fitsHint": "Bảng tự vừa với các nút. Đặt chiều cao và chiều rộng về Lấp đầy để tự đổi kích thước."
+  },
+  "own": {
+    "title": "Kích thước",
+    "hint": "Chỉ cho nút này, thay cho cỡ nút của tiện ích (Giao diện › Nút).",
+    "gadget": "Tiện ích",
+    "gadgetHint": "Theo cài đặt Nút của tiện ích",
+    "cols": "Cột",
+    "rows": "Hàng",
+    "text": "Cỡ chữ",
+    "reset": "Đặt lại kích thước"
   }
 }

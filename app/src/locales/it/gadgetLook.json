@@ -58,5 +58,46 @@
     "pink": "Rosa",
     "purple": "Viola",
     "white": "Bianco"
+  },
+  "buttons": "Pulsanti",
+  "btn": {
+    "face": "Mostra",
+    "faces": {
+      "auto": "Auto",
+      "row": "Riga",
+      "stack": "Impilato",
+      "icon": "Icona",
+      "text": "Testo"
+    },
+    "facesHint": {
+      "auto": "Scelta predefinita",
+      "row": "Icona accanto al testo",
+      "stack": "Icona sopra il testo",
+      "icon": "Solo icona",
+      "text": "Solo testo"
+    },
+    "height": "Altezza",
+    "width": "Larghezza",
+    "minWidth": "Larghezza min.",
+    "icon": "Dimensione icona",
+    "padding": "Spaziatura interna",
+    "gap": "Spaziatura",
+    "inset": "Bordo esterno",
+    "radius": "Angoli",
+    "border": "Bordo",
+    "auto": "Auto",
+    "fill": "Riempi",
+    "resetHint": "Torna alla dimensione standard dei pulsanti",
+    "fitsHint": "Il pannello si adatta ai pulsanti. Riporta altezza e larghezza su Riempi per ridimensionarlo a mano."
+  },
+  "own": {
+    "title": "Dimensione",
+    "hint": "Solo per questo pulsante, al posto della dimensione dei pulsanti del gadget (Aspetto › Pulsanti).",
+    "gadget": "Gadget",
+    "gadgetHint": "Come l'impostazione Pulsanti del gadget",
+    "cols": "Colonne",
+    "rows": "Righe",
+    "text": "Dimensione testo",
+    "reset": "Reimposta dimensione"
   }
 }

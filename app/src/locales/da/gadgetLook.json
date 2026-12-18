@@ -58,5 +58,46 @@
     "pink": "Pink",
     "purple": "Lilla",
     "white": "Hvid"
+  },
+  "buttons": "Knapper",
+  "btn": {
+    "face": "Vis",
+    "faces": {
+      "auto": "Auto",
+      "row": "Række",
+      "stack": "Stablet",
+      "icon": "Ikon",
+      "text": "Tekst"
+    },
+    "facesHint": {
+      "auto": "Indbygget valg",
+      "row": "Ikon ved siden af teksten",
+      "stack": "Ikon over teksten",
+      "icon": "Kun ikon",
+      "text": "Kun tekst"
+    },
+    "height": "Højde",
+    "width": "Bredde",
+    "minWidth": "Min. bredde",
+    "icon": "Ikonstørrelse",
+    "padding": "Indvendig luft",
+    "gap": "Afstand",
+    "inset": "Kant",
+    "radius": "Hjørner",
+    "border": "Ramme",
+    "auto": "Auto",
+    "fill": "Fyld",
+    "resetHint": "Tilbage til standard knapstørrelse",
+    "fitsHint": "Panelet tilpasser sig knapperne. Sæt højde og bredde tilbage til Fyld for at ændre størrelsen selv."
+  },
+  "own": {
+    "title": "Størrelse",
+    "hint": "Kun for denne knap, i stedet for gadgetens knapstørrelse (Udseende › Knapper).",
+    "gadget": "Gadget",
+    "gadgetHint": "Som gadgetens knapindstilling",
+    "cols": "Kolonner",
+    "rows": "Rækker",
+    "text": "Tekststørrelse",
+    "reset": "Nulstil størrelse"
   }
 }

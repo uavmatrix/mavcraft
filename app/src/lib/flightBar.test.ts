@@ -56,6 +56,7 @@ describe("flight controls gadget", () => {
       { id: "b1", button: { id: "b1", action: { type: "rtl" }, color: "#ff0000" }, show: "flying" },
     ]);
     expect(cleanEntry({ id: "p", builtin: "pause", show: "armed", press: "step", step: 5 })).toEqual({ id: "p", builtin: "pause", show: "armed" });
+    expect(cleanEntry({ id: "a", builtin: "alt", show: "always", size: { w: 90, face: "icon", cols: 0 } })).toEqual({ id: "a", builtin: "alt", show: "always", size: { w: 90, face: "icon" } });
   });
 
   it("never lets the parachute release go with less than a hold or a slide", () => {

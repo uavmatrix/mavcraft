@@ -19,6 +19,7 @@ import { blockingRule, cleanCond, cleanConds, test, type Cond } from "./buttonRu
 import type { Telemetry } from "./core";
 import { keyAction } from "./windowKeys";
 import { acceptsSetServo, auxAllowed, auxName, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT } from "./outputs";
+import { cleanBtnSize, type BtnSize } from "./gadgetLook";
 
 export type ButtonAction =
   | { type: "rtl" }
@@ -86,6 +87,8 @@ export interface ActionButton {
   offWhen?: Cond[];
   /** Keyboard key that presses the button ("G", "Shift+R", "F5"); confirmation still applies. */
   key?: string;
+  /** Its own size, over the gadget's button size. */
+  size?: BtnSize;
 }
 
 /** Every action the button can send: its own, the toggle's and the sequence's. */
@@ -536,6 +539,7 @@ export function cleanButton(x: unknown, id: string): ActionButton | null {
     ...(litWhen ? { litWhen } : {}),
     ...(offWhen ? { offWhen } : {}),
     ...(typeof b.key === "string" && KEY.test(b.key) && !reservedKey(b.key) ? { key: b.key } : {}),
+    ...(cleanBtnSize(b.size) ? { size: cleanBtnSize(b.size) } : {}),
     ...(isSpecific({ action: a, toggle, steps }) && typeof b.for === "string" && KIND_KEY.test(b.for) ? { for: b.for } : {}),
   };
 }

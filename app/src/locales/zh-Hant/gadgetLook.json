@@ -58,5 +58,46 @@
     "pink": "粉紅色",
     "purple": "紫色",
     "white": "白色"
+  },
+  "buttons": "按鈕",
+  "btn": {
+    "face": "顯示",
+    "faces": {
+      "auto": "自動",
+      "row": "橫排",
+      "stack": "直排",
+      "icon": "圖示",
+      "text": "文字"
+    },
+    "facesHint": {
+      "auto": "內建選擇",
+      "row": "圖示在文字旁",
+      "stack": "圖示在文字上方",
+      "icon": "僅圖示",
+      "text": "僅文字"
+    },
+    "height": "高度",
+    "width": "寬度",
+    "minWidth": "最小寬度",
+    "icon": "圖示大小",
+    "padding": "內距",
+    "gap": "間距",
+    "inset": "外距",
+    "radius": "圓角",
+    "border": "邊框",
+    "auto": "自動",
+    "fill": "填滿",
+    "resetHint": "恢復標準按鈕大小",
+    "fitsHint": "面板會貼合按鈕。將高度和寬度改回填滿即可手動調整大小。"
+  },
+  "own": {
+    "title": "大小",
+    "hint": "僅用於此按鈕，優先於小工具的按鈕大小（外觀 › 按鈕）。",
+    "gadget": "小工具",
+    "gadgetHint": "跟隨小工具的按鈕設定",
+    "cols": "欄",
+    "rows": "列",
+    "text": "文字大小",
+    "reset": "重設大小"
   }
 }
