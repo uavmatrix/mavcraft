@@ -12,7 +12,7 @@ import { DetachedPage } from "./components/DetachedPage";
 import { DetachedVideo } from "./components/DetachedVideo";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { GadgetBoard } from "./components/GadgetBoard";
-import { BOARD, watchBoard } from "./lib/gadgetBoard";
+import { BOARD, watchBoard, watchMapDock } from "./lib/gadgetBoard";
 import i18n from "./i18n";
 import { startBridge } from "./lib/actions";
 import { inTauri } from "./lib/core";
@@ -72,6 +72,8 @@ if (inTauri) {
   if (!POPOUT) {
     void serveMapWindow();
     void watchBoard();
+    // Map window gadgets show on the Fly view while the map is docked.
+    watchMapDock();
     // A phone or tablet has one window; its updates open the Store's APK in the browser.
     if (!isMobile) void restoreWindows();
     // The HUD is never lost to a window that hung or sits on no monitor.

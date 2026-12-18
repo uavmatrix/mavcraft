@@ -50,6 +50,8 @@ export interface GadgetGroup {
   home?: Spot;
   /** Where it was in the map window the last time it was there. */
   mapAt?: Spot;
+  /** A map window group shown on the Fly view while the map is docked: it goes back when the map pops out. */
+  fromMap?: boolean;
 }
 
 export const GROUP_GAPS = [0, 4, 6, 10, 16];
@@ -262,7 +264,7 @@ export function loadGroups(raw: unknown, ids: Map<string, string>, board: string
 
 /** A group as saved in a cockpit: no board. */
 export function stripGroup(g: GadgetGroup): GadgetGroup {
-  const { board: _b, home: _h, drawn: _d, mapAt: _m, ...rest } = g;
+  const { board: _b, home: _h, drawn: _d, mapAt: _m, fromMap: _f, ...rest } = g;
   return rest;
 }
 

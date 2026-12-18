@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const detachMap = vi.fn(async () => {});
 vi.mock("./mapWindow", () => ({ detachMap: () => detachMap() }));
 
-import { MAP_SURFACE, destinations, gadgetBackToFly, gadgetToMap, groupBackToFly, groupToMap, surfaceOf } from "./gadgetBoard";
-import { createGroup } from "./gadgetGroups";
+import { MAP_SURFACE, destinations, dockMapGadgets, undockMapGadgets, gadgetBackToFly, gadgetToMap, groupBackToFly, groupToMap, surfaceOf } from "./gadgetBoard";
+import { addToGroup, createGroup } from "./gadgetGroups";
 import { useApp, type GadgetCfg } from "./store";
 
 const gadget = (id: string, x = 10, y = 20, board?: string): GadgetCfg => ({ id, kind: "readout", field: "alt", x, y, w: 100, h: 50, ...(board ? { board } : {}) });
@@ -58,5 +58,54 @@ describe("gadgets in the map window", () => {
     expect(group(id)).toMatchObject({ x: 400, y: 40 });
     expect(group(id).board).toBeUndefined();
     expect(find("a").board).toBeUndefined();
+  });
+
+  it("shows the map window's gadgets and groups on the Fly view while the map is docked, and sends them back", () => {
+    const id = createGroup({ x: 400, y: 40 }, undefined, ["a", "b"]);
+    groupToMap(id);
+    // Placed in the map window.
+    useApp.getState().setSettings({ gadgetGroups: useApp.getState().settings.gadgetGroups!.map((g) => (g.id === id ? { ...g, x: 700, y: 300 } : g)) });
+    dockMapGadgets();
+    expect(group(id)).toMatchObject({ x: 400, y: 40, items: ["a", "b"], fromMap: true, mapAt: { x: 700, y: 300 } });
+    expect(group(id).board).toBeUndefined();
+    expect(find("a").board).toBeUndefined();
+    expect(find("a").fromMap).toBe(true);
+    // Moved on the Fly view while docked, then the map pops out again.
+    useApp.getState().setSettings({ gadgetGroups: useApp.getState().settings.gadgetGroups!.map((g) => (g.id === id ? { ...g, x: 450, y: 90 } : g)) });
+    undockMapGadgets();
+    expect(group(id)).toMatchObject({ board: MAP_SURFACE, x: 700, y: 300, home: { x: 450, y: 90 } });
+    expect(group(id).fromMap).toBeUndefined();
+    expect(find("a").board).toBe(MAP_SURFACE);
+    expect(find("c").board).toBeUndefined();
+  });
+
+  it("leaves Fly view gadgets alone when the map pops out, and drops the mark on an explicit move", () => {
+    gadgetToMap("a");
+    dockMapGadgets();
+    expect(find("a")).toMatchObject({ fromMap: true });
+    // Moved to the map window by hand while docked: no longer marked.
+    gadgetToMap("a");
+    expect(find("a").fromMap).toBeUndefined();
+    expect(find("a").board).toBe(MAP_SURFACE);
+    undockMapGadgets();
+    expect(find("b").board).toBeUndefined();
+    expect(find("c").board).toBeUndefined();
+  });
+
+  it("keeps groups whole when their members changed while the map was docked", () => {
+    const mapGroup = createGroup({ x: 400, y: 40 }, undefined, ["a"]);
+    groupToMap(mapGroup);
+    dockMapGadgets();
+    // While docked: c (a Fly gadget) joins the map group; a moves to a Fly group.
+    const flyGroup = createGroup({ x: 100, y: 40 }, undefined, ["b"]);
+    addToGroup(mapGroup, "c");
+    addToGroup(flyGroup, "a");
+    undockMapGadgets();
+    expect(group(mapGroup).board).toBe(MAP_SURFACE);
+    expect(find("c").board).toBe(MAP_SURFACE);
+    expect(group(flyGroup).board).toBeUndefined();
+    expect(find("a").board).toBeUndefined();
+    expect(find("a").fromMap).toBeUndefined();
+    expect(find("b").board).toBeUndefined();
   });
 });
