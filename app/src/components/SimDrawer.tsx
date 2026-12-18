@@ -8,6 +8,7 @@ import { Download, MapPin, Play, RotateCcw, Square, TerminalSquare, X } from "lu
 import { airframeIconSvg, type AirframeGlyph } from "./airframeIcon";
 import { Fold } from "./Fold";
 import { HelpTip } from "./HelpTip";
+import { SimFaults, SimFaultsButton } from "./SimFaults";
 import {
   SIM_CLASSES,
   SIM_SPEEDS,
@@ -216,6 +217,8 @@ export function SimDrawer() {
         </div>
       )}
 
+      <SimFaults />
+
       <Fold id="advanced" title={t("sim.advanced")} summary={p.useBinary ? t("sim.ownBuild") : p.extra || undefined}>
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1">
@@ -264,6 +267,7 @@ function RunningRow({ r }: { r: SimInstance }) {
             {what} · TCP {r.url.split(":").pop()}
           </span>
         </div>
+        <SimFaultsButton r={r} />
         <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" title={t("sim.output")} aria-label={t("sim.output")} onClick={async () => setOut(out ? null : await simCore.output(r.instance).catch(() => []))}>
           <TerminalSquare size={13} />
         </button>

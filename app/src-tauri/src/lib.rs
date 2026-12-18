@@ -2984,6 +2984,8 @@ pub fn run() {
             sitl::sitl_stop,
             sitl::sitl_restart,
             sitl::sitl_pick_binary,
+            sitl::sitl_params_read,
+            sitl::sitl_params_write,
             open_files::opened_files_take,
             open_files::open_default_apps_settings,
             plan_open_path,
