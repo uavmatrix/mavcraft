@@ -198,6 +198,25 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     setRowH(el.offsetHeight);
     return () => ro.disconnect();
   }, [gr.collapsed, empty]);
+  // On the gadget board, record the drawn size: the main window places new pop-outs below it.
+  useEffect(() => {
+    const el = box.current;
+    if (!BOARD || !el) return;
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const ro = new ResizeObserver(() => {
+      if (t) clearTimeout(t);
+      t = setTimeout(() => {
+        const cur = (useApp.getState().settings.gadgetGroups ?? []).find((x) => x.id === gr.id);
+        const d = { w: el.offsetWidth, h: el.offsetHeight };
+        if (cur && (Math.abs((cur.drawn?.w ?? 0) - d.w) > 2 || Math.abs((cur.drawn?.h ?? 0) - d.h) > 2)) updateGroup(gr.id, { drawn: d });
+      }, 300);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      if (t) clearTimeout(t);
+    };
+  }, [gr.id]);
   const rename = () => setSettings(true);
   const titleNode = title && side ? <TitleInRow cfg={gr} height={Math.max(20, rowH)} inset={pad} onRename={rename} /> : null;
   // Over a column or grid, an inline or band title is a header line.
@@ -384,8 +403,8 @@ function Panel({ anchor, deps, width = 250, onClose, children }: { anchor: React
   return createPortal(
     <div
       ref={panel}
-      className="fixed z-2200 panel p-2.5 grid gap-2 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)] max-h-[80vh] overflow-y-auto"
-      style={{ width, left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      className="fixed z-2200 panel p-2.5 grid gap-2 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)] overflow-y-auto overscroll-contain"
+      style={{ width, left: pos?.x ?? 0, top: pos?.y ?? 0, maxHeight: pos?.maxH ?? "80vh", visibility: pos ? "visible" : "hidden" }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {children}
@@ -441,6 +460,18 @@ function GroupSettings({ gr, anchor, onClose }: { gr: GadgetGroup; anchor: React
         spots[m.dataset.gadgetId!] = { x: Math.round(r.left - r0.left), y: Math.round(r.top - r0.top) };
       });
     set({ layout: "free", spots });
+    // The content may start elsewhere in Free (a title beside a row goes above it): move the group so no gadget jumps.
+    if (!r0) return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const r1 = document.querySelector(`[data-gadget-group="${gr.id}"] [data-group-content]`)?.getBoundingClientRect();
+        const cur = (useApp.getState().settings.gadgetGroups ?? []).find((x) => x.id === gr.id);
+        if (!r1 || !cur) return;
+        const dx = Math.round(r0.left - r1.left);
+        const dy = Math.round(r0.top - r1.top);
+        if (dx || dy) updateGroup(gr.id, { x: Math.max(0, cur.x + dx), y: Math.max(0, cur.y + dy) });
+      }),
+    );
   };
   return (
     <Panel anchor={anchor} deps={[gr.x, gr.y, layout]} width={270} onClose={onClose}>

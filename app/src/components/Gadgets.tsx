@@ -1316,8 +1316,8 @@ function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; an
   return createPortal(
     <div
       ref={panel}
-      className="fixed z-2200 w-[220px] panel p-2.5 grid gap-1.5 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)]"
-      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      className="fixed z-2200 w-[220px] overflow-y-auto overscroll-contain panel p-2.5 grid gap-1.5 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, maxHeight: pos?.maxH ?? "calc(100vh - 16px)", visibility: pos ? "visible" : "hidden" }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <label className="flex items-center justify-between gap-2">

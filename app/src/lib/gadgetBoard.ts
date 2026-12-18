@@ -122,7 +122,7 @@ export async function popOutGroup(id: string, size: { w: number; h: number }) {
   const open = !!(await boardWindow());
   const y = open ? boardBottom() : BAR;
   const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y } } : g));
-  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), board: BOARD_ID, home: x.board ? x.home : { x: x.x, y: x.y }, x: PAD, y } : x));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), board: BOARD_ID, home: x.board ? x.home : { x: x.x, y: x.y }, x: PAD, y, drawn: size } : x));
   s.setSettings({ gadgets, gadgetGroups, ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(size.w + PAD * 2, size.h + BAR + PAD);
 }
@@ -130,12 +130,12 @@ export async function popOutGroup(id: string, size: { w: number; h: number }) {
 /** Below everything on the board now (gadgets and groups). */
 function boardBottom() {
   const s = useApp.getState();
-  const bottoms = s.settings.gadgets.filter((x) => x.board === BOARD_ID).map((x) => x.y + x.h + PAD);
-  for (const gr of s.settings.gadgetGroups ?? []) {
-    if (gr.board !== BOARD_ID) continue;
-    const el = typeof document !== "undefined" ? (document.querySelector(`[data-gadget-group="${gr.id}"]`) as HTMLElement | null) : null;
-    bottoms.push(gr.y + (el?.offsetHeight ?? 120) + PAD);
-  }
+  const groups = (s.settings.gadgetGroups ?? []).filter((gr) => gr.board === BOARD_ID);
+  // Grouped gadgets are drawn by their group: their own x/y are old.
+  const grouped = new Set(groups.flatMap((gr) => gr.items));
+  const bottoms = s.settings.gadgets.filter((x) => x.board === BOARD_ID && !grouped.has(x.id)).map((x) => x.y + x.h + PAD);
+  // The board window records each group's drawn size (this may run in the main window).
+  for (const gr of groups) bottoms.push(gr.y + (gr.drawn?.h ?? 120) + PAD);
   return Math.max(BAR, ...bottoms);
 }
 

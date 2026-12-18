@@ -269,7 +269,7 @@ export function FlightGadget({
   useEffect(() => {
     const el = row.current;
     if (el) fit.current(Math.ceil(el.scrollWidth) + 2 * pad + 2, Math.ceil(el.scrollHeight) + 2 * pad + 2);
-  }, [pad, flow, cols]);
+  }, [pad, flow, cols, g.title, g.titleStyle]);
 
   const save = (next: BarEntry[]) => (own ? frame.update({ flightLayouts: { ...own, [group]: next } }) : setEntries(group, next));
   const patch = (id: string, f: (e: BarEntry) => BarEntry) => save(list.map((e) => (e.id === id ? f(e) : e)));

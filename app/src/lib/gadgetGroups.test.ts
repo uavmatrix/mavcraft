@@ -184,3 +184,13 @@ describe("free layout overlaps", () => {
     expect(f.at.c).toEqual({ x: 300, y: 10 });
   });
 });
+
+describe("placing keeps neighbours where they are drawn", () => {
+  it("uses drawn spots over saved ones", () => {
+    useApp.getState().setSettings({ gadgets: ["a", "b"].map((id) => gadget(id)), gadgetGroups: [] });
+    const id = createGroup({ x: 0, y: 0 }, undefined, ["a", "b"], { layout: "free", spots: { a: { x: 0, y: 0 }, b: { x: 0, y: 80 } } });
+    // b is drawn pushed down to 126; moving a sideways must not send b back to 80.
+    placeInGroup(id, "a", { x: 40, y: 0 }, { a: { x: 0, y: 0 }, b: { x: 0, y: 126 } });
+    expect(groups()[0].spots).toEqual({ a: { x: 40, y: 0 }, b: { x: 0, y: 126 } });
+  });
+});
