@@ -12,7 +12,6 @@ import {
   ChevronDown,
   Circle,
   Crosshair,
-  ExternalLink,
   Focus,
   Lock,
   Palette,
@@ -34,7 +33,7 @@ import { mapCommand, useMapTools } from "../lib/mapTools";
 import { signedFixed } from "../lib/units";
 import { BOARD } from "../lib/gadgetBoard";
 import { live, type GadgetCfg } from "../lib/store";
-import { MenuBox, Item, Sep } from "./GadgetMenu";
+import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { CameraSettings } from "./CameraSettings";
 
 export type PayloadMenuAt = { x: number; y: number };
@@ -42,7 +41,7 @@ export type PayloadMenuAt = { x: number; y: number };
 export interface PayloadFrame {
   /** Open the gadget appearance panel. */
   appearance: () => void;
-  popOut?: () => void;
+  moves?: MoveTo[];
   toggleLock: () => void;
   remove: () => void;
   /** The height the panel needs for what it shows. */
@@ -581,11 +580,7 @@ function PayloadMenu({ g, at, frame, onClose, returnFocus }: { g: GadgetCfg; at:
       <Item icon={Palette} onClick={run(frame.appearance)}>
         {t("gadgetLook.open")}
       </Item>
-      {frame.popOut && (
-        <Item icon={ExternalLink} onClick={run(frame.popOut)}>
-          {t("gadget.popOut")}
-        </Item>
-      )}
+      <MoveItems moves={frame.moves} run={run} />
       <Item icon={g.locked ? LockOpen : Lock} onClick={run(frame.toggleLock)}>
         {g.locked ? t("gadget.unlock") : t("gadget.lock")}
       </Item>

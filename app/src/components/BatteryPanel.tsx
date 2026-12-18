@@ -7,12 +7,12 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { BatteryFull, BatteryCharging, ExternalLink, Layers, Lock, LockOpen, Palette, Trash2 } from "lucide-react";
+import { BatteryFull, BatteryCharging, Layers, Lock, LockOpen, Palette, Trash2 } from "lucide-react";
 import type { BatteryView } from "../lib/core";
 import { batteryTone, cellFill, cellRange, cellTone, chargeTone, fmtTimeLeft, logRows, packName, remainingTone, spreadTone, tempTone, useBatteries, useBatteryLog, watchBatteries, type Tone } from "../lib/battery";
 import { fmtUnit, useUnits } from "../lib/units";
 import type { GadgetCfg } from "../lib/store";
-import { Item, MenuBox, Sep } from "./GadgetMenu";
+import { Item, MenuBox, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 
 const TEXT: Record<Tone, string> = { ok: "text-fg", warn: "text-warn", bad: "text-bad", dim: "text-dim" };
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", dim: "bg-line" };
@@ -271,7 +271,7 @@ export type BatteryMenuAt = { x: number; y: number };
 
 export interface BatteryFrame {
   appearance: () => void;
-  popOut?: () => void;
+  moves?: MoveTo[];
   toggleLock: () => void;
   remove: () => void;
   update: (p: Partial<GadgetCfg>) => void;
@@ -336,11 +336,7 @@ function BatteryMenu({ g, at, frame, ids, onClose, returnFocus }: { g: GadgetCfg
       <Item icon={Palette} onClick={run(frame.appearance)}>
         {t("gadgetLook.open")}
       </Item>
-      {frame.popOut && (
-        <Item icon={ExternalLink} onClick={run(frame.popOut)}>
-          {t("gadget.popOut")}
-        </Item>
-      )}
+      <MoveItems moves={frame.moves} run={run} />
       <Item icon={g.locked ? LockOpen : Lock} onClick={run(frame.toggleLock)}>
         {g.locked ? t("gadget.unlock") : t("gadget.lock")}
       </Item>

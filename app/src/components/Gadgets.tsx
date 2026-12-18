@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { ArrowDownToLine, BatteryFull, Boxes, Crosshair, ExternalLink, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { BatteryFull, Boxes, Crosshair, Gauge, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { watchMavKeys } from "../lib/mavFields";
@@ -18,7 +18,8 @@ import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
-import { BOARD, gadgetBackToFly, popOutGadget } from "../lib/gadgetBoard";
+import { BOARD, SURFACE, destinations, moveGadget, surfaceEl } from "../lib/gadgetBoard";
+import { MoveButton } from "./GadgetMove";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
 import { CockpitList } from "./Cockpits";
 import { ButtonPanel, bindTo, type PanelMenuAt } from "./ButtonPanel";
@@ -67,9 +68,9 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
   const s = useApp.getState();
   const w = extra.w ?? SIZES[kind][0];
   const h = extra.h ?? SIZES[kind][1];
-  // Only gadgets on this surface (Fly view or the board window) take up room.
-  const list = s.settings.gadgets.filter((g) => g.board === BOARD);
-  const view = document.querySelector(BOARD ? "[data-gadget-board]" : "[data-fly-view]") as HTMLElement | null;
+  // Only gadgets on this surface (Fly view, map window or board window) take up room.
+  const list = s.settings.gadgets.filter((g) => g.board === SURFACE);
+  const view = surfaceEl();
   const W = view?.clientWidth ?? 1200;
   const H = (view?.clientHeight ?? 700) - (BOARD ? 0 : 140);
   const minX = BOARD ? 0 : 400;
@@ -88,7 +89,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
       }
     }
   }
-  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: BOARD, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" || kind === "flight" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
+  const g: GadgetCfg = { id, kind, field: fieldKey, x: Math.round(spot.x), y: Math.round(spot.y), w, h, board: SURFACE, ...(s.settings.gadgetLook ? { look: s.settings.gadgetLook } : {}), ...(kind === "buttons" || kind === "quick" || kind === "payload" || kind === "proximity" || kind === "battery" || kind === "dive" || kind === "flight" ? {} : rawRange(kind, fieldKey, sample)), ...extra };
   s.setSettings({ gadgets: [...s.settings.gadgets, g] });
   // Asked for from a group's "Add a new gadget": it goes straight in.
   const into = takeJoinNext();
@@ -105,7 +106,7 @@ export function addButtonPanel() {
 /** The payload control panel (gimbal and camera); one per surface is enough. */
 export function addPayloadPanel() {
   const s = useApp.getState();
-  if (s.settings.gadgets.some((g) => g.kind === "payload" && g.board === BOARD)) {
+  if (s.settings.gadgets.some((g) => g.kind === "payload" && g.board === SURFACE)) {
     s.toast("info", i18n.t("payload.alreadyOpen"));
     return;
   }
@@ -115,7 +116,7 @@ export function addPayloadPanel() {
 /** The battery panel; one per surface is enough. */
 export function addBatteryPanel() {
   const s = useApp.getState();
-  if (s.settings.gadgets.some((g) => g.kind === "battery" && g.board === BOARD)) {
+  if (s.settings.gadgets.some((g) => g.kind === "battery" && g.board === SURFACE)) {
     s.toast("info", i18n.t("battery.alreadyOpen"));
     return;
   }
@@ -125,7 +126,7 @@ export function addBatteryPanel() {
 /** The proximity radar; one per surface is enough. */
 export function addProximityRadar() {
   const s = useApp.getState();
-  if (s.settings.gadgets.some((g) => g.kind === "proximity" && g.board === BOARD)) {
+  if (s.settings.gadgets.some((g) => g.kind === "proximity" && g.board === SURFACE)) {
     s.toast("info", i18n.t("proximity.alreadyOpen"));
     return;
   }
@@ -135,7 +136,7 @@ export function addProximityRadar() {
 /** The ArduSub Dive card; one per surface is enough. */
 export function addDiveCard() {
   const s = useApp.getState();
-  if (s.settings.gadgets.some((g) => g.kind === "dive" && g.board === BOARD)) {
+  if (s.settings.gadgets.some((g) => g.kind === "dive" && g.board === SURFACE)) {
     s.toast("info", i18n.t("sub.diveOpen"));
     return;
   }
@@ -152,16 +153,16 @@ const editOnOpen = new Set<string>();
  */
 export function addFlightGadget() {
   const s = useApp.getState();
-  const extra = s.settings.gadgets.some((g) => g.kind === "flight" && g.board === BOARD && !g.flightLayouts);
+  const extra = s.settings.gadgets.some((g) => g.kind === "flight" && g.board === SURFACE && !g.flightLayouts);
   const before = new Set(s.settings.gadgets.map((g) => g.id));
   addGadget("flight", "", NaN, { ...flightSpot(), ...(extra ? { flightLayouts: {} } : {}) });
   const added = useApp.getState().settings.gadgets.find((g) => !before.has(g.id));
   if (added && extra) editOnOpen.add(added.id);
 }
 
-/** Upper right of the Fly map, just left of the + Gadget button. */
+/** Upper right of the Fly map (or the map window), just left of the + Gadget button. */
 function flightSpot(): Partial<GadgetCfg> {
-  const view = document.querySelector("[data-fly-view]") as HTMLElement | null;
+  const view = surfaceEl();
   const add = document.querySelector("[data-add-gadget]") as HTMLElement | null;
   if (BOARD || !view) return {};
   const v = view.getBoundingClientRect();
@@ -180,7 +181,7 @@ function flightSpot(): Partial<GadgetCfg> {
 function useDefaultFlightGadget() {
   const placed = useFlightBar((p) => p.placed);
   useEffect(() => {
-    if (placed || BOARD || isPhone) return;
+    if (placed || SURFACE || isPhone) return;
     const id = window.setTimeout(() => {
       const s = useApp.getState();
       if (!document.querySelector("[data-fly-view]")) return;
@@ -280,12 +281,12 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
   }, [f]);
 }
 
-/** The gadgets on this surface: the Fly view, or the gadget board in its own window. */
+/** The gadgets on this surface: the Fly view, the map window, or the gadget board in its own window. */
 export function GadgetLayer() {
   const all = useApp((s) => s.settings.gadgets);
   // The Dive card is the sub's: not over another kind of vehicle.
   const dive = useApp((s) => diveCardShown(s.t));
-  const gadgets = all.filter((g) => g.board === BOARD && (dive || g.kind !== "dive"));
+  const gadgets = all.filter((g) => g.board === SURFACE && (dive || g.kind !== "dive"));
   // Raw values gadgets show, and those control panel button rules read.
   const ruleKeys = (g: (typeof gadgets)[number]) => (g.buttons ?? []).flatMap((b) => [...(b.litWhen ? [b.litWhen.v] : []), ...(b.offWhen ?? []).map((c) => c.v)]);
   // The Flight controls row keeps its buttons in its own prefs (one list per kind of vehicle).
@@ -301,7 +302,7 @@ export function GadgetLayer() {
   useDefaultFlightGadget();
   usePanelRequests();
   const allGroups = useApp((s) => s.settings.gadgetGroups);
-  const groups = (allGroups ?? []).filter((gr) => (gr.board ?? undefined) === (BOARD ?? undefined));
+  const groups = (allGroups ?? []).filter((gr) => (gr.board ?? undefined) === (SURFACE ?? undefined));
   const members = groups.map((gr) => membersOf(gr, gadgets));
   const grouped = new Set(members.flat().map((g) => g.id));
   return (
@@ -326,13 +327,13 @@ export function GadgetLayer() {
 function usePanelRequests() {
   const pending = usePanelRequest((r) => r.request);
   useEffect(() => {
-    if (!pending || BOARD) return;
+    if (!pending || SURFACE) return;
     // Claimed once: a replayed effect (StrictMode) finds nothing left to add.
     const req = claimPanelRequest();
     if (!req) return;
     const b = bindTo(req.button);
     const s = useApp.getState();
-    const into = req.into ? s.settings.gadgets.find((g) => g.id === req.into && g.kind === "buttons" && g.board === BOARD) : undefined;
+    const into = req.into ? s.settings.gadgets.find((g) => g.id === req.into && g.kind === "buttons" && g.board === SURFACE) : undefined;
     if (into) {
       const buttons = [...(into.buttons ?? []), b];
       const fit = panelSize(buttons.length, into.cols, !!into.title);
@@ -430,7 +431,8 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     changeValue: () => setPicking(true),
     setKind: (k) => changeKind(g, k),
     duplicate: () => duplicateGadget(g, view()),
-    popOut: BOARD ? undefined : () => void popOutGadget(g.id),
+    // A gadget in a group goes on its own, out of the group (the group's own menu moves the whole group).
+    moves: destinations(g.board).map((to) => ({ to, run: () => moveGadget(g.id, to) })),
     resetRange: () => resetRange(g),
     toggleLock: () => updateGadget(g.id, { locked: !g.locked || undefined }),
     remove: () => removeGadget(g.id),
@@ -438,7 +440,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   };
   const quick: QuickFrame = {
     appearance: actions.appearance,
-    popOut: actions.popOut,
+    moves: actions.moves,
     toggleLock: actions.toggleLock,
     remove: actions.remove,
     pick: (i) => setQuickPick(i ?? -1),
@@ -615,14 +617,14 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
             {g.kind === "spark" && <Spark g={g} f={f} />}
           </div>
         )}
-        {isPayload && <PayloadPanel g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, fit: (h) => Math.abs(h - g.h) > 2 && updateGadget(g.id, { h }) }} menu={payloadMenu} setMenu={setPayloadMenu} returnFocus={() => box.current?.focus()} />}
-        {isRadar && <ProximityRadar g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={radarMenu} setMenu={setRadarMenu} returnFocus={() => box.current?.focus()} />}
-        {isDive && <DiveCard g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }} menu={diveMenu} setMenu={setDiveMenu} returnFocus={() => box.current?.focus()} />}
-        {isBattery && <BatteryGadget g={g} frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={batteryMenu} setMenu={setBatteryMenu} returnFocus={() => box.current?.focus()} />}
+        {isPayload && <PayloadPanel g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove, fit: (h) => Math.abs(h - g.h) > 2 && updateGadget(g.id, { h }) }} menu={payloadMenu} setMenu={setPayloadMenu} returnFocus={() => box.current?.focus()} />}
+        {isRadar && <ProximityRadar g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={radarMenu} setMenu={setRadarMenu} returnFocus={() => box.current?.focus()} />}
+        {isDive && <DiveCard g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove }} menu={diveMenu} setMenu={setDiveMenu} returnFocus={() => box.current?.focus()} />}
+        {isBattery && <BatteryGadget g={g} frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p) }} menu={batteryMenu} setMenu={setBatteryMenu} returnFocus={() => box.current?.focus()} />}
         {isFlight && (
           <FlightGadget
             g={g}
-            frame={{ appearance: actions.appearance, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p), fit: (w, h) => {
+            frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove, update: (p) => updateGadget(g.id, p), fit: (w, h) => {
                 const hh = flowRow ? g.h : h + lift;
                 if (Math.abs(w - g.w) > 2 || Math.abs(hh - g.h) > 2) updateGadget(g.id, { w, h: hh, x: Math.max(0, g.x + g.w - w) });
               } }}
@@ -639,7 +641,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
         {isPanel && (
           <ButtonPanel
             g={g}
-            frame={{ appearance: actions.appearance, popOut: actions.popOut, toggleLock: actions.toggleLock, remove: actions.remove }}
+            frame={{ appearance: actions.appearance, moves: actions.moves, toggleLock: actions.toggleLock, remove: actions.remove }}
             menu={panelMenu}
             setMenu={setPanelMenu}
             settings={editing}
@@ -669,16 +671,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
         <button className={`hover:text-fg ${group ? "text-primary" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setGrouping(true)} title={t("gadgetGroup.groupButton")}>
           <Boxes size={11} />
         </button>
-        {!BOARD && !isFlight && !group && (
-          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => void popOutGadget(g.id)} title={t("gadget.popOut")}>
-            <ExternalLink size={11} />
-          </button>
-        )}
-        {BOARD && !group && (
-          <button className="hover:text-fg" onPointerDown={(e) => e.stopPropagation()} onClick={() => gadgetBackToFly(g.id)} title={t("gadgetGroup.backToFly")}>
-            <ArrowDownToLine size={11} />
-          </button>
-        )}
+        <MoveButton moves={actions.moves ?? []} />
         <button className="hover:text-bad" onPointerDown={(e) => e.stopPropagation()} onClick={() => removeGadget(g.id)} title={t("gadget.remove")}>
           <X size={12} />
         </button>
@@ -1438,21 +1431,19 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
               <span className="block text-[10.5px] text-dim truncate">{t("gadget.btn.panelHint")}</span>
             </span>
           </button>
-          {!BOARD && (
-            <button
-              className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-              onClick={() => {
-                addFlightGadget();
-                setOpen(false);
-              }}
-            >
-              <Plane size={14} className="text-primary shrink-0" />
-              <span className="min-w-0 leading-tight">
-                <span className="block">{t("flightStrip.label")}</span>
-                <span className="block text-[10.5px] text-dim truncate">{t("flightBar.addHint")}</span>
-              </span>
-            </button>
-          )}
+          <button
+            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
+            onClick={() => {
+              addFlightGadget();
+              setOpen(false);
+            }}
+          >
+            <Plane size={14} className="text-primary shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block">{t("flightStrip.label")}</span>
+              <span className="block text-[10.5px] text-dim truncate">{t("flightBar.addHint")}</span>
+            </span>
+          </button>
           <button
             className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
             onClick={() => {

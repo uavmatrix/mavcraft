@@ -24,7 +24,7 @@ import { btnSizes, btnStyle, flightRowH, ownSizeStyle } from "../lib/gadgetLook"
 import { SHOWS, entrySize, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
-import { Item, MenuBox, Sep } from "./GadgetMenu";
+import { Item, MenuBox, MoveItems, Sep, type MoveTo } from "./GadgetMenu";
 import { TitleFields, TitleInRow, TitleRoom } from "./GroupTitle";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { ButtonSizeFields } from "./ButtonSizeFields";
@@ -115,6 +115,8 @@ const TONE: Record<string, string> = { pause: "var(--primary)", continue: "var(-
 
 export interface FlightFrame {
   appearance: () => void;
+  /** Other places it can go (Fly view, map window, gadget board). */
+  moves?: MoveTo[];
   toggleLock: () => void;
   remove: () => void;
   /** Saves fields of this gadget (its own button lists, its title). */
@@ -602,6 +604,7 @@ export function FlightGadget({
           <Item icon={Palette} onClick={run(frame.appearance)}>
             {t("gadgetLook.open")}
           </Item>
+          <MoveItems moves={frame.moves} run={run} />
           <Item icon={g.locked ? LockOpen : Lock} onClick={run(frame.toggleLock)}>
             {g.locked ? t("gadget.unlock") : t("gadget.lock")}
           </Item>

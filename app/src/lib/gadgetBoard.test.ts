@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Opening the map window is the main window's job; here it only records the ask.
+const detachMap = vi.fn(async () => {});
+vi.mock("./mapWindow", () => ({ detachMap: () => detachMap() }));
+
+import { MAP_SURFACE, destinations, gadgetBackToFly, gadgetToMap, groupBackToFly, groupToMap, surfaceOf } from "./gadgetBoard";
+import { createGroup } from "./gadgetGroups";
+import { useApp, type GadgetCfg } from "./store";
+
+const gadget = (id: string, x = 10, y = 20, board?: string): GadgetCfg => ({ id, kind: "readout", field: "alt", x, y, w: 100, h: 50, ...(board ? { board } : {}) });
+const find = (id: string) => useApp.getState().settings.gadgets.find((g) => g.id === id)!;
+const group = (id: string) => (useApp.getState().settings.gadgetGroups ?? []).find((g) => g.id === id)!;
+
+describe("gadgets in the map window", () => {
+  beforeEach(() => {
+    detachMap.mockClear();
+    useApp.getState().setSettings({ gadgets: [gadget("a", 500, 60), gadget("b", 600, 60), gadget("c", 700, 60)], gadgetGroups: [] });
+  });
+
+  it("offers every place but the one a gadget is on", () => {
+    expect(destinations(undefined)).toEqual(["map", "board"]);
+    expect(destinations(MAP_SURFACE)).toEqual(["fly", "board"]);
+    expect(destinations("1")).toEqual(["fly", "map"]);
+    expect([undefined, MAP_SURFACE, "1"].map(surfaceOf)).toEqual(["fly", "map", "board"]);
+  });
+
+  it("moves a gadget to the map window and back, each time where it was", () => {
+    gadgetToMap("a");
+    expect(find("a")).toMatchObject({ board: MAP_SURFACE, home: { x: 500, y: 60 } });
+    expect(detachMap).toHaveBeenCalledTimes(1);
+    // Moved around in the map window, then back to the Fly view.
+    useApp.getState().setSettings({ gadgets: useApp.getState().settings.gadgets.map((g) => (g.id === "a" ? { ...g, x: 300, y: 200 } : g)) });
+    gadgetBackToFly("a");
+    const back = find("a");
+    expect(back).toMatchObject({ x: 500, y: 60, mapAt: { x: 300, y: 200 } });
+    expect(back.board).toBeUndefined();
+    expect(back.home).toBeUndefined();
+    // Next time it goes to the map window it lands where it was there.
+    gadgetToMap("a");
+    expect(find("a")).toMatchObject({ board: MAP_SURFACE, x: 300, y: 200 });
+  });
+
+  it("takes a gadget out of its Fly view group when it goes to the map window", () => {
+    const id = createGroup({ x: 0, y: 0 }, undefined, ["a", "b"]);
+    gadgetToMap("a");
+    expect(group(id).items).toEqual(["b"]);
+  });
+
+  it("moves a whole group with its gadgets, and back", () => {
+    const id = createGroup({ x: 400, y: 40 }, undefined, ["a", "b"]);
+    groupToMap(id);
+    expect(group(id)).toMatchObject({ board: MAP_SURFACE, home: { x: 400, y: 40 }, items: ["a", "b"] });
+    expect(find("a").board).toBe(MAP_SURFACE);
+    expect(find("b").board).toBe(MAP_SURFACE);
+    expect(find("c").board).toBeUndefined();
+    groupBackToFly(id);
+    expect(group(id)).toMatchObject({ x: 400, y: 40 });
+    expect(group(id).board).toBeUndefined();
+    expect(find("a").board).toBeUndefined();
+  });
+});

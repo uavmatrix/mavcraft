@@ -7,20 +7,20 @@
 import { changeMode } from "../lib/armFirst";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowUpToLine, Camera, ExternalLink, Lock, LockOpen, Minus, Palette, Plus, Sun, Trash2, Waves } from "lucide-react";
+import { ArrowUpToLine, Camera, Lock, LockOpen, Minus, Palette, Plus, Sun, Trash2, Waves } from "lucide-react";
 import { core } from "../lib/core";
 import { pick, refOf, send, stream, usePayload, watchPayload } from "../lib/payload";
 import type { GadgetCfg } from "../lib/store";
 import { useApp } from "../lib/store";
 import { fmtNum, toDisplay, unitOf, useUnits } from "../lib/units";
 import { DEPTH_STEP, fmtTurns, graphRange, lightsLevel, noLights, pct, press, stepDepth, subModeLabel, subOf, useDive, type DiveSample } from "../lib/sub";
-import { Item, MenuBox, Sep } from "./GadgetMenu";
+import { Item, MenuBox, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 
 export type DiveMenuAt = { x: number; y: number };
 
 export interface DiveFrame {
   appearance: () => void;
-  popOut?: () => void;
+  moves?: MoveTo[];
   toggleLock: () => void;
   remove: () => void;
 }
@@ -331,11 +331,7 @@ function DiveMenu({ locked, at, frame, onClose, returnFocus }: { locked: boolean
       <Item icon={Palette} onClick={run1(frame.appearance)}>
         {t("gadgetLook.open")}
       </Item>
-      {frame.popOut && (
-        <Item icon={ExternalLink} onClick={run1(frame.popOut)}>
-          {t("gadget.popOut")}
-        </Item>
-      )}
+      <MoveItems moves={frame.moves} run={run1} />
       <Item icon={locked ? LockOpen : Lock} onClick={run1(frame.toggleLock)}>
         {locked ? t("gadget.unlock") : t("gadget.lock")}
       </Item>
