@@ -118,3 +118,49 @@ fn a_px4_board_after_ardupilot_at_the_same_id_loads_its_own_parameters() {
         "ArduPilot's parameters are gone"
     );
 }
+
+#[test]
+fn a_vehicle_quiet_and_heard_again_gets_a_new_identity() {
+    // Answers cached about a vehicle (is it a simulator?) are bound to its
+    // identity: one that went quiet may come back as another vehicle.
+    let port = 15077;
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.connect(&udp(port)).unwrap();
+    let conn = mavlink::connect::<MavMessage>(&format!("udpout:127.0.0.1:{port}")).unwrap();
+    let hb = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+        custom_mode: 0,
+        mavtype: MavType::MAV_TYPE_QUADROTOR,
+        autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+        system_status: MavState::MAV_STATE_STANDBY,
+        mavlink_version: 3,
+    });
+    let header = MavHeader {
+        system_id: 7,
+        component_id: 1,
+        sequence: 0,
+    };
+    let beat = |n: usize| {
+        for _ in 0..n {
+            conn.send(&header, &hb).unwrap();
+            sleep(Duration::from_millis(200));
+        }
+    };
+    beat(3);
+    wait_until("the vehicle", Duration::from_secs(5), || {
+        gcs.fleet_identity(7).is_some()
+    });
+    beat(5);
+    let first = gcs.fleet_identity(7).unwrap();
+    beat(5);
+    assert_eq!(
+        gcs.fleet_identity(7).unwrap(),
+        first,
+        "steady heartbeats keep it"
+    );
+    sleep(Duration::from_millis(3200));
+    beat(3);
+    let after = gcs.fleet_identity(7).unwrap();
+    assert_ne!(after, first, "a gap gives a new identity");
+    assert_eq!(after.generation, first.generation, "same fleet entry");
+}

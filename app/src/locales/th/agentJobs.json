@@ -1,0 +1,23 @@
+{
+  "title": "งานของเอเจนต์",
+  "chipTitle": "งานที่เอเจนต์ AI ขอ",
+  "chipWaiting_other": "เอเจนต์: รออนุมัติ {{count}} งาน",
+  "chipRunning_other": "เอเจนต์: {{count}} งาน",
+  "chipDone": "เอเจนต์",
+  "needsApproval": "เอเจนต์ AI ขอบิน: {{what}} อนุมัติหรือปฏิเสธได้ที่ เอเจนต์ บนแถบด้านบน",
+  "untitled": "งาน {{id}}",
+  "approve": "อนุมัติ",
+  "reject": "ปฏิเสธ",
+  "stop": "หยุด",
+  "stopAll": "หยุดทั้งหมด",
+  "status": {
+    "awaiting_approval": "รอคุณ",
+    "running": "กำลังทำงาน",
+    "done": "เสร็จแล้ว",
+    "failed": "หยุดโดยการตรวจสอบ",
+    "aborted": "หยุดแล้ว",
+    "overridden": "คุณเข้าควบคุมเอง",
+    "rejected": "ปฏิเสธแล้ว",
+    "expired": "ไม่ได้อนุมัติทันเวลา"
+  }
+}

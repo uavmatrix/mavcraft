@@ -1,0 +1,29 @@
+{
+  "title": "Завдання агентів",
+  "chipTitle": "Завдання, запитані ШІ-агентом",
+  "chipWaiting_one": "Агент: схвалити?",
+  "chipWaiting_few": "Агент: {{count}} на схваленні",
+  "chipWaiting_many": "Агент: {{count}} на схваленні",
+  "chipWaiting_other": "Агент: {{count}} на схваленні",
+  "chipRunning_one": "Агент летить",
+  "chipRunning_few": "Агент: {{count}} завдання",
+  "chipRunning_many": "Агент: {{count}} завдань",
+  "chipRunning_other": "Агент: {{count}} завдань",
+  "chipDone": "Агент",
+  "needsApproval": "ШІ-агент просить дозволу на політ: {{what}}. Схваліть або відхиліть у розділі «Агент» на верхній панелі.",
+  "untitled": "Завдання {{id}}",
+  "approve": "Схвалити",
+  "reject": "Відхилити",
+  "stop": "Зупинити",
+  "stopAll": "Зупинити все",
+  "status": {
+    "awaiting_approval": "Чекає на вас",
+    "running": "Виконується",
+    "done": "Готово",
+    "failed": "Зупинено перевіркою",
+    "aborted": "Зупинено",
+    "overridden": "Ви взяли керування",
+    "rejected": "Відхилено",
+    "expired": "Не схвалено вчасно"
+  }
+}

@@ -25,6 +25,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 #[cfg(desktop)]
 use tauri_plugin_window_state::StateFlags;
 
+mod agent;
 mod ai;
 mod ai_logs;
 mod airspace;
@@ -2294,6 +2295,9 @@ fn capture_devices<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // `mavcraft --mcp-stdio`: the agent control bridge for MCP clients, not
+    // the app. Exits when the client closes it.
+    agent::stdio_bridge_if_asked();
     // Before anything opens an HTTPS connection: post-quantum key exchange
     // for ureq and the updater (mavcraft_core::tls).
     mavcraft_core::tls::install_crypto_provider();
@@ -2379,8 +2383,10 @@ pub fn run() {
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
             let gcs = Gcs::new(Arc::new(move |e| {
+                agent::on_core(&e);
                 let _ = emitter.emit("core", e);
             }));
+            agent::init(app.handle(), gcs.clone());
             let telemetry_channel: TelemetryChannels = Default::default();
             let fleet_channel: FleetChannels = Default::default();
             fleet::start_pump(gcs.clone(), fleet_channel.clone());
@@ -2900,6 +2906,13 @@ pub fn run() {
             ai::ai_key_set,
             ai::ai_chat,
             ai::ai_models,
+            agent::agent_configure,
+            agent::agent_status,
+            agent::agent_new_token,
+            agent::agent_jobs,
+            agent::agent_approve,
+            agent::agent_abort,
+            agent::agent_set_names,
             ai_logs::ai_log_digest,
             ai_logs::ai_log_query,
             map3d::map3d_key_get,
@@ -3012,6 +3025,7 @@ pub fn run() {
         .run(|app, event| match event {
             // A downloaded update installs as the app quits and applies on next launch.
             tauri::RunEvent::Exit => {
+                agent::shutdown();
                 // Flights still in the air when the app quits are logged as they stand.
                 if let Some(state) = app.try_state::<AppState>() {
                     state.gcs.logbook_close();

@@ -1,0 +1,25 @@
+{
+  "title": "Ajan görevleri",
+  "chipTitle": "Bir YZ ajanının istediği görevler",
+  "chipWaiting_one": "Ajan: onaylansın mı?",
+  "chipWaiting_other": "Ajan: onay bekleyen {{count}} görev",
+  "chipRunning_one": "Ajan uçuyor",
+  "chipRunning_other": "Ajan: {{count}} görev",
+  "chipDone": "Ajan",
+  "needsApproval": "Bir YZ ajanı uçmak istiyor: {{what}}. Üst çubukta Ajan altından onaylayın veya reddedin.",
+  "untitled": "Görev {{id}}",
+  "approve": "Onayla",
+  "reject": "Reddet",
+  "stop": "Durdur",
+  "stopAll": "Tümünü durdur",
+  "status": {
+    "awaiting_approval": "Sizi bekliyor",
+    "running": "Çalışıyor",
+    "done": "Tamamlandı",
+    "failed": "Bir denetim tarafından durduruldu",
+    "aborted": "Durduruldu",
+    "overridden": "Kontrolü siz devraldınız",
+    "rejected": "Reddedildi",
+    "expired": "Zamanında onaylanmadı"
+  }
+}

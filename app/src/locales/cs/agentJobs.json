@@ -1,0 +1,29 @@
+{
+  "title": "Úkoly agentů",
+  "chipTitle": "Úkoly, které si vyžádal AI agent",
+  "chipWaiting_one": "Agent: schválit?",
+  "chipWaiting_few": "Agent: {{count}} ke schválení",
+  "chipWaiting_many": "Agent: {{count}} ke schválení",
+  "chipWaiting_other": "Agent: {{count}} ke schválení",
+  "chipRunning_one": "Agent letí",
+  "chipRunning_few": "Agent: {{count}} úkoly",
+  "chipRunning_many": "Agent: {{count}} úkolů",
+  "chipRunning_other": "Agent: {{count}} úkolů",
+  "chipDone": "Agent",
+  "needsApproval": "AI agent žádá o let: {{what}}. Schvalte nebo zamítněte v sekci Agent na horní liště.",
+  "untitled": "Úkol {{id}}",
+  "approve": "Schválit",
+  "reject": "Zamítnout",
+  "stop": "Zastavit",
+  "stopAll": "Zastavit vše",
+  "status": {
+    "awaiting_approval": "Čeká na vás",
+    "running": "Běží",
+    "done": "Hotovo",
+    "failed": "Zastaveno kontrolou",
+    "aborted": "Zastaveno",
+    "overridden": "Převzal jste řízení",
+    "rejected": "Zamítnuto",
+    "expired": "Neschváleno včas"
+  }
+}

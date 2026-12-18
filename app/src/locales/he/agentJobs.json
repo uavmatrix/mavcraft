@@ -1,0 +1,27 @@
+{
+  "title": "משימות סוכן",
+  "chipTitle": "משימות שביקש סוכן בינה מלאכותית",
+  "chipWaiting_one": "סוכן: לאשר?",
+  "chipWaiting_two": "סוכן: {{count}} ממתינות לאישור",
+  "chipWaiting_other": "סוכן: {{count}} ממתינות לאישור",
+  "chipRunning_one": "הסוכן טס",
+  "chipRunning_two": "סוכן: {{count}} משימות",
+  "chipRunning_other": "סוכן: {{count}} משימות",
+  "chipDone": "סוכן",
+  "needsApproval": "סוכן בינה מלאכותית מבקש לטוס: {{what}}. אשרו או דחו תחת סוכן בסרגל העליון.",
+  "untitled": "משימה {{id}}",
+  "approve": "אישור",
+  "reject": "דחייה",
+  "stop": "עצירה",
+  "stopAll": "עצירת הכול",
+  "status": {
+    "awaiting_approval": "ממתינה לכם",
+    "running": "פועלת",
+    "done": "הושלמה",
+    "failed": "נעצרה על ידי בדיקה",
+    "aborted": "נעצרה",
+    "overridden": "לקחתם שליטה",
+    "rejected": "נדחתה",
+    "expired": "לא אושרה בזמן"
+  }
+}

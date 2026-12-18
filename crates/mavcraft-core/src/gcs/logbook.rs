@@ -7,7 +7,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use mavlink::dialects::ardupilotmega::{MavCmd, MavMessage, COMMAND_LONG_DATA};
+use mavlink::dialects::ardupilotmega::{
+    MavCmd, MavMessage, AUTOPILOT_VERSION_DATA, COMMAND_LONG_DATA,
+};
 use serde::Serialize;
 
 use super::{CoreEvent, Gcs};
@@ -34,26 +36,45 @@ static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 pub(crate) struct FcSerial {
     /// Some(None): it answered without a serial.
     pub(crate) serial: Option<Option<String>>,
+    /// Firmware version ("4.6.2") and release type (AUTOPILOT_VERSION's
+    /// FIRMWARE_VERSION_TYPE: 0 dev, 64 alpha, 128 beta, 192 rc, 255 official).
+    pub(crate) version: Option<(String, u8)>,
     asks: u8,
     asked: Option<Instant>,
     generation: u64,
+    /// How often the vehicle went quiet and came back (or moved back to its
+    /// own link): it may have been swapped meanwhile.
+    pub(crate) gaps: u64,
 }
 
 impl Default for FcSerial {
     fn default() -> Self {
         FcSerial {
             serial: None,
+            version: None,
             asks: 0,
             asked: None,
+            gaps: 0,
             generation: GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
         }
     }
 }
 
 impl FcSerial {
+    /// Which fleet entry this is (a new one on every join).
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation
+    }
+
     /// The vehicle's AUTOPILOT_VERSION arrived (asked for by anyone).
-    pub(crate) fn on_version(&mut self, uid: u64, uid2: &[u8; 18]) {
-        self.serial = Some(logbook::fc_serial(uid, uid2));
+    pub(crate) fn on_version(&mut self, v: &AUTOPILOT_VERSION_DATA) {
+        self.serial = Some(logbook::fc_serial(v.uid, &v.uid2));
+        if v.flight_sw_version != 0 {
+            self.version = Some((
+                crate::inspector::version_text(v),
+                (v.flight_sw_version & 0xff) as u8,
+            ));
+        }
     }
 
     /// Time to ask (again)?
@@ -368,8 +389,14 @@ mod tests {
         assert!(fc.due(t0 + Duration::from_secs(10)));
         assert!(!fc.due(t0 + Duration::from_secs(60)));
         let mut fc = FcSerial::default();
-        fc.on_version(0, &[0; 18]);
+        fc.on_version(&AUTOPILOT_VERSION_DATA::default());
         assert!(!fc.due(t0));
         assert_eq!(fc.serial, Some(None));
+        assert_eq!(fc.version, None);
+        fc.on_version(&AUTOPILOT_VERSION_DATA {
+            flight_sw_version: (4 << 24) | (6 << 16) | (2 << 8) | 255,
+            ..Default::default()
+        });
+        assert_eq!(fc.version, Some(("4.6.2".into(), 255)));
     }
 }

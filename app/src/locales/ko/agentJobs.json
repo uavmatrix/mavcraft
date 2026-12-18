@@ -1,0 +1,23 @@
+{
+  "title": "에이전트 작업",
+  "chipTitle": "AI 에이전트가 요청한 작업",
+  "chipWaiting_other": "에이전트: 승인 대기 {{count}}건",
+  "chipRunning_other": "에이전트: 작업 {{count}}건",
+  "chipDone": "에이전트",
+  "needsApproval": "AI 에이전트가 비행을 요청합니다: {{what}}. 상단 바의 에이전트에서 승인하거나 거부하세요.",
+  "untitled": "작업 {{id}}",
+  "approve": "승인",
+  "reject": "거부",
+  "stop": "정지",
+  "stopAll": "모두 정지",
+  "status": {
+    "awaiting_approval": "사용자 대기 중",
+    "running": "실행 중",
+    "done": "완료",
+    "failed": "검사에 의해 중지됨",
+    "aborted": "중지됨",
+    "overridden": "사용자가 직접 제어함",
+    "rejected": "거부됨",
+    "expired": "제시간에 승인되지 않음"
+  }
+}

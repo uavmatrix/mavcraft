@@ -1,0 +1,25 @@
+{
+  "title": "Mga job ng agent",
+  "chipTitle": "Mga job na hiniling ng AI agent",
+  "chipWaiting_one": "Agent: i-approve?",
+  "chipWaiting_other": "Agent: {{count}} ang kailangang i-approve",
+  "chipRunning_one": "Lumilipad ang agent",
+  "chipRunning_other": "Agent: {{count}} na job",
+  "chipDone": "Agent",
+  "needsApproval": "Gustong lumipad ng AI agent: {{what}}. I-approve o i-reject sa ilalim ng Agent sa top bar.",
+  "untitled": "Job {{id}}",
+  "approve": "Approve",
+  "reject": "Reject",
+  "stop": "Stop",
+  "stopAll": "Stop lahat",
+  "status": {
+    "awaiting_approval": "Naghihintay sa iyo",
+    "running": "Tumatakbo",
+    "done": "Tapos na",
+    "failed": "Inihinto ng isang check",
+    "aborted": "Inihinto",
+    "overridden": "Ikaw ang kumuha ng kontrol",
+    "rejected": "Na-reject",
+    "expired": "Hindi na-approve sa oras"
+  }
+}

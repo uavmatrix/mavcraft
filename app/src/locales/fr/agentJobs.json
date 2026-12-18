@@ -1,0 +1,27 @@
+{
+  "title": "Missions des agents",
+  "chipTitle": "Missions demandées par un agent IA",
+  "chipWaiting_one": "Agent : approuver ?",
+  "chipWaiting_many": "Agent : {{count}} à approuver",
+  "chipWaiting_other": "Agent : {{count}} à approuver",
+  "chipRunning_one": "Agent en vol",
+  "chipRunning_many": "Agent : {{count}} missions",
+  "chipRunning_other": "Agent : {{count}} missions",
+  "chipDone": "Agent",
+  "needsApproval": "Un agent IA demande à voler : {{what}}. Approuvez ou rejetez-la sous Agent dans la barre supérieure.",
+  "untitled": "Mission {{id}}",
+  "approve": "Approuver",
+  "reject": "Rejeter",
+  "stop": "Arrêter",
+  "stopAll": "Tout arrêter",
+  "status": {
+    "awaiting_approval": "En attente de vous",
+    "running": "En cours",
+    "done": "Terminée",
+    "failed": "Arrêtée par un contrôle",
+    "aborted": "Arrêtée",
+    "overridden": "Vous avez repris la main",
+    "rejected": "Rejetée",
+    "expired": "Non approuvée à temps"
+  }
+}

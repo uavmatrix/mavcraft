@@ -1,0 +1,27 @@
+{
+  "title": "Job degli agenti",
+  "chipTitle": "Job richiesti da un agente AI",
+  "chipWaiting_one": "Agente: approvare?",
+  "chipWaiting_many": "Agente: {{count}} da approvare",
+  "chipWaiting_other": "Agente: {{count}} da approvare",
+  "chipRunning_one": "Agente in volo",
+  "chipRunning_many": "Agente: {{count}} job",
+  "chipRunning_other": "Agente: {{count}} job",
+  "chipDone": "Agente",
+  "needsApproval": "Un agente AI chiede di volare: {{what}}. Approva o rifiuta in Agente nella barra superiore.",
+  "untitled": "Job {{id}}",
+  "approve": "Approva",
+  "reject": "Rifiuta",
+  "stop": "Ferma",
+  "stopAll": "Ferma tutto",
+  "status": {
+    "awaiting_approval": "In attesa di te",
+    "running": "In esecuzione",
+    "done": "Completato",
+    "failed": "Fermato da un controllo",
+    "aborted": "Fermato",
+    "overridden": "Hai preso il controllo",
+    "rejected": "Rifiutato",
+    "expired": "Non approvato in tempo"
+  }
+}

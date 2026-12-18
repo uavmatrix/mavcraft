@@ -1,0 +1,25 @@
+{
+  "title": "Agenttitehtävät",
+  "chipTitle": "Tekoälyagentin pyytämät tehtävät",
+  "chipWaiting_one": "Agentti: hyväksytäänkö?",
+  "chipWaiting_other": "Agentti: {{count}} hyväksyttävänä",
+  "chipRunning_one": "Agentti lentää",
+  "chipRunning_other": "Agentti: {{count}} tehtävää",
+  "chipDone": "Agentti",
+  "needsApproval": "Tekoälyagentti pyytää lentoa: {{what}}. Hyväksy tai hylkää kohdassa Agentti yläpalkissa.",
+  "untitled": "Tehtävä {{id}}",
+  "approve": "Hyväksy",
+  "reject": "Hylkää",
+  "stop": "Pysäytä",
+  "stopAll": "Pysäytä kaikki",
+  "status": {
+    "awaiting_approval": "Odottaa sinua",
+    "running": "Käynnissä",
+    "done": "Valmis",
+    "failed": "Tarkistus pysäytti",
+    "aborted": "Pysäytetty",
+    "overridden": "Otit ohjaukset",
+    "rejected": "Hylätty",
+    "expired": "Ei hyväksytty ajoissa"
+  }
+}

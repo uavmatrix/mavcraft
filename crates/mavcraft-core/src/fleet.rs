@@ -42,6 +42,19 @@ pub enum LinkHealth {
     Lost,
 }
 
+/// Which vehicle a fleet entry is, as far as the ground station can tell:
+/// changes when it leaves and joins again, goes quiet and comes back, or
+/// says another serial. See [`Gcs::fleet_identity`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FleetIdentity {
+    pub generation: u64,
+    pub gaps: u64,
+    pub serial: Option<String>,
+}
+
+/// Silence after which a vehicle heard again may be another one.
+const QUIET_GAP: Duration = Duration::from_millis(2500);
+
 pub(crate) struct Entry {
     pub(crate) compid: u8,
     pub(crate) firmware: Firmware,
@@ -968,6 +981,7 @@ impl Gcs {
                     e.last_seen = Instant::now();
                     e.hl_primary = false;
                     e.left_url = None;
+                    e.fc.gaps += 1;
                     e.hl = Some(sat);
                     f.candidates.remove(&(sysid, src.id));
                 }
@@ -1129,6 +1143,11 @@ impl Gcs {
                 if hdr.component_id == e.compid && e.heard_on(src.id) {
                     let now = Instant::now();
                     if e.link_id == src.id {
+                        // Quiet for a while and back: count it, so answers
+                        // cached about the vehicle can be asked again.
+                        if !e.hl_primary && now.duration_since(e.last_seen) > QUIET_GAP {
+                            e.fc.gaps += 1;
+                        }
                         e.last_seen = now;
                     }
                     // Keep the type current: the same id can come back as
@@ -1166,7 +1185,7 @@ impl Gcs {
                         ps.apply(p);
                     }
                     if let MavMessage::AUTOPILOT_VERSION(v) = msg {
-                        e.fc.on_version(v.uid, &v.uid2);
+                        e.fc.on_version(v);
                     }
                     if let Some(st) = e.state.apply(hdr.sequence, msg) {
                         if st.severity <= 4 {
@@ -1655,6 +1674,44 @@ impl Gcs {
             .ok_or(Error::UnknownVehicle(sysid))?;
         self.tx(&conn, msg).map_err(crate::view_only::io_err)?;
         Ok(())
+    }
+
+    /// The firmware version a fleet vehicle reported in AUTOPILOT_VERSION
+    /// ("4.6.2") with its release type (255 official, 192 rc, 128 beta, 64
+    /// alpha, 0 dev), once it has answered.
+    pub fn fleet_firmware_version(&self, sysid: u8) -> Option<(String, u8)> {
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles.get(&sysid).and_then(|e| e.fc.version.clone())
+    }
+
+    /// Read one parameter from a fleet vehicle over its own link, whether it
+    /// is the active vehicle or not. `None` when it has no such parameter or
+    /// doesn't answer (or is only heard over a high latency link).
+    ///
+    /// A parameter ArduPilot renamed is found by either name, in the unit
+    /// of the name asked for (as everywhere else in the fleet).
+    pub fn read_vehicle_param(&self, sysid: u8, name: &str) -> Option<f64> {
+        let v = self.fleet_target(sysid).ok()?;
+        self.find_param_on(&v, name).map(|p| p.value)
+    }
+
+    /// Which fleet entry a vehicle is: a number that changes whenever the
+    /// vehicle leaves the fleet and joins again (a new link, a reconnect, a
+    /// different vehicle on the same id), and the flight controller's serial
+    /// once it has said. Answers cached about a vehicle are bound to this.
+    pub fn fleet_identity(&self, sysid: u8) -> Option<FleetIdentity> {
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles.get(&sysid).map(|e| FleetIdentity {
+            generation: e.fc.generation(),
+            gaps: e.fc.gaps,
+            serial: e.fc.serial.clone().flatten(),
+        })
+    }
+
+    /// Whether fleet command `job` still owns `sysid`: false once another
+    /// command (a button, the operator, another job) reached the vehicle.
+    pub fn fleet_job_is_current(&self, job: u64, sysid: u8) -> bool {
+        self.is_current(job, sysid)
     }
 
     /// Disconnect one vehicle: close its link if it has one of its own, or
@@ -2602,7 +2659,14 @@ impl Gcs {
                 if !tel.armed {
                     return Ok(Outcome::Skipped("alreadyDisarmed"));
                 }
-                if airborne(&tel) {
+                // A rover or boat has no height to come down from (its relative
+                // altitude drifts with the EKF): only moving counts there.
+                let ground = matches!(v.kind.class, VehicleClass::Rover | VehicleClass::Boat);
+                if if ground {
+                    tel.groundspeed > 1.0
+                } else {
+                    airborne(&tel)
+                } {
                     return Ok(Outcome::Skipped("airborne"));
                 }
                 self.arm_to(job, &v, false)?;

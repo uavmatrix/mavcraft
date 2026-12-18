@@ -1,0 +1,25 @@
+{
+  "title": "Agentopdrachten",
+  "chipTitle": "Taken die een AI-agent heeft gevraagd",
+  "chipWaiting_one": "Agent: goedkeuren?",
+  "chipWaiting_other": "Agent: {{count}} wachten op goedkeuring",
+  "chipRunning_one": "Agent vliegt",
+  "chipRunning_other": "Agent: {{count}} taken",
+  "chipDone": "Agent",
+  "needsApproval": "Een AI-agent vraagt om te vliegen: {{what}}. Keur goed of wijs af onder Agent in de bovenbalk.",
+  "untitled": "Taak {{id}}",
+  "approve": "Goedkeuren",
+  "reject": "Afwijzen",
+  "stop": "Stoppen",
+  "stopAll": "Alles stoppen",
+  "status": {
+    "awaiting_approval": "Wacht op jou",
+    "running": "Bezig",
+    "done": "Klaar",
+    "failed": "Gestopt door een controle",
+    "aborted": "Gestopt",
+    "overridden": "Jij hebt het overgenomen",
+    "rejected": "Afgewezen",
+    "expired": "Niet op tijd goedgekeurd"
+  }
+}

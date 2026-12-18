@@ -1,0 +1,27 @@
+{
+  "title": "Tarefas de agentes",
+  "chipTitle": "Tarefas pedidas por um agente de IA",
+  "chipWaiting_one": "Agente: aprovar?",
+  "chipWaiting_many": "Agente: {{count}} para aprovar",
+  "chipWaiting_other": "Agente: {{count}} para aprovar",
+  "chipRunning_one": "Agente voando",
+  "chipRunning_many": "Agente: {{count}} tarefas",
+  "chipRunning_other": "Agente: {{count}} tarefas",
+  "chipDone": "Agente",
+  "needsApproval": "Um agente de IA pede para voar: {{what}}. Aprove ou recuse em Agente, na barra superior.",
+  "untitled": "Tarefa {{id}}",
+  "approve": "Aprovar",
+  "reject": "Recusar",
+  "stop": "Parar",
+  "stopAll": "Parar tudo",
+  "status": {
+    "awaiting_approval": "Aguardando você",
+    "running": "Em execução",
+    "done": "Concluída",
+    "failed": "Parada por uma verificação",
+    "aborted": "Parada",
+    "overridden": "Você assumiu o controle",
+    "rejected": "Recusada",
+    "expired": "Não aprovada a tempo"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Tugas agen",
+  "chipTitle": "Tugas yang diminta agen AI",
+  "chipWaiting_other": "Agen: {{count}} menunggu persetujuan",
+  "chipRunning_other": "Agen: {{count}} tugas",
+  "chipDone": "Agen",
+  "needsApproval": "Agen AI meminta terbang: {{what}}. Setujui atau tolak di bagian Agen pada bilah atas.",
+  "untitled": "Tugas {{id}}",
+  "approve": "Setujui",
+  "reject": "Tolak",
+  "stop": "Berhenti",
+  "stopAll": "Berhenti semua",
+  "status": {
+    "awaiting_approval": "Menunggu Anda",
+    "running": "Berjalan",
+    "done": "Selesai",
+    "failed": "Dihentikan oleh pemeriksaan",
+    "aborted": "Dihentikan",
+    "overridden": "Anda mengambil alih",
+    "rejected": "Ditolak",
+    "expired": "Tidak disetujui tepat waktu"
+  }
+}

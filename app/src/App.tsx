@@ -37,6 +37,7 @@ import { AppRoot } from "./lib/planDock";
 import { startOpenedFiles } from "./lib/openedFiles";
 import i18n from "./i18n";
 import { errorText } from "./lib/actions";
+import { startAgentControl } from "./lib/agentControl";
 
 export function App() {
   const view = useApp((s) => s.view);
@@ -58,6 +59,7 @@ export function App() {
       startSigning();
       startStreamRates();
       startHighLatency();
+      startAgentControl();
     }
     startPreflight();
   }, []);

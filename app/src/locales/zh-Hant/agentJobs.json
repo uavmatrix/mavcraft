@@ -1,0 +1,23 @@
+{
+  "title": "代理任務",
+  "chipTitle": "AI 代理請求的任務",
+  "chipWaiting_other": "代理：{{count}} 項待批准",
+  "chipRunning_other": "代理：{{count}} 項任務",
+  "chipDone": "代理",
+  "needsApproval": "AI 代理請求飛行：{{what}}。請在頂部列的「代理」中批准或拒絕。",
+  "untitled": "任務 {{id}}",
+  "approve": "批准",
+  "reject": "拒絕",
+  "stop": "停止",
+  "stopAll": "全部停止",
+  "status": {
+    "awaiting_approval": "等待你處理",
+    "running": "執行中",
+    "done": "已完成",
+    "failed": "被檢查停止",
+    "aborted": "已停止",
+    "overridden": "你已接管",
+    "rejected": "已拒絕",
+    "expired": "未及時批准"
+  }
+}

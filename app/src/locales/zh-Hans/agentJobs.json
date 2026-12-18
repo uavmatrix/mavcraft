@@ -1,0 +1,23 @@
+{
+  "title": "智能体任务",
+  "chipTitle": "AI 智能体请求的任务",
+  "chipWaiting_other": "智能体：{{count}} 项待批准",
+  "chipRunning_other": "智能体：{{count}} 项任务",
+  "chipDone": "智能体",
+  "needsApproval": "AI 智能体请求飞行：{{what}}。请在顶部栏的“智能体”中批准或拒绝。",
+  "untitled": "任务 {{id}}",
+  "approve": "批准",
+  "reject": "拒绝",
+  "stop": "停止",
+  "stopAll": "全部停止",
+  "status": {
+    "awaiting_approval": "等待你处理",
+    "running": "运行中",
+    "done": "已完成",
+    "failed": "被检查停止",
+    "aborted": "已停止",
+    "overridden": "你已接管",
+    "rejected": "已拒绝",
+    "expired": "未及时批准"
+  }
+}

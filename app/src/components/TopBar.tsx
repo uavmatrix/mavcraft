@@ -19,6 +19,7 @@ import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { SetupChip } from "../views/setup/Wizard";
 import { ArmChecksChip } from "./AutopilotChecks";
+import { AgentChip } from "./AgentChip";
 import { RemoteIdChip } from "./RemoteIdChip";
 import { useRtkStatus, useRtkSummary } from "./RtkSection";
 import { rtkChip } from "../lib/rtk";
@@ -181,6 +182,7 @@ export function TopBar() {
         </span>
       )}
       {vehicle && tel.high_latency && <SatChip />}
+      <AgentChip />
       {!phone && (
         <>
           <RtkChip />
