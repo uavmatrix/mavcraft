@@ -44,6 +44,8 @@ export interface GadgetGroup {
   /** Smallest size of the card's content, px (set by dragging its corner); it still grows to fit. */
   w?: number;
   h?: number;
+  /** On the gadget board: the group's drawn size, so the main window can place things below it. */
+  drawn?: { w: number; h: number };
   /** Popped out to the gadget board: where it was on the Fly view, to go back to. */
   home?: Spot;
 }
@@ -167,7 +169,8 @@ export function placeInGroup(groupId: string, gadgetId: string, spot: Spot, know
     groupsOf().map((gr) => {
       if (gr.id !== groupId) return gr.items.includes(gadgetId) ? { ...gr, items: gr.items.filter((i) => i !== gadgetId), ...dropSpot(gr, gadgetId) } : gr;
       const items = gr.items.includes(gadgetId) ? gr.items : [...gr.items, gadgetId];
-      const all = { ...known, ...gr.spots, [gadgetId]: { x: Math.round(spot.x), y: Math.round(spot.y) } };
+      // Where they are drawn now wins over saved spots (overlaps may have pushed some down).
+      const all = { ...gr.spots, ...known, [gadgetId]: { x: Math.round(spot.x), y: Math.round(spot.y) } };
       const n = normSpots(Object.fromEntries(Object.entries(all).filter(([k]) => items.includes(k))));
       return { ...gr, items, spots: n.spots, x: Math.max(0, Math.round(gr.x + n.dx)), y: Math.max(0, Math.round(gr.y + n.dy)) };
     }),
@@ -257,7 +260,7 @@ export function loadGroups(raw: unknown, ids: Map<string, string>, board: string
 
 /** A group as saved in a cockpit: no board. */
 export function stripGroup(g: GadgetGroup): GadgetGroup {
-  const { board: _b, home: _h, ...rest } = g;
+  const { board: _b, home: _h, drawn: _d, ...rest } = g;
   return rest;
 }
 
