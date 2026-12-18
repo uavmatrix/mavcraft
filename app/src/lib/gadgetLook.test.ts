@@ -36,7 +36,7 @@ describe("gadget look", () => {
     expect(a["data-gl-tc"]).toBe("");
     expect(a["data-gl-lc"]).toBeUndefined();
     expect(a["data-gl-vw"]).toBe("");
-    expect(a["data-gl-sans"]).toBe("");
+    expect(a["data-gl-font"]).toBe("sans");
     expect(a["data-gl-tint"]).toBe("");
     expect(a["data-gl-outline"]).toBe("");
     // Value gadgets outline their whole content instead.
@@ -59,7 +59,9 @@ describe("gadget look", () => {
   });
 
   it("stores only what differs from the default", () => {
-    expect(cleanLook({ textScale: 100, valueWeight: 600, valueFont: "mono", valueTint: false })).toBeUndefined();
+    expect(cleanLook({ textScale: 100, valueTint: false })).toBeUndefined();
+    // A picked weight or font is kept: unset means each part's own style.
+    expect(cleanLook({ valueWeight: 600, valueFont: "mono" })).toEqual({ valueWeight: 600, valueFont: "mono" });
     expect(cleanLook({ bg: 82, blur: true, accent: "theme" })).toBeUndefined();
     expect(cleanLook({ bg: 40, label: true, axisAlpha: 90 })).toEqual({ bg: 40, axisAlpha: 90 });
   });

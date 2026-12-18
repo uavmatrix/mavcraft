@@ -127,7 +127,7 @@ export const hasTitle = (k: GadgetKind) => k === "buttons" || k === "battery" ||
 /** Gadgets that show values (the button panel only has buttons). */
 export const hasValues = (k: GadgetKind) => k !== "buttons";
 /** Gadgets with small detail text besides names and values. */
-export const hasDetails = (k: GadgetKind) => !VALUE_KINDS.includes(k) || k === "spark";
+export const hasDetails = (k: GadgetKind) => k !== "bar";
 
 /** The foreground colour at a brightness, 0–100. */
 export const fgAt = (pct: number) => `color-mix(in oklch, var(--fg) ${Math.max(0, Math.min(100, pct))}%, transparent)`;
@@ -168,7 +168,7 @@ export function boxAttrs(l: GadgetLook | undefined, kind: GadgetKind): Record<st
     "data-gl-lc": on(l?.labelAlpha !== undefined),
     "data-gl-vo": on(l?.valueAlpha !== undefined),
     "data-gl-vw": on(l?.valueWeight !== undefined),
-    "data-gl-sans": on(l?.valueFont === "sans"),
+    "data-gl-font": l?.valueFont,
     "data-gl-tint": on(!!l?.valueTint),
     // Value gadgets outline their whole content instead (contentStyle).
     "data-gl-outline": on(!!l?.outline && !VALUE_KINDS.includes(kind)),
@@ -207,7 +207,8 @@ export function cleanLook(l: GadgetLook): GadgetLook | undefined {
   const out: GadgetLook = {};
   for (const [k, v] of Object.entries(l) as [keyof GadgetLook, unknown][]) {
     if (v === undefined) continue;
-    if (k === "accent" ? v === "theme" : v === (LOOK_DEFAULTS as Record<string, unknown>)[k]) continue;
+    // Weight and font stay even at the default: unset keeps each part's own built-in style.
+    if (k === "accent" ? v === "theme" : k !== "valueWeight" && k !== "valueFont" && v === (LOOK_DEFAULTS as Record<string, unknown>)[k]) continue;
     (out as Record<string, unknown>)[k] = v;
   }
   return Object.keys(out).length ? out : undefined;

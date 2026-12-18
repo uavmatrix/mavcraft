@@ -224,7 +224,7 @@ function LightsTilt() {
             {Math.round(hi)}
           </span>
           <button className="h-6 px-2 rounded border border-line bg-raised hover:border-primary/60 text-[11px]" onClick={() => void press("mount_center")}>
-            {t("sub.centre")}
+            <span data-gl="label">{t("sub.centre")}</span>
           </button>
         </div>
       </div>
@@ -269,14 +269,14 @@ function ModeSection() {
       <div className="grid grid-cols-3 gap-1 mt-1">
         {GRID.filter((m) => have.has(m)).map((m) => (
           <button key={m} className={`h-7 rounded border text-[11.5px] ${m === mode ? "border-primary text-primary bg-primary/10" : "border-line bg-raised hover:border-primary/60"}`} aria-pressed={m === mode} onClick={() => set(m)}>
-            {subModeLabel(m)}
+            <span data-gl="label">{subModeLabel(m)}</span>
           </button>
         ))}
       </div>
       {have.has("SURFACE") && (
         <button className={`mt-1 w-full h-7 rounded border flex items-center justify-center gap-1.5 text-[12px] ${mode === "SURFACE" ? "border-primary text-primary bg-primary/10" : "border-sky-400/50 text-sky-300 hover:bg-sky-400/10"}`} aria-pressed={mode === "SURFACE"} onClick={() => set("SURFACE")}>
           <ArrowUpToLine size={12} />
-          {subModeLabel("SURFACE")}
+          <span data-gl="label">{subModeLabel("SURFACE")}</span>
         </button>
       )}
     </div>

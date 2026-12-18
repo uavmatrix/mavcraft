@@ -10,6 +10,7 @@ import type { ProximityView } from "../lib/core";
 import { LEVEL_COLOR, arcPath, directionKey, hasData, radarRange, rings, sectorLevel, stateTone, useProximity, watchProximity, wedgePath } from "../lib/proximity";
 import { fmtNum, fmtUnit, useUnits } from "../lib/units";
 import type { GadgetCfg } from "../lib/store";
+import { detailScale } from "../lib/gadgetLook";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
 
 export type RadarMenuAt = { x: number; y: number };
@@ -61,7 +62,7 @@ export function ProximityRadar({ g, frame, menu, setMenu, returnFocus }: { g: Ga
         )}
       </div>
       <div className="relative flex-1 min-h-0">
-        <RadarSvg v={v} range={g.max} northUp={!!g.northUp} />
+        <RadarSvg v={v} range={g.max} northUp={!!g.northUp} textScale={detailScale(g.look)} />
         {!hasData(v) && (
           <div className="absolute inset-0 grid place-items-center pointer-events-none">
             <span className="max-w-[70%] text-center leading-snug text-dim bg-[color-mix(in_oklch,var(--panel),transparent_25%)] rounded px-2 py-1">{emptyText(t, v)}</span>
@@ -81,7 +82,7 @@ function emptyText(t: (k: string) => string, v: ProximityView | null): string {
   return t("proximity.noData");
 }
 
-function RadarSvg({ v, range: fixed, northUp }: { v: ProximityView | null; range?: number; northUp: boolean }) {
+function RadarSvg({ v, range: fixed, northUp, textScale = 1 }: { v: ProximityView | null; range?: number; northUp: boolean; textScale?: number }) {
   const data = hasData(v);
   const range = data ? radarRange(v, fixed) : (fixed ?? 10);
   const scale = (d: number) => Math.min(R, (Math.max(0, d) / range) * R);
@@ -108,7 +109,7 @@ function RadarSvg({ v, range: fixed, northUp }: { v: ProximityView | null; range
       {ringList.map((r) => {
         const p = scale(r) * Math.SQRT1_2;
         return (
-          <text key={r} x={C + p + 2} y={C - p - 2} fontSize="8" fill="var(--muted)" className="num">
+          <text key={r} x={C + p + 2} y={C - p - 2} fontSize={8 * textScale} fill="var(--muted)" className="num">
             {fmtNum("dist", r, 0)}
           </text>
         );
@@ -136,7 +137,7 @@ function RadarSvg({ v, range: fixed, northUp }: { v: ProximityView | null; range
       {margin !== null && margin > 0 && margin < range && <circle cx={C} cy={C} r={scale(margin)} fill="none" stroke="var(--bad)" strokeOpacity="0.7" strokeWidth="1" strokeDasharray="3 2.5" />}
       {northUp ? (
         <>
-          <text x={C} y={C - R + 9} fontSize="8" textAnchor="middle" fill="var(--muted)" fontWeight="600">
+          <text x={C} y={C - R + 9} fontSize={8 * textScale} textAnchor="middle" fill="var(--muted)" fontWeight="600">
             N
           </text>
           <g transform={`rotate(${v?.heading ?? 0} ${C} ${C})`}>

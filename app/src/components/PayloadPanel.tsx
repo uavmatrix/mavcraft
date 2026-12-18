@@ -93,7 +93,7 @@ export function PayloadPanel({
           <span className="leading-snug" data-gl="detail">{!view?.sysid ? t("payload.noVehicle") : searching ? t("payload.searching") : t("payload.nothing")}</span>
           {!searching && !!view?.sysid && (
             <button className="btn h-6 px-2 text-[11px]" onClick={() => void core.payloadSearch()}>
-              <RefreshCw size={11} /> {t("payload.searchAgain")}
+              <RefreshCw size={11} /> <span data-gl="label">{t("payload.searchAgain")}</span>
             </button>
           )}
         </div>
@@ -123,6 +123,7 @@ function SectionHead({ icon: Icon, title, parts, current, choose, badge, childre
         <label className="relative flex items-center min-w-0">
           <select
             className="appearance-none bg-transparent text-[11px] pe-3.5 truncate cursor-pointer outline-hidden focus-visible:text-primary"
+            data-gl="label"
             aria-label={t("payload.choose", { what: title })}
             value={`${current.comp}:${current.device}`}
             onChange={(e) => {
@@ -184,9 +185,11 @@ function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; c
       </SectionHead>
       {g.controller !== null && (
         <div className="mx-2.5 mb-1.5 flex items-center gap-2 rounded-md border border-warn/50 bg-warn/10 px-2 py-1 text-[10.5px]">
-          <span className="flex-1 leading-tight">{t("payload.otherControl", { id: g.controller })}</span>
+          <span className="flex-1 leading-tight" data-gl="detail">
+            {t("payload.otherControl", { id: g.controller })}
+          </span>
           <button className="btn h-5 px-1.5 text-[10.5px]" onClick={() => void send(() => core.gimbalTakeControl(ref))}>
-            {t("payload.takeControl")}
+            <span data-gl="label">{t("payload.takeControl")}</span>
           </button>
         </div>
       )}
@@ -459,7 +462,7 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
             title={t("payload.photoHint")}
           >
             <Camera size={14} className="ab-icon" />
-            {t("payload.photo")}
+            <span data-gl="label">{t("payload.photo")}</span>
           </button>
         )}
         {rec && (
@@ -471,7 +474,13 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
             aria-pressed={c.recording}
           >
             {c.recording ? <Square size={11} className="ab-icon fill-current" /> : <Circle size={12} className="ab-icon fill-current" />}
-            {c.recording ? <span className="num">{fmtDuration(c.recording_ms)}</span> : t("payload.record")}
+            {c.recording ? (
+              <span className="num" data-gl="value" data-gl-tone>
+                {fmtDuration(c.recording_ms)}
+              </span>
+            ) : (
+              <span data-gl="label">{t("payload.record")}</span>
+            )}
           </button>
         )}
         {c.has_modes && (
@@ -511,7 +520,7 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
               </span>
               <Hold icon={Minus} label={t("payload.focusNear")} on={() => void core.cameraFocus(ref, { type: "step", value: -1 }).catch(() => {})} off={() => void core.cameraFocus(ref, { type: "step", value: 0 }).catch(() => {})} />
               <button className="btn h-6 flex-1 text-[11px]" onClick={() => void send(() => core.cameraFocus(ref, { type: "auto" }))} title={t("payload.autoFocusHint")}>
-                <Focus size={11} /> {t("payload.autoFocus")}
+                <Focus size={11} /> <span data-gl="label">{t("payload.autoFocus")}</span>
               </button>
               <Hold icon={Plus} label={t("payload.focusFar")} on={() => void core.cameraFocus(ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraFocus(ref, { type: "step", value: 0 }).catch(() => {})} />
               <span className="w-8" />

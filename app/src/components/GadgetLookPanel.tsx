@@ -126,13 +126,13 @@ export function GadgetLookPanel({ g, anchor, onClose }: { g: GadgetCfg; anchor: 
           {seg(
             t("gadgetLook.weight"),
             WEIGHTS.map((w) => ({ key: w, label: "Aa", name: t(`gadgetLook.weights.${w}`), style: { fontWeight: w } })),
-            look.valueWeight ?? LOOK_DEFAULTS.valueWeight,
+            look.valueWeight,
             (w) => save({ valueWeight: w }),
           )}
           {seg(
             t("gadgetLook.font"),
             (["mono", "sans"] as const).map((f) => ({ key: f, label: t(`gadgetLook.fonts.${f}`) })),
-            look.valueFont ?? LOOK_DEFAULTS.valueFont,
+            look.valueFont,
             (f) => save({ valueFont: f }),
           )}
           {check(t, look, save, "valueTint", t("gadgetLook.valueTint"))}
@@ -204,7 +204,7 @@ function sub(text: string) {
 }
 
 /** A row of choices, like the weight or the font of the values. */
-function seg<K extends string | number>(label: string, options: { key: K; label: string; name?: string; style?: React.CSSProperties }[], value: K, pick: (k: K) => void) {
+function seg<K extends string | number>(label: string, options: { key: K; label: string; name?: string; style?: React.CSSProperties }[], value: K | undefined, pick: (k: K) => void) {
   return (
     <div key={label} className="grid grid-cols-[92px_1fr] items-center gap-2 h-6">
       <span className="text-muted truncate" title={label}>

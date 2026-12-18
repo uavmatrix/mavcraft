@@ -861,7 +861,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     if (stats.current) setText(stats.current, has ? `↓${fmt(lo, f)}  ↑${fmt(hi, f)}` : "");
 
     // Y scale: fixed ends where set, the rest from the data, snapped to ticks.
-    const fs = L?.axisSize ?? 9;
+    // Axis text follows "All text" too.
+    const fs = (L?.axisSize ?? 9) * ((L?.textScale ?? 100) / 100);
     const xAxisH = showAxes ? fs + 5 : 0;
     const plotH = H - xAxisH - 4;
     const nTicks = Math.max(2, Math.min(5, Math.floor(plotH / 22)));
@@ -1098,7 +1099,7 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
           </span>
         )}
         <span ref={stats} className="ms-auto num normal-case tracking-normal whitespace-nowrap" style={{ display: g.w < 210 ? "none" : undefined, color: labelColor(g.look), fontSize: 9.5 * detailScale(g.look) }} title={t("gadget.minMax")} />
-        <span ref={value} className={`num normal-case tracking-normal font-semibold ${g.w < 210 || !(g.look?.label ?? true) ? "ms-auto" : ""}`} style={{ fontSize: 13 * valueScale(g.look), opacity: valueOpacity(g.look) }} data-gl="v">
+        <span ref={value} className={`num normal-case tracking-normal font-semibold text-fg ${g.w < 210 || !(g.look?.label ?? true) ? "ms-auto" : ""}`} style={{ fontSize: 13 * valueScale(g.look), opacity: valueOpacity(g.look) }} data-gl="v">
           —
         </span>
       </div>
