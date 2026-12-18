@@ -2922,6 +2922,7 @@
       "turnOn": "Activar sonido",
       "turnOff": "Desactivar sonido",
       "none": "El sonido está activado, pero no llega nada de esta transmisión",
+      "noneLink": "El sonido está activado, pero no llega ninguno. Activa Audio en la página Cámara del dron en UAVcast.",
       "noMic": "Este dispositivo no tiene micrófono",
       "blocked": "Haz clic para que la aplicación pueda reproducir sonido",
       "unsupported": "Este equipo no puede reproducir el sonido de esta transmisión ({{detail}})",

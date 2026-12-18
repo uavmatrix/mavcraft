@@ -2957,6 +2957,7 @@
       "turnOn": "Włącz dźwięk",
       "turnOff": "Wyłącz dźwięk",
       "none": "Dźwięk jest włączony, ale z tego strumienia nic nie dociera",
+      "noneLink": "Dźwięk jest włączony, ale nic nie dociera. Włącz Dźwięk na stronie Kamera drona w UAVcast.",
       "noMic": "To urządzenie nie ma mikrofonu",
       "blocked": "Kliknij, aby aplikacja mogła odtwarzać dźwięk",
       "unsupported": "Ten komputer nie może odtworzyć dźwięku tego strumienia ({{detail}})",

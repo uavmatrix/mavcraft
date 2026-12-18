@@ -2887,6 +2887,7 @@
       "turnOn": "I-on ang tunog",
       "turnOff": "I-off ang tunog",
       "none": "Naka-on ang tunog, pero walang dumarating mula sa stream na ito",
+      "noneLink": "Naka-on ang tunog, pero walang dumarating. I-on ang Audio sa Camera page ng drone sa UAVcast.",
       "noMic": "Walang mikropono ang device na ito",
       "blocked": "I-click para makapagpatugtog ng tunog ang app",
       "unsupported": "Hindi kayang patugtugin ng computer na ito ang tunog ng stream na ito ({{detail}})",

@@ -2887,6 +2887,7 @@
       "turnOn": "Laita ääni päälle",
       "turnOff": "Laita ääni pois",
       "none": "Ääni on päällä, mutta tästä lähteestä ei tule ääntä",
+      "noneLink": "Ääni on päällä, mutta sitä ei tule. Ota Ääni käyttöön dronen UAVcastin Kamera-sivulla.",
       "noMic": "Tässä laitteessa ei ole mikrofonia",
       "blocked": "Napsauta, jotta sovellus saa toistaa ääntä",
       "unsupported": "Tämä tietokone ei pysty toistamaan tämän lähteen ääntä ({{detail}})",

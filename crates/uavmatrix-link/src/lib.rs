@@ -43,6 +43,9 @@ pub const ALPN: &[u8] = b"uavmatrix/link/0";
 pub const CH_MAVLINK: u8 = 0;
 /// Video RTP, drone -> GCS. Camera N uses `CH_VIDEO + N`.
 pub const CH_VIDEO: u8 = 1;
+/// Sound RTP (Opus), drone -> GCS. Camera N's sound uses `CH_AUDIO + N`,
+/// sent with the same access as its video.
+pub const CH_AUDIO: u8 = 0x21;
 /// A display name (UTF-8). GCS -> drone: this device's name, shown in the
 /// approval list. Drone -> GCS: the board name the owner set in UAVcast, sent
 /// only once this device is approved.
@@ -292,6 +295,9 @@ pub struct ConnectConfig {
     pub mavlink_target: SocketAddr,
     /// Where each camera's RTP is delivered (QGC: 5600).
     pub video_targets: Vec<SocketAddr>,
+    /// Where each camera's sound (RTP) is delivered: by convention its video
+    /// port + 2, where players listen for a UDP stream's sound.
+    pub audio_targets: Vec<SocketAddr>,
     /// How this device is listed on the drone when it asks for approval.
     pub device_name: String,
     /// Drone ports to tunnel for the web dashboard; the first is the page itself.
@@ -306,6 +312,7 @@ impl Default for ConnectConfig {
         Self {
             mavlink_target: ([127, 0, 0, 1], 14550).into(),
             video_targets: vec![([127, 0, 0, 1], 5600).into(), ([127, 0, 0, 1], 5601).into()],
+            audio_targets: vec![([127, 0, 0, 1], 5602).into(), ([127, 0, 0, 1], 5603).into()],
             device_name: "Ground station".to_string(),
             web_ports: DRONE_WEB_PORTS.to_vec(),
             direct_addrs: Vec::new(),
@@ -648,6 +655,13 @@ async fn run_connection(
                             if channel == CH_MAVLINK {
                                 last_telemetry = Some(Instant::now());
                                 let _ = mav.send_to(payload, cfg.mavlink_target).await;
+                            } else if let Some(target) = channel
+                                .checked_sub(CH_AUDIO)
+                                .and_then(|i| cfg.audio_targets.get(i as usize))
+                            {
+                                // From the video's socket: players take a stream's
+                                // sound only from the sender of its video.
+                                let _ = video.send_to(payload, target).await;
                             } else if let Some((i, target)) = channel
                                 .checked_sub(CH_VIDEO)
                                 .and_then(|i| cfg.video_targets.get(i as usize).map(|t| (i as usize, t)))

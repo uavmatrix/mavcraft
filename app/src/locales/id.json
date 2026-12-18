@@ -2870,6 +2870,7 @@
       "turnOn": "Nyalakan suara",
       "turnOff": "Matikan suara",
       "none": "Suara menyala, tetapi tidak ada yang datang dari stream ini",
+      "noneLink": "Suara aktif, tetapi tidak ada yang masuk. Aktifkan Audio di halaman Kamera drone di UAVcast.",
       "noMic": "Perangkat ini tidak punya mikrofon",
       "blocked": "Klik agar aplikasi boleh memutar suara",
       "unsupported": "Komputer ini tidak dapat memutar suara stream ini ({{detail}})",

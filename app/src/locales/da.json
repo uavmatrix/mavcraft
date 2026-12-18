@@ -2886,6 +2886,7 @@
       "turnOn": "Slå lyd til",
       "turnOff": "Slå lyd fra",
       "none": "Lyden er slået til, men der kommer ingen fra denne stream",
+      "noneLink": "Lyd er slået til, men der kommer ingen. Slå Lyd til på dronens Kamera-side i UAVcast.",
       "noMic": "Denne enhed har ingen mikrofon",
       "blocked": "Klik for at lade appen afspille lyd",
       "unsupported": "Denne computer kan ikke afspille denne streams lyd ({{detail}})",

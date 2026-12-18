@@ -2922,6 +2922,7 @@
       "turnOn": "Attiva l'audio",
       "turnOff": "Disattiva l'audio",
       "none": "L'audio è attivo, ma da questo flusso non arriva nulla",
+      "noneLink": "L'audio è attivo, ma non arriva nulla. Attiva Audio nella pagina Camera del drone in UAVcast.",
       "noMic": "Questo dispositivo non ha un microfono",
       "blocked": "Fai clic per consentire all'app di riprodurre l'audio",
       "unsupported": "Questo computer non può riprodurre l'audio di questo flusso ({{detail}})",

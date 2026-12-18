@@ -2886,6 +2886,7 @@
       "turnOn": "Slå på ljud",
       "turnOff": "Stäng av ljud",
       "none": "Ljudet är på, men inget kommer från den här strömmen",
+      "noneLink": "Ljudet är på, men inget kommer fram. Slå på Ljud på drönarens Kamera-sida i UAVcast.",
       "noMic": "Den här enheten har ingen mikrofon",
       "blocked": "Klicka för att låta appen spela upp ljud",
       "unsupported": "Den här datorn kan inte spela upp den här strömmens ljud ({{detail}})",

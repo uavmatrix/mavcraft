@@ -2922,6 +2922,7 @@
       "turnOn": "Activer le son",
       "turnOff": "Couper le son",
       "none": "Le son est activé, mais rien n'arrive de ce flux",
+      "noneLink": "Le son est activé, mais rien n'arrive. Activez Audio sur la page Caméra du drone dans UAVcast.",
       "noMic": "Cet appareil n'a pas de microphone",
       "blocked": "Cliquez pour autoriser l'application à jouer du son",
       "unsupported": "Cet ordinateur ne peut pas lire le son de ce flux ({{detail}})",

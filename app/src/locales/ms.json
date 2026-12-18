@@ -2870,6 +2870,7 @@
       "turnOn": "Hidupkan bunyi",
       "turnOff": "Matikan bunyi",
       "none": "Bunyi dihidupkan, tetapi tiada bunyi datang daripada strim ini",
+      "noneLink": "Bunyi dihidupkan, tetapi tiada yang tiba. Hidupkan Audio di halaman Kamera dron dalam UAVcast.",
       "noMic": "Peranti ini tiada mikrofon",
       "blocked": "Klik untuk membenarkan aplikasi memainkan bunyi",
       "unsupported": "Komputer ini tidak dapat memainkan bunyi strim ini ({{detail}})",

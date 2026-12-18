@@ -2887,6 +2887,7 @@
       "turnOn": "Ton einschalten",
       "turnOff": "Ton ausschalten",
       "none": "Ton ist an, aber von diesem Stream kommt keiner",
+      "noneLink": "Ton ist an, aber es kommt keiner an. Schalte Audio auf der Kamera-Seite der Drohne in UAVcast ein.",
       "noMic": "Dieses Gerät hat kein Mikrofon",
       "blocked": "Klicken, damit die App Ton abspielen darf",
       "unsupported": "Dieser Computer kann den Ton dieses Streams nicht abspielen ({{detail}})",
