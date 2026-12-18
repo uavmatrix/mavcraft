@@ -3356,7 +3356,8 @@
       "shell": "Terminal",
       "vehicle": "Véhicule",
       "scripts": "Scripts",
-      "applog": "Journal de l'application"
+      "applog": "Journal de l'application",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp fichiers carte sd scripts lua parcourir envoyer",
@@ -3369,7 +3370,8 @@
       "shell": "mavlink shell nsh console terminal série passthrough serial_control gps telem ligne de commande",
       "vehicle": "redémarrer interrupteur de sécurité bootloader gyro baro carte",
       "scripts": "lua scripts scripting applets éditeur scr_enable redémarrer",
-      "applog": "journal application débogage erreurs avertissements diagnostic dépannage direct suivi console"
+      "applog": "journal application débogage erreurs avertissements diagnostic dépannage direct suivi console",
+      "doctor": "link doctor diagnostic diagnostiquer diagnose connexion connection problème problem ne se connecte pas not connecting port occupé busy débit baud rate pilote driver heartbeat série serial udp tcp pare-feu firewall sysid conflit clash signature signing"
     },
     "palette": {
       "newestLog": "Télécharger le journal le plus récent",

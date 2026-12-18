@@ -17,11 +17,17 @@ impl SerialIo {
             .timeout(Duration::from_millis(100))
             .open()
             .map_err(io::Error::other)?;
-        Ok(SerialIo {
+        Ok(Self::from_port(port, baud))
+    }
+
+    /// Wrap a port opened elsewhere (the link doctor opens its own to tell
+    /// why opening failed).
+    pub fn from_port(port: Box<dyn serialport::SerialPort>, baud: u32) -> Self {
+        SerialIo {
             port,
             baud,
             start: Instant::now(),
-        })
+        }
     }
 }
 

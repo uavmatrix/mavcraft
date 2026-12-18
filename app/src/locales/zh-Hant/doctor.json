@@ -1,0 +1,344 @@
+{
+  "intro": "以連線的方式檢查序列埠、UDP 埠或 TCP 位址，並說明為何無法連線：埠不存在或被佔用、鮑率錯誤（會全部嘗試）、連上的是 GPS 或接收機而非飛控、電台聽不到無人機、兩台載具使用相同 ID、簽章，或防火牆。",
+  "kinds": {
+    "serial": "序列埠 / USB",
+    "udp": "UDP 監聽",
+    "tcp": "TCP",
+    "udpout": "UDP 傳送"
+  },
+  "anyBaud": "嘗試所有鮑率",
+  "baudHelp": "您選擇的鮑率會優先嘗試。",
+  "udpHelp": "以 UDP 連結的方式監聽；請先關閉此埠上的其他連結。",
+  "tcpHelp": "SITL、MAVProxy、WiFi 橋接器（5760、5762、23）。",
+  "udpoutHelp": "向該位址送出心跳並等待回應。",
+  "refreshPorts": "重新尋找連接埠",
+  "run": "執行檢查",
+  "running": "檢查中…",
+  "seconds_other": "{{count}} 秒",
+  "step": {
+    "open": "開啟中…",
+    "baud": "以 {{baud}} 鮑率監聽中…",
+    "sik": "正在以 {{baud}} 鮑率詢問電台…",
+    "listen": "監聽中…",
+    "connect": "連線中…"
+  },
+  "verdict": {
+    "works": "找到可用的連結",
+    "problem": "發現問題",
+    "nothing": "未找到任何項目",
+    "cancelled": "已停止"
+  },
+  "verdictHelp": {
+    "works": "使用可用的設定連線。",
+    "problem": "以下列出發現的問題與修正方法。",
+    "nothing": "無法執行任何檢查。",
+    "cancelled": "檢查在完成前已停止。"
+  },
+  "connectWith": "使用 {{url}} 連線",
+  "add": "新增",
+  "addHelp": "將此連結加入已連線的連結旁",
+  "added": "已新增連結",
+  "alreadyOpen": "已連線",
+  "howToFix": "修正方法",
+  "variant": " 韌體：{{variant}}。",
+  "thisComputer": "這台電腦的 IP 位址",
+  "details": "詳細資訊",
+  "took": "耗時 {{s}} 秒",
+  "copy": "複製報告",
+  "copied": "已複製",
+  "device": "裝置",
+  "deviceKind": {
+    "autopilot": "飛控（USB）",
+    "bootloader": "飛控開機載入程式",
+    "stmVcp": "STM32 板（INAV、Betaflight 或 ArduPilot）",
+    "adapter": "USB 轉序列埠轉接器或遙測電台",
+    "gps": "GPS 接收器",
+    "esp": "ESP32 / ESP8266 板",
+    "bluetooth": "藍牙序列埠",
+    "other": "序列埠"
+  },
+  "col": {
+    "baud": "鮑率",
+    "heard": "收到",
+    "bytes": "位元組",
+    "frames": "幀數",
+    "time": "時間"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP（INAV / Betaflight）",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF 接收機",
+    "text": "文字",
+    "unknown": "無法解碼的位元組",
+    "silent": "無"
+  },
+  "poked": "已送出心跳",
+  "mavStats": "MAVLink 1：{{v1}} · MAVLink 2：{{v2}} · 損壞：{{bad}} · 已簽章：{{signed}}",
+  "heartbeats_other": "{{count}} 個心跳",
+  "signed": "已簽章",
+  "senders": "發送端",
+  "packets_other": "{{count}} 個封包",
+  "sik": "SiK 電台",
+  "remoteYes": "無人機端電台有回應",
+  "remoteNo": "無人機端電台沒有回應",
+  "portsHere": "這台電腦上的連接埠",
+  "checkThis": "無法連線？檢查此連結",
+  "checkHelp": "在此連接埠或位址開啟連結醫生",
+  "action": {
+    "signing": "開啟簽章",
+    "groundId": "開啟 MAVLink 系統 ID",
+    "yourPosition": "開啟你的位置",
+    "radio": "開啟遙測電台",
+    "firmware": "開啟韌體",
+    "pauseAndTest": "關閉此連結並檢查"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "找到載具 {{sysid}}：{{name}}",
+      "why": "它以系統 {{sysid}}、元件 {{compid}} 發送心跳。"
+    },
+    "manyVehicles": {
+      "title": "此連結上有 {{count}} 台載具（ID {{ids}}）",
+      "why": "MavCraft 會分別顯示每一台；請用載具選擇器選取其中一台。"
+    },
+    "isMsp": {
+      "title": "INAV 或 Betaflight 板（MSP）",
+      "why": "它回應的是 MSP，不是 MAVLink。{{variant}}",
+      "fix": "以 MSP 協定連線。頂部的「連線」按鈕會完成此操作。"
+    },
+    "wrongBaud": {
+      "title": "鮑率錯誤：它以 {{found}} 傳輸，而非 {{asked}}",
+      "why": "以 {{asked}} 鮑率時位元組無法解讀；以 {{found}} 時可以正常解碼。",
+      "fix": "以 {{found}} 鮑率連線。頂部的「連線」按鈕會完成此操作。\n或將飛控的連接埠速率（SERIALn_BAUD）與電台的序列速率改為 {{asked}}。"
+    },
+    "signedNoKey": {
+      "title": "載具會為訊息簽章",
+      "why": "收到 {{signed}} 則已簽章的訊息。會簽章的載具可能會忽略未簽章的指令，而 MavCraft 不簽章（「為我的連線加上簽章」已關閉）。",
+      "fix": "在 連線 › 進階 › 訊息簽章 中填入載具的金鑰或密語，並開啟「為我的連線加上簽章」。\n或者透過 USB 從載具上移除金鑰。"
+    },
+    "signedWrongKey": {
+      "title": "簽章金鑰不相符",
+      "why": "載具使用的金鑰與 MavCraft 不同，因此會丟棄 MavCraft 送出的訊息，MavCraft 也會丟棄它送出的訊息。",
+      "fix": "在 連線 › 進階 › 訊息簽章 中填入載具的金鑰或密語。"
+    },
+    "signedOk": {
+      "title": "已使用你的金鑰簽章",
+      "why": "{{signed}} 則已簽章的訊息通過 MavCraft 金鑰的驗證。"
+    },
+    "onlyGcs": {
+      "title": "此處只有地面站（ID {{ids}}），沒有載具",
+      "why": "唯一的心跳來自地面站：其他應用程式或 MAVProxy 轉送它自己的訊息，但後方沒有載具。",
+      "fix": "確認路由器或轉送程式已連接到載具。\n確認飛控已供電，且其連接埠會送出 MAVLink。"
+    },
+    "noVehicleHeartbeat": {
+      "title": "有 MAVLink，但沒有載具心跳",
+      "why": "有訊息送達（來自 {{senders}}），但沒有來自載具的 HEARTBEAT，因此 MavCraft 無法加入該載具。",
+      "fix": "在 ArduPilot 上將連接埠的協定設為 MAVLink2（SERIALn_PROTOCOL = 2），並將其串流速率設為大於 0；在 PX4 上請檢查 MAV_n_MODE。\n路由器可能正在過濾心跳訊號。"
+    },
+    "sysidClash": {
+      "title": "兩台載具使用相同 ID（{{ids}}）",
+      "why": "同一系統 ID 的訊息來自兩個發送端：它們的序號交錯，或它們宣告自己是不同的載具。MavCraft 會將兩者混在一起。",
+      "fix": "為每台載具設定不同的 ID：ArduPilot 使用 SYSID_THISMAV，PX4 使用 MAV_SYS_ID，然後重新啟動該載具。"
+    },
+    "sameIdAsGcs": {
+      "title": "載具使用了 MavCraft 的 ID（{{sysid}}）",
+      "why": "MavCraft 也以系統 {{sysid}} 發送，因此載具可能會把 MavCraft 的訊息當成自己的並加以忽略。",
+      "fix": "在 連線 › 進階 中修改地面站的 MAVLink 系統 ID。\n或者為載具設定另一個 ID。"
+    },
+    "otherGcsSameId": {
+      "title": "另一個地面站使用了 MavCraft 的 ID（{{sysid}}）",
+      "why": "兩個地面站使用相同 ID 會讓載具混淆：參數與任務傳輸會失敗。",
+      "fix": "在 連線 › 進階 中為 MavCraft 設定另一個 MAVLink 系統 ID，或修改另一個地面站的 ID。"
+    },
+    "badCrc": {
+      "title": "{{percent}}% 的訊息送達時已損壞",
+      "why": "它們的校驗碼錯誤：無線電連線不佳、鮑率接近正確但不夠精確，或導線過長或未加屏蔽。",
+      "fix": "檢查天線與距離。\n改用較短或有屏蔽的線材。\n兩端都試著使用較低的鮑率。"
+    },
+    "duplicates": {
+      "title": "每則訊息都送達兩次",
+      "why": "有兩條路徑把同一台載具的訊息帶到這裡，例如兩個轉送程式，或同時使用 mavlink-router 與 MAVProxy。",
+      "fix": "只保留一個向此連接埠發送的轉送程式。"
+    },
+    "mavlink1": {
+      "title": "僅 MAVLink 1",
+      "why": "可以運作，但簽章與較新的訊息需要 MAVLink 2。",
+      "fix": "將連接埠的協定設為 MAVLink2（SERIALn_PROTOCOL = 2）。"
+    },
+    "manySenders": {
+      "title": "有 {{count}} 台電腦向此連接埠發送",
+      "why": "詳細資訊中會列出它們。如果每一台都是不同的載具，這是正常的。"
+    },
+    "isNmea": {
+      "title": "這是 GPS（NMEA，鮑率 {{baud}}）",
+      "why": "它發送的是位置語句（{{kinds}}），不是 MAVLink，也不是飛控。",
+      "fix": "若要在地圖上顯示自己的位置，請在「連線 › 你的位置」中使用它。\n若要連接無人機，請選擇它自己的連接埠。"
+    },
+    "isUbx": {
+      "title": "這是 u-blox GPS",
+      "why": "它使用的是 u-blox 二進位格式（UBX），不是 MAVLink。",
+      "fix": "作為 RTK 基地台時，請使用 設定 › RTK 修正資料。\n要連接無人機，請選擇其自身的連接埠。"
+    },
+    "isCrsf": {
+      "title": "這是 CRSF 接收機或 ExpressLRS / Crossfire 模組",
+      "why": "它發送的是 CRSF（搖桿與連線品質），不是 MAVLink。",
+      "fix": "若要透過 ExpressLRS 傳輸遙測，請將模組的連線模式設為 MAVLink（ELRS 3.5 或更新版本），並將飛控的連接埠設為 MAVLink2。"
+    },
+    "isText": {
+      "title": "此連接埠傳送的是文字，不是 MAVLink",
+      "why": "內容為：「{{sample}}」。這是主控台、命令列、數據機或開機訊息。",
+      "fix": "請選擇飛控的 MAVLink 連接埠，或在飛控上將此連接埠的協定設為 MAVLink2。\n請先關閉電路板的命令列（CLI）。"
+    },
+    "noProtocol": {
+      "title": "有資料送達，但無法解碼",
+      "why": "有位元組送達，但在任何常見鮑率下都沒有 MAVLink、MSP、GPS 或 CRSF。",
+      "fix": "請檢查飛控（SERIALn_BAUD）與電台的連接埠速率。\n訊號可能是反相的（SBUS），或此連接埠使用了其他協定。"
+    },
+    "silentUsb": {
+      "title": "電路板已連接，但沒有發送任何資料",
+      "why": "USB 連接埠已開啟，但即使 MavCraft 送出心跳後，也沒有收到任何 MAVLink。",
+      "fix": "請等待啟動完成（最多 10 秒），或拔掉再重新插上。\nUSB 連接埠的協定可能不是 MAVLink（ArduPilot 上為 SERIAL0_PROTOCOL）。\n剛燒錄韌體的電路板可能仍停留在開機載入程式中。"
+    },
+    "silentUart": {
+      "title": "{{port}} 沒有收到任何資料",
+      "why": "轉接器正常，但另一端在任何鮑率下都沒有發送資料。",
+      "fix": "無人機有供電嗎？\n交叉接線（TX 接 RX，RX 接 TX），並連接接地。\n將飛控的連接埠設為 MAVLink2（SERIALn_PROTOCOL = 2），並使用常見的鮑率。"
+    },
+    "silentGps": {
+      "title": "GPS 沒有發送任何資料",
+      "why": "連接埠已開啟，但在任何鮑率下都沒有收到資料。",
+      "fix": "檢查其電源與接線；部分 GPS 只會在完成設定後才發送資料。"
+    },
+    "silent": {
+      "title": "{{port}} 沒有收到任何資料",
+      "why": "連接埠已開啟，但在任何鮑率下都沒有收到資料。",
+      "fix": "裝置有供電並已插好嗎？\n檢查接線及另一端的連接埠設定。"
+    },
+    "sikNoRemote": {
+      "title": "你的電台運作正常，但聽不到無人機端的電台",
+      "why": "{{port}} 上的 SiK 電台有回應（{{banner}}，NetID {{netid}}），但無人機上的對應電台沒有回應。",
+      "fix": "為無人機供電。\n兩台電台需要相同的 NetID、頻率與空中速率：請在「工具 › 遙測電台」中比對。\n檢查天線並靠近一些。"
+    },
+    "sikNoData": {
+      "title": "兩台電台可以互相聽到，但飛控沒有發送資料",
+      "why": "兩台 SiK 電台都有回應（{{banner}}），因此電台連線正常。飛控沒有透過它們送出任何資料。",
+      "fix": "在飛控上，以電台的序列速率（通常為 57600）將電台連接埠設為 MAVLink2（SERIALn_PROTOCOL = 2）。\n檢查無人機電台與飛控之間的接線（TX 接 RX）。"
+    },
+    "portMissing": {
+      "title": "{{port}} 不在這台電腦上",
+      "why": "它可能被拔掉了，或現在使用了不同的名稱。",
+      "fix_windows": "請在下方選擇一個連接埠。\n若裝置未列出，Windows 可能需要其驅動程式（CP210x、CH340 或 FTDI）：請在「裝置管理員」的「其他裝置」下查看。\n部分 USB 線只能充電：請換一條試試。",
+      "fix_linux": "請在下方選擇一個連接埠。\n插入後執行 dmesg，查看系統找到了什麼。\n在 Ubuntu 上，brltty 套件可能會佔用 CH340 轉接器：請將其移除。",
+      "fix_macos": "請在下方選擇一個連接埠。\n較舊的 macOS 上，CH340 轉接器需要 WCH 驅動程式。\n部分 USB 線只能充電：請換一條試試。"
+    },
+    "noPorts": {
+      "title": "這台電腦上沒有序列埠",
+      "why": "完全偵測不到該裝置。",
+      "fix_windows": "重新插上，並換一條 USB 線試試（部分只能充電）。\nWindows 可能需要其驅動程式（CP210x、CH340 或 FTDI）：請在「裝置管理員」的「其他裝置」下查看。",
+      "fix_linux": "重新插上，並換一條 USB 線試試（部分只能充電）。\n插入後執行 dmesg。在 Ubuntu 上，brltty 套件可能會佔用 CH340 轉接器：請將其移除。",
+      "fix_macos": "重新插上，並換一條 USB 線試試（部分只能充電）。\n較舊的 macOS 上，CH340 轉接器需要 WCH 驅動程式。"
+    },
+    "portBusy": {
+      "title": "{{port}} 正被其他程式使用",
+      "why": "同一時間只有一個程式可以開啟序列埠。",
+      "fix_windows": "請關閉 Mission Planner、QGroundControl、MAVProxy、序列終端機或 Arduino IDE，或在該程式中中斷連線，然後再次檢查。",
+      "fix_linux": "請關閉其他地面站或終端機，然後再次檢查。ModemManager 也可能在數秒內搶占新的連接埠。",
+      "fix_macos": "請關閉其他地面站或終端機，然後再次檢查。"
+    },
+    "permissionDenied": {
+      "title": "沒有權限開啟 {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "請關閉可能佔用它的其他程式，然後再次檢查。",
+      "fix_linux": "將自己加入 dialout 群組：sudo usermod -aG dialout $USER，然後登出再重新登入。",
+      "fix_macos": "請確認沒有其他使用者或程式佔用此連接埠。"
+    },
+    "openFailed": {
+      "title": "無法開啟",
+      "why": "{{detail}}",
+      "fix": "拔掉裝置，重新插上後再次檢查。"
+    },
+    "readFailed": {
+      "title": "讀取 {{port}} 失敗",
+      "why": "{{detail}}",
+      "fix": "拔掉裝置，重新插上後再次檢查。"
+    },
+    "inBootloader": {
+      "title": "電路板處於開機載入程式中",
+      "why": "{{product}} 為開機載入程式。它會在開機後或韌體燒錄失敗後停留數秒，且不發送 MAVLink。",
+      "fix": "等待數秒後再次檢查。\n若一直停留在此狀態，請在「工具 › 韌體」中安裝韌體。"
+    },
+    "deviceGps": {
+      "title": "此 USB 裝置是 u-blox GPS",
+      "why": "其 USB ID 表明了這一點。"
+    },
+    "deviceEsp": {
+      "title": "此 USB 裝置是 ESP32 或 ESP8266",
+      "why": "WiFi 橋接器（DroneBridge、ESP-Link）通常透過 WiFi（UDP 或 TCP）連線，而不是經由此連接埠。"
+    },
+    "deviceBluetooth": {
+      "title": "藍牙序列埠",
+      "why": "藍牙裝置必須已配對並開機。"
+    },
+    "udpBusy": {
+      "title": "UDP 埠 {{port}} 已被佔用",
+      "why": "另一個程式正在監聽它：Mission Planner、QGroundControl、MAVProxy 或 mavlink-router。",
+      "fix": "請關閉該程式，或讓它轉送到其他埠（例如 14551）並在該埠監聽。"
+    },
+    "udpSilent": {
+      "title": "UDP 埠 {{port}} 沒有收到任何資料",
+      "why": "4 秒內沒有收到任何封包。",
+      "fix": "載具或路由器必須發送到 {{ip}}，埠 {{port}}。\n允許 MavCraft 通過防火牆（Windows 第一次會詢問；若你當時拒絕，請在 Windows Defender 防火牆中允許）。\n兩者必須位於同一網路或 VPN 中。"
+    },
+    "udpNotMavlink": {
+      "title": "有封包送達，但不是 MAVLink",
+      "why": "其他程式正在向 UDP 埠 {{port}} 發送資料。",
+      "fix": "請檢查是哪個程式在發送到此埠，或改用其他埠。"
+    },
+    "tcpRefused": {
+      "title": "{{host}}:{{port}} 沒有程式在監聽",
+      "why": "電腦有回應，但拒絕了連線。",
+      "fix": "請啟動 SITL、MAVProxy 或橋接器，或檢查埠號。\nSITL 每個埠一次只接受一個地面站。"
+    },
+    "tcpTimeout": {
+      "title": "{{host}} 沒有回應",
+      "why": "連線逾時：位址錯誤、裝置已關閉或位於其他網路，或防火牆阻擋了連線。",
+      "fix": "請檢查 IP 位址，並確認兩者位於同一網路。"
+    },
+    "tcpFailed": {
+      "title": "無法連線到 {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} 已關閉連線",
+      "why": "它立即接受連線後又斷開。只接受一個用戶端的伺服器（例如 SITL）可能已有一個連線。",
+      "fix": "請關閉其他地面站，或連線到它的下一個埠。"
+    },
+    "tcpSilent": {
+      "title": "已連線，但沒有收到任何資料",
+      "why": "即使 MavCraft 送出心跳後，{{host}}:{{port}} 也沒有發送任何資料。",
+      "fix": "伺服器可能尚未連接到載具：請檢查其自身的連線狀態。"
+    },
+    "dnsFailed": {
+      "title": "找不到 {{host}}",
+      "why": "此名稱無法解析為位址。",
+      "fix": "請檢查拼字，或改用 IP 位址。"
+    },
+    "udpoutRefused": {
+      "title": "{{host}}:{{port}} 沒有程式在監聽",
+      "why": "該處的電腦表示 UDP 埠已關閉。",
+      "fix": "請檢查埠號，以及載具端是否正在監聽該埠。"
+    },
+    "udpoutSilent": {
+      "title": "{{host}}:{{port}} 沒有回應",
+      "why": "MavCraft 送出心跳 4 秒，但沒有收到任何回應。",
+      "fix": "請檢查位址與埠號；防火牆可能阻擋了回應。"
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft 已開啟此連接埠",
+      "why": "連結 {{link}} 正在使用它。為了檢查，該連結在檢查期間會被關閉，之後再重新開啟。",
+      "fix": "請先解除武裝：檢查期間，該連結上的載具將無法連線。"
+    }
+  }
+}

@@ -3356,7 +3356,8 @@
       "shell": "Shell",
       "vehicle": "Veicolo",
       "scripts": "Script",
-      "applog": "Log dell'app"
+      "applog": "Log dell'app",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp file scheda sd card script lua sfoglia upload caricamento",
@@ -3369,7 +3370,8 @@
       "shell": "mavlink shell nsh console terminale seriale passthrough serial_control gps telem riga di comando",
       "vehicle": "riavvio reboot interruttore sicurezza switch bootloader giroscopio gyro baro scheda board",
       "scripts": "lua scripts scripting applets editor scr_enable restart script applet riavvia",
-      "applog": "log app debug errori avvisi diagnostica risoluzione problemi live tail console"
+      "applog": "log app debug errori avvisi diagnostica risoluzione problemi live tail console",
+      "doctor": "link doctor diagnosi connessione problema non si connette porta occupata baud rate driver heartbeat seriale udp tcp firewall sysid conflitto firma"
     },
     "palette": {
       "newestLog": "Scarica il registro più recente",

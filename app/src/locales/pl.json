@@ -3391,7 +3391,8 @@
       "shell": "Konsola",
       "vehicle": "Pojazd",
       "scripts": "Skrypty",
-      "applog": "Log aplikacji"
+      "applog": "Log aplikacji",
+      "doctor": "Diagnostyka łącza"
     },
     "kw": {
       "files": "mavftp ftp pliki karta sd skrypty lua przeglądaj wyślij",
@@ -3404,7 +3405,8 @@
       "shell": "mavlink konsola shell nsh terminal port szeregowy przekazywanie passthrough serial_control gps telem wiersz poleceń",
       "vehicle": "restart przełącznik bezpieczeństwa bootloader żyroskop baro płytka",
       "scripts": "lua scripts scripting applets editor scr_enable restart skrypty aplety edytor restart",
-      "applog": "log aplikacji debug błędy ostrzeżenia diagnostyka rozwiązywanie problemów na żywo konsola"
+      "applog": "log aplikacji debug błędy ostrzeżenia diagnostyka rozwiązywanie problemów na żywo konsola",
+      "doctor": "link doctor diagnostyka łącza diagnoza diagnose połączenie connection problem brak połączenia not connecting port zajęty busy prędkość baud rate sterownik driver heartbeat szeregowy serial udp tcp zapora firewall sysid konflikt clash podpisywanie signing"
     },
     "palette": {
       "newestLog": "Pobierz najnowszy log",

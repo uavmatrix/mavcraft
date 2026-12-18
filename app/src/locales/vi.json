@@ -3304,7 +3304,8 @@
       "shell": "Shell",
       "vehicle": "Phương tiện",
       "scripts": "Script",
-      "applog": "Nhật ký ứng dụng"
+      "applog": "Nhật ký ứng dụng",
+      "doctor": "Chẩn đoán liên kết"
     },
     "kw": {
       "files": "mavftp ftp tệp files thẻ sd sd card scripts script lua duyệt browse tải lên upload",
@@ -3317,7 +3318,8 @@
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem dòng lệnh command line",
       "vehicle": "khởi động lại reboot công tắc an toàn safety switch bootloader gyro baro board phương tiện",
       "scripts": "lua scripts script scripting applet trình soạn editor scr_enable khởi động lại restart",
-      "applog": "nhật ký ứng dụng gỡ lỗi lỗi cảnh báo chẩn đoán khắc phục sự cố trực tiếp console"
+      "applog": "nhật ký ứng dụng gỡ lỗi lỗi cảnh báo chẩn đoán khắc phục sự cố trực tiếp console",
+      "doctor": "link doctor chẩn đoán kết nối sự cố không kết nối cổng bận tốc độ baud baud driver heartbeat serial udp tcp tường lửa firewall sysid trùng ký số signing"
     },
     "palette": {
       "newestLog": "Tải nhật ký mới nhất",

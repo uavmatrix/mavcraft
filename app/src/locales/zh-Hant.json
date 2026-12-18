@@ -3302,7 +3302,8 @@
       "shell": "命令列",
       "vehicle": "載具",
       "scripts": "腳本",
-      "applog": "應用程式記錄"
+      "applog": "應用程式記錄",
+      "doctor": "連結醫生"
     },
     "kw": {
       "files": "檔案 mavftp ftp files sd card scripts lua 瀏覽 上傳 browse upload",
@@ -3315,7 +3316,8 @@
       "shell": "mavlink shell nsh 主控台 終端機 序列埠 透傳 passthrough serial_control gps telem 命令列",
       "vehicle": "重新啟動 安全開關 bootloader 陀螺儀 氣壓計 飛控 reboot safety switch gyro baro board",
       "scripts": "lua scripts scripting applets editor scr_enable restart 腳本 應用 編輯器 重新啟動",
-      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console 應用程式記錄 除錯 錯誤 警告 診斷 疑難排解 即時 主控台"
+      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console 應用程式記錄 除錯 錯誤 警告 診斷 疑難排解 即時 主控台",
+      "doctor": "Link Doctor 連結 醫生 診斷 連線 問題 無法連線 連接埠 忙碌 鮑率 驅動程式 心跳 序列埠 防火牆 sysid 衝突 簽章 link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "下載最新紀錄",

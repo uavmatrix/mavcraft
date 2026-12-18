@@ -3302,7 +3302,8 @@
       "shell": "命令行",
       "vehicle": "飞行器",
       "scripts": "脚本",
-      "applog": "应用日志"
+      "applog": "应用日志",
+      "doctor": "链路医生"
     },
     "kw": {
       "files": "mavftp ftp 文件 files sd 卡 scripts lua 浏览 browse 上传 upload",
@@ -3315,7 +3316,8 @@
       "shell": "mavlink shell nsh 控制台 终端 串口 透传 passthrough serial_control gps telem 命令行",
       "vehicle": "重启 reboot 安全开关 safety switch bootloader 陀螺仪 gyro 气压计 baro 飞控 board",
       "scripts": "lua scripts scripting applets editor scr_enable restart 脚本 应用 编辑器 重启",
-      "applog": "应用日志 调试 错误 警告 诊断 故障排除 实时 跟踪 控制台"
+      "applog": "应用日志 调试 错误 警告 诊断 故障排除 实时 跟踪 控制台",
+      "doctor": "链路医生 link doctor 诊断 连接 问题 无法连接 端口 占用 波特率 baud rate 驱动 driver 心跳 heartbeat 串口 serial UDP TCP 防火墙 firewall sysid 冲突 签名 signing"
     },
     "palette": {
       "newestLog": "下载最新日志",

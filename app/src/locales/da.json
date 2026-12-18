@@ -3320,7 +3320,8 @@
       "shell": "Shell",
       "vehicle": "Fartøj",
       "scripts": "Scripts",
-      "applog": "App-log"
+      "applog": "App-log",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp filer sd-kort scripts lua gennemse upload",
@@ -3333,7 +3334,8 @@
       "shell": "mavlink shell nsh konsol terminal seriel passthrough serial_control gps telem kommandolinje",
       "vehicle": "genstart sikkerhedskontakt bootloader gyro baro controller",
       "scripts": "lua scripts scripting applets editor scr_enable genstart",
-      "applog": "app-log fejlfinding fejl advarsler diagnose fejlsøgning live tail konsol"
+      "applog": "app-log fejlfinding fejl advarsler diagnose fejlsøgning live tail konsol",
+      "doctor": "link doctor diagnose forbindelsesproblem forbinder ikke port optaget baudrate driver heartbeat seriel udp tcp firewall sysid konflikt signering link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Hent nyeste log",

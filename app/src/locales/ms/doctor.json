@@ -1,0 +1,344 @@
+{
+  "intro": "Menyemak port bersiri, port UDP atau alamat TCP seperti yang dilakukan oleh sambungan sebenar, dan memberitahu anda sebab ia tidak bersambung: port hilang atau sibuk, kadar baud salah (cuba semua), GPS atau penerima dan bukannya pengawal penerbangan, radio yang tidak dapat mendengar dron, dua kenderaan dengan satu ID, tandatangan, tembok api.",
+  "kinds": {
+    "serial": "Bersiri / USB",
+    "udp": "Dengar UDP",
+    "tcp": "TCP",
+    "udpout": "Hantar UDP"
+  },
+  "anyBaud": "Cuba setiap kadar baud",
+  "baudHelp": "Kadar yang anda pilih dicuba dahulu.",
+  "udpHelp": "Mendengar seperti pautan UDP; tutup pautan pada port ini dahulu.",
+  "tcpHelp": "SITL, MAVProxy, jambatan WiFi (5760, 5762, 23).",
+  "udpoutHelp": "Menghantar heartbeat ke sana dan menunggu jawapan.",
+  "refreshPorts": "Cari port semula",
+  "run": "Jalankan semakan",
+  "running": "Menyemak…",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Membuka…",
+    "baud": "Mendengar pada {{baud}} baud…",
+    "sik": "Bertanya radio pada {{baud}} baud…",
+    "listen": "Mendengar…",
+    "connect": "Menyambung…"
+  },
+  "verdict": {
+    "works": "Pautan yang berfungsi ditemui",
+    "problem": "Masalah ditemui",
+    "nothing": "Tiada apa ditemui",
+    "cancelled": "Dihentikan"
+  },
+  "verdictHelp": {
+    "works": "Sambung dengan tetapan yang berjaya.",
+    "problem": "Apa yang ditemui dan cara membetulkannya ada di bawah.",
+    "nothing": "Tiada semakan dapat dijalankan.",
+    "cancelled": "Semakan dihentikan sebelum tamat."
+  },
+  "connectWith": "Sambung dengan {{url}}",
+  "add": "Tambah",
+  "addHelp": "Tambah pautan ini di sebelah pautan yang telah disambung",
+  "added": "Pautan ditambah",
+  "alreadyOpen": "Sudah disambung",
+  "howToFix": "Cara membetulkan",
+  "variant": " Perisian tegar: {{variant}}.",
+  "thisComputer": "alamat IP komputer ini",
+  "details": "Butiran",
+  "took": "mengambil {{s}} s",
+  "copy": "Salin laporan",
+  "copied": "Disalin",
+  "device": "Peranti",
+  "deviceKind": {
+    "autopilot": "Pengawal penerbangan (USB)",
+    "bootloader": "Bootloader pengawal penerbangan",
+    "stmVcp": "Papan STM32 (INAV, Betaflight atau ArduPilot)",
+    "adapter": "Penyesuai USB-bersiri atau radio telemetri",
+    "gps": "Penerima GPS",
+    "esp": "Papan ESP32 / ESP8266",
+    "bluetooth": "Port bersiri Bluetooth",
+    "other": "Port bersiri"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Didengar",
+    "bytes": "Bait",
+    "frames": "Bingkai",
+    "time": "Masa"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "GPS NMEA",
+    "ubx": "GPS u-blox",
+    "crsf": "Penerima CRSF",
+    "text": "Teks",
+    "unknown": "Bait yang tidak dapat dinyahkod",
+    "silent": "Tiada"
+  },
+  "poked": "menghantar heartbeat",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · rosak: {{bad}} · ditandatangani: {{signed}}",
+  "heartbeats_other": "{{count}} heartbeat",
+  "signed": "ditandatangani",
+  "senders": "Penghantar",
+  "packets_other": "{{count}} paket",
+  "sik": "Radio SiK",
+  "remoteYes": "radio dron menjawab",
+  "remoteNo": "radio dron tidak menjawab",
+  "portsHere": "Port pada komputer ini",
+  "checkThis": "Tidak bersambung? Semak pautan ini",
+  "checkHelp": "Buka Doktor Pautan pada port atau alamat ini",
+  "action": {
+    "signing": "Buka Tandatangan",
+    "groundId": "Buka ID Sistem MAVLink",
+    "yourPosition": "Buka Kedudukan anda",
+    "radio": "Buka Radio telemetri",
+    "firmware": "Buka Perisian tegar",
+    "pauseAndTest": "Tutup pautan itu dan semak"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Kenderaan {{sysid}} ditemui: {{name}}",
+      "why": "Ia menghantar heartbeat sebagai sistem {{sysid}}, komponen {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} kenderaan pada pautan ini (ID {{ids}})",
+      "why": "MavCraft memaparkan setiap satu; pilih satu dengan pemilih kenderaan."
+    },
+    "isMsp": {
+      "title": "Papan INAV atau Betaflight (MSP)",
+      "why": "Ia menjawab MSP, bukan MAVLink.{{variant}}",
+      "fix": "Sambung dengan protokol ditetapkan kepada MSP. Butang Sambung di atas melakukannya."
+    },
+    "wrongBaud": {
+      "title": "Kadar baud salah: ia bercakap pada {{found}}, bukan {{asked}}",
+      "why": "Pada {{asked}} baud bait tidak masuk akal; pada {{found}} ia dapat dinyahkod.",
+      "fix": "Sambung pada {{found}} baud. Butang Sambung di atas melakukannya.\nAtau tukar kelajuan port pengawal penerbangan (SERIALn_BAUD) dan kelajuan bersiri radio kepada {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Kenderaan menandatangani mesejnya",
+      "why": "{{signed}} mesej bertandatangan diterima. Kenderaan yang menandatangani mungkin mengabaikan arahan tanpa tandatangan, dan MavCraft tidak menandatangani (Tandatangani pautan saya dimatikan).",
+      "fix": "Masukkan kunci atau frasa laluan kenderaan dalam Sambungan › Lanjutan › Tandatangan mesej dan hidupkan Tandatangani pautan saya.\nAtau alih keluar kunci daripada kenderaan melalui USB."
+    },
+    "signedWrongKey": {
+      "title": "Kunci tandatangan tidak sepadan",
+      "why": "Kenderaan menandatangani dengan kunci yang berbeza daripada MavCraft, jadi ia membuang apa yang dihantar MavCraft dan MavCraft membuang apa yang dihantarnya.",
+      "fix": "Masukkan kunci atau frasa laluan kenderaan dalam Sambungan › Lanjutan › Tandatangan mesej."
+    },
+    "signedOk": {
+      "title": "Ditandatangani dengan kunci anda",
+      "why": "{{signed}} mesej yang ditandatangani disahkan dengan kunci MavCraft."
+    },
+    "onlyGcs": {
+      "title": "Hanya stesen darat di sini (ID {{ids}}), tiada kenderaan",
+      "why": "Satu-satunya heartbeat datang daripada stesen darat: aplikasi lain atau MAVProxy memajukan mesejnya sendiri, tetapi tiada kenderaan di belakangnya.",
+      "fix": "Semak bahawa penghala atau pemajuan disambungkan ke kenderaan.\nSemak bahawa pengawal penerbangan dibekalkan kuasa dan portnya menghantar MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, tetapi tiada heartbeat kenderaan",
+      "why": "Mesej tiba (daripada {{senders}}) tetapi tiada HEARTBEAT daripada kenderaan, jadi MavCraft tidak dapat menambahnya.",
+      "fix": "Pada ArduPilot tetapkan protokol port kepada MAVLink2 (SERIALn_PROTOCOL = 2) dan kadar strim melebihi 0; pada PX4 semak MAV_n_MODE.\nPenghala mungkin menapis heartbeat."
+    },
+    "sysidClash": {
+      "title": "Dua kenderaan menggunakan ID yang sama ({{ids}})",
+      "why": "Mesej dengan satu ID sistem datang daripada dua penghantar: nombor urutannya bercampur, atau mereka menyatakan kenderaan yang berbeza. MavCraft akan mencampurkannya menjadi satu.",
+      "fix": "Beri setiap kenderaan ID sendiri: SYSID_THISMAV pada ArduPilot, MAV_SYS_ID pada PX4, kemudian but semula."
+    },
+    "sameIdAsGcs": {
+      "title": "Kenderaan menggunakan ID MavCraft ({{sysid}})",
+      "why": "MavCraft juga menghantar sebagai sistem {{sysid}}, jadi kenderaan mungkin menganggap mesej MavCraft sebagai miliknya dan mengabaikannya.",
+      "fix": "Tukar ID Sistem MAVLink stesen darat dalam Sambungan › Lanjutan.\nAtau berikan kenderaan ID lain."
+    },
+    "otherGcsSameId": {
+      "title": "Stesen darat lain menggunakan ID MavCraft ({{sysid}})",
+      "why": "Dua stesen darat dengan satu ID mengelirukan kenderaan: pemindahan parameter dan misi gagal.",
+      "fix": "Berikan MavCraft ID Sistem MAVLink lain dalam Sambungan › Lanjutan, atau tukar ID stesen darat yang satu lagi."
+    },
+    "badCrc": {
+      "title": "{{percent}} % mesej tiba rosak",
+      "why": "Checksum mereka salah: pautan radio yang lemah, kadar baud yang hampir betul, atau wayar yang panjang atau tidak berperisai.",
+      "fix": "Semak antena dan jarak.\nGunakan kabel yang lebih pendek atau berperisai.\nCuba kadar baud yang lebih rendah pada kedua-dua hujung."
+    },
+    "duplicates": {
+      "title": "Setiap mesej tiba dua kali",
+      "why": "Dua laluan membawa kenderaan yang sama ke sini, contohnya dua pemajuan, atau mavlink-router dan MAVProxy bersama-sama.",
+      "fix": "Kekalkan satu pemajuan yang menghantar ke port ini."
+    },
+    "mavlink1": {
+      "title": "MAVLink 1 sahaja",
+      "why": "Ia berfungsi, tetapi penandatanganan dan mesej yang lebih baharu memerlukan MAVLink 2.",
+      "fix": "Tetapkan protokol port kepada MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} komputer menghantar ke port ini",
+      "why": "Mereka disenaraikan di bawah Butiran. Tidak mengapa jika setiap satunya kenderaan yang berbeza."
+    },
+    "isNmea": {
+      "title": "Ini GPS (NMEA pada {{baud}} baud)",
+      "why": "Ia menghantar ayat kedudukan ({{kinds}}), bukan MAVLink. Ia bukan pengawal penerbangan.",
+      "fix": "Untuk memaparkan kedudukan anda sendiri pada peta, gunakannya dalam Sambungan › Kedudukan anda.\nUntuk menyambung dron, pilih port dron itu sendiri."
+    },
+    "isUbx": {
+      "title": "Ini GPS u-blox",
+      "why": "Ia menggunakan binari u-blox (UBX), bukan MAVLink.",
+      "fix": "Sebagai stesen pangkalan RTK, gunakan Persediaan › Pembetulan RTK.\nUntuk menyambung dron, pilih port dron itu sendiri."
+    },
+    "isCrsf": {
+      "title": "Ini penerima CRSF atau modul ExpressLRS / Crossfire",
+      "why": "Ia menghantar CRSF (kayu bedik dan kualiti pautan), bukan MAVLink.",
+      "fix": "Untuk telemetri melalui ExpressLRS, tetapkan mod pautan modul kepada MAVLink (ELRS 3.5 atau lebih baharu) dan port pengawal penerbangan kepada MAVLink2."
+    },
+    "isText": {
+      "title": "Port menghantar teks, bukan MAVLink",
+      "why": "Ia berkata: “{{sample}}”. Itu konsol, baris arahan, modem atau mesej but.",
+      "fix": "Pilih port MAVLink pengawal penerbangan, atau tetapkan protokol port ini kepada MAVLink2 pada pengawal penerbangan.\nTutup baris arahan papan (CLI) dahulu."
+    },
+    "noProtocol": {
+      "title": "Data tiba, tetapi tiada yang dapat dinyahkod",
+      "why": "Bait tiba, tetapi tiada MAVLink, MSP, GPS atau CRSF pada mana-mana kadar baud biasa.",
+      "fix": "Semak kelajuan port pada pengawal penerbangan (SERIALn_BAUD) dan pada radio.\nIsyarat mungkin songsang (SBUS) atau port mungkin menggunakan protokol lain."
+    },
+    "silentUsb": {
+      "title": "Papan disambungkan tetapi tidak menghantar apa-apa",
+      "why": "Port USB dibuka, tetapi tiada MAVLink datang, walaupun selepas MavCraft menghantar heartbeat.",
+      "fix": "Tunggu sehingga ia selesai dimulakan (sehingga 10 s), atau cabut dan pasang semula.\nProtokol port USB mungkin bukan MAVLink (SERIAL0_PROTOCOL pada ArduPilot).\nPapan yang baru di-flash mungkin masih berada dalam bootloadernya."
+    },
+    "silentUart": {
+      "title": "Tiada apa tiba pada {{port}}",
+      "why": "Penyesuai berfungsi, tetapi hujung seberang tidak menghantar apa-apa pada mana-mana kadar baud.",
+      "fix": "Adakah dron dibekalkan kuasa?\nSilangkan wayar (TX ke RX, RX ke TX) dan sambungkan tanah.\nTetapkan port pengawal penerbangan kepada MAVLink2 (SERIALn_PROTOCOL = 2) pada kadar baud biasa."
+    },
+    "silentGps": {
+      "title": "GPS tidak menghantar apa-apa",
+      "why": "Port dibuka, tetapi tiada apa datang pada mana-mana kadar baud.",
+      "fix": "Semak kuasa dan pendawaiannya; sesetengah GPS hanya menghantar selepas ia dikonfigurasi."
+    },
+    "silent": {
+      "title": "Tiada apa tiba pada {{port}}",
+      "why": "Port dibuka, tetapi tiada apa datang pada mana-mana kadar baud.",
+      "fix": "Adakah peranti dibekalkan kuasa dan dipasang?\nSemak pendawaian dan tetapan port hujung seberang."
+    },
+    "sikNoRemote": {
+      "title": "Radio anda berfungsi, tetapi ia tidak dapat mendengar radio dron",
+      "why": "Radio SiK pada {{port}} menjawab ({{banner}}, NetID {{netid}}), tetapi rakannya pada dron tidak menjawab.",
+      "fix": "Bekalkan kuasa kepada dron.\nKedua-dua radio memerlukan NetID, frekuensi dan kelajuan udara yang sama: bandingkannya dalam Alatan › Radio telemetri.\nSemak antena dan dekatkan diri."
+    },
+    "sikNoData": {
+      "title": "Radio saling mendengar, tetapi pengawal penerbangan tidak menghantar apa-apa",
+      "why": "Kedua-dua radio SiK menjawab ({{banner}}), jadi pautan radio berfungsi. Tiada apa datang daripada pengawal penerbangan melalui radio ini.",
+      "fix": "Pada pengawal penerbangan, tetapkan port radio kepada MAVLink2 (SERIALn_PROTOCOL = 2) pada kelajuan bersiri radio (biasanya 57600).\nSemak wayar antara radio dron dan pengawal penerbangan (TX ke RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} tiada pada komputer ini",
+      "why": "Ia dicabut, atau namanya telah berubah.",
+      "fix_windows": "Pilih port di bawah.\nJika peranti tidak disenaraikan, Windows mungkin memerlukan pemacunya (CP210x, CH340 atau FTDI): lihat dalam Pengurus Peranti di bawah Peranti lain.\nSesetengah kabel USB hanya untuk mengecas: cuba yang lain.",
+      "fix_linux": "Pilih port di bawah.\nJalankan dmesg selepas memasangnya untuk melihat apa yang dijumpai sistem.\nPada Ubuntu, pakej brltty boleh mengambil penyesuai CH340: buangkannya.",
+      "fix_macos": "Pilih port di bawah.\nPenyesuai CH340 memerlukan pemacu WCH pada macOS lama.\nSesetengah kabel USB hanya untuk mengecas: cuba yang lain."
+    },
+    "noPorts": {
+      "title": "Tiada port bersiri pada komputer ini",
+      "why": "Peranti tidak dikesan sama sekali.",
+      "fix_windows": "Pasang semula, dan cuba kabel USB lain (sesetengah hanya mengecas).\nWindows mungkin memerlukan pemacunya (CP210x, CH340 atau FTDI): lihat dalam Pengurus Peranti di bawah Peranti lain.",
+      "fix_linux": "Pasang semula, dan cuba kabel USB lain (sesetengah hanya mengecas).\nJalankan dmesg selepas memasangnya. Pada Ubuntu, pakej brltty boleh mengambil penyesuai CH340: buangkannya.",
+      "fix_macos": "Pasang semula, dan cuba kabel USB lain (sesetengah hanya mengecas).\nPenyesuai CH340 memerlukan pemacu WCH pada macOS lama."
+    },
+    "portBusy": {
+      "title": "{{port}} sedang digunakan oleh program lain",
+      "why": "Hanya satu program boleh membuka port bersiri pada satu masa.",
+      "fix_windows": "Tutup Mission Planner, QGroundControl, MAVProxy, terminal bersiri atau Arduino IDE, atau putuskan sambungan di sana, kemudian semak semula.",
+      "fix_linux": "Tutup stesen darat atau terminal yang lain, kemudian semak semula. ModemManager juga mungkin merampas port baharu selama beberapa saat.",
+      "fix_macos": "Tutup stesen darat atau terminal yang lain, kemudian semak semula."
+    },
+    "permissionDenied": {
+      "title": "Tiada kebenaran untuk membuka {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Tutup program lain yang mungkin memegangnya, kemudian semak semula.",
+      "fix_linux": "Tambahkan diri anda ke kumpulan dialout: sudo usermod -aG dialout $USER, kemudian log keluar dan log masuk semula.",
+      "fix_macos": "Semak bahawa tiada pengguna atau program lain memegang port itu."
+    },
+    "openFailed": {
+      "title": "Tidak dapat dibuka",
+      "why": "{{detail}}",
+      "fix": "Cabut peranti, pasang semula, dan semak semula."
+    },
+    "readFailed": {
+      "title": "Bacaan daripada {{port}} gagal",
+      "why": "{{detail}}",
+      "fix": "Cabut peranti, pasang semula, dan semak semula."
+    },
+    "inBootloader": {
+      "title": "Papan berada dalam bootloadernya",
+      "why": "{{product}} ialah bootloader. Ia kekal di situ beberapa saat selepas dihidupkan, atau selepas flash yang gagal, dan tidak menghantar MAVLink.",
+      "fix": "Tunggu beberapa saat dan semak semula.\nJika ia kekal di situ, pasang perisian tegar dalam Alatan › Perisian tegar."
+    },
+    "deviceGps": {
+      "title": "Peranti USB ialah GPS u-blox",
+      "why": "ID USBnya menyatakan demikian."
+    },
+    "deviceEsp": {
+      "title": "Peranti USB ialah ESP32 atau ESP8266",
+      "why": "Jambatan WiFi (DroneBridge, ESP-Link) biasanya bersambung melalui WiFi (UDP atau TCP), bukan port ini."
+    },
+    "deviceBluetooth": {
+      "title": "Port bersiri Bluetooth",
+      "why": "Peranti Bluetooth mesti dipasangkan dan dihidupkan."
+    },
+    "udpBusy": {
+      "title": "Port UDP {{port}} telah diambil",
+      "why": "Program lain mendengar padanya: Mission Planner, QGroundControl, MAVProxy atau mavlink-router.",
+      "fix": "Tutupnya, atau arahkan ia memajukan ke port lain (contohnya 14551) dan dengar di sana."
+    },
+    "udpSilent": {
+      "title": "Tiada apa tiba pada port UDP {{port}}",
+      "why": "Tiada paket tiba selama 4 saat.",
+      "fix": "Kenderaan atau penghala mesti menghantar ke {{ip}}, port {{port}}.\nBenarkan MavCraft melalui tembok api (Windows bertanya kali pertama; jika anda menolak, benarkannya dalam Windows Defender Firewall).\nKedua-duanya mesti berada pada rangkaian atau VPN yang sama."
+    },
+    "udpNotMavlink": {
+      "title": "Paket tiba, tetapi ia bukan MAVLink",
+      "why": "Sesuatu yang lain menghantar ke port UDP {{port}}.",
+      "fix": "Semak apa yang menghantar ke port ini, atau gunakan port yang lain."
+    },
+    "tcpRefused": {
+      "title": "Tiada yang mendengar di {{host}}:{{port}}",
+      "why": "Komputer menjawab tetapi menolak sambungan.",
+      "fix": "Mulakan SITL, MAVProxy atau jambatan, atau semak nombor port.\nSITL menerima satu stesen darat setiap kali pada setiap port."
+    },
+    "tcpTimeout": {
+      "title": "Tiada jawapan daripada {{host}}",
+      "why": "Sambungan tamat masa: alamat salah, peranti dimatikan atau berada pada rangkaian lain, atau tembok api menyekatnya.",
+      "fix": "Semak alamat IP dan pastikan kedua-duanya berada pada rangkaian yang sama."
+    },
+    "tcpFailed": {
+      "title": "Tidak dapat menyambung ke {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} menutup sambungan",
+      "why": "Ia menerima dan memutuskannya serta-merta. Pelayan yang hanya menerima satu klien (seperti SITL) mungkin sudah mempunyai satu.",
+      "fix": "Tutup stesen darat yang lain, atau sambung ke port seterusnya."
+    },
+    "tcpSilent": {
+      "title": "Bersambung, tetapi tiada apa tiba",
+      "why": "{{host}}:{{port}} tidak menghantar apa-apa, walaupun selepas MavCraft menghantar heartbeat.",
+      "fix": "Pelayan mungkin belum disambungkan ke kenderaan: semak sambungannya sendiri."
+    },
+    "dnsFailed": {
+      "title": "Tidak dapat mencari {{host}}",
+      "why": "Nama itu tidak diselesaikan kepada alamat.",
+      "fix": "Semak ejaannya, atau gunakan alamat IP."
+    },
+    "udpoutRefused": {
+      "title": "Tiada yang mendengar di {{host}}:{{port}}",
+      "why": "Komputer di sana memberitahu port UDP itu ditutup.",
+      "fix": "Semak nombor port dan pastikan bahagian kenderaan mendengar padanya."
+    },
+    "udpoutSilent": {
+      "title": "Tiada jawapan daripada {{host}}:{{port}}",
+      "why": "MavCraft menghantar heartbeat selama 4 saat dan tiada apa yang kembali.",
+      "fix": "Semak alamat dan port; tembok api mungkin menyekat jawapan."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft sudah membuka port ini",
+      "why": "Pautan {{link}} menggunakannya. Untuk menyemaknya, pautan itu ditutup semasa semakan dan dibuka semula selepas itu.",
+      "fix": "Nyahsenjata dahulu: kenderaan pada pautan itu tidak dapat dicapai semasa semakan."
+    }
+  }
+}

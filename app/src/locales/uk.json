@@ -3391,7 +3391,8 @@
       "shell": "Оболонка",
       "vehicle": "Апарат",
       "scripts": "Скрипти",
-      "applog": "Журнал застосунку"
+      "applog": "Журнал застосунку",
+      "doctor": "Діагностика з'єднання"
     },
     "kw": {
       "files": "mavftp ftp файли sd карта скрипти lua перегляд завантаження",
@@ -3404,7 +3405,8 @@
       "shell": "mavlink оболонка nsh консоль термінал serial passthrough serial_control gps telem командний рядок",
       "vehicle": "перезавантаження перемикач безпеки завантажувач гіроскоп baro плата",
       "scripts": "lua скрипти scripting аплети редактор scr_enable перезапуск",
-      "applog": "журнал застосунку app log налагодження debug помилки errors попередження warnings діагностика diagnostics усунення несправностей troubleshoot live tail консоль console"
+      "applog": "журнал застосунку app log налагодження debug помилки errors попередження warnings діагностика diagnostics усунення несправностей troubleshoot live tail консоль console",
+      "doctor": "діагностика з'єднання зв'язку не підключається порт зайнятий швидкість бод драйвер heartbeat серійний udp tcp брандмауер sysid конфлікт підписування link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Завантажити найновіший журнал",

@@ -38,6 +38,7 @@ mod flight;
 mod follow;
 mod hudout;
 mod joystick;
+mod link_doctor;
 mod logbook;
 mod logs;
 mod map3d;
@@ -2352,6 +2353,7 @@ pub fn run() {
         .manage(open_files::OpenedFiles::default())
         .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
+        .manage(link_doctor::DoctorState::default())
         .manage(sitl::SitlState::default())
         .manage(cot::CotState::default())
         .manage(share::ShareState::default())
@@ -2851,6 +2853,8 @@ pub fn run() {
             dronecan::can_firmware_pick,
             dronecan::can_firmware,
             dronecan::can_firmware_cancel,
+            link_doctor::doctor_run,
+            link_doctor::doctor_cancel,
             sik::sik_open,
             sik::sik_read,
             sik::sik_report,

@@ -3321,7 +3321,8 @@
       "shell": "Kabuk",
       "vehicle": "Araç",
       "scripts": "Betikler",
-      "applog": "Uygulama günlüğü"
+      "applog": "Uygulama günlüğü",
+      "doctor": "Bağlantı Doktoru"
     },
     "kw": {
       "files": "mavftp ftp dosyalar sd kart betikler lua gözat yükle",
@@ -3334,7 +3335,8 @@
       "shell": "mavlink kabuk shell nsh konsol terminal seri port aktarım passthrough serial_control gps telem komut satırı",
       "vehicle": "yeniden başlat güvenlik anahtarı önyükleyici gyro baro kart",
       "scripts": "lua scripts scripting applets editor scr_enable restart betik uygulama düzenleyici yeniden başlat",
-      "applog": "app log uygulama günlüğü hata ayıklama hatalar uyarılar tanılama sorun giderme canlı takip konsol"
+      "applog": "app log uygulama günlüğü hata ayıklama hatalar uyarılar tanılama sorun giderme canlı takip konsol",
+      "doctor": "bağlantı doktoru teşhis bağlantı sorunu bağlanmıyor port meşgul baud hızı sürücü heartbeat seri udp tcp güvenlik duvarı sysid çakışma imzalama link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "En yeni günlüğü indir",

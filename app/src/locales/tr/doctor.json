@@ -1,0 +1,347 @@
+{
+  "intro": "Bir seri port, UDP portu veya TCP adresini gerçek bir bağlantı gibi denetler ve neden bağlanmadığını söyler: eksik veya meşgul port, yanlış baud hızı (hepsini dener), uçuş kontrolcüsü yerine bir GPS veya alıcı, drone'u duymayan bir radyo, aynı kimliği taşıyan iki araç, imzalama, güvenlik duvarı.",
+  "kinds": {
+    "serial": "Seri / USB",
+    "udp": "UDP dinleme",
+    "tcp": "TCP",
+    "udpout": "UDP gönderme"
+  },
+  "anyBaud": "Her baud hızını dene",
+  "baudHelp": "Seçtiğiniz hız önce denenir.",
+  "udpHelp": "Bir UDP bağlantısı gibi dinler; önce bu porttaki bağlantıları kapatın.",
+  "tcpHelp": "SITL, MAVProxy, WiFi köprüleri (5760, 5762, 23).",
+  "udpoutHelp": "Oraya heartbeat gönderir ve yanıt bekler.",
+  "refreshPorts": "Portları yeniden ara",
+  "run": "Denetimleri çalıştır",
+  "running": "Denetleniyor…",
+  "seconds_one": "{{count}} sn",
+  "seconds_other": "{{count}} sn",
+  "step": {
+    "open": "Açılıyor…",
+    "baud": "{{baud}} baud hızında dinleniyor…",
+    "sik": "{{baud}} baud hızında radyoya soruluyor…",
+    "listen": "Dinleniyor…",
+    "connect": "Bağlanılıyor…"
+  },
+  "verdict": {
+    "works": "Çalışan bir bağlantı bulundu",
+    "problem": "Bir sorun bulundu",
+    "nothing": "Hiçbir şey bulunamadı",
+    "cancelled": "Durduruldu"
+  },
+  "verdictHelp": {
+    "works": "Çalışan ayarlarla bağlanın.",
+    "problem": "Bulunanlar ve nasıl düzeltileceği aşağıda.",
+    "nothing": "Hiçbir denetim çalıştırılamadı.",
+    "cancelled": "Denetimler sonuna gelmeden durduruldu."
+  },
+  "connectWith": "{{url}} ile bağlan",
+  "add": "Ekle",
+  "addHelp": "Bu bağlantıyı bağlı olanların yanına ekle",
+  "added": "Bağlantı eklendi",
+  "alreadyOpen": "Zaten bağlı",
+  "howToFix": "Nasıl düzeltilir",
+  "variant": " Yazılım: {{variant}}.",
+  "thisComputer": "bu bilgisayarın IP adresi",
+  "details": "Ayrıntılar",
+  "took": "{{s}} sn sürdü",
+  "copy": "Raporu kopyala",
+  "copied": "Kopyalandı",
+  "device": "Aygıt",
+  "deviceKind": {
+    "autopilot": "Uçuş kontrolcüsü (USB)",
+    "bootloader": "Uçuş kontrolcüsü önyükleyicisi",
+    "stmVcp": "STM32 kartı (INAV, Betaflight veya ArduPilot)",
+    "adapter": "USB-seri adaptör veya telemetri radyosu",
+    "gps": "GPS alıcısı",
+    "esp": "ESP32 / ESP8266 kartı",
+    "bluetooth": "Bluetooth seri portu",
+    "other": "Seri port"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Duyulan",
+    "bytes": "Bayt",
+    "frames": "Çerçeve",
+    "time": "Süre"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF alıcısı",
+    "text": "Metin",
+    "unknown": "Çözülemeyen baytlar",
+    "silent": "Hiçbir şey"
+  },
+  "poked": "heartbeat gönderdi",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · bozuk: {{bad}} · imzalı: {{signed}}",
+  "heartbeats_one": "{{count}} heartbeat",
+  "heartbeats_other": "{{count}} heartbeat",
+  "signed": "imzalı",
+  "senders": "Gönderenler",
+  "packets_one": "{{count}} paket",
+  "packets_other": "{{count}} paket",
+  "sik": "SiK radyo",
+  "remoteYes": "drone'un radyosu yanıt veriyor",
+  "remoteNo": "drone'un radyosu yanıt vermiyor",
+  "portsHere": "Bu bilgisayardaki portlar",
+  "checkThis": "Bağlanmıyor mu? Bu bağlantıyı kontrol edin",
+  "checkHelp": "Bu port veya adreste Bağlantı Doktoru'nu aç",
+  "action": {
+    "signing": "İmzalamayı aç",
+    "groundId": "MAVLink sistem kimliğini aç",
+    "yourPosition": "Konumunuzu aç",
+    "radio": "Telemetri radyosunu aç",
+    "firmware": "Yazılımı aç",
+    "pauseAndTest": "Bu bağlantıyı kapat ve denetle"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "{{sysid}} numaralı araç bulundu: {{name}}",
+      "why": "Sistem {{sysid}}, bileşen {{compid}} olarak heartbeat gönderiyor."
+    },
+    "manyVehicles": {
+      "title": "Bu bağlantıda {{count}} araç var (kimlikler {{ids}})",
+      "why": "MavCraft hepsini gösterir; araç seçici ile birini seçin."
+    },
+    "isMsp": {
+      "title": "INAV veya Betaflight kartı (MSP)",
+      "why": "MAVLink değil, MSP ile yanıt veriyor.{{variant}}",
+      "fix": "Protokolü MSP olarak ayarlayarak bağlanın. Üstteki Bağlan düğmesi bunu yapar."
+    },
+    "wrongBaud": {
+      "title": "Yanlış baud hızı: {{found}} hızında konuşuyor, {{asked}} hızında değil",
+      "why": "{{asked}} baud hızında baytlar anlamsız; {{found}} hızında çözülüyorlar.",
+      "fix": "{{found}} baud hızında bağlanın. Üstteki Bağlan düğmesi bunu yapar.\nYa da uçuş kontrolcüsünün port hızını (SERIALn_BAUD) ve radyonun seri hızını {{asked}} olarak değiştirin."
+    },
+    "signedNoKey": {
+      "title": "Araç mesajlarını imzalıyor",
+      "why": "{{signed}} imzalı mesaj geldi. İmzalayan bir araç imzasız komutları yok sayabilir; MavCraft ise imzalamaz (Bağlantılarımı imzala kapalı).",
+      "fix": "Aracın anahtarını veya parolasını Bağlantılar › Gelişmiş › Mesaj imzalama bölümüne girin ve Bağlantılarımı imzala seçeneğini açın.\nYa da anahtarı USB üzerinden araçtan kaldırın."
+    },
+    "signedWrongKey": {
+      "title": "İmzalama anahtarı eşleşmiyor",
+      "why": "Araç MavCraft'takinden farklı bir anahtarla imzalıyor; bu yüzden MavCraft'ın gönderdiklerini düşürür, MavCraft de onun gönderdiklerini düşürür.",
+      "fix": "Aracın anahtarını veya parolasını Bağlantılar › Gelişmiş › Mesaj imzalama bölümüne girin."
+    },
+    "signedOk": {
+      "title": "Sizin anahtarınızla imzalı",
+      "why": "{{signed}} imzalı mesaj MavCraft'ın anahtarıyla doğrulandı."
+    },
+    "onlyGcs": {
+      "title": "Burada yalnızca bir yer istasyonu var (kimlik {{ids}}), araç yok",
+      "why": "Tek heartbeat'ler bir yer istasyonundan geliyor: başka bir uygulama veya MAVProxy kendi mesajlarını iletiyor, ama arkasında araç yok.",
+      "fix": "Yönlendiricinin veya iletici uygulamanın araca bağlı olduğunu kontrol edin.\nUçuş kontrolcüsünün besleme aldığını ve portunun MAVLink gönderdiğini kontrol edin."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink var, ama aracın heartbeat'i yok",
+      "why": "Mesajlar geliyor ({{senders}} kaynağından) ama bir araçtan HEARTBEAT yok, bu yüzden MavCraft aracı ekleyemiyor.",
+      "fix": "ArduPilot'ta portun protokolünü MAVLink2 (SERIALn_PROTOCOL = 2) ve akış hızlarını 0'ın üzerine ayarlayın; PX4'te MAV_n_MODE değerini kontrol edin.\nBir yönlendirici heartbeat'leri filtreliyor olabilir."
+    },
+    "sysidClash": {
+      "title": "İki araç aynı kimliği kullanıyor ({{ids}})",
+      "why": "Tek bir sistem kimliğine sahip mesajlar iki göndericiden geliyor: sıra numaraları iç içe geçiyor veya farklı araçlar olduklarını söylüyorlar. MavCraft bunları tek araca karıştırır.",
+      "fix": "Her araca kendi kimliğini verin: ArduPilot'ta SYSID_THISMAV, PX4'te MAV_SYS_ID; sonra aracı yeniden başlatın."
+    },
+    "sameIdAsGcs": {
+      "title": "Araç MavCraft'ın kimliğini ({{sysid}}) kullanıyor",
+      "why": "MavCraft da {{sysid}} sistemi olarak gönderiyor; bu yüzden araç MavCraft'ın mesajlarını kendi mesajları sanıp yok sayabilir.",
+      "fix": "Yer istasyonunun MAVLink sistem kimliğini Bağlantılar › Gelişmiş bölümünden değiştirin.\nYa da araca başka bir kimlik verin."
+    },
+    "otherGcsSameId": {
+      "title": "Başka bir yer istasyonu MavCraft'ın kimliğini ({{sysid}}) kullanıyor",
+      "why": "Aynı kimliğe sahip iki yer istasyonu aracı karıştırır: parametre ve görev aktarımları başarısız olur.",
+      "fix": "MavCraft'a Bağlantılar › Gelişmiş bölümünden başka bir MAVLink sistem kimliği verin veya diğer yer istasyonunun kimliğini değiştirin."
+    },
+    "badCrc": {
+      "title": "Mesajların {{percent}} %'si bozuk geliyor",
+      "why": "Sağlama toplamları yanlış: zayıf bir radyo bağlantısı, neredeyse doğru bir baud hızı, ya da uzun veya korumasız kablolar.",
+      "fix": "Antenleri ve mesafeyi kontrol edin.\nDaha kısa veya korumalı bir kablo kullanın.\nHer iki uçta daha düşük bir baud hızı deneyin."
+    },
+    "duplicates": {
+      "title": "Her mesaj iki kez geliyor",
+      "why": "Aynı aracı buraya iki yol getiriyor; örneğin iki iletici, ya da mavlink-router ile MAVProxy birlikte.",
+      "fix": "Bu porta gönderen tek bir iletici bırakın."
+    },
+    "mavlink1": {
+      "title": "Yalnızca MAVLink 1",
+      "why": "Çalışıyor, ama imzalama ve yeni mesajlar MAVLink 2 gerektirir.",
+      "fix": "Portun protokolünü MAVLink2 olarak ayarlayın (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} bilgisayar bu porta gönderiyor",
+      "why": "Ayrıntılar altında listelenmişler. Her biri farklı bir araçsa sorun yok."
+    },
+    "isNmea": {
+      "title": "Bu bir GPS ({{baud}} baud hızında NMEA)",
+      "why": "Konum cümleleri gönderiyor ({{kinds}}), MAVLink değil. Uçuş kontrolcüsü değil.",
+      "fix": "Kendi konumunuzu haritada göstermek için Bağlantılar › Konumunuz bölümünde kullanın.\nBir drone'a bağlanmak için kendi portunu seçin."
+    },
+    "isUbx": {
+      "title": "Bu bir u-blox GPS",
+      "why": "u-blox ikili formatını (UBX) konuşuyor, MAVLink değil.",
+      "fix": "RTK baz istasyonu olarak Kurulum › RTK düzeltmeleri bölümünü kullanın.\nBir drona bağlanmak için drona ait portu seçin."
+    },
+    "isCrsf": {
+      "title": "Bu bir CRSF alıcısı veya ExpressLRS / Crossfire modülü",
+      "why": "CRSF gönderiyor (kumandalar ve bağlantı kalitesi), MAVLink değil.",
+      "fix": "ExpressLRS üzerinden telemetri için modülün bağlantı modunu MAVLink (ELRS 3.5 veya üstü) ve uçuş kontrolcüsünün portunu MAVLink2 olarak ayarlayın."
+    },
+    "isText": {
+      "title": "Port MAVLink değil, metin gönderiyor",
+      "why": "Şunu diyor: “{{sample}}”. Bu bir konsol, komut satırı, modem ya da açılış mesajları.",
+      "fix": "Uçuş kontrolcüsünün MAVLink portunu seçin ya da uçuş kontrolcüsünde bu portun protokolünü MAVLink2 yapın.\nÖnce kartın komut satırını (CLI) kapatın."
+    },
+    "noProtocol": {
+      "title": "Veri geliyor ama hiçbiri çözülmüyor",
+      "why": "Baytlar geliyor, ama yaygın hiçbir baud hızında MAVLink, MSP, GPS veya CRSF yok.",
+      "fix": "Uçuş kontrolcüsündeki (SERIALn_BAUD) ve radyodaki port hızını kontrol edin.\nSinyal ters çevrilmiş (SBUS) olabilir ya da port başka bir protokol kullanıyor olabilir."
+    },
+    "silentUsb": {
+      "title": "Kart bağlı ama hiçbir şey göndermiyor",
+      "why": "USB portu açıldı ama MavCraft heartbeat gönderdikten sonra bile MAVLink gelmedi.",
+      "fix": "Başlatmanın bitmesini bekleyin (en fazla 10 sn) ya da fişini çekip yeniden takın.\nUSB portunun protokolü MAVLink olmayabilir (ArduPilot'ta SERIAL0_PROTOCOL).\nYeni yazılan bir kart hâlâ önyükleyicisinde olabilir."
+    },
+    "silentUart": {
+      "title": "{{port}} üzerinden hiçbir şey gelmiyor",
+      "why": "Adaptör çalışıyor, ama karşı taraf hiçbir baud hızında bir şey göndermedi.",
+      "fix": "Drone'a güç veriliyor mu?\nKabloları çapraz bağlayın (TX–RX, RX–TX) ve toprağı bağlayın.\nUçuş kontrolcüsünün portunu yaygın bir baud hızında MAVLink2 olarak ayarlayın (SERIALn_PROTOCOL = 2)."
+    },
+    "silentGps": {
+      "title": "GPS hiçbir şey göndermiyor",
+      "why": "Port açıldı, ama hiçbir baud hızında bir şey gelmedi.",
+      "fix": "Gücünü ve kablolamasını kontrol edin; bazı GPS'ler yalnızca yapılandırıldıktan sonra veri gönderir."
+    },
+    "silent": {
+      "title": "{{port}} üzerinden hiçbir şey gelmiyor",
+      "why": "Port açıldı, ama hiçbir baud hızında bir şey gelmedi.",
+      "fix": "Aygıtın gücü açık ve takılı mı?\nKablolamayı ve karşı ucun port ayarlarını kontrol edin."
+    },
+    "sikNoRemote": {
+      "title": "Radyonuz çalışıyor, ama drone'un radyosunu duyamıyor",
+      "why": "{{port}} üzerindeki SiK radyo yanıt veriyor ({{banner}}, NetID {{netid}}), ama drone'daki eşi yanıt vermiyor.",
+      "fix": "Drone'a güç verin.\nİki radyonun da aynı NetID, frekans ve hava hızına ihtiyacı var: Araçlar › Telemetri radyosu bölümünde karşılaştırın.\nAntenleri kontrol edin ve yaklaşın."
+    },
+    "sikNoData": {
+      "title": "Radyolar birbirini duyuyor, ama uçuş kontrolcüsü hiçbir şey göndermiyor",
+      "why": "İki SiK radyo da yanıt veriyor ({{banner}}), yani radyo bağlantısı çalışıyor. Uçuş kontrolcüsünden bu radyolar üzerinden hiçbir şey gelmiyor.",
+      "fix": "Uçuş kontrolcüsünde radyonun portunu, radyonun seri hızında (genellikle 57600) MAVLink2 olarak ayarlayın (SERIALn_PROTOCOL = 2).\nDrone'daki radyo ile uçuş kontrolcüsü arasındaki kabloları kontrol edin (TX–RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} bu bilgisayarda yok",
+      "why": "Fişi çekilmiş olabilir ya da adı değişmiş.",
+      "fix_windows": "Aşağıdan bir port seçin.\nAygıt listede yoksa Windows sürücüsüne (CP210x, CH340 veya FTDI) ihtiyaç duyabilir: Aygıt Yöneticisi'nde Diğer aygıtlar altına bakın.\nBazı USB kablolar yalnızca şarj eder: başka birini deneyin.",
+      "fix_linux": "Aşağıdan bir port seçin.\nTaktıktan sonra sistemin ne bulduğunu görmek için dmesg komutunu çalıştırın.\nUbuntu'da brltty paketi CH340 adaptörlerini ele geçirebilir: kaldırın.",
+      "fix_macos": "Aşağıdan bir port seçin.\nEski macOS'te CH340 adaptörleri WCH sürücüsü ister.\nBazı USB kablolar yalnızca şarj eder: başka birini deneyin."
+    },
+    "noPorts": {
+      "title": "Bu bilgisayarda seri port yok",
+      "why": "Aygıt hiç görünmüyor.",
+      "fix_windows": "Yeniden takın ve başka bir USB kablo deneyin (bazıları yalnızca şarj eder).\nWindows sürücüye (CP210x, CH340 veya FTDI) ihtiyaç duyabilir: Aygıt Yöneticisi'nde Diğer aygıtlar altına bakın.",
+      "fix_linux": "Yeniden takın ve başka bir USB kablo deneyin (bazıları yalnızca şarj eder).\nTaktıktan sonra dmesg komutunu çalıştırın. Ubuntu'da brltty paketi CH340 adaptörlerini ele geçirebilir: kaldırın.",
+      "fix_macos": "Yeniden takın ve başka bir USB kablo deneyin (bazıları yalnızca şarj eder).\nEski macOS'te CH340 adaptörleri WCH sürücüsü ister."
+    },
+    "portBusy": {
+      "title": "{{port}} başka bir program tarafından kullanılıyor",
+      "why": "Aynı anda yalnızca bir program seri portu açabilir.",
+      "fix_windows": "Mission Planner, QGroundControl, MAVProxy, seri terminal veya Arduino IDE'yi kapatın ya da orada bağlantıyı kesin, sonra yeniden denetleyin.",
+      "fix_linux": "Diğer yer istasyonunu veya terminali kapatıp yeniden denetleyin. ModemManager yeni portları birkaç saniyeliğine ele geçirebilir.",
+      "fix_macos": "Diğer yer istasyonunu veya terminali kapatıp yeniden denetleyin."
+    },
+    "permissionDenied": {
+      "title": "{{port}} açmak için izin yok",
+      "why": "{{detail}}",
+      "fix_windows": "Portu tutabilecek diğer programları kapatıp yeniden denetleyin.",
+      "fix_linux": "Kendinizi dialout grubuna ekleyin: sudo usermod -aG dialout $USER, sonra oturumu kapatıp yeniden açın.",
+      "fix_macos": "Portu başka bir kullanıcı veya programın tutmadığını kontrol edin."
+    },
+    "openFailed": {
+      "title": "Açılamadı",
+      "why": "{{detail}}",
+      "fix": "Aygıtın fişini çekip yeniden takın ve yeniden denetleyin."
+    },
+    "readFailed": {
+      "title": "{{port}} üzerinden okuma başarısız oldu",
+      "why": "{{detail}}",
+      "fix": "Aygıtın fişini çekip yeniden takın ve yeniden denetleyin."
+    },
+    "inBootloader": {
+      "title": "Kart önyükleyicisinde",
+      "why": "{{product}} önyükleyicidir. Açıldıktan veya başarısız bir yazılım yüklemesinden sonra birkaç saniye orada kalır ve MAVLink göndermez.",
+      "fix": "Birkaç saniye bekleyip yeniden denetleyin.\nHâlâ oradaysa Araçlar › Yazılım bölümünden yazılım kurun."
+    },
+    "deviceGps": {
+      "title": "USB aygıtı bir u-blox GPS",
+      "why": "USB kimlikleri bunu söylüyor."
+    },
+    "deviceEsp": {
+      "title": "USB aygıtı bir ESP32 veya ESP8266",
+      "why": "WiFi köprüleri (DroneBridge, ESP-Link) genellikle bu port yerine WiFi (UDP veya TCP) üzerinden bağlanır."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth seri portu",
+      "why": "Bluetooth aygıtının eşlenmiş ve açık olması gerekir."
+    },
+    "udpBusy": {
+      "title": "{{port}} UDP portu zaten kullanımda",
+      "why": "Başka bir program onu dinliyor: Mission Planner, QGroundControl, MAVProxy veya mavlink-router.",
+      "fix": "Onu kapatın ya da başka bir porta (örneğin 14551) iletmesini sağlayıp orada dinleyin."
+    },
+    "udpSilent": {
+      "title": "UDP portu {{port}} üzerinden hiçbir şey gelmiyor",
+      "why": "4 saniyedir hiçbir paket gelmedi.",
+      "fix": "Araç veya yönlendirici {{ip}} adresine, {{port}} portuna göndermeli.\nMavCraft'a güvenlik duvarından izin verin (Windows ilk seferde sorar; hayır dediyseniz Windows Defender Güvenlik Duvarı'ndan izin verin).\nİkisi aynı ağda veya VPN üzerinde olmalı."
+    },
+    "udpNotMavlink": {
+      "title": "Paketler geliyor, ama MAVLink değiller",
+      "why": "Başka bir şey UDP portu {{port}} adresine gönderiyor.",
+      "fix": "Bu porta kimin gönderdiğini kontrol edin ya da başka bir port kullanın."
+    },
+    "tcpRefused": {
+      "title": "{{host}}:{{port}} adresinde dinleyen yok",
+      "why": "Bilgisayar yanıt verdi ama bağlantıyı reddetti.",
+      "fix": "SITL, MAVProxy veya köprüyü başlatın ya da port numarasını kontrol edin.\nSITL her portta aynı anda bir yer istasyonu kabul eder."
+    },
+    "tcpTimeout": {
+      "title": "{{host}} yanıt vermiyor",
+      "why": "Bağlantı zaman aşımına uğradı: yanlış adres, aygıt kapalı veya başka bir ağda, ya da bir güvenlik duvarı engelliyor.",
+      "fix": "IP adresini ve ikisinin aynı ağda olduğunu kontrol edin."
+    },
+    "tcpFailed": {
+      "title": "{{host}}:{{port}} adresine bağlanılamadı",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} bağlantıyı kapattı",
+      "why": "Hemen kabul edip kapattı. Tek istemci kabul eden bir sunucu (SITL gibi) zaten birini bağlamış olabilir.",
+      "fix": "Diğer yer istasyonunu kapatın ya da sonraki portuna bağlanın."
+    },
+    "tcpSilent": {
+      "title": "Bağlandı, ama hiçbir şey gelmiyor",
+      "why": "{{host}}:{{port}} hiçbir şey göndermedi, MavCraft heartbeat gönderdikten sonra bile.",
+      "fix": "Sunucu henüz araca bağlı olmayabilir: kendi bağlantısını kontrol edin."
+    },
+    "dnsFailed": {
+      "title": "{{host}} bulunamıyor",
+      "why": "Ad bir adrese çözümlenmiyor.",
+      "fix": "Yazılışını kontrol edin ya da IP adresini kullanın."
+    },
+    "udpoutRefused": {
+      "title": "{{host}}:{{port}} adresinde dinleyen yok",
+      "why": "Oradaki bilgisayar UDP portunun kapalı olduğunu söylüyor.",
+      "fix": "Port numarasını ve araç tarafında bu portu dinleyenin olduğunu kontrol edin."
+    },
+    "udpoutSilent": {
+      "title": "{{host}}:{{port}} adresinden yanıt yok",
+      "why": "MavCraft 4 saniye boyunca heartbeat gönderdi, ama hiçbir yanıt gelmedi.",
+      "fix": "Adresi ve portu kontrol edin; bir güvenlik duvarı yanıtları engelliyor olabilir."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft bu portu zaten açmış",
+      "why": "{{link}} bağlantısı bunu kullanıyor. Denetim için o bağlantı denetim sırasında kapatılır ve sonra yeniden açılır.",
+      "fix": "Önce disarm yapın: o bağlantıdaki araç denetim sırasında erişilemez durumda olacak."
+    }
+  }
+}

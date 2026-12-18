@@ -1,0 +1,350 @@
+{
+  "intro": "Comprueba un puerto serie, un puerto UDP o una dirección TCP tal como lo haría una conexión, y te explica por qué no conecta: un puerto que falta u ocupado, una velocidad en baudios incorrecta (prueba todas), un GPS o receptor en lugar de una controladora de vuelo, una radio que no oye al dron, dos vehículos con el mismo ID, la firma, el cortafuegos.",
+  "kinds": {
+    "serial": "Serie / USB",
+    "udp": "UDP escucha",
+    "tcp": "TCP",
+    "udpout": "UDP envío"
+  },
+  "anyBaud": "Probar todas las velocidades",
+  "baudHelp": "La velocidad que elijas se prueba primero.",
+  "udpHelp": "Escucha como un enlace UDP; cierra antes los enlaces de este puerto.",
+  "tcpHelp": "SITL, MAVProxy, puentes WiFi (5760, 5762, 23).",
+  "udpoutHelp": "Envía heartbeats allí y espera una respuesta.",
+  "refreshPorts": "Buscar puertos de nuevo",
+  "run": "Ejecutar comprobaciones",
+  "running": "Comprobando…",
+  "seconds_one": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "seconds_many": "{{count}} s",
+  "step": {
+    "open": "Abriendo…",
+    "baud": "Escuchando a {{baud}} baudios…",
+    "sik": "Consultando la radio a {{baud}} baudios…",
+    "listen": "Escuchando…",
+    "connect": "Conectando…"
+  },
+  "verdict": {
+    "works": "Enlace funcional encontrado",
+    "problem": "Problema encontrado",
+    "nothing": "No se encontró nada",
+    "cancelled": "Detenido"
+  },
+  "verdictHelp": {
+    "works": "Conecta con la configuración que funcionó.",
+    "problem": "Abajo se indica qué se encontró y cómo solucionarlo.",
+    "nothing": "No se pudo ejecutar ninguna comprobación.",
+    "cancelled": "Las comprobaciones se detuvieron antes de terminar."
+  },
+  "connectWith": "Conectar con {{url}}",
+  "add": "Añadir",
+  "addHelp": "Añade este enlace junto a los conectados",
+  "added": "Enlace añadido",
+  "alreadyOpen": "Ya conectado",
+  "howToFix": "Cómo solucionarlo",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "la dirección IP de este equipo",
+  "details": "Detalles",
+  "took": "tardó {{s}} s",
+  "copy": "Copiar informe",
+  "copied": "Copiado",
+  "device": "Dispositivo",
+  "deviceKind": {
+    "autopilot": "Controladora de vuelo (USB)",
+    "bootloader": "Gestor de arranque de la controladora",
+    "stmVcp": "Placa STM32 (INAV, Betaflight o ArduPilot)",
+    "adapter": "Adaptador USB-serie o radio de telemetría",
+    "gps": "Receptor GPS",
+    "esp": "Placa ESP32 / ESP8266",
+    "bluetooth": "Puerto serie Bluetooth",
+    "other": "Puerto serie"
+  },
+  "col": {
+    "baud": "Baudios",
+    "heard": "Recibido",
+    "bytes": "Bytes",
+    "frames": "Tramas",
+    "time": "Hora"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "GPS NMEA",
+    "ubx": "GPS u-blox",
+    "crsf": "Receptor CRSF",
+    "text": "Texto",
+    "unknown": "Bytes que no se decodifican",
+    "silent": "Nada"
+  },
+  "poked": "envió un heartbeat",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · corruptos: {{bad}} · firmados: {{signed}}",
+  "heartbeats_one": "{{count}} heartbeat",
+  "heartbeats_other": "{{count}} heartbeats",
+  "heartbeats_many": "{{count}} heartbeats",
+  "signed": "firmado",
+  "senders": "Emisores",
+  "packets_one": "{{count}} paquete",
+  "packets_other": "{{count}} paquetes",
+  "packets_many": "{{count}} paquetes",
+  "sik": "Radio SiK",
+  "remoteYes": "la radio del dron responde",
+  "remoteNo": "la radio del dron no responde",
+  "portsHere": "Puertos de este equipo",
+  "checkThis": "¿No conecta? Comprueba este enlace",
+  "checkHelp": "Abrir Link Doctor en este puerto o dirección",
+  "action": {
+    "signing": "Abrir Firma",
+    "groundId": "Abrir ID de sistema MAVLink",
+    "yourPosition": "Abrir Tu posición",
+    "radio": "Abrir Radio de telemetría",
+    "firmware": "Abrir Firmware",
+    "pauseAndTest": "Cerrar ese enlace y comprobar"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Vehículo {{sysid}} encontrado: {{name}}",
+      "why": "Envía heartbeats como sistema {{sysid}}, componente {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} vehículos en este enlace (IDs {{ids}})",
+      "why": "MavCraft muestra cada uno; elige uno con el selector de vehículo."
+    },
+    "isMsp": {
+      "title": "Placa INAV o Betaflight (MSP)",
+      "why": "Responde con MSP, no con MAVLink.{{variant}}",
+      "fix": "Conecta con el protocolo en MSP. El botón Conectar de arriba lo hace."
+    },
+    "wrongBaud": {
+      "title": "Velocidad incorrecta: habla a {{found}} baudios, no a {{asked}}",
+      "why": "A {{asked}} baudios los bytes no tienen sentido; a {{found}} sí se decodifican.",
+      "fix": "Conecta a {{found}} baudios. El botón Conectar de arriba lo hace.\nO cambia la velocidad del puerto de la controladora de vuelo (SERIALn_BAUD) y la velocidad serie de la radio a {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "El vehículo firma sus mensajes",
+      "why": "Llegaron {{signed}} mensajes firmados. Un vehículo que firma puede ignorar los comandos no firmados, y MavCraft no firma (Firmar mis enlaces está desactivado).",
+      "fix": "Introduce la clave o frase de paso del vehículo en Conexiones › Avanzado › Firma de mensajes y activa Firmar mis enlaces.\nO quita la clave del vehículo por USB."
+    },
+    "signedWrongKey": {
+      "title": "La clave de firma no coincide",
+      "why": "El vehículo firma con una clave distinta a la de MavCraft, así que descarta lo que envía MavCraft y MavCraft descarta lo que él envía.",
+      "fix": "Introduce la clave o frase de paso del vehículo en Conexiones › Avanzado › Firma de mensajes."
+    },
+    "signedOk": {
+      "title": "Firmado con tu clave",
+      "why": "{{signed}} mensajes firmados se verifican con la clave de MavCraft."
+    },
+    "onlyGcs": {
+      "title": "Aquí solo hay una estación terrestre (ID {{ids}}), sin vehículo",
+      "why": "Los únicos heartbeats vienen de una estación terrestre: otra app o MAVProxy reenvía sus propios mensajes, pero no hay ningún vehículo detrás.",
+      "fix": "Comprueba que el router o reenviador esté conectado al vehículo.\nComprueba que la controladora tenga alimentación y que su puerto envíe MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, pero ningún heartbeat de vehículo",
+      "why": "Llegan mensajes (de {{senders}}) pero ningún HEARTBEAT de un vehículo, así que MavCraft no puede añadirlo.",
+      "fix": "En ArduPilot pon el protocolo del puerto en MAVLink2 (SERIALn_PROTOCOL = 2) y sus tasas de flujo por encima de 0; en PX4 revisa MAV_n_MODE.\nUn router podría estar filtrando los heartbeats."
+    },
+    "sysidClash": {
+      "title": "Dos vehículos usan el mismo ID ({{ids}})",
+      "why": "Los mensajes con un mismo ID de sistema llegan de dos emisores: sus números de secuencia se entremezclan, o dicen ser vehículos distintos. MavCraft los mezclaría en uno.",
+      "fix": "Da a cada vehículo su propio ID: SYSID_THISMAV en ArduPilot, MAV_SYS_ID en PX4, y luego reinícialo."
+    },
+    "sameIdAsGcs": {
+      "title": "El vehículo usa el ID de MavCraft ({{sysid}})",
+      "why": "MavCraft también envía como sistema {{sysid}}, así que el vehículo podría tomar los mensajes de MavCraft como propios e ignorarlos.",
+      "fix": "Cambia el ID de sistema MAVLink de la estación terrestre en Conexiones › Avanzado.\nO asigna otro ID al vehículo."
+    },
+    "otherGcsSameId": {
+      "title": "Otra estación terrestre usa el ID de MavCraft ({{sysid}})",
+      "why": "Dos estaciones terrestres con el mismo ID confunden al vehículo: fallan las transferencias de parámetros y misiones.",
+      "fix": "Asigna a MavCraft otro ID de sistema MAVLink en Conexiones › Avanzado, o cambia el de la otra estación terrestre."
+    },
+    "badCrc": {
+      "title": "El {{percent}} % de los mensajes llega corrupto",
+      "why": "Sus sumas de control son incorrectas: un enlace de radio débil, una velocidad casi correcta, o cables largos o sin apantallar.",
+      "fix": "Revisa las antenas y la distancia.\nUsa un cable más corto o apantallado.\nProbad una velocidad más baja en ambos extremos."
+    },
+    "duplicates": {
+      "title": "Cada mensaje llega dos veces",
+      "why": "Dos rutas traen el mismo vehículo hasta aquí, por ejemplo dos reenviadores, o mavlink-router y MAVProxy a la vez.",
+      "fix": "Deja un solo reenviador enviando a este puerto."
+    },
+    "mavlink1": {
+      "title": "Solo MAVLink 1",
+      "why": "Funciona, pero la firma y los mensajes más recientes necesitan MAVLink 2.",
+      "fix": "Pon el protocolo del puerto en MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} equipos envían a este puerto",
+      "why": "Aparecen en Detalles. Está bien si cada uno es un vehículo distinto."
+    },
+    "isNmea": {
+      "title": "Esto es un GPS (NMEA a {{baud}} baudios)",
+      "why": "Envía frases de posición ({{kinds}}), no MAVLink. No es una controladora de vuelo.",
+      "fix": "Para mostrar tu propia posición en el mapa, úsalo en Conexiones › Tu posición.\nPara conectar un dron, elige su propio puerto."
+    },
+    "isUbx": {
+      "title": "Esto es un GPS u-blox",
+      "why": "Habla binario u-blox (UBX), no MAVLink.",
+      "fix": "Como estación base RTK, usa Configurar › Correcciones RTK.\nPara conectar un dron, elige su propio puerto."
+    },
+    "isCrsf": {
+      "title": "Esto es un receptor CRSF o un módulo ExpressLRS / Crossfire",
+      "why": "Envía CRSF (palancas y calidad del enlace), no MAVLink.",
+      "fix": "Para telemetría por ExpressLRS, pon el modo de enlace del módulo en MAVLink (ELRS 3.5 o posterior) y el puerto de la controladora en MAVLink2."
+    },
+    "isText": {
+      "title": "El puerto envía texto, no MAVLink",
+      "why": "Dice: “{{sample}}”. Eso es una consola, una línea de comandos, un módem o mensajes de arranque.",
+      "fix": "Elige el puerto MAVLink de la controladora, o pon el protocolo de este puerto en MAVLink2 en la controladora.\nCierra antes la línea de comandos (CLI) de la placa."
+    },
+    "noProtocol": {
+      "title": "Llegan datos, pero no se decodifica nada",
+      "why": "Llegan bytes, pero no hay MAVLink, MSP, GPS ni CRSF a ninguna velocidad habitual.",
+      "fix": "Revisa la velocidad del puerto en la controladora (SERIALn_BAUD) y en la radio.\nLa señal podría estar invertida (SBUS) o el puerto usar otro protocolo."
+    },
+    "silentUsb": {
+      "title": "La placa está conectada pero no envía nada",
+      "why": "El puerto USB se abrió, pero no llegó MAVLink, ni siquiera después de que MavCraft enviara un heartbeat.",
+      "fix": "Espera a que termine de arrancar (hasta 10 s), o desconéctala y vuelve a conectarla.\nEl protocolo del puerto USB podría no ser MAVLink (SERIAL0_PROTOCOL en ArduPilot).\nUna placa recién flasheada podría seguir en su gestor de arranque."
+    },
+    "silentUart": {
+      "title": "No llega nada a {{port}}",
+      "why": "El adaptador funciona, pero el otro extremo no envió nada a ninguna velocidad.",
+      "fix": "¿Tiene alimentación el dron?\nCruza los cables (TX con RX, RX con TX) y conecta la masa.\nPon el puerto de la controladora en MAVLink2 (SERIALn_PROTOCOL = 2) a una velocidad habitual."
+    },
+    "silentGps": {
+      "title": "El GPS no envía nada",
+      "why": "El puerto se abrió, pero no llegó nada a ninguna velocidad.",
+      "fix": "Revisa su alimentación y cableado; algunos GPS solo envían después de configurarse."
+    },
+    "silent": {
+      "title": "No llega nada a {{port}}",
+      "why": "El puerto se abrió, pero no llegó nada a ninguna velocidad.",
+      "fix": "¿Está el dispositivo encendido y conectado?\nRevisa el cableado y la configuración del puerto en el otro extremo."
+    },
+    "sikNoRemote": {
+      "title": "Tu radio funciona, pero no oye la radio del dron",
+      "why": "La radio SiK en {{port}} responde ({{banner}}, NetID {{netid}}), pero su pareja en el dron no.",
+      "fix": "Enciende el dron.\nAmbas radios necesitan el mismo NetID, frecuencia y velocidad de aire: compáralas en Herramientas › Radio de telemetría.\nRevisa las antenas y acércate."
+    },
+    "sikNoData": {
+      "title": "Las radios se oyen entre sí, pero la controladora no envía nada",
+      "why": "Ambas radios SiK responden ({{banner}}), así que el enlace de radio funciona. Por ellas no llega nada de la controladora.",
+      "fix": "En la controladora, pon el puerto de la radio en MAVLink2 (SERIALn_PROTOCOL = 2) a la velocidad serie de la radio (normalmente 57600).\nRevisa los cables entre la radio del dron y la controladora (TX con RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} no está en este equipo",
+      "why": "Se desconectó o ahora tiene otro nombre.",
+      "fix_windows": "Elige un puerto abajo.\nSi el dispositivo no aparece, Windows puede necesitar su controlador (CP210x, CH340 o FTDI): busca en el Administrador de dispositivos, en Otros dispositivos.\nAlgunos cables USB solo cargan: prueba con otro.",
+      "fix_linux": "Elige un puerto abajo.\nTras conectarlo, ejecuta dmesg para ver lo que detectó el sistema.\nEn Ubuntu, el paquete brltty puede tomar los adaptadores CH340: elimínalo.",
+      "fix_macos": "Elige un puerto abajo.\nLos adaptadores CH340 necesitan el controlador WCH en macOS antiguos.\nAlgunos cables USB solo cargan: prueba con otro."
+    },
+    "noPorts": {
+      "title": "No hay puertos serie en este equipo",
+      "why": "El dispositivo no se detecta en absoluto.",
+      "fix_windows": "Vuelve a conectarlo y prueba otro cable USB (algunos solo cargan).\nWindows puede necesitar su controlador (CP210x, CH340 o FTDI): busca en el Administrador de dispositivos, en Otros dispositivos.",
+      "fix_linux": "Vuelve a conectarlo y prueba otro cable USB (algunos solo cargan).\nTras conectarlo, ejecuta dmesg. En Ubuntu, el paquete brltty puede tomar los adaptadores CH340: elimínalo.",
+      "fix_macos": "Vuelve a conectarlo y prueba otro cable USB (algunos solo cargan).\nLos adaptadores CH340 necesitan el controlador WCH en macOS antiguos."
+    },
+    "portBusy": {
+      "title": "{{port}} lo está usando otro programa",
+      "why": "Solo un programa puede abrir un puerto serie a la vez.",
+      "fix_windows": "Cierra Mission Planner, QGroundControl, MAVProxy, un terminal serie o el IDE de Arduino, o desconéctalo allí, y luego vuelve a comprobar.",
+      "fix_linux": "Cierra la otra estación terrestre o terminal y vuelve a comprobar. ModemManager también puede apoderarse de los puertos nuevos durante unos segundos.",
+      "fix_macos": "Cierra la otra estación terrestre o terminal y vuelve a comprobar."
+    },
+    "permissionDenied": {
+      "title": "Sin permiso para abrir {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Cierra otros programas que puedan estar usándolo y vuelve a comprobar.",
+      "fix_linux": "Añádete al grupo dialout: sudo usermod -aG dialout $USER, luego cierra sesión y vuelve a entrar.",
+      "fix_macos": "Comprueba que ningún otro usuario o programa use el puerto."
+    },
+    "openFailed": {
+      "title": "No se pudo abrir",
+      "why": "{{detail}}",
+      "fix": "Desconecta el dispositivo, vuelve a conectarlo y comprueba de nuevo."
+    },
+    "readFailed": {
+      "title": "Falló la lectura de {{port}}",
+      "why": "{{detail}}",
+      "fix": "Desconecta el dispositivo, vuelve a conectarlo y comprueba de nuevo."
+    },
+    "inBootloader": {
+      "title": "La placa está en su gestor de arranque",
+      "why": "{{product}} es el gestor de arranque. Permanece ahí unos segundos tras encenderla, o tras un flasheo fallido, y no envía MAVLink.",
+      "fix": "Espera unos segundos y vuelve a comprobar.\nSi sigue ahí, instala el firmware en Herramientas › Firmware."
+    },
+    "deviceGps": {
+      "title": "El dispositivo USB es un GPS u-blox",
+      "why": "Sus ID USB lo indican."
+    },
+    "deviceEsp": {
+      "title": "El dispositivo USB es un ESP32 o ESP8266",
+      "why": "Los puentes WiFi (DroneBridge, ESP-Link) suelen conectarse por WiFi (UDP o TCP), no por este puerto."
+    },
+    "deviceBluetooth": {
+      "title": "Puerto serie Bluetooth",
+      "why": "El dispositivo Bluetooth debe estar emparejado y encendido."
+    },
+    "udpBusy": {
+      "title": "El puerto UDP {{port}} ya está en uso",
+      "why": "Otro programa escucha en él: Mission Planner, QGroundControl, MAVProxy o mavlink-router.",
+      "fix": "Ciérralo, o haz que reenvíe a otro puerto (por ejemplo 14551) y escucha allí."
+    },
+    "udpSilent": {
+      "title": "No llega nada al puerto UDP {{port}}",
+      "why": "No llegó ningún paquete durante 4 segundos.",
+      "fix": "El vehículo o el router debe enviar a {{ip}}, puerto {{port}}.\nPermite MavCraft en el cortafuegos (Windows lo pregunta la primera vez; si dijiste que no, permítelo en el Firewall de Windows Defender).\nAmbos deben estar en la misma red o VPN."
+    },
+    "udpNotMavlink": {
+      "title": "Llegan paquetes, pero no son MAVLink",
+      "why": "Algo más envía al puerto UDP {{port}}.",
+      "fix": "Comprueba qué envía a este puerto, o usa otro."
+    },
+    "tcpRefused": {
+      "title": "Nadie escucha en {{host}}:{{port}}",
+      "why": "El equipo respondió, pero rechazó la conexión.",
+      "fix": "Inicia SITL, MAVProxy o el puente, o revisa el número de puerto.\nSITL atiende a una sola estación terrestre por puerto."
+    },
+    "tcpTimeout": {
+      "title": "Sin respuesta de {{host}}",
+      "why": "La conexión caducó: una dirección incorrecta, el dispositivo está apagado o en otra red, o un cortafuegos la bloquea.",
+      "fix": "Revisa la dirección IP y que ambos estén en la misma red."
+    },
+    "tcpFailed": {
+      "title": "No se pudo conectar a {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} cerró la conexión",
+      "why": "Aceptó y colgó de inmediato. Un servidor que admite un solo cliente (como SITL) puede tener ya uno conectado.",
+      "fix": "Cierra la otra estación terrestre o conéctate a su siguiente puerto."
+    },
+    "tcpSilent": {
+      "title": "Conectado, pero no llega nada",
+      "why": "{{host}}:{{port}} no envió nada, ni siquiera después de que MavCraft enviara un heartbeat.",
+      "fix": "Es posible que el servidor aún no esté conectado al vehículo: revisa su propia conexión."
+    },
+    "dnsFailed": {
+      "title": "No se encuentra {{host}}",
+      "why": "El nombre no se resuelve a ninguna dirección.",
+      "fix": "Revisa la escritura o usa la dirección IP."
+    },
+    "udpoutRefused": {
+      "title": "Nadie escucha en {{host}}:{{port}}",
+      "why": "El equipo de allí indica que el puerto UDP está cerrado.",
+      "fix": "Revisa el número de puerto y que el lado del vehículo esté escuchando en él."
+    },
+    "udpoutSilent": {
+      "title": "Sin respuesta de {{host}}:{{port}}",
+      "why": "MavCraft envió heartbeats durante 4 segundos y no volvió nada.",
+      "fix": "Revisa la dirección y el puerto; un cortafuegos puede bloquear las respuestas."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft ya tiene abierto este puerto",
+      "why": "El enlace {{link}} lo usa. Para comprobarlo, ese enlace se cierra durante la comprobación y se vuelve a abrir después.",
+      "fix": "Desarma primero: el vehículo de ese enlace no es accesible durante la comprobación."
+    }
+  }
+}

@@ -3304,7 +3304,8 @@
       "shell": "Shell",
       "vehicle": "Kendaraan",
       "scripts": "Skrip",
-      "applog": "Log aplikasi"
+      "applog": "Log aplikasi",
+      "doctor": "Dokter Tautan"
     },
     "kw": {
       "files": "mavftp ftp file kartu sd skrip lua jelajah unggah",
@@ -3317,7 +3318,8 @@
       "shell": "mavlink shell nsh konsol terminal serial passthrough serial_control gps telem baris perintah",
       "vehicle": "restart saklar keamanan bootloader gyro baro board",
       "scripts": "lua skrip scripting applet editor scr_enable mulai ulang",
-      "applog": "log aplikasi app log debug error peringatan diagnostik memecahkan masalah langsung tail konsol console"
+      "applog": "log aplikasi app log debug error peringatan diagnostik memecahkan masalah langsung tail konsol console",
+      "doctor": "link doctor Dokter Tautan diagnosa koneksi masalah tidak terhubung port sibuk baud rate driver heartbeat serial udp tcp firewall sysid bentrok signing"
     },
     "palette": {
       "newestLog": "Unduh log terbaru",

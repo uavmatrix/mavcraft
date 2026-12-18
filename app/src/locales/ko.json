@@ -3304,7 +3304,8 @@
       "shell": "셸",
       "vehicle": "기체",
       "scripts": "스크립트",
-      "applog": "앱 로그"
+      "applog": "앱 로그",
+      "doctor": "링크 닥터"
     },
     "kw": {
       "files": "mavftp ftp 파일 files sd 카드 sd card 스크립트 scripts lua 찾아보기 browse 업로드 upload",
@@ -3317,7 +3318,8 @@
       "shell": "mavlink 셸 shell nsh 콘솔 console 터미널 terminal 시리얼 serial 패스스루 passthrough serial_control gps telem 명령줄 command line",
       "vehicle": "재부팅 reboot 안전 스위치 safety switch 부트로더 bootloader 자이로 gyro 기압계 baro 보드 board",
       "scripts": "lua 스크립트 scripts scripting 애플릿 applets 편집기 editor scr_enable 재시작 restart",
-      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console 앱 로그 디버그 오류 경고 진단 문제 해결 실시간 콘솔"
+      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console 앱 로그 디버그 오류 경고 진단 문제 해결 실시간 콘솔",
+      "doctor": "링크 닥터 진단 연결 문제 연결 안 됨 포트 사용 중 보레이트 드라이버 하트비트 시리얼 UDP TCP 방화벽 sysid 충돌 서명 link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "최신 로그 다운로드",

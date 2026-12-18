@@ -3321,7 +3321,8 @@
       "shell": "Shell",
       "vehicle": "Vehicle",
       "scripts": "Scripts",
-      "applog": "App log"
+      "applog": "App log",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp files sd card scripts lua browse upload",
@@ -3334,7 +3335,8 @@
       "shell": "mavlink shell nsh console terminal serial passthrough serial_control gps telem command line",
       "vehicle": "reboot safety switch bootloader gyro baro board",
       "scripts": "lua scripts scripting applets editor scr_enable restart",
-      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console"
+      "applog": "app log debug errors warnings diagnostics troubleshoot live tail console",
+      "doctor": "link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Download newest log",

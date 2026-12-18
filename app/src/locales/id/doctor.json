@@ -1,0 +1,344 @@
+{
+  "intro": "Memeriksa port serial, port UDP, atau alamat TCP seperti saat koneksi dibuat, dan memberi tahu alasan tidak terhubung: port hilang atau sedang dipakai, baud rate yang salah (semua dicoba), GPS atau receiver sebagai pengganti flight controller, radio yang tidak bisa mendengar drone, dua kendaraan dengan satu ID, penandatanganan (signing), firewall.",
+  "kinds": {
+    "serial": "Serial / USB",
+    "udp": "Dengarkan UDP",
+    "tcp": "TCP",
+    "udpout": "Kirim UDP"
+  },
+  "anyBaud": "Coba setiap baud rate",
+  "baudHelp": "Baud rate yang Anda pilih dicoba lebih dulu.",
+  "udpHelp": "Mendengarkan seperti tautan UDP; tutup dulu tautan di port ini.",
+  "tcpHelp": "SITL, MAVProxy, jembatan WiFi (5760, 5762, 23).",
+  "udpoutHelp": "Mengirim heartbeat ke sana dan menunggu jawaban.",
+  "refreshPorts": "Cari port lagi",
+  "run": "Jalankan pemeriksaan",
+  "running": "Memeriksa…",
+  "seconds_other": "{{count}} dtk",
+  "step": {
+    "open": "Membuka…",
+    "baud": "Mendengarkan pada {{baud}} baud…",
+    "sik": "Bertanya ke radio pada {{baud}} baud…",
+    "listen": "Mendengarkan…",
+    "connect": "Menghubungkan…"
+  },
+  "verdict": {
+    "works": "Ditemukan tautan yang berfungsi",
+    "problem": "Ditemukan masalah",
+    "nothing": "Tidak ada yang ditemukan",
+    "cancelled": "Dihentikan"
+  },
+  "verdictHelp": {
+    "works": "Hubungkan dengan pengaturan yang berhasil.",
+    "problem": "Apa yang ditemukan dan cara memperbaikinya ada di bawah.",
+    "nothing": "Tidak ada pemeriksaan yang bisa dijalankan.",
+    "cancelled": "Pemeriksaan dihentikan sebelum selesai."
+  },
+  "connectWith": "Hubungkan dengan {{url}}",
+  "add": "Tambah",
+  "addHelp": "Tambahkan tautan ini di samping yang sudah terhubung",
+  "added": "Tautan ditambahkan",
+  "alreadyOpen": "Sudah terhubung",
+  "howToFix": "Cara memperbaiki",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "alamat IP komputer ini",
+  "details": "Detail",
+  "took": "butuh {{s}} dtk",
+  "copy": "Salin laporan",
+  "copied": "Tersalin",
+  "device": "Perangkat",
+  "deviceKind": {
+    "autopilot": "Flight controller (USB)",
+    "bootloader": "Bootloader flight controller",
+    "stmVcp": "Board STM32 (INAV, Betaflight, atau ArduPilot)",
+    "adapter": "Adapter USB-serial atau radio telemetri",
+    "gps": "Receiver GPS",
+    "esp": "Board ESP32 / ESP8266",
+    "bluetooth": "Port serial Bluetooth",
+    "other": "Port serial"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Terdengar",
+    "bytes": "Byte",
+    "frames": "Frame",
+    "time": "Waktu"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "GPS NMEA",
+    "ubx": "GPS u-blox",
+    "crsf": "Receiver CRSF",
+    "text": "Teks",
+    "unknown": "Byte yang tidak bisa didekode",
+    "silent": "Tidak ada"
+  },
+  "poked": "mengirim heartbeat",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · rusak: {{bad}} · ditandatangani: {{signed}}",
+  "heartbeats_other": "{{count}} heartbeat",
+  "signed": "ditandatangani",
+  "senders": "Pengirim",
+  "packets_other": "{{count}} paket",
+  "sik": "Radio SiK",
+  "remoteYes": "radio drone menjawab",
+  "remoteNo": "radio drone tidak menjawab",
+  "portsHere": "Port di komputer ini",
+  "checkThis": "Tidak terhubung? Periksa tautan ini",
+  "checkHelp": "Buka Link Doctor di port atau alamat ini",
+  "action": {
+    "signing": "Buka Signing",
+    "groundId": "Buka ID Sistem MAVLink",
+    "yourPosition": "Buka Posisi Anda",
+    "radio": "Buka Radio telemetri",
+    "firmware": "Buka Firmware",
+    "pauseAndTest": "Tutup tautan itu dan periksa"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Kendaraan {{sysid}} ditemukan: {{name}}",
+      "why": "Mengirim heartbeat sebagai sistem {{sysid}}, komponen {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} kendaraan di tautan ini (ID {{ids}})",
+      "why": "MavCraft menampilkan setiap kendaraan; pilih satu dengan pemilih kendaraan."
+    },
+    "isMsp": {
+      "title": "Board INAV atau Betaflight (MSP)",
+      "why": "Board menjawab MSP, bukan MAVLink.{{variant}}",
+      "fix": "Hubungkan dengan protokol diatur ke MSP. Tombol Hubungkan di atas melakukannya."
+    },
+    "wrongBaud": {
+      "title": "Baud rate salah: board berbicara pada {{found}}, bukan {{asked}}",
+      "why": "Pada {{asked}} baud byte tidak masuk akal; pada {{found}} byte bisa didekode.",
+      "fix": "Hubungkan pada baud {{found}}. Tombol Hubungkan di atas melakukannya.\nAtau ubah kecepatan port flight controller (SERIALn_BAUD) dan kecepatan serial radio menjadi {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Kendaraan menandatangani pesannya",
+      "why": "{{signed}} pesan bertanda tangan diterima. Kendaraan yang menandatangani mungkin mengabaikan perintah tanpa tanda tangan, dan MavCraft tidak menandatangani (Tandatangani tautan saya dinonaktifkan).",
+      "fix": "Masukkan kunci atau frasa sandi kendaraan di Koneksi › Lanjutan › Signing pesan dan aktifkan Tandatangani tautan saya.\nAtau hapus kunci dari kendaraan melalui USB."
+    },
+    "signedWrongKey": {
+      "title": "Kunci penandatanganan tidak cocok",
+      "why": "Kendaraan menandatangani dengan kunci berbeda dari kunci MavCraft, sehingga kendaraan membuang pesan dari MavCraft dan MavCraft membuang pesannya.",
+      "fix": "Masukkan kunci atau frasa sandi kendaraan di Koneksi › Lanjutan › Signing pesan."
+    },
+    "signedOk": {
+      "title": "Ditandatangani dengan kunci Anda",
+      "why": "{{signed}} pesan bertanda tangan cocok dengan kunci MavCraft."
+    },
+    "onlyGcs": {
+      "title": "Hanya ada stasiun darat di sini (ID {{ids}}), tanpa kendaraan",
+      "why": "Satu-satunya heartbeat berasal dari stasiun darat: aplikasi lain atau MAVProxy meneruskan pesannya sendiri, tetapi tidak ada kendaraan di belakangnya.",
+      "fix": "Periksa bahwa router atau forwarder terhubung ke kendaraan.\nPeriksa bahwa flight controller mendapat daya dan portnya mengirim MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, tetapi tidak ada heartbeat kendaraan",
+      "why": "Pesan masuk (dari {{senders}}) tetapi tidak ada HEARTBEAT dari kendaraan, jadi MavCraft tidak bisa menambahkannya.",
+      "fix": "Pada ArduPilot atur protokol port ke MAVLink2 (SERIALn_PROTOCOL = 2) dan laju stream di atas 0; pada PX4 periksa MAV_n_MODE.\nRouter mungkin menyaring heartbeat."
+    },
+    "sysidClash": {
+      "title": "Dua kendaraan memakai ID yang sama ({{ids}})",
+      "why": "Pesan dengan satu ID sistem datang dari dua pengirim: nomor urutnya saling bercampur, atau mereka mengaku sebagai kendaraan berbeda. MavCraft akan mencampurnya menjadi satu.",
+      "fix": "Beri setiap kendaraan ID sendiri: SYSID_THISMAV pada ArduPilot, MAV_SYS_ID pada PX4, lalu reboot."
+    },
+    "sameIdAsGcs": {
+      "title": "Kendaraan memakai ID MavCraft ({{sysid}})",
+      "why": "MavCraft juga mengirim sebagai sistem {{sysid}}, sehingga kendaraan mungkin menganggap pesan MavCraft sebagai miliknya dan mengabaikannya.",
+      "fix": "Ubah ID Sistem MAVLink stasiun darat di Koneksi › Lanjutan.\nAtau berikan ID lain pada kendaraan."
+    },
+    "otherGcsSameId": {
+      "title": "Stasiun darat lain memakai ID MavCraft ({{sysid}})",
+      "why": "Dua stasiun darat dengan satu ID membingungkan kendaraan: transfer parameter dan misi gagal.",
+      "fix": "Berikan ID Sistem MAVLink lain kepada MavCraft di Koneksi › Lanjutan, atau ubah ID stasiun darat lainnya."
+    },
+    "badCrc": {
+      "title": "{{percent}} % pesan datang dalam keadaan rusak",
+      "why": "Checksum-nya salah: tautan radio lemah, baud rate yang hampir benar, atau kabel panjang atau tanpa pelindung.",
+      "fix": "Periksa antena dan jaraknya.\nGunakan kabel yang lebih pendek atau berpelindung.\nCoba baud rate yang lebih rendah di kedua ujung."
+    },
+    "duplicates": {
+      "title": "Setiap pesan datang dua kali",
+      "why": "Dua jalur membawa kendaraan yang sama ke sini, misalnya dua forwarder, atau mavlink-router dan MAVProxy bersamaan.",
+      "fix": "Pertahankan satu forwarder yang mengirim ke port ini."
+    },
+    "mavlink1": {
+      "title": "Hanya MAVLink 1",
+      "why": "Berfungsi, tetapi penandatanganan dan pesan yang lebih baru memerlukan MAVLink 2.",
+      "fix": "Atur protokol port ke MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} komputer mengirim ke port ini",
+      "why": "Mereka tercantum di Detail. Tidak masalah jika setiap komputer adalah kendaraan berbeda."
+    },
+    "isNmea": {
+      "title": "Ini adalah GPS (NMEA pada {{baud}} baud)",
+      "why": "Ia mengirim kalimat posisi ({{kinds}}), bukan MAVLink. Ini bukan flight controller.",
+      "fix": "Untuk menampilkan posisi Anda sendiri di peta, gunakan di Koneksi › Posisi Anda.\nUntuk menghubungkan drone, pilih port drone itu sendiri."
+    },
+    "isUbx": {
+      "title": "Ini adalah GPS u-blox",
+      "why": "Ia menggunakan biner u-blox (UBX), bukan MAVLink.",
+      "fix": "Sebagai stasiun basis RTK, gunakan Setup › Koreksi RTK.\nUntuk menghubungkan drone, pilih port drone itu sendiri."
+    },
+    "isCrsf": {
+      "title": "Ini adalah receiver CRSF atau modul ExpressLRS / Crossfire",
+      "why": "Ia mengirim CRSF (stik dan kualitas tautan), bukan MAVLink.",
+      "fix": "Untuk telemetri lewat ExpressLRS, atur mode tautan modul ke MAVLink (ELRS 3.5 atau lebih baru) dan port flight controller ke MAVLink2."
+    },
+    "isText": {
+      "title": "Port mengirim teks, bukan MAVLink",
+      "why": "Isinya: “{{sample}}”. Itu adalah konsol, baris perintah, modem, atau pesan boot.",
+      "fix": "Pilih port MAVLink flight controller, atau atur protokol port ini ke MAVLink2 di flight controller.\nTutup baris perintah (CLI) board terlebih dahulu."
+    },
+    "noProtocol": {
+      "title": "Data masuk, tetapi tidak ada yang bisa didekode",
+      "why": "Byte masuk, tetapi tidak ada MAVLink, MSP, GPS, atau CRSF pada baud rate umum apa pun.",
+      "fix": "Periksa kecepatan port di flight controller (SERIALn_BAUD) dan di radio.\nSinyal mungkin terbalik (SBUS) atau port memakai protokol lain."
+    },
+    "silentUsb": {
+      "title": "Board terhubung tetapi tidak mengirim apa pun",
+      "why": "Port USB terbuka, tetapi tidak ada MAVLink yang datang, bahkan setelah MavCraft mengirim heartbeat.",
+      "fix": "Tunggu hingga selesai menyala (sampai 10 dtk), atau cabut lalu colok lagi.\nProtokol port USB mungkin bukan MAVLink (SERIAL0_PROTOCOL pada ArduPilot).\nBoard yang baru di-flash mungkin masih berada di bootloader-nya."
+    },
+    "silentUart": {
+      "title": "Tidak ada yang masuk di {{port}}",
+      "why": "Adapter berfungsi, tetapi ujung lainnya tidak mengirim apa pun pada baud rate apa pun.",
+      "fix": "Apakah drone mendapat daya?\nSilangkan kabel (TX ke RX, RX ke TX) dan hubungkan ground.\nAtur port flight controller ke MAVLink2 (SERIALn_PROTOCOL = 2) pada baud rate umum."
+    },
+    "silentGps": {
+      "title": "GPS tidak mengirim apa pun",
+      "why": "Port terbuka, tetapi tidak ada yang datang pada baud rate apa pun.",
+      "fix": "Periksa dayanya dan kabelnya; beberapa GPS hanya mengirim setelah dikonfigurasi."
+    },
+    "silent": {
+      "title": "Tidak ada yang masuk di {{port}}",
+      "why": "Port terbuka, tetapi tidak ada yang datang pada baud rate apa pun.",
+      "fix": "Apakah perangkat mendapat daya dan terpasang?\nPeriksa kabel dan pengaturan port di ujung lainnya."
+    },
+    "sikNoRemote": {
+      "title": "Radio Anda berfungsi, tetapi tidak bisa mendengar radio drone",
+      "why": "Radio SiK di {{port}} menjawab ({{banner}}, NetID {{netid}}), tetapi pasangannya di drone tidak menjawab.",
+      "fix": "Nyalakan drone.\nKedua radio membutuhkan NetID, frekuensi, dan kecepatan udara yang sama: bandingkan di Tools › Radio telemetri.\nPeriksa antena dan dekatkan jaraknya."
+    },
+    "sikNoData": {
+      "title": "Radio saling mendengar, tetapi flight controller tidak mengirim apa pun",
+      "why": "Kedua radio SiK menjawab ({{banner}}), jadi tautan radio berfungsi. Tidak ada yang datang dari flight controller melalui keduanya.",
+      "fix": "Pada flight controller, atur port radio ke MAVLink2 (SERIALn_PROTOCOL = 2) pada kecepatan serial radio (biasanya 57600).\nPeriksa kabel antara radio drone dan flight controller (TX ke RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} tidak ada di komputer ini",
+      "why": "Kabelnya dicabut, atau sekarang namanya berbeda.",
+      "fix_windows": "Pilih port di bawah.\nJika perangkat tidak tercantum, Windows mungkin memerlukan driver-nya (CP210x, CH340, atau FTDI): lihat di Device Manager pada bagian Other devices.\nBeberapa kabel USB hanya untuk mengisi daya: coba kabel lain.",
+      "fix_linux": "Pilih port di bawah.\nJalankan dmesg setelah memasang perangkat untuk melihat apa yang ditemukan sistem.\nDi Ubuntu, paket brltty dapat mengambil alih adapter CH340: hapus paket tersebut.",
+      "fix_macos": "Pilih port di bawah.\nAdapter CH340 memerlukan driver WCH pada macOS lama.\nBeberapa kabel USB hanya untuk mengisi daya: coba kabel lain."
+    },
+    "noPorts": {
+      "title": "Tidak ada port serial di komputer ini",
+      "why": "Perangkat sama sekali tidak terdeteksi.",
+      "fix_windows": "Pasang lagi, dan coba kabel USB lain (ada yang hanya untuk mengisi daya).\nWindows mungkin memerlukan driver (CP210x, CH340, atau FTDI): lihat di Device Manager pada bagian Other devices.",
+      "fix_linux": "Pasang lagi, dan coba kabel USB lain (ada yang hanya untuk mengisi daya).\nJalankan dmesg setelah memasang perangkat. Di Ubuntu, paket brltty dapat mengambil alih adapter CH340: hapus paket tersebut.",
+      "fix_macos": "Pasang lagi, dan coba kabel USB lain (ada yang hanya untuk mengisi daya).\nAdapter CH340 memerlukan driver WCH pada macOS lama."
+    },
+    "portBusy": {
+      "title": "{{port}} sedang dipakai program lain",
+      "why": "Hanya satu program yang dapat membuka port serial dalam satu waktu.",
+      "fix_windows": "Tutup Mission Planner, QGroundControl, MAVProxy, terminal serial, atau Arduino IDE, atau putuskan di sana, lalu periksa lagi.",
+      "fix_linux": "Tutup stasiun darat atau terminal lain, lalu periksa lagi. ModemManager juga bisa mengambil port baru selama beberapa detik.",
+      "fix_macos": "Tutup stasiun darat atau terminal lain, lalu periksa lagi."
+    },
+    "permissionDenied": {
+      "title": "Tidak ada izin untuk membuka {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Tutup program lain yang mungkin memakainya, lalu periksa lagi.",
+      "fix_linux": "Tambahkan diri Anda ke grup dialout: sudo usermod -aG dialout $USER, lalu keluar dan masuk lagi.",
+      "fix_macos": "Pastikan tidak ada pengguna atau program lain yang memegang port."
+    },
+    "openFailed": {
+      "title": "Tidak bisa membukanya",
+      "why": "{{detail}}",
+      "fix": "Cabut perangkat, colok kembali, lalu periksa lagi."
+    },
+    "readFailed": {
+      "title": "Gagal membaca dari {{port}}",
+      "why": "{{detail}}",
+      "fix": "Cabut perangkat, colok kembali, lalu periksa lagi."
+    },
+    "inBootloader": {
+      "title": "Board berada di bootloader-nya",
+      "why": "{{product}} adalah bootloader. Ia tetap di sana beberapa detik setelah dinyalakan, atau setelah flash yang gagal, dan tidak mengirim MAVLink.",
+      "fix": "Tunggu beberapa detik lalu periksa lagi.\nJika tetap di sana, pasang firmware di Tools › Firmware."
+    },
+    "deviceGps": {
+      "title": "Perangkat USB adalah GPS u-blox",
+      "why": "ID USB-nya menunjukkan itu."
+    },
+    "deviceEsp": {
+      "title": "Perangkat USB adalah ESP32 atau ESP8266",
+      "why": "Jembatan WiFi (DroneBridge, ESP-Link) biasanya terhubung lewat WiFi (UDP atau TCP), bukan port ini."
+    },
+    "deviceBluetooth": {
+      "title": "Port serial Bluetooth",
+      "why": "Perangkat Bluetooth harus dipasangkan dan dinyalakan."
+    },
+    "udpBusy": {
+      "title": "Port UDP {{port}} sudah dipakai",
+      "why": "Program lain mendengarkannya: Mission Planner, QGroundControl, MAVProxy, atau mavlink-router.",
+      "fix": "Tutup program itu, atau minta ia meneruskan ke port lain (misalnya 14551) dan dengarkan di sana."
+    },
+    "udpSilent": {
+      "title": "Tidak ada yang masuk di port UDP {{port}}",
+      "why": "Tidak ada paket yang datang selama 4 detik.",
+      "fix": "Kendaraan atau router harus mengirim ke {{ip}}, port {{port}}.\nIzinkan MavCraft melalui firewall (Windows bertanya pertama kali; jika Anda menolak, izinkan di Windows Defender Firewall).\nKeduanya harus berada di jaringan atau VPN yang sama."
+    },
+    "udpNotMavlink": {
+      "title": "Paket datang, tetapi bukan MAVLink",
+      "why": "Ada sesuatu yang lain mengirim ke port UDP {{port}}.",
+      "fix": "Periksa apa yang mengirim ke port ini, atau gunakan port lain."
+    },
+    "tcpRefused": {
+      "title": "Tidak ada yang mendengarkan di {{host}}:{{port}}",
+      "why": "Komputer menjawab tetapi menolak koneksi.",
+      "fix": "Jalankan SITL, MAVProxy, atau jembatan, atau periksa nomor port.\nSITL hanya melayani satu stasiun darat per port."
+    },
+    "tcpTimeout": {
+      "title": "Tidak ada jawaban dari {{host}}",
+      "why": "Koneksi kehabisan waktu: alamat salah, perangkat mati atau di jaringan lain, atau firewall memblokirnya.",
+      "fix": "Periksa alamat IP dan pastikan keduanya berada di jaringan yang sama."
+    },
+    "tcpFailed": {
+      "title": "Tidak bisa terhubung ke {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} menutup koneksi",
+      "why": "Ia menerima lalu langsung memutusnya. Server yang hanya melayani satu klien (seperti SITL) mungkin sudah punya satu klien.",
+      "fix": "Tutup stasiun darat lain, atau hubungkan ke port berikutnya."
+    },
+    "tcpSilent": {
+      "title": "Terhubung, tetapi tidak ada yang masuk",
+      "why": "{{host}}:{{port}} tidak mengirim apa pun, bahkan setelah MavCraft mengirim heartbeat.",
+      "fix": "Server mungkin belum terhubung ke kendaraan: periksa koneksinya sendiri."
+    },
+    "dnsFailed": {
+      "title": "Tidak dapat menemukan {{host}}",
+      "why": "Nama tersebut tidak dapat diselesaikan menjadi alamat.",
+      "fix": "Periksa ejaannya, atau gunakan alamat IP."
+    },
+    "udpoutRefused": {
+      "title": "Tidak ada yang mendengarkan di {{host}}:{{port}}",
+      "why": "Komputer di sana menyatakan port UDP tertutup.",
+      "fix": "Periksa nomor port dan pastikan sisi kendaraan mendengarkan di port itu."
+    },
+    "udpoutSilent": {
+      "title": "Tidak ada jawaban dari {{host}}:{{port}}",
+      "why": "MavCraft mengirim heartbeat selama 4 detik dan tidak ada yang kembali.",
+      "fix": "Periksa alamat dan port; firewall mungkin memblokir jawaban."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft sudah membuka ini",
+      "why": "Tautan {{link}} memakainya. Untuk memeriksanya, tautan itu ditutup selama pemeriksaan dan dibuka lagi setelahnya.",
+      "fix": "Disarm dulu: kendaraan di tautan itu tidak dapat dijangkau selama pemeriksaan."
+    }
+  }
+}

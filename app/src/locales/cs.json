@@ -3390,7 +3390,8 @@
       "shell": "Shell",
       "vehicle": "Vozidlo",
       "scripts": "Skripty",
-      "applog": "Log aplikace"
+      "applog": "Log aplikace",
+      "doctor": "Link Doctor"
     },
     "kw": {
       "files": "mavftp ftp files soubory sd karta sd card skripty scripts lua procházet browse nahrát upload",
@@ -3403,7 +3404,8 @@
       "shell": "mavlink shell nsh konzole console terminál terminal sériový průchod serial passthrough serial_control gps telem příkazová řádka command line",
       "vehicle": "restart reboot bezpečnostní spínač safety switch bootloader gyro baro deska board",
       "scripts": "lua skripty scripts scripting applety applets editor scr_enable restart",
-      "applog": "log aplikace app log ladění debug chyby errors varování warnings diagnostika diagnostics řešení potíží troubleshoot živě live tail konzole console"
+      "applog": "log aplikace app log ladění debug chyby errors varování warnings diagnostika diagnostics řešení potíží troubleshoot živě live tail konzole console",
+      "doctor": "link doctor diagnostika připojení problém nepřipojuje port obsazen přenosová rychlost baud ovladač heartbeat sériový udp tcp firewall sysid kolize podepisování link doctor diagnose connection problem not connecting port busy baud rate driver heartbeat serial udp tcp firewall sysid clash signing"
     },
     "palette": {
       "newestLog": "Stáhnout nejnovější log",
