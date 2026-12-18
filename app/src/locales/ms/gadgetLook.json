@@ -58,5 +58,36 @@
     "pink": "Merah jambu",
     "purple": "Ungu",
     "white": "Putih"
+  },
+  "buttons": "Butang",
+  "btn": {
+    "face": "Tunjuk",
+    "faces": {
+      "auto": "Auto",
+      "row": "Baris",
+      "stack": "Bertindih",
+      "icon": "Ikon",
+      "text": "Teks"
+    },
+    "facesHint": {
+      "auto": "Pilihan terbina",
+      "row": "Ikon di sebelah teks",
+      "stack": "Ikon di atas teks",
+      "icon": "Ikon sahaja",
+      "text": "Teks sahaja"
+    },
+    "height": "Tinggi",
+    "width": "Lebar",
+    "minWidth": "Lebar min.",
+    "icon": "Saiz ikon",
+    "padding": "Pelapik dalam",
+    "gap": "Jarak",
+    "inset": "Tepi",
+    "radius": "Sudut",
+    "border": "Bingkai",
+    "auto": "Auto",
+    "fill": "Isi",
+    "resetHint": "Kembali ke saiz butang standard",
+    "fitsHint": "Panel menyesuaikan butangnya. Tetapkan tinggi dan lebar kembali ke Isi untuk mengubah saiz sendiri."
   }
 }

@@ -58,5 +58,36 @@
     "pink": "Roze",
     "purple": "Paars",
     "white": "Wit"
+  },
+  "buttons": "Knoppen",
+  "btn": {
+    "face": "Toon",
+    "faces": {
+      "auto": "Auto",
+      "row": "Rij",
+      "stack": "Gestapeld",
+      "icon": "Pictogram",
+      "text": "Tekst"
+    },
+    "facesHint": {
+      "auto": "Ingebouwde keuze",
+      "row": "Pictogram naast de tekst",
+      "stack": "Pictogram boven de tekst",
+      "icon": "Alleen pictogram",
+      "text": "Alleen tekst"
+    },
+    "height": "Hoogte",
+    "width": "Breedte",
+    "minWidth": "Min. breedte",
+    "icon": "Pictogramgrootte",
+    "padding": "Binnenruimte",
+    "gap": "Tussenruimte",
+    "inset": "Rand",
+    "radius": "Hoeken",
+    "border": "Kader",
+    "auto": "Auto",
+    "fill": "Vullen",
+    "resetHint": "Terug naar standaard knopgrootte",
+    "fitsHint": "Het paneel past zich aan zijn knoppen aan. Zet hoogte en breedte terug op Vullen om het zelf te vergroten of verkleinen."
   }
 }

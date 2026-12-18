@@ -58,5 +58,36 @@
     "pink": "Rosa",
     "purple": "Roxo",
     "white": "Branco"
+  },
+  "buttons": "Botões",
+  "btn": {
+    "face": "Mostrar",
+    "faces": {
+      "auto": "Auto",
+      "row": "Linha",
+      "stack": "Empilhado",
+      "icon": "Ícone",
+      "text": "Texto"
+    },
+    "facesHint": {
+      "auto": "Escolha integrada",
+      "row": "Ícone ao lado do texto",
+      "stack": "Ícone acima do texto",
+      "icon": "Só ícone",
+      "text": "Só texto"
+    },
+    "height": "Altura",
+    "width": "Largura",
+    "minWidth": "Largura mín.",
+    "icon": "Tamanho do ícone",
+    "padding": "Espaçamento interno",
+    "gap": "Espaçamento",
+    "inset": "Margem",
+    "radius": "Cantos",
+    "border": "Borda",
+    "auto": "Auto",
+    "fill": "Preencher",
+    "resetHint": "Voltar ao tamanho padrão dos botões",
+    "fitsHint": "O painel se ajusta aos botões. Volte altura e largura para Preencher para redimensioná-lo à mão."
   }
 }

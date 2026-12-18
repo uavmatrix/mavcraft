@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxAttrs, boxStyle, cleanLook, fgAt, labelColor, labelScale, lookForAll, partScale, valueScale } from "./gadgetLook";
+import { boxAttrs, boxStyle, btnSizes, btnStyle, cleanLook, fgAt, flightBtnH, flightRowH, hasBtnLook, labelColor, labelScale, lookForAll, panelFixedSize, partScale, valueScale } from "./gadgetLook";
 import type { GadgetCfg } from "./store";
 
 describe("gadget look", () => {
@@ -75,5 +75,41 @@ describe("gadget look", () => {
     const g = (id: string, kind: GadgetCfg["kind"]): GadgetCfg => ({ id, kind, field: "", x: 0, y: 0, w: 10, h: 10 });
     const out = lookForAll([g("a", "dial"), g("b", "quick")], { bg: 30 });
     expect(out.map((o) => o.look)).toEqual([{ bg: 30 }, { bg: 30 }]);
+  });
+});
+
+describe("button sizes", () => {
+  it("keeps the built-in sizes when nothing is set", () => {
+    expect(btnSizes(undefined, "flight")).toEqual({ h: null, w: null, padX: 8, gap: 4, inset: 5, radius: 7, border: 1, icon: null, face: "auto" });
+    expect(btnStyle(undefined, "flight")).toEqual({});
+    expect(btnStyle({ bg: 20 }, "buttons")).toEqual({});
+    expect(flightRowH(undefined)).toBe(36);
+    expect(panelFixedSize(undefined, 3, 2, true)).toEqual({ w: null, h: null });
+  });
+
+  it("sizes a Flight controls row from its buttons", () => {
+    expect(flightBtnH({ btnHeight: 40 })).toBe(40);
+    expect(flightRowH({ btnHeight: 40, btnInset: 2 })).toBe(44);
+    // Stacked faces need room for the icon over the text.
+    expect(flightBtnH({ btnFace: "stack" })).toBeGreaterThanOrEqual(40);
+    // Too small to be a button: clamped.
+    expect(flightBtnH({ btnHeight: 3 })).toBe(12);
+    expect(btnStyle({ btnHeight: 40, btnWidth: 90, btnRadius: 0, btnBorder: 2, btnPadX: 12 }, "flight")).toEqual({ height: 40, minWidth: 90, borderRadius: 0, borderWidth: 2, "--ab-px": "12px" });
+  });
+
+  it("fits a control panel to set button sizes only", () => {
+    const l = { btnHeight: 50, btnGap: 4, btnInset: 6 };
+    expect(panelFixedSize(l, 3, 2, false)).toEqual({ w: null, h: 12 + 2 * 50 + 4 });
+    expect(panelFixedSize({ ...l, btnWidth: 100 }, 3, 2, true)).toEqual({ w: 12 + 300 + 8, h: 12 + 18 + 104 });
+    // Panel height stays the user's when only the flight style keys are set.
+    expect(btnStyle(l, "buttons").height).toBeUndefined();
+  });
+
+  it("stores nothing for an auto face and resets cleanly", () => {
+    expect(cleanLook({ btnFace: "auto" })).toBeUndefined();
+    expect(cleanLook({ btnFace: "icon", btnGap: 0 })).toEqual({ btnFace: "icon", btnGap: 0 });
+    expect(hasBtnLook({ bg: 10 })).toBe(false);
+    expect(hasBtnLook({ btnGap: 0 })).toBe(true);
+    expect(btnSizes({ btnFace: "bogus" as never }, "buttons").face).toBe("auto");
   });
 });

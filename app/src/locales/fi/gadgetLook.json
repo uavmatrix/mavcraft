@@ -58,5 +58,36 @@
     "pink": "Vaaleanpunainen",
     "purple": "Violetti",
     "white": "Valkoinen"
+  },
+  "buttons": "Painikkeet",
+  "btn": {
+    "face": "Näytä",
+    "faces": {
+      "auto": "Auto",
+      "row": "Rivi",
+      "stack": "Pino",
+      "icon": "Kuvake",
+      "text": "Teksti"
+    },
+    "facesHint": {
+      "auto": "Oletusvalinta",
+      "row": "Kuvake tekstin vieressä",
+      "stack": "Kuvake tekstin yllä",
+      "icon": "Vain kuvake",
+      "text": "Vain teksti"
+    },
+    "height": "Korkeus",
+    "width": "Leveys",
+    "minWidth": "Vähimmäisleveys",
+    "icon": "Kuvakkeen koko",
+    "padding": "Sisätila",
+    "gap": "Väli",
+    "inset": "Reuna",
+    "radius": "Kulmat",
+    "border": "Kehys",
+    "auto": "Auto",
+    "fill": "Täytä",
+    "resetHint": "Takaisin vakiokokoon",
+    "fitsHint": "Paneeli mukautuu painikkeisiin. Aseta korkeus ja leveys takaisin Täytä-tilaan muuttaaksesi kokoa itse."
   }
 }

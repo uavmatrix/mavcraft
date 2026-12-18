@@ -51,7 +51,33 @@ export interface GadgetLook {
   lineWidth?: number;
   /** Graph: fill under the trace, 0–100. */
   fill?: number;
+  // Buttons (Control panels and Flight controls rows). 0 or unset = the built-in size.
+  /** Button height, px. Control panel: 0 fills the panel; set, the panel fits its rows. */
+  btnHeight?: number;
+  /** Button width, px. Flight controls: the narrowest a button gets. Control panel: 0 fills the panel; set, the panel fits its columns. */
+  btnWidth?: number;
+  /** Space inside a button, left and right of its face, px. */
+  btnPadX?: number;
+  /** Space between buttons, px. */
+  btnGap?: number;
+  /** Space between the buttons and the gadget's edge, px. */
+  btnInset?: number;
+  /** Corner rounding, px. */
+  btnRadius?: number;
+  /** Border width, px. */
+  btnBorder?: number;
+  /** Icon size, px (0 = built-in). */
+  btnIcon?: number;
+  /** What a button face shows. */
+  btnFace?: BtnFace;
 }
+
+/** auto: the built-in choice (a control panel picks by cell size); row: icon beside text; stack: icon over text. */
+export type BtnFace = "auto" | "row" | "stack" | "icon" | "text";
+export const BTN_FACES: BtnFace[] = ["auto", "row", "stack", "icon", "text"];
+export const BTN_KEYS = ["btnHeight", "btnWidth", "btnPadX", "btnGap", "btnInset", "btnRadius", "btnBorder", "btnIcon", "btnFace"] as const satisfies readonly (keyof GadgetLook)[];
+/** Gadgets made of buttons. */
+export const hasButtons = (k: GadgetKind) => k === "buttons" || k === "flight";
 
 /** The built-in look, as the controls show it when a key is unset. */
 export const LOOK_DEFAULTS = {
@@ -78,7 +104,7 @@ export const LOOK_DEFAULTS = {
   gridAlpha: 10,
   lineWidth: 1.5,
   fill: 30,
-} satisfies Required<Omit<GadgetLook, "accent">>;
+} satisfies Required<Omit<GadgetLook, "accent" | (typeof BTN_KEYS)[number]>>;
 
 /** Value weights offered, as CSS font-weight. */
 export const WEIGHTS = [400, 500, 600, 700] as const;
@@ -98,7 +124,98 @@ export const LOOK_RANGES = {
   gridAlpha: [0, 60, 1],
   lineWidth: [0.5, 5, 0.5],
   fill: [0, 100, 1],
+  btnHeight: [0, 120, 1],
+  btnWidth: [0, 240, 2],
+  btnPadX: [0, 32, 1],
+  btnGap: [0, 32, 1],
+  btnInset: [0, 32, 1],
+  btnRadius: [0, 32, 1],
+  btnBorder: [0, 4, 1],
+  btnIcon: [0, 48, 1],
 } as const;
+
+/** The built-in button sizes of each kind, as the controls show them when a key is unset (0 = auto / fill). */
+export const BTN_DEFAULTS: Record<"buttons" | "flight", Record<Exclude<(typeof BTN_KEYS)[number], "btnFace">, number>> = {
+  flight: { btnHeight: 0, btnWidth: 0, btnPadX: 8, btnGap: 4, btnInset: 5, btnRadius: 7, btnBorder: 1, btnIcon: 0 },
+  buttons: { btnHeight: 0, btnWidth: 0, btnPadX: 6, btnGap: 6, btnInset: 6, btnRadius: 9, btnBorder: 1, btnIcon: 0 },
+};
+/** Keys whose 0 means "auto" (fill the panel, or the built-in size). */
+export const BTN_AUTO = new Set<string>(["btnHeight", "btnWidth", "btnIcon"]);
+
+/** A button gadget's sizes with defaults filled in; height, width and icon are null when auto. */
+export interface BtnSizes {
+  h: number | null;
+  w: number | null;
+  padX: number;
+  gap: number;
+  inset: number;
+  radius: number;
+  border: number;
+  icon: number | null;
+  face: BtnFace;
+}
+export function btnSizes(l: GadgetLook | undefined, kind: "buttons" | "flight"): BtnSizes {
+  const d = BTN_DEFAULTS[kind];
+  const n = (k: keyof typeof d) => {
+    const v = l?.[k];
+    return typeof v === "number" && Number.isFinite(v) ? v : d[k];
+  };
+  const auto = (k: "btnHeight" | "btnWidth" | "btnIcon", min: number) => {
+    const v = n(k);
+    return v > 0 ? Math.max(min, v) : null;
+  };
+  return {
+    h: auto("btnHeight", 12),
+    w: auto("btnWidth", 12),
+    padX: n("btnPadX"),
+    gap: n("btnGap"),
+    inset: n("btnInset"),
+    radius: n("btnRadius"),
+    border: n("btnBorder"),
+    icon: auto("btnIcon", 6),
+    face: l?.btnFace && BTN_FACES.includes(l.btnFace) ? l.btnFace : "auto",
+  };
+}
+
+/** Whether any button key is set (shows "Reset buttons"). */
+export const hasBtnLook = (l: GadgetLook | undefined) => !!l && BTN_KEYS.some((k) => l[k] !== undefined);
+
+/** Built-in height of a Flight controls button for its face. */
+const flightAutoH = (face: BtnFace, icon: number) => (face === "stack" ? Math.max(40, icon + 28) : Math.max(26, icon + 10));
+
+/** Height of one Flight controls button. */
+export const flightBtnH = (l: GadgetLook | undefined) => {
+  const b = btnSizes(l, "flight");
+  return b.h ?? flightAutoH(b.face, b.icon ?? 13);
+};
+/** Height of a Flight controls row (without its title): the buttons plus the edge above and below. */
+export const flightRowH = (l: GadgetLook | undefined) => flightBtnH(l) + 2 * btnSizes(l, "flight").inset;
+
+/** Inline style for one button: only what the user changed, so an untouched gadget looks as before. */
+export function btnStyle(l: GadgetLook | undefined, kind: "buttons" | "flight"): CSSProperties {
+  if (!hasBtnLook(l)) return {};
+  const b = btnSizes(l, kind);
+  const st: Record<string, string | number> = {};
+  if (kind === "flight") st.height = flightBtnH(l);
+  if (b.w !== null && kind === "flight") st.minWidth = b.w;
+  if (l?.btnPadX !== undefined) st["--ab-px"] = `${b.padX}px`;
+  if (l?.btnRadius !== undefined) st.borderRadius = b.radius;
+  if (l?.btnBorder !== undefined) st.borderWidth = b.border;
+  return st as CSSProperties;
+}
+
+/**
+ * A control panel's size when its buttons have a set height or width: the
+ * panel fits its rows or columns. Null where the buttons fill the panel.
+ */
+export function panelFixedSize(l: GadgetLook | undefined, cols: number, rows: number, title: boolean): { w: number | null; h: number | null } {
+  const b = btnSizes(l, "buttons");
+  const titleH = title ? 18 : 0;
+  return {
+    w: b.w === null ? null : Math.round(2 * b.inset + cols * b.w + (cols - 1) * b.gap),
+    h: b.h === null ? null : Math.round(2 * b.inset + titleH + rows * b.h + (rows - 1) * b.gap),
+  };
+}
 
 /** Accent colours. "theme" is the app's orange; the rest read on dark and light maps. */
 export const ACCENTS: { key: string; color: string }[] = [
@@ -208,6 +325,7 @@ export function cleanLook(l: GadgetLook): GadgetLook | undefined {
   for (const [k, v] of Object.entries(l) as [keyof GadgetLook, unknown][]) {
     if (v === undefined) continue;
     // Weight and font stay even at the default: unset keeps each part's own built-in style.
+    if (k === "btnFace" && v === "auto") continue;
     if (k === "accent" ? v === "theme" : k !== "valueWeight" && k !== "valueFont" && v === (LOOK_DEFAULTS as Record<string, unknown>)[k]) continue;
     (out as Record<string, unknown>)[k] = v;
   }

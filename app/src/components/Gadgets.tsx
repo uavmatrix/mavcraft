@@ -13,7 +13,7 @@ import { watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos } from "./GadgetLookPanel";
-import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, gridColor, labelColor, labelScale, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
+import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, flightRowH, gridColor, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
@@ -25,7 +25,7 @@ import { ButtonPanel, bindTo, type PanelMenuAt } from "./ButtonPanel";
 import { claimPanelRequest, panelRequestDone, usePanelRequest } from "../lib/panelRequest";
 import { PanelTemplateList } from "./PanelTemplates";
 import { panelFrom } from "../lib/panelTemplates";
-import { panelSize, starterButtons } from "../lib/actionButtons";
+import { gridOf, panelSize, starterButtons } from "../lib/actionButtons";
 import { QuickPanel, type QuickFrame, type QuickMenuAt } from "./QuickPanel";
 import { PayloadPanel, type PayloadMenuAt } from "./PayloadPanel";
 import { PAYLOAD_SIZE } from "../lib/payload";
@@ -326,14 +326,25 @@ function usePanelRequests() {
   }, [pending]);
 }
 
+/** A control panel's set size from its button size, or null when its buttons fill it. */
+function panelFixed(g: GadgetCfg): { w: number | null; h: number | null } | null {
+  const n = g.buttons?.length ?? 0;
+  if (!n) return null;
+  const { cols, rows } = gridOf(n, g.cols);
+  const f = panelFixedSize(g.look, cols, rows, !!g.title);
+  return f.w === null && f.h === null ? null : f;
+}
+
 function GadgetFrame({ g: cfg }: { g: GadgetCfg }) {
   // A Flight controls row is as tall as its row plus a title over its top edge, whatever was stored.
   const lift = cfg.kind === "flight" ? titleLift(cleanTitle(cfg.title), titleStyleOf(cfg.titleStyle)) : 0;
-  const g = cfg.kind === "flight" ? { ...cfg, h: FLIGHT_ROW_H + lift } : cfg;
+  // A control panel whose buttons have a set height or width fits its rows or columns (Appearance › Buttons).
+  const fixed = cfg.kind === "buttons" ? panelFixed(cfg) : null;
+  const g = cfg.kind === "flight" ? { ...cfg, h: flightRowH(cfg.look) + lift } : fixed ? { ...cfg, w: fixed.w ?? cfg.w, h: fixed.h ?? cfg.h } : cfg;
   // Store that height too: placement and stacking (the gadget board above all) read the stored one.
   useEffect(() => {
-    if (g.h !== cfg.h) updateGadget(cfg.id, { h: g.h });
-  }, [cfg.id, cfg.h, g.h]);
+    if (g.h !== cfg.h || g.w !== cfg.w) updateGadget(cfg.id, { h: g.h, w: g.w });
+  }, [cfg.id, cfg.h, g.h, cfg.w, g.w]);
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const f = field(g.field);

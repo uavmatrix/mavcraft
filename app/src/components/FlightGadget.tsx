@@ -20,6 +20,7 @@ import { changeSpeed } from "../lib/speedControl";
 import { ACTION_GROUPS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
 import { buttonOn, runningStep, sendButton, whyText } from "../lib/buttonSend";
 import { cleanTitle, titleStyleOf } from "../lib/groupTitle";
+import { btnSizes, btnStyle, flightRowH } from "../lib/gadgetLook";
 import { SHOWS, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
@@ -34,9 +35,8 @@ function itemOf(b: Builtin, ctx: StripCtx): StripItem {
   return ITEM.get(b)!;
 }
 
-/** Size of the gadget around its row of buttons. */
+/** Size of the gadget around its row of buttons, with the built-in button size (Appearance › Buttons changes it: flightRowH). */
 export const FLIGHT_ROW_H = 36;
-const PAD = 5;
 
 /** Closes on Escape or a click outside `boxes` (map handles marked mvx-keep-popover, dialogs and menus don't count). */
 function useDismiss(open: boolean, boxes: React.RefObject<HTMLElement | null>[], close: () => void) {
@@ -199,6 +199,16 @@ export function FlightGadget({
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const dragged = useRef(false);
   const row = useRef<HTMLDivElement>(null);
+  // Button sizes from Appearance › Buttons (the built-in ones when unset).
+  const bs = btnSizes(g.look, "flight");
+  const pad = bs.inset;
+  const padRef = useRef(pad);
+  padRef.current = pad;
+  const btnCss = btnStyle(g.look, "flight");
+  const builtinCss: React.CSSProperties = { ...btnCss, ...(g.look?.btnPadX !== undefined ? { paddingInline: bs.padX } : {}) };
+  const rowH = flightRowH(g.look);
+  const iconSize = bs.icon ?? 13;
+  const faceKind = bs.face;
   const pop = useRef<HTMLDivElement>(null);
   const refs = useRef(new Map<string, HTMLElement>());
   useDismiss(!!open, [row, pop], () => setOpen(null));
@@ -232,7 +242,7 @@ export function FlightGadget({
     let raf = 0;
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => fit.current(Math.ceil(el.scrollWidth) + 2 * PAD + 2));
+      raf = requestAnimationFrame(() => fit.current(Math.ceil(el.scrollWidth) + 2 * padRef.current + 2));
     });
     ro.observe(el);
     return () => {
@@ -240,6 +250,11 @@ export function FlightGadget({
       cancelAnimationFrame(raf);
     };
   }, []);
+  // A new edge size changes the gadget but not the row: fit again.
+  useEffect(() => {
+    const el = row.current;
+    if (el) fit.current(Math.ceil(el.scrollWidth) + 2 * pad + 2);
+  }, [pad]);
 
   const save = (next: BarEntry[]) => (own ? frame.update({ flightLayouts: { ...own, [group]: next } }) : setEntries(group, next));
   const patch = (id: string, f: (e: BarEntry) => BarEntry) => save(list.map((e) => (e.id === id ? f(e) : e)));
@@ -348,9 +363,9 @@ export function FlightGadget({
   const slideEntry = visible.find((e) => e.button && e.button.id === presser.slide && presser.slideOk);
 
   return (
-    <div className="h-full flex items-center" style={{ padding: PAD }}>
-      <div ref={row} className="flex flex-none items-center gap-1" data-flight-row role="toolbar" aria-label={title ?? t("flightStrip.label")}>
-        {title && (style === "inline" || style === "band") && <TitleInRow cfg={g} height={FLIGHT_ROW_H - 2} inset={PAD} onRename={() => setNaming(true)} />}
+    <div className="h-full flex items-center" style={{ padding: pad }}>
+      <div ref={row} className="flex flex-none items-center gap-1" style={g.look?.btnGap !== undefined ? { gap: bs.gap } : undefined} data-flight-row role="toolbar" aria-label={title ?? t("flightStrip.label")}>
+        {title && (style === "inline" || style === "band") && <TitleInRow cfg={g} height={rowH - 2} inset={pad} onRename={() => setNaming(true)} />}
         {visible.length === 0 && !edit && <TitleRoom cfg={g} />}
         {visible.length === 0 && !edit && !title && (
           // Nothing to show now: a quiet label keeps the gadget there to right-click.
@@ -400,6 +415,8 @@ export function FlightGadget({
               <button
                 className={`${barBtn} ${on ? "text-white" : "text-fg"} ${edit && !applies ? "opacity-45 border-dashed" : ""} ${edit && editing === e.id ? "outline-2 outline-primary" : ""}`}
                 style={{
+                  ...builtinCss,
+                  ...(faceKind === "stack" ? { flexDirection: "column", gap: 2 } : {}),
                   borderColor: `color-mix(in oklch, ${c} ${on ? 90 : 34}%, var(--line))`,
                   background: on ? c : `linear-gradient(180deg, color-mix(in oklch, ${c} 16%, var(--raised)), color-mix(in oklch, ${c} 8%, var(--raised)))`,
                 }}
@@ -416,11 +433,13 @@ export function FlightGadget({
                 onKeyUp={(ev) => (ev.key === "Enter" || ev.key === " ") && holdBuiltin(e, item, false)}
                 onBlur={() => holdBuiltin(e, item, false)}
               >
-                <Icon size={13} className="shrink-0" style={{ color: on ? "#fff" : c }} />
+                {faceKind !== "text" && <Icon size={iconSize} className="shrink-0" style={{ color: on ? "#fff" : c }} />}
                 {/* A live value reserves room for its sign and widest digits, so a "-" or a bigger number never resizes the row. */}
-                <span className={label.value ? "num font-medium inline-block text-end" : ""} style={label.value ? { minWidth: valueMinCh(e.builtin!) } : undefined} data-gl={label.value ? "value" : "label"}>
-                  {label.text}
-                </span>
+                {(faceKind !== "icon" || bPend === e.id || bHold === e.id) && (
+                  <span className={label.value ? "num font-medium inline-block text-end" : ""} style={label.value ? { minWidth: valueMinCh(e.builtin!) } : undefined} data-gl={label.value ? "value" : "label"}>
+                    {label.text}
+                  </span>
+                )}
               </button>,
             );
           }
@@ -442,7 +461,9 @@ export function FlightGadget({
                 pending={presser.pending === b.id}
                 holding={presser.holding === b.id}
                 progress={step >= 0 ? (step + 1) / pressActions(b, st.on).length : null}
-                layout="row"
+                layout={faceKind === "auto" ? "row" : faceKind}
+                iconSize={iconSize}
+                style={btnCss}
                 onPress={() => {
                   if (!edit && !remap) return presser.press(b);
                   // A button saved for another kind of vehicle opens its editor to be remapped.
@@ -458,11 +479,11 @@ export function FlightGadget({
 
         {edit && (
           <>
-            <button className={`${barBtn} border-dashed border-primary/60 text-primary bg-primary/5`} onClick={(ev) => setAdding({ x: ev.currentTarget.getBoundingClientRect().left, y: ev.currentTarget.getBoundingClientRect().bottom + 6 })} data-bar-add>
+            <button className={`${barBtn} border-dashed border-primary/60 text-primary bg-primary/5`} style={btnCss} onClick={(ev) => setAdding({ x: ev.currentTarget.getBoundingClientRect().left, y: ev.currentTarget.getBoundingClientRect().bottom + 6 })} data-bar-add>
               <Plus size={13} />
               {t("flightBar.add")}
             </button>
-            <button className={`${barBtn} border-primary bg-primary text-primary-fg`} onClick={() => setEdit(false)}>
+            <button className={`${barBtn} border-primary bg-primary text-primary-fg`} style={btnCss} onClick={() => setEdit(false)}>
               <Check size={13} />
               {t("gadget.btn.done")}
             </button>

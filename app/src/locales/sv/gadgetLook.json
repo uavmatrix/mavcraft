@@ -58,5 +58,36 @@
     "pink": "Rosa",
     "purple": "Lila",
     "white": "Vit"
+  },
+  "buttons": "Knappar",
+  "btn": {
+    "face": "Visa",
+    "faces": {
+      "auto": "Auto",
+      "row": "Rad",
+      "stack": "Staplad",
+      "icon": "Ikon",
+      "text": "Text"
+    },
+    "facesHint": {
+      "auto": "Inbyggt val",
+      "row": "Ikon bredvid texten",
+      "stack": "Ikon ovanför texten",
+      "icon": "Bara ikon",
+      "text": "Bara text"
+    },
+    "height": "Höjd",
+    "width": "Bredd",
+    "minWidth": "Min. bredd",
+    "icon": "Ikonstorlek",
+    "padding": "Inre utfyllnad",
+    "gap": "Avstånd",
+    "inset": "Kant",
+    "radius": "Hörn",
+    "border": "Ram",
+    "auto": "Auto",
+    "fill": "Fyll",
+    "resetHint": "Tillbaka till standard knappstorlek",
+    "fitsHint": "Panelen anpassar sig efter knapparna. Sätt höjd och bredd tillbaka till Fyll för att ändra storlek själv."
   }
 }

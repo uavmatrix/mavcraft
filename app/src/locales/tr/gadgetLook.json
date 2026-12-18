@@ -58,5 +58,36 @@
     "pink": "Pembe",
     "purple": "Mor",
     "white": "Beyaz"
+  },
+  "buttons": "Düğmeler",
+  "btn": {
+    "face": "Göster",
+    "faces": {
+      "auto": "Otomatik",
+      "row": "Satır",
+      "stack": "Yığın",
+      "icon": "Simge",
+      "text": "Metin"
+    },
+    "facesHint": {
+      "auto": "Yerleşik seçim",
+      "row": "Simge metnin yanında",
+      "stack": "Simge metnin üstünde",
+      "icon": "Yalnızca simge",
+      "text": "Yalnızca metin"
+    },
+    "height": "Yükseklik",
+    "width": "Genişlik",
+    "minWidth": "Min. genişlik",
+    "icon": "Simge boyutu",
+    "padding": "İç boşluk",
+    "gap": "Aralık",
+    "inset": "Kenar",
+    "radius": "Köşeler",
+    "border": "Çerçeve",
+    "auto": "Otomatik",
+    "fill": "Doldur",
+    "resetHint": "Standart düğme boyutuna dön",
+    "fitsHint": "Panel düğmelerine uyar. Elle boyutlandırmak için yükseklik ve genişliği Doldur'a geri alın."
   }
 }

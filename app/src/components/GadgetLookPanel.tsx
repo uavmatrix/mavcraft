@@ -8,9 +8,10 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Check, CopyCheck, RotateCcw, X } from "lucide-react";
 import { useApp, type GadgetCfg } from "../lib/store";
-import { ACCENTS, LOOK_DEFAULTS, LOOK_RANGES, WEIGHTS, cleanLook, hasDetails, hasScale, hasText, hasTitle, hasTrack, hasValues, isGraph, lookForAll, type GadgetLook } from "../lib/gadgetLook";
+import { ACCENTS, BTN_AUTO, BTN_DEFAULTS, BTN_FACES, BTN_KEYS, LOOK_DEFAULTS, LOOK_RANGES, WEIGHTS, cleanLook, hasBtnLook, hasButtons, hasDetails, hasScale, hasText, hasTitle, hasTrack, hasValues, isGraph, lookForAll, type GadgetLook } from "../lib/gadgetLook";
 
-type NumKey = keyof typeof LOOK_RANGES;
+type NumKey = Exclude<keyof typeof LOOK_RANGES, BtnNumKey>;
+type BtnNumKey = Exclude<(typeof BTN_KEYS)[number], "btnFace">;
 type BoolKey = "blur" | "border" | "shadow" | "label" | "axes" | "outline" | "valueTint";
 
 /** Right edge reserved for the drawer tab rail (--rail-w), so popovers never slide under it. */
@@ -97,6 +98,44 @@ export function GadgetLookPanel({ g, anchor, onClose }: { g: GadgetCfg; anchor: 
         {check(t, look, save, "border", t("gadgetLook.border"))}
         {check(t, look, save, "shadow", t("gadgetLook.shadow"))}
       </div>
+
+      {hasButtons(k) && (
+        <>
+          <div className="flex items-center">
+            {heading(t("gadgetLook.buttons"))}
+            {hasBtnLook(look) && (
+              <button
+                className="ms-auto pt-1.5 text-[10.5px] text-dim hover:text-fg flex items-center gap-1"
+                title={t("gadgetLook.btn.resetHint")}
+                onClick={() => save(Object.fromEntries(BTN_KEYS.map((x) => [x, undefined])) as Partial<GadgetLook>)}
+              >
+                <RotateCcw size={10} />
+                {t("gadgetLook.reset")}
+              </button>
+            )}
+          </div>
+          {/* Five choices: a full-width row of its own under the label. */}
+          <div className="grid gap-1 py-0.5">
+            <span className="text-muted">{t("gadgetLook.btn.face")}</span>
+            <div className="seg w-full" role="radiogroup" aria-label={t("gadgetLook.btn.face")}>
+              {BTN_FACES.map((f) => (
+                <button key={f} role="radio" aria-checked={(look.btnFace ?? "auto") === f} data-on={(look.btnFace ?? "auto") === f} className="flex-1 min-w-0 px-1! h-5! text-[10.5px]! truncate" title={t(`gadgetLook.btn.facesHint.${f}`)} onClick={() => save({ btnFace: f })}>
+                  {t(`gadgetLook.btn.faces.${f}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          {btnSlider(t, look, save, k as "buttons" | "flight", "btnHeight", t("gadgetLook.btn.height"))}
+          {btnSlider(t, look, save, k as "buttons" | "flight", "btnWidth", k === "flight" ? t("gadgetLook.btn.minWidth") : t("gadgetLook.btn.width"))}
+          {btnSlider(t, look, save, k as "buttons" | "flight", "btnIcon", t("gadgetLook.btn.icon"))}
+          {btnSlider(t, look, save, k as "buttons" | "flight", "btnPadX", t("gadgetLook.btn.padding"))}
+          {btnSlider(t, look, save, k as "buttons" | "flight", "btnGap", t("gadgetLook.btn.gap"))}
+          {btnSlider(t, look, save, k as "buttons" | "flight", "btnInset", t("gadgetLook.btn.inset"))}
+          {btnSlider(t, look, save, k as "buttons" | "flight", "btnRadius", t("gadgetLook.btn.radius"))}
+          {btnSlider(t, look, save, k as "buttons" | "flight", "btnBorder", t("gadgetLook.btn.border"))}
+          {k === "buttons" && (look.btnHeight || look.btnWidth) ? <p className="text-[10.5px] text-dim leading-snug">{t("gadgetLook.btn.fitsHint")}</p> : null}
+        </>
+      )}
 
       {heading(t("gadgetLook.text"))}
       <div className="flex flex-wrap gap-x-3">
@@ -232,6 +271,25 @@ function slider(t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>) =
       <input type="range" className="w-full accent-(--primary)" min={min} max={max} step={step} value={v} aria-label={label} onChange={(e) => save({ [k]: Number(e.target.value) })} />
       <span className="num text-end text-dim" aria-hidden>
         {t("gadgetLook.unit", { v: +v.toFixed(1), unit })}
+      </span>
+    </label>
+  );
+}
+
+/** A button size slider: its default depends on the gadget kind, and 0 means auto (fill) where that is allowed. */
+function btnSlider(t: TFunction, look: GadgetLook, save: (p: Partial<GadgetLook>) => void, kind: "buttons" | "flight", k: BtnNumKey, label: string) {
+  const [rmin, max, step] = LOOK_RANGES[k];
+  const min = BTN_AUTO.has(k) ? 0 : rmin;
+  const v = look[k] ?? BTN_DEFAULTS[kind][k];
+  const autoText = kind === "buttons" && k !== "btnIcon" ? t("gadgetLook.btn.fill") : t("gadgetLook.btn.auto");
+  return (
+    <label key={k} className="grid grid-cols-[92px_1fr_38px] items-center gap-2 h-6">
+      <span className="text-muted truncate" title={label}>
+        {label}
+      </span>
+      <input type="range" className="w-full accent-(--primary)" min={min} max={max} step={step} value={v} aria-label={label} onChange={(e) => save({ [k]: Number(e.target.value) })} />
+      <span className="num text-end text-dim truncate" aria-hidden title={BTN_AUTO.has(k) && v === 0 ? autoText : undefined}>
+        {BTN_AUTO.has(k) && v === 0 ? autoText : t("gadgetLook.unit", { v: +v.toFixed(1), unit: "px" })}
       </span>
     </label>
   );

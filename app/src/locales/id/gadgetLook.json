@@ -58,5 +58,36 @@
     "pink": "Merah muda",
     "purple": "Ungu",
     "white": "Putih"
+  },
+  "buttons": "Tombol",
+  "btn": {
+    "face": "Tampilkan",
+    "faces": {
+      "auto": "Otomatis",
+      "row": "Baris",
+      "stack": "Tumpuk",
+      "icon": "Ikon",
+      "text": "Teks"
+    },
+    "facesHint": {
+      "auto": "Pilihan bawaan",
+      "row": "Ikon di samping teks",
+      "stack": "Ikon di atas teks",
+      "icon": "Hanya ikon",
+      "text": "Hanya teks"
+    },
+    "height": "Tinggi",
+    "width": "Lebar",
+    "minWidth": "Lebar min.",
+    "icon": "Ukuran ikon",
+    "padding": "Padding dalam",
+    "gap": "Jarak",
+    "inset": "Tepi",
+    "radius": "Sudut",
+    "border": "Bingkai",
+    "auto": "Otomatis",
+    "fill": "Isi",
+    "resetHint": "Kembali ke ukuran tombol standar",
+    "fitsHint": "Panel menyesuaikan tombolnya. Kembalikan tinggi dan lebar ke Isi untuk mengubah ukuran secara manual."
   }
 }

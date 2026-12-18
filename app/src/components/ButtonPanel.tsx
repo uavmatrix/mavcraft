@@ -110,6 +110,7 @@ import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
+import { btnSizes, btnStyle } from "../lib/gadgetLook";
 
 const ICON: Record<IconName, LucideIcon> = {
   home: House,
@@ -473,10 +474,12 @@ export function ButtonPanel({
 
   const { cols, rows } = gridOf(buttons.length, g.cols);
   const head = g.title ? 18 : 0;
-  const cellH = (g.h - 12 - head - (rows - 1) * 6) / rows;
-  const cellW = (g.w - 12 - (cols - 1) * 6) / cols;
-  // Short cells put the icon beside the label; tiny ones show only the icon.
-  const layout: "stack" | "row" | "icon" = cellW < 54 ? "icon" : cellH < 46 ? "row" : "stack";
+  const bs = btnSizes(g.look, "buttons");
+  const cellH = bs.h ?? (g.h - 2 * bs.inset - head - (rows - 1) * bs.gap) / rows;
+  const cellW = bs.w ?? (g.w - 2 * bs.inset - (cols - 1) * bs.gap) / cols;
+  // Auto: short cells put the icon beside the label; tiny ones show only the icon. The Appearance setting overrides it.
+  const layout: ButtonLayout = bs.face !== "auto" ? bs.face : cellW < 54 ? "icon" : cellH < 46 ? "row" : "stack";
+  const btnCss = btnStyle(g.look, "buttons");
 
 
   const openMenu = (e: React.MouseEvent, button?: string) => {
@@ -510,7 +513,7 @@ export function ButtonPanel({
   };
 
   return (
-    <div ref={panel} className="h-full flex flex-col p-1.5" onContextMenu={(e) => openMenu(e)}>
+    <div ref={panel} className="h-full flex flex-col p-1.5" style={g.look?.btnInset !== undefined ? { padding: bs.inset } : undefined} onContextMenu={(e) => openMenu(e)}>
       {g.title && (
         <div className="min-h-[18px] px-1 -mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-dim truncate" data-gl="title">
           {g.title}
@@ -524,7 +527,14 @@ export function ButtonPanel({
           </span>
         </button>
       ) : (
-        <div className="flex-1 grid gap-1.5 min-h-0" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+        <div
+          className="flex-1 grid gap-1.5 min-h-0"
+          style={{
+            gridTemplateColumns: bs.w === null ? `repeat(${cols}, minmax(0, 1fr))` : `repeat(${cols}, ${bs.w}px)`,
+            gridTemplateRows: bs.h === null ? `repeat(${rows}, minmax(0, 1fr))` : `repeat(${rows}, ${bs.h}px)`,
+            ...(g.look?.btnGap !== undefined ? { gap: bs.gap } : {}),
+          }}
+        >
           {buttons.map((b) => {
             const { on, av, lit } = buttonState(b, ctx);
             const remap = needsRemap(av);
@@ -556,6 +566,8 @@ export function ButtonPanel({
                 holding={holding === b.id}
                 progress={step >= 0 ? (step + 1) / nSteps : null}
                 layout={layout}
+                iconSize={bs.icon ?? undefined}
+                style={btnCss}
                 onPress={() => (remap ? setEditing(b.id) : press(b))}
                 onHold={(down) => (down ? !remap && startHold(b) : endHold())}
                 onMenu={(e) => openMenu(e, b.id)}
@@ -641,6 +653,9 @@ export function ButtonPanel({
   );
 }
 
+/** How a button face is laid out: icon over text, beside it, icon only or text only. */
+export type ButtonLayout = "stack" | "row" | "icon" | "text";
+
 export function PanelButton({
   b,
   ref,
@@ -653,6 +668,8 @@ export function PanelButton({
   holding,
   progress,
   layout,
+  iconSize,
+  style,
   onPress,
   onHold,
   onMenu,
@@ -669,7 +686,11 @@ export function PanelButton({
   holding: boolean;
   /** Share of a running sequence's steps sent or under way, or null. */
   progress: number | null;
-  layout: "stack" | "row" | "icon";
+  layout: ButtonLayout;
+  /** Icon size, px; unset = the layout's own. */
+  iconSize?: number;
+  /** Size overrides from the gadget's Appearance (height, corners, border, --ab-px padding). */
+  style?: React.CSSProperties;
   onPress: () => void;
   /** Pointer down (true) or up (false), for hold-to-press. */
   onHold: (down: boolean) => void;
@@ -692,7 +713,7 @@ export function PanelButton({
       data-holding={holding}
       data-running={progress !== null}
       className="ab-btn"
-      style={{ "--c": c, "--hold": `${HOLD_MS}ms` } as React.CSSProperties}
+      style={{ ...style, "--c": c, "--hold": `${HOLD_MS}ms` } as React.CSSProperties}
       onClick={() => (ok || remap) && onPress()}
       onPointerDown={(e) => e.button === 0 && ok && onHold(true)}
       onPointerUp={() => onHold(false)}
@@ -723,7 +744,7 @@ export function PanelButton({
         </span>
       )}
       <span className={`ab-face ${layout === "stack" ? "flex-col gap-1" : "gap-1.5"}`}>
-        <Icon size={layout === "stack" ? 17 : 14} strokeWidth={2.1} className="ab-icon shrink-0" />
+        {layout !== "text" && <Icon size={iconSize ?? (layout === "stack" ? 17 : 14)} strokeWidth={2.1} className="ab-icon shrink-0" />}
         {layout !== "icon" && <span className="truncate max-w-full leading-tight" data-gl="label">{pending ? t("gadget.btn.confirmClick") : holding ? t("gadget.btn.holding") : label}</span>}
       </span>
     </button>

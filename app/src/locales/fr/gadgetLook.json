@@ -58,5 +58,36 @@
     "pink": "Rose",
     "purple": "Violet",
     "white": "Blanc"
+  },
+  "buttons": "Boutons",
+  "btn": {
+    "face": "Afficher",
+    "faces": {
+      "auto": "Auto",
+      "row": "Ligne",
+      "stack": "Empilé",
+      "icon": "Icône",
+      "text": "Texte"
+    },
+    "facesHint": {
+      "auto": "Choix intégré",
+      "row": "Icône à côté du texte",
+      "stack": "Icône au-dessus du texte",
+      "icon": "Icône seule",
+      "text": "Texte seul"
+    },
+    "height": "Hauteur",
+    "width": "Largeur",
+    "minWidth": "Largeur min.",
+    "icon": "Taille de l'icône",
+    "padding": "Marge intérieure",
+    "gap": "Espacement",
+    "inset": "Bord",
+    "radius": "Coins",
+    "border": "Bordure",
+    "auto": "Auto",
+    "fill": "Remplir",
+    "resetHint": "Revenir à la taille standard des boutons",
+    "fitsHint": "Le panneau s'adapte à ses boutons. Remettez hauteur et largeur sur Remplir pour le redimensionner à la main."
   }
 }
