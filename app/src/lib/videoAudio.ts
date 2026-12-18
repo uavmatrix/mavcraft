@@ -273,6 +273,12 @@ export function createAudioPlayer(onState: (s: AudioState, detail?: string) => v
   };
 }
 
+/** Publish a view's sound info for the sound buttons (null when the view goes away). */
+export function publishSound(url: string, info: SoundInfo | null, set: (m: { videoSound: Record<string, SoundInfo> }) => void, all: Record<string, SoundInfo>) {
+  const { [url]: _, ...rest } = all;
+  set({ videoSound: info ? { ...rest, [url]: info } : rest });
+}
+
 /** Whether a stream can carry sound MavCraft plays: RTSP and RTP/UDP
  *  (through the core) and capture devices with a microphone. */
 export function canHaveSound(url: string): boolean {

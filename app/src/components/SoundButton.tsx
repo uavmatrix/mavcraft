@@ -1,20 +1,25 @@
-// The sound button on a video: turns that stream's sound on and off, and
-// says when sound is on but can't play.
+// The sound button in a video's title bar (card, Fly panel, own window):
+// turns that stream's sound on and off, and says when sound is on but can't play.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Volume2, VolumeX } from "lucide-react";
+import { useApp } from "../lib/store";
 import { setVideoAudio } from "../lib/video";
-import { resumeAudio, type SoundInfo } from "../lib/videoAudio";
+import { canHaveSound, resumeAudio, NO_SOUND_INFO } from "../lib/videoAudio";
 
 /** Seconds with sound on and nothing heard before the button says so. */
 const SILENT_S = 4;
 
 /**
- * Turns this stream's sound on and off. Off, it shows while the pointer is
- * over the video; on, it stays, so it's clear which video is making noise.
+ * Sound on/off for stream `url`. Hidden for streams that can't carry sound
+ * (MJPEG, demo, terrain view) and for an RTSP stream known to have none
+ * (unless it is on, so it can be turned off). `className` styles the button
+ * like the bar's other buttons; `size` is the icon size.
  */
-export function SoundButton({ url, on, info }: { url: string; on: boolean; info: SoundInfo }) {
+export function SoundButton({ url, className, size = 12 }: { url: string; className: string; size?: number }) {
   const { t } = useTranslation();
+  const on = useApp((s) => s.settings.videoAudio.includes(url));
+  const info = useApp((s) => s.videoSound[url]) ?? NO_SOUND_INFO;
   const [quiet, setQuiet] = useState(false);
   const waiting = on && (info.state === "waiting" || info.state === null);
   useEffect(() => {
@@ -23,6 +28,7 @@ export function SoundButton({ url, on, info }: { url: string; on: boolean; info:
     const id = setTimeout(() => setQuiet(true), SILENT_S * 1000);
     return () => clearTimeout(id);
   }, [waiting, url]);
+  if (!canHaveSound(url) || (info.available === false && !on)) return null;
   const problem = on && (info.failed || info.state === "unsupported" || info.state === "error");
   const blocked = on && info.state === "blocked";
   const hint = !on
@@ -38,12 +44,11 @@ export function SoundButton({ url, on, info }: { url: string; on: boolean; info:
           : t("video.sound.turnOff");
   return (
     <button
-      className={`flex items-center gap-1 rounded-sm px-1.5 py-0.5 pointer-events-auto transition-opacity ${
-        on ? "bg-black/55 text-white" : "bg-black/45 text-white/80 hover:text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-      }`}
+      className={`relative ${className}`}
       title={hint}
       aria-label={hint}
       aria-pressed={on}
+      data-no-swap
       onClick={(e) => {
         e.stopPropagation();
         // The click lets the web engine play sound.
@@ -51,9 +56,12 @@ export function SoundButton({ url, on, info }: { url: string; on: boolean; info:
         if (blocked) return;
         setVideoAudio(url, !on);
       }}
+      onDoubleClick={(e) => e.stopPropagation()}
     >
-      {on ? <Volume2 size={13} className={problem || (waiting && quiet) ? "opacity-50" : ""} /> : <VolumeX size={13} />}
-      {(problem || blocked || (waiting && quiet)) && <span className={`h-1.5 w-1.5 rounded-full ${problem ? "bg-[#ef4444]" : "bg-[#f59e0b]"}`} />}
+      {on ? <Volume2 size={size} className={problem || (waiting && quiet) ? "opacity-50" : "text-primary"} /> : <VolumeX size={size} />}
+      {(problem || blocked || (waiting && quiet)) && (
+        <span className={`absolute end-0.5 top-0.5 h-1.5 w-1.5 rounded-full ${problem ? "bg-[#ef4444]" : "bg-[#f59e0b]"}`} />
+      )}
     </button>
   );
 }

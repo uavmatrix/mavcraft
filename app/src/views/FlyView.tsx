@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
+import { SoundButton } from "../components/SoundButton";
 import { HudBox } from "../components/HudOverlay";
 import { FlyMap } from "../components/FlyMap";
 import { TrafficBanner } from "../components/TrafficBanner";
@@ -175,6 +176,9 @@ export function FlyView() {
               >
                 {s.recording[s.settings.videoUrl] ? <Square size={11} /> : <CircleDot size={12} />}
               </button>
+            )}
+            {videoOn && !replaying && !demoCam && !s.detached.includes(mainUrl) && (
+              <SoundButton url={mainUrl} className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" />
             )}
             {(videoOn || !isMobile) && (
               <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t(isMobile ? "video.swap" : "video.swapHint")} onClick={swap}>

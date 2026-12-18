@@ -24,8 +24,7 @@ import { reportUiError } from "../lib/diag";
 import { isCapture } from "../lib/capture";
 import { CaptureStream } from "./CaptureStream";
 import { isSynthView } from "../lib/synthView";
-import { createAudioPlayer, NO_SOUND_INFO, soundStatus, type AudioPlayer, type SoundInfo } from "../lib/videoAudio";
-import { SoundButton } from "./SoundButton";
+import { createAudioPlayer, NO_SOUND_INFO, publishSound, soundStatus, type AudioPlayer, type SoundInfo } from "../lib/videoAudio";
 
 const SynthView = lazy(() => import("./map3d/SynthView"));
 
@@ -298,6 +297,19 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
     };
   }, [soundOn, url, isMjpeg, away]);
   useEffect(() => playerRef.current?.setVolume(volume), [volume, soundOn]);
+  // The title bars' sound buttons show what this view knows.
+  useEffect(() => {
+    if (isMjpeg || away) return;
+    const st = useApp.getState();
+    publishSound(url, sound, st.set, st.videoSound);
+  }, [url, sound, isMjpeg, away]);
+  useEffect(() => {
+    if (isMjpeg || away) return;
+    return () => {
+      const st = useApp.getState();
+      publishSound(url, null, st.set, st.videoSound);
+    };
+  }, [url, isMjpeg, away]);
 
   // A sender picked here or in another window switches the running stream.
   useEffect(() => {
@@ -319,7 +331,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   // covered the HUD's battery line (Stream stats still show it).
   const showFps = playing && !compact && hud === "off";
   return (
-    <div className="group absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
+    <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       {isMjpeg ? (
         <img
           key={mjpeg.attempt}
@@ -349,12 +361,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       {playing && <TapAim url={url} />}
       <RecBadge url={url} />
       {primary && <HudOutBadge />}
-      {!isMjpeg && (senders || sound.available !== false) && (
-        <div className="absolute end-2 bottom-2 flex items-end gap-1" onContextMenu={(e) => e.stopPropagation()}>
-          {senders && <SendersNotice url={url} senders={senders} compact={compact} />}
-          {sound.available !== false && <SoundButton url={url} on={soundOn} info={sound} />}
-        </div>
-      )}
+      {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
@@ -385,7 +392,7 @@ function SendersNotice({ url, senders, compact }: { url: string; senders: VideoS
   const [open, setOpen] = useState(false);
   const label = t("video.senders.notice", { count: senders.sources.length, port: senders.port });
   return (
-    <div className="flex flex-col items-end gap-1 pointer-events-auto text-[10.5px]">
+    <div className="absolute end-2 bottom-2 flex flex-col items-end gap-1 pointer-events-auto text-[10.5px]" onContextMenu={(e) => e.stopPropagation()}>
       {open && (
         <div className="rounded-sm bg-black/80 border border-white/10 py-1 min-w-[170px]" role="menu">
           <div className="px-2 pb-1 text-white/60">{t("video.senders.pick")}</div>

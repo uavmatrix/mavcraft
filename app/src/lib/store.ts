@@ -1,3 +1,4 @@
+import type { SoundInfo } from "./videoAudio";
 import type { GadgetLook } from "./gadgetLook";
 import type { DecoderInUse, VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
@@ -669,6 +670,8 @@ export interface AppStore {
   videoMenu: { x: number; y: number; url?: string } | null;
   /** Streams that more than one sender pushes to (UDP), by URL: who sends, who is shown. */
   videoSenders: Record<string, VideoSources>;
+  /** What each playing stream's view knows about its sound (has any, playing, problem), by URL; for the sound buttons. */
+  videoSound: Record<string, SoundInfo>;
   /** The decoder each playing stream in this window really uses, by URL (Video drawer > Decoding, stats card). */
   videoDecoders: Record<string, DecoderInUse>;
   /** Streams being recorded, by URL: when it started and the file. */
@@ -807,6 +810,7 @@ export const useApp = create<AppStore>((set, get) => ({
   videoDetecting: false,
   videoMenu: null,
   videoSenders: {},
+  videoSound: {},
   videoDecoders: {},
   recording: {},
   recordingElsewhere: {},

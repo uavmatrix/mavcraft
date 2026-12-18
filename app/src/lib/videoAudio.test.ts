@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alaw, canHaveSound, LEAD_S, MAX_QUEUE_S, NO_SOUND_INFO, slot, soundStatus, ulaw } from "./videoAudio";
+import { alaw, canHaveSound, LEAD_S, MAX_QUEUE_S, NO_SOUND_INFO, publishSound, slot, soundStatus, ulaw } from "./videoAudio";
 
 describe("G.711", () => {
   it("decodes µ-law", () => {
@@ -44,4 +44,13 @@ it("offers sound for streams that can carry it", () => {
   expect(canHaveSound("capture:abc")).toBe(true);
   expect(canHaveSound("http://10.0.0.2/mjpeg")).toBe(false);
   expect(canHaveSound("demo:1")).toBe(false);
+});
+
+it("publishes and clears a view's sound info", () => {
+  let all: Record<string, ReturnType<typeof soundStatus>> = { other: NO_SOUND_INFO };
+  const set = (m: { videoSound: typeof all }) => (all = m.videoSound);
+  publishSound("udp://0.0.0.0:5600", { available: true, state: "playing" }, set, all);
+  expect(Object.keys(all).sort()).toEqual(["other", "udp://0.0.0.0:5600"]);
+  publishSound("udp://0.0.0.0:5600", null, set, all);
+  expect(Object.keys(all)).toEqual(["other"]);
 });

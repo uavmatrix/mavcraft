@@ -14,8 +14,7 @@ import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
 import { HudOverlay, useVideoLabelSpot } from "./HudOverlay";
 import { setHudVideoSource } from "../lib/hudOutput";
-import { micOf, playMediaStream, type SoundInfo } from "../lib/videoAudio";
-import { SoundButton } from "./SoundButton";
+import { micOf, playMediaStream, publishSound, type SoundInfo } from "../lib/videoAudio";
 
 /** Seconds between attempts to open a device that is missing, busy or was unplugged. */
 const RETRY_S = 3;
@@ -158,6 +157,18 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
     };
   }, [soundOn, deviceId]);
   useEffect(() => playerRef.current?.setVolume(volume), [volume]);
+  // The title bars' sound buttons show what this view knows.
+  useEffect(() => {
+    const st = useApp.getState();
+    publishSound(url, sound, st.set, st.videoSound);
+  }, [url, sound]);
+  useEffect(
+    () => () => {
+      const st = useApp.getState();
+      publishSound(url, null, st.set, st.videoSound);
+    },
+    [url],
+  );
 
   // Count frames as they are shown, for the fps label and stats overlay.
   useEffect(() => {
@@ -225,7 +236,7 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
   // The Fly view's main video: the telemetry strip, cards and HUD keep clear of its name in the corner.
   const labelSpot = useVideoLabelSpot<HTMLDivElement>(label);
   return (
-    <div className="group absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
+    <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       <video
         ref={video}
         className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"}`}
@@ -247,12 +258,6 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
         <HudOverlay mode={hud} />
       )}
       {playing && <TapAim url={url} />}
-      {/* A device found to have no microphone keeps the button only while on, to turn it off. */}
-      {(sound.available !== false || soundOn) && (
-        <div className="absolute end-2 bottom-2" onContextMenu={(e) => e.stopPropagation()}>
-          <SoundButton url={url} on={soundOn} info={sound} />
-        </div>
-      )}
       {statsOn && stats ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
