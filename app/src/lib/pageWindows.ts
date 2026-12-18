@@ -16,18 +16,23 @@ import { useApp } from "./store";
 import { isSetupPage, type SetupPage } from "./setupPages";
 import { TOOLS_PAGES, type ToolsPage } from "./tools";
 
-/** "setup:<page>", "tools:<page>", "params", "messages" (the Fly view's Messages panel) or "fleet" (its Fleet panel). */
+/** "setup:<page>", "tools:<page>", "params", "messages" (the Fly view's Messages panel), "fleet" (its Fleet panel) or "telemetry" (its telemetry strip). */
 export type PageKey = string;
 
-export type PageRef = { view: "setup"; page: SetupPage } | { view: "tools"; page: ToolsPage } | { view: "params" } | { view: "messages" } | { view: "fleet" };
+export type PageRef = { view: "setup"; page: SetupPage } | { view: "tools"; page: ToolsPage } | { view: "params" } | { view: "messages" } | { view: "fleet" } | { view: "telemetry" };
 
 /** The Messages panel in a window of its own; the Fly view hides its strip while it is open. */
 export const MESSAGES_PAGE: PageKey = "messages";
 /** The Fleet panel (vehicle list, group commands, Hold to stop all) in a window of its own; the Fly view hides its card while it is open. */
 export const FLEET_PAGE: PageKey = "fleet";
+/** The Fly view's telemetry strip in a window of its own; the Fly view hides the strip while it is open. */
+export const TELEMETRY_PAGE: PageKey = "telemetry";
+
+/** Is the telemetry strip popped out (main window: the strip is hidden then)? */
+export const telemetryPoppedOut = (open: readonly string[]) => open.includes(TELEMETRY_PAGE);
 
 /** Pages that are a single panel with no page list: their key is the view's name. */
-const SINGLE = ["params", "messages", "fleet"] as const;
+const SINGLE = ["params", "messages", "fleet", "telemetry"] as const;
 const isSingle = (k: string): k is (typeof SINGLE)[number] => (SINGLE as readonly string[]).includes(k);
 
 /** What a page key names, or null for one that is not (or no longer) a page. */
@@ -65,6 +70,7 @@ export function pageTitle(r: PageRef): string {
   if (r.view === "params") return i18n.t("nav.params");
   if (r.view === "messages") return i18n.t("messages.window");
   if (r.view === "fleet") return i18n.t("fleet.window");
+  if (r.view === "telemetry") return i18n.t("tele.window");
   if (r.view === "tools") return i18n.t(`tools.pages.${r.page}`);
   const fw = useApp.getState().t?.firmware;
   const name = i18n.t(`setup.pages.${r.page}`);
@@ -90,10 +96,10 @@ async function openPageWindowHere(key: PageKey) {
   const w = new WebviewWindow(label, {
     url: `index.html#page=${key}`,
     title: pageWindowTitle(r),
-    width: r.view === "params" ? 1100 : r.view === "messages" ? 1000 : r.view === "fleet" ? 480 : 980,
-    height: r.view === "messages" ? 420 : r.view === "fleet" ? 560 : 760,
-    minWidth: r.view === "fleet" ? 340 : 480,
-    minHeight: r.view === "fleet" ? 240 : 320,
+    width: r.view === "params" ? 1100 : r.view === "messages" ? 1000 : r.view === "fleet" ? 480 : r.view === "telemetry" ? 640 : 980,
+    height: r.view === "messages" ? 420 : r.view === "fleet" ? 560 : r.view === "telemetry" ? 110 : 760,
+    minWidth: r.view === "fleet" ? 340 : r.view === "telemetry" ? 220 : 480,
+    minHeight: r.view === "fleet" ? 240 : r.view === "telemetry" ? 70 : 320,
   });
   usePageWindows.getState().opened(key);
   void w.once("tauri://destroyed", () => usePageWindows.getState().closed(key));

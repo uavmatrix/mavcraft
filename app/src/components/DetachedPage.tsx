@@ -1,4 +1,4 @@
-// A Setup, Tools or Parameters page (or the Fly view's Messages or Fleet panel) in its own window (right-click the page
+// A Setup, Tools or Parameters page (or the Fly view's Messages or Fleet panel or telemetry strip) in its own window (right-click the page
 // in the navigation > Open in new window; lib/pageWindows.ts). The page is the
 // same component the main window shows, without the page list. Menus, the
 // palette, the confirm dialog and toasts come from the shared window shell, so
@@ -19,6 +19,7 @@ import { ToolsView } from "../views/ToolsView";
 import { SLIM } from "../lib/slimToasts";
 import { AlarmStrip } from "./AlarmStrip";
 import { FleetPanel } from "./FleetPanel";
+import { TelemetryStrip } from "../views/FlyView";
 import { Messages } from "./Messages";
 import { PopoutShell } from "./WindowShell";
 
@@ -71,6 +72,8 @@ export function DetachedPage({ page: home }: { page: PageRef }) {
           <Messages windowed />
         ) : page.view === "fleet" ? (
           <FleetPanel windowed />
+        ) : page.view === "telemetry" ? (
+          <TelemetryStrip windowed />
         ) : page.view === "params" ? (
           <ParamsView windowed filter={paramFilter ?? undefined} filterSeq={filterSeq} />
         ) : page.view === "tools" ? (

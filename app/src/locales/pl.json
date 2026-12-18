@@ -2622,7 +2622,8 @@
     "size_small": "Mały",
     "size_normal": "Normalny",
     "size_large": "Duży",
-    "remove": "Usuń z paska"
+    "remove": "Usuń z paska",
+    "window": "Telemetria"
   },
   "top": {
     "gps": "GPS",
@@ -2962,7 +2963,8 @@
       "failed": "Nie można odtworzyć dźwięku: {{detail}}",
       "volume": "Głośność dźwięku wideo",
       "volumeHelp": "Dźwięk każdego wideo włączasz i wyłączasz przyciskiem głośnika na wideo lub w jego menu pod prawym przyciskiem. UAVcast wysyła dźwięk kamery na jej port wideo + 2."
-    }
+    },
+    "popOutHidden": "Otwórz w osobnym oknie"
   },
   "ftpErrors": {
     "nocard": "Autopilot nie ma karty SD albo nie może jej odczytać. Włóż kartę FAT32 i zrestartuj autopilota. Wbudowane foldery, np. @SYS, nadal działają.",

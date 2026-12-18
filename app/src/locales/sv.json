@@ -2559,7 +2559,8 @@
     "size_small": "Liten",
     "size_normal": "Normal",
     "size_large": "Stor",
-    "remove": "Ta bort från listen"
+    "remove": "Ta bort från listen",
+    "window": "Telemetri"
   },
   "top": {
     "gps": "GPS",
@@ -2891,7 +2892,8 @@
       "failed": "Ljudet kan inte spelas upp: {{detail}}",
       "volume": "Volym för videoljud",
       "volumeHelp": "Slå på eller av varje videos ljud med högtalarknappen på videon eller i dess högerklicksmeny. UAVcast skickar en kameras ljud till dess videoport + 2."
-    }
+    },
+    "popOutHidden": "Öppna i ett eget fönster"
   },
   "ftpErrors": {
     "nocard": "Autopiloten har inget SD-kort, eller kunde inte läsa det. Sätt i ett FAT32-kort och starta om autopiloten. Inbyggda mappar som @SYS fungerar fortfarande.",

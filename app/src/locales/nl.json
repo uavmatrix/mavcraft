@@ -2560,7 +2560,8 @@
     "size_small": "Klein",
     "size_normal": "Normaal",
     "size_large": "Groot",
-    "remove": "Verwijderen uit strook"
+    "remove": "Verwijderen uit strook",
+    "window": "Telemetrie"
   },
   "top": {
     "gps": "GPS",
@@ -2892,7 +2893,8 @@
       "failed": "Geluid kan niet worden afgespeeld: {{detail}}",
       "volume": "Volume van videogeluid",
       "volumeHelp": "Zet het geluid van elke video aan of uit met de luidsprekerknop op de video of via het rechtsklikmenu. UAVcast stuurt het geluid van een camera naar zijn videopoort + 2."
-    }
+    },
+    "popOutHidden": "Openen in een eigen venster"
   },
   "ftpErrors": {
     "nocard": "De autopiloot heeft geen SD-kaart of kan deze niet lezen. Plaats een FAT32-kaart en herstart de autopiloot. Ingebouwde mappen zoals @SYS werken nog wel.",

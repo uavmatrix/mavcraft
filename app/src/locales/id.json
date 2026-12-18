@@ -2547,7 +2547,8 @@
     "size_small": "Kecil",
     "size_normal": "Normal",
     "size_large": "Besar",
-    "remove": "Hapus dari strip"
+    "remove": "Hapus dari strip",
+    "window": "Telemetri"
   },
   "top": {
     "gps": "GPS",
@@ -2875,7 +2876,8 @@
       "failed": "Suara tidak dapat diputar: {{detail}}",
       "volume": "Volume suara video",
       "volumeHelp": "Nyalakan atau matikan suara tiap video dengan tombol speaker di video, atau dari menu klik kanannya. UAVcast mengirim suara kamera ke port videonya + 2."
-    }
+    },
+    "popOutHidden": "Buka di jendelanya sendiri"
   },
   "ftpErrors": {
     "nocard": "Autopilot tidak punya kartu SD, atau tidak dapat membacanya. Masukkan kartu FAT32 dan restart autopilot. Folder bawaan seperti @SYS tetap bisa dipakai.",
