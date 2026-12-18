@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MissionItem } from "./core";
 import { useApp } from "./store";
 import { useGeo } from "./geofence";
-import { useSurvey } from "./surveyState";
-import { AUTOSAVE_KEY, History, MERGE_MS, discardSaved, parseSaved, planToKeep, redoPlan, resetPlanHistoryForTests, restoreSaved, snapNow, startPlanHistory, undoPlan, usePlanHistory, usePlanRecovery } from "./planHistory";
+import { useSurvey, useSurveyPrefs } from "./surveyState";
+import { AUTOSAVE_KEY, History, asPartOfLastStep, changeKind, takeReplayedPlanFor, MERGE_MS, discardSaved, parseSaved, planToKeep, redoPlan, resetPlanHistoryForTests, restoreSaved, snapNow, startPlanHistory, undoPlan, usePlanHistory, usePlanRecovery } from "./planHistory";
 import { historyKey } from "../components/plan/PlanHistory";
 
 const mem = new Map<string, string>();
@@ -66,6 +66,24 @@ describe("History", () => {
   });
 });
 
+describe("changeKind", () => {
+  it("a corner added to a fence zone or survey always starts a step", () => {
+    const base = snapNow();
+    const zone = (n: number) => ({ kind: "polygon" as const, inclusion: true, radius: 0, points: Array.from({ length: n }, (_, i) => ({ lat: i, lon: i })) });
+    expect(changeKind({ ...base, zones: [zone(3)] }, { ...base, zones: [zone(4)] })).toBeNull();
+    const moved = zone(3);
+    moved.points[1] = { lat: 9, lon: 9 };
+    expect(changeKind({ ...base, zones: [zone(3)] }, { ...base, zones: [moved] })).toBe("z0");
+    const sv = (pts: { lat: number; lon: number }[]) => ({ kind: "grid", pts, center: { lat: 0, lon: 0 }, radius: 0 });
+    const p3 = [{ lat: 0, lon: 0 }, { lat: 1, lon: 1 }, { lat: 2, lon: 2 }];
+    expect(changeKind({ ...base, survey: sv(p3) }, { ...base, survey: sv([...p3, { lat: 3, lon: 3 }]) })).toBeNull();
+    const a = changeKind({ ...base, survey: sv(p3) }, { ...base, survey: sv([p3[0], { lat: 5, lon: 5 }, p3[2]]) });
+    const b = changeKind({ ...base, survey: sv(p3) }, { ...base, survey: sv([{ lat: 5, lon: 5 }, p3[1], p3[2]]) });
+    expect(a).not.toBeNull();
+    expect(a).not.toBe(b);
+  });
+});
+
 describe("plan history in the stores", () => {
   beforeEach(() => {
     reset();
@@ -111,6 +129,21 @@ describe("plan history in the stores", () => {
     undoPlan();
     expect(useApp.getState().mission.length).toBe(1);
     expect(useSurvey.getState().block).toBeNull();
+  });
+
+  it("a vehicle pick and its defaults are one step; undo doesn't reapply defaults", async () => {
+    const sp = useSurveyPrefs.getState();
+    sp.set({ planFor: "ap-copter", speed: 7 });
+    await Promise.resolve();
+    vi.advanceTimersByTime(MERGE_MS + 10);
+    useSurveyPrefs.getState().set({ planFor: "ap-plane" });
+    asPartOfLastStep(() => useSurveyPrefs.getState().set({ speed: 18 }));
+    undoPlan();
+    expect(useSurveyPrefs.getState().planFor).toBe("ap-copter");
+    expect(useSurveyPrefs.getState().speed).toBe(7);
+    expect(takeReplayedPlanFor("ap-copter")).toBe(true);
+    expect(takeReplayedPlanFor("ap-copter")).toBe(false);
+    expect(usePlanHistory.getState().canRedo).toBe(true);
   });
 
   it("undoes a survey shape edit", () => {
@@ -168,6 +201,12 @@ describe("recovery", () => {
     discardSaved();
     expect(usePlanRecovery.getState().saved).toBeNull();
     expect(localStorage.getItem(AUTOSAVE_KEY)).toBeNull();
+  });
+
+  it("keeps an emptied fence (writing it clears the vehicle's)", () => {
+    useGeo.getState().set({ zones: [], fenceDirty: true });
+    expect(planToKeep(1)?.fenceDirty).toBe(true);
+    expect(parseSaved(JSON.stringify(planToKeep(1)))?.fenceDirty).toBe(true);
   });
 
   it("keeps nothing for a plan without edits or with only home", () => {

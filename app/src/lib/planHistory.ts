@@ -101,13 +101,36 @@ export function sameSnap(a: PlanSnap, b: PlanSnap): boolean {
 /** A mission item as the vehicle gets it (without its sequence number, which renumbering changes). */
 const itemKey = (it: MissionItem) => `${it.command},${it.frame},${it.param1},${it.param2},${it.param3},${it.param4},${it.x},${it.y},${it.z},${it.autocontinue}`;
 
-/** Which entries of two same-length lists differ, or null when the length changed. */
-function changedAt<T>(a: T[], b: T[], key: (v: T) => string): string | null {
+/**
+ * Which entries of two same-length lists differ, or null when the length
+ * changed or an entry changed shape (`shape` differs: a corner added to a
+ * zone), which always starts a new step.
+ */
+function changedAt<T>(a: T[], b: T[], key: (v: T) => string, shape: (v: T) => string = () => ""): string | null {
   if (a === b) return "";
   if (a.length !== b.length) return null;
   const out: number[] = [];
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && key(a[i]) !== key(b[i])) out.push(i);
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === b[i] || key(a[i]) === key(b[i])) continue;
+    if (shape(a[i]) !== shape(b[i])) return null;
+    out.push(i);
+  }
   return out.join(",");
+}
+
+const zoneShape = (z: FenceZone) => `${z.kind},${z.inclusion},${z.points.length}`;
+
+/** What changed in a survey shape: which corners moved, or null for a corner added or removed / another kind. */
+function surveyChange(a: unknown, b: unknown): string | null {
+  const x = a as { kind?: string; pts?: LatLon[]; center?: LatLon; radius?: number } | null;
+  const y = b as typeof x;
+  if (!x || !y || x.kind !== y.kind || !Array.isArray(x.pts) || !Array.isArray(y.pts)) return null;
+  const pts = changedAt(x.pts, y.pts, (p) => `${p.lat},${p.lon}`);
+  if (pts === null) return null;
+  const parts = [`p${pts}`];
+  if (x.center?.lat !== y.center?.lat || x.center?.lon !== y.center?.lon) parts.push("c");
+  if (x.radius !== y.radius) parts.push("r");
+  return parts.join("/");
 }
 
 /**
@@ -119,15 +142,19 @@ function changedAt<T>(a: T[], b: T[], key: (v: T) => string): string | null {
 export function changeKind(prev: PlanSnap, next: PlanSnap): string | null {
   const parts: string[] = [];
   const m = changedAt(prev.mission, next.mission, itemKey);
-  const z = changedAt(prev.zones, next.zones, (v) => JSON.stringify(v));
+  const z = changedAt(prev.zones, next.zones, (v) => JSON.stringify(v), zoneShape);
   const r = changedAt(prev.rally, next.rally, (v) => JSON.stringify(v));
   if (m === null || z === null || r === null) return null;
   if (m) parts.push(`m${m}`);
   if (z) parts.push(`z${z}`);
   if (r) parts.push(`r${r}`);
   if (prev.ret !== next.ret) parts.push("ret");
+  if (prev.survey !== next.survey) {
+    const sv = surveyChange(prev.survey, next.survey);
+    if (sv === null) return null;
+    parts.push(`s${sv}`);
+  }
   for (const [k, a, b] of [
-    ["s", prev.survey, next.survey],
     ["l", prev.landing, next.landing],
     ["d", prev.delivery, next.delivery],
   ] as const) {
@@ -174,6 +201,14 @@ export class History {
     this.last = now;
     this.lastKind = kind;
     return true;
+  }
+  /** Fold the state now into the last step (a follow-up of the same edit). */
+  amend(next: PlanSnap) {
+    if (sameSnap(next, this.cur)) return;
+    if (!this.past.length) this.past.push(this.cur);
+    this.future = [];
+    this.cur = next;
+    this.cut();
   }
   /** The next change starts a new step. */
   undoBarrier() {
@@ -243,6 +278,30 @@ export function asOneStep(fn: () => void) {
   hist.undoBarrier();
 }
 
+/** Run a follow-up of the last edit (a vehicle's defaults after picking it): undo takes both back together. */
+export function asPartOfLastStep(fn: () => void) {
+  flushPending();
+  const was = applying;
+  applying = true;
+  try {
+    fn();
+  } finally {
+    applying = was;
+  }
+  if (!hist || applying) return;
+  hist.amend(snapNow());
+  publish();
+}
+
+/** The survey vehicle an undo or redo put back, until the survey panel has seen it. */
+let replayedPlanFor: unknown = undefined;
+/** True (once) when this vehicle choice came from undo/redo: its defaults must not be applied over the restored settings. */
+export function takeReplayedPlanFor(planFor: string): boolean {
+  const hit = replayedPlanFor === planFor;
+  replayedPlanFor = undefined;
+  return hit;
+}
+
 /** Put a state back: everything that differs from now is marked as not on the vehicle. */
 function applySnap(p: PlanSnap) {
   const a = useApp.getState();
@@ -263,7 +322,9 @@ function applySnap(p: PlanSnap) {
     useSurvey.getState().set({ shape: p.survey as never, block: p.surveyBlock as never });
     useLanding.getState().set({ pattern: p.landing as never, block: p.landingBlock as never });
     useDelivery.getState().set({ delivery: p.delivery as never, block: p.deliveryBlock as never });
-    if (!samePrefs(prefsOf(useSurveyPrefs.getState()), p.surveyPrefs)) useSurveyPrefs.getState().set(p.surveyPrefs as never);
+    const sp = useSurveyPrefs.getState();
+    if (sp.planFor !== p.surveyPrefs.planFor) replayedPlanFor = p.surveyPrefs.planFor;
+    if (!samePrefs(prefsOf(sp), p.surveyPrefs)) sp.set(p.surveyPrefs as never);
     if (!samePrefs(prefsOf(useLandingPrefs.getState()), p.landingPrefs)) useLandingPrefs.getState().set(p.landingPrefs as never);
     if (!samePrefs(prefsOf(useDeliveryPrefs.getState()), p.deliveryPrefs)) useDeliveryPrefs.getState().set(p.deliveryPrefs as never);
   } finally {
@@ -315,8 +376,9 @@ export function planToKeep(now: number): SavedPlan | null {
   const a = useApp.getState();
   const g = useGeo.getState();
   const missionDirty = a.missionDirty && a.mission.length > 1;
-  const fenceDirty = g.fenceDirty && (g.zones.length > 0 || g.ret !== null);
-  const rallyDirty = g.rallyDirty && g.rally.length > 0;
+  // An emptied fence or rally layer is an edit too: writing it clears the vehicle's.
+  const fenceDirty = g.fenceDirty;
+  const rallyDirty = g.rallyDirty;
   if (!missionDirty && !fenceDirty && !rallyDirty) return null;
   return {
     v: 1,
@@ -345,8 +407,8 @@ export function parseSaved(raw: string | null): SavedPlan | null {
       ret: p.ret && typeof p.ret === "object" ? p.ret : null,
       rally: p.rally,
       missionDirty: !!p.missionDirty && p.mission.length > 1,
-      fenceDirty: !!p.fenceDirty && (p.zones.length > 0 || !!p.ret),
-      rallyDirty: !!p.rallyDirty && p.rally.length > 0,
+      fenceDirty: !!p.fenceDirty,
+      rallyDirty: !!p.rallyDirty,
     };
     return out.missionDirty || out.fenceDirty || out.rallyDirty ? out : null;
   } catch {
@@ -468,6 +530,7 @@ export function resetPlanHistoryForTests() {
   globalThis.removeEventListener?.("beforeunload", flushAutosave);
   hist = null;
   pending = false;
+  replayedPlanFor = undefined;
   ownEdits = false;
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = null;
