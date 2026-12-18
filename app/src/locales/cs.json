@@ -857,7 +857,8 @@
     "plan": "Plán",
     "setup": "Nastavení",
     "params": "Parametry",
-    "tools": "Nástroje"
+    "tools": "Nástroje",
+    "plugins": "Pluginy"
   },
   "palette": {
     "title": "Paleta příkazů",

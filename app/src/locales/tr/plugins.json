@@ -1,0 +1,166 @@
+{
+  "title": "Eklentiler",
+  "search": "Eklenti ara",
+  "byUavmatrix": "UAVmatrix tarafından",
+  "community": "Topluluk",
+  "categories": "Kategoriler",
+  "cat": {
+    "maps": "Haritalar",
+    "planning": "Planlama",
+    "hardware": "Donanım",
+    "marine": "Deniz",
+    "weather": "Hava durumu",
+    "video": "Video",
+    "tools": "Araçlar",
+    "themes": "Temalar",
+    "ai": "YZ",
+    "other": "Diğer"
+  },
+  "chip": {
+    "all": "Tümü",
+    "packs": "Paketler",
+    "reviewed": "İncelenmiş",
+    "updates": "Güncellemeler",
+    "fits": "Bu dronla çalışır"
+  },
+  "official": "resmi",
+  "reviewed": "incelendi",
+  "unverified": "Doğrulanmamış",
+  "unverifiedText": "Eklenti kaydından değil, bu bilgisayardaki bir klasörden yüklendi. Gerçek dronlarda doğrulanmamış eklentilere App › Eklentiler bölümünden izin vermediğiniz sürece yalnızca simülatörler, demo veya tekrar oynatma ile çalışır.",
+  "builtIn": "yerleşik",
+  "broken": "okunamıyor",
+  "flies": "Dronu uçurur",
+  "fliesNote": "Uçuş komutları gönderebilir. Her komut {{appName}} komut kapısı ve denetleyicisinden geçer; her drone için neyi yapabileceğine siz karar verirsiniz.",
+  "blocked": "Engellendi",
+  "blockedText": "Kayıt bu eklentiyi engelledi. Kapalıdır ve yeniden açılamaz.",
+  "on": "Açık",
+  "offShort": "Kapalı",
+  "updateTo": "{{v}} sürümüne güncelle",
+  "update": "Güncelle",
+  "updateArmed": "Güncellemeler, tüm dronlar silahsızlandırılana kadar bekler.",
+  "install": {
+    "title": "{{name}} kurulsun mu?",
+    "updateTitle": "{{name}} güncellensin mi?",
+    "button": "Kur",
+    "able": "Şunları yapabilir",
+    "nothing": "Kendi içeriğini göstermekten başka bir şey yapamaz.",
+    "cant": "Uçuş komutu gönderemez veya parametre yazamaz.",
+    "communityTitle": "Topluluk eklentisi.",
+    "communityText": "UAVmatrix tarafından değil, başka bir kullanıcı tarafından yapıldı. UAVmatrix bunu tam olarak test etmedi ve dronunuzla güvenli çalışacağını garanti edemez. Önce simülatörde deneyin.",
+    "riskTick": "Riskleri anlıyorum ve bu eklentiyi kendi sorumluluğumda kullanıyorum.",
+    "fliesText": "Bu eklenti dronlarınızı uçurabilir. Komutları {{appName}} komut kapısı ve denetleyicisinden geçer; siz bir drone izin verene kadar hiçbir şey uçmaz. İstediğiniz zaman durdurabilirsiniz.",
+    "flyTick": "Bu eklentinin izin verdiğim dronlara uçuş komutları gönderebileceğini anlıyorum.",
+    "offAnytime": "İstediğiniz zaman App › Eklentiler bölümünden kapatabilirsiniz."
+  },
+  "installing": "Kuruluyor…",
+  "turnOn": "Aç",
+  "turnOff": "Kapat",
+  "turnedOn": "{{name}} açık.",
+  "turnedOff": "{{name}} kapalı.",
+  "remove": "Kaldır",
+  "rollback": "{{v}} sürümüne geri dön",
+  "source": "Kaynak",
+  "permissions": "İzinler",
+  "permissionsDetails": "Ayrıntılar ve izinler",
+  "newPerm": "yeni",
+  "adds": "Gadget ekler",
+  "perm": {
+    "telemetry_read": {
+      "title": "Telemetriyi oku",
+      "what": "dronlarınızın konumu, yüksekliği, hızı, pili ve modu"
+    },
+    "gadget": {
+      "title": "Gadget ekle",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Mesaj göster",
+      "what": "adıyla kısa açılır pencereler"
+    },
+    "storage": {
+      "title": "Kendi ayarlarını sakla",
+      "what": "bu bilgisayarda küçük bir depolama alanı"
+    },
+    "net": {
+      "title": "İnternete eriş",
+      "what": "yalnızca {{list}}"
+    },
+    "local_server": {
+      "title": "Bu bilgisayarda dinle",
+      "what": "yalnızca bu bilgisayardaki programlar için (127.0.0.1), gizli bir belirteçle"
+    },
+    "flight_command": {
+      "title": "Dronu uçur",
+      "what": "modlar, kalkış, git, görevler, geri dönüş ve iniş komut kapısı üzerinden, yalnızca izin verdiğiniz dronlarda"
+    }
+  },
+  "info": {
+    "version": "Sürüm",
+    "needs": "{{req}} gerektirir",
+    "kind": "Tür",
+    "licence": "Lisans",
+    "worksWith": "Çalıştığı",
+    "any": "Herhangi bir drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Sanal alanda gadget'lar ve sayfalar",
+    "pack": "Yalnızca veri, hiçbir şey çalışmaz",
+    "native": "{{appName}} içinde yerleşik"
+  },
+  "veh": {
+    "copter": "Çok rotorlu",
+    "plane": "Uçak",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Tekne",
+    "sub": "Denizaltı",
+    "tracker": "Anten takipçisi",
+    "other": "Diğer"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "{{time}} tarihli liste",
+  "listError": "Eklenti listesi yüklenemedi: {{error}}",
+  "refresh": "Kaydı yeniden kontrol et",
+  "noCommunity": "Henüz topluluk eklentisi yok. Herkes eklenti kaydına bir pull request ile ekleyebilir.",
+  "nothingFound": "Eşleşen eklenti yok.",
+  "pickOne": "Ne yaptığını görmek için bir eklenti seçin.",
+  "devHint": "Eklenti mi geliştiriyorsunuz? Bir simülatörle denemek için klasöründen yükleyin.",
+  "loadFolder": "Klasörden yükle…",
+  "safeStart": "Güvenli başlangıç: {{appName}} --no-plugins ile başlatıldı, bu yüzden tüm eklentiler kapalı.",
+  "allOff": "Tüm eklentiler kapalı",
+  "allOffHelp": "Agent MCP dahil tüm eklentileri birden durdurur. Gadget'ları yerlerini korur.",
+  "allOffBanner": "Tüm eklentiler kapalı (App › Eklentiler).",
+  "allowUnverified": "Gerçek dronlarda doğrulanmamış eklentiler",
+  "allowUnverifiedHelp": "Kapalı: klasörden yüklenen eklentiler yalnızca simülatörler, demo veya tekrar oynatma ile çalışır.",
+  "noneInstalled": "Yüklü eklenti yok.",
+  "openPage": "Eklentiler'i aç",
+  "menu": "Eklenti menüsü",
+  "failed": "Eklenti: {{error}}",
+  "gadget": {
+    "aria": "Eklenti gadget'ı",
+    "from": "{{name}} eklentisinden",
+    "addHint": "{{name}} eklentisinden",
+    "menu": "Eklenti gadget'ı",
+    "reload": "Yeniden yükle",
+    "remove": "Gadget'ı kaldır",
+    "missing": "Bu eklenti yüklü değil.",
+    "off": "Eklenti kapalı",
+    "safe": "Güvenli başlatma: eklentiler kapalı",
+    "unverified": "Doğrulanmamış eklenti: yalnızca simülatörler, demo veya tekrar oynatma ile.",
+    "blocked": "Bu eklenti kayıt tarafından engellendi."
+  },
+  "mcp": {
+    "needPlugin": "Ajan denetimi Agent MCP eklentisinden gelir. Bu bilgisayardaki YZ ajanlarının simülatörleri komut kapısı üzerinden uçurabilmesi için onu Eklentiler'den kurun.",
+    "getPlugin": "Agent MCP eklentisini al",
+    "fromPlugin": "Agent MCP eklentisinden (App › Eklentiler)."
+  },
+  "installedN": "Yüklü · {{n}}",
+  "updatesN": "Güncellemeler · {{n}}"
+}

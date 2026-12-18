@@ -1,0 +1,166 @@
+{
+  "title": "Plugin",
+  "search": "Cari plugin",
+  "byUavmatrix": "Oleh UAVmatrix",
+  "community": "Komunitas",
+  "categories": "Kategori",
+  "cat": {
+    "maps": "Peta",
+    "planning": "Perencanaan",
+    "hardware": "Perangkat keras",
+    "marine": "Kelautan",
+    "weather": "Cuaca",
+    "video": "Video",
+    "tools": "Alat",
+    "themes": "Tema",
+    "ai": "AI",
+    "other": "Lainnya"
+  },
+  "chip": {
+    "all": "Semua",
+    "packs": "Paket",
+    "reviewed": "Ditinjau",
+    "updates": "Pembaruan",
+    "fits": "Cocok dengan drone ini"
+  },
+  "official": "resmi",
+  "reviewed": "ditinjau",
+  "unverified": "Belum diverifikasi",
+  "unverifiedText": "Dimuat dari folder di komputer ini, bukan dari registri plugin. Plugin hanya berjalan dengan simulator, demo, atau pemutaran ulang, kecuali Anda mengizinkan plugin yang belum diverifikasi di drone sungguhan di Aplikasi › Plugin.",
+  "builtIn": "bawaan",
+  "broken": "tidak dapat dibaca",
+  "flies": "Menerbangkan drone",
+  "fliesNote": "Plugin ini dapat mengirim perintah terbang. Setiap perintah melewati gerbang perintah dan supervisor {{appName}}, dan Anda memilih untuk tiap drone apa saja yang boleh dilakukannya.",
+  "blocked": "Diblokir",
+  "blockedText": "Registri telah memblokir plugin ini. Plugin dimatikan dan tidak dapat dinyalakan lagi.",
+  "on": "Aktif",
+  "offShort": "Nonaktif",
+  "updateTo": "Perbarui ke {{v}}",
+  "update": "Perbarui",
+  "updateArmed": "Pembaruan menunggu sampai semua drone di-disarm.",
+  "install": {
+    "title": "Pasang {{name}}?",
+    "updateTitle": "Perbarui {{name}}?",
+    "button": "Pasang",
+    "able": "Plugin ini akan dapat",
+    "nothing": "Tidak ada selain menampilkan kontennya sendiri.",
+    "cant": "Plugin ini tidak dapat mengirim perintah terbang atau menulis parameter.",
+    "communityTitle": "Plugin komunitas.",
+    "communityText": "Plugin ini dibuat oleh pengguna lain, bukan oleh UAVmatrix. UAVmatrix belum mengujinya sepenuhnya dan tidak dapat menjamin plugin ini bekerja dengan aman bersama drone Anda. Coba dulu di simulator.",
+    "riskTick": "Saya memahami risikonya dan menggunakan plugin ini atas tanggung jawab saya sendiri.",
+    "fliesText": "Plugin ini dapat menerbangkan drone Anda. Perintahnya melewati gerbang perintah dan supervisor {{appName}}, dan tidak ada yang terbang sampai Anda mengizinkannya untuk sebuah drone. Anda dapat menghentikannya kapan saja.",
+    "flyTick": "Saya memahami bahwa plugin ini dapat mengirim perintah terbang ke drone yang saya izinkan.",
+    "offAnytime": "Anda dapat menonaktifkannya kapan saja di Aplikasi › Plugin."
+  },
+  "installing": "Memasang…",
+  "turnOn": "Aktifkan",
+  "turnOff": "Nonaktifkan",
+  "turnedOn": "{{name}} aktif.",
+  "turnedOff": "{{name}} nonaktif.",
+  "remove": "Hapus",
+  "rollback": "Kembali ke {{v}}",
+  "source": "Sumber",
+  "permissions": "Izin",
+  "permissionsDetails": "Detail dan izin",
+  "newPerm": "baru",
+  "adds": "Menambahkan gadget",
+  "perm": {
+    "telemetry_read": {
+      "title": "Baca telemetri",
+      "what": "posisi, ketinggian, kecepatan, baterai, dan mode drone Anda"
+    },
+    "gadget": {
+      "title": "Tambah gadget",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Tampilkan pesan",
+      "what": "pop-up singkat dengan namanya"
+    },
+    "storage": {
+      "title": "Simpan pengaturannya sendiri",
+      "what": "penyimpanan kecil di komputer ini"
+    },
+    "net": {
+      "title": "Akses internet",
+      "what": "hanya {{list}}"
+    },
+    "local_server": {
+      "title": "Mendengarkan di komputer ini",
+      "what": "hanya untuk program di komputer ini (127.0.0.1), dengan token rahasia"
+    },
+    "flight_command": {
+      "title": "Terbangkan drone",
+      "what": "mode, lepas landas, terbang ke, misi, kembali, dan mendarat, lewat gerbang perintah, hanya pada drone yang Anda izinkan"
+    }
+  },
+  "info": {
+    "version": "Versi",
+    "needs": "membutuhkan {{req}}",
+    "kind": "Jenis",
+    "licence": "Lisensi",
+    "worksWith": "Bekerja dengan",
+    "any": "Drone apa saja",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadget dan halaman dalam sandbox",
+    "pack": "Hanya data, tidak ada yang berjalan",
+    "native": "Bawaan {{appName}}"
+  },
+  "veh": {
+    "copter": "Multikopter",
+    "plane": "Pesawat",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Kapal",
+    "sub": "Kapal selam",
+    "tracker": "Pelacak antena",
+    "other": "Lainnya"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Daftar dari {{time}}",
+  "listError": "Daftar plugin tidak dimuat: {{error}}",
+  "refresh": "Periksa registri lagi",
+  "noCommunity": "Belum ada plugin komunitas. Siapa pun dapat menambahkan satu lewat pull request ke registri plugin.",
+  "nothingFound": "Tidak ada plugin yang cocok.",
+  "pickOne": "Pilih plugin untuk melihat apa yang dilakukannya.",
+  "devHint": "Sedang membuat plugin? Muat dari foldernya untuk mencobanya dengan simulator.",
+  "loadFolder": "Muat dari folder…",
+  "safeStart": "Mulai aman: {{appName}} dijalankan dengan --no-plugins, jadi semua plugin nonaktif.",
+  "allOff": "Semua plugin nonaktif",
+  "allOffHelp": "Menghentikan semua plugin sekaligus, termasuk Agent MCP. Gadget mereka tetap di tempatnya.",
+  "allOffBanner": "Semua plugin nonaktif (Aplikasi › Plugin).",
+  "allowUnverified": "Plugin yang belum diverifikasi pada drone sungguhan",
+  "allowUnverifiedHelp": "Nonaktif: plugin yang dimuat dari folder hanya berjalan dengan simulator, demo, atau pemutaran ulang.",
+  "noneInstalled": "Belum ada plugin terpasang.",
+  "openPage": "Buka Plugin",
+  "menu": "Menu plugin",
+  "failed": "Plugin: {{error}}",
+  "gadget": {
+    "aria": "Gadget plugin",
+    "from": "Dari plugin {{name}}",
+    "addHint": "Dari plugin {{name}}",
+    "menu": "Gadget plugin",
+    "reload": "Muat ulang",
+    "remove": "Hapus gadget",
+    "missing": "Plugin ini belum terpasang.",
+    "off": "Plugin nonaktif",
+    "safe": "Mulai aman: plugin nonaktif",
+    "unverified": "Plugin yang belum diverifikasi: hanya dengan simulator, demo, atau pemutaran ulang.",
+    "blocked": "Plugin ini diblokir oleh registri."
+  },
+  "mcp": {
+    "needPlugin": "Kontrol agen berasal dari plugin Agent MCP. Pasang dari Plugin agar agen AI di komputer ini dapat menerbangkan simulator lewat gerbang perintah.",
+    "getPlugin": "Dapatkan plugin Agent MCP",
+    "fromPlugin": "Dari plugin Agent MCP (Aplikasi › Plugin)."
+  },
+  "installedN": "Terpasang · {{n}}",
+  "updatesN": "Pembaruan · {{n}}"
+}

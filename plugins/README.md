@@ -1,0 +1,15 @@
+# MavCraft's own plugins
+
+Plugins made by UAVmatrix live here, one folder each, and are listed in the
+"By UAVmatrix" section of the Plugins page. They are built and tested in this
+repository's CI against the current host API.
+
+| Folder | Plugin | Kind |
+| --- | --- | --- |
+| `mcp/` | Agent MCP: a local Model Context Protocol server that lets AI agents read the fleet and fly simulators through the command gate (`crates/mavcraft-agent`). | native |
+
+A native plugin is compiled into MavCraft and turned on and off from the
+Plugins page like any other; its `plugin.toml` is what the Plugins page and
+the install dialog show. Everything else (community plugins, the example in
+the registry) is a UI plugin or a pack: see `docs/plugins.md` and the
+registry at https://github.com/uavmatrix/mavcraft-plugins.

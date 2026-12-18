@@ -1,0 +1,166 @@
+{
+  "title": "Erweiterungen",
+  "search": "Erweiterungen suchen",
+  "byUavmatrix": "Von UAVmatrix",
+  "community": "Community",
+  "categories": "Kategorien",
+  "cat": {
+    "maps": "Karten",
+    "planning": "Planung",
+    "hardware": "Hardware",
+    "marine": "Marine",
+    "weather": "Wetter",
+    "video": "Video",
+    "tools": "Werkzeuge",
+    "themes": "Designs",
+    "ai": "KI",
+    "other": "Sonstiges"
+  },
+  "chip": {
+    "all": "Alle",
+    "packs": "Pakete",
+    "reviewed": "Geprüft",
+    "updates": "Updates",
+    "fits": "Passt zu dieser Drohne"
+  },
+  "official": "offiziell",
+  "reviewed": "geprüft",
+  "unverified": "Ungeprüft",
+  "unverifiedText": "Aus einem Ordner auf diesem Computer geladen, nicht aus dem Erweiterungsregister. Sie läuft nur mit Simulatoren, der Demo oder einer Wiedergabe, es sei denn, du erlaubst ungeprüfte Erweiterungen auf echten Drohnen unter App › Erweiterungen.",
+  "builtIn": "integriert",
+  "broken": "nicht lesbar",
+  "flies": "Steuert die Drohne",
+  "fliesNote": "Sie kann Flugbefehle senden. Jeder davon läuft über das Befehlsgate und den Supervisor von {{appName}}, und du legst pro Drohne fest, was sie darf.",
+  "blocked": "Gesperrt",
+  "blockedText": "Das Register hat diese Erweiterung gesperrt. Sie ist aus und kann nicht wieder eingeschaltet werden.",
+  "on": "Ein",
+  "offShort": "Aus",
+  "updateTo": "Auf {{v}} aktualisieren",
+  "update": "Aktualisieren",
+  "updateArmed": "Updates warten, bis alle Drohnen entwaffnet sind.",
+  "install": {
+    "title": "{{name}} installieren?",
+    "updateTitle": "{{name}} aktualisieren?",
+    "button": "Installieren",
+    "able": "Sie kann",
+    "nothing": "Nichts außer der Anzeige des eigenen Inhalts.",
+    "cant": "Sie kann keine Flugbefehle senden und keine Parameter schreiben.",
+    "communityTitle": "Community-Erweiterung.",
+    "communityText": "Sie wurde von einem anderen Nutzer erstellt, nicht von UAVmatrix. UAVmatrix hat sie nicht vollständig geprüft und kann nicht garantieren, dass sie mit deiner Drohne sicher funktioniert. Teste sie zuerst im Simulator.",
+    "riskTick": "Ich verstehe die Risiken und nutze diese Erweiterung auf eigene Verantwortung.",
+    "fliesText": "Diese Erweiterung kann deine Drohnen fliegen. Ihre Befehle laufen über das Befehlsgate und den Supervisor von {{appName}}, und nichts fliegt, bis du es für eine Drohne erlaubst. Du kannst sie jederzeit stoppen.",
+    "flyTick": "Ich verstehe, dass diese Erweiterung Flugbefehle an die Drohnen senden kann, die ich ihr erlaube.",
+    "offAnytime": "Du kannst sie jederzeit unter App › Erweiterungen ausschalten."
+  },
+  "installing": "Wird installiert…",
+  "turnOn": "Einschalten",
+  "turnOff": "Ausschalten",
+  "turnedOn": "{{name}} ist eingeschaltet.",
+  "turnedOff": "{{name}} ist ausgeschaltet.",
+  "remove": "Entfernen",
+  "rollback": "Zurück auf {{v}}",
+  "source": "Quelle",
+  "permissions": "Berechtigungen",
+  "permissionsDetails": "Details und Berechtigungen",
+  "newPerm": "neu",
+  "adds": "Fügt Gadgets hinzu",
+  "perm": {
+    "telemetry_read": {
+      "title": "Telemetrie lesen",
+      "what": "Position, Höhe, Geschwindigkeit, Akku und Modus deiner Drohnen"
+    },
+    "gadget": {
+      "title": "Gadgets hinzufügen",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Nachrichten anzeigen",
+      "what": "kurze Pop-ups mit seinem Namen"
+    },
+    "storage": {
+      "title": "Eigene Einstellungen speichern",
+      "what": "ein kleiner Speicher auf diesem Computer"
+    },
+    "net": {
+      "title": "Auf das Internet zugreifen",
+      "what": "nur {{list}}"
+    },
+    "local_server": {
+      "title": "Auf diesem Computer lauschen",
+      "what": "nur für Programme auf diesem Computer (127.0.0.1), mit einem geheimen Token"
+    },
+    "flight_command": {
+      "title": "Drohne fliegen",
+      "what": "Modi, Start, Fliegen zu, Missionen, Rückkehr und Landung über das Befehlsgate, nur auf erlaubten Drohnen"
+    }
+  },
+  "info": {
+    "version": "Version",
+    "needs": "benötigt {{req}}",
+    "kind": "Art",
+    "licence": "Lizenz",
+    "worksWith": "Funktioniert mit",
+    "any": "Jede Drohne",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgets und Seiten in einer Sandbox",
+    "pack": "Nur Daten, nichts wird ausgeführt",
+    "native": "In {{appName}} integriert"
+  },
+  "veh": {
+    "copter": "Multikopter",
+    "plane": "Flugzeug",
+    "vtol": "VTOL",
+    "heli": "Hubschrauber",
+    "rover": "Rover",
+    "boat": "Boot",
+    "sub": "U-Boot",
+    "tracker": "Antennennachführung",
+    "other": "Sonstige"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Liste von {{time}}",
+  "listError": "Erweiterungsliste nicht geladen: {{error}}",
+  "refresh": "Register erneut prüfen",
+  "noCommunity": "Noch keine Community-Erweiterungen. Jeder kann eine per Pull Request an das Erweiterungsregister hinzufügen.",
+  "nothingFound": "Keine Erweiterung passt.",
+  "pickOne": "Wähle eine Erweiterung, um zu sehen, was sie tut.",
+  "devHint": "Entwickelst du eine Erweiterung? Lade sie aus ihrem Ordner, um sie mit einem Simulator zu testen.",
+  "loadFolder": "Aus Ordner laden…",
+  "safeStart": "Sicherer Start: {{appName}} wurde mit --no-plugins gestartet, daher sind alle Erweiterungen aus.",
+  "allOff": "Alle Erweiterungen aus",
+  "allOffHelp": "Stoppt alle Erweiterungen auf einmal, einschließlich Agent MCP. Ihre Gadgets behalten ihren Platz.",
+  "allOffBanner": "Alle Erweiterungen sind aus (App › Erweiterungen).",
+  "allowUnverified": "Ungeprüfte Erweiterungen auf echten Drohnen",
+  "allowUnverifiedHelp": "Aus: aus einem Ordner geladene Erweiterungen laufen nur mit Simulatoren, der Demo oder einer Wiedergabe.",
+  "noneInstalled": "Keine Erweiterungen installiert.",
+  "openPage": "Erweiterungen öffnen",
+  "menu": "Erweiterungsmenü",
+  "failed": "Erweiterung: {{error}}",
+  "gadget": {
+    "aria": "Erweiterungs-Gadget",
+    "from": "Von der Erweiterung {{name}}",
+    "addHint": "Von der Erweiterung {{name}}",
+    "menu": "Erweiterungs-Gadget",
+    "reload": "Neu laden",
+    "remove": "Gadget entfernen",
+    "missing": "Diese Erweiterung ist nicht installiert.",
+    "off": "Erweiterung aus",
+    "safe": "Sicherer Start: Erweiterungen sind aus",
+    "unverified": "Ungeprüfte Erweiterung: nur mit Simulatoren, der Demo oder einer Wiedergabe.",
+    "blocked": "Diese Erweiterung wurde vom Register gesperrt."
+  },
+  "mcp": {
+    "needPlugin": "Die Agentensteuerung kommt von der Erweiterung Agent MCP. Installiere sie unter Erweiterungen, damit KI-Agenten auf diesem Computer Simulatoren über das Befehlsgate fliegen können.",
+    "getPlugin": "Erweiterung Agent MCP holen",
+    "fromPlugin": "Von der Erweiterung Agent MCP (App › Erweiterungen)."
+  },
+  "installedN": "Installiert · {{n}}",
+  "updatesN": "Updates · {{n}}"
+}

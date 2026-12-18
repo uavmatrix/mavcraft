@@ -833,7 +833,8 @@
     "plan": "Planera",
     "setup": "Inställning",
     "params": "Parametrar",
-    "tools": "Verktyg"
+    "tools": "Verktyg",
+    "plugins": "Tillägg"
   },
   "palette": {
     "title": "Kommandopalett",

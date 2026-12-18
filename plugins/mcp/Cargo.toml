@@ -9,11 +9,11 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-mavcraft-agent = { path = "../mavcraft-agent" }
+mavcraft-agent = { path = "../../crates/mavcraft-agent" }
 serde.workspace = true
 serde_json.workspace = true
 log.workspace = true
 getrandom = "0.4.4"
 
 [dev-dependencies]
-mavcraft-core = { path = "../mavcraft-core" }
+mavcraft-core = { path = "../../crates/mavcraft-core" }

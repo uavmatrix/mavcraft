@@ -834,7 +834,8 @@
     "plan": "Plannen",
     "setup": "Setup",
     "params": "Parameters",
-    "tools": "Gereedschap"
+    "tools": "Gereedschap",
+    "plugins": "Plug-ins"
   },
   "palette": {
     "title": "Opdrachtenpalet",

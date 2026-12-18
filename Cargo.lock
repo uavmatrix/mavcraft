@@ -3423,6 +3423,7 @@ dependencies = [
  "mavcraft-firmware",
  "mavcraft-joystick",
  "mavcraft-mcp",
+ "mavcraft-plugins",
  "mavcraft-share",
  "mavcraft-sim",
  "mavcraft-tiles",
@@ -3525,6 +3526,22 @@ dependencies = [
  "mavcraft-core",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mavcraft-plugins"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "ed25519-dalek",
+ "log",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "toml",
+ "zip",
 ]
 
 [[package]]

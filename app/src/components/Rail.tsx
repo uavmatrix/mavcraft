@@ -2,7 +2,7 @@ import { LABEL_W, railLabelPx } from "../lib/railLabel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Activity, AppWindow, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Route, SlidersHorizontal, SquareArrowOutUpRight, Wrench } from "lucide-react";
+import { Activity, AppWindow, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Plug, Route, SlidersHorizontal, SquareArrowOutUpRight, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
@@ -34,6 +34,7 @@ const ITEMS: { id: View; icon: typeof Plane; key: string }[] = [
   { id: "setup", icon: Wrench, key: "nav.setup" },
   { id: "params", icon: SlidersHorizontal, key: "nav.params" },
   { id: "tools", icon: Hammer, key: "nav.tools" },
+  { id: "plugins", icon: Plug, key: "nav.plugins" },
 ];
 
 export function Rail() {

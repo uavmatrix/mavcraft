@@ -45,6 +45,7 @@ import { FileTypesSection } from "./FileTypesSection";
 import { UpdatesSection } from "./UpdatesSection";
 import { AiLink } from "./settings/AiSection";
 import { AgentSection } from "./settings/AgentSection";
+import { PluginsSection } from "./settings/PluginsSection";
 import { AssistantDrawer } from "./AssistantDrawer";
 import { AlertsDrawer } from "./settings/AlertsDrawer";
 import { UnitsSection } from "./settings/UnitsSection";
@@ -943,6 +944,7 @@ function AppDrawer() {
       </Row>
       <UnitsSection />
       <AiLink />
+      <PluginsSection />
       <AgentSection />
       <UpdatesSection />
       <FileTypesSection />

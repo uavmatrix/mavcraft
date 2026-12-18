@@ -20,6 +20,9 @@ import { ParamsView } from "./views/ParamsView";
 import { PlanView } from "./views/PlanView";
 import { SetupView } from "./views/SetupView";
 import { ToolsView } from "./views/ToolsView";
+import { PluginsView } from "./views/PluginsView";
+import { PluginInstallDialog } from "./components/PluginInstall";
+import { startPlugins } from "./lib/plugins";
 import { startToolsBridge } from "./lib/tools";
 import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
@@ -60,6 +63,7 @@ export function App() {
       startStreamRates();
       startHighLatency();
       startAgentControl();
+      startPlugins();
     }
     startPreflight();
   }, []);
@@ -97,7 +101,7 @@ export function App() {
 
   // The Plan view portals its mission dock here, in front of the right tab rail.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  const underRail = view === "setup" || view === "params" || view === "tools";
+  const underRail = view === "setup" || view === "params" || view === "tools" || view === "plugins";
 
   return (
     <AppRoot.Provider value={root}>
@@ -118,6 +122,7 @@ export function App() {
           {view === "setup" && <SetupView />}
           {view === "params" && <ParamsView />}
           {view === "tools" && <ToolsView />}
+          {view === "plugins" && <PluginsView />}
         </main>
         {/* Off Fly, a share sending video keeps its streams running off screen. */}
         {view !== "fly" && <ShareVideoKeeper />}
@@ -129,6 +134,7 @@ export function App() {
         <SharedOverlays />
         <UpdateNotice />
         <BetaNotice />
+        <PluginInstallDialog />
       </div>
     </AppRoot.Provider>
   );

@@ -1,0 +1,329 @@
+// Plugins: what is installed, what the registry lists, and the actions the
+// Plugins page and App › Plugins use (src-tauri/plugins.rs, crate
+// mavcraft-plugins). UI plugins run in sandboxed frames and reach MavCraft
+// only through the broker in pluginHost.ts.
+import { create } from "zustand";
+import i18n from "../i18n";
+import { invoke } from "./vehicleInvoke";
+import { inTauri } from "./core";
+import { useApp } from "./store";
+import { useFleet } from "./fleet";
+
+export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "local.server" | "flight.command";
+export type Risk = "low" | "medium" | "high";
+export type PluginKind = "pack" | "ui" | "native";
+export type Section = "official" | "community";
+export type Source = "builtin" | "registry" | "sideload";
+
+export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "local.server", "flight.command"];
+export const RISK: Record<Permission, Risk> = {
+  "telemetry.read": "low",
+  gadget: "low",
+  notify: "low",
+  storage: "low",
+  net: "medium",
+  "local.server": "medium",
+  "flight.command": "high",
+};
+
+export const CATEGORIES = ["maps", "planning", "hardware", "marine", "weather", "video", "tools", "themes", "ai", "other"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export interface GadgetDef {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+}
+
+export interface Manifest {
+  id: string;
+  name: string;
+  version: string;
+  api: number;
+  mavcraft?: string | null;
+  kind: PluginKind;
+  author: string;
+  license: string;
+  description: string;
+  category: Category;
+  source?: string | null;
+  icon?: string | null;
+  entry?: string | null;
+  permissions: Permission[];
+  net: { domains: string[] };
+  gadgets: GadgetDef[];
+  vehicles: string[];
+  firmware: string[];
+  i18n: Record<string, { name?: string | null; description?: string | null; gadgets?: Record<string, string> }>;
+}
+
+export interface Entry {
+  section: Section;
+  reviewed: boolean;
+  manifest: Manifest;
+  package?: { url: string; sha256: string; size: number } | null;
+  commit?: string | null;
+  published?: string | null;
+}
+
+export interface InstalledPlugin {
+  id: string;
+  version: string;
+  source: Source;
+  enabled: boolean;
+  acked: string[];
+  dir?: string | null;
+  previous?: string | null;
+  installedAt: number;
+  manifest: Manifest | null;
+  problem: string | null;
+  runs: boolean;
+}
+
+export interface PluginsState {
+  safe: boolean;
+  allOff: boolean;
+  allowUnverified: boolean;
+  api: number;
+  version: string;
+  installed: InstalledPlugin[];
+  builtins: Manifest[];
+}
+
+export interface IndexView {
+  entries: Entry[];
+  blocked: string[];
+  fetched: number;
+  error: string | null;
+}
+
+interface PluginStore {
+  state: PluginsState | null;
+  index: IndexView | null;
+  loadingIndex: boolean;
+  /** id -> what is happening to it ("install", "remove"...). */
+  busy: Record<string, string>;
+  /** The plugin the Plugins page should show (from App › Plugins). */
+  pick: string | null;
+  set: (p: Partial<PluginStore>) => void;
+}
+
+export const usePlugins = create<PluginStore>((set) => ({
+  state: null,
+  index: null,
+  loadingIndex: false,
+  busy: {},
+  pick: null,
+  set: (p) => set(p),
+}));
+
+/** The agent MCP plugin (plugins/mcp). */
+export const MCP_ID = "com.uavmatrix.agent-mcp";
+
+const err = (e: unknown) => (typeof e === "object" && e && "detail" in e ? String((e as { detail?: string }).detail ?? "") : String(e));
+
+export async function refreshPlugins() {
+  if (!inTauri) return;
+  try {
+    usePlugins.getState().set({ state: await invoke<PluginsState>("plugins_state") });
+  } catch (e) {
+    console.warn("plugins_state", e);
+  }
+}
+
+/** The registry's list. `force`: ask the registry now (the Plugins page opening). */
+export async function refreshIndex(force = false) {
+  if (!inTauri) return;
+  const s = usePlugins.getState();
+  if (s.loadingIndex) return;
+  s.set({ loadingIndex: true });
+  try {
+    const index = await invoke<IndexView>("plugins_index", { force });
+    usePlugins.getState().set({ index });
+    // The block list can turn a plugin off: show the new state.
+    await refreshPlugins();
+    applyBlockList();
+  } catch (e) {
+    usePlugins.getState().set({ index: { entries: [], blocked: [], fetched: 0, error: err(e) } });
+  } finally {
+    usePlugins.getState().set({ loadingIndex: false });
+  }
+}
+
+/** Any drone armed now: updates and removals of running plugins wait until none is. */
+export function anyArmed(): boolean {
+  return useFleet.getState().vehicles.some((v) => v.armed) || !!useApp.getState().t?.armed;
+}
+
+/** A plugin on the registry's block list is switched off (display plugins at the next disarm). */
+function applyBlockList() {
+  const s = usePlugins.getState();
+  if (!s.index || !s.state) return;
+  for (const p of s.state.installed) {
+    if (p.enabled && s.index.blocked.includes(p.id) && !anyArmed()) void setEnabled(p.id, false, true);
+  }
+}
+
+async function run(id: string, what: string, f: () => Promise<PluginsState | null>) {
+  const s = usePlugins.getState();
+  s.set({ busy: { ...s.busy, [id]: what } });
+  try {
+    const state = await f();
+    if (state) usePlugins.getState().set({ state });
+    return true;
+  } catch (e) {
+    useApp.getState().toast("error", i18n.t("plugins.failed", { error: err(e) }));
+    return false;
+  } finally {
+    const b = { ...usePlugins.getState().busy };
+    delete b[id];
+    usePlugins.getState().set({ busy: b });
+  }
+}
+
+export const install = (m: Manifest, acked: string[]) =>
+  run(m.id, "install", () => invoke<PluginsState>("plugins_install", { id: m.id, version: m.version, acked }));
+export const setEnabled = (id: string, on: boolean, quiet = false) =>
+  run(id, "toggle", () => invoke<PluginsState>("plugins_set_enabled", { id, on })).then((ok) => {
+    if (ok && !quiet) useApp.getState().toast("info", i18n.t(on ? "plugins.turnedOn" : "plugins.turnedOff", { name: pluginName(byId(id)) }));
+    return ok;
+  });
+export const setAllOff = (on: boolean) => run("*", "allOff", () => invoke<PluginsState>("plugins_all_off", { on }));
+export const setAllowUnverified = (on: boolean) => run("*", "unverified", () => invoke<PluginsState>("plugins_allow_unverified", { on }));
+export const remove = (id: string) => run(id, "remove", () => invoke<PluginsState>("plugins_remove", { id }));
+export const rollback = (id: string) => run(id, "rollback", () => invoke<PluginsState>("plugins_rollback", { id }));
+export const sideload = (path?: string) => run("*", "sideload", () => invoke<PluginsState | null>("plugins_sideload", { path: path ?? null }));
+
+export function installedOf(id: string): InstalledPlugin | undefined {
+  return usePlugins.getState().state?.installed.find((p) => p.id === id);
+}
+
+function byId(id: string): Manifest | null {
+  const s = usePlugins.getState();
+  return (
+    s.state?.installed.find((p) => p.id === id)?.manifest ??
+    s.index?.entries.find((e) => e.manifest.id === id)?.manifest ??
+    s.state?.builtins.find((b) => b.id === id) ??
+    null
+  );
+}
+
+/** The listing text in MavCraft's language, from the manifest's [i18n]. */
+export function pluginName(m: Manifest | null | undefined, lang = i18n.language): string {
+  if (!m) return "";
+  return m.i18n?.[lang]?.name ?? m.i18n?.[lang.split("-")[0]]?.name ?? m.name;
+}
+export function pluginDescription(m: Manifest, lang = i18n.language): string {
+  return m.i18n?.[lang]?.description ?? m.i18n?.[lang.split("-")[0]]?.description ?? m.description;
+}
+export function gadgetName(m: Manifest, g: GadgetDef, lang = i18n.language): string {
+  return m.i18n?.[lang]?.gadgets?.[g.id] ?? m.i18n?.[lang.split("-")[0]]?.gadgets?.[g.id] ?? g.name;
+}
+
+export const flies = (m: Manifest) => m.permissions.includes("flight.command");
+
+/** Permissions shown worst first. */
+export function sortedPerms(m: Manifest): Permission[] {
+  const order: Risk[] = ["high", "medium", "low"];
+  return [...m.permissions].sort((a, b) => order.indexOf(RISK[a]) - order.indexOf(RISK[b]));
+}
+
+/** One card on the Plugins page: the registry entry, a built-in or a sideloaded plugin. */
+export interface Listing {
+  manifest: Manifest;
+  section: Section;
+  reviewed: boolean;
+  installed: InstalledPlugin | null;
+  /** A newer registry version than the installed one. */
+  update: Manifest | null;
+  /** From a developer's folder: "Unverified". */
+  unverified: boolean;
+  blocked: boolean;
+  entry: Entry | null;
+}
+
+function newer(a: string, b: string): boolean {
+  const p = (v: string) => v.split(/[.+-]/).slice(0, 3).map((x) => parseInt(x, 10) || 0);
+  const [x, y] = [p(a), p(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
+
+/** Everything the Plugins page shows: built-ins, the registry and what is installed, one card each. */
+export function listings(state: PluginsState | null, index: IndexView | null): Listing[] {
+  const out = new Map<string, Listing>();
+  const blocked = new Set(index?.blocked ?? []);
+  for (const b of state?.builtins ?? []) {
+    out.set(b.id, { manifest: b, section: "official", reviewed: true, installed: null, update: null, unverified: false, blocked: blocked.has(b.id), entry: null });
+  }
+  for (const e of index?.entries ?? []) {
+    if (out.has(e.manifest.id)) continue;
+    out.set(e.manifest.id, { manifest: e.manifest, section: e.section, reviewed: e.reviewed, installed: null, update: null, unverified: false, blocked: blocked.has(e.manifest.id), entry: e });
+  }
+  for (const p of state?.installed ?? []) {
+    const l = out.get(p.id);
+    const m = p.manifest ?? l?.manifest;
+    if (!m) continue;
+    if (l) {
+      l.installed = p;
+      if (p.source === "registry" && l.entry && newer(l.entry.manifest.version, p.version)) l.update = l.entry.manifest;
+      if (p.manifest) l.manifest = p.source === "sideload" ? p.manifest : l.manifest;
+      if (p.source === "sideload") l.unverified = true;
+    } else {
+      out.set(p.id, { manifest: m, section: "community", reviewed: false, installed: p, update: null, unverified: p.source === "sideload", blocked: blocked.has(p.id), entry: null });
+    }
+  }
+  return [...out.values()];
+}
+
+/** The permissions an update adds that the pilot hasn't agreed to. */
+export function addedPerms(l: Listing): Permission[] {
+  if (!l.update || !l.installed) return [];
+  return l.update.permissions.filter((p) => !l.installed!.acked.includes(p));
+}
+
+/** The class names a vehicle's class maps to in plugin.toml `vehicles`. */
+export function worksWith(m: Manifest, v: { class: string | null; firmware: string | null } | null): boolean {
+  if (!v) return true;
+  const cls = v.class ?? "";
+  const vehicles: Record<string, string> = { multirotor: "copter", copter: "copter", fixed_wing: "plane", plane: "plane", vtol: "vtol", helicopter: "heli", heli: "heli", rover: "rover", ground: "rover", boat: "boat", surface: "boat", submarine: "sub", sub: "sub", antenna_tracker: "tracker", tracker: "tracker" };
+  const vc = vehicles[cls] ?? cls;
+  if (m.vehicles.length && !m.vehicles.includes(vc)) return false;
+  if (m.firmware.length && v.firmware && !m.firmware.includes(v.firmware)) return false;
+  return true;
+}
+
+/** Whether a sideloaded (unverified) plugin may run now: only with simulators, demo or no drone, unless the pilot allows it. */
+export function unverifiedMayRun(): boolean {
+  if (usePlugins.getState().state?.allowUnverified) return true;
+  if (useApp.getState().demo) return true;
+  return useFleet.getState().vehicles.every((v) => v.sim);
+}
+
+/** The plugin gadget kinds that can be added now: from installed, running UI plugins. */
+export function pluginGadgets(): { plugin: Manifest; gadget: GadgetDef; key: string }[] {
+  const st = usePlugins.getState().state;
+  if (!st) return [];
+  return st.installed
+    .filter((p) => p.runs && p.manifest?.kind === "ui")
+    .flatMap((p) => p.manifest!.gadgets.map((g) => ({ plugin: p.manifest!, gadget: g, key: `${p.id}/${g.id}` })));
+}
+
+let started = false;
+/** Load the installed list at start, and the registry's list then about every hour. */
+export function startPlugins() {
+  if (started || !inTauri) return;
+  started = true;
+  void refreshPlugins().then(() => refreshIndex(false));
+  setInterval(() => void refreshIndex(false), 3600_000);
+}
+
+// The Agent MCP plugin switched on: start its server if Agent control is on
+// (switching it off stops the server in Rust at once).
+let mcpRan = false;
+usePlugins.subscribe((s) => {
+  const runs = !!s.state?.installed.find((p) => p.id === MCP_ID)?.runs;
+  if (runs && !mcpRan) void import("./agentControl").then((m) => m.applyAgent().catch(() => {}));
+  mcpRan = runs;
+});

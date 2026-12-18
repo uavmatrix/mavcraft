@@ -834,7 +834,8 @@
     "plan": "Suunnittele",
     "setup": "Setup",
     "params": "Parametrit",
-    "tools": "Työkalut"
+    "tools": "Työkalut",
+    "plugins": "Liitännäiset"
   },
   "palette": {
     "title": "Komentovalikko",

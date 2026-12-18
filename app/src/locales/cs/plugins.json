@@ -1,0 +1,166 @@
+{
+  "title": "Pluginy",
+  "search": "Hledat pluginy",
+  "byUavmatrix": "Od UAVmatrix",
+  "community": "Komunita",
+  "categories": "Kategorie",
+  "cat": {
+    "maps": "Mapy",
+    "planning": "Plánování",
+    "hardware": "Hardware",
+    "marine": "Námořní",
+    "weather": "Počasí",
+    "video": "Video",
+    "tools": "Nástroje",
+    "themes": "Motivy",
+    "ai": "AI",
+    "other": "Ostatní"
+  },
+  "chip": {
+    "all": "Vše",
+    "packs": "Balíčky",
+    "reviewed": "Ověřené",
+    "updates": "Aktualizace",
+    "fits": "Funguje s tímto dronem"
+  },
+  "official": "oficiální",
+  "reviewed": "ověřený",
+  "unverified": "Neověřený",
+  "unverifiedText": "Načten ze složky v tomto počítači, ne z registru pluginů. Běží jen se simulátory, ukázkou nebo přehráním, pokud v Aplikace › Pluginy nepovolíte neověřené pluginy na skutečných dronech.",
+  "builtIn": "vestavěný",
+  "broken": "nelze přečíst",
+  "flies": "Ovládá dron",
+  "fliesNote": "Může posílat letové příkazy. Každý prochází bránou příkazů a dohledem {{appName}} a u každého dronu vyberete, co smí dělat.",
+  "blocked": "Zablokovaný",
+  "blockedText": "Registr tento plugin zablokoval. Je vypnutý a nelze ho znovu zapnout.",
+  "on": "Zapnuto",
+  "offShort": "Vypnuto",
+  "updateTo": "Aktualizovat na {{v}}",
+  "update": "Aktualizovat",
+  "updateArmed": "Aktualizace počkají, dokud nebudou všechny drony odzbrojeny.",
+  "install": {
+    "title": "Nainstalovat {{name}}?",
+    "updateTitle": "Aktualizovat {{name}}?",
+    "button": "Nainstalovat",
+    "able": "Bude moci",
+    "nothing": "Nic jiného než zobrazit svůj vlastní obsah.",
+    "cant": "Nemůže posílat letové příkazy ani zapisovat parametry.",
+    "communityTitle": "Plugin komunity.",
+    "communityText": "Vytvořil ho jiný uživatel, ne UAVmatrix. UAVmatrix ho plně netestoval a nemůže zaručit, že s vaším dronem bude fungovat bezpečně. Nejprve ho vyzkoušejte v simulátoru.",
+    "riskTick": "Rozumím rizikům a používám tento plugin na vlastní odpovědnost.",
+    "fliesText": "Tento plugin může vaše drony ovládat. Jeho příkazy procházejí bránou příkazů a dohledem {{appName}} a nic neletí, dokud pro dron nepovolíte. Kdykoli ho můžete zastavit.",
+    "flyTick": "Rozumím tomu, že tento plugin může posílat letové příkazy dronům, které povolím.",
+    "offAnytime": "Kdykoli ho můžete vypnout v Aplikace › Pluginy."
+  },
+  "installing": "Instaluje se…",
+  "turnOn": "Zapnout",
+  "turnOff": "Vypnout",
+  "turnedOn": "{{name}} je zapnutý.",
+  "turnedOff": "{{name}} je vypnutý.",
+  "remove": "Odebrat",
+  "rollback": "Vrátit na {{v}}",
+  "source": "Zdroj",
+  "permissions": "Oprávnění",
+  "permissionsDetails": "Podrobnosti a oprávnění",
+  "newPerm": "nové",
+  "adds": "Přidává gadgety",
+  "perm": {
+    "telemetry_read": {
+      "title": "Čtení telemetrie",
+      "what": "poloha, výška, rychlost, baterie a režim vašich dronů"
+    },
+    "gadget": {
+      "title": "Přidávání gadgetů",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Zobrazování zpráv",
+      "what": "krátká vyskakovací okna s jeho názvem"
+    },
+    "storage": {
+      "title": "Ukládání vlastních nastavení",
+      "what": "malé úložiště v tomto počítači"
+    },
+    "net": {
+      "title": "Přístup k internetu",
+      "what": "jen {{list}}"
+    },
+    "local_server": {
+      "title": "Naslouchání v tomto počítači",
+      "what": "jen pro programy v tomto počítači (127.0.0.1), s tajným tokenem"
+    },
+    "flight_command": {
+      "title": "Ovládání dronu",
+      "what": "režimy, vzlet, let do, mise, návrat a přistání přes bránu příkazů, jen na dronech, které povolíte"
+    }
+  },
+  "info": {
+    "version": "Verze",
+    "needs": "vyžaduje {{req}}",
+    "kind": "Druh",
+    "licence": "Licence",
+    "worksWith": "Funguje s",
+    "any": "Libovolný dron",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgety a stránky v sandboxu",
+    "pack": "Jen data, nic se nespouští",
+    "native": "Vestavěný v {{appName}}"
+  },
+  "veh": {
+    "copter": "Vrtulník (multikoptéra)",
+    "plane": "Letadlo",
+    "vtol": "VTOL",
+    "heli": "Helikoptéra",
+    "rover": "Rover",
+    "boat": "Loď",
+    "sub": "Ponorka",
+    "tracker": "Sledovač antény",
+    "other": "Ostatní"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Seznam z {{time}}",
+  "listError": "Seznam pluginů se nenačetl: {{error}}",
+  "refresh": "Znovu zkontrolovat registr",
+  "noCommunity": "Zatím nejsou žádné pluginy komunity. Kdokoli může přidat svůj pull requestem do registru pluginů.",
+  "nothingFound": "Žádný plugin neodpovídá.",
+  "pickOne": "Vyberte plugin a zjistěte, co dělá.",
+  "devHint": "Vytváříte plugin? Načtěte ho ze složky a vyzkoušejte se simulátorem.",
+  "loadFolder": "Načíst ze složky…",
+  "safeStart": "Bezpečný start: {{appName}} byl spuštěn s --no-plugins, takže jsou všechny pluginy vypnuté.",
+  "allOff": "Všechny pluginy vypnuté",
+  "allOffHelp": "Zastaví všechny pluginy najednou, včetně Agent MCP. Jejich gadgety si zachovají místo.",
+  "allOffBanner": "Všechny pluginy jsou vypnuté (Aplikace › Pluginy).",
+  "allowUnverified": "Neověřené pluginy na skutečných dronech",
+  "allowUnverifiedHelp": "Vypnuto: pluginy načtené ze složky běží jen se simulátory, ukázkou nebo přehráním.",
+  "noneInstalled": "Nejsou nainstalované žádné pluginy.",
+  "openPage": "Otevřít Pluginy",
+  "menu": "Nabídka pluginů",
+  "failed": "Plugin: {{error}}",
+  "gadget": {
+    "aria": "Gadget pluginu",
+    "from": "Z pluginu {{name}}",
+    "addHint": "Z pluginu {{name}}",
+    "menu": "Gadget pluginu",
+    "reload": "Znovu načíst",
+    "remove": "Odebrat gadget",
+    "missing": "Tento plugin není nainstalovaný.",
+    "off": "Plugin vypnutý",
+    "safe": "Bezpečný start: pluginy jsou vypnuté",
+    "unverified": "Neověřený plugin: jen se simulátory, ukázkou nebo přehráním.",
+    "blocked": "Tento plugin zablokoval registr."
+  },
+  "mcp": {
+    "needPlugin": "Ovládání agenty pochází z pluginu Agent MCP. Nainstalujte ho v Pluginech, aby AI agenti v tomto počítači mohli ovládat simulátory přes bránu příkazů.",
+    "getPlugin": "Získat plugin Agent MCP",
+    "fromPlugin": "Z pluginu Agent MCP (Aplikace › Pluginy)."
+  },
+  "installedN": "Nainstalované · {{n}}",
+  "updatesN": "Aktualizace · {{n}}"
+}

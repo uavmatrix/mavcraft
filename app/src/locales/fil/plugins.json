@@ -1,0 +1,166 @@
+{
+  "title": "Mga plugin",
+  "search": "Maghanap ng plugin",
+  "byUavmatrix": "Ni UAVmatrix",
+  "community": "Komunidad",
+  "categories": "Mga kategorya",
+  "cat": {
+    "maps": "Mapa",
+    "planning": "Pagpaplano",
+    "hardware": "Hardware",
+    "marine": "Dagat",
+    "weather": "Panahon",
+    "video": "Video",
+    "tools": "Mga tool",
+    "themes": "Mga tema",
+    "ai": "AI",
+    "other": "Iba pa"
+  },
+  "chip": {
+    "all": "Lahat",
+    "packs": "Mga pack",
+    "reviewed": "Nasuri",
+    "updates": "Mga update",
+    "fits": "Gumagana sa drone na ito"
+  },
+  "official": "opisyal",
+  "reviewed": "nasuri",
+  "unverified": "Hindi beripikado",
+  "unverifiedText": "Na-load mula sa isang folder sa computer na ito, hindi mula sa plugin registry. Tumatakbo lang ito sa mga simulator, demo, o replay, maliban kung payagan mo ang mga hindi beripikadong plugin sa totoong drone sa App › Mga plugin.",
+  "builtIn": "built in",
+  "broken": "hindi mabasa",
+  "flies": "Pinapalipad ang drone",
+  "fliesNote": "Puwede itong magpadala ng flight command. Dumadaan ang bawat isa sa command gate at supervisor ng {{appName}}, at ikaw ang pumipili kung ano ang puwede nitong gawin sa bawat drone.",
+  "blocked": "Naka-block",
+  "blockedText": "Na-block ng registry ang plugin na ito. Naka-off ito at hindi na maia-on muli.",
+  "on": "On",
+  "offShort": "Off",
+  "updateTo": "I-update sa {{v}}",
+  "update": "I-update",
+  "updateArmed": "Maghihintay ang mga update hanggang ma-disarm ang lahat ng drone.",
+  "install": {
+    "title": "I-install ang {{name}}?",
+    "updateTitle": "I-update ang {{name}}?",
+    "button": "I-install",
+    "able": "Makakagawa ito ng",
+    "nothing": "Wala, bukod sa pagpapakita ng sarili nitong content.",
+    "cant": "Hindi ito makapagpapadala ng flight command o makapagsusulat ng parameter.",
+    "communityTitle": "Plugin ng komunidad.",
+    "communityText": "Ginawa ito ng ibang user, hindi ng UAVmatrix. Hindi ito lubusang nasubukan ng UAVmatrix at hindi nito maipapangako na ligtas itong gagana sa iyong drone. Subukan muna ito sa simulator.",
+    "riskTick": "Naiintindihan ko ang mga panganib at ginagamit ko ang plugin na ito sa sarili kong responsibilidad.",
+    "fliesText": "Maaaring paliparin ng plugin na ito ang iyong mga drone. Dumadaan ang mga command nito sa command gate at supervisor ng {{appName}}, at walang lilipad hangga't hindi mo ito pinapayagan para sa isang drone. Maaari mo itong ihinto anumang oras.",
+    "flyTick": "Naiintindihan ko na maaaring magpadala ng flight command ang plugin na ito sa mga drone na pinayagan ko.",
+    "offAnytime": "Maaari mo itong i-off anumang oras sa App › Mga plugin."
+  },
+  "installing": "Ini-install…",
+  "turnOn": "I-on",
+  "turnOff": "I-off",
+  "turnedOn": "Naka-on ang {{name}}.",
+  "turnedOff": "Naka-off ang {{name}}.",
+  "remove": "Alisin",
+  "rollback": "Bumalik sa {{v}}",
+  "source": "Pinagmulan",
+  "permissions": "Mga pahintulot",
+  "permissionsDetails": "Mga detalye at pahintulot",
+  "newPerm": "bago",
+  "adds": "Nagdaragdag ng mga gadget",
+  "perm": {
+    "telemetry_read": {
+      "title": "Basahin ang telemetry",
+      "what": "posisyon, taas, bilis, baterya, at mode ng iyong mga drone"
+    },
+    "gadget": {
+      "title": "Magdagdag ng mga gadget",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Magpakita ng mga mensahe",
+      "what": "maiikling pop-up na may pangalan nito"
+    },
+    "storage": {
+      "title": "Itago ang sarili nitong mga setting",
+      "what": "maliit na storage sa computer na ito"
+    },
+    "net": {
+      "title": "Kumonekta sa internet",
+      "what": "{{list}} lang"
+    },
+    "local_server": {
+      "title": "Makinig sa computer na ito",
+      "what": "para lang sa mga program sa computer na ito (127.0.0.1), may lihim na token"
+    },
+    "flight_command": {
+      "title": "Paliparin ang drone",
+      "what": "mga mode, takeoff, pumunta sa, mission, return at land, sa pamamagitan ng command gate, sa mga drone lang na pinayagan mo"
+    }
+  },
+  "info": {
+    "version": "Bersyon",
+    "needs": "kailangan ng {{req}}",
+    "kind": "Uri",
+    "licence": "Lisensya",
+    "worksWith": "Gumagana sa",
+    "any": "Anumang drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Mga gadget at pahina sa sandbox",
+    "pack": "Data lang, walang tumatakbo",
+    "native": "Built in sa {{appName}}"
+  },
+  "veh": {
+    "copter": "Copter",
+    "plane": "Eroplano",
+    "vtol": "VTOL",
+    "heli": "Helicopter",
+    "rover": "Rover",
+    "boat": "Bangka",
+    "sub": "Sub",
+    "tracker": "Antenna tracker",
+    "other": "Iba pa"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Listahan mula {{time}}",
+  "listError": "Hindi na-load ang listahan ng plugin: {{error}}",
+  "refresh": "Tingnan muli ang registry",
+  "noCommunity": "Wala pang plugin ng komunidad. Puwedeng magdagdag ang sinuman ng isa sa pamamagitan ng pull request sa plugin registry.",
+  "nothingFound": "Walang tugmang plugin.",
+  "pickOne": "Pumili ng plugin para makita kung ano ang ginagawa nito.",
+  "devHint": "Gumagawa ng plugin? I-load ito mula sa folder nito para subukan gamit ang simulator.",
+  "loadFolder": "I-load mula sa folder…",
+  "safeStart": "Ligtas na pagsisimula: sinimulan ang {{appName}} gamit ang --no-plugins, kaya naka-off ang lahat ng plugin.",
+  "allOff": "Naka-off ang lahat ng plugin",
+  "allOffHelp": "Hihinto ang lahat ng plugin nang sabay-sabay, kasama ang Agent MCP. Mananatili sa dati nilang puwesto ang kanilang mga gadget.",
+  "allOffBanner": "Naka-off ang lahat ng plugin (App › Mga plugin).",
+  "allowUnverified": "Mga hindi beripikadong plugin sa totoong drone",
+  "allowUnverifiedHelp": "Off: ang mga plugin na na-load mula sa folder ay tumatakbo lang sa mga simulator, demo, o replay.",
+  "noneInstalled": "Walang naka-install na plugin.",
+  "openPage": "Buksan ang Mga plugin",
+  "menu": "Menu ng plugin",
+  "failed": "Plugin: {{error}}",
+  "gadget": {
+    "aria": "Gadget ng plugin",
+    "from": "Mula sa plugin na {{name}}",
+    "addHint": "Mula sa plugin na {{name}}",
+    "menu": "Gadget ng plugin",
+    "reload": "I-reload",
+    "remove": "Alisin ang gadget",
+    "missing": "Hindi naka-install ang plugin na ito.",
+    "off": "Naka-off ang plugin",
+    "safe": "Safe start: naka-off ang mga plugin",
+    "unverified": "Hindi beripikadong plugin: sa mga simulator, demo, o replay lang.",
+    "blocked": "Na-block ng registry ang plugin na ito."
+  },
+  "mcp": {
+    "needPlugin": "Galing sa Agent MCP plugin ang agent control. I-install ito mula sa Mga plugin para mapalipad ng mga AI agent sa computer na ito ang mga simulator sa pamamagitan ng command gate.",
+    "getPlugin": "Kunin ang Agent MCP plugin",
+    "fromPlugin": "Mula sa Agent MCP plugin (App › Mga plugin)."
+  },
+  "installedN": "Naka-install · {{n}}",
+  "updatesN": "Mga update · {{n}}"
+}

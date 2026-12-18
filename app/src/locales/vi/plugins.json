@@ -1,0 +1,166 @@
+{
+  "title": "Plugin",
+  "search": "Tìm plugin",
+  "byUavmatrix": "Bởi UAVmatrix",
+  "community": "Cộng đồng",
+  "categories": "Danh mục",
+  "cat": {
+    "maps": "Bản đồ",
+    "planning": "Lập kế hoạch",
+    "hardware": "Phần cứng",
+    "marine": "Hàng hải",
+    "weather": "Thời tiết",
+    "video": "Video",
+    "tools": "Công cụ",
+    "themes": "Giao diện",
+    "ai": "AI",
+    "other": "Khác"
+  },
+  "chip": {
+    "all": "Tất cả",
+    "packs": "Gói",
+    "reviewed": "Đã duyệt",
+    "updates": "Cập nhật",
+    "fits": "Hoạt động với drone này"
+  },
+  "official": "chính thức",
+  "reviewed": "đã duyệt",
+  "unverified": "Chưa xác minh",
+  "unverifiedText": "Được tải từ một thư mục trên máy tính này, không phải từ kho plugin. Plugin chỉ chạy với mô phỏng, bản demo hoặc phát lại, trừ khi bạn cho phép plugin chưa xác minh trên drone thật trong Ứng dụng › Plugin.",
+  "builtIn": "có sẵn",
+  "broken": "không đọc được",
+  "flies": "Điều khiển drone bay",
+  "fliesNote": "Plugin có thể gửi lệnh bay. Mỗi lệnh đi qua cổng lệnh và bộ giám sát của {{appName}}, và bạn chọn cho từng drone những gì nó được phép làm.",
+  "blocked": "Đã chặn",
+  "blockedText": "Kho plugin đã chặn plugin này. Plugin đang tắt và không thể bật lại.",
+  "on": "Bật",
+  "offShort": "Tắt",
+  "updateTo": "Cập nhật lên {{v}}",
+  "update": "Cập nhật",
+  "updateArmed": "Bản cập nhật sẽ chờ cho đến khi mọi drone được ngắt khóa an toàn.",
+  "install": {
+    "title": "Cài đặt {{name}}?",
+    "updateTitle": "Cập nhật {{name}}?",
+    "button": "Cài đặt",
+    "able": "Plugin này sẽ có thể",
+    "nothing": "Không gì khác ngoài việc hiển thị nội dung của chính nó.",
+    "cant": "Plugin không thể gửi lệnh bay hoặc ghi tham số.",
+    "communityTitle": "Plugin cộng đồng.",
+    "communityText": "Plugin này do người dùng khác tạo, không phải UAVmatrix. UAVmatrix chưa kiểm tra kỹ và không thể đảm bảo nó hoạt động an toàn với drone của bạn. Hãy thử trên mô phỏng trước.",
+    "riskTick": "Tôi hiểu các rủi ro và tự chịu trách nhiệm khi dùng plugin này.",
+    "fliesText": "Plugin này có thể điều khiển drone của bạn bay. Lệnh của nó đi qua cổng lệnh và bộ giám sát của {{appName}}, và sẽ không có gì bay cho đến khi bạn cho phép với một drone. Bạn có thể dừng nó bất cứ lúc nào.",
+    "flyTick": "Tôi hiểu rằng plugin này có thể gửi lệnh bay tới những drone mà tôi cho phép.",
+    "offAnytime": "Bạn có thể tắt plugin bất cứ lúc nào trong Ứng dụng › Plugin."
+  },
+  "installing": "Đang cài đặt…",
+  "turnOn": "Bật",
+  "turnOff": "Tắt",
+  "turnedOn": "{{name}} đang bật.",
+  "turnedOff": "{{name}} đang tắt.",
+  "remove": "Gỡ",
+  "rollback": "Quay lại {{v}}",
+  "source": "Nguồn",
+  "permissions": "Quyền",
+  "permissionsDetails": "Chi tiết và quyền",
+  "newPerm": "mới",
+  "adds": "Thêm tiện ích",
+  "perm": {
+    "telemetry_read": {
+      "title": "Đọc dữ liệu đo từ xa",
+      "what": "vị trí, độ cao, tốc độ, pin và chế độ bay của drone"
+    },
+    "gadget": {
+      "title": "Thêm tiện ích",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Hiển thị thông báo",
+      "what": "cửa sổ bật lên ngắn kèm tên của nó"
+    },
+    "storage": {
+      "title": "Lưu cài đặt riêng",
+      "what": "một kho nhỏ trên máy tính này"
+    },
+    "net": {
+      "title": "Truy cập internet",
+      "what": "chỉ {{list}}"
+    },
+    "local_server": {
+      "title": "Lắng nghe trên máy tính này",
+      "what": "chỉ cho chương trình trên máy tính này (127.0.0.1), kèm mã bí mật"
+    },
+    "flight_command": {
+      "title": "Điều khiển drone bay",
+      "what": "chế độ, cất cánh, bay đến, nhiệm vụ, quay về và hạ cánh, qua cổng lệnh, chỉ trên drone bạn cho phép"
+    }
+  },
+  "info": {
+    "version": "Phiên bản",
+    "needs": "cần {{req}}",
+    "kind": "Loại",
+    "licence": "Giấy phép",
+    "worksWith": "Hoạt động với",
+    "any": "Mọi drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Tiện ích và trang trong hộp cát",
+    "pack": "Chỉ dữ liệu, không có gì chạy",
+    "native": "Có sẵn trong {{appName}}"
+  },
+  "veh": {
+    "copter": "Đa cánh",
+    "plane": "Máy bay",
+    "vtol": "VTOL",
+    "heli": "Trực thăng",
+    "rover": "Xe dò",
+    "boat": "Thuyền",
+    "sub": "Tàu ngầm",
+    "tracker": "Bộ theo dõi ăng-ten",
+    "other": "Khác"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Danh sách lúc {{time}}",
+  "listError": "Chưa tải được danh sách plugin: {{error}}",
+  "refresh": "Kiểm tra lại kho plugin",
+  "noCommunity": "Chưa có plugin cộng đồng nào. Ai cũng có thể thêm một plugin bằng pull request vào kho plugin.",
+  "nothingFound": "Không có plugin phù hợp.",
+  "pickOne": "Chọn một plugin để xem nó làm gì.",
+  "devHint": "Đang tự viết plugin? Tải nó từ thư mục để thử với mô phỏng.",
+  "loadFolder": "Tải từ thư mục…",
+  "safeStart": "Khởi động an toàn: {{appName}} được mở với --no-plugins, nên mọi plugin đều đang tắt.",
+  "allOff": "Tắt mọi plugin",
+  "allOffHelp": "Dừng mọi plugin cùng lúc, kể cả Agent MCP. Các tiện ích vẫn giữ vị trí.",
+  "allOffBanner": "Mọi plugin đang tắt (Ứng dụng › Plugin).",
+  "allowUnverified": "Plugin chưa xác minh trên drone thật",
+  "allowUnverifiedHelp": "Tắt: plugin tải từ thư mục chỉ chạy với mô phỏng, bản demo hoặc phát lại.",
+  "noneInstalled": "Chưa cài plugin nào.",
+  "openPage": "Mở Plugin",
+  "menu": "Menu plugin",
+  "failed": "Plugin: {{error}}",
+  "gadget": {
+    "aria": "Tiện ích plugin",
+    "from": "Từ plugin {{name}}",
+    "addHint": "Từ plugin {{name}}",
+    "menu": "Tiện ích plugin",
+    "reload": "Tải lại",
+    "remove": "Gỡ tiện ích",
+    "missing": "Plugin này chưa được cài.",
+    "off": "Plugin đang tắt",
+    "safe": "Khởi động an toàn: plugin đang tắt",
+    "unverified": "Plugin chưa xác minh: chỉ chạy với mô phỏng, bản demo hoặc phát lại.",
+    "blocked": "Kho plugin đã chặn plugin này."
+  },
+  "mcp": {
+    "needPlugin": "Điều khiển bằng tác tử đến từ plugin Agent MCP. Hãy cài nó trong Plugin để cho phép tác tử AI trên máy tính này điều khiển mô phỏng bay qua cổng lệnh.",
+    "getPlugin": "Lấy plugin Agent MCP",
+    "fromPlugin": "Từ plugin Agent MCP (Ứng dụng › Plugin)."
+  },
+  "installedN": "Đã cài · {{n}}",
+  "updatesN": "Cập nhật · {{n}}"
+}

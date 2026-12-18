@@ -1,0 +1,166 @@
+{
+  "title": "外掛",
+  "search": "搜尋外掛",
+  "byUavmatrix": "由 UAVmatrix 提供",
+  "community": "社群",
+  "categories": "分類",
+  "cat": {
+    "maps": "地圖",
+    "planning": "規劃",
+    "hardware": "硬體",
+    "marine": "海洋",
+    "weather": "天氣",
+    "video": "影像",
+    "tools": "工具",
+    "themes": "主題",
+    "ai": "AI",
+    "other": "其他"
+  },
+  "chip": {
+    "all": "全部",
+    "packs": "資料包",
+    "reviewed": "已審核",
+    "updates": "更新",
+    "fits": "適用於此無人機"
+  },
+  "official": "官方",
+  "reviewed": "已審核",
+  "unverified": "未驗證",
+  "unverifiedText": "從本機的資料夾載入，而非來自外掛註冊表。除非你在 應用程式 › 外掛 中允許在實體無人機上使用未驗證外掛，否則它只能搭配模擬器、示範或重播運作。",
+  "builtIn": "內建",
+  "broken": "無法讀取",
+  "flies": "操控無人機飛行",
+  "fliesNote": "它可以傳送飛行指令。每道指令都會經過 {{appName}} 的指令閘門與監督器，你可以為每架無人機選擇它允許執行的動作。",
+  "blocked": "已封鎖",
+  "blockedText": "註冊表已封鎖此外掛。它已關閉，且無法再次開啟。",
+  "on": "開啟",
+  "offShort": "關閉",
+  "updateTo": "更新至 {{v}}",
+  "update": "更新",
+  "updateArmed": "所有無人機解除武裝後才會更新。",
+  "install": {
+    "title": "安裝 {{name}}？",
+    "updateTitle": "更新 {{name}}？",
+    "button": "安裝",
+    "able": "它將能夠",
+    "nothing": "除了顯示自己的內容外，別無其他。",
+    "cant": "它不能傳送飛行指令，也不能寫入參數。",
+    "communityTitle": "社群外掛。",
+    "communityText": "它由其他使用者製作，並非 UAVmatrix 製作。UAVmatrix 未完整測試它，也無法保證它能與你的無人機安全搭配。請先在模擬器中測試。",
+    "riskTick": "我了解這些風險，並自行承擔使用此外掛的責任。",
+    "fliesText": "此外掛可以操控你的無人機飛行。它的指令會經過 {{appName}} 的指令閘門與監督器，在你為某架無人機允許之前，不會有任何飛行。你隨時可以停止它。",
+    "flyTick": "我了解此外掛可以向我允許的無人機傳送飛行指令。",
+    "offAnytime": "你可以隨時在 應用程式 › 外掛 中關閉它。"
+  },
+  "installing": "正在安裝…",
+  "turnOn": "開啟",
+  "turnOff": "關閉",
+  "turnedOn": "{{name}} 已開啟。",
+  "turnedOff": "{{name}} 已關閉。",
+  "remove": "移除",
+  "rollback": "回復到 {{v}}",
+  "source": "來源",
+  "permissions": "權限",
+  "permissionsDetails": "詳細資料與權限",
+  "newPerm": "新",
+  "adds": "新增小工具",
+  "perm": {
+    "telemetry_read": {
+      "title": "讀取遙測",
+      "what": "你的無人機的位置、高度、速度、電池與模式"
+    },
+    "gadget": {
+      "title": "新增小工具",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "顯示訊息",
+      "what": "帶有其名稱的簡短彈出視窗"
+    },
+    "storage": {
+      "title": "儲存其自身設定",
+      "what": "此電腦上的一個小型儲存空間"
+    },
+    "net": {
+      "title": "存取網際網路",
+      "what": "僅 {{list}}"
+    },
+    "local_server": {
+      "title": "在此電腦上監聽",
+      "what": "僅供此電腦上的程式使用 (127.0.0.1)，並帶有秘密權杖"
+    },
+    "flight_command": {
+      "title": "操控無人機飛行",
+      "what": "透過指令閘門執行模式切換、起飛、前往、任務、返航與降落，僅限你允許的無人機"
+    }
+  },
+  "info": {
+    "version": "版本",
+    "needs": "需要 {{req}}",
+    "kind": "類型",
+    "licence": "授權",
+    "worksWith": "適用於",
+    "any": "任何無人機",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "沙盒中的小工具與頁面",
+    "pack": "僅資料，不執行任何程式",
+    "native": "內建於 {{appName}}"
+  },
+  "veh": {
+    "copter": "多旋翼",
+    "plane": "固定翼",
+    "vtol": "VTOL",
+    "heli": "直升機",
+    "rover": "地面車",
+    "boat": "船",
+    "sub": "潛航器",
+    "tracker": "天線追蹤器",
+    "other": "其他"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "清單更新於 {{time}}",
+  "listError": "無法載入外掛清單：{{error}}",
+  "refresh": "重新檢查註冊表",
+  "noCommunity": "目前沒有社群外掛。任何人都可以透過向外掛註冊表提交 pull request 來新增。",
+  "nothingFound": "沒有符合的外掛。",
+  "pickOne": "選擇一個外掛，查看它的功能。",
+  "devHint": "正在開發外掛？從其資料夾載入，即可搭配模擬器測試。",
+  "loadFolder": "從資料夾載入…",
+  "safeStart": "安全啟動：{{appName}} 以 --no-plugins 啟動，因此所有外掛都已關閉。",
+  "allOff": "關閉所有外掛",
+  "allOffHelp": "一次停止所有外掛，包括 Agent MCP。它們的小工具會保留位置。",
+  "allOffBanner": "所有外掛已關閉（應用程式 › 外掛）。",
+  "allowUnverified": "在實體無人機上使用未驗證外掛",
+  "allowUnverifiedHelp": "關閉時：從資料夾載入的外掛只能搭配模擬器、示範或重播運作。",
+  "noneInstalled": "尚未安裝外掛。",
+  "openPage": "開啟外掛",
+  "menu": "外掛選單",
+  "failed": "外掛：{{error}}",
+  "gadget": {
+    "aria": "外掛小工具",
+    "from": "來自 {{name}} 外掛",
+    "addHint": "來自 {{name}} 外掛",
+    "menu": "外掛小工具",
+    "reload": "重新載入",
+    "remove": "移除小工具",
+    "missing": "此外掛未安裝。",
+    "off": "外掛已關閉",
+    "safe": "安全啟動：外掛已關閉",
+    "unverified": "未驗證外掛：僅能搭配模擬器、示範或重播使用。",
+    "blocked": "此外掛已被註冊表封鎖。"
+  },
+  "mcp": {
+    "needPlugin": "代理程式控制來自 Agent MCP 外掛。請在外掛中安裝它，以允許此電腦上的 AI 代理程式透過指令閘門操控模擬器飛行。",
+    "getPlugin": "取得 Agent MCP 外掛",
+    "fromPlugin": "來自 Agent MCP 外掛（應用程式 › 外掛）。"
+  },
+  "installedN": "已安裝 · {{n}}",
+  "updatesN": "更新 · {{n}}"
+}

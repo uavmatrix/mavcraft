@@ -1,0 +1,277 @@
+// The broker between MavCraft and UI plugins (host API 1).
+//
+// A UI plugin's page runs in an <iframe sandbox="allow-scripts"> served by the
+// mcplugin: scheme (src-tauri/plugins.rs): an opaque origin with a strict
+// content security policy, no Tauri, no network and no way into this window.
+// It can only postMessage us. Every message is matched to its frame by
+// `event.source` (never by what the message claims), and every call is
+// checked against the permissions the pilot agreed to for that plugin.
+// Fetches and storage go through Rust, which checks them again.
+//
+// Plugins get no vehicle commands here: flight commands are a separate,
+// gated permission (`flight.command`) that only goes through the command
+// gate (crates/mavcraft-agent), today through the Agent MCP plugin.
+import i18n from "../i18n";
+import { invoke } from "./vehicleInvoke";
+import { live, useApp } from "./store";
+import { useFleet, vehicleName } from "./fleet";
+import { useUnits } from "./units";
+import { installedOf, pluginName, usePlugins, type Manifest, type Permission } from "./plugins";
+
+export const API = 1;
+
+/** Telemetry fields a plugin may subscribe to (no links, addresses or ids beyond the system id). */
+export const TELEMETRY_FIELDS = [
+  "lat",
+  "lon",
+  "alt_rel",
+  "alt_msl",
+  "has_position",
+  "heading",
+  "groundspeed",
+  "airspeed",
+  "climb",
+  "roll",
+  "pitch",
+  "yaw",
+  "throttle",
+  "armed",
+  "mode",
+  "battery_voltage",
+  "battery_current",
+  "battery_remaining",
+  "gps_fix",
+  "gps_sats",
+  "gps_hdop",
+  "press_abs",
+] as const;
+const FIELDS = new Set<string>(TELEMETRY_FIELDS);
+
+/** Most messages a frame may send in a second, and pop-ups a plugin may show a minute. */
+const RATE_PER_S = 60;
+const NOTIFY_PER_MIN = 6;
+const TELEMETRY_MS = 250;
+const MAX_CONFIG_BYTES = 8 << 10;
+
+export interface FrameCtx {
+  pluginId: string;
+  gadget: { id: string; instance: string } | null;
+  /** The gadget's own settings, and how to save them. */
+  getConfig?: () => unknown;
+  setConfig?: (v: unknown) => void;
+}
+
+interface Frame {
+  win: Window;
+  ctx: FrameCtx;
+  subs: Map<string, string[]>;
+  window: { start: number; n: number };
+}
+
+const frames = new Set<Frame>();
+const notified = new Map<string, number[]>();
+let timer: ReturnType<typeof setInterval> | null = null;
+let listening = false;
+
+function manifestOf(id: string): Manifest | null {
+  const p = installedOf(id);
+  return p?.runs ? p.manifest : null;
+}
+
+/** The plugin may use `p`: it asks for it, the pilot agreed to it, and it runs. */
+export function allowed(id: string, p: Permission): boolean {
+  const inst = installedOf(id);
+  return !!inst?.runs && !!inst.manifest?.permissions.includes(p) && inst.acked.includes(p);
+}
+
+function cssVars(): Record<string, string> {
+  if (typeof getComputedStyle === "undefined") return {};
+  const cs = getComputedStyle(document.documentElement);
+  const out: Record<string, string> = {};
+  for (const k of ["--bg", "--panel", "--raised", "--line", "--fg", "--muted", "--dim", "--primary", "--ok", "--warn", "--bad"]) {
+    const v = cs.getPropertyValue(k).trim();
+    if (v) out[k] = v;
+  }
+  return out;
+}
+
+export function look() {
+  return { theme: useApp.getState().settings.theme, vars: cssVars() };
+}
+
+function activeVehicle() {
+  const v = useFleet.getState().vehicles.find((x) => x.active);
+  const t = live.t;
+  if (!t) return null;
+  return { sysid: t.sysid, name: v ? vehicleName(v.sysid) : `#${t.sysid}`, class: t.class ?? null, firmware: t.firmware ?? null, sim: !!v?.sim };
+}
+
+function values(fields: string[]) {
+  const t = live.t as unknown as Record<string, unknown> | null;
+  const out: Record<string, unknown> = {};
+  for (const f of fields) out[f] = t ? (t[f] ?? null) : null;
+  return out;
+}
+
+function post(f: Frame, msg: Record<string, unknown>) {
+  try {
+    // The frame's origin is opaque ("null"), so "*" is the only target that
+    // reaches it; nothing in the message is more than this plugin may see.
+    f.win.postMessage({ mcp: API, ...msg }, "*");
+  } catch (e) {
+    // A value that can't be sent must still answer the call, or the plugin waits forever.
+    if (typeof msg.re === "number" && msg.ok) post(f, { re: msg.re, ok: false, error: String(e) });
+  }
+}
+
+function tick() {
+  const vehicle = activeVehicle();
+  for (const f of frames) {
+    if (!f.subs.size || !allowed(f.ctx.pluginId, "telemetry.read")) continue;
+    const all = [...new Set([...f.subs.values()].flat())];
+    post(f, { ev: "telemetry", data: { vehicle, values: values(all) } });
+  }
+}
+
+function ensureTimer() {
+  const need = [...frames].some((f) => f.subs.size > 0);
+  if (need && !timer) timer = setInterval(tick, TELEMETRY_MS);
+  if (!need && timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+}
+
+class Refused extends Error {}
+const need = (id: string, p: Permission) => {
+  if (!allowed(id, p)) throw new Refused(`needs the ${p} permission`);
+};
+
+async function handle(f: Frame, call: string, args: Record<string, unknown> | null): Promise<unknown> {
+  const id = f.ctx.pluginId;
+  const m = manifestOf(id);
+  if (!m) throw new Refused("plugin off");
+  const a = args ?? {};
+  switch (call) {
+    case "hello":
+      return {
+        api: API,
+        plugin: { id: m.id, name: pluginName(m), version: m.version },
+        gadget: f.ctx.gadget ? { ...f.ctx.gadget, config: f.ctx.getConfig?.() ?? {} } : null,
+        lang: i18n.language,
+        look: look(),
+        // The prefs store also holds its setters, which can't be posted: the data only.
+        units: (({ dist, alt, speed, vspeed, temp }) => ({ dist, alt, speed, vspeed, temp }))(useUnits.getState()),
+      };
+    case "telemetry.subscribe": {
+      need(id, "telemetry.read");
+      const fields = Array.isArray(a.fields) ? (a.fields as unknown[]).filter((x): x is string => typeof x === "string" && FIELDS.has(x)) : [];
+      const key = String(a.key ?? "");
+      if (!key || f.subs.size >= 8) throw new Refused("bad subscription");
+      f.subs.set(key, fields);
+      ensureTimer();
+      tick();
+      return { fields };
+    }
+    case "telemetry.unsubscribe":
+      f.subs.delete(String(a.key ?? ""));
+      ensureTimer();
+      return null;
+    case "vehicles":
+      need(id, "telemetry.read");
+      return useFleet.getState().vehicles.map((v) => ({
+        sysid: v.sysid,
+        name: vehicleName(v.sysid),
+        class: v.class ?? null,
+        firmware: v.firmware ?? null,
+        armed: v.armed,
+        sim: v.sim,
+        active: v.active,
+        lat: v.has_position ? v.lat : null,
+        lon: v.has_position ? v.lon : null,
+      }));
+    case "net.fetch":
+      need(id, "net");
+      return invoke("plugin_fetch", { id, url: String(a.url ?? "") });
+    case "storage.get":
+      need(id, "storage");
+      return invoke("plugin_storage", { id, value: null });
+    case "storage.set":
+      need(id, "storage");
+      await invoke("plugin_storage", { id, value: a.value ?? {} });
+      return null;
+    case "notify": {
+      need(id, "notify");
+      const now = Date.now();
+      const recent = (notified.get(id) ?? []).filter((t) => now - t < 60_000);
+      if (recent.length >= NOTIFY_PER_MIN) throw new Refused("too many pop-ups");
+      notified.set(id, [...recent, now]);
+      const level = ["info", "ok", "warn", "error"].includes(String(a.level)) ? (a.level as "info" | "ok" | "warn" | "error") : "info";
+      const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+      if (text) useApp.getState().toast(level, `${pluginName(m)}: ${text}`);
+      return null;
+    }
+    case "gadget.config":
+      need(id, "gadget");
+      if (!f.ctx.gadget) throw new Refused("not a gadget");
+      return f.ctx.getConfig?.() ?? {};
+    case "gadget.setConfig": {
+      need(id, "gadget");
+      if (!f.ctx.gadget || !f.ctx.setConfig) throw new Refused("not a gadget");
+      const json = JSON.stringify(a.value ?? {});
+      if (json.length > MAX_CONFIG_BYTES) throw new Refused("more than 8 KB");
+      f.ctx.setConfig(JSON.parse(json));
+      return null;
+    }
+    default:
+      throw new Refused(`unknown call ${call}`);
+  }
+}
+
+function onMessage(e: MessageEvent) {
+  let f: Frame | undefined;
+  for (const x of frames) if (x.win === e.source) f = x;
+  if (!f) return;
+  const m = e.data as { mcp?: number; id?: number; call?: string; args?: Record<string, unknown> | null } | null;
+  if (!m || m.mcp !== API || typeof m.id !== "number" || typeof m.call !== "string") return;
+  const now = Date.now();
+  if (now - f.window.start > 1000) f.window = { start: now, n: 0 };
+  if (++f.window.n > RATE_PER_S) return;
+  const frame = f;
+  handle(frame, m.call, m.args && typeof m.args === "object" ? m.args : null).then(
+    (value) => post(frame, { re: m.id, ok: true, value: value ?? null }),
+    (err) => post(frame, { re: m.id, ok: false, error: err instanceof Error ? err.message : typeof err === "object" && err && "detail" in err ? String((err as { detail?: string }).detail) : String(err) }),
+  );
+}
+
+/** A plugin frame is shown: let it talk to us. Returns the function that ends it. */
+export function registerFrame(win: Window, ctx: FrameCtx): () => void {
+  if (!listening) {
+    listening = true;
+    window.addEventListener("message", onMessage);
+    // Theme and language follow MavCraft's.
+    useApp.subscribe((s, p) => {
+      if (s.settings.theme !== p.settings.theme) setTimeout(() => frames.forEach((x) => post(x, { ev: "look", data: look() })), 50);
+    });
+    i18n.on("languageChanged", (lang) => frames.forEach((x) => post(x, { ev: "lang", data: lang })));
+    usePlugins.subscribe(() => {
+      // A plugin switched off loses its telemetry at once.
+      for (const x of frames) if (!installedOf(x.ctx.pluginId)?.runs) x.subs.clear();
+      ensureTimer();
+    });
+  }
+  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 } };
+  frames.add(f);
+  return () => {
+    frames.delete(f);
+    ensureTimer();
+  };
+}
+
+/** Tell a gadget frame its settings changed (from another window, an import...). */
+export function pushConfig(win: Window, config: unknown) {
+  for (const f of frames) if (f.win === win) post(f, { ev: "config", data: config });
+}
+
+/** Test hook. */
+export const _test = { frames, handle, onMessage };

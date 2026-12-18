@@ -59,7 +59,7 @@ export function clearLiveVehicle() {
   live.trailRev++;
 }
 
-export type View = "fly" | "plan" | "setup" | "params" | "tools";
+export type View = "fly" | "plan" | "setup" | "params" | "tools" | "plugins";
 export type DrawerId = "link" | "sim" | "vehicle" | "outputs" | "preflight" | "safety" | "alerts" | "video" | "map" | "status" | "share" | "assistant" | "logs" | "app" | "help";
 /** App drawers open from the left rail; flight drawers from the right one. */
 export type DrawerSide = "left" | "right";
@@ -555,7 +555,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight" | "weather" | "attitude" | "gauge" | "compass" | "turn" | "clock";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight" | "weather" | "attitude" | "gauge" | "compass" | "turn" | "clock" | "plugin";
 
 /** A direct link camera by its drone and number (0-based), and the local URL it played on. */
 export interface LinkCam {
@@ -581,6 +581,10 @@ export interface GadgetCfg {
   id: string;
   kind: GadgetKind;
   field: string;
+  /** A plugin gadget: "<plugin id>/<gadget id>" (kind "plugin"). */
+  plugin?: string;
+  /** A plugin gadget's own settings, which the plugin reads and saves (8 KB at most). */
+  pluginCfg?: unknown;
   x: number;
   y: number;
   w: number;

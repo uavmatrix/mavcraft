@@ -1,0 +1,166 @@
+{
+  "title": "Plugin",
+  "search": "Cari plugin",
+  "byUavmatrix": "Oleh UAVmatrix",
+  "community": "Komuniti",
+  "categories": "Kategori",
+  "cat": {
+    "maps": "Peta",
+    "planning": "Perancangan",
+    "hardware": "Perkakasan",
+    "marine": "Maritim",
+    "weather": "Cuaca",
+    "video": "Video",
+    "tools": "Alat",
+    "themes": "Tema",
+    "ai": "AI",
+    "other": "Lain-lain"
+  },
+  "chip": {
+    "all": "Semua",
+    "packs": "Pek",
+    "reviewed": "Disemak",
+    "updates": "Kemas kini",
+    "fits": "Serasi dengan drone ini"
+  },
+  "official": "rasmi",
+  "reviewed": "disemak",
+  "unverified": "Tidak disahkan",
+  "unverifiedText": "Dimuatkan daripada folder pada komputer ini, bukan daripada pendaftaran plugin. Ia hanya berjalan dengan simulator, demo atau main semula, melainkan anda membenarkan plugin yang tidak disahkan pada drone sebenar dalam Aplikasi › Plugin.",
+  "builtIn": "terbina dalam",
+  "broken": "tidak dapat dibaca",
+  "flies": "Menerbangkan drone",
+  "fliesNote": "Ia boleh menghantar arahan penerbangan. Setiap arahan melalui get arahan dan penyelia {{appName}}, dan anda memilih bagi setiap drone apa yang dibenarkan.",
+  "blocked": "Disekat",
+  "blockedText": "Pendaftaran telah menyekat plugin ini. Ia dimatikan dan tidak boleh dihidupkan semula.",
+  "on": "Hidup",
+  "offShort": "Mati",
+  "updateTo": "Kemas kini kepada {{v}}",
+  "update": "Kemas kini",
+  "updateArmed": "Kemas kini menunggu sehingga semua drone dinyahbersenjatakan.",
+  "install": {
+    "title": "Pasang {{name}}?",
+    "updateTitle": "Kemas kini {{name}}?",
+    "button": "Pasang",
+    "able": "Ia akan dapat",
+    "nothing": "Tiada apa-apa selain memaparkan kandungannya sendiri.",
+    "cant": "Ia tidak boleh menghantar arahan penerbangan atau menulis parameter.",
+    "communityTitle": "Plugin komuniti.",
+    "communityText": "Ia dibuat oleh pengguna lain, bukan oleh UAVmatrix. UAVmatrix belum mengujinya sepenuhnya dan tidak dapat menjamin ia berfungsi dengan selamat bersama drone anda. Cuba dahulu dalam simulator.",
+    "riskTick": "Saya faham risikonya dan menggunakan plugin ini atas tanggungjawab sendiri.",
+    "fliesText": "Plugin ini boleh menerbangkan drone anda. Arahannya melalui get arahan dan penyelia {{appName}}, dan tiada apa yang terbang sehingga anda membenarkannya untuk sebuah drone. Anda boleh menghentikannya pada bila-bila masa.",
+    "flyTick": "Saya faham plugin ini boleh menghantar arahan penerbangan kepada drone yang saya benarkan.",
+    "offAnytime": "Anda boleh mematikannya pada bila-bila masa dalam Aplikasi › Plugin."
+  },
+  "installing": "Memasang…",
+  "turnOn": "Hidupkan",
+  "turnOff": "Matikan",
+  "turnedOn": "{{name}} hidup.",
+  "turnedOff": "{{name}} mati.",
+  "remove": "Buang",
+  "rollback": "Kembali ke {{v}}",
+  "source": "Sumber",
+  "permissions": "Kebenaran",
+  "permissionsDetails": "Butiran dan kebenaran",
+  "newPerm": "baharu",
+  "adds": "Menambah gajet",
+  "perm": {
+    "telemetry_read": {
+      "title": "Baca telemetri",
+      "what": "kedudukan, ketinggian, kelajuan, bateri dan mod drone anda"
+    },
+    "gadget": {
+      "title": "Tambah gajet",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Papar mesej",
+      "what": "tetingkap timbul ringkas dengan namanya"
+    },
+    "storage": {
+      "title": "Simpan tetapannya sendiri",
+      "what": "storan kecil pada komputer ini"
+    },
+    "net": {
+      "title": "Capai internet",
+      "what": "hanya {{list}}"
+    },
+    "local_server": {
+      "title": "Dengar pada komputer ini",
+      "what": "hanya untuk program pada komputer ini (127.0.0.1), dengan token rahsia"
+    },
+    "flight_command": {
+      "title": "Terbangkan drone",
+      "what": "mod, berlepas, pergi ke, misi, pulang dan mendarat, melalui get arahan, hanya pada drone yang dibenarkan"
+    }
+  },
+  "info": {
+    "version": "Versi",
+    "needs": "memerlukan {{req}}",
+    "kind": "Jenis",
+    "licence": "Lesen",
+    "worksWith": "Berfungsi dengan",
+    "any": "Mana-mana drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gajet dan halaman dalam kotak pasir",
+    "pack": "Data sahaja, tiada apa yang berjalan",
+    "native": "Terbina dalam {{appName}}"
+  },
+  "veh": {
+    "copter": "Multirotor",
+    "plane": "Kapal terbang",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Bot",
+    "sub": "Kapal selam",
+    "tracker": "Penjejak antena",
+    "other": "Lain-lain"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Senarai daripada {{time}}",
+  "listError": "Senarai plugin tidak dimuat: {{error}}",
+  "refresh": "Semak pendaftaran semula",
+  "noCommunity": "Belum ada plugin komuniti. Sesiapa sahaja boleh menambah satu melalui pull request ke pendaftaran plugin.",
+  "nothingFound": "Tiada plugin yang sepadan.",
+  "pickOne": "Pilih plugin untuk melihat apa yang dilakukannya.",
+  "devHint": "Membuat plugin? Muatkan daripada folder untuk mencubanya dengan simulator.",
+  "loadFolder": "Muatkan daripada folder…",
+  "safeStart": "Permulaan selamat: {{appName}} dimulakan dengan --no-plugins, jadi semua plugin dimatikan.",
+  "allOff": "Semua plugin dimatikan",
+  "allOffHelp": "Menghentikan semua plugin sekaligus, termasuk Agent MCP. Gajetnya kekal di tempatnya.",
+  "allOffBanner": "Semua plugin dimatikan (Aplikasi › Plugin).",
+  "allowUnverified": "Plugin tidak disahkan pada drone sebenar",
+  "allowUnverifiedHelp": "Mati: plugin yang dimuatkan daripada folder hanya berjalan dengan simulator, demo atau main semula.",
+  "noneInstalled": "Tiada plugin dipasang.",
+  "openPage": "Buka Plugin",
+  "menu": "Menu plugin",
+  "failed": "Plugin: {{error}}",
+  "gadget": {
+    "aria": "Gajet plugin",
+    "from": "Daripada plugin {{name}}",
+    "addHint": "Daripada plugin {{name}}",
+    "menu": "Gajet plugin",
+    "reload": "Muat semula",
+    "remove": "Buang gajet",
+    "missing": "Plugin ini tidak dipasang.",
+    "off": "Plugin dimatikan",
+    "safe": "Mula selamat: pemalam dimatikan",
+    "unverified": "Plugin tidak disahkan: hanya dengan simulator, demo atau main semula.",
+    "blocked": "Plugin ini disekat oleh pendaftaran."
+  },
+  "mcp": {
+    "needPlugin": "Kawalan ejen datang daripada plugin Agent MCP. Pasangkannya daripada Plugin supaya ejen AI pada komputer ini boleh menerbangkan simulator melalui get arahan.",
+    "getPlugin": "Dapatkan plugin Agent MCP",
+    "fromPlugin": "Daripada plugin Agent MCP (Aplikasi › Plugin)."
+  },
+  "installedN": "Dipasang · {{n}}",
+  "updatesN": "Kemas kini · {{n}}"
+}

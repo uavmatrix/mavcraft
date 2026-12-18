@@ -1,0 +1,166 @@
+{
+  "title": "Plugins",
+  "search": "Pesquisar plugins",
+  "byUavmatrix": "Por UAVmatrix",
+  "community": "Comunidade",
+  "categories": "Categorias",
+  "cat": {
+    "maps": "Mapas",
+    "planning": "Planejamento",
+    "hardware": "Hardware",
+    "marine": "Marítimo",
+    "weather": "Clima",
+    "video": "Vídeo",
+    "tools": "Ferramentas",
+    "themes": "Temas",
+    "ai": "IA",
+    "other": "Outros"
+  },
+  "chip": {
+    "all": "Todos",
+    "packs": "Pacotes",
+    "reviewed": "Revisados",
+    "updates": "Atualizações",
+    "fits": "Funciona com este drone"
+  },
+  "official": "oficial",
+  "reviewed": "revisado",
+  "unverified": "Não verificado",
+  "unverifiedText": "Carregado de uma pasta deste computador, não do registro de plugins. Ele só roda com simuladores, a demo ou uma reprodução, a menos que você permita plugins não verificados em drones reais em App › Plugins.",
+  "builtIn": "integrado",
+  "broken": "não pode ser lido",
+  "flies": "Pilota o drone",
+  "fliesNote": "Ele pode enviar comandos de voo. Cada um passa pelo portão de comandos e pelo supervisor de {{appName}}, e você escolhe, para cada drone, o que ele pode fazer.",
+  "blocked": "Bloqueado",
+  "blockedText": "O registro bloqueou este plugin. Ele está desligado e não pode ser ligado novamente.",
+  "on": "Ligado",
+  "offShort": "Desligado",
+  "updateTo": "Atualizar para {{v}}",
+  "update": "Atualizar",
+  "updateArmed": "As atualizações aguardam até que todos os drones sejam desarmados.",
+  "install": {
+    "title": "Instalar {{name}}?",
+    "updateTitle": "Atualizar {{name}}?",
+    "button": "Instalar",
+    "able": "Poderá",
+    "nothing": "Nada além de mostrar o próprio conteúdo.",
+    "cant": "Não pode enviar comandos de voo nem gravar parâmetros.",
+    "communityTitle": "Plugin da comunidade.",
+    "communityText": "Foi feito por outro usuário, não pela UAVmatrix. A UAVmatrix não o testou completamente e não pode garantir que ele funcione com segurança com seu drone. Teste-o primeiro no simulador.",
+    "riskTick": "Entendo os riscos e uso este plugin por minha conta e risco.",
+    "fliesText": "Este plugin pode voar seus drones. Seus comandos passam pelo portão de comandos e pelo supervisor de {{appName}}, e nada voa até que você o permita para um drone. Você pode pará-lo a qualquer momento.",
+    "flyTick": "Entendo que este plugin pode enviar comandos de voo aos drones que eu permitir.",
+    "offAnytime": "Você pode desligá-lo a qualquer momento em App › Plugins."
+  },
+  "installing": "Instalando…",
+  "turnOn": "Ligar",
+  "turnOff": "Desligar",
+  "turnedOn": "{{name}} está ligado.",
+  "turnedOff": "{{name}} está desligado.",
+  "remove": "Remover",
+  "rollback": "Voltar para {{v}}",
+  "source": "Origem",
+  "permissions": "Permissões",
+  "permissionsDetails": "Detalhes e permissões",
+  "newPerm": "novo",
+  "adds": "Adiciona gadgets",
+  "perm": {
+    "telemetry_read": {
+      "title": "Ler telemetria",
+      "what": "posição, altura, velocidade, bateria e modo dos seus drones"
+    },
+    "gadget": {
+      "title": "Adicionar gadgets",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Mostrar mensagens",
+      "what": "pequenas janelas com o nome dele"
+    },
+    "storage": {
+      "title": "Guardar as próprias configurações",
+      "what": "um pequeno armazenamento neste computador"
+    },
+    "net": {
+      "title": "Acessar a internet",
+      "what": "somente {{list}}"
+    },
+    "local_server": {
+      "title": "Escutar neste computador",
+      "what": "somente para programas deste computador (127.0.0.1), com um token secreto"
+    },
+    "flight_command": {
+      "title": "Voar o drone",
+      "what": "modos, decolagem, ir para, missões, retorno e pouso, pelo portão de comandos, somente em drones que você permitir"
+    }
+  },
+  "info": {
+    "version": "Versão",
+    "needs": "precisa de {{req}}",
+    "kind": "Tipo",
+    "licence": "Licença",
+    "worksWith": "Funciona com",
+    "any": "Qualquer drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgets e páginas em um sandbox",
+    "pack": "Apenas dados, nada é executado",
+    "native": "Integrado ao {{appName}}"
+  },
+  "veh": {
+    "copter": "Multirrotor",
+    "plane": "Avião",
+    "vtol": "VTOL",
+    "heli": "Helicóptero",
+    "rover": "Rover",
+    "boat": "Barco",
+    "sub": "Submarino",
+    "tracker": "Rastreador de antena",
+    "other": "Outro"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Lista de {{time}}",
+  "listError": "Lista de plugins não carregada: {{error}}",
+  "refresh": "Verificar o registro novamente",
+  "noCommunity": "Ainda não há plugins da comunidade. Qualquer pessoa pode adicionar um com um pull request para o registro de plugins.",
+  "nothingFound": "Nenhum plugin corresponde.",
+  "pickOne": "Escolha um plugin para ver o que ele faz.",
+  "devHint": "Criando um plugin? Carregue-o da pasta dele para testar com um simulador.",
+  "loadFolder": "Carregar de uma pasta…",
+  "safeStart": "Início seguro: o {{appName}} foi iniciado com --no-plugins, então todos os plugins estão desligados.",
+  "allOff": "Todos os plugins desligados",
+  "allOffHelp": "Para todos os plugins de uma vez, incluindo o Agent MCP. Os gadgets deles mantêm o lugar.",
+  "allOffBanner": "Todos os plugins estão desligados (App › Plugins).",
+  "allowUnverified": "Plugins não verificados em drones reais",
+  "allowUnverifiedHelp": "Desligado: plugins carregados de uma pasta rodam somente com simuladores, a demo ou uma reprodução.",
+  "noneInstalled": "Nenhum plugin instalado.",
+  "openPage": "Abrir Plugins",
+  "menu": "Menu de plugins",
+  "failed": "Plugin: {{error}}",
+  "gadget": {
+    "aria": "Gadget de plugin",
+    "from": "Do plugin {{name}}",
+    "addHint": "Do plugin {{name}}",
+    "menu": "Gadget de plugin",
+    "reload": "Recarregar",
+    "remove": "Remover gadget",
+    "missing": "Este plugin não está instalado.",
+    "off": "Plugin desligado",
+    "safe": "Início seguro: plugins desligados",
+    "unverified": "Plugin não verificado: somente com simuladores, a demo ou uma reprodução.",
+    "blocked": "Este plugin foi bloqueado pelo registro."
+  },
+  "mcp": {
+    "needPlugin": "O controle por agentes vem do plugin Agent MCP. Instale-o em Plugins para permitir que agentes de IA neste computador voem simuladores pelo portão de comandos.",
+    "getPlugin": "Obter o plugin Agent MCP",
+    "fromPlugin": "Do plugin Agent MCP (App › Plugins)."
+  },
+  "installedN": "Instalados · {{n}}",
+  "updatesN": "Atualizações · {{n}}"
+}

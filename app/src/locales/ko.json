@@ -829,7 +829,8 @@
     "plan": "계획",
     "setup": "설정",
     "params": "파라미터",
-    "tools": "도구"
+    "tools": "도구",
+    "plugins": "플러그인"
   },
   "palette": {
     "title": "명령 팔레트",

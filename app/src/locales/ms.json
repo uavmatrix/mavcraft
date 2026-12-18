@@ -829,7 +829,8 @@
     "plan": "Rancang",
     "setup": "Persediaan",
     "params": "Parameter",
-    "tools": "Alat"
+    "tools": "Alat",
+    "plugins": "Plugin"
   },
   "palette": {
     "title": "Palet arahan",

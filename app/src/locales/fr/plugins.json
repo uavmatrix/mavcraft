@@ -1,0 +1,166 @@
+{
+  "title": "Extensions",
+  "search": "Rechercher des extensions",
+  "byUavmatrix": "Par UAVmatrix",
+  "community": "Communauté",
+  "categories": "Catégories",
+  "cat": {
+    "maps": "Cartes",
+    "planning": "Planification",
+    "hardware": "Matériel",
+    "marine": "Marine",
+    "weather": "Météo",
+    "video": "Vidéo",
+    "tools": "Outils",
+    "themes": "Thèmes",
+    "ai": "IA",
+    "other": "Autres"
+  },
+  "chip": {
+    "all": "Tous",
+    "packs": "Packs",
+    "reviewed": "Vérifiées",
+    "updates": "Mises à jour",
+    "fits": "Compatible avec ce drone"
+  },
+  "official": "officiel",
+  "reviewed": "vérifié",
+  "unverified": "Non vérifiée",
+  "unverifiedText": "Chargée depuis un dossier de cet ordinateur, et non depuis le registre des extensions. Elle ne fonctionne qu'avec les simulateurs, la démo ou un rejeu, sauf si vous autorisez les extensions non vérifiées sur de vrais drones dans Application › Extensions.",
+  "builtIn": "intégré",
+  "broken": "illisible",
+  "flies": "Pilote le drone",
+  "fliesNote": "Elle peut envoyer des commandes de vol. Chacune passe par la passerelle de commandes et le superviseur de {{appName}}, et vous choisissez pour chaque drone ce qu'elle peut faire.",
+  "blocked": "Bloquée",
+  "blockedText": "Le registre a bloqué cette extension. Elle est désactivée et ne peut plus être réactivée.",
+  "on": "Activée",
+  "offShort": "Désactivée",
+  "updateTo": "Passer à {{v}}",
+  "update": "Mettre à jour",
+  "updateArmed": "Les mises à jour attendent que tous les drones soient désarmés.",
+  "install": {
+    "title": "Installer {{name}} ?",
+    "updateTitle": "Mettre à jour {{name}} ?",
+    "button": "Installer",
+    "able": "Elle pourra",
+    "nothing": "Rien d'autre que l'affichage de son propre contenu.",
+    "cant": "Elle ne peut pas envoyer de commandes de vol ni écrire de paramètres.",
+    "communityTitle": "Extension de la communauté.",
+    "communityText": "Elle a été créée par un autre utilisateur, pas par UAVmatrix. UAVmatrix ne l'a pas entièrement testée et ne peut pas garantir qu'elle fonctionne en toute sécurité avec votre drone. Testez-la d'abord dans le simulateur.",
+    "riskTick": "Je comprends les risques et j'utilise cette extension à mes propres risques.",
+    "fliesText": "Cette extension peut piloter vos drones. Ses commandes passent par la passerelle de commandes et le superviseur de {{appName}}, et rien ne vole tant que vous ne l'avez pas autorisée pour un drone. Vous pouvez l'arrêter à tout moment.",
+    "flyTick": "Je comprends que cette extension peut envoyer des commandes de vol aux drones que j'autorise.",
+    "offAnytime": "Vous pouvez la désactiver à tout moment dans Application › Extensions."
+  },
+  "installing": "Installation…",
+  "turnOn": "Activer",
+  "turnOff": "Désactiver",
+  "turnedOn": "{{name}} est activée.",
+  "turnedOff": "{{name}} est désactivée.",
+  "remove": "Supprimer",
+  "rollback": "Revenir à {{v}}",
+  "source": "Source",
+  "permissions": "Autorisations",
+  "permissionsDetails": "Détails et autorisations",
+  "newPerm": "nouveau",
+  "adds": "Ajoute des gadgets",
+  "perm": {
+    "telemetry_read": {
+      "title": "Lire la télémétrie",
+      "what": "position, altitude, vitesse, batterie et mode de vos drones"
+    },
+    "gadget": {
+      "title": "Ajouter des gadgets",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Afficher des messages",
+      "what": "de courtes fenêtres avec son nom"
+    },
+    "storage": {
+      "title": "Garder ses propres réglages",
+      "what": "un petit espace de stockage sur cet ordinateur"
+    },
+    "net": {
+      "title": "Accéder à Internet",
+      "what": "uniquement {{list}}"
+    },
+    "local_server": {
+      "title": "Écouter sur cet ordinateur",
+      "what": "uniquement pour les programmes de cet ordinateur (127.0.0.1), avec un jeton secret"
+    },
+    "flight_command": {
+      "title": "Piloter le drone",
+      "what": "modes, décollage, aller à, missions, retour et atterrissage, via la passerelle de commandes, uniquement sur les drones autorisés"
+    }
+  },
+  "info": {
+    "version": "Version",
+    "needs": "nécessite {{req}}",
+    "kind": "Type",
+    "licence": "Licence",
+    "worksWith": "Compatible avec",
+    "any": "Tout drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgets et pages dans un bac à sable",
+    "pack": "Données seulement, rien ne s'exécute",
+    "native": "Intégrée à {{appName}}"
+  },
+  "veh": {
+    "copter": "Multirotor",
+    "plane": "Avion",
+    "vtol": "VTOL",
+    "heli": "Hélicoptère",
+    "rover": "Rover",
+    "boat": "Bateau",
+    "sub": "Sous-marin",
+    "tracker": "Antenne de suivi",
+    "other": "Autre"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Liste du {{time}}",
+  "listError": "Liste d'extensions non chargée : {{error}}",
+  "refresh": "Vérifier à nouveau le registre",
+  "noCommunity": "Aucune extension de la communauté pour l'instant. Chacun peut en ajouter une par une demande de fusion dans le registre des extensions.",
+  "nothingFound": "Aucune extension ne correspond.",
+  "pickOne": "Choisissez une extension pour voir ce qu'elle fait.",
+  "devHint": "Vous créez une extension ? Chargez-la depuis son dossier pour l'essayer avec un simulateur.",
+  "loadFolder": "Charger depuis un dossier…",
+  "safeStart": "Démarrage sécurisé : {{appName}} a été lancée avec --no-plugins, donc toutes les extensions sont désactivées.",
+  "allOff": "Toutes les extensions désactivées",
+  "allOffHelp": "Arrête toutes les extensions d'un coup, y compris Agent MCP. Leurs gadgets gardent leur place.",
+  "allOffBanner": "Toutes les extensions sont désactivées (Application › Extensions).",
+  "allowUnverified": "Extensions non vérifiées sur de vrais drones",
+  "allowUnverifiedHelp": "Désactivé : les extensions chargées depuis un dossier ne fonctionnent qu'avec les simulateurs, la démo ou un rejeu.",
+  "noneInstalled": "Aucune extension installée.",
+  "openPage": "Ouvrir Extensions",
+  "menu": "Menu des extensions",
+  "failed": "Extension : {{error}}",
+  "gadget": {
+    "aria": "Gadget d'extension",
+    "from": "De l'extension {{name}}",
+    "addHint": "De l'extension {{name}}",
+    "menu": "Gadget d'extension",
+    "reload": "Recharger",
+    "remove": "Supprimer le gadget",
+    "missing": "Cette extension n'est pas installée.",
+    "off": "Extension désactivée",
+    "safe": "Démarrage sécurisé : extensions désactivées",
+    "unverified": "Extension non vérifiée : uniquement avec les simulateurs, la démo ou un rejeu.",
+    "blocked": "Cette extension a été bloquée par le registre."
+  },
+  "mcp": {
+    "needPlugin": "Le contrôle par agents vient de l'extension Agent MCP. Installez-la depuis Extensions pour permettre aux agents IA de cet ordinateur de piloter des simulateurs via la passerelle de commandes.",
+    "getPlugin": "Obtenir l'extension Agent MCP",
+    "fromPlugin": "De l'extension Agent MCP (Application › Extensions)."
+  },
+  "installedN": "Installées · {{n}}",
+  "updatesN": "Mises à jour · {{n}}"
+}

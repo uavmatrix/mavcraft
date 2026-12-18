@@ -1,0 +1,166 @@
+{
+  "title": "Udvidelser",
+  "search": "Søg efter udvidelser",
+  "byUavmatrix": "Af UAVmatrix",
+  "community": "Fællesskab",
+  "categories": "Kategorier",
+  "cat": {
+    "maps": "Kort",
+    "planning": "Planlægning",
+    "hardware": "Hardware",
+    "marine": "Marin",
+    "weather": "Vejr",
+    "video": "Video",
+    "tools": "Værktøjer",
+    "themes": "Temaer",
+    "ai": "AI",
+    "other": "Andet"
+  },
+  "chip": {
+    "all": "Alle",
+    "packs": "Pakker",
+    "reviewed": "Gennemgået",
+    "updates": "Opdateringer",
+    "fits": "Virker med denne drone"
+  },
+  "official": "officiel",
+  "reviewed": "gennemgået",
+  "unverified": "Ikke verificeret",
+  "unverifiedText": "Indlæst fra en mappe på denne computer, ikke fra udvidelsesregistret. Den kører kun med simulatorer, demoen eller en afspilning, medmindre du tillader ikke-verificerede udvidelser på rigtige droner under App › Udvidelser.",
+  "builtIn": "indbygget",
+  "broken": "kan ikke læses",
+  "flies": "Flyver dronen",
+  "fliesNote": "Den kan sende flyvekommandoer. Hver enkelt går gennem {{appName}}s kommandoport og supervisor, og du vælger for hver drone, hvad den må gøre.",
+  "blocked": "Blokeret",
+  "blockedText": "Registret har blokeret denne udvidelse. Den er slået fra og kan ikke slås til igen.",
+  "on": "Til",
+  "offShort": "Fra",
+  "updateTo": "Opdater til {{v}}",
+  "update": "Opdater",
+  "updateArmed": "Opdateringer venter, til alle droner er afvæbnet.",
+  "install": {
+    "title": "Installere {{name}}?",
+    "updateTitle": "Opdatere {{name}}?",
+    "button": "Installer",
+    "able": "Den vil kunne",
+    "nothing": "Intet ud over at vise sit eget indhold.",
+    "cant": "Den kan ikke sende flyvekommandoer eller skrive parametre.",
+    "communityTitle": "Fællesskabsudvidelse.",
+    "communityText": "Den er lavet af en anden bruger, ikke af UAVmatrix. UAVmatrix har ikke testet den fuldt ud og kan ikke love, at den fungerer sikkert med din drone. Test den i simulatoren først.",
+    "riskTick": "Jeg forstår risiciene og bruger denne udvidelse på eget ansvar.",
+    "fliesText": "Denne udvidelse kan flyve dine droner. Dens kommandoer går gennem {{appName}}s kommandoport og supervisor, og intet flyver, før du tillader det for en drone. Du kan stoppe den når som helst.",
+    "flyTick": "Jeg forstår, at denne udvidelse kan sende flyvekommandoer til de droner, jeg tillader det for.",
+    "offAnytime": "Du kan slå den fra når som helst under App › Udvidelser."
+  },
+  "installing": "Installerer…",
+  "turnOn": "Slå til",
+  "turnOff": "Slå fra",
+  "turnedOn": "{{name}} er til.",
+  "turnedOff": "{{name}} er fra.",
+  "remove": "Fjern",
+  "rollback": "Gå tilbage til {{v}}",
+  "source": "Kilde",
+  "permissions": "Tilladelser",
+  "permissionsDetails": "Detaljer og tilladelser",
+  "newPerm": "ny",
+  "adds": "Tilføjer gadgets",
+  "perm": {
+    "telemetry_read": {
+      "title": "Læs telemetri",
+      "what": "position, højde, hastighed, batteri og tilstand for dine droner"
+    },
+    "gadget": {
+      "title": "Tilføj gadgets",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Vis beskeder",
+      "what": "korte pop op-vinduer med dens navn"
+    },
+    "storage": {
+      "title": "Gem egne indstillinger",
+      "what": "en lille lagerplads på denne computer"
+    },
+    "net": {
+      "title": "Nå internettet",
+      "what": "kun {{list}}"
+    },
+    "local_server": {
+      "title": "Lyt på denne computer",
+      "what": "kun for programmer på denne computer (127.0.0.1), med et hemmeligt token"
+    },
+    "flight_command": {
+      "title": "Flyv dronen",
+      "what": "tilstande, start, flyv til, missioner, retur og landing via kommandoporten, kun på droner du tillader det"
+    }
+  },
+  "info": {
+    "version": "Version",
+    "needs": "kræver {{req}}",
+    "kind": "Type",
+    "licence": "Licens",
+    "worksWith": "Virker med",
+    "any": "Enhver drone",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgets og sider i en sandkasse",
+    "pack": "Kun data, intet kører",
+    "native": "Indbygget i {{appName}}"
+  },
+  "veh": {
+    "copter": "Multirotor",
+    "plane": "Fly",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Båd",
+    "sub": "Ubåd",
+    "tracker": "Antennesporer",
+    "other": "Andet"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Liste fra {{time}}",
+  "listError": "Udvidelseslisten blev ikke indlæst: {{error}}",
+  "refresh": "Tjek registret igen",
+  "noCommunity": "Ingen fællesskabsudvidelser endnu. Alle kan tilføje en med en pull request til udvidelsesregistret.",
+  "nothingFound": "Ingen udvidelser matcher.",
+  "pickOne": "Vælg en udvidelse for at se, hvad den gør.",
+  "devHint": "Laver du en udvidelse? Indlæs den fra dens mappe for at prøve den med en simulator.",
+  "loadFolder": "Indlæs fra mappe…",
+  "safeStart": "Sikker start: {{appName}} blev startet med --no-plugins, så alle udvidelser er fra.",
+  "allOff": "Alle udvidelser fra",
+  "allOffHelp": "Stopper alle udvidelser på én gang, inklusive Agent MCP. Deres gadgets beholder deres plads.",
+  "allOffBanner": "Alle udvidelser er fra (App › Udvidelser).",
+  "allowUnverified": "Ikke-verificerede udvidelser på rigtige droner",
+  "allowUnverifiedHelp": "Fra: udvidelser indlæst fra en mappe kører kun med simulatorer, demoen eller en afspilning.",
+  "noneInstalled": "Ingen udvidelser installeret.",
+  "openPage": "Åbn Udvidelser",
+  "menu": "Udvidelsesmenu",
+  "failed": "Udvidelse: {{error}}",
+  "gadget": {
+    "aria": "Udvidelsesgadget",
+    "from": "Fra udvidelsen {{name}}",
+    "addHint": "Fra udvidelsen {{name}}",
+    "menu": "Udvidelsesgadget",
+    "reload": "Genindlæs",
+    "remove": "Fjern gadget",
+    "missing": "Denne udvidelse er ikke installeret.",
+    "off": "Udvidelse fra",
+    "safe": "Sikker start: plugins er slået fra",
+    "unverified": "Ikke-verificeret udvidelse: kun med simulatorer, demoen eller en afspilning.",
+    "blocked": "Denne udvidelse er blokeret af registret."
+  },
+  "mcp": {
+    "needPlugin": "Agentstyring kommer fra udvidelsen Agent MCP. Installer den under Udvidelser, så AI-agenter på denne computer kan flyve simulatorer via kommandoporten.",
+    "getPlugin": "Hent udvidelsen Agent MCP",
+    "fromPlugin": "Fra udvidelsen Agent MCP (App › Udvidelser)."
+  },
+  "installedN": "Installeret · {{n}}",
+  "updatesN": "Opdateringer · {{n}}"
+}

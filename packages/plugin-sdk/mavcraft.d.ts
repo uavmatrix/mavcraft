@@ -1,0 +1,41 @@
+// Types for the MavCraft plugin SDK (host API 1): window.mavcraft.
+export interface PluginInfo {
+  api: number;
+  plugin: { id: string; name: string; version: string };
+  /** Set when the page is shown as a gadget. */
+  gadget: { id: string; instance: string; config: unknown } | null;
+  /** MavCraft's language code ("en", "nb", "de" ...). */
+  lang: string;
+  look: { theme: "dark" | "light"; vars: Record<string, string> };
+  /** The pilot's units, e.g. dist "m" | "ft", alt "m" | "ft", speed "m/s" | "km/h" | "kn" | "mph", vspeed "m/s" | "ft/min", temp "C" | "F". */
+  units: { dist: string; alt: string; speed: string; vspeed: string; temp: string };
+}
+export interface TelemetryUpdate {
+  vehicle: { sysid: number; name: string; class: string | null; firmware: string | null; sim: boolean } | null;
+  values: Record<string, number | string | boolean | null>;
+}
+export interface FetchResult {
+  status: number;
+  ok: boolean;
+  contentType: string;
+  text(): Promise<string>;
+  json<T = unknown>(): Promise<T>;
+}
+export interface MavCraft {
+  api: 1;
+  ready: Promise<PluginInfo>;
+  readonly info: PluginInfo | null;
+  on(ev: "look" | "lang" | "config", cb: (data: unknown) => void): () => void;
+  telemetry: { subscribe(fields: string[], cb: (u: TelemetryUpdate) => void): () => void };
+  vehicles(): Promise<Array<{ sysid: number; name: string; class: string | null; firmware: string | null; armed: boolean; sim: boolean; active: boolean; lat: number | null; lon: number | null }>>;
+  net: { fetch(url: string): Promise<FetchResult> };
+  storage: { get<T = Record<string, unknown>>(): Promise<T>; set(value: unknown): Promise<void> };
+  notify(text: string, level?: "info" | "ok" | "warn" | "error"): Promise<void>;
+  gadget: { config<T = Record<string, unknown>>(): Promise<T>; setConfig(value: unknown): Promise<void> };
+  t(table: Record<string, Record<string, string>>, key: string, vars?: Record<string, string | number>): string;
+}
+declare global {
+  interface Window {
+    mavcraft: MavCraft;
+  }
+}
