@@ -381,6 +381,9 @@ pub(crate) struct Inner {
     /// The map centre, used when the vehicle has no position.
     net_fallback: Mutex<Option<(f64, f64)>>,
     net_status: Arc<Mutex<crate::adsb_net::NetStatus>>,
+    /// Glider traffic from the Open Glider Network (shares the centre above).
+    ogn: Mutex<Option<crate::ogn::Feed>>,
+    ogn_status: Arc<Mutex<crate::ogn::Status>>,
     /// The RTK correction source and its counters.
     rtk: Mutex<Option<crate::rtk::Runner>>,
     rtk_live: crate::rtk::Shared,
@@ -499,6 +502,8 @@ impl Gcs {
                 net_centre: Default::default(),
                 net_fallback: Mutex::new(None),
                 net_status: Default::default(),
+                ogn: Mutex::new(None),
+                ogn_status: Default::default(),
                 rtk: Mutex::new(None),
                 rtk_live: Default::default(),
                 ground: Mutex::new(None),
@@ -2035,6 +2040,33 @@ impl Gcs {
         *self.inner.net_centre.lock().unwrap() = c;
     }
 
+    /// Show glider traffic from the Open Glider Network around the vehicle
+    /// (or the map centre); `None` stops it and removes its aircraft.
+    pub fn ogn(&self, cfg: Option<crate::ogn::Config>, env: crate::ogn::FeedEnv) {
+        let mut slot = self.inner.ogn.lock().unwrap();
+        slot.take();
+        *self.inner.ogn_status.lock().unwrap() = Default::default();
+        self.inner
+            .traffic
+            .lock()
+            .unwrap()
+            .clear_source(crate::adsb::Source::Ogn);
+        if let Some(cfg) = cfg {
+            self.update_net_centre();
+            *slot = Some(crate::ogn::Feed::start(
+                cfg,
+                env,
+                self.inner.net_centre.clone(),
+                self.inner.traffic.clone(),
+                self.inner.ogn_status.clone(),
+            ));
+        }
+    }
+
+    pub fn ogn_status(&self) -> crate::ogn::Status {
+        self.inner.ogn_status.lock().unwrap().clone()
+    }
+
     pub fn adsb_net_status(&self) -> crate::adsb_net::NetStatus {
         self.inner.net_status.lock().unwrap().clone()
     }
@@ -2067,7 +2099,7 @@ impl Gcs {
                 }
             })
         };
-        if self.inner.net.lock().unwrap().is_some() {
+        if self.inner.net.lock().unwrap().is_some() || self.inner.ogn.lock().unwrap().is_some() {
             self.update_net_centre();
         }
         let (targets, alerts) = {

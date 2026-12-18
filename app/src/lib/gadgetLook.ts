@@ -267,7 +267,7 @@ export const hasScale = (k: GadgetKind) => k === "dial" || k === "spark";
 export const hasTrack = (k: GadgetKind) => k === "dial" || k === "bar" || k === "spark";
 export const isGraph = (k: GadgetKind) => k === "spark";
 /** Panels with a heading line. */
-export const hasTitle = (k: GadgetKind) => k === "buttons" || k === "battery" || k === "payload" || k === "proximity" || k === "dive";
+export const hasTitle = (k: GadgetKind) => k === "buttons" || k === "battery" || k === "payload" || k === "proximity" || k === "dive" || k === "weather";
 /** Gadgets that show values (the button panel only has buttons). */
 export const hasValues = (k: GadgetKind) => k !== "buttons";
 /** Gadgets with small detail text besides names and values. */

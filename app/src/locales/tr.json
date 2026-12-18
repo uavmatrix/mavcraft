@@ -3996,7 +3996,8 @@
       "sbs": "SBS sunucusu",
       "vehicle": "Araç",
       "demo": "Demo trafiği (gerçek değil)",
-      "internet": "İnternet · {{name}} (gecikmeli)"
+      "internet": "İnternet · {{name}} (gecikmeli)",
+      "ogn": "OGN (planörler)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4044,6 +4045,22 @@
       "banner": "Demo trafiği · gerçek değil",
       "stoppedArmed": "Demo trafiği durduruldu: araç kilidi açıldı",
       "stopShort": "Durdur"
+    },
+    "ogn": {
+      "title": "Planörler (OGN)",
+      "show": "Planörleri ve yamaç paraşütlerini göster",
+      "help": "Open Glider Network'ten internet üzerinden FLARM, FANET ve OGN izleyicileri. Diğer trafikle birlikte gösterilir; birkaç saniye gecikmeli.",
+      "radiusHelp": "Araç çevresinde; araç yoksa haritada.",
+      "names": "Tescil ve adlar",
+      "namesHelp": "OGN cihaz veri tabanından. Gizli kalmayı seçen sahipler hiçbir zaman adlandırılmaz; izlenmek istemediğini bildirenler hiç gösterilmez.",
+      "noCentre": "Bir araç veya harita konumu bekleniyor…",
+      "connecting": "Open Glider Network'e bağlanılıyor…",
+      "connected_one": "{{count}} hava aracı · {{messages}} mesaj",
+      "connected_other": "{{count}} hava aracı · {{messages}} mesaj",
+      "error": "Bağlı değil: {{error}} ({{s}} s içinde yeniden denenecek)",
+      "terms": "ODbL, sahiplerin gizliliğine saygı",
+      "hidden_one": "{{count}} kayıt sahibinin tercihiyle gizli",
+      "hidden_other": "{{count}} kayıt sahibinin tercihiyle gizli"
     }
   },
   "joystick": {

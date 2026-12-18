@@ -3977,7 +3977,8 @@
       "sbs": "SBS 서버",
       "vehicle": "기체",
       "demo": "데모 트래픽 (실제 아님)",
-      "internet": "인터넷 · {{name}} (지연됨)"
+      "internet": "인터넷 · {{name}} (지연됨)",
+      "ogn": "OGN (글라이더)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4025,6 +4026,20 @@
       "banner": "데모 트래픽 · 실제 아님",
       "stoppedArmed": "데모 트래픽 중지됨: 기체가 무장했습니다",
       "stopShort": "중지"
+    },
+    "ogn": {
+      "title": "글라이더 (OGN)",
+      "show": "글라이더와 패러글라이더 표시",
+      "help": "Open Glider Network의 FLARM, FANET, OGN 추적기를 인터넷으로 표시합니다. 다른 항공기와 함께 표시되며 몇 초 늦게 나타납니다.",
+      "radiusHelp": "기체 주변, 기체가 없으면 지도 주변.",
+      "names": "등록번호와 이름",
+      "namesHelp": "OGN 기기 데이터베이스 기준. 공개를 거부한 소유자의 이름은 표시되지 않으며, 추적을 원하지 않은 기체는 표시되지 않습니다.",
+      "noCentre": "기체 또는 지도 위치를 기다리는 중…",
+      "connecting": "Open Glider Network에 연결 중…",
+      "connected_other": "항공기 {{count}}대 · 메시지 {{messages}}개",
+      "error": "연결 안 됨: {{error}} ({{s}}초 후 재시도)",
+      "terms": "ODbL, 소유자의 개인정보 보호",
+      "hidden_other": "소유자 설정으로 {{count}}대 숨김"
     }
   },
   "joystick": {

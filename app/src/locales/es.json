@@ -4038,7 +4038,8 @@
       "sbs": "Servidor SBS",
       "vehicle": "Vehículo",
       "demo": "Tráfico de demo (no real)",
-      "internet": "Internet · {{name}} (con retraso)"
+      "internet": "Internet · {{name}} (con retraso)",
+      "ogn": "OGN (planeadores)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4086,6 +4087,24 @@
       "banner": "Tráfico de demo · no real",
       "stoppedArmed": "Tráfico de demo detenido: el vehículo se armó",
       "stopShort": "Detener"
+    },
+    "ogn": {
+      "title": "Planeadores (OGN)",
+      "show": "Mostrar planeadores y parapentes",
+      "help": "Rastreadores FLARM, FANET y OGN del Open Glider Network, por internet. Se muestran con el resto del tráfico, con unos segundos de retraso.",
+      "radiusHelp": "Alrededor del vehículo, o del mapa si no hay ninguno.",
+      "names": "Matrícula y nombres",
+      "namesHelp": "De la base de datos de dispositivos de OGN. Los propietarios que optaron por no participar nunca se nombran, y a quienes pidieron no ser rastreados nunca se les muestra.",
+      "noCentre": "Esperando un vehículo o una posición del mapa…",
+      "connecting": "Conectando con el Open Glider Network…",
+      "connected_one": "{{count}} aeronave · {{messages}} mensajes",
+      "connected_many": "{{count}} aeronaves · {{messages}} mensajes",
+      "connected_other": "{{count}} aeronaves · {{messages}} mensajes",
+      "error": "No conectado: {{error}} (reintento en {{s}} s)",
+      "terms": "ODbL, se respeta la privacidad de los propietarios",
+      "hidden_one": "{{count}} oculta por decisión del propietario",
+      "hidden_many": "{{count}} ocultas por decisión de los propietarios",
+      "hidden_other": "{{count}} ocultas por decisión de los propietarios"
     }
   },
   "joystick": {

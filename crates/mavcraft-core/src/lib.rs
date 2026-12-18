@@ -43,6 +43,7 @@ pub mod mission_library;
 pub mod mission_resume;
 pub mod msp;
 pub mod nmea;
+pub mod ogn;
 pub mod parachute;
 pub mod param_docs;
 pub mod param_names;
@@ -74,6 +75,7 @@ pub mod uavlink;
 pub mod udp_hub;
 pub mod video_point;
 pub mod view_only;
+pub mod weather;
 pub mod wifi_bridge;
 
 pub use gcs::vehicle_lock::ActiveLockInfo;

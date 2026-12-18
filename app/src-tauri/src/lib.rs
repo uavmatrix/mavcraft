@@ -60,6 +60,7 @@ mod updates;
 #[cfg(mobile)]
 #[path = "updates_mobile.rs"]
 mod updates;
+mod weather;
 
 /// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
 #[derive(Debug, Serialize)]
@@ -121,6 +122,8 @@ struct TrafficFrame {
     sbs: mavcraft_core::adsb::SbsStatus,
     /// The internet traffic source.
     net: mavcraft_core::adsb_net::NetStatus,
+    /// The Open Glider Network feed.
+    ogn: mavcraft_core::ogn::Status,
     /// Demo traffic is running.
     demo: bool,
 }
@@ -2416,11 +2419,13 @@ pub fn run() {
                             let targets = gcs.traffic();
                             let sbs = gcs.adsb_status();
                             let net = gcs.adsb_net_status();
+                            let ogn = gcs.ogn_status();
                             let demo = gcs.adsb_demo_active();
                             let empty = targets.is_empty()
                                 && !demo
                                 && sbs.state == mavcraft_core::adsb::SbsState::Off
-                                && net.state == mavcraft_core::adsb_net::NetState::Off;
+                                && net.state == mavcraft_core::adsb_net::NetState::Off
+                                && ogn.state == mavcraft_core::ogn::State::Off;
                             idle += 1;
                             if empty && was_empty && idle < 4 {
                                 continue;
@@ -2431,6 +2436,7 @@ pub fn run() {
                                 targets,
                                 sbs,
                                 net,
+                                ogn,
                                 demo,
                             };
                             for c in ch.lock().unwrap().values() {
@@ -2506,6 +2512,7 @@ pub fn run() {
                 log::error!("map tile store: {e}");
             }
             airspace::setup(app.handle());
+            weather::setup(app.handle());
             terrain::setup(app.handle(), &gcs);
             app.manage(AppState {
                 gcs,
@@ -2872,6 +2879,12 @@ pub fn run() {
             rtk::rtk_set_password,
             airspace::airspace_status,
             airspace::airspace_set_key,
+            weather::weather_brief,
+            weather::weather_wind,
+            weather::weather_radar,
+            weather::weather_has_key,
+            weather::weather_set_key,
+            weather::ogn_feed,
             airspace::airspace_query,
             airspace::airports_query,
             airspace::airports_update,

@@ -62,6 +62,8 @@ export function gadgetName(t: TFunction, g: GadgetCfg) {
       return t("battery.title");
     case "dive":
       return t("sub.dive");
+    case "weather":
+      return t("weather.gadgetTitle");
     case "flight":
       return t("flightStrip.label");
     default:

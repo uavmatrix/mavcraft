@@ -3977,7 +3977,8 @@
       "sbs": "SBS サーバー",
       "vehicle": "機体",
       "demo": "デモの交通情報 (実在しません)",
-      "internet": "インターネット · {{name}} (遅延あり)"
+      "internet": "インターネット · {{name}} (遅延あり)",
+      "ogn": "OGN（グライダー）"
     },
     "tip": {
       "icao": "ICAO",
@@ -4025,6 +4026,20 @@
       "banner": "デモの交通情報 · 実在しません",
       "stoppedArmed": "デモの交通情報を停止しました: 機体がアームされました",
       "stopShort": "停止"
+    },
+    "ogn": {
+      "title": "グライダー（OGN）",
+      "show": "グライダーとパラグライダーを表示",
+      "help": "Open Glider Network の FLARM、FANET、OGN トラッカーをインターネット経由で表示します。他の航空機と一緒に表示し、数秒遅れます。",
+      "radiusHelp": "機体の周辺。機体がなければ地図の周辺。",
+      "names": "登録記号と名称",
+      "namesHelp": "OGN 機器データベースより。非公開を選んだ所有者の名称は表示せず、追跡拒否の機体は表示しません。",
+      "noCentre": "機体または地図の位置を待っています…",
+      "connecting": "Open Glider Network に接続中…",
+      "connected_other": "{{count}} 機 · {{messages}} 件のメッセージ",
+      "error": "未接続: {{error}}（{{s}} 秒後に再試行）",
+      "terms": "ODbL、所有者のプライバシーを尊重",
+      "hidden_other": "所有者の選択により {{count}} 機を非表示"
     }
   },
   "joystick": {

@@ -3995,7 +3995,8 @@
       "sbs": "SBS-server",
       "vehicle": "Farkost",
       "demo": "Demotrafik (inte verklig)",
-      "internet": "Internet · {{name}} (fördröjd)"
+      "internet": "Internet · {{name}} (fördröjd)",
+      "ogn": "OGN (segelflygplan)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4043,6 +4044,22 @@
       "banner": "Demotrafik · inte verklig",
       "stoppedArmed": "Demotrafiken stoppad: farkosten armerades",
       "stopShort": "Stoppa"
+    },
+    "ogn": {
+      "title": "Segelflygplan (OGN)",
+      "show": "Visa segelflygplan och paragliders",
+      "help": "FLARM-, FANET- och OGN-spårare från Open Glider Network, via internet. Visas tillsammans med annan trafik; några sekunder försenade.",
+      "radiusHelp": "Runt farkosten, eller kartan när det inte finns någon farkost.",
+      "names": "Registrering och namn",
+      "namesHelp": "Från OGN:s enhetsdatabas. Ägare som valt bort det namnges aldrig, och de som bett att inte spåras visas aldrig.",
+      "noCentre": "Väntar på farkost eller kartposition…",
+      "connecting": "Ansluter till Open Glider Network…",
+      "connected_one": "{{count}} luftfartyg · {{messages}} meddelande",
+      "connected_other": "{{count}} luftfartyg · {{messages}} meddelanden",
+      "error": "Inte ansluten: {{error}} (försöker igen om {{s}} s)",
+      "terms": "ODbL, ägarnas integritet respekteras",
+      "hidden_one": "{{count}} dolt efter ägarens val",
+      "hidden_other": "{{count}} dolda efter ägarnas val"
     }
   },
   "joystick": {

@@ -3995,7 +3995,8 @@
       "sbs": "SBS-server",
       "vehicle": "Køretøj",
       "demo": "Demotrafik (ikke rigtig)",
-      "internet": "Internet · {{name}} (forsinket)"
+      "internet": "Internet · {{name}} (forsinket)",
+      "ogn": "OGN (svæveflyvere)"
     },
     "tip": {
       "icao": "ICAO",
@@ -4043,6 +4044,22 @@
       "banner": "Demotrafik · ikke rigtig",
       "stoppedArmed": "Demotrafik stoppet: køretøjet blev armeret",
       "stopShort": "Stop"
+    },
+    "ogn": {
+      "title": "Svævefly (OGN)",
+      "show": "Vis svæveflyvere og paragliders",
+      "help": "FLARM-, FANET- og OGN-trackere fra Open Glider Network, via internettet. Vises sammen med anden trafik; et par sekunder forsinket.",
+      "radiusHelp": "Omkring køretøjet, eller kortet når der ikke er et.",
+      "names": "Registrering og navne",
+      "namesHelp": "Fra OGN's enhedsdatabase. Ejere, der har fravalgt, bliver aldrig navngivet, og dem, der har bedt om ikke at blive sporet, vises aldrig.",
+      "noCentre": "Venter på et køretøj eller en kortposition…",
+      "connecting": "Opretter forbindelse til Open Glider Network…",
+      "connected_one": "{{count}} luftfartøj · {{messages}} beskeder",
+      "connected_other": "{{count}} luftfartøjer · {{messages}} beskeder",
+      "error": "Ikke forbundet: {{error}} (prøver igen om {{s}} s)",
+      "terms": "ODbL, ejernes privatliv respekteres",
+      "hidden_one": "{{count}} skjult efter ejerens valg",
+      "hidden_other": "{{count}} skjulte efter ejernes valg"
     }
   },
   "joystick": {

@@ -14,6 +14,7 @@ import { tools3d } from "./tools3d";
 import { shapes3d } from "./shapes3d";
 import { extras3d } from "./extras3d";
 import { airspace3d } from "./airspace3d";
+import { weather3d } from "./weather3d";
 import { plan3d } from "./plan3d";
 import { preview3d } from "./preview3d";
 import { isStale, telemetryAge } from "../../lib/staleness";
@@ -111,6 +112,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     let shapes: ReturnType<typeof shapes3d> | null = null;
     let extras: ReturnType<typeof extras3d> | null = null;
     let airspace: ReturnType<typeof airspace3d> | null = null;
+    let weather: ReturnType<typeof weather3d> | null = null;
     let plan: ReturnType<typeof plan3d> | null = null;
     let preview: ReturnType<typeof preview3d> | null = null;
     try {
@@ -170,6 +172,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       if (!editable) extras = extras3d(scene);
       shapes = shapes3d(scene, !editable);
       airspace = airspace3d(scene);
+      weather = weather3d(scene);
       if (editable) plan = plan3d(scene);
       // The mission preview's ghost: on every 3D map, as on every 2D one.
       preview = preview3d(scene);
@@ -301,6 +304,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       shapes?.remove();
       extras?.remove();
       airspace?.remove();
+      weather?.remove();
       plan?.remove();
       preview?.remove();
       stopSaving?.();

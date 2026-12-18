@@ -36,6 +36,9 @@ pub enum Source {
     Demo,
     /// An internet aggregator ([`crate::adsb_net`]): delayed, for awareness only.
     Internet,
+    /// The Open Glider Network ([`crate::ogn`]): FLARM and other glider
+    /// trackers, delayed, for awareness only.
+    Ogn,
 }
 
 /// Threat level, lowest first.
@@ -260,6 +263,37 @@ impl Traffic {
         }
     }
 
+    /// Merge one OGN fix heard at `heard`, shown as `name` (may be empty).
+    /// A fresher position from another source (an ICAO aircraft also heard
+    /// over ADS-B) is kept.
+    pub(crate) fn merge_ogn(&mut self, f: &crate::ogn::Fix, name: &str, heard: Instant) {
+        let key = f.key();
+        if self
+            .targets
+            .get(&key)
+            .is_some_and(|t| t.source != Source::Ogn && t.seen >= heard)
+        {
+            return;
+        }
+        let t = self.entry(key, Source::Ogn, heard);
+        t.source = Source::Ogn;
+        t.lat = f.lat;
+        t.lon = f.lon;
+        t.has_pos = true;
+        if !name.is_empty() {
+            t.callsign = name.to_string();
+        }
+        t.alt = f.alt.or(t.alt);
+        t.track = f.track.or(t.track);
+        t.speed = f.speed.or(t.speed);
+        t.climb = f.climb.or(t.climb);
+        t.on_ground = false;
+        let e = crate::ogn::emitter(f.aircraft);
+        if e != 0 {
+            t.emitter = e;
+        }
+    }
+
     /// Merge one `ADSB_VEHICLE` from the vehicle.
     pub fn apply_mavlink(&mut self, m: &ADSB_VEHICLE_DATA, now: Instant) {
         if m.ICAO_address == 0 {
@@ -385,7 +419,9 @@ impl Traffic {
             }
             let age = now.saturating_duration_since(t.seen);
             let mut v = TargetView {
-                icao: if t.icao & crate::adsb_net::NON_ICAO_BIT != 0 {
+                icao: if let Some(n) = crate::ogn::key_name(t.icao) {
+                    n
+                } else if t.icao & crate::adsb_net::NON_ICAO_BIT != 0 {
                     format!("~{:06X}", t.icao & 0xFF_FFFF)
                 } else {
                     format!("{:06X}", t.icao)
@@ -434,7 +470,7 @@ impl Traffic {
                     dist: v.dist,
                     dalt: v.dalt,
                     demo: t.source == Source::Demo,
-                    internet: t.source == Source::Internet,
+                    internet: matches!(t.source, Source::Internet | Source::Ogn),
                 });
             }
             // Remember the level, so only a rise alerts again.
