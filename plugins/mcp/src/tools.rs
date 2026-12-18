@@ -23,11 +23,16 @@ struct Waiter<'a>(&'a AtomicUsize);
 
 impl<'a> Waiter<'a> {
     fn take(n: &'a AtomicUsize) -> Option<Waiter<'a>> {
-        n.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |x| {
-            (x < MAX_WAITERS).then_some(x + 1)
-        })
-        .ok()
-        .map(|_| Waiter(n))
+        // A compare-exchange loop: `fetch_update` is deprecated on newer
+        // toolchains and its replacement doesn't exist on older ones.
+        let mut x = n.load(Ordering::SeqCst);
+        while x < MAX_WAITERS {
+            match n.compare_exchange_weak(x, x + 1, Ordering::SeqCst, Ordering::SeqCst) {
+                Ok(_) => return Some(Waiter(n)),
+                Err(now) => x = now,
+            }
+        }
+        None
     }
 }
 
