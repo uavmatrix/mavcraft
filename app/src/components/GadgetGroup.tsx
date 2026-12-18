@@ -230,7 +230,11 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     <button
       className="shrink-0 grid place-items-center w-4 h-4 rounded text-dim hover:text-fg"
       onPointerDown={(e) => e.stopPropagation()}
-      onClick={() => updateGroup(gr.id, { collapsed: !gr.collapsed || undefined })}
+      onClick={() => {
+        // Collapsing removes the bar before its pointer-leave can clear the highlight.
+        setHot(false);
+        updateGroup(gr.id, { collapsed: !gr.collapsed || undefined });
+      }}
       title={gr.collapsed ? t("gadgetGroup.expand") : t("gadgetGroup.collapse")}
       aria-expanded={!gr.collapsed}
     >
@@ -375,7 +379,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
           <Item icon={Plus} onClick={() => (setMenu(null), setAdding(true))}>
             {t("gadgetGroup.add")}
           </Item>
-          <Item icon={gr.collapsed ? ChevronDown : ChevronRight} onClick={() => (setMenu(null), updateGroup(gr.id, { collapsed: !gr.collapsed || undefined }))}>
+          <Item icon={gr.collapsed ? ChevronDown : ChevronRight} onClick={() => (setMenu(null), setHot(false), updateGroup(gr.id, { collapsed: !gr.collapsed || undefined }))}>
             {gr.collapsed ? t("gadgetGroup.expand") : t("gadgetGroup.collapse")}
           </Item>
           <Item icon={gr.locked ? LockOpen : Lock} onClick={() => (setMenu(null), updateGroup(gr.id, { locked: !gr.locked || undefined }))}>
