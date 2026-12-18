@@ -5894,11 +5894,12 @@
     },
     "addButton": "Adicionar um botão",
     "addHint": "Pausar, Altitude, Velocidade e seus próprios botões em uma linha pequena",
-    "alreadyOpen": "Os controles de voo já estão no mapa",
     "removeGadget": "Remover controles de voo",
     "emptyHint": "Nada a mostrar para o veículo selecionado agora. Clique com o botão direito para editar.",
     "tooSlow": "Isso levaria a velocidade a zero ou abaixo",
-    "stepOne": "Passos agem em um veículo selecionado; com vários selecionados, o seletor abre."
+    "stepOne": "Passos agem em um veículo selecionado; com vários selecionados, o seletor abre.",
+    "nameGroup": "Dar nome a este grupo…",
+    "renameGroup": "Renomear grupo…"
   },
   "highLatency": {
     "menu": "Enlace de alta latência (satélite)",
@@ -6423,5 +6424,25 @@
     "camRoi": "Câmera no ROI ({{pitch}}°)",
     "camDefault": "Câmera {{pitch}}°, não definida pela missão",
     "defaultPitch": "até definir:"
+  },
+  "groupTitle": {
+    "title": "Título do grupo",
+    "placeholder": "ex. Missão, Câmera",
+    "help": "Deixe vazio para não ter título. Clique duas vezes no título para alterá-lo.",
+    "clear": "Remover título",
+    "style": "Estilo",
+    "styles": {
+      "tab": "Aba",
+      "inline": "Na linha",
+      "border": "Borda",
+      "band": "Faixa"
+    },
+    "styleHelp": {
+      "tab": "Uma pequena aba na borda superior",
+      "inline": "Um rótulo discreto no início da linha",
+      "border": "Na borda superior, com um ponto",
+      "band": "Um bloco colorido com barra de destaque"
+    },
+    "color": "Cor"
   }
 }

@@ -5839,11 +5839,12 @@
     },
     "addButton": "Magdagdag ng button",
     "addHint": "Pause, Altitude, Speed at sarili mong mga button sa iisang maliit na hanay",
-    "alreadyOpen": "Nasa mapa na ang mga kontrol sa lipad",
     "removeGadget": "Alisin ang mga kontrol sa lipad",
     "emptyHint": "Walang maipakita para sa napiling sasakyan ngayon. Right-click para i-edit.",
     "tooSlow": "Masyadong mabagal: aabot ito sa zero o mas mababa pa",
-    "stepOne": "Isang napiling sasakyan lang ang kinikilos ng mga hakbang; kapag marami ang napili, magbubukas ang pili."
+    "stepOne": "Isang napiling sasakyan lang ang kinikilos ng mga hakbang; kapag marami ang napili, magbubukas ang pili.",
+    "nameGroup": "Pangalanan ang grupong ito…",
+    "renameGroup": "Palitan ang pangalan ng grupo…"
   },
   "highLatency": {
     "menu": "High latency link (satellite)",
@@ -6351,5 +6352,25 @@
     "camRoi": "Camera sa ROI ({{pitch}}°)",
     "camDefault": "Camera {{pitch}}°, hindi itinakda ng mission",
     "defaultPitch": "hangga't hindi itinatakda:"
+  },
+  "groupTitle": {
+    "title": "Pamagat ng grupo",
+    "placeholder": "hal. Mission, Camera",
+    "help": "Iwanang blangko kung walang pamagat. I-double-click ang pamagat para palitan.",
+    "clear": "Alisin ang pamagat",
+    "style": "Estilo",
+    "styles": {
+      "tab": "Tab",
+      "inline": "Inline",
+      "border": "Gilid",
+      "band": "Banda"
+    },
+    "styleHelp": {
+      "tab": "Maliit na tab sa itaas na gilid ng hanay",
+      "inline": "Tahimik na label sa simula ng hanay",
+      "border": "Nakabaon sa itaas na gilid, may tuldok",
+      "band": "May kulay na bloke na may accent bar"
+    },
+    "color": "Kulay"
   }
 }

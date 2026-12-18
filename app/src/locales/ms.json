@@ -5816,11 +5816,12 @@
     },
     "addButton": "Tambah butang",
     "addHint": "Jeda, Ketinggian, Kelajuan dan butang anda sendiri dalam satu baris kecil",
-    "alreadyOpen": "Kawalan penerbangan sudah ada pada peta",
     "removeGadget": "Buang kawalan penerbangan",
     "emptyHint": "Tiada yang dipaparkan untuk kenderaan yang dipilih sekarang. Klik kanan untuk menyunting.",
     "tooSlow": "Itu akan membawa kelajuan kepada sifar atau kurang",
-    "stepOne": "Langkah bertindak ke atas satu kenderaan yang dipilih; dengan beberapa dipilih, pemilih dibuka."
+    "stepOne": "Langkah bertindak ke atas satu kenderaan yang dipilih; dengan beberapa dipilih, pemilih dibuka.",
+    "nameGroup": "Namakan kumpulan ini…",
+    "renameGroup": "Namakan semula kumpulan…"
   },
   "highLatency": {
     "menu": "Pautan latensi tinggi (satelit)",
@@ -6311,5 +6312,25 @@
     "camRoi": "Kamera pada ROI ({{pitch}}°)",
     "camDefault": "Kamera {{pitch}}°, tidak ditetapkan oleh misi",
     "defaultPitch": "sehingga ditetapkan:"
+  },
+  "groupTitle": {
+    "title": "Tajuk kumpulan",
+    "placeholder": "cth. Misi, Kamera",
+    "help": "Biarkan kosong untuk tiada tajuk. Dwiklik tajuk untuk menukarnya.",
+    "clear": "Buang tajuk",
+    "style": "Gaya",
+    "styles": {
+      "tab": "Tab",
+      "inline": "Sebaris",
+      "border": "Bingkai",
+      "band": "Jalur"
+    },
+    "styleHelp": {
+      "tab": "Tab kecil di tepi atas baris",
+      "inline": "Label ringkas di awal baris",
+      "border": "Di bingkai atas, dengan titik",
+      "band": "Blok berwarna dengan bar aksen"
+    },
+    "color": "Warna"
   }
 }

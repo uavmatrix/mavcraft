@@ -3,6 +3,8 @@ import type { GadgetLook } from "./gadgetLook";
 import type { DecoderInUse, VideoSources } from "./videoSink";
 import type { ActionButton } from "./actionButtons";
 import type { PanelTemplate } from "./panelTemplates";
+import type { BarEntry, Group as FlightGroup } from "./flightBar";
+import type { TitleStyle } from "./groupTitle";
 import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
@@ -585,8 +587,18 @@ export interface GadgetCfg {
   buttons?: ActionButton[];
   /** Control panel: columns (absent: up to 3). */
   cols?: number;
-  /** Control panel: a small heading. */
+  /** Control panel and Flight controls: a small heading. */
   title?: string;
+  /**
+   * Flight controls ("flight"): this gadget's own button lists, per kind of
+   * vehicle (a missing kind has none). Absent: the gadget uses the shared
+   * lists in the flightBar prefs, as the first Flight controls gadget does.
+   */
+  flightLayouts?: Partial<Record<FlightGroup, BarEntry[]>>;
+  /** Flight controls and groups: how the title is drawn (default "inline"). */
+  titleStyle?: TitleStyle;
+  /** Flight controls and groups: the title's colour (an ACCENTS key; default the theme colour). */
+  titleColor?: string;
   /** Control panel: the template it was opened from or saved as. */
   template?: string;
   /** Quick values ("quick"): the values shown, in order (gadget field keys). */

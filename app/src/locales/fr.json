@@ -5894,11 +5894,12 @@
     },
     "addButton": "Ajouter un bouton",
     "addHint": "Pause, Altitude, Vitesse et vos propres boutons dans une petite rangée",
-    "alreadyOpen": "Les commandes de vol sont déjà sur la carte",
     "removeGadget": "Retirer les commandes de vol",
     "emptyHint": "Rien à afficher pour le véhicule sélectionné pour le moment. Cliquez droit pour modifier.",
     "tooSlow": "Cela ramènerait la vitesse à zéro ou en dessous",
-    "stepOne": "Les pas agissent sur un seul véhicule sélectionné ; si plusieurs sont sélectionnés, le sélecteur s'ouvre."
+    "stepOne": "Les pas agissent sur un seul véhicule sélectionné ; si plusieurs sont sélectionnés, le sélecteur s'ouvre.",
+    "nameGroup": "Nommer ce groupe…",
+    "renameGroup": "Renommer ce groupe…"
   },
   "highLatency": {
     "menu": "Liaison à haute latence (satellite)",
@@ -6423,5 +6424,25 @@
     "camRoi": "Caméra sur le ROI ({{pitch}}°)",
     "camDefault": "Caméra {{pitch}}°, non définie par la mission",
     "defaultPitch": "jusqu’à réglage :"
+  },
+  "groupTitle": {
+    "title": "Titre du groupe",
+    "placeholder": "ex. Mission, Caméra",
+    "help": "Laisser vide pour aucun titre. Double-cliquez sur le titre pour le modifier.",
+    "clear": "Retirer le titre",
+    "style": "Style",
+    "styles": {
+      "tab": "Onglet",
+      "inline": "En ligne",
+      "border": "Bordure",
+      "band": "Bande"
+    },
+    "styleHelp": {
+      "tab": "Un petit onglet sur le bord supérieur",
+      "inline": "Une étiquette discrète au début de la rangée",
+      "border": "Inséré dans la bordure supérieure, avec un point",
+      "band": "Un bloc teinté avec une barre d'accent"
+    },
+    "color": "Couleur"
   }
 }
