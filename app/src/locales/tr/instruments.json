@@ -84,6 +84,7 @@
     "style": "Stil",
     "baro": "Hava basıncı ve altimetre ayarından",
     "qnh": "Altimetre ayarı (hPa)",
+    "cells": "Batarya hücreleri (S)",
     "value": "Rakamlarla değer",
     "unit": "Birim",
     "decimals": "Ondalık basamak",

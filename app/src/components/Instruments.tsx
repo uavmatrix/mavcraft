@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Boxes, Copy, ListTree, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { field, fieldLabel, fmtValue, isMav, type Field } from "../lib/fields";
 import { live, type GadgetCfg } from "../lib/store";
+import { fleetLive } from "../lib/fleet";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { detailScale, labelColor, labelScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { prefs, toDisplay, unitOf, useUnits } from "../lib/units";
@@ -66,6 +67,8 @@ function useFrame(draw: (dt: number, now: number) => void) {
 const ease = (cur: number, target: number, dt: number, rate = 12) => (isFinite(cur) ? cur + (target - cur) * (1 - Math.exp(-dt * rate)) : target);
 /** Same for angles in degrees, the short way round. */
 const easeAngle = (cur: number, target: number, dt: number, rate = 12) => (isFinite(cur) ? cur + angleDiff(cur, target) * (1 - Math.exp(-dt * rate)) : target);
+/** An angle in -180..180. */
+const wrap180 = (a: number) => (isFinite(a) ? ((((a + 180) % 360) + 360) % 360) - 180 : a);
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 // ---------------------------------------------------------------- shared look
@@ -280,7 +283,8 @@ function Attitude({ g }: { g: GadgetCfg }) {
     show(flag.current, ok ? false : !!opt(g, "flag"));
     if (!tel) return;
     const s = sm.current;
-    s.r = ease(s.r, tel.roll / D2R, dt, 16);
+    // Roll wraps at ±180°: ease the short way round, so rolling through inverted doesn't sweep through level.
+    s.r = wrap180(easeAngle(s.r, tel.roll / D2R, dt, 16));
     s.p = ease(s.p, tel.pitch / D2R, dt, 16);
     s.b = ease(s.b, slipBall(tel), dt, 6);
     s.h = easeAngle(s.h, tel.heading, dt, 10);
@@ -474,7 +478,8 @@ function Gauge({ g }: { g: GadgetCfg }) {
   const sweep = alti ? 360 : Math.max(60, Math.min(360, opt(g, "sweep") ?? 270));
   const gap = opt(g, "gap") ?? "bottom";
   const bands = alti ? [] : gaugeBands(opt(g, "bands"), { bad: f.bad, warn: g.warn ?? f.warn, crit: g.crit ?? f.crit }, min, max);
-  const ticks = Math.max(1, opt(g, "ticks") ?? 5);
+  // An altimeter's hands go round once per ten divisions, so its face always has ten.
+  const ticks = alti ? 10 : Math.max(1, opt(g, "ticks") ?? 5);
   const minor = Math.max(0, opt(g, "minor") ?? 4);
   const nums = opt(g, "nums");
   const numDiv = opt(g, "numDiv") || 1;
@@ -509,7 +514,15 @@ function Gauge({ g }: { g: GadgetCfg }) {
     peak.current = { lo: Infinity, hi: -Infinity };
   }, [g.field, peaks]);
 
+  const sysid = useRef<number | null>(null);
   useFrame((dt) => {
+    // Another vehicle's history isn't this one's: start the peaks and smoothing over.
+    const sid = live.t?.sysid ?? null;
+    if (sid !== sysid.current) {
+      sysid.current = sid;
+      peak.current = { lo: Infinity, hi: -Infinity };
+      sm.current = NaN;
+    }
     const raw = baro ? toDisplay("alt", pressureAlt(live.t?.press_abs ?? NaN, qnh), prefs()) : valueOf(f);
     const ok = isFinite(raw) && (!live.t || live.t.heartbeat_age_ms < 5000 || isMav(f.key));
     show(flag.current, !ok && !!opt(g, "flag"));
@@ -733,7 +746,8 @@ function Compass({ g }: { g: GadgetCfg }) {
     if (hdg.current) setText(hdg.current, String(Math.round(h) % 360).padStart(3, "0"));
     const place = (el: SVGGElement | null, on: boolean, deg: number) => {
       show(el, on);
-      if (el && on) setAttr(el, "transform", `rotate(${r1(deg + cardRot)} ${C} ${C})`);
+      // The markers sit on the card, which already turns by the heading: their own bearing only.
+      if (el && on) setAttr(el, "transform", `rotate(${r1(deg)} ${C} ${C})`);
     };
     place(home.current, !!opt(g, "home") && tel.has_home && tel.has_position && tel.dist_to_home > 2, bearingTo(tel.lat, tel.lon, tel.home_lat, tel.home_lon));
     place(wp.current, !!opt(g, "wp") && tel.has_nav && !hsi, tel.target_bearing);
@@ -933,6 +947,8 @@ function Clock({ g }: { g: GadgetCfg }) {
     if (hh.current) setAttr(hh.current, "transform", `rotate(${r1(((h % 12) + m / 60) * 30)} ${C} ${C})`);
     if (mm.current) setAttr(mm.current, "transform", `rotate(${r1((m + s / 60) * 6)} ${C} ${C})`);
     if (ss.current) setAttr(ss.current, "transform", `rotate(${r1(Math.floor(s) * 6)} ${C} ${C})`);
+    // Follow every vehicle's arming, not just the shown one, so a flight that ends while another is active ends on time.
+    for (const v of fleetLive.vehicles) armTimer(v, now);
     if (timer.current) setText(timer.current, fmtTimer(armTimer(live.t, now)));
   });
   return (

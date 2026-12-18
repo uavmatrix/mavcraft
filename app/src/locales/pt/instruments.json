@@ -84,6 +84,7 @@
     "style": "Estilo",
     "baro": "Pela pressão atmosférica e ajuste do altímetro",
     "qnh": "Ajuste do altímetro (hPa)",
+    "cells": "Células da bateria (S)",
     "value": "Valor em dígitos",
     "unit": "Unidade",
     "decimals": "Casas decimais",

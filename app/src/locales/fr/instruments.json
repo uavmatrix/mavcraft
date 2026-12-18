@@ -84,6 +84,7 @@
     "style": "Style",
     "baro": "D'après la pression et un calage altimétrique",
     "qnh": "Calage altimétrique (hPa)",
+    "cells": "Éléments de batterie (S)",
     "value": "Valeur en chiffres",
     "unit": "Unité",
     "decimals": "Décimales",

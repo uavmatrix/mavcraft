@@ -84,6 +84,7 @@
     "style": "Estilo",
     "baro": "Mula sa presyon ng hangin at setting ng altimeter",
     "qnh": "Setting ng altimeter (hPa)",
+    "cells": "Mga cell ng baterya (S)",
     "value": "Value sa digit",
     "unit": "Yunit",
     "decimals": "Mga decimal",

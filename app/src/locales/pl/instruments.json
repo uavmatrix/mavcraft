@@ -84,6 +84,7 @@
     "style": "Styl",
     "baro": "Z ciśnienia i nastawy wysokościomierza",
     "qnh": "Nastawa wysokościomierza (hPa)",
+    "cells": "Ogniwa baterii (S)",
     "value": "Wartość cyfrowo",
     "unit": "Jednostka",
     "decimals": "Miejsca po przecinku",

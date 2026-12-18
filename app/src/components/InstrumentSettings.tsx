@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, Palette, Plus, RotateCcw, X } from "lucide-react";
 import { field, mavValues } from "../lib/fields";
 import { live, useApp, type GadgetCfg } from "../lib/store";
-import { BAND_COLORS, GAUGE_PRESETS, INST_DEFAULTS, SWATCHES, bandColor, batteryScale, cleanInst, gaugeBands, opt, type Band, type Gap, type GaugeStyle, type InstKind, type InstOpts } from "../lib/instruments";
+import { useBatteries } from "../lib/battery";
+import { BAND_COLORS, GAUGE_PRESETS, INST_DEFAULTS, SWATCHES, bandColor, batteryScale, guessCells, cleanInst, gaugeBands, opt, type Band, type Gap, type GaugeStyle, type InstKind, type InstOpts } from "../lib/instruments";
 import { FieldPicker } from "./FieldPicker";
 import { useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 
@@ -18,6 +19,13 @@ function patch(id: string, p: Partial<GadgetCfg>) {
 }
 
 /** A gauge preset's whole setup, as a patch for the gadget. */
+/** Cells in series the first battery says it has (smart battery info, or its cell list). */
+function reportedCells(): number | null {
+  const b = useBatteries.getState().view?.batteries[0];
+  const n = b?.info?.cells_in_series || b?.cells.length;
+  return n && n > 0 ? n : null;
+}
+
 export function presetPatch(id: string): Partial<GadgetCfg> | null {
   const p = GAUGE_PRESETS.find((x) => x.id === id);
   if (!p) return null;
@@ -25,11 +33,12 @@ export function presetPatch(id: string): Partial<GadgetCfg> | null {
   let max = p.max;
   let inst: InstOpts = { ...p.inst };
   if (p.id === "battery") {
-    // Empty to full for the cells the vehicle has now.
-    const b = batteryScale(live.t?.battery_voltage ?? NaN);
+    // Empty to full for the cells the vehicle reports; a guess from the voltage only when it doesn't.
+    const cells = reportedCells() ?? guessCells(live.t?.battery_voltage ?? NaN);
+    const b = batteryScale(cells);
     min = b.min;
     max = b.max;
-    inst = { ...inst, bands: b.bands };
+    inst = { ...inst, bands: b.bands, cells };
   }
   return { kind: "gauge", field: p.field, min, max, warn: undefined, crit: undefined, inst: cleanInst("gauge", inst) };
 }
@@ -282,6 +291,21 @@ function GaugeFields({
           </>
         ) : (
           <>
+            {g.field === "battery_voltage" && (
+              <NumRow
+                label={t("instruments.opt.cells")}
+                value={opt(g, "cells")}
+                min={1}
+                max={24}
+                placeholder="—"
+                onChange={(v) => {
+                  // A cell count re-makes the empty-to-full range and its colour bands.
+                  if (!v) return set("cells", undefined);
+                  const b = batteryScale(v);
+                  patch(g.id, { min: b.min, max: b.max, inst: cleanInst("gauge", { ...g.inst, cells: v, bands: b.bands }) });
+                }}
+              />
+            )}
             <NumRow label={t("gadget.min")} value={min} onChange={(v) => patch(g.id, { min: v })} />
             <NumRow label={t("gadget.max")} value={max} onChange={(v) => patch(g.id, { max: v })} />
           </>

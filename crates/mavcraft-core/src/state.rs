@@ -1056,8 +1056,13 @@ fn severity_u8(s: MavSeverity) -> u8 {
 /// Body specific force in g from one IMU sample (`scale`: unit to g).
 fn set_accel(t: &mut Telemetry, x: f32, y: f32, z: f32, scale: f32) {
     let (x, y, z) = (x * scale, y * scale, z * scale);
-    // An all-zero sample is an IMU that isn't there (free fall is not a state we fly in).
-    if !(x.is_finite() && y.is_finite() && z.is_finite()) || (x == 0.0 && y == 0.0 && z == 0.0) {
+    if !(x.is_finite() && y.is_finite() && z.is_finite()) {
+        return;
+    }
+    // All zero is free fall once the IMU has given a real sample; before that it is
+    // a sender with no accelerometer behind the message, so it doesn't turn the
+    // G meter on.
+    if !t.has_accel && x == 0.0 && y == 0.0 && z == 0.0 {
         return;
     }
     t.has_accel = true;
@@ -1121,9 +1126,13 @@ mod tests {
             }),
         );
         assert!((v.telemetry.accel_z + 2.0).abs() < 1e-4);
-        // An empty sample leaves the last one.
+        // Once the IMU is known, all zero is real: free fall reads 0 g.
         v.apply(3, &MavMessage::SCALED_IMU(SCALED_IMU_DATA::default()));
-        assert!((v.telemetry.accel_z + 2.0).abs() < 1e-4);
+        assert!(v.telemetry.accel_z.abs() < 1e-6);
+        // A sender whose first sample is all zero has no accelerometer behind it.
+        let mut w = VehicleState::new();
+        w.apply(0, &MavMessage::SCALED_IMU(SCALED_IMU_DATA::default()));
+        assert!(!w.telemetry.has_accel);
     }
 
     #[test]

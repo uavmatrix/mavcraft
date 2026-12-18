@@ -84,6 +84,7 @@
     "style": "Styl",
     "baro": "Z tlaku vzduchu a nastavení výškoměru",
     "qnh": "Nastavení výškoměru (hPa)",
+    "cells": "Články baterie (S)",
     "value": "Hodnota číslicemi",
     "unit": "Jednotka",
     "decimals": "Desetinná místa",

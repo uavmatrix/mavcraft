@@ -84,6 +84,7 @@
     "style": "Style",
     "baro": "From air pressure and an altimeter setting",
     "qnh": "Altimeter setting (hPa)",
+    "cells": "Battery cells (S)",
     "value": "Value in digits",
     "unit": "Unit",
     "decimals": "Decimals",

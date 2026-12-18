@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { altHands, angleDiff, armTimer, bandAt, batteryScale, bearingTo, cleanInst, deviationDots, fmtTimer, gaugeBands, opt, pressureAlt, scaleStart, slipBall, turnRate, valueAngle } from "./instruments";
+import { altHands, angleDiff, armTimer, bandAt, batteryScale, bearingTo, guessCells, cleanInst, deviationDots, fmtTimer, gaugeBands, opt, pressureAlt, scaleStart, slipBall, turnRate, valueAngle } from "./instruments";
 
 const level = { roll: 0, pitch: 0, pitchspeed: 0, yawspeed: 0, airspeed: 20, groundspeed: 20 };
 
@@ -29,10 +29,14 @@ describe("gauge scale", () => {
     expect(bandAt(both, 9)?.color).toBe("red");
   });
   it("fits the battery gauge to the cell count", () => {
-    const s3 = batteryScale(12.4);
+    const s3 = batteryScale(3);
     expect([s3.min, s3.max]).toEqual([9.6, 12.6]);
-    expect(batteryScale(24.8).max).toBe(25.2);
-    expect(batteryScale(NaN).max).toBe(12.6);
+    expect(batteryScale(6).max).toBe(25.2);
+    // A flat 6S at 20.4 V sits in the red band of a 6S scale.
+    expect(bandAt(batteryScale(6).bands, 20.4)?.color).toBe("red");
+    expect(guessCells(12.4)).toBe(3);
+    expect(guessCells(24.8)).toBe(6);
+    expect(guessCells(NaN)).toBe(3);
   });
 });
 

@@ -84,6 +84,7 @@
     "style": "Stijl",
     "baro": "Uit luchtdruk en hoogtemeterinstelling",
     "qnh": "Hoogtemeterinstelling (hPa)",
+    "cells": "Accucellen (S)",
     "value": "Waarde in cijfers",
     "unit": "Eenheid",
     "decimals": "Decimalen",

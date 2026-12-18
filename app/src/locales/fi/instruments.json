@@ -84,6 +84,7 @@
     "style": "Tyyli",
     "baro": "Ilmanpaineesta ja korkeusmittarin asetuksesta",
     "qnh": "Korkeusmittarin asetus (hPa)",
+    "cells": "Akun kennot (S)",
     "value": "Arvo numeroina",
     "unit": "Yksikkö",
     "decimals": "Desimaalit",

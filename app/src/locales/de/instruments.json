@@ -84,6 +84,7 @@
     "style": "Stil",
     "baro": "Aus Luftdruck und Höhenmessereinstellung",
     "qnh": "Höhenmessereinstellung (hPa)",
+    "cells": "Akkuzellen (S)",
     "value": "Wert in Ziffern",
     "unit": "Einheit",
     "decimals": "Nachkommastellen",

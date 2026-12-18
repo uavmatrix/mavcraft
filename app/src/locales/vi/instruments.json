@@ -84,6 +84,7 @@
     "style": "Kiểu",
     "baro": "Từ áp suất không khí và cài đặt cao kế",
     "qnh": "Cài đặt cao kế (hPa)",
+    "cells": "Số cell pin (S)",
     "value": "Giá trị dạng số",
     "unit": "Đơn vị",
     "decimals": "Số chữ số thập phân",

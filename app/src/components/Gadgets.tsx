@@ -7,9 +7,9 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plus, Radar, Settings2, Waves, X } from "lucide-react";
-import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, mavValues, type Field, type Level } from "../lib/fields";
+import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
-import { watchMavKeys } from "../lib/mavFields";
+import { mavCatalog, watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
@@ -318,7 +318,7 @@ export function GadgetLayer() {
     .filter((g) => g.kind === "flight")
     .flatMap((g) => GROUPS.flatMap((gr) => entriesFor({ layouts: g.flightLayouts ?? shared }, gr, !!g.flightLayouts).flatMap((e) => (e.button ? [e.button] : []))));
   const flightKeys = ruleKeys({ buttons: flightButtons } as (typeof gadgets)[number]);
-  const rawKeys = [...new Set([...gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), ...ruleKeys(g)]), ...flightKeys].filter(isMav))].sort().join("\n");
+  const rawKeys = [...new Set([...gadgets.flatMap((g) => [g.field, ...(g.fields ?? []), g.inst?.sub ?? "", ...ruleKeys(g)]), ...flightKeys].filter(isMav))].sort().join("\n");
   useEffect(() => watchMavKeys(rawKeys ? rawKeys.split("\n") : []), [rawKeys]);
   useEffect(() => () => watchMavKeys([]), []);
   useDefaultFlightGadget();
@@ -1421,7 +1421,19 @@ function InstrumentList({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
   // A connected vehicle that doesn't send a preset's value doesn't get it offered; with none, all are.
   const tel = useApp((s) => s.t);
-  const raw = (k: string) => mavValues.get(k) ?? NaN;
+  // What the vehicle sends, from its whole message catalog (the gadgets' raw-value cache only
+  // holds fields some gadget already shows). Until it answers, nothing that needs a raw field is offered.
+  const [catalog, setCatalog] = useState<Map<string, number> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    mavCatalog()
+      .then((msgs) => alive && setCatalog(new Map(msgs.flatMap((m) => m.fields.map(([f, v]) => [`${MAV}${m.name}.${f}`, v] as const)))))
+      .catch(() => alive && setCatalog(new Map()));
+    return () => {
+      alive = false;
+    };
+  }, [tel?.sysid]);
+  const raw = (k: string) => catalog?.get(k) ?? mavValues.get(k) ?? NaN;
   const presets = GAUGE_PRESETS.filter((p) => !tel || !p.needs || p.needs(tel, raw));
   const row = (key: string, icon: typeof Gauge, name: string, hint: string, run: () => void) => (
     <button

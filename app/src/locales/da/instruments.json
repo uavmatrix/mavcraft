@@ -84,6 +84,7 @@
     "style": "Stil",
     "baro": "Ud fra lufttryk og højdemålerindstilling",
     "qnh": "Højdemålerindstilling (hPa)",
+    "cells": "Battericeller (S)",
     "value": "Værdi i cifre",
     "unit": "Enhed",
     "decimals": "Decimaler",

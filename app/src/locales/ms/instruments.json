@@ -84,6 +84,7 @@
     "style": "Gaya",
     "baro": "Daripada tekanan udara dan tetapan altimeter",
     "qnh": "Tetapan altimeter (hPa)",
+    "cells": "Sel bateri (S)",
     "value": "Nilai dalam digit",
     "unit": "Unit",
     "decimals": "Titik perpuluhan",

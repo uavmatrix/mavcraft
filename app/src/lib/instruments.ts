@@ -89,6 +89,8 @@ export interface InstOpts {
   /** Altimeter: altitude from static pressure and this setting (hPa) instead of the vehicle's. */
   baro?: boolean;
   qnh?: number;
+  /** Battery gauge: cells in series the scale was made for (none: the vehicle's report, else a guess). */
+  cells?: number;
 
   // --- compass
   /** The card turns with the heading (true) or stays north up with a turning pointer. */
@@ -239,9 +241,15 @@ export function bandAt(bands: Band[], v: number): Band | undefined {
   return hit;
 }
 
-/** A battery gauge for `volts` now: its cell count's empty-to-full range and bands. */
-export function batteryScale(volts: number): { min: number; max: number; bands: Band[] } {
-  const cells = isFinite(volts) && volts > 2 ? Math.max(1, Math.round(volts / 3.9)) : 3;
+/** A guess at cells in series from the pack voltage now. Only a guess: a flat 6S
+ * reads like a healthy 5S, so a reported or user-set count always wins over it. */
+export function guessCells(volts: number): number {
+  return isFinite(volts) && volts > 2 ? Math.max(1, Math.round(volts / 3.9)) : 3;
+}
+
+/** A battery gauge for `cells` in series: its empty-to-full range and bands. */
+export function batteryScale(cells: number): { min: number; max: number; bands: Band[] } {
+  cells = Math.max(1, Math.round(cells) || 1);
   const v = (x: number) => Math.round(x * cells * 10) / 10;
   return {
     min: v(3.2),
