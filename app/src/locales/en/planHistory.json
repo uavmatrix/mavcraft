@@ -1,0 +1,15 @@
+{
+  "undo": "Undo",
+  "redo": "Redo",
+  "found": "Unsaved plan from your last session",
+  "items": "Mission items: {{n}}",
+  "zones": "Fence zones: {{n}}",
+  "rally": "Rally points: {{n}}",
+  "savedAt": "saved {{when}}",
+  "restore": "Restore",
+  "discard": "Discard",
+  "later": "Decide later",
+  "startToast": "An unsaved plan from your last session was kept. Open Plan to restore it.",
+  "keyUndo": "Undo a Plan edit",
+  "keyRedo": "Redo a Plan edit"
+}

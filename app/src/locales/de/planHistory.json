@@ -1,0 +1,15 @@
+{
+  "undo": "Rückgängig",
+  "redo": "Wiederholen",
+  "found": "Nicht gespeicherter Plan aus der letzten Sitzung",
+  "items": "Missionspunkte: {{n}}",
+  "zones": "Geofence-Zonen: {{n}}",
+  "rally": "Sammelpunkte: {{n}}",
+  "savedAt": "gespeichert {{when}}",
+  "restore": "Wiederherstellen",
+  "discard": "Verwerfen",
+  "later": "Später entscheiden",
+  "startToast": "Ein nicht gespeicherter Plan aus der letzten Sitzung wurde aufbewahrt. Öffne Plan, um ihn wiederherzustellen.",
+  "keyUndo": "Plan-Änderung rückgängig machen",
+  "keyRedo": "Plan-Änderung wiederholen"
+}

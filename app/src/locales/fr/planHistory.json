@@ -1,0 +1,15 @@
+{
+  "undo": "Annuler",
+  "redo": "Rétablir",
+  "found": "Plan non enregistré de la dernière session",
+  "items": "Éléments de mission : {{n}}",
+  "zones": "Zones de géobarrière : {{n}}",
+  "rally": "Points de ralliement : {{n}}",
+  "savedAt": "enregistré {{when}}",
+  "restore": "Restaurer",
+  "discard": "Abandonner",
+  "later": "Décider plus tard",
+  "startToast": "Un plan non enregistré de la dernière session a été conservé. Ouvrez Plan pour le restaurer.",
+  "keyUndo": "Annuler une modification du plan",
+  "keyRedo": "Rétablir une modification du plan"
+}

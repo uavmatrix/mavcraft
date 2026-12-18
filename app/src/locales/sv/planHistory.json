@@ -1,0 +1,15 @@
+{
+  "undo": "Ångra",
+  "redo": "Gör om",
+  "found": "Osparad plan från förra sessionen",
+  "items": "Uppdragspunkter: {{n}}",
+  "zones": "Staketzoner: {{n}}",
+  "rally": "Samlingspunkter: {{n}}",
+  "savedAt": "sparad {{when}}",
+  "restore": "Återställ",
+  "discard": "Släng",
+  "later": "Bestäm senare",
+  "startToast": "En osparad plan från förra sessionen sparades. Öppna Plan för att återställa den.",
+  "keyUndo": "Ångra en ändring i Plan",
+  "keyRedo": "Gör om en ändring i Plan"
+}

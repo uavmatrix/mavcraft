@@ -1,0 +1,15 @@
+{
+  "undo": "Cofnij",
+  "redo": "Ponów",
+  "found": "Niezapisany plan z poprzedniej sesji",
+  "items": "Elementy misji: {{n}}",
+  "zones": "Strefy geofence: {{n}}",
+  "rally": "Punkty zbiórki: {{n}}",
+  "savedAt": "zapisano {{when}}",
+  "restore": "Przywróć",
+  "discard": "Odrzuć",
+  "later": "Zdecyduj później",
+  "startToast": "Zachowano niezapisany plan z poprzedniej sesji. Otwórz Plan, aby go przywrócić.",
+  "keyUndo": "Cofnij zmianę planu",
+  "keyRedo": "Ponów zmianę planu"
+}

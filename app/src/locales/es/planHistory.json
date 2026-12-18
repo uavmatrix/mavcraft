@@ -1,0 +1,15 @@
+{
+  "undo": "Deshacer",
+  "redo": "Rehacer",
+  "found": "Plan sin guardar de la última sesión",
+  "items": "Elementos de misión: {{n}}",
+  "zones": "Zonas de geocerca: {{n}}",
+  "rally": "Puntos de reunión: {{n}}",
+  "savedAt": "guardado {{when}}",
+  "restore": "Restaurar",
+  "discard": "Descartar",
+  "later": "Decidir después",
+  "startToast": "Se conservó un plan sin guardar de la última sesión. Abre Plan para restaurarlo.",
+  "keyUndo": "Deshacer un cambio en Plan",
+  "keyRedo": "Rehacer un cambio en Plan"
+}
