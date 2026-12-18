@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { PLAN_VEHICLES, SURVEY_DEFAULTS, frameAt, planSurvey, sortiePlan, surveyItems, type LatLon, type Pass, type SurveySettings, type SurveyShape } from "./survey";
+import { PLAN_VEHICLES, SURVEY_DEFAULTS, frameAt, planProblem, planSurvey, sortiePlan, surveyItems, type LatLon, type Pass, type SurveySettings, type SurveyShape } from "./survey";
 import { blockedIntervals, clipPolyline, insetPolygon, laneCells, routeAround, signedArea, type XY } from "./surveyGeo";
 import { followTerrain, simplify, FollowError } from "./terrainFollow";
-import { placeSurvey, surveyLines } from "./surveyState";
+import { placeSurvey, ringsOf, surveyLines } from "./surveyState";
 
 const HOME: LatLon = { lat: -35.363261, lon: 149.16523 };
 const f = frameAt(HOME);
@@ -69,6 +69,63 @@ describe("no-fly zones", () => {
       [{ x: 30, y: -40 }, { x: 40, y: -40 }, { x: 40, y: 40 }, { x: 30, y: 40 }],
     ];
     expect(routeAround({ x: 0, y: 0 }, { x: 100, y: 0 }, box, 5)).toBeNull();
+  });
+
+  it("refuses a transit that starts or ends inside a zone instead of flying through it", () => {
+    const z = [[{ x: -10, y: -10 }, { x: 10, y: -10 }, { x: 10, y: 10 }, { x: -10, y: 10 }]];
+    expect(routeAround({ x: 0, y: 0 }, { x: 50, y: 0 }, z, 5)).toBeNull();
+    expect(routeAround({ x: 50, y: 0 }, { x: 12, y: 0 }, z, 5)).toBeNull();
+    // Home inside a zone: the plan is blocked and can't be written.
+    const home = f.from({ x: -40, y: -40 });
+    const plan = planSurvey({ ...shape, holes: [hole, rect(20, 20, -50, -50)] }, S({ angle: 90, holeMargin: 5 }), home);
+    expect(plan.stats.blocked).toBe(true);
+    expect(planProblem(plan)).toBe("blocked");
+    const m: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: home.lat, y: home.lon, z: 0 };
+    expect(placeSurvey([m], { ...shape, holes: [hole, rect(20, 20, -50, -50)] }, S({ angle: 90, holeMargin: 5 }), copter, null, []).problem).toBe("blocked");
+  });
+
+  it("flies home round a zone after the last pass, with the camera off on every detour", () => {
+    // The zone sits between the area and home: the way back goes round it before the return.
+    const area = rect(100, 60, 0, 100);
+    const wall = rect(160, 20, -30, 60);
+    const home = f.from({ x: 50, y: 0 });
+    const sh: SurveyShape = { kind: "grid", pts: area, center: HOME, radius: 5, holes: [wall] };
+    const st = S({ angle: 90, holeMargin: 5, trigger: true, triggerInTurns: true, takeoffReturn: true });
+    const plan = planSurvey(sh, st, home);
+    expect(plan.stats.blocked).toBe(false);
+    expect(plan.back?.length).toBeGreaterThan(0);
+    const items = surveyItems(plan, st, copter, { takeoff: true, rtl: true });
+    const rtl = items.findIndex((i) => i.command === 20);
+    const wps = items.slice(0, rtl).filter((i) => i.command === 16);
+    const lastWp = wps[wps.length - 1];
+    const tail = [f.to({ lat: lastWp.x, lon: lastWp.y }), f.to(home)];
+    expect(blockedIntervals(tail[0], tail[1], [wall.map(f.to)], 4.9)).toEqual([]);
+    // The lines the maps draw include the way home.
+    expect(surveyLines(plan, home, home, 0).back.length).toBeGreaterThan(2);
+    // Camera: each detour between passes is flown with the trigger off.
+    // Two areas with a wide zone between them: going from one to the other is a detour.
+    const p2 = planSurvey({ kind: "grid", pts: rect(100, 60, 0, 100), areas: [rect(100, 60, 0, -60)], center: HOME, radius: 5, holes: [rect(400, 20, -150, 30)] }, st, f.from({ x: -20, y: 130 }));
+    expect(p2.stats.blocked).toBe(false);
+    const it2 = surveyItems(p2, st, copter, { takeoff: false, rtl: false });
+    let on = false;
+    let wpSince = 0;
+    const detourWps = new Set(p2.passes.slice(1).flatMap((p) => (p.via ?? []).map((q) => `${q.lat},${q.lon}`)));
+    expect(detourWps.size).toBeGreaterThan(0);
+    for (const i of it2) {
+      if (i.command === 206) on = i.param1 > 0;
+      if (i.command === 16 && detourWps.has(`${i.x},${i.y}`)) {
+        expect(on).toBe(false);
+        wpSince++;
+      }
+    }
+    expect(wpSince).toBe(detourWps.size);
+  });
+
+  it("gives a corridor its line handles with its zones", () => {
+    const line = [f.from({ x: 0, y: 0 }), f.from({ x: 200, y: 0 })];
+    const rings = ringsOf({ kind: "corridor", pts: line, center: HOME, radius: 5, holes: [hole] });
+    expect(rings.map((r) => r.ref)).toEqual([0, -1]);
+    expect(rings[0].pts).toBe(line);
   });
 
   it("cuts a corridor where it crosses a zone", () => {
@@ -240,6 +297,32 @@ describe("terrain following", () => {
     const count = (JSON.parse(r.block.rows) as unknown[]).length;
     await expect(followTerrain(r.mission, { start: r.block.start, count }, r.from, r.home, async () => null, { tolerance: 2, step: 5 })).rejects.toBeInstanceOf(FollowError);
     await expect(followTerrain(r.mission, { start: r.block.start, count }, r.from, null, ridge, { tolerance: 2, step: 5 })).rejects.toMatchObject({ reason: "noHome" });
+  });
+
+  it("gets to the right height over the start before the first leg, whatever height it had there", async () => {
+    // Home on low ground; the first lane starts on the ridge. A takeoff lower than the survey height must not be flown up the slope.
+    const ridgeStart: SurveyShape = { kind: "grid", pts: rect(60, 60, 170, 20), center: HOME, radius: 5 };
+    const r = placeSurvey([home], ridgeStart, { ...s, takeoffReturn: true }, copter, null, []);
+    const count = (JSON.parse(r.block.rows) as unknown[]).length;
+    const out = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.home, ridge, { tolerance: 2, step: 5 });
+    const wps = out.items.filter((i) => i.command === 16 && i.seq > 0);
+    // First waypoint over home at the survey height above home's ground, then the legs.
+    expect(f.to({ lat: wps[0].x, lon: wps[0].y }).x).toBeCloseTo(0, 0);
+    expect(wps[0].z).toBeCloseTo(50 + (await ridge(HOME.lat, HOME.lon)) - 100, 1);
+  });
+
+  it("measures from a real home only, and stays off where its controls are hidden", async () => {
+    // No home row position and no vehicle: the previous waypoint is not used as the datum.
+    const blank: MissionItem = { ...home, x: 0, y: 0 };
+    const wp: MissionItem = { ...home, seq: 1, x: HOME.lat, y: HOME.lon, z: 30 };
+    const r = placeSurvey([blank, wp], shape, s, copter, null, []);
+    expect(r.from).not.toBeNull();
+    expect(r.datum).toBeNull();
+    const count = (JSON.parse(r.block.rows) as unknown[]).length;
+    await expect(followTerrain(r.mission, { start: r.block.start, count }, r.from, r.datum, ridge, { tolerance: 2, step: 5 })).rejects.toMatchObject({ reason: "noHome" });
+    // A structure scan never follows the ground, even with the setting left on.
+    const st = placeSurvey([home], { kind: "structure", pts: [], center: f.from({ x: 50, y: 50 }), radius: 10 }, s, copter, null, []);
+    expect(st.follow).toBe(false);
   });
 
   it("keeps only the points a line can't skip", () => {

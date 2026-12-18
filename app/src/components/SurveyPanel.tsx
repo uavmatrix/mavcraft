@@ -23,9 +23,11 @@ import {
   PLAN_VEHICLES,
   altForGsd,
   cameraById,
+  followOn,
   framesFor,
   kindsFor,
   longestEdgeAngle,
+  planProblem,
   planVehicleId,
   takeoffProblem,
   type SurveyKind,
@@ -123,7 +125,10 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
 
   // Terrain following: read the ground for the flight that Insert would write, a moment after the last change.
   const [terrain, setTerrain] = useState<{ key: string; r: FollowResult | null; err: string | null } | null>(null);
-  const tKey = shape && s.terrainFollow && v ? JSON.stringify([shape, s, mission.length, block, sel, k, vid]) : "";
+  const elevProvider = useApp((a) => a.settings.elevationProvider);
+  const following = !!shape && followOn(s, shape.kind, v);
+  // Read again when the mission's rows, the elevation source or anything else that moves the heights changes.
+  const tKey = shape && following && v ? JSON.stringify([shape, s, mission.map((it) => [it.command, it.frame, it.x, it.y, it.z]), block, sel, k, vid, elevProvider]) : "";
   useEffect(() => {
     if (!tKey || !shape || !v) return;
     let gone = false;
@@ -542,7 +547,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           <button
             data-testid="survey-insert"
             className="btn btn-primary h-7 px-3 flex-1 gap-1"
-            disabled={!v || plan.passes.length === 0 || busy || (s.terrainFollow && !!tNow?.err)}
+            disabled={!v || plan.passes.length === 0 || busy || !!planProblem(plan) || (following && !!tNow?.err)}
             onClick={() => void insert()}
           >
             {busy && <Loader2 size={12} className="animate-spin" />}
@@ -553,7 +558,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           </button>
         </div>
         {flights > 1 && inTauri && (
-          <button className="btn btn-ghost h-6 px-1.5 gap-1 w-full justify-center" onClick={() => void saveAll()} title={t("survey.split.saveAllHelp")}>
+          <button className="btn btn-ghost h-6 px-1.5 gap-1 w-full justify-center" disabled={!!planProblem(plan) || (following && !!tNow?.err)} onClick={() => void saveAll()} title={t("survey.split.saveAllHelp")}>
             <Save size={12} />
             {t("survey.split.saveAll", { n: flights })}
           </button>
@@ -575,6 +580,8 @@ function fmtSigned(m: number): string {
 function followError(e: unknown): string {
   const t = (k: string) => i18n.t(k);
   if (e instanceof FollowError) return t(e.reason === "noHome" ? "survey.follow.noHome" : useApp.getState().settings.elevationProvider === "off" ? "survey.follow.off" : "survey.follow.noData");
+  if (e === "blocked") return t("survey.areas.blocked");
+  if (e === "tooShort") return t("survey.split.tooShort");
   return String((e as { detail?: string })?.detail ?? e);
 }
 

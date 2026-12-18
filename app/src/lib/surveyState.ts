@@ -12,8 +12,10 @@ import {
   PLAN_VEHICLES,
   SURVEY_DEFAULTS,
   defaultShape,
+  followOn,
   kindsFor,
   longestEdgeAngle,
+  planProblem,
   planSurvey,
   sortiePlan,
   surveyItems,
@@ -89,13 +91,11 @@ export interface Ring {
   hole: boolean;
 }
 
-/** Every editable polygon of a grid survey (areas, then no-fly zones); a corridor has only its zones. */
+/** Every editable ring of a survey: its area (a corridor's line), more areas (grids only), then no-fly zones. */
 export function ringsOf(sh: SurveyShape): Ring[] {
   const out: Ring[] = [];
-  if (sh.kind === "grid") {
-    out.push({ ref: 0, pts: sh.pts, hole: false });
-    (sh.areas ?? []).forEach((pts, i) => out.push({ ref: i + 1, pts, hole: false }));
-  }
+  if (sh.kind !== "structure") out.push({ ref: 0, pts: sh.pts, hole: false });
+  if (sh.kind === "grid") (sh.areas ?? []).forEach((pts, i) => out.push({ ref: i + 1, pts, hole: false }));
   if (sh.kind !== "structure") (sh.holes ?? []).forEach((pts, i) => out.push({ ref: -1 - i, pts, hole: true }));
   return out;
 }
@@ -182,7 +182,11 @@ export function cancelSurvey() {
   useSurvey.getState().set({ shape: null, block: null, sortie: 0 });
 }
 
-/** Where every flight of the survey starts and ends: the plan's home row, else the vehicle's home, else where the vehicle is before it. */
+/**
+ * Where every flight of the survey starts and ends: the plan's home row, else
+ * the vehicle's home, else where the vehicle is before it. Pass null for
+ * `from` to get only a real home (terrain following measures from it).
+ */
 export function homeOf(mission: MissionItem[], from: LatLon | null): LatLon | null {
   const h = mission[0];
   if (h && (h.x !== 0 || h.y !== 0)) return { lat: h.x, lon: h.y };
@@ -237,16 +241,21 @@ export function placeSurvey(
   block: Block | null,
   sel: number[],
   sortie = 0,
-): { mission: MissionItem[]; block: Block; plan: SurveyPlan; from: LatLon | null; home: LatLon | null } {
+): { mission: MissionItem[]; block: Block; plan: SurveyPlan; from: LatLon | null; home: LatLon | null; datum: LatLon | null; follow: boolean; problem: ReturnType<typeof planProblem> } {
   const base = mission.length ? mission : [homeItem()];
   const { at, remove } = insertion(base, block, sel);
   const rest = [...base.slice(0, at), ...base.slice(at + remove)];
   const from0 = startPoint(rest, at);
   const home = homeOf(rest, from0);
+  // Terrain following measures every height from the real home, never a waypoint standing in for it.
+  const datum = homeOf(rest, null);
+  const follow = followOn(s, shape.kind, v);
+  if (s.terrainFollow && !follow) s = { ...s, terrainFollow: false };
   const whole = planSurvey(shape, s, from0, home);
   // A later flight of a split survey starts from home, after the battery swap.
   const k = whole.sorties ? Math.min(sortie, whole.sorties.length - 1) : 0;
   const plan = sortiePlan(whole, k);
+  const problem = planProblem(whole);
   const from = k > 0 ? home : from0;
   const before = rest.slice(0, at);
   const after = rest.slice(at);
@@ -259,10 +268,10 @@ export function placeSurvey(
     const row = items[tk];
     items = items.filter((_, i) => i !== tk);
     const next = renumber([before[0], row, ...before.slice(1), ...items, ...after]);
-    return { mission: next, block: { start: at + 1, rows: JSON.stringify(next.slice(at + 1, at + 1 + items.length).map(strip)) }, plan: whole, from, home };
+    return { mission: next, block: { start: at + 1, rows: JSON.stringify(next.slice(at + 1, at + 1 + items.length).map(strip)) }, plan: whole, from, home, datum, follow, problem };
   }
   const next = renumber([...before, ...items, ...after]);
-  return { mission: next, block: { start: at, rows: JSON.stringify(next.slice(at, at + items.length).map(strip)) }, plan: whole, from, home };
+  return { mission: next, block: { start: at, rows: JSON.stringify(next.slice(at, at + items.length).map(strip)) }, plan: whole, from, home, datum, follow, problem };
 }
 
 /** The placed survey with terrain following applied to its rows (when the settings ask for it). */
@@ -271,9 +280,9 @@ export async function followPlaced(
   s: SurveySettings,
   elev: Elevation,
 ): Promise<{ mission: MissionItem[]; block: Block; follow: FollowResult | null }> {
-  if (!s.terrainFollow) return { mission: r.mission, block: r.block, follow: null };
+  if (!r.follow || !s.terrainFollow) return { mission: r.mission, block: r.block, follow: null };
   const count = (JSON.parse(r.block.rows) as unknown[]).length;
-  const f = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.home, elev, { tolerance: s.followTolerance, step: s.followStep });
+  const f = await followTerrain(r.mission, { start: r.block.start, count }, r.from, r.datum, elev, { tolerance: s.followTolerance, step: s.followStep });
   return { mission: f.items, block: surveyBlock(f.items, r.block.start, f.count), follow: f };
 }
 
@@ -289,12 +298,16 @@ export async function commitSurvey(sel: number[], elev: Elevation): Promise<{ ok
   const app = useApp.getState();
   const prefs = useSurveyPrefs.getState();
   const shape = st.shape;
-  const r = placeSurvey(app.mission, shape, prefs, v, st.block, sel, st.sortie);
+  const sortie = st.sortie;
+  const r = placeSurvey(app.mission, shape, prefs, v, st.block, sel, sortie);
+  // A way blocked by a no-fly zone or a battery too short to split: never written.
+  if (r.problem) return { ok: false, count: 0, error: r.problem };
   st.set({ busy: true });
   try {
     const f = await followPlaced(r, prefs, elev);
-    // Something else changed the mission or the survey while the ground was read: don't write over it.
-    if (useApp.getState().mission !== app.mission || useSurvey.getState().shape !== shape) return { ok: false, count: 0 };
+    // Something else changed the mission, the survey, its settings or the picked flight while the ground was read: don't write over it.
+    const now = useSurvey.getState();
+    if (useApp.getState().mission !== app.mission || now.shape !== shape || now.sortie !== sortie || useSurveyPrefs.getState() !== prefs) return { ok: false, count: 0 };
     const count = (JSON.parse(f.block.rows) as unknown[]).length;
     useApp.getState().set({ mission: f.mission, missionDirty: true, selectedWp: null });
     st.set({ block: f.block });
@@ -315,6 +328,8 @@ export async function sortieMissions(elev: Elevation): Promise<MissionItem[][]> 
   const app = useApp.getState();
   const homeRow = app.mission[0] ?? homeItem();
   const first = placeSurvey([homeRow], st.shape, prefs, v, null, [], 0);
+  // Refused like Insert: a way blocked by a no-fly zone, or a battery too short.
+  if (first.problem) throw first.problem;
   const n = first.plan.sorties?.length ?? 1;
   const out: MissionItem[][] = [];
   for (let k = 0; k < n; k++) {
@@ -357,6 +372,8 @@ function posOrHome(): LatLon {
 export interface SurveyLines {
   paths: { pts: LatLon[]; current: boolean }[];
   approach: LatLon[];
+  /** The way home round no-fly zones after the picked flight ([] when it is a straight line). */
+  back: LatLon[];
   /** Where each flight of a split survey starts surveying (swap and resume points), numbered from 1. */
   starts: { at: LatLon; n: number; current: boolean }[];
 }
@@ -377,7 +394,8 @@ export function surveyLines(plan: SurveyPlan, from: LatLon | null, home: LatLon 
   if (!so) {
     const first = plan.passes[0];
     const path = passLine(plan.passes);
-    return { paths: [{ pts: path, current: true }], approach: from && first ? [from, ...(first.via ?? []), path[0]] : [], starts: [] };
+    const back = home && plan.back?.length && path.length ? [path[path.length - 1], ...plan.back, home] : [];
+    return { paths: [{ pts: path, current: true }], approach: from && first ? [from, ...(first.via ?? []), path[0]] : [], back, starts: [] };
   }
   const k = Math.min(sortie, so.length - 1);
   const start = k > 0 ? home : from;
@@ -386,6 +404,7 @@ export function surveyLines(plan: SurveyPlan, from: LatLon | null, home: LatLon 
   return {
     paths: so.map((x, i) => ({ pts: i === k ? cur : passLine(x.passes), current: i === k })),
     approach: start && first ? [start, ...(first.via ?? []), cur[0]] : [],
+    back: home && so[k].back.length && cur.length ? [cur[cur.length - 1], ...so[k].back, home] : [],
     starts: so.map((x, i) => ({ at: x.start, n: i + 1, current: i === k })),
   };
 }

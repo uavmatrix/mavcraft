@@ -205,7 +205,8 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
     }
     if (s.kind === "structure" && ok(s.radius_m)) shape.radius = Math.max(1, s.radius_m);
     // Heights above home: the relative frame, never a terrain frame left over in the panel.
-    const settings: SurveySettings = { ...pc.survey, ...vehicleDefaults(v), alt, frame: FRAME_RELATIVE, takeoffReturn: wantTakeoff || wantRtl };
+    // Nothing left on from the panel that this path doesn't apply: terrain following (needs an elevation read) and one flight per battery.
+    const settings: SurveySettings = { ...pc.survey, ...vehicleDefaults(v), alt, frame: FRAME_RELATIVE, terrainFollow: false, split: false, takeoffReturn: wantTakeoff || wantRtl };
     if (ok(s.angle_deg)) settings.angle = s.angle_deg;
     else if (s.kind === "grid") settings.angle = longestEdgeAngle(shape.pts);
     if (ok(s.frontlap)) settings.frontlap = clamp(s.frontlap, 0, 95);

@@ -218,6 +218,8 @@ export function surveyLayer(map: L.Map): () => void {
       L.polyline(p.pts.map(ll), p.current ? { color: PATH, weight: 1.6, opacity: 0.95, interactive: false } : { color: OTHER, weight: 1.3, opacity: 0.8, interactive: false }).addTo(paths);
     }
     approach.setLatLngs(lines.approach.map(ll));
+    // The way home round no-fly zones, dashed like the way in.
+    if (lines.back.length > 1) L.polyline(lines.back.map(ll), { color: PATH, weight: 1.2, opacity: 0.6, dashArray: "3 5", interactive: false }).addTo(paths);
     for (const s of lines.starts) {
       const m = L.marker(ll(s.at), { icon: startIcon(s.n, s.current), keyboard: false, zIndexOffset: s.current ? 700 : 600 });
       m.bindTooltip(i18n.t("survey.map.flightStart", { n: s.n }), { direction: "top", offset: [0, -8] });

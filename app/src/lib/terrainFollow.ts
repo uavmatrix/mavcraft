@@ -89,7 +89,9 @@ const isWp = (it: MissionItem) => it.command === CMD.NAV_WAYPOINT && it.frame ==
 /**
  * Terrain following for the waypoints in `items[from..to)`. Each waypoint's
  * altitude is taken as the height it should keep above the ground; `start`
- * is where the vehicle is before the first of them (it flies that leg too).
+ * is where the vehicle is before the first of them (it flies that leg too,
+ * after a waypoint over `start` at the right height, so whatever height it
+ * had there the leg is flown as checked).
  * Returns the whole mission, renumbered, with the block's rows replaced.
  */
 export async function followTerrain(
@@ -168,6 +170,9 @@ export async function followTerrain(
     const extra: MissionItem[] = keep
       .filter((k) => k > 0 && k < n)
       .map((k) => ({ ...rows[l.row], x: a.pts[k].lat, y: a.pts[k].lon, z: +z[k].toFixed(2), param1: 0, param2: 0, param3: 0, param4: 0 }));
+    // The first leg starts wherever the vehicle was (a takeoff height, the previous waypoint's height), which
+    // need not be this height over the ground there: climb or sink to it on the spot before leaving.
+    if (a.leg === 0 && start && a.d[n] > 1) extra.unshift({ ...rows[l.row], x: start.lat, y: start.lon, z: +z[0].toFixed(2), param1: 0, param2: 0, param3: 0, param4: 0 });
     if (extra.length) insertBefore.set(l.row, extra);
     newZ.set(l.row, +z[n].toFixed(2));
   }

@@ -560,6 +560,8 @@ export interface Sortie {
   /** Where this flight starts and stops surveying (the swap and resume points). */
   start: LatLon;
   end: LatLon;
+  /** Detour points from where this flight stops to home (camera off), [] when the way home is clear. */
+  back: LatLon[];
 }
 
 export interface SurveyPlan {
@@ -570,6 +572,20 @@ export interface SurveyPlan {
   sorties?: Sortie[];
   /** Split asked for, but one battery can't even reach the area and back. */
   splitTooShort?: boolean;
+  /** Detour points from the end of the survey to home around no-fly zones (camera off); flown before the return. */
+  back?: LatLon[];
+}
+
+/** Terrain following applies: grid and corridor surveys by air (its controls are hidden for the rest). */
+export function followOn(s: SurveySettings, kind: SurveyKind, v: SurveyVehicle | null): boolean {
+  return s.terrainFollow && kind !== "structure" && v?.family !== "ground";
+}
+
+/** Why the survey can't be written: a way blocked by no-fly zones, or a battery too short to split it. */
+export function planProblem(plan: SurveyPlan): "blocked" | "tooShort" | null {
+  if (plan.stats.blocked) return "blocked";
+  if (plan.splitTooShort) return "tooShort";
+  return null;
 }
 
 /** Work out the passes and stats for a survey. `from` is where the vehicle is before it (home or the previous waypoint). */
@@ -609,7 +625,15 @@ export function planSurvey(shape: SurveyShape, s: SurveySettings, from: LatLon |
     roi = shape.center;
     area = 2 * Math.PI * Math.max(0.5, shape.radius) * Math.abs(s.topAlt - s.bottomAlt);
   }
-  const blocked = zones.length ? !routeVias(passes, from, zones, margin, F) : false;
+  let blocked = zones.length ? !routeVias(passes, from, zones, margin, F) : false;
+  // The way home after the last pass goes round the zones too.
+  const base = home ?? from;
+  let back: LatLon[] | undefined;
+  if (zones.length && base && passes.length && !structure) {
+    const r = routeAround(F.to(endOf(passes[passes.length - 1])), F.to(base), zones, margin);
+    if (r === null) blocked = true;
+    else if (r.length) back = r.map(F.from);
+  }
   const limit = s.useCamera && s.autoSpeed && s.camera.minInterval > 0 ? sp.trigger / s.camera.minInterval : Infinity;
   const speed = Math.max(0.1, Math.min(s.speed > 0 ? s.speed : 5, limit));
   const w = work(passes, sp.trigger);
@@ -633,14 +657,13 @@ export function planSurvey(shape: SurveyShape, s: SurveySettings, from: LatLon |
       layers,
       blocked,
     },
+    back,
   };
-  if (s.split && !structure && passes.length) {
-    const base = home ?? from;
-    if (base) {
-      const r = splitSorties(passes, s, speed, sp.trigger, base, zones, margin, F);
-      if (r === null) plan.splitTooShort = true;
-      else if (r.length > 1) plan.sorties = r;
-    }
+  if (s.split && !structure && passes.length && base) {
+    const r = splitSorties(passes, s, speed, sp.trigger, base, zones, margin, F);
+    if (r.blocked) plan.stats.blocked = true;
+    if (r.sorties === null) plan.splitTooShort = true;
+    else if (r.sorties.length > 1) plan.sorties = r.sorties;
   }
   return plan;
 }
@@ -665,7 +688,7 @@ function work(passes: Pass[], trigger: number): { distance: number; photos: numb
 export function sortiePlan(plan: SurveyPlan, k: number): SurveyPlan {
   const so = plan.sorties?.[k];
   if (!so) return plan;
-  return { ...plan, passes: so.passes, stats: { ...plan.stats, distance: so.distance, time: so.time, photos: plan.stats.photos ? so.photos : 0, lanes: so.passes.length } };
+  return { ...plan, passes: so.passes, back: so.back.length ? so.back : undefined, stats: { ...plan.stats, distance: so.distance, time: so.time, photos: plan.stats.photos ? so.photos : 0, lanes: so.passes.length } };
 }
 
 function inside(p: LatLon, poly: LatLon[]): boolean {
@@ -869,13 +892,22 @@ function cutPass(p: Pass, len: number): [Pass, Pass] | null {
  * pass too long for any flight is cut partway. Null when one battery can't
  * even get to the area and back with a minute of surveying.
  */
-function splitSorties(passes: Pass[], s: SurveySettings, speed: number, trigger: number, home: LatLon, zones: XY[][], margin: number, F: Frame): Sortie[] | null {
+function splitSorties(passes: Pass[], s: SurveySettings, speed: number, trigger: number, home: LatLon, zones: XY[][], margin: number, F: Frame): { sorties: Sortie[] | null; blocked: boolean } {
+  const sorties = splitWalk(passes, s, speed, trigger, home, zones, margin, F);
+  return { sorties: sorties === null ? null : sorties.out, blocked: sorties?.blocked ?? false };
+}
+
+function splitWalk(passes: Pass[], s: SurveySettings, speed: number, trigger: number, home: LatLon, zones: XY[][], margin: number, F: Frame): { out: Sortie[]; blocked: boolean } | null {
   const budget = Math.max(0, s.splitMinutes) * 60 * (1 - Math.min(90, Math.max(0, s.splitReserve)) / 100);
   const fixed = Math.max(1, s.alt) / Math.max(0.2, s.climbRate) + Math.max(1, s.alt) / Math.max(0.2, s.sinkRate);
   const nodes = zones.length ? detourNodes(zones, margin) : [];
+  let blocked = false;
   const legTo = (a: LatLon, b: LatLon): { via: LatLon[]; d: number } => {
     if (!zones.length) return { via: [], d: flatDist(a, b) };
-    const r = routeAround(F.to(a), F.to(b), zones, margin, nodes) ?? [];
+    const r0 = routeAround(F.to(a), F.to(b), zones, margin, nodes);
+    // No way round: the plan is refused (blocked); the straight line only keeps the estimate going.
+    if (r0 === null) blocked = true;
+    const r = r0 ?? [];
     const pts = [a, ...r.map(F.from), b];
     return { via: r.map(F.from), d: lineLength(pts) };
   };
@@ -933,10 +965,10 @@ function splitSorties(passes: Pass[], s: SurveySettings, speed: number, trigger:
     dist += back.d;
     used += back.d / speed;
     const photos = flight.reduce((n, p) => n + Math.floor(lineLength(p.pts) / trigger) + 1, 0);
-    out.push({ passes: flight, time: used, distance: dist, photos, start: flight[0].pts[0], end: flight[flight.length - 1].pts[flight[flight.length - 1].pts.length - 1] });
+    out.push({ passes: flight, time: used, distance: dist, photos, start: flight[0].pts[0], end: flight[flight.length - 1].pts[flight[flight.length - 1].pts.length - 1], back: back.via });
     if (out.length > 200) return null;
   }
-  return out;
+  return { out, blocked };
 }
 
 // ------------------------------------------------------------------ mission items
@@ -979,7 +1011,7 @@ export function surveyItems(plan: SurveyPlan, s: SurveySettings, v: SurveyVehicl
   const out: MissionItem[] = [];
   const ground = v.family === "ground";
   // Terrain following from elevation data writes heights above home, worked out per point afterwards (lib/terrainFollow.ts).
-  const frame = s.terrainFollow ? FRAME_RELATIVE : framesFor(v).includes(s.frame) ? s.frame : FRAME_RELATIVE;
+  const frame = s.terrainFollow && !plan.roi && !ground ? FRAME_RELATIVE : framesFor(v).includes(s.frame) ? s.frame : FRAME_RELATIVE;
   const altOf = (p: Pass) => (ground ? 0 : (p.alt ?? s.alt));
   const firstAlt = plan.passes.length ? altOf(plan.passes[0]) : s.alt;
   if (opt.takeoff && !takeoffProblem(v)) {
@@ -1000,15 +1032,21 @@ export function surveyItems(plan: SurveyPlan, s: SurveySettings, v: SurveyVehicl
       out.push(item(CMD_DO_SET_ROI_LOCATION, frame, [0, 0, 0, 0], plan.roi.lat, plan.roi.lon, z));
       roiAlt = z;
     }
+    // A detour round a no-fly zone is flown with the camera off, even when it stays on in the turns.
+    const detour = i > 0 && !!p.via?.length;
+    if (s.trigger && !perLane && detour) out.push(trig(0, 0));
     for (const q of p.via ?? []) out.push(wp(q, z));
     if (p.leadIn) out.push(wp(p.leadIn, z));
     out.push(wp(p.pts[0], z));
-    if (s.trigger && (perLane || i === 0)) out.push(trig(plan.stats.triggerDist, 1));
+    if (s.trigger && (perLane || i === 0 || detour)) out.push(trig(plan.stats.triggerDist, 1));
     for (const q of p.pts.slice(1)) out.push(wp(q, z));
     if (s.trigger && (perLane || i === plan.passes.length - 1)) out.push(trig(0, 0));
     if (p.leadOut) out.push(wp(p.leadOut, z));
   });
   if (plan.roi) out.push(item(CMD_DO_SET_ROI_NONE, FRAME_MISSION, [0, 0, 0, 0]));
+  // The way home round the zones, at the last pass's height, before the return.
+  const last = plan.passes[plan.passes.length - 1];
+  if (opt.rtl && last) for (const q of plan.back ?? []) out.push(wp(q, altOf(last)));
   if (opt.rtl) out.push(item(CMD.NAV_RETURN_TO_LAUNCH, FRAME_MISSION, [0, 0, 0, 0]));
   return out;
 }

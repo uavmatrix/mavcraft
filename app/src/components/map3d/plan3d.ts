@@ -84,6 +84,7 @@ export function plan3d(scene: Scene3D) {
           if (p.pts.length > 1) out.push({ k: `sv-path-${i}`, line: p.pts.map(ll), color: p.current ? PATH : OTHER, width: p.current ? 1.6 : 1.3, alpha: p.current ? 0.95 : 0.8 });
         });
         if (lines.approach.length > 1) out.push({ k: "sv-approach", line: lines.approach.map(ll), color: PATH, width: 1.2, dash: 8, alpha: 0.6 });
+        if (lines.back.length > 1) out.push({ k: "sv-back", line: lines.back.map(ll), color: PATH, width: 1.2, dash: 8, alpha: 0.6 });
         for (const f of lines.starts) out.push({ k: `sv-f-${f.n}`, icon: DOT(f.current ? PATH : OTHER), at: ll(f.at), size: 14, handle: `sv-f-${f.n}`, label: i18n.t("survey.map.flightStart", { n: f.n }) });
       }
     }

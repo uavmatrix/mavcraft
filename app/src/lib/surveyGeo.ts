@@ -266,13 +266,14 @@ export function detourNodes(zones: XY[][], margin: number): XY[] {
 /**
  * The shortest way from `a` to `b` that stays clear of the zones, as the
  * corner points in between ([] when the straight line is clear). Null when
- * there is none. A zone that holds `a` or `b` itself is ignored for that
- * leg, so a vehicle that starts inside one can still leave it.
+ * there is none, also when `a` or `b` itself is inside a zone or its margin:
+ * such a plan is refused, never flown through the zone.
  */
 export function routeAround(a: XY, b: XY, zones: XY[][], margin: number, nodes?: XY[]): XY[] | null {
   if (!zones.length) return [];
-  const live = zones.filter((z) => z.length >= 3 && !blockedAt(a, [z], margin * 0.98) && !blockedAt(b, [z], margin * 0.98));
+  const live = zones.filter((z) => z.length >= 3);
   const m = margin * 0.98;
+  if (blockedAt(a, live, m) || blockedAt(b, live, m)) return null;
   const clear = (p: XY, q: XY) => blockedIntervals(p, q, live, m).length === 0;
   if (clear(a, b)) return [];
   const pts = [a, b, ...(nodes ?? detourNodes(live, margin)).filter((p) => !blockedAt(p, live, m))];
