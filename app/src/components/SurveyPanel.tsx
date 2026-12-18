@@ -119,7 +119,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
     lastVid.current = vid;
   }, [vid, v]);
 
-  const plan = useMemo(() => (shape ? previewPlan(mission, shape, s, block, sel).plan : null), [shape, s, mission, block, sel]);
+  const plan = useMemo(() => (shape ? previewPlan(mission, shape, s, block, sel, v).plan : null), [shape, s, mission, block, sel, v]);
   const flights = plan?.sorties?.length ?? 0;
   const k = flights ? Math.min(sortie, flights - 1) : 0;
 
@@ -479,8 +479,8 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           </Section>
         )}
 
-        {/* one flight per battery */}
-        {kind !== "structure" && (
+        {/* one flight per battery (not rovers and boats: they have no return to budget around) */}
+        {kind !== "structure" && !ground && (
           <Section title={t("survey.split.title")} icon={<BatteryMedium size={12} />}>
             <Check label={t("survey.split.on")} title={t("survey.split.help")} value={s.split} onChange={(x) => {
                 useSurvey.getState().set({ sortie: 0 });

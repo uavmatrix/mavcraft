@@ -587,6 +587,13 @@ export function followOn(s: SurveySettings, kind: SurveyKind, v: SurveyVehicle |
   return s.terrainFollow && kind !== "structure" && v?.family !== "ground";
 }
 
+/** The settings as they apply to this survey and vehicle: terrain following and battery splitting only where they make sense (not ground vehicles, not structure scans for terrain). */
+export function effectiveSettings(s: SurveySettings, kind: SurveyKind, v: SurveyVehicle | null): SurveySettings {
+  const follow = followOn(s, kind, v);
+  const split = s.split && v?.family !== "ground";
+  return follow === s.terrainFollow && split === s.split ? s : { ...s, terrainFollow: follow, split };
+}
+
 /** Why the survey can't be written: a way blocked by no-fly zones, or a battery too short to split it. */
 export function planProblem(plan: SurveyPlan): "blocked" | "tooShort" | "noHome" | null {
   if (plan.stats.blocked) return "blocked";

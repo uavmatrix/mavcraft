@@ -182,6 +182,21 @@ describe("no-fly zones", () => {
     expect(rings[0].pts).toBe(line);
   });
 
+  it("never lets a transit inside the keep-away margin", () => {
+    const z = [[{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }]];
+    // 9.9 m from the zone with a 10 m margin: not a straight line.
+    expect(routeAround({ x: -20, y: 19.9 }, { x: 30, y: 19.9 }, z, 10)).not.toEqual([]);
+    expect(routeAround({ x: -20, y: 20.5 }, { x: 30, y: 20.5 }, z, 10)).toEqual([]);
+  });
+
+  it("doesn't split surveys for rovers and boats", () => {
+    const rover = PLAN_VEHICLES.find((p) => p.id === "ap-rover")!.v;
+    const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: HOME.lat, y: HOME.lon, z: 0 };
+    const r = placeSurvey([home], { kind: "grid", pts: rect(400, 300, 100, 100), center: HOME, radius: 5 }, S({ angle: 90, split: true, splitMinutes: 3 }), rover, null, []);
+    expect(r.plan.sorties).toBeUndefined();
+    expect(r.problem).toBeNull();
+  });
+
   it("counts a corner that only touches a lane consistently", () => {
     // The corner at (0,0) touches y=0; the zone's lower bay x 10..30 is crossed further on.
     const z = [{ x: -5, y: 5 }, { x: 0, y: 0 }, { x: 5, y: 5 }, { x: 10, y: 5 }, { x: 10, y: -10 }, { x: 30, y: -10 }, { x: 30, y: 10 }, { x: -5, y: 10 }];

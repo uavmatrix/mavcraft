@@ -274,7 +274,8 @@ export function detourNodes(zones: XY[][], margin: number): XY[] {
 export function routeAround(a: XY, b: XY, zones: XY[][], margin: number, nodes?: XY[]): XY[] | null {
   if (!zones.length) return [];
   const live = zones.filter((z) => z.length >= 3);
-  const m = margin * 0.98;
+  // Lane ends sit exactly on the margin: allow only rounding there, never a shorter keep-away distance.
+  const m = Math.max(0, margin - 0.01);
   if (blockedAt(a, live, m) || blockedAt(b, live, m)) return null;
   const clear = (p: XY, q: XY) => blockedIntervals(p, q, live, m).length === 0;
   if (clear(a, b)) return [];

@@ -12,6 +12,7 @@ import {
   PLAN_VEHICLES,
   SURVEY_DEFAULTS,
   defaultShape,
+  effectiveSettings,
   followOn,
   kindsFor,
   longestEdgeAngle,
@@ -211,7 +212,8 @@ export function exitPoint(rest: MissionItem[], at: number, home: LatLon | null, 
 }
 
 /** The plan the card and maps show: from where the vehicle is before the survey, with home for a split. */
-export function previewPlan(mission: MissionItem[], shape: SurveyShape, s: SurveySettings, block: Block | null, sel: number[]): { plan: SurveyPlan; from: LatLon | null } {
+export function previewPlan(mission: MissionItem[], shape: SurveyShape, s0: SurveySettings, block: Block | null, sel: number[], v: SurveyVehicle | null = currentVehicle().v): { plan: SurveyPlan; from: LatLon | null } {
+  const s = effectiveSettings(s0, shape.kind, v);
   const { at, remove } = insertion(mission, block, sel);
   const rest = [...mission.slice(0, at), ...mission.slice(at + remove)];
   const from = startPoint(rest, at);
@@ -269,7 +271,8 @@ export function placeSurvey(
   // Terrain following measures every height from the real home, never a waypoint standing in for it.
   const datum = homeOf(rest, null);
   const follow = followOn(s, shape.kind, v);
-  if (s.terrainFollow && !follow) s = { ...s, terrainFollow: false };
+  // Rovers and boats have no return to budget a flight around: no battery split for them.
+  s = effectiveSettings(s, shape.kind, v);
   const before = rest.slice(0, at);
   const after = rest.slice(at);
   const takeoff = s.takeoffReturn && !rest.some((it) => TAKEOFFS.has(it.command));
