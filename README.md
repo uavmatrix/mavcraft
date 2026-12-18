@@ -12,7 +12,7 @@
 **A fast, modern, open-source ground control station for ArduPilot and PX4.**
 
 A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux, and as an app on Android phones and tablets.
-Highly customizable, with tons of options: gadget layouts and groups in any window, a HUD layout editor, appearance for every gadget, pop-out windows, custom action buttons and 26 languages.
+Highly customizable, with tons of options: gadget layouts and groups in the Fly view and its windows, a HUD layout editor, appearance for every gadget, pop-out windows, custom action buttons and 26 languages.
 
 Rust core, Tauri shell, React interface.
 
@@ -50,7 +50,7 @@ Or point it at [ArduPilot SITL](https://ardupilot.org/dev/docs/sitl-simulator-so
 - **Native on all three desktops.** No Mono, no Wine, one universal macOS app for Apple silicon and Intel.
 - **Built for many vehicles.** Fly a fleet with group commands, formation flight, per-vehicle safety checks and a preview before anything is sent.
 - **Video first.** Several streams at once over RTSP, RTP/UDP or MPEG-TS (six in the main window by default, more in pop-out windows), with a stats overlay, tap-to-aim gimbal control, object tracking (draw a box on the video) and finding any spot in the video on the map.
-- **Customizable.** Arrange gadgets in groups in any window, edit the HUD layout, style every gadget's appearance, pop out maps and video, and build your own action buttons.
+- **Customizable.** Arrange gadgets in groups in the Fly view and its pop-out windows, edit the HUD layout, style every gadget's appearance, pop out maps and video, and build your own action buttons.
 - **Fast.** The MAVLink link, logging and video run in Rust, so the UI stays smooth with heavy telemetry.
 - **Free and open source** under GPLv3, with no account needed.
 
