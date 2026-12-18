@@ -2591,7 +2591,8 @@
     "size_small": "Pequeno",
     "size_normal": "Normal",
     "size_large": "Grande",
-    "remove": "Remover da faixa"
+    "remove": "Remover da faixa",
+    "window": "Telemetria"
   },
   "top": {
     "gps": "GPS",
@@ -2921,13 +2922,15 @@
       "turnOn": "Ligar o som",
       "turnOff": "Desligar o som",
       "none": "O som está ligado, mas nada chega deste stream",
+      "noneLink": "O som está ligado, mas não chega nenhum. Ative o Áudio na página Câmara do drone no UAVcast.",
       "noMic": "Este dispositivo não tem microfone",
       "blocked": "Clique para permitir que a aplicação reproduza som",
       "unsupported": "Este computador não consegue reproduzir o som deste stream ({{detail}})",
       "failed": "Não é possível reproduzir o som: {{detail}}",
       "volume": "Volume do som do vídeo",
       "volumeHelp": "Ligue ou desligue o som de cada vídeo com o botão de altifalante no vídeo ou no seu menu de clique direito. O UAVcast envia o som de uma câmara para a porta de vídeo dela + 2."
-    }
+    },
+    "popOutHidden": "Abrir em janela própria"
   },
   "ftpErrors": {
     "nocard": "O autopiloto não tem cartão SD, ou não conseguiu lê-lo. Insira um cartão FAT32 e reinicie o autopiloto. Pastas internas como @SYS continuam funcionando.",

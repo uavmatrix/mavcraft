@@ -2591,7 +2591,8 @@
     "size_small": "Piccolo",
     "size_normal": "Normale",
     "size_large": "Grande",
-    "remove": "Rimuovi dalla striscia"
+    "remove": "Rimuovi dalla striscia",
+    "window": "Telemetria"
   },
   "top": {
     "gps": "GPS",
@@ -2921,13 +2922,15 @@
       "turnOn": "Attiva l'audio",
       "turnOff": "Disattiva l'audio",
       "none": "L'audio è attivo, ma da questo flusso non arriva nulla",
+      "noneLink": "L'audio è attivo, ma non arriva nulla. Attiva Audio nella pagina Camera del drone in UAVcast.",
       "noMic": "Questo dispositivo non ha un microfono",
       "blocked": "Fai clic per consentire all'app di riprodurre l'audio",
       "unsupported": "Questo computer non può riprodurre l'audio di questo flusso ({{detail}})",
       "failed": "Impossibile riprodurre l'audio: {{detail}}",
       "volume": "Volume dell'audio video",
       "volumeHelp": "Attiva o disattiva l'audio di ogni video con il pulsante altoparlante sul video o dal suo menu del clic destro. UAVcast invia l'audio di una telecamera alla sua porta video + 2."
-    }
+    },
+    "popOutHidden": "Apri in una finestra propria"
   },
   "ftpErrors": {
     "nocard": "L'autopilota non ha una scheda SD, o non riesce a leggerla. Inserisci una scheda FAT32 e riavvia l'autopilota. Le cartelle integrate come @SYS funzionano comunque.",

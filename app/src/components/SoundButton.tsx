@@ -6,6 +6,7 @@ import { Volume2, VolumeX } from "lucide-react";
 import { useApp } from "../lib/store";
 import { setVideoAudio } from "../lib/video";
 import { canHaveSound, resumeAudio, NO_SOUND_INFO } from "../lib/videoAudio";
+import { useUavlink } from "../lib/uavlink";
 
 /** Seconds with sound on and nothing heard before the button says so. */
 const SILENT_S = 4;
@@ -20,6 +21,8 @@ export function SoundButton({ url, className, size = 12 }: { url: string; classN
   const { t } = useTranslation();
   const on = useApp((s) => s.settings.videoAudio.includes(url));
   const info = useApp((s) => s.videoSound[url]) ?? NO_SOUND_INFO;
+  // A drone camera over the UAVcast direct link: its sound is switched on in UAVcast.
+  const fromLink = useUavlink((s) => s.links.some((l) => l.videoUrls.includes(url)));
   const [quiet, setQuiet] = useState(false);
   const waiting = on && (info.state === "waiting" || info.state === null);
   useEffect(() => {
@@ -40,7 +43,7 @@ export function SoundButton({ url, className, size = 12 }: { url: string; classN
       : blocked
         ? t("video.sound.blocked")
         : waiting && quiet
-          ? t("video.sound.none")
+          ? t(fromLink ? "video.sound.noneLink" : "video.sound.none")
           : t("video.sound.turnOff");
   return (
     <button

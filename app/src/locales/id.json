@@ -2547,7 +2547,8 @@
     "size_small": "Kecil",
     "size_normal": "Normal",
     "size_large": "Besar",
-    "remove": "Hapus dari strip"
+    "remove": "Hapus dari strip",
+    "window": "Telemetri"
   },
   "top": {
     "gps": "GPS",
@@ -2869,13 +2870,15 @@
       "turnOn": "Nyalakan suara",
       "turnOff": "Matikan suara",
       "none": "Suara menyala, tetapi tidak ada yang datang dari stream ini",
+      "noneLink": "Suara aktif, tetapi tidak ada yang masuk. Aktifkan Audio di halaman Kamera drone di UAVcast.",
       "noMic": "Perangkat ini tidak punya mikrofon",
       "blocked": "Klik agar aplikasi boleh memutar suara",
       "unsupported": "Komputer ini tidak dapat memutar suara stream ini ({{detail}})",
       "failed": "Suara tidak dapat diputar: {{detail}}",
       "volume": "Volume suara video",
       "volumeHelp": "Nyalakan atau matikan suara tiap video dengan tombol speaker di video, atau dari menu klik kanannya. UAVcast mengirim suara kamera ke port videonya + 2."
-    }
+    },
+    "popOutHidden": "Buka di jendelanya sendiri"
   },
   "ftpErrors": {
     "nocard": "Autopilot tidak punya kartu SD, atau tidak dapat membacanya. Masukkan kartu FAT32 dan restart autopilot. Folder bawaan seperti @SYS tetap bisa dipakai.",

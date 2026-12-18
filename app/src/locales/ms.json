@@ -2547,7 +2547,8 @@
     "size_small": "Kecil",
     "size_normal": "Normal",
     "size_large": "Besar",
-    "remove": "Buang dari jalur"
+    "remove": "Buang dari jalur",
+    "window": "Telemetri"
   },
   "top": {
     "gps": "GPS",
@@ -2869,13 +2870,15 @@
       "turnOn": "Hidupkan bunyi",
       "turnOff": "Matikan bunyi",
       "none": "Bunyi dihidupkan, tetapi tiada bunyi datang daripada strim ini",
+      "noneLink": "Bunyi dihidupkan, tetapi tiada yang tiba. Hidupkan Audio di halaman Kamera dron dalam UAVcast.",
       "noMic": "Peranti ini tiada mikrofon",
       "blocked": "Klik untuk membenarkan aplikasi memainkan bunyi",
       "unsupported": "Komputer ini tidak dapat memainkan bunyi strim ini ({{detail}})",
       "failed": "Bunyi tidak dapat dimainkan: {{detail}}",
       "volume": "Kelantangan bunyi video",
       "volumeHelp": "Hidupkan atau matikan bunyi setiap video dengan butang pembesar suara pada video, atau dari menu klik kanannya. UAVcast menghantar bunyi kamera ke port videonya + 2."
-    }
+    },
+    "popOutHidden": "Buka dalam tetingkap sendiri"
   },
   "ftpErrors": {
     "nocard": "Autopilot tiada kad SD, atau tidak dapat membacanya. Masukkan kad FAT32 dan but semula autopilot. Folder terbina dalam seperti @SYS masih berfungsi.",

@@ -2560,7 +2560,8 @@
     "size_small": "Klein",
     "size_normal": "Normal",
     "size_large": "Groß",
-    "remove": "Von der Leiste entfernen"
+    "remove": "Von der Leiste entfernen",
+    "window": "Telemetrie"
   },
   "top": {
     "gps": "GPS",
@@ -2886,13 +2887,15 @@
       "turnOn": "Ton einschalten",
       "turnOff": "Ton ausschalten",
       "none": "Ton ist an, aber von diesem Stream kommt keiner",
+      "noneLink": "Ton ist an, aber es kommt keiner an. Schalte Audio auf der Kamera-Seite der Drohne in UAVcast ein.",
       "noMic": "Dieses Gerät hat kein Mikrofon",
       "blocked": "Klicken, damit die App Ton abspielen darf",
       "unsupported": "Dieser Computer kann den Ton dieses Streams nicht abspielen ({{detail}})",
       "failed": "Ton kann nicht abgespielt werden: {{detail}}",
       "volume": "Lautstärke des Videotons",
       "volumeHelp": "Den Ton jedes Videos schaltest du mit der Lautsprecher-Taste auf dem Video oder im Rechtsklickmenü ein und aus. UAVcast sendet den Ton einer Kamera an ihren Videoport + 2."
-    }
+    },
+    "popOutHidden": "In eigenem Fenster öffnen"
   },
   "ftpErrors": {
     "nocard": "Der Autopilot hat keine SD-Karte oder kann sie nicht lesen. Stecke eine FAT32-Karte ein und starte den Autopiloten neu. Eingebaute Ordner wie @SYS funktionieren weiterhin.",

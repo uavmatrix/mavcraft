@@ -2560,7 +2560,8 @@
     "size_small": "Küçük",
     "size_normal": "Normal",
     "size_large": "Büyük",
-    "remove": "Şeridten kaldır"
+    "remove": "Şeridten kaldır",
+    "window": "Telemetri"
   },
   "top": {
     "gps": "GPS",
@@ -2886,13 +2887,15 @@
       "turnOn": "Sesi aç",
       "turnOff": "Sesi kapat",
       "none": "Ses açık, ancak bu yayından ses gelmiyor",
+      "noneLink": "Ses açık ama hiç gelmiyor. UAVcast'te dronun Kamera sayfasında Ses'i açın.",
       "noMic": "Bu cihazda mikrofon yok",
       "blocked": "Uygulamanın ses çalmasına izin vermek için tıklayın",
       "unsupported": "Bu bilgisayar bu yayının sesini çalamıyor ({{detail}})",
       "failed": "Ses çalınamıyor: {{detail}}",
       "volume": "Video ses düzeyi",
       "volumeHelp": "Her videonun sesini videodaki hoparlör düğmesiyle veya sağ tık menüsünden açıp kapatın. UAVcast bir kameranın sesini video portu + 2'ye gönderir."
-    }
+    },
+    "popOutHidden": "Kendi penceresinde aç"
   },
   "ftpErrors": {
     "nocard": "Otopilotta SD kart yok ya da okunamadı. FAT32 kart takın ve otopilotu yeniden başlatın. @SYS gibi yerleşik klasörler yine çalışır.",

@@ -233,12 +233,16 @@ export function btnStyle(l: GadgetLook | undefined, kind: "buttons" | "flight"):
  */
 export function panelFixedSize(l: GadgetLook | undefined, cols: number, rows: number, title: boolean): { w: number | null; h: number | null } {
   const b = btnSizes(l, "buttons");
-  const titleH = title ? 18 : 0;
+  // The gadget box's 1px border on each side sits outside the content.
+  const frame = 2;
   return {
-    w: b.w === null ? null : Math.round(2 * b.inset + cols * b.w + (cols - 1) * b.gap),
-    h: b.h === null ? null : Math.round(2 * b.inset + titleH + rows * b.h + (rows - 1) * b.gap),
+    w: b.w === null ? null : Math.ceil(frame + 2 * b.inset + cols * b.w + (cols - 1) * b.gap),
+    h: b.h === null ? null : Math.ceil(frame + 2 * b.inset + panelTitleH(l, title) + rows * b.h + (rows - 1) * b.gap),
   };
 }
+
+/** Height a control panel's heading takes, grown with Title size and All text (its text is zoomed). */
+export const panelTitleH = (l: GadgetLook | undefined, title: boolean) => (title ? 18 * partScale(l, "titleScale") : 0);
 
 /** Accent colours. "theme" is the app's orange; the rest read on dark and light maps. */
 export const ACCENTS: { key: string; color: string }[] = [
@@ -349,7 +353,9 @@ export function cleanLook(l: GadgetLook): GadgetLook | undefined {
     if (v === undefined) continue;
     // Weight and font stay even at the default: unset keeps each part's own built-in style.
     if (k === "btnFace" && v === "auto") continue;
-    if (k === "accent" ? v === "theme" : k !== "valueWeight" && k !== "valueFont" && v === (LOOK_DEFAULTS as Record<string, unknown>)[k]) continue;
+    // Same for title and name brightness: unset keeps parts that are bright by default (button labels, some titles) bright.
+    const keep = k === "valueWeight" || k === "valueFont" || k === "titleAlpha" || k === "labelAlpha";
+    if (k === "accent" ? v === "theme" : !keep && v === (LOOK_DEFAULTS as Record<string, unknown>)[k]) continue;
     (out as Record<string, unknown>)[k] = v;
   }
   return Object.keys(out).length ? out : undefined;

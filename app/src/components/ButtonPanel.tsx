@@ -110,7 +110,7 @@ import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
-import { btnSizes, btnStyle, ownSizeStyle, packRows } from "../lib/gadgetLook";
+import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
 import { ButtonSizeFields } from "./ButtonSizeFields";
 
 const ICON: Record<IconName, LucideIcon> = {
@@ -476,7 +476,7 @@ export function ButtonPanel({
   const { cols } = gridOf(buttons.length, g.cols);
   // Buttons can span several cells (their own size), so rows come from packing them.
   const rows = packRows(buttons.map((b) => b.size ?? {}), cols);
-  const head = g.title ? 18 : 0;
+  const head = panelTitleH(g.look, !!g.title);
   const bs = btnSizes(g.look, "buttons");
   const cellH = bs.h ?? (g.h - 2 * bs.inset - head - (rows - 1) * bs.gap) / rows;
   const cellW = bs.w ?? (g.w - 2 * bs.inset - (cols - 1) * bs.gap) / cols;

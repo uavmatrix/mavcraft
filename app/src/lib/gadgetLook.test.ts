@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxAttrs, boxStyle, btnSizes, cleanBtnSize, ownSizeStyle, packRows, btnStyle, cleanLook, fgAt, flightBtnH, flightRowH, hasBtnLook, labelColor, labelScale, lookForAll, panelFixedSize, partScale, valueScale } from "./gadgetLook";
+import { boxAttrs, boxStyle, btnSizes, cleanBtnSize, ownSizeStyle, packRows, btnStyle, cleanLook, fgAt, flightBtnH, flightRowH, hasBtnLook, labelColor, labelScale, lookForAll, panelFixedSize, panelTitleH, partScale, valueScale } from "./gadgetLook";
 import type { GadgetCfg } from "./store";
 
 describe("gadget look", () => {
@@ -99,10 +99,19 @@ describe("button sizes", () => {
 
   it("fits a control panel to set button sizes only", () => {
     const l = { btnHeight: 50, btnGap: 4, btnInset: 6 };
-    expect(panelFixedSize(l, 3, 2, false)).toEqual({ w: null, h: 12 + 2 * 50 + 4 });
-    expect(panelFixedSize({ ...l, btnWidth: 100 }, 3, 2, true)).toEqual({ w: 12 + 300 + 8, h: 12 + 18 + 104 });
+    // 2px: the gadget box's border, outside the content.
+    expect(panelFixedSize(l, 3, 2, false)).toEqual({ w: null, h: 2 + 12 + 2 * 50 + 4 });
+    expect(panelFixedSize({ ...l, btnWidth: 100 }, 3, 2, true)).toEqual({ w: 2 + 12 + 300 + 8, h: 2 + 12 + 18 + 104 });
+    // A bigger title (Title size × All text) gets its room, so the bottom buttons aren't cut.
+    expect(panelFixedSize({ ...l, titleScale: 200, textScale: 150 }, 3, 2, true).h).toBe(2 + 12 + 54 + 104);
+    expect(panelTitleH({ titleScale: 200 }, false)).toBe(0);
     // Panel height stays the user's when only the flight style keys are set.
     expect(btnStyle(l, "buttons").height).toBeUndefined();
+  });
+
+  it("keeps an explicit title or name brightness at the default value", () => {
+    // Unset keeps parts that are bright by default bright; 45 % must stay 45 %.
+    expect(cleanLook({ titleAlpha: 45, labelAlpha: 45 })).toEqual({ titleAlpha: 45, labelAlpha: 45 });
   });
 
   it("stores nothing for an auto face and resets cleanly", () => {
