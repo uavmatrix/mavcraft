@@ -88,6 +88,14 @@
       "title": "S'exécuter en arrière-plan",
       "what": "une page sans fenêtre continue de tourner tant que l'extension est active"
     },
+    "params_propose": {
+      "title": "Proposer des changements de paramètres",
+      "what": "vous les examinez dans Paramètres ; rien n'est écrit tant que vous n'appuyez pas sur Écrire"
+    },
+    "mission_propose": {
+      "title": "Proposer des missions",
+      "what": "vous les examinez dans Plan ; rien n'est envoyé tant que vous n'appuyez pas sur Écrire"
+    },
     "local_server": {
       "title": "Écouter sur cet ordinateur",
       "what": "uniquement pour les programmes de cet ordinateur (127.0.0.1), avec un jeton secret"
@@ -226,5 +234,28 @@
     "map": "Menu du clic droit sur la carte",
     "vehicle": "Menu du véhicule"
   },
-  "commandNoFrame": "Rien de {{plugin}} ne tourne pour le prendre en charge. Affichez d'abord son gadget."
+  "commandNoFrame": "Rien de {{plugin}} ne tourne pour le prendre en charge. Affichez d'abord son gadget.",
+  "proposal": {
+    "title": "{{plugin}} propose",
+    "params_one": "{{count}} modification de paramètre",
+    "params_many": "{{count}} de modifications de paramètres",
+    "params_other": "{{count}} modifications de paramètres",
+    "mission_one": "Une mission avec {{count}} élément",
+    "mission_many": "Une mission avec {{count}} d'éléments",
+    "mission_other": "Une mission avec {{count}} éléments",
+    "paramsHint": "Vérifier les place dans Paramètres comme modifications non enregistrées. Rien ne change sur le drone tant que vous n'appuyez pas sur Écrire.",
+    "missionHint": "Vérifier remplace le plan dans Plan par celui-ci, non enregistré. Rien n'est envoyé tant que vous n'appuyez pas sur Écrire.",
+    "review": "Vérifier",
+    "dismiss": "Ignorer",
+    "more_one": "{{count}} de plus",
+    "more_many": "{{count}} de plus",
+    "more_other": "{{count}} de plus",
+    "otherVehicle": "Ceci a été créé pour un autre drone.",
+    "busy": "Terminez d'abord la calibration.",
+    "stagedHint": "Proposé par {{plugin}} ; envoyé seulement quand vous appuyez sur Écrire"
+  },
+  "installedBadge": "Installé",
+  "suggest": "Proposer un plugin",
+  "howToBuild": "Comment en créer un",
+  "resizeDetail": "Faites glisser pour redimensionner. Double-clic pour réinitialiser."
 }

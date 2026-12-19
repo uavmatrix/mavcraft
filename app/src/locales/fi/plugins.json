@@ -88,6 +88,14 @@
       "title": "Toimi taustalla",
       "what": "sivu ilman ikkunaa jatkaa toimintaa, kun liitännäinen on päällä"
     },
+    "params_propose": {
+      "title": "Ehdottaa parametrimuutoksia",
+      "what": "näet ne Parametrit-sivulla; mitään ei kirjoiteta ennen kuin painat Kirjoita"
+    },
+    "mission_propose": {
+      "title": "Ehdottaa tehtäviä",
+      "what": "näet ne Suunnittele-osiossa; mitään ei lähetetä ennen kuin painat Kirjoita"
+    },
     "local_server": {
       "title": "Kuuntele tällä tietokoneella",
       "what": "vain tämän tietokoneen ohjelmille (127.0.0.1), salaisella tunnuksella"
@@ -226,5 +234,25 @@
     "map": "Kartan hiiren oikean painikkeen valikko",
     "vehicle": "Kulkuneuvon valikko"
   },
-  "commandNoFrame": "Mikään {{plugin}}-liitännäisestä ei ole käynnissä ottamassa tätä vastaan. Näytä ensin sen gadget."
+  "commandNoFrame": "Mikään {{plugin}}-liitännäisestä ei ole käynnissä ottamassa tätä vastaan. Näytä ensin sen gadget.",
+  "proposal": {
+    "title": "{{plugin}} ehdottaa",
+    "params_one": "{{count}} parametrimuutos",
+    "params_other": "{{count}} parametrimuutosta",
+    "mission_one": "Tehtävä, jossa on {{count}} kohta",
+    "mission_other": "Tehtävä, jossa on {{count}} kohtaa",
+    "paramsHint": "Tarkista siirtää ne Parametrit-sivulle tallentamattomina muutoksina. Drone ei muutu ennen kuin painat Kirjoita.",
+    "missionHint": "Tarkista korvaa Suunnittele-osion suunnitelman tällä tallentamattomana. Mitään ei lähetetä ennen kuin painat Kirjoita.",
+    "review": "Tarkista",
+    "dismiss": "Hylkää",
+    "more_one": "{{count}} lisää",
+    "more_other": "{{count}} lisää",
+    "otherVehicle": "Tämä on tehty toiselle dronelle.",
+    "busy": "Viimeistele ensin kalibrointi.",
+    "stagedHint": "{{plugin}} ehdotti; lähetetään vasta kun painat Kirjoita"
+  },
+  "installedBadge": "Asennettu",
+  "suggest": "Ehdota laajennusta",
+  "howToBuild": "Näin teet oman",
+  "resizeDetail": "Muuta kokoa vetämällä. Kaksoisnapsautus palauttaa."
 }

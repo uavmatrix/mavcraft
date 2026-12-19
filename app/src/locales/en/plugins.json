@@ -88,6 +88,14 @@
       "title": "Run in the background",
       "what": "a page with no window keeps running while the plugin is on"
     },
+    "params_propose": {
+      "title": "Propose parameter changes",
+      "what": "you review them in Parameters; nothing is written until you press Write"
+    },
+    "mission_propose": {
+      "title": "Propose missions",
+      "what": "you review them in Plan; nothing is sent until you press Write"
+    },
     "local_server": {
       "title": "Listen on this computer",
       "what": "for programs on this computer only (127.0.0.1), with a secret token"
@@ -226,5 +234,25 @@
     "map": "Map right-click menu",
     "vehicle": "Vehicle menu"
   },
-  "commandNoFrame": "Nothing of {{plugin}} is running to take this. Show its gadget first."
+  "commandNoFrame": "Nothing of {{plugin}} is running to take this. Show its gadget first.",
+  "proposal": {
+    "title": "{{plugin}} suggests",
+    "params_one": "{{count}} parameter change",
+    "params_other": "{{count}} parameter changes",
+    "mission_one": "A mission with {{count}} item",
+    "mission_other": "A mission with {{count}} items",
+    "paramsHint": "Review puts them into Parameters as unsaved edits. Nothing changes on the drone until you press Write.",
+    "missionHint": "Review replaces the plan in Plan with this one, unsaved. Nothing is sent until you press Write.",
+    "review": "Review",
+    "dismiss": "Dismiss",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more",
+    "otherVehicle": "This was made for another drone.",
+    "busy": "Finish the calibration first.",
+    "stagedHint": "Proposed by {{plugin}}; sent only when you press Write"
+  },
+  "installedBadge": "Installed",
+  "suggest": "Suggest a plugin",
+  "howToBuild": "How to build one",
+  "resizeDetail": "Drag to resize. Double-click resets."
 }

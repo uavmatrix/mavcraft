@@ -88,6 +88,14 @@
       "title": "Kör i bakgrunden",
       "what": "en sida utan fönster fortsätter köra medan tillägget är på"
     },
+    "params_propose": {
+      "title": "Föreslå ändringar av parametrar",
+      "what": "du granskar dem i Parametrar; inget skrivs förrän du trycker på Skriv"
+    },
+    "mission_propose": {
+      "title": "Föreslå uppdrag",
+      "what": "du granskar dem i Planera; inget skickas förrän du trycker på Skriv"
+    },
     "local_server": {
       "title": "Lyssna på den här datorn",
       "what": "bara för program på den här datorn (127.0.0.1), med en hemlig token"
@@ -226,5 +234,25 @@
     "map": "Högerklicksmeny på kartan",
     "vehicle": "Fordonsmeny"
   },
-  "commandNoFrame": "Inget från {{plugin}} körs för att ta emot detta. Visa dess gadget först."
+  "commandNoFrame": "Inget från {{plugin}} körs för att ta emot detta. Visa dess gadget först.",
+  "proposal": {
+    "title": "{{plugin}} föreslår",
+    "params_one": "{{count}} parameterändring",
+    "params_other": "{{count}} parameterändringar",
+    "mission_one": "Ett uppdrag med {{count}} punkt",
+    "mission_other": "Ett uppdrag med {{count}} punkter",
+    "paramsHint": "Granska lägger dem i Parametrar som osparade ändringar. Inget ändras på drönaren förrän du trycker på Skriv.",
+    "missionHint": "Granska ersätter planen i Planera med denna, osparad. Inget skickas förrän du trycker på Skriv.",
+    "review": "Granska",
+    "dismiss": "Avfärda",
+    "more_one": "{{count}} till",
+    "more_other": "{{count}} till",
+    "otherVehicle": "Den här gjordes för en annan drönare.",
+    "busy": "Slutför kalibreringen först.",
+    "stagedHint": "Föreslagen av {{plugin}}; skickas bara när du trycker på Skriv"
+  },
+  "installedBadge": "Installerad",
+  "suggest": "Föreslå ett tillägg",
+  "howToBuild": "Så bygger du ett",
+  "resizeDetail": "Dra för att ändra storlek. Dubbelklicka för att återställa."
 }

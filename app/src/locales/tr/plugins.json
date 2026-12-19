@@ -88,6 +88,14 @@
       "title": "Arka planda çalış",
       "what": "pencereleri olmayan bir sayfa, eklenti açık oldukça çalışmaya devam eder"
     },
+    "params_propose": {
+      "title": "Parametre değişiklikleri öner",
+      "what": "Parametreler bölümünde gözden geçirirsiniz; Yaz'a basana kadar hiçbir şey yazılmaz"
+    },
+    "mission_propose": {
+      "title": "Görev öner",
+      "what": "Planla bölümünde gözden geçirirsiniz; Yaz'a basana kadar hiçbir şey gönderilmez"
+    },
     "local_server": {
       "title": "Bu bilgisayarda dinle",
       "what": "yalnızca bu bilgisayardaki programlar için (127.0.0.1), gizli bir belirteçle"
@@ -226,5 +234,25 @@
     "map": "Harita sağ tık menüsü",
     "vehicle": "Araç menüsü"
   },
-  "commandNoFrame": "{{plugin}} eklentisinin bunu üstlenecek hiçbir parçası çalışmıyor. Önce gadget'ını göster."
+  "commandNoFrame": "{{plugin}} eklentisinin bunu üstlenecek hiçbir parçası çalışmıyor. Önce gadget'ını göster.",
+  "proposal": {
+    "title": "{{plugin}} öneriyor",
+    "params_one": "{{count}} parametre değişikliği",
+    "params_other": "{{count}} parametre değişikliği",
+    "mission_one": "{{count}} öğeli bir görev",
+    "mission_other": "{{count}} öğeli bir görev",
+    "paramsHint": "İncele, bunları Parametreler'e kaydedilmemiş düzenleme olarak ekler. Yaz'a basana kadar drone'da hiçbir şey değişmez.",
+    "missionHint": "İncele, Planla'daki planın yerine bunu koyar; kaydedilmemiş. Yaz'a basana kadar hiçbir şey gönderilmez.",
+    "review": "İncele",
+    "dismiss": "Kapat",
+    "more_one": "{{count}} tane daha",
+    "more_other": "{{count}} tane daha",
+    "otherVehicle": "Bu, başka bir drone için yapılmış.",
+    "busy": "Önce kalibrasyonu bitirin.",
+    "stagedHint": "{{plugin}} önerdi; yalnızca Yaz'a basınca gönderilir"
+  },
+  "installedBadge": "Yüklü",
+  "suggest": "Eklenti öner",
+  "howToBuild": "Nasıl yapılır",
+  "resizeDetail": "Boyutlandırmak için sürükleyin. Çift tıklama sıfırlar."
 }

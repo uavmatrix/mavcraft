@@ -88,6 +88,14 @@
       "title": "Esegui in background",
       "what": "una pagina senza finestra continua a funzionare mentre il plugin è attivo"
     },
+    "params_propose": {
+      "title": "Proponi modifiche ai parametri",
+      "what": "le controlli in Parametri; non viene scritto nulla finché non premi Scrivi"
+    },
+    "mission_propose": {
+      "title": "Proponi missioni",
+      "what": "le controlli in Pianifica; non viene inviato nulla finché non premi Scrivi"
+    },
     "local_server": {
       "title": "Ascoltare su questo computer",
       "what": "solo per i programmi di questo computer (127.0.0.1), con un token segreto"
@@ -226,5 +234,28 @@
     "map": "Menu del tasto destro sulla mappa",
     "vehicle": "Menu del veicolo"
   },
-  "commandNoFrame": "Nulla di {{plugin}} è in esecuzione per gestirlo. Mostra prima il suo gadget."
+  "commandNoFrame": "Nulla di {{plugin}} è in esecuzione per gestirlo. Mostra prima il suo gadget.",
+  "proposal": {
+    "title": "{{plugin}} suggerisce",
+    "params_one": "{{count}} modifica di parametro",
+    "params_many": "{{count}} modifiche di parametri",
+    "params_other": "{{count}} modifiche di parametri",
+    "mission_one": "Una missione con {{count}} elemento",
+    "mission_many": "Una missione con {{count}} elementi",
+    "mission_other": "Una missione con {{count}} elementi",
+    "paramsHint": "Controlla le inserisce in Parametri come modifiche non salvate. Il drone non cambia finché non premi Scrivi.",
+    "missionHint": "Controlla sostituisce il piano in Pianifica con questo, non salvato. Non viene inviato nulla finché non premi Scrivi.",
+    "review": "Controlla",
+    "dismiss": "Ignora",
+    "more_one": "{{count}} in più",
+    "more_many": "{{count}} in più",
+    "more_other": "{{count}} in più",
+    "otherVehicle": "Questa è stata creata per un altro drone.",
+    "busy": "Completa prima la calibrazione.",
+    "stagedHint": "Proposto da {{plugin}}; inviato solo quando premi Scrivi"
+  },
+  "installedBadge": "Installato",
+  "suggest": "Suggerisci un plugin",
+  "howToBuild": "Come crearne uno",
+  "resizeDetail": "Trascina per ridimensionare. Doppio clic per ripristinare."
 }

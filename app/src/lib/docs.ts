@@ -28,3 +28,9 @@ export const AI_DOCS = `${GUIDE}/ai-assistant`;
 
 /** Agent control (MCP) guide page. */
 export const AGENT_DOCS = `${GUIDE}/agent-control`;
+
+/** How to build a plugin: the developer guide. */
+export const PLUGIN_DEV_DOCS = `${GUIDE}/plugins/developers`;
+
+/** The plugin registry's "plugin idea" issue form. */
+export const PLUGIN_IDEA_URL = "https://github.com/uavmatrix/mavcraft-plugins/issues/new?template=plugin_idea.yml";

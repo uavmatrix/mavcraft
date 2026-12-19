@@ -88,6 +88,14 @@
       "title": "Im Hintergrund laufen",
       "what": "eine Seite ohne Fenster läuft weiter, solange das Plugin an ist"
     },
+    "params_propose": {
+      "title": "Parameteränderungen vorschlagen",
+      "what": "Sie prüfen sie unter Parameter; nichts wird geschrieben, bis Sie auf Schreiben drücken"
+    },
+    "mission_propose": {
+      "title": "Missionen vorschlagen",
+      "what": "Sie prüfen sie unter Planen; nichts wird gesendet, bis Sie auf Schreiben drücken"
+    },
     "local_server": {
       "title": "Auf diesem Computer lauschen",
       "what": "nur für Programme auf diesem Computer (127.0.0.1), mit einem geheimen Token"
@@ -226,5 +234,25 @@
     "map": "Kartenmenü per Rechtsklick",
     "vehicle": "Fahrzeugmenü"
   },
-  "commandNoFrame": "Von {{plugin}} läuft nichts, das dies übernehmen könnte. Zeige zuerst das Gadget."
+  "commandNoFrame": "Von {{plugin}} läuft nichts, das dies übernehmen könnte. Zeige zuerst das Gadget.",
+  "proposal": {
+    "title": "{{plugin}} schlägt vor",
+    "params_one": "{{count}} Parameteränderung",
+    "params_other": "{{count}} Parameteränderungen",
+    "mission_one": "Eine Mission mit {{count}} Punkt",
+    "mission_other": "Eine Mission mit {{count}} Punkten",
+    "paramsHint": "Prüfen legt sie als nicht gespeicherte Änderungen unter Parameter ab. Auf der Drohne ändert sich nichts, bis Sie auf Schreiben drücken.",
+    "missionHint": "Prüfen ersetzt den Plan unter Planen durch diesen, nicht gespeichert. Nichts wird gesendet, bis Sie auf Schreiben drücken.",
+    "review": "Prüfen",
+    "dismiss": "Verwerfen",
+    "more_one": "{{count}} weitere",
+    "more_other": "{{count}} weitere",
+    "otherVehicle": "Dies wurde für eine andere Drohne erstellt.",
+    "busy": "Beenden Sie zuerst die Kalibrierung.",
+    "stagedHint": "Vorgeschlagen von {{plugin}}; wird erst gesendet, wenn Sie auf Schreiben drücken"
+  },
+  "installedBadge": "Installiert",
+  "suggest": "Plugin vorschlagen",
+  "howToBuild": "So baust du eins",
+  "resizeDetail": "Ziehen ändert die Breite. Doppelklick setzt sie zurück."
 }

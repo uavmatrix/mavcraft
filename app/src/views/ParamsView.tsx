@@ -6,7 +6,7 @@ import { SetupVehicleBar } from "../components/SetupVehicleBar";
 import { VehicleParamsGate } from "../components/VehicleParamsLoading";
 import { FrameRebootNotice } from "../components/FrameRebootNotice";
 import { shownSysid, useShownSysid } from "../lib/fleet";
-import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Search, Sparkles, X } from "lucide-react";
+import { BookOpen, FileDiff, RefreshCw, RotateCcw, Save, Puzzle, Search, Sparkles, X } from "lucide-react";
 import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
 import { vehicleKey } from "../lib/ai/context";
 import { core, type Param } from "../lib/core";
@@ -108,6 +108,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   // only Write sends them, like a typed edit.
   const staged = useParamStage((s) => s.pending);
   const fromAssistant = useParamStage((s) => s.fromAssistant);
+  const stagedBy = useParamStage((s) => s.sources);
   const vkey = useApp((s) => vehicleKey(s));
   useEffect(() => {
     // Only values checked against this vehicle; takeStaged drops the rest.
@@ -524,9 +525,13 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                           <td className="px-3 py-0.5 border-b border-line/40 num text-dim">
                             <span className="inline-flex items-center gap-1.5">
                               {edited && fromAssistant[p.name] && (
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] border border-primary/50 text-primary px-1.5 text-[10.5px] font-sans" title={t("ai.stagedHint")} data-from-assistant>
-                                  <Sparkles size={10} />
-                                  {t("ai.staged")}
+                                <span
+                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] border border-primary/50 text-primary px-1.5 text-[10.5px] font-sans"
+                                  title={stagedBy[p.name] ? t("plugins.proposal.stagedHint", { plugin: stagedBy[p.name] }) : t("ai.stagedHint")}
+                                  data-from-assistant
+                                >
+                                  {stagedBy[p.name] ? <Puzzle size={10} /> : <Sparkles size={10} />}
+                                  {stagedBy[p.name] ?? t("ai.staged")}
                                 </span>
                               )}
                               <span className="w-[86px] text-end">{def === undefined ? "—" : fmtParam({ ...p, value: def })}</span>

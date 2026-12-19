@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { SharedOverlays, useTheme, useWindowKeys } from "./components/WindowShell";
 import { PluginServices } from "./components/PluginServices";
+import { PluginProposals } from "./components/PluginProposals";
 import { Drawer, DrawerTabs } from "./components/Drawers";
 import { Rail } from "./components/Rail";
 import { UpdateNotice } from "./components/UpdateNotice";
@@ -134,6 +135,7 @@ export function App() {
         <Drawer side="right" />
         <SharedOverlays />
         <PluginServices />
+        <PluginProposals />
         <UpdateNotice />
         <BetaNotice />
         <PluginInstallDialog />

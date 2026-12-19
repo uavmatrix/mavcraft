@@ -167,7 +167,7 @@ export function addToFly(p: Extract<Proposal, { kind: "button" }>, phone = false
   return "ok";
 }
 
-function commonPrefix(names: string[]): string {
+export function commonPrefix(names: string[]): string {
   let pre = names[0] ?? "";
   for (const n of names) while (!n.startsWith(pre)) pre = pre.slice(0, -1);
   return pre.replace(/_+$/, "");

@@ -88,6 +88,14 @@
       "title": "Tumakbo sa background",
       "what": "tuloy-tuloy na tumatakbo ang page na walang window habang naka-on ang plugin"
     },
+    "params_propose": {
+      "title": "Magmungkahi ng pagbabago sa params",
+      "what": "susuriin mo ito sa Params; walang isusulat hanggang pindutin mo ang Isulat"
+    },
+    "mission_propose": {
+      "title": "Magmungkahi ng misyon",
+      "what": "susuriin mo ito sa Plano; walang ipapadala hanggang pindutin mo ang Isulat"
+    },
     "local_server": {
       "title": "Makinig sa computer na ito",
       "what": "para lang sa mga program sa computer na ito (127.0.0.1), may lihim na token"
@@ -226,5 +234,25 @@
     "map": "Menu ng mapa sa right-click",
     "vehicle": "Menu ng sasakyan"
   },
-  "commandNoFrame": "Walang tumatakbo sa {{plugin}} na tatanggap nito. Ipakita muna ang gadget nito."
+  "commandNoFrame": "Walang tumatakbo sa {{plugin}} na tatanggap nito. Ipakita muna ang gadget nito.",
+  "proposal": {
+    "title": "Nagmumungkahi ang {{plugin}}",
+    "params_one": "{{count}} pagbabago sa parameter",
+    "params_other": "{{count}} pagbabago sa mga parameter",
+    "mission_one": "Isang misyon na may {{count}} item",
+    "mission_other": "Isang misyon na may {{count}} item",
+    "paramsHint": "Ilalagay ito ng Suriin sa Params bilang hindi pa nasasave na pagbabago. Walang magbabago sa drone hanggang pindutin mo ang Isulat.",
+    "missionHint": "Papalitan ng Suriin ang plano sa Plano ng isang ito, hindi pa nasasave. Walang ipapadala hanggang pindutin mo ang Isulat.",
+    "review": "Suriin",
+    "dismiss": "Huwag pansinin",
+    "more_one": "{{count}} pa",
+    "more_other": "{{count}} pa",
+    "otherVehicle": "Ginawa ito para sa ibang drone.",
+    "busy": "Tapusin muna ang calibration.",
+    "stagedHint": "Iminungkahi ng {{plugin}}; ipapadala lang kapag pinindot mo ang Isulat"
+  },
+  "installedBadge": "Naka-install",
+  "suggest": "Magmungkahi ng plugin",
+  "howToBuild": "Paano gumawa nito",
+  "resizeDetail": "I-drag para baguhin ang laki. I-double-click para i-reset."
 }

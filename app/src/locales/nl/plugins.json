@@ -88,6 +88,14 @@
       "title": "Op de achtergrond draaien",
       "what": "een pagina zonder venster blijft draaien zolang de plug-in aan staat"
     },
+    "params_propose": {
+      "title": "Parameterwijzigingen voorstellen",
+      "what": "je bekijkt ze in Parameters; er wordt niets geschreven totdat je op Schrijven drukt"
+    },
+    "mission_propose": {
+      "title": "Missies voorstellen",
+      "what": "je bekijkt ze in Plannen; er wordt niets verstuurd totdat je op Schrijven drukt"
+    },
     "local_server": {
       "title": "Luisteren op deze computer",
       "what": "alleen voor programma's op deze computer (127.0.0.1), met een geheim token"
@@ -226,5 +234,25 @@
     "map": "Rechtsklikmenu op de kaart",
     "vehicle": "Voertuigmenu"
   },
-  "commandNoFrame": "Niets van {{plugin}} draait om dit over te nemen. Toon eerst de gadget."
+  "commandNoFrame": "Niets van {{plugin}} draait om dit over te nemen. Toon eerst de gadget.",
+  "proposal": {
+    "title": "{{plugin}} stelt voor",
+    "params_one": "{{count}} parameterwijziging",
+    "params_other": "{{count}} parameterwijzigingen",
+    "mission_one": "Een missie met {{count}} item",
+    "mission_other": "Een missie met {{count}} items",
+    "paramsHint": "Controleren zet ze in Parameters als niet-opgeslagen wijzigingen. Er verandert niets op de drone totdat je op Schrijven drukt.",
+    "missionHint": "Controleren vervangt het plan in Plannen door deze, niet opgeslagen. Er wordt niets verstuurd totdat je op Schrijven drukt.",
+    "review": "Controleren",
+    "dismiss": "Negeren",
+    "more_one": "nog {{count}}",
+    "more_other": "nog {{count}}",
+    "otherVehicle": "Dit is gemaakt voor een andere drone.",
+    "busy": "Rond eerst de kalibratie af.",
+    "stagedHint": "Voorgesteld door {{plugin}}; wordt pas verstuurd als je op Schrijven drukt"
+  },
+  "installedBadge": "Geïnstalleerd",
+  "suggest": "Plugin voorstellen",
+  "howToBuild": "Zo maak je er een",
+  "resizeDetail": "Sleep om de breedte te wijzigen. Dubbelklik zet terug."
 }

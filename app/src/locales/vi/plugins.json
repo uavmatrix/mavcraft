@@ -88,6 +88,14 @@
       "title": "Chạy nền",
       "what": "trang không có cửa sổ vẫn chạy khi plugin đang bật"
     },
+    "params_propose": {
+      "title": "Đề xuất thay đổi tham số",
+      "what": "bạn xem lại trong Tham số; chưa có gì được ghi cho đến khi bạn nhấn Ghi"
+    },
+    "mission_propose": {
+      "title": "Đề xuất nhiệm vụ",
+      "what": "bạn xem lại trong Kế hoạch; chưa có gì được gửi cho đến khi bạn nhấn Ghi"
+    },
     "local_server": {
       "title": "Lắng nghe trên máy tính này",
       "what": "chỉ cho chương trình trên máy tính này (127.0.0.1), kèm mã bí mật"
@@ -226,5 +234,22 @@
     "map": "Menu chuột phải trên bản đồ",
     "vehicle": "Menu phương tiện"
   },
-  "commandNoFrame": "Không có gì của {{plugin}} đang chạy để xử lý việc này. Hãy hiển thị tiện ích của nó trước."
+  "commandNoFrame": "Không có gì của {{plugin}} đang chạy để xử lý việc này. Hãy hiển thị tiện ích của nó trước.",
+  "proposal": {
+    "title": "{{plugin}} đề xuất",
+    "params_other": "{{count}} thay đổi tham số",
+    "mission_other": "Nhiệm vụ gồm {{count}} mục",
+    "paramsHint": "Xem lại sẽ đưa chúng vào Tham số dưới dạng chỉnh sửa chưa lưu. Drone không thay đổi cho đến khi bạn nhấn Ghi.",
+    "missionHint": "Xem lại sẽ thay kế hoạch trong Kế hoạch bằng nhiệm vụ này, chưa lưu. Chưa gửi gì cho đến khi bạn nhấn Ghi.",
+    "review": "Xem lại",
+    "dismiss": "Bỏ qua",
+    "more_other": "còn {{count}} nữa",
+    "otherVehicle": "Cái này được tạo cho drone khác.",
+    "busy": "Hãy hoàn tất hiệu chuẩn trước.",
+    "stagedHint": "{{plugin}} đề xuất; chỉ gửi khi bạn nhấn Ghi"
+  },
+  "installedBadge": "Đã cài",
+  "suggest": "Đề xuất plugin",
+  "howToBuild": "Cách tạo plugin",
+  "resizeDetail": "Kéo để đổi kích thước. Nhấp đúp để đặt lại."
 }

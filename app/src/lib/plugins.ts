@@ -10,13 +10,13 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { POPOUT } from "./popout";
 
-export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "local.server" | "vehicle.scripts" | "flight.command";
+export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "local.server" | "vehicle.scripts" | "flight.command";
 export type Risk = "low" | "medium" | "high";
 export type PluginKind = "pack" | "ui" | "native";
 export type Section = "official" | "community";
 export type Source = "builtin" | "registry" | "sideload";
 
-export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "local.server", "vehicle.scripts", "flight.command"];
+export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "local.server", "vehicle.scripts", "flight.command"];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
   gadget: "low",
@@ -24,6 +24,8 @@ export const RISK: Record<Permission, Risk> = {
   storage: "low",
   net: "medium",
   service: "medium",
+  "params.propose": "medium",
+  "mission.propose": "medium",
   "local.server": "medium",
   "vehicle.scripts": "high",
   "flight.command": "high",

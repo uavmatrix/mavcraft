@@ -88,6 +88,14 @@
       "title": "Jalan di latar belakang",
       "what": "halaman tanpa tetingkap terus berjalan selagi plugin dihidupkan"
     },
+    "params_propose": {
+      "title": "Cadangkan perubahan parameter",
+      "what": "anda semak dalam Parameter; tiada apa ditulis sehingga anda tekan Tulis"
+    },
+    "mission_propose": {
+      "title": "Cadangkan misi",
+      "what": "anda semak dalam Rancang; tiada apa dihantar sehingga anda tekan Tulis"
+    },
     "local_server": {
       "title": "Dengar pada komputer ini",
       "what": "hanya untuk program pada komputer ini (127.0.0.1), dengan token rahsia"
@@ -226,5 +234,22 @@
     "map": "Menu klik kanan peta",
     "vehicle": "Menu kenderaan"
   },
-  "commandNoFrame": "Tiada apa-apa daripada {{plugin}} sedang berjalan untuk mengendalikan ini. Papar gajet dahulu."
+  "commandNoFrame": "Tiada apa-apa daripada {{plugin}} sedang berjalan untuk mengendalikan ini. Papar gajet dahulu.",
+  "proposal": {
+    "title": "{{plugin}} mencadangkan",
+    "params_other": "{{count}} perubahan parameter",
+    "mission_other": "Misi dengan {{count}} item",
+    "paramsHint": "Semakan memasukkannya ke Parameter sebagai suntingan belum disimpan. Drone tidak berubah sehingga anda tekan Tulis.",
+    "missionHint": "Semakan menggantikan rancangan dalam Rancang dengan yang ini, belum disimpan. Tiada apa dihantar sehingga anda tekan Tulis.",
+    "review": "Semak",
+    "dismiss": "Ketepikan",
+    "more_other": "{{count}} lagi",
+    "otherVehicle": "Ini dibuat untuk drone lain.",
+    "busy": "Selesaikan penentukuran dahulu.",
+    "stagedHint": "Dicadangkan oleh {{plugin}}; dihantar hanya apabila anda tekan Tulis"
+  },
+  "installedBadge": "Dipasang",
+  "suggest": "Cadangkan pemalam",
+  "howToBuild": "Cara membinanya",
+  "resizeDetail": "Seret untuk mengubah saiz. Klik dua kali untuk set semula."
 }
