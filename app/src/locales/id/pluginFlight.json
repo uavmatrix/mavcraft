@@ -1,0 +1,24 @@
+{
+  "title": "Akses terbang",
+  "help": "Tanpa izin, plugin ini melihat setiap drone tetapi tidak dapat mengendalikannya. Semua yang dimintanya melewati gerbang perintah dan pengawas {{appName}}, dalam batas yang diatur di Kontrol agen. Anda dapat mengambil alih kapan saja: pergantian mode, stik, atau Kembali menjeda tugasnya.",
+  "unverified": "Plugin belum terverifikasi: hanya boleh menerbangkan simulator.",
+  "notAgreed": "Anda belum mengizinkan plugin ini menerbangkan drone. Setujui dulu di dialog instalasi.",
+  "off": "Plugin nonaktif: izin berlaku saat plugin aktif.",
+  "noVehicles": "Tidak ada drone terhubung.",
+  "sim": "Sim",
+  "real": "Nyata",
+  "realRefused": "Plugin tidak dapat mengendalikan drone nyata di versi ini.",
+  "levelFor": "Apa yang boleh dilakukan plugin ini dengan {{name}}",
+  "level": {
+    "read": "Tidak (hanya melihat)",
+    "supervised": "Tanya setiap tugas",
+    "autonomous": "Tanpa bertanya"
+  },
+  "howLong": "Berapa lama",
+  "session": "Sesi ini",
+  "always": "Selalu",
+  "revoke": "Cabut",
+  "revokeAll": "Cabut semua",
+  "flying": "{{plugin}} menerbangkan {{drone}}",
+  "needsApproval": "{{plugin}} meminta terbang: {{what}}. Setujui atau tolak di bilah atas."
+}

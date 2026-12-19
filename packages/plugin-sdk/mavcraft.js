@@ -95,7 +95,7 @@
     get info() {
       return info;
     },
-    /** Listen to "look" (theme changed), "lang" (language changed), "config" (gadget settings changed). */
+    /** Listen to "look" (theme changed), "lang" (language changed), "config" (gadget settings changed), "command", and "job" (one of this plugin's flight jobs changed). */
     on: function (ev, cb) {
       (listeners[ev] = listeners[ev] || []).push(cb);
       return function () {
@@ -186,6 +186,37 @@
        */
       propose: function (items, note) {
         return call("mission.propose", { items: items, note: note || "" });
+      },
+    },
+    flight: {
+      /**
+       * Fly the drone, only through MavCraft's command gate and supervisor
+       * (the same typed plans as the Agent MCP). Needs flight.command, and the
+       * pilot's grant per drone on the plugin's page: without one a drone is
+       * read only. Simulators only in this version.
+       *
+       * vehicles(): { vehicles: [{ sysid, name, level, simulator, vehicle,
+       * in_job, state, intents_now, not_now }], limits, simulators_only, real_vehicles_allowed }.
+       */
+      vehicles: function () {
+        return call("flight.vehicles");
+      },
+      /**
+       * Start a plan: { purpose?, vehicles: [sysid | name], steps: [{ do: { intent, ... },
+       * then_wait_s?, expect? }], envelope?, on_failure? }. Resolves
+       * { ok: true, job } or { ok: false, refused: { refusals: [{ step, code, message }] } }.
+       * A supervised grant waits for the pilot to approve the job.
+       */
+      run: function (plan) {
+        return call("flight.run", { plan: plan });
+      },
+      /** One of this plugin's jobs, or null. */
+      job: function (id) {
+        return call("flight.job", { id: id });
+      },
+      /** Stop one of this plugin's jobs: its drones hold. */
+      abort: function (id) {
+        return call("flight.abort", { id: id });
       },
     },
     /** A short pop-up in MavCraft, named after the plugin. level: info | ok | warn | error. Needs notify. */

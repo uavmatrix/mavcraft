@@ -1,0 +1,24 @@
+{
+  "title": "Flygåtkomst",
+  "help": "Utan tillstånd ser detta plugin varje drönare men kan inte styra den. Allt det ber om går genom {{appName}}s kommandogrind och övervakning, inom gränserna under Agentstyrning. Du kan ta över när som helst: ett lägesbyte, spakarna eller Återvänd pausar dess jobb.",
+  "unverified": "Overifierat plugin: det får bara flyga simulatorer.",
+  "notAgreed": "Du har inte godkänt att detta plugin flyger drönaren. Godkänn först i installationsdialogen.",
+  "off": "Pluginet är avstängt: tillstånd gäller när det är på.",
+  "noVehicles": "Inga drönare anslutna.",
+  "sim": "Sim",
+  "real": "Verklig",
+  "realRefused": "Plugins kan inte styra verkliga drönare i den här versionen.",
+  "levelFor": "Vad detta plugin får göra med {{name}}",
+  "level": {
+    "read": "Nej (bara se)",
+    "supervised": "Fråga vid varje jobb",
+    "autonomous": "Utan att fråga"
+  },
+  "howLong": "Hur länge",
+  "session": "Den här sessionen",
+  "always": "Alltid",
+  "revoke": "Återkalla",
+  "revokeAll": "Återkalla alla",
+  "flying": "{{plugin}} flyger {{drone}}",
+  "needsApproval": "{{plugin}} ber att få flyga: {{what}}. Godkänn eller avvisa i övre fältet."
+}

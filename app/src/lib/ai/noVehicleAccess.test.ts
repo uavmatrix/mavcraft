@@ -15,7 +15,7 @@ const files = Object.keys(sources);
 const src = (f: string) => sources[f];
 
 /** Modules that send to the vehicle or wrap something that does. */
-const FORBIDDEN = ["agentControl", "safety", "actions", "fleet", "fleetMission", "joystick", "missionSync", "calibration", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
+const FORBIDDEN = ["agentControl", "pluginFlight", "pluginHost", "safety", "actions", "fleet", "fleetMission", "joystick", "missionSync", "calibration", "buttonSend", "vehicleCommands", "flight", "follow", "formation", "simLinks", "shell", "scripts", "dronecan", "tauri-apps"];
 
 describe("the assistant can't reach the flight controller", () => {
   it("checks the assistant's files", () => expect(files.length).toBeGreaterThanOrEqual(10));

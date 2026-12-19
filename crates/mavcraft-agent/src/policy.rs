@@ -101,6 +101,9 @@ pub struct Policy {
     /// Level per vehicle, keyed by [`vehicle_key`].
     pub levels: BTreeMap<String, Level>,
     pub limits: Limits,
+    /// Only simulators, even once real vehicles are allowed: an unverified
+    /// (sideloaded) plugin's agent never commands a real vehicle.
+    pub simulators_only: bool,
 }
 
 impl Default for Policy {
@@ -110,6 +113,7 @@ impl Default for Policy {
             default_level: Level::Supervised,
             levels: BTreeMap::new(),
             limits: Limits::default(),
+            simulators_only: false,
         }
     }
 }

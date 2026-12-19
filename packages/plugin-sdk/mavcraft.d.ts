@@ -40,6 +40,83 @@ export interface MissionItem {
   alt: number;
   params: [number, number, number, number];
 }
+/** A typed flight intent, as the command gate takes it (see docs/plugins.md, "Flying the drone"). */
+export type FlightIntent =
+  | { intent: "takeoff"; alt_m: number }
+  | { intent: "goto"; lat: number; lon: number; alt_m: number }
+  | { intent: "change_alt"; alt_m: number }
+  | { intent: "change_speed"; m_s: number }
+  | { intent: "orbit"; lat: number; lon: number; radius_m: number; alt_m?: number; clockwise?: boolean }
+  | { intent: "hold" }
+  | { intent: "pause" }
+  | { intent: "resume" }
+  | { intent: "start_mission" }
+  | { intent: "return_home" }
+  | { intent: "land" }
+  | { intent: "disarm" };
+export interface FlightStep {
+  do: FlightIntent;
+  /** Seconds to stay after the step is done (the supervisor keeps checking). */
+  then_wait_s?: number;
+  /** What must happen, and what must never happen, during the step (as in the Agent MCP's plan tool); the recipe's defaults when left out. */
+  expect?: unknown[];
+  never?: unknown[];
+}
+export interface FlightPlan {
+  purpose?: string;
+  /** System ids or the pilot's names for the drones. */
+  vehicles: Array<number | string>;
+  steps: FlightStep[];
+  /** Tightens the pilot's limits for this plan; never loosens them. */
+  envelope?: { max_alt_m?: number; max_radius_m?: number; max_speed_m_s?: number; min_battery_pct?: number; max_tilt_deg?: number };
+  /** What the supervisor does when a limit breaks: hold (default), return home or land. */
+  on_violation?: "hold" | "return_home" | "land";
+  on_failure?: "isolate" | "hold_all";
+}
+export type FlightLevel = "read" | "supervised" | "autonomous";
+export interface FlightVehicle {
+  sysid: number;
+  name: string | null;
+  /** What the pilot granted this plugin: read (see only), supervised (each job asks), autonomous. */
+  level: FlightLevel;
+  simulator: boolean | null;
+  vehicle: string;
+  in_job: number | null;
+  state: Record<string, unknown>;
+  /** Intents the gate would take now, and why the others not. */
+  intents_now: string[];
+  not_now: Record<string, string>;
+}
+export interface FlightFleet {
+  vehicles: FlightVehicle[];
+  limits: { maxAltM: number; maxRadiusM: number; maxSpeedMS: number; minBatteryPct: number; maxTiltDeg: number; maxJobS: number };
+  /** True for a plugin loaded from a folder (unverified): it may only ever fly simulators. */
+  simulators_only: boolean;
+  real_vehicles_allowed: boolean;
+}
+export type FlightJobStatus = "awaiting_approval" | "running" | "done" | "failed" | "aborted" | "overridden" | "rejected" | "expired";
+export interface FlightJob {
+  id: number;
+  status: FlightJobStatus;
+  /** "plugin:<your id>". */
+  source: string;
+  purpose?: string;
+  created_ms: number;
+  vehicles: Array<{ sysid: number; label: string; state: "pending" | "running" | "done" | "failed" | "overridden" | "lost"; detail?: string }>;
+  step: number;
+  steps: string[];
+  events: Array<{ seq: number; t_ms: number; sysid?: number; code: string; text: string }>;
+  result?: string;
+  version: number;
+}
+export interface FlightRefusal {
+  /** 1-based step; 0 for the plan as a whole. */
+  step: number;
+  code: string;
+  sysid?: number;
+  message: string;
+}
+export type FlightRunResult = { ok: true; job: FlightJob } | { ok: false; refused: { ok: false; refusals: FlightRefusal[]; needs_approval: boolean } };
 export interface FetchResult {
   status: number;
   ok: boolean;
@@ -52,6 +129,8 @@ export interface MavCraft {
   ready: Promise<PluginInfo>;
   readonly info: PluginInfo | null;
   on(ev: "command", cb: (cmd: CommandEvent) => void): () => void;
+  /** One of this plugin's flight jobs changed (needs flight.command). */
+  on(ev: "job", cb: (job: FlightJob) => void): () => void;
   on(ev: "look" | "lang" | "config", cb: (data: unknown) => void): () => void;
   telemetry: { subscribe(fields: string[], cb: (u: TelemetryUpdate) => void): () => void };
   vehicles(): Promise<Array<{ sysid: number; name: string; class: string | null; firmware: string | null; armed: boolean; sim: boolean; active: boolean; lat: number | null; lon: number | null }>>;
@@ -64,6 +143,16 @@ export interface MavCraft {
   mission: {
     get(): Promise<MissionItem[]>;
     propose(items: Array<Partial<MissionItem> & { command: number; lat: number; lon: number; alt: number }>, note?: string): Promise<{ id: number; items: number }>;
+  };
+  /**
+   * Fly the drone through MavCraft's command gate and supervisor. Needs
+   * flight.command and the pilot's grant per drone; simulators only.
+   */
+  flight: {
+    vehicles(): Promise<FlightFleet>;
+    run(plan: FlightPlan): Promise<FlightRunResult>;
+    job(id: number): Promise<FlightJob | null>;
+    abort(id: number): Promise<boolean>;
   };
   notify(text: string, level?: "info" | "ok" | "warn" | "error"): Promise<void>;
   gadget: { config<T = Record<string, unknown>>(): Promise<T>; setConfig(value: unknown): Promise<void> };

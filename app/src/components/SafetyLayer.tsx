@@ -11,7 +11,7 @@
 // layer when the webview has one (above any z-index), and theme sheets may
 // not name it (checkThemeCss). Its confirm is its own, not the app's dialog,
 // which a theme could hide.
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
@@ -23,6 +23,7 @@ import { readLook } from "../lib/themeBoot";
 import { criticalAlarm, safetyLayerShown } from "../lib/safetyLayer";
 import { setReplacement } from "../lib/pluginViews";
 import { useReplacement } from "./PluginView";
+import { flyingPlugins, stopPluginJobs, usePluginFlight } from "../lib/pluginFlight";
 
 /** Everything the host needs, inline and !important: no style sheet can take it away. */
 const HOST_STYLE = [
@@ -122,6 +123,8 @@ export function SafetyLayer() {
   const fleetN = useFleet((s) => s.vehicles.length);
   const agentOn = useAgentPrefs((s) => s.enabled);
   const flying = useAgent((s) => s.jobs.filter(isLive).length);
+  const pluginJobs = usePluginFlight((s) => s.jobs);
+  const flyingBy = useMemo(() => [...flyingPlugins(pluginJobs).keys()], [pluginJobs]);
   const replaced = useReplacement(view);
   const [confirm, setConfirm] = useState(false);
 
@@ -129,7 +132,7 @@ export function SafetyLayer() {
   const themed = !!pluginTheme(key, st) || (!st && !!readLook());
   const mcpRuns = !!st?.installed.find((p) => p.id === MCP_ID)?.runs;
   const flyingN = agentOn && mcpRuns ? flying : 0;
-  const shown = safetyLayerShown({ themed, replaced: !!replaced, flying: flyingN });
+  const shown = safetyLayerShown({ themed, replaced: !!replaced, flying: flyingN + flyingBy.length });
   const alarm = useMemo(() => criticalAlarm(toasts), [toasts]);
   useEffect(() => {
     if (!shown) setConfirm(false);
@@ -155,6 +158,16 @@ export function SafetyLayer() {
           </button>
         </>
       )}
+      {flyingBy.map((id) => (
+        <Fragment key={id}>
+          <span className="chip fly" data-testid="safety-plugin-flying">
+            {t("plugins.safety.flying", { name: pluginName(pluginManifest(id)) || id })}
+          </span>
+          <button className="bad" onClick={() => void stopPluginJobs(id).catch(() => {})}>
+            {t("plugins.safety.stop")}
+          </button>
+        </Fragment>
+      ))}
       {replaced && (
         <>
           <span className="who">{t("plugins.replace.shownBy", { name: pluginName(replaced.m) })}</span>

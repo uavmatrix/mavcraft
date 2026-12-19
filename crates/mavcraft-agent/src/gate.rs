@@ -48,6 +48,10 @@ pub enum RefusalCode {
     OutOfEnvelope,
     BadArgument,
     BadPlan,
+    /// The plugin asking is off, removed, blocked or every plugin is off.
+    PluginOff,
+    /// The plugin asking doesn't have the pilot's flight.command permission.
+    NotGranted,
 }
 
 /// Why a request was refused: a code for programs and a sentence for the
@@ -200,14 +204,19 @@ pub fn check(intent: &Intent, v: &VehicleView, ctx: &GateCtx) -> Result<Compiled
             format!("the operator lets agents watch {who} but not command it"),
         );
     }
-    if !REAL_VEHICLES_ALLOWED && v.simulator != Some(true) {
+    if (!REAL_VEHICLES_ALLOWED || p.simulators_only) && v.simulator != Some(true) {
         let why = match v.simulator {
             Some(false) => "it is a real vehicle",
             _ => "it has not been confirmed as a simulator yet",
         };
+        let rule = if REAL_VEHICLES_ALLOWED {
+            "an unverified plugin may only command simulators"
+        } else {
+            "agents may only command simulators in this version"
+        };
         return no(
             RefusalCode::NotSimulator,
-            format!("agents may only command simulators in this version, and {who}: {why}"),
+            format!("{rule}, and {who}: {why}"),
         );
     }
     if ctx.view_only {

@@ -1,0 +1,24 @@
+{
+  "title": "Flugzugriff",
+  "help": "Ohne Freigabe sieht dieses Plugin jede Drohne, kann sie aber nicht steuern. Alles, was es anfordert, läuft durch das Befehls-Gate und die Überwachung von {{appName}}, innerhalb der unter Agentensteuerung gesetzten Grenzen. Du kannst jederzeit übernehmen: Ein Moduswechsel, die Steuerknüppel oder Rückkehr pausieren seinen Auftrag.",
+  "unverified": "Nicht verifiziertes Plugin: Es darf nur Simulatoren fliegen.",
+  "notAgreed": "Du hast diesem Plugin nicht erlaubt, die Drohne zu fliegen. Stimme zuerst im Installationsdialog zu.",
+  "off": "Das Plugin ist aus: Freigaben gelten, sobald es an ist.",
+  "noVehicles": "Keine Drohnen verbunden.",
+  "sim": "Sim",
+  "real": "Echt",
+  "realRefused": "Plugins können in dieser Version keine echten Drohnen steuern.",
+  "levelFor": "Was dieses Plugin mit {{name}} tun darf",
+  "level": {
+    "read": "Nein (nur sehen)",
+    "supervised": "Bei jedem Auftrag fragen",
+    "autonomous": "Ohne zu fragen"
+  },
+  "howLong": "Wie lange",
+  "session": "Diese Sitzung",
+  "always": "Immer",
+  "revoke": "Entziehen",
+  "revokeAll": "Alle entziehen",
+  "flying": "{{plugin}} fliegt {{drone}}",
+  "needsApproval": "{{plugin}} möchte fliegen: {{what}}. Genehmige oder lehne es in der oberen Leiste ab."
+}

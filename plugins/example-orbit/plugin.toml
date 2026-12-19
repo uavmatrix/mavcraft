@@ -1,0 +1,31 @@
+# An example flying plugin (kind = "ui", permission flight.command): a gadget
+# with an "Orbit here" button. It sends a typed plan (orbit, then hold)
+# through MavCraft's command gate and supervisor, nothing else. The pilot
+# grants it each drone on its page under Flight access; simulators only.
+id = "com.uavmatrix.example-orbit"
+name = "Orbit here (example)"
+version = "0.1.0"
+api = 1
+kind = "ui"
+author = "UAVmatrix"
+license = "MIT"
+description = "Example flying plugin: one button orbits the shown drone around where it is, through the command gate, then holds."
+category = "tools"
+source = "https://github.com/uavmatrix/mavcraft/tree/main/plugins/example-orbit"
+entry = "index.html"
+permissions = ["telemetry.read", "gadget", "flight.command"]
+vehicles = ["copter"]
+
+[[gadgets]]
+id = "orbit"
+name = "Orbit here"
+width = 240
+height = 140
+
+[i18n.nb]
+name = "Sirkle her (eksempel)"
+gadgets = { orbit = "Sirkle her" }
+
+[i18n.de]
+name = "Hier kreisen (Beispiel)"
+gadgets = { orbit = "Hier kreisen" }

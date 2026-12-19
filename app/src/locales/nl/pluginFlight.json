@@ -1,0 +1,24 @@
+{
+  "title": "Vliegtoegang",
+  "help": "Zonder toestemming ziet deze plugin elke drone maar kan hij die niet besturen. Alles wat hij vraagt gaat door de commandopoort en het toezicht van {{appName}}, binnen de grenzen onder Agentbesturing. Je kunt altijd overnemen: een moduswissel, de sticks of Terugkeer pauzeert zijn taak.",
+  "unverified": "Niet-geverifieerde plugin: mag alleen simulators vliegen.",
+  "notAgreed": "Je hebt deze plugin geen toestemming gegeven om de drone te vliegen. Geef eerst toestemming in het installatievenster.",
+  "off": "De plugin staat uit: toestemmingen gelden zodra hij aan staat.",
+  "noVehicles": "Geen drones verbonden.",
+  "sim": "Sim",
+  "real": "Echt",
+  "realRefused": "Plugins kunnen in deze versie geen echte drones besturen.",
+  "levelFor": "Wat deze plugin met {{name}} mag doen",
+  "level": {
+    "read": "Nee (alleen zien)",
+    "supervised": "Vraag bij elke taak",
+    "autonomous": "Zonder te vragen"
+  },
+  "howLong": "Hoe lang",
+  "session": "Deze sessie",
+  "always": "Altijd",
+  "revoke": "Intrekken",
+  "revokeAll": "Alles intrekken",
+  "flying": "{{plugin}} vliegt {{drone}}",
+  "needsApproval": "{{plugin}} vraagt om te vliegen: {{what}}. Keur het goed of af in de bovenbalk."
+}

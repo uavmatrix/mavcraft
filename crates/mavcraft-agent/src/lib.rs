@@ -17,6 +17,10 @@
 //! * The core's command safety underneath (sysid-bound fleet commands, view
 //!   only, the autopilot's own checks).
 //!
+//! Community UI plugins with the `flight.command` permission fly through
+//! the same gate and supervisor, one agent per plugin with the pilot's
+//! per-vehicle grants as its policy ([`pilots`]).
+//!
 //! This first version only commands simulators: a real vehicle is refused
 //! whatever the policy says ([`policy::REAL_VEHICLES_ALLOWED`]).
 
@@ -27,12 +31,13 @@ pub mod gate;
 pub mod intent;
 pub mod model;
 pub mod monitor;
+pub mod pilots;
 pub mod plan;
 pub mod policy;
 pub mod recipes;
 pub mod supervisor;
 
-pub use agent::{Agent, AgentConfig, AgentEvent};
+pub use agent::{Agent, AgentConfig, AgentEvent, LeaseBoard};
 pub use gate::{Compiled, Refusal, RefusalCode};
 pub use intent::{Intent, IntentKind};
 pub use model::{Fingerprint, VehicleView};

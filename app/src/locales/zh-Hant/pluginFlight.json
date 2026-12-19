@@ -1,0 +1,24 @@
+{
+  "title": "飛行權限",
+  "help": "未授權時，此外掛可以看到每架無人機，但不能控制。它的所有請求都要經過 {{appName}} 的命令閘門和監管，並受代理控制中設定的限制約束。你可以隨時接管：切換模式、撥動搖桿或返航都會暫停它的任務。",
+  "unverified": "未驗證的外掛：只能飛模擬器。",
+  "notAgreed": "你尚未同意此外掛駕駛無人機。請先在安裝對話框中同意。",
+  "off": "外掛已關閉：開啟後授權才生效。",
+  "noVehicles": "未連接無人機。",
+  "sim": "模擬",
+  "real": "真機",
+  "realRefused": "此版本中外掛不能控制真實無人機。",
+  "levelFor": "此外掛可以對 {{name}} 做什麼",
+  "level": {
+    "read": "否（僅檢視）",
+    "supervised": "每個任務都詢問",
+    "autonomous": "無需詢問"
+  },
+  "howLong": "期限",
+  "session": "本次工作階段",
+  "always": "一律",
+  "revoke": "撤銷",
+  "revokeAll": "全部撤銷",
+  "flying": "{{plugin}} 正在駕駛 {{drone}}",
+  "needsApproval": "{{plugin}} 請求飛行：{{what}}。請在頂列核准或拒絕。"
+}

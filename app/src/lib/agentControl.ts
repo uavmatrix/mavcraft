@@ -173,9 +173,9 @@ export function startAgentControl() {
   void listen<AgentJob>("agent", (e) => upsert(e.payload));
   void invoke<AgentJob[]>("agent_jobs").then((jobs) => useAgent.setState({ jobs: mergeJobs(useAgent.getState().jobs, jobs) }), () => {});
   // Names change when vehicles come and go and when the operator renames one.
+  // Flying plugins use them too, whether the Agent MCP is on or not.
   let last = "";
   setInterval(() => {
-    if (!useAgentPrefs.getState().enabled) return void (last = "");
     const names = agentNames();
     const key = JSON.stringify(names);
     if (key === last) return;

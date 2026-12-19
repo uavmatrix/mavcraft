@@ -49,6 +49,7 @@ mod msp;
 mod notch;
 mod open_files;
 mod plugin_drivers;
+mod plugin_flight;
 mod plugins;
 mod review;
 mod rtk;
@@ -2935,6 +2936,16 @@ pub fn run() {
             agent::agent_approve,
             agent::agent_abort,
             agent::agent_set_names,
+            plugin_flight::plugin_flight_vehicles,
+            plugin_flight::plugin_flight_run,
+            plugin_flight::plugin_flight_job,
+            plugin_flight::plugin_flight_abort,
+            plugin_flight::plugin_flight_jobs,
+            plugin_flight::plugin_flight_approve,
+            plugin_flight::plugin_flight_stop,
+            plugin_flight::plugin_flight_grants,
+            plugin_flight::plugin_flight_grant,
+            plugin_flight::plugin_flight_revoke,
             plugins::plugins_state,
             plugins::plugins_index,
             plugins::plugins_install,
@@ -3064,6 +3075,7 @@ pub fn run() {
             // A downloaded update installs as the app quits and applies on next launch.
             tauri::RunEvent::Exit => {
                 agent::shutdown();
+                plugin_flight::shutdown();
                 // Flights still in the air when the app quits are logged as they stand.
                 if let Some(state) = app.try_state::<AppState>() {
                     state.gcs.logbook_close();

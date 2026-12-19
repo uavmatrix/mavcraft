@@ -1,0 +1,24 @@
+{
+  "title": "Access sa paglipad",
+  "help": "Kung walang pahintulot, nakikita ng plugin na ito ang bawat drone pero hindi ito makokontrol. Lahat ng hinihingi nito ay dumaraan sa command gate at supervisor ng {{appName}}, sa loob ng mga limitasyon sa Agent control. Puwede kang pumalit anumang oras: ang pagpalit ng mode, ang mga stick o Return ay nagpapahinto sa trabaho nito.",
+  "unverified": "Hindi beripikadong plugin: mga simulator lang ang puwede nitong paliparin.",
+  "notAgreed": "Hindi ka pa pumapayag na paliparin ng plugin na ito ang drone. Pumayag muna sa install dialog.",
+  "off": "Naka-off ang plugin: magkakabisa ang mga pahintulot kapag naka-on ito.",
+  "noVehicles": "Walang nakakonektang drone.",
+  "sim": "Sim",
+  "real": "Totoo",
+  "realRefused": "Hindi makokontrol ng mga plugin ang totoong drone sa bersyong ito.",
+  "levelFor": "Ano ang puwedeng gawin ng plugin na ito sa {{name}}",
+  "level": {
+    "read": "Hindi (tingin lang)",
+    "supervised": "Magtanong sa bawat trabaho",
+    "autonomous": "Nang hindi nagtatanong"
+  },
+  "howLong": "Gaano katagal",
+  "session": "Session na ito",
+  "always": "Palagi",
+  "revoke": "Bawiin",
+  "revokeAll": "Bawiin lahat",
+  "flying": "Pinalilipad ng {{plugin}} ang {{drone}}",
+  "needsApproval": "Humihingi ang {{plugin}} na lumipad: {{what}}. Aprubahan o tanggihan ito sa itaas na bar."
+}
