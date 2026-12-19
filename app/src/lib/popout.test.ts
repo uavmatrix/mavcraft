@@ -53,7 +53,8 @@ describe("main-only commands", () => {
     await import("./video");
     await import("./mapWindow");
     await import("./settingsIndex");
-    expect(mainOnlyNames()).toEqual(expect.arrayContaining(["detachHud", "detachVideo", "detachMap", "setRecording", "revealSetting"]));
+    await import("./pluginNav");
+    expect(mainOnlyNames()).toEqual(expect.arrayContaining(["detachHud", "detachVideo", "detachMap", "setRecording", "revealSetting", "openPluginPage"]));
   });
 });
 

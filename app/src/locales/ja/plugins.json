@@ -63,7 +63,6 @@
   "permissions": "権限",
   "permissionsDetails": "詳細と権限",
   "newPerm": "新規",
-  "adds": "ガジェットを追加します",
   "perm": {
     "telemetry_read": {
       "title": "テレメトリーの読み取り",
@@ -157,11 +156,28 @@
     "unverified": "未検証のプラグイン: シミュレーター、デモ、リプレイでのみ使用できます。",
     "blocked": "このプラグインはレジストリによりブロックされました。"
   },
-  "mcp": {
-    "needPlugin": "エージェントによる操作は Agent MCP プラグインを通じて行われます。プラグインからインストールすると、このコンピューター上の AI エージェントがコマンドゲートを通じてシミュレーターを飛ばせるようになります。",
-    "getPlugin": "Agent MCP プラグインを入手",
-    "fromPlugin": "Agent MCP プラグイン由来 (App › プラグイン)。"
-  },
   "installedN": "インストール済み · {{n}}",
-  "updatesN": "アップデート · {{n}}"
+  "updatesN": "アップデート · {{n}}",
+  "addsList": {
+    "title": "追加されるもの",
+    "place": {
+      "settings": "このページの下"
+    },
+    "show": "表示",
+    "addToFly": "{{view}}に追加",
+    "open": "開く",
+    "turnOnFirst": "リンクを使うにはオンにしてください。",
+    "settingsOff": "この設定を変更するには、インストールしてオンにしてください。",
+    "kind": {
+      "settings": "設定",
+      "gadget": "ガジェット",
+      "chip": "上部バーのチップ",
+      "menu": "メニュー項目",
+      "view": "ビュー",
+      "map": "地図レイヤー",
+      "server": "ローカルサーバー",
+      "action": "アクション",
+      "other": "その他"
+    }
+  }
 }

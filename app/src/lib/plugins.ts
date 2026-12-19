@@ -37,6 +37,20 @@ export interface GadgetDef {
   height: number;
 }
 
+/** Kinds of things a plugin can say it adds (`[[adds]]` in plugin.toml). */
+export const ADD_KINDS = ["settings", "gadget", "chip", "menu", "view", "map", "server", "action", "other"] as const;
+export type AddKind = (typeof ADD_KINDS)[number];
+
+/** One thing a plugin adds to the app; `open` is where its link goes (checked by the core). */
+export interface AddDef {
+  id: string;
+  kind: AddKind;
+  name: string;
+  place?: string | null;
+  /** `settings`, `gadget:<id>`, `view:<view>` or `drawer:<drawer>`. */
+  open?: string | null;
+}
+
 export interface Manifest {
   id: string;
   name: string;
@@ -54,9 +68,11 @@ export interface Manifest {
   permissions: Permission[];
   net: { domains: string[] };
   gadgets: GadgetDef[];
+  /** Missing in lists from before [[adds]] existed. */
+  adds?: AddDef[];
   vehicles: string[];
   firmware: string[];
-  i18n: Record<string, { name?: string | null; description?: string | null; gadgets?: Record<string, string> }>;
+  i18n: Record<string, { name?: string | null; description?: string | null; gadgets?: Record<string, string>; adds?: Record<string, string> }>;
 }
 
 export interface Entry {
@@ -107,6 +123,8 @@ interface PluginStore {
   busy: Record<string, string>;
   /** The plugin the Plugins page should show (from App › Plugins). */
   pick: string | null;
+  /** Raised with every request to show a plugin, so a repeat of the same one still picks it. */
+  pickSeq: number;
   set: (p: Partial<PluginStore>) => void;
 }
 
@@ -116,6 +134,7 @@ export const usePlugins = create<PluginStore>((set) => ({
   loadingIndex: false,
   busy: {},
   pick: null,
+  pickSeq: 0,
   set: (p) => set(p),
 }));
 
@@ -187,7 +206,7 @@ export const install = (m: Manifest, acked: string[]) =>
   run(m.id, "install", () => invoke<PluginsState>("plugins_install", { id: m.id, version: m.version, acked }));
 export const setEnabled = (id: string, on: boolean, quiet = false) =>
   run(id, "toggle", () => invoke<PluginsState>("plugins_set_enabled", { id, on })).then((ok) => {
-    if (ok && !quiet) useApp.getState().toast("info", i18n.t(on ? "plugins.turnedOn" : "plugins.turnedOff", { name: pluginName(byId(id)) }));
+    if (ok && !quiet) useApp.getState().toast("info", i18n.t(on ? "plugins.turnedOn" : "plugins.turnedOff", { name: pluginName(pluginManifest(id)) }));
     return ok;
   });
 export const setAllOff = (on: boolean) => run("*", "allOff", () => invoke<PluginsState>("plugins_all_off", { on }));
@@ -200,7 +219,8 @@ export function installedOf(id: string): InstalledPlugin | undefined {
   return usePlugins.getState().state?.installed.find((p) => p.id === id);
 }
 
-function byId(id: string): Manifest | null {
+/** A plugin's manifest: installed, listed in the registry, or built in. */
+export function pluginManifest(id: string): Manifest | null {
   const s = usePlugins.getState();
   return (
     s.state?.installed.find((p) => p.id === id)?.manifest ??
@@ -220,6 +240,22 @@ export function pluginDescription(m: Manifest, lang = i18n.language): string {
 }
 export function gadgetName(m: Manifest, g: GadgetDef, lang = i18n.language): string {
   return m.i18n?.[lang]?.gadgets?.[g.id] ?? m.i18n?.[lang.split("-")[0]]?.gadgets?.[g.id] ?? g.name;
+}
+
+/**
+ * Everything the plugin adds to the app, for its page: its [[adds]] (names
+ * in MavCraft's language) and every gadget, each with the link that opens
+ * it. Settings first, then gadgets, then the rest in manifest order.
+ */
+export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
+  const tr = (id: string, fallback: string) => m.i18n?.[lang]?.adds?.[id] ?? m.i18n?.[lang.split("-")[0]]?.adds?.[id] ?? fallback;
+  const own = (m.adds ?? []).map((a) => ({ ...a, name: tr(a.id, a.name) }));
+  // An own entry of kind gadget stands for that gadget; an action that links to it doesn't.
+  const listed = new Set(own.filter((a) => a.kind === "gadget").map((a) => a.open));
+  // ":" can't appear in a manifest id, so these never clash with an own entry.
+  const gadgets: AddDef[] = m.gadgets.filter((g) => !listed.has(`gadget:${g.id}`)).map((g) => ({ id: `gadget:${g.id}`, kind: "gadget", name: gadgetName(m, g, lang), open: `gadget:${g.id}` }));
+  const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : 2);
+  return [...own, ...gadgets].sort((a, b) => rank(a) - rank(b));
 }
 
 export const flies = (m: Manifest) => m.permissions.includes("flight.command");

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
 
-import { addedPerms, compareVersions, listings, pluginName, sortedPerms, usePlugins, worksWith, type InstalledPlugin, type IndexView, type Manifest, type PluginsState } from "./plugins";
+import { addedPerms, compareVersions, listings, pluginAdds, pluginName, sortedPerms, usePlugins, worksWith, type InstalledPlugin, type IndexView, type Manifest, type PluginsState } from "./plugins";
 import { _test, values } from "./pluginHost";
 import { live } from "./store";
 
@@ -151,5 +151,45 @@ describe("plugin broker", () => {
     await expect(_test.handle(frame(), "gadget.config", null)).rejects.toThrow();
     usePlugins.setState({ state: state({ installed: [installed(m, { acked: [] })] }) });
     await expect(_test.handle(frame(), "gadget.config", null)).rejects.toThrow(/gadget/);
+  });
+});
+
+describe("what a plugin adds", () => {
+  it("lists settings first, then every gadget with a link, then the rest", () => {
+    const m = manifest({
+      kind: "native",
+      gadgets: [
+        { id: "g", name: "G", width: 240, height: 140 },
+        { id: "h", name: "H", width: 240, height: 140 },
+      ],
+      adds: [
+        { id: "chip", kind: "chip", name: "Chip", place: "Top bar" },
+        { id: "warn", kind: "gadget", name: "Warning gadget", open: "gadget:h" },
+        { id: "settings", kind: "settings", name: "Settings", open: "settings" },
+      ],
+      i18n: { nb: { adds: { chip: "Brikke" }, gadgets: { g: "Gé" } } },
+    });
+    const list = pluginAdds(m, "en");
+    expect(list.map((a) => a.id)).toEqual(["settings", "warn", "gadget:g", "chip"]);
+    // A gadget the manifest already lists isn't listed twice.
+    expect(list.filter((a) => a.open === "gadget:h")).toHaveLength(1);
+    expect(list.find((a) => a.id === "gadget:g")?.open).toBe("gadget:g");
+    const nb = pluginAdds(m, "nb-NO");
+    expect(nb.find((a) => a.id === "chip")?.name).toBe("Brikke");
+    expect(nb.find((a) => a.id === "gadget:g")?.name).toBe("Gé");
+  });
+
+  it("keeps a gadget listed when only an action links to it, and never clashes with own ids", () => {
+    const m = manifest({ adds: [{ id: "warning", kind: "action", name: "Warning", open: "gadget:g" }, { id: "gadget-g", kind: "chip", name: "Chip" }] });
+    const list = pluginAdds(m, "en");
+    expect(list.map((a) => a.id)).toEqual(["gadget:g", "warning", "gadget-g"]);
+    expect(new Set(list.map((a) => a.id)).size).toBe(list.length);
+  });
+
+  it("works with lists from before [[adds]] existed", () => {
+    const m = manifest();
+    delete m.adds;
+    expect(pluginAdds(m, "en").map((a) => a.open)).toEqual(["gadget:g"]);
+    expect(pluginAdds(manifest({ gadgets: [] }), "en")).toEqual([]);
   });
 });

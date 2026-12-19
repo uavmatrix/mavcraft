@@ -63,7 +63,6 @@
   "permissions": "Permessi",
   "permissionsDetails": "Dettagli e permessi",
   "newPerm": "nuovo",
-  "adds": "Aggiunge gadget",
   "perm": {
     "telemetry_read": {
       "title": "Leggere la telemetria",
@@ -157,11 +156,28 @@
     "unverified": "Plugin non verificato: solo con simulatori, demo o replay.",
     "blocked": "Questo plugin è stato bloccato dal registro."
   },
-  "mcp": {
-    "needPlugin": "Il controllo degli agenti arriva dal plugin Agent MCP. Installalo da Plugin per permettere agli agenti IA su questo computer di far volare i simulatori tramite il gate di comando.",
-    "getPlugin": "Ottieni il plugin Agent MCP",
-    "fromPlugin": "Dal plugin Agent MCP (App › Plugin)."
-  },
   "installedN": "Installati · {{n}}",
-  "updatesN": "Aggiornamenti · {{n}}"
+  "updatesN": "Aggiornamenti · {{n}}",
+  "addsList": {
+    "title": "Cosa aggiunge",
+    "place": {
+      "settings": "Più in basso in questa pagina"
+    },
+    "show": "Mostra",
+    "addToFly": "Aggiungi a {{view}}",
+    "open": "Apri",
+    "turnOnFirst": "Attivalo per usare questi link.",
+    "settingsOff": "Installalo e attivalo per cambiare queste impostazioni.",
+    "kind": {
+      "settings": "Impostazioni",
+      "gadget": "Gadget",
+      "chip": "Chip nella barra superiore",
+      "menu": "Voce di menu",
+      "view": "Vista",
+      "map": "Livello mappa",
+      "server": "Server locale",
+      "action": "Azione",
+      "other": "Altro"
+    }
+  }
 }

@@ -63,7 +63,6 @@
   "permissions": "Oikeudet",
   "permissionsDetails": "Tiedot ja oikeudet",
   "newPerm": "uusi",
-  "adds": "Lisää gadgetteja",
   "perm": {
     "telemetry_read": {
       "title": "Lue telemetria",
@@ -157,11 +156,28 @@
     "unverified": "Vahvistamaton liitännäinen: vain simulaattoreilla, demolla tai toistolla.",
     "blocked": "Rekisteri esti tämän liitännäisen."
   },
-  "mcp": {
-    "needPlugin": "Agenttiohjaus tulee Agent MCP -liitännäisestä. Asenna se Liitännäisistä, jotta tämän tietokoneen tekoälyagentit voivat lennättää simulaattoreita komentoportin kautta.",
-    "getPlugin": "Hanki Agent MCP -liitännäinen",
-    "fromPlugin": "Agent MCP -liitännäisestä (Sovellus › Liitännäiset)."
-  },
   "installedN": "Asennettu · {{n}}",
-  "updatesN": "Päivitykset · {{n}}"
+  "updatesN": "Päivitykset · {{n}}",
+  "addsList": {
+    "title": "Mitä se lisää",
+    "place": {
+      "settings": "Alempana tällä sivulla"
+    },
+    "show": "Näytä",
+    "addToFly": "Lisää näkymään {{view}}",
+    "open": "Avaa",
+    "turnOnFirst": "Ota se käyttöön, jotta linkit toimivat.",
+    "settingsOff": "Asenna ja ota se käyttöön muuttaaksesi näitä asetuksia.",
+    "kind": {
+      "settings": "Asetukset",
+      "gadget": "Gadget",
+      "chip": "Yläpalkin merkki",
+      "menu": "Valikon kohta",
+      "view": "Näkymä",
+      "map": "Karttataso",
+      "server": "Paikallinen palvelin",
+      "action": "Toiminto",
+      "other": "Muu"
+    }
+  }
 }

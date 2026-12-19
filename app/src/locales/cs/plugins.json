@@ -63,7 +63,6 @@
   "permissions": "Oprávnění",
   "permissionsDetails": "Podrobnosti a oprávnění",
   "newPerm": "nové",
-  "adds": "Přidává gadgety",
   "perm": {
     "telemetry_read": {
       "title": "Čtení telemetrie",
@@ -157,11 +156,28 @@
     "unverified": "Neověřený plugin: jen se simulátory, ukázkou nebo přehráním.",
     "blocked": "Tento plugin zablokoval registr."
   },
-  "mcp": {
-    "needPlugin": "Ovládání agenty pochází z pluginu Agent MCP. Nainstalujte ho v Pluginech, aby AI agenti v tomto počítači mohli ovládat simulátory přes bránu příkazů.",
-    "getPlugin": "Získat plugin Agent MCP",
-    "fromPlugin": "Z pluginu Agent MCP (Aplikace › Pluginy)."
-  },
   "installedN": "Nainstalované · {{n}}",
-  "updatesN": "Aktualizace · {{n}}"
+  "updatesN": "Aktualizace · {{n}}",
+  "addsList": {
+    "title": "Co přidává",
+    "place": {
+      "settings": "Níže na této stránce"
+    },
+    "show": "Ukázat",
+    "addToFly": "Přidat do: {{view}}",
+    "open": "Otevřít",
+    "turnOnFirst": "Zapněte ji, aby odkazy fungovaly.",
+    "settingsOff": "Nainstalujte ji a zapněte, abyste mohli měnit tato nastavení.",
+    "kind": {
+      "settings": "Nastavení",
+      "gadget": "Gadget",
+      "chip": "Štítek v horní liště",
+      "menu": "Položka nabídky",
+      "view": "Zobrazení",
+      "map": "Mapová vrstva",
+      "server": "Místní server",
+      "action": "Akce",
+      "other": "Jiné"
+    }
+  }
 }

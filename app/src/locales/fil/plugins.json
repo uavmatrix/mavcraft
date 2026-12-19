@@ -63,7 +63,6 @@
   "permissions": "Mga pahintulot",
   "permissionsDetails": "Mga detalye at pahintulot",
   "newPerm": "bago",
-  "adds": "Nagdaragdag ng mga gadget",
   "perm": {
     "telemetry_read": {
       "title": "Basahin ang telemetry",
@@ -157,11 +156,28 @@
     "unverified": "Hindi beripikadong plugin: sa mga simulator, demo, o replay lang.",
     "blocked": "Na-block ng registry ang plugin na ito."
   },
-  "mcp": {
-    "needPlugin": "Galing sa Agent MCP plugin ang agent control. I-install ito mula sa Mga plugin para mapalipad ng mga AI agent sa computer na ito ang mga simulator sa pamamagitan ng command gate.",
-    "getPlugin": "Kunin ang Agent MCP plugin",
-    "fromPlugin": "Mula sa Agent MCP plugin (App › Mga plugin)."
-  },
   "installedN": "Naka-install · {{n}}",
-  "updatesN": "Mga update · {{n}}"
+  "updatesN": "Mga update · {{n}}",
+  "addsList": {
+    "title": "Ano ang idinadagdag",
+    "place": {
+      "settings": "Sa ibaba ng pahinang ito"
+    },
+    "show": "Ipakita",
+    "addToFly": "Idagdag sa {{view}}",
+    "open": "Buksan",
+    "turnOnFirst": "I-on ito para magamit ang mga link na ito.",
+    "settingsOff": "I-install at i-on ito para mabago ang mga setting na ito.",
+    "kind": {
+      "settings": "Mga setting",
+      "gadget": "Gadget",
+      "chip": "Chip sa itaas na bar",
+      "menu": "Item sa menu",
+      "view": "View",
+      "map": "Layer ng mapa",
+      "server": "Lokal na server",
+      "action": "Aksyon",
+      "other": "Iba pa"
+    }
+  }
 }

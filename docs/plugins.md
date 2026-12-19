@@ -49,12 +49,34 @@ name = "My gadget"
 width = 240
 height = 140
 
-[i18n.nb]                      # optional translations of name, description, gadget names
+[[adds]]                       # optional: anything else it adds, listed on its page
+id = "warning"
+kind = "action"                # settings, gadget, chip, menu, view, map, server, action, other
+name = "Rain warning before arming"
+open = "gadget:main"           # optional link: gadget:<id>, view:<fly|plan|setup|params|tools>, drawer:<id>
+# place = "Top bar"            # where to find it, when there is no link
+
+[i18n.nb]                      # optional translations of name, description, gadget and adds names
 name = "Mitt tillegg"
 gadgets = { main = "Min gadget" }
+adds = { warning = "Regnvarsel før arming" }
 ```
 
 `mavcraft-plugin check <dir>` validates it. Unknown keys are an error.
+
+### What it adds
+
+A plugin's page in the Plugins view lists everything it adds to the app, with
+a button that opens each one, so pilots don't have to search the app for it.
+Every `[[gadgets]]` entry is listed on its own (its button adds the gadget to
+the Fly view, or shows the one already there). List everything else under
+`[[adds]]`: a `kind`, a short `name`, and either `open` (a link) or `place`
+(where to find it in words). Links go only to the app's own places:
+`gadget:<one of your gadgets>`, `view:<view>`, `drawer:<drawer>` (`link`,
+`sim`, `vehicle`, `outputs`, `preflight`, `safety`, `alerts`, `video`, `map`,
+`status`, `share`, `assistant`, `logs`, `app`, `help`), or `settings` for a
+built-in plugin, whose settings are shown on its page. The buttons work while
+the plugin is on.
 
 ## Permissions
 

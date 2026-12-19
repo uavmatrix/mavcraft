@@ -63,7 +63,6 @@
   "permissions": "Rechten",
   "permissionsDetails": "Details en rechten",
   "newPerm": "nieuw",
-  "adds": "Voegt gadgets toe",
   "perm": {
     "telemetry_read": {
       "title": "Telemetrie lezen",
@@ -157,11 +156,28 @@
     "unverified": "Niet-geverifieerde plug-in: alleen met simulators, de demo of een replay.",
     "blocked": "Deze plug-in is door het register geblokkeerd."
   },
-  "mcp": {
-    "needPlugin": "Agentbesturing komt van de plug-in Agent MCP. Installeer hem via Plug-ins zodat AI-agents op deze computer simulators via de commandopoort kunnen laten vliegen.",
-    "getPlugin": "Agent MCP-plug-in ophalen",
-    "fromPlugin": "Van de plug-in Agent MCP (App › Plug-ins)."
-  },
   "installedN": "Geïnstalleerd · {{n}}",
-  "updatesN": "Updates · {{n}}"
+  "updatesN": "Updates · {{n}}",
+  "addsList": {
+    "title": "Wat het toevoegt",
+    "place": {
+      "settings": "Verderop op deze pagina"
+    },
+    "show": "Tonen",
+    "addToFly": "Toevoegen aan {{view}}",
+    "open": "Openen",
+    "turnOnFirst": "Zet hem aan om deze links te gebruiken.",
+    "settingsOff": "Installeer hem en zet hem aan om deze instellingen te wijzigen.",
+    "kind": {
+      "settings": "Instellingen",
+      "gadget": "Gadget",
+      "chip": "Chip in de bovenbalk",
+      "menu": "Menu-item",
+      "view": "Weergave",
+      "map": "Kaartlaag",
+      "server": "Lokale server",
+      "action": "Actie",
+      "other": "Overig"
+    }
+  }
 }

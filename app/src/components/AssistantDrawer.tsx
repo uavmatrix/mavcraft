@@ -4,6 +4,7 @@
 // stages the value in the Params page, where the page's own Write button is
 // the only way it reaches the vehicle. The assistant itself never sends
 // anything to the flight controller (lib/ai).
+import { pluginManifest, pluginName } from "../lib/plugins";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Check, Copy, ExternalLink, LayoutGrid, Eye, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
@@ -399,7 +400,7 @@ function OpenCard({ p }: { p: Extract<Proposal, { kind: "open" }> }) {
   return (
     <button className="self-start btn h-7 px-2 text-xs" onClick={() => openSetting(p)} data-ai-card="open">
       <ExternalLink size={12} />
-      {t("ai.card.openDrawer", { drawer: t(`drawer.${p.drawer}`) })} › {p.label}
+      {t("ai.card.openDrawer", { drawer: p.plugin ? `${t("nav.plugins")} › ${pluginName(pluginManifest(p.plugin)) || p.plugin}` : t(`drawer.${p.drawer}`) })} › {p.label}
     </button>
   );
 }

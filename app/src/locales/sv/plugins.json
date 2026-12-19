@@ -63,7 +63,6 @@
   "permissions": "Behörigheter",
   "permissionsDetails": "Detaljer och behörigheter",
   "newPerm": "ny",
-  "adds": "Lägger till gadgets",
   "perm": {
     "telemetry_read": {
       "title": "Läs telemetri",
@@ -157,11 +156,28 @@
     "unverified": "Overifierat tillägg: bara med simulatorer, demot eller en uppspelning.",
     "blocked": "Registret blockerade det här tillägget."
   },
-  "mcp": {
-    "needPlugin": "Agentstyrning kommer från tillägget Agent MCP. Installera det under Tillägg för att låta AI-agenter på den här datorn flyga simulatorer via kommandoporten.",
-    "getPlugin": "Hämta tillägget Agent MCP",
-    "fromPlugin": "Från tillägget Agent MCP (App › Tillägg)."
-  },
   "installedN": "Installerade · {{n}}",
-  "updatesN": "Uppdateringar · {{n}}"
+  "updatesN": "Uppdateringar · {{n}}",
+  "addsList": {
+    "title": "Vad den lägger till",
+    "place": {
+      "settings": "Längre ner på sidan"
+    },
+    "show": "Visa",
+    "addToFly": "Lägg till i {{view}}",
+    "open": "Öppna",
+    "turnOnFirst": "Slå på den för att använda länkarna.",
+    "settingsOff": "Installera och slå på den för att ändra inställningarna.",
+    "kind": {
+      "settings": "Inställningar",
+      "gadget": "Gadget",
+      "chip": "Chip i toppfältet",
+      "menu": "Menyval",
+      "view": "Vy",
+      "map": "Kartlager",
+      "server": "Lokal server",
+      "action": "Åtgärd",
+      "other": "Övrigt"
+    }
+  }
 }

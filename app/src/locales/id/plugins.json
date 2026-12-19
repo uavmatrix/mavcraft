@@ -63,7 +63,6 @@
   "permissions": "Izin",
   "permissionsDetails": "Detail dan izin",
   "newPerm": "baru",
-  "adds": "Menambahkan gadget",
   "perm": {
     "telemetry_read": {
       "title": "Baca telemetri",
@@ -157,11 +156,28 @@
     "unverified": "Plugin yang belum diverifikasi: hanya dengan simulator, demo, atau pemutaran ulang.",
     "blocked": "Plugin ini diblokir oleh registri."
   },
-  "mcp": {
-    "needPlugin": "Kontrol agen berasal dari plugin Agent MCP. Pasang dari Plugin agar agen AI di komputer ini dapat menerbangkan simulator lewat gerbang perintah.",
-    "getPlugin": "Dapatkan plugin Agent MCP",
-    "fromPlugin": "Dari plugin Agent MCP (Aplikasi › Plugin)."
-  },
   "installedN": "Terpasang · {{n}}",
-  "updatesN": "Pembaruan · {{n}}"
+  "updatesN": "Pembaruan · {{n}}",
+  "addsList": {
+    "title": "Yang ditambahkan",
+    "place": {
+      "settings": "Lebih bawah di halaman ini"
+    },
+    "show": "Tampilkan",
+    "addToFly": "Tambah ke {{view}}",
+    "open": "Buka",
+    "turnOnFirst": "Nyalakan untuk memakai tautan ini.",
+    "settingsOff": "Pasang dan nyalakan untuk mengubah pengaturan ini.",
+    "kind": {
+      "settings": "Pengaturan",
+      "gadget": "Gadget",
+      "chip": "Chip bilah atas",
+      "menu": "Item menu",
+      "view": "Tampilan",
+      "map": "Lapisan peta",
+      "server": "Server lokal",
+      "action": "Aksi",
+      "other": "Lainnya"
+    }
+  }
 }

@@ -63,7 +63,6 @@
   "permissions": "Permissions",
   "permissionsDetails": "Details and permissions",
   "newPerm": "new",
-  "adds": "Adds gadgets",
   "perm": {
     "telemetry_read": {
       "title": "Read telemetry",
@@ -157,11 +156,28 @@
     "unverified": "Unverified plugin: only with simulators, the demo or a replay.",
     "blocked": "This plugin was blocked by the registry."
   },
-  "mcp": {
-    "needPlugin": "Agent control comes from the Agent MCP plugin. Install it from Plugins to let AI agents on this computer fly simulators through the command gate.",
-    "getPlugin": "Get the Agent MCP plugin",
-    "fromPlugin": "From the Agent MCP plugin (App › Plugins)."
-  },
   "installedN": "Installed · {{n}}",
-  "updatesN": "Updates · {{n}}"
+  "updatesN": "Updates · {{n}}",
+  "addsList": {
+    "title": "What it adds",
+    "place": {
+      "settings": "Further down this page"
+    },
+    "show": "Show",
+    "addToFly": "Add to {{view}}",
+    "open": "Open",
+    "turnOnFirst": "Turn it on to use these links.",
+    "settingsOff": "Install it and turn it on to change these settings.",
+    "kind": {
+      "settings": "Settings",
+      "gadget": "Gadget",
+      "chip": "Top bar chip",
+      "menu": "Menu item",
+      "view": "View",
+      "map": "Map layer",
+      "server": "Local server",
+      "action": "Action",
+      "other": "Other"
+    }
+  }
 }

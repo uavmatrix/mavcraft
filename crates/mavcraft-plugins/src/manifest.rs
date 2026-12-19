@@ -30,6 +30,31 @@ pub const VEHICLES: &[&str] = &[
 ];
 pub const FIRMWARE: &[&str] = &["ardupilot", "px4", "inav", "betaflight"];
 
+/// What a plugin can say it adds to the app (`[[adds]]`), so its page can list it.
+pub const ADD_KINDS: &[&str] = &[
+    "settings", "gadget", "chip", "menu", "view", "map", "server", "action", "other",
+];
+/// Views an `[[adds]]` link may open (`open = "view:fly"`). Same names as the app's views.
+pub const VIEWS: &[&str] = &["fly", "plan", "setup", "params", "tools"];
+/// Drawers an `[[adds]]` link may open (`open = "drawer:map"`). Same ids as the app's drawers.
+pub const DRAWERS: &[&str] = &[
+    "link",
+    "sim",
+    "vehicle",
+    "outputs",
+    "preflight",
+    "safety",
+    "alerts",
+    "video",
+    "map",
+    "status",
+    "share",
+    "assistant",
+    "logs",
+    "app",
+    "help",
+];
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Net {
@@ -57,6 +82,27 @@ fn default_h() -> u32 {
     140
 }
 
+/// One thing the plugin adds to the app, listed on its page with a link that
+/// opens it, so pilots don't have to search the app for it. Gadgets from
+/// `[[gadgets]]` are listed without an entry here.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AddDef {
+    /// Short id, used for translations (`[i18n.<lang>.adds]`).
+    pub id: String,
+    /// One of [`ADD_KINDS`].
+    pub kind: String,
+    /// What it is, in a few words ("Agent control settings").
+    pub name: String,
+    /// Where to find it, when there is no link ("Top bar, while an agent flies").
+    #[serde(default)]
+    pub place: Option<String>,
+    /// Where the link goes: `settings` (this plugin's settings, on its page;
+    /// native plugins), `gadget:<id>`, `view:<view>` or `drawer:<drawer>`.
+    #[serde(default)]
+    pub open: Option<String>,
+}
+
 /// Translations of the listing text, by language code.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -68,6 +114,9 @@ pub struct Translation {
     /// Gadget id -> name.
     #[serde(default)]
     pub gadgets: BTreeMap<String, String>,
+    /// `[[adds]]` id -> name.
+    #[serde(default)]
+    pub adds: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -105,6 +154,9 @@ pub struct Manifest {
     pub net: Net,
     #[serde(default)]
     pub gadgets: Vec<GadgetDef>,
+    /// What the plugin adds to the app besides its gadgets, with links.
+    #[serde(default)]
+    pub adds: Vec<AddDef>,
     #[serde(default)]
     pub vehicles: Vec<String>,
     #[serde(default)]
@@ -283,6 +335,60 @@ impl Manifest {
                 return bad(format!("gadget \"{}\" size must be 60-1200 x 40-900", g.id));
             }
         }
+        if self.adds.len() > 32 {
+            return bad("at most 32 [[adds]]".into());
+        }
+        let mut add_ids: Vec<&str> = Vec::new();
+        for a in &self.adds {
+            if !slug(&a.id) {
+                return bad(format!(
+                    "adds id \"{}\" must be lower-case letters, digits and -",
+                    a.id
+                ));
+            }
+            if add_ids.contains(&a.id.as_str()) {
+                return bad(format!("adds id \"{}\" is used twice", a.id));
+            }
+            add_ids.push(&a.id);
+            if !ADD_KINDS.contains(&a.kind.as_str()) {
+                return bad(format!(
+                    "adds \"{}\": kind must be one of {}",
+                    a.id,
+                    ADD_KINDS.join(", ")
+                ));
+            }
+            if a.name.trim().is_empty() || a.name.chars().count() > 60 {
+                return bad(format!(
+                    "adds \"{}\": name must be 1 to 60 characters",
+                    a.id
+                ));
+            }
+            if let Some(p) = &a.place {
+                if p.trim().is_empty() || p.chars().count() > 80 {
+                    return bad(format!(
+                        "adds \"{}\": place must be 1 to 80 characters",
+                        a.id
+                    ));
+                }
+            }
+            if let Some(o) = &a.open {
+                let ok = match o.split_once(':') {
+                    None => o == "settings" && self.kind == Kind::Native,
+                    Some(("gadget", g)) => ids.contains(&g),
+                    Some(("view", v)) => VIEWS.contains(&v),
+                    Some(("drawer", d)) => DRAWERS.contains(&d),
+                    _ => false,
+                };
+                if !ok {
+                    return bad(format!(
+                        "adds \"{}\": open = \"{o}\" must be gadget:<one of your gadgets>, view:<{}>, drawer:<{}>, or settings (built-in plugins)",
+                        a.id,
+                        VIEWS.join("|"),
+                        DRAWERS.join("|")
+                    ));
+                }
+            }
+        }
         for (lang, tr) in &self.i18n {
             if lang.is_empty() || lang.len() > 8 {
                 return bad(format!("i18n language \"{lang}\""));
@@ -290,6 +396,11 @@ impl Manifest {
             for g in tr.gadgets.keys() {
                 if !ids.contains(&g.as_str()) {
                     return bad(format!("i18n.{lang}.gadgets names unknown gadget \"{g}\""));
+                }
+            }
+            for a in tr.adds.keys() {
+                if !add_ids.contains(&a.as_str()) {
+                    return bad(format!("i18n.{lang}.adds names unknown adds id \"{a}\""));
                 }
             }
         }
@@ -309,6 +420,13 @@ impl Manifest {
             _ => false,
         }
     }
+}
+
+fn slug(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 32
+        && s.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 pub fn valid_id(id: &str) -> bool {
@@ -468,5 +586,47 @@ category = "themes"
         ] {
             assert!(!valid_host(h), "{h}");
         }
+    }
+
+    #[test]
+    fn adds_list_what_the_plugin_adds_with_safe_links() {
+        let add = |entry: &str| {
+            let text = RAIN.replace("[i18n.nb]", &format!("[[adds]]\n{entry}\n\n[i18n.nb]"));
+            Manifest::parse(&text)
+        };
+        let m = add(
+            "id = \"warn\"\nkind = \"action\"\nname = \"Rain warning\"\nopen = \"gadget:rain\"",
+        )
+        .unwrap();
+        assert_eq!(m.adds[0].open.as_deref(), Some("gadget:rain"));
+        assert!(
+            add("id = \"m\"\nkind = \"map\"\nname = \"Rain map\"\nopen = \"drawer:map\"").is_ok()
+        );
+        assert!(add("id = \"v\"\nkind = \"view\"\nname = \"Plan\"\nopen = \"view:plan\"").is_ok());
+        assert!(add("id = \"c\"\nkind = \"chip\"\nname = \"Chip\"\nplace = \"Top bar\"").is_ok());
+        for bad in [
+            // Links go only to the app's own places, never a URL or unknown spot.
+            "id = \"a\"\nkind = \"action\"\nname = \"A\"\nopen = \"https://evil.example\"",
+            "id = \"a\"\nkind = \"action\"\nname = \"A\"\nopen = \"gadget:nope\"",
+            "id = \"a\"\nkind = \"action\"\nname = \"A\"\nopen = \"drawer:secret\"",
+            "id = \"a\"\nkind = \"action\"\nname = \"A\"\nopen = \"view:plugins\"",
+            // Only built-in plugins have a settings section on their page.
+            "id = \"a\"\nkind = \"settings\"\nname = \"A\"\nopen = \"settings\"",
+            "id = \"a\"\nkind = \"rocket\"\nname = \"A\"",
+            "id = \"A b\"\nkind = \"other\"\nname = \"A\"",
+            "id = \"a\"\nkind = \"other\"\nname = \"\"",
+        ] {
+            assert!(add(bad).is_err(), "{bad}");
+        }
+        let twice = RAIN.replace(
+            "[i18n.nb]",
+            "[[adds]]\nid = \"a\"\nkind = \"other\"\nname = \"A\"\n\n[[adds]]\nid = \"a\"\nkind = \"other\"\nname = \"B\"\n\n[i18n.nb]",
+        );
+        assert!(Manifest::parse(&twice).is_err());
+        let unknown = RAIN.replace(
+            "gadgets = { rain = \"Regnvakt\" }",
+            "adds = { nope = \"Nei\" }",
+        );
+        assert!(Manifest::parse(&unknown).is_err());
     }
 }

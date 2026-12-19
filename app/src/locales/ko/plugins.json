@@ -63,7 +63,6 @@
   "permissions": "권한",
   "permissionsDetails": "세부 정보 및 권한",
   "newPerm": "새로움",
-  "adds": "가젯을 추가함",
   "perm": {
     "telemetry_read": {
       "title": "텔레메트리 읽기",
@@ -157,11 +156,28 @@
     "unverified": "검증되지 않은 플러그인: 시뮬레이터, 데모 또는 리플레이에서만 사용할 수 있습니다.",
     "blocked": "이 플러그인은 레지스트리에 의해 차단되었습니다."
   },
-  "mcp": {
-    "needPlugin": "에이전트 제어는 Agent MCP 플러그인에서 제공됩니다. 이 컴퓨터의 AI 에이전트가 명령 게이트를 통해 시뮬레이터를 비행시키려면 플러그인에서 설치하세요.",
-    "getPlugin": "Agent MCP 플러그인 받기",
-    "fromPlugin": "Agent MCP 플러그인에서 (App › 플러그인)."
-  },
   "installedN": "설치됨 · {{n}}",
-  "updatesN": "업데이트 · {{n}}"
+  "updatesN": "업데이트 · {{n}}",
+  "addsList": {
+    "title": "추가되는 항목",
+    "place": {
+      "settings": "이 페이지 아래쪽"
+    },
+    "show": "보기",
+    "addToFly": "{{view}}에 추가",
+    "open": "열기",
+    "turnOnFirst": "링크를 사용하려면 켜세요.",
+    "settingsOff": "이 설정을 바꾸려면 설치하고 켜세요.",
+    "kind": {
+      "settings": "설정",
+      "gadget": "가젯",
+      "chip": "상단 바 칩",
+      "menu": "메뉴 항목",
+      "view": "보기 화면",
+      "map": "지도 레이어",
+      "server": "로컬 서버",
+      "action": "동작",
+      "other": "기타"
+    }
+  }
 }

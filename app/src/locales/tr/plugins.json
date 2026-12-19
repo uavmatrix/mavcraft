@@ -63,7 +63,6 @@
   "permissions": "İzinler",
   "permissionsDetails": "Ayrıntılar ve izinler",
   "newPerm": "yeni",
-  "adds": "Gadget ekler",
   "perm": {
     "telemetry_read": {
       "title": "Telemetriyi oku",
@@ -157,11 +156,28 @@
     "unverified": "Doğrulanmamış eklenti: yalnızca simülatörler, demo veya tekrar oynatma ile.",
     "blocked": "Bu eklenti kayıt tarafından engellendi."
   },
-  "mcp": {
-    "needPlugin": "Ajan denetimi Agent MCP eklentisinden gelir. Bu bilgisayardaki YZ ajanlarının simülatörleri komut kapısı üzerinden uçurabilmesi için onu Eklentiler'den kurun.",
-    "getPlugin": "Agent MCP eklentisini al",
-    "fromPlugin": "Agent MCP eklentisinden (App › Eklentiler)."
-  },
   "installedN": "Yüklü · {{n}}",
-  "updatesN": "Güncellemeler · {{n}}"
+  "updatesN": "Güncellemeler · {{n}}",
+  "addsList": {
+    "title": "Neler ekler",
+    "place": {
+      "settings": "Bu sayfanın aşağısında"
+    },
+    "show": "Göster",
+    "addToFly": "{{view}} görünümüne ekle",
+    "open": "Aç",
+    "turnOnFirst": "Bu bağlantıları kullanmak için açın.",
+    "settingsOff": "Bu ayarları değiştirmek için kurup açın.",
+    "kind": {
+      "settings": "Ayarlar",
+      "gadget": "Gadget",
+      "chip": "Üst çubuk çipi",
+      "menu": "Menü öğesi",
+      "view": "Görünüm",
+      "map": "Harita katmanı",
+      "server": "Yerel sunucu",
+      "action": "Eylem",
+      "other": "Diğer"
+    }
+  }
 }

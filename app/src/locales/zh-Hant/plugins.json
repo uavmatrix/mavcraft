@@ -63,7 +63,6 @@
   "permissions": "權限",
   "permissionsDetails": "詳細資料與權限",
   "newPerm": "新",
-  "adds": "新增小工具",
   "perm": {
     "telemetry_read": {
       "title": "讀取遙測",
@@ -157,11 +156,28 @@
     "unverified": "未驗證外掛：僅能搭配模擬器、示範或重播使用。",
     "blocked": "此外掛已被註冊表封鎖。"
   },
-  "mcp": {
-    "needPlugin": "代理程式控制來自 Agent MCP 外掛。請在外掛中安裝它，以允許此電腦上的 AI 代理程式透過指令閘門操控模擬器飛行。",
-    "getPlugin": "取得 Agent MCP 外掛",
-    "fromPlugin": "來自 Agent MCP 外掛（應用程式 › 外掛）。"
-  },
   "installedN": "已安裝 · {{n}}",
-  "updatesN": "更新 · {{n}}"
+  "updatesN": "更新 · {{n}}",
+  "addsList": {
+    "title": "新增的內容",
+    "place": {
+      "settings": "在本頁下方"
+    },
+    "show": "顯示",
+    "addToFly": "新增到{{view}}",
+    "open": "開啟",
+    "turnOnFirst": "開啟後才能使用這些連結。",
+    "settingsOff": "安裝並開啟後才能變更這些設定。",
+    "kind": {
+      "settings": "設定",
+      "gadget": "小工具",
+      "chip": "頂部列標籤",
+      "menu": "選單項目",
+      "view": "檢視",
+      "map": "地圖圖層",
+      "server": "本機伺服器",
+      "action": "動作",
+      "other": "其他"
+    }
+  }
 }

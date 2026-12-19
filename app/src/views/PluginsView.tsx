@@ -1,6 +1,8 @@
 // Plugins: the in-app store (mock B). Sections and categories on the left,
 // a dense card grid split into By UAVmatrix and Community in the middle, and
-// the picked plugin's details, permissions and buttons on the right.
+// the picked plugin's details, permissions and buttons on the right, with
+// what it adds to the app (each with a link) and, for built-in plugins,
+// their settings.
 // Installing goes through the install dialog (components/PluginInstall.tsx);
 // switching plugins on and off is also in App › Plugins.
 import { useEffect, useMemo, useState } from "react";
@@ -28,6 +30,7 @@ import {
   type Listing,
 } from "../lib/plugins";
 import { askInstall, FliesBadge, PermLine, SourceBadge } from "../components/PluginInstall";
+import { PluginAdds, PluginSettings } from "../components/PluginAdds";
 
 export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   maps: MapIcon,
@@ -152,6 +155,8 @@ function Detail({ l }: { l: Listing }) {
       {inst?.problem && <div className="text-[11.5px] text-bad break-words">{inst.problem}</div>}
       {l.unverified && <div className="text-[11.5px] text-warn leading-snug">{t("plugins.unverifiedText")}</div>}
       <p className="text-[12px] text-muted leading-relaxed">{pluginDescription(m)}</p>
+      {/* What runs is the installed version; a newer listing may add things it doesn't have yet. */}
+      <PluginAdds m={inst?.manifest ?? m} runs={!!inst?.runs} />
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
       <div className="flex flex-col gap-1.5">
         {sortedPerms(m).map((p) => (
@@ -159,12 +164,6 @@ function Detail({ l }: { l: Listing }) {
         ))}
         {m.permissions.length === 0 && <div className="text-[11.5px] text-muted">{t("plugins.install.nothing")}</div>}
       </div>
-      {m.gadgets.length > 0 && (
-        <>
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.adds")}</div>
-          <div className="text-[11.5px] text-muted">{m.gadgets.map((g) => g.name).join(", ")}</div>
-        </>
-      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px] text-muted mt-1">
         <dt className="text-dim">{t("plugins.info.version")}</dt>
         <dd className="num">
@@ -180,6 +179,7 @@ function Detail({ l }: { l: Listing }) {
         <dt className="text-dim">{t("plugins.info.id")}</dt>
         <dd className="font-mono text-[10.5px] break-all">{m.id}</dd>
       </dl>
+      <PluginSettings m={m} runs={!!inst?.runs} />
     </div>
   );
 }
@@ -190,6 +190,7 @@ export function PluginsView() {
   const index = usePlugins((s) => s.index);
   const loading = usePlugins((s) => s.loadingIndex);
   const pick = usePlugins((s) => s.pick);
+  const pickSeq = usePlugins((s) => s.pickSeq);
   // The active vehicle's kind only, as a string: no re-render on every telemetry tick.
   const vehicleKey = useFleet((s) => {
     const v = s.vehicles.find((x) => x.active);
@@ -208,7 +209,7 @@ export function PluginsView() {
   }, []);
   useEffect(() => {
     if (pick) setSel(pick);
-  }, [pick]);
+  }, [pick, pickSeq]);
 
   const all = useMemo(() => listings(state, index), [state, index]);
   const counts = {
@@ -306,7 +307,7 @@ export function PluginsView() {
           {shown.length === 0 && nav !== "community" && <p className="text-[12px] text-muted mt-6 text-center">{t("plugins.nothingFound")}</p>}
           {anyArmed() && counts.updates > 0 && <p className="text-[11px] text-dim mt-3">{t("plugins.updateArmed")}</p>}
         </div>
-        <aside className="w-[300px] border-s border-line overflow-y-auto shrink-0 bg-panel/40">{selected ? <Detail l={selected} /> : <p className="p-4 text-[12px] text-muted">{t("plugins.pickOne")}</p>}</aside>
+        <aside className="w-[340px] border-s border-line overflow-y-auto shrink-0 bg-panel/40">{selected ? <Detail l={selected} /> : <p className="p-4 text-[12px] text-muted">{t("plugins.pickOne")}</p>}</aside>
       </div>
     </div>
   );
