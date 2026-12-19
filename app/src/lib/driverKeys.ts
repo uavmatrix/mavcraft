@@ -19,6 +19,12 @@ export interface DriverValueInfo {
 /** `<plugin id>/<value id>` → its name and unit, for the installed drivers. */
 export const driverValues = new Map<string, DriverValueInfo>();
 
+/** Counts changes to `driverValues` (plugin list, language): fields named from it are built again. */
+export let driverValuesRev = 0;
+export function driverValuesChanged() {
+  driverValuesRev++;
+}
+
 /** The gadget key of a driver value. */
 export const driverValueKey = (plugin: string, value: string) => `mav:${DRIVER_MSG}${plugin}/${value}.value`;
 

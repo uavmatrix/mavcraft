@@ -517,6 +517,11 @@ pub fn run(
     let mut buf = vec![0u8; INPUT_BUF];
     let mut next_tick = Instant::now() + TICK;
     loop {
+        // Stopped (also while init or the last call ran): nothing more
+        // reaches the device or the app.
+        if stop.load(Ordering::Relaxed) {
+            return Ok(());
+        }
         // What init or the last call produced.
         let out = driver.take();
         if !out.writes.is_empty() {
@@ -525,9 +530,6 @@ pub fn run(
         }
         if !out.values.is_empty() || !out.logs.is_empty() {
             publish(out);
-        }
-        if stop.load(Ordering::Relaxed) {
-            return Ok(());
         }
         let n = port
             .read(&mut buf)
@@ -663,6 +665,7 @@ mod tests {
         input: VecDeque<Vec<u8>>,
         written: Vec<u8>,
         stop: std::sync::Arc<AtomicBool>,
+        empty: u32,
     }
 
     impl Port for FakePort {
@@ -673,9 +676,14 @@ mod tests {
                     Ok(b.len())
                 }
                 None => {
-                    // Everything sent: let a tick happen, then stop.
-                    std::thread::sleep(TICK + Duration::from_millis(20));
-                    self.stop.store(true, Ordering::Relaxed);
+                    // Everything sent: let a tick happen and its output
+                    // go out, then stop.
+                    self.empty += 1;
+                    if self.empty == 1 {
+                        std::thread::sleep(TICK + Duration::from_millis(20));
+                    } else {
+                        self.stop.store(true, Ordering::Relaxed);
+                    }
                     Ok(0)
                 }
             }
@@ -703,6 +711,7 @@ mod tests {
             ]),
             written: Vec::new(),
             stop: stop.clone(),
+            empty: 0,
         };
         let mut got: Vec<Output> = Vec::new();
         run(&mut d, &mut port, &stop, &mut |o| got.push(o)).unwrap();
@@ -714,6 +723,28 @@ mod tests {
             .any(|o| o.values.get("ticks") == Some(&Value::Num(1.0))));
         // Its writes went to its own port, one OK per reading.
         assert_eq!(port.written, b"OK\nOK\n");
+    }
+
+    #[test]
+    fn a_stopped_driver_sends_nothing_more() {
+        // Stop came while init ran: what init wrote and published stays
+        // with the driver.
+        let w = tiny(
+            r#"(func (export "init") (call $write (i32.const 16) (i32.const 4)))
+  (func (export "on_bytes") (param i32 i32))"#,
+        );
+        let mut d = Driver::new(&w, &values()).unwrap();
+        let stop = std::sync::Arc::new(AtomicBool::new(true));
+        let mut port = FakePort {
+            input: VecDeque::new(),
+            written: Vec::new(),
+            stop: stop.clone(),
+            empty: 0,
+        };
+        let mut got: Vec<Output> = Vec::new();
+        run(&mut d, &mut port, &stop, &mut |o| got.push(o)).unwrap();
+        assert!(port.written.is_empty());
+        assert!(got.is_empty());
     }
 
     #[test]

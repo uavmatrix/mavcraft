@@ -580,17 +580,15 @@ pub(crate) fn driver_may_run(id: &str) -> Result<(Manifest, PathBuf), &'static s
     Ok((m, dir))
 }
 
-/// No real drone is connected: every vehicle is a simulator of the app's,
-/// or demo mode or a replay runs (the UI's `unverifiedMayRun`).
+/// No real drone is connected: a replay runs, or every vehicle is on a
+/// simulator link of the app's (demo mode's included). A running demo or
+/// simulator alone isn't enough: a real drone can join the fleet beside it.
 fn only_simulators(app: &AppHandle) -> bool {
     // Not set up yet: nothing is known about the drones, so no.
     let Some(s) = app.try_state::<crate::AppState>() else {
         return false;
     };
-    if s.gcs.is_replaying()
-        || s.sim.lock().unwrap().is_some()
-        || !s.fleet_sims.lock().unwrap().is_empty()
-    {
+    if s.gcs.is_replaying() {
         return true;
     }
     s.gcs

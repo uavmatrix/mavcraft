@@ -67,6 +67,10 @@ describe("driver plugins", () => {
     expect(knownMav("PLUGIN#dev.example.sonar/depth.value")).toMatchObject({ group: "plugin", unit: "m" });
     expect(field(key).unit).toBe("m");
     expect(fieldLabel(i18n.t, key)).toBe("Depth (Sonar)");
+    // An update that changes the unit: the field follows the new list.
+    const updated = { ...sonar, driver: { ...sonar.driver!, values: sonar.driver!.values.map((v) => (v.id === "depth" ? { ...v, unit: "cm" } : v)) } };
+    registerDriverValues(state([inst(updated)]), "en");
+    expect(field(key).unit).toBe("cm");
   });
 
   it("offers the running drivers' values to UI plugins and keeps the serial speed", () => {

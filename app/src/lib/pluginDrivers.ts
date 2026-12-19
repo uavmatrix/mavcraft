@@ -7,7 +7,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { inTauri } from "./core";
 import { invoke } from "./vehicleInvoke";
-import { driverValues } from "./driverKeys";
+import { driverValues, driverValuesChanged } from "./driverKeys";
 import { driverValueName, pluginName, usePlugins, type DriverPort, type Manifest, type PluginsState } from "./plugins";
 
 export type DriverState = "stopped" | "starting" | "running" | "retrying" | "failed" | "held";
@@ -81,7 +81,7 @@ export function registerDriverValues(st: PluginsState | null, lang = i18n.langua
       if (v.kind === "text") continue;
       driverValues.set(`${m.id}/${v.id}`, { plugin: m.id, pluginName: pluginName(m, lang), name: driverValueName(m, v, lang), unit: v.unit ?? "" });
     }
-  }
+  }  driverValuesChanged();
 }
 
 /** What a driver's address field asks for. */
@@ -104,7 +104,14 @@ export function startDrivers() {
   started = true;
   registerDriverValues(usePlugins.getState().state);
   usePlugins.subscribe((s, prev) => {
-    if (s.state !== prev.state) registerDriverValues(s.state);
+    if (s.state === prev.state) return;
+    registerDriverValues(s.state);
+    // A removed plugin's driver is gone: no status, no values left behind.
+    if (!s.state) return;
+    const ids = new Set(s.state.installed.map((p) => p.id));
+    const status = useDrivers.getState().status;
+    const kept = Object.fromEntries(Object.entries(status).filter(([id]) => ids.has(id)));
+    if (Object.keys(kept).length !== Object.keys(status).length) useDrivers.getState().set({ status: kept });
   });
   i18n.on("languageChanged", (lng) => registerDriverValues(usePlugins.getState().state, lng));
   if (!inTauri) return;

@@ -27,6 +27,8 @@ static mut INPUT: [u8; 4096] = [0; 4096];
 /// The line being read.
 static mut LINE: [u8; 64] = [0; 64];
 static mut LEN: usize = 0;
+/// The line being read was too long: it is dropped whole at its end.
+static mut OVERFLOW: bool = false;
 static mut READINGS: f64 = 0.0;
 /// Ticks (100 ms) since the last reading.
 static mut QUIET: u32 = 0;
@@ -85,19 +87,24 @@ pub extern "C" fn on_bytes(ptr: *const u8, len: usize) {
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
     let buf = unsafe { &mut *addr_of_mut!(LINE) };
     let n = unsafe { &mut *addr_of_mut!(LEN) };
+    let overflow = unsafe { &mut *addr_of_mut!(OVERFLOW) };
     for &b in bytes {
         match b {
             b'\n' => {
-                let l = &buf[..*n];
-                line(l.strip_suffix(b"\r").unwrap_or(l));
+                // Too long for a reading: the whole line is dropped, never
+                // read cut short.
+                if !*overflow {
+                    let l = &buf[..*n];
+                    line(l.strip_suffix(b"\r").unwrap_or(l));
+                }
                 *n = 0;
+                *overflow = false;
             }
             _ if *n < buf.len() => {
                 buf[*n] = b;
                 *n += 1;
             }
-            // Too long for a reading: dropped up to the next line end.
-            _ => {}
+            _ => *overflow = true,
         }
     }
 }

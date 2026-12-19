@@ -43,6 +43,7 @@ const EVERY: Duration = Duration::from_millis(250);
 /// A session that ran this long without failing starts the retry count again.
 const HEALTHY: Duration = Duration::from_secs(60);
 const READ_WAIT: Duration = Duration::from_millis(50);
+const WRITE_WAIT: Duration = Duration::from_secs(2);
 const LOG_LINES: usize = 20;
 
 /// The port the pilot assigned to a driver, and whether it should run.
@@ -101,6 +102,9 @@ struct Worker {
     /// Set by the thread when it ends.
     done: Arc<Mutex<Option<Result<(), String>>>>,
     started: Instant,
+    /// The installed copy it runs: an update or rollback starts it again.
+    version: String,
+    dir: PathBuf,
 }
 
 #[derive(Default)]
@@ -114,6 +118,10 @@ struct Slot {
     worker: Option<Worker>,
     values: BTreeMap<String, (Value, Instant)>,
     logs: VecDeque<String>,
+    /// Counts log lines, so the page hears of new ones once the list is full.
+    log_rev: u64,
+    /// Fresh values and the rate the last values event carried.
+    sent: (usize, f32),
     rate: f32,
     published: u32,
     window: Option<Instant>,
@@ -150,12 +158,7 @@ impl Slot {
     fn signature(&self) -> String {
         format!(
             "{:?}|{:?}|{:?}|{}|{:?}|{}",
-            self.state,
-            self.error,
-            self.held,
-            self.attempts,
-            self.assignment,
-            self.logs.len()
+            self.state, self.error, self.held, self.attempts, self.assignment, self.log_rev
         )
     }
 }
@@ -241,25 +244,85 @@ fn save(d: &Drivers, slots: &HashMap<String, Slot>) {
 /// A removed plugin's port assignment goes with it.
 pub fn forget(id: &str) {
     let Some(d) = DRIVERS.get() else { return };
-    let mut slots = d.slots.lock().unwrap();
-    if let Some(s) = slots.remove(id) {
-        if let Some(w) = s.worker {
+    let gone = {
+        let mut slots = d.slots.lock().unwrap();
+        let Some(s) = slots.remove(id) else { return };
+        if let Some(w) = &s.worker {
             w.stop.store(true, Ordering::Relaxed);
         }
         save(d, &slots);
-    }
+        // What the windows hear last: stopped, nothing assigned, no values.
+        Slot::default().status(id)
+    };
+    let _ = d.app.emit("plugin-driver", &gone);
+    let _ = d.app.emit(
+        "plugin-driver-values",
+        serde_json::json!({ "id": id, "values": {}, "rate": 0.0 }),
+    );
 }
 
-/// Whether a serial port is open as a MAVLink link (a driver can't have it).
-fn link_uses(app: &AppHandle, port: &str) -> bool {
+/// Whether the driver's port is one a vehicle link uses (a driver can't
+/// have it: it would reach the vehicle without the command gate).
+fn link_uses(app: &AppHandle, kind: PortKind, address: &str) -> bool {
     let Some(s) = app.try_state::<crate::AppState>() else {
         return false;
     };
-    s.gcs.link_urls().iter().any(|u| {
-        u.strip_prefix("serial:")
-            .and_then(|r| r.rsplit_once(':'))
-            .is_some_and(|(p, _)| p == port)
-    })
+    clashes(kind, address, &s.gcs.link_urls())
+}
+
+/// A host as compared: lower case, without IPv6 brackets, the loopback
+/// names as one.
+fn norm_host(h: &str) -> String {
+    let h = h.trim().trim_start_matches('[').trim_end_matches(']');
+    let h = h.to_ascii_lowercase();
+    match h.as_str() {
+        "localhost" | "::1" | "0.0.0.0" | "::" | "" => "127.0.0.1".into(),
+        _ if h.starts_with("127.") => "127.0.0.1".into(),
+        _ => h,
+    }
+}
+
+fn split_host_port(a: &str) -> Option<(String, u16)> {
+    let (h, p) = a.trim().rsplit_once(':')?;
+    Some((norm_host(h), p.parse().ok()?))
+}
+
+/// Whether a driver port (`kind`, `address`) is held by, or reaches, one of
+/// the vehicle links (`urls`): the same serial port (MAVLink or MSP), the
+/// same local UDP port, or the same remote endpoint over UDP or TCP.
+fn clashes(kind: PortKind, address: &str, urls: &[String]) -> bool {
+    use mavcraft_core::link::LinkConfig;
+    let address = address.trim();
+    let links: Vec<LinkConfig> = urls
+        .iter()
+        .filter_map(|u| LinkConfig::parse(u).ok())
+        .collect();
+    match kind {
+        PortKind::Serial => links.iter().any(|l| l.serial_port() == Some(address)),
+        PortKind::Udp | PortKind::Tcp => {
+            // A local UDP port to listen on.
+            if kind == PortKind::Udp {
+                if let Ok(port) = address.trim_start_matches(':').parse::<u16>() {
+                    return links
+                        .iter()
+                        .any(|l| matches!(l, LinkConfig::Udp { port: p, .. } if *p == port));
+                }
+            }
+            let Some(to) = split_host_port(address) else {
+                return false;
+            };
+            links.iter().any(|l| match l {
+                LinkConfig::UdpOut { host, port }
+                | LinkConfig::Tcp { host, port }
+                | LinkConfig::MspTcp { host, port } => (norm_host(host), *port) == to,
+                // Our own listening port: what is sent there goes to the
+                // vehicle link's reader, and from there nowhere, but a
+                // driver has no business there either.
+                LinkConfig::Udp { bind, port } => (norm_host(bind), *port) == to,
+                _ => false,
+            })
+        }
+    }
 }
 
 /// Whether the driver may run now, with what it needs.
@@ -268,8 +331,12 @@ fn may_run(app: &AppHandle, id: &str, a: &Assignment) -> Result<(Manifest, PathB
     if a.address.trim().is_empty() {
         return Err("noPort");
     }
-    let port = m.driver.as_ref().map(|d| d.port);
-    if port == Some(PortKind::Serial) && link_uses(app, &a.address) {
+    let port = m
+        .driver
+        .as_ref()
+        .map(|d| d.port)
+        .unwrap_or(PortKind::Serial);
+    if link_uses(app, port, &a.address) {
         return Err("portInUse");
     }
     Ok((m, dir))
@@ -328,9 +395,12 @@ fn supervise(d: &'static Drivers, shown: &mut HashMap<String, String>) {
                     }
                 }
             }
-            // Stop what may no longer run, or was stopped by the pilot.
+            // Stop what may no longer run, was stopped by the pilot, or was
+            // updated or rolled back (it starts again with the new copy).
             if let Some(w) = &s.worker {
-                if !s.assignment.on || !may {
+                let replaced =
+                    matches!(ok, Some(Ok((m, dir))) if m.version != w.version || *dir != w.dir);
+                if !s.assignment.on || !may || replaced {
                     w.stop.store(true, Ordering::Relaxed);
                 }
             }
@@ -367,6 +437,15 @@ fn supervise(d: &'static Drivers, shown: &mut HashMap<String, String>) {
                 s.published = 0;
                 *w = now;
             }
+            // Values going stale or the rate changing also reach the windows.
+            let fresh = s
+                .values
+                .values()
+                .filter(|(_, at)| now.duration_since(*at) < STALE)
+                .count();
+            if (fresh, s.rate) != s.sent {
+                s.dirty = true;
+            }
             let sig = s.signature();
             if shown.get(id) != Some(&sig) {
                 shown.insert(id.clone(), sig);
@@ -374,6 +453,7 @@ fn supervise(d: &'static Drivers, shown: &mut HashMap<String, String>) {
             }
             if s.dirty {
                 s.dirty = false;
+                s.sent = (fresh, s.rate);
                 let st = s.status(id);
                 values.push(serde_json::json!({ "id": id, "values": st.values, "rate": st.rate }));
             }
@@ -395,6 +475,8 @@ fn spawn(id: String, m: Manifest, dir: PathBuf, a: Assignment) -> Worker {
         stop: stop.clone(),
         done: done.clone(),
         started: Instant::now(),
+        version: m.version.clone(),
+        dir: dir.clone(),
     };
     let name = format!("driver {id}");
     let thread_done = done.clone();
@@ -467,6 +549,7 @@ fn take(id: &str, o: Output) {
             s.logs.pop_front();
         }
         s.logs.push_back(l);
+        s.log_rev += 1;
     }
     s.dirty = true;
 }
@@ -593,6 +676,10 @@ fn open(kind: PortKind, address: &str, baud: u32) -> Result<Box<dyn Port + Send>
             let s = TcpStream::connect_timeout(&to, Duration::from_secs(5))
                 .map_err(|e| format!("{address}: {e}"))?;
             s.set_read_timeout(Some(READ_WAIT))
+                .map_err(|e| e.to_string())?;
+            // A device that stops reading ends the session instead of
+            // holding it (and Stop) forever.
+            s.set_write_timeout(Some(WRITE_WAIT))
                 .map_err(|e| e.to_string())?;
             let _ = s.set_nodelay(true);
             Ok(Box::new(Tcp(s)))
@@ -792,6 +879,42 @@ mod tests {
             (PortKind::Tcp, "host:99999"),
         ] {
             assert!(check_address(k, a).is_err(), "{a}");
+        }
+    }
+
+    #[test]
+    fn vehicle_links_are_off_limits() {
+        let urls: Vec<String> = [
+            "serial:/dev/ttyACM0:115200",
+            "msp:serial:COM7:115200",
+            "udpin:0.0.0.0:14550",
+            "udpout:192.168.1.30:14555",
+            "tcpout:localhost:5760",
+            "msp:tcp:10.0.0.9:5761",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        for (k, a) in [
+            (PortKind::Serial, "/dev/ttyACM0"),
+            (PortKind::Serial, "COM7"),
+            (PortKind::Udp, "14550"),
+            (PortKind::Udp, ":14550"),
+            (PortKind::Udp, "127.0.0.1:14550"),
+            (PortKind::Udp, "192.168.1.30:14555"),
+            (PortKind::Tcp, "127.0.0.1:5760"),
+            (PortKind::Tcp, "LOCALHOST:5760"),
+            (PortKind::Tcp, "10.0.0.9:5761"),
+        ] {
+            assert!(clashes(k, a, &urls), "{a}");
+        }
+        for (k, a) in [
+            (PortKind::Serial, "/dev/ttyUSB1"),
+            (PortKind::Udp, "14600"),
+            (PortKind::Udp, "192.168.1.30:5000"),
+            (PortKind::Tcp, "127.0.0.1:9000"),
+        ] {
+            assert!(!clashes(k, a, &urls), "{a}");
         }
     }
 
