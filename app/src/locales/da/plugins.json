@@ -363,6 +363,11 @@
     "log": "Programlog",
     "rules": "Dets flykommandoer går kun gennem kommandoporten til droner, du tillader. Sikker start, Alle udvidelser fra og at slå udvidelsen fra stopper det og alt, hvad det har startet.",
     "safeStart": "Sikker start: dets program starter ikke.",
-    "desktopOnly": "Udvidelser med fuld adgang kører kun på stationære computere."
-  }
+    "desktopOnly": "Udvidelser med fuld adgang kører kun på stationære computere.",
+    "info": "Meldt af programmet"
+  },
+  "settings": {
+    "title": "Indstillinger"
+  },
+  "mcpMoved": "Agent MCP er nu en udvidelse: installer den fra Udvidelser › Af UAVmatrix. Dine grænser bevares; tillad hver drone på dens side under Flyveadgang."
 }

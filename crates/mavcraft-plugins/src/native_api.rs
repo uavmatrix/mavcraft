@@ -13,12 +13,13 @@
 //! - The program calls MavCraft: `{"jsonrpc":"2.0","id":1,"method":"hello"}`
 //!   and gets `{"jsonrpc":"2.0","id":1,"result":{...}}` or an `error`
 //!   (`code`, `message`; see [`code`]). Answers may come out of order.
-//! - MavCraft sends notifications (no `id`): `telemetry`, `job` and
-//!   `shutdown` ([`event`]). After `shutdown` the program has a second to
+//! - MavCraft sends notifications (no `id`): `telemetry`, `job`,
+//!   `settings` and `shutdown` ([`event`]). After `shutdown` the program has a second to
 //!   exit before MavCraft ends its whole process group.
 //!
-//! The first call should be `hello` ([`Hello`]): the API version, the app's
-//! version and the plugin's id and granted permissions.
+//! The first call should be `hello` ([`Hello`]): the API version and the
+//! host's [`REVISION`] (which additions it has), the app's version, the
+//! plugin's id and granted permissions, and its data folder.
 //!
 //! # Methods
 //!
@@ -54,6 +55,32 @@ use crate::perms::Permission;
 
 /// The host API version spoken here (the same as [`crate::API`]).
 pub const API: u32 = crate::API;
+
+/// Additions within [`API`] version 1, newest last. A program reads the
+/// host's in `hello` (`revision`, 1 when absent) before it relies on one:
+///
+/// 1. The first set: hello, vehicles, telemetry, notify, storage, params
+///    and mission proposals, flight.vehicles/run/job/abort.
+/// 2. `settings.get` and the `settings` notification (`[[settings]]` in
+///    plugin.toml), `status.set`, `flight.validate`, `flight.state`,
+///    `flight.params`, `flight.jobs`, `flight.recipes`, a `reason` for
+///    `flight.abort`, and the plugin's own data folder (`hello.data_dir`,
+///    [`DATA_ENV`]).
+pub const REVISION: u32 = 2;
+
+/// The environment variable that names the plugin's own data folder: kept
+/// across updates, removed with the plugin, readable by this user only
+/// (Unix). Revision 2.
+pub const DATA_ENV: &str = "MAVCRAFT_PLUGIN_DATA";
+
+/// `status.set`: at most this many lines, each at most [`STATUS_LINE`]
+/// characters.
+pub const STATUS_LINES: usize = 12;
+pub const STATUS_LINE: usize = 200;
+/// `status.set`: at most this many copy buttons, each text at most
+/// [`STATUS_COPY_BYTES`].
+pub const STATUS_COPIES: usize = 4;
+pub const STATUS_COPY_BYTES: usize = 4096;
 
 /// Longest line the program may send (a request).
 pub const MAX_REQUEST_BYTES: usize = 256 << 10;
@@ -103,14 +130,39 @@ pub mod method {
     /// `{}` -> the vehicles with this plugin's level on each. `flight.command`.
     pub const FLIGHT_VEHICLES: &str = "flight.vehicles";
     /// `{ plan }` -> `{ ok, job? , refused? }`: a typed plan through the
-    /// command gate and supervisor (the Agent MCP's plan JSON). `flight.command`.
+    /// command gate and supervisor (the same plan JSON as a UI plugin's). `flight.command`.
     pub const FLIGHT_RUN: &str = "flight.run";
     /// `{ id }` -> one of its own jobs or null. `flight.command`.
     pub const FLIGHT_JOB: &str = "flight.job";
-    /// `{ id }` -> bool: stops one of its own jobs; its vehicles hold. `flight.command`.
+    /// `{ id, reason? }` -> bool: stops one of its own jobs; its vehicles
+    /// hold. `reason` (revision 2) goes to the job's events and the audit
+    /// log. `flight.command`.
     pub const FLIGHT_ABORT: &str = "flight.abort";
+    /// Revision 2. `{ plan }` -> `{ ok, refusals, needs_approval }`: what
+    /// `flight.run` would say now, without running it. `flight.command`.
+    pub const FLIGHT_VALIDATE: &str = "flight.validate";
+    /// Revision 2. `{ vehicle }` (sysid or the pilot's name for it) -> one
+    /// vehicle's state now (mode, armed, position, speeds, battery, GPS,
+    /// home, link). Read only. `flight.command`.
+    pub const FLIGHT_STATE: &str = "flight.state";
+    /// Revision 2. `{ vehicle, names: [..] }` (at most 20) -> `{ NAME:
+    /// number | null }` from that vehicle. Read only. `flight.command`.
+    pub const FLIGHT_PARAMS: &str = "flight.params";
+    /// Revision 2. `{}` -> its own recent jobs, newest first. `flight.command`.
+    pub const FLIGHT_JOBS: &str = "flight.jobs";
+    /// Revision 2. `{}` -> `[{ id, firmware, class, vtol, versions, intents }]`:
+    /// the intents proven in simulation per firmware, frame and version
+    /// (the gate offers an intent only where one covers it). `flight.command`.
+    pub const FLIGHT_RECIPES: &str = "flight.recipes";
+    /// Revision 2. `{}` -> `{ id: value }`: its `[[settings]]` as the pilot
+    /// set them (defaults otherwise). No permission.
+    pub const SETTINGS_GET: &str = "settings.get";
+    /// Revision 2. [`super::StatusInfo`] -> null: a small read-only block on
+    /// its page (lines of text and copy buttons), until it is set again or
+    /// the program stops. `{}` clears it. No permission.
+    pub const STATUS_SET: &str = "status.set";
 
-    pub const ALL: [&str; 15] = [
+    pub const ALL: [&str; 22] = [
         HELLO,
         VEHICLES,
         TELEMETRY_SUBSCRIBE,
@@ -126,6 +178,13 @@ pub mod method {
         FLIGHT_RUN,
         FLIGHT_JOB,
         FLIGHT_ABORT,
+        FLIGHT_VALIDATE,
+        FLIGHT_STATE,
+        FLIGHT_PARAMS,
+        FLIGHT_JOBS,
+        FLIGHT_RECIPES,
+        SETTINGS_GET,
+        STATUS_SET,
     ];
 }
 
@@ -137,6 +196,8 @@ pub mod event {
     pub const JOB: &str = "job";
     /// `{ reason }`: exit now; the process group is ended a second later.
     pub const SHUTDOWN: &str = "shutdown";
+    /// Revision 2. `{ id: value }`: every setting, after the pilot changed one.
+    pub const SETTINGS: &str = "settings";
 }
 
 /// JSON-RPC error codes.
@@ -162,13 +223,16 @@ pub mod code {
 pub fn permission_for(m: &str) -> Option<Option<Permission>> {
     use method::*;
     Some(match m {
-        HELLO | TELEMETRY_UNSUBSCRIBE => None,
+        HELLO | TELEMETRY_UNSUBSCRIBE | SETTINGS_GET | STATUS_SET => None,
         VEHICLES | TELEMETRY_SUBSCRIBE => Some(Permission::TelemetryRead),
         NOTIFY => Some(Permission::Notify),
         STORAGE_GET | STORAGE_SET => Some(Permission::Storage),
         PARAMS_GET | PARAMS_PROPOSE => Some(Permission::ParamsPropose),
         MISSION_GET | MISSION_PROPOSE => Some(Permission::MissionPropose),
-        FLIGHT_VEHICLES | FLIGHT_RUN | FLIGHT_JOB | FLIGHT_ABORT => Some(Permission::FlightCommand),
+        FLIGHT_VEHICLES | FLIGHT_RUN | FLIGHT_JOB | FLIGHT_ABORT | FLIGHT_VALIDATE
+        | FLIGHT_STATE | FLIGHT_PARAMS | FLIGHT_JOBS | FLIGHT_RECIPES => {
+            Some(Permission::FlightCommand)
+        }
         _ => return None,
     })
 }
@@ -333,6 +397,73 @@ pub struct Hello {
     /// The permissions it asks for that the pilot agreed to.
     pub permissions: Vec<String>,
     pub limits: Limits,
+    /// Which additions this host has ([`REVISION`]); 1 when absent.
+    #[serde(default = "first_revision")]
+    pub revision: u32,
+    /// The plugin's own data folder (revision 2), as in [`DATA_ENV`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_dir: Option<String>,
+}
+
+fn first_revision() -> u32 {
+    1
+}
+
+/// `status.set`'s params: what the plugin's page shows under its program.
+/// Lines are shown as they are (plain text); a copy button shows only its
+/// label and puts `text` on the clipboard (a client configuration, which
+/// may hold a token: it is never shown or logged).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatusInfo {
+    #[serde(default)]
+    pub lines: Vec<String>,
+    #[serde(default)]
+    pub copy: Vec<CopyItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CopyItem {
+    /// The button's label, at most 40 characters.
+    pub label: String,
+    pub text: String,
+}
+
+impl StatusInfo {
+    /// Checked against the limits; control characters in lines and labels
+    /// are refused.
+    pub fn check(&self) -> std::result::Result<(), String> {
+        if self.lines.len() > STATUS_LINES {
+            return Err(format!("at most {STATUS_LINES} lines"));
+        }
+        if self
+            .lines
+            .iter()
+            .any(|l| l.chars().count() > STATUS_LINE || l.chars().any(char::is_control))
+        {
+            return Err(format!(
+                "each line one line of at most {STATUS_LINE} characters"
+            ));
+        }
+        if self.copy.len() > STATUS_COPIES {
+            return Err(format!("at most {STATUS_COPIES} copy buttons"));
+        }
+        for c in &self.copy {
+            let n = c.label.chars().count();
+            if n == 0 || n > 40 || c.label.chars().any(char::is_control) {
+                return Err("a copy label is 1 to 40 characters on one line".into());
+            }
+            if c.text.len() > STATUS_COPY_BYTES {
+                return Err(format!("a copy text is at most {STATUS_COPY_BYTES} bytes"));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.lines.is_empty() && self.copy.is_empty()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -497,8 +628,18 @@ impl Client {
         )
     }
 
-    /// Call a method and wait for its answer.
+    /// Call a method and wait for its answer (at most 30 s).
     pub fn call(&self, method: &str, params: Value) -> Result<Value, ClientError> {
+        self.call_within(method, params, self.timeout)
+    }
+
+    /// [`Client::call`], waiting at most `timeout` for the answer.
+    pub fn call_within(
+        &self,
+        method: &str,
+        params: Value,
+        timeout: Duration,
+    ) -> Result<Value, ClientError> {
         let id = self.next.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = mpsc::channel();
         self.pending.lock().unwrap().insert(id, tx);
@@ -513,7 +654,7 @@ impl Client {
             self.pending.lock().unwrap().remove(&id);
             return Err(ClientError::Io(e));
         }
-        let r = rx.recv_timeout(self.timeout);
+        let r = rx.recv_timeout(timeout);
         self.pending.lock().unwrap().remove(&id);
         match r {
             Ok(Response { error: Some(e), .. }) => Err(ClientError::Rpc(e)),
@@ -532,6 +673,21 @@ impl Client {
     pub fn notify(&self, level: &str, text: &str) -> Result<(), ClientError> {
         self.call(method::NOTIFY, json!({ "level": level, "text": text }))
             .map(|_| ())
+    }
+
+    /// Its `[[settings]]` values (revision 2).
+    pub fn settings(&self) -> Result<serde_json::Map<String, Value>, ClientError> {
+        match self.call(method::SETTINGS_GET, json!({}))? {
+            Value::Object(m) => Ok(m),
+            _ => Ok(Default::default()),
+        }
+    }
+
+    /// The block on its page (revision 2).
+    pub fn set_status(&self, info: &StatusInfo) -> Result<(), ClientError> {
+        let v = serde_json::to_value(info)
+            .map_err(|e| ClientError::Rpc(RpcError::new(code::INTERNAL, e.to_string())))?;
+        self.call(method::STATUS_SET, v).map(|_| ())
     }
 }
 
@@ -578,6 +734,44 @@ mod tests {
             Some(Some(Permission::FlightCommand))
         );
         assert_eq!(permission_for(method::HELLO), Some(None));
+    }
+
+    #[test]
+    fn status_blocks_are_small_and_plain() {
+        let ok: StatusInfo = serde_json::from_value(json!({
+            "lines": ["Listening on 127.0.0.1:8749"],
+            "copy": [{ "label": "HTTP client", "text": "{\"url\":\"x\"}" }]
+        }))
+        .unwrap();
+        assert!(ok.check().is_ok());
+        assert!(StatusInfo::default().is_empty());
+        let many = StatusInfo {
+            lines: vec!["a".into(); STATUS_LINES + 1],
+            copy: vec![],
+        };
+        assert!(many.check().is_err());
+        let two = StatusInfo {
+            lines: vec!["a\nb".into()],
+            copy: vec![],
+        };
+        assert!(two.check().is_err());
+        let big = StatusInfo {
+            lines: vec![],
+            copy: vec![CopyItem {
+                label: "x".into(),
+                text: "y".repeat(STATUS_COPY_BYTES + 1),
+            }],
+        };
+        assert!(big.check().is_err());
+        assert!(serde_json::from_value::<StatusInfo>(json!({ "html": "<b>" })).is_err());
+        // A host of revision 1 says nothing of it.
+        let h: Hello = serde_json::from_value(json!({
+            "api": 1, "app_version": "0.1.0",
+            "plugin": { "id": "a.b", "name": "A", "version": "1.0.0" },
+            "permissions": [], "limits": Limits::default()
+        }))
+        .unwrap();
+        assert_eq!((h.revision, h.data_dir), (1, None));
     }
 
     #[test]

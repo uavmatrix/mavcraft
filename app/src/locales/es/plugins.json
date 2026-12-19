@@ -366,6 +366,11 @@
     "log": "Registro del programa",
     "rules": "Sus órdenes de vuelo solo pasan por la puerta de órdenes, a los drones que permitas. El inicio seguro, Todos los plugins desactivados y desactivar el plugin lo detienen junto con todo lo que haya iniciado.",
     "safeStart": "Inicio seguro: su programa no se inicia.",
-    "desktopOnly": "Los plugins con acceso total solo funcionan en ordenadores de escritorio."
-  }
+    "desktopOnly": "Los plugins con acceso total solo funcionan en ordenadores de escritorio.",
+    "info": "Informado por el programa"
+  },
+  "settings": {
+    "title": "Ajustes"
+  },
+  "mcpMoved": "El Agent MCP ahora es un plugin: instálalo desde Plugins › De UAVmatrix. Tus límites se conservan; permite cada dron en su página, en Acceso de vuelo."
 }

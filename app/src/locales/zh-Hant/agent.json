@@ -1,22 +1,4 @@
 {
-  "section": "AI 代理控制 (MCP)",
-  "note": "允許本機上的 AI 代理（例如 Claude Code 或 Claude Desktop）查看你的飛行器，並透過 {{appName}} 的檢查進行飛行。代理只能要求預先定義的操作（起飛、前往、懸停、返航、降落）。傳送前，{{appName}} 會依據飛行器的韌體、機架與版本、你的限制及飛行器狀態檢查每項操作，監控每個任務，出現問題時予以停止。本測試版中只能控制模擬器。這與 AI 助理相互獨立，AI 助理從不控制飛行器。",
-  "enable": "代理控制",
-  "enableHelp": "預設關閉。開啟後：僅在本機（127.0.0.1）執行一個本機 MCP 伺服器，並使用一組秘密權杖。",
-  "statusRunning": "正在監聽 {{address}}",
-  "statusStopped": "未執行",
-  "statusError": "無法啟動：{{error}}",
-  "defaultLevel": "代理可以",
-  "defaultLevelHelp": "僅讀取：查看飛行器。詢問我：每個任務都需要你按下「批准」。自主：任務立即開始。停止、返航和降落從不需要等待。",
-  "level": {
-    "off": "隱藏",
-    "read": "僅讀取",
-    "supervised": "詢問我",
-    "autonomous": "自主"
-  },
-  "perVehicle": "依飛行器設定",
-  "levelFor": "代理可對 {{name}} 執行的操作",
-  "useDefault": "預設（{{level}}）",
   "maxAlt": "離家最大高度",
   "maxRadius": "離家最遠距離",
   "maxSpeed": "最高速度",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "低於此電量時不會開始新的移動，低於此電量的任務將返航。",
   "maxTilt": "最大傾斜角（多旋翼）",
   "maxJob": "最長任務時間",
-  "port": "連接埠",
-  "portHelp": "僅限 127.0.0.1。如果其他程式正在使用，請更改。",
-  "connect": "連接代理",
-  "connectHelp": "Claude Code：將指令貼到終端機。Claude Desktop 及其他 MCP 用戶端：將設定加入其 MCP 設定中。stdio 指令會自行找到權杖；HTTP 設定包含權杖，請妥善保管。",
-  "copyClaudeCode": "複製 Claude Code 指令",
-  "copyDesktop": "複製 stdio 設定",
-  "copyHttp": "複製 HTTP 設定",
-  "newToken": "新權杖",
-  "newTokenHelp": "產生新的秘密權杖。使用 HTTP 設定的代理必須取得新的權杖。",
-  "newTokenDone": "已產生新權杖",
   "copied": "已複製",
-  "copyFailed": "複製失敗"
+  "copyFailed": "複製失敗",
+  "limitsTitle": "飛行外掛的限制",
+  "limitsNote": "每個能飛行的外掛（包括 Agent MCP）都必須在這些限制之內：由 {{appName}} 的指令閘門與監督器強制執行。請在外掛頁面的「飛行權限」中逐架允許無人機。"
 }

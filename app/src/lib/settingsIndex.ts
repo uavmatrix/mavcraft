@@ -6,7 +6,6 @@ import { setFold } from "./folds";
 import { mainOnly } from "./popout";
 import i18n from "../i18n";
 import { useApp, type DrawerId } from "./store";
-import { MCP_ID } from "./plugins";
 
 export interface SettingEntry {
   drawer: DrawerId;
@@ -166,13 +165,10 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "ai.section": "ai assistant chat claude openai gpt ollama llm ask help",
     "updates.channel": "beta stable update",
   }),
-  // The Agent MCP plugin's settings, on its page.
-  ...e("app", ["agent.section", "agent.enable", "agent.defaultLevel", "agent.connect"], {
-    "agent.section": "mcp agent control claude code desktop ai autonomous fly simulator plugin",
-    "agent.enable": "mcp agent control server on off",
-    "agent.defaultLevel": "mcp agent permission approve autonomous read only",
-    "agent.connect": "mcp claude code desktop config token connect",
-  }).map((x) => ({ ...x, plugin: MCP_ID })),
+  // The pilot's limits for every flying plugin (the Agent MCP included), in App › Plugins.
+  ...e("app", ["agent.limitsTitle"], {
+    "agent.limitsTitle": "flying plugins limits altitude radius speed battery tilt agent mcp claude ai autonomous",
+  }),
   ...e("assistant", ["ai.enable", "ai.provider", "ai.apiKey"], {
     "ai.enable": "ai assistant on off enable chat claude openai gpt ollama llm",
     "ai.provider": "ai provider anthropic openai ollama own server model",

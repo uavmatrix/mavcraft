@@ -233,6 +233,9 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
     case "net.fetch":
       need(id, "net");
       return invoke("plugin_fetch", { id, url: String(a.url ?? "") });
+    case "settings.get":
+      // Its own [[settings]] as the pilot set them; no permission (they're the plugin's own).
+      return (await invoke<{ values: Record<string, unknown> }>("plugin_settings_get", { id })).values;
     case "storage.get":
       need(id, "storage");
       return invoke("plugin_storage", { id, value: null });
@@ -371,6 +374,14 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
       if (s.settings.theme !== p.settings.theme || s.settings.pluginTheme !== p.settings.pluginTheme) sendLook();
     });
     i18n.on("languageChanged", (lang) => frames.forEach((x) => post(x, { ev: "lang", data: lang })));
+    // The pilot changed one of a plugin's settings: its frames hear of it (no other plugin's).
+    void import("@tauri-apps/api/event")
+      .then(({ listen }) =>
+        listen<{ id: string; values: Record<string, unknown> }>("plugin-settings", (e) => {
+          for (const f of frames) if (f.ctx.pluginId === e.payload.id && manifestOf(f.ctx.pluginId)) post(f, { ev: "settings", data: e.payload.values });
+        }),
+      )
+      .catch(() => {});
     // Job changes reach a plugin's frames in any window (pop-outs too).
     startPluginFlight();
     usePluginFlight.subscribe((s, p) => {

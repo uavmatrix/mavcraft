@@ -8,6 +8,8 @@ import type { Listing, Manifest } from "../lib/plugins";
 import { useNative } from "../lib/pluginNative";
 import { PluginInstallDialog, useInstallAsk } from "./PluginInstall";
 import { PluginNative } from "./PluginNative";
+import { PluginSettings } from "./PluginAdds";
+import { usePluginSettings } from "../lib/pluginSettings";
 
 const helper: Manifest = {
   id: "dev.example.hello-native",
@@ -56,5 +58,41 @@ describe("full-access plugins", () => {
     expect(html).toContain("Restarts after a crash: 2");
     expect(html).toContain("hello from it");
     expect(html).toContain('data-testid="native-stop"');
+  });
+
+  it("show what the program reports, with copy buttons that never show their text", () => {
+    Object.assign(useNative.getInitialState(), {
+      status: {
+        [helper.id]: {
+          id: helper.id, state: "running", held: null, error: null, attempts: 0, restarts: 0, retryMs: null, stopped: false, pid: 42, dropped: 0, logs: [],
+          info: { lines: ["Listening on 127.0.0.1:8749"], copy: [{ label: "HTTP client", text: "secret-token-123" }] },
+        },
+      },
+    });
+    const html = renderToStaticMarkup(<PluginNative m={helper} installed />);
+    expect(html).toContain('data-testid="native-info"');
+    expect(html).toContain("Listening on 127.0.0.1:8749");
+    expect(html).toContain("HTTP client");
+    expect(html).not.toContain("secret-token-123");
+  });
+
+  it("draw the plugin's settings once it is installed", () => {
+    const m: Manifest = {
+      ...helper,
+      settings: [
+        { id: "port", kind: "number", name: "Port", default: 8749, min: 1024, max: 65535, integer: true },
+        { id: "open", kind: "toggle", name: "Open", help: "Let others in" },
+        { id: "mode", kind: "choice", name: "Mode", choices: [{ id: "a", name: "A" }, { id: "b", name: "Bee" }] },
+      ],
+      i18n: { en: { settings: { "mode.b": "Bee (en)" } } },
+    };
+    Object.assign(usePluginSettings.getInitialState(), { byId: { [m.id]: { defs: m.settings!, values: { port: 9000, open: true, mode: "b" } } } });
+    expect(renderToStaticMarkup(<PluginSettings m={m} installed={false} />)).toBe("");
+    const html = renderToStaticMarkup(<PluginSettings m={m} installed />);
+    expect(html).toContain(`data-plugin-settings="${m.id}"`);
+    expect(html).toContain("Port");
+    expect(html).toContain('value="9000"');
+    expect(html).toContain("Let others in");
+    expect(html).toContain("Bee (en)");
   });
 });

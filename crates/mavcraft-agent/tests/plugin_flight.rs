@@ -218,6 +218,11 @@ fn every_call_is_refused_while_the_plugin_is_off_or_not_agreed() {
         assert_eq!(codes(&p.run(ID, a, plan(HOLD)).unwrap_err()), vec![code]);
         assert_eq!(p.job(ID, a, 1).unwrap_err().code, code);
         assert_eq!(p.abort(ID, a, 1).unwrap_err().code, code);
+        let one = mavcraft_agent::VehicleRef::Id(1);
+        assert_eq!(p.validate(ID, a, &plan(HOLD)).unwrap_err().code, code);
+        assert_eq!(p.vehicle_state(ID, a, &one).unwrap_err().code, code);
+        assert_eq!(p.params(ID, a, &one, &[]).unwrap_err().code, code);
+        assert_eq!(p.jobs_of(ID, a).unwrap_err().code, code);
     }
     assert!(fleet.sent(1).is_empty());
 }
@@ -320,7 +325,7 @@ fn revoking_one_vehicle_and_turning_the_plugin_off_abort_too() {
 }
 
 #[test]
-fn a_vehicle_in_the_agent_mcps_job_is_busy_for_plugins() {
+fn a_vehicle_in_another_agents_job_is_busy_for_plugins() {
     let (_, p, board) = setup(vec![copter(1)], None);
     let fleet = Fleet::new(vec![copter(1)]);
     let mcp = Agent::with_leases(fleet, cfg(), None, board);
@@ -329,7 +334,7 @@ fn a_vehicle_in_the_agent_mcps_job_is_busy_for_plugins() {
         default_level: Level::Autonomous,
         ..Policy::default()
     });
-    let m = mcp.run(plan(HOLD), "mcp").unwrap();
+    let m = mcp.run(plan(HOLD), "other").unwrap();
     p.set_grant(ID, "1@sim", Level::Autonomous, false).unwrap();
     let e = p.run(ID, ON, plan(HOLD)).unwrap_err();
     assert_eq!(codes(&e), vec![RefusalCode::Busy]);
@@ -366,4 +371,49 @@ fn always_grants_are_saved_and_session_grants_are_not() {
     let (_, p, _) = setup(vec![copter(1)], Some(path));
     assert!(p.grants(ID).is_empty());
     let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn read_calls_see_what_the_grants_allow_and_change_nothing() {
+    let (fleet, p, _) = setup(vec![copter(1)], None);
+    let one = mavcraft_agent::VehicleRef::Id(1);
+    // Without a grant: the plan would be refused as read only, the state
+    // and parameters can be read, and nothing is sent.
+    let v = p.validate(ID, ON, &plan(HOLD)).unwrap();
+    assert!(!v.ok);
+    assert_eq!(codes(&v), vec![RefusalCode::ReadOnly]);
+    let st = p.vehicle_state(ID, ON, &one).unwrap();
+    assert_eq!(st["sysid"], 1);
+    let prm = p.params(ID, ON, &one, &["RTL_ALT".into()]).unwrap();
+    assert!(prm["params"]["RTL_ALT"].is_null());
+    assert!(p.params(ID, ON, &one, &["bad name".into()]).is_err());
+    assert!(p
+        .vehicle_state(ID, ON, &mavcraft_agent::VehicleRef::Id(9))
+        .is_err());
+    assert!(fleet.sent(1).is_empty());
+    // With a grant the same plan validates, then runs; the plugin lists its
+    // own job and stops it with its reason.
+    p.set_grant(ID, "1@sim", Level::Autonomous, false).unwrap();
+    assert!(p.validate(ID, ON, &plan(HOLD)).unwrap().ok);
+    let j = p.run(ID, ON, plan(HOLD)).unwrap();
+    let mine = p.jobs_of(ID, ON).unwrap();
+    assert_eq!(mine.len(), 1);
+    assert_eq!(mine[0].id, j.id);
+    assert!(p.jobs_of("com.example.other", ON).unwrap().is_empty());
+    assert!(p
+        .abort_why(ID, ON, j.id, Some("the  agent\nis done"))
+        .unwrap());
+    let done = until_status(&p, j.id, |s| s.finished());
+    assert!(
+        done.events
+            .iter()
+            .map(|e| e.text.as_str())
+            .chain(done.result.as_deref())
+            .any(|t| t.contains("stopped by the plugin: the agent is done")),
+        "{:#?}",
+        done
+    );
+    let r = mavcraft_agent::recipes::as_json();
+    assert!(r.as_array().is_some_and(|a| !a.is_empty()));
+    assert!(r[0]["intents"].is_array());
 }

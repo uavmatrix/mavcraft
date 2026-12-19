@@ -3,13 +3,12 @@
 // gadgets (added to or shown on the Fly view), and the views, drawers, chips
 // and menus its plugin.toml lists under [[adds]]. Links only go to the app's
 // own places; the core checks every `open` when it reads the manifest.
-import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, FileCode2, Gauge, LayoutPanelTop, ListChecks, ListTree, Map as MapIcon, MonitorCog, MousePointerClick, Palette, Plug, Replace, Server, Settings2, SquareMenu, type LucideIcon } from "lucide-react";
 import { goView } from "../lib/calCancel";
 import { SURFACE } from "../lib/gadgetBoard";
-import { anyArmed, commandPlaces, gadgetName, MCP_ID, pluginAdds, pluginName, unverifiedMayRun, usePlugins, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
+import { anyArmed, choiceName, commandPlaces, gadgetName, pluginAdds, settingHelp, settingName, pluginName, unverifiedMayRun, usePlugins, type AddDef, type AddKind, type Manifest, type SettingDef, type SettingValue } from "../lib/plugins";
 import { addChecklist, applyHudLayout, applyPluginTheme, checklistAdded, installScript, scriptRefusal, layerKey, scriptFileName, showLayer, themeKey, usePluginLayers } from "../lib/pluginContent";
 import { usePreflight } from "../lib/preflight";
 import { useTools } from "../lib/tools";
@@ -21,13 +20,9 @@ import { shownVehicle } from "../lib/shownVehicle";
 import { groupOf, updateGroup } from "../lib/gadgetGroups";
 import { addPluginGadget } from "./Gadgets";
 import { canReplace, replacedBy, setReplacement, usePluginViews } from "../lib/pluginViews";
-
-import { AgentSettings } from "./settings/AgentSection";
-
-/** Settings of built-in (native) plugins, drawn on the plugin's own page. */
-export const PLUGIN_SETTINGS: Record<string, ComponentType> = {
-  [MCP_ID]: AgentSettings,
-};
+import { loadSettings, numberValue, setSetting, usePluginSettings } from "../lib/pluginSettings";
+import { OnOff } from "./HeadingLegend";
+import { NumField } from "./settings/NumField";
 
 const ICON: Record<AddKind, LucideIcon> = {
   settings: Settings2,
@@ -320,15 +315,84 @@ export function PluginAdds({ m, runs }: { m: Manifest; runs: boolean }) {
   );
 }
 
-/** A built-in plugin's settings on its page; while it is off or not installed, a note instead. */
-export function PluginSettings({ m, runs }: { m: Manifest; runs: boolean }) {
+/**
+ * The plugin's `[[settings]]` on its page, once it is installed: a switch, a
+ * number, a line of text or a choice each. The core checks every value
+ * against the manifest and passes it on to the plugin.
+ */
+export function PluginSettings({ m, installed }: { m: Manifest; installed: boolean }) {
   const { t } = useTranslation();
-  const Settings = PLUGIN_SETTINGS[m.id];
-  if (!Settings) return null;
+  const view = usePluginSettings((s) => s.byId[m.id]);
+  const defs = m.settings ?? [];
+  useEffect(() => {
+    if (installed && defs.length) void loadSettings(m.id).catch(() => {});
+  }, [installed, m.id, m.version, defs.length]);
+  if (!defs.length || !installed) return null;
+  const save = (d: SettingDef, v: SettingValue) => void setSetting(m.id, d.id, v).catch((e) => useApp.getState().toast("error", t("plugins.failed", { error: errorText(e) })));
   return (
-    <div className="-mx-3 border-t border-line" data-plugin-settings={m.id}>
-      {runs ? <Settings /> : <p className="px-3 py-2 text-[11.5px] text-muted">{t("plugins.addsList.settingsOff")}</p>}
+    <div className="flex flex-col gap-1" data-plugin-settings={m.id}>
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.settings.title")}</div>
+      {defs.map((d) => {
+        const v = view?.values[d.id] ?? d.default ?? null;
+        const help = settingHelp(m, d);
+        return (
+          <div key={d.id} className="flex flex-col gap-0.5 py-0.5" data-setting={d.id}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] min-w-0 truncate">{settingName(m, d)}</span>
+              <SettingField m={m} d={d} v={v} save={(x) => save(d, x)} />
+            </div>
+            {help && <div className="text-[10.5px] text-dim leading-snug">{help}</div>}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
+function SettingField({ m, d, v, save }: { m: Manifest; d: SettingDef; v: SettingValue | null; save: (v: SettingValue) => void }) {
+  const [text, setText] = useState(typeof v === "string" ? v : "");
+  useEffect(() => setText(typeof v === "string" ? v : ""), [v]);
+  switch (d.kind) {
+    case "toggle":
+      return <OnOff on={v === true} set={save} />;
+    case "number": {
+      const digits = d.integer ? 0 : 2;
+      return (
+        <NumField
+          value={typeof v === "number" ? v : (d.min ?? 0)}
+          min={d.min ?? -1e12}
+          max={d.max ?? undefined}
+          digits={digits}
+          unit={d.unit ?? undefined}
+          width="w-20"
+          onCommit={(x) => {
+            const n = numberValue(d, x);
+            if (n != null) save(n);
+          }}
+        />
+      );
+    }
+    case "choice":
+      return (
+        <select className="input h-6 text-xs" aria-label={d.name} value={typeof v === "string" ? v : ""} onChange={(e) => save(e.target.value)}>
+          {(d.choices ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {choiceName(m, d, c)}
+            </option>
+          ))}
+        </select>
+      );
+    default:
+      return (
+        <input
+          className="input h-6 text-xs w-44"
+          aria-label={d.name}
+          value={text}
+          maxLength={d.max_len ?? 200}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => text !== v && save(text)}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        />
+      );
+  }
+}

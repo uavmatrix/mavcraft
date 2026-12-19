@@ -35,12 +35,14 @@ export interface NativeStatus {
   pid: number | null;
   dropped: number;
   logs: string[];
+  /** What the running program set with `status.set`: lines to show, and copy buttons (their text is never shown). */
+  info?: { lines: string[]; copy: { label: string; text: string }[] } | null;
 }
 
 export const useNative = create<{ status: Record<string, NativeStatus> }>(() => ({ status: {} }));
 
 export function emptyNative(id: string): NativeStatus {
-  return { id, state: "stopped", held: null, error: null, attempts: 0, restarts: 0, retryMs: null, stopped: false, pid: null, dropped: 0, logs: [] };
+  return { id, state: "stopped", held: null, error: null, attempts: 0, restarts: 0, retryMs: null, stopped: false, pid: null, dropped: 0, logs: [], info: null };
 }
 
 function put(st: NativeStatus) {

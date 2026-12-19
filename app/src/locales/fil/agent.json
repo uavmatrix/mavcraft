@@ -1,22 +1,4 @@
 {
-  "section": "Pagkontrol ng agent (MCP)",
-  "note": "Nagpapahintulot sa mga AI agent sa computer na ito, gaya ng Claude Code o Claude Desktop, na makita ang iyong mga sasakyan at paliparin ang mga ito sa mga check ng {{appName}}. Mga naka-type na aksyon lang ang maaari nilang hilingin (mag-takeoff, pumunta sa, mag-hold, bumalik, mag-land). Sinusuri ng {{appName}} ang bawat isa laban sa firmware, frame at bersyon ng sasakyan, sa iyong mga limitasyon at sa kalagayan nito bago magpadala ng kahit ano, binabantayan ang bawat job at itinitigil ito kapag may mali. Sa alpha na ito, mga simulator lang ang maaaring kontrolin. Hiwalay ito sa AI assistant, na hindi kailanman nagko-kontrol ng sasakyan.",
-  "enable": "Kontrol ng agent",
-  "enableHelp": "Naka-off bilang default. Kapag naka-on: lokal na MCP server sa computer na ito lang (127.0.0.1), may secret token.",
-  "statusRunning": "Nakikinig sa {{address}}",
-  "statusStopped": "Hindi tumatakbo",
-  "statusError": "Hindi nagsimula: {{error}}",
-  "defaultLevel": "Maaaring",
-  "defaultLevelHelp": "Read only: makita ang mga sasakyan. Ask me: bawat job ay naghihintay ng iyong Approve. Autonomous: agad magsisimula ang mga job. Ang pag-stop, pagbalik at pag-land ay hindi kailanman naghihintay.",
-  "level": {
-    "off": "Hidden",
-    "read": "Read only",
-    "supervised": "Ask me",
-    "autonomous": "Autonomous"
-  },
-  "perVehicle": "Bawat sasakyan",
-  "levelFor": "Ano ang maaaring gawin ng mga agent sa {{name}}",
-  "useDefault": "Default ({{level}})",
   "maxAlt": "Pinakamataas na taas mula sa home",
   "maxRadius": "Pinakamalayo sa home",
   "maxSpeed": "Pinakamabilis na bilis",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "Walang bagong galaw sa ibaba nito, at babalik sa home ang job na nasa ibaba nito.",
   "maxTilt": "Pinakamalaking tagilid (copter)",
   "maxJob": "Pinakamahabang job",
-  "port": "Port",
-  "portHelp": "Sa 127.0.0.1 lang. Palitan kung ginagamit ito ng ibang programa.",
-  "connect": "Kumonekta ng agent",
-  "connectHelp": "Claude Code: i-paste ang command sa terminal. Claude Desktop at iba pang MCP client: idagdag ang configuration sa kanilang MCP settings. Hahanapin ng stdio command ang token nang mag-isa; hawak ng HTTP configuration ang token, kaya panatilihin itong pribado.",
-  "copyClaudeCode": "Kopyahin ang Claude Code command",
-  "copyDesktop": "Kopyahin ang stdio configuration",
-  "copyHttp": "Kopyahin ang HTTP configuration",
-  "newToken": "Bagong token",
-  "newTokenHelp": "Gumawa ng bagong secret token. Dapat makuha ng mga agent na gumagamit ng HTTP configuration ang bago.",
-  "newTokenDone": "Nagawa ang bagong token",
   "copied": "Nakopya",
-  "copyFailed": "Hindi nakopya"
+  "copyFailed": "Hindi nakopya",
+  "limitsTitle": "Mga limitasyon para sa mga plugin na lumilipad",
+  "limitsNote": "Bawat plugin na lumilipad, kasama ang Agent MCP, ay nananatili sa loob ng mga limitasyong ito: ipinapatupad ito ng command gate at supervisor ng {{appName}}. Payagan ang bawat drone sa pahina ng plugin sa ilalim ng Access sa paglipad."
 }

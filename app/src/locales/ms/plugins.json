@@ -360,6 +360,11 @@
     "log": "Log program",
     "rules": "Arahan penerbangannya hanya melalui get arahan, kepada drone yang anda benarkan. Permulaan selamat, Semua plugin dimatikan dan mematikan plugin menghentikannya bersama semua yang dimulakannya.",
     "safeStart": "Permulaan selamat: programnya tidak bermula.",
-    "desktopOnly": "Plugin akses penuh hanya berjalan pada komputer meja."
-  }
+    "desktopOnly": "Plugin akses penuh hanya berjalan pada komputer meja.",
+    "info": "Dilaporkan oleh program"
+  },
+  "settings": {
+    "title": "Tetapan"
+  },
+  "mcpMoved": "Agent MCP kini ialah plugin: pasangnya dari Plugin › Oleh UAVmatrix. Had anda dikekalkan; benarkan setiap dron pada halamannya di bawah Akses terbang."
 }

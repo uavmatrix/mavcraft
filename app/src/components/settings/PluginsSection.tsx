@@ -1,6 +1,6 @@
 // App drawer › Plugins: every installed plugin with its switch, version and
-// a menu (permissions, roll back, remove), "All plugins off", and the way to
-// the Plugins page. Reachable in three clicks from anywhere.
+// a menu (permissions, roll back, remove), "All plugins off", the way to
+// the Plugins page, and the limits for every flying plugin. Reachable in three clicks from anywhere.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MoreHorizontal, Plug, RotateCcw, Trash2 } from "lucide-react";
@@ -11,6 +11,7 @@ import { FliesBadge, FullAccessBadge } from "../PluginInstall";
 import { Item, MenuBox, Sep } from "../GadgetMenu";
 
 import { openPluginPage } from "../../lib/pluginNav";
+import { FlyingLimitsSection } from "./AgentSection";
 
 
 function PluginRow({ p }: { p: InstalledPlugin }) {
@@ -97,6 +98,7 @@ export function PluginsSection() {
           {t("plugins.openPage")}
         </button>
       </div>
+      <FlyingLimitsSection />
     </div>
   );
 }

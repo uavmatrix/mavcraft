@@ -15,7 +15,11 @@
 //! - After a crash it starts again after 2, 10 and 30 s, then stays stopped
 //!   until the pilot presses Start. Stop holds it until Start (or the next
 //!   start of the app).
-//! - Its stderr lines go to its page (`plugin-native` events).
+//! - Its stderr lines go to its page (`plugin-native` events), and so does
+//!   the small block it sets with `status.set` (lines and copy buttons).
+//! - It gets its own data folder (`MAVCRAFT_PLUGIN_DATA`, `hello.data_dir`)
+//!   and its `[[settings]]` (`settings.get`, a `settings` notification when
+//!   the pilot changes one).
 //! - Host API calls are checked against the permissions the pilot agreed
 //!   to on every call. Flight commands go only through the command gate
 //!   (`plugin_flight`); parameter and mission proposals become the same
@@ -35,7 +39,8 @@ use mavcraft_agent::pilots::PluginJob;
 use mavcraft_plugins::native::{retry_delay, Handler, Launch, Log, Session};
 use mavcraft_plugins::native_api::{
     self, code, event, method, permission_for, Hello, Limits, Notify, PluginInfo, RpcError,
-    Subscribe, TelemetryFrame, VehicleValues, NOTIFY_PER_MIN, TELEMETRY_FIELDS, TELEMETRY_MS,
+    StatusInfo, Subscribe, TelemetryFrame, VehicleValues, NOTIFY_PER_MIN, TELEMETRY_FIELDS,
+    TELEMETRY_MS,
 };
 use mavcraft_plugins::Permission;
 use serde::Serialize;
@@ -89,6 +94,8 @@ pub struct Status {
     /// Lines to it dropped because it didn't read them.
     pub dropped: usize,
     pub logs: Vec<String>,
+    /// What the running program set with `status.set`.
+    pub info: Option<StatusInfo>,
 }
 
 #[derive(Default)]
@@ -146,12 +153,16 @@ impl Slot {
                 .map(|s| s.dropped.load(Ordering::Relaxed))
                 .unwrap_or(0),
             logs: self.log.lines(),
+            info: self
+                .host
+                .as_ref()
+                .and_then(|h| h.info.lock().unwrap().clone()),
         }
     }
 
     fn signature(&self) -> String {
         format!(
-            "{:?}|{:?}|{:?}|{}|{}|{}|{:?}|{}",
+            "{:?}|{:?}|{:?}|{}|{}|{}|{:?}|{}|{}",
             self.state,
             self.held,
             self.error,
@@ -159,7 +170,11 @@ impl Slot {
             self.restarts,
             self.stopped,
             self.session.as_ref().map(|s| s.pid()),
-            self.log.seq.load(Ordering::Relaxed)
+            self.log.seq.load(Ordering::Relaxed),
+            self.host
+                .as_ref()
+                .map(|h| h.info_seq.load(Ordering::Relaxed))
+                .unwrap_or(0)
         )
     }
 }
@@ -402,21 +417,29 @@ fn start(
             return;
         }
     }
+    let data = crate::plugins::plugin_data_dir(id);
     let host = Arc::new(Host {
         id: id.to_string(),
         alive: AtomicBool::new(true),
         subs: Mutex::new(None),
         notified: Mutex::new(VecDeque::new()),
+        info: Mutex::new(None),
+        info_seq: AtomicU64::new(0),
+        data: data.clone(),
     });
+    let mut env = vec![
+        ("MAVCRAFT_PLUGIN_ID".into(), id.to_string()),
+        ("MAVCRAFT_PLUGIN_VERSION".into(), m.version.clone()),
+        ("MAVCRAFT_HOST_API".into(), native_api::API.to_string()),
+    ];
+    if let Some(d) = &data {
+        env.push((native_api::DATA_ENV.into(), d.display().to_string()));
+    }
     let launch = Launch {
         program: prog.path.clone(),
         args: prog.args.clone(),
         dir: prog.dir.clone(),
-        env: vec![
-            ("MAVCRAFT_PLUGIN_ID".into(), id.to_string()),
-            ("MAVCRAFT_PLUGIN_VERSION".into(), m.version.clone()),
-            ("MAVCRAFT_HOST_API".into(), native_api::API.to_string()),
-        ],
+        env,
     };
     log.push(format!("(host) starting {}", m.version));
     let r = Session::start(&launch, host.clone(), log.clone());
@@ -556,6 +579,11 @@ struct Host {
     /// Subscribed telemetry fields.
     subs: Mutex<Option<Vec<String>>>,
     notified: Mutex<VecDeque<Instant>>,
+    /// Its `status.set` block, and a count of changes (for the page).
+    info: Mutex<Option<StatusInfo>>,
+    info_seq: AtomicU64,
+    /// Its own data folder.
+    data: Option<std::path::PathBuf>,
 }
 
 fn refused(e: crate::CmdError) -> RpcError {
@@ -611,6 +639,8 @@ impl Handler for Host {
                     },
                     permissions,
                     limits: Limits::default(),
+                    revision: native_api::REVISION,
+                    data_dir: self.data.as_ref().map(|d| d.display().to_string()),
                 };
                 Ok(serde_json::to_value(h).unwrap_or_default())
             }
@@ -734,10 +764,62 @@ impl Handler for Host {
                     let j = crate::plugin_flight::job_for(id, job).map_err(refused)?;
                     Ok(serde_json::to_value(j).unwrap_or_default())
                 } else {
-                    crate::plugin_flight::abort_for(id, job)
+                    let why = params.get("reason").and_then(Value::as_str);
+                    crate::plugin_flight::abort_for(id, job, why)
                         .map(Value::Bool)
                         .map_err(refused)
                 }
+            }
+            method::FLIGHT_VALIDATE => {
+                let plan = params.get("plan").cloned().unwrap_or(Value::Null);
+                if !plan.is_object() {
+                    return Err(bad("{ plan: { ... } }"));
+                }
+                if plan.to_string().len() > MAX_PLAN_BYTES {
+                    return Err(RpcError::new(code::TOO_LARGE, "plan larger than 32 KB"));
+                }
+                let v = crate::plugin_flight::validate_for(id, plan).map_err(refused)?;
+                Ok(serde_json::to_value(v).unwrap_or_default())
+            }
+            method::FLIGHT_STATE => {
+                let v = params
+                    .get("vehicle")
+                    .cloned()
+                    .ok_or_else(|| bad("{ vehicle }"))?;
+                crate::plugin_flight::state_for(id, v).map_err(refused)
+            }
+            method::FLIGHT_PARAMS => {
+                let v = params
+                    .get("vehicle")
+                    .cloned()
+                    .ok_or_else(|| bad("{ vehicle, names }"))?;
+                let names: Vec<String> = params
+                    .get("names")
+                    .cloned()
+                    .and_then(|n| serde_json::from_value(n).ok())
+                    .ok_or_else(|| bad("{ vehicle, names: [\"RTL_ALT\", ...] }"))?;
+                crate::plugin_flight::params_for(id, v, names).map_err(refused)
+            }
+            method::FLIGHT_JOBS => {
+                let j = crate::plugin_flight::jobs_for(id).map_err(refused)?;
+                Ok(serde_json::to_value(j).unwrap_or_default())
+            }
+            method::FLIGHT_RECIPES => Ok(mavcraft_agent::recipes::as_json()),
+            method::SETTINGS_GET => crate::plugins::settings_of(id)
+                .map(Value::Object)
+                .map_err(refused),
+            method::STATUS_SET => {
+                let info: StatusInfo = if params.is_null() {
+                    StatusInfo::default()
+                } else {
+                    serde_json::from_value(params)
+                        .map_err(|_| bad("{ lines: [..], copy: [{ label, text }] }"))?
+                };
+                info.check()
+                    .map_err(|e| RpcError::new(code::TOO_LARGE, e))?;
+                *self.info.lock().unwrap() = (!info.is_empty()).then_some(info);
+                self.info_seq.fetch_add(1, Ordering::Relaxed);
+                Ok(Value::Null)
             }
             _ => Err(RpcError::new(code::METHOD_NOT_FOUND, m.to_string())),
         }
@@ -793,6 +875,20 @@ pub fn on_flight_job(ev: &PluginJob) {
                 serde_json::to_value(&ev.job).unwrap_or_default(),
             );
         }
+    }
+}
+
+/// The pilot changed a setting: the plugin's running program hears of it.
+pub fn on_settings(id: &str, values: &serde_json::Map<String, Value>) {
+    let Some(n) = NATIVE.get() else { return };
+    let session = n
+        .slots
+        .lock()
+        .unwrap()
+        .get(id)
+        .and_then(|s| s.session.clone());
+    if let Some(s) = session {
+        s.notify(event::SETTINGS, Value::Object(values.clone()));
     }
 }
 

@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Play, Square, Terminal } from "lucide-react";
+import { Copy, Info, Play, Square, Terminal } from "lucide-react";
 import { isMobile } from "../lib/platform";
 import { errorText } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -79,6 +79,7 @@ export function PluginNative({ m, installed }: { m: Manifest; installed: boolean
         </div>
       )}
       {st.state === "failed" && <div className="text-[10.5px] text-muted leading-snug">{t("plugins.native.failedHelp")}</div>}
+      {installed && st.state === "running" && st.info && (st.info.lines.length > 0 || st.info.copy.length > 0) && <ProgramInfo info={st.info} />}
       {st.logs.length > 0 && (
         <details className="text-[10.5px] text-dim" open={st.state !== "running"}>
           <summary className="cursor-pointer">{t("plugins.native.log")}</summary>
@@ -88,6 +89,40 @@ export function PluginNative({ m, installed }: { m: Manifest; installed: boolean
         </details>
       )}
       <div className="text-[10.5px] text-dim leading-snug">{t("plugins.native.rules")}</div>
+    </div>
+  );
+}
+
+/** What the program says about itself (`status.set`): plain lines, and copy buttons whose text (a client configuration, maybe with a token) is never shown. */
+function ProgramInfo({ info }: { info: NonNullable<NativeStatus["info"]> }) {
+  const { t } = useTranslation();
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      useApp.getState().toast("ok", t("agent.copied"));
+    } catch {
+      useApp.getState().toast("error", t("agent.copyFailed"));
+    }
+  };
+  return (
+    <div className="flex flex-col gap-1 rounded-md border border-line bg-panel/60 p-2" data-testid="native-info">
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">
+        <Info size={11} /> {t("plugins.native.info")}
+      </div>
+      {info.lines.map((l, i) => (
+        <div key={i} className="text-[11px] text-fg leading-snug break-words font-mono">
+          {l}
+        </div>
+      ))}
+      {info.copy.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          {info.copy.map((c, i) => (
+            <button key={i} className="btn h-6 px-2 text-[11px] inline-flex items-center gap-1" onClick={() => void copy(c.text)} data-testid="native-copy">
+              <Copy size={11} /> {c.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

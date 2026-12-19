@@ -363,6 +363,11 @@
     "log": "Programlogg",
     "rules": "Dess flygkommandon går bara genom kommandoporten, till drönare du tillåter. Säker start, Alla tillägg av och att slå av tillägget stoppar det och allt det har startat.",
     "safeStart": "Säker start: dess program startar inte.",
-    "desktopOnly": "Tillägg med full åtkomst körs bara på stationära datorer."
-  }
+    "desktopOnly": "Tillägg med full åtkomst körs bara på stationära datorer.",
+    "info": "Rapporterat av programmet"
+  },
+  "settings": {
+    "title": "Inställningar"
+  },
+  "mcpMoved": "Agent MCP är nu ett tillägg: installera det från Tillägg › Av UAVmatrix. Dina gränser behålls; tillåt varje drönare på dess sida under Flygåtkomst."
 }

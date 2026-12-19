@@ -360,6 +360,11 @@
     "log": "Log program",
     "rules": "Perintah terbangnya hanya melewati gerbang perintah, ke drone yang Anda izinkan. Mulai aman, Semua plugin mati, dan mematikan plugin menghentikannya beserta semua yang dimulainya.",
     "safeStart": "Mulai aman: programnya tidak dimulai.",
-    "desktopOnly": "Plugin akses penuh hanya berjalan di komputer desktop."
-  }
+    "desktopOnly": "Plugin akses penuh hanya berjalan di komputer desktop.",
+    "info": "Dilaporkan oleh program"
+  },
+  "settings": {
+    "title": "Pengaturan"
+  },
+  "mcpMoved": "Agent MCP kini sebuah plugin: pasang dari Plugin › Oleh UAVmatrix. Batas Anda tetap; izinkan setiap drone di halamannya pada Akses terbang."
 }

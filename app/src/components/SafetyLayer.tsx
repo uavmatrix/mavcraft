@@ -16,8 +16,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
-import { isLive, stopJobs, useAgent, useAgentPrefs } from "../lib/agentControl";
-import { MCP_ID, pluginManifest, pluginName, setAllOff, usePlugins } from "../lib/plugins";
+import { pluginManifest, pluginName, setAllOff, usePlugins } from "../lib/plugins";
 import { pluginTheme } from "../lib/pluginContent";
 import { readLook } from "../lib/themeBoot";
 import { criticalAlarm, safetyLayerShown } from "../lib/safetyLayer";
@@ -121,8 +120,6 @@ export function SafetyLayer() {
   const tel = useApp((s) => s.t);
   const armedN = useFleet((s) => s.vehicles.filter((v) => v.armed).length);
   const fleetN = useFleet((s) => s.vehicles.length);
-  const agentOn = useAgentPrefs((s) => s.enabled);
-  const flying = useAgent((s) => s.jobs.filter(isLive).length);
   const pluginJobs = usePluginFlight((s) => s.jobs);
   const flyingBy = useMemo(() => [...flyingPlugins(pluginJobs).keys()], [pluginJobs]);
   const replaced = useReplacement(view);
@@ -130,9 +127,7 @@ export function SafetyLayer() {
 
   // Before the installed list loads, the look saved from the last start may already be on.
   const themed = !!pluginTheme(key, st) || (!st && !!readLook());
-  const mcpRuns = !!st?.installed.find((p) => p.id === MCP_ID)?.runs;
-  const flyingN = agentOn && mcpRuns ? flying : 0;
-  const shown = safetyLayerShown({ themed, replaced: !!replaced, flying: flyingN + flyingBy.length });
+  const shown = safetyLayerShown({ themed, replaced: !!replaced, flying: flyingBy.length });
   const alarm = useMemo(() => criticalAlarm(toasts), [toasts]);
   useEffect(() => {
     if (!shown) setConfirm(false);
@@ -149,14 +144,6 @@ export function SafetyLayer() {
         <span className="chip alarm" role="alert" title={alarm}>
           {alarm}
         </span>
-      )}
-      {flyingN > 0 && (
-        <>
-          <span className="chip fly">{t("plugins.safety.flying", { name: pluginName(pluginManifest(MCP_ID)) })}</span>
-          <button className="bad" onClick={() => void stopJobs().catch(() => {})}>
-            {t("plugins.safety.stop")}
-          </button>
-        </>
       )}
       {flyingBy.map((id) => (
         <Fragment key={id}>

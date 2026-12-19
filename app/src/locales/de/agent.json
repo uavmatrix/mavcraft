@@ -1,22 +1,4 @@
 {
-  "section": "Agentensteuerung (MCP)",
-  "note": "Ermöglicht KI-Agenten auf diesem Computer, etwa Claude Code oder Claude Desktop, Ihre Fahrzeuge zu sehen und sie durch die Prüfungen von {{appName}} zu fliegen. Sie können nur typisierte Aktionen anfordern (Start, Fliegen zu, Halten, Rückkehr, Landung). {{appName}} prüft jede Aktion vor dem Senden anhand von Firmware, Rahmen und Version des Fahrzeugs, Ihren Grenzwerten und seinem Zustand, überwacht jeden Auftrag und stoppt ihn bei Problemen. In dieser Alpha können nur Simulatoren gesteuert werden. Das ist getrennt vom KI-Assistenten, der niemals ein Fahrzeug steuert.",
-  "enable": "Agentensteuerung",
-  "enableHelp": "Standardmäßig aus. Ein: ein lokaler MCP-Server nur auf diesem Computer (127.0.0.1) mit einem geheimen Token.",
-  "statusRunning": "Hört auf {{address}}",
-  "statusStopped": "Nicht aktiv",
-  "statusError": "Konnte nicht starten: {{error}}",
-  "defaultLevel": "Agenten dürfen",
-  "defaultLevelHelp": "Nur lesen: Fahrzeuge sehen. Fragen: Jeder Auftrag wartet auf Ihre Freigabe. Autonom: Aufträge starten sofort. Stopp, Rückkehr und Landung warten nie.",
-  "level": {
-    "off": "Verborgen",
-    "read": "Nur lesen",
-    "supervised": "Fragen",
-    "autonomous": "Autonom"
-  },
-  "perVehicle": "Pro Fahrzeug",
-  "levelFor": "Was Agenten mit {{name}} dürfen",
-  "useDefault": "Standard ({{level}})",
   "maxAlt": "Größte Höhe über Start",
   "maxRadius": "Größte Entfernung von Start",
   "maxSpeed": "Höchstgeschwindigkeit",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "Keine neue Bewegung unterhalb dieses Werts, und ein Auftrag darunter kehrt zum Start zurück.",
   "maxTilt": "Größte Neigung (Multikopter)",
   "maxJob": "Längster Auftrag",
-  "port": "Port",
-  "portHelp": "Nur auf 127.0.0.1. Ändern Sie ihn, wenn ein anderes Programm ihn nutzt.",
-  "connect": "Agenten verbinden",
-  "connectHelp": "Claude Code: Befehl in ein Terminal einfügen. Claude Desktop und andere MCP-Clients: Konfiguration in deren MCP-Einstellungen hinzufügen. Der stdio-Befehl findet das Token selbst; die HTTP-Konfiguration enthält es, halten Sie sie daher privat.",
-  "copyClaudeCode": "Claude Code-Befehl kopieren",
-  "copyDesktop": "stdio-Konfiguration kopieren",
-  "copyHttp": "HTTP-Konfiguration kopieren",
-  "newToken": "Neues Token",
-  "newTokenHelp": "Erzeugt ein neues geheimes Token. Agenten mit der HTTP-Konfiguration müssen das neue erhalten.",
-  "newTokenDone": "Neues Token erstellt",
   "copied": "Kopiert",
-  "copyFailed": "Kopieren fehlgeschlagen"
+  "copyFailed": "Kopieren fehlgeschlagen",
+  "limitsTitle": "Grenzen für fliegende Erweiterungen",
+  "limitsNote": "Jede Erweiterung, die fliegt, auch der Agent MCP, bleibt in diesen Grenzen: Befehlsprüfung und Überwachung von {{appName}} setzen sie durch. Erlaube jede Drohne auf der Seite der Erweiterung unter Flugzugriff."
 }

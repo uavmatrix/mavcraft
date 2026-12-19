@@ -1,22 +1,4 @@
 {
-  "section": "Agentstyrning (MCP)",
-  "note": "Låter AI-agenter på den här datorn, till exempel Claude Code eller Claude Desktop, se dina farkoster och flyga dem genom {{appName}}s kontroller. De kan bara begära typade åtgärder (lyfta, flyga till, hålla, återvända, landa). {{appName}} kontrollerar varje åtgärd mot farkostens firmware, ram och version, dina gränser och dess tillstånd innan något skickas, övervakar varje jobb och stoppar det när något går fel. I den här alfaversionen kan endast simulatorer styras. Detta är åtskilt från AI-assistenten, som aldrig styr en farkost.",
-  "enable": "Agentstyrning",
-  "enableHelp": "Av som standard. På: en lokal MCP-server endast på den här datorn (127.0.0.1), med en hemlig token.",
-  "statusRunning": "Lyssnar på {{address}}",
-  "statusStopped": "Körs inte",
-  "statusError": "Kunde inte starta: {{error}}",
-  "defaultLevel": "Agenter får",
-  "defaultLevelHelp": "Endast läsa: se farkoster. Fråga mig: varje jobb väntar på ditt Godkänn. Autonom: jobb startar direkt. Stopp, återvändo och landning väntar aldrig.",
-  "level": {
-    "off": "Dold",
-    "read": "Endast läsa",
-    "supervised": "Fråga mig",
-    "autonomous": "Autonom"
-  },
-  "perVehicle": "Per farkost",
-  "levelFor": "Vad agenter får göra med {{name}}",
-  "useDefault": "Standard ({{level}})",
   "maxAlt": "Högsta höjd över hem",
   "maxRadius": "Längst bort från hem",
   "maxSpeed": "Högsta hastighet",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "Ingen ny rörelse under detta, och ett jobb under detta återvänder hem.",
   "maxTilt": "Största lutning (copters)",
   "maxJob": "Längsta jobb",
-  "port": "Port",
-  "portHelp": "Endast på 127.0.0.1. Ändra om ett annat program använder den.",
-  "connect": "Anslut en agent",
-  "connectHelp": "Claude Code: klistra in kommandot i en terminal. Claude Desktop och andra MCP-klienter: lägg till konfigurationen i deras MCP-inställningar. stdio-kommandot hittar token själv; HTTP-konfigurationen innehåller den, så håll den privat.",
-  "copyClaudeCode": "Kopiera Claude Code-kommandot",
-  "copyDesktop": "Kopiera stdio-konfigurationen",
-  "copyHttp": "Kopiera HTTP-konfigurationen",
-  "newToken": "Ny token",
-  "newTokenHelp": "Skapar en ny hemlig token. Agenter som använder HTTP-konfigurationen måste få den nya.",
-  "newTokenDone": "Ny token skapad",
   "copied": "Kopierad",
-  "copyFailed": "Kunde inte kopiera"
+  "copyFailed": "Kunde inte kopiera",
+  "limitsTitle": "Gränser för flygande tillägg",
+  "limitsNote": "Varje tillägg som flyger, även Agent MCP, håller sig inom dessa gränser: {{appName}}s kommandogrind och övervakare upprätthåller dem. Tillåt varje drönare på tilläggets sida under Flygåtkomst."
 }

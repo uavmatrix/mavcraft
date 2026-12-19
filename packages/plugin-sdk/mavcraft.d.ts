@@ -132,9 +132,13 @@ export interface MavCraft {
   /** One of this plugin's flight jobs changed (needs flight.command). */
   on(ev: "job", cb: (job: FlightJob) => void): () => void;
   on(ev: "look" | "lang" | "config", cb: (data: unknown) => void): () => void;
+  /** The pilot changed one of its [[settings]]: every value, by id. */
+  on(ev: "settings", cb: (values: Record<string, boolean | number | string>) => void): () => void;
   telemetry: { subscribe(fields: string[], cb: (u: TelemetryUpdate) => void): () => void };
   vehicles(): Promise<Array<{ sysid: number; name: string; class: string | null; firmware: string | null; armed: boolean; sim: boolean; active: boolean; lat: number | null; lon: number | null }>>;
   net: { fetch(url: string): Promise<FetchResult> };
+  /** Its [[settings]] (plugin.toml) as the pilot set them on its page. No permission. */
+  settings: { get(): Promise<Record<string, boolean | number | string>> };
   storage: { get<T = Record<string, unknown>>(): Promise<T>; set(value: unknown): Promise<void> };
   params: {
     get(names: string[]): Promise<Record<string, number | null>>;

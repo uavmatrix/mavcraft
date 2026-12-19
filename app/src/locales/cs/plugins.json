@@ -369,6 +369,11 @@
     "log": "Protokol programu",
     "rules": "Jeho letové příkazy jdou jen přes příkazovou bránu, k dronům, které povolíte. Bezpečné spuštění, Všechny pluginy vypnuty a vypnutí pluginu ho zastaví i se vším, co spustil.",
     "safeStart": "Bezpečné spuštění: jeho program se nespustí.",
-    "desktopOnly": "Pluginy s plným přístupem běží jen na stolních počítačích."
-  }
+    "desktopOnly": "Pluginy s plným přístupem běží jen na stolních počítačích.",
+    "info": "Hlášeno programem"
+  },
+  "settings": {
+    "title": "Nastavení"
+  },
+  "mcpMoved": "Agent MCP je nyní plugin: nainstalujte jej v Pluginy › Od UAVmatrix. Vaše limity zůstávají; každý dron povolte na jeho stránce v části Přístup k letu."
 }

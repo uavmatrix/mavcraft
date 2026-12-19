@@ -31,7 +31,6 @@ mavcraft-joystick = { path = "../../crates/mavcraft-joystick" }
 mavcraft-tiles = { path = "../../crates/mavcraft-tiles" }
 # Agent control: the gate and supervisor, and the local MCP server.
 mavcraft-agent = { path = "../../crates/mavcraft-agent" }
-mavcraft-mcp = { path = "../../plugins/mcp" }
 mavcraft-plugins = { path = "../../crates/mavcraft-plugins" }
 ureq = "3"
 serialport = { version = "4", default-features = false }

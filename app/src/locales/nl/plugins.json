@@ -363,6 +363,11 @@
     "log": "Logboek van het programma",
     "rules": "Vliegopdrachten gaan alleen door de opdrachtpoort, naar drones die je toestaat. Veilige start, Alle plug-ins uit en de plug-in uitzetten stoppen het, met alles wat het gestart heeft.",
     "safeStart": "Veilige start: het programma start niet.",
-    "desktopOnly": "Plug-ins met volledige toegang draaien alleen op desktopcomputers."
-  }
+    "desktopOnly": "Plug-ins met volledige toegang draaien alleen op desktopcomputers.",
+    "info": "Gemeld door het programma"
+  },
+  "settings": {
+    "title": "Instellingen"
+  },
+  "mcpMoved": "De Agent MCP is nu een plug-in: installeer hem via Plug-ins › Door UAVmatrix. Je grenzen blijven bewaard; sta elke drone toe op zijn pagina onder Vliegtoegang."
 }

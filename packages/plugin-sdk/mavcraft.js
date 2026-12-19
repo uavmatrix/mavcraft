@@ -95,7 +95,7 @@
     get info() {
       return info;
     },
-    /** Listen to "look" (theme changed), "lang" (language changed), "config" (gadget settings changed), "command", and "job" (one of this plugin's flight jobs changed). */
+    /** Listen to "look" (theme changed), "lang" (language changed), "config" (gadget settings changed), "settings" (the pilot changed one of its [[settings]]), "command", and "job" (one of this plugin's flight jobs changed). */
     on: function (ev, cb) {
       (listeners[ev] = listeners[ev] || []).push(cb);
       return function () {
@@ -148,6 +148,12 @@
             },
           };
         });
+      },
+    },
+    settings: {
+      /** Its [[settings]] (plugin.toml) as the pilot set them on its page: { id: value }. No permission. A "settings" event follows each change. */
+      get: function () {
+        return call("settings.get");
       },
     },
     storage: {

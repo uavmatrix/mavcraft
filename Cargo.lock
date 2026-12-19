@@ -3449,7 +3449,6 @@ dependencies = [
  "mavcraft-core",
  "mavcraft-firmware",
  "mavcraft-joystick",
- "mavcraft-mcp",
  "mavcraft-plugins",
  "mavcraft-share",
  "mavcraft-sim",
@@ -3541,18 +3540,6 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "mavcraft-mcp"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.4.4",
- "log",
- "mavcraft-agent",
- "mavcraft-core",
- "serde",
- "serde_json",
 ]
 
 [[package]]

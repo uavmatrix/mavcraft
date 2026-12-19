@@ -363,6 +363,11 @@
     "log": "Log ng programa",
     "rules": "Dumadaan lang ang mga utos nito sa paglipad sa command gate, sa mga drone na pinapayagan mo. Hinihinto ito ng safe start, ng Lahat ng plugin off at ng pag-off sa plugin, kasama ang lahat ng sinimulan nito.",
     "safeStart": "Safe start: hindi nagsisimula ang programa nito.",
-    "desktopOnly": "Sa mga desktop computer lang tumatakbo ang mga plugin na may buong access."
-  }
+    "desktopOnly": "Sa mga desktop computer lang tumatakbo ang mga plugin na may buong access.",
+    "info": "Iniulat ng programa"
+  },
+  "settings": {
+    "title": "Mga setting"
+  },
+  "mcpMoved": "Plugin na ngayon ang Agent MCP: i-install ito mula sa Mga plugin › Ni UAVmatrix. Nananatili ang iyong mga limitasyon; payagan ang bawat drone sa pahina nito sa ilalim ng Access sa paglipad."
 }

@@ -227,6 +227,7 @@ function Detail({ l }: { l: Listing }) {
       <p className="text-[12px] text-muted leading-relaxed">{pluginDescription(m)}</p>
       {/* What runs is the installed version; a newer listing may add things it doesn't have yet. */}
       <PluginAdds m={inst?.manifest ?? m} runs={!!inst?.runs} />
+      <PluginSettings m={inst?.manifest ?? m} installed={!!inst} />
       {(inst?.manifest ?? m).kind === "driver" && <PluginDriver m={inst?.manifest ?? m} installed={!!inst} />}
       {isHelper(inst?.manifest ?? m) && <PluginNative m={inst?.manifest ?? m} installed={!!inst} />}
       {inst?.manifest && (inst.manifest.kind === "ui" || isHelper(inst.manifest)) && flies(inst.manifest) && <PluginFlightAccess inst={inst} />}
@@ -252,7 +253,6 @@ function Detail({ l }: { l: Listing }) {
         <dt className="text-dim">{t("plugins.info.id")}</dt>
         <dd className="font-mono text-[10.5px] break-all">{m.id}</dd>
       </dl>
-      <PluginSettings m={m} runs={!!inst?.runs} />
     </div>
   );
 }
