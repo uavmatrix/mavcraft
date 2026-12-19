@@ -14,6 +14,7 @@ import { live, useApp } from "../lib/store";
 import { useUnits } from "../lib/units";
 import { GROUPS, STATUS_FIELDS, TEXT_ROWS, buildRows, filterRows, rawValues, shapeOf, type Snapshot, type StatusGroup, type StatusRow } from "../lib/status";
 import { pinnedKeys } from "../lib/quickValues";
+import { useDrivers } from "../lib/pluginDrivers";
 import { addGadget, pinValue, unpinValue } from "./Gadgets";
 import { BatteryList } from "./BatteryPanel";
 import { GADGET_KINDS, Item, MenuBox, Sep } from "./GadgetMenu";
@@ -127,10 +128,12 @@ function ValuesPane() {
   const groupName = useCallback((g: StatusGroup) => t(`status.g.${g}`), [t]);
   const label = useCallback((k: string) => (TEXT.has(k) ? t(TEXT.get(k)!.label[0], { ...TEXT.get(k)!.label[1] }) : fieldLabel(t, k)), [t]);
   // Rebuilt when the set of values, the language or the units change; not on every value.
+  // Driver plugins' value names arrive with the plugin list, maybe after their values.
+  const driverNames = useDrivers((s) => s.namesRev);
   const rows = useMemo(
     () => buildRows(snap.current, label, groupName, TELE_FIELDS),
     // `shape` stands in for snap.current, which is a ref.
-    [shape, label, groupName, i18n.language],
+    [shape, label, groupName, i18n.language, driverNames],
   );
   const searching = q.trim().length > 0;
   const shown = useMemo(() => filterRows(rows, q, pinnedOnly, pinned), [rows, q, pinnedOnly, pinned]);

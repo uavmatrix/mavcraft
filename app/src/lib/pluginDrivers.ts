@@ -40,10 +40,12 @@ export interface DriverStatus {
 
 interface DriverStore {
   status: Record<string, DriverStatus>;
+  /** Counts changes to the drivers' value names and units (plugin list, language). */
+  namesRev: number;
   set: (p: Partial<DriverStore>) => void;
 }
 
-export const useDrivers = create<DriverStore>((set) => ({ status: {}, set: (p) => set(p) }));
+export const useDrivers = create<DriverStore>((set) => ({ status: {}, namesRev: 0, set: (p) => set(p) }));
 
 /** Common serial speeds offered on a driver's page. */
 export const BAUDS = [4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
@@ -82,6 +84,7 @@ export function registerDriverValues(st: PluginsState | null, lang = i18n.langua
       driverValues.set(`${m.id}/${v.id}`, { plugin: m.id, pluginName: pluginName(m, lang), name: driverValueName(m, v, lang), unit: v.unit ?? "" });
     }
   }  driverValuesChanged();
+  useDrivers.setState((s) => ({ namesRev: s.namesRev + 1 }));
 }
 
 /** What a driver's address field asks for. */
@@ -115,14 +118,24 @@ export function startDrivers() {
   });
   i18n.on("languageChanged", (lng) => registerDriverValues(usePlugins.getState().state, lng));
   if (!inTauri) return;
-  void invoke<DriverStatus[]>("plugin_drivers_status")
-    .then((list) => useDrivers.getState().set({ status: Object.fromEntries(list.map((x) => [x.id, x])) }))
-    .catch(() => {});
-  void import("@tauri-apps/api/event").then(({ listen }) => {
-    void listen<DriverStatus>("plugin-driver", (e) => put(e.payload));
-    void listen<{ id: string; values: Record<string, DriverValueNow>; rate: number }>("plugin-driver-values", (e) => {
-      const cur = useDrivers.getState().status[e.payload.id] ?? emptyStatus(e.payload.id);
-      put({ ...cur, values: e.payload.values, rate: e.payload.rate });
-    });
-  });
+  void follow();
+}
+
+/** Listen first, then ask for the state: nothing is missed, and what events brought in the meantime (newer) is kept. */
+async function follow() {
+  try {
+    const { listen } = await import("@tauri-apps/api/event");
+    await Promise.all([
+      listen<DriverStatus>("plugin-driver", (e) => put(e.payload)),
+      listen<{ id: string; values: Record<string, DriverValueNow>; rate: number }>("plugin-driver-values", (e) => {
+        const cur = useDrivers.getState().status[e.payload.id] ?? emptyStatus(e.payload.id);
+        put({ ...cur, values: e.payload.values, rate: e.payload.rate });
+      }),
+    ]);
+    const list = await invoke<DriverStatus[]>("plugin_drivers_status");
+    const now = useDrivers.getState().status;
+    useDrivers.getState().set({ status: { ...Object.fromEntries(list.map((x) => [x.id, x])), ...now } });
+  } catch {
+    // Not in the app (tests, browser preview): no drivers.
+  }
 }

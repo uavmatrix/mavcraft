@@ -21,7 +21,7 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{Read, Write};
-use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -261,68 +261,144 @@ pub fn forget(id: &str) {
     );
 }
 
-/// Whether the driver's port is one a vehicle link uses (a driver can't
-/// have it: it would reach the vehicle without the command gate).
-fn link_uses(app: &AppHandle, kind: PortKind, address: &str) -> bool {
-    let Some(s) = app.try_state::<crate::AppState>() else {
-        return false;
-    };
-    clashes(kind, address, &s.gcs.link_urls())
+/// Where a driver's port goes, as opened.
+#[derive(Debug, Clone, PartialEq)]
+enum Target {
+    Serial(String),
+    /// A local UDP port to listen on.
+    UdpListen(u16),
+    /// A device at this address (UDP or TCP).
+    Remote(SocketAddr),
 }
 
-/// A host as compared: lower case, without IPv6 brackets, the loopback
-/// names as one.
-fn norm_host(h: &str) -> String {
-    let h = h.trim().trim_start_matches('[').trim_end_matches(']');
-    let h = h.to_ascii_lowercase();
-    match h.as_str() {
-        "localhost" | "::1" | "0.0.0.0" | "::" | "" => "127.0.0.1".into(),
-        _ if h.starts_with("127.") => "127.0.0.1".into(),
-        _ => h,
+/// An address as compared: IPv4-mapped IPv6 as IPv4, and every loopback or
+/// unspecified address as one (they all reach this machine).
+fn canon(a: SocketAddr) -> SocketAddr {
+    let ip = match a.ip() {
+        IpAddr::V6(v6) => v6
+            .to_ipv4_mapped()
+            .map(IpAddr::V4)
+            .unwrap_or(IpAddr::V6(v6)),
+        ip => ip,
+    };
+    let ip = if ip.is_loopback() || ip.is_unspecified() {
+        IpAddr::V4(Ipv4Addr::LOCALHOST)
+    } else {
+        ip
+    };
+    SocketAddr::new(ip, a.port())
+}
+
+/// Every address `host:port` names (an IP literal without a lookup), canonical.
+fn lookup(host: &str, port: u16) -> Vec<SocketAddr> {
+    let h = host.trim().trim_start_matches('[').trim_end_matches(']');
+    if let Ok(ip) = h.parse::<IpAddr>() {
+        return vec![canon(SocketAddr::new(ip, port))];
+    }
+    (h, port)
+        .to_socket_addrs()
+        .map(|it| it.map(canon).collect())
+        .unwrap_or_default()
+}
+
+/// [`lookup`], remembered for a while: the supervisor looks four times a second.
+fn lookup_cached(host: &str, port: u16) -> Vec<SocketAddr> {
+    type Looked = HashMap<(String, u16), (Vec<SocketAddr>, Instant)>;
+    static CACHE: Mutex<Option<Looked>> = Mutex::new(None);
+    const KEEP: Duration = Duration::from_secs(30);
+    let key = (host.trim().to_ascii_lowercase(), port);
+    if let Some((v, at)) = CACHE.lock().unwrap().as_ref().and_then(|c| c.get(&key)) {
+        if at.elapsed() < KEEP {
+            return v.clone();
+        }
+    }
+    let v = lookup(host, port);
+    let mut c = CACHE.lock().unwrap();
+    let c = c.get_or_insert_with(HashMap::new);
+    if c.len() > 256 {
+        c.clear();
+    }
+    c.insert(key, (v.clone(), Instant::now()));
+    v
+}
+
+fn split_host_port(a: &str) -> Option<(&str, u16)> {
+    let (h, p) = a.trim().rsplit_once(':')?;
+    Some((h, p.parse().ok()?))
+}
+
+/// The driver's port: the serial port, the local UDP port, or every address
+/// its `host:port` names.
+fn targets(
+    kind: PortKind,
+    address: &str,
+    lookup: &dyn Fn(&str, u16) -> Vec<SocketAddr>,
+) -> Vec<Target> {
+    let address = address.trim();
+    match kind {
+        PortKind::Serial => vec![Target::Serial(address.to_string())],
+        PortKind::Udp | PortKind::Tcp => {
+            if kind == PortKind::Udp {
+                if let Ok(port) = address.trim_start_matches(':').parse::<u16>() {
+                    return vec![Target::UdpListen(port)];
+                }
+            }
+            split_host_port(address)
+                .map(|(h, p)| lookup(h, p).into_iter().map(Target::Remote).collect())
+                .unwrap_or_default()
+        }
     }
 }
 
-fn split_host_port(a: &str) -> Option<(String, u16)> {
-    let (h, p) = a.trim().rsplit_once(':')?;
-    Some((norm_host(h), p.parse().ok()?))
-}
-
-/// Whether a driver port (`kind`, `address`) is held by, or reaches, one of
-/// the vehicle links (`urls`): the same serial port (MAVLink or MSP), the
-/// same local UDP port, or the same remote endpoint over UDP or TCP.
-fn clashes(kind: PortKind, address: &str, urls: &[String]) -> bool {
+/// Whether a driver port is held by, or reaches, a vehicle: the same serial
+/// port as a link (MAVLink or MSP), the same local UDP port as a listening
+/// link, or an address a link sends to or a vehicle was heard from
+/// (`peers`), compared after lookup so other spellings of it count too.
+fn clashes(
+    targets: &[Target],
+    urls: &[String],
+    peers: &[SocketAddr],
+    lookup: &dyn Fn(&str, u16) -> Vec<SocketAddr>,
+) -> bool {
     use mavcraft_core::link::LinkConfig;
-    let address = address.trim();
     let links: Vec<LinkConfig> = urls
         .iter()
         .filter_map(|u| LinkConfig::parse(u).ok())
         .collect();
-    match kind {
-        PortKind::Serial => links.iter().any(|l| l.serial_port() == Some(address)),
-        PortKind::Udp | PortKind::Tcp => {
-            // A local UDP port to listen on.
-            if kind == PortKind::Udp {
-                if let Ok(port) = address.trim_start_matches(':').parse::<u16>() {
-                    return links
-                        .iter()
-                        .any(|l| matches!(l, LinkConfig::Udp { port: p, .. } if *p == port));
-                }
-            }
-            let Some(to) = split_host_port(address) else {
-                return false;
-            };
-            links.iter().any(|l| match l {
-                LinkConfig::UdpOut { host, port }
-                | LinkConfig::Tcp { host, port }
-                | LinkConfig::MspTcp { host, port } => (norm_host(host), *port) == to,
-                // Our own listening port: what is sent there goes to the
-                // vehicle link's reader, and from there nowhere, but a
-                // driver has no business there either.
-                LinkConfig::Udp { bind, port } => (norm_host(bind), *port) == to,
-                _ => false,
-            })
+    let mut vehicles: Vec<SocketAddr> = peers.iter().copied().map(canon).collect();
+    for l in &links {
+        match l {
+            LinkConfig::UdpOut { host, port }
+            | LinkConfig::Tcp { host, port }
+            | LinkConfig::MspTcp { host, port }
+            // Our own listening port: a driver has no business there either.
+            | LinkConfig::Udp { bind: host, port } => vehicles.extend(lookup(host, *port)),
+            _ => {}
         }
     }
+    targets.iter().any(|t| match t {
+        Target::Serial(p) => links.iter().any(|l| l.serial_port() == Some(p.as_str())),
+        Target::UdpListen(port) => links
+            .iter()
+            .any(|l| matches!(l, LinkConfig::Udp { port: p, .. } if p == port)),
+        Target::Remote(a) => vehicles.contains(&canon(*a)),
+    })
+}
+
+/// Whether the driver's port is one a vehicle link uses (a driver can't
+/// have it: it would reach the vehicle without the command gate). Until
+/// the app is set up nothing is known about the links: yes.
+fn link_uses(app: &AppHandle, kind: PortKind, address: &str) -> bool {
+    let Some(s) = app.try_state::<crate::AppState>() else {
+        return true;
+    };
+    let t = targets(kind, address, &lookup_cached);
+    clashes(
+        &t,
+        &s.gcs.link_urls(),
+        &mavcraft_core::udp_hub::learned_peers(),
+        &lookup_cached,
+    )
 }
 
 /// Whether the driver may run now, with what it needs.
@@ -417,8 +493,12 @@ fn supervise(d: &'static Drivers, shown: &mut HashMap<String, String>) {
                     s.held = Some(why);
                 } else if let Some(Ok((m, dir))) = ok {
                     s.held = None;
+                    // Checked for the assignment it had then: changed since
+                    // (a new port), it is checked again at the next look.
+                    let checked = ids.iter().find(|(k, _)| k == id).map(|(_, a)| a);
+                    let same = checked == Some(&s.assignment);
                     let due = s.next_try.is_none_or(|t| now >= t);
-                    if s.state != Some(State::Failed) && due {
+                    if same && s.state != Some(State::Failed) && due {
                         s.next_try = None;
                         s.state = Some(State::Starting);
                         s.worker = Some(spawn(
@@ -514,7 +594,28 @@ fn session(
         return Err(format!("{} is too big", def.wasm));
     }
     let wasm = std::fs::read(&path).map_err(|e| e.to_string())?;
-    let mut port = open(def.port, &a.address, a.baud.or(def.baud).unwrap_or(115_200))?;
+    // Checked again here, looked up afresh, and what is opened is exactly
+    // the address checked: not a vehicle link's.
+    let app = DRIVERS
+        .get()
+        .map(|d| d.app.clone())
+        .ok_or("the app isn't ready")?;
+    let state = app
+        .try_state::<crate::AppState>()
+        .ok_or("the app isn't ready")?;
+    let t = targets(def.port, &a.address, &lookup);
+    let Some(first) = t.first() else {
+        return Err(format!("{}: no such address", a.address));
+    };
+    if clashes(
+        &t,
+        &state.gcs.link_urls(),
+        &mavcraft_core::udp_hub::learned_peers(),
+        &lookup,
+    ) {
+        return Err(format!("{} is a vehicle link's", a.address));
+    }
+    let mut port = open(def.port, first, a.baud.or(def.baud).unwrap_or(115_200))?;
     let mut drv = Driver::new(&wasm, &def.values).map_err(|e| e.to_string())?;
     if let Some(d) = DRIVERS.get() {
         if let Some(s) = d.slots.lock().unwrap().get_mut(id) {
@@ -629,52 +730,32 @@ fn quiet(e: &std::io::Error) -> bool {
     )
 }
 
-fn resolve(addr: &str) -> Result<SocketAddr, String> {
-    addr.to_socket_addrs()
-        .map_err(|e| format!("{addr}: {e}"))?
-        .next()
-        .ok_or_else(|| format!("{addr}: no address"))
-}
-
-/// Open the one port of a driver.
-fn open(kind: PortKind, address: &str, baud: u32) -> Result<Box<dyn Port + Send>, String> {
-    let address = address.trim();
-    match kind {
-        PortKind::Serial => serialport::new(address, baud)
+/// Open the one port of a driver, at the address that was checked.
+fn open(kind: PortKind, target: &Target, baud: u32) -> Result<Box<dyn Port + Send>, String> {
+    match (kind, target) {
+        (PortKind::Serial, Target::Serial(name)) => serialport::new(name, baud)
             .timeout(READ_WAIT)
             .open()
             .map(|p| Box::new(Serial(p)) as Box<dyn Port + Send>)
-            .map_err(|e| format!("{address}: {e}")),
-        PortKind::Udp => {
-            let (sock, connected) = match address.trim_start_matches(':').parse::<u16>() {
-                Ok(port) => (
-                    UdpSocket::bind(("0.0.0.0", port)).map_err(|e| format!("UDP {port}: {e}"))?,
-                    false,
-                ),
-                Err(_) => {
-                    let to = resolve(address)?;
-                    let any: SocketAddr = if to.is_ipv6() {
-                        "[::]:0".parse().unwrap()
-                    } else {
-                        "0.0.0.0:0".parse().unwrap()
-                    };
-                    let s = UdpSocket::bind(any).map_err(|e| e.to_string())?;
-                    s.connect(to).map_err(|e| format!("{address}: {e}"))?;
-                    (s, true)
-                }
-            };
-            sock.set_read_timeout(Some(READ_WAIT))
-                .map_err(|e| e.to_string())?;
-            Ok(Box::new(Udp {
-                sock,
-                peer: None,
-                connected,
-            }))
+            .map_err(|e| format!("{name}: {e}")),
+        (PortKind::Udp, Target::UdpListen(port)) => {
+            let sock =
+                UdpSocket::bind(("0.0.0.0", *port)).map_err(|e| format!("UDP {port}: {e}"))?;
+            udp(sock, false)
         }
-        PortKind::Tcp => {
-            let to = resolve(address)?;
-            let s = TcpStream::connect_timeout(&to, Duration::from_secs(5))
-                .map_err(|e| format!("{address}: {e}"))?;
+        (PortKind::Udp, Target::Remote(to)) => {
+            let any: SocketAddr = if to.is_ipv6() {
+                "[::]:0".parse().unwrap()
+            } else {
+                "0.0.0.0:0".parse().unwrap()
+            };
+            let s = UdpSocket::bind(any).map_err(|e| e.to_string())?;
+            s.connect(to).map_err(|e| format!("{to}: {e}"))?;
+            udp(s, true)
+        }
+        (PortKind::Tcp, Target::Remote(to)) => {
+            let s = TcpStream::connect_timeout(to, Duration::from_secs(5))
+                .map_err(|e| format!("{to}: {e}"))?;
             s.set_read_timeout(Some(READ_WAIT))
                 .map_err(|e| e.to_string())?;
             // A device that stops reading ends the session instead of
@@ -684,7 +765,18 @@ fn open(kind: PortKind, address: &str, baud: u32) -> Result<Box<dyn Port + Send>
             let _ = s.set_nodelay(true);
             Ok(Box::new(Tcp(s)))
         }
+        _ => Err("not an address for this port".into()),
     }
+}
+
+fn udp(sock: UdpSocket, connected: bool) -> Result<Box<dyn Port + Send>, String> {
+    sock.set_read_timeout(Some(READ_WAIT))
+        .map_err(|e| e.to_string())?;
+    Ok(Box::new(Udp {
+        sock,
+        peer: None,
+        connected,
+    }))
 }
 
 /// Whether `address` is a sensible address for this kind of port.
@@ -889,12 +981,25 @@ mod tests {
             "msp:serial:COM7:115200",
             "udpin:0.0.0.0:14550",
             "udpout:192.168.1.30:14555",
-            "tcpout:localhost:5760",
-            "msp:tcp:10.0.0.9:5761",
+            "tcpout:[::1]:5760",
+            "msp:tcp:sitl.lan:5761",
         ]
         .iter()
         .map(|s| s.to_string())
         .collect();
+        // A vehicle heard on the listening link.
+        let peers: Vec<SocketAddr> = vec!["192.168.1.40:14550".parse().unwrap()];
+        // Names resolve without the network here.
+        let look = |h: &str, p: u16| -> Vec<SocketAddr> {
+            match h.trim_start_matches('[').trim_end_matches(']') {
+                "sitl.lan" | "sitl-alias.lan" => {
+                    vec![canon(SocketAddr::new([10, 0, 0, 9].into(), p))]
+                }
+                "localhost" => vec![canon(SocketAddr::new([127, 0, 0, 1].into(), p))],
+                _ => lookup(h, p),
+            }
+        };
+        let clash = |k: PortKind, a: &str| clashes(&targets(k, a, &look), &urls, &peers, &look);
         for (k, a) in [
             (PortKind::Serial, "/dev/ttyACM0"),
             (PortKind::Serial, "COM7"),
@@ -902,11 +1007,15 @@ mod tests {
             (PortKind::Udp, ":14550"),
             (PortKind::Udp, "127.0.0.1:14550"),
             (PortKind::Udp, "192.168.1.30:14555"),
+            (PortKind::Udp, "[::ffff:192.168.1.30]:14555"),
+            (PortKind::Udp, "192.168.1.40:14550"),
             (PortKind::Tcp, "127.0.0.1:5760"),
-            (PortKind::Tcp, "LOCALHOST:5760"),
+            (PortKind::Tcp, "localhost:5760"),
+            (PortKind::Tcp, "[0:0:0:0:0:0:0:1]:5760"),
             (PortKind::Tcp, "10.0.0.9:5761"),
+            (PortKind::Tcp, "sitl-alias.lan:5761"),
         ] {
-            assert!(clashes(k, a, &urls), "{a}");
+            assert!(clash(k, a), "{a}");
         }
         for (k, a) in [
             (PortKind::Serial, "/dev/ttyUSB1"),
@@ -914,7 +1023,7 @@ mod tests {
             (PortKind::Udp, "192.168.1.30:5000"),
             (PortKind::Tcp, "127.0.0.1:9000"),
         ] {
-            assert!(!clashes(k, a, &urls), "{a}");
+            assert!(!clash(k, a), "{a}");
         }
     }
 
