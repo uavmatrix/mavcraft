@@ -210,6 +210,10 @@
     "install": "드론에 설치",
     "disarmFirst": "먼저 모든 드론의 무장을 해제하세요",
     "scriptInstalled": "{{file}} 설치됨. 스크립팅이 다시 시작되면 실행됩니다.",
-    "addFromPlugin": "플러그인에서 항목 추가…"
+    "addFromPlugin": "플러그인에서 항목 추가…",
+    "noVehicle": "먼저 드론을 연결하세요",
+    "ardupilotOnly": "Lua 스크립트는 ArduPilot에서만 실행됩니다",
+    "wrongVehicle": "이 스크립트는 이 기체 유형용이 아닙니다",
+    "vehicleChanged": "다른 드론이 선택되어 아무것도 설치하지 않았습니다"
   }
 }

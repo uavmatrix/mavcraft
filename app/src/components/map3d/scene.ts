@@ -394,6 +394,8 @@ export class Scene3D {
     for (const l of list) if (!layers.contains(l)) layers.add(l);
     this.overlayOwners.set(owner, list);
     this.overlayLayers = [...this.overlayOwners.values()].flat();
+    // Keep the owners' order (weather under plugins) whoever changed last.
+    for (const l of this.overlayLayers) layers.raiseToTop(l);
     this.widget.scene.requestRender();
   }
 

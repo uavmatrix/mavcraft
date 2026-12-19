@@ -210,6 +210,10 @@
     "install": "安装到无人机",
     "disarmFirst": "请先将所有无人机上锁",
     "scriptInstalled": "{{file}} 已安装。脚本功能重启后运行。",
-    "addFromPlugin": "从插件添加项目…"
+    "addFromPlugin": "从插件添加项目…",
+    "noVehicle": "请先连接无人机",
+    "ardupilotOnly": "Lua 脚本只能在 ArduPilot 上运行",
+    "wrongVehicle": "此脚本不适用于该载具类型",
+    "vehicleChanged": "已选择另一架无人机，未安装任何内容"
   }
 }

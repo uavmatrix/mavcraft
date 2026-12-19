@@ -210,6 +210,10 @@
     "install": "Pasang di drone",
     "disarmFirst": "Disarm semua drone terlebih dahulu",
     "scriptInstalled": "{{file}} terpasang. Skrip berjalan setelah scripting dimulai ulang.",
-    "addFromPlugin": "Tambahkan item dari plugin…"
+    "addFromPlugin": "Tambahkan item dari plugin…",
+    "noVehicle": "Hubungkan drone terlebih dahulu",
+    "ardupilotOnly": "Skrip Lua hanya berjalan di ArduPilot",
+    "wrongVehicle": "Skrip ini tidak dibuat untuk jenis kendaraan ini",
+    "vehicleChanged": "Drone lain dipilih; tidak ada yang dipasang"
   }
 }

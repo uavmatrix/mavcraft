@@ -722,6 +722,9 @@ impl Manifest {
             let file_name = x.file.rsplit('/').next().unwrap_or("");
             if !safe_rel_path(&x.file)
                 || !file_name.ends_with(".lua")
+                // The core's scripts::check_name: a name before ".lua", no hidden files.
+                || file_name.len() <= 4
+                || file_name.starts_with('.')
                 || file_name.len() > 40
                 || !file_name
                     .chars()
@@ -788,7 +791,10 @@ pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::
     for h in &m.hud_layouts {
         let v: serde_json::Value = serde_json::from_slice(&read(&h.file, 64 << 10)?)
             .map_err(|e| format!("{}: not JSON ({e})", h.file))?;
-        if v.get("kind").and_then(|k| k.as_str()) != Some("mavcraft-hud-layout") {
+        // The app reads the layout object (hudLayout.ts layoutFromFile).
+        if v.get("kind").and_then(|k| k.as_str()) != Some("mavcraft-hud-layout")
+            || !v.get("layout").is_some_and(|l| l.is_object())
+        {
             return Err(format!(
                 "{}: export it from the HUD layout editor (kind \"mavcraft-hud-layout\")",
                 h.file
@@ -1152,6 +1158,14 @@ checklists = { club = ["Propeller stramme", "Stropp på"] }
                 "file = \"scripts/led_status.lua\"",
                 "file = \"scripts/led status.lua\"",
             ),
+            (
+                "file = \"scripts/led_status.lua\"",
+                "file = \"scripts/.lua\"",
+            ),
+            (
+                "file = \"scripts/led_status.lua\"",
+                "file = \"scripts/.hidden.lua\"",
+            ),
             ("id = \"led\"", "id = \"night\""),
             // A pack runs nothing of its own.
             (
@@ -1205,6 +1219,12 @@ checklists = { club = ["Propeller stramme", "Stropp på"] }
         )
         .unwrap();
         std::fs::write(dir.join("hud/fpv.json"), r#"{"kind":"other"}"#).unwrap();
+        assert!(check_content_files(&dir, &m).is_err());
+        std::fs::write(
+            dir.join("hud/fpv.json"),
+            r#"{"kind":"mavcraft-hud-layout"}"#,
+        )
+        .unwrap();
         assert!(check_content_files(&dir, &m).is_err());
         std::fs::remove_file(dir.join("hud/fpv.json")).unwrap();
         assert!(check_content_files(&dir, &m).is_err());

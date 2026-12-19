@@ -10,12 +10,13 @@ import { FileCode2, Gauge, LayoutPanelTop, ListChecks, ListTree, Map as MapIcon,
 import { goView } from "../lib/calCancel";
 import { SURFACE } from "../lib/gadgetBoard";
 import { anyArmed, gadgetName, MCP_ID, pluginAdds, pluginName, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
-import { addChecklist, applyHudLayout, applyPluginTheme, checklistAdded, installScript, layerKey, scriptFileName, showLayer, themeKey, usePluginLayers } from "../lib/pluginContent";
+import { addChecklist, applyHudLayout, applyPluginTheme, checklistAdded, installScript, scriptRefusal, layerKey, scriptFileName, showLayer, themeKey, usePluginLayers } from "../lib/pluginContent";
 import { usePreflight } from "../lib/preflight";
 import { useTools } from "../lib/tools";
 import { ask } from "../lib/safety";
 import { errorText } from "../lib/actions";
-import { drawerSide, useApp, type DrawerId, type View } from "../lib/store";
+import { drawerSide, live, useApp, type DrawerId, type View } from "../lib/store";
+import { shownVehicle } from "../lib/shownVehicle";
 import { groupOf, updateGroup } from "../lib/gadgetGroups";
 import { addPluginGadget } from "./Gadgets";
 import { AgentSettings } from "./settings/AgentSection";
@@ -144,13 +145,18 @@ function ContentLine({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) 
       label: t("plugins.content.install"),
       go: async () => {
         if (anyArmed()) return toast("warn", t("plugins.content.disarmFirst"));
+        // The drone the pilot confirms is the one it goes on.
+        const sysid = shownVehicle();
+        const why = scriptRefusal(script, sysid === null ? null : live.t);
+        if (why || sysid === null) return toast("warn", t(`plugins.content.${why ?? "noVehicle"}`));
         const file = scriptFileName(script);
-        if (!(await ask({ key: "pluginScript", vars: { file, plugin: pluginName(m) }, danger: false }))) return;
+        if (!(await ask({ key: "pluginScript", vars: { file, plugin: pluginName(m) }, danger: false, vehicle: sysid }))) return;
         try {
-          await installScript(m, script);
+          await installScript(m, script, sysid);
           toast("ok", t("plugins.content.scriptInstalled", { file }));
         } catch (e) {
-          toast("error", e instanceof Error && e.message === "armed" ? t("plugins.content.disarmFirst") : errorText(e));
+          const known = e instanceof Error && (e.message === "armed" || e.message === "vehicleChanged");
+          toast("error", known ? t(e.message === "armed" ? "plugins.content.disarmFirst" : "plugins.content.vehicleChanged") : errorText(e));
         }
       },
     };

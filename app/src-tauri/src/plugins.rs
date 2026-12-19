@@ -702,6 +702,105 @@ pub async fn plugin_content(id: String, file: String) -> CmdResult<String> {
     .map_err(io_err)?
 }
 
+// --------------------------------------------------------- mctile scheme
+
+/// Largest map tile a plugin layer may send.
+const MAX_TILE_BYTES: u64 = 2 << 20;
+
+/// Map tiles of a plugin's `[[map_layers]]` `tiles`, fetched here rather
+/// than by the map so the same rules as `net.fetch` hold: the plugin runs,
+/// has `net` granted, the host is in its `[net] domains`, https, and no
+/// redirects to anywhere else. Path: `/<plugin>/<layer>/<z>/<x>/<y>`.
+pub fn tile_protocol(req: Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
+    let path = req.uri().path().to_string();
+    tauri::async_runtime::spawn_blocking(move || responder.respond(serve_tile(&path)));
+}
+
+fn tile_reply(status: StatusCode, ctype: &str, body: Vec<u8>) -> Response<Vec<u8>> {
+    Response::builder()
+        .status(status)
+        .header("Content-Type", ctype)
+        .header("Access-Control-Allow-Origin", "*")
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Cache-Control", "max-age=3600")
+        .body(body)
+        .unwrap_or_else(|_| Response::new(Vec::new()))
+}
+
+/// The tile URL for `/<plugin>/<layer>/<z>/<x>/<y>`, if that layer may load it.
+fn tile_url(h: &Host, path: &str) -> Result<(String, String), &'static str> {
+    let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+    let [id, layer, z, x, y] = parts[..] else {
+        return Err("bad path");
+    };
+    let (Ok(z), Ok(x), Ok(y)) = (z.parse::<u32>(), x.parse::<u32>(), y.parse::<u32>()) else {
+        return Err("bad tile");
+    };
+    if z > 22 || x >= 1 << z || y >= 1 << z {
+        return Err("bad tile");
+    }
+    let m = running_manifest(h, id).map_err(|_| "plugin off")?;
+    if !granted(h, &m, Permission::Net) {
+        return Err("no net permission");
+    }
+    let tmpl = m
+        .map_layers
+        .iter()
+        .find(|l| l.id == layer)
+        .and_then(|l| l.tiles.clone())
+        .ok_or("no such layer")?;
+    let url = tmpl
+        .replace("{z}", &z.to_string())
+        .replace("{x}", &x.to_string())
+        .replace("{y}", &y.to_string());
+    let host = https_host(&url).ok_or("not https")?;
+    if !m.net.domains.contains(&host) {
+        return Err("host not in [net] domains");
+    }
+    Ok((url, m.id))
+}
+
+fn serve_tile(path: &str) -> Response<Vec<u8>> {
+    let Some(h) = HOST.get() else {
+        return tile_reply(StatusCode::SERVICE_UNAVAILABLE, "text/plain", Vec::new());
+    };
+    let (url, id) = match tile_url(h, path) {
+        Ok(x) => x,
+        Err(why) => return tile_reply(StatusCode::FORBIDDEN, "text/plain", why.into()),
+    };
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(8)))
+        .timeout_global(Some(Duration::from_secs(20)))
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .user_agent(format!("{} plugin/{}", h.agent, id))
+        .build()
+        .into();
+    let Ok(mut r) = agent.get(&route(&url)).call() else {
+        return tile_reply(StatusCode::BAD_GATEWAY, "text/plain", Vec::new());
+    };
+    let status = r.status();
+    let ctype = r
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    // Only images go to the map; a redirect or an error page is a missing tile.
+    if !status.is_success() || !ctype.starts_with("image/") || ctype.contains("svg") {
+        return tile_reply(StatusCode::NOT_FOUND, "text/plain", Vec::new());
+    }
+    match r
+        .body_mut()
+        .with_config()
+        .limit(MAX_TILE_BYTES)
+        .read_to_vec()
+    {
+        Ok(b) => tile_reply(StatusCode::OK, &ctype, b),
+        Err(_) => tile_reply(StatusCode::BAD_GATEWAY, "text/plain", Vec::new()),
+    }
+}
+
 // --------------------------------------------------------- mcplugin scheme
 
 /// The policy every plugin page gets: its own files and the SDK only; no

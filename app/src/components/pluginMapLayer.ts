@@ -5,7 +5,7 @@
 // away from the map; a name shows as a tooltip on hover.
 import L from "leaflet";
 import { usePlugins } from "../lib/plugins";
-import { layerShapes, runningLayers, tilesOk, usePluginLayers, type RunningLayer } from "../lib/pluginContent";
+import { layerShapes, layerTileUrl, runningLayers, usePluginLayers, type RunningLayer } from "../lib/pluginContent";
 
 const PANE = "mvxPluginLayers";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -23,14 +23,16 @@ export function pluginMapLayer(map: L.Map) {
   const make = async (r: RunningLayer): Promise<L.Layer | null> => {
     const { m, l } = r;
     if (l.tiles) {
-      if (!tilesOk(m, l.tiles)) return null;
-      return L.tileLayer(l.tiles, {
+      const url = layerTileUrl(m, l);
+      if (!url) return null;
+      return L.tileLayer(url, {
         pane: PANE,
         opacity: l.opacity,
         minZoom: l.min_zoom ?? undefined,
-        maxNativeZoom: l.max_zoom ?? undefined,
+        // Shown as far in as the map goes; past the source's own zoom its tiles are scaled up.
+        maxZoom: 22,
+        maxNativeZoom: l.max_zoom ?? 19,
         attribution: l.attribution ? esc(l.attribution) : undefined,
-        crossOrigin: true,
       });
     }
     if (!l.file) return null;

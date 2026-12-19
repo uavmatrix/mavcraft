@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { contentName, pluginName, runningManifests, usePlugins } from "../lib/plugins";
-import { addChecklist, checklistProfiles } from "../lib/pluginContent";
+import { addChecklist, checklistAdded, checklistProfiles } from "../lib/pluginContent";
 import { ArrowDown, ArrowUp, Check, CircleAlert, Pencil, Plus, RotateCcw, X } from "lucide-react";
 import { useApp } from "../lib/store";
 import {
@@ -227,7 +227,7 @@ function PluginChecklists({ profile }: { profile: Profile }) {
   const st = usePlugins((s) => s.state);
   const settings = usePreflight((p) => p.settings);
   const lists = runningManifests(st).flatMap((m) =>
-    (m.checklists ?? []).filter((c) => checklistProfiles(c).includes(profile) && !itemsFor(profile, settings).some((it) => it.id.startsWith(`p:${m.id}:${c.id}:`))).map((c) => ({ m, c })),
+    (m.checklists ?? []).filter((c) => checklistProfiles(c).includes(profile) && !checklistAdded(m, c, settings, profile)).map((c) => ({ m, c })),
   );
   if (!lists.length) return null;
   return (

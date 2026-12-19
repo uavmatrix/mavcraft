@@ -210,6 +210,10 @@
     "install": "Instalar no drone",
     "disarmFirst": "Desarme todos os drones primeiro",
     "scriptInstalled": "{{file}} instalado. Ele roda quando o scripting reiniciar.",
-    "addFromPlugin": "Adicionar itens de um plugin…"
+    "addFromPlugin": "Adicionar itens de um plugin…",
+    "noVehicle": "Conecte um drone primeiro",
+    "ardupilotOnly": "Scripts Lua só rodam no ArduPilot",
+    "wrongVehicle": "Este script não é para este tipo de veículo",
+    "vehicleChanged": "Outro drone foi escolhido; nada foi instalado"
   }
 }

@@ -210,6 +210,10 @@
     "install": "Cài đặt lên drone",
     "disarmFirst": "Hãy disarm tất cả drone trước",
     "scriptInstalled": "Đã cài {{file}}. Script sẽ chạy khi scripting khởi động lại.",
-    "addFromPlugin": "Thêm mục từ plugin…"
+    "addFromPlugin": "Thêm mục từ plugin…",
+    "noVehicle": "Hãy kết nối drone trước",
+    "ardupilotOnly": "Script Lua chỉ chạy trên ArduPilot",
+    "wrongVehicle": "Script này không dành cho loại phương tiện này",
+    "vehicleChanged": "Đã chọn drone khác; chưa cài gì"
   }
 }

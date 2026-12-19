@@ -210,6 +210,10 @@
     "install": "Installera på drönare",
     "disarmFirst": "Avarmera alla drönare först",
     "scriptInstalled": "{{file}} installerad. Den körs när skriptningen startar om.",
-    "addFromPlugin": "Lägg till objekt från ett tillägg…"
+    "addFromPlugin": "Lägg till objekt från ett tillägg…",
+    "noVehicle": "Anslut en drönare först",
+    "ardupilotOnly": "Lua-skript körs bara på ArduPilot",
+    "wrongVehicle": "Det här skriptet är inte gjort för den här fordonstypen",
+    "vehicleChanged": "En annan drönare valdes; inget installerades"
   }
 }

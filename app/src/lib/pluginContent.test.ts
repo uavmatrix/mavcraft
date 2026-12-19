@@ -4,8 +4,8 @@ const invoke = vi.fn(async (_cmd: string, _args?: unknown): Promise<unknown> => 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (c: string, a?: unknown) => invoke(c, a) }));
 
 import { usePlugins, pluginAdds, type InstalledPlugin, type Manifest, type PluginsState } from "./plugins";
-import { addChecklist, applyThemeColors, checklistAdded, geojsonShapes, pluginTheme, runningLayers, tilesOk, validColor } from "./pluginContent";
-import { itemsFor, usePreflight } from "./preflight";
+import { addChecklist, applyThemeColors, checklistAdded, geojsonShapes, pluginTheme, runningLayers, scriptRefusal, tilesOk, validColor } from "./pluginContent";
+import { itemsFor, setItems, usePreflight } from "./preflight";
 
 function pack(p: Partial<Manifest> = {}): Manifest {
   return {
@@ -120,6 +120,23 @@ describe("plugin checklists", () => {
     ]);
     expect(itemsFor("plane").some((i) => i.id.startsWith("p:"))).toBe(false);
     expect(checklistAdded(m, c)).toBe(true);
+    // One item taken out: it can be added again, without doubling the other.
+    setItems("copter", itemsFor("copter").filter((i) => i.id !== `p:${m.id}:c:1`));
+    expect(checklistAdded(m, c)).toBe(false);
+    addChecklist(m, c);
+    expect(itemsFor("copter").filter((i) => i.id.startsWith("p:")).length).toBe(2);
+  });
+});
+
+describe("plugin scripts", () => {
+  it("go only on ArduPilot vehicles of the types they are for", () => {
+    const s = { id: "s", name: "S", file: "scripts/s.lua", description: "d", vehicles: ["copter"] };
+    expect(scriptRefusal(s, null)).toBe("noVehicle");
+    expect(scriptRefusal(s, { firmware: "px4", class: "copter" })).toBe("ardupilotOnly");
+    expect(scriptRefusal(s, { firmware: "ardupilot", class: "plane" })).toBe("wrongVehicle");
+    expect(scriptRefusal(s, { firmware: "ardupilot", class: "copter", mav_type: 4 })).toBe("wrongVehicle");
+    expect(scriptRefusal(s, { firmware: "ardupilot", class: "copter", mav_type: 2 })).toBeNull();
+    expect(scriptRefusal({ ...s, vehicles: [] }, { firmware: "ardupilot", class: "rover" })).toBeNull();
   });
 });
 

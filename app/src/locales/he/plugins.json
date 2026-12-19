@@ -210,6 +210,10 @@
     "install": "התקנה ברחפן",
     "disarmFirst": "נטרלו קודם את כל הרחפנים",
     "scriptInstalled": "{{file}} הותקן. הוא ירוץ לאחר הפעלה מחדש של הסקריפטים.",
-    "addFromPlugin": "הוספת פריטים מתוסף…"
+    "addFromPlugin": "הוספת פריטים מתוסף…",
+    "noVehicle": "חברו רחפן קודם",
+    "ardupilotOnly": "סקריפטים של Lua רצים רק על ArduPilot",
+    "wrongVehicle": "הסקריפט הזה לא מיועד לסוג כלי זה",
+    "vehicleChanged": "נבחר רחפן אחר; שום דבר לא הותקן"
   }
 }

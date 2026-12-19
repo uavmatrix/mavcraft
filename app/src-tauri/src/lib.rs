@@ -2372,6 +2372,10 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("mcplugin", |_ctx, req, responder| {
             plugins::protocol(req, responder)
         })
+        // Map tiles of plugin map layers, fetched under the plugin's net rules.
+        .register_asynchronous_uri_scheme_protocol("mctile", |_ctx, req, responder| {
+            plugins::tile_protocol(req, responder)
+        })
         .setup(|app| {
             // First: the app log and crash reports, so nothing after this is lost.
             diag::init(app.handle());

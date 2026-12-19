@@ -210,6 +210,10 @@
     "install": "安裝到無人機",
     "disarmFirst": "請先將所有無人機上鎖",
     "scriptInstalled": "{{file}} 已安裝。腳本功能重新啟動後執行。",
-    "addFromPlugin": "從外掛新增項目…"
+    "addFromPlugin": "從外掛新增項目…",
+    "noVehicle": "請先連接無人機",
+    "ardupilotOnly": "Lua 腳本只能在 ArduPilot 上執行",
+    "wrongVehicle": "此腳本不適用於此載具類型",
+    "vehicleChanged": "已選擇另一架無人機，未安裝任何內容"
   }
 }

@@ -3,9 +3,13 @@
 // for the flight controller. Nothing here runs plugin code: files are read by
 // the core (plugin_content, only files the manifest names, only while the
 // plugin runs) and checked again here before use.
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { definePrefs } from "./prefs";
+import { inTauri } from "./core";
 import { useApp } from "./store";
-import { anyArmed, checklistItems, loadContent, runningManifests, usePlugins, type ChecklistDef, type HudLayoutDef, type Manifest, type MapLayerDef, type PluginsState, type ScriptDef, type ThemeDef } from "./plugins";
+import { invoke } from "./vehicleInvoke";
+import { shownVehicle } from "./shownVehicle";
+import { anyArmed, checklistItems, pluginVehicleKind, loadContent, runningManifests, usePlugins, type ChecklistDef, type HudLayoutDef, type Manifest, type MapLayerDef, type PluginsState, type ScriptDef, type ThemeDef } from "./plugins";
 import { currentHudVehicle, layoutFromFile, saveLayout, type HudVehicle } from "./hudLayout";
 import { PROFILES, itemsFor, setItems, type ChecklistItem, type Profile } from "./preflight";
 
@@ -98,6 +102,17 @@ export function tilesOk(m: Manifest, url: string | null | undefined): url is str
   if (!url || !m.permissions.includes("net")) return false;
   const host = /^https:\/\/([^/]+)\//.exec(url)?.[1];
   return !!host && m.net.domains.includes(host) && ["{z}", "{x}", "{y}"].every((p) => url.includes(p));
+}
+
+const tileScheme = inTauri ? convertFileSrc("", "mctile") : "";
+/**
+ * Where the map loads a tiles layer from: the core's mctile scheme, which
+ * fetches it under the plugin's net rules (granted, listed host, https, no
+ * redirects, images only). Null when the layer may not load tiles.
+ */
+export function layerTileUrl(m: Manifest, l: MapLayerDef): string | null {
+  if (!inTauri || !tilesOk(m, l.tiles)) return null;
+  return `${tileScheme}${encodeURIComponent(m.id)}/${encodeURIComponent(l.id)}/{z}/{x}/{y}`;
 }
 
 type LL = [number, number];
@@ -214,9 +229,13 @@ export const checkItemId = (m: Manifest, c: ChecklistDef, i: number) => `p:${m.i
 /** The preflight profiles a plugin checklist goes to. */
 export const checklistProfiles = (c: ChecklistDef): Profile[] => (c.profiles.length ? PROFILES.filter((p) => c.profiles.includes(p)) : PROFILES);
 
-/** Whether a checklist's items are in every list it goes to. */
-export function checklistAdded(m: Manifest, c: ChecklistDef, lists = undefined as Parameters<typeof itemsFor>[1]): boolean {
-  return checklistProfiles(c).every((p) => itemsFor(p, lists).some((it) => it.id.startsWith(`p:${m.id}:${c.id}:`)));
+/** Whether every item of a checklist is in every list it goes to (or, with `only`, in that one). */
+export function checklistAdded(m: Manifest, c: ChecklistDef, lists = undefined as Parameters<typeof itemsFor>[1], only?: Profile): boolean {
+  const want = c.items.map((_, i) => checkItemId(m, c, i));
+  return (only ? [only] : checklistProfiles(c)).every((p) => {
+    const have = new Set(itemsFor(p, lists).map((it) => it.id));
+    return want.every((id) => have.has(id));
+  });
 }
 
 /**
@@ -238,16 +257,31 @@ export function addChecklist(m: Manifest, c: ChecklistDef, only?: Profile) {
 
 export const scriptFileName = (s: ScriptDef) => s.file.split("/").pop()!;
 
+/** Why a script can't go on this vehicle now (an i18n key under plugins.content), or null. */
+export function scriptRefusal(s: ScriptDef, t: { firmware?: string | null; class?: string | null; vtol?: string | null; mav_type?: number | null } | null): string | null {
+  if (!t) return "noVehicle";
+  // Lua scripting is ArduPilot's (Tools › Scripts says the same).
+  if (t.firmware !== "ardupilot") return "ardupilotOnly";
+  if (s.vehicles.length && !s.vehicles.includes(pluginVehicleKind({ class: t.class ?? null, vtol: t.vtol, mav_type: t.mav_type }))) return "wrongVehicle";
+  return null;
+}
+
 /**
- * Install a plugin's Lua script into the vehicle's scripts folder. Only
- * while every vehicle is disarmed; the caller has asked the pilot first.
- * The script runs after the scripting engine restarts (or a reboot).
+ * Install a plugin's Lua script into the scripts folder of vehicle `sysid`,
+ * the one the pilot confirmed. Only while every vehicle is disarmed; refused
+ * when another vehicle is shown by the time it goes out. The script runs
+ * after the scripting engine restarts (or a reboot).
  */
-export async function installScript(m: Manifest, s: ScriptDef): Promise<string> {
-  if (anyArmed()) throw new Error("armed");
+export async function installScript(m: Manifest, s: ScriptDef, sysid: number): Promise<string> {
+  const still = () => {
+    if (anyArmed()) throw new Error("armed");
+    if (shownVehicle() !== sysid) throw new Error("vehicleChanged");
+  };
+  still();
   const { scripting } = await import("./scripts");
   const text = await loadContent(m.id, s.file);
   const listing = await scripting.list();
-  if (anyArmed()) throw new Error("armed");
-  return scripting.save(listing.dir, scriptFileName(s), text);
+  still();
+  // Bound to the confirmed vehicle: the core refuses it if another one is active.
+  return invoke<string>("script_save", { dir: listing.dir, name: scriptFileName(s), text, expect: sysid });
 }

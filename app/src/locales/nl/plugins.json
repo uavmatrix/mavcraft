@@ -208,8 +208,12 @@
     "addToPreflight": "Toevoegen aan preflight",
     "checklistAdded": "{{name}} toegevoegd aan de preflight-checklist",
     "install": "Installeren op drone",
-    "disarmFirst": "Desarmeer eerst alle drones",
+    "disarmFirst": "Ontwapen eerst alle drones",
     "scriptInstalled": "{{file}} geïnstalleerd. Het draait zodra scripting opnieuw start.",
-    "addFromPlugin": "Items toevoegen uit een plug-in…"
+    "addFromPlugin": "Items toevoegen uit een plug-in…",
+    "noVehicle": "Verbind eerst een drone",
+    "ardupilotOnly": "Lua-scripts draaien alleen op ArduPilot",
+    "wrongVehicle": "Dit script is niet voor dit voertuigtype",
+    "vehicleChanged": "Er is een andere drone gekozen; er is niets geïnstalleerd"
   }
 }

@@ -210,6 +210,10 @@
     "install": "I-install sa drone",
     "disarmFirst": "I-disarm muna ang lahat ng drone",
     "scriptInstalled": "Na-install ang {{file}}. Tatakbo ito kapag nag-restart ang scripting.",
-    "addFromPlugin": "Magdagdag ng item mula sa plugin…"
+    "addFromPlugin": "Magdagdag ng item mula sa plugin…",
+    "noVehicle": "Magkonekta muna ng drone",
+    "ardupilotOnly": "Tumatakbo lang ang Lua scripts sa ArduPilot",
+    "wrongVehicle": "Hindi para sa ganitong uri ng sasakyan ang script na ito",
+    "vehicleChanged": "Ibang drone ang napili; walang na-install"
   }
 }

@@ -210,6 +210,10 @@
     "install": "Zainstaluj na dronie",
     "disarmFirst": "Najpierw rozbrój wszystkie drony",
     "scriptInstalled": "{{file}} zainstalowano. Uruchomi się po ponownym starcie skryptowania.",
-    "addFromPlugin": "Dodaj elementy z wtyczki…"
+    "addFromPlugin": "Dodaj elementy z wtyczki…",
+    "noVehicle": "Najpierw połącz drona",
+    "ardupilotOnly": "Skrypty Lua działają tylko na ArduPilocie",
+    "wrongVehicle": "Ten skrypt nie jest dla tego typu pojazdu",
+    "vehicleChanged": "Wybrano innego drona; nic nie zainstalowano"
   }
 }

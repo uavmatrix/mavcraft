@@ -208,8 +208,12 @@
     "addToPreflight": "Tambah ke pra-penerbangan",
     "checklistAdded": "{{name}} ditambah ke senarai semak pra-penerbangan",
     "install": "Pasang pada drone",
-    "disarmFirst": "Disarm semua drone dahulu",
+    "disarmFirst": "Nyahdiarm semua drone dahulu",
     "scriptInstalled": "{{file}} dipasang. Ia dijalankan selepas penskripan dimulakan semula.",
-    "addFromPlugin": "Tambah item daripada plugin…"
+    "addFromPlugin": "Tambah item daripada plugin…",
+    "noVehicle": "Sambungkan drone dahulu",
+    "ardupilotOnly": "Skrip Lua hanya berjalan pada ArduPilot",
+    "wrongVehicle": "Skrip ini bukan untuk jenis kenderaan ini",
+    "vehicleChanged": "Drone lain telah dipilih; tiada apa-apa dipasang"
   }
 }

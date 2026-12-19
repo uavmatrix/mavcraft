@@ -89,8 +89,8 @@
       "what": "vain tämän tietokoneen ohjelmille (127.0.0.1), salaisella tunnuksella"
     },
     "vehicle_scripts": {
-      "title": "Lue Lua-skriptit dronelle",
-      "what": "vain kun painat Asenna kun kaikki dronet ovat aseistamattomia; ne toimivat lentokontrollerilla"
+      "title": "Asenna Lua-skriptejä droneen",
+      "what": "vain kun painat Asenna ja kaikki dronet on lukittu; ne toimivat lentokontrollerissa"
     },
     "flight_command": {
       "title": "Lennätä dronea",
@@ -208,8 +208,12 @@
     "addToPreflight": "Lisää lentoonlähtötarkistukseen",
     "checklistAdded": "{{name}} lisätty lentoonlähtötarkistuslistaan",
     "install": "Asenna droneen",
-    "disarmFirst": "Aseista kaikki dronet ensin",
+    "disarmFirst": "Lukitse ensin kaikki dronet",
     "scriptInstalled": "{{file}} asennettu. Se käynnistyy, kun skriptaus käynnistyy uudelleen.",
-    "addFromPlugin": "Lisää kohteita liitännäisestä…"
+    "addFromPlugin": "Lisää kohteita liitännäisestä…",
+    "noVehicle": "Yhdistä ensin drone",
+    "ardupilotOnly": "Lua-skriptit toimivat vain ArduPilotissa",
+    "wrongVehicle": "Tätä skriptiä ei ole tehty tälle kulkuneuvotyypille",
+    "vehicleChanged": "Toinen drone valittiin; mitään ei asennettu"
   }
 }

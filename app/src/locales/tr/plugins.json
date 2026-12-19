@@ -208,8 +208,12 @@
     "addToPreflight": "Uçuş öncesine ekle",
     "checklistAdded": "{{name}} uçuş öncesi kontrol listesine eklendi",
     "install": "Dron'a kur",
-    "disarmFirst": "Önce tüm dronları silahsızlandırın",
+    "disarmFirst": "Önce tüm dronları kilitleyin",
     "scriptInstalled": "{{file}} kuruldu. Betik yeniden başlatıldığında çalışır.",
-    "addFromPlugin": "Bir eklentiden öğe ekle…"
+    "addFromPlugin": "Bir eklentiden öğe ekle…",
+    "noVehicle": "Önce bir dron bağlayın",
+    "ardupilotOnly": "Lua betikleri yalnızca ArduPilot'ta çalışır",
+    "wrongVehicle": "Bu betik bu araç türü için değil",
+    "vehicleChanged": "Başka bir dron seçildi; hiçbir şey kurulmadı"
   }
 }

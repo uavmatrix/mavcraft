@@ -208,8 +208,12 @@
     "addToPreflight": "Tilføj til preflight",
     "checklistAdded": "{{name}} tilføjet til preflight-tjeklisten",
     "install": "Installer på drone",
-    "disarmFirst": "Afvæbn alle droner først",
+    "disarmFirst": "Afarm alle droner først",
     "scriptInstalled": "{{file}} installeret. Den kører, når scripting genstarter.",
-    "addFromPlugin": "Tilføj elementer fra et plugin…"
+    "addFromPlugin": "Tilføj elementer fra et plugin…",
+    "noVehicle": "Forbind en drone først",
+    "ardupilotOnly": "Lua-scripts kører kun på ArduPilot",
+    "wrongVehicle": "Dette script er ikke lavet til denne fartøjstype",
+    "vehicleChanged": "En anden drone blev valgt; intet blev installeret"
   }
 }

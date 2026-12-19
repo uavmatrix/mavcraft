@@ -210,6 +210,10 @@
     "install": "Nainstalovat do dronu",
     "disarmFirst": "Nejdřív odzbrojte všechny drony",
     "scriptInstalled": "{{file}} nainstalován. Spustí se po restartu skriptování.",
-    "addFromPlugin": "Přidat položky z pluginu…"
+    "addFromPlugin": "Přidat položky z pluginu…",
+    "noVehicle": "Nejdřív připojte dron",
+    "ardupilotOnly": "Skripty Lua běží jen na ArduPilotu",
+    "wrongVehicle": "Tento skript není pro tento typ vozidla",
+    "vehicleChanged": "Byl vybrán jiný dron; nic nebylo nainstalováno"
   }
 }

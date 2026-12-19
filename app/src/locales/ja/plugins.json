@@ -208,8 +208,12 @@
     "addToPreflight": "事前チェックに追加",
     "checklistAdded": "{{name}} を事前チェックリストに追加しました",
     "install": "ドローンにインストール",
-    "disarmFirst": "先にすべてのドローンを解除してください",
+    "disarmFirst": "先にすべてのドローンをディスアームしてください",
     "scriptInstalled": "{{file}} をインストールしました。スクリプト機能の再起動後に実行されます。",
-    "addFromPlugin": "プラグインから項目を追加…"
+    "addFromPlugin": "プラグインから項目を追加…",
+    "noVehicle": "先にドローンを接続してください",
+    "ardupilotOnly": "Lua スクリプトは ArduPilot でのみ動作します",
+    "wrongVehicle": "このスクリプトはこの機体タイプ向けではありません",
+    "vehicleChanged": "別のドローンが選ばれたため、何もインストールしていません"
   }
 }

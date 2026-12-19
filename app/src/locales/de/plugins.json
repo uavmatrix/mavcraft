@@ -210,6 +210,10 @@
     "install": "Auf Drohne installieren",
     "disarmFirst": "Zuerst alle Drohnen entwaffnen",
     "scriptInstalled": "{{file}} installiert. Es läuft, sobald das Scripting neu startet.",
-    "addFromPlugin": "Einträge aus einem Plugin hinzufügen…"
+    "addFromPlugin": "Einträge aus einem Plugin hinzufügen…",
+    "noVehicle": "Zuerst eine Drohne verbinden",
+    "ardupilotOnly": "Lua-Skripte laufen nur auf ArduPilot",
+    "wrongVehicle": "Dieses Skript ist nicht für diesen Fahrzeugtyp",
+    "vehicleChanged": "Eine andere Drohne wurde gewählt; nichts wurde installiert"
   }
 }

@@ -3,7 +3,7 @@
 // tiles from the plugin's own host as imagery over the base map.
 import { Credit, ImageryLayer, UrlTemplateImageryProvider } from "@cesium/engine";
 import { usePlugins } from "../../lib/plugins";
-import { layerShapes, runningLayers, tilesOk, usePluginLayers } from "../../lib/pluginContent";
+import { layerShapes, layerTileUrl, runningLayers, usePluginLayers } from "../../lib/pluginContent";
 import { Draw3D, type Item } from "./extras3d";
 import type { Scene3D } from "./scene";
 
@@ -25,7 +25,8 @@ export function pluginLayers3d(scene: Scene3D) {
     for (const r of want) {
       const { m, l } = r;
       if (l.tiles) {
-        if (!tilesOk(m, l.tiles)) continue;
+        const url = layerTileUrl(m, l);
+        if (!url) continue;
         const sig = `${m.version}|${l.tiles}|${l.opacity}`;
         const had = tiles.get(r.key);
         const layer =
@@ -33,8 +34,8 @@ export function pluginLayers3d(scene: Scene3D) {
             ? had.layer
             : new ImageryLayer(
                 new UrlTemplateImageryProvider({
-                  url: l.tiles,
-                  minimumLevel: l.min_zoom ?? 0,
+                  url,
+                  // Always from level 0: a higher minimum makes Cesium ask for every tile of the globe at that level.
                   maximumLevel: l.max_zoom ?? 19,
                   credit: l.attribution ? new Credit(l.attribution, false) : undefined,
                 }),
