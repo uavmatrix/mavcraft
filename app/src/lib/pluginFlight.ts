@@ -43,8 +43,14 @@ export function mergePluginJobs(current: PluginJob[], incoming: PluginJob[]): Pl
     const had = by.get(keyOf(j));
     if (!had || j.job.version >= had.job.version) by.set(keyOf(j), j);
   }
-  return [...by.values()].sort((a, b) => b.job.created_ms - a.job.created_ms || b.job.id - a.job.id).slice(0, 100);
+  const all = [...by.values()].sort((a, b) => b.job.created_ms - a.job.created_ms || b.job.id - a.job.id);
+  // Every live job stays (its indicator and Approve/Stop); only finished history is capped.
+  let finished = 0;
+  return all.filter((j) => isLive(j.job) || ++finished <= HISTORY);
 }
+
+/** Finished jobs kept for the pages. */
+const HISTORY = 100;
 
 /** Live (waiting or running) jobs per plugin. */
 export function flyingPlugins(jobs: PluginJob[]): Map<string, number> {

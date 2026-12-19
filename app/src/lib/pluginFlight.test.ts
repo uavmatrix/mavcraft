@@ -131,6 +131,14 @@ describe("plugin jobs for the pilot", () => {
     expect(merged.find((j) => j.plugin === "p")!.job.status).toBe("running");
   });
 
+  it("keeps every live job however much finished history there is", () => {
+    const live = { plugin: "p", job: job(1, "awaiting_approval") };
+    const done = Array.from({ length: 150 }, (_, i) => ({ plugin: "p", job: job(i + 2, "done") }));
+    const merged = mergePluginJobs([live], done);
+    expect(merged).toHaveLength(101);
+    expect(merged.some((j) => j.job.id === 1)).toBe(true);
+  });
+
   it("counts live jobs per plugin", () => {
     const m = flyingPlugins([
       { plugin: "p", job: job(1, "running") },

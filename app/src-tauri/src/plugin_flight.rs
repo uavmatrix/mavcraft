@@ -95,7 +95,7 @@ pub fn set_names(names: HashMap<String, String>) {
 pub fn sync() {
     let Some(p) = PILOTS.get() else { return };
     for id in p.plugins() {
-        p.sync(&id, crate::plugins::flight_access(&id));
+        p.sync_with(&id, &|| crate::plugins::flight_access(&id));
     }
 }
 
@@ -132,8 +132,13 @@ fn refused(r: Refusal) -> crate::CmdError {
 /// what each accepts now.
 #[tauri::command]
 pub async fn plugin_flight_vehicles(plugin: String) -> CmdResult<Value> {
-    let access = crate::plugins::flight_access(&plugin);
-    pilots()?.vehicles(&plugin, access).map_err(refused)
+    let p = pilots()?.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        p.vehicles_checked(&plugin, &|| crate::plugins::flight_access(&plugin))
+    })
+    .await
+    .map_err(io_err)?
+    .map_err(refused)
 }
 
 /// Why a plan was refused, as the plugin gets it.
@@ -150,13 +155,16 @@ pub struct RunResult {
 /// the plugin can read each reason.
 #[tauri::command]
 pub async fn plugin_flight_run(plugin: String, plan: Value) -> CmdResult<RunResult> {
-    let access = crate::plugins::flight_access(&plugin);
     let p = pilots()?.clone();
     let plan: Plan =
         serde_json::from_value(plan).map_err(|e| io_err(format!("not a plan: {e}")))?;
-    let r = tauri::async_runtime::spawn_blocking(move || p.run(&plugin, access, plan))
-        .await
-        .map_err(io_err)?;
+    // Access is read inside, at the moment the job is admitted: a request
+    // queued before a switch-off can't fly after it.
+    let r = tauri::async_runtime::spawn_blocking(move || {
+        p.run_checked(&plugin, &|| crate::plugins::flight_access(&plugin), plan)
+    })
+    .await
+    .map_err(io_err)?;
     Ok(match r {
         Ok(job) => RunResult {
             ok: true,

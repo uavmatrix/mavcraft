@@ -146,6 +146,12 @@ pub struct Pilots {
     store: Option<PathBuf>,
     inner: Mutex<Inner>,
     listeners: Arc<Mutex<Vec<Sender<PluginJob>>>>,
+    /// Held by everything that starts a job or changes what a plugin may
+    /// do (access, grants, limits) through to the policy it publishes, so
+    /// an older request never undoes a newer switch-off or revoke.
+    admit: Mutex<()>,
+    /// Held from the grants snapshot to the rename of the saved file.
+    saving: Mutex<()>,
 }
 
 impl Pilots {
@@ -196,6 +202,8 @@ impl Pilots {
                 ..Inner::default()
             }),
             listeners: Arc::new(Mutex::new(Vec::new())),
+            admit: Mutex::new(()),
+            saving: Mutex::new(()),
         }
     }
 
@@ -209,6 +217,7 @@ impl Pilots {
     /// The operator's limits (the Agent MCP settings); they hold for every
     /// plugin too.
     pub fn set_limits(&self, limits: Limits) {
+        let _admit = self.admit.lock().unwrap();
         self.inner.lock().unwrap().limits = limits.clamped();
         for id in self.ids() {
             self.apply(&id);
@@ -316,6 +325,18 @@ impl Pilots {
     /// The vehicles the plugin may see, with its level on each and what
     /// each accepts now.
     pub fn vehicles(&self, id: &str, access: Access) -> Result<Value, Refusal> {
+        self.vehicles_checked(id, &|| access)
+    }
+
+    /// [`Pilots::vehicles`], with the plugin's access read while nothing
+    /// else changes it (the app's `access` reads the plugin store now).
+    pub fn vehicles_checked(
+        &self,
+        id: &str,
+        access: &dyn Fn() -> Access,
+    ) -> Result<Value, Refusal> {
+        let _admit = self.admit.lock().unwrap();
+        let access = access();
         if let Some(r) = access.refusal() {
             return Err(r);
         }
@@ -331,6 +352,20 @@ impl Pilots {
     /// Start a plan for the plugin. Refused as a whole when the plugin may
     /// not fly now or any step would be refused by the gate.
     pub fn run(&self, id: &str, access: Access, plan: Plan) -> Result<JobSnapshot, Validation> {
+        self.run_checked(id, &|| access, plan)
+    }
+
+    /// [`Pilots::run`], with the plugin's access read once nothing else can
+    /// change it, and the job started before a switch-off or revoke can
+    /// look for jobs to stop.
+    pub fn run_checked(
+        &self,
+        id: &str,
+        access: &dyn Fn() -> Access,
+        plan: Plan,
+    ) -> Result<JobSnapshot, Validation> {
+        let _admit = self.admit.lock().unwrap();
+        let access = access();
         if let Some(r) = access.refusal() {
             if let Some(a) = &self.audit {
                 a.tagged("plugin", id)
@@ -372,7 +407,27 @@ impl Pilots {
     /// permission withdrawn): a plugin that may no longer fly stops every
     /// job at once.
     pub fn sync(&self, id: &str, access: Access) {
-        let Some(a) = self.existing(id) else { return };
+        let _admit = self.admit.lock().unwrap();
+        self.sync_locked(id, access);
+    }
+
+    /// [`Pilots::sync`], with the access read once nothing else changes it.
+    pub fn sync_with(&self, id: &str, access: &dyn Fn() -> Access) {
+        let _admit = self.admit.lock().unwrap();
+        self.sync_locked(id, access());
+    }
+
+    fn sync_locked(&self, id: &str, access: Access) {
+        let Some(a) = self.existing(id) else {
+            // No agent yet: remember it, so a first request can't find
+            // an older access.
+            self.inner
+                .lock()
+                .unwrap()
+                .access
+                .insert(id.to_string(), access);
+            return;
+        };
         if !access.may_fly() {
             let why = if access.runs {
                 "the plugin no longer has the pilot's flight.command permission"
@@ -399,6 +454,11 @@ impl Pilots {
     /// Stop every job of a plugin now (it is being updated, rolled back or
     /// removed). Returns how many were stopped.
     pub fn stop_plugin(&self, id: &str, why: &str) -> usize {
+        let _admit = self.admit.lock().unwrap();
+        self.stop_plugin_locked(id, why)
+    }
+
+    fn stop_plugin_locked(&self, id: &str, why: &str) -> usize {
         let Some(a) = self.existing(id) else { return 0 };
         a.running_jobs()
             .into_iter()
@@ -408,12 +468,13 @@ impl Pilots {
 
     /// The plugin was removed: stop its jobs and forget its grants.
     pub fn forget(&self, id: &str) {
-        self.stop_plugin(id, "the plugin was removed");
+        let _admit = self.admit.lock().unwrap();
+        self.stop_plugin_locked(id, "the plugin was removed");
         let had = self.inner.lock().unwrap().grants.remove(id);
         if had.is_some_and(|g| g.values().any(|x| x.always)) {
             self.save();
         }
-        self.sync(id, Access::default());
+        self.sync_locked(id, Access::default());
     }
 
     /// Every plugin's kept jobs, newest first per plugin.
@@ -478,6 +539,17 @@ impl Pilots {
     /// Grant a plugin a level on one vehicle. Read (or Off) removes the
     /// grant, which aborts the plugin's job on that vehicle.
     pub fn set_grant(&self, id: &str, key: &str, level: Level, always: bool) -> Result<(), String> {
+        let _admit = self.admit.lock().unwrap();
+        self.set_grant_locked(id, key, level, always)
+    }
+
+    fn set_grant_locked(
+        &self,
+        id: &str,
+        key: &str,
+        level: Level,
+        always: bool,
+    ) -> Result<(), String> {
         if !valid_key(key) {
             return Err(format!("{key:?} is not a vehicle"));
         }
@@ -514,10 +586,12 @@ impl Pilots {
     /// Revoke: abort the plugin's jobs (on `key` only, or all of them) and
     /// drop its grants there back to Read. Returns how many jobs stopped.
     pub fn revoke(&self, id: &str, key: Option<&str>) -> usize {
+        let _admit = self.admit.lock().unwrap();
         let mut stopped = 0;
         match key {
             None => {
-                stopped = self.stop_plugin(id, "the pilot revoked the plugin's flight access");
+                stopped =
+                    self.stop_plugin_locked(id, "the pilot revoked the plugin's flight access");
                 let had = self.inner.lock().unwrap().grants.remove(id);
                 if had.is_some_and(|g| g.values().any(|x| x.always)) {
                     self.save();
@@ -538,7 +612,7 @@ impl Pilots {
                         }
                     }
                 }
-                let _ = self.set_grant(id, k, Level::Read, false);
+                let _ = self.set_grant_locked(id, k, Level::Read, false);
             }
         }
         if let Some(a) = &self.audit {
@@ -551,6 +625,7 @@ impl Pilots {
 
     fn save(&self) {
         let Some(path) = &self.store else { return };
+        let _saving = self.saving.lock().unwrap();
         let saved = Saved {
             plugins: self
                 .inner
