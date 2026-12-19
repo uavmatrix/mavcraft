@@ -8,6 +8,18 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
+[features]
+default = ["host"]
+# MavCraft's side: packages, the registry, the store, drivers and the
+# full-access program host. Without it (default-features = false) the crate
+# is the manifest, permissions and the full-access host API protocol with
+# its small client: what a full-access plugin's own program depends on.
+host = ["dep:sha2", "dep:base64", "dep:ed25519-dalek", "dep:zip", "dep:wasmi", "dep:libc", "dep:windows-sys"]
+
+[[bin]]
+name = "mavcraft-plugin"
+required-features = ["host"]
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
@@ -15,14 +27,22 @@ thiserror.workspace = true
 log.workspace = true
 toml = "1"
 semver = "1"
-sha2 = "0.10"
-base64 = "0.22"
-ed25519-dalek = "3"
-zip = { version = "9", default-features = false, features = ["deflate"] }
+sha2 = { version = "0.10", optional = true }
+base64 = { version = "0.22", optional = true }
+ed25519-dalek = { version = "3", optional = true }
+zip = { version = "9", default-features = false, features = ["deflate"], optional = true }
 # Drivers: a WebAssembly interpreter with fuel metering and memory limits.
 # No JIT, no WASI, no SIMD or memory64; validated eagerly. auto-dispatch:
 # tail-call dispatch only in optimised builds (debug builds would overflow).
-wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch"], optional = true }
+
+# Full-access programs are stopped with their whole process group (Unix) or
+# job object (Windows), and the parent-death signal on Linux.
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"], optional = true }
 
 [dev-dependencies]
 wat = "1"

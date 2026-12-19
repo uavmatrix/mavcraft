@@ -1,3 +1,4 @@
+#![cfg(feature = "host")]
 use std::io::{Cursor, Write};
 
 use mavcraft_plugins::package::{check, pack, read_manifest, sha256_hex, unpack};

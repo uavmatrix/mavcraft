@@ -16,6 +16,9 @@ import {
   anyArmed,
   CATEGORIES,
   flies,
+  fullAccess,
+  isHelper,
+  kindKey,
   listings,
   pluginDescription,
   pluginName,
@@ -32,10 +35,11 @@ import {
   type Category,
   type Listing,
 } from "../lib/plugins";
-import { askInstall, FliesBadge, PermLine, SourceBadge } from "../components/PluginInstall";
+import { askInstall, FliesBadge, FullAccessBadge, PermLine, SourceBadge } from "../components/PluginInstall";
 import { PluginAdds, PluginSettings } from "../components/PluginAdds";
 import { PluginDriver } from "../components/PluginDriver";
 import { PluginFlightAccess } from "../components/PluginFlightAccess";
+import { PluginNative } from "../components/PluginNative";
 
 export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   maps: MapIcon,
@@ -57,7 +61,7 @@ export function PluginIcon({ l, size = 30 }: { l: Listing; size?: number }) {
   const Icon = CATEGORY_ICON[l.manifest.category] ?? Plug;
   return (
     <span className="rounded-lg bg-raised border border-line/70 grid place-items-center shrink-0" style={{ width: size, height: size }}>
-      <Icon size={Math.round(size * 0.5)} className={flies(l.manifest) ? "text-bad" : "text-primary"} strokeWidth={1.7} />
+      <Icon size={Math.round(size * 0.5)} className={flies(l.manifest) || fullAccess(l.manifest) ? "text-bad" : "text-primary"} strokeWidth={1.7} />
     </span>
   );
 }
@@ -119,7 +123,7 @@ function Card({ l, on, pick }: { l: Listing; on: boolean; pick: () => void }) {
       <div className="text-[11px] text-muted leading-snug line-clamp-2 min-h-[29px]">{pluginDescription(m)}</div>
       <div className="flex items-center gap-1.5 text-[10px] text-dim min-w-0 h-5">
         {/* A plugin that flies shows that instead of its category: the card has room for one. */}
-        {flies(m) ? <FliesBadge small /> : <span className="rounded border border-line px-1.5 h-4 inline-flex items-center">{t(`plugins.cat.${m.category}`)}</span>}
+        {fullAccess(m) ? <FullAccessBadge small /> : flies(m) ? <FliesBadge small /> : <span className="rounded border border-line px-1.5 h-4 inline-flex items-center">{t(`plugins.cat.${m.category}`)}</span>}
         <span className="flex-1" />
         {/* The version only where there's room: a flying plugin's two badges take it (the panel shows it). */}
         {!flies(m) && <span className="num">v{inst?.version ?? m.version}</span>}
@@ -157,7 +161,7 @@ function Detail({ l }: { l: Listing }) {
   const armed = useFleet((s) => s.vehicles.some((v) => v.armed));
   const m = l.manifest;
   const inst = l.installed;
-  const kindNote = t(`plugins.kind.${m.kind}`);
+  const kindNote = t(`plugins.kind.${kindKey(m)}`);
   return (
     <div className="flex flex-col gap-2.5 p-3 min-w-0" data-testid="plugin-detail">
       <div className="flex items-center gap-2.5">
@@ -170,6 +174,12 @@ function Detail({ l }: { l: Listing }) {
           </div>
         </div>
       </div>
+      {fullAccess(m) && (
+        <div className="flex flex-col items-start gap-1" data-testid="full-access-note">
+          <FullAccessBadge />
+          <span className="text-[11px] text-muted leading-snug">{t("plugins.fullAccessNote")}</span>
+        </div>
+      )}
       {flies(m) && (
         <div className="flex flex-col items-start gap-1">
           <FliesBadge />
@@ -213,12 +223,13 @@ function Detail({ l }: { l: Listing }) {
       </div>
       {l.blocked && <div className="text-[11.5px] text-bad">{t("plugins.blockedText")}</div>}
       {inst?.problem && <div className="text-[11.5px] text-bad break-words">{inst.problem}</div>}
-      {l.unverified && <div className="text-[11.5px] text-warn leading-snug">{t("plugins.unverifiedText")}</div>}
+      {l.unverified && <div className="text-[11.5px] text-warn leading-snug">{t(isHelper(m) ? "plugins.unverifiedNativeText" : "plugins.unverifiedText")}</div>}
       <p className="text-[12px] text-muted leading-relaxed">{pluginDescription(m)}</p>
       {/* What runs is the installed version; a newer listing may add things it doesn't have yet. */}
       <PluginAdds m={inst?.manifest ?? m} runs={!!inst?.runs} />
       {(inst?.manifest ?? m).kind === "driver" && <PluginDriver m={inst?.manifest ?? m} installed={!!inst} />}
-      {inst?.manifest && inst.manifest.kind === "ui" && flies(inst.manifest) && <PluginFlightAccess inst={inst} />}
+      {isHelper(inst?.manifest ?? m) && <PluginNative m={inst?.manifest ?? m} installed={!!inst} />}
+      {inst?.manifest && (inst.manifest.kind === "ui" || isHelper(inst.manifest)) && flies(inst.manifest) && <PluginFlightAccess inst={inst} />}
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
       <div className="flex flex-col gap-1.5">
         {sortedPerms(m).map((p) => (

@@ -8,10 +8,13 @@ repository's CI against the current host API.
 | --- | --- | --- |
 | `mcp/` | Agent MCP: a local Model Context Protocol server that lets AI agents read the fleet and fly simulators through the command gate (`crates/mavcraft-agent`). | native |
 | `example-line-sensor/` | Example driver in Rust (WebAssembly): reads `DIST,<metres>` lines from a serial sensor and publishes the distance. Build with `./build.sh`; load it with Plugins › Load from folder. | driver |
+| `example-native-hello/` | Example full-access plugin: a small Rust program that says hello, follows each drone's height over the host API (JSON-RPC on stdin/stdout) and shows a pop-up when one climbs past 10 m. Build with `./build.sh`; load it with Plugins › Load from folder and turn on App › Plugins › Run unverified full-access plugins. | native (full access) |
 | `example-orbit/` | Example flying plugin: a gadget whose "Orbit here" button sends a typed plan (orbit, then hold) through the command gate and supervisor. Load it with Plugins › Load from folder, then grant it a simulator under Flight access on its page. | ui |
 
-A native plugin is compiled into MavCraft and turned on and off from the
-Plugins page like any other; its `plugin.toml` is what the Plugins page and
+A native plugin is either compiled into MavCraft (the Agent MCP) or, with
+`[native] program` and `system.full`, a full-access program of its own that
+MavCraft starts as a child process (see `docs/plugins.md`). Either is turned
+on and off from the Plugins page like any other; its `plugin.toml` is what the Plugins page and
 the install dialog show. Everything else (community plugins, the example in
 the registry) is a UI plugin or a pack: see `docs/plugins.md` and the
 registry at https://github.com/uavmatrix/mavcraft-plugins.

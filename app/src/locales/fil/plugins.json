@@ -50,7 +50,9 @@
     "riskTick": "Naiintindihan ko ang mga panganib at ginagamit ko ang plugin na ito sa sarili kong responsibilidad.",
     "fliesText": "Maaaring paliparin ng plugin na ito ang iyong mga drone. Dumadaan ang mga command nito sa command gate at supervisor ng {{appName}}, at walang lilipad hangga't hindi mo ito pinapayagan para sa isang drone. Maaari mo itong ihinto anumang oras.",
     "flyTick": "Naiintindihan ko na maaaring magpadala ng flight command ang plugin na ito sa mga drone na pinayagan ko.",
-    "offAnytime": "Maaari mo itong i-off anumang oras sa App › Mga plugin."
+    "offAnytime": "Maaari mo itong i-off anumang oras sa App › Mga plugin.",
+    "fullText": "Nagpapatakbo ang plugin na ito ng sarili nitong programa sa computer na ito gamit ang lahat ng karapatan ng iyong user account. Kaya nitong basahin, baguhin at ipadala ang iyong mga file, gamitin ang network at mga device, at patuloy na tumakbo habang naka-on ang plugin. I-install lang ito kung pinagkakatiwalaan mo ang gumawa nito.",
+    "fullTick": "Nauunawaan ko na kaya ng programang ito ang lahat ng kaya ng aking user account."
   },
   "installing": "Ini-install…",
   "turnOn": "I-on",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Gumamit ng port ng device",
       "what": "ang {{list}} lang na pipiliin mo sa page nito; walang drone, file o internet"
+    },
+    "system_full": {
+      "title": "Buong access sa computer na ito",
+      "what": "nagpapatakbo ng sarili nitong programa gamit ang mga karapatan ng iyong user account; hindi malilimitahan ng {{appName}} ang ginagawa nito"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Mga gadget at pahina sa sandbox",
     "pack": "Data lang, walang tumatakbo",
     "native": "Built in sa {{appName}}",
-    "driver": "Device driver: tumatakbo nang naka-sandbox sa isang port na pipiliin mo"
+    "driver": "Device driver: tumatakbo nang naka-sandbox sa isang port na pipiliin mo",
+    "program": "Programang may buong access sa computer na ito"
   },
   "veh": {
     "copter": "Copter",
@@ -323,5 +330,39 @@
     "desktopOnly": "Sa mga desktop computer lang tumatakbo ang mga driver.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Mga value ng plugin"
+  },
+  "fullAccess": "Buong access sa computer na ito",
+  "fullAccessText": "Nagpapatakbo ito ng sarili nitong programa gamit ang mga karapatan ng iyong user account: kaya nitong basahin at baguhin ang iyong mga file, gamitin ang network at mga device, at gawin ang lahat ng kaya mo. Hindi ito kayang ikulong ng {{appName}} sa sandbox.",
+  "fullAccessNote": "Kaya ng programa nito ang lahat ng kaya ng iyong user account. Dumadaan pa rin ang mga utos nito sa paglipad sa command gate ng {{appName}}. Open source ang mga plugin na may buong access sa registry at sinuri ng isang maintainer.",
+  "unverifiedNativeText": "Ni-load mula sa isang folder sa computer na ito, hindi mula sa registry ng plugin. Magsisimula lang ang programa nito kapag binuksan mo ang Patakbuhin ang mga hindi beripikadong plugin na may buong access sa App › Mga plugin, at hindi kailanman habang may nakakonektang totoong drone.",
+  "allowUnverifiedNative": "Patakbuhin ang mga hindi beripikadong plugin na may buong access",
+  "allowUnverifiedNativeHelp": "Para sa mga developer ng plugin. Off: hindi nagsisimula ang mga programa ng mga plugin na may buong access na ni-load mula sa folder. On: nagsisimula sila, pero hindi kailanman habang may nakakonektang totoong drone.",
+  "native": {
+    "title": "Programa",
+    "start": "Simulan",
+    "stop": "Ihinto",
+    "state": {
+      "running": "Tumatakbo",
+      "runningPid": "Tumatakbo · proseso {{pid}}",
+      "stopped": "Nakahinto",
+      "stoppedWait": "Nakahinto · pindutin ang Simulan para patakbuhin ulit",
+      "retrying": "Natapos nang may error · magsisimula ulit sa loob ng {{s}} s (subok {{n}} sa 3)",
+      "failed": "Huminto pagkatapos ng 3 subok"
+    },
+    "held": {
+      "off": "Naghihintay: i-on ang plugin (naka-off ang mga plugin sa safe start)",
+      "notGranted": "Naghihintay: sumang-ayon muna sa mga pahintulot nito",
+      "noProgram": "Walang programa ang plugin na ito para sa computer na ito",
+      "unverified": "Naka-pause: i-on ang Patakbuhin ang mga hindi beripikadong plugin na may buong access sa App › Mga plugin",
+      "realVehicle": "Naka-pause: hindi kailanman tumatakbo ang mga hindi beripikadong plugin na may buong access habang may nakakonektang totoong drone",
+      "tampered": "Hindi sinimulan: binago ang programa nito pagkatapos ma-install. I-install ulit ang plugin.",
+      "desktop": "Sa mga desktop computer lang tumatakbo ang mga plugin na may buong access"
+    },
+    "restarts": "Mga restart pagkatapos mag-crash: {{n}}",
+    "failedHelp": "Mananatili itong nakahinto. Tingnan ang log nito, saka pindutin ang Simulan.",
+    "log": "Log ng programa",
+    "rules": "Dumadaan lang ang mga utos nito sa paglipad sa command gate, sa mga drone na pinapayagan mo. Hinihinto ito ng safe start, ng Lahat ng plugin off at ng pag-off sa plugin, kasama ang lahat ng sinimulan nito.",
+    "safeStart": "Safe start: hindi nagsisimula ang programa nito.",
+    "desktopOnly": "Sa mga desktop computer lang tumatakbo ang mga plugin na may buong access."
   }
 }

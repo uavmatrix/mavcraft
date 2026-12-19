@@ -1,0 +1,27 @@
+# An example full-access (native) plugin: a small program that MavCraft
+# starts as a child process and talks to over stdin/stdout. Build it with
+# ./build.sh, which puts the program for this computer under bin/. Its own
+# workspace: it is not part of MavCraft's build.
+[package]
+name = "example-native-hello"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "helper"
+path = "src/main.rs"
+
+[dependencies]
+# The host API protocol and its client, without MavCraft's host side.
+mavcraft-plugins = { path = "../../crates/mavcraft-plugins", default-features = false }
+serde_json = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

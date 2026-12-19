@@ -50,7 +50,9 @@
     "riskTick": "I understand the risks and use this plugin at my own responsibility.",
     "fliesText": "This plugin can fly your drones. Its commands go through {{appName}}'s command gate and supervisor, and nothing flies until you allow it for a drone. You can stop it at any moment.",
     "flyTick": "I understand that this plugin can send flight commands to the drones I allow it.",
-    "offAnytime": "You can turn it off at any time in App › Plugins."
+    "offAnytime": "You can turn it off at any time in App › Plugins.",
+    "fullText": "This plugin runs its own program on this computer with your user account's full rights. It can read, change and send your files, use the network and devices, and keep running while the plugin is on. Install it only if you trust its author.",
+    "fullTick": "I understand this program can do anything my user account can."
   },
   "installing": "Installing…",
   "turnOn": "Turn on",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Use a device port",
       "what": "only the {{list}} you pick on its page; no drones, files or internet"
+    },
+    "system_full": {
+      "title": "Full access to this computer",
+      "what": "runs its own program with your user account's rights; {{appName}} can't limit what it does"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgets and pages in a sandbox",
     "pack": "Data only, nothing runs",
     "native": "Built into {{appName}}",
-    "driver": "Device driver: runs sandboxed on one port you pick"
+    "driver": "Device driver: runs sandboxed on one port you pick",
+    "program": "Full-access program on this computer"
   },
   "veh": {
     "copter": "Copter",
@@ -323,5 +330,39 @@
     "desktopOnly": "Drivers run on desktop computers only.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Plugin values"
+  },
+  "fullAccess": "Full access to this computer",
+  "fullAccessText": "It runs its own program with your user account's rights: it can read and change your files, use the network and devices, and do anything you can. {{appName}} can't sandbox it.",
+  "fullAccessNote": "Its program can do anything your user account can. Its flight commands still go through {{appName}}'s command gate. Full-access plugins in the registry are open source and reviewed by a maintainer.",
+  "unverifiedNativeText": "Loaded from a folder on this computer, not from the plugin registry. Its program starts only when you turn on Run unverified full-access plugins in App › Plugins, and never while a real drone is connected.",
+  "allowUnverifiedNative": "Run unverified full-access plugins",
+  "allowUnverifiedNativeHelp": "For plugin developers. Off: the programs of full-access plugins loaded from a folder don't start. On: they start, but never while a real drone is connected.",
+  "native": {
+    "title": "Program",
+    "start": "Start",
+    "stop": "Stop",
+    "state": {
+      "running": "Running",
+      "runningPid": "Running · process {{pid}}",
+      "stopped": "Stopped",
+      "stoppedWait": "Stopped · press Start to run it again",
+      "retrying": "Ended with an error · starts again in {{s}} s (try {{n}} of 3)",
+      "failed": "Stopped after 3 tries"
+    },
+    "held": {
+      "off": "Waiting: turn the plugin on (plugins are off in safe start)",
+      "notGranted": "Waiting: agree to its permissions first",
+      "noProgram": "This plugin has no program for this computer",
+      "unverified": "Paused: turn on Run unverified full-access plugins in App › Plugins",
+      "realVehicle": "Paused: unverified full-access plugins never run while a real drone is connected",
+      "tampered": "Not started: its program was changed after it was installed. Install the plugin again.",
+      "desktop": "Full-access plugins run on desktop computers only"
+    },
+    "restarts": "Restarts after a crash: {{n}}",
+    "failedHelp": "It stays stopped. Check its log, then press Start.",
+    "log": "Program log",
+    "rules": "Its flight commands go only through the command gate, to drones you allow. Safe start, All plugins off and turning the plugin off stop it and everything it started.",
+    "safeStart": "Safe start: its program doesn't start.",
+    "desktopOnly": "Full-access plugins run on desktop computers only."
   }
 }

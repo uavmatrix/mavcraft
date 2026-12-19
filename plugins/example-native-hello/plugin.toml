@@ -1,0 +1,30 @@
+# An example full-access plugin: its own program, started by MavCraft as a
+# child process. It runs with your user account's full rights, so it needs
+# system.full, shows the red "Full access" label, and is listed in the
+# registry only open source and after a maintainer's review. Loaded from a
+# folder it starts only with App › Plugins › "Run unverified full-access
+# plugins" on, and never while a real drone is connected.
+id = "com.uavmatrix.example-native-hello"
+name = "Hello (full access)"
+version = "0.1.0"
+api = 1
+kind = "native"
+author = "UAVmatrix"
+license = "MIT"
+description = "Example full-access plugin: a small program that says hello, follows each drone's height and shows a pop-up when one climbs past 10 m."
+category = "tools"
+source = "https://github.com/uavmatrix/mavcraft/tree/main/plugins/example-native-hello"
+permissions = ["system.full", "telemetry.read", "notify"]
+
+[native]
+program = { "x86_64-unknown-linux-gnu" = "bin/linux-x64/helper", "aarch64-unknown-linux-gnu" = "bin/linux-arm64/helper", "x86_64-pc-windows-msvc" = "bin/win-x64/helper.exe", "aarch64-pc-windows-msvc" = "bin/win-arm64/helper.exe", "x86_64-apple-darwin" = "bin/mac-x64/helper", "aarch64-apple-darwin" = "bin/mac-arm64/helper" }
+
+[[adds]]
+id = "popup"
+kind = "other"
+name = "A pop-up when a drone climbs past 10 m"
+
+[i18n.nb]
+name = "Hei (full tilgang)"
+description = "Eksempel på et tillegg med full tilgang: et lite program som hilser, følger høyden til hver drone og viser en melding når en stiger over 10 m."
+adds = { popup = "En melding når en drone stiger over 10 m" }

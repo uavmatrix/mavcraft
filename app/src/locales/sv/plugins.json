@@ -50,7 +50,9 @@
     "riskTick": "Jag förstår riskerna och använder tillägget på eget ansvar.",
     "fliesText": "Det här tillägget kan flyga dina drönare. Dess kommandon går genom {{appName}}s kommandoport och övervakning, och inget flyger förrän du tillåter det för en drönare. Du kan stoppa det när som helst.",
     "flyTick": "Jag förstår att tillägget kan skicka flygkommandon till de drönare jag tillåter.",
-    "offAnytime": "Du kan stänga av det när som helst under App › Tillägg."
+    "offAnytime": "Du kan stänga av det när som helst under App › Tillägg.",
+    "fullText": "Det här tillägget kör ett eget program på den här datorn med alla ditt användarkontos rättigheter. Det kan läsa, ändra och skicka dina filer, använda nätverket och enheter och fortsätta köra så länge tillägget är på. Installera det bara om du litar på upphovspersonen.",
+    "fullTick": "Jag förstår att det här programmet kan göra allt mitt användarkonto kan."
   },
   "installing": "Installerar…",
   "turnOn": "Slå på",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Använda en enhetsport",
       "what": "bara den {{list}} du väljer på dess sida; inga drönare, filer eller internet"
+    },
+    "system_full": {
+      "title": "Full åtkomst till den här datorn",
+      "what": "kör ett eget program med ditt användarkontos rättigheter; {{appName}} kan inte begränsa vad det gör"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgets och sidor i en sandlåda",
     "pack": "Bara data, inget körs",
     "native": "Inbyggd i {{appName}}",
-    "driver": "Enhetsdrivrutin: körs i en sandlåda på en port du väljer"
+    "driver": "Enhetsdrivrutin: körs i en sandlåda på en port du väljer",
+    "program": "Program med full åtkomst på den här datorn"
   },
   "veh": {
     "copter": "Kopter",
@@ -323,5 +330,39 @@
     "desktopOnly": "Drivrutiner körs bara på stationära datorer.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Pluginvärden"
+  },
+  "fullAccess": "Full åtkomst till den här datorn",
+  "fullAccessText": "Det kör ett eget program med ditt användarkontos rättigheter: det kan läsa och ändra dina filer, använda nätverket och enheter och göra allt du kan. {{appName}} kan inte stänga in det i en sandlåda.",
+  "fullAccessNote": "Dess program kan allt ditt användarkonto kan. Dess flygkommandon går ändå genom kommandoporten i {{appName}}. Tillägg med full åtkomst i registret har öppen källkod och är granskade av en förvaltare.",
+  "unverifiedNativeText": "Inläst från en mapp på den här datorn, inte från tilläggsregistret. Dess program startar bara när du slår på Kör overifierade tillägg med full åtkomst under App › Tillägg, och aldrig medan en riktig drönare är ansluten.",
+  "allowUnverifiedNative": "Kör overifierade tillägg med full åtkomst",
+  "allowUnverifiedNativeHelp": "För tilläggsutvecklare. Av: program från tillägg med full åtkomst som lästs in från en mapp startar inte. På: de startar, men aldrig medan en riktig drönare är ansluten.",
+  "native": {
+    "title": "Program",
+    "start": "Starta",
+    "stop": "Stoppa",
+    "state": {
+      "running": "Körs",
+      "runningPid": "Körs · process {{pid}}",
+      "stopped": "Stoppat",
+      "stoppedWait": "Stoppat · tryck på Starta för att köra det igen",
+      "retrying": "Avslutades med ett fel · startar igen om {{s}} s (försök {{n}} av 3)",
+      "failed": "Stoppat efter 3 försök"
+    },
+    "held": {
+      "off": "Väntar: slå på tillägget (tillägg är av vid säker start)",
+      "notGranted": "Väntar: godkänn först dess behörigheter",
+      "noProgram": "Det här tillägget har inget program för den här datorn",
+      "unverified": "Pausat: slå på Kör overifierade tillägg med full åtkomst under App › Tillägg",
+      "realVehicle": "Pausat: overifierade tillägg med full åtkomst körs aldrig medan en riktig drönare är ansluten",
+      "tampered": "Inte startat: dess program har ändrats efter installationen. Installera tillägget igen.",
+      "desktop": "Tillägg med full åtkomst körs bara på stationära datorer"
+    },
+    "restarts": "Omstarter efter en krasch: {{n}}",
+    "failedHelp": "Det förblir stoppat. Kontrollera loggen och tryck sedan på Starta.",
+    "log": "Programlogg",
+    "rules": "Dess flygkommandon går bara genom kommandoporten, till drönare du tillåter. Säker start, Alla tillägg av och att slå av tillägget stoppar det och allt det har startat.",
+    "safeStart": "Säker start: dess program startar inte.",
+    "desktopOnly": "Tillägg med full åtkomst körs bara på stationära datorer."
   }
 }

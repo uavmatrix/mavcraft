@@ -50,7 +50,9 @@
     "riskTick": "Rozumím rizikům a používám tento plugin na vlastní odpovědnost.",
     "fliesText": "Tento plugin může vaše drony ovládat. Jeho příkazy procházejí bránou příkazů a dohledem {{appName}} a nic neletí, dokud pro dron nepovolíte. Kdykoli ho můžete zastavit.",
     "flyTick": "Rozumím tomu, že tento plugin může posílat letové příkazy dronům, které povolím.",
-    "offAnytime": "Kdykoli ho můžete vypnout v Aplikace › Pluginy."
+    "offAnytime": "Kdykoli ho můžete vypnout v Aplikace › Pluginy.",
+    "fullText": "Tento plugin spouští na tomto počítači vlastní program s plnými právy vašeho uživatelského účtu. Může číst, měnit a odesílat vaše soubory, používat síť a zařízení a běžet, dokud je plugin zapnutý. Instalujte ho, jen pokud jeho autorovi důvěřujete.",
+    "fullTick": "Rozumím, že tento program může dělat cokoli, co může můj uživatelský účet."
   },
   "installing": "Instaluje se…",
   "turnOn": "Zapnout",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Používat port zařízení",
       "what": "jen {{list}}, který zvolíte na jeho stránce; žádné drony, soubory ani internet"
+    },
+    "system_full": {
+      "title": "Plný přístup k tomuto počítači",
+      "what": "spouští vlastní program s právy vašeho uživatelského účtu; {{appName}} nemůže omezit, co dělá"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgety a stránky v sandboxu",
     "pack": "Jen data, nic se nespouští",
     "native": "Vestavěný v {{appName}}",
-    "driver": "Ovladač zařízení: běží v izolaci na jednom portu, který zvolíte"
+    "driver": "Ovladač zařízení: běží v izolaci na jednom portu, který zvolíte",
+    "program": "Program s plným přístupem k tomuto počítači"
   },
   "veh": {
     "copter": "Vrtulník (multikoptéra)",
@@ -329,5 +336,39 @@
     "desktopOnly": "Ovladače běží jen na stolních počítačích.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Hodnoty pluginů"
+  },
+  "fullAccess": "Plný přístup k tomuto počítači",
+  "fullAccessText": "Spouští vlastní program s právy vašeho uživatelského účtu: může číst a měnit vaše soubory, používat síť a zařízení a dělat cokoli, co můžete vy. {{appName}} ho nedokáže uzavřít do sandboxu.",
+  "fullAccessNote": "Jeho program může cokoli, co může váš uživatelský účet. Jeho letové příkazy přesto procházejí příkazovou bránou {{appName}}. Pluginy s plným přístupem v registru mají otevřený kód a kontroluje je správce.",
+  "unverifiedNativeText": "Načteno ze složky v tomto počítači, ne z registru pluginů. Jeho program se spustí jen tehdy, když zapnete Spouštět neověřené pluginy s plným přístupem v Aplikace › Pluginy, a nikdy, když je připojen skutečný dron.",
+  "allowUnverifiedNative": "Spouštět neověřené pluginy s plným přístupem",
+  "allowUnverifiedNativeHelp": "Pro vývojáře pluginů. Vypnuto: programy pluginů s plným přístupem načtených ze složky se nespustí. Zapnuto: spustí se, ale nikdy, když je připojen skutečný dron.",
+  "native": {
+    "title": "Program",
+    "start": "Spustit",
+    "stop": "Zastavit",
+    "state": {
+      "running": "Běží",
+      "runningPid": "Běží · proces {{pid}}",
+      "stopped": "Zastaveno",
+      "stoppedWait": "Zastaveno · stiskněte Spustit pro nové spuštění",
+      "retrying": "Skončil s chybou · znovu se spustí za {{s}} s (pokus {{n}} ze 3)",
+      "failed": "Zastaveno po 3 pokusech"
+    },
+    "held": {
+      "off": "Čeká: zapněte plugin (v bezpečném spuštění jsou pluginy vypnuté)",
+      "notGranted": "Čeká: nejdříve odsouhlaste jeho oprávnění",
+      "noProgram": "Tento plugin nemá program pro tento počítač",
+      "unverified": "Pozastaveno: zapněte Spouštět neověřené pluginy s plným přístupem v Aplikace › Pluginy",
+      "realVehicle": "Pozastaveno: neověřené pluginy s plným přístupem nikdy neběží, když je připojen skutečný dron",
+      "tampered": "Nespuštěno: jeho program byl po instalaci změněn. Nainstalujte plugin znovu.",
+      "desktop": "Pluginy s plným přístupem běží jen na stolních počítačích"
+    },
+    "restarts": "Restarty po pádu: {{n}}",
+    "failedHelp": "Zůstane zastavený. Zkontrolujte jeho protokol a pak stiskněte Spustit.",
+    "log": "Protokol programu",
+    "rules": "Jeho letové příkazy jdou jen přes příkazovou bránu, k dronům, které povolíte. Bezpečné spuštění, Všechny pluginy vypnuty a vypnutí pluginu ho zastaví i se vším, co spustil.",
+    "safeStart": "Bezpečné spuštění: jeho program se nespustí.",
+    "desktopOnly": "Pluginy s plným přístupem běží jen na stolních počítačích."
   }
 }

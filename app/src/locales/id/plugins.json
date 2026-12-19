@@ -50,7 +50,9 @@
     "riskTick": "Saya memahami risikonya dan menggunakan plugin ini atas tanggung jawab saya sendiri.",
     "fliesText": "Plugin ini dapat menerbangkan drone Anda. Perintahnya melewati gerbang perintah dan supervisor {{appName}}, dan tidak ada yang terbang sampai Anda mengizinkannya untuk sebuah drone. Anda dapat menghentikannya kapan saja.",
     "flyTick": "Saya memahami bahwa plugin ini dapat mengirim perintah terbang ke drone yang saya izinkan.",
-    "offAnytime": "Anda dapat menonaktifkannya kapan saja di Aplikasi › Plugin."
+    "offAnytime": "Anda dapat menonaktifkannya kapan saja di Aplikasi › Plugin.",
+    "fullText": "Plugin ini menjalankan programnya sendiri di komputer ini dengan seluruh hak akun pengguna Anda. Program itu dapat membaca, mengubah, dan mengirim file Anda, memakai jaringan dan perangkat, serta terus berjalan selama plugin aktif. Pasang hanya jika Anda memercayai pembuatnya.",
+    "fullTick": "Saya mengerti bahwa program ini dapat melakukan apa pun yang bisa dilakukan akun pengguna saya."
   },
   "installing": "Memasang…",
   "turnOn": "Aktifkan",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Menggunakan port perangkat",
       "what": "hanya {{list}} yang Anda pilih di halamannya; tanpa drone, file, atau internet"
+    },
+    "system_full": {
+      "title": "Akses penuh ke komputer ini",
+      "what": "menjalankan programnya sendiri dengan hak akun pengguna Anda; {{appName}} tidak dapat membatasi apa yang dilakukannya"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadget dan halaman dalam sandbox",
     "pack": "Hanya data, tidak ada yang berjalan",
     "native": "Bawaan {{appName}}",
-    "driver": "Driver perangkat: berjalan di sandbox pada satu port yang Anda pilih"
+    "driver": "Driver perangkat: berjalan di sandbox pada satu port yang Anda pilih",
+    "program": "Program akses penuh di komputer ini"
   },
   "veh": {
     "copter": "Multikopter",
@@ -320,5 +327,39 @@
     "desktopOnly": "Driver hanya berjalan di komputer desktop.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Nilai plugin"
+  },
+  "fullAccess": "Akses penuh ke komputer ini",
+  "fullAccessText": "Plugin ini menjalankan programnya sendiri dengan hak akun pengguna Anda: program itu dapat membaca dan mengubah file Anda, memakai jaringan dan perangkat, serta melakukan apa pun yang bisa Anda lakukan. {{appName}} tidak dapat mengurungnya dalam sandbox.",
+  "fullAccessNote": "Programnya dapat melakukan apa pun yang bisa dilakukan akun pengguna Anda. Perintah terbangnya tetap melewati gerbang perintah {{appName}}. Plugin akses penuh di registri bersifat sumber terbuka dan ditinjau oleh pengelola.",
+  "unverifiedNativeText": "Dimuat dari folder di komputer ini, bukan dari registri plugin. Programnya hanya dimulai jika Anda menyalakan Jalankan plugin akses penuh yang belum diverifikasi di Aplikasi › Plugin, dan tidak pernah saat drone sungguhan terhubung.",
+  "allowUnverifiedNative": "Jalankan plugin akses penuh yang belum diverifikasi",
+  "allowUnverifiedNativeHelp": "Untuk pengembang plugin. Mati: program plugin akses penuh yang dimuat dari folder tidak dimulai. Nyala: program dimulai, tetapi tidak pernah saat drone sungguhan terhubung.",
+  "native": {
+    "title": "Program",
+    "start": "Mulai",
+    "stop": "Hentikan",
+    "state": {
+      "running": "Berjalan",
+      "runningPid": "Berjalan · proses {{pid}}",
+      "stopped": "Berhenti",
+      "stoppedWait": "Berhenti · tekan Mulai untuk menjalankannya lagi",
+      "retrying": "Berakhir dengan galat · mulai lagi dalam {{s}} dtk (percobaan {{n}} dari 3)",
+      "failed": "Berhenti setelah 3 percobaan"
+    },
+    "held": {
+      "off": "Menunggu: nyalakan plugin (plugin mati saat mulai aman)",
+      "notGranted": "Menunggu: setujui izinnya terlebih dahulu",
+      "noProgram": "Plugin ini tidak punya program untuk komputer ini",
+      "unverified": "Dijeda: nyalakan Jalankan plugin akses penuh yang belum diverifikasi di Aplikasi › Plugin",
+      "realVehicle": "Dijeda: plugin akses penuh yang belum diverifikasi tidak pernah berjalan saat drone sungguhan terhubung",
+      "tampered": "Tidak dimulai: programnya diubah setelah dipasang. Pasang ulang plugin.",
+      "desktop": "Plugin akses penuh hanya berjalan di komputer desktop"
+    },
+    "restarts": "Dimulai ulang setelah mogok: {{n}}",
+    "failedHelp": "Program tetap berhenti. Periksa lognya, lalu tekan Mulai.",
+    "log": "Log program",
+    "rules": "Perintah terbangnya hanya melewati gerbang perintah, ke drone yang Anda izinkan. Mulai aman, Semua plugin mati, dan mematikan plugin menghentikannya beserta semua yang dimulainya.",
+    "safeStart": "Mulai aman: programnya tidak dimulai.",
+    "desktopOnly": "Plugin akses penuh hanya berjalan di komputer desktop."
   }
 }

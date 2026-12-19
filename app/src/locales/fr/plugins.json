@@ -50,7 +50,9 @@
     "riskTick": "Je comprends les risques et j'utilise cette extension à mes propres risques.",
     "fliesText": "Cette extension peut piloter vos drones. Ses commandes passent par la passerelle de commandes et le superviseur de {{appName}}, et rien ne vole tant que vous ne l'avez pas autorisée pour un drone. Vous pouvez l'arrêter à tout moment.",
     "flyTick": "Je comprends que cette extension peut envoyer des commandes de vol aux drones que j'autorise.",
-    "offAnytime": "Vous pouvez la désactiver à tout moment dans Application › Extensions."
+    "offAnytime": "Vous pouvez la désactiver à tout moment dans Application › Extensions.",
+    "fullText": "Cette extension exécute son propre programme sur cet ordinateur avec tous les droits de votre compte utilisateur. Il peut lire, modifier et envoyer vos fichiers, utiliser le réseau et les appareils, et continuer à tourner tant que l'extension est activée. Ne l'installez que si vous faites confiance à son auteur.",
+    "fullTick": "Je comprends que ce programme peut faire tout ce que peut mon compte utilisateur."
   },
   "installing": "Installation…",
   "turnOn": "Activer",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Utiliser un port de périphérique",
       "what": "uniquement le {{list}} que vous choisissez sur sa page ; ni drones, ni fichiers, ni internet"
+    },
+    "system_full": {
+      "title": "Accès complet à cet ordinateur",
+      "what": "exécute son propre programme avec les droits de votre compte utilisateur ; {{appName}} ne peut pas limiter ce qu'il fait"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgets et pages dans un bac à sable",
     "pack": "Données seulement, rien ne s'exécute",
     "native": "Intégrée à {{appName}}",
-    "driver": "Pilote de périphérique : s'exécute en bac à sable sur un port que vous choisissez"
+    "driver": "Pilote de périphérique : s'exécute en bac à sable sur un port que vous choisissez",
+    "program": "Programme à accès complet sur cet ordinateur"
   },
   "veh": {
     "copter": "Multirotor",
@@ -326,5 +333,39 @@
     "desktopOnly": "Les pilotes ne fonctionnent que sur ordinateur de bureau.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Valeurs des plugins"
+  },
+  "fullAccess": "Accès complet à cet ordinateur",
+  "fullAccessText": "Elle exécute son propre programme avec les droits de votre compte utilisateur : il peut lire et modifier vos fichiers, utiliser le réseau et les appareils, et faire tout ce que vous pouvez faire. {{appName}} ne peut pas l'isoler dans un bac à sable.",
+  "fullAccessNote": "Son programme peut faire tout ce que peut votre compte utilisateur. Ses commandes de vol passent quand même par la porte de commandes de {{appName}}. Les extensions à accès complet du registre sont open source et relues par un mainteneur.",
+  "unverifiedNativeText": "Chargée depuis un dossier de cet ordinateur, pas depuis le registre des extensions. Son programme ne démarre que si vous activez Exécuter les extensions à accès complet non vérifiées dans Application › Extensions, et jamais tant qu'un vrai drone est connecté.",
+  "allowUnverifiedNative": "Exécuter les extensions à accès complet non vérifiées",
+  "allowUnverifiedNativeHelp": "Pour les développeurs d'extensions. Désactivé : les programmes des extensions à accès complet chargées depuis un dossier ne démarrent pas. Activé : ils démarrent, mais jamais tant qu'un vrai drone est connecté.",
+  "native": {
+    "title": "Programme",
+    "start": "Démarrer",
+    "stop": "Arrêter",
+    "state": {
+      "running": "En cours",
+      "runningPid": "En cours · processus {{pid}}",
+      "stopped": "Arrêté",
+      "stoppedWait": "Arrêté · appuyez sur Démarrer pour le relancer",
+      "retrying": "Terminé avec une erreur · redémarre dans {{s}} s (essai {{n}} sur 3)",
+      "failed": "Arrêté après 3 essais"
+    },
+    "held": {
+      "off": "En attente : activez l'extension (les extensions sont désactivées au démarrage sécurisé)",
+      "notGranted": "En attente : acceptez d'abord ses autorisations",
+      "noProgram": "Cette extension n'a pas de programme pour cet ordinateur",
+      "unverified": "En pause : activez Exécuter les extensions à accès complet non vérifiées dans Application › Extensions",
+      "realVehicle": "En pause : les extensions à accès complet non vérifiées ne tournent jamais tant qu'un vrai drone est connecté",
+      "tampered": "Non démarré : son programme a été modifié après l'installation. Réinstallez l'extension.",
+      "desktop": "Les extensions à accès complet ne fonctionnent que sur ordinateur de bureau"
+    },
+    "restarts": "Redémarrages après un plantage : {{n}}",
+    "failedHelp": "Il reste arrêté. Consultez son journal, puis appuyez sur Démarrer.",
+    "log": "Journal du programme",
+    "rules": "Ses commandes de vol passent uniquement par la porte de commandes, vers les drones que vous autorisez. Le démarrage sécurisé, Toutes les extensions désactivées et la désactivation de l'extension l'arrêtent avec tout ce qu'il a lancé.",
+    "safeStart": "Démarrage sécurisé : son programme ne démarre pas.",
+    "desktopOnly": "Les extensions à accès complet ne fonctionnent que sur ordinateur de bureau."
   }
 }

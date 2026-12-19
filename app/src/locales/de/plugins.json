@@ -50,7 +50,9 @@
     "riskTick": "Ich verstehe die Risiken und nutze diese Erweiterung auf eigene Verantwortung.",
     "fliesText": "Diese Erweiterung kann deine Drohnen fliegen. Ihre Befehle laufen über das Befehlsgate und den Supervisor von {{appName}}, und nichts fliegt, bis du es für eine Drohne erlaubst. Du kannst sie jederzeit stoppen.",
     "flyTick": "Ich verstehe, dass diese Erweiterung Flugbefehle an die Drohnen senden kann, die ich ihr erlaube.",
-    "offAnytime": "Du kannst sie jederzeit unter App › Erweiterungen ausschalten."
+    "offAnytime": "Du kannst sie jederzeit unter App › Erweiterungen ausschalten.",
+    "fullText": "Diese Erweiterung führt ein eigenes Programm auf diesem Computer mit allen Rechten deines Benutzerkontos aus. Es kann deine Dateien lesen, ändern und versenden, Netzwerk und Geräte nutzen und läuft, solange die Erweiterung an ist. Installiere sie nur, wenn du ihrem Autor vertraust.",
+    "fullTick": "Ich verstehe, dass dieses Programm alles tun kann, was mein Benutzerkonto kann."
   },
   "installing": "Wird installiert…",
   "turnOn": "Einschalten",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Einen Geräteanschluss nutzen",
       "what": "nur die/den {{list}}, die Sie auf seiner Seite wählen; keine Drohnen, Dateien oder Internet"
+    },
+    "system_full": {
+      "title": "Vollzugriff auf diesen Computer",
+      "what": "führt ein eigenes Programm mit den Rechten deines Benutzerkontos aus; {{appName}} kann nicht begrenzen, was es tut"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgets und Seiten in einer Sandbox",
     "pack": "Nur Daten, nichts wird ausgeführt",
     "native": "In {{appName}} integriert",
-    "driver": "Gerätetreiber: läuft in einer Sandbox an einem Anschluss Ihrer Wahl"
+    "driver": "Gerätetreiber: läuft in einer Sandbox an einem Anschluss Ihrer Wahl",
+    "program": "Programm mit Vollzugriff auf diesem Computer"
   },
   "veh": {
     "copter": "Multikopter",
@@ -323,5 +330,39 @@
     "desktopOnly": "Treiber laufen nur auf Desktop-Computern.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Plugin-Werte"
+  },
+  "fullAccess": "Vollzugriff auf diesen Computer",
+  "fullAccessText": "Sie führt ein eigenes Programm mit den Rechten deines Benutzerkontos aus: Es kann deine Dateien lesen und ändern, Netzwerk und Geräte nutzen und alles tun, was du kannst. {{appName}} kann es nicht in eine Sandbox sperren.",
+  "fullAccessNote": "Ihr Programm kann alles, was dein Benutzerkonto kann. Ihre Flugbefehle laufen trotzdem über das Befehlstor von {{appName}}. Erweiterungen mit Vollzugriff im Register sind quelloffen und von einem Maintainer geprüft.",
+  "unverifiedNativeText": "Aus einem Ordner auf diesem Computer geladen, nicht aus dem Erweiterungsregister. Ihr Programm startet nur, wenn du Ungeprüfte Erweiterungen mit Vollzugriff ausführen unter App › Erweiterungen einschaltest, und nie, solange eine echte Drohne verbunden ist.",
+  "allowUnverifiedNative": "Ungeprüfte Erweiterungen mit Vollzugriff ausführen",
+  "allowUnverifiedNativeHelp": "Für Entwickler von Erweiterungen. Aus: Programme von aus einem Ordner geladenen Erweiterungen mit Vollzugriff starten nicht. Ein: Sie starten, aber nie, solange eine echte Drohne verbunden ist.",
+  "native": {
+    "title": "Programm",
+    "start": "Starten",
+    "stop": "Stoppen",
+    "state": {
+      "running": "Läuft",
+      "runningPid": "Läuft · Prozess {{pid}}",
+      "stopped": "Gestoppt",
+      "stoppedWait": "Gestoppt · Starten drücken, um es wieder auszuführen",
+      "retrying": "Mit Fehler beendet · startet wieder in {{s}} s (Versuch {{n}} von 3)",
+      "failed": "Nach 3 Versuchen gestoppt"
+    },
+    "held": {
+      "off": "Wartet: Erweiterung einschalten (im abgesicherten Start sind Erweiterungen aus)",
+      "notGranted": "Wartet: zuerst ihren Berechtigungen zustimmen",
+      "noProgram": "Diese Erweiterung hat kein Programm für diesen Computer",
+      "unverified": "Pausiert: Ungeprüfte Erweiterungen mit Vollzugriff ausführen unter App › Erweiterungen einschalten",
+      "realVehicle": "Pausiert: ungeprüfte Erweiterungen mit Vollzugriff laufen nie, solange eine echte Drohne verbunden ist",
+      "tampered": "Nicht gestartet: Ihr Programm wurde nach der Installation verändert. Installiere die Erweiterung erneut.",
+      "desktop": "Erweiterungen mit Vollzugriff laufen nur auf Desktop-Computern"
+    },
+    "restarts": "Neustarts nach einem Absturz: {{n}}",
+    "failedHelp": "Es bleibt gestoppt. Prüfe das Protokoll und drücke dann Starten.",
+    "log": "Programmprotokoll",
+    "rules": "Ihre Flugbefehle laufen nur über das Befehlstor, an Drohnen, die du erlaubst. Abgesicherter Start, Alle Erweiterungen aus und das Ausschalten der Erweiterung beenden es samt allem, was es gestartet hat.",
+    "safeStart": "Abgesicherter Start: Ihr Programm startet nicht.",
+    "desktopOnly": "Erweiterungen mit Vollzugriff laufen nur auf Desktop-Computern."
   }
 }

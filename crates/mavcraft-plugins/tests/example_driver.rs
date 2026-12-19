@@ -2,6 +2,7 @@
 //! checked-in driver.wasm pass `check`, and it parses a byte stream. When
 //! the wasm32-unknown-unknown target is installed it is also built from its
 //! source and run the same way.
+#![cfg(feature = "host")]
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};

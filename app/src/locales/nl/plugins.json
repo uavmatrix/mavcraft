@@ -50,7 +50,9 @@
     "riskTick": "Ik begrijp de risico's en gebruik deze plug-in op eigen verantwoordelijkheid.",
     "fliesText": "Deze plug-in kan je drones laten vliegen. De commando's gaan door de commandopoort en supervisor van {{appName}}, en er vliegt niets tot je het voor een drone toestaat. Je kunt hem op elk moment stoppen.",
     "flyTick": "Ik begrijp dat deze plug-in vluchtcommando's kan sturen naar de drones waarvoor ik het toesta.",
-    "offAnytime": "Je kunt hem altijd uitzetten onder App › Plug-ins."
+    "offAnytime": "Je kunt hem altijd uitzetten onder App › Plug-ins.",
+    "fullText": "Deze plug-in draait een eigen programma op deze computer met alle rechten van je gebruikersaccount. Het kan je bestanden lezen, wijzigen en versturen, het netwerk en apparaten gebruiken en blijven draaien zolang de plug-in aan staat. Installeer hem alleen als je de maker vertrouwt.",
+    "fullTick": "Ik begrijp dat dit programma alles kan wat mijn gebruikersaccount kan."
   },
   "installing": "Installeren…",
   "turnOn": "Aanzetten",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Een apparaatpoort gebruiken",
       "what": "alleen de {{list}} die u op de pagina kiest; geen drones, bestanden of internet"
+    },
+    "system_full": {
+      "title": "Volledige toegang tot deze computer",
+      "what": "draait een eigen programma met de rechten van je gebruikersaccount; {{appName}} kan niet beperken wat het doet"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgets en pagina's in een sandbox",
     "pack": "Alleen data, er draait niets",
     "native": "Ingebouwd in {{appName}}",
-    "driver": "Apparaatstuurprogramma: draait in een sandbox op één poort die u kiest"
+    "driver": "Apparaatstuurprogramma: draait in een sandbox op één poort die u kiest",
+    "program": "Programma met volledige toegang op deze computer"
   },
   "veh": {
     "copter": "Multicopter",
@@ -323,5 +330,39 @@
     "desktopOnly": "Stuurprogramma's draaien alleen op desktopcomputers.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Plug-inwaarden"
+  },
+  "fullAccess": "Volledige toegang tot deze computer",
+  "fullAccessText": "Hij draait een eigen programma met de rechten van je gebruikersaccount: het kan je bestanden lezen en wijzigen, het netwerk en apparaten gebruiken en alles doen wat jij kunt. {{appName}} kan het niet in een sandbox opsluiten.",
+  "fullAccessNote": "Het programma kan alles wat je gebruikersaccount kan. Vliegopdrachten gaan nog steeds door de opdrachtpoort van {{appName}}. Plug-ins met volledige toegang in het register zijn open source en nagekeken door een beheerder.",
+  "unverifiedNativeText": "Geladen uit een map op deze computer, niet uit het plug-inregister. Het programma start alleen als je Niet-geverifieerde plug-ins met volledige toegang uitvoeren aanzet onder App › Plug-ins, en nooit zolang er een echte drone verbonden is.",
+  "allowUnverifiedNative": "Niet-geverifieerde plug-ins met volledige toegang uitvoeren",
+  "allowUnverifiedNativeHelp": "Voor plug-inontwikkelaars. Uit: programma's van plug-ins met volledige toegang die uit een map zijn geladen, starten niet. Aan: ze starten, maar nooit zolang er een echte drone verbonden is.",
+  "native": {
+    "title": "Programma",
+    "start": "Starten",
+    "stop": "Stoppen",
+    "state": {
+      "running": "Draait",
+      "runningPid": "Draait · proces {{pid}}",
+      "stopped": "Gestopt",
+      "stoppedWait": "Gestopt · druk op Starten om het weer te laten draaien",
+      "retrying": "Gestopt met een fout · start opnieuw over {{s}} s (poging {{n}} van 3)",
+      "failed": "Gestopt na 3 pogingen"
+    },
+    "held": {
+      "off": "Wacht: zet de plug-in aan (bij een veilige start staan plug-ins uit)",
+      "notGranted": "Wacht: ga eerst akkoord met de rechten",
+      "noProgram": "Deze plug-in heeft geen programma voor deze computer",
+      "unverified": "Gepauzeerd: zet Niet-geverifieerde plug-ins met volledige toegang uitvoeren aan onder App › Plug-ins",
+      "realVehicle": "Gepauzeerd: niet-geverifieerde plug-ins met volledige toegang draaien nooit zolang er een echte drone verbonden is",
+      "tampered": "Niet gestart: het programma is na de installatie gewijzigd. Installeer de plug-in opnieuw.",
+      "desktop": "Plug-ins met volledige toegang draaien alleen op desktopcomputers"
+    },
+    "restarts": "Herstarts na een crash: {{n}}",
+    "failedHelp": "Het blijft gestopt. Bekijk het logboek en druk dan op Starten.",
+    "log": "Logboek van het programma",
+    "rules": "Vliegopdrachten gaan alleen door de opdrachtpoort, naar drones die je toestaat. Veilige start, Alle plug-ins uit en de plug-in uitzetten stoppen het, met alles wat het gestart heeft.",
+    "safeStart": "Veilige start: het programma start niet.",
+    "desktopOnly": "Plug-ins met volledige toegang draaien alleen op desktopcomputers."
   }
 }

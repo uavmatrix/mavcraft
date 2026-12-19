@@ -50,6 +50,7 @@ mod notch;
 mod open_files;
 mod plugin_drivers;
 mod plugin_flight;
+mod plugin_native;
 mod plugins;
 mod review;
 mod rtk;
@@ -2409,6 +2410,7 @@ pub fn run() {
             }));
             plugins::init(app.handle());
             plugin_drivers::init(app.handle());
+            plugin_native::init(app.handle());
             agent::init(app.handle(), gcs.clone());
             let telemetry_channel: TelemetryChannels = Default::default();
             let fleet_channel: FleetChannels = Default::default();
@@ -2952,6 +2954,11 @@ pub fn run() {
             plugins::plugins_set_enabled,
             plugins::plugins_all_off,
             plugins::plugins_allow_unverified,
+            plugins::plugins_allow_unverified_native,
+            plugin_native::plugin_native_status,
+            plugin_native::plugin_native_start,
+            plugin_native::plugin_native_stop,
+            plugin_native::plugin_native_reply,
             plugins::plugins_remove,
             plugins::plugins_rollback,
             plugins::plugins_sideload,
@@ -3076,6 +3083,8 @@ pub fn run() {
             tauri::RunEvent::Exit => {
                 agent::shutdown();
                 plugin_flight::shutdown();
+                // Full-access plugins' programs, with what they started.
+                plugin_native::shutdown();
                 // Flights still in the air when the app quits are logged as they stand.
                 if let Some(state) = app.try_state::<AppState>() {
                     state.gcs.logbook_close();

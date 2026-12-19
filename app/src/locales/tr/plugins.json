@@ -50,7 +50,9 @@
     "riskTick": "Riskleri anlıyorum ve bu eklentiyi kendi sorumluluğumda kullanıyorum.",
     "fliesText": "Bu eklenti dronlarınızı uçurabilir. Komutları {{appName}} komut kapısı ve denetleyicisinden geçer; siz bir drone izin verene kadar hiçbir şey uçmaz. İstediğiniz zaman durdurabilirsiniz.",
     "flyTick": "Bu eklentinin izin verdiğim dronlara uçuş komutları gönderebileceğini anlıyorum.",
-    "offAnytime": "İstediğiniz zaman App › Eklentiler bölümünden kapatabilirsiniz."
+    "offAnytime": "İstediğiniz zaman App › Eklentiler bölümünden kapatabilirsiniz.",
+    "fullText": "Bu eklenti, bu bilgisayarda kullanıcı hesabınızın tüm haklarıyla kendi programını çalıştırır. Dosyalarınızı okuyabilir, değiştirebilir ve gönderebilir, ağı ve aygıtları kullanabilir ve eklenti açık olduğu sürece çalışmaya devam edebilir. Yalnızca yazarına güveniyorsanız yükleyin.",
+    "fullTick": "Bu programın kullanıcı hesabımın yapabileceği her şeyi yapabileceğini anlıyorum."
   },
   "installing": "Kuruluyor…",
   "turnOn": "Aç",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Bir cihaz bağlantı noktası kullanma",
       "what": "yalnızca sayfasında seçtiğiniz {{list}}; drone, dosya veya internet yok"
+    },
+    "system_full": {
+      "title": "Bu bilgisayara tam erişim",
+      "what": "kullanıcı hesabınızın haklarıyla kendi programını çalıştırır; {{appName}} ne yaptığını sınırlayamaz"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Sanal alanda gadget'lar ve sayfalar",
     "pack": "Yalnızca veri, hiçbir şey çalışmaz",
     "native": "{{appName}} içinde yerleşik",
-    "driver": "Cihaz sürücüsü: seçtiğiniz tek bir bağlantı noktasında korumalı alanda çalışır"
+    "driver": "Cihaz sürücüsü: seçtiğiniz tek bir bağlantı noktasında korumalı alanda çalışır",
+    "program": "Bu bilgisayarda tam erişimli program"
   },
   "veh": {
     "copter": "Çok rotorlu",
@@ -323,5 +330,39 @@
     "desktopOnly": "Sürücüler yalnızca masaüstü bilgisayarlarda çalışır.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Eklenti değerleri"
+  },
+  "fullAccess": "Bu bilgisayara tam erişim",
+  "fullAccessText": "Kullanıcı hesabınızın haklarıyla kendi programını çalıştırır: dosyalarınızı okuyup değiştirebilir, ağı ve aygıtları kullanabilir ve sizin yapabileceğiniz her şeyi yapabilir. {{appName}} onu bir korumalı alana kapatamaz.",
+  "fullAccessNote": "Programı, kullanıcı hesabınızın yapabileceği her şeyi yapabilir. Uçuş komutları yine de {{appName}} komut kapısından geçer. Kayıttaki tam erişimli eklentiler açık kaynaklıdır ve bir bakımcı tarafından incelenir.",
+  "unverifiedNativeText": "Eklenti kaydından değil, bu bilgisayardaki bir klasörden yüklendi. Programı yalnızca App › Eklentiler bölümünde Doğrulanmamış tam erişimli eklentileri çalıştır seçeneğini açtığınızda başlar ve gerçek bir drone bağlıyken asla başlamaz.",
+  "allowUnverifiedNative": "Doğrulanmamış tam erişimli eklentileri çalıştır",
+  "allowUnverifiedNativeHelp": "Eklenti geliştiricileri için. Kapalı: klasörden yüklenen tam erişimli eklentilerin programları başlamaz. Açık: başlarlar, ama gerçek bir drone bağlıyken asla.",
+  "native": {
+    "title": "Program",
+    "start": "Başlat",
+    "stop": "Durdur",
+    "state": {
+      "running": "Çalışıyor",
+      "runningPid": "Çalışıyor · süreç {{pid}}",
+      "stopped": "Durduruldu",
+      "stoppedWait": "Durduruldu · yeniden çalıştırmak için Başlat'a basın",
+      "retrying": "Hatayla sona erdi · {{s}} sn sonra yeniden başlıyor (deneme {{n}}/3)",
+      "failed": "3 denemeden sonra durduruldu"
+    },
+    "held": {
+      "off": "Bekliyor: eklentiyi açın (güvenli başlatmada eklentiler kapalıdır)",
+      "notGranted": "Bekliyor: önce izinlerini onaylayın",
+      "noProgram": "Bu eklentide bu bilgisayar için program yok",
+      "unverified": "Duraklatıldı: App › Eklentiler bölümünde Doğrulanmamış tam erişimli eklentileri çalıştır seçeneğini açın",
+      "realVehicle": "Duraklatıldı: doğrulanmamış tam erişimli eklentiler gerçek bir drone bağlıyken asla çalışmaz",
+      "tampered": "Başlatılmadı: programı yüklendikten sonra değiştirilmiş. Eklentiyi yeniden yükleyin.",
+      "desktop": "Tam erişimli eklentiler yalnızca masaüstü bilgisayarlarda çalışır"
+    },
+    "restarts": "Çökme sonrası yeniden başlatmalar: {{n}}",
+    "failedHelp": "Durdurulmuş kalır. Günlüğünü kontrol edin, sonra Başlat'a basın.",
+    "log": "Program günlüğü",
+    "rules": "Uçuş komutları yalnızca komut kapısından, izin verdiğiniz dronlara gider. Güvenli başlatma, Tüm eklentiler kapalı ve eklentiyi kapatmak onu başlattığı her şeyle birlikte durdurur.",
+    "safeStart": "Güvenli başlatma: programı başlamaz.",
+    "desktopOnly": "Tam erişimli eklentiler yalnızca masaüstü bilgisayarlarda çalışır."
   }
 }

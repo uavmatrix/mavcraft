@@ -4,10 +4,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MoreHorizontal, Plug, RotateCcw, Trash2 } from "lucide-react";
-import { flies, pluginName, refreshPlugins, remove, rollback, setAllOff, setAllowUnverified, setEnabled, usePlugins, type InstalledPlugin } from "../../lib/plugins";
+import { flies, fullAccess, isHelper, pluginName, refreshPlugins, remove, rollback, setAllOff, setAllowUnverified, setAllowUnverifiedNative, setEnabled, usePlugins, type InstalledPlugin } from "../../lib/plugins";
 import { Row, SectionTitle } from "../ParamControls";
 import { OnOff } from "../HeadingLegend";
-import { FliesBadge } from "../PluginInstall";
+import { FliesBadge, FullAccessBadge } from "../PluginInstall";
 import { Item, MenuBox, Sep } from "../GadgetMenu";
 
 import { openPluginPage } from "../../lib/pluginNav";
@@ -27,11 +27,11 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
     .join(" · ");
   return (
     <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60" data-plugin-row={p.id}>
-      <Plug size={13} className={m && flies(m) ? "text-bad shrink-0" : "text-primary shrink-0"} />
+      <Plug size={13} className={m && (flies(m) || fullAccess(m)) ? "text-bad shrink-0" : "text-primary shrink-0"} />
       <div className="min-w-0 flex-1">
         <div className="text-sm truncate flex items-center gap-1.5">
           <span className="truncate">{m ? pluginName(m) : p.id}</span>
-          {m && flies(m) && <FliesBadge small />}
+          {m && fullAccess(m) ? <FullAccessBadge small /> : m && flies(m) && <FliesBadge small />}
         </div>
         <div className={`text-[10.5px] truncate ${p.source === "sideload" || p.problem ? "text-warn" : "text-dim"}`}>{sub}</div>
       </div>
@@ -65,6 +65,7 @@ export function PluginsSection() {
   useEffect(() => void refreshPlugins(), []);
   const list = st?.installed ?? [];
   const hasUnverified = list.some((p) => p.source === "sideload");
+  const hasUnverifiedNative = list.some((p) => p.source === "sideload" && p.manifest && isHelper(p.manifest));
   return (
     <div data-plugins-section>
       <SectionTitle>{t("plugins.title")}</SectionTitle>
@@ -82,6 +83,13 @@ export function PluginsSection() {
       {hasUnverified && (
         <Row label={t("plugins.allowUnverified")} help={t("plugins.allowUnverifiedHelp")}>
           <OnOff on={!!st?.allowUnverified} set={(v) => void setAllowUnverified(v)} />
+        </Row>
+      )}
+      {(hasUnverifiedNative || st?.allowUnverifiedNative) && (
+        <Row label={t("plugins.allowUnverifiedNative")} help={t("plugins.allowUnverifiedNativeHelp")}>
+          <span data-testid="allow-unverified-native">
+            <OnOff on={!!st?.allowUnverifiedNative} set={(v) => void setAllowUnverifiedNative(v)} />
+          </span>
         </Row>
       )}
       <div className="px-3 py-1.5">
