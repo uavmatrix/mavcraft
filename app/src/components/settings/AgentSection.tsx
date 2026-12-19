@@ -1,4 +1,4 @@
-// App drawer › Agent control: lets outside AI agents (Claude Code, Claude
+// Agent MCP plugin › Settings (on its page in the Plugins view): lets outside AI agents (Claude Code, Claude
 // Desktop, any MCP client) on this computer read the fleet and fly
 // simulators through MavCraft's checks (lib/agentControl.ts). Off by default.
 import { useEffect, useState } from "react";
@@ -24,9 +24,6 @@ import {
 import { Row, SectionTitle } from "../ParamControls";
 import { NumField } from "./NumField";
 import { ReadMore } from "../ReadMore";
-import { MCP_ID, usePlugins } from "../../lib/plugins";
-import { FliesBadge } from "../PluginInstall";
-import { openPluginPage } from "./PluginsSection";
 
 async function copy(text: string, done: string, failed: string) {
   try {
@@ -38,30 +35,8 @@ async function copy(text: string, done: string, failed: string) {
   }
 }
 
-/** Agent control comes from the Agent MCP plugin (plugins/mcp): without it, only the way to install it. */
-export function AgentSection() {
-  const { t } = useTranslation();
-  const runs = usePlugins((s) => !!s.state?.installed.find((p) => p.id === MCP_ID)?.runs);
-  if (!runs)
-    return (
-      <div data-agent-section data-agent-plugin="missing">
-        <SectionTitle>{t("agent.section")}</SectionTitle>
-        <div className="mx-3 mb-1.5 flex flex-col gap-1.5 rounded-md border border-line bg-raised/60 px-2.5 py-2 text-xs text-muted leading-relaxed">
-          <span className="flex items-center gap-1.5">
-            <Bot size={13} className="text-primary shrink-0" />
-            <span className="flex-1">{t("plugins.mcp.needPlugin")}</span>
-            <FliesBadge small />
-          </span>
-          <button className="btn h-7 px-2.5 text-xs self-start" onClick={() => openPluginPage(MCP_ID)} data-testid="agent-get-plugin">
-            {t("plugins.mcp.getPlugin")}
-          </button>
-        </div>
-      </div>
-    );
-  return <AgentControls />;
-}
-
-function AgentControls() {
+/** Agent control settings. Shown on the Agent MCP plugin's page (Plugins view) while the plugin runs. */
+export function AgentSettings() {
   const { t } = useTranslation();
   const p = useAgentPrefs();
   const status = useAgent((s) => s.status);
@@ -88,10 +63,6 @@ function AgentControls() {
   return (
     <div data-agent-section>
       <SectionTitle>{t("agent.section")}</SectionTitle>
-      <p className="mx-3 mb-1 flex items-center gap-1.5 text-[10.5px] text-dim">
-        <span className="flex-1">{t("plugins.mcp.fromPlugin")}</span>
-        <FliesBadge small />
-      </p>
       <div className="mx-3 mb-1.5 flex gap-2 rounded-md border border-line bg-raised/60 px-2.5 py-2 text-xs text-muted leading-relaxed">
         <ShieldCheck size={14} className="mt-0.5 shrink-0 text-ok" />
         <span>{t("agent.note")}</span>

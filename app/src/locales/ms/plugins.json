@@ -63,7 +63,6 @@
   "permissions": "Kebenaran",
   "permissionsDetails": "Butiran dan kebenaran",
   "newPerm": "baharu",
-  "adds": "Menambah gajet",
   "perm": {
     "telemetry_read": {
       "title": "Baca telemetri",
@@ -157,11 +156,28 @@
     "unverified": "Plugin tidak disahkan: hanya dengan simulator, demo atau main semula.",
     "blocked": "Plugin ini disekat oleh pendaftaran."
   },
-  "mcp": {
-    "needPlugin": "Kawalan ejen datang daripada plugin Agent MCP. Pasangkannya daripada Plugin supaya ejen AI pada komputer ini boleh menerbangkan simulator melalui get arahan.",
-    "getPlugin": "Dapatkan plugin Agent MCP",
-    "fromPlugin": "Daripada plugin Agent MCP (Aplikasi › Plugin)."
-  },
   "installedN": "Dipasang · {{n}}",
-  "updatesN": "Kemas kini · {{n}}"
+  "updatesN": "Kemas kini · {{n}}",
+  "addsList": {
+    "title": "Apa yang ditambah",
+    "place": {
+      "settings": "Di bawah halaman ini"
+    },
+    "show": "Tunjuk",
+    "addToFly": "Tambah ke {{view}}",
+    "open": "Buka",
+    "turnOnFirst": "Hidupkan untuk guna pautan ini.",
+    "settingsOff": "Pasang dan hidupkan untuk menukar tetapan ini.",
+    "kind": {
+      "settings": "Tetapan",
+      "gadget": "Gadget",
+      "chip": "Cip bar atas",
+      "menu": "Item menu",
+      "view": "Paparan",
+      "map": "Lapisan peta",
+      "server": "Pelayan tempatan",
+      "action": "Tindakan",
+      "other": "Lain-lain"
+    }
+  }
 }

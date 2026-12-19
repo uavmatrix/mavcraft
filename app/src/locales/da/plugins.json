@@ -63,7 +63,6 @@
   "permissions": "Tilladelser",
   "permissionsDetails": "Detaljer og tilladelser",
   "newPerm": "ny",
-  "adds": "Tilføjer gadgets",
   "perm": {
     "telemetry_read": {
       "title": "Læs telemetri",
@@ -157,11 +156,28 @@
     "unverified": "Ikke-verificeret udvidelse: kun med simulatorer, demoen eller en afspilning.",
     "blocked": "Denne udvidelse er blokeret af registret."
   },
-  "mcp": {
-    "needPlugin": "Agentstyring kommer fra udvidelsen Agent MCP. Installer den under Udvidelser, så AI-agenter på denne computer kan flyve simulatorer via kommandoporten.",
-    "getPlugin": "Hent udvidelsen Agent MCP",
-    "fromPlugin": "Fra udvidelsen Agent MCP (App › Udvidelser)."
-  },
   "installedN": "Installeret · {{n}}",
-  "updatesN": "Opdateringer · {{n}}"
+  "updatesN": "Opdateringer · {{n}}",
+  "addsList": {
+    "title": "Hvad det tilføjer",
+    "place": {
+      "settings": "Længere nede på siden"
+    },
+    "show": "Vis",
+    "addToFly": "Føj til {{view}}",
+    "open": "Åbn",
+    "turnOnFirst": "Slå den til for at bruge linkene.",
+    "settingsOff": "Installer den og slå den til for at ændre disse indstillinger.",
+    "kind": {
+      "settings": "Indstillinger",
+      "gadget": "Gadget",
+      "chip": "Chip i toplinjen",
+      "menu": "Menupunkt",
+      "view": "Visning",
+      "map": "Kortlag",
+      "server": "Lokal server",
+      "action": "Handling",
+      "other": "Andet"
+    }
+  }
 }

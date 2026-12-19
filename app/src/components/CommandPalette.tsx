@@ -70,6 +70,8 @@ import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
+import { pluginManifest, pluginName } from "../lib/plugins";
+import { openPluginPage } from "./settings/PluginsSection";
 import { useAiTab } from "../lib/ai/settings";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import { useFlightModes } from "../lib/flightModes";
@@ -830,16 +832,23 @@ function buildItems(
   );
   for (const e of SETTINGS_INDEX) {
     const label = t(e.key);
+    // A built-in plugin's settings live on its page in the Plugins view.
+    const at = e.plugin ? `${t("nav.plugins")} › ${pluginName(pluginManifest(e.plugin)) || e.plugin}` : t(`drawer.${e.drawer}`);
     out.push({
       id: `set.${e.key}`,
       group: "settings",
       label,
-      crumb: t(`drawer.${e.drawer}`),
+      crumb: at,
       keywords: e.kw,
-      detail: t("palette.preview.opensAt", { drawer: t(`drawer.${e.drawer}`) }),
+      detail: t("palette.preview.opensAt", { drawer: at }),
       // A setting row ranks just under its drawer and the live values.
       weight: -1,
       run: () => {
+        if (e.plugin) {
+          openPluginPage(e.plugin);
+          revealSetting(label);
+          return;
+        }
         if (e.drawer === "assistant") useAiTab.setState({ tab: "settings" });
         s.showDrawer(e.drawer);
         revealSetting(label);

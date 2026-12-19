@@ -63,7 +63,6 @@
   "permissions": "Permisos",
   "permissionsDetails": "Detalles y permisos",
   "newPerm": "nuevo",
-  "adds": "Añade gadgets",
   "perm": {
     "telemetry_read": {
       "title": "Leer telemetría",
@@ -157,11 +156,28 @@
     "unverified": "Plugin sin verificar: solo con simuladores, la demo o una reproducción.",
     "blocked": "El registro bloqueó este plugin."
   },
-  "mcp": {
-    "needPlugin": "El control por agentes viene del plugin Agent MCP. Instálalo desde Plugins para permitir que los agentes de IA de este equipo vuelen simuladores a través de la puerta de comandos.",
-    "getPlugin": "Obtener el plugin Agent MCP",
-    "fromPlugin": "Del plugin Agent MCP (App › Plugins)."
-  },
   "installedN": "Instalados · {{n}}",
-  "updatesN": "Actualizaciones · {{n}}"
+  "updatesN": "Actualizaciones · {{n}}",
+  "addsList": {
+    "title": "Qué añade",
+    "place": {
+      "settings": "Más abajo en esta página"
+    },
+    "show": "Mostrar",
+    "addToFly": "Añadir a {{view}}",
+    "open": "Abrir",
+    "turnOnFirst": "Actívalo para usar estos enlaces.",
+    "settingsOff": "Instálalo y actívalo para cambiar estos ajustes.",
+    "kind": {
+      "settings": "Ajustes",
+      "gadget": "Gadget",
+      "chip": "Chip de la barra superior",
+      "menu": "Elemento de menú",
+      "view": "Vista",
+      "map": "Capa de mapa",
+      "server": "Servidor local",
+      "action": "Acción",
+      "other": "Otro"
+    }
+  }
 }

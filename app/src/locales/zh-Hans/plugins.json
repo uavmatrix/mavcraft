@@ -63,7 +63,6 @@
   "permissions": "权限",
   "permissionsDetails": "详情和权限",
   "newPerm": "新",
-  "adds": "添加小工具",
   "perm": {
     "telemetry_read": {
       "title": "读取遥测",
@@ -157,11 +156,28 @@
     "unverified": "未验证插件：仅可配合模拟器、演示或回放使用。",
     "blocked": "此插件已被注册表屏蔽。"
   },
-  "mcp": {
-    "needPlugin": "智能体控制来自 Agent MCP 插件。请在插件中安装它，以允许此计算机上的 AI 智能体通过指令闸门操控模拟器飞行。",
-    "getPlugin": "获取 Agent MCP 插件",
-    "fromPlugin": "来自 Agent MCP 插件（应用 › 插件）。"
-  },
   "installedN": "已安装 · {{n}}",
-  "updatesN": "更新 · {{n}}"
+  "updatesN": "更新 · {{n}}",
+  "addsList": {
+    "title": "添加的内容",
+    "place": {
+      "settings": "在本页下方"
+    },
+    "show": "显示",
+    "addToFly": "添加到{{view}}",
+    "open": "打开",
+    "turnOnFirst": "打开后才能使用这些链接。",
+    "settingsOff": "安装并打开后才能更改这些设置。",
+    "kind": {
+      "settings": "设置",
+      "gadget": "小组件",
+      "chip": "顶部栏标签",
+      "menu": "菜单项",
+      "view": "视图",
+      "map": "地图图层",
+      "server": "本地服务器",
+      "action": "操作",
+      "other": "其他"
+    }
+  }
 }

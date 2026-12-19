@@ -63,7 +63,6 @@
   "permissions": "Quyền",
   "permissionsDetails": "Chi tiết và quyền",
   "newPerm": "mới",
-  "adds": "Thêm tiện ích",
   "perm": {
     "telemetry_read": {
       "title": "Đọc dữ liệu đo từ xa",
@@ -157,11 +156,28 @@
     "unverified": "Plugin chưa xác minh: chỉ chạy với mô phỏng, bản demo hoặc phát lại.",
     "blocked": "Kho plugin đã chặn plugin này."
   },
-  "mcp": {
-    "needPlugin": "Điều khiển bằng tác tử đến từ plugin Agent MCP. Hãy cài nó trong Plugin để cho phép tác tử AI trên máy tính này điều khiển mô phỏng bay qua cổng lệnh.",
-    "getPlugin": "Lấy plugin Agent MCP",
-    "fromPlugin": "Từ plugin Agent MCP (Ứng dụng › Plugin)."
-  },
   "installedN": "Đã cài · {{n}}",
-  "updatesN": "Cập nhật · {{n}}"
+  "updatesN": "Cập nhật · {{n}}",
+  "addsList": {
+    "title": "Những gì nó thêm vào",
+    "place": {
+      "settings": "Ở phía dưới trang này"
+    },
+    "show": "Hiện",
+    "addToFly": "Thêm vào {{view}}",
+    "open": "Mở",
+    "turnOnFirst": "Bật lên để dùng các liên kết này.",
+    "settingsOff": "Cài đặt và bật lên để đổi các cài đặt này.",
+    "kind": {
+      "settings": "Cài đặt",
+      "gadget": "Gadget",
+      "chip": "Chip thanh trên cùng",
+      "menu": "Mục menu",
+      "view": "Chế độ xem",
+      "map": "Lớp bản đồ",
+      "server": "Máy chủ cục bộ",
+      "action": "Hành động",
+      "other": "Khác"
+    }
+  }
 }

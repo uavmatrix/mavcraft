@@ -63,7 +63,6 @@
   "permissions": "Berechtigungen",
   "permissionsDetails": "Details und Berechtigungen",
   "newPerm": "neu",
-  "adds": "Fügt Gadgets hinzu",
   "perm": {
     "telemetry_read": {
       "title": "Telemetrie lesen",
@@ -157,11 +156,28 @@
     "unverified": "Ungeprüfte Erweiterung: nur mit Simulatoren, der Demo oder einer Wiedergabe.",
     "blocked": "Diese Erweiterung wurde vom Register gesperrt."
   },
-  "mcp": {
-    "needPlugin": "Die Agentensteuerung kommt von der Erweiterung Agent MCP. Installiere sie unter Erweiterungen, damit KI-Agenten auf diesem Computer Simulatoren über das Befehlsgate fliegen können.",
-    "getPlugin": "Erweiterung Agent MCP holen",
-    "fromPlugin": "Von der Erweiterung Agent MCP (App › Erweiterungen)."
-  },
   "installedN": "Installiert · {{n}}",
-  "updatesN": "Updates · {{n}}"
+  "updatesN": "Updates · {{n}}",
+  "addsList": {
+    "title": "Was es hinzufügt",
+    "place": {
+      "settings": "Weiter unten auf dieser Seite"
+    },
+    "show": "Zeigen",
+    "addToFly": "Zu {{view}} hinzufügen",
+    "open": "Öffnen",
+    "turnOnFirst": "Schalte sie ein, um diese Links zu nutzen.",
+    "settingsOff": "Installiere sie und schalte sie ein, um diese Einstellungen zu ändern.",
+    "kind": {
+      "settings": "Einstellungen",
+      "gadget": "Gadget",
+      "chip": "Chip in der oberen Leiste",
+      "menu": "Menüeintrag",
+      "view": "Ansicht",
+      "map": "Kartenebene",
+      "server": "Lokaler Server",
+      "action": "Aktion",
+      "other": "Sonstiges"
+    }
+  }
 }

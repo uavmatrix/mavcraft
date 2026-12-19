@@ -6,6 +6,7 @@ import { setFold } from "./folds";
 import { mainOnly } from "./popout";
 import i18n from "../i18n";
 import { useApp, type DrawerId } from "./store";
+import { MCP_ID } from "./plugins";
 
 export interface SettingEntry {
   drawer: DrawerId;
@@ -13,6 +14,8 @@ export interface SettingEntry {
   key: string;
   /** Extra search words. */
   kw?: string;
+  /** Settings of a built-in plugin: they live on that plugin's page (Plugins view), not in `drawer`. */
+  plugin?: string;
 }
 
 const e = (drawer: DrawerId, keys: string[], kw: Record<string, string> = {}): SettingEntry[] => keys.map((key) => ({ drawer, key, kw: kw[key] }));
@@ -155,18 +158,21 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     { "map3d.section": "3d view terrain buildings cesium ion google photorealistic token key", "map3d.exaggeration": "3d terrain height scale", "map3d.limit": "google 3d sessions budget usage", "synth.title": "synthetic vision terrain camera fpv fov tilt servo gimbal", "synth.behindHud": "synthetic vision terrain hud no video", "map.offline.title": "offline download area tiles", "adsb.title": "adsb traffic aircraft", "map.lines.title": "heading lines", "map.lines.legend": "direction lines legend key colours hide help", "proximity.onMap": "proximity radar obstacle avoidance lidar", "vehicleLabel.title": "vehicle label name tag callout above icon", "cursorInfo.format": "coordinates mgrs dms utm", "airspace.title": "airspace ctr tma restricted danger prohibited no fly zone openaip", "airspace.airports": "airports airfield heliport ourairports", "airspace.files": "openair import airspace file", "weather.title": "weather forecast meteo met", "weather.showRadar": "rain radar precipitation showers rainviewer nexrad", "weather.showWind": "wind particles arrows animated streamlines", "weather.level": "wind aloft altitude pressure level 850 hpa", "weather.forecast": "forecast hours ahead time", "weather.briefing": "launch site weather briefing go no go gusts rain kp", "weather.limits": "weather limits max wind gust rain temperature kp", "weather.openMeteo": "open-meteo api key commercial", "adsb.ogn.title": "ogn open glider network flarm fanet gliders paragliders", "adsb.ogn.show": "ogn gliders flarm traffic" },
   ),
   ...e("logs", ["logs.recording", "logs.telemetryLog", "logs.maxAge", "logs.afterFlight", "logs.csv", "logs.folder", "logs.files"], { "logs.telemetryLog": "tlog record armed always", "logs.maxAge": "delete cleanup age" }),
-  ...e("app", ["app.appearance", "app.theme", "app.language", "display.scale", "units.title", "units.preset", "ai.section", "agent.section", "agent.enable", "agent.defaultLevel", "agent.connect", "updates.title", "updates.channel", "updates.auto", "fileTypes.title", "fileTypes.makeDefault", "app.about"], {
+  ...e("app", ["app.appearance", "app.theme", "app.language", "display.scale", "units.title", "units.preset", "ai.section", "updates.title", "updates.channel", "updates.auto", "fileTypes.title", "fileTypes.makeDefault", "app.about"], {
     "fileTypes.title": "open with file association double click tlog bin ulg plan waypoints explorer finder",
     "fileTypes.makeDefault": "default app open with tlog bin ulg mission planner windows",
     "display.scale": "zoom size ui scale",
     "units.title": "units metric imperial feet",
     "ai.section": "ai assistant chat claude openai gpt ollama llm ask help",
-    "agent.section": "mcp agent control claude code desktop ai autonomous fly simulator",
+    "updates.channel": "beta stable update",
+  }),
+  // The Agent MCP plugin's settings, on its page.
+  ...e("app", ["agent.section", "agent.enable", "agent.defaultLevel", "agent.connect"], {
+    "agent.section": "mcp agent control claude code desktop ai autonomous fly simulator plugin",
     "agent.enable": "mcp agent control server on off",
     "agent.defaultLevel": "mcp agent permission approve autonomous read only",
     "agent.connect": "mcp claude code desktop config token connect",
-    "updates.channel": "beta stable update",
-  }),
+  }).map((x) => ({ ...x, plugin: MCP_ID })),
   ...e("assistant", ["ai.enable", "ai.provider", "ai.apiKey"], {
     "ai.enable": "ai assistant on off enable chat claude openai gpt ollama llm",
     "ai.provider": "ai provider anthropic openai ollama own server model",

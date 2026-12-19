@@ -63,7 +63,6 @@
   "permissions": "Uprawnienia",
   "permissionsDetails": "Szczegóły i uprawnienia",
   "newPerm": "nowe",
-  "adds": "Dodaje gadżety",
   "perm": {
     "telemetry_read": {
       "title": "Odczyt telemetrii",
@@ -157,11 +156,28 @@
     "unverified": "Niezweryfikowana wtyczka: tylko z symulatorami, wersją demo lub odtwarzaniem.",
     "blocked": "Ta wtyczka została zablokowana przez rejestr."
   },
-  "mcp": {
-    "needPlugin": "Sterowanie przez agentów pochodzi z wtyczki Agent MCP. Zainstaluj ją w Wtyczkach, aby agenci AI na tym komputerze mogli sterować symulatorami przez bramkę poleceń.",
-    "getPlugin": "Pobierz wtyczkę Agent MCP",
-    "fromPlugin": "Z wtyczki Agent MCP (Aplikacja › Wtyczki)."
-  },
   "installedN": "Zainstalowane · {{n}}",
-  "updatesN": "Aktualizacje · {{n}}"
+  "updatesN": "Aktualizacje · {{n}}",
+  "addsList": {
+    "title": "Co dodaje",
+    "place": {
+      "settings": "Niżej na tej stronie"
+    },
+    "show": "Pokaż",
+    "addToFly": "Dodaj do: {{view}}",
+    "open": "Otwórz",
+    "turnOnFirst": "Włącz ją, aby używać tych linków.",
+    "settingsOff": "Zainstaluj ją i włącz, aby zmienić te ustawienia.",
+    "kind": {
+      "settings": "Ustawienia",
+      "gadget": "Gadżet",
+      "chip": "Znacznik na górnym pasku",
+      "menu": "Pozycja menu",
+      "view": "Widok",
+      "map": "Warstwa mapy",
+      "server": "Serwer lokalny",
+      "action": "Akcja",
+      "other": "Inne"
+    }
+  }
 }

@@ -63,7 +63,6 @@
   "permissions": "Autorisations",
   "permissionsDetails": "Détails et autorisations",
   "newPerm": "nouveau",
-  "adds": "Ajoute des gadgets",
   "perm": {
     "telemetry_read": {
       "title": "Lire la télémétrie",
@@ -157,11 +156,28 @@
     "unverified": "Extension non vérifiée : uniquement avec les simulateurs, la démo ou un rejeu.",
     "blocked": "Cette extension a été bloquée par le registre."
   },
-  "mcp": {
-    "needPlugin": "Le contrôle par agents vient de l'extension Agent MCP. Installez-la depuis Extensions pour permettre aux agents IA de cet ordinateur de piloter des simulateurs via la passerelle de commandes.",
-    "getPlugin": "Obtenir l'extension Agent MCP",
-    "fromPlugin": "De l'extension Agent MCP (Application › Extensions)."
-  },
   "installedN": "Installées · {{n}}",
-  "updatesN": "Mises à jour · {{n}}"
+  "updatesN": "Mises à jour · {{n}}",
+  "addsList": {
+    "title": "Ce qu'il ajoute",
+    "place": {
+      "settings": "Plus bas sur cette page"
+    },
+    "show": "Afficher",
+    "addToFly": "Ajouter à {{view}}",
+    "open": "Ouvrir",
+    "turnOnFirst": "Activez-le pour utiliser ces liens.",
+    "settingsOff": "Installez-le et activez-le pour modifier ces réglages.",
+    "kind": {
+      "settings": "Réglages",
+      "gadget": "Gadget",
+      "chip": "Puce de la barre du haut",
+      "menu": "Élément de menu",
+      "view": "Vue",
+      "map": "Couche de carte",
+      "server": "Serveur local",
+      "action": "Action",
+      "other": "Autre"
+    }
+  }
 }

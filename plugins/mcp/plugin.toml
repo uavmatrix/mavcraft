@@ -15,3 +15,22 @@ source = "https://github.com/uavmatrix/mavcraft/tree/main/plugins/mcp"
 permissions = ["telemetry.read", "local.server", "flight.command"]
 vehicles = ["copter", "plane", "vtol", "rover", "boat"]
 firmware = ["ardupilot", "px4"]
+
+# Listed on the plugin's page with links, so pilots find what it adds.
+[[adds]]
+id = "settings"
+kind = "settings"
+name = "Agent control settings"
+open = "settings"
+
+[[adds]]
+id = "server"
+kind = "server"
+name = "MCP server on this computer (127.0.0.1)"
+open = "settings"
+
+[[adds]]
+id = "chip"
+kind = "chip"
+name = "Agent chip"
+place = "Top bar, while an agent has a job"
