@@ -1,10 +1,10 @@
-//! Plugins that fly: community UI plugins with the `flight.command`
-//! permission submit the same typed [`Plan`]s as the Agent MCP, through the
-//! same gate and supervisor. Never MAVLink, never a mode string.
+//! Plugins that fly: UI plugins and full-access programs (the Agent MCP is
+//! one) with the `flight.command` permission submit typed [`Plan`]s through
+//! the gate and supervisor. Never MAVLink, never a mode string.
 //!
 //! Each plugin gets its own [`Agent`] (made when it first asks), sharing the
-//! fleet, the operator's limits and the vehicle [`LeaseBoard`] with the
-//! Agent MCP's, so one vehicle is never in two jobs. Its [`Policy`] comes
+//! fleet, the operator's limits and the vehicle [`LeaseBoard`] with every
+//! other plugin's, so one vehicle is never in two jobs. Its [`Policy`] comes
 //! from the pilot's grants for that plugin, per vehicle:
 //!
 //! * no grant: [`Level::Read`], the plugin sees the vehicle but can't
@@ -214,8 +214,8 @@ impl Pilots {
         rx
     }
 
-    /// The operator's limits (the Agent MCP settings); they hold for every
-    /// plugin too.
+    /// The operator's limits (App › Plugins › Limits for flying plugins);
+    /// they hold for every plugin.
     pub fn set_limits(&self, limits: Limits) {
         let _admit = self.admit.lock().unwrap();
         self.inner.lock().unwrap().limits = limits.clamped();
@@ -302,6 +302,18 @@ impl Pilots {
         }
         self.apply(id);
         agent
+    }
+
+    /// The plugin's agent for a read (validate, state, parameters): it
+    /// never records the access it was asked with, which may be older than
+    /// a switch-off already applied; a new agent takes the latest one known.
+    fn reader(&self, id: &str, access: Access) -> Agent {
+        let _admit = self.admit.lock().unwrap();
+        if let Some(a) = self.existing(id) {
+            return a;
+        }
+        let known = self.inner.lock().unwrap().access.get(id).copied();
+        self.agent(id, known.unwrap_or(access))
     }
 
     /// Set a plugin's agent's policy from its grants and last access. A
@@ -393,12 +405,75 @@ impl Pilots {
 
     /// The plugin stops one of its own jobs (its vehicles hold).
     pub fn abort(&self, id: &str, access: Access, job: u64) -> Result<bool, Refusal> {
+        self.abort_why(id, access, job, None)
+    }
+
+    /// [`Pilots::abort`] with the plugin's reason (cut to 200 characters),
+    /// which goes to the job's events and the audit trail.
+    pub fn abort_why(
+        &self,
+        id: &str,
+        access: Access,
+        job: u64,
+        why: Option<&str>,
+    ) -> Result<bool, Refusal> {
         if let Some(r) = access.refusal() {
             return Err(r);
         }
-        Ok(self
-            .existing(id)
-            .is_some_and(|a| a.abort(job, "stopped by the plugin")))
+        let why = match why.map(|w| w.split_whitespace().collect::<Vec<_>>().join(" ")) {
+            Some(w) if !w.is_empty() => {
+                format!(
+                    "stopped by the plugin: {}",
+                    w.chars().take(200).collect::<String>()
+                )
+            }
+            _ => "stopped by the plugin".to_string(),
+        };
+        Ok(self.existing(id).is_some_and(|a| a.abort(job, &why)))
+    }
+
+    /// What [`Pilots::run`] would say about a plan now, without running it.
+    pub fn validate(&self, id: &str, access: Access, plan: &Plan) -> Result<Validation, Refusal> {
+        if let Some(r) = access.refusal() {
+            return Err(r);
+        }
+        Ok(self.reader(id, access).validate(plan))
+    }
+
+    /// One vehicle's state, as the plugin may see it (read only).
+    pub fn vehicle_state(
+        &self,
+        id: &str,
+        access: Access,
+        vehicle: &crate::plan::VehicleRef,
+    ) -> Result<Value, Refusal> {
+        if let Some(r) = access.refusal() {
+            return Err(r);
+        }
+        self.reader(id, access).vehicle_state(vehicle)
+    }
+
+    /// Read up to 20 parameters of a vehicle the plugin may see (read only;
+    /// nothing writes parameters through this).
+    pub fn params(
+        &self,
+        id: &str,
+        access: Access,
+        vehicle: &crate::plan::VehicleRef,
+        names: &[String],
+    ) -> Result<Value, Refusal> {
+        if let Some(r) = access.refusal() {
+            return Err(r);
+        }
+        self.reader(id, access).params(vehicle, names)
+    }
+
+    /// The plugin's own recent jobs, newest first.
+    pub fn jobs_of(&self, id: &str, access: Access) -> Result<Vec<JobSnapshot>, Refusal> {
+        if let Some(r) = access.refusal() {
+            return Err(r);
+        }
+        Ok(self.existing(id).map(|a| a.jobs()).unwrap_or_default())
     }
 
     // ------------------------------------------------------------ the app's
@@ -474,7 +549,15 @@ impl Pilots {
         if had.is_some_and(|g| g.values().any(|x| x.always)) {
             self.save();
         }
-        self.sync_locked(id, Access::default());
+        if self.existing(id).is_some() {
+            // Its agent stays (its jobs' history) with nothing allowed;
+            // a reinstall's switch-on syncs it again.
+            self.sync_locked(id, Access::default());
+        } else {
+            // Nothing to keep: a reinstall starts from its own access, not
+            // a remembered "removed".
+            self.inner.lock().unwrap().access.remove(id);
+        }
     }
 
     /// Every plugin's kept jobs, newest first per plugin.

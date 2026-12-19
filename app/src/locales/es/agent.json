@@ -1,22 +1,4 @@
 {
-  "section": "Control por agentes (MCP)",
-  "note": "Permite que los agentes de IA de este equipo, como Claude Code o Claude Desktop, vean tus vehículos y los hagan volar a través de las comprobaciones de {{appName}}. Solo pueden pedir acciones tipificadas (despegar, ir a, mantener, volver, aterrizar); {{appName}} comprueba cada una contra el firmware, el chasis y la versión del vehículo, tus límites y su estado antes de enviar nada, vigila cada tarea y la detiene si algo va mal. En esta alfa solo se pueden controlar simuladores. Esto es independiente del asistente de IA, que nunca controla un vehículo.",
-  "enable": "Control por agentes",
-  "enableHelp": "Desactivado por defecto. Activado: un servidor MCP local solo en este equipo (127.0.0.1), con un token secreto.",
-  "statusRunning": "Escuchando en {{address}}",
-  "statusStopped": "No está en marcha",
-  "statusError": "No se pudo iniciar: {{error}}",
-  "defaultLevel": "Los agentes pueden",
-  "defaultLevelHelp": "Solo leer: ver vehículos. Preguntarme: cada tarea espera tu Aprobar. Autónomo: las tareas empiezan de inmediato. Detener, volver y aterrizar nunca esperan.",
-  "level": {
-    "off": "Oculto",
-    "read": "Solo lectura",
-    "supervised": "Preguntarme",
-    "autonomous": "Autónomo"
-  },
-  "perVehicle": "Por vehículo",
-  "levelFor": "Qué pueden hacer los agentes con {{name}}",
-  "useDefault": "Por defecto ({{level}})",
   "maxAlt": "Altitud máxima sobre casa",
   "maxRadius": "Distancia máxima desde casa",
   "maxSpeed": "Velocidad máxima",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "No se inicia ningún movimiento nuevo por debajo de esto, y una tarea por debajo regresa a casa.",
   "maxTilt": "Inclinación máxima (multirrotores)",
   "maxJob": "Tarea más larga",
-  "port": "Puerto",
-  "portHelp": "Solo en 127.0.0.1. Cámbialo si otro programa lo usa.",
-  "connect": "Conectar un agente",
-  "connectHelp": "Claude Code: pega el comando en una terminal. Claude Desktop y otros clientes MCP: añade la configuración en sus ajustes de MCP. El comando stdio encuentra el token por sí mismo; la configuración HTTP lo contiene, así que manténla privada.",
-  "copyClaudeCode": "Copiar comando de Claude Code",
-  "copyDesktop": "Copiar configuración stdio",
-  "copyHttp": "Copiar configuración HTTP",
-  "newToken": "Nuevo token",
-  "newTokenHelp": "Crea un nuevo token secreto. Los agentes que usan la configuración HTTP deben obtener el nuevo.",
-  "newTokenDone": "Nuevo token creado",
   "copied": "Copiado",
-  "copyFailed": "No se pudo copiar"
+  "copyFailed": "No se pudo copiar",
+  "limitsTitle": "Límites para plugins que vuelan",
+  "limitsNote": "Todo plugin que vuela, incluido el Agent MCP, se mantiene dentro de estos límites: los imponen la puerta de comandos y el supervisor de {{appName}}. Permite cada dron en la página del plugin, en Acceso de vuelo."
 }

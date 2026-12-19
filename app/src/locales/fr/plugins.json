@@ -366,6 +366,11 @@
     "log": "Journal du programme",
     "rules": "Ses commandes de vol passent uniquement par la porte de commandes, vers les drones que vous autorisez. Le démarrage sécurisé, Toutes les extensions désactivées et la désactivation de l'extension l'arrêtent avec tout ce qu'il a lancé.",
     "safeStart": "Démarrage sécurisé : son programme ne démarre pas.",
-    "desktopOnly": "Les extensions à accès complet ne fonctionnent que sur ordinateur de bureau."
-  }
+    "desktopOnly": "Les extensions à accès complet ne fonctionnent que sur ordinateur de bureau.",
+    "info": "Signalé par le programme"
+  },
+  "settings": {
+    "title": "Réglages"
+  },
+  "mcpMoved": "Agent MCP est désormais une extension : installez-la depuis Extensions › Par UAVmatrix. Vos limites sont conservées ; autorisez chaque drone sur sa page, sous Accès au vol."
 }

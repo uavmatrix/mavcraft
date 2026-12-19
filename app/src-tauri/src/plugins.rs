@@ -10,8 +10,11 @@
 //! - The two things the broker asks of Rust for a plugin: an https GET to a
 //!   domain the plugin's manifest lists, and its small settings store.
 //!
-//! `mavcraft --no-plugins` is safe start: nothing third-party runs, and the
-//! built-in plugins (the agent MCP) stay off.
+//! - Plugin settings (`[[settings]]` in plugin.toml): read and set from the
+//!   plugin's page, checked against the manifest, kept in the plugin data
+//!   folder, and passed on to the plugin's program or frames.
+//!
+//! `mavcraft --no-plugins` is safe start: every plugin stays off.
 
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
@@ -27,10 +30,6 @@ use tauri::{AppHandle, Manager};
 
 use crate::{io_err, CmdResult};
 
-/// The agent MCP, our first plugin (`plugins/mcp`).
-pub const MCP_ID: &str = "com.uavmatrix.agent-mcp";
-
-const MCP_MANIFEST: &str = include_str!("../../../plugins/mcp/plugin.toml");
 const SDK_JS: &str = include_str!("../../../packages/plugin-sdk/mavcraft.js");
 const SDK_CSS: &str = include_str!("../../../packages/plugin-sdk/mavcraft.css");
 
@@ -40,9 +39,34 @@ const INDEX_TTL: Duration = Duration::from_secs(3600);
 const MAX_FETCH_BYTES: u64 = 2 << 20;
 const MAX_STORAGE_BYTES: usize = 256 << 10;
 
-/// Plugins built into MavCraft.
+/// Plugins built into MavCraft (none now: the Agent MCP is a registry
+/// plugin). The store still knows the built-in source for old installs.
 pub fn builtins() -> Vec<Manifest> {
-    vec![Manifest::parse(MCP_MANIFEST).expect("plugins/mcp/plugin.toml is valid")]
+    Vec::new()
+}
+
+/// Drop installs of built-in plugins that MavCraft no longer has (the Agent
+/// MCP, now in the registry). Returns their ids, so the app can tell the
+/// pilot once where they went.
+fn retire_builtins(store: &mut Store) -> Vec<String> {
+    let have: Vec<String> = builtins().into_iter().map(|m| m.id).collect();
+    let gone: Vec<String> = store
+        .state
+        .plugins
+        .values()
+        .filter(|p| p.source == Source::Builtin && !have.contains(&p.id))
+        .map(|p| p.id.clone())
+        .collect();
+    for id in &gone {
+        store.state.plugins.remove(id);
+    }
+    if !gone.is_empty() {
+        if let Err(e) = store.save() {
+            log::warn!("plugins: can't save after retiring {gone:?}: {e}");
+        }
+        log::info!("plugins: retired built-in plugins {gone:?}");
+    }
+    gone
 }
 
 struct CachedIndex {
@@ -60,6 +84,8 @@ struct Host {
     agent: String,
     data_dir: PathBuf,
     app: AppHandle,
+    /// Built-in plugins dropped at this start (shown to the pilot once).
+    retired: Vec<String>,
 }
 
 static HOST: OnceLock<Host> = OnceLock::new();
@@ -104,8 +130,11 @@ pub fn init(app: &AppHandle) {
         fetched_unix,
         error: Some("not fetched yet".into()),
     });
+    let mut store = Store::open(&root);
+    let retired = retire_builtins(&mut store);
     let _ = HOST.set(Host {
-        store: Mutex::new(Store::open(&root)),
+        store: Mutex::new(store),
+        retired,
         index: Mutex::new(cached),
         safe,
         version,
@@ -157,6 +186,9 @@ pub struct PluginsState {
     pub version: String,
     pub installed: Vec<InstalledView>,
     pub builtins: Vec<Manifest>,
+    /// Built-in plugins MavCraft dropped at this start because they moved
+    /// to the registry (`com.uavmatrix.agent-mcp`).
+    pub retired: Vec<String>,
 }
 
 fn state_of(h: &Host) -> PluginsState {
@@ -203,15 +235,12 @@ fn state_of(h: &Host) -> PluginsState {
         version: h.version.clone(),
         installed,
         builtins,
+        retired: h.retired.clone(),
     }
 }
 
-/// A built-in plugin was switched: the agent MCP stops its server and every
-/// job at once when it no longer runs.
+/// A plugin was installed, switched, updated or removed.
 fn changed() {
-    if !runs(MCP_ID) {
-        crate::agent::plugin_stopped();
-    }
     // A flying plugin that was switched off, blocked or lost its
     // permission stops every job at once.
     crate::plugin_flight::sync();
@@ -550,6 +579,8 @@ pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     }
     if mavcraft_plugins::manifest::valid_id(&id) {
         let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
+        let _ = std::fs::remove_file(settings_path(h, &id));
+        let _ = std::fs::remove_dir_all(h.data_dir.join(&id));
     }
     crate::plugin_drivers::forget(&id);
     changed();
@@ -876,6 +907,112 @@ pub async fn plugin_storage(
     storage_rw(&id, value)
 }
 
+// ------------------------------------------------------------ settings
+
+/// A plugin's settings: what it declares and the values now.
+#[derive(Serialize)]
+pub struct SettingsView {
+    pub defs: Vec<mavcraft_plugins::settings::SettingDef>,
+    pub values: serde_json::Map<String, serde_json::Value>,
+}
+
+/// `settings/<id>.json`: its own folder, so no plugin's storage file
+/// (`<id>.json`, ids have a dot) or data folder can be another's settings.
+fn settings_path(h: &Host, id: &str) -> PathBuf {
+    h.data_dir.join("settings").join(format!("{id}.json"))
+}
+
+/// One settings change at a time: read, merge, write and tell the program
+/// as one step, so two windows can't lose each other's change.
+static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
+
+fn kept_settings(h: &Host, id: &str) -> serde_json::Value {
+    std::fs::read(settings_path(h, id))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_else(|| serde_json::json!({}))
+}
+
+fn manifest_in(h: &Host, id: &str) -> CmdResult<Manifest> {
+    if !mavcraft_plugins::manifest::valid_id(id) {
+        return Err(io_err("not a plugin id"));
+    }
+    h.store.lock().unwrap().manifest_of(id).map_err(io_err)
+}
+
+/// Every setting's value now (defaults where the pilot set none), for an
+/// installed plugin, whether it runs or not.
+pub(crate) fn settings_of(id: &str) -> CmdResult<serde_json::Map<String, serde_json::Value>> {
+    let h = host()?;
+    let m = manifest_in(h, id)?;
+    Ok(mavcraft_plugins::settings::values(
+        &m.settings,
+        &kept_settings(h, id),
+    ))
+}
+
+#[tauri::command]
+pub async fn plugin_settings_get(id: String) -> CmdResult<SettingsView> {
+    let h = host()?;
+    let m = manifest_in(h, &id)?;
+    let values = mavcraft_plugins::settings::values(&m.settings, &kept_settings(h, &id));
+    Ok(SettingsView {
+        defs: m.settings,
+        values,
+    })
+}
+
+/// The pilot set one value on the plugin's page. Checked against the
+/// manifest; the plugin's program gets a `settings` notification and its
+/// frames a `settings` event (`plugin-settings`, `{ id, values }`).
+#[tauri::command]
+pub async fn plugin_settings_set(
+    id: String,
+    key: String,
+    value: serde_json::Value,
+) -> CmdResult<SettingsView> {
+    let h = host()?;
+    let m = manifest_in(h, &id)?;
+    let _one = SETTINGS_LOCK.lock().unwrap();
+    let values = mavcraft_plugins::settings::set(&m.settings, &kept_settings(h, &id), &key, &value)
+        .map_err(io_err)?;
+    let path = settings_path(h, &id);
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d).map_err(io_err)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_vec_pretty(&values).map_err(io_err)?).map_err(io_err)?;
+    std::fs::rename(&tmp, &path).map_err(io_err)?;
+    crate::plugin_native::on_settings(&id, &values);
+    let _ = tauri::Emitter::emit(
+        &h.app,
+        "plugin-settings",
+        serde_json::json!({ "id": id, "values": values }),
+    );
+    Ok(SettingsView {
+        defs: m.settings,
+        values,
+    })
+}
+
+/// A full-access plugin's own data folder (`<app data>/plugins/data/<id>/`),
+/// made on first use, readable by this user only (Unix). It stays across
+/// updates and goes with the plugin.
+pub(crate) fn plugin_data_dir(id: &str) -> Option<PathBuf> {
+    let h = HOST.get()?;
+    if !mavcraft_plugins::manifest::valid_id(id) {
+        return None;
+    }
+    let d = h.data_dir.join(id);
+    std::fs::create_dir_all(&d).ok()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700));
+    }
+    Some(d)
+}
+
 /// The settings store, for the broker and full-access programs alike.
 pub(crate) fn storage_rw(
     id: &str,
@@ -1195,11 +1332,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn builtin_manifests_parse() {
-        let b = builtins();
-        assert_eq!(b[0].id, MCP_ID);
-        assert!(b[0].flies());
-        assert_eq!(b[0].kind, Kind::Native);
+    fn the_old_built_in_agent_mcp_is_retired_once() {
+        // Built in until it moved to the registry as a full-access plugin.
+        const MCP_ID: &str = "com.uavmatrix.agent-mcp";
+        let dir = std::env::temp_dir().join(format!("mcp-retire-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let old = Manifest::parse(&format!(
+            "id = \"{MCP_ID}\"\nname = \"Agent MCP\"\nversion = \"0.1.0\"\napi = 1\nkind = \"native\"\nauthor = \"UAVmatrix\"\nlicense = \"GPL-3.0-or-later\"\ndescription = \"Old.\"\npermissions = [\"telemetry.read\"]\n"
+        ))
+        .unwrap();
+        let mut st = Store::open(&dir);
+        st.install_builtin(&old, vec!["telemetry.read".into()])
+            .unwrap();
+        assert!(builtins().is_empty());
+        let mut st = Store::open(&dir);
+        assert_eq!(retire_builtins(&mut st), vec![MCP_ID.to_string()]);
+        assert!(st.get(MCP_ID).is_none());
+        // Saved: the next start finds nothing to retire.
+        let mut st = Store::open(&dir);
+        assert!(retire_builtins(&mut st).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

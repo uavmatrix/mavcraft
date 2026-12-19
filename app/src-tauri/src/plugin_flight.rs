@@ -1,7 +1,9 @@
-//! Flying plugins: community UI plugins with the `flight.command`
-//! permission submit typed plans (the same JSON as the Agent MCP's plan
-//! tool) through the broker (`app/src/lib/pluginHost.ts`), and only through
-//! `mavcraft-agent`'s gate and supervisor ([`mavcraft_agent::pilots`]).
+//! Flying plugins: UI plugins and full-access programs (the Agent MCP is
+//! one, from the registry) with the `flight.command` permission submit
+//! typed plans through the broker (`app/src/lib/pluginHost.ts`) or the host
+//! API (`plugin_native.rs`), and only through `mavcraft-agent`'s gate and
+//! supervisor ([`mavcraft_agent::pilots`]). The pilot's limits (App ›
+//! Plugins › Limits for flying plugins) hold for every one of them.
 //!
 //! The broker's calls (`plugin_flight_vehicles`, `_run`, `_job`, `_abort`)
 //! name the plugin; every one is checked again here against what the app
@@ -23,8 +25,9 @@ use mavcraft_agent::agent::{JobSnapshot, Validation};
 use mavcraft_agent::audit::Audit;
 use mavcraft_agent::core_io::CoreIo;
 use mavcraft_agent::pilots::{Access, Grant, Pilots, PluginJob};
-use mavcraft_agent::{AgentConfig, LeaseBoard, Level, Limits, Plan, Refusal};
+use mavcraft_agent::{AgentConfig, LeaseBoard, Level, Limits, Plan, Refusal, VehicleRef};
 use mavcraft_core::fleet::FleetJobEvent;
+use mavcraft_core::{CoreEvent, Gcs};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
@@ -35,9 +38,12 @@ pub const GRANTS_FILE: &str = "plugin-flight.json";
 
 static PILOTS: OnceLock<Arc<Pilots>> = OnceLock::new();
 
-/// Start with the Agent MCP's fleet view and lease board. Job changes go to
+/// Start with the app's core: one view of the fleet and one lease board for
+/// every flying plugin, so a vehicle is never in two jobs. Job changes go to
 /// the UI as `plugin-flight` events (`{ plugin, job }`).
-pub fn init(app: &AppHandle, io: Arc<CoreIo>, leases: Arc<LeaseBoard>) {
+pub fn init(app: &AppHandle, gcs: Gcs) {
+    let io = Arc::new(CoreIo::new(gcs));
+    let leases = LeaseBoard::new();
     let audit = app
         .path()
         .app_log_dir()
@@ -73,22 +79,40 @@ fn pilots() -> CmdResult<&'static Arc<Pilots>> {
         .ok_or_else(|| io_err("plugin flight is not ready"))
 }
 
-pub fn on_fleet_job(ev: &FleetJobEvent) {
+fn on_fleet_job(ev: &FleetJobEvent) {
     if let Some(p) = PILOTS.get() {
         p.on_fleet_job(ev);
     }
 }
 
-pub fn set_limits(l: Limits) {
-    if let Some(p) = PILOTS.get() {
-        p.set_limits(l);
+/// Feed the core's fleet command progress to the supervisors. Call from the
+/// core's event sink.
+pub fn on_core(e: &CoreEvent) {
+    if let CoreEvent::FleetJob(j) = e {
+        on_fleet_job(j);
     }
 }
 
-pub fn set_names(names: HashMap<String, String>) {
-    if let Some(p) = PILOTS.get() {
-        p.set_names(names);
-    }
+/// The pilot's limits for every flying plugin (App › Plugins). The app sends
+/// them at start and on every change; until then the defaults hold.
+#[tauri::command]
+pub async fn plugin_flight_limits(limits: Limits) -> CmdResult<Limits> {
+    let l = limits.clamped();
+    pilots()?.set_limits(l);
+    Ok(l)
+}
+
+/// The pilot's vehicle names ("sysid@link" -> name), so plugins (and the
+/// agents behind them) can say "Egeland".
+#[tauri::command]
+pub async fn plugin_flight_set_names(names: HashMap<String, String>) -> CmdResult<()> {
+    let names = names
+        .into_iter()
+        .filter(|(k, v)| k.len() <= 300 && !v.trim().is_empty())
+        .map(|(k, v)| (k, v.chars().take(64).collect()))
+        .collect::<HashMap<String, String>>();
+    pilots()?.set_names(names);
+    Ok(())
 }
 
 /// The plugins changed (switched, blocked, All plugins off, a permission
@@ -161,8 +185,7 @@ fn access_if(plugin: &str, live: &dyn Fn() -> bool) -> Access {
 /// their own worker thread). Access is read at the moment the job is
 /// admitted: a request queued before a switch-off can't fly after it.
 pub(crate) fn run_for(plugin: &str, plan: Value, live: &dyn Fn() -> bool) -> CmdResult<RunResult> {
-    let plan: Plan =
-        serde_json::from_value(plan).map_err(|e| io_err(format!("not a plan: {e}")))?;
+    let plan = plan_of(plan)?;
     Ok(
         match pilots()?.run_checked(plugin, &|| access_if(plugin, live), plan) {
             Ok(job) => RunResult {
@@ -184,9 +207,50 @@ pub(crate) fn job_for(plugin: &str, id: u64) -> CmdResult<Option<JobSnapshot>> {
     pilots()?.job(plugin, access, id).map_err(refused)
 }
 
-pub(crate) fn abort_for(plugin: &str, id: u64) -> CmdResult<bool> {
+pub(crate) fn abort_for(plugin: &str, id: u64, why: Option<&str>) -> CmdResult<bool> {
     let access = crate::plugins::flight_access(plugin);
-    pilots()?.abort(plugin, access, id).map_err(refused)
+    pilots()?
+        .abort_why(plugin, access, id, why)
+        .map_err(refused)
+}
+
+fn plan_of(plan: Value) -> CmdResult<Plan> {
+    serde_json::from_value(plan).map_err(|e| io_err(format!("not a plan: {e}")))
+}
+
+fn vehicle_of(v: Value) -> CmdResult<VehicleRef> {
+    serde_json::from_value(v)
+        .map_err(|_| io_err("vehicle: a system id (1 to 255) or the pilot's name for it"))
+}
+
+/// What running a plan would say now (full-access programs).
+pub(crate) fn validate_for(plugin: &str, plan: Value) -> CmdResult<Validation> {
+    let access = crate::plugins::flight_access(plugin);
+    pilots()?
+        .validate(plugin, access, &plan_of(plan)?)
+        .map_err(refused)
+}
+
+/// One vehicle's state, read only (full-access programs).
+pub(crate) fn state_for(plugin: &str, vehicle: Value) -> CmdResult<Value> {
+    let access = crate::plugins::flight_access(plugin);
+    pilots()?
+        .vehicle_state(plugin, access, &vehicle_of(vehicle)?)
+        .map_err(refused)
+}
+
+/// Read up to 20 parameters, read only (full-access programs).
+pub(crate) fn params_for(plugin: &str, vehicle: Value, names: Vec<String>) -> CmdResult<Value> {
+    let access = crate::plugins::flight_access(plugin);
+    pilots()?
+        .params(plugin, access, &vehicle_of(vehicle)?, &names)
+        .map_err(refused)
+}
+
+/// The plugin's own recent jobs (full-access programs).
+pub(crate) fn jobs_for(plugin: &str) -> CmdResult<Vec<JobSnapshot>> {
+    let access = crate::plugins::flight_access(plugin);
+    pilots()?.jobs_of(plugin, access).map_err(refused)
 }
 
 /// Why a plan was refused, as the plugin gets it.
@@ -217,7 +281,7 @@ pub async fn plugin_flight_job(plugin: String, id: u64) -> CmdResult<Option<JobS
 /// The plugin stops one of its own jobs; its vehicles hold.
 #[tauri::command]
 pub async fn plugin_flight_abort(plugin: String, id: u64) -> CmdResult<bool> {
-    abort_for(&plugin, id)
+    abort_for(&plugin, id, None)
 }
 
 // ------------------------------------------------------------ the pilot's (app UI only)

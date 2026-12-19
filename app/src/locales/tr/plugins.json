@@ -363,6 +363,11 @@
     "log": "Program günlüğü",
     "rules": "Uçuş komutları yalnızca komut kapısından, izin verdiğiniz dronlara gider. Güvenli başlatma, Tüm eklentiler kapalı ve eklentiyi kapatmak onu başlattığı her şeyle birlikte durdurur.",
     "safeStart": "Güvenli başlatma: programı başlamaz.",
-    "desktopOnly": "Tam erişimli eklentiler yalnızca masaüstü bilgisayarlarda çalışır."
-  }
+    "desktopOnly": "Tam erişimli eklentiler yalnızca masaüstü bilgisayarlarda çalışır.",
+    "info": "Program tarafından bildirildi"
+  },
+  "settings": {
+    "title": "Ayarlar"
+  },
+  "mcpMoved": "Agent MCP artık bir eklenti: Eklentiler › UAVmatrix tarafından bölümünden kurun. Sınırlarınız korunur; her drona onun sayfasında Uçuş erişimi altında izin verin."
 }

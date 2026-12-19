@@ -360,6 +360,11 @@
     "log": "Nhật ký chương trình",
     "rules": "Lệnh bay của nó chỉ đi qua cổng lệnh, tới các drone bạn cho phép. Khởi động an toàn, Tắt mọi plugin và tắt plugin sẽ dừng nó cùng mọi thứ nó đã khởi chạy.",
     "safeStart": "Khởi động an toàn: chương trình không khởi động.",
-    "desktopOnly": "Plugin toàn quyền chỉ chạy trên máy tính để bàn."
-  }
+    "desktopOnly": "Plugin toàn quyền chỉ chạy trên máy tính để bàn.",
+    "info": "Do chương trình báo cáo"
+  },
+  "settings": {
+    "title": "Cài đặt"
+  },
+  "mcpMoved": "Agent MCP giờ là một plugin: cài đặt từ Plugin › Bởi UAVmatrix. Giới hạn của bạn được giữ nguyên; cho phép từng drone trên trang của nó, mục Quyền bay."
 }

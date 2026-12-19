@@ -155,7 +155,28 @@ export interface Translation {
   contents?: Record<string, string>;
   checklists?: Record<string, string[]>;
   values?: Record<string, string>;
+  /** `[[settings]]` id -> name; `<setting>.<choice>` -> a choice's name. */
+  settings?: Record<string, string>;
+  settings_help?: Record<string, string>;
 }
+
+/** What a setting holds (`[[settings]]`, crates/mavcraft-plugins settings.rs). */
+export type SettingKind = "toggle" | "number" | "text" | "choice";
+/** One value the pilot sets on a plugin's page; the core checks every value against it. */
+export interface SettingDef {
+  id: string;
+  kind: SettingKind;
+  name: string;
+  help?: string | null;
+  default?: boolean | number | string | null;
+  min?: number | null;
+  max?: number | null;
+  integer?: boolean;
+  unit?: string | null;
+  max_len?: number | null;
+  choices?: { id: string; name: string }[];
+}
+export type SettingValue = boolean | number | string;
 
 export interface Manifest {
   id: string;
@@ -191,6 +212,8 @@ export interface Manifest {
   driver?: DriverDef | null;
   /** Full-access plugins: their program for each computer. */
   native?: NativeDef | null;
+  /** Values the pilot sets on its page (ui and full-access plugins). */
+  settings?: SettingDef[];
   vehicles: string[];
   firmware: string[];
   i18n: Record<string, Translation>;
@@ -229,6 +252,8 @@ export interface PluginsState {
   version: string;
   installed: InstalledPlugin[];
   builtins: Manifest[];
+  /** Built-in plugins dropped at this start because they moved to the registry (the Agent MCP). */
+  retired?: string[];
 }
 
 export interface IndexView {
@@ -261,7 +286,7 @@ export const usePlugins = create<PluginStore>((set) => ({
   set: (p) => set(p),
 }));
 
-/** The agent MCP plugin (plugins/mcp). */
+/** The Agent MCP plugin: built in until it moved to the registry as a full-access plugin. */
 export const MCP_ID = "com.uavmatrix.agent-mcp";
 
 const err = (e: unknown) => (typeof e === "object" && e && "detail" in e ? String((e as { detail?: string }).detail ?? "") : String(e));
@@ -391,6 +416,22 @@ export function commandName(m: Manifest, c: CommandDef, lang = i18n.language): s
   for (const x of tr(m, lang)) if (x.commands?.[c.id]) return x.commands[c.id];
   return c.name;
 }
+/** A setting's name in MavCraft's language. */
+export function settingName(m: Manifest, d: SettingDef, lang = i18n.language): string {
+  for (const x of tr(m, lang)) if (x.settings?.[d.id]) return x.settings[d.id];
+  return d.name;
+}
+/** A setting's help line in MavCraft's language. */
+export function settingHelp(m: Manifest, d: SettingDef, lang = i18n.language): string | null {
+  for (const x of tr(m, lang)) if (x.settings_help?.[d.id]) return x.settings_help[d.id];
+  return d.help ?? null;
+}
+/** A choice's name in MavCraft's language. */
+export function choiceName(m: Manifest, d: SettingDef, c: { id: string; name: string }, lang = i18n.language): string {
+  for (const x of tr(m, lang)) if (x.settings?.[`${d.id}.${c.id}`]) return x.settings[`${d.id}.${c.id}`];
+  return c.name;
+}
+
 /** Where a command is offered; none listed: Ctrl+K. */
 export const commandPlaces = (c: CommandDef): CommandPlace[] => (c.places?.length ? c.places : ["palette"]);
 
@@ -586,6 +627,8 @@ export function startPlugins() {
   void import("./pluginDrivers").then((d) => d.startDrivers());
   // Full-access plugins' programs: their state, and their proposals and pop-ups in the main window.
   void import("./pluginNative").then((n) => n.startNative());
+  // Plugin settings changed in another window.
+  void import("./pluginSettings").then((x) => x.startPluginSettings());
   void refreshPlugins().then(() => refreshIndex(false));
   void import("@tauri-apps/api/event").then(({ listen }) =>
     listen("plugins-changed", () => {
@@ -596,11 +639,11 @@ export function startPlugins() {
   if (!POPOUT) setInterval(() => void refreshIndex(false), 3600_000);
 }
 
-// The Agent MCP plugin switched on: start its server if Agent control is on
-// (switching it off stops the server in Rust at once).
-let mcpRan = false;
+// The Agent MCP used to be built in. When the core dropped an old built-in
+// install of it at this start, say once where it went (main window only).
+let retiredShown = false;
 usePlugins.subscribe((s) => {
-  const runs = !!s.state?.installed.find((p) => p.id === MCP_ID)?.runs;
-  if (runs && !mcpRan && !POPOUT) void import("./agentControl").then((m) => m.applyAgent().catch(() => {}));
-  mcpRan = runs;
+  if (retiredShown || POPOUT || !s.state?.retired?.includes(MCP_ID)) return;
+  retiredShown = true;
+  useApp.getState().toast("info", i18n.t("plugins.mcpMoved"));
 });

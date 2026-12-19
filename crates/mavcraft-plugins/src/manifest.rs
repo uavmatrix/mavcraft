@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::perms::Permission;
+use crate::settings::{SettingDef, MAX_SETTINGS};
 use crate::{Error, Result, API, API_OLDEST};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -16,7 +17,7 @@ pub enum Kind {
     /// through the message broker.
     Ui,
     /// Native code. Without `[native]`: built into MavCraft and turned on
-    /// and off as a plugin (our own only, such as the Agent MCP). With
+    /// and off as a plugin (our own only; none at the moment). With
     /// `[native] program`: a full-access helper program of the plugin's own
     /// that MavCraft starts as a child process and talks to over
     /// stdin/stdout ([`crate::native_api`]); it needs `system.full`.
@@ -413,6 +414,12 @@ pub struct Translation {
     /// Driver value id -> name.
     #[serde(default)]
     pub values: BTreeMap<String, String>,
+    /// `[[settings]]` id -> name; `<setting>.<choice>` -> a choice's name.
+    #[serde(default)]
+    pub settings: BTreeMap<String, String>,
+    /// `[[settings]]` id -> its help line.
+    #[serde(default)]
+    pub settings_help: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -478,6 +485,10 @@ pub struct Manifest {
     /// Full-access plugins: the helper program for each computer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub native: Option<NativeDef>,
+    /// Values the pilot sets on the plugin's page (ui and full-access
+    /// plugins); see [`crate::settings`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub settings: Vec<SettingDef>,
     #[serde(default)]
     pub vehicles: Vec<String>,
     #[serde(default)]
@@ -709,6 +720,7 @@ impl Manifest {
         }
         self.validate_driver()?;
         self.validate_native()?;
+        self.validate_settings()?;
         if !self.gadgets.is_empty() && !self.has(Permission::Gadget) {
             return bad("[[gadgets]] needs the gadget permission".into());
         }
@@ -778,7 +790,11 @@ impl Manifest {
             }
             if let Some(o) = &a.open {
                 let ok = match o.split_once(':') {
-                    None => o == "settings" && self.kind == Kind::Native && self.native.is_none(),
+                    None => {
+                        o == "settings"
+                            && (!self.settings.is_empty()
+                                || (self.kind == Kind::Native && self.native.is_none()))
+                    }
                     Some(("gadget", g)) => ids.contains(&g),
                     Some(("view", v)) => VIEWS.contains(&v),
                     Some(("drawer", d)) => DRAWERS.contains(&d),
@@ -786,7 +802,7 @@ impl Manifest {
                 };
                 if !ok {
                     return bad(format!(
-                        "adds \"{}\": open = \"{o}\" must be gadget:<one of your gadgets>, view:<{}>, drawer:<{}>, or settings (built-in plugins)",
+                        "adds \"{}\": open = \"{o}\" must be gadget:<one of your gadgets>, view:<{}>, drawer:<{}>, or settings (a plugin with [[settings]])",
                         a.id,
                         VIEWS.join("|"),
                         DRAWERS.join("|")
@@ -836,6 +852,27 @@ impl Manifest {
             for a in tr.adds.keys() {
                 if !add_ids.contains(&a.as_str()) {
                     return bad(format!("i18n.{lang}.adds names unknown adds id \"{a}\""));
+                }
+            }
+            for k in tr.settings.keys() {
+                let known = match k.split_once('.') {
+                    None => self.settings.iter().any(|x| &x.id == k),
+                    Some((sid, c)) => self
+                        .settings
+                        .iter()
+                        .any(|x| x.id == sid && x.choices.iter().any(|y| y.id == c)),
+                };
+                if !known {
+                    return bad(format!(
+                        "i18n.{lang}.settings names unknown setting \"{k}\""
+                    ));
+                }
+            }
+            for k in tr.settings_help.keys() {
+                if !self.settings.iter().any(|x| &x.id == k) {
+                    return bad(format!(
+                        "i18n.{lang}.settings_help names unknown setting \"{k}\""
+                    ));
                 }
             }
             for v in tr.values.keys() {
@@ -1041,6 +1078,36 @@ impl Manifest {
                     ));
                 }
             }
+        }
+        Ok(())
+    }
+
+    /// Checks `[[settings]]`: ui and full-access plugins only, at most
+    /// [`MAX_SETTINGS`], unique ids, each declaration valid.
+    fn validate_settings(&self) -> Result<()> {
+        if self.settings.is_empty() {
+            return Ok(());
+        }
+        if !(self.kind == Kind::Ui || self.is_helper()) {
+            return Err(Error::Manifest(
+                "[[settings]] are for ui and full-access plugins".into(),
+            ));
+        }
+        if self.settings.len() > MAX_SETTINGS {
+            return Err(Error::Manifest(format!(
+                "at most {MAX_SETTINGS} [[settings]]"
+            )));
+        }
+        let mut seen: Vec<&str> = Vec::new();
+        for d in &self.settings {
+            d.validate().map_err(Error::Manifest)?;
+            if seen.contains(&d.id.as_str()) {
+                return Err(Error::Manifest(format!(
+                    "settings id \"{}\" is used twice",
+                    d.id
+                )));
+            }
+            seen.push(&d.id);
         }
         Ok(())
     }
@@ -2312,9 +2379,9 @@ name = "Altitude pop-ups"
         );
         assert_eq!(m.program_for("aarch64-unknown-linux-gnu"), None);
         assert_eq!(Permission::SystemFull.risk(), crate::Risk::Full);
-        // The built-in Agent MCP stays valid: native without a program.
-        let mcp = Manifest::parse(include_str!("../../../plugins/mcp/plugin.toml")).unwrap();
-        assert!(!mcp.is_helper() && !mcp.full_access());
+        // A built-in native plugin stays valid: native without a program.
+        let builtin = Manifest::parse(BUILTIN).unwrap();
+        assert!(!builtin.is_helper() && !builtin.full_access());
         let example = Manifest::parse(include_str!(
             "../../../plugins/example-native-hello/plugin.toml"
         ))
@@ -2367,11 +2434,64 @@ name = "Altitude pop-ups"
         assert!(Manifest::parse(&builtin).is_err());
     }
 
+    /// A native plugin built into MavCraft (no program of its own).
+    const BUILTIN: &str = r#"
+id = "com.uavmatrix.builtin"
+name = "Built in"
+version = "0.1.0"
+api = 1
+kind = "native"
+author = "UAVmatrix"
+license = "GPL-3.0-or-later"
+description = "Built into the app."
+permissions = ["telemetry.read", "local.server", "flight.command"]
+"#;
+
     fn mcp_with_full() -> String {
-        include_str!("../../../plugins/mcp/plugin.toml").replace(
+        BUILTIN.replace(
             "permissions = [\"telemetry.read\"",
             "permissions = [\"system.full\", \"telemetry.read\"",
         )
+    }
+
+    #[test]
+    fn settings_are_for_ui_and_full_access_plugins() {
+        let settings = "\n[[settings]]\nid = \"port\"\nkind = \"number\"\nname = \"Port\"\ndefault = 8749\nmin = 1024\nmax = 65535\ninteger = true\n\n[[settings]]\nid = \"mode\"\nkind = \"choice\"\nname = \"Mode\"\nchoices = [{ id = \"a\", name = \"A\" }, { id = \"b\", name = \"B\" }]\n";
+        let helper = format!("{HELPER}{settings}");
+        let m = Manifest::parse(&helper).unwrap();
+        assert_eq!(m.settings.len(), 2);
+        assert_eq!(m.settings[0].default_value(), serde_json::json!(8749));
+        // A link to the settings on its page.
+        let linked = helper.replace(
+            "name = \"Altitude pop-ups\"",
+            "name = \"Altitude pop-ups\"\nopen = \"settings\"",
+        );
+        assert!(Manifest::parse(&linked).is_ok());
+        assert!(Manifest::parse(&HELPER.replace(
+            "name = \"Altitude pop-ups\"",
+            "name = \"Altitude pop-ups\"\nopen = \"settings\""
+        ))
+        .is_err());
+        // Translations name known settings and choices only.
+        let tr = format!("{helper}\n[i18n.nb]\nsettings = {{ port = \"Port\", \"mode.b\" = \"Be\" }}\nsettings_help = {{ port = \"Hjelp\" }}\n");
+        assert!(Manifest::parse(&tr).is_ok());
+        for bad in [
+            "settings = { nope = \"X\" }",
+            "settings = { \"mode.c\" = \"X\" }",
+            "settings_help = { mode2 = \"X\" }",
+        ] {
+            assert!(
+                Manifest::parse(&format!("{helper}\n[i18n.nb]\n{bad}\n")).is_err(),
+                "{bad}"
+            );
+        }
+        // Twice the same id, a bad default, and a kind that can't have them.
+        assert!(Manifest::parse(&format!(
+            "{helper}\n[[settings]]\nid = \"port\"\nkind = \"toggle\"\nname = \"P\"\n"
+        ))
+        .is_err());
+        assert!(Manifest::parse(&helper.replace("default = 8749", "default = 80")).is_err());
+        assert!(Manifest::parse(&format!("{BUILTIN}{settings}")).is_err());
     }
 
     #[test]

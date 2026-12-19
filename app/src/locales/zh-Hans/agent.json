@@ -1,22 +1,4 @@
 {
-  "section": "智能体控制 (MCP)",
-  "note": "允许本机上的 AI 智能体（例如 Claude Code 或 Claude Desktop）查看你的飞行器，并通过 {{appName}} 的检查进行飞行。智能体只能请求预设的操作（起飞、前往、悬停、返航、降落）。发送前，{{appName}} 会根据飞行器的固件、机架和版本、你的限制以及飞行器状态检查每项操作，监控每个任务，出现问题时予以停止。本测试版中只能控制模拟器。这与 AI 助手相互独立，AI 助手从不控制飞行器。",
-  "enable": "智能体控制",
-  "enableHelp": "默认关闭。开启后：仅在本机（127.0.0.1）运行一个本地 MCP 服务器，并使用一个密钥令牌。",
-  "statusRunning": "正在监听 {{address}}",
-  "statusStopped": "未运行",
-  "statusError": "无法启动：{{error}}",
-  "defaultLevel": "智能体可以",
-  "defaultLevelHelp": "仅读取：查看飞行器。询问我：每个任务都需要你点击“批准”。自主：任务立即开始。停止、返航和降落从不需要等待。",
-  "level": {
-    "off": "隐藏",
-    "read": "仅读取",
-    "supervised": "询问我",
-    "autonomous": "自主"
-  },
-  "perVehicle": "按飞行器设置",
-  "levelFor": "智能体可对 {{name}} 执行的操作",
-  "useDefault": "默认（{{level}}）",
   "maxAlt": "离家最大高度",
   "maxRadius": "离家最远距离",
   "maxSpeed": "最高速度",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "低于此电量时不会开始新的移动，低于此电量的任务将返航。",
   "maxTilt": "最大倾斜角（多旋翼）",
   "maxJob": "最长任务时间",
-  "port": "端口",
-  "portHelp": "仅限 127.0.0.1。如果其他程序正在使用该端口，请更改。",
-  "connect": "连接智能体",
-  "connectHelp": "Claude Code：将命令粘贴到终端。Claude Desktop 和其他 MCP 客户端：将配置添加到其 MCP 设置中。stdio 命令会自行找到令牌；HTTP 配置包含令牌，请妥善保管。",
-  "copyClaudeCode": "复制 Claude Code 命令",
-  "copyDesktop": "复制 stdio 配置",
-  "copyHttp": "复制 HTTP 配置",
-  "newToken": "新令牌",
-  "newTokenHelp": "生成新的密钥令牌。使用 HTTP 配置的智能体必须获取新的令牌。",
-  "newTokenDone": "已生成新令牌",
   "copied": "已复制",
-  "copyFailed": "复制失败"
+  "copyFailed": "复制失败",
+  "limitsTitle": "飞行插件的限制",
+  "limitsNote": "每个能飞行的插件（包括 Agent MCP）都必须在这些限制之内：由 {{appName}} 的指令闸门和监督器强制执行。请在插件页面的“飞行权限”中逐架允许无人机。"
 }

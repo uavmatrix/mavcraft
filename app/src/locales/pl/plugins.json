@@ -369,6 +369,11 @@
     "log": "Dziennik programu",
     "rules": "Jej polecenia lotu przechodzą tylko przez bramkę poleceń, do dronów, na które pozwolisz. Bezpieczny start, Wszystkie wtyczki wyłączone i wyłączenie wtyczki zatrzymują go razem ze wszystkim, co uruchomił.",
     "safeStart": "Bezpieczny start: jej program się nie uruchamia.",
-    "desktopOnly": "Wtyczki z pełnym dostępem działają tylko na komputerach stacjonarnych."
-  }
+    "desktopOnly": "Wtyczki z pełnym dostępem działają tylko na komputerach stacjonarnych.",
+    "info": "Zgłoszone przez program"
+  },
+  "settings": {
+    "title": "Ustawienia"
+  },
+  "mcpMoved": "Agent MCP jest teraz wtyczką: zainstaluj go w Wtyczki › Autor: UAVmatrix. Twoje limity zostają; zezwól na każdego drona na jego stronie w sekcji Dostęp do lotu."
 }

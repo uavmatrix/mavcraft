@@ -19,7 +19,8 @@ use crate::{Error, Result};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Source {
-    /// Ships inside MavCraft (our own native plugins, such as the agent MCP).
+    /// Ships inside MavCraft (our own native plugins; none now, the Agent
+    /// MCP moved to the registry: old installs are dropped at start).
     Builtin,
     /// Downloaded from the signed registry list.
     Registry,

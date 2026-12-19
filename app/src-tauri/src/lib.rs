@@ -25,7 +25,6 @@ use tauri::{AppHandle, Emitter, Manager, State};
 #[cfg(desktop)]
 use tauri_plugin_window_state::StateFlags;
 
-mod agent;
 mod ai;
 mod ai_logs;
 mod airspace;
@@ -2308,9 +2307,6 @@ fn capture_devices<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // `mavcraft --mcp-stdio`: the agent control bridge for MCP clients, not
-    // the app. Exits when the client closes it.
-    agent::stdio_bridge_if_asked();
     // Before anything opens an HTTPS connection: post-quantum key exchange
     // for ureq and the updater (mavcraft_core::tls).
     mavcraft_core::tls::install_crypto_provider();
@@ -2405,13 +2401,13 @@ pub fn run() {
             let handle: AppHandle = app.handle().clone();
             let emitter = handle.clone();
             let gcs = Gcs::new(Arc::new(move |e| {
-                agent::on_core(&e);
+                plugin_flight::on_core(&e);
                 let _ = emitter.emit("core", e);
             }));
             plugins::init(app.handle());
             plugin_drivers::init(app.handle());
             plugin_native::init(app.handle());
-            agent::init(app.handle(), gcs.clone());
+            plugin_flight::init(app.handle(), gcs.clone());
             let telemetry_channel: TelemetryChannels = Default::default();
             let fleet_channel: FleetChannels = Default::default();
             fleet::start_pump(gcs.clone(), fleet_channel.clone());
@@ -2931,13 +2927,8 @@ pub fn run() {
             ai::ai_key_set,
             ai::ai_chat,
             ai::ai_models,
-            agent::agent_configure,
-            agent::agent_status,
-            agent::agent_new_token,
-            agent::agent_jobs,
-            agent::agent_approve,
-            agent::agent_abort,
-            agent::agent_set_names,
+            plugin_flight::plugin_flight_limits,
+            plugin_flight::plugin_flight_set_names,
             plugin_flight::plugin_flight_vehicles,
             plugin_flight::plugin_flight_run,
             plugin_flight::plugin_flight_job,
@@ -2963,6 +2954,8 @@ pub fn run() {
             plugins::plugins_rollback,
             plugins::plugins_sideload,
             plugins::plugin_content,
+            plugins::plugin_settings_get,
+            plugins::plugin_settings_set,
             plugin_drivers::plugin_drivers_status,
             plugin_drivers::plugin_driver_assign,
             plugin_drivers::plugin_driver_start,
@@ -3081,7 +3074,6 @@ pub fn run() {
         .run(|app, event| match event {
             // A downloaded update installs as the app quits and applies on next launch.
             tauri::RunEvent::Exit => {
-                agent::shutdown();
                 plugin_flight::shutdown();
                 // Full-access plugins' programs, with what they started.
                 plugin_native::shutdown();

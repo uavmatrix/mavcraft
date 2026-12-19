@@ -1,4 +1,4 @@
-//! The agent facade the MCP server and the app talk to: describe the fleet,
+//! The agent facade flying plugins and the app talk to: describe the fleet,
 //! validate and run plans, follow, approve and abort jobs.
 
 use std::collections::{BTreeMap, HashMap};
@@ -114,7 +114,7 @@ pub struct JobVehicle {
 pub struct JobSnapshot {
     pub id: u64,
     pub status: JobStatus,
-    /// Who asked ("mcp").
+    /// Who asked ("plugin:<id>").
     pub source: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub purpose: Option<String>,
@@ -141,7 +141,7 @@ pub enum AgentEvent {
 }
 
 /// Which job holds each vehicle, shared by every [`Agent`] that commands
-/// the same fleet (the Agent MCP's and each flying plugin's): one job per
+/// the same fleet (each flying plugin's): one job per
 /// vehicle, whoever asked.
 #[derive(Default)]
 pub struct LeaseBoard {

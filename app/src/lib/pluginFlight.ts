@@ -1,7 +1,7 @@
-// Flying plugins: community UI plugins with the `flight.command` permission
-// submit typed plans through the broker (lib/pluginHost.ts) to the same
-// command gate and supervisor as the Agent MCP (src-tauri/plugin_flight.rs,
-// crates/mavcraft-agent/src/pilots.rs). This file is the pilot's side: the
+// Flying plugins: UI plugins (through the broker, lib/pluginHost.ts) and
+// full-access programs such as the Agent MCP (through the host API) with the
+// `flight.command` permission submit typed plans to the command gate and
+// supervisor (src-tauri/plugin_flight.rs, crates/mavcraft-agent/src/pilots.rs). This file is the pilot's side: the
 // plugins' jobs for the top-bar chip and the safety layer, and the per
 // vehicle grants on a plugin's page. Plugins never reach these calls.
 import { listen } from "@tauri-apps/api/event";

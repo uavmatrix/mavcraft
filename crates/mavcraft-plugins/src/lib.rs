@@ -12,7 +12,7 @@
 //! Four kinds: a *pack* is data only; a *UI plugin* is HTML and JavaScript
 //! that runs in a sandboxed frame and talks to MavCraft only through a
 //! message broker; a *native* plugin is either built into MavCraft (our own,
-//! such as the agent MCP) or a *full-access* helper program of its own
+//! none at the moment) or a *full-access* helper program of its own
 //! (`[native] program`, permission `system.full`) that MavCraft starts as a
 //! child process and serves the host API to over stdin/stdout
 //! ([`native_api`] is the protocol and a small client, [`native`] the host
@@ -36,6 +36,7 @@ pub mod package;
 pub mod perms;
 #[cfg(feature = "host")]
 pub mod registry;
+pub mod settings;
 #[cfg(feature = "host")]
 pub mod store;
 

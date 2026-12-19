@@ -1,22 +1,4 @@
 {
-  "section": "Điều khiển bằng tác nhân (MCP)",
-  "note": "Cho phép các tác nhân AI trên máy tính này, như Claude Code hoặc Claude Desktop, xem các phương tiện của bạn và điều khiển bay qua các kiểm tra của {{appName}}. Chúng chỉ có thể yêu cầu các thao tác đã định sẵn (cất cánh, đi đến, giữ vị trí, quay về, hạ cánh). {{appName}} kiểm tra từng thao tác theo firmware, khung và phiên bản của phương tiện, giới hạn của bạn và trạng thái của phương tiện trước khi gửi bất cứ thứ gì, theo dõi mọi tác vụ và dừng tác vụ khi có sự cố. Trong bản alpha này, chỉ có thể điều khiển trình mô phỏng. Tính năng này tách biệt với trợ lý AI, vốn không bao giờ điều khiển phương tiện.",
-  "enable": "Điều khiển bằng tác nhân",
-  "enableHelp": "Tắt theo mặc định. Bật: một máy chủ MCP cục bộ chỉ trên máy tính này (127.0.0.1), có token bí mật.",
-  "statusRunning": "Đang lắng nghe tại {{address}}",
-  "statusStopped": "Không chạy",
-  "statusError": "Không thể khởi động: {{error}}",
-  "defaultLevel": "Tác nhân được phép",
-  "defaultLevelHelp": "Chỉ đọc: xem phương tiện. Hỏi tôi: mọi tác vụ chờ bạn Phê duyệt. Tự động: tác vụ bắt đầu ngay. Dừng, quay về và hạ cánh không bao giờ phải chờ.",
-  "level": {
-    "off": "Ẩn",
-    "read": "Chỉ đọc",
-    "supervised": "Hỏi tôi",
-    "autonomous": "Tự động"
-  },
-  "perVehicle": "Theo từng phương tiện",
-  "levelFor": "Những gì tác nhân được làm với {{name}}",
-  "useDefault": "Mặc định ({{level}})",
   "maxAlt": "Độ cao tối đa trên điểm nhà",
   "maxRadius": "Khoảng cách xa nhất từ điểm nhà",
   "maxSpeed": "Tốc độ tối đa",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "Không bắt đầu chuyển động mới dưới mức này, và tác vụ dưới mức này sẽ quay về nhà.",
   "maxTilt": "Độ nghiêng tối đa (đa rotor)",
   "maxJob": "Tác vụ dài nhất",
-  "port": "Cổng",
-  "portHelp": "Chỉ trên 127.0.0.1. Đổi nếu có chương trình khác đang dùng.",
-  "connect": "Kết nối một tác nhân",
-  "connectHelp": "Claude Code: dán lệnh vào một cửa sổ terminal. Claude Desktop và các ứng dụng MCP khác: thêm cấu hình vào phần cài đặt MCP của chúng. Lệnh stdio tự tìm token; cấu hình HTTP có chứa token, vì vậy hãy giữ kín.",
-  "copyClaudeCode": "Sao chép lệnh Claude Code",
-  "copyDesktop": "Sao chép cấu hình stdio",
-  "copyHttp": "Sao chép cấu hình HTTP",
-  "newToken": "Token mới",
-  "newTokenHelp": "Tạo token bí mật mới. Các tác nhân dùng cấu hình HTTP phải nhận token mới.",
-  "newTokenDone": "Đã tạo token mới",
   "copied": "Đã sao chép",
-  "copyFailed": "Không thể sao chép"
+  "copyFailed": "Không thể sao chép",
+  "limitsTitle": "Giới hạn cho plugin điều khiển bay",
+  "limitsNote": "Mọi plugin điều khiển bay, kể cả Agent MCP, đều nằm trong các giới hạn này: cổng lệnh và bộ giám sát của {{appName}} áp dụng chúng. Cho phép từng drone trên trang của plugin, mục Quyền bay."
 }

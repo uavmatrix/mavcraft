@@ -3,8 +3,11 @@
 Plugins add gadgets, map data, tools and even flight behaviour to MavCraft GCS
 without changing the app. This page is for people who write them.
 
-- Our own plugins live in this repo under `plugins/` (the Agent MCP is
-  `plugins/mcp`).
+- Example plugins live in this repo under `plugins/`. The Agent MCP, which
+  lets AI agents such as Claude Code fly simulators through MavCraft, is a
+  full-access plugin in the registry (listing and source in
+  `plugins/com.uavmatrix.agent-mcp`), built only on the host API described
+  here; see [The Agent MCP](#the-agent-mcp).
 - The registry the app installs from, and the example plugin
   [Rain watch](https://github.com/uavmatrix/mavcraft-plugins/tree/main/examples/rain-watch),
   live in the public repo
@@ -18,7 +21,7 @@ without changing the app. This page is for people who write them.
 | --- | --- | --- |
 | `ui` | A web page shown as one or more gadgets (and later panels). | In a sandboxed frame with no access to MavCraft, the network or the computer. Everything goes through the SDK. |
 | `pack` | Data only: colour themes, HUD layouts, map layers, preflight checklists, Lua scripts for the flight controller. See [Packs](#packs). | Nothing runs. |
-| `native` | Either built into MavCraft and turned on by installing it (the Agent MCP), or a **full-access** plugin: its own program, with `[native] program` and the `system.full` permission. See [Full-access (native) plugins](#full-access-native-plugins). | Built in: inside MavCraft; only UAVmatrix ships these. Full access: as a separate program with the user's full rights, talking to MavCraft over stdin/stdout. Desktop only. |
+| `native` | A **full-access** plugin: its own program, with `[native] program` and the `system.full` permission. See [Full-access (native) plugins](#full-access-native-plugins). (A native plugin without `[native]` would be built into MavCraft; there are none now.) | As a separate program with the user's full rights, talking to MavCraft over stdin/stdout. Desktop only. |
 | `driver` | WebAssembly that reads one device (a sonar, a gas sensor) on the one serial port, UDP socket or TCP connection the pilot assigns, and publishes named values. See [Drivers](#drivers). | In MavCraft's core, in an interpreter with fuel and memory limits; no MAVLink, files or other network. Desktop only. |
 
 ## plugin.toml
@@ -65,6 +68,50 @@ adds = { warning = "Regnvarsel før arming" }
 
 `mavcraft-plugin check <dir>` validates it. Unknown keys are an error.
 
+### Settings
+
+UI and full-access plugins can declare a few values the pilot sets on the
+plugin's page. MavCraft draws the form, checks every value against the
+declaration in Rust, keeps the values (in `plugins/data/settings/<id>.json`
+in the app data folder) and drops them when the plugin is removed.
+
+```toml
+[[settings]]
+id = "port"                    # lower case, digits and -; the key you read
+kind = "number"                # toggle, number, text, choice
+name = "Port"                  # 1 to 60 characters
+help = "On 127.0.0.1 only."    # optional, at most 200 characters
+default = 8749                 # optional: off, min or 0, "" and the first choice
+min = 1024                     # number: optional range
+max = 65535
+integer = true                 # number: whole numbers only
+unit = "s"                     # number: optional, shown after the field
+
+[[settings]]
+id = "note"
+kind = "text"
+name = "Call sign"
+max_len = 40                   # text: default 200, at most 1000; one line
+
+[[settings]]
+id = "mode"
+kind = "choice"
+name = "Mode"
+choices = [{ id = "fast", name = "Fast" }, { id = "safe", name = "Careful" }]
+
+[i18n.nb]
+settings = { port = "Port", mode = "Modus", "mode.safe" = "Forsiktig" }
+settings_help = { port = "Bare på 127.0.0.1." }
+```
+
+At most 32 settings, 16 choices each. A UI plugin reads them with
+`mc.settings.get()` and hears of changes with `mc.on("settings", ...)`; a
+full-access program with `settings.get` and the `settings` notification
+(see [The protocol](#the-protocol)). No permission is needed: they are the
+plugin's own. A setting is never a secret: it is shown on the page and kept
+in a plain file. `[[adds]]` and `[[commands]]` may link to them with
+`open = "settings"`.
+
 ### What it adds
 
 A plugin's page in the Plugins view lists everything it adds to the app, with
@@ -76,7 +123,7 @@ the Fly view, or shows the one already there). List everything else under
 `gadget:<one of your gadgets>`, `view:<view>`, `drawer:<drawer>` (`link`,
 `sim`, `vehicle`, `outputs`, `preflight`, `safety`, `alerts`, `video`, `map`,
 `status`, `share`, `assistant`, `logs`, `app`, `help`), or `settings` for a
-built-in plugin, whose settings are shown on its page. The buttons work while
+plugin with [`[[settings]]`](#settings), which are shown on its page. The buttons work while
 the plugin is on.
 
 ### Commands
@@ -179,10 +226,10 @@ can't reach it, and theme style sheets may not name it.
 
 ## Flying the drone
 
-A UI plugin with the `flight.command` permission may fly the drone, but only
-the way the Agent MCP does: it submits a typed plan (the same JSON as the
-MCP's plan tool) to MavCraft's command gate and supervisor
-(`crates/mavcraft-agent`). There is no raw MAVLink, no mode string and no
+A UI plugin or a full-access program with the `flight.command` permission
+may fly the drone, but only one way: it submits a typed plan to MavCraft's
+command gate and supervisor (`crates/mavcraft-agent`). The Agent MCP is one
+such plugin. There is no raw MAVLink, no mode string and no
 other way to a vehicle.
 
 ```js
@@ -224,8 +271,11 @@ and on (not blocked, not under All plugins off, not in safe start), the
 pilot agreed to `flight.command`, and the plugin's grant for each drone.
 Then the gate checks each step against the drone's firmware, frame and
 version, a recipe proven in SITL, its state (link, position, flying or not,
-battery) and the limits set under Agent control. One drone is in at most one
-job, whether the Agent MCP or a plugin asked. The supervisor watches every
+battery) and the pilot's limits (App › Plugins › **Limits for flying
+plugins**: highest altitude, farthest from home, fastest speed, lowest
+battery, largest tilt, longest job), which hold for every flying plugin and
+which a plan's `envelope` can only tighten. One drone is in at most one
+job, whichever plugin asked. The supervisor watches every
 job and steps down hold, return, land when a limit breaks. A mode change,
 the sticks or Return from the pilot takes over: the job lets go of that
 drone.
@@ -566,13 +616,34 @@ any order (match them by `id`).
 | `storage.get` / `storage.set` | `{}` → its JSON / `{ value }` → `null` (256 KB) | `storage` |
 | `params.get` / `params.propose` | `{ names }` → `{ NAME: value }` / `{ values, note? }` → `{ id, changes }`: the same card as a UI plugin's in the main window | `params.propose` |
 | `mission.get` / `mission.propose` | `{}` → items / `{ items, note? }` → `{ id, items }`: the same card | `mission.propose` |
-| `flight.vehicles` / `flight.run` / `flight.job` / `flight.abort` | as the SDK's `flight.*` ([Flying the drone](#flying-the-drone)): `{ plan }` → `{ ok, job?, refused? }`, `{ id }` → job or `null`, `{ id }` → bool | `flight.command` |
+| `flight.vehicles` / `flight.run` / `flight.job` / `flight.abort` | as the SDK's `flight.*` ([Flying the drone](#flying-the-drone)): `{ plan }` → `{ ok, job?, refused? }`, `{ id }` → job or `null`, `{ id, reason? }` → bool (`reason`: revision 2) | `flight.command` |
+| `flight.validate` (rev. 2) | `{ plan }` → `{ ok, refusals, needs_approval }`: what `flight.run` would say now, nothing sent | `flight.command` |
+| `flight.state` (rev. 2) | `{ vehicle }` (sysid or the pilot's name for it) → `{ sysid, name, vehicle, simulator, state }`: mode, armed, flying, position, altitude, speeds, attitude, battery, GPS, home, link. Read only | `flight.command` |
+| `flight.params` (rev. 2) | `{ vehicle, names }` (at most 20) → `{ sysid, params: { NAME: number \| null } }`. Read only: nothing writes parameters this way | `flight.command` |
+| `flight.jobs` (rev. 2) | `{}` → its own recent jobs, newest first | `flight.command` |
+| `flight.recipes` (rev. 2) | `{}` → `[{ id, firmware, class, vtol, versions, intents, proofs }]`: the intents proven in SITL per firmware, frame and version | `flight.command` |
+| `settings.get` (rev. 2) | `{}` → `{ id: value }`: its [`[[settings]]`](#settings), defaults where the pilot set none | none |
+| `status.set` (rev. 2) | `{ lines?: [..], copy?: [{ label, text }] }` → `null`: a small read-only block under its program on its page, until set again or the program stops (`{}` clears it). At most 12 lines of 200 characters (plain text, one line each) and 4 copy buttons; a button shows only its label (40 characters) and puts `text` (at most 4 KB) on the clipboard, so a client configuration with a token is never shown | none |
 
 Telemetry fields: `lat`, `lon`, `alt_rel`, `alt_msl`, `has_position`,
 `heading`, `groundspeed`, `airspeed`, `climb`, `armed`, `mode`,
 `battery_voltage`, `battery_remaining`, `gps_fix`, `gps_sats`, for every
 vehicle. Notifications from MavCraft: `telemetry`, `job` (one of its own
-flight jobs changed) and `shutdown`.
+flight jobs changed, the whole job as `flight.job` gives it), `settings`
+(revision 2: every setting after the pilot changed one) and `shutdown`.
+
+**Versions.** `api` (in plugin.toml and `hello`) is the host API version;
+within it, `hello.revision` says which additions the host has (1 when
+absent): revision 2 added the methods marked "rev. 2", the `settings`
+notification and the plugin's own data folder. A program checks the
+revision before it relies on an addition; existing methods never change
+meaning.
+
+**Its own data folder.** The program gets a folder of its own in
+`MAVCRAFT_PLUGIN_DATA` (and `hello.data_dir`): `plugins/data/<id>/` in the
+app data folder, readable by this user only (Unix), kept across updates and
+removed with the plugin. Keep tokens and other secrets there, never in
+settings.
 
 Errors: `-32700` parse, `-32600` invalid request, `-32601` unknown method,
 `-32602` bad params, `-32001` not permitted (no permission, or the pilot
@@ -630,6 +701,32 @@ Build it with `./build.sh` (the program for this computer goes under
 `bin/`), then Plugins › Load from folder, and turn on App › Plugins › Run
 unverified full-access plugins. Any language works: the protocol is lines of
 JSON on stdin and stdout.
+
+### The Agent MCP
+
+The Agent MCP lets AI agents on this computer (Claude Code, Claude Desktop,
+any MCP client) read the fleet and fly simulators through MavCraft. It was
+built into MavCraft until it moved to the registry as an official
+full-access plugin (By UAVmatrix): a program that serves the MCP tools on
+127.0.0.1 with a bearer token kept in its data folder, and with `--stdio`
+forwards a client's stdio to the running instance. It reaches MavCraft only
+through this host API (`flight.*`, `settings.get`, `status.set`), so its
+flight commands go through the same gate and supervisor as every plugin's:
+each drone is allowed on its page under **Flight access**, and the
+pilot's limits hold. Its page shows the address and copy buttons for the
+client configurations (`status.set`; the token is only in the copied text).
+The token is kept in `server.json` in its data folder; to renew it, stop
+the plugin, delete that file and start it again. It needs host API
+revision 2.
+
+Older installs: MavCraft drops the old built-in entry at the first start of
+this version and says once where it went (Plugins › By UAVmatrix). The
+Agent control limits carry over as the limits for flying plugins. The old
+port, default level and per-vehicle levels are not carried over: the
+plugin's port is a setting on its page, and each drone is allowed again
+under its Flight access. Clients set up with the old `mavcraft --mcp-stdio`
+command or the old token must be set up again with the plugin's
+configuration.
 
 `mavcraft-plugin check` checks each program (there, at most 64 MB, built for
 the computer it is listed for); `pack` keeps their executable bit and writes

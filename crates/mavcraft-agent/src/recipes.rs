@@ -345,6 +345,11 @@ pub fn compile(intent: &Intent) -> FleetAction {
     }
 }
 
+/// Every recipe set as JSON (for plugins and agents to read).
+pub fn as_json() -> serde_json::Value {
+    serde_json::to_value(RECIPES).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

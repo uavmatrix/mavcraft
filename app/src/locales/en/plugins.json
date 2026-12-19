@@ -363,6 +363,11 @@
     "log": "Program log",
     "rules": "Its flight commands go only through the command gate, to drones you allow. Safe start, All plugins off and turning the plugin off stop it and everything it started.",
     "safeStart": "Safe start: its program doesn't start.",
-    "desktopOnly": "Full-access plugins run on desktop computers only."
-  }
+    "desktopOnly": "Full-access plugins run on desktop computers only.",
+    "info": "Reported by the program"
+  },
+  "settings": {
+    "title": "Settings"
+  },
+  "mcpMoved": "The Agent MCP is now a plugin: install it from Plugins › By UAVmatrix. Your limits are kept; allow each drone on its page under Flight access."
 }

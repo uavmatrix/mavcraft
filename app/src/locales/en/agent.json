@@ -1,22 +1,4 @@
 {
-  "section": "Agent control (MCP)",
-  "note": "Lets AI agents on this computer, such as Claude Code or Claude Desktop, see your vehicles and fly them through {{appName}}'s checks. They can only ask for typed actions (take off, go to, hold, return, land); {{appName}} checks each against the vehicle's firmware, frame and version, your limits and its state before anything is sent, watches every job and stops it when something goes wrong. In this alpha only simulators can be commanded. This is separate from the AI assistant, which never commands a vehicle.",
-  "enable": "Agent control",
-  "enableHelp": "Off by default. On: a local MCP server on this computer only (127.0.0.1), with a secret token.",
-  "statusRunning": "Listening on {{address}}",
-  "statusStopped": "Not running",
-  "statusError": "Couldn't start: {{error}}",
-  "defaultLevel": "Agents may",
-  "defaultLevelHelp": "Read only: see vehicles. Ask me: every job waits for your Approve. Autonomous: jobs start at once. Stopping, returning and landing never wait.",
-  "level": {
-    "off": "Hidden",
-    "read": "Read only",
-    "supervised": "Ask me",
-    "autonomous": "Autonomous"
-  },
-  "perVehicle": "Per vehicle",
-  "levelFor": "What agents may do with {{name}}",
-  "useDefault": "Default ({{level}})",
   "maxAlt": "Highest altitude above home",
   "maxRadius": "Farthest from home",
   "maxSpeed": "Fastest speed",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "No new move below this, and a job below it returns home.",
   "maxTilt": "Largest tilt (copters)",
   "maxJob": "Longest job",
-  "port": "Port",
-  "portHelp": "On 127.0.0.1 only. Change it if another program uses it.",
-  "connect": "Connect an agent",
-  "connectHelp": "Claude Code: paste the command in a terminal. Claude Desktop and other MCP clients: add the configuration to their MCP settings. The stdio command finds the token by itself; the HTTP configuration holds it, so keep it private.",
-  "copyClaudeCode": "Copy Claude Code command",
-  "copyDesktop": "Copy stdio configuration",
-  "copyHttp": "Copy HTTP configuration",
-  "newToken": "New token",
-  "newTokenHelp": "Make a new secret token. Agents using the HTTP configuration must get the new one.",
-  "newTokenDone": "New token made",
   "copied": "Copied",
-  "copyFailed": "Couldn't copy"
+  "copyFailed": "Couldn't copy",
+  "limitsTitle": "Limits for flying plugins",
+  "limitsNote": "Every plugin that flies, the Agent MCP included, stays inside these limits: {{appName}}'s command gate and supervisor enforce them. Allow each drone on the plugin's page under Flight access."
 }

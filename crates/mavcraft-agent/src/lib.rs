@@ -1,4 +1,5 @@
-//! Agent control: how an outside AI agent (over MCP, see `mavcraft-mcp`)
+//! Agent control: how an outside AI agent (through a flying plugin such as
+//! the Agent MCP, a full-access plugin in the registry)
 //! flies vehicles through MavCraft without ever holding a MAVLink message.
 //!
 //! The agent names typed [`Intent`]s ("take off to 10 m") in a [`Plan`] with

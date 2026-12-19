@@ -363,6 +363,11 @@
     "log": "Programmprotokoll",
     "rules": "Ihre Flugbefehle laufen nur über das Befehlstor, an Drohnen, die du erlaubst. Abgesicherter Start, Alle Erweiterungen aus und das Ausschalten der Erweiterung beenden es samt allem, was es gestartet hat.",
     "safeStart": "Abgesicherter Start: Ihr Programm startet nicht.",
-    "desktopOnly": "Erweiterungen mit Vollzugriff laufen nur auf Desktop-Computern."
-  }
+    "desktopOnly": "Erweiterungen mit Vollzugriff laufen nur auf Desktop-Computern.",
+    "info": "Vom Programm gemeldet"
+  },
+  "settings": {
+    "title": "Einstellungen"
+  },
+  "mcpMoved": "Der Agent MCP ist jetzt eine Erweiterung: Installiere ihn unter Erweiterungen › Von UAVmatrix. Deine Grenzen bleiben erhalten; erlaube jede Drohne auf seiner Seite unter Flugzugriff."
 }

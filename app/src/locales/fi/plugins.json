@@ -363,6 +363,11 @@
     "log": "Ohjelman loki",
     "rules": "Sen lentokomennot kulkevat vain komentoportin kautta sallimillesi droneille. Vikasietokäynnistys, Kaikki liitännäiset pois ja liitännäisen kytkeminen pois pysäyttävät sen ja kaiken, mitä se käynnisti.",
     "safeStart": "Vikasietokäynnistys: sen ohjelma ei käynnisty.",
-    "desktopOnly": "Täyden pääsyn liitännäiset toimivat vain pöytätietokoneilla."
-  }
+    "desktopOnly": "Täyden pääsyn liitännäiset toimivat vain pöytätietokoneilla.",
+    "info": "Ohjelman ilmoittama"
+  },
+  "settings": {
+    "title": "Asetukset"
+  },
+  "mcpMoved": "Agent MCP on nyt liitännäinen: asenna se kohdasta Liitännäiset › UAVmatrixilta. Rajasi säilyvät; salli kukin drooni sen sivulla kohdassa Lentooikeus."
 }

@@ -91,11 +91,11 @@ describe("the assistant can't reach the flight controller", () => {
     for (const w of ["mavcraft_core", "mavlink", "Gcs", "AppState", "tauri::State", "set_param", "mavcraft_agent", "mavcraft_mcp", "agent::"]) expect(rs).not.toContain(w);
   });
 
-  it("agent control (outside MCP agents) is not reachable from the assistant", () => {
-    // Agent control can fly simulators; the assistant must not be able to
-    // turn it on, change its levels or call its commands.
+  it("flying plugins' controls (the Agent MCP's included) are not reachable from the assistant", () => {
+    // Flying plugins can fly simulators; the assistant must not be able to
+    // change their limits, approve their jobs or call their commands.
     for (const f of files) {
-      expect(src(f), f).not.toMatch(/agentControl|agent_configure|agent_approve|agent_abort|useAgentPrefs/);
+      expect(src(f), f).not.toMatch(/agentControl|plugin_flight_limits|plugin_flight_approve|plugin_flight_stop|useAgentPrefs/);
     }
   });
 });

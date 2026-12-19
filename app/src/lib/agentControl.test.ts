@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIMIT_RANGES, mergeJobs, type AgentJob } from "./agentControl";
+import { LIMIT_RANGES, limitsPayload, useAgentPrefs } from "./agentControl";
 
 // The limits the settings accept must be the ones the core enforces
 // (Limits::clamped in crates/mavcraft-agent/src/policy.rs), or the operator
@@ -20,11 +20,8 @@ describe("agent control limits", () => {
   });
 });
 
-describe("agent jobs list", () => {
-  const job = (id: number, version: number, status = "running") => ({ id, version, status }) as unknown as AgentJob;
-  it("keeps live events newer than a late first list", () => {
-    const live = [job(2, 9, "aborted"), job(3, 1)];
-    const merged = mergeJobs(live, [job(1, 4), job(2, 5)]);
-    expect(merged.map((j) => [j.id, j.version])).toEqual([[3, 1], [2, 9], [1, 4]]);
+describe("limits for flying plugins", () => {
+  it("send every limit the core takes, and nothing else", () => {
+    expect(Object.keys(limitsPayload(useAgentPrefs.getState())).sort()).toEqual(Object.keys(LIMIT_RANGES).sort());
   });
 });

@@ -1,22 +1,4 @@
 {
-  "section": "Kontrol agen (MCP)",
-  "note": "Memungkinkan agen AI di komputer ini, seperti Claude Code atau Claude Desktop, melihat kendaraan Anda dan menerbangkannya melalui pemeriksaan {{appName}}. Mereka hanya dapat meminta tindakan yang sudah ditentukan (lepas landas, menuju, menahan, kembali, mendarat); {{appName}} memeriksa setiap tindakan terhadap firmware, rangka, dan versi kendaraan, batas Anda, serta statusnya sebelum apa pun dikirim, mengawasi setiap tugas, dan menghentikannya saat ada yang salah. Di alfa ini, hanya simulator yang dapat dikendalikan. Ini terpisah dari asisten AI, yang tidak pernah mengendalikan kendaraan.",
-  "enable": "Kontrol agen",
-  "enableHelp": "Nonaktif secara default. Aktif: server MCP lokal hanya di komputer ini (127.0.0.1), dengan token rahasia.",
-  "statusRunning": "Mendengarkan di {{address}}",
-  "statusStopped": "Tidak berjalan",
-  "statusError": "Tidak dapat memulai: {{error}}",
-  "defaultLevel": "Agen boleh",
-  "defaultLevelHelp": "Hanya baca: melihat kendaraan. Tanyakan saya: setiap tugas menunggu Setujui dari Anda. Otonom: tugas langsung dimulai. Berhenti, kembali, dan mendarat tidak pernah menunggu.",
-  "level": {
-    "off": "Tersembunyi",
-    "read": "Hanya baca",
-    "supervised": "Tanyakan saya",
-    "autonomous": "Otonom"
-  },
-  "perVehicle": "Per kendaraan",
-  "levelFor": "Yang boleh dilakukan agen dengan {{name}}",
-  "useDefault": "Default ({{level}})",
   "maxAlt": "Ketinggian tertinggi di atas titik home",
   "maxRadius": "Jarak terjauh dari home",
   "maxSpeed": "Kecepatan tercepat",
@@ -24,16 +6,8 @@
   "minBatteryHelp": "Tidak ada gerakan baru di bawah ini, dan tugas di bawah ini kembali ke home.",
   "maxTilt": "Kemiringan terbesar (kopter)",
   "maxJob": "Tugas terpanjang",
-  "port": "Port",
-  "portHelp": "Hanya pada 127.0.0.1. Ubah jika program lain menggunakannya.",
-  "connect": "Hubungkan agen",
-  "connectHelp": "Claude Code: tempelkan perintah di terminal. Claude Desktop dan klien MCP lain: tambahkan konfigurasi ke pengaturan MCP mereka. Perintah stdio menemukan token sendiri; konfigurasi HTTP berisi token, jadi jagalah kerahasiaannya.",
-  "copyClaudeCode": "Salin perintah Claude Code",
-  "copyDesktop": "Salin konfigurasi stdio",
-  "copyHttp": "Salin konfigurasi HTTP",
-  "newToken": "Token baru",
-  "newTokenHelp": "Membuat token rahasia baru. Agen yang memakai konfigurasi HTTP harus mendapatkan yang baru.",
-  "newTokenDone": "Token baru dibuat",
   "copied": "Tersalin",
-  "copyFailed": "Gagal menyalin"
+  "copyFailed": "Gagal menyalin",
+  "limitsTitle": "Batas untuk plugin yang menerbangkan",
+  "limitsNote": "Setiap plugin yang menerbangkan, termasuk Agent MCP, tetap di dalam batas ini: gerbang perintah dan pengawas {{appName}} menegakkannya. Izinkan setiap drone di halaman plugin pada Akses terbang."
 }

@@ -366,6 +366,11 @@
     "log": "Registro del programma",
     "rules": "I suoi comandi di volo passano solo dal varco dei comandi, verso i droni che consenti. L'avvio sicuro, Tutti i plugin disattivati e la disattivazione del plugin lo fermano insieme a tutto ciò che ha avviato.",
     "safeStart": "Avvio sicuro: il suo programma non si avvia.",
-    "desktopOnly": "I plugin con accesso completo funzionano solo su computer desktop."
-  }
+    "desktopOnly": "I plugin con accesso completo funzionano solo su computer desktop.",
+    "info": "Segnalato dal programma"
+  },
+  "settings": {
+    "title": "Impostazioni"
+  },
+  "mcpMoved": "Agent MCP ora è un plugin: installalo da Plugin › Di UAVmatrix. I tuoi limiti restano; consenti ogni drone nella sua pagina, in Accesso al volo."
 }
