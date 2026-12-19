@@ -236,9 +236,13 @@ mc.t({ en: { hi: "Hi {name}" }, nb: { hi: "Hei {name}" } }, "hi", { name: "DF3" 
 
 // params.propose: read, then suggest; the pilot reviews it in Parameters and presses Write.
 const v = await mc.params.get(["RTL_ALT", "WPNAV_SPEED"]); // { RTL_ALT: 1500, WPNAV_SPEED: null }
+// Names and units as you ask; a release that renamed one (RTL_ALT_M) gets its own name and unit.
 await mc.params.propose({ RTL_ALT: 3000 }, "Higher return over the trees"); // { id, changes }
-// mission.propose: MAV_CMD numbers; frame 3 (above home) unless given.
-const plan = await mc.mission.get(); // [{ command, frame, lat, lon, alt, params }]
+// mission.propose: MAV_CMD numbers; items after home (Plan adds the home row).
+// lat/lon are required for commands with a position, alt for those with a height;
+// frame is 3 (above home) unless given, or 2 for commands with neither (speed, RTL).
+// Proposals come from plugins in the main window; a pop-out frame is refused.
+const plan = await mc.mission.get(); // [{ command, frame, lat, lon, alt, params }], without home
 await mc.mission.propose([{ command: 22, lat: 59.91, lon: 10.75, alt: 20 }, { command: 16, lat: 59.92, lon: 10.75, alt: 30 }], "Survey start");
 ```
 

@@ -11,7 +11,10 @@ import { vehicleKey } from "./ai/context";
 import { stageParam } from "./ai/stage";
 import { commonPrefix } from "./ai/apply";
 import { commandDef } from "./missionCommands";
-import { paramValue } from "./paramNames";
+import { paramValue, resolveParam } from "./paramNames";
+import { CMD, FRAME_MISSION } from "./mission";
+import { homeItem } from "./homeItem";
+import { POPOUT } from "./popout";
 import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { currentCal } from "./calCancel";
@@ -43,6 +46,12 @@ export const useProposals = create<{ list: Proposal[] }>(() => ({ list: [] }));
 let seq = 0;
 class Refused extends Error {}
 
+// The cards live in the main window: a frame in a pop-out (map, gadget board)
+// is told so instead of getting an id for a card nobody sees.
+function mainOnlyCall() {
+  if (POPOUT) throw new Refused("proposals can only be made from a plugin in the main window");
+}
+
 function add(p: Omit<Proposal, "id">): number {
   const id = ++seq;
   // One open proposal of each kind per plugin: a newer one replaces it.
@@ -63,6 +72,7 @@ export function readParams(names: unknown): Record<string, number | null> {
 
 /** Check a plugin's parameter proposal against the shown vehicle and put up its card. */
 export function proposeParams(plugin: string, pluginName: string, values: unknown, note: unknown): { id: number; changes: number } {
+  mainOnlyCall();
   const s = useApp.getState();
   const vehicle = vehicleKey();
   if (!vehicle || !s.t) throw new Refused("no vehicle");
@@ -72,37 +82,60 @@ export function proposeParams(plugin: string, pluginName: string, values: unknow
   const params: ParamChange[] = [];
   for (const [name, to] of entries) {
     if (typeof to !== "number" || !Number.isFinite(to)) throw new Refused(`${name}: not a number`);
-    const from = paramValue(s.params, name, s.t.firmware);
-    if (from === undefined) throw new Refused(`${name}: the vehicle has no such parameter`);
-    if (from !== to) params.push({ name, from, to });
+    // An ArduPilot release that renamed it (RTL_ALT -> RTL_ALT_M): stage the
+    // vehicle's own name, with the value in that name's unit.
+    const r = resolveParam(s.params, name, s.t.firmware);
+    if (!r) throw new Refused(`${name}: the vehicle has no such parameter`);
+    const from = s.params[r.name]!.value;
+    const want = r.alias ? r.alias.toPartner(to) : to;
+    if (!Number.isFinite(want)) throw new Refused(`${name}: not a number`);
+    if (from !== want && !params.some((c) => c.name === r.name)) params.push({ name: r.name, from, to: want });
   }
   if (!params.length) return { id: 0, changes: 0 };
   return { id: add({ plugin, pluginName, kind: "params", vehicle, note: noteOf(note), params }), changes: params.length };
 }
 
-/** The plan as plugins see it: positions and heights (m, as framed), with the raw command. */
+/** The plan as plugins see it, without the home row: positions and heights (m, as framed), with the raw command. */
 export function readMission() {
-  return useApp.getState().mission.map((it) => ({ command: it.command, frame: it.frame, lat: it.x, lon: it.y, alt: it.z, params: [it.param1, it.param2, it.param3, it.param4] }));
+  const m = useApp.getState().mission;
+  const items = m.length && m[0].frame === 0 && m[0].command === CMD.NAV_WAYPOINT ? m.slice(1) : m;
+  return items.map((it) => ({ command: it.command, frame: it.frame, lat: it.x, lon: it.y, alt: it.z, params: [it.param1, it.param2, it.param3, it.param4] }));
 }
 
 /** Check a plugin's mission and put up its card. Items: { command, lat, lon, alt, frame?, params? }. */
 export function proposeMission(plugin: string, pluginName: string, items: unknown, note: unknown): { id: number; items: number } {
+  mainOnlyCall();
   const s = useApp.getState();
   const vehicle = vehicleKey();
   if (!vehicle || !s.t) throw new Refused("no vehicle");
   if (!Array.isArray(items) || !items.length || items.length > MAX_ITEMS) throw new Refused(`1 to ${MAX_ITEMS} items`);
-  const num = (v: unknown, def: number) => (typeof v === "number" && Number.isFinite(v) ? v : def);
+  // Numbers a plugin gives must be real numbers; only fields it leaves out get defaults.
+  const num = (v: unknown, def: number | null, what: string, i: number): number => {
+    if (v === undefined || v === null) {
+      if (def === null) throw new Refused(`item ${i + 1}: ${what} is missing`);
+      return def;
+    }
+    if (typeof v !== "number" || !Number.isFinite(v)) throw new Refused(`item ${i + 1}: ${what} is not a number`);
+    return v;
+  };
   const mission: MissionItem[] = items.map((raw, i) => {
     const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
     const command = r.command;
-    if (typeof command !== "number" || !commandDef(command, s.t?.firmware)) throw new Refused(`item ${i + 1}: unknown command`);
-    const lat = num(r.lat, 0);
-    const lon = num(r.lon, 0);
+    const def = typeof command === "number" ? commandDef(command, s.t?.firmware) : undefined;
+    if (typeof command !== "number" || !def) throw new Refused(`item ${i + 1}: unknown command`);
+    const hasPos = def.pos;
+    const hasAlt = def.pos || !!def.alt;
+    const lat = num(r.lat, hasPos ? null : 0, "lat", i);
+    const lon = num(r.lon, hasPos ? null : 0, "lon", i);
+    const alt = num(r.alt, hasAlt ? null : 0, "alt", i);
     if (Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Refused(`item ${i + 1}: position out of range`);
-    const frame = num(r.frame, 3);
-    if (![0, 3, 10].includes(frame)) throw new Refused(`item ${i + 1}: frame must be 0 (sea level), 3 (above home) or 10 (above terrain)`);
-    const p = Array.isArray(r.params) ? r.params : [];
-    return { seq: i, frame, command, autocontinue: true, param1: num(p[0], 0), param2: num(p[1], 0), param3: num(p[2], 0), param4: num(p[3], 0), x: lat, y: lon, z: num(r.alt, 0) };
+    // Frame 2 (mission) is how a plan marks commands with no position or height (speed, RTL).
+    const frame = num(r.frame, hasPos || hasAlt ? 3 : FRAME_MISSION, "frame", i);
+    const frames = hasPos || hasAlt ? [0, 3, 10] : [FRAME_MISSION, 0, 3, 10];
+    if (!frames.includes(frame)) throw new Refused(`item ${i + 1}: frame must be 0 (sea level), 3 (above home) or 10 (above terrain)${hasPos || hasAlt ? "" : ", or 2 for a command without a position"}`);
+    if (r.params !== undefined && (!Array.isArray(r.params) || r.params.length > 4)) throw new Refused(`item ${i + 1}: params is a list of up to 4 numbers`);
+    const p = (r.params as unknown[] | undefined) ?? [];
+    return { seq: i + 1, frame, command, autocontinue: true, param1: num(p[0], 0, "params[0]", i), param2: num(p[1], 0, "params[1]", i), param3: num(p[2], 0, "params[2]", i), param4: num(p[3], 0, "params[3]", i), x: lat, y: lon, z: alt };
   });
   return { id: add({ plugin, pluginName, kind: "mission", vehicle, note: noteOf(note), mission }), items: mission.length };
 }
@@ -121,15 +154,17 @@ export type ReviewResult = "ok" | "otherVehicle" | "busy";
 /** The pilot pressed Review: stage the values or put the plan up, unsent, and show it. */
 export function reviewProposal(p: Proposal): ReviewResult {
   if (vehicleKey() !== p.vehicle) return "otherVehicle";
+  // Not in the middle of a calibration: Review leaves Setup without its cancel step.
+  if (currentCal()) return "busy";
   const s = useApp.getState();
   if (p.kind === "params" && p.params) {
     for (const c of p.params) stageParam(c.name, c.to, p.vehicle, p.pluginName);
     const filter = p.params.length === 1 ? p.params[0].name : commonPrefix(p.params.map((c) => c.name));
     s.set({ view: "params", paramFilter: filter });
   } else if (p.kind === "mission" && p.mission) {
-    if (currentCal()) return "busy";
     useGeo.getState().set({ layer: "mission" });
-    s.set({ mission: p.mission.map((it, i) => ({ ...it, seq: i })), missionDirty: true, selectedWp: null, view: "plan" });
+    // Plan's row 0 is home; the plugin's items follow it.
+    s.set({ mission: [homeItem(), ...p.mission].map((it, i) => ({ ...it, seq: i })), missionDirty: true, selectedWp: null, view: "plan" });
   }
   s.closeUnpinnedDrawers();
   dismissProposal(p.id);

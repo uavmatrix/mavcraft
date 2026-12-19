@@ -54,6 +54,13 @@ describe("plugin parameter proposals", () => {
     expect(useApp.getState().view).toBe("params");
     expect(useProposals.getState().list).toEqual([]);
   });
+
+  it("use the vehicle's own name and unit when a release renamed the parameter", () => {
+    useApp.setState({ params: { RTL_ALT_M: { name: "RTL_ALT_M", value: 15, ptype: 9, index: 0 } } } as never);
+    expect(readParams(["RTL_ALT"])).toEqual({ RTL_ALT: 1500 });
+    proposeParams("p", "P", { RTL_ALT: 3000 }, "");
+    expect(useProposals.getState().list[0].params).toEqual([{ name: "RTL_ALT_M", from: 15, to: 30 }]);
+  });
 });
 
 describe("plugin mission proposals", () => {
@@ -62,17 +69,29 @@ describe("plugin mission proposals", () => {
     expect(() => proposeMission("p", "P", [{ command: 16, lat: 100, lon: 1, alt: 10 }], "")).toThrow(/out of range/);
     expect(() => proposeMission("p", "P", [{ command: 16, lat: 1, lon: 1, alt: 10, frame: 6 }], "")).toThrow(/frame/);
     expect(() => proposeMission("p", "P", [], "")).toThrow();
+    // Bad numbers are refused, not turned into defaults.
+    expect(() => proposeMission("p", "P", [{ command: 16, lat: Number.NaN, lon: 1, alt: 10 }], "")).toThrow(/lat/);
+    expect(() => proposeMission("p", "P", [{ command: 16, lat: 1, lon: 1 }], "")).toThrow(/alt is missing/);
+    expect(() => proposeMission("p", "P", [{ command: 16, lat: 1, lon: 1, alt: "x" }], "")).toThrow(/alt/);
+    expect(() => proposeMission("p", "P", [{ command: 16, lat: 1, lon: 1, alt: 5, params: [Number.POSITIVE_INFINITY] }], "")).toThrow(/params/);
+    // Frame 2 only for a command with no position or height (RTL).
+    expect(() => proposeMission("p", "P", [{ command: 16, lat: 1, lon: 1, alt: 5, frame: 2 }], "")).toThrow(/frame/);
+    expect(proposeMission("p", "P", [{ command: 20, frame: 2 }], "").items).toBe(1);
     proposeMission("p", "P", [{ command: 22, lat: 59.9, lon: 10.7, alt: 20 }, { command: 16, lat: 59.91, lon: 10.71, alt: 30, params: [5] }], "a loop");
     expect(useApp.getState().mission).toEqual([]);
     const p = useProposals.getState().list[0];
     expect(reviewProposal(p)).toBe("ok");
     const m = useApp.getState().mission;
-    expect(m.map((x) => [x.seq, x.command, x.x, x.y, x.z, x.frame, x.param1])).toEqual([
-      [0, 22, 59.9, 10.7, 20, 3, 0],
-      [1, 16, 59.91, 10.71, 30, 3, 5],
+    // Row 0 is Plan's home row; the plugin's items follow it.
+    expect(m[0]).toMatchObject({ seq: 0, command: 16, frame: 0 });
+    expect(m.slice(1).map((x) => [x.seq, x.command, x.x, x.y, x.z, x.frame, x.param1])).toEqual([
+      [1, 22, 59.9, 10.7, 20, 3, 0],
+      [2, 16, 59.91, 10.71, 30, 3, 5],
     ]);
     expect(useApp.getState().missionDirty).toBe(true);
     expect(useApp.getState().view).toBe("plan");
+    // Read back without home, as proposed.
+    expect(readMission()).toHaveLength(2);
     expect(readMission()[1]).toEqual({ command: 16, frame: 3, lat: 59.91, lon: 10.71, alt: 30, params: [5, 0, 0, 0] });
   });
 });
