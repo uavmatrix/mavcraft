@@ -5409,6 +5409,7 @@
       "ekf": "EKF e vibração",
       "link": "Enlace e rádio",
       "system": "Sistema",
+      "plugin": "Valores de plugins",
       "mavlink": "Outros MAVLink"
     },
     "f": {

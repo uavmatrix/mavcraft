@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Ganti tampilan bawaan",
       "what": "dapat menampilkan halamannya sendiri sebagai ganti {{list}}, hanya setelah Anda menyalakannya; sebuah bilah selalu membawa Anda kembali"
+    },
+    "device_port": {
+      "title": "Menggunakan port perangkat",
+      "what": "hanya {{list}} yang Anda pilih di halamannya; tanpa drone, file, atau internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadget dan halaman dalam sandbox",
     "pack": "Hanya data, tidak ada yang berjalan",
-    "native": "Bawaan {{appName}}"
+    "native": "Bawaan {{appName}}",
+    "driver": "Driver perangkat: berjalan di sandbox pada satu port yang Anda pilih"
   },
   "veh": {
     "copter": "Multikopter",
@@ -202,7 +207,8 @@
       "checklist": "Daftar periksa pra-terbang",
       "script": "Skrip Lua",
       "other": "Lainnya",
-      "replace": "Mengganti tampilan"
+      "replace": "Mengganti tampilan",
+      "value": "Nilai"
     }
   },
   "simOnlyBadge": "Hanya simulator",
@@ -273,5 +279,46 @@
     "allOffAsk": "Matikan semua plugin?",
     "allOffYes": "Matikan semua",
     "cancel": "Batal"
+  },
+  "driver": {
+    "title": "Port perangkat",
+    "portKind": {
+      "serial": "Membaca perangkat pada port serial komputer ini.",
+      "udp": "Berbicara dengan perangkat lewat UDP: port lokal untuk mendengarkan, atau host:port perangkat.",
+      "tcp": "Terhubung ke perangkat lewat TCP di host:port."
+    },
+    "portName": {
+      "serial": "port serial",
+      "udp": "soket UDP",
+      "tcp": "koneksi TCP"
+    },
+    "pickPort": "Pilih port…",
+    "refreshPorts": "Cari port lagi",
+    "baud": "Kecepatan (baud)",
+    "start": "Mulai",
+    "stop": "Hentikan",
+    "state": {
+      "stopped": "Berhenti",
+      "starting": "Memulai…",
+      "running": "Berjalan · {{rate}} nilai/dtk",
+      "retrying": "Berhenti karena galat · mencoba lagi dalam {{s}} dtk (percobaan {{n}} dari 3)",
+      "failed": "Berhenti setelah 3 percobaan"
+    },
+    "held": {
+      "off": "Menunggu: nyalakan plugin (plugin mati saat mulai aman)",
+      "notDriver": "Menunggu: plugin ini tidak punya driver",
+      "notGranted": "Menunggu: setujui dulu izin barunya",
+      "unverified": "Dijeda: plugin yang belum diverifikasi hanya berjalan dengan simulator, demo, atau putar ulang",
+      "noPort": "Pilih port terlebih dahulu",
+      "portInUse": "Dijeda: tautan drone memakai port ini",
+      "desktop": "Driver hanya berjalan di komputer desktop"
+    },
+    "lastError": "Galat terakhir: {{error}}",
+    "failedHelp": "Ia tetap berhenti. Periksa perangkat dan port, lalu tekan Mulai.",
+    "log": "Log driver",
+    "sandbox": "Driver berjalan di sandbox dalam {{appName}} dengan CPU dan memori terbatas. Ia hanya mendapat port ini: tanpa drone, perintah terbang, file, atau internet.",
+    "desktopOnly": "Driver hanya berjalan di komputer desktop.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Nilai plugin"
   }
 }

@@ -16,7 +16,7 @@ Write clean-room code. Don't copy code from Mission Planner, QGroundControl or o
 | `crates/mavcraft-tiles` | Map tile cache, offline sets and elevation (SQLite). |
 | `crates/mavcraft-agent` | Agent control: typed intents, the command gate, supervisor and audit log. |
 | `crates/mavcraft-plugins` | Plugins: `plugin.toml` manifests and permissions, the signed registry index, `.mcplugin` packages, what is installed; the `mavcraft-plugin` CLI (check, pack, sign). |
-| `plugins/` | Our own plugins. `plugins/mcp` is the Agent MCP plugin (MCP server over HTTP and stdio). |
+| `plugins/` | Our own plugins. `plugins/mcp` is the Agent MCP plugin (MCP server over HTTP and stdio); `plugins/example-line-sensor` is an example driver (Rust to WebAssembly). |
 | `packages/plugin-sdk` | The SDK every UI plugin gets at `_sdk/mavcraft.js` (MIT). See `docs/plugins.md`. |
 | `app/src-tauri` | Tauri shell and commands. Crate `mavcraft`, lib `mavcraft_lib`. |
 | `app/src` | UI: `views/` (Fly, Plan, Setup, Params, Tools), `components/` (drawers, HUD, map layers), `lib/` (state and logic, with tests). |
@@ -25,7 +25,7 @@ Write clean-room code. Don't copy code from Mission Planner, QGroundControl or o
 
 MAVLink and vehicle logic belong in `mavcraft-core`. Keep Tauri commands thin and UI components free of protocol logic.
 
-Plugins: a UI plugin runs in an `<iframe sandbox="allow-scripts">` from the `mcplugin://` scheme (`app/src-tauri/src/plugins.rs`, strict CSP) and reaches MavCraft only through the broker in `app/src/lib/pluginHost.ts`, which checks every call against the permissions the pilot agreed to. Never give plugin code the Tauri API or a same-origin frame. Flight commands from a plugin go through `mavcraft-agent`'s gate, never straight to the vehicle. Community plugins and the registry live in the public `uavmatrix/mavcraft-plugins` repo.
+Plugins: a UI plugin runs in an `<iframe sandbox="allow-scripts">` from the `mcplugin://` scheme (`app/src-tauri/src/plugins.rs`, strict CSP) and reaches MavCraft only through the broker in `app/src/lib/pluginHost.ts`, which checks every call against the permissions the pilot agreed to. Never give plugin code the Tauri API or a same-origin frame. Flight commands from a plugin go through `mavcraft-agent`'s gate, never straight to the vehicle. A driver plugin's WebAssembly runs in `mavcraft_plugins::driver` (wasmi, fuel and memory limits) on the one port the pilot assigns (`app/src-tauri/src/plugin_drivers.rs`); never give it more host functions than the four in that module (no MAVLink, vehicle, files or other sockets). Community plugins and the registry live in the public `uavmatrix/mavcraft-plugins` repo.
 
 ## Build and check
 

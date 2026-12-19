@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -64,6 +64,30 @@ impl Peers {
         }
         self.seen.keys().copied().collect()
     }
+}
+
+/// Every open relay's peers, for [`learned_peers`].
+static HUBS: Mutex<Vec<Weak<Mutex<Peers>>>> = Mutex::new(Vec::new());
+
+/// The addresses vehicles were heard from lately on every listening UDP
+/// link: what is sent there reaches a vehicle (so a plugin's device port
+/// may not be one of them).
+pub fn learned_peers() -> Vec<SocketAddr> {
+    let now = Instant::now();
+    let mut hubs = HUBS.lock().unwrap();
+    hubs.retain(|w| w.strong_count() > 0);
+    hubs.iter()
+        .filter_map(Weak::upgrade)
+        .flat_map(|p| {
+            p.lock()
+                .unwrap()
+                .seen
+                .iter()
+                .filter(|(_, t)| now.duration_since(**t) < PEER_TTL)
+                .map(|(a, _)| *a)
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 /// The senders of the complete, checksum-valid frames at the start of a
@@ -173,6 +197,7 @@ pub fn open(
     public.set_read_timeout(Some(POLL))?;
     inner.set_read_timeout(Some(POLL))?;
     let peers = Arc::new(Mutex::new(Peers::default()));
+    HUBS.lock().unwrap().push(Arc::downgrade(&peers));
     let stop = Arc::new(AtomicBool::new(false));
 
     // In: vehicles to the link.

@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Substituir vistas integradas",
       "what": "pode mostrar a sua própria página em vez de {{list}}, só depois de o ativar; uma barra leva-o sempre de volta"
+    },
+    "device_port": {
+      "title": "Usar uma porta de dispositivo",
+      "what": "somente a {{list}} que você escolher na página dele; sem drones, arquivos ou internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgets e páginas em um sandbox",
     "pack": "Apenas dados, nada é executado",
-    "native": "Integrado ao {{appName}}"
+    "native": "Integrado ao {{appName}}",
+    "driver": "Driver de dispositivo: roda isolado em uma porta que você escolhe"
   },
   "veh": {
     "copter": "Multirrotor",
@@ -202,7 +207,8 @@
       "checklist": "Checklist de pré-voo",
       "script": "Script Lua",
       "other": "Outro",
-      "replace": "Substitui uma vista"
+      "replace": "Substitui uma vista",
+      "value": "Valor"
     }
   },
   "simOnlyBadge": "Só simuladores",
@@ -279,5 +285,46 @@
     "allOffAsk": "Desativar todos os plugins?",
     "allOffYes": "Desativar todos",
     "cancel": "Cancelar"
+  },
+  "driver": {
+    "title": "Porta do dispositivo",
+    "portKind": {
+      "serial": "Lê um dispositivo em uma porta serial deste computador.",
+      "udp": "Fala com um dispositivo por UDP: uma porta local para escutar, ou o host:porta do dispositivo.",
+      "tcp": "Conecta-se a um dispositivo por TCP em host:porta."
+    },
+    "portName": {
+      "serial": "porta serial",
+      "udp": "socket UDP",
+      "tcp": "conexão TCP"
+    },
+    "pickPort": "Escolha uma porta…",
+    "refreshPorts": "Procurar portas novamente",
+    "baud": "Velocidade (baud)",
+    "start": "Iniciar",
+    "stop": "Parar",
+    "state": {
+      "stopped": "Parado",
+      "starting": "Iniciando…",
+      "running": "Rodando · {{rate}} valores/s",
+      "retrying": "Parou com um erro · tenta de novo em {{s}} s (tentativa {{n}} de 3)",
+      "failed": "Parado após 3 tentativas"
+    },
+    "held": {
+      "off": "Aguardando: ligue o plugin (plugins ficam desligados no início seguro)",
+      "notDriver": "Aguardando: este plugin não tem driver",
+      "notGranted": "Aguardando: aceite primeiro as novas permissões",
+      "unverified": "Pausado: plugins não verificados rodam só com simuladores, a demonstração ou uma reprodução",
+      "noPort": "Escolha uma porta primeiro",
+      "portInUse": "Pausado: um link de drone usa esta porta",
+      "desktop": "Drivers rodam apenas em computadores de mesa"
+    },
+    "lastError": "Último erro: {{error}}",
+    "failedHelp": "Ele continua parado. Verifique o dispositivo e a porta e pressione Iniciar.",
+    "log": "Registro do driver",
+    "sandbox": "O driver roda isolado no {{appName}}, com CPU e memória limitadas. Ele recebe só esta porta: nada de drones, comandos de voo, arquivos ou internet.",
+    "desktopOnly": "Drivers rodam apenas em computadores de mesa.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Valores de plugins"
   }
 }

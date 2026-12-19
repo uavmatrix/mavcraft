@@ -11,8 +11,9 @@ import type { Field } from "./fields";
 import { heartbeatAge } from "./staleness";
 import { wrap360 } from "./angles";
 import { autopilotLabel } from "./acfly";
+import { driverMsgValue, driverValues } from "./driverKeys";
 
-export const GROUPS = ["flight", "attitude", "nav", "gps", "battery", "power", "rcin", "rcout", "esc", "imu", "sensors", "ekf", "link", "system", "script", "mavlink"] as const;
+export const GROUPS = ["flight", "attitude", "nav", "gps", "battery", "power", "rcin", "rcout", "esc", "imu", "sensors", "ekf", "link", "system", "script", "plugin", "mavlink"] as const;
 export type StatusGroup = (typeof GROUPS)[number];
 
 const DEG = 180 / Math.PI;
@@ -359,10 +360,26 @@ export function namedValueName(msg: string): string | undefined {
 /** The gadget key of a named value. */
 export const namedValueKey = (name: string, int = false) => `mav:NAMED_VALUE_${int ? "INT" : "FLOAT"}#${name}.value`;
 
+/**
+ * A number a driver plugin publishes (`PLUGIN#<plugin>/<value>`): its name
+ * and unit from the plugin's manifest, under "Plugin values". Not cached:
+ * the names arrive with the plugin list.
+ */
+function driverField(path: string): Known | undefined {
+  if (!path.endsWith(".value")) return;
+  const id = driverMsgValue(path.slice(0, -".value".length));
+  if (id === undefined) return;
+  const d = driverValues.get(id);
+  if (!d) return { group: "plugin", unit: "", decimals: -1 };
+  return { group: "plugin", label: ["plugins.driver.valueLabel", { name: d.name, plugin: d.pluginName }], unit: d.unit, decimals: -1 };
+}
+
 const cache = new Map<string, Known | null>();
 
 /** The meaning of a raw `MESSAGE.field`, or undefined for one we don't name. */
 export function knownMav(path: string): Known | undefined {
+  const driver = driverField(path);
+  if (driver) return driver;
   let r = cache.get(path);
   if (r === undefined) {
     // At the last dot: a named value's name may hold one.

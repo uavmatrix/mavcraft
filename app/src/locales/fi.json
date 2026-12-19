@@ -5352,6 +5352,7 @@
       "ekf": "EKF ja tärinä",
       "link": "Yhteys ja radio",
       "system": "Järjestelmä",
+      "plugin": "Laajennusten arvot",
       "mavlink": "Muu MAVLink"
     },
     "f": {

@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Remplacer les vues intégrées",
       "what": "peut afficher sa propre page à la place de {{list}}, seulement si vous l'activez ; une barre permet toujours de revenir"
+    },
+    "device_port": {
+      "title": "Utiliser un port de périphérique",
+      "what": "uniquement le {{list}} que vous choisissez sur sa page ; ni drones, ni fichiers, ni internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgets et pages dans un bac à sable",
     "pack": "Données seulement, rien ne s'exécute",
-    "native": "Intégrée à {{appName}}"
+    "native": "Intégrée à {{appName}}",
+    "driver": "Pilote de périphérique : s'exécute en bac à sable sur un port que vous choisissez"
   },
   "veh": {
     "copter": "Multirotor",
@@ -202,7 +207,8 @@
       "checklist": "Liste de contrôle pré-vol",
       "script": "Script Lua",
       "other": "Autre",
-      "replace": "Remplace une vue"
+      "replace": "Remplace une vue",
+      "value": "Valeur"
     }
   },
   "simOnlyBadge": "Simulateurs uniquement",
@@ -279,5 +285,46 @@
     "allOffAsk": "Désactiver tous les plugins ?",
     "allOffYes": "Tout désactiver",
     "cancel": "Annuler"
+  },
+  "driver": {
+    "title": "Port du périphérique",
+    "portKind": {
+      "serial": "Lit un périphérique sur un port série de cet ordinateur.",
+      "udp": "Communique avec un périphérique en UDP : un port local à écouter, ou l'hôte:port du périphérique.",
+      "tcp": "Se connecte à un périphérique en TCP à l'adresse hôte:port."
+    },
+    "portName": {
+      "serial": "port série",
+      "udp": "socket UDP",
+      "tcp": "connexion TCP"
+    },
+    "pickPort": "Choisir un port…",
+    "refreshPorts": "Rechercher à nouveau les ports",
+    "baud": "Vitesse (bauds)",
+    "start": "Démarrer",
+    "stop": "Arrêter",
+    "state": {
+      "stopped": "Arrêté",
+      "starting": "Démarrage…",
+      "running": "En marche · {{rate}} valeurs/s",
+      "retrying": "Arrêté sur une erreur · nouvel essai dans {{s}} s (essai {{n}} sur 3)",
+      "failed": "Arrêté après 3 essais"
+    },
+    "held": {
+      "off": "En attente : activez le plugin (les plugins sont désactivés en démarrage sécurisé)",
+      "notDriver": "En attente : ce plugin n'a pas de pilote",
+      "notGranted": "En attente : acceptez d'abord ses nouvelles autorisations",
+      "unverified": "En pause : les plugins non vérifiés ne s'exécutent qu'avec des simulateurs, la démo ou une relecture",
+      "noPort": "Choisissez d'abord un port",
+      "portInUse": "En pause : une liaison de drone utilise ce port",
+      "desktop": "Les pilotes ne fonctionnent que sur ordinateur de bureau"
+    },
+    "lastError": "Dernière erreur : {{error}}",
+    "failedHelp": "Il reste arrêté. Vérifiez le périphérique et le port, puis appuyez sur Démarrer.",
+    "log": "Journal du pilote",
+    "sandbox": "Le pilote s'exécute dans un bac à sable de {{appName}}, avec un processeur et une mémoire limités. Il n'a accès qu'à ce port : ni drones, ni commandes de vol, ni fichiers, ni internet.",
+    "desktopOnly": "Les pilotes ne fonctionnent que sur ordinateur de bureau.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Valeurs des plugins"
   }
 }

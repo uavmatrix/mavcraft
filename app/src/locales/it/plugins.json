@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Sostituire le viste integrate",
       "what": "può mostrare una propria pagina al posto di {{list}}, solo dopo che la attivi; una barra ti riporta sempre indietro"
+    },
+    "device_port": {
+      "title": "Usare una porta di dispositivo",
+      "what": "solo la {{list}} che scegli nella sua pagina; niente droni, file o internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadget e pagine in una sandbox",
     "pack": "Solo dati, nulla viene eseguito",
-    "native": "Integrato in {{appName}}"
+    "native": "Integrato in {{appName}}",
+    "driver": "Driver di dispositivo: gira in una sandbox su una porta scelta da te"
   },
   "veh": {
     "copter": "Multicottero",
@@ -202,7 +207,8 @@
       "checklist": "Checklist pre-volo",
       "script": "Script Lua",
       "other": "Altro",
-      "replace": "Sostituisce una vista"
+      "replace": "Sostituisce una vista",
+      "value": "Valore"
     }
   },
   "simOnlyBadge": "Solo simulatori",
@@ -279,5 +285,46 @@
     "allOffAsk": "Disattivare tutti i plugin?",
     "allOffYes": "Disattiva tutti",
     "cancel": "Annulla"
+  },
+  "driver": {
+    "title": "Porta del dispositivo",
+    "portKind": {
+      "serial": "Legge un dispositivo su una porta seriale di questo computer.",
+      "udp": "Comunica con un dispositivo via UDP: una porta locale su cui ascoltare, o l'host:porta del dispositivo.",
+      "tcp": "Si collega a un dispositivo via TCP su host:porta."
+    },
+    "portName": {
+      "serial": "porta seriale",
+      "udp": "socket UDP",
+      "tcp": "connessione TCP"
+    },
+    "pickPort": "Scegli una porta…",
+    "refreshPorts": "Cerca di nuovo le porte",
+    "baud": "Velocità (baud)",
+    "start": "Avvia",
+    "stop": "Ferma",
+    "state": {
+      "stopped": "Fermo",
+      "starting": "Avvio…",
+      "running": "In funzione · {{rate}} valori/s",
+      "retrying": "Fermato da un errore · riprova tra {{s}} s (tentativo {{n}} di 3)",
+      "failed": "Fermato dopo 3 tentativi"
+    },
+    "held": {
+      "off": "In attesa: attiva il plugin (all'avvio sicuro i plugin sono spenti)",
+      "notDriver": "In attesa: questo plugin non ha un driver",
+      "notGranted": "In attesa: accetta prima i nuovi permessi",
+      "unverified": "In pausa: i plugin non verificati funzionano solo con simulatori, la demo o una riproduzione",
+      "noPort": "Scegli prima una porta",
+      "portInUse": "In pausa: un collegamento con un drone usa questa porta",
+      "desktop": "I driver funzionano solo sui computer desktop"
+    },
+    "lastError": "Ultimo errore: {{error}}",
+    "failedHelp": "Resta fermo. Controlla il dispositivo e la porta, poi premi Avvia.",
+    "log": "Registro del driver",
+    "sandbox": "Il driver gira in una sandbox di {{appName}} con CPU e memoria limitate. Riceve solo questa porta: niente droni, comandi di volo, file o internet.",
+    "desktopOnly": "I driver funzionano solo sui computer desktop.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Valori dei plugin"
   }
 }

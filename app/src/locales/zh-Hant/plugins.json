@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "取代內建檢視",
       "what": "僅在您開啟後，可以顯示自己的頁面來取代{{list}}；列上的按鈕隨時可讓您返回"
+    },
+    "device_port": {
+      "title": "使用裝置連接埠",
+      "what": "僅限您在其頁面上選擇的{{list}}；不能存取無人機、檔案或網際網路"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "沙盒中的小工具與頁面",
     "pack": "僅資料，不執行任何程式",
-    "native": "內建於 {{appName}}"
+    "native": "內建於 {{appName}}",
+    "driver": "裝置驅動程式：在您選擇的一個連接埠上以沙箱方式執行"
   },
   "veh": {
     "copter": "多旋翼",
@@ -202,7 +207,8 @@
       "checklist": "起飛前檢查清單",
       "script": "Lua 腳本",
       "other": "其他",
-      "replace": "取代檢視"
+      "replace": "取代檢視",
+      "value": "數值"
     }
   },
   "simOnlyBadge": "僅限模擬器",
@@ -273,5 +279,46 @@
     "allOffAsk": "關閉所有外掛程式？",
     "allOffYes": "全部關閉",
     "cancel": "取消"
+  },
+  "driver": {
+    "title": "裝置連接埠",
+    "portKind": {
+      "serial": "讀取本機序列埠上的裝置。",
+      "udp": "透過 UDP 與裝置通訊：要監聽的本機連接埠，或裝置的 host:port。",
+      "tcp": "透過 TCP 連線到 host:port 上的裝置。"
+    },
+    "portName": {
+      "serial": "序列埠",
+      "udp": "UDP 通訊端",
+      "tcp": "TCP 連線"
+    },
+    "pickPort": "選擇連接埠…",
+    "refreshPorts": "重新尋找連接埠",
+    "baud": "速率（鮑）",
+    "start": "啟動",
+    "stop": "停止",
+    "state": {
+      "stopped": "已停止",
+      "starting": "正在啟動…",
+      "running": "執行中 · 每秒 {{rate}} 個值",
+      "retrying": "因錯誤停止 · {{s}} 秒後重試（第 {{n}}/3 次）",
+      "failed": "嘗試 3 次後已停止"
+    },
+    "held": {
+      "off": "等待中：請開啟外掛（安全啟動時外掛皆關閉）",
+      "notDriver": "等待中：此外掛沒有驅動程式",
+      "notGranted": "等待中：請先同意其新權限",
+      "unverified": "已暫停：未驗證的外掛只能搭配模擬器、示範或重播執行",
+      "noPort": "請先選擇連接埠",
+      "portInUse": "已暫停：無人機連線正在使用此連接埠",
+      "desktop": "驅動程式只能在桌上型電腦上執行"
+    },
+    "lastError": "最近的錯誤：{{error}}",
+    "failedHelp": "它會保持停止。請檢查裝置與連接埠，然後按啟動。",
+    "log": "驅動程式記錄",
+    "sandbox": "驅動程式在 {{appName}} 內的沙箱中執行，CPU 與記憶體受限。它只能使用此連接埠：無法存取無人機、飛行指令、檔案或網際網路。",
+    "desktopOnly": "驅動程式只能在桌上型電腦上執行。",
+    "valueLabel": "{{name}}（{{plugin}}）",
+    "pickerGroup": "外掛數值"
   }
 }

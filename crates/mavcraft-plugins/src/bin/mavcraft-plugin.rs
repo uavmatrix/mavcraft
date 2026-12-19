@@ -2,6 +2,8 @@
 //!
 //! ```text
 //! mavcraft-plugin check <dir>              validate plugin.toml and the files it names
+//!                                          (a driver's .wasm: valid, at most 2 MB, only
+//!                                          the host functions drivers get)
 //! mavcraft-plugin pack <dir> <out.mcplugin> build a reproducible package, print sha256 and size
 //! mavcraft-plugin manifest <dir>           print plugin.toml as JSON
 //! mavcraft-plugin sign <file>              print a base64 Ed25519 signature of <file>,
@@ -68,6 +70,14 @@ fn run(args: &[String]) -> Result<(), String> {
                 m.kind,
                 m.permissions.len()
             );
+            if let Some(d) = &m.driver {
+                println!(
+                    "driver: {} on a {:?} port, {} value(s)",
+                    d.wasm,
+                    d.port,
+                    d.values.len()
+                );
+            }
         }
         "pack" => {
             let dir = Path::new(a(1)?);

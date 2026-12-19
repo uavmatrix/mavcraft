@@ -5327,6 +5327,7 @@
       "ekf": "EKF dan getaran",
       "link": "Pautan dan radio",
       "system": "Sistem",
+      "plugin": "Nilai pemalam",
       "mavlink": "MAVLink lain"
     },
     "f": {

@@ -150,6 +150,10 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<()> {
         if name.starts_with('.') || name == "node_modules" {
             continue;
         }
+        // A driver written in Rust: its build folder isn't part of it.
+        if name == "target" && dir == root && root.join("Cargo.toml").is_file() {
+            continue;
+        }
         let ty = e.file_type()?;
         if ty.is_symlink() {
             continue;

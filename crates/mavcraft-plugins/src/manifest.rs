@@ -17,6 +17,10 @@ pub enum Kind {
     Ui,
     /// Built into MavCraft and turned on and off as a plugin (our own only).
     Native,
+    /// A device driver: WebAssembly that runs in MavCraft's core with fuel
+    /// and memory limits, on the one port the pilot assigns, and publishes
+    /// named values (`[driver]`). Desktop only.
+    Driver,
 }
 
 /// Store categories, the same list the Plugins page shows.
@@ -250,6 +254,60 @@ pub struct ScriptDef {
     pub vehicles: Vec<String>,
 }
 
+/// What a driver talks over: the pilot picks which one on the plugin's page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PortKind {
+    /// A serial port of this computer (USB adapter, COM port).
+    Serial,
+    /// A UDP socket: a local port to listen on, or a device's host:port.
+    Udp,
+    /// A TCP connection to a device's host:port.
+    Tcp,
+}
+
+/// What a driver value holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ValueKind {
+    Float,
+    Int,
+    Text,
+}
+
+/// One value a driver publishes (`[[driver.values]]`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DriverValue {
+    /// Short id the driver publishes it by (`mc_value_f64("dist", ...)`).
+    pub id: String,
+    /// What the pilot sees ("Depth").
+    pub name: String,
+    /// Unit shown after the number ("m", "ppm").
+    #[serde(default)]
+    pub unit: Option<String>,
+    pub kind: ValueKind,
+}
+
+/// The most values one driver can publish.
+pub const MAX_DRIVER_VALUES: usize = 32;
+/// Serial speeds a driver may ask for as its default.
+pub const BAUD_RANGE: std::ops::RangeInclusive<u32> = 300..=4_000_000;
+
+/// `[driver]`: a WebAssembly device driver (kind = "driver").
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DriverDef {
+    /// The module, relative to the plugin root (`driver.wasm`).
+    pub wasm: String,
+    pub port: PortKind,
+    /// Serial speed to start with; the pilot can change it.
+    #[serde(default)]
+    pub baud: Option<u32>,
+    #[serde(default)]
+    pub values: Vec<DriverValue>,
+}
+
 /// Translations of the listing text, by language code.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -273,6 +331,9 @@ pub struct Translation {
     /// Checklist id -> its items, in the same order.
     #[serde(default)]
     pub checklists: BTreeMap<String, Vec<String>>,
+    /// Driver value id -> name.
+    #[serde(default)]
+    pub values: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -332,6 +393,9 @@ pub struct Manifest {
     pub checklists: Vec<ChecklistDef>,
     #[serde(default)]
     pub scripts: Vec<ScriptDef>,
+    /// Drivers: the module, its port and its values.
+    #[serde(default)]
+    pub driver: Option<DriverDef>,
     #[serde(default)]
     pub vehicles: Vec<String>,
     #[serde(default)]
@@ -505,7 +569,21 @@ impl Manifest {
                     return bad("service is for ui plugins".into());
                 }
             }
+            Kind::Driver => {
+                // WebAssembly on one port: no pages, gadgets or contents,
+                // and no permission but its port.
+                let only_port = self.perms().iter().all(|p| *p == Permission::DevicePort);
+                if self.entry.is_some()
+                    || self.service.is_some()
+                    || !self.gadgets.is_empty()
+                    || self.contents_count() > 0
+                    || !only_port
+                {
+                    return bad("a driver has [driver] only: no entry, service, gadgets or contents, and no permission but device.port".into());
+                }
+            }
         }
+        self.validate_driver()?;
         if !self.gadgets.is_empty() && !self.has(Permission::Gadget) {
             return bad("[[gadgets]] needs the gadget permission".into());
         }
@@ -635,6 +713,15 @@ impl Manifest {
                     return bad(format!("i18n.{lang}.adds names unknown adds id \"{a}\""));
                 }
             }
+            for v in tr.values.keys() {
+                let known = self
+                    .driver
+                    .as_ref()
+                    .is_some_and(|d| d.values.iter().any(|x| &x.id == v));
+                if !known {
+                    return bad(format!("i18n.{lang}.values names unknown value \"{v}\""));
+                }
+            }
         }
         Ok(())
     }
@@ -749,6 +836,85 @@ impl Manifest {
                     "replaces \"{}\": name must be 1 to 60 characters",
                     r.view
                 ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Checks `[driver]`: only for drivers, which need it and `device.port`;
+    /// the module path, a serial speed only for serial ports, and 1 to 32
+    /// values with unique ids.
+    fn validate_driver(&self) -> Result<()> {
+        fn bad<T>(m: String) -> Result<T> {
+            Err(Error::Manifest(m))
+        }
+        let Some(d) = &self.driver else {
+            if self.kind == Kind::Driver {
+                return bad("a driver needs [driver] with wasm, port and values".into());
+            }
+            if self.has(Permission::DevicePort) {
+                return bad("the device.port permission is for drivers".into());
+            }
+            return Ok(());
+        };
+        if self.kind != Kind::Driver {
+            return bad("[driver] needs kind = \"driver\"".into());
+        }
+        if !self.has(Permission::DevicePort) {
+            return bad("a driver needs the device.port permission".into());
+        }
+        if !safe_rel_path(&d.wasm) || !d.wasm.ends_with(".wasm") {
+            return bad("driver: wasm must be a .wasm file inside the plugin".into());
+        }
+        if let Some(b) = d.baud {
+            if d.port != PortKind::Serial {
+                return bad("driver: baud is for serial ports".into());
+            }
+            if !BAUD_RANGE.contains(&b) {
+                return bad(format!(
+                    "driver: baud {b} must be {} to {}",
+                    BAUD_RANGE.start(),
+                    BAUD_RANGE.end()
+                ));
+            }
+        }
+        if d.values.is_empty() || d.values.len() > MAX_DRIVER_VALUES {
+            return bad(format!(
+                "driver: 1 to {MAX_DRIVER_VALUES} [[driver.values]]"
+            ));
+        }
+        let mut seen: Vec<&str> = Vec::new();
+        for v in &d.values {
+            // Value ids go into keys the app shows them by: no dots or slashes.
+            if !slug(&v.id) || seen.contains(&v.id.as_str()) {
+                return bad(format!(
+                    "driver value id \"{}\" must be unique, lower-case letters, digits and -",
+                    v.id
+                ));
+            }
+            seen.push(&v.id);
+            if v.name.trim().is_empty() || v.name.chars().count() > 40 {
+                return bad(format!(
+                    "driver value \"{}\": name must be 1 to 40 characters",
+                    v.id
+                ));
+            }
+            if let Some(u) = &v.unit {
+                if u.trim().is_empty()
+                    || u.chars().count() > 12
+                    || u.chars().any(|c| c.is_control())
+                {
+                    return bad(format!(
+                        "driver value \"{}\": unit must be 1 to 12 characters",
+                        v.id
+                    ));
+                }
+                if v.kind == ValueKind::Text {
+                    return bad(format!(
+                        "driver value \"{}\": a text value has no unit",
+                        v.id
+                    ));
+                }
             }
         }
         Ok(())
@@ -1183,6 +1349,10 @@ pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::
         if std::str::from_utf8(&b).is_err() {
             return Err(format!("{}: not UTF-8 text", x.file));
         }
+    }
+    if let Some(d) = &m.driver {
+        let b = read(&d.wasm, crate::driver::MAX_WASM_BYTES)?;
+        crate::driver::check_module(&b).map_err(|e| format!("{}: {e}", d.wasm))?;
     }
     Ok(())
 }
@@ -1694,6 +1864,130 @@ checklists = { club = ["Propeller stramme", "Stropp på"] }
             assert!(check_theme_css(c).is_err(), "{c}");
         }
         assert!(check_theme_css(&"a{}".repeat(30_000)).is_err());
+    }
+
+    const DRIVER: &str = r#"
+id = "dev.example.line-sensor"
+name = "Line sensor"
+version = "0.1.0"
+api = 1
+kind = "driver"
+author = "jdoe"
+license = "MIT"
+description = "Reads DIST,1.23 lines from a serial sensor."
+category = "hardware"
+permissions = ["device.port"]
+
+[driver]
+wasm = "driver.wasm"
+port = "serial"
+baud = 115200
+values = [
+  { id = "dist", name = "Distance", unit = "m", kind = "float" },
+  { id = "count", name = "Readings", kind = "int" },
+  { id = "status", name = "Status", kind = "text" },
+]
+
+[[adds]]
+id = "values"
+kind = "other"
+name = "Distance in Status"
+open = "drawer:status"
+
+[i18n.nb]
+values = { dist = "Avstand" }
+"#;
+
+    #[test]
+    fn drivers_have_one_port_and_their_values() {
+        let m = Manifest::parse(DRIVER).unwrap();
+        assert_eq!(m.kind, Kind::Driver);
+        let d = m.driver.as_ref().unwrap();
+        assert_eq!(d.port, PortKind::Serial);
+        assert_eq!(d.baud, Some(115200));
+        assert_eq!(d.values[0].kind, ValueKind::Float);
+        assert_eq!(d.values[2].unit, None);
+        assert_eq!(Permission::DevicePort.risk(), crate::Risk::High);
+        let edit = |a: &str, b: &str| Manifest::parse(&DRIVER.replacen(a, b, 1));
+        assert!(edit("port = \"serial\"\nbaud = 115200", "port = \"udp\"").is_ok());
+        assert!(edit("port = \"serial\"\nbaud = 115200", "port = \"tcp\"").is_ok());
+        for (a, b) in [
+            // The permission and [driver] go together, and only for drivers.
+            ("permissions = [\"device.port\"]", "permissions = []"),
+            (
+                "permissions = [\"device.port\"]",
+                "permissions = [\"device.port\", \"net\"]",
+            ),
+            (
+                "permissions = [\"device.port\"]",
+                "permissions = [\"device.port\", \"flight.command\"]",
+            ),
+            ("kind = \"driver\"", "kind = \"ui\"\nentry = \"index.html\""),
+            ("kind = \"driver\"", "kind = \"pack\""),
+            ("[driver]", "[other]"),
+            ("wasm = \"driver.wasm\"", "wasm = \"../driver.wasm\""),
+            ("wasm = \"driver.wasm\"", "wasm = \"driver.js\""),
+            ("port = \"serial\"", "port = \"usb\""),
+            ("port = \"serial\"", "port = \"udp\""),
+            ("baud = 115200", "baud = 10"),
+            ("id = \"count\"", "id = \"dist\""),
+            ("id = \"count\"", "id = \"a.b\""),
+            ("name = \"Readings\"", "name = \"\""),
+            ("kind = \"int\"", "kind = \"bool\""),
+            (
+                "name = \"Status\", kind",
+                "name = \"Status\", unit = \"m\", kind",
+            ),
+            ("unit = \"m\"", "unit = \"much too long a unit\""),
+            ("dist = \"Avstand\"", "depth = \"Dybde\""),
+            ("[[adds]]", "entry = \"index.html\"\n[[adds]]"),
+        ] {
+            assert!(DRIVER.contains(a), "{a}");
+            assert!(edit(a, b).is_err(), "{a} -> {b}");
+        }
+        let none = DRIVER.replace(
+            &DRIVER[DRIVER.find("values = [").unwrap()..DRIVER.find("[[adds]]").unwrap()],
+            "values = []\n\n",
+        );
+        assert!(Manifest::parse(&none.replace("values = { dist = \"Avstand\" }", "")).is_err());
+        let many: String = (0..33)
+            .map(|i| format!("  {{ id = \"v{i}\", name = \"V\", kind = \"float\" }},\n"))
+            .collect();
+        let too_many = none.replace("values = []", &format!("values = [\n{many}]"));
+        assert!(Manifest::parse(&too_many.replace("values = { dist = \"Avstand\" }", "")).is_err());
+        // A UI plugin can't ask for a port.
+        assert!(with(|s| s.replace("\"storage\"]", "\"storage\", \"device.port\"]")).is_err());
+    }
+
+    #[test]
+    fn driver_modules_are_checked() {
+        let dir = std::env::temp_dir().join(format!("mcp-driver-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let m = Manifest::parse(DRIVER).unwrap();
+        // Missing, then not WebAssembly, then a module that imports WASI.
+        assert!(check_content_files(&dir, &m).is_err());
+        std::fs::write(dir.join("driver.wasm"), b"\0asm junk").unwrap();
+        assert!(check_content_files(&dir, &m).is_err());
+        let wasi = wat::parse_str(
+            r#"(module (import "wasi_snapshot_preview1" "fd_write" (func (param i32 i32 i32 i32) (result i32)))
+  (memory (export "memory") 1)
+  (func (export "alloc") (param i32) (result i32) (i32.const 0))
+  (func (export "init")) (func (export "on_bytes") (param i32 i32)))"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("driver.wasm"), wasi).unwrap();
+        assert!(check_content_files(&dir, &m).is_err());
+        let ok = wat::parse_str(
+            r#"(module (import "env" "mc_log" (func (param i32 i32)))
+  (memory (export "memory") 1)
+  (func (export "alloc") (param i32) (result i32) (i32.const 0))
+  (func (export "init")) (func (export "on_bytes") (param i32 i32)))"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("driver.wasm"), ok).unwrap();
+        check_content_files(&dir, &m).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

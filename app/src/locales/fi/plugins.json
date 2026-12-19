@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Korvaa sisäänrakennettuja näkymiä",
       "what": "voi näyttää oman sivunsa näkymän {{list}} sijaan vasta kun kytket sen päälle; palkki vie aina takaisin"
+    },
+    "device_port": {
+      "title": "Käyttää laiteporttia",
+      "what": "vain sivullaan valitsemaasi kohdetta ({{list}}); ei drooneja, tiedostoja eikä internetiä"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgetit ja sivut hiekkalaatikossa",
     "pack": "Vain dataa, mikään ei suorita",
-    "native": "Sisäänrakennettu sovellukseen {{appName}}"
+    "native": "Sisäänrakennettu sovellukseen {{appName}}",
+    "driver": "Laiteajuri: toimii eristettynä yhdessä valitsemassasi portissa"
   },
   "veh": {
     "copter": "Monikopteri",
@@ -202,7 +207,8 @@
       "checklist": "Lentoonlähtötarkistuslista",
       "script": "Lua-skripti",
       "other": "Muu",
-      "replace": "Korvaa näkymän"
+      "replace": "Korvaa näkymän",
+      "value": "Arvo"
     }
   },
   "simOnlyBadge": "Vain simulaattorit",
@@ -276,5 +282,46 @@
     "allOffAsk": "Poistetaanko kaikki laajennukset käytöstä?",
     "allOffYes": "Kaikki pois",
     "cancel": "Peruuta"
+  },
+  "driver": {
+    "title": "Laiteportti",
+    "portKind": {
+      "serial": "Lukee laitetta tämän tietokoneen sarjaportista.",
+      "udp": "Keskustelee laitteen kanssa UDP:llä: paikallinen kuunteluportti tai laitteen host:portti.",
+      "tcp": "Yhdistää laitteeseen TCP:llä osoitteessa host:portti."
+    },
+    "portName": {
+      "serial": "sarjaportti",
+      "udp": "UDP-soketti",
+      "tcp": "TCP-yhteys"
+    },
+    "pickPort": "Valitse portti…",
+    "refreshPorts": "Etsi portit uudelleen",
+    "baud": "Nopeus (baud)",
+    "start": "Käynnistä",
+    "stop": "Pysäytä",
+    "state": {
+      "stopped": "Pysäytetty",
+      "starting": "Käynnistyy…",
+      "running": "Käynnissä · {{rate}} arvoa/s",
+      "retrying": "Pysähtyi virheeseen · yrittää uudelleen {{s}} s kuluttua (yritys {{n}}/3)",
+      "failed": "Pysäytetty 3 yrityksen jälkeen"
+    },
+    "held": {
+      "off": "Odottaa: ota laajennus käyttöön (vikasietokäynnistyksessä laajennukset ovat pois)",
+      "notDriver": "Odottaa: tällä laajennuksella ei ole ajuria",
+      "notGranted": "Odottaa: hyväksy ensin sen uudet oikeudet",
+      "unverified": "Tauolla: vahvistamattomat laajennukset toimivat vain simulaattoreiden, demon tai toiston kanssa",
+      "noPort": "Valitse ensin portti",
+      "portInUse": "Tauolla: droonilinkki käyttää tätä porttia",
+      "desktop": "Ajurit toimivat vain pöytäkoneilla"
+    },
+    "lastError": "Viimeisin virhe: {{error}}",
+    "failedHelp": "Se pysyy pysäytettynä. Tarkista laite ja portti ja paina sitten Käynnistä.",
+    "log": "Ajurin loki",
+    "sandbox": "Ajuri toimii eristettynä {{appName}}-sovelluksessa rajatulla suoritinajalla ja muistilla. Se saa vain tämän portin: ei drooneja, lentokomentoja, tiedostoja eikä internetiä.",
+    "desktopOnly": "Ajurit toimivat vain pöytäkoneilla.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Laajennusten arvot"
   }
 }

@@ -5,6 +5,7 @@ import type { Telemetry } from "./core";
 import { fixed, prefs, toDisplay, unitOf, type Dim } from "./units";
 import { STATUS_FIELDS, knownMav } from "./status";
 import { wrap360 } from "./angles";
+import { DRIVER_MSG, driverValuesRev } from "./driverKeys";
 
 export interface Field {
   key: string;
@@ -117,8 +118,19 @@ function shown(base: Field): Field {
   return c;
 }
 
+/** Driver values' names and units as of the last plugin list (or language). */
+let driverRev = -1;
+function forgetOldDriverFields() {
+  if (driverRev === driverValuesRev) return;
+  driverRev = driverValuesRev;
+  const prefix = `${MAV}${DRIVER_MSG}`;
+  for (const k of [...BY_KEY.keys()]) if (k.startsWith(prefix)) BY_KEY.delete(k);
+  for (const k of [...SHOWN.keys()]) if (k.startsWith(prefix)) SHOWN.delete(k);
+}
+
 /** A field in the current display units. A gadget's own min/max/warn are in these units too. */
 export function field(k: string): Field {
+  forgetOldDriverFields();
   const f = BY_KEY.get(k);
   if (f) return shown(f);
   if (!isMav(k)) return FIELDS[0];
@@ -127,7 +139,8 @@ export function field(k: string): Field {
   const m: Field = known
     ? { min: 0, max: 100, bad: "none", ...known, key: k, get: () => scaleRaw(known, mavValues.get(k) ?? NaN) }
     : { key: k, unit: "", decimals: -1, min: 0, max: 100, bad: "none", get: () => mavValues.get(k) ?? NaN };
-  BY_KEY.set(k, m);
+  // A driver value's name comes with the plugin list: not kept until it has one.
+  if (!k.startsWith(`${MAV}${DRIVER_MSG}`) || m.label) BY_KEY.set(k, m);
   return shown(m);
 }
 

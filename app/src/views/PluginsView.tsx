@@ -34,6 +34,7 @@ import {
 } from "../lib/plugins";
 import { askInstall, FliesBadge, PermLine, SourceBadge } from "../components/PluginInstall";
 import { PluginAdds, PluginSettings } from "../components/PluginAdds";
+import { PluginDriver } from "../components/PluginDriver";
 
 export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   maps: MapIcon,
@@ -155,7 +156,7 @@ function Detail({ l }: { l: Listing }) {
   const armed = useFleet((s) => s.vehicles.some((v) => v.armed));
   const m = l.manifest;
   const inst = l.installed;
-  const kindNote = m.kind === "native" ? t("plugins.kind.native") : m.kind === "pack" ? t("plugins.kind.pack") : t("plugins.kind.ui");
+  const kindNote = t(`plugins.kind.${m.kind}`);
   return (
     <div className="flex flex-col gap-2.5 p-3 min-w-0" data-testid="plugin-detail">
       <div className="flex items-center gap-2.5">
@@ -215,6 +216,7 @@ function Detail({ l }: { l: Listing }) {
       <p className="text-[12px] text-muted leading-relaxed">{pluginDescription(m)}</p>
       {/* What runs is the installed version; a newer listing may add things it doesn't have yet. */}
       <PluginAdds m={inst?.manifest ?? m} runs={!!inst?.runs} />
+      {(inst?.manifest ?? m).kind === "driver" && <PluginDriver m={inst?.manifest ?? m} installed={!!inst} />}
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
       <div className="flex flex-col gap-1.5">
         {sortedPerms(m).map((p) => (

@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Thay thế các màn hình có sẵn",
       "what": "có thể hiện trang riêng thay cho {{list}}, chỉ sau khi bạn bật; luôn có một thanh để quay lại"
+    },
+    "device_port": {
+      "title": "Dùng một cổng thiết bị",
+      "what": "chỉ {{list}} bạn chọn trên trang của nó; không drone, tệp hay internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Tiện ích và trang trong hộp cát",
     "pack": "Chỉ dữ liệu, không có gì chạy",
-    "native": "Có sẵn trong {{appName}}"
+    "native": "Có sẵn trong {{appName}}",
+    "driver": "Trình điều khiển thiết bị: chạy trong hộp cát trên một cổng bạn chọn"
   },
   "veh": {
     "copter": "Đa cánh",
@@ -202,7 +207,8 @@
       "checklist": "Danh sách kiểm tra trước bay",
       "script": "Script Lua",
       "other": "Khác",
-      "replace": "Thay thế một màn hình"
+      "replace": "Thay thế một màn hình",
+      "value": "Giá trị"
     }
   },
   "simOnlyBadge": "Chỉ trình mô phỏng",
@@ -273,5 +279,46 @@
     "allOffAsk": "Tắt tất cả plugin?",
     "allOffYes": "Tắt tất cả",
     "cancel": "Hủy"
+  },
+  "driver": {
+    "title": "Cổng thiết bị",
+    "portKind": {
+      "serial": "Đọc một thiết bị trên cổng nối tiếp của máy tính này.",
+      "udp": "Trao đổi với thiết bị qua UDP: một cổng cục bộ để lắng nghe, hoặc host:port của thiết bị.",
+      "tcp": "Kết nối tới thiết bị qua TCP tại host:port."
+    },
+    "portName": {
+      "serial": "cổng nối tiếp",
+      "udp": "socket UDP",
+      "tcp": "kết nối TCP"
+    },
+    "pickPort": "Chọn cổng…",
+    "refreshPorts": "Tìm lại cổng",
+    "baud": "Tốc độ (baud)",
+    "start": "Bắt đầu",
+    "stop": "Dừng",
+    "state": {
+      "stopped": "Đã dừng",
+      "starting": "Đang khởi động…",
+      "running": "Đang chạy · {{rate}} giá trị/giây",
+      "retrying": "Dừng do lỗi · thử lại sau {{s}} giây (lần {{n}}/3)",
+      "failed": "Đã dừng sau 3 lần thử"
+    },
+    "held": {
+      "off": "Đang chờ: bật plugin (plugin bị tắt khi khởi động an toàn)",
+      "notDriver": "Đang chờ: plugin này không có trình điều khiển",
+      "notGranted": "Đang chờ: hãy đồng ý các quyền mới của nó trước",
+      "unverified": "Tạm dừng: plugin chưa xác minh chỉ chạy với trình mô phỏng, bản demo hoặc phát lại",
+      "noPort": "Hãy chọn cổng trước",
+      "portInUse": "Tạm dừng: một liên kết drone đang dùng cổng này",
+      "desktop": "Trình điều khiển chỉ chạy trên máy tính để bàn"
+    },
+    "lastError": "Lỗi gần nhất: {{error}}",
+    "failedHelp": "Nó sẽ vẫn dừng. Hãy kiểm tra thiết bị và cổng rồi nhấn Bắt đầu.",
+    "log": "Nhật ký trình điều khiển",
+    "sandbox": "Trình điều khiển chạy trong hộp cát của {{appName}} với CPU và bộ nhớ giới hạn. Nó chỉ nhận cổng này: không drone, lệnh bay, tệp hay internet.",
+    "desktopOnly": "Trình điều khiển chỉ chạy trên máy tính để bàn.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Giá trị plugin"
   }
 }

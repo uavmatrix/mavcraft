@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Nahrazovat vestavěná zobrazení",
       "what": "může místo {{list}} ukázat vlastní stránku, jen když to zapnete; lišta vás vždy vrátí zpět"
+    },
+    "device_port": {
+      "title": "Používat port zařízení",
+      "what": "jen {{list}}, který zvolíte na jeho stránce; žádné drony, soubory ani internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgety a stránky v sandboxu",
     "pack": "Jen data, nic se nespouští",
-    "native": "Vestavěný v {{appName}}"
+    "native": "Vestavěný v {{appName}}",
+    "driver": "Ovladač zařízení: běží v izolaci na jednom portu, který zvolíte"
   },
   "veh": {
     "copter": "Vrtulník (multikoptéra)",
@@ -202,7 +207,8 @@
       "checklist": "Předletový kontrolní seznam",
       "script": "Lua skript",
       "other": "Jiné",
-      "replace": "Nahrazuje zobrazení"
+      "replace": "Nahrazuje zobrazení",
+      "value": "Hodnota"
     }
   },
   "simOnlyBadge": "Jen simulátory",
@@ -282,5 +288,46 @@
     "allOffAsk": "Vypnout všechny doplňky?",
     "allOffYes": "Vypnout vše",
     "cancel": "Zrušit"
+  },
+  "driver": {
+    "title": "Port zařízení",
+    "portKind": {
+      "serial": "Čte zařízení na sériovém portu tohoto počítače.",
+      "udp": "Komunikuje se zařízením přes UDP: místní port pro naslouchání, nebo host:port zařízení.",
+      "tcp": "Připojí se k zařízení přes TCP na adrese host:port."
+    },
+    "portName": {
+      "serial": "sériový port",
+      "udp": "UDP socket",
+      "tcp": "TCP spojení"
+    },
+    "pickPort": "Vyberte port…",
+    "refreshPorts": "Znovu hledat porty",
+    "baud": "Rychlost (baud)",
+    "start": "Spustit",
+    "stop": "Zastavit",
+    "state": {
+      "stopped": "Zastaveno",
+      "starting": "Spouští se…",
+      "running": "Běží · {{rate}} hodnot/s",
+      "retrying": "Zastaveno chybou · další pokus za {{s}} s (pokus {{n}} ze 3)",
+      "failed": "Zastaveno po 3 pokusech"
+    },
+    "held": {
+      "off": "Čeká: zapněte plugin (v bezpečném startu jsou pluginy vypnuté)",
+      "notDriver": "Čeká: tento plugin nemá ovladač",
+      "notGranted": "Čeká: nejprve odsouhlaste jeho nová oprávnění",
+      "unverified": "Pozastaveno: neověřené pluginy běží jen se simulátory, ukázkou nebo přehráváním",
+      "noPort": "Nejprve vyberte port",
+      "portInUse": "Pozastaveno: tento port používá spojení s dronem",
+      "desktop": "Ovladače běží jen na stolních počítačích"
+    },
+    "lastError": "Poslední chyba: {{error}}",
+    "failedHelp": "Zůstane zastavený. Zkontrolujte zařízení a port a stiskněte Spustit.",
+    "log": "Protokol ovladače",
+    "sandbox": "Ovladač běží v izolaci uvnitř {{appName}} s omezeným procesorem a pamětí. Dostane jen tento port: žádné drony, letové příkazy, soubory ani internet.",
+    "desktopOnly": "Ovladače běží jen na stolních počítačích.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Hodnoty pluginů"
   }
 }

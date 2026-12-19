@@ -62,10 +62,17 @@ pub enum Permission {
     /// built-in view and its protected safety layer on top.
     #[serde(rename = "ui.replace")]
     UiReplace,
+    /// Drivers: read and write the one serial port, UDP or TCP socket the
+    /// pilot assigns on the plugin's page, and publish named values. The
+    /// driver's WebAssembly runs in MavCraft's core with fuel and memory
+    /// limits; it never gets MAVLink, flight commands, files or any other
+    /// network. High risk: the device on that port gets whatever it writes.
+    #[serde(rename = "device.port")]
+    DevicePort,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 12] = [
+    pub const ALL: [Permission; 13] = [
         Permission::TelemetryRead,
         Permission::Gadget,
         Permission::Notify,
@@ -78,6 +85,7 @@ impl Permission {
         Permission::ParamsPropose,
         Permission::MissionPropose,
         Permission::UiReplace,
+        Permission::DevicePort,
     ];
 
     pub fn name(self) -> &'static str {
@@ -94,6 +102,7 @@ impl Permission {
             Permission::ParamsPropose => "params.propose",
             Permission::MissionPropose => "mission.propose",
             Permission::UiReplace => "ui.replace",
+            Permission::DevicePort => "device.port",
         }
     }
 
@@ -113,7 +122,9 @@ impl Permission {
             | Permission::ParamsPropose
             | Permission::MissionPropose
             | Permission::UiReplace => Risk::Medium,
-            Permission::FlightCommand | Permission::VehicleScripts => Risk::High,
+            Permission::FlightCommand | Permission::VehicleScripts | Permission::DevicePort => {
+                Risk::High
+            }
         }
     }
 
@@ -151,7 +162,7 @@ mod tests {
             assert_eq!(p.flies(), p == Permission::FlightCommand);
             assert_eq!(
                 p.risk() == Risk::High,
-                p.flies() || p == Permission::VehicleScripts
+                p.flies() || p == Permission::VehicleScripts || p == Permission::DevicePort
             );
         }
     }
