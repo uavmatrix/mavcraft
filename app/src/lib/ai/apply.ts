@@ -2,6 +2,7 @@
 // click. A parameter is staged in the Params page as an unsaved edit; the
 // page's own Write button is the only thing that sends it to the vehicle.
 // A MavCraft setting changes this computer's settings, never the vehicle.
+import { openPluginPage } from "../pluginNav";
 import { currentCal } from "../calCancel";
 import { revealSetting } from "../settingsIndex";
 import { useAiTab } from "./settings";
@@ -80,6 +81,8 @@ export function showSettingRow(p: SettingProposal) {
 
 /** Open the drawer where a setting lives and point at it. */
 export function openSetting(p: Extract<Proposal, { kind: "open" }>) {
+  // A built-in plugin's setting lives on that plugin's page.
+  if (p.plugin) return void openPluginPage(p.plugin, p.label);
   if (p.drawer === "assistant") useAiTab.setState({ tab: "settings" });
   useApp.getState().showDrawer(p.drawer);
   revealSetting(p.label);

@@ -64,7 +64,8 @@ export interface AiContext {
   /** MavCraft's own settings the assistant can change, with current values (appSettings.ts; empty without the settings share). */
   appSettings: SettingRow[];
   /** Settings rows the palette knows: drawer, label (in the user's language) and search words. */
-  settingsIndex: { drawer: DrawerId; label: string; kw?: string }[];
+  /** `plugin`: a built-in plugin's setting, shown on that plugin's page instead of in `drawer`. */
+  settingsIndex: { drawer: DrawerId; label: string; kw?: string; plugin?: string }[];
   /** The active vehicle's flight modes (core profile), with the names the app shows. */
   modes: { name: string; label: string }[];
   /** The Plan view: mission, home, map area (only with the mission share). */
@@ -131,7 +132,7 @@ export type Proposal =
       /** Set when it was applied as the answer arrived. */
       applied?: boolean;
     }
-  | { kind: "open"; drawer: DrawerId; label: string }
+  | { kind: "open"; drawer: DrawerId; label: string; plugin?: string }
   /** Make another connected drone the shown one, on the user's click (like a click in the Fleet panel). */
   | {
       kind: "vehicle";
@@ -803,6 +804,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       const label = String(input.label ?? "").trim().toLowerCase();
       const e = ctx.settingsIndex.find((x) => x.label.toLowerCase() === label) ?? ctx.settingsIndex.find((x) => x.label.toLowerCase().includes(label));
       if (!e || !label) return { content: { error: "no setting with that label; call find_settings first" }, isError: true };
+      if (e.plugin) return { content: { shown: true, pluginPage: e.plugin }, proposal: { kind: "open", drawer: e.drawer, label: e.label, plugin: e.plugin } };
       return { content: { shown: true, drawer: e.drawer }, proposal: { kind: "open", drawer: e.drawer, label: e.label } };
     }
   }

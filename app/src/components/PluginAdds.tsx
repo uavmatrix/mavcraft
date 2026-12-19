@@ -10,6 +10,7 @@ import { goView } from "../lib/calCancel";
 import { SURFACE } from "../lib/gadgetBoard";
 import { gadgetName, MCP_ID, pluginAdds, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
 import { drawerSide, useApp, type DrawerId, type View } from "../lib/store";
+import { groupOf, updateGroup } from "../lib/gadgetGroups";
 import { addPluginGadget } from "./Gadgets";
 import { AgentSettings } from "./settings/AgentSection";
 
@@ -38,10 +39,10 @@ const flash = (el: HTMLElement | null) => {
   return true;
 };
 
-/** This plugin's gadgets on the main Fly view. */
-function onFly(m: Manifest, gadget: string) {
+/** Ids of this plugin's gadget `gadget` on the main Fly view. */
+function onFly(m: Manifest, gadget: string, gadgets = useApp.getState().settings.gadgets) {
   const key = `${m.id}/${gadget}`;
-  return useApp.getState().settings.gadgets.filter((g) => g.kind === "plugin" && g.plugin === key && g.board === SURFACE);
+  return gadgets.filter((g) => g.kind === "plugin" && g.plugin === key && g.board === SURFACE).map((g) => g.id);
 }
 
 /** Follow an [[adds]] link. */
@@ -63,19 +64,24 @@ export async function openAdd(m: Manifest, open: string) {
     if (!g || !(await goView("fly"))) return;
     const there = onFly(m, arg);
     // Let the Fly view lay itself out first, so the new gadget finds a free spot.
-    setTimeout(() => {
-      if (there.length) flash(document.querySelector<HTMLElement>(`[data-gadget-id="${there[0].id}"]`));
-      else addPluginGadget(`${m.id}/${g.id}`, { w: g.width, h: g.height }, gadgetName(m, g));
-    }, 250);
+    if (!there.length) {
+      // Let the Fly view lay itself out first, so the new gadget finds a free spot.
+      setTimeout(() => addPluginGadget(`${m.id}/${g.id}`, { w: g.width, h: g.height }, gadgetName(m, g)), 250);
+      return;
+    }
+    // A collapsed group doesn't draw its gadgets: open it first.
+    const gr = groupOf(there[0]);
+    if (gr?.collapsed) updateGroup(gr.id, { collapsed: undefined });
+    setTimeout(() => flash(document.querySelector<HTMLElement>(`[data-gadget-id="${there[0]}"]`)), 250);
   }
 }
 
 function Line({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
   const { t } = useTranslation();
-  // Re-render when gadgets come and go, so the button says Add or Show.
-  useApp((s) => s.settings.gadgets.length);
-  const Icon = ICON[a.kind] ?? Plug;
   const [what, arg] = (a.open ?? "").split(":");
+  // Whether this gadget is on the Fly view now (moving it to a pop-out changes that too), so the button says Add or Show.
+  const shown = useApp((s) => what === "gadget" && onFly(m, arg, s.settings.gadgets).length > 0);
+  const Icon = ICON[a.kind] ?? Plug;
   const place =
     a.place ??
     (a.open === "settings"
@@ -87,7 +93,7 @@ function Line({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
           : what === "drawer"
             ? t(`drawer.${arg}`)
             : "");
-  const label = what === "gadget" ? (onFly(m, arg).length ? t("plugins.addsList.show") : t("plugins.addsList.addToFly", { view: t("nav.fly") })) : t("plugins.addsList.open");
+  const label = what === "gadget" ? (shown ? t("plugins.addsList.show") : t("plugins.addsList.addToFly", { view: t("nav.fly") })) : t("plugins.addsList.open");
   return (
     <div className="flex items-start gap-2 py-1" data-plugin-add={a.id}>
       <Icon size={13} className="mt-0.5 shrink-0 text-primary" />

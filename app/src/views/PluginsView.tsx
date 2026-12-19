@@ -155,7 +155,8 @@ function Detail({ l }: { l: Listing }) {
       {inst?.problem && <div className="text-[11.5px] text-bad break-words">{inst.problem}</div>}
       {l.unverified && <div className="text-[11.5px] text-warn leading-snug">{t("plugins.unverifiedText")}</div>}
       <p className="text-[12px] text-muted leading-relaxed">{pluginDescription(m)}</p>
-      <PluginAdds m={m} runs={!!inst?.runs} />
+      {/* What runs is the installed version; a newer listing may add things it doesn't have yet. */}
+      <PluginAdds m={inst?.manifest ?? m} runs={!!inst?.runs} />
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
       <div className="flex flex-col gap-1.5">
         {sortedPerms(m).map((p) => (
@@ -189,6 +190,7 @@ export function PluginsView() {
   const index = usePlugins((s) => s.index);
   const loading = usePlugins((s) => s.loadingIndex);
   const pick = usePlugins((s) => s.pick);
+  const pickSeq = usePlugins((s) => s.pickSeq);
   // The active vehicle's kind only, as a string: no re-render on every telemetry tick.
   const vehicleKey = useFleet((s) => {
     const v = s.vehicles.find((x) => x.active);
@@ -207,7 +209,7 @@ export function PluginsView() {
   }, []);
   useEffect(() => {
     if (pick) setSel(pick);
-  }, [pick]);
+  }, [pick, pickSeq]);
 
   const all = useMemo(() => listings(state, index), [state, index]);
   const counts = {

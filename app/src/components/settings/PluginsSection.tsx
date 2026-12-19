@@ -4,18 +4,14 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MoreHorizontal, Plug, RotateCcw, Trash2 } from "lucide-react";
-import { goView } from "../../lib/calCancel";
 import { flies, pluginName, refreshPlugins, remove, rollback, setAllOff, setAllowUnverified, setEnabled, usePlugins, type InstalledPlugin } from "../../lib/plugins";
 import { Row, SectionTitle } from "../ParamControls";
 import { OnOff } from "../HeadingLegend";
 import { FliesBadge } from "../PluginInstall";
 import { Item, MenuBox, Sep } from "../GadgetMenu";
 
-/** Show one plugin on the Plugins page. */
-export function openPluginPage(id?: string) {
-  usePlugins.getState().set({ pick: id ?? null });
-  void goView("plugins");
-}
+import { openPluginPage } from "../../lib/pluginNav";
+
 
 function PluginRow({ p }: { p: InstalledPlugin }) {
   const { t } = useTranslation();

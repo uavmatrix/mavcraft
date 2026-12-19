@@ -123,6 +123,8 @@ interface PluginStore {
   busy: Record<string, string>;
   /** The plugin the Plugins page should show (from App › Plugins). */
   pick: string | null;
+  /** Raised with every request to show a plugin, so a repeat of the same one still picks it. */
+  pickSeq: number;
   set: (p: Partial<PluginStore>) => void;
 }
 
@@ -132,6 +134,7 @@ export const usePlugins = create<PluginStore>((set) => ({
   loadingIndex: false,
   busy: {},
   pick: null,
+  pickSeq: 0,
   set: (p) => set(p),
 }));
 
@@ -247,8 +250,10 @@ export function gadgetName(m: Manifest, g: GadgetDef, lang = i18n.language): str
 export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
   const tr = (id: string, fallback: string) => m.i18n?.[lang]?.adds?.[id] ?? m.i18n?.[lang.split("-")[0]]?.adds?.[id] ?? fallback;
   const own = (m.adds ?? []).map((a) => ({ ...a, name: tr(a.id, a.name) }));
-  const linked = new Set(own.map((a) => a.open).filter(Boolean));
-  const gadgets: AddDef[] = m.gadgets.filter((g) => !linked.has(`gadget:${g.id}`)).map((g) => ({ id: `gadget-${g.id}`, kind: "gadget", name: gadgetName(m, g, lang), open: `gadget:${g.id}` }));
+  // An own entry of kind gadget stands for that gadget; an action that links to it doesn't.
+  const listed = new Set(own.filter((a) => a.kind === "gadget").map((a) => a.open));
+  // ":" can't appear in a manifest id, so these never clash with an own entry.
+  const gadgets: AddDef[] = m.gadgets.filter((g) => !listed.has(`gadget:${g.id}`)).map((g) => ({ id: `gadget:${g.id}`, kind: "gadget", name: gadgetName(m, g, lang), open: `gadget:${g.id}` }));
   const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : 2);
   return [...own, ...gadgets].sort((a, b) => rank(a) - rank(b));
 }

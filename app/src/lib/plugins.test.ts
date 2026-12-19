@@ -170,13 +170,20 @@ describe("what a plugin adds", () => {
       i18n: { nb: { adds: { chip: "Brikke" }, gadgets: { g: "Gé" } } },
     });
     const list = pluginAdds(m, "en");
-    expect(list.map((a) => a.id)).toEqual(["settings", "warn", "gadget-g", "chip"]);
+    expect(list.map((a) => a.id)).toEqual(["settings", "warn", "gadget:g", "chip"]);
     // A gadget the manifest already lists isn't listed twice.
     expect(list.filter((a) => a.open === "gadget:h")).toHaveLength(1);
-    expect(list.find((a) => a.id === "gadget-g")?.open).toBe("gadget:g");
+    expect(list.find((a) => a.id === "gadget:g")?.open).toBe("gadget:g");
     const nb = pluginAdds(m, "nb-NO");
     expect(nb.find((a) => a.id === "chip")?.name).toBe("Brikke");
-    expect(nb.find((a) => a.id === "gadget-g")?.name).toBe("Gé");
+    expect(nb.find((a) => a.id === "gadget:g")?.name).toBe("Gé");
+  });
+
+  it("keeps a gadget listed when only an action links to it, and never clashes with own ids", () => {
+    const m = manifest({ adds: [{ id: "warning", kind: "action", name: "Warning", open: "gadget:g" }, { id: "gadget-g", kind: "chip", name: "Chip" }] });
+    const list = pluginAdds(m, "en");
+    expect(list.map((a) => a.id)).toEqual(["gadget:g", "warning", "gadget-g"]);
+    expect(new Set(list.map((a) => a.id)).size).toBe(list.length);
   });
 
   it("works with lists from before [[adds]] existed", () => {

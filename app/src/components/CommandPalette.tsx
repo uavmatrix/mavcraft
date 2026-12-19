@@ -71,7 +71,7 @@ import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
 import { pluginManifest, pluginName } from "../lib/plugins";
-import { openPluginPage } from "./settings/PluginsSection";
+import { openPluginPage } from "../lib/pluginNav";
 import { useAiTab } from "../lib/ai/settings";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import { useFlightModes } from "../lib/flightModes";
@@ -844,11 +844,7 @@ function buildItems(
       // A setting row ranks just under its drawer and the live values.
       weight: -1,
       run: () => {
-        if (e.plugin) {
-          openPluginPage(e.plugin);
-          revealSetting(label);
-          return;
-        }
+        if (e.plugin) return void openPluginPage(e.plugin, label);
         if (e.drawer === "assistant") useAiTab.setState({ tab: "settings" });
         s.showDrawer(e.drawer);
         revealSetting(label);
