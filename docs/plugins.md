@@ -78,6 +78,40 @@ the Fly view, or shows the one already there). List everything else under
 built-in plugin, whose settings are shown on its page. The buttons work while
 the plugin is on.
 
+### Commands
+
+`[[commands]]` put entries in Ctrl+K (`palette`), the right-click menu of every
+map (`map`, with the place clicked) and a vehicle's menu (`vehicle`, with that
+vehicle). Each is shown with the plugin's name. A command with `open` is a
+link (as in `[[adds]]`); without it, the plugin's code gets a `command` event:
+
+```toml
+service = "service.html"       # optional, ui plugins, needs the service permission
+
+[[commands]]
+id = "mark"
+name = "Mark this spot"
+places = ["palette", "map", "vehicle"]   # empty: palette
+keywords = "pin note"                    # extra words Ctrl+K finds it by
+
+[[commands]]
+id = "settings"
+name = "Open map settings"
+open = "drawer:map"                      # a link: no code needed (packs can do this)
+```
+
+```js
+mavcraft.on("command", (c) => {
+  // c.id, c.at = { lat, lon } from a map menu, c.vehicle = sysid from a vehicle menu
+});
+```
+
+The event goes to the service page when the plugin has one, otherwise to its
+gadgets shown in the main window; with neither, the pilot is told to show
+its gadget. A command can do nothing a plugin can't already do: every call it
+makes is checked against its permissions. Commands also appear on the
+plugin's page, with a Run button for Ctrl+K ones.
+
 ## Permissions
 
 The pilot sees every permission before installing, worst first, and agrees
@@ -90,6 +124,7 @@ to them. An update that adds one asks again.
 | `notify` | show short pop-ups with its name (6 a minute) | low |
 | `storage` | keep one JSON object (256 KB) | low |
 | `net` | GET https URLs on the domains in `[net]`, through MavCraft | medium |
+| `service` | run a page with no window (`service = "service.html"`) while the plugin is on, in the main window: it can watch telemetry and answer the plugin's commands without a gadget shown | medium |
 | `local.server` | listen on 127.0.0.1 (native plugins only) | medium |
 | `vehicle.scripts` | offer Lua scripts (`[[scripts]]`) the pilot can install on the flight controller; only when they press Install, while every drone is disarmed, after a confirm | high |
 | `flight.command` | send typed flight intents through the command gate and supervisor; shown as a red "Flies the drone" badge, and every drone must be allowed separately | high |

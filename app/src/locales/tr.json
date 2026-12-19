@@ -899,7 +899,8 @@
       "tools": "Araçlar",
       "display": "Ekran",
       "link": "Bağlantı",
-      "logs": "Günlükler"
+      "logs": "Günlükler",
+      "plugins": "Eklentiler"
     },
     "state": {
       "offline": "Bağlı değil",

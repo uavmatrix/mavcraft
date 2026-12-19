@@ -84,6 +84,10 @@
       "title": "访问互联网",
       "what": "仅 {{list}}"
     },
+    "service": {
+      "title": "在后台运行",
+      "what": "没有窗口的页面会在插件开启期间持续运行"
+    },
     "local_server": {
       "title": "在此计算机上监听",
       "what": "仅供此计算机上的程序使用 (127.0.0.1)，并带有秘密令牌"
@@ -214,6 +218,13 @@
     "noVehicle": "请先连接无人机",
     "ardupilotOnly": "Lua 脚本只能在 ArduPilot 上运行",
     "wrongVehicle": "此脚本不适用于该载具类型",
-    "vehicleChanged": "已选择另一架无人机，未安装任何内容"
-  }
+    "vehicleChanged": "已选择另一架无人机，未安装任何内容",
+    "run": "运行"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "地图右键菜单",
+    "vehicle": "飞行器菜单"
+  },
+  "commandNoFrame": "{{plugin}} 中没有正在运行的部分可以处理此操作。请先显示其小工具。"
 }

@@ -39,6 +39,7 @@ import {
   X,
   Zap,
   Hammer,
+  Puzzle,
 } from "lucide-react";
 import i18n from "../i18n";
 import { core, type Param } from "../lib/core";
@@ -70,7 +71,8 @@ import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
-import { pluginManifest, pluginName } from "../lib/plugins";
+import { pluginManifest, pluginName, usePlugins } from "../lib/plugins";
+import { pluginCommands, runPluginCommand } from "../lib/pluginCommands";
 import { openPluginPage } from "../lib/pluginNav";
 import { useAiTab } from "../lib/ai/settings";
 import { forgetOpenLinks } from "../lib/savedFleets";
@@ -105,7 +107,7 @@ const SCOPE_GROUPS: Record<Scope, GroupId[] | null> = {
   all: null,
   views: ["views", "display"],
   settings: ["settings"],
-  commands: ["vehicle", "modes", "mission", "fleet", "link"],
+  commands: ["vehicle", "modes", "mission", "fleet", "link", "plugins"],
   params: ["params"],
   live: ["live"],
   setup: ["setup", "tools"],
@@ -124,6 +126,7 @@ const GROUP_ICON: Record<GroupId, typeof Activity> = {
   mission: Route,
   fleet: Layers,
   tools: Hammer,
+  plugins: Puzzle,
   display: Monitor,
   link: Plug,
   logs: FileText,
@@ -825,6 +828,12 @@ function buildItems(
   const go = (view: View) => () => void goView(view);
   const drawer = (d: DrawerId) => () => s.showDrawer(d);
   (["fly", "plan", "setup", "params", "tools", "plugins"] as View[]).forEach((v) => out.push({ id: `view.${v}`, group: "views", label: t(`nav.${v}`), keywords: "go view page", run: go(v) }));
+
+  // Plugins: the commands they add (a link or their own code), and each installed plugin's page.
+  for (const pc of pluginCommands("palette"))
+    out.push({ id: `plugin.cmd.${pc.key}`, group: "plugins", label: pc.name, crumb: pc.plugin, keywords: `plugin ${pc.c.keywords ?? ""}`, run: () => void runPluginCommand(pc.m, pc.c) });
+  for (const p of usePlugins.getState().state?.installed ?? [])
+    if (p.manifest) out.push({ id: `plugin.page.${p.id}`, group: "plugins", label: pluginName(p.manifest), crumb: t("nav.plugins"), keywords: "plugin page settings", run: () => void openPluginPage(p.id) });
 
   // Settings: each drawer, and each setting in it (opens the drawer at that row).
   (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "sim", "map", "status", "share", "assistant", "logs", "app", "help"] as DrawerId[]).forEach((d) =>

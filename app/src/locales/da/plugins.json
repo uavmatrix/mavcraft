@@ -84,6 +84,10 @@
       "title": "Nå internettet",
       "what": "kun {{list}}"
     },
+    "service": {
+      "title": "Kør i baggrunden",
+      "what": "en side uden vindue kører videre, mens udvidelsen er tændt"
+    },
     "local_server": {
       "title": "Lyt på denne computer",
       "what": "kun for programmer på denne computer (127.0.0.1), med et hemmeligt token"
@@ -214,6 +218,13 @@
     "noVehicle": "Forbind en drone først",
     "ardupilotOnly": "Lua-scripts kører kun på ArduPilot",
     "wrongVehicle": "Dette script er ikke lavet til denne fartøjstype",
-    "vehicleChanged": "En anden drone blev valgt; intet blev installeret"
-  }
+    "vehicleChanged": "En anden drone blev valgt; intet blev installeret",
+    "run": "Kør"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Højreklikmenu på kortet",
+    "vehicle": "Køretøjsmenu"
+  },
+  "commandNoFrame": "Intet fra {{plugin}} kører til at tage imod dette. Vis gadgetten først."
 }

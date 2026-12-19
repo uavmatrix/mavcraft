@@ -899,7 +899,8 @@
       "tools": "Gereedschap",
       "display": "Weergave",
       "link": "Verbinding",
-      "logs": "Logboeken"
+      "logs": "Logboeken",
+      "plugins": "Plug-ins"
     },
     "state": {
       "offline": "Niet verbonden",

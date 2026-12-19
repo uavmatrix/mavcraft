@@ -55,6 +55,8 @@ const MAX_CONFIG_BYTES = 8 << 10;
 
 export interface FrameCtx {
   pluginId: string;
+  /** The plugin's service page (no window), which gets its commands first. */
+  service?: boolean;
   gadget: { id: string; instance: string } | null;
   /** The gadget's own settings, and how to save them. */
   getConfig?: () => unknown;
@@ -172,6 +174,7 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
         api: API,
         plugin: { id: m.id, name: pluginName(m), version: m.version },
         gadget: f.ctx.gadget ? { ...f.ctx.gadget, config: f.ctx.getConfig?.() ?? {} } : null,
+        service: !!f.ctx.service,
         lang: i18n.language,
         look: look(),
         // The prefs store also holds its setters, which can't be posted: the data only.
@@ -256,6 +259,26 @@ function onMessage(e: MessageEvent) {
     (value) => post(frame, { re: m.id, ok: true, value: value ?? null }),
     (err) => post(frame, { re: m.id, ok: false, error: err instanceof Error ? err.message : typeof err === "object" && err && "detail" in err ? String((err as { detail?: string }).detail) : String(err) }),
   );
+}
+
+/** What a command was picked on: the place on a map, or a vehicle. */
+export interface CommandContext {
+  at?: { lat: number; lon: number } | null;
+  vehicle?: number | null;
+}
+
+/**
+ * Hand a picked command to the plugin's code: its service page when it has
+ * one running, otherwise each of its gadgets that is shown. Returns how many
+ * frames got it (0: nothing of the plugin runs to take it).
+ */
+export function sendCommand(pluginId: string, command: string, ctx: CommandContext = {}): number {
+  const mine = [...frames].filter((f) => f.ctx.pluginId === pluginId);
+  const service = mine.filter((f) => f.ctx.service);
+  const to = service.length ? service : mine;
+  const data = { id: command, at: ctx.at ?? null, vehicle: ctx.vehicle ?? null };
+  for (const f of to) post(f, { ev: "command", data });
+  return to.length;
 }
 
 /** A plugin frame is shown: let it talk to us. Returns the function that ends it. */

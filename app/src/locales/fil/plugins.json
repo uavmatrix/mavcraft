@@ -84,6 +84,10 @@
       "title": "Kumonekta sa internet",
       "what": "{{list}} lang"
     },
+    "service": {
+      "title": "Tumakbo sa background",
+      "what": "tuloy-tuloy na tumatakbo ang page na walang window habang naka-on ang plugin"
+    },
     "local_server": {
       "title": "Makinig sa computer na ito",
       "what": "para lang sa mga program sa computer na ito (127.0.0.1), may lihim na token"
@@ -214,6 +218,13 @@
     "noVehicle": "Magkonekta muna ng drone",
     "ardupilotOnly": "Tumatakbo lang ang Lua scripts sa ArduPilot",
     "wrongVehicle": "Hindi para sa ganitong uri ng sasakyan ang script na ito",
-    "vehicleChanged": "Ibang drone ang napili; walang na-install"
-  }
+    "vehicleChanged": "Ibang drone ang napili; walang na-install",
+    "run": "Patakbuhin"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Menu ng mapa sa right-click",
+    "vehicle": "Menu ng sasakyan"
+  },
+  "commandNoFrame": "Walang tumatakbo sa {{plugin}} na tatanggap nito. Ipakita muna ang gadget nito."
 }

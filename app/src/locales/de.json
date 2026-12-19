@@ -899,7 +899,8 @@
       "tools": "Werkzeuge",
       "display": "Anzeige",
       "link": "Verbindung",
-      "logs": "Protokolle"
+      "logs": "Protokolle",
+      "plugins": "Erweiterungen"
     },
     "state": {
       "offline": "Nicht verbunden",

@@ -41,7 +41,7 @@ export function reloadPluginFrame(instance: string) {
  * origin with no way into MavCraft. `version` remounts it when the installed
  * code changes (update, roll back), so the old code never keeps running.
  */
-export function PluginFrame(props: { id: string; entry: string; version: string; gadget: { id: string; instance: string } | null; config?: unknown; setConfig?: (v: unknown) => void; title: string }) {
+export function PluginFrame(props: { id: string; entry: string; version: string; gadget: { id: string; instance: string } | null; service?: boolean; config?: unknown; setConfig?: (v: unknown) => void; title: string }) {
   const { t } = useTranslation();
   const [run, setRun] = useState(0);
   const [left, setLeft] = useState(false);
@@ -71,7 +71,7 @@ export function PluginFrame(props: { id: string; entry: string; version: string;
   return <FrameDoc key={`${props.version}/${run}`} {...props} onLeft={() => setLeft(true)} />;
 }
 
-function FrameDoc({ id, entry, gadget, config, setConfig, title, onLeft }: { id: string; entry: string; gadget: { id: string; instance: string } | null; config?: unknown; setConfig?: (v: unknown) => void; title: string; onLeft: () => void }) {
+function FrameDoc({ id, entry, gadget, service, config, setConfig, title, onLeft }: { id: string; entry: string; gadget: { id: string; instance: string } | null; service?: boolean; config?: unknown; setConfig?: (v: unknown) => void; title: string; onLeft: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const cfg = useRef(config);
   cfg.current = config;
@@ -81,7 +81,7 @@ function FrameDoc({ id, entry, gadget, config, setConfig, title, onLeft }: { id:
   useEffect(() => {
     const win = ref.current?.contentWindow;
     if (!win) return;
-    return registerFrame(win, { pluginId: id, gadget, getConfig: () => cfg.current ?? {}, setConfig: (v) => save.current?.(v) });
+    return registerFrame(win, { pluginId: id, gadget, service, getConfig: () => cfg.current ?? {}, setConfig: (v) => save.current?.(v) });
     // One frame element per document run (keyed by the parent); gadget ids don't change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -93,7 +93,7 @@ function FrameDoc({ id, entry, gadget, config, setConfig, title, onLeft }: { id:
     <iframe
       ref={ref}
       title={title}
-      src={pluginUrl(id, entry, gadget ? `?gadget=${encodeURIComponent(gadget.id)}` : "")}
+      src={pluginUrl(id, entry, gadget ? `?gadget=${encodeURIComponent(gadget.id)}` : service ? "?service=1" : "")}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       className="block w-full h-full border-0 bg-transparent"

@@ -899,7 +899,8 @@
       "tools": "Tools",
       "display": "Display",
       "link": "Connection",
-      "logs": "Logs"
+      "logs": "Logs",
+      "plugins": "Plugins"
     },
     "state": {
       "offline": "Not connected",

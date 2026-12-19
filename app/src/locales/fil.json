@@ -899,7 +899,8 @@
       "tools": "Mga tool",
       "display": "Display",
       "link": "Koneksyon",
-      "logs": "Mga log"
+      "logs": "Mga log",
+      "plugins": "Mga plugin"
     },
     "state": {
       "offline": "Hindi konektado",

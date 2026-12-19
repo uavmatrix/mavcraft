@@ -4,6 +4,8 @@ export interface PluginInfo {
   plugin: { id: string; name: string; version: string };
   /** Set when the page is shown as a gadget. */
   gadget: { id: string; instance: string; config: unknown } | null;
+  /** True on the plugin's service page (`service` in plugin.toml): no window, runs while the plugin is on. */
+  service: boolean;
   /** MavCraft's language code ("en", "nb", "de" ...). */
   lang: string;
   look: { theme: "dark" | "light"; vars: Record<string, string> };
@@ -13,6 +15,12 @@ export interface PluginInfo {
 export interface TelemetryUpdate {
   vehicle: { sysid: number; name: string; class: string | null; firmware: string | null; sim: boolean } | null;
   values: Record<string, number | string | boolean | null>;
+}
+/** A `[[commands]]` entry the pilot picked; `at` from a map's menu, `vehicle` from a vehicle's menu. */
+export interface CommandEvent {
+  id: string;
+  at: { lat: number; lon: number } | null;
+  vehicle: number | null;
 }
 export interface FetchResult {
   status: number;
@@ -25,6 +33,7 @@ export interface MavCraft {
   api: 1;
   ready: Promise<PluginInfo>;
   readonly info: PluginInfo | null;
+  on(ev: "command", cb: (cmd: CommandEvent) => void): () => void;
   on(ev: "look" | "lang" | "config", cb: (data: unknown) => void): () => void;
   telemetry: { subscribe(fields: string[], cb: (u: TelemetryUpdate) => void): () => void };
   vehicles(): Promise<Array<{ sysid: number; name: string; class: string | null; firmware: string | null; armed: boolean; sim: boolean; active: boolean; lat: number | null; lon: number | null }>>;

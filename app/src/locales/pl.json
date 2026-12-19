@@ -925,7 +925,8 @@
       "tools": "Narzędzia",
       "display": "Wyświetlanie",
       "link": "Połączenie",
-      "logs": "Logi"
+      "logs": "Logi",
+      "plugins": "Wtyczki"
     },
     "state": {
       "offline": "Brak połączenia",

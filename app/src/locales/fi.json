@@ -899,7 +899,8 @@
       "tools": "Työkalut",
       "display": "Näyttö",
       "link": "Yhteys",
-      "logs": "Lokit"
+      "logs": "Lokit",
+      "plugins": "Liitännäiset"
     },
     "state": {
       "offline": "Ei yhteyttä",

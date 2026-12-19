@@ -84,6 +84,10 @@
       "title": "Capai internet",
       "what": "hanya {{list}}"
     },
+    "service": {
+      "title": "Jalan di latar belakang",
+      "what": "halaman tanpa tetingkap terus berjalan selagi plugin dihidupkan"
+    },
     "local_server": {
       "title": "Dengar pada komputer ini",
       "what": "hanya untuk program pada komputer ini (127.0.0.1), dengan token rahsia"
@@ -214,6 +218,13 @@
     "noVehicle": "Sambungkan drone dahulu",
     "ardupilotOnly": "Skrip Lua hanya berjalan pada ArduPilot",
     "wrongVehicle": "Skrip ini bukan untuk jenis kenderaan ini",
-    "vehicleChanged": "Drone lain telah dipilih; tiada apa-apa dipasang"
-  }
+    "vehicleChanged": "Drone lain telah dipilih; tiada apa-apa dipasang",
+    "run": "Jalankan"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Menu klik kanan peta",
+    "vehicle": "Menu kenderaan"
+  },
+  "commandNoFrame": "Tiada apa-apa daripada {{plugin}} sedang berjalan untuk mengendalikan ini. Papar gajet dahulu."
 }

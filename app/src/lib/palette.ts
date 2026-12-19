@@ -19,6 +19,7 @@ export const GROUP_ORDER = [
   "mission",
   "fleet",
   "tools",
+  "plugins",
   "display",
   "link",
   "logs",

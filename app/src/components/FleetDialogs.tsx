@@ -2,6 +2,7 @@
 // commands, and the rename / disconnect / unpair dialogs.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PluginMenuItems } from "./PluginMenuItems";
 import type { TFunction } from "i18next";
 import {
   Check,
@@ -328,6 +329,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
         )}
         <FollowItem sysid={sysid} x={x} y={y} onDone={closeMenu} />
         <FormationItem sysid={sysid} onDone={closeMenu} />
+        <PluginMenuItems place="vehicle" ctx={{ vehicle: sysid }} onDone={closeMenu} />
         <Sep />
         <Item icon={<Settings2 size={13} />} label={t("fleet.menu.setup")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => set({ view: "setup" }))} />
         <Item icon={<SlidersHorizontal size={13} />} label={t("fleet.menu.params")} hint={v.active ? undefined : t("fleet.menu.becomesActive")} onClick={() => goto(() => void goView("params"))} />

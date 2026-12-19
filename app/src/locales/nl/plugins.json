@@ -84,6 +84,10 @@
       "title": "Het internet bereiken",
       "what": "alleen {{list}}"
     },
+    "service": {
+      "title": "Op de achtergrond draaien",
+      "what": "een pagina zonder venster blijft draaien zolang de plug-in aan staat"
+    },
     "local_server": {
       "title": "Luisteren op deze computer",
       "what": "alleen voor programma's op deze computer (127.0.0.1), met een geheim token"
@@ -214,6 +218,13 @@
     "noVehicle": "Verbind eerst een drone",
     "ardupilotOnly": "Lua-scripts draaien alleen op ArduPilot",
     "wrongVehicle": "Dit script is niet voor dit voertuigtype",
-    "vehicleChanged": "Er is een andere drone gekozen; er is niets geïnstalleerd"
-  }
+    "vehicleChanged": "Er is een andere drone gekozen; er is niets geïnstalleerd",
+    "run": "Uitvoeren"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Rechtsklikmenu op de kaart",
+    "vehicle": "Voertuigmenu"
+  },
+  "commandNoFrame": "Niets van {{plugin}} draait om dit over te nemen. Toon eerst de gadget."
 }

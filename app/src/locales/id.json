@@ -894,7 +894,8 @@
       "tools": "Alat",
       "display": "Tampilan",
       "link": "Koneksi",
-      "logs": "Log"
+      "logs": "Log",
+      "plugins": "Plugin"
     },
     "state": {
       "offline": "Tidak terhubung",

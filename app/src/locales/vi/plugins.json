@@ -84,6 +84,10 @@
       "title": "Truy cập internet",
       "what": "chỉ {{list}}"
     },
+    "service": {
+      "title": "Chạy nền",
+      "what": "trang không có cửa sổ vẫn chạy khi plugin đang bật"
+    },
     "local_server": {
       "title": "Lắng nghe trên máy tính này",
       "what": "chỉ cho chương trình trên máy tính này (127.0.0.1), kèm mã bí mật"
@@ -214,6 +218,13 @@
     "noVehicle": "Hãy kết nối drone trước",
     "ardupilotOnly": "Script Lua chỉ chạy trên ArduPilot",
     "wrongVehicle": "Script này không dành cho loại phương tiện này",
-    "vehicleChanged": "Đã chọn drone khác; chưa cài gì"
-  }
+    "vehicleChanged": "Đã chọn drone khác; chưa cài gì",
+    "run": "Chạy"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Menu chuột phải trên bản đồ",
+    "vehicle": "Menu phương tiện"
+  },
+  "commandNoFrame": "Không có gì của {{plugin}} đang chạy để xử lý việc này. Hãy hiển thị tiện ích của nó trước."
 }

@@ -912,7 +912,8 @@
       "tools": "Herramientas",
       "display": "Pantalla",
       "link": "Conexión",
-      "logs": "Registros"
+      "logs": "Registros",
+      "plugins": "Plugins"
     },
     "state": {
       "offline": "Sin conexión",

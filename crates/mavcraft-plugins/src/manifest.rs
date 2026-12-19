@@ -103,6 +103,29 @@ pub struct AddDef {
     pub open: Option<String>,
 }
 
+/// Where a command is offered: Ctrl+K (`palette`), the right-click menu of
+/// every map (`map`, with the place clicked), a vehicle's menu on the map
+/// (`vehicle`, with that vehicle).
+pub const COMMAND_PLACES: &[&str] = &["palette", "map", "vehicle"];
+
+/// A command the pilot can pick: a link (`open`) or a call to the plugin's
+/// own code (its service page or gadgets get a `command` event).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CommandDef {
+    pub id: String,
+    pub name: String,
+    /// [`COMMAND_PLACES`]; empty: palette.
+    #[serde(default)]
+    pub places: Vec<String>,
+    /// A link like `[[adds]]` `open`; without it the plugin's code runs it.
+    #[serde(default)]
+    pub open: Option<String>,
+    /// Extra words Ctrl+K finds it by.
+    #[serde(default)]
+    pub keywords: Option<String>,
+}
+
 /// Theme colours a plugin may set (CSS variables of the app's look).
 pub const THEME_COLORS: &[&str] = &[
     "bg",
@@ -222,6 +245,9 @@ pub struct Translation {
     /// `[[adds]]` id -> name.
     #[serde(default)]
     pub adds: BTreeMap<String, String>,
+    /// `[[commands]]` id -> name.
+    #[serde(default)]
+    pub commands: BTreeMap<String, String>,
     /// Theme, HUD layout, map layer, checklist or script id -> name.
     #[serde(default)]
     pub contents: BTreeMap<String, String>,
@@ -259,6 +285,10 @@ pub struct Manifest {
     /// The page a UI plugin starts from, relative to the package root.
     #[serde(default)]
     pub entry: Option<String>,
+    /// UI plugins: a page with no window that runs while the plugin is on
+    /// (needs the `service` permission).
+    #[serde(default)]
+    pub service: Option<String>,
     #[serde(default)]
     pub permissions: Vec<String>,
     #[serde(default)]
@@ -268,6 +298,8 @@ pub struct Manifest {
     /// What the plugin adds to the app besides its gadgets, with links.
     #[serde(default)]
     pub adds: Vec<AddDef>,
+    #[serde(default)]
+    pub commands: Vec<CommandDef>,
     #[serde(default)]
     pub themes: Vec<ThemeDef>,
     #[serde(default)]
@@ -404,7 +436,12 @@ impl Manifest {
                 ));
             }
         }
-        for path in self.entry.iter().chain(self.icon.iter()) {
+        for path in self
+            .entry
+            .iter()
+            .chain(self.icon.iter())
+            .chain(self.service.iter())
+        {
             if !safe_rel_path(path) {
                 return bad(format!(
                     "\"{path}\" must be a relative path inside the plugin"
@@ -416,6 +453,11 @@ impl Manifest {
                 if self.entry.is_none() {
                     return bad("a ui plugin needs entry = \"index.html\" (or another page)".into());
                 }
+                if self.service.is_some() != self.has(Permission::Service) {
+                    return bad(
+                        "service = \"service.html\" and the service permission go together".into(),
+                    );
+                }
             }
             Kind::Pack => {
                 // Data only: nothing of its own runs. Map tiles from the
@@ -425,14 +467,22 @@ impl Manifest {
                     .perms()
                     .iter()
                     .all(|p| matches!(p, Permission::Net | Permission::VehicleScripts));
-                if self.entry.is_some() || !data_perms || !self.gadgets.is_empty() {
+                if self.entry.is_some()
+                    || self.service.is_some()
+                    || !data_perms
+                    || !self.gadgets.is_empty()
+                {
                     return bad("a pack is data only: no entry or gadgets, and no permissions but net (map tiles) and vehicle.scripts".into());
                 }
                 if self.contents_count() == 0 {
                     return bad("a pack needs at least one of [[themes]], [[hud_layouts]], [[map_layers]], [[checklists]] or [[scripts]]".into());
                 }
             }
-            Kind::Native => {}
+            Kind::Native => {
+                if self.service.is_some() {
+                    return bad("service is for ui plugins".into());
+                }
+            }
         }
         if !self.gadgets.is_empty() && !self.has(Permission::Gadget) {
             return bad("[[gadgets]] needs the gadget permission".into());
@@ -519,8 +569,16 @@ impl Manifest {
                 }
             }
         }
+        self.validate_commands(&ids)?;
         let content_ids = self.validate_contents()?;
         for (lang, tr) in &self.i18n {
+            for c in tr.commands.keys() {
+                if !self.commands.iter().any(|x| &x.id == c) {
+                    return bad(format!(
+                        "i18n.{lang}.commands names unknown command \"{c}\""
+                    ));
+                }
+            }
             for c in tr.contents.keys() {
                 if !content_ids.contains(c) {
                     return bad(format!("i18n.{lang}.contents names unknown id \"{c}\""));
@@ -552,6 +610,74 @@ impl Manifest {
             for a in tr.adds.keys() {
                 if !add_ids.contains(&a.as_str()) {
                     return bad(format!("i18n.{lang}.adds names unknown adds id \"{a}\""));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Checks `[[commands]]`: ids, places, links; a command without a link
+    /// needs code that can run it (a service page or a gadget).
+    fn validate_commands(&self, gadgets: &[&str]) -> Result<()> {
+        fn bad<T>(m: String) -> Result<T> {
+            Err(Error::Manifest(m))
+        }
+        if self.commands.len() > 16 {
+            return bad("at most 16 [[commands]]".into());
+        }
+        let mut seen: Vec<&str> = Vec::new();
+        for c in &self.commands {
+            if !slug(&c.id) || seen.contains(&c.id.as_str()) {
+                return bad(format!(
+                    "command id \"{}\" must be unique, lower-case letters, digits and -",
+                    c.id
+                ));
+            }
+            seen.push(&c.id);
+            if c.name.trim().is_empty() || c.name.chars().count() > 60 {
+                return bad(format!(
+                    "command \"{}\": name must be 1 to 60 characters",
+                    c.id
+                ));
+            }
+            if c.keywords.as_ref().is_some_and(|k| k.chars().count() > 120) {
+                return bad(format!(
+                    "command \"{}\": keywords at most 120 characters",
+                    c.id
+                ));
+            }
+            for p in &c.places {
+                if !COMMAND_PLACES.contains(&p.as_str()) {
+                    return bad(format!(
+                        "command \"{}\": place \"{p}\" must be one of {}",
+                        c.id,
+                        COMMAND_PLACES.join(", ")
+                    ));
+                }
+            }
+            match &c.open {
+                Some(o) => {
+                    let ok = match o.split_once(':') {
+                        Some(("gadget", g)) => gadgets.contains(&g),
+                        Some(("view", v)) => VIEWS.contains(&v),
+                        Some(("drawer", d)) => DRAWERS.contains(&d),
+                        _ => false,
+                    };
+                    if !ok {
+                        return bad(format!(
+                            "command \"{}\": open = \"{o}\" must be gadget:<one of your gadgets>, view:<view> or drawer:<drawer>",
+                            c.id
+                        ));
+                    }
+                }
+                None => {
+                    if self.kind != Kind::Ui || (self.service.is_none() && self.gadgets.is_empty())
+                    {
+                        return bad(format!(
+                            "command \"{}\" has no open link, so it needs a ui plugin with a service page or a gadget to run it",
+                            c.id
+                        ));
+                    }
                 }
             }
         }
@@ -974,6 +1100,46 @@ gadgets = { rain = "Regnvakt" }
             assert!(RAIN.contains(from), "{from}");
             assert!(with(|s| s.replacen(from, to, 1)).is_err(), "accepted {to}");
         }
+    }
+
+    #[test]
+    fn commands_and_service() {
+        let svc = |s: &str| {
+            s.replace("\"storage\"]", "\"storage\", \"service\"]")
+                .replace(
+                    "entry = \"index.html\"",
+                    "entry = \"index.html\"\nservice = \"service.html\"",
+                )
+        };
+        let cmd = |extra: &str| {
+            format!("\n[[commands]]\nid = \"mark\"\nname = \"Mark rain here\"\n{extra}\n")
+        };
+        // A service page and its permission go together.
+        assert!(with(svc).is_ok());
+        assert!(with(|s| s.replace(
+            "entry = \"index.html\"",
+            "entry = \"index.html\"\nservice = \"service.html\""
+        ))
+        .is_err());
+        assert!(with(|s| s.replace("\"storage\"]", "\"storage\", \"service\"]")).is_err());
+        assert!(with(|s| svc(s).replace("service.html", "../service.html")).is_err());
+        // Commands run by code, with a link, in known places.
+        let m = with(|s| s.to_string() + &cmd("places = [\"palette\", \"map\"]")).unwrap();
+        assert_eq!(m.commands[0].places, ["palette", "map"]);
+        assert!(with(|s| s.to_string() + &cmd("open = \"gadget:rain\"")).is_ok());
+        assert!(with(|s| s.to_string() + &cmd("open = \"gadget:snow\"")).is_err());
+        assert!(with(|s| s.to_string() + &cmd("open = \"https://example.com\"")).is_err());
+        assert!(with(|s| s.to_string() + &cmd("places = [\"toolbar\"]")).is_err());
+        assert!(with(|s| s.to_string() + &cmd("") + &cmd("")).is_err());
+        // A pack's command can only be a link: it has no code to run it.
+        let pack = |extra: &str| {
+            format!(
+                "id = \"dev.example.p\"\nname = \"P\"\nversion = \"1.0.0\"\napi = 1\nkind = \"pack\"\nauthor = \"a\"\nlicense = \"MIT\"\ndescription = \"d\"\ncategory = \"themes\"\n[[themes]]\nid = \"t\"\nname = \"T\"\nbase = \"dark\"\n{}",
+                cmd(extra)
+            )
+        };
+        assert!(Manifest::parse(&pack("open = \"drawer:map\"")).is_ok());
+        assert!(Manifest::parse(&pack("")).is_err());
     }
 
     #[test]
