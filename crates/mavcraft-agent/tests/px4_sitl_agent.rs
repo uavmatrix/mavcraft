@@ -2,6 +2,8 @@
 //! 10040). Every intent the `px4-copter` recipe set lists is flown here
 //! through the gate and the supervisor. Runs when `PX4_SITL` points at a
 //! PX4 SITL build directory (with `bin/` and `etc/`); otherwise it skips.
+//! All SITL runs it on v1.16 (px4-sih) and on v1.18, the archive the
+//! built-in simulator downloads (px4-agent-118).
 
 mod sitl;
 
